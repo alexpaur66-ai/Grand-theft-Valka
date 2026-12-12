@@ -40,3 +40,9 @@ Run `npm run build` for the static site in `dist`. Run `npm run offline` to gene
 - `test/` checks movement, interaction, timeout, tram behavior and a route to the café. Browser playtests should also check pause and restart, lighting comparison, frame pacing, orientation and legibility.
 - [Production study](docs/production-plan.md) covers art direction, playtest goals, evidence, technical choices and proposed milestones.
 - [Notices](public/THIRD_PARTY_NOTICES.txt) cover Three.js and Barlow fonts.
+
+## Photo shop material study
+
+At Fotografie, the cinematic option enables a moving reflection of the actual street through a single off-axis camera shared by the glass panes. The camera runs at most 30 times per second while the storefront is in view within 14 metres. The simpler option uses a static façade as the reflection source. The display details use a small synthetic environment map for metal highlights, generated wood grain, and six generated Prague-themed prints. The pictures and mahogany texture in `src/assets` were generated for this prototype. They are illustrative art, not archival photographs or measured material scans.
+
+To repeat the visual review, start in the default view, walk north to the first objective and turn toward the shop across the pavement. Watch the glass as the tram passes, then compare both modes with F. At the door press E to begin the run. The GPU cost of the new reflections needs measurement on the target hardware.

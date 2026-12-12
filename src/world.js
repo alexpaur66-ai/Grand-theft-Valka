@@ -1,3 +1,4 @@
+import { finishShop } from './materials'
 import { buildStreet } from './street'
 import { buildGardens } from './gardens'
 import { buildSkyline } from './skyline'
@@ -68,6 +69,8 @@ export function createWorld(canvas) {
   const solids=[]
   buildPaving(scene)
   buildFacades(scene)
+  const reflect=finishShop(scene)
+  let cinematic=true
   const updateTram=buildTransit(scene,solids)
   const tram=solids.at(-1)
   const walk=buildPeople(scene)
@@ -78,9 +81,11 @@ export function createWorld(canvas) {
     dome.position.copy(camera.position)
     updateTram(time,camera.position)
     walk(time,camera.position)
+    reflect(renderer,scene,camera,time,cinematic)
     renderer.render(scene,camera)
   }
   function setLighting(on){
+    cinematic=on
     if(on) camera.layers.enable(1)
     else camera.layers.disable(1)
     scene.children.find(obj=>obj.isHemisphereLight).color.set(on?0xcde3ff:0xfff8f1)

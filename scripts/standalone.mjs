@@ -3,7 +3,7 @@ import { readFile,writeFile } from 'node:fs/promises'
 
 // Bundle every asset locally for a portable offline playtest, without a server.
 const outDir='dist/offline'
-await build({ build:{outDir,assetsInlineLimit:100000,copyPublicDir:false},logLevel:'error' })
+await build({ build:{outDir,assetsInlineLimit:2000000,copyPublicDir:false},logLevel:'error' })
 const read=name=>readFile(outDir+'/'+name,'utf8')
 let html=await read('index.html')
 const script=html.match(/<script [^>]*src="\/([^"]+)"[^>]*><\/script>/)

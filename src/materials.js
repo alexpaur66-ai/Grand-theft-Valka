@@ -1,0 +1,155 @@
+import * as T from 'three'
+import woodUrl from './assets/mahogany.webp'
+import printUrl from './assets/prague.webp'
+
+// A single picture sheet supplies all six prints. Keep the borders, captions
+// and paper shadows of the original procedurally drawn mounts.
+function mountPrints(prints) {
+  new T.ImageLoader().load(printUrl,image=>{
+    const w=image.width/3,h=image.height/2
+    for(const mesh of prints){
+      const index=mesh.userData.print
+      const {map}=mesh.material
+      const ctx=map.image.getContext('2d')
+      ctx.drawImage(image,(index%3)*w+30,Math.floor(index/3)*h+4,w-60,h-8,11,11,178,204)
+      map.needsUpdate=true
+      mesh.material.emissiveMap=map
+      mesh.material.emissive.setRGB(.37,.27,.15)
+      mesh.material.needsUpdate=true
+    }
+  })
+}
+
+// A tiny latitude-longitude light probe gives polished details highlights from
+// the sky, dark street, opposite windows, and warm lights above the displays.
+function shopProbe(){
+  const c=document.createElement('canvas')
+  c.width=256
+  c.height=128
+  const ctx=c.getContext('2d')
+  const sky=ctx.createLinearGradient(0,0,0,128)
+  for(const [offset,color] of [[0,'#83b1e0'],[.29,'#fff9e0'],[.3,'#9b7955'],
+    [.5,'#433329'],[.51,'#847365'],[1,'#231b19']])sky.addColorStop(offset,color)
+  ctx.fillStyle=sky
+  ctx.fillRect(0,0,256,128)
+  for(let i=0;i<32;i++){
+    ctx.fillStyle=i%3?'#1e1b19':'#fff4d7'
+    ctx.fillRect(i*8,43,4,16)
+  }
+  ctx.fillStyle='#ffdb9a'
+  ctx.fillRect(108,20,40,9)
+  const map=new T.CanvasTexture(c)
+  map.mapping=T.EquirectangularReflectionMapping
+  map.colorSpace=T.SRGBColorSpace
+  return map
+}
+
+function finishes() {
+  const wood=new T.TextureLoader().load(woodUrl)
+  wood.wrapS=wood.wrapT=T.MirroredRepeatWrapping
+  wood.anisotropy=4
+  const envMap=shopProbe()
+  const common={envMap,envMapIntensity:1.55}
+  const brass=new T.MeshStandardMaterial({...common,metalness:.77,roughness:.27})
+  const metal=new T.MeshStandardMaterial({...common,metalness:.56,roughness:.33})
+  const timber=new T.MeshStandardMaterial({...common,roughness:.48,bumpMap:wood,bumpScale:.0018,map:wood})
+  // Give boards of different lengths a common texel density. Orient the
+  // grain along each piece of trim and vary the cut by its world position.
+  timber.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+      #include <uv_vertex>
+      vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      vec2 uvSize=abs(normal.x)>.6?size.zy:(abs(normal.y)>.6?size.xz:size.xy);
+      vec2 board=uvSize*uv;
+      vMapUv=(uvSize.x>uvSize.y?board:board.yx)*vec2(.72,1.3)+instanceMatrix[3].zy*.43;
+      vBumpMapUv=vMapUv;`)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      float timberValue=texture2D(map,vMapUv).r;
+      diffuseColor.rgb*=clamp(.17+timberValue*3.1,.42,2.1);`)
+  }
+  const stone=new T.MeshStandardMaterial({roughness:.93,bumpMap:wood,bumpScale:.001})
+  return {wood:timber,stone,brass,metal}
+}
+
+// A single off-axis camera behind the windows covers the entire photo shop.
+// Its near plane coincides with the glass. This clips the shop interior and
+// projects the reflected street onto all panes, including moving pedestrians.
+function windowView(panes) {
+  const original=panes[0].material
+  const mirror=new T.PerspectiveCamera()
+  mirror.rotation.y=-Math.PI/2
+  const target=new T.WebGLRenderTarget(768,192)
+  const surface=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{street:{value:target.texture}},
+    vertexShader:`
+      varying vec3 point;
+      varying vec2 pane;
+      void main(){
+        pane=uv;
+        point=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 point;
+      varying vec2 pane;
+      uniform sampler2D street;
+      void main(){
+        vec2 uv=vec2((point.z-10.)/12.,(point.y-.5)/3.);
+        uv.x+=.0006*sin(25.*point.z+2.2*point.y);
+        float angle=abs(normalize(point-cameraPosition).x);
+        float film=.17+.47*pow(1.-angle,3.);
+        vec2 d=min(pane,1.-pane);
+        film+=.09*exp(-min(d.x,d.y)*160.);
+        vec3 reflection=texture2D(street,uv).rgb;
+        gl_FragColor=vec4(reflection*vec3(.79,.94,1.04)+vec3(.008,.015,.019),film);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  })
+  const frustum=new T.Frustum(), matrix=new T.Matrix4()
+  const bounds=new T.Box3(new T.Vector3(-8.4,.5,10),new T.Vector3(-8.32,3.5,22))
+  const planeX=panes[0].position.x
+  let last=-Infinity, active=false
+  return (renderer,scene,camera,t,enabled)=>{
+    const {x,y,z}=camera.position
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const visible=enabled && Math.hypot(x-planeX,z-16)<14 && frustum.intersectsBox(bounds)
+    if(visible!==active){
+      for(const pane of panes)pane.material=visible?surface:original
+      active=visible
+      last=-Infinity
+    }
+    if(!visible || t-last<1/30)return
+    last=t
+    mirror.position.set(2*planeX-x,y,z)
+    mirror.near=x-planeX
+    mirror.far=170
+    mirror.projectionMatrix.makePerspective(10-z,22-z,3.5-y,.5-y,mirror.near,mirror.far)
+    mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
+    const auto=renderer.shadowMap.autoUpdate
+    const previous=renderer.getRenderTarget()
+    for(const pane of panes)pane.visible=false
+    renderer.shadowMap.autoUpdate=false
+    renderer.setRenderTarget(target)
+    renderer.render(scene,mirror)
+    renderer.setRenderTarget(previous)
+    renderer.shadowMap.autoUpdate=auto
+    for(const pane of panes)pane.visible=true
+  }
+}
+
+export function finishShop(scene){
+  const group=scene.getObjectByName('Malá Strana – townhouses')
+  const materials=finishes(), prints=[], panes=[]
+  group.traverse(mesh=>{
+    if(!mesh.isMesh)return
+    if(mesh.userData.print!=null)prints.push(mesh)
+    const replacement=materials[mesh.material.userData.finish]
+    if(replacement)mesh.material=replacement
+    if(mesh.material.uniforms?.opposite && mesh.position.x<0 && Math.abs(mesh.position.z-16)<6)panes.push(mesh)
+  })
+  mountPrints(prints)
+  return windowView(panes)
+}

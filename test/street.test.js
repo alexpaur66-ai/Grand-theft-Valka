@@ -12,7 +12,10 @@ import { Mission } from '../src/mission.js'
 function street(t) {
   globalThis.window = new EventTarget()
   const paint = {
-    fillRect(){}, strokeRect(){}, fillText(){}, beginPath(){}, arc(){}, fill(){}
+    fillRect(){}, strokeRect(){}, fillText(){}, beginPath(){}, arc(){}, fill(){},
+    createRadialGradient(){return {addColorStop(){}}}, createLinearGradient(){return {addColorStop(){}}},
+    getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(){},
+    save(){},translate(){},rotate(){},scale(){},moveTo(){},bezierCurveTo(){},lineTo(){},stroke(){},restore(){},ellipse(){}
   }
   globalThis.document = {createElement:()=>({getContext:()=>paint,style:{},append(){}})}
   t.after(()=>{delete globalThis.window;delete globalThis.document})

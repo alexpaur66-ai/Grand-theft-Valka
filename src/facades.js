@@ -1,4 +1,42 @@
 import * as THREE from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+
+// Hand-drawn signmaker's capitals, on a 100-unit cap height.
+function signGeometry() {
+  const outlines={
+    F:['M4 0 L4 4 L14 7 L14 93 L4 96 L4 100 L79 100 L81 78 L77 78 L70 92 L32 93 L32 55 L60 55 L64 65 L68 65 L68 38 L64 38 L60 48 L32 48 L32 7 L44 4 L44 0'],
+    O:['M50 102 C114 102 114 -2 50 -2 C-14 -2 -14 102 50 102',
+       'M50 95 C14 95 14 5 50 5 C86 5 86 95 50 95'],
+    T:['M27 0 L27 4 L40 7 L40 93 L13 93 L5 76 L1 76 L3 100 L95 100 L97 76 L93 76 L85 93 L58 93 L58 7 L71 4 L71 0'],
+    G:['M93 70 L88 70 C78 106 23 105 23 51 C23 15 42 -3 73 10 L73 41 L61 44 L61 48 L99 48 L99 44 L91 41 L91 8 C51 -14 3 -1 3 49 C3 93 47 112 92 96'],
+    R:['M4 0 L4 4 L14 7 L14 93 L4 96 L4 100 L50 100 C95 100 95 59 59 50 L86 7 L96 4 L96 0 L68 0 L41 47 L32 47 L32 7 L43 4 L43 0',
+       'M32 54 L41 54 C70 54 70 93 41 93 L32 93'],
+    A:['M1 0 L1 4 L10 7 L48 102 L54 102 L92 7 L101 4 L101 0 L61 0 L61 4 L72 7 L62 32 L29 32 L20 7 L30 4 L30 0',
+       'M32 40 L59 40 L45 76'],
+    I:['M1 0 L1 4 L13 7 L13 93 L1 96 L1 100 L43 100 L43 96 L31 93 L31 7 L43 4 L43 0'],
+    E:['M4 0 L4 4 L14 7 L14 93 L4 96 L4 100 L79 100 L81 78 L77 78 L70 92 L32 93 L32 55 L60 55 L64 65 L68 65 L68 38 L64 38 L60 48 L32 48 L32 7 L72 8 L81 25 L85 25 L82 0']
+  }
+  let pen=0
+  const letters=[...'FOTOGRAFIE'].map(ch=>{
+    const shape=new THREE.Shape()
+    outlines[ch].forEach((data,i)=>{
+      const path=i===0?shape:new THREE.Path()
+      if(i) shape.holes.push(path)
+      for (const token of data.match(/[MLC][^MLC]+/g)){
+        const args=token.slice(1).trim().split(' ').map(Number)
+        const method={M:'moveTo',L:'lineTo',C:'bezierCurveTo'}[token[0]]
+        for(let k=0;k<args.length;k+=2) args[k]+=pen
+        path[method](...args)
+      }
+      path.closePath()
+    })
+    pen+=({I:46,E:86,F:82}[ch]??99)+28
+    return shape
+  })
+  return new THREE.ExtrudeGeometry(letters,{
+    steps:1,depth:8,curveSegments:9,bevelSegments:2,bevelSize:1.15,bevelThickness:1.8
+  }).center()
+}
 
 // Cornice-to-cornice rows. The centre of each storefront is its accessible door.
 // The last fields are a palette index, number of residential floors and a shop name.
@@ -55,6 +93,34 @@ export function buildFacades(scene) {
   const luminous = new THREE.MeshBasicMaterial()
   const plane = new THREE.PlaneGeometry()
   const batches = new Map()
+  function radial(stops, blending=THREE.NormalBlending) {
+    const c=canvas(128,128)
+    const g=c.createRadialGradient(64,64,0,64,64,64)
+    for (const [t,color] of stops) g.addColorStop(t,color)
+    c.fillStyle=g
+    c.fillRect(0,0,128,128)
+    return new THREE.MeshBasicMaterial({
+      map:texture(c), transparent:true, depthWrite:false, blending
+    })
+  }
+  const lampHalo=radial([[0,'#fffadaec'],[.16,'#ffe19683'],[.46,'#ffb05036'],[1,'#ff943400']],THREE.AdditiveBlending)
+  const contact=radial([[0,'#0f0604ff'],[.43,'#130905eb'],[.72,'#19090499'],[1,'#200b0000']])
+  const bevel=new RoundedBoxGeometry(1,1,1,1,.078)
+  const bead=new THREE.SphereGeometry(1,12,8)
+  const lampShade=new THREE.LatheGeometry([
+    [.024,.162],[.062,.137],[.076,.077],[.16,.024],[.196,0],
+    [.205,-.015],[.192,-.027],[.145,-.028],[.055,-.002],[0,-.002]
+  ].map(p=>new THREE.Vector2(...p)),16)
+  const finishes=new Map()
+  function finish(geo,kind) {
+    const key=geo.id+kind
+    if(!finishes.has(key)) {
+      const mat=new THREE.MeshLambertMaterial()
+      mat.userData.finish=kind
+      finishes.set(key,mat)
+    }
+    return finishes.get(key)
+  }
   const reflection = new THREE.ShaderMaterial({
     transparent:true, depthWrite:false,
     uniforms:{opposite:{value:null}},
@@ -135,16 +201,25 @@ export function buildFacades(scene) {
     function shape(geo, mat, color, x,y,z, w,h,d, rx=0, ry=0, rz=0) {
       item.position.set(x,y,z)
       item.scale.set(w,h,d)
-      item.rotation.set(rx,ry,rz)
+      item.rotation.set(rx,ry,rz,'XYZ')
       item.updateMatrix()
       if (!batches.has(mat)) batches.set(mat, {geo, parts: []})
       batches.get(mat).parts.push([new THREE.Matrix4().multiplyMatrices(local, item.matrix), new THREE.Color(color)])
     }
     function box(color, x,y,z, w,h,d, rz=0) {
-      shape(cube, plain, color, x,y,z, w,h,d, 0,0,rz)
+      let mat=plain
+      if(photo && y<4.6){
+        const kind = color===stone||color===slate?'stone':color===iron?'metal':
+          [gold,'#cca76e','#ccad70','#b99461','#b48b52','#bda26a','#9c6834','#d7af69'].includes(color)?'brass':'wood'
+        mat=finish(cube,kind)
+      }
+      shape(cube, mat, color, x,y,z, w,h,d, 0,0,rz)
     }
     function round(color,x,y,z,r,h) {
-      shape(cylinder,turned,color,x,y,z,r,h,r)
+      shape(cylinder,photo?finish(cylinder,'brass'):turned,color,x,y,z,r,h,r)
+    }
+    function detail(geo,kind,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+      shape(geo,finish(geo,kind),color,x,y,z,w,h,d,rx,ry,rz)
     }
     function panel(ctx, x,y,z, w,h, ry=0) {
       const mesh = new THREE.Mesh(plane, new THREE.MeshLambertMaterial({map: texture(ctx)}))
@@ -415,8 +490,77 @@ export function buildFacades(scene) {
       art.restore()
       art.fillStyle='#49372b'
       art.font='italic 16px Georgia, serif'
-      art.fillText('Praha    /    19'+(38+index*3),28,239)
+      art.fillText('Praha    /    č. 0'+(index+1),28,239)
       return art
+    }
+
+    // The cameras use metre coordinates relative to the shelf, with the
+    // stance of each item rotated about its own centre rather than the case.
+    function vintageCamera(col,index) {
+      const twin=index===2||index===4
+      const scale=[1,.72,.95,.9,.81,1.04][index]
+      const yaw=[.23,-.07,-.32,.27,.12,-.22][index]
+      const silver=['#e4d7b6','#b9bec2','#99866a','#d3c4a4','#c6bda8','#827059'][index]
+      const hide=twin?'#272022':['#2a2520','#743c25','#31251d'][index%3]
+      const height=twin ? .392 : .268
+      const width=twin ? .271 : .422
+      function part(geo,kind,color,x,y,z,w,h,d,pitch=0,roll=0) {
+        const px=col+(Math.cos(yaw)*x+Math.sin(yaw)*z)*scale
+        const pz=-.35+(Math.cos(yaw)*z-Math.sin(yaw)*x)*scale
+        item.rotation.set(pitch,0,roll,'YXZ')
+        item.rotation.y=yaw
+        const a=item.rotation.clone().reorder('XYZ')
+        detail(geo,kind,color,px,.925+y*scale,pz,w*scale,h*scale,d*scale,a.x,a.y,a.z)
+      }
+      const lens=(y,r)=>{
+        const rings=[
+          [1,.115,'#242328'],[.93,.137,silver],[.9,.155,'#251c18'],[.96,.171,'#161417'],
+          [.91,.19,'#403a33'],[.9,.207,'#201e20'],[.86,.221,silver],[.79,.233,'#101119'],
+          [.57,.237,'#45556a'],[.48,.24,'#0e1114']
+        ]
+        rings.forEach(([k,z,c],i)=>part(cylinder,'metal',c,0,y,z,r*k,i>6 ? .014 : .026,r*k,Math.PI/2))
+        for(let i=0;i<23;i++){
+          const a=.5+i*.169
+          part(cube,'brass','#cba979',Math.sin(a)*r*.693,y+Math.cos(a)*r*.693,.242,.003,i%4 ? .005 : .012,.003,0,-a)
+        }
+        part(bead,'metal','#d5dfe6',-.022,y+.023,.249,.013,.007,.002,0,.68)
+      }
+      part(bevel,'metal',hide,0,height/2,0,width,height,.216)
+      part(bevel,'metal',silver,0,.014,0,width+.009,.024,.22)
+      part(bevel,'metal',silver,0,height-.032,0,width+.006,.064,.223)
+      part(cube,'metal','#3a2a19',0,height-.014,0,width+.009,.003,.226)
+      part(cube,'metal','#231c16',0,height-.065,0,width,.009,.221)
+      for (const dir of [-1,1]) {
+        part(cylinder,'metal',silver,dir*width*.346,height+.019,0,.042,.037,.042)
+        part(cylinder,'metal','#251e18',dir*width*.346,height+.04,0,.033,.007,.033)
+        part(cylinder,'brass',silver,dir*width*.346,height+.044,0,.026,.004,.026)
+        part(cylinder,'metal','#28221f',dir*width*.398,height-.033,.114,.013,.011,.013,Math.PI/2)
+        part(bead,'brass','#bb9451',dir*width*.511,height-.071,0,.017,.024,.013)
+      }
+      if (twin) {
+        lens(.103,.087)
+        lens(.272,.078)
+        part(bevel,'metal','#231e1a',0,height+.027,.014,.165,.046,.183)
+      } else {
+        lens(.114,.112)
+        part(bevel,'metal','#100e0e',-.094,height-.031,.116,.107,.041,.013)
+        part(cube,'metal','#6e7576',-.109,height-.031,.124,.058,.031,.003)
+        part(bevel,'metal','#3a2f28',.076,height-.031,.116,.051,.035,.01)
+        part(cylinder,'brass','#a37d52',.136,.16,.114,.017,.014,.017,Math.PI/2)
+      }
+      // Narrow leather shoulder strap falling over one side of the body.
+      const dx=width*.51
+      const curve=new THREE.CatmullRomCurve3([
+        [dx,height-.07,0],[dx+.055,height-.083,.012],
+        [dx+.102,.033,.092],[dx+.193,.015,.048],[dx+.177,.027,-.096],[dx-.04,.013,-.118]
+      ].map(v=>new THREE.Vector3(...v)))
+      const pts=curve.getPoints(20)
+      for(let j=1;j<pts.length;j++) {
+        const p=pts[j].clone().lerp(pts[j-1],.5)
+        const v=pts[j].clone().sub(pts[j-1])
+        part(cube,'wood',j===3?'#ae9258':'#693d27',p.x,p.y,p.z,
+          v.length()+.006,.012,.036,0,Math.atan2(v.y,v.x))
+      }
     }
 
     function display(x,w,dir) {
@@ -439,11 +583,19 @@ export function buildFacades(scene) {
         rect(glow,col-.81,1.54,1.62,1.62)
         box(iron,col,2.926,-.51,.018,.692,.018)
         round(gold,col,2.565,-.51,.053,.141)
-        round('#462317',col,2.501,-.51,.148,.045)
-        round('#cea462',col,2.475,-.51,.153,.011)
-        shape(cylinder,luminous,'#fff2c0',col,2.42,-.51,.086,.111,.086)
+        if(photo) {
+          detail(lampShade,'brass','#d1a063',col,2.495,-.51,1,1,1)
+          round('#57361e',col,2.48,-.51,.205,.013)
+          round('#ffca70',col,2.469,-.51,.191,.011)
+          shape(bead,luminous,'#fff1c6',col,2.446,-.51,.069,.083,.069)
+          shape(plane,lampHalo,'#ffffff',col,2.427,-.429,.791,.761,1)
+        } else {
+          round('#462317',col,2.501,-.51,.148,.045)
+          round('#cea462',col,2.475,-.51,.153,.011)
+          shape(cylinder,luminous,'#fff2c0',col,2.42,-.51,.086,.111,.086)
+        }
       }
-      for (const y of [.91,1.33,1.75]) {
+      for (const y of (photo?[.986,1.443]:[.91,1.33,1.75])) {
         for (let i=0;i<27;i++) {
           const px=x+.041+(w-.082)*i/27
           const n=rand()*.137+.131
@@ -466,7 +618,7 @@ export function buildFacades(scene) {
         box('#492f21',centre,2.025+s*1.24,-.43,w,.047,.902)
         box('#b88a47',centre+s*(w/2-.063),2.02,.083,.012,2.34,.019)
       }
-      box('#9c6834',centre,.88,-.25,w,.088,.438)
+      box('#9c6834',centre,.88,photo ? -.291 : -.25,w,.088,photo ? .534 : .438)
       box('#d7af69',centre,.895,-.017,w,.019,.016)
       if(photo) {
         box('#ccad70',centre,2.299,-.17,w,.015,.017)
@@ -474,22 +626,17 @@ export function buildFacades(scene) {
           const col=centre+(i-1)*w/3
           const y=1.77+rand()*.134
           const index=i+(dir===1 ? 3 : 0)
-          panel(photograph(index),col,y,-.173,.631,.8)
+          panel(photograph(index),col,y,-.173,.631,.8).userData.print=index
           for (const s of [-1,1]) {
             const px=col+s*.206
             box('#b6884d',px,(2.299+y+.39)/2,-.172,.023,2.299-y-.356,.028)
             box('#cca76e',px,y+.39,-.147,.061,.084,.043)
           }
-          // Vintage camera bodies and metal lenses on the sill.
-          box('#191819',col,1.047,-.267,.427,.247,.25)
-          box('#b18f64',col,.941,-.267,.431,.027,.257)
-          round('#967055',col+.142,1.231,-.266,.046,.026)
-          box('#af9877',col,1.198,-.267,.431,.05,.255)
-          box('#1b1a1e',col-.114,1.199,-.129,.105,.049,.03)
-          for (let k=0;k<4;k++) {
-            const r=[.121,.103,.085,.044][k]
-            const color=[iron,'#ae966d','#16171b','#344452'][k]
-            shape(cylinder,turned,color,col,1.061,-.133+k*.033,r,.047,r,Math.PI/2)
+          vintageCamera(col,index)
+          shape(plane,contact,'#ffffff',col,.927,-.296,i===1 ? .533 : .673,.434,1,-Math.PI/2)
+          detail(bevel,'brass','#ca9757',col-.35,.963,-.127,.138,.081,.013,-.27)
+          for (let j=0;j<3;j++) {
+            detail(cube,'metal','#69482f',col-.35,.946+j*.016,-.11-j*.004,.077-j*.011,.004,.002,-.27)
           }
         }
       } else {
@@ -528,6 +675,89 @@ export function buildFacades(scene) {
         }
       }
       seed=state
+    }
+
+    // Solid walnut rails, fielded panels and stamped floral brass medallions.
+    function rosette(x,y,z,r){
+      detail(cylinder,'brass','#85613a',x,y,z,r,.026,r,Math.PI/2)
+      for (let k=0;k<8;k++) {
+        const a=k*Math.PI/4
+        detail(bead,'brass','#e9ba62',x+Math.cos(a)*r*.59,y+Math.sin(a)*r*.59,z+.018,
+          r*.36,r*.151,r*.135,0,0,a)
+      }
+      detail(bead,'brass','#ffd47d',x,y,z+.016,r*.26,r*.26,r*.18)
+    }
+    function raisedPanel(x,y,z,w,h){
+      detail(cube,'wood','#3f2115',x,y,z,w,h,.027)
+      detail(bevel,'wood','#81432a',x,y,z+.012,w-.135,h-.124,.062)
+      for(const s of [-1,1]){
+        detail(cube,'wood','#8d5434',x+s*(w/2-.022),y,z+.023,.039,h,.039)
+        detail(cube,'wood','#8d5434',x,y+s*(h/2-.022),z+.023,w-.08,.039,.039)
+        detail(cube,'brass','#ae7841',x,y+s*(h/2-.051),z+.031,w-.111,.008,.01)
+        detail(cube,'brass','#ae7841',x+s*(w/2-.051),y,z+.031,.008,h-.097,.01)
+      }
+    }
+    function shopFront(span,opening) {
+      const mahogany='#75412b'
+      const darkWood='#4a261a'
+      const brass='#edbf73'
+      detail(cube,'wood',mahogany,0,3.763,.071,span,.782,.138)
+      detail(signGeometry(),'brass','#ffce7c',0,3.765,.168,.00455,.00412,.0047)
+      for(const s of [-1,1]){
+        const y=3.765+s*.391
+        detail(cube,'wood',darkWood,0,y,.171,span+.11,.084,.144)
+        detail(cube,'brass',brass,0,y-s*.051,.185,span-.057,.023,.039)
+        detail(cube,'wood','#92583a',0,y+s*.076,.195,span+.156,.067,.196)
+        detail(cube,'brass','#b3834d',0,y+s*.116,.238,span+.195,.018,.112)
+        rosette(s*4.388,3.765,.155,.172)
+        for(const d of [-1,1]){
+          detail(cube,'brass',brass,s*(4.388+d*.486),3.765,.15,.46,.014,.017)
+          detail(bead,'brass','#eeba65',s*(4.388+d*.372),3.765,.155,.117,.037,.021)
+          detail(bead,'brass','#eeba65',s*(4.388+d*.767),3.765,.155,.028,.029,.026)
+        }
+        const xc=s*(1.79+opening*.5)
+        detail(cube,'wood',darkWood,xc,.453,.145,opening+.17,.557,.083)
+        detail(cube,'wood',mahogany,xc,.732,.186,opening+.228,.069,.156)
+        detail(cube,'brass',brass,xc,.694,.204,opening+.207,.018,.094)
+        detail(cube,'wood',mahogany,xc,.222,.187,opening+.218,.104,.168)
+        for(const k of [-1,0,1]) {
+          raisedPanel(xc+k*opening/3,.476,.201,opening/3-.148,.364)
+        }
+        for(const d of [-1,1]) {
+          const pier=xc+d*(opening/2+.014)
+          detail(cube,'wood','#693521',pier,1.996,.128,.159,2.496,.165)
+          for (const k of [-1,0,1]) {
+            detail(cylinder,'wood','#9c5637',pier+k*.045,1.987,.211,.019,2.258,.019)
+          }
+          for (const y of [.812,3.171]) {
+            detail(bevel,'wood','#92502c',pier,y,.152,.227,.098,.202)
+            detail(cube,'brass',brass,pier,y+.067,.173,.206,.024,.143)
+          }
+          detail(cube,'brass','#be904c',xc+d*opening/6,1.736,.092,.012,1.868,.022)
+          detail(cube,'wood','#915537',xc+d*opening/6,1.734,.084,.049,1.874,.021)
+          detail(cube,'brass','#a47246',xc,2.721+d*.047,.146,opening,.015,.045)
+        }
+        // Door leaf with a recessed raised lower panel and transom grille.
+        const leaf=s*.405
+        raisedPanel(leaf,.663,.029,.64,.614)
+        rosette(leaf,.663,.086,.091)
+        detail(bevel,'brass','#c8924b',leaf,.264,.039,.691,.122,.019)
+        detail(cube,'wood',mahogany,leaf,1.014,.042,.82,.078,.073)
+        detail(cube,'brass',brass,leaf,1.045,.082,.761,.017,.024)
+        for(const d of [-1,1]) {
+          detail(cube,'wood',mahogany,leaf+d*.377,1.642,.048,.077,2.928,.073)
+          detail(cube,'brass','#dab776',leaf+d*.359,1.642,.084,.011,2.94,.014)
+          detail(cube,'brass','#cc9c54',leaf,2.941,.058,.695,.018,.025,0,0,d*.511)
+          const column=s*.914+d*.086
+          detail(cylinder,'wood','#944f2c',column,1.691,.223,.032,2.639,.032)
+          for (const y of [.41,2.967]) {
+            detail(cylinder,'brass',brass,column,y,.223,.044,.033,.044)
+          }
+        }
+        rosette(leaf,2.942,.081,.069)
+        detail(cube,'wood','#7f452b',s*.914,3.025,.245,.238,.202,.063)
+        rosette(s*.914,3.025,.284,.085)
+      }
     }
 
     // Shop fronts and deep-set timber portals.
@@ -617,6 +847,7 @@ export function buildFacades(scene) {
     if (shop) {
       const opening = Math.min(3.82,half-2.49)
       const span = 2*(opening+1.91)
+      if(photo) shopFront(span,opening)
       box(timber,0,4.217,.104,span+.18,.115,.23)
       box(timber,0,3.33,.096,span,.097,.195)
       rect(timber,-span/2,3.302,span,.926)
@@ -812,7 +1043,8 @@ export function buildFacades(scene) {
       mesh.setMatrixAt(i,matrix)
       mesh.setColorAt(i,color)
     })
-    mesh.castShadow = true
+    mesh.castShadow = !material.transparent
+    if (material.transparent) mesh.renderOrder=-1
     mesh.receiveShadow = true
     group.add(mesh)
   }

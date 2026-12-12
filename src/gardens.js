@@ -50,55 +50,187 @@ export function buildGardens(scene, solids) {
   const pearl = new THREE.IcosahedronGeometry(1)
   const ring = new THREE.TorusGeometry(1, .063, 5, 28)
   const cloth = canopy()
-  const pot = new THREE.LatheGeometry([
-    [.167, 0], [.174, .028], [.168, .045], [.207, .109], [.243, .316], [.244, .364],
-    [.23, .389], [.241, .417], [.261, .419], [.266, .466], [.228, .468], [.227, .43]
-  ].map(p => new THREE.Vector2(...p)), 22)
-  const leaf = new THREE.BufferGeometry()
-  leaf.setAttribute('position', new THREE.Float32BufferAttribute([
-    0, 0, 0, -.38, .11, .43, .38, .11, .43, 0, .23, .51, 0, .12, 1
-  ], 3))
-  leaf.setIndex([0, 1, 3, 0, 3, 2, 1, 4, 3, 3, 4, 2])
-  leaf.computeVertexNormals()
-  const greens = [0x385527, 0x63833b, 0x44622a, 0x819740, 0x233d24, 0x4e7126]
-  const blooms = [[0xd4321b, 0xff5836, 0xb61b34], [0xfaafa7, 0xec6087, 0xffd5bd], [0xe7d9a1, 0xfffbdf, 0xf8d77b]]
+  const surfaces = new Map()
+  function paint(width, height, render) {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    render(canvas.getContext('2d'))
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = 4
+    return texture
+  }
 
-  function planter(side, z, tall, palette) {
-    const x = side * 7.77
-    solids.push({x, z, hx: .28, hz: .28})
-    place(pot, choose([0xab6946, 0xbc7751, 0x9e5e3d, 0xb59a78]), x, .15, z)
-    place(round, 0x443020, x, .579, z, .227, .024, .227)
-    place(ring, 0x84472e, x, .52, z, .238, .238, .166, PI / 2)
-    if (tall) {
-      place(rod, 0x613f29, x, .926, z, .028, .72, .028)
-      place(pearl, 0x2f4822, x, 1.335, z, .261, .347, .261)
-      for (let i = 0; i < 260; i++) {
-        const a = i * 2.39996, b = 2 * rand() - 1, r = .249 * Math.sqrt(1 - b * b)
-        place(leaf, choose(greens), x + r * sin(a), 1.335 + .316 * b, z + r * cos(a),
-          .106, .115, .072 + rand() * .086, -b * 1.6 + rand() * .6, a + rand() - .5, rand() * 2)
+  // Turned clay with wheel lines, calcium blooms and dirt beneath the rolled lip.
+  const profile = [
+    [.164,0,.24], [.172,.012,.53], [.172,.032,.94], [.166,.038,.37],
+    [.181,.056,.65], [.204,.112,1], [.228,.229,.96], [.243,.351,.83],
+    [.242,.361,.34], [.249,.365,.7], [.25,.374,1], [.243,.379,.44],
+    [.24,.386,.76], [.243,.409,.41], [.26,.415,.56], [.266,.423,1],
+    [.266,.458,.87], [.261,.468,1], [.233,.468,.62], [.227,.455,.36], [.226,.422,.14]
+  ]
+  const pot = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), 32)
+  const shades = []
+  for (let i = 0; i < pot.attributes.position.count; i++) {
+    const [,y,c] = profile[i % profile.length]
+    shades.push(c,c,c)
+    pot.attributes.uv.setY(i, y / .468)
+  }
+  pot.setAttribute('color', new THREE.Float32BufferAttribute(shades, 3))
+  const clay = paint(768, 256, ctx => {
+    ctx.fillStyle = '#c77551'
+    ctx.fillRect(0,0,768,256)
+    for (let i=0; i<1800; i++) {
+      const x = rand()*768, y = rand()*256, r = 1+rand()**3*37
+      const stain = ctx.createRadialGradient(x,y,0,x,y,r)
+      stain.addColorStop(0,choose(['#f8e5c54c','#49240f33','#9d451c40']))
+      stain.addColorStop(1,'#eed0ab00')
+      ctx.fillStyle=stain
+      ctx.fillRect(x-r,y-r,r*2,r*2)
+    }
+    const pixels = ctx.getImageData(0,0,768,256)
+    for (let y=0; y<256; y++) {
+      const line = rand()*9 + 1.8*sin(y*1.16)
+      for (let x=0; x<768; x++) {
+        const grit = line + rand()*29 - 18 + (rand()<.025 ? rand()*160-80 : 0)
+        for(let c=0; c<3; c++) pixels.data[(y*768+x)*4+c]+=grit
       }
     }
-    place(pearl, 0x2c481a, x, .64, z, .254, .119, .254)
-    for (let i = 0; i < 112; i++) {
-      const a = i * 2.39996, r = Math.sqrt(rand()) * .222
-      place(leaf, choose(greens), x + sin(a) * r, .615 + rand() * .103, z + cos(a) * r,
-        .134, .11, .09 + rand() * .12, 6 * r - .861 + rand() - .53, a + rand() - .5, rand() * 2)
+    ctx.putImageData(pixels,0,0)
+  })
+  surfaces.set(pot, new THREE.MeshStandardMaterial({map:clay, bumpMap:clay, bumpScale:.007, roughness:.88, vertexColors:true}))
+  const contact = new THREE.PlaneGeometry(1,1)
+  const shadow = paint(128,128, ctx => {
+    const g=ctx.createRadialGradient(64,64,13,64,64,64)
+    g.addColorStop(0,'#1b0e05cc')
+    g.addColorStop(.21,'#26170977')
+    g.addColorStop(.53,'#39231838')
+    g.addColorStop(1,'#3a2a1c00')
+    ctx.fillStyle=g
+    ctx.fillRect(0,0,128,128)
+  })
+  surfaces.set(contact, new THREE.MeshBasicMaterial({map:shadow, transparent:true, depthWrite:false}))
+
+  // Curled sprigs and geranium heads use cutout silhouettes for fine detail.
+  const sprig = new THREE.PlaneGeometry(1,1,1,2).translate(0,.5,0).rotateX(PI/2)
+  for (const i of [2,3]) sprig.attributes.position.setY(i,.119)
+  sprig.computeVertexNormals()
+  const bloom = new THREE.PlaneGeometry(1,1)
+  const foliage = paint(160,224, ctx => {
+    ctx.fillStyle='#a79660'
+    ctx.fillRect(78,36,4,188)
+    for (let i=0; i<7; i++) {
+      const s=i%2 ? 1 : -1
+      ctx.save()
+      ctx.translate(80, 214-22*i)
+      ctx.rotate(i===6 ? 0 : s*(.9-.045*i))
+      ctx.scale(.77+rand()*.28,.83+rand()*.15)
+      const g = ctx.createLinearGradient(0,0,0,-94)
+      g.addColorStop(0,'#536647')
+      g.addColorStop(.42,'#dbedc1')
+      g.addColorStop(1,'#ffffc8')
+      ctx.fillStyle=g
+      ctx.beginPath()
+      ctx.moveTo(0,0)
+      ctx.bezierCurveTo(-40,-39,-18,-73,0,-91)
+      ctx.bezierCurveTo(32,-46,17,-29,0,0)
+      ctx.fill()
+      ctx.strokeStyle='#ffffbe9c'
+      ctx.lineWidth=1.6
+      ctx.beginPath()
+      ctx.moveTo(0,0)
+      ctx.lineTo(0,-83)
+      for (let j=0;j<5;j++) {
+        ctx.moveTo(0,-13-11*j)
+        ctx.lineTo(-14,-29-10*j)
+        ctx.moveTo(0,-13-11*j)
+        ctx.lineTo(13,-27-10*j)
+      }
+      ctx.stroke()
+      ctx.restore()
     }
-    for (let i = 0; i < (tall ? 6 : 13); i++) {
-      const a = i * 2.39996, r = tall ? .187 : Math.sqrt(i / 13) * .301
-      const px = x + sin(a) * r, py = .864 - r * .38 + rand() * .094, pz = z + cos(a) * r
-      place(rod, 0x537525, px, (py + .62) / 2, pz, .006, py - .62, .006)
-      for (let k = 0; k < 6; k++) {
-        const t = k * 2 * PI / 5, offset = k === 5 ? 0 : .036
-        place(pearl, choose(blooms[palette]), px + offset * sin(t), py - offset + .013 * rand(),
-          pz + offset * cos(t), .032, .027, .031, 0, t)
+  })
+  const petals=paint(160,160, ctx=>{
+    for (let i=23; i>=0; i--) {
+      const a=i*2.4, r=Math.sqrt(i)*12
+      const x=80+r*sin(a), y=80+r*cos(a)
+      ctx.save()
+      ctx.translate(x,y)
+      ctx.rotate(a)
+      for (let j=0;j<5;j++) {
+        ctx.rotate(PI*2/5)
+        const g=ctx.createLinearGradient(0,-1,0,19)
+        g.addColorStop(0,'#863961')
+        g.addColorStop(1,choose(['#fff9ec','#ffd4c5','#ffc3d5']))
+        ctx.fillStyle=g
+        ctx.beginPath()
+        ctx.ellipse(0,11,7,9,0,0,2*PI)
+        ctx.fill()
+      }
+      ctx.fillStyle='#ffdc73'
+      ctx.fillRect(-2,-2,4,4)
+      ctx.restore()
+    }
+  })
+  for(const [geo,map] of [[sprig,foliage],[bloom,petals]]) {
+    surfaces.set(geo, new THREE.MeshLambertMaterial({map, side:THREE.DoubleSide, alphaTest:.37, alphaToCoverage:true}))
+  }
+  const greens = [0x658442,0x899f52,0xa0ae5b,0x89ae68,0x94a152,0x7d9555]
+  const blooms = [[0xfc4a33,0xff8167,0xff494a], [0xffc7cf,0xff77ac,0xffecdf], [0xffedb6,0xfffbdf,0xffdf8f]]
+  const woodStem = new THREE.CylinderGeometry(.56,1,1,6,1,true)
+  const up = new THREE.Vector3(0,1,0)
+  function branch(start,end,r,c) {
+    const offset=end.clone().sub(start)
+    const rot=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up,offset.clone().normalize()),'YXZ')
+    place(woodStem,c,...start.clone().lerp(end,.5).toArray(),r,offset.length(),r,rot.x,rot.y,rot.z)
+  }
+
+  function planter(side,z,tall,palette) {
+    const x=side*7.77
+    solids.push({x,z,hx:.28,hz:.28})
+    place(pot, choose([0xffe6c6,0xf2dad1,0xe3cdab,0xfff9f4]), x,.15,z,1,1,1,0,rand()*PI)
+    place(round,0x37291b,x,.579,z,.227,.024,.227)
+    place(contact,0xffffff,x,.154,z,1.19,1.19,1,-PI/2)
+    const root=new THREE.Vector3(x,.585,z)
+    if(tall) {
+      const fork=root.clone().add(new THREE.Vector3(rand()*.06-.03,.407,rand()*.06-.03))
+      branch(root,fork,.034,0x75563a)
+      for(let i=0;i<13;i++) {
+        const a=i*2.39996, h=.11+.49*(i/13), radius=.176*(1.17-.59*i/13)
+        const tip=fork.clone().add(new THREE.Vector3(sin(a)*radius,h,cos(a)*radius))
+        const joint=fork.clone().lerp(tip,.54)
+        joint.y -= .051
+        branch(fork,joint,.013,0x744525)
+        branch(joint,tip,.008,0x757340)
+        for(let k=0;k<15;k++) {
+          const yaw=a+rand()*4-2, length=.112+rand()*.123
+          const p=joint.clone().lerp(tip,rand())
+          const tint=new THREE.Color(choose(greens)).multiplyScalar(.64+.46*i/13)
+          place(sprig,tint,p.x,p.y,p.z,.125,.141,length,
+            -.94+rand()*1.7-.41*i/13,yaw,rand()*PI)
+        }
+      }
+    }
+    for (let i=0;i<93;i++) {
+      const a=i*2.39996,r=Math.sqrt(rand())*.19
+      place(sprig,choose(greens),x+sin(a)*r,.6+rand()*.066,z+cos(a)*r,
+        .15,.149,.124+rand()*.112,8.4*r-1.42+rand()-.56,a+rand()-.5,rand()*2)
+    }
+    for (let i=0;i<(tall?9:13);i++) {
+      const a=i*2.39996,r=tall ? .19 : Math.sqrt(i/13)*.276
+      const px=x+sin(a)*r,py=.862-r*.38+rand()*.082,pz=z+cos(a)*r
+      branch(root.clone().lerp(new THREE.Vector3(px,.58,pz),.53),new THREE.Vector3(px,py,pz),.007,0x607a36)
+      const tint=choose(blooms[palette])
+      for(let k=0;k<3;k++) {
+        place(bloom,tint,px,py,pz,.128,.128,.128,k===2?-PI/2:.23,a+PI*k/2,rand()*PI)
       }
     }
   }
   for (const [side, centers] of [[-1, [-45.5, -20.5, 16, 29]], [1, [-36, -10, 17.5, 30.5, 58.5]]]) {
     for (const z of centers) {
-      const color = choose([0, 0, 1, 1, 2])
-      const tall = rand() > .52
+      const color = z === 16 ? 1 : choose([0, 0, 1, 1, 2])
+      const tall = z === 16 || rand() > .52
       for (const s of [-1, 1]) {
         const where = z + 3.31 * s
         if (side > 0 && terraces.some(t => Math.abs(t - where) < 2)) continue
@@ -148,12 +280,12 @@ export function buildGardens(scene, solids) {
     }
   }
   for (const [geometry, parts] of batches) {
-    const material = geometry === cloth || geometry === leaf
-      ? new THREE.MeshLambertMaterial({side: THREE.DoubleSide, vertexColors: geometry === cloth}) : m
+    const material = surfaces.get(geometry) ?? (geometry === cloth
+      ? new THREE.MeshLambertMaterial({side: THREE.DoubleSide, vertexColors:true}) : m)
     const mesh = new THREE.InstancedMesh(geometry, material, parts.length)
     mesh.name = 'Café terraces and planters'
     parts.forEach(([matrix, tint], i) => { mesh.setMatrixAt(i, matrix); mesh.setColorAt(i, tint) })
-    mesh.castShadow = mesh.receiveShadow = true
+    mesh.castShadow = mesh.receiveShadow = geometry !== contact
     scene.add(mesh)
   }
 }
