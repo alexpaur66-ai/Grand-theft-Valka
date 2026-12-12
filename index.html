@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191c1e">
+  <title>Grand Theft Valka · Last Exposure</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <canvas id="world" aria-label="Prague street, drag to look around" tabindex="0"></canvas>
+  <div id="sun"></div><canvas id="grain" width="480" height="320"></canvas>
+  <div class="vignette"></div>
+  <header>
+    <section class="quest glass">
+      <div class="badge"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></div>
+      <div><small id="chapter">MISSION 01</small><h1>Last Exposure</h1>
+      <div id="objective" aria-live="polite">Pick up the photos</div></div>
+    </section>
+    <nav>
+      <button class="glass" id="fx" title="Cinematic lighting (F)" aria-label="Cinematic lighting" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
+      <button class="glass" id="sound" title="Toggle sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>
+      <button class="glass" id="pause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+    </nav>
+  </header>
+  <div id="clock" hidden></div>
+  <div id="marker"><div class="diamond"></div><span id="distance"></span></div>
+  <div id="dot"></div>
+  <div id="district"><canvas width="360" height="360" id="map"></canvas><div><small>PRAHA 1</small><strong>Malá Strana</strong></div></div>
+  <div id="help" class="glass">
+    <span><kbd>WASD</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span>
+    <span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v7M5 10h14"/></svg> Drag to look</span>
+  </div>
+  <button id="action" hidden><kbd>E</kbd><b>Pick up photos</b></button>
+  <div id="modal" hidden><article class="glass"><small id="eyebrow"></small><h2></h2><p></p><button id="primary"></button><button id="reset">Restart mission</button></article></div>
+  <div id="load">MALÁ STRANA <small>LOADING PRAGUE</small></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
