@@ -37,7 +37,7 @@
 #menu .modes svg{width:1.4em;height:1.4em}
 #menu .setting{font-size:1.04em;min-height:3.13em}
 #menu .setting button{font-size:1.07em;padding:.42em .86em;min-width:6.5em}
-#menu #qualityHint,#menu #assistHint{font-size:.93em;color:#b9c9cc;margin:.42em 0 .78em}
+#menu #qualityHint,#menu #assistHint,#menu #scaleHint{font-size:.93em;color:#b9c9cc;margin:.42em 0 .78em}
 #mixer{display:grid;gap:.47em;padding:1.24em 0 2em;border-top:1px solid #fff1}
 #mixer label{font-size:1em}
 #audition{font-size:.98em;display:flex;gap:.7em;align-items:center;justify-content:center;width:100%;padding:.85em}

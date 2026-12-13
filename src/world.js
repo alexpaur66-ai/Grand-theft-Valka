@@ -2,6 +2,7 @@ import { clipDetail } from './detail.js'
 import { createTyreEffects } from './tyres.js'
 import { createWeather } from './weather.js'
 import { createStillReflection } from './still-reflection.js'
+import { density } from './resolution.js'
 import { buildBoulevard } from './boulevard.js'
 import { buildCoupe } from './coupe.js'
 import { buildDistrict } from './district.js'
@@ -46,14 +47,22 @@ export function* assembleWorld(canvas) {
   camera.rotation.order='YXZ'
   camera.position.set(-2.2,1.67,38)
   camera.rotation.x=.075
-  let quality='high',cinematic=true
+  let quality='high',cinematic=true,scale=1
+  function updateBuffer(){
+    const ratio=density(quality,innerWidth,innerHeight,devicePixelRatio,scale)
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio)
+  }
+  function setScale(value){
+    if(scale===value)return
+    scale=value
+    // Changing the pixel budget must not reset the lens or its projection.
+    updateBuffer()
+  }
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.fov=camera.aspect<1?80:64
     camera.updateProjectionMatrix()
-    const pixels=quality==='high'?2350000:quality==='medium'?1350000:620000
-    renderer.setPixelRatio(Math.min(1.6,devicePixelRatio,Math.sqrt(pixels/(innerWidth*innerHeight))))
-    renderer.setSize(innerWidth,innerHeight,false)
+    updateBuffer()
   }
   resize()
   window.addEventListener('resize',resize)
@@ -244,5 +253,5 @@ export function* assembleWorld(canvas) {
     source.subVectors(light.position,light.target.position).normalize()
     post.draw(room,lens,quality,cinematic,0,source,time,light.shadow,weather.fields)
   }
-  return {draw,interior,advance,playback,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,coupe,scene,renderer}
+  return {draw,interior,advance,playback,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,setScale,coupe,scene,renderer}
 }

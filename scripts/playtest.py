@@ -619,12 +619,51 @@ def family(p):
     print('Local-only portrait files, crop, cockpit, notes, export exclusion, reload and removal passed')
 
 
+def adaptive(page):
+    key = page.keyboard.press
+
+    def size():
+        return page.evaluate('() => {const c=document.querySelector("#world");return [c.width,c.height]}')
+
+    key('p')
+    click(page, '#optionsTab')
+    before = size()
+    assert page.get_attribute('#adaptive', 'aria-pressed') == 'false'
+    click(page, '#adaptive')
+    key('Escape')
+    tick(page, 82, 60)
+    first = size()
+    assert first[0] < before[0] and first[0] >= 850, (before, first)
+    tick(page, 36, 60)
+    second = size()
+    assert second[0] < first[0]
+    key('h')
+    tick(page, draw=True)
+    assert page.is_visible('#photoStrip') and size() == before
+    assert text(page, '#pngSize') == ' × '.join(map(str, before))
+    key('h')
+    tick(page)
+    assert size() == second
+    tick(page, 1, 30_000)
+    assert size() == second
+    tick(page, 970, 16)
+    assert size() == before
+    assert page.evaluate("JSON.parse(localStorage['gtv.settings']).adaptive") is True
+    key('p')
+    click(page, '#optionsTab')
+    click(page, '#adaptive')
+    key('Escape')
+    tick(page, 120, 65, True)
+    assert size() == before
+    print('Resolution steps, photo size and recovery passed.', before, first, second, flush=True)
+
+
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', type=Path, default=DEFAULT, nargs='?')
     parser.add_argument('--chromium', default=shutil.which('chromium'))
     parser.add_argument('--case', choices=['all', 'kampa', 'direct', 'circuit', 'album', 'park', 'return',
-                        'duel', 'silver', 'saves', 'studio', 'family'], default='all')
+                        'duel', 'silver', 'saves', 'studio', 'family', 'adaptive'], default='all')
     parser.add_argument('--screens', type=Path, help='Save the final frame of each case')
     args = parser.parse_args()
     if not args.file.is_file():
@@ -633,7 +672,8 @@ def run():
         args.screens.mkdir(parents=True, exist_ok=True)
     cases = {'kampa': lambda p: story(p, True), 'direct': lambda p: story(p, False),
              'circuit': circuit, 'album': album, 'park': park, 'return': return_visit,
-             'duel': duel, 'silver': silver, 'saves': saves, 'studio': studio, 'family': family}
+             'duel': duel, 'silver': silver, 'saves': saves, 'studio': studio, 'family': family,
+             'adaptive': adaptive}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium,
                                     args=['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])

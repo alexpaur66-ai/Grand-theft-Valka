@@ -6,6 +6,7 @@ import { milestones, restoreCheckpoint, remember } from './checkpoints.js'
 import { createDuel } from './duel.js'
 import { classify } from './race-control.js'
 import { createFrameStats } from './frame-stats.js'
+import { AdaptiveResolution } from './resolution.js'
 import { liveries } from './liveries.js'
 import './style.css'
 import { createPremiere } from './premiere.js'
@@ -37,6 +38,7 @@ const settings=preferences()
 const {world,ready}=await startup(canvas,settings)
 const darkroom=createDarkroom(world,canvas)
 const stats=createFrameStats($('#frameStats'),world.renderer)
+const resolution=new AdaptiveResolution()
 const {camera,tram,solids,coupe}=world
 world.scene.add(camera)
 const encounters=buildEncounters(world.scene)
@@ -162,7 +164,7 @@ const opening=createTitle({
 })
 function settingsUI(persist=true){
   paused.update()
-  for(const key of ['assist','fx','sound','radio','motion']){
+  for(const key of ['assist','fx','sound','radio','motion','adaptive']){
     const el=$('#'+key)
     pressed(el,settings[key])
     el.textContent=settings[key]?'On':'Off'
@@ -218,12 +220,16 @@ for(const [i,[name,hex,edition]] of paints.entries()){
   }
   $('#paints').append(b)
 }
-for(const key of ['assist','fx','sound','radio','motion']){
+for(const key of ['assist','fx','sound','radio','motion','adaptive']){
   $('#'+key).onclick=()=>{
     settings[key]=!settings[key]
     if(mode==='menu')cue('select')
     if(key==='assist')assist.reset()
     if(key==='motion')world.post.setShutter(settings.motion)
+    if(key==='adaptive'){
+      resolution.reset()
+      sceneFrame(0)
+    }
     if(key==='sound')mute(!settings.sound,settings)
     if(key==='radio'&&mode==='play'){
       const audible=settings.sound&&settings.masterVolume&&settings.musicVolume
@@ -263,6 +269,7 @@ function cycleWeather(){
 $('#weather').onclick=cycleWeather
 $('#quality').onclick=cycleQuality
 function cycleQuality(){
+  resolution.reset()
   settings.quality=qualities[(qualities.indexOf(settings.quality)+1)%qualities.length]
   world.setQuality(settings.quality.toLowerCase())
   settingsUI()
@@ -270,6 +277,8 @@ function cycleQuality(){
 }
 function selectScreen(next){
   stats.reset()
+  resolution.interrupt()
+  if(['photo','screening','replay'].includes(next))world.setScale(1)
   if(mode==='play'&&(next==='menu'||next==='atlas'))cue('pause')
   if((mode==='menu'||mode==='atlas')&&next==='play')cue('resume')
   if(next!=='menu'){paused.close();files.reset()}
@@ -708,6 +717,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&mode==='play')pause()
 })
 window.addEventListener('resize',()=>{
+  resolution.reset()
   if(paused.garage.active)paused.garage.resize()
   if(mode==='atlas')hud.map.draw('full',state())
   if(mode!=='play')sceneFrame(0)
@@ -781,6 +791,7 @@ function simulate(dt){
   if(journey.mode==='trial'&&journey.race&&record&&journey.started)ghost=ghostAt(record.trace,journey.elapsed,ghost?.index)||null
 }
 function sceneFrame(dt){
+  world.setScale(mode==='play'&&settings.adaptive?resolution.scale:1)
   if(paused.garage.active)return paused.garage.frame(dt,time)
   if(mode==='screening')return premiere.draw()
   if(mode==='replay')return replay.draw()
@@ -818,6 +829,7 @@ function frame(now){
     simulate(dt)
     if(journey.finished)results()
     else {
+      if(settings.adaptive)resolution.observe(now)
       sceneFrame(dt)
       stats.frame(now)
     }
@@ -828,6 +840,7 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 function applyPreferences(){
+  resolution.reset()
   world.post.setShutter(settings.motion)
   world.setQuality(settings.quality.toLowerCase())
   world.setWeather(settings.weather)
