@@ -33,7 +33,8 @@ import { $, all, createHud, pressed } from './hud.js'
 import { save, read, lapRecord, paints, qualities, skies, preferences } from './storage.js'
 
 const canvas=$('#world')
-const {world,ready}=await startup(canvas)
+const settings=preferences()
+const {world,ready}=await startup(canvas,settings)
 const darkroom=createDarkroom(world,canvas)
 const stats=createFrameStats($('#frameStats'),world.renderer)
 const {camera,tram,solids,coupe}=world
@@ -56,7 +57,6 @@ const controls=createControls(camera,canvas,barriers,{
   interact,pause,restart,unlockAudio,district:true,orbit:(dx,dy)=>lens.free?lens.turn(dx,dy):chase.orbit(dx,dy)
 })
 const assist=new TurnAssist()
-const settings=preferences()
 const premiere=createPremiere({
   world,settings,barriers,build:buildScreening,
   finish(replay){
@@ -149,7 +149,7 @@ const state=()=>{
 }
 
 const opening=createTitle({
-  settings,weather:cycleWeather,
+  settings,weather:cycleWeather,quality:cycleQuality,
   start(name){
     if(name!=='continue')return newJourney(name)
     const last=milestones()[0]
@@ -255,7 +255,8 @@ function cycleWeather(){
   else sceneFrame(0)
 }
 $('#weather').onclick=cycleWeather
-$('#quality').onclick=()=>{
+$('#quality').onclick=cycleQuality
+function cycleQuality(){
   settings.quality=qualities[(qualities.indexOf(settings.quality)+1)%qualities.length]
   world.setQuality(settings.quality.toLowerCase())
   settingsUI()
@@ -855,6 +856,8 @@ await stage('Valka Radio',.9)
 prepareAudio()
 applyPreferences()
 await stage('Opening shot',.96)
+// Apply a last-minute quality choice even while the opening shot was loading.
+if($('#quality').textContent!==settings.quality)applyPreferences()
 showTitle()
 requestAnimationFrame(frame)
 ready()

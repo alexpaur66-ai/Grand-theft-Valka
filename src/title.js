@@ -19,10 +19,11 @@ export function establishingShot(camera,seconds){
   }
 }
 
-export function createTitle({settings,start,weather,enableSound}){
+export function createTitle({settings,start,weather,quality,enableSound}){
   const stage=document.querySelector('#title')
   const music=document.querySelector('#titleMusic')
   const climate=document.querySelector('#titleWeather')
+  const graphics=document.querySelector('#titleQuality')
   const choices=[...stage.querySelectorAll('[data-start]')]
   let drives=choices.filter(option=>!option.hidden)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -55,12 +56,14 @@ export function createTitle({settings,start,weather,enableSound}){
     cue('resume')
     start(drives[i].dataset.start)
   }
-  function setSky(){
+  function syncChoices(){
+    graphics.querySelector('span').textContent=settings.quality
+    graphics.setAttribute('aria-label','Graphics quality · '+settings.quality)
     climate.querySelector('span').textContent=skies[settings.weather]
   }
   function cycle(){
     weather()
-    setSky()
+    syncChoices()
   }
   for(const button of choices){
     button.addEventListener('focus',()=>select(drives.indexOf(button)))
@@ -69,6 +72,7 @@ export function createTitle({settings,start,weather,enableSound}){
   }
   music.onclick=()=>listen(!playing)
   climate.onclick=cycle
+  graphics.onclick=()=>{quality();syncChoices()}
   // Handle keys at capture so menu navigation cannot steer the car. W
   // deliberately propagates after starting for immediate acceleration.
   window.addEventListener('keydown',e=>{
@@ -89,6 +93,7 @@ export function createTitle({settings,start,weather,enableSound}){
       select(current+(e.code==='ArrowUp'?-1:1))
       drives[current].focus({preventScroll:true})
     }else if(e.code==='KeyT')cycle()
+    else if(e.code==='KeyQ')graphics.click()
     else if(e.code==='KeyV')listen(!playing)
   },true)
   function show(recent=null,note=''){
@@ -101,7 +106,7 @@ export function createTitle({settings,start,weather,enableSound}){
     stage.classList.toggle('returning',!!recent)
     drives=choices.filter(option=>!option.hidden)
     stage.hidden=false
-    setSky()
+    syncChoices()
     select(0)
   }
   return {show,position:(camera,time)=>establishingShot(camera,reduced.matches?0:time)}

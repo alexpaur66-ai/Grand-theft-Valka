@@ -91,3 +91,26 @@
   #brand{width:min(31vw,48vh);top:9%}
   #choice{top:calc(13% + min(18vw,29vh))}
 }
+#loadQuality{
+  position:absolute;right:4%;top:4%;display:flex;align-items:center;gap:.62em;
+  font:600 clamp(13px,1.05vw,19px) Barlow,sans-serif;
+  background:#0e141680;border:1px solid #fff2;border-radius:3px;padding:.68em .95em;
+  color:#e8e3d5;z-index:1
+}
+#loadQuality:hover{background:#ffffff1c}
+#loadQuality span{color:#ffd47a}
+#loadQuality kbd{font-size:.96em;padding:2px 5px}
+#load.failed #loadQuality{display:none}
+@media(max-height:470px){#loadQuality{right:2%;top:2%;padding:.43em .74em}}
+@media(max-width:675px){
+  #titleSettings{gap:5px;right:4%}
+  #titleSettings button{font-size:12px;padding:.55em .65em;gap:.42em}
+  #titleSettings kbd{display:none}
+}
+@media(max-width:435px){
+  #titleSettings{left:4%;right:4%;justify-content:space-between}
+  #titleSettings button{font-size:11.5px;white-space:nowrap}
+}
+@media(max-width:365px){
+  #titleSettings svg{display:none}
+}

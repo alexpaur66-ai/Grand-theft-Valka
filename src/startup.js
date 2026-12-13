@@ -1,4 +1,5 @@
 import { assembleWorld } from './world.js'
+import { qualities, save } from './storage.js'
 
 // Paint between the construction of distinct parts of the city. An ordinary
 // task also runs when animation frames are suspended in a background tab.
@@ -8,7 +9,7 @@ export async function stage(label,progress){
   await new Promise(done=>setTimeout(done,0))
 }
 
-export async function startup(canvas){
+export async function startup(canvas,settings){
   const splash=document.getElementById('load')
   function failure(){
     if(!splash.isConnected)return
@@ -18,6 +19,22 @@ export async function startup(canvas){
       'Reload this page to try again.':'Use a desktop browser with WebGL 2 and hardware acceleration enabled.'
   }
   const errors=new AbortController()
+  const quality=document.getElementById('loadQuality')
+  const label=quality.querySelector('span')
+  quality.hidden=false
+  label.textContent=settings.quality
+  quality.onclick=()=>{
+    settings.quality=qualities[(qualities.indexOf(settings.quality)+1)%qualities.length]
+    save('settings',settings)
+    label.textContent=settings.quality
+  }
+  window.addEventListener('keydown',e=>{
+    // While controls are being attached, the screen accepts a graphics
+    // change only. Avoid starting an event behind the loading card.
+    if(e.ctrlKey||e.altKey||e.metaKey||e.code==='Tab')return
+    if(e.code==='KeyQ'&&!e.repeat)quality.click()
+    e.stopImmediatePropagation()
+  },{capture:true,signal:errors.signal})
   for(const type of ['error','unhandledrejection'])window.addEventListener(type,failure,{signal:errors.signal})
   try{
     // Before any heavy work, make the packaged illustration and the face

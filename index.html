@@ -36,6 +36,10 @@
       <button data-start="silver"><span>Photo story</span><strong>Silver on the Vltava</strong></button>
     </div>
     <div id="titleSettings">
+      <button id="titleQuality" title="Change graphics quality (Q)" aria-label="Change graphics quality">
+        <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10M6 13v-2m4 2V9m4 4V7"/></svg>
+        <span>High</span><kbd>Q</kbd>
+      </button>
       <button id="titleWeather" title="Change weather (T)">
         <svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.25"/><path d="M8 1V0M14 3l1-1M2 3 1 2M0 8h1"/>
           <path d="M7 20a4 4 0 1 1 1-7.9 5.9 5.9 0 0 1 11.48 2A3 3 0 0 1 19 20Z" fill="#18202a"/></svg>
@@ -311,6 +315,7 @@
     </article>
   </div>
   <div id="load" role="status" aria-live="polite">
+    <button id="loadQuality" title="Change graphics quality (Q)" hidden>Graphics <span>High</span><kbd>Q</kbd></button>
     <div id="loadingCard">
       <div class="production"><i></i>Grand Theft Valka</div>
       <img id="loadMark" src="/src/assets/drive-mark.svg" alt="Prague Drive">
