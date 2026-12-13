@@ -20,6 +20,7 @@ export function coverage(p,eye,player) {
   const horizontal=px*px+pz*pz
   const d=hypot(x,z,rise)
   if(horizontal<2.25**2) {
+    if(p.handheld)return smoothstep(d,.51,.851)
     if(p.umbrella&&eye.y>p.y+1.725*p.size)return smoothstep(d,.475,.716)
     return smoothstep(d,.31,.521)
   }
@@ -35,9 +36,9 @@ export function sightline(eye,forward,focus) {
   if(!focus)return
   const dx=focus.x-eye.x,dz=focus.z-eye.z
   const d=hypot(dx,dz)
-  if(d<.16||d>5.3)return
+  if(d<.16||d>6.62)return
   const x=dx/d,z=dz/d
-  const weight=smoothstep(forward.x*x+forward.z*z,.304,.726)*(1-smoothstep(d,3.456,5.3))
+  const weight=smoothstep(forward.x*x+forward.z*z,.304,.726)*(1-smoothstep(d,4.708,6.62))
   if(weight<.003)return
   return {x,z,d,weight,radius:focus.radius??.522}
 }

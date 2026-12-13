@@ -13,10 +13,11 @@ const { smoothstep }=MathUtils
 
 // The street narrows at two parasols and two shop entrances. Reserve
 // clearance for the clerk and the attendant's short trip to the gallery.
+const east=terraces.map(z=>z<0?[welcome.z,max(z,gallery.z)]:[z,z])
 function occupied(x,z) {
   if(x<0)return 1-smoothstep(abs(z-counter.z),1.29,3.951)
-  let amount=1-smoothstep(max(0,welcome.z-z,z-gallery.z),1.31,3.98)
-  for(const table of terraces)amount=max(amount,1-smoothstep(abs(z-table),1.31,3.98))
+  let amount=0
+  for(const [a,b] of east)amount=max(amount,1-smoothstep(max(0,a-z,z-b),1.31,3.98))
   return amount
 }
 function bounds(p) {

@@ -6,7 +6,7 @@ import { buildCitizen, streetCrowd } from '../src/people.js'
 import { positionWalker } from '../src/boulevard.js'
 import { dress } from '../src/citizens/profiles.js'
 import { createRig, head, prop } from '../src/citizens/rig.js'
-import { sightline, throughCrowd } from '../src/citizens/cast.js'
+import { createCast, sightline, throughCrowd } from '../src/citizens/cast.js'
 import { createEncounterScript, counter, gallery, welcome } from '../src/citizens/encounter-script.js'
 
 const player={x:-5.62,y:1.82,z:16.51}
@@ -69,7 +69,7 @@ test('continuing from results, restoring an exhibit, retrying and racing keep th
   assert.ok(Math.abs(start.z-welcome.z)<.13)
   assert.equal(start.printCount,1)
   let last=start.z
-  for(let i=1;i<=240;i++) {
+  for(let i=1;i<=300;i++) {
     const pose=sample(37+i/60,cafe,free,1).attendant
     assert.ok(Number.isFinite(pose.z)&&pose.z>=last-.01&&pose.z<=last+.026)
     assert.deepEqual(pose,sample(37+i/60,cafe,free,1).attendant)
@@ -140,4 +140,32 @@ test('seated viewers look up at the park screen without conversational head turn
     assert.ok(pitch>.24&&pitch<.334)
     assert.ok(Math.abs(gaze.x)<.13)
   }
+})
+
+test('projector light follows the slide and close reaction shots use more detail than rear silhouettes',()=>{
+  const scene=new Scene()
+  const camera=new PerspectiveCamera(35,1.77,.05,110)
+  const projection={x:156,y:3.9,z:146,power:0}
+  const guest=dress({style:4,x:159,z:146,y:1.54,seat:2.02,heading:-Math.PI/2,
+    action:'sit',audience:true,projection})
+  const cast=createCast(scene,[guest])
+  function show(x) {
+    camera.position.set(x,2.77,146)
+    camera.lookAt(guest.x,2.77,guest.z)
+    cast([guest],3,camera.position,camera)
+    return scene.children.find(m=>m.visible&&m.geometry?.instanceCount>0)
+  }
+  const front=show(156)
+  const shader={uniforms:{},vertexShader:'',fragmentShader:''}
+  front.material.onBeforeCompile(shader)
+  const poses=shader.uniforms.castPose.value.image.data
+  const dark=poses.slice()
+  projection.power=1
+  assert.equal(show(156),front)
+  assert.ok(poses.every(Number.isFinite))
+  assert.ok(poses.some((v,i)=>Math.abs(v-dark[i])>.15))
+  projection.power=0
+  show(156)
+  assert.deepEqual(poses,dark)
+  assert.ok(show(162).geometry.index.count<front.geometry.index.count*.25)
 })

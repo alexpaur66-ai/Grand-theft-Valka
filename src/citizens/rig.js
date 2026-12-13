@@ -59,7 +59,7 @@ export function createRig() {
   }
   // Solve the elbow from the shoulder and wrist. Bias it down and out
   // so both hands can hold a camera or a folded walker's guide together.
-  function grip(i,s,x,y,z,pitch,roll,yaw=0) {
+  function grip(i,s,x,y,z,pitch,roll,yaw=0,spread=.41) {
     a.set(s*shoulder,.444,0)
     c.set(x,y,z)
     axis.subVectors(c,a)
@@ -68,7 +68,7 @@ export function createRig() {
     c.copy(a).addScaledVector(axis,length)
     const projection=(upper*upper-forearm*forearm+length*length)/(2*length)
     const elbowHeight=sqrt(max(0,upper*upper-projection*projection))
-    b.set(s*.41,-.82,-.35)
+    b.set(s*spread,-.82,-.35)
     b.addScaledVector(axis,-b.dot(axis)).normalize().multiplyScalar(elbowHeight)
     b.addScaledVector(axis,projection).add(a)
     pointJoint(joints[i],a,b)
@@ -154,7 +154,7 @@ export function createRig() {
     // At arm's length the worker brings the photograph up to eye level
     // and draws the elbow back, keeping the image in view by the door.
     const close=p.close??0
-    const propY=printing?.263+.167*extend+.214*close:camera?.314+.325*looking:.305-.053*looking
+    const propY=printing?.263+.167*extend+.249*close:camera?.314+.325*looking:.305-.053*looking
     const propZ=printing?.305+(.309-.302*close)*extend:camera?.386-.183*looking:.343
     const propX=-.092+.055*extend-.164*close
     const paperPitch=-.705+.227*extend-.543*(p.receive??0)+.084*close
@@ -190,7 +190,7 @@ export function createRig() {
         const y=propY-.039*cos(paperPitch)+.028*sin(paperPitch)
         const z=propZ+dz*cos(paperYaw)+.149*sin(paperYaw)
         grip(i,s,x*hold-.243*(1-hold),y*hold-.092*(1-hold),
-          z*hold+.047*(1-hold),(PI/2+paperPitch)*hold,PI/2*hold,paperYaw*hold)
+          z*hold+.047*(1-hold),(PI/2+paperPitch)*hold,PI/2*hold,paperYaw*hold,.41-.289*close)
       } else if(printing) {
         // At rest a second hand steadies the extra negatives. The wrist
         // opens out of the way as the right hand offers them to the player.
@@ -221,7 +221,7 @@ export function createRig() {
       }
       if(detail) {
         const curl=umbrella===s?.988:camera?.705:reading?.377:
-          p.bag==='tote'&&s===-1?.89:printing&&s===-1?.035:.114+.068*sin(tick+s)
+          p.bag==='tote'&&s===-1?.89:printing&&s===-1?(p.hidePrint?.196+.049*sin(1.37*tick):.035):.114+.068*sin(tick+s)
         pose(joints[fingers[k]],joints[i+2],0,-.086,0,0,0,-s*curl)
       }
     }
