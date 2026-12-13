@@ -30,6 +30,7 @@ export function engineLoops(ctx) {
       valve[j] = sin(4.82 * tau * u) * exp(-4.9 * u)
         + .61 * sin(7.7 * tau * u) * exp(-5.6 * u)
         + .32 * sin(13.45 * tau * u) * exp(-7.3 * u)
+        + (.57 * sin(22.7*tau*u) + .33 * sin(34.56*tau*u)) * exp(-23*u)
       air[j] = exp(-3.1 * u) * min(1, u * 60)
     }
   }
@@ -208,16 +209,19 @@ export function powertrain(deck, output) {
     const windup = unit((t - start) / .315)
     const clutch = unit(.37 + (t - change) * 3.8)
     const load = unit(throttle) * clutch
+    const idle = (1 - unit(rev*4.2)) * (1 - load)
+    const coast = unit(abs(speed) / 14) * (1 - load)
+    const pulse = idle * (1 + .41*sin(time * 7.4) + .29*sin(time * 19.2))
     const flutter = .009 * sin(time * 17) + .013 * sin(time * 6.7) + .005 * sin(time * 31)
     const rate = max(540, min(7400, rpm)) / referenceRpm
       * (.65 + .35 * windup + flutter * (1 - .9 * rev))
     glide(crank.playbackRate, rate, t, .025)
     glide(cam.playbackRate, rate, t, .025)
     glide(motor.gain, inside ? .83 : 1, t, .036)
-    glide(exhaust.frequency, (680 + 1130 * load + 560 * rev) * (inside ? .61 : 1), t, .045, 3)
-    glide(rumble.gain, (.147 + .083 * rev + .132 * load) * clutch, t, .035, .001)
-    glide(valves.frequency, (1130 + 1810 * load + 1120 * rev) * (inside ? .7 : 1), t, .052, 6)
-    glide(mechanical.gain, ((inside ? .12 : .067) + .085 * rev + .135 * load) * clutch, t, .044, .001)
+    glide(exhaust.frequency, (680 + 1130 * load + 560 * rev + 187*coast) * (inside ? .61 : 1), t, .045, 3)
+    glide(rumble.gain, (.147 + .083 * rev + .132 * load + .031*pulse - .023*coast) * clutch, t, .035, .001)
+    glide(valves.frequency, (1130 + 1810 * load + 1120 * rev + 671*idle) * (inside ? .7 : 1), t, .052, 6)
+    glide(mechanical.gain, ((inside ? .12 : .067) + .085 * rev + .135 * load + .042*pulse) * clutch, t, .044, .001)
     glide(breath.hz, 365 + 670 * rev + 230 * load, t, .066, 3)
     glide(breath.level, .017 + .066 * rev + .117 * load, t, .045, .001)
     const mesh = abs(speed) * (gear < 0 ? 110 : 28)

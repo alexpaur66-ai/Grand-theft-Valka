@@ -22,7 +22,7 @@ import { Vehicle, exitSpot, footprint, roadReset, startPose } from './driving.js
 import { TurnAssist } from './assist.js'
 import { distance, headingTo, walls, inBox, walkLimits, planRoute } from './city.js'
 import { Journey, stops, directions, modes, stopped, formatTime, medal, ghostAt } from './journey.js'
-import { prepareAudio, radioNow, unlockAudio, footsteps, cue, mute, engine } from './audio.js'
+import { prepareAudio, radioNow, nextRadioTrack, unlockAudio, footsteps, cue, mute, engine } from './audio.js'
 import { createStereo } from './stereo.js'
 import { $, all, createHud, pressed } from './hud.js'
 import { save, read, lapRecord, paints, qualities, skies, preferences } from './storage.js'
@@ -178,6 +178,20 @@ for(const key of ['assist','fx','sound','radio']){
     settingsUI()
   }
 }
+function nextSong(){
+  unlockAudio()
+  const song=nextRadioTrack()
+  if(!song)return
+  if(mode==='play'){
+    if(!settings.radio)$('#radio').click()
+    if(!car.active)message(song.title+' · Ready in the GT',2.4)
+    else if(!settings.sound||!settings.masterVolume||!settings.musicVolume)message(song.title+' · Muted',2)
+  }else{
+    cue('select')
+    paused.update()
+  }
+}
+$('#nextTrack').onclick=nextSong
 function cycleWeather(){
   settings.weather=(settings.weather+1)%skies.length
   world.setWeather(settings.weather)
@@ -602,6 +616,7 @@ window.addEventListener('keydown',e=>{
   if(mode!=='play')return
   if(e.code==='KeyI')stats.toggle()
   if(e.code==='KeyV')$('#radio').click()
+  if(e.code==='KeyN')nextSong()
   if(e.code==='KeyT')cycleWeather()
   if(e.code==='KeyC')changeView()
   if(e.code==='KeyX')recover()

@@ -1,4 +1,4 @@
-import { gain, glide, noise, recording, sample, spatial, strike, tau, unit } from './graph.js'
+import { gain, glide, noise, pan, recording, sample, spatial, strike, tau, unit } from './graph.js'
 const { sin, exp, min, abs } = Math
 
 // Hundreds of short, rising resonances per channel. Larger drops land less
@@ -76,18 +76,78 @@ function birdsong(ctx, river) {
 const riverCall = recording(ctx => birdsong(ctx, true))
 const gardenCall = recording(ctx => birdsong(ctx, false))
 
+// Small pockets of air rising against the edge of the stone quay. The
+// larger bubbles ring lower and last a little longer. Group them into
+// uneven splashes rather than making the whole river sound like spray.
+const wavelets = recording(ctx => {
+  const rate = 12000, rnd = noise(6153)
+  const buffer = ctx.createBuffer(1, rate*7, rate)
+  const data = buffer.getChannelData(0)
+  for (let wave = 0; wave < 14; wave++) {
+    const crest = wave * .5 + .21 * rnd()
+    const strength = .71 + .28 * rnd()
+    for (let i = 0; i < 17; i++) {
+      const start = data.length + Math.round((crest + rnd() * (.068 + i*.018)) * rate)
+      const size = .5 + .5 * rnd()
+      const omega = (1390 - 1070 * size) * tau / rate
+      const level = strength * (.26 + .31*size)
+      const decay = 76 + 111*size
+      for (let j = 0; j < 5*decay; j++) {
+        const air = .52 * sin(omega*j*(1 + .0007*j)) + .57*rnd()
+        data[(start+j) % data.length] += air * level * min(1,j/11) * exp(-j/decay)
+      }
+    }
+  }
+  return buffer
+})
+
+const launch = recording(ctx => sample(ctx, 2, t => {
+  const p = tau*t
+  const screw = .77 + .13*sin(9*p) + .074*sin(2.5*p)
+  return screw * (.39*sin(46*p) + .51*sin(92*p) + .17*sin(138*p) + .11*sin(184*p))
+}, 12000))
+
+function riverside(deck, output) {
+  const { ctx } = deck
+  const canal = deck.band(output, 470, .84, .52, .69, .02)
+  const bank = pan(ctx, output), vessel = pan(ctx, output)
+  const wash = gain(ctx, bank), diesel = gain(ctx, vessel)
+  const bubbles = deck.loop(wavelets(ctx)), boat = deck.loop(launch(ctx))
+  bubbles.connect(wash)
+  boat.connect(diesel)
+  let audible = false
+  return (state, t) => {
+    const { river, time, z } = state
+    if (!river && !audible) return
+    audible = river > 0
+    const wave = .72 + .26 * sin(1.81 * time + .064 * z) + .13 * sin(4.6 * time)
+    const water = spatial(state, 235, z, 17)
+    // Same moving launch as river.js. Its wake reaches the near bank
+    // several seconds after the wheelhouse passes the listener.
+    const stern = (time * 3.13 + 241) % 524 - 197
+    const ferry = spatial(state, 248.9 + 1.31 * sin(time*.08), stern, 26)
+    const passing = river * unit((108 - ferry.distance) / 74) ** 2
+    const wake = unit(1 - abs(stern - 23 - z) / 32)
+    glide(vessel.pan, ferry.bearing, t, .19, .009)
+    glide(diesel.gain, .062 * passing, t, .44, .0003)
+    glide(bank.pan, water.bearing * .51, t, .19, .01)
+    glide(wash.gain, river * (.092 + .074*wave + .088*wake), t, .21, .002)
+    glide(canal.pan, water.bearing * .71, t, .16, .01)
+    glide(canal.level, river * (.047 + .048*wave + .027*wake), t, .23, .0006)
+    glide(canal.hz, 391 + wave * 285, t, .16, 5)
+  }
+}
+
 export function ambience(deck, output) {
   const { ctx } = deck
   const rnd = noise(114)
   const city = [deck.band(output, 152, .85, -.75, .79, .61), deck.band(output, 174, .85, .75, .89, 2.3)]
   const wind = [deck.band(output, 1670, .72, -.79, .98, 1.08), deck.band(output, 1960, .64, .79, .92, .58)]
-  const canal = deck.band(output, 470, .84, .52, .69, .02)
-  const ripples = deck.band(output, 1370, .88, .33, .77, 1.8)
   const chatter = deck.band(output, 525, 1.18, 0, .83, 2.42)
   const ceramic = strike(ctx, .34, [[1537,.62,.066],[2630,.39,.049],[4220,.22,.025]])
   const tower = strike(ctx, 3.8, [[122.7,.26,1.1],[247,.44,.8],[248.1,.19,.95],
     [293,.25,.68],[371,.14,.53],[496,.17,.48],[645,.106,.29],[867,.07,.19]])
-  let rain, nextBird = 0, nextDish = 0, chimeAt = 9.6
+  let rain, riverbank, nextBird = 0, nextDish = 0, chimeAt = 9.6
 
   return function street(state, t) {
     const { weather, time, x, z, park, river } = state
@@ -103,16 +163,12 @@ export function ambience(deck, output) {
     if (weather && !rain) rain = rainSound(deck, output)
     rain?.(state, t, gust)
 
-    const wave = .72 + .26 * sin(1.81 * time + .064 * z) + .13 * sin(4.6 * time)
-    const water = spatial(state, 235, z, 17)
-    glide(canal.pan, water.bearing * .71, t, .16, .01)
-    glide(canal.level, river * (.061 + .091 * wave), t, .23, .0006)
-    glide(canal.hz, 391 + wave * 285, t, .16, 5)
-    glide(ripples.pan, water.bearing * .4, t, .19, .01)
-    glide(ripples.level, river * .069 * wave ** 2, t, .11, .0005)
+    if (river && !riverbank) riverbank = riverside(deck, output)
+    riverbank?.(state, t)
     if (!night && (park > .29 || river > .39) && t >= nextBird) {
       nextBird = t + 9.2 + rnd() * 4.7
       if (river > park) {
+        const water = spatial(state, 235, z, 17)
         deck.shot(riverCall(ctx), output, t, .036 * river, 1 + .19 * rnd(), water.bearing)
       } else {
         deck.shot(gardenCall(ctx), output, t, .029 * park, 1 + .17 * rnd(), .72 * rnd())
@@ -120,8 +176,10 @@ export function ambience(deck, output) {
     }
     const cafe = spatial(state, 7, -36, 4)
     const table = unit(1 - cafe.distance / 19)
-    glide(chatter.pan, cafe.bearing, t, .13, .008)
-    glide(chatter.hz, 526 + 81 * sin(time * 6.72) + 115 * sin(time * 11.33), t, .066, 9)
+    if (table) {
+      glide(chatter.pan, cafe.bearing, t, .13, .008)
+      glide(chatter.hz, 526 + 81 * sin(time * 6.72) + 115 * sin(time * 11.33), t, .066, 9)
+    }
     glide(chatter.level, table * (.074 + .042 * sin(time * 3.37)), t, .15, .001)
     if (table > .33 && t >= nextDish) {
       deck.shot(ceramic, output, t, .082 * table, 1.04, cafe.bearing)

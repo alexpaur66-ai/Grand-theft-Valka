@@ -1,4 +1,5 @@
-import { cue, setTheme, unlockAudio } from './audio.js'
+import { radioTracks } from './radio.js'
+import { cue, setTheme, unlockAudio, radioSelection } from './audio.js'
 import { createGarage } from './garage.js'
 import { liveries } from './liveries.js'
 import './pause.css'
@@ -26,7 +27,16 @@ export function createPause(world,settings,unlocked,draw){
     $('#finishes').append(row)
     details.push({row,status,key})
   }
+  function tune(){
+    const song=radioSelection()??radioTracks[0]
+    const n=radioTracks.findIndex(track=>song.id===track.id)
+    const seconds=Math.round(song.duration)
+    $('#selection small').textContent='Track 0'+(n+1)+'   /   '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+    $('#selection strong').textContent=song.title
+    $('#tuner').style.setProperty('--label',['#ec8728','#75cec8','#d2dbed','#fa4c35'][n]||'#fff')
+  }
   function update(){
+    tune()
     for(const {row,status,key} of details){
       row.classList.toggle('won',unlocked[key])
       status.textContent=unlocked[key]?'Unlocked':'Locked'
@@ -48,6 +58,7 @@ export function createPause(world,settings,unlocked,draw){
   $('#audition').onclick=()=>audition(!listening)
   function change(panel){
     if(panel!=='soundPanel')audition(false)
+    else tune()
     for(const tab of tabs){
       const on=tab.dataset.panel===panel
       tab.setAttribute('aria-selected',on?'true':'false')

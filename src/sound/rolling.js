@@ -50,7 +50,7 @@ export function rolling(deck, output) {
 
   return function roll(state, t) {
     const { speed = 0, slip = 0, lateral = 0, brake, inside, cobbles, weather = 0,
-      x = 0, active, time = t } = state
+      x = 0, z = 0, active, time = t } = state
     if (!active || abs(speed) < .045) {
       if (running) glide(body.gain, 0, t, .071)
       running = false
@@ -60,6 +60,10 @@ export function rolling(deck, output) {
     const speedRatio = unit(abs(speed) / 24)
     const volume = sqrt(speedRatio)
     const water = weather === 2 ? 1 : weather === 1 ? .57 : 0
+    // The shallow runoff on the irregular street rises and recedes at
+    // the same spots on each lap. Wind depends on speed and exposure.
+    const patch = .91 + .23*sin(z*.56 + x*.14) + .18*sin(z*.27 + x*.51)
+    const gust = .9 + .09*sin(time*1.63) + .17*sin(time*.78 + z*.06)
     const shoulder = Math.tanh(lateral * .075)
     glide(body.gain, inside ? .74 : 1, t, .056)
     glide(seams.gain, cobbles ? .124 * volume : 0, t, .079, .0005)
@@ -69,9 +73,9 @@ export function rolling(deck, output) {
       glide(dry[i].hz, 91 + 89 * speedRatio, t, .098, 1)
       glide(dry[i].level, volume * load * (cobbles ? .236 : .184), t, .058, .001)
       glide(wet[i].hz, (850 + 460 * speedRatio) * (inside ? .62 : 1), t, .13, 5)
-      glide(wet[i].level, volume * load * (.024 + water * (.075 + .048 * slip)), t, .083, .0005)
+      glide(wet[i].level, volume * load * (.024 + water * patch * (.075 + .048 * slip)), t, .083, .0005)
     }
-    glide(wind.level, speedRatio ** 1.7 * (inside ? .093 : .165), t, .18, .001)
+    glide(wind.level, speedRatio ** 1.7 * gust * (inside ? .093 : .165), t, .18, .001)
     glide(wind.pan, -.6 * shoulder, t, .092, .01)
     const strain = unit(slip + .02 * abs(lateral) + (brake ? .065 : 0))
     glide(skid.hz, 790 + 285 * strain + 51 * sin(time * 31), t, .019, 1)

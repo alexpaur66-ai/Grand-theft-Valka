@@ -1,4 +1,5 @@
 import { createMotor } from './motor.js'
+import { radioTracks } from './radio.js'
 import { prepareSamples } from './sound/graph.js'
 import { prepareScore } from './sound/theme.js'
 
@@ -36,6 +37,14 @@ export function setTheme(mode, seconds = 1.2) {
 
 export function radioNow() {
   return motor?.radioNow() ?? null
+}
+
+export function radioSelection() {
+  return motor?.radioSelection() ?? { ...radioTracks[0], elapsed: 0, fraction: 0 }
+}
+
+export function nextRadioTrack() {
+  return motor?.nextRadioTrack() ?? null
 }
 
 // Audio is optional. No context or playback exists before user input.

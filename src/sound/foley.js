@@ -19,27 +19,37 @@ function stepBuffer(ctx, material, seed) {
   const rnd = noise(seed)
   const soft = material === 'grass' || material === 'gravel'
   const boards = material === 'wood'
-  let sand = 0, cloth = 0
-  return sample(ctx, .32, t => {
-    const toe = max(t - .082, 0)
-    const heel = sin(tau * (boards ? 139 : 107) * t + 3 * (1 - exp(-80 * t)))
-      * exp(-(boards ? 21 : 47) * t)
-    const tap = sin(tau * (boards ? 316 : 217) * toe) * exp(-53 * toe)
+  const reach = .093 + .019*rnd()
+  const spring = (boards ? 89 : 112) * (1 + .051*rnd())
+  let sand = 0, cloth = 0, grit = 0
+  return sample(ctx, .369, t => {
+    // Load the heel, roll along the shoe, then press off the toe. The
+    // hollow boards ring at two lower frequencies than the hard paving.
+    const toe = max(t - reach, 0)
+    const sole = tau*spring*t
+    const heel = (.73*sin(sole) + .31*sin(1.71*sole) + .18*sin(3.13*sole))
+      * exp(-(boards ? 31 : 48) * t)
+    const tap = (sin(tau * (boards ? 149 : 191) * toe) + .42*sin(tau * 426 * toe)) * exp(-61 * toe)
     const splash = material === 'wet'
-    if (rnd() > .958) sand = rnd()
-    sand *= .83
-    cloth = cloth * .7 + .30 * rnd()
-    const scuff = exp(-23 * t) + .58 * toe * 121 * exp(-45 * toe)
-    const brush = cloth * (soft ? 1.21 : .52)
-    const grit = material === 'gravel' ? sand * 1.74 : splash ? sand * .83 + .22 * rnd() : 0
-    return (soft ? .47 : 1) * (heel + .37 * tap)
-      + (brush + grit) * scuff + .4 * rnd() * exp(-137 * t)
+    if (rnd() > .942) sand = rnd()
+    sand *= .794
+    grit += .48*(sand-grit)
+    const hiss = rnd()
+    cloth += .358*(hiss-cloth)
+    const push = min(toe * 126, 1) * exp(-23 * toe)
+    const scuff = exp(-27*t) + .64*push
+    const drag = .48*cloth + .12*hiss
+    const ground = material === 'gravel' ? (.92*sand+.35*grit+.4*drag) :
+      splash ? .54*sand + .31*drag : material === 'grass' ? .92*drag : .42*drag
+    const release = soft ? .34*drag*min(toe*28,1)*exp(-9*toe) : .084*hiss*push
+    return (soft ? .53 : .92) * (heel + .27 * tap) + ground*scuff + release
+      + (soft ? .19 : .32) * hiss * exp(-105*t)
   }, 16000)
 }
 
 function bootSounds(deck, output) {
   const variants = new Map(), rnd = noise(1876)
-  let distance = 1.24, side = 1
+  let distance = 1.24, side = 1, step = 0
   return (state, t) => {
     const { metres, active, dt, weather } = state
     if (active) {
@@ -57,10 +67,11 @@ function bootSounds(deck, output) {
     side *= -1
     let material = surface(state)
     if (weather && material === 'stone') material = 'wet'
-    const id = material + side
-    if (!variants.has(id)) variants.set(id, stepBuffer(deck.ctx, material, side > 0 ? 829 : 153))
+    const variant = step++ % 4
+    const id = material + variant
+    if (!variants.has(id)) variants.set(id, stepBuffer(deck.ctx, material, 829 + variant * 1511))
     const pitch = .88 + (side * .035 + rnd() * .086) + .13 * pace
-    deck.shot(variants.get(id), output, t, .158 + .139 * pace, pitch, .23 * side)
+    deck.shot(variants.get(id), output, t, .141 + .123 * pace, pitch, .193 * side)
   }
 }
 
@@ -103,6 +114,16 @@ const paper = recording(ctx => {
       + .42*exp(-abs(t-.243)*43)
     return (.27 * (hiss-brush) + .61*brush + .36*fold) * friction
   }, 16000)
+})
+
+const startLamp = recording(ctx => {
+  const tone = open => sample(ctx, open ? .334 : .146, t => {
+    const p = tau * (open ? 880 : 440) * t
+    const body = .69*sin(p) + .16*sin(2*p) + .119*sin(3*p)
+    const release = max(0, t - (open ? .21 : .088))
+    return body * min(1, t*214) * exp(-49*release)
+  }, 16000)
+  return { red: tone(false), green: tone(true) }
 })
 
 // The same little group of mallets answers the score. The four win
@@ -154,6 +175,18 @@ export function foley(deck, vehicle, world, ui) {
     if (t - last.get(name) < .064) return
     last.set(name, t)
     if (name === 'horn') return horn.tap(t)
+    if (name === 'red' || name === 'green') {
+      deck.shot(click, ui, t, .068, name === 'green' ? 1.16 : .89)
+      deck.shot(startLamp(ctx)[name], ui, t + .012, name === 'green' ? .171 : .139)
+      return
+    }
+    if (name === 'race-win') {
+      for (const [time, hz] of [[0,587], [.116,698], [.231,784], [.427,587], [.569,784]]) {
+        deck.shot(key, ui, t + time, .148, hz / 440, time > .3 ? .22 : -.21)
+        if (time === .569) deck.shot(key, ui, t + time, .119, hz / 880, -.13)
+      }
+      return
+    }
     if (name === 'shutter' || name === 'slide') {
       const film = name === 'shutter'
       deck.shot(film ? shutter(ctx) : slide(ctx), ui, t, film ? .224 : .145, 1 + .018*rnd(), .11)

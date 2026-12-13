@@ -181,6 +181,13 @@
         <h3>Audio levels</h3>
         <div class="setting"><span>Sound</span><button id="sound"></button></div>
         <div class="setting"><span>Valka Radio</span><button id="radio"></button></div>
+        <div id="tuner">
+          <div class="record" aria-hidden="true"></div>
+          <div id="selection" role="status"><small></small><strong></strong></div>
+          <button id="nextTrack" aria-label="Next radio track" title="Next track (N)">
+            <svg viewBox="0 0 24 24"><path d="M5 5v14l11-7z" fill="currentColor"/><path d="M19 5v14" stroke-width="3"/></svg>
+          </button>
+        </div>
         <div id="mixer"></div>
         <button id="audition"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg><span>Listen to the title theme</span></button>
       </section>
@@ -195,7 +202,8 @@
             <kbd>M H</kbd><span>Map · Photo mode</span>
             <kbd>X R</kbd><span>Recover car · Restart</span>
             <kbd>F T</kbd><span>Lighting · Change weather</span>
-            <kbd>V G</kbd><span>Car radio · Horn</span>
+            <kbd>V N</kbd><span>Radio on / off · Next track</span>
+            <kbd>G Q</kbd><span>Horn · Short route at the quay</span>
             <kbd>I</kbd><span>Show frame statistics</span>
             <kbd>P</kbd><span>Pause and options</span>
             <kbd>Shift</kbd><span>Sprint on foot · Drag to look</span>

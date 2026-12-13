@@ -116,3 +116,25 @@
 #garagePanel #paints{gap:1.55%}
 #garagePanel #paints button{min-width:0;width:8.6%}
 #finishes div{padding:.75em 0}
+#tuner{
+  display:flex;gap:1em;align-items:center;margin:.52em 0 1.22em;padding:.95em .9em;
+  background:linear-gradient(112deg,#061016,#19272d);border-radius:6px;border:1px solid #ffffff24;
+  box-shadow:inset 2px 3px 4px #0001
+}
+.record{
+  width:3.14em;height:3.14em;flex-shrink:0;border-radius:50%;
+  background:radial-gradient(circle,#111 6%,var(--label) 7% 34%,transparent 35%),
+    repeating-radial-gradient(circle,transparent 0 1.5px,#9dd8f32d 1.6px 2px),
+    conic-gradient(from 25deg,#04080c 5%,#4a5154 19%,#070709 31%,#121212 55%,#5f696c 69%,#04080c 80%);
+  outline:1px solid #ffffff30;box-shadow:0 3px 9px #0008
+}
+#selection{margin-right:auto;min-width:0}
+#selection small{color:var(--label);white-space:pre;font-size:.81em;letter-spacing:.15em}
+#selection strong{display:block;color:#fffbef;font:600 1.29em/1.1 var(--font);margin-top:.21em}
+#nextTrack{padding:.69em;background:#ffffff0d;outline:1px solid #ffffff20}
+#nextTrack:hover,#nextTrack:focus-visible{outline:2px solid #ffdc8a;color:#ffdc8a}
+#nextTrack svg{width:1.04em;height:1.04em}
+@media(max-height:705px){
+  #tuner{margin:.5em 0 .9em;padding:.65em}
+  #mixer{padding:.6em 0 1em}
+}

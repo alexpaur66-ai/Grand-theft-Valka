@@ -13,7 +13,7 @@ for the listener position, including on foot. Optional fields are heading
 (camera yaw, clockwise from north), weather (0–2), inside, radio, paused, horn,
 time, metres walked, tram ({x,z,speed,dwell}), traffic (array of the same),
 rival (a second Vehicle state with active=true during a River Duel), cue
-(e.g. "shutter", "pickup", "gate", "win" or an array of notes), and theme
+(e.g. "shutter", "pickup", "red", "green", "race-win" or an array of notes), and theme
 ("title", "epilogue" or null to leave the menu with a fade). For an edited
 film use --music to replace the dashboard and menu with a continuous score.
 """

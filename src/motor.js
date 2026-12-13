@@ -119,6 +119,12 @@ export function createMotor(ctx, output) {
     if (!stopped) effects.cue(event, t)
   }
 
+  function nextRadioTrack(t = ctx.currentTime) {
+    if (stopped) return null
+    radio ??= createRadio(ctx, dash)
+    return radio.next(t)
+  }
+
   function stop() {
     if (stopped) return
     stopped = true
@@ -127,5 +133,6 @@ export function createMotor(ctx, output) {
     deck.stop()
     limiter.disconnect()
   }
-  return { update, cue, setMix, setTheme, stop, radioNow: () => radio?.now() ?? null }
+  return { update, cue, setMix, setTheme, stop, nextRadioTrack,
+    radioNow: () => radio?.now() ?? null, radioSelection: () => radio?.selection() }
 }

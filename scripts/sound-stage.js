@@ -197,7 +197,31 @@ async function checkRadio(checks) {
     const tail = i === Math.floor(total + pauses.length) - 1
     check(stats(music,i,i+1).rms > (tail ? .00001 : .0007), 'Unexpected gap in the playlist at ' + i)
   }
-  checks.push('All three tracks, elapsed time, off/on continuity and station loop passed')
+  checks.push('Complete playlist, elapsed time, off/on continuity and station loop passed')
+}
+
+async function checkPresets(checks) {
+  const ctx = new OfflineAudioContext(2, 24000 * (radioTracks.length+2), 24000)
+  await score(ctx).ready
+  const station = createRadio(ctx, ctx.destination)
+  const chosen = station.next(0)
+  check(chosen.id === radioTracks[1].id && station.now(.2) === null, 'Skipping turned on the radio')
+  for (let i = 1; i <= radioTracks.length; i++) {
+    if (i > 1) station.next(i)
+    station.update(true, i)
+    const track = station.now(i)
+    check(track.id === radioTracks[i % radioTracks.length].id && track.elapsed === 0,
+      'Incorrect dashboard selection at ' + i)
+  }
+  station.update(false, radioTracks.length+1)
+  const tape = await ctx.startRendering()
+  station.stop()
+  check(stats(tape,0,1).peak === 0, 'Radio leaked a note before ignition')
+  for (let i = 1; i <= radioTracks.length; i++) {
+    check(stats(tape,i+.21,i+.93).rms > .001, 'No music after skipping to station ' + i)
+  }
+  check(stats(tape,radioTracks.length+1.18).peak === 0, 'Switched tracks continued after power off')
+  checks.push('Silent preset selection, manual skips, wraparound and switch-off passed')
 }
 
 // Recorded demonstration using the actual car simulation for takeoff, four
@@ -245,6 +269,7 @@ function playTrace(ctx, frames, fps, music) {
     const walk = !s.active && prior && !prior.active ? Math.hypot(s.x - prior.x, s.z - prior.z) : 0
     const metres = s.metres ?? (walk < 9 / fps ? walk : 0)
     if (!music && 'theme' in s) mix.setTheme(s.theme, s.fade ?? 1.2, t)
+    if (!music && s.nextRadioTrack) mix.nextRadioTrack(t)
     mix.update({
       ...s, dt: 1 / fps, metres, inside: s.inside ?? (s.label === 'cab'),
       radio: !music && s.radio
@@ -265,6 +290,7 @@ export async function render({ frames, fps, song, music }) {
     await checkProjector(checks)
     await checkTheme(checks)
     await checkRadio(checks)
+    await checkPresets(checks)
     frames = demo()
     fps = 24
   }

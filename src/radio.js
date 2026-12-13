@@ -70,22 +70,22 @@ const chords = {
 const playlist = [
   { id: 'blue-hour', title: 'Blue Hour on Kampa', bpm: 96, score: blueHour },
   { id: 'last-tram', title: 'Last Tram Home', bpm: 108, score: lastTram },
-  silver
+  { ...silver, load: themeScore, level: 1.94 }
 ]
 
 export const radioTracks = playlist.map(({ id, title, bpm, score, duration }) => ({
   id, title, duration: duration ?? score.length * 240 / bpm
 }))
-const cycle = radioTracks.reduce((n, track) => n + track.duration, 0)
+const starts = [0]
+for (const track of radioTracks) starts.push(starts.at(-1) + track.duration)
+const cycle = starts.pop()
 
-function locate(seconds, solo, noRecording) {
+function locate(seconds, solo) {
   if (solo != null) return { index: solo, elapsed: seconds }
-  let elapsed = seconds % (noRecording ? cycle - silver.duration : cycle)
+  const head = seconds % cycle
   let index = 0
-  while (elapsed >= radioTracks[index].duration && index + 1 < radioTracks.length) {
-    elapsed -= radioTracks[index++].duration
-  }
-  return { index, elapsed }
+  while (index + 1 < starts.length && head >= starts[index+1]) index++
+  return { index, elapsed: head - starts[index] }
 }
 
 const barSeconds = song => song.bpm ? 240 / song.bpm : song.duration
@@ -183,9 +183,7 @@ export function createRadio(ctx, output, { track } = {}) {
   const voices = {
     center: band, piano: pan(ctx, band, -.31), lead: pan(ctx, band, .24), drums: pan(ctx, band, -.15)
   }
-  const hall = gain(ctx, band, 1.94)
-  let recording
-  const find = t => locate(t, solo, recording?.failed)
+  const find = t => locate(t, solo)
 
   function remember(source, end) {
     sources.set(source, end)
@@ -225,14 +223,36 @@ export function createRadio(ctx, output, { track } = {}) {
     arrange(kit, play, i, melody, chords[chord], nextRoot)
   }
 
-  let playing = false, started = 0, saved = 0, cursor = -1
-  const position = t => saved + (playing ? Math.max(0, t - started) : 0)
-  function now(t = ctx.currentTime) {
-    if (!playing) return null
+  let playing = false, started = 0, saved = 0, cursor = -1, waiting
+  const position = t => saved + (playing && !waiting ? Math.max(0, t - started) : 0)
+  function selection(t = ctx.currentTime) {
     const { index, elapsed } = find(position(t))
     const song = radioTracks[index]
     return elapsed < song.duration ? { ...song, elapsed, fraction: elapsed / song.duration } : null
   }
+  const now = t => playing ? selection(t) : null
+
+  function release(t) {
+    for (const [source, end] of sources) if (end > t) source.stop(t)
+    sources.clear()
+  }
+
+  function next(t = ctx.currentTime) {
+    if (solo != null) return selection(t)
+    const index = (find(position(t)).index + 1) % playlist.length
+    saved = starts[index]
+    waiting = null
+    cursor = -1
+    started = t + .037
+    if (playing) {
+      fade(master.gain, 0, t, .03)
+      release(t + .031)
+      fade(master.gain, .08, started, .067)
+      update(true, t)
+    }
+    return selection(t)
+  }
+
   function update(enabled, t = ctx.currentTime) {
     if (enabled !== playing) {
       saved = position(t)
@@ -243,11 +263,16 @@ export function createRadio(ctx, output, { track } = {}) {
       if (!playing) {
         // Cancel future notes. On resume the correct sample offsets are
         // restored, including notes that began before the interruption.
-        for (const [source, end] of sources) if (end > t + .083) source.stop(t + .083)
-        sources.clear()
+        release(t + .083)
       }
     }
     if (!playing) return
+    if (waiting) {
+      if (!waiting.buffer && !waiting.failed) return
+      waiting = null
+      started = t
+    }
+    t = Math.max(started, t)
     const head = position(t)
     if (cursor < head) {
       const { index, elapsed } = find(head)
@@ -259,15 +284,24 @@ export function createRadio(ctx, output, { track } = {}) {
       const seconds = barSeconds(song)
       const i = Math.floor(elapsed / seconds)
       const start = t + cursor - head
-      if (song === silver) {
+      if (song.load) {
         if (i > 0) break
-        recording ??= themeScore(ctx)
-        if (!recording.buffer) break
-        // The entire third arrangement is already orchestrated and
-        // recorded in stereo. Seek by sample offset on dashboard resume.
+        const recording = song.load(ctx)
+        if (!recording.buffer) {
+          // A manual skip can outrun the asynchronous decoder. Hold the
+          // playhead so the opening isn't lost. Failed decodes are skipped.
+          if (cursor <= head && solo == null) {
+            if (recording.failed) next(t)
+            else {
+              waiting = recording
+              saved = cursor
+            }
+          }
+          break
+        }
         const source = ctx.createBufferSource()
         source.buffer = recording.buffer
-        source.connect(hall)
+        source.connect(gain(ctx, band, song.level))
         remember(source, start + seconds)
         source.start(Math.max(t, start), Math.max(0, t - start))
         source.stop(start + seconds)
@@ -285,5 +319,5 @@ export function createRadio(ctx, output, { track } = {}) {
     playing = false
     master.disconnect()
   }
-  return { update, now, stop }
+  return { update, now, selection, next, stop }
 }
