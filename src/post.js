@@ -19,13 +19,13 @@ function pass(name,fragmentShader,uniforms,toneMapped=false){
 
 const readDepth=`
   uniform sampler2D cameraDepth;
-  uniform vec2 projection,planes,texel;
+  uniform vec2 projection,planes,texel,offsetXY;
   float metres(vec2 uv) {
     float z=texture2D(cameraDepth,uv).x;
     return planes.x*planes.y/(planes.y*(1.-z)+planes.x*z);
   }
   vec3 eye(vec2 uv) {
-    return vec3((uv*2.-1.)*projection,-1.)*metres(uv);
+    return vec3((uv*2.-1.+offsetXY)*projection,-1.)*metres(uv);
   }
   float dither(vec2 p){
     return fract(52.982*.99996*fract(dot(p,vec2(.06711056,.00583715))));
@@ -206,7 +206,7 @@ function createFilm(renderer){
   const screen=new FullScreenQuad()
   const common={
     viewColor:uniform(null), cameraDepth:uniform(null), texel:uniform(new T.Vector2()),
-    planes:uniform(new T.Vector2()), projection:uniform(new T.Vector2()),
+    planes:uniform(new T.Vector2()),offsetXY:uniform(new T.Vector2()), projection:uniform(new T.Vector2()),
     sourcePosition:uniform(new T.Vector3()),night:uniform(0),viewWorld:uniform(null),
     viewToLight:uniform(new T.Matrix4()),lightAxis:uniform(null),sunlight:uniform(null)
   }
@@ -275,11 +275,12 @@ function createFilm(renderer){
     common.planes.value.set(camera.near,camera.far)
     const projection=camera.projectionMatrix.elements
     common.projection.value.set(1/projection[0],1/projection[5])
+    common.offsetXY.value.set(projection[8],projection[9])
     const uv=common.sourcePosition.value
     camera.updateMatrixWorld()
     uv.copy(camera.position).add(axis).project(camera).multiplyScalar(.5).addScalar(.5)
     const border=Math.min(uv.x,1-uv.x,uv.y,1-uv.y)
-    uv.z=night===1||uv.z>1?0:T.MathUtils.smoothstep(border,0,.088)
+    uv.z=scene.userData.interior||night===1||uv.z>1?0:T.MathUtils.smoothstep(border,0,.088)
     combine.night.value=night
     for(const key of ['streetLamps','autoPose','tramPose','trafficPose','engineOn','braking']){
       combine[key].value=fields[key].value

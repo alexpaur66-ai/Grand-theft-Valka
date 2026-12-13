@@ -69,7 +69,7 @@ export function createWorld(canvas) {
   buildStreet(scene,solids)
   const gardens=new T.Group()
   scene.add(gardens)
-  buildGardens(gardens,solids)
+  const gardenLights=buildGardens(gardens,solids)
   const belfry=buildSkyline(scene)
   const trees=buildRoads(scene,solids)
   const avenueLights=buildDistrict(scene)
@@ -123,8 +123,8 @@ export function createWorld(canvas) {
     crowd.visible=x<64&&Math.abs(z)<129
     park.visible=x>45||z>47
     river.visible=x>35
-    if(crowd.visible)walk(time,player,camera,quality)
-    pedestrians(time,player,camera,quality)
+    if(crowd.visible)walk(time,player,camera,quality,weather.night)
+    pedestrians(time,player,camera,quality,weather.night)
     avenueTrees?.(time,weather.night,camera,quality)
     if(park.visible)parkTime(time,weather.night,camera,quality,player)
     if(river.visible)ferry(time,weather.night,camera,quality)
@@ -186,6 +186,7 @@ export function createWorld(canvas) {
     coupe.setWeather?.(index)
     const n=weather.night
     belfry(n)
+    gardenLights?.(n)
     townLights?.(n)
     avenueLights?.(n)
     for(const [mat,base] of reflectors)mat.envMapIntensity=base*(1-.82*n*n)
@@ -206,5 +207,13 @@ export function createWorld(canvas) {
     }
     resize()
   }
-  return {draw,advance,tracks,solids,tram,camera,setLighting,setWeather,setQuality,coupe,scene,renderer}
+  const source=new T.Vector3()
+  function interior(room,lens,time){
+    renderer.info.reset()
+    const light=room.userData.workshopSun
+    if(!light?.castShadow)return renderer.render(room,lens)
+    source.subVectors(light.position,light.target.position).normalize()
+    post.draw(room,lens,quality,cinematic,0,source,time,light.shadow,weather.fields)
+  }
+  return {draw,interior,advance,tracks,solids,tram,camera,setLighting,setWeather,setQuality,coupe,scene,renderer}
 }
