@@ -7,6 +7,7 @@ import { buildTransit } from '../src/transit.js'
 import { trafficFactory } from '../src/traffic-models.js'
 import { liveries } from '../src/liveries.js'
 import { bladeAngle } from '../src/windscreen.js'
+import { createStillReflection } from '../src/still-reflection.js'
 
 // Exercise the actual geometries, animation and renderer state. Canvas
 // painting and pixel output are checked separately in a WebGL browser.
@@ -77,7 +78,7 @@ test('the GT lights, front steering and driver follow the physical vehicle',t=>{
   inspect(coupe.root)
 })
 
-test('workshop reflections are isolated and cover both unlockable paint schemes',t=>{
+test('workshop reflections cover the unlockable paints and reuse uniform objects after switching back',t=>{
   const {scene}=setup(t)
   const coupe=buildCoupe(scene),texture=new T.CubeTexture()
   const paint=coupe.root.getObjectByName('paint').material
@@ -101,7 +102,56 @@ test('workshop reflections are isolated and cover both unlockable paint schemes'
   assert.equal(paint.customProgramCacheKey(),streetKey)
   const street={uniforms:{},vertexShader:'',fragmentShader:''}
   paint.onBeforeCompile(street)
-  assert.equal(street.uniforms.workshop,undefined)
+  assert.equal(street.uniforms.workshop.value,null)
+  assert.doesNotMatch(street.fragmentShader,/#define VEHICLE_STUDIO/)
+  // Three reuses this uniform object when the studio variant is requested
+  // again. Omitting it here aliases a cube and 2D sampler on texture unit 0.
+  texture.userData.streetCentre=new T.Vector3(3.2,1.16,39)
+  coupe.setStudio(texture)
+  assert.equal(street.uniforms.workshop.value,texture)
+  assert.deepEqual(street.uniforms.streetCentre.value,texture.userData.streetCentre)
+  coupe.setStudio(null)
+  assert.equal(street.uniforms.workshop.value,null)
+  assert.deepEqual(street.uniforms.streetCentre.value,new T.Vector3())
+})
+
+test('orbit reflections cache six views per sky and restore the GT and render state after leaving or failing',t=>{
+  const {scene}=setup(t)
+  const coupe=buildCoupe(scene)
+  const paint=coupe.root.getObjectByName('paint').material
+  const streetKey=paint.customProgramCacheKey()
+  const output={}
+  let target=output,passes=0
+  const renderer={
+    coordinateSystem:T.WebGLCoordinateSystem,
+    getRenderTarget:()=>target,getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,
+    setRenderTarget:value=>{target=value},xr:{enabled:true},
+    shadowMap:{autoUpdate:true,needsUpdate:true},
+    render(s,cam){
+      assert.ok(cam.userData.vehicleReflection)
+      assert.equal(s,scene)
+      assert.equal(coupe.root.visible,false)
+      assert.equal(renderer.shadowMap.autoUpdate,false)
+      passes++
+    }
+  }
+  const still=createStillReflection(scene,renderer,coupe)
+  still.sample(0)
+  assert.notEqual(paint.customProgramCacheKey(),streetKey)
+  still.sample(0)
+  assert.equal(passes,6)
+  still.clear()
+  assert.equal(paint.customProgramCacheKey(),streetKey)
+  still.sample(0)
+  still.sample(2)
+  assert.equal(passes,18)
+  renderer.render=()=>{throw Error('Render interrupted')}
+  assert.throws(()=>still.sample(1),/Render interrupted/)
+  assert.equal(paint.customProgramCacheKey(),streetKey)
+  assert.ok(coupe.root.visible)
+  assert.ok(renderer.xr.enabled)
+  assert.deepEqual(renderer.shadowMap,{autoUpdate:true,needsUpdate:true})
+  assert.equal(target,output)
 })
 
 test('cockpit sweep and wet glass stay in step with the exterior, including pause',t=>{

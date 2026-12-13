@@ -23,12 +23,23 @@ export function createStillReflection(scene,renderer,coupe){
     const car=coupe.root
     const visible=car.visible
     const {autoUpdate,needsUpdate}=renderer.shadowMap
+    const xr=renderer.xr.enabled
+    const target=renderer.getRenderTarget()
+    const face=renderer.getActiveCubeFace()
+    const level=renderer.getActiveMipmapLevel()
     probe.position.copy(car.position)
     probe.position.y+=1.16
     try{
       renderer.shadowMap.autoUpdate=renderer.shadowMap.needsUpdate=false
       car.visible=false
       probe.update(renderer,scene)
+    }catch(error){
+      // CubeCamera normally does this itself, unless a render hook throws.
+      renderer.setRenderTarget(target,face,level)
+      renderer.xr.enabled=xr
+      cube.texture.generateMipmaps=true
+      clear()
+      throw error
     }finally{
       renderer.shadowMap.autoUpdate=autoUpdate
       renderer.shadowMap.needsUpdate=needsUpdate
