@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { indexed, vehicleLevels } from '../vehicle-geometry.js'
 import { makePortrait } from '../citizens/portrait.js'
 import { enamel } from '../vehicle-finish.js'
+import { bladeAngle, exteriorWipers } from '../windscreen.js'
 
 // Radlice RS, a compact 1976 rally coupé. The origin is at road height
 // halfway between the axles, with the nose along local -Z.
@@ -177,12 +178,23 @@ const roof=(u,t,lift=0)=>{
   const z=lerp(-.346,.651,t)
   return [u*(.618+.017*sin(t*PI)),1.29+.045*(1-u*u)+.022*sin(t*PI)+lift,z]
 }
-const screen=(end,u,t,lift=0)=>{
-  const near=end<0?-.922:1.385
-  const p=deck(u,near),q=roof(u,end<0?0:1)
-  const curve=.034*(1-u*u)*sin(t*PI)
-  return [lerp(p[0],q[0],t),lerp(p[1],q[1],t)+lift*.68+curve,lerp(p[2],q[2],t)+end*(lift+curve)]
+// The glass and moving blades follow the same crown. Sample the two
+// edges once so the wipers need no temporary vectors on each sweep.
+const panes=sides.map((s,i)=>{
+  const z=s<0?-.922:1.385
+  const a=deck(1,z),b=roof(1,i)
+  return {a,b,lower:deck(0,z)[1]-a[1],upper:roof(0,i)[1]-b[1]}
+})
+function screen(end,u,t,lift=0,out=[]){
+  const {a,b,lower,upper}=panes[end<0?0:1]
+  const shape=1-u*u,curve=.034*shape*sin(t*PI)
+  out[0]=u*lerp(a[0],b[0],t)
+  out[1]=lerp(a[1]+lower*shape,b[1]+upper*shape,t)+lift*.68+curve
+  out[2]=lerp(a[2],b[2],t)+end*(lift+curve)
+  return out
 }
+
+export const profile={span,waist,roof,deck,screen}
 
 function greenhouse({paint,trim,metal,glass}){
   paint.grid(ivory,14,9,(u,t)=>roof(2*u-1,t),true)
@@ -197,11 +209,6 @@ function greenhouse({paint,trim,metal,glass}){
     if(end>0){
       for(let j=1;j<=6;j++){
         trim.tube(0x814725,path(10,u=>screen(1,1.684*u-.842,j*.118,.003)),.00195,10,3)
-      }
-    }else{
-      for(const x of [-.54,.257]){
-        trim.tube(rubber,path(7,t=>screen(-1,x+.568*t,.125+.033*t,.013)),.009)
-        trim.tube(rubber,[screen(-1,x+.518,.012,.02),screen(-1,x+.224,.13,.021)],.006)
       }
     }
   }
@@ -276,7 +283,7 @@ function trimExterior({paint,trim,metal,lamps}){
 
 // The roundels, windscreen banner, registration and driver strip are
 // printed on one small sheet. Decals conform to the door and roof curves.
-function markings(){
+function sheet(){
   const c=document.createElement('canvas')
   c.width=1024
   c.height=640
@@ -326,8 +333,17 @@ function markings(){
   const map=new T.CanvasTexture(c)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
+  return new T.MeshStandardMaterial({map,emissiveMap:map,alphaTest:.49,roughness:.36,side:T.DoubleSide})
+}
+
+function markings(mat,simple=false){
+  const c=mat.map.image
   const patches=[]
   function patch(region,cols,rows,point){
+    if(simple){
+      cols=Math.min(cols,3)
+      rows=Math.min(rows,2)
+    }
     const g=new T.PlaneGeometry(1,1,cols,rows)
     const {position,uv}=g.attributes
     const [x,y,w,h]=region
@@ -357,10 +373,9 @@ function markings(){
   patch([514,338,507,166],1,1,(u,v)=>[(u-.5)*.232,.855+v*.072,2.047])
   patch([2,517,1020,121],14,2,(u,v)=>screen(-1,.872-1.744*u,.804+.164*v,.007))
   const geometry=mergeGeometries(patches)
-  const mat=new T.MeshStandardMaterial({map,emissiveMap:map,alphaTest:.49,roughness:.36,side:T.DoubleSide})
   const m=new T.Mesh(geometry,mat)
   m.receiveShadow=true
-  m.name='No. 22 · I. Černá'
+  m.name=simple?'Distant rally markings':'No. 22 · I. Černá'
   return m
 }
 
@@ -379,18 +394,69 @@ function cabin({trim,metal}){
   }
   trim.add(new T.TorusGeometry(.196,.081,6,24),rubber,[0,.698,.968],[PI/2,0,0])
   metal.disc(grey,[0,.733,.968],.149,.033,24,[PI/2,0,0])
-  trim.add(new T.TorusGeometry(.153,.015,5,24),rubber,[-.344,.819,-.259],[-.31,0,0])
   trim.oval(0xf0dec0,[-.343,.795,.12],[.197,.248,.135])
   trim.oval(0xd0a47d,[-.343,1.004,.116],[.061,.087,.059])
   for(const s of sides){
-    const hand=[-.344+s*.141,.88,-.279]
-    const wrist=[-.344+s*.157,.863,-.214]
-    trim.tube(0xece1cf,[[-.343+s*.118,.927,.092],[-.343+s*.211,.796,-.013],wrist],.052,8,8)
-    trim.tube(0x423e38,[wrist,hand],.043,1,7)
-    trim.tube(scarlet,[wrist,[wrist[0],wrist[1]+.003,wrist[2]-.009]],.048,1,8)
-    trim.oval(0x373130,hand,[.039,.044,.053])
-    trim.oval(0x3f3b35,[hand[0]-s*.027,.882,-.25],[.023,.022,.035],8)
     trim.tube(scarlet,[[-.343+s*.136,.921,.146],[-.343+s*.104,.962,.03],[-.343+s*.095,.745,-.021]],.023,8)
+  }
+}
+
+// The hands stay on the rim. Solve each elbow from the shoulder and wrist
+// so the sleeves keep their lengths through a turn or a replay camera cut.
+function steering(body,material){
+  const wheel=new Batch()
+  wheel.add(new T.TorusGeometry(.153,.015,5,26),rubber)
+  wheel.disc(grey,[0,0,0],.042,.078)
+  wheel.disc(scarlet,[0,0,.043],.021,.008)
+  for(const angle of [0,PI,1.5*PI])wheel.tube(grey,[[0,0,0],[.153*cos(angle),.153*sin(angle),0]],.011)
+  for(const side of sides){
+    wheel.oval(0x393634,[side*.14,.064,0],[.039,.044,.052])
+    wheel.oval(0x48413b,[side*.116,.062,.025],[.023,.022,.035],8)
+    wheel.disc(0x3f3931,[side*.14,.063,.047],.043,.043,12)
+    wheel.disc(scarlet,[side*.14,.063,.062],.044,.007,12)
+  }
+  const rim=wheel.mesh(material,'Steering wheel and gloves')
+  rim.position.set(-.344,.819,-.259)
+  rim.rotation.x=-.31
+  const sleeve=new Batch()
+  sleeve.add(new T.CapsuleGeometry(.051,.16,3,9),0xece1cf)
+  const arms=new T.InstancedMesh(sleeve.parts[0],material,4)
+  arms.name='Racing suit'
+  arms.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  arms.boundingSphere=new T.Sphere(new T.Vector3(-.343,.816,-.076),.53)
+  body.add(rim,arms)
+  const link=new T.Object3D(),up=new T.Vector3(0,1,0)
+  const shoulder=new T.Vector3(),wrist=new T.Vector3(),elbow=new T.Vector3()
+  const axes=new T.Vector3(),bend=new T.Vector3(),line=new T.Vector3()
+  const upper=.214,fore=.215
+  function segment(i,a,b){
+    link.position.lerpVectors(a,b,.5)
+    line.subVectors(b,a)
+    link.scale.y=(line.length()+.051)/.262
+    link.quaternion.setFromUnitVectors(up,line.normalize())
+    link.updateMatrix()
+    arms.setMatrixAt(i,link.matrix)
+  }
+  let last
+  return angle=>{
+    if(angle===last)return
+    last=angle
+    rim.rotation.z=T.MathUtils.clamp(-angle*2.72,-1.18,1.18)
+    rim.updateMatrix()
+    let i=0
+    for(const side of sides){
+      shoulder.set(-.343+side*.131,.912,.069)
+      wrist.set(side*.14,.063,.057).applyMatrix4(rim.matrix)
+      axes.subVectors(wrist,shoulder)
+      const d=axes.length(),along=(upper*upper-fore*fore+d*d)/(2*d)
+      axes.normalize()
+      bend.set(side*.48,-1,.07)
+      bend.addScaledVector(axes,-bend.dot(axes)).normalize()
+      elbow.copy(shoulder).addScaledVector(axes,along).addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)))
+      segment(i++,shoulder,elbow)
+      segment(i++,elbow,wrist)
+    }
+    arms.instanceMatrix.needsUpdate=true
   }
 }
 
@@ -428,16 +494,29 @@ function wheels(parent,material){
     (u,v,i,j)=>polar(...profile[j],u*2*PI))
   ring(0x303133,[[-.093,.165],[-.106,.227],[-.097,.278],[-.071,tyre],[.073,tyre],
     [.099,.274],[.108,.239],[.101,.191]])
-  ring(0x535454,[[.104,.219],[.112,.235],[.109,.247]])
+  // Raised tread blocks, two moulded sidewall rings and a narrow forged lip.
+  for(let i=0;i<34;i++){
+    const theta=i*2*PI/34
+    w.grid(0x202124,4,1,(u,v)=>polar((u-.5)*.151,tyre+.001,
+      theta+.029*v+.063*Math.abs(2*u-1)),true)
+  }
+  ring(0x47484a,[[.104,.219],[.112,.224],[.109,.229]])
+  ring(0x4d4e51,[[.105,.25],[.11,.254],[.105,.26]])
+  ring(chrome,[[.108,.201],[.117,.198],[.113,.193]])
   ring(ivory,[[.107,.197],[.116,.188],[.101,.155],[.086,.143],[.074,.136]])
   const angle=[0,PI/2,0]
-  w.disc(rubber,[.049,0,0],.166,.021,24,angle)
+  w.disc(0x36383a,[.049,0,0],.166,.021,24,angle)
   for(let i=0;i<8;i++){
     const a=i*PI/4
     w.grid(ivory,3,3,(u,v)=>polar(.101+.006*cos(v*PI*2),.043+.122*v,
       a+(u-.5)*lerp(.69,.248,v)),true)
   }
   w.disc(ivory,[.103,0,0],.068,.022,18,angle)
+  for(let i=0;i<4;i++){
+    const t=.125*PI+i*PI*.5
+    w.disc(grey,polar(.118,.049,t),.009,.013,6,angle)
+    w.disc(chrome,polar(.125,.049,t),.006,.006,6,angle)
+  }
   w.disc(navy,[.119,0,0],.035,.012,16,angle)
   w.disc(scarlet,[.126,0,0],.022,.008,12,angle)
   const mesh=new T.InstancedMesh(mergeGeometries(w.parts),material,4)
@@ -483,9 +562,11 @@ export function buildBody(parent,lights){
     mesh.castShadow=name==='paint'
     body.add(mesh)
   }
-  const labels=markings()
+  const labels=markings(sheet())
   body.add(labels)
   const head=irena(body,materials),roll=wheels(parent,materials.trim)
+  const grip=steering(body,materials.trim)
+  const blades=exteriorWipers(body,materials.trim,screen.bind(null,-1))
   function animate(r,time,night){
     const lean=T.MathUtils.clamp
     suspension.rotation.x=lean(.0032*r.acceleration,-.025,.022)
@@ -494,7 +575,9 @@ export function buildBody(parent,lights){
     head.rotation.z=lean(-r.lateral*.009,-.105,.105)
     head.rotation.x=lean(r.acceleration*.01,-.065,.044)
     labels.material.emissive.setRGB(.28*night,.232*night,.147*night)
+    grip(r.steer)
+    blades(night>.8?bladeAngle(time+.217):0)
     roll(r)
   }
-  return {body,animate,lamps:parts.lamps}
+  return {body,animate,lamps:parts.lamps,stickers:markings(labels.material,true)}
 }

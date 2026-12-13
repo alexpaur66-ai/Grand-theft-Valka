@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { carLamps, vehicleSky } from '../vehicle-finish.js'
+import { carLamps, enamel, vehicleSky } from '../vehicle-finish.js'
 import { contactTexture, vehicleLevels } from '../vehicle-geometry.js'
-import { axle, Batch, blue, buildBody, ivory, rubber, scarlet, track, tyre } from './bodywork.js'
+import { axle, Batch, blue, buildBody, ivory, profile, rubber, scarlet, track, tyre } from './bodywork.js'
 
 // Keep the tungsten bulbs and red brake filament in linear light. Both
 // the post-processing renderer and the direct-to-screen fallback apply
@@ -53,46 +53,76 @@ function lenses(){
 
 // A bespoke small body preserves the roof, livery, wheelbase and rear
 // lamps in wet-road reflections, mirrors and the far end of each straight.
-function proxy(light){
-  const skin=new Batch(),lamps=new Batch(),black=0x1c2226,glass=0x334a54
-  const side=[-1,1]
-  function section(color,y0,y1,w0,w1,z0,z1,end0,end1){
-    skin.grid(color,4,1,(u,v,i)=>{
-      const w=v?w1:w0
-      return [[-w,w,w,-w,-w][i],v?y1:y0,[0,1,4].includes(i)?(v?z1:z0):(v?end1:end0)]
-    },true)
+function proxy(light,stickers){
+  const skin=new Batch(),lamps=new Batch(),black=0x1c2226,glass=0x354d5b
+  const {span,waist,deck,roof,screen}=profile
+  const sides=[-1,1],stations=[-2.008,-1.669,-.922,0,.703,1.385,1.72,2.008]
+  const circle=(batch,color,at,r,angle,n=10)=>{
+    batch.add(new T.CircleGeometry(r,n),color,at,[0,angle,0])
   }
-  section(blue,.186,.75,.746,.822,-2.015,-2.006,2.015,2.006)
-  skin.box(blue,[0,.729,0],[1.619,.068,3.976])
-  section(glass,.754,1.289,.811,.624,-.909,-.345,1.391,.651)
-  skin.box(ivory,[0,1.292,.154],[1.256,.07,1.016])
-  skin.box(scarlet,[.365,1.331,.154],[.037,.011,1.017])
-  skin.box(black,[0,.852,1.919],[1.636,.094,.223])
-  skin.box(rubber,[0,.533,2.018],[1.483,.268,.062])
-  skin.box(rubber,[0,.51,-2.023],[1.46,.232,.054])
-  for(const s of side){
-    skin.box(ivory,[0,s>0?.54:.312,2.062*s],[.502,.116,.018])
+  // Tapered body, raked glass and the same badges as the detailed car.
+  skin.grid(blue,2,stations.length-1,(u,v,i,j)=>deck(2.18*(u-.5),stations[j]),true)
+  skin.box(black,[0,.215,0],[1.45,.092,3.796])
+  skin.grid(ivory,8,2,(u,v)=>roof(2*u-1,v),true)
+  skin.grid(scarlet,1,2,(u,v)=>roof(.563+.051*u,v,.003),true)
+  for(const s of sides){
+    skin.grid(blue,stations.length-1,1,(u,v,i)=>{
+      const z=stations[i]
+      return [s*(span(z)-.055+.044*v),v?waist(z):.185,z]
+    },s>0)
+    skin.grid(blue,2,1,(u,v)=>{
+      const z=s*2.008
+      return [(2*u-1)*(span(z)-.055+.044*v),v?waist(z):.185,z]
+    },s<0)
+    skin.grid(glass,4,2,(u,t)=>screen(s,2*u-1,t),s<0)
+    const side=(u,t)=>{
+      const p=screen(-1,s,t),q=screen(1,s,t)
+      return p.map((v,i)=>T.MathUtils.lerp(v,q[i],u))
+    }
+    skin.grid(glass,3,1,(u,t)=>side(.04+.79*u,t),s>0)
+    skin.grid(blue,1,1,(u,t)=>side(.04*u,t),s>0)
+    skin.grid(blue,1,1,(u,t)=>side(.83+.17*u,t),s>0)
+    skin.tube(black,[side(.621,0),side(.621,1)],.027,1,4)
+    const start=s<0?-2.008:1.385,end=s<0?-.922:2.008
+    for(const [center,width,tint] of [[.23,.2,ivory],[.357,.036,scarlet]]){
+      skin.grid(tint,1,2,(u,v)=>{
+        const z=T.MathUtils.lerp(start,end,v)
+        return deck((center+width*(u-.5))/(span(z)-.072),z,.011)
+      },true)
+    }
+    for(const [base,h,tint] of [[.626,.084,ivory],[.592,.025,scarlet]]){
+      skin.grid(tint,9,1,(u,v)=>{
+        const z=T.MathUtils.lerp(-.797,1.847,u)
+        return [s*(span(z)+.004),base+.067*z+h*v,z]
+      },s>0)
+    }
     skin.box(black,[0,.29,2.018*s],[1.612,.096,.071])
-    skin.box(ivory,[.231,.772,1.617*s],[.203,.011,.738])
-    skin.box(ivory,[.832*s,.644,.207],[.019,.084,2.252],0,[-.067,0,0])
-    skin.box(scarlet,[.831*s,.58,.197],[.017,.026,2.231],0,[-.067,0,0])
-    const face=[0,s*Math.PI/2,0]
-    skin.disc(ivory,[.851*s,.517,-.105],.221,.019,10,face)
-    skin.box(black,[.864*s,.523,-.105],[.01,.188,.243])
-    skin.box(black,[.898*s,.899,-.591],[.166,.081,.127])
+    skin.box(black,[.9*s,.899,-.591],[.166,.081,.127])
+    const face=s*Math.PI/2
     for(const z of [-axle,axle]){
-      skin.disc(rubber,[s*track,tyre,z],tyre,.227,14,face)
-      skin.disc(ivory,[s*.881,tyre,z],.195,.017,12,face)
-      skin.disc(black,[s*.895,tyre,z],.078,.016,8,face)
+      skin.disc(rubber,[s*track,tyre,z],tyre,.227,14,[0,face,0])
+      circle(skin,ivory,[s*.883,tyre,z],.195,face,14)
+      circle(skin,black,[s*.891,tyre,z],.148,face,14)
+      for(let k=0;k<8;k++){
+        const a=k*Math.PI/4
+        skin.grid(ivory,1,1,(u,v)=>{
+          const angle=a+.31*(u-.5),r=.041+.111*v
+          return [s*.896,tyre+r*Math.cos(angle),z+r*Math.sin(angle)]
+        },s>0)
+      }
+      circle(skin,ivory,[s*.896,tyre,z],.061,face)
+      circle(skin,scarlet,[s*.898,tyre,z],.028,face)
     }
     lamps.box(0xff0000,[s*.437,.548,2.062],[.203,.152,.036])
     lamps.box(0x0000ff,[s*.591,.548,2.062],[.091,.152,.036])
-    for(const x of [.433,.625])lamps.disc(0x00ff00,[s*x,.508,-2.058],.078,.021,8)
+    for(const x of [.433,.625])circle(lamps,0x00ff00,[s*x,.508,-2.063],.078,Math.PI)
+    circle(lamps,0x0000ff,[s*.449,.291,-2.084],.07,Math.PI)
   }
-  const m=skin.mesh(new T.MeshStandardMaterial({
-    vertexColors:true,roughness:.48,metalness:.098,side:T.DoubleSide
-  }),'Radlice silhouette')
-  m.add(lamps.mesh(light,'Distant lamps'))
+  skin.box(black,[0,.885,1.921],[1.636,.087,.223])
+  skin.box(rubber,[0,.542,2.008],[1.483,.246,.067])
+  skin.box(rubber,[0,.51,-2.023],[1.46,.232,.054])
+  const m=skin.mesh(enamel('paint',{roughness:.47,metalness:.072}),'Radlice silhouette')
+  m.add(lamps.mesh(light,'Distant lamps'),stickers)
   return m
 }
 
@@ -166,10 +196,10 @@ export function buildRadlice(solids){
   const root=new T.Group(),full=new T.Group()
   root.name='Radlice RS · 1976'
   const lights=carLamps(solids)
-  const {body,lamps,animate}=buildBody(full,lights)
+  const {body,lamps,animate,stickers}=buildBody(full,lights)
   const lens=lenses()
   body.add(lamps.mesh(lens,'Rally lights'))
-  const simple=proxy(lens)
+  const simple=proxy(lens,stickers)
   const model=vehicleLevels(full,simple,37)
   const pass=safePass(full,simple.geometry)
   const mat=new T.MeshBasicMaterial({
