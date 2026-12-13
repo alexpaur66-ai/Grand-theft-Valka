@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { defocusShader, photoGrade } from './optics.js'
 import { airLight, streetLight } from './scatter.js'
 
 // One HDR view provides colour and depth. The secondary passes see just that
@@ -138,6 +139,7 @@ const compositeShader=readDepth+`
   }
   float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
   ${streetLight}
+  ${photoGrade}
   vec3 image(){
     vec3 v=texture2D(viewColor,coord).rgb;
     if(edgeAA<.5)return v;
@@ -175,6 +177,7 @@ const compositeShader=readDepth+`
     c*=1.-contact*vec3(.94,.92,.89);
     c+=field.y*mix(vec3(1.,.80,.55),vec3(1.,.44,.19),night*1.83);
     c+=bloom()*mix(.087,.245,night)+flare();
+    c*=exp2(ev);
     vec2 edge=coord*2.-1.;
     float radius=dot(edge,edge);
     c*=1.-.14*smoothstep(.21,1.76,radius);
@@ -192,7 +195,7 @@ const compositeShader=readDepth+`
     rgb=(rgb-.41)*1.045+.41;
     float grain=dither(gl_FragCoord.xy+vec2(17.,31.)*frameIndex)-.5;
     rgb+=grain*(.004+.014*l*(1.-l));
-    gl_FragColor=vec4(rgb,1.);
+    gl_FragColor=vec4(develop(rgb,grain),1.);
   }`
 
 const uniform=value=>({value})
@@ -213,19 +216,23 @@ function createFilm(renderer){
   const combine={
     ...common,shadowField:uniform(null),glow0:uniform(null),glow1:uniform(null),
     glow2:uniform(null),glow3:uniform(null),sourceCoverage:uniform(null),hasContact:uniform(0),
-    frameIndex:uniform(0),edgeAA:uniform(0),
+    frameIndex:uniform(0),edgeAA:uniform(0),emulsion:uniform(0),ev:uniform(0),
     streetLamps:uniform(null),autoPose:uniform(null),tramPose:uniform(null),
     trafficPose:uniform(null),braking:uniform(0),engineOn:uniform(0)
   }
   const down={source:uniform(null),pitch:uniform(new T.Vector2()),threshold:uniform(0)}
+  const focus={...common,focal:uniform(new T.Vector3())}
+  const bokeh=pass('Photographic depth of field',readDepth+defocusShader,focus)
   const contact=pass('Contact shadows',contactShader,common)
   const glow=pass('Light scatter',glowShader,down)
   const metering=pass('Solar visibility',meteringShader,common)
   const finish=pass('Film response',compositeShader,combine,true)
   const size=new T.Vector2()
-  let target,ao,pyramid,visibility,level
+  let target,ao,pyramid,visibility,level,blurred
   function release(){
     target?.dispose()
+    blurred?.dispose()
+    blurred=null
     ao?.dispose()
     pyramid?.forEach(t=>t.dispose())
     visibility?.dispose()
@@ -269,10 +276,13 @@ function createFilm(renderer){
     screen.material=mat
     screen.render(renderer)
   }
-  function draw(scene,camera,quality,night,axis,time,shadow,fields){
+  function draw(scene,camera,quality,night,axis,time,shadow,fields,photo){
     renderer.getDrawingBufferSize(size)
     if(level!==quality||target.width!==size.x||target.height!==size.y)allocate(quality,size.x,size.y)
+    common.viewColor.value=target.texture
     common.planes.value.set(camera.near,camera.far)
+    combine.emulsion.value=photo?.stock??0
+    combine.ev.value=photo?.exposure??0
     const projection=camera.projectionMatrix.elements
     common.projection.value.set(1/projection[0],1/projection[5])
     common.offsetXY.value.set(projection[8],projection[9])
@@ -297,9 +307,20 @@ function createFilm(renderer){
     }
     render(metering,visibility)
     let src=target
+    if(photo?.aperture){
+      const {x,y,aperture}=photo
+      focus.focal.value.set(x,y,aperture===1?.021:.049)
+      blurred??=new T.WebGLRenderTarget(size.x,size.y,{depthBuffer:false,type:T.HalfFloatType})
+      render(bokeh,blurred)
+      src=blurred
+      common.viewColor.value=src.texture
+    }else if(!photo&&blurred){
+      blurred.dispose()
+      blurred=null
+    }
     for(const next of pyramid){
       down.source.value=src.texture
-      down.threshold.value=src===target?1.26-.6*night:.0001
+      down.threshold.value=next===pyramid[0]?1.26-.6*night:.0001
       down.pitch.value.set(1/src.width,1/src.height)
       render(glow,next)
       src=next
@@ -312,11 +333,19 @@ function createFilm(renderer){
 export function createPost(renderer){
   const supported=renderer.extensions.has('EXT_color_buffer_float')
   const film=supported?createFilm(renderer):null
+  let photo=null
   function draw(scene,camera,quality,cinematic,night,axis,time,shadow,fields){
-    const active=film&&cinematic&&quality!=='low'
-    if(active)film.draw(scene,camera,quality,night,axis,time,shadow,fields)
-    else renderer.render(scene,camera)
+    const base=cinematic&&quality!=='low'
+    const effect=photo&&(photo.stock||photo.exposure||photo.aperture)
+    const active=film&&(base||effect)
+    if(active)film.draw(scene,camera,base?quality:'medium',night,axis,time,shadow,fields,photo)
+    else{
+      const previous=renderer.toneMappingExposure
+      renderer.toneMappingExposure=previous*2**(photo?.exposure??0)
+      renderer.render(scene,camera)
+      renderer.toneMappingExposure=previous
+    }
     document.body.classList.toggle('film',!!active)
   }
-  return {draw,release:()=>film?.release()}
+  return {draw,supported,setPhoto:options=>{photo=options},release:()=>film?.release()}
 }

@@ -1,5 +1,6 @@
 import { distance, nearestRoad, nextTurn, planRoute, wrap } from './city.js'
 import { walkingRoute, deliveryRoute } from './walk.js'
+import { silverRoute } from './landmarks.js'
 import { Mission, pickup, delivery } from './mission.js'
 
 export const stops = {
@@ -16,6 +17,7 @@ export const circuit = [
 ].map(([x,z,name])=>({x,z,name}))
 export const modes = {
   story: {name:'Last Exposure', label:'Story drive', brief:'Your wife left a roll of film at the quay. Pick it up in the GT, decide whether to collect a second roll at Kampa, then take the film to Fotografie. Valka is waiting for the prints at the café.'},
+  silver: {name:'Silver on the Vltava', label:'Photo story', brief:'Your wife has set up a projector at the Kampa bandstand. Take two photographs for Valka along the Vltava, then bring the slides to the park. Your pictures become the show.'},
   trial: {name:'River Circuit', label:'Time trial', brief:'Pass ten gates in order on a one-kilometre circuit. The clock starts on your first move. Clear roads, a live tram, and your best run to chase. Recovering the car adds five seconds.'},
   free: {name:'Free drive', label:'Explore', brief:'Take the GT anywhere in the district. Mark a destination on the map or step out to explore on foot. Choose a photo spot on the map and take a picture with H. Collect all five views to finish your album.'},
   run: {name:'Last Exposure', label:'On foot', brief:'The film is already at Fotografie. Collect the prints at the front door and reach Valka at the café in 30 seconds. Sprint with Shift and watch for the tram.'}
@@ -34,26 +36,31 @@ export const formatTime=t=>{
 export class Journey {
   constructor(mode='story'){
     this.mode=mode
-    this.stage={story:'river',trial:'race',free:'roam',run:'pickup'}[mode]
+    this.stage={story:'river',silver:'bridge',trial:'race',free:'roam',run:'pickup'}[mode]
     this.mission=new Mission()
     this.index=0
     this.elapsed=0
     this.penalty=0
     this.started=false
     this.secondRoll=false
+    this.slides=[]
     this.pin=null
     this.trace=[]
     this.splits=[]
   }
+  get silver(){return this.mode==='silver'}
+  get view(){return this.silver?this.goal?.view:this.pin?.view}
   get goal(){
+    if(this.silver)return silverRoute[this.index]
     if(this.stage==='race')return circuit[this.index]
     if(this.stage==='roam')return this.pin
     return stops[this.stage]??null
   }
-  get foot(){return this.stage==='pickup'||this.stage==='delivery'}
-  get finished(){return ['won','lost','finish'].includes(this.stage)}
+  get foot(){return this.stage==='audience'||this.stage==='pickup'||this.stage==='delivery'}
+  get finished(){return ['won','lost','finish','screened'].includes(this.stage)}
   get race(){return this.stage==='race'}
   get counter(){
+    if(this.silver)return Math.min(this.index+1,silverRoute.length)+' / '+silverRoute.length
     if(this.race)return this.index+1+' / '+circuit.length
     if(this.mode==='free')return ''
     const keys=this.mode==='run'?['pickup','delivery']:['river','park','studio','pickup','delivery']
@@ -76,16 +83,45 @@ export class Journey {
     return true
   }
   ready(car){
-    return !!this.goal&&car.active&&!!stops[this.stage]&&!this.foot&&distance(this.goal,car)<=stopRange&&stopped(car)
+    return !!this.goal&&car.active&&(this.silver||!!stops[this.stage])&&!this.foot&&distance(this.goal,car)<=stopRange&&stopped(car)
+  }
+  inRange(player){
+    if(this.stage==='audience')return distance(this.goal,player)<2.45
+    return this.foot&&this.mission.inRange(player)
+  }
+  advanceSlide(){
+    this.index++
+    this.stage=this.goal?.id??'screened'
+  }
+  reboard(){
+    if(this.stage!=='audience')return
+    this.index=silverRoute.findIndex(stop=>stop.id==='eastGate')
+    this.stage=this.goal.id
+  }
+  mountSlide(car,id,image){
+    if(!this.silver||!this.ready(car)||this.view?.id!==id||!id||!image)return false
+    this.slides.push(image)
+    this.advanceSlide()
+    return true
   }
   collect(car,detour=true){
     if(!this.ready(car))return false
+    if(this.silver){
+      if(this.stage!=='eastGate')return false
+      this.advanceSlide()
+      return true
+    }
     if(this.stage==='river')this.stage=detour?'park':'studio'
     else if(this.stage==='park'){this.secondRoll=true;this.stage='studio'}
     else if(this.stage==='studio')this.stage='pickup'
     return true
   }
   handoff(p){
+    if(this.silver){
+      if(this.stage!=='audience'||!this.inRange(p))return false
+      this.advanceSlide()
+      return true
+    }
     if(!this.foot||!this.mission.interact(p))return false
     this.stage=this.mission.stage
     return true
@@ -102,6 +138,7 @@ export class Journey {
     this.penalty+=5
   }
   tick(dt,player,moving=false){
+    if(this.silver||this.finished)return
     if(this.foot){
       this.mission.tick(dt)
       this.stage=this.mission.stage

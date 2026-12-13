@@ -84,3 +84,24 @@ test('horn catches one tap, holds a note and releases on pause', t => {
   controls.setActive(false)
   assert.equal(controls.command().horn,false)
 })
+
+test('assisted gate approach aligns a walk through the east opening at varied parking positions', async t=>{
+  const {parkBarriers}=await import('../src/park-walk.js')
+  const {headingTo,distance}=await import('../src/city.js')
+  globalThis.window=new EventTarget()
+  globalThis.document={createElement:()=>({style:{},append(){}})}
+  t.after(()=>{delete globalThis.window;delete globalThis.document})
+  const camera=new PerspectiveCamera()
+  const canvas=Object.assign(new EventTarget(),{style:{}})
+  const controls=createControls(camera,canvas,parkBarriers(),{district:true,unlockAudio(){}})
+  const press=code=>window.dispatchEvent(Object.assign(new Event('keydown'),{code}))
+  const from={x:204.65,z:146}, to={x:162.2,z:146}
+  for(const fps of [4,8,15,30])for(const x of [205.3,207.3,209.6,213.6])for(const dz of [-9,-6,-2,-1,0,1,2,6,9]){
+    const pos={x,z:146+dz}
+    controls.startWalking(pos,headingTo(pos,from),{from,to})
+    press('KeyW')
+    press('ShiftLeft')
+    for(let i=0;i<fps*11&&distance(camera.position,to)>1.65;i++)controls.update(1/fps)
+    assert.ok(distance(camera.position,to)<1.75,JSON.stringify({fps,x,dz,at:camera.position}))
+  }
+})

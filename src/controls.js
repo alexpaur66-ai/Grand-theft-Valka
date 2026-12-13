@@ -1,6 +1,6 @@
 import { MathUtils } from 'three'
 import { parkHeight } from './park-walk.js'
-import { walkLimits, onPavement } from './city.js'
+import { walkLimits, onPavement, headingTo, wrap } from './city.js'
 
 const { clamp, damp } = MathUtils
 const RADIUS = .29
@@ -53,7 +53,7 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
   const { ring, knob } = createStick()
   let active = true, driving=false, tappedSteer=0, tappedHorn=false
   let yaw, pitch, vx, vz, stride, height
-  let look, stick
+  let look, stick, guide
   let stickX = 0, stickY = 0
   canvas.style.touchAction = 'none'
 
@@ -80,6 +80,7 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
 
   function reset() {
     clear()
+    guide=null
     yaw = stride = 0
     pitch = .075
     height = 1.67
@@ -152,6 +153,7 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
       const dy=(e.clientY - look.y) * sensitivity
       if(driving) orbit(dx,dy)
       else {
+        if(dx)guide=null
         yaw -= dx
         pitch = clamp(pitch - dy, -1.32, 1.32)
       }
@@ -167,9 +169,10 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
     if(!district)return Math.abs(p.x)>5?1.82:1.67
     return 1.67+(parkHeight(p)??(onPavement(p)?.15:0))
   }
-  function startWalking(p,heading){
+  function startWalking(p,heading,route=null){
     clear()
     driving=false
+    guide=route
     yaw=-heading
     pitch=.015
     stride=0
@@ -179,6 +182,7 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
   }
   function setDriving(value){
     clear()
+    guide=null
     driving=value
   }
   function pressed(code){
@@ -229,11 +233,27 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
       - (keys.has('KeyW') || keys.has('ArrowUp')) + stickY * gain
     const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || tilt > .85
     const speed = (sprint ? RUN : WALK) / Math.max(1, Math.hypot(right, back))
+    if(turn||Math.abs(right)>.01||back>0)guide=null
     let distance = 0
     // Keep individual steps shorter than the player radius even at low frame rates.
     const steps = Math.ceil(Math.min(.25, dt) * 60)
     const step = Math.min(.25, dt) / steps
     for (let i = 0; i < steps; i++) {
+      // A parking angle of only a few degrees can put an otherwise straight
+      // walk into a pillar. Follow the centre of the gate while the player
+      // holds forward. Any look, turn or sidestep gives them full control.
+      if(guide&&back<0){
+        const {from,to}=guide
+        const dx=to.x-from.x, dz=to.z-from.z
+        const length=Math.hypot(dx,dz)
+        const along=((position.x-from.x)*dx+(position.z-from.z)*dz)/length
+        if(along>=length-1.6)guide=null
+        else{
+          const lead=clamp((along+1.55)/length,0,1)
+          const target={x:from.x+dx*lead,z:from.z+dz*lead}
+          yaw+=wrap(-headingTo(position,target)-yaw)*(1-Math.exp(-11*step))
+        }
+      }
       yaw += turn * step * 2.15
       const c = Math.cos(yaw), s = Math.sin(yaw)
       vx = damp(vx, speed * (right * c + back * s), 16, step)

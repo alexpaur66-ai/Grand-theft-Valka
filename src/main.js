@@ -1,13 +1,17 @@
 import { createFrameStats } from './frame-stats.js'
 import { liveries } from './liveries.js'
 import './style.css'
+import { createPremiere } from './premiere.js'
+import { buildScreening } from './screening.js'
+import { createDarkroom } from './darkroom.js'
 import { createPause } from './pause.js'
 import { createTitle } from './title.js'
-import { Album, views, framing, createLens, photoCopy, download } from './album.js'
+import { Album, views, atView, framing, createLens, photoCopy, download } from './album.js'
 import { parkBarriers } from './park-walk.js'
 import { crossingBlocked } from './walk.js'
 import { createWorld } from './world.js'
 import { createControls } from './controls.js'
+import { buildEncounters } from './encounters.js'
 import { buildFilmBoxes } from './film.js'
 import { buildCockpit } from './cockpit.js'
 import { createChase } from './chase.js'
@@ -33,9 +37,11 @@ function startup(){
   }
 }
 const world=startup()
+const darkroom=createDarkroom(world,canvas)
 const stats=createFrameStats($('#frameStats'),world.renderer)
 const {camera,tram,solids,coupe}=world
 world.scene.add(camera)
+const encounters=buildEncounters(world.scene)
 const filmBoxes=buildFilmBoxes(world.scene,solids)
 const cockpit=buildCockpit(world.scene,camera)
 const inside=()=>car.active&&chase.mode===3&&mode!=='photo'&&!controls.command().rear
@@ -52,13 +58,20 @@ const controls=createControls(camera,canvas,barriers,{
 })
 const assist=new TurnAssist()
 const settings=preferences()
+const premiere=createPremiere({
+  world,settings,barriers,build:buildScreening,
+  finish(replay){
+    if(replay)selectScreen('play')
+    else results()
+  }
+})
 let journey,mode='title',titleTime=0,time=0,travelled=0,previous,ghost=null,split='',splitUntil=0
 const previousTime=read('fastest',null)
 let best=Number.isFinite(previousTime)&&previousTime>0&&previousTime<=30?previousTime:Infinity
 let record=lapRecord()
 let exhibition=[1,3].includes(read('exhibit',0))?read('exhibit',0):0
 const unlocked={
-  circuit:!!record, kampa:exhibition===3||album.count===views.length||read('kampa',false)===true
+  circuit:!!record, silver:read('silver',false)===true, kampa:exhibition===3||album.count===views.length||read('kampa',false)===true
 }
 const canUse=i=>!paints[i][2]||unlocked[paints[i][2]]
 if(!canUse(settings.paint))settings.paint=0
@@ -78,7 +91,7 @@ const state=()=>{
     car,player:actor(),heading:car.active?car.heading:-camera.rotation.y,
     nav,journey,camera,tram,solids,ghost,time,assist,settings,travelled,
     waitForTram:journey.stage==='delivery'&&crossingBlocked(actor(),tram,nav.crossing),
-    album,inside:inside(),split:time<splitUntil?split:''
+    album,replay:!car.active&&premiere.canReplay(actor(),journey),inside:inside(),split:time<splitUntil?split:''
   }
 }
 
@@ -116,7 +129,7 @@ function changeLighting(){
 function award(edition){
   if(unlocked[edition])return false
   unlocked[edition]=true
-  if(edition==='kampa')save('kampa',true)
+  if(edition!=='circuit')save(edition,true)
   settingsUI(false)
   return true
 }
@@ -179,9 +192,10 @@ function selectScreen(next){
   if((mode==='menu'||mode==='atlas')&&next==='play')cue('resume')
   if(next!=='menu')paused.close()
   mode=next
-  const overlay=!['play','photo'].includes(mode)
+  const overlay=!['play','photo','screening'].includes(mode)
   $('#modal').hidden=!overlay
   $('#photoStrip').hidden=mode!=='photo'
+  darkroom.select(mode==='photo')
   $('#frameTip').hidden=true
   if(mode!=='photo')lens.select(false,car)
   $('#hud').hidden=mode!=='play'
@@ -191,7 +205,7 @@ function selectScreen(next){
     $('#'+next).scrollTop=0
     $(next==='menu'?'#resume':next==='atlas'?'#closeMap':'#primary').focus({preventScroll:true})
   }else{
-    controls.setActive(true)
+    controls.setActive(mode!=='screening')
     canvas.focus({preventScroll:true})
   }
   engine(car,actor(),time,mode!=='play',settings,listener())
@@ -220,10 +234,10 @@ function switchToCar(){
   assist.reset()
   travelled=0
 }
-function walkFrom(p,h){
+function walkFrom(p,h,route){
   car.park()
   Object.assign(carBox,footprint(car))
-  controls.startWalking(p,h)
+  controls.startWalking(p,h,route)
   assist.reset()
   camera.fov=camera.aspect<1?80:64
   camera.updateProjectionMatrix()
@@ -271,12 +285,22 @@ function interact(shortcut=false){
   if(car.active){
     if(journey.race)return message('Stay in the GT for the circuit',2)
     if(!stopped(car))return message('Brake to a stop first',1.6)
+    if(journey.silver&&journey.ready(car)){
+      if(journey.view)return photoMode()
+      const gate={x:204.65,z:146}
+      const p=findExit(gate)
+      if(!p)return message('Move a little to clear the doors')
+      journey.collect(car)
+      walkFrom(p,headingTo(p,gate),settings.assist?{from:gate,to:journey.goal}:null)
+      message('Valka is at the bandstand · Follow the gravel path',3.3)
+      return
+    }
     if(journey.ready(car)&&journey.stage!=='studio'){
       const atQuay=journey.stage==='river'
       journey.collect(car,shortcut!==true)
       car.park()
       switchToCar()
-      cue('pickup')
+      cue('film')
       travelled=8
       message(atQuay&&!shortcut?'One more roll at the park gates':journey.secondRoll?'Both rolls collected · Back to Fotografie':'Film collected · Back to Fotografie')
       return
@@ -291,7 +315,9 @@ function interact(shortcut=false){
     message(studio?'Collect the prints at the door':gate?'Walk through the park gates toward the pavilion':'Stand beside the GT and press E to get back in',2.6)
     return
   }
+  if(premiere.canReplay(actor(),journey))return playScreening()
   if(journey.handoff(actor())){
+    if(journey.stage==='screened')return playScreening()
     if(journey.stage==='delivery'){
       cue('pickup')
       controls.startWalking(camera.position,0)
@@ -300,10 +326,17 @@ function interact(shortcut=false){
     return
   }
   if(distance(actor(),car)<3.65&&journey.stage!=='delivery'){
+    journey.reboard()
     switchToCar()
     world.advance(time,0,car,car,true)
     hud.clear()
-  }else message(journey.stage==='delivery'?'Reach the café door on foot':'Move closer to the door or your GT',1.8)
+  }else message(journey.stage==='audience'?'Climb the bandstand stairs and approach the projector':journey.stage==='delivery'?'Reach the café door on foot':'Move closer to the door or your GT',1.8)
+}
+
+function playScreening(){
+  selectScreen('screening')
+  markers.update(state(),true)
+  premiere.start(time,journey)
 }
 
 function results(){
@@ -311,7 +344,8 @@ function results(){
   const lost=journey.stage==='lost'
   const album=$('#album')
   album.hidden=race||lost
-  $('#eyebrow').textContent=(race?'River Circuit':'Last Exposure')+'  /  '+(lost?'Time expired':race?'Circuit complete':'Mission complete')
+  $('#nextChapter').hidden=journey.stage!=='won'
+  $('#eyebrow').textContent=modes[journey.mode].name+'  /  '+(lost?'Time expired':race?'Circuit complete':'Mission complete')
   $('#primary').textContent=lost?'Retry pickup':race?'Race again':'Play again'
   $('#after').textContent=lost?'Free drive':race?'Keep exploring':'See the prints'
   $('#award').hidden=true
@@ -325,6 +359,21 @@ function results(){
     $('#result h2').textContent='Café closed'
     $('#result p').textContent='You still have the negatives. Try the final run again from Fotografie. Cross behind the tram when it’s clear and sprint along the right pavement.'
     $('#stats').textContent='30 seconds · No need to repeat the drive'
+  }else if(journey.silver){
+    newFinish('silver')
+    album.replaceChildren(...journey.slides.map((source,i)=>{
+      const sleeve=document.createElement('div')
+      sleeve.className='slide'
+      const photo=document.createElement('img')
+      photo.src=source
+      photo.alt=i?'Your twin spires slide':'Your bridge slide'
+      sleeve.append(photo)
+      return sleeve
+    }))
+    $('#result h2').textContent='A full house'
+    $('#result p').textContent='Valka runs the slides a second time. Your wife slips the first one back into the box for next year.'
+    $('#stats').textContent='2 slides · Kampa bandstand'
+    $('#after').textContent='Stay at Kampa'
   }else if(race){
     const t=journey.elapsed
     const pb=!record||t<record.time
@@ -416,6 +465,10 @@ function changeView(){
   message(['Chase camera','High camera','Bonnet camera','Driver’s seat'][chase.mode],1.6)
   canvas.focus()
 }
+function activeView(){
+  if(journey.silver&&!journey.ready(car))return null
+  return journey.view
+}
 function photoMode(){
   if(journey.finished||mode==='atlas')return
   if(mode==='photo'){
@@ -426,17 +479,25 @@ function photoMode(){
   previousView=chase.mode
   if(previousView>=2)chase.setView(0)
   selectScreen('photo')
-  setLens(!!journey.pin?.view)
+  setLens(!!activeView(),activeView()?.tripod)
   sceneFrame(0)
 }
-function setLens(free){
-  lens.select(free,car)
+function cycleLens(){
+  if(lens.tripod)return setLens(true)
+  setLens(!lens.free,activeView()?.tripod)
+}
+function setLens(free,tripod){
+  darkroom.mark()
+  const stand=atView(actor(),activeView())?tripod:null
+  lens.select(free,car,stand)
+  if(free&&!stand&&journey.silver&&activeView())lens.face(car,journey.view.subject)
   $('#lens').hidden=!car.active
-  $('#lens').textContent=lens.free?'Orbit GT':'Roof camera'
+  const canStand=activeView()?.tripod&&atView(actor(),activeView())
+  $('#lens').textContent=lens.tripod?'Roof camera':lens.free?'Orbit GT':canStand?'Tripod':'Roof camera'
   $('#photoStrip span').textContent=car.active?(lens.free?'Drag to look · Scroll to zoom':'Drag to orbit · Scroll to zoom'):'Drag to look around'
 }
 function compose(){
-  const view=journey.pin?.view
+  const view=activeView()
   $('#capture').hidden=$('#frameTip').hidden=!view
   if(!view)return
   const {ready,tip}=framing(camera,actor(),view)
@@ -447,12 +508,22 @@ function compose(){
 }
 function takePhoto(){
   if(mode!=='photo')return
-  const view=journey.pin?.view
+  const view=activeView()
   if(!view)return saveShot()
   sceneFrame(0)
   if(!framing(camera,actor(),view).ready)return
   const stored=album.capture(view,canvas,settings.fx)
   cue('shutter')
+  if(journey.silver){
+    journey.mountSlide(car,view.id,album.shots[view.id])
+    car.park()
+    switchToCar()
+    assist.reset()
+    photoMode()
+    if(album.count===views.length)award('kampa')
+    message(journey.slides.length===1?'Slide 1 · Follow the river south':'Both slides ready · Drive to the park',2.45)
+    return
+  }
   journey.setPin(null)
   assist.reset()
   photoMode()
@@ -473,9 +544,9 @@ for(const btn of all('.close'))btn.onclick=pause
 const buttons={
   action:()=>interact(),quick:()=>interact(true),view:changeView,openMap:mapView,compass:mapView,
   pause,resume:pause,leaveGarage:pause,reset:restart,rescue:recover,photo:photoMode,endPhoto:photoMode,saveShot,
-  readyPhoto:photoMode,capture:takePhoto,lens:()=>setLens(!lens.free),rainPhoto:cycleWeather,
+  readyPhoto:photoMode,capture:takePhoto,lens:cycleLens,rainPhoto:cycleWeather,
   printAlbum:async()=>download(await album.sheet(),'Valka-City-Album'),
-  closeMap:pause,clearPin:()=>pin(null),primary:retry,after:continueExploring,newDrive:holdMenu
+  closeMap:pause,clearPin:()=>pin(null),primary:retry,nextChapter:()=>newJourney('silver'),after:continueExploring,newDrive:holdMenu
 }
 for(const [id,action] of Object.entries(buttons))$('#'+id).onclick=action
 $('#fullmap').onclick=event=>pin(hud.map.mapPoint(event))
@@ -492,7 +563,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyM')return mapView()
   if(mode==='photo'){
     if(e.code==='Enter'&&!e.target.closest?.('button'))return takePhoto()
-    if(e.code==='KeyC'&&car.active)return setLens(!lens.free)
+    if(e.code==='KeyC'&&car.active)return cycleLens()
     if(e.code==='KeyT')return cycleWeather()
   }
   if(mode!=='play')return
@@ -521,7 +592,7 @@ function drive(dt,command){
     const nav=directions(journey,car,car)
     assist.step(dt/steps,car,command,nav,solids,{enabled:settings.assist,passThrough:journey.race})
   }
-  if(!turnHelp&&settings.assist&&journey.stage==='river'&&travelled>37){
+  if(!turnHelp&&settings.assist&&['river','bridge'].includes(journey.stage)&&travelled>37){
     turnHelp=true
     message("Tap D when the turn cue lights up",2.4)
   }
@@ -565,9 +636,11 @@ function simulate(dt){
 }
 function sceneFrame(dt){
   if(paused.garage.active)return paused.garage.frame(dt,time)
+  if(mode==='screening')return premiere.draw()
   if(mode==='title'){
     titleTime+=dt
     opening.position(camera,titleTime)
+    encounters(titleTime,car,camera,settings.quality.toLowerCase(),world.night,journey,exhibition)
     world.draw(titleTime,car)
     if(settings.fx)hud.lighting(camera)
     return
@@ -577,7 +650,9 @@ function sceneFrame(dt){
   else if(car.active&&(photo||!dt))chase.frame(dt,car,controls.command(),photo)
   if(!car.active&&photo)controls.updateLook()
   const current=state()
+  premiere.update(time,journey)
   filmBoxes(journey,current.player)
+  encounters(time,current.player,camera,settings.quality.toLowerCase(),world.night,journey,exhibition)
   cockpit(current.inside,car,settings.weather,time,{radio:settings.radio,sound:settings.sound})
   coupe.root.visible=!current.inside
   markers.update(current,photo)
@@ -597,7 +672,8 @@ function frame(now){
       sceneFrame(dt)
       stats.frame(now)
     }
-  }else if(mode==='photo'||mode==='title'||paused.garage.active)sceneFrame(dt)
+  }else if(mode==='screening')premiere.advance(now)
+  else if((mode==='photo'&&darkroom.consume())||mode==='title'||paused.garage.active)sceneFrame(dt)
   requestAnimationFrame(frame)
 }
 world.setQuality(settings.quality.toLowerCase())

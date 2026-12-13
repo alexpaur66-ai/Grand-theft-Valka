@@ -215,5 +215,5 @@ export function createWorld(canvas) {
     source.subVectors(light.position,light.target.position).normalize()
     post.draw(room,lens,quality,cinematic,0,source,time,light.shadow,weather.fields)
   }
-  return {draw,interior,advance,tracks,solids,tram,camera,setLighting,setWeather,setQuality,coupe,scene,renderer}
+  return {draw,interior,advance,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,coupe,scene,renderer}
 }

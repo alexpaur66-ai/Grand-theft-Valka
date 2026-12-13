@@ -28,7 +28,7 @@ CLOCK = """(() => {
     paint = true
   }
   for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear',
-    'blitFramebuffer','generateMipmap','clearBufferfv','clearBufferuiv']){
+    'blitFramebuffer','clearBufferfv','clearBufferuiv']){
     const real = WebGL2RenderingContext.prototype[name]
     WebGL2RenderingContext.prototype[name] = function(...args) {
       if(paint) return real.apply(this,args)
@@ -160,7 +160,7 @@ def circuit(page):
     click(page, '#primary')
     page.keyboard.press('p')
     click(page, '#garageTab')
-    click(page, '#paints button:last-child')
+    click(page, '#paints button:nth-child(8)')
     assert text(page, '#finishName') == 'River racing'
     page.keyboard.press('p')
     tick(page)

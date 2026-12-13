@@ -10,5 +10,10 @@ export const liveries={
     name:'River racing', color:'#204389', ink:'#fff4d9',
     bands:[[.126,.185],[.241,.013]], mark:'74',
     goal:'Finish the River Circuit'
+  },
+  silver:{
+    name:'Silver screen', color:'#bfc6cb', ink:'#ed762e',
+    bands:[[.12,.021],[.157,.034],[.201,.012]], mark:'36',
+    goal:'Show your two slides at Kampa'
   }
 }

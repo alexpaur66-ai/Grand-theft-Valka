@@ -1,7 +1,8 @@
 import { atView, views } from './album.js'
 import { Vector3 } from 'three'
 import { clamp, distance, nearestRoad, headingTo, wrap } from './city.js'
-import { createGauge, createMap } from './map.js'
+import { createGauge } from './gauge.js'
+import { createMap } from './map.js'
 import { modes, formatTime, stopped } from './journey.js'
 import { deadline } from './mission.js'
 import { bendDirection, queueRange } from './assist.js'
@@ -88,19 +89,20 @@ export function createHud(){
     marker.style.top=clamp(y,innerHeight*.28,innerHeight*.72)+'px'
     write($('#distance'),meters(d))
   }
-  function actions({car,journey,player,travelled,assist}){
+  function actions({car,journey,player,travelled,assist,replay}){
     let label='',subtle=false
     const ready=journey.ready(car)
     const note=$('#storyNote')
     note.hidden=!ready||journey.stage==='studio'
     if(!note.hidden){
-      note.classList.toggle('fromQuay',journey.stage==='river')
-      write($('#storyNote small'),journey.stage==='river'?'Your wife':'Valka')
-      write($('#storyNote div'),journey.stage==='river'?
+      note.classList.toggle('fromQuay',journey.stage==='river'||journey.silver)
+      write($('#storyNote small'),journey.goal.from??(journey.stage==='river'?'Your wife':'Valka'))
+      write($('#storyNote div'),journey.goal.note??(journey.stage==='river'?
         '“There’s one roll in the red box here. Can you pick up the other at Kampa? I’d love to show the whole series.”':
-        '“You found both rolls! Bring the prints to the café. I’ve saved space in the window.”')
+        '“You found both rolls! Bring the prints to the café. I’ve saved space in the window.”'))
     }
-    if(ready)label=journey.goal.action
+    if(replay)label='Replay the screening'
+    else if(ready)label=journey.goal.action
     else if(car.active&&journey.pin?.view?.approach&&stopped(car)&&distance(car,journey.pin)<13){
       label='Get out · Walk to pavilion'
     }
@@ -109,7 +111,7 @@ export function createHud(){
       label='Get out'
       subtle=true
     }else if(!car.active){
-      if(journey.foot&&journey.mission.inRange(player))label=journey.goal.action
+      if(journey.inRange(player))label=journey.goal.action
       else if(distance(player,car)<3.65&&journey.stage!=='delivery'){
         label='Enter GT'
         subtle=true
@@ -165,10 +167,12 @@ export function createHud(){
     }
     $('#message').hidden=showUntil<=time
     const guide=$('#walkGuide')
-    guide.hidden=journey.stage!=='delivery'||journey.mission.inRange(state.player)
+    const screening=journey.stage==='audience'
+    guide.hidden=(!screening&&journey.stage!=='delivery')||journey.inRange(state.player)
     if(!guide.hidden){
       const {x,z}=state.player
-      const label=state.waitForTram?'Wait for the tram to pass':
+      const label=screening?(x>202.5?'Walk through the east gate':'Climb the bandstand steps'):
+        state.waitForTram?'Wait for the tram to pass':
         x<5.7&&z>4?'Cross to the right pavement':
         z< -32?'Find the café door':'Hold Shift to sprint along the curb'
       write(guide,label)

@@ -2,16 +2,9 @@ import { Vector3 } from 'three'
 import { clamp, distance, headingTo, wrap } from './city.js'
 import { read, save } from './storage.js'
 
-// A viewpoint may include a separate parking spot for the approach. A subject is a real
-// 3D feature of the scene viewed from there, sometimes across the river.
-export const views=[
-  {id:'tower',name:'Clock tower',x:0,z:30,radius:34,subject:[-1,39,-109],caption:'Karmelitská'},
-  {id:'studio',name:'Fotografie',x:0,z:16,radius:14,subject:[-8.13,3.8,16],caption:'Fotografie'},
-  {id:'bridge',name:'Stone bridge',x:212,z:-41,radius:28,subject:[255,3.6,-112],caption:'Vltava'},
-  {id:'spires',name:'Twin spires',x:212,z:39,radius:28,subject:[334,36,42],caption:'Staré Město'},
-  {id:'pavilion',name:'Kampa pavilion',x:159,z:121,radius:10,subject:[159,6.1,146],caption:'Sady Na Kampě',
-    approach:{x:159,z:78,name:'Kampa north gate'}}
-]
+import { views } from './landmarks.js'
+export { views }
+
 export const atView=(p,v)=>!!v&&distance(p,v)<=v.radius
 const point=new Vector3()
 export function framing(camera,player,view){
@@ -29,15 +22,24 @@ export function framing(camera,player,view){
 // Photo mode freezes the simulation. The second lens sits on the GT roof
 // so a standing player and a driver can both freely compose an image.
 export function createLens(){
-  let free=false,h=0,pitch=0,fov=58
-  function select(on,car){
+  let free=false,tripod,h=0,pitch=0,fov=58
+  function select(on,car,stand=null){
     free=on&&car.active
+    tripod=free&&stand
     h=car.heading
     pitch=.03
     fov=58
+    if(tripod){
+      const [x,y,z]=tripod.at
+      const [tx,ty,tz]=tripod.aim
+      h=headingTo({x,z},{x:tx,z:tz})
+      pitch=Math.atan2(ty-y,Math.hypot(tx-x,tz-z))
+      fov=tripod.fov
+    }
   }
   function position(camera,car){
-    camera.position.set(car.x,1.78,car.z)
+    if(tripod)camera.position.fromArray(tripod.at)
+    else camera.position.set(car.x,1.78,car.z)
     camera.rotation.set(pitch,-h,0,'YXZ')
     if(camera.fov!==fov){
       camera.fov=fov
@@ -45,7 +47,13 @@ export function createLens(){
     }
   }
   return {
-    select,position,get free(){return free},
+    select,position,
+    face(car,subject){
+      const [x,y,z]=subject
+      h=headingTo(car,{x,z})
+      pitch=Math.atan2(y-1.78,Math.hypot(car.x-x,car.z-z))
+    },
+    get free(){return free},get tripod(){return !!tripod},
     turn(dx,dy){h=wrap(h+dx);pitch=clamp(pitch-dy,-1.13,1.35)},
     zoom(amount){fov=clamp(fov+amount*.026,25,82)}
   }

@@ -96,6 +96,20 @@
       <div><button data-code="Space" aria-label="Handbrake">PARK</button><button data-code="KeyS" aria-label="Brake or reverse">BRK</button><button data-code="KeyW" aria-label="Accelerate">GAS</button></div>
     </div>
   </main>
+  <div id="photoGrid" hidden></div>
+  <div id="focusPoint" hidden></div>
+  <div id="photoTools" class="glass" hidden>
+    <button id="filmStock" title="Film stock (1–4)"></button>
+    <button id="aperture" title="Depth of field (F)"></button>
+    <div><button id="darker" aria-label="Reduce exposure">−</button>
+      <button id="ev" title="Reset exposure"></button>
+      <button id="brighter" aria-label="Increase exposure">+</button>
+    </div>
+    <button id="ruleOfThirds" title="Show grid (G)" aria-label="Rule of thirds grid">
+      <svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20M8 2v20M16 2v20"/></svg>
+    </button>
+  </div>
+  <div id="adjustPoint" class="glass" hidden>Click the scene to focus</div>
   <div id="frameTip" class="glass" hidden><small></small><strong></strong></div>
   <div id="photoStrip" class="glass" hidden>
     <small>Photo mode</small><span>Drag to orbit · Scroll to zoom</span>
@@ -103,6 +117,10 @@
     <button id="capture" class="primary" hidden><kbd>Enter</kbd> Add to album</button>
     <button id="saveShot">Save PNG</button><button id="endPhoto">Back</button>
   </div>
+  <section id="premiere" tabindex="-1" aria-label="Screening at the Kampa bandstand" hidden>
+    <div id="subtitle" role="status"><small></small><span></span></div>
+    <footer><button id="haltScreening">Pause</button><button id="skipScreening">Skip</button></footer>
+  </section>
   <div id="modal" hidden>
     <article id="menu" class="sheet" hidden aria-label="Pause menu">
       <button class="close" aria-label="Back to game"><svg><use href="#close"/></svg></button>
@@ -129,6 +147,7 @@
           <button data-mode="trial"><svg><use href="#flag"/></svg>Time trial</button>
           <button data-mode="free"><svg><use href="#car"/></svg>Free drive</button>
           <button data-mode="run"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m4 12 4-4 5 1 3 4h5M13 9l-3 6 5 2 2 5M10 15l-3 5-5 1"/></svg>On foot</button>
+          <button data-mode="silver"><svg><use href="#camera"/></svg>Silver on the Vltava <small>Photo story</small></button>
         </div>
       </section>
       <section id="garagePanel" role="tabpanel" hidden>
@@ -199,6 +218,7 @@
       <small id="eyebrow"></small><h2></h2>
       <div id="album" hidden></div>
       <p></p><div id="stats"></div><div id="award" hidden></div>
+      <button id="nextChapter" hidden>Next story · Silver on the Vltava</button>
       <div class="primaryRow"><button id="primary" class="primary"></button><button id="after">Free drive</button><button id="newDrive">New drive</button></div>
     </article>
   </div>

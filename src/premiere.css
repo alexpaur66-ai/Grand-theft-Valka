@@ -1,0 +1,18 @@
+#premiere{
+  position:fixed;inset:0;outline:0;--matte:6.5vh;
+  background:linear-gradient(180deg,#0a0a09 var(--matte),transparent var(--matte) calc(100% - var(--matte)),#0a0a09 calc(100% - var(--matte)))
+}
+#premiere::after{content:'';position:absolute;inset:0;background:#100b09;opacity:var(--closing,0);pointer-events:none}
+#premiere.held{background-color:#0a070470}
+#premiere.held::before{
+  content:'SCREENING PAUSED';display:grid;place-items:center;position:absolute;inset:0;pointer-events:none;
+  color:#fff5da;font:700 clamp(24px,4vw,56px) var(--font);letter-spacing:.04em;text-shadow:0 2px 6px #000b
+}
+#subtitle{position:absolute;bottom:calc(var(--matte) + 2.8vh);text-align:center;left:8%;right:8%;text-shadow:0 1px 5px #000,0 1px 15px #000c;pointer-events:none}
+#subtitle small{font-size:clamp(12px,1.05vw,22px);margin-bottom:5px}
+#subtitle span{font-size:clamp(16px,1.62vw,33px);color:#fff8e7}
+#premiere footer{position:absolute;right:2vw;top:0;height:var(--matte);display:flex;align-items:center;gap:6px;opacity:.72}
+#premiere footer:hover,#premiere.held footer{opacity:1}
+#premiere footer button{font:600 clamp(13px,1.1vw,22px)/1 var(--font);padding:4px 8px;letter-spacing:.08em;text-transform:uppercase;background:none}
+#premiere footer button:hover{color:var(--accent)}
+@media(max-height:500px){#premiere{--matte:30px}}
