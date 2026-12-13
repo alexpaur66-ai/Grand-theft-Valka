@@ -36,7 +36,15 @@ export function buildTransit(scene,solids) {
   body.speed=0
   body.dwell=10
   let speed = 0, lastTime
-  return (time,player,car) => {
+  return (time,player,car,recorded=null) => {
+    // A broadcast changes the visible saloon only. The live timetable and
+    // collision footprint remain frozen while a player scrubs the footage.
+    if(recorded){
+      tram.position.z=recorded.z
+      animate(time,recorded.dwell)
+      return
+    }
+    tram.position.z=body.z
     const dt = THREE.MathUtils.clamp(time-(lastTime??time),0,.25)
     lastTime = time
     if(body.dwell>0) {

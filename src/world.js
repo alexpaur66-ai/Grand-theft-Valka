@@ -97,14 +97,20 @@ export function createWorld(canvas) {
     const bounds=car?footprint(car):null
     updateTram(time,car?.active?null:player,bounds)
     traffic(dt,car?.active?bounds:player,bounds,streetTraffic)
-    if(car){
-      coupe.root.visible=true
-      coupe.root.position.set(car.x,0,car.z)
-      coupe.root.rotation.y=-car.heading
-      coupe.update(dt,car,time)
-      weather.drive(car,rival)
-      tracks.frame(time,dt,car,weather.night>0)
-    }
+    if(car)placeCar(time,dt,car,rival,tram)
+  }
+  function placeCar(time,dt,car,rival,rail){
+    coupe.root.visible=true
+    coupe.root.position.set(car.x,0,car.z)
+    coupe.root.rotation.y=-car.heading
+    coupe.update(dt,car,time)
+    weather.drive(car,rival,rail)
+    tracks.frame(time,dt,car,weather.night>0)
+  }
+  function playback(frame,dt,cut){
+    if(cut)tracks.reset()
+    updateTram(frame.time,null,null,frame.tram)
+    placeCar(frame.time,dt,frame.car,frame.rival,frame.tram)
   }
   const view=new T.Vector3(),lightCenter=new T.Vector3()
   const lightRight=new T.Vector3(),lightUp=new T.Vector3()
@@ -217,5 +223,5 @@ export function createWorld(canvas) {
     source.subVectors(light.position,light.target.position).normalize()
     post.draw(room,lens,quality,cinematic,0,source,time,light.shadow,weather.fields)
   }
-  return {draw,interior,advance,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,coupe,scene,renderer}
+  return {draw,interior,advance,playback,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,coupe,scene,renderer}
 }

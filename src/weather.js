@@ -265,13 +265,13 @@ export function createWeather(scene,renderer,solids,tram){
     fields.dusk.value=night
     last=-Infinity
   }
-  function drive(car,rival=null){
+  function drive(car,rival=null,rail=tram){
     opponent=rival
     if(!car)return
     fields.autoPose.value.set(car.x,car.z,Math.sin(car.heading),-Math.cos(car.heading))
     fields.engineOn.value=+car.active
     fields.braking.value=+car.brake
-    if(tram)fields.tramPose.value.set(tram.x,tram.z,0,1)
+    if(rail)fields.tramPose.value.set(rail.x,rail.z,0,1)
   }
   function draw(camera,time,quality){
     if(!weather)return

@@ -132,6 +132,24 @@
     <div id="subtitle" role="status"><small></small><span></span></div>
     <footer><button id="haltScreening">Pause</button><button id="skipScreening">Skip</button></footer>
   </section>
+  <section id="replay" tabindex="-1" aria-label="Lap replay" hidden>
+    <div id="replayBug">
+      <small>Prague Drive · Replay</small>
+      <b></b>
+    </div>
+    <div id="replayPanel">
+      <input type="range" min="0" max="1" step=".001" value="0" id="timeline" aria-label="Replay timeline">
+      <div>
+        <button id="replayPause" title="Play or pause (Space)">Pause</button>
+        <span id="replayTime"></span>
+        <button id="replayRate" title="Slow motion (L)">1×</button>
+        <button id="replayLens" title="Change camera (C)"></button>
+        <button id="replayStill" title="Save a clean PNG (H)">Save still</button>
+        <button id="replayExit" title="Return to results (Esc)">Results</button>
+      </div>
+    </div>
+    <div id="stillStatus" role="status" hidden></div>
+  </section>
   <div id="modal" hidden>
     <article id="menu" class="sheet" hidden aria-label="Pause menu">
       <button class="close" aria-label="Back to game"><svg><use href="#close"/></svg></button>
@@ -256,6 +274,7 @@
       <small id="eyebrow"></small><h2></h2>
       <div id="album" hidden></div>
       <p></p><div id="stats"></div><div id="award" hidden></div>
+      <button id="watchRace" hidden>Watch replay</button>
       <button id="nextChapter" hidden>Next story · Silver on the Vltava</button>
       <div class="primaryRow"><button id="primary" class="primary"></button><button id="after">Free drive</button><button id="newDrive">New drive</button></div>
     </article>

@@ -1,3 +1,5 @@
+import { LapFilm } from './recording.js'
+import { createReplay } from './replay.js'
 import { createSaveMenu } from './save-menu.js'
 import { milestones, restoreCheckpoint, remember } from './checkpoints.js'
 import { createDuel } from './duel.js'
@@ -97,6 +99,27 @@ const stereo=createStereo(settings,()=>{
   mute(!settings.sound,settings)
   save('settings',settings)
 })
+const film=new LapFilm()
+const replay=createReplay({
+  film,world,duel,settings,
+  beforeRender(frame){
+    encounters(frame.time,frame.car,camera,settings.quality.toLowerCase(),world.night,journey,exhibition)
+    if(settings.fx)hud.lighting(camera)
+  },
+  finish(){
+    world.advance(time,0,car,car,false,duel.rival)
+    if(journey.duel)duel.draw(time,world.night,settings.quality.toLowerCase(),duel.rival,true)
+    selectScreen('result')
+    sceneFrame(0)
+  }
+})
+function watchRace(){
+  if(mode!=='result'||journey.stage!=='finish'||!film.available)return
+  selectScreen('replay')
+  cockpit(false,car,settings.weather,time)
+  markers.update(state(),true)
+  replay.start(modes[journey.mode].name)
+}
 const message=(text,seconds)=>hud.notify(text,time,seconds)
 const files=createSaveMenu({
   continueAt:slot=>newJourney(slot.mode,false,slot),
@@ -239,7 +262,7 @@ function selectScreen(next){
   if((mode==='menu'||mode==='atlas')&&next==='play')cue('resume')
   if(next!=='menu'){paused.close();files.reset()}
   mode=next
-  const overlay=!['play','photo','screening'].includes(mode)
+  const overlay=!['play','photo','screening','replay'].includes(mode)
   $('#modal').hidden=!overlay
   $('#photoStrip').hidden=mode!=='photo'
   darkroom.select(mode==='photo')
@@ -252,7 +275,7 @@ function selectScreen(next){
     $('#'+next).scrollTop=0
     $(next==='menu'?'#resume':next==='atlas'?'#closeMap':'#primary').focus({preventScroll:true})
   }else{
-    controls.setActive(mode!=='screening')
+    controls.setActive(mode!=='screening'&&mode!=='replay')
     canvas.focus({preventScroll:true})
   }
   engine(car,actor(),time,mode!=='play',settings,listener())
@@ -295,6 +318,7 @@ function newJourney(name='story',keepPose=false,slot=null){
   const resume=restoreCheckpoint(slot)
   journey=resume?.journey??new Journey(name)
   duel.reset(journey.duel)
+  film.reset()
   world.tracks.reset()
   ghost=null
   splitUntil=immobile=0
@@ -315,6 +339,7 @@ function newJourney(name='story',keepPose=false,slot=null){
   }
   world.advance(time,0,actor(),car,!journey.race,duel.rival)
   selectScreen('play')
+  if(journey.race)film.capture(journey,car,duel.rival,tram,time)
   sceneFrame(0)
   if(journey.duel)cue('red')
 }
@@ -331,6 +356,7 @@ function recover(){
   car.reset(roadReset(car,road),true)
   switchToCar()
   journey.recover()
+  if(journey.race)film.restart()
   immobile=0
   rescuePrompt=false
   selectScreen('play')
@@ -409,6 +435,8 @@ function results(){
   const lost=journey.stage==='lost'
   const album=$('#album')
   album.hidden=race||lost
+  $('#watchRace').hidden=!race||!film.available
+  $('#watchRace').textContent=film.trimmed?'Watch the finish':'Watch replay'
   $('#nextChapter').hidden=journey.stage!=='won'
   $('#eyebrow').textContent=modes[journey.mode].name+'  /  '+(lost?'Time expired':race?'Circuit complete':'Mission complete')
   $('#primary').textContent=lost?'Retry pickup':race?'Race again':'Play again'
@@ -629,6 +657,7 @@ for(const btn of all('[data-mode]'))btn.onclick=()=>newJourney(btn.dataset.mode)
 for(const btn of all('[data-code]'))controls.bindTouch(btn,btn.dataset.code)
 for(const btn of all('.close'))btn.onclick=pause
 const buttons={
+  watchRace,
   action:()=>interact(),quick:()=>interact(true),view:changeView,openMap:mapView,compass:mapView,
   pause,resume:pause,leaveGarage:pause,reset:restart,rescue:recover,photo:photoMode,endPhoto:photoMode,saveShot,
   readyPhoto:photoMode,capture:takePhoto,lens:cycleLens,rainPhoto:cycleWeather,
@@ -724,6 +753,7 @@ function simulate(dt){
   engine(car,actor(),time,false,settings,listener(cmd.horn))
   stereo.update(radioNow(),time)
   const event=journey.tick(raceTime,actor(),cmd.gas||cmd.stop||Math.abs(car.speed)>.01,before)
+  if(journey.race||journey.stage==='finish')film.capture(journey,car,duel.rival,tram,time)
   if(event==='gate'){
     cue('gate')
     const old=!journey.duel&&record?.splits[journey.index-1]
@@ -741,6 +771,7 @@ function simulate(dt){
 function sceneFrame(dt){
   if(paused.garage.active)return paused.garage.frame(dt,time)
   if(mode==='screening')return premiere.draw()
+  if(mode==='replay')return replay.draw()
   if(mode==='title'){
     titleTime+=dt
     opening.position(camera,titleTime)
@@ -778,6 +809,7 @@ function frame(now){
       stats.frame(now)
     }
   }else if(mode==='screening')premiere.advance(now)
+  else if(mode==='replay')replay.advance(now)
   else if((mode==='photo'&&darkroom.consume())||mode==='title'||paused.garage.active)sceneFrame(dt)
   requestAnimationFrame(frame)
 }
@@ -799,6 +831,7 @@ function showTitle(note=''){
   ghost=null
   journey=new Journey('story')
   duel.reset(false)
+  film.reset()
   premiere.update(time,journey)
   car.reset(startPose)
   controls.setActive(false)
