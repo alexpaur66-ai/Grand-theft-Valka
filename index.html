@@ -306,7 +306,16 @@
       <div class="primaryRow"><button id="primary" class="primary"></button><button id="after">Free drive</button><button id="newDrive">New drive</button></div>
     </article>
   </div>
-  <div id="load"><div>GRAND THEFT <em>VALKA</em><small>Loading Malá Strana</small></div></div>
+  <div id="load" role="status" aria-live="polite">
+    <div id="loadingCard">
+      <div class="production"><i></i>Grand Theft Valka</div>
+      <img id="loadMark" src="/src/assets/drive-mark.svg" alt="Prague Drive">
+      <img id="embankment" src="/src/assets/embankment.svg" alt="">
+      <div id="loadLine"><strong id="chapterLoad">Loading Prague</strong><small>Malá Strana &nbsp; / &nbsp; 1974</small></div>
+      <div id="loadRail" aria-hidden="true"><i></i></div>
+      <noscript>Enable JavaScript and WebGL 2 to drive.</noscript>
+    </div>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

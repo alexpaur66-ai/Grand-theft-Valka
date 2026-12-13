@@ -16,7 +16,7 @@ import { createTitle } from './title.js'
 import { Album, views, atView, framing, createLens, photoCopy, download } from './album.js'
 import { parkBarriers } from './park-walk.js'
 import { crossingBlocked } from './walk.js'
-import { createWorld } from './world.js'
+import { startup, stage } from './startup.js'
 import { createControls } from './controls.js'
 import { buildEncounters } from './encounters.js'
 import { buildFilmBoxes } from './film.js'
@@ -33,23 +33,14 @@ import { $, all, createHud, pressed } from './hud.js'
 import { save, read, lapRecord, paints, qualities, skies, preferences } from './storage.js'
 
 const canvas=$('#world')
-function startup(){
-  try{return createWorld(canvas)}
-  catch(e){
-    $('#load div').textContent='Prague could not load'
-    const help=document.createElement('small')
-    help.textContent=canvas.getContext('webgl2')?'Reload to try again.':'Use a desktop browser with WebGL 2 and hardware acceleration.'
-    $('#load div').append(help)
-    throw e
-  }
-}
-const world=startup()
+const {world,ready}=await startup(canvas)
 const darkroom=createDarkroom(world,canvas)
 const stats=createFrameStats($('#frameStats'),world.renderer)
 const {camera,tram,solids,coupe}=world
 world.scene.add(camera)
 const encounters=buildEncounters(world.scene)
 const filmBoxes=buildFilmBoxes(world.scene,solids)
+await stage('Vltava GT',.86)
 const cockpit=buildCockpit(world.scene,camera)
 const inside=()=>car.active&&chase.mode===3&&mode!=='photo'&&!controls.command().rear
 const markers=createMarkers(world.scene,coupe)
@@ -860,8 +851,10 @@ function showTitle(note=''){
   opening.show(milestones()[0],note)
   sceneFrame(0)
 }
+await stage('Valka Radio',.9)
 prepareAudio()
 applyPreferences()
+await stage('Opening shot',.96)
 showTitle()
 requestAnimationFrame(frame)
-$('#load').remove()
+ready()

@@ -21,7 +21,18 @@ import { buildTransit } from './transit'
 import { createPost } from './post.js'
 import { createSky } from './sky.js'
 
+// Consumers that render a single scene can build synchronously. The game
+// yields between the same construction stages so the browser can paint.
 export function createWorld(canvas) {
+  const stages=assembleWorld(canvas)
+  let next
+  do next=stages.next()
+  while(!next.done)
+  return next.value
+}
+
+export function* assembleWorld(canvas) {
+  yield ['Sky and lighting',.07]
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
   renderer.info.autoReset=false
   renderer.toneMapping=T.ACESFilmicToneMapping
@@ -58,12 +69,14 @@ export function createWorld(canvas) {
   sun.castShadow=true
   scene.add(hemi,sun,sun.target)
   const solids=[]
+  yield ['Streets and tram lines',.16]
   buildPaving(scene)
   const townLights=buildFacades(scene)
   const reflect=finishShop(scene)
   const oldTown=scene.getObjectByName('Malá Strana – townhouses')
   const updateTram=buildTransit(scene,solids)
   const tram=solids.at(-1)
+  yield ['Malá Strana',.31]
   const crowd=new T.Group()
   scene.add(crowd)
   const walk=buildPeople(crowd)
@@ -73,13 +86,16 @@ export function createWorld(canvas) {
   const gardenLights=buildGardens(gardens,solids)
   const belfry=buildSkyline(scene)
   const trees=buildRoads(scene,solids)
+  yield ['Shopfronts',.45]
   const avenueLights=buildDistrict(scene)
+  yield ['Kampa and the river',.57]
   const park=new T.Group(),river=new T.Group()
   scene.add(park,river)
   const parkTime=buildPark(park)
   const pedestrians=buildBoulevard(scene)
   const avenueTrees=buildAvenueTrees(scene,trees)
   const ferry=buildRiver(river)
+  yield ['Traffic and weather',.68]
   const traffic=buildTraffic(scene,solids)
   const coupe=buildCoupe(scene,solids)
   coupe.root.visible=false

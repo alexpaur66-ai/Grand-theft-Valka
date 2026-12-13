@@ -114,9 +114,29 @@ nav button:hover,.close:hover{color:var(--accent)}
 .print{width:31%;max-width:145px;aspect-ratio:1;border:8px solid #faf3e6;box-shadow:0 3px 16px #0006;background-image:url('./assets/prague.webp');background-size:300% 200%;transform:rotate(-4deg)}
 .print:nth-child(2){transform:translate(-3%,4%) rotate(5deg)}
 .print:nth-child(3){transform:translate(-6%,-1%) rotate(-3deg)}
-#load{background:#11191e;font:700 44px var(--font);text-align:center}
-#load em{color:var(--accent);font-style:normal}
-#load small{margin-top:14px;color:#dee6e8}
+#load{--em:clamp(17px,min(3vw,4.2vh),42px);background:radial-gradient(ellipse 65% 68% at 49% 52%,#1b2a2c,#0e171b);text-align:center;z-index:100;backdrop-filter:none}
+#loadingCard{width:min(76vw,114vh,1720px);position:relative}
+#loadingCard .production{justify-content:center;margin:0 auto .8em;color:#ffedcb}
+#loadMark{width:32%;display:block;margin:0 auto 4%}
+#embankment{width:100%;display:block}
+#loadLine{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+  font:600 calc(.75 * var(--em))/1.24 var(--font);text-transform:uppercase;letter-spacing:.085em}
+#loadLine strong{font:inherit;color:#ffeccf}
+#loadLine small{margin:0;color:#d4b89d;font:inherit;font-size:.9em;letter-spacing:.18em;white-space:nowrap}
+#loadRail{height:max(3px,.51vh);background:#b5d3d52e;margin-top:1.7%}
+#loadRail i{display:block;height:100%;width:100%;transform:scaleX(var(--done,.025));transform-origin:left;background:linear-gradient(96deg,#f4542a,#ffce4a);transition:transform .28s ease-out}
+#load.failed #loadRail{display:none}
+#load.failed #chapterLoad{color:var(--accent);max-width:100%;font-size:1.3em;letter-spacing:.04em}
+#load.failed #loadLine{display:block}
+#load.failed #loadLine small{display:block;text-transform:none;font:600 1em/1.4 Barlow,sans-serif;color:#fff;letter-spacing:0;white-space:normal}
+@media(max-aspect-ratio:1/1){
+  #loadingCard{width:89vw}
+  #loadMark{width:59%;margin-bottom:9%}
+  #embankment{margin-bottom:5%}
+  #loadLine{font-size:clamp(13px,3.2vw,22px)}
+  #loadLine small{letter-spacing:.06em}
+}
+@media(prefers-reduced-motion:reduce){#loadRail i{transition:none}}
 
 @media(max-width:1150px){
   #district>div{display:none}
