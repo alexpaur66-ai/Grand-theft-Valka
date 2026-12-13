@@ -1,0 +1,280 @@
+"""Optional keyboard smoke test for the portable game. See the README for setup.
+
+Only the browser clock and drawing frequency are controlled. Choose routes
+from the visible driving cues and interact through the shipped UI. This
+exercises the real simulation but cannot measure frame pacing or GPU cost.
+"""
+import argparse
+from pathlib import Path
+import shutil
+
+from playwright.sync_api import sync_playwright
+
+DEFAULT = Path(__file__).resolve().parents[1] / 'dist/offline/Last-Exposure.html'
+URL = 'http://localhost/Valka-Drive.html'
+CLOCK = """(() => {
+  const callbacks = new Map()
+  let serial = 0, time = 0, paint = true
+  window.requestAnimationFrame = fn => {callbacks.set(++serial, fn); return serial}
+  window.cancelAnimationFrame = id => callbacks.delete(id)
+  window.progress = (n, ms, draw=false) => {
+    for(let i=0; i<n; i++) {
+      paint = draw && i===n-1
+      const next = [...callbacks.values()]
+      callbacks.clear()
+      time += ms
+      for(const fn of next) fn(time)
+    }
+    paint = true
+  }
+  for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear']){
+    const real = WebGL2RenderingContext.prototype[name]
+    WebGL2RenderingContext.prototype[name] = function(...args) {
+      if(paint) return real.apply(this,args)
+    }
+  }
+})()"""
+
+
+def tick(page, frames=1, ms=50, draw=False):
+    page.evaluate('args => progress(...args)', [frames, ms, draw])
+
+
+def hold(page, key, seconds):
+    page.keyboard.down(key)
+    tick(page, round(20 * seconds))
+    page.keyboard.up(key)
+    tick(page, 2)
+
+
+def text(page, selector):
+    return page.locator(selector).text_content()
+
+
+def click(page, selector):
+    # A click which does not await animation frames from the test clock.
+    assert page.is_visible(selector) and page.is_enabled(selector), selector
+    page.eval_on_selector(selector, 'element=>element.click()')
+
+
+def choose(page, mode):
+    page.keyboard.press('p')
+    click(page, '[data-mode=' + mode + ']')
+    tick(page)
+
+
+def drive(page, trial=False, parking=False):
+    page.keyboard.down('w')
+    for _ in range(75):
+        event = page.evaluate("""([trial,parking])=>{
+          const el=s=>document.querySelector(s)
+          for(let n=0;n<12;n++){
+            if(!el('#result').hidden)return 'finish'
+            if(!el('#turnKey').hidden&&parseFloat(el('#next').textContent)<=27)
+              return el('#turnKey').textContent.toLowerCase()
+            const metres=parseFloat(el('#objective').textContent.split('·').pop())
+            if(!trial&&el('#next').textContent==='Brake'&&metres<=(parking?1:5))return 'stop'
+            if(!trial&&!el('#actions').hidden&&el('#action b').textContent!=='Get out')return 'stop'
+            progress(1,200)
+          }
+          return ''
+        }""", [trial, parking])
+        if event in ('a', 'd'):
+            page.keyboard.press(event)
+            tick(page, 1, 100)
+        elif event in ('finish', 'stop'):
+            page.keyboard.up('w')
+            if event == 'stop':
+                page.keyboard.down('s')
+                tick(page, 2, 200)
+                page.keyboard.up('s')
+                tick(page)
+            assert trial == (event == 'finish')
+            return
+    raise AssertionError('Route stalled at ' + text(page, '#objective'))
+
+
+def story(page, detour):
+    stops = ['Take film', 'Collect the second roll', 'Park and get out']
+    if not detour:
+        stops.pop(1)
+    for index, action in enumerate(stops):
+        drive(page)
+        assert action in text(page, '#action b'), text(page, '#action b')
+        assert page.is_visible('#quick') == (index == 0)
+        page.keyboard.press('q' if index == 0 and not detour else 'e')
+        tick(page, 1, 100)
+    tick(page)
+    hold(page, 'w', 2.45)
+    tick(page, 1, 1000 / 60)
+    assert 'Collect prints' in text(page, '#action b')
+    page.keyboard.press('e')
+    tick(page)
+    assert page.is_visible('#clock')
+    page.keyboard.press('p')
+    clock = text(page, '#clock b')
+    tick(page, 10, 250)
+    assert text(page, '#clock b') == clock
+    page.keyboard.press('p')
+    for _ in range(80):
+        if not page.locator('#walkGuide.wait').count():
+            break
+        tick(page, 1, 100)
+    page.keyboard.down('Shift')
+    hold(page, 'd', 1.90)
+    hold(page, 'w', 8.05)
+    page.keyboard.up('Shift')
+    tick(page, draw=True)
+    assert 'Give Valka' in text(page, '#action b'), text(page, '#walkGuide')
+    page.keyboard.press('e')
+    assert text(page, '#result h2') == 'Delivered'
+    assert page.locator('#album .print').count() == (3 if detour else 1)
+    print('Kampa' if detour else 'Direct', text(page, '#stats'), flush=True)
+
+    assert page.is_visible('#award') == detour
+    click(page, '#after')
+    tick(page, draw=True)
+    assert text(page, '#chapter') == 'Explore'
+    assert page.evaluate("localStorage.getItem('gtv.exhibit')") == ('3' if detour else '1')
+    page.keyboard.press('p')
+    green = '#paints button:nth-child(7)'
+    assert page.get_attribute(green, 'aria-disabled') == str(not detour).lower()
+    if detour:
+        click(page, green)
+        assert page.get_attribute(green, 'aria-pressed') == 'true'
+    page.keyboard.press('p')
+    tick(page, draw=True)
+
+
+def circuit(page):
+    choose(page, 'trial')
+    assert text(page, '#clock b') == '0:00.00'
+    drive(page, trial=True)
+    assert page.is_visible('#result')
+    assert 'Gold' in text(page, '#result h2'), text(page, '#result h2')
+    assert page.evaluate("JSON.parse(localStorage.getItem('gtv.circuit')).splits.length") == 10
+    print('Circuit', text(page, '#result h2'), flush=True)
+    assert 'River racing' in text(page, '#award')
+    click(page, '#primary')
+    page.keyboard.press('p')
+    click(page, '#paints button:last-child')
+    assert text(page, '#finishName') == 'River racing'
+    page.keyboard.press('p')
+    tick(page)
+    hold(page, 'w', 2)
+    page.keyboard.press('x')
+    tick(page, draw=True)
+    assert '+5 s' in text(page, '#message')
+    assert text(page, '#clock b').startswith('0:07.')
+
+
+def album(page):
+    choose(page, 'free')
+    page.keyboard.press('m')
+    click(page, '#destinations button:first-child')
+    tick(page)
+    page.keyboard.press('h')
+    tick(page)
+    assert text(page, '#frameTip strong') == 'In frame'
+    page.keyboard.press('Enter')
+    tick(page)
+    page.keyboard.press('m')
+    assert '1 / 5' in text(page, '#assignment')
+    with page.expect_download() as save:
+        click(page, '#printAlbum')
+    data = save.value.path().read_bytes()
+    assert data.startswith(b'\x89PNG') and len(data) > 40000
+    page.keyboard.press('m')
+    page.keyboard.press('e')
+    tick(page)
+    assert page.is_hidden('#dial')
+    page.keyboard.press('e')
+    tick(page)
+    assert page.is_visible('#dial')
+    for _ in range(3):
+        page.keyboard.press('c')
+    for _ in range(2):
+        page.keyboard.press('t')
+    tick(page, draw=True)
+    assert page.is_hidden('#dial')
+    assert page.get_attribute('body', 'data-weather') == '2'
+    page.keyboard.down('b')
+    tick(page)
+    assert page.is_visible('#dial')
+    page.keyboard.up('b')
+    page.keyboard.press('i')
+    tick(page, 8, 200, True)
+    assert 'fps' in text(page, '#frameStats') and 'p95' in text(page, '#frameStats')
+    page.keyboard.press('i')
+    assert page.is_hidden('#frameStats')
+    print('Album PNG, enter and exit, cockpit, weather and rear view passed', flush=True)
+
+
+def park(page):
+    choose(page, 'free')
+    page.keyboard.press('m')
+    click(page, '#destinations button:last-child')
+    tick(page)
+    drive(page, parking=True)
+    assert 'pavilion' in text(page, '#action b')
+    page.keyboard.press('e')
+    tick(page)
+    page.keyboard.down('Shift')
+    hold(page, 'w', 5.55)
+    page.keyboard.up('Shift')
+    tick(page)
+    assert page.is_visible('#readyPhoto')
+    page.keyboard.press('h')
+    tick(page, draw=True)
+    assert text(page, '#frameTip strong') == 'In frame'
+    page.keyboard.press('Enter')
+    tick(page)
+    assert text(page, '#counter') == '1 / 5'
+    assert 'parked GT' in text(page, '#objective')
+    print('Drove to Kampa, entered through the north gate and photographed the pavilion', flush=True)
+
+
+def run():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('file', type=Path, default=DEFAULT, nargs='?')
+    parser.add_argument('--chromium', default=shutil.which('chromium'))
+    parser.add_argument('--case', choices=['all', 'kampa', 'direct', 'circuit', 'album', 'park'], default='all')
+    parser.add_argument('--screens', type=Path, help='Save the final frame of each case')
+    args = parser.parse_args()
+    if not args.file.is_file():
+        parser.error('Build the game first with npm run offline')
+    if args.screens:
+        args.screens.mkdir(parents=True, exist_ok=True)
+    cases = {'kampa': lambda p: story(p, True), 'direct': lambda p: story(p, False),
+             'circuit': circuit, 'album': album, 'park': park}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=args.chromium,
+                                    args=['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])
+        for name, play in cases.items():
+            if args.case not in ('all', name):
+                continue
+            errors = []
+            page = browser.new_page(viewport={'width': 1080, 'height': 608})
+            page.set_default_timeout(120_000)
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.on('console', lambda e: errors.append(e.text) if e.type == 'error' else None)
+            # Only serve the supplied file. The portable game needs no other requests.
+            page.route('**/*', lambda r: r.fulfill(path=args.file, content_type='text/html')
+                       if r.request.url == URL else r.abort())
+            page.add_init_script(CLOCK)
+            page.goto(URL, wait_until='load')
+            page.evaluate('document.fonts.ready')
+            tick(page, 1, 1000 / 60, True)
+            assert not errors, errors
+            try:
+                play(page)
+                assert not errors, errors
+            finally:
+                if args.screens:
+                    page.screenshot(path=args.screens / (name + '.png'))
+                page.close()
+        browser.close()
+
+
+if __name__ == '__main__':
+    run()

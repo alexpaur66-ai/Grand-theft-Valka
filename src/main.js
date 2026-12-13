@@ -1,142 +1,573 @@
+import { createFrameStats } from './frame-stats.js'
+import { liveries } from './liveries.js'
 import './style.css'
-import {Vector3} from 'three'
-import {createWorld} from './world'
-import {createControls} from './controls'
-import {Mission,deadline} from './mission'
-import {navigation} from './map'
-import {unlockAudio,footsteps,cue,mute} from './audio'
+import { Album, views, framing, createLens, photoCopy, download } from './album.js'
+import { parkBarriers } from './park-walk.js'
+import { crossingBlocked } from './walk.js'
+import { createWorld } from './world.js'
+import { createControls } from './controls.js'
+import { buildFilmBoxes } from './film.js'
+import { buildCockpit } from './cockpit.js'
+import { createChase } from './chase.js'
+import { createMarkers } from './markers.js'
+import { Vehicle, exitSpot, footprint, roadReset, startPose } from './driving.js'
+import { TurnAssist } from './assist.js'
+import { distance, headingTo, walls, inBox, walkLimits, planRoute } from './city.js'
+import { Journey, stops, directions, modes, stopped, formatTime, medal, ghostAt } from './journey.js'
+import { unlockAudio, footsteps, cue, mute, engine } from './audio.js'
+import { $, all, createHud, pressed } from './hud.js'
+import { save, read, lapRecord, paints, qualities, skies, preferences } from './storage.js'
 
-const $=s=>document.querySelector(s)
-const world=$('#world')
-const {camera,tram,solids,draw,setLighting}=createWorld(world)
-const controls=createControls(camera,world,solids,{interact,pause,restart,unlockAudio})
-let mission=new Mission()
-let paused=false, muted=false, cinematic=true, time=0, started=false
-let best=Infinity
-try {best=Number(localStorage.getItem('gtv.fastest'))||Infinity}catch{}
+const canvas=$('#world')
+function startup(){
+  try{return createWorld(canvas)}
+  catch(e){
+    $('#load div').textContent='Prague could not load'
+    const help=document.createElement('small')
+    help.textContent=canvas.getContext('webgl2')?'Reload to try again.':'Use a desktop browser with WebGL 2 and hardware acceleration.'
+    $('#load div').append(help)
+    throw e
+  }
+}
+const world=startup()
+const stats=createFrameStats($('#frameStats'),world.renderer)
+const {camera,tram,solids,coupe}=world
+world.scene.add(camera)
+const filmBoxes=buildFilmBoxes(world.scene,solids)
+const cockpit=buildCockpit(world.scene,camera)
+const inside=()=>car.active&&chase.mode===3&&mode!=='photo'&&!controls.command().rear
+const markers=createMarkers(world.scene,coupe)
+const hud=createHud()
+const chase=createChase(camera,tram)
+const album=new Album()
+const lens=createLens()
+const car=new Vehicle()
+const carBox=footprint(car)
+const barriers=[...walls,...parkBarriers(),...solids,carBox]
+const controls=createControls(camera,canvas,barriers,{
+  interact,pause,restart,unlockAudio,district:true,orbit:(dx,dy)=>lens.free?lens.turn(dx,dy):chase.orbit(dx,dy)
+})
+const assist=new TurnAssist()
+const settings=preferences()
+let journey,mode='play',time=0,travelled=0,previous,ghost=null,split='',splitUntil=0
+const previousTime=read('fastest',null)
+let best=Number.isFinite(previousTime)&&previousTime>0&&previousTime<=30?previousTime:Infinity
+let record=lapRecord()
+let exhibition=[1,3].includes(read('exhibit',0))?read('exhibit',0):0
+const unlocked={
+  circuit:!!record, kampa:exhibition===3||album.count===views.length||read('kampa',false)===true
+}
+const canUse=i=>!paints[i][2]||unlocked[paints[i][2]]
+if(!canUse(settings.paint))settings.paint=0
+let previousView=0,immobile=0,rescuePrompt=false,turnHelp=false
+const actor=()=>car.active?car:camera.position
+const message=(text,seconds)=>hud.notify(text,time,seconds)
+const state=()=>{
+  const nav=directions(journey,car,actor())
+  return {
+    car,player:actor(),heading:car.active?car.heading:-camera.rotation.y,
+    nav,journey,camera,tram,solids,ghost,time,assist,settings,travelled,
+    waitForTram:journey.stage==='delivery'&&crossingBlocked(actor(),tram,nav.crossing),
+    album,inside:inside(),split:time<splitUntil?split:''
+  }
+}
 
-function lighting(){
-  document.body.classList.toggle('cinema',cinematic)
-  $('#fx').setAttribute('aria-pressed',String(cinematic))
-  setLighting(cinematic)
+function settingsUI(persist=true){
+  for(const key of ['assist','fx','sound','radio']){
+    const el=$('#'+key)
+    pressed(el,settings[key])
+    el.textContent=settings[key]?'On':'Off'
+  }
+  $('#quality').textContent=settings.quality
+  $('#weather').textContent=skies[settings.weather]
+  document.body.dataset.weather=String(settings.weather)
+  all('#paints button').forEach((el,i)=>{
+    const [name,,edition]=paints[i]
+    const locked=!canUse(i)
+    pressed(el,settings.paint===i)
+    el.setAttribute('aria-disabled',String(locked))
+    el.title=locked?name+' · '+liveries[edition].goal:name
+    el.setAttribute('aria-label',el.title)
+  })
+  $('#finishName').textContent=paints[settings.paint][0]
+  if(persist)save('settings',settings)
 }
-const grain=$('#grain').getContext('2d')
-const texture=grain.createImageData(480,320)
-for(let i=0;i<texture.data.length;i+=4){
-  texture.data[i]=texture.data[i+1]=texture.data[i+2]=Math.random()*255
-  texture.data[i+3]=255
+function changeLighting(){
+  document.body.classList.toggle('cinema',settings.fx)
+  world.setLighting(settings.fx)
 }
-grain.putImageData(texture,0,0)
-lighting()
-const sun=new Vector3()
-function glare(){
-  sun.set(-.295,.54,-1).add(camera.position).project(camera)
-  const el=$('#sun')
-  el.hidden=sun.z>1
-  el.style.setProperty('--x',(1+sun.x)*50+'%')
-  el.style.setProperty('--y',Math.max(0,1-sun.y)*50+'%')
+function award(edition){
+  if(unlocked[edition])return false
+  unlocked[edition]=true
+  if(edition==='kampa')save('kampa',true)
+  settingsUI(false)
+  return true
 }
-
-function modal(eyebrow,title,description,button){
+for(const [i,[name,hex,edition]] of paints.entries()){
+  const b=document.createElement('button')
+  b.title=name
+  b.setAttribute('aria-label',name)
+  b.style.setProperty('--swatch',hex)
+  if(edition)b.classList.add('edition')
+  b.onclick=()=>{
+    if(!canUse(i)){
+      $('#finishName').textContent=b.title
+      return
+    }
+    settings.paint=i
+    coupe.setColor(hex,edition)
+    settingsUI()
+    sceneFrame(0)
+  }
+  $('#paints').append(b)
+}
+for(const key of ['assist','fx','sound','radio']){
+  $('#'+key).onclick=()=>{
+    settings[key]=!settings[key]
+    if(key==='assist')assist.reset()
+    if(key==='sound')mute(!settings.sound)
+    if(key==='radio'&&mode==='play'){
+      message(settings.radio?(settings.sound?'Valka Radio · On':'Radio on · Sound muted'):'Valka Radio · Off',1.8)
+    }
+    if(key==='fx'){
+      changeLighting()
+      if(mode==='play')message(settings.fx?'Cinematic light':'Natural light',1.6)
+      else sceneFrame(0)
+    }
+    settingsUI()
+  }
+}
+function cycleWeather(){
+  settings.weather=(settings.weather+1)%skies.length
+  world.setWeather(settings.weather)
+  settingsUI()
+  if(mode==='play')message(skies[settings.weather],1.6)
+  else sceneFrame(0)
+}
+$('#weather').onclick=cycleWeather
+$('#quality').onclick=()=>{
+  settings.quality=qualities[(qualities.indexOf(settings.quality)+1)%qualities.length]
+  world.setQuality(settings.quality.toLowerCase())
+  settingsUI()
+  sceneFrame(0)
+}
+function selectScreen(next){
+  stats.reset()
+  mode=next
+  const overlay=!['play','photo'].includes(mode)
+  $('#modal').hidden=!overlay
+  $('#photoStrip').hidden=mode!=='photo'
+  $('#frameTip').hidden=true
+  if(mode!=='photo')lens.select(false,car)
+  $('#hud').hidden=mode!=='play'
+  for(const id of ['menu','result','atlas'])$('#'+id).hidden=mode!==id
   controls.setActive(false)
-  $('#modal').hidden=false
-  $('#eyebrow').textContent=eyebrow
-  $('h2').textContent=title
-  $('p').textContent=description
-  $('#primary').textContent=button
-  $('#reset').hidden=mission.finished
-  $('#primary').focus()
+  if(overlay){
+    $('#'+next).scrollTop=0
+    $(next==='menu'?'#resume':next==='atlas'?'#closeMap':'#primary').focus({preventScroll:true})
+  }else{
+    controls.setActive(true)
+    canvas.focus({preventScroll:true})
+  }
+  engine(car,actor(),time,mode!=='play',settings)
+  previous=undefined
+}
+function holdMenu(){
+  $('#brief').textContent=modes[journey.mode].brief
+  for(const el of all('[data-mode]'))pressed(el,journey.mode===el.dataset.mode)
+  $('#rescue').disabled=journey.finished||journey.stage==='delivery'
+  $('#photo').disabled=journey.finished
+  $('#resume').textContent=journey.finished?'Results':'Resume'
+  selectScreen('menu')
 }
 function pause(){
-  if(mission.finished)return
-  paused=!paused
-  if(paused){
-    modal('Grand Theft Valka  /  01','Last Exposure',
-      'Your wife left a roll of film at Fotografie. Collect the prints and reach Valka at the café before it closes. You have 30 seconds from pickup.\n\nMove with WASD, sprint with Shift. Drag to look, press E at each door. F toggles cinematic lighting.','Resume')
-  }else{
-    $('#modal').hidden=true
-    controls.setActive(true)
-    world.focus()
+  if(mode==='photo')return photoMode()
+  if(mode==='result')return holdMenu()
+  if(mode==='play')holdMenu()
+  else selectScreen(journey.finished?'result':'play')
+}
+function switchToCar(){
+  car.active=true
+  controls.setDriving(true)
+  Object.assign(carBox,footprint(car))
+  chase.reset(car.heading)
+  assist.reset()
+  travelled=0
+}
+function walkFrom(p,h){
+  car.park()
+  Object.assign(carBox,footprint(car))
+  controls.startWalking(p,h)
+  assist.reset()
+  camera.fov=camera.aspect<1?80:64
+  camera.updateProjectionMatrix()
+  travelled=0
+}
+function newJourney(name='story',keepPose=false){
+  journey=new Journey(name)
+  world.tracks.reset()
+  ghost=null
+  splitUntil=immobile=0
+  rescuePrompt=false
+  assist.reset()
+  hud.clear()
+  if(!keepPose){
+    car.reset(startPose)
+    switchToCar()
+    if(name==='run')walkFrom({x:-2.2,z:38},0)
   }
+  world.advance(time,0,actor(),car,!journey.race)
+  selectScreen('play')
+  sceneFrame(0)
 }
 function restart(){
-  paused=false
-  mission=new Mission()
-  $('#modal').hidden=true
-  $('#objective').textContent='Pick up the photos'
-  $('#chapter').textContent='Mission 01'
-  controls.reset()
-  controls.setActive(true)
-  world.focus()
+  if(mode==='photo')return
+  newJourney(journey.mode)
 }
-function interact(){
-  if(paused||!mission.interact(camera.position))return
-  $('#action').hidden=true
-  if(mission.stage==='delivery'){
-    $('#objective').textContent='Meet Valka at the café'
-    $('#chapter').textContent='Café closing soon'
-    cue([440,660])
-  }else{
-    const t=mission.elapsed
-    best=Math.min(t,best)
-    try {localStorage.setItem('gtv.fastest',best)}catch{}
-    cue([392,494,587,784])
-    modal('Last Exposure  /  Mission complete','Delivered',
-      'Valka has the prints. Your wife’s photo of the last tram made it into the café window.\n\nTime  '+t.toFixed(2)+' s     ·     Best  '+best.toFixed(2)+' s','Play again')
+function recover(){
+  if(journey.finished||journey.stage==='delivery'||mode==='photo')return
+  car.reset(roadReset(car,solids),true)
+  switchToCar()
+  journey.recover()
+  immobile=0
+  rescuePrompt=false
+  selectScreen('play')
+  world.advance(time,0,car,car,!journey.race)
+  message(journey.race&&journey.started?'Recovered · +5 s':'Back on the road',2)
+}
+function findExit(target){
+  const {minX,maxX,minZ,maxZ}=walkLimits
+  return exitSpot(car,p=>p.x>minX&&p.x<maxX&&p.z>minZ&&p.z<maxZ&&!barriers.some(b=>inBox(p,b,.32)),target)
+}
+function interact(shortcut=false){
+  if(mode!=='play')return
+  if(shortcut===true&&!(journey.stage==='river'&&journey.ready(car)))return
+  if(car.active){
+    if(journey.race)return message('Stay in the GT for the circuit',2)
+    if(!stopped(car))return message('Brake to a stop first',1.6)
+    if(journey.ready(car)&&journey.stage!=='studio'){
+      const atQuay=journey.stage==='river'
+      journey.collect(car,shortcut!==true)
+      car.park()
+      switchToCar()
+      cue([440,660])
+      travelled=8
+      message(atQuay&&!shortcut?'One more roll at the park gates':journey.secondRoll?'Both rolls collected · Back to Fotografie':'Film collected · Back to Fotografie')
+      return
+    }
+    const view=journey.pin?.view
+    const gate=view?.approach&&distance(car,journey.pin)<18?{x:view.x,z:89.55}:null
+    const p=findExit(gate)
+    if(!p)return message('Move a little to clear the doors')
+    const studio=journey.ready(car)&&journey.stage==='studio'
+    if(studio)journey.collect(car)
+    walkFrom(p,studio?headingTo(p,stops.pickup):gate?headingTo(p,gate):car.heading)
+    message(studio?'Collect the prints at the door':gate?'Walk through the park gates toward the pavilion':'Stand beside the GT and press E to get back in',2.6)
+    return
   }
+  if(journey.handoff(actor())){
+    if(journey.stage==='delivery'){
+      cue([440,660])
+      controls.startWalking(camera.position,0)
+      hud.clear()
+    }else results()
+    return
+  }
+  if(distance(actor(),car)<3.65&&journey.stage!=='delivery'){
+    switchToCar()
+    world.advance(time,0,car,car,true)
+    hud.clear()
+  }else message(journey.stage==='delivery'?'Reach the café door on foot':'Move closer to the door or your GT',1.8)
 }
-$('#action').onclick=interact
-$('#pause').onclick=pause
-$('#reset').onclick=restart
-$('#primary').onclick=()=>mission.finished?restart():pause()
-$('#fx').onclick=()=>{cinematic=!cinematic;lighting();world.focus()}
-$('#sound').onclick=()=>{
-  muted=!muted
-  mute(muted)
-  $('#waves').setAttribute('d',muted?'M16 9l6 6M16 15l6-6':'M16 9q3 3 0 6M19 6q6 6 0 12')
-  world.focus()
+
+function results(){
+  const race=journey.stage==='finish'
+  const lost=journey.stage==='lost'
+  const album=$('#album')
+  album.hidden=race||lost
+  $('#eyebrow').textContent=(race?'River Circuit':'Last Exposure')+'  /  '+(lost?'Time expired':race?'Circuit complete':'Mission complete')
+  $('#primary').textContent=lost?'Retry pickup':race?'Race again':'Play again'
+  $('#after').textContent=lost?'Free drive':race?'Keep exploring':'See the prints'
+  $('#award').hidden=true
+  function newFinish(edition){
+    if(!award(edition))return
+    $('#award').textContent=liveries[edition].name+' unlocked · Select it in the pause menu'
+    $('#award').hidden=false
+  }
+  if(lost){
+    cue([294,220])
+    $('#result h2').textContent='Café closed'
+    $('#result p').textContent='You still have the negatives. Try the final run again from Fotografie. Cross behind the tram when it’s clear and sprint along the right pavement.'
+    $('#stats').textContent='30 seconds · No need to repeat the drive'
+  }else if(race){
+    const t=journey.elapsed
+    const pb=!record||t<record.time
+    if(pb){
+      record={time:t,splits:journey.splits,trace:journey.trace}
+      save('circuit',record)
+    }
+    newFinish('circuit')
+    $('#result h2').textContent=medal(t)+' · '+formatTime(t)
+    $('#result p').textContent=(pb?'New personal best. You can chase this run next time.':'Personal best  '+formatTime(record.time))+
+      (journey.penalty?'   Recovery penalty  +'+journey.penalty+' s':'')
+    $('#stats').textContent='Gold 1:08   ·   Silver 1:22   ·   Bronze 1:45'
+    cue([392,494,587,784])
+  }else{
+    const t=journey.mission.elapsed
+    best=Math.min(t,best)
+    save('fastest',best)
+    exhibition=journey.secondRoll?3:1
+    save('exhibit',exhibition)
+    if(exhibition===3)newFinish('kampa')
+    markers.exhibitionSize(exhibition)
+    album.replaceChildren(...[1,4,2].slice(0,exhibition).map(i=>{
+      const print=document.createElement('div')
+      print.className='print'
+      print.style.backgroundPosition=((i%3)*50)+'% '+(i<3?0:100)+'%'
+      return print
+    }))
+    $('#result h2').textContent='Delivered'
+    $('#result p').textContent=journey.secondRoll?
+      'Valka hangs your wife’s three photographs in the café window. The detour to Kampa saved the last two frames.':
+      'Valka hangs your wife’s tram photograph in the café window. The rest of the series is still at Kampa.'
+    $('#stats').textContent='Final run  '+t.toFixed(2)+' s    ·    Best  '+best.toFixed(2)+' s'
+    cue([392,494,587,784])
+  }
+  selectScreen('result')
 }
+function continueExploring(){
+  // After handing over the prints, frame the new display from the pavement
+  // outside the café. Leave the car at its actual parking spot.
+  if(journey.stage==='won'){
+    walkFrom({x:5.98,z:exhibition===3?-33.076:-33.8},Math.PI/2)
+  }
+  newJourney('free',true)
+}
+function retry(){
+  if(journey.retry()){
+    walkFrom({x:-7.42,z:16},0)
+    selectScreen('play')
+    message('Collect the prints when you’re ready')
+  }else restart()
+}
+function mapView(){
+  if(mode==='atlas')return pause()
+  if(mode!=='play')return
+  const free=journey.mode==='free'
+  selectScreen('atlas')
+  $('#fullmap').style.cursor=free?'crosshair':'default'
+  $('#clearPin').hidden=!free||!journey.pin
+  $('#assignment').hidden=!free
+  $('#assignment').textContent='City album · '+album.count+' / '+views.length
+  $('#printAlbum').hidden=!free||!album.count
+  $('#mapNote').textContent=free?'Choose a photo spot, then press H nearby. Click a street for a custom waypoint. North is up.':
+    journey.title+'. The gold line shows the current route. North is up. Choose Free drive in the pause menu to set custom stops.'
+  const places=free?views:[]
+  $('#destinations').replaceChildren(...places.map(dest=>{
+    const button=document.createElement('button'),meters=document.createElement('span')
+    meters.textContent=Math.round(planRoute(actor(),dest.approach??dest,car.active?car.heading:undefined,{avoidUTurns:true}).meters)+' m'
+    if(album.shots[dest.id]){
+      const img=new Image()
+      img.src=album.shots[dest.id]
+      img.alt='Captured'
+      button.append(img)
+    }
+    button.append(dest.name,meters)
+    button.onclick=()=>pin(dest)
+    return button
+  }))
+  hud.map.draw('full',state())
+}
+function pin(dest){
+  if(mode!=='atlas'||!journey.setPin(dest))return
+  assist.reset()
+  pause()
+  message(dest?.approach?'Park at the north gate · Continue on foot':dest?'Waypoint set · '+journey.pin.name:'Waypoint cleared',2.3)
+}
+function changeView(){
+  if(!car.active||mode!=='play')return
+  chase.setView((chase.mode+1)%4)
+  message(['Chase camera','High camera','Bonnet camera','Driver’s seat'][chase.mode],1.6)
+  canvas.focus()
+}
+function photoMode(){
+  if(journey.finished||mode==='atlas')return
+  if(mode==='photo'){
+    if(car.active)chase.setView(previousView)
+    selectScreen('play')
+    return
+  }
+  previousView=chase.mode
+  if(previousView>=2)chase.setView(0)
+  selectScreen('photo')
+  setLens(!!journey.pin?.view)
+  sceneFrame(0)
+}
+function setLens(free){
+  lens.select(free,car)
+  $('#lens').hidden=!car.active
+  $('#lens').textContent=lens.free?'Orbit GT':'Roof camera'
+  $('#photoStrip span').textContent=car.active?(lens.free?'Drag to look · Scroll to zoom':'Drag to orbit · Scroll to zoom'):'Drag to look around'
+}
+function compose(){
+  const view=journey.pin?.view
+  $('#capture').hidden=$('#frameTip').hidden=!view
+  if(!view)return
+  const {ready,tip}=framing(camera,actor(),view)
+  $('#frameTip small').textContent=view.name
+  $('#frameTip strong').textContent=tip
+  $('#frameTip').classList.toggle('ready',ready)
+  $('#capture').disabled=!ready
+}
+function takePhoto(){
+  if(mode!=='photo')return
+  const view=journey.pin?.view
+  if(!view)return saveShot()
+  sceneFrame(0)
+  if(!framing(camera,actor(),view).ready)return
+  const stored=album.capture(view,canvas,settings.fx)
+  cue([659,880])
+  journey.setPin(null)
+  assist.reset()
+  photoMode()
+  const complete=album.count===views.length
+  const msg=complete&&award('kampa')?'Album complete · Kampa green unlocked':
+    complete?'Album complete · Open the map to save it':view.name+' · '+album.count+' of '+views.length+' views'
+  message(stored?msg:msg+' · This session only')
+}
+function saveShot(){
+  if(mode!=='photo')return
+  sceneFrame(0)
+  download(photoCopy(canvas,settings.fx),'Valka-Prague-'+Date.now())
+}
+for(const btn of all('[data-mode]'))btn.onclick=()=>newJourney(btn.dataset.mode)
+for(const btn of all('[data-code]'))controls.bindTouch(btn,btn.dataset.code)
+for(const btn of all('.close'))btn.onclick=pause
+const buttons={
+  action:()=>interact(),quick:()=>interact(true),view:changeView,openMap:mapView,compass:mapView,
+  pause,resume:pause,reset:restart,rescue:recover,photo:photoMode,endPhoto:photoMode,saveShot,
+  readyPhoto:photoMode,capture:takePhoto,lens:()=>setLens(!lens.free),rainPhoto:cycleWeather,
+  printAlbum:async()=>download(await album.sheet(),'Valka-City-Album'),
+  closeMap:pause,clearPin:()=>pin(null),primary:retry,after:continueExploring,newDrive:holdMenu
+}
+for(const [id,action] of Object.entries(buttons))$('#'+id).onclick=action
+$('#fullmap').onclick=event=>pin(hud.map.mapPoint(event))
+canvas.addEventListener('wheel',e=>{
+  if(!car.active||!['play','photo'].includes(mode))return
+  e.preventDefault()
+  if(lens.free)lens.zoom(e.deltaY)
+  else chase.zoom(e.deltaY)
+},{passive:false})
 window.addEventListener('keydown',e=>{
-  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!paused&&!mission.finished)$('#fx').click()
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
+  if(e.code==='KeyH'&&mode!=='result')return photoMode()
+  if(e.code==='KeyM')return mapView()
+  if(mode==='photo'){
+    if(e.code==='Enter'&&!e.target.closest?.('button'))return takePhoto()
+    if(e.code==='KeyC'&&car.active)return setLens(!lens.free)
+    if(e.code==='KeyT')return cycleWeather()
+  }
+  if(mode!=='play')return
+  if(e.code==='KeyI')stats.toggle()
+  if(e.code==='KeyV')$('#radio').click()
+  if(e.code==='KeyT')cycleWeather()
+  if(e.code==='KeyC')changeView()
+  if(e.code==='KeyX')recover()
+  if(e.code==='KeyQ')interact(true)
+  if(e.code==='KeyF')$('#fx').click()
 })
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&started&&!paused&&!mission.finished)pause()
+  if(document.hidden&&mode==='play')pause()
 })
-function hud(){
-  const carrying=mission.stage==='delivery'
-  const near=mission.inRange(camera.position)
-  $('#help').hidden=near||started
-  $('#action').hidden=!near
-  if(near)$('#action b').textContent=carrying?'Give photos to Valka':'Collect prints · 30s run'
-  const clock=$('#clock')
-  clock.hidden=!carrying
-  if(carrying){
-    const left=deadline-mission.elapsed
-    clock.textContent=left.toFixed(1)+' s'
-    clock.classList.toggle('urgent',left<8)
+window.addEventListener('resize',()=>{
+  if(mode==='atlas')hud.map.draw('full',state())
+  if(mode!=='play')sceneFrame(0)
+})
+
+function drive(dt,command){
+  // Sample the assistance at driving frequency even on slow renderers. The
+  // vehicle then integrates its tyres and collision response at 120 Hz.
+  const steps=Math.ceil(dt*60)
+  for(let i=0;i<steps;i++){
+    const nav=directions(journey,car,car)
+    assist.step(dt/steps,car,command,nav,solids,{enabled:settings.assist,passThrough:journey.race})
   }
-  navigation(camera,mission,tram)
-  if(cinematic)glare()
+  if(!turnHelp&&settings.assist&&journey.stage==='river'&&travelled>37){
+    turnHelp=true
+    message("Tap D when the turn cue lights up",2.4)
+  }
+  travelled+=Math.abs(car.speed)*dt
+  Object.assign(carBox,footprint(car))
+  immobile=command.gas&&!assist.following&&Math.abs(car.speed)<.35?immobile+dt:0
+  if(immobile>1.3&&!rescuePrompt){
+    message('Hold S to reverse · X to recover',3)
+    rescuePrompt=true
+  }
+  if(car.speed>2)rescuePrompt=false
 }
-let previous
+function simulate(dt){
+  const cmd=controls.command(dt>0)
+  time+=dt
+  let metres=0
+  if(car.active)drive(dt,cmd)
+  else{
+    metres=controls.update(dt)
+    travelled+=metres
+  }
+  world.advance(time,dt,actor(),car,!journey.race)
+  if(car.active)chase.frame(dt,car,cmd)
+  footsteps(dt,metres,actor(),tram)
+  engine(car,actor(),time,false,settings)
+  const event=journey.tick(dt,actor(),cmd.gas||cmd.stop||Math.abs(car.speed)>.01)
+  if(event==='gate'){
+    cue([587,784])
+    const old=record?.splits[journey.index-1]
+    if(old){
+      const diff=journey.elapsed-old
+      split=(diff>0?'+':'')+diff.toFixed(2)+' s'
+      splitUntil=time+3.4
+    }
+  }else if(event==='pin'){
+    message('Waypoint reached')
+    cue([494,587])
+  }
+  if(journey.race&&record&&journey.started)ghost=ghostAt(record.trace,journey.elapsed,ghost?.index)||null
+}
+function sceneFrame(dt){
+  const photo=mode==='photo'
+  if(photo&&lens.free)lens.position(camera,car)
+  else if(car.active&&(photo||!dt))chase.frame(dt,car,controls.command(),photo)
+  if(!car.active&&photo)controls.updateLook()
+  const current=state()
+  filmBoxes(journey,current.player)
+  cockpit(current.inside,car,settings.weather,time)
+  coupe.root.visible=!current.inside
+  markers.update(current,photo)
+  world.draw(time,actor())
+  if(photo)compose()
+  if(mode==='play')hud.render(current)
+  else if(settings.fx)hud.lighting(camera)
+}
 function frame(now){
   const dt=Math.max(0,Math.min(.25,(now-(previous??now))/1000))
   previous=now
-  if(!paused&&!mission.finished){
-    time+=dt
-    const metres=controls.update(dt)
-    if(metres>.001)started=true
-    footsteps(dt,metres,camera.position,tram)
-    mission.tick(dt)
-    draw(time)
-    hud()
-    if(mission.stage==='lost'){
-      cue([294,220])
-      modal('Last Exposure  /  Time expired','Café closed',
-        'The prints arrived too late. Sprint along the pavement and cross behind the tram.','Try again')
+  if(mode==='play'){
+    simulate(dt)
+    if(journey.finished)results()
+    else {
+      sceneFrame(dt)
+      stats.frame(now)
     }
-  }
+  }else if(mode==='photo')sceneFrame(dt)
   requestAnimationFrame(frame)
 }
-frame(performance.now())
+world.setQuality(settings.quality.toLowerCase())
+world.setWeather(settings.weather)
+coupe.setColor(...paints[settings.paint].slice(1))
+markers.exhibitionSize(exhibition)
+mute(!settings.sound)
+settingsUI(false)
+changeLighting()
+newJourney()
+requestAnimationFrame(frame)
 $('#load').remove()

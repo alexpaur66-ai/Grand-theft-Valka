@@ -2,6 +2,8 @@
 
 **Decision memo · 12 December 2026 · initial prototype**
 
+> The measurements and proposals below describe the first walking prototype. The [Prague Drive milestone](prague-drive.md) covers the subsequent driving game, current evidence and next decisions. See the [README](../README.md) for the controls and build instructions.
+
 The creator approves creative direction and release. The producer owns integration, delegation, testing and recommendations. All scope, targets and examples below are proposals unless identified as observations.
 
 ## What to build next

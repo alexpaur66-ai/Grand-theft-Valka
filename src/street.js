@@ -119,7 +119,7 @@ export function buildStreet(scene,solids) {
     for(const z of [-59,-43,-26,-9,8,24,41,58]) {
       posts.push([x,.15,z])
       lanterns.push([x,3.54,z])
-      solids.push({x,z,hx:.15,hz:.15})
+      solids.push({x,z,hx:.15,hz:.15,lamp:3.91})
     }
     for(const z of [-55,-51,-47,-39,-33,-29,-14,-4,1,12,20,28,32,36,46,54]) {
       bollards.push([x,.15,z])
@@ -197,16 +197,17 @@ export function buildStreet(scene,solids) {
 
   // Keep the contact wire level at the tram shoe. Side cables sag and rise
   // into wall-mounted anchors, with ceramic insulators either side of the clamp.
-  rod([0,5.7,-90],[0,5.7,90],.015,0x443630,6)
-  for(const z of [-62,-45,-28,-11,6,23,40,57]) {
+  rod([0,5.7,-96],[0,5.7,225],.015,0x443630,6)
+  for(const z of [-62,-45,-28,-11,6,23,40,57,90,110,130,150,170,190,207]) {
     piece(new THREE.BoxGeometry(.109,.092,.334),iron,0,5.758,z)
     for(const side of [-1,1]){
-      const pt=t=>[8.32*t*side,5.785+.142*t+.372*t*t,z]
+      const reach=z>65 ? 9.42 : 8.32
+      const pt=t=>[reach*t*side,5.785+.142*t+.372*t*t,z]
       for(let j=0;j<4;j++) rod(pt(j/4),pt((j+1)/4),.012,black)
       rod(pt(.295),pt(.337),.038,iron)
       for(let j=0;j<4;j++) rod(pt(.30+j*.009),pt(.304+j*.009),.057,0x815b42)
-      piece(new THREE.BoxGeometry(.356,.232,.169),iron,8.29*side,6.295,z)
-      piece(new THREE.TorusGeometry(.087,.018,5,10),edge,8.081*side,6.29,z)
+      piece(new THREE.BoxGeometry(.356,.232,.169),iron,(reach-.03)*side,6.295,z)
+      piece(new THREE.TorusGeometry(.087,.018,5,10),edge,(reach-.239)*side,6.29,z)
     }
   }
   place(bake(),metal,[[0,0,0]],false)

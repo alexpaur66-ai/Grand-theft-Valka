@@ -1,4 +1,6 @@
 import { MathUtils } from 'three'
+import { parkHeight } from './park-walk.js'
+import { walkLimits, onPavement } from './city.js'
 
 const { clamp, damp } = MathUtils
 const RADIUS = .29
@@ -8,10 +10,12 @@ const STICK_RANGE = 42
 
 // Push the player's circular footprint away from the closest point of each box.
 // Moving along the remaining tangent lets the player slide past cars and posts.
-function resolve(position, solids) {
-  position.x = clamp(position.x, -7.8, 7.8)
-  position.z = clamp(position.z, -53, 53)
+function resolve(position, solids, district) {
+  const limits=district?walkLimits:{minX:-7.8,maxX:7.8,minZ:-53,maxZ:53}
+  position.x = clamp(position.x, limits.minX,limits.maxX)
+  position.z = clamp(position.z, limits.minZ,limits.maxZ)
   for (const { x, z, hx, hz } of solids) {
+    if(Math.abs(position.x-x)>=hx+RADIUS||Math.abs(position.z-z)>=hz+RADIUS)continue
     const dx = position.x - clamp(position.x, x - hx, x + hx)
     const dz = position.z - clamp(position.z, z - hz, z + hz)
     const d2 = dx * dx + dz * dz
@@ -43,11 +47,11 @@ function createStick() {
   return { ring, knob }
 }
 
-export function createControls(camera, canvas, solids, { interact, pause, restart, unlockAudio }) {
+export function createControls(camera, canvas, solids, { interact, pause, restart, unlockAudio, district=false, orbit=()=>{} }) {
   const keys = new Set()
   const position = camera.position
   const { ring, knob } = createStick()
-  let active = true
+  let active = true, driving=false, tappedSteer=0
   let yaw, pitch, vx, vz, stride, height
   let look, stick
   let stickX = 0, stickY = 0
@@ -63,8 +67,11 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
     if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
   }
 
+  const touchKeys=new Set()
   function clear() {
     keys.clear()
+    touchKeys.clear()
+    tappedSteer=0
     vx = vz = 0
     if (stick) release(stick.id)
     if (look) release(look.id)
@@ -84,6 +91,11 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
     if (!active) clear()
   }
 
+  function tap(code){
+    if(!driving)return
+    if(code==='KeyA'||code==='ArrowLeft')tappedSteer=-1
+    if(code==='KeyD'||code==='ArrowRight')tappedSteer=1
+  }
   window.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches?.('input,textarea,[contenteditable=true]')) return
     if (e.code === 'Space' && e.target.closest?.('button')) return
@@ -92,7 +104,8 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
     if (e.code === 'Escape' || e.code === 'KeyP') return pause()
     if (e.code === 'KeyR') return restart()
     if (!active) return
-    if (e.code === 'KeyE' || e.code === 'Space') return interact()
+    if (e.code === 'KeyE' || (e.code === 'Space' && !driving)) return interact()
+    tap(e.code)
     keys.add(e.code)
   })
   window.addEventListener('keyup', e => keys.delete(e.code))
@@ -109,7 +122,7 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
     if (!active || e.button !== 0) return
     const pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }
     const bounds = canvas.getBoundingClientRect()
-    if (e.pointerType === 'touch' && e.clientX < bounds.left + bounds.width * .44) {
+    if (!driving && e.pointerType === 'touch' && e.clientX < bounds.left + bounds.width * .44) {
       if (stick) return
       stick = pointer
       ring.style.left = stick.x + 'px'
@@ -132,8 +145,13 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
       knob.style.transform = `translate(${stickX * STICK_RANGE}px,${stickY * STICK_RANGE}px)`
     } else if (e.pointerId === look?.id) {
       const sensitivity = e.pointerType === 'touch' ? .006 : .004
-      yaw -= (e.clientX - look.x) * sensitivity
-      pitch = clamp(pitch - (e.clientY - look.y) * sensitivity, -1.32, 1.32)
+      const dx=(e.clientX - look.x) * sensitivity
+      const dy=(e.clientY - look.y) * sensitivity
+      if(driving) orbit(dx,dy)
+      else {
+        yaw -= dx
+        pitch = clamp(pitch - dy, -1.32, 1.32)
+      }
       look.x = e.clientX
       look.y = e.clientY
     }
@@ -142,8 +160,63 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
     canvas.addEventListener(event, e => release(e.pointerId))
   }
 
+  function eyeLevel(p){
+    if(!district)return Math.abs(p.x)>5?1.82:1.67
+    return 1.67+(parkHeight(p)??(onPavement(p)?.15:0))
+  }
+  function startWalking(p,heading){
+    clear()
+    driving=false
+    yaw=-heading
+    pitch=.015
+    stride=0
+    height=eyeLevel(p)
+    position.set(p.x,height,p.z)
+    camera.rotation.set(pitch,yaw,0,'YXZ')
+  }
+  function setDriving(value){
+    clear()
+    driving=value
+  }
+  function pressed(code){
+    return keys.has(code)||touchKeys.has(code)
+  }
+  function command(consume=false){
+    // Retain a quick tap between animation frames until the simulation sees it.
+    const queued=tappedSteer
+    if(consume)tappedSteer=0
+    return {
+      gas: +(pressed('KeyW')||pressed('ArrowUp')),
+      stop: +(pressed('KeyS')||pressed('ArrowDown')),
+      steer: +(pressed('KeyD')||pressed('ArrowRight')) - (pressed('KeyA')||pressed('ArrowLeft')) || queued,
+      handbrake: pressed('Space'),
+      rear: pressed('KeyB'),
+      looking: !!look
+    }
+  }
+  function bindTouch(button,code){
+    const down=new Set()
+    button.addEventListener('pointerdown',e=>{
+      if(!active)return
+      e.preventDefault()
+      button.setPointerCapture(e.pointerId)
+      down.add(e.pointerId)
+      tap(code)
+      touchKeys.add(code)
+      button.classList.add('held')
+    })
+    for(const event of ['pointerup','pointercancel','lostpointercapture']){
+      button.addEventListener(event,e=>{
+        down.delete(e.pointerId)
+        if(!down.size){
+          touchKeys.delete(code)
+          button.classList.remove('held')
+        }
+      })
+    }
+  }
   function update(dt) {
-    if (!active || dt <= 0) return 0
+    if (!active || driving || dt <= 0) return 0
     const turn = keys.has('ArrowLeft') - keys.has('ArrowRight')
     const tilt = Math.hypot(stickX, stickY)
     const gain = Math.max(0, tilt - .09) / .91 / (tilt || 1)
@@ -164,9 +237,9 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
       const { x, z } = position
       position.x += vx * step
       position.z += vz * step
-      resolve(position, solids)
+      resolve(position, solids, district)
       distance += Math.hypot(position.x - x, position.z - z)
-      height = damp(height, Math.abs(position.x) > 5 ? 1.82 : 1.67, 16, step)
+      height = damp(height, eyeLevel(position), 16, step)
     }
     stride += distance * 3.8
     position.y = height + .022 * Math.sin(stride) * Math.min(1, distance / dt / WALK)
@@ -175,5 +248,6 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
   }
 
   reset()
-  return { update, reset, setActive }
+  const updateLook=()=>camera.rotation.set(pitch,yaw,0,'YXZ')
+  return { update, updateLook, reset, setActive, setDriving, startWalking, command, bindTouch }
 }

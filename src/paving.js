@@ -22,7 +22,7 @@ function tileTexture(bytes, w, h, color) {
 
 // Generate paired diffuse and tangent-normal maps. The stone boundaries wrap,
 // including the half-block offset on alternate courses of street cobbles.
-function stoneMaterial(kind, columns, rows, dx, dy, random) {
+export function stoneMaterial(kind, columns, rows, dx, dy, random) {
   const street = kind === 'street'
   const mosaic = kind === 'mosaic'
   const w = columns * dx, h = rows * dy
@@ -83,12 +83,12 @@ function stoneMaterial(kind, columns, rows, dx, dy, random) {
 
 // Cross-section points are [x, y, linear brightness, u]. Vertex shading places
 // dirt alongside the curb and rails, and long soft shadows below the shop fronts.
-function strip(scene, material, points, period, irregular = false) {
+function strip(scene, material, points, period, irregular = false, rails = false) {
   const positions = [], uvs = [], colors = [], indices = []
-  const count = irregular ? 320 : 1
+  const count = irregular ? 320 : rails ? 168 : 1
   const n = points.length
   for (let i = 0; i <= count; i++) {
-    const z = 100 - i * 200 / count
+    const z = rails ? 231 - i * 336 / count : 65 - i * 130 / count
     for (let k = 0; k < n; k++) {
       const [x, y, brightness, u] = points[k]
       const patina = irregular
@@ -172,6 +172,8 @@ export function buildPaving(scene) {
   const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296
   const street = stoneMaterial('street', 20, 24, 48, 40, random)
   const walk = stoneMaterial('mosaic', 40, 40, 17, 17, random)
+  street.userData.wetSurface='stone'
+  walk.userData.wetSurface='walk'
   const curb = stoneMaterial('curb', 1, 3, 72, 196, random)
   const rail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .33, metalness: .35 })
   const edge = [[.38, .95], [.58, .69], [.66, .34], [.8, .34], [.89, .78],
@@ -197,7 +199,7 @@ export function buildPaving(scene) {
       [.681, .004, .013, .15], [.716, .004, .012, .35], [.7175, .015, .27, .38],
       [.726, .018, .75, .44], [.762, .018, .56, .8], [.775, .013, .19, .9],
       [.78, .005, .04, .96], [.792, .004, .04, 1]
-    ]), 1)
+    ]), 1, false, true)
   }
   drainCovers(scene, true)
   drainCovers(scene, false)

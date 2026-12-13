@@ -80,6 +80,29 @@ function texture(ctx) {
 // wall maps, so even the entire row remains inexpensive at street level.
 export function buildFacades(scene) {
   let seed = 12031
+  const night={value:0}
+  // Use one shader variant for the painted street, the small signs and the
+  // two recessed displays. Read the existing paint once, including in puddles.
+  function illuminate(material,display){
+    material.customProgramCacheKey=()=>'townhouse-light'
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.streetNight=night
+      shader.uniforms.display={value:display}
+      shader.fragmentShader=`
+        uniform float streetNight;
+        uniform float display;
+      `+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        if(streetNight>0.){
+          float pane=clamp(2.16*(1.-diffuseColor.a),0.,1.);
+          float light=dot(diffuseColor.rgb,vec3(.62,.32,.06));
+          vec3 amber=vec3(1.,.51,.207)*(.099+1.91*light);
+          vec3 shelf=diffuseColor.rgb*vec3(1.47,1.12,.8);
+          totalEmissiveRadiance+=streetNight*(pane*(amber+shelf*.76)+display*shelf);
+        }
+      `)
+    }
+  }
   function rand() {
     seed = Math.imul(1664525, seed) + 1013904223 >>> 0
     return seed / 4294967296
@@ -92,6 +115,7 @@ export function buildFacades(scene) {
   const turned = new THREE.MeshLambertMaterial()
   const luminous = new THREE.MeshBasicMaterial()
   const plane = new THREE.PlaneGeometry()
+  const photoLetters=signGeometry()
   const batches = new Map()
   function radial(stops, blending=THREE.NormalBlending) {
     const c=canvas(128,128)
@@ -123,7 +147,7 @@ export function buildFacades(scene) {
   }
   const reflection = new THREE.ShaderMaterial({
     transparent:true, depthWrite:false,
-    uniforms:{opposite:{value:null}},
+    uniforms:{opposite:{value:null},night},
     vertexShader:`
       varying vec3 point;
       void main(){
@@ -133,6 +157,7 @@ export function buildFacades(scene) {
       }`,
     fragmentShader:`
       uniform sampler2D opposite;
+      uniform float night;
       varying vec3 point;
       void main(){
         vec3 ray=normalize(point-cameraPosition);
@@ -141,6 +166,7 @@ export function buildFacades(scene) {
         vec3 reflected=texture2D(opposite,vec2(wall.x/14.,clamp(wall.y/16.,.01,.99))).rgb;
         reflected=mix(reflected,vec3(.62,.85,1.),smoothstep(15.,17.,wall.y));
         reflected=mix(vec3(.055,.058,.068),reflected,smoothstep(.15,.55,wall.y));
+        reflected*=mix(vec3(1.),vec3(.11,.18,.32),night*night);
         gl_FragColor=vec4(reflected*vec3(.75,.86,1.)+.022,.16+.55*pow(1.-angle,3.));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -179,6 +205,59 @@ export function buildFacades(scene) {
   for (let i = 0; i < 1000; i++) {
     grain.fillStyle = rand() > .5 ? '#27181113' : '#f9dfb913'
     grain.fillRect(rand()*512, rand()*512, rand()*12, rand()*60)
+  }
+
+  // One scratch canvas for all the night-time shop displays. Silhouettes
+  // interrupt the glow behind the glass without painting over the day scene.
+  const displayMask=canvas(320,192)
+  function displayLight(shop,amount){
+    const p=displayMask
+    p.clearRect(0,0,320,192)
+    const glow=p.createLinearGradient(0,0,0,192)
+    for (const [t,factor] of [[0,.26],[.4,.74],[.7,1],[1,.44]])
+      glow.addColorStop(t,'rgba(0,0,0,'+amount*factor+')')
+    p.fillStyle=glow
+    p.fillRect(0,0,320,192)
+    p.save()
+    p.globalCompositeOperation='destination-out'
+    p.fillStyle='#0009'
+    for(const x of [6,228]){
+      for(const y of [42,75,108]){
+        p.fillRect(x,y,86,3)
+        const books=shop==='KNIHY'||shop==='ANTIKVARIÁT'
+        const pastry=shop==='PEKAŘSTVÍ'||shop==='CUKRÁRNA'
+        const count=books?14:pastry?4:8
+        const slot=81/count
+        for(let i=0;i<count;i++){
+          const xx=x+2+i*slot
+          const h=13+Math.sin(4*i+2*x+y)*3.2
+          if(pastry){
+            p.beginPath()
+            p.ellipse(xx+slot/2,y+7,slot*.42,h*.32,0,0,Math.PI*2)
+            p.fill()
+          }else{
+            const height=books?h*1.41:h
+            p.fillRect(xx,y+3,slot-2,height)
+            if(!books)p.fillRect(xx+slot*.23,y+3+height,slot*.32,5.5)
+          }
+        }
+      }
+      p.fillRect(x,36,2,111)
+      p.fillRect(x+84,36,2,111)
+    }
+    // The pendant shades leave pools of light just below them.
+    p.fillStyle='#000c'
+    for(const x of [53,266]){
+      p.fillRect(x-1,141,2,52)
+      p.beginPath()
+      p.moveTo(x-17,140)
+      p.lineTo(x-5,153)
+      p.lineTo(x+5,153)
+      p.lineTo(x+17,140)
+      p.fill()
+    }
+    p.restore()
+    return p.canvas
   }
 
   function house(side, mid, width, palette, count, shop) {
@@ -221,8 +300,9 @@ export function buildFacades(scene) {
     function detail(geo,kind,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
       shape(geo,finish(geo,kind),color,x,y,z,w,h,d,rx,ry,rz)
     }
-    function panel(ctx, x,y,z, w,h, ry=0) {
+    function panel(ctx, x,y,z, w,h, ry=0,display=.56) {
       const mesh = new THREE.Mesh(plane, new THREE.MeshLambertMaterial({map: texture(ctx)}))
+      if(display!==null)illuminate(mesh.material,display)
       mesh.scale.set(w,h,1)
       mesh.rotation.y = ry
       mesh.position.set(x,y,z)
@@ -240,6 +320,7 @@ export function buildFacades(scene) {
     }
     const pixels = detailed ? 136 : shop ? 72 : 56
     const ctx = canvas(Math.round(width * pixels), Math.round(height * pixels))
+    const evening=[]
     ctx.translate(ctx.canvas.width/2, ctx.canvas.height)
     ctx.scale(ctx.canvas.width/width, -ctx.canvas.height/height)
     function rect(color,x,y,w,h) {
@@ -272,6 +353,14 @@ export function buildFacades(scene) {
       gradient(x+.01,y+.024,w-.02,h-.035,'#886e5244','#886e5200')
     }
     function pane(x, y, w, h, light, shopfront=false) {
+      // Separate from the building generator so lighting never changes the
+      // cornices, architecture or tenants on a street.
+      const sample=Math.sin(x*147.74+y*89.14+mid*33.345+side*2.7)*4561
+      const occupied=sample-Math.floor(sample)
+      if(light || occupied<.21) {
+        const strength=shopfront ? .387 : light ? .26+occupied*.19 : .28+occupied*.84
+        evening.push([x+.043,y+.045,w-.086,h-.09,strength,shopfront&&w>2])
+      }
       rect(iron,x,y,w,h)
       const reflection = ctx.createLinearGradient(x,y,x+w*.25,y+h)
       const shades = light ? (shopfront ? [
@@ -626,7 +715,7 @@ export function buildFacades(scene) {
           const col=centre+(i-1)*w/3
           const y=1.77+rand()*.134
           const index=i+(dir===1 ? 3 : 0)
-          panel(photograph(index),col,y,-.173,.631,.8).userData.print=index
+          panel(photograph(index),col,y,-.173,.631,.8,0,null).userData.print=index
           for (const s of [-1,1]) {
             const px=col+s*.206
             box('#b6884d',px,(2.299+y+.39)/2,-.172,.023,2.299-y-.356,.028)
@@ -702,7 +791,7 @@ export function buildFacades(scene) {
       const darkWood='#4a261a'
       const brass='#edbf73'
       detail(cube,'wood',mahogany,0,3.763,.071,span,.782,.138)
-      detail(signGeometry(),'brass','#ffce7c',0,3.765,.168,.00455,.00412,.0047)
+      detail(photoLetters,'brass','#ffce7c',0,3.765,.168,.00455,.00412,.0047)
       for(const s of [-1,1]){
         const y=3.765+s*.391
         detail(cube,'wood',darkWood,0,y,.171,span+.11,.084,.144)
@@ -856,6 +945,7 @@ export function buildFacades(scene) {
       lettering('#f9daa1',shop.split('').join(' '),0,3.744,.512,span*.7)
       lettering(gold,'✦',span*.425,3.755,.34,.45)
       lettering(gold,'✦',-span*.425,3.755,.34,.45)
+      evening.push([-span*.5+.106,3.42,span-.212,.7,.181])
       if(detailed) {
         wood(-span/2,3.302,span,.926)
         for(const y of [3.405,4.14]) box(gold,0,y,.015,span-.18,.018,.036)
@@ -988,14 +1078,30 @@ export function buildFacades(scene) {
     ctx.globalAlpha = .41
     rect(ctx.createPattern(grain.canvas,'repeat'),0,0,ctx.canvas.width,ctx.canvas.height)
     ctx.restore()
+    // Opaque wall maps have alpha to spare. Encode a soft falloff inside the
+    // glass, leaving the surrounding masonry, curtains and frame geometry
+    // to shade normally. Only actual display openings fall below the cutout.
+    ctx.save()
+    ctx.globalCompositeOperation='destination-out'
+    for (const [x,y,w,h,amount,display] of evening) {
+      if(display){
+        ctx.drawImage(displayLight(shop,amount),x,y,w,h)
+        continue
+      }
+      const falloff=ctx.createLinearGradient(x,y,x,y+h)
+      for (const [t,factor] of [[0,.29],[.21,.56],[.68,1],[.85,.94],[1,.46]])
+        falloff.addColorStop(t,'rgba(0,0,0,'+amount*factor+')')
+      rect(falloff,x,y,w,h)
+    }
+    ctx.restore()
     for (const [x,w] of openings) {
       const rear=canvas(Math.round(w*pixels),Math.round(2.48*pixels))
       rear.drawImage(ctx.canvas,(x+half)*pixels,(height-3.265)*pixels,w*pixels,2.48*pixels,0,0,rear.canvas.width,rear.canvas.height)
       ctx.clearRect(x,.785,w,2.48)
-      panel(rear,x+w/2,2.025,-.881,w,2.48)
+      panel(rear,x+w/2,2.025,-.881,w,2.48,0,1.59)
       glazing(x+w/2,2.025,w,2.48)
     }
-    const facade=panel(ctx,0,height/2,0,width,height)
+    const facade=panel(ctx,0,height/2,0,width,height,0,0)
     if(detailed) facade.material.alphaTest=.5
     if(shop==='VINÁRNA') {
       const map=facade.material.map
@@ -1037,8 +1143,10 @@ export function buildFacades(scene) {
       edge=end
     }
   })
+  let signMesh
   for (const [material,{geo,parts}] of batches) {
     const mesh = new THREE.InstancedMesh(geo,material,parts.length)
+    if(geo===photoLetters)signMesh=mesh
     parts.forEach(([matrix,color],i) => {
       mesh.setMatrixAt(i,matrix)
       mesh.setColorAt(i,color)
@@ -1047,5 +1155,23 @@ export function buildFacades(scene) {
     if (material.transparent) mesh.renderOrder=-1
     mesh.receiveShadow = true
     group.add(mesh)
+  }
+  // The brass lettering in front of the wall map shares a finish with all
+  // the hinges and cameras. Isolate its glow after finishShop has run.
+  let unlit,backlit
+  return function setNight(strength){
+    night.value=strength
+    if(strength>0){
+      if(!backlit){
+        unlit=signMesh.material
+        backlit=unlit.clone()
+        backlit.emissive.setRGB(.63,.306,.088)
+        backlit.envMapIntensity=.34
+      }
+      backlit.emissiveIntensity=strength
+      signMesh.material=backlit
+    }else if(unlit){
+      signMesh.material=unlit
+    }
   }
 }

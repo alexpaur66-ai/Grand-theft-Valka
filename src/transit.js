@@ -211,7 +211,7 @@ function makeTram() {
   return group
 }
 
-function makeCar(paint,estate,plate) {
+export function makeCar(paint,estate,plate) {
   const car = new THREE.Group()
   car.name = estate ? 'Parked estate' : 'Parked saloon'
   const {box,disc,rod,quad,skin,finish} = coachwork(car)
@@ -295,7 +295,7 @@ function makeCar(paint,estate,plate) {
   return car
 }
 
-function contactTexture() {
+export function contactTexture() {
   const c=document.createElement('canvas')
   c.width=c.height=64
   const ctx=c.getContext('2d')
@@ -321,9 +321,9 @@ export function buildTransit(scene,solids) {
   }
   for(const [x,z,c,estate,id] of [
     [-4,50,0x283849,true,'6AA 3781'],
-    [4,1,0x74828a,false,'4AZ 1215'],
+    [-4,1,0x74828a,false,'4AZ 1215'],
     [-4,-17,0x601e25,false,'8AK 3675'],
-    [4,-22,0x343a3b,true,'2AF 8763'],
+    [-4,-30,0x343a3b,true,'2AF 8763'],
     [-4,-52,0xcac1ab,true,'1AN 4184']
   ]) {
     const car = makeCar(c,estate,id)
@@ -332,8 +332,9 @@ export function buildTransit(scene,solids) {
   }
   const tram = makeTram()
   const body = register(tram,0,-1,1.29,7.23)
+  body.speed=0
   let dwell = 10, speed = 0, lastTime
-  return (time,player) => {
+  return (time,player,car) => {
     const dt = THREE.MathUtils.clamp(time-(lastTime??time),0,.25)
     lastTime = time
     if(dwell>0) {
@@ -345,8 +346,12 @@ export function buildTransit(scene,solids) {
     // Measure from the leading edge. Someone walking beside the front
     // doors is already behind the nose and shouldn't hold the tram there.
     const front = body.z + body.hz
-    const clearance = player && Math.abs(player.x-body.x)<body.hx+.57 && player.z>=front
-      ? Math.max(0,player.z-front-.97) : Infinity
+    let clearance=Infinity
+    for(const entity of [player,car]){
+      if(!entity || Math.abs(entity.x-body.x)>=body.hx+(entity.hx??.29)+.24)continue
+      const gap=entity.z-(entity.hz??0)-front
+      if(gap>=-.001)clearance=Math.min(clearance,Math.max(0,gap-.97))
+    }
     const gap = Math.min(stop,clearance)
     speed=Math.min(5.3,speed+1.55*dt,Math.sqrt(4*gap))
     body.z+=Math.min(gap,speed*dt)
@@ -354,9 +359,10 @@ export function buildTransit(scene,solids) {
       body.z=-1
       dwell=10
       speed=0
-    } else if (body.z>80) {
-      body.z=-80
+    } else if (body.z>232) {
+      body.z=-103
     }
+    body.speed=speed
     tram.position.z=body.z
   }
 }

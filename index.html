@@ -3,37 +3,143 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#191c1e">
-  <title>Grand Theft Valka · Last Exposure</title>
+  <meta name="theme-color" content="#111a1d">
+  <title>Grand Theft Valka · Prague Drive</title>
   <link rel="icon" href="data:,">
 </head>
-<body>
-  <canvas id="world" aria-label="Prague street, drag to look around" tabindex="0"></canvas>
+<body class="cinema">
+  <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="car" viewBox="0 0 24 24"><path d="m3 11 2.5-6h13l2.5 6v7H3Zm0 0h18M5 18v2m14-2v2M5 14h2m10 0h2"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V3h8v3h7v10h-7v-3H5"/></symbol>
+    <symbol id="fold" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3Zm7-3v17m6-14v17"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="forward" viewBox="0 0 32 32"><path d="M16 28V4m-9 9 9-9 9 9"/></symbol>
+    <symbol id="bend" viewBox="0 0 32 32"><path d="M6 28v-9q0-9 9-9h13M20 2l8 8-8 8"/></symbol>
+    <symbol id="uturn" viewBox="0 0 32 32"><path d="M5 28V15a10 10 0 0 1 20 0v9m-6-6 6 6 6-6"/></symbol>
+    <symbol id="pin" viewBox="0 0 32 32"><path d="M26 13c0 6-10 15-10 15S6 19 6 13a10 10 0 1 1 20 0Z"/><circle cx="16" cy="13" r="3"/></symbol>
+  </svg>
+  <canvas id="world" aria-label="Prague driving game. Drag to look around." tabindex="0"></canvas>
   <div id="sun"></div><canvas id="grain" width="480" height="320"></canvas>
   <div class="vignette"></div>
-  <header>
-    <section class="quest glass">
-      <div class="badge"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></div>
-      <div><small id="chapter">MISSION 01</small><h1>Last Exposure</h1>
-      <div id="objective" aria-live="polite">Pick up the photos</div></div>
+  <main id="hud">
+    <header>
+      <section class="quest glass">
+        <div class="eyeline"><svg><use id="modeIcon" href="#camera"/></svg><small id="chapter">Story drive</small><span id="counter"></span></div>
+        <h1>Last Exposure</h1>
+        <div id="objective" aria-live="polite"></div>
+        <div id="progress"></div>
+      </section>
+      <div id="direction" class="glass" hidden>
+        <svg id="arrow" viewBox="0 0 32 32"><use href="#bend"/></svg>
+        <div><strong id="next"></strong><small id="road"></small></div>
+        <kbd id="turnKey" hidden></kbd>
+      </div>
+      <nav>
+        <button class="glass" id="view" title="Change camera (C)" aria-label="Change camera"><svg><use href="#car"/></svg></button>
+        <button class="glass" id="openMap" title="District map (M)" aria-label="District map"><svg><use href="#fold"/></svg></button>
+        <button class="glass" id="pause" title="Pause and options (P)" aria-label="Pause and options"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+      </nav>
+    </header>
+    <div id="clock" class="glass" hidden><small id="watch"></small><b></b><span id="split"></span></div>
+    <div id="marker" hidden><div class="diamond"></div><span id="distance"></span></div>
+    <div id="dot" hidden></div>
+    <section id="district">
+      <button id="compass" aria-label="Open district map"><canvas width="400" height="400" id="map"></canvas></button>
+      <div><small>PRAHA 1</small><strong id="street">Malá Strana</strong></div>
     </section>
-    <nav>
-      <button class="glass" id="fx" title="Cinematic lighting (F)" aria-label="Cinematic lighting" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
-      <button class="glass" id="sound" title="Toggle sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>
-      <button class="glass" id="pause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
-    </nav>
-  </header>
-  <div id="clock" hidden></div>
-  <div id="marker"><div class="diamond"></div><span id="distance"></span></div>
-  <div id="dot"></div>
-  <div id="district"><canvas width="360" height="360" id="map"></canvas><div><small>PRAHA 1</small><strong>Malá Strana</strong></div></div>
-  <div id="help" class="glass">
-    <span><kbd>WASD</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span>
-    <span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v7M5 10h14"/></svg> Drag to look</span>
+    <canvas id="dial" width="420" height="420" aria-label="Speed and gear"></canvas>
+    <div id="help" class="glass"></div>
+    <button id="readyPhoto" hidden><svg><use href="#camera"/></svg> <kbd>H</kbd> Take a photo</button>
+    <aside id="storyNote" class="glass" hidden><small></small><div></div></aside>
+    <div id="actions" hidden>
+      <button id="action"><kbd>E</kbd><b></b></button>
+      <button id="quick" class="glass" hidden><kbd>Q</kbd> Go straight to Fotografie</button>
+    </div>
+    <div id="frameStats" class="glass" hidden></div>
+    <div id="walkGuide" class="glass" hidden></div>
+    <div id="message" class="glass" role="status" hidden></div>
+    <div id="pedals">
+      <div><button data-code="KeyA" aria-label="Steer left">‹</button><button data-code="KeyD" aria-label="Steer right">›</button></div>
+      <div><button data-code="Space" aria-label="Handbrake">PARK</button><button data-code="KeyS" aria-label="Brake or reverse">BRK</button><button data-code="KeyW" aria-label="Accelerate">GAS</button></div>
+    </div>
+  </main>
+  <div id="frameTip" class="glass" hidden><small></small><strong></strong></div>
+  <div id="photoStrip" class="glass" hidden>
+    <small>Photo mode</small><span>Drag to orbit · Scroll to zoom</span>
+    <button id="lens">Roof camera</button><button id="rainPhoto">Weather</button>
+    <button id="capture" class="primary" hidden><kbd>Enter</kbd> Add to album</button>
+    <button id="saveShot">Save PNG</button><button id="endPhoto">Back</button>
   </div>
-  <button id="action" hidden><kbd>E</kbd><b>Pick up photos</b></button>
-  <div id="modal" hidden><article class="glass"><small id="eyebrow"></small><h2></h2><p></p><button id="primary"></button><button id="reset">Restart mission</button></article></div>
-  <div id="load">MALÁ STRANA <small>LOADING PRAGUE</small></div>
+  <div id="modal" hidden>
+    <article id="menu" class="sheet" hidden>
+      <button class="close" aria-label="Resume"><svg><use href="#close"/></svg></button>
+      <small>Grand Theft Valka · Prague</small>
+      <h2>Drive paused</h2>
+      <p id="brief"></p>
+      <div class="primaryRow">
+        <button id="resume" class="primary">Resume</button>
+        <button id="reset">Restart</button><button id="photo">Photo mode</button><button id="rescue">Recover GT</button>
+      </div>
+      <h3>Choose a new drive</h3>
+      <div class="modes">
+        <button data-mode="story"><svg><use href="#camera"/></svg>Story drive</button>
+        <button data-mode="trial"><svg><use href="#flag"/></svg>Time trial</button>
+        <button data-mode="free"><svg><use href="#car"/></svg>Free drive</button>
+        <button data-mode="run"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m4 12 4-4 5 1 3 4h5M13 9l-3 6 5 2 2 5M10 15l-3 5-5 1"/></svg>On foot</button>
+      </div>
+      <div class="twocol">
+        <section>
+          <h3>Vltava GT · 1974</h3>
+          <div id="paints"></div><div id="finishName" role="status"></div>
+          <div class="setting"><span>Turn assist</span><button id="assist"></button></div>
+          <div class="setting"><span>Cinematic light</span><button id="fx"></button></div>
+          <div class="setting"><span>Sound</span><button id="sound"></button></div>
+          <div class="setting"><span>Valka Radio</span><button id="radio"></button></div>
+          <div class="setting"><span>Weather</span><button id="weather"></button></div>
+          <div class="setting"><span>Graphics</span><button id="quality"></button></div>
+        </section>
+        <section>
+          <h3>Keyboard &amp; mouse</h3>
+          <div id="bindings">
+            <kbd>W S</kbd><span>Accelerate · Brake / reverse</span>
+            <kbd>A D</kbd><span>Steer · Tap at a turn cue</span>
+            <kbd>Space</kbd><span>Handbrake</span>
+            <kbd>E</kbd><span>Interact · Enter / exit at rest</span>
+            <kbd>C B</kbd><span>Cycle view · Hold to look back</span>
+            <kbd>M H</kbd><span>Map · Photo mode</span>
+            <kbd>X R</kbd><span>Recover car · Restart</span>
+            <kbd>F T</kbd><span>Lighting · Change weather</span>
+            <kbd>V</kbd><span>Toggle car radio</span>
+            <kbd>I</kbd><span>Show frame statistics</span>
+            <kbd>P</kbd><span>Pause and options</span>
+            <kbd>Shift</kbd><span>Sprint on foot · Drag to look</span>
+          </div>
+        </section>
+      </div>
+    </article>
+    <article id="atlas" class="sheet" hidden>
+      <button class="close" aria-label="Close map"><svg><use href="#close"/></svg></button>
+      <section>
+        <small>Praha 1 · District map</small>
+        <h2>Malá Strana</h2>
+        <p id="mapNote"></p>
+        <h3 id="assignment" hidden></h3>
+        <div id="destinations"></div>
+        <button id="printAlbum" hidden>Save album as PNG</button>
+        <button id="clearPin" hidden>Clear waypoint</button>
+        <button id="closeMap" class="primary">Back to game</button>
+      </section>
+      <canvas id="fullmap" width="750" height="900" aria-label="District map, north is up"></canvas>
+    </article>
+    <article id="result" class="sheet" hidden>
+      <small id="eyebrow"></small><h2></h2>
+      <div id="album" hidden></div>
+      <p></p><div id="stats"></div><div id="award" hidden></div>
+      <div class="primaryRow"><button id="primary" class="primary"></button><button id="after">Free drive</button><button id="newDrive">New drive</button></div>
+    </article>
+  </div>
+  <div id="load"><div>GRAND THEFT <em>VALKA</em><small>Loading Malá Strana</small></div></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

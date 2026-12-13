@@ -5,15 +5,10 @@ export function buildSkyline(scene) {
   const batches = new Map()
   const cube = new THREE.BoxGeometry()
   const drum = new THREE.CylinderGeometry(1, 1, 1, 24)
-  const column = new THREE.CylinderGeometry(1, 1, 1, 8)
-  const leaf = new THREE.IcosahedronGeometry(1, 0)
   const globe = new THREE.SphereGeometry(1, 10, 7)
   const matrix = new THREE.Matrix4()
   const rotation = new THREE.Quaternion()
   const vector = new THREE.Vector3()
-  let seed = 43
-  const rand = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296
-
   function place(shape, color, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
     rotation.setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'))
     matrix.makeRotationFromQuaternion(rotation)
@@ -44,6 +39,38 @@ export function buildSkyline(scene) {
     box(cream, x, y, z + .16, width + .72, .21, .5)
     box(cream, x, y + height + .14, z + .21, .41, .47, .24)
   }
+
+  // The lower tower is visible over the tram portal at the far crossing.
+  // Break up that long plaster wall with rustication, a stone tracery rose
+  // and a second tier of cornices at the level of the neighbouring eaves.
+  const face=tz+4.31
+  for(const side of [-1,1]){
+    for(const offset of [2.91,3.98]){
+      const x=tx+side*offset
+      box(cream,x,10.72,face,.46,10.54,.56)
+      for(let j=0;j<12;j++)box(stone,x,5.87+j*.84,face+.24,.51,.063,.17)
+      box(stone,x,15.31,face+.14,.77,.71,.64)
+      box(cream,x,15.81,face+.22,.89,.26,.92)
+    }
+  }
+  for(const [y,w,h,col] of [[8.9,8.95,.31,stone],[9.24,9.33,.27,cream],
+    [15.79,9.05,.48,stone],[16.16,9.65,.32,cream],[16.48,9.13,.18,stone]]){
+    box(col,tx,y,face,w,h,.86)
+  }
+  const roseY=12.52
+  for(const [r,t,col] of [[2.28,.13,stone],[2.12,.23,cream],[1.84,.32,dark],[1.61,.39,'#61513e']]){
+    disk(col,tx,roseY,face+t,r,.14)
+  }
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6
+    const x=tx+Math.sin(a),y=roseY+Math.cos(a)
+    disk('#333b40',x,y,face+.5,.25,.13)
+    box(cream,tx+.92*Math.sin(a+.26),roseY+.92*Math.cos(a+.26),face+.51,.065,1.66,.08,0,0,-a-.26)
+    disk(gold,tx+Math.sin(a)*1.48,roseY+Math.cos(a)*1.48,face+.52,.085,.082)
+    if(i%3===0)box(cream,tx+Math.sin(a)*2.22,roseY+Math.cos(a)*2.22,face+.36,.49,.48,.46)
+  }
+  disk(cream,tx,roseY,face+.59,.46,.12)
+  disk(dark,tx,roseY,face+.67,.29,.12)
 
   // Set-back belfry with paired pilasters and a projecting balustrade.
   for (const [a, b, w] of [[0, 27, 8.6], [27, 37, 6.35]]) {
@@ -124,68 +151,22 @@ export function buildSkyline(scene) {
   turned(verdigris, cx, cz, [[2.3, 39.84], [1.68, 40.24], [1.42, 40.82], [.54, 41.56], [0, 42.6]])
   finial(cx, 42.1, cz)
 
-  const pastels = ['#fae3c2', '#efbe83', '#dfa694', '#d2c68d', '#ecd8c3']
-  const roofs = ['#b54727', '#bd512b', '#a8432d', '#d16736']
-  function house(x, z, width, floors, angle) {
-    const cos = Math.cos(angle), sin = Math.sin(angle)
-    const height = 1.15 + floors * 3.32
-    function piece(color, u, v, w, a, b, d, pitch = 0) {
-      box(color, x + u * cos + w * sin, v, z - u * sin + w * cos, a, b, d, pitch, angle)
-    }
-    const plaster = pastels[Math.floor(rand() * pastels.length)]
-    const tile = roofs[Math.floor(rand() * roofs.length)]
-    piece(plaster, 0, height / 2, -4.5, width, height, 9)
-    for (const y of [.5, 3.71, height - .21]) piece(cream, 0, y, 0, width + .15, .31, .56)
-    piece(tile, 0, height + 1.49, -4.5, width, 3, 5)
-    for (const s of [-1, 1])
-      piece(tile, 0, height + 1.69, -4.5 + s * 2.35, width + .21, .22, 6, s * .63)
-    piece('#89321b', 0, height + 3.49, -4.5, width, .28, .34)
-    const cols = Math.floor(width / 2.32)
-    for (let i = 0; i < cols; i++) {
-      const u = width * ((i + .5) / cols - .5)
-      if (i % 2 === 0) {
-        piece(plaster, u, height + 1.1, -1.72, 1.52, 1.49, 2)
-        piece(dark, u, height + 1.1, -.69, .81, .97, .15)
-        piece(tile, u, height + 1.98, -1.53, 1.8, .26, 2.23)
-        piece(wall, u, height + 3.66, -4.7, .66, 2.42, .73)
-      }
-      for (let j = 0; j < floors; j++) {
-        const y = 2.02 + j * 3.32
-        piece(cream, u, y, .06, 1.54, 2.41, .15)
-        piece(rand() < .1 ? '#c09463' : '#314148', u, y, .18, 1.17, 2.02, .12)
-        piece(wall, u, y, .29, .08, 2.03, .07)
-        piece(wall, u, y + .33, .29, 1.18, .092, .07)
-        piece(cream, u, y + 1.21, .21, 1.74, .19, .45)
-      }
-    }
-  }
-
-  function linden(x, z, h) {
-    place(column, '#57412d', x, h * .31, z, .16, h * .62, .16)
-    const palette = ['#425a2d', '#637737', '#879438', '#abb241']
-    for (let i = 0; i < 68; i++) {
-      const angle = rand() * 2 * Math.PI
-      const t = rand()
-      const radius = Math.sqrt(t * (1 - t)) * h * .47 * Math.sqrt(rand())
-      const s = h * (.07 + rand() * .07)
-      const tone = Math.floor(Math.min(3, t * 1.65 + rand() * 2))
-      place(leaf, palette[tone], x + Math.cos(angle) * radius, h * (.4 + t * .57),
-        z + Math.sin(angle) * radius, s, s * 1.25, s, rand(), rand(), rand())
-    }
-  }
-  for (const sign of [-1, 1]) {
-    const angle = sign < 0 ? 0 : Math.PI
-    for (const s of [-1, 1]) {
-      house(s * 11.6, sign * 65.2, 12.8, 4, angle)
-      house(s * 5.2, sign * 80.4, 22.8, 4, -s * Math.PI / 2)
-      house(s * 14, sign * 94.2, 16, 5, angle)
-      linden(s * 6.62, sign * 62.15, 7.72 + rand() * 2)
-      linden(s * 4.94, sign * 91.25, 8.92)
-    }
-    house(0, sign * 97.82, 12.3, sign < 0 ? 3 : 5, angle)
-  }
-
   const material = new THREE.MeshStandardMaterial({ roughness: .8 })
+  const illumination={value:0}
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.uTwilight=illumination
+    shader.vertexShader='varying vec3 churchPosition;\n'+shader.vertexShader.replace(
+      '#include <project_vertex>', '#include <project_vertex>\nchurchPosition=(instanceMatrix*vec4(transformed,1.)).xyz;')
+    shader.fragmentShader='varying vec3 churchPosition; uniform float uTwilight;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>', `
+        vec2 stone=churchPosition.xy+churchPosition.z*vec2(.816,.154);
+        float grit=fract(sin(dot(floor(stone*15.),vec2(67.557,12.213)))*6271.43);
+        outgoingLight*=.95+.10*grit;
+        float falloff=smoothstep(8.,20.,churchPosition.y)*(1.-smoothstep(27.,48.,churchPosition.y));
+        outgoingLight+=diffuseColor.rgb*uTwilight*falloff*vec3(.39,.24,.085);
+        #include <opaque_fragment>
+      `)
+  }
   const group = new THREE.Group()
   group.name = 'Prague skyline'
   for (const [geometry, parts] of batches) {
@@ -198,4 +179,5 @@ export function buildSkyline(scene) {
     group.add(mesh)
   }
   scene.add(group)
+  return strength=>{illumination.value=strength}
 }

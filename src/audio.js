@@ -1,16 +1,21 @@
+import { createMotor } from './motor.js'
+import { clamp, isCobbled } from './city.js'
+let motor, muted=false
 // Locally synthesized cues. No sound plays before a user gesture.
 let ctx, output, buf, stride=0, bellDelay=0
 export function unlockAudio(){
   if(!window.AudioContext||ctx)return
   ctx=new AudioContext()
   output=ctx.createGain()
-  output.gain.value=.45
+  output.gain.value=muted?0:.45
   output.connect(ctx.destination)
+  motor=createMotor(ctx,output)
   buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
   const data=buf.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
 }
 export function mute(value){
+  muted=value
   if(ctx)output.gain.setTargetAtTime(value?0:.45,ctx.currentTime,.015)
 }
 function note(freq,delay,duration,gain,noise=false){
@@ -53,4 +58,11 @@ export function footsteps(dt,metres,position,tram){
       note(1316,start,.84,.065)
     }
   }
+}
+export function engine(car,player,time,paused,{weather,radio}){
+  if(!motor)return
+  const {x,z}=player
+  const river=clamp((x-177)/36,0,1)
+  const park=clamp((Math.min(x-77,z-49,237-x,245-z))/32,0,1)
+  motor.update({...car,x,z,time,river,park,weather,radio,cobbles:isCobbled(x,z),paused})
 }
