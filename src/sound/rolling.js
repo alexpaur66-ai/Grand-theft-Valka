@@ -67,7 +67,7 @@ export function rolling(deck, output) {
     const shoulder = Math.tanh(lateral * .075)
     glide(body.gain, inside ? .74 : 1, t, .056)
     glide(seams.gain, cobbles ? .124 * volume : 0, t, .079, .0005)
-    if (cobbles) glide(wheels.playbackRate, max(.095, abs(speed) * .1), t, .05, .005)
+    if (cobbles) glide(wheels.playbackRate, max(.095, abs(speed) * .1) * (state.sourcePitch ?? 1), t, .05, .005)
     for (const i of [0, 1]) {
       const load = 1 + (i ? -1 : 1) * shoulder * .38
       glide(dry[i].hz, 91 + 89 * speedRatio, t, .098, 1)

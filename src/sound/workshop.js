@@ -16,8 +16,8 @@ function roomSounds(ctx) {
   const rate = 16000
   const room = ctx.createBuffer(1, rate*29, rate)
   const track = room.getChannelData(0)
-  const spanner = strike(ctx, .63, [[525,.32,.085], [1007,.18,.095],
-    [1355,.28,.059], [2179,.34,.048], [3760,.16,.01]])
+  const spanner = strike(ctx, .63, [[413,.18,.043], [525,.26,.064], [1007,.18,.092],
+    [1355,.27,.057], [1597,.24,.039], [2179,.34,.048], [3760,.16,.01]])
   const cabinet = strike(ctx, .44, [[84,.67,.068],[141,.31,.053],[236,.36,.043],[810,.19,.021]])
   const tool = sample(ctx, .42, t => {
     const air = .41*rnd() * exp(-8*t)
@@ -32,6 +32,7 @@ function roomSounds(ctx) {
     }
   }
   hit(spanner, 3.74, .53, .84)
+  hit(tool, 3.74, .46, 1.24)
   hit(spanner, 3.86, .31, 1.065)
   hit(tool, 9.48, .62, .74)
   hit(tool, 10.061, .69, .87)
@@ -55,13 +56,13 @@ export function workshop(ctx, output, white, t) {
     voice.start(t)
     return voice
   }
-  const lamps = gain(ctx, pan(ctx,bus,.194), .036)
+  const lamps = gain(ctx, pan(ctx,bus,.194), .031)
   loop(kit.fan).connect(lamps)
   // Traffic through the high windows, and occasional sounds from
   // another bay, softened by the distance and the workshop walls.
-  const lane = gain(ctx,pan(ctx,bus,-.58),.12)
+  const lane = gain(ctx,pan(ctx,bus,-.58),.095)
   filter(ctx,loop(white,.614),'lowpass',364,-2).connect(lane)
-  const tools = gain(ctx,pan(ctx,bus,.518),.091)
+  const tools = gain(ctx,pan(ctx,bus,.518),.079)
   filter(ctx,loop(kit.room),'lowpass',2510,-3).connect(tools)
   const echo = ctx.createDelay(.13)
   echo.delayTime.value = .071

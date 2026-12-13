@@ -10,9 +10,13 @@ Run without arguments for the checks. Export examples:
     python scripts/audio-check.py --trace frames.json --music silver --output /tmp/film.wav
 
 A trace is a JSON array with one plain Vehicle state per frame. Use x and z
-for the listener position, including on foot. Optional fields are heading
-(camera yaw, clockwise from north), weather (0–2), inside, radio, paused, horn,
-time, metres walked, tram ({x,z,speed,dwell}), traffic (array of the same),
+for the player's position, including on foot. For an external replay keep
+the GT at its real x,z and add camera={x,y,z,heading} in metres and radians,
+clockwise from north. Each vehicle then pans, falls off and shifts pitch
+relative to the moving camera. Leave camera out for the normal drive.
+Optional fields are heading (camera yaw), weather (0–2), inside, radio,
+nextRadioTrack (true for one frame), paused, horn, workshop, time, metres
+walked, tram ({x,z,speed,dwell}), traffic (array of the same),
 rival (a second Vehicle state with active=true during a River Duel), cue
 (e.g. "shutter", "pickup", "red", "green", "race-win" or an array of notes), and theme
 ("title", "epilogue" or null to leave the menu with a fade). For an edited

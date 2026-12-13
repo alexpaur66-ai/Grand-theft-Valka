@@ -145,6 +145,57 @@ async function checkRace(checks) {
   checks.push('Rival distance, side, cabin level and switching out of River Duel passed')
 }
 
+// A 22 m/s pass shifts the strongest firing frequencies by about 6%.
+// Analyze what came out of the graph as well as testing the input ratio.
+function passageEnergy(tape, t, hz) {
+  const n = Math.round(tape.sampleRate * .38), a = Math.round(tape.sampleRate*t)
+  const left = tape.getChannelData(0), right = tape.getChannelData(1)
+  let real = 0, imaginary = 0
+  for (let i = 0; i < n; i++) {
+    const x = (left[a+i] + right[a+i]) * (1-Math.cos(2*Math.PI*i/n))
+    const phase = 2*Math.PI*hz*i/tape.sampleRate
+    real += x*Math.cos(phase)
+    imaginary += x*Math.sin(phase)
+  }
+  return real*real + imaginary*imaginary
+}
+
+async function checkReplay(checks) {
+  const ctx = new OfflineAudioContext(2, 24000*22, 24000)
+  const mix = createMotor(ctx, ctx.destination)
+  mix.setMix({ ambientVolume: 0 }, 0)
+  for (let i = 0; i < 22*30; i++) {
+    const t = i/30
+    const x = 90+(t%7-3.5)*22
+    const rival = { active: t >= 7 && t < 14, x, z: 78, rpm: 4200, throttle: .87, speed: 22 }
+    const camera = { x: 90, y: t >= 16 ? 36 : 1.72, z: 82, heading: 0 }
+    if (t === 18) mix.setMix({ ambientVolume: 1 }, t)
+    if (t === 20) mix.setMix({ ambientVolume: 0 }, t)
+    if (t === 21) mix.setMix({ ambientVolume: 1 }, t)
+    mix.setWorkshop(t >= 18 && t < 21,t)
+    mix.update({
+      x: t < 14 ? x : 90, z: rival.active ? -102 : 78,
+      active: true, rpm: 3600, throttle: .86, speed: 22, paused: t >= 18, camera, rival
+    }, t)
+  }
+  const tape = await ctx.startRendering()
+  mix.stop()
+  for (const [start,hz] of [[0,240],[7,280]]) {
+    const approach = start+2.41, leave = start+4.16
+    const left = stats(tape,approach,approach+.38), right = stats(tape,leave,leave+.38)
+    check(left.l > 5*left.r && right.r > 5*right.l, 'A replay car failed to cross in stereo')
+    const high = hz*1.066, low = hz*.941
+    check(passageEnergy(tape,approach,high) > 4*passageEnergy(tape,approach,low) &&
+      passageEnergy(tape,leave,low) > 4*passageEnergy(tape,leave,high), 'Missing replay Doppler at ' + start)
+  }
+  check(stats(tape,14.5,15.9).rms > 2.5*stats(tape,16.5,17.9).rms, 'Crane height did not soften the GT')
+  const workshop = stats(tape,18.77,19.9)
+  check(workshop.rms > .004 && workshop.rms < .017, 'Unexpected workshop level')
+  check(stats(tape,20.05,21).peak < 1e-6 && stats(tape,21.4,22).peak < 1e-6,
+    'Workshop leaked through the atmosphere slider or continued after closing')
+  checks.push('Two trackside passes, crane height, room tone and workshop exit passed')
+}
+
 async function checkProjector(checks) {
   // Compare a complete show to one skipped just before the second slide.
   const ctx = new OfflineAudioContext(2, 24000 * 29, 24000)
@@ -293,6 +344,7 @@ export async function render({ frames, fps, song, music }) {
     await checkControls(checks)
     await checkDoors(checks)
     await checkRace(checks)
+    await checkReplay(checks)
     await checkProjector(checks)
     await checkTheme(checks)
     await checkRadio(checks)

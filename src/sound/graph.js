@@ -35,7 +35,7 @@ export function prepareSamples() {
 export function spatial(listener, x, z, spread = 2) {
   const heading = listener.heading ?? 0
   const dx = x - listener.x, dz = z - listener.z
-  const distance = Math.hypot(dx, dz)
+  const distance = listener.altitude ? Math.hypot(dx,dz,listener.altitude) : Math.hypot(dx,dz)
   const side = dx * Math.cos(heading) + dz * Math.sin(heading)
   return { distance, bearing: .95 * side / Math.hypot(distance, spread) }
 }

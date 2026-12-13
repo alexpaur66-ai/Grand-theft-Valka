@@ -93,14 +93,15 @@ export function footsteps(dt, metres, position, tram) {
 
 export function engine(car, player, time, paused, { weather, radio }, listener = {}) {
   if (!motor) return
-  const { inside, heading = car.heading, tram = streetcar, solids, horn, rival } = listener
+  const { inside, heading = car.heading, tram = streetcar, solids, horn, rival, camera } = listener
   if (solids !== lastSolids) {
     traffic = solids?.filter(box => box.traffic) ?? []
     lastSolids = solids
   }
+  const source = camera && car.active ? car : player
   motor.update({
-    ...car, x: player.x, z: player.z, heading, time, dt: stepTime, metres: stepDistance,
-    inside, tram, traffic, weather, radio, paused, horn, rival
+    ...car, x: source.x, z: source.z, heading, time, dt: stepTime, metres: stepDistance,
+    inside, tram, traffic, weather, radio, paused, horn, rival, camera
   })
   stepDistance = stepTime = 0
 }

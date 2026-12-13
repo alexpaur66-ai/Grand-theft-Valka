@@ -8,6 +8,7 @@ import { ambience } from './sound/ambience.js'
 import { foley } from './sound/foley.js'
 import { createTheme } from './sound/theme.js'
 import { workshop } from './sound/workshop.js'
+import { replayMix } from './sound/replay.js'
 
 // Keep the normal range linear. Only simultaneous transients above −5 dB
 // use the rounded shoulder, leaving headroom for phone and video codecs.
@@ -47,11 +48,12 @@ export function createMotor(ctx, output) {
   const glass = filter(ctx, null, 'lowpass', 11500, -2)
   glass.connect(world)
   const dash = gain(ctx, stereo, 3.04)
-  const combustion = powertrain(deck, power)
-  const tires = rolling(deck, power)
+  const replay = replayMix(ctx, power)
+  const combustion = powertrain(deck, replay.feed)
+  const tires = rolling(deck, replay.feed)
   const surroundings = ambience(deck, glass)
   const traffic = transit(deck, glass)
-  const effects = foley(deck, power, world, master)
+  const effects = foley(deck, replay.feed, world, master)
   let radio, rival, closeWorkshop, stopped = false, previousTime, silent = true
 
   function setMix(settings, t = ctx.currentTime) {
@@ -90,7 +92,7 @@ export function createMotor(ctx, output) {
 
   function update(input, t = ctx.currentTime) {
     if (stopped || theme.active() || closeWorkshop) return
-    const { active, inside, paused, x = 0, z = 0, time = t } = input
+    const { active, paused, time = t } = input
     if (!!paused !== silent) {
       silent = !!paused
       fade(play.gain, silent ? 0 : 1, t, silent ? .006 : .079)
@@ -98,34 +100,39 @@ export function createMotor(ctx, output) {
     const tuned = !!(input.radio && active && !silent)
     if (tuned && !radio) radio = createRadio(ctx, dash)
     radio?.update(tuned, t)
-    const dt = input.dt ?? t - (previousTime ?? t)
+    const dt = input.dt || t - (previousTime ?? t)
     previousTime = t
     if (silent) return
 
-    const river = input.river ?? unit((x - 177) / 36)
-    const park = input.park ?? unit(Math.min(x - 91, z - 63, 227 - x, 229 - z) / 34)
-    const cobbles = input.cobbles ?? isCobbled(x,z)
-    const state = { ...input, x, z, time, dt, river, park, cobbles }
+    const state = { ...input, x: input.x ?? 0, z: input.z ?? 0, time, dt }
+    const listener = replay.listen(state, t)
+    const { x, z, inside } = listener
+    const river = listener.river = input.river ?? unit((x - 177) / 36)
+    const park = listener.park = input.park ?? unit(Math.min(x - 91, z - 63, 227 - x, 229 - z) / 34)
+    state.cobbles = input.cobbles ?? isCobbled(state.x, state.z)
+    state.sourcePitch = listener.sourcePitch ?? 1
+    state.inside = inside
     const openness = Math.max(park, river)
     const street = unit((16 - Math.abs(x)) / 9) * unit((76 - Math.abs(z)) / 14)
     const echo = (.215 + .141 * street) * (1 - .86 * openness)
 
     glide(stone.level, echo * (inside ? .49 : 1), t, .19, .002)
     glide(glass.frequency, inside ? 1540 : 11500, t, .043)
-    glide(world.gain, (tuned ? .79 : 1) * (inside ? .69 : 1), t, .13)
+    const elevation = listener.altitude ? 1 / (1 + listener.altitude/59) : 1
+    glide(world.gain, (tuned ? .79 : 1) * (inside ? .69 : elevation), t, .13, .0005)
     glide(power.gain, tuned ? .82 : 1, t, .09)
     glide(dash.gain, inside ? 3.36 : 3.04, t, .095)
     combustion(state, t)
     if (state.rival?.active) {
       rival ??= opponent(deck, power, t)
-      rival.update(state, t)
+      rival.update(listener, t)
     } else if (rival) {
       rival.stop(t)
       rival = null
     }
     tires(state, t)
-    surroundings(state, t)
-    traffic(state, t)
+    surroundings(listener, t)
+    traffic(listener, t)
     effects.update(state, t)
   }
 

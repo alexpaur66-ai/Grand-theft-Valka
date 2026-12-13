@@ -118,19 +118,22 @@ export function opponent(deck, output, start) {
     const { rival, dt, x, z, inside, weather } = state
     const { x: rx, z: rz, heading = 0, speed = 0, rpm = 950, slip = 0, shifting = 0 } = rival
     const point = spatial(state, rx, rz, 2.4)
-    const closing = doppler(lastDistance, point.distance, dt)
+    const closing = state.cameraCut ? 1 : doppler(lastDistance, point.distance, dt)
     lastDistance = point.distance
-    const level = unit((82 - point.distance) / 32) / (1 + (point.distance / 11.4) ** 1.54)
+    const level = state.camera
+      ? unit((124 - point.distance) / 54) / (1 + (point.distance / 14.3) ** 1.46)
+      : unit((82 - point.distance) / 32) / (1 + (point.distance / 11.4) ** 1.54)
     const behind = ((rx - x) * sin(heading) - (rz - z) * Math.cos(heading)) / max(1, point.distance)
     const rev = unit((rpm - 950) / 5200)
     const rate = min(7100, max(670, rpm)) / referenceRpm * closing
     const clutch = 1 - .53 * unit(shifting / .081)
     const load = unit(rival.throttle ?? 0) * clutch
-    glide(speaker.pan, point.bearing, t, .034, .003)
-    glide(distance.gain, (inside ? .68 : 1.14) * level, t, .054, .001)
+    glide(speaker.pan, point.bearing, t, state.cameraCut ? .012 : .034, .003)
+    glide(distance.gain, (inside ? .68 : 1.14) * level, t, state.cameraCut ? .016 : .054, .001)
     glide(exhaust.playbackRate, rate, t, .023, .001)
     glide(cam.playbackRate, rate, t, .023, .001)
-    glide(body.frequency, (1670 + 1810*load + 730*rev) * (inside ? .5 : 1), t, .049, 8)
+    const airLoss = state.camera ? .53 + .47*Math.sqrt(level) : 1
+    glide(body.frequency, (1670 + 1810*load + 730*rev) * (inside ? .5 : airLoss), t, .049, 8)
     glide(pipeLevel.gain, (.077 + .123*load + .05*rev) * clutch * (1 + .21*behind), t, .032, .001)
     glide(heads.gain, (.059 + .126*load + .074*rev) * clutch * (1 - .16*behind), t, .036, .001)
     glide(spray.frequency, 456 + 429*rev + 571*slip, t, .071, 6)
@@ -213,7 +216,8 @@ export function powertrain(deck, output) {
     const coast = unit(abs(speed) / 14) * (1 - load)
     const pulse = idle * (1 + .41*sin(time * 7.4) + .29*sin(time * 19.2))
     const flutter = .009 * sin(time * 17) + .013 * sin(time * 6.7) + .005 * sin(time * 31)
-    const rate = max(540, min(7400, rpm)) / referenceRpm
+    const pitch = state.sourcePitch ?? 1
+    const rate = pitch * max(540, min(7400, rpm)) / referenceRpm
       * (.65 + .35 * windup + flutter * (1 - .9 * rev))
     glide(crank.playbackRate, rate, t, .025)
     glide(cam.playbackRate, rate, t, .025)
@@ -225,7 +229,7 @@ export function powertrain(deck, output) {
     glide(breath.hz, 365 + 670 * rev + 230 * load, t, .066, 3)
     glide(breath.level, .017 + .066 * rev + .117 * load, t, .045, .001)
     const mesh = abs(speed) * (gear < 0 ? 110 : 28)
-    glide(gearWhine.frequency, 89 + mesh, t, .041, 1)
+    glide(gearWhine.frequency, (89 + mesh)*pitch, t, .041, 1)
     glide(whine.gain, unit(abs(speed) / 4) * (gear < 0 ? .022 : .0025), t, .052, .0001)
     glide(shaft.hz, 153 + mesh * 1.37, t, .06, 3)
     glide(shaft.level, unit(abs(speed) / 13) * (inside ? .108 : .043), t, .065, .001)
