@@ -6,6 +6,7 @@ exercises the real simulation but cannot measure frame pacing or GPU cost.
 """
 import argparse
 import base64
+import json
 from pathlib import Path
 import shutil
 from struct import unpack
@@ -66,22 +67,23 @@ def choose(page, mode):
     tick(page)
 
 
-def drive(page, trial=False, parking=False):
+def drive(page, trial=False, parking=False, photo=False):
     page.keyboard.down('w')
     for _ in range(75):
-        event = page.evaluate("""([trial,parking])=>{
+        event = page.evaluate("""([trial,parking,photo])=>{
           const el=s=>document.querySelector(s)
           for(let n=0;n<12;n++){
             if(!el('#result').hidden)return 'finish'
+            if(photo&&!el('#readyPhoto').hidden)return 'stop'
             if(!el('#turnKey').hidden&&parseFloat(el('#next').textContent)<=27)
               return el('#turnKey').textContent.toLowerCase()
             const metres=parseFloat(el('#objective').textContent.split('·').pop())
-            if(!trial&&el('#next').textContent==='Brake'&&metres<=(parking?1:5))return 'stop'
-            if(!trial&&!el('#actions').hidden&&el('#action b').textContent!=='Get out')return 'stop'
+            if(!trial&&!photo&&el('#next').textContent==='Brake'&&metres<=(parking?1:5))return 'stop'
+            if(!trial&&!photo&&!el('#actions').hidden&&el('#action b').textContent!=='Get out')return 'stop'
             progress(1,200)
           }
           return ''
-        }""", [trial, parking])
+        }""", [trial, parking, photo])
         if event in ('a', 'd'):
             page.keyboard.press(event)
             tick(page, 1, 100)
@@ -89,7 +91,7 @@ def drive(page, trial=False, parking=False):
             page.keyboard.up('w')
             if event == 'stop':
                 page.keyboard.down('s')
-                tick(page, 2, 200)
+                tick(page, 4 if photo else 2, 190 if photo else 200)
                 page.keyboard.up('s')
                 tick(page)
             assert trial == (event == 'finish')
@@ -241,6 +243,89 @@ def album(page):
     page.keyboard.press('i')
     assert page.is_hidden('#frameStats')
     print('City album, postcard, enter and exit, cockpit, weather and rear view passed', flush=True)
+
+
+def collection(page):
+    """Drive the full photo tour, print five postcards, then transfer to an empty profile."""
+    choose(page, 'free')
+    key = page.keyboard.press
+    views = ['Clock tower', 'Fotografie', 'Stone bridge', 'Twin spires', 'Kampa pavilion']
+    for i, view in enumerate(views):
+        key('m')
+        click(page, f'#destinations button:nth-child({i+1})')
+        tick(page)
+        if i == 4:
+            drive(page, parking=True)
+            assert 'pavilion' in text(page, '#action b')
+            key('e')
+            tick(page)
+            page.keyboard.down('Shift')
+            hold(page, 'w', 5.55)
+            page.keyboard.up('Shift')
+            tick(page)
+        elif i:
+            drive(page, photo=True)
+        assert page.is_visible('#readyPhoto'), view
+        if i:
+            key('t')
+            tick(page)
+        key('h')
+        tick(page, draw=True)
+        assert text(page, '#frameTip strong') == 'In frame', view
+        key('Enter')
+        tick(page)
+        assert text(page, '#counter') == f'{i+1} / 5'
+    assert page.evaluate("localStorage['gtv.kampa']") == 'true'
+    key('m')
+    with page.expect_download() as dl:
+        click(page, '#printAlbum')
+    sheet = dl.value.path().read_bytes()
+    assert unpack('>2I', sheet[16:24]) == (1920, 1064)
+    click(page, '#openGallery')
+    cards = set()
+    for i, view in enumerate(views):
+        if i:
+            key('ArrowRight')
+        page.wait_for_selector('#postcard', state='visible')
+        assert text(page, '#postcardName') == view
+        with page.expect_download() as dl:
+            click(page, '#postcardSave')
+        card = dl.value.path().read_bytes()
+        assert unpack('>2I', card[16:24]) == (1500, 1000)
+        cards.add(card)
+    assert len(cards) == 5
+    click(page, '#postcardVisit')
+    tick(page)
+    assert 'Fotografie' in text(page, '#objective')
+    key('p')
+    click(page, '#savesTab')
+    with page.expect_download() as dl:
+        click(page, '#export')
+    profile = dl.value.path().read_bytes()
+    photos = [v for k, v in json.loads(profile)['state'].items() if k.startswith('view.')]
+    assert len(set(photos)) == 5
+    # This page owns a fresh, isolated Playwright context.
+    page.evaluate('localStorage.clear()')
+    page.reload(wait_until='load')
+    page.wait_for_selector('#load', state='detached')
+    page.evaluate('document.fonts.ready')
+    key('Enter')
+    tick(page)
+    key('p')
+    click(page, '#savesTab')
+    page.set_input_files('#importInput', dict(name='album.json', mimeType='application/json', buffer=profile))
+    page.wait_for_function("!document.querySelector('#confirmRestore').hidden", polling=100)
+    click(page, '#replaceSave')
+    key('Enter')
+    tick(page)
+    choose(page, 'free')
+    key('m')
+    assert '5 / 5' in text(page, '#assignment')
+    assert page.evaluate("localStorage['gtv.kampa']") == 'true'
+    with page.expect_download() as dl:
+        click(page, '#printAlbum')
+    assert sheet == dl.value.path().read_bytes()
+    print('Five-stop drive, gallery, five postcards and identical album after transfer passed.', flush=True)
 
 
 def park(page):
@@ -692,7 +777,7 @@ def run():
     parser.add_argument('file', type=Path, default=DEFAULT, nargs='?')
     parser.add_argument('--chromium', default=shutil.which('chromium'))
     parser.add_argument('--case', choices=['all', 'kampa', 'direct', 'circuit', 'album', 'park', 'return',
-                        'duel', 'silver', 'saves', 'studio', 'family', 'adaptive'], default='all')
+                        'duel', 'silver', 'saves', 'studio', 'family', 'adaptive', 'collection'], default='all')
     parser.add_argument('--screens', type=Path, help='Save the final frame of each case')
     args = parser.parse_args()
     if not args.file.is_file():
@@ -702,7 +787,7 @@ def run():
     cases = {'kampa': lambda p: story(p, True), 'direct': lambda p: story(p, False),
              'circuit': circuit, 'album': album, 'park': park, 'return': return_visit,
              'duel': duel, 'silver': silver, 'saves': saves, 'studio': studio, 'family': family,
-             'adaptive': adaptive}
+             'adaptive': adaptive, 'collection': collection}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium,
                                     args=['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])
