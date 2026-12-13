@@ -193,8 +193,7 @@ def album(page):
     assert page.is_visible('#dial')
     for _ in range(3):
         page.keyboard.press('c')
-    for _ in range(2):
-        page.keyboard.press('t')
+    page.keyboard.press('t')
     tick(page, draw=True)
     assert page.is_hidden('#dial')
     assert page.get_attribute('body', 'data-weather') == '2'
@@ -258,12 +257,13 @@ def return_visit(page):
 
     page.reload(wait_until='load')
     page.evaluate('document.fonts.ready')
+    key('Enter')
     tick(page, 1, 1000 / 60, True)
     key('p')
     assert text(page, '#quality') == 'Low'
     assert text(page, '#finishName') == 'Lagoon'
     assert page.get_attribute('#sound', 'aria-pressed') == 'false'
-    assert page.get_attribute('body', 'data-weather') == '1'
+    assert page.get_attribute('body', 'data-weather') == '2'
     click(page, '[data-mode=free]')
     tick(page)
     key('m')
@@ -323,6 +323,8 @@ def run():
             page.add_init_script(CLOCK)
             page.goto(URL, wait_until='load')
             page.evaluate('document.fonts.ready')
+            assert page.is_visible('#title')
+            page.keyboard.press('Enter')
             tick(page, 1, 1000 / 60, True)
             assert not errors, errors
             try:

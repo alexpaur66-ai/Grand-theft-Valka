@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 242" fill-rule="evenodd">
+  <title>Prague Drive</title>
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffdc68"/>
+      <stop offset="1" stop-color="#ff9529"/>
+    </linearGradient>
+    <path id="R" d="M0 0H54L69 15V49L58 60L71 96H44L34 64H26V96H0ZM26 21V45H41L44 42V24L41 21Z"/>
+    <path id="E" d="M0 0H65V21H26V37H59V57H26V75H65V96H0Z"/>
+  </defs>
+  <g transform="translate(48 1) skewX(-11)" fill="#fff6de">
+    <g>
+      <path d="M0 0H54L69 15V54L55 68H26V96H0ZM26 21V47H41L44 44V24L41 21Z"/>
+      <use href="#R" x="76"/>
+      <path transform="translate(150)" d="M0 96L19 0H58L77 96H50L48 80H28L26 96ZM31 60H45L39 21H37Z"/>
+      <path transform="translate(233)" d="M0 15L15 0H55L70 15V33H44V24L41 21H29L26 24V72L29 75H42L45 72V59H34V41H70V82L56 96H14L0 82Z"/>
+      <path transform="translate(312)" d="M0 0H26V72L29 75H41L44 72V0H70V82L56 96H14L0 82Z"/>
+      <use href="#E" x="391"/>
+    </g>
+    <g transform="translate(0 104) scale(1.335 1.146)" fill="url(#gold)">
+      <path d="M0 0H54L70 16V80L54 96H0ZM26 21V75H39L44 70V26L39 21Z"/>
+      <use href="#R" x="78"/>
+      <path transform="translate(157)" d="M0 0H27V96H0Z"/>
+      <path transform="translate(190)" d="M0 0H28L39 72H40L51 0H78L58 96H20Z"/>
+      <use href="#E" x="276.5"/>
+    </g>
+    <path d="M0 220H456V229H0Z" fill="#fd7426"/>
+    <path d="M0 233H456V239H0Z" fill="#eb4234"/>
+  </g>
+</svg>

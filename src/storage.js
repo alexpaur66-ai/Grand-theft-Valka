@@ -36,7 +36,7 @@ export function preferences(){
   const s=read('settings',{})
   return {
     ...volumeSettings(s),
-    weather:[0,1,2].includes(s.weather)?s.weather:0,
+    weather:[0,1,2].includes(s.weather)?s.weather:s.weather===undefined?1:0,
     radio:s.radio===true,sound:s.sound!==false,assist:s.assist!==false,fx:s.fx!==false,
     paint:paints[s.paint]&&Number.isInteger(s.paint)?s.paint:0,
     quality:qualities.includes(s.quality)?s.quality:qualities[0]

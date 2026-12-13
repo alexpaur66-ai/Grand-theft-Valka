@@ -1,6 +1,7 @@
 import { createFrameStats } from './frame-stats.js'
 import { liveries } from './liveries.js'
 import './style.css'
+import { createTitle } from './title.js'
 import { Album, views, framing, createLens, photoCopy, download } from './album.js'
 import { parkBarriers } from './park-walk.js'
 import { crossingBlocked } from './walk.js'
@@ -50,7 +51,7 @@ const controls=createControls(camera,canvas,barriers,{
 })
 const assist=new TurnAssist()
 const settings=preferences()
-let journey,mode='play',time=0,travelled=0,previous,ghost=null,split='',splitUntil=0
+let journey,mode='title',titleTime=0,time=0,travelled=0,previous,ghost=null,split='',splitUntil=0
 const previousTime=read('fastest',null)
 let best=Number.isFinite(previousTime)&&previousTime>0&&previousTime<=30?previousTime:Infinity
 let record=lapRecord()
@@ -78,6 +79,12 @@ const state=()=>{
   }
 }
 
+const opening=createTitle({
+  settings,start:newJourney,weather:cycleWeather,
+  enableSound(){
+    if(!settings.sound)$('#sound').click()
+  }
+})
 function settingsUI(persist=true){
   for(const key of ['assist','fx','sound','radio']){
     const el=$('#'+key)
@@ -548,6 +555,13 @@ function simulate(dt){
   if(journey.race&&record&&journey.started)ghost=ghostAt(record.trace,journey.elapsed,ghost?.index)||null
 }
 function sceneFrame(dt){
+  if(mode==='title'){
+    titleTime+=dt
+    opening.position(camera,titleTime)
+    world.draw(titleTime,car)
+    if(settings.fx)hud.lighting(camera)
+    return
+  }
   const photo=mode==='photo'
   if(photo&&lens.free)lens.position(camera,car)
   else if(car.active&&(photo||!dt))chase.frame(dt,car,controls.command(),photo)
@@ -557,6 +571,7 @@ function sceneFrame(dt){
   cockpit(current.inside,car,settings.weather,time,{radio:settings.radio,sound:settings.sound})
   coupe.root.visible=!current.inside
   markers.update(current,photo)
+  if(current.inside)cockpit.rearView?.(world.renderer,world.scene,car,time,settings.quality)
   world.draw(time,actor())
   if(photo)compose()
   if(mode==='play')hud.render(current)
@@ -572,7 +587,7 @@ function frame(now){
       sceneFrame(dt)
       stats.frame(now)
     }
-  }else if(mode==='photo')sceneFrame(dt)
+  }else if(mode==='photo'||mode==='title')sceneFrame(dt)
   requestAnimationFrame(frame)
 }
 world.setQuality(settings.quality.toLowerCase())
@@ -583,6 +598,13 @@ prepareAudio()
 mute(!settings.sound,settings)
 settingsUI(false)
 changeLighting()
-newJourney()
+journey=new Journey('story')
+controls.setActive(false)
+world.advance(0,0,car,car,false)
+filmBoxes(journey,car)
+cockpit(false,car,settings.weather,0)
+markers.update(state(),true)
+opening.show()
+sceneFrame(0)
 requestAnimationFrame(frame)
 $('#load').remove()

@@ -1,0 +1,82 @@
+/* Opening credits, lettered for this game. The background is the live street. */
+#title{
+  --margin:clamp(34px,6.1vw,160px);
+  --paper:#fff6de;
+  --em:clamp(15px,min(2.15vw,3.98vh),40px);
+  position:fixed;inset:0;color:var(--paper);
+  background:linear-gradient(90deg,rgba(8,15,20,.87),rgba(8,14,20,.66) 21%,rgba(13,16,19,.25) 45%,transparent 64%),
+    linear-gradient(0deg,#070e15b3,transparent 23%,transparent 77%,#100e0b3d);
+  text-shadow:0 2px 6px #0006;
+  isolation:isolate;
+}
+#title button{border-radius:0;text-shadow:inherit;background:none}
+#brand{width:min(32vw,57vh);position:absolute;left:var(--margin);top:15.5%;pointer-events:none}
+#brand img{display:block;width:100%;height:auto;filter:drop-shadow(0 5px 0 #190d0b85) drop-shadow(0 4px 14px #0002)}
+.production{
+  display:flex;align-items:center;gap:.8em;margin:0 0 .76em 9.5%;text-transform:uppercase;
+  font:700 calc(.62 * var(--em))/1 var(--font);letter-spacing:.27em;white-space:nowrap
+}
+.production i{
+  height:.82em;width:2.08em;transform:skewX(-11deg);
+  background:linear-gradient(90deg,#ff5330 26%,transparent 26% 37%,#ff9022 37% 63%,transparent 63% 74%,#ffcd49 74%)
+}
+#choice{
+  position:absolute;display:flex;flex-direction:column;align-items:flex-start;
+  top:calc(18% + min(19.2vw,34.2vh));left:var(--margin);
+  gap:max(3px,.41vh);font:600 var(--em)/1 var(--font)
+}
+#choice button{
+  display:flex;position:relative;align-items:center;gap:.65em;padding:.33em .67em .4em 1.15em;
+  font:inherit;text-transform:uppercase;letter-spacing:.035em;text-align:left;
+  color:#faf6e9e3;isolation:isolate
+}
+#choice button span{min-width:5.25em;white-space:nowrap}
+#choice strong{font:600 .58em/1 Barlow,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;display:none}
+#choice button:focus-visible{outline:none}
+#choice .selected:focus-visible::before{outline:2px solid #fff4d4;outline-offset:3px}
+#choice .selected{color:#121616;text-shadow:none;font-weight:700}
+#choice .selected strong{display:block}
+#choice .selected::before{content:"";position:absolute;inset:0 -.4em 0 -.28em;z-index:-1;background:linear-gradient(104deg,#ffcb4b,#ffaf3e);transform:skewX(-11deg)}
+#choice .selected::after{content:"";position:absolute;left:.32em;top:50%;border-style:solid;border-width:.205em 0 .205em .3em;border-color:transparent transparent transparent currentColor;translate:0 -51%}
+#titleSettings{display:flex;align-items:center;gap:clamp(7px,1vw,22px);position:absolute;top:5%;right:4%}
+#titleSettings button{
+  font:600 clamp(13px,1.05vw,19px) Barlow,sans-serif;
+  display:flex;gap:.65em;align-items:center;background:#101817a8;border:1px solid #fff3;
+  padding:.64em .9em;backdrop-filter:blur(8px);border-radius:3px
+}
+#titleSettings button:is(:hover,[aria-pressed=true]){color:#ffd05a;background:#0b1417e0}
+#titleSettings svg{height:1.28em;width:1.28em}
+#title kbd{font-size:.96em;color:inherit;border-color:currentColor;padding:2px 5px}
+#titleFooter{display:flex;align-items:center;justify-content:space-between;position:absolute;bottom:6%;left:var(--margin);right:4.2%;
+  font:600 clamp(13px,1.1vw,21px)/1 Barlow,sans-serif}
+.introKeys,.location{display:flex;align-items:center;gap:.5em}
+#titleFooter kbd:first-child{margin-right:-.2em}
+#titleFooter kbd:last-child{margin-left:1.25em}
+.location{font:600 1.03em var(--font);letter-spacing:.2em;text-transform:uppercase}
+.location i{width:.32em;height:.32em;background:#ffc259;rotate:45deg;margin:0 .24em 0 .12em}
+.location svg{height:1.2em;width:1.2em;color:#ffc259}
+@media(min-aspect-ratio:23/10){#title{--margin:9.5vw}}
+@media(max-height:500px){
+  #title{--margin:6vw;--em:4.2vh}
+  #brand{width:min(32vw,57vh);top:10%}
+  #choice{top:calc(15% + min(18.9vw,33.4vh))}
+  #titleFooter{bottom:4%;font-size:11px}
+  #titleSettings button{font-size:12px;padding:7px 10px}
+}
+@media(max-aspect-ratio:6/5) and (min-height:500px){
+  #title{--margin:7vw;--em:min(4vw,3.8vh);background:linear-gradient(180deg,#0d1016a8,transparent 40%,transparent 51%,#06090ed1 89%)}
+  #brand{width:min(53vw,40vh);top:11.5%}
+  #choice{top:auto;bottom:11%;gap:3px}
+  #titleSettings{top:3%;gap:10px}
+}
+@media(max-aspect-ratio:4/5) and (min-height:500px){
+  #title{--em:clamp(18px,3.1vh,5.9vw)}
+  #brand{width:min(72vw,39vh);top:11.5%}
+  #choice{bottom:7%}
+  #title kbd,#titleFooter{display:none}
+  #titleSettings{right:var(--margin)}
+}
+@media(pointer:coarse){
+  #title kbd,.introKeys{display:none}
+  #titleFooter{justify-content:flex-end}
+}
