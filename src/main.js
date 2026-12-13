@@ -93,7 +93,10 @@ function readProfile(){
 readProfile()
 let previousView=0,immobile=0,rescuePrompt=false,turnHelp=false
 const actor=()=>car.active?car:camera.position
-const listener=(horn=false)=>({rival:duel.rival.active?duel.rival:null,inside:inside(),heading:-camera.rotation.y,tram,solids,horn})
+const listener=(horn=false)=>({
+  rival:duel.rival.active?duel.rival:null,raceDay:journey.mode==='trial'||journey.duel,
+  inside:inside(),heading:-camera.rotation.y,tram,solids,horn
+})
 const paused=createPause(world,settings,unlocked,sceneFrame)
 const stereo=createStereo(settings,()=>{
   paused.update()

@@ -31,7 +31,7 @@ export function createReplay({film,world,duel,settings,beforeRender,finish}){
   function mix(frame,dt){
     footsteps(dt,0,frame.car,frame.tram)
     engine(frame.car,frame.car,frame.time,held,settings,{
-      heading:-camera.rotation.y,tram:frame.tram,rival:frame.rival,solids:world.solids,
+      heading:-camera.rotation.y,tram:frame.tram,rival:frame.rival,solids:world.solids,raceDay:true,
       camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z,heading:-camera.rotation.y}
     })
   }
