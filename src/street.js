@@ -1,10 +1,13 @@
 import * as THREE from 'three'
+import { footings } from './paving-fixtures.js'
+import { pavingRandom, tileTexture } from './paving-materials.js'
+import { streetSign, crossingSign } from './street-signs.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-const iron = 0x2c3030
-const edge = 0x55514b
+const iron = 0x343936
+const edge = 0x655f56
 const brass = 0xb79057
-const black = 0x171c1e
+const black = 0x222629
 
 // Camera layer 1 adds a small halo around each light source. Keep the opaque
 // lamps on layer 0 so their geometry and shadows stay the same either way.
@@ -36,54 +39,52 @@ export function addHalo(group,material,x,y,z,size) {
   group.add(sprite)
 }
 
-function streetSign() {
-  const c = document.createElement('canvas')
-  c.width = 768
-  c.height = 256
-  const p = c.getContext('2d')
-  p.fillStyle = '#99261e'
-  p.fillRect(0,0,c.width,c.height)
-  p.fillStyle = p.strokeStyle = '#fff9e6'
-  p.lineWidth = 6
-  p.strokeRect(12,12,744,232)
-  p.lineWidth = 2
-  p.strokeRect(23,23,722,210)
-  p.textAlign = 'center'
-  p.font = 'bold 88px serif'
-  p.fillText('KARMELITSKÁ',384,132,664)
-  p.font = 'bold 42px serif'
-  p.fillText('MALÁ STRANA  •  PRAHA 1',384,202)
-  for(const x of [38,730]) for(const y of [40,216]) {
-    p.fillStyle = '#5c4a3e'
-    p.beginPath()
-    p.arc(x,y,6,0,Math.PI*2)
-    p.fill()
+// A single lit pane, repeated around a lens. Dust collects in the lower
+// frame and its exposed edge catches a thin glint. The later frosted bowls
+// have pressed ribs, while the older gaslights have clear glass.
+function lens(frosted) {
+  const rand = pavingRandom(frosted ? 761 : 200)
+  const w = 96, h = 144, pixels = new Uint8ClampedArray(w*h*4)
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+    const p=(x+y*w)*4, v=(y+.5)/h
+    const edge=Math.min(x,w-1-x)
+    const dirt=(rand()+rand()-1)*(1+Math.exp(-v*8)*3)
+    const rim=Math.max(0,1-Math.min(edge,y,h-1-y)*.15)
+    const rib=frosted ? 6*Math.sin(x*Math.PI/6) : 0
+    const shine=Math.max(0,1-Math.abs(x-12+v*5)*.24)
+    const value=(frosted?243:186)+dirt*12+rib-rim*39+shine*52
+    pixels[p]=value+7
+    pixels[p+1]=value+3
+    pixels[p+2]=value-4
+    pixels[p+3]=frosted ? 255 : 93+dirt*22+rim*100+shine*121
   }
-  const map = new THREE.CanvasTexture(c)
-  map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 8
+  const map=tileTexture(pixels,w,h,true)
+  map.repeat.x=frosted?8:6
   return map
 }
 
-export function buildStreet(scene,solids) {
-  const group = new THREE.Group()
-  group.name = 'Street lamps, enamel plaques and catenary'
-  scene.add(group)
-  const metal = new THREE.MeshStandardMaterial({vertexColors:true,metalness:.28,roughness:.43})
-  const glass = new THREE.MeshPhongMaterial({
-    color:0xffe6be,transparent:true,opacity:.26,shininess:30,depthWrite:false
-  })
-  const mantle = new THREE.MeshBasicMaterial({color:0xffedbf,toneMapped:false})
-  const plaque = new THREE.MeshStandardMaterial({map:streetSign(),roughness:.41})
-
+function casting(group) {
   // Make a single mesh per repeated casting, then place identical copies by matrix.
   let parts = []
   function piece(geo,tint,x=0,y=0,z=0) {
-    const g = geo.index ? geo.toNonIndexed() : geo
+    const g = geo
     g.deleteAttribute('uv')
-    const rgb = new Float32Array(g.attributes.position.count * 3)
+    const {position, normal} = g.attributes
+    if (!g.index) g.setIndex(Array.from({length:position.count}, (_,i) => i))
+    const rgb = new Float32Array(position.count * 3)
     const col = new THREE.Color(tint)
-    for (let i=0;i<rgb.length;i+=3) col.toArray(rgb,i)
+    // Worn enamel brightens along the rims. The lower faces stay cool
+    // and sooty even in soft light; avoid a uniformly black silhouette.
+    for (let i=0; i<position.count; i++) {
+      const px=position.getX(i)+x, py=position.getY(i)+y, pz=position.getZ(i)+z
+      const rim = Math.max(0,normal.getY(i))
+      const age = Math.sin(91*px+6*py+21*pz)*.12 + Math.sin(29*py-58*pz)*.07
+      const light = 1.12 + age + .38 * normal.getY(i)
+      const glint = rim * rim * .041
+      rgb[3*i] = col.r * light + glint
+      rgb[3*i+1] = col.g * light + .88 * glint
+      rgb[3*i+2] = col.b * light + .68 * glint
+    }
     g.setAttribute('color',new THREE.BufferAttribute(rgb,3))
     parts.push(g.translate(x,y,z))
   }
@@ -99,12 +100,13 @@ export function buildStreet(scene,solids) {
     mesh.castShadow = shadow
     mesh.receiveShadow = shadow
     group.add(mesh)
+    return mesh
   }
   // [elevation, radius] points trace the section of a cast iron post.
-  function turned(tint,profile,n=10){
+  function turned(tint,profile,n=8){
     piece(new THREE.LatheGeometry(profile.map(([y,r])=>new THREE.Vector2(r,y)),n),tint)
   }
-  function rod(a,b,r,tint=iron,n=5) {
+  function rod(a,b,r,tint=iron,n=4) {
     const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b)
     const g = new THREE.CylinderGeometry(r,r,from.distanceTo(to),n,1,true)
     const mid = from.clone().lerp(to,.5)
@@ -112,8 +114,24 @@ export function buildStreet(scene,solids) {
       new THREE.Vector3(0,1,0),to.sub(from).normalize()))
     piece(g,tint,mid.x,mid.y,mid.z)
   }
+  return {piece, bake, place, turned, rod}
+}
 
+export function buildStreet(scene,solids) {
+  const group = new THREE.Group()
+  group.name = 'Street lamps, enamel plaques and catenary'
+  scene.add(group)
+  const metal = new THREE.MeshStandardMaterial({vertexColors:true,metalness:.28,roughness:.43})
+  const glass = new THREE.MeshPhongMaterial({
+    map:lens(false),color:0xffe9ca,transparent:true,opacity:.61,shininess:68,depthWrite:false
+  })
+  const mantle = new THREE.MeshBasicMaterial({color:0xffedbf,toneMapped:false})
+  const plaque = new THREE.MeshStandardMaterial({map:streetSign(),roughness:.31,metalness:.1})
+
+  const {piece, bake, place, turned, rod} = casting(group)
+  const mantleHeight=.37
   const posts=[], lanterns=[], bollards=[], brackets=[], plaques=[]
+  const wallLamps = group.userData.wallLamps = []
   for(const side of [-1,1]) {
     const x=5.35*side
     for(const z of [-59,-43,-26,-9,8,24,41,58]) {
@@ -129,6 +147,7 @@ export function buildStreet(scene,solids) {
     for(const z of wallLights) {
       brackets.push([8.4*side,3.39,z,side===1 ? Math.PI : 0])
       lanterns.push([7.48*side,3.39,z])
+      wallLamps.push({ x: 7.48 * side, z, lamp: 3.39 + mantleHeight })
     }
     const signZ = side===-1 ? [-63.42,7.89,37.75] : [-63.62,-27.89,50.32]
     for(const z of signZ) plaques.push([8.344*side,3.966,z,-side*Math.PI/2])
@@ -138,14 +157,14 @@ export function buildStreet(scene,solids) {
     [0,.163],[.067,.163],[.084,.13],[.146,.126],[.184,.114],[.235,.108],
     [.784,.094],[.795,.104],[.844,.104],[.87,.078],[.94,.063],[1.04,.061],
     [1.078,.075],[1.126,.062],[3.16,.038],[3.21,.055],[3.25,.049],[3.31,.062],[3.39,.075]
-  ],12)
-  for(let i=0;i<10;i++) {
-    const a=2*Math.PI*i/10
+  ],10)
+  for(let i=0;i<8;i++) {
+    const a=2*Math.PI*i/8
     rod([.105*Math.sin(a),.214,.105*Math.cos(a)],[.093*Math.sin(a),.788,.093*Math.cos(a)],.009,edge)
   }
-  turned(brass,[[.8,.106],[.815,.106]])
+  turned(brass,[[.8,.108],[.821,.108]],10)
   turned(edge,[[3.266,.049],[3.307,.09],[3.33,.092],[3.38,.059]])
-  place(bake(),metal,posts)
+  place(bake(),metal,posts).name = 'Gaslight · cast columns'
 
   turned(iron,[
     [0,.088],[.036,.088],[.048,.076],[.19,.069],[.204,.075],[.221,.063],
@@ -154,14 +173,17 @@ export function buildStreet(scene,solids) {
   ])
   turned(brass,[[.702,.064],[.716,.064]])
   turned(edge,[[.201,.077],[.208,.077]])
-  place(bake(),metal,bollards)
+  place(bake(),metal,bollards).name = 'Karmelitská · bollards'
+  footings(group, [...posts.map(([x,,z]) => [x, z, .71]), ...bollards.map(([x,,z]) => [x, z, .52])])
 
   // A six-sided lantern with a ventilated hood, gas mantle and crown finial.
   turned(iron,[[-.033,.059],[.02,.08],[.046,.071],[.108,.049],[.17,.029],[.235,.029]])
   turned(black,[[.187,0],[.187,.182],[.211,.191],[.228,.157]],6)
-  turned(iron,[[.787,0],[.787,.306],[.816,.31],[.953,.119],[.978,.096]],6)
+  turned(brass,[[.228,.054],[.246,.056],[.278,.037]],6)
+  turned(0xaf9e7a,[[.772,0],[.786,.246]],6)
+  turned(iron,[[.783,.239],[.787,.306],[.816,.31],[.974,.107]],6)
   turned(edge,[[.812,.314],[.831,.312],[.838,.273]],6)
-  turned(black,[[.928,.157],[.953,.136],[.97,.112],[1.03,.099],[1.053,.124],[1.109,.031],[1.173,.011],[1.19,0]],6)
+  turned(black,[[.94,.152],[.97,.112],[1.03,.099],[1.053,.124],[1.109,.031],[1.19,0]],6)
   turned(brass,[[1.093,.036],[1.119,.035],[1.134,.024]])
   for(let i=0;i<6;i++) {
     const a=Math.PI*i/3
@@ -171,11 +193,10 @@ export function buildStreet(scene,solids) {
     rod(v(.306,.82),v(.123,.963),.01,edge)
     piece(new THREE.OctahedronGeometry(.028),iron,...v(.302,.848))
   }
-  place(bake(),metal,lanterns)
+  place(bake(),metal,lanterns).name = 'Gaslight · lanterns'
   place(new THREE.CylinderGeometry(.276,.159,.568,6,1,true).translate(0,.505,0),glass,lanterns,false)
-  place(new THREE.SphereGeometry(.055,8,6).scale(1,1.88,1).translate(0,.339,0),mantle,lanterns,false)
-  const glow = warmHaloMaterial(.63)
-  for (const [x,y,z] of lanterns) addHalo(group,glow,x,y+.368,z,1.22)
+  place(new THREE.SphereGeometry(.055,6,4).scale(1,1.88,1).translate(0,mantleHeight,0),mantle,lanterns,false).name = 'Gaslight · mantles'
+  // Glare is batched for both freestanding and bracket lamps in weather.js.
 
   // Wall mounted scroll brackets. Local +X faces out into the street.
   piece(new THREE.BoxGeometry(.185,.53,.105),black,.078,-.163,0)
@@ -183,17 +204,17 @@ export function buildStreet(scene,solids) {
   const curve = new THREE.CatmullRomCurve3([
     [.139,-.358],[.326,-.332],[.456,-.266],[.632,-.114],[.759,-.05],[.91,0]
   ].map(([x,y])=>new THREE.Vector3(x,y,0)))
-  piece(new THREE.TubeGeometry(curve,10,.021,5,false),iron)
+  piece(new THREE.TubeGeometry(curve,7,.021,4,false),iron)
   for(const [x,y,r] of [[.301,-.161,.133],[.494,-.092,.07],[.616,-.049,.03]]){
-    piece(new THREE.TorusGeometry(r,.013,5,14),iron,x,y,0)
+    piece(new THREE.TorusGeometry(r,.013,4,10),iron,x,y,0)
     piece(new THREE.OctahedronGeometry(r*.39),edge,x,y,0)
     rod([x-r,y,0],[x+r,y,0],.009)
     rod([x,y-r,0],[x,y+r,0],.009)
   }
-  place(bake(),metal,brackets)
+  place(bake(),metal,brackets,false).name = 'Gaslight · brackets'
   piece(new THREE.BoxGeometry(1.084,.369,.062),0x6a2a19,0,0,-.034)
-  place(bake(),metal,plaques)
-  place(new THREE.PlaneGeometry(1.08,.36),plaque,plaques)
+  place(bake(),metal,plaques,false)
+  place(new THREE.PlaneGeometry(1.08,.36),plaque,plaques,false)
 
   // Keep the contact wire level at the tram shoe. Side cables sag and rise
   // into wall-mounted anchors, with ceramic insulators either side of the clamp.
@@ -207,8 +228,51 @@ export function buildStreet(scene,solids) {
       rod(pt(.295),pt(.337),.038,iron)
       for(let j=0;j<4;j++) rod(pt(.30+j*.009),pt(.304+j*.009),.057,0x815b42)
       piece(new THREE.BoxGeometry(.356,.232,.169),iron,(reach-.03)*side,6.295,z)
-      piece(new THREE.TorusGeometry(.087,.018,5,10),edge,(reach-.239)*side,6.29,z)
+      piece(new THREE.TorusGeometry(.087,.018,4,8),edge,(reach-.239)*side,6.29,z)
     }
   }
-  place(bake(),metal,[[0,0,0]],false)
+  place(bake(),metal,[[0,0,0]],false).name = 'Tram · wires and ceramic insulators'
+}
+
+// The wider boulevards have later electric lamps. Keep the frosted bowls
+// separate from the metal to avoid sending the luminous glass to the shadow map.
+export function avenueLamps(scene,bases,signs) {
+  const {bake, place, turned, rod} = casting(scene)
+  const metal = new THREE.MeshStandardMaterial({vertexColors:true,metalness:.31,roughness:.48})
+  const glass = new THREE.MeshBasicMaterial({map:lens(true),vertexColors:true,toneMapped:false})
+  const positions = bases.map(([x,z]) => [x,0,z])
+  turned(iron,[
+    [.14,.158],[.22,.16],[.27,.123],[.74,.116],[.79,.139],[.835,.136],
+    [.91,.075],[4.12,.048],[4.24,.104],[4.27,.091],[4.36,.184],[4.39,.18]
+  ])
+  turned(brass,[[.80,.14],[.817,.14]])
+  turned(0x384442,[
+    [4.946,.22],[4.946,.331],[4.99,.324],[5.104,.068],[5.17,.055],[5.196,0]
+  ])
+  for (const sign of [-1,1]) {
+    rod([sign*.171,4.36,0],[sign*.302,4.985,0],.014)
+    rod([0,4.36,sign*.171],[0,4.985,sign*.302],.014)
+  }
+  place(bake(),metal,positions).name = 'District · electric lamp standards'
+  const profile = [[4.37,.153,0xb07c49],[4.43,.178,0xfacb77],
+    [4.66,.225,0xffefd0],[4.91,.276,0xffda8c],[4.95,.265,0xc8893f]]
+  const bowl = new THREE.LatheGeometry(profile.map(([y,r])=>new THREE.Vector2(r,y)),8)
+  const colors = new Float32Array(bowl.attributes.position.count * 3)
+  for(let i=0;i<colors.length/3;i++) {
+    new THREE.Color(profile[i%profile.length][2]).toArray(colors,i*3)
+  }
+  bowl.setAttribute('color',new THREE.BufferAttribute(colors,3))
+  place(bowl,glass,positions,false).name = 'District · frosted glass'
+  footings(scene,bases)
+
+  const plate = new THREE.BoxGeometry(.61,.61,.039)
+  const {position, normal, uv} = plate.attributes
+  for(let i=0;i<position.count;i++) {
+    // Only the face towards the approaching traffic bears the symbol.
+    const u = uv.getX(i)
+    uv.setX(i,(normal.getZ(i)>.99 ? .003 : .503) + u*.494)
+  }
+  const enamel = new THREE.MeshStandardMaterial({map:crossingSign(),metalness:.14,roughness:.37})
+  plate.translate(0,0,.076)
+  place(plate,enamel,signs,false).name = 'District · pedestrian crossing signs'
 }
