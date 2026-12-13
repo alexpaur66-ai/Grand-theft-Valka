@@ -14,7 +14,8 @@ import { Vehicle, exitSpot, footprint, roadReset, startPose } from './driving.js
 import { TurnAssist } from './assist.js'
 import { distance, headingTo, walls, inBox, walkLimits, planRoute } from './city.js'
 import { Journey, stops, directions, modes, stopped, formatTime, medal, ghostAt } from './journey.js'
-import { unlockAudio, footsteps, cue, mute, engine } from './audio.js'
+import { prepareAudio, radioNow, unlockAudio, footsteps, cue, mute, engine } from './audio.js'
+import { createStereo } from './stereo.js'
 import { $, all, createHud, pressed } from './hud.js'
 import { save, read, lapRecord, paints, qualities, skies, preferences } from './storage.js'
 
@@ -61,7 +62,11 @@ const canUse=i=>!paints[i][2]||unlocked[paints[i][2]]
 if(!canUse(settings.paint))settings.paint=0
 let previousView=0,immobile=0,rescuePrompt=false,turnHelp=false
 const actor=()=>car.active?car:camera.position
-const listener=()=>({inside:inside(),heading:-camera.rotation.y,tram,solids})
+const listener=(horn=false)=>({inside:inside(),heading:-camera.rotation.y,tram,solids,horn})
+const stereo=createStereo(settings,()=>{
+  mute(!settings.sound,settings)
+  save('settings',settings)
+})
 const message=(text,seconds)=>hud.notify(text,time,seconds)
 const state=()=>{
   const nav=directions(journey,car,actor())
@@ -126,9 +131,12 @@ for(const key of ['assist','fx','sound','radio']){
   $('#'+key).onclick=()=>{
     settings[key]=!settings[key]
     if(key==='assist')assist.reset()
-    if(key==='sound')mute(!settings.sound)
+    if(key==='sound')mute(!settings.sound,settings)
     if(key==='radio'&&mode==='play'){
-      message(settings.radio?(settings.sound?'Valka Radio · On':'Radio on · Sound muted'):'Valka Radio · Off',1.8)
+      const audible=settings.sound&&settings.masterVolume&&settings.musicVolume
+      if(!settings.radio)message('Valka Radio · Off',1.8)
+      else if(!audible)message('Radio on · Sound muted',1.8)
+      else if(!car.active)message('Radio ready when you get in the GT',1.8)
     }
     if(key==='fx'){
       changeLighting()
@@ -154,6 +162,8 @@ $('#quality').onclick=()=>{
 }
 function selectScreen(next){
   stats.reset()
+  if(mode==='play'&&(next==='menu'||next==='atlas'))cue('pause')
+  if((mode==='menu'||mode==='atlas')&&next==='play')cue('resume')
   mode=next
   const overlay=!['play','photo'].includes(mode)
   $('#modal').hidden=!overlay
@@ -251,7 +261,7 @@ function interact(shortcut=false){
       journey.collect(car,shortcut!==true)
       car.park()
       switchToCar()
-      cue([440,660])
+      cue('pickup')
       travelled=8
       message(atQuay&&!shortcut?'One more roll at the park gates':journey.secondRoll?'Both rolls collected · Back to Fotografie':'Film collected · Back to Fotografie')
       return
@@ -268,7 +278,7 @@ function interact(shortcut=false){
   }
   if(journey.handoff(actor())){
     if(journey.stage==='delivery'){
-      cue([440,660])
+      cue('pickup')
       controls.startWalking(camera.position,0)
       hud.clear()
     }else results()
@@ -296,7 +306,7 @@ function results(){
     $('#award').hidden=false
   }
   if(lost){
-    cue([294,220])
+    cue('lost')
     $('#result h2').textContent='Café closed'
     $('#result p').textContent='You still have the negatives. Try the final run again from Fotografie. Cross behind the tram when it’s clear and sprint along the right pavement.'
     $('#stats').textContent='30 seconds · No need to repeat the drive'
@@ -312,7 +322,7 @@ function results(){
     $('#result p').textContent=(pb?'New personal best. You can chase this run next time.':'Personal best  '+formatTime(record.time))+
       (journey.penalty?'   Recovery penalty  +'+journey.penalty+' s':'')
     $('#stats').textContent='Gold 1:08   ·   Silver 1:22   ·   Bronze 1:45'
-    cue([392,494,587,784])
+    cue('win')
   }else{
     const t=journey.mission.elapsed
     best=Math.min(t,best)
@@ -332,7 +342,7 @@ function results(){
       'Valka hangs your wife’s three photographs in the café window. The detour to Kampa saved the last two frames.':
       'Valka hangs your wife’s tram photograph in the café window. The rest of the series is still at Kampa.'
     $('#stats').textContent='Final run  '+t.toFixed(2)+' s    ·    Best  '+best.toFixed(2)+' s'
-    cue([392,494,587,784])
+    cue('win')
   }
   selectScreen('result')
 }
@@ -427,7 +437,7 @@ function takePhoto(){
   sceneFrame(0)
   if(!framing(camera,actor(),view).ready)return
   const stored=album.capture(view,canvas,settings.fx)
-  cue([659,880])
+  cue('shutter')
   journey.setPin(null)
   assist.reset()
   photoMode()
@@ -439,6 +449,7 @@ function takePhoto(){
 function saveShot(){
   if(mode!=='photo')return
   sceneFrame(0)
+  cue('shutter')
   download(photoCopy(canvas,settings.fx),'Valka-Prague-'+Date.now())
 }
 for(const btn of all('[data-mode]'))btn.onclick=()=>newJourney(btn.dataset.mode)
@@ -461,6 +472,7 @@ canvas.addEventListener('wheel',e=>{
 },{passive:false})
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
+  if(e.target.matches?.('input,textarea,[contenteditable=true]'))return
   if(e.code==='KeyH'&&mode!=='result')return photoMode()
   if(e.code==='KeyM')return mapView()
   if(mode==='photo'){
@@ -518,10 +530,11 @@ function simulate(dt){
   world.advance(time,dt,actor(),car,!journey.race)
   if(car.active)chase.frame(dt,car,cmd)
   footsteps(dt,metres,actor(),tram)
-  engine(car,actor(),time,false,settings,listener())
+  engine(car,actor(),time,false,settings,listener(cmd.horn))
+  stereo.update(radioNow(),time)
   const event=journey.tick(dt,actor(),cmd.gas||cmd.stop||Math.abs(car.speed)>.01)
   if(event==='gate'){
-    cue([587,784])
+    cue('gate')
     const old=record?.splits[journey.index-1]
     if(old){
       const diff=journey.elapsed-old
@@ -530,7 +543,7 @@ function simulate(dt){
     }
   }else if(event==='pin'){
     message('Waypoint reached')
-    cue([494,587])
+    cue('pin')
   }
   if(journey.race&&record&&journey.started)ghost=ghostAt(record.trace,journey.elapsed,ghost?.index)||null
 }
@@ -566,6 +579,7 @@ world.setQuality(settings.quality.toLowerCase())
 world.setWeather(settings.weather)
 coupe.setColor(...paints[settings.paint].slice(1))
 markers.exhibitionSize(exhibition)
+prepareAudio()
 mute(!settings.sound,settings)
 settingsUI(false)
 changeLighting()

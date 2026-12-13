@@ -70,3 +70,17 @@ test('driving retains a quick turn tap for one update, then clears keyboard stat
   assert.equal(controls.update(.15),0)
   assert.equal(camera.position.z,39)
 })
+
+test('horn catches one tap, holds a note and releases on pause', t => {
+  const {controls,press}=setup(t)
+  controls.setDriving(true)
+  press('KeyG')
+  window.dispatchEvent(Object.assign(new Event('keyup'),{code:'KeyG'}))
+  assert.equal(controls.command().horn,true)
+  assert.equal(controls.command(true).horn,true)
+  assert.equal(controls.command(true).horn,false)
+  press('KeyG')
+  for(let i=0;i<5;i++)assert.equal(controls.command(true).horn,true)
+  controls.setActive(false)
+  assert.equal(controls.command().horn,false)
+})

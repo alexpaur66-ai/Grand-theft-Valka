@@ -51,7 +51,7 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
   const keys = new Set()
   const position = camera.position
   const { ring, knob } = createStick()
-  let active = true, driving=false, tappedSteer=0
+  let active = true, driving=false, tappedSteer=0, tappedHorn=false
   let yaw, pitch, vx, vz, stride, height
   let look, stick
   let stickX = 0, stickY = 0
@@ -72,6 +72,7 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
     keys.clear()
     touchKeys.clear()
     tappedSteer=0
+    tappedHorn=false
     vx = vz = 0
     if (stick) release(stick.id)
     if (look) release(look.id)
@@ -95,9 +96,11 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
     if(!driving)return
     if(code==='KeyA'||code==='ArrowLeft')tappedSteer=-1
     if(code==='KeyD'||code==='ArrowRight')tappedSteer=1
+    if(code==='KeyG')tappedHorn=true
   }
   window.addEventListener('keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches?.('input,textarea,[contenteditable=true]')) return
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.target.matches?.('input,textarea,[contenteditable=true]') && e.code!=='Escape' && e.code!=='KeyP') return
     if (e.code === 'Space' && e.target.closest?.('button')) return
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     if (e.repeat) return
@@ -183,14 +186,15 @@ export function createControls(camera, canvas, solids, { interact, pause, restar
   }
   function command(consume=false){
     // Retain a quick tap between animation frames until the simulation sees it.
-    const queued=tappedSteer
-    if(consume)tappedSteer=0
+    const queued=tappedSteer, horn=tappedHorn||pressed('KeyG')
+    if(consume){tappedSteer=0;tappedHorn=false}
     return {
       gas: +(pressed('KeyW')||pressed('ArrowUp')),
       stop: +(pressed('KeyS')||pressed('ArrowDown')),
       steer: +(pressed('KeyD')||pressed('ArrowRight')) - (pressed('KeyA')||pressed('ArrowLeft')) || queued,
       handbrake: pressed('Space'),
       rear: pressed('KeyB'),
+      horn,
       looking: !!look
     }
   }

@@ -23,6 +23,11 @@
   <div id="sun"></div><canvas id="grain" width="480" height="320"></canvas>
   <div class="vignette"></div>
   <main id="hud">
+    <aside id="programme" class="glass" hidden aria-live="polite">
+      <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="3.5"/>
+        <path d="M7 16a9 9 0 0 1 9-9m9 9a9 9 0 0 1-9 9"/></svg>
+      <div><small>Valka Radio</small><strong></strong></div><i></i>
+    </aside>
     <header>
       <section class="quest glass">
         <div class="eyeline"><svg><use id="modeIcon" href="#camera"/></svg><small id="chapter">Story drive</small><span id="counter"></span></div>
@@ -96,6 +101,7 @@
           <div class="setting"><span>Cinematic light</span><button id="fx"></button></div>
           <div class="setting"><span>Sound</span><button id="sound"></button></div>
           <div class="setting"><span>Valka Radio</span><button id="radio"></button></div>
+          <details id="mixPanel"><summary>Audio levels</summary><div id="mixer"></div></details>
           <div class="setting"><span>Weather</span><button id="weather"></button></div>
           <div class="setting"><span>Graphics</span><button id="quality"></button></div>
         </section>
@@ -110,7 +116,7 @@
             <kbd>M H</kbd><span>Map · Photo mode</span>
             <kbd>X R</kbd><span>Recover car · Restart</span>
             <kbd>F T</kbd><span>Lighting · Change weather</span>
-            <kbd>V</kbd><span>Toggle car radio</span>
+            <kbd>V G</kbd><span>Car radio · Horn</span>
             <kbd>I</kbd><span>Show frame statistics</span>
             <kbd>P</kbd><span>Pause and options</span>
             <kbd>Shift</kbd><span>Sprint on foot · Drag to look</span>

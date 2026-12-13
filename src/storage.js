@@ -22,9 +22,20 @@ export const paints=[
 ]
 export const skies=['Sunset','After rain','Night rain']
 export const qualities=['High','Medium','Low']
+export const mixChannels=[
+  ['masterVolume','Master'],['engineVolume','Engine & tires'],
+  ['ambientVolume','City & weather'],['musicVolume','Music']
+]
+export function volumeSettings(source){
+  return Object.fromEntries(mixChannels.map(([key])=>{
+    const level=source?.[key]
+    return [key,Number.isFinite(level)?Math.max(0,Math.min(1,level)):1]
+  }))
+}
 export function preferences(){
   const s=read('settings',{})
   return {
+    ...volumeSettings(s),
     weather:[0,1,2].includes(s.weather)?s.weather:0,
     radio:s.radio===true,sound:s.sound!==false,assist:s.assist!==false,fx:s.fx!==false,
     paint:paints[s.paint]&&Number.isInteger(s.paint)?s.paint:0,
