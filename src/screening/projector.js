@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Batch, landscapeTexture } from '../landscape.js'
-import { heading, onStand } from './layout.js'
+import { heading, onStand, screen } from './layout.js'
 
 const { PI,cos,sin }=Math
 const black=0x1e2526,petrol=0x314b48,silver=0xafa998,ivory=0xded1ad,brass=0xc99c54
@@ -40,18 +40,36 @@ function badges(p) {
     p.fillStyle='#736d5f'
     p.fillRect(434,210+i*18,322,2)
   }
+  p.fillStyle='#213831'
+  p.fillRect(0,512,768,256)
+  p.strokeStyle='#cfa975'
+  p.lineWidth=4
+  p.strokeRect(12,524,744,232)
+  text('#f1d8a6','bold 69px Georgia, serif','K A M P A',384,629,532)
+  text('#efc899','bold 34px Georgia, serif','VEČER DIAPOZITIVŮ',384,698,569)
+  for(const s of [-1,1]) {
+    p.beginPath()
+    p.moveTo(384+s*294,618)
+    p.lineTo(384+s*318,641)
+    p.lineTo(384+s*294,664)
+    p.stroke()
+  }
 }
 
-function label(batch,rect,u,y,v,w,h,yaw,pitch=0) {
+function glyph(rect) {
   const shape=new T.PlaneGeometry()
   const uv=shape.attributes.uv
   const [x0,y0,width,height]=rect
   for(let i=0;i<4;i++) {
     const x=(x0+1+uv.getX(i)*(width-2))/768
-    const z=1-(y0+1+(1-uv.getY(i))*(height-2))/512
+    const z=1-(y0+1+(1-uv.getY(i))*(height-2))/768
     uv.setXY(i,x,z)
   }
-  batch.add(shape,0xffffff,...onStand(u,y,v),w,h,1,heading+yaw,pitch)
+  return shape
+}
+
+function label(batch,rect,u,y,v,w,h,yaw,pitch=0) {
+  batch.add(glyph(rect),0xffffff,...onStand(u,y,v),w,h,1,heading+yaw,pitch)
 }
 
 function faceplate(group,night) {
@@ -60,7 +78,8 @@ function faceplate(group,night) {
   label(art,[0,0,768,192],.179,.197,-.037,.22,.055,PI/2)
   label(art,[422,192,346,320],-.18,.127,-.101,.102,.084,-PI/2)
   label(art,[0,192,422,320],-.258,.014,.026,.172,.122,0,-PI/2)
-  const map=landscapeTexture(768,512,badges)
+  art.add(glyph([0,512,768,256]),0xffffff,screen.x-.187,screen.y,screen.z,1.17,.386,1,-PI/2)
+  const map=landscapeTexture(768,768,badges)
   const material=new T.MeshLambertMaterial({map,emissiveMap:map})
   art.build(group,'Kampa · enamel badge and slide wallet',material,false)
   return ()=>material.emissive.setRGB(.143+night.value*.709,.126+night.value*.364,.078+night.value*.194)
@@ -72,7 +91,7 @@ function slideMounts(group,frame,projection) {
     const angle=heading+(i?.23:-.17)
     const position=onStand(-.257,.019,-.079-i*.079)
     frame.box(i?0xe5dcca:0xe9c69e,...position,.078,.006,.071,angle)
-    const stock=new T.MeshBasicMaterial({map:projection.leader})
+    const stock=projection.frames[i].positive
     const strip=new T.Mesh(new T.PlaneGeometry(.061,.039),stock)
     strip.rotation.set(-PI/2,angle,0,'YXZ')
     strip.position.set(...position)
@@ -82,10 +101,7 @@ function slideMounts(group,frame,projection) {
     views.push(strip)
   }
   return camera=>{
-    for(const [i,strip] of views.entries()) {
-      strip.visible=!camera||strip.position.distanceToSquared(camera.position)<6*6
-      strip.material.map=projection.frames[i].texture??projection.leader
-    }
+    for(const strip of views)strip.visible=!camera||strip.position.distanceToSquared(camera.position)<6*6
   }
 }
 
@@ -116,6 +132,27 @@ function slideChanger(group,frame,material) {
   return travel=>shuttle.position.set(-.189*travel*cos(heading),0,.189*travel*sin(heading))
 }
 
+function focusRing(group,material) {
+  const grip=new Batch()
+  grip.add(barrel,black,0,0,0,.071,.056,.071,0,PI/2)
+  for(let i=0;i<32;i++) {
+    const a=PI*i/16
+    grip.box(i%2?0x343634:0x56574c,.07*sin(a),.07*cos(a),0,.006,.007,.044,0,0,-a)
+  }
+  for(const a of [-1.374,-.589,.981]) {
+    grip.box(ivory,.074*sin(a),.074*cos(a),0,.0036,.003,.037,0,0,-a)
+  }
+  const wheel=grip.build(group,'Kampa · focusing collar',material,false)
+  wheel.position.set(...onStand(0,.202,.304))
+  return ({elapsed,phase,index,camera})=>{
+    const t=phase==='show'?elapsed:3
+    const focus=T.MathUtils.smoothstep(t,.61,1.571)-.183*T.MathUtils.smoothstep(t,1.53,2.1)
+    const adjust=index===1?.37*T.MathUtils.smoothstep(t,14.01,14.48):0
+    wheel.rotation.set(0,heading,focus-adjust,'YXZ')
+    wheel.visible=!camera||camera.position.distanceToSquared(wheel.position)<23*23
+  }
+}
+
 export function mountProjector(group,frame,material,projection) {
   const box=(c,u,y,v,w,h,d,yaw=0)=>frame.box(c,...onStand(u,y,v),w,h,d,heading+yaw)
   const rounded=(c,u,y,v,w,h,d,r)=>frame.add(new RoundedBoxGeometry(w,h,d,1,r),c,...onStand(u,y,v),1,1,1,heading)
@@ -143,17 +180,12 @@ export function mountProjector(group,frame,material,projection) {
   // Focus barrel, engraved grip and optical coating.
   tube(black,.202,.225,.083,.061)
   tube(silver,.202,.267,.069,.056)
-  tube(black,.202,.307,.071,.059)
-  for(let i=0;i<32;i++) {
-    const a=PI*i/16
-    frame.box(i%2?0x343634:0x56574c,...onStand(.07*sin(a),.202+.07*cos(a),.304),
-      .006,.007,.044,heading,0,-a)
-  }
   rim(brass,.202,.277,.071)
   rim(silver,.202,.332,.069)
   tube(black,.202,.344,.064,.021)
   tube(0x2d464e,.202,.357,.051,.009)
-  tube(new T.Color(3.12,2.573,1.694),.202,.361,.042,.004)
+  const glass=new T.SphereGeometry(1,18,6,0,2*PI,0,PI/2)
+  frame.add(glass,new T.Color(3.12,2.573,1.694),...onStand(0,.202,.359),.042,.011,.042,heading,PI/2)
   rim(0x434c4c,.202,.362,.048)
   box(black,-.089,.289,-.09,.042,.012,.092)
   box(0x993627,-.089,.302,-.111,.036,.023,.044)
@@ -162,24 +194,37 @@ export function mountProjector(group,frame,material,projection) {
   frame.add(barrel,silver,...onStand(-.09,.326,.083),.031,.003,.031)
   box(black,-.09,.329,.101,.006,.004,.021)
 
-  // A coiled power lead drops below the back of the stand.
+  // The lead curls over the table edge to a covered floor socket. Keep
+  // the cable inside the legs at ground level, clear of the walking aisle.
   const cable=[onStand(.062,.069,-.188),onStand(.062,.052,-.288),
-    onStand(.068,.008,-.372),onStand(.091,-.08,-.421),onStand(.096,-.59,-.355)]
+    onStand(.068,.008,-.372),onStand(.078,.006,-.416),onStand(.087,-.026,-.435),
+    onStand(.091,-.08,-.421),onStand(.096,-.59,-.355)]
   for(let j=0;j<=16;j++) {
     const a=j*PI/6
     cable.push(onStand(.045+.12*sin(a),-.764+.106*cos(a),-.315+j*.002))
   }
-  cable.push(onStand(-.143,-1.23,-.202),onStand(-.21,-1.386,-.292))
+  cable.push(onStand(-.165,-1.092,-.302),onStand(-.21,-1.321,-.292))
   for(let j=1;j<cable.length;j++)frame.rod(cable[j-1],cable[j],.006,black,1,5)
+  box(0x5d6259,-.21,-1.386,-.292,.126,.024,.12)
+  frame.add(barrel,brass,...onStand(-.21,-1.371,-.292),.043,.006,.043)
+  rounded(black,-.21,-1.348,-.292,.055,.047,.075,.009)
+  frame.rod(onStand(-.21,-1.329,-.292),onStand(-.207,-1.297,-.293),.015,black,.61,7)
 
   box(0x782d22,-.258,.006,-.046,.18,.012,.271)
   frame.rod(onStand(-.309,.021,.134),onStand(-.207,.021,.133),.008,0xb2843c,1,7)
+  frame.rod(onStand(-.207,.021,.133),onStand(-.193,.021,.133),.008,0xc3a57a,.144,7)
+  frame.rod(onStand(-.324,.021,.134),onStand(-.309,.021,.134),.008,0x823b2f,1,7)
+  for(const [color,y,r,h] of [[black,.03,.021,.058],[brass,.036,.022,.028],[black,.063,.023,.009]]) {
+    frame.add(barrel,color,...onStand(-.226,y,.251),r,h,r)
+  }
+  const focus=focusRing(group,material)
   const badge=faceplate(group,projection.uniforms.night)
   const cards=slideMounts(group,frame,projection)
   const feed=slideChanger(group,frame,material)
-  return ({camera},travel)=>{
+  return (state,travel)=>{
     badge()
-    cards(camera)
+    focus(state)
+    cards(state.camera)
     feed(travel)
   }
 }

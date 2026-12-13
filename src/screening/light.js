@@ -51,6 +51,13 @@ const shaft=`
     float path=length(exitPoint-incoming);
     vec3 ray=normalize(exitPoint-cameraPosition);
     float facing=dot(ray,normalize(axis));
+    float scatter=.061+1.113*(1.-abs(facing))+.97*max(0.,-facing);
+    // Head-on, most of the flare belongs to the lit fabric. Keep the
+    // projection legible while the side view retains a visible light shaft.
+    float falloff=1.-.962*smoothstep(.779,.994,q);
+    float veil=smoothstep(.523,.907,facing)*(1.-smoothstep(.064,.418,p));
+    float strength=min(.44,path*scatter*power*(.174+.091*night))*falloff*(1.-.912*veil);
+    if(strength<.001)discard;
 
     vec3 sum=vec3(0.);
     for(int i=0;i<6;i++) {
@@ -61,15 +68,10 @@ const shaft=`
       vec2 uv=offset*vec2(-.5,.5)/mix(start,span,depth)*fit;
       float radius=max(abs(uv.x),abs(uv.y));
       float shape=1.-smoothstep(.41,.5,radius);
-      vec3 beamColor=texture2D(slide,clamp(uv+.5,0.,1.),4.).rgb;
+      vec3 beamColor=textureLod(slide,clamp(uv+.5,0.,1.),4.73).rgb;
       float glow=.34+1.86*pow(1.-depth,2.);
       sum+=(vec3(.32,.213,.09)+beamColor*1.15)*shape*glow;
     }
-    float scatter=.061+.94*(1.-abs(facing))+.94*max(0.,-facing);
-    // Head-on, most of the flare belongs to the lit fabric. Keep the
-    // projection legible while the side view retains a visible light shaft.
-    float falloff=1.-.946*smoothstep(.71,.994,q);
-    float strength=min(.39,path*scatter*power*(.161+.079*night))*falloff;
     gl_FragColor=vec4(sum/steps,strength);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

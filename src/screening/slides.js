@@ -96,11 +96,13 @@ function reflectedLight(image) {
   return Math.min(1,.22+sum/(16*9*196))
 }
 
-function slot() {
+function slot(leader) {
+  const positive=new T.MeshBasicMaterial({map:leader})
   let source=null,image=null,texture=null,brightness=0
   function select(next) {
     if(source===next)return
     if(image)image.onload=image.onerror=null
+    positive.map=leader
     if(texture)texture.dispose()
     image=texture=null
     source=next
@@ -117,6 +119,7 @@ function slot() {
         texture.colorSpace=T.SRGBColorSpace
         texture.anisotropy=4
         texture.needsUpdate=true
+        positive.map=texture
       }
       image=null
     }
@@ -124,6 +127,7 @@ function slot() {
     picture.src=source
   }
   return {
+    positive,
     load(data) {
       // Only accept local JPEGs of the same kind the album can hold.
       const valid=typeof data==='string'&&data.startsWith('data:image/jpeg;base64,')&&data.length<800000
@@ -145,16 +149,22 @@ const clothFragment=`
     vec2 inside=.5-abs(sampleUv-.5);
     float exposed=smoothstep(-.001,.001,min(inside.x,inside.y));
     vec3 picture=texture2D(slide,clamp(sampleUv,.0,1.)).rgb;
+    // The JPEG already passed through the game's film response once.
+    // Hold back midtones on the linen so pale façades and clouds keep
+    // their separation when this scene passes through it a second time.
+    float luma=dot(picture,vec3(.213,.715,.072));
+    float density=.898+luma*(1.36*luma-1.08);
+    picture=max(vec3(.0),mix(vec3(luma),picture,1.075))*density;
     // Gentle field falloff comes from the lamp. The weave belongs to the
     // linen, so its highlights stay in place when a slide is changed.
     vec3 grain=texture2D(patina,vUv*vec2(4.7,2.7)).rgb-.5;
     vec2 d=vUv-.5;
     float vignette=1.-.292*dot(d,d);
     float flicker=1.+.006*sin(clock*41.)+.003*sin(clock*107.);
-    vec3 projection=picture*vec3(1.043,1.015,.95)*vignette*flicker;
+    vec3 projection=picture*vec3(1.032,1.007,.979)*vignette*flicker;
     float edge=1.-smoothstep(.451,.5,max(abs(d.x),abs(d.y)));
-    vec3 linen=vec3(.019,.017,.013)*(1.-night*.62);
-    vec3 spill=vec3(.012,.009,.006)*power*(.35+.65*edge);
+    vec3 linen=vec3(.015,.014,.011)*(1.-night*.65);
+    vec3 spill=vec3(.007,.005,.004)*power*(.35+.65*edge);
     vec3 color=linen+spill+projection*power*exposed;
     color*=1.+dot(grain,vec3(.038,.049,.12));
     gl_FragColor=vec4(color,1.);
@@ -164,7 +174,7 @@ const clothFragment=`
 
 export function mountScreen(group) {
   const leader=landscapeTexture(960,540,titleCard)
-  const frames=[slot(),slot()]
+  const frames=[slot(leader),slot(leader)]
   const bounce={x:screen.x,y:screen.y,z:screen.z,power:0}
   const uniforms={
     slide:{value:leader},patina:{value:patinaMap()},power:{value:0},
@@ -226,5 +236,5 @@ export function mountScreen(group) {
     uniforms.power.value=0
     bounce.power=0
   }
-  return {uniforms,frames,leader,bounce,update,clear}
+  return {uniforms,frames,bounce,update,clear}
 }

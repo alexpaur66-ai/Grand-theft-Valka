@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Batch, landscapeTexture, patinaMap } from '../landscape.js'
 import { chairs, floor, projector, screen } from './layout.js'
 import { mountProjector } from './projector.js'
@@ -18,7 +19,7 @@ function furnitureFinish({clock,night,power}) {
     shader.vertexShader='varying vec3 fixture; varying vec2 grainUv;\n'+shader.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
-        fixture=position;
+        fixture=(modelMatrix*vec4(position,1.)).xyz;
         grainUv=vec2(dot(position.xz,vec2(.78,1.)),abs(normal.y)>.68?position.x:position.y);
       `)
     shader.fragmentShader=`
@@ -30,7 +31,10 @@ function furnitureFinish({clock,night,power}) {
       vec3 c=diffuseColor.rgb;
       if(c.r>2.9) {
         // The lens front fades to blue coated glass behind a closed shutter.
-        outgoingLight=vec3(.044,.109,.137)+c*uPower*(1.71+.017*sin(uClock*41.));
+        float direct=abs(dot(normal,normalize(vViewPosition)));
+        float coating=pow(1.-direct,2.);
+        vec3 glass=vec3(.041,.122,.161)+coating*vec3(.031,.076,.248);
+        outgoingLight=glass+c*uPower*(.189+direct*direct*1.07+.017*sin(uClock*41.));
       } else if(c.r>1.31) {
         outgoingLight=c*(.48+.65*uPower);
       } else {
@@ -80,6 +84,12 @@ function portableScreen(frame,shadow) {
     frame.rod([x-.099,floor+.038,edge],[x-.099,top+.077,edge],.032,steel,1,9)
     frame.rod([x-.099,floor+.073,edge],[x-.099,bottom-.2,edge],.047,black,1,9)
     frame.rod([x-.099,bottom-.263,edge],[x-.099,bottom-.187,edge],.059,brass,1,8)
+    // Tension wires and clips remain visible from the west entrance.
+    frame.rod([x-.13,bottom-.044,edge],[x-.13,top+.044,2*z-edge],.013,steel,1,6)
+    for(const y of [bottom-.037,top+.037]) {
+      frame.box(0x75624a,x-.133,y,edge,.059,.089,.092)
+      frame.add(bead,brass,x-.168,y,edge,.023,.027,.027)
+    }
     frame.box(steel,x-.064,floor+.058,edge,.671,.047,.098)
     for(const dir of [-1,1]) {
       const px=x-.064+dir*.311
@@ -88,6 +98,8 @@ function portableScreen(frame,shadow) {
     }
     shadow(x-.064,edge,.95,.37)
   }
+  frame.box(0x2a403b,x-.143,y,z,.073,.437,1.261)
+  frame.box(brass,x-.181,y,z,.005,.409,1.21)
   frame.box(0xdfceaa,x+.003,top+.108,z,.028,.056,.568)
   frame.box(black,x+.021,top+.108,z,.014,.028,.38)
   shadow(x-.054,z,.817,5.51)
@@ -118,6 +130,27 @@ function foldingChair(frame,shadow,chair,index) {
     frame.box(wood,...at(0,y,v),.485,.09,.028,a,-.499)
     for(const s of [-1,1])frame.add(bead,brass,...at(s*.214,y,v+.018),.012,.013,.008,a)
   }
+  if(chair.style===null&&z<screen.z) {
+    // A leather camera bag left on an empty seat.
+    const leather=0x77412c
+    frame.add(new RoundedBoxGeometry(.346,.218,.193,1,.028),leather,...at(.012,.589,.043),1,1,1,a)
+    frame.add(new RoundedBoxGeometry(.361,.112,.219,1,.024),0x935633,...at(.012,.657,.044),1,1,1,a)
+    for(const s of [-1,1]) {
+      frame.box(0x452a22,...at(.118*s,.648,.148),.043,.121,.023,a)
+      frame.box(brass,...at(.118*s,.606,.161),.052,.036,.014,a)
+      frame.rod(at(.185*s,.608,.042),at(.151*s,.761,-.083),.018,leather,1,5)
+    }
+    frame.rod(at(-.151,.761,-.083),at(.151,.761,-.083),.018,leather,1,5)
+  } else if(chair.style===null) {
+    // Wool folded over the backrest, with a pair of woven yellow stripes.
+    const wool=0x315454
+    frame.box(wool,...at(.036,.716,-.263),.228,.318,.041,a,-.275)
+    frame.box(wool,...at(.036,.813,-.201),.228,.126,.041,a,-.381)
+    frame.box(wool,...at(.036,.87,-.225),.228,.036,.122,a,-.072)
+    for(const y of [.612,.643]) {
+      frame.box(0xcaaa77,...at(.036,y,-.294+(.716-y)*.278),.231,.012,.021,a,-.275)
+    }
+  }
   shadow(x,z,1.064,.987)
 }
 
@@ -139,7 +172,17 @@ function projectionStand(frame,shadow) {
   frame.box(oak,x,top-.026,z,width,.052,depth)
   frame.box(0xab7448,x,top-.006,z,width-.004,.012,depth-.004)
   frame.box(brass,x,top-.043,z,width+.003,.009,depth+.003)
+  // A travel case sits between the folding legs, within the stand footprint.
+  frame.add(new RoundedBoxGeometry(.45,.282,.28,1,.036),0x47372e,x,floor+.151,z)
+  frame.box(0x845d3c,x,floor+.258,z,.46,.019,.287)
+  for(const s of [-1,1]) {
+    frame.box(brass,x+s*.147,floor+.264,z-.142,.036,.048,.009)
+    frame.box(0x302a21,x+s*.147,floor+.148,z+.144,.028,.274,.007)
+  }
+  frame.box(black,x,floor+.336,z,.172,.028,.042)
+  for(const s of [-1,1])frame.box(brass,x+.078*s,floor+.313,z,.023,.067,.039)
   shadow(x,z,1.38,1.14)
+  shadow(x,z,.834,.56)
 }
 
 export function buildFixtures(group,projection) {
