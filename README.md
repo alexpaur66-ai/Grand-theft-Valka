@@ -10,7 +10,9 @@ Prague Drive is a small, self-contained 3D driving game. Its four blocks, nine i
 
 ## Play
 
-Extract either ZIP first. In the complete edition, **Start.html** has the game, film, soundtrack, stills and guide. In both editions, **Prague-Drive.html** starts the game directly. Use a current desktop browser with WebGL 2 and hardware acceleration, a keyboard and a mouse. A key press or click enables browser audio. No account or network connection is needed to play.
+Extract either ZIP first. In the complete edition, **Start.html** has the game, two videos, soundtrack, stills and guide. In both editions, **Prague-Drive.html** starts the game directly. Use a current desktop browser with WebGL 2 and hardware acceleration, a keyboard and a mouse. A key press or click enables browser audio. No account or network connection is needed to play.
+
+Choose **Watch film** for a 61-second tour with the original score. Switch to **First drive** for a continuous 29-second run to the film box, with the turn cues visible and the radio off. Both were captured in the engine on a fixed clock. The tour uses edited camera angles. Playing speed depends on your computer.
 
 - **Story drive** starts *Last Exposure*. Choose it with the arrows and press Enter. Hold **W** and tap **D** once at each of the first two illuminated turn cues. Leave W held if assist yields to traffic. Release W and brake with **S** in the quay ring.
 - **Q** takes one roll straight to Fotografie. **E** adds the stop at the south gate of Kampa. Collect that second roll with E and follow the route to Fotografie. Three prints earn Kampa green.
@@ -62,13 +64,14 @@ Some touch inputs are available. Keyboard and mouse are the primary controls.
 
 Use **Q** while loading or on the title screen to cycle graphics. Low reduces resolution, shadow work and mirror passes. Under **Options**, adaptive resolution can reduce the drawing buffer on slow frames and restore detail when there is headroom. The photo camera retains full resolution. The game pauses if the browser loses its WebGL context. A save export remains available while the picture recovers.
 
-If local HTML is restricted, open a terminal in the extracted game folder and run the command below. On Windows, replace `python3` with `py` if needed.
+If local HTML is restricted, open a terminal in the extracted game folder. On Windows, replace `python3` with `py` if needed.
 
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
+| Download | Command | Local address |
+| --- | --- | --- |
+| Complete edition | `python3 serve.py` | `http://127.0.0.1:8000/` |
+| Game and guide | `python3 -m http.server 8000 --bind 127.0.0.1` | `http://127.0.0.1:8000/Prague-Drive.html` |
 
-Visit `http://127.0.0.1:8000/Prague-Drive.html`. Use `Start.html` at the same address for the complete edition. Stop the server with Ctrl+C.
+Keep the terminal open while playing. Stop the server with Ctrl+C. The complete edition includes an optional local server that supports seeking in songs and videos. If port 8000 is busy, `python3 serve.py --port 0` prints an available address. Returning to the same port each time keeps browser saves together.
 
 ## Development
 

@@ -55,14 +55,29 @@ python3 scripts/edition/album.py "$work/records" "$work/suite.wav" "$work/art/Va
 
 The effects pass sends vehicle, listener, tram, traffic and weather data through the game’s audio engine. The picture edit also needs timed cues for the film handoff, countdown and projector. The final mix uses stereo automation and peak limiting. The encoder adds the transparent title and fades, checks the picture count, audio format and duration, and decodes the finished movie for errors.
 
+## Record First drive
+
+The second video follows the first 369 metres of Story drive from the usual chase camera. It keeps the interface, traffic, turn cues and the choice at the film box on screen. Use a new output folder for each camera build.
+
+```sh
+python3 scripts/reel/first_drive.py "$work/camera/camera.html" "$work/rehearsal" --proof
+python3 scripts/reel/first_drive.py "$work/camera/camera.html" "$work/drive"
+python3 scripts/reel/drive_export.py "$work/drive" "$work/First-drive.mp4"
+```
+
+The rehearsal captures a frame every three seconds. The full take records 24 frames per simulated second at 960 × 540. Both runs use keyboard input, brake at the film box, log the exact input frames in `directions.json` and write a per-frame sound trace in `drive.json`. An interrupted take resumes from the same command with the same camera build. The exporter checks the picture sequence, renders the trace through the game audio engine with the radio off, sets a single gain for the entire take and fades the edges. It then verifies both streams and decodes the movie in full.
+
 ## Assemble the complete edition
 
 ```sh
-python3 scripts/edition/boxset.py "$work/photos" "$work/albums/Valka-Radio-MP3.zip" "$work/Prague-Drive.mp4" --output "$work/edition"
+python3 scripts/edition/boxset.py "$work/photos" "$work/albums/Valka-Radio-MP3.zip" "$work/Prague-Drive.mp4" \
+  --drive "$work/First-drive.mp4" --directions "$work/drive/directions.json" --output "$work/edition"
 python3 -m zipfile -e "$work/edition/Prague-Drive-Complete.zip" "$work/extracted"
 python3 scripts/edition/check_release.py "$work/extracted/Prague-Drive-Complete" --screens "$work/screens"
 ```
 
-The start page uses relative files. It plays the music without a streaming service and draws the waveform from the recording during packaging. The separate FLAC download preserves the masters. The complete bundle carries the MP3 edition to keep its size down.
+The start page uses relative files. It plays the music without a streaming service and draws the waveform from the recording during packaging. The separate FLAC download preserves the masters. The complete bundle carries the MP3 edition to keep its size down. To test the player without writing a ZIP, use `--loose` with an empty output folder. Omitting `--drive` hides the optional second film.
 
-The check opens a temporary loopback server and a fresh Chromium context. It exercises display sizes, all tracks, track endings, audio handoff, image navigation, downloads, the film and a short drive on the natural browser clock. Use `--only player` to retest the extra media or `--only game` to retest the drive. For full keyboard coverage run the scripted cases in the [project README](../../README.md).
+The complete edition includes an optional Python 3 server for browsers that block local HTML. It listens on the loopback interface and serves only the files listed in `scripts/edition/player/serve.py`. Keep that list up to date when changing media filenames. Byte ranges let the browser seek to a video frame or resume a song partway through.
+
+The check opens that server on an available port and a fresh Chromium context. It exercises display sizes, all tracks, track endings, volume handoff, image navigation, downloads, both videos, the synchronized keyboard prompts and a short drive on the natural browser clock. Use `--only player` to retest the extra media or `--only game` to retest the drive. For full keyboard coverage run the scripted cases in the [project README](../../README.md).

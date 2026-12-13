@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d191d">
+<title>Prague Drive · Grand Theft Valka</title>
+<link rel="icon" href="@FAN@">
+<style>
+@FONTS@
+@STYLE@
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.6c0-1.1.9-1.5 1.7-1l12.1 7.3c1 .55 1 1.7 0 2.2L7.7 20.4c-.8.5-1.7.1-1.7-1Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m4 5 12 7L4 19zM17 5h3v14h-3z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></symbol>
+  <symbol id="strip" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 8h4M2 12h4M2 16h4m12-8h4m-4 4h4m-4 4h4"/></symbol>
+  <symbol id="gallery" viewBox="0 0 24 24"><rect x="6" y="3" width="16" height="15" rx="2"/><path d="m6 15 5-5 4 4 3-3 4 4M2 7v13q0 2 2 2h14"/><circle cx="16.5" cy="7" r="1" fill="currentColor"/></symbol>
+  <symbol id="playlist" viewBox="0 0 24 24"><path d="M2 6h18M2 12h13M2 18h9M18 18V9l4 2"/><ellipse cx="16" cy="18" rx="2.3" ry="1.8" fill="currentColor"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 0q3 3 0 6m3-9q6 6 0 12"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 0 6 6m-6 0 6-6"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M8 5h11v11"/></symbol>
+</svg>
+<main>
+  <section id="cover">
+    <img id="street" src="@COVER@" alt="">
+    <header>
+      <div class="credit"><i></i> Grand Theft Valka</div>
+      <nav>
+        <button id="browse"><svg><use href="#gallery"/></svg>Stills</button>
+        <a href="Drivers-Guide.pdf" target="_blank" rel="noopener"><svg><use href="#book"/></svg>Driver’s guide<svg class="tiny"><use href="#external"/></svg></a>
+      </nav>
+    </header>
+    <article>
+      <p id="place">Malá Strana &nbsp; <span>/</span> &nbsp; 1974</p>
+      <h1><img src="@MARK@" alt="Prague Drive"></h1>
+      <p id="story">Take the Vltava GT down to the river. Collect the film and reach Valka before the café closes.</p>
+      <div class="actions">
+        <a class="go" href="Prague-Drive.html"><svg><use href="#play"/></svg>Play game</a>
+        <button id="watch"><svg><use href="#strip"/></svg>Watch film <span>1:01</span></button>
+      </div>
+    </article>
+  </section>
+  <section id="radio" aria-label="Valka Radio music player">
+    <audio id="music" preload="metadata"></audio>
+    <button id="now" aria-haspopup="dialog" title="Choose a track">
+      <img src="Music/Valka-Radio.jpg" alt="Valka Radio">
+      <span><small>Valka Radio</small><strong id="song" aria-live="polite">Blue Hour on Kampa</strong></span>
+    </button>
+    <div id="transport">
+      <button id="previous" aria-label="Previous track"><svg class="flip"><use href="#next"/></svg></button>
+      <button id="spin" aria-label="Play track"><svg><use href="#play"/></svg></button>
+      <button id="nextTrack" aria-label="Next track"><svg><use href="#next"/></svg></button>
+    </div>
+    <div id="timing">
+      <time id="elapsed">0:00</time>
+      <label id="wave">
+        <svg viewBox="0 0 640 60" preserveAspectRatio="none" aria-hidden="true"><path id="backWave"/><path id="frontWave"/></svg>
+        <input id="seek" aria-label="Seek in track" type="range" value="0" step=".1" min="0" max="81">
+      </label>
+      <time id="length">1:21</time>
+    </div>
+    <div id="volumeKnob">
+      <button id="mute" aria-label="Mute"><svg><use href="#sound"/></svg></button>
+      <input aria-label="Volume" id="volume" type="range" min="0" max="100" value="75">
+    </div>
+    <button id="choose" aria-label="Choose a track" aria-haspopup="dialog"><svg><use href="#playlist"/></svg></button>
+  </section>
+</main>
+<dialog id="tracks" aria-labelledby="trackTitle">
+  <div class="head"><h2 id="trackTitle">Valka Radio</h2><button class="close" aria-label="Close track list"><svg><use href="#close"/></svg></button></div>
+  <div id="songs"></div>
+  <div class="more"><a href="Music/liner-notes.txt" target="_blank" rel="noopener">Liner notes <svg><use href="#external"/></svg></a>
+    <a id="mp3" download><svg><use href="#download"/></svg>Save track</a></div>
+</dialog>
+<dialog id="film" aria-label="Prague Drive film">
+  <div class="head">
+    <div class="videoSwitch" role="group" aria-label="Choose a video">
+      <button id="mainFilm" aria-pressed="true">Short film <span>1:01</span></button>
+      <button id="trip" aria-pressed="false" @TRIP@>First drive <span>0:29</span></button>
+    </div>
+    <button class="close" aria-label="Close film"><svg><use href="#close"/></svg></button></div>
+  <video controls playsinline preload="none" poster="@COVER@" src="Prague-Drive.mp4">Open Prague-Drive.mp4 in a video player.</video>
+  <div class="more"><span id="movieInfo">In-engine film &nbsp; · &nbsp; Stereo</span>
+    <span id="lesson" hidden><kbd></kbd><span></span></span>
+    <a id="movieFile" href="Prague-Drive.mp4" download><svg><use href="#download"/></svg>Save video</a></div>
+</dialog>
+<dialog id="camera" aria-label="In-game photographs">
+  <div class="head"><h2 id="frameTitle" aria-live="polite"></h2>
+    <button class="close" aria-label="Close stills"><svg><use href="#close"/></svg></button></div>
+  <figure><img id="still" alt=""></figure>
+  <div class="more"><div class="turn"><button id="prevFrame" aria-label="Previous image"><svg class="flip"><use href="#right"/></svg></button>
+    <span id="number"></span><button id="nextFrame" aria-label="Next image"><svg><use href="#right"/></svg></button></div>
+    <a id="full" download><svg><use href="#download"/></svg>Save image</a></div>
+</dialog>
+<div id="problem" role="alert" hidden></div>
+<script>
+const records=@RECORDS@
+const gallery=@GALLERY@
+const cues=@CUES@
+@SCRIPT@
+</script>
+</body></html>
