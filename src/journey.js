@@ -1,3 +1,4 @@
+import { StartingGrid, crossingTime } from './race-control.js'
 import { distance, nearestRoad, nextTurn, planRoute, wrap } from './city.js'
 import { walkingRoute, deliveryRoute } from './walk.js'
 import { silverRoute } from './landmarks.js'
@@ -19,6 +20,7 @@ export const modes = {
   story: {name:'Last Exposure', label:'Story drive', brief:'Your wife left a roll of film at the quay. Pick it up in the GT, decide whether to collect a second roll at Kampa, then take the film to Fotografie. Valka is waiting for the prints at the café.'},
   silver: {name:'Silver on the Vltava', label:'Photo story', brief:'Your wife has set up a projector at the Kampa bandstand. Take two photographs for Valka along the Vltava, then bring the slides to the park. Your pictures become the show.'},
   trial: {name:'River Circuit', label:'Time trial', brief:'Pass ten gates in order on a one-kilometre circuit. The clock starts on your first move. Clear roads, a live tram, and your best run to chase. Recovering the car adds five seconds.'},
+  duel: {name:'River Duel', label:'Head to head', brief:'Beat Irena Černá and her number 22 Radlice RS around the river. Hold W and launch on green. Use the same ten gates as the time trial. Recovering the GT holds you for five seconds.'},
   free: {name:'Free drive', label:'Explore', brief:'Take the GT anywhere in the district. Mark a destination on the map or step out to explore on foot. Choose a photo spot on the map and take a picture with H. Collect all five views to finish your album.'},
   run: {name:'Last Exposure', label:'On foot', brief:'The film is already at Fotografie. Collect the prints at the front door and reach Valka at the café in 30 seconds. Sprint with Shift and watch for the tram.'}
 }
@@ -36,11 +38,12 @@ export const formatTime=t=>{
 export class Journey {
   constructor(mode='story'){
     this.mode=mode
-    this.stage={story:'river',silver:'bridge',trial:'race',free:'roam',run:'pickup'}[mode]
+    this.stage={story:'river',silver:'bridge',trial:'race',duel:'race',free:'roam',run:'pickup'}[mode]
     this.mission=new Mission()
     this.index=0
     this.elapsed=0
     this.penalty=0
+    this.grid=this.duel?new StartingGrid():null
     this.started=false
     this.secondRoll=false
     this.slides=[]
@@ -48,6 +51,7 @@ export class Journey {
     this.trace=[]
     this.splits=[]
   }
+  get duel(){return this.mode==='duel'}
   get silver(){return this.mode==='silver'}
   get view(){return this.silver?this.goal?.view:this.pin?.view}
   get goal(){
@@ -134,10 +138,13 @@ export class Journey {
   }
   recover(){
     if(!this.race||!this.started)return
-    this.elapsed+=5
+    if(this.grid){
+      if(this.grid.hold)return
+      this.grid.freeze()
+    }else this.elapsed+=5
     this.penalty+=5
   }
-  tick(dt,player,moving=false){
+  tick(dt,player,moving=false,before=null){
     if(this.silver||this.finished)return
     if(this.foot){
       this.mission.tick(dt)
@@ -149,16 +156,21 @@ export class Journey {
       return 'pin'
     }
     if(!this.race)return
-    if(!this.started&&!moving)return
+    if(this.grid?.countdown>0||(!this.started&&!moving&&!this.duel))return
     this.started=true
     this.elapsed+=dt
     // Store bounded decimetre samples. A record is local to this browser.
-    if(this.trace.length<3600&&(!this.trace.length||this.elapsed-this.trace.at(-1)[0]/100>=.095)){
+    if(!this.duel&&this.trace.length<3600&&(!this.trace.length||this.elapsed-this.trace.at(-1)[0]/100>=.095)){
       this.trace.push([Math.round(this.elapsed*100),Math.round(player.x*10),Math.round(player.z*10),Math.round(player.heading*1000)])
     }
-    if(distance(player,this.goal)<8){
-      this.splits.push(this.elapsed)
-      if(++this.index===circuit.length)this.stage='finish'
+    const gap=distance(player,this.goal)
+    if(gap<8){
+      const split=this.duel?crossingTime(before,gap,this.elapsed-dt,dt):this.elapsed
+      this.splits.push(split)
+      if(++this.index===circuit.length){
+        this.elapsed=split
+        this.stage='finish'
+      }
       return 'gate'
     }
   }

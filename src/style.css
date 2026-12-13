@@ -100,7 +100,7 @@ nav button:hover,.close:hover{color:var(--accent)}
 #bindings{display:grid;grid-template-columns:58px 1fr;gap:6px 10px;align-items:center;font-size:14px;color:#e0e6ea}
 #bindings kbd{font-size:13px;border:1px solid #ffffff47;text-align:center}
 #atlas{width:min(980px,94vw);display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,1.52fr);align-items:center;gap:28px}
-#fullmap{width:100%;min-width:0;max-height:calc(94dvh - 74px);aspect-ratio:5 / 6;object-fit:fill;border-radius:8px;border:1px solid #ffffff66;touch-action:manipulation}
+#fullmap{width:min(100%,calc(78.33dvh - 62px));justify-self:center;min-width:0;aspect-ratio:5 / 6;object-fit:fill;border-radius:8px;border:1px solid #ffffff66;touch-action:manipulation}
 #atlas .close{background:#17232a}
 #atlas p{font-size:16px}
 #destinations{display:grid;gap:6px}
@@ -162,7 +162,7 @@ nav button:hover,.close:hover{color:var(--accent)}
   #atlas section{display:contents}
   #atlas h2{margin-bottom:2px}
   #atlas p{font-size:14px;margin:5px 0}
-  #fullmap{order:1;max-height:none;max-width:46vh;justify-self:center}
+  #fullmap{order:1;width:100%;max-height:none;max-width:46vh;justify-self:center}
   #destinations,#clearPin,#closeMap{order:2}
   #photoStrip{font-size:14px;gap:6px}
 }

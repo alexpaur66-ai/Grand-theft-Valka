@@ -108,12 +108,11 @@
   #finishes p{margin-top:.18em}
   #garageMoves{margin-bottom:12px}
 }
-#menu [data-mode=silver]{grid-column:span 2}
-#menu [data-mode=silver] small{margin-left:auto;font-size:.81em;letter-spacing:.13em}
 #nextChapter{font:700 19px var(--font);width:100%;margin-top:22px;border:1px solid #ffc65988;padding:13px 15px;color:#ffdd93}
 #nextChapter:not([hidden])+.primaryRow{margin-top:10px}
 #album .slide{width:min(47%,210px);padding:5px 5px 11px;background:#fff3dc;box-shadow:0 6px 12px #0004;rotate:-4deg}
 #album .slide:nth-child(2){rotate:5deg}
 #album .slide img{display:block;width:100%;height:auto;max-height:21vh;object-fit:contain;background:#08121b}
-#garagePanel #paints{gap:1%}
+#garagePanel #paints{gap:1.55%}
+#garagePanel #paints button{min-width:0;width:8.6%}
 #finishes div{padding:.75em 0}

@@ -29,9 +29,10 @@
     </div>
     <div id="choice" role="group" aria-label="Choose a drive">
       <button data-start="story" class="selected"><span>Story drive</span><strong>Last Exposure</strong></button>
+      <button data-start="duel"><span>River Duel</span><strong>Race Irena Černá</strong></button>
       <button data-start="trial"><span>Time trial</span><strong>River Circuit</strong></button>
       <button data-start="free"><span>Free drive</span><strong>Explore Prague</strong></button>
-      <button data-start="run"><span>On foot</span><strong>Café run</strong></button>
+      <button data-start="silver"><span>Photo story</span><strong>Silver on the Vltava</strong></button>
     </div>
     <div id="titleSettings">
       <button id="titleWeather" title="Change weather (T)">
@@ -74,6 +75,14 @@
       </nav>
     </header>
     <div id="clock" class="glass" hidden><small id="watch"></small><b></b><span id="split"></span></div>
+    <aside id="podium" class="glass" hidden>
+      <div id="players"><span id="gtLine"><i></i>You <b>GT</b></span><span id="rsLine"><i></i>Irena <b>22</b></span></div>
+      <small id="liveGap"></small>
+    </aside>
+    <div id="lights" hidden role="status">
+      <div aria-hidden="true"><i></i><i></i><i></i></div>
+      <b></b>
+    </div>
     <div id="marker" hidden><div class="diamond"></div><span id="distance"></span></div>
     <div id="dot" hidden></div>
     <section id="district">
@@ -144,10 +153,11 @@
         <h3>New drive</h3>
         <div class="modes">
           <button data-mode="story"><svg><use href="#camera"/></svg>Story drive</button>
+          <button data-mode="duel"><svg><use href="#flag"/></svg>River Duel</button>
+          <button data-mode="silver"><svg><use href="#camera"/></svg>Photo story</button>
           <button data-mode="trial"><svg><use href="#flag"/></svg>Time trial</button>
           <button data-mode="free"><svg><use href="#car"/></svg>Free drive</button>
           <button data-mode="run"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m4 12 4-4 5 1 3 4h5M13 9l-3 6 5 2 2 5M10 15l-3 5-5 1"/></svg>On foot</button>
-          <button data-mode="silver"><svg><use href="#camera"/></svg>Silver on the Vltava <small>Photo story</small></button>
         </div>
       </section>
       <section id="garagePanel" role="tabpanel" hidden>

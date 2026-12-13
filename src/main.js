@@ -1,3 +1,5 @@
+import { createDuel } from './duel.js'
+import { classify } from './race-control.js'
 import { createFrameStats } from './frame-stats.js'
 import { liveries } from './liveries.js'
 import './style.css'
@@ -51,6 +53,7 @@ const chase=createChase(camera,tram)
 const album=new Album()
 const lens=createLens()
 const car=new Vehicle()
+const duel=createDuel(world.scene,solids)
 const carBox=footprint(car)
 const barriers=[...walls,...parkBarriers(),...solids,carBox]
 const controls=createControls(camera,canvas,barriers,{
@@ -69,15 +72,17 @@ let journey,mode='title',titleTime=0,time=0,travelled=0,previous,ghost=null,spli
 const previousTime=read('fastest',null)
 let best=Number.isFinite(previousTime)&&previousTime>0&&previousTime<=30?previousTime:Infinity
 let record=lapRecord()
+const duelRecord=read('duelBest',null)
+let duelBest=Number.isFinite(duelRecord)&&duelRecord>0?duelRecord:Infinity
 let exhibition=[1,3].includes(read('exhibit',0))?read('exhibit',0):0
 const unlocked={
-  circuit:!!record, silver:read('silver',false)===true, kampa:exhibition===3||album.count===views.length||read('kampa',false)===true
+  duel:read('duel',false)===true, circuit:!!record, silver:read('silver',false)===true, kampa:exhibition===3||album.count===views.length||read('kampa',false)===true
 }
 const canUse=i=>!paints[i][2]||unlocked[paints[i][2]]
 if(!canUse(settings.paint))settings.paint=0
 let previousView=0,immobile=0,rescuePrompt=false,turnHelp=false
 const actor=()=>car.active?car:camera.position
-const listener=(horn=false)=>({inside:inside(),heading:-camera.rotation.y,tram,solids,horn})
+const listener=(horn=false)=>({rival:duel.rival.active?duel.rival:null,inside:inside(),heading:-camera.rotation.y,tram,solids,horn})
 const paused=createPause(world,settings,unlocked,sceneFrame)
 const stereo=createStereo(settings,()=>{
   paused.update()
@@ -90,6 +95,7 @@ const state=()=>{
   return {
     car,player:actor(),heading:car.active?car.heading:-camera.rotation.y,
     nav,journey,camera,tram,solids,ghost,time,assist,settings,travelled,
+    rivals:duel.rival.active?[duel.rival]:[],
     waitForTram:journey.stage==='delivery'&&crossingBlocked(actor(),tram,nav.crossing),
     album,replay:!car.active&&premiere.canReplay(actor(),journey),inside:inside(),split:time<splitUntil?split:''
   }
@@ -214,7 +220,7 @@ function selectScreen(next){
 function holdMenu(){
   $('#brief').textContent=modes[journey.mode].brief
   for(const el of all('[data-mode]'))pressed(el,journey.mode===el.dataset.mode)
-  $('#rescue').disabled=journey.finished||journey.stage==='delivery'
+  $('#rescue').disabled=!canRecover()
   $('#photo').disabled=journey.finished
   $('#resume').textContent=journey.finished?'Results':'Resume'
   paused.open(modes[journey.mode].name)
@@ -245,6 +251,7 @@ function walkFrom(p,h,route){
 }
 function newJourney(name='story',keepPose=false){
   journey=new Journey(name)
+  duel.reset(journey.duel)
   world.tracks.reset()
   ghost=null
   splitUntil=immobile=0
@@ -259,21 +266,26 @@ function newJourney(name='story',keepPose=false){
   world.advance(time,0,actor(),car,!journey.race)
   selectScreen('play')
   sceneFrame(0)
+  if(journey.duel)cue('red')
 }
 function restart(){
   if(mode==='photo')return
   newJourney(journey.mode)
 }
+function canRecover(){
+  return !journey.finished&&journey.stage!=='delivery'&&!journey.grid?.hold&&!journey.grid?.countdown
+}
 function recover(){
-  if(journey.finished||journey.stage==='delivery'||mode==='photo')return
-  car.reset(roadReset(car,solids),true)
+  if(!canRecover()||mode==='photo')return
+  const road=duel.rival.active?[...solids,footprint(duel.rival)]:solids
+  car.reset(roadReset(car,road),true)
   switchToCar()
   journey.recover()
   immobile=0
   rescuePrompt=false
   selectScreen('play')
   world.advance(time,0,car,car,!journey.race)
-  message(journey.race&&journey.started?'Recovered · +5 s':'Back on the road',2)
+  if(!journey.duel)message(journey.race&&journey.started?'Recovered · +5 s':'Back on the road',2)
 }
 function findExit(target){
   const {minX,maxX,minZ,maxZ}=walkLimits
@@ -374,6 +386,26 @@ function results(){
     $('#result p').textContent='Valka runs the slides a second time. Your wife slips the first one back into the box for next year.'
     $('#stats').textContent='2 slides · Kampa bandstand'
     $('#after').textContent='Stay at Kampa'
+  }else if(journey.duel){
+    const t=journey.elapsed
+    const rival=duel.rival
+    const verdict=classify(journey,rival)
+    const win=verdict==='win'
+    if(t<duelBest){
+      duelBest=t
+      save('duelBest',t)
+    }
+    if(win)newFinish('duel')
+    $('#result h2').textContent=win?'River Duel won':verdict==='tie'?'Dead heat':'Second place'
+    const finish=rival.finishTime
+    const other=finish!=null?'Irena Černá  '+formatTime(finish):'Irena Černá  ·  Gate '+rival.index+' / 10'
+    const report=win?'Your GT took the line ahead of the Radlice RS.':verdict==='tie'?
+      'The two cars shared the line to a hundredth of a second.':
+      'Irena took the line '+((Math.round(t*100)-Math.round(finish*100))/100).toFixed(2)+' seconds ahead.'
+    $('#result p').textContent=report+'\n'+other
+    $('#stats').textContent='You  '+formatTime(t)+'    ·    Best  '+formatTime(duelBest)+
+      (journey.penalty?'    ·    Held  '+journey.penalty+' s':'')
+    cue(win?'race-win':'lost')
   }else if(race){
     const t=journey.elapsed
     const pb=!record||t<record.time
@@ -413,6 +445,7 @@ function results(){
 function continueExploring(){
   // After handing over the prints, frame the new display from the pavement
   // outside the café. Leave the car at its actual parking spot.
+  if(journey.stage==='finish')car.reset(car,true)
   if(journey.stage==='won'){
     walkFrom({x:5.98,z:exhibition===3?-33.076:-33.8},Math.PI/2)
   }
@@ -608,21 +641,37 @@ function drive(dt,command){
 function simulate(dt){
   const cmd=controls.command(dt>0)
   time+=dt
-  let metres=0
-  if(car.active)drive(dt,cmd)
-  else{
+  let metres=0,raceTime=dt,driveTime=dt,before=null
+  if(journey.grid){
+    const grid=journey.grid
+    const lights=grid.lights
+    const step=grid.advance(dt)
+    raceTime=step.race
+    driveTime=step.drive
+    before=distance(car,journey.goal)
+    if(lights!==grid.lights)cue(grid.lights?'red':'green')
+    if(!driveTime){
+      car.throttle=cmd.gas?.73:0
+      car.rpm+=((cmd.gas?4270+Math.sin(time*28)*95:960)-car.rpm)*(1-Math.exp(-dt*12))
+      car.brake=true
+    }
+  }
+  if(car.active){
+    if(driveTime)drive(driveTime,cmd)
+  }else{
     metres=controls.update(dt)
     travelled+=metres
   }
   world.advance(time,dt,actor(),car,!journey.race)
+  if(journey.duel)duel.step(raceTime,car,journey.elapsed+raceTime)
   if(car.active)chase.frame(dt,car,cmd)
   footsteps(dt,metres,actor(),tram)
   engine(car,actor(),time,false,settings,listener(cmd.horn))
   stereo.update(radioNow(),time)
-  const event=journey.tick(dt,actor(),cmd.gas||cmd.stop||Math.abs(car.speed)>.01)
+  const event=journey.tick(raceTime,actor(),cmd.gas||cmd.stop||Math.abs(car.speed)>.01,before)
   if(event==='gate'){
     cue('gate')
-    const old=record?.splits[journey.index-1]
+    const old=!journey.duel&&record?.splits[journey.index-1]
     if(old){
       const diff=journey.elapsed-old
       split=(diff>0?'+':'')+diff.toFixed(2)+' s'
@@ -632,7 +681,7 @@ function simulate(dt){
     message('Waypoint reached')
     cue('pin')
   }
-  if(journey.race&&record&&journey.started)ghost=ghostAt(record.trace,journey.elapsed,ghost?.index)||null
+  if(journey.mode==='trial'&&journey.race&&record&&journey.started)ghost=ghostAt(record.trace,journey.elapsed,ghost?.index)||null
 }
 function sceneFrame(dt){
   if(paused.garage.active)return paused.garage.frame(dt,time)
@@ -651,6 +700,7 @@ function sceneFrame(dt){
   if(!car.active&&photo)controls.updateLook()
   const current=state()
   premiere.update(time,journey)
+  if(journey.duel)duel.draw(time,world.night,settings.quality.toLowerCase())
   filmBoxes(journey,current.player)
   encounters(time,current.player,camera,settings.quality.toLowerCase(),world.night,journey,exhibition)
   cockpit(current.inside,car,settings.weather,time,{radio:settings.radio,sound:settings.sound})

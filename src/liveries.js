@@ -15,5 +15,10 @@ export const liveries={
     name:'Silver screen', color:'#bfc6cb', ink:'#ed762e',
     bands:[[.12,.021],[.157,.034],[.201,.012]], mark:'36',
     goal:'Show your two slides at Kampa'
+  },
+  duel:{
+    name:'Bohemian night', color:'#141526', ink:'#56e1c0',
+    bands:[[.15,.122],[.238,.012],[.269,.012]], mark:'1',
+    goal:'Beat Irena Černá in the River Duel'
   }
 }

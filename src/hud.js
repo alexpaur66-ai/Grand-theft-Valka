@@ -1,3 +1,4 @@
+import { createRaceDisplay } from './race-display.js'
 import { atView, views } from './album.js'
 import { Vector3 } from 'three'
 import { clamp, distance, nearestRoad, headingTo, wrap } from './city.js'
@@ -36,6 +37,7 @@ export function createHud(){
   grain.putImageData(texture,0,0)
   const map=createMap($('#map'),$('#fullmap'),$('#street'))
   const dial=createGauge($('#dial'))
+  const updateRace=createRaceDisplay()
   let previousHint='',showUntil=0
   function notify(text,t,seconds=3.1){
     showUntil=t+seconds
@@ -121,7 +123,7 @@ export function createHud(){
     $('#actions').classList.toggle('subtle',subtle)
     $('#quick').hidden=!(ready&&journey.stage==='river')
     write($('#action b'),label)
-    const hint=!car.active?'foot':journey.race?'trial':'drive'
+    const hint=!car.active?'foot':journey.mode==='trial'?'trial':'drive'
     $('#help').hidden=!!label||travelled>7||journey.started
     if(previousHint!==hint){
       previousHint=hint
@@ -137,6 +139,7 @@ export function createHud(){
     const {camera,nav,journey,car,time,settings,split}=state
     document.body.classList.toggle('driving',car.active)
     document.body.classList.toggle('trial',journey.race)
+    updateRace(state)
     const mode=modes[journey.mode]
     write($('h1'),mode.name)
     write($('#chapter'),mode.label)

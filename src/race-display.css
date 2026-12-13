@@ -1,0 +1,42 @@
+#podium{position:fixed;right:var(--edge);top:calc(var(--edge) + 60px);padding:11px 15px 13px;min-width:150px;--mint:#72f1dd}
+#players{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+#players span{display:flex;align-items:center;font:700 19px/1 var(--font);gap:10px}
+#players i{font-style:normal;width:.6em;color:#ffffff86;font-size:.87em;text-align:center}
+#players i::before{content:"2"}
+#players.winning #gtLine i::before,#players:not(.winning) #rsLine i::before{content:"1"}
+#players b{font-size:.76em;letter-spacing:.04em;margin-left:auto;border-radius:4px;padding:.13em .48em;background:currentColor;color:#10242a}
+#gtLine{color:var(--accent)}
+#gtLine b{background:var(--accent)}
+#rsLine{color:var(--mint)}
+#rsLine b{background:var(--mint)}
+#players.winning #gtLine,#players:not(.winning) #rsLine{order:-1}
+#liveGap{font-size:13px;font-variant-numeric:tabular-nums;color:#f8f2e7;border-top:1px solid #fff3;padding-top:8px;text-align:right;letter-spacing:1px}
+#lights{position:fixed;left:50%;top:20%;transform:translateX(-50%);text-align:center;--s:clamp(20px,4.7vh,65px)}
+#lights>div{display:flex;gap:calc(var(--s)*.32);padding:calc(var(--s)*.28) calc(var(--s)*.42);border-radius:calc(var(--s)*.38);
+  background:linear-gradient(#2c3032,#121518);border:2px solid #070b0c;box-shadow:0 6px 12px #0006,inset 0 1px 2px #fff3;width:max-content;margin:auto}
+#lights i{width:var(--s);height:var(--s);border-radius:50%;background:#442729;box-shadow:inset 0 4px 11px #000a,0 1px 2px #fff3;outline:2px solid #0a0c0c}
+#lights .lit{background:radial-gradient(circle,#ffb888,#ff4334 50%,#ab0f09);box-shadow:0 0 22px 4px #ff333a91,inset 0 -2px 6px #990605}
+#lights.go .lit{background:radial-gradient(circle,#e3fff7,#1ee67d 57%,#059d54);box-shadow:0 0 22px 4px #6fff968a}
+#lights b{display:inline-block;font:700 clamp(16px,2.4vh,24px)/1 var(--font);text-transform:uppercase;letter-spacing:.07em;
+  background:#0b141bed;border-radius:4px;color:#ffeab9;padding:.49em .93em;margin-top:.58em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#lights.go b{color:#aeffcf}
+#lights.hold>div{display:none}
+.duelling #programme{top:calc(var(--edge) + 185px)}
+@media(max-width:900px),(max-height:560px){
+  #podium{min-width:118px;top:calc(var(--edge) + 47px);padding:8px 11px}
+  #players{gap:3px;margin-bottom:5px}
+  #players span{font-size:16px;gap:6px}
+  #liveGap{font-size:12px;padding-top:5px}
+  .duelling #programme{top:calc(var(--edge) + 136px)}
+}
+@media(max-width:700px){
+  .duelling #clock{top:56px}
+  #podium{top:99px;min-width:102px}
+  .duelling #programme{display:none}
+  #lights{top:31%}
+}
+@media(max-height:500px){
+  #lights{top:22%}
+  .duelling #programme{display:none}
+  #podium{min-width:110px}
+}

@@ -80,3 +80,14 @@
   #title kbd,.introKeys{display:none}
   #titleFooter{justify-content:flex-end}
 }
+/* Keep all five headline events reachable without hiding the location line. */
+@media(min-aspect-ratio:6/5){
+  #title{--em:clamp(13px,min(2vw,3.55vh),38px)}
+  #brand{width:min(31vw,54vh);top:12.5%}
+  #choice{top:calc(16% + min(18.9vw,32.4vh))}
+}
+@media(min-aspect-ratio:6/5) and (max-height:500px){
+  #title{--em:3.74vh}
+  #brand{width:min(31vw,48vh);top:9%}
+  #choice{top:calc(13% + min(18vw,29vh))}
+}
