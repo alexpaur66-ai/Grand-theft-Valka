@@ -1,91 +1,109 @@
 import * as T from 'three'
 import { buildAvenueTrees } from './park.js'
+import { Batch, patinaMap } from './landscape.js'
+import { townhouses, panels, paint, map, bank, quay, level, first, last } from './quay.js'
+import { churchPanels } from './skyline.js'
+import { buildRidgeline } from './backdrop.js'
+import { buildVltavaWater } from './vltava-water.js'
 
-const bank = 220.4, quay = 308, level = -3.8
-const first = -220, last = 350
-const iron = 0x243638, brass = 0xd4a445, stone = 0xc3ac8f, cream = 0xeee0bf
-const dark = 0x222632, tile = 0xb54b2b, slate = 0x36434c
+const iron=0x243638, brass=0xd4a445, stone=0xc3ac8f, cream=0xeee0bf
+const slate=0x36434c
+const opal=0xfff7d6, cabin=0x52636c
 
-function paint(width, height) {
-  const c = document.createElement('canvas')
-  c.width = width
-  c.height = height
-  return c.getContext('2d')
+// One finish per bank. Materials are selected per casting, including the
+// street lamps, brass highlights, cabin glazing and the belfry floodlights.
+function riverFinish(twilight) {
+  const surface=new T.MeshLambertMaterial({vertexColors:true})
+  surface.onBeforeCompile=shader=>{
+    shader.uniforms.uTwilight=twilight
+    shader.uniforms.uPatina={value:patinaMap()}
+    shader.vertexShader=`
+      attribute float detail;
+      varying vec3 vSurface, vPoint;
+    `+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vPoint=(modelMatrix*vec4(position,1.)).xyz;
+      vSurface=vec3(abs(normal.x)>.7?position.z:position.x,abs(normal.y)>.7?position.z:position.y,detail);`)
+    shader.fragmentShader=`
+      uniform float uTwilight;
+      uniform sampler2D uPatina;
+      varying vec3 vSurface, vPoint;
+    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 wear=texture2D(uPatina,vSurface.xy*.253).rgb-.5;
+      float type=vSurface.z;
+      float y=vPoint.y;
+      float night=uTwilight;
+      outgoingLight*=.95+dot(wear,vec3(.42,.313,.22));
+      if(type>.5 && type<1.5) {
+        outgoingLight+=vec3(1.,.607,.25)*(.51+3.46*night);
+      } else if(type>1.5 && type<2.5) {
+        float pane=(vSurface.x+4.5)/1.18;
+        float seat=floor(pane);
+        float offset=fract(pane)-.5-.16*sin(seat*3.59);
+        float altitude=vSurface.y-.113*cos(4.21*seat);
+        float head=length(vec2(offset*1.27,altitude-1.812))-.137;
+        float shoulders=length(vec2(offset,altitude-1.45))-.29;
+        float person=(1.-smoothstep(-.032,.032,min(head,shoulders)))*step(-.47,cos(seat*1.84));
+        float glare=pow(1.-smoothstep(.0,.24,abs(fract(pane)+.41*(vSurface.y-1.99)-.28-.36*sin(seat*.88+vPoint.x*.17))),2.);
+        float shade=.29+.55*smoothstep(1.47,2.14,vSurface.y);
+        float blind=.8+.2*sin(vSurface.x*11.+2.);
+        outgoingLight*=vec3(.39,.73,.92)*shade;
+        outgoingLight+=vec3(1.28,.732,.31)*night*blind;
+        outgoingLight*=1.-person*.83;
+        outgoingLight+=vec3(.166,.273,.346)*(.034+.26*glare)*(1.-night*.78);
+      } else if(type>2.5 && type<3.5) {
+        float brass=.28+.38*night;
+        outgoingLight+=vec3(.85,.51,.09)*brass;
+      } else if(type>3.5 && type<4.5) {
+        float pier=abs(mod(vPoint.x-220.4+9.5,19.)-9.5);
+        float beam=exp(-pier*pier*.108)*(.43+.57*smoothstep(-3.,2.,y));
+        float water=1.-smoothstep(-3.87,-2.61,y);
+        outgoingLight*=1.-water*.54;
+        outgoingLight+=diffuseColor.rgb*vec3(1.,.526,.17)*night*(.23+beam*1.04);
+      } else if(y>11. && vPoint.x>306.) {
+        float flood=smoothstep(12.,27.,y)*(1.-smoothstep(41.,58.,y));
+        float array=.58+.42*abs(sin(vPoint.z*.71+.82));
+        outgoingLight+=diffuseColor.rgb*flood*array*night*vec3(.816,.472,.17);
+      }
+      #include <opaque_fragment>`)
+  }
+  return surface
 }
 
-function map(ctx, repeat = false) {
-  const tex = new T.CanvasTexture(ctx.canvas)
-  tex.colorSpace = T.SRGBColorSpace
-  tex.anisotropy = 4
-  if (repeat) tex.wrapS = tex.wrapT = T.RepeatWrapping
-  return tex
+// Stamp all trim, posts and carved stones of one landmark into a single
+// cullable mesh. Use open shafts where the caps are hidden by the collars.
+function castings(group,material,name,near=false,surface=0) {
+  const batch=new Batch(),detail=[]
+  const cube=new T.BoxGeometry()
+  const shaft=new T.CylinderGeometry(1,1,1,near?8:6,1,true)
+  const tip=new T.ConeGeometry(1,1,8)
+  const pearl=new T.IcosahedronGeometry(1)
+  const ball=new T.IcosahedronGeometry(1,1)
+  const disc=new T.CylinderGeometry(1,1,1,16).rotateZ(Math.PI/2)
+  const ring=new T.TorusGeometry(1,.17,4,10).rotateY(Math.PI/2)
+  function place(shape,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+    batch.add(shape,color,x,y,z,w,h,d,ry,rx,rz)
+    const type=color===opal ? 1 : color===cabin ? 2 : color===brass ? 3 : surface
+    const n=shape.attributes.position.count
+    for(let i=0;i<n;i++)detail.push(type)
+  }
+  const box=(...args)=>place(cube,...args)
+  const post=(color,x,y,z,r,h)=>place(shaft,color,x,y,z,r,h,r)
+  const cone=(color,x,y,z,r,h)=>place(tip,color,x,y,z,r,h,r)
+  const globe=(color,x,y,z,r)=>place(near&&r>.146?ball:pearl,color,x,y,z,r,r,r)
+  const badge=(color,x,y,z,r)=>place(disc,color,x,y,z,.12,r,r)
+  const torus=(color,x,y,z,r)=>place(ring,color,x,y,z,r,r,r)
+  function finish() {
+    const mesh=batch.build(group,name,material,false)
+    mesh.geometry.setAttribute('detail',new T.Uint8BufferAttribute(detail,1))
+    mesh.receiveShadow=near
+    return mesh
+  }
+  return {box,post,cone,globe,badge,torus,finish}
 }
 
-// Collect the different sizes and finishes of a casting into one draw call.
-function castings(group) {
-  const batches = new Map()
-  const cube = new T.BoxGeometry()
-  const shaft = new T.CylinderGeometry(1, 1, 1, 8)
-  const tip = new T.ConeGeometry(1, 1, 8)
-  const ball = new T.IcosahedronGeometry(1,1)
-  const disc = new T.CylinderGeometry(1,1,1,24).rotateZ(Math.PI/2)
-  const ring = new T.TorusGeometry(1,.17,5,12).rotateY(Math.PI/2)
-  const axis = new T.Euler(), matrix = new T.Matrix4(), scale = new T.Vector3()
-  function place(shape, color, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
-    matrix.makeRotationFromEuler(axis.set(rx, ry, rz, 'YXZ'))
-    matrix.scale(scale.set(w, h, d))
-    matrix.setPosition(x, y, z)
-    if (!batches.has(shape)) batches.set(shape, [])
-    batches.get(shape).push([matrix.clone(), new T.Color(color)])
-  }
-  const box = (...args) => place(cube, ...args)
-  const post = (color,x,y,z,r,h) => place(shaft, color, x,y,z,r,h,r)
-  const cone = (color,x,y,z,r,h) => place(tip, color, x,y,z,r,h,r)
-  const globe = (color,x,y,z,r) => place(ball, color, x,y,z,r,r,r)
-  const badge = (color,x,y,z,r) => place(disc, color, x,y,z,.12,r,r)
-  const torus = (color,x,y,z,r) => place(ring, color, x,y,z,r,r,r)
-  function finish(stoneMap) {
-    const material = new T.MeshLambertMaterial()
-    for (const [shape, parts] of batches) {
-      const finish = stoneMap && shape===cube
-        ? new T.MeshStandardMaterial({map:stoneMap, bumpMap:stoneMap, bumpScale:.005})
-        : material
-      const mesh = new T.InstancedMesh(shape, finish, parts.length)
-      mesh.receiveShadow = !!stoneMap
-      parts.forEach(([matrix, tint], i) => {
-        mesh.setMatrixAt(i, matrix)
-        mesh.setColorAt(i, tint)
-      })
-      group.add(mesh)
-    }
-  }
-  return { box, post, cone, globe, badge, torus, finish }
-}
-
-// Indexed strips for the walls, arches, roof planes and hull.
-function panels() {
-  const vertices = [], uv = [], indices = []
-  function quad(a, b, c, d, u0 = 0, u1 = 1, v0 = 0, v1 = 1, nextV = v0) {
-    const i = vertices.length / 3
-    vertices.push(...a, ...b, ...c, ...d)
-    uv.push(u0,v0, u1,nextV, u1,v1, u0,v1)
-    indices.push(i,i+1,i+2,i,i+2,i+3)
-  }
-  function finish(group, options) {
-    const geo = new T.BufferGeometry()
-    geo.setIndex(indices)
-    geo.setAttribute('position', new T.Float32BufferAttribute(vertices,3))
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uv,2))
-    geo.computeVertexNormals()
-    const mesh = new T.Mesh(geo, new T.MeshLambertMaterial({side:T.DoubleSide, ...options}))
-    mesh.receiveShadow=!!options.alphaTest
-    group.add(mesh)
-  }
-  return { quad, finish }
-}
-
-function embankment(group, rand) {
-  const { box, post, globe, cone, torus, finish } = castings(group)
+function embankment(group, material) {
+  const { box, post, globe, cone, torus, finish } = castings(group,material,'Riverfront · ironwork and candelabra',true)
   // The pierced ironwork uses an alpha-tested casting between solid steel rails.
   const art = paint(768, 224)
   const sheen = art.createLinearGradient(0,0,0,224)
@@ -157,84 +175,95 @@ function embankment(group, rand) {
       box(iron,p,3.675,z+side*.326,.068,.071,.668)
       torus(iron,p,3.501,z+side*.235,.119)
       post(iron,p,3.765,z+side*.641,.086,.2)
-      globe(0xfff7d6,p,4.043,z+side*.641,.215)
+      globe(opal,p,4.043,z+side*.641,.215)
       cone(iron,p,4.29,z+side*.641,.135,.103)
       globe(brass,p,4.372,z+side*.641,.039)
     }
   }
-  const granite = paint(192,192)
-  const pixels = granite.createImageData(192,192)
-  for(let i=0;i<pixels.data.length;i+=4){
-    const grain = 250+67*(rand()-.5)-(rand()<.065?rand()*109:0)
-    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=grain
-    pixels.data[i+3]=255
-  }
-  granite.putImageData(pixels,0,0)
-  finish(map(granite))
+  finish()
 }
 
-function spires({box, post, cone, globe, badge}, x, z, y, size) {
-  // Distinctive clustered, multi-tiered silhouette of the old town steeples.
-  const roof = 0x202c38
-  const h = size
+function spires({box, post, cone, globe, badge}, panel, x, z, y, h) {
+  // Clustered, two-tiered slate spires over a pair of tall belfries.
+  const roof=0x34414b
+  const face=x-h*.467
   box(0xbca381,x,y/2,z,h*.93,y,h*.93)
-  for (const side of [-1,1]) {
-    for (const row of [y-4.9,y-12]) {
-      box(cream,x-h*.467,row,z+side*h*.19,.095,4.53,h*.244)
-      box(dark,x-h*.47,row,z+side*h*.19,.12,4.2,h*.2)
-      box(cream,x-h*.49,row,z+side*h*.19,.11,4.3,.135)
-      box(0x9b8669,x-h*.485,row-2.23,z+side*h*.19,.21,.23,h*.243)
-      box(dark,x+side*h*.19,row,z+h*.47,h*.2,4.2,.12)
-      box(dark,x+side*h*.19,row,z-h*.47,h*.2,4.2,.12)
+  for(const s of [-1,1]) {
+    const mid=z+s*h*.19
+    for(const row of [y-4.9,y-12]) {
+      const tile=row>y-8 ? 2 : 3
+      panel(tile,face-.051,row,mid,h*.303,5.73,-Math.PI/2)
+      box(stone,face-.17,row-2.67,mid,.34,.21,h*.264)
+      for(const flank of [-1,1]) {
+        panel(tile,x+s*h*.19,row,z+flank*h*.473,h*.294,5.65,flank<0?Math.PI:0)
+      }
     }
-    box(cream,x-h*.471,y-8.3,z+side*h*.416,.45,16.3,.625)
-    box(stone,x-h*.47,y-1.11,z+side*h*.19,.32,.7,.76)
+    const edge=z+s*h*.422
+    box(cream,face,y-8.3,edge,.49,16.3,.646)
+    for(const row of [y-8.42,y-1.42]) {
+      box(0xb39d7e,face-.091,row,edge,.72,.69,.832)
+      box(cream,face-.144,row+.48,edge,.76,.275,.859)
+    }
+    box(stone,face,y-1.11,mid,.32,.7,.76)
+    badge(brass,face-.28,y-1.13,mid,.211)
   }
-  for (const level of [y-15.35, y-8.45,y-.132]) {
-    box(0x886b4c,x,level-.37,z,h*.98,.29,h*.98)
-    box(cream,x,level,z,h,.5,h)
+  for(const row of [y-15.35, y-8.45,y-.132]) {
+    box(0x886b4c,x,row-.37,z,h*.98,.29,h*.98)
+    box(cream,x,row,z,h,.5,h)
   }
   if(y<34) {
-    box(0x76604a,x-h*.474,6.31,z,.88,12.6,h*.82)
-    box(0x362b28,x-h*.494,5.08,z,1.02,10.22,h*.57)
-    badge(0x362b28,x-h*.55,10.2,z,h*.284)
-    badge(brass,x-h*.49,y-8.42,z,1.61)
-    badge(dark,x-h*.5,y-8.42,z,1.35)
-    box(cream,x-h*.51,y-7.94,z,.13,.97,.13)
-    box(cream,x-h*.51,y-8.42,z-.4,.13,.13,.79)
+    // Recessed passage through the bridge gate, with a gilt town clock.
+    box(0x847159,face-.042,6.31,z,.88,12.6,h*.82)
+    box(0x362b28,face-.241,5.08,z,1.02,10.22,h*.57)
+    badge(0x362b28,face-.794,10.2,z,h*.284)
+    badge(stone,face-.311,y-8.42,z,1.878)
+    panel(0,face-.43,y-8.42,z,3.892,3.892,-Math.PI/2)
+    for(const s of [-1,1]) {
+      box(stone,face-.41,6.24,z+s*3.59,.979,12.48,.774)
+      box(cream,face-.41,12.5,z+s*3.59,1.18,.366,.861)
+      cone(roof,face-.41,13.43,z+s*3.59,.465,1.47)
+    }
   }
   cone(roof,x,y+1.25*h,z,h*.567,h*2.52)
-  for (const dx of [-1,1]) for (const dz of [-1,1]) {
-    const px=x+dx*h*.457, pz=z+dz*h*.457
+  for(const dx of [-1,1]) for(const dz of [-1,1]) {
+    const px=x+dx*h*.435,pz=z+dz*h*.435
     post(stone,px,y+.12*h,pz,.095*h,.34*h)
+    post(cream,px,y+.246*h,pz,.119*h,.408)
+    post(roof,px,y+.108*h,pz,.098*h,.377)
     cone(roof,px,y+.776*h,pz,.138*h,1.035*h)
     globe(brass,px,y+1.289*h,pz,.181)
     post(roof,x+dx*h*.223,y+h*1.146,z+dz*h*.223,.048*h,.52*h)
     cone(roof,x+dx*h*.223,y+h*1.675,z+dz*h*.223,h*.092,h*.61)
+    globe(brass,x+dx*h*.223,y+1.989*h,z+dz*h*.223,.136)
   }
   post(brass,x,y+h*2.51,z,.083,h*.25)
   globe(brass,x,y+h*2.48,z,.295)
   box(brass,x,y+h*2.583,z,.112,.123,.99)
 }
 
-function nave({box, cone, badge, torus}) {
-  const x = 328.9, z = 42
+function nave({box,cone,badge,post,globe},panel) {
+  const x=328.9,z=42
   box(stone,x+9,15.2,z,18,30.4,11)
   box(slate,x+9.39,30.29,z,18,9.3,9.3,Math.PI/4)
   box(0xe7d2af,x+.52,30.29,z,.89,9.4,9.4,Math.PI/4)
   box(cream,x,28.37,z,.71,.36,9.47)
-  badge(cream,x-.1,31.54,z,2.1)
-  badge(dark,x-.19,31.54,z,1.76)
-  torus(brass,x-.29,31.54,z,.94)
-  for(let i=0;i<6;i++) box(cream,x-.31,31.54,z,.1,.132,3.54,Math.PI*i/6)
+  box(0x877666,x,28.037,z,.38,.31,9.43)
+  badge(stone,x-.122,31.54,z,2.218)
+  panel(1,x-.212,31.54,z,4.48,4.48,-Math.PI/2)
+  post(brass,x,37.46,z,.094,2.84)
+  box(brass,x,38.09,z,.143,.161,1.31)
+  globe(brass,x,36.98,z,.322)
   for(const s of [-1,1]) {
     box(cream,x-.11,33.44,z+s*3.23,.57,.45,9.19,s*Math.PI/4)
     for(let i=1;i<=3;i++) {
-      const a=i*1.6
-      cone(0x877666,x-.33,38-a,z+s*a,.37,2.57)
+      const a=i*1.59,mid=z+s*a
+      post(cream,x-.33,36.63-a,mid,.326,2.53)
+      post(stone,x-.33,36.61-a,mid,.371,.36)
+      cone(slate,x-.33,38-a,mid,.371,2.57)
+      globe(brass,x-.33,39.27-a,mid,.113)
     }
-    box(cream,x-.12,25.9,z+s*2.12,.33,5.51,.39)
-    box(dark,x-.13,24.36,z+s*1.08,.38,5.66,1.45)
+    box(cream,x-.12,25.9,z+s*2.34,.33,5.51,.39)
+    panel(3,x-.33,24.36,z+s*1.08,2.052,6.84,-Math.PI/2)
   }
 }
 
@@ -265,7 +294,7 @@ function oppositeQuay(group, {box, post}, rand) {
       box(0x9c9081,quay-.22,-1.3,z,.74,4.79,1.55)
       box(stone,quay-.22,1.14,z,.847,.265,1.76)
       post(iron,quay-.22,2.75,z,.104,3.25)
-      box(0xe3c691,quay-.22,4.73,z,.478,.74,.439)
+      box(opal,quay-.22,4.73,z,.478,.74,.439)
       box(iron,quay-.22,5.12,z,.611,.163,.561)
     }
   }
@@ -279,133 +308,8 @@ function oppositeQuay(group, {box, post}, rand) {
   }
 }
 
-// The far-bank row faces the water. A darker second tier recedes up the hill.
-function town(group, parts, rand, skyline) {
-  const {box} = parts
-  const trees=[]
-  const facade = panels(), roof = panels()
-  const front = paint(4096,256)
-  const palette = ['#d3a282','#c4c49e','#efdbb8','#e6bd77','#d59979','#eee0cd','#d8b179']
-  const scale = 4096 / (last - first)
-  front.scale(scale,8)
-  front.translate(-first,0)
-  oppositeQuay(group,parts,rand)
-  const x = quay+8.8
-  let i = 0
-  for (let z=first; z<last;) {
-    const w = last-z<31 ? last-z : 14+rand()*12
-    const floors = 3 + Math.floor(rand()*3)
-    const h = floors*3.43+1.2
-    const color = palette[Math.floor(rand()*palette.length)]
-    const windows = Math.max(1,Math.floor(w/2.63))
-    const shade=front.createLinearGradient(0,32-h,0,32)
-    shade.addColorStop(0,'#9b795a')
-    shade.addColorStop(.065,color)
-    shade.addColorStop(.55,color)
-    shade.addColorStop(1,'#886d57')
-    front.fillStyle=shade
-    front.fillRect(z,0,w+.08,32)
-    for(let j=0;j<floors;j++){
-      const y=29.59-j*3.43
-      front.fillStyle='#ffedcd'
-      front.fillRect(z,y-1.42,w,.14)
-      front.fillStyle='#8c765f'
-      front.fillRect(z,y-1.32,w,.086)
-      for(let k=0;k<windows;k++){
-        const a=z+(k+.5)*w/windows
-        front.fillStyle='#fff0cc'
-        front.fillRect(a-.87,y-1.26,1.74,2.51)
-        const glass=front.createLinearGradient(0,y-1.13,0,y+1.16)
-        glass.addColorStop(0,'#2c3133')
-        glass.addColorStop(.56,rand()<.11?'#e4b782':'#627077')
-        glass.addColorStop(1,'#2a2a27')
-        front.fillStyle=glass
-        front.fillRect(a-.649,y-1.134,1.298,j===0?2.84:2.15)
-        front.fillStyle='#b79877'
-        front.fillRect(a-.058,y-1.03,.116,2.1)
-        front.fillRect(a-.71,y-.52,1.42,.105)
-        front.fillStyle='#69544e69'
-        front.fillRect(a-.86,y+1.24,2.03,.164)
-        if(i%2 && j===1){
-          front.fillStyle='#5e4433'
-          front.fillRect(a-1,y+.935,2.04,.18)
-          for(let l=0;l<7;l++)front.fillRect(a-1+l*.32,y+.35,.1,.67)
-          front.fillRect(a-1,y+.16,2.04,.18)
-        }
-      }
-    }
-    const u = v => (v-first)/(last-first)
-    facade.quad([x,0,z],[x,0,z+w],[x,h,z+w],[x,h,z],u(z),u(z+w),0,h/32)
-    const mid=z+w*.5
-    const ridge=h+3+rand()*2.2
-    box(cream,x,h-.14,mid,.76,.44,w)
-    box(cream,x,3.74,mid,.58,.21,w)
-    box(0x87664d,x,h-.48,mid,.36,.25,w)
-    if(i%3)box(i%2?0x85352c:0x33564c,x-.583,3.16,mid,1.74,.242,w*.77,0,0,.3)
-    box(cream,x,h*.5,z+.1,.44,h,.47)
-    box(stone,x+4.31,h*.5,mid,8.52,h,w)
-    roof.quad([x-.42,h,z],[x-.42,h,z+w],[x+4,ridge,z+w],[x+4,ridge,z],0,w/8)
-    roof.quad([x+4,ridge,z],[x+4,ridge,z+w],[x+9,h,z+w],[x+9,h,z])
-    for (const s of [-1,1]) {
-      box(stone,x+4,ridge,z+w/2+s*w*.343,.74,2.66,.86)
-      box(cream,x+.95,h+.917,mid+s*w*.186,1.7,1.82,1.51)
-      box(dark,x+.042,h+1.05,mid+s*w*.186,.11,.866,.773)
-      box(0x743627,x+.79,h+1.881,mid+s*w*.186,2.1,.195,1.81)
-    }
-    const back = 19+rand()*12
-    facade.quad([350,back-h,z],[350,back-h,z+w],[350,back,z+w],[350,back,z],u(z),u(z+w),0,h/32)
-    box(0xcebba8,358.3,back/2,mid,16,back,w)
-    roof.quad([349.74,back,z],[349.74,back,z+w],[357,back+4.8,z+w],[357,back+4.8,z],0,w/8)
-    box(0x9e5337,361.6,back+1.05,mid,9.24,2.31,w)
-    box(0x64473b,353.43,back+1.84,mid,.66,4.52,.88)
-    box(0xbd6337,359.51,back+2.35,mid,5.08,4.71,w-.21)
-    skyline.fillStyle=color
-    skyline.fillRect(z,0,w,h)
-    skyline.fillStyle='#8c4930'
-    skyline.fillRect(z,h,w,ridge-h)
-    for (let j=0;j<windows;j++) {
-      skyline.fillStyle='#83796b'
-      skyline.fillRect(z+.8+j*w/windows,0,1.4,h-.6)
-    }
-    if (i++%4 !== 1 && Math.abs(mid+112)>9) {
-      trees.push({x:quay+3.45,z:mid})
-      skyline.fillStyle='#435628'
-      skyline.fillRect(mid-3,3,6,7)
-    }
-    z+=w
-  }
-  const avenue = new T.Group()
-  avenue.position.y=.375
-  buildAvenueTrees(avenue,trees)
-  // The opposite quay always lies beyond the moving shadow volume.
-  avenue.children.forEach(mesh=>{mesh.castShadow=false;mesh.receiveShadow=false})
-  group.add(avenue)
-  facade.finish(group,{map:map(front)})
-  const tiles = paint(256,192)
-  for(let i=0;i<24;i++)for(let j=0;j<32;j++){
-    tiles.fillStyle=rand()<.52?'#ffe9dc':'#fff9e6'
-    tiles.fillRect(j*8,i*8,8,8)
-    tiles.fillStyle='#4b2c293a'
-    tiles.fillRect(j*8,i*8,2,8)
-    tiles.fillRect(j*8,i*8,8,1)
-  }
-  roof.finish(group,{color:tile,map:map(tiles,true)})
-  for (const dz of [-8,8]) {
-    spires(parts,334,42+dz,42,9.25)
-    skyline.fillStyle='#c2a884'
-    skyline.fillRect(37.5+dz,5,9,37)
-    skyline.fillStyle='#232b33'
-    skyline.fillRect(39.5+dz,42,5,19)
-  }
-  nave(parts)
-  spires(parts,344,188,34,8.36)
-  spires(parts,313,-112,26.8,10)
-  skyline.fillStyle='#494441'
-  skyline.fillRect(first,0,last-first,.641)
-}
-
 // Five shallow masonry vaults, with wedge-shaped cutwaters and wooden ice guards.
-function bridge(group, parts, rand, z) {
+function bridge(group, parts, rand, z, twilight) {
   const {box,post,cone,globe} = parts
   const north = z < 0
   const ashlar = masonry(()=>92+rand()*53+(north?0:31),'#756656')
@@ -449,20 +353,46 @@ function bridge(group, parts, rand, z) {
       box(stone,p,deck+1.45,d,1.52,.23,1.62)
       if(north){
         // Bronze figures above each pier.
-        cone(iron,p,deck+2.75,d,.625,2.6)
-        post(iron,p,deck+3.46,d,.341,.94)
-        globe(iron,p,deck+4.16,d,.293)
-        box(iron,p+.36,deck+3.63,d,.25,1.07,.26,0,0,-.86)
-        post(iron,p+.74,deck+3.77,d,.039,2.82)
-        globe(brass,p+.74,deck+5.25,d,.089)
+        const handed=i%2?s:-s
+        const staff=p+.723*handed, head=p+handed*(i%3-.88)*.17
+        const robe=i%2?0x42534a:0x394040
+        box(0x514539,p,deck+1.67,d,1.15,.297,1.28)
+        cone(robe,p,deck+2.85,d,.648,2.62)
+        post(robe,p,deck+3.39,d,.389,1.11)
+        globe(robe,head,deck+4.217,d,.321)
+        post(iron,head,deck+3.956,d,.175,.42)
+        box(robe,p-handed*.412,deck+3.29,d,.236,1.15,.332,-s*.286,0,-handed*.147)
+        box(robe,p+handed*.425,deck+3.56,d,.241,.947,.323,0,0,-handed*(.75+i*.239))
+        if(i%2) {
+          post(iron,staff,deck+3.77,d,.048,2.82)
+          if(i===1)box(brass,staff,deck+4.938,d,.604,.064,.082)
+          globe(brass,staff,deck+5.25,d,.089)
+        } else {
+          box(0x6a7660,p+handed*.49,deck+3.47,d+s*.316,.543,.651,.152,-s*.42,0,-handed*.28)
+          cone(robe,head,deck+4.55,d,.296,.622)
+        }
       } else {
         post(iron,p,deck+2.96,d,.085,2.91)
-        globe(0xffedcb,p,deck+4.67,d,.367)
+        globe(opal,p,deck+4.67,d,.367)
         cone(iron,p,deck+5.13,d,.263,.22)
       }
     }
   }
-  vault.finish(group,{map:ashlar})
+  const wall=new T.MeshLambertMaterial({side:T.DoubleSide,map:ashlar})
+  wall.onBeforeCompile=shader=>{
+    shader.uniforms.uTwilight=twilight
+    shader.vertexShader='varying vec3 surface;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n surface=position;')
+    shader.fragmentShader='varying vec3 surface; uniform float uTwilight;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>',`float gap=abs(mod(surface.x-220.4+9.5,19.)-9.5);
+      float edge=abs(surface.z-(surface.z<0.?-112.:255.));
+      float wash=.38+.62*exp(-gap*gap*.075);
+      float ao=.21+.79*smoothstep(.03,4.14,edge);
+      float wet=.43+.57*smoothstep(-3.81,-2.64,surface.y);
+      outgoingLight=(outgoingLight+vec3(1.38,.68,.21)*diffuseColor.rgb*uTwilight*wash)*ao*wet;
+      #include <opaque_fragment>`)
+  }
+  vault.finish(group,wall,north?'Vltava · sandstone vaults':'Vltava · limestone vaults')
   for (const x of [bank+.61,bank+span*5-.61])
     box(cap,x,deck*.5-2,z,1.22,deck+4,half*2)
   box(cap,bank+span*2.5,deck,z,span*5,.371,half*2)
@@ -484,12 +414,12 @@ function bridge(group, parts, rand, z) {
     toward*Math.atan((deck-.16)/13.11))
 }
 
-function launch(group) {
+function launch(group,material) {
   const ferry = new T.Group()
   ferry.name = 'River launch'
-  const parts = castings(ferry)
-  const {box,post,torus} = parts
-  const navy = 0x163446, ivory = 0xfff3d9, red = 0xb23621
+  const parts = castings(ferry,material,'Launch · hull and wheelhouse')
+  const {box,post,torus,globe} = parts
+  const navy = 0x163446, ivory = 0xfff3d9, red = 0xa43d2e
   box(navy,0,.24,-1.22,3.54,.95,10.36)
   const hull = panels()
   for(const s of [-1,1]){
@@ -499,13 +429,38 @@ function launch(group) {
     box(ivory,1.546*s,.84,-1.34,.08,.51,9.52)
     for (let i=0;i<7;i++) {
       box(ivory,1.45*s,1.775,-4.5+i*1.18,.091,1.73,.143)
-      if(i%2)torus(red,1.714*s,1.26,-4.5+i*1.18,.278)
-      box(0x52636c,1.455*s,2.11,-3.91+i*1.18,.012,.293,.946)
+      if(i%2) {
+        const z=-4.5+i*1.18
+        torus(red,1.714*s,1.26,z,.278)
+        for(const t of [-1,1]) {
+          box(ivory,1.751*s,1.26+t*.265,z,.038,.092,.146)
+          box(ivory,1.751*s,1.26,z+t*.277,.038,.147,.089)
+        }
+      }
+      box(cabin,1.461*s,1.881,-3.91+i*1.18,.051,.77,.937)
     }
     for(let i=0;i<9;i++)post(iron,1.644*s,.989,-5.64+i*1.16,.031,.74)
     box(iron,1.644*s,1.36,-1.02,.08,.07,9.44)
     box(0xdee6d9,1.13*s,1.79,3.41,.102,2.22,1.71)
-    box(navy,1.19*s,2.11,3.41,.054,.79,1.21)
+    box(cabin,1.19*s,2.11,3.41,.054,.79,1.21)
+    box(iron,1.232*s,2.226,3.41,.034,.054,1.221)
+    box(iron,1.232*s,2.11,3.54,.034,.79,.039)
+    box(0x9b5b39,1.634*s,1.346,-1.02,.087,.08,9.44)
+    box(brass,1.774*s,.51,-1.22,.043,.039,10.36)
+    box(ivory,1.48*s,2.064,-.408,.063,.048,8.059)
+    box(brass,1.714*s,2.385,-1.06,.044,.036,8.34)
+    for(let i=0;i<6;i++) {
+      const z=-4.865+i*1.48
+      globe(opal,1.723*s,2.399,z,.056)
+    }
+    for(let i=0;i<3;i++) {
+      const z=-5.979+i*.668
+      post(iron,1.14*s,.976,z,.031,.633)
+      box(0xa56638,1.06*s,.962,z,.533,.106,.596)
+      box(0xa56638,1.351*s,1.178,z,.114,.366,.604)
+    }
+    box(0xb57443,.92*s,1.131,5.183,3.12,.071,.061,0,s*.922)
+    globe(opal,.972*s,2.636,4.27,.086)
     for(let i=0;i<4;i++)torus(0x272623,1.821*s,.543,-5.27+i*2.82,.225)
     box(0xcfd4d9,.919*s,1.005,5.183,3.12,.042,.062,0,s*.922)
     post(iron,1.067*s,.861,4.97,.033,.44)
@@ -516,19 +471,36 @@ function launch(group) {
   box(ivory,0,2.401,-1.06,3.42,.176,8.31)
   box(red,0,2.535,-1.06,3.49,.143,8.47)
   box(ivory,0,1.81,3.42,2.28,2.02,1.61)
-  box(navy,0,2.13,4.27,2.03,.754,.071)
+  box(cabin,0,2.13,4.27,2.03,.754,.071)
+  box(iron,0,2.13,4.308,.061,.752,.032)
   box(red,0,2.83,3.42,2.66,.196,1.82)
+  for(let i=0;i<3;i++) {
+    box(0x803022,0,2.639,-2.681+i*1.93,2.854,.118,1.53)
+    box(0xad4f35,0,2.71,-2.681+i*1.93,2.428,.034,1.273)
+  }
+  post(iron,0,3.532,3.254,.039,1.26)
+  post(brass,0,3.977,3.254,.091,.268)
+  globe(opal,0,4.118,3.254,.134)
   post(navy,0,2.98,-3.93,.366,1.09)
   post(red,0,3.226,-3.93,.381,.36)
   post(brass,0,2.061,-6.21,.039,2.82)
   box(ivory,0,3.195,-6.78,.057,.379,1.14)
   box(red,0,2.834,-6.78,.057,.364,1.14)
+  const trim=paint(512,128)
+  trim.fillStyle='#1f477c'
+  trim.fillRect(0,0,66,128)
+  trim.font='bold 82px Georgia, serif'
+  trim.textAlign='center'
+  trim.fillStyle='#f6d79d'
+  trim.fillText('K A M P A',288,92,410)
   const pennant=panels()
   for(const s of [-1,1]){
     const x=s*.034
-    pennant.quad([x,3.392,-6.21],[x,2.647,-6.21],[x,3.01,-6.83],[x,3.392,-6.21])
+    pennant.quad([x,3.392,-6.21],[x,2.647,-6.21],[x,3.01,-6.83],[x,3.392,-6.21],0,.106)
+    const u=s*1.781
+    pennant.quad([u,.094,2.383],[u,.094,3.892],[u,.508,3.892],[u,.508,2.383],.143,1)
   }
-  pennant.finish(ferry,{color:0x234f81})
+  pennant.finish(ferry,{map:map(trim),alphaTest:.42},'Launch · flag and gilt lettering')
   parts.finish()
   group.add(ferry)
   return ferry
@@ -551,8 +523,12 @@ function gulls(group) {
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.setIndex(indices)
   geo.boundingSphere=new T.Sphere(new T.Vector3(258,4,60),149)
-  group.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})))
-  return t=>{
+  const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+  const flock=new T.Mesh(geo,mat)
+  flock.name='Vltava · black-tipped gulls'
+  group.add(flock)
+  return (t,night)=>{
+    mat.color.setRGB(1-.872*night,1-.833*night,1-.78*night)
     for(let i=0;i<count;i++){
       const a=t*.073+.153*(i%4)+(i<4?-.24:Math.PI), r=26+5*Math.sin(i*9)
       const x=258+r*Math.cos(a), z=60+132*Math.sin(a), y=4+3.1*Math.sin(a*4+i*8)
@@ -574,126 +550,48 @@ function gulls(group) {
   }
 }
 
-// A thin orthographic panorama of the far bank is sampled along the reflected
-// view ray. No second scene render is needed for water or for its moving wake.
-function water(group, panorama, rand) {
-  const values = new Uint8Array(256*256*2)
-  for(let i=0;i<values.length;i++) values[i]=rand()*256
-  const waves=new T.DataTexture(values,256,256,T.RGFormat)
-  waves.wrapS=waves.wrapT=T.RepeatWrapping
-  waves.minFilter=T.LinearMipmapLinearFilter
-  waves.magFilter=T.LinearFilter
-  waves.generateMipmaps=true
-  waves.needsUpdate=true
-  const uniforms = {
-    night:{value:0},waves:{value:waves}, skyline:{value:map(panorama)},
-    boat:{value:new T.Vector2()}, clock:{value:0}
-  }
-  const mat = new T.ShaderMaterial({
-    uniforms,
-    vertexShader:`
-      varying vec3 pos;
-      void main() {
-        vec4 p=modelMatrix*vec4(position,1.);
-        pos=p.xyz;
-        gl_Position=projectionMatrix*viewMatrix*p;
-      }`,
-    fragmentShader:`
-      varying vec3 pos;
-      uniform sampler2D waves,skyline;
-      uniform vec2 boat;
-      uniform float clock,night;
-      void main(){
-        vec3 ray=pos-cameraPosition;
-        float dist=length(ray);
-        ray/=dist;
-        vec2 p=pos.xz;
-        vec2 q=vec2(p.x+.32*p.y,p.y-.17*p.x);
-        vec2 sw=texture2D(waves,(q*vec2(1.75,.56)+clock*vec2(.65,-.27))/256.).rg-.5;
-        vec2 w=sw+(.76*texture2D(waves,(q*vec2(5.2,1.3)+clock*vec2(-1.3,.52))/256.).rg-.38);
-        w+=.47*texture2D(waves,(q*vec2(14.,6.)+clock*vec2(1.,-.7))/256.).rg-.235;
-        vec3 view=vec3(ray.x,-ray.y+.161*w.x,ray.z+.049*w.y);
-        float t=(308.-p.x)/max(.001,view.x);
-        float y=(t+4.8)*view.y-1.6+w.x*.94;
-        vec2 uv=vec2((p.y+t*view.z+220.)/570.,clamp(y/75.,0.,1.));
-        vec4 horizon=texture2D(skyline,uv);
-        vec3 sky=mix(vec3(1.,.817,.54),vec3(.16,.42,.71),smoothstep(.0,.52,view.y));
-        vec3 reflected=mix(sky,horizon.rgb,horizon.a);
-        float bridge=view.z<0.?-112.:255.;
-        float crossing=(bridge-p.y)/(abs(view.z)>.0001?view.z:.0001);
-        if(crossing>=0. && crossing<t){
-          float span=abs(mod(p.x+view.x*crossing-220.4,19.)-9.5)/8.3;
-          float arch=4.2*sqrt(max(0.,1.-span*span));
-          float rise=crossing*view.y;
-          if(rise>arch && rise<7.3) reflected=vec3(.24,.171,.12);
-        }
-        vec2 wake=p-boat;
-        float gap=abs(wake.x);
-        float behind=max(0.,5.-wake.y);
-        float foam=(1.-smoothstep(.06,.68,abs(gap-1.6-.158*behind+w.y*.72)))*
-          smoothstep(-1.,1.,5.-wake.y)*(1.-smoothstep(3.,24.,behind));
-        float spray=1.-smoothstep(.25,2.1,abs(gap-1.)+abs(wake.y+6.6)*.18);
-        float mirror=(-1.81-wake.x)/max(.001,view.x);
-        float height=view.y*mirror;
-        float along=wake.y+view.z*mirror;
-        if(mirror>0. && abs(along)<6.31 && height<2.58 && height>0.) {
-          vec3 hull=height<.57?vec3(.009,.036,.058):vec3(.8,.7,.53);
-          if(height>1.17 && height<2.3) hull=vec3(.05,.074,.11);
-          if(height>2.31) hull=vec3(.49,.047,.018);
-          reflected=mix(reflected,hull,.81);
-        }
-        float shade=smoothstep(.22,2.44,length(vec2(max(0.,gap-1.7),max(0.,abs(wake.y)-5.6))));
-        vec3 water=mix(vec3(.018,.087,.108),vec3(.06,.175,.192),.48+w.x*.41);
-        float fresnel=.22+.59*pow(1.-clamp(-ray.y,0.,1.),4.);
-        vec3 color=mix(water,reflected*vec3(.81,.985,1.02),fresnel);
-        color*=mix(.42,1.,smoothstep(0.,5.,min(p.x-220.4,308.-p.x)));
-        color*=mix(.44,1.,smoothstep(3.,9.,min(abs(p.y+112.),abs(p.y-255.))));
-        color*=.34+.66*shade;
-        float flash=smoothstep(.49,.67,w.x)*smoothstep(.09,.56,w.y);
-        color+=vec3(1.5,1.17,.83)*flash*.66;
-        color+=vec3(.68,.76,.78)*max(foam*.92,spray*.68)*(.59+.73*w.x);
-        color=mix(color,vec3(1.,.76,.56),1.-exp(-dist*dist*.000020));
-        color *= mix(vec3(1.),vec3(.082,.124,.23),night);
-        gl_FragColor=vec4(color,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`
-  })
-  const surface=new T.Mesh(new T.PlaneGeometry(quay-bank,last-first),mat)
-  surface.rotation.x=-Math.PI/2
-  surface.position.set((quay+bank)/2,level,(first+last)/2)
-  group.add(surface)
-  return uniforms
-}
-
 export function buildRiver(scene) {
-  const group = new T.Group()
-  group.name = 'Vltava embankment'
-  let seed = 1342
-  const rand = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296
-  const parts = castings(group)
-  const panorama = paint(2048,256)
-  panorama.translate(0,256)
-  panorama.scale(2048/(last-first),-256/75)
-  panorama.translate(-first,0)
-  embankment(group,rand)
-  town(group,parts,rand,panorama)
-  bridge(group,parts,rand,-112)
-  bridge(group,parts,rand,255)
-  parts.finish()
-  const ferry=launch(group)
+  const group=new T.Group()
+  group.name='Vltava embankment'
+  let seed=1342
+  const rand=()=>(seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296
+  const twilight={value:0}
+  const exterior=riverFinish(twilight)
+  const horizon=buildRidgeline(group,twilight)
+  embankment(group,exterior)
+  const town=castings(group,exterior,'Quay · houses and spires')
+  oppositeQuay(group,town,rand)
+  const {trees,panorama}=townhouses(group,town,rand,twilight)
+  const glass=churchPanels(group,'Quay · louvres and gilt tracery',twilight)
+  for(const dz of [-8,8])spires(town,glass.panel,334,42+dz,42,9.25)
+  nave(town,glass.panel)
+  spires(town,glass.panel,344,188,34,8.36)
+  spires(town,glass.panel,313,-112,26.8,10)
+  town.finish()
+  glass.build().receiveShadow=false
+  const avenue=new T.Group()
+  avenue.position.y=.375
+  const wind=buildAvenueTrees(avenue,trees)
+  avenue.traverse(mesh=>{mesh.castShadow=false;mesh.receiveShadow=false})
+  group.add(avenue)
+  for(const z of [-112,255]) {
+    const parts=castings(group,exterior,z<0?'Bridge · bronze figures':'Bridge · lanterns',false,4)
+    bridge(group,parts,rand,z,twilight)
+    parts.finish()
+  }
+  const ferry=launch(group,exterior)
   const fly=gulls(group)
-  const uniforms=water(group,panorama,rand)
+  const water=buildVltavaWater(group,panorama,horizon,twilight)
   scene.add(group)
-  function animate(seconds,night=0) {
-    uniforms.night.value=night
-    fly(seconds)
+  function animate(seconds,night=0,camera,quality) {
+    twilight.value=night
+    fly(seconds,night)
+    wind?.(seconds,night,camera,quality)
     const z=(seconds*3.13+241)%524-197
     const x=bank+1.5*19+1.31*Math.sin(seconds*.08)
     ferry.position.set(x,level+.058*Math.sin(seconds*1.52),z)
     ferry.rotation.set(.014*Math.sin(seconds*1.7),.033*Math.cos(seconds*.08),.018*Math.cos(seconds*1.25))
-    uniforms.clock.value=seconds
-    uniforms.boat.value.set(x,z)
+    water(seconds,ferry)
   }
   animate(0)
   return animate

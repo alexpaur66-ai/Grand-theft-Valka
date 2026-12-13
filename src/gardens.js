@@ -1,35 +1,9 @@
 import * as THREE from 'three'
+import { landscapeTexture as paint } from './landscape.js'
+import { buildTerraces } from './terraces.js'
 
 const { PI, sin, cos } = Math
 export const terraces = [27, -31]
-
-// Build each parasol in eight gores with a curved valance and a sewn stripe.
-function canopy() {
-  const pos = [], colors = [], indices = []
-  for (let panel = 0; panel < 8; panel++) {
-    const cream = new THREE.Color(panel % 2 ? 0xf3daaa : 0xffedc4)
-    const piping = new THREE.Color(0x955532)
-    for (let s = 0; s <= 12; s++) {
-      const t = s / 12, sag = sin(t * PI)
-      const theta = (panel + .5) * PI / 4
-      const u = (2 * t - 1) * Math.tan(PI / 8)
-      const a = pos.length / 3
-      const sections = [[0, 2.544], [.49, 2.424 - sag * .019], [1, 2.253 - sag * .027],
-        [1.01, 2.174 - sag * .061], [1.011, 2.155 - sag * .061], [1.012, 2.137 - sag * .061]]
-      sections.forEach(([r, h], j) => {
-        pos.push(r * (cos(theta) - u * sin(theta)), h, r * (sin(theta) + u * cos(theta)))
-        colors.push(...(j === 4 ? piping : cream).toArray())
-        if (s && j) indices.push(a + j - 7, a + j - 1, a + j, a + j - 7, a + j, a + j - 6)
-      })
-    }
-  }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  return geo
-}
 
 export function buildGardens(scene, solids) {
   let seed = 4983
@@ -45,22 +19,8 @@ export function buildGardens(scene, solids) {
     if (!batches.has(geo)) batches.set(geo, [])
     batches.get(geo).push([item.matrix.clone(), new THREE.Color(color)])
   }
-  const round = new THREE.CylinderGeometry(1, 1, 1, 24)
-  const rod = new THREE.CylinderGeometry(1, 1, 1, 7)
-  const pearl = new THREE.IcosahedronGeometry(1)
-  const ring = new THREE.TorusGeometry(1, .063, 5, 28)
-  const cloth = canopy()
+  const round = new THREE.CylinderGeometry(1, 1, 1, 20)
   const surfaces = new Map()
-  function paint(width, height, render) {
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    render(canvas.getContext('2d'))
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.colorSpace = THREE.SRGBColorSpace
-    texture.anisotropy = 4
-    return texture
-  }
 
   // Turned clay with wheel lines, calcium blooms and dirt beneath the rolled lip.
   const profile = [
@@ -70,7 +30,7 @@ export function buildGardens(scene, solids) {
     [.24,.386,.76], [.243,.409,.41], [.26,.415,.56], [.266,.423,1],
     [.266,.458,.87], [.261,.468,1], [.233,.468,.62], [.227,.455,.36], [.226,.422,.14]
   ]
-  const pot = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), 32)
+  const pot = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), 20)
   const shades = []
   for (let i = 0; i < pot.attributes.position.count; i++) {
     const [,y,c] = profile[i % profile.length]
@@ -239,53 +199,16 @@ export function buildGardens(scene, solids) {
     }
   }
 
-  const copper = 0xae763d, wood = 0x663817, iron = 0x343032
-  const back = new THREE.TorusGeometry(.181, .016, 7, 20, PI)
-  for (const z of terraces) {
-    const x = 7.16
-    solids.push({x, z, hx: .432, hz: .92})
-    place(round, iron, x, .174, z, .262, .048, .262)
-    place(round, iron, x, .533, z, .056, .689, .056)
-    place(round, wood, x, .876, z, .401, .048, .401)
-    place(round, 0xf3dfbc, x, .902, z, .388, .013, .388)
-    place(ring, copper, x, .877, z, .396, .396, .336, PI / 2)
-    place(round, wood, x, 1.732, z, .022, 1.697, .022)
-    place(cloth, 0xffffff, x, 0, z)
-    place(pearl, copper, x, 2.559, z, .052, .038, .052)
-    for (let i = 0; i < 8; i++) {
-      const a = i * PI / 4
-      place(rod, wood, x + .541 * sin(a), 2.391, z + .541 * cos(a), .009, 1.119, .009, 1.835, a)
-      place(rod, copper, x + .263 * sin(a), 2.236, z + .263 * cos(a), .007, .631, .007, 1.005, a)
-    }
-    for (const s of [-1, 1]) {
-      const cz = z + s * .623
-      // Bentwood bistro chairs and porcelain cups.
-      for (const i of [-1, 1]) {
-        for (const j of [-1, 1]) {
-          place(rod, wood, x + i * .146, .378, cz + j * .146, .014, .46, .014, -.104 * j, 0, .104 * i)
-        }
-        place(rod, copper, x + i * .18, .732, cz + s * .166, .016, .337, .016, .18 * s)
-      }
-      place(round, copper, x, .596, cz, .217, .033, .217)
-      place(round, 0x492323, x, .618, cz, .203, .023, .203)
-      place(ring, wood, x, .383, cz, .211, .211, .211, PI / 2)
-      place(back, copper, x, .892, cz + s * .194, 1, 1, 1, .18 * s)
-      place(ring, wood, x, .864, cz + s * .187, .12, .188, .13, .18 * s)
-      place(rod, wood, x, .649, cz + s * .148, .012, .089, .012, .18 * s)
-      const cup = z + s * .25
-      place(round, 0xffedcd, x - .046, .917, cup, .085, .011, .085)
-      place(round, 0xfff8ec, x - .046, .96, cup, .048, .083, .048)
-      place(round, 0x502f18, x - .046, 1.002, cup, .041, .003, .041)
-      place(ring, 0xfff8ec, x - .102, .964, cup, .026, .026, .07)
-    }
-  }
+  const illumination=buildTerraces(scene,solids,terraces,(x,z,w,d)=>{
+    place(contact,0xffffff,x,.154,z,w,d,1,-PI/2)
+  })
   for (const [geometry, parts] of batches) {
-    const material = surfaces.get(geometry) ?? (geometry === cloth
-      ? new THREE.MeshLambertMaterial({side: THREE.DoubleSide, vertexColors:true}) : m)
+    const material = surfaces.get(geometry) ?? m
     const mesh = new THREE.InstancedMesh(geometry, material, parts.length)
-    mesh.name = 'Café terraces and planters'
+    mesh.name = 'Café · terracotta planters and geraniums'
     parts.forEach(([matrix, tint], i) => { mesh.setMatrixAt(i, matrix); mesh.setColorAt(i, tint) })
     mesh.castShadow = mesh.receiveShadow = geometry !== contact
     scene.add(mesh)
   }
+  return illumination
 }
