@@ -203,7 +203,7 @@ function wetMaterial(mat,uniforms){
           }
           shine=mix(shine,reflected,smoothstep(0.,.052,edge));
         }
-        float gloss=(.047+.24*puddle+(.128+.31*puddle)*grazing)*${kind==='walk'?'.48':kind==='stone'?'.95':'1.'};
+        float gloss=(.047+.24*puddle+(.128+.31*puddle)*grazing)*${(kind==='walk'||kind==='trim')?'.48':kind==='stone'?'.95':'1.'};
         float gritLoss=.46+.22*speckle.b+.105*(1.-puddle);
         vec3 dampSurface=outgoingLight*gritLoss;
         vec3 lampColor=pools*(.089+.09*puddle);
@@ -213,7 +213,7 @@ function wetMaterial(mat,uniforms){
           lampColor+=wetLamps(p,trafficPose[beam],2.08,.06)*.57;
         }
         dampSurface+=lampColor*(.23+.72*dusk)*(.6+speckle.r*.4);
-        outgoingLight=mix(outgoingLight,mix(dampSurface,shine,gloss),surfaceWater);
+        outgoingLight=mix(outgoingLight,mix(dampSurface,shine,gloss),surfaceWater*${kind==='trim'?'.37':'1.'});
       }
       #include <opaque_fragment>
     `)
