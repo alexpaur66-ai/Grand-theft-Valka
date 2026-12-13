@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 FILES = {
     'Prague-Drive.html', 'Start.html', 'Drivers-Guide.pdf', 'Prague-Drive.mp4',
     'First-drive.mp4', 'START-HERE.txt', 'THIRD-PARTY-NOTICES.txt',
+    'Prague-Drive.en.vtt', 'First-drive.en.vtt',
     'Music/Valka-Radio.jpg', 'Music/liner-notes.txt', 'Music/01-blue-hour-on-kampa.mp3',
     'Music/02-last-tram-home.mp3', 'Music/03-silver-on-the-vltava.mp3',
     'Music/04-radlice-redline.mp3', 'Music/05-prague-drive-film-suite.mp3',
@@ -21,7 +22,7 @@ FILES = {
     'Stills/04-Tram-street.jpg', 'Stills/05-Fotografie.jpg', 'Stills/06-Workshop.jpg',
     'Stills/07-River-duel.jpg', 'Stills/08-Night-drive.jpg', 'Stills/09-Kampa.jpg',
 } | {f'Scenes/{n:02d}.mp3' for n in range(1,10)}
-TYPES = {'.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
+TYPES = {'.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.vtt':'text/vtt',
          '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.pdf': 'application/pdf'}
 
 

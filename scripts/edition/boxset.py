@@ -120,12 +120,18 @@ def assemble(args):
     files['Prague-Drive.mp4'] = args.movie.read_bytes()
     if args.drive:
         files['First-drive.mp4'] = args.drive.read_bytes()
+    captions = {}
+    for name in [name for name in files if name.endswith('.mp4')]:
+        track = Path(name).stem+'.en.vtt'
+        files[track] = (PLAYER/track).read_bytes()
+        captions[name] = files[track].decode('utf8')
     source = (PLAYER/'start.html').read_text(encoding='utf8')
     for code, content in [
         ('FAN', data(ART/'fan.svg')), ('MARK', data(ART/'drive-mark.svg')),
         ('FONTS', fonts()+FAN), ('STYLE', (PLAYER/'start.css').read_text(encoding='utf8')),
         ('COVER', shots[2]['source']), ('TRIP', '' if args.drive else 'hidden'),
         ('CUES', json.dumps(cues(args.directions))),
+        ('CAPTIONS', json.dumps(captions).replace('</','<\\/')),
         ('RECORDS', json.dumps(songs)), ('GALLERY', json.dumps(shots)),
         ('SCRIPT', (PLAYER/'start.js').read_text(encoding='utf8')),
     ]:
@@ -144,7 +150,8 @@ To see the route, open Start.html, choose Watch film, then First drive.
 Both videos use an in-game camera with a fixed capture clock. The short
 film has edited shots and music. First drive keeps the HUD and street
 sound on for one continuous run. Actual playing speed depends on your
-computer.''')
+computer. Choose English in the video caption menu for sound cues.
+The .vtt files contain the same captions for other video players.''')
     if args.scenes:
         instructions = instructions.replace('KEEP YOUR PROGRESS', """HEAR THE DISTRICT
 

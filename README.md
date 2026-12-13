@@ -12,7 +12,7 @@ Prague Drive is a small, self-contained 3D driving game. Its four blocks, nine i
 
 Extract either ZIP first. In the complete edition, **Start.html** has the game, two videos, soundtrack, stills and guide. In both editions, **Prague-Drive.html** starts the game directly. Use a current desktop browser with WebGL 2 and hardware acceleration, a keyboard and a mouse. A key press or click enables browser audio. No account or network connection is needed to play.
 
-Choose **Watch film** for a 61-second tour with the original score. Switch to **First drive** for a continuous 29-second run to the film box, with the turn cues visible and the radio off. Both were captured in the engine on a fixed clock. The tour uses edited camera angles. Playing speed depends on your computer.
+Choose **Watch film** for a 61-second tour with the original score. Switch to **First drive** for a continuous 29-second run to the film box, with the turn cues visible and the radio off. Both were captured in the engine on a fixed clock. The tour uses edited camera angles. Playing speed depends on your computer. Choose **English** in the video captions menu for sound and music cues. Both movies also include separate WebVTT files.
 
 In **Stills**, select **Play sound tour**. Nine scenes pair photographs with stereo sound made by the game engine. Use the arrows to skip between scenes. Closing the gallery or stopping the tour resumes any music you had playing.
 

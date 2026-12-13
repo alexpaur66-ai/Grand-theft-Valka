@@ -181,6 +181,21 @@ def test_player(page, base, root, capture):
     assert page.locator('video').evaluate('v=>[v.volume,v.muted]') == [quiet,True]
     page.locator('video').evaluate('v=>{v.volume=.55;v.muted=false}')
     assert page.locator('video').evaluate('v=>[v.videoWidth,v.videoHeight,Math.round(v.duration)]') == [1280,720,61]
+    def captions(name, line):
+        expected=(root/(name+'.en.vtt')).read_text(encoding='utf8')
+        assert page.evaluate('name=>captions[name+".mp4"]',name)==expected
+        page.wait_for_function("""line=>{
+            const tracks=document.querySelector('video').textTracks
+            const track=tracks[0]
+            return tracks.length===1&&track.mode==='showing'&&track.cues?.[0]?.text.includes(line)
+        }""",arg=line,timeout=14000)
+        assert page.locator('video').evaluate("""v=>{
+            const cues=Array.from(v.textTracks[0].cues)
+            return cues.length>=10&&cues.every((c,i)=>c.startTime>=0&&c.startTime<c.endTime&&
+              c.endTime<=v.duration&&(!i||c.startTime>=cues[i-1].endTime))
+        }""")
+    page.locator('video').evaluate('v=>v.textTracks[0].mode="showing"')
+    captions('Prague-Drive','Silver on the Vltava')
     if (root/'First-drive.mp4').is_file():
         page.click('#trip')
         page.wait_for_function('''()=>{
@@ -189,6 +204,7 @@ def test_player(page, base, root, capture):
         }''')
         assert page.locator('#music').evaluate('a=>a.paused')
         assert page.get_attribute('#movieFile','href')=='First-drive.mp4'
+        captions('First-drive','Engine idles')
         capture('first-drive')
         if page.is_visible('#lesson'):
             page.locator('video').evaluate('v=>v.pause()')
@@ -201,6 +217,12 @@ def test_player(page, base, root, capture):
                       document.querySelector('#lesson kbd').textContent===p[1]
                 }""", arg=[second,key],timeout=12000)
                 if second==7.5:
+                    assert page.locator('video').evaluate("""v=>{
+                        const cue=v.textTracks[0].activeCues[0]
+                        return cue&&cue.text.includes('through the gears')
+                    }""")
+                    capture('captioned')
+                    page.locator('video').evaluate('v=>v.textTracks[0].mode="disabled"')
                     capture('right-turn')
                 if second==28:
                     for w,h in [(325,640),(390,844),(844,390),(1366,700)]:
@@ -220,6 +242,11 @@ def test_player(page, base, root, capture):
         }""")
         assert page.is_hidden('#lesson')
         assert page.get_attribute('#movieFile','href')=='Prague-Drive.mp4'
+        if page.evaluate('cues.length'):
+            assert page.locator('video').evaluate('v=>v.textTracks[0].mode')=='disabled'
+        page.locator('video').evaluate('v=>v.textTracks[0].mode="showing"')
+        captions('Prague-Drive','Silver on the Vltava')
+        print('English sound captions, cue timing and video changes passed.',flush=True)
     page.keyboard.press('Escape')
     page.wait_for_function("!document.querySelector('#music').paused")
     assert page.locator('#music').evaluate('a=>[a.volume,a.muted]')==[.55,False]

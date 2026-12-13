@@ -86,7 +86,10 @@
       <button id="trip" aria-pressed="false" @TRIP@>First drive <span>0:29</span></button>
     </div>
     <button class="close" aria-label="Close film"><svg><use href="#close"/></svg></button></div>
-  <video controls playsinline preload="none" poster="@COVER@" src="Prague-Drive.mp4">Open Prague-Drive.mp4 in a video player.</video>
+  <video controls playsinline preload="none" poster="@COVER@" src="Prague-Drive.mp4">
+    <track id="english" kind="captions" srclang="en" label="English">
+    Open Prague-Drive.mp4 in a video player.
+  </video>
   <div class="more"><span id="movieInfo">In-engine film &nbsp; · &nbsp; Stereo</span>
     <span id="lesson" hidden><kbd></kbd><span></span></span>
     <a id="movieFile" href="Prague-Drive.mp4" download><svg><use href="#download"/></svg>Save video</a></div>
@@ -106,6 +109,7 @@
 const records=@RECORDS@
 const gallery=@GALLERY@
 const cues=@CUES@
+const captions=@CAPTIONS@
 @SCRIPT@
 </script>
 </body></html>

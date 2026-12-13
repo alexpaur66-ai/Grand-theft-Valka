@@ -112,6 +112,14 @@ function guide(){
   $('lesson').querySelector('span').textContent=cues[i][2]
 }
 for(const event of ['timeupdate','loadedmetadata','seeked'])movie.addEventListener(event,guide)
+// Keep captions in the document. This avoids a cross-origin text-track
+// request when Start.html is opened directly from the extracted folder.
+let english=$('english')
+const captionURLs={}
+for(const name in captions){
+  captionURLs[name]=URL.createObjectURL(new Blob([captions[name]],{type:'text/vtt'}))
+}
+english.src=captionURLs['Prague-Drive.mp4']
 function watch(drive){
   const source=drive?'First-drive.mp4':'Prague-Drive.mp4'
   $('movieInfo').textContent=drive?'Gameplay · Radio off':'In-engine film · Stereo'
@@ -122,8 +130,17 @@ function watch(drive){
   $('mainFilm').setAttribute('aria-pressed',String(!drive))
   if(movie.getAttribute('src')!==source){
     movie.pause()
+    const mode=english.track.mode
+    // Disable and detach the old track before changing the video. Reusing
+    // its URL alone can leave the previous cue painted over the new film.
+    english.track.mode='disabled'
+    english.remove()
+    english=english.cloneNode()
     movie.poster=gallery[drive?3:2].source
     movie.src=source
+    english.src=captionURLs[source]
+    movie.append(english)
+    english.track.mode=mode
   }
   guide()
   movie.play().catch(()=>{
