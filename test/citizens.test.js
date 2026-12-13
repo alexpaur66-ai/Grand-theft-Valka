@@ -170,3 +170,28 @@ test('rain cover is optional and cannot displace a camera or a print',()=>{
     assert.equal(showing(),false)
   }
 })
+
+test('spectators can wave with either hand while keeping a low flyby detail cap',()=>{
+  const camera=new PerspectiveCamera(65,1.78,.05,110)
+  const rig=createRig()
+  camera.position.set(0,1.68,2)
+  camera.lookAt(0,1.37,0)
+  for(const side of [-1,1]) {
+    const scene=new Scene(),i=side===1?1:0
+    const opts={style:0,x:0,z:0,action:'cheer',side,maxDetail:2}
+    const update=buildCitizen(scene,opts)
+    update(1,camera.position,camera,'high')
+    const body=scene.children.find(m=>m.visible&&m.name.startsWith('Prague · citizens'))
+    assert.equal(body.geometry.index,costume(opts,2).index)
+    let nearest=1,furthest=0
+    for(let t=0;t<4;t+=.065) {
+      const joints=rig.solve(dress(opts),t)
+      const hand=joints[limbs[i]+2].elements
+      const support=joints[limbs[1-i]+2].elements
+      assert.ok(hand[13]>1.742&&support[13]<1.397)
+      nearest=Math.min(nearest,side*hand[12])
+      furthest=Math.max(furthest,side*hand[12])
+    }
+    assert.ok(furthest-nearest>.136)
+  }
+})

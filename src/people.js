@@ -66,6 +66,7 @@ export function buildPeople(scene) {
  * Place a scripted adult by their soles, in metres (y=.148 pavement).
  * Heading rotates from +Z toward +X in radians. Styles 0 to 11. Actions
  * 'wait', 'view', 'talk', 'sit' (seat = world y), 'guidebook', 'photo',
+ * 'cheer' (side = 1 or -1, optional maxDetail cap from 0 to 3),
  * 'print' (printUrl and printIndex optionally reuse the café negatives).
  *
  * const give = buildCitizen(scene,{ x:7, z:12, heading:-Math.PI/2, action:'print' })
@@ -93,6 +94,8 @@ export function buildCitizen(scene,options={}) {
     p.step=pose.step??0
     p.close=pose.close??0
     p.nod=pose.nod??0
+    p.notice=pose.notice??0
+    p.invitation=pose.invitation
     p.hold=pose.hold
     p.receive=pose.receive
     p.printCount=pose.printCount??options.printCount

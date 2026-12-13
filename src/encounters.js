@@ -1,6 +1,7 @@
 import { Group } from 'three'
 import { buildCitizen } from './people.js'
 import { createEncounterScript, counter, welcome } from './citizens/encounter-script.js'
+import { costume, equipment } from './citizens/figure.js'
 import printUrl from './assets/prague.webp'
 
 // These are two original shop workers. Neither role depicts the family.
@@ -9,11 +10,17 @@ export function buildEncounters(scene) {
   const group=new Group()
   group.name='Last Exposure · shop staff'
   scene.add(group)
-  const actor=(name,home,costume)=>{
+  const actor=(name,home,outfit)=>{
+    // Create the two speaking-distance outfits during loading. Both the
+    // camera cut after parking and the retry spawn can start up close.
+    for(const detail of [2,2.5,3]) {
+      costume(outfit,detail)
+      equipment(outfit,detail)
+    }
     const role=new Group()
     role.name=name
     group.add(role)
-    const update=buildCitizen(role,{...home,...costume,action:'print',y:.15,printUrl})
+    const update=buildCitizen(role,{...home,...outfit,action:'print',y:.15,printUrl})
     role.visible=false
     return (time,player,camera,quality,night,pose)=>{
       if(pose.hidden&&!role.visible)return

@@ -201,7 +201,7 @@ export function positionWalker(p,time) {
 export function buildWalkers(scene,people,floor=.148) {
   const crowd=people.map((p,i)=>dress({y:floor,...p},i))
   for(const [i,p] of crowd.entries()) {
-    const handsFree=p.bag!=='tote'&&!['sit','guidebook','photo'].includes(p.action)
+    const handsFree=p.bag!=='tote'&&!['sit','guidebook','photo','cheer'].includes(p.action)
     p.shelter=handsFree&&(p.lane?p.lane<0:(i*17%13)<8)
   }
   const render=createCast(scene,crowd)

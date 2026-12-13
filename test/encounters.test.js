@@ -1,12 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PerspectiveCamera, Scene, Vector3 } from 'three'
+import { Matrix4, PerspectiveCamera, Scene, Vector3 } from 'three'
 import { Journey, stops } from '../src/journey.js'
 import { buildCitizen, streetCrowd } from '../src/people.js'
 import { positionWalker } from '../src/boulevard.js'
 import { dress } from '../src/citizens/profiles.js'
-import { createRig, head, prop } from '../src/citizens/rig.js'
+import { bind, createRig, expression, head, lids, limbs, prop, thumbs } from '../src/citizens/rig.js'
 import { createCast, sightline, throughCrowd } from '../src/citizens/cast.js'
+import { costume } from '../src/citizens/figure.js'
+import { instantPhoto, stockDepth } from '../src/citizens/print.js'
+import { lookAt } from '../src/citizens/passing.js'
 import { createEncounterScript, counter, gallery, welcome } from '../src/citizens/encounter-script.js'
 
 const player={x:-5.62,y:1.82,z:16.51}
@@ -85,15 +88,142 @@ test('photo cards stay in frame at the retry spawn and leave the shop doors clea
   camera.position.copy(retry)
   camera.rotation.x=.015
   camera.updateMatrixWorld()
-  const {clerk}=sample(10,retry,new Journey('run'))
-  const p=dress({...clerk,style:2,y:.15,action:'print'})
-  const pose=createRig().solve(p,10)
-  for(const x of [-.075,.075])for(const y of [-.094,.094]) {
-    const v=new Vector3(x,y,0).applyMatrix4(pose[prop]).project(camera)
-    assert.ok(Math.abs(v.x)<.94&&Math.abs(v.y)<.8&&v.z<1)
+  const packet=instantPhoto(new Scene(),{uniform:'studio'})
+  packet.userData.setCount(3)
+  const p=dress({style:2,y:.15,phase:.31,action:'print',uniform:'studio'})
+  const rig=createRig()
+  const corner=new Vector3()
+  for(const count of [1,3])for(let t=0;t<12;t+=.125) {
+    Object.assign(p,sample(t,retry,{mode:'story',stage:'pickup',secondRoll:count===3}).clerk)
+    lookAt(p,retry,retry.y,p.attention)
+    const pose=rig.solve(p,t)
+    const eye=new Vector3(-.032,-.003,.09).applyMatrix4(pose[head]).project(camera)
+    for(const card of packet.children.slice(0,count)) {
+      const pos=card.children[0].geometry.attributes.position
+      for(let i=0;i<pos.count;i++) {
+        const v=corner.fromBufferAttribute(pos,i).applyMatrix4(pose[prop]).project(camera)
+        assert.ok(Math.abs(v.x)<.94&&Math.abs(v.y)<.8&&v.z<1)
+        assert.ok(v.x<eye.x)
+      }
+    }
   }
-  assert.ok(Math.abs(clerk.z-stops.pickup.z)>.85)
+  assert.ok(Math.abs(p.z-stops.pickup.z)>.85)
   assert.ok(Math.abs(welcome.z-stops.delivery.z)>.85)
+})
+
+test('a sprint to either door opens the hands without snapping the wrists into place',()=>{
+  const rig=createRig()
+  for(const [name,uniform,style,stage,x,z] of [
+    ['clerk','studio',2,'pickup',-7.42,16],
+    ['attendant','cafe',9,'delivery',6.13,-37.45]
+  ])for(const fps of [15,60]) {
+    const sample=createEncounterScript()
+    const actor=dress({style,uniform,y:.15,action:'print'})
+    const prior=[new Vector3(),new Vector3()]
+    const current=new Vector3()
+    for(let i=0;i<=3*fps;i++) {
+      const t=i/fps,viewer={x,z:z+Math.max(0,(2.5-t)*6.5)}
+      Object.assign(actor,sample(t,viewer,{mode:'story',stage,secondRoll:true})[name])
+      lookAt(actor,viewer,1.82,actor.attention)
+      const pose=rig.solve(actor,t)
+      for(let j=0;j<2;j++) {
+        current.setFromMatrixPosition(pose[limbs[j]+2])
+        if(i)assert.ok(prior[j].distanceTo(current)*fps<3.25)
+        prior[j].copy(current)
+      }
+    }
+  }
+})
+
+test('the offered and received cards stay between the animated thumb and fingertips',()=>{
+  const rig=createRig()
+  const p=dress({x:1,y:.15,z:2,heading:.872,style:2,action:'print',uniform:'studio'})
+  const {position,cut}=costume(p,3).attributes
+  const inv=bind.map(([x,y,z])=>new Matrix4().makeTranslation(-x,-y,-z))
+  const matrices=bind.map(()=>new Matrix4())
+  const point=new Vector3(),a=new Vector3(),b=new Vector3()
+  const hand=[]
+  for(let j=0;j<position.count;j++) {
+    if(cut.getX(j)===limbs[0]+2)hand.push(j)
+  }
+  for(const count of [1,3])for(const t of [0,.128,.46,.68,.69,.78,.88,1]) {
+    Object.assign(p,{printCount:count,receive:t,close:1-t,extend:1})
+    const pose=rig.solve(p,t)
+    const paper=pose[prop].clone().invert()
+    for(let i=0;i<bind.length;i++)matrices[i].multiplyMatrices(pose[i],inv[i]).premultiply(paper)
+    let finger=Infinity,thumb=Infinity
+    for(const j of hand) {
+      point.fromBufferAttribute(position,j)
+      a.copy(point).applyMatrix4(matrices[cut.getX(j)])
+      a.lerp(b.copy(point).applyMatrix4(matrices[cut.getY(j)]),cut.getZ(j))
+      for(let slot=0;slot<count;slot++) {
+        const x=a.x-.023*slot,y=a.y-.006*slot
+        const c=Math.cos(.14*slot),s=Math.sin(.14*slot)
+        if(Math.abs(x*c-y*s)>.0744||Math.abs(x*s+y*c)>.0932)continue
+        const gap=a.z-stockDepth(a.x,a.y,slot)
+        if(cut.getY(j)===thumbs[0])thumb=Math.min(thumb,gap)
+        else finger=Math.min(finger,-gap)
+      }
+    }
+    assert.ok(finger>=-.0003&&finger<.011)
+    assert.ok(thumb>=-.0003)
+    if(!t)assert.ok(thumb<.001&&finger<.001)
+  }
+})
+
+test('the clerk reacts on approach, looks down and blinks at reproducible times',()=>{
+  const sample=createEncounterScript(),run=new Journey('run')
+  const rig=createRig()
+  const actor=dress({x:-7.7,z:14.8,y:.15,style:2,phase:.31,uniform:'studio',action:'print'})
+  sample(0,{x:4,z:16},run)
+  const at=time=>sample(time,player,run).clerk
+  const greeting=at(1)
+  assert.equal(greeting.notice,0)
+  assert.ok(at(1.34).notice>.95&&at(2.51).notice===0)
+  let closed=0,down=0,min=Infinity,max=0
+  for(let i=0;i<180;i++) {
+    const t=2.51+i/20
+    Object.assign(actor,at(t))
+    const pose=rig.solve(actor,t)
+    const local=pose[head].clone().invert()
+    closed=Math.min(closed,local.clone().multiply(pose[lids]).elements[13])
+    down=Math.min(down,actor.gazeY)
+    const lift=local.multiply(pose[expression]).elements[13]
+    min=Math.min(min,lift)
+    max=Math.max(max,lift)
+  }
+  assert.ok(closed<-.008&&down<-.125&&max-min>.001)
+  const frozen=rig.joints.map(j=>j.toArray())
+  assert.deepEqual(rig.solve(actor,2.51+179/20).map(j=>j.toArray()),frozen)
+})
+
+test('portrait detail belongs to the close handoff and remains inexpensive from a car',()=>{
+  const camera=new PerspectiveCamera(64,1.78,.05,110)
+  for(const [style,uniform] of [[2,'studio'],[9,'cafe']]) {
+    const worker=dress({x:0,z:0,y:.15,action:'print',style,uniform})
+    const scene=new Scene(),cast=createCast(scene,[worker])
+    function bodyAt(z,active=false) {
+      camera.position.set(0,1.82,z)
+      camera.lookAt(0,1.42,0)
+      cast([worker],4.88,{x:0,z,active},camera)
+      return scene.children.find(m=>m.visible&&m.name.startsWith('Prague · citizens'))
+    }
+    const near=bodyAt(1.47)
+    const mid=bodyAt(4.71)
+    const far=bodyAt(8.95)
+    assert.equal(bodyAt(1.47,true),far)
+    assert.equal(bodyAt(1.47),near)
+    assert.ok(far.geometry.index.count<mid.geometry.index.count)
+    assert.ok(mid.geometry.index.count<near.geometry.index.count*.2)
+    assert.ok(far.geometry.index.count/3<2500)
+    for(const {geometry} of [near,mid]) {
+      for(const a of Object.values(geometry.attributes))assert.ok(a.array.every(Number.isFinite))
+      const {cut}=geometry.attributes
+      for(let i=0;i<cut.count;i++) {
+        assert.ok(bind[cut.getX(i)]&&bind[cut.getY(i)]&&cut.getZ(i)>=0&&cut.getZ(i)<=1)
+      }
+    }
+  }
 })
 
 test('the three physical cards retract together, leaving no loose artwork',()=>{

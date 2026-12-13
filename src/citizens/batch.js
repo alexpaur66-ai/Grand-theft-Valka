@@ -1,15 +1,15 @@
 import {
   DataTexture, DynamicDrawUsage, FloatType, InstancedBufferAttribute,
   InstancedBufferGeometry, Mesh, MeshDepthMaterial, MeshLambertMaterial,
-  MeshStandardMaterial, RGBAFormat, RGBADepthPacking
+  MeshStandardMaterial, RGBAFormat, RGBADepthPacking, Vector3
 } from 'three'
-import { bind } from './rig.js'
+import { bind, expression } from './rig.js'
 import { swatches } from './tailor.js'
 
-// One row per person. Each joint occupies three RGBA texels, followed by
-// that person's colour palette. A costume is drawn once for all wearers,
-// with the same skinning in the colour, reflection and shadow passes.
-const palette=bind.length*3, width=palette+10
+// One row per person. Nine dyes and a light direction precede the pose.
+// Put the optional joints at the end to keep distant crowds inexpensive.
+// Every pass uses the same rig, including shadows and wet streets.
+const firstJoint=10, lightIndex=firstJoint-1
 const skinning=`
   uniform highp sampler2D castPose;
   attribute float castRow;
@@ -17,16 +17,54 @@ const skinning=`
   varying float viewCoverage;
   varying vec2 castSurface;
   mat4 fetchJoint(float index){
-    ivec2 p=ivec2(int(index)*3,int(castRow));
+    ivec2 p=ivec2(${firstJoint}+int(index)*3,int(castRow));
     vec4 a=texelFetch(castPose,p,0);
     vec4 b=texelFetch(castPose,p+ivec2(1,0),0);
     vec4 c=texelFetch(castPose,p+ivec2(2,0),0);
     return mat4(vec4(a.xyz,0.),vec4(b.xyz,0.),vec4(c.xyz,0.),vec4(a.w,b.w,c.w,1.));
   }
 `
-function rigMaterial(mat,texture) {
+
+// A soft key from the open street helps under the deep shop awnings.
+// The much smaller highlight follows the viewer as they approach and
+// turns off with distance. Only an individual worker owns this uniform.
+const portraitLight=`
+  if (portraitKey.z!=0.) {
+    float side=sign(portraitKey.z);
+    float power=abs(portraitKey.z);
+    vec3 n=normalize(facing);
+    vec3 lightDir=normalize(vec3(-side,.67,.45));
+    vec3 viewDir=normalize(cameraPosition-transformed);
+    float wrap=max(0.,(dot(n,lightDir)+.24)*.806);
+    float spec=max(0.,dot(n,normalize(lightDir+viewDir)));
+    float edge=1.-max(0.,dot(n,viewDir));
+    float base=.26;
+    float gloss=.025;
+    if(cut.w==3.||cut.w==7.) {
+      base=.174;
+      gloss=cut.w==7.? .078 : .046;
+    } else if(cut.w==4.) {
+      base=.49;
+      gloss=.062;
+    }
+    portraitFill=power*vec2(base*wrap,gloss*(pow(spec,17.)+.372*edge*edge));
+    if(uv.x>.667&&uv.y>.251&&uv.y<.499) {
+      // Move the pupil behind the blink without sliding the eyelids.
+      vMapUv-=portraitKey.xy*vec2(.279,.154);
+      castSurface.y=.229;
+      vColor.rgb*=1.24;
+    }
+  }
+`
+
+function rigMaterial(mat,texture,key) {
   mat.onBeforeCompile=shader=>{
     shader.uniforms.castPose={value:texture}
+    if(key) {
+      shader.uniforms.portraitKey={value:key}
+      shader.vertexShader='uniform vec3 portraitKey;\nvarying vec2 portraitFill;\n'+shader.vertexShader
+      shader.fragmentShader='varying vec2 portraitFill;\n'+shader.fragmentShader
+    }
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\n'+skinning)
       .replace('void main() {',`void main() {
@@ -40,25 +78,27 @@ function rigMaterial(mat,texture) {
     if(mat.isMeshDepthMaterial) {
       shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
-        viewCoverage=texelFetch(castPose,ivec2(${width-1},int(castRow)),0).a;`)
+        viewCoverage=texelFetch(castPose,ivec2(${lightIndex},int(castRow)),0).a;`)
     } else {
       shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`
         #include <color_vertex>
-        vec4 dye=texelFetch(castPose,ivec2(${palette}+int(cut.w),int(castRow)),0);
+        vec4 dye=texelFetch(castPose,ivec2(int(cut.w),int(castRow)),0);
         vColor.rgb*=dye.rgb;
         viewCoverage=dye.a;`)
       shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
-        vec3 windowRay=texelFetch(castPose,ivec2(${width-1},int(castRow)),0).xyz;
+        vec3 windowRay=texelFetch(castPose,ivec2(${lightIndex},int(castRow)),0).xyz;
         vec3 facing=mat3(pose)*normal;
         float diffuse=dot(facing,windowRay)*inversesqrt(max(.0001,dot(facing,facing)));
         float bounce=length(windowRay)*.175;
         castSurface.x=(max(0.,diffuse+bounce)+bounce*.26)*(.369+.631*smoothstep(.04,1.21,transformed.y));
         castSurface.y=cut.w==6.? .439 : cut.w==3.? .642 : cut.w==4.? .512 : cut.w==7.? .469 : .836;
+        ${key?'portraitFill=vec2(0.);'+portraitLight:''}
       `)
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <opaque_fragment>',`
           outgoingLight+=(diffuseColor.rgb+.007)*vec3(1.,.559,.249)*castSurface.x;
+          ${key?'outgoingLight+=diffuseColor.rgb*portraitFill.x+vec3(1.,.856,.727)*portraitFill.y;':''}
           #include <opaque_fragment>`)
         .replace('#include <roughnessmap_fragment>',`
           #include <roughnessmap_fragment>
@@ -78,13 +118,13 @@ function rigMaterial(mat,texture) {
           if(h>=viewCoverage)discard;
         }`)
   }
-  mat.customProgramCacheKey=()=> 'PragueCrowdV1'
+  mat.customProgramCacheKey=()=> 'PragueCrowdV2'
   return mat
 }
 
 // The old street has large lit shop windows on either side of nine doors.
 // Evaluate their direction and falloff once per person, including in the
-// reflected camera. The last three components in each pose hold this ray.
+// reflected camera. Only the original storefronts use these positions.
 const doors=[[-45.5,-20.5,16,29],[-36,-10,17.5,30.5,58.5]]
 function windowLight(p,values,index) {
   let x=0,y=0,z=0
@@ -120,17 +160,20 @@ function windowLight(p,values,index) {
 }
 
 export function createBatches(scene,roster,silhouette) {
+  const script=roster.length===1&&roster[0].uniform
+  const count=roster.some(p=>p.uniform)?bind.length:expression, width=count*3+firstJoint
+  const portraitKey=new Vector3()
   const values=new Float32Array(width*roster.length*4)
   const texture=new DataTexture(values,width,roster.length,RGBAFormat,FloatType)
   texture.needsUpdate=true
   const depth=rigMaterial(new MeshDepthMaterial({depthPacking:RGBADepthPacking}),texture)
   const distant=rigMaterial(new MeshLambertMaterial({vertexColors:true}),texture)
-  const close=rigMaterial(new MeshStandardMaterial({vertexColors:true,map:swatches(),roughness:.79}),texture)
+  const close=rigMaterial(new MeshStandardMaterial({vertexColors:true,map:swatches(),roughness:.79}),texture,portraitKey)
   const batches=new Map()
   roster.forEach((p,row)=>{
     p.row=row
     p.colors.forEach((c,j)=>{
-      const start=4*(width*row+palette+j)
+      const start=4*(width*row+j)
       c.toArray(values,start)
       values[start+3]=1
     })
@@ -150,8 +193,9 @@ export function createBatches(scene,roster,silhouette) {
   function write(p,joints,coverage,shadow) {
     // M * inverse(bind), stored as three basis vectors with translation
     // in the otherwise unused last component of each RGBA texel.
-    let i=p.row*width*4
-    for(let j=0;j<joints.length;j++,i+=12) {
+    const row=p.row*width*4
+    let i=row+firstJoint*4
+    for(let j=0;j<count;j++,i+=12) {
       const m=joints[j].elements,b=bind[j]
       for(let k=0;k<3;k++) {
         values[i+k]=m[k]
@@ -160,8 +204,12 @@ export function createBatches(scene,roster,silhouette) {
         values[i+4*k+3]=m[12+k]-m[k]*b[0]-m[4+k]*b[1]-m[8+k]*b[2]
       }
     }
-    for(let j=0;j<p.colors.length;j++)values[i+j*4+3]=coverage
-    const light=4*((p.row+1)*width-1)
+    if(script) {
+      const key=Math.sign(p.x)*(1-.633*(p.night??0))
+      portraitKey.set(p.gazeX??0,p.gazeY??0,key)
+    }
+    for(let j=0;j<p.colors.length;j++)values[row+j*4+3]=coverage
+    const light=row+4*lightIndex
     windowLight(p,values,light)
     if(shadow>0) {
       values[light+3]=shadow

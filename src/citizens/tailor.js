@@ -6,7 +6,8 @@ const { PI, sin, cos, abs, floor, min, max }=Math
 const tau=2*PI
 export const plain=0, coat=1, trousers=2, skin=3, hair=4, scarf=5, leather=6, lips=7, brow=8
 export const wool=1, tweed=2, knit=3, locks=4, iris=5, print=6, plait=7, grain=8
-const tileSize=192, rows=3
+export const pores=9, shave=10, sweep=11
+const tileSize=192, columns=3, rows=4
 
 // A small shared swatch book, generated once. Lighting, ambient occlusion
 // and skin tone stay in linear vertex colours. Only nearby people sample
@@ -14,7 +15,7 @@ const tileSize=192, rows=3
 let atlas
 export function swatches() {
   if(atlas)return atlas
-  const n=tileSize*rows, data=new Uint8Array(4*n*n)
+  const w=tileSize*columns,h=tileSize*rows,data=new Uint8Array(4*w*h)
   let seed=9313
   const rand=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296
   function channel(v){return max(0,min(255,Math.round(v*255)))}
@@ -22,8 +23,8 @@ export function swatches() {
     const u=x/tileSize, v=y/tileSize
     const fuzz=(rand()+rand()-1)*.19
     function put(i,r,g=r,b=r) {
-      const px=x+i%rows*tileSize,py=y+floor(i/rows)*tileSize
-      const k=(py*n+px)*4
+      const px=x+i%columns*tileSize,py=y+floor(i/columns)*tileSize
+      const k=(py*w+px)*4
       data[k]=channel(r); data[k+1]=channel(g); data[k+2]=channel(b); data[k+3]=255
     }
     put(plain,1)
@@ -37,13 +38,18 @@ export function swatches() {
     const strand=x+.43*sin(x*.21+v*10)+3.6*sin(v*5+.014*x)
     const sheen=.806+.143*sin(strand*2.39)+.114*sin(strand*.39)+.053*sin(strand*4)+fuzz*.5
     put(locks,sheen,sheen*.98,sheen*.949)
-    const dx=u-.5,dy=v-.5,r=Math.hypot(dx*2,dy*.785), angle=Math.atan2(dy,dx)
+    // Leave room around the aperture for a moving pupil. Its apparent
+    // size is independent of how far the upper lid drops during a blink.
+    const dx=(u-.5)/.835,dy=(v-.5)/.617,r=Math.hypot(dx*2,dy*.785), angle=Math.atan2(dy,dx)
     const light=.77+.19*v+.054*cos(9*u)
     const colour=.087+.042*sin(angle*41+sin(angle*15))+.034*sin(angle*63)+.028*rand()
-    if((dx+.045)**2*4+(dy-.143)**2<.041**2)put(iris,1)
-    else if(r<.155)put(iris,.009,.006,.003)
-    else if(r<.353)put(iris,colour*1.27,colour*.82,colour*.43)
-    else if(r<.402)put(iris,.026,.015,.01)
+    if((dx+.049)**2*4+(dy-.139)**2<.081**2)put(iris,1)
+    else if((dx+.096)**2*4+(dy-.181)**2<.036**2)put(iris,.86,.943,.99)
+    else if(r<.177)put(iris,.004,.004,.003)
+    else if(r<.369) {
+      const glow=(1-.46*dy-.221*sin(16*r))*colour
+      put(iris,glow*1.64,glow*1.27,glow*.826)
+    } else if(r<.421)put(iris,.026,.017,.016)
     else put(iris,light,light*.91,light*.85)
     // Folded street guide with a river, blocks, pencil routes and an
     // oxblood cover. Both sides of the crease have a paper margin.
@@ -57,8 +63,20 @@ export function swatches() {
     else put(print,.57+fuzz,.474+fuzz,.306+fuzz)
     put(plait,.82+.12*sin((x+.85*sin(y*.51))*.68)+.072*sin(y*1.52)+fuzz)
     put(grain,.897+fuzz+.036*sin(x*.126+sin(y*.17)))
+    // Uneven deposits of pigment break the flat colour on a close
+    // cheek. Only the lower jaw of the clerk has a shaved beard.
+    const mottling=.031*sin(x*.637+cos(y*.573))*sin(.957*y+.14*x)+.021*sin(.298*x)*cos(.469*y)
+    const pigment=.937+.294*fuzz+.608*mottling
+    const spot=((x*311+y*491+x*y*71)%199)<2?.108:0
+    put(pores,pigment+.03-.84*spot,pigment-spot,pigment-.871*spot)
+    const jaw=max(0,min(1,(.374-v)/.174+1.12*abs(u-.5)))
+    const whiskers=jaw*(fuzz<-.074?.133:fuzz<-.031?.054:0)
+    put(shave,pigment-whiskers,pigment-whiskers*.81,pigment+.022-whiskers*.51)
+    const fibre=x+.728*sin(x*.342+v*4.9)+1.878*sin(v*7.53+.073*x)
+    const strandLight=.634+.195*sin(fibre*1.93)+.171*cos(fibre*.55)+.097*cos(fibre*3.05)+.431*fuzz
+    put(sweep,strandLight,strandLight*.961,strandLight*.913)
   }
-  atlas=new DataTexture(data,n,n)
+  atlas=new DataTexture(data,w,h)
   atlas.magFilter=LinearFilter
   atlas.minFilter=LinearMipmapLinearFilter
   atlas.generateMipmaps=true
@@ -83,8 +101,9 @@ export class Tailor {
     this.color.push(shade.r,shade.g,shade.b)
     this.skinning.push(point[6]??joint,point[5]??opt.blend??joint,weight,dye<=brow?dye:plain)
     const tile=opt.tile??0
-    const a=tile?u*.958+.021:.5,b=tile?v*.958+.021:.5
-    this.uv.push((tile%rows+a)/rows,(floor(tile/rows)+b)/rows)
+    const a=tile===iris?.5+(u-.5)*.835:tile?u*.958+.021:.5
+    const b=tile===iris?.5+(v-.5)*.617:tile?v*.958+.021:.5
+    this.uv.push((tile%columns+a)/columns,(floor(tile/columns)+b)/rows)
   }
   panel(joint,dye,n,m,sample,opt={}) {
     const stride=n+1,start=this.pos.length/3

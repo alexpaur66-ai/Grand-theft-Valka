@@ -1,3 +1,4 @@
+import { printHand } from './hands.js'
 import { body, head, pelvis, prop, limbs, fingers } from './rig.js'
 import { Tailor, coat, trousers, skin, hair, scarf, leather,
   wool, tweed, knit, plait, grain, print } from './tailor.js'
@@ -10,11 +11,37 @@ const sizes=[-1,1]
 const lerp=(a,b,t)=>a+(b-a)*t
 
 function neck(g,p,high) {
-  g.loft(body,skin,[
+  if(p.featured) {
+    // Let the neck narrow inside the shirt and flare under the jaw.
+    // Two low ridges run from the clavicle up behind the ears.
+    g.loft(body,skin,[
+      [.447,.081,.07,.009,.456],[.473,.068,.062,.009,.563],
+      [.498,.056,.057,.01,.649],[.521,.053,.058,.013,.687,0,.126],
+      [.539,.054,.057,.013,.618,0,.284],[.559,.055,.062,.015,.496,0,.46],
+      [.588,.058,.064,.017,.498,0,.75],[.635,.061,.073,.024,.719,0,1]
+    ],high?20:10,{blend:head,shape:(q,a,i,v)=>{
+      const ridge=Math.exp(-(((abs(a)-.33-1.14*v)/.23)**2))
+      q[0]+=.00414*ridge*sin(a)
+      q[2]+=.00311*ridge*cos(a)
+      q[3]*=.979+.124*ridge
+    }})
+  } else g.loft(body,skin,[
     [.489,.061,.061,.012,.54],[.536,.052,.059,.011,.63],
     [.598,.058,.067,.017,.74,0,.7],[.648,.06,.073,.025,.78,0,1]
   ],high?16:8,{blend:head})
   if(p.collar==='tie') {
+    if(p.featured) {
+      // A low shirt stand at the front and folded collar at the nape.
+      // Leave the opening clear for the moving neck and jaw.
+      g.loft(body,linen,[
+        [.465,.079,.087,0,.71],[.483,.076,.081,.004,.919],
+        [.506,.073,.078,.007,1.08],[.527,.062,.069,.01,.963],
+        [.529,.052,.06,.011,.654]
+      ],high?22:10,{cap:false,tile:wool,shape:(v,a)=>{
+        v[1]-=.041*max(0,cos(a))**2
+      }})
+      return
+    }
     const collar=[
       [.449,.089,.092,0,.76],[.479,.079,.087],[.506,.071,.078,.011],
       [.511,.075,.079,.011,.68],[.539,.067,.067,.007,1.05]
@@ -68,6 +95,7 @@ function jacket(g,p,high) {
       const fold=sin(8*a+v*1.32)+.41*sin(13*a-v*4)
       q[2]+=.0027*cos(a)*fold
       q[1]+=.0034*sin(a*4+v*7)
+      if(p.featured&&q[1]>.438)q[1]-=.75*(q[1]-.438)*max(0,cos(a))**2
       q[3]*=.93+.084*fold
       // The left and right panels ride up independently as a knee lifts.
       if(p.overcoat&&q[1]<-.034) {
@@ -97,14 +125,45 @@ function jacket(g,p,high) {
   }
   // Shirtfront and reversible scarf.
   const inset=p.collar==='knit'
-  const throat=[[.235,-.003,.003],[.32,-.033,.033],[.402,-.054,.054],[.458,-.06,.06],[.493,-.061,.061]]
+  const throat=[[.235,-.003,.003],[.32,-.033,.033],[.402,-.054,.054],[.458,-.06,.06]]
+  throat.push([p.featured?.481:.493,-.061,.061])
   panel(tailored?linen:scarf,1,throat,.005,tailored?wool:knit)
-  if(tailored) {
+  if(p.featured&&feminine) {
+    // Folded silk neck ribbon above the apron and café pin.
+    for(const s of sizes) {
+      g.loft(body,scarf,[
+        [.413,.016,.009,.118,.76,.035*s],[.423,.017,.017,.116,1.168,.031*s],
+        [.438,.019,.021,.115,.891,.03*s],[.454,.019,.018,.113,1.099,.032*s],
+        [.465,.014,.007,.11,.893,.036*s]
+      ],high?10:6,{tile:plait,shape:v=>{v[2]+=.00367*cos(v[1]*167)}})
+      panel(scarf,s,[[.351,.021,.037],[.403,.008,.029],[.44,.001,.014]],.024,plait)
+    }
+    g.loft(body,scarf,[
+      [.421,.012,.011,.12,.72],[.426,.014,.014,.121,1.02],
+      [.451,.014,.016,.119,1.081],[.455,.012,.012,.119,.916]
+    ],10,{tile:plait})
+    for(const y of [.287,.328,.377])g.oval(body,linen,0,y,front(0,y)+.017,.0052,.0052,.0027,7,4)
+  } else if(tailored) {
     panel(scarf,1,[[.238,-.003,.004],[.307,-.021,.021],[.419,-.013,.014],[.467,-.018,.018]],.012,plait)
     if(high)g.loft(body,scarf,[
       [.425,.012,.007,.121,.64],[.433,.013,.012,.121],
       [.457,.021,.012,.114,1.12],[.461,.019,.009,.112,.84]
     ],10,{tile:plait})
+    if(p.featured&&high) {
+      // Bias-cut silk with narrow woven stripes and a polished tie bar.
+      for(let i=0;i<4;i++) {
+        const y=.301+i*.032
+        const r=.019-.00161*i
+        const row=Array.from({length:6},(_,j)=>{
+          const x=r*(.4*j-1),h=y+x*.653
+          return [x,h,front(x,h)+.014+.0057*sin(j*PI*.2)]
+        })
+        g.cord(body,0x9d6644,row,.00119,4)
+        g.cord(body,0x611e17,row.map(([x,h,z])=>[x,h-.0034,z]),.00072,4)
+      }
+      g.box(body,brass,.004,.333,.154,.043,.004,.004)
+      g.box(body,0xffdda0,.005,.334,.156,.038,.001,.001)
+    }
   }
   if(!inset&&!tailored) {
     const end=p.collar==='wrap'?.192:.099
@@ -130,7 +189,15 @@ function jacket(g,p,high) {
     }
     g.cord(body,coat,welts,.006,5,{gain:1.17})
     g.cord(body,coat,welts.map(([x,y,z])=>[x,y-.005,z]),.0028,4,{gain:.37})
-    if(tailored)panel(linen,s,[[.392,.023,.025],[.438,.009,.048],[.474,.018,.063],[.492,.042,.065]],.018,wool)
+    if(p.featured) {
+      g.panel(body,linen,6,5,(u,v)=>{
+        const t=s>0?u:1-u
+        const x=s*lerp(.028+.002*t,.012+.049*t,v)
+        const y=lerp(.386,.476+.027*t,v)
+        const z=lerp(.144,.091-.04*t,v*v)+.0053*sin(t*PI)
+        return [x,y,z,.873+.291*sin(t*PI)]
+      },{tile:wool})
+    } else if(tailored)panel(linen,s,[[.392,.023,.025],[.438,.009,.048],[.474,.018,.063],[.492,.042,.065]],.018,wool)
   }
   if(!high)return
   const placket=cuts.filter(([y])=>y>=.003&&y<.32).map(([y])=>[.004,y,front(.004,y)+.005])
@@ -177,6 +244,13 @@ function arm(g,p,high,j,s) {
     high?14:7,{blend:j+1,tile:cloth,gain:cloth===tweed?1.29:1.1,shape:(q,a,i,v)=>{
       q[1]+=.007*sin(a*2+v*6)*sin(v*PI)
       q[3]*=.9+.092*cos(a*7+v*2)
+      if(p.featured) {
+        const wrinkle=sin(2.641*i+1.137*sin(2.2*a+i*.155))*sin(PI*v)**2
+        q[0]+=.00291*wrinkle*sin(a)
+        q[2]+=.00336*wrinkle*cos(a)
+        q[3]*=1+.136*wrinkle
+        if(i<2)q[1]+=.005
+      }
       // Let the sleeve cap follow the slope of the shoulder when the
       // arm lifts. Blend it into the yoke instead of a round hinge.
       if(q[1]>-.093) {
@@ -184,17 +258,27 @@ function arm(g,p,high,j,s) {
         q[5]=body
         q[4]=c*c*.774
         q[0]-=s*.011*c
-        q[1]-=.019*s*sin(a)*c*c+.005*c
+        q[1]-=.019*s*sin(a)*c*c+(p.featured?.014:.005)*c
       }
     }})
   if(high) {
-    g.loft(j+1,linen,[[-.249,.039,.043],[-.231,.04,.045]],12)
+    if(p.featured) {
+      // A turned cuff is hollow. The wrist emerges from the darker
+      // interior, with only the folded edge visible straight on.
+      g.loft(j+1,linen,[
+        [-.253,.022,.028,0,.437],[-.253,.031,.036,0,.758],
+        [-.251,.033,.038,0,1.169],[-.246,.033,.039,0,.984],
+        [-.232,.035,.041,0,.746]
+      ],14,{tile:wool,cap:false})
+      g.oval(j+1,linen,.033*s,-.245,.006,.003,.005,.005,7,4)
+    } else g.loft(j+1,linen,[[-.249,.039,.043],[-.231,.04,.045]],12)
     g.cord(j+1,coat,[[s*.047,-.209,-.01],[s*.049,-.158,-.013],[s*.055,-.049,-.01]],.0017,4,{gain:.55})
     for(const y of [-.21,-.19])g.oval(j+1,leather,s*.047,y,-.007,.0037,.0069,.0069,7,5)
   }
   // The thumb folds toward the other four fingers. A separate wrist
   // joint lets their orientation change when gripping a guide or camera.
   const h=j+2
+  if(p.featured)return printHand(g,h,s,p.medium)
   if(!high) {
     g.oval(h,skin,0,-.055,0,.033,.077,.043,7,4)
     return
@@ -497,10 +581,12 @@ export function umbrella(level) {
 
 const cache=new Map()
 export function costume(p,level) {
-  const style=styles[p.style]??{}
-  const proxy=level===0?'far':style.skirt?'skirt':style.overcoat?'trench':style.hat?'hat':'base'
-  const key=level<2?'silhouette '+proxy:level+'/'+p.style
+  const featured=p.uniform&&level>2
+  const base=styles[p.style]??{}
+  const proxy=level===0?'far':base.skirt?'skirt':base.overcoat?'trench':base.hat?'hat':'base'
+  const key=level<2?'silhouette '+proxy:level+'/'+p.style+(featured?' staff':'')
   if(cache.has(key))return cache.get(key)
+  const style=featured?{...base,featured:true,medium:level<3}:base
   const g=new Tailor(),high=level===3
   if(level<2)silhouette(g,level===0?{}:style,level===0)
   else {
@@ -510,7 +596,7 @@ export function costume(p,level) {
     portrait(g,style,high)
     for(let k=0;k<2;k++) {
       arm(g,style,high,limbs[k],2*k-1)
-      leg(g,style,high,limbs[k]+3,2*k-1)
+      leg(g,style,high&&!featured,limbs[k]+3,2*k-1)
     }
   }
   const geo=g.finish()
@@ -520,11 +606,11 @@ export function costume(p,level) {
 }
 export function equipment(p,level) {
   const kind=p.uniform??(p.action==='guidebook'||p.action==='photo'?p.action:p.bag)
-  if(!kind||kind==='none'||level<2||kind==='studio'&&level<3)return
+  if(!kind||kind==='none'||level<2||kind==='studio'&&level<=2)return
   const key=kind+level
   if(cache.has(key))return cache.get(key)
   const g=new Tailor()
-  accessories(g,kind,level===3)
+  accessories(g,kind,level===3||kind==='studio')
   const geo=g.finish()
   geo.name=kind
   cache.set(key,geo)

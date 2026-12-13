@@ -2,7 +2,7 @@ import {
   DataTexture, DynamicDrawUsage, Frustum, InstancedMesh, LinearFilter,
   MathUtils, Matrix4, MeshBasicMaterial, PlaneGeometry, Sphere, Vector3
 } from 'three'
-import { createRig, prop } from './rig.js'
+import { createRig, prop, thumbs } from './rig.js'
 import { createBatches } from './batch.js'
 import { costume, equipment, umbrella } from './figure.js'
 
@@ -143,7 +143,16 @@ export function createCast(scene,roster) {
         const facing=(eye.x-p.x)*Math.sin(p.heading)+(eye.z-p.z)*Math.cos(p.heading)
         if(facing<-.29*d)lod=2
       }
-      const joints=rig.solve(p,time,lod===3)
+      if(p.uniform&&lod>=2) {
+        // The two scripted workers share the ordinary city outfits from
+        // behind the wheel. On foot an intermediate portrait bridges the
+        // approach without drawing close fingers or lashes across the road.
+        const facing=(eye.x-p.x)*Math.sin(p.heading)+(eye.z-p.z)*Math.cos(p.heading)
+        lod=player.active?2:d<min(near,3.81)*lens&&facing>-.183*d?3:
+          d<(quality==='low'?5.27:7.26)*lens?2.5:2
+      }
+      if(p.maxDetail!==undefined)lod=min(lod,p.maxDetail)
+      const joints=rig.solve(p,time,lod>2)
       const shade=opacity*(1-smoothstep(d,shadowLimit-11,shadowLimit))
       batch.write(p,joints,opacity,shade)
       if(shadeOnly)continue
@@ -151,6 +160,7 @@ export function createCast(scene,roster) {
         p.handheld.visible=true
         p.handheld.userData.setCount(p.printCount===3?3:1)
         p.handheld.matrix.copy(joints[prop])
+        if(lod>2)p.handheld.userData.shade?.(joints[thumbs[0]],joints[thumbs[1]])
         p.handheld.matrixWorldNeedsUpdate=true
       }
       batch.draw(costume(p,lod),p,lod>1)

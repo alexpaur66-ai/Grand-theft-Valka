@@ -32,11 +32,15 @@ function approach(home,goal,player) {
   const forward=dx*Math.sign(home.heading)
   const attention=(1-smoothstep(gap,4.37,10.36))*smoothstep(forward,-.36,.231)
   const angle=clamp(wrap(atan2(dx,dz)-home.heading),-1.237,1.102)
-  const reach=attention*(1-smoothstep(distance(player,goal),2.235,4.96))*smoothstep(gap,.51,1.18)
-  const close=attention*(1-smoothstep(gap,1.396,2.098))
+  const atDoor=distance(player,goal)
+  // Open the hand a moment before reaching. Giving both gestures their
+  // own approach distance keeps the wrists smooth even during a sprint.
+  const invitation=attention*(1-smoothstep(atDoor,2.514,7.64))*smoothstep(gap,.421,1.02)
+  const reach=attention*(1-smoothstep(atDoor,2.235,4.96))*smoothstep(gap,.51,1.18)
+  const close=attention*(1-smoothstep(gap,1.183,3.107))
   return {
     heading:home.heading+angle*attention*(.904+.077*close)+.143*reach*(1-.564*close),
-    extend:reach,close,step:reach*(.926-.743*close),attention:.949*attention
+    extend:reach,close,invitation,step:reach*(.926-.743*close),attention:.949*attention
   }
 }
 
@@ -69,6 +73,7 @@ function hangPrint(age,start,printCount) {
   const finish=smoothstep(age,duration+.486,duration+1.399)
   const pose=place(welcome,{
     heading:lerp(start.heading,0,pivot)+finish*gallery.heading,
+    invitation:(start.invitation??1)*(1-smoothstep(age,.298,1.022)),
     extend:start.extend*(1-smoothstep(age,.066,.722)),
     step:start.step*(1-smoothstep(age,.19,.695)),
     close:start.close*(1-smoothstep(age,0,.623)),
@@ -90,8 +95,18 @@ const lowered={extend:0,step:0,close:0}
 export function createEncounterScript() {
   let previous,lastTime=-Infinity
   let collected=-Infinity,delivered=-Infinity
+  let greeted=-Infinity
   let offer={...counter,...lowered},accept={...welcome,...lowered}
   let prints=0
+  function greet(home,goal,player,time) {
+    const pose=approach(home,goal,player)
+    if(pose.attention<.47)greeted=-Infinity
+    if(pose.attention>.61&&greeted===-Infinity)greeted=time
+    // Recognition precedes the offered hand and settles into eye contact.
+    const age=time-greeted
+    pose.notice=smoothstep(age,0,.277)*(1-smoothstep(age,.381,1.273))
+    return pose
+  }
   return function sample(time,player,journey,exhibition) {
     const {mode,stage,secondRoll}=journey
     const story=mode==='story'||mode==='run'
@@ -101,6 +116,7 @@ export function createEncounterScript() {
       collected=delivered=-Infinity
     }
     const change=stage!==previous
+    if(change&&!(stage==='pickup'&&previous==='studio'))greeted=-Infinity
     if(change&&stage==='delivery')collected=previous==='pickup'?time:-Infinity
     if(story&&stage==='won') {
       if(change)delivered=time
@@ -115,15 +131,14 @@ export function createEncounterScript() {
     lastTime=time
     let clerk=hidden,attendant=hidden,focus=null
     if(story&&(stage==='studio'||stage==='pickup')) {
-      offer=approach(counter,pickup,player)
+      offer=greet(counter,pickup,player,time)
       clerk=place(counter,{...offer,printCount:secondRoll?3:1})
       if(stage==='pickup')focus=counter
     } else if(story&&stage==='delivery') {
       clerk=withdraw(time-collected,offer)
       focus=welcome
-      accept=approach(welcome,delivery,player)
-      attendant=place(welcome,{...accept,hidePrint:true,receive:1,
-        hold:smoothstep(accept.extend,0,.733)})
+      accept=greet(welcome,delivery,player,time)
+      attendant=place(welcome,{...accept,hidePrint:true,receive:1,hold:accept.invitation})
     } else if(prints>0) {
       attendant=hangPrint(time-delivered,accept,prints)
       focus=prints===3?series:frame
