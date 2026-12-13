@@ -179,6 +179,7 @@ export function createHud(){
       const {x,z}=state.player
       const label=screening?(x>202.5?'Walk through the east gate':'Climb the bandstand steps'):
         state.waitForTram?'Wait for the tram to pass':
+        nav.detourBehindGT?'Follow the map around your GT':
         x<5.7&&z>4?'Cross to the right pavement':
         z< -32?'Find the café door':'Hold Shift to sprint along the curb'
       write(guide,label)

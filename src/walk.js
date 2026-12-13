@@ -1,21 +1,37 @@
 import { pathLength, planRoute } from './city.js'
+import { footprint } from './driving.js'
 
 // The café tables start at x=6.73. The lamps end at 5.50. Keep a shoulder's
 // width on either side while passing them and cross away from the parked GT.
 const curb=6.13
 const crossing=[16,10.15,18.55,5.9]
+// Southbound trams stop short of a GT left on the rails. Cross beyond the
+// car in a gap between posts so waiting for that tram can never be required.
+const bypasses=[18,22,26,30,34,39]
+function railBypass(car,normal){
+  if(car.z<=normal)return
+  const hx=car.hx??footprint({heading:car.heading??0}).hx
+  // The saloon's half-width and side clearance match buildTransit.
+  if(Math.abs(car.x)<1.29+hx+.24)return bypasses.find(at=>at-car.z>=3.5)
+}
 export function deliveryRoute(start,goal,car){
-  const z=crossing.find(at=>Math.abs(at-car.z)>3)??16
+  const normal=crossing.find(at=>Math.abs(at-car.z)>3)??16
+  const bypass=railBypass(car,normal)
+  const z=bypass??normal
+  const detourBehindGT=bypass!==undefined&&start.x<Math.max(0,car.x)&&start.z>4&&start.z<z-.35
   const points=[start]
   if(start.x<curb-.5&&start.z>4){
-    if(start.x< -5.3&&Math.abs(start.z-z)>.75){
+    if(detourBehindGT||start.x< -5&&Math.abs(start.z-z)>.35){
+      // Join the clear strip first. A diagonal from the edge of pickup
+      // range can cut through the planter or the next bollard.
+      if(Math.abs(start.x+curb)>.25)points.push({x:-curb,z:start.z})
       points.push({x:-curb,z})
     }
     points.push({x:curb,z})
   }
   if(start.z>goal.z+2.25)points.push({x:curb,z:goal.z})
   points.push(goal)
-  return {points,meters:pathLength(points),crossing:z}
+  return {points,meters:pathLength(points),crossing:z,detourBehindGT}
 }
 
 const gates=[
