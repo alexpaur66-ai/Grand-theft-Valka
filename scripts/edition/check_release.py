@@ -54,12 +54,62 @@ def test_media_server(base, root):
     print('Player server returned matching movie segments and file sizes.',flush=True)
 
 
+def test_tour(page,capture):
+    assert page.is_visible('#tour')
+    assert page.get_attribute('#tour','aria-pressed')=='false'
+    assert page.locator('#scene').evaluate('a=>a.paused&&!a.currentSrc')
+    for w,h in [(325,640),(390,844),(844,390),(1366,700)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        assert page.evaluate("""() => {
+            const box=s=>document.querySelector(s).getBoundingClientRect()
+            return box('.turn').right<box('#tour').left&&box('#tour').right<box('#full').left&&
+                   box('#full').right<=box('#camera').right
+        }"""),(w,h)
+    page.click('#tour')
+    record=page.locator('#music')
+    scene=page.locator('#scene')
+    position=record.evaluate('a=>a.currentTime')
+    assert position>0 and record.evaluate('a=>a.paused')
+    for i in range(1,10):
+        page.wait_for_function("""index=>{
+            const a=document.querySelector('#scene'), img=document.querySelector('#still')
+            return !a.paused&&a.src.endsWith('/0'+index+'.mp3')&&a.currentTime>.14&&
+                   Math.round(a.duration)===(index===9?18:14)&&img.complete&&img.src.includes('/0'+index+'-')
+        }""",arg=i,timeout=20000)
+        assert page.get_attribute('#tour','aria-pressed')=='true'
+        assert record.evaluate('a=>a.paused&&a.currentTime')==position
+        if i==4:
+            capture('listening')
+        if i==7:
+            page.keyboard.press('ArrowRight')
+        else:
+            scene.evaluate('a=>a.currentTime=a.duration-.21')
+    page.wait_for_function("!document.querySelector('#music').paused")
+    assert page.get_attribute('#tour','aria-pressed')=='false'
+    assert record.evaluate('a=>a.currentTime')>=position
+    page.click('#tour')
+    page.keyboard.press('ArrowLeft')
+    page.keyboard.press('ArrowRight')
+    page.wait_for_function("""()=>{
+        const a=document.querySelector('#scene')
+        return !a.paused&&a.src.endsWith('/09.mp3')&&a.currentTime>.1
+    }""")
+    page.keyboard.press('Escape')
+    page.wait_for_function("""()=>{
+        return !document.querySelector('#music').paused&&document.querySelector('#scene').paused
+    }""")
+    page.click('#browse')
+    assert page.get_attribute('#tour','aria-pressed')=='false'
+    page.keyboard.press('ArrowRight')
+    print('Nine stereo scenes, auto-advance, quick skips and restoring the record passed.',flush=True)
+
+
 def test_player(page, base, root, capture):
     test_media_server(base,root)
     page.goto(base+'/Start.html')
     page.evaluate('document.fonts.ready')
     page.evaluate("document.querySelector('#street').decode()")
-    assert page.locator('audio').evaluate('el=>el.paused')
+    assert page.locator('#music').evaluate('el=>el.paused')
     for w, h in [(1440, 865), (1280, 720), (1920, 1080), (844, 390), (940, 700), (768, 1024),
                  (390, 844), (325, 640), (414, 896), (1024, 768), (1366, 700)]:
         page.set_viewport_size(dict(width=w, height=h))
@@ -78,20 +128,20 @@ def test_player(page, base, root, capture):
     assert (root/'Music/liner-notes.txt').is_file()
     assert page.get_attribute('.go','href') == 'Prague-Drive.html'
     page.click('#spin')
-    page.wait_for_function("document.querySelector('audio').currentTime>.1")
+    page.wait_for_function("document.querySelector('#music').currentTime>.1")
     page.click('#mute')
-    assert page.locator('audio').evaluate('a=>a.muted')
+    assert page.locator('#music').evaluate('a=>a.muted')
     page.focus('#volume')
     page.keyboard.press('Home')
     page.keyboard.press('End')
-    assert page.locator('audio').evaluate('a=>!a.muted&&a.volume===1')
+    assert page.locator('#music').evaluate('a=>!a.muted&&a.volume===1')
     for n in range(1,6):
         page.click('#choose')
         if n == 2:
             capture('records')
         page.click(f'#songs button:nth-child({n})')
         page.wait_for_function("""index=>{
-            const a=document.querySelector('audio')
+            const a=document.querySelector('#music')
             return a.currentTime>.12&&!a.paused&&a.duration>60&&a.src.includes('/0'+index+'-')
         }""", arg=n)
         assert page.inner_text('#song') == page.inner_text(f'#songs button:nth-child({n}) b')
@@ -99,7 +149,7 @@ def test_player(page, base, root, capture):
     assert 'Blue Hour' in page.inner_text('#song')
     page.click('#previous')
     assert 'Film suite' in page.inner_text('#song')
-    page.wait_for_function("document.querySelector('audio').currentTime>.2")
+    page.wait_for_function("document.querySelector('#music').currentTime>.2")
     page.focus('#seek')
     page.keyboard.press('End')
     page.wait_for_function("document.querySelector('#song').textContent.includes('Blue Hour')")
@@ -116,16 +166,18 @@ def test_player(page, base, root, capture):
                 page.click('#full')
             assert export.value.path().read_bytes() == file.read_bytes()
         page.keyboard.press('ArrowRight')
+    if (root/'Scenes').is_dir():
+        test_tour(page,capture)
     page.keyboard.press('ArrowLeft')
     assert page.get_attribute('#still','src') == 'Stills/'+photos[-1].name
     page.keyboard.press('Escape')
     page.focus('#volume')
     page.keyboard.press('ArrowLeft')
     page.click('#mute')
-    quiet=page.locator('audio').evaluate('a=>a.volume')
+    quiet=page.locator('#music').evaluate('a=>a.volume')
     page.click('#watch')
     page.wait_for_function("document.querySelector('video').currentTime>.25")
-    assert page.locator('audio').evaluate('a=>a.paused')
+    assert page.locator('#music').evaluate('a=>a.paused')
     assert page.locator('video').evaluate('v=>[v.volume,v.muted]') == [quiet,True]
     page.locator('video').evaluate('v=>{v.volume=.55;v.muted=false}')
     assert page.locator('video').evaluate('v=>[v.videoWidth,v.videoHeight,Math.round(v.duration)]') == [1280,720,61]
@@ -135,7 +187,7 @@ def test_player(page, base, root, capture):
             const v=document.querySelector('video')
             return v.currentTime>.2&&v.src.endsWith('First-drive.mp4')&&Math.round(v.duration)===29
         }''')
-        assert page.locator('audio').evaluate('a=>a.paused')
+        assert page.locator('#music').evaluate('a=>a.paused')
         assert page.get_attribute('#movieFile','href')=='First-drive.mp4'
         capture('first-drive')
         if page.is_visible('#lesson'):
@@ -169,11 +221,11 @@ def test_player(page, base, root, capture):
         assert page.is_hidden('#lesson')
         assert page.get_attribute('#movieFile','href')=='Prague-Drive.mp4'
     page.keyboard.press('Escape')
-    page.wait_for_function("!document.querySelector('audio').paused")
-    assert page.locator('audio').evaluate('a=>[a.volume,a.muted]')==[.55,False]
+    page.wait_for_function("!document.querySelector('#music').paused")
+    assert page.locator('#music').evaluate('a=>[a.volume,a.muted]')==[.55,False]
     assert page.locator('video').evaluate('v=>v.paused')
     page.click('#spin')
-    assert page.locator('audio').evaluate('a=>a.paused')
+    assert page.locator('#music').evaluate('a=>a.paused')
     assert page.is_hidden('#problem')
     print('Start page passed at 11 sizes. Five tracks, seek, nine stills, export and film handoff passed.',flush=True)
 

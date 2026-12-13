@@ -72,7 +72,7 @@ def album(source, files):
     return records
 
 
-def gallery(source, files):
+def gallery(source, files, scenes=None):
     records = []
     for i, (title, description) in enumerate(TITLES):
         photo, = source.glob(f'{i+1:02d}-*.jpg')
@@ -80,7 +80,12 @@ def gallery(source, files):
             raise ValueError('Invalid photo filename')
         path = 'Stills/'+photo.name
         files[path] = photo.read_bytes()
-        records.append(dict(title=title, alt=description, source=path))
+        entry = dict(title=title, alt=description, source=path)
+        if scenes:
+            clip = f'{i+1:02d}.mp3'
+            entry['audio'] = 'Scenes/'+clip
+            files[entry['audio']] = (scenes/clip).read_bytes()
+        records.append(entry)
     return records
 
 
@@ -111,7 +116,7 @@ def cues(source):
 def assemble(args):
     files = game_files(args.build)
     songs = album(args.music,files)
-    shots = gallery(args.photos,files)
+    shots = gallery(args.photos,files,args.scenes)
     files['Prague-Drive.mp4'] = args.movie.read_bytes()
     if args.drive:
         files['First-drive.mp4'] = args.drive.read_bytes()
@@ -140,6 +145,15 @@ Both videos use an in-game camera with a fixed capture clock. The short
 film has edited shots and music. First drive keeps the HUD and street
 sound on for one continuous run. Actual playing speed depends on your
 computer.''')
+    if args.scenes:
+        instructions = instructions.replace('KEEP YOUR PROGRESS', """HEAR THE DISTRICT
+
+On the start page, choose Stills and Play sound tour. Each photograph
+has its own stereo scene made with the game's sound engine. Use the
+left and right arrows to move between them. The tour pauses the record
+and resumes it when you close the gallery or stop the tour.
+
+KEEP YOUR PROGRESS""")
     instructions = instructions.replace('-m http.server 8000 --bind 127.0.0.1', 'serve.py')
     files['START-HERE.txt'] = instructions.encode('utf8')
     if set(files)-FILES:
@@ -161,6 +175,7 @@ if __name__ == '__main__':
     parser.add_argument('music', type=Path, help='Valka-Radio-MP3.zip from album.py')
     parser.add_argument('movie', type=Path)
     parser.add_argument('--drive', type=Path, help='Optional first-drive MP4 from drive_export.py')
+    parser.add_argument('--scenes', type=Path, help='Optional nine stereo scenes from soundwalk.py')
     parser.add_argument('--directions', type=Path, help='directions.json from the same first_drive.py take')
     parser.add_argument('--build', type=Path, default=BUILD)
     parser.add_argument('--output', type=Path, default=DEFAULT)

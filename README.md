@@ -14,6 +14,8 @@ Extract either ZIP first. In the complete edition, **Start.html** has the game, 
 
 Choose **Watch film** for a 61-second tour with the original score. Switch to **First drive** for a continuous 29-second run to the film box, with the turn cues visible and the radio off. Both were captured in the engine on a fixed clock. The tour uses edited camera angles. Playing speed depends on your computer.
 
+In **Stills**, select **Play sound tour**. Nine scenes pair photographs with stereo sound made by the game engine. Use the arrows to skip between scenes. Closing the gallery or stopping the tour resumes any music you had playing.
+
 - **Story drive** starts *Last Exposure*. Choose it with the arrows and press Enter. Hold **W** and tap **D** once at each of the first two illuminated turn cues. Leave W held if assist yields to traffic. Release W and brake with **S** in the quay ring.
 - **Q** takes one roll straight to Fotografie. **E** adds the stop at the south gate of Kampa. Collect that second roll with E and follow the route to Fotografie. Three prints earn Kampa green.
 - Park, press **E** to get out, walk to the green door and press E to collect the prints. **The 30-second clock starts here.** Let the tram pass, cross and sprint north near the curb. Deliver with E at Kavárna. Choose **See the prints** to visit the window. A missed delivery offers **Retry pickup** at the shop.

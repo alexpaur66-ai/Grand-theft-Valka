@@ -152,6 +152,62 @@ film.addEventListener('close',()=>{
   if(resumeSong)play()
   resumeSong=false
 })
+const scene=$('scene'),tour=$('tour')
+let touring=false,restoreRecord=false,take=0
+tour.hidden=!gallery.every(record=>record.audio)
+function tourButton(){
+  const label=touring?'Stop tour':music.muted||music.volume===0?'Unmute for tour':'Play sound tour'
+  tour.querySelector('span').textContent=label
+  tour.setAttribute('aria-pressed',String(touring))
+  icon('tour',touring?'pause':'sound',label)
+}
+function endTour(){
+  if(!touring)return
+  touring=false
+  take++
+  scene.pause()
+  $('tourTime').style.transform='scaleX(0)'
+  tourButton()
+  if(restoreRecord)play()
+  restoreRecord=false
+}
+async function hear(){
+  const id=++take
+  scene.pause()
+  $('tourTime').style.transition='none'
+  $('tourTime').style.transform='scaleX(0)'
+  scene.src=gallery[photo].audio
+  try{
+    await scene.play()
+  }catch(error){
+    if(id!==take||error.name==='AbortError')return
+    endTour()
+    camera.close()
+    trouble('Extract the Scenes folder beside Start.html to hear the photographs.')
+  }
+}
+tour.onclick=()=>{
+  if(touring)return endTour()
+  trouble('')
+  restoreRecord=!music.paused
+  request++
+  music.pause()
+  scene.volume=music.volume||.5
+  touring=true
+  tourButton()
+  hear()
+}
+scene.addEventListener('timeupdate',()=>{
+  if(!touring||!scene.duration||scene.currentTime<=0)return
+  $('tourTime').style.transition=''
+  $('tourTime').style.transform='scaleX('+Math.min(1,scene.currentTime/scene.duration)+')'
+})
+scene.addEventListener('ended',()=>{
+  if(!touring||!scene.ended)return
+  if(photo+1<gallery.length)still(photo+1)
+  else endTour()
+})
+camera.addEventListener('close',endTour)
 function still(index){
   photo=(gallery.length+index)%gallery.length
   const current=gallery[photo]
@@ -160,9 +216,11 @@ function still(index){
   $('still').alt=current.alt
   $('still').src=current.source
   $('full').href=current.source
+  if(touring)hear()
 }
 $('browse').onclick=()=>{
   still(photo)
+  tourButton()
   camera.showModal()
 }
 $('nextFrame').onclick=()=>still(photo+1)
@@ -189,6 +247,8 @@ for(const dialog of document.querySelectorAll('dialog')){
 }
 window.addEventListener('pagehide',()=>{
   resumeSong=false
+  restoreRecord=false
+  endTour()
   music.pause()
   movie.pause()
 })

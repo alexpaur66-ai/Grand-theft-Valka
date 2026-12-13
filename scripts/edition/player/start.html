@@ -94,10 +94,12 @@
 <dialog id="camera" aria-label="In-game photographs">
   <div class="head"><h2 id="frameTitle" aria-live="polite"></h2>
     <button class="close" aria-label="Close stills"><svg><use href="#close"/></svg></button></div>
-  <figure><img id="still" alt=""></figure>
+  <figure><img id="still" alt=""><span id="tourTime"></span></figure>
+  <audio id="scene" preload="none"></audio>
   <div class="more"><div class="turn"><button id="prevFrame" aria-label="Previous image"><svg class="flip"><use href="#right"/></svg></button>
     <span id="number"></span><button id="nextFrame" aria-label="Next image"><svg><use href="#right"/></svg></button></div>
-    <a id="full" download><svg><use href="#download"/></svg>Save image</a></div>
+    <button id="tour" aria-pressed="false" hidden><svg><use href="#sound"/></svg><span>Play sound tour</span></button>
+    <a id="full" aria-label="Save image" title="Save image" download><svg><use href="#download"/></svg><span>Save image</span></a></div>
 </dialog>
 <div id="problem" role="alert" hidden></div>
 <script>

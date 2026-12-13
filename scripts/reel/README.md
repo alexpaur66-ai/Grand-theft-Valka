@@ -67,11 +67,21 @@ python3 scripts/reel/drive_export.py "$work/drive" "$work/First-drive.mp4"
 
 The rehearsal captures a frame every three seconds. The full take records 24 frames per simulated second at 960 × 540. Both runs use keyboard input, brake at the film box, log the exact input frames in `directions.json` and write a per-frame sound trace in `drive.json`. An interrupted take resumes from the same command with the same camera build. The exporter checks the picture sequence, renders the trace through the game audio engine with the radio off, sets a single gain for the entire take and fades the edges. It then verifies both streams and decodes the movie in full.
 
+## Record the gallery
+
+```sh
+python3 scripts/edition/soundwalk.py "$work/scenes"
+```
+
+The nine scenes use the game's Web Audio instruments in a separate listening session. `soundwalk.js` places the listener beside the GT, on the riverbank, on the tram street, in the shop district and workshop, at a race, inside the rainy cockpit and at the pavilion. It stages vehicle paths, tram doors and a pair of projector clicks. The pictures remain still. The engine synthesizes these sounds.
+
+The script records 48 kHz stereo with intercepted browser requests. It stores 32-bit float samples in `raw` and writes short 192 kbit/s MP3s with a fade at each end. It checks decoded duration, true peak, integrated loudness and the relationship between the stereo channels. Use `--only 4` to record Line 22, `--replace` to recreate the raw take, or `--remix` to master existing samples again. Omit `--scenes` below to hide the sound tour.
+
 ## Assemble the complete edition
 
 ```sh
 python3 scripts/edition/boxset.py "$work/photos" "$work/albums/Valka-Radio-MP3.zip" "$work/Prague-Drive.mp4" \
-  --drive "$work/First-drive.mp4" --directions "$work/drive/directions.json" --output "$work/edition"
+  --drive "$work/First-drive.mp4" --directions "$work/drive/directions.json" --scenes "$work/scenes" --output "$work/edition"
 python3 -m zipfile -e "$work/edition/Prague-Drive-Complete.zip" "$work/extracted"
 python3 scripts/edition/check_release.py "$work/extracted/Prague-Drive-Complete" --screens "$work/screens"
 ```
