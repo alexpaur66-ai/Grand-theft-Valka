@@ -105,6 +105,10 @@ function drizzle(scene){
         p+=end*vec3(-.009,.12+speed*.006,-.003);
         vec4 v=viewMatrix*vec4(p,1.);
         strength=(1.-end*.83)*smoothstep(.85,3.,-v.z)*(1.-smoothstep(12.,23.,-v.z));
+        // The zinc bandstand roof shelters the audience. Cast the short
+        // lee downwind so drops don't reappear partway down the steps.
+        vec2 drip=p.xz-vec2(159.,146.)-vec2(.65,.2)*max(6.02-p.y,0.)/speed;
+        if(p.y<6.02)strength*=smoothstep(7.67,7.88,length(drip));
         gl_Position=projectionMatrix*v;
       }`,
     fragmentShader:`
