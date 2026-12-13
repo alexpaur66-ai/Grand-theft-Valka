@@ -1,3 +1,4 @@
+import { isPhoto } from './photos.js'
 import { Vector3 } from 'three'
 import { clamp, distance, headingTo, wrap } from './city.js'
 import { read, save } from './storage.js'
@@ -81,13 +82,12 @@ export function download(canvas,name){
     setTimeout(()=>URL.revokeObjectURL(link.href),4000)
   },'image/png')
 }
-const valid=src=>typeof src==='string'&&src.startsWith('data:image/jpeg;base64,')&&src.length<800000
 export class Album{
   constructor(){
     this.shots={}
     for(const v of views){
       const src=read('view.'+v.id,null)
-      if(valid(src))this.shots[v.id]=src
+      if(isPhoto(src))this.shots[v.id]=src
     }
   }
   get count(){return Object.keys(this.shots).length}

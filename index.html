@@ -28,6 +28,7 @@
       <img src="/src/assets/drive-mark.svg" width="510" height="242" alt="Prague Drive">
     </div>
     <div id="choice" role="group" aria-label="Choose a drive">
+      <button data-start="continue" hidden><span>Continue</span><strong></strong></button>
       <button data-start="story" class="selected"><span>Story drive</span><strong>Last Exposure</strong></button>
       <button data-start="duel"><span>River Duel</span><strong>Race Irena Černá</strong></button>
       <button data-start="trial"><span>Time trial</span><strong>River Circuit</strong></button>
@@ -45,6 +46,7 @@
         <span>Play theme</span><kbd>V</kbd>
       </button>
     </div>
+    <div id="titleStatus" role="status" hidden></div>
     <div id="titleFooter">
       <div class="introKeys"><kbd>↑</kbd><kbd>↓</kbd> Choose <kbd>Enter</kbd> Start</div>
       <div class="location"><svg viewBox="0 0 32 32"><use href="#pin"/></svg>Malá Strana <i></i> Prague</div>
@@ -141,6 +143,7 @@
         <button id="optionsTab" data-panel="optionsPanel" role="tab">Options</button>
         <button id="soundTab" data-panel="soundPanel" role="tab">Audio</button>
         <button id="keysTab" data-panel="keysPanel" role="tab">Controls</button>
+        <button id="savesTab" data-panel="savesPanel" role="tab">Saves</button>
       </div>
       <section id="drivePanel" role="tabpanel">
         <p id="brief"></p>
@@ -190,6 +193,23 @@
         </div>
         <div id="mixer"></div>
         <button id="audition"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg><span>Listen to the title theme</span></button>
+      </section>
+      <section id="savesPanel" role="tabpanel" hidden>
+        <h3>Story checkpoints</h3>
+        <div id="chapters"></div>
+        <p id="fileHint"></p>
+        <div id="personalBests"></div>
+        <div id="transfer">
+          <button id="export">Export save</button>
+          <button id="import">Load file</button>
+          <input id="importInput" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div id="report" role="status"></div>
+        <div id="confirmRestore" hidden>
+          <button id="keepSave">Cancel</button>
+          <button id="replaceSave">Restore file</button>
+        </div>
+        <button id="titleScreen">Return to title</button>
       </section>
       <section id="keysPanel" role="tabpanel" hidden>
         <h3>Keyboard &amp; mouse</h3>

@@ -4,6 +4,7 @@ import { mixChannels } from './storage.js'
 // Briefly show a new title rather than obscuring the road for an entire song.
 export function createStereo(settings,apply){
   const panel=document.querySelector('#mixer')
+  const sliders=[]
   for(const [key,name] of mixChannels){
     const row=document.createElement('label')
     row.htmlFor=key
@@ -23,6 +24,7 @@ export function createStereo(settings,apply){
       slider.setAttribute('aria-valuetext',label.textContent)
       slider.style.setProperty('--level',label.textContent)
     }
+    sliders.push(()=>{slider.value=String(Math.round(settings[key]*100));setLabel()})
     setLabel()
     slider.addEventListener('input',()=>{
       settings[key]=Number(slider.value)/100
@@ -50,5 +52,5 @@ export function createStereo(settings,apply){
     card.hidden=time>=until
     if(!card.hidden)bar.style.transform='scaleX('+now.fraction+')'
   }
-  return {update}
+  return {update,refresh(){sliders.forEach(set=>set());track=null;card.hidden=true}}
 }

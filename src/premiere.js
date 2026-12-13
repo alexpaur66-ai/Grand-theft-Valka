@@ -1,3 +1,4 @@
+import { isProgramme } from './photos.js'
 import { setTheme, pauseScreening } from './audio.js'
 import { read, save } from './storage.js'
 import { distance } from './city.js'
@@ -10,8 +11,6 @@ const captions=[
   [20.62,23.57,'Your wife','“Leave this one up a little longer.”'],
   [24.9,27.87,'','Prague     •     Malá Strana']
 ]
-const validImage=src=>typeof src==='string'&&src.startsWith('data:image/jpeg;base64,')&&src.length<800000
-export const isProgramme=v=>Array.isArray(v)&&v.length===2&&v.every(validImage)
 
 // Show the actual exposures taken during the journey. Editing an album photo
 // later does not change the independent pair of slides mounted for this show.
@@ -20,8 +19,12 @@ export function createPremiere({world,settings,barriers,build,finish}){
   const pauseButton=document.querySelector('#haltScreening')
   const caption=document.querySelector('#subtitle')
   const {camera}=world
-  const address=read('programme',null)
-  let archive=isProgramme(address)?address:null
+  let archive
+  function reload(){
+    const address=read('programme',null)
+    archive=isProgramme(address)?address:null
+  }
+  reload()
   let hall,active=false,held=false,occupied=false,replay=false
   let saved,started,last,elapsed=0,images,enabled=false
   function mount(on){
@@ -144,5 +147,5 @@ export function createPremiere({world,settings,barriers,build,finish}){
   document.addEventListener('visibilitychange',()=>{
     if(active&&document.hidden)pause(true)
   })
-  return {start,advance,draw,canReplay,update}
+  return {start,advance,draw,canReplay,update,reload}
 }

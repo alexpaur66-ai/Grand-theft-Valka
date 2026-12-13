@@ -161,7 +161,7 @@ export class Journey {
     this.elapsed+=dt
     // Store bounded decimetre samples. A record is local to this browser.
     if(!this.duel&&this.trace.length<3600&&(!this.trace.length||this.elapsed-this.trace.at(-1)[0]/100>=.095)){
-      this.trace.push([Math.round(this.elapsed*100),Math.round(player.x*10),Math.round(player.z*10),Math.round(player.heading*1000)])
+      this.trace.push([Math.round(this.elapsed*100),Math.round(player.x*10),Math.round(player.z*10),Math.round((player.heading??0)*1000)])
     }
     const gap=distance(player,this.goal)
     if(gap<8){

@@ -1,3 +1,5 @@
+import { createSaveMenu } from './save-menu.js'
+import { milestones, restoreCheckpoint, remember } from './checkpoints.js'
 import { createDuel } from './duel.js'
 import { classify } from './race-control.js'
 import { createFrameStats } from './frame-stats.js'
@@ -50,7 +52,7 @@ const inside=()=>car.active&&chase.mode===3&&mode!=='photo'&&!controls.command()
 const markers=createMarkers(world.scene,coupe)
 const hud=createHud()
 const chase=createChase(camera,tram)
-const album=new Album()
+let album=new Album()
 const lens=createLens()
 const car=new Vehicle()
 const duel=createDuel(world.scene,solids)
@@ -69,17 +71,23 @@ const premiere=createPremiere({
   }
 })
 let journey,mode='title',titleTime=0,time=0,travelled=0,previous,ghost=null,split='',splitUntil=0
-const previousTime=read('fastest',null)
-let best=Number.isFinite(previousTime)&&previousTime>0&&previousTime<=30?previousTime:Infinity
-let record=lapRecord()
-const duelRecord=read('duelBest',null)
-let duelBest=Number.isFinite(duelRecord)&&duelRecord>0?duelRecord:Infinity
-let exhibition=[1,3].includes(read('exhibit',0))?read('exhibit',0):0
-const unlocked={
-  duel:read('duel',false)===true, circuit:!!record, silver:read('silver',false)===true, kampa:exhibition===3||album.count===views.length||read('kampa',false)===true
-}
+let best,record,duelBest,exhibition
+const unlocked={}
 const canUse=i=>!paints[i][2]||unlocked[paints[i][2]]
-if(!canUse(settings.paint))settings.paint=0
+function readProfile(){
+  const previousTime=read('fastest',null)
+  best=Number.isFinite(previousTime)&&previousTime>0&&previousTime<=30?previousTime:Infinity
+  record=lapRecord()
+  const duelRecord=read('duelBest',null)
+  duelBest=Number.isFinite(duelRecord)&&duelRecord>0?duelRecord:Infinity
+  exhibition=[1,3].includes(read('exhibit',0))?read('exhibit',0):0
+  Object.assign(unlocked,{
+    duel:read('duel',false)===true,circuit:!!record,silver:read('silver',false)===true,
+    kampa:exhibition===3||album.count===views.length||read('kampa',false)===true
+  })
+  if(!canUse(settings.paint))settings.paint=0
+}
+readProfile()
 let previousView=0,immobile=0,rescuePrompt=false,turnHelp=false
 const actor=()=>car.active?car:camera.position
 const listener=(horn=false)=>({rival:duel.rival.active?duel.rival:null,inside:inside(),heading:-camera.rotation.y,tram,solids,horn})
@@ -90,6 +98,19 @@ const stereo=createStereo(settings,()=>{
   save('settings',settings)
 })
 const message=(text,seconds)=>hud.notify(text,time,seconds)
+const files=createSaveMenu({
+  continueAt:slot=>newJourney(slot.mode,false,slot),
+  back:()=>showTitle(),
+  restore(persistent){
+    album=new Album()
+    Object.assign(settings,preferences())
+    readProfile()
+    premiere.reload()
+    stereo.refresh()
+    applyPreferences()
+    showTitle(persistent?'Save restored':'Save restored for this session · Export before closing')
+  }
+})
 const state=()=>{
   const nav=directions(journey,car,actor())
   return {
@@ -102,7 +123,13 @@ const state=()=>{
 }
 
 const opening=createTitle({
-  settings,start:newJourney,weather:cycleWeather,
+  settings,weather:cycleWeather,
+  start(name){
+    if(name!=='continue')return newJourney(name)
+    const last=milestones()[0]
+    if(last)newJourney(last.mode,false,last)
+    else newJourney('story')
+  },
   enableSound(){
     if(!settings.sound)$('#sound').click()
   }
@@ -210,7 +237,7 @@ function selectScreen(next){
   stats.reset()
   if(mode==='play'&&(next==='menu'||next==='atlas'))cue('pause')
   if((mode==='menu'||mode==='atlas')&&next==='play')cue('resume')
-  if(next!=='menu')paused.close()
+  if(next!=='menu'){paused.close();files.reset()}
   mode=next
   const overlay=!['play','photo','screening'].includes(mode)
   $('#modal').hidden=!overlay
@@ -237,6 +264,7 @@ function holdMenu(){
   $('#rescue').disabled=!canRecover()
   $('#photo').disabled=journey.finished
   $('#resume').textContent=journey.finished?'Results':'Resume'
+  files.show({best,record,duelBest,count:album.count})
   paused.open(modes[journey.mode].name)
   selectScreen('menu')
 }
@@ -263,8 +291,9 @@ function walkFrom(p,h,route){
   camera.updateProjectionMatrix()
   travelled=0
 }
-function newJourney(name='story',keepPose=false){
-  journey=new Journey(name)
+function newJourney(name='story',keepPose=false,slot=null){
+  const resume=restoreCheckpoint(slot)
+  journey=resume?.journey??new Journey(name)
   duel.reset(journey.duel)
   world.tracks.reset()
   ghost=null
@@ -273,9 +302,16 @@ function newJourney(name='story',keepPose=false){
   assist.reset()
   hud.clear()
   if(!keepPose){
-    car.reset(startPose)
+    car.reset(resume?.car??startPose)
     switchToCar()
     if(name==='run')walkFrom({x:-2.2,z:38},0)
+    if(resume){
+      // Reinsert moving traffic without putting a vehicle on the save spot.
+      world.advance(time,0,car,car,false)
+      const p=resume.foot
+      if(p)walkFrom(p,p.heading,journey.silver&&settings.assist?{from:{x:204.65,z:146},to:journey.goal}:null)
+      message('Continued · '+slot.label,2)
+    }
   }
   world.advance(time,0,actor(),car,!journey.race,duel.rival)
   selectScreen('play')
@@ -317,6 +353,7 @@ function interact(shortcut=false){
       const p=findExit(gate)
       if(!p)return message('Move a little to clear the doors')
       journey.collect(car)
+      remember(journey)
       walkFrom(p,headingTo(p,gate),settings.assist?{from:gate,to:journey.goal}:null)
       message('Valka is at the bandstand · Follow the gravel path',3.3)
       return
@@ -324,6 +361,7 @@ function interact(shortcut=false){
     if(journey.ready(car)&&journey.stage!=='studio'){
       const atQuay=journey.stage==='river'
       journey.collect(car,shortcut!==true)
+      remember(journey)
       car.park()
       switchToCar()
       cue('film')
@@ -336,7 +374,7 @@ function interact(shortcut=false){
     const p=findExit(gate)
     if(!p)return message('Move a little to clear the doors')
     const studio=journey.ready(car)&&journey.stage==='studio'
-    if(studio)journey.collect(car)
+    if(studio){journey.collect(car);remember(journey)}
     walkFrom(p,studio?headingTo(p,stops.pickup):gate?headingTo(p,gate):car.heading)
     message(studio?'Collect the prints at the door':gate?'Walk through the park gates toward the pavilion':'Stand beside the GT and press E to get back in',2.6)
     return
@@ -366,6 +404,7 @@ function playScreening(){
 }
 
 function results(){
+  remember(journey)
   const race=journey.stage==='finish'
   const lost=journey.stage==='lost'
   const album=$('#album')
@@ -563,6 +602,7 @@ function takePhoto(){
   cue('shutter')
   if(journey.silver){
     journey.mountSlide(car,view.id,album.shots[view.id])
+    remember(journey)
     car.park()
     switchToCar()
     assist.reset()
@@ -596,7 +636,7 @@ const buttons={
   closeMap:pause,clearPin:()=>pin(null),primary:retry,nextChapter:()=>newJourney('silver'),after:continueExploring,newDrive:holdMenu
 }
 for(const [id,action] of Object.entries(buttons))$('#'+id).onclick=action
-$('#fullmap').onclick=event=>pin(hud.map.mapPoint(event))
+$('#fullmap').onclick=event=>pin(hud.map.destination(event))
 canvas.addEventListener('wheel',e=>{
   if(!car.active||!['play','photo'].includes(mode))return
   e.preventDefault()
@@ -741,21 +781,37 @@ function frame(now){
   else if((mode==='photo'&&darkroom.consume())||mode==='title'||paused.garage.active)sceneFrame(dt)
   requestAnimationFrame(frame)
 }
-world.setQuality(settings.quality.toLowerCase())
-world.setWeather(settings.weather)
-coupe.setColor(...paints[settings.paint].slice(1))
-markers.exhibitionSize(exhibition)
+function applyPreferences(){
+  world.setQuality(settings.quality.toLowerCase())
+  world.setWeather(settings.weather)
+  coupe.setColor(...paints[settings.paint].slice(1))
+  markers.exhibitionSize(exhibition)
+  mute(!settings.sound,settings)
+  settingsUI(false)
+  changeLighting()
+}
+function showTitle(note=''){
+  paused.close()
+  mode='title'
+  $('#modal').hidden=$('#hud').hidden=$('#menu').hidden=true
+  titleTime=0
+  previous=undefined
+  ghost=null
+  journey=new Journey('story')
+  duel.reset(false)
+  premiere.update(time,journey)
+  car.reset(startPose)
+  controls.setActive(false)
+  world.tracks.reset()
+  world.advance(time,0,car,car,false)
+  filmBoxes(journey,car)
+  cockpit(false,car,settings.weather,0)
+  markers.update(state(),true)
+  opening.show(milestones()[0],note)
+  sceneFrame(0)
+}
 prepareAudio()
-mute(!settings.sound,settings)
-settingsUI(false)
-changeLighting()
-journey=new Journey('story')
-controls.setActive(false)
-world.advance(0,0,car,car,false)
-filmBoxes(journey,car)
-cockpit(false,car,settings.weather,0)
-markers.update(state(),true)
-opening.show()
-sceneFrame(0)
+applyPreferences()
+showTitle()
 requestAnimationFrame(frame)
 $('#load').remove()

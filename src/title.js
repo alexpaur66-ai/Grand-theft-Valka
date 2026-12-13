@@ -23,7 +23,8 @@ export function createTitle({settings,start,weather,enableSound}){
   const stage=document.querySelector('#title')
   const music=document.querySelector('#titleMusic')
   const climate=document.querySelector('#titleWeather')
-  const drives=[...stage.querySelectorAll('[data-start]')]
+  const choices=[...stage.querySelectorAll('[data-start]')]
+  let drives=choices.filter(option=>!option.hidden)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let current=0,playing=false
 
@@ -61,10 +62,10 @@ export function createTitle({settings,start,weather,enableSound}){
     weather()
     setSky()
   }
-  for(const [i,button] of drives.entries()){
-    button.addEventListener('focus',()=>select(i))
-    button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')select(i)})
-    button.addEventListener('click',()=>begin(i))
+  for(const button of choices){
+    button.addEventListener('focus',()=>select(drives.indexOf(button)))
+    button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')select(drives.indexOf(button))})
+    button.addEventListener('click',()=>begin(drives.indexOf(button)))
   }
   music.onclick=()=>listen(!playing)
   climate.onclick=cycle
@@ -90,7 +91,15 @@ export function createTitle({settings,start,weather,enableSound}){
     }else if(e.code==='KeyT')cycle()
     else if(e.code==='KeyV')listen(!playing)
   },true)
-  function show(){
+  function show(recent=null,note=''){
+    const status=document.querySelector('#titleStatus')
+    status.hidden=!note
+    status.textContent=note
+    const resume=choices.find(option=>option.dataset.start==='continue')
+    resume.hidden=!recent
+    resume.lastElementChild.textContent=recent?.label??''
+    stage.classList.toggle('returning',!!recent)
+    drives=choices.filter(option=>!option.hidden)
     stage.hidden=false
     setSky()
     select(0)
