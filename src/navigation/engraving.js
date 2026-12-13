@@ -151,6 +151,37 @@ function bridge(c){
   }
   for(const d of [-1,1])rule(c,d*7,4,d*34,4,1.2,ivory)
 }
+export function spires(c){
+  // The opposite quay is beyond the printed sheet. A marginal vignette
+  // points east from the actual riverside vantage point.
+  c.save()
+  c.translate(701,371)
+  disc(c,0,-13,30.5,ivory)
+  stroke(c,1.38,ink)
+  disc(c,0,-13,27.75,'#bad0b8')
+  stroke(c,.76,teal)
+  box(c,-20,-7,40,9,ivory)
+  polygon(c,red,-19,-7,0,-15,19,-7)
+  for(const d of [-1,1]){
+    const x=11*d
+    stone(c,x-6,-19,12,22)
+    for(let i=-1;i<=1;i++)box(c,x+i*3-1,-14,2,6,teal)
+    polygon(c,ink,x-6,-16,x-2,-30,x,-39,x+2,-30,x+6,-16)
+    polygon(c,copper,x-4,-17,x,-33,x,-17)
+    for(const n of [-1,1]){
+      const xx=x+n*5.2
+      polygon(c,ink,xx-2,-15,xx,-27,xx+2,-15)
+      disc(c,xx,-27,1.1,ochre)
+    }
+    disc(c,x,-38,1.42,ochre)
+  }
+  rule(c,-20,3,20,3,2,ink)
+  box(c,-2.5,-4,5,7,teal)
+  polygon(c,ink,25,-20,36,-13,25,-6)
+  polygon(c,ivory,26,-16,31,-13,26,-10)
+  text(c,'STARÉ MĚSTO',0,12,14,ink,{max:74,outline:paper,halo:3.58})
+  c.restore()
+}
 function pavilion(c){
   for(let i=-2;i<=2;i++)rule(c,i*9,-19,i*9,-1,2.18,ink)
   for(let i=-6;i<=6;i++)rule(c,i*3,-8,i*3,-1,1.15,teal)
@@ -247,7 +278,7 @@ function geography(c,view){
     const p=view.project({x,z})
     text(c,word,p.x,p.y,19,ink,{angle:turn*Math.PI/2,outline:paper,halo:5.25})
   }
-  const river=view.project({x:241,z:71})
+  const river=view.project({x:241,z:78})
   text(c,'V L T A V A',river.x,river.y,19,ink,{font:'Georgia,serif',angle:Math.PI/2,outline:'#a1d0c0',halo:3.56})
   const park=view.project({x:centerX,z:centerZ+26.46})
   text(c,'K A M P A',park.x,park.y,20,'#21493c',{font:'Georgia,serif',outline:'#d5de9f',halo:5.35})

@@ -1,8 +1,10 @@
 import { paints } from '../storage.js'
 import { box, disc, fill, gold, ink, paper, polygon, red, rounded, rule, stroke, teal, text } from './ink.js'
 
+const radlice='#38ded2'
+
 // Vector glyphs stay crisp on the dashboard and on the full printed page.
-export function glyph(c,kind,x,y,r,color){
+function glyph(c,kind,x,y,r,color,cut){
   c.save()
   c.translate(x,y)
   c.scale(r/10,r/10)
@@ -13,8 +15,8 @@ export function glyph(c,kind,x,y,r,color){
     box(c,-5,-9,10,5,color)
     c.beginPath()
     c.arc(0,.72,4.54,0,Math.PI*2)
-    stroke(c,1.96,c.backgroundInk||ink)
-    box(c,6,-4,2,1.75,c.backgroundInk||ink)
+    stroke(c,1.96,cut)
+    box(c,6,-4,2,1.75,cut)
   }else if(kind==='cup'){
     c.beginPath()
     c.arc(5,0,3.8,0,Math.PI*2)
@@ -29,7 +31,6 @@ export function glyph(c,kind,x,y,r,color){
     for(const xx of [-4,1])rule(c,xx,-6,xx+1,-9,1.64,color)
   }else if(kind==='film'){
     rounded(c,-9,-8,18,16,2,color)
-    const cut=c.backgroundInk||ink
     box(c,-5,-4,10,8,cut)
     for(const yy of [-6.5,4.5])for(let xx=-7;xx<7;xx+=4)box(c,xx,yy,2,2,cut)
   }else if(kind==='check'){
@@ -40,7 +41,7 @@ export function glyph(c,kind,x,y,r,color){
     stroke(c,3.85,color)
   }else if(kind==='show'){
     rounded(c,-9,-8,18,13,1.6,color)
-    polygon(c,c.backgroundInk||ink,-3,-5,4,-1.5,-3,2)
+    polygon(c,cut,-3,-5,4,-1.5,-3,2)
     rule(c,-5,8,5,8,1.91,color)
   }else if(kind==='gate'){
     rule(c,-7,7,-7,-2,2.4,color)
@@ -49,8 +50,14 @@ export function glyph(c,kind,x,y,r,color){
     c.moveTo(-7,-3)
     c.quadraticCurveTo(0,-12,7,-3)
     stroke(c,2.4,color)
-  }else if(kind==='diamond'){
-    polygon(c,color,0,-8,8,0,0,8,-8,0)
+  }else if(kind==='car'){
+    rounded(c,-9,-3,18,9,2.4,color)
+    rounded(c,-6.8,-7,13.6,6,2.3,color)
+    box(c,-4.58,-5.34,9.16,2.56,cut)
+    for(const d of [-1,1]){
+      box(c,d*5.73-1.6,5,3.2,3,color)
+      disc(c,d*5.73,1.1,1.4,cut)
+    }
   }
   c.restore()
 }
@@ -61,6 +68,18 @@ export function marker(c,p,kind,active=false,dark=false,done=false){
   const r=dark?17.2:14.5
   c.save()
   c.translate(p.x,p.y)
+  if(p.edge!=null){
+    c.save()
+    c.rotate(p.edge)
+    if(p.shift){
+      rule(c,0,-22,p.shift,0,7,ink)
+      rule(c,0,-22,p.shift,0,3.25,gold)
+    }
+    polygon(c,gold,0,-31,-10,-20,0,-22.3,10,-20)
+    stroke(c,2,ink)
+    c.restore()
+    if(p.shift)c.translate(p.shift*Math.cos(p.edge),p.shift*Math.sin(p.edge))
+  }
   if(active){
     c.save()
     c.rotate(Math.PI/4)
@@ -78,9 +97,7 @@ export function marker(c,p,kind,active=false,dark=false,done=false){
   }else if(typeof kind==='number'){
     text(c,String(kind),0,-.8,19.5,foreground)
   }else{
-    c.backgroundInk=inner
-    glyph(c,done&&!active?'check':kind,0,0,dark?10:9.55,foreground)
-    delete c.backgroundInk
+    glyph(c,done&&!active?'check':kind,0,0,dark?10:9.55,foreground,inner)
   }
   c.restore()
 }
@@ -136,6 +153,24 @@ function inView(p,r){
   return (p.x-200)**2+(p.y-200)**2<r*r
 }
 
+// On the grid, a real car's length is shorter than its map symbol. Keep
+// the rival on the correct bearing just outside the GT's silhouette and
+// draw a short stem to the true position whenever the symbols nearly touch.
+function separateCars(c,view,state,opponent,r){
+  const p=view.project(opponent)
+  const gt=view.project(state.player)
+  const dx=p.x-gt.x,dy=p.y-gt.y
+  const angle=state.heading-view.bearing,cs=Math.cos(angle),sn=Math.sin(angle)
+  const side=dx*cs+dy*sn,along=dy*cs-dx*sn
+  const size=view.full ? .95 : 1.46
+  const minimum=Math.hypot(side/(size*13+r+2),along/(size*(along<0?27:18)+r+1))
+  if(minimum>=1||minimum<.02)return p
+  const q={x:gt.x+dx/minimum,y:gt.y+dy/minimum}
+  rule(c,p.x,p.y,q.x,q.y,4,paper)
+  rule(c,p.x,p.y,q.x,q.y,1.89,ink)
+  return q
+}
+
 export function traffic(c,view,{solids=[],tram}){
   const {full,project,bearing,scale}=view
   for(const b of solids){
@@ -166,44 +201,55 @@ export function orientation(c,view,state){
   const color=paints[settings?.paint??0]?.[1]??'#ff870e'
   if(!car.active){
     const p=project(car)
-    if(full||inView(p,206))carSymbol(c,p,car.heading-bearing,full?.84:1.04,color,false)
+    const edge=!full&&state.nav.returnToCar&&state.pinOverride===undefined&&view.pin(car).edge!=null
+    if(!edge&&(full||inView(p,206)))carSymbol(c,p,car.heading-bearing,full ? .84 : 1.04,color,false)
   }
   if(ghost){
-    const p=project(ghost)
     c.save()
     c.globalAlpha=.72
-    arrow(c,p,ghost.heading-bearing,full?12:18,'#cde8ed',ink,'#fff9e7')
+    const r=full?12:18
+    arrow(c,separateCars(c,view,state,ghost,r),ghost.heading-bearing,r,'#cde8ed',ink,'#fff9e7')
     c.restore()
   }
   for(const rival of rivals){
     if(rival.active===false)continue
-    const p=project(rival)
-    if(!full&&!inView(p,210))continue
-    const dye=rival.color??'#d83e3d'
-    arrow(c,p,(rival.heading??0)-bearing,full?13:18,dye,ink,paper)
+    if(!full&&!inView(project(rival),210))continue
+    const r=full?13:18
+    arrow(c,separateCars(c,view,state,rival,r),(rival.heading??0)-bearing,r,rival.color??radlice,ink,paper)
   }
   const p=project(player)
-  if(car.active)carSymbol(c,p,heading-bearing,full?.95:1.46,color,true)
+  if(car.active)carSymbol(c,p,heading-bearing,full ? .95 : 1.46,color,true)
   else arrow(c,p,heading-bearing,full?16:23,'#fffef1',ink,paper)
 }
 
-export function key(c,{car},hasRivals){
-  carSymbol(c,{x:39,y:873},Math.PI/2,.61,'#ff870e',car.active)
-  text(c,car.active?'YOU':'GT',74,872,17,ink)
-  rule(c,118,872,157,872,8,ink)
-  rule(c,118,872,157,872,4.75,gold)
-  text(c,'ROUTE',187,872,17,ink)
+export function key(c,{car,journey,rivals,settings,ghost}){
+  const rival=rivals?.find(r=>r.active!==false)
+  const racing=journey.race
+  const color=paints[settings?.paint??0]?.[1]??'#ff870e'
+  if(car.active)carSymbol(c,{x:39,y:873},Math.PI/2,.61,color,true)
+  else arrow(c,{x:39,y:873},Math.PI/2,11,'#fffef1',ink,paper)
+  text(c,'YOU',74,872,17,ink)
+  if(car.active){
+    rule(c,118,872,157,872,8,ink)
+    rule(c,118,872,157,872,4.75,gold)
+  }else for(let i=0;i<4;i++){
+    disc(c,118+i*13,872,4.75,ink)
+    disc(c,118+i*13,872,2.81,gold)
+  }
+  text(c,car.active?'ROUTE':'WALK',187,872,17,ink)
   tramBody(c,249,872,Math.PI/2,31,9)
   text(c,'TRAM',291,872,17,ink)
-  if(hasRivals)arrow(c,{x:343,y:872},Math.PI/2,10,red,ink,paper)
+  if(rival||ghost)arrow(c,{x:343,y:872},Math.PI/2,10,rival?rival.color??radlice:'#cde8ed',ink,paper)
+  else if(!car.active)carSymbol(c,{x:343,y:873},Math.PI/2,.61,color,false)
   else{
     c.save()
     c.translate(342,872)
-    c.scale(.703,.703)
-    marker(c,{x:0,y:0},'camera')
+    c.scale(.742,.742)
+    marker(c,{x:0,y:0},racing?1:'camera')
     c.restore()
   }
-  text(c,hasRivals?'RIVAL':'PHOTO',384,872,17,ink)
+  const label=rival?'RIVAL':ghost?'GHOST':!car.active?'GT':racing?'GATE':'PHOTO'
+  text(c,label,384,872,17,ink)
   rule(c,531,872,653.5,872,5,ink)
   rule(c,561.6,872,592.2,872,3,paper)
   rule(c,622.9,872,653.5,872,3,paper)

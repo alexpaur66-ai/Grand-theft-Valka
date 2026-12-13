@@ -54,7 +54,7 @@ function water(c,p,rand){
     for(const d of [-1,1])rule(c,bank,z+d*3.4,329,z+d*3.4,.29,p.edge)
   }
   // A small launch on the water gives the embankment a sense of scale.
-  if(light)for(const [x,z,r] of [[244,102,-.18],[229,-8,.14],[254,183,.13]]){
+  if(light)for(const [x,z,r] of [[244,121,-.18],[229,-8,.14],[254,183,.13]]){
     c.save()
     c.translate(x,z)
     c.rotate(r)
@@ -242,6 +242,21 @@ function parcels(c,p,rand){
     [87.9,-99.5,36.2,12,false], [190.5,-16.9,33.8,12,true],
     [84.5,135.75,28.5,12,true], [87.74,223.5,36.52,12,false]
   ])house(x,z,w,d,v,true)
+  // Towers and cupolas match the architect's eight corner parcels.
+  for(const [x,z,r,slate] of [
+    [92.51,64.51,4.33],[116.54,-67.46,2.81],[198.51,-64.51,4.5,true],[198.51,64.51,4.16],
+    [13.49,91.49,4.5,true],[95.46,88.54,2.81],[10.54,203.46,2.81],[92.51,200.51,4.33]
+  ]){
+    disc(c,x,z,r,slate?'#44505b':p.copper)
+    stroke(c,.51,p.gate)
+    for(let j=0;j<8;j++){
+      const a=j*tau/8,b=a+tau/8
+      polygon(c,j<3?p.shade:j===5||j===6?p.light:p.ridge,
+        x,z,x+Math.sin(a)*r,z+Math.cos(a)*r,x+Math.sin(b)*r,z+Math.cos(b)*r)
+    }
+    disc(c,x,z,r*.27,p.gate)
+    disc(c,x-.16,z-.35,r*.133,p.stone)
+  }
 }
 
 function lanes(c,p){
