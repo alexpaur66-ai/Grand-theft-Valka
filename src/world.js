@@ -1,3 +1,4 @@
+import { clipDetail } from './detail.js'
 import { createTyreEffects } from './tyres.js'
 import { createWeather } from './weather.js'
 import { buildBoulevard } from './boulevard.js'
@@ -84,6 +85,7 @@ export function createWorld(canvas) {
   coupe.root.visible=false
   const weather=createWeather(scene,renderer,solids,tram)
   const tracks=createTyreEffects(scene)
+  clipDetail(scene,camera,sun,()=>quality)
   const reflectors=new Map(),greenery=new Set()
   scene.traverse(child=>{
     const mat=child.material

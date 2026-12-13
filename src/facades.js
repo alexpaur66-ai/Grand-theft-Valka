@@ -1060,6 +1060,7 @@ export function buildFacades(scene) {
       mesh.setMatrixAt(i,matrix)
       mesh.setColorAt(i,color)
     })
+    mesh.userData.streetDetail=true
     mesh.castShadow=material.userData.shadow??(material===tile)
     if (material.transparent) mesh.renderOrder=-1
     mesh.receiveShadow = true

@@ -97,6 +97,7 @@ function casting(group) {
     const mesh = new THREE.InstancedMesh(geometry,material,points.length)
     points.forEach(([x,y,z,ry=0],i) =>
       mesh.setMatrixAt(i,new THREE.Matrix4().makeRotationY(ry).setPosition(x,y,z)))
+    mesh.userData.streetDetail=true
     mesh.castShadow = shadow
     mesh.receiveShadow = shadow
     group.add(mesh)

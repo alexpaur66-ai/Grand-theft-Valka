@@ -207,6 +207,7 @@ export function buildGardens(scene, solids) {
     const mesh = new THREE.InstancedMesh(geometry, material, parts.length)
     mesh.name = 'Café · terracotta planters and geraniums'
     parts.forEach(([matrix, tint], i) => { mesh.setMatrixAt(i, matrix); mesh.setColorAt(i, tint) })
+    mesh.userData.streetDetail=true
     mesh.castShadow = mesh.receiveShadow = geometry !== contact
     scene.add(mesh)
   }
