@@ -71,11 +71,14 @@ The rehearsal captures a frame every three seconds. The full take records 24 fra
 
 ```sh
 python3 scripts/edition/soundwalk.py "$work/scenes"
+python3 scripts/edition/tour.py "$work/scenes" "$work/photos/03-After-hours.jpg" "$work/Sounds-of-Prague-Drive.mp3"
 ```
 
 The nine scenes use the game's Web Audio instruments in a separate listening session. `soundwalk.js` places the listener beside the GT, on the riverbank, on the tram street, in the shop district and workshop, at a race, inside the rainy cockpit and at the pavilion. It stages vehicle paths, tram doors and a pair of projector clicks. The pictures remain still. The engine synthesizes these sounds.
 
 The script records 48 kHz stereo with intercepted browser requests. It stores 32-bit float samples in `raw` and writes short 192 kbit/s MP3s with a fade at each end. It checks decoded duration, true peak, integrated loudness and the relationship between the stereo channels. Use `--only 4` to record Line 22, `--replace` to recreate the raw take, or `--remix` to master existing samples again. Omit `--scenes` below to hide the sound tour.
+
+The second command creates a separate 2:04 listening copy. It joins the original stereo samples before MP3 encoding, puts the nine titles in chapter tags, embeds the After hours photograph and checks each chapter in mono. Players without chapter support can play it continuously. The game bundle uses the individual takes so that listeners can skip among the photographs.
 
 ## Assemble the complete edition
 

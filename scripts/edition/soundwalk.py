@@ -58,7 +58,7 @@ def inspect(args,samples=None):
     return float(level['input_i']),float(level['input_tp'])
 
 
-def master(raw,out,index):
+def mix(raw,index):
     source=np.fromfile(raw,dtype='<f4').reshape(-1,2)
     peak=np.max(np.abs(source))
     if not (.001<peak<1) or not np.all(np.isfinite(source)):
@@ -71,6 +71,12 @@ def master(raw,out,index):
     loudness,true_peak=inspect(wave,source.tobytes())
     adjustment=min(LEVELS[index-1]-loudness,-2.1-true_peak)
     source*=10**(adjustment/20)
+    return source
+
+
+def master(raw,out,index):
+    source=mix(raw,index)
+    wave=['-f','f32le','-ar',str(RATE),'-ac','2','-i','pipe:0']
     with_ext=out.with_suffix('.part.mp3')
     subprocess.run(['ffmpeg','-nostdin','-y','-v','error',*wave,'-c:a','libmp3lame',
                     '-b:a','192k','-metadata','artist=Grand Theft Valka',
