@@ -27,7 +27,8 @@ CLOCK = """(() => {
     }
     paint = true
   }
-  for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear']){
+  for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear',
+    'blitFramebuffer','generateMipmap','clearBufferfv','clearBufferuiv']){
     const real = WebGL2RenderingContext.prototype[name]
     WebGL2RenderingContext.prototype[name] = function(...args) {
       if(paint) return real.apply(this,args)
@@ -137,6 +138,7 @@ def story(page, detour):
     assert text(page, '#chapter') == 'Explore'
     assert page.evaluate("localStorage.getItem('gtv.exhibit')") == ('3' if detour else '1')
     page.keyboard.press('p')
+    click(page, '#garageTab')
     green = '#paints button:nth-child(7)'
     assert page.get_attribute(green, 'aria-disabled') == str(not detour).lower()
     if detour:
@@ -157,6 +159,7 @@ def circuit(page):
     assert 'River racing' in text(page, '#award')
     click(page, '#primary')
     page.keyboard.press('p')
+    click(page, '#garageTab')
     click(page, '#paints button:last-child')
     assert text(page, '#finishName') == 'River racing'
     page.keyboard.press('p')
@@ -238,11 +241,15 @@ def return_visit(page):
     # same URL. Check the visible state before changing modes again.
     key = page.keyboard.press
     key('p')
+    click(page, '#soundTab')
     click(page, '#sound')
+    click(page, '#optionsTab')
     click(page, '#quality')
     assert text(page, '#quality') == 'Medium'
     click(page, '#quality')
+    click(page, '#garageTab')
     click(page, '#paints button:nth-child(4)')
+    click(page, '#driveTab')
     click(page, '[data-mode=free]')
     key('t')
     tick(page)

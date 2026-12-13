@@ -1,6 +1,7 @@
 import { createFrameStats } from './frame-stats.js'
 import { liveries } from './liveries.js'
 import './style.css'
+import { createPause } from './pause.js'
 import { createTitle } from './title.js'
 import { Album, views, framing, createLens, photoCopy, download } from './album.js'
 import { parkBarriers } from './park-walk.js'
@@ -64,7 +65,9 @@ if(!canUse(settings.paint))settings.paint=0
 let previousView=0,immobile=0,rescuePrompt=false,turnHelp=false
 const actor=()=>car.active?car:camera.position
 const listener=(horn=false)=>({inside:inside(),heading:-camera.rotation.y,tram,solids,horn})
+const paused=createPause(world,settings,unlocked,sceneFrame)
 const stereo=createStereo(settings,()=>{
+  paused.update()
   mute(!settings.sound,settings)
   save('settings',settings)
 })
@@ -86,6 +89,7 @@ const opening=createTitle({
   }
 })
 function settingsUI(persist=true){
+  paused.update()
   for(const key of ['assist','fx','sound','radio']){
     const el=$('#'+key)
     pressed(el,settings[key])
@@ -127,6 +131,7 @@ for(const [i,[name,hex,edition]] of paints.entries()){
       $('#finishName').textContent=b.title
       return
     }
+    cue('select')
     settings.paint=i
     coupe.setColor(hex,edition)
     settingsUI()
@@ -137,6 +142,7 @@ for(const [i,[name,hex,edition]] of paints.entries()){
 for(const key of ['assist','fx','sound','radio']){
   $('#'+key).onclick=()=>{
     settings[key]=!settings[key]
+    if(mode==='menu')cue('select')
     if(key==='assist')assist.reset()
     if(key==='sound')mute(!settings.sound,settings)
     if(key==='radio'&&mode==='play'){
@@ -171,6 +177,7 @@ function selectScreen(next){
   stats.reset()
   if(mode==='play'&&(next==='menu'||next==='atlas'))cue('pause')
   if((mode==='menu'||mode==='atlas')&&next==='play')cue('resume')
+  if(next!=='menu')paused.close()
   mode=next
   const overlay=!['play','photo'].includes(mode)
   $('#modal').hidden=!overlay
@@ -196,6 +203,7 @@ function holdMenu(){
   $('#rescue').disabled=journey.finished||journey.stage==='delivery'
   $('#photo').disabled=journey.finished
   $('#resume').textContent=journey.finished?'Results':'Resume'
+  paused.open(modes[journey.mode].name)
   selectScreen('menu')
 }
 function pause(){
@@ -464,7 +472,7 @@ for(const btn of all('[data-code]'))controls.bindTouch(btn,btn.dataset.code)
 for(const btn of all('.close'))btn.onclick=pause
 const buttons={
   action:()=>interact(),quick:()=>interact(true),view:changeView,openMap:mapView,compass:mapView,
-  pause,resume:pause,reset:restart,rescue:recover,photo:photoMode,endPhoto:photoMode,saveShot,
+  pause,resume:pause,leaveGarage:pause,reset:restart,rescue:recover,photo:photoMode,endPhoto:photoMode,saveShot,
   readyPhoto:photoMode,capture:takePhoto,lens:()=>setLens(!lens.free),rainPhoto:cycleWeather,
   printAlbum:async()=>download(await album.sheet(),'Valka-City-Album'),
   closeMap:pause,clearPin:()=>pin(null),primary:retry,after:continueExploring,newDrive:holdMenu
@@ -500,6 +508,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&mode==='play')pause()
 })
 window.addEventListener('resize',()=>{
+  if(paused.garage.active)paused.garage.resize()
   if(mode==='atlas')hud.map.draw('full',state())
   if(mode!=='play')sceneFrame(0)
 })
@@ -555,6 +564,7 @@ function simulate(dt){
   if(journey.race&&record&&journey.started)ghost=ghostAt(record.trace,journey.elapsed,ghost?.index)||null
 }
 function sceneFrame(dt){
+  if(paused.garage.active)return paused.garage.frame(dt,time)
   if(mode==='title'){
     titleTime+=dt
     opening.position(camera,titleTime)
@@ -587,7 +597,7 @@ function frame(now){
       sceneFrame(dt)
       stats.frame(now)
     }
-  }else if(mode==='photo'||mode==='title')sceneFrame(dt)
+  }else if(mode==='photo'||mode==='title'||paused.garage.active)sceneFrame(dt)
   requestAnimationFrame(frame)
 }
 world.setQuality(settings.quality.toLowerCase())

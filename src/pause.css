@@ -1,0 +1,110 @@
+/* The paused street and workshop share one set of controls. */
+#modal.paused{
+  --rail:clamp(408px,min(39vw,66vh),612px);
+  display:flex;align-items:stretch;justify-content:flex-start;backdrop-filter:none;
+  background:linear-gradient(90deg,#020b0f73,#020b0f12 64%,#020b0f22)
+}
+#modal.showroom{background:linear-gradient(0deg,#02090f8a,transparent 23%)}
+#menu{
+  flex:0 0 var(--rail);max-width:100%;max-height:100dvh;width:var(--rail);
+  border:0;border-radius:0;border-right:1px solid #e8eee52c;
+  background:linear-gradient(160deg,#111e24f7 15%,#10181cf2 55%,#111b20fc);
+  padding:clamp(28px,6.1vh,84px) clamp(28px,3vw,64px) 25px;align-self:stretch;
+  font-size:clamp(15px,1vw,20px);backdrop-filter:blur(16px);box-shadow:0 0 64px #010a1155
+}
+#menu .production{margin:0 0 .65em;letter-spacing:.23em;font-size:.95em;color:#ffdd88}
+#menu .close{top:clamp(14px,4.7vh,65px);right:clamp(22px,2.1vw,48px);background:none;width:36px;height:36px}
+#menu .close:hover{background:#ffffff1a}
+#menu h2{color:#fff6e3;font-size:clamp(40px,6.3vh,76px);margin:0 0 .48em;letter-spacing:-.02em}
+#pauseTabs{display:flex;justify-content:space-between;align-items:stretch;gap:6px;border-bottom:1px solid #f8f4e335}
+#pauseTabs button{
+  position:relative;padding:.4em 0 .81em;font:600 1.17em var(--font);letter-spacing:.012em;
+  color:#b6c3c6;background:none;white-space:nowrap
+}
+#pauseTabs button:hover,#pauseTabs button[aria-selected=true]{color:var(--accent)}
+#pauseTabs button[aria-selected=true]::after{content:'';position:absolute;inset:auto 0 -1px;height:3px;background:var(--accent)}
+#menu section{margin-top:clamp(22px,3.8vh,44px)}
+#menu h3{margin:1.75em 0 .9em;font-size:.98em;letter-spacing:.19em;color:#dae0df}
+#menu h3:first-child{margin-top:0}
+#menu p{font-size:1.04em;line-height:1.46;color:#d4dedf}
+#menu .primary{width:100%;display:flex;justify-content:center;letter-spacing:.05em;font-size:1.3em;padding:.66em;font-weight:700;color:#191910;background:linear-gradient(102deg,#ffcd54,#ffb842);border-radius:4px}
+#menu .primary:hover{color:#080b09;background:#ffdd88}
+#menu .primaryRow{margin-top:10px;display:grid;grid-template-columns:1.23fr 1.04fr .8fr;gap:6px}
+#menu .primaryRow button{font-size:.92em;display:flex;align-items:center;justify-content:center;gap:7px;padding:.9em .15em}
+#menu .primaryRow svg{width:1.24em}
+#menu .modes{display:grid;grid-template-columns:1fr 1fr;gap:.62em}
+#menu .modes button{justify-content:flex-start;padding:1em;font-size:1em;gap:.75em}
+#menu .modes svg{width:1.4em;height:1.4em}
+#menu .setting{font-size:1.04em;min-height:3.13em}
+#menu .setting button{font-size:1.07em;padding:.42em .86em;min-width:6.5em}
+#menu #qualityHint,#menu #assistHint{font-size:.93em;color:#b9c9cc;margin:.42em 0 .78em}
+#mixer{display:grid;gap:.47em;padding:1.24em 0 2em;border-top:1px solid #fff1}
+#mixer label{font-size:1em}
+#audition{font-size:.98em;display:flex;gap:.7em;align-items:center;justify-content:center;width:100%;padding:.85em}
+#audition svg{width:1.2em;height:1.2em}
+#audition[aria-pressed=true]{color:var(--accent)}
+#menu #bindings{font-size:.99em;gap:.68em .93em}
+#menu #bindings kbd{font-size:.94em}
+#garagePanel #paints{justify-content:space-between;gap:8px;margin:1.7em 0 1.12em}
+#garagePanel #paints button{width:9.5%;box-shadow:inset 0 0 0 1px #fff4,inset 0 -12px 10px #0005,inset 0 8px 8px #fff1}
+#garagePanel #paints button:hover{outline:2px solid #ffffff85;outline-offset:3px}
+#garagePanel #paints button[aria-pressed=true]{outline-color:#ffda8b}
+#garagePanel #finishName{font:600 1.38em/1.18 var(--font);color:#ffc86b;margin-bottom:1.32em}
+#finishes{margin-bottom:1.85em}
+#finishes div{padding:1em 0;border-top:1px solid #fff2}
+#finishes strong{font:600 1.22em/1.2 var(--font);color:#fff6e3;display:flex;justify-content:space-between}
+#finishes small{font-size:.73em;letter-spacing:.09em;align-self:center;color:#bfcccf}
+#finishes .won small{color:#ffcf77}
+#finishes p{margin:.47em 0 0;font-size:.9em;color:#bfcccf}
+#turntable{display:flex;position:relative;cursor:grab;align-items:flex-end;justify-content:center;flex:1;touch-action:none}
+#turntable:active{cursor:grabbing}
+#garageMoves{display:flex;align-items:stretch;gap:2px;box-shadow:0 3px 15px #0004;margin-bottom:clamp(52px,8vh,100px)}
+#garageMoves button{padding:11px 15px;background:#0d171bcc;font-size:14px;cursor:pointer;border:1px solid #ffffff15;border-radius:0}
+#garageMoves button:hover{color:var(--accent);background:#0d171b}
+#garageMoves button svg{width:16px}
+#orbitHint{position:absolute;bottom:clamp(23px,3.8vh,58px);display:flex;align-items:center;justify-content:center;gap:.8em;font-size:14px;color:#fffc;text-shadow:0 1px 5px #000}
+#orbitHint i{display:block;width:4px;height:4px;background:var(--accent);rotate:45deg}
+@media(min-height:780px){
+  #menu section{margin-top:4.35vh}
+  #menu #brief{margin-bottom:1.9em}
+  #menu #bindings{gap:.93em}
+}
+@media(max-height:680px){
+  #menu{font-size:14px;padding-top:24px}
+  #menu .close{top:12px}
+  #menu h2{font-size:35px;margin-bottom:.35em}
+  #menu h3{margin:1.4em 0 .76em}
+  #menu .setting{min-height:2.87em}
+  #menu section{margin-top:19px}
+  #menu #bindings{gap:6px 12px}
+}
+@media(max-height:520px) and (min-aspect-ratio:6/5){
+  #modal.paused{--rail:clamp(286px,42vw,345px)}
+  #menu{font-size:13px;padding:18px 22px 20px}
+  #menu .production,#menu #photo svg,#garagePanel h3{display:none}
+  #menu h2{font-size:29px}
+  #menu .close{top:13px;right:13px}
+  #menu .modes button{padding:.75em}
+  #pauseTabs button{font-size:1.11em}
+  #garagePanel #paints{margin:10px 0}
+  #garagePanel #finishName{margin-bottom:10px}
+  #finishes{margin-bottom:14px}
+  #finishes div{padding:9px 0}
+  #finishes p{margin:.3em 0 0}
+  #orbitHint{display:none}
+  #garageMoves{margin-bottom:16px}
+  #garageMoves button{padding:6px 12px;font-size:13px}
+}
+@media(max-width:730px) and (max-aspect-ratio:6/5){
+  #modal.paused{--rail:min(100%,458px)}
+  #modal.showroom{flex-direction:column-reverse}
+  #modal.showroom #menu{max-height:min(350px,49dvh);width:100%;padding:14px 26px 18px;font-size:14px}
+  #modal.showroom :is(.production,h2,h3),#orbitHint{display:none}
+  #modal.showroom .close{right:7px;top:11px;width:29px;height:29px}
+  #modal.showroom #pauseTabs{margin-right:28px}
+  #garagePanel #paints{margin:.2em 0 .9em}
+  #garagePanel #finishName,#finishes{margin-bottom:10px}
+  #finishes div{padding:8px 0}
+  #finishes p{margin-top:.18em}
+  #garageMoves{margin-bottom:12px}
+}
