@@ -1,3 +1,8 @@
+import { bladeAngle, bladePivots, windscreenRain } from './windscreen.js'
+import { rearView } from './rear-view.js'
+import { driverHands } from './vltava-gloves.js'
+import { indexed } from './vehicle-geometry.js'
+import { enamel } from './vehicle-finish.js'
 import { liveries } from './liveries.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -23,6 +28,22 @@ function sheet(w,h,draw){
 }
 const ink=(map,color=0xffffff)=>new T.MeshBasicMaterial({map,color,toneMapped:false})
 const lit=(color,shine=28,specular=0x323234)=>new T.MeshPhongMaterial({color,shininess:shine,specular})
+
+function upholstery(){
+  const grain=sheet(256,128,p=>{
+    const pixels=p.createImageData(256,128)
+    let seed=349317
+    for(let i=0;i<pixels.data.length;i+=4){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0
+      const shade=191+(seed>>>26)
+      pixels.data.set([shade,shade,shade,255],i)
+    }
+    p.putImageData(pixels,0,0)
+  })
+  grain.wrapS=grain.wrapT=T.RepeatWrapping
+  grain.repeat.set(3.1,1.15)
+  return grain
+}
 
 // Draw the walnut veneer once. Laminar grain bends around two burl knots.
 function walnut(){
@@ -152,11 +173,34 @@ function fittings(group){
   }
   function finish(){
     for(const [mat,parts] of batches){
-      const geos=parts.map(g=>g.index?g.toNonIndexed():g)
-      group.add(new T.Mesh(mergeGeometries(geos),mat))
+      const geos=parts.map(indexed)
+      const mesh=new T.Mesh(mergeGeometries(geos),mat)
+      group.add(mesh)
     }
   }
   return {part,box,disc,ring,pipe,plate,finish}
+}
+
+// Group the rigid trim by material across the dashboard, A-pillars,
+// steering column and instrument binnacle. Moving joints stay independent.
+function joinTrim(root){
+  const rigid=new Set([root.name,'Instrument binnacle','Walnut fascia','Steering column'])
+  const batches=new Map()
+  root.updateWorldMatrix(true,true)
+  const base=root.matrixWorld.clone().invert()
+  root.traverse(o=>{
+    if(!o.isMesh||!rigid.has(o.parent.name))return
+    if(!batches.has(o.material))batches.set(o.material,[])
+    batches.get(o.material).push(o)
+  })
+  for(const [finish,meshes] of batches){
+    if(meshes.length<2)continue
+    const geos=meshes.map(o=>{
+      o.removeFromParent()
+      return o.geometry.applyMatrix4(base.clone().multiply(o.matrixWorld))
+    })
+    root.add(new T.Mesh(mergeGeometries(geos),finish))
+  }
 }
 
 function joint(parent,name,x,y,z,tilt=0){
@@ -173,7 +217,12 @@ function trimKit(){
   veneer.map=walnut()
   const face=lit(0x252327,21,0x1d1b19)
   const leather=lit(0x262727,28,0x191816)
-  const grip=lit(0x532e21,38,0x49271a)
+  leather.map=upholstery()
+  leather.emissiveMap=leather.map
+  veneer.emissiveMap=veneer.map
+  const grip=lit(0xb8876c,53,0x73402b)
+  grip.map=veneer.map
+  grip.emissiveMap=grip.map
   const edge=lit(0x8a8a82,67,0x9ca3a7)
   const chrome=lit(0xd0cec5,92,0xbfb8ab)
   const matte=lit(0x101212,28,0x141414)
@@ -182,8 +231,9 @@ function trimKit(){
   leather.emissive.setHex(0x17181a)
   matte.emissive.setHex(0x0d0e0f)
   const red=ink(null,0xed3b1a)
-  const hood=lit(0xff870e,90,0x7d7a70)
-  return {veneer,face,leather,grip,edge,chrome,matte,seam,red,hood}
+  const mirror=enamel('mirror',{vertexColors:false,roughness:.08,metalness:.89,color:0x9badbf})
+  const hood=enamel('paint',{color:0xff870e,vertexColors:false})
+  return {veneer,face,leather,grip,edge,chrome,matte,seam,red,hood,mirror}
 }
 
 function instruments(root,m){
@@ -247,6 +297,20 @@ function instruments(root,m){
   g.box(m.edge,0,.006,.043,.028,.032,.007,.003)
   g.plate(gear,0,.006,.047,.024,.027)
   const brake=ink(null,0x512018),lights=ink(null,0x123221)
+  const arrows=[]
+  for(const side of sides){
+    const indicator=ink(null,0x1b2c26)
+    const shape=new T.Shape()
+    shape.moveTo(-.008,-.0024)
+    shape.lineTo(0,-.0024)
+    shape.lineTo(0,-.007)
+    shape.lineTo(.009,0)
+    shape.lineTo(0,.007)
+    shape.lineTo(0,.0024)
+    shape.lineTo(-.008,.0024)
+    g.part(indicator,new T.ShapeGeometry(shape),side*.012,.061,.046,[0,0,side<0?PI:0])
+    arrows.push(indicator)
+  }
   for(const [y,bulb] of [[-.028,brake],[.039,lights]]){
     g.ring(m.matte,0,y,.044,.008,.002)
     g.disc(bulb,0,y,.044,.006,.004,20)
@@ -255,7 +319,7 @@ function instruments(root,m){
   let previous=-1
   const warm=new T.Color(0xffb259)
   const faces=[...dials,trip,gear]
-  return (car,weather)=>{
+  return (car,weather,signal)=>{
     speed.rotation.z=sweep(Math.abs(car.speed)*3.6/160)
     tach.rotation.z=sweep(car.rpm/7000)
     gear.map.offset.y=.2*(4-(car.reversing?0:car.gear))
@@ -267,6 +331,10 @@ function instruments(root,m){
     for(const mat of faces)mat.color.setHex(0xffffff).lerp(warm,[0,.64,1][weather])
     brake.color.setHex(car.brake?0xff3411:0x512018)
     lights.color.setHex(weather?0x55e6a3:0x123221)
+    for(const [i,bulb] of arrows.entries()){
+      if(signal===sides[i])bulb.color.setRGB(.38,2.52,.51)
+      else bulb.color.setHex(0x1b3026)
+    }
   }
 }
 
@@ -309,7 +377,7 @@ function steeringWheel(root,m){
   stalk.box(m.matte,-.231,.062,-.045,.077,.025,.026,.008,[0,0,-.183])
   for(let i=0;i<3;i++)stalk.box(m.edge,-.25+i*.005,.065,-.045,.002,.026,.026)
   stalk.finish()
-  return wheel
+  return {wheel,hands:driverHands(column)}
 }
 
 function dashboard(root,m){
@@ -321,6 +389,15 @@ function dashboard(root,m){
   g.pipe(m.edge,[[-.465,-.212,-.599],[.346,-.214,-.598],[1.159,-.212,-.599]],.0018,22)
   fascia.box(m.veneer,0,0,.023,1.65,.204,.034,.008)
   for(const y of [.092,-.088])fascia.box(m.edge,0,y,.041,1.652,.008,.009)
+  // A seam just under the crash pad, demister vents and the centre speaker.
+  g.pipe(m.seam,[[-.463,-.203,-.599],[.346,-.205,-.598],[1.157,-.203,-.599]],.00088,22)
+  for(const x of [-.149,.836]){
+    g.box(m.matte,x,-.18,-.796,.45,.006,.046)
+    for(let i=-5;i<=5;i++)g.box(m.leather,x+i*.039,-.176,-.796,.007,.004,.046)
+    g.box(m.face,x,-.176,-.796,.45,.004,.004)
+  }
+  g.box(m.face,.348,-.181,-.741,.25,.006,.12)
+  for(let i=-6;i<=6;i++)g.box(m.matte,.348,-.177,-.741+i*.008,.224,.003,.004)
   // Circular louvred vents, glovebox, radio face and knurled knobs.
   for(const x of [-.694,-.056,.061,.686]){
     fascia.disc(m.matte,x,.039,.043,.046,.017)
@@ -397,6 +474,16 @@ function windscreen(root,m){
     g.pipe(m.matte,[[base,-.22,-.495],[.34+s*.751,-.021,-.506]],.008)
     g.pipe(m.chrome,[[base-.004*s,-.22,-.489],[.34+s*.747,-.021,-.5]],.003)
   }
+  // A convex door mirror is just visible past the driver's quarter-light.
+  g.pipe(m.edge,[[-.494,-.203,-.585],[-.561,-.145,-.613],[-.625,-.132,-.596]],.012)
+  const axis=[-.09,.426,.1]
+  function mirror(mat,z,w,h,d){
+    const oval=new T.SphereGeometry(1,28,12).scale(w,h,d)
+    g.part(mat,oval,-.672+.41*z,-.118+.08*z,-.584+z,axis)
+  }
+  mirror(m.chrome,0,.097,.063,.029)
+  mirror(m.matte,.005,.092,.058,.027)
+  mirror(m.mirror,.012,.087,.053,.024)
   // The bonnet and the two raised fender lines share the exterior paint.
   g.box(m.hood,.34,-.359,-1.37,1.546,.108,1.278,.05,[.058,0,0])
   for(const s of sides){
@@ -415,7 +502,7 @@ function windscreen(root,m){
   // the rubber blade rotate together and park below the driver's sightline.
   const wipers=[]
   const plane=joint(root,'Windscreen',0,-.2,-.89,.78)
-  for(const x of [.209,.937]){
+  for(const x of bladePivots){
     const pivot=joint(plane,'Wiper',x,0,0)
     const w=fittings(pivot)
     w.disc(m.matte,0,0,0,.014,.022)
@@ -425,7 +512,34 @@ function windscreen(root,m){
     w.finish()
     wipers.push(pivot)
   }
-  return {wipers,roof}
+  return {wipers,roof,rain:windscreenRain(plane)}
+}
+
+function centreMirror(root,m,camera){
+  const mount=joint(root,'Rear-view mirror',.179,.149,-.355)
+  const mirror=joint(mount,'Anti-glare glass',0,0,0,.057)
+  mirror.rotation.y=-.139
+  const housing=fittings(mirror),arm=fittings(mount)
+  housing.box(m.matte,0,0,-.013,.248,.088,.034,.016)
+  housing.box(m.edge,0,0,.001,.235,.078,.011,.005)
+  housing.box(m.matte,0,0,.004,.232,.076,.008,.004)
+  housing.box(m.matte,0,-.045,0,.046,.017,.024,.004)
+  housing.box(m.edge,0,-.047,.012,.027,.003,.002)
+  const glass=new T.MeshBasicMaterial({color:0xc2d3d9,fog:false})
+  housing.plate(glass,0,0,.009,.222,.068)
+  housing.finish()
+  arm.pipe(m.matte,[[0,.013,-.012],[0,.063,-.017],[0,.129,.072]],.008)
+  arm.box(m.face,0,.129,.073,.052,.054,.041,.011)
+  arm.finish()
+  const render=rearView(mount,glass,m.mirror)
+  return function drawMirror(renderer,scene,car,time,quality,weather){
+    // Retain a clear road view as the lens widens for narrow displays.
+    const ratio=Math.tan(camera.fov*PI/360)/.7
+    mount.position.x=.179*Math.min(1,camera.aspect/1.49)
+    mount.position.y=.149*ratio
+    mount.scale.setScalar(.66*Math.min(1,camera.aspect/1.42))
+    render(renderer,scene,car,time,quality,weather)
+  }
 }
 
 export function buildCockpit(scene,camera){
@@ -433,13 +547,14 @@ export function buildCockpit(scene,camera){
   const m=trimKit()
   const radio=dashboard(root,m)
   const meters=instruments(root,m)
-  const wheel=steeringWheel(root,m)
-  const {wipers,roof}=windscreen(root,m)
+  const {wheel,hands}=steeringWheel(root,m)
+  const {wipers,roof,rain}=windscreen(root,m)
+  const mirror=centreMirror(root,m,camera)
+  let sky=0
   const stripeKits=Object.entries(liveries).map(([name,kit])=>{
     const stripes=joint(root,name,0,0,0)
     const parts=fittings(stripes)
-    const paint=m.hood.clone()
-    paint.color.set(kit.ink)
+    const paint=enamel('paint',{color:kit.ink,vertexColors:false})
     for(const s of sides)for(const [offset,width] of kit.bands){
       parts.box(paint,.34+s*offset,-.303,-1.37,width,.002,1.176,0,[.058,0,0])
     }
@@ -447,11 +562,13 @@ export function buildCockpit(scene,camera){
     return stripes
   })
   const exterior=scene.getObjectByName('Vltava GT · 1974')?.getObjectByName('paint')?.material
+  joinTrim(root)
   root.traverse(obj=>obj.layers.set(2))
   root.visible=false
 
-  return function cockpit(visible,car,weather=0,time=performance.now()/1000){
+  function cockpit(visible,car,weather=0,time=performance.now()/1000,settings={}){
     root.visible=visible
+    sky=weather
     if(!visible){
       camera.layers.disable(2)
       return
@@ -460,16 +577,26 @@ export function buildCockpit(scene,camera){
     // Keep the headliner at the edge as portrait screens widen the lens.
     roof.position.y=.242*Math.max(1,Math.tan(camera.fov*PI/360)/.7)
     root.rotation.z=clamp((car.lateral||0)*.0011,-.014,.014)
-    if(exterior)m.hood.color.copy(exterior.color)
+    if(exterior){
+      m.hood.color.copy(exterior.color)
+      m.mirror.color.copy(exterior.color)
+    }
     for(const kit of stripeKits)kit.visible=kit.name===exterior?.userData.edition
-    meters(car,weather)
+    meters(car,weather,exterior?.userData.signal||0)
     wheel.rotation.z=-car.steer*7.2
-    const amber=[0,.12,.19][weather]
-    radio.color.setHex(weather?0xffbe6a:0xffffff)
-    m.veneer.emissive.setRGB(amber*.24,amber*.072,amber*.016)
+    const warm=exterior?.userData.warmth||0
+    hands(car,weather,warm)
+    rain(weather,time,car,warm)
+    const amber=[0,.12,.19][weather]+warm*.33
+    radio.color.setHex(settings.radio&&settings.sound!==false?0xffc470:weather?0x615043:0xbbad97)
+    m.veneer.emissive.setRGB(amber*.92,amber*.64,amber*.39)
     m.edge.emissive.setRGB(amber*.094,amber*.037,amber*.01)
-    m.grip.emissive.setRGB(amber*.121,amber*.044,amber*.011)
-    const wipe=weather===2 ? clamp((time%2.25)*.64,0,1) : 0
-    for(const blade of wipers)blade.rotation.z=-.66*(1-cos(wipe*TAU))
+    m.grip.emissive.setRGB(amber*.75,amber*.55,amber*.32)
+    const wipe=weather===2 ? bladeAngle(time) : 0
+    for(const blade of wipers)blade.rotation.z=wipe
   }
+  cockpit.rearView=(renderer,scene,car,time,quality)=>{
+    if(root.visible)mirror(renderer,scene,car,time,quality,sky)
+  }
+  return cockpit
 }

@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { contactTexture } from './transit.js'
+import { contactTexture, distantCar, indexed, vehicleLevels } from './vehicle-geometry.js'
+import { enamel, watchSky } from './vehicle-finish.js'
+import { makePortrait } from './citizens/portrait.js'
 
 const { PI, sin, cos, abs }=Math
 const { lerp }=T.MathUtils
@@ -27,7 +29,7 @@ const fleet=[
 function assembly(){
   const pieces=[],positions=[],colors=[]
   function part(geometry,color,at){
-    const g=geometry.index?geometry.toNonIndexed():geometry
+    const g=indexed(geometry)
     g.deleteAttribute('uv')
     const data=new Float32Array(g.attributes.position.count*3)
     const rgb=new T.Color(color)
@@ -58,8 +60,22 @@ function assembly(){
     const l=new T.Color(low).toArray(),h=new T.Color(high).toArray()
     colors.push(...l,...l,...h,...l,...h,...h)
   }
-  function join(low,A,B,high=low) {
-    for(let i=1;i<A.length;i++)quad(low,A[i-1],A[i],B[i],B[i-1],high)
+  function loft(rows,paint){
+    const xyz=[],index=[],tint=[]
+    const n=paint.length
+    const rgb=paint.map(c=>new T.Color(c).toArray())
+    for(const [i,row] of rows.entries())for(let j=0;j<n;j++){
+      xyz.push(...row[j])
+      tint.push(...rgb[j])
+      const a=i*n+j
+      if(i&&j)index.push(a-n-1,a-1,a,a,a-n,a-n-1)
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+    g.setIndex(index)
+    g.computeVertexNormals()
+    pieces.push(g)
   }
   function finish(){
     if(positions.length){
@@ -67,24 +83,32 @@ function assembly(){
       g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
       g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
       g.computeVertexNormals()
-      pieces.push(g)
+      pieces.push(indexed(g))
     }
     return mergeGeometries(pieces)
   }
-  return {box,rod,disc,oval,quad,join,finish}
+  return {box,rod,disc,oval,quad,loft,finish}
 }
 
 function wheelGeometry(){
-  const {disc,rod,finish}=assembly()
-  disc(0x28282a,[0,0,0],tire,.179,false,24)
-  disc(0x393e41,[.09,0,0],.204,.013,false)
-  disc(0x9b9b93,[.097,0,0],.167,.009,false)
+  const {disc,rod,loft,finish}=assembly()
+  const profile=[[-.089,.188],[-.095,.256],[-.084,.296],[-.061,tire],[.067,tire],[.088,.286],[.099,.244],
+    [.099,.206],[.095,.188],[.104,.181],[.107,.159],[.089,.145],[.095,.107],[.112,.078]]
+  const rubber=0x333333
+  const colours=[black,black,rubber,rubber,rubber,rubber,0x3e3d3b,rubber,black,chrome,0x7d817f,black,0x51585a,chrome]
+  const rows=[]
+  for(let i=0;i<=20;i++){
+    const a=PI*i/10
+    rows.push(profile.map(([x,r])=>[x,r*cos(a),r*sin(a)]))
+  }
+  loft(rows,colours)
   for(let i=0;i<6;i++) {
     const a=PI*i/3
-    rod(chrome,[.106,0,0],[.106,.18*cos(a),.18*sin(a)],.022)
+    rod(0x979994,[.112,.071*cos(a),.071*sin(a)],[.105,.166*cos(a),.166*sin(a)],.011)
   }
-  disc(0xc0c0ba,[.118,0,0],.068,.011,false,12)
-  disc(black,[.124,0,0],.029,.007,false,8)
+  disc(0x9ea19b,[.112,0,0],.084,.019,false,14)
+  disc(black,[.123,0,0],.057,.008,false,12)
+  disc(chrome,[.128,0,0],.043,.009,false,12)
   return finish()
 }
 
@@ -103,13 +127,14 @@ function graphics(plate,company){
   }
   rect('#262626',0,0,512,128)
   rect('#f4f2dc',6,6,500,116)
-  rect('#17497d',7,7,48,114)
-  p.fillStyle='#fff9df'
-  p.font='bold 23px sans-serif'
-  p.fillText('CZ',31,104)
   p.fillStyle='#191920'
   p.font='bold 94px sans-serif'
-  p.fillText(plate,280,99,418)
+  p.fillText(plate,256,99,438)
+  for(const x of [18,494]){
+    p.beginPath()
+    p.arc(x,64,5,0,PI*2)
+    p.fill()
+  }
   rect('#ffdb52',0,128,512,149)
   line('#111419','T A X I',246,'bold 124px sans-serif',455)
   rect('#fff0bc',0,277,512,48)
@@ -134,83 +159,125 @@ function graphics(plate,company){
     pieces.push(g.rotateX(tilt).rotateY(yaw).translate(...at))
   }
   function finish(){
-    return new T.Mesh(mergeGeometries(pieces),new T.MeshBasicMaterial({map,toneMapped:false}))
+    const ink=new T.MeshBasicMaterial({map,toneMapped:false})
+    watchSky(ink,index=>ink.color.setHex([0xfff9f1,0xd4c0aa,0x9398a6][index]))
+    return new T.Mesh(mergeGeometries(pieces),ink)
   }
   return {sign,finish}
 }
 
-function shell(body,paint,height,end,span){
-  const {box,join,quad}=body
+function shell(body,trim,paint,height,end,span){
+  const {quad,loft}=body
+  const {box,rod}=trim
   const radius=.372
   const rows=[]
   for(const s of sides){
     const z=s*axle
-    rows.push([s<0?-end:.025,.172],[s<0?-end+.205:.47,.172],[z-radius,.172])
-    for(let i=0;i<=12;i++){
-      const a=i*PI/12
+    rows.push([s<0?-end:.025,.172],[s<0?-end+.063:.49,.172],[s<0?-end+.21:.877,.172],[z-radius,.172])
+    for(let i=0;i<=14;i++){
+      const a=i*PI/14
       rows.push([z-radius*cos(a),tire+radius*sin(a)])
     }
-    rows.push([z+radius,.172],[s>0?end-.205:-.47,.172],[s>0?end:-.025,.172])
-    box(black,[0,.331,z],[1.559,.396,.704])
+    rows.push([z+radius,.172],[s>0?end-.21:-.877,.172],[s>0?end-.063:-.49,.172],[s>0?end:-.025,.172])
+    box(black,[0,.396,z],[1.458,.603,.753])
   }
-  const shade=new T.Color(paint).multiplyScalar(.69)
-  const highlight=new T.Color(paint).multiplyScalar(1.19)
-  // Loft both sides around open arches. The flanks turn in at the bumpers.
+  const shade=new T.Color(paint).multiplyScalar(.52)
+  const highlight=new T.Color(paint).multiplyScalar(1.09)
+  const width=z=>span-.098*Math.max(0,1-(end-abs(z))/.233)**2+.013*Math.exp(-((abs(z)-axle)**2)/.148)
+  const cap=z=>height-.012*(z/end)**6
+  // Shoulder curvature and flared arch lips share smooth section normals.
   for(const side of sides){
-    let previous
-    for(const [z,y] of rows){
-      const i=side*(span-.098*Math.max(0,1-(end-abs(z))/.205))
-      const face=[[i*.944,y,z],[i,y+.25*(height-y),z],[i,height-.063,z],[i*.966,height,z]]
-      if(previous){
-        quad(shade,previous[0],face[0],face[1],previous[1],paint)
-        quad(paint,previous[1],face[1],face[2],previous[2],highlight)
-        quad(highlight,previous[2],face[2],face[3],previous[3],paint)
-      }
-      previous=face
+    const section=(z,y)=>{
+      const x=side*width(z),h=cap(z)
+      return [[x*.944,y,z],[x*.985,y+.16*(h-y),z],[x,y+.32*(h-y),z],
+        [x,h-.078,z],[x*.996,h-.039,z],[x*.984,h-.018,z],[x*.958,h,z]]
     }
-    const mirror=side*(span-.098)
-    const cap=[[-mirror*.944,.172,side*end],[-mirror,lerp(.172,height,.25),side*end],[-mirror,height-.063,side*end],[-mirror*.966,height,side*end]]
-    join(paint,cap,cap.map(([x,y,z])=>[-x,y,z]))
+    const finish=[shade,paint,paint,highlight,paint,paint,paint]
+    loft(rows.map(([z,y])=>section(z,y)),finish)
+    const edge=section(side*end,.172)
+    const profile=x=>edge.map(([u,y,z])=>[x*u,y,z+side*.012*(1-x*x)])
+    loft([-1,-.77,0,.77,1].map(profile),finish)
+    // Rubber over-riders wrap the chrome bar around the corner.
     box(black,[0,.308,side*(end+.011)],[1.708,.107,.116],.046)
-    box(chrome,[0,.331,side*(end+.067)],[1.56,.024,.009])
+    box(chrome,[0,.326,side*(end+.069)],[1.58,.037,.014])
+    for(const s of sides)box(black,[s*.412,.307,side*(end+.074)],[.064,.128,.022])
     box(black,[side*(span-.029),.204,0],[.053,.052,1.941])
-    box(chrome,[side*(span+.002),height-.088,0],[.012,.011,3.768])
+    box(chrome,[side*(span+.002),.233,0],[.013,.018,1.939])
+    for(const [a,b] of [[-1.865,-1.34],[-1.34,-.81],[-.81,.81],[.81,1.34],[1.34,1.865]]){
+      const edge=z=>[side*(width(z)+.007),cap(z)-.083,z]
+      rod(chrome,edge(a),edge(b),.0076)
+    }
     for(const z of [-axle,axle]){
-      for(let i=0;i<12;i++){
-        const point=(step,x)=>[x,tire+radius*sin(PI*step/12),z-radius*cos(PI*step/12)]
-        quad(black,point(i,side*span*.944),point(i+1,side*span*.944),point(i+1,side*.67),point(i,side*.67))
+      for(let i=0;i<14;i++){
+        const point=(step,x,r)=>{
+          const a=PI*step/14,k=z-r*cos(a)
+          return [side*(width(k)*x),tire+r*sin(a),k]
+        }
+        quad(black,point(i,.944,radius),point(i+1,.944,radius),point(i+1,.749,radius),point(i,.749,radius))
+        const rim=.986
+        quad(shade,point(i,.944,radius),point(i+1,.944,radius),point(i+1,rim,radius+.008),point(i,rim,radius+.008),paint)
+        quad(paint,point(i,rim,radius+.008),point(i+1,rim,radius+.008),point(i+1,.992,radius+.027),point(i,.992,radius+.027),highlight)
       }
     }
   }
   box(black,[0,.211,0],[1.447,.127,2*end-.071])
-  // Horizontal metal over the engine bay and boot.
-  let previous
-  for(const z of [-end,-end+.205,0,end-.205,end]){
-    const x=(span-(abs(z)===end ? .098 : 0))*.966
-    const cap=[[-x,height,z],[0,abs(z)===end?height:height+.016,z],[x,height,z]]
-    if(previous)join(paint,previous,cap)
-    previous=cap
+  // A soft crown rolls down to the bonnets at both ends.
+  const stations=[-end,-end+.062,-end+.21,-1.45,-.08,1.26,end-.21,end-.062,end]
+  const deck=(u,z)=>[u*width(z)*.958,cap(z)+(1-u*u)*.021,z]
+  const cross=[-1,-.934,-.782,-.446,0,.446,.782,.934,1]
+  loft(stations.map(z=>cross.map(u=>deck(u,z))),cross.map(()=>paint))
+  for(const s of sides){
+    const seam=(u,z)=>{
+      const point=deck(u,z)
+      point[1]+=.0016
+      return point
+    }
+    for(const [a,b] of [[1.29,end-.214],[end-.214,end-.084]]){
+      rod(black,seam(.777*s,a),seam(.777*s,b),.0032)
+    }
+    rod(black,seam(.777*s,end-.084),seam(0,end-.084),.003)
+    if(height<.9){
+      for(let j=0;j<6;j++){
+        const u=(.34+.055*j)*s
+        rod(black,seam(u,1.353),seam(u,1.46),.005)
+      }
+    }
   }
 }
 
-function cabInterior(body,van) {
-  const {rod,box,oval}=body
-  const y=van?1.013:.83, z=van ? .982 : -.095
-  box(black,[0,y,van?1.216:-.104],[1.637,.044,van?1.499:2.398])
-  box(0x2d2925,[0,y+.045,z+.582],[1.472,.126,.343])
-  for(const s of sides) {
-    box(0x352826,[s*.366,y+.09,z-.219],[.44,.317,.131],.054,-.203)
-    box(0x49322a,[s*.366,y+.283,z-.25],[.254,.127,.097],.034)
+function cabInterior(body,van,parked) {
+  const {rod,box,oval,disc}=body
+  const y=van?1.013:.83, z=van?.982:-.095
+  box(black,[0,y,van?1.216:-.104],[1.621,.042,van?1.499:2.398])
+  box(0x282728,[0,y+.045,z+.79],[1.397,.12,.343])
+  box(0x774a32,[0,y+.042,z+.613],[1.355,.075,.016])
+  for(const s of sides){
+    box(0x49332b,[s*.366,y+.103,z-.219],[.44,.317,.131],.054,-.203)
+    box(0x593a2a,[s*.366,y+.283,z-.25],[.254,.127,.097],.034)
+    for(const x of [-.079,.079])rod(chrome,[s*.366+x,y+.17,z-.212],[s*.366+x,y+.299,z-.238],.009)
+    if(!van)box(0x39271f,[s*.366,y+.039,-1.18],[.671,.234,.136],.032,-.261)
   }
   // The models face +Z, so the driver's side is local +X.
-  const h=y+(van ? .455 : .306)
-  oval(0x303b48,[.36,h-.188,z],[.19,.176,.126])
-  oval(0xad7954,[.36,h,z],[.085,.11,.094])
-  oval(0x27201f,[.36,h+.039,z-.032],[.095,.092,.096])
-  for(const s of sides)rod(0x293449,[.36+s*.157,h-.158,z],[.36+s*.107,h-.154,z+.343],.038)
+  const h=y+(van?.455:.306)
+  const hub=[.36,h-.153,z+.309]
+  disc(black,hub,.043,.125)
+  const point=a=>[.36+.145*cos(a),hub[1]+.128*sin(a),hub[2]+.051*sin(a)]
+  for(let i=0;i<14;i++){
+    rod(black,point(i*PI/7),point((i+1)*PI/7),.013)
+    if(i===0||i===7)rod(chrome,hub,point(i*PI/7),.011)
+  }
+  if(parked)return
+  oval(0x354452,[.36,h-.188,z],[.19,.176,.126])
+  oval(0xad7954,[.36,h-.107,z],[.06,.08,.063])
+  for(const s of sides){
+    rod(0x293449,[.36+s*.157,h-.158,z],[.36+s*.135,h-.114,z+.313],.04)
+    oval(0xc18764,[.36+s*.133,h-.111,z+.314],[.027,.041,.04])
+  }
+  rod(0x202126,[.527,h-.097,z+.039],[.286,h-.251,z+.139],.018)
+  return [.36,h,z+.024]
 }
 
-function passengerCabin(body,glass,art,style,paint){
+function passengerCabin(body,glass,art,style,paint,shell,parked){
   const {box,rod}=body
   const {quad}=glass
   const hatch=style==='hatch',estate=style==='estate',taxi=style==='taxi'
@@ -223,27 +290,39 @@ function passengerCabin(body,glass,art,style,paint){
   for(const side of sides){
     const rearAt=t=>lerp(rear,rearRoof,t)
     const frontAt=t=>lerp(front,.426,t)
-    // Reflected sky and the darker shop fronts across the street.
+    // Side glass, quarter-light, metal channel and rubber seal.
     const corners=t=>[point(side,rearAt(t),t),point(side,frontAt(t),t)]
     const at=(u,t)=>{
       const [a,b]=corners(t)
       return [a[0],a[1],lerp(a[2],b[2],u)]
     }
-    quad(0x15222e,at(0,0),at(1,0),at(1,.42),at(0,.42),0x293541)
-    quad(0x19232b,at(0,.42),at(1,.42),at(1,1),at(0,1),0x91aac0)
-    for(const edge of [0,1])rod(paint,at(edge,0),at(edge,1),edge===0 ? .077 : .042)
-    rod(chrome,at(0,0),at(1,0))
-    rod(cap,at(0,1),at(1,1),.048)
-    for(const z of estate?[-1.11,-.272]:[-.256]){
-      rod(black,point(side,z,0),point(side,z-.075,1),.044)
+    quad(0x12212b,at(0,0),at(1,0),at(1,1),at(0,1),0x344653)
+    for(const edge of [0,1]){
+      const pillar=edge===0?.066:.035
+      shell.rod(paint,at(edge,0),at(edge,1),pillar)
+      rod(black,at(edge===0?.028:.983,0),at(edge===0?.039:.972,1),.019)
     }
-    for(const z of [-1.004,-.234,.958])box(black,[side*.889,.526,z],[.009,.425,.006])
+    rod(black,at(0,.019),at(1,.019),.017)
+    rod(chrome,at(0,0),at(1,0),.014)
+    shell.rod(cap,at(0,1),at(1,1),.043)
+    rod(black,point(side,.752,0),point(side,.617,.705),.011)
+    rod(chrome,point(side*1.012,.752,0),point(side*1.012,.617,.705),.005)
+    for(const z of estate?[-1.11,-.272]:[-.256]){
+      rod(black,point(side,z,0),point(side,z-.075,1),.042)
+      rod(chrome,point(side*1.051,z,0),point(side*1.061,z-.075,1),.007)
+    }
+    for(const z of [-1.004,-.234,.958]){
+      rod(black,[side*.889,.373,z],[side*.89,.742,z],.005)
+      if(z===-.234)rod(black,[side*.878,.247,z],[side*.889,.373,z],.004)
+    }
     for(const z of [-.918,-.117]){
-      box(black,[side*.89,.669,z],[.022,.052,.19])
-      box(chrome,[side*.901,.675,z],[.029,.026,.153])
+      box(black,[side*.89,.641,z],[.022,.047,.18])
+      box(chrome,[side*.901,.65,z],[.029,.023,.153])
     }
     rod(black,point(side,1.047,.082),[side*.945,.912,.893],.023)
-    box(paint,[side*.936,.931,.907],[.157,.104,.138],.041)
+    box(paint,[side*.933,.931,.907],[.142,.091,.119],.041)
+    box(black,[side*.933,.931,.851],[.122,.079,.014])
+    box(0x78919c,[side*.933,.931,.842],[.106,.061,.008])
     if(taxi){
       for(const z of [-.902,.902]){
         art.sign(279,323,[side*.9,.71,z],1.805,.054,side*PI/2)
@@ -252,14 +331,27 @@ function passengerCabin(body,glass,art,style,paint){
   }
   for(const [z,a] of [[rear,rearRoof],[front,.426]]){
     const corner=(s,t)=>point(s,lerp(z,a,t),t)
-    quad(0x141d25,corner(-1,0),corner(1,0),corner(1,1),corner(-1,1),0x6d8a9e)
-    rod(black,corner(-1,0),corner(1,0),.026)
-    rod(cap,corner(-1,1),corner(1,1),.047)
+    const curved=(x,t)=>{
+      const p=corner(x,t)
+      p[2]+=Math.sign(z)*(1-x*x)*.047
+      return p
+    }
+    const grid=Array.from({length:11},(_,i)=>[-1+i*.2])
+    glass.loft(grid.map(([x])=>[curved(x,0),curved(x,.56),curved(x,1)]),[0x162632,0x1b2b35,0x415462])
+    for(let i=1;i<grid.length;i++){
+      const left=grid[i-1][0],right=grid[i][0]
+      rod(black,curved(left,0),curved(right,0),.02)
+      shell.rod(cap,curved(left,1),curved(right,1),.039)
+    }
     if(z>0){
-      for(const x of [-.49,.384])rod(black,[x-.232,.824,z-.014],[x+.212,.874,z-.06],.009)
+      for(const x of [-.52,.38]){
+        const a=curved(x-.29,.069),b=curved(x+.27,.126)
+        rod(black,a,b,.012)
+        rod(black,curved(x+.177,0),curved(x,.101),.0077)
+      }
     }
   }
-  box(cap,[0,top-.062,(rearRoof+.426)/2],[1.375,.119,.505-rearRoof],.055)
+  shell.box(cap,[0,top-.062,(rearRoof+.426)/2],[1.375,.119,.505-rearRoof],.055)
   if(taxi){
     box(black,[0,top+.018,-.22],[.641,.051,.254],.024)
     box(0xffcc34,[0,top+.11,-.22],[.553,.17,.205],.033)
@@ -271,6 +363,7 @@ function passengerCabin(body,glass,art,style,paint){
       box(black,[0,top+.053,z],[1.171,.047,.05])
       for(const s of sides)box(black,[s*.532,top+.027,z],[.084,.055,.083])
     }
+    if(parked)return
     // A leather weekend case strapped to the estate's roof rack.
     box(0x71412a,[0,top+.208,-.751],[.907,.251,1.289],.063)
     for(const s of sides){
@@ -283,12 +376,12 @@ function passengerCabin(body,glass,art,style,paint){
   }
 }
 
-function deliveryCabin(body,glass,art,paint){
+function deliveryCabin(body,glass,art,paint,shell){
   const {box,quad,rod}=body
   const point=(s,z,h)=>[s*(.864-.06*h),.947+h*.947,z]
   for(const s of sides){
     const p=(z,h)=>point(s,z,h)
-    quad(cream,p(-2.127,0),p(.451,0),p(.451,1),p(-2.127,1))
+    shell.quad(cream,p(-2.127,0),p(.451,0),p(.451,1),p(-2.127,1))
     glass.quad(0x172734,p(.451,0),p(2.077,0),p(1.663,1),p(.451,1),0x7394a6)
     rod(cream,p(.451,0),p(.451,1),.059)
     rod(cream,p(-2.127,0),p(-2.127,1),.055)
@@ -308,8 +401,8 @@ function deliveryCabin(body,glass,art,paint){
     }
   }
   glass.quad(0x162732,point(-1,2.077,0),point(1,2.077,0),point(1,1.663,1),point(-1,1.663,1),0x90a7bc)
-  quad(cream,point(1,-2.127,0),point(-1,-2.127,0),point(-1,-2.127,1),point(1,-2.127,1))
-  box(cream,[0,1.941,-.221],[1.743,.186,3.959],.092)
+  shell.quad(cream,point(1,-2.127,0),point(-1,-2.127,0),point(-1,-2.127,1),point(1,-2.127,1))
+  shell.box(cream,[0,1.941,-.221],[1.743,.186,3.959],.092)
   box(paint,[0,.933,-.014],[1.742,.044,4.212],.019)
   for(const s of sides){
     rod(black,[s*.661,1.082,2.031],[s*.129,.991,2.064],.011)
@@ -324,7 +417,7 @@ function deliveryCabin(body,glass,art,paint){
 function fittings(body,art,style,end,turnSide){
   const {box,disc}=body
   const van=style==='van',hatch=style==='hatch'
-  const lamps=assembly(),indicators=assembly()
+  const lamps=assembly()
   const front=van ? .636 : .571
   box(black,[0,front,end+.009],[1.477,.245,.031],.015)
   for(let i=-3;i<=3;i++)box(chrome,[0,front+i*.031,end+.027],[.745,.007,.014])
@@ -333,19 +426,20 @@ function fittings(body,art,style,end,turnSide){
     if(van||style==='taxi'){
       disc(chrome,[s*.554,front,end+.021],.116,.046)
       disc(0x282f34,[s*.554,front,end+.044],.104,.012)
-      disc(0xffedc4,[s*.554,front,end+.051],.091,.011)
+      lamps.disc(0xff0000,[s*.554,front,end+.051],.091,.011)
     }else{
       box(chrome,[s*.557,front,end+.019],[.319,.207,.04],.017)
-      box(0xfde9bb,[s*.557,front,end+.044],[.286,.155,.018],.008)
+      lamps.box(0xff0000,[s*.557,front,end+.044],[.286,.155,.018],.008)
       box(0xb7bbb4,[s*.57,front,end+.055],[.008,.156,.006])
     }
-    const indicator=s===turnSide?indicators:body
-    indicator.box(amber,[s*.723,front,end+.049],[.058,.164,.035])
+    const indicator=s===turnSide?lamps:body
+    const lens=s===turnSide?0x0000ff:amber
+    indicator.box(lens,[s*.723,front,end+.049],[.058,.164,.035])
     const x=van ? .693 : .547
     const y=van ? .658 : hatch ? .604 : .574
     box(black,[s*x,y,-end-.012],van?[.167,.373,.046]:[.389,.189,.044],.019)
-    lamps.box(0xffffff,[s*x,y-.017,-end-.04],van?[.129,.274,.021]:[.346,.119,.021],.009)
-    indicator.box(amber,[s*x,y+(van ? .139 : .061),-end-.04],van?[.128,.057,.024]:[.347,.039,.028])
+    lamps.box(0x00ff00,[s*x,y-.017,-end-.04],van?[.129,.274,.021]:[.346,.119,.021],.009)
+    indicator.box(lens,[s*x,y+(van ? .139 : .061),-end-.04],van?[.128,.057,.024]:[.347,.039,.028])
     if(!van)box(0xcfd4d9,[s*.419,y-.021,-end-.055],[.069,.102,.018])
   }
   box(chrome,[0,front,end+.045],[.117,.074,.014])
@@ -353,54 +447,92 @@ function fittings(body,art,style,end,turnSide){
   box(black,[0,.64,-end-.014],[.187,.027,.039])
   disc(chrome,[-.513,.167,-end-.009],.044,.074)
   disc(black,[-.513,.167,-end-.048],.038,.009)
-  return {lamps,indicators}
+  return lamps
 }
 
-export function trafficFactory(){
-  const finish=new T.MeshPhongMaterial({
-    vertexColors:true,side:T.DoubleSide,specular:0x57534d,shininess:62
+// Colour channels identify the three lamp circuits in one indexed mesh.
+// The low beams, tail lamps, brake lamps and turn repeaters stay independent.
+function runningLights(geometry,parked){
+  const lamps=new T.Vector4(0,parked?0:1,0,0)
+  const material=new T.ShaderMaterial({
+    vertexColors:true,side:T.DoubleSide,
+    uniforms:{lamps:{value:lamps}},
+    vertexShader:`
+      varying vec3 circuit,point;
+      void main(){
+        circuit=color;
+        point=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 circuit,point;
+      uniform vec4 lamps;
+      void main(){
+        vec2 groove=point.xy*vec2(427.,354.);
+        vec2 aa=1.-smoothstep(vec2(.4),vec2(3.2),fwidth(groove));
+        float facet=1.+dot(sin(groove)*aa,vec2(.124,.197));
+        float on=lamps.y;
+        vec3 head=mix(vec3(.39,.363,.313),vec3(1.11,.947,.686)*(1.+2.8*lamps.x),on);
+        vec3 stop=vec3(1.,.017,.002)*(.29+on*(1.79*lamps.z+.59*lamps.x));
+        vec3 turn=vec3(1.,.271,.012)*(.35+2.35*lamps.w);
+        vec3 lens=head*circuit.r+stop*circuit.g+turn*circuit.b;
+        gl_FragColor=vec4(lens*facet,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
   })
-  const glazing=new T.MeshPhongMaterial({
-    vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.64,depthWrite:false,
-    specular:0x859ba5,shininess:42
-  })
-  glazing.forceSinglePass=true
+  const mesh=new T.Mesh(geometry,material)
+  mesh.name='Running lights'
+  return {mesh,lamps}
+}
+
+function fleetBuilder(){
+  const finish=enamel('paint',{roughness:.36,metalness:.116})
+  const glazing=enamel('glass',{roughness:.21,opacity:.571})
   const wheel=wheelGeometry()
-  const wheelFinish=new T.MeshStandardMaterial({vertexColors:true,roughness:.52})
+  const wheelFinish=new T.MeshStandardMaterial({vertexColors:true,roughness:.50,side:T.DoubleSide})
   const shadowMat=new T.MeshBasicMaterial({map:contactTexture(),transparent:true,depthWrite:false})
   const unit=new T.Object3D()
-  return function create(index,turnSide){
-    const [style,paint,plate,company]=fleet[index]
+  return function create([style,paint,plate,company],turnSide,index=0){
+    const parked=turnSide===0
     const van=style==='van'
     const end=style==='hatch'?2.092:2.147
-    const mesh=new T.Group()
-    mesh.name=company||style
-    const body=assembly(),glass=assembly()
+    const full=new T.Group()
+    const simple=distantCar(paint,style,parked)
+    const mesh=vehicleLevels(full,simple.mesh,21)
+    mesh.name=parked?'Parked '+style:company||style
+    const body=assembly(),trim=assembly(),glass=assembly()
     const art=graphics(plate,company)
-    shell(body,paint,van ? .936 : .798,end,van ? .902 : .889)
-    cabInterior(body,van)
-    if(van)deliveryCabin(body,glass,art,paint)
-    else passengerCabin(body,glass,art,style,paint)
-    const {lamps,indicators}=fittings(body,art,style,end,turnSide)
+    shell(body,trim,paint,van?.936:.798,end,van?.902:.889)
+    const driverAt=cabInterior(trim,van,parked)
+    if(van)deliveryCabin(trim,glass,art,paint,body)
+    else passengerCabin(trim,glass,art,style,paint,body,parked)
+    const circuits=fittings(trim,art,style,end,turnSide)
+    const lights=runningLights(circuits.finish(),parked)
     const coachwork=new T.Mesh(body.finish(),finish)
     coachwork.castShadow=coachwork.receiveShadow=true
-    const rear=new T.Mesh(lamps.finish(),new T.MeshStandardMaterial({
-      color:0x820509,emissive:0xff0f04,roughness:.26
-    }))
-    rear.name='Brake lights'
-    const flasher=new T.Mesh(indicators.finish(),new T.MeshBasicMaterial({toneMapped:false}))
-    flasher.name='Turn signals'
+    const detail=new T.Mesh(trim.finish(),finish)
+    detail.receiveShadow=true
     const wheels=new T.InstancedMesh(wheel,wheelFinish,4)
-    wheels.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    wheels.boundingSphere=new T.Sphere(new T.Vector3(),2)
+    if(!parked)wheels.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    wheels.boundingSphere=new T.Sphere(new T.Vector3(),2.23)
     wheels.name='Wheels'
+    wheels.receiveShadow=true
     const shadow=new T.Mesh(new T.PlaneGeometry(2.574,2*end+.58).rotateX(-PI/2),shadowMat)
     shadow.position.y=.019
-    mesh.add(coachwork,new T.Mesh(glass.finish(),glazing),wheels,art.finish(),rear,flasher,shadow)
-
+    mesh.add(shadow)
+    full.add(coachwork,detail,new T.Mesh(glass.finish(),glazing),wheels,art.finish(),lights.mesh)
+    if(driverAt){
+      const head=makePortrait([2,0,3,6,2,8,1,6][index],false)
+      head.position.set(...driverAt)
+      head.rotation.y=(index%3-1)*.063
+      full.add(head)
+    }
+    const state=lights.lamps
     function animate(travel,steer,braking,blink){
-      rear.material.emissiveIntensity=braking ? .98 : .036
-      flasher.material.color.setHex(blink?0xffbd3f:0x995421)
+      state.z=braking?1:0
+      state.w=blink?1:0
+      simple.lights(!parked,braking,state.x>0)
       let i=0
       for(const s of sides)for(const e of sides){
         unit.position.set(.788*s,tire,e*axle)
@@ -410,6 +542,23 @@ export function trafficFactory(){
       }
       wheels.instanceMatrix.needsUpdate=true
     }
+    watchSky(lights.mesh.material,(weather,quality)=>{
+      state.x=[0,.47,1][weather]
+      simple.lights(!parked,state.z,state.x>0)
+      mesh.levels[1].distance=quality==='low'?13:quality==='medium'?17:21
+    })
+    animate(0,0,false,false)
     return {mesh,animate}
   }
+}
+
+export function trafficFactory(){
+  const create=fleetBuilder()
+  return (index,turnSide)=>create(fleet[index],turnSide,index)
+}
+
+let park
+export function parkedCar(paint,estate,plate){
+  park??=fleetBuilder()
+  return park([estate?'estate':'saloon',paint,plate],0).mesh
 }

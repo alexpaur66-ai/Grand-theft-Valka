@@ -1,8 +1,12 @@
+import { carLamps, enamel, vehicleSky, watchSky } from './vehicle-finish.js'
+import { makePortrait } from './citizens/portrait.js'
 import { liveries } from './liveries.js'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { addHalo, warmHaloMaterial } from './street.js'
+import { bladeAngle, exteriorWipers } from './windscreen.js'
+import { coupeLamps } from './vehicle-optics.js'
+import { distantCar, indexed, vehicleLevels } from './vehicle-geometry.js'
 
 // Vltava GT · dimensions in metres. The pivot sits on the pavement, halfway
 // between the axles. Local -Z is forward, +X is the passenger side.
@@ -22,7 +26,7 @@ class Batch {
   constructor() { this.parts = [] }
 
   add(geometry, tint = white, at = [0,0,0], rotation = [0,0,0]) {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry
+    const g = indexed(geometry)
     g.deleteAttribute('uv')
     const rgb = new Float32Array(3*g.attributes.position.count)
     const col = new THREE.Color(tint)
@@ -76,7 +80,8 @@ class Batch {
     this.parts.length = 0
     const mesh = new THREE.Mesh(geometry,material)
     mesh.name = name
-    mesh.castShadow = mesh.receiveShadow = !material.transparent
+    mesh.castShadow = name==='paint'
+    mesh.receiveShadow = !material.transparent
     return mesh
   }
 }
@@ -85,75 +90,13 @@ function path(n,fn) {
   return Array.from({length:n+1},(_,i)=>fn(i/n))
 }
 
-// Local light probe. Two continuous rows of windows, roof lines and a bright
-// strip of sky give curved metal clear moving reflections as the car turns.
-// The engine prefilters the probe once and reuses it across materials.
-function streetProbe() {
-  const c=document.createElement('canvas')
-  c.width=1024
-  c.height=512
-  const p=c.getContext('2d')
-  const sky=p.createLinearGradient(0,0,0,512)
-  for(const [y,color] of [[0,'#83bcff'],[.18,'#c4defd'],[.33,'#fffef5'],[.49,'#ffdea6'],
-    [.5,'#56493a'],[.63,'#9b8a73'],[.84,'#413e39'],[1,'#211d1e']]) sky.addColorStop(y,color)
-  p.fillStyle=sky
-  p.fillRect(0,0,1024,512)
-  for(let i=0;i<36;i++){
-    const x=i*1024/36, along=abs(sin(TAU*i/36))
-    const y=76+Math.pow(along,4)*153+cos(i*13.9)*10
-    p.fillStyle='#81472b'
-    p.fillRect(x,y-9,30,13)
-    p.fillStyle=['#d7c2a4','#bc9e81','#f5d6a1','#7e7267'][i%4]
-    p.fillRect(x,y,30,250-y)
-    p.fillStyle='#ffffe4'
-    p.fillRect(x,y,30,3)
-    p.fillStyle=i%3?'#3e4246':'#76604c'
-    p.fillRect(x,222,31,34)
-    for(let k=0;k<2;k++) for(let h=y+11;h<233;h+=24){
-      p.fillStyle=(i+k)%7?'#252830':'#fcebc9'
-      p.fillRect(x+k*14+3,h,7,15)
-    }
-  }
-  p.fillStyle='#312e2b'
-  p.fillRect(0,253,1024,9)
-  p.fillStyle='#fff7e2'
-  p.fillRect(0,265,1024,3)
-  // Sunlit cornices and a dark pavement horizon create a narrow highlight.
-  const ledges=p.createLinearGradient(0,193,0,292)
-  for(const [t,col] of [[0,'#fcfff000'],[.47,'#ffffe974'],[.61,'#fffff8'],
-    [.62,'#312a25'],[.65,'#352f2d'],[.79,'#433c35'],[1,'#63544a00']]) {
-    ledges.addColorStop(t,col)
-  }
-  p.fillStyle=ledges
-  p.fillRect(0,193,1024,99)
-  const map=new THREE.CanvasTexture(c)
-  map.colorSpace=THREE.SRGBColorSpace
-  map.mapping=THREE.EquirectangularReflectionMapping
-  return map
-}
-
-function finishes() {
-  const envMap=streetProbe()
+function finishes(lights) {
   const lit={side:THREE.DoubleSide, vertexColors:true}
-  const reflected={...lit,envMap,envMapIntensity:1.55}
-  const paint=new THREE.MeshPhysicalMaterial({
-    ...reflected, color:0xff870e, roughness:.181, metalness:.49, envMapIntensity:2.14,
-    clearcoat:1, clearcoatRoughness:.073
-  })
-  const chrome=new THREE.MeshStandardMaterial({...reflected,roughness:.165,metalness:.91})
+  const paint=enamel('paint',{color:0xff870e,roughness:.27,metalness:.16},lights)
+  const chrome=enamel('chrome',{roughness:.194,metalness:.85},lights)
   const trim=new THREE.MeshStandardMaterial({...lit,roughness:.68,metalness:.09})
-  const glass=new THREE.MeshPhysicalMaterial({
-    ...reflected, color:0x142935, roughness:.103, metalness:.104,
-    transparent:true, opacity:.54, depthWrite:false, clearcoat:1, clearcoatRoughness:.04
-  })
-  glass.forceSinglePass=true
-  const lens=(color,emissive)=>new THREE.MeshStandardMaterial({
-    ...reflected,color,emissive,roughness:.23,metalness:.22
-  })
-  return {
-    paint, chrome, trim, glass,
-    stop:lens(0x70030a,0xff0f04), backup:lens(0x929999,0xdfedff), low:lens(0xc9be9e,0xffd898)
-  }
+  const glass=enamel('glass',{color:0x142935,roughness:.192,opacity:.478},lights)
+  return {paint, chrome, trim, glass}
 }
 
 function groups(names) {
@@ -181,7 +124,7 @@ const lowerX = (z,y) => {
 // These coach lines follow exactly the same profiles as the stamped panels.
 // Both special finishes use the original body and share a single draw for
 // all of their stripes. Their hidden meshes are excluded from the lap ghost.
-function specialFinish(body,scheme){
+function specialFinish(body,scheme,lights){
   const kit=new THREE.Group()
   kit.name='Limited edition'
   const stripes=new Batch()
@@ -204,8 +147,8 @@ function specialFinish(body,scheme){
       })
     }
   }
-  const enamel=new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.36,metalness:.18})
-  kit.add(stripes.mesh(enamel,'Coach lines'))
+  const coat=enamel('paint',{color,roughness:.36,metalness:.18},lights)
+  kit.add(stripes.mesh(coat,'Coach lines'))
   const c=document.createElement('canvas')
   c.width=c.height=256
   const p=c.getContext('2d')
@@ -222,7 +165,7 @@ function specialFinish(body,scheme){
   const map=new THREE.CanvasTexture(c)
   map.colorSpace=THREE.SRGBColorSpace
   map.anisotropy=4
-  const decal=new THREE.MeshStandardMaterial({map,roughness:.36})
+  const decal=enamel('paint',{map,roughness:.36,vertexColors:false},lights)
   const radius=scheme.mark==='K'?.115:.165
   for(const s of sides){
     const geometry=new THREE.CircleGeometry(radius,40)
@@ -284,7 +227,7 @@ function bodywork({paint,trim,chrome}) {
         const [x,y,z]=arc(samples[i],CUTOUT)
         return [lerp(x+side*.008,side*.56,v),y,z]
       },black)
-      trim.box(black,[side*.57,.375,axle*AXLE],[.025,.51,.73])
+      trim.box(black,[side*.57,.41,axle*AXLE],[.025,.607,.739])
     }
 
     // Sill, mechanical shut lines, door pulls and side air inlets.
@@ -359,6 +302,17 @@ const windshieldZ = (end,t,q=1) => end<0
   ? lerp(-1.02+.075*q*q,-.352+.027*q*q,t)
   : lerp(1.54-.068*q*q,.627-.034*q*q,t)
 
+function glassPoint(end,q,t,offset=0,out=[]){
+  const bottom=windshieldZ(end,0,q), top=windshieldZ(end,1,q)
+  const w=lerp(ledge(bottom),roofWidth(top),t)
+  const y=lerp(crown(bottom,q),roofCrown(top,q),t)
+  const bulge=sin(t*Math.PI)*(1-q*q)*.029
+  out[0]=q*w
+  out[1]=y+offset*.67+bulge
+  out[2]=windshieldZ(end,t,q)+end*(offset+bulge)
+  return out
+}
+
 function greenhouse({paint,trim,chrome,glass}) {
   paint.surface(20,14,(u,v)=>{
     const q=2*u-1, z=lerp(windshieldZ(-1,1,q),windshieldZ(1,1,q),v)
@@ -366,13 +320,7 @@ function greenhouse({paint,trim,chrome,glass}) {
   })
   for(const end of sides) {
     // A broad curved windscreen sits flush in the painted pillars.
-    const screen=(q,t,offset=0)=>{
-      const bottom=windshieldZ(end,0,q), top=windshieldZ(end,1,q)
-      const w=lerp(ledge(bottom),roofWidth(top),t)
-      const y=lerp(crown(bottom,q),roofCrown(top,q),t)
-      const bulge=sin(t*Math.PI)*(1-q*q)*.029
-      return [q*w,y+offset*.67+bulge,windshieldZ(end,t,q)+end*(offset+bulge)]
-    }
+    const screen=glassPoint.bind(null,end)
     const borders=[-1,-.913,.913,1], thresholds=[0,.052,.933,1]
     for(let i=0;i<3;i++) for(let j=0;j<3;j++){
       const pane=i===1&&j===1
@@ -393,12 +341,7 @@ function greenhouse({paint,trim,chrome,glass}) {
       trim.pipe(black,path(9,v=>screen(s*.913,lerp(.052,.937,v))),.015)
       chrome.pipe(silver,path(9,v=>screen(s*.913,lerp(.052,.937,v),.014)),.005)
     }
-    if(end<0){
-      for(const q of [-.35,.49]){
-        trim.pipe(black,[screen(q,.063,.008),screen(q-.286,.088,.024)],.009)
-        trim.pipe(black,path(8,t=>screen(q-.428+t*.694,.097+.037*t,.018)),.008)
-      }
-    } else {
+    if(end>0){
       for(let j=1;j<=7;j++){
         trim.pipe(0x86522d,path(12,u=>screen(1.74*u-.87,.052+.101*j,.002)),.00125,12,3)
       }
@@ -493,35 +436,28 @@ function makeDriver(materials) {
   const group = new THREE.Group()
   group.name = 'Driver'
   const {trim}=groups(['trim'])
-  const fabric=0x202c33, skin=0xac7551, hair=0x211c19
+  const fabric=0x202c33, skin=0xc28b6a
   trim.oval(fabric,[-.361,.807,.068],[.227,.254,.141],[.171,0,0],16)
   trim.oval(skin,[-.361,1.006,.076],[.062,.101,.065])
   for(const s of sides) {
     const x=-.361, hand=[x+s*.138,.893,-.323]
     trim.pipe(fabric,[[x+s*.115,.932,.036],[x+s*.219,.873,.014],[x+s*.215,.741,-.088],
       [x+s*.157,.863,-.29]],.051,8,7)
-    trim.oval(skin,hand,[.039,.042,.044])
+    trim.oval(0x653a2b,hand,[.039,.042,.044])
     trim.pipe(0x3f5159,[[x+s*.092,.971,.005],[x+s*.053,.933,-.044],[x,.894,-.054]],.017,4)
   }
   trim.pipe(black,[[-.538,.953,.064],[-.50,.922,-.011],[-.391,.827,-.07],[-.189,.678,-.07]],.019,8)
   group.add(trim.mesh(materials.trim,'Pilot'))
 
-  // The head pivots at the neck to glance into a bend.
-  const face=new Batch()
-  face.oval(skin,[0,.096,-.019],[.087,.121,.102],[-.098,0,0],16)
-  face.oval(hair,[0,.156,.003],[.094,.083,.115],[.193,0,0],16)
-  face.oval(hair,[0,.101,.067],[.084,.089,.056])
-  face.oval(skin,[0,.082,-.119],[.014,.028,.017],[-.3,0,0],8)
-  face.pipe(0x683c31,[[-.02,.049,-.11],[0,.047,-.114],[.02,.049,-.11]],.0033,4)
-  for(const s of sides){
-    face.oval(skin,[s*.086,.095,-.022],[.014,.026,.016],undefined,8)
-    face.oval(hair,[s*.077,.129,-.006],[.016,.046,.048],undefined,8)
-    face.oval(0x101316,[s*.039,.109,-.117],[.035,.023,.009],[0,-s*.31,0],10)
-    face.pipe(hair,[[s*.064,.106,-.113],[s*.084,.11,-.086],[s*.087,.115,-.019]],.004,4)
-  }
-  face.pipe(hair,[[-.054,.116,-.123],[.054,.116,-.123]],.003)
-  const head=face.mesh(materials.trim,'Head')
+  // The driver shares the portrait rig of the on-foot cast. A lighter
+  // version is enough behind the rear windscreen in the chase view.
+  const head=new THREE.Group()
+  const face=vehicleLevels(makePortrait(2,true),makePortrait(2,false),5.2)
+  face.traverse(o=>{o.userData.cosmetic=true})
+  face.rotation.y=Math.PI
+  face.position.y=.097
   head.position.set(-.361,.999,.076)
+  head.add(face)
   group.add(head)
   return {group,head}
 }
@@ -532,32 +468,43 @@ function badgeMap(plate) {
   canvas.height=plate?176:160
   const p=canvas.getContext('2d')
   if(plate) {
-    p.fillStyle='#efeada'
+    // Pressed ivory enamel, dark rolled edge and two inspection stamps.
+    // Keep the GT's original registration, without a modern EU band.
+    const ivory=p.createLinearGradient(0,0,0,176)
+    for(const [t,col] of [[0,'#908266'],[.11,'#e1dccc'],[.4,'#fffbee'],[1,'#c7c1ad']]){
+      ivory.addColorStop(t,col)
+    }
+    p.fillStyle=ivory
     p.fillRect(0,0,768,176)
     p.lineWidth=7
     p.strokeStyle='#282931'
     p.strokeRect(7,7,754,162)
-    p.fillStyle='#164481'
-    p.fillRect(12,12,76,152)
-    p.fillStyle='#fff9ed'
-    p.font='bold 34px sans-serif'
-    p.textAlign='center'
-    p.fillText('CZ',50,147)
-    for(let i=0;i<12;i++){
-      p.fillStyle='#f9d782'
-      p.fillRect(46+24*cos(TAU*i/12),51+24*sin(TAU*i/12),7,7)
-    }
+    p.strokeStyle='#f9f8eb'
+    p.lineWidth=2
+    p.strokeRect(15,15,738,146)
     p.font='bold 142px sans-serif'
     p.textAlign='left'
-    p.fillStyle='#16171d'
-    p.fillText('1AV',101,138,252)
-    p.fillText('1974',425,138,312)
-    for(const y of [45,123]){
-      p.beginPath()
-      p.arc(388,y,17,0,TAU)
-      p.fillStyle=y===45?'#aa4138':'#5f795b'
-      p.fill()
+    for(const [colour,dy] of [['#fffdeb',4],['#858474',-3],['#171818',0]]){
+      p.fillStyle=colour
+      p.fillText('1AV',48,138+dy,272)
+      p.fillText('1974',394,138+dy,326)
     }
+    for(const y of [55,121]){
+      p.beginPath()
+      p.arc(357,y,20,0,TAU)
+      p.fillStyle=y<60?'#aa4138':'#5f795b'
+      p.fill()
+      p.strokeStyle='#efeada'
+      p.stroke()
+      for(let i=0;i<12;i++){
+        p.fillStyle='#eee4c9'
+        p.fillRect(356+16*cos(TAU*i/12),y-1+16*sin(TAU*i/12),2,2)
+      }
+    }
+    p.font='bold 15px sans-serif'
+    p.fillStyle='#eee4c9'
+    p.fillText('74',349,60)
+    p.fillText('75',349,126)
   } else {
     p.fillStyle='#16191a'
     p.fillRect(0,0,1024,160)
@@ -579,15 +526,30 @@ function badgeMap(plate) {
 }
 
 function lettering(body,{chrome,trim}) {
-  const registration=new THREE.MeshStandardMaterial({map:badgeMap(true),roughness:.48})
+  const map=badgeMap(true)
+  const registration=new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.0011,roughness:.48})
+  const back=registration.clone()
+  back.emissiveMap=map
+  watchSky(back,(index)=>{
+    const glow=[0,.18,.43][index]
+    back.emissive.setRGB(glow,glow*.84,glow*.52)
+  })
   const badge=new THREE.MeshStandardMaterial({map:badgeMap(false),roughness:.26})
   for(const end of sides){
     const y=end>0?.505:.274, z=end>0?2.104:2.129
     trim.box(black,[0,y,(z-.013)*end],[.552,.137,.021],.009)
-    const plate=new THREE.Mesh(new THREE.PlaneGeometry(.526,.121),registration)
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(.526,.121),end>0?back:registration)
     plate.position.set(0,y,z*end)
-    if(end<0) plate.rotation.y=Math.PI
+    if(end<0)plate.rotation.y=Math.PI
     body.add(plate)
+    for(const side of sides){
+      chrome.disc(silver,[.243*side,y,(z+.002)*end],.0058,.005,8)
+      trim.box(rubber,[.243*side,y,(z+.005)*end],[.006,.0016,.0012])
+    }
+  }
+  for(const s of sides){
+    chrome.box(silver,[s*.218,.586,2.095],[.051,.023,.034],.008)
+    trim.box(0xdac6a0,[s*.218,.578,2.105],[.044,.008,.021])
   }
   chrome.box(silver,[0,.631,2.088],[.396,.061,.021],.009)
   const wordmark=new THREE.Mesh(new THREE.PlaneGeometry(.382,.053),badge)
@@ -595,7 +557,7 @@ function lettering(body,{chrome,trim}) {
   body.add(wordmark)
 }
 
-function fixtures({paint,trim,chrome,stop,backup,low}) {
+function fixtures({paint,trim,chrome}) {
   // Thin wraparound brightwork with two rubber over-riders on each bumper.
   for(const end of sides){
     const y=end<0?.321:.337
@@ -616,14 +578,7 @@ function fixtures({paint,trim,chrome,stop,backup,low}) {
       const centre=x*s
       chrome.disc(silver,[centre,.558,2.084],.098,.023,28)
       trim.disc(black,[centre,.558,2.097],.089,.014,28)
-      stop.oval(white,[centre,.558,2.104],[.083,.083,.021],undefined,16)
-      stop.ring(0xe18b7e,[centre,.558,2.121],.049,.004,20)
-      if(x===.431){
-        chrome.disc(silver,[centre,.558,2.12],.037,.013,20)
-        backup.disc(white,[centre,.558,2.128],.032,.006,20)
-      } else {
-        stop.disc(0xf8885a,[centre,.558,2.123],.029,.009,18)
-      }
+      chrome.ring(0xece6d0,[centre,.558,2.108],.085,.0027,24)
     }
     for(let i=0;i<5;i++){
       trim.box(gunmetal,[s*.303,.498+i*.03,2.085],[.034,.009,.012])
@@ -633,6 +588,13 @@ function fixtures({paint,trim,chrome,stop,backup,low}) {
     chrome.box(silver,[s*x,.586,1.849],[.029,.064,.175],.011,[0,-s*.208,0])
     trim.box(0xd64917,[s*(x+.013),.586,1.849],[.02,.049,.156],.009,[0,-s*.208,0])
   }
+  // Mechanical filler cap on the left quarter, with a folded thumb tab.
+  const flap=-lowerX(1.746,.707)
+  const axis=[0,-1.34,.0]
+  trim.disc(black,[flap-.002,.707,1.746],.046,.009,30,axis)
+  chrome.disc(silver,[flap-.008,.707,1.746],.042,.011,30,axis)
+  trim.disc(gunmetal,[flap-.014,.707,1.746],.035,.004,30,axis)
+  chrome.box(silver,[flap-.018,.707,1.746],[.014,.016,.06],.006,[0,.23,0])
   // A shallow kick along the trailing edge catches light from above.
   paint.surface(24,5,(u,v)=>{
     const x=2*u-1, h=.034*(1-x**6)
@@ -644,9 +606,11 @@ function fixtures({paint,trim,chrome,stop,backup,low}) {
   // Dark rear valance with a pair of flared exhaust tips.
   trim.box(black,[0,.178,2.01],[1.255,.084,.103],.034)
   for(const x of [-.54,-.434]) {
-    chrome.disc(silver,[x,.157,2.016],.048,.216,18)
-    trim.disc(0x08090a,[x,.157,2.125],.041,.006,18)
-    chrome.ring(silver,[x,.157,2.125],.045,.004,18)
+    const tip=(r,z,u)=>[x+r*cos(TAU*u),.157+r*sin(TAU*u),z]
+    chrome.surface(24,2,(u,v)=>tip(.044+.004*v,1.936+.19*v,u),0xe0dcd1)
+    chrome.ring(silver,[x,.157,2.125],.045,.004,24)
+    trim.surface(24,1,(u,v)=>tip(.041,2.032+.094*v,u),0x1e1d1b)
+    trim.disc(0x08090a,[x,.157,2.029],.041,.01,24)
   }
 
   // Twin headlamps inset into a narrow dark radiator grille.
@@ -660,11 +624,7 @@ function fixtures({paint,trim,chrome,stop,backup,low}) {
       const r=x<.5?.078:.096
       chrome.disc(silver,[s*x,.506,-2.089],r,.038,24)
       trim.disc(rubber,[s*x,.506,-2.108],r-.007,.009,24)
-      low.oval(white,[s*x,.506,-2.107],[r-.012,r-.012,.021],undefined,14)
-      for(let j=-2;j<=2;j++){
-        const w=Math.sqrt((r-.017)**2-(j*.021)**2)
-        chrome.box(0xc3b89f,[s*x,.506+.021*j,-2.127],[w*1.6,.002,.003])
-      }
+      chrome.ring(0xece6d0,[s*x,.506,-2.114],r-.011,.0024,24)
     }
     chrome.box(silver,[s*.546,.241,-2.057],[.231,.059,.044],.013)
     trim.box(0xff841b,[s*.546,.241,-2.081],[.209,.043,.018],.008)
@@ -695,47 +655,136 @@ function fixtures({paint,trim,chrome,stop,backup,low}) {
   }
 }
 
-// A wheel is modelled once around its X axle. The inner face of each outer
-// rim is stepped to catch the highlights even in the overhead chase view.
-function wheelTemplate(materials) {
+// Raised lettering on the sidewall follows the tyre around the axle. A
+// single greyscale relief is reused for every wheel, including both sides.
+function sidewall(){
+  const c=document.createElement('canvas')
+  c.width=c.height=512
+  const p=c.getContext('2d')
+  p.fillStyle='#353638'
+  p.fillRect(0,0,512,512)
+  p.translate(256,256)
+  p.textAlign='center'
+  function ring(text,at,r,step,size){
+    p.font='bold '+size+'px sans-serif'
+    for(let i=0;i<text.length;i++){
+      p.save()
+      p.rotate(at+(i-(text.length-1)/2)*step)
+      p.fillStyle='#191b1d'
+      p.fillText(text[i],0,2-r)
+      p.fillStyle='#757473'
+      p.fillText(text[i],0,-r)
+      p.restore()
+    }
+  }
+  ring('VLTAVA TOURING',0,209,.087,23)
+  ring('205/60 R15',Math.PI,209,.084,22)
+  ring('RADIAL',Math.PI/2,212,.057,13)
+  ring('TUBELESS',-Math.PI/2,212,.057,13)
+  for(const [r,w,ink] of [[191,2,'#78787a'],[194,1,'#151616'],[238,4,'#545558'],[241,2,'#1c1e1f']]){
+    p.beginPath()
+    p.arc(0,0,r,0,TAU)
+    p.lineWidth=w
+    p.strokeStyle=ink
+    p.stroke()
+  }
+  for(let i=0;i<144;i++){
+    p.rotate(TAU/144)
+    p.fillStyle=i%6?'#1e2021':'#67696a'
+    p.fillRect(-1,238,2,6)
+  }
+  const map=new THREE.CanvasTexture(c)
+  map.colorSpace=THREE.SRGBColorSpace
+  map.anisotropy=4
+  const finish=new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.0013,roughness:.72})
+  const width=.286
+  const profile=[[.107,.203],[.11,.212],[.113,.23],[.114,.246],[.11,.265],[.104,.278]]
+  const geometry=new THREE.LatheGeometry(profile.reverse().map(([x,r])=>new THREE.Vector2(r,x)),56)
+  geometry.rotateZ(-Math.PI/2)
+  const {position,uv}=geometry.attributes
+  for(let i=0;i<position.count;i++){
+    uv.setXY(i,.5-position.getZ(i)/(2*width),.5+position.getY(i)/(2*width))
+  }
+  const mesh=new THREE.Mesh(geometry,finish)
+  mesh.receiveShadow=true
+  mesh.name='Vltava touring radial'
+  mesh.userData.cosmetic=true
+  return mesh
+}
+
+// A wheel is modelled once around its X axle. The five machined spokes,
+// pressed rim, brake disc and tyre rotate as a unit. The caliper follows
+// the steering knuckle. Beyond five metres a lighter assembly takes over.
+function wheelTemplate(materials,detailed) {
   const {chrome,trim}=groups(['chrome','trim'])
   const rotation=[0,Math.PI/2,0]
   const radial=(x,r,t)=>[x,r*cos(t),r*sin(t)]
-  function revolve(batch,tint,profile,n=32) {
-    batch.surface(n,profile.length-1,(u,v,i,j)=>radial(...profile[j],TAU*u),tint)
+  const n=detailed?56:24
+  function revolve(batch,tint,profile,steps=n) {
+    batch.surface(steps,profile.length-1,(u,v,i,j)=>radial(...profile[j],TAU*u),tint)
   }
-  revolve(trim,0x353639,[[-.093,.165],[-.112,.226],[-.103,.278],[-.079,.305],
-    [-.043,.307],[-.038,.3],[-.034,.307],[.034,.307],[.038,.3],[.043,.307],
-    [.079,.305],[.103,.278],[.112,.236],[.106,.201],[.09,.164]])
-  revolve(trim,0x4c4946,[[.109,.25],[.114,.254],[.109,.258]])
-  // The tread follows the curved shoulders of the tyre, including when
-  // exposed by turning the front wheels to full lock.
-  for(const s of sides) for(let j=0;j<34;j++){
-    trim.surface(4,1,(u,v,i)=>radial(
-      s*[.006,.034,.045,.079,.095][i],
-      [.309,.309,.309,.307,.292][i],TAU*j/34+.069*u+.021*v
-    ),0x191b1d)
+  const wheel=new THREE.Group()
+  if(detailed){
+    wheel.add(sidewall())
+    revolve(trim,0x353639,[[-.093,.165],[-.112,.226],[-.103,.278],[-.079,.305],
+      [-.043,.307],[-.038,.3],[-.034,.307],[.034,.307],[.038,.3],[.043,.307],
+      [.079,.305],[.103,.278],[.108,.239],[.103,.204],[.09,.164]])
+    for(const s of sides)for(let j=0;j<42;j++){
+      trim.surface(4,1,(u,v,i)=>radial(
+        s*[.006,.034,.045,.079,.095][i],
+        [.309,.309,.309,.307,.292][i],TAU*j/42+.069*u+.025*v
+      ),0x191b1d)
+    }
+  }else{
+    revolve(trim,0x343638,[[-.103,.212],[-.097,.279],[-.077,.307],
+      [.077,.307],[.102,.277],[.112,.243],[.106,.201]])
   }
   revolve(chrome,silver,[[.092,.207],[.113,.202],[.11,.191],[.085,.18],[.055,.165]])
-  trim.disc(black,[.026,0,0],.185,.045,24,rotation)
-  chrome.disc(0x646565,[.051,0,0],.148,.008,24,rotation)
+  trim.disc(black,[.026,0,0],.185,.045,n,rotation)
+  chrome.disc(0x646565,[.051,0,0],.148,.008,n,rotation)
+  if(detailed){
+    revolve(trim,0x262a2b,[[.087,.186],[.088,.18],[.076,.174]])
+    revolve(chrome,0xb7b5b2,[[.056,.114],[.056,.131],[.056,.148]],36)
+    for(const r of [.119,.143])revolve(trim,0x444444,[[.057,r-.001],[.057,r+.001]],36)
+    const v=-TAU/10
+    trim.disc(rubber,radial(.107,.183,v),.006,.034,8,rotation)
+    chrome.disc(silver,radial(.124,.183,v),.005,.009,8,rotation)
+  }
   for(let i=0;i<5;i++){
     const a=TAU*i/5
     const spoke=(t,v,d)=>radial(
       .091+.012*cos(v*TAU)+.011*sin(t*Math.PI)-d,.044+.145*v,a+(t-.5)*lerp(.96,.333,v))
-    chrome.surface(4,4,(t,v)=>spoke(t,v,0),0xebe6d9)
+    chrome.surface(detailed?6:3,detailed?5:3,(t,v)=>spoke(t,v,0),0xebe6d9)
     for(const edge of [0,1]) {
-      chrome.surface(1,4,(t,v)=>spoke(edge,v,t*.019),0x838486)
+      chrome.surface(1,detailed?5:2,(t,v)=>spoke(edge,v,t*.019),0x838486)
     }
-    trim.disc(black,radial(.11,.042,a),.012,.013,8,rotation)
-    chrome.disc(silver,radial(.119,.042,a),.007,.014,6,rotation)
+    if(detailed) {
+      trim.surface(4,5,(t,v)=>spoke(.5+(t-.5)*(.46+.09*sin(Math.PI*v)),.16+.77*v,-.00285),gunmetal)
+      trim.disc(black,radial(.11,.042,a),.012,.013,8,rotation)
+      chrome.disc(silver,radial(.119,.042,a),.007,.014,6,rotation)
+    }else{
+      trim.surface(2,3,(t,v)=>spoke(.25+t*.5,.16+.77*v,-.004),gunmetal)
+    }
   }
   chrome.disc(silver,[.084,0,0],.056,.035,16,rotation)
   trim.disc(gunmetal,[.104,0,0],.031,.01,16,rotation)
-  trim.disc(0x991514,[.111,0,0],.022,.008,12,rotation)
-  const wheel=new THREE.Group()
+  trim.disc(0x991514,[.111,0,0],.022,.008,16,rotation)
+  if(detailed){
+    chrome.ring(silver,[.114,0,0],.024,.002,24,rotation)
+    for(const s of sides)chrome.pipe(silver,[[.116,.008,.012*s],[.116,-.011,0]],.0019,1,5)
+  }
   assemble(wheel,{chrome,trim},materials)
   return wheel
+}
+
+function brakeCaliper(materials){
+  const caliper=new Batch()
+  caliper.box(0x984121,[.055,.02,.137],[.034,.092,.057],.011,[-.14,0,0])
+  caliper.box(0x743121,[.069,.021,.133],[.011,.032,.048],.005,[-.14,0,0])
+  for(const y of [-.012,.053])caliper.disc(0x9b9793,[.073,y,.132],.006,.005,6,[0,Math.PI/2,0])
+  const part=caliper.mesh(materials.trim,'Brake caliper')
+  part.userData.cosmetic=true
+  return part
 }
 
 function contactShadow() {
@@ -757,19 +806,31 @@ function contactShadow() {
     new THREE.MeshBasicMaterial({map,depthWrite:false,transparent:true})
   )
   mesh.name='Contact shadow'
+  mesh.userData.cosmetic=true
   mesh.position.y=.019
   return mesh
 }
 
-export function buildCoupe(scene) {
-  const root=new THREE.Group()
+export function buildCoupe(scene,solids=[]) {
+  const full=new THREE.Group()
+  const thin=distantCar(0xff870e,'gt')
+  const root=vehicleLevels(full,thin.mesh,23)
+  watchSky(thin.mesh.material,(_,level)=>{
+    root.levels[1].distance=level==='low'?14:level==='medium'?18:23
+  })
   root.name='Vltava GT · 1974'
-  const materials=finishes()
+  const lights=carLamps(solids)
+  const materials=finishes(lights)
+  let weather=0,quality='high'
   const suspension=new THREE.Group(), body=new THREE.Group()
   suspension.position.y=.508
   body.position.y=-.508
   body.name='Coachwork'
-  root.add(suspension,contactShadow())
+  full.add(suspension)
+  const shadow=contactShadow()
+  full.add(shadow)
+  const distantShadow=shadow.clone()
+  thin.mesh.add(distantShadow)
   suspension.add(body)
   const parts=groups(Object.keys(materials))
   bodywork(parts)
@@ -781,58 +842,97 @@ export function buildCoupe(scene) {
   const {group:driver,head}=makeDriver(materials)
   body.add(driver)
 
-  const rearGlow=warmHaloMaterial(0), frontGlow=warmHaloMaterial(0)
-  rearGlow.color.set(0xff1710)
-  frontGlow.color.set(0xffdc90)
-  for(const s of sides) {
-    for(const x of [.431,.635]) addHalo(body,rearGlow,s*x,.558,2.135,.58)
-    addHalo(body,frontGlow,s*.627,.506,-2.131,.77)
-  }
+  const lamps=coupeLamps(body)
+  const blades=exteriorWipers(body,materials.trim,glassPoint.bind(null,-1))
 
-  const model=wheelTemplate(materials), wheels=[]
-  for(const side of sides) for(const end of sides) {
-    const steering=new THREE.Group(), spin=new THREE.Group()
-    const wheel=model.clone()
+  const model=wheelTemplate(materials,true)
+  const simple=wheelTemplate(materials,false)
+  const caliper=brakeCaliper(materials)
+  const wheels=[]
+  for(const side of sides)for(const end of sides){
+    const steering=new THREE.Group(), hub=new THREE.Group()
+    const spin=model.clone(), distant=simple.clone(), jaw=caliper.clone()
+    const detail=vehicleLevels(hub,distant,5.25)
     steering.position.set(side*TRACK,TIRE,end*AXLE)
-    if(side<0) wheel.rotation.y=Math.PI
-    root.add(steering)
-    steering.add(spin)
-    spin.add(wheel)
-    wheels.push({steering,spin,front:end<0,side})
+    steering.name=(end<0?'Front':'Rear')+(side<0?' left':' right')+' wheel'
+    spin.name='Wheel rotation'
+    if(side<0){
+      spin.rotation.y=distant.rotation.y=Math.PI
+      jaw.scale.x=-1
+    }
+    hub.add(spin,jaw)
+    steering.add(detail)
+    full.add(steering)
+    wheels.push({steering,spin,distant,front:end<0,side})
   }
 
-  function update(dt,state) {
-    const {speed=0,steer=0,brake=false,reversing=false,
+  let clock=0
+  function update(dt,state,time=clock+dt) {
+    clock=time
+    const {speed=0,steer=0,
       acceleration=0,lateral=0,active=false}=state
+    lights.move(state)
+    let glow=0
+    if(weather)for(const lamp of lights.positions){
+      if(!lamp.w)continue
+      const d=(lamp.x-state.x)**2+(lamp.z-state.z)**2
+      glow+=15/(18+d)
+    }
+    materials.paint.userData.warmth=Math.min(1,glow)*[0,.49,1][weather]
+    thin.lights(active,state.brake,weather>0)
     driver.visible=active
-    head.rotation.y=damp(head.rotation.y,-.56*steer,5.4,dt)
-    materials.stop.emissiveIntensity=brake ? .94 : active ? .083 : .01
-    rearGlow.opacity=brake ? .73 : active ? .086 : 0
-    frontGlow.opacity=active ? .38 : 0
-    materials.backup.emissiveIntensity=reversing ? 1.65 : .02
-    materials.low.emissiveIntensity=active ? .97 : .07
+    blades(active&&weather===2?bladeAngle(time):0)
+    const glance=.032*sin(time*.8)+.026*sin(time*1.63)
+    head.rotation.y=damp(head.rotation.y,-.69*steer+glance,5.4,dt)
+    head.rotation.z=damp(head.rotation.z,clamp(-lateral*.009,-.1,.1)+.012*sin(time*.7),6,dt)
+    head.rotation.x=damp(head.rotation.x,.016*sin(time*1.87)+clamp(acceleration*.006,-.07,.05),5,dt)
+    materials.paint.userData.signal=lamps(dt,state,time)
 
     const turn=Math.tan(steer)/(2*AXLE)
-    for(const {steering,spin,front,side} of wheels) {
+    for(const {steering,spin,distant,front,side} of wheels) {
       // The inside wheels travel a shorter path in a bend. Their steering
       // angles differ slightly too, so both tyres turn about one centre.
       const ratio=1-side*TRACK*turn
       const angle=front ? Math.atan2(Math.tan(steer),ratio) : 0
       steering.rotation.y=-angle
-      spin.rotation.x=(spin.rotation.x-dt*speed*ratio/(TIRE*cos(angle)))%TAU
+      distant.rotation.x=spin.rotation.x=(spin.rotation.x-dt*speed*ratio/(TIRE*cos(angle)))%TAU
     }
     const r=suspension.rotation
     r.x=damp(r.x,clamp(acceleration*.003,-.023,.014),8,dt)
     r.z=damp(r.z,clamp(lateral*.006,-.047,.047),7,dt)
   }
   const kits=new Map()
+  let studio=null
+  function applyStudio(o){
+    if(o.isLOD)o.userData.studio=Boolean(studio)
+    o.material?.setStudio?.(studio)
+  }
+  function setStudio(cubeTexture){
+    studio=cubeTexture
+    root.traverse(applyStudio)
+  }
   function setColor(hex,edition) {
     materials.paint.color.set(hex)
+    thin.setColor(hex)
     materials.paint.userData.edition=edition
-    if(edition&&!kits.has(edition))kits.set(edition,specialFinish(body,liveries[edition]))
+    if(edition&&!kits.has(edition)){
+      const kit=specialFinish(body,liveries[edition],lights)
+      kit.traverse(applyStudio)
+      vehicleSky(kit,weather,quality)
+      kits.set(edition,kit)
+    }
     for(const [key,kit] of kits)kit.visible=key===edition
   }
   update(0,{})
   scene.add(root)
-  return {root,update,setColor}
+  function setWeather(index){
+    weather=index
+    blades(driver.visible&&weather===2?bladeAngle(clock):0)
+    vehicleSky(scene,weather,quality)
+  }
+  function setQuality(value){
+    quality=value
+    vehicleSky(scene,weather,quality)
+  }
+  return {root,update,setColor,setWeather,setQuality,setStudio}
 }
