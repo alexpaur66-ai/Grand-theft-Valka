@@ -806,7 +806,7 @@ function sceneFrame(dt){
   coupe.root.visible=!current.inside
   markers.update(current,photo)
   if(current.inside)cockpit.rearView?.(world.renderer,world.scene,car,time,settings.quality)
-  world.draw(time,actor())
+  world.draw(time,actor(),photo&&car.active&&!lens.free?settings.weather:null)
   if(photo)compose()
   if(mode==='play')hud.render(current)
   else if(settings.fx)hud.lighting(camera)

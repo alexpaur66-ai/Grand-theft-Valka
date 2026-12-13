@@ -1,6 +1,7 @@
 import { clipDetail } from './detail.js'
 import { createTyreEffects } from './tyres.js'
 import { createWeather } from './weather.js'
+import { createStillReflection } from './still-reflection.js'
 import { buildBoulevard } from './boulevard.js'
 import { buildCoupe } from './coupe.js'
 import { buildDistrict } from './district.js'
@@ -98,6 +99,7 @@ export function* assembleWorld(canvas) {
   yield ['Traffic and weather',.68]
   const traffic=buildTraffic(scene,solids)
   const coupe=buildCoupe(scene,solids)
+  const still=createStillReflection(scene,renderer,coupe)
   coupe.root.visible=false
   const weather=createWeather(scene,renderer,solids,tram)
   const tracks=createTyreEffects(scene)
@@ -136,9 +138,11 @@ export function* assembleWorld(canvas) {
   }
   sun.shadow.autoUpdate=false
   let lastShadow=-Infinity
-  function draw(time,player=camera.position){
+  function draw(time,player=camera.position,stillKey=null){
     // Count shadow and reflection passes as well as the main camera.
     renderer.info.reset()
+    const localGlass=stillKey!==null&&quality==='high'&&post.supported
+    if(!localGlass)still.clear()
     dome.advance(camera,time)
     const {x,z}=player
     const inOldTown=x<60 && Math.abs(z)<160
@@ -169,6 +173,7 @@ export function* assembleWorld(canvas) {
     }
     if(oldTown.visible)reflect(renderer,scene,camera,time,cinematic&&quality!=='low')
     weather.draw(camera,time,quality)
+    if(localGlass)still.sample(stillKey)
     post.draw(scene,camera,quality,cinematic,weather.night,dome.direction,time,sun.shadow,weather.fields)
   }
   function setLighting(on){

@@ -168,7 +168,25 @@ const reflectionGLSL=`
 
   #ifdef VEHICLE_STUDIO
   uniform samplerCube workshop;
+  uniform vec3 streetCentre;
   vec3 surroundings(vec3 p,vec3 r,float blur){
+    if(streetCentre.y>0.){
+      // Approximate the two street walls and ground where this reflection
+      // lands. A single probe at the centre otherwise slides across doors
+      // and chrome as if all the surrounding buildings were infinitely far.
+      vec2 grid=vec2(106.*floor(p.x/106.+.5),p.z<0.?-78.:(p.z<146.?78.:214.));
+      vec2 delta=p.xz-grid;
+      vec2 width=vec2(grid.x<10.&&abs(p.z)<65.?8.15:9.5,9.5);
+      vec2 castTo=(width-sign(r.xz)*delta)/max(vec2(.005),abs(r.xz));
+      vec2 mask=1.-smoothstep(width-.5,width,abs(delta));
+      if(grid.x>200.&&r.x>0.)castTo.x+=68./max(r.x,.01);
+      castTo=mix(vec2(190.),castTo,mask);
+      float t=min(castTo.x,castTo.y);
+      if(r.y<-.025)t=min(t,-p.y/r.y);
+      vec3 towards=normalize(p+max(t,.18)*r-streetCentre);
+      vec3 bounced=textureCube(workshop,towards,blur*.43).rgb;
+      return bounced*1.11;
+    }
     return textureCube(workshop,r,.87*blur).rgb;
   }
   #else
@@ -313,13 +331,18 @@ export function enamel(kind,options={},lights){
       uniforms.liveFeed.value=texture?1:0
     }
   }
-  // The workshop captures its own environment once. The normal driving
-  // programme never binds a cubemap or samples the interior of the garage.
+  // Retain both uniforms across program switches. Three caches the two
+  // shader variants on the same material, including the striped kits.
   const workshop={value:null}
   if(lights){
+    uniforms.workshop=workshop
+    uniforms.streetCentre={value:new T.Vector3()}
     mat.setStudio=texture=>{
       const recompile=Boolean(texture)!==Boolean(workshop.value)
       workshop.value=texture
+      const center=texture?.userData?.streetCentre
+      if(center)uniforms.streetCentre.value.copy(center)
+      else uniforms.streetCentre.value.set(0,0,0)
       if(recompile)mat.needsUpdate=true
     }
     uniforms.drops={value:rainBeads()}
@@ -330,7 +353,6 @@ export function enamel(kind,options={},lights){
   mat.customProgramCacheKey=()=>`vehicle-${kind}-${!!lights}-${!!workshop.value}`
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms)
-    if(workshop.value)shader.uniforms.workshop=workshop
     shader.vertexShader='varying vec3 carPoint,modelPoint;\n'+shader.vertexShader.replace(
       '#include <project_vertex>',`
         #include <project_vertex>
