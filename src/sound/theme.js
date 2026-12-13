@@ -1,5 +1,6 @@
 import { gain } from './graph.js'
 import { project } from './projector.js'
+import { clip } from './clip.js'
 
 // Two studio recordings, four edits. The title returns to its opening
 // chord every 24 bars. The epilogue uses the closing twelve bars only.
@@ -13,44 +14,14 @@ export const edits = {
   radlice:  { start: 0, duration: radlice.duration, loop: false }
 }
 
-// Unpack the embedded opening music during startup to keep URL parsing off
-// the first keypress. Delay the fourth song until the radio approaches it.
-// No playback or network request takes place during this preparation.
-function clip(locator) {
-  let asset
-  const contexts = new WeakMap()
-  function prepare() {
-    if (asset) return
-    const url = locator()
-    asset = url.protocol === 'data:' && Uint8Array.fromBase64
-      ? Uint8Array.fromBase64(url.href.slice(url.href.indexOf(',') + 1))
-      : url
-  }
-  async function load(ctx) {
-    prepare()
-    // The decoder takes ownership. Retain the compressed original if
-    // another context is requested to record a video or test the score.
-    const bytes = asset instanceof Uint8Array ? asset.slice().buffer : await (await fetch(asset)).arrayBuffer()
-    return ctx.decodeAudioData(bytes)
-  }
-  function get(ctx) {
-    let state = contexts.get(ctx)
-    if (!state) {
-      state = { buffer: null, failed: false }
-      contexts.set(ctx, state)
-      state.ready = load(ctx)
-        .then(buffer => { state.buffer = buffer })
-        .catch(() => { state.failed = true }) // The two synthesized tracks still work.
-    }
-    return state
-  }
-  return { prepare, get }
+const orchestra = clip('silver-on-the-vltava.mp3')
+const band = clip('radlice-redline.mp3')
+
+// No playback, decoding or network requests until a song is selected.
+export function prepareScore() {
+  orchestra.prepare()
+  band.prepare()
 }
-
-const orchestra = clip(() => new URL('../assets/silver-on-the-vltava.mp3', import.meta.url))
-const band = clip(() => new URL('../assets/radlice-redline.mp3', import.meta.url))
-
-export const prepareScore = orchestra.prepare
 export const score = (ctx, edit) => edit === radlice.id ? band.get(ctx) : orchestra.get(ctx)
 
 export function playEdit(ctx, output, edit, buffer, t, offset = 0) {
