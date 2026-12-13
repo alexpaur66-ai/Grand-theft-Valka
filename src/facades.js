@@ -1,4 +1,12 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { townhouseJoinery } from './facade-joinery.js'
+import { townhouseOrnaments } from './facade-ornament.js'
+import { facadeRelief } from './facade-relief.js'
+import { createMerchants } from './shop-interiors.js'
+import { windowRooms } from './window-rooms.js'
+import { facadePanels } from './facade-panels.js'
+import { addLimewash } from './facade-wear.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Hand-drawn signmaker's capitals, on a 100-unit cap height.
@@ -81,28 +89,6 @@ function texture(ctx) {
 export function buildFacades(scene) {
   let seed = 12031
   const night={value:0}
-  // Use one shader variant for the painted street, the small signs and the
-  // two recessed displays. Read the existing paint once, including in puddles.
-  function illuminate(material,display){
-    material.customProgramCacheKey=()=>'townhouse-light'
-    material.onBeforeCompile=shader=>{
-      shader.uniforms.streetNight=night
-      shader.uniforms.display={value:display}
-      shader.fragmentShader=`
-        uniform float streetNight;
-        uniform float display;
-      `+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
-        #include <emissivemap_fragment>
-        if(streetNight>0.){
-          float pane=clamp(2.16*(1.-diffuseColor.a),0.,1.);
-          float light=dot(diffuseColor.rgb,vec3(.62,.32,.06));
-          vec3 amber=vec3(1.,.51,.207)*(.099+1.91*light);
-          vec3 shelf=diffuseColor.rgb*vec3(1.47,1.12,.8);
-          totalEmissiveRadiance+=streetNight*(pane*(amber+shelf*.76)+display*shelf);
-        }
-      `)
-    }
-  }
   function rand() {
     seed = Math.imul(1664525, seed) + 1013904223 >>> 0
     return seed / 4294967296
@@ -110,9 +96,22 @@ export function buildFacades(scene) {
   const group = new THREE.Group()
   group.name = 'Malá Strana – townhouses'
   scene.add(group)
+  const panels=facadePanels(group,night)
+  const relief=facadeRelief(group,night)
+  const ornament=townhouseOrnaments(canvas)
+  const joinery=townhouseJoinery(canvas)
+  const merchants=createMerchants(canvas)
+  const sideGlass=[[],[],[]]
+  const printSheet=canvas(1200,1016),cards=[]
+  const opposite=canvas(2048,640)
+  group.userData.eaves={}
+  const sampleWall=new THREE.Matrix4()
+  const pose=new THREE.Object3D()
   const cube = new THREE.BoxGeometry()
+  // Reserve the finer lathe for the close-up camera lenses. Small brass
+  // studs and the café display read at only a few pixels on the approach.
   const cylinder = new THREE.CylinderGeometry(1,1,1,16)
-  const turned = new THREE.MeshLambertMaterial()
+  const smallCylinder = new THREE.CylinderGeometry(1,1,1,12)
   const luminous = new THREE.MeshBasicMaterial()
   const plane = new THREE.PlaneGeometry()
   const photoLetters=signGeometry()
@@ -130,7 +129,7 @@ export function buildFacades(scene) {
   const lampHalo=radial([[0,'#fffadaec'],[.16,'#ffe19683'],[.46,'#ffb05036'],[1,'#ff943400']],THREE.AdditiveBlending)
   const contact=radial([[0,'#0f0604ff'],[.43,'#130905eb'],[.72,'#19090499'],[1,'#200b0000']])
   const bevel=new RoundedBoxGeometry(1,1,1,1,.078)
-  const bead=new THREE.SphereGeometry(1,12,8)
+  const bead=new THREE.SphereGeometry(1,10,6)
   const lampShade=new THREE.LatheGeometry([
     [.024,.162],[.062,.137],[.076,.077],[.16,.024],[.196,0],
     [.205,-.015],[.192,-.027],[.145,-.028],[.055,-.002],[0,-.002]
@@ -147,7 +146,7 @@ export function buildFacades(scene) {
   }
   const reflection = new THREE.ShaderMaterial({
     transparent:true, depthWrite:false,
-    uniforms:{opposite:{value:null},night},
+    uniforms:{opposite:{value:texture(opposite)},night},
     vertexShader:`
       varying vec3 point;
       void main(){
@@ -163,8 +162,9 @@ export function buildFacades(scene) {
         vec3 ray=normalize(point-cameraPosition);
         float angle=max(.02,abs(ray.x));
         vec2 wall=point.zy+ray.zy*(16.8/angle);
-        vec3 reflected=texture2D(opposite,vec2(wall.x/14.,clamp(wall.y/16.,.01,.99))).rgb;
-        reflected=mix(reflected,vec3(.62,.85,1.),smoothstep(15.,17.,wall.y));
+        vec2 st=vec2(fract((wall.x+65.)/130.),step(0.,point.x)*.5+clamp(wall.y/40.,.004,.496));
+        vec3 reflected=texture2D(opposite,st).rgb;
+        reflected=mix(reflected,vec3(.62,.85,1.),smoothstep(15.,19.,wall.y));
         reflected=mix(vec3(.055,.058,.068),reflected,smoothstep(.15,.55,wall.y));
         reflected*=mix(vec3(1.),vec3(.11,.18,.32),night*night);
         gl_FragColor=vec4(reflected*vec3(.75,.86,1.)+.022,.16+.55*pow(1.-angle,3.));
@@ -172,10 +172,22 @@ export function buildFacades(scene) {
         #include <colorspace_fragment>
       }`
   })
+  const rooms=windowRooms(group,night,reflection.uniforms.opposite)
   // Keep the dense trim geometry in short blocks. Frustum culling can then
   // discard the houses behind a pedestrian or across from a shop close-up.
-  const trimBlocks = Array.from({length: 10}, () => new THREE.MeshLambertMaterial())
-  const awning = new THREE.MeshLambertMaterial({side: THREE.DoubleSide})
+  function renderMaterial(cast){
+    const m=new THREE.MeshLambertMaterial()
+    m.onBeforeCompile=shader=>addLimewash(shader,'.56')
+    m.userData.shadow=cast
+    return m
+  }
+  const trimBlocks=Array.from({length:10},()=>renderMaterial(false))
+  const structural=Array.from({length:4},()=>renderMaterial(true))
+  const lacquer=new THREE.Color('#285957')
+  function enamel(color){
+    const {r,g,b}=new THREE.Color(color)
+    return lacquer.clone().multiplyScalar(THREE.MathUtils.clamp((r*.23+g*.67+b*.1)/.09,.32,1.92))
+  }
   const roof = canvas(512, 512)
   for (let j = 0; j < 32; j++) {
     for (let i = 0; i < 32; i++) {
@@ -207,70 +219,22 @@ export function buildFacades(scene) {
     grain.fillRect(rand()*512, rand()*512, rand()*12, rand()*60)
   }
 
-  // One scratch canvas for all the night-time shop displays. Silhouettes
-  // interrupt the glow behind the glass without painting over the day scene.
-  const displayMask=canvas(320,192)
-  function displayLight(shop,amount){
-    const p=displayMask
-    p.clearRect(0,0,320,192)
-    const glow=p.createLinearGradient(0,0,0,192)
-    for (const [t,factor] of [[0,.26],[.4,.74],[.7,1],[1,.44]])
-      glow.addColorStop(t,'rgba(0,0,0,'+amount*factor+')')
-    p.fillStyle=glow
-    p.fillRect(0,0,320,192)
-    p.save()
-    p.globalCompositeOperation='destination-out'
-    p.fillStyle='#0009'
-    for(const x of [6,228]){
-      for(const y of [42,75,108]){
-        p.fillRect(x,y,86,3)
-        const books=shop==='KNIHY'||shop==='ANTIKVARIÁT'
-        const pastry=shop==='PEKAŘSTVÍ'||shop==='CUKRÁRNA'
-        const count=books?14:pastry?4:8
-        const slot=81/count
-        for(let i=0;i<count;i++){
-          const xx=x+2+i*slot
-          const h=13+Math.sin(4*i+2*x+y)*3.2
-          if(pastry){
-            p.beginPath()
-            p.ellipse(xx+slot/2,y+7,slot*.42,h*.32,0,0,Math.PI*2)
-            p.fill()
-          }else{
-            const height=books?h*1.41:h
-            p.fillRect(xx,y+3,slot-2,height)
-            if(!books)p.fillRect(xx+slot*.23,y+3+height,slot*.32,5.5)
-          }
-        }
-      }
-      p.fillRect(x,36,2,111)
-      p.fillRect(x+84,36,2,111)
-    }
-    // The pendant shades leave pools of light just below them.
-    p.fillStyle='#000c'
-    for(const x of [53,266]){
-      p.fillRect(x-1,141,2,52)
-      p.beginPath()
-      p.moveTo(x-17,140)
-      p.lineTo(x-5,153)
-      p.lineTo(x+5,153)
-      p.lineTo(x+17,140)
-      p.fill()
-    }
-    p.restore()
-    return p.canvas
-  }
-
   function house(side, mid, width, palette, count, shop) {
+    const solid=relief.house(side,mid)
     const photo = shop === 'FOTOGRAFIE'
     const cafe = shop === 'KAVÁRNA' || shop === 'CUKRÁRNA'
     const detailed = photo || shop === 'KAVÁRNA'
+    const turned=detailed?new THREE.MeshLambertMaterial():null
     const plain = trimBlocks[(side === 1 ? 5 : 0) + Math.floor((mid+65)/26)]
-    const [paint, trim, accent, timber] = paints[palette]
+    const structure=structural[(side===1?2:0)+(mid<0?0:1)]
+    const [paint, trim, accent, doorPaint] = paints[palette]
+    const timber=photo?'#1e4947':doorPaint
     const openings=[]
     const base = 4.8
     const storey = 3.28 + .36 * rand()
     const height = base + count * storey + .4
     const half = width / 2
+    if(Math.abs(mid)+half===65)group.userData.eaves[side+':'+Math.sign(mid)]=height
     const n = Math.round((width - .5) / 2.92)
     const bay = (width - .52) / n
     const orientation = -side * Math.PI / 2
@@ -286,39 +250,57 @@ export function buildFacades(scene) {
       batches.get(mat).parts.push([new THREE.Matrix4().multiplyMatrices(local, item.matrix), new THREE.Color(color)])
     }
     function box(color, x,y,z, w,h,d, rz=0) {
-      let mat=plain
+      // Large projections shape the street's cast shadow. Small mouldings
+      // retain their baked contact shading in the walls underneath.
+      let mat=d>.164 && (w>.79||h>1.29) ? structure : plain
       if(photo && y<4.6){
         const kind = color===stone||color===slate?'stone':color===iron?'metal':
           [gold,'#cca76e','#ccad70','#b99461','#b48b52','#bda26a','#9c6834','#d7af69'].includes(color)?'brass':'wood'
-        mat=finish(cube,kind)
+        if(kind==='wood' && z>0){
+          color=enamel(color)
+          mat=finish(cube,'lacquer')
+        }else mat=finish(cube,kind)
       }
       shape(cube, mat, color, x,y,z, w,h,d, 0,0,rz)
     }
     function round(color,x,y,z,r,h) {
-      shape(cylinder,photo?finish(cylinder,'brass'):turned,color,x,y,z,r,h,r)
+      const geo=photo?cylinder:smallCylinder
+      shape(geo,photo?finish(geo,'brass'):turned,color,x,y,z,r,h,r)
     }
     function detail(geo,kind,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+      if(photo && kind==='wood' && z>0){
+        kind='lacquer'
+        color=enamel(color)
+      }
       shape(geo,finish(geo,kind),color,x,y,z,w,h,d,rx,ry,rz)
     }
-    function panel(ctx, x,y,z, w,h, ry=0,display=.56) {
-      const mesh = new THREE.Mesh(plane, new THREE.MeshLambertMaterial({map: texture(ctx)}))
-      if(display!==null)illuminate(mesh.material,display)
-      mesh.scale.set(w,h,1)
-      mesh.rotation.y = ry
-      mesh.position.set(x,y,z)
-      mesh.applyMatrix4(local)
-      mesh.receiveShadow = true
-      group.add(mesh)
-      return mesh
+    function panel(ctx, x,y,z, w,h, ry=0,display=.56,region=null) {
+      pose.position.set(x,y,z)
+      pose.rotation.set(0,ry,0)
+      pose.scale.set(w,h,1)
+      pose.updateMatrix()
+      sampleWall.multiplyMatrices(local,pose.matrix)
+      panels.panel(ctx,sampleWall,display,region)
+    }
+    function sheetPlane(x,y,z,w,h){
+      pose.position.set(x,y,z)
+      pose.rotation.set(0,0,0)
+      pose.scale.set(w,h,1)
+      pose.updateMatrix()
+      return plane.clone().applyMatrix4(sampleWall.multiplyMatrices(local,pose.matrix))
     }
     function glazing(x,y,w,h) {
-      const mesh = new THREE.Mesh(plane, reflection)
-      mesh.position.set(x,y,.031)
-      mesh.scale.set(w,h,1)
-      mesh.applyMatrix4(local)
-      group.add(mesh)
+      sideGlass[photo?2:side>0?1:0].push(sheetPlane(x,y,.031,w,h))
     }
-    const pixels = detailed ? 136 : shop ? 72 : 56
+    function hangingPrint(index,x,y){
+      const card=sheetPlane(x,y,-.173,.631,.8)
+      const u=index%3,v=Math.floor(index/3)
+      printSheet.drawImage(photograph(index).canvas,u*400,v*508,400,508)
+      const uv=card.attributes.uv
+      for(let j=0;j<uv.count;j++)uv.setXY(j,(u+uv.getX(j))/3,(1-v+uv.getY(j))/2)
+      cards.push(card)
+    }
+    const pixels = detailed ? 136 : shop ? 86 : 56
     const ctx = canvas(Math.round(width * pixels), Math.round(height * pixels))
     const evening=[]
     ctx.translate(ctx.canvas.width/2, ctx.canvas.height)
@@ -357,9 +339,10 @@ export function buildFacades(scene) {
       // cornices, architecture or tenants on a street.
       const sample=Math.sin(x*147.74+y*89.14+mid*33.345+side*2.7)*4561
       const occupied=sample-Math.floor(sample)
+      rooms.pane(local,x+.036,y+.035,w-.072,h-.07,occupied,light,shopfront?shop:null)
       if(light || occupied<.21) {
         const strength=shopfront ? .387 : light ? .26+occupied*.19 : .28+occupied*.84
-        evening.push([x+.043,y+.045,w-.086,h-.09,strength,shopfront&&w>2])
+        evening.push([x+.043,y+.045,w-.086,h-.09,strength])
       }
       rect(iron,x,y,w,h)
       const reflection = ctx.createLinearGradient(x,y,x+w*.25,y+h)
@@ -401,7 +384,7 @@ export function buildFacades(scene) {
     }
 
     // Shell, rusticated piers, water stains and plaster wear
-    box(paint,0,height/2,detailed ? -6.52 : -6.02,width,height,detailed ? 11 : 12)
+    box(paint,0,height/2,shop ? -6.52 : -6.02,width,height,shop ? 11 : 12)
     rect(paint,-half,0,width,height)
     for (let j=0;j<12;j++) {
       let x = -half
@@ -432,6 +415,7 @@ export function buildFacades(scene) {
     shade(-half,height-.2,width,1)
     for (let x=.12-half;x<half-.08;x+=.32) box(trim,x,height-.36,.19,.15,.2,.17)
 
+    const carving=ornament.house({solid,panel,box,shade,trim,accent,palette,mid,photo})
     const frames = palette%2 ? '#f6e5c7' : '#695140'
     const balcony = rand() > .22
     const pediment = palette === 2 || palette === 4 || palette === 5
@@ -455,17 +439,6 @@ export function buildFacades(scene) {
           box(trim,x+dir*(w/2+.088),y+h/2,.055,.16,h+.10,.115)
           box(frames,x+dir*(w/2-.035),y+h/2,.022,.07,h,.052)
         }
-        if (!hasBalcony && (7*i+11*j+mid*2)%9===0) {
-          // A few window boxes break up the long rows of cream stone sills.
-          box('#aa5a38',x,y+.10,.226,1.14,.20,.267)
-          box('#783825',x,y+.19,.226,1.17,.052,.29)
-          for (let k=0;k<8;k++) {
-            const fx=x-.48+.137*k
-            const sy=Math.sin(mid+x+k*31)
-            box(k%2 ? '#486133' : '#55753e',fx,y+.24+sy*.063,.264,.17,.178,.23,sy)
-            box(k%3 ? '#c5342b' : '#fb705c',fx,y+.32+sy*.063,.354,.112,.127,.137,sy)
-          }
-        }
         box(frames,x,y+h/2,.031,.064,h,.065)
         box(frames,x,top-.62,.036,w,.079,.075)
         box(frames,x,y+h*.37,.03,w,.042,.065)
@@ -473,26 +446,7 @@ export function buildFacades(scene) {
         box(trim,x,top+.06,.11,w+.47,.14,.24)
         shade(left-.21,y-.13,w+.42,.37)
         shade(left-.24,top+.08,w+.48,.26)
-        if (j===0 && pediment) {
-          for (const dir of [-1,1])
-            box(trim,x+dir*.445,top+.29,.134,.99,.123,.27,-dir*.31)
-        } else {
-          box(trim,x,top+.17,.133,w+.58,.087,.27)
-          box(trim,x,top+.21,.121,.24,.25,.25)
-        }
-        if (hasBalcony) {
-          box(stone,x,y-.17,.45,2.32,.20,1.04)
-          box(iron,x,y+.83,.95,2.26,.072,.062)
-          for (let m=-7;m<=7;m++) {
-            box(iron,x+m*.156,y+.38,.95,.032,.91,.032)
-            box(iron,x+m*.156,y+.4,.95,.068,.14,.068)
-          }
-          for (const dir of [-1,1]) {
-            box(iron,x+dir*1.1,y+.83,.48,.05,.066,.96)
-            for (let m=1;m<=6;m++) box(iron,x+dir*1.1,y+.38,m*.155,.035,.94,.035)
-            box(trim,x+dir*.84,y-.37,.32,.19,.27,.68)
-          }
-        }
+        carving.upper(x,y,w,top,i,j,hasBalcony,pediment)
       }
     }
     // Contact shadows, edge wear and exposed grain on old varnished timber.
@@ -681,7 +635,7 @@ export function buildFacades(scene) {
         } else {
           round('#462317',col,2.501,-.51,.148,.045)
           round('#cea462',col,2.475,-.51,.153,.011)
-          shape(cylinder,luminous,'#fff2c0',col,2.42,-.51,.086,.111,.086)
+          shape(bead,luminous,'#fff2c0',col,2.42,-.51,.086,.104,.086)
         }
       }
       for (const y of (photo?[.986,1.443]:[.91,1.33,1.75])) {
@@ -715,7 +669,7 @@ export function buildFacades(scene) {
           const col=centre+(i-1)*w/3
           const y=1.77+rand()*.134
           const index=i+(dir===1 ? 3 : 0)
-          panel(photograph(index),col,y,-.173,.631,.8,0,null).userData.print=index
+          hangingPrint(index,col,y)
           for (const s of [-1,1]) {
             const px=col+s*.206
             box('#b6884d',px,(2.299+y+.39)/2,-.172,.023,2.299-y-.356,.028)
@@ -724,10 +678,8 @@ export function buildFacades(scene) {
           vintageCamera(col,index)
           shape(plane,contact,'#ffffff',col,.927,-.296,i===1 ? .533 : .673,.434,1,-Math.PI/2)
           detail(bevel,'brass','#ca9757',col-.35,.963,-.127,.138,.081,.013,-.27)
-          for (let j=0;j<3;j++) {
-            detail(cube,'metal','#69482f',col-.35,.946+j*.016,-.11-j*.004,.077-j*.011,.004,.002,-.27)
-          }
         }
+        merchants.film(centre,w,dir,solid,panel)
       } else {
         const board=canvas(318,390)
         board.fillStyle='#201f1d'
@@ -739,8 +691,8 @@ export function buildFacades(scene) {
         board.font='italic 47px Georgia,serif'
         board.fillText(dir<0?'Káva':'Zákusky',159,87)
         board.font='italic 26px Georgia,serif'
-        const list=dir<0 ? ['Espresso     55','Cappuccino    75','Vídeňská      89','Kakao        79'] :
-          ['Medovník     89','Štrúdl     95','Větrník     79','Dortík     89']
+        const list=dir<0 ? ['Mokka       3,–','Turecká      4,–','Vídeňská     6,–','Kakao        3,–'] :
+          ['Koláč       2,–','Štrúdl      4,–','Větrník     5,–','Dortík      6,–']
         list.forEach((v,i)=>board.fillText(v,159,153+i*53))
         panel(board,centre,1.768,-.187,.886,1.07)
         box('#845636',centre,1.768,-.215,.953,1.145,.046)
@@ -791,7 +743,7 @@ export function buildFacades(scene) {
       const darkWood='#4a261a'
       const brass='#edbf73'
       detail(cube,'wood',mahogany,0,3.763,.071,span,.782,.138)
-      detail(photoLetters,'brass','#ffce7c',0,3.765,.168,.00455,.00412,.0047)
+      detail(photoLetters,'brass','#ffce7c',0,3.765,.168,.00534,.00443,.0047)
       for(const s of [-1,1]){
         const y=3.765+s*.391
         detail(cube,'wood',darkWood,0,y,.171,span+.11,.084,.144)
@@ -850,6 +802,7 @@ export function buildFacades(scene) {
     }
 
     // Shop fronts and deep-set timber portals.
+    const fittings=joinery.house({solid,panel,shape,box,shade,shop,timber})
     const doorWidth = shop ? 1.62 : 2.21
     const radius = doorWidth/2
     const jamb = shop ? timber : trim
@@ -882,37 +835,21 @@ export function buildFacades(scene) {
       }
       if (shop) {
         pane(x,1.06,leaf,2.1,true,true)
+        glazing(doorCentre,2.11,leaf,2.08)
         if (detailed) {
-          glazing(doorCentre,2.11,leaf,2.08)
           wood(x,.32,leaf,.69)
           for(const s of [-1,1]) {
             box('#9c6834',doorCentre+s*(leaf/2-.022),1.895,.019,.013,1.606,.026)
             box('#5c3821',dir*.102,1.32+s*.14,.043,.081,.072,.089)
           }
           box('#b48b52',doorCentre,.258,.019,leaf,.071,.036)
-          const label=canvas(356,153)
-          label.fillStyle=photo?'#643326':'#1c413f'
-          label.fillRect(0,0,356,153)
-          label.fillStyle=label.strokeStyle='#ffdda5'
-          label.lineWidth=4
-          label.strokeRect(8,8,340,137)
-          label.textAlign='center'
-          label.font='bold 47px Georgia, serif'
-          label.fillText(dir<0?'OTEVŘENO':'09 – 18',178,86,286)
-          label.font='23px Georgia, serif'
-          label.fillText(dir<0?'✦    P R A H A    ✦':'PO – SO',178,122)
-          panel(label,doorCentre,1.871,.044,.482,.207)
           for (const s of [-1,1]) {
-            box('#b99461',doorCentre+s*.087,2.063,.043,.007,.271,.007,s*.762)
-            shape(cylinder,turned,'#b99461',dir*.102,1.32+s*.14,.06,.035,.109,.035,Math.PI/2)
+            shape(smallCylinder,turned,'#b99461',dir*.102,1.32+s*.14,.06,.035,.109,.035,Math.PI/2)
           }
-          shape(cylinder,turned,'#d4ad74',dir*.102,1.068,.022,.031,.034,.031,Math.PI/2)
+          shape(smallCylinder,turned,'#d4ad74',dir*.102,1.068,.022,.031,.034,.031,Math.PI/2)
           box('#1c1511',dir*.102,1.068,.04,.008,.024,.004)
           round('#e4bd7e',dir*.102,1.32,.109,.023,.34)
           for(const y of [1.161,1.194,1.446,1.479]) round('#956333',dir*.102,y,.109,.027,.009)
-        } else {
-          rect('#d9c4a4cc',x+.099,1.78,leaf-.198,.18)
-          lettering(timber,dir===-1?'OTEVŘENO':'09 — 18',doorCentre,1.871,.065,leaf-.23)
         }
         box(timber,doorCentre,2.71,.045,leaf,.061,.092)
       } else {
@@ -920,19 +857,13 @@ export function buildFacades(scene) {
         rect('#cda48355',x+.046,1.961,leaf-.092,1.056)
         rect(timber,x+.073,1.99,leaf-.146,.988)
       }
-      if (!detailed) box(gold,dir*.102,1.32,.081,.037,.31,.069)
+      fittings.leaf(dir,doorCentre,leaf,detailed)
     }
     box(dark,0,1.64,.045,.055,2.99,.083)
     box(jamb,0,3.22,.12,doorWidth+.46,.17,.26)
     shade(-radius,.5+2.7,doorWidth,.41)
     const number = 112+Math.round(rand()*570)
-    const addressX = radius+.542
-    rect('#832a24',addressX-.225,2.424,.45,.312)
-    rect('#f5dfc2',addressX-.211,2.438,.422,.284)
-    rect('#982923',addressX-.199,2.449,.398,.262)
-    lettering('#ffe7c0',String(number),addressX,2.578,.182,.346)
-    rect('#1a486c',addressX-.155,2.131,.31,.269)
-    lettering('#fff9dc',String(Math.abs(Math.round(mid))+2),addressX,2.263,.173,.24)
+    fittings.address(radius+(shop ? .542 : .46),number,Math.abs(Math.round(mid))+2)
     if (shop) {
       const opening = Math.min(3.82,half-2.49)
       const span = 2*(opening+1.91)
@@ -963,7 +894,10 @@ export function buildFacades(scene) {
           display(x,opening,dir)
           ctx.restore()
           openings.push([x,opening])
-        } else pane(x,.785,opening,2.48,true,true)
+        }else{
+          const rear=merchants.windowBay(shop,dir,xc,opening,solid,panel)
+          openings.push([x,opening,rear])
+        }
         for (const sign of [-1,1]) {
           box(timber,xc+sign*opening/2,1.879,.075,.119,2.98,.16)
           box(timber,xc+sign*opening/6,1.98,.043,.071,2.54,.088)
@@ -974,73 +908,14 @@ export function buildFacades(scene) {
           const col = xc + (l-1)*opening/3
           rect('#19151199',col-opening/6+.099,.446,opening/3-.198,.232)
           rect(timber,col-opening/6+.132,.477,opening/3-.264,.17)
-          if (detailed) {
-            // Keep the architecture seed stable when changing the display.
-            if(photo) for(let k=0;k<9;k++) rand()
-          } else if (cafe || shop === 'VINÁRNA') {
-            rect('#412115',col-.355,1,.71,.043)
-            rect('#483325',col-.033,.801,.066,.199)
-            rect('#fff4d8',col+.089,1.042,.125,.095)
-            lettering('#fae7c2',l===1?'✦':shop,col,2.22,.119,opening*.23)
-          } else {
-            for (let k=0;k<8;k++) {
-              const colors = ['#713322','#e6bc7e','#442c23','#b58c66','#352922']
-              rect(colors[Math.floor(rand()*5)],col-.29+.071*k,.83,.063,.33+rand()*.34)
-            }
-          }
+          // Keep the neighbourhood's seed independent of the window stock.
+          const skip=photo?9:detailed||cafe||shop==='VINÁRNA'?0:16
+          for(let k=0;k<skip;k++)rand()
         }
-        if (palette === 0 || cafe || shop === 'KNIHY') {
-          const stripe = opening/12
-          for (let m=0;m<12;m++) {
-            const color = m%2 ? '#f3e1bd' : timber
-            const sx = x+stripe*(m+.5)
-            shape(plane,awning,color,sx,3.058,.694,stripe+.003,1.34,.04,-1.167)
-            box(color,sx,2.719,1.31,stripe+.002,.18,.019)
-          }
-          shade(x,3.18,opening,.73)
-        }
+        if(!photo)fittings.plinth(xc,opening)
+        if(palette===0||cafe||shop==='KNIHY')fittings.canopy(xc,opening)
       }
-      // Projecting merchant plaques readable along the street.
-      const p = -side * (span*.464)
-      box(iron,p,4.533,.719,.068,.07,1.49)
-      box(iron,p,4.534,.076,.157,.486,.157)
-      for (const z of [.57,1.19]) box(iron,p,4.382,z,.031,.252,.035)
-      const sign = canvas(384,384)
-      sign.fillStyle = timber
-      sign.fillRect(0,0,384,384)
-      sign.strokeStyle = sign.fillStyle = '#f6d590'
-      sign.lineWidth = 6
-      sign.strokeRect(12,12,360,360)
-      sign.strokeRect(24,24,336,336)
-      sign.textAlign = 'center'
-      if (photo) {
-        sign.fillRect(88,126,208,127)
-        sign.fillRect(139,101,106,38)
-        sign.beginPath()
-        sign.arc(192,190,49,0,Math.PI*2)
-        sign.fillStyle = timber
-        sign.fill()
-        sign.fillStyle = '#f6d590'
-        sign.stroke()
-        sign.font = 'bold 43px serif'
-        sign.fillText('F O T O',192,320)
-      } else if (cafe) {
-        sign.beginPath()
-        sign.arc(272,184,39,0,Math.PI*2)
-        sign.stroke()
-        sign.fillRect(97,139,166,96)
-        sign.fillRect(66,247,252,11)
-        sign.font = 'italic 54px serif'
-        sign.fillText('Café',192,319)
-        sign.fillText('∫ ∫ ∫',180,109)
-      } else {
-        sign.font = 'bold 220px serif'
-        sign.fillText(shop[0],192,232)
-        sign.font = 'bold 44px serif'
-        sign.fillText(shop,192,319,279)
-      }
-      box(iron,p,3.81,.88,.087,.98,.98)
-      for (const dir of [-1,1]) panel(sign,p+dir*.046,3.81,.88,.95,.95,dir*Math.PI/2)
+      fittings.plaque(-side*span*.464)
     } else {
       ctx.fillStyle = glass
       ctx.beginPath()
@@ -1083,33 +958,38 @@ export function buildFacades(scene) {
     // to shade normally. Only actual display openings fall below the cutout.
     ctx.save()
     ctx.globalCompositeOperation='destination-out'
-    for (const [x,y,w,h,amount,display] of evening) {
-      if(display){
-        ctx.drawImage(displayLight(shop,amount),x,y,w,h)
-        continue
-      }
+    for (const [x,y,w,h,amount] of evening) {
       const falloff=ctx.createLinearGradient(x,y,x,y+h)
       for (const [t,factor] of [[0,.29],[.21,.56],[.68,1],[.85,.94],[1,.46]])
         falloff.addColorStop(t,'rgba(0,0,0,'+amount*factor+')')
       rect(falloff,x,y,w,h)
     }
     ctx.restore()
-    for (const [x,w] of openings) {
-      const rear=canvas(Math.round(w*pixels),Math.round(2.48*pixels))
-      rear.drawImage(ctx.canvas,(x+half)*pixels,(height-3.265)*pixels,w*pixels,2.48*pixels,0,0,rear.canvas.width,rear.canvas.height)
+    for(const opening of openings){
+      const [x,w,stock]=opening
+      const rear=stock??canvas(Math.round(w*pixels),Math.round(2.48*pixels))
+      if(!stock)rear.drawImage(ctx.canvas,(x+half)*pixels,(height-3.265)*pixels,w*pixels,2.48*pixels,0,0,rear.canvas.width,rear.canvas.height)
+      opening[2]=rear
       ctx.clearRect(x,.785,w,2.48)
       panel(rear,x+w/2,2.025,-.881,w,2.48,0,1.59)
       glazing(x+w/2,2.025,w,2.48)
     }
-    const facade=panel(ctx,0,height/2,0,width,height,0,0)
-    if(detailed) facade.material.alphaTest=.5
-    if(shop==='VINÁRNA') {
-      const map=facade.material.map
-      map.wrapS=THREE.RepeatWrapping
-      reflection.uniforms.opposite.value=map
-    }
-    box(slate,half-.23,height/2,.196,.119,height,.135)
-    for (let y=.63;y<height;y+=2.76) box(iron,half-.23,y,.173,.155,.066,.241)
+    const cut=ctx.canvas.height*base/height
+    const above=ctx.canvas.height-cut
+    panel(ctx,0,base/2,0,width,base,0,0,{
+      source:[0,above,ctx.canvas.width,cut],w:ctx.canvas.width,h:Math.round(cut)
+    })
+    panel(ctx,0,(height+base)/2,0,width,height-base,0,0,{
+      source:[0,0,ctx.canvas.width,above],w:Math.round(width*44),h:Math.round((height-base)*44)
+    })
+    // Also leave a small, correctly oriented copy for the glass opposite.
+    opposite.save()
+    opposite.translate((mid+65)*2048/130,side<0?320:640)
+    opposite.scale(side*2048/130,16)
+    opposite.drawImage(ctx.canvas,-half,-height,width,height)
+    for(const [x,w,rear] of openings)opposite.drawImage(rear.canvas,x,-3.265,w,2.48)
+    opposite.restore()
+    carving.downspout(half-.23,height)
 
     // Clay pantiles, ridge caps, dormer hoods, chimneypots.
     const rise = 4+rand()*1.34
@@ -1143,6 +1023,35 @@ export function buildFacades(scene) {
       edge=end
     }
   })
+  for(const [side,panes] of sideGlass.entries()){
+    if(!panes.length)continue
+    const geometry=mergeGeometries(panes)
+    const mesh=new THREE.Mesh(geometry,reflection)
+    mesh.name='Karmelitská · shop glass'
+    if(side===2){
+      // A single, coplanar surface contains both doors and both displays.
+      // Keep the pivot on the glass for the planar mirror projection.
+      const pivot=geometry.attributes.position.getX(0)
+      geometry.translate(-pivot,0,-16)
+      mesh.position.set(pivot,0,16)
+      mesh.name='Fotografie · live reflection'
+      mesh.userData.mirror=true
+    }
+    group.add(mesh)
+    panes.length=0
+  }
+  const map=texture(printSheet)
+  const prints=new THREE.Mesh(mergeGeometries(cards),new THREE.MeshLambertMaterial({
+    map,emissiveMap:map,emissive:new THREE.Color(.37,.27,.15)
+  }))
+  prints.name='Fotografie · six mounted prints'
+  prints.receiveShadow=true
+  prints.userData.printSheet=true
+  group.add(prints)
+  cards.length=0
+  panels.finish()
+  rooms.finish()
+  relief.finish()
   let signMesh
   for (const [material,{geo,parts}] of batches) {
     const mesh = new THREE.InstancedMesh(geo,material,parts.length)
@@ -1151,11 +1060,13 @@ export function buildFacades(scene) {
       mesh.setMatrixAt(i,matrix)
       mesh.setColorAt(i,color)
     })
-    mesh.castShadow = !material.transparent
+    mesh.castShadow=material.userData.shadow??(material===tile)
     if (material.transparent) mesh.renderOrder=-1
     mesh.receiveShadow = true
     group.add(mesh)
   }
+  batches.clear()
+  finishes.clear()
   // The brass lettering in front of the wall map shares a finish with all
   // the hinges and cameras. Isolate its glow after finishShop has run.
   let unlit,backlit

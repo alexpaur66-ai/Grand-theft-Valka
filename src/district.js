@@ -1,4 +1,8 @@
 import * as THREE from 'three'
+import { streets, avenues, segments } from './city.js'
+import { shopRoom } from './window-rooms.js'
+import { bluePlate, districtOrnaments, districtFixtures } from './district-ornament.js'
+import { districtReflections, districtLight } from './district-glass.js'
 
 // One set of reusable masonry, joinery and shop tiles for the streets beyond
 // the original block. The shop names and architecture describe a fictional city.
@@ -35,11 +39,16 @@ const timber = ['#493027','#1d4842','#522523','#373636','#284249','#683c25','#85
 const cream='#f7e5c4', dark='#353136', copper='#538477', lead='#465053', gilt='#e0ab53'
 const redTiles=['#c85b39','#b65333','#df7350','#b5442b','#bf5133']
 const TAU=2*Math.PI
-const tileSize=256, columns=12, rows=11.5
+const tileSize=256, columns=12, rows=12
 const blank=96, plaster=97, blocks=98, quoin=99, tiles=100, seams=101, wood=102, stone=103
 const fence=104, dentil=105, flag=106, clock=107
 const hotelSign=116, hotelDoors=117
-const theatrePoster=128, concertPoster=129, northStreet=130, southStreet=131
+const theatrePoster=128, concertPoster=129
+const streetPlate=160, northStreet=streetPlate, southStreet=streetPlate+1
+const labels=[
+  ...streets.map(z=>segments.find(s=>!s.v&&s.a.z===z).name.toUpperCase()),
+  ...avenues.map(x=>segments.find(s=>s.v&&s.a.x===x).name.toUpperCase())
+]
 const northernGate=132,southernGate=133,wing=134,marquee=135,tunnel=136
 const ghostSign=154, numberPlate=200
 const warm='#ffe3a3'
@@ -341,18 +350,12 @@ function districtAtlas(){
         for(let k=0;k<8;k++)rect('#453933',x-17+k*4,top+35-rnd()*9,4,20)
       }
     }
-    for(let k=0;k<6;k++){
-      const x=15+k*37,y=48+Math.sin(k*7.23+i)*15
-      polygon('#acc6dc1e',x,y,x+14,y-18,x+36,y,x+36,176,x,176)
-      for(let j=0;j<3;j++)for(const px of [6,21])
-        rect('#1d243539',x+px,y+8+j*32,10,21)
-    }
-    polygon('#dbdbe02b',12,10,121,10,65,191,12,191)
-    polygon('#e2e8ef27',143,10,167,10,111,191,84,191)
+    // Keep the cabinet artwork uninterrupted for the parallax lookup.
+    // The mullions stand in front of this plane as raised timber strips.
+    for(let k=0;k<6;k++)rnd()
     lightBehindGlass(13,11,230,182)
     for(const x of [3,245])molding(x,4,10,207,color,2)
-    for(const y of [4,44,194,249])molding(4,y,248,8,color,2)
-    for(const x of i%2?[84,168]:[127])molding(x-3,3,7,197,color,1)
+    for(const y of [4,194,249])molding(4,y,248,8,color,2)
     for(const x of [12,131]) {
       molding(x,207,111,37,'#231512',2)
       molding(x+5,212,101,28,color,3)
@@ -366,7 +369,8 @@ function districtAtlas(){
     rect('#181012')
     molding(4,0,248,256,color,5)
     if(i%2===0) {
-      glazing(12,9,231,173,false)
+      fade(12,9,231,173,'#54392a','#4d2b19')
+      lightBehindGlass(12,9,231,173)
       molding(120,4,16,197,color,2)
       molding(11,55,238,8,color,2)
       molding(11,173,238,11,color,2)
@@ -383,7 +387,6 @@ function districtAtlas(){
       molding(x,185,97,56,'#31180f',4)
       molding(x+6,190,85,46,color,4)
     }
-    for(const x of [112,143])molding(x,125,5,22,'#f3b765',1)
     rect('#251207',127,52,2,205)
     fade(0,0,256,45,'#0e0704bb','#0e070400')
     fade(0,0,26,256,'#0e07049e','#0e070400',true)
@@ -624,13 +627,26 @@ function districtAtlas(){
     }
     label(ink,ochre?'MALÁ STRANA':'VEČERNÍ HUDBA',128,234,16,196)
   })
-  for(const id of [northStreet,southStreet])tile(id,()=>{
-    rect('#782128')
-    rect('#fff4ca',7,10,242,236)
-    rect('#9e2b2c',10,16,236,224)
-    label('#f7dfb3','PRAHA 1',128,64,33,178)
-    label(white,id===northStreet?'MOSTECKÁ':'NA KAMPĚ',128,133,66,215)
-    label('#f7dfb3','MALÁ STRANA',128,203,31,172)
+  // Six red enamel street names share the same two tiles previously
+  // reserved for the north and south tram-street turns.
+  for(let col=0;col<2;col++)tile(130+col,()=>{
+    const h=256/3
+    for(let i=0;i<3;i++){
+      const index=col*3+i
+      const y=i*h
+      rect('#731a1b',0,y,256,h)
+      rect('#ffefce',6,y+5,244,h-10)
+      fade(9,y+8,238,h-16,'#a72823','#7f1518')
+      label('#f7dfb3','PRAHA 1',128,y+19,13,166)
+      label(white,labels[index],128,y+43,31,218)
+      label('#f7dfb3','MALÁ STRANA',128,y+67,13,166)
+      for(const x of [14,242]){
+        circle('#502417',x,y+43,3.8)
+        circle('#ebcd8e',x-1,y+42,2.4)
+      }
+      bounds[streetPlate+index]=[((10+col)*256+2)/canvas.width,
+        1-(2560+y+h-2)/canvas.height,252/canvas.width,(h-4)/canvas.height]
+    }
   })
   for(const id of [northernGate,southernGate,marquee])tile(id,()=>{
     const field=id===southernGate?'#562229':id===marquee?'#733426':'#153935'
@@ -693,6 +709,7 @@ function districtAtlas(){
       bounds[numberPlate+i]=[(2560+x+1)/canvas.width,1-(2816+y+41)/canvas.height,(cell-2)/canvas.width,40/canvas.height]
     }
   })
+  districtOrnaments(p,bounds)
   // Grain is generated once and reused over large and small tiles alike.
   const grain=document.createElement('canvas')
   grain.width=grain.height=256
@@ -712,45 +729,15 @@ function districtAtlas(){
   return {map,bounds}
 }
 
-// Two bytes per vertex distinguish a backlit window from light on a sign.
-// The material also runs in reflections. No second atlas, draw or light pass.
-function interiorLights(material){
-  const night={value:0}
-  material.customProgramCacheKey=()=>'district-light'
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.streetNight=night
-    shader.vertexShader=`
-      attribute vec2 interior;
-      varying vec2 vInterior;
-    `+shader.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      vInterior=interior;
-    `)
-    shader.fragmentShader=`
-      uniform float streetNight;
-      varying vec2 vInterior;
-    `+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
-      #include <emissivemap_fragment>
-      if(streetNight>0.){
-        float pane=(1.-diffuseColor.a)*2.16*vInterior.x;
-        float light=dot(diffuseColor.rgb,vec3(.62,.32,.06));
-        vec3 amber=vec3(1.,.51,.207)*(.103+1.91*light);
-        vec3 shell=diffuseColor.rgb*vec3(1.47,1.12,.8);
-        totalEmissiveRadiance+=streetNight*(pane*(amber+shell*.76)+shell*vInterior.y);
-      }
-    `)
-  }
-  return function setNight(strength){night.value=strength}
-}
-
 // Each batch is a few consecutive façades. Every quad has its own normals,
 // local color, UV rectangle and ambient-darkening weights. A whole street
 // can use a single material, and the renderer can cull it in sections.
-function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors) {
+function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors,projection) {
   const pos=[],rgb=[],uv=[],indices=[],lights=[]
   const random=randomSequence(Math.round(originX*9823+originZ*19493)+group.children.length*7331)
+  const tenant=randomSequence(Math.round(originX*3143+originZ*14293))
   let start=0
-  function illumination(id,vertices,height){
+  function illumination(id,vertices,height,width=0){
     let glow=0,sign=0
     if(id<36){
       const on=id%7===1
@@ -774,7 +761,15 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors) {
     }else if((id>=120&&id<=129)||id===northernGate||id===southernGate||id===wing){
       sign=88
     }else if(id===tunnel)sign=252
-    for(let i=0;i<vertices;i++)lights.push(glow,sign)
+    else if(id>=streetPlate&&id<streetPlate+6)sign=102
+    const flat=id<36||(id>=108&&id<116)
+    const shop=(id>=36&&id<72)||id===hotelDoors||id===118
+    const display=id>=36&&id<60
+    const door=id>=60&&id<72&&id%2===0
+    const type=!projection?0:flat?1+Math.floor(tenant()*6):display?
+      16+Math.min(239,Math.round(width*32)):door?8+(id-60)/2:shop?7:0
+    if(flat&&id>=108&&height<3.25)glow=tenant()<.36?84+158*tenant():0
+    for(let i=0;i<vertices;i++)lights.push(glow,sign,projection?.other??0,type)
   }
   function tint(c) {
     if(!colors.has(c))colors.set(c,new THREE.Color(c))
@@ -788,7 +783,7 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors) {
   }
   function quad(a,b,c,d,ink,id=blank,l=1,r=l,top=r,lt=top) {
     const [u,v,w,h]=bounds[id],color=tint(ink),n=pos.length/3
-    illumination(id,4,c[1]-a[1])
+    illumination(id,4,c[1]-a[1],Math.abs(b[0]-a[0]))
     vertex(a,color,u,v,l)
     vertex(b,color,u+w,v,r)
     vertex(c,color,u+w,v+h,top)
@@ -805,10 +800,25 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors) {
   }
   function face(x,y,z,w,h,c,id=blank,low=1,high=low) {
     const a=x-w/2,b=x+w/2
+    projection?.stamp(x+start,y,z,w,h,c,id)
     quad([a,y,z],[b,y,z],[b,y+h,z],[a,y+h,z],c,id,low,low,high,high)
+    if(id>=36&&id<60){
+      const timber=shopWood(id-36)
+      const bars=id%2?[.331,.664]:[.5]
+      for(const u of bars){
+        const xx=a+w*u
+        const bar=Math.min(.078,w*.033)
+        face(xx,y+.2*h,z+.071,bar,h*.781,timber,wood,.74,1)
+        for(const d of [-1,1])side(xx+d*bar/2,y+.2*h,z+.071,.071,.781*h,timber)
+      }
+      ledge(x,y+h*.788,z,w*.94,.078,.081,timber,wood,false)
+      ledge(x,y+h*.199,z,w*.974,.068,.087,timber,wood,false)
+      face(x,y+h*.181,z+.012,w*.923,.014,gilt)
+    }
   }
-  function side(x,y,z,d,h,c,id=blank) {
-    quad([x,y,z-d],[x,y,z],[x,y+h,z],[x,y+h,z-d],c,id,.75,1,1,.75)
+  function side(x,y,z,d,h,c,id=blank,reverse=false) {
+    const a=reverse?z:z-d,b=reverse?z-d:z
+    quad([x,y,a],[x,y,b],[x,y+h,b],[x,y+h,a],c,id,.75,1,1,.75)
   }
   // An open-backed ledge, with a bright front lip and a recessed soffit.
   function ledge(x,y,z,w,h,d,c,id=blank,ends=true) {
@@ -843,7 +853,7 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors) {
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
     geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3))
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
-    geo.setAttribute('interior',new THREE.Uint8BufferAttribute(lights,2,true))
+    geo.setAttribute('interior',new THREE.Uint8BufferAttribute(lights,4,true))
     geo.setIndex(indices)
     geo.computeVertexNormals()
     geo.computeBoundingSphere()
@@ -856,6 +866,7 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors) {
 
 function facadeDetails(batch,rnd) {
   const {quad,tri,face,side,ledge,bevel,ring}=batch
+  const fixtures=districtFixtures(batch)
   function balcony(x,y,w,trim,stoneColor){
     ledge(x,y-.22,.043,w+.31,.19,.96,stoneColor)
     ledge(x,y-.067,.056,w+.34,.06,1.01,trim)
@@ -869,6 +880,7 @@ function facadeDetails(batch,rnd) {
     for (let j=0;j<panels;j++)
       face(x-w/2+w*(j+.5)/panels,y,1,w/panels,.93,white,fence)
     face(x,y+.91,1.02,w+.07,.064,dark)
+    if(w>3)fixtures.planter(x+w*.23,y+.561,.975,1.76,Math.floor(w*4))
   }
   function czechFlag(x,y,spread=.55) {
     // Two perpendicular faces keep the staff visible from either direction.
@@ -889,20 +901,7 @@ function facadeDetails(batch,rnd) {
       quad([xx,y+.115,z+.09],[x,y+h+.115,z+.09],[x,y+h+.115,0],[xx,y+.115,0],trim)
     }
   }
-  function stripedCanopy(x,y,w,color) {
-    const count=Math.ceil(w/.245)|1
-    for(let k=0;k<count;k++){
-      const a=x-w/2+k*w/count,b=a+w/count,c=k%2?'#f9e9c9':color
-      quad([a,y-.55,1.41],[b,y-.55,1.41],[b,y,.09],[a,y,.09],c,blank,1,1,.61,.61)
-      quad([a,y-.704,1.41],[b,y-.704,1.41],[b,y-.55,1.41],[a,y-.55,1.41],c,blank,.74,.74,1,1)
-    }
-    for (const dir of [-1,1]){
-      const px=x+w*dir/2
-      tri([px,y-.55,.09],[px,y-.55,1.41],[px,y,.09],color)
-    }
-  }
-
-  function shopfront(w,s) {
+  function shopfront(w,s,corner=0,streetId=0) {
     const {name,colors,style}=s
     const [paint,trim,accent]=colors
     const hasShop=name!==null
@@ -945,11 +944,13 @@ function facadeDetails(batch,rnd) {
         }
       }
       if(hasShop && s.awning){
-        stripedCanopy(dir*(door*.5+.71+bays*panel/2),3.29,bays*panel+.18,base)
+        fixtures.canopy(dir*(door*.5+.71+bays*panel/2),3.29,bays*panel+.18,base)
       }
     }
     face(0,0,0,door,4.7,trim,blocks)
-    face(0,.14,.026,door,doorTop-.14,white,60+(style*2+(hasShop?0:1))%12)
+    const entry=hasShop?(shopRoom(shopName(name))-6)*2:style*2+1
+    face(0,.14,.026,door,doorTop-.14,white,60+entry)
+    fixtures.portal(door,doorTop,hasShop,timber[entry%timber.length])
     for (const d of [-1,1]) {
       ledge(d*(door*.5+.126),.137,.01,.229,doorTop,.214,hasShop?base:trim,hasShop?wood:quoin)
       for(const y of [.22,doorTop-.183]){
@@ -960,7 +961,7 @@ function facadeDetails(batch,rnd) {
     ledge(0,doorTop,.019,door+.673,.202,.286,hasShop?base:trim)
     // Street number plaques and a small enamelled municipal district panel.
     face(door*.5+.48,2.258,.075,.345,.238,white,numberPlate+(Math.round(w*71)+style)%18)
-    face(door*.5+.48,2.078,.075,.229,.145,'#123f6a')
+    face(door*.5+.48,2.054,.075,.24,.185,white,bluePlate+(Math.round(w*71)+style)%18)
     if(hasShop) {
       const signWidth=w-1.07
       const nameWidth=Math.min(6.72,Math.max(4.05,name===0?6.6:shopName(name).length*.57))
@@ -974,7 +975,8 @@ function facadeDetails(batch,rnd) {
           face(px,y,.239,(signWidth-nameWidth)*.5-.19,.015,gilt)
       }
       if(w>12 && rnd()<.5){
-        const x=(rnd()<.5?-1:1)*(w/2-.945)
+        const d=rnd()<.5?-1:1
+        const x=d*(w/2-(d===corner?2.834:.945))
         ledge(x,4.277,.03,.079,.067,1.26,dark)
         side(x,3.281,1.18,.87,.82,base)
         side(x+.013,3.312,1.146,.806,.754,white,120+name%8)
@@ -983,11 +985,18 @@ function facadeDetails(batch,rnd) {
       }
     } else {
       gable(0,3.6,.141,door+.73,.61,trim,accent)
-      face(0,3.69,.184,.284,.275,white,120+style)
+      fixtures.shell(0,3.614,.255,1.398,.559)
+    }
+    if(corner){
+      const x=corner*(w/2-1.446)
+      const z=hasShop ? .231 : .032
+      const y=hasShop?3.447:3.629
+      ledge(x,y,z,1.756,.586,.051,dark)
+      face(x,y+.008,z+.055,1.735,.569,white,streetId)
     }
   }
 
-  function upperFloor(w,s,j) {
+  function upperFloor(w,s,j,end=0) {
     const {n,step,style,colors,floors}=s
     const [paint,trim,accent]=colors
     const base=4.62+j*step, bay=(w-.737)/n
@@ -1008,14 +1017,19 @@ function facadeDetails(batch,rnd) {
       face(x,sill,surface,width,h,white,id)
       if(!arch){
         bevel(x,sill,.01,width,h,.096,.113,trim)
-        if(premier&&windows)gable(x,sill+h+.19,.163,width+.42,.354,trim,accent)
+        if(premier&&windows){
+          gable(x,sill+h+.19,.163,width+.42,.354,trim,accent)
+          fixtures.shell(x,sill+h+.123,.269,.926,.351)
+        }
         if(!last||premier||style%2===0)ledge(x,sill+h+.012,.04,width+.328,.126,.237,trim,blank,false)
       }
       ledge(x,sill-.109,.072,width+.343,.132,.224,trim,blank,false)
+      if(!balconyHere&&(Math.round(w*4)+k*5+j*7+style)%(premier?4:11)===0)
+        fixtures.planter(x,sill,.181,width,k+j+style)
       if(!premier && windows)face(x,base+.075,.036,width-.063,.337,accent,quoin)
     }
     for (const d of [-1,1]) {
-      ledge(d*(w/2-.207),base,.001,.413,step,.111,trim,style%2?quoin:plaster,false)
+      ledge(d*(w/2-.207),base,.001,.413,step,.111,trim,style%2?quoin:plaster,d===end)
     }
     if(!last) {
       if(style%3!==0)ledge(0,base+step-.065,.082,w,.103,.071,trim,blank,false)
@@ -1094,7 +1108,7 @@ function facadeDetails(batch,rnd) {
     }
   }
 
-  function house(w,s,left,right){
+  function house(w,s,left,right,corner,streetId){
     const [,trim,accent]=s.colors
     if((s.style===2||s.style===5) && s.n%2===1 && !left && !right) {
       s.oriel=true
@@ -1108,13 +1122,13 @@ function facadeDetails(batch,rnd) {
       for(const [k,base,size] of [[0,1.788,1.68],[1,3.717,2.021],[2,4.764,1.049]])
         side(-w/2-.037,s.h-base,-.245,8.086,size,white,ghostSign+k)
     }
-    shopfront(w,s)
-    for(let j=0;j<s.floors;j++)upperFloor(w,s,j)
+    shopfront(w,s,corner,streetId)
+    for(let j=0;j<s.floors;j++)upperFloor(w,s,j,left?-1:right?1:0)
     if(s.oriel)oriel(s)
     for(const [y,h,d,c] of [
       [4.292,.171,.124,accent],[4.469,.232,.311,trim],
       [s.h-.515,.185,.199,accent],[s.h-.174,.185,.451,trim]
-    ])ledge(0,y,0,w,h,d,c,blank,false)
+    ])ledge(0,y,0,w,h,d,c,blank,left||right)
     if(s.style%2===1) {
       for(let k=0;k<s.n;k++) {
         const x=w*((k+.5)/s.n-.5)
@@ -1457,6 +1471,7 @@ export function buildDistrict(scene) {
   const group=new THREE.Group()
   group.name='Malá Strana – outer district'
   const {bounds,map}=districtAtlas()
+  const reflections=districtReflections(map,bounds)
   const material=new THREE.MeshLambertMaterial({
     map,vertexColors:true,side:THREE.DoubleSide,alphaTest:.47
   })
@@ -1466,7 +1481,7 @@ export function buildDistrict(scene) {
   const tenants=[11,16,19,4,8,7,10,26,34,17,15,32,14,9,38,28,21,6,36,23,
     20,37,29,25,13,35,3,27,18,31,22,12,24,39,33,30]
   const pick=list=>list[Math.floor(rand()*list.length)]
-  const batch=(x,z,dx,dz)=>makeBatch(group,material,bounds,x,z,dx,dz,colors)
+  const batch=(x,z,dx,dz)=>makeBatch(group,material,bounds,x,z,dx,dz,colors,reflections.projection(x,z,dx,dz))
   function parcel(w,forced={}) {
     const floors=forced.floors??pick([2,3,3,3,4,4])
     const step=forced.step??(3.287+rand()*.526)
@@ -1488,6 +1503,10 @@ export function buildDistrict(scene) {
     const length=Math.hypot(X-x,Z-z)
     const dx=(X-x)/length,dz=(Z-z)/length
     const parcels=[]
+    const coordinates=dx?streets:avenues
+    const distanceTo=axis=>Math.abs(axis-(dx?z:x))
+    const nearest=coordinates.reduce((a,b)=>distanceTo(a)<distanceTo(b)?a:b)
+    const streetId=streetPlate+(dx?0:streets.length)+coordinates.indexOf(nearest)
     if(first)parcels.push(first)
     let cursor=first?.w??0
     function fill(to){
@@ -1543,7 +1562,11 @@ export function buildDistrict(scene) {
       if(s.name!=null && !left && !right && !(key===14&&i===0))
         s.name=tenants[merchantIndex++%tenants.length]
       if(s.civic!=null)civicBuilding(mesh,detail,s.w,s.civic)
-      else detail.house(s.w,s,left,right)
+      else {
+        const atStart=left||(!i&&(key===14||key===15))||(key===12&&i===1)
+        const atEnd=right||(i===parcels.length-1&&key===14)||(key===12&&i===parcels.length-2)
+        detail.house(s.w,s,left,right,atStart?-1:atEnd?1:0,streetId)
+      }
       if(left && s.tower!==undefined) {
         cupola(mesh,-s.w/2+3.99,s.h+3.172,-3.99,4.163,s.tower)
       }else if(left && s.turret)cornerBay(mesh,s)
@@ -1557,9 +1580,7 @@ export function buildDistrict(scene) {
   // invisible end elevations, adapting to the existing façades' heights.
   const original=scene.getObjectByName('Malá Strana – townhouses')
   for(const side of [-1,1])for(const direction of [-1,1]){
-    const wall=original?.children.find(m=>m.isMesh && m.scale.x>6 &&
-      Math.abs(m.position.x-side*8.4)<.05 && Math.abs(m.position.z+direction*m.scale.x*.5-direction*65)<.1)
-    const height=wall?.scale.y??15.3
+    const height=original?.userData.eaves?.[side+':'+direction]??15.3
     const s=parcel(12,{style:3,step:(height-5.01)/3,floors:3,colors:palettes[2],name:side<0?null:20})
     const end=batch(side*14.405,direction*65.036,direction,0)
     const details=facadeDetails(end,randomSequence(2731+side+direction*3))
@@ -1581,8 +1602,12 @@ export function buildDistrict(scene) {
       end.side(edge,0,3.492,3.514,4.442,cream,blocks)
       end.side(edge-direction*.015,.028,3.5,3.514,.578,'#968674',stone)
       end.side(edge-direction*.033,.893,2.831,2.041,2.567,'#755742',wood)
-      end.side(edge-direction*.063,.953,2.771,1.931,2.427,white,direction<0?theatrePoster:concertPoster)
-      end.side(edge-direction*.027,3.661,2.524,1.412,.5,white,direction<0?northStreet:southStreet)
+      end.side(edge-direction*.063,.953,2.771,1.931,2.427,white,direction<0?theatrePoster:concertPoster,direction<0)
+      const sx=edge-direction*.027
+      const ends=direction<0?[2.67,.96]:[.96,2.67]
+      const [u,v]=ends
+      end.quad([sx,3.653,u],[sx,3.653,v],[sx,4.212,v],[sx,4.212,u],
+        white,direction<0?northStreet:southStreet)
       for(let j=0;j<2;j++){
         const y=4.442+3.374*j
         end.side(edge,y,3.493,3.514,3.375,'#e6bb96',plaster)
@@ -1633,5 +1658,5 @@ export function buildDistrict(scene) {
     portal.finish()
   }
   scene.add(group)
-  return interiorLights(material)
+  return districtLight(material,reflections.map,columns,rows)
 }
