@@ -1,6 +1,7 @@
 import { bladeAngle, bladePivots, windscreenRain } from './windscreen.js'
 import { rearView } from './rear-view.js'
 import { driverHands } from './vltava-gloves.js'
+import { familyStrip } from './family-strip.js'
 import { indexed } from './vehicle-geometry.js'
 import { enamel } from './vehicle-finish.js'
 import { liveries } from './liveries.js'
@@ -565,6 +566,7 @@ export function buildCockpit(scene,camera){
   joinTrim(root)
   root.traverse(obj=>obj.layers.set(2))
   root.visible=false
+  const portraits=familyStrip(root)
 
   function cockpit(visible,car,weather=0,time=performance.now()/1000,settings={}){
     root.visible=visible
@@ -574,6 +576,7 @@ export function buildCockpit(scene,camera){
       return
     }
     camera.layers.enable(2)
+    portraits.light(weather)
     // Keep the headliner at the edge as portrait screens widen the lens.
     roof.position.y=.242*Math.max(1,Math.tan(camera.fov*PI/360)/.7)
     root.rotation.z=clamp((car.lateral||0)*.0011,-.014,.014)
@@ -595,6 +598,7 @@ export function buildCockpit(scene,camera){
     const wipe=weather===2 ? bladeAngle(time) : 0
     for(const blade of wipers)blade.rotation.z=wipe
   }
+  cockpit.setPortraits=portraits.update
   cockpit.rearView=(renderer,scene,car,time,quality)=>{
     if(root.visible)mirror(renderer,scene,car,time,quality,sky)
   }

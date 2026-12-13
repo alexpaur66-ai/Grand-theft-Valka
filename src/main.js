@@ -133,6 +133,7 @@ function watchRace(){
 }
 const message=(text,seconds)=>hud.notify(text,time,seconds)
 const files=createSaveMenu({
+  portraits:cockpit.setPortraits,
   continueAt:slot=>newJourney(slot.mode,false,slot),
   back:()=>showTitle(),
   restore(persistent){

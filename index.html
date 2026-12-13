@@ -94,7 +94,7 @@
     <canvas id="dial" width="420" height="420" aria-label="Speed, revs and gear"></canvas>
     <div id="help" class="glass"></div>
     <button id="readyPhoto" hidden><svg><use href="#camera"/></svg> <kbd>H</kbd> Take a photo</button>
-    <aside id="storyNote" class="glass" hidden><small></small><div></div></aside>
+    <aside id="storyNote" class="glass" hidden><img alt="" hidden><small></small><div></div></aside>
     <div id="actions" hidden>
       <button id="action"><kbd>E</kbd><b></b></button>
       <button id="quick" class="glass" hidden><kbd>Q</kbd> Go straight to Fotografie</button>
@@ -129,7 +129,7 @@
     <button id="saveShot">Save PNG</button><button id="endPhoto">Back</button>
   </div>
   <section id="premiere" tabindex="-1" aria-label="Screening at the Kampa bandstand" hidden>
-    <div id="subtitle" role="status"><small></small><span></span></div>
+    <div id="subtitle" role="status"><small></small><img alt="" hidden><span></span></div>
     <footer><button id="haltScreening">Pause</button><button id="skipScreening">Skip</button></footer>
   </section>
   <section id="replay" tabindex="-1" aria-label="Lap replay" hidden>
@@ -214,6 +214,7 @@
         <button id="audition"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg><span>Listen to the title theme</span></button>
       </section>
       <section id="savesPanel" role="tabpanel" hidden>
+        <div id="progressPanel">
         <h3>Story checkpoints</h3>
         <div id="chapters"></div>
         <p id="fileHint"></p>
@@ -228,7 +229,32 @@
           <button id="keepSave">Cancel</button>
           <button id="replaceSave">Restore file</button>
         </div>
-        <button id="titleScreen">Return to title</button>
+        <div id="saveExtras">
+          <button id="editCast">Family portraits</button>
+          <button id="titleScreen">Return to title</button>
+        </div>
+        </div>
+        <div id="family" hidden>
+          <div id="familyList">
+            <h3>Family portraits</h3>
+            <p>Pin your pictures to the Vltava GT dashboard. Your wife’s and Valka’s portraits also appear when they speak.</p>
+            <div id="cast"></div>
+            <p>Only the cropped copies stay in this browser. Save files leave them out. Remove a portrait here to erase it.</p>
+            <button id="castDone">Back to saves</button>
+          </div>
+          <div id="familyCrop" hidden>
+            <h3></h3>
+            <canvas id="cropPreview" width="320" height="320" tabindex="0" aria-label="Move picture with arrow keys or drag"></canvas>
+            <label for="portraitZoom">Zoom <input id="portraitZoom" type="range" min="1" max="4" step=".02" value="1"></label>
+            <p>Drag or use the arrows to frame the picture.</p>
+            <div id="cropActions">
+              <button id="cropCancel">Cancel</button>
+              <button id="cropApply">Use portrait</button>
+            </div>
+          </div>
+          <input id="castFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <div id="castReport" role="status"></div>
+        </div>
       </section>
       <section id="keysPanel" role="tabpanel" hidden>
         <h3>Keyboard &amp; mouse</h3>

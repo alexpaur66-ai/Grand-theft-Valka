@@ -4,14 +4,17 @@ import { milestones } from './checkpoints.js'
 import { views } from './landmarks.js'
 import { modes, formatTime } from './journey.js'
 import { cue } from './audio.js'
+import { createPortraits } from './portraits.js'
 import './save-menu.css'
 
 const $=selector=>document.querySelector(selector)
 const format=t=>Number.isFinite(t)?formatTime(t):'—'
-export function createSaveMenu({restore,continueAt,back}){
+export function createSaveMenu({restore,continueAt,back,portraits}){
+  const closePortraits=createPortraits(portraits)
   const file=$('#importInput'),status=$('#report'),confirm=$('#confirmRestore')
   let preview=null,request=0
   function reset(){
+    closePortraits()
     request++
     confirm.hidden=true
     preview=null

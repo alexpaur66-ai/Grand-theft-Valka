@@ -17,8 +17,6 @@
 #report{color:#ffe195;line-height:1.35;font-size:.95em}
 #report:not(:empty){margin:1em 0}
 #replaceSave{color:#14191d;background:#ffca53}
-#savesPanel #titleScreen{width:100%;margin:.83em 0 0;border:1px solid #ffffff27;background:transparent}
-#savesPanel #titleScreen:hover{background:#fff1}
 @media (max-width:480px){
   #pauseTabs button{font-size:1em}
   #personalBests {gap:8px;font-size:.88em}

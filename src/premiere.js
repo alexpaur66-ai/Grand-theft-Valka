@@ -1,4 +1,5 @@
 import { isProgramme } from './photos.js'
+import { speakerPortrait } from './portraits.js'
 import { setTheme, pauseScreening } from './audio.js'
 import { read, save } from './storage.js'
 import { distance } from './city.js'
@@ -89,6 +90,7 @@ export function createPremiere({world,settings,barriers,build,finish}){
     const line=captions.find(([from,to])=>elapsed>=from&&elapsed<to)
     caption.hidden=!line
     if(line&&caption.lastElementChild.textContent!==line[3]){
+      speakerPortrait(caption.querySelector('img'),line[2])
       caption.firstElementChild.textContent=line[2]
       caption.lastElementChild.textContent=line[3]
     }

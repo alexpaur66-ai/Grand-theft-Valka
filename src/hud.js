@@ -1,4 +1,5 @@
 import { createRaceDisplay } from './race-display.js'
+import { speakerPortrait } from './portraits.js'
 import { atView, views } from './album.js'
 import { Vector3 } from 'three'
 import { clamp, distance, nearestRoad, headingTo, wrap } from './city.js'
@@ -98,7 +99,9 @@ export function createHud(){
     note.hidden=!ready||journey.stage==='studio'
     if(!note.hidden){
       note.classList.toggle('fromQuay',journey.stage==='river'||journey.silver)
-      write($('#storyNote small'),journey.goal.from??(journey.stage==='river'?'Your wife':'Valka'))
+      const sender=journey.goal.from??(journey.stage==='river'?'Your wife':'Valka')
+      write($('#storyNote small'),sender)
+      speakerPortrait($('#storyNote img'),sender)
       write($('#storyNote div'),journey.goal.note??(journey.stage==='river'?
         '“There’s one roll in the red box here. Can you pick up the other at Kampa? I’d love to show the whole series.”':
         '“You found both rolls! Bring the prints to the café. I’ve saved space in the window.”'))
