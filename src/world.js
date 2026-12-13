@@ -82,7 +82,7 @@ export function createWorld(canvas) {
   const traffic=buildTraffic(scene,solids)
   const coupe=buildCoupe(scene,solids)
   coupe.root.visible=false
-  const weather=createWeather(scene,renderer,solids)
+  const weather=createWeather(scene,renderer,solids,tram)
   const tracks=createTyreEffects(scene)
   const reflectors=new Map(),greenery=new Set()
   scene.traverse(child=>{
@@ -141,13 +141,13 @@ export function createWorld(canvas) {
     cinematic=on
     if(on)camera.layers.enable(1)
     else camera.layers.disable(1)
-    hemi.color.set(on?0xcde3ff:0xfff8f1)
-    scene.fog.density=on?.00485:.0046
+    hemi.color.set(on?0xcde2f9:0xfff8f1)
+    scene.fog.density=on?.00322:.00395
     sun.color.set(on?0xffdb9f:0xffdda6)
     sun.intensity=on?3.05:2.45
     hemi.groundColor.set(0xd6b7a5)
-    hemi.intensity=1.65
-    scene.fog.color.set(0xffe2c6)
+    hemi.intensity=1.71
+    scene.fog.color.set(0xf8debc)
     if(weather.night===1){
       hemi.color.set(0xc0d8ff)
       hemi.groundColor.set(0x877b93)
@@ -155,14 +155,14 @@ export function createWorld(canvas) {
       sun.color.set(0x82a8ff)
       sun.intensity=.48
       scene.fog.color.set(0x536681)
-      scene.fog.density=.0074
+      scene.fog.density=.00635
     }else if(weather.night>0){
       hemi.color.set(0xc2deff)
       hemi.intensity=1.26
       sun.color.set(0xffb76a)
       sun.intensity=on?2.45:1.75
-      scene.fog.color.set(0xf8c7a8)
-      scene.fog.density=.006
+      scene.fog.color.set(0xf3b995)
+      scene.fog.density=.00395
     }
     axis.copy(dome.direction).multiplyScalar(134)
     lastShadow=-Infinity

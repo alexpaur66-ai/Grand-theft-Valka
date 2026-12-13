@@ -139,48 +139,80 @@ function wetMaterial(mat,uniforms){
       varying vec3 asphaltPoint;
       varying vec4 roadClip;
       uniform sampler2D roadView,streetLamps,grit;
-      uniform vec4 autoPose;
+      uniform vec4 autoPose,tramPose,trafficPose[3];
       uniform float surfaceWater,dusk,mirrorOn,clockRain,engineOn,braking;
+      vec3 wetLamps(vec2 p,vec4 pose,float lengthToNose,float stopLight){
+        vec2 delta=p-pose.xy;
+        if(dot(delta,delta)>1100.)return vec3(0.);
+        float a=dot(delta,pose.zw);
+        float b=abs(dot(delta,vec2(-pose.w,pose.z)));
+        float along=a-lengthToNose;
+        float spread=.59+max(along,0.)*.29;
+        float cones=smoothstep(-.1,2.52,along)*(1.-smoothstep(3.,21.,along))*
+          (1.-smoothstep(.17,1.,abs(b-.61)/spread));
+        float rear=smoothstep(-.14,.36,-a-lengthToNose)*(1.-smoothstep(.36,4.4,-a-lengthToNose))*
+          (1.-smoothstep(.15,1.18,abs(b-.57)));
+        return vec3(1.,.79,.47)*cones*.38+vec3(1.,.029,.007)*rear*(.12+.39*stopLight);
+      }
     `+shader.fragmentShader.replace('#include <opaque_fragment>',`
       if(surfaceWater>0.){
         vec2 p=asphaltPoint.xz;
-        vec3 stain=texture2D(grit,p*.0035).rgb;
-        vec3 speckle=texture2D(grit,p*.045).rgb;
+        vec4 stain=texture2D(grit,p*.0035);
+        vec4 speckle=texture2D(grit,p*.045);
         vec2 jitter=texture2D(grit,p*.23).rg-.5;
         float depression=stain.x*.55+texture2D(grit,p*.011).g*.28+speckle.r*.17;
-        float puddle=smoothstep(.31,.71,depression);
-        vec3 ray=normalize(asphaltPoint-cameraPosition);
-        float grazing=pow(clamp(1.+ray.y,0.,1.),3.);
+        float puddle=smoothstep(.395,.66,depression);
+        vec3 toSurface=asphaltPoint-cameraPosition;
+        vec3 ray=normalize(toSurface);
+        float dist=length(toSurface);
+        float grazing=pow(clamp(1.+ray.y,0.,1.),4.);
         vec3 pools=texture2D(streetLamps,(p+vec2(19.,91.))/vec2(256.,320.)).rgb;
-        vec2 delta=p-autoPose.xy;
-        float a=dot(delta,autoPose.zw);
-        float b=abs(dot(delta,vec2(-autoPose.w,autoPose.z)));
-        float spread=1.1+max(a,0.)*.285;
-        float cones=smoothstep(1.95,4.,a)*(1.-smoothstep(6.,23.,a))*
-          (1.-smoothstep(.36,1.,abs(b-.68)/spread));
-        float rear=smoothstep(1.9,2.4,-a)*(1.-smoothstep(2.4,5.5,-a))*(1.-smoothstep(.21,1.3,abs(b-.58)));
-        vec3 beams=(vec3(1.,.81,.49)*cones*.41+vec3(1.,.025,.008)*rear*(.09+.33*braking))*engineOn;
         vec2 proj=roadClip.xy/max(.01,roadClip.w)*.5+.5;
-        vec2 wobble=(speckle.gb-.5)*vec2(.025,.065)+jitter*vec2(.025,.031);
+        vec2 wobble=(speckle.gb-.5)*vec2(.014,.032)+jitter*vec2(.011,.029);
         #ifdef USE_NORMALMAP
-          wobble+=.13*(texture2D(normalMap,vNormalMapUv).xy-.5);
+          vec2 smallSlope=texture2D(normalMap,vNormalMapUv).xy-.5;
+          wobble+=smallSlope*vec2(.076,.124);
         #endif
-        if(dusk>.9){
-          float drop=fract(stain.y*39.+clockRain*1.9);
-          wobble+=jitter*.009*drop;
+        if(dusk>.9 && dist<24.){
+          // A short expanding capillary wave. The phase and origin are
+          // constant in world coordinates, even as the vehicle moves.
+          vec2 q=p*2.7;
+          vec4 cell=texture2D(grit,(floor(q)+.5)/256.);
+          float t=fract(cell.z+clockRain*(1.12+.83*cell.w));
+          vec2 delta=fract(q)-mix(vec2(.28),vec2(.72),cell.xy);
+          float r=length(delta);
+          float ring=r-t*.37;
+          float amp=(1.-smoothstep(.0,.8,t))*(1.-smoothstep(.17,.28,r));
+          amp*=puddle*(1.-smoothstep(8.,23.,dist));
+          float wave=sin(85.*ring)*exp(-abs(ring)*21.);
+          wobble+=delta/max(.018,r)*wave*amp*.044;
         }
-        vec2 lookup=proj+wobble*mix(1.2,.23,puddle);
+        vec2 lookup=proj+wobble*mix(1.05,.235,puddle)*mix(.99,.27,smoothstep(4.,39.,dist));
         float edge=min(min(lookup.x,lookup.y),min(1.-lookup.x,1.-lookup.y));
-        vec3 shine=vec3(.27,.29,.34)*(1.-.75*dusk);
+        vec3 shine=vec3(.29,.32,.38)*(1.-.78*dusk);
         if(mirrorOn>.5){
-          vec3 reflected=texture2D(roadView,clamp(lookup,.003,.997),.55).rgb;
-          shine=mix(shine,reflected,smoothstep(0.,.04,edge));
+          float mip=.26+(1.-puddle)*1.71+smoothstep(10.,55.,dist)*.55;
+          vec2 uv=clamp(lookup,.003,.997);
+          vec3 reflected=textureLod(roadView,uv,mip).rgb;
+          if(mirrorOn>1.5){
+            // Fine grooves spread bright reflections mostly along the
+            // sightline. Retain the silhouettes on the smoother puddles.
+            vec2 d=vec2(0.,(.0015+.007*(1.-puddle)));
+            reflected=reflected*.54+.23*(textureLod(roadView,uv+d,mip).rgb+
+               textureLod(roadView,uv-d,mip).rgb);
+          }
+          shine=mix(shine,reflected,smoothstep(0.,.052,edge));
         }
-        float gloss=(.08+.43*puddle+.12*grazing)*${kind==='walk'?'.44':kind==='stone'?'.93':'1.'};
-        float gritLoss=.67+.20*speckle.b;
+        float gloss=(.047+.24*puddle+(.128+.31*puddle)*grazing)*${kind==='walk'?'.48':kind==='stone'?'.95':'1.'};
+        float gritLoss=.46+.22*speckle.b+.105*(1.-puddle);
         vec3 dampSurface=outgoingLight*gritLoss;
-        vec3 lampColor=pools*(.11+.10*puddle)+beams;
-        dampSurface+=lampColor*(.29+.68*dusk)*(.6+speckle.r*.4);
+        vec3 lampColor=pools*(.089+.09*puddle);
+        lampColor+=wetLamps(p,autoPose,2.1,braking)*engineOn;
+        lampColor+=wetLamps(p,tramPose,7.,.025)*.8;
+        for(int beam=0;beam<3;beam++){
+          lampColor+=wetLamps(p,trafficPose[beam],2.08,.06)*.57;
+        }
+        dampSurface+=lampColor*(.23+.72*dusk)*(.6+speckle.r*.4);
         outgoingLight=mix(outgoingLight,mix(dampSurface,shine,gloss),surfaceWater);
       }
       #include <opaque_fragment>
@@ -188,18 +220,27 @@ function wetMaterial(mat,uniforms){
   }
 }
 
-export function createWeather(scene,renderer,solids){
+export function createWeather(scene,renderer,solids,tram){
   const lamps=solids.filter(o=>o.lamp)
+  scene.traverse(group=>{
+    if(group.userData.wallLamps)lamps.push(...group.userData.wallLamps)
+  })
+  const traffic=solids.filter(o=>o.traffic)
   const glow=lampGlare(scene,lamps)
   const rain=drizzle(scene)
   const reflected=new T.PerspectiveCamera()
   const vp=new T.Matrix4(),up=new T.Vector3(0,1,0),aim=new T.Vector3()
-  const target=new T.WebGLRenderTarget(640,360,{depthBuffer:true})
+  const target=new T.WebGLRenderTarget(640,360,{
+    depthBuffer:true,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,
+    type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
+  })
   const surfaces=[]
   let last=-Infinity,weather=0,night=0
   const fields={
     reflectionVP:{value:vp},roadView:{value:target.texture},
     streetLamps:{value:lightMap(lamps)},grit:{value:patina()},
+    trafficPose:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]},
+    tramPose:{value:new T.Vector4(1e4,1e4,0,1)},
     autoPose:{value:new T.Vector4()},surfaceWater:{value:0},dusk:{value:0},
     engineOn:{value:0},braking:{value:0},mirrorOn:{value:0},clockRain:{value:0}
   }
@@ -213,10 +254,11 @@ export function createWeather(scene,renderer,solids){
   function select(index){
     weather=index
     night=[0,.47,1][index]
-    glow.visible=weather!==0
+    glow.visible=true
     rain.visible=weather===2
     fields.surfaceWater.value=weather===0?0:1
-    glow.material.uniforms.night.value=fields.dusk.value=night
+    glow.material.uniforms.night.value=night||.12
+    fields.dusk.value=night
     last=-Infinity
   }
   function drive(car){
@@ -224,13 +266,25 @@ export function createWeather(scene,renderer,solids){
     fields.autoPose.value.set(car.x,car.z,Math.sin(car.heading),-Math.cos(car.heading))
     fields.engineOn.value=+car.active
     fields.braking.value=+car.brake
+    if(tram)fields.tramPose.value.set(tram.x,tram.z,0,1)
   }
   function draw(camera,time,quality){
     if(!weather)return
     fields.clockRain.value=rain.material.uniforms.seconds.value=time
-    fields.mirrorOn.value=quality==='low'?0:1
+    fields.mirrorOn.value=quality==='low'?0:quality==='medium'?1:2
+    const here=camera.position
+    function d2(body){return (body.x-here.x)**2+(body.z-here.z)**2}
+    traffic.sort((a,b)=>d2(a)-d2(b))
+    for(const [i,pose] of fields.trafficPose.value.entries()){
+      const vehicle=traffic[i]
+      if(!vehicle||d2(vehicle)>55**2)pose.set(1e4,1e4,0,1)
+      else{
+        const h=vehicle.ahead(0).h
+        pose.set(vehicle.x,vehicle.z,Math.sin(h),-Math.cos(h))
+      }
+    }
     if(quality==='low')return
-    const width=quality==='high'?800:512
+    const width=Math.min(renderer.domElement.width,quality==='high'?960:512)
     const height=Math.round(width/Math.max(.7,camera.aspect))
     if(target.width!==width||target.height!==height){
       target.setSize(width,height)
@@ -267,5 +321,5 @@ export function createWeather(scene,renderer,solids){
     }
   }
   select(0)
-  return {draw,drive,select,get night(){return night}}
+  return {draw,drive,select,fields,get night(){return night}}
 }
