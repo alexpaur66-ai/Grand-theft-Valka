@@ -67,6 +67,15 @@ python3 scripts/reel/drive_export.py "$work/drive" "$work/First-drive.mp4"
 
 The rehearsal captures a frame every three seconds. The full take records 24 frames per simulated second at 960 × 540. Both runs use keyboard input, brake at the film box, log the exact input frames in `directions.json` and write a per-frame sound trace in `drive.json`. An interrupted take resumes from the same command with the same camera build. The exporter checks the picture sequence, renders the trace through the game audio engine with the radio off, sets a single gain for the entire take and fades the edges. It then verifies both streams and decodes the movie in full.
 
+## Review the two videos
+
+```sh
+python3 scripts/reel/review.py "$work/Prague-Drive.mp4" > "$work/film-report.json"
+python3 scripts/reel/review.py "$work/First-drive.mp4" --drive > "$work/drive-report.json"
+```
+
+These checks target the two standard exports at their native dimensions and lengths. They check the colour tags, stream timing, picture levels, loudness, true peak, mono playback and fast-start MP4 indexing. Inspect the largest frame changes and long holds in context. The short film has deliberate cuts and fades. First drive is continuous.
+
 ## Record the gallery
 
 ```sh

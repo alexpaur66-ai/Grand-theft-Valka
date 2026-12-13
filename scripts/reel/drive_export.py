@@ -38,7 +38,8 @@ def encode(path, destination):
             'ffmpeg','-nostdin','-loglevel','error','-xerror','-threads','2',
             '-framerate',str(FPS),'-i',path/'%04d.jpg','-i',audio,
             '-map','0:v','-map','1:a','-threads','3','-c:v','libx264','-crf','16','-preset','medium',
-            '-vf','scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p',
+            '-vf','scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,'
+                  'format=yuv420p,setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
             '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','72',
             '-c:a','aac','-b:a','224k','-ar','48000','-ac','2',
             '-af',f'volume={gain:.3f}dB,afade=t=in:d=0.05,afade=t=out:st={seconds-.42:.5f}:d=0.42',
@@ -49,6 +50,8 @@ def encode(path, destination):
     probe = json.loads(subprocess.check_output(['ffprobe','-v','error','-of','json','-show_streams',destination]))
     video, sound = probe['streams']
     assert video['codec_name']=='h264' and video['r_frame_rate']==f'{FPS}/1'
+    assert video['color_range']=='tv'
+    assert all(video.get(tag)=='bt709' for tag in ('color_space','color_transfer','color_primaries'))
     assert int(video['nb_frames'])==count and sound['channels']==2
     assert all(abs(float(stream['duration'])-seconds)<.002 for stream in [video,sound])
     subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-i',destination,'-f','null','-'],check=True)

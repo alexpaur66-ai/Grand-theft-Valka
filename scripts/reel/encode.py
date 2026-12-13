@@ -31,7 +31,8 @@ def encode(frames, music, title, movie):
         '[1:v]format=rgba,fade=in:1364:10:alpha=1,'
         'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuva444p[logo];'
         '[street][logo]overlay=shortest=1:format=yuv444,'
-        'fade=in:0:12,fade=out:1445:18,format=yuv420p[picture]'
+        'fade=in:0:12,fade=out:1445:18,format=yuv420p,'
+        'setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709[picture]'
     )
     subprocess.run([
         'ffmpeg', '-hide_banner', '-nostdin', '-xerror', '-loglevel', 'error',
@@ -55,6 +56,8 @@ def verify_movie(movie):
     video, audio = probe['streams']
     assert (video['width'], video['height']) == SIZE
     assert video['codec_name'] == 'h264' and video['pix_fmt'] == 'yuv420p'
+    assert video['color_range'] == 'tv'
+    assert all(video.get(tag) == 'bt709' for tag in ('color_space', 'color_transfer', 'color_primaries'))
     assert video['r_frame_rate'] == '24/1' and int(video['nb_frames']) == FRAMES
     assert audio['codec_name'] == 'aac' and audio['channels'] == 2 and audio['sample_rate'] == '48000'
     assert all(abs(float(track['duration']) - 61) < .001 for track in (video, audio, probe['format']))
