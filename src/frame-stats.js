@@ -11,9 +11,11 @@ export function summarize(intervals){
 
 export function createFrameStats(element,renderer){
   let samples=[],start,last
+  let calls=0,triangles=0
   function reset(){
     samples=[]
     start=last=undefined
+    calls=triangles=0
   }
   function toggle(){
     element.hidden=!element.hidden
@@ -22,17 +24,25 @@ export function createFrameStats(element,renderer){
   }
   function frame(now){
     if(element.hidden)return
-    if(now>last)samples.push(now-last)
+    if(now>last){
+      // A shadow, mirror or reflection can refresh less often than the main
+      // picture. Sample the whole interval instead of just its final frame.
+      samples.push(now-last)
+      calls+=renderer.info.render.calls
+      triangles+=renderer.info.render.triangles
+    }
     last=now
     if(start===undefined)start=now
     if(now-start<1200||!samples.length)return
     const {fps,p95}=summarize(samples)
     const {width,height}=renderer.domElement
-    const {calls,triangles}=renderer.info.render
+    const frames=samples.length
     element.textContent=fps.toFixed(1)+' fps   ·   p95 '+p95.toFixed(1)+' ms\n'+
-      width+' × '+height+'   ·   '+calls+' draws   ·   '+Math.round(triangles/1000)+'k triangles'
+      width+' × '+height+'   ·   '+Math.round(calls/frames)+' draws   ·   '+
+      Math.round(triangles/(1000*frames))+'k triangles'
     start=now
     samples=[]
+    calls=triangles=0
   }
   return {toggle,reset,frame}
 }

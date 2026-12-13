@@ -810,6 +810,9 @@ function simulate(dt){
   }
   if(journey.mode==='trial'&&journey.race&&record&&journey.started)ghost=ghostAt(record.trace,journey.elapsed,ghost?.index)||null
 }
+function drawMirror(){
+  cockpit.rearView?.(world.renderer,world.scene,car,time,settings.quality)
+}
 function sceneFrame(dt){
   world.setScale(mode==='play'&&settings.adaptive?resolution.scale:1)
   if(paused.garage.active)return paused.garage.frame(dt,time)
@@ -836,8 +839,7 @@ function sceneFrame(dt){
   cockpit(current.inside,car,settings.weather,time,{radio:settings.radio,sound:settings.sound})
   coupe.root.visible=!current.inside
   markers.update(current,photo)
-  if(current.inside)cockpit.rearView?.(world.renderer,world.scene,car,time,settings.quality)
-  world.draw(time,actor(),photo&&car.active&&!lens.free?settings.weather:null)
+  world.draw(time,actor(),photo&&car.active&&!lens.free?settings.weather:null,current.inside?drawMirror:null)
   if(photo)compose()
   if(mode==='play')hud.render(current)
   else if(settings.fx)hud.lighting(camera)

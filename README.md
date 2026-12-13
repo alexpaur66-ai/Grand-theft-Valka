@@ -1,6 +1,6 @@
 # Grand Theft Valka · Prague Drive
 
-**Desktop edition 1.0** &nbsp; · &nbsp; [Driver’s guide](docs/Drivers-Guide.pdf) &nbsp; · &nbsp; [Next development steps](docs/prague-drive.md) &nbsp; · &nbsp; [Making the film and album](scripts/reel/README.md)
+**Desktop edition 1.0.1** &nbsp; · &nbsp; [Driver’s guide](docs/Drivers-Guide.pdf) &nbsp; · &nbsp; [Next development steps](docs/prague-drive.md) &nbsp; · &nbsp; [Making the film and album](scripts/reel/README.md)
 
 ![A saffron Vltava GT outside the confectioner's on a wet Prague street](docs/illustrations/street.jpg)
 
@@ -50,7 +50,7 @@ You start with six paint colours. Pick any available finish in **Garage**, drag 
 | G / V / N | Horn, radio on or off, next track. |
 | M / H | District map and photo mode. |
 | T / F | Change weather and switch cinematic lighting. |
-| I | Show frame intervals, drawing buffer size, draw count and triangle count. |
+| I | Show frame intervals, buffer size and average draws and triangles per frame. |
 | X / R | Recover the GT or restart the active mode. |
 | P / Escape | Pause or back out of a screen. |
 
@@ -104,12 +104,15 @@ python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 scripts/playtest.py --screens /tmp/valka-checks
 python3 scripts/audio-check.py
+python3 scripts/graphics-check.py --output /tmp/prague-geometry.json
 python3 scripts/edition/check_release.py dist/edition --screens /tmp/valka-launch
 ```
 
 The keyboard suite serves only the selected HTML. It uses the game’s visible cues, a controlled clock and a reduced number of intermediate WebGL draws. Use `--case` with `kampa`, `direct`, `circuit`, `album`, `park`, `return`, `duel`, `silver`, `saves`, `studio`, `family`, `adaptive`, `collection` or `recovery` to isolate a scenario. The recovery test uses the browser’s WEBGL_lose_context extension.
 
-The release check starts a temporary loopback server and uses normal animation timing. Pass an extracted complete edition to check its film, photographs and audio player too. Neither test measures performance on your target hardware. For that, use **I** to read frame intervals while playing on the device.
+The graphics check compares the in-game counter against independent WebGL draw and triangle counts. It covers three quality levels, three weather settings, the chase camera and the cockpit. It skips rasterization and advances a controlled clock. The optional JSON report records average and peak geometry counts at the starting position.
+
+The release check starts a temporary loopback server and uses normal animation timing. Pass an extracted complete edition to check both videos, English captions, photographs, sound tour and audio player too. For hardware measurements use **I** while playing on the target device. Counts are per-frame averages over the displayed interval, including intermittent mirrors, shadows and reflections.
 
 ## Source map
 

@@ -147,9 +147,10 @@ export function* assembleWorld(canvas) {
   }
   sun.shadow.autoUpdate=false
   let lastShadow=-Infinity
-  function draw(time,player=camera.position,stillKey=null){
-    // Count shadow and reflection passes as well as the main camera.
+  function draw(time,player=camera.position,stillKey=null,mirror=null){
+    // Reset before the first pass, including frames with a mirror update.
     renderer.info.reset()
+    mirror?.()
     const localGlass=stillKey!==null&&quality==='high'&&post.supported
     if(!localGlass)still.clear()
     dome.advance(camera,time)
