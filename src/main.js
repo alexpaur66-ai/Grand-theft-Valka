@@ -167,13 +167,14 @@ const opening=createTitle({
 })
 function settingsUI(persist=true){
   paused.update()
-  for(const key of ['assist','fx','sound','radio']){
+  for(const key of ['assist','fx','sound','radio','motion']){
     const el=$('#'+key)
     pressed(el,settings[key])
     el.textContent=settings[key]?'On':'Off'
   }
   $('#quality').textContent=settings.quality
   $('#weather').textContent=skies[settings.weather]
+  $('#motion').disabled=!world.post.supported||settings.quality==='Low'||!settings.fx
   document.body.dataset.weather=String(settings.weather)
   all('#paints button').forEach((el,i)=>{
     const [name,,edition]=paints[i]
@@ -216,11 +217,12 @@ for(const [i,[name,hex,edition]] of paints.entries()){
   }
   $('#paints').append(b)
 }
-for(const key of ['assist','fx','sound','radio']){
+for(const key of ['assist','fx','sound','radio','motion']){
   $('#'+key).onclick=()=>{
     settings[key]=!settings[key]
     if(mode==='menu')cue('select')
     if(key==='assist')assist.reset()
+    if(key==='motion')world.post.setShutter(settings.motion)
     if(key==='sound')mute(!settings.sound,settings)
     if(key==='radio'&&mode==='play'){
       const audible=settings.sound&&settings.masterVolume&&settings.musicVolume
@@ -823,6 +825,7 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 function applyPreferences(){
+  world.post.setShutter(settings.motion)
   world.setQuality(settings.quality.toLowerCase())
   world.setWeather(settings.weather)
   coupe.setColor(...paints[settings.paint].slice(1))

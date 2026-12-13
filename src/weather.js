@@ -246,7 +246,7 @@ export function createWeather(scene,renderer,solids,tram){
     trafficPose:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]},
     tramPose:{value:new T.Vector4(1e4,1e4,0,1)},
     autoPose:{value:new T.Vector4()},surfaceWater:{value:0},dusk:{value:0},
-    engineOn:{value:0},braking:{value:0},mirrorOn:{value:0},clockRain:{value:0}
+    speed:{value:0},engineOn:{value:0},braking:{value:0},mirrorOn:{value:0},clockRain:{value:0}
   }
   const materials=new Set()
   scene.traverse(child=>{
@@ -270,11 +270,11 @@ export function createWeather(scene,renderer,solids,tram){
     if(!car)return
     fields.autoPose.value.set(car.x,car.z,Math.sin(car.heading),-Math.cos(car.heading))
     fields.engineOn.value=+car.active
+    fields.speed.value=car.speed||0
     fields.braking.value=+car.brake
     if(rail)fields.tramPose.value.set(rail.x,rail.z,0,1)
   }
   function draw(camera,time,quality){
-    if(!weather)return
     fields.clockRain.value=rain.material.uniforms.seconds.value=time
     fields.mirrorOn.value=quality==='low'?0:quality==='medium'?1:2
     const here=camera.position
@@ -290,7 +290,7 @@ export function createWeather(scene,renderer,solids,tram){
         pose.set(vehicle.x,vehicle.z,Math.sin(h),-Math.cos(h))
       }
     }
-    if(quality==='low')return
+    if(!weather||quality==='low')return
     const width=Math.min(renderer.domElement.width,quality==='high'?960:512)
     const height=Math.round(width/Math.max(.7,camera.aspect))
     if(target.width!==width||target.height!==height){

@@ -1,3 +1,4 @@
+import { shutterGLSL, createShutter } from './shutter.js'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { defocusShader, photoGrade } from './optics.js'
@@ -140,6 +141,7 @@ const compositeShader=readDepth+`
   float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
   ${streetLight}
   ${photoGrade}
+  ${shutterGLSL}
   vec3 image(){
     vec3 v=texture2D(viewColor,coord).rgb;
     if(edgeAA<.5)return v;
@@ -171,7 +173,7 @@ const compositeShader=readDepth+`
   }
   void main(){
     vec3 p=eye(coord);
-    vec3 c=street(image(),p);
+    vec3 c=street(motion(image(),p),p);
     vec2 field=occlusion(-p.z);
     float contact=field.x*(1.-.49*smoothstep(.46,2.,luma(c)));
     c*=1.-contact*vec3(.94,.92,.89);
@@ -213,7 +215,9 @@ function createFilm(renderer){
     sourcePosition:uniform(new T.Vector3()),night:uniform(0),viewWorld:uniform(null),
     viewToLight:uniform(new T.Matrix4()),lightAxis:uniform(null),sunlight:uniform(null)
   }
+  const shutter=createShutter()
   const combine={
+    previousCamera:uniform(shutter.toPrevious),shutter:uniform(0),
     ...common,shadowField:uniform(null),glow0:uniform(null),glow1:uniform(null),
     glow2:uniform(null),glow3:uniform(null),sourceCoverage:uniform(null),hasContact:uniform(0),
     frameIndex:uniform(0),edgeAA:uniform(0),emulsion:uniform(0),ev:uniform(0),
@@ -276,7 +280,7 @@ function createFilm(renderer){
     screen.material=mat
     screen.render(renderer)
   }
-  function draw(scene,camera,quality,night,axis,time,shadow,fields,photo){
+  function draw(scene,camera,quality,night,axis,time,shadow,fields,photo,moving){
     renderer.getDrawingBufferSize(size)
     if(level!==quality||target.width!==size.x||target.height!==size.y)allocate(quality,size.x,size.y)
     common.viewColor.value=target.texture
@@ -288,6 +292,8 @@ function createFilm(renderer){
     common.offsetXY.value.set(projection[8],projection[9])
     const uv=common.sourcePosition.value
     camera.updateMatrixWorld()
+    combine.shutter.value=shutter.sample(scene,camera,time,fields.speed.value,
+      moving&&!photo&&!scene.userData.interior&&fields.engineOn.value>0)
     uv.copy(camera.position).add(axis).project(camera).multiplyScalar(.5).addScalar(.5)
     const border=Math.min(uv.x,1-uv.x,uv.y,1-uv.y)
     uv.z=scene.userData.interior||night===1||uv.z>1?0:T.MathUtils.smoothstep(border,0,.088)
@@ -333,12 +339,12 @@ function createFilm(renderer){
 export function createPost(renderer){
   const supported=renderer.extensions.has('EXT_color_buffer_float')
   const film=supported?createFilm(renderer):null
-  let photo=null
+  let photo=null,moving=false
   function draw(scene,camera,quality,cinematic,night,axis,time,shadow,fields){
     const base=cinematic&&quality!=='low'
     const effect=photo&&(photo.stock||photo.exposure||photo.aperture)
     const active=film&&(base||effect)
-    if(active)film.draw(scene,camera,base?quality:'medium',night,axis,time,shadow,fields,photo)
+    if(active)film.draw(scene,camera,base?quality:'medium',night,axis,time,shadow,fields,photo,moving)
     else{
       const previous=renderer.toneMappingExposure
       renderer.toneMappingExposure=previous*2**(photo?.exposure??0)
@@ -347,5 +353,5 @@ export function createPost(renderer){
     }
     document.body.classList.toggle('film',!!active)
   }
-  return {draw,supported,setPhoto:options=>{photo=options},release:()=>film?.release()}
+  return {draw,supported,setShutter:value=>{moving=value},setPhoto:options=>{photo=options},release:()=>film?.release()}
 }
