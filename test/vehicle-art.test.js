@@ -5,6 +5,7 @@ import { buildCoupe } from '../src/coupe.js'
 import { buildCockpit } from '../src/cockpit.js'
 import { buildTransit } from '../src/transit.js'
 import { trafficFactory } from '../src/traffic-models.js'
+import { vehicleSky } from '../src/vehicle-finish.js'
 import { liveries } from '../src/liveries.js'
 import { bladeAngle } from '../src/windscreen.js'
 import { createStillReflection } from '../src/still-reflection.js'
@@ -184,16 +185,20 @@ test('cockpit sweep and wet glass stay in step with the exterior, including paus
   assert.ok(!camera.layers.isEnabled(2))
 })
 
-test('rear camera is limited to High and restores the normal pass, even on failure',t=>{
+test('the High rear camera recovers from context loss and restores the normal pass on failure',t=>{
   const {scene,camera,car}=setup(t)
   const cockpit=buildCockpit(scene,camera)
   const normal={}
-  let target=normal,calls=0
+  let target=normal,mirrorTarget,calls=0
   const renderer={
     extensions:{has:()=>false},
+    properties:new WeakSet(),
     shadowMap:{autoUpdate:true,needsUpdate:true},
     getRenderTarget:()=>target,
-    setRenderTarget:newTarget=>{target=newTarget},
+    setRenderTarget(newTarget){
+      this.properties.add(newTarget)
+      target=newTarget
+    },
     render(world,mirror){
       assert.equal(world,scene)
       assert.equal(mirror.layers.isEnabled(2),false)
@@ -202,6 +207,7 @@ test('rear camera is limited to High and restores the normal pass, even on failu
       assert.equal(this.shadowMap.autoUpdate,false)
       assert.equal(this.shadowMap.needsUpdate,false)
       assert.notEqual(target,normal)
+      mirrorTarget=target
       calls++
     }
   }
@@ -215,6 +221,16 @@ test('rear camera is limited to High and restores the normal pass, even on failu
   frame(1,'High')
   frame(1.016,'High')
   assert.equal(calls,1)
+  assert.ok(renderer.properties.has(mirrorTarget))
+  // Context restoration rebuilds Three's GPU resources, while the mirror
+  // and the paused simulation clock are unchanged. Repaint exactly once.
+  renderer.properties=new WeakSet()
+  frame(1.016,'High')
+  assert.equal(calls,2)
+  assert.ok(renderer.properties.has(mirrorTarget))
+  frame(1.016,'High')
+  frame(1.032,'High')
+  assert.equal(calls,2)
   assert.equal(target,normal)
   assert.deepEqual(renderer.shadowMap,{autoUpdate:true,needsUpdate:true})
   renderer.render=()=>{throw new Error('test interruption')}
@@ -286,4 +302,33 @@ test('parked cars, the fleet, tram and GT use light geometry for distant and ref
   const high=car.levels[1].distance
   coupe.setQuality('low')
   assert.ok(car.levels[1].distance<high)
+})
+
+test('the distant fleet keeps the same lettering and lamp state in one draw per car',t=>{
+  const {scene}=setup(t)
+  const create=trafficFactory()
+  for(let index=0;index<8;index++){
+    const side=index%2?1:-1
+    const {mesh,animate}=create(index,side)
+    scene.add(mesh)
+    const [near,far]=mesh.levels.map(level=>level.object)
+    assert.ok(far.isMesh&&!far.children.length&&!Array.isArray(far.material))
+    assert.ok(far.geometry.index.count/3<=550)
+    const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>'}
+    far.material.onBeforeCompile(shader)
+    const {fleetLights,fleetInk,fleetType,vehicleLight,fleetRoll}=shader.uniforms
+    assert.equal(fleetLights.value,near.getObjectByName('Running lights').material.uniforms.lamps.value)
+    assert.equal(fleetType.value.x,side)
+    assert.ok(near.children.some(obj=>obj.material?.map===fleetInk.value))
+    vehicleSky(scene,2,'high')
+    animate(4,.15,true,true)
+    assert.deepEqual(fleetLights.value.toArray(),[1,1,1,1])
+    assert.deepEqual(vehicleLight.value.toArray(),[1,0,1])
+    assert.notDeepEqual(fleetRoll.value.toArray(),[1,0])
+    vehicleSky(scene,0,'low')
+    animate(0,0,false,false)
+    assert.deepEqual(fleetLights.value.toArray(),[0,1,0,0])
+    assert.deepEqual(vehicleLight.value.toArray(),[0,0,0])
+    assert.deepEqual(fleetRoll.value.toArray(),[1,0])
+  }
 })

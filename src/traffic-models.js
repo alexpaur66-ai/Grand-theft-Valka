@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { contactTexture, distantCar, indexed, vehicleLevels } from './vehicle-geometry.js'
+import { contactTexture, indexed, vehicleLevels } from './vehicle-geometry.js'
+import { fleetDistance } from './fleet-distance.js'
 import { enamel, watchSky } from './vehicle-finish.js'
 import { makePortrait } from './citizens/portrait.js'
 
@@ -498,9 +499,6 @@ function fleetBuilder(){
     const van=style==='van'
     const end=style==='hatch'?2.092:2.147
     const full=new T.Group()
-    const simple=distantCar(paint,style,parked)
-    const mesh=vehicleLevels(full,simple.mesh,21)
-    mesh.name=parked?'Parked '+style:company||style
     const body=assembly(),trim=assembly(),glass=assembly()
     const art=graphics(plate,company)
     shell(body,trim,paint,van?.936:.798,end,van?.902:.889)
@@ -509,6 +507,11 @@ function fleetBuilder(){
     else passengerCabin(trim,glass,art,style,paint,body,parked)
     const circuits=fittings(trim,art,style,end,turnSide)
     const lights=runningLights(circuits.finish(),parked)
+    const lettering=art.finish()
+    const state=lights.lamps
+    const simple=fleetDistance(style,paint,turnSide,state,lettering)
+    const mesh=vehicleLevels(full,simple.mesh,21)
+    mesh.name=parked?'Parked '+style:company||style
     const coachwork=new T.Mesh(body.finish(),finish)
     coachwork.castShadow=coachwork.receiveShadow=true
     const detail=new T.Mesh(trim.finish(),finish)
@@ -521,18 +524,17 @@ function fleetBuilder(){
     const shadow=new T.Mesh(new T.PlaneGeometry(2.574,2*end+.58).rotateX(-PI/2),shadowMat)
     shadow.position.y=.019
     mesh.add(shadow)
-    full.add(coachwork,detail,new T.Mesh(glass.finish(),glazing),wheels,art.finish(),lights.mesh)
+    full.add(coachwork,detail,new T.Mesh(glass.finish(),glazing),wheels,lettering,lights.mesh)
     if(driverAt){
       const head=makePortrait([2,0,3,6,2,8,1,6][index],false)
       head.position.set(...driverAt)
       head.rotation.y=(index%3-1)*.063
       full.add(head)
     }
-    const state=lights.lamps
     function animate(travel,steer,braking,blink){
       state.z=braking?1:0
       state.w=blink?1:0
-      simple.lights(!parked,braking,state.x>0)
+      simple.spin(travel/tire)
       let i=0
       for(const s of sides)for(const e of sides){
         unit.position.set(.788*s,tire,e*axle)
@@ -544,7 +546,6 @@ function fleetBuilder(){
     }
     watchSky(lights.mesh.material,(weather,quality)=>{
       state.x=[0,.47,1][weather]
-      simple.lights(!parked,state.z,state.x>0)
       mesh.levels[1].distance=quality==='low'?13:quality==='medium'?17:21
     })
     animate(0,0,false,false)
