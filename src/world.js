@@ -105,6 +105,12 @@ export function createWorld(canvas) {
     }
   }
   const view=new T.Vector3(),lightCenter=new T.Vector3()
+  const lightRight=new T.Vector3(),lightUp=new T.Vector3()
+  function lockTexel(vector,width){
+    const along=lightCenter.dot(vector)
+    lightCenter.addScaledVector(vector,Math.round(along/width)*width-along)
+  }
+  sun.shadow.autoUpdate=false
   let lastShadow=-Infinity
   function draw(time,player=camera.position){
     // Count shadow and reflection passes as well as the main camera.
@@ -122,20 +128,24 @@ export function createWorld(canvas) {
     avenueTrees?.(time,weather.night,camera,quality)
     if(park.visible)parkTime(time,weather.night,camera,quality,player)
     if(river.visible)ferry(time,weather.night,camera,quality)
-    // Keep the high-resolution shadow volume around the player, with a bias
-    // towards the view ahead. Snap its centre to reduce texture shimmer.
+    // Keep the resolution and orientation of the shadow grid fixed to the
+    // buildings. Rounding the aim along world X/Z instead gives a very
+    // visible ripple on railings, even when the camera travels straight.
     camera.getWorldDirection(view)
-    lightCenter.set(Math.round(x+view.x*13),0,Math.round(z+view.z*13))
-    if(sun.target.position.distanceToSquared(lightCenter)>9||time-lastShadow>=(quality==='low'?.22:quality==='medium'?.065:0)){
+    lightCenter.set(x+view.x*13,0,z+view.z*13)
+    const interval=quality==='low'?.19:quality==='medium'?1/24:1/60
+    if(sun.target.position.distanceToSquared(lightCenter)>9||time<lastShadow||time-lastShadow>=interval-.0001){
+      const {camera:frustum,mapSize}=sun.shadow
+      lockTexel(lightRight,(frustum.right-frustum.left)/mapSize.x)
+      lockTexel(lightUp,(frustum.top-frustum.bottom)/mapSize.y)
       sun.position.copy(lightCenter).add(axis)
       sun.target.position.copy(lightCenter)
       sun.shadow.needsUpdate=true
       lastShadow=time
     }
-    sun.shadow.autoUpdate=false
     if(oldTown.visible)reflect(renderer,scene,camera,time,cinematic&&quality!=='low')
     weather.draw(camera,time,quality)
-    post.draw(scene,camera,quality,cinematic,weather.night,dome.direction,time)
+    post.draw(scene,camera,quality,cinematic,weather.night,dome.direction,time,sun.shadow,weather.fields)
   }
   function setLighting(on){
     cinematic=on
@@ -165,6 +175,8 @@ export function createWorld(canvas) {
       scene.fog.density=.00395
     }
     axis.copy(dome.direction).multiplyScalar(134)
+    lightRight.crossVectors(sun.shadow.camera.up,dome.direction).normalize()
+    lightUp.crossVectors(dome.direction,lightRight)
     lastShadow=-Infinity
     sun.shadow.needsUpdate=true
   }
@@ -190,6 +202,7 @@ export function createWorld(canvas) {
       sun.shadow.map?.dispose()
       sun.shadow.map=null
       sun.shadow.needsUpdate=true
+      lastShadow=-Infinity
     }
     resize()
   }

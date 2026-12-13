@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { airLight, streetLight } from './scatter.js'
 
 // One HDR view provides colour and depth. The secondary passes see just that
 // image: no second traversal of the city or a replacement set of materials.
@@ -33,7 +34,7 @@ const readDepth=`
 // Estimate small-scale ambient occlusion in camera space. Reconstruct the
 // normal from the smoother side of each depth gradient to avoid black rims
 // against the sky. Green stores linear depth for the bilateral resolve.
-const contactShader=readDepth+`
+const contactShader=readDepth+airLight+`
   vec3 difference(vec2 offset,vec3 p){
     vec3 a=p-eye(coord-offset);
     vec3 b=eye(coord+offset)-p;
@@ -42,8 +43,9 @@ const contactShader=readDepth+`
   void main(){
     vec3 p=eye(coord);
     float z=-p.z;
+    float light=shaft(p);
     if(z>54.||z<.42){
-      gl_FragColor=vec4(0.,z,0.,1.);
+      gl_FragColor=vec4(0.,z,light,1.);
       return;
     }
     vec3 dx=difference(vec2(texel.x*2.,0.),p);
@@ -67,7 +69,7 @@ const contactShader=readDepth+`
       dir=stepAngle*dir;
     }
     float strength=smoothstep(.4,.96,z)*(1.-smoothstep(27.,54.,z));
-    gl_FragColor=vec4(min(.61,sum*.167)*strength,z,0.,1.);
+    gl_FragColor=vec4(min(.61,sum*.167)*strength,z,light,1.);
   }`
 
 // A decreasing pyramid lets a small lamp have a bright core and a much
@@ -117,25 +119,25 @@ const compositeShader=readDepth+`
   uniform sampler2D viewColor,shadowField,glow0,glow1,glow2,glow3,sourceCoverage;
   uniform float hasContact,night,frameIndex,edgeAA;
   uniform vec3 sourcePosition;
-  float occlusion(){
-    if(hasContact<.5)return 0.;
-    float z=metres(coord);
-    if(z>54.)return 0.;
-    float sum=0.,weight=.0001;
+  vec2 occlusion(float z){
+    if(hasContact<.5||z>350.)return vec2(0.);
+    vec2 sum=vec2(0.);
+    float weight=.0001;
     float falloff=1./(.017+z*.016);
     for(int i=-1;i<=1;i++){
       for(int j=-1;j<=1;j++){
         vec2 delta=vec2(float(i),float(j));
-        vec2 value=texture2D(shadowField,coord+texel*2.*delta).rg;
+        vec3 value=texture2D(shadowField,coord+texel*2.*delta).rgb;
         float e=(z-value.g)*falloff;
         float w=1./((1.+e*e*2.)*(1.+dot(delta,delta)));
         weight+=w;
-        sum+=w*value.r;
+        sum+=w*value.rb;
       }
     }
     return sum/weight;
   }
   float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
+  ${streetLight}
   vec3 image(){
     vec3 v=texture2D(viewColor,coord).rgb;
     if(edgeAA<.5)return v;
@@ -166,9 +168,12 @@ const compositeShader=readDepth+`
     return mix(vec3(1.,.79,.49),vec3(1.,.48,.21),night*1.6)*(glint+haze+scatter)*weight;
   }
   void main(){
-    vec3 c=image();
-    float contact=occlusion()*(1.-.49*smoothstep(.46,2.,luma(c)));
+    vec3 p=eye(coord);
+    vec3 c=street(image(),p);
+    vec2 field=occlusion(-p.z);
+    float contact=field.x*(1.-.49*smoothstep(.46,2.,luma(c)));
     c*=1.-contact*vec3(.94,.92,.89);
+    c+=field.y*mix(vec3(1.,.80,.55),vec3(1.,.44,.19),night*1.83);
     c+=bloom()*mix(.087,.245,night)+flare();
     vec2 edge=coord*2.-1.;
     float radius=dot(edge,edge);
@@ -202,12 +207,15 @@ function createFilm(renderer){
   const common={
     viewColor:uniform(null), cameraDepth:uniform(null), texel:uniform(new T.Vector2()),
     planes:uniform(new T.Vector2()), projection:uniform(new T.Vector2()),
-    sourcePosition:uniform(new T.Vector3())
+    sourcePosition:uniform(new T.Vector3()),night:uniform(0),viewWorld:uniform(null),
+    viewToLight:uniform(new T.Matrix4()),lightAxis:uniform(null),sunlight:uniform(null)
   }
   const combine={
     ...common,shadowField:uniform(null),glow0:uniform(null),glow1:uniform(null),
     glow2:uniform(null),glow3:uniform(null),sourceCoverage:uniform(null),hasContact:uniform(0),
-    night:uniform(0),frameIndex:uniform(0),edgeAA:uniform(0)
+    frameIndex:uniform(0),edgeAA:uniform(0),
+    streetLamps:uniform(null),autoPose:uniform(null),tramPose:uniform(null),
+    trafficPose:uniform(null),braking:uniform(0),engineOn:uniform(0)
   }
   const down={source:uniform(null),pitch:uniform(new T.Vector2()),threshold:uniform(0)}
   const contact=pass('Contact shadows',contactShader,common)
@@ -247,7 +255,7 @@ function createFilm(renderer){
       w=Math.max(1,Math.ceil(w/2))
       h=Math.max(1,Math.ceil(h/2))
       if(i===0&&high){
-        ao=new T.WebGLRenderTarget(w,h,{...blank,format:T.RGFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+        ao=new T.WebGLRenderTarget(w,h,{...blank,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
         combine.shadowField.value=ao.texture
       }
       const rt=new T.WebGLRenderTarget(w,h,blank)
@@ -261,7 +269,7 @@ function createFilm(renderer){
     screen.material=mat
     screen.render(renderer)
   }
-  function draw(scene,camera,quality,night,axis,time){
+  function draw(scene,camera,quality,night,axis,time,shadow,fields){
     renderer.getDrawingBufferSize(size)
     if(level!==quality||target.width!==size.x||target.height!==size.y)allocate(quality,size.x,size.y)
     common.planes.value.set(camera.near,camera.far)
@@ -273,10 +281,19 @@ function createFilm(renderer){
     const border=Math.min(uv.x,1-uv.x,uv.y,1-uv.y)
     uv.z=night===1||uv.z>1?0:T.MathUtils.smoothstep(border,0,.088)
     combine.night.value=night
+    for(const key of ['streetLamps','autoPose','tramPose','trafficPose','engineOn','braking']){
+      combine[key].value=fields[key].value
+    }
     combine.frameIndex.value=Math.floor(time*24)%53
     renderer.setRenderTarget(target)
     renderer.render(scene,camera)
-    if(ao)render(contact,ao)
+    common.viewWorld.value=camera.matrixWorld
+    if(ao){
+      common.viewToLight.value.multiplyMatrices(shadow.matrix,camera.matrixWorld)
+      common.lightAxis.value=axis
+      common.sunlight.value=shadow.map?.texture
+      render(contact,ao)
+    }
     render(metering,visibility)
     let src=target
     for(const next of pyramid){
@@ -294,9 +311,9 @@ function createFilm(renderer){
 export function createPost(renderer){
   const supported=renderer.extensions.has('EXT_color_buffer_float')
   const film=supported?createFilm(renderer):null
-  function draw(scene,camera,quality,cinematic,night,axis,time){
+  function draw(scene,camera,quality,cinematic,night,axis,time,shadow,fields){
     const active=film&&cinematic&&quality!=='low'
-    if(active)film.draw(scene,camera,quality,night,axis,time)
+    if(active)film.draw(scene,camera,quality,night,axis,time,shadow,fields)
     else renderer.render(scene,camera)
     document.body.classList.toggle('film',!!active)
   }
