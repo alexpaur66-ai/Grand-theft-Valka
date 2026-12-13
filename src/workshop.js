@@ -61,6 +61,11 @@ function reflections(scene, group, {mesh,uniforms}) {
   }
 
   return function prepare(renderer,camera,quality,time,coupe) {
+    if(probe&&!renderer.properties.has(probe)){
+      // The canvas came back after a GPU reset. Its render targets did not.
+      probe=previousCar=null
+      shadow.needsUpdate=true
+    }
     const reflect=quality==='high'
     uniforms.reflectReady.value=reflect ? 1 : 0
     if(probe && previousCar===coupe && !reflect) return

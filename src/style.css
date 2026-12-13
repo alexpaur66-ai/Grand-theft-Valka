@@ -12,6 +12,11 @@ body{margin:0;overflow:hidden;user-select:none;background:var(--ink);color:#fff;
 #world,.vignette,#hud,#modal,#load,#sun,#grain{position:fixed;inset:0;width:100%;height:100%}
 #world{cursor:grab;outline:none}
 #world:active{cursor:grabbing}
+#gpuRecovery{max-width:min(450px,93vw);max-height:94vh;overscroll-behavior:contain;touch-action:pan-y;background:#131f24;border:1px solid #fbe8bd45;border-top:4px solid var(--accent);border-radius:9px;color:#faf6eb;padding:clamp(16px,4vw,32px)}
+#gpuRecovery::backdrop{background:#10171bee}
+#gpuRecovery h2{font:700 36px/1 var(--font);text-transform:uppercase;margin:10px 0 16px}
+#gpuRecovery p{line-height:1.45;margin:0 0 16px}
+#gpuRecovery button{width:100%;padding:14px}
 .vignette,#hud,#sun,#grain{pointer-events:none}
 .vignette{background:radial-gradient(ellipse at 50% 46%,transparent 53%,#23140930 89%,#130d0966 110%),linear-gradient(transparent 69%,#100c0a55)}
 #grain{opacity:.052;mix-blend-mode:overlay}

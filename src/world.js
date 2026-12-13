@@ -253,5 +253,12 @@ export function* assembleWorld(canvas) {
     source.subVectors(light.position,light.target.position).normalize()
     post.draw(room,lens,quality,cinematic,0,source,time,light.shadow,weather.fields)
   }
-  return {draw,exhibit,interior,advance,playback,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,setScale,coupe,scene,renderer}
+  function restoreDisplay(){
+    // Force a new still probe and shadow pass even on a frozen frame.
+    lastShadow=-Infinity
+    sun.shadow.needsUpdate=true
+    still.clear()
+    updateBuffer()
+  }
+  return {draw,exhibit,interior,advance,playback,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,setScale,restoreDisplay,coupe,scene,renderer}
 }

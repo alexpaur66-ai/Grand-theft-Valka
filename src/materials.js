@@ -138,7 +138,8 @@ function windowView(pane) {
     // Keep a frozen photo responsive to orbiting and changes in weather.
     // The game clock also jumps back when restarting a mission.
     const night=original.uniforms.night.value
-    if(t>=last && t-last<1/30 && night===lastNight && (t!==last||previousEye.equals(camera.position)))return
+    if(t>=last && t-last<1/30 && night===lastNight && (t!==last||previousEye.equals(camera.position)) &&
+        renderer.properties.has(target))return
     last=t
     lastNight=night
     previousEye.copy(camera.position)

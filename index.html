@@ -20,6 +20,13 @@
     <symbol id="pin" viewBox="0 0 32 32"><path d="M26 13c0 6-10 15-10 15S6 19 6 13a10 10 0 1 1 20 0Z"/><circle cx="16" cy="13" r="3"/></symbol>
   </svg>
   <canvas id="world" aria-label="Prague driving game. Drag to look around." tabindex="0"></canvas>
+  <dialog id="gpuRecovery" aria-labelledby="gpuHeading" aria-describedby="gpuAdvice">
+    <small>Prague Drive · Paused</small>
+    <h2 id="gpuHeading">Waiting for graphics</h2>
+    <p id="gpuAdvice">Your browser interrupted the 3D view. The game will stay paused until the picture returns.</p>
+    <p>If it stays blank, export your progress, reload and choose Low graphics with Q. You can import your file in Saves.</p>
+    <button class="primary" id="gpuBackup">Export save</button>
+  </dialog>
   <div id="sun"></div><canvas id="grain" width="480" height="320"></canvas>
   <div class="vignette"></div>
   <section id="title" hidden aria-label="Prague Drive main menu">

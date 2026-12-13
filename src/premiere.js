@@ -152,5 +152,5 @@ export function createPremiere({world,settings,barriers,build,finish}){
   document.addEventListener('visibilitychange',()=>{
     if(active&&document.hidden)pause(true)
   })
-  return {start,advance,draw,canReplay,update,reload}
+  return {start,advance,draw,canReplay,update,reload,hold:()=>pause(true)}
 }

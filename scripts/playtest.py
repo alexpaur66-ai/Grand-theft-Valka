@@ -772,12 +772,57 @@ def adaptive(page):
     print('Resolution steps, photo size and recovery passed.', before, first, second, flush=True)
 
 
+def recovery(page):
+    """Lose a real WebGL context in motion, back up a checkpoint and resume."""
+    key = page.keyboard.press
+    drive(page)
+    key('e')
+    tick(page)
+    hold(page, 'w', 1.4)
+    tick(page, draw=True)
+    before = text(page, '#objective')
+    page.evaluate("""() => {
+      const gl=document.querySelector('#world').getContext('webgl2')
+      window.gpuTest=gl.getExtension('WEBGL_lose_context')
+      gpuTest.loseContext()
+    }""")
+    page.wait_for_selector('#gpuRecovery[open]', state='visible')
+    for action in ('p', 'Escape', 'r', 'w'):
+        key(action)
+    tick(page, 75, 200)
+    assert page.is_visible('#gpuRecovery') and page.is_visible('#menu')
+    assert text(page, '#objective') == before
+    with page.expect_download() as dl:
+        click(page, '#gpuBackup')
+    assert json.loads(dl.value.path().read_bytes())['state']['progress.story']['stage'] == 'park'
+    page.evaluate('gpuTest.restoreContext()')
+    page.wait_for_selector('#gpuRecovery', state='hidden')
+    assert page.is_visible('#menu')
+    key('Escape')
+    tick(page, draw=True)
+    assert page.is_hidden('#menu')
+    assert abs(float(text(page, '#objective').split('·')[-1].split()[0]) -
+               float(before.split('·')[-1].split()[0])) <= 1
+    hold(page, 'w', 1.25)
+    tick(page, draw=True)
+    assert before != text(page, '#objective')
+    # A valid GL buffer must contain street pixels after restoration.
+    assert page.evaluate("""() => {
+      progress(1, 30, true)
+      const gl=document.querySelector('#world').getContext('webgl2')
+      const data=new Uint8Array(32*32*4)
+      gl.readPixels(512,280,32,32,gl.RGBA,gl.UNSIGNED_BYTE,data)
+      return new Set(data).size > 15
+    }""")
+    print('Graphics reset, frozen controls, emergency save, restored street and resume passed.', flush=True)
+
+
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', type=Path, default=DEFAULT, nargs='?')
     parser.add_argument('--chromium', default=shutil.which('chromium'))
     parser.add_argument('--case', choices=['all', 'kampa', 'direct', 'circuit', 'album', 'park', 'return',
-                        'duel', 'silver', 'saves', 'studio', 'family', 'adaptive', 'collection'], default='all')
+                        'duel', 'silver', 'saves', 'studio', 'family', 'adaptive', 'collection', 'recovery'], default='all')
     parser.add_argument('--screens', type=Path, help='Save the final frame of each case')
     args = parser.parse_args()
     if not args.file.is_file():
@@ -787,7 +832,7 @@ def run():
     cases = {'kampa': lambda p: story(p, True), 'direct': lambda p: story(p, False),
              'circuit': circuit, 'album': album, 'park': park, 'return': return_visit,
              'duel': duel, 'silver': silver, 'saves': saves, 'studio': studio, 'family': family,
-             'adaptive': adaptive, 'collection': collection}
+             'adaptive': adaptive, 'collection': collection, 'recovery': recovery}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium,
                                     args=['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])

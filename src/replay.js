@@ -156,5 +156,5 @@ export function createReplay({film,world,duel,settings,beforeRender,finish}){
   document.addEventListener('visibilitychange',()=>{
     if(active&&document.hidden)pause(true)
   })
-  return {advance,start,draw}
+  return {advance,start,draw,hold:()=>pause(true)}
 }

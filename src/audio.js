@@ -12,7 +12,7 @@ let ctx, motor, options = {}
 let stepDistance = 0, stepTime = 0, streetcar
 let traffic = [], lastSolids
 let theme = null, screeningPaused = false, inWorkshop = false
-let playerTimer
+let playerTimer, displayInterrupted = false
 
 // Decode while the player is walking to the projector. This has no voice,
 // never creates an audio context, and shares the title and radio recording.
@@ -27,7 +27,7 @@ export function prepareScreening() {
 // a pause the viewer requested. Queue resume even if suspension is pending.
 function syncClock() {
   if (!ctx || ctx.state === 'closed') return
-  const stop = document.hidden || screeningPaused
+  const stop = document.hidden || screeningPaused || displayInterrupted
   const operation = stop ? ctx.suspend() : ctx.resume()
   operation.catch(() => {})
 }
@@ -35,6 +35,11 @@ function syncClock() {
 export function pauseScreening(paused) {
   if (screeningPaused === !!paused) return
   screeningPaused = !!paused
+  syncClock()
+}
+
+export function interruptAudio(stopped) {
+  displayInterrupted = stopped
   syncClock()
 }
 

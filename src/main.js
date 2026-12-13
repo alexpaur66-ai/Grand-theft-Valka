@@ -1,4 +1,5 @@
 import { createGallery } from './gallery.js'
+import { displayRecovery } from './display-recovery.js'
 import { buildRaceDay } from './race-day.js'
 import { LapFilm } from './recording.js'
 import { createReplay } from './replay.js'
@@ -35,6 +36,7 @@ import { $, all, createHud, pressed } from './hud.js'
 import { save, read, lapRecord, paints, qualities, skies, preferences } from './storage.js'
 
 const canvas=$('#world')
+const display=displayRecovery(canvas)
 const settings=preferences()
 const {world,ready}=await startup(canvas,settings)
 const darkroom=createDarkroom(world,canvas)
@@ -734,6 +736,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&mode==='play')pause()
 })
 window.addEventListener('resize',()=>{
+  if(display.interrupted)return
   resolution.reset()
   if(paused.garage.active)paused.garage.resize()
   if(mode==='atlas')hud.map.draw('full',state())
@@ -840,6 +843,7 @@ function sceneFrame(dt){
   else if(settings.fx)hud.lighting(camera)
 }
 function frame(now){
+  if(display.interrupted)return requestAnimationFrame(frame)
   const dt=Math.max(0,Math.min(.25,(now-(previous??now))/1000))
   previous=now
   if(mode==='play'){
@@ -896,5 +900,18 @@ await stage('Opening shot',.96)
 // Apply a last-minute quality choice even while the opening shot was loading.
 if($('#quality').textContent!==settings.quality)applyPreferences()
 showTitle()
+display.watch(()=>{
+  if(mode==='play')holdMenu()
+  if(mode==='replay')replay.hold()
+  if(mode==='screening')premiere.hold()
+  if(mode==='photo')controls.setActive(false)
+},()=>{
+  previous=undefined
+  resolution.reset()
+  world.restoreDisplay()
+  if(mode==='photo')controls.setActive(true)
+  if(paused.garage.active)paused.garage.resize()
+  sceneFrame(0)
+})
 requestAnimationFrame(frame)
 ready()

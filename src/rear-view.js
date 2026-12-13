@@ -18,7 +18,7 @@ export function rearView(mount,glass,quarter){
       return
     }
     const interval=Math.abs(car.speed)>.37?.098:.17
-    if(time>=last&&time-last<interval&&lastWeather===weather)return
+    if(time>=last&&time-last<interval&&lastWeather===weather&&renderer.properties.has(target))return
     if(!target){
       target=new T.WebGLRenderTarget(384,128,{
         type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,
