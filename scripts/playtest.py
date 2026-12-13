@@ -234,11 +234,70 @@ def park(page):
     print('Drove to Kampa, entered through the north gate and photographed the pavilion', flush=True)
 
 
+def return_visit(page):
+    # Save the first view and a non-default configuration, then reload the
+    # same URL. Check the visible state before changing modes again.
+    key = page.keyboard.press
+    key('p')
+    click(page, '#sound')
+    click(page, '#quality')
+    assert text(page, '#quality') == 'Medium'
+    click(page, '#quality')
+    click(page, '#paints button:nth-child(4)')
+    click(page, '[data-mode=free]')
+    key('t')
+    tick(page)
+    key('m')
+    click(page, '#destinations button:first-child')
+    tick(page)
+    key('h')
+    tick(page, draw=True)
+    key('Enter')
+    tick(page)
+    assert '1 / 5' in text(page, '#counter')
+
+    page.reload(wait_until='load')
+    page.evaluate('document.fonts.ready')
+    tick(page, 1, 1000 / 60, True)
+    key('p')
+    assert text(page, '#quality') == 'Low'
+    assert text(page, '#finishName') == 'Lagoon'
+    assert page.get_attribute('#sound', 'aria-pressed') == 'false'
+    assert page.get_attribute('body', 'data-weather') == '1'
+    click(page, '[data-mode=free]')
+    tick(page)
+    key('m')
+    assert '1 / 5' in text(page, '#assignment')
+    assert page.is_visible('#printAlbum')
+    key('m')
+
+    # Miss the deadline on purpose. The retry should start at the shop
+    # with a fresh timer that only begins after collecting the prints.
+    choose(page, 'run')
+    hold(page, 'w', 6.3)
+    hold(page, 'a', 1.5)
+    tick(page)
+    assert 'Collect prints' in text(page, '#action b')
+    key('e')
+    tick(page)
+    assert page.is_visible('#clock')
+    tick(page, 155, 200)
+    assert text(page, '#result h2') == 'Café closed'
+    click(page, '#primary')
+    tick(page)
+    assert page.is_hidden('#clock')
+    assert 'Collect prints' in text(page, '#action b')
+    key('e')
+    tick(page, draw=True)
+    assert page.is_visible('#clock') and text(page, '#clock b').startswith('29.')
+    print('Reload restored the album and settings. Retry reset the café countdown.', flush=True)
+
+
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', type=Path, default=DEFAULT, nargs='?')
     parser.add_argument('--chromium', default=shutil.which('chromium'))
-    parser.add_argument('--case', choices=['all', 'kampa', 'direct', 'circuit', 'album', 'park'], default='all')
+    parser.add_argument('--case', choices=['all', 'kampa', 'direct', 'circuit', 'album', 'park', 'return'], default='all')
     parser.add_argument('--screens', type=Path, help='Save the final frame of each case')
     args = parser.parse_args()
     if not args.file.is_file():
@@ -246,7 +305,7 @@ def run():
     if args.screens:
         args.screens.mkdir(parents=True, exist_ok=True)
     cases = {'kampa': lambda p: story(p, True), 'direct': lambda p: story(p, False),
-             'circuit': circuit, 'album': album, 'park': park}
+             'circuit': circuit, 'album': album, 'park': park, 'return': return_visit}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium,
                                     args=['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])

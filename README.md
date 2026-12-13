@@ -74,7 +74,7 @@ python -m playwright install chromium
 python scripts/playtest.py --screens /tmp/valka-checks
 ```
 
-The script serves only the single HTML file inside the browser test. It uses keyboard inputs and visible UI cues for the two story routes, the circuit, the album and the Kampa walk. Use `--case kampa`, `direct`, `circuit`, `album` or `park` to repeat one path. The test clock advances deterministically and skips intermediate WebGL draw calls. Judge frame pacing and steering feel in real time on the intended hardware.
+The script serves only the single HTML file inside the browser test. It uses keyboard inputs and visible UI cues for the two story routes, the circuit, the album and the Kampa walk. The return visit checks that preferences and photos survive a reload and that a missed delivery can be retried from Fotografie. Use `--case kampa`, `direct`, `circuit`, `album`, `park` or `return` to repeat one path. The test clock advances deterministically and skips intermediate WebGL draw calls. Judge frame pacing and steering feel in real time on the intended hardware.
 
 ## Where to build next
 
