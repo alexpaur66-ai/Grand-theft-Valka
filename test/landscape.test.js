@@ -81,7 +81,7 @@ test('the launch, wake and reflections stay aligned through both bridges and the
   const advance=buildRiver(scene)
   const ferry=scene.getObjectByName('River launch')
   const surface=scene.getObjectByName('Vltava · currents and reflections')
-  const {boat,night,clock}=surface.material.uniforms
+  const {boat,heading,night,clock}=surface.material.uniforms
   assert.equal(surface.position.y,level)
   camera.position.set(bank-1,2,47)
   camera.lookAt(quay,1,47)
@@ -94,6 +94,12 @@ test('the launch, wake and reflections stay aligned through both bridges and the
     assert.equal(boat.value.x,ferry.position.x)
     assert.equal(boat.value.y,ferry.position.z)
     assert.equal(boat.value.z,ferry.rotation.y)
+    // In the wave shader the forward vector must land on the centreline
+    // of the propeller wash, even as the launch changes course.
+    const forwardX=Math.sin(ferry.rotation.y),forwardZ=Math.cos(ferry.rotation.y)
+    const [a,b,c,d]=heading.value
+    assert.ok(Math.abs(a*forwardX+c*forwardZ)<1e-6)
+    assert.ok(Math.abs(b*forwardX+d*forwardZ-1)<1e-6)
     assert.ok(ferry.position.x>bank&&ferry.position.x<quay)
     assert.ok(Math.abs(ferry.position.y-level)<.061)
     if(previous!==null&&previous>ferry.position.z) {
@@ -103,4 +109,33 @@ test('the launch, wake and reflections stay aligned through both bridges and the
     previous=ferry.position.z
   }
   assert.ok(wraps>=2)
+})
+
+test('the embankment keeps nearby lamps, culls behind the viewer and restores a photo after turning',t=>{
+  paintSurface(t)
+  const scene=new Scene(),camera=new PerspectiveCamera(43,16/9,.065,430)
+  const advance=buildRiver(scene)
+  const rail=scene.getObjectByName('Riverfront · ironwork and candelabra')
+  const {geometry}=rail
+  const all=geometry.index.count
+  function view(x,z,target) {
+    camera.position.set(x,1.84,z)
+    camera.lookAt(target,1.84,z)
+    advance(1,1,camera,'high')
+    return geometry.index.array.slice(0,Math.min(all,geometry.drawRange.count))
+  }
+  // This post is at the first bridge tripod, beside the camera.
+  const close=view(bank-1.1,-37.4,quay)
+  const positions=geometry.attributes.position
+  assert.ok(rail.visible&&close.length>0&&close.length<all*.2)
+  assert.ok(close.some(i=>Math.abs(positions.getZ(i)+38)<.3&&positions.getY(i)>1.05))
+  view(bank-100,-37.4,0)
+  assert.equal(rail.visible,false)
+  camera.fov=65
+  camera.updateProjectionMatrix()
+  const wide=view(bank-202,51,quay)
+  assert.ok(rail.visible&&wide.length>all*.9)
+  camera.fov=43
+  camera.updateProjectionMatrix()
+  assert.deepEqual(view(bank-1.1,-37.4,quay),close)
 })

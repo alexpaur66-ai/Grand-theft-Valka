@@ -1,8 +1,15 @@
 import * as T from 'three'
+import { finishElevation, frontageDetails } from './quay-detail.js'
+import { randomLandscape } from './landscape.js'
 
 // Cross sections of the Vltava used by the masonry, water and moving launch.
 export const bank=220.4, quay=308, level=-3.8
 export const first=-220, last=350
+export const bridgeGate={x:313,z:-112,y:26.8,w:10}
+export const moorings=[
+  {pier:-20,z:-6.94,hull:0x923827,cover:0x294148},
+  {pier:154,z:149.31,hull:0x193c3a,cover:0xaa8852}
+]
 const frontage=quay+8.8
 const range=last-first
 const split=(first+last)/2
@@ -25,10 +32,10 @@ export function map(ctx,repeat=false) {
 // Indexed strips for the walls, arches, roof planes and hull.
 export function panels() {
   const vertices=[], uv=[], indices=[]
-  function quad(a,b,c,d,u0=0,u1=1,v0=0,v1=1,nextV=v0) {
+  function quad(a,b,c,d,u0=0,u1=1,v0=0,v1=1,nextV=v0,endV=v1) {
     const i=vertices.length/3
     vertices.push(...a,...b,...c,...d)
-    uv.push(u0,v0, u1,nextV, u1,v1, u0,v1)
+    uv.push(u0,v0, u1,nextV, u1,endV, u0,v1)
     indices.push(i,i+1,i+2,i,i+2,i+3)
   }
   function finish(group,options,name) {
@@ -51,6 +58,7 @@ export function panels() {
 // in metres, with each floor, shop and roof aligned to the actual 3D parcel.
 function elevation(p,lights,rand,house) {
   const {z,w,h,floors,color,n,index}=house
+  const interiors=randomLandscape(index*353+6347)
   const dark=index%4===0
   const trim=dark?'#d2b58d':'#f3e5c4'
   const lintel=dark?'#9a7359':'#ab886e'
@@ -114,7 +122,8 @@ function elevation(p,lights,rand,house) {
         }
       } else {
         const drape=.067+rand()*.296
-        if(rand()<.68){
+        const curtains=rand()<.68
+        if(curtains){
           rect('#978167',u-half,top,drape,2*r)
           rect('#a1927f',u+half-drape,top,drape,2*r)
         }
@@ -122,10 +131,28 @@ function elevation(p,lights,rand,house) {
         // unused alpha of the opaque wall, masked later by the mullions.
         if(lit){
           const power=.36+.51*rand()
+          const room=p.createLinearGradient(0,top,0,y+r)
+          const shade=amount=>'rgba(0,0,0,'+(power*amount)+')'
+          room.addColorStop(0,shade(.41))
+          room.addColorStop(.193+interiors()*.363,shade(1))
+          room.addColorStop(.73,shade(.676))
+          room.addColorStop(1,shade(.297))
           p.globalCompositeOperation='destination-out'
-          rect('rgba(0,0,0,'+power+')',u-half+.04,top+.027,2*half-.08,2*r-.047)
+          rect(room,u-half+.04,top+.027,2*half-.08,2*r-.047)
           p.globalCompositeOperation='source-over'
-          lights.fillStyle='rgb('+Math.round(power*254)+' 0 0)'
+          if(curtains){
+            rect('#564139a0',u-half,top,drape,2*r)
+            rect('#70523d75',u+half-drape,top,drape,2*r)
+          }
+          if(ground||interiors()<.37) {
+            const offset=ground?.31:0
+            rect('#26180fd8',u-half,y+.403+offset,2*half,r-.407-offset)
+            for(let i=0;i<5;i++){
+              const height=interiors()*.527
+              rect('#422e21db',u-.56+.225*i,y+.423+offset-height,.14,height)
+            }
+          }
+          lights.fillStyle='rgb('+Math.round(power*188)+' 0 0)'
           lights.fillRect(u-half,-y-r,2*half,2*r)
         }
       }
@@ -133,6 +160,14 @@ function elevation(p,lights,rand,house) {
       rect(wood,u-half,top+.619,2*half,.092)
       rect(trim,u-.03,top+.075,.036,2*r-.06)
       rect('#d6b484',u-half,top+.614,2*half,.048)
+      if(ground)rect(wood,u-half,y+.006,2*half,.091)
+      if(!ground&&index%4===2&&(k+j)%3===1) {
+        for(const s of [-1,1]){
+          const left=u+s*(edge+.165)-.192
+          rect('#28433c',left,top,.384,2*r)
+          for(let l=0;l<9;l++)rect('#576756',left,top+.074+l*.242,.376,.071)
+        }
+      }
       if(j===1&&index%3!==2){
         rect(lintel,u-edge-.128,top-.253,2*edge+.256,.202)
         rect(trim,u-edge-.173,top-.279,2*edge+.346,.12)
@@ -149,6 +184,13 @@ function elevation(p,lights,rand,house) {
         rect(trim,u-edge-.113,y+1.14,2*edge+.226,.158)
         for(let l=0;l<=8;l++)rect('#322c29',u-edge+l*.25*edge,y+.39,.079,.67)
         rect('#362a21',u-edge-.067,y+.287,2*edge+.134,.109)
+        if(index%4&&k%3===1){
+          rect('#8e4026',u-edge*.57,y+.02,1.14*edge,.23)
+          for(let i=0;i<20;i++) {
+            const x=u+edge*(interiors()-.5)*1.19
+            rect(i%4?'#364824':'#a52221',x,y+.13-interiors()*.363,.17,.174)
+          }
+        }
       }
     }
   }
@@ -156,6 +198,7 @@ function elevation(p,lights,rand,house) {
     rect('#4a291b7c',z+i*.47,-h+.216,.255,.251)
     rect(trim,z+i*.47,-h+.154,.228,.201)
   }
+  finishElevation(p,house)
 }
 
 // The continental shelf of roofs and windows that is visible in the waves.
@@ -166,41 +209,111 @@ function reflectedTown(front,houses,lights) {
   ctx.translate(0,256)
   ctx.scale(2048/range,-256/75)
   ctx.translate(-first,-level)
-  for(const {z,w,back,color} of houses) {
+  for(const {z,w,back,color,pitch,rearColor} of houses) {
     ctx.fillStyle=color
     ctx.fillRect(z,0,w,back)
-    ctx.fillStyle='#76472f'
-    ctx.fillRect(z,back,w,4.38)
+    ctx.fillStyle='#'+rearColor.toString(16)
+    ctx.fillRect(z,back,w,pitch-back)
     ctx.fillStyle='#534a42'
     for(let k=0;k<w-2;k+=3.56)ctx.fillRect(z+k+.76,back-10.72,1.41,9.731)
   }
-  for(const [z,y,r] of [[-112,26.8,10],[34,42,9.25],[50,42,9.25],[188,34,8.36]]){
-    ctx.fillStyle='#b89d7d'
+  // Lamp levels live in the red plane until the atlas is packed. Keep
+  // both the lit bays of the belfries and the dark, projecting roof caps.
+  function belfry(z,y,r,foot) {
+    ctx.fillStyle='#aa8d71'
     ctx.fillRect(z-r*.475,0,r*.95,y)
-    ctx.fillStyle='#2e3031'
-    ctx.beginPath()
-    ctx.moveTo(z-r*.541,y)
-    ctx.lineTo(z,y+r*2.56)
-    ctx.lineTo(z+r*.541,y)
-    ctx.fill()
-    for(const s of [-1,1])ctx.fillRect(z+s*2-.82,y-9.17,1.31,7.63)
-  }
-  for(const {z,w,h,ridge,tree} of houses){
-    ctx.fillStyle='#a35636'
-    ctx.fillRect(z,h,w,ridge-h)
-    if(tree){
-      ctx.fillStyle='#4b552f'
-      ctx.fillRect(z+w*.5-3.24,2.1,6.43,7.471)
+    const wash=lights.createLinearGradient(z,foot,z,y+r*2.46)
+    wash.addColorStop(0,'#260000')
+    wash.addColorStop(.319,'#5a0000')
+    wash.addColorStop(.54,'#1f0000')
+    wash.addColorStop(1,'#050000')
+    lights.fillStyle=wash
+    lights.fillRect(z-r*.48,foot,r*.96,y-foot)
+    for(const p of [ctx,lights]){
+      if(p===ctx)p.fillStyle='#34383a'
+      p.beginPath()
+      p.moveTo(z-r*.541,y)
+      p.lineTo(z,y+r*2.52)
+      p.lineTo(z+r*.541,y)
+      p.fill()
     }
+    for(const s of [-1,1]){
+      const x=z+s*r*.19
+      ctx.fillStyle='#534438'
+      ctx.fillRect(x-1.21,y-14.82,2.42,12.68)
+      lights.fillStyle='#180000'
+      lights.fillRect(x-1.06,y-14.48,2.12,12.28)
+      for(const k of [y-14.48,y-7.51]) {
+        lights.fillStyle='#b00000'
+        lights.fillRect(x-1.24,k,.34,5.39)
+        lights.fillRect(x+.91,k,.34,5.39)
+      }
+    }
+  }
+  for(const [z,y,r] of [[34,42,9.25],[50,42,9.25],[188,34,8.36]])belfry(z,y,r,21)
+  lights.fillStyle='#640000'
+  lights.fillRect(37.35,20,9.29,13.02)
+  ctx.fillStyle='#bb9672'
+  ctx.fillRect(37.35,20,9.29,13.02)
+  for(const {z,w,h,ridge,roofColor} of houses){
+    ctx.fillStyle='#'+roofColor.toString(16)
+    ctx.fillRect(z,h,w,ridge-h)
+    lights.fillStyle='#080000'
+    lights.fillRect(z,h,w,ridge-h)
   }
   ctx.save()
   ctx.scale(1,-1)
-  for(let i=0;i<2;i++)ctx.drawImage(front.canvas,0,i*256,4096,256,first+i*range*.5,-wallHeight,range*.5,wallHeight)
+  // Copy only the exposed floors. The unused space above the roofs in the
+  // source now stores the bridge passage, striped awnings and gable carvings.
+  for(const {z,w,h} of houses) {
+    const row=z<split?0:1
+    const u=(z-(row?split:first))*8192/range, height=h*256/wallHeight
+    ctx.drawImage(front.canvas,u,(row+1)*256-height,w*8192/range,height,z,-h,w,h)
+  }
   ctx.restore()
+  belfry(bridgeGate.z,bridgeGate.y,bridgeGate.w,0)
+  ctx.fillStyle='#2a2019'
+  ctx.fillRect(bridgeGate.z-2.74,1.98,5.48,10.76)
+  lights.fillStyle='#0b0000'
+  lights.fillRect(bridgeGate.z-2.74,1.98,5.48,10.76)
+  lights.fillStyle='#e20000'
+  lights.fillRect(bridgeGate.z-1.61,17.16,3.22,3.22)
+  for(const {z,w,tree} of houses)if(tree) {
+    const mid=z+w*.5
+    // Planted trees obscure both the glass and the lamps behind them.
+    for(const p of [ctx,lights]) {
+      p.fillStyle=p===ctx?'#383b23':'#040000'
+      p.fillRect(mid-.29,0,.58,8.4)
+      p.beginPath()
+      p.ellipse(mid,8.82,3.08,3.741,0,0,Math.PI*2)
+      p.fill()
+    }
+  }
   ctx.fillStyle='#534940'
   ctx.fillRect(first,level,range,4.22)
   ctx.fillStyle='#dad1b6'
   ctx.fillRect(first,.29,range,.31)
+  for(let z=first;z<last;z+=15) {
+    ctx.fillStyle='#918164'
+    ctx.fillRect(z-.74,level,1.48,4.76)
+    ctx.fillStyle='#272c2a'
+    ctx.fillRect(z-.113,1,.226,3.37)
+    const spill=lights.createRadialGradient(z,.49,.7,z,.49,4.54)
+    spill.addColorStop(0,'#2b0000')
+    spill.addColorStop(1,'#20000000')
+    lights.fillStyle=spill
+    lights.fillRect(z-4.52,level,9.04,4.47)
+  }
+  for(const {z,hull,cover} of moorings) {
+    ctx.fillStyle='#'+hull.toString(16)
+    ctx.fillRect(z-3.36,level,6.72,.661)
+    ctx.fillStyle='#d2bb9c'
+    ctx.fillRect(z-3.36,level+.567,6.72,.116)
+    ctx.fillStyle='#'+cover.toString(16)
+    ctx.fillRect(z-2.19,level+.657,2.36,.676)
+    lights.fillStyle='#010000'
+    lights.fillRect(z-3.36,level,6.72,1.23)
+  }
   const pixels=ctx.getImageData(0,0,2048,256).data
   const radiance=lights.getImageData(0,0,2048,256).data
   for(let i=0;i<pixels.length;i+=4) {
@@ -235,30 +348,71 @@ function windowMaterial(front,twilight) {
 function roofTile(rand) {
   const tile=paint(256,192)
   for(let i=0;i<24;i++)for(let j=0;j<32;j++){
-    tile.fillStyle=rand()<.52?'#ffe9dc':'#fff9e6'
+    tile.fillStyle=rand()<.52?'#f6e8dd':'#fff9f0'
     tile.fillRect(j*8,i*8,8,8)
-    tile.fillStyle='#4b2c293a'
-    tile.fillRect(j*8,i*8,2,8)
-    tile.fillRect(j*8,i*8,8,1)
+    tile.fillStyle='#231d1a59'
+    tile.fillRect(j*8,i*8,1.78,8)
+    tile.fillRect(j*8,i*8,8,1.24)
+    tile.fillStyle='#ffffff9d'
+    tile.fillRect(j*8+2.36,i*8+2,.78,5.9)
   }
   return map(tile,true)
+}
+
+function makeRoofs() {
+  const mesh=panels(),tone=new T.Color(),colors=[]
+  function slope(paint,a,b,c,d,repeat) {
+    mesh.quad(a,b,c,d,0,repeat)
+    tone.setHex(paint)
+    for(const f of [.731,.849,.996,.879]){
+      colors.push(Math.round(255*f*tone.r),Math.round(255*f*tone.g),Math.round(255*f*tone.b))
+    }
+  }
+  function top({z,w,index,h,back,ridge,pitch,roofColor,rearColor},far=false) {
+    const x=far?350:frontage
+    const tile=far?rearColor:roofColor
+    const y=far?back:h,peak=far?pitch:ridge
+    const knee=!far&&index%6===2
+    const hip=far?Math.min(4.12,.22*w):index%4===1?Math.min(2.47,.15*w):0
+    const eave=[x-.42,y,0],join=[x+1.09,y+.72*(peak-y),0]
+    const crown=[x+(far?7:4),peak,hip],rear=[x+(far?16.5:9),y,0]
+    const point=([px,y,step],side)=>[px,y,z+(side?w-step:step)]
+    function face(a,b) {
+      slope(tile,point(a,0),point(a,1),point(b,1),point(b,0),w/8)
+    }
+    if(knee)face(eave,join)
+    face(knee?join:eave,crown)
+    face(crown,rear)
+    for(const s of [0,1]){
+      slope(hip?tile:0xbda186,point(eave,s),point(knee?join:crown,s),point(crown,s),point(rear,s),.96)
+    }
+  }
+  function finish(group,rand) {
+    const sheet=mesh.finish(group,{vertexColors:true,map:roofTile(rand)},'Riverfront · tiled roofs')
+    sheet.geometry.setAttribute('color',new T.Uint8BufferAttribute(colors,3,true))
+  }
+  return {top,finish}
 }
 
 // A narrow row of house fronts with a second layer climbing the distant hill.
 export function townhouses(group,parts,rand,twilight) {
   const {box}=parts
   const trees=[],houses=[]
-  const facade=panels(),roof=panels()
+  const facade=panels(),roof=makeRoofs()
+  const roofs=[0xb4522b,0x9d3c24,0x55645f,0xbb4e27,0x913023,0xc86138]
+  const chimneys=randomLandscape(13447)
+  let gate=bridgeGate
   const front=paint(4096,512)
   const lights=paint(2048,256)
   lights.translate(0,256)
   lights.scale(2048/range,-256/75)
   lights.translate(-first,-level)
-  const palette=['#d3a282','#c4c49e','#efdbb8','#e6bd77','#d59979','#eee0cd','#d8b179','#b3bab9','#d5cab2','#ead5c2']
+  const palette=['#d08a66','#a5b5a0','#f1dfbd','#e6b672','#c98268','#eee0cd','#d8b179','#99b0b6','#d5cab2','#ead5c2']
   const stone=0xb69c80, cream=0xe6cfb0, dark=0x3f4444
   const x=frontage
   for(let row=0;row<2;row++) {
     const start=row===0 ? first : split, end=start+range*.5
+    const placement={x,u:z=>2*(z-start)/range,v:y=>(1-row)*.5+y/(2*wallHeight)}
     front.save()
     front.translate(0,(row+1)*256)
     front.scale(4096/(range*.5),256/wallHeight)
@@ -274,52 +428,45 @@ export function townhouses(group,parts,rand,twilight) {
       const ridge=h+3+rand()*2.2
       const back=17+4.4*Math.cos((mid+49)*.043)+rand()*11
       const tree=index%4!==1&&Math.abs(mid+112)>9
-      const house={index,z,w,h,color,floors,n,ridge,back,tree}
+      const roofColor=roofs[index%roofs.length],rearColor=roofs[(index+3)%roofs.length]
+      const house={index,z,w,h,color,floors,n,ridge,back,tree,roofColor,rearColor}
       houses.push(house)
       elevation(front,lights,rand,house)
+      const {gable,hasGate}=frontageDetails(front,facade,house,placement,gate)
+      if(hasGate)gate=null
       const a=2*(z-start)/range,b=2*(z+w-start)/range
       const v0=(1-row)*.5,v1=v0+h/(2*wallHeight)
       facade.quad([x,0,z],[x,0,z+w],[x,h,z+w],[x,h,z],a,b,v0,v1)
       box(cream,x,h-.14,mid,.76,.44,w)
       box(cream,x,3.74,mid,.58,.21,w)
       box(0x87664d,x,h-.48,mid,.36,.25,w)
-      if(index%3)box(index%2?0x85352c:0x33564c,x-.583,3.16,mid,1.74,.242,w*.77,0,0,.3)
       box(cream,x,h*.5,z+.1,.44,h,.47)
       box(stone,x+4.48,h*.5,mid,8.29,h,w)
-      roof.quad([x-.42,h,z],[x-.42,h,z+w],[x+4,ridge,z+w],[x+4,ridge,z],0,w/8)
-      roof.quad([x+4,ridge,z],[x+4,ridge,z+w],[x+9,h,z+w],[x+9,h,z],0,w/8)
-      if(index%3===0) {
-        const g=3.15,y=h+2.189
-        box(cream,x-.104,h+.928,mid,.366,1.91,g*2)
-        box(stone,x-.312,h+.862,mid,.184,1.436,g*1.854)
-        box(dark,x-.443,h+.922,mid,.131,1.132,1.442)
-        for(const s of [-1,1]) {
-          box(cream,x-.19,y,mid+1.619*s,.74,.43,3.61,s*.387)
-          box(0x8c4a32,x+.396,y+.187,mid+1.634*s,1.87,.142,3.83,s*.387)
-        }
-      }
+      roof.top(house)
       for(const s of [-1,1]) {
-        const u=mid+s*w*.343
-        box(stone,x+4,ridge+.66,u,.744,2.66,.86)
-        box(cream,x+4,ridge+2.056,u,.91,.232,1.02)
-        const v=mid+s*w*(index%3?.186:.312)
+        const u=mid+s*w*(.24+chimneys()*.174)
+        const stack=1.08+chimneys()*1.65
+        box(stone,x+4,ridge+(stack-.93)/2,u,.744,stack+.93,.86)
+        box(cream,x+4,ridge+stack,u,.91,.232,1.02)
+        box(dark,x+4,ridge+stack+.29,u,.411,.397,.487)
+        const v=mid+s*Math.max(w*(index%3?.184:.313),gable+1.04)
         box(cream,x+.95,h+.917,v,1.7,1.82,1.51)
         box(dark,x+.042,h+1.05,v,.11,.866,.773)
-        box(0x743627,x+.79,h+1.881,v,2.1,.195,1.81)
+        box(roofColor,x+.79,h+1.881,v,2.1,.195,1.81)
       }
       facade.quad([350,back-h,z],[350,back-h,z+w],[350,back,z+w],[350,back,z],a,b,v0,v1)
       box(0xcebba8,358.3,back/2,mid,16,back,w)
-      const pitch=back+3.46+rand()*3.92
-      roof.quad([349.74,back,z],[349.74,back,z+w],[357,pitch,z+w],[357,pitch,z],0,w/8)
-      box(0x9e5337,361.6,back+1.05,mid,9.24,2.31,w)
-      box(0x64473b,353.43,back+1.84,mid,.66,4.52,.88)
-      box(0xbd6337,359.51,(pitch+back)/2,mid,5.08,pitch-back,w-.21)
+      house.pitch=back+3.46+rand()*3.92
+      roof.top(house,true)
+      const flue=mid+.26*w*Math.sin(index*4.21),base=back+.551*(house.pitch-back)
+      box(0x8f664a,353.67,base+.36,flue,.721,2.41,.88)
+      box(0xd9be99,353.67,base+1.57,flue,.836,.214,1.12)
       if(tree)trees.push({x:quay+3.45,z:mid})
       z+=w
     }
     front.restore()
   }
   facade.finish(group,windowMaterial(front,twilight),'Riverfront · apartments and shop windows')
-  roof.finish(group,{color:0xb74c2d,map:roofTile(rand)},'Riverfront · tiled roofs')
+  roof.finish(group,rand)
   return {trees,panorama:reflectedTown(front,houses,lights)}
 }

@@ -1,31 +1,64 @@
 import * as T from 'three'
 import { buildAvenueTrees } from './park.js'
-import { Batch, patinaMap } from './landscape.js'
-import { townhouses, panels, paint, map, bank, quay, level, first, last } from './quay.js'
+import { Batch, landscapeIndexStream, patinaMap, randomLandscape } from './landscape.js'
+import { townhouses, panels, paint, map, bank, quay, level, first, last, bridgeGate, moorings } from './quay.js'
 import { churchPanels } from './skyline.js'
 import { buildRidgeline } from './backdrop.js'
 import { buildVltavaWater } from './vltava-water.js'
 
 const iron=0x243638, brass=0xd4a445, stone=0xc3ac8f, cream=0xeee0bf
-const slate=0x36434c
+const slate=0x36434c,spireRoof=0x34414b,pierStone=0x9c9081
 const opal=0xfff7d6, cabin=0x52636c
+const cube=new T.BoxGeometry()
+
+// Every playable camera and its wet-road reflection stay on the near
+// bank. The east-facing backs on the opposite bank are always hidden.
+function riverward() {
+  const geo=new T.BufferGeometry()
+  const keep=[]
+  for(let i=0;i<cube.attributes.normal.count;i++)if(cube.attributes.normal.getX(i)<.5)keep.push(i)
+  for(const [name,src] of Object.entries(cube.attributes)) {
+    const dst=new T.BufferAttribute(new Float32Array(keep.length*src.itemSize),src.itemSize)
+    for(let j=0;j<keep.length;j++)dst.copyAt(j,src,keep[j])
+    geo.setAttribute(name,dst)
+  }
+  geo.setIndex(Array.from(cube.index.array,index=>keep.indexOf(index)).filter(i=>i!==-1))
+  return geo
+}
+const quayBlock=riverward()
 
 // One finish per bank. Materials are selected per casting, including the
 // street lamps, brass highlights, cabin glazing and the belfry floodlights.
-function riverFinish(twilight) {
+function riverFinish(twilight,clock) {
   const surface=new T.MeshLambertMaterial({vertexColors:true})
   surface.onBeforeCompile=shader=>{
     shader.uniforms.uTwilight=twilight
+    shader.uniforms.uRiverClock=clock
     shader.uniforms.uPatina={value:patinaMap()}
     shader.vertexShader=`
       attribute float detail;
+      uniform float uTwilight,uRiverClock;
       varying vec3 vSurface, vPoint;
     `+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      vPoint=(modelMatrix*vec4(position,1.)).xyz;
-      vSurface=vec3(abs(normal.x)>.7?position.z:position.x,abs(normal.y)>.7?position.z:position.y,detail);`)
+      if(detail==7.) {
+        transformed.y+=.043*sin(uRiverClock*1.38+position.z*.21);
+      } else if(detail>=8.) {
+        // Each group strolls to the end of the span, slows, and returns.
+        // Its members share the same pace with independent footfalls.
+        float guest=floor((detail-8.)*.5);
+        float party=floor(guest/3.);
+        float phase=uRiverClock*(.041+.003*mod(party,3.))+party*2.399;
+        float walk=28.11*sin(phase);
+        transformed.x+=walk;
+        transformed.y+=.036*sin(walk*8.63+guest*2.28);
+        if(mod(detail,2.)>.5 && uTwilight<.8)transformed=vec3(0.,-100.,0.);
+      }
+      vPoint=(modelMatrix*vec4(transformed,1.)).xyz;
+      vSurface=vec3(abs(normal.x)>.7?position.z:position.x,abs(normal.y)>.7?position.z:position.y,detail);
+      if(detail==5.)vSurface.xy=uv*vec2(8.,1.);`)
     shader.fragmentShader=`
-      uniform float uTwilight;
+      uniform float uTwilight,uRiverClock;
       uniform sampler2D uPatina;
       varying vec3 vSurface, vPoint;
     `+shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -39,17 +72,24 @@ function riverFinish(twilight) {
       } else if(type>1.5 && type<2.5) {
         float pane=(vSurface.x+4.5)/1.18;
         float seat=floor(pane);
-        float offset=fract(pane)-.5-.16*sin(seat*3.59);
+        float offset=fract(pane)-.5-.127*sin(seat*3.59);
         float altitude=vSurface.y-.113*cos(4.21*seat);
-        float head=length(vec2(offset*1.27,altitude-1.812))-.137;
-        float shoulders=length(vec2(offset,altitude-1.45))-.29;
-        float person=(1.-smoothstep(-.032,.032,min(head,shoulders)))*step(-.47,cos(seat*1.84));
+        float look=.037*sin(uRiverClock*.784+seat*3.6)+.026*cos(seat);
+        float head=length(vec2((offset+look)*1.26,(altitude-1.824)*.936))-.147;
+        float collar=length(vec2((offset+.6*look)*1.16,(altitude-1.653)*.765))-.104;
+        float shoulders=length(vec2(offset*.908,(altitude-1.412)*1.166))-.27;
+        float outline=min(min(head,shoulders),collar);
+        float person=(1.-smoothstep(-.031,.032,outline))*step(-.47,cos(seat*1.84));
         float glare=pow(1.-smoothstep(.0,.24,abs(fract(pane)+.41*(vSurface.y-1.99)-.28-.36*sin(seat*.88+vPoint.x*.17))),2.);
         float shade=.29+.55*smoothstep(1.47,2.14,vSurface.y);
         float blind=.8+.2*sin(vSurface.x*11.+2.);
         outgoingLight*=vec3(.39,.73,.92)*shade;
-        outgoingLight+=vec3(1.28,.732,.31)*night*blind;
-        outgoingLight*=1.-person*.83;
+        float lamp=1.-smoothstep(.016,.56,length(vec2((fract(pane)-.5)*.89,vSurface.y-2.091)));
+        outgoingLight+=vec3(1.28,.732,.31)*night*blind*(.79+.69*lamp);
+        vec3 face=vec3(.117,.048,.021)*(.53+night*.63);
+        vec3 coat=mix(vec3(.027,.049,.064),vec3(.108,.036,.021),.47+.4*cos(seat*3.38));
+        vec3 sitter=mix(face,coat,smoothstep(-.013,.023,head-shoulders));
+        outgoingLight=mix(outgoingLight,sitter+outgoingLight*.084,person);
         outgoingLight+=vec3(.166,.273,.346)*(.034+.26*glare)*(1.-night*.78);
       } else if(type>2.5 && type<3.5) {
         float brass=.28+.38*night;
@@ -60,6 +100,23 @@ function riverFinish(twilight) {
         float water=1.-smoothstep(-3.87,-2.61,y);
         outgoingLight*=1.-water*.54;
         outgoingLight+=diffuseColor.rgb*vec3(1.,.526,.17)*night*(.23+beam*1.04);
+      } else if(type>4.5&&type<5.5) {
+        // Lead ribs follow each facet of the steep slate tower roofs.
+        float rise=clamp(vSurface.y,0.,1.);
+        float seam=1.-smoothstep(.01,.081,abs(fract(vSurface.x+.5)-.5));
+        seam*=1.-smoothstep(.812,.991,rise);
+        float facing=.49+.51*fract(floor(vSurface.x)*.361);
+        float wash=(1.08-.89*rise)*facing;
+        outgoingLight*=.6+facing*.72;
+        outgoingLight+=mix(vec3(.173,.114,.071),vec3(.049,.091,.126),rise)*night*wash;
+        outgoingLight+=vec3(.144,.148,.111)*seam*(.22+night*.51);
+        outgoingLight*=.97+dot(wear,vec3(.29,.23,.19));
+      } else if(type>5.5&&type<6.5) {
+        float spill=smoothstep(-4.,1.3,y);
+        outgoingLight*=.51+.43*spill;
+        outgoingLight+=vec3(.188,.098,.039)*night*spill;
+      } else if(type>6.5) {
+        outgoingLight+=diffuseColor.rgb*vec3(.238,.127,.062)*night;
       } else if(y>11. && vPoint.x>306.) {
         float flood=smoothstep(12.,27.,y)*(1.-smoothstep(41.,58.,y));
         float array=.58+.42*abs(sin(vPoint.z*.71+.82));
@@ -74,21 +131,30 @@ function riverFinish(twilight) {
 // cullable mesh. Use open shafts where the caps are hidden by the collars.
 function castings(group,material,name,near=false,surface=0) {
   const batch=new Batch(),detail=[]
-  const cube=new T.BoxGeometry()
   const shaft=new T.CylinderGeometry(1,1,1,near?8:6,1,true)
   const tip=new T.ConeGeometry(1,1,8)
+  const band=new T.CylinderGeometry(.986,1,1,8,1,true)
   const pearl=new T.IcosahedronGeometry(1)
   const ball=new T.IcosahedronGeometry(1,1)
   const disc=new T.CylinderGeometry(1,1,1,16).rotateZ(Math.PI/2)
   const ring=new T.TorusGeometry(1,.17,4,10).rotateY(Math.PI/2)
-  function place(shape,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+  function place(shape,color,x,y,z,w,h,d,rx=0,ry=0,rz=0,tag=surface){
     batch.add(shape,color,x,y,z,w,h,d,ry,rx,rz)
-    const type=color===opal ? 1 : color===cabin ? 2 : color===brass ? 3 : surface
+    let type=tag
+    if(color===opal)type=1
+    else if(color===cabin)type=2
+    else if(color===brass)type=3
+    else if(color===spireRoof&&shape===tip)type=5
+    else if(color===pierStone)type=6
     const n=shape.attributes.position.count
     for(let i=0;i<n;i++)detail.push(type)
   }
-  const box=(...args)=>place(cube,...args)
+  const box=(color,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>{
+    const shape=x>quay-1&&!ry&&!rz?quayBlock:cube
+    place(shape,color,x,y,z,w,h,d,rx,ry,rz)
+  }
   const post=(color,x,y,z,r,h)=>place(shaft,color,x,y,z,r,h,r)
+  const collar=(color,x,y,z,r,h)=>place(band,color,x,y,z,r,h,r)
   const cone=(color,x,y,z,r,h)=>place(tip,color,x,y,z,r,h,r)
   const globe=(color,x,y,z,r)=>place(near&&r>.146?ball:pearl,color,x,y,z,r,r,r)
   const badge=(color,x,y,z,r)=>place(disc,color,x,y,z,.12,r,r)
@@ -99,11 +165,41 @@ function castings(group,material,name,near=false,surface=0) {
     mesh.receiveShadow=near
     return mesh
   }
-  return {box,post,cone,globe,badge,torus,finish}
+  return {box,post,collar,cone,globe,badge,torus,place,finish,mark:()=>batch.faces.length}
+}
+
+// Keep the 450 m parapet in one call, but submit only the visible stretches
+// of lamp posts. Pad the horizontal view by an extra bay on either side so
+// posts also cover the mirrored camera and the rails remain unbroken.
+function railVisibility(mesh,ends) {
+  const ranges=ends.map((end,i)=>[i===0?0:ends[i-1],end])
+  const stream=landscapeIndexStream(mesh,ranges)
+  const levels=new Uint8Array(ends.length).fill(1)
+  const sight=new T.Vector3()
+  return camera=>{
+    if(!camera?.getWorldDirection||!camera.projectionMatrix)return
+    camera.getWorldDirection(sight)
+    const {x,y,z}=camera.position
+    const slope=1.14/camera.projectionMatrix.elements[0]+.08
+    const dx=bank+.247-x
+    const margin=4.5+Math.abs(sight.y)*(5.5+Math.abs(y))
+    let changed=false,count=0
+    for(let i=1;i<levels.length;i++) {
+      const dz=-155+(i-1)*4.5-z
+      const depth=dx*sight.x+dz*sight.z+margin
+      const lateral=Math.abs(dx*sight.z-dz*sight.x)
+      const visible=depth>0&&lateral<depth*slope+5.5?1:0
+      if(visible!==levels[i])changed=true
+      levels[i]=visible
+      count+=visible
+    }
+    mesh.visible=count>0
+    if(changed&&mesh.visible)stream(levels)
+  }
 }
 
 function embankment(group, material) {
-  const { box, post, globe, cone, torus, finish } = castings(group,material,'Riverfront · ironwork and candelabra',true)
+  const { box, post, globe, cone, torus, finish,mark } = castings(group,material,'Riverfront · ironwork and candelabra',true)
   // The pierced ironwork uses an alpha-tested casting between solid steel rails.
   const art = paint(768, 224)
   const sheen = art.createLinearGradient(0,0,0,224)
@@ -147,7 +243,9 @@ function embankment(group, material) {
   box(cream, x, .397, 70, .298, .063, 450)
   for (const y of [.44,1.052]) box(iron,x,y,70,.078,.054,450)
   box(0x455b53,x,1.089,70,.087,.026,450)
+  const ends=[]
   for (let i = 0; i <= 100; i++) {
+    ends.push(mark())
     const z = -155 + i * 4.5
     if (i%2) {
       box(iron,x,.752,z,.087,.69,.087)
@@ -180,12 +278,13 @@ function embankment(group, material) {
       globe(brass,p,4.372,z+side*.641,.039)
     }
   }
-  finish()
+  ends.push(mark())
+  return railVisibility(finish(),ends)
 }
 
-function spires({box, post, cone, globe, badge}, panel, x, z, y, h) {
+function spires({box, post, collar, cone, globe, badge}, panel, x, z, y, h) {
   // Clustered, two-tiered slate spires over a pair of tall belfries.
-  const roof=0x34414b
+  const roof=spireRoof
   const face=x-h*.467
   box(0xbca381,x,y/2,z,h*.93,y,h*.93)
   for(const s of [-1,1]) {
@@ -199,6 +298,10 @@ function spires({box, post, cone, globe, badge}, panel, x, z, y, h) {
       }
     }
     const edge=z+s*h*.422
+    if(y>38) {
+      panel(3,face-.051,y-19.33,mid,h*.271,5.95,-Math.PI/2)
+      box(cream,face-.081,y-19.3,edge,.58,6.8,.472)
+    }
     box(cream,face,y-8.3,edge,.49,16.3,.646)
     for(const row of [y-8.42,y-1.42]) {
       box(0xb39d7e,face-.091,row,edge,.72,.69,.832)
@@ -225,6 +328,11 @@ function spires({box, post, cone, globe, badge}, panel, x, z, y, h) {
     }
   }
   cone(roof,x,y+1.25*h,z,h*.567,h*2.52)
+  for(const at of [.06,.463,1.146]) {
+    const r=h*.567*(2.51-at)/2.52+.073
+    collar(0x997a52,x,y+h*at,z,r,.163)
+    collar(0x2c322e,x,y+h*at-.137,z,r+.047,.13)
+  }
   for(const dx of [-1,1]) for(const dz of [-1,1]) {
     const px=x+dx*h*.435,pz=z+dz*h*.435
     post(stone,px,y+.12*h,pz,.095*h,.34*h)
@@ -268,22 +376,93 @@ function nave({box,cone,badge,post,globe},panel) {
 }
 
 function masonry(tone, seam) {
-  const stones = paint(512,256)
-  for(let i=0;i<8;i++) for(let j=-1;j<8;j++){
-    const b = tone(i)
-    stones.fillStyle='rgb('+b+' '+(b*.93)+' '+(b*.85)+')'
-    stones.fillRect(64*j+32*(i%2),i*32,64,32)
-    stones.strokeStyle=seam
-    stones.strokeRect(64*j+32*(i%2),i*32,64,32)
+  const stones=paint(512,256)
+  const rand=randomLandscape(3591)
+  const line=[0,31,62,89,126,154,185,223,256]
+  const color=(b,r=1)=>'rgb('+b+' '+(b*.936)+' '+(b*r*.855)+')'
+  stones.fillStyle=seam
+  stones.fillRect(0,0,512,256)
+  for(let i=0;i<8;i++) {
+    const y=line[i],height=line[i+1]-y
+    const stone=Array.from({length:9},()=>tone(i))
+    const mean=stone.reduce((a,b)=>a+b)/stone.length
+    const left=stone.map((_,j)=>j*64+(i%2)*32+rand()*24)
+    left[8]=left[0]+512
+    for(let j=-1;j<8;j++){
+      const k=j===-1?7:j
+      const x=left[k]-(j<0?512:0),w=left[k+1]-left[k]
+      const b=mean*.54+stone[k]*.46
+      const shade=stones.createLinearGradient(x,y,x+1,y+height)
+      shade.addColorStop(0,color(b*.77))
+      shade.addColorStop(.078,color(b*1.236))
+      shade.addColorStop(.193,color(b*1.086))
+      shade.addColorStop(.931,color(b*.957,.953))
+      shade.addColorStop(1,color(b*.719))
+      stones.fillStyle=shade
+      stones.fillRect(x+.31,y+.19,w-1.18,height-.89)
+      stones.fillStyle='#eee1bc40'
+      stones.fillRect(x+.87,y+2.15,1.08,height-5.3)
+      for(let k=0;k<19;k++) {
+        stones.fillStyle=k%3?'#382d251f':'#efcbae34'
+        stones.fillRect(x+rand()*(w-3),y+rand()*(height-1),.71+rand()*3.17,.43+rand()*2.1)
+      }
+    }
+  }
+  for(let i=0;i<48;i++){
+    const x=rand()*496,w=rand()*14+2
+    const drip=stones.createLinearGradient(x,0,x+w,0)
+    drip.addColorStop(0,'#271e1600')
+    drip.addColorStop(.24,'#271e1621')
+    drip.addColorStop(1,'#382b1e00')
+    stones.fillStyle=drip
+    stones.fillRect(x,0,w,256)
   }
   return map(stones,true)
 }
 
-function oppositeQuay(group, {box, post}, rand) {
+function skiffs(place) {
+  const hull=new T.CylinderGeometry(1,.72,1,10)
+  const lid=new T.CylinderGeometry(1,1,1,10)
+  for(const shape of [hull,lid]){
+    const p=shape.attributes.position
+    for(let i=0;i<p.count;i++){
+      const front=Math.max(0,p.getZ(i))
+      p.setX(i,p.getX(i)*(1.09-.44*front))
+      if(shape===hull)p.setY(i,p.getY(i)+.119*p.getZ(i)**2)
+    }
+    shape.computeVertexNormals()
+  }
+  const canvas=new T.SphereGeometry(1,8,3,0,Math.PI*2,0,Math.PI/2)
+  for(const {z,hull:paint,cover} of moorings){
+    const boat=(shape,color,x,y,v,w,h,d,yaw=0)=>
+      place(shape,color,quay-3.99+x,level+y,z+v,w,h,d,0,yaw,0,7)
+    boat(hull,paint,0,.22,0,.821,.79,3.42)
+    boat(lid,cream,0,.633,0,.844,.107,3.43)
+    boat(cube,0x774733,0,.703,-.218,1.23,.081,4.37)
+    boat(canvas,cover,0,.73,-1.03,.679,.66,1.26)
+    for(const s of [-1,1]) {
+      boat(cube,0xd1aa77,0,.786,1.133+s*.581,1.37,.114,.33)
+      boat(cube,0x482817,1.048,.667,s*2.11,1.43,.048,.047,-s*.536)
+    }
+  }
+}
+
+function oppositeQuay(group, {box,post,place}, rand,twilight) {
   const facing=panels()
   const x=quay-.05
   facing.quad([x,level,first],[x,level,last],[x,.32,last],[x,.32,first],0,(last-first)/9)
-  facing.finish(group,{map:masonry(i=>95+rand()*32-i*4,'#403830')})
+  const wall=facing.finish(group,{map:masonry(i=>95+rand()*32-i*4,'#403830')})
+  wall.material.onBeforeCompile=shader=>{
+    shader.uniforms.uTwilight=twilight
+    shader.fragmentShader='uniform float uTwilight;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>',`
+      float offset=(fract(vMapUv.x*.6+.5)-.5)*15.;
+      float wet=smoothstep(.02,.28,vMapUv.y);
+      float glow=exp(-offset*offset*.067)*vMapUv.y*vMapUv.y;
+      outgoingLight*=mix(vec3(.33,.426,.341),vec3(.936,.95,.906),wet);
+      outgoingLight+=vec3(.139,.073,.028)*uTwilight*glow;
+      #include <opaque_fragment>`)
+  }
   box(0x7d7572, quay+4.8, -2.1, 65, 9.6, 5, last-first)
   box(stone, quay+4.8, .36, 65, 9.82, .33, last-first)
   box(iron, quay+.23, 1.31, 65, .141,.162,last-first)
@@ -291,14 +470,14 @@ function oppositeQuay(group, {box, post}, rand) {
     const z=first+i*3
     box(iron,quay+.23,.876,z,.13,.86,.135)
     if(i%5===0) {
-      box(0x9c9081,quay-.22,-1.3,z,.74,4.79,1.55)
+      box(pierStone,quay-.22,-1.3,z,.74,4.79,1.55)
       box(stone,quay-.22,1.14,z,.847,.265,1.76)
       post(iron,quay-.22,2.75,z,.104,3.25)
       box(opal,quay-.22,4.73,z,.478,.74,.439)
       box(iron,quay-.22,5.12,z,.611,.163,.561)
     }
   }
-  for(const z of [-20,154]) {
+  for(const {pier:z} of moorings) {
     box(0x6d6154,quay-1.42,-3.77,z,2.84,.93,34.67)
     for(let j=0;j<20;j++) {
       const h=(j+1)*.19
@@ -306,12 +485,41 @@ function oppositeQuay(group, {box, post}, rand) {
     }
     for(let j=0;j<7;j++)post(iron,quay-2.37,-3.13,z-11+4.46*j,.172,.72)
   }
+  skiffs(place)
+}
+
+// The distant walkers are only visible above the high parapet. Low-detail
+// shoulders, heads and umbrellas fit in the same batch as the bridge trim.
+function visitors({place},z,deck) {
+  const north=z<0
+  const coat=new T.CylinderGeometry(1,.78,1,6,1,true)
+  const head=new T.IcosahedronGeometry(1)
+  const hair=new T.SphereGeometry(1,5,2,0,2*Math.PI,0,Math.PI*.53)
+  const rain=new T.ConeGeometry(1,1,8,1,true)
+  const cloth=[0x365445,0x993826,0x2d3e53,0x3a4443,0xc59868,0x233035]
+  const faces=[0xc69271,0x965d3a,0xd2a586,0x723e2a]
+  const caps=[0x383026,0x4b372c,0xb79154,0x27201d,0x5c4d32]
+  const rand=randomLandscape(north?12132:4287)
+  const sizes=north?[2,3,1,2,3]:[2,1,2]
+  for(let i=0;i<sizes.length;i++) {
+    for(let j=0;j<sizes[i];j++) {
+      const guest=3*(i+(north?0:5))+j,tag=8+2*guest
+      const x=268.5+1.28*(j+.19*rand()),p=z+(i-2)*1.14+rand()*.058
+      const y=deck+.091+.177*rand()
+      const tone=cloth[guest%cloth.length]
+      place(coat,tone,x,y+1.108,p,.201,.821,.248,0,0,0,tag)
+      place(head,faces[guest%4],x,y+1.606,p,.122,.158,.127,0,0,0,tag)
+      place(hair,caps[guest%5],x,y+1.633,p,.138,.153,.134,0,0,0,tag)
+      place(rain,cloth[(guest+2)%cloth.length],x,y+1.976,p,.536,.286,.536,0,0,0,tag+1)
+    }
+  }
 }
 
 // Five shallow masonry vaults, with wedge-shaped cutwaters and wooden ice guards.
 function bridge(group, parts, rand, z, twilight) {
   const {box,post,cone,globe} = parts
   const north = z < 0
+  const halo=north?new T.TorusGeometry(1,.086,3,9):null
   const ashlar = masonry(()=>92+rand()*53+(north?0:31),'#756656')
   const span = 19, radius = 8.3, half = north ? 4.1 : 5
   const deck = north ? 2.26 : 2.56
@@ -359,7 +567,9 @@ function bridge(group, parts, rand, z, twilight) {
         box(0x514539,p,deck+1.67,d,1.15,.297,1.28)
         cone(robe,p,deck+2.85,d,.648,2.62)
         post(robe,p,deck+3.39,d,.389,1.11)
+        cone(robe,p,deck+3.657,d,.513,.449)
         globe(robe,head,deck+4.217,d,.321)
+        if(i===1)parts.place(halo,brass,head,deck+4.267,d-s*.11,.486,.486,.486,0,s*.16)
         post(iron,head,deck+3.956,d,.175,.42)
         box(robe,p-handed*.412,deck+3.29,d,.236,1.15,.332,-s*.286,0,-handed*.147)
         box(robe,p+handed*.425,deck+3.56,d,.241,.947,.323,0,0,-handed*(.75+i*.239))
@@ -412,9 +622,10 @@ function bridge(group, parts, rand, z, twilight) {
   }
   box(iron,bank+3.03,deck*.5+1.19,z+toward*(half+6.92),.082,.083,13.95,
     toward*Math.atan((deck-.16)/13.11))
+  visitors(parts,z,deck)
 }
 
-function launch(group,material) {
+function launch(group,material,clock) {
   const ferry = new T.Group()
   ferry.name = 'River launch'
   const parts = castings(ferry,material,'Launch · hull and wheelhouse')
@@ -484,23 +695,50 @@ function launch(group,material) {
   post(navy,0,2.98,-3.93,.366,1.09)
   post(red,0,3.226,-3.93,.381,.36)
   post(brass,0,2.061,-6.21,.039,2.82)
-  box(ivory,0,3.195,-6.78,.057,.379,1.14)
-  box(red,0,2.834,-6.78,.057,.364,1.14)
   const trim=paint(512,128)
+  trim.fillStyle='#fff4d9'
+  trim.fillRect(0,0,128,64)
+  trim.fillStyle='#b62226'
+  trim.fillRect(0,64,128,64)
   trim.fillStyle='#1f477c'
-  trim.fillRect(0,0,66,128)
+  trim.beginPath()
+  trim.moveTo(0,0)
+  trim.lineTo(64,64)
+  trim.lineTo(0,128)
+  trim.fill()
   trim.font='bold 82px Georgia, serif'
   trim.textAlign='center'
   trim.fillStyle='#f6d79d'
-  trim.fillText('K A M P A',288,92,410)
+  trim.fillText('K A M P A',320,92,374)
   const pennant=panels()
-  for(const s of [-1,1]){
-    const x=s*.034
-    pennant.quad([x,3.392,-6.21],[x,2.647,-6.21],[x,3.01,-6.83],[x,3.392,-6.21],0,.106)
-    const u=s*1.781
-    pennant.quad([u,.094,2.383],[u,.094,3.892],[u,.508,3.892],[u,.508,2.383],.143,1)
+  for(let i=0;i<12;i++)for(let j=0;j<2;j++) {
+    const edge=-6.21-i*.095,y=2.647+j*.372
+    pennant.quad([0,y,edge],[0,y,edge-.095],[0,y+.372,edge-.095],[0,y+.372,edge],
+      i/48,(i+1)/48,j*.5,(j+1)*.5)
   }
-  pennant.finish(ferry,{map:map(trim),alphaTest:.42},'Launch · flag and gilt lettering')
+  for(const s of [-1,1]){
+    const u=s*1.781
+    pennant.quad([u,.094,2.383],[u,.094,3.892],[u,.508,3.892],[u,.508,2.383],.257,1)
+  }
+  const flag=pennant.finish(ferry,{map:map(trim),alphaTest:.42},'Launch · flag and gilt lettering')
+  flag.material.onBeforeCompile=shader=>{
+    shader.uniforms.uRiverClock=clock
+    shader.vertexShader='uniform float uRiverClock; varying float crease;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',`
+        #include <begin_vertex>
+        crease=1.;
+        if(position.z<-6.) {
+          float end=(-position.z-6.21)/1.14;
+          float phase=uRiverClock*6.6-end*9.06+position.y*.58;
+          transformed.x+=end*(.172*sin(phase)+.037*sin(phase*2.17));
+          transformed.y+=end*(.062*cos(phase*.64)-.092);
+          transformed.z+=end*.082;
+          crease=.93+.233*cos(phase);
+        }
+      `)
+    shader.fragmentShader='varying float crease;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>','outgoingLight*=crease;\n#include <opaque_fragment>')
+  }
   parts.finish()
   group.add(ferry)
   return ferry
@@ -555,18 +793,18 @@ export function buildRiver(scene) {
   group.name='Vltava embankment'
   let seed=1342
   const rand=()=>(seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296
-  const twilight={value:0}
-  const exterior=riverFinish(twilight)
+  const twilight={value:0},clock={value:0}
+  const exterior=riverFinish(twilight,clock)
   const horizon=buildRidgeline(group,twilight)
-  embankment(group,exterior)
+  const rails=embankment(group,exterior)
   const town=castings(group,exterior,'Quay · houses and spires')
-  oppositeQuay(group,town,rand)
+  oppositeQuay(group,town,rand,twilight)
   const {trees,panorama}=townhouses(group,town,rand,twilight)
   const glass=churchPanels(group,'Quay · louvres and gilt tracery',twilight)
   for(const dz of [-8,8])spires(town,glass.panel,334,42+dz,42,9.25)
   nave(town,glass.panel)
   spires(town,glass.panel,344,188,34,8.36)
-  spires(town,glass.panel,313,-112,26.8,10)
+  spires(town,glass.panel,bridgeGate.x,bridgeGate.z,bridgeGate.y,bridgeGate.w)
   town.finish()
   glass.build().receiveShadow=false
   const avenue=new T.Group()
@@ -579,13 +817,15 @@ export function buildRiver(scene) {
     bridge(group,parts,rand,z,twilight)
     parts.finish()
   }
-  const ferry=launch(group,exterior)
+  const ferry=launch(group,exterior,clock)
   const fly=gulls(group)
   const water=buildVltavaWater(group,panorama,horizon,twilight)
   scene.add(group)
   function animate(seconds,night=0,camera,quality) {
     twilight.value=night
+    clock.value=seconds
     fly(seconds,night)
+    rails(camera)
     wind?.(seconds,night,camera,quality)
     const z=(seconds*3.13+241)%524-197
     const x=bank+1.5*19+1.31*Math.sin(seconds*.08)

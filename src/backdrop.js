@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { hilltop } from './river-elevation.js'
 import { paint, map, panels } from './quay.js'
 
 // Once the river bends away, the houses, wooded slopes and occasional
@@ -91,19 +92,6 @@ function paintHill(ctx,which,rand) {
         round(leaves[rand()*6|0],x+rand()*2.2,y+h-.94,.54+rand()*.63,.68+rand()*1.37)
       }
     }
-    if(!layer&&which===0) {
-      // A long cathedral nave high on the wooded northern ridge.
-      const x=582,y=slope(x,0)+5.2
-      box('#bb9b7c',x-24,y-13,48,22)
-      roof('#5b5148',x-25,y+8.8,50,8.94,4.22)
-      for(let i=-21;i<23;i+=2.95) {
-        box('#62574a',x+i-.85,y-3,1.68,9.37)
-        roof('#7b6552',x+i-1.11,y+7.39,2.22,6.11,1.11)
-      }
-      shrine(x+21,y,.928,false)
-      shrine(x+13,y,.9,false)
-      shrine(x-12,y,1.18,true)
-    }
     if(!layer&&which===2)shrine(542,slope(542,0),1.04,true)
     if(layer===1&&which===1) {
       for(const x of [96,523,612]) shrine(x,slope(x,1),1.19,x!==612)
@@ -131,10 +119,16 @@ function paintHill(ctx,which,rand) {
       }
       x+=w-.39
     }
+    if(!layer&&which===0) {
+      ctx.save()
+      ctx.translate(582,36.4)
+      hilltop(ctx,{box,round,polygon,roof})
+      ctx.restore()
+    }
     // Aerial perspective is very soft by the time the hill crosses town.
     ctx.save()
     ctx.globalCompositeOperation='source-atop'
-    ctx.globalAlpha=layer===0?.37:layer===1?.19:.076
+    ctx.globalAlpha=layer===0?.16:layer===1?.117:.056
     box('#cbb8a4',0,-8,width,height)
     ctx.restore()
   }
@@ -185,7 +179,7 @@ export function buildRidgeline(group,twilight) {
         #include <map_fragment>
         vec3 wall=diffuseColor.rgb;
         float windowMask=smoothstep(.011,.62,wall.b-wall.g*1.15);
-        wall.b=min(wall.b,wall.g);
+        wall.b=min(wall.b,wall.g*(1.-.26*step(.001,windowMask)));
         wall*=mix(vec3(.86,.81,.78),vec3(.049,.074,.121),uTwilight);
         diffuseColor.rgb=wall+vec3(1.,.51,.19)*uTwilight*windowMask*1.33;
       `)
