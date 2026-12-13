@@ -3,6 +3,12 @@ import { streets, avenues, segments } from './city.js'
 import { shopRoom } from './window-rooms.js'
 import { bluePlate, districtOrnaments, districtFixtures } from './district-ornament.js'
 import { districtReflections, districtLight } from './district-glass.js'
+import { districtDetail, districtSections } from './district-detail.js'
+import { civicCharts, civicLight, civicSeal, hallEntrance, portico } from './district-civic.js'
+import { pantiles, roofCharts, rooftop } from './district-roof.js'
+import { windowChart, windowWall, reveals } from './district-reveal.js'
+import { stockChart, cabinetStock } from './district-stock.js'
+import { seal, seals, fascia } from './district-emblem.js'
 
 // One set of reusable masonry, joinery and shop tiles for the streets beyond
 // the original block. The shop names and architecture describe a fictional city.
@@ -15,10 +21,10 @@ const shops = [
 // Other tenants reuse a compatible type of window display. This lets streets
 // have their own identities without allocating another full set of atlas tiles.
 const merchants = [
-  ['PENZION IRIS',0],['DŮM KNIHY',3],['ČAJOVNA',4],['OBUV',22],
+  ['PENZION IRIS',0],['DŮM KNIHY',3],['ČAJOVNA',4],['OBUV',1],
   ['TRADIČNÍ PEČIVO',6],['U RÉVY',7],['ČAS',8],['GRAFIKA',9],
   ['ČESKÉ SKLO',20],['PIANA',11],['CESTOVNÍ KANCELÁŘ',2],['NOVINY',13],
-  ['U TŘÍ RŮŽÍ',19],['BAZAR',15],['KÁVA A ČOKOLÁDA',18],['ZAHRADNICTVÍ',17]
+  ['U TŘÍ RŮŽÍ',19],['BAZAR',15],['KÁVA A ČOKOLÁDA',5],['ZAHRADNICTVÍ',17]
 ]
 const shopName=id=>id<24 ? shops[id] : merchants[id-24][0]
 const shopDisplay=id=>id<24 ? id : merchants[id-24][1]
@@ -33,11 +39,13 @@ const palettes = [
   ['#b2c4ac','#fcefd6','#637967'], ['#ecd2c3','#fff1d2','#ad7c60'],
   ['#f1ca74','#fff7db','#ae783e'], ['#c5c6bb','#f5eee7','#8f8678'],
   ['#e8c19c','#faf0cb','#946951'], ['#f3ded6','#f4e4cb','#b7947e'],
-  ['#e7dfc8','#f4f3e5','#a08f79'], ['#cb886d','#f7ddbe','#884d34']
+  ['#e7dfc8','#f4f3e5','#a08f79'], ['#cb886d','#f7ddbe','#884d34'],
+  ['#95b5aa','#f8edd2','#577369'], ['#abb9c4','#ffedcd','#687986'],
+  ['#dfab77','#fce8c9','#a56d4d'], ['#d9bfbc','#fdeccf','#94756f']
 ]
 const timber = ['#493027','#1d4842','#522523','#373636','#284249','#683c25','#855335']
 const cream='#f7e5c4', dark='#353136', copper='#538477', lead='#465053', gilt='#e0ab53'
-const redTiles=['#c85b39','#b65333','#df7350','#b5442b','#bf5133']
+const redTiles=['#c96645','#a75239','#df8359','#b64b34','#ba6046','#ce7152','#994d3d']
 const TAU=2*Math.PI
 const tileSize=256, columns=12, rows=12
 const blank=96, plaster=97, blocks=98, quoin=99, tiles=100, seams=101, wood=102, stone=103
@@ -51,6 +59,7 @@ const labels=[
 ]
 const northernGate=132,southernGate=133,wing=134,marquee=135,tunnel=136
 const ghostSign=154, numberPlate=200
+const pharmacy=193
 const warm='#ffe3a3'
 const white='#ffffff'
 function randomSequence(seed) {
@@ -237,122 +246,7 @@ function districtAtlas(){
   for(let i=0;i<24;i++)tile(36+i,()=>{
     const color=shopWood(i)
     rect(color)
-    fade(15,12,226,198,'#201e21','#774128')
-    for(let k=0;k<10;k++) {
-      const px=17+k*22
-      fade(px,12,20,184,'#331e1840','#ce5d2f50',true)
-    }
-    for (const y of [104,143,181]){
-      for(let k=0;k<16;k++){
-        const x=24+k*13, h=8+18*rnd()
-        const ink=['#743922','#805638','#c89f5b','#a4542c','#3e4835','#70433d'][Math.floor(rnd()*6)]
-        rect(ink,x,y-h,11,h)
-        rect('#eed888',x+2,y-h+3,7,3)
-        if(i%3===0)rect(ink,x+4,y-h-5,4,6)
-      }
-      molding(15,y,226,5,'#6a3625',1)
-      fade(15,y+6,226,12,'#190e0788','#190e0700')
-    }
-    for(const x of [62,195]){
-      rect('#30170a',x-1,4,2,59)
-      light(x,67,61)
-      polygon('#5b3926',x-5,53,x+5,53,x+21,66,x-21,66)
-      rect('#fff4bb',x-15,66,30,3)
-    }
-    if(i===3 || i===13) {
-      for (let shelf=0;shelf<3;shelf++) {
-        const y=104+shelf*38
-        let x=18
-        while(x<227){
-          const w=4+Math.floor(rnd()*8),h=20+Math.floor(rnd()*14)
-          rect(['#e4b176','#82472a','#c6742d','#743333','#301e18','#375346'][Math.floor(rnd()*6)],x,y-h,w,h)
-          rect('#ffe5a7',x,y-h+6,w,2)
-          rect('#1b1a1766',x,y-6,w,2)
-          x+=w+1
-        }
-      }
-    }else if(i===6 || i===18) {
-      for(let shelf=0;shelf<2;shelf++){
-        for(let k=0;k<6;k++){
-          const x=37+36*k,y=135+shelf*39
-          if(i===6) {
-            p.fillStyle='#be6b2e'
-            p.beginPath()
-            p.ellipse(x,y,15,9,-.15,0,TAU)
-            p.fill()
-            for(let t=-1;t<=1;t++)line('#ffcc81',3,x-3+t*6,y-4,x+2+t*6,y-9)
-          }else{
-            molding(x-14,y-17,28,21,'#713826')
-            rect('#fff2c9',x-14,y-11,28,4)
-            rect('#ebc98e',x-14,y-20,28,5)
-            for(const s of [-1,1])circle('#a11d2a',x+s*6,y-24,4)
-          }
-          rect('#ebd096',x-15,y+4,30,3)
-        }
-      }
-    }else if(i===17) {
-      for (let j=0;j<390;j++){
-        const x=26+203*rnd()
-        const y=105+65*rnd()+Math.sin(x*.09)*15
-        circle(['#36552b','#1d3117','#759440','#f2ca7e','#d7623d','#eb8b6a'][j%6],x,y,3+rnd()*5)
-      }
-      for(let k=0;k<5;k++)molding(21+44*k,161,39,19,'#9b5133')
-    }else if(i===8 || i===15) {
-      for(let j=0;j<3;j++){
-        const x=51+j*77,y=107+(j%2)*18
-        molding(x-26,y-28,52,80,'#67351b')
-        circle('#c9a067',x,y,23)
-        circle('#f1d7a4',x,y,20)
-        line('#321f17',3,x+11,y-6,x,y,x-5,y-14)
-        rect('#d9b677',x-2,y+22,4,19)
-        circle('#d9b677',x,y+41,6)
-      }
-    }else if(i===22){
-      for(let k=0;k<3;k++){
-        const x=51+k*77
-        circle('#dfc29b',x,95,11)
-        polygon(k%2?'#492826':'#352f23',x-8,103,x+8,103,x+19,113,x+28,171,x-28,171,x-19,113)
-        polygon('#f6e1bf',x-9,105,x+9,105,x,129)
-        rect('#824a36',x-2,129,4,41)
-      }
-    }else if(i===16){
-      rect('#f1ebcf',90,108,76,25)
-      rect('#f1ebcf',115,84,26,74)
-      rect('#2b896e',95,113,66,15)
-      rect('#2b896e',120,89,16,63)
-    }else if(i===11) {
-      rect('#201810',24,115,207,65)
-      for(let k=0;k<31;k++){
-        rect('#e7dbb2',34+k*6,140,5,21)
-        if(k%7!==2 && k%7!==6)rect('#271b1c',37+k*6,140,3,14)
-      }
-      label('#cdab69','♫',128,93,52,67)
-    }else if(i===23) {
-      for (const x of [71,181]){
-        circle('#c48843',x,119,51)
-        circle('#251e1a',x,119,43)
-        fade(x-26,89,52,59,'#5e6f74','#212320')
-      }
-      rect('#c48843',115,116,26,5)
-    }else if(i===4 || i===10 || i===19) {
-      molding(62,86,134,85,'#684926',5)
-      rect('#132728',71,93,116,69)
-      label(warm,i===10?'PROGRAM':'MENU',129,110,15,99)
-      for(let k=0;k<3;k++){
-        rect('#eacc9c',93,124+k*9,45+rnd()*24,2)
-      }
-    }
-    if([0,2,9,20].includes(i)){
-      for(const x of [65,124,186]) {
-        const top=91+rnd()*20
-        molding(x-20,top,40,67,'#ebd9b8',3)
-        fade(x-17,top+4,34,53,'#344e5b','#f6ac65')
-        for(let k=0;k<8;k++)rect('#453933',x-17+k*4,top+35-rnd()*9,4,20)
-      }
-    }
-    // Keep the cabinet artwork uninterrupted for the parallax lookup.
-    // The mullions stand in front of this plane as raised timber strips.
-    for(let k=0;k<6;k++)rnd()
+    stockChart(p,i,{rect,fade,label,line,circle,molding,polygon,light},randomSequence(83451+i*7369))
     lightBehindGlass(13,11,230,182)
     for(const x of [3,245])molding(x,4,10,207,color,2)
     for(const y of [4,194,249])molding(4,y,248,8,color,2)
@@ -365,7 +259,7 @@ function districtAtlas(){
   })
 
   for(let i=0;i<12;i++)tile(60+i,()=>{
-    const color=timber[i%timber.length]
+    const color=i===10?'#632f27':timber[i%timber.length]
     rect('#181012')
     molding(4,0,248,256,color,5)
     if(i%2===0) {
@@ -375,7 +269,7 @@ function districtAtlas(){
       molding(11,55,238,8,color,2)
       molding(11,173,238,11,color,2)
       rect('#e6d6ad',46,84,55,15)
-      label('#392013','OTEVŘENO',73,92,9,50)
+      label('#392013',i===10?'VSTUP':'OTEVŘENO',73,92,9,50)
     } else {
       for(const x of [18,141]) {
         molding(x,9,97,163,'#201715',4)
@@ -393,18 +287,7 @@ function districtAtlas(){
   })
 
   for(let i=0;i<40;i++)tile(shopSign(i),()=>{
-    const name=shopName(i)
-    const color=shopWood(shopDisplay(i))
-    rect(color,0,0,512,128)
-    for(let k=0;k<700;k++)rect(rnd()<.5?'#12060325':'#e99e7016',rnd()*512,rnd()*128,rnd()*48,1)
-    rect('#dba763',7,11,498,106)
-    rect(color,9,14,494,99)
-    const letters=name.length>11?name:name.split('').join(' ')
-    const size=name.length>11?53:61
-    label('#20130c',letters,257,69,size,428)
-    label('#ffda93',letters,256,65,size,428,i%4===0?'Arial':'Georgia')
-    for(const x of [24,488])label('#f3c476','✦',x,64,28,21)
-    fade(0,0,512,35,'#20150fac','#24160900')
+    fascia(shopName(i),i,shopWood(shopDisplay(i)),{rect,fade,label,line,circle,polygon},randomSequence(834759+i*37858))
   })
   // The spare strip below the five rows of shop signs holds the worn lettering
   // of the old roastery. Its unpainted areas reveal the underlying plaster.
@@ -430,6 +313,7 @@ function districtAtlas(){
   })
 
   tile(blank,()=>rect(white))
+  bounds[pharmacy]=bounds[blank]
   tile(plaster,()=>{
     rect('#f7f5f2')
     stained(0,0,256,256,92)
@@ -460,20 +344,15 @@ function districtAtlas(){
     fade(0,156,256,100,'#341d1300','#341d1354')
   })
   tile(quoin,()=>{
+    p.scale(.375,1)
     rect('#7e6a51')
     for(let j=0;j<7;j++){
       molding(1,j*36.6,254,36.1,'#fcf8f2',3)
       fade(5,j*36.6+3,247,24,'#8f766328','#8f766300')
     }
   })
-  tile(tiles,()=>{
-    rect('#735146')
-    for(let y=0;y<256;y+=16) for(let x=0;x<256;x+=12) {
-      fade(x,y,12,14,'#968780','#fdfaf7',true)
-      fade(x,y,12,14,'#311a0f26','#311a0f00')
-      rect('#e8ebee',x+7,y,2,14)
-    }
-  })
+  windowChart(p,bounds,quoin,randomSequence(2459))
+  tile(tiles,()=>pantiles(p,randomSequence(38231)))
   tile(seams,()=>{
     rect('#fdfdfd')
     for(let x=0;x<256;x+=26){
@@ -507,9 +386,11 @@ function districtAtlas(){
     }
   })
   tile(dentil,()=>{
+    p.scale(1,.25)
     rect('#9e836c')
     for(let x=0;x<256;x+=32)molding(x,0,23,240,'#f5eee4',4)
   })
+  roofCharts(p,bounds,dentil,randomSequence(2614))
   tile(flag,()=>{
     rect('#f6f3eb')
     rect('#c22131',0,128,256,128)
@@ -535,22 +416,24 @@ function districtAtlas(){
       return
     }
     if(108+i===hotelDoors){
-      rect('#322621')
-      fade(8,4,240,240,'#5b402c','#251c15')
-      for(const x of [37,95,160,219]){
-        light(x,48,70)
-        line('#472919',2,x,0,x,38)
-        rect('#fff4ab',x-11,39,22,6)
+      rect('#222327')
+      fade(8,4,240,222,'#94836c','#472c1d')
+      lightBehindGlass(7,4,242,218)
+      for(const y of [6,58,130,207,238]){
+        molding(8,y,240,7,'#ad8345',1)
       }
-      lightBehindGlass(7,4,242,242)
-      for(const y of [136,184,223]){
-        rect('#ad7e43',8,y,240,8)
-        rect('#e6c386',8,y,240,2)
+      for(const x of [9,125,238])molding(x,3,7,246,'#b58a49',1)
+      for(const x of [43,83,169,209])molding(x,4,4,55,'#91612e',1)
+      for(const x of [69,186]){
+        polygon('#dcc086',x,72,x+13,83,x,94,x-13,83)
+        polygon('#623d2d',x,76,x+8,83,x,90,x-8,83)
+        molding(x-42,95,84,16,'#4d3324',1)
+        label('#f9d79c','O R I O N',x,102,12,81)
+        for(const d of [-1,1])line('#e9c182',1.4,x+d*40,96,x+d*40,72,x+d*24,72)
+        for(const y of [146,197])rect('#ffdc9c',x-43,y,87,1.3)
+        molding(x-49,216,98,19,'#a77838',2)
       }
-      for(const x of [10,61,125,189,238])molding(x,3,7,246,'#af8448',1)
-      for(const x of [111,140])molding(x,108,5,50,'#e3bf71',1)
-      rect('#f3c477',2,244,252,11)
-      label('#f9d79c','ORION',128,82,20,99)
+      rect('#efc171',2,244,252,11)
       return
     }
     const trim=i%2?'#f7e8ce':'#ebd7b8'
@@ -579,19 +462,7 @@ function districtAtlas(){
       for(let j=0;j<8;j++)molding(37,148+j*13,180,11,'#443531',2)
     }
   })
-  for(let i=0;i<8;i++)tile(120+i,()=>{
-    const c=['#d79460','#61796e','#be7c49','#c59473'][i%4]
-    molding(0,0,256,256,'#fae8c2',10)
-    molding(9,9,238,238,c,6)
-    for(let j=0;j<8;j++){
-      const a=j*TAU/8
-      circle('#f6d79d',128+65*Math.sin(a),128+65*Math.cos(a),26)
-      circle(c,128+67*Math.sin(a),128+67*Math.cos(a),18)
-    }
-    circle('#f5dfb1',128,128,67)
-    circle('#6c4938',128,128,61)
-    label('#ffe3a8',['✦','♜','☼','♛','♬','✧'][i%6],128,133,86,106)
-  })
+  seals(p,bounds,shopWood,{rect,fade,label,line,circle,polygon})
   for(const id of [theatrePoster,concertPoster])tile(id,()=>{
     const ochre=id===theatrePoster
     const ink=ochre?'#682c22':'#003d47'
@@ -710,6 +581,7 @@ function districtAtlas(){
     }
   })
   districtOrnaments(p,bounds)
+  civicCharts(p,bounds)
   // Grain is generated once and reused over large and small tiles alike.
   const grain=document.createElement('canvas')
   grain.width=grain.height=256
@@ -732,12 +604,15 @@ function districtAtlas(){
 // Each batch is a few consecutive façades. Every quad has its own normals,
 // local color, UV rectangle and ambient-darkening weights. A whole street
 // can use a single material, and the renderer can cull it in sections.
-function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors,projection) {
-  const pos=[],rgb=[],uv=[],indices=[],lights=[]
+function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors,projection,sections) {
   const random=randomSequence(Math.round(originX*9823+originZ*19493)+group.children.length*7331)
   const tenant=randomSequence(Math.round(originX*3143+originZ*14293))
+  const blinds=randomSequence(Math.round(originX*2753+originZ*17669))
   let start=0
-  function illumination(id,vertices,height,width=0){
+  // Four bytes per vertex. The second doubles as a stock index in
+  // shop cases and a height in tall halls. Upper bits of the third
+  // control the roller blinds independently of the reflection row.
+  function illumination(id,vertices,height,width=0,alternate=false){
     let glow=0,sign=0
     if(id<36){
       const on=id%7===1
@@ -750,26 +625,43 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors,projection
     }else if(id<96 || (id>=138 && id<ghostSign)){
       sign=146
     }else if(id===hotelDoors){
-      glow=239
-      sign=126
+      glow=153
+      sign=59
     }else if(id===hotelSign||id===clock||id===marquee){
       sign=242
     }else if((id>=108&&id<116)||id===118){
       // The public halls light all their tall arches together at night.
       if(height>4.9)glow=id%3===0?161:244
       else if(id===118 || id%3===0 || random()<.36)glow=98+random()*139
-    }else if((id>=120&&id<=129)||id===northernGate||id===southernGate||id===wing){
+    }else if((id>=seal&&id<seal+24)||id===theatrePoster||id===concertPoster||id===northernGate||id===southernGate||id===wing){
       sign=88
     }else if(id===tunnel)sign=252
+    else if(id===pharmacy)sign=178
     else if(id>=streetPlate&&id<streetPlate+6)sign=102
+    else if(id>=260)sign=civicLight(id)
     const flat=id<36||(id>=108&&id<116)
     const shop=(id>=36&&id<72)||id===hotelDoors||id===118
     const display=id>=36&&id<60
     const door=id>=60&&id<72&&id%2===0
-    const type=!projection?0:flat?1+Math.floor(tenant()*6):display?
-      16+Math.min(239,Math.round(width*32)):door?8+(id-60)/2:shop?7:0
+    const hall=flat&&id>=108&&height>4.9
+    const fanlight=flat&&id>=108&&height>4&&!hall
+    let type=0
+    if(projection){
+      if(hall)type=15
+      else if(id===hotelDoors)type=14
+      else if(fanlight)type=7
+      else if(flat)type=1+Math.floor(tenant()*6)
+      else if(display)type=16+Math.min(239,Math.round(width*32))
+      else if(door)type=8+(id-60)/2
+      else if(shop)type=7
+    }
+    if(display&&projection)sign=cabinetStock(id,alternate)
+    if(hall)sign=Math.round(height*16)
+    if(fanlight)glow=105
     if(flat&&id>=108&&height<3.25)glow=tenant()<.36?84+158*tenant():0
-    for(let i=0;i<vertices;i++)lights.push(glow,sign,projection?.other??0,type)
+    const shade=id<36&&height>1.51&&blinds()<.24?1+Math.floor(blinds()*4):0
+    const elevation=(projection?.other??0)+shade*16
+    return sections.reserve(vertices,glow,sign,elevation,type)
   }
   function tint(c) {
     if(!colors.has(c))colors.set(c,new THREE.Color(c))
@@ -777,31 +669,29 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors,projection
   }
   function vertex(v,col,u,t,l) {
     const x=v[0]+start,z=v[2]
-    pos.push(originX+dx*x-dz*z,v[1],originZ+dz*x+dx*z)
-    rgb.push(col.r*l,col.g*l,col.b*l)
-    uv.push(u,t)
+    sections.vertex(originX+dx*x-dz*z,v[1],originZ+dz*x+dx*z,col,u,t,l)
   }
-  function quad(a,b,c,d,ink,id=blank,l=1,r=l,top=r,lt=top) {
-    const [u,v,w,h]=bounds[id],color=tint(ink),n=pos.length/3
-    illumination(id,4,c[1]-a[1],Math.abs(b[0]-a[0]))
+  function quad(a,b,c,d,ink,id=blank,l=1,r=l,top=r,lt=top,options) {
+    const [u,v,w,h]=bounds[id],color=tint(ink)
+    const n=illumination(id,4,c[1]-a[1],Math.abs(b[0]-a[0]),options?.alternate)
     vertex(a,color,u,v,l)
     vertex(b,color,u+w,v,r)
     vertex(c,color,u+w,v+h,top)
     vertex(d,color,u,v+h,lt)
-    indices.push(n,n+1,n+2,n,n+2,n+3)
+    sections.panel(a,b,c,d,options?.structural).push(n,n+1,n+2,n,n+2,n+3)
   }
   function tri(a,b,c,ink,id=blank){
-    const [u,v,w,h]=bounds[id],color=tint(ink),n=pos.length/3
-    illumination(id,3,c[1]-a[1])
+    const [u,v,w,h]=bounds[id],color=tint(ink)
+    const n=illumination(id,3,c[1]-a[1])
     vertex(a,color,u,v,1)
     vertex(b,color,u+w,v,1)
     vertex(c,color,u+w*.5,v+h,1)
-    indices.push(n,n+1,n+2)
+    sections.panel(a,b,c).push(n,n+1,n+2)
   }
-  function face(x,y,z,w,h,c,id=blank,low=1,high=low) {
+  function face(x,y,z,w,h,c,id=blank,low=1,high=low,options) {
     const a=x-w/2,b=x+w/2
     projection?.stamp(x+start,y,z,w,h,c,id)
-    quad([a,y,z],[b,y,z],[b,y+h,z],[a,y+h,z],c,id,low,low,high,high)
+    quad([a,y,z],[b,y,z],[b,y+h,z],[a,y+h,z],c,id,low,low,high,high,options)
     if(id>=36&&id<60){
       const timber=shopWood(id-36)
       const bars=id%2?[.331,.664]:[.5]
@@ -848,16 +738,11 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors,projection
     }
   }
   function finish() {
-    if(!pos.length)return
-    const geo=new THREE.BufferGeometry()
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
-    geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3))
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
-    geo.setAttribute('interior',new THREE.Uint8BufferAttribute(lights,4,true))
-    geo.setIndex(indices)
-    geo.computeVertexNormals()
-    geo.computeBoundingSphere()
+    const result=sections.finish()
+    if(!result)return
+    const {geo,ends}=result
     const mesh=new THREE.Mesh(geo,material)
+    districtDetail(mesh,ends,originX,originZ,dx,dz)
     mesh.castShadow=mesh.receiveShadow=true
     group.add(mesh)
   }
@@ -867,12 +752,23 @@ function makeBatch(group,material,bounds,originX,originZ,dx,dz,colors,projection
 function facadeDetails(batch,rnd) {
   const {quad,tri,face,side,ledge,bevel,ring}=batch
   const fixtures=districtFixtures(batch)
+  const roofline=rooftop(batch)
+  const recess=reveals(batch)
   function balcony(x,y,w,trim,stoneColor){
     ledge(x,y-.22,.043,w+.31,.19,.96,stoneColor)
     ledge(x,y-.067,.056,w+.34,.06,1.01,trim)
     for (const dir of [-1,1]) {
       const px=x+dir*w/2
-      tri([px,y-.71,.05],[px,y-.21,.05],[px,y-.21,.97],trim)
+      // Solid corbel with a sloped underside reaching into the wall.
+      const mid=px-dir*.12,lo=mid-.127,hi=mid+.127
+      for(const xx of [lo,hi]){
+        quad([xx,y-.63,.035],[xx,y-.63,.211],[xx,y-.275,.827],[xx,y-.275,.035],
+          stoneColor,stone,.52,.87,1.04,.59)
+      }
+      quad([lo,y-.63,.211],[hi,y-.63,.211],[hi,y-.275,.827],[lo,y-.275,.827],
+        trim,stone,.44,.44,.83,.83)
+      ledge(mid,y-.684,.027,.314,.085,.217,trim,stone)
+      ledge(mid,y-.314,.033,.322,.122,.847,trim,stone)
       side(px,y,1,.97,.92,white,fence)
       ledge(px,y+.91,0,.052,.059,1.036,dark)
     }
@@ -922,9 +818,17 @@ function facadeDetails(batch,rnd) {
         const bay=panel-(hasShop ? .12 : .49)
         const h=hasShop?2.765:2.41
         const y=hasShop ? .434 : .947
-        const z=hasShop ? .161 : .068
+        const z=hasShop ? .161 : .019
         if(hasShop){
-          face(px,y,z,bay,h,white,36+display)
+          face(px,y,z,bay,h,white,36+display,1,1,{alternate:(j+side)%2===1})
+          if(display===16&&j===0){
+            // An opaline cross mounted on the glazing in front of the stock.
+            const x=px-dir*bay*.229,cy=1.926
+            for(const [size,t,depth,c] of [[.78,.276,.015,cream],[.695,.193,.023,'#08ac78']]){
+              face(x,cy-size*.5,z+depth,t,size,c,pharmacy)
+              for(const d of [-1,1])face(x+d*(size+t)*.25,cy-t*.5,z+depth,(size-t)*.5,t,c,pharmacy)
+            }
+          }
           bevel(px,y,.026,bay,h,.082,.135,base)
           ledge(px,y-.085,.027,bay+.22,.094,.253,base,wood)
           ledge(px,y+h,.025,bay+.17,.115,.201,base)
@@ -936,11 +840,23 @@ function facadeDetails(batch,rnd) {
           }
         } else {
           const arched=style%2===1
-          face(px,y,z,bay,h,white,arched?108+(style%8):style*6+Math.floor(rnd()*6))
-          if(!arched)bevel(px,y,.009,bay,h,.127,.059,trim)
+          const id=arched?108+(style%8):style*6+Math.floor(rnd()*6)
+          if(arched){
+            face(px,y,z,bay,h,white,id)
+            recess.arch(px,y,z,bay,h,trim,accent)
+          }else{
+            const count=bay>3.09?2:1
+            const width=(bay-.26*(count-1))/count
+            for(let k=0;k<count;k++){
+              const xx=px+(k-(count-1)/2)*(width+.26)
+              face(xx,y,z,width,h,white,id)
+              bevel(xx,y,.009,width,h,.119,.153,trim)
+              recess.jambs(xx,y,z,.162,width,h,trim)
+            }
+          }
           ledge(px,y-.106,0,bay+.29,.133,.28,trim)
           if(!arched)ledge(px,y+h+.01,0,bay+.26,.16,.17,trim)
-          face(px,y+.004,.106,bay*.87,.766,white,fence)
+          face(px,y+.004,.201,bay*.87,.766,white,fence)
         }
       }
       if(hasShop && s.awning){
@@ -970,17 +886,18 @@ function facadeDetails(batch,rnd) {
       for(const y of [3.349,4.121])ledge(0,y,.098,signWidth+.142,.079,.226,base)
       for(const d of [-1,1]) {
         const px=d*(signWidth*.25+nameWidth*.25)
-        face(px,3.537,.238,.41,.42,white,120+name%8)
+        if(!(s.turret&&d===corner))face(px,3.537,.238,.41,.42,white,seal+display)
         for(const y of [3.5,4.018])
           face(px,y,.239,(signWidth-nameWidth)*.5-.19,.015,gilt)
       }
       if(w>12 && rnd()<.5){
-        const d=rnd()<.5?-1:1
+        const end=rnd()<.5?-1:1
+        const d=s.turret&&corner?-corner:end
         const x=d*(w/2-(d===corner?2.834:.945))
         ledge(x,4.277,.03,.079,.067,1.26,dark)
         side(x,3.281,1.18,.87,.82,base)
-        side(x+.013,3.312,1.146,.806,.754,white,120+name%8)
-        side(x-.013,3.312,1.146,.806,.754,white,120+name%8)
+        side(x+.013,3.312,1.146,.806,.754,white,seal+display)
+        side(x-.013,3.312,1.146,.806,.754,white,seal+display)
         for(const z of [.43,1.09])face(x,4.093,z,.027,.217,dark)
       }
     } else {
@@ -988,11 +905,14 @@ function facadeDetails(batch,rnd) {
       fixtures.shell(0,3.614,.255,1.398,.559)
     }
     if(corner){
-      const x=corner*(w/2-1.446)
+      // The projecting turret covers the first two metres of the fascia
+      // on both streets. Fit the enamel plaque in the next panel instead.
+      const x=corner*(w/2-(s.turret?3.035:1.446))
+      const width=s.turret?1.491:1.756
       const z=hasShop ? .231 : .032
       const y=hasShop?3.447:3.629
-      ledge(x,y,z,1.756,.586,.051,dark)
-      face(x,y+.008,z+.055,1.735,.569,white,streetId)
+      ledge(x,y,z,width,.586,.051,dark)
+      face(x,y+.008,z+.055,width-.021,.569,white,streetId)
     }
   }
 
@@ -1006,24 +926,26 @@ function facadeDetails(batch,rnd) {
     for(let k=0;k<n;k++){
       const x=bay*(k-(n-1)*.5)
       const central=Math.abs(x)<bay*.71
-      face(x,base,0,bay,step,paint,plaster,.98,.92)
+      face(x,base,0,bay,step,paint,windowWall,.98,.92)
       const balconyHere=premier && central && s.balcony
       const sill=base+(balconyHere ? .277 : .581)
       const h=base+step-sill-(last ? .637 : .59)
       const width=Math.min(bay*.712,style===1?2.24:1.885)
       const id=arch?108+Math.floor(rnd()*8):style*6+Math.floor(rnd()*6)
       if(s.oriel && central)continue
-      const surface=arch ? .086 : .123
+      const surface=.021
       face(x,sill,surface,width,h,white,id)
-      if(!arch){
+      if(arch)recess.arch(x,sill,surface,width,h,trim,accent)
+      else{
         bevel(x,sill,.01,width,h,.096,.113,trim)
+        recess.jambs(x,sill,surface,.123,width,h,trim)
         if(premier&&windows){
           gable(x,sill+h+.19,.163,width+.42,.354,trim,accent)
           fixtures.shell(x,sill+h+.123,.269,.926,.351)
         }
         if(!last||premier||style%2===0)ledge(x,sill+h+.012,.04,width+.328,.126,.237,trim,blank,false)
       }
-      ledge(x,sill-.109,.072,width+.343,.132,.224,trim,blank,false)
+      ledge(x,sill-.109,.012,width+.343,.132,.284,trim,blank,false)
       if(!balconyHere&&(Math.round(w*4)+k*5+j*7+style)%(premier?4:11)===0)
         fixtures.planter(x,sill,.181,width,k+j+style)
       if(!premier && windows)face(x,base+.075,.036,width-.063,.337,accent,quoin)
@@ -1064,7 +986,7 @@ function facadeDetails(batch,rnd) {
 
   function roof(w,s,hipLeft,hipRight) {
     const {h,rise,roofColor,style,n}=s
-    const [paint,trim]=s.colors
+    const [paint]=s.colors
     const a=-w/2,b=w/2,depth=5.44
     const sheet=s.copper?seams:tiles
     // Hipped ends meet at a common ridge height on the two corner façades.
@@ -1078,12 +1000,15 @@ function facadeDetails(batch,rnd) {
     }
     const ra=a+left,rb=b-right
     quad([ra,h+rise,-depth],[rb,h+rise,-depth],[rb,h+rise-.48,-10.65],[ra,h+rise-.48,-10.65],roofColor,sheet)
+    roofline.ridge(ra,rb,h+rise,-depth,roofColor)
     face(0,h-.028,.263,w,.114,lead)
     for (const d of [-1,1]) {
-      const x=d*w*.5
+      const x=d*(w*.5-.014)
       if(d<0?hipLeft:hipRight)continue
-      side(x,h-.1,-depth,5.174,rise,paint,plaster)
-      tri([x,h-.1,.22],[x,h+rise,-depth],[x,h-.1,-depth],paint,plaster)
+      quad([x,h-.1,-10.65],[x,h-.1,-depth],[x,h+rise,-depth],[x,h+rise-.48,-10.65],paint,plaster,.69,.69,1,1)
+      tri([x,h-.1,.229],[x,h+rise,-depth],[x,h-.1,-depth],paint,plaster)
+      const xx=x+d*.018
+      quad([xx,h-.033,.229],[xx,h+rise-.119,-depth],[xx,h+rise+.019,-depth],[xx,h+.06,.229],lead)
     }
     // Place dormers far enough in from each end that their hoods don't
     // collide at a hip. A different rhythm on the ridge keeps roofs varied.
@@ -1092,19 +1017,14 @@ function facadeDetails(batch,rnd) {
       const x=bay*(i-(n-1)*.5)
       if((hipLeft&&x<a+2.1)||(hipRight&&x>b-2.1))continue
       if(i%2!==style%2 || s.flat)continue
-      ledge(x,h+.465,-3.64,1.45,1.41,3,paint)
-      face(x,h+.548,-.617,1.003,1.264,white,style*6)
-      ledge(x,h+1.869,-3.71,1.617,.156,3.211,lead)
-      if(style%2===1)gable(x,h+2.002,-.556,1.647,.47,trim,roofColor)
+      const fall=rise/(depth+.229)
+      roofline.dormer(x,h+.849*fall-.015,fall,s,i)
     }
     for (const dir of [-1,1]){
       const x=dir*(w/2-2.916)
       if(dir<0?hipLeft:hipRight)continue
       const y=h+rise+.754+rnd()*.594
-      ledge(x,y-2.14,-5.875,.858,2.18,1.09,paint,blocks)
-      ledge(x,y,-6.022,1.122,.194,1.388,lead)
-      if(style%2)for (const k of [-1,1])
-        ring(x+k*.209,-5.362,y+.158,.157,y+.536,.147,'#9b4931',6)
+      roofline.stack(x,y,-5.362,s,dir)
     }
   }
 
@@ -1197,7 +1117,9 @@ function cornerBay(batch,s) {
   }
   for(let i=0;i<6;i++) {
     function band(y,r,top,R,c,id=blank,a=i,b=i+1){
-      quad(point(a,y,r),point(b,y,r),point(b,top,R),point(a,top,R),c,id,.788,.794,1,1)
+      // The thin bands close the turret's skin when seen from either
+      // street, including from behind its parent façade.
+      quad(point(a,y,r),point(b,y,r),point(b,top,R),point(a,top,R),c,id,.788,.794,1,1,{structural:true})
     }
     band(3.185,1.176,3.737,1.46,shade)
     band(3.737,1.46,3.838,1.545,trim)
@@ -1225,6 +1147,7 @@ function cornerBay(batch,s) {
 
 function civicBuilding(batch,facades,w,type) {
   const {quad,face,ledge,side,bevel,ring}=batch
+  const recess=reveals(batch)
   const {gable,czechFlag,balcony}=facades
   const theater=type===2,market=type===5,hotel=type===0
   const height=theater?21.2:market?15.7:hotel?19.9:17.1
@@ -1266,9 +1189,11 @@ function civicBuilding(batch,facades,w,type) {
     face(x,ground,reach,bay,height-ground,main,plaster)
     const portal=bay*.678
     face(x,.119,reach+.041,portal,ground-.319,white,108+j%4)
+    recess.arch(x,.119,reach+.041,portal,ground-.319,trim,shade)
     if(hotel) {
       if(Math.abs(x)<bay*1.1) {
         face(x,.132,reach+.119,portal*.77,3.319,white,hotelDoors)
+        hallEntrance(batch,x,reach+.119,portal*.77,3.319,true)
         ledge(x,.119,reach+.074,portal*.89,.151,.428,darkStone)
       } else {
         face(x,.519,reach+.078,portal*.72,2.917,white,36)
@@ -1276,13 +1201,14 @@ function civicBuilding(batch,facades,w,type) {
         ledge(x,3.462,reach+.092,portal*.821,.154,.242,trim)
       }
     }else if(!wing || j%2===0) {
-      face(x,.139,reach+.089,portal*.721,3.349,white,(j%3)*2+60)
+      face(x,.139,reach+.089,portal*.721,3.349,white,theater?70:market?60:68)
+      hallEntrance(batch,x,reach+.089,portal*.721,3.349,false)
       ledge(x,.107,reach+.077,portal*.92,.178,.501,darkStone)
     } else if(theater) {
       ledge(x,.767,reach+.045,1.756,2.498,.159,'#4e3428',wood)
       face(x,.836,reach+.21,1.625,2.354,white,j===1?theatrePoster:concertPoster)
-    } else {
-      face(x,.58,reach+.1,portal*.702,2.44,white,36+(j%8))
+    } else if(market){
+      face(x,.58,reach+.1,portal*.702,2.44,white,36+(j<4?14:17))
     }
     ledge(x,ground-.231,reach,bay,.397,.71,shade)
     if(wing || hotel) {
@@ -1295,8 +1221,9 @@ function civicBuilding(batch,facades,w,type) {
           const px=x+(m-(count-1)/2)*bay/count
           const width=count===2?1.69:2.021
           const size=step-.729
-          face(px,y,reach+.172,width,size,white,18+(k+j)%5)
+          face(px,y,reach+.035,width,size,white,18+(k+j)%5)
           bevel(px,y,reach+.023,width,size,.121,.149,trim)
+          recess.jambs(px,y,reach+.035,reach+.172,width,size,trim)
           ledge(px,y-.115,reach,width+.312,.16,.29,trim)
           ledge(px,y+size+.049,reach,width+.399,.177,.344,trim)
         }
@@ -1305,13 +1232,14 @@ function civicBuilding(batch,facades,w,type) {
     } else {
       const h=cornice-ground-1.812
       face(x,ground+1.063,.137,bay*.831,h,white,109+j%6)
+      recess.arch(x,ground+1.063,.137,bay*.831,h,trim,shade)
       ledge(x,ground+.838,.11,bay*.87,.214,.346,trim)
       for(const d of [-1,1]){
         const px=x+d*bay*.325
         face(px,ground+1.237,.146,.069,h*.435,gilt)
       }
       face(x,ground+.94,.23,bay*.76,.739,white,fence)
-      face(x,cornice-.616,.062,.61,.61,white,121+type)
+      face(x,cornice-.616,.062,.61,.61,white,civicSeal(type))
     }
     face(x,cornice,reach,bay,1.866,trim,quoin)
     face(x,cornice+1.42,.482+reach,bay,.292,trim,dentil)
@@ -1338,10 +1266,11 @@ function civicBuilding(batch,facades,w,type) {
     const off=centre/2-3.601
     for (const y of [cornice+.461,cornice+1.348])
       face(d*(3.6+off/2),y,.837,off-.145,.031,gilt)
-    face(d*(3.6+off/2),cornice+.597,.845,.636,.636,white,122+type)
+    face(d*(3.6+off/2),cornice+.597,.845,.636,.636,white,civicSeal(type))
   }
   ledge(0,ground-.654,.05,centre+.45,.127,2.117,lead)
   ledge(0,ground-.608,1.944,centre+.39,.238,.23,finish)
+  portico(batch,type,ground,centre,bay)
   for(const dir of [-1,1]) {
     const x=dir*(centre*.5-.88)
     ring(x,1.96,.14,.121,ground-.59,.074,lead,8)
@@ -1358,9 +1287,7 @@ function civicBuilding(batch,facades,w,type) {
     cupola(batch,0,height+1.194,-6.585,5.935,2)
     for (const d of [-1,1])cupola(batch,d*(w/2-2.654),height+1.091,-2.628,2.584,1)
     ledge(0,3.572,.681,bay*3.13,.862,1.644,finish)
-    face(0,3.603,2.335,6.879,.828,white,72)
     for(const dir of [-1,1]){
-      for(let j=0;j<5;j++)face(dir*(4.08+.651*j),3.798,2.338,.438,.462,white,120)
       ring(dir*bay*1.476,2.034,.13,.099,3.591,.086,lead,8)
       ring(dir*bay*1.476,2.034,.159,.178,.839,.164,shade,8)
       for(const y of [.859,3.426])ring(dir*bay*1.476,2.034,y,.161,y+.097,.158,gilt,8)
@@ -1373,7 +1300,7 @@ function civicBuilding(batch,facades,w,type) {
     side(sx-.089,low,2.026,.981,top-low,white,hotelSign)
     quad([sx+.089,low,2.026],[sx+.089,low,1.045],[sx+.089,top,1.045],[sx+.089,top,2.026],white,hotelSign)
   } else {
-    face(0,height+.318,1.048,1.51,1.51,white,123)
+    face(0,height+.318,1.048,1.51,1.51,white,civicSeal(type))
   }
 }
 
@@ -1411,7 +1338,7 @@ function tramGateway(batch,north) {
     }
     ledge(pier,6.484,.109,3.684,1.078,.211,panel)
     face(pier,6.622,.333,3.265,.84,white,wing)
-    face(pier,4.779,.201,1.147,1.159,white,north?125:122)
+    face(pier,4.779,.201,1.147,1.159,white,north?seal:seal+15)
     // The top moulding returns around the sides of each masonry abutment.
     for(const y of [6.353,7.66])side(d*6.673,y,.37,4.161,.184,cream)
     ring(d*6.101,-.262,8.302,.377,8.559,.377,edging,8)
@@ -1476,12 +1403,13 @@ export function buildDistrict(scene) {
     map,vertexColors:true,side:THREE.DoubleSide,alphaTest:.47
   })
   const colors=new Map()
+  const sections=districtSections()
   const rand=randomSequence(753623)
   let merchantIndex=0
   const tenants=[11,16,19,4,8,7,10,26,34,17,15,32,14,9,38,28,21,6,36,23,
     20,37,29,25,13,35,3,27,18,31,22,12,24,39,33,30]
   const pick=list=>list[Math.floor(rand()*list.length)]
-  const batch=(x,z,dx,dz)=>makeBatch(group,material,bounds,x,z,dx,dz,colors,reflections.projection(x,z,dx,dz))
+  const batch=(x,z,dx,dz)=>makeBatch(group,material,bounds,x,z,dx,dz,colors,reflections.projection(x,z,dx,dz),sections)
   function parcel(w,forced={}) {
     const floors=forced.floors??pick([2,3,3,3,4,4])
     const step=forced.step??(3.287+rand()*.526)
