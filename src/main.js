@@ -1,3 +1,4 @@
+import { buildRaceDay } from './race-day.js'
 import { LapFilm } from './recording.js'
 import { createReplay } from './replay.js'
 import { createSaveMenu } from './save-menu.js'
@@ -100,9 +101,16 @@ const stereo=createStereo(settings,()=>{
   save('settings',settings)
 })
 const film=new LapFilm()
+let raceDay
+function dressCourse(clock){
+  const active=journey.mode==='trial'||journey.duel
+  if(active&&!raceDay)raceDay=buildRaceDay(world.scene)
+  raceDay?.(active,clock,world.night,camera,settings.quality.toLowerCase())
+}
 const replay=createReplay({
   film,world,duel,settings,
   beforeRender(frame){
+    dressCourse(frame.time)
     encounters(frame.time,frame.car,camera,settings.quality.toLowerCase(),world.night,journey,exhibition)
     if(settings.fx)hud.lighting(camera)
   },
@@ -785,6 +793,7 @@ function sceneFrame(dt){
   else if(car.active&&(photo||!dt))chase.frame(dt,car,controls.command(),photo)
   if(!car.active&&photo)controls.updateLook()
   const current=state()
+  dressCourse(time)
   premiere.update(time,journey)
   if(journey.duel)duel.draw(time,world.night,settings.quality.toLowerCase())
   filmBoxes(journey,current.player)
@@ -832,6 +841,7 @@ function showTitle(note=''){
   journey=new Journey('story')
   duel.reset(false)
   film.reset()
+  dressCourse(time)
   premiere.update(time,journey)
   car.reset(startPose)
   controls.setActive(false)
