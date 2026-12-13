@@ -35,6 +35,7 @@ test('the Radlice takes each gate on the road at a consistent pace, then brakes 
     assert.equal(race.rival,r)
     assert.equal(r.index,0)
     assert.equal(r.finishTime,null)
+    assert.ok(r.brake,'brake lamps stay lit on the grid')
     assert.ok(distance(r,startPose)>5)
     const dt=1/hz
     for(let i=0;i<hz*78;i++){
@@ -59,6 +60,20 @@ test('the Radlice takes each gate on the road at a consistent pace, then brakes 
     finishes.push(r.finishTime)
   }
   assert.ok(Math.max(...finishes)-Math.min(...finishes)<.01)
+})
+
+test('a sudden turn into the RS uses the non-blocking outline on the exact frame of contact',()=>{
+  const race=createDuel(null),r=race.rival,dt=1/120
+  race.reset(true)
+  const player={x:r.x-2.9,z:r.z,heading:0,speed:0}
+  race.step(dt,player)
+  assert.equal(r.phase,0)
+  player.heading=Math.PI/3
+  race.step(dt,player)
+  assert.ok(clearance(r,player)<0)
+  assert.equal(r.phase,1)
+  for(let i=0;i<120;i++)race.step(dt,null)
+  assert.equal(r.phase,0)
 })
 
 test('an occupied tram lane briefly shows an outline without moving the blocked GT',()=>{
@@ -138,6 +153,7 @@ test('trial and duel share a clean assisted line through live tram phases and al
           assert.ok(!solids.some(b=>contact(r,b)))
           assert.ok(!gt||clearance(r,gt)>0)
           assert.equal(r.phase,0)
+          assert.ok(Math.abs(r.lateral)<11.7)
         }
         if(game.finished&&(!duel||r.finishTime))break
       }
@@ -162,6 +178,14 @@ test('the RS is built once, reflects with a smaller model and leaves no collisio
   assert.ok(root.getObjectByName('Irena Černá'))
   assert.ok(root.getObjectByName('No. 22 · I. Černá'))
   assert.equal(root.getObjectByName('Magnesium wheels').count,4)
+  const blade=root.getObjectByName('Windscreen blades').geometry.attributes.position
+  const rim=root.getObjectByName('Steering wheel and gloves')
+  const rig=root.getObjectByName('Racing suit').instanceMatrix
+  const sweep=blade.version,poseVersion=rig.version
+  race.draw(.64,1,'high',{...r,steer:.34})
+  assert.ok(blade.version>sweep)
+  assert.ok(rim.rotation.z<0&&rig.version>poseVersion)
+  assert.ok(rig.array.every(Number.isFinite))
   assert.equal(root.position.z,r.z)
   const camera=new T.PerspectiveCamera(60)
   const lod=root.children.find(o=>o.isLOD)

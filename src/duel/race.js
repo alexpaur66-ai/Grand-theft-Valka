@@ -3,7 +3,7 @@ import { startPose } from '../driving.js'
 import { circuit } from '../journey.js'
 import { crossingTime } from '../race-control.js'
 import { radius, relativeCar, roadAt, westEnd } from './line.js'
-import { closePass, tactics } from './tactics.js'
+import { clearance, closePass, tactics } from './tactics.js'
 
 const { abs,min,max,sqrt }=Math
 const start=8.05
@@ -19,7 +19,7 @@ function runEngine(r,dt,limit){
   r.speed=max(0,v+dt*accel)
   r.throttle=approach(r.throttle,clamp((accel+drag)/push,0,1),12,dt)
   r.acceleration=approach(r.acceleration,accel,8,dt)
-  r.brake=r.acceleration< -1.23||r.finishTime!==null&&r.speed<.5
+  r.brake=r.acceleration< -1.23||limit<.34&&r.speed<.68
   const previous=r.gear
   if(r.gear<4&&v>[0,8.05,13.21,17.41][r.gear])r.gear++
   else if(r.gear>1&&v<[0,0,6.47,11.69,15.44][r.gear])r.gear--
@@ -33,7 +33,12 @@ function moveCar(r,road,target,travel,dt){
   const oldHeading=r.heading
   const difference=target-r.offset
   const cap=min(3.42,.321*travel,sqrt(8.42*abs(difference)))
-  const lateral=move(r.sideSpeed,clamp(2.84*difference,-cap,cap),5.08*dt)
+  // A bend already uses some of the tyres' lateral grip. Ease into an
+  // inside pass instead of adding a straight-road lane change on top.
+  const targetSide=clamp(2.84*difference,-cap,cap)
+  const lateralLoad=road.curve?travel*travel/(radius-r.offset):0
+  const rate=targetSide>r.sideSpeed?clamp(11.1-lateralLoad,1.7,5.08):5.08
+  const lateral=move(r.sideSpeed,targetSide,rate*dt)
   r.sideSpeed=clamp(lateral,-.36*travel,.36*travel)
   r.offset+=r.sideSpeed*dt
   const forward=sqrt(max(0,travel*travel-r.sideSpeed*r.sideSpeed))
@@ -73,7 +78,7 @@ export function createRival(solids=[]){
     rival.splits.length=0
     Object.assign(rival,{
       active:!!enabled,x:3.11,z:startPose.z-start,heading:startPose.heading,progress:start,offset:3.11,
-      speed:0,sideSpeed:0,acceleration:0,yawRate:0,lateral:0,throttle:0,brake:false,
+      speed:0,sideSpeed:0,acceleration:0,yawRate:0,lateral:0,throttle:0,brake:!!enabled,
       steer:0,slip:0,wheelTravel:0,gear:1,rpm:950,shifting:0,
       index:0,finishTime:null,passing:false,blockedPass:false,phase:0,blocked:0,clearTime:0,impact:0
     })
@@ -110,6 +115,13 @@ export function createRival(solids=[]){
         speed:blend(prev.speed,next.speed,u)
       }
       drive(span/n,position)
+    }
+    // The substeps sample the GT at their midpoints. Check the exact pose
+    // that will be drawn as well, including a sudden rejoin or spin.
+    if(next&&abs(rival.x-next.x)<5&&abs(rival.z-next.z)<5&&clearance(rival,next)<.04){
+      rival.passing=true
+      rival.phase=1
+      rival.clearTime=0
     }
     lastPlayer=next
   }

@@ -110,7 +110,9 @@ export function closePass(r,player,peer,dt){
   r.blocked=stuck?r.blocked+dt:0
   r.impact*=Math.exp(-6*dt)
   if(!r.passing){
-    const conflict=near&&(gap<.18||gap<2.4&&clearance(r,player,.148)<.094)
+    // A head-on closing speed can exceed 40 m/s. Leave enough room for
+    // the same fade as a slower side-by-side contact.
+    const conflict=near&&(gap<.18||gap<6.5&&clearance(r,player,.148)<.094)
     if(conflict||r.blocked>1.65){
       r.passing=true
       r.blockedPass=r.blocked>1.65
