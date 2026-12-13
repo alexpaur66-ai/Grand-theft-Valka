@@ -347,13 +347,22 @@ async function checkTurntable(checks) {
   mix.setWorkshop(true, 10.5)
   check(!mix.radioListening(10.5) && !mix.setListening(true, 10.6), 'Garage and player overlapped')
   mix.setWorkshop(false, 11)
+  mix.nextRadioTrack(11.1)
   mix.setListening(true, 11.2)
+  // Multiple play/stop presses within one release should leave one attack.
+  for (let i = 1; i <= 12; i++) {
+    const t = 11.2 + i / 1000
+    mix.setListening(false, t)
+    mix.setListening(true, t)
+  }
   mix.setTheme('title', .1, 11.5)
   check(!mix.radioListening(11.5), 'Player continued into the title')
   mix.setTheme(null, .1, 12)
   await ctx.resume()
   const tape = await rendering
   mix.stop()
+  const attack = stats(tape,11.2,11.48)
+  check(attack.peak < .62 && attack.rms > .04, 'Rapid presses layered or cancelled the opening note')
   for (const [a,b] of [[0,.5],[1.6,2],[3.05,3.2],[3.35,3.5],[3.65,4],
     [7.6,8],[9.1,9.5],[10.6,11.2],[12.2,13]]) {
     check(stats(tape,a,b).peak === 0, 'Music leaked through mute or stop at ' + a)
