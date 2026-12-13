@@ -169,7 +169,13 @@ function settingsUI(persist=true){
   }
   $('#quality').textContent=settings.quality
   $('#weather').textContent=skies[settings.weather]
-  $('#motion').disabled=!world.post.supported||settings.quality==='Low'||!settings.fx
+  const motion=$('#motion')
+  motion.disabled=!world.post.supported||settings.quality==='Low'||!settings.fx
+  motion.title=motion.disabled?'Requires cinematic light and Medium or High graphics.':'Keep the car sharp and blur fast-moving scenery.'
+  if(motion.disabled){
+    pressed(motion,false)
+    motion.textContent='Unavailable'
+  }
   document.body.dataset.weather=String(settings.weather)
   all('#paints button').forEach((el,i)=>{
     const [name,,edition]=paints[i]

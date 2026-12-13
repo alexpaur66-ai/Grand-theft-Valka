@@ -138,3 +138,4 @@
   #tuner{margin:.5em 0 .9em;padding:.65em}
   #mixer{padding:.6em 0 1em}
 }
+#menu #bindings h3{grid-column:1/-1;margin:1.38em 0 .32em}

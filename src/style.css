@@ -291,3 +291,16 @@ body[data-weather="2"].cinema:not(.film) #world{filter:contrast(1.055) saturate(
   #programme strong{font-size:15px}
 }
 @media (max-width:455px){#programme{top:128px}}
+
+/* Leave the bonnet, rear glass and steering wheel clear of early hints. */
+@media(min-width:560px) and (pointer:fine){
+  #help[hidden]~#readyPhoto[hidden]~#actions[hidden]~#message{
+    bottom:var(--edge);max-width:calc(100vw - 2 * (var(--edge) + var(--gauge) + 16px))
+  }
+}
+@media(min-width:560px) and (max-width:1179px) and (pointer:fine){
+  #hud:has(#message:not([hidden])) #district>div{display:none}
+}
+@media(max-height:520px) and (min-width:560px) and (pointer:fine){
+  #message{font-size:14px;padding:7px 13px;bottom:calc(var(--edge) + 50px)}
+}
