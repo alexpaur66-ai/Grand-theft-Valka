@@ -126,7 +126,11 @@
     <small>Photo mode</small><span>Drag to orbit · Scroll to zoom</span>
     <button id="lens">Roof camera</button><button id="rainPhoto">Weather</button>
     <button id="capture" class="primary" hidden><kbd>Enter</kbd> Add to album</button>
-    <button id="saveShot">Save PNG</button><button id="endPhoto">Back</button>
+    <div id="pngGroup">
+      <button id="pngSize" title="Change PNG size (L)" aria-pressed="false"></button>
+      <button id="saveShot">Save PNG</button>
+    </div>
+    <button id="endPhoto">Back</button>
   </div>
   <section id="premiere" tabindex="-1" aria-label="Screening at the Kampa bandstand" hidden>
     <div id="subtitle" role="status"><small></small><img alt="" hidden><span></span></div>

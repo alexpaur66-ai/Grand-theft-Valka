@@ -1,4 +1,5 @@
 import { cue } from './audio.js'
+import { createPrintCamera } from './prints.js'
 import './darkroom.css'
 
 const stocks=['Color','Chrome','Silver','Print']
@@ -11,6 +12,19 @@ export function createDarkroom(world,canvas){
   const toolbar=$('#photoTools'),grid=$('#photoGrid'),target=$('#focusPoint')
   const film=$('#filmStock'),focus=$('#aperture'),exposure=$('#ev')
   const toggle=$('#ruleOfThirds')
+  const prints=createPrintCamera(world.renderer),size=$('#pngSize')
+  let large=false
+  function showSize(){
+    const max=prints.size(true)
+    size.hidden=max.width===canvas.width&&max.height===canvas.height
+    const frame=prints.size(large)
+    size.textContent=frame.width+' × '+frame.height
+    size.setAttribute('aria-pressed',String(large))
+    size.setAttribute('aria-label','Large PNG · '+size.textContent+' pixels')
+    size.title=(large?'Use the screen resolution':'Render a larger picture')+' (L)'
+  }
+  size.onclick=()=>{large=!large;showSize();cue('select')}
+  window.addEventListener('resize',()=>{if(active)showSize()})
   const neutral={stock:0,aperture:0,x:.5,y:.5,exposure:0}
   const look={...neutral}
   let active=false,dirty=false,down,ruler=false
@@ -33,7 +47,7 @@ export function createDarkroom(world,canvas){
     if(on===active)return
     active=on
     down=null
-    if(on)Object.assign(look,neutral)
+    if(on){Object.assign(look,neutral);showSize()}
     world.post.setPhoto(on?look:null)
     toolbar.hidden=!on
     update()
@@ -55,6 +69,7 @@ export function createDarkroom(world,canvas){
   window.addEventListener('keydown',e=>{
     if(!active||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
     if(e.code==='KeyG')toggle.click()
+    if(e.code==='KeyL'&&!size.hidden)size.click()
     if(world.post.supported){
       if(e.code==='KeyF')focus.click()
       if(/^Digit[1-4]$/.test(e.code))adjust({stock:Number(e.code.at(-1))-1})
@@ -82,5 +97,5 @@ export function createDarkroom(world,canvas){
     dirty=false
     return changed
   }
-  return {select,consume,mark}
+  return {select,consume,mark,capture:(draw,copy)=>prints.capture(large,draw,copy)}
 }

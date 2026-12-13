@@ -654,9 +654,9 @@ function takePhoto(){
 }
 function saveShot(){
   if(mode!=='photo')return
-  sceneFrame(0)
   cue('shutter')
-  download(photoCopy(canvas,settings.fx),'Valka-Prague-'+Date.now())
+  const picture=darkroom.capture(()=>sceneFrame(0),source=>photoCopy(source,settings.fx))
+  download(picture,'Valka-Prague-'+Date.now())
 }
 for(const btn of all('[data-mode]'))btn.onclick=()=>newJourney(btn.dataset.mode)
 for(const btn of all('[data-code]'))controls.bindTouch(btn,btn.dataset.code)

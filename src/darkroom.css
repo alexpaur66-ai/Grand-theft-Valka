@@ -6,6 +6,14 @@
 #photoTools #filmStock{text-transform:uppercase;letter-spacing:.9px;font:700 16px var(--font);color:var(--accent)}
 #photoTools #ev{font-variant-numeric:tabular-nums;padding-inline:5px;width:62px;background:none}
 #photoTools :is(#darker,#brighter){font-size:18px}
+#pngGroup{display:flex;align-items:stretch}
+#photoStrip #pngSize{border-radius:6px 0 0 6px;font-size:16px;font-weight:600;letter-spacing:.02em;
+  padding-inline:12px;border:1px solid #ffcf538c;color:#ffe4ab;background:#212120;white-space:nowrap}
+#photoStrip #pngSize[aria-pressed=true]{background:var(--accent);color:var(--ink);border-right:1px solid #473a2a70}
+#photoStrip #pngSize:hover{filter:brightness(1.28)}
+#pngSize:not([hidden])+#saveShot{border-radius:0 6px 6px 0}
+@media(max-width:1140px){#photoStrip span{display:none}}
+@media(max-width:780px){#photoStrip small{display:none}#photoStrip #pngSize{font-size:14px;padding-inline:8px}}
 #photoGrid,#focusPoint,#adjustPoint{position:fixed;pointer-events:none}
 #photoGrid{inset:33.333%;border:1px solid #fff9;box-shadow:0 1px 5px #0001}
 #photoGrid::before,#photoGrid::after{content:'';position:absolute;inset:auto;box-shadow:0 1px 5px #0001}
