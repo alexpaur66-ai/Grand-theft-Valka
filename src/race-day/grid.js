@@ -17,7 +17,7 @@ function fence(section,side,a,b,key) {
   }
 }
 
-function standard(section,side,z,key) {
+function standard(section,cloth,side,z,key) {
   const w=section.at(side*width,z,side*1.342)
   w.rod([0,3.246,0],[-side*1.058,3.246,0],.024,wood,6)
   w.rod([-side*.949,3.246,0],[-side,3.246,0],.039,amber,6)
@@ -25,23 +25,26 @@ function standard(section,side,z,key) {
   for(const x of [.165,.864]){
     w.rod([-side*x,3.247,0],[-side*x,3.15,0],.018,cord)
   }
-  const [a,b]=side===1?[-.945,-.079]:[.079,.945]
-  w.ribbon(key,a,b,3.18,0,1.407,.028,.033,10)
+  cloth.standard(key,w,side===1?-.945:.079,3.18,.866,1.407)
 }
 
 function timingPost(section,cloth,z,key) {
   for(const side of [-1,1]){
-    const f=section.at(side*width,z,side*.124)
+    // Walkers pass close to the café tables here. Offset the starting pole
+    // on two iron straps so even an open umbrella clears the timber.
+    const inset=side===1&&key==='start' ? .286 : 0
+    const f=section.at(side*(width-inset),z,side*.124)
     f.rod([0,.35,-.088],[0,3.34,-.088],.036,wood,7)
     for(const y of [.44,.867,3.256]){
       f.rod([0,y-.028,-.077],[0,y+.028,-.077],.058,iron,7)
+      if(inset&&y<1)f.rod([0,y,-.088],[inset,y,-.035],.027,iron)
     }
     if(side>0){
       f.rod([0,3.157,-.088],[-1.452,3.157,-.088],.031,wood)
-      f.rod([0,2.312,-.088],[-.951,3.157,-.088],.022,wood)
+      f.rod([0,2.535,-.088],[-.951,3.157,-.088],.022,wood)
       f.board(key,-.584,2.895,-.019,1.624,.546,.055)
     }else{
-      cloth.flag(key==='finish'?'check':'czech',f.pt(.028,3.262,-.088),.099,1.418,.886,.132)
+      cloth.flag(key==='finish'?'check':'czech',f.pt(.028,3.319,-.088),.099,1.086,.699,.072)
     }
   }
 }
@@ -50,8 +53,8 @@ export function startingGrid(section,cloth) {
   // Two staggered slots sit beside the still-running tram. No gantry or
   // ribbon crosses the catenary or the sightline to the church.
   for(const side of [-1,1]){
-    standard(section,side,41,side===1?'red':'navy')
-    standard(section,side,24,side===1?'navy':'red')
+    standard(section,cloth,side,41,side===1?'red':'navy')
+    standard(section,cloth,side,24,side===1?'navy':'red')
   }
   fence(section,-1,36,41,'river')
   fence(section,-1,41,46,'club')

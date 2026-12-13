@@ -214,6 +214,22 @@ function stagePrints(tile) {
     word(p,'40 m',25,138,107,34,red,0,.01)
     fastener(p,17,93);fastener(p,w-17,93)
   })
+  tile('timber',800,544,224,192,(p,w,h)=>{
+    const r=pavingRandom(19482)
+    rect(p,'#8c603e',0,0,w,h)
+    for(let i=0;i<340;i++){
+      rect(p,i%2?'#e9ca9033':'#42291536',r()*w-36,r()*h,13+68*r(),.31+1.64*r())
+    }
+    for(const y of [59,129]){
+      rect(p,'#48321f',0,y,w,3)
+      rect(p,'#bc9261',0,y+3,w,2)
+    }
+    for(const x of [38,w-38]){
+      rect(p,'#3f2413aa',x-4,6,15,h-8)
+      rect(p,'#675645',x-6,4,12,h-8)
+      for(const y of [25,98,h-25])fastener(p,x,y)
+    }
+  })
   tile('check',1024,512,256,160,p=>checks(p,0,0,256,160,8,5))
   tile('czech',1024,672,256,170,(p,w,h)=>{
     rect(p,'#fff3dd',0,0,w,h)
@@ -228,15 +244,21 @@ function stagePrints(tile) {
 }
 
 function chalk(tile,rand) {
-  // The fabric sheet also carries the two transparent paint masks.
+  // The same wear passes across both grid positions and the finish stripe.
+  const damage=document.createElement('canvas')
+  damage.width=271
+  damage.height=141
+  const mask=damage.getContext('2d')
+  for(let i=0;i<2314;i++){
+    mask.globalAlpha=.15+rand()*.84
+    mask.fillRect(damage.width*rand(),damage.height*rand(),rand()**3*4+1,rand()**4*7+.9)
+  }
   function weather(p,w,h) {
     p.save()
     p.globalCompositeOperation='destination-out'
+    p.fillStyle=p.createPattern(damage,'repeat')
+    p.fillRect(0,0,w,h)
     p.fillStyle='#000'
-    for(let i=0;i<w*h/17;i++) {
-      p.globalAlpha=.15+rand()*.84
-      p.fillRect(w*rand(),h*rand(),rand()**3*4+1,rand()**4*7+.9)
-    }
     for(let i=0;i<36;i++) {
       p.globalAlpha=.25+rand()*.45
       const x=rand()*w

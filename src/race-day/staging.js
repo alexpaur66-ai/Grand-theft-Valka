@@ -75,8 +75,8 @@ class Frame {
   board(key,x,y,z,w,h,d=.041,tint=timber) {
     const corners3=corners.map(([i,j,k])=>this.pt(x+w*i/2,y+h*j/2,z+d*k/2))
     for(const face of facets) {
-      const painted=key&&face===front
-      this.batch.quad(face.map(i=>corners3[i]),painted?white:tint,painted?key:'plain')
+      const image=face===front ? key : key&&face===facets[1] ? 'timber' : null
+      this.batch.quad(face.map(i=>corners3[i]),image?white:tint,image||'plain')
     }
   }
   rod(start,end,r,tint,n=5) {
@@ -120,6 +120,20 @@ class Frame {
 // map and replay. Only the free edge flaps. Keep the hoist fixed to its pole.
 export class Cloth extends Batch {
   flags=[]
+  hangings=[]
+  standard(key,frame,x,y,width,height) {
+    // Cut a shallow fork in the free edge of the two-colour standards.
+    // The top edge is tensioned across the existing brass lamp bracket.
+    const start=this.vertices.length/3
+    const phase=.29*frame.z+.12*frame.x
+    const {c,s}=frame
+    this.hangings.push({start,phase,c,s})
+    this.patch(10,4,(u,v)=>{
+      const cut=.127*(1-v)*(1-Math.abs(2*u-1))
+      const drop=height*(1-v-cut)+.072*u*(1-u)
+      this.point(frame.pt(x+width*u,y-drop),key,u,v+cut,white,.87+.13*v)
+    })
+  }
   flag(key,anchor,angle,width,height,drop=.16) {
     const start=this.vertices.length/3
     const [x,y,z]=anchor
@@ -130,26 +144,43 @@ export class Cloth extends Batch {
       [x+width*u*c,y-(1-v)*height-drop*u,z+width*u*s],
       key,u,v,white,.89+.11*v))
   }
-  waves(group,material) {
-    const {geometry}=this.mesh(group,material,'vlajky')
+  waves(group,material,name) {
+    const mesh=this.mesh(group,material,'vlajky · '+name)
+    const {geometry}=mesh
     const {position,normal}=geometry.attributes
     geometry.boundingSphere.radius+=.7
+    geometry.computeBoundingBox()
     position.setUsage(T.DynamicDrawUsage)
     normal.setUsage(T.DynamicDrawUsage)
-    const flags=this.flags
+    const flags=this.flags,hangings=this.hangings
+    const rest=hangings.length?position.array.slice():null
     let previous
-    return (time,quality)=>{
-      const frame=Math.floor(time*(quality==='low'?15:quality==='medium'?30:60))
-      if(frame===previous)return
-      previous=frame
+    return (time,quality,eye,range)=>{
+      mesh.visible=geometry.boundingBox.distanceToPoint(eye)<range
+      if(!mesh.visible)return
+      const rate=quality==='low'?15:quality==='medium'?30:60
+      const sample=Math.floor(time*rate)/rate
+      if(sample===previous)return
+      previous=sample
+      for(const {start,phase,c,s} of hangings) {
+        let k=start
+        for(let j=0;j<=4;j++)for(let i=0;i<=10;i++){
+          const free=1-j/4
+          const w=phase+sample*2.65+i*.155-free*2.16
+          const bow=free*(.046+.029*Math.sin(w)+.018*Math.sin(i*1.452-w))
+          const lift=free*free*.011*Math.cos(w*1.21)
+          const n=k*3
+          position.setXYZ(k++,rest[n]-s*bow,rest[n+1]+lift,rest[n+2]+c*bow)
+        }
+      }
       for(const {start,phase,anchor,c,s,width,height,drop} of flags) {
         const [x,y,z]=anchor
-        const sway=.094*Math.sin(time*1.51+phase)
-        const wind=.063+.037*Math.sin(phase+time*.84)
+        const sway=.094*Math.sin(sample*1.51+phase)
+        const wind=.063+.037*Math.sin(phase+sample*.84)
         let k=start
         for(let j=0;j<=4;j++)for(let i=0;i<=10;i++){
           const u=i/10,v=j/4
-          const wave=phase+time*4.33-u*8.7+v*.78
+          const wave=phase+sample*4.33-u*8.7+v*.78
           const bow=width*u*(sway+wind*Math.sin(wave)+.029*u*Math.sin(2.19*wave))
           const lift=u*height*(.071*Math.cos(.86*wave)+.04*u*Math.cos(2.4*wave))
           const reach=u*width*.965

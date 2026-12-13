@@ -1,6 +1,14 @@
 const walnut=0x8f6138, splitCane=0xbe935b, iron=0x2e3433, cord=0x8c785d
 const quarter=Math.PI*.5
 
+function pennant(section,x,z,h,key) {
+  const w=section.at(x,z,h)
+  w.rod([0,3.952,0],[-1.054,3.952,0],.025,splitCane)
+  w.rod([0,3.806,0],[0,4.022,0],.071,iron,6)
+  w.rod([0,3.808,0],[-.637,3.952,0],.016,iron)
+  w.ribbon(key,-.931,-.087,3.924,0,1.355,.018,.045,10)
+}
+
 // On the two river corners the outer verge and the parapet are different
 // heights. Use the actual anchor height rather than planting legs in mid-air.
 function direction(section,x,z,h,width,top,bottom) {
@@ -13,6 +21,10 @@ function direction(section,x,z,h,width,top,bottom) {
     if(bottom<.2){
       w.board(null,u,.184,-.171,.111,.071,.396,walnut)
       w.rod([u,.2,-.31],[u,top-.356,-.06],.027,walnut)
+    }else if(bottom<.7){
+      // Clamp the board to the ironwork on top of the river parapet.
+      w.rod([u,1.057,-.058],[u,1.057,-.238],.026,iron)
+      w.rod([u,.698,-.058],[u,1.043,-.238],.017,iron)
     }
   }
 }
@@ -27,10 +39,12 @@ function marker(section,x,z,h,key,size,base=.149) {
 export function oldTown(section) {
   // Bolt these two to the portal bollards, well outside the tram gauge.
   for(const s of [-1,1])direction(section,3.13*s,-84.357,0,1.58,1.668,.72)
-  marker(section,5.222,-33,.15,'warning',.55,.71)
+  marker(section,5.276,-32.942,.15,'warning',.46,.71)
+  pennant(section,15,-71.14,quarter,'red')
 }
 
 export function riverEntry(section) {
+  pennant(section,121,-71.14,quarter,'navy')
   marker(section,172,-71.625,quarter+.088,'warning',.729)
   for(const z of [-80.08,-75.889])direction(section,220.318,z,quarter,2.026,1.908,.67)
 }
@@ -38,6 +52,7 @@ export function riverEntry(section) {
 export function parkCorner(section) {
   marker(section,205.632,174,Math.PI+.092,'warning',.729)
   for(const x of [210.38,214.64])direction(section,x,220.362,Math.PI,2.004,1.537,.147)
+  pennant(section,171.6667,220.86,-quarter,'navy')
 }
 
 export function westCorner(section) {
