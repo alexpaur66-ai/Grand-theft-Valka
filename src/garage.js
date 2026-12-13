@@ -2,23 +2,7 @@ import * as T from 'three'
 import { buildCoupe } from './coupe.js'
 import { paints } from './storage.js'
 
-// Temporary neutral inspection bay pending the workshop art pass.
-function buildWorkshop(scene){
-  scene.background=new T.Color(0x2a373f)
-  const main=new T.DirectionalLight(0xffedc4,4.1)
-  main.position.set(-5.3,7,-4.4)
-  main.castShadow=true
-  main.shadow.mapSize.set(1024,1024)
-  main.shadow.bias=-.0002
-  main.shadow.normalBias=.018
-  scene.userData.workshopSun=main
-  const rim=new T.DirectionalLight(0xbcd8ff,3.8)
-  rim.position.set(1,2,-6)
-  const floor=new T.Mesh(new T.PlaneGeometry(45,45),new T.MeshStandardMaterial({color:0x5d6164}))
-  floor.rotation.x=-Math.PI/2
-  floor.receiveShadow=true
-  scene.add(main,main.target,new T.HemisphereLight(0xfaf0dc,0xc8e1fe,1.4),rim,floor)
-}
+import { buildWorkshop } from './workshop.js'
 
 function openRoom(){
   const scene=new T.Scene()
