@@ -59,7 +59,7 @@ export function photoCopy(canvas,cinematic,maxWidth=Infinity){
   const ratio=Math.min(1,maxWidth/canvas.width,maxWidth/canvas.height*1.25)
   const result=picture(Math.round(canvas.width*ratio),Math.round(canvas.height*ratio))
   const p=result.getContext('2d')
-  if(cinematic)p.filter='contrast(1.075) saturate(1.115)'
+  if(cinematic&&!document.body.classList.contains('film'))p.filter='contrast(1.075) saturate(1.115)'
   p.drawImage(canvas,0,0,result.width,result.height)
   return result
 }

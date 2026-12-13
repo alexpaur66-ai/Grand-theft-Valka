@@ -16,8 +16,8 @@ body{margin:0;overflow:hidden;user-select:none;background:var(--ink);color:#fff;
 .vignette{background:radial-gradient(ellipse at 50% 46%,transparent 53%,#23140930 89%,#130d0966 110%),linear-gradient(transparent 69%,#100c0a55)}
 #grain{opacity:.052;mix-blend-mode:overlay}
 #sun{background:radial-gradient(ellipse at var(--x) var(--y),#fff6d8b8, #ffca7b42 13%,#ef8e2912 32%, transparent 52%);mix-blend-mode:screen}
-.cinema #world{filter:contrast(1.075) saturate(1.115)}
-body:not(.cinema) :is(#sun,#grain,.vignette){display:none}
+.cinema:not(.film) #world{filter:contrast(1.075) saturate(1.115)}
+body:is(.film,:not(.cinema)) :is(#sun,#grain,.vignette){display:none}
 #icons{display:none}
 svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 button{color:inherit;pointer-events:auto;font:inherit;border:0;cursor:pointer;touch-action:manipulation;border-radius:6px;padding:10px 15px;background:#ffffff13}
@@ -200,7 +200,7 @@ nav button:hover,.close:hover{color:var(--accent)}
 }
 body[data-weather="2"] #sun{display:none}
 body[data-weather="1"] #sun{opacity:.68}
-body[data-weather="2"].cinema #world{filter:contrast(1.055) saturate(1.17)}
+body[data-weather="2"].cinema:not(.film) #world{filter:contrast(1.055) saturate(1.17)}
 #weather{color:var(--accent)}
 #frameTip,#readyPhoto{position:fixed;left:50%;translate:-50%;padding:12px 19px;text-align:center;pointer-events:none}
 #frameTip{top:var(--edge)}

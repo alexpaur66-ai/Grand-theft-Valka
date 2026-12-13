@@ -17,40 +17,8 @@ import { buildPaving } from './paving'
 import { buildFacades } from './facades'
 import { buildPeople } from './people'
 import { buildTransit } from './transit'
-
-function sky(scene) {
-  const mesh = new T.Mesh(new T.SphereGeometry(388, 32, 24), new T.ShaderMaterial({
-    side: T.BackSide, depthWrite:false, uniforms:{night:{value:0}},
-    vertexShader: `varying vec3 dir;
-      void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 dir;
-      uniform float night;
-      float hash(vec2 p) {return fract(sin(dot(p,vec2(36.73,78.13)))*1531.75);}
-      float noise(vec2 p) {
-        vec2 i=floor(p), u=fract(p);u*=u*(3.-2.*u);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
-      }
-      void main(){
-        vec3 n=normalize(dir);
-        float y=max(n.y,0.);
-        vec3 blue=mix(vec3(1.,.865,.704),vec3(.11,.40,.77),smoothstep(.0,.68,y));
-        vec2 uv=2.3*n.xz/(y+.04);
-        float cloud=noise(uv)*.6+noise(uv*2.7)*.25+noise(uv*6.)*.11+noise(uv*15.)*.04;
-        blue=mix(blue,vec3(1.,.95,.87),smoothstep(.51,.8,cloud)*.72);
-        float glow=pow(max(0.,dot(n,normalize(vec3(-.26,.55,-1.)))),12.);
-        vec3 dusk=mix(vec3(.115,.155,.235),vec3(.011,.026,.072),smoothstep(.0,.53,y));
-        dusk+=vec3(.06,.068,.084)*smoothstep(.46,.79,cloud);
-        vec3 amber=mix(vec3(1.,.51,.226),vec3(.087,.174,.322),smoothstep(.0,.48,y));
-        amber=mix(amber,vec3(.82,.59,.51),.64*smoothstep(.33,.77,cloud));
-        vec3 lit=mix(blue+glow*vec3(.63,.39,.2),amber,smoothstep(.0,.47,night));
-        gl_FragColor=vec4(mix(lit,dusk,smoothstep(.47,1.,night)),1.);
-        #include <colorspace_fragment>
-      }`
-  }))
-  mesh.renderOrder=-2
-  scene.add(mesh)
-  return mesh
-}
+import { createPost } from './post.js'
+import { createSky } from './sky.js'
 
 export function createWorld(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
@@ -59,6 +27,7 @@ export function createWorld(canvas) {
   renderer.toneMappingExposure=1.05
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
+  const post=createPost(renderer)
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(64,1,.065,430)
   camera.rotation.order='YXZ'
@@ -75,11 +44,11 @@ export function createWorld(canvas) {
   }
   resize()
   window.addEventListener('resize',resize)
-  const dome=sky(scene)
+  const dome=createSky(scene)
   scene.fog=new T.FogExp2(0xffe2c6,.0048)
   const sun=new T.DirectionalLight(0xffdda6,2.45)
   const hemi=new T.HemisphereLight(0xfff8f1,0xd6b7a5,1.65)
-  const axis=new T.Vector3(-39,78,-101)
+  const axis=dome.direction.clone().multiplyScalar(134)
   sun.position.copy(axis)
   sun.shadow.mapSize.set(2048,2048)
   Object.assign(sun.shadow.camera,{left:-47,right:47,top:48,bottom:-48,near:1,far:258})
@@ -130,7 +99,7 @@ export function createWorld(canvas) {
       coupe.root.visible=true
       coupe.root.position.set(car.x,0,car.z)
       coupe.root.rotation.y=-car.heading
-      coupe.update(dt,car)
+      coupe.update(dt,car,time)
       weather.drive(car)
       tracks.frame(time,dt,car,weather.night>0)
     }
@@ -140,7 +109,7 @@ export function createWorld(canvas) {
   function draw(time,player=camera.position){
     // Count shadow and reflection passes as well as the main camera.
     renderer.info.reset()
-    dome.position.copy(camera.position)
+    dome.advance(camera,time)
     const {x,z}=player
     const inOldTown=x<60 && Math.abs(z)<160
     oldTown.visible=inOldTown
@@ -166,7 +135,7 @@ export function createWorld(canvas) {
     sun.shadow.autoUpdate=false
     if(oldTown.visible)reflect(renderer,scene,camera,time,cinematic&&quality!=='low')
     weather.draw(camera,time,quality)
-    renderer.render(scene,camera)
+    post.draw(scene,camera,quality,cinematic,weather.night,dome.direction,time)
   }
   function setLighting(on){
     cinematic=on
@@ -195,11 +164,13 @@ export function createWorld(canvas) {
       scene.fog.color.set(0xf8c7a8)
       scene.fog.density=.006
     }
-    dome.material.uniforms.night.value=weather.night
+    axis.copy(dome.direction).multiplyScalar(134)
+    lastShadow=-Infinity
     sun.shadow.needsUpdate=true
   }
   function setWeather(index){
     weather.select(index)
+    dome.setWeather(index)
     coupe.setWeather?.(index)
     const n=weather.night
     belfry(n)
@@ -211,6 +182,7 @@ export function createWorld(canvas) {
   }
   function setQuality(value){
     quality=value
+    if(value==='low')post.release()
     coupe.setQuality?.(value)
     const size=value==='high'?2048:value==='medium'?1536:1024
     if(sun.shadow.mapSize.x!==size){
