@@ -1,4 +1,4 @@
-import { distance, headingTo, headingVector, wrap, clamp } from './city.js'
+import { avenues, distance, headingTo, headingVector, wrap, clamp } from './city.js'
 
 const { abs, max, min, cos, sin, PI }=Math
 export const queueRange=34
@@ -46,7 +46,12 @@ export class TurnAssist {
       const lateral=(car.x-corner.x)*cos(start)+(car.z-corner.z)*sin(start)
       // Turn around the inside curb on a right bend. A left bend crosses
       // the other lane so it needs a larger arc to finish in the right lane.
-      const lead=dir===1?7.2:7.8
+      // The GT's front left corner sweeps over the near rail before the
+      // wheels straighten. Start a little earlier on the turn onto the tram
+      // street. At walking speed the tighter turning circle already clears it.
+      const ontoTracks=dir>0&&corner.x===avenues[0]&&abs(cos(end))>.99
+      const extra=ontoTracks?clamp((car.speed-5)*.2,0,.32):0
+      const lead=dir===1?7.2+extra:7.8
       // A left turn crosses the oncoming lane. Choose a gap *before*
       // committing to the arc so a slow GT won't stop broadside on it.
       if(dir<0&&!this.turn.turning){

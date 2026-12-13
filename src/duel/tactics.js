@@ -1,4 +1,5 @@
 import { clamp } from '../city.js'
+import { startPose } from '../driving.js'
 import { lapLength, radius, westEnd, westEntry } from './line.js'
 
 const { abs,cos,sin,min,max,sqrt }=Math
@@ -17,7 +18,7 @@ function tramLead(tram,r){
     return tram.z<r.z+11.5?0:Infinity
   }
   if(s<westEntry-70)return Infinity
-  const z=39+lapLength-s
+  const z=startPose.z+lapLength-s
   if(tram.z>min(214,z)+11.5)return Infinity
   const closing=max(r.speed,14)+(tram.dwell>2.7?0:5.3)
   return max(0,(z-tram.z-11.5)/closing)

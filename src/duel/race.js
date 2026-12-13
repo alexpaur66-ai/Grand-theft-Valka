@@ -1,9 +1,11 @@
 import { clamp, distance, wrap } from '../city.js'
+import { startPose } from '../driving.js'
 import { circuit } from '../journey.js'
+import { crossingTime } from '../race-control.js'
 import { radius, relativeCar, roadAt, westEnd } from './line.js'
 import { closePass, tactics } from './tactics.js'
 
-const { abs,cos,sin,min,max,sqrt }=Math
+const { abs,min,max,sqrt }=Math
 const start=8.05
 const approach=(x,target,rate,dt)=>target+(x-target)*Math.exp(-rate*dt)
 const move=(x,target,by)=>x+clamp(target-x,-by,by)
@@ -54,7 +56,7 @@ function checkpoint(r,before,time,dt){
   if(r.finishTime!==null)return
   const after=distance(r,circuit[r.index])
   if(after>=8)return
-  const crossing=time+dt*clamp((before-8)/(before-after),0,1)
+  const crossing=crossingTime(before,after,time,dt)
   r.splits.push(crossing)
   r.index++
   if(r.index===circuit.length)r.finishTime=crossing
@@ -70,7 +72,7 @@ export function createRival(solids=[]){
     lastPlayer=null
     rival.splits.length=0
     Object.assign(rival,{
-      active:!!enabled,x:3.11,z:39-start,heading:0,progress:start,offset:3.11,
+      active:!!enabled,x:3.11,z:startPose.z-start,heading:startPose.heading,progress:start,offset:3.11,
       speed:0,sideSpeed:0,acceleration:0,yawRate:0,lateral:0,throttle:0,brake:false,
       steer:0,slip:0,wheelTravel:0,gear:1,rpm:950,shifting:0,
       index:0,finishTime:null,passing:false,blockedPass:false,phase:0,blocked:0,clearTime:0,impact:0

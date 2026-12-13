@@ -29,13 +29,14 @@ export class Batch {
     if(angles)g.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...angles)))
     this.parts.push(indexed(g.translate(...at)))
   }
-  grid(color,n,m,point){
+  grid(color,n,m,point,flip=false){
     const positions=[],indices=[]
     for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
       positions.push(...point(i/n,j/m,i,j))
       if(i<n&&j<m){
         const a=i+j*(n+1),b=a+n+1
-        indices.push(a,a+1,b,b,a+1,b+1)
+        if(flip)indices.push(a,b,a+1,b,b+1,a+1)
+        else indices.push(a,a+1,b,b,a+1,b+1)
       }
     }
     const g=new T.BufferGeometry()
@@ -74,6 +75,8 @@ const sill=(z,y)=>span(z)-.069*Math.max(0,(.405-y)/.242)**2
 
 function shell({paint,trim,metal}){
   const rows=[]
+  const sideHeight=[0,.15,.36,.91,1]
+  const shoulder=[[0,.03],[.007,.019],[.039,.005],[.072,0]]
   for(const s of sides){
     const c=s*axle
     const a=s<0?[-2.008,-1.96,-1.837,-1.703]:[.017,.31,.52,.728]
@@ -91,29 +94,29 @@ function shell({paint,trim,metal}){
     const point=(z,y,w=0)=>[s*(sill(z,y)+w),y,z]
     paint.grid(blue,rows.length-1,4,(_,v,i,j)=>{
       const [z,floor]=rows[i],top=waist(z)-.03
-      return point(z,lerp(floor,top,[0,.15,.36,.91,1][j]))
-    })
+      return point(z,lerp(floor,top,sideHeight[j]))
+    },s>0)
     paint.grid(blue,rows.length-1,3,(_,v,i,j)=>{
       const z=rows[i][0]
-      return [s*(span(z)-[0,.007,.039,.072][j]),waist(z)-[.03,.019,.005,0][j],z]
-    })
+      return [s*(span(z)-shoulder[j][0]),waist(z)-shoulder[j][1],z]
+    },s>0)
     for(const a of sides){
       const arch=(u,lift,d)=>{
         const angle=u*PI
         const z=a*axle-cos(angle)*(radius+lift)
         return point(z,tyre+sin(angle)*(radius+lift),d)
       }
-      trim.grid(rubber,16,1,(u,v)=>arch(u,0,-.254*v))
+      trim.grid(rubber,16,1,(u,v)=>arch(u,0,-.254*v),s<0)
       trim.box(rubber,[s*.566,.417,a*axle],[.044,.562,.744])
-      paint.grid(blue,16,3,(u,v,i,j)=>arch(u,[.001,.008,.024,.042][j],[.013,.019,.014,-.006][j]))
+      paint.grid(blue,16,3,(u,v,i,j)=>arch(u,[.001,.008,.024,.042][j],[.013,.019,.014,-.006][j]),s>0)
       trim.tube(rubber,path(16,u=>arch(u,.001,.012)),.007)
       trim.box(rubber,[s*.778,.171,a*axle+.364],[.166,.239,.023],0,[.084,0,0])
       trim.box(scarlet,[s*.778,.095,a*axle+.384],[.148,.016,.005])
     }
     // Ivory rising waist stripe, fine red keyline and satin black sill.
     const band=(z,t,d=.0)=>point(z,.626+.067*z+t,.005+d)
-    paint.grid(ivory,22,1,(u,v)=>band(lerp(-.797,1.847,u),.084*v))
-    paint.grid(scarlet,22,1,(u,v)=>band(lerp(-.796,1.846,u),-.034+v*.025))
+    paint.grid(ivory,22,1,(u,v)=>band(lerp(-.797,1.847,u),.084*v),s>0)
+    paint.grid(scarlet,22,1,(u,v)=>band(lerp(-.796,1.846,u),-.034+v*.025),s>0)
     trim.box(rubber,[s*.804,.196,0],[.052,.088,1.668])
     paint.box(ivory,[s*.832,.211,0],[.011,.023,1.628])
     const seam=([z,y])=>point(z,y,.009)
@@ -137,14 +140,18 @@ function shell({paint,trim,metal}){
   trim.box(rubber,[0,.214,.019],[1.29,.116,3.892])
   for(const s of sides){
     const z=s*2.008
-    paint.grid(blue,12,4,(u,v,i,j)=>{
+    // Match the side and shoulder samples exactly at both curved corners.
+    // The last ring is also the edge of the bonnet or boot lid.
+    paint.grid(blue,12,7,(u,v,i,j)=>{
       const across=2*u-1
-      const y=lerp(.163,waist(z)+.015*(1-across*across),[0,.28,.59,.925,1][j])
-      return [across*(sill(z,y)-(j===4?.071:0)),y,z+s*.012*(1-across*across)]
-    })
+      const y=j<4?lerp(.163,waist(z)-.03,sideHeight[j]):waist(z)-shoulder[j-4][1]
+      const x=j<4?sill(z,y):span(z)-shoulder[j-4][0]
+      const crown=1-across*across
+      return [across*x,y+.017*crown*v,z+s*.012*crown*Math.min(1,(1-v)*2.33)]
+    },s<0)
   }
   for(const [a,b] of [[-2.008,-.922],[1.385,2.008]]){
-    paint.grid(blue,12,14,(u,v)=>deck(u*2-1,lerp(a,b,v)))
+    paint.grid(blue,12,14,(u,v)=>deck(u*2-1,lerp(a,b,v)),true)
     for(const s of sides){
       trim.tube(rubber,path(14,t=>deck(s*.807,lerp(a+.043,b-.044,t),.003)),.004)
     }
@@ -152,7 +159,7 @@ function shell({paint,trim,metal}){
       paint.grid(color,4,14,(u,v)=>{
         const z=lerp(a,b,v)
         return deck((offset+(u-.5)*w)/(span(z)-.072),z,.0038)
-      })
+      },true)
     }
   }
   for(const s of sides){
@@ -178,12 +185,12 @@ const screen=(end,u,t,lift=0)=>{
 }
 
 function greenhouse({paint,trim,metal,glass}){
-  paint.grid(ivory,14,9,(u,t)=>roof(2*u-1,t))
-  paint.grid(scarlet,2,9,(u,t)=>roof(.563+.051*u,t,.003))
+  paint.grid(ivory,14,9,(u,t)=>roof(2*u-1,t),true)
+  paint.grid(scarlet,2,9,(u,t)=>roof(.563+.051*u,t,.003),true)
   for(const end of sides){
-    glass.grid(0x1e3540,14,7,(u,v)=>screen(end,lerp(-.916,.916,u),v))
+    glass.grid(0x1e3540,14,7,(u,v)=>screen(end,lerp(-.916,.916,u),v),end<0)
     for(const s of sides){
-      paint.grid(blue,3,7,(u,v)=>screen(end,s*(.916+.084*u),v))
+      paint.grid(blue,3,7,(u,v)=>screen(end,s*(.916+.084*u),v),s!==end)
       trim.tube(rubber,path(8,t=>screen(end,.916*s,t)),.019)
       trim.tube(rubber,path(14,t=>screen(end,2*t-1,s<0?0:1)),.021)
     }
@@ -206,11 +213,11 @@ function greenhouse({paint,trim,metal,glass}){
     paint.grid(blue,16,1,(u,t)=>{
       const p=side(u,0)
       return t===0?deck(s,p[2]):p
-    })
+    },s>0)
     const corner=t=>.827+.133*t
-    glass.grid(0x29414a,9,6,(u,t)=>side(.034+u*(corner(t)-.034),t))
-    paint.grid(blue,1,7,(u,t)=>side(.034*u,t))
-    paint.grid(blue,4,7,(u,t)=>side(lerp(corner(t),1,u),t))
+    glass.grid(0x29414a,9,6,(u,t)=>side(.034+u*(corner(t)-.034),t),s>0)
+    paint.grid(blue,1,7,(u,t)=>side(.034*u,t),s>0)
+    paint.grid(blue,4,7,(u,t)=>side(lerp(corner(t),1,u),t),s>0)
     for(const rail of [0,1]){
       trim.tube(rubber,path(12,u=>side(u,rail)),.023)
       metal.tube(chrome,path(12,u=>side(u,rail,.019)),.005)
@@ -242,10 +249,13 @@ function trimExterior({paint,trim,metal,lamps}){
   trim.box(rubber,[0,.502,-2.015],[1.471,.236,.057],.026)
   for(let i=-4;i<=4;i++)trim.box(0x67696a,[0,.511+.022*i,-2.048],[.703,.006,.014])
   for(const side of sides){
-    for(const [x,w,channel] of [[.437,.202,0xff0000],[.591,.087,0x0000ff],[.687,.078,0x505559]]){
-      const lens=channel===0x505559?trim:lamps
+    trim.box(rubber,[side*.588,.843,1.915],[.048,.05,.149],0,[-.08,0,0])
+    for(const [x,w,channel] of [[.437,.202,0xff0000],[.591,.087,0x0000ff],[.687,.078,0x99a3aa]]){
+      const lens=channel===0x99a3aa?trim:lamps
       lens.box(channel,[side*x,.548,2.052],[w,.143,.029],.012)
     }
+    for(let i=0;i<5;i++)trim.box(0x52595d,[side*.687,.503+.024*i,2.067],[.067,.006,.003])
+    trim.box(rubber,[side*.435,.548,2.069],[.204,.006,.003])
     metal.box(chrome,[side*.528,.639,2.048],[.415,.011,.014])
     for(const x of [.433,.625]){
       metal.disc(chrome,[side*x,.508,-2.048],.092,.043,22)
@@ -343,6 +353,7 @@ function markings(){
   }
   patch(number,9,8,(u,v)=>roof((u-.5)*1.003,.822-.656*v,.005))
   patch([514,129,508,105],1,1,(u,v)=>[(u-.5)*.446,.694+v*.077,2.029])
+  patch([897,134,122,94],1,1,(u,v)=>[(.5-u)*.103,.475+v*.056,-2.068])
   patch([514,338,507,166],1,1,(u,v)=>[(u-.5)*.232,.855+v*.072,2.047])
   patch([2,517,1020,121],14,2,(u,v)=>screen(-1,.872-1.744*u,.804+.164*v,.007))
   const geometry=mergeGeometries(patches)
@@ -373,8 +384,12 @@ function cabin({trim,metal}){
   trim.oval(0xd0a47d,[-.343,1.004,.116],[.061,.087,.059])
   for(const s of sides){
     const hand=[-.344+s*.141,.88,-.279]
-    trim.tube(0xece1cf,[[-.343+s*.118,.927,.092],[-.343+s*.211,.796,-.013],hand],.052,7)
-    trim.oval(0x373130,hand,[.034,.042,.044])
+    const wrist=[-.344+s*.157,.863,-.214]
+    trim.tube(0xece1cf,[[-.343+s*.118,.927,.092],[-.343+s*.211,.796,-.013],wrist],.052,8,8)
+    trim.tube(0x423e38,[wrist,hand],.043,1,7)
+    trim.tube(scarlet,[wrist,[wrist[0],wrist[1]+.003,wrist[2]-.009]],.048,1,8)
+    trim.oval(0x373130,hand,[.039,.044,.053])
+    trim.oval(0x3f3b35,[hand[0]-s*.027,.882,-.25],[.023,.022,.035],8)
     trim.tube(scarlet,[[-.343+s*.136,.921,.146],[-.343+s*.104,.962,.03],[-.343+s*.095,.745,-.021]],.023,8)
   }
 }
@@ -384,17 +399,17 @@ function irena(parent,materials){
   head.name='Irena Černá'
   head.position.set(-.343,1.099,.116)
   const portrait=vehicleLevels(makePortrait(1,true),makePortrait(1,false),5.78)
+  portrait.position.z=.007
   portrait.rotation.y=PI
   head.add(portrait)
   // Open-face ivory helmet with the scarlet wick carried over from the roof.
   const hat=new Batch()
   function dome(u,v,lift=0){
     const a=2*PI*u
-    const rise=lerp(.03-.386*max0(sin(a)),1.568,v)
-    return [(.123+lift)*cos(a)*cos(rise),.015+(.14+lift)*sin(rise),.017+(.137+lift)*sin(a)*cos(rise)]
+    const rise=lerp(.042-.386*Math.max(0,sin(a)),1.568,v)
+    return [(.123+lift)*cos(a)*cos(rise),.015+(.149+lift)*sin(rise),.003+(.141+lift)*sin(a)*cos(rise)]
   }
-  const max0=x=>Math.max(0,x)
-  hat.grid(ivory,28,8,(u,v)=>dome(u,v))
+  hat.grid(ivory,28,8,(u,v)=>dome(u,v),true)
   hat.tube(rubber,path(28,t=>dome(t,0,.002)),.006)
   for(const s of sides){
     hat.oval(ivory,[s*.103,-.012,.025],[.026,.082,.078])
@@ -420,7 +435,7 @@ function wheels(parent,material){
   for(let i=0;i<8;i++){
     const a=i*PI/4
     w.grid(ivory,3,3,(u,v)=>polar(.101+.006*cos(v*PI*2),.043+.122*v,
-      a+(u-.5)*lerp(.69,.248,v)))
+      a+(u-.5)*lerp(.69,.248,v)),true)
   }
   w.disc(ivory,[.103,0,0],.068,.022,18,angle)
   w.disc(navy,[.119,0,0],.035,.012,16,angle)
@@ -456,19 +471,17 @@ export function buildBody(parent,lights){
     paint:enamel('paint',{roughness:.285,metalness:.155},lights),
     trim:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.653,metalness:.074}),
     metal:enamel('chrome',{roughness:.217,metalness:.784},lights),
-    glass:enamel('glass',{roughness:.166,opacity:.414},lights)
+    glass:enamel('glass',{roughness:.166,opacity:.358},lights)
   }
   const parts={paint:new Batch(),trim:new Batch(),metal:new Batch(),glass:new Batch(),lamps:new Batch()}
   shell(parts)
   greenhouse(parts)
   trimExterior(parts)
   cabin(parts)
-  const panels=[]
   for(const [name,mat] of Object.entries(materials)){
     const mesh=parts[name].mesh(mat,name)
     mesh.castShadow=name==='paint'
     body.add(mesh)
-    if(name==='paint'||name==='glass')panels.push(mesh)
   }
   const labels=markings()
   body.add(labels)
@@ -483,5 +496,5 @@ export function buildBody(parent,lights){
     labels.material.emissive.setRGB(.28*night,.232*night,.147*night)
     roll(r)
   }
-  return {body,panels,animate,lamps:parts.lamps}
+  return {body,animate,lamps:parts.lamps}
 }
