@@ -72,7 +72,11 @@ export function createReplay({film,world,duel,settings,beforeRender,finish}){
   }
   function start(title){
     if(active||!film.available)return
-    saved={position:camera.position.clone(),quaternion:camera.quaternion.clone(),fov:camera.fov}
+    saved={position:camera.position.clone(),quaternion:camera.quaternion.clone(),fov:camera.fov,
+      studio:world.coupe.root.userData.studio}
+    // A long lens can fill the frame with the car from across the street.
+    // Retain the detailed body even on Low. Mirrors still use the proxy.
+    world.coupe.root.userData.studio=true
     stage.hidden=false
     stage.focus({preventScroll:true})
     $('#replayBug b').textContent=title
@@ -94,6 +98,7 @@ export function createReplay({film,world,duel,settings,beforeRender,finish}){
     camera.position.copy(saved.position)
     camera.quaternion.copy(saved.quaternion)
     camera.fov=saved.fov
+    world.coupe.root.userData.studio=saved.studio
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     world.tracks.reset()
