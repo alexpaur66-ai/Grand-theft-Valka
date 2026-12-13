@@ -1,6 +1,7 @@
 import { fade, filter, gain, noise, pan, recording, sample, tau } from './sound/graph.js'
 import { lastTram, arrangeTram } from './sound/last-tram.js'
 import { score as themeScore, radlice, silver } from './sound/theme.js'
+import { turntable } from './sound/turntable.js'
 
 // Blue Hour on Kampa — an original 32-bar instrumental for the dashboard radio.
 // Each line gives the harmony and guitar melody in [eighth, MIDI pitch, length].
@@ -184,6 +185,8 @@ export function createRadio(ctx, output, { track } = {}) {
   const voices = {
     center: band, piano: pan(ctx, band, -.31), lead: pan(ctx, band, .24), drums: pan(ctx, band, -.15)
   }
+  const dashboard = { master, voices, level: .08 }
+  let player, bus = dashboard
   const find = t => locate(t, solo)
 
   function remember(source, end) {
@@ -198,6 +201,8 @@ export function createRadio(ctx, output, { track } = {}) {
     const { score, bpm } = playlist[index]
     const [chord, ...melody] = score[i]
     const eighth = 30 / bpm
+    // Match the quieter guitar session to the other three records.
+    const trim = bus === player && index === 0 ? 1.1 : 1
     function play(voice, slot, strength, pitch = voice.root, length = 1, target = 'center') {
       // Loose swing on the guitar tune. The second song uses straight
       // eighths. Give each player a slightly different attack and velocity.
@@ -212,7 +217,7 @@ export function createRadio(ctx, output, { track } = {}) {
       const source = ctx.createBufferSource()
       source.buffer = voice.buffer
       source.playbackRate.value = rate
-      const env = gain(ctx, voices[target], strength * (1 + touch * .072))
+      const env = gain(ctx, bus.voices[target], strength * (1 + touch * .072) * trim)
       env.gain.setTargetAtTime(0, Math.max(on, end - .05), .022)
       source.connect(env)
       remember(source, end + .08)
@@ -244,11 +249,11 @@ export function createRadio(ctx, output, { track } = {}) {
     saved = starts[index]
     waiting = null
     cursor = -1
-    started = t + .037
+    started = Math.max(t + .037, bus.freeAt ?? 0)
     if (playing) {
-      fade(master.gain, 0, t, .03)
+      fade(bus.master.gain, 0, t, .03)
       release(t + .031)
-      fade(master.gain, .08, started, .067)
+      fade(bus.master.gain, bus.level, started, .067)
       update(true, t)
     }
     return selection(t)
@@ -257,21 +262,25 @@ export function createRadio(ctx, output, { track } = {}) {
   function update(enabled, t = ctx.currentTime) {
     if (enabled !== playing) {
       saved = position(t)
-      started = t
       playing = enabled
       cursor = -1
-      fade(master.gain, playing ? .08 : 0, t, .082)
-      if (!playing) {
-        // Cancel future notes. On resume the correct sample offsets are
-        // restored, including notes that began before the interruption.
-        release(t + .083)
+      if (playing) {
+        // A fast double click can reopen the same output during its fade.
+        // Wait for old notes to stop so the new attack never doubles them.
+        started = Math.max(t, bus.freeAt ?? 0)
+        fade(bus.master.gain, bus.level, started, .082)
+      } else {
+        const tail = bus === dashboard ? .082 : .03
+        fade(bus.master.gain, 0, t, tail)
+        bus.freeAt = t + tail + .001
+        release(bus.freeAt)
       }
     }
     if (!playing) return
     if (waiting) {
       if (!waiting.buffer && !waiting.failed) return
       waiting = null
-      started = t
+      started = Math.max(t, started)
     }
     t = Math.max(started, t)
     const head = position(t)
@@ -279,7 +288,9 @@ export function createRadio(ctx, output, { track } = {}) {
       const { index, elapsed } = find(head)
       cursor = head - elapsed % barSeconds(playlist[index])
     }
-    while (cursor < head + 1.25) {
+    // The menu can afford a longer lead for decoding the next record.
+    const lead = bus === dashboard ? 1.25 : 4
+    while (cursor < head + lead) {
       const { index, elapsed } = find(cursor + 1e-6)
       const song = playlist[index]
       const seconds = barSeconds(song)
@@ -302,7 +313,7 @@ export function createRadio(ctx, output, { track } = {}) {
         }
         const source = ctx.createBufferSource()
         source.buffer = recording.buffer
-        source.connect(gain(ctx, band, song.level))
+        source.connect(bus.records ?? gain(ctx, band, song.level))
         remember(source, start + seconds)
         source.start(Math.max(t, start), Math.max(0, t - start))
         source.stop(start + seconds)
@@ -314,11 +325,36 @@ export function createRadio(ctx, output, { track } = {}) {
     }
   }
 
+  // One transport and one set of scheduled notes. Rebuild at the same
+  // sample offsets when the record player takes over from the dashboard.
+  function listen(output, t, fresh) {
+    if (!!output === (bus !== dashboard)) return
+    update(false, t)
+    if (!output) {
+      bus = dashboard
+      return
+    }
+    if (fresh) {
+      saved = solo == null ? starts[find(saved).index] : 0
+      waiting = null
+    }
+    bus = player ??= turntable(ctx, output)
+    player.reset(t)
+    update(true, t)
+  }
+
+  function listening(t, volume) {
+    if (bus === dashboard) return null
+    update(true, t)
+    return player.meters(selection(t), t, volume)
+  }
+
   function stop() {
     for (const source of sources.keys()) source.stop()
     sources.clear()
     playing = false
     master.disconnect()
+    player?.master.disconnect()
   }
-  return { update, now, selection, next, stop }
+  return { update, now, selection, next, listen, listening, stop }
 }

@@ -12,6 +12,7 @@ let ctx, motor, options = {}
 let stepDistance = 0, stepTime = 0, streetcar
 let traffic = [], lastSolids
 let theme = null, screeningPaused = false, inWorkshop = false
+let playerTimer
 
 // Decode while the player is walking to the projector. This has no voice,
 // never creates an audio context, and shares the title and radio recording.
@@ -58,6 +59,25 @@ export function radioSelection() {
 
 export function nextRadioTrack() {
   return motor?.nextRadioTrack() ?? null
+}
+
+export function radioListening() {
+  return motor?.radioListening() ?? null
+}
+
+export function setListening(on) {
+  const active = motor?.setListening(on) ?? false
+  // The game clock is stopped on this panel. Keep the bar scheduler
+  // supplied between UI frames, even when the panel isn't animating.
+  if (active && !playerTimer) {
+    playerTimer = setInterval(() => {
+      if (!radioListening()) setListening(false)
+    }, 200)
+  } else if (!active && playerTimer) {
+    clearInterval(playerTimer)
+    playerTimer = null
+  }
+  return active
 }
 
 // Audio is optional. No context or playback exists before user input.

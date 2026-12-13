@@ -29,7 +29,7 @@ function loudness(value) {
 }
 
 // Vehicle and environment go through the local street acoustics. Radio
-// stays direct. Only explicit UI sounds reach the player over a paused game.
+// stays direct. A paused game only plays UI sounds and requested music.
 // For a film render, pass increasing OfflineAudioContext times into update
 // and cue. All continuous tones, weather and spatial cues use the same graph.
 export function createMotor(ctx, output) {
@@ -55,6 +55,7 @@ export function createMotor(ctx, output) {
   const traffic = transit(deck, glass)
   const effects = foley(deck, replay.feed, world, master)
   let radio, rival, closeWorkshop, stopped = false, previousTime, silent = true
+  let listening = false, carRadio = false
 
   function setMix(settings, t = ctx.currentTime, initial = t === 0) {
     if (stopped) return
@@ -75,6 +76,7 @@ export function createMotor(ctx, output) {
 
   function setTheme(mode, seconds = 1.2, t = ctx.currentTime) {
     if (stopped) return
+    if (mode) setListening(false, t)
     theme.set(mode, seconds, t)
     if (mode && !silent) {
       silent = true
@@ -86,6 +88,7 @@ export function createMotor(ctx, output) {
   function setWorkshop(active, t = ctx.currentTime) {
     if (stopped || !!active === !!closeWorkshop) return
     if (active) {
+      setListening(false, t)
       closeWorkshop = workshop(ctx, rooms, deck.white, t)
       silent = true
       fade(play.gain, 0, t, .17)
@@ -96,14 +99,36 @@ export function createMotor(ctx, output) {
     }
   }
 
+  function setListening(on, t = ctx.currentTime) {
+    if (stopped || theme.active() || closeWorkshop) return false
+    if (!!on === listening) return listening
+    listening = !!on
+    if (listening) {
+      radio ??= createRadio(ctx, dash)
+      silent = true
+      fade(play.gain, 0, t, .006)
+    }
+    radio.listen(listening ? music : null, t, !carRadio)
+    return listening
+  }
+
+  function radioListening(t = ctx.currentTime) {
+    return listening ? radio.listening(t, master.gain.value * music.gain.value) : null
+  }
+
   function update(input, t = ctx.currentTime) {
     if (stopped || theme.active() || closeWorkshop) return
     const { active, paused, time = t } = input
+    if (listening) {
+      if (paused) return radio.update(true, t)
+      setListening(false, t)
+    }
     if (!!paused !== silent) {
       silent = !!paused
       fade(play.gain, silent ? 0 : 1, t, silent ? .006 : .079)
     }
     const tuned = !!(input.radio && active && !silent)
+    if (!silent) carRadio = tuned
     if (tuned && !radio) radio = createRadio(ctx, dash)
     radio?.update(tuned, t)
     const dt = input.dt || t - (previousTime ?? t)
@@ -154,6 +179,7 @@ export function createMotor(ctx, output) {
 
   function stop() {
     if (stopped) return
+    setListening(false)
     stopped = true
     closeWorkshop?.(ctx.currentTime)
     theme.set(null, .012, ctx.currentTime)
@@ -161,6 +187,6 @@ export function createMotor(ctx, output) {
     deck.stop()
     limiter.disconnect()
   }
-  return { update, cue, setMix, setTheme, setWorkshop, stop, nextRadioTrack,
-    radioNow: () => radio?.now() ?? null, radioSelection: () => radio?.selection() }
+  return { update, cue, setMix, setTheme, setWorkshop, setListening, stop, nextRadioTrack, radioListening,
+    radioNow: (t) => listening ? null : radio?.now(t) ?? null, radioSelection: (t) => radio?.selection(t) }
 }

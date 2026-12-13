@@ -271,8 +271,12 @@ async function checkRadio(checks) {
   const pauses = [17, 175]
   for (let i = 0; i < total + 5; i += .25) {
     const playing = !pauses.includes(Math.floor(i))
+    // Let the menu transport cross two track boundaries, including the
+    // wrap back to the first song. The car plays the rest of the cycle.
+    const listening = (i >= 74 && i < 85) || i >= total - 4
+    station.listen(listening ? ctx.destination : null, i)
     station.update(playing, i)
-    const head = station.now(i)
+    const head = listening ? station.listening(i, 1) : station.now(i)
     if (!playing) check(head === null, 'Radio kept playing while disabled')
     else {
       let elapsed = (i - pauses.filter(t => t < i).length) % total
@@ -300,6 +304,64 @@ async function checkRadio(checks) {
     check(stats(music,i,i+1).rms > (tails.has(i) ? .000001 : .0007), 'Unexpected gap in the playlist at ' + i)
   }
   checks.push('Complete playlist, elapsed time, off/on continuity and station loop passed')
+}
+
+async function checkTurntable(checks) {
+  const ctx = new OfflineAudioContext(2, 24000 * 13, 24000)
+  await Promise.all([score(ctx).ready, score(ctx,'radlice').ready])
+  const mix = createMotor(ctx, ctx.destination)
+  const drive = { active: true, radio: true, rpm: 1100, x: 0, z: 0 }
+  const mixdown = { engineVolume: 0, ambientVolume: 0 }
+  mix.setMix(mixdown, 0)
+  mix.update(drive, .5)
+  mix.update({ ...drive, paused: true }, 1.5)
+  check(mix.radioListening(2) === null && mix.setListening(true, 2), 'Turntable failed to start')
+  mix.setListening(true, 2.1)
+  mix.update({ ...drive, paused: true }, 2.2)
+  check(mix.radioListening(2.5).elapsed === 1.5 && !mix.radioNow(2.5), 'Lost car position or doubled radio')
+
+  // Read the analysers during rendering, with real music in their windows.
+  const frozen = ctx.suspend(2.85)
+  const rendering = ctx.startRendering()
+  await frozen
+  const { left, right } = mix.radioListening()
+  check(left > 0 && left <= 1 && right > 0 && right <= 1 && Math.abs(left - right) > .01,
+    'Turntable meters did not follow the two channels')
+  mix.setMix({ ...mixdown, sound: false }, 3)
+  mix.setMix(mixdown, 3.2)
+  mix.setMix({ ...mixdown, masterVolume: 0 }, 3.3)
+  mix.setMix(mixdown, 3.5)
+  mix.setMix({ ...mixdown, musicVolume: 0 }, 3.6)
+  mix.setMix(mixdown, 4)
+  for (const [t, id] of [[4.5,'last-tram'], [5.5,'silver'], [6.5,'radlice']]) {
+    check(mix.nextRadioTrack(t).id === id && mix.radioListening(t).id === id &&
+      mix.radioSelection(t).elapsed === 0, 'Failed to skip to ' + id)
+  }
+  mix.setListening(false, 7.5)
+  const position = mix.radioSelection(7.5).elapsed
+  mix.update(drive, 8)
+  check(!mix.radioListening(8) && mix.radioNow(8).elapsed === position, 'Car failed to resume the record')
+  mix.update({ ...drive, radio: false }, 9)
+  mix.setListening(true, 9.5)
+  check(mix.radioListening(9.5).elapsed === 0, 'A silent car restarted in the middle of a record')
+  mix.setWorkshop(true, 10.5)
+  check(!mix.radioListening(10.5) && !mix.setListening(true, 10.6), 'Garage and player overlapped')
+  mix.setWorkshop(false, 11)
+  mix.setListening(true, 11.2)
+  mix.setTheme('title', .1, 11.5)
+  check(!mix.radioListening(11.5), 'Player continued into the title')
+  mix.setTheme(null, .1, 12)
+  await ctx.resume()
+  const tape = await rendering
+  mix.stop()
+  for (const [a,b] of [[0,.5],[1.6,2],[3.05,3.2],[3.35,3.5],[3.65,4],
+    [7.6,8],[9.1,9.5],[10.6,11.2],[12.2,13]]) {
+    check(stats(tape,a,b).peak === 0, 'Music leaked through mute or stop at ' + a)
+  }
+  for (const t of [.7,2.2,4.7,5.7,6.7,8.2,9.7,11.69]) {
+    check(stats(tape,t,t+.29).rms > .004, 'Missing turntable or car playback at ' + t)
+  }
+  checks.push('Turntable meters, skips, car handover, volume controls and stop passed')
 }
 
 async function checkPresets(checks) {
@@ -397,6 +459,7 @@ export async function render({ frames, fps, song, music }) {
     await checkTheme(checks)
     await checkRadio(checks)
     await checkPresets(checks)
+    await checkTurntable(checks)
     frames = demo()
     fps = 24
   }

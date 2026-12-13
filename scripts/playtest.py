@@ -492,19 +492,38 @@ def studio(page):
     tick(page, 2, 120)
     key('p')
     click(page, '#soundTab')
+    assert page.is_visible('#recordPlayer')
     first = text(page, '#selection strong')
+    click(page, '#audition')
+    assert page.get_attribute('#audition', 'aria-pressed') == 'true'
     tracks = set()
-    for _ in range(4):
-        click(page, '#nextTrack')
+    for control in ['#nextTrack', '.skipRecord', 'n', '#nextTrack']:
+        if control == 'n':
+            key('n')
+        else:
+            click(page, control)
+        tick(page)
         tracks.add(text(page, '#selection strong'))
+        assert text(page, '#selection strong') == text(page, '#recordPlayer .song')
     assert tracks == {'Blue Hour on Kampa', 'Last Tram Home', 'Silver on the Vltava', 'Radlice Redline'}
     assert text(page, '#selection strong') == first
+    click(page, '.needleSwitch')
+    assert page.get_attribute('#audition', 'aria-pressed') == 'false'
+    key('v')
+    assert page.get_attribute('#audition', 'aria-pressed') == 'true'
+    click(page, '#driveTab')
+    assert page.is_hidden('#recordPlayer')
+    assert page.get_attribute('#audition', 'aria-pressed') == 'false'
+    click(page, '#soundTab')
+    key('v')
     page.focus('#musicVolume')
     key('Home')
     key('PageUp')
     assert page.input_value('#musicVolume') == '10'
     key('Escape')
     tick(page)
+    assert page.is_hidden('#recordPlayer')
+    assert page.get_attribute('#audition', 'aria-pressed') == 'false'
     assert page.evaluate("JSON.parse(localStorage['gtv.settings']).musicVolume") == .1
     key('h')
     tick(page)
@@ -536,7 +555,7 @@ def studio(page):
     key('h')
     tick(page, draw=True)
     assert page.is_visible('#hud') and page.is_hidden('#photoGrid')
-    print('Radio skip, mix, focus, silver stock, exposure, grid and clean PNG passed.', flush=True)
+    print('Record player, radio skip, mix, focus, silver stock, exposure, grid and large PNG passed.', flush=True)
 
 
 def family(p):

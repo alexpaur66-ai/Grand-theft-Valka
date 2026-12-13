@@ -1,0 +1,104 @@
+/* The record player is an orthographic view. Its labels and needles scale
+   with the cabinet, from a compact pause menu to a widescreen desktop. */
+#recordPlayer{
+  position:relative;isolation:isolate;align-self:stretch;flex:1;overflow:hidden;
+  container-type:size;display:grid;place-items:center;min-width:0;
+  background:
+    radial-gradient(ellipse at 82% 5%,#ffdf9c7a,transparent 62%),
+    radial-gradient(ellipse at 48% 30%,#36433c,#111e22 86%)
+}
+#recordPlayer::before,#recordPlayer::after,.case::before,.case::after,.vinyl::before,.vinyl::after{
+  content:"";inset:0;position:absolute;pointer-events:none;border-radius:inherit
+}
+#recordPlayer::before{
+  background:
+    linear-gradient(90deg,#0b080981,transparent 6%),
+    repeating-linear-gradient(84deg,#ffffff05 0 1px,transparent 3px 5px,#141a1745 6px 7px,transparent 8px 11px),
+    repeating-linear-gradient(5deg,#ffffff05 0 1px,#1213111f 1.5px 3px)
+}
+#recordPlayer::after{
+  background:linear-gradient(129deg,#06121971 0%,transparent 35% 59%,#30140319 61% 67%,transparent 69% 81%,#0d0b0c39 82%),
+    radial-gradient(ellipse at 28% -20%,#fff2bc24,transparent 45%);mix-blend-mode:multiply
+}
+#recordPlayer .case{
+  width:min(91cqw,104cqh);aspect-ratio:1040/870;position:relative;border-radius:2.6%;
+  background:
+    linear-gradient(134deg,#f9d2904b 5%,#43230825 31%,transparent 55%,#5624061c 83%,#1d110487),
+    repeating-linear-gradient(88deg,#3f1c1455 0 .18%,#e4ba7300 .25% .48%,#e79a541a .62% .74%),
+    repeating-linear-gradient(92deg,#663419 0 .2%,#87512c .24% .56%,#b57a47 .61% 1.12%,#93582d 1.29% 1.41%,#7c4722 1.67% 1.98%);
+  box-shadow:inset .15cqw .27cqw .15cqw #ffdda4ac,inset -.12cqw -.2cqw .21cqw #190f08,
+    0 .86cqw 0 #442c1b,0 1.25cqw .34cqw #0a0b0c,0 2.7cqw 3.2cqw #040808b3,.9cqw 1.35cqw 5cqw #070a0966
+}
+#recordPlayer .case::before{
+  background:repeating-linear-gradient(0deg,transparent 0 1.3px,#cac3aa0c 1.4px 2px,#00000010 2px 3px);
+  clip-path:inset(3% 2.5% 3.1% 2.5% round 1.5%);z-index:1
+}
+#recordPlayer .case::after{
+  z-index:4;clip-path:inset(3% 2.5% 3.1% 2.5% round 1.5%);mix-blend-mode:color-burn;
+  background:
+    radial-gradient(ellipse at 23% 5%,transparent 38%,#35190d24),
+    linear-gradient(121deg,transparent 42%,#351d1119 45% 50%,transparent 53% 74%,#28201c29 78% 95%)
+}
+#recordPlayer svg{
+  width:100%;height:100%;position:absolute;inset:0;stroke:none;fill:currentColor;
+  font:600 1em var(--font);pointer-events:none
+}
+#recordPlayer svg text{font-family:var(--font)}
+#recordPlayer .tonearm{
+  transform-origin:80.28846% 22.29885%;z-index:3;
+  filter:drop-shadow(2px 4px 1.1px #080705a1) drop-shadow(4px 5px 4px #04040242);
+}
+#recordPlayer .vinyl{
+  cursor:pointer;position:absolute;top:9.42529%;left:7.69231%;width:55.76923%;aspect-ratio:1;z-index:2;
+  border-radius:50%;border:1px solid #141615;
+  box-shadow:0 2px 2px #0d090b, inset 0 0 0 1px #e1dee437,0 0 0 .35cqw #161816;
+  background:
+    conic-gradient(from 23deg,#090f14,#161a19 7%,#10171c 12%,#353e44 20%,#16161a 24%,#0f1010 37%,#101214 51%,#272629 61%,#090b0d 72%,#0c1215 87%,#090f14);
+}
+#recordPlayer .vinyl::before{
+  background:
+    radial-gradient(circle,transparent 0 28%,#0008 28.4% 29%,transparent 31% 42%,#090c1070 42.4% 42.7%,transparent 43% 56%,#05080a94 56.2% 56.8%,transparent 57% 66%,#0b090cd4 66.7% 68%,transparent 68.3%),
+    repeating-radial-gradient(circle,#ecf0f80e 0 .15px,#0001 1px,#ecf0f81e 2.6px,#22242a50 2.94px)
+}
+#recordPlayer .vinyl::after{
+  background:conic-gradient(from 38deg,transparent 5%,#c7dfef16 10%,#d7eff546 12%,#bdd0d10b 16%,transparent 22% 36%,#a2b1bf25 39%,transparent 42% 52%,#f9eadf15 59%,#efe1da32 63%,transparent 69% 77%,#df846819 82%,transparent 85%);
+  mask-image:radial-gradient(circle,transparent 0 26%,black 29% 68%,transparent 69%)
+}
+#recordPlayer .recordLabel{
+  inset:31.37931%;width:37.24138%;height:auto;transform-origin:50% 50%;
+  filter:drop-shadow(0 1px 1px #030305);will-change:transform
+}
+#recordPlayer .stud{
+  position:absolute;left:48.72%;top:48.72%;border-radius:50%;width:2.56%;aspect-ratio:1;
+  background:radial-gradient(circle at 40% 25%,#fff4da 7%,#a5a69b 28%,#757874 43%,#232622 67%,#b2a698 87%);
+  box-shadow:0 .4cqw .25cqw #0008
+}
+#recordPlayer .case button{
+  position:absolute;z-index:5;display:grid;place-items:center;top:85.64%;padding:0;
+  width:9.7%;height:6.64%;border-radius:.28cqw;border-top:1px solid #ffffff7d;
+  background:linear-gradient(170deg,#4c4a46,#282a26 76%);color:#efe4cc;
+  box-shadow:0 .47cqw #20201d,0 .55cqw #171610,0 .54cqw .45cqw #120a05ab,0 0 0 .49cqw #373932
+}
+#recordPlayer .case button:active{transform:translateY(.28cqw)}
+#recordPlayer .case button:hover{color:white;filter:brightness(1.4)}
+#recordPlayer .case button:disabled{opacity:.65}
+#recordPlayer .case button:focus-visible{outline:.28cqw solid #d36e28;outline-offset:.4cqw}
+#recordPlayer .case button svg{width:30%;height:50%;position:static}
+#recordPlayer .case .needleSwitch{left:69.8%;background:linear-gradient(164deg,#d55720,#a53b19);color:#fff7e3}
+#recordPlayer .case .skipRecord{left:80.82%}
+#recordPlayer .spinning #onAir{fill:#ffae5c;filter:drop-shadow(0 0 6px #f04304) drop-shadow(0 0 3px #fff9b5)}
+#recordPlayer .needle{transform-origin:0 0;}
+@media(max-width:730px) and (max-aspect-ratio:6/5){
+  #modal:has(#recordPlayer:not([hidden])){display:flex;flex-direction:column-reverse}
+  #modal:has(#recordPlayer:not([hidden])) #menu{width:100%;flex-basis:min(420px,60dvh);padding:15px 22px}
+  #modal:has(#recordPlayer:not([hidden])) #pauseTabs{margin-right:22px}
+  #modal:has(#recordPlayer:not([hidden])) .close{right:4px;top:9px}
+  #modal:has(#recordPlayer:not([hidden])) :is(h2,h3,.production){display:none}
+}
+#soundPanel #mixer{margin-top:1.2em}
+#soundPanel #audition{font-weight:700;letter-spacing:.02em;font-family:var(--font);font-size:1.12em}
+#soundPanel #audition:enabled{background:#ffc459;color:#241b14}
+#soundPanel #audition:enabled:hover{background:#ffdf91}
+#soundPanel #audition svg{fill:currentColor;stroke:none}
+#soundPanel #audition[aria-pressed=true]{color:#ffdc90;background:#271e17;border:1px solid #d49a664f}
+#menu #soundPanel h3:nth-of-type(2){margin-top:1.2em}

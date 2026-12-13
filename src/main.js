@@ -823,6 +823,7 @@ function frame(now){
     }
   }else if(mode==='screening')premiere.advance(now)
   else if(mode==='replay')replay.advance(now)
+  else if(mode==='menu'&&!paused.garage.active)paused.frame()
   else if((mode==='photo'&&darkroom.consume())||mode==='title'||paused.garage.active)sceneFrame(dt)
   requestAnimationFrame(frame)
 }

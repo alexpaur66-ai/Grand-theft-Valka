@@ -210,16 +210,17 @@
       <section id="soundPanel" role="tabpanel" hidden>
         <h3>Audio levels</h3>
         <div class="setting"><span>Sound</span><button id="sound"></button></div>
-        <div class="setting"><span>Valka Radio</span><button id="radio"></button></div>
+        <div class="setting"><span>Car radio</span><button id="radio"></button></div>
+        <h3>Valka Radio</h3>
         <div id="tuner">
           <div class="record" aria-hidden="true"></div>
-          <div id="selection" role="status"><small></small><strong></strong></div>
+          <div id="selection"><small></small><strong role="status"></strong></div>
           <button id="nextTrack" aria-label="Next radio track" title="Next track (N)">
             <svg viewBox="0 0 24 24"><path d="M5 5v14l11-7z" fill="currentColor"/><path d="M19 5v14" stroke-width="3"/></svg>
           </button>
         </div>
+        <button id="audition"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg><span>Listen to the record</span></button>
         <div id="mixer"></div>
-        <button id="audition"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg><span>Listen to the title theme</span></button>
       </section>
       <section id="savesPanel" role="tabpanel" hidden>
         <div id="progressPanel">
