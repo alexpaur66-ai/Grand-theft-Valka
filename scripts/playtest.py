@@ -5,8 +5,10 @@ from the visible driving cues and interact through the shipped UI. This
 exercises the real simulation but cannot measure frame pacing or GPU cost.
 """
 import argparse
+import base64
 from pathlib import Path
 import shutil
+from struct import unpack
 
 from playwright.sync_api import sync_playwright
 
@@ -263,6 +265,7 @@ def return_visit(page):
     assert '1 / 5' in text(page, '#counter')
 
     page.reload(wait_until='load')
+    page.wait_for_selector('#load', state='detached')
     page.evaluate('document.fonts.ready')
     key('Enter')
     tick(page, 1, 1000 / 60, True)
@@ -300,11 +303,309 @@ def return_visit(page):
     print('Reload restored the album and settings. Retry reset the café countdown.', flush=True)
 
 
+def duel(page):
+    key = page.keyboard.press
+    choose(page, 'duel')
+    assert page.locator('#lights .lit').count() == 1
+    assert text(page, '#clock b') == '0:00.00'
+    tick(page, 9, 250)
+    assert page.locator('#lights .lit').count() == 3
+    key('p')
+    assert not page.is_enabled('#rescue')
+    tick(page, 22, 250)
+    key('p')
+    assert text(page, '#clock b') == '0:00.00'
+    drive(page, trial=True)
+    assert text(page, '#result h2') == 'River Duel won'
+    best = page.evaluate("localStorage['gtv.duelBest']")
+    assert 52 < float(best) < 66
+    assert page.evaluate("localStorage['gtv.duel']==='true'&&!localStorage['gtv.circuit']")
+    click(page, '#watchRace')
+    assert page.is_visible('#replay')
+    tick(page, 13, 240, True)
+    key('p')
+    clock = text(page, '#replayTime')
+    tick(page, 10, 225)
+    assert text(page, '#replayTime') == clock
+    key('l')
+    assert text(page, '#replayRate') == '0.5×'
+    for name in ['Trackside', 'Chase', 'Front', 'Crane', 'Wheels', 'Director']:
+        key('c')
+        assert text(page, '#replayLens') == name
+    key('ArrowRight')
+    tick(page, draw=True)
+    assert text(page, '#replayTime') != clock
+    with page.expect_download() as still:
+        key('h')
+    assert still.value.path().read_bytes().startswith(b'\x89PNG')
+    key('Escape')
+    assert page.is_visible('#result') and page.is_hidden('#replay')
+    assert page.evaluate("localStorage['gtv.duelBest']") == best
+    click(page, '#primary')
+    tick(page, 23, 240)
+    key('x')
+    tick(page)
+    assert 'Recovery' in text(page, '#lights b')
+    tick(page, 42, 250)
+    drive(page, trial=True)
+    assert text(page, '#result h2') == 'Second place'
+    assert page.evaluate("localStorage['gtv.duelBest']") == best
+    key('p')
+    click(page, '#garageTab')
+    click(page, '#paints button:nth-child(10)')
+    assert text(page, '#finishName') == 'Bohemian night'
+    print('Duel won in', round(float(best), 2), 's. Replay, recovery, loss and reward passed.', flush=True)
+
+
+def walk_to_show(page):
+    page.keyboard.down('Shift')
+    page.keyboard.down('w')
+    for _ in range(95):
+        tick(page, 1, 120)
+        if text(page, '#action b') == 'Start the screening':
+            break
+    page.keyboard.up('w')
+    page.keyboard.up('Shift')
+    assert text(page, '#action b') == 'Start the screening'
+    page.keyboard.press('e')
+    tick(page, 1, 60)
+    assert page.is_visible('#premiere')
+
+
+def silver(page):
+    key = page.keyboard.press
+    choose(page, 'silver')
+    for i, action in enumerate(['Photograph the bridge', 'Photograph the spires', 'Park and walk']):
+        drive(page, parking=i == 2)
+        assert action in text(page, '#action b')
+        key('e')
+        tick(page)
+        if i < 2:
+            assert text(page, '#frameTip strong') == 'In frame'
+            if i == 1:
+                key('2')
+            key('Enter')
+            tick(page)
+    walk_to_show(page)
+    tick(page, 1, 4750, True)
+    key('p')
+    tick(page, 1, 30000)
+    assert page.is_visible('#premiere')
+    key('p')
+    tick(page)
+    tick(page, 1, 12500, True)
+    tick(page, 1, 11300)
+    assert page.is_hidden('#premiere')
+    assert text(page, '#result h2') == 'A full house'
+    assert page.evaluate("""localStorage['gtv.silver']==='true' &&
+        !localStorage['gtv.progress.silver'] &&
+        JSON.parse(localStorage['gtv.programme']).every((photo,i) =>
+          photo===JSON.parse(localStorage['gtv.view.'+['bridge','spires'][i]]))""")
+    click(page, '#after')
+    tick(page)
+    assert text(page, '#action b') == 'Replay the screening'
+    key('e')
+    tick(page)
+    assert page.is_visible('#premiere')
+    key('Escape')
+    tick(page, draw=True)
+    assert page.is_hidden('#premiere') and page.is_visible('#hud')
+    print('Both slides, the east gate, screening, pause, photo match and replay passed.', flush=True)
+
+
+def saves(page):
+    key = page.keyboard.press
+    drive(page)
+    key('e')
+    tick(page)
+    choose(page, 'silver')
+    drive(page)
+    key('e')
+    tick(page)
+    key('Enter')
+    tick(page)
+    key('p')
+    click(page, '#savesTab')
+    assert page.locator('#chapters button').count() == 2
+    with page.expect_download() as download:
+        click(page, '#export')
+    saved = download.value.path().read_bytes()
+    assert b'progress.story' in saved and b'progress.silver' in saved
+    page.set_input_files('#importInput', dict(name='broken.json', mimeType='application/json', buffer=b'{bad'))
+    page.wait_for_function("document.querySelector('#report').textContent.includes('readable')", polling=120)
+    assert page.is_hidden('#confirmRestore')
+    click(page, '#chapters button:nth-child(2)')
+    tick(page)
+    assert 'Kampa' in text(page, '#objective')
+    drive(page)
+    key('e')
+    tick(page)
+    drive(page)
+    key('e')
+    tick(page)
+    assert 'Collect' in text(page, '#objective')
+    page.reload(wait_until='load')
+    page.wait_for_selector('#load', state='detached')
+    page.evaluate('document.fonts.ready')
+    assert 'café' in text(page, '[data-start=continue] strong')
+    key('Enter')
+    tick(page)
+    assert 'Collect prints' in text(page, '#action b')
+    key('e')
+    tick(page)
+    assert text(page, '#clock b').startswith('29.')
+    key('p')
+    click(page, '#savesTab')
+    for action in ['#keepSave', '#replaceSave']:
+        page.set_input_files('#importInput', dict(name='profile.json', mimeType='application/json', buffer=saved))
+        page.wait_for_function("!document.querySelector('#confirmRestore').hidden", polling=100)
+        click(page, action)
+        assert page.evaluate("JSON.parse(localStorage['gtv.progress.story']).stage") == (
+            'pickup' if action == '#keepSave' else 'park')
+    assert 'Stone bridge' in text(page, '[data-start=continue] strong')
+    key('Enter')
+    tick(page)
+    assert 'spires' in text(page, '#objective')
+    drive(page)
+    key('e')
+    tick(page)
+    key('Enter')
+    tick(page)
+    drive(page, parking=True)
+    key('e')
+    tick(page)
+    key('p')
+    click(page, '#savesTab')
+    click(page, '#titleScreen')
+    key('Enter')
+    tick(page)
+    walk_to_show(page)
+    tick(page, 1, 5000, True)
+    key('Escape')
+    assert page.evaluate("!localStorage['gtv.progress.silver']&&!!localStorage['gtv.progress.story']")
+    print('Exported', len(saved), 'bytes. Rejection, cancel, restore and separate story slots passed.', flush=True)
+
+
+def studio(page):
+    key = page.keyboard.press
+    key('n')
+    tick(page, 2, 120)
+    key('p')
+    click(page, '#soundTab')
+    first = text(page, '#selection strong')
+    tracks = set()
+    for _ in range(4):
+        click(page, '#nextTrack')
+        tracks.add(text(page, '#selection strong'))
+    assert tracks == {'Blue Hour on Kampa', 'Last Tram Home', 'Silver on the Vltava', 'Radlice Redline'}
+    assert text(page, '#selection strong') == first
+    page.focus('#musicVolume')
+    key('Home')
+    key('PageUp')
+    assert page.input_value('#musicVolume') == '10'
+    key('Escape')
+    tick(page)
+    assert page.evaluate("JSON.parse(localStorage['gtv.settings']).musicVolume") == .1
+    key('h')
+    tick(page)
+    key('g')
+    key('3')
+    key('f')
+    key('=')
+    page.mouse.click(540, 392)
+    tick(page, draw=True)
+    assert text(page, '#ev') == '+0.5 EV'
+    assert page.is_visible('#photoGrid')
+    if page.is_visible('#filmStock'):
+        assert text(page, '#filmStock') == 'Silver'
+        assert page.is_visible('#focusPoint')
+    screen = text(page, '#pngSize')
+    key('l')
+    size = tuple(map(int, text(page, '#pngSize').split(' × ')))
+    assert size[0] == 2560 and size[1] > 1400
+    with page.expect_download() as download:
+        click(page, '#saveShot')
+    saved = download.value.path().read_bytes()
+    assert saved.startswith(b'\x89PNG') and len(saved) > 45000
+    assert unpack('>2I', saved[16:24]) == size
+    key('l')
+    assert text(page, '#pngSize') == screen
+    assert page.evaluate('() => {const c=document.querySelector("#world");return [c.width,c.height]}') == list(map(int, screen.split(' × ')))
+    key('0')
+    assert page.is_hidden('#focusPoint') and text(page, '#ev') == '0.0 EV'
+    key('h')
+    tick(page, draw=True)
+    assert page.is_visible('#hud') and page.is_hidden('#photoGrid')
+    print('Radio skip, mix, focus, silver stock, exposure, grid and clean PNG passed.', flush=True)
+
+
+def family(p):
+    key=p.keyboard.press
+    wait=lambda js:p.wait_for_function(js,polling=100)
+    key('p')
+    click(p,'#savesTab')
+    click(p,'#editCast')
+    assert p.is_visible('#cast')
+    input_=p.locator('#castFile')
+    click(p,'#cast .portrait')
+    input_.set_input_files({'name':'empty.jpg','mimeType':'image/jpeg','buffer':b'not-a-picture'})
+    wait("document.querySelector('#castReport').textContent.includes('JPEG')")
+    for i in range(3):
+        fixture=p.evaluate("""(i)=>{
+           const c=document.createElement('canvas')
+           c.width=780;c.height=540
+           const g=c.getContext('2d')
+           g.fillStyle=['#cb5e27','#ad3233','#366b75'][i]
+           g.fillRect(0,0,c.width,c.height)
+           g.fillStyle='#f2cb83'
+           for(let x=15;x<1060;x+=85)g.fillRect(x,0,3,c.height)
+           g.beginPath();g.arc(390,270,150,0,2*Math.PI);g.fill()
+           g.fillStyle='#14202d'
+           g.font='bold 189px sans-serif';g.textAlign='center';g.fillText('YWV'[i],390,333)
+           return c.toDataURL('image/png').split(',')[1]
+        }""",i)
+        click(p,'#cast>div:nth-child('+str(i+1)+') .portrait')
+        input_.set_input_files({'name':'monogram.png','mimeType':'image/png','buffer':base64.b64decode(fixture)})
+        wait("!document.querySelector('#familyCrop').hidden")
+        if i==1:
+            key('ArrowRight')
+            key('ArrowLeft')
+            p.focus('#portraitZoom')
+            key('ArrowRight')
+        click(p,'#cropApply')
+        wait("document.querySelectorAll('#cast img').length=="+str(i+1))
+    click(p,'#castDone')
+    with p.expect_download() as dl:
+        click(p,'#export')
+    save=dl.value.path().read_text()
+    assert 'portrait' not in save and 'data:image/' not in save
+    key('p')
+    for _ in range(3):key('c')
+    tick(p)
+    tick(p,1,193,True)
+    drive(p)
+    tick(p)
+    assert p.is_visible('#storyNote img')
+    tick(p,1,193,True)
+    p.reload()
+    p.wait_for_selector('#load', state='detached')
+    wait("document.querySelectorAll('#cast img').length===3")
+    key('Enter')
+    tick(p)
+    key('p')
+    click(p,'#savesTab')
+    click(p,'#editCast')
+    click(p,'#cast>div:nth-child(2)>button:last-child')
+    assert p.evaluate("localStorage.getItem('gtv.portrait.partner')===null")
+    print('Local-only portrait files, crop, cockpit, notes, export exclusion, reload and removal passed')
+
+
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', type=Path, default=DEFAULT, nargs='?')
     parser.add_argument('--chromium', default=shutil.which('chromium'))
-    parser.add_argument('--case', choices=['all', 'kampa', 'direct', 'circuit', 'album', 'park', 'return'], default='all')
+    parser.add_argument('--case', choices=['all', 'kampa', 'direct', 'circuit', 'album', 'park', 'return',
+                        'duel', 'silver', 'saves', 'studio', 'family'], default='all')
     parser.add_argument('--screens', type=Path, help='Save the final frame of each case')
     args = parser.parse_args()
     if not args.file.is_file():
@@ -312,7 +613,8 @@ def run():
     if args.screens:
         args.screens.mkdir(parents=True, exist_ok=True)
     cases = {'kampa': lambda p: story(p, True), 'direct': lambda p: story(p, False),
-             'circuit': circuit, 'album': album, 'park': park, 'return': return_visit}
+             'circuit': circuit, 'album': album, 'park': park, 'return': return_visit,
+             'duel': duel, 'silver': silver, 'saves': saves, 'studio': studio, 'family': family}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium,
                                     args=['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])
@@ -321,14 +623,20 @@ def run():
                 continue
             errors = []
             page = browser.new_page(viewport={'width': 1080, 'height': 608})
-            page.set_default_timeout(120_000)
+            page.set_default_timeout(180_000)
             page.on('pageerror', lambda e: errors.append(str(e)))
-            page.on('console', lambda e: errors.append(e.text) if e.type == 'error' else None)
+            page.on('console', lambda e: errors.append(e.text)
+                    if e.type == 'error' or 'GL_INVALID_' in e.text else None)
             # Only serve the supplied file. The portable game needs no other requests.
-            page.route('**/*', lambda r: r.fulfill(path=args.file, content_type='text/html')
-                       if r.request.url == URL else r.abort())
+            def local_only(route):
+                if route.request.url == URL:
+                    return route.fulfill(path=args.file, content_type='text/html')
+                errors.append('External request: ' + route.request.url)
+                return route.abort()
+            page.route('**/*', local_only)
             page.add_init_script(CLOCK)
             page.goto(URL, wait_until='load')
+            page.wait_for_selector('#load', state='detached')
             page.evaluate('document.fonts.ready')
             assert page.is_visible('#title')
             page.keyboard.press('Enter')
