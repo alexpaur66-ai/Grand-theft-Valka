@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { buildCoupe } from './coupe.js'
 import { paints } from './storage.js'
-
+import { setWorkshop } from './audio.js'
 import { buildWorkshop } from './workshop.js'
 
 function openRoom(){
@@ -34,6 +34,7 @@ export function createGarage(world,settings){
   }
   function open(){
     active=true
+    setWorkshop(true)
     area.hidden=false
     home()
     resize()
@@ -43,6 +44,7 @@ export function createGarage(world,settings){
   }
   function close(){
     active=false
+    setWorkshop(false)
     pointer=null
     area.hidden=true
   }

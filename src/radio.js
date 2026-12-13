@@ -1,6 +1,6 @@
 import { fade, filter, gain, noise, pan, recording, sample, tau } from './sound/graph.js'
 import { lastTram, arrangeTram } from './sound/last-tram.js'
-import { score as themeScore, silver } from './sound/theme.js'
+import { score as themeScore, radlice, silver } from './sound/theme.js'
 
 // Blue Hour on Kampa — an original 32-bar instrumental for the dashboard radio.
 // Each line gives the harmony and guitar melody in [eighth, MIDI pitch, length].
@@ -70,7 +70,8 @@ const chords = {
 const playlist = [
   { id: 'blue-hour', title: 'Blue Hour on Kampa', bpm: 96, score: blueHour },
   { id: 'last-tram', title: 'Last Tram Home', bpm: 108, score: lastTram },
-  { ...silver, load: themeScore, level: 1.94 }
+  { ...silver, level: 1.94 },
+  { ...radlice, level: 1.91 }
 ]
 
 export const radioTracks = playlist.map(({ id, title, bpm, score, duration }) => ({
@@ -284,9 +285,9 @@ export function createRadio(ctx, output, { track } = {}) {
       const seconds = barSeconds(song)
       const i = Math.floor(elapsed / seconds)
       const start = t + cursor - head
-      if (song.load) {
+      if (song.duration) {
         if (i > 0) break
-        const recording = song.load(ctx)
+        const recording = themeScore(ctx, song.id)
         if (!recording.buffer) {
           // A manual skip can outrun the asynchronous decoder. Hold the
           // playhead so the opening isn't lost. Failed decodes are skipped.
@@ -294,7 +295,7 @@ export function createRadio(ctx, output, { track } = {}) {
             if (recording.failed) next(t)
             else {
               waiting = recording
-              saved = cursor
+              saved = cursor = starts[index]
             }
           }
           break

@@ -7,6 +7,7 @@ import { transit } from './sound/transit.js'
 import { ambience } from './sound/ambience.js'
 import { foley } from './sound/foley.js'
 import { createTheme } from './sound/theme.js'
+import { workshop } from './sound/workshop.js'
 
 // Keep the normal range linear. Only simultaneous transients above −5 dB
 // use the rounded shoulder, leaving headroom for phone and video codecs.
@@ -35,8 +36,8 @@ export function createMotor(ctx, output) {
   const limiter = safety(ctx, output)
   const master = gain(ctx, limiter, 1)
   const music = gain(ctx, master, 1)
-  const screening = gain(ctx, master, 1)
-  const theme = createTheme(ctx, music, screening)
+  const rooms = gain(ctx, master, 1)
+  const theme = createTheme(ctx, music, rooms)
   const play = gain(ctx, master)
   const vehicle = gain(ctx, play, 1), city = gain(ctx, play, 1), stereo = gain(ctx, play, 1)
   const stone = streetEcho(ctx, play)
@@ -51,7 +52,7 @@ export function createMotor(ctx, output) {
   const surroundings = ambience(deck, glass)
   const traffic = transit(deck, glass)
   const effects = foley(deck, power, world, master)
-  let radio, rival, stopped = false, previousTime, silent = true
+  let radio, rival, closeWorkshop, stopped = false, previousTime, silent = true
 
   function setMix(settings, t = ctx.currentTime) {
     if (stopped) return
@@ -61,7 +62,7 @@ export function createMotor(ctx, output) {
     fade(city.gain, loudness(ambientVolume), t)
     fade(stereo.gain, loudness(musicVolume), t)
     fade(music.gain, loudness(musicVolume), t)
-    fade(screening.gain, loudness(ambientVolume), t)
+    fade(rooms.gain, loudness(ambientVolume), t)
   }
 
   function setTheme(mode, seconds = 1.2, t = ctx.currentTime) {
@@ -74,8 +75,21 @@ export function createMotor(ctx, output) {
     }
   }
 
+  function setWorkshop(active, t = ctx.currentTime) {
+    if (stopped || !!active === !!closeWorkshop) return
+    if (active) {
+      closeWorkshop = workshop(ctx, rooms, deck.white, t)
+      silent = true
+      fade(play.gain, 0, t, .17)
+      radio?.update(false, t)
+    } else {
+      closeWorkshop(t)
+      closeWorkshop = null
+    }
+  }
+
   function update(input, t = ctx.currentTime) {
-    if (stopped || theme.active()) return
+    if (stopped || theme.active() || closeWorkshop) return
     const { active, inside, paused, x = 0, z = 0, time = t } = input
     if (!!paused !== silent) {
       silent = !!paused
@@ -128,11 +142,12 @@ export function createMotor(ctx, output) {
   function stop() {
     if (stopped) return
     stopped = true
+    closeWorkshop?.(ctx.currentTime)
     theme.set(null, .012, ctx.currentTime)
     radio?.stop()
     deck.stop()
     limiter.disconnect()
   }
-  return { update, cue, setMix, setTheme, stop, nextRadioTrack,
+  return { update, cue, setMix, setTheme, setWorkshop, stop, nextRadioTrack,
     radioNow: () => radio?.now() ?? null, radioSelection: () => radio?.selection() }
 }

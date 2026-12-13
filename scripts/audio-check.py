@@ -5,6 +5,7 @@ Run without arguments for the checks. Export examples:
 
     python scripts/audio-check.py --song last-tram --output /tmp/tram.wav
     python scripts/audio-check.py --song title --output /tmp/opening.wav
+    python scripts/audio-check.py --song radlice --output /tmp/redline.wav
     python scripts/audio-check.py --trace frames.json --fps 24 --output /tmp/mix.wav
     python scripts/audio-check.py --trace frames.json --music silver --output /tmp/film.wav
 
@@ -28,7 +29,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'http://localhost/'
-SONGS = ('blue-hour', 'last-tram', 'silver', 'title', 'epilogue')
+SONGS = ('blue-hour', 'last-tram', 'silver', 'radlice', 'title', 'epilogue')
 
 
 def serve(route):

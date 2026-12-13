@@ -169,7 +169,7 @@ async function checkProjector(checks) {
 async function checkRadio(checks) {
   const total = radioTracks.reduce((n, track) => n + track.duration, 0)
   const ctx = new OfflineAudioContext(2, Math.ceil(24000 * (total + 5)), 24000)
-  await score(ctx).ready
+  await Promise.all([score(ctx).ready, score(ctx,'radlice').ready])
   const station = createRadio(ctx, ctx.destination)
   const pauses = [17, 175]
   for (let i = 0; i < total + 5; i += .25) {
@@ -190,19 +190,24 @@ async function checkRadio(checks) {
   const music = await ctx.startRendering()
   station.stop()
   for (const t of pauses) check(stats(music,t+.1,t+1).peak < 1e-6, 'Notes leaked through the radio switch')
+  let elapsed = pauses.length
+  const tails = new Set()
+  for (const track of radioTracks) {
+    elapsed += track.duration
+    if (edits[track.id]) tails.add(Math.floor(elapsed) - 1)
+  }
   for (let i = 0; i < total + 4; i++) {
     if (pauses.includes(i)) continue
-    // The last second before the station loops contains only the decay
-    // of the hall, with the final bow lifted and no new notes.
-    const tail = i === Math.floor(total + pauses.length) - 1
-    check(stats(music,i,i+1).rms > (tail ? .00001 : .0007), 'Unexpected gap in the playlist at ' + i)
+    // The last second of each recording has no new notes, just the
+    // decay of the room after the final bow or cymbal.
+    check(stats(music,i,i+1).rms > (tails.has(i) ? .000001 : .0007), 'Unexpected gap in the playlist at ' + i)
   }
   checks.push('Complete playlist, elapsed time, off/on continuity and station loop passed')
 }
 
 async function checkPresets(checks) {
   const ctx = new OfflineAudioContext(2, 24000 * (radioTracks.length+2), 24000)
-  await score(ctx).ready
+  await Promise.all([score(ctx).ready, score(ctx,'radlice').ready])
   const station = createRadio(ctx, ctx.destination)
   const chosen = station.next(0)
   check(chosen.id === radioTracks[1].id && station.now(.2) === null, 'Skipping turned on the radio')
@@ -259,7 +264,7 @@ function playTrace(ctx, frames, fps, music) {
     const backing = ctx.createGain()
     backing.gain.value = edits[music] ? .522 : 3.55
     backing.connect(ctx.destination)
-    if (edits[music]) playEdit(ctx, backing, music, score(ctx).buffer, 0)
+    if (edits[music]) playEdit(ctx, backing, music, score(ctx,music).buffer, 0)
     else station = createRadio(ctx, backing, { track: music })
     mix.setMix({ engineVolume: .81, ambientVolume: .86 }, 0)
   }
@@ -269,6 +274,7 @@ function playTrace(ctx, frames, fps, music) {
     const walk = !s.active && prior && !prior.active ? Math.hypot(s.x - prior.x, s.z - prior.z) : 0
     const metres = s.metres ?? (walk < 9 / fps ? walk : 0)
     if (!music && 'theme' in s) mix.setTheme(s.theme, s.fade ?? 1.2, t)
+    if ('workshop' in s) mix.setWorkshop(s.workshop, t)
     if (!music && s.nextRadioTrack) mix.nextRadioTrack(t)
     mix.update({
       ...s, dt: 1 / fps, metres, inside: s.inside ?? (s.label === 'cab'),
@@ -297,12 +303,16 @@ export async function render({ frames, fps, song, music }) {
   const duration = song ? (edits[song]?.duration ?? radioTracks.find(x => x.id === song).duration + 1.25)
     : frames.length / fps
   const ctx = new OfflineAudioContext(2, Math.round(48000 * duration), 48000)
-  if (edits[song] || edits[music] || frames?.some(s => s.theme || s.radio)) {
+  const edit = song || music
+  if (edits[edit]) {
+    await score(ctx,edit).ready
+    check(score(ctx,edit).buffer, 'Could not load ' + edit)
+  } else if (frames?.some(s => s.theme || s.radio)) {
     await score(ctx).ready
-    check(score(ctx).buffer, 'Could not load Silver on the Vltava')
+    if (duration > 270 || frames.some(s => s.nextRadioTrack)) await score(ctx,'radlice').ready
   }
   if (edits[song]) {
-    playEdit(ctx, ctx.destination, song, score(ctx).buffer, 0)
+    playEdit(ctx, ctx.destination, song, score(ctx,song).buffer, 0)
   } else if (song) {
     const stereo = ctx.createGain()
     stereo.gain.value = 5

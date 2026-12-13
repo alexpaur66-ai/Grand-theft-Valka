@@ -11,7 +11,7 @@ export function prepareAudio() {
 let ctx, motor, options = {}
 let stepDistance = 0, stepTime = 0, streetcar
 let traffic = [], lastSolids
-let theme = null, screeningPaused = false
+let theme = null, screeningPaused = false, inWorkshop = false
 
 // Suspend the audio clock as a whole so the score, fan, slide changes and
 // their envelopes stay aligned. A tab becoming visible does not cancel
@@ -33,6 +33,11 @@ export function setTheme(mode, seconds = 1.2) {
   theme = mode
   motor?.setTheme(mode, seconds)
   if (mode !== 'epilogue') pauseScreening(false)
+}
+
+export function setWorkshop(active) {
+  inWorkshop = !!active
+  motor?.setWorkshop(inWorkshop)
 }
 
 export function radioNow() {
@@ -60,6 +65,7 @@ export function unlockAudio() {
     motor = createMotor(ctx, ctx.destination)
     motor.setMix(options)
     if (theme) motor.setTheme(theme)
+    if (inWorkshop) motor.setWorkshop(true)
     syncClock()
     document.addEventListener('visibilitychange', syncClock)
   } catch (error) {

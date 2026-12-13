@@ -1,49 +1,57 @@
 import { gain } from './graph.js'
 import { project } from './projector.js'
 
-// One original recording, three edits. The title returns to its opening
+// Two studio recordings, four edits. The title returns to its opening
 // chord every 24 bars. The epilogue uses the closing twelve bars only.
-// Run scripts/silver-score.py to record the full arrangement again.
+// Regenerate them with scripts/silver-score.py and scripts/radlice-score.py.
 export const silver = { id: 'silver', title: 'Silver on the Vltava', duration: 124 }
+export const radlice = { id: 'radlice', title: 'Radlice Redline', duration: 98 }
 export const edits = {
   title:    { start: 0, duration: 48, loop: true },
   epilogue: { start: 96, duration: 28, loop: false },
-  silver:   { start: 0, duration: 124, loop: false }
+  silver:   { start: 0, duration: silver.duration, loop: false },
+  radlice:  { start: 0, duration: radlice.duration, loop: false }
 }
 
-// The portable build embeds a large data URL. Unpack those bytes during
-// startup to keep URL parsing off the first keypress. No AudioContext or
-// network request is needed here, and decoding waits for a music request.
-let asset
-export function prepareScore() {
-  if (asset) return
-  const url = new URL('../assets/silver-on-the-vltava.mp3', import.meta.url)
-  asset = url.protocol === 'data:' && Uint8Array.fromBase64
-    ? Uint8Array.fromBase64(url.href.slice(url.href.indexOf(',') + 1))
-    : url
-}
-
-async function load(ctx) {
-  prepareScore()
-  // decodeAudioData takes ownership of its ArrayBuffer. Retain the
-  // compressed original for a separate offline render, if requested.
-  const bytes = asset instanceof Uint8Array ? asset.slice().buffer : await (await fetch(asset)).arrayBuffer()
-  return ctx.decodeAudioData(bytes)
-}
-
-// Share one decoded buffer between the menus, ending and dashboard.
-const scores = new WeakMap()
-export function score(ctx) {
-  let state = scores.get(ctx)
-  if (!state) {
-    state = { buffer: null, failed: false }
-    scores.set(ctx, state)
-    state.ready = load(ctx)
-      .then(buffer => { state.buffer = buffer })
-      .catch(() => { state.failed = true }) // The other two tracks run without a decoder.
+// Unpack the embedded opening music during startup to keep URL parsing off
+// the first keypress. Delay the fourth song until the radio approaches it.
+// No playback or network request takes place during this preparation.
+function clip(locator) {
+  let asset
+  const contexts = new WeakMap()
+  function prepare() {
+    if (asset) return
+    const url = locator()
+    asset = url.protocol === 'data:' && Uint8Array.fromBase64
+      ? Uint8Array.fromBase64(url.href.slice(url.href.indexOf(',') + 1))
+      : url
   }
-  return state
+  async function load(ctx) {
+    prepare()
+    // The decoder takes ownership. Retain the compressed original if
+    // another context is requested to record a video or test the score.
+    const bytes = asset instanceof Uint8Array ? asset.slice().buffer : await (await fetch(asset)).arrayBuffer()
+    return ctx.decodeAudioData(bytes)
+  }
+  function get(ctx) {
+    let state = contexts.get(ctx)
+    if (!state) {
+      state = { buffer: null, failed: false }
+      contexts.set(ctx, state)
+      state.ready = load(ctx)
+        .then(buffer => { state.buffer = buffer })
+        .catch(() => { state.failed = true }) // The two synthesized tracks still work.
+    }
+    return state
+  }
+  return { prepare, get }
 }
+
+const orchestra = clip(() => new URL('../assets/silver-on-the-vltava.mp3', import.meta.url))
+const band = clip(() => new URL('../assets/radlice-redline.mp3', import.meta.url))
+
+export const prepareScore = orchestra.prepare
+export const score = (ctx, edit) => edit === radlice.id ? band.get(ctx) : orchestra.get(ctx)
 
 export function playEdit(ctx, output, edit, buffer, t, offset = 0) {
   const { start, duration, loop } = edits[edit]

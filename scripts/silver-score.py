@@ -7,15 +7,13 @@ lines. Melody tokens are eighth notes, ':' gives duration and '-' is a rest.
 The title loops over the first 48 s. The ending starts at 96 s. Valka Radio
 plays all three movements as one piece.
 """
-import argparse
 import math
-from pathlib import Path
 import random
-import subprocess
 
 import numpy as np
 from scipy import signal
-from scipy.io import wavfile
+
+from score_session import RATE, TAU, export, filtered, hz, midi, smooth
 
 # The signature reaches up a minor sixth, then falls by two steps. The
 # upper voice comes to rest on D, over a different chord at each return.
@@ -117,20 +115,6 @@ CHORDS = {
 BARS = [line.split() for line in SCORE.splitlines() if line.strip()]
 assert len(BARS) == 60
 
-RATE = 44100
-TAU = np.pi * 2
-PITCH = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
-
-
-def midi(note):
-    return ((int(note[-1]) + 1) * 12 + PITCH[note[0]]
-            + note.count('#') - note.count('b'))
-
-
-def hz(note):
-    return 440 * 2 ** ((note - 69) / 12)
-
-
 def chord(bar, section):
     return [midi(n) for n in CHORDS[BARS[bar][0]][section].split()]
 
@@ -158,16 +142,6 @@ def beats(b):
     if b > 171:
         seconds += .014 * (b-171)**2  # broad ritardando at the final cadence
     return seconds + .081 * math.sin(b * TAU / 24) + .038 * math.sin(b * TAU / 12)
-
-
-def smooth(t):
-    x = np.clip(t, 0, 1)
-    return x * x * (3 - 2 * x)
-
-
-def filtered(wave, frequency, kind='lowpass', order=2):
-    sos = signal.butter(order, frequency, btype=kind, fs=RATE, output='sos')
-    return signal.sosfilt(sos, wave, axis=0)
 
 
 class Orchestra:
@@ -604,10 +578,6 @@ def master(tape):
     return tape
 
 
-def write_wav(path, data):
-    wavfile.write(path, RATE, np.round(data*32767).astype('<i2'))
-
-
 def render(show=False):
     parts = []
     for part in range(3):
@@ -621,19 +591,4 @@ def render(show=False):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--wav', type=Path, help='Also write an uncompressed stereo WAV')
-    parser.add_argument('--output', type=Path, default=Path('src/assets/silver-on-the-vltava.mp3'))
-    args = parser.parse_args()
-    tape = render(show=True)
-    if args.wav:
-        write_wav(args.wav, tape)
-    args.output.parent.mkdir(exist_ok=True, parents=True)
-    subprocess.run([
-        'ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(RATE), '-ac', '2', '-i', '-',
-        '-codec:a', 'libmp3lame', '-b:a', '192k',
-        '-metadata', 'title=Silver on the Vltava', '-metadata', 'artist=Valka Radio',
-        '-metadata', 'album=Grand Theft Valka · Prague Drive', '-metadata', 'date=2026',
-        str(args.output),
-    ], check=True, input=np.round(tape*32767).astype('<i2').tobytes())
-    print('Wrote', args.output, flush=True)
+    export(render, 'Silver on the Vltava', 'silver-on-the-vltava.mp3', __doc__)
