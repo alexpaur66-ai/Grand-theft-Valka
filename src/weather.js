@@ -239,7 +239,7 @@ export function createWeather(scene,renderer,solids,tram){
     type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
   })
   const surfaces=[]
-  let last=-Infinity,weather=0,night=0
+  let last=-Infinity,weather=0,night=0,opponent=null
   const fields={
     reflectionVP:{value:vp},roadView:{value:target.texture},
     streetLamps:{value:lightMap(lamps)},grit:{value:patina()},
@@ -265,7 +265,8 @@ export function createWeather(scene,renderer,solids,tram){
     fields.dusk.value=night
     last=-Infinity
   }
-  function drive(car){
+  function drive(car,rival=null){
+    opponent=rival
     if(!car)return
     fields.autoPose.value.set(car.x,car.z,Math.sin(car.heading),-Math.cos(car.heading))
     fields.engineOn.value=+car.active
@@ -280,10 +281,12 @@ export function createWeather(scene,renderer,solids,tram){
     function d2(body){return (body.x-here.x)**2+(body.z-here.z)**2}
     traffic.sort((a,b)=>d2(a)-d2(b))
     for(const [i,pose] of fields.trafficPose.value.entries()){
-      const vehicle=traffic[i]
+      // A sanctioned race clears the regular traffic. Slot one now
+      // follows the RS so its headlights sweep across wet stone on turns.
+      const vehicle=i===0&&opponent?.active&&opponent.phase<.8?opponent:traffic[i]
       if(!vehicle||d2(vehicle)>55**2)pose.set(1e4,1e4,0,1)
       else{
-        const h=vehicle.ahead(0).h
+        const h=vehicle===opponent?vehicle.heading:vehicle.ahead(0).h
         pose.set(vehicle.x,vehicle.z,Math.sin(h),-Math.cos(h))
       }
     }

@@ -93,7 +93,7 @@ export function createWorld(canvas) {
     if(mat?.isMeshBasicMaterial&&/crowns|rose gardens|leaf fall/.test(child.name))greenery.add(mat)
   })
 
-  function advance(time,dt,player,car,streetTraffic=true){
+  function advance(time,dt,player,car,streetTraffic=true,rival=null){
     const bounds=car?footprint(car):null
     updateTram(time,car?.active?null:player,bounds)
     traffic(dt,car?.active?bounds:player,bounds,streetTraffic)
@@ -102,7 +102,7 @@ export function createWorld(canvas) {
       coupe.root.position.set(car.x,0,car.z)
       coupe.root.rotation.y=-car.heading
       coupe.update(dt,car,time)
-      weather.drive(car)
+      weather.drive(car,rival)
       tracks.frame(time,dt,car,weather.night>0)
     }
   }

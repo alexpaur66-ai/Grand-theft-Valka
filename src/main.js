@@ -277,7 +277,7 @@ function newJourney(name='story',keepPose=false){
     switchToCar()
     if(name==='run')walkFrom({x:-2.2,z:38},0)
   }
-  world.advance(time,0,actor(),car,!journey.race)
+  world.advance(time,0,actor(),car,!journey.race,duel.rival)
   selectScreen('play')
   sceneFrame(0)
   if(journey.duel)cue('red')
@@ -298,7 +298,7 @@ function recover(){
   immobile=0
   rescuePrompt=false
   selectScreen('play')
-  world.advance(time,0,car,car,!journey.race)
+  world.advance(time,0,car,car,!journey.race,duel.rival)
   if(!journey.duel)message(journey.race&&journey.started?'Recovered · +5 s':'Back on the road',2)
 }
 function findExit(target){
@@ -677,7 +677,7 @@ function simulate(dt){
     metres=controls.update(dt)
     travelled+=metres
   }
-  world.advance(time,dt,actor(),car,!journey.race)
+  world.advance(time,dt,actor(),car,!journey.race,duel.rival)
   if(journey.duel)duel.step(raceTime,car,journey.elapsed+raceTime)
   if(car.active)chase.frame(dt,car,cmd)
   footsteps(dt,metres,actor(),tram)

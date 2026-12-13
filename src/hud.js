@@ -158,7 +158,7 @@ export function createHud(){
     $('#dial').hidden=!car.active||state.inside
     $('#pedals').hidden=!car.active
     $('#dot').hidden=car.active
-    if(car.active&&!state.inside)dial(car)
+    if(car.active&&!state.inside)dial(car,settings.weather===2)
     const clock=$('#clock')
     clock.hidden=!journey.race&&journey.stage!=='delivery'
     if(!clock.hidden){

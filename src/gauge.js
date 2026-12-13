@@ -1,88 +1,118 @@
 import { clamp } from './city.js'
-const gold='#ffd05a',ink='#10191d'
-const rect=(c,x,y,w,h,fill)=>{
-  c.fillStyle=fill
-  c.fillRect(x,y,w,h)
-}
-function circle(c,x,y,r,color){
+
+const {PI,sin,cos}=Math
+const start=PI*.776,sweep=PI*1.448
+const nightLamp='#ffd190'
+function trace(c,r,color,width=2,a=0,b=2*PI){
   c.beginPath()
-  c.arc(x,y,r,0,Math.PI*2)
-  c.fillStyle=color
+  c.arc(0,0,r,a,b)
+  c.strokeStyle=color
+  c.lineWidth=width
+  c.stroke()
+}
+function disk(c,r,fill){
+  c.beginPath()
+  c.arc(0,0,r,0,2*PI)
+  c.fillStyle=fill
   c.fill()
 }
-function label(c,text,x,y,size,color,rotation=0){
-  c.save()
-  c.translate(x,y)
-  c.rotate(rotation)
-  c.fillStyle=color
-  c.font='600 '+size+'px Barlow, sans-serif'
+function swatch(gradient,colors){
+  for(const [x,color] of colors.entries())gradient.addColorStop(x/(colors.length-1),color)
+  return gradient
+}
+function label(c,value,x,y,px,ink,weight=600){
+  c.fillStyle=ink
+  c.font=weight+' '+px+'px "Barlow Condensed",sans-serif'
   c.textAlign='center'
   c.textBaseline='middle'
-  c.fillText(text,0,0)
-  c.restore()
+  c.fillText(value,x,y)
+}
+
+// The printed dial is a small texture drawn once per light setting. Speed
+// stays digital for legibility. The swept needle is connected to engine rpm.
+function dial(night){
+  const plate=document.createElement('canvas')
+  plate.width=plate.height=448
+  const c=plate.getContext('2d')
+  c.translate(224,224)
+  const ink=night?nightLamp:'#fff7dd'
+  disk(c,212,'#0c171a')
+  trace(c,207,swatch(c.createLinearGradient(-121,-190,99,194),
+    ['#696d68','#d9d2b2','#8a9089','#2b3736','#d8d1b3','#787561']),7)
+  const dial=swatch(c.createRadialGradient(-24,-82,28,0,0,201),night?
+    ['#251c17','#211c19','#1d1919','#090d10']:['#1f3335','#142729','#112124','#060e0f'])
+  disk(c,201,dial)
+  trace(c,198,'#6d8584',1.3)
+  const end=start+sweep
+  trace(c,183,'#4d6265',4,start,end)
+  trace(c,183,'#dd5130',9,start+sweep*6/7,end)
+  // 200 rpm divisions and a wider marker every thousand.
+  for(let i=0;i<=35;i++){
+    const a=start+sweep*i/35
+    const major=i%5===0
+    const color=i>=30?'#ff7850':ink
+    c.save()
+    c.rotate(a)
+    c.fillStyle=major?color:night?'#f4af68':'#dae5d9'
+    c.fillRect(major?157:174,major?-3:-1.6,major?32:15,major?6:3.2)
+    c.restore()
+    if(major)label(c,i/5,132*cos(a),132*sin(a),33,color,700)
+  }
+  trace(c,109,'#ffffff2e',2,start,end)
+  label(c,'×1000',0,-82,23,night?nightLamp:'#b3c5bf')
+  label(c,'KM/H',0,55,26,ink)
+  const type=night?'#995932':'#5a716c'
+  c.fillStyle=type
+  c.fillRect(-68,115,136,3)
+  c.beginPath()
+  c.roundRect(-38,88,76,58,8)
+  c.fillStyle='#061012'
+  c.fill()
+  c.strokeStyle=type
+  c.lineWidth=3
+  c.stroke()
+  label(c,'V L T A V A',0,170,21,night?nightLamp:'#c6d1bc',700)
+  return plate
 }
 
 export function createGauge(canvas){
   const c=canvas.getContext('2d')
-  const start=Math.PI*.77, sweep=Math.PI*1.46
-  const base=document.createElement('canvas')
-  base.width=base.height=420
-  const bg=base.getContext('2d')
-  bg.translate(210,210)
-  const shade=bg.createRadialGradient(0,0,2,0,0,202)
-  shade.addColorStop(0,'#091117ea')
-  shade.addColorStop(.8,'#0c161cd9')
-  shade.addColorStop(1,'#13212788')
-  circle(bg,0,0,200,shade)
-  const arc=(c,r,from,to,w,color)=>{
-    c.beginPath()
-    c.arc(0,0,r,from,to)
-    c.lineWidth=w
-    c.strokeStyle=color
-    c.stroke()
-  }
-  arc(bg,199,0,Math.PI*2,2,'#ffffff8a')
-  arc(bg,182,start,start+sweep,5,'#fbfff93d')
-  for(let i=0;i<=50;i++){
-    bg.save()
-    bg.rotate(start+sweep*i/50)
-    const w=i%5?2.2:3.8,len=i%5?10:21
-    rect(bg,172-len,-w/2,len,w,i>=43?'#fa7f60':i%5?'#ffffff8a':'#fff')
-    bg.restore()
-    if(i%10===0){
-      const a=start+sweep*i/50
-      label(bg,String(i*2),Math.cos(a)*131,Math.sin(a)*131,21,'#e1e6e5')
-    }
-  }
-  return car=>{
+  canvas.width=canvas.height=448
+  const plates=new Map()
+  let previous=''
+  document.fonts?.ready.then(()=>{plates.clear();previous=''})
+  return (car,night=false)=>{
+    const kmh=Math.round(Math.abs(car.speed)*3.6),rpm=Math.round(car.rpm/10)
+    const gear=car.reversing?'R':String(car.gear)
+    const id=kmh+':'+gear+':'+rpm+':'+night
+    if(id===previous)return
+    previous=id
+    if(!plates.has(night))plates.set(night,dial(night))
     c.setTransform(1,0,0,1,0,0)
-    c.clearRect(0,0,420,420)
-    c.drawImage(base,0,0)
-    c.translate(210,210)
-    const kmh=Math.round(Math.abs(car.speed)*3.6)
-    const a=start+sweep*clamp(kmh/100,0,1)
-    if(a>start)arc(c,183,start,a,8,gold)
+    c.clearRect(0,0,448,448)
+    c.drawImage(plates.get(night),0,0)
+    c.translate(224,224)
+    const a=start+sweep*clamp(rpm/700,0,1)
+    const tint=car.reversing||rpm>=610?'#ff845c':night?'#ffa94e':'#ffce5c'
+    if(a>start)trace(c,194,tint,6,start,a)
     c.save()
     c.rotate(a)
-    rect(c,138,-3.8,54,7.6,gold)
-    c.restore()
-    arc(c,96,start,start+sweep,3,'#ffffff2e')
-    arc(c,96,start,start+sweep*clamp(car.rpm/6000,0,1),3,'#fffdf7')
-    c.fillStyle='#fff'
-    c.textAlign='center'
-    c.font='700 111px "Barlow Condensed", sans-serif'
-    c.fillText(String(kmh),0,26)
-    c.font='600 25px "Barlow Condensed", sans-serif'
-    c.fillText('KM/H',0,64)
     c.beginPath()
-    c.roundRect(-29,90,58,51,9)
-    c.fillStyle=car.reversing?'#ff8b67':gold
+    c.moveTo(98,0);c.lineTo(112,8);c.lineTo(195,2);c.lineTo(195,-2);c.lineTo(112,-8)
+    c.closePath()
+    c.strokeStyle='#250a09d2'
+    c.lineWidth=4
+    c.stroke()
+    c.fillStyle='#ff6235'
     c.fill()
-    c.fillStyle=ink
-    c.font='700 37px "Barlow Condensed", sans-serif'
-    c.fillText(car.reversing?'R':String(car.gear),0,128)
-    c.fillStyle='#f6f7f5bf'
-    c.font='600 18px Barlow, sans-serif'
-    c.fillText('VLTAVA  GT',0,169)
+    c.fillStyle='#ffd385'
+    c.fillRect(110,-1,76,2)
+    c.restore()
+    label(c,kmh,0,-12,kmh<100?122:102,night?'#ffe9c9':'#fffcf1',700)
+    c.beginPath()
+    c.roundRect(-30,94,60,46,5)
+    c.fillStyle=tint
+    c.fill()
+    label(c,gear,0,115,40,'#111a1e',700)
   }
 }
