@@ -3,7 +3,8 @@ import { createMotor } from '../src/motor.js'
 import { prepareAudio } from '../src/audio.js'
 import { createRadio, radioTracks } from '../src/radio.js'
 import { createTheme, edits, playEdit, score } from '../src/sound/theme.js'
-import { createDeck } from '../src/sound/graph.js'
+import { createDeck, spatial } from '../src/sound/graph.js'
+import { audience, voices } from '../src/sound/audience.js'
 import { opponent } from '../src/sound/powertrain.js'
 import { project } from '../src/sound/projector.js'
 import { transit } from '../src/sound/transit.js'
@@ -25,6 +26,24 @@ function stats(buffer, from = 0, to = buffer.duration) {
   }
   check(Number.isFinite(l + r + peak), 'Non-finite samples in the mix')
   return { l, r, peak, rms: Math.sqrt((l + r) / (2 * (end - start))), correlation: lr / Math.sqrt(l * r) }
+}
+
+async function checkStartup(checks) {
+  const options = [
+    { sound: false }, { masterVolume: 0 }, { musicVolume: 0, ambientVolume: 0, engineVolume: 0 }
+  ]
+  for (const [i, settings] of options.entries()) {
+    const ctx = new OfflineAudioContext(2, 12000, 48000)
+    const mix = createMotor(ctx, ctx.destination)
+    const t = i === 0 ? 0 : .014
+    mix.setMix(settings, t, true)
+    if (i < 2) mix.cue('resume', t)
+    mix.update({ active: true, x: 0, z: 0, rpm: 3390, speed: 18, radio: true }, t)
+    const tape = await ctx.startRendering()
+    mix.stop()
+    check(stats(tape).peak === 0, 'First keypress sounded through saved mute setting ' + i)
+  }
+  checks.push('Saved mute and zero volume are silent from the first sample')
 }
 
 async function checkControls(checks) {
@@ -61,6 +80,33 @@ async function checkControls(checks) {
   const left = stats(audio,8.48,9.98), right = stats(audio,10.48,11.98)
   check(left.l > 2 * left.r && right.r > 2 * right.l, 'The tram did not swap sides with the camera')
   checks.push('Pause, resume, mute, channel isolation and camera-relative tram passed')
+}
+
+async function checkAudience(checks) {
+  const ctx = new OfflineAudioContext(2, 24000 * 24, 24000)
+  const deck = createDeck(ctx)
+  const crowd = audience(deck, ctx.destination)
+  const tape = voices.get(ctx)
+  await tape.ready
+  check(tape.buffer && Math.abs(tape.buffer.duration - 28) < .08, 'Missing crowd sounds')
+  for (let i = 0; i < 24 * 30; i++) {
+    const t = i / 30
+    const listener = t < 13
+      ? { x: 2, z: -31, heading: t < 4 ? 0 : Math.PI }
+      : { x: 210, z: -22.07, heading: 0, raceDay: t >= 16 && t < 22 }
+    const car = { x: 210, z: -22.07, speed: t < 17 && t >= 16 ? 0 : 18, active: true }
+    crowd(listener, car, spatial(listener, 7.16, -31, 4), t)
+  }
+  const audio = await ctx.startRendering()
+  deck.stop()
+  const right = stats(audio,1,3), left = stats(audio,5,7)
+  check(right.r > 5*right.l && left.l > 5*left.r, 'Missing café voices across a camera turn')
+  check(stats(audio,12.2,12.9).rms > .002, 'The terrace cut out at the loop point')
+  check(stats(audio,13.3,17).peak === 0, 'Supporters cheered off-course or before the start')
+  const fans = stats(audio,17.25,18.4)
+  check(fans.l > 7*fans.r && fans.rms > .006 && fans.peak < .16, 'Incorrect riverside crowd level')
+  check(stats(audio,20,24).peak === 0, 'A single car retriggered the same cheer')
+  checks.push('Looping café voices, cheering at the quay and quiet off-course passed')
 }
 
 async function checkTheme(checks) {
@@ -341,8 +387,10 @@ export async function render({ frames, fps, song, music }) {
   prepareAudio()
   const test = !frames && !song
   if (test) {
+    await checkStartup(checks)
     await checkControls(checks)
     await checkDoors(checks)
+    await checkAudience(checks)
     await checkRace(checks)
     await checkReplay(checks)
     await checkProjector(checks)
@@ -356,6 +404,7 @@ export async function render({ frames, fps, song, music }) {
     : frames.length / fps
   const ctx = new OfflineAudioContext(2, Math.round(48000 * duration), 48000)
   const edit = song || music
+  if (!song) await voices.get(ctx).ready
   if (edits[edit]) {
     await score(ctx,edit).ready
     check(score(ctx,edit).buffer, 'Could not load ' + edit)

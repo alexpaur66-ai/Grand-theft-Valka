@@ -137,17 +137,23 @@ const motifs = {
   win:[440,739.99,659.26,587.33], lost:[294,220,196]
 }
 
-export function foley(deck, vehicle, world, ui) {
-  const { ctx } = deck
-  const step = bootSounds(deck, world)
-  const horn = horns(deck, vehicle)
-  const rnd = noise(535)
+const switches = recording(ctx => {
   const click = strike(ctx, .103, [[392,.5,.009],[1671,.32,.012],[2948,.26,.004]])
   const curtain = strike(ctx, .126, [[178,.4,.011],[347,.52,.014],[1295,.37,.017],[2190,.28,.009]])
   const door = strike(ctx, .39, [[71,.65,.065],[114,.58,.033],[219,.37,.043],[337,.21,.023]])
   const key = strike(ctx, 1.77, [[440,.57,.316],[441.8,.14,.27],[881,.091,.11],
     [1763,.29,.071],[3919,.118,.016]])
-  const shuffle = sample(ctx, .283, t => rnd() * sin(tau * 5.2 * t) * exp(-13 * t), 16000)
+  const friction = noise(535)
+  const shuffle = sample(ctx, .283, t => friction() * sin(tau * 5.2 * t) * exp(-13 * t), 16000)
+  return { click, curtain, door, key, shuffle }
+})
+
+export function foley(deck, vehicle, world, ui) {
+  const { ctx } = deck
+  const step = bootSounds(deck, world)
+  const horn = horns(deck, vehicle)
+  const rnd = noise(535)
+  const { click, curtain, door, key, shuffle } = switches(ctx)
   let inCar, tuned
   const last = new Map()
   function update(state, t) {

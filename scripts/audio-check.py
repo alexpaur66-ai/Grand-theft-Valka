@@ -17,6 +17,7 @@ relative to the moving camera. Leave camera out for the normal drive.
 Optional fields are heading (camera yaw), weather (0–2), inside, radio,
 nextRadioTrack (true for one frame), paused, horn, workshop, time, metres
 walked, tram ({x,z,speed,dwell}), traffic (array of the same),
+raceDay (true for circuit fans, inferred for a duel or replay),
 rival (a second Vehicle state with active=true during a River Duel), cue
 (e.g. "shutter", "pickup", "red", "green", "race-win" or an array of notes), and theme
 ("title", "epilogue" or null to leave the menu with a fade). For an edited

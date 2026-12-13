@@ -1,7 +1,7 @@
 import { createMotor } from './motor.js'
 import { radioTracks } from './radio.js'
 import { prepareSamples } from './sound/graph.js'
-import { prepareScore } from './sound/theme.js'
+import { prepareScore, score } from './sound/theme.js'
 
 export function prepareAudio() {
   prepareSamples()
@@ -12,6 +12,14 @@ let ctx, motor, options = {}
 let stepDistance = 0, stepTime = 0, streetcar
 let traffic = [], lastSolids
 let theme = null, screeningPaused = false, inWorkshop = false
+
+// Decode while the player is walking to the projector. This has no voice,
+// never creates an audio context, and shares the title and radio recording.
+export function prepareScreening() {
+  if (!ctx || ctx.state === 'closed' || options.sound === false ||
+      options.musicVolume === 0 || options.masterVolume === 0) return
+  return score(ctx).ready
+}
 
 // Suspend the audio clock as a whole so the score, fan, slide changes and
 // their envelopes stay aligned. A tab becoming visible does not cancel
@@ -63,7 +71,7 @@ export function unlockAudio() {
   try {
     ctx = new Audio()
     motor = createMotor(ctx, ctx.destination)
-    motor.setMix(options)
+    motor.setMix(options, ctx.currentTime, true)
     if (theme) motor.setTheme(theme)
     if (inWorkshop) motor.setWorkshop(true)
     syncClock()
@@ -93,7 +101,7 @@ export function footsteps(dt, metres, position, tram) {
 
 export function engine(car, player, time, paused, { weather, radio }, listener = {}) {
   if (!motor) return
-  const { inside, heading = car.heading, tram = streetcar, solids, horn, rival, camera } = listener
+  const { inside, heading = car.heading, tram = streetcar, solids, horn, rival, camera, raceDay } = listener
   if (solids !== lastSolids) {
     traffic = solids?.filter(box => box.traffic) ?? []
     lastSolids = solids
@@ -101,7 +109,7 @@ export function engine(car, player, time, paused, { weather, radio }, listener =
   const source = camera && car.active ? car : player
   motor.update({
     ...car, x: source.x, z: source.z, heading, time, dt: stepTime, metres: stepDistance,
-    inside, tram, traffic, weather, radio, paused, horn, rival, camera
+    inside, tram, traffic, weather, radio, paused, horn, rival, camera, raceDay
   })
   stepDistance = stepTime = 0
 }

@@ -1,4 +1,5 @@
 import { gain, glide, noise, pan, recording, sample, spatial, strike, tau, unit } from './graph.js'
+import { audience } from './audience.js'
 const { sin, exp, min, abs } = Math
 
 // Hundreds of short, rising resonances per channel. Larger drops land less
@@ -138,18 +139,27 @@ function riverside(deck, output) {
   }
 }
 
+const tableware = recording(ctx => ({
+  cup: strike(ctx, .34, [[1537,.57,.047],[2630,.33,.036],[4220,.23,.025]]),
+  spoon: strike(ctx, .26, [[1204,.19,.038],[2584,.47,.032],[3362,.35,.038],[4761,.14,.016]]),
+  saucer: strike(ctx, .23, [[247,.51,.017],[1095,.42,.039],[2187,.34,.027],[4124,.17,.021]])
+}))
+
+const bells = recording(ctx => strike(ctx, 3.8, [
+  [122.7,.26,1.1],[247,.44,.8],[248.1,.19,.95],[293,.25,.68],
+  [371,.14,.53],[496,.17,.48],[645,.106,.29],[867,.07,.19]
+]))
+
 export function ambience(deck, output) {
   const { ctx } = deck
   const rnd = noise(114)
   const city = [deck.band(output, 152, .85, -.75, .79, .61), deck.band(output, 174, .85, .75, .89, 2.3)]
   const wind = [deck.band(output, 1670, .72, -.79, .98, 1.08), deck.band(output, 1960, .64, .79, .92, .58)]
-  const chatter = deck.band(output, 525, 1.18, 0, .83, 2.42)
-  const ceramic = strike(ctx, .34, [[1537,.62,.066],[2630,.39,.049],[4220,.22,.025]])
-  const tower = strike(ctx, 3.8, [[122.7,.26,1.1],[247,.44,.8],[248.1,.19,.95],
-    [293,.25,.68],[371,.14,.53],[496,.17,.48],[645,.106,.29],[867,.07,.19]])
-  let rain, riverbank, nextBird = 0, nextDish = 0, chimeAt = 9.6
+  const people = audience(deck, output)
+  const tower = bells(ctx)
+  let rain, riverbank, nextBird = 0, nextDish = 1.4, chimeAt = 9.6
 
-  return function street(state, t) {
+  return function street(state, t, car = state) {
     const { weather, time, x, z, park, river } = state
     const night = weather === 2
     const gust = .88 + .21 * sin(.91 * time + .017 * x) + .089 * sin(2.07 * time)
@@ -174,17 +184,18 @@ export function ambience(deck, output) {
         deck.shot(gardenCall(ctx), output, t, .029 * park, 1 + .17 * rnd(), .72 * rnd())
       }
     }
-    const cafe = spatial(state, 7, -36, 4)
+    const cafe = spatial(state, 7.16, z < 0 ? -31 : 27, 4)
+    people(state, car, cafe, t)
     const table = unit(1 - cafe.distance / 19)
-    if (table) {
-      glide(chatter.pan, cafe.bearing, t, .13, .008)
-      glide(chatter.hz, 526 + 81 * sin(time * 6.72) + 115 * sin(time * 11.33), t, .066, 9)
-    }
-    glide(chatter.level, table * (.074 + .042 * sin(time * 3.37)), t, .15, .001)
-    if (table > .33 && t >= nextDish) {
-      deck.shot(ceramic, output, t, .082 * table, 1.04, cafe.bearing)
-      deck.shot(ceramic, output, t + .115, .063 * table, .88, cafe.bearing)
-      nextDish = t + 6 + rnd() * 3
+    if (table > .52 && t >= nextDish && (!car.active || abs(car.speed) < 7)) {
+      const { cup, spoon, saucer } = tableware(ctx)
+      const setting = rnd() > 0
+      const pitch = .95 + .127 * rnd()
+      const volume = table * (night ? .71 : 1)
+      deck.shot(setting ? saucer : spoon, output, t, .061 * volume, pitch, cafe.bearing)
+      deck.shot(cup, output, t + (setting ? .029 : .171), .047 * volume, pitch * .93, cafe.bearing)
+      if (!setting) deck.shot(spoon, output, t + .315, .037 * volume, pitch * 1.05, cafe.bearing)
+      nextDish = t + 8.4 + rnd() * 3.5
     }
     if (t >= chimeAt) {
       const bell = spatial(state, -1, -112, 25)

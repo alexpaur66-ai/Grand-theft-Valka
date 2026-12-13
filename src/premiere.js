@@ -1,6 +1,6 @@
 import { isProgramme } from './photos.js'
 import { speakerPortrait } from './portraits.js'
-import { setTheme, pauseScreening } from './audio.js'
+import { setTheme, pauseScreening, prepareScreening } from './audio.js'
 import { read, save } from './storage.js'
 import { distance } from './city.js'
 import './premiere.css'
@@ -61,7 +61,10 @@ export function createPremiere({world,settings,barriers,build,finish}){
       enabled=false
       return
     }
-    if(!enabled||images!==shots)started=time
+    if(!enabled||images!==shots){
+      started=time
+      if(ready)prepareScreening()
+    }
     enabled=true
     images=shots
     mount(true)

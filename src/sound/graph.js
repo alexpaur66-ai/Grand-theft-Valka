@@ -177,20 +177,33 @@ export function createDeck(ctx) {
 
 // Early reflections from two different distances, then a short diffuse
 // tail. The response has no direct signal. Its send changes with the street.
-export function streetEcho(ctx, output) {
-  const rate = ctx.sampleRate
+function reflections(ctx, rate) {
   const pattern = ctx.createBuffer(2, Math.ceil(rate * .26), rate)
   const random = noise(1729)
+  const tail = Math.floor(rate * .036), decay = Math.exp(-19 / rate)
   for (const side of [0, 1]) {
     const data = pattern.getChannelData(side)
     for (const [ms, value] of [[22,.62], [44,-.37], [55,.27], [78,.2], [105,-.14]]) {
       const offset = (3 + 2 * random()) * (side ? 1 : -1)
       data[Math.round(rate * (ms + offset) * .001)] = value
     }
-    for (let i = Math.floor(rate * .036); i < data.length; i++) {
-      data[i] += random() * .02 * Math.sqrt(48000 / rate) * Math.exp(-19 * (i / rate - .036))
+    let level = .02 * Math.sqrt(48000 / rate) * Math.exp(-19 * (tail / rate - .036))
+    for (let i = tail; i < data.length; i++) {
+      data[i] += random() * level
+      level *= decay
     }
   }
+  return pattern
+}
+
+// Unlike the vehicle recordings, a convolution response must have the
+// device's exact sample rate. Prepare the two common ones before input.
+const cd = recording(ctx => reflections(ctx, 44100))
+const film = recording(ctx => reflections(ctx, 48000))
+
+export function streetEcho(ctx, output) {
+  const rate = ctx.sampleRate
+  const pattern = rate === 44100 ? cd(ctx) : rate === 48000 ? film(ctx) : reflections(ctx, rate)
   const wet = gain(ctx, output)
   const convolver = ctx.createConvolver()
   convolver.normalize = false

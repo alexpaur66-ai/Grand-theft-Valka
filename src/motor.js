@@ -56,15 +56,21 @@ export function createMotor(ctx, output) {
   const effects = foley(deck, replay.feed, world, master)
   let radio, rival, closeWorkshop, stopped = false, previousTime, silent = true
 
-  function setMix(settings, t = ctx.currentTime) {
+  function setMix(settings, t = ctx.currentTime, initial = t === 0) {
     if (stopped) return
     const { sound, masterVolume, engineVolume, musicVolume, ambientVolume } = settings
-    fade(master.gain, sound === false ? 0 : loudness(masterVolume), t)
-    fade(vehicle.gain, loudness(engineVolume), t)
-    fade(city.gain, loudness(ambientVolume), t)
-    fade(stereo.gain, loudness(musicVolume), t)
-    fade(music.gain, loudness(musicVolume), t)
-    fade(rooms.gain, loudness(ambientVolume), t)
+    // Apply saved settings before even the first key-click. Subsequent
+    // changes still ease smoothly to avoid clicks in an active sound.
+    function set(node, value) {
+      if (initial) node.gain.setValueAtTime(value, t)
+      else fade(node.gain, value, t)
+    }
+    set(master, sound === false ? 0 : loudness(masterVolume))
+    set(vehicle, loudness(engineVolume))
+    set(city, loudness(ambientVolume))
+    set(stereo, loudness(musicVolume))
+    set(music, loudness(musicVolume))
+    set(rooms, loudness(ambientVolume))
   }
 
   function setTheme(mode, seconds = 1.2, t = ctx.currentTime) {
@@ -131,7 +137,7 @@ export function createMotor(ctx, output) {
       rival = null
     }
     tires(state, t)
-    surroundings(listener, t)
+    surroundings(listener, t, state)
     traffic(listener, t)
     effects.update(state, t)
   }

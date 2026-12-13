@@ -30,6 +30,11 @@ function joints(ctx) {
 }
 
 const paving = recording(joints)
+const groove = recording(ctx => {
+  const random = noise(1845)
+  return sample(ctx, .15, t =>
+    (sin(tau * 131 * t) + .24 * sin(tau * 545 * t) + .28 * random()) * exp(-45 * t))
+})
 
 export function rolling(deck, output) {
   const { ctx } = deck
@@ -43,9 +48,7 @@ export function rolling(deck, output) {
   const wind = deck.band(body, 343, .72, 0, .85, 2.6)
   const skid = deck.band(body, 870, 5.2, 0, .96, .3)
   const rubber = deck.band(body, 1450, 25, 0, 1.04, .81)
-  const random = noise(1845)
-  const crossing = sample(ctx, .15, t =>
-    (sin(tau * 131 * t) + .24 * sin(tau * 545 * t) + .28 * random()) * exp(-45 * t))
+  const crossing = groove(ctx)
   let running = false, previousX, lastRail = -1
 
   return function roll(state, t) {
