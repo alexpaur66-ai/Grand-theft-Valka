@@ -1,4 +1,4 @@
-import { filter, gain, glide, noise, pan, recording, sample, tau, unit } from './graph.js'
+import { doppler, fade, filter, gain, glide, noise, pan, recording, sample, spatial, tau, unit } from './graph.js'
 
 const { abs, sin, exp, max, min, round } = Math
 const referenceRpm = 2100
@@ -75,16 +75,82 @@ function transients(ctx) {
     const thud = sin(tau * 58 * t + 14 * (1 - exp(-38 * t))) * exp(-15 * t)
     return thud + .31 * sin(tau * 182 * t) * exp(-24 * t) + rattle
   })
-  return { shift, pop, bump }
+  // The little starter labours against compression and disengages as
+  // the engine catches. Only play it when getting in at a standstill.
+  const starter = sample(ctx, .363, t => {
+    const crank = tau * (7.4*t + 3.08*t*t)
+    const teeth = 46.5*crank + 1.57*sin(crank)
+    const turn = .68 + .28*sin(crank)
+    const whirr = .34*sin(teeth) + .17*sin(2*teeth) + .24*random()
+    return (whirr*turn + .37*sin(8*crank)) * min(1, t*48, (.363-t)*14)
+  }, 16000)
+  return { shift, pop, bump, starter }
 }
 
 const exhaustKit = recording(engineLoops)
 const gearKit = recording(transients)
 
+// The compact rally coupé shares the same basic four-stroke geometry.
+// Bias its tone toward the cam and a louder, shorter pipe. These three
+// sources exist only during the duel and reuse the GT's original buffers.
+export function opponent(deck, output, start) {
+  const { ctx } = deck
+  const { pipe, head } = exhaustKit(ctx)
+  const { pop } = gearKit(ctx)
+  const speaker = pan(ctx, output)
+  const distance = gain(ctx, speaker)
+  const exhaust = deck.loop(pipe, .45, .648, start)
+  const cam = deck.loop(head, .45, .648, start)
+  const air = deck.loop(deck.white, .92, .247, start)
+  const body = filter(ctx, null, 'lowpass', 2950, -2)
+  body.connect(distance)
+  const pipeLevel = gain(ctx, body)
+  const heads = gain(ctx, body)
+  const tires = gain(ctx, body)
+  filter(ctx, filter(ctx, exhaust, 'highpass', 62, -1), 'peaking', 257, 1.16, 3.3).connect(pipeLevel)
+  filter(ctx, cam, 'peaking', 547, 1.42, 3.4).connect(heads)
+  const spray = filter(ctx, air, 'bandpass', 851, .94)
+  spray.connect(tires)
+  let lastDistance, gear, pulseAt = -1
+
+  function update(state, t) {
+    const { rival, dt, x, z, inside, weather } = state
+    const { x: rx, z: rz, heading = 0, speed = 0, rpm = 950, slip = 0, shifting = 0 } = rival
+    const point = spatial(state, rx, rz, 2.4)
+    const closing = doppler(lastDistance, point.distance, dt)
+    lastDistance = point.distance
+    const level = unit((82 - point.distance) / 32) / (1 + (point.distance / 11.4) ** 1.54)
+    const behind = ((rx - x) * sin(heading) - (rz - z) * Math.cos(heading)) / max(1, point.distance)
+    const rev = unit((rpm - 950) / 5200)
+    const rate = min(7100, max(670, rpm)) / referenceRpm * closing
+    const clutch = 1 - .53 * unit(shifting / .081)
+    const load = unit(rival.throttle ?? 0) * clutch
+    glide(speaker.pan, point.bearing, t, .034, .003)
+    glide(distance.gain, (inside ? .68 : 1.14) * level, t, .054, .001)
+    glide(exhaust.playbackRate, rate, t, .023, .001)
+    glide(cam.playbackRate, rate, t, .023, .001)
+    glide(body.frequency, (1670 + 1810*load + 730*rev) * (inside ? .5 : 1), t, .049, 8)
+    glide(pipeLevel.gain, (.077 + .123*load + .05*rev) * clutch * (1 + .21*behind), t, .032, .001)
+    glide(heads.gain, (.059 + .126*load + .074*rev) * clutch * (1 - .16*behind), t, .036, .001)
+    glide(spray.frequency, 456 + 429*rev + 571*slip, t, .071, 6)
+    glide(tires.gain, unit(abs(speed) / 16) * ((weather ? .088 : .044) + .114*slip), t, .073, .001)
+    if (rival.gear > gear && rev > .28 && level > .037 && t - pulseAt > .56) {
+      deck.shot(pop, body, t + .046, .111, 1.18)
+      pulseAt = t
+    }
+    gear = rival.gear
+  }
+  function stop(t) {
+    fade(distance.gain, 0, t, .156)
+    for (const voice of [exhaust, cam, air]) voice.stop(t + .159)
+  }
+  return { update, stop }
+}
+
 export function powertrain(deck, output) {
   const { ctx } = deck
   const { pipe, head } = exhaustKit(ctx)
-  const { shift, pop, bump } = gearKit(ctx)
+  const { shift, pop, bump, starter } = gearKit(ctx)
   const random = noise(883)
   const motor = gain(ctx, output)
   const now = ctx.currentTime
@@ -118,11 +184,15 @@ export function powertrain(deck, output) {
     }
     if (!running) {
       running = true
-      start = t
+      const parked = abs(speed) < .35
+      start = parked ? t : t - .315
       change = -1
       previousImpact = 0
-      deck.shot(pop, motor, t + .052, .093, .73)
-      deck.shot(shift, motor, t, .035, 1.24, -.25)
+      if (parked) {
+        deck.shot(starter, motor, t + .015, .068, 1, .14)
+        deck.shot(pop, motor, t + .243, .097, .83)
+        deck.shot(shift, motor, t, .063, 1.24, -.25)
+      }
     } else if (state.gear !== gear) {
       change = t
       deck.shot(shift, motor, t, inside ? .115 : .06, state.gear > gear ? 1.08 : .89, .26)

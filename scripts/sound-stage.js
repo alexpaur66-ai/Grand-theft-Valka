@@ -4,6 +4,8 @@ import { prepareAudio } from '../src/audio.js'
 import { createRadio, radioTracks } from '../src/radio.js'
 import { createTheme, edits, playEdit, score } from '../src/sound/theme.js'
 import { createDeck } from '../src/sound/graph.js'
+import { opponent } from '../src/sound/powertrain.js'
+import { project } from '../src/sound/projector.js'
 import { transit } from '../src/sound/transit.js'
 import { Vehicle } from '../src/driving.js'
 
@@ -119,6 +121,51 @@ async function checkDoors(checks) {
   checks.push('Line 22 opening, closing and locking at the platform passed')
 }
 
+async function checkRace(checks) {
+  const ctx = new OfflineAudioContext(2, 24000 * 7, 24000)
+  const deck = createDeck(ctx)
+  const rs = opponent(deck, ctx.destination, 0)
+  for (let frame = 0; frame < 180; frame++) {
+    const t = frame / 30
+    const rival = {
+      x: -3.4, z: t >= 3 && t < 5 ? 102 : 0, speed: 17, throttle: .91, rpm: 4120,
+      gear: t < 2 ? 2 : 3, slip: t > 5.2 ? .42 : 0, shifting: t >= 2 && t < 2.15 ? .15 : 0
+    }
+    rs.update({ x: 0, z: 0, rival, dt: 1/30, heading: t >= 1.5 ? Math.PI : 0, inside: t >= 5 }, t)
+  }
+  rs.stop(6)
+  const tape = await ctx.startRendering()
+  deck.stop()
+  const left = stats(tape,.5,1.36), right = stats(tape,1.74,2.95)
+  check(left.l > 5*left.r && right.r > 5*right.l, 'River Duel rival failed to follow the camera')
+  check(stats(tape,4,4.95).rms < .00001, 'Rival carried beyond the hearing range')
+  const cab = stats(tape,5.44,6)
+  check(cab.rms > .009 && cab.rms < left.rms && stats(tape).peak < .68, 'Unexpected rival balance')
+  check(stats(tape,6.21,6.99).peak === 0, 'Rival kept playing after leaving the duel')
+  checks.push('Rival distance, side, cabin level and switching out of River Duel passed')
+}
+
+async function checkProjector(checks) {
+  // Compare a complete show to one skipped just before the second slide.
+  const ctx = new OfflineAudioContext(2, 24000 * 29, 24000)
+  const pair = ctx.createChannelMerger(2)
+  pair.connect(ctx.destination)
+  for (let i = 0; i < 2; i++) {
+    const channel = ctx.createGain()
+    channel.connect(pair, 0, i)
+    const stop = project(ctx, channel, 0)
+    if (i) stop(13.92, .6)
+  }
+  const tape = await ctx.startRendering()
+  const level = stats(tape,1,13).rms
+  const second = stats(tape,14,14.48)
+  check(level > .003 && level < .015, 'Projector fan missing or too loud')
+  check(stats(tape,.01,.49).rms > level*1.23 && second.l > second.r*2.7,
+    'Slides missed their cue, or a skipped slide advanced anyway')
+  check(stats(tape,14.65,27).r === 0 && stats(tape,28,29).peak === 0, 'Projector failed to stop')
+  checks.push('Quiet fan, mechanical slides at 0 and 14 seconds, skip and final stop passed')
+}
+
 async function checkRadio(checks) {
   const total = radioTracks.reduce((n, track) => n + track.duration, 0)
   const ctx = new OfflineAudioContext(2, Math.ceil(24000 * (total + 5)), 24000)
@@ -214,6 +261,8 @@ export async function render({ frames, fps, song, music }) {
   if (test) {
     await checkControls(checks)
     await checkDoors(checks)
+    await checkRace(checks)
+    await checkProjector(checks)
     await checkTheme(checks)
     await checkRadio(checks)
     frames = demo()

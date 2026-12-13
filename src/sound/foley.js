@@ -1,5 +1,6 @@
 import { centerX, centerZ, parkHeight, lawn } from '../park-walk.js'
-import { fade, gain, noise, sample, strike, tau, unit } from './graph.js'
+import { fade, gain, noise, recording, sample, strike, tau, unit } from './graph.js'
+import { shutter, slide } from './projector.js'
 const { abs, sin, exp, tanh, min, max } = Math
 
 // The paths follow the same cross, circular forecourt and rounded promenade
@@ -90,15 +91,29 @@ function horns(deck, output) {
   return { tap, hold }
 }
 
-// Actions have short, distinct sounds. Use the same key as the first radio
-// tune so a collected roll or a split cue fits through the music.
+const paper = recording(ctx => {
+  const rnd = noise(1120)
+  let fold = 0, brush = 0
+  return sample(ctx, .451, t => {
+    const hiss = rnd()
+    brush += .36 * (hiss - brush)
+    if (rnd() > .958) fold = rnd()
+    fold *= .84
+    const friction = .65*exp(-abs(t-.044)*31) + .84*exp(-abs(t-.148)*19)
+      + .42*exp(-abs(t-.243)*43)
+    return (.27 * (hiss-brush) + .61*brush + .36*fold) * friction
+  }, 16000)
+})
+
+// The same little group of mallets answers the score. The four win
+// notes are the major-key version of the opening motif in the epilogue.
 const aliases = {
   '440,660':'pickup', '659,880':'shutter', '587,784':'gate',
   '494,587':'pin', '392,494,587,784':'win', '294,220':'lost'
 }
 const motifs = {
-  pickup:[440,659,880], gate:[587,784], pin:[494,587],
-  win:[392,494,587,784,988,1175], lost:[294,220,196]
+  pickup:[440,587,698.46], film:[440,587,698.46], gate:[587,784], pin:[494,587],
+  win:[440,739.99,659.26,587.33], lost:[294,220,196]
 }
 
 export function foley(deck, vehicle, world, ui) {
@@ -109,7 +124,8 @@ export function foley(deck, vehicle, world, ui) {
   const click = strike(ctx, .103, [[392,.5,.009],[1671,.32,.012],[2948,.26,.004]])
   const curtain = strike(ctx, .126, [[178,.4,.011],[347,.52,.014],[1295,.37,.017],[2190,.28,.009]])
   const door = strike(ctx, .39, [[71,.65,.065],[114,.58,.033],[219,.37,.043],[337,.21,.023]])
-  const key = strike(ctx, 1.55, [[440,.73,.265],[881,.18,.12],[1324,.13,.09],[2335,.13,.035]])
+  const key = strike(ctx, 1.77, [[440,.57,.316],[441.8,.14,.27],[881,.091,.11],
+    [1763,.29,.071],[3919,.118,.016]])
   const shuffle = sample(ctx, .283, t => rnd() * sin(tau * 5.2 * t) * exp(-13 * t), 16000)
   let inCar, tuned
   const last = new Map()
@@ -120,8 +136,9 @@ export function foley(deck, vehicle, world, ui) {
       const direction = inCar ? .47 : -.46
       deck.shot(click, vehicle, t, .111, .55, direction)
       deck.shot(shuffle, vehicle, t + .051, .067, .53, direction)
-      deck.shot(door, vehicle, t + .23, .216, inCar ? 1.05 : .86, direction)
-      deck.shot(curtain, vehicle, t + .248, .072, .81, direction)
+      const slam = t + (inCar ? .266 : .212) + .024*rnd()
+      deck.shot(door, vehicle, slam, .215, (inCar ? 1.05 : .86) + .027*rnd(), direction)
+      deck.shot(curtain, vehicle, slam+.018, .075, .81, direction)
     }
     if (tuned != null && tuned !== state.radio && state.active) {
       deck.shot(click, vehicle, t, .106, .79, .29)
@@ -137,14 +154,9 @@ export function foley(deck, vehicle, world, ui) {
     if (t - last.get(name) < .064) return
     last.set(name, t)
     if (name === 'horn') return horn.tap(t)
-    if (name === 'shutter') {
-      deck.shot(click, ui, t, .122, .87)
-      deck.shot(curtain, ui, t + .022, .215, 1.17)
-      deck.shot(curtain, ui, t + .081, .179, .81)
-      // Ratchet of the film advance.
-      for (let i = 0; i < 10; i++) {
-        deck.shot(click, ui, t + .156 + i * .019, .042 - .002 * i, .6 + .028 * i, .26)
-      }
+    if (name === 'shutter' || name === 'slide') {
+      const film = name === 'shutter'
+      deck.shot(film ? shutter(ctx) : slide(ctx), ui, t, film ? .224 : .145, 1 + .018*rnd(), .11)
       return
     }
     if (name === 'select' || name === 'pause' || name === 'resume') {
@@ -153,15 +165,23 @@ export function foley(deck, vehicle, world, ui) {
       return
     }
     if (name === 'pickup') {
-      deck.shot(shuffle, ui, t, .104, .83)
-      deck.shot(click, ui, t + .037, .112, .72)
+      deck.shot(paper(ctx), ui, t, .137, .93 + .04*rnd(), -.22)
+      deck.shot(curtain, ui, t + .146, .047, .73)
+    } else if (name === 'film') {
+      // Spring catch, film canister and the drop flap falling back.
+      deck.shot(click, ui, t, .084, .73, -.31)
+      deck.shot(curtain, ui, t+.051, .098, 1.28, -.23)
+      deck.shot(curtain, ui, t+.097, .063, 1.41, -.17)
+      deck.shot(door, ui, t+.19, .053, 1.81, -.12)
     }
     const phrase = motifs[name] ?? notes
-    const gap = name === 'win' ? .112 : name === 'lost' ? .17 : .076
-    const level = name === 'win' ? .194 : name === 'gate' ? .101 : .128
+    const gap = name === 'lost' ? .17 : .089
+    const delay = name === 'pickup' || name === 'film' ? .127 : .018
+    const level = name === 'win' ? .164 : name === 'gate' ? .087 : .116
     phrase.forEach((f, i) => {
-      deck.shot(key, ui, t + gap * i + .018, level, f / 440, i % 2 ? .18 : -.19)
-      if (name === 'win' && i % 2 === 0) deck.shot(key, ui, t + gap * i, .087, f / 880, .17)
+      const at = t + delay + (name === 'win' ? [0,.151,.407,.551][i] : gap*i)
+      deck.shot(key, ui, at, level, f / 440, i % 2 ? .163 : -.189)
+      if (name === 'win' && (i === 0 || i === 3)) deck.shot(key, ui, at, .091, f / 880, .17)
     })
   }
   return { update, cue }

@@ -10,11 +10,28 @@ export function prepareAudio() {
 let ctx, motor, options = {}
 let stepDistance = 0, stepTime = 0, streetcar
 let traffic = [], lastSolids
-let theme = null
+let theme = null, screeningPaused = false
+
+// Suspend the audio clock as a whole so the score, fan, slide changes and
+// their envelopes stay aligned. A tab becoming visible does not cancel
+// a pause the viewer requested. Queue resume even if suspension is pending.
+function syncClock() {
+  if (!ctx || ctx.state === 'closed') return
+  const stop = document.hidden || screeningPaused
+  const operation = stop ? ctx.suspend() : ctx.resume()
+  operation.catch(() => {})
+}
+
+export function pauseScreening(paused) {
+  if (screeningPaused === !!paused) return
+  screeningPaused = !!paused
+  syncClock()
+}
 
 export function setTheme(mode, seconds = 1.2) {
   theme = mode
   motor?.setTheme(mode, seconds)
+  if (mode !== 'epilogue') pauseScreening(false)
 }
 
 export function radioNow() {
@@ -26,7 +43,7 @@ export function unlockAudio() {
   const Audio = window.AudioContext || window.webkitAudioContext
   if (!Audio) return
   if (ctx) {
-    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {})
+    if (!document.hidden && !screeningPaused && ctx.state !== 'running') syncClock()
     return
   }
   try {
@@ -34,11 +51,8 @@ export function unlockAudio() {
     motor = createMotor(ctx, ctx.destination)
     motor.setMix(options)
     if (theme) motor.setTheme(theme)
-    ctx.resume().catch(() => {})
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) ctx.suspend().catch(() => {})
-      else ctx.resume().catch(() => {})
-    })
+    syncClock()
+    document.addEventListener('visibilitychange', syncClock)
   } catch (error) {
     ctx?.close().catch(() => {})
     console.warn('Audio unavailable', error)
@@ -64,14 +78,14 @@ export function footsteps(dt, metres, position, tram) {
 
 export function engine(car, player, time, paused, { weather, radio }, listener = {}) {
   if (!motor) return
-  const { inside, heading = car.heading, tram = streetcar, solids, horn } = listener
+  const { inside, heading = car.heading, tram = streetcar, solids, horn, rival } = listener
   if (solids !== lastSolids) {
     traffic = solids?.filter(box => box.traffic) ?? []
     lastSolids = solids
   }
   motor.update({
     ...car, x: player.x, z: player.z, heading, time, dt: stepTime, metres: stepDistance,
-    inside, tram, traffic, weather, radio, paused, horn
+    inside, tram, traffic, weather, radio, paused, horn, rival
   })
   stepDistance = stepTime = 0
 }

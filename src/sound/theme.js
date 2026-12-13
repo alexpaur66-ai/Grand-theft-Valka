@@ -1,4 +1,5 @@
 import { gain } from './graph.js'
+import { project } from './projector.js'
 
 // One original recording, three edits. The title returns to its opening
 // chord every 24 bars. The epilogue uses the closing twelve bars only.
@@ -44,7 +45,7 @@ export function score(ctx) {
   return state
 }
 
-export function playEdit(ctx, output, edit, buffer, t) {
+export function playEdit(ctx, output, edit, buffer, t, offset = 0) {
   const { start, duration, loop } = edits[edit]
   const source = ctx.createBufferSource()
   source.buffer = buffer
@@ -54,14 +55,15 @@ export function playEdit(ctx, output, edit, buffer, t) {
     source.loopStart = start
     source.loopEnd = start + duration
     source.start(t, start)
-  } else source.start(t, start, duration)
+  } else source.start(t, start + offset, duration - offset)
   return source
 }
 
-export function createTheme(ctx, output) {
+export function createTheme(ctx, output, effects = output) {
   let current = null
   function set(mode, seconds, t) {
     if ((current?.mode ?? null) === mode) return
+    current?.stopProjector?.(t, seconds)
     if (current?.source) {
       const { source, envelope, start } = current
       const end = t + Math.max(.012, seconds)
@@ -79,15 +81,18 @@ export function createTheme(ctx, output) {
     const state = score(ctx)
     const request = { mode }
     current = request
+    if (mode === 'epilogue') request.stopProjector = project(ctx, effects, t)
     function start() {
       // Input can select a route before the first decode has finished.
       // In that case the retired request must never start playing.
       if (request !== current || !state.buffer) return
       const on = Math.max(t, ctx.currentTime)
+      const offset = mode === 'epilogue' ? on - t : 0
+      if (offset >= edits[mode].duration) return
       const envelope = gain(ctx, output)
       envelope.gain.setValueAtTime(0, on)
       envelope.gain.linearRampToValueAtTime(.842, on + .096)
-      const source = playEdit(ctx, envelope, mode, state.buffer, on)
+      const source = playEdit(ctx, envelope, mode, state.buffer, on, offset)
       Object.assign(request, { source, envelope, start: on })
       source.onended = () => {
         source.disconnect()

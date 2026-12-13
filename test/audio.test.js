@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { engineLoops } from '../src/sound/powertrain.js'
-import { spatial } from '../src/sound/graph.js'
+import { doppler, spatial } from '../src/sound/graph.js'
 import { surface } from '../src/sound/foley.js'
 
 // Buffer creation is the only browser operation required to measure the
@@ -44,6 +44,14 @@ test('camera yaw moves passing sources between ears with a smooth centre', () =>
   assert.equal(left.distance, right.distance)
   assert.equal(spatial(here, here.x, here.z).bearing, 0)
   assert.equal(spatial(here, here.x, -100).bearing, 0)
+})
+
+test('a rival pitches up on approach and down on departure, ignoring cuts and reset frames', () => {
+  assert.ok(doppler(13, 12, .05) > 1.05)
+  assert.ok(doppler(12, 13, .05) < .95)
+  assert.equal(doppler(120, 12, .05), 1)
+  assert.equal(doppler(12, 12, 0), 1)
+  assert.equal(doppler(undefined, 4, .016), 1)
 })
 
 test('footstep materials follow the street, garden, paths, pavilion steps and stage', () => {

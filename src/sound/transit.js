@@ -1,13 +1,6 @@
-import { filter, gain, glide, noise, pan, recording, sample, spatial, strike, tau, unit } from './graph.js'
+import { doppler, filter, gain, glide, noise, pan, recording, sample, spatial, strike, tau, unit } from './graph.js'
 
 const { abs, sin, exp, max, min, floor } = Math
-
-// Use the closing speed to pitch passing sources. A scene cut, respawn or
-// loop back to the far portal must not produce a Doppler chirp.
-function doppler(before, distance, dt) {
-  const approach = (before - distance) / dt
-  return abs(approach) < 38 ? 343 / (343 - approach) : 1
-}
 
 const traction = recording(ctx => sample(ctx, 1, t =>
   (.24 * sin(tau * 95 * t) + .43 * sin(tau * 190 * t) + .26 * sin(tau * 380 * t)

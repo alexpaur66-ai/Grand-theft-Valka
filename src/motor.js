@@ -1,7 +1,7 @@
 import { isCobbled } from './city.js'
 import { createRadio } from './radio.js'
 import { createDeck, fade, filter, gain, glide, streetEcho, unit } from './sound/graph.js'
-import { powertrain } from './sound/powertrain.js'
+import { opponent, powertrain } from './sound/powertrain.js'
 import { rolling } from './sound/rolling.js'
 import { transit } from './sound/transit.js'
 import { ambience } from './sound/ambience.js'
@@ -35,7 +35,8 @@ export function createMotor(ctx, output) {
   const limiter = safety(ctx, output)
   const master = gain(ctx, limiter, 1)
   const music = gain(ctx, master, 1)
-  const theme = createTheme(ctx, music)
+  const screening = gain(ctx, master, 1)
+  const theme = createTheme(ctx, music, screening)
   const play = gain(ctx, master)
   const vehicle = gain(ctx, play, 1), city = gain(ctx, play, 1), stereo = gain(ctx, play, 1)
   const stone = streetEcho(ctx, play)
@@ -50,7 +51,7 @@ export function createMotor(ctx, output) {
   const surroundings = ambience(deck, glass)
   const traffic = transit(deck, glass)
   const effects = foley(deck, power, world, master)
-  let radio, stopped = false, previousTime, silent = true
+  let radio, rival, stopped = false, previousTime, silent = true
 
   function setMix(settings, t = ctx.currentTime) {
     if (stopped) return
@@ -60,6 +61,7 @@ export function createMotor(ctx, output) {
     fade(city.gain, loudness(ambientVolume), t)
     fade(stereo.gain, loudness(musicVolume), t)
     fade(music.gain, loudness(musicVolume), t)
+    fade(screening.gain, loudness(ambientVolume), t)
   }
 
   function setTheme(mode, seconds = 1.2, t = ctx.currentTime) {
@@ -100,6 +102,13 @@ export function createMotor(ctx, output) {
     glide(power.gain, tuned ? .82 : 1, t, .09)
     glide(dash.gain, inside ? 3.36 : 3.04, t, .095)
     combustion(state, t)
+    if (state.rival?.active) {
+      rival ??= opponent(deck, power, t)
+      rival.update(state, t)
+    } else if (rival) {
+      rival.stop(t)
+      rival = null
+    }
     tires(state, t)
     surroundings(state, t)
     traffic(state, t)

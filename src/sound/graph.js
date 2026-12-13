@@ -40,6 +40,13 @@ export function spatial(listener, x, z, spread = 2) {
   return { distance, bearing: .95 * side / Math.hypot(distance, spread) }
 }
 
+// Do not pitch a passing source as if it crossed the whole district in
+// one frame when the camera cuts, a route restarts or a tram wraps.
+export function doppler(before, distance, dt) {
+  const approach = (before - distance) / dt
+  return Math.abs(approach) < 38 ? 343 / (343 - approach) : 1
+}
+
 export function gain(ctx, destination, amount = 0) {
   const node = ctx.createGain()
   node.gain.value = amount
