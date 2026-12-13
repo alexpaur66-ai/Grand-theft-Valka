@@ -1,68 +1,77 @@
 import { createMotor } from './motor.js'
-import { clamp, isCobbled } from './city.js'
-let motor, muted=false
-// Locally synthesized cues. No sound plays before a user gesture.
-let ctx, output, buf, stride=0, bellDelay=0
-export function unlockAudio(){
-  if(!window.AudioContext||ctx)return
-  ctx=new AudioContext()
-  output=ctx.createGain()
-  output.gain.value=muted?0:.45
-  output.connect(ctx.destination)
-  motor=createMotor(ctx,output)
-  buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
-  const data=buf.getChannelData(0)
-  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+import { prepareSamples } from './sound/graph.js'
+import { prepareScore } from './sound/theme.js'
+
+export function prepareAudio() {
+  prepareSamples()
+  prepareScore()
 }
-export function mute(value){
-  muted=value
-  if(ctx)output.gain.setTargetAtTime(value?0:.45,ctx.currentTime,.015)
+
+let ctx, motor, options = {}
+let stepDistance = 0, stepTime = 0, streetcar
+let traffic = [], lastSolids
+let theme = null
+
+export function setTheme(mode, seconds = 1.2) {
+  theme = mode
+  motor?.setTheme(mode, seconds)
 }
-function note(freq,delay,duration,gain,noise=false){
-  if(!ctx)return
-  const t=ctx.currentTime+delay
-  const env=ctx.createGain()
-  env.gain.setValueAtTime(0,t)
-  env.gain.linearRampToValueAtTime(gain,t+.01)
-  env.gain.exponentialRampToValueAtTime(.0001,t+duration)
-  const source=noise?ctx.createBufferSource():ctx.createOscillator()
-  if(noise){
-    source.buffer=buf
-    const filter=ctx.createBiquadFilter()
-    filter.frequency.value=freq
-    source.connect(filter).connect(env)
-  }else{
-    source.frequency.value=freq
-    source.connect(env)
+
+export function radioNow() {
+  return motor?.radioNow() ?? null
+}
+
+// Audio is optional. No context or playback exists before user input.
+export function unlockAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext
+  if (!Audio) return
+  if (ctx) {
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {})
+    return
   }
-  env.connect(output)
-  source.start(t)
-  source.stop(t+duration)
-}
-export function cue(notes){
-  notes.forEach((f,i)=>note(f,i*.095,.7,.13))
-}
-export function footsteps(dt,metres,position,tram){
-  stride+=metres
-  if(stride>.86){
-    stride=0
-    note(450+Math.random()*150,0,.2,.65,true)
-    note(2750,.035,.15,.095,true)
-  }
-  bellDelay-=dt
-  const dz=position.z-tram.z-7
-  if(bellDelay<0&&dz>0&&dz<13&&Math.abs(position.x)<4){
-    bellDelay=8
-    for(const start of [0,.28]){
-      note(833,start,1.25,.12)
-      note(1316,start,.84,.065)
-    }
+  try {
+    ctx = new Audio()
+    motor = createMotor(ctx, ctx.destination)
+    motor.setMix(options)
+    if (theme) motor.setTheme(theme)
+    ctx.resume().catch(() => {})
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) ctx.suspend().catch(() => {})
+      else ctx.resume().catch(() => {})
+    })
+  } catch (error) {
+    ctx?.close().catch(() => {})
+    console.warn('Audio unavailable', error)
   }
 }
-export function engine(car,player,time,paused,{weather,radio}){
-  if(!motor)return
-  const {x,z}=player
-  const river=clamp((x-177)/36,0,1)
-  const park=clamp((Math.min(x-77,z-49,237-x,245-z))/32,0,1)
-  motor.update({...car,x,z,time,river,park,weather,radio,cobbles:isCobbled(x,z),paused})
+
+export function mute(value, settings = {}) {
+  options = { ...options, ...settings, sound: !value }
+  motor?.setMix(options)
+}
+
+export function cue(event) {
+  motor?.cue(event)
+}
+
+// Record actual displacement after collision resolution. Advancing the
+// mix once below keeps boot strikes, traffic and camera on the same clock.
+export function footsteps(dt, metres, position, tram) {
+  stepDistance = metres
+  stepTime = dt
+  streetcar = tram
+}
+
+export function engine(car, player, time, paused, { weather, radio }, listener = {}) {
+  if (!motor) return
+  const { inside, heading = car.heading, tram = streetcar, solids, horn } = listener
+  if (solids !== lastSolids) {
+    traffic = solids?.filter(box => box.traffic) ?? []
+    lastSolids = solids
+  }
+  motor.update({
+    ...car, x: player.x, z: player.z, heading, time, dt: stepTime, metres: stepDistance,
+    inside, tram, traffic, weather, radio, paused, horn
+  })
+  stepDistance = stepTime = 0
 }

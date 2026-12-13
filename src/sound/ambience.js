@@ -1,0 +1,139 @@
+import { gain, glide, noise, recording, sample, spatial, strike, tau, unit } from './graph.js'
+const { sin, exp, min, abs } = Math
+
+// Hundreds of short, rising resonances per channel. Larger drops land less
+// often and resonate lower. Varying the rate gives the cabin roof a dull tap.
+function droplets(ctx) {
+  const hz = 16000, rnd = noise(858)
+  const buffer = ctx.createBuffer(2, hz * 7, hz)
+  const env = new Float32Array(400)
+  for (let j = 0; j < env.length; j++) env[j] = min(1, j / 5) * exp(-j / 81)
+  for (let c = 0; c < 2; c++) {
+    const data = buffer.getChannelData(c)
+    for (let i = 0; i < 375; i++) {
+      const start = Math.floor((rnd() + 1) * data.length * .5)
+      const size = ((rnd() + 1) * .5) ** 3
+      const omega = (2230 + 1000 * rnd() - 760 * size) * tau / hz
+      for (let j = 0; j < env.length; j++) {
+        const tick = .72 * sin(omega * j * (1 + .00059 * j)) + .29 * rnd()
+        data[(start + j) % data.length] += (.13 + .67 * size) * tick * env[j]
+      }
+    }
+  }
+  return buffer
+}
+
+const showers = recording(droplets)
+
+function rainSound(deck, output) {
+  const { ctx } = deck
+  const drops = deck.loop(showers(ctx))
+  const patter = gain(ctx, output)
+  drops.connect(patter)
+  const left = deck.band(output, 2380, .66, -.86, 1.21, .5)
+  const right = deck.band(output, 2710, .64, .86, 1.17, 1.54)
+  const wipe = deck.band(output, 610, 1.12, 0, .84, 1.31)
+  const rubber = strike(ctx, .091, [[175,.62,.016],[477,.34,.009],[903,.13,.017]])
+  let lastBlade
+  return (state, t, gust) => {
+    const { inside, time, weather } = state
+    const wet = weather === 2 ? 1 : weather === 1 ? .14 : 0
+    glide(drops.playbackRate, inside ? .52 : 1, t, .19)
+    glide(patter.gain, (inside ? .124 : .093) * wet, t, .23)
+    glide(left.level, wet * gust * .068, t, .29, .0003)
+    glide(right.level, wet * (1.76 - gust) * .067, t, .24, .0003)
+    // The cockpit blades take 1.5625 seconds for a complete out-and-back
+    // stroke and rest at the bottom of the glass for the rest of the cycle.
+    const phase = inside && weather === 2 ? unit((time % 2.25) * .64) : 0
+    const movement = abs(sin(phase * tau))
+    glide(wipe.hz, 390 + movement * 495, t, .056, 13)
+    glide(wipe.level, movement * .18, t, .045, .002)
+    glide(wipe.pan, -.34 * Math.cos(phase * tau), t, .076, .016)
+    if (phase && ((phase >= .5 && lastBlade < .5) || (phase >= 1 && lastBlade < 1))) {
+      deck.shot(rubber, output, t, .063, 1.23 - phase * .49, phase === 1 ? -.34 : .34)
+    }
+    lastBlade = phase || undefined
+  }
+}
+
+function birdsong(ctx, river) {
+  const rnd = noise(2627)
+  const notes = river ? [[0,.61,760,173],[.69,.32,665,118]] :
+    [[0,.25,2105,120],[.29,.19,1730,850],[.56,.082,2550,-520],[.69,.17,1960,730]]
+  let n = 0, p = 0
+  return sample(ctx, 1.04, t => {
+    const [start, length, pitch, bend] = notes[n]
+    const x = (t - start) / length
+    if (x >= 1 && n + 1 < notes.length) n++
+    if (x < 0 || x >= 1) return 0
+    const hz = pitch + x * bend + sin(Math.PI * x) * (river ? 302 : 524) + sin(53 * t) * 47
+    p += hz * tau / 16000
+    const voice = river ? .52 * sin(p) + .32 * sin(2 * p) + .10 * sin(3 * p) + .045 * rnd() : .75 * sin(p)
+    return voice * sin(x * Math.PI) ** 2 * (1 + .2 * sin(83 * t))
+  }, 16000)
+}
+
+const riverCall = recording(ctx => birdsong(ctx, true))
+const gardenCall = recording(ctx => birdsong(ctx, false))
+
+export function ambience(deck, output) {
+  const { ctx } = deck
+  const rnd = noise(114)
+  const city = [deck.band(output, 152, .85, -.75, .79, .61), deck.band(output, 174, .85, .75, .89, 2.3)]
+  const wind = [deck.band(output, 1670, .72, -.79, .98, 1.08), deck.band(output, 1960, .64, .79, .92, .58)]
+  const canal = deck.band(output, 470, .84, .52, .69, .02)
+  const ripples = deck.band(output, 1370, .88, .33, .77, 1.8)
+  const chatter = deck.band(output, 525, 1.18, 0, .83, 2.42)
+  const ceramic = strike(ctx, .34, [[1537,.62,.066],[2630,.39,.049],[4220,.22,.025]])
+  const tower = strike(ctx, 3.8, [[122.7,.26,1.1],[247,.44,.8],[248.1,.19,.95],
+    [293,.25,.68],[371,.14,.53],[496,.17,.48],[645,.106,.29],[867,.07,.19]])
+  let rain, nextBird = 0, nextDish = 0, chimeAt = 9.6
+
+  return function street(state, t) {
+    const { weather, time, x, z, park, river } = state
+    const night = weather === 2
+    const gust = .88 + .21 * sin(.91 * time + .017 * x) + .089 * sin(2.07 * time)
+    const breeze = .89 + .24 * sin(time * 1.47 + .034 * z) + .15 * sin(.27 * time)
+    const distant = (.165 - .064 * park - .054 * river) * (night ? .7 : 1)
+    glide(city[0].level, distant * (.71 + .33 * gust), t, .36, .0005)
+    glide(city[1].level, distant * (.71 + .33 * breeze), t, .31, .0005)
+    const leaves = .016 + .041 * park + .012 * river
+    glide(wind[0].level, leaves * gust, t, .27, .0004)
+    glide(wind[1].level, leaves * breeze, t, .28, .0004)
+    if (weather && !rain) rain = rainSound(deck, output)
+    rain?.(state, t, gust)
+
+    const wave = .72 + .26 * sin(1.81 * time + .064 * z) + .13 * sin(4.6 * time)
+    const water = spatial(state, 235, z, 17)
+    glide(canal.pan, water.bearing * .71, t, .16, .01)
+    glide(canal.level, river * (.061 + .091 * wave), t, .23, .0006)
+    glide(canal.hz, 391 + wave * 285, t, .16, 5)
+    glide(ripples.pan, water.bearing * .4, t, .19, .01)
+    glide(ripples.level, river * .069 * wave ** 2, t, .11, .0005)
+    if (!night && (park > .29 || river > .39) && t >= nextBird) {
+      nextBird = t + 9.2 + rnd() * 4.7
+      if (river > park) {
+        deck.shot(riverCall(ctx), output, t, .036 * river, 1 + .19 * rnd(), water.bearing)
+      } else {
+        deck.shot(gardenCall(ctx), output, t, .029 * park, 1 + .17 * rnd(), .72 * rnd())
+      }
+    }
+    const cafe = spatial(state, 7, -36, 4)
+    const table = unit(1 - cafe.distance / 19)
+    glide(chatter.pan, cafe.bearing, t, .13, .008)
+    glide(chatter.hz, 526 + 81 * sin(time * 6.72) + 115 * sin(time * 11.33), t, .066, 9)
+    glide(chatter.level, table * (.074 + .042 * sin(time * 3.37)), t, .15, .001)
+    if (table > .33 && t >= nextDish) {
+      deck.shot(ceramic, output, t, .082 * table, 1.04, cafe.bearing)
+      deck.shot(ceramic, output, t + .115, .063 * table, .88, cafe.bearing)
+      nextDish = t + 6 + rnd() * 3
+    }
+    if (t >= chimeAt) {
+      const bell = spatial(state, -1, -112, 25)
+      const amount = .067 / (1 + (bell.distance / 83) ** 2)
+      deck.shot(tower, output, t, amount, 1, bell.bearing)
+      deck.shot(tower, output, t + 2.4, amount * .83, .998, bell.bearing)
+      chimeAt = t + 104
+    }
+  }
+}

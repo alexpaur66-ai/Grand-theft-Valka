@@ -1,0 +1,256 @@
+// Source-level audio checks and the optional recorder for scripts/audio-check.py.
+import { createMotor } from '../src/motor.js'
+import { prepareAudio } from '../src/audio.js'
+import { createRadio, radioTracks } from '../src/radio.js'
+import { createTheme, edits, playEdit, score } from '../src/sound/theme.js'
+import { createDeck } from '../src/sound/graph.js'
+import { transit } from '../src/sound/transit.js'
+import { Vehicle } from '../src/driving.js'
+
+function check(condition, message) {
+  if (!condition) throw new Error(message)
+}
+
+function stats(buffer, from = 0, to = buffer.duration) {
+  const a = buffer.getChannelData(0), b = buffer.getChannelData(1)
+  let l = 0, r = 0, lr = 0, peak = 0
+  const start = Math.round(from * buffer.sampleRate), end = Math.round(to * buffer.sampleRate)
+  for (let i = start; i < end; i++) {
+    l += a[i] ** 2
+    r += b[i] ** 2
+    lr += a[i] * b[i]
+    peak = Math.max(peak, Math.abs(a[i]), Math.abs(b[i]))
+  }
+  check(Number.isFinite(l + r + peak), 'Non-finite samples in the mix')
+  return { l, r, peak, rms: Math.sqrt((l + r) / (2 * (end - start))), correlation: lr / Math.sqrt(l * r) }
+}
+
+async function checkControls(checks) {
+  const ctx = new OfflineAudioContext(2, 44100 * 17, 44100)
+  await score(ctx).ready
+  const mix = createMotor(ctx, ctx.destination)
+  const tram = { x: 0, z: 0, speed: 5.3 }
+  for (let i = 0; i < 17 * 30; i++) {
+    const t = i / 30
+    if (t === 12) mix.setTheme('title', .45, t)
+    if (t === 14) mix.setTheme(null, .42, t)
+    if (t === 15) mix.setTheme('epilogue', .45, t)
+    if (t === 16) mix.setTheme(null, .125, t)
+    if (i % 30 === 0) mix.setMix({
+      sound: t !== 3, masterVolume: t === 4 ? 0 : 1,
+      musicVolume: t === 7 || t === 13 ? 0 : 1, ambientVolume: t >= 8 ? 1 : 0,
+      engineVolume: t < 5 ? 1 : 0
+    }, t)
+    mix.update({
+      active: t < 8, x: 4.5, z: 0, tram, heading: t >= 10 ? Math.PI : 0,
+      paused: (t >= 1 && t < 2) || (t >= 14 && t < 16), radio: t >= 6 && t < 8,
+      throttle: .68, rpm: 2670
+    }, t)
+  }
+  const audio = await ctx.startRendering()
+  mix.stop()
+  for (const [from, to, label] of [[1.016,2,'pause'], [3.04,4,'mute'], [4.04,5,'master'],
+    [5.39,6,'motor'], [7.05,8,'music'], [13.05,14,'theme volume'], [14.5,15,'menu fade']]) {
+    check(stats(audio, from, to).peak < 1e-6, 'Sound leaked through ' + label)
+  }
+  for (const t of [.4,2.4,6.4,12.4,15.4,16.4]) {
+    check(stats(audio,t,t+.4).rms > .004, 'Missing sound after unmute at ' + t)
+  }
+  const left = stats(audio,8.48,9.98), right = stats(audio,10.48,11.98)
+  check(left.l > 2 * left.r && right.r > 2 * right.l, 'The tram did not swap sides with the camera')
+  checks.push('Pause, resume, mute, channel isolation and camera-relative tram passed')
+}
+
+async function checkTheme(checks) {
+  const ctx = new OfflineAudioContext(2, 24000 * 79, 24000)
+  const theme = createTheme(ctx, ctx.destination)
+  // Jump directly into the game while the menu tune is still loading.
+  theme.set('title', .1, 0)
+  theme.set(null, .1, 0)
+  const state = score(ctx)
+  await state.ready
+  check(state.buffer && Math.abs(state.buffer.duration - 124) < .08, 'Unexpected score duration')
+  theme.set('title', .1, .3)
+  theme.set('epilogue', .45, 49.34)
+  theme.set(null, .25, 77.45)
+  theme.set('title', .6, 77.56)
+  theme.set(null, .083, 77.61)
+  const tape = await ctx.startRendering()
+  check(stats(tape,0,.29).peak === 0, 'Late decode restarted a cancelled cue')
+  check(stats(tape,48.61,49.29).rms > .012, 'Missing second turn of title')
+  const channel = tape.getChannelData(0)
+  let difference = 0
+  for (let i = 14640; i < 31000; i++) {
+    difference = Math.max(difference, Math.abs(channel[i] - channel[i + 48*24000]))
+  }
+  check(difference < .001, 'The opening theme missed its loop point')
+  check(stats(tape,67,72).rms > .025, 'Missing epilogue')
+  check(stats(tape,77.36,77.54).peak === 0, 'The final chord repeated')
+  check(stats(tape,77.73,78.99).peak === 0, 'Rapid menu changes left a source playing')
+  checks.push('Score decode, cancellation, 48-second title loop and 28-second ending passed')
+}
+
+async function checkDoors(checks) {
+  // Subtract an otherwise identical stationary tram. Listen for both
+  // strokes and the final lock without counting its running compressor.
+  async function stop(folding) {
+    const ctx = new OfflineAudioContext(2, 24000 * 10, 24000)
+    const deck = createDeck(ctx)
+    const update = transit(deck, ctx.destination)
+    for (let frame = 0; frame < 300; frame++) {
+      const t = frame / 30
+      const tram = { x: 0, z: 0, speed: 0, dwell: folding ? 10 - t : 0 }
+      update({ x: 4, z: 0, heading: 0, dt: 1/30, tram }, t)
+    }
+    const tape = await ctx.startRendering()
+    deck.stop()
+    return tape
+  }
+  const active = await stop(true), idle = await stop(false)
+  for (const side of [0,1]) {
+    const a = active.getChannelData(side), b = idle.getChannelData(side)
+    for (let i = 0; i < a.length; i++) a[i] -= b[i]
+  }
+  for (const t of [.31,8.08,9.01]) {
+    const stroke = stats(active,t,t+.116)
+    check(stroke.rms > .003 && stroke.l > stroke.r, 'Missing or misplaced tram door at ' + t)
+  }
+  check(stats(active,1.58,8).peak < 1e-6, 'Pneumatic sound continued after doors fully opened')
+  checks.push('Line 22 opening, closing and locking at the platform passed')
+}
+
+async function checkRadio(checks) {
+  const total = radioTracks.reduce((n, track) => n + track.duration, 0)
+  const ctx = new OfflineAudioContext(2, Math.ceil(24000 * (total + 5)), 24000)
+  await score(ctx).ready
+  const station = createRadio(ctx, ctx.destination)
+  const pauses = [17, 175]
+  for (let i = 0; i < total + 5; i += .25) {
+    const playing = !pauses.includes(Math.floor(i))
+    station.update(playing, i)
+    const head = station.now(i)
+    if (!playing) check(head === null, 'Radio kept playing while disabled')
+    else {
+      let elapsed = (i - pauses.filter(t => t < i).length) % total
+      const current = radioTracks.find(track => {
+        if (elapsed < track.duration) return true
+        elapsed -= track.duration
+      })
+      check(head?.id === current.id && Math.abs(head.elapsed - elapsed) < .001,
+        'Radio title or elapsed time does not match the score')
+    }
+  }
+  const music = await ctx.startRendering()
+  station.stop()
+  for (const t of pauses) check(stats(music,t+.1,t+1).peak < 1e-6, 'Notes leaked through the radio switch')
+  for (let i = 0; i < total + 4; i++) {
+    if (pauses.includes(i)) continue
+    // The last second before the station loops contains only the decay
+    // of the hall, with the final bow lifted and no new notes.
+    const tail = i === Math.floor(total + pauses.length) - 1
+    check(stats(music,i,i+1).rms > (tail ? .00001 : .0007), 'Unexpected gap in the playlist at ' + i)
+  }
+  checks.push('All three tracks, elapsed time, off/on continuity and station loop passed')
+}
+
+// Recorded demonstration using the actual car simulation for takeoff, four
+// gears and stopping. Then walk near the café, visit Kampa and switch to rain.
+function demo() {
+  const car = new Vehicle()
+  const frames = []
+  for (let i = 0; i < 30 * 24; i++) {
+    const t = i / 24
+    car.update(1 / 24, { gas: t >= .8 && t < 6.1, stop: t >= 6.1 && t < 8.29 })
+    const s = { ...car, time: t, weather: 0, tram: { x: 0, z: -1, speed: 0 } }
+    if (i === 204) s.cue = 'pickup'
+    if (t >= 9 && t < 13) Object.assign(s, {
+      active: false, x: 6.2, z: -28 - (t - 9) * 2.4, metres: .1
+    })
+    if (t >= 13 && t < 18) Object.assign(s, {
+      active: false, x: 159, z: 123 + (t - 13) * 3, metres: t < 17 ? .125 : 0
+    })
+    if (i === 408) s.cue = 'shutter'
+    if (t >= 18 && t < 22) Object.assign(s, {
+      active: false, x: 218, z: 95, traffic: [{ x: 215, z: 83 + (t - 18) * 6.6, speed: 6.6 }]
+    })
+    if (t >= 22) Object.assign(s, {
+      x: 3.2, z: 37, inside: true, weather: 2, radio: t >= 24
+    })
+    frames.push(s)
+  }
+  return frames
+}
+
+function playTrace(ctx, frames, fps, music) {
+  const mix = createMotor(ctx, ctx.destination)
+  let station
+  if (music) {
+    const backing = ctx.createGain()
+    backing.gain.value = edits[music] ? .522 : 3.55
+    backing.connect(ctx.destination)
+    if (edits[music]) playEdit(ctx, backing, music, score(ctx).buffer, 0)
+    else station = createRadio(ctx, backing, { track: music })
+    mix.setMix({ engineVolume: .81, ambientVolume: .86 }, 0)
+  }
+  for (let i = 0; i < frames.length; i++) {
+    const s = frames[i], prior = frames[i - 1]
+    const t = i / fps
+    const walk = !s.active && prior && !prior.active ? Math.hypot(s.x - prior.x, s.z - prior.z) : 0
+    const metres = s.metres ?? (walk < 9 / fps ? walk : 0)
+    if (!music && 'theme' in s) mix.setTheme(s.theme, s.fade ?? 1.2, t)
+    mix.update({
+      ...s, dt: 1 / fps, metres, inside: s.inside ?? (s.label === 'cab'),
+      radio: !music && s.radio
+    }, t)
+    if (s.cue) mix.cue(s.cue,t)
+    if (station) station.update(true,t)
+  }
+}
+
+export async function render({ frames, fps, song, music }) {
+  const checks = []
+  prepareAudio()
+  const test = !frames && !song
+  if (test) {
+    await checkControls(checks)
+    await checkDoors(checks)
+    await checkTheme(checks)
+    await checkRadio(checks)
+    frames = demo()
+    fps = 24
+  }
+  const duration = song ? (edits[song]?.duration ?? radioTracks.find(x => x.id === song).duration + 1.25)
+    : frames.length / fps
+  const ctx = new OfflineAudioContext(2, Math.round(48000 * duration), 48000)
+  if (edits[song] || edits[music] || frames?.some(s => s.theme || s.radio)) {
+    await score(ctx).ready
+    check(score(ctx).buffer, 'Could not load Silver on the Vltava')
+  }
+  if (edits[song]) {
+    playEdit(ctx, ctx.destination, song, score(ctx).buffer, 0)
+  } else if (song) {
+    const stereo = ctx.createGain()
+    stereo.gain.value = 5
+    stereo.connect(ctx.destination)
+    const station = createRadio(ctx, stereo, { track: song })
+    for (let t = 0; t < duration; t += .25) station.update(true, t)
+  } else playTrace(ctx, frames, fps, music)
+  const audio = await ctx.startRendering()
+  const { peak, rms, correlation } = stats(audio)
+  check(peak < 1, 'Mix exceeds the available headroom')
+  if (test) {
+    check(rms > .018 && rms < .2 && Math.abs(correlation) < .98, 'Unexpected mix level or stereo width')
+    for (const t of [0,4,9,13,16,19,23,26]) {
+      check(stats(audio,t,t+1).rms > .004, 'Silence in the demonstration at ' + t)
+    }
+    checks.push('Stereo drive, walking, photo, passing car, rain and cockpit mix passed')
+  }
+  const left = audio.getChannelData(0), right = audio.getChannelData(1)
+  const pcm = new Int16Array(2 * audio.length)
+  for (let i = 0; i < audio.length; i++) {
+    pcm[2*i] = Math.round(32767 * left[i])
+    pcm[2*i+1] = Math.round(32767 * right[i])
+  }
+  const db = v => 20 * Math.log10(Math.max(1e-10, v))
+  return { pcm, report: { samples: audio.length, peak: db(peak), rms: db(rms), correlation, checks } }
+}
