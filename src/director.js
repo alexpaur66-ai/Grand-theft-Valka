@@ -114,6 +114,23 @@ export function directLens(frame,seconds,aspect,view=0,tape=null){
     aim=dolly(car,.94,0,1.01)
     fov=41
   }
+  // In a close duel use the space between the two cars. A front boom
+  // aimed at the GT alone can otherwise run into the leader on the pass.
+  // Keep the wheel close-up and the fixed roadside camera independent.
+  const pair=rival?.active&&type!=='runner'&&type!=='pass'?
+    ease(clamp((14-distance(car,rival))/6,0,1)):0
+  if(pair){
+    const dx=rival.x-car.x,dz=rival.z-car.z
+    const ax=at[0]-car.x,az=at[2]-car.z,span=hypot(ax,az)||1
+    const depth=(dx*ax+dz*az)/span
+    const width=Math.abs((dx*az-dz*ax)/span)
+    const retreat=pair*(.5*Math.abs(depth)+.44*width)
+    at[0]+=pair*dx*.46+retreat*ax/span
+    at[2]+=pair*dz*.46+retreat*az/span
+    aim[0]+=pair*dx*.46
+    aim[2]+=pair*dz*.46
+    at[1]+=pair*.48
+  }
   if(aspect<1){
     const retreat=1+.6*clamp(1/aspect-1,0,1.5)
     at=[car.x+(at[0]-car.x)*retreat,at[1]*retreat,car.z+(at[2]-car.z)*retreat]
@@ -127,10 +144,6 @@ export function directLens(frame,seconds,aspect,view=0,tape=null){
   const crossing=ease(clamp((Math.abs(car.x-tram.x)-4)*.24,0,1))
   at[1]+=ease(aboveRail)*ease(alongRail)*crossing*Math.max(0,6.6-at[1])
   if(rival?.active){
-    const blend=type==='runner'||type==='pass'?0:clamp((11-distance(car,rival))*.059,0,.36)
-    aim[0]+=blend*(rival.x-car.x)
-    aim[2]+=blend*(rival.z-car.z)
-    fov+=blend*17
     const d=hypot(rival.x-at[0],rival.z-at[2])
     if(d<7&&at[1]<6)at[1]+=ease(clamp((7-d)/5,0,1))*Math.min(4.4,6-at[1])
   }
@@ -139,6 +152,13 @@ export function directLens(frame,seconds,aspect,view=0,tape=null){
   fov=Math.max(fov,104*Math.atan(2.35/Math.max(2,span)))
   if(aspect<1.5)fov=360/PI*Math.atan(Math.tan(fov*PI/360)*1.5/aspect)
   fov=Math.max(fov,framingAngle(car,at,aim,aspect))
+  if(pair){
+    const x=aim[0]-at[0],y=aim[1]-at[1],z=aim[2]-at[2]
+    const depth=(x*(rival.x-at[0])+y*(.77-at[1])+z*(rival.z-at[2]))/(hypot(x,y,z)||1)
+    const weight=pair*ease(clamp((depth-2.5)/3,0,1))
+    const both=framingAngle(rival,at,aim,aspect)
+    fov+=weight*clamp(both-fov,0,20)
+  }
   return {at,target:aim,fov:clamp(fov,10,125),roll,type}
 }
 export function setLensPose(camera,lens){

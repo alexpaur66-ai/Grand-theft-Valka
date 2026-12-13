@@ -103,3 +103,27 @@ test('all six replay cameras keep the GT in frame and clear the tram through a f
     }
   }
 })
+
+test('front, chase and crane lenses compose both cars during the overtake',()=>{
+  const film=duelLap()
+  const point=new Vector3(),aspect=16/9
+  const camera=new PerspectiveCamera(64,aspect,.065,430)
+  let passes=0
+  for(let i=0;i<film.duration*30;i++){
+    const t=i/30
+    const frame=film.at(t),{car,rival}=frame
+    if(!rival?.active||Math.hypot(rival.x-car.x,rival.z-car.z)>8)continue
+    passes++
+    for(const name of ['Front','Chase','Crane']){
+      const shot=directLens(frame,t,aspect,lenses.indexOf(name),film)
+      setLensPose(camera,shot)
+      const c=Math.cos(rival.heading),s=Math.sin(rival.heading)
+      for(let k=0;k<8;k++){
+        const side=k&1?.91:-.91,along=k&2?2.12:-2.12
+        point.set(rival.x+c*side+s*along,k&4?.05:1.3,rival.z+s*side-c*along).project(camera)
+        assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<1&&point.z<1,name+' lost the RS at '+t)
+      }
+    }
+  }
+  assert.ok(passes>=60)
+})
