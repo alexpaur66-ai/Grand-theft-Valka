@@ -1,38 +1,51 @@
-# Prague Drive · From prototype to a finished district
+# Prague Drive · A plan for the next district
 
-**Driving milestone · 13 December 2026**
+**Standalone desktop edition 1.0 · 13 December 2026**
 
-The first playable chapter now starts behind the wheel. The browser build connects driving, a choice with a visible outcome, the original walking challenge and free exploration. It is a useful test of whether players enjoy this district enough to return. The [initial production study](production-plan.md) describes the earlier street prototype and the longer-term proposal.
+The playable unit is one short family story, a photo assignment and a racing course on the same four blocks. The first drive connects a decision at the river to a visible change at the café. The second story puts the player’s own photographs on a screen in Kampa. These two endings give us a way to find out whether people want another chapter here.
+
+![A first-person drive on the tram street](illustrations/cockpit.jpg)
+
+[Driver’s guide](Drivers-Guide.pdf) · [Build and test](../README.md) · [Earlier production study](production-plan.md)
 
 ## What to try first
 
-1. Play **Last Exposure** once without directions from the developer. Note the first place that steering, route guidance or interaction feels unclear. Time the crossing only after the player understands the goal.
-2. On the next run, make the other choice at the quay. Compare the trip length and the exhibition at the café. Ask which photograph changed the player's decision.
-3. Drive **River Circuit** twice. Compare the split times and the ghost. Try a lap with turn assist off. Watch the entry to the narrow tram street.
-4. Choose **Free drive** and select Kampa pavilion on the map. Stop at the north entrance, get out, walk through the gates, take a photo and find the GT again. The story collection box is at the south entrance.
-5. Park by Fotografie. Compare the panes with F, then repeat under the three skies with T. Check the lettering, the timber relief, the reflected tram, the tyre contact and the characters at a walking pace.
+Start a new browser profile and keep the guide closed. Ask a player to choose **Story drive** and meet Valka. Record the first point at which they ask for help. After the run, show the map and let them take the other route.
 
-## Current evidence
-
-| Question | What the prototype establishes | What remains to establish |
+| Pass | Observe | Decision it supports |
 | --- | --- | --- |
-| Can a player complete the story? | Scripted keyboard runs reach both endings. The Kampa route adds 272 m and leads to three prints in the café window. | Record independent first attempts, wrong turns, abandoned missions and comments on the family story. |
-| Does the car have a repeatable route? | The GPS uses the same road graph as the map. Queued turns, cross traffic, braking, recovery and the lap ghost are exercised in tests. | Compare assisted and manual driving with players who enjoy driving games. Check collision feel and visibility from the cockpit. |
-| Does the district change after play? | Prints, photos, unlocked finishes and the best run persist locally when browser storage is available. | Test return visits after several days and learn which rewards people remember. |
-| Is the look viable? | The playable scenes include three skies, glass and road reflections, animated crowds and a moving tram. | Profile on physical GPUs. Obtain measured references for one real block. Reassess the engine only once comparable evidence exists. |
+| Drive from the tram stop | Do they accelerate, understand the lit turn and brake at the film box? | Adjust controls, corner entry or cues before adding intersections. |
+| Choose the second roll | Can they explain the two choices and find the right Kampa gate? | Change the note or route if the decision is easy to miss. |
+| Collect the prints | When do they expect the clock to start? Do they see the tram and find the path past the tables? | Keep the last checkpoint fair and preserve a clear sprint line. |
+| See the café window | Which print do they remember? Did the detour feel worthwhile? | Choose which family moment to develop next. |
+| Run the photo story | Do they frame both views, reach the east gate and recognize their pictures at the screening? | Improve the camera, route or reaction shots where the connection breaks. |
+| Race and replay | Can they follow Irena through the first corner, recover, find the replay and save a frame? | Decide which assistance and replay features are worth expanding. |
+| Return after a break | Can they resume a checkpoint, find an earned paint and replace a photo in the shop window? | Check whether the district rewards a second visit. |
 
-The browser tests advance simulation time in steps and skip some drawing work. Rendered footage uses a fixed clock, edited camera cuts and a mix made from the game's audio. Neither is evidence of real-time performance on a player's device.
+The Kampa detour adds 272 metres. The timer is limited to the final delivery on foot. Time the crossing only after the player understands the objective. For a repeatable controls comparison, alternate the order of assisted and manual laps between players.
+
+## What evidence counts
+
+Scripted runs exercise controls, dialogue, traffic priority, crossings, objectives, display recovery, split times and persistence. Their clock advances in fixed steps and many intermediate renders are skipped. The camera tools use actual simulation and staged shots with a fixed clock. Those results establish reproducible routes and views. They leave room for physical performance testing, player feedback and an independent content review.
+
+For a **hardware pass**, record the model, CPU, GPU, OS, browser version, resolution, device pixel ratio, graphics detail, weather and assist state. Record loading time on a cold start and after one reload. Warm up once. Repeat the same lap at least three times. Press I and record typical frame rate and 95th-percentile frame interval at the tram stop, the quay turn and the park wall. Compare the same route from chase and cockpit cameras. Capture an unedited lap with sound and include the slowest stretch.
+
+The first targets to evaluate are steady 30 fps on the lowest supported machine and 60 fps on the preferred one. Investigate long stalls even when the average looks good. Check a fixed resolution first, then try adaptive scaling. The counter reports browser frame intervals and submitted geometry. A graphics profiler is needed to separate CPU scheduling, simulation, draw submission and GPU cost.
+
+For a **listening pass**, try headphones, small speakers and mono. Drive the same section from the chase camera and cockpit. Listen for the tram before the crossing, for the engine under the music, for gear transitions and for the roof and wipers in rain. Repeat with music off and at a low master level. Check the change from radio to stereo listening, tab hide and return, the end of a song, and the silence after pause.
+
+Use [the playtest record](playtest.md) for one run. Keep personal photographs and exported saves private unless the player explicitly chooses to share them.
 
 ## Development order
 
-1. **Validate the drive.** Recruit five independent players for a private first run. Note when they identify the first turn and the first pickup. Let each try the assisted and manual controls in alternating order. Fix problems reproduced by more than one person before increasing the size of the map.
-2. **Measure performance.** Record the device, GPU, OS, browser, resolution, quality and weather. Drive the same lap after one warm-up. Press I and record sustained frame rate and the 95th-percentile frame interval at the tram, the turn onto the quay and the park. A provisional baseline is 30 fps on the lowest supported desktop and 60 on the preferred machine. Investigate long frames even when the average passes.
-3. **Prove one street at eye level.** Choose an actual Prague block. Gather licensed, colour-calibrated reference photographs at known heights and focal lengths. Measure the curb, doors, façade bays, lettering and sun direction. Rebuild the most visible shop from modular geometry, calibrated base colour, roughness and normal maps. Give the door, glass edge, printed photos and worn paving enough depth for a close pass. Bake stable indirect lighting into the interiors. Compare matched stills and a continuous walk in all three skies.
-4. **Give the family roles a visual identity.** Obtain the approved family art and permission for the intended use before modelling likenesses. Prototype the handoff with original placeholders and recorded timing. Start with one believable gesture, gaze and reaction. Review that scene before commissioning a full character set.
-5. **Add a second story beat in the same footprint.** Let the café exhibition lead to a conversation and a return journey through a courtyard. Test whether a player can tell how the first choice mattered. Establish a save point and an ending before adding another neighbourhood.
-6. **Decide on the engine.** Profile material detail, pedestrians, reflections, load time and tool effort on the same hardware. If Three.js misses the visual or performance target after optimization, import the same storefront and car into an Unreal test scene. Compare matching camera paths, frame times, iteration effort, asset reuse and distribution requirements.
-7. **Prepare a private release candidate.** Test new and existing saves, keyboard layouts, scaled UI, reduced graphics, muted audio and failure recovery. Review ownership, third-party notices, names and distribution terms. Resolve crashes and blocked progress first. Public distribution is a separate decision.
+1. **Validate the drive.** Invite five independent players for a short private trial. Record the first steering problem and first missed prompt. Resolve repeated blockers before expanding the road graph.
+2. **Improve a single storefront.** Use licensed, colour-calibrated references of an actual Prague block at known heights and focal lengths. Measure curb heights, façade bays, door recesses and sunlight. Replace one shop section with modular geometry, calibrated roughness, normals and baked interior lighting. Compare matched views and continuous walks under all three skies.
+3. **Give the family a consistent visual identity.** Dashboard portraits already work locally. When the family supplies approved artwork, prototype a handoff with recognisable faces, a deliberate glance, believable posture and hand contact. Review it in motion before producing the complete set of characters.
+4. **Connect the two stories.** Let a photograph saved or missed on the first drive change a conversation on the way to the screening. Introduce a courtyard only if it creates a second viable approach. Preserve the old save format or provide a tested migration.
+5. **Compare engines at equal scope.** Keep one set of measurements, meshes, textures, car dimensions and camera paths. If the browser misses the visual or performance target after optimization, take the same storefront and GT into an Unreal test. Compare rendered frames, 95th-percentile intervals, iteration time, startup time, asset reuse and distribution size before deciding.
+6. **Expand the world in playable sections.** Add a junction, a destination and a reason to revisit it together. Verify visibility, navigation, brakes, pedestrian routes, parking and the return trip. Confirm that the old circuit and saves still work.
+7. **Prepare for wider distribution.** Check target hardware, keyboard layouts, display scaling, input accessibility, save compatibility, names, music, art provenance and third-party terms. Authorize a public channel separately.
 
 ## Integration habits
 
-Keep the road network, objectives, collision limits and HUD tied to stable shared coordinates. Assign one owner to a shared file during parallel work. Every new route needs one successful traversal, a recovery test and a reference capture. For visual changes, record both the cost and the improvement from the same camera. Retain the previous playable build until a clean installation of its replacement passes.
+One owner coordinates shared files, the world origin, road graph and player state. Scene, vehicle, sound and mission work can proceed independently against that interface. Test a completed trip and an interruption path for every new route. Keep a matched camera and a workload measurement for a visual change. For audio changes keep a short trace and preserve the uncompressed master. Retain the last verified playable archive until a clean install of its replacement passes.

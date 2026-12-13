@@ -1,53 +1,78 @@
 # Grand Theft Valka · Prague Drive
 
-Drive a 1974 Vltava GT through an original district inspired by Malá Strana, Prague. Your wife has left a roll of film by the river. Take it to Fotografie, choose whether to rescue the second roll at Kampa, and meet Valka before the café closes.
+**Desktop edition 1.0** &nbsp; · &nbsp; [Driver’s guide](docs/Drivers-Guide.pdf) &nbsp; · &nbsp; [Next development steps](docs/prague-drive.md) &nbsp; · &nbsp; [Making the film and album](scripts/reel/README.md)
 
-This is a desktop-first Three.js game prototype. The compact street network, shops and skyline are fictional. The district has four blocks, nine intersections and 1,512 metres of road. The river, bridges and distant buildings provide scenery. You can walk through the park and up onto the pavilion. Shop interactions take place at street level. The family leads have story roles and the driver uses a generic model. Personal character art is still pending.
+![A saffron Vltava GT outside the confectioner's on a wet Prague street](docs/illustrations/street.jpg)
 
-## Play your first drive
+Take a 1974 Vltava GT down to the river. Your wife left a roll of film there, a second one is waiting at Kampa and Valka wants to see the prints before the café closes.
 
-Open the standalone HTML in a current desktop browser with WebGL 2 and hardware acceleration. Click inside the game or press a key to enable audio. Keep the game tab active.
+Prague Drive is a small, self-contained 3D driving game. Its four blocks, nine intersections and 1,512 metres of roads form an original, fictional district inspired by Malá Strana. You can drive or walk the streets, explore the park, climb the pavilion and visit the shop windows. The bridges and the far bank are scenery. The art is stylized. You can supply personal photographs for the dashboard and messages. The 3D cast uses original generic models.
 
-1. Hold **W**. On the tram street, wait for **D** to light up in the turn cue. Tap it once and keep holding W. Queue the second right the same way. You can switch turn assist off in the pause menu.
-2. Follow the gold route. If traffic has priority the GT slows and waits. Keep holding W to move off when the lane clears. Brake with **S** in the gold ring by the quay.
-3. Press **E** to collect the film and drive to Kampa's south gate. Collect the second roll there with E. Alternatively press **Q** at the quay to go straight to Fotografie. The detour adds 272 metres and saves two more photographs.
-4. Stop at Fotografie, press E to get out and walk across to the shop door. Press E to collect the prints. **The 30-second clock starts here.** Wait for the tram if necessary. Cross to the right pavement and sprint north near the curb, past the outdoor tables. Press E at Kavárna.
-5. Choose **See the prints** to visit the café window. The selected photos stay on display. If the café closes, use **Retry pickup** to replay only the last run.
+## Play
 
-## Controls
+Extract either ZIP first. In the complete edition, **Start.html** has the game, film, soundtrack, stills and guide. In both editions, **Prague-Drive.html** starts the game directly. Use a current desktop browser with WebGL 2 and hardware acceleration, a keyboard and a mouse. A key press or click enables browser audio. No account or network connection is needed to play.
 
-| Input | While driving | On foot or in a menu |
+- **Story drive** starts *Last Exposure*. Choose it with the arrows and press Enter. Hold **W** and tap **D** once at each of the first two illuminated turn cues. Leave W held if assist yields to traffic. Release W and brake with **S** in the quay ring.
+- **Q** takes one roll straight to Fotografie. **E** adds the stop at the south gate of Kampa. Collect that second roll with E and follow the route to Fotografie. Three prints earn Kampa green.
+- Park, press **E** to get out, walk to the green door and press E to collect the prints. **The 30-second clock starts here.** Let the tram pass, cross and sprint north near the curb. Deliver with E at Kavárna. Choose **See the prints** to visit the window. A missed delivery offers **Retry pickup** at the shop.
+
+![First turn and the tram line](docs/illustrations/turn.jpg)
+
+### More ways to play
+
+Press **P** and choose **Drive** for all six modes. The same menu opens the garage, graphics options, audio desk, controls and saves.
+
+| Mode | What to do | What changes |
 | --- | --- | --- |
-| W / S | Accelerate / brake, then hold to reverse | Walk forward / back |
-| A / D | Steer, or tap at a highlighted turn | Strafe |
-| Arrow keys | Alternate driving controls | Move or turn |
-| Space / Shift | Space applies the handbrake | Shift sprints, Space also interacts |
-| E | Interact or get out at rest | Collect, deliver or get back in near the GT |
-| Q | Choose the shorter route at the quay | |
-| Mouse drag / wheel | Orbit or zoom in chase views | Look around on foot |
-| C / B | Cycle chase, high, bonnet and cockpit views / hold to look back | C changes the car photo lens |
-| M / H | District map / photo mode | These also work on foot |
-| T / F | Cycle sunset, after rain and night rain / toggle cinematic lighting | T also changes weather in photo mode |
-| V | Toggle Valka Radio | The radio is off by default |
-| I | Show or hide frame statistics | Available during play |
-| X / R | Recover the GT / restart the current mode | X can return you to the car outside the final run |
-| P / Escape | Pause and choose another mode | Also closes the map or photo mode |
+| Story drive | Deliver the film directly or go via Kampa. | One or three prints appear at Kavárna. |
+| Photo story | In *Silver on the Vltava*, stop at Stone bridge and Twin spires. Press E and then Enter to keep each view. Park at Kampa’s **east gate** and walk to the projector. | Your slides play on the pavilion screen with the original score. Earn Silver screen. |
+| River Duel | Hold W at the start lights. Beat Irena Černá and the number 22 Radlice RS around ten gates. | Win Bohemian night. Recovering holds your car for five seconds. |
+| Time trial | On the River Circuit, beat 1:08 for gold, 1:22 for silver or 1:45 for bronze. Matching a time also counts. Recovery during a run costs five seconds. | Any finish earns River racing. Chase your personal best and compare gate splits. |
+| Free drive | Mark a road or choose a viewpoint on the map. At Kampa, park by the **north gate** and walk down the path. | Fill the shop windows, print postcards and unlock Kampa green with five photographs. |
+| On foot | Start at Fotografie for the delivery sprint. | Practise crossing the tram street and beat your best time. |
 
-The pause menu also has paint, sound and graphics settings. Start with **Medium** or **Low** if performance is uneven. Low reduces resolution and shadow work and skips live mirror passes. The frame display uses browser animation timestamps and reports a 95th-percentile frame interval, plus render submissions for the latest frame. It cannot isolate GPU time.
+You start with six paint colours. Pick any available finish in **Garage**, drag to rotate the GT and scroll to zoom. Press **V** to play the title theme or switch on Valka Radio in the car. In **Audio**, choose **Listen to the record** to play the full stereo mixes. You can balance the engine, city and music independently.
 
-Basic touch inputs are available. The tested path uses the keyboard and mouse.
+### Keyboard and mouse
 
-## Other ways to play
+| Key | In play |
+| --- | --- |
+| W / S | Accelerate / brake, then hold to reverse. Walk forward or back on foot. |
+| A / D | Steer, tap once for a prompted turn or sidestep on foot. |
+| Space / Shift | Handbrake while driving. Use Shift to sprint and Space to interact on foot. |
+| E / Q | Interact, enter or exit the stopped GT. Q takes the direct route at the quay. |
+| C / B | Cycle chase, high, bonnet and cockpit views. Hold B to look back. |
+| Drag / scroll | Orbit and zoom the chase camera. Drag to look around on foot. |
+| G / V / N | Horn, radio on or off, next track. |
+| M / H | District map and photo mode. |
+| T / F | Change weather and switch cinematic lighting. |
+| I | Show frame intervals, drawing buffer size, draw count and triangle count. |
+| X / R | Recover the GT or restart the active mode. |
+| P / Escape | Pause or back out of a screen. |
 
-- **River Circuit** is a one-kilometre time trial. Cross ten gates in order. Street traffic clears and the tram stays active. The clock starts on your first move. Recovering a moving run costs five seconds. Gold is 1:08, silver is 1:22 and bronze is 1:45. A new personal best stores a replay car and split times for the next run.
-- **Free drive** lets you drive, walk and set custom destinations. Open M and click a street or choose a photo spot. Get close, press H, drag to frame the subject and press Enter to add it to the city album. For the pavilion, stop at the north gate and get out. The photo screen also saves a full PNG. The map can export a contact sheet.
-- **On foot** starts the original delivery on the tram street.
+Some touch inputs are available. Keyboard and mouse are the primary controls.
 
-Six paint colours are available at the start. Deliver all three prints or complete the five-view album to unlock **Kampa green**. Finish the circuit to unlock **River racing**. Choose a finish from the pause menu. Preferences, records, photo thumbnails and rewards stay in your browser when local storage is available. If storage is blocked, play can continue in the current tab. The game has no account, analytics or external asset service.
+**Photo mode.** Press H at a marked view. Drag to compose, use C to switch available car lenses, then press Enter when the landmark is in frame. Choose 1–4 for Color, Chrome, Silver or Print. F cycles depth of field. Click to focus, use + and − for exposure, 0 to reset, G for the grid and L to change output size. Some controls depend on HDR render target support. For a full-size image, use **Save PNG** before pressing Enter. Large prints reach 2,560 pixels on the long edge, capped at four megapixels. Open M for **View postcards** or **Save album**. A retake replaces the earlier photo.
 
-## Develop and verify
+**Race replay.** From the race results watch the most recent run. Press Space to pause, use the left and right arrows to seek five seconds, C to change the camera, L for half speed, H to save a clean frame, R to replay and Escape to return. Starting another run replaces this film.
 
-Use Node.js 24 and npm. No API credentials are required.
+**Storage.** Each story has a separate checkpoint. Browser storage also keeps settings, achievements, photographs, exhibition choices and best times. If the browser blocks storage, the current session can still export a file. Use **Saves** and **Export save** before moving the HTML, changing browser or clearing storage. **Load file** shows a summary before replacing progress. Treat each JSON file as personal because it can include the album and slides. Optional dashboard portraits stay in the local browser and are excluded from transfers. Remove them from **Family portraits**.
+
+### Performance and startup
+
+Use **Q** while loading or on the title screen to cycle graphics. Low reduces resolution, shadow work and mirror passes. Under **Options**, adaptive resolution can reduce the drawing buffer on slow frames and restore detail when there is headroom. The photo camera retains full resolution. The game pauses if the browser loses its WebGL context. A save export remains available while the picture recovers.
+
+If local HTML is restricted, open a terminal in the extracted game folder and run the command below. On Windows, replace `python3` with `py` if needed.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Visit `http://127.0.0.1:8000/Prague-Drive.html`. Use `Start.html` at the same address for the complete edition. Stop the server with Ctrl+C.
+
+## Development
+
+Use Node.js 24 and npm. No credentials are required.
 
 ```sh
 npm ci
@@ -55,37 +80,39 @@ npm test
 npm run dev
 ```
 
-Open the root route at `http://localhost:3000/`. To build the static site followed by the self-contained file, run the following in order.
+Open the root route at `http://localhost:3000/`. To make a release, run **npm run package**. It runs the Vite site build, standalone build and a Python 3 standard-library packager. The guide is checked in. No media authoring tools are required for the game ZIP.
+
+| Command | Output |
+| --- | --- |
+| `npm run build` | Static site in `dist/`. This clears the previous contents of dist. |
+| `npm run offline` | Self-contained production file in `dist/offline/Last-Exposure.html`. |
+| `npm run package` | Both builds above, loose release files and `dist/edition/Prague-Drive.zip`. |
+
+Run the two separate builds in the order shown. The package command preserves the original offline filename for the development workflow and distributes the same bytes as `Prague-Drive.html`.
+
+### Browser and sound checks
+
+Use a Python environment with Playwright and Chromium. Skip the browser download when a compatible installation already exists. Pass `--chromium` to select another executable.
 
 ```sh
-npm run build
-npm run offline
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 scripts/playtest.py --screens /tmp/valka-checks
+python3 scripts/audio-check.py
+python3 scripts/edition/check_release.py dist/edition --screens /tmp/valka-launch
 ```
 
-The normal Vite build clears `dist`. The portable build is `dist/offline/Last-Exposure.html`, distributed as `Valka-Drive.html`. If local HTML execution is restricted, run `python -m http.server 8000 --bind 127.0.0.1 --directory dist/offline` and open `http://127.0.0.1:8000/Last-Exposure.html`.
+The keyboard suite serves only the selected HTML. It uses the game’s visible cues, a controlled clock and a reduced number of intermediate WebGL draws. Use `--case` with `kampa`, `direct`, `circuit`, `album`, `park`, `return`, `duel`, `silver`, `saves`, `studio`, `family`, `adaptive`, `collection` or `recovery` to isolate a scenario. The recovery test uses the browser’s WEBGL_lose_context extension.
 
-### Optional browser playthroughs
+The release check starts a temporary loopback server and uses normal animation timing. Pass an extracted complete edition to check its film, photographs and audio player too. Neither test measures performance on your target hardware. For that, use **I** to read frame intervals while playing on the device.
 
-The Python runner requires Playwright and Chromium. Install them in a separate Python environment if needed. Skip the browser download if Chromium is already installed. An explicit browser path can be supplied with `--chromium`.
+## Source map
 
-```sh
-python -m pip install playwright
-python -m playwright install chromium
-python scripts/playtest.py --screens /tmp/valka-checks
-```
+- `src/main.js`, `world.js` and `startup.js` assemble the scene, simulation and screens.
+- `city.js`, `journey.js`, `walk.js` and `mission.js` share coordinates in metres. North is negative Z and Y is up.
+- `driving.js`, `assist.js`, `traffic.js`, `duel/` and `race-control.js` govern motion, intersections, rivals and timing. `recording.js`, `director.js` and `replay.js` reconstruct the race.
+- `post.js`, `weather.js`, `scatter.js`, `optics.js` and `shutter.js` handle reflections, light, exposure, depth of field and motion.
+- `album.js`, `gallery.js`, `screening/`, `checkpoints.js` and `save-file.js` connect photography and persistence.
+- `motor.js`, `sound/`, `radio.js` and `stereo/` supply the Web Audio engine, score, ambience and turntable.
 
-The script serves only the single HTML file inside the browser test. It uses keyboard inputs and visible UI cues for the two story routes, the circuit, the album and the Kampa walk. The return visit checks that preferences and photos survive a reload and that a missed delivery can be retried from Fotografie. Use `--case kampa`, `direct`, `circuit`, `album`, `park` or `return` to repeat one path. The test clock advances deterministically and skips intermediate WebGL draw calls. Judge frame pacing and steering feel in real time on the intended hardware.
-
-## Where to build next
-
-- `src/main.js` ties the simulation, controls, menus, storytelling and camera together.
-- `src/city.js`, `src/journey.js`, `src/walk.js` and `src/mission.js` own routing and objectives. Coordinates are metres, north is negative Z, and Y is up.
-- `src/driving.js`, `src/assist.js` and `src/traffic.js` handle vehicle motion, assistance, collisions and traffic. `src/coupe.js` and `src/cockpit.js` render the GT.
-- `src/world.js` assembles the scenery, weather, crowds and vehicles. `src/park-walk.js` shares park geometry with the pedestrian controller.
-- `src/hud.js`, `src/map.js`, `src/album.js` and `src/storage.js` manage the interface and local records.
-- `src/audio.js`, `src/motor.js` and `src/radio.js` synthesize vehicle sounds, ambience and the original instrumental *Blue Hour on Kampa* using Web Audio.
-- [Driving milestone and next development steps](docs/prague-drive.md) · [Earlier production study](docs/production-plan.md) · [Third-party notices](public/THIRD_PARTY_NOTICES.txt)
-
-### Visual sources and limits
-
-The street, buildings and cars are procedural meshes. The six Prague-themed prints and wood grain in `src/assets` are generated illustrations. They are unsuitable as evidence of real Prague geometry or material measurements. The photo shop uses a shared reflection camera for glass in close views. Wet streets can render a separate reflected street view. Car paint and some distant surfaces use synthetic environment maps. People are stylized. The prototype still needs target-device measurements, independent player feedback, approved likenesses and a rights review before public distribution.
+The buildings, streets and vehicles use procedural geometry. The Prague print illustrations and wood grain are generated art. The street layout is an interpretation of Prague. Physical reference work, target-device performance, custom character art and independent player testing remain open. See [third-party notices](public/THIRD_PARTY_NOTICES.txt) for the Three.js and font licenses.
