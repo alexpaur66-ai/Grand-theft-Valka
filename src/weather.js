@@ -120,8 +120,11 @@ function drizzle(scene){
 
 function wetMaterial(mat,uniforms){
   const kind=mat.userData.wetSurface
-  mat.customProgramCacheKey=()=>'rain-'+kind
-  mat.onBeforeCompile=shader=>{
+  const previousKey=mat.customProgramCacheKey()
+  const previous=mat.onBeforeCompile
+  mat.customProgramCacheKey=()=>'rain-'+kind+'-'+previousKey
+  mat.onBeforeCompile=(shader,renderer)=>{
+    previous.call(mat,shader,renderer)
     Object.assign(shader.uniforms,uniforms)
     shader.vertexShader=`
       varying vec3 asphaltPoint;

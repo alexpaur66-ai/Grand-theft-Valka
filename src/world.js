@@ -108,10 +108,10 @@ export function createWorld(canvas) {
   scene.add(park,river)
   const parkTime=buildPark(park)
   const pedestrians=buildBoulevard(scene)
-  buildAvenueTrees(scene,trees)
+  const avenueTrees=buildAvenueTrees(scene,trees)
   const ferry=buildRiver(river)
   const traffic=buildTraffic(scene,solids)
-  const coupe=buildCoupe(scene)
+  const coupe=buildCoupe(scene,solids)
   coupe.root.visible=false
   const weather=createWeather(scene,renderer,solids)
   const tracks=createTyreEffects(scene)
@@ -148,10 +148,11 @@ export function createWorld(canvas) {
     crowd.visible=x<64&&Math.abs(z)<129
     park.visible=x>45||z>47
     river.visible=x>35
-    if(crowd.visible)walk(time,player)
-    pedestrians(time,player)
-    if(park.visible)parkTime(time)
-    if(river.visible)ferry(time,weather.night)
+    if(crowd.visible)walk(time,player,camera,quality)
+    pedestrians(time,player,camera,quality)
+    avenueTrees?.(time,weather.night,camera,quality)
+    if(park.visible)parkTime(time,weather.night,camera,quality,player)
+    if(river.visible)ferry(time,weather.night,camera,quality)
     // Keep the high-resolution shadow volume around the player, with a bias
     // towards the view ahead. Snap its centre to reduce texture shimmer.
     camera.getWorldDirection(view)
@@ -199,6 +200,7 @@ export function createWorld(canvas) {
   }
   function setWeather(index){
     weather.select(index)
+    coupe.setWeather?.(index)
     const n=weather.night
     belfry(n)
     townLights?.(n)
@@ -209,6 +211,7 @@ export function createWorld(canvas) {
   }
   function setQuality(value){
     quality=value
+    coupe.setQuality?.(value)
     const size=value==='high'?2048:value==='medium'?1536:1024
     if(sun.shadow.mapSize.x!==size){
       sun.shadow.mapSize.set(size,size)

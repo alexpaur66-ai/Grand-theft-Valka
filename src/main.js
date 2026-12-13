@@ -61,6 +61,7 @@ const canUse=i=>!paints[i][2]||unlocked[paints[i][2]]
 if(!canUse(settings.paint))settings.paint=0
 let previousView=0,immobile=0,rescuePrompt=false,turnHelp=false
 const actor=()=>car.active?car:camera.position
+const listener=()=>({inside:inside(),heading:-camera.rotation.y,tram,solids})
 const message=(text,seconds)=>hud.notify(text,time,seconds)
 const state=()=>{
   const nav=directions(journey,car,actor())
@@ -169,7 +170,7 @@ function selectScreen(next){
     controls.setActive(true)
     canvas.focus({preventScroll:true})
   }
-  engine(car,actor(),time,mode!=='play',settings)
+  engine(car,actor(),time,mode!=='play',settings,listener())
   previous=undefined
 }
 function holdMenu(){
@@ -517,7 +518,7 @@ function simulate(dt){
   world.advance(time,dt,actor(),car,!journey.race)
   if(car.active)chase.frame(dt,car,cmd)
   footsteps(dt,metres,actor(),tram)
-  engine(car,actor(),time,false,settings)
+  engine(car,actor(),time,false,settings,listener())
   const event=journey.tick(dt,actor(),cmd.gas||cmd.stop||Math.abs(car.speed)>.01)
   if(event==='gate'){
     cue([587,784])
@@ -540,7 +541,7 @@ function sceneFrame(dt){
   if(!car.active&&photo)controls.updateLook()
   const current=state()
   filmBoxes(journey,current.player)
-  cockpit(current.inside,car,settings.weather,time)
+  cockpit(current.inside,car,settings.weather,time,{radio:settings.radio,sound:settings.sound})
   coupe.root.visible=!current.inside
   markers.update(current,photo)
   world.draw(time,actor())
@@ -565,7 +566,7 @@ world.setQuality(settings.quality.toLowerCase())
 world.setWeather(settings.weather)
 coupe.setColor(...paints[settings.paint].slice(1))
 markers.exhibitionSize(exhibition)
-mute(!settings.sound)
+mute(!settings.sound,settings)
 settingsUI(false)
 changeLighting()
 newJourney()
