@@ -1,3 +1,4 @@
+import { contactSheet } from './prints-layout.js'
 import { isPhoto } from './photos.js'
 import { Vector3 } from 'three'
 import { clamp, distance, headingTo, wrap } from './city.js'
@@ -96,39 +97,5 @@ export class Album{
     this.shots[view.id]=src
     return save('view.'+view.id,src)
   }
-  async sheet(){
-    const out=picture(1920,1064)
-    const p=out.getContext('2d')
-    p.fillStyle='#13222a'
-    p.fillRect(0,0,1920,1064)
-    p.fillStyle='#ffd05a'
-    p.font='700 36px "Barlow Condensed", sans-serif'
-    p.fillText('GRAND THEFT VALKA    /    PRAHA 1',64,95)
-    p.fillStyle='#f8f2e7'
-    p.font='700 96px "Barlow Condensed", sans-serif'
-    p.fillText('MALÁ STRANA',60,201)
-    p.font='600 42px Barlow, sans-serif'
-    p.fillText(this.count+' of 5 views',65,295)
-    for(const [i,v] of views.entries()){
-      const x=42+626*((i+1)%3),y=i<2?42:550,w=582,h=395
-      p.fillStyle='#24353e'
-      p.fillRect(x,y,w,h)
-      if(this.shots[v.id]){
-        const img=new Image()
-        img.src=this.shots[v.id]
-        await img.decode()
-        const scale=Math.min(w/img.width,h/img.height)
-        const dw=scale*img.width,dh=scale*img.height
-        p.drawImage(img,x+(w-dw)*.5,y+(h-dh)*.5,dw,dh)
-      }else{
-        p.fillStyle='#60737d'
-        p.font='700 82px "Barlow Condensed", sans-serif'
-        p.fillText('0'+(i+1),x+240,y+219)
-      }
-      p.fillStyle=this.shots[v.id]?'#ffcf57':'#a3b2b5'
-      p.font='600 34px Barlow, sans-serif'
-      p.fillText('0'+(i+1)+'   /   '+v.caption,x,y+h+53)
-    }
-    return out
-  }
+  sheet(){return contactSheet(this.shots)}
 }

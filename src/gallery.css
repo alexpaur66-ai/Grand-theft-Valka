@@ -1,0 +1,43 @@
+#mapPrints{display:flex;gap:7px;margin-top:9px}
+#mapPrints button{flex:1;padding:.79em .38em;font-size:15px;min-width:0;width:auto;margin-top:0}
+#mapPrints #openGallery{color:#182125;background:var(--accent)}
+#mapPrints #openGallery:hover{background:#ffdf95}
+#gallery{
+  display:grid;grid-template-columns:minmax(237px,.87fr) 2fr;gap:clamp(20px,3vw,54px);
+  width:min(1240px,96vw);align-items:center;
+  background:radial-gradient(ellipse at 79% -36%,#354a48 0%,#17282c 41%,#111d23 87%)
+}
+#gallery .close{background:#07121195}
+#gallery h2{line-height:.99;font-size:clamp(36px,4.6vw,64px);margin:.18em 0 .32em}
+#gallery p{font-size:clamp(14px,1.38vw,18px);line-height:1.48;margin:0;color:#c7d4d3}
+#gallery hgroup small{white-space:pre-wrap}
+#gallery .primary,#postcardVisit,#galleryBack{width:100%;margin-top:9px}
+#galleryBack{color:#f1cd7f;background:transparent}
+#postcardVisit:hover,#galleryBack:hover{color:white;background:#ffffff24}
+#gallery figure{position:relative;display:grid;place-items:center;min-height:215px;margin:25px 12px}
+#postcard{display:block;max-width:100%;max-height:76dvh;height:auto;box-shadow:0 13px 28px #0008;rotate:1.1deg}
+#proofs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4%;margin:24px 0 12px}
+#proofs button{aspect-ratio:1.12;padding:0;border-radius:2px;box-shadow:inset 0 0 0 1px #fff4;
+  font:600 17px var(--font);background:transparent;color:#d2e3dd}
+#proofs button[aria-pressed=true]{outline:2px solid #ffc452;outline-offset:3px}
+#proofs button img{height:100%;width:100%;object-fit:cover;border-radius:2px;display:block}
+#postcardGuide{font-size:13px;opacity:.72;letter-spacing:.04em;margin-bottom:1.1em}
+#postcardGuide kbd{padding:1px 5px}
+@media(max-height:625px){
+  #gallery{padding:24px;gap:16px}
+  #gallery h2{font-size:36px}
+  #gallery p{font-size:14px}
+  #proofs{margin:14px 0}
+  #postcardGuide{display:none}
+}
+@media(max-width:700px) and (max-aspect-ratio:6/5){
+  #mapPrints{order:2}
+  #gallery{display:flex;flex-direction:column-reverse;gap:14px}
+  #gallery figure{margin:20px 6px 5px;min-height:100px}
+  #postcard{max-height:39dvh}
+  #gallery .galleryMenu{width:100%;max-width:390px}
+  #gallery h2{font-size:32px}
+  #gallery p{font-size:14px}
+  #proofs{margin:13px 0 8px}
+  #postcardGuide{display:none}
+}

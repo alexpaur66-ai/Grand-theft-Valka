@@ -82,7 +82,7 @@ export function* assembleWorld(canvas) {
   yield ['Streets and tram lines',.16]
   buildPaving(scene)
   const townLights=buildFacades(scene)
-  const reflect=finishShop(scene)
+  const {reflect,exhibit}=finishShop(scene)
   const oldTown=scene.getObjectByName('Malá Strana – townhouses')
   const updateTram=buildTransit(scene,solids)
   const tram=solids.at(-1)
@@ -253,5 +253,5 @@ export function* assembleWorld(canvas) {
     source.subVectors(light.position,light.target.position).normalize()
     post.draw(room,lens,quality,cinematic,0,source,time,light.shadow,weather.fields)
   }
-  return {draw,interior,advance,playback,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,setScale,coupe,scene,renderer}
+  return {draw,exhibit,interior,advance,playback,post,get night(){return weather.night},tracks,solids,tram,camera,setLighting,setWeather,setQuality,setScale,coupe,scene,renderer}
 }

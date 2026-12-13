@@ -1,3 +1,4 @@
+import { createGallery } from './gallery.js'
 import { buildRaceDay } from './race-day.js'
 import { LapFilm } from './recording.js'
 import { createReplay } from './replay.js'
@@ -50,6 +51,10 @@ const markers=createMarkers(world.scene,coupe)
 const hud=createHud()
 const chase=createChase(camera,tram)
 let album=new Album()
+const gallery=createGallery(()=>{
+  mapView()
+  pin(stops.studio)
+})
 const lens=createLens()
 const car=new Vehicle()
 const duel=createDuel(world.scene,solids)
@@ -71,6 +76,7 @@ let best,record,duelBest,exhibition
 const unlocked={}
 const canUse=i=>!paints[i][2]||unlocked[paints[i][2]]
 function readProfile(){
+  world.exhibit(album.shots)
   const previousTime=read('fastest',null)
   best=Number.isFinite(previousTime)&&previousTime>0&&previousTime<=30?previousTime:Infinity
   record=lapRecord()
@@ -290,11 +296,11 @@ function selectScreen(next){
   $('#frameTip').hidden=true
   if(mode!=='photo')lens.select(false,car)
   $('#hud').hidden=mode!=='play'
-  for(const id of ['menu','result','atlas'])$('#'+id).hidden=mode!==id
+  for(const id of ['menu','result','atlas','gallery'])$('#'+id).hidden=mode!==id
   controls.setActive(false)
   if(overlay){
     $('#'+next).scrollTop=0
-    $(next==='menu'?'#resume':next==='atlas'?'#closeMap':'#primary').focus({preventScroll:true})
+    $(next==='menu'?'#resume':next==='atlas'?'#closeMap':next==='gallery'?'#galleryBack':'#primary').focus({preventScroll:true})
   }else{
     controls.setActive(mode!=='screening'&&mode!=='replay')
     canvas.focus({preventScroll:true})
@@ -313,6 +319,7 @@ function holdMenu(){
   selectScreen('menu')
 }
 function pause(){
+  if(mode==='gallery')return mapView()
   if(mode==='photo')return photoMode()
   if(mode==='result')return holdMenu()
   if(mode==='play')holdMenu()
@@ -562,14 +569,14 @@ function retry(){
 }
 function mapView(){
   if(mode==='atlas')return pause()
-  if(mode!=='play')return
+  if(mode!=='play'&&mode!=='gallery')return
   const free=journey.mode==='free'
   selectScreen('atlas')
   $('#fullmap').style.cursor=free?'crosshair':'default'
   $('#clearPin').hidden=!free||!journey.pin
   $('#assignment').hidden=!free
   $('#assignment').textContent='City album · '+album.count+' / '+views.length
-  $('#printAlbum').hidden=!free||!album.count
+  $('#mapPrints').hidden=!album.count
   $('#mapNote').textContent=free?'Choose a photo spot, then press H nearby. Click a street for a custom waypoint. North is up.':
     journey.title+'. The gold line shows the current route. North is up. Choose Free drive in the pause menu to set custom stops.'
   const places=free?views:[]
@@ -605,7 +612,7 @@ function activeView(){
   return journey.view
 }
 function photoMode(){
-  if(journey.finished||mode==='atlas')return
+  if(journey.finished||mode==='atlas'||mode==='gallery')return
   if(mode==='photo'){
     if(car.active)chase.setView(previousView)
     selectScreen('play')
@@ -623,9 +630,11 @@ function cycleLens(){
 }
 function setLens(free,tripod){
   darkroom.mark()
-  const stand=atView(actor(),activeView())?tripod:null
+  const view=activeView()
+  const nearby=atView(actor(),view)
+  const stand=nearby?tripod:null
   lens.select(free,car,stand)
-  if(free&&!stand&&journey.silver&&activeView())lens.face(car,journey.view.subject)
+  if(free&&!stand&&nearby)lens.face(car,view.subject)
   $('#lens').hidden=!car.active
   const canStand=activeView()?.tripod&&atView(actor(),activeView())
   $('#lens').textContent=lens.tripod?'Roof camera':lens.free?'Orbit GT':canStand?'Tripod':'Roof camera'
@@ -648,6 +657,7 @@ function takePhoto(){
   sceneFrame(0)
   if(!framing(camera,actor(),view).ready)return
   const stored=album.capture(view,canvas,settings.fx)
+  world.exhibit(album.shots)
   cue('shutter')
   if(journey.silver){
     journey.mountSlide(car,view.id,album.shots[view.id])
@@ -665,7 +675,7 @@ function takePhoto(){
   photoMode()
   const complete=album.count===views.length
   const msg=complete&&award('kampa')?'Album complete · Kampa green unlocked':
-    complete?'Album complete · Open the map to save it':view.name+' · '+album.count+' of '+views.length+' views'
+    complete?'Album complete · Open the map to save it':view.name+' · '+album.count+' of '+views.length+' · M for postcards'
   message(stored?msg:msg+' · This session only')
 }
 function saveShot(){
@@ -682,6 +692,13 @@ const buttons={
   action:()=>interact(),quick:()=>interact(true),view:changeView,openMap:mapView,compass:mapView,
   pause,resume:pause,leaveGarage:pause,reset:restart,rescue:recover,photo:photoMode,endPhoto:photoMode,saveShot,
   readyPhoto:photoMode,capture:takePhoto,lens:cycleLens,rainPhoto:cycleWeather,
+  openGallery:()=>{
+    if(mode!=='atlas'||!album.count)return
+    cue('select')
+    selectScreen('gallery')
+    gallery.show(album,journey.mode==='free')
+  },
+  galleryBack:mapView,
   printAlbum:async()=>download(await album.sheet(),'Valka-City-Album'),
   closeMap:pause,clearPin:()=>pin(null),primary:retry,nextChapter:()=>newJourney('silver'),after:continueExploring,newDrive:holdMenu
 }

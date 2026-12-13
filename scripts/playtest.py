@@ -124,8 +124,27 @@ def story(page, detour):
             break
         tick(page, 1, 100)
     page.keyboard.down('Shift')
-    hold(page, 'd', 1.90)
-    hold(page, 'w', 8.05)
+    # A fixed strafe can overshoot into the outdoor tables if the player
+    # collected the envelope from the near edge of the pickup zone.
+    page.keyboard.down('d')
+    page.evaluate("""() => {
+      for(let i=0;i<140;i++){
+        progress(1,25)
+        if(document.querySelector('#walkGuide').textContent.includes('sprint'))return
+      }
+      throw Error('Missed the curb after crossing the tracks')
+    }""")
+    page.keyboard.up('d')
+    tick(page, 2)
+    page.keyboard.down('w')
+    page.evaluate("""() => {
+      for(let i=0;i<225;i++){
+        progress(1,50)
+        if(document.querySelector('#action b').textContent.includes('Give Valka'))return
+      }
+      throw Error('Missed the café handover')
+    }""")
+    page.keyboard.up('w')
     page.keyboard.up('Shift')
     tick(page, draw=True)
     assert 'Give Valka' in text(page, '#action b'), text(page, '#walkGuide')
@@ -189,6 +208,16 @@ def album(page):
         click(page, '#printAlbum')
     data = save.value.path().read_bytes()
     assert data.startswith(b'\x89PNG') and len(data) > 40000
+    assert unpack('>2I', data[16:24]) == (1920, 1064)
+    click(page, '#openGallery')
+    page.wait_for_selector('#postcard', state='visible')
+    assert text(page, '#postcardName') == 'Clock tower'
+    assert page.locator('#proofs button:enabled').count() == 1
+    with page.expect_download() as card:
+        click(page, '#postcardSave')
+    assert unpack('>2I', card.value.path().read_bytes()[16:24]) == (1500, 1000)
+    page.keyboard.press('Escape')
+    assert page.is_visible('#fullmap')
     page.keyboard.press('m')
     page.keyboard.press('e')
     tick(page)
@@ -211,7 +240,7 @@ def album(page):
     assert 'fps' in text(page, '#frameStats') and 'p95' in text(page, '#frameStats')
     page.keyboard.press('i')
     assert page.is_hidden('#frameStats')
-    print('Album PNG, enter and exit, cockpit, weather and rear view passed', flush=True)
+    print('City album, postcard, enter and exit, cockpit, weather and rear view passed', flush=True)
 
 
 def park(page):

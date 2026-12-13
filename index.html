@@ -315,11 +315,30 @@
         <p id="mapNote"></p>
         <h3 id="assignment" hidden></h3>
         <div id="destinations"></div>
-        <button id="printAlbum" hidden>Save album as PNG</button>
+        <div id="mapPrints" hidden>
+          <button id="openGallery">View postcards</button>
+          <button id="printAlbum">Save album</button>
+        </div>
         <button id="clearPin" hidden>Clear waypoint</button>
         <button id="closeMap" class="primary">Back to game</button>
       </section>
       <canvas id="fullmap" width="750" height="900" aria-label="District map, north is up"></canvas>
+    </article>
+    <article id="gallery" class="sheet" hidden aria-labelledby="postcardName">
+      <button class="close" aria-label="Return to map"><svg><use href="#close"/></svg></button>
+      <div class="galleryMenu">
+        <hgroup><small id="postcardCount"></small><h2 id="postcardName" aria-live="polite"></h2></hgroup>
+        <p>Your photographs are hanging in the windows at Fotografie. Take another shot of the same view to change the print.</p>
+        <div id="proofs" role="group" aria-label="City photographs"></div>
+        <div id="postcardGuide"><kbd>←</kbd> <kbd>→</kbd> &nbsp; Browse prints</div>
+        <button class="primary" id="postcardSave">Save postcard as PNG</button>
+        <button id="postcardVisit">Set route to Fotografie</button>
+        <button id="galleryBack">Back to map</button>
+      </div>
+      <figure>
+        <canvas id="postcard" hidden></canvas>
+        <div id="postcardStatus" role="status"></div>
+      </figure>
     </article>
     <article id="result" class="sheet" hidden>
       <small id="eyebrow"></small><h2></h2>

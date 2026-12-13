@@ -1,21 +1,8 @@
 import * as T from 'three'
 import { patinaMap } from './facade-wear.js'
 import woodUrl from './assets/mahogany.webp'
+import { createExhibit } from './prints-layout.js'
 import printUrl from './assets/prague.webp'
-
-// A single picture sheet supplies all six prints. Keep the borders, captions
-// and paper shadows of the original procedurally drawn mounts.
-function mountPrints(map) {
-  new T.ImageLoader().load(printUrl,image=>{
-    const w=image.width/3,h=image.height/2
-    const ctx=map.image.getContext('2d')
-    for(let i=0;i<6;i++){
-      const u=i%3,v=Math.floor(i/3)
-      ctx.drawImage(image,u*w+30,v*h+4,w-60,h-8,u*400+22,v*508+22,356,408)
-    }
-    map.needsUpdate=true
-  })
-}
 
 // A tiny latitude-longitude light probe gives polished details highlights from
 // the sky, dark street, opposite windows, and warm lights above the displays.
@@ -178,13 +165,16 @@ function windowView(pane) {
 export function finishShop(scene){
   const group=scene.getObjectByName('Malá Strana – townhouses')
   const materials=finishes()
-  let pane
+  let pane,exhibit
   group.traverse(mesh=>{
     if(!mesh.isMesh)return
-    if(mesh.userData.printSheet)mountPrints(mesh.material.map)
+    if(mesh.userData.printSheet){
+      const stock=new T.ImageLoader().loadAsync(printUrl).catch(()=>null)
+      exhibit=createExhibit(mesh.material.map,stock)
+    }
     const replacement=materials[mesh.material.userData.finish]
     if(replacement)mesh.material=replacement
     if(mesh.userData.mirror)pane=mesh
   })
-  return windowView(pane)
+  return {reflect:windowView(pane),exhibit}
 }
