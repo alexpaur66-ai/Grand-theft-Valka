@@ -84,7 +84,7 @@ function sidestep(p,time,viewer,nearby) {
 
 export function passViewer(p,time,viewer,nearby) {
   if(p.path)sidestep(p,time,viewer,nearby)
-  if(p.action==='photo'||p.action==='guidebook')return
+  if(p.action==='photo'||p.action==='guidebook'||p.audience)return
   // Make brief eye contact only inside a plausible forward field of view.
   // Seated guests pay more attention to their partner than to passers-by.
   const dx=viewer.x-p.x,dz=viewer.z-p.z,d=max(.01,hypot(dx,dz))

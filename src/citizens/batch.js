@@ -88,7 +88,17 @@ function rigMaterial(mat,texture) {
 const doors=[[-45.5,-20.5,16,29],[-36,-10,17.5,30.5,58.5]]
 function windowLight(p,values,index) {
   let x=0,y=0,z=0
-  if(Math.abs(p.x)<8.7&&Math.abs(p.z)<65) {
+  if(p.audience&&p.projection?.power>0) {
+    // Sample the projected slide at the seated viewer's eye line.
+    // All guests can share one source whose power tracks the projector.
+    const film=p.projection
+    const dx=film.x-p.x,dy=film.y-p.seat-.696*p.size,dz=film.z-p.z
+    const squared=dx*dx+dy*dy+dz*dz
+    const power=.676*film.power/(1+.063*squared)/Math.sqrt(Math.max(.01,squared))
+    x=dx*power
+    y=dy*power
+    z=dz*power
+  } else if(Math.abs(p.x)<8.7&&Math.abs(p.z)<65) {
     const dx=Math.sign(p.x)*8.19-p.x
     const light=.114+.748*(p.night??0)**2
     for(const door of doors[p.x>0?1:0]) {

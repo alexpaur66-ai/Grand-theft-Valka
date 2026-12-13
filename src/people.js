@@ -6,25 +6,26 @@ import { dress } from './citizens/profiles.js'
 import { prepareWardrobe } from './citizens/figure.js'
 import { instantPhoto } from './citizens/print.js'
 import { lookAt } from './citizens/passing.js'
+import { counter, gallery, welcome } from './citizens/encounter-script.js'
 
 const { PI, abs, sin, max }=Math
 const { smoothstep }=MathUtils
 
-// The street narrows at the two parasols. Separate entering and returning
-// paths still fit between the bentwood chairs and the cast iron bollards.
-function occupied(z) {
-  let amount=0
+// The street narrows at two parasols and two shop entrances. Reserve
+// clearance for the clerk and the attendant's short trip to the gallery.
+function occupied(x,z) {
+  if(x<0)return 1-smoothstep(abs(z-counter.z),1.29,3.951)
+  let amount=1-smoothstep(max(0,welcome.z-z,z-gallery.z),1.31,3.98)
   for(const table of terraces)amount=max(amount,1-smoothstep(abs(z-table),1.31,3.98))
   return amount
 }
 function bounds(p) {
-  return abs(p.x)>5.779&&abs(p.x)<7.106-(p.x>0?.666*occupied(p.z):0)
+  return abs(p.x)>5.779&&abs(p.x)<7.106-.666*occupied(p.x,p.z)
 }
 function bend(p) {
-  if(p.x<0)return
-  const factor=.281+.381*smoothstep(p.x,6.124,7.049)
-  const slope=(occupied(p.z+.01)-occupied(p.z-.01))/.02
-  p.x-=factor*occupied(p.z)
+  const factor=Math.sign(p.x)*(.281+.381*smoothstep(abs(p.x),6.124,7.049))
+  const slope=(occupied(p.x,p.z+.01)-occupied(p.x,p.z-.01))/.02
+  p.x-=factor*occupied(p.x,p.z)
   p.heading-=Math.atan(factor*slope)
 }
 
@@ -71,22 +72,35 @@ export function buildPeople(scene) {
  *
  * All controls are sampled afresh per frame. Use 0..1 for gaze attention,
  * print extension, and camera raise. Pass hidden:true to omit this actor.
- * Use umbrella:true on a waiting, talking or sightseeing actor.
+ * Use umbrella:true on a waiting, talking or sightseeing actor. The
+ * encounter timeline can override x, z, heading, gaze target and gait.
  */
 export function buildCitizen(scene,options={}) {
   const p=dress({x:0,z:0,style:2,action:'wait',...options})
   if(p.action==='print')p.handheld=instantPhoto(scene,options)
+  const {x,z,heading}=p
   const handsFree=['wait','talk','view'].includes(p.action)&&p.bag!=='tote'
   const players=[p]
   const render=createCast(scene,players)
   return function update(time,player,camera,quality,pose={}) {
     p.hidden=pose.hidden
+    p.x=pose.x??x
+    p.z=pose.z??z
+    p.heading=pose.heading??heading
+    p.walk=pose.walk??0
+    p.beat=pose.beat??0
+    p.step=pose.step??0
+    p.close=pose.close??0
+    p.nod=pose.nod??0
+    p.hold=pose.hold
+    p.receive=pose.receive
+    p.printCount=pose.printCount??options.printCount
     p.night=pose.night??options.night
     p.umbrella=handsFree&&(pose.umbrella??options.umbrella)
     p.extend=pose.extend??options.extend
     p.hidePrint=pose.hidePrint??options.hidePrint
     p.raise=pose.raise??options.raise
-    lookAt(p,player,camera?.position.y??1.74,pose.attention??options.attention)
+    lookAt(p,pose.lookAt??player,pose.lookAt?.y??camera?.position.y??1.74,pose.attention??options.attention)
     render(players,time,player,camera,quality)
   }
 }

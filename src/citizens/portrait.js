@@ -149,14 +149,17 @@ function smile(g,p,f) {
   }
 }
 
-function spectacles(g,f) {
+function spectacles(g,p,f) {
+  const corner=t=>Math.sign(t)*abs(t)**(p.age?.915:.696)
   for(const s of [-1,1]) {
     const loop=[]
     for(let i=0;i<=28;i++) {
-      const a=i*tau/28,x=f.midX+22.34*sin(a)
-      loop.push([s*x*.001,-.004+.0189*cos(a),.108-.00029*x,.00123])
+      const a=i*tau/28,x=f.midX+22.34*corner(sin(a))
+      const y=-.004+(p.age?.0186:.0167)*corner(cos(a))+.0015*sin(a)
+      loop.push([s*x*.001,y,.108-.00029*x,.00102+.00027*cos(a)])
     }
-    g.cord(head,0x56352a,loop,.0012,5)
+    g.cord(head,p.age?0x684930:0x73503b,loop,.0012,5)
+    g.cord(head,0xc0ad8e,loop.slice(2,5).map(([x,y,z])=>[x,y,z+.0008]),.0007,4)
     g.cord(head,0x845d39,[[.053*s,.004,.094],[.06*s,.004,.088],[.0746*s,.005,.042],[.076*s,.004,-.007],[.0765*s,-.008,-.021]],.00129,5)
     g.oval(head,0xd3aa6b,s*.055,.004,.093,.0032,.0014,.0032,6,4)
   }
@@ -296,7 +299,7 @@ export function portrait(g,p,high) {
     eyes(g,p,f)
     smile(g,p,f)
     if(p.whiskers)whiskers(g,p,f)
-    if(p.glasses)spectacles(g,f)
+    if(p.glasses)spectacles(g,p,f)
   } else {
     g.loft(head,skin,[[-.108,.033,.059,.03,.67],[-.074,.061,.073,.018],
       [-.014,.074,.092],[.038,.075,.094],[.09,.056,.071]],10)

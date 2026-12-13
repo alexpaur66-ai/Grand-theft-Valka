@@ -29,6 +29,28 @@ export function coverage(p,eye,player) {
   return min(smoothstep(d,.682,1.193),smoothstep(clearance,.319+.46*u,.655+.59*u))
 }
 
+// Preserve a clear look at an active handoff or a newly framed series
+// without interrupting the pedestrian simulation behind the camera.
+export function sightline(eye,forward,focus) {
+  if(!focus)return
+  const dx=focus.x-eye.x,dz=focus.z-eye.z
+  const d=hypot(dx,dz)
+  if(d<.16||d>5.3)return
+  const x=dx/d,z=dz/d
+  const weight=smoothstep(forward.x*x+forward.z*z,.304,.726)*(1-smoothstep(d,3.456,5.3))
+  if(weight<.003)return
+  return {x,z,d,weight,radius:focus.radius??.522}
+}
+
+export function throughCrowd(p,eye,line) {
+  const x=p.x-eye.x,z=p.z-eye.z
+  const along=x*line.x+z*line.z
+  if(along<0||along>line.d)return 1
+  const side=Math.abs(x*line.z-z*line.x)
+  const span=.383+line.radius*along/line.d+min(.357,.322*along)
+  return 1-line.weight*(1-smoothstep(side,span,span+.277))
+}
+
 function contacts(scene,capacity) {
   const pixels=new Uint8Array(32*32*4)
   for(let i=0;i<1024;i++) {
@@ -77,7 +99,7 @@ export function createCast(scene,roster) {
   const shadow=contacts(scene,roster.length)
   const eye=new Vector3(), bounds=new Sphere(new Vector3(),1.24)
   const reach=new Sphere(bounds.center,8)
-  const clip=new Matrix4(), frustum=new Frustum()
+  const clip=new Matrix4(), frustum=new Frustum(),forward=new Vector3()
   return function render(visible,time,player,camera,quality='high') {
     batch.begin()
     shadow.begin()
@@ -86,6 +108,12 @@ export function createCast(scene,roster) {
       eye.setFromMatrixPosition(camera.matrixWorld)
       frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     } else eye.set(player.x,1.74,player.z)
+    let line
+    const focus=scene.parent?.userData.encounterFocus
+    if(camera&&focus) {
+      forward.setFromMatrixColumn(camera.matrixWorld,2).negate()
+      line=sightline(eye,forward,focus)
+    }
     const sight=quality==='low'?65:quality==='medium'?78:92
     const lens=camera?clamp(60/camera.fov,.76,1.62):1
     const near=quality==='low'?2.35:quality==='medium'?3.19:4.15
@@ -104,15 +132,23 @@ export function createCast(scene,roster) {
       const shadeOnly=!inFrame&&d2>22*22
       if(shadeOnly&&(d2>shadowLimit**2||!frustum.intersectsSphere(reach)))continue
       const d=sqrt(d2)
-      const opacity=coverage(p,eye,player)*(1-smoothstep(d,sight-9,sight))
+      const clear=line&&p.route&&d<6?throughCrowd(p,eye,line):1
+      const opacity=clear*coverage(p,eye,player)*(1-smoothstep(d,sight-9,sight))
       if(opacity<.003)continue
-      const lod=!inFrame?1:d<near*lens?3:d<full*lens?2:d<32?1:0
+      let lod=!inFrame?1:d<near*lens?3:d<full*lens?2:d<32?1:0
+      // Save the close facial rig for reaction shots. From behind the
+      // seated audience the same hair and clothing silhouettes suffice.
+      if(p.audience&&lod===3) {
+        const facing=(eye.x-p.x)*Math.sin(p.heading)+(eye.z-p.z)*Math.cos(p.heading)
+        if(facing<-.29*d)lod=2
+      }
       const joints=rig.solve(p,time,lod===3)
       const shade=opacity*(1-smoothstep(d,shadowLimit-11,shadowLimit))
       batch.write(p,joints,opacity,shade)
       if(shadeOnly)continue
       if(p.handheld&&!p.hidePrint&&opacity>.48&&lod>1) {
         p.handheld.visible=true
+        p.handheld.userData.setCount(p.printCount===3?3:1)
         p.handheld.matrix.copy(joints[prop])
         p.handheld.matrixWorldNeedsUpdate=true
       }

@@ -200,9 +200,22 @@ function arm(g,p,high,j,s) {
     return
   }
   g.loft(h,skin,[
-    [-.091,.021,.038,.002,.82],[-.076,.023,.041,.003],
-    [-.044,.027,.043,.005],[-.009,.026,.032,0,.84],[.026,.03,.034,0,.54]
-  ],11)
+    [-.091,.016,.034,.002,.67],[-.086,.021,.039,.002,.86],
+    [-.073,.023,.041,.003],[-.061,.024,.042,.005],
+    [-.044,.027,.04,.005],[-.029,.026,.037,.003],
+    [-.009,.024,.031,0,.87],[.009,.026,.032,0,.74],[.026,.03,.034,0,.54]
+  ],14,{shape:(q,a,i,v)=>{
+    const pad=max(0,-s*sin(a)),fold=sin(PI*v)
+    q[0]-=s*.0027*pad*fold*cos(4*a)
+    q[3]=[q[3],q[3]*(1-.155*pad*fold),q[3]*(1-.135*pad*fold)]
+  }})
+  // Flesh at the thumb base and the two shallow palm creases are visible
+  // on the reverse grip of a print at arm's length.
+  g.oval(h,skin,-s*.019,-.046,.026,.013,.027,.016,9,6)
+  g.cord(h,skin,[[-s*.027,-.03,.014],[-s*.03,-.044,.009],
+    [-s*.026,-.058,.01],[-s*.021,-.066,.018]],.00087,4,{gain:.607})
+  g.cord(h,skin,[[-s*.022,-.072,-.02],[-s*.026,-.068,-.006],
+    [-s*.025,-.07,.006],[-s*.022,-.074,.022]],.00081,4,{gain:.647})
   const lengths=[.049,.063,.071,.061]
   for(let f=0;f<4;f++) {
     const z=(f-1.5)*.019,d=lengths[f]
@@ -212,8 +225,10 @@ function arm(g,p,high,j,s) {
       [-.022*s,-.083-d,z+.001,.005,1,1]
     ],.009,6,{blend:fingers[s>0?1:0]})
   }
-  g.cord(h,skin,[[-s*.003,-.03,.029,.017],[-s*.018,-.053,.042,.014],
-    [-s*.029,-.076,.041,.011],[-s*.038,-.092,.028,.008]],.012,8)
+  g.cord(h,skin,[[-s*.003,-.03,.029,.017,.84],[-s*.018,-.053,.042,.014,1.08],
+    [-s*.026,-.068,.044,.0117,.87],[-s*.03,-.078,.04,.011,1.03],
+    [-s*.038,-.092,.028,.009,1.05],[-s*.039,-.096,.026,.004,.91]],.012,8)
+  g.oval(h,skin,-s*.043,-.088,.036,.0043,.0075,.0056,7,5,{gain:1.27})
 }
 
 // The whole hem moves as a single piece of cloth. Each side is carried by
@@ -330,8 +345,56 @@ function silhouette(g,p,far) {
   }
 }
 
+function uniform(g,kind,high) {
+  if(kind==='cafe') {
+    // Traditional starched half-apron. A narrow woven band follows the
+    // lower edge, with the same pleat weights as the skirt underneath.
+    const porcelain=0xf5ebca
+    const rows=[
+      [-.283,.166,.208],[-.273,.166,.208],[-.269,.166,.207],
+      [-.261,.165,.206],[-.258,.165,.205],[-.157,.159,.193],
+      [-.087,.156,.188],[-.046,.151,.185],[.009,.143,.169],
+      [.063,.139,.149],[.137,.132,.135]
+    ]
+    g.panel(body,porcelain,high?18:8,rows.length-1,(u,v,j,i)=>{
+      const [y,w,d]=rows[i],x=w*(2*u-1),fold=sin(u*28+.75*v)
+      const z=d*sqrt(1-.39*(2*u-1)**2)+.005*fold
+      const shade=.91+.105*fold
+      const q=[x,y+.004*cos(6*u),z,i===1||i===3?[.448,.167,.11]:shade]
+      if(y<-.03)pleat(q)
+      return q
+    },{tile:wool})
+    g.loft(body,porcelain,[
+      [.109,.159,.142,.004,.719],[.121,.158,.147,.004],
+      [.146,.155,.143,.003],[.15,.152,.14,.003,.84]
+    ],high?20:10,{tile:wool})
+    if(!high)return
+    for(const s of sizes) {
+      g.oval(body,porcelain,s*.038,.122,-.153,.049,.024,.021,8,5)
+      g.cord(body,porcelain,[[s*.023,.122,-.167],[s*.06,.047,-.174],
+        [s*.054,-.032,-.179]],.011,5)
+    }
+    // Small enamel cup on the lapel.
+    g.oval(body,brass,-.096,.339,.126,.024,.024,.009,12,5)
+    g.oval(body,0x56372b,-.096,.339,.131,.021,.021,.007,12,5)
+    g.oval(body,porcelain,-.097,.338,.138,.011,.0062,.0027,9,5)
+    g.cord(body,porcelain,[[-.109,.331,.138],[-.084,.331,.138]],.0015,4)
+    for(const x of [-.099,-.094])g.cord(body,porcelain,[[x,.344,.138],
+      [x+.0016,.348,.138],[x,.352,.138]],.0009,4)
+  } else if(high) {
+    // A brass miniature camera, pencil, and a silver fountain pen.
+    g.box(body,brass,-.098,.361,.129,.052,.033,.011)
+    g.box(body,0x251d1a,-.098,.359,.135,.048,.024,.004)
+    g.oval(body,brass,-.098,.359,.137,.012,.012,.004,10,5)
+    g.oval(body,0x252326,-.098,.359,.139,.008,.008,.004,9,5)
+    g.cord(body,0xbaa17f,[[.089,.361,.124],[.091,.39,.118]],.0048,6)
+    g.cord(body,0x955940,[[.106,.355,.118],[.109,.38,.115]],.0033,5)
+  }
+}
+
 function accessories(g,kind,high) {
-  if(kind==='photo') {
+  if(kind==='studio'||kind==='cafe')uniform(g,kind,high)
+  else if(kind==='photo') {
     const metal=0x928777, black=0x241e1b
     g.box(prop,black,0,0,0,.169,.093,.071)
     g.box(prop,metal,0,.042,.001,.174,.022,.076)
@@ -456,8 +519,8 @@ export function costume(p,level) {
   return geo
 }
 export function equipment(p,level) {
-  const kind=p.action==='guidebook'||p.action==='photo'?p.action:p.bag
-  if(!kind||kind==='none'||level<2)return
+  const kind=p.uniform??(p.action==='guidebook'||p.action==='photo'?p.action:p.bag)
+  if(!kind||kind==='none'||level<2||kind==='studio'&&level<3)return
   const key=kind+level
   if(cache.has(key))return cache.get(key)
   const g=new Tailor()

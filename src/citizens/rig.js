@@ -77,31 +77,36 @@ export function createRig() {
   }
   function solve(p,time,detail=true) {
     const {size=1,build=1,phase=0,beat=0,heading=0,side=1,group=0}=p
-    const walking=!!p.path
+    const walk=p.path?1:clamp(p.walk??0,0,1)
     const seated=p.action==='sit'
-    const talking=seated||p.action==='talk'
+    const watching=seated&&p.audience
+    const talking=(seated&&!watching)||p.action==='talk'
     const camera=p.action==='photo', reading=p.action==='guidebook', printing=p.action==='print'
     const umbrella=p.umbrella?(p.lane===-1?1:talking?-side:-1):0
     const tick=time+phase*17, beatAngle=beat*tau
-    const swing=walking?cos(beatAngle-.14):.034*sin(tick)
+    const swing=walk*cos(beatAngle-.14)+(1-walk)*.034*sin(tick)
     const breath=.003*sin(1.81*tick)
-    const lean=walking?.019*sin(beatAngle):.016*sin(.68*tick)
+    const lean=walk*.019*sin(beatAngle)+(1-walk)*.016*sin(.68*tick)
     const turn=talking ? sin(time*1.41+group)*side : 0
     const gesture=smoothstep(turn,-.25,.78)*(.76+.24*cos(time*6+phase))
     const looking=clamp(p.raise??smoothstep(sin(tick*.626),-.31,.14),0,1)
     const extend=printing?clamp(p.extend??0,0,1):0
+    const hold=printing&&p.hidePrint?clamp(p.hold??1,0,1):1
+    const advance=printing?clamp(p.step??0,0,1):0
     pose(root,null,p.x,p.y,p.z,0,heading)
     root.scale(scale.set(size*build,size,size))
     let height=seated ? (p.seat-p.y)/size+.092 :
-      walking ? .912-.023*cos(2*beatAngle-.28) : .93+breath
+      walk*(.912-.023*cos(2*beatAngle-.28))+(1-walk)*(.93+breath)
     for(let k=0;k<2;k++) {
       const s=k*2-1, foot=feet[k]
-      if(walking)footfall(p,beat,s,foot)
-      else {
-        foot.hipZ=0
-        foot.y=sole
-        foot.z=seated?.421+.057*s:.069*s
-        foot.pitch=0
+      if(walk>0)footfall(p,beat,s,foot)
+      if(walk<1) {
+        const height=sole+(s===-1?.026*sin(advance*PI):0)
+        const stance=seated?.421+.057*s:(.069-.103*advance)*s
+        foot.hipZ=walk?foot.hipZ*walk:0
+        foot.y=walk?foot.y*walk+(1-walk)*height:height
+        foot.z=walk?foot.z*walk+(1-walk)*stance:stance
+        foot.pitch=walk?foot.pitch*walk:0
       }
       // A tiny adjustment to the hips near full extension prevents the
       // lower leg from separating from a planted ankle on a long stride.
@@ -109,11 +114,14 @@ export function createRig() {
     }
     const spine=joints[body]
     pose(joints[pelvis],root,lean*.41,height,0,0,-.091*swing)
-    pose(spine,root,lean,height+breath,0,seated?.137:.055+.066*extend,.115*swing+.07*turn+.121*extend,-lean*1.57)
+    pose(spine,root,lean,height+breath,0,watching?-.032:seated?.137:.055+.066*extend,.115*swing+.07*turn+.121*extend,-lean*1.57)
     let glance=p.lane ? -.653*p.lane*smoothstep(sin(.751*time+group),-.42,.56) :
       .184*sin(.662*tick)+.057*sin(1.93*tick)
     let tilt=.031*sin(tick*2.7)-.061
-    if(talking) {
+    if(watching) {
+      glance=.049*sin(.82*tick)+.031*sin(1.43*tick)
+      tilt=-.256+.026*sin(.94*tick)
+    } else if(talking) {
       glance=-.117*side+.097*sin(.851*tick)
       tilt+=.077*sin(4*tick)*(1-gesture)
     } else if(reading) {
@@ -134,7 +142,7 @@ export function createRig() {
       glance+=weight*(clamp(p.lookYaw??0,-1.06,1.06)-glance-.121*extend)
       tilt+=weight*(clamp(p.lookPitch??0,-.412,.582)-tilt-.055-.066*extend)
     }
-    pose(joints[head],spine,0,.66,.028,tilt,glance-.105*swing,-.025*sin(1.84*tick))
+    pose(joints[head],spine,0,.66,.028,tilt+(p.nod??0),glance-.105*swing,-.025*sin(1.84*tick))
     if(detail) {
       const period=3.12+phase*2.9
       const t=(tick%period)/.165
@@ -143,10 +151,13 @@ export function createRig() {
       const speech=talking?gesture*(.041+.029*sin(20*tick)):.001
       pose(joints[jaw],joints[head],0,speech*.037,0,speech)
     }
-    const propY=printing?.263+.167*extend:camera?.314+.325*looking:.305-.053*looking
-    const propZ=printing?.305+.309*extend:camera?.386-.183*looking:.343
-    const propX=-.092+.055*extend
-    const paperPitch=-.705+.227*extend
+    // At arm's length the worker brings the photograph up to eye level
+    // and draws the elbow back, keeping the image in view by the door.
+    const close=p.close??0
+    const propY=printing?.263+.167*extend+.214*close:camera?.314+.325*looking:.305-.053*looking
+    const propZ=printing?.305+(.309-.302*close)*extend:camera?.386-.183*looking:.343
+    const propX=-.092+.055*extend-.164*close
+    const paperPitch=-.705+.227*extend-.543*(p.receive??0)+.084*close
     const paperYaw=-.215-.255*extend
     if(printing)pose(joints[prop],spine,propX,propY,propZ,paperPitch,paperYaw)
     if(camera||reading)pose(joints[prop],spine,0,propY,propZ,camera?.064*(1-looking):-.67)
@@ -175,11 +186,27 @@ export function createRig() {
         // The palm lies behind the print. The thumb curls around the
         // lower-left margin, with the fingertips supporting the back.
         const dz=-.039*sin(paperPitch)-.028*cos(paperPitch)
-        grip(i,s,propX-.149*cos(paperYaw)+dz*sin(paperYaw),
-          propY-.039*cos(paperPitch)+.028*sin(paperPitch),
-          propZ+dz*cos(paperYaw)+.149*sin(paperYaw),PI/2+paperPitch,PI/2,paperYaw)
-      }
-      else if(seated) {
+        const x=propX-.149*cos(paperYaw)+dz*sin(paperYaw)
+        const y=propY-.039*cos(paperPitch)+.028*sin(paperPitch)
+        const z=propZ+dz*cos(paperYaw)+.149*sin(paperYaw)
+        grip(i,s,x*hold-.243*(1-hold),y*hold-.092*(1-hold),
+          z*hold+.047*(1-hold),(PI/2+paperPitch)*hold,PI/2*hold,paperYaw*hold)
+      } else if(printing) {
+        // At rest a second hand steadies the extra negatives. The wrist
+        // opens out of the way as the right hand offers them to the player.
+        const support=p.hidePrint?0:(1-smoothstep(extend,.014,.305))*(1-(p.receive??0))
+        const corner=p.printCount===3?.192:.148
+        const rise=-.03*sin(paperPitch)-.023*cos(paperPitch)
+        const x=propX+corner*cos(paperYaw)+rise*sin(paperYaw)
+        const y=propY-.03*cos(paperPitch)+.023*sin(paperPitch)
+        const z=propZ+rise*cos(paperYaw)-corner*sin(paperYaw)
+        const loose=1-support
+        grip(i,s,x*support+.242*loose,y*support-.089*loose,
+          z*support+(.038+.076*walk)*loose,(PI/2+paperPitch)*support,
+          -PI/2*support,paperYaw*support)
+      } else if(watching) {
+        grip(i,s,s*.115,.142+.019*s,.258+.018*sin(.652*tick),-1.189,s*.109,-s*.434)
+      } else if(seated) {
         const rise=s===side?.12*gesture:0
         grip(i,s,s*.141,.242+rise,.291-rise*.37,-1.46-3.1*rise,s*.166)
       } else {
