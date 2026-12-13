@@ -1,0 +1,52 @@
+PRAGUE DRIVE    /    GRAND THEFT VALKA
+First edition   /    Malá Strana, 1974
+
+1   Extract the ZIP. Keep the files together in the extracted folder.
+2   Open Prague-Drive.html in a current desktop browser with WebGL 2 and
+    hardware acceleration enabled. Use a keyboard and mouse.
+3   Select Story drive and press Enter. For music on the title screen,
+    press V. Use Q to cycle graphics settings.
+
+FIRST DRIVE
+
+Hold W. Tap D once when the turn cue lights up. Keep holding W through
+both right turns, tapping D for each one. Turn assist can wait for traffic.
+Release W and brake with S inside the gold ring at the quay.
+
+Q goes straight to Fotografie with one roll. E adds a stop at Kampa.
+Press E at the second box, then drive back to Fotografie. Stop, press E
+to leave the car and walk to the green door. E picks up the prints.
+
+You now have 30 seconds. Let the tram pass. Cross the street, then sprint
+with Shift + W along the curb past the café tables. Press E at the café.
+
+M opens the map. P pauses and gives you all six ways to play. Try River
+Duel for a race against Irena or Photo story for a show at the bandstand.
+C changes camera. T changes weather. V switches the car radio on and N
+selects the next song. H opens photo mode. X recovers the car.
+See Drivers-Guide.pdf for the map, keyboard reference and photo tips.
+
+KEEP YOUR PROGRESS
+
+Before moving the HTML file or switching browsers, press P, open Saves
+and choose Export save. Use Load file in the new copy. Your JSON includes
+your album and slides. Custom dashboard portraits stay in your browser.
+When browser storage is blocked, export before closing the tab.
+
+TROUBLESHOOTING
+
+If play is uneven, press Q on the title screen for Low graphics or turn
+on adaptive resolution in P, Options. If sound is missing, click inside
+the game, check your browser tab's mute setting and open P, Audio.
+
+If your browser blocks local HTML and you have Python 3, open a terminal
+in this extracted game folder and start a loopback-only server.
+
+    Windows          py -m http.server 8000 --bind 127.0.0.1
+    macOS or Linux   python3 -m http.server 8000 --bind 127.0.0.1
+
+Visit http://127.0.0.1:8000/Prague-Drive.html in your browser.
+Keep the terminal open while you play. Stop the server with Ctrl+C.
+
+No internet connection, account or external assets are needed to play.
+Third-party code and font licenses are in THIRD-PARTY-NOTICES.txt.

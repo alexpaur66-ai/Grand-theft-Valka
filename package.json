@@ -1,14 +1,15 @@
 {
   "name": "grand-theft-valka",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "offline": "node scripts/standalone.mjs"
+    "offline": "node scripts/standalone.mjs",
+    "package": "npm run build && npm run offline && python3 scripts/edition/package_game.py"
   },
   "dependencies": {
     "@fontsource/barlow": "5.3.1",
