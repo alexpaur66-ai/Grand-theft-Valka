@@ -5,7 +5,7 @@ export function paper(width,height=width) {
   const page=document.createElement('canvas')
   page.width=width
   page.height=height
-  return page.getContext('2d')
+  return page.getContext('2d',{willReadFrequently:true})
 }
 
 export function printMap(p, repeat=false) {
@@ -54,24 +54,36 @@ export function type(p,text,x,y,size,color,width,font='bold sans-serif') {
   p.fillText(text,x,y,width)
 }
 
-// Several grain scales, blended in the existing pigment. Expanding small
-// sheets with the canvas sampler keeps startup cheaper than painting pixels.
+// Crop the same sheet at different scales. This avoids allocating and
+// uploading a new grain field for every little label and every paint layer.
+let pigment
+function grainSheet() {
+  const size=736, noise=paper(size)
+  const rand=pavingRandom(19217)
+  const image=noise.createImageData(size,size)
+  const rgb=image.data
+  for(let i=0;i<rgb.length;i+=4) {
+    rgb[i]=rgb[i+1]=rgb[i+2]=rand()*255
+    rgb[i+3]=255
+  }
+  noise.putImageData(image,0,0)
+  return noise.canvas
+}
+
 export function patina(p,w,h,seed,layers) {
   const rand=pavingRandom(seed)
+  pigment??=grainSheet()
   p.save()
   p.globalCompositeOperation='overlay'
-  for (const [density,opacity] of layers) {
+  for(const [density,opacity] of layers) {
     const n=Math.max(2,Math.round(density*h/w))
-    const noise=paper(density,n)
-    const image=noise.createImageData(density,n)
-    const rgb=image.data
-    for(let i=0;i<rgb.length;i+=4) {
-      rgb[i]=rgb[i+1]=rgb[i+2]=rand()*255
-      rgb[i+3]=255
-    }
-    noise.putImageData(image,0,0)
+    const x=Math.floor(rand()*(pigment.width-density)), y=Math.floor(rand()*(pigment.height-n))
     p.globalAlpha=opacity
-    p.drawImage(noise.canvas,0,0,w,h)
+    p.drawImage(pigment,x,y,density,n,0,0,w,h)
   }
   p.restore()
+}
+
+export function finishPainting() {
+  pigment=null
 }

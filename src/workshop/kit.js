@@ -9,7 +9,7 @@ class Batch {
   index = []
 
   point(tint, p, u, v, strength) {
-    this.xyz.push(...p)
+    this.xyz.push(p[0],p[1],p[2])
     this.uv.push(u,v)
     this.rgb.push(tint.r*strength,tint.g*strength,tint.b*strength)
   }
@@ -88,6 +88,11 @@ class Frame {
     const uv = this.kit.tiles[id]
     this.face(tint,x,y,z,w,h,glow?'window':'labels',uv,glow||.89,glow||1)
   }
+  section(id,index,count,x,y,z,w,h,glow=0) {
+    const [u,v,s,t]=this.kit.tiles[id], step=(s-u)/count
+    this.face(0xffffff,x,y,z,w,h,glow?'window':'labels',
+      [u+step*index,v,u+step*(index+1),t],glow||.89,glow||1)
+  }
   dial(id,x,y,z,r,glow=0,n=24) {
     const [u,v,s,t]=this.kit.tiles[id]
     const g=this.kit.batches[glow?'window':'labels']
@@ -109,7 +114,13 @@ class Frame {
     const c=this.color(tint)
     for (const face of faces) {
       const light = face===top ? 1.07 : face===bottom ? .67 : 1
-      g.quad(c,face.map(i=>points[i]),full,light*(face===top ? 1 : base),light)
+      const vertices=face.map(i=>points[i])
+      const [x,y,z]=vertices[0], u=(x+.74*z)*.81, v=(y+.73*z)*.81
+      const length=([a,b,c])=>Math.hypot(a-x,b-y,c-z)*.81
+      // Only vertical faces darken toward the floor. A gradient on a shallow
+      // underside can extrapolate past black at grazing MSAA samples.
+      g.quad(c,vertices,[u,v,u+length(vertices[1]),v+length(vertices[3])],
+        light*(face===top || face===bottom ? 1 : base),light)
     }
   }
   box(tint,x,y,z,w,h,d,material='solid',base=.83) {
@@ -131,8 +142,8 @@ class Frame {
     for(let i=0;i<n;i++) {
       const t=2*Math.PI*i/n
       p.copy(u).multiplyScalar(Math.cos(t)).addScaledVector(v,Math.sin(t))
-      const q = a.clone().addScaledVector(p,r).toArray()
-      const s = b.clone().addScaledVector(p,r2).toArray()
+      const q = [a.x+r*p.x,a.y+r*p.y,a.z+r*p.z]
+      const s = [b.x+r2*p.x,b.y+r2*p.y,b.z+r2*p.z]
       const k=f+2*i, l=f+2*((i+1)%n)
       g.point(c,q,i/n,0,.94)
       g.point(c,s,i/n,1,1)

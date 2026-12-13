@@ -3,6 +3,7 @@ import { fittings } from './workshop/kit.js'
 import { finishes } from './workshop/finishes.js'
 import { buildHall } from './workshop/hall.js'
 import { storeRoom } from './workshop/equipment.js'
+import { serviceDetails } from './workshop/service.js'
 import { reception } from './workshop/office.js'
 import { machines } from './workshop/machinery.js'
 import { lightField, lightSurfaces } from './workshop/light-field.js'
@@ -14,6 +15,9 @@ function practicals(scene, group) {
   sun.target.position.set(0,.52,0)
   sun.castShadow=true
   sun.shadow.mapSize.set(2048,2048)
+  // The car, lights and room stay still while the inspection camera moves.
+  sun.shadow.autoUpdate=false
+  sun.shadow.needsUpdate=true
   Object.assign(sun.shadow.camera,{left:-16,right:16,top:12,bottom:-11,near:1,far:62})
   sun.shadow.bias=-.00019
   sun.shadow.normalBias=.018
@@ -29,6 +33,7 @@ function practicals(scene, group) {
 }
 
 function reflections(scene, group, {mesh,uniforms}) {
+  const {shadow}=scene.userData.workshopSun
   const mirror=new T.PerspectiveCamera()
   const view=new T.Vector3(), up=new T.Vector3(0,1,0)
   let probe, target, previousCar
@@ -46,7 +51,7 @@ function reflections(scene, group, {mesh,uniforms}) {
     const excluded=scene.children.filter(o=>o!==group&&o.visible&&!o.isLight)
     try {
       for(const o of excluded) o.visible=false
-      renderer.shadowMap.needsUpdate=true
+      renderer.shadowMap.needsUpdate=shadow.needsUpdate=true
       camera.update(renderer,scene)
     } finally {
       for(const o of excluded) o.visible=true
@@ -62,6 +67,7 @@ function reflections(scene, group, {mesh,uniforms}) {
     const saved=renderer.getRenderTarget()
     const face=renderer.getActiveCubeFace(), mip=renderer.getActiveMipmapLevel()
     const {autoUpdate,needsUpdate}=renderer.shadowMap
+    const refreshShadow=shadow.needsUpdate || !probe || coupe!==previousCar
     const xr=renderer.xr.enabled, clear=renderer.autoClear
     const floorVisible=mesh.visible
     try {
@@ -75,7 +81,6 @@ function reflections(scene, group, {mesh,uniforms}) {
       if(!probe) {
         uniforms.reflectReady.value=0
         capture(renderer,settings)
-        renderer.shadowMap.needsUpdate=true
       }
       if(coupe && coupe!==previousCar) {
         coupe.setStudio(probe.texture)
@@ -98,6 +103,7 @@ function reflections(scene, group, {mesh,uniforms}) {
       mirror.updateMatrixWorld()
       uniforms.reflectionVP.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
       mesh.visible=false
+      renderer.shadowMap.needsUpdate=shadow.needsUpdate=refreshShadow
       renderer.setRenderTarget(target)
       renderer.render(scene,mirror)
     } finally {
@@ -105,6 +111,8 @@ function reflections(scene, group, {mesh,uniforms}) {
       renderer.setRenderTarget(saved,face,mip)
       renderer.shadowMap.autoUpdate=autoUpdate
       renderer.shadowMap.needsUpdate=needsUpdate
+      // The mirror uses a simpler GT. Cache only the main view's full shadow.
+      shadow.needsUpdate=refreshShadow
       renderer.xr.enabled=xr
       renderer.autoClear=clear
     }
@@ -125,6 +133,7 @@ export function buildWorkshop(scene) {
   storeRoom(walls)
   office.position.set(...reception(walls.east))
   machines(world,walls)
+  serviceDetails(walls)
   world.finish(group)
   lightSurfaces(group,lightField())
   return reflections(scene,group,floor)

@@ -6,13 +6,13 @@ const ochre=0xb88e3e
 function glazing(w,x,bottom,top,width,warm) {
   const h=top-bottom, y=(bottom+top)/2
   const sill=warm?.19:.116
-  w.print(warm?'sun':'sky',x,y,-.09,width,h,0xffffff,warm?2.45:1.04)
+  w.section(warm?'sun':'sky',(x+9)/6,4,x,y,-.09,width,h,warm?1.93:1.14)
   for(const s of [-1,1]) {
     w.box(iron,x+s*(width*.5-.043),y,.017,.106,h,.215,'cast')
     w.box(trim,x,y+s*(h*.5-.045),.024,width,.105,.212,'cast')
   }
   for(let i=1;i<8;i++) {
-    const strong=warm&&x===3 ? (i===1||i===7) : i===4
+    const strong=i===4 && !(warm && x===3)
     w.box(iron,x+width*(i/8-.5),y,.028,strong?.102:.034,h,
       strong?.157:.046,strong?'cast':'solid')
   }
@@ -75,8 +75,8 @@ function shutters(north) {
   }
   for(let j=0;j<4;j++) {
     const x=2.022*(j-1.5)
-    w.print('door',x,2.31,.02,2.019,4.57)
-    w.print('sky',x,3.47,.038,1.888,.974,0xffe6bd,.89)
+    w.section('door',j,4,x,2.31,.02,2.019,4.57)
+    w.section('sky',j,4,x,3.47,.038,1.888,.974,.769)
     for(const s of [-1,1]) {
       w.box(0x364844,x+s*.982,2.31,.063,.078,4.56,.083,'metal')
       w.box(0x303936,x,3.47+s*.49,.067,1.91,.083,.107,'metal')
@@ -84,6 +84,10 @@ function shutters(north) {
     }
     w.box(flange,x,.11,.08,1.96,.21,.115,'metal')
     w.box(iron,x,3.47,.094,1.926,.053,.077,'metal')
+    for(const y of [.425,2.44]) {
+      w.box(0x282f2a,x-.895,y,.158,.318,.074,.059,'metal')
+      w.box(0x737464,x-.834,y,.191,.051,.172,.051,'metal')
+    }
     const a=j%2===0?.91:-.91
     w.beam(0x526159,[x-a,.252,.117],[x+a,2.91,.117],.139,.091,'metal')
     w.box(0x897758,x,4.71,.085,.38,.256,.19,'metal')
@@ -94,7 +98,7 @@ function shutters(north) {
     w.pipe(0xa89977,[[side*.19,1.12,.08],[side*.19,1.12,.215],
       [side*.19,1.56,.215],[side*.19,1.56,.08]],.029)
   }
-  w.print('bay',0,4.301,.144,1.94,.571)
+  w.print('bay',0,4.301,.144,1.94,.571,0xffefda,.853)
 }
 
 function roof(w) {

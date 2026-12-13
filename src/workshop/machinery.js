@@ -47,7 +47,7 @@ function lathe(w) {
   handwheel(w,.035,.94,1.512,.198)
   handwheel(w,.437,1.054,1.512,.105)
   handwheel(w,-1.361,1.242,1.248,.135)
-  w.print('manual',0,2.963,.067,2.534,1.216,0xfffdf1,.74)
+  w.print('jobs',0,2.963,.067,2.328,1.238,0xfffdf1,.81)
   w.box(base,0,3.652,.427,2.774,.13,.244)
   w.box(0xf4eece,0,3.568,.423,2.646,.066,.136,'lamp')
   for(const side of [-1,1]) w.box(steel,side*1.1,3.661,.213,.093,.132,.426,'metal')

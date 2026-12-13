@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { printDetails } from './graphics.js'
 import { pavingRandom } from '../paving-materials.js'
-import { paper, printMap, gradient, line, pool, patina, type } from './paint.js'
+import { paper, printMap, gradient, line, pool, patina, type, finishPainting } from './paint.js'
 
 function plaster() {
   const size=768, p=paper(size), r=pavingRandom(183987)
@@ -56,56 +56,100 @@ function skylight(p,w,h,amber) {
   pool(p,w*.61,h*.4,w*.76,h*.53,amber?'#ffeaba':'#cad4d5')
   // An indistinct line of chimney pots and pitched roofs behind old glass.
   for(let row=0;row<2;row++) {
-    p.fillStyle=amber?['#c9ac85','#9a8268'][row]:['#93a2a3','#627580'][row]
+    p.fillStyle=amber?['#ac9486','#71645a'][row]:['#758594','#4f5b62'][row]
     for(let x=-30;x<w;) {
-      const width=72+r()*92, y=h*(.52+.22*row+r()*.115)
+      const width=37+r()*59, y=h*(.507+.21*row+r()*.165)
       p.fillRect(x,y,width,h-y)
       p.beginPath()
       p.moveTo(x,y)
-      p.lineTo(x+width*.28,y-32)
-      p.lineTo(x+width*.64,y-32)
+      p.lineTo(x+width*.28,y-36)
+      p.lineTo(x+width*.64,y-36)
       p.lineTo(x+width,y)
       p.fill()
-      if(r()>.44) p.fillRect(x+32,y-53,15,34)
+      if(r()>.44) p.fillRect(x+width*.45,y-74,7,43)
       x+=width-2
     }
   }
-  if(amber) pool(p,w*.53,h*.24,w*.7,h*.77,'#fff6d8')
+  // Two distant cupolas and chimneys, softened by wired and dusty panes.
+  for(const [x,y,s] of [[288,422,.73],[391,381,.92],[824,449,.62]]) {
+    p.save()
+    p.translate(x,y)
+    p.scale(s,s)
+    p.fillStyle=amber?'#948675':'#748792'
+    p.fillRect(-21,-47,42,119)
+    p.beginPath()
+    p.ellipse(0,-46,25,57,0,Math.PI,2*Math.PI)
+    p.fill()
+    p.fillRect(-7,-131,14,39)
+    p.fillRect(-2,-168,4,43)
+    p.restore()
+  }
+  if(amber) pool(p,w*.53,h*.24,w*.7,h*.77,'#fff0c8')
   for(let i=0;i<180;i++){
     p.fillStyle='rgba(48,45,38,.061)'
     p.fillRect(r()*w,0,r()*4,h*r())
   }
-  for(let j=0;j<6;j++) for(let i=0;i<8;i++){
-    const x=w*i/8,y=h*j/6,d=w/8,e=h/6
-    p.fillStyle=r()>.48?'rgba(73,65,58,.12)':'rgba(244,239,211,.07)'
-    p.fillRect(x,y,d,e)
-    p.fillStyle=gradient(p,x,y,x,y+e,[[0,'rgba(32,27,17,.42)'],[.09,'rgba(65,49,20,0)'],[.85,'rgba(77,42,29,0)'],[1,'rgba(65,46,16,.47)']])
-    p.fillRect(x,y,d,e)
-    p.strokeStyle='rgba(55,41,32,.42)'
-    p.lineWidth=7
-    p.strokeRect(x,y,d,e)
+  for(let j=0;j<6;j++) {
+    const y=h*j/6,d=w/32,e=h/6
+    p.fillStyle=gradient(p,0,y,0,y+e,[[0,'rgba(32,27,17,.42)'],[.09,'rgba(65,49,20,0)'],[.85,'rgba(77,42,29,0)'],[1,'rgba(65,46,16,.47)']])
+    p.fillRect(0,y,w,e)
+    for(let i=0;i<32;i++) {
+      const x=w*i/32
+      p.fillStyle=r()>.53?'rgba(73,65,58,.115)':'rgba(244,239,211,.096)'
+      p.fillRect(x,y,d,e)
+      p.strokeStyle='rgba(55,41,32,.27)'
+      p.lineWidth=2
+      p.strokeRect(x,y,d,e)
+    }
   }
-  patina(p,w,h,1132,[[31,.12],[139,.15],[529,.19]])
+  patina(p,w,h,1132,[[31,.088],[139,.086],[529,.13]])
 }
 
 function shutter(p,w,h) {
-  p.fillStyle=gradient(p,0,0,0,h,[[0,'#25443d'],[.42,'#52706a'],[1,'#294139']])
+  p.fillStyle=gradient(p,0,0,0,h,[[0,'#27494a'],[.47,'#4c7470'],[1,'#334842']])
   p.fillRect(0,0,w,h)
   const r=pavingRandom(852)
-  for(let i=0;i<w;i+=40) {
-    p.fillStyle='#1b2b25'
-    p.fillRect(i,0,5,h)
-    p.fillStyle='#718174'
-    p.fillRect(i+6,0,3,h)
-    p.fillStyle='rgba(27,25,24,.24)'
-    p.fillRect(i+35,0,4,h)
+  p.fillStyle='#bc9354'
+  p.fillRect(0,h*.634,w,17)
+  p.fillRect(0,h*.69,w,4)
+  for(let i=0;i<w;i+=25.6) {
+    p.fillStyle='rgba(15,26,21,.58)'
+    p.fillRect(i,0,2.34,h)
+    p.fillStyle='rgba(190,195,163,.38)'
+    p.fillRect(i+2.6,0,2.18,h)
+    p.fillStyle='rgba(20,25,25,.22)'
+    p.fillRect(i+22,0,3.5,h)
+    for(let n=0;n<13;n++) {
+      const y=h-r()*r()*h
+      p.fillStyle='rgba(64,31,9,.29)'
+      p.fillRect(i+r()*7,y,r()*5,28*r())
+    }
   }
-  for(let i=0;i<4500;i++) {
+  for(let i=0;i<4431;i++) {
     const y=h-r()*r()*h
-    p.fillStyle=i%2?'rgba(51,25,8,.5)':'rgba(194,122,77,.48)'
-    p.fillRect(r()*w,y,r()*8,r()*8)
+    p.fillStyle=i%2?'rgba(51,25,8,.52)':'rgba(194,122,77,.53)'
+    p.fillRect(r()*w,y,r()*4,r()*3)
   }
-  patina(p,w,h,112,[[21,.28],[140,.22],[512,.24]])
+  patina(p,w,h,112,[[21,.128],[140,.112],[512,.16]])
+}
+
+function wornPaint() {
+  const size=512
+  const p=paper(size), r=pavingRandom(97215)
+  p.fillStyle='#dfddd7'
+  p.fillRect(0,0,size,size)
+  for(let i=0;i<154;i++) {
+    const x=r()*size,y=r()*size
+    pool(p,x,y,8+r()*41,8+r()*37,i%2?'rgba(82,52,18,.098)':'rgba(237,226,209,.142)')
+  }
+  for(let i=0;i<772;i++) {
+    const x=r()*size, y=r()*size
+    const light=i%2===0
+    line(p,light?'rgba(255,244,209,.483)':'rgba(33,24,17,.272)',r()*1.7+.42,
+      [[x,y],[x+(r()-.5)*26,y+(r()-.5)*19]])
+  }
+  patina(p,size,size,44,[[8,.071],[49,.11],[281,.12]])
+  return printMap(p,true)
 }
 
 function enamel(p,w,h,text,color,ink,sub) {
@@ -170,20 +214,22 @@ function atlas() {
 export function finishes() {
   const {map,tiles}=atlas()
   const color={vertexColors:true}
-  const brick=plaster()
+  const brick=plaster(), worn=wornPaint()
+  finishPainting()
   const shade=paper(96)
   pool(shade,48,48,48,48,'rgba(252,248,241,.87)')
   const materials={
     glass:new T.MeshStandardMaterial({...color,transparent:true,opacity:.235,depthWrite:false,roughness:.27,metalness:.1}),
     shade:new T.MeshBasicMaterial({...color,map:printMap(shade),transparent:true,depthWrite:false}),
     wall:new T.MeshStandardMaterial({...color,map:brick,bumpMap:brick,bumpScale:.036,roughness:.95}),
-    solid:new T.MeshStandardMaterial({...color,roughness:.84}),
-    cast:new T.MeshStandardMaterial({...color,roughness:.76}),
-    metal:new T.MeshStandardMaterial({...color,roughness:.43,metalness:.36}),
+    solid:new T.MeshStandardMaterial({...color,map:worn,roughness:.81}),
+    cast:new T.MeshStandardMaterial({...color,map:worn,roughness:.76}),
+    metal:new T.MeshStandardMaterial({...color,map:worn,roughness:.43,metalness:.36}),
     labels:new T.MeshStandardMaterial({...color,map,roughness:.61}),
     window:new T.MeshBasicMaterial({...color,map}),
     lamp:new T.MeshBasicMaterial(color)
   }
+  for(const key of ['solid','cast','metal']) materials[key].color.setScalar(1.43)
   materials.lamp.color.setRGB(3.7,3.55,3.4)
   materials.wall.shadowSide=materials.cast.shadowSide=T.DoubleSide
   return {tiles,materials}

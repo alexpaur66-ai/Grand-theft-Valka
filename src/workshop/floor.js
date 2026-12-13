@@ -24,8 +24,10 @@ function inspectionBay(p,random) {
     }
   }
   ink.globalCompositeOperation='destination-out'
-  for(let i=0;i<7500;i++) {
-    const x=(random()-.5)*4.5,z=(random()-.5)*6.7
+  for(let i=0;i<1060;i++) {
+    const edge=i%4 !== 0
+    const x=(random()<.5 ? 1 : -1)*(edge ? 1.651+random()*.23 : .69+random()*1.41)
+    const z=edge ? (random()-.5)*6.52 : (random()<.5 ? 1 : -1)*(3.02+random()*.232)
     ink.globalAlpha=.24+.76*random()
     ink.fillRect(x,z,.009+.067*random(),.012+.104*random())
   }
@@ -40,7 +42,7 @@ function concrete() {
   const p=paper(size)
   p.fillStyle='#7d7972'
   p.fillRect(0,0,size,size)
-  patina(p,size,size,208,[[17,.142],[42,.125],[110,.082],[292,.097],[691,.128]])
+  patina(p,size,size,208,[[17,.064],[42,.054],[110,.047],[292,.057],[691,.108]])
   p.translate(size/2,size/2)
   p.scale(size/24,size/24)
 
@@ -79,7 +81,7 @@ function concrete() {
     split(seams[Math.floor(random()*7)],random()*22-11,random()*6.28,5+random()*22,.021)
   }
   p.rotate(Math.PI)
-  inspectionBay(p,random)
+  inspectionBay(p,pavingRandom(391))
 
   // Pressed black rubber, oil from previous jobs, and the polished path
   // leading in through the two rolling doors.
@@ -129,11 +131,11 @@ function chips() {
   const grain=new Float32Array(h.length)
   for(let i=0;i<h.length;i++) {
     const grit=r()+r()-1
-    grain[i]=.29*grit+.18*h[i]+.31*rough[i]
+    grain[i]=.32*grit+.17*h[i]+.175*rough[i]
   }
   const map=reliefMap(grain,n,n)
   for(let i=0;i<grain.length;i++) {
-    map.image.data[4*i+3]=T.MathUtils.clamp(126+grain[i]*132+rough[i]*32,0,255)
+    map.image.data[4*i+3]=T.MathUtils.clamp(126+grain[i]*136+rough[i]*23,0,255)
   }
   map.repeat.set(7.75,7.75)
   return map
@@ -172,18 +174,18 @@ export function workshopFloor(group) {
         vec4 grit=texture2D(normalMap,vNormalMapUv);
         float polish=1.-smoothstep(2.4,8.7,length(floorPoint.xz));
         roughnessFactor=clamp(.65-.17*polish + (grit.a-.5)*.48,.29,.86);
-        diffuseColor.rgb*=.72+.57*grit.a;
+        diffuseColor.rgb*=.809+.398*grit.a;
       `)
       .replace('#include <opaque_fragment>',`
         if(reflectReady>.5) {
           vec2 uv=floorClip.xy/max(.01,floorClip.w)*.5+.5;
           float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
-          vec2 bend=(grit.xy-.5)*vec2(.058,.093);
+          vec2 bend=(grit.xy-.5)*vec2(.041,.085);
           vec3 ray=normalize(cameraPosition-floorPoint);
           float angle=pow(1.-clamp(ray.y,0.,1.),4.);
-          float mip=1.9+1.6*roughnessFactor;
+          float mip=1.56+1.46*roughnessFactor;
           vec3 gloss=textureLod(floorReflection,uv+bend,mip).rgb;
-          float amount=(.032+.127*polish+.213*angle)*(.57+.59*grit.a);
+          float amount=(.029+.102*polish+.216*angle)*(.57+.59*grit.a);
           outgoingLight=mix(outgoingLight,gloss,amount*smoothstep(.0,.09,edge));
         }
         #include <opaque_fragment>

@@ -119,6 +119,27 @@ function blueprint(p,w,h) {
   type(p,'KONTROLA   •   1 : 20',529,281,18,cream,253)
 }
 
+function shiftBoard(p,w,h) {
+  p.fillStyle='#24342d'
+  p.fillRect(0,0,w,h)
+  const ink='#dacfa6'
+  p.strokeStyle='#937a52'
+  p.lineWidth=15
+  p.strokeRect(4,4,w-8,h-8)
+  type(p,'ZAKÁZKY  /  DÍLNA 03',w*.5,49,42,ink,w*.86,'italic serif')
+  line(p,ink,3,[[18,86],[w-18,86]])
+  line(p,ink,2,[[88,95],[88,h-21]])
+  const jobs=['výměna oleje','karoserie','lakovna','kontrola']
+  for(let j=0;j<4;j++) {
+    const y=128+j*65
+    type(p,'0'+(j+1),52,y,27,ink,53,'italic serif')
+    type(p,jobs[j],211,y,40,'#cec9ac',206,'italic serif')
+    if(j<2) line(p,'#c89e4a',6,[[318,y+1],[332,y+16],[354,y-23]])
+    line(p,'#837d61',2,[[24,y+31],[w-25,y+31]])
+  }
+  patina(p,w,h,176,[[12,.17],[152,.25]])
+}
+
 function calendar(p,w,h) {
   const ink='#172e30', cream='#e8cc90'
   p.fillStyle=cream
@@ -209,7 +230,11 @@ function fan(p,w,h) {
 
 export function printDetails(tile,enamel) {
   tile('tools',0,1280,768,384,board)
-  tile('manual',0,1664,768,384,blueprint)
+  tile('manual',0,1664,384,384,p=>{
+    p.scale(.5,1)
+    blueprint(p,768,384)
+  })
+  tile('jobs',384,1664,384,384,shiftBoard)
   tile('calendar',768,1280,384,512,calendar)
   tile('papers',1152,1280,384,512,notices)
   tile('meter',768,1792,256,256,meter)
