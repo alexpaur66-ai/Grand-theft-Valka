@@ -3,6 +3,9 @@ import { clamp, headingVector, nearestRoad, roadLimits, wrap } from './city.js'
 const { abs, sin, cos, tan, min, max, sign, exp, PI }=Math
 const wheelbase=2.48
 const width=.915, length=2.12
+const shiftDuration=.16
+const torque=[0,1.016,1.011,1.006,1]
+const band=[0,295,205,158,129]
 export const startPose={x:3.2,z:39,heading:0}
 const approach=(a,b,rate,dt)=>b+(a-b)*exp(-rate*dt)
 const quarter=PI/2
@@ -100,17 +103,21 @@ export class Vehicle {
     const targetThrottle=hand||slowing>.05?0:pedal
     this.throttle=approach(this.throttle,targetThrottle,13,dt)
     const limit=this.reversing?7:24.5
-    const drive=(this.reversing?-3.8:5.7)*this.throttle*(1-.66*(speed/limit)**2)
+    // Let the engine unload briefly as the clutch changes gear. Keep the
+    // pedal independent for the engine sound, and restore full drive gently.
+    // The shorter gears have a little extra pull between changes.
+    const clutch=this.shifting>0&&this.gear>1?1-.24*sin(PI*this.shifting/shiftDuration)**2:1
+    const pull=this.reversing?-3.8:5.7*torque[max(1,this.gear)]*clutch
+    const drive=pull*this.throttle*(1-.66*(speed/limit)**2)
     const drag=.32+.054*speed+.0011*speed*speed
     const resistance=drag+max(hand?7.3:0,slowing*9.6)
     const projected=old+(this.brake?0:drive)*dt
     this.speed=sign(projected)*max(0,abs(projected)-dt*resistance)
     this.speed=clamp(this.speed,-7,24.5)
     if(!pedal && abs(this.speed)<.04)this.speed=0
-    this.acceleration=approach(this.acceleration,(this.speed-old)/dt,8,dt)
 
-    // Single-track steering with a finite lateral grip limit. Counter-steer
-    // and throttle stay available during a handbrake turn.
+    // The handbrake cuts drive and increases the yaw limit, leaving
+    // counter-steering available while the rear wheels slide.
     const lock=.616/(1+.00245*speed**2)
     this.steer=approach(this.steer,steer*lock,steer?10:17,dt)
     const intended=this.speed*tan(this.steer)/wheelbase
@@ -156,17 +163,21 @@ export class Vehicle {
       else this.speed*=max(.05,1-hit**2*.65)
       this.drift*=.86
     }
+    // Pitch and cockpit dip depend on the motion *after* collision
+    // response. Bound the impulse so an abrupt stop settles naturally.
+    this.acceleration=clamp(approach(this.acceleration,(this.speed-old)/dt,8,dt),-14.5,14.5)
     this.wheelTravel+=abs(this.speed)*dt
-    const band=[0,295,205,158,129]
+    const rolling=hit>0?abs(this.speed):speed
     const prevGear=this.gear
     if(this.reversing)this.gear=-1
+    else if(rolling<.24)this.gear=1
     else {
       this.gear=max(1,this.gear)
-      if(this.gear<4 && speed>[0,8.5,14.4,19.5][this.gear])this.gear++
-      else if(this.gear>1 && speed<[0,0,6.8,11.8,16.9][this.gear])this.gear--
+      if(this.gear<4 && rolling>[0,8.5,14.4,19.5][this.gear])this.gear++
+      else if(this.gear>1 && rolling<[0,0,6.8,11.8,16.9][this.gear])this.gear--
     }
-    if(prevGear!==this.gear)this.shifting=.16
-    const rpm=900+speed*(this.reversing?430:band[this.gear])+this.throttle*550
+    if(prevGear!==this.gear)this.shifting=shiftDuration
+    const rpm=900+rolling*(this.reversing?430:band[this.gear])+this.throttle*550
     this.rpm=approach(this.rpm,min(6800,rpm),this.shifting>0?16:9,dt)
   }
 }
