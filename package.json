@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
+    "check": "npm test && npm run package",
+    "check:drive": "python3 scripts/playtest.py dist/edition/Prague-Drive.html --case park",
     "offline": "node scripts/standalone.mjs",
     "package": "npm run build && npm run offline && python3 scripts/edition/package_game.py"
   },
