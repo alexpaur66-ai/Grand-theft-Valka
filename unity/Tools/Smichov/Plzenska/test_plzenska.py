@@ -27,7 +27,7 @@ def parcels():
             yield record, shape, city.parts[i], city
 
 
-def bake(args, calls=None, plain=False):
+def bake(args, calls=None, plain=False, *, dining=True):
     """Bake one building. plain=True drops the eatery table (the old art)."""
     house = art.Building(*args, defaultdict(art.Batch))
     if plain:
@@ -40,7 +40,7 @@ def bake(args, calls=None, plain=False):
         return original(*a, **kw)
 
     with patch.object(art, 'shopfront', front):
-        house.bake()
+        house.bake(dining=dining)
     return house
 
 
@@ -89,14 +89,14 @@ class EateryTest(unittest.TestCase):
             return draw(room, x0, x1, y0, y1, d0, d1, material)
 
         with patch.object(art.Eatery, 'block', capture):
-            bake(args)
+            bake(args, dining=False)  # Count only the original front.
         # Two stools, four chairs, two pedestals, one window counter.
         self.assertEqual(dict(supports), {'303234': [0]*2, '995731': [0]*16,
                                           '35363a': [0]*2, '45403c': [0]})
 
     def test_cases_replace_the_three_windows(self):
         record, shape, parts, city = next(s for s in self.sites if s[0]['id'] == art.EATERY_CASES)
-        house = bake((record, shape, parts, city))
+        house = bake((record, shape, parts, city), dining=False)
         self.assertEqual(len(house.primary.openings), 3)
         glass = house.batches['ShopGlass'].export((0, 0), 'ShopGlass')
         self.assertEqual(len(glass['indices']), 3*6)

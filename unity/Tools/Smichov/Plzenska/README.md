@@ -132,16 +132,22 @@ The return faces east-north-east, so its plane passes in front of the lane, the 
 
 ### Generator
 
-The `RETURN` table in `buildings.py` names the glazing span, the balcony floors, the overhang and the render for this one id. It acts only together with the eatery table, so the plain bake in `check_plzenska.py` is unaffected. The return keeps its seeded grade for `windows()`, so no random number, bay, door, threshold, path or collision changes. `exterior()` draws the return at the front's finish and `stefanikova_return()` adds the glazing through `modern_front()` with no door and no random stream. The existing shop tile 8 and lime texture are reused. No atlas cell, shop room, glass pane or print changes.
+The `RETURN` table in `buildings.py` names the glazing span, the balcony floors, the overhang and the render for this one id. It acts only together with the eatery table, so the plain bake in `check_plzenska.py` is unaffected. The return keeps its seeded grade for `windows()`, so no random number, bay, door, threshold, path or collision changes. `exterior()` draws the return at the front's finish and `stefanikova_return()` adds the glazing through `modern_front()` with no door and no random stream. The existing shop tile 8 and lime texture are reused. The original Plzeňská rooms, glass panes, prints and atlas cells stay unchanged.
 
-The geometry changes only on this footprint: +2,402 triangles (601,690 → 604,092 in Houses on 9807f92), six fewer ground-floor windows and three more balconies. Added parts stay outside the outline (beyond the 6 cm lining), touch no neighbour and lie within x −6.94…−3.07, y −0.44…16.74, z 17.69…34.35 m.
+The original exterior pass added 2,402 triangles to this footprint (601,690 → 604,092 in Houses on 9807f92). It replaced six ground-floor windows and added three balconies. Those exterior details stay outside the outline (beyond the 6 cm lining), touch no neighbour and lie within x −6.94…−3.07, y −0.44…16.74, z 17.69…34.35 m.
+
+### Dining bays on Štefánikova
+
+The photographs support the corner glazing. The interiors are original interpretations. From Plzeňská northwards, look for a host stand and palm, an upholstered booth, a shade, a drinks bar, a second shade and a coffee table. The four furnished rooms use the existing 2.4 m depth, warm vertex lighting and separate glass. The two shallower panels retain the original printed glazing behind fabric shades. The exterior entrance and BISTRO sign remain on Plzeňská.
+
+The four rooms and two shades add 5,618 triangles. The floor plinth clears the highest pavement point by 28 mm. The corner room stays 76 cm from the nearest front room. The façade audit runs with `dining=False` to preserve the original comparison. `test_side_dining.py` compares that exterior with the full bake, checks the glazing and fits the floors against the installed PG01 triangles.
 
 ### Rebake and checks
 
-The installed `Houses.bytes` includes the six bays and three balconies. The corner is slightly off square. The ledges now meet the adjoining face, and each projecting balcony has a return on its slab and handrail. The tests check these surfaces from a pedestrian's eye on Plzeňská.
+The exterior includes the six bays and three balconies. The corner is slightly off square. The ledges now meet the adjoining face, and each projecting balcony has a return on its slab and handrail. The tests check these surfaces from a pedestrian's eye on Plzeňská.
 
 ```sh
-python3 unity/Tools/Smichov/buildings.py --mesh-only          # Houses.bytes only, 604,092 triangles on 9807f92
+python3 unity/Tools/Smichov/buildings.py --mesh-only          # Houses.bytes only
 python3 unity/Tools/Smichov/buildings.py --check --mesh-only  # byte compare
 python3 unity/Tools/Smichov/Plzenska/stefanikova.py           # sight lines and façade audit, prints OK
 python3 -I -m unittest discover -s unity/Tools/Smichov/Plzenska -p 'test_*.py'
@@ -151,11 +157,11 @@ python3 unity/Tools/Smichov/Plzenska/return_views.py --before 9807f92 --chromium
 
 Use `--mesh-only` for this change. The three textures `FacadeBays.png`, `FacadeLime.png` and `RoofTile.jpg` remain unchanged.
 
-[Day](views/stefanikova-day.jpg) and [blue hour](views/stefanikova-dusk.jpg) show the initial proposal in an offline Three.js viewer. They compare `9807f92` on the left with `3e4bd4f` on the right, before the ledge fixes. The views cover the lane, tram stop, crossings and pavement. The [updated street](../../../../docs/unity/Stefanikova-corner.jpg) and [evening crossing](../../../../docs/unity/Stefanikova-evening.jpg) use the baked game assets and shader in an offline Vulkan render. The six side bays currently reuse two flat dining panels. The more detailed interiors face Plzeňská.
+[Day](views/stefanikova-day.jpg) and [blue hour](views/stefanikova-dusk.jpg) show the initial proposal in an offline Three.js viewer. They compare `9807f92` on the left with `3e4bd4f` on the right, before the ledge fixes. The views cover the lane, tram stop, crossings and pavement. The [updated street](../../../../docs/unity/Stefanikova-corner.jpg) and [evening crossing](../../../../docs/unity/Stefanikova-evening.jpg) use the baked game assets and shader in an offline Vulkan render. These images show the six flat panels before the dining rooms were added.
 
 ## Upper shell of 23/2 (tasks 65–67)
 
-From the tram stop or the Štefánikova crossing, look at 23/2 above the shops. The block now has five plain upper rows instead of four, a long balcony on the fifth row along both street faces, a top floor set back behind a steel terrace rail, and a flat roof in place of the tiled hip. The dentil frieze, the upper belt course, the quoins and corner pilasters above the shop floor, the pediments, aprons and classical window surrounds are gone. The shop floor, the glazing, the fascia, the entry, the three stacked corner balconies, all seeded bays and streams and the neighbours are unchanged. This is a trial for review: `Houses.bytes` is **not** rebaked in this change.
+From the tram stop or the Štefánikova crossing, look at 23/2 above the shops. The block now has five plain upper rows instead of four, a long balcony on the fifth row along both street faces, a top floor set back behind a steel terrace rail, and a flat roof in place of the tiled hip. The dentil frieze, the upper belt course, the quoins and corner pilasters above the shop floor, the pediments, aprons and classical window surrounds are gone. The upper shell leaves the furnished shop floor, glazing, fascia, entry, three stacked corner balconies, all seeded bays and streams and the neighbours unchanged.
 
 ### Evidence (task 65)
 
@@ -205,7 +211,7 @@ The street walls stay inside 20 m. Only the rail and the set-back floor rise abo
 
 `upper_shell.py` holds the table (`SHELL`, this id only) and all new drawing. `buildings.py` calls `upper_shell.fit()` at the end of `Building.__init__` and `upper_shell.build()` at the end of `bake()`, and reads `building.shell` to leave out the period ornament above the first-floor belt. The shell draws no random number: the fifth row reuses the seeded fourth-row bays, and roof colour and shape still draw from the same stream, so all four seeded streams end in the same state. The pilasters and quoins of the shop floor stop at the dado, so the shop floor looks the same: 48 pilaster triangles there are re-cut, none removed. The return keeps the first-floor belt and its corner blocks; the upper belt and its three corner blocks are gone.
 
-With an empty `SHELL` table the bake is byte-identical to the installed `Houses.bytes` (604,092 triangles on d9d221b). With the shell it has 601,019 triangles (−3,073: the ornament removed outweighs 1,924 new triangles). Changed geometry stays on this footprint, x −26.20…−3.07, y −0.44…22.66, z 15.04…34.38 m. No atlas cell, texture, collision, street, ground or path changes.
+Before the dining bays were added, an empty `SHELL` table reproduced the `Houses.bytes` on d9d221b byte for byte (604,092 triangles). The upper shell alone reduced that to 601,019 triangles, as removing the old ornament more than offset the 1,924 new triangles. The combined shell and dining bays export 606,637 triangles on ce8c4a1b. Changed geometry stays on this footprint, x −26.20…−3.07, y −0.44…22.66, z 15.04…34.38 m. No atlas cell, texture, collision, street, ground or path changes.
 
 ### Checks (task 67)
 
@@ -217,7 +223,7 @@ python3 unity/Tools/Smichov/Plzenska/stefanikova.py
 python3 unity/Tools/Smichov/buildings.py --mesh-only              # integrator's rebake, Houses.bytes only
 ```
 
-`check_upper_shell.py` bakes 23/2 with and without the shell:
+`check_upper_shell.py` bakes 23/2 with and without the shell. Both bakes include the furnished return and compare its shop geometry.
 
 - **Cap closure.** All 145 added slabs, rails and posts are closed boxes (81) or open only on a back face that lies flat on its own wall (64). The top floor has a wall on all 8 outline edges; its roof (253.73 m²) and the main roof (309.72 m²) cover their outlines exactly.
 - **Roof fit.** No tiled triangle is left. The top floor lies inside the footprint, 1.60 m behind both street faces, and flush with the party and courtyard walls. Highest point 22.21 m.
