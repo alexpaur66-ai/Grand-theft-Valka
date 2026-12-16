@@ -27,12 +27,14 @@ The revision changes the geometry of 20 buildings, including 11 changes to windo
 
 | Resource in `Assets/PragueDrive/Resources/Smichov` | Purpose |
 | --- | --- |
-| `Houses.bytes` | Static PD01 pack with 607,806 triangles across 120 geographical and material batches. The renderer reuses six materials. |
+| `Houses.bytes` | Static PD01 pack with 602,740 triangles across 120 geographical and material batches. The renderer reuses six materials. |
 | `FacadeBays.png` | 4096 × 4096 sRGB atlas of 128 window, glazed shop, sign, ornamental panel, garage, doorway and office variants. Eight pixels of padding surround each bay. |
 | `FacadeLime.png` | 1024 × 1024 repeating lime render with fine pores and rain streaks. Per-vertex colour adds plaster, trim and foundation tones. |
 | `RoofTile.jpg` | 1024 × 1024 repeating clay pantiles tinted per roof plane. |
 
-The updated bake has 408 pitched roofs, 76 dormers, 14 rooflights, 179 balconies, 502 planters, 240 shop bays, 212 garage or workshop doors and 29,544 façade window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
+The [Ženské domovy layer](Domovy/README.md) supplies the residential window openings on the H block. Rebuild it after Houses and the final ground pass. The base mesh retains the doors, plinth and roof.
+
+The updated bake has 408 pitched roofs, 76 dormers, 14 rooflights, 179 balconies, 502 planters, 240 shop bays, 212 garage or workshop doors and 28,982 façade window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
 
 The Anděl art keys in `buildings.py` give three buildings individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
 

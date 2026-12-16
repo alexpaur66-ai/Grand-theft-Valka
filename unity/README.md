@@ -209,6 +209,8 @@ These are offscreen Vulkan renders of the game’s geometry and HLSL. A separate
 
 [Compare the Anděl shopfronts and Ženské domovy entrance](../docs/unity/Smichov-frontages.jpg) from the same camera positions. At Zlatý Anděl, follow the curved bakery windows round to Nádražní and the E6 metro entrance. On Ostrovského, take the courtyard path to the name above the front door. The building outlines and this entrance position are mapped. The [shop signs and interiors](Tools/Architecture/References/andel-bays.md), [window details and door fittings](Tools/Smichov/Domovy/README.md) are original interpretations.
 
+[See the same district at blue hour](../docs/unity/Smichov-after-hours.jpg). Look for the curved bakery display, the separate shelves and aisle along Nádražní, and lights in individual apartments above Radlická. These are offscreen views using the same game shaders.
+
 ## What is mapped
 
 At Anděl, follow the pale stripes and [tactile paving along platforms A and B](Tools/Smichov/Tactile.md). The map records the presence of the paving. Its pattern, colour and offset are estimates. On the hill, look for the [garage doors along Pod Děvínem](Tools/Smichov/Houses.md#reading-the-climb).

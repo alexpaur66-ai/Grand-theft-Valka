@@ -43,6 +43,7 @@ python3 unity/Tools/Smichov/Terminal/build.py
 python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/banks.py
 python3 unity/Tools/Smichov/details.py
+python3 unity/Tools/Smichov/Domovy/domovy.py
 python3 unity/Tools/Smichov/tactile.py
 python3 unity/Tools/Smichov/lightmap.py
 python3 unity/Tools/Smichov/atlas.py
@@ -62,6 +63,9 @@ python3 unity/Tools/Smichov/Terminal/build.py --check
 python3 -I unity/Tools/Editor/probe_positions.py
 python3 unity/Tools/Smichov/grading.py --check
 python3 unity/Tools/Smichov/buildings.py --check
+python3 unity/Tools/Smichov/Domovy/domovy.py --check
+python3 unity/Tools/Smichov/Domovy/visibility.py --check
+python3 -m unittest discover -s unity/Tools/Smichov/Domovy
 python3 unity/Tools/Architecture/distance.py --check --linked
 python3 unity/Tools/Smichov/foliage.py --check-ground
 python3 unity/Tools/Smichov/gardens.py --check-ground
