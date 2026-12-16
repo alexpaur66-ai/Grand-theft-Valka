@@ -44,6 +44,14 @@ Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button
 
 The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. Buildings remain exterior scenery.
 
+## A walk around Anděl
+
+Start at Anděl, stop and step out with **F**. On the south pavement, look for the hanging Foto sign. Walk along the glass to see the cameras behind its reflections. Across the tram street there’s a print of a red tram in the gallery window and a cake shop next door. Try **Y** at blue hour. Outside the centre, look for a light breeze in shrubs, treetops and long grass.
+
+![Before on the left and after on the right. The photo shop, gallery and pastry shop at pavement level](../docs/unity/Andel-shopfronts.jpg)
+
+These are matched offscreen Vulkan views of the district mesh and shader. The six displays have real depth but stay closed. Shop identities, goods and prices are illustrative. Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Unity playback remains to be checked.
+
 ## Photograph the street
 
 Press **U** during a drive to orbit the GT, or step out with **F** first for an eye-level view. Drag to compose. Use the wheel to move, **W/S** to zoom and **Q/E** to roll. Press **Space** in a desktop build to save a local PNG. The Editor supports composition only. **U** or **Esc** returns to your previous view. See [photo controls and save locations](Tools/Photo/README.md).

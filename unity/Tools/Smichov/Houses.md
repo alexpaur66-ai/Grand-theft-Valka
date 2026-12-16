@@ -27,14 +27,18 @@ The revision changes the geometry of 20 buildings, including 11 changes to windo
 
 | Resource in `Assets/PragueDrive/Resources/Smichov` | Purpose |
 | --- | --- |
-| `Houses.bytes` | Static PD01 pack with 598,895 triangles across 117 geographical and material batches. The renderer reuses three materials. |
+| `Houses.bytes` | Static PD01 pack with 607,539 triangles across 120 geographical and material batches. The renderer reuses six materials. |
 | `FacadeBays.png` | 4096 × 4096 sRGB atlas of 128 window, glazed shop, sign, ornamental panel, garage, doorway and office variants. Eight pixels of padding surround each bay. |
 | `FacadeLime.png` | 1024 × 1024 repeating lime render with fine pores and rain streaks. Per-vertex colour adds plaster, trim and foundation tones. |
 | `RoofTile.jpg` | 1024 × 1024 repeating clay pantiles tinted per roof plane. |
 
 The updated bake has 408 pitched roofs, 76 dormers, 14 rooflights, 176 balconies, 501 planters, 239 shop bays, 212 garage or workshop doors and 29,527 façade window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
 
-The two Anděl art keys in `buildings.py` give the low stepped frontage and the salmon corner building individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
+The Anděl art keys in `buildings.py` give three buildings individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
+
+Six windows at Anděl have closed cases extending 84 cm behind the façade. From the starting crossing, look north at **Galerie** and **Cukrárna** for a tram print, a stack of albums and cakes under pendant lamps. Walk west along Plzeňská and look south at **Fotografie** for two model cameras and five hanging prints. The display designs, lighting and prices are fictional. The pictures reuse the game's [Prague print illustrations](../Architecture/README.md) in `Architecture/Prints.jpg`.
+
+The cases share three batches for glass, prints and illuminated details. The generator bakes the lighting on the back panels into vertex colours. Each window has a separate transparent pane with opacity 61/255. The displays use the existing window layout, thresholds and wall collision. The shops remain closed scenery. To check the glass, step sideways past a hanging picture in the afternoon and again at blue hour. It should move against its backing as the reflected street moves across the glass.
 
 Timber panels, brass pulls and glazing seals add close detail to doors. Window treatments combine woven linen, blinds and reflected garden colours. They share a tile set across the district. The patterns are illustrative. The building mesh and opening locations are independent of these finishes.
 
@@ -52,6 +56,7 @@ python3 -m pip install numpy==2.3.5 shapely==2.2.0 Pillow==13.0.0 fonttools==4.6
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/buildings.py
 python3 unity/Tools/Smichov/buildings.py --check
+python3 unity/Tools/Smichov/check_showcases.py
 python3 unity/Tools/Smichov/check_garages.py
 python3 unity/Tools/Survey/Evidence/test_building_evidence.py
 python3 unity/Tools/Smichov/check_massing.py

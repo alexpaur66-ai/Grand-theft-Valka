@@ -25,10 +25,10 @@ DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
 ANDEL = {'35184402725535', '35184402725536'}  # owned by Architecture/Andel
 MALL = '35184754932174'
-# Individual art direction for the stepped block on the tram street and
-# the corner seen behind the spawn. These are art keys, not survey values.
+# Individual art direction around the tram stop, independent of the survey.
 ARCADE = '35184380200009'
 CORNER = '35184402746001'
+PATISSERIE = '35184401000472'
 # Retain the old procedural silhouettes and finishes when removing villa
 # windows (their RNG calls affected these roofs). No new surveyed roof data.
 GARAGE_ROOFS = {
@@ -770,6 +770,13 @@ PANE = 'FacadeBays'
 TILE = 'RoofTile'
 WHITE = (255, 255, 255)
 UNIT = uv_box(0, 0, 1, 1)
+# The six cases share one glass sheet batch, one for the original Prague
+# prints, and one for fixtures lit inside the cases, all in the start zone.
+DISPLAY_MATERIALS = {
+    'ShopGlass': ('', 'glass', .81),
+    'Prints': ('Architecture/Prints', 'unlit', .13),
+    'Showcase': ('', 'unlit', .13),
+}
 
 
 class Batch:
@@ -781,13 +788,15 @@ class Batch:
         self.uv = []
         self.indices = []
 
-    def face(self, points, color, uv=UNIT, bottom=None):
+    def face(self, points, color, uv=UNIT, bottom=None, *, corners=None):
         n = len(self.points)
         count = len(points)
         self.points.extend(points)
         self.uv.extend(uv[:count])
         rgba = (*rgb(color), 255)
-        if bottom is not None:
+        if corners is not None:
+            self.colors.extend((*rgb(c), 255) for c in corners)
+        elif bottom is not None:
             base = (*rgb(bottom), 255)
             self.colors.extend((base, rgba, rgba, base))
         else:
@@ -813,11 +822,16 @@ class Batch:
             normals[corner] = normal
         if np.min(np.sum(normals[ids]*normal[:, None, :], axis=2)) <= .999:
             raise ValueError(f'Nonplanar or inverted face in {zone} {material}')
+        texture, mode, smoothness = DISPLAY_MATERIALS.get(
+            material, (f'Smichov/{material}', 'solid', .38 if material == PANE else .13))
+        colors = np.asarray(self.colors, dtype=np.uint8)[used]
+        if mode == 'glass':
+            colors[:, 3] = 61
         return dict(name=f'Smíchov {zone[0]} {zone[1]} {material}', part='static',
-                    texture=f'Smichov/{material}', smoothness=.38 if material == PANE else .13,
+                    texture=texture, mode=mode, smoothness=smoothness,
                     metallic=.045 if material == PANE else 0,
                     positions=pts[used], normals=normals[used],
-                    colors=np.asarray(self.colors, dtype=np.uint8)[used],
+                    colors=colors,
                     uvs=np.asarray(self.uv, dtype=np.float32)[used], indices=order.ravel())
 
 
@@ -831,6 +845,7 @@ class Wall:
         self.tz = (b[1]-a[1])/self.length
         self.batches = batches
         self.lime = batches[LIME]
+        self.openings = []
 
     def at(self, u, y, d=0):
         return self.x+u*self.tx+d*self.tz, y, self.z+u*self.tz-d*self.tx
@@ -846,6 +861,26 @@ class Wall:
         else:
             uv = uv_box(left/4, low/4, right/4, high/4)
             self.lime.face(points, color, uv, bottom)
+
+    def band(self, low, high, depth, color, bottom=None):
+        """Clip full-width plaster bands at the closed rectangular cases in left-to-right order."""
+        if not self.openings:
+            self.panel(0, self.length, low, high, depth, color, bottom=bottom)
+            return
+        x = 0
+        def tone(y):
+            t = (y-low)/(high-low)
+            return tuple(round(a*(1-t)+b*t) for a, b in zip(rgb(bottom or color), rgb(color)))
+        for left, right, sill, head in self.openings:
+            if sill >= high or head <= low:
+                continue
+            self.panel(x, left, low, high, depth, color, bottom=bottom)
+            if low < sill:
+                self.panel(left, right, low, sill, depth, tone(sill), bottom=bottom)
+            if high > head:
+                self.panel(left, right, head, high, depth, color, bottom=tone(head))
+            x = right
+        self.panel(x, self.length, low, high, depth, color, bottom=bottom)
 
     def ledge(self, left, right, low, high, depth, color, *, inset=0, back=False, close=True):
         """Stonework and other rectangular relief. The wall closes the rear."""
@@ -1183,8 +1218,256 @@ def canopy(face, left, right, bar, color, shallow):
                    inset=-.022, back=True)
 
 
+class Showcase:
+    """Illustrative closed cases. Local x starts at the middle of the window, y at the sill."""
+
+    def __init__(self, face, index):
+        self.face, self.index = face, index
+        self.lit = face.batches['Showcase']
+        self.photo = face.batches['Prints']
+
+    def build(self, left, right, ground, head, cornice, door, color):
+        face = self.face
+        # Clear the corner pilaster at the first camera window.
+        a = max(.46, left+door+.13)
+        b = right-.13
+        sill, top = ground+.18*(head-ground), head-.08
+        face.openings.append((a, b, sill, top))
+        self.x, self.y = (a+b)*.5, sill
+        self.w, self.h = w, h = (b-a)*.5, top-sill
+        # Keep the entrance and its hardware in the old plane. Return the
+        # painted surround to a separate pane just inside the brass beading.
+        paint = tint(color, .75)
+        face.panel(left, a, ground-.16, cornice, .055, paint)
+        face.panel(b, right, ground-.16, cornice, .055, paint)
+        face.panel(a, b, top, cornice, .055, paint)
+        face.panel(a, b, ground-.16, sill, .055, paint)
+        for x in (a, b):
+            face.ledge(x-.034, x+.034, ground, head, .124, color)
+            face.panel(x-.009, x+.009, sill, top, .126, 'caad70')
+        face.ledge(a-.05, b+.05, sill-.035, sill+.032, .163, tint(color, 1.11))
+        face.panel(a-.05, b+.05, sill-.025, sill-.014, .165, 'b7985c')
+        face.ledge(a+.056, b-.056, ground+.08, sill-.064, .092, tint(color, .93))
+        face.panel(a+.09, b-.09, ground+.111, sill-.095, .095, paint)
+        self.panel(-w, w, 0, h, .069, '405763', batch=face.batches['ShopGlass'])
+
+        # Return the sill, head and jambs to the lining behind the merchandise.
+        self.box(-w, w, -.045, 0, -.84, .066, '8b6145')
+        self.box(-w, w, h, h+.05, -.84, .066, '47342c')
+        for x in (-w-.025, w):
+            self.box(x, x+.025, 0, h, -.84, .066, '715043')
+        self.lights()
+        if self.index < 4:
+            self.gallery()
+        else:
+            self.pastry()
+
+    def at(self, x, y, d):
+        return self.face.at(self.x+x, self.y+y, d)
+
+    def panel(self, a, b, y, top, d, color, bottom=None, *, batch=None, uv=UNIT):
+        (batch or self.lit).face((self.at(a, y, d), self.at(a, top, d),
+                                  self.at(b, top, d), self.at(b, y, d)), color, uv, bottom)
+
+    def box(self, a, b, y, top, back, front, color):
+        self.face.ledge(self.x+a, self.x+b, self.y+y, self.y+top, front, color, inset=back, back=True)
+
+    def lights(self):
+        # A warm falloff on the back lining, dimmer at the sides and under
+        # the counter. Bake it into the vertices instead of adding point lights.
+        w, h = self.w, self.h
+        cake = self.index >= 4
+        spots = (-w*.56, w*.56) if w > 1 else (0,)
+        drop = .56 if cake else .15
+        def lining(x, y):
+            fall = h-y-drop
+            energy = .23+.19*y/h
+            for lamp in spots:
+                width = .19+.38*max(0, fall)
+                energy += .88*math.exp(-((x-lamp)/width)**2-((fall-.43)/.73)**2)
+            return tint('b57746' if cake else '805032', energy)
+        widths, heights = np.linspace(-w, w, 24), np.linspace(0, h, 8)
+        for left, right in zip(widths, widths[1:]):
+            for lo, hi in zip(heights, heights[1:]):
+                corners = ((left, lo), (left, hi), (right, hi), (right, lo))
+                self.lit.face([self.at(x, y, -.84) for x, y in corners], WHITE,
+                              corners=[lining(x, y) for x, y in corners])
+        for x in spots:
+            if cake:
+                # An opaline globe under a spun brass cap, on a textile cord.
+                self.box(x-.005, x+.005, h-drop+.17, h, -.337, -.327, '312820')
+                self.turned(x, h-drop, -.332,
+                            ((0, .046, 'ffe9bc'), (.04, .094, 'fff4d9'), (.12, .095, 'ffe1a9'),
+                             (.17, .045, 'd9a85c'), (.19, .054, 'a37131'), (.242, .024, 'c38b44')), 12)
+            else:
+                self.box(x-.099, x+.099, h-.068, h, -.56, -.36, '473a2d')
+                self.panel(x-.092, x+.092, h-.078, h-.056, -.357, 'ffe7bb')
+
+    def framed(self, number, x, y, width, d):
+        # One numbered Prague illustration from Architecture/Prints per frame.
+        row, col = divmod(number-1, 3)
+        uv = uv_box((col+.02)/3, 1-(row+.98)/2, (col+.98)/3, 1-(row+.02)/2)
+        half = width*.5
+        top = y+width*1.27
+        self.box(x-half-.043, x+half+.043, y-.04, top+.04, d-.06, d, '3a271e')
+        self.panel(x-half-.024, x+half+.024, y-.022, top+.022, d+.003, 'b39257', '6a462d')
+        self.panel(x-half, x+half, y, top, d+.005, 'f6e6cb', 'c2ad90', batch=self.photo, uv=uv)
+        for u in (x-half*.78, x+half*.78):
+            self.box(u-.004, u+.004, top+.04, self.h, d-.035, d-.027, 'a08b68')
+
+    def turned(self, x, y, depth, profile, sides=16, *, lens=False):
+        """Closed surfaces of revolution with baked cabinet light. Each ring specifies
+        height, radius and the finish of the strip up to the following ring."""
+        def ring(height, radius):
+            for i in range(sides):
+                u = math.tau*i/sides
+                a, b = radius*math.cos(u), radius*math.sin(u)
+                yield self.at(x+a, y-b, depth+height) if lens else self.at(x+a, y+height, depth+b)
+        rings = [list(ring(h, r)) for h, r, _ in profile]
+        for j, (lower, upper) in enumerate(zip(rings, rings[1:])):
+            for i in range(sides):
+                angle = math.tau*(i-.5)/sides
+                light = .68+.33*math.cos(angle+(1.02 if lens else -2.27))
+                self.lit.face((lower[i-1], lower[i], upper[i], upper[i-1]), tint(profile[j][2], light))
+        for i in range(2, sides):
+            self.lit.face((rings[0][0], rings[0][i], rings[0][i-1]), tint(profile[0][2], .45))
+            self.lit.face((rings[-1][0], rings[-1][i-1], rings[-1][i]), profile[-1][2])
+
+    def albums(self, x, base, count):
+        for i in range(count):
+            y = base+i*.048
+            u = x+.029*(i % 2)
+            self.box(u-.18, u+.18, y, y+.047, -.48, -.19, '823e31' if i % 2 else '23615c')
+            self.panel(u-.165, u+.175, y+.009, y+.038, -.185, 'eed2a6', 'bf9879')
+        # A small mounted tram print beside the stack.
+        self.box(x+.25, x+.467, base, base+.255, -.41, -.37, '45322a')
+        self.panel(x+.257, x+.46, base+.005, base+.25, -.367, 'f8dfb1', batch=self.photo,
+                   uv=uv_box(.34, .513, .66, .985))
+
+    def gallery(self):
+        # Vary the hang across the three camera windows. The single print in
+        # the gallery opposite has its own wall and broader mat.
+        layouts = (
+            ((1, -.59, .32, .67, -.65), (3, .53, .49, .56, -.45)),
+            ((4, -.69, .49, .55, -.60), (6, .69, .39, .56, -.60)),
+            ((5, .30, .23, .84, -.55),),
+            ((2, 0, .61, .85, -.60),),
+        )
+        for print_info in layouts[self.index]:
+            self.framed(*print_info)
+        if self.index == 3:
+            self.box(-.55, .55, .31, .39, -.83, -.16, '94623f')
+            self.panel(-.53, .53, .35, .377, -.156, 'c5a46c')
+            self.albums(-.16, .39, 3)
+            return
+        if self.index == 0:
+            self.albums(-.16, 0, 4)
+            return
+        x, lift = (0, .77) if self.index == 1 else (-.78, .48)
+        self.box(x-.25, x+.25, 0, lift, -.53, -.094, '4b3730')
+        self.panel(x-.225, x+.225, .023, lift-.018, -.09, '674833', '392b25')
+        self.panel(x-.08, x+.08, lift-.082, lift-.038, -.085, 'b18d58')
+        if self.index == 2:
+            # A black twin-lens reflex beside the sunset print.
+            self.box(x-.095, x+.095, lift, lift+.312, -.41, -.215, '16161a')
+            for dy in (.04, .29):
+                self.panel(x-.088, x+.088, lift+dy, lift+dy+.007, -.213, 'cbac7c')
+            for dy in (.092, .216):
+                self.turned(x, lift+dy, -.213,
+                            ((0, .06, '82817b'), (.039, .06, 'f2d4ad'), (.047, .046, '253143'),
+                             (.041, .028, '223c4d')), 12, lens=True)
+            return
+        # A tabletop folding camera with a brass barrel, bellows and ground glass.
+        self.box(x-.19, x+.19, lift, lift+.034, -.49, -.11, 'b78b5f')
+        self.box(x-.174, x+.174, lift+.034, lift+.34, -.48, -.42, '926443')
+        for k in range(5):
+            a, d = .148-.009*k, -.42+.036*k
+            self.box(x-a, x+a, lift+.186-a, lift+.186+a, d, d+.036, '34282a')
+            self.box(x-a-.01, x+a+.01, lift+.176-a, lift+.196+a, d, d+.011, '181516')
+        self.box(x-.128, x+.128, lift+.057, lift+.314, -.24, -.21, '815234')
+        self.panel(x-.11, x+.11, lift+.075, lift+.295, -.205, '281d1b')
+        self.turned(x, lift+.186, -.203,
+                    ((0, .087, 'd6af65'), (.018, .087, '6f482b'), (.021, .068, 'ac8344'),
+                     (.077, .068, 'edc987'), (.082, .078, '916643'), (.097, .078, 'e9c28b'),
+                     (.097, .064, '151c26'), (.091, .048, '29435c')), lens=True)
+        self.turned(x-.016, lift+.202, -.107, ((0, .009, 'a7bbc2'), (.002, .009, 'a7bbc2')), 8, lens=True)
+
+    def cake(self, x, d, base, radius, icing, sponge, tiers=1):
+        # Flared porcelain stand with a gold lip, visible sponge layers and cherries.
+        cream = 'efdcb3'
+        r = radius+.035
+        self.turned(x, base, d,
+                    ((.002, .126, '372124'), (.005, .106, 'ad7854'), (.017, .106, cream),
+                     (.06, .033, 'c5aa7b'), (.11, .033, cream), (.13, r, 'c4924f'), (.147, r, cream)))
+        for level in range(tiers):
+            y = base+.147+.169*level
+            r = radius-.054*level
+            self.turned(x, y, d, ((0, r, sponge), (.038, r, cream), (.055, r, sponge),
+                                  (.092, r, icing), (.107, r, sponge), (.142, r, icing),
+                                  (.158, r+.004, icing), (.169, r-.008, icing)))
+        for i in range(7):
+            t = math.tau*i/7
+            self.turned(x+(r-.027)*math.cos(t), y+.169, d+(r-.027)*math.sin(t),
+                        ((0, .013, '77122a'), (.014, .022, 'bd2340'), (.036, .011, 'ee6557')), 6)
+
+    def ticket(self, x, price):
+        # Hand-letter a few Czech prices on small cream cards in brass clips.
+        strokes = {
+            '4': ((3, 6), (0, 2), (4, 2)),
+            '|': ((3, 5), (3, 0)),
+            '5': ((4, 6), (1, 6), (.5, 3), (3, 3.5), (4, 2), (3, .5), (1, 0), (0, .7)),
+            '9': ((3.5, 4), (3, 6), (1, 5.6), (0, 4), (1, 3), (3.5, 3.6), (3, 1), (1, 0)),
+            '0': ((2, 6), (0, 5), (0, 1), (1, 0), (3, .6), (4, 4), (3, 6), (2, 6)),
+            ',': ((1, .7), (0, -1)),
+            '-': ((0, 2.4), (4, 2.4)),
+        }
+        self.box(x-.058, x+.058, .43, .442, -.176, -.088, 'bf8643')
+        self.panel(x-.079, x+.079, .44, .516, -.117, 'f5e7c5', 'dec293')
+        def point(u, v):
+            return self.at(x+.0061*(u+.19*v-11.8), .458+.007*v, -.114)
+        for i, digit in enumerate(price+',-'):
+            for path in (('4', '|') if digit == '4' else (digit,)):
+                line = strokes[path]
+                for (a, b), (c, d) in zip(line, line[1:]):
+                    k = .43/math.hypot(c-a, d-b)
+                    dx, dy = k*(b-d), k*(c-a)
+                    u = (0, 5, 10, 15, 18)[i]
+                    self.lit.face([point(u+p+s*dx, q+s*dy) for p, q, s in
+                                   ((a, b, -1), (a, b, 1), (c, d, 1), (c, d, -1))], '402a22')
+
+    def pastry(self):
+        # Fluted wood and a pair of staggered counters in the confectioner's
+        # colours. Keep the stock below eye height so the lamps read above it.
+        w = self.w
+        for x in np.arange(-w+.06, w, .096):
+            self.panel(x-.004, x+.004, .05, self.h-.08, -.833, '4d3728', '391a13')
+        self.box(-w, w, .01, .43, -.80, -.066, '643d39')
+        self.panel(-w, w, .025, .435, -.061, '915b4e', '3b2830')
+        self.panel(-w, w, .38, .418, -.056, 'd1a774', '946539')
+        self.box(-w, w, .43, .66, -.8, -.461, '896e53')
+        self.panel(-w, w, .53, .657, -.455, '8f6143', '663e34')
+        if self.index == 4:
+            self.ticket(.04, '490')
+            self.cake(-.24, -.59, .66, .179, 'f4dec5', 'bd8457', 2)
+            self.cake(.255, -.22, .43, .144, 'ebc2a0', '67372b')
+        else:
+            self.ticket(-.53, '590')
+            self.ticket(.52, '490')
+            self.cake(-.82, -.24, .43, .148, 'f7dab3', '965034')
+            self.cake(.03, -.59, .66, .184, 'ea9395', 'f4d49d', 2)
+            self.cake(.82, -.24, .43, .165, '864635', '673127')
+            for side in (-1, 1):
+                x = side*.57
+                for i in range(2 if side == 1 else 3):
+                    y = .66+i*.14
+                    self.box(x-.16, x+.16, y, y+.14, -.79, -.49, 'e5bf9b')
+                    self.panel(x-.16, x+.16, y, y+.14, -.485, 'd9b394', 'a07067')
+                    self.panel(x-.024, x+.024, y, y+.14, -.48, '732c36')
+                    self.box(x-.17, x+.17, y+.102, y+.14, -.798, -.473, 'a34444')
+
+
 def shopfront(face, left, right, y, top, style, entrance, shade, rng, *,
-              marquee=False, blade=False, secondary=False):
+              marquee=False, blade=False, secondary=False, display_case=None):
     """Three-dimensional timber reveals, a glazed shop bay and raised lettering."""
     color = SHOPS[style][1]
     width = right-left
@@ -1192,13 +1475,17 @@ def shopfront(face, left, right, y, top, style, entrance, shade, rng, *,
     compact = top-y < 2.75
     cornice = top-(.094 if compact else .16)
     head = cornice-(.42 if compact else .64)
-    face.panel(left, right, y-.16, cornice, .055, tint(color, .75))
+    if display_case is None:
+        face.panel(left, right, y-.16, cornice, .055, tint(color, .75))
     if entrance:
         face.panel(left+.04, left+door_width, y, head, .076, WHITE, ('door', rng.randrange(8, 16)))
         face.ledge(left-.04, left+door_width+.05, y-.29, y+.025, .24, 'a3937d')
     display = style+(16 if secondary else 0)
-    face.panel(left+door_width+.03, right-.03, y, head, .073, WHITE, ('shop', display))
-    if width-door_width > 2.08:
+    if display_case is not None:
+        Showcase(face, display_case).build(left, right, y, head, cornice, door_width, color)
+    else:
+        face.panel(left+door_width+.03, right-.03, y, head, .073, WHITE, ('shop', display))
+    if display_case is None and width-door_width > 2.08:
         # Exterior mullions catch side light and shelter the window base.
         for fraction in ((.5,) if style % 2 else (1/3, 2/3)):
             x = left+door_width+(width-door_width)*fraction
@@ -1469,6 +1756,7 @@ class Building:
         self.city, self.batches = city, batches
         self.shape = shape
         self.arcade = record['id'] == ARCADE
+        self.patisserie = record['id'] == PATISSERIE
         self.decor = random.Random(int(record['id'])+404)
         self.corner = record['id'] == CORNER
         self.parts = parts
@@ -1692,11 +1980,11 @@ class Building:
         # continuous on adjoining segments at the same elevation.
         base = min(top-.22, self.base+.61)
         foot = tint(self.walls, .66 if self.period or self.garage else .73)
-        face.panel(0, w, self.bottom, base, 0, foot, bottom=tint(foot, .58))
+        face.band(self.bottom, base, 0, foot, bottom=tint(foot, .58))
         dado = min(self.level(1)-.05, top)
         if grade >= 2 and (self.period or self.arcade) and self.stories > 1:
             # Heavier stone at the pavement, softer plaster above the belt course.
-            face.panel(0, w, base, dado, 0, tint(self.trim, .91), bottom=tint(self.trim, .72))
+            face.band(base, dado, 0, tint(self.trim, .91), bottom=tint(self.trim, .72))
             face.panel(0, w, dado, top, 0, self.walls, bottom=tint(self.walls, .92))
         else:
             face.panel(0, w, base, top, 0, self.walls, bottom=tint(self.walls, .84))
@@ -1710,7 +1998,7 @@ class Building:
                 self.frieze(face, top)
             else:
                 shade_line(face, 0, w, top-.162, .34, self.walls)
-            face.panel(0, w, base-.073, base+.035, .012, tint(self.trim, .86))
+            face.band(base-.073, base+.035, .012, tint(self.trim, .86))
             face.ledge(0, w, top-.22, top-.06, .16, self.trim)
             face.ledge(0, w, top-.081, top+.047, .25, self.steel)
             if w > 4 and not self.modern:
@@ -1724,9 +2012,9 @@ class Building:
                     face.ledge(x, x+.38, self.base-.17, top-.12, .083, tint(self.trim, .94))
                 for i in range(1, min(12, int((self.entry_pitch-.18)/.36))):
                     y = self.base+.20+i*.36
-                    face.panel(0, w, y, y+.023, .014, tint(self.trim, .50))
+                    face.band(y, y+.023, .014, tint(self.trim, .50))
                     if grade == 3:
-                        face.panel(0, w, y+.023, y+.049, .015, self.trim)
+                        face.band(y+.023, y+.049, .015, self.trim)
                 if grade != 3 and self.ornate in (1, 3):
                     count = round(w/.63)
                     for x in np.linspace(.53, w-.53, count):
@@ -1846,7 +2134,9 @@ class Building:
                 top = min(self.level(1)-.13, ground+3.89)
                 shopfront(face, middle-pitch/2, middle+pitch/2, ground, top, bay.shop,
                           bay.entry == 'shop', bay.shop % 3 == 0 or bay.shop == 1 and i % 2 == 1, rng,
-                          secondary=bool(i % 2))
+                          secondary=bool(i % 2),
+                          display_case=i if (self.patisserie and face is self.primary and
+                                             (i, bay.shop) in ((3, 6), (4, 5), (5, 5))) else None)
                 self.city.stats['shop bays'] += 1
             if bay.entry == 'door':
                 width = min(pitch-.34, 1.53 if self.period else 1.25)
@@ -1913,7 +2203,8 @@ class Building:
                     style = 4 if i < 3 else 0 if i < 7 else 3
                     shopfront(face, middle-pitch/2, middle+pitch/2, ground, self.level(1)-.14,
                               style, False, i in (4, 6, 8), rng, marquee=i in (1, 5, 7),
-                              blade=i in (0, 4), secondary=bool(i % 2))
+                              blade=i in (0, 4), secondary=bool(i % 2),
+                              display_case=i if face is self.primary and style == 4 else None)
                     self.city.stats['display bays'] += 1
                     continue
                 arched = (landmark and not extra and floor == 0 and pitch > width+.54
@@ -2022,8 +2313,15 @@ class Building:
 
     def bake(self):
         for face, grade, direction in self.descriptors():
-            self.exterior(face, self.finish_grade(face, grade, direction))
+            # On the two display walls, gather the openings in the regular bay
+            # pass before drawing the plaster. Never sample the seeded layout twice.
+            displays = (self.arcade or self.patisserie) and face is self.primary
+            finish = self.finish_grade(face, grade, direction)
+            if not displays:
+                self.exterior(face, finish)
             self.windows(face, grade, direction, self.base, self.eaves)
+            if displays:
+                self.exterior(face, finish)
             if (self.rise > 2.35 and grade == 2 and face.length > 7.5
                     and self.period and self.ornate > 0):
                 self.city.stats['dormers'] += dormers(

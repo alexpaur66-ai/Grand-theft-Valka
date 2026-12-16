@@ -50,6 +50,30 @@ Shader "Prague Drive/Surface"
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
+        #if defined(PRAGUE_BREEZE)
+            float _PragueBreezeTime;
+        #endif
+
+        float3 SurfacePosition(Attributes input)
+        {
+            float3 p = input.positionOS;
+            #if defined(PRAGUE_BREEZE)
+                // LeafCanopy is baked in district metres. In every 4x4 atlas
+                // cell the lower row is the anchor and the upper row the tip.
+                if (_Finish == 8 && _ProbePass < .5 && frac(input.uv.y * 4) > .5)
+                {
+                    float t = _PragueBreezeTime;
+                    float gust = sin(1.43 * t - dot(p, float3(.46, .18, .27)));
+                    float flutter = sin(3.69 * t - dot(p, float3(1.23, -.68, -.51)));
+                    // The bottom atlas row holds shrubs and shorter grasses.
+                    float reach = input.uv.y >= .25 ? .036 : (input.uv.x < .5 ? .017 : .011);
+                    float2 bend = float2(.69, .35) * gust + float2(.17, -.14) * flutter;
+                    p.xz += bend * (reach * smoothstep(0, 1.6, t));
+                }
+            #endif
+            return p;
+        }
+
         // Depth and shadow maps use the same cutout as the visible façade.
         // Transparent glass and the GT's soft contact patch never obstruct a ray.
         struct DepthData
@@ -65,7 +89,7 @@ Shader "Prague Drive/Surface"
             DepthData o;
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-            o.positionCS = TransformObjectToHClip(input.positionOS);
+            o.positionCS = TransformObjectToHClip(SurfacePosition(input));
             o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
             o.alpha = input.color.a * _BaseColor.a;
             return o;
@@ -92,6 +116,7 @@ Shader "Prague Drive/Surface"
             #pragma vertex SurfaceVertex
             #pragma fragment SurfaceFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_vertex _ PRAGUE_BREEZE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
@@ -118,8 +143,9 @@ Shader "Prague Drive/Surface"
                 SurfaceDataPD o;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                o.positionCS = TransformObjectToHClip(input.positionOS);
-                o.positionWS = TransformObjectToWorld(input.positionOS);
+                float3 p = SurfacePosition(input);
+                o.positionCS = TransformObjectToHClip(p);
+                o.positionWS = TransformObjectToWorld(p);
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 // PD01 stores sRGB Color32 swatches and *linear* opacity.
@@ -483,6 +509,7 @@ Shader "Prague Drive/Surface"
             #pragma vertex ShadowVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_vertex _ PRAGUE_BREEZE
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
@@ -492,7 +519,7 @@ Shader "Prague Drive/Surface"
             DepthData ShadowVertex(Attributes input)
             {
                 DepthData o = DepthVertex(input);
-                float3 p = TransformObjectToWorld(input.positionOS);
+                float3 p = TransformObjectToWorld(SurfacePosition(input));
                 float3 n = TransformObjectToWorldNormal(input.normalOS);
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                     float3 l = SafeNormalize(_LightPosition - p);
@@ -516,6 +543,7 @@ Shader "Prague Drive/Surface"
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_vertex _ PRAGUE_BREEZE
             ENDHLSL
         }
     }

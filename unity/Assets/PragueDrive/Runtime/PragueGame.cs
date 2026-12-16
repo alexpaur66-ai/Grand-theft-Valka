@@ -34,6 +34,7 @@ namespace PragueDrive
         internal FramePacingStats FrameTimes { get; private set; }
         internal float Trip { get; private set; }
         internal float DriveTime { get; private set; }
+        static readonly int BreezeTime = Shader.PropertyToID("_PragueBreezeTime");
         internal string Notice => messageLeft > 0 ? message : "";
         internal const int Steps = 12;
         internal static readonly string[] Destinations = {
@@ -155,6 +156,7 @@ namespace PragueDrive
                     switch (Progress)
                     {
                         case 0:
+                            Shader.SetGlobalFloat(BreezeTime, 0);
                             SetScene();
                             art = new MeshLibrary { ObserveFixtures = atmosphere.Collect };
                             Map = new FreeDriveMap(Data("Route").text);
@@ -558,6 +560,7 @@ namespace PragueDrive
                 fpsTime = 0;
             }
             DriveTime += dt;
+            Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             vehicles.Step(Car, dt, walk.Body);
             bool handbrake = false;
@@ -620,6 +623,7 @@ namespace PragueDrive
 
         void OnDestroy()
         {
+            Shader.SetGlobalFloat(BreezeTime, 0);
             skids?.Dispose();
             atmosphere?.Dispose();
             crowd?.Dispose();

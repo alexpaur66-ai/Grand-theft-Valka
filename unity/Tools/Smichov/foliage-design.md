@@ -35,6 +35,12 @@ The packed mesh contains 446,885 triangles in 82 batches. Bark and leaves are gr
 
 UV V starts at the bottom. Keep the alpha channel of the foliage atlas intact.
 
+## Breeze
+
+The shared `LeafCanopy` material enables `PRAGUE_BREEZE` in the forward, depth and shadow passes. Keep the two vertex rows of each spray in the lower and upper halves of its atlas cell respectively. The shader pins the lower row to the stem or ground. Two waves move the tips horizontally by up to 36 mm on trees and tall shoots, 17 mm on shrubs and 11 mm on grass and flowers. Bark, grates and collisions stay fixed. The same rules apply to the [planted banks](Banks.md).
+
+`_PragueBreezeTime` follows driving and walking time. Open the map or enter photo mode near a grassy verge to check that the tips and shadows stop together. The initial pose and static reflection captures use the original mesh.
+
 ## Rebuild and verify
 
 Use Python 3.11 or newer with NumPy 2.3.5, Shapely 2.2.0 and Pillow 13.0.0 from this directory. The fixture generator also needs its [font](fixtures-design.md). All source layers are local. If the street or building entrances change, regenerate foliage before fixtures and the street so the final driving surface contains the latest trunk boxes.

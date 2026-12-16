@@ -149,6 +149,7 @@ namespace PragueDrive
             materials.Add(key, mat);
             mat.SetTexture("_BaseMap", map);
             mat.SetFloat("_Finish", kind);
+            if (kind == 8) mat.EnableKeyword("PRAGUE_BREEZE");
             if (city) mat.SetTexture("_CityMap", city);
             if (street) mat.SetTexture("_StreetMask", street);
             mat.SetColor("_BaseColor", Color.white);
@@ -198,6 +199,13 @@ namespace PragueDrive
                 mesh.SetColors(colors, 0, n);
                 data.Indices.CopyTo(indices);
                 mesh.SetIndices(indices, 0, count, MeshTopology.Triangles, 0);
+                if (data.Info.texture == "Smichov/LeafCanopy")
+                {
+                    // Keep tips inside the culling box at full bend (36 mm).
+                    var bounds = mesh.bounds;
+                    bounds.Expand(new Vector3(.08f, 0, .08f));
+                    mesh.bounds = bounds;
+                }
                 if (data.Info.part != "shadow") mesh.UploadMeshData(true);
             }
         }
