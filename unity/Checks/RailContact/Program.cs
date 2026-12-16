@@ -429,6 +429,17 @@ static class Program
             Check(r[0].Along >= 10f && r[0].Along <= 11f, "No extrapolation beyond the crossing step");
             Check(r[0].Inward, "Direction taken from the crossing step");
             Check(StepTo(r, wx, wz, dir * .55f, 18f) == 0, "Reported once");
+
+            // Touching the line again from the far side is not a retreat. Keep
+            // the crossing station and speed even if the wheel rides the line.
+            r.Reset();
+            StepTo(r, wx, wz, dir * 1f, 10f);
+            Check(StepTo(r, wx, wz, dir * .70f, 11f) == 0, "Crossed into the band");
+            Check(StepTo(r, wx, wz, dir * Half, 12f) == 0, "Touch from the far side");
+            Check(StepTo(r, wx, wz, dir * Half, 13f) == 0, "Still touching the line");
+            Check(StepTo(r, wx, wz, dir * .67f, 14f) == 1, "Confirmed after touching");
+            Near(r[0].Along, 10f + .2825f / .3f);
+            Near(r[0].CrossSpeed, .3f / .016f);
         }
     }
 
@@ -691,6 +702,10 @@ static class Program
         var wx = new float[2] { float.NaN, 0f };
         var wz = new float[2] { 0f, float.PositiveInfinity };
         Check(r.Step(.016f, wx, wz, 2) == 0, "Non-finite positions are ignored");
+        wx[0] = wz[1] = float.MaxValue;
+        wx[1] = wz[0] = -55f;
+        Check(r.Step(.016f, wx, wz, 2) == 0 && !r.Covered(0) && !r.Covered(1),
+              "Extreme finite positions are outside the track");
         Check(r.Step(0f, wx, wz, 2) == 0 && r.Step(-1f, wx, wz, 2) == 0 && r.Step(float.NaN, wx, wz, 2) == 0, "Bad dt");
         Segment(100, .5f, out float x, out float z, out float nx, out float nz);
         wx = new float[1] { x - nx * 3f }; wz = new float[1] { z - nz * 3f };

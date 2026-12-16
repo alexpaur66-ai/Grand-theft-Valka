@@ -277,15 +277,15 @@ namespace PragueDrive
                     int rail = rising == (k == 0) ? -1 : 1;
                     int slot = w * 2 + (rail < 0 ? 0 : 1);
                     float e = d - rail * HalfGauge;
-                    float ePrev = lastLateral[w] - rail * HalfGauge;
                     int now = side[slot];
                     if (now == 0)
                     {
                         if (Abs(e) > Hysteresis) side[slot] = (sbyte)(e > 0 ? 1 : -1);
                         continue;
                     }
-                    bool far = e * now < 0f, wasFar = ePrev * now < 0f;
-                    if (far && !wasFar)
+                    // A touch at zero keeps the pending crossing. Only a return
+                    // to the original side counts as a retreat.
+                    if (e * now < 0f && !pending[slot])
                     {
                         // The rail line was crossed in this step. Remember where, in
                         // case the dead band delays the confirmation to a later step.
@@ -297,7 +297,7 @@ namespace PragueDrive
                         pendCross[slot] = cross;
                         pendInward[slot] = rail * (d - lastLateral[w]) < 0f;
                     }
-                    else if (!far && wasFar)
+                    else if (e * now > 0f && pending[slot])
                     {
                         // The wheel went back over the line before leaving the dead
                         // band. Nothing was confirmed, so nothing is reported.
@@ -377,9 +377,10 @@ namespace PragueDrive
         bool Locate(float x, float z, out float signed, out float s)
         {
             signed = s = 0f;
-            int cx = (int)((x - minX) / Cell), cz = (int)((z - minZ) / Cell);
+            // Check bounds before converting large finite coordinates to integers.
+            float cx = (x - minX) / Cell, cz = (z - minZ) / Cell;
             if (x < minX || z < minZ || cx >= cellsX || cz >= cellsZ) return false;
-            int c = cz * cellsX + cx, best = -1;
+            int c = (int)cz * cellsX + (int)cx, best = -1;
             float bestD = float.MaxValue, bestT = 0f, bestRaw = 0f;
             for (int k = cellStart[c]; k < cellStart[c + 1]; ++k)
             {
