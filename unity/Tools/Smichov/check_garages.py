@@ -1,9 +1,12 @@
-"""Exercise the survey handoff with the mesh baker's NumPy and Shapely environment."""
+"""Check garage materials and the survey handoff to the mesh baker."""
 import unittest
 from collections import Counter, defaultdict
 from unittest.mock import patch
 
+import numpy as np
 import shapely
+from PIL import Image
+
 import buildings
 from survey import garages
 
@@ -16,6 +19,22 @@ def plan(house):
 
 
 class GarageTest(unittest.TestCase):
+    def test_garage_glazing(self):
+        # The solid material interprets alpha 38 as glass. Even the atlas
+        # padding and rubber gaskets need to stay matte to avoid a bright rim.
+        with Image.open(buildings.RES / 'FacadeBays.png') as atlas:
+            pad = buildings.PAD
+            for i, count in enumerate((0, 4, 0, 0, 0, 3, 0, 5)):
+                with self.subTest(tile=i):
+                    x, y, w, h = buildings.tile_box('garage', i)
+                    tile = atlas.crop((x, y, x+w, y+h))
+                    expected = np.full((h, w), 255, dtype=np.uint8)
+                    panes = list(buildings.garage_panes(i, w-2*pad))
+                    self.assertEqual(len(panes), count)
+                    for a, top, b, bottom in panes:
+                        expected[pad+top:pad+bottom+1, pad+a:pad+b+1] = 38
+                    np.testing.assert_array_equal(tile.getchannel('A'), expected)
+
     def test_tagged_fronts(self):
         city = buildings.City()
         seen = Counter()
