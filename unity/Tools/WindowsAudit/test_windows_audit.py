@@ -1,6 +1,7 @@
 import contextlib
 import io
 import os
+import shutil
 import struct
 import sys
 import tempfile
@@ -182,6 +183,26 @@ class AuditTest(unittest.TestCase):
             self.skipTest('symlinks unavailable')
         r = wa.audit(root)
         self.assertIn('UnityPlayer.dll', {f.path for f in self.statuses(r, wa.ERROR)})
+
+    def _symlink_dir_over(self, root, rel):
+        outside = os.path.join(self.tmp, 'outside_' + rel.replace('/', '_'))
+        shutil.copytree(os.path.join(root, *rel.split('/')), outside)
+        shutil.rmtree(os.path.join(root, *rel.split('/')))
+        try:
+            os.symlink(outside, os.path.join(root, *rel.split('/')), target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest('symlinks unavailable')
+
+    def test_symlinked_ancestor_directory_is_error(self):
+        for rel in ('Notices', 'MonoBleedingEdge/EmbedRuntime', 'Prague Drive_Data/Managed'):
+            with self.subTest(rel=rel):
+                root = self.folder(rel.replace('/', '_').replace(' ', '_'))
+                make_player(root)
+                self._symlink_dir_over(root, rel)
+                r = wa.audit(root)
+                self.assertGreater(r.errors, 0, wa.format_text(r))
+                self.assertEqual(wa.audit(root).exit_code(strict=True), 1)
+                self.assertTrue(any('symbolic link' in f.evidence for f in self.statuses(r, wa.ERROR)))
 
     def test_multiple_executables(self):
         root = self.folder()

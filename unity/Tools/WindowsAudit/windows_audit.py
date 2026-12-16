@@ -85,6 +85,27 @@ def _lstat(path):
         return None
 
 
+def _walk(root, rel):
+    """lstat each component of rel under root. Returns (stat, bad_rel).
+
+    Stops at the first symbolic link, or at a non-directory ancestor, without
+    looking inside it. bad_rel names that component; stat is None if absent.
+    """
+    parts = rel.split('/')
+    path = root
+    for i, part in enumerate(parts):
+        path = os.path.join(path, part)
+        st = _lstat(path)
+        if st is None:
+            return None, None
+        here = '/'.join(parts[:i + 1])
+        if stat.S_ISLNK(st.st_mode):
+            return st, here
+        if i < len(parts) - 1 and not stat.S_ISDIR(st.st_mode):
+            return st, here
+    return st, None
+
+
 def _read_head(path, n):
     try:
         with open(path, 'rb') as f:
@@ -114,12 +135,16 @@ def pe_machine(path):
 
 def _check_entry(report, root, rel, severity, kind, why, label):
     path = os.path.join(root, *rel.split('/'))
-    st = _lstat(path)
+    st, bad = _walk(root, rel)
     if st is None:
         report.add(label, severity, rel, f'absent; needed for {why}')
         return None
-    if stat.S_ISLNK(st.st_mode):
-        report.add(label, ERROR, rel, 'symbolic link; links are not followed in a distributable folder')
+    if bad is not None:
+        if stat.S_ISLNK(st.st_mode):
+            what = 'symbolic link' if bad == rel else f'symbolic link at {bad}'
+            report.add(label, ERROR, rel, what + '; links are not followed in a distributable folder')
+        else:
+            report.add(label, ERROR, rel, f'{bad} is not a directory')
         return None
     if kind == 'dir':
         if not stat.S_ISDIR(st.st_mode):
@@ -199,7 +224,8 @@ def audit(root, name=None):
         for rel, severity, kind, why in DATA_FILES:
             _check_entry(report, root, f'{data}/{rel}', severity, kind, why, 'data')
         managed = os.path.join(root, data, 'Managed')
-        if os.path.isdir(managed):
+        mst, mbad = _walk(root, f'{data}/Managed')
+        if mst is not None and mbad is None and stat.S_ISDIR(mst.st_mode):
             _check_managed(report, managed, f'{data}/Managed')
         scenes = [n for n in _listdir(os.path.join(root, data))
                   if n == 'globalgamemanagers' or n.startswith('level') or n.startswith('sharedassets')

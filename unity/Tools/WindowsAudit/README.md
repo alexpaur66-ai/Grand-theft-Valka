@@ -20,7 +20,7 @@ Exit status is 0 without errors, 1 with errors (or warnings under `--strict`) an
 | error | `Notices/CREDITS.txt`, `Notices/barlow-OFL.txt` (non-empty) |
 | warning | `UnityCrashHandler64.exe`, `<Name>_Data/boot.config`, `<Name>_Data/app.info`, `MonoBleedingEdge/etc/mono/config`, no `level*` or `*.assets` scene files |
 | warning | `Notices/CREDITS.txt` lacks the text "OpenStreetMap" |
-| error | any `*.dll` in `Managed/` not starting with `MZ`; `GameAssembly.dll` or `<Name>_Data/il2cpp_data` (IL2CPP, not Mono); symbolic links; empty required files |
+| error | any `*.dll` in `Managed/` not starting with `MZ`; `GameAssembly.dll` or `<Name>_Data/il2cpp_data` (IL2CPP, not Mono); symbolic links (the file itself or any ancestor directory, checked component by component; nothing behind a link is read); empty required files |
 
 The executable is detected as the single `*.exe` other than the crash handler, preferring one with a matching `_Data` folder. Pass `--name` if several are present.
 
