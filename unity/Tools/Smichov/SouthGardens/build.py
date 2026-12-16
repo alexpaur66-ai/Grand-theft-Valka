@@ -46,7 +46,7 @@ import context as C  # noqa: E402
 from context import Site  # noqa: E402
 from geometry import RES, write_pack  # noqa: E402
 from Konvarce.layer import read_pack, rectangles  # noqa: E402
-from buildings import tint  # noqa: E402
+from buildings import GARDEN_FRONTAGES, tint  # noqa: E402
 from shapes import Frame, Mesh  # noqa: E402
 
 PACK = RES / 'SouthGardens.bytes'
@@ -666,6 +666,67 @@ PLACEMENT = dict(
 )
 
 
+# Estimated approach axes normal to the door walls. Use the same opening
+# and sill as the house mesh, with the landing 25 mm below the sill.
+DOORS = {}
+for key, house, normal in (('W1', '35184422304181', (.8773317, .4798845)),
+                           ('W3', '35184422304178', (.87097535, .49132671))):
+    entry = GARDEN_FRONTAGES[house]
+    DOORS[key] = (entry.opening, normal, entry.sill-.025)
+
+
+def flight(site, piece, frame, edges, heights, width=.90, label='garden steps'):
+    """Paving follows local u uphill. Each stone cap has one walking support."""
+    r = width/2
+    for i, (a, b, y) in enumerate(zip(edges[:-1], edges[1:], heights, strict=True)):
+        low = lows(site, frame, a, b, -r, r)
+        stone = ('c1b6a4', 'bcb4a7', 'c5bcaf')[i % 3]
+        piece.mesh.block(frame, a, b, -r, r, low, y-.04, '908778')
+        piece.mesh.block(frame, a, b, -r, r, y-.04, y, stone, shade=.86)
+        piece.steps.append([*frame.row(a, b, -r, r), float(y)])
+    piece.passable(label, frame, edges[0], edges[-1], -r, r)
+
+
+def front_walk(site, piece):
+    wall, outward, height = DOORS[piece.key]
+    wall, outward = np.array(wall), np.array(outward)
+    door = Frame(wall, -outward, [outward[1], -outward[0]])
+    if piece.key == 'W1':
+        # Meet the existing 15-tread stair at both ends. The garden path
+        # turns right above the last tread and flattens out after 3 m.
+        f = Frame(piece.frame.o, piece.frame.w, piece.frame.a)
+        main = piece.steps
+        piece.steps = []
+        flight(site, piece, f, [-.8, -.4, 0], [53.842, 54.009], 1., 'pavement steps')
+        piece.steps.extend(main)
+        flight(site, piece, f, [5.9, 6.25], [56.66], 1.)
+        start = f.xz(6.25, 0)
+    else:
+        # Come up the bank on the diagonal between the arch and the open
+        # gate leaf. The shallow first step meets the crossfall of the lawn.
+        d = np.radians(226.82)
+        f = Frame(piece.openings[0]['xz'], [np.sin(d), np.cos(d)], [-np.cos(d), np.sin(d)])
+        flight(site, piece, f, np.r_[-2.26, np.linspace(-2.085, 1.415, 11), 1.865, 2.35],
+               [56.94, 57.10, 57.26, 57.41, 57.57, 57.72, 57.87,
+                58.02, 58.17, 58.32, 58.46, 58.595, 58.735])
+        start = f.xz(2.35, 0)
+
+    # Overlap the lower stone at bends to avoid triangular holes at the
+    # outside corner. The highest cap at each point is the walking surface.
+    d = door.xz(-1.03, 0) - start
+    path = Frame(start, d, [-d[1], d[0]])
+    run = np.linalg.norm(d)
+    if piece.key == 'W1':
+        edges = np.r_[-.17, np.linspace(.38, 2.95, 8), np.linspace(2.95, run+.15, 5)[1:]]
+        tops = np.r_[56.795, np.linspace(56.965, 57.92, 7), np.linspace(57.92, 58.34, 5)[1:]]
+    else:
+        edges = np.linspace(-.11, run+.25, 7)
+        tops = np.linspace(58.735, 59.555, 7)[1:]
+    flight(site, piece, path, edges, tops)
+    flight(site, piece, door, [-1.03, -.14], [height], 1.28, 'door landing')
+    piece.targets.append((piece.key + ' front door', tuple(door.xz(-.78, 0))))
+
+
 def pieces(site):
     out = []
     for key in ('E1', 'E2'):
@@ -677,6 +738,9 @@ def pieces(site):
     out.append(picket_fence(site, **PLACEMENT['W3']))
     out.append(washing_line(site, **PLACEMENT['W4']))
     out.append(log_store(site, **PLACEMENT['W5']))
+    for piece in out:
+        if piece.key in DOORS:
+            front_walk(site, piece)
     return out
 
 
@@ -751,7 +815,8 @@ def check(site, parts, meshes):
         r['approaches_m'] = float(whole.distance(site.approaches)) if not site.approaches.is_empty else None
         r['kept_clear_m'] = float(whole.distance(site.keep_clear))
         r['scrub_m'] = float(whole.distance(site.scrub)) if not site.scrub.is_empty else None
-        r['foreign_vertices'] = site.foreign_inside(whole)
+        doors = [DOORS[piece.key]] if piece.key in DOORS else []
+        r['foreign_vertices'] = site.foreign_inside(whole, doors=doors)
         residential, osm_scrub = site.osm
         r['osm_residential'] = bool(residential.contains(whole))
         r['osm_scrub_m'] = float(whole.distance(osm_scrub))
@@ -761,11 +826,15 @@ def check(site, parts, meshes):
         r['stations'] = [round(float(x), 1) for x in np.percentile(site.station_offset(v[:, [0, 2]])[:, 0], [0, 100])]
         r['offsets'] = [round(float(x), 2) for x in np.percentile(site.station_offset(v[:, [0, 2]])[:, 1], [0, 100])]
         fails = []
-        if r['paving_m'] < C.CLEAR - 1e-6:
+        # Only the pedestrian links can meet paving or house thresholds.
+        # Preserve every existing margin around structures and street furniture.
+        street = sh.union_all([solid] + [q for k, q in piece.soft if k != 'pavement steps'])
+        garden = sh.union_all([solid] + [q for k, q in piece.soft if k not in ('garden steps', 'door landing')])
+        if street.distance(site.paving) < C.CLEAR - 1e-6 or whole.intersects(site.paving):
             fails.append('paving')
-        if r['buildings_m'] < C.HOUSE_GAP:
+        if garden.distance(site.buildings) < C.HOUSE_GAP or r['buildings_m'] < .135:
             fails.append('building')
-        if r['installed_any_m'] < C.OBSTACLE_GAP:
+        if garden.distance(site.installed) < C.OBSTACLE_GAP or r['installed_any_m'] < .045:
             fails.append('installed box (any)')
         if r['installed_solid_m'] < C.PASSAGE:
             fails.append('installed box (solid)')
@@ -954,7 +1023,7 @@ def outputs(site, parts, boxes, meshes, folder, pack):
     tops = list(camera_tops(meshes, [p.rows['stone'] + p.rows['garden'] for p in parts]))
     np.savetxt(folder/CAMERA_TOPS.name, tops, delimiter=',', fmt='%.5f',
                header='x,z,halfWidth,halfLength,yaw,top', comments='')
-    # Sorted by climb, PG01 orientation, absolute visible top in metres.
+    # Uphill within each approach, PG01 orientation, visible top in metres.
     np.savetxt(pack.parent/WALK_STEPS.name, [step for p in parts for step in p.steps],
                delimiter=',', fmt='%.6f', header='x,z,halfWidth,halfLength,yaw,height', comments='')
     soft = []

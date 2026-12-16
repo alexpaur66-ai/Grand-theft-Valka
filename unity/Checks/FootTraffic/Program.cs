@@ -311,7 +311,7 @@ static class Program
     static void SouthGardens(int hz)
     {
         var scene = new Street(hz);
-        scene.Reset(new Vector2(5.204f,-2041.107f), -31.183f);
+        scene.Reset(new Vector2(7.016f,-2044.101f), -31.183f);
         scene.Exit();
         var iron = new Vector2(3.531f,-2035.207f);
         var kerb = new Vector2(10.102f,-2045.858f);
@@ -319,6 +319,13 @@ static class Program
         var landing = new Vector2(-3.176f,-2053.894f);
         var arch = new Vector2(9.412f,-2074.662f);
         var bank = (landing+arch)/2;
+
+        void Door(Vector2 target, float level, string name)
+        {
+            scene.Go(target, name: name);
+            Check(Abs(scene.Walk.GroundY-level) < .001f && scene.Walk.Surface == DriveSurfaceKind.Sidewalk,
+                $"Missed {name} landing at {scene.At}, height {scene.Walk.GroundY} at {hz} Hz");
+        }
 
         void EighthTread()
         {
@@ -336,9 +343,14 @@ static class Program
         scene.Go(foot, name: "W1 foot");
         EighthTread();
         scene.Go(landing, name: "W1 landing");
+        Door(new Vector2(-9.107f,-2055.262f), 58.455f, "W1 front door");
+        scene.Go(landing, name: "W1 landing");
         scene.Go(bank);
         scene.Go(arch);
-        scene.Go(new Vector2(5.357f,-2078.466f), name: "W3 garden");
+        var garden = new Vector2(5.357f,-2078.466f);
+        scene.Go(garden, name: "W3 garden");
+        Door(new Vector2(3.219f,-2081.386f), 59.695f, "W3 front door");
+        scene.Go(garden, name: "W3 garden");
         scene.Go(arch, name: "W3 approach");
         scene.Go(bank);
         scene.Go(landing, name: "W1 landing");
@@ -347,7 +359,7 @@ static class Program
         scene.Go(new Vector2(7.217f,-2047.603f));
         scene.Go(scene.Door);
         scene.Return();
-        Console.WriteLine($"PASS  Na Konvářce iron gate, bank stair and timber arch at {hz} Hz");
+        Console.WriteLine($"PASS  Na Konvářce gates, bank stair and both front doors at {hz} Hz");
     }
 
     static void Travel(int hz)
