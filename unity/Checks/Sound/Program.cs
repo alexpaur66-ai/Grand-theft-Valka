@@ -169,6 +169,34 @@ static partial class Program
         }
     }
 
+    static void Intake()
+    {
+        // At a fixed road speed and RPM, subtract matching noise streams
+        // to hear only what opening the throttle adds.
+        const int rate = 48000;
+        float[] Hold(float throttle)
+        {
+            var frame = Drive;
+            frame.Speed = 17;
+            frame.Rpm = 3900;
+            frame.Throttle = throttle;
+            var synth = new DriveSynth(rate);
+            Read(synth, frame, rate / 2);
+            return Read(synth, frame, rate);
+        }
+        var pull = Hold(1);
+        var coast = Hold(0);
+        for (int i = 0; i < pull.Length; i++) pull[i] -= coast[i];
+        double level = Rms(pull), fifth = 0, hiss = 0;
+        // Five times the 130 Hz firing rate, allowing for flutter.
+        for (int hz = 643; hz <= 657; hz++) fifth += Math.Pow(Tone(pull, rate, hz), 2);
+        // Second differences emphasise hiss while rejecting low engine orders.
+        for (int i = 4; i < pull.Length; i++)
+            hiss += Math.Pow(pull[i] - 2 * pull[i-2] + pull[i-4], 2);
+        Check(level > .03 && Math.Sqrt(fifth) > .30 * level, "Missing loaded intake harmonic");
+        Check(Math.Sqrt(hiss / pull.Length) < .08 * level, "Throttle adds excessive hiss");
+    }
+
     static void Tram()
     {
         const int hz = 48000;
@@ -446,6 +474,7 @@ static partial class Program
         Continuity();
         foreach (int rate in new[] { 22050, 44100, 48000, 96000, 192000 }) Device(rate);
         Voices();
+        Intake();
         var timer = Stopwatch.StartNew();
         var drive = PlayDrive();
         Console.WriteLine($"Synthesized the drive in {timer.Elapsed.TotalMilliseconds:0} ms");

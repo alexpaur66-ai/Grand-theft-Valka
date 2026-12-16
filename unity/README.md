@@ -85,6 +85,12 @@ Leave the gold line in Anděl for Stroupežnického and Karla Engliše, or try K
 
 On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels rise onto the pavement, stop with **Space**, then reverse off. The suspension follows the curve of each tyre over the edge. The [side street checks](Checks/SideStreets/Program.cs) exercise both detours in both directions and the curb manoeuvre at six frame rates.
 
+## Hear the GT under load
+
+[Compare the old and new intake](../docs/unity/GT-intake-AB.mp3). Listen to the same 12-second acceleration and braking run twice. The revised sound starts at **12.5 seconds**. Both versions have matched loudness so you can hear the change in tone. The new induction sound follows the engine pulses, with less sustained hiss during acceleration.
+
+This stereo comparison uses the game synthesizer and a scripted drive on a fixed clock. The radio is off. Try the throttle from the driver’s seat and in chase view when testing a desktop build.
+
 ## Listen to the city
 
 [Hear Anděl and the hill in stereo](../docs/unity/Andel-to-the-hill.mp3). The first ten seconds isolate the street below. At ten seconds the same listener moves uphill to Pod Děvínem. Distant road noise softens, leaves rustle and the echo fades. Turn around in the game to hear the distant traffic move across the stereo field.

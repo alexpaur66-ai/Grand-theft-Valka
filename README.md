@@ -8,11 +8,13 @@ The desktop project follows a **3.2 km drive from Anděl to Pod Děvínem** in P
 
 The project targets Unity 6000.3.30f1 with URP 17.3.0. It still needs an activated editor for the first native playtest and Windows build. The [before and after views](docs/unity/Smichov-comparison.jpg) use an external renderer with the project’s assets, camera poses and shaders.
 
-[![Prague Drive rising from Anděl to Pod Děvínem in a Vltava GT](docs/unity/Smichov-drive.jpg)](https://github.com/alexpaur66-ai/Grand-theft-Valka/raw/refs/heads/main/docs/unity/Smichov-drive.mp4)
+[![The Vltava GT at Anděl, a walk on Plzeňská, the road after rain and the cockpit at blue hour](docs/unity/Valka-on-foot.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)
 
-**[Watch the 24-second drive with stereo sound](https://github.com/alexpaur66-ai/Grand-theft-Valka/raw/refs/heads/main/docs/unity/Smichov-drive.mp4)** · 720p · 9 MB · [Weather comparison](docs/unity/Smichov-atmosphere.jpg) · [Hill correction](docs/unity/Pod-Zaverkou.png)
+**[Watch the 27-second walk and drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)** · 720p · 9.6 MB · [Compare the engine sound](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3) · [Weather](docs/unity/Smichov-atmosphere.jpg) · [Anděl shop windows](docs/unity/Andel-shopfronts.jpg) · [Paint finishes](docs/unity/GT-paint.jpg)
 
-The film cuts between parts of the route. An offline Vulkan renderer follows the simulated GT, with the project’s own engine, street and tram audio. The cockpit shot includes moving traffic. The film predates the side-street correction. It cannot establish native frame rate or show Unity post-processing.
+Step out at Anděl, walk along Plzeňská, then take the hill at dusk. This edited preview follows simulated walking and driving from [2eee1c4](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/2eee1c4). An external Vulkan renderer uses the project’s geometry, shaders and camera adapters. The stereo mix combines synthesized street and engine sounds with *Silver on the Vltava*. The radio filter is approximate. The film predates the latest windows, foliage movement and intake sound.
+
+The [earlier 24-second drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-drive.mp4) shows the route before the [side-street correction](docs/unity/Pod-Zaverkou.png). Both films omit Unity post-processing and the game interface. They cannot establish native frame rate.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Sources and credits](unity/Notices/CREDITS.txt)
 

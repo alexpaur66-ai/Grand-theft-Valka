@@ -170,6 +170,7 @@ namespace PragueDrive
             exhaustHp.Tune(35, dt);
             pipe.Tune(113, dt, 1.15f);
             head.Tune(367, dt, 1.8f);
+            breath.Tune(610, dt, 1.82f);
             roomHp.Tune(137, dt);
             roomLp.Tune(3870, dt);
             railLow.Tune(151, dt, 1.47f);
@@ -449,7 +450,6 @@ namespace PragueDrive
             leaves = hill * (.003f + .010f * gust * gust * gust);
             exhaustLp.Tune(680 + 1130 * load + 560 * rev, dt);
             intakeLp.Tune(1430 + 1810 * load + 1120 * rev, dt);
-            breath.Tune(365 + 670 * rev + 230 * load, dt, .8f);
             shaft.Tune(153 + mesh * 1.37f, dt, 15);
             air.Tune(306 + 103 * ratio, dt);
             squeal.Tune(790 + 285 * strain + 51 * (float)Math.Sin(t * 31), dt, 5.2f);
@@ -467,14 +467,17 @@ namespace PragueDrive
             float outflow = exhaustHp.High(Loop(bank.Exhaust, crank));
             float valves = Loop(bank.Intake, crank);
             float exhaust = exhaustLp.Low(outflow + .41f * pipe.Band(outflow));
-            float top = intakeLp.Low(valves + .38f * head.Band(valves));
+            // Intake pulses excite the air box at a fixed pitch. Turbulence
+            // follows the pressure wave and rolls off with the valve sound.
+            float flow = (.60f + 1.40f * Math.Abs(outflow)) * noise.Next() * ambienceGain;
+            float induction = breath.Band(flow + .92f * load * valves);
+            float top = intakeLp.Low(valves + .38f * head.Band(valves) + (.19f + .48f * load) * induction);
             float pulse = idle * (1 - Unit(rev * 4.2f)) * (1 - load);
             float push = .179f + .099f * rev + .155f * load + .03f * pulse;
             float pull = .082f + .089f * rev + .135f * load + .042f * pulse + .057f * cabin;
-            float suction = breath.Band(noise.Next()) * (.019f + .068f * rev + .128f * load);
             float band = shaft.Band(noise.Next()) * (.066f + .08f * cabin);
             float whine = Tone(ref gearPhase, 89 + mesh) * (gear < 0 ? .022f : .0025f);
-            return (exhaust * push + top * pull + suction) * clutch * (1 - .11f * cabin)
+            return (exhaust * push + top * pull) * clutch * (1 - .11f * cabin)
                 + overrun.PlayNext(oneShotRate) + volume * band + Unit(speed / 4) * whine;
         }
 
