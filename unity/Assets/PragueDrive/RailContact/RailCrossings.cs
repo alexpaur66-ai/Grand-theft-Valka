@@ -20,7 +20,9 @@ namespace PragueDrive
         public readonly float CrossSpeed;
         // True when the wheel moved toward the track centre.
         public readonly bool Inward;
-        // Metres along the mapped track from its first row, at the crossing.
+        // Metres along the mapped track from its first row, at the crossing:
+        // linearly interpolated between the previous and current along-track
+        // positions of the wheel, separately for each rail.
         public readonly float Along;
 
         public RailPulse(int wheel, int side, float strength, float crossSpeed, bool inward, float along)
@@ -83,6 +85,7 @@ namespace PragueDrive
 
         readonly float[] lastX = new float[MaxWheels], lastZ = new float[MaxWheels];
         readonly float[] lastLateral = new float[MaxWheels];
+        readonly float[] lastAlong = new float[MaxWheels];
         readonly bool[] known = new bool[MaxWheels];
         readonly sbyte[] side = new sbyte[MaxWheels * 2];
         readonly float[] lateral = new float[MaxWheels];
@@ -244,7 +247,7 @@ namespace PragueDrive
                 {
                     Learn(w, d);
                     known[w] = true;
-                    lastX[w] = x; lastZ[w] = z; lastLateral[w] = d;
+                    lastX[w] = x; lastZ[w] = z; lastLateral[w] = d; lastAlong[w] = s;
                     continue;
                 }
                 float cross = Abs(d - lastLateral[w]) / dt;
@@ -266,10 +269,16 @@ namespace PragueDrive
                     {
                         side[slot] = (sbyte)-now;
                         bool inward = rail * (d - lastLateral[w]) < 0f;
-                        pulses[pulseCount++] = new RailPulse(w, rail, strength, cross, inward, s);
+                        // Interpolate along-track position to where this rail was
+                        // crossed, between the previous and current samples.
+                        float span = d - lastLateral[w];
+                        float f = (rail * HalfGauge - lastLateral[w]) / span;
+                        f = f < 0f ? 0f : f > 1f ? 1f : f;
+                        float at = lastAlong[w] + f * (s - lastAlong[w]);
+                        pulses[pulseCount++] = new RailPulse(w, rail, strength, cross, inward, at);
                     }
                 }
-                lastX[w] = x; lastZ[w] = z; lastLateral[w] = d;
+                lastX[w] = x; lastZ[w] = z; lastLateral[w] = d; lastAlong[w] = s;
             }
             // Wheels no longer supplied are forgotten.
             for (int w = wheels; w < MaxWheels; ++w) Forget(w);

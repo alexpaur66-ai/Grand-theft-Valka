@@ -35,7 +35,7 @@ static class Program
     {
         Action[] tests = {
             RealData, Transverse, Oblique, BothDirections, ParkedOnRail, ParallelDriving,
-            HighSpeedAcrossFrame, FrameRates, JointDoubleCounts, ResetAndTeleport,
+            HighSpeedAcrossFrame, ObliqueAlong, FrameRates, JointDoubleCounts, ResetAndTeleport,
             CoverageEdges, StrengthScale, BadInput, Performance
         };
         int failed = 0;
@@ -358,6 +358,22 @@ static class Program
         float mx = dx * (1 - w) + bx * w, mz = dz * (1 - w) + bz * w, m = Sqrt(mx * mx + mz * mz);
         x = Tx[i] + t * (Tx[i + 1] - Tx[i]) + offset * mz / m;
         z = Tz[i] + t * (Tz[i + 1] - Tz[i]) - offset * mx / m;
+    }
+
+    static void ObliqueAlong()
+    {
+        // Straight northbound line: an oblique step from (-1,10) to (1,12) crosses
+        // the rails at 10.2825 m and 11.7175 m, not both at the end of the step.
+        var r = new RailCrossings(new[] { 0f, 0f }, new[] { 0f, 100f });
+        var wx = new float[1] { -1f };
+        var wz = new float[1] { 10f };
+        r.Step(.016f, wx, wz, 1);
+        wx[0] = 1f; wz[0] = 12f;
+        int n = r.Step(.016f, wx, wz, 1);
+        Check(n == 2 && r[0].Side == -1 && r[1].Side == 1, "Two rails in one oblique step: " + n);
+        Near(r[0].Along, 10.2825f, .001f);
+        Near(r[1].Along, 11.7175f, .001f);
+        Near(r.Along(0), 12f, .001f);
     }
 
     static void HighSpeedAcrossFrame()
