@@ -1,0 +1,105 @@
+rank,target_id,way_id,source_url,zone,s_m,side,gap_m,angle_deg,alongside_m,frontage_m,building,levels,roof_shape,tile_height_m,lacks_height,lacks_roof,reasons
+1,35184753018197,380929365,https://www.openstreetmap.org/way/380929365,C,2705.1,left,5.0,114.4,71,17.3,yes,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+2,35184422304318,50215486,https://www.openstreetmap.org/way/50215486,C,2821.9,right,7.2,81.6,71,14.1,house,1,,5.0,no,yes,no roof:shape tag
+3,35184422304253,50215421,https://www.openstreetmap.org/way/50215421,B,2557.6,right,8.8,79.0,79,22.3,residential,1,,5.0,no,yes,no roof:shape tag
+4,35184422304438,50215606,https://www.openstreetmap.org/way/50215606,A,2224.2,right,7.2,73.7,118,47.1,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+5,35184538896363,166807531,https://www.openstreetmap.org/way/166807531,C,2915.5,right,3.2,70.2,65,9.2,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+6,35184422304303,50215471,https://www.openstreetmap.org/way/50215471,C,2768.2,right,3.9,67.9,70,9.5,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+7,35184422304320,50215488,https://www.openstreetmap.org/way/50215488,C,2862.6,right,8.3,64.2,68,13.4,house,1,,5.0,no,yes,no roof:shape tag
+8,35185747734297,1375645465,https://www.openstreetmap.org/way/1375645465,A,2393.5,left,5.5,62.9,81,10.6,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+9,35184422304316,50215484,https://www.openstreetmap.org/way/50215484,C,2860.0,left,7.3,61.9,70,11.7,house,1,,5.0,no,yes,no roof:shape tag
+10,35184422304289,50215457,https://www.openstreetmap.org/way/50215457,C,2783.5,left,3.3,60.1,66,5.9,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+11,35184422304440,50215608,https://www.openstreetmap.org/way/50215608,C,2909.1,right,10.1,59.5,63,15.6,house,1,,5.0,no,yes,no roof:shape tag
+12,35184422304274,50215442,https://www.openstreetmap.org/way/50215442,B,2502.3,right,8.1,58.6,73,13.8,house,1,,5.0,no,yes,no roof:shape tag
+13,35184422304285,50215453,https://www.openstreetmap.org/way/50215453,C,2783.8,right,9.7,58.1,84,25.7,house,2,,8.0,no,yes,no roof:shape tag
+14,35184422304214,50215382,https://www.openstreetmap.org/way/50215382,C,2879.6,right,5.3,51.8,63,8.9,house,4,,14.0,no,yes,no roof:shape tag
+15,35184422304298,50215466,https://www.openstreetmap.org/way/50215466,C,2699.7,right,3.8,50.8,69,4.8,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+16,35184422304290,50215458,https://www.openstreetmap.org/way/50215458,C,2735.4,right,8.7,50.1,74,11.0,house,1,,5.0,no,yes,no roof:shape tag
+17,35184422304273,50215441,https://www.openstreetmap.org/way/50215441,B,2480.2,left,13.2,49.2,63,21.7,residential,1,,5.0,no,yes,no roof:shape tag
+18,35184422304286,50215454,https://www.openstreetmap.org/way/50215454,C,2788.1,right,3.1,49.2,63,3.5,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+19,35184422304300,50215468,https://www.openstreetmap.org/way/50215468,C,2662.8,right,4.4,48.7,72,6.1,yes,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+20,35184760471952,388383120,https://www.openstreetmap.org/way/388383120,C,3191.7,right,4.8,47.7,35,5.8,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184538896347,166807515,https://www.openstreetmap.org/way/166807515,A,2150.1,left,17.9,29.6,44,12.1,industrial,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184538896345,166807513,https://www.openstreetmap.org/way/166807513,A,2164.2,left,18.3,20.8,42,8.3,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304415,50215583,https://www.openstreetmap.org/way/50215583,A,2177.7,left,21.8,29.9,36,19.0,house,2,gabled,8.0,no,no,
+,35185747734298,1375645466,https://www.openstreetmap.org/way/1375645466,A,2189.4,left,26.2,13.7,26,6.6,yes,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35185747734295,1375645463,https://www.openstreetmap.org/way/1375645463,A,2213.9,left,18.4,31.5,54,14.7,house,2,,8.0,no,yes,no roof:shape tag
+,35185747734294,1375645462,https://www.openstreetmap.org/way/1375645462,A,2221.8,left,22.3,15.7,47,6.8,yes,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018218,380929386,https://www.openstreetmap.org/way/380929386,A,2227.4,right,6.4,32.3,61,5.0,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018083,380929251,https://www.openstreetmap.org/way/380929251,A,2230.4,right,6.1,32.7,61,4.5,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018111,380929279,https://www.openstreetmap.org/way/380929279,A,2233.4,right,6.1,34.3,60,4.6,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304433,50215601,https://www.openstreetmap.org/way/50215601,A,2233.9,left,7.5,23.3,64,3.4,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018154,380929322,https://www.openstreetmap.org/way/380929322,A,2236.6,right,6.0,35.2,60,4.7,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018277,380929445,https://www.openstreetmap.org/way/380929445,A,2238.8,right,5.9,33.2,60,4.4,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018096,380929264,https://www.openstreetmap.org/way/380929264,A,2242.6,right,5.7,35.0,61,4.4,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304434,50215602,https://www.openstreetmap.org/way/50215602,A,2255.8,left,11.3,52.1,74,15.9,house,3,hipped,11.0,no,no,
+,35184753018191,380929359,https://www.openstreetmap.org/way/380929359,A,2264.8,left,6.6,28.0,64,3.9,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018257,380929425,https://www.openstreetmap.org/way/380929425,A,2272.0,left,6.5,26.2,68,3.5,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304211,50215379,https://www.openstreetmap.org/way/50215379,A,2275.5,left,6.4,29.2,95,3.7,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304213,50215381,https://www.openstreetmap.org/way/50215381,A,2276.5,right,12.0,68.1,76,31.2,residential,4,hipped,14.0,no,no,
+,35184422304310,50215478,https://www.openstreetmap.org/way/50215478,A,2302.0,right,18.3,35.2,32,16.1,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304312,50215480,https://www.openstreetmap.org/way/50215480,A,2306.5,right,6.3,36.2,55,5.0,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304311,50215479,https://www.openstreetmap.org/way/50215479,A,2309.9,right,17.9,37.3,40,13.0,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304314,50215482,https://www.openstreetmap.org/way/50215482,A,2316.6,right,5.8,31.5,63,3.7,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304309,50215477,https://www.openstreetmap.org/way/50215477,A,2326.2,left,10.8,43.8,105,11.8,house,3,hipped,11.0,no,no,
+,35184422304275,50215443,https://www.openstreetmap.org/way/50215443,A,2332.0,right,17.1,60.8,79,31.2,residential,5,mansard,17.0,no,no,
+,35184422304212,50215380,https://www.openstreetmap.org/way/50215380,A,2350.1,left,11.7,58.2,72,16.8,house,4,hipped,14.0,no,no,
+,35184422304426,50215594,https://www.openstreetmap.org/way/50215594,A,2415.7,left,15.6,42.8,51,14.5,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304419,50215587,https://www.openstreetmap.org/way/50215587,B,2427.2,left,21.5,32.6,22,15.9,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304423,50215591,https://www.openstreetmap.org/way/50215591,B,2447.7,left,5.4,70.0,78,21.5,house,1,pyramidal,5.0,no,no,
+,35184422304210,50215378,https://www.openstreetmap.org/way/50215378,B,2459.6,right,9.4,52.7,138,15.7,house,1,hipped,5.0,no,no,
+,35184538896352,166807520,https://www.openstreetmap.org/way/166807520,B,2475.8,right,6.4,47.1,81,11.4,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304258,50215426,https://www.openstreetmap.org/way/50215426,B,2516.2,left,5.7,31.3,60,3.8,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304259,50215427,https://www.openstreetmap.org/way/50215427,B,2519.9,left,5.7,33.9,61,3.8,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304276,50215444,https://www.openstreetmap.org/way/50215444,B,2522.3,right,11.7,21.5,63,5.0,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304277,50215445,https://www.openstreetmap.org/way/50215445,B,2525.7,right,4.1,37.0,64,3.2,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35185747734303,1375645471,https://www.openstreetmap.org/way/1375645471,B,2527.0,right,27.6,20.1,27,12.0,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304280,50215448,https://www.openstreetmap.org/way/50215448,B,2541.2,right,26.2,28.1,34,17.3,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304278,50215446,https://www.openstreetmap.org/way/50215446,B,2578.2,right,29.3,26.1,13,18.1,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304224,50215392,https://www.openstreetmap.org/way/50215392,B,2588.0,right,29.9,24.4,4,17.0,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304297,50215465,https://www.openstreetmap.org/way/50215465,C,2681.3,right,10.4,47.0,78,12.9,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304287,50215455,https://www.openstreetmap.org/way/50215455,C,2687.8,left,5.5,32.2,60,3.5,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018174,380929342,https://www.openstreetmap.org/way/380929342,C,2691.8,left,5.5,28.7,60,3.3,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018202,380929370,https://www.openstreetmap.org/way/380929370,C,2691.8,left,5.5,29.5,60,3.3,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018268,380929436,https://www.openstreetmap.org/way/380929436,C,2694.7,left,5.6,29.2,60,3.3,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184753018234,380929402,https://www.openstreetmap.org/way/380929402,C,2697.7,left,5.7,28.6,60,4.6,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304299,50215467,https://www.openstreetmap.org/way/50215467,C,2715.3,right,7.9,45.1,75,9.5,house,1,,5.0,no,yes,no roof:shape tag
+,35185035292020,663203188,https://www.openstreetmap.org/way/663203188,C,2715.7,left,6.6,31.4,59,4.6,garage,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304226,50215394,https://www.openstreetmap.org/way/50215394,C,2723.0,left,26.8,40.2,22,30.6,residential,1,,5.0,no,yes,no roof:shape tag
+,35184422304301,50215469,https://www.openstreetmap.org/way/50215469,C,2745.6,left,17.8,32.8,47,14.4,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304304,50215472,https://www.openstreetmap.org/way/50215472,C,2763.3,left,8.0,43.4,64,7.7,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304305,50215473,https://www.openstreetmap.org/way/50215473,C,2770.7,left,8.1,43.2,65,7.8,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304323,50215491,https://www.openstreetmap.org/way/50215491,C,2789.4,left,3.3,44.6,63,3.3,yes,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304324,50215492,https://www.openstreetmap.org/way/50215492,C,2792.7,left,3.4,44.3,63,3.5,,,,,yes,yes,OSM way deleted; excluded; no building:levels tag; no roof:shape tag; tile height absent
+,35184422304317,50215485,https://www.openstreetmap.org/way/50215485,C,2796.0,left,4.6,41.9,63,4.3,,,,,yes,yes,OSM way deleted; excluded; no building:levels tag; no roof:shape tag; tile height absent
+,35184422304315,50215483,https://www.openstreetmap.org/way/50215483,C,2796.2,right,29.2,27.7,19,15.9,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304322,50215490,https://www.openstreetmap.org/way/50215490,C,2806.8,left,9.1,44.4,66,9.0,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304321,50215489,https://www.openstreetmap.org/way/50215489,C,2824.0,left,8.8,41.6,65,8.4,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304288,50215456,https://www.openstreetmap.org/way/50215456,C,2842.8,right,26.4,25.8,35,14.4,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304319,50215487,https://www.openstreetmap.org/way/50215487,C,2891.9,left,10.8,43.4,74,13.1,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304452,50215620,https://www.openstreetmap.org/way/50215620,C,2925.3,left,8.6,67.7,97,31.7,residential,4,flat,14.0,no,no,
+,35184422304432,50215600,https://www.openstreetmap.org/way/50215600,C,2926.6,right,11.1,47.4,61,15.6,terrace,1,flat,5.0,no,no,
+,35184422304407,50215575,https://www.openstreetmap.org/way/50215575,C,2938.1,right,9.7,58.5,64,15.0,house,1,flat,5.0,no,no,
+,35184422304455,50215623,https://www.openstreetmap.org/way/50215623,C,2955.8,right,10.6,43.9,64,12.8,house,1,flat,5.0,no,no,
+,35184422304454,50215622,https://www.openstreetmap.org/way/50215622,C,2962.5,right,10.4,56.5,62,12.5,house,1,flat,5.0,no,no,
+,35184422304457,50215625,https://www.openstreetmap.org/way/50215625,C,2968.0,right,13.8,37.4,53,12.4,house,1,flat,5.0,no,no,
+,35184422304458,50215626,https://www.openstreetmap.org/way/50215626,C,2971.7,right,16.6,35.7,46,15.9,house,1,flat,5.0,no,no,
+,35184422304456,50215624,https://www.openstreetmap.org/way/50215624,C,2977.5,right,26.1,29.0,32,19.3,house,3,flat,11.0,no,no,
+,35184422304453,50215621,https://www.openstreetmap.org/way/50215621,C,3010.8,right,4.7,120.2,83,24.7,residential,5,flat,17.0,no,no,
+,35184422304449,50215617,https://www.openstreetmap.org/way/50215617,C,3027.3,right,29.0,25.3,14,15.4,house,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304450,50215618,https://www.openstreetmap.org/way/50215618,C,3038.7,right,7.7,65.7,69,13.8,house,3,hipped,11.0,no,no,
+,35184422304451,50215619,https://www.openstreetmap.org/way/50215619,C,3062.7,right,9.7,52.3,66,11.8,house,3,pyramidal,11.0,no,no,
+,35184422304446,50215614,https://www.openstreetmap.org/way/50215614,C,3075.0,right,22.4,26.2,23,13.4,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304447,50215615,https://www.openstreetmap.org/way/50215615,C,3075.0,right,16.8,30.5,37,12.7,house,1,,5.0,no,yes,no roof:shape tag
+,35184422304205,50215373,https://www.openstreetmap.org/way/50215373,C,3083.7,left,13.3,58.5,165,44.1,residential,4,flat,14.0,no,no,
+,35184422304202,50215370,https://www.openstreetmap.org/way/50215370,C,3087.0,right,8.9,49.3,69,11.8,house,2,hipped,8.0,no,no,
+,35184422304325,50215493,https://www.openstreetmap.org/way/50215493,C,3110.6,right,8.8,52.6,71,12.2,house,2,hipped,8.0,no,no,
+,35185747734315,1375645483,https://www.openstreetmap.org/way/1375645483,C,3118.0,right,17.2,18.8,55,9.2,yes,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304386,50215554,https://www.openstreetmap.org/way/50215554,C,3121.9,left,16.8,40.7,58,18.6,residential,4,flat,14.0,no,no,
+,35184422304401,50215569,https://www.openstreetmap.org/way/50215569,C,3124.1,right,4.9,90.5,73,15.9,house,1,flat,5.0,no,no,
+,35184422304385,50215553,https://www.openstreetmap.org/way/50215553,C,3124.4,left,10.7,47.5,67,15.3,residential,4,flat,14.0,no,no,
+,35184422304399,50215567,https://www.openstreetmap.org/way/50215567,C,3151.2,right,10.7,57.5,71,19.3,house,1,flat,5.0,no,no,
+,35184422304397,50215565,https://www.openstreetmap.org/way/50215565,C,3168.6,right,13.7,21.5,54,6.0,yes,,,,yes,yes,no building:levels tag; no roof:shape tag; tile height absent
+,35184422304388,50215556,https://www.openstreetmap.org/way/50215556,C,3178.8,right,9.7,48.9,47,12.2,house,2,pyramidal,8.0,no,no,
+,35184422304396,50215564,https://www.openstreetmap.org/way/50215564,C,3196.4,right,15.5,42.8,25,17.3,house,1,flat,5.0,no,no,
+,35184422304372,50215540,https://www.openstreetmap.org/way/50215540,C,3198.9,left,18.0,48.5,18,23.6,residential,5,flat,17.0,no,no,
