@@ -1,0 +1,51 @@
+# Prague Drive · Anděl to Dívčí hrady
+
+**Goal** — Get in the Vltava GT at Anděl, choose a line through Smíchov and drive uphill to Pod Děvínem in one session. Explore at your own pace. The street layout, landmarks and the way the car reacts to the curb matter more than new missions.
+
+[How to contribute](../CONTRIBUTING.md) · [Open work](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues) · [Reviews](https://github.com/alexpaur66-ai/Grand-theft-Valka/pulls)
+
+## What is settled
+
+- Start with free driving. Keep other campaign ideas in the backlog. The prototype's fictional four blocks are useful references for visuals, sound and tests.
+- Trial Unity 6 LTS with the Universal Render Pipeline on desktop. Keep the Unity work isolated from the browser game until we can compare both on a real computer. Start with keyboard and mouse.
+- Follow the mapped Anděl to Pod Děvínem connection first. Match each building to evidence as it becomes available. Karmelitská and other districts can wait.
+- Start from the present-day street network with the original 1974 GT. Check the intended period with the project owner before finalizing period-specific scenery.
+- Do not use paid assets or upload private family material. Keep license and source notes with each new dataset.
+
+## Route to check
+
+The first line follows 183 mapped points over about 3.2 km. Distances below are measured along that line. It is a game layout, not a verified driving itinerary. In particular, access around the tram and pedestrian area at Anděl needs review.
+
+| Approx. distance | Place | What to check in the game |
+| --- | --- | --- |
+| 0 m | Anděl, Plzeňská | Tram corridor, shopfronts and the starting view |
+| 215 m | Radlická | Road width and the left turn out of Plzeňská |
+| 1,271 m | Křížová | The junction, railway and changes in grade |
+| 2,068 m | Na Konvářce | Turning space and the start of the residential climb |
+| 2,427 m | Pod Děvínem | Street signs, narrower road and walls |
+| 2,644 m | Kroupova | Tight bend and sight lines in both directions |
+| 3,199 m | K Závěrce | Turn around and drive the same route back |
+
+Street lines derived from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), via [the Prague street extract](https://github.com/krystofskala/prague-tracking/blob/7d57d4bb87211c3514802fc505affb4e7d49e40a/App/Resources/prague_streets.json). The extract gives names and points. Widths, elevations, buildings, restrictions and vehicle access require separate evidence.
+
+## Order of work
+
+These are targets for the first two weeks. Each step has a playable or verifiable result. Keep the earlier step open when its test fails.
+
+| Target | Work | Evidence needed to finish |
+| --- | --- | --- |
+| Days 1–2 | Trace the connection and record the origin, scale, elevations, cross streets and data rights. | Plot the route. Flag gaps, pedestrian sections and estimates. Match junctions to source coordinates. |
+| Days 2–4 | Set up the Unity project, the GT, a chase camera, input, engine sound and wheel contact. | Open in the specified editor. Steer, brake, reverse, climb a curb with one side and rejoin without snapping to a lane. |
+| Days 4–6 | Connect the road, inclines, intersections and collision geometry. | Drive both ways. Test the tight bend, a three-point turn, a wall, a sidewalk and a recovery. No gaps, drops or invisible curb walls. |
+| Day 7 | Compare a desktop build to the browser reference. | Record the device, frame times, steering feedback, route continuity and any obstacles. Review before expanding scope. |
+| Days 8–10 | Match the highest-priority landmarks and building lines at Anděl, the climb and Pod Děvínem. | Pair each claimed match with a permitted reference, estimated date and matching camera angle. Track missing or generic fronts separately. |
+| Days 11–12 | Improve street surfaces, sound, traffic interactions and camera behavior. | Recheck the complete route and extreme steering. Add traffic only where its lanes and crossings work. |
+| Days 13–14 | Package a candidate and run a clean-machine test. | A tester can start, drive the route, return, reset and quit. Report frame times, outstanding visual discrepancies and known limits. |
+
+## How to track progress
+
+Use a linked issue for each independent change. Record the branch, owner, files, evidence and next step in the issue or PR. For a merge that changes the plan, update this page. The older [browser notes](prague-drive.md) and [production study](production-plan.md) are history, not the current work queue.
+
+**Verified baseline** — The browser game at [f26028b](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/f26028bcf6246dcc6cc75c0b5717b24f80f81192) passed 140 tests from a clean GitHub clone. Its rebuilt HTML matched the tested download. A controlled browser playtest drove to Kampa, entered the park and took a photograph.
+
+**In progress** — The Unity project, controls and route are being prepared separately. An editor run, hardware measurements and visual comparisons remain open. No building is classified as a verified façade match at this stage.

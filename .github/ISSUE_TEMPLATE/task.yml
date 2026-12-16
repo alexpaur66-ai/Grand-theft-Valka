@@ -1,0 +1,30 @@
+name: Game development task
+description: Define a single outcome for a contributor or agent.
+title: "[Task] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should the player or developer be able to do?
+      placeholder: Drive from Radlická onto Křížová without a break in the road.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and dependencies
+      description: Name the expected files, affected systems, tasks to coordinate with and anything out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: How will we verify it?
+      description: Give a reproducible check or a short drive and the expected outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References and open questions
+      description: Include rights and sources for map data or artwork. Keep private details out of this public issue.

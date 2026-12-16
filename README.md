@@ -1,6 +1,6 @@
 # Grand Theft Valka · Prague Drive
 
-**Desktop edition 1.0.1** &nbsp; · &nbsp; [Driver’s guide](docs/Drivers-Guide.pdf) &nbsp; · &nbsp; [Next development steps](docs/prague-drive.md) &nbsp; · &nbsp; [Making the film and album](scripts/reel/README.md)
+**Desktop edition 1.0.1** &nbsp; · &nbsp; [Driver’s guide](docs/Drivers-Guide.pdf) &nbsp; · &nbsp; [Current plan](docs/PLAN.md) &nbsp; · &nbsp; [Contribute](CONTRIBUTING.md) &nbsp; · &nbsp; [Making the film and album](scripts/reel/README.md)
 
 ![A saffron Vltava GT outside the confectioner's on a wet Prague street](docs/illustrations/street.jpg)
 
@@ -76,6 +76,8 @@ If local HTML is restricted, open a terminal in the extracted game folder. On Wi
 Keep the terminal open while playing. Stop the server with Ctrl+C. The complete edition includes an optional local server that supports seeking in songs and videos. If port 8000 is busy, `python3 serve.py --port 0` prints an available address. Returning to the same port each time keeps browser saves together.
 
 ## Development
+
+Start with [the shared instructions](AGENTS.md) and [the route plan](docs/PLAN.md). Work on one task per branch and open a pull request. Run `npm run check` to test and package the browser game, then `npm run check:drive` with Playwright and Chromium for the Free drive tour to Kampa.
 
 Use Node.js 24 and npm. No credentials are required.
 
