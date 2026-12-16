@@ -53,6 +53,12 @@ Follow the gold line uphill or turn around and drive back. The panel above the l
 
 On the tram street, cross the rails at an angle to hear the tyres pass over the metal in pairs. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
 
+## Listen to the city
+
+[Hear Anděl and the hill in stereo](../docs/unity/Andel-to-the-hill.mp3). The first ten seconds isolate the street below. At ten seconds the same listener moves uphill to Pod Děvínem. Distant road noise softens, leaves rustle and the echo fades. Turn around in the game to hear the distant traffic move across the stereo field.
+
+Both examples use the game synthesizer. The sound uses elevation and the direction of Křížová as approximate cues. The preview raises both examples by 23 dB, with a short fade at each end. To hear the original levels, run `dotnet run -c Release --project unity/Checks/Sound -- --district-wav district.wav` from the repository root.
+
 ## From the driver’s seat
 
 Start the GT and press C three times. The wheel, gauges, gear display and lights move with the car. The separate speed panel disappears. Press Tab to put the map away. Hold B for a live view behind you. The two mirrors use static street reflections.

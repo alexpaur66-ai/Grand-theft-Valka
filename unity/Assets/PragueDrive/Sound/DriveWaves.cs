@@ -86,15 +86,20 @@ namespace PragueDrive
             Impact = Record(.53, t => Math.Sin(Tau * 58 * t + 14 * (1 - Math.Exp(-38 * t))) * Math.Exp(-15 * t)
                 + .31 * Ring(t, 182, 24) + .29 * Ring(t - .074, 71, 23)
                 + random.Next() * (.18 + .11 * Math.Sin(Tau * 33 * t)) * Math.Exp(-14 * t));
-            double phase = 0;
-            Bird = Record(.83, t => {
-                double start = t < .31 ? 0 : t < .56 ? .31 : .56;
-                double u = (t - start) / (start == 0 ? .219 : .146);
+            // Two short, breathy cheeps. Use a separate noise stream so the
+            // calls do not change the rail impacts recorded below.
+            var air = new DriveNoise(487);
+            double phase = 0, flutter = 0;
+            Bird = Record(.46, t => {
+                double u = t < .26 ? t / .114 : (t - .26) / .078;
                 if (u > 1) return 0;
-                double hz = (start == 0 ? 2110 : start == .31 ? 1860 : 2310)
-                    + 490 * Math.Sin(Math.PI * u) + 381 * u + 67 * Math.Sin(t * 61);
+                flutter = .84 * flutter + .16 * air.Next();
+                double hz = (t < .26 ? 2850 + 610 * Math.Sin(5.7 * u) : 3570 - 960 * u)
+                    - 540 * u + 420 * flutter + 112 * Math.Sin(52 * u);
                 phase += hz * Tau / SampleRate;
-                return Math.Sin(phase) * Math.Pow(Math.Sin(Math.PI * u), 2) * (.8 + .2 * Math.Sin(93 * t));
+                double envelope = Math.Min(1, 10 * u) * Math.Pow(1 - u, .72);
+                double voice = Math.Sin(phase) + .23 * Math.Sin(2 * phase) + .29 * flutter;
+                return envelope * voice * (.84 + .16 * Math.Sin(32 * u) + .36 * flutter);
             });
             // A pair of impacts excites the same casting. Slightly split
             // partials beat against each other as the upper modes decay.
