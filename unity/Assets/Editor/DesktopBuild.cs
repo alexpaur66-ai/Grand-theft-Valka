@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -24,7 +26,7 @@ namespace PragueDrive.Editor
                 EditorSceneManager.OpenScene(Street);
         }
 
-        static T Require<T>(string path) where T : Object
+        static T Require<T>(string path) where T : UnityEngine.Object
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset == null)
@@ -131,6 +133,38 @@ namespace PragueDrive.Editor
             Directory.CreateDirectory(credits);
             foreach (string name in Notices) File.Copy(Notice(name), Path.Combine(credits, name), true);
             Debug.Log($"Built Prague Drive at {output}");
+        }
+
+        public static void BatchCheck() => RunWindowsBatch(nameof(Check), Check);
+
+        public static void BatchBuild() => RunWindowsBatch(nameof(Build), Build);
+
+        static void RunWindowsBatch(string action, Action run)
+        {
+            if (!Application.isBatchMode || EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
+                throw new BuildFailedException("Run the Prague Drive batch command with the Windows x64 target.");
+
+            string[] arguments = Environment.GetCommandLineArgs();
+            if (!Guid.TryParseExact(BatchArgument(arguments, "-pragueDriveBatchId"), "N", out Guid runId))
+                throw new BuildFailedException("Prague Drive batch run ID is invalid.");
+            string expectedVersion = BatchArgument(arguments, "-pragueDriveEditorVersion");
+            if (Application.unityVersion != expectedVersion)
+                throw new BuildFailedException($"This checkout requires Unity {expectedVersion}. Running {Application.unityVersion}.");
+
+            run();
+
+            string receipt = Path.Combine(Application.dataPath, "..", "Logs", $"PragueDrive-{action}-{runId:N}.receipt");
+            byte[] contents = Encoding.ASCII.GetBytes($"Prague Drive {action} {runId:N}");
+            using var output = new FileStream(receipt, FileMode.CreateNew, FileAccess.Write);
+            output.Write(contents, 0, contents.Length);
+        }
+
+        static string BatchArgument(string[] arguments, string option)
+        {
+            int index = Array.IndexOf(arguments, option);
+            if (index < 0 || index + 1 >= arguments.Length || arguments[index + 1].StartsWith("-", StringComparison.Ordinal))
+                throw new BuildFailedException($"Prague Drive batch requires {option}.");
+            return arguments[index + 1];
         }
     }
 }

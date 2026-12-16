@@ -1,18 +1,36 @@
 # Windows handoff for the setup agent
 
-The owner wants the agent to set up the PC and verify the first drive. Use the machine that actually has access to their Windows desktop. A Linux cloud terminal cannot install software on that PC.
+The Unity source and baked Smíchov district are on [main](https://github.com/alexpaur66-ai/Grand-theft-Valka). The first licensed editor import, Windows build and native playtest are pending. The repository ZIP contains source. The HTML game has a separate map.
 
-1. Check for an existing clone, preserve edits and read [the current plan](PLAN.md). The Unity work lives in `unity/`. If it has not landed on `main`, look for `origin/feature/unity-free-drive` and use a separate worktree. Check the Unity project files before opening the folder. Never replace the owner's checkout or open the repository root as a Unity project.
+## Hand this to the agent on the Windows PC
+
+> Set up Prague Drive from `alexpaur66-ai/Grand-theft-Valka` on main. Follow `docs/WINDOWS.md`. Preserve my existing work, check prerequisites and install only what's missing. Let me handle any sign-in, licensing and administrator prompts. Run the Unity checks, make the Windows build, verify the smoke test and leave the game open at Anděl. Tell me which steps actually passed and what is still unverified. Keep all paths, credentials, screenshots and logs local.
+
+## Setup and first drive
+
+Use a session with access to the target Windows PC. A cloud session can work with the project and run its model checks. An activated Unity editor with Windows Build Support (Mono) can also build from Linux. Run the Windows player on the target PC to measure performance and check input and audio.
+
+1. Check for an existing clone and read [the current plan](PLAN.md). Use a clean checkout of the current `origin/main`, preserving local commits and edits. For a new checkout, use `git clone --depth 1 https://github.com/alexpaur66-ai/Grand-theft-Valka.git` or the [source archive](https://github.com/alexpaur66-ai/Grand-theft-Valka/archive/refs/heads/main.zip). Extract an archive first. Run the helper from the repository root. Open only the `unity/` subdirectory in Unity.
 2. Run `./scripts/windows/PragueDrive.ps1 -Action Inspect` from the repository. This reports local prerequisites and missing project files without changing anything. Use `-EditorPath` and `-HubPath` for installations in other locations.
 3. Install missing Git and Unity Hub from their official sources. The helper's `Prepare` action opens interactive WinGet installers and asks Unity Hub to display the matching editor when available. Choose the exact version in `unity/ProjectSettings/ProjectVersion.txt` and Windows desktop support. Check [Unity Personal eligibility](https://unity.com/products/unity-personal) for this account. Hand control to the owner for sign-in, license terms or OS elevation. No paid assets are required. The Windows Mono player needs no IL2CPP compiler toolchain.
 4. Use `Open` and let Package Manager resolve Universal Render Pipeline 17.3.0. In the editor, choose **Prague Drive → Open Street**, then **Prague Drive → Check Project**. The scene populates at runtime. Press Play and watch the Console as the district loads. Verify the [first drive checklist](../unity/README.md#first-drive-checklist), including the tram and curb. Record the GPU model, display resolution, observed frame times and any recurring stutter.
-5. Close the editor. Run the helper's `Check`, then `Build`, then `Play` actions one at a time. Review the logs in `unity/Logs/`. Confirm the actual player launches, accepts input and can return from Pod Děvínem. Report any difference between Editor and standalone behavior. Do not mark the Windows build complete based solely on a source check.
+5. Close the editor. Run `./scripts/windows/PragueDrive.ps1 -Action Check`, then `./scripts/windows/PragueDrive.ps1 -Action Build`. These two actions require the specified editor version, Windows x64 as the active build target, a zero exit code and a fresh completion receipt for that invocation. Build also checks for a nonempty launcher. A previous player on disk cannot satisfy a missing receipt. Inspect `unity/Logs/PragueDrive-<action>-<run ID>.log` locally if either step fails.
+6. Validate the output, run **Smoke** as below, then `./scripts/windows/PragueDrive.ps1 -Action Play`. Check the full climb, return, parking, walking, a destination pin, F2 mix, stereo audio and input. Record any difference between the editor and player. Leave the player at Anděl with **R**.
 
-The agent should handle installation and verification. Never store a license, sign-in details, private media or local logs in this public repository.
+## Verify the player folder
 
-## Optional Windows player smoke test
+Keep the entire `unity/Builds/Windows` folder together, including the `Notices` folder. With Python 3 available, run the two read-only checks below on a finished local build. Use `python` if the Windows `py` launcher is unavailable.
 
-After building the Windows player, run Smoke from the Windows desktop. Supply an existing directory on a local drive and keep the game window in the foreground without using the controls.
+```powershell
+py -3 -I unity/Tools/DesktopLayout/desktop_layout.py unity/Builds/Windows
+py -3 -I unity/Tools/WindowsAudit/windows_audit.py unity/Builds/Windows --name "Prague Drive"
+```
+
+[DesktopLayout](../unity/Tools/DesktopLayout/README.md) uses the project settings and assembly names, inspects managed headers and rejects editor-only content. [WindowsAudit](../unity/Tools/WindowsAudit/README.md) also checks scene files, built-in resources and the attribution text. Investigate warnings against the actual player before treating optional engine modules as required. Neither check runs the executable.
+
+## Windows player smoke test
+
+After building the Windows player, run Smoke from the Windows desktop. Supply an existing directory outside the repository on a local drive and keep the game window in the foreground without using the controls.
 
 ```powershell
 ./scripts/windows/PragueDrive.ps1 -Action Smoke -SmokeOutput 'C:\Path\To\Smoke Output'
@@ -22,4 +40,4 @@ Smoke launches the existing player and creates a fresh subdirectory for each run
 
 Smoke sends commands inside the game and never presses the shutter. A passing run requires exit code zero, a passing JSON report, and PNG captures of the opening and driving views. The report includes distance, rendering checks and runtime errors. Frame timings cover only the initial drive. If the player hangs, the helper ends that launch after three minutes and leaves the captured files available for review. Each run uses local output and requires no editor launch or installation.
 
-Use Play and the first-drive checklist for the full route, keyboard and mouse controls, and audio on the target PC.
+Use the [report reader](../unity/Tools/PlayerReport/README.md) to summarize the result locally. Share only a sanitized summary. Keep sign-in details, local paths, raw logs, screenshots, private media and license files out of the public repository.

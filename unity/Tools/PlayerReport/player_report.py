@@ -31,6 +31,7 @@ FAILURE_REASONS = frozenset({
     "camera_unavailable", "controls_interrupted", "district_load_error",
     "drive_did_not_resume", "drive_interrupted", "drive_timeout",
     "driver_view_failed", "entry_failed", "error_pink_visible", "exit_failed",
+    "explorer_open_failed", "explorer_pin_failed", "explorer_resume_failed",
     "gt_did_not_drive_forward", "gt_not_at_andel_start", "lost_focus",
     "map_advanced", "map_pause_failed", "map_return_failed",
     "opening_interrupted", "pedal_did_not_resume", "photo_composition_failed",

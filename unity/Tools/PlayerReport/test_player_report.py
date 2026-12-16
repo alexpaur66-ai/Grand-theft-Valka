@@ -2,6 +2,8 @@ import copy
 import io
 import json
 import os
+from pathlib import Path
+import re
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -29,6 +31,12 @@ def raw(doc):
 
 
 class ParseTests(unittest.TestCase):
+    def test_fixed_reason_codes_match_player(self):
+        source = Path(__file__).resolve().parents[2] / 'Assets/PragueDrive/Runtime/PragueSmokeRun.cs'
+        checks = source.read_text(encoding='utf-8').split('IEnumerator<object> Checks()', 1)[1]
+        reasons = set(re.findall(r'Require\(.*?,\s*"([a-z0-9_]+)"\);', checks, re.S))
+        self.assertEqual(reasons | {"runtime_errors"}, pr.FAILURE_REASONS)
+
     def test_valid_pass(self):
         s = pr.parse_report(raw(sample()))
         self.assertEqual(s["status"], "pass")
