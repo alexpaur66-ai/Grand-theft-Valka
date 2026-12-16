@@ -13,6 +13,7 @@ tag is reported as missing, never as permission or prohibition.
 Usage: python3 -I route_audit.py [--data DIR] [--unity-route CSV] [--out FILE]
 """
 import argparse
+import bisect
 import csv
 import json
 import math
@@ -31,6 +32,7 @@ TURN_DEG = 45.0
 BEND_DEG = 20.0
 STOP_OFFSET_M = 15.0
 TRAM_ALONG_M = 15.0
+SAMPLE_M = 1.0          # proximity is sampled at every whole metre of route station
 ATTRIBUTION = ('(c) OpenStreetMap contributors, Open Database License 1.0: '
                'https://www.openstreetmap.org/copyright')
 TAGS = ('kind', 'detail', 'onewayTag', 'access', 'bridge', 'tunnel')
@@ -115,6 +117,60 @@ def crossings_with_route(feature_pts, rpts, rs):
                 if not found or abs(found[-1] - st) > 0.01:  # a hit on a shared vertex counts once
                     found.append(st)
     return found
+
+
+def route_stations(rs, step=SAMPLE_M):
+    """Stations 0, step, 2*step ... up to the route end, plus the end itself."""
+    end = rs[-1]
+    out = [k * step for k in range(int(math.floor(end / step)) + 1)]
+    if end - out[-1] > 1e-9:
+        out.append(end)
+    return out
+
+
+def point_at(rpts, rs, s):
+    """Plan position at station s, interpolated along the route polyline."""
+    i = max(1, min(len(rs) - 1, bisect.bisect_left(rs, s)))
+    a, b = rpts[i - 1], rpts[i]
+    L = rs[i] - rs[i - 1]
+    t = 0.0 if L <= 0 else max(0.0, min(1.0, (s - rs[i - 1]) / L))
+    return a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
+
+
+def station_distance(d, feats, s):
+    """Minimum plan distance from the route point at station s to any of feats."""
+    rpts, rs = route_points(d['route'])
+    p = point_at(rpts, rs, s)
+    return min(nearest_on_line(p, f['xz'])[0] for f in feats)
+
+
+def proximity_runs(d, feats, tol=TRAM_ALONG_M, step=SAMPLE_M):
+    """Runs (start_s, end_s, min_dist) of consecutive sampled stations within tol of feats.
+
+    Every station along each edge is tested, not only the route vertices. A run
+    ends at the last sampled station inside tol, so its ends are exact to within
+    one sample step; a gap shorter than one step can be missed. Runs separated by
+    any sampled station beyond tol stay separate.
+    """
+    if not feats:
+        return []
+    rpts, rs = route_points(d['route'])
+    out, cur = [], None
+    for s in route_stations(rs, step):
+        p = point_at(rpts, rs, s)
+        dist = min(nearest_on_line(p, f['xz'])[0] for f in feats)
+        if dist <= tol:
+            if cur:
+                cur[1] = s
+                cur[2] = min(cur[2], dist)
+            else:
+                cur = [s, s, dist]
+        elif cur:
+            out.append(tuple(cur))
+            cur = None
+    if cur:
+        out.append(tuple(cur))
+    return out
 
 
 def signed_turn(bin_, bout):
@@ -225,10 +281,12 @@ def geometry_hint(run):
 def hint_verdict(run, rev):
     g, w = geometry_hint(run), way_order_hint(way_hint(run, rev))
     if g == w == 'against':
-        return 'both hints suggest travel against the one-way direction'
+        return ('both heuristics suggest travel against the one-way direction; they share one OSM source, '
+                'so this is not independent confirmation')
     if g == w == 'along':
-        return 'both hints suggest travel with the one-way direction'
-    return 'hints disagree or are mixed, direction unresolved'
+        return ('both heuristics suggest travel with the one-way direction; they share one OSM source, '
+                'so this is not independent confirmation')
+    return 'heuristics disagree or are mixed, direction unresolved'
 
 
 def street_runs(route):
@@ -264,17 +322,6 @@ def turns(d):
                 row['kind'] += ' with street change'
         out.append(row)
     return out
-
-
-def merge_intervals(items, gap=15.0):
-    """Merge (start, end, label) tuples whose stations are within gap metres."""
-    out = []
-    for a, b, label in sorted(items, key=lambda i: (i[2], i[0])):
-        if out and out[-1][2] == label and a <= out[-1][1] + gap:
-            out[-1][1] = max(out[-1][1], b)
-        else:
-            out.append([a, b, label])
-    return sorted(out)
 
 
 def cluster(stations, gap=15.0):
@@ -333,18 +380,13 @@ def rail_and_tram(d):
     seen = {}
     for f in d['tram'] + [f for f in d['roads'] if f['kind'] == 'rail']:
         seen[(f['id'], tuple(map(tuple, f['xz'][:2])), f['detail'])] = f
-    cross, along = [], []
+    cross = []
     for f in seen.values():
         for s in crossings_with_route(f['xz'], rpts, rs):
             cross.append((s, f))
-        stations = []
-        for i, p in enumerate(rpts):
-            if nearest_on_line(p, f['xz'])[0] <= TRAM_ALONG_M:
-                stations.append(rs[i])
-        if stations:
-            along.append((min(stations), max(stations), f))
     cross.sort(key=lambda c: c[0])
-    along.sort(key=lambda c: c[0])
+    along = {detail: proximity_runs(d, [f for f in seen.values() if f['detail'] == detail])
+             for detail in ('tram', 'disused')}
     return cross, along
 
 
@@ -398,17 +440,69 @@ def check_unity(d):
     return issues
 
 
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
 def check_segments_csv(d, matches):
-    """Compare recomputed tags with the stored segments.csv rows."""
+    """Compare recomputed tags with the stored segments.csv rows.
+
+    Row count, index and station span are checked before tags, so a short,
+    empty, reordered or overlong table is a discrepancy rather than a silent
+    partial match. Returns (station, problem, mine, theirs) tuples; problem is
+    'missing row', 'extra row', 'order' or 'tags'.
+    """
+    rows = d['segments']
     diffs = []
-    for m, row in zip(matches, d['segments']):
+    for i, m in enumerate(matches):
+        if i >= len(rows):
+            diffs.append((m['s'], 'missing row', i, None))
+            continue
+        row = rows[i]
+        s0, s1 = _num(row.get('s_m')), _num(row.get('end_m'))
+        if (row.get('index') != str(i) or s0 is None or s1 is None
+                or abs(s0 - m['s']) > 0.01 or abs(s1 - m['end']) > 0.01):
+            diffs.append((m['s'], 'order', (i, m['s'], m['end']),
+                          (row.get('index'), row.get('s_m'), row.get('end_m'))))
+            continue
         f = m['feature']
         mine = (f['kind'], f['detail'], 'yes' if f['onewayTag'] == 'yes' else f['onewayTag'],
                 f['access'], str(f['bridge']), str(f['tunnel'])) if f else None
-        theirs = (row['kind'], row['detail'], row['oneway'], row['access'], row['bridge'], row['tunnel'])
+        theirs = tuple(row.get(k) for k in ('kind', 'detail', 'oneway', 'access', 'bridge', 'tunnel'))
         if mine != theirs:
-            diffs.append((m['s'], mine, theirs))
+            diffs.append((m['s'], 'tags', mine, theirs))
+    for j in range(len(matches), len(rows)):
+        diffs.append((_num(rows[j].get('s_m')), 'extra row', None, rows[j].get('index')))
     return diffs
+
+
+def absence_claims(d, matches):
+    """Which tags are absent from every matched segment, derived from the inputs.
+
+    Returns (absent, present) lists of labels; present carries segment counts.
+    """
+    feats = [m['feature'] for m in matches if m['feature']]
+    checks = (('`access` tags', lambda f: bool(f['access'])),
+              ('`bridge=true`', lambda f: bool(f['bridge'])),
+              ('`tunnel=true`', lambda f: bool(f['tunnel'])))
+    absent, present = [], []
+    for label, test in checks:
+        n = sum(1 for f in feats if test(f))
+        (present if n else absent).append(label if not n else '%s (%d segments)' % (label, n))
+    return absent, present
+
+
+def has_turn_restriction_field(d):
+    """True if any junction, arm or road record carries a restriction field."""
+    def keyed(rec):
+        return any('restriction' in str(k).lower() for k in rec)
+    for j in d['junctions']:
+        if keyed(j) or any(keyed(a) for a in j.get('arms', [])):
+            return True
+    return any(keyed(f) for f in d['roads'])
 
 
 def add(findings, run, item):
@@ -504,6 +598,9 @@ def report(d, out=None):
     w('- **Inferred hint**: derived from geometry or way order. The extract stores `oneway=yes` but not the '
       'permitted direction, and merged tile geometry may be reordered. Treat hints as leads to check on the map, '
       'not as restrictions.')
+    w('- The two one-way heuristics are (a) whether the matched road geometry runs with or against the game '
+      'direction and (b) whether `route.geojson` marks the OSM way as traversed in reverse. Both come from the '
+      'same OSM extract, so agreement between them is not independent evidence of the permitted direction.')
     w('- Tags are read from the nearest road with the same street name within %.0f m of each segment midpoint '
       '(the same rule as `segments.csv`). Stations are metres along `route.csv` (`s_m`).' % MATCH_TOL_M)
     w('')
@@ -517,9 +614,15 @@ def report(d, out=None):
     else:
         w('- Unity `Resources/Smichov/Route.csv` matches `route.csv` in station, plan position and street on all %d rows.' % len(r))
     sd = check_segments_csv(d, matches)
-    w('- Recomputed tags agree with stored `segments.csv` on %d of %d segments%s.' %
-      (len(matches) - len(sd), len(matches), '' if not sd else ' (differences at s = %s)' %
-       ', '.join(m(x[0]) for x in sd[:8])))
+    bad = [x for x in sd if x[1] != 'extra row']
+    extra = [x for x in sd if x[1] == 'extra row']
+    w('- `segments.csv` has %d data rows for %d route segments. Count, index and station span are checked '
+      'row by row before tags are compared.' % (len(d['segments']), len(matches)))
+    w('- Recomputed tags agree with stored `segments.csv` on %d of %d segments%s%s.' %
+      (len(matches) - len(bad), len(matches),
+       '' if not bad else ' (discrepancies: %s)' % ', '.join(
+           '%s at s = %s' % (x[1], m(x[0])) for x in bad[:8]) + (' and %d more' % (len(bad) - 8) if len(bad) > 8 else ''),
+       '' if not extra else '; %d extra row(s) beyond the last segment' % len(extra)))
     unmatched = [x for x in matches if x['feature'] is None]
     w('- %d of %d segments have no same-name road within %.0f m; the largest matched distance is %.2f m.' %
       (len(unmatched), len(matches), MATCH_TOL_M, max(x['dist'] for x in matches if x['dist'] is not None)))
@@ -533,7 +636,7 @@ def report(d, out=None):
     w('| --- | --- | --- | --- | --- |')
     w('| Start | 0 m | %s | %s | `route.csv` row 0; `junctions.json` has no incoming street. |' %
       (first['osm_node_id'], norm(first['street'])))
-    end_j = d['junctions'][-1]
+    end_j = d['junctions'][-1] if d['junctions'] else {'arms': []}
     w('| End | %s m | %s | %s | `route.csv` row %s; `junctions.json` arms at the end: %s. |' %
       (last['s_m'], last['osm_node_id'], norm(last['street']), last['index'],
        ', '.join(sorted({norm(a['name']) for a in end_j['arms']})) or 'none'))
@@ -575,9 +678,18 @@ def report(d, out=None):
     for cls, a, b, st, text, ev in findings:
         w('| %s | %s | %s: %s | %s |' % (span(a, b), LABEL[cls], st, text, ev))
     w('')
-    w('Absent from every matched segment: `access` tags, `bridge=true`, `tunnel=true`. Their absence here is '
-      'missing data, not a confirmed open road. No turn-restriction relations exist in the extract, so no '
-      'banned turn can be asserted or ruled out.')
+    absent, present = absence_claims(d, matches)
+    restr = has_turn_restriction_field(d)
+    if absent:
+        w('Absent from every matched segment: %s. Their absence here is missing data, not a confirmed open road.' %
+          ', '.join(absent))
+    if present:
+        w('Present on matched segments: %s; see the table above.' % ', '.join(present))
+    if not restr:
+        w('No junction or road record in the extract has a turn-restriction field, so no banned turn can be '
+          'asserted or ruled out.')
+    else:
+        w('The extract has a turn-restriction field; this audit does not interpret it.')
     w('')
     near = nearby_restrictions(d, matches)
     w('### Nearby tagged features that are not the matched road')
@@ -601,12 +713,15 @@ def report(d, out=None):
     for a, b in cluster([s for s, f in cross if f['tunnel']], gap=40.0):
         w('- Metro B (`rail`/`subway`, tunnel=true) passes beneath at %s: underpass, no driver contact.' % span(a, b))
     w('')
-    w('Tram track running within %.0f m of the line:' % TRAM_ALONG_M)
+    w('Tram track running within %.0f m of the line. The minimum plan distance to any stored track is '
+      'evaluated at every %.0f m route station along each edge (not only at route vertices), so interval ends '
+      'are resolved to %.0f m and a gap shorter than that can be missed. Separate intervals mean at least one '
+      'sampled station lies beyond %.0f m.' % (TRAM_ALONG_M, SAMPLE_M, SAMPLE_M, TRAM_ALONG_M))
     w('')
-    for a, b, label in merge_intervals([(a, b, f['detail']) for a, b, f in along if f['detail'] == 'tram']):
-        w('- %s: tram track alongside.' % span(a, b))
-    for a, b, label in merge_intervals([(a, b, f['detail']) for a, b, f in along if f['detail'] == 'disused']):
-        w('- %s: disused rail within range (tag only; not a live track).' % span(a, b))
+    for a, b, dmin in along['tram']:
+        w('- %s: tram track alongside (closest %.1f m).' % (span(a, b), dmin))
+    for a, b, dmin in along['disused']:
+        w('- %s: disused rail within range (closest %.1f m; tag only, not a live track).' % (span(a, b), dmin))
     w('')
     w('Roads tagged `tunnel=true` or `bridge=true` that cross the line in plan:')
     w('')
@@ -643,17 +758,21 @@ def report(d, out=None):
         if cls == 'pedestrian':
             w('- %s (%s): tagged as a pedestrian way; a real driver may not be able to enter here. Tag known, vehicle rule not stored.' % (span(a, b), st))
         elif cls == 'oneway' and 'both hints suggest travel against' in text:
-            w('- %s (%s): `oneway=yes`; two independent hints suggest the game travels against it. Verify before treating as a violation.' % (span(a, b), st))
+            w('- %s (%s): `oneway=yes`; both heuristics suggest the game travels against it. They share one OSM '
+              'source, so this is a lead, not independent confirmation. Verify before treating as a violation.' % (span(a, b), st))
         elif cls == 'oneway' and 'unresolved' in text:
             w('- %s (%s): `oneway=yes`; hints disagree, direction unresolved.' % (span(a, b), st))
         elif cls == 'ambiguous':
             w('- %s (%s): ambiguous, %s' % (span(a, b), st, text))
-    w('- No stored tag marks a banned turn, an access restriction or a tunnel/bridge on the matched line; '
-      'those are missing data, not clearance.')
+    if absent:
+        w('- The matched line carries none of %s%s; that is missing data, not clearance.' %
+          (', '.join(absent), '' if restr else ', and no record carries a turn restriction'))
+    for p in present:
+        w('- The matched line carries %s; see the restrictions table.' % p)
     w('- The ordinary drive is possible only where the tags above leave it open; the hill streets carry one-way '
       'tags, so the full line cannot be assumed legal in either direction (see `ROADS.md`).')
     w('')
-    return '\n'.join(L) + '\n'
+    return '\n'.join(L).rstrip('\n') + '\n'
 
 
 def main(argv=None):

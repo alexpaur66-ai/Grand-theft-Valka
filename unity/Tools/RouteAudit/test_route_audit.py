@@ -79,6 +79,78 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(f[0][0], 'ambiguous')
 
 
+class TableTests(unittest.TestCase):
+    def segrows(self, d, n=None, extra=0):
+        rows = []
+        m, _, _ = ra.audit(d)
+        for x in m:
+            rows.append({'index': str(x['index']), 's_m': str(x['s']), 'end_m': str(x['end']),
+                         'kind': 'minor_road', 'detail': 'residential', 'oneway': '', 'access': '',
+                         'bridge': 'False', 'tunnel': 'False'})
+        for k in range(extra):
+            rows.append(dict(rows[-1], index=str(len(rows))))
+        return m, rows if n is None else rows[:n]
+
+    def test_full_table_agrees(self):
+        d = make([road()])
+        m, d['segments'] = self.segrows(d)
+        self.assertEqual(ra.check_segments_csv(d, m), [])
+
+    def test_header_only_table_is_discrepancy(self):
+        d = make([road()])
+        m, _ = self.segrows(d)
+        d['segments'] = []
+        diffs = ra.check_segments_csv(d, m)
+        self.assertEqual([x[1] for x in diffs], ['missing row', 'missing row'])
+        self.assertIn('agree with stored `segments.csv` on 0 of 2', ra.report(d))
+
+    def test_missing_last_row_is_discrepancy(self):
+        d = make([road()])
+        m, d['segments'] = self.segrows(d, n=1)
+        diffs = ra.check_segments_csv(d, m)
+        self.assertEqual([(x[0], x[1]) for x in diffs], [(50.0, 'missing row')])
+
+    def test_extra_row_is_discrepancy(self):
+        d = make([road()])
+        m, d['segments'] = self.segrows(d, extra=1)
+        diffs = ra.check_segments_csv(d, m)
+        self.assertEqual([x[1] for x in diffs], ['extra row'])
+        self.assertIn('1 extra row(s)', ra.report(d))
+
+    def test_reordered_rows_are_discrepancy(self):
+        d = make([road()])
+        m, rows = self.segrows(d)
+        d['segments'] = [rows[1], rows[0]]
+        self.assertEqual([x[1] for x in ra.check_segments_csv(d, m)], ['order', 'order'])
+
+
+class AbsenceTests(unittest.TestCase):
+    def test_absence_claim_is_derived(self):
+        text = ra.report(make([road()]))
+        self.assertIn('Absent from every matched segment: `access` tags, `bridge=true`, `tunnel=true`.', text)
+
+    def test_changed_access_tag_flips_claim(self):
+        d = make([road(access='private')])
+        absent, present = ra.absence_claims(d, ra.audit(d)[0])
+        self.assertNotIn('`access` tags', absent)
+        self.assertEqual(present, ['`access` tags (2 segments)'])
+        text = ra.report(d)
+        self.assertNotIn('Absent from every matched segment: `access`', text)
+        self.assertIn('Present on matched segments: `access` tags (2 segments)', text)
+
+    def test_turn_restriction_claim_is_derived(self):
+        d = make([road()])
+        self.assertFalse(ra.has_turn_restriction_field(d))
+        d['junctions'] = [{'s_m': 0, 'arms': [{'name': 'B', 'restriction': 'no_left_turn'}]}]
+        self.assertTrue(ra.has_turn_restriction_field(d))
+
+    def test_oneway_heuristics_not_called_independent(self):
+        d = make([road(oneway='yes', xz=((100, 0), (0, 0)))], reversed_=True)
+        text = ra.report(d)
+        self.assertNotIn('independent hints', text)
+        self.assertIn('not independent', text)
+
+
 class GeometryTests(unittest.TestCase):
     def test_signed_turn(self):
         self.assertAlmostEqual(ra.signed_turn(350, 10), 20)
@@ -95,7 +167,28 @@ class GeometryTests(unittest.TestCase):
         c, a = ra.rail_and_tram(make([road()], tram=tram))
         self.assertEqual(len(c), 1)
         self.assertFalse(c[0][1]['tunnel'])
-        self.assertTrue(a)
+        self.assertTrue(a['tram'])
+
+    def test_proximity_between_vertices_is_found(self):
+        # Track near the middle of a 100 m edge; both edge vertices are 50 m away.
+        tram = [road(kind='rail', detail='tram', xz=((45, 5), (55, 5)))]
+        d = make([road()], tram=tram, route_xz=((0, 0), (100, 0)))
+        runs = ra.proximity_runs(d, tram)
+        self.assertEqual(len(runs), 1)
+        a, b, dmin = runs[0]
+        self.assertEqual((a, b), (31.0, 69.0))
+        self.assertAlmostEqual(dmin, 5.0)
+
+    def test_separate_runs_stay_separate(self):
+        tram = [road(kind='rail', detail='tram', xz=((0, 5), (20, 5)), ident=1),
+                road(kind='rail', detail='tram', xz=((70, 5), (100, 5)), ident=2)]
+        d = make([road()], tram=tram, route_xz=((0, 0), (100, 0)))
+        runs = [(a, b) for a, b, _ in ra.proximity_runs(d, tram)]
+        self.assertEqual(runs, [(0.0, 34.0), (56.0, 100.0)])
+
+    def test_stations_include_non_integer_end(self):
+        self.assertEqual(ra.route_stations([0.0, 2.5]), [0.0, 1.0, 2.0, 2.5])
+        self.assertEqual(ra.route_stations([0.0, 2.0]), [0.0, 1.0, 2.0])
 
     def test_grade_separated_requires_tag(self):
         d = make([road(), road(name='B', tunnel=True, xz=((30, -5), (30, 5)), ident=2),
@@ -157,6 +250,19 @@ class RealDataTests(unittest.TestCase):
         self.assertEqual([s['street'] for s in ra.street_runs(self.d['route'])],
                          ['Plzeňská', 'Radlická', 'Křížová', 'Na Konvářce', 'Pod Děvínem'])
 
+    def test_tram_proximity_is_continuous_to_1188(self):
+        _, along = ra.rail_and_tram(self.d)
+        self.assertEqual((along['tram'][0][0], along['tram'][0][1]), (0.0, 1188.0))
+        tram = [f for f in self.d['tram'] if f['detail'] == 'tram']
+        for s, expect in ((40, 6.68), (300, 1.79), (1100, 5.97)):
+            self.assertAlmostEqual(ra.station_distance(self.d, tram, s), expect, places=2)
+
+    def test_real_absence_claims(self):
+        absent, present = ra.absence_claims(self.d, self.matches)
+        self.assertEqual(present, [])
+        self.assertEqual(len(absent), 3)
+        self.assertFalse(ra.has_turn_restriction_field(self.d))
+
     def test_mrazovka_underpass_found(self):
         stations = [round(s) for s, f in ra.grade_separated(self.d) if 'Mr' in f['name']]
         self.assertEqual(stations, [1084, 1313])
@@ -166,6 +272,11 @@ class RealDataTests(unittest.TestCase):
         self.assertIn('ODbL', text)
         self.assertIn('OpenStreetMap contributors', text)
         self.assertEqual(text, ra.report(ra.load()))
+
+    def test_report_ends_with_one_newline(self):
+        text = ra.report(self.d)
+        self.assertTrue(text.endswith('\n'))
+        self.assertFalse(text.endswith('\n\n'))
 
     def test_checked_in_results_are_current(self):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'RESULTS.md')
