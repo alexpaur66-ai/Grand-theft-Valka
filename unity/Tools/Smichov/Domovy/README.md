@@ -47,10 +47,28 @@ The only mapped entrance, `entrance=main` on node 3808331000, is on the central 
 
 All dimensions below are estimates for a restrained interwar residential block. They are not survey values. They do not claim to show the building's actual appearance.
 
-- **Main pattern** on the Radlická front, both courts and Stroupežnického: continuous pale plaster sits 10.1 cm proud of the backing wall and stops within the stone door surrounds. Each 4.2 m bay gets two punched sash windows, each 1.22 m wide. Openings are recessed 2.6 cm with lined reveals. Upper-floor sills project 7 cm and ground-floor sills 3.5 cm. Each wall uses one sill height per storey, 0.60 m above the highest bay bottom on upper floors and 0.78 m on the ground floor. The glass sits 7.5 cm ahead of the backing wall. The layer has 1,026 windows.
-- **Side elevations** are the four wing ends that face Ostrovského and Za Ženskými domovy. Each bay gets one narrower 1.0 m window, a continuous sill course on every floor and plain corner strips. The ends therefore read differently from the long fronts.
+- **Main pattern** on the Radlická front, both courts and Stroupežnického: continuous pale plaster sits 10.1 cm proud of the backing wall and stops within the stone door surrounds. Each 4.2 m bay gets two punched sash windows, each 1.22 m wide. Openings are recessed 2.6 cm with lined reveals. Upper-floor sills project 7 cm and ground-floor sills 3.5 cm. Each wall uses one sill height per storey, 0.60 m above the highest bay bottom on upper floors and 0.78 m on the ground floor. The glass sits 7.5 cm ahead of the backing wall. The layer has 951 windows and 95 blue panels (see 74–76 below).
+- **Side elevations** are the four wing ends that face Ostrovského and Za Ženskými domovy. Each bay gets one narrower 1.0 m window, a continuous sill course on every floor and plain corner strips. The ends therefore read differently from the long fronts. On the west wing's north end the upper windows are paired with a blue panel (74–76).
 - **Seventh storey.** OSM gives the set-back part seven levels, while the shell draws six window rows. A row of 165 windows with raised surrounds at a 2.1 m pitch now occupies the existing blank walls of that set-back part.
-- **Materials.** All materials use vertex colours on the existing textures: warm off-white render, cast-stone sills, a darker artificial-stone surround and grey concrete for the canopy.
+- **Materials.** All materials use vertex colours on the existing textures: cool pale grey-white render, cool cast-stone sills, a darker artificial-stone surround, grey concrete for the canopy and opaque dark blue panels (74–76).
+
+## 74–76 · Wall treatment from the Radlická references
+
+This applies the findings in [PR #127](https://github.com/alexpaur66-ai/Grand-theft-Valka/pull/127) (`DomovyStudy/references.json`). Each choice is labelled **observed** (stated in a finding), or **inferred** (chosen here to draw it). Positions, sizes and colours are not measured.
+
+| Change | Basis | Status |
+| --- | --- | --- |
+| Render `#dadedc`, cool pale grey-white, replaces warm `#ddd7c9` in both `buildings.py` (`DOMOVY_RENDER`, the shell) and here (`PLASTER`) | F7, R1, R3, P1 | Observed hue; the value is inferred, since the camera white balance is unknown |
+| Reveals, sills, string courses, surrounds and canopy move to matching cool greys | F7 | Inferred, to keep one coherent palette |
+| On the Radlická front (face 17), the five upper rows alternate a window and an opaque dark blue panel `#2e4b70`, window first from the north. The panel has the window's size and sits in the same lined reveal and sill | F3, R1 | Alternation observed. Same slot size, north start and the blue value inferred. The count per row was not established in #127, so the existing 15 bays are kept |
+| The ground row on Radlická keeps two windows per bay and has no panels | F3 | Observed |
+| On the west wing's north end (face 16), each upper window becomes a 1.0 m window paired with a 1.0 m panel, 0.2 m apart and centred on the old window | F9, R1, R3 | Grouping observed. Pier, pair order and centring inferred |
+| Every window below the main roof uses the light six-pane sash tiles 0, 4 and 8 of `FacadeBays`, whose dark rim reads as the outer frame | F7 | White sashes in dark frames observed on Radlická and the court side. Tile choice inferred. The Stroupežnického walls are not seen in any reference |
+| The other wing ends (faces 0, 6, 18) and the court walls keep plain sashes | 75 | No reference shows the rhythm there. P1 suggests panels on the west wing's court side, but it is not a proving view |
+
+Unchanged: footprint, ground, doors and door surrounds, wall heights, roof, sill heights, the attic windows (F5, task 80–82) and the main entrance (F12, task 77–79). The colour is assigned after all of the building's seeded draws, so the shell geometry and every other house in `Houses.bytes` are unchanged. A local bake differed from the committed pack only in 272 vertex colours inside the Domovy footprint. Not changed: the 7 cm projecting sills (F8 is unverified), the Radlická door (F10), the shell's coping and plinth trim (`#857f73`, a seeded grey outside the single colour assignment) and the small tile pattern P1 shows in the panels.
+
+**Packs.** `Houses.bytes` and `Domovy.bytes` are not rebaked in this change. Until the integrator runs `buildings.py --mesh-only` and then `domovy.py`, `domovy.py --check`, `test_committed_pack_is_current_and_deterministic` and `test_committed_houses_pack_uses_the_cool_render` fail. Counts below are for the rebaked pack.
 
 ## 41 · Public edge
 
@@ -65,13 +83,13 @@ All dimensions below are estimates for a restrained interwar residential block. 
 
 ## 42 · Pack, checks and views
 
-`Resources/Smichov/Domovy.bytes` is a deterministic PD01 pack with 5 batches, 28,633 triangles and 57,439 vertices.
+`Resources/Smichov/Domovy.bytes` is a deterministic PD01 pack with 5 batches, 28,833 triangles and 57,839 vertices.
 
 | Batch | Texture | Triangles |
 | --- | --- | ---: |
-| Domovy · plaster west | Smichov/FacadeLime | 13,726 |
+| Domovy · plaster west | Smichov/FacadeLime | 14,076 |
 | Domovy · plaster east | Smichov/FacadeLime | 11,474 |
-| Domovy · windows and doors | Smichov/FacadeBays | 2,384 |
+| Domovy · windows and doors | Smichov/FacadeBays | 2,234 |
 | Domovy · thresholds | Smichov/Setts | 12 |
 | Domovy · metalwork | none, vertex colour | 1,037 |
 
@@ -87,7 +105,9 @@ The tests cover:
 - ground fit: flush decals 4–12 mm above `Ground.bytes`, with surrounds and corner strips starting at or below the paving;
 - walker clearance;
 - the mapped entrance and barrier decisions, including headroom above the north path, hardware placement and outward-facing letters with both accent marks;
-- a current visibility table.
+- a current visibility table;
+- the Radlická window and panel alternation, the paired north end, panels only on those two walls, panels sitting in lined reveals inside the drawn wall heights, cool materials and light sash tiles;
+- the warm-shell leak: an in-memory bake of the shell alone has no light warm render with the new colour (over 100 m² with the old one), identical geometry and seeded state with either, and the committed `Houses.bytes` carries the cool render.
 
 The `views/*.jpg` images are offline numpy renders, not Unity captures. Each pairs the same camera without and with the layer. They have flat shading, no reflections, shadows or lightmaps, and only the nearby packs. The views are the GT approach (`approach`), the Radlická front (`radlicka`), the junction (`junction`), Za Ženskými domovy (`za-zenskymi`), the north-end door (`north-door`), the courtyard (`courtyard`), the main entrance (`entrance`) and Ostrovského (`ostrovskeho`).
 
