@@ -45,6 +45,14 @@ Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button
 
 The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. Buildings remain exterior scenery.
 
+## Optional controller on Windows
+
+Use the keyboard and mouse from launch. In a Windows x64 Mono player, **F8** or **M → More Keys → Xbox** opts into XInput for this session. The option starts off and is absent from the editor. Centre the stick and release all buttons and triggers after connecting or resuming. Press **A** to drive.
+
+Steer with the left stick. Use **RT** for the accelerator, **LT** for brake and reverse, **B** for the handbrake, **Y** for the next camera, **X** to recover and **Menu** for the pause map. Use keyboard and mouse on foot and in photo mode. **F8** turns controller support off again.
+
+The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device compatibility and frame times with a physical controller still need a Windows player check.
+
 ## A walk around Anděl
 
 Start at Anděl, stop and step out with **F**. On the south pavement, look for the hanging Foto sign. Walk along the glass to see the cameras behind its reflections. Across the tram street there’s a print of a red tram in the gallery window and a cake shop next door. Try **Y** at blue hour. Outside the centre, look for a light breeze in shrubs, treetops and long grass.
@@ -165,7 +173,7 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; d
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

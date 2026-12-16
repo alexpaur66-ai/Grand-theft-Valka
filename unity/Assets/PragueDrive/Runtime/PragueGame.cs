@@ -35,7 +35,8 @@ namespace PragueDrive
         internal float Trip { get; private set; }
         internal float DriveTime { get; private set; }
         static readonly int BreezeTime = Shader.PropertyToID("_PragueBreezeTime");
-        internal string Notice => messageLeft > 0 ? message : "";
+        internal string Notice => !OnFoot && useController && controller.Status == XboxInputStatus.WaitingForNeutral
+            ? "Release Xbox controls to drive" : messageLeft > 0 ? message : "";
         internal const int Steps = 12;
         internal static readonly string[] Destinations = {
             "Anděl", "Radlická", "Křížová", "Na Konvářce", "Pod Děvínem", "K Závěrce"
@@ -57,6 +58,15 @@ namespace PragueDrive
         StreetCrowd crowd;
         WalkModel walk;
         bool walkingDrag, waitForRelease;
+        readonly WindowsXboxInput controller = new WindowsXboxInput();
+        bool useController;
+        internal string ControllerLabel => !useController ? "OFF" : controller.Status switch
+        {
+            XboxInputStatus.Unavailable => "UNAVAILABLE",
+            XboxInputStatus.Connected => "READY",
+            XboxInputStatus.WaitingForNeutral => "RELEASE INPUTS",
+            _ => "SEARCHING"
+        };
         Vector3 walkMouse;
         DriveSound sound;
         internal CarRadio Radio { get; private set; }
@@ -310,6 +320,7 @@ namespace PragueDrive
                 gt.Place(Car, ground, Lights, false, false);
                 Show("On foot    /    Shift to run    /    Drag to look");
             }
+            controller.Reset();
             Guide.Reset();
             Street = Map.Closest(PlayerX, PlayerZ);
             Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
@@ -340,6 +351,7 @@ namespace PragueDrive
 
         internal void Drive()
         {
+            controller.Reset();
             State = Mode.Driving;
             skipFrame = true;
             if (sound == null)
@@ -367,6 +379,7 @@ namespace PragueDrive
 
         internal void ToggleMap()
         {
+            controller.Reset();
             if (State == Mode.Map)
             {
                 if (pausedFromTitle) State = Mode.Ready;
@@ -382,6 +395,14 @@ namespace PragueDrive
                 State = Mode.Map;
             }
             Mix();
+        }
+
+        internal void ToggleController()
+        {
+            if (!WindowsXboxInput.Supported) return;
+            useController = !useController;
+            controller.Reset();
+            Show(useController ? "Xbox controls on    /    Release sticks and triggers" : "Xbox controls off");
         }
 
         internal void ToggleSound()
@@ -402,12 +423,14 @@ namespace PragueDrive
 
         void OnApplicationFocus(bool focus)
         {
+            controller.Reset();
             lostFocus = !focus;
             if (!focus) PausePlay();
         }
 
         void OnApplicationPause(bool pause)
         {
+            controller.Reset();
             if (pause) PausePlay();
         }
 
@@ -419,6 +442,7 @@ namespace PragueDrive
 
         void LeavePhoto(bool pause)
         {
+            controller.Reset();
             photo.End();
             gt.SetSeat(InSeat);
             // A lens adjustment or the shutter should never move the GT.
@@ -470,20 +494,25 @@ namespace PragueDrive
         void Update()
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
+            if (State != Mode.Photo && Input.GetKeyDown(KeyCode.F8)) ToggleController();
+            XboxDriveInput pad = useController
+                ? controller.Read(true, Application.isFocused, Time.realtimeSinceStartupAsDouble) : default;
+            bool menu = pad.WasPressed(XboxDriveButtons.Pause) || Input.GetKeyDown(KeyCode.P) || Pressed(KeyCode.M);
             if (State == Mode.Photo)
             {
-                if (Input.GetKeyDown(KeyCode.P) || Pressed(KeyCode.M)) LeavePhoto(true);
+                if (menu) LeavePhoto(true);
                 else if (Input.GetKeyDown(KeyCode.Escape) || Pressed(KeyCode.U)) LeavePhoto(false);
                 else photo.Tick();
                 return;
             }
-            if (Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.Escape) || Pressed(KeyCode.M))
+            if (menu || Input.GetKeyDown(KeyCode.Escape))
             {
                 ToggleMap();
                 return;
             }
             if (State == Mode.Driving && Pressed(KeyCode.U))
             {
+                controller.Reset();
                 photo.Begin(Car, OnFoot);
                 gt.SetSeat(false);
                 skids.Break();
@@ -514,13 +543,19 @@ namespace PragueDrive
             go |= PragueSmokeRun.Accelerating;
 #endif
             bool stop = (s && !holdLensKeys) || Input.GetKey(KeyCode.DownArrow);
-            bool accept = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            bool accept = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)
+                || pad.WasPressed(XboxDriveButtons.Accept);
+            bool recover = Pressed(KeyCode.X) || pad.WasPressed(XboxDriveButtons.Recover);
             bool changeSeat = Pressed(KeyCode.F);
-            if (State == Mode.Ready && (go || stop || accept || changeSeat)) Drive();
+            if (State == Mode.Ready && (go || stop || accept || changeSeat))
+            {
+                Drive();
+                pad = default;
+            }
             if (State == Mode.Map && accept) { Drive(); return; }
-            if (State == Mode.Map && Pressed(KeyCode.X)) { Recover(); return; }
+            if (State == Mode.Map && recover) { Recover(); return; }
             if (State != Mode.Driving) return;
-            if (Pressed(KeyCode.X)) { Recover(); return; }
+            if (recover) { Recover(); return; }
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (Input.GetKeyDown(KeyCode.Tab)) HideHud = !HideHud;
             if (changeSeat) { ChangeSeat(); return; }
@@ -538,7 +573,11 @@ namespace PragueDrive
                 Guide.Toggle();
                 Show(Guide.Enabled ? "Route hints on" : "Route hints off");
             }
-            if (!OnFoot && Pressed(KeyCode.C)) { rig.Cycle(Car); Show(rig.Name); }
+            if (!OnFoot && (Pressed(KeyCode.C) || pad.WasPressed(XboxDriveButtons.Camera)))
+            {
+                rig.Cycle(Car);
+                Show(rig.Name);
+            }
             if (!OnFoot && Input.GetKeyDown(KeyCode.I))
             {
                 liveMirror = !liveMirror;
@@ -574,14 +613,16 @@ namespace PragueDrive
             else
             {
                 Indicators(dt);
-                int steer = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
-                          - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
-                handbrake = !holdShutter && Input.GetKey(KeyCode.Space);
+                var controls = pad.WithKeyboard(go, stop,
+                    Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow),
+                    Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow),
+                    !holdShutter && Input.GetKey(KeyCode.Space));
+                handbrake = controls.Handbrake;
                 // Finish the walking key press before applying either pedal.
-                waitForRelease &= go || stop;
-                throttle = go && !waitForRelease ? 1 : 0;
-                brake = stop && !waitForRelease ? 1 : 0;
-                Car.Step(dt, throttle, brake, steer, handbrake, Manoeuvring);
+                waitForRelease &= controls.Throttle > 0 || controls.Brake > 0;
+                throttle = waitForRelease ? 0 : controls.Throttle;
+                brake = waitForRelease ? 0 : controls.Brake;
+                Car.Step(dt, throttle, brake, controls.Steer, handbrake, Manoeuvring);
                 Trip += Mathf.Abs(Car.Speed) * dt;
             }
             trafficView.Sync(DriveTime);

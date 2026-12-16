@@ -31,7 +31,7 @@ jobs:
         run: python3 unity/Tools/metadata.py
       - name: Exercise the standalone C# checks without a Unity license
         run: |
-          for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint; do
+          for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput; do
             echo "::group::$suite"
             log="$RUNNER_TEMP/Prague-$suite.log"
             if ! dotnet run --configuration Release --project "unity/Checks/$suite" >"$log" 2>&1; then

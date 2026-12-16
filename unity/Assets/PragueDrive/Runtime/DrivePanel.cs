@@ -266,6 +266,13 @@ namespace PragueDrive
                 Text(b, row, 95, 30, controls[i], 16, Gold, compact);
                 Text(b + 96, row, 280, 30, controls[i + 1], 15, Cream);
             }
+            if (extraKeys && WindowsXboxInput.Supported)
+            {
+                if (Action(b, y + 335, 369, 38, "F8     XBOX     /     " + game.ControllerLabel))
+                    game.ToggleController();
+                Text(b, y + 375, 372, 24, "Steer with left stick    ·    RT / LT pedals    ·    B handbrake", 15, Steel, compact);
+                Text(b, y + 396, 372, 24, "A drive    ·    X recover    ·    Y camera    ·    Menu pause", 15, Steel, compact);
+            }
             Box(b, y + 431, 371, 1, Border);
             var stats = game.FrameTimes;
             string rate = game.SpeedFps > 0 ? $"    ·    {game.SpeedFps:0} fps" : "";
