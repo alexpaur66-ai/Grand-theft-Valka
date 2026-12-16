@@ -11,7 +11,8 @@ namespace PragueDrive
     // mount a kerb anywhere.
     internal sealed class StreetLife
     {
-        const float BodyHalfSize = .23f;
+        const float BodyHalfSize = .23f, RefugeCellSize = 32f, RefugeReachPadding = 5f;
+        readonly Dictionary<(int, int), List<int>> refugeObstacles = new Dictionary<(int, int), List<int>>();
         internal readonly Resident[] Residents;
         internal readonly DriveObstacle[] Boxes;
         internal readonly DistrictGround Ground;
@@ -53,6 +54,29 @@ namespace PragueDrive
                 if ((uint)partner >= Residents.Length || Residents[partner].Conversation != -person.Conversation)
                     throw new InvalidDataException("A conversation needs two residents.");
                 person.Partner = Residents[partner];
+            }
+            IndexRefugeObstacles();
+        }
+
+        static int RefugeCell(float coordinate) => (int)Floor(coordinate / RefugeCellSize);
+
+        void IndexRefugeObstacles()
+        {
+            for (int i = 0; i < Ground.Obstacles.Length; i++)
+            {
+                var box = Ground.Obstacles[i];
+                // The farther the start of a retreat can be from this obstacle,
+                // the more cells must look it up. Allow for float rounding at
+                // cell edges before the clearance check applies the exact limit.
+                float reach = box.HalfWidth + box.HalfLength + RefugeReachPadding + .01f;
+                int xMax = RefugeCell(box.X + reach), zMax = RefugeCell(box.Z + reach);
+                for (int x = RefugeCell(box.X - reach); x <= xMax; x++)
+                for (int z = RefugeCell(box.Z - reach); z <= zMax; z++)
+                {
+                    if (!refugeObstacles.TryGetValue((x, z), out var entries))
+                        refugeObstacles.Add((x, z), entries = new List<int>());
+                    entries.Add(i);
+                }
             }
         }
 
@@ -279,10 +303,13 @@ namespace PragueDrive
                         if (other != this && Vector2.DistanceSquared(p,other.home) < 7*7 && other.Occupies(p))
                             return false;
                 }
-                foreach (var box in street.Ground.Obstacles)
+                if (!street.refugeObstacles.TryGetValue((RefugeCell(start.X), RefugeCell(start.Y)), out var entries))
+                    return true;
+                foreach (int index in entries)
                 {
+                    var box = street.Ground.Obstacles[index];
                     Vector2 d = start - new Vector2(box.X, box.Z);
-                    float reach = box.HalfWidth + box.HalfLength + 5;
+                    float reach = box.HalfWidth + box.HalfLength + RefugeReachPadding;
                     if (d.LengthSquared() > reach*reach) continue;
                     for (int i = 1; i <= n; i++)
                     {

@@ -319,6 +319,43 @@ internal static class Program
         Console.WriteLine("PASS  refuge beside a parked GT and recovery from a blocked retreat");
     }
 
+    // StreetCrowd submits the same index buffer even after all residents have
+    // left the shot. Each active prefix must reference only the new vertices.
+    static void FootprintRanges()
+    {
+        var shadow = new Footprints(Street.Residents.Length);
+        var topology = (int[])shadow.Indices.Clone();
+        var counts = new HashSet<int>();
+        int[] first = new int[Map.Starts.Count];
+        for (int pass = 0; pass < 3; ++pass)
+        for (int i = 0; i < Map.Starts.Count; ++i)
+        {
+            Reset(Map.Starts[i]);
+            shadow.Clear();
+            Check(shadow.IndexCount == 0 && shadow.Count == 0, "A previous footprint survived Clear");
+            foreach (var person in Street.Residents)
+            {
+                if (!person.Visible) continue;
+                Pose.Solve(Street, person);
+                shadow.Add(Pose, Street, person);
+            }
+            if (pass == 0) first[i] = shadow.IndexCount;
+            Check(first[i] == shadow.IndexCount && shadow.IndexCount % 3 == 0, "Footprint prefix drift");
+            Check(shadow.IndexCount <= topology.Length && shadow.Count <= shadow.Points.Length, "Contact buffer overrun");
+            int highest = -1;
+            for (int n = 0; n < shadow.IndexCount; ++n)
+            {
+                int index = shadow.Indices[n];
+                Check(index >= 0 && index < shadow.Count, "Contact refers to an inactive resident");
+                highest = Math.Max(highest, index);
+            }
+            Check(highest + 1 == shadow.Count, "Footprint range omits the last active vertex");
+            counts.Add(shadow.IndexCount);
+        }
+        Check(counts.Count > 1 && shadow.Indices.SequenceEqual(topology), "Expected varied ranges on fixed topology");
+        Console.WriteLine($"PASS  {counts.Count} contact ranges over 18 starts, one immutable index buffer");
+    }
+
     // Emit exact skinning matrices for the optional offline shader preview.
     // Each block holds the world-space basis vectors followed by translation.
     static float[] XYZ(Vector3 p) => new[] {p.X, p.Y, p.Z};
@@ -365,6 +402,7 @@ internal static class Program
         }
         Wardrobe();
         Pavement();
+        FootprintRanges();
         Walk();
         Yield();
         Approaches();

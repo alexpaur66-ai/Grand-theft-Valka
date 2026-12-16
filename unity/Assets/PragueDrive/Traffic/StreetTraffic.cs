@@ -93,15 +93,13 @@ namespace PragueDrive
                     HalfWidth, HalfLength, Atan2(dx, dz) * (180 / PI));
             }
 
-            public DriveObstacle Place()
+            public void UpdateCues()
             {
                 float s = (float)Station;
-                DriveObstacle box = Pose(s);
                 DriveObstacle before = Pose(Max(0, s-1)), after = Pose(Min(End, s+1));
                 float bend = after.S*before.C - after.C*before.S;
                 Steer = Max(-24, Min(24, Atan(1.24f*bend) * (180 / PI)));
                 Signal = Lane[(int)s].Turn;
-                return box;
             }
 
             // If a stationary queue extends back over a zebra, wait on the
@@ -153,7 +151,12 @@ namespace PragueDrive
             routes.Add(new Driver(header, points));
             drivers = routes.ToArray();
             Boxes = new DriveObstacle[Count];
-            for (int i = 0; i < Count; ++i) Boxes[i] = drivers[i].Place();
+            for (int i = 0; i < Count; ++i)
+            {
+                var driver = drivers[i];
+                Boxes[i] = driver.Pose((float)driver.Station);
+                driver.UpdateCues();
+            }
         }
 
         static DriveObstacle Player(DriveModel car) => new DriveObstacle(
@@ -223,12 +226,16 @@ namespace PragueDrive
             for (int i = 0; i < Count; ++i)
             {
                 var d = drivers[i];
+                double station = d.Station;
+                bool onstage = Boxes[i].HalfWidth > 0;
                 for (int k = 0; k < count; ++k)
                 {
                     if (Boxes[i].HalfWidth == 0 || d.Station >= d.End)
                         Terminal(i, d, in gt);
                     else Advance(i, d, in gt, car.Speed);
                 }
+                // Wheel steering and indicators are read after all collision ticks.
+                if (Boxes[i].HalfWidth > 0 && (!onstage || d.Station != station)) d.UpdateCues();
             }
         }
 
@@ -246,7 +253,7 @@ namespace PragueDrive
             if (!Hidden(in gt, in origin) || RailTraffic(in origin, .8f)) return;
             d.Station = 0;
             d.Retry = 0;
-            Boxes[i] = d.Place();
+            Boxes[i] = origin;
         }
 
         void Advance(int i, Driver d, in DriveObstacle gt, float playerSpeed)
@@ -311,7 +318,7 @@ namespace PragueDrive
             d.Travel += advance;
             d.Speed = d.Station < d.End ? next : 0;
             d.BrakeHold = target < v-.004f || target <= .05f ? .35f : Max(0, d.BrakeHold-Dt);
-            Boxes[i] = d.Place();
+            Boxes[i] = body;
         }
     }
 }
