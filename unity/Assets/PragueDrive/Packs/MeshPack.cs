@@ -13,7 +13,7 @@ namespace PragueDrive
         {
             "Car/Vltava", "Architecture/Street", "Architecture/Andel", "Architecture/Distance", "Smichov/Street",
             "Smichov/Houses", "Smichov/Foliage", "Smichov/Fixtures", "Fleet/Parked",
-            "Transit/Tram", "Crowd/Residents"
+            "Transit/Tram", "Crowd/Residents", "Smichov/Details"
         });
     }
 

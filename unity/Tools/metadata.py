@@ -16,7 +16,7 @@ REPEAT = {
     "Smichov/" + key for key in ("Asphalt", "Setts", "Mosaic", "Granite",
         "Paint", "Rail", "Verge", "LeafBark", "LeafCanopy", "RoofTile", "FacadeLime")
 } | {"Architecture/" + key for key in ("AndelGlass", "Finishes", "Walnut", "DistanceWalls")}
-CUTOUT = {"Smichov/LeafCanopy", "Smichov/Paint", "Hud/Pointer"}
+CUTOUT = {"Smichov/LeafCanopy", "Smichov/Paint", "Smichov/Ironwork", "Hud/Pointer"}
 LINEAR = {"Shaders/StreetMask"}
 MASKS = {"Smichov/Asphalt", "Smichov/Setts", "Smichov/Mosaic", "Smichov/FacadeBays"}
 ENDING = """  userData:
