@@ -23,6 +23,8 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Walk through both garden gates on Na Konvářce](../docs/unity/Na-Konvarce-gates.jpg). Press **M**, **Tab**, then **/**. Search for `na konvarce jih` and press **Enter** twice. Drive past the Pod Děvínem turn toward the south pin. Stop by the iron gate and timber bin shelter before you reach the pin. Press **F** and walk through the gate and back. When the road is clear, cross to the bank and climb the stone steps by the letterbox. Turn left at the top and walk about 24 metres past the washing line to the white fence. Take the steps through the arch to the red door and look back downhill. [Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). The doors stay closed. The garden layouts and door positions are artistic estimates.
 
+[Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). Look left as you drive across Ostrovského. The blue panels mark the long west wing. To see the stone entrance, park on Ostrovského and follow the central path across the north court.
+
 ## Controls
 
 | Input | Action |

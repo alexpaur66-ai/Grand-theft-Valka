@@ -31,6 +31,8 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parent / 'Domovy'))
 sys.path.insert(0, str(HERE.parent / 'data'))
 import domovy  # noqa: E402
+import portal  # noqa: E402
+import upper  # noqa: E402
 from projection import xz  # noqa: E402
 from visibility import NAMES, blockers  # noqa: E402
 
@@ -126,7 +128,14 @@ def shell(layer):
     top = layer.walls[rad.index][1]
     west = min(layer.upper, key=lambda f: sh.LineString([f.a, f.b]).distance(
         sh.Point(rad.xz(rad.length/2))))
-    attic = int((west.length-.6)//domovy.UPPER_PITCH)
+    if west.index != layer.report['upper']['attic_face']:
+        raise ValueError('The ribbon is on a different face from the west wing')
+    ribbon = upper.attic_limits(layer)['ribbon']
+    count = layer.report['ribbon panes']
+    stacks = layer.report['upper']['stacks']
+    entrance = layer.report['portal']
+    if (domovy.PANELLED.get(rad.index), domovy.PANELLED.get(16)) != ('alternate', 'paired'):
+        raise ValueError('Update findings F3 and F9 for the revised panel layout')
     records = {r['id']: r for r in json.loads((domovy.DATA / 'buildings.json').read_text(encoding='utf-8'))}
     parts = {r['id']: r for r in json.loads((domovy.DATA / 'parts.json').read_text(encoding='utf-8'))}
     lawn = sh.Polygon(next(r for r in load()['references'] if r['id'] == 'O1')['outline'])
@@ -141,9 +150,13 @@ def shell(layer):
         radlicka_bays=len(upper_row), radlicka_ground_bays=len(ground_row),
         radlicka_bay=round(float(np.diff(sorted(b.u0 for b in upper_row)).mean()), 2),
         window_width=domovy.WINDOW_WIDTH, end_window=domovy.END_WINDOW_WIDTH,
-        upper_pitch=domovy.UPPER_PITCH, attic_west=attic, hug=domovy.HUG, crown_gap=.27,
+        upper_pitch=round((ribbon['u'][1]-ribbon['u'][0])/count, 3), attic_west=count,
+        north=stacks['north']['axes'], south=stacks['south']['axes'],
+        stack_rows=len(upper.STACK_ROWS), gallery_depth=upper.DEPTH, overhang=upper.ROOF_REACH,
+        panels=layer.report['blue panels'], panel=domovy.PANEL,
         plaster=domovy.PLASTER, sill=domovy.SILL, surround=domovy.SURROUND,
-        door_from=round(door.u0, 1), door_to=round(door.u1, 1), canopy_width=4.02,
+        door_from=round(door.u0, 1), door_to=round(door.u1, 1), portal_width=2*entrance['half'],
+        cap_mm=round(1000*entrance['cap_height']), stair_bays=entrance['stair_bays'],
         lawn_area=round(lawn.area), lawn_grass=f'{np.mean(kind == 3):.0%}',
         lawn_pavement=f'{np.mean(kind == 2):.0%}')
 
@@ -174,7 +187,7 @@ def table(rows):
 
 
 def build():
-    layer = domovy.Layer()
+    _, layer = domovy.generate()
     views = sight(layer)
     return table(views), table(evidence(views, shell(layer)))
 

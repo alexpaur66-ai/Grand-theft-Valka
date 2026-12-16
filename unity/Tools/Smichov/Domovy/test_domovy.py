@@ -2,6 +2,7 @@
 
     python3 -m unittest discover -s unity/Tools/Smichov/Domovy -v
 """
+from collections import defaultdict
 import csv
 import json
 from pathlib import Path
@@ -15,11 +16,40 @@ import shapely as sh
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import domovy  # noqa: E402
+import portal  # noqa: E402
 from geometry import RES, write_pack  # noqa: E402
 
 
 def triangles(batch):
     return batch['positions'][batch['indices'].reshape(-1, 3)].astype(float)
+
+
+def warm_render_area(color):
+    """Bake the Domovy shell alone with a given wall colour, in memory."""
+    import buildings
+    saved = buildings.DOMOVY_RENDER
+    buildings.DOMOVY_RENDER = color
+    try:
+        city = buildings.City()
+        i, (record, shape) = next((i, item) for i, item in enumerate(city.parcels)
+                                   if item[0]['id'] == domovy.COMPLEX)
+        batches = defaultdict(buildings.Batch)
+        block = buildings.Building(record, shape, city.parts[i], city, batches)
+        block.bake()
+    finally:
+        buildings.DOMOVY_RENDER = saved
+    area = 0.
+    for key, batch in batches.items():
+        p = np.asarray(batch.points, float)
+        idx = np.asarray(batch.indices)
+        c = np.asarray(batch.colors)[idx[:, 0], :3].astype(int)
+        hot = (c.min(1) > 170) & (c[:, 0]-c[:, 2] > 6)
+        t = p[idx[hot]]
+        area += np.linalg.norm(np.cross(t[:, 1]-t[:, 0], t[:, 2]-t[:, 0]), axis=1).sum()/2
+    geometry = {k: (tuple(map(tuple, b.points)), tuple(b.indices), tuple(map(tuple, b.uv)))
+                for k, b in batches.items()}
+    seeds = tuple(r.getstate() for r in (block.rng, block.layout, block.decor, block.details))
+    return dict(area=area, geometry=geometry, seeds=seeds)
 
 
 class DomovyLayer(unittest.TestCase):
@@ -29,14 +59,14 @@ class DomovyLayer(unittest.TestCase):
         cls.body = sh.Polygon([f.a for f in cls.layer.body])
         cls.upper = sh.Polygon([f.a for f in cls.layer.upper])
         cls.facade = [b for b in cls.batches if b['texture'] in ('Smichov/FacadeLime', 'Smichov/FacadeBays')]
-        # Portal and lowered bollard caps share the untextured metal batch.
+        # Portal, bollard caps, then upper floors share one untextured batch.
         metal, = [b for b in cls.batches if not b['texture']]
         n = cls.layer.portal_vertices
         indices = metal['indices'].reshape(-1, 3)
         cls.portal = dict(metal, positions=metal['positions'][:n], indices=indices[indices.max(1) < n])
         cls.facade.append(cls.portal)
         cls.flat = [b for b in cls.batches if b['texture'].endswith('Setts')]
-        cls.flat.append(dict(metal, positions=metal['positions'][n:]))
+        cls.flat.append(dict(metal, positions=metal['positions'][n:cls.layer.upper_start]))
 
     def test_committed_pack_is_current_and_deterministic(self):
         again, _ = domovy.generate()
@@ -83,8 +113,15 @@ class DomovyLayer(unittest.TestCase):
         self.assertFalse(any(b.kind == 'office' for b in bays))
         self.assertEqual(sum(b.kind == 'door' for b in bays), 3)
         self.assertEqual(sum(b.kind == 'window' for b in bays), 17)
-        self.assertEqual(self.layer.report['punched windows'], 1026)
-        self.assertEqual(self.layer.report['attic windows'], 165)
+        # 75 Radlická sashes became panels; the north end gained 20 (74, 75).
+        self.assertEqual(self.layer.report['punched windows'], 951)
+        self.assertEqual(self.layer.report['blue panels'], 95)
+        # Replace just the Radlická row, preserving all other punched panes.
+        self.assertEqual(self.layer.report['attic windows'], 165-28)
+        self.assertEqual(self.layer.report['ribbon panes'], 57)
+        glazing = self.layer.glazing.export()['positions'].reshape(-1, 4, 3)
+        attic = glazing[glazing[:, :, 1].min(1) > 25.8]
+        self.assertEqual(len(attic), 137+57)
         for door in (b for b in bays if b.kind == 'door'):
             for a, low, _, b, high, depth in self.wall_quads(self.layer.body[door.face], 'Lime'):
                 if a < door.u1 and b > door.u0 and low < door.y1 and high > door.y0:
@@ -122,18 +159,25 @@ class DomovyLayer(unittest.TestCase):
         p = self.portal['positions'].astype(float)
         along, depth = face.local(p[:, 0], p[:, 2])
         x, y = along-u, p[:, 1]-ground
-        self.assertLessEqual(abs(x).max(), 2.011)
+        # Portal and coping stay within the stone edges + 1 cm. The two
+        # spandrel frames follow the sash columns up to the last full row.
+        entry = (y < self.layer.portal_summary['top']+.024) | (depth > portal.FRAME_D+.001)
+        self.assertLessEqual(abs(x[entry]).max(), portal.HALF+.011)
+        self.assertAlmostEqual(x.min(), -1.51, places=3)
+        self.assertAlmostEqual(x.max(), 2.125, places=3)
+        self.assertLessEqual(depth.max(), portal.FRONT+portal.INK_D+.001)
+        self.assertLess(p[:, 1].max(), self.layer.walls[face.index][1])
         self.assertTrue(((depth <= domovy.HUG+.001) | (y > 3.2)).all())
         # The two handles meet at the central stiles; one accessible call
         # button is on the right, outside the opening.
-        hardware = np.flatnonzero((depth > .159) & (y < 2.5))
+        hardware = np.flatnonzero((depth > .158) & (y < 2.5))
         for offset in (-.135, .135, 1.16):
             selected = hardware[abs(x[hardware]-offset) < .04]
             self.assertTrue(len(selected))
             self.assertTrue(((y[selected] > .8) & (y[selected] < 1.5)).all())
 
         # Entry path follows a slight diagonal. Check the last two metres
-        # against the real ground triangles and finished canopy.
+        # against the real ground triangles and projecting metalwork.
         path, = [w for w in domovy.feature('courtyard path') if w['id'] == 377460101]
         line = sh.LineString(path['xz'])
         samples = sh.line_interpolate_point(line, -np.linspace(.2, 2., 19))
@@ -148,13 +192,14 @@ class DomovyLayer(unittest.TestCase):
         face, u = self.layer.entrance()
         t = triangles(self.portal)
         along, depth = face.local(t[:, :, 0], t[:, :, 2])
-        ink = np.all(abs(depth-1.344) < .0001, axis=1)
+        ink = np.all(abs(depth-(portal.FRONT+portal.INK_D)) < .0001, axis=1)
         self.assertTrue(ink.any())
         # Twelve capitals, the caron and the acute each form separate islands.
         glyphs = sh.union_all(sh.polygons(np.round(
             np.stack([along[ink]-u, t[ink, :, 1]], axis=2), 5)))
         self.assertEqual(len(sh.get_parts(glyphs)), 14)
-        self.assertGreater(glyphs.bounds[2]-glyphs.bounds[0], 3.7)
+        # Fit the 2.72 m lettering band between the two 14 cm stone margins.
+        np.testing.assert_allclose([glyphs.bounds[0], glyphs.bounds[2]], [-1.36, 1.36], atol=.001)
         normals = np.cross(t[ink, 1]-t[ink, 0], t[ink, 2]-t[ink, 0])
         self.assertTrue((normals[:, [0, 2]] @ face.n > 0).all())
 
@@ -193,8 +238,7 @@ class DomovyLayer(unittest.TestCase):
             inside = sh.contains_xy(self.body, p[:, 0], p[:, 2])
             lift = p[:, 1] - ground.height(p[:, 0], p[:, 2])[0]
             low = p[:, 1] < 25.9
-            # Below the main roof: on the wall, at most HUG in front of it, or a
-            # canopy with headroom. Never inside the building.
+            # Below the main roof, any projection beyond HUG must clear head height.
             self.assertTrue((~inside | (edge < .002))[low].all(), batch['name'])
             self.assertTrue(((edge <= domovy.HUG + 1e-3) | (lift >= domovy.HEADROOM))[low].all())
             self.assertLessEqual(edge[low].max(), 1.35 + 1e-3)
@@ -289,6 +333,146 @@ class DomovyLayer(unittest.TestCase):
         _, kind = self.layer.ground.height(*np.asarray([gate['xz']]).T)
         self.assertEqual(kind[0], 0)  # raised above the asphalt drive
 
+
+    # -- 74–76 · wall treatment from #127 F3, F7 and F9
+
+    def openings(self, face):
+        """Sashes and blue panels in the wall plane: rows of (u0, u1, y0, y1, kind)."""
+        out = []
+        for batch in self.batches:
+            if batch['texture'] not in ('Smichov/FacadeLime', 'Smichov/FacadeBays'):
+                continue
+            p = batch['positions'].astype(float).reshape(-1, 4, 3)
+            c = batch['colors'].reshape(-1, 4, 4)[:, 0, :3]
+            u, d = face.local(p[..., 0], p[..., 2])
+            flat = (np.ptp(d, 1) < 1e-4) & (abs(d[:, 0]-domovy.PANE) < 1e-4)
+            on = flat & (u.min(1) > -.01) & (u.max(1) < face.length+.01) & (p[..., 1].max(1) < 25.6)
+            if batch['texture'].endswith('Lime'):
+                on &= (c == domovy.rgb(domovy.PANEL)).all(1)
+            kind = 'panel' if batch['texture'].endswith('Lime') else 'sash'
+            for i in np.flatnonzero(on):
+                out.append((u[i].min(), u[i].max(), p[i, :, 1].min(), p[i, :, 1].max(), kind))
+        # Only the original sash depth counts. Portal glass uses separate planes.
+        return sorted(out, key=lambda o: (round(o[3], 1), o[0]))
+
+    def rows(self, face):
+        rows = defaultdict(list)
+        for o in self.openings(face):
+            rows[round(o[3], 1)].append(o)
+        return [rows[k] for k in sorted(rows)]
+
+    def test_radlicka_alternates_sash_and_panel(self):
+        """F3: each upper-row window is followed by a blue panel of the same size."""
+        rows = self.rows(self.layer.body[17])
+        self.assertEqual(len(rows), 6)
+        self.assertEqual({o[4] for o in rows[0]}, {'sash'})   # ground row: no panels
+        for row in rows[1:]:
+            kinds = [o[4] for o in row]
+            self.assertEqual(kinds, ['sash', 'panel']*15)
+            widths = {round(o[1]-o[0], 3) for o in row}
+            self.assertEqual(widths, {domovy.WINDOW_WIDTH})
+            self.assertEqual(len({(round(o[2], 3), round(o[3], 3)) for o in row}), 1)
+            # No two sashes and no two panels side by side: a rhythm, not a glass wall.
+            gaps = np.diff([o[0] for o in row])
+            self.assertTrue((gaps > 1.5).all() and (gaps < 2.5).all(), gaps)
+
+    def test_north_end_pairs_each_window_with_a_panel(self):
+        """F9: on the wing end seen from the route, upper windows are grouped with panels."""
+        face = self.layer.body[16]
+        rows = self.rows(face)
+        self.assertEqual(len(rows), 6)
+        self.assertEqual({o[4] for o in rows[0]}, {'sash'})
+        for row in rows[1:]:
+            self.assertEqual([o[4] for o in row], ['sash', 'panel']*4)
+            for sash, panel in zip(row[::2], row[1::2]):
+                self.assertAlmostEqual(panel[0]-sash[1], domovy.PANEL_PIER, places=3)
+                self.assertAlmostEqual(panel[1]-panel[0], sash[1]-sash[0], places=3)
+                self.assertGreater(sash[0], .45)                  # clear of the corner strips
+                self.assertLess(panel[1], face.length-.45)
+
+    def test_panels_only_where_a_reference_shows_them(self):
+        for face in self.layer.body:
+            kinds = {o[4] for o in self.openings(face)}
+            self.assertEqual('panel' in kinds, face.index in domovy.PANELLED, face.index)
+
+    def test_panels_sit_in_lined_reveals(self):
+        """Projected contact: each panel is inside a hole in the infill, lined to the plaster."""
+        for index in domovy.PANELLED:
+            face = self.layer.body[index]
+            plaster = self.wall_quads(face, 'Lime')
+            front = plaster[abs(plaster[:, 2]-domovy.INFILL) < 1e-3]
+            front = front[abs(front[:, 5]-domovy.INFILL) < 1e-3]
+            sides = plaster[(abs(plaster[:, 0]-plaster[:, 3]) < 1e-3)
+                            & (abs(plaster[:, 2]-domovy.PANE) < 1e-3)
+                            & (abs(plaster[:, 5]-domovy.INFILL) < 1e-3)]
+            low, high = self.layer.walls[index]
+            for a, b, y0, y1, kind in self.openings(face):
+                if kind != 'panel':
+                    continue
+                self.assertTrue(low < y0 < y1 < high)
+                over = ((front[:, 0] < b-1e-3) & (front[:, 3] > a+1e-3)
+                        & (front[:, 1] < y1-1e-3) & (front[:, 4] > y0+1e-3))
+                self.assertFalse(over.any(), (index, a, y0))
+                for u in (a, b):
+                    hit = (abs(sides[:, 0]-u) < 2e-3) & (sides[:, 1] <= y0+2e-3) & (sides[:, 4] >= y1-2e-3)
+                    self.assertTrue(hit.any(), (index, u, y0))
+
+    def test_materials_are_cool_and_sashes_light(self):
+        """F7: cool render, dark blue panels, light multi-pane sashes, no warm plaster."""
+        self.assertEqual(domovy.PLASTER, domovy.DOMOVY_RENDER)
+        r, g, b = domovy.rgb(domovy.PANEL)
+        self.assertGreater(b-r, 40)
+        self.assertLess(max(r, g, b), 140)
+        for name in ('PLASTER', 'REVEAL', 'SILL', 'STRING', 'SURROUND'):
+            r, g, b = domovy.rgb(getattr(domovy, name))
+            self.assertLessEqual(r-b, 0, name)
+        for batch in self.batches:
+            if batch['texture'] != 'Smichov/FacadeLime':
+                continue
+            c = batch['colors'][:, :3].astype(int)
+            # Portal limestone is separate from the cool render. Verify its
+            # exact palette before checking all remaining vertices as usual.
+            if batch['name'] == self.layer.lime(self.layer.entrance()[0]).name:
+                start, end = self.layer.portal_summary['spans']['lime']
+                stone = {domovy.rgb(portal.JOINT), domovy.rgb(portal.STONE)}
+                stone.update(domovy.rgb(domovy.tint(portal.STONE, scale)) for scale in (.78, .86, 1.04))
+                self.assertEqual(set(map(tuple, c[start:end])), stone)
+                c = np.concatenate((c[:start], c[end:]))
+            light = c.min(1) > 150
+            self.assertTrue((c[light, 0]-c[light, 2] <= 2).all(), batch['name'])
+        # Below the main roof every window shows one of the six-pane white sashes.
+        glazing, = [b for b in self.batches if b['texture'] == 'Smichov/FacadeBays']
+        p = glazing['positions'].reshape(-1, 4, 3)
+        uv = glazing['uvs'].reshape(-1, 4, 2)
+        # Match each quad's UV bounds to a window tile; the winding may reverse them.
+        tiles = {tuple(np.round(np.r_[np.min(q, 0), np.max(q, 0)], 5)): t
+                 for t in range(32) for q in [np.array(domovy.tile_uv('window', t))]}
+        keys = [(tuple(np.round(np.r_[q.min(0), q.max(0)], 5)), pts[:, 1].max())
+                for q, pts in zip(uv.astype(float), p.astype(float))]
+        body = [tiles[k] for k, top in keys if k in tiles and top < 25.6]
+        self.assertEqual(len(body), self.layer.report['punched windows'])
+        self.assertEqual(set(body), set(domovy.SASH_TILES))
+
+    def test_shell_render_has_no_warm_leak(self):
+        """#127: the shell colour in buildings.py must match the cool infill."""
+        old = warm_render_area('ddd7c9')
+        new = warm_render_area(domovy.DOMOVY_RENDER)
+        self.assertGreater(old['area'], 100)      # the detector sees the old leak
+        self.assertLess(new['area'], .5)
+        # The colour is assigned after every seeded draw, so geometry is unchanged.
+        self.assertEqual(old['geometry'], new['geometry'])
+        self.assertEqual(old['seeds'], new['seeds'])
+
+    def test_committed_houses_pack_uses_the_cool_render(self):
+        houses = [b for b in self.layer.houses if b['texture'] == 'Smichov/FacadeLime']
+        warm = 0.
+        for batch in houses:
+            t = triangles(batch)
+            near = sh.contains_xy(self.body.buffer(.3), t[:, :, 0].mean(1), t[:, :, 2].mean(1))
+            c = batch['colors'][batch['indices'].reshape(-1, 3)[:, 0], :3].astype(int)
+            hot = near & (c.min(1) > 170) & (c[:, 0]-c[:, 2] > 6)
+            warm += np.linalg.norm(np.cross(t[hot, 1]-t[hot, 0], t[hot, 2]-t[hot, 0]), axis=1).sum()/2
+        self.assertLess(warm, .5, 'Run buildings.py --mesh-only, then domovy.py')
 
     def test_visibility_table_is_current(self):
         import visibility

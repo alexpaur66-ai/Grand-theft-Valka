@@ -27,7 +27,7 @@ class Study(unittest.TestCase):
     def setUpClass(cls):
         cls.data = study.load()
         cls.refs = {r['id']: r for r in cls.data['references']}
-        cls.layer = study.domovy.Layer()
+        _, cls.layer = study.domovy.generate()
         views = study.sight(cls.layer)
         cls.views_text = study.table(views)
         cls.evidence_text = study.table(study.evidence(views, study.shell(cls.layer)))
@@ -107,7 +107,8 @@ class Study(unittest.TestCase):
         self.assertAlmostEqual(angle('R3', node['xz']), -25.54, delta=.01)
         self.assertAlmostEqual(angle('R4', node['xz']), 29.50, delta=.01)
         face, u = self.layer.entrance()
-        edges = [angle('R4', face.xz(u+d, .115)) for d in (-.98, .98)]
+        edges = [angle('R4', face.xz(u+d, study.portal.DOOR_D))
+                 for d in (-study.portal.DOOR_HALF, study.portal.DOOR_HALF)]
         self.assertLess(min(edges), study.HALF_ANGLE)
         self.assertGreater(max(edges), study.HALF_ANGLE)
         door, = [b for b in self.layer.bays if b.face == 17 and b.kind == 'door']
@@ -141,6 +142,16 @@ class Study(unittest.TestCase):
         self.assertRegex(f2['ours'], r'^\d+ full window rows at a \d+\.\d+ m storey pitch')
         f7 = next(r for r in self.evidence if r['id'] == 'F7')
         self.assertIn('#' + study.domovy.PLASTER, f7['ours'])
+        self.assertIn('#' + study.domovy.PANEL, f7['ours'])
+
+    def test_findings_describe_the_installed_west_wing(self):
+        findings = {row['id']: row['ours'] for row in self.evidence}
+        self.assertIn('window and one panel', findings['F3'])
+        self.assertIn('4 and 3', findings['F4'])
+        self.assertIn('57 ribbon panes', findings['F5'])
+        self.assertIn('3.0 m', findings['F12'])
+        self.assertIn('205 mm', findings['F12'])
+        self.assertNotIn('canopy', findings['F12'])
 
 
 if __name__ == '__main__':

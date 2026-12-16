@@ -59,6 +59,10 @@ RETURN = {
     },
 }
 DOMOVY = '35184402714333'
+# Cool pale grey-white mineral render on Ženské domovy (#127 F7, R1/R3/P1,
+# approximate: read by eye, camera white balance unknown). Domovy/domovy.py
+# draws its infill in the same value so no warm shell edge shows around it.
+DOMOVY_RENDER = 'dadedc'
 # Retain the old procedural silhouettes and finishes when removing villa
 # windows (their RNG calls affected these roofs). No new surveyed roof data.
 GARAGE_ROOFS = {
@@ -2628,7 +2632,7 @@ class Building:
         elif self.garage or self.mapped_garage:
             self.walls = ('b8b7aa', 'ccc6b8', 'bbb2a3', 'cbc2ae')[self.ornate]
         if self.domovy:
-            self.walls = 'ddd7c9'
+            self.walls = DOMOVY_RENDER
             self.domovy_bays = []
         self.walls = self.survey.get('wall', self.walls)
         self.garden_frontage = GARDEN_FRONTAGES.get(record['id'])

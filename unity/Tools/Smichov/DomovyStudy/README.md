@@ -39,7 +39,7 @@ Seen but not used: [Ženské domovy v Praze](https://commons.wikimedia.org/wiki/
 
 The `seen` column counts clear lines in plan even behind the camera. For example, P1 has `seen=1` and `framed=0` for the main entrance wall. Check `framed` and the particular feature before relying on a photo. The `proving_refs` field identifies candidate evidence. For F8 and F10 the photographs leave the question open.
 
-**Door positions.** The mapped main entrance on wall 10 is at (−76.58, −373.87) m. After the camera shifts its bearing relative to the recorded heading is −25.54° in R3 and +29.50° in R4. The modelled 1.96 m glazing spans +28.39° to +30.50° in R4, crossing the assumed frame edge. Use R3 for the full doorway. The separate generator door on wall 17 spans −7.49° to −6.17° in R1. Its location in the frame cannot establish visibility through signposts.
+**Door positions.** The mapped main entrance on wall 10 is at (−76.58, −373.87) m. After the camera shifts its bearing relative to the recorded heading is −25.54° in R3 and +29.50° in R4. The modelled 1.96 m glazing spans +28.42° to +30.53° in R4, crossing the assumed frame edge. Use R3 for the full doorway. The separate generator door on wall 17 spans −7.49° to −6.17° in R1. Its location in the frame cannot establish visibility through signposts.
 
 ## Differences and supporting views (69, 70)
 
@@ -49,16 +49,16 @@ Status: **measured** comes from map or survey data, **approximate** was read by 
 | --- | --- | --- | --- | --- | --- |
 | F1 | Height | Complex 20.0 m, set-back part 23.0 m | Highest roof point 23.49 m | measured | M1 |
 | F2 | Storeys, Radlická | 6 full rows at 3.2 m | Semi-basement windows at grade, 5 full rows, then the set-back attic | approximate | R1 |
-| F3 | Window rhythm | 15 bays per upper row, 14 and a door at ground level. Upper pitch 4.22 m, two 1.22 m sashes per bay | Upper rows alternate a multi-pane window with a dark blue panel. Count per row not established, because a tree hides the centre | approximate | R1 |
-| F4 | Balconies | None | Cantilevered balcony stack about four bays wide near the north end, a narrower one near the south end, and a rail along the top full row | approximate | R1 |
-| F5 | Attic | 28 punched windows at a 2.1 m pitch | Near-continuous ribbon glazing behind a rail, under a thin projecting slab | approximate | R1 (R3 from the north) |
-| F6 | Cornice | Plain, no cornice | No cornice, which agrees. The slab overhang and rail are missing | approximate | R1 (R3) |
-| F7 | Colour | Warm off-white `#ddd7c9`, stone-coloured sills and surrounds | Cool pale grey-white render, dark blue panels, white sashes in dark frames. Still current in 2026 on the court side | approximate | R1 (R3, P1 on other walls) |
+| F3 | Window rhythm | 15 bays per upper row with a sash and opaque panel. Ground floor has 14 double-window bays and one door | Upper rows alternate a multi-pane window with a dark blue panel. Count per row not established, because a tree hides the centre | approximate | R1 |
+| F4 | Balconies | Two three-level stacks, four and three axes wide. A long gallery spans the highest full row | Cantilevered balcony stack about four bays wide near the north end, a narrower one near the south end, and a rail along the top full row | approximate | R1 |
+| F5 | Attic | 57 panes at a 1.048 m pitch behind a terrace rail | Near-continuous ribbon glazing behind a rail, under a thin projecting slab | approximate | R1 (R3 from the north) |
+| F6 | Cornice | Plain parapet with a rail. A thin slab projects 0.5 m from the attic wall | Plain parapet and projecting roof slab | approximate | R1 (R3) |
+| F7 | Colour | Cool render `#dadedc`, blue panels `#2e4b70`, pale sashes and grey stone | Cool pale grey-white render, dark blue panels, white sashes in dark frames. Still current in 2026 on the court side | approximate | R1 (R3, P1 on other walls) |
 | F8 | Sills | Projecting 7 cm and 3.5 cm | No projecting sill visible | unverified | R1 |
-| F9 | North-west corner and north end | One 1.0 m window per bay, sill course, corner strips | Windows grouped with blue panels, plain corner toward Radlická, projecting roof slab | approximate | R1, R3 |
+| F9 | North-west corner and north end | Paired window and panel, ground-floor windows only, sill courses and plain strips | Windows grouped with blue panels, plain corner toward Radlická, projecting roof slab | approximate | R1, R3 |
 | F10 | Door at the north end of the Radlická face | Generator door 1.7–2.9 m from the corner | None identified, but signposts hide that stretch | unverified | R1 |
 | F11 | Front garden boundary | 78% of the mapped lawn is baked grass, 22% pavement | 582 m² mapped lawn. Photos suggest a plain kerb edge without a fence or hedge | measured (O1), approximate (R1, R2) | O1, R1, R2 |
-| F12 | North (main) entrance | Closed double door, 4.02 m dark-fascia canopy with the name | The name in dark capitals on a light stone-clad portal, no projecting canopy visible, flanked by tall glazed stair bays | approximate | R3, R4 |
+| F12 | North (main) entrance | Light stone portal about 3 m across. Dark 205 mm capitals above a glass double door. Two tall glazed stair bays | The name in dark capitals on a light stone-clad portal, no projecting canopy visible, flanked by tall glazed stair bays | approximate | R3, R4 |
 
 In 2014 a red and white tube barrier stood near the corner and a concrete planter stood at the north-west corner. Large concrete planters edged the north court along Ostrovského. None of them is mapped. Per the task, none was added.
 
@@ -83,6 +83,8 @@ The mapped edge of O1 facing wall 17 sits 0.71–0.91 m from that wall. The phot
 - The actual ground finish between the mapped lawn and wall 17 remains uncertain. The 2.85 m margin is a game estimate.
 - The court sculptures were deliberately not described.
 
-## Art patch
+## Implemented exterior
 
-None. The evidence supports cooler render and dark blue panels (F7). But the warm wall colour `ddd7c9` is also set for this footprint in `buildings.py` and baked into `Houses.bytes`, a shared pack. Changing only `Domovy/domovy.py` would leave warm shell edges around the cool infill. The window rhythm, balconies and attic (F3–F5) are not yet measured well enough to draw. If the owner wants the colour change, it needs a coordinated change to both `buildings.py` and `Domovy/domovy.py`, followed by a rebake of `Houses.bytes` and `Domovy.bytes` by the integrator.
+[Five street comparisons](../../../../docs/unity/Zenske-domovy.jpg) and [the evening views](../../../../docs/unity/Zenske-domovy-evening.jpg) use an offline Vulkan renderer with the game’s meshes and shaders. These show the reconstruction. The comparison images do not contain the source photographs.
+
+The coordinated wall finish covers both the primary shell and the plaster infill. The window rhythm, two balcony stacks, terrace and north entrance use findings F3–F7, F9 and F12. The [layer notes](../Domovy/README.md) distinguish the observations from inferred dimensions. The recorded street door remains where it was in the game. A different sill treatment, semi-basement and a new street door location would need better evidence. The walking paths and lawn stay accessible.
