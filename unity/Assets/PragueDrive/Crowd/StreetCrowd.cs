@@ -70,11 +70,18 @@ namespace PragueDrive
         readonly Rig[] rigs;
         int used;
 
+        [StructLayout(LayoutKind.Sequential)]
+        struct ContactVertex
+        {
+            public Vector3 Position;
+            public Color32 Color;
+        }
+
+        const MeshUpdateFlags UploadFlags = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
         readonly Footprints patches;
         readonly Mesh shadows;
         readonly MeshRenderer groundRenderer;
-        readonly Vector3[] positions;
-        readonly Color32[] colors;
+        readonly ContactVertex[] contactVertices;
         bool disposed;
 
         internal StreetCrowd(MeshLibrary art, Transform parent, DistrictGround ground)
@@ -89,8 +96,7 @@ namespace PragueDrive
             street = new StreetLife(routes.text, ground, track.text);
             rigs = new Rig[street.Residents.Length];
             patches = new Footprints(rigs.Length);
-            positions = new Vector3[patches.Points.Length];
-            colors = new Color32[positions.Length];
+            contactVertices = new ContactVertex[patches.Points.Length];
             root = Child("Pavements", parent);
             try
             {
@@ -111,13 +117,30 @@ namespace PragueDrive
                 contact.SetOverrideTag("RenderType", "Transparent");
                 contact.renderQueue = (int)RenderQueue.Transparent;
                 shadows = new Mesh { name = "Footfall" };
-                if (positions.Length > ushort.MaxValue) shadows.indexFormat = IndexFormat.UInt32;
                 shadows.MarkDynamic();
+                shadows.SetVertexBufferParams(contactVertices.Length,
+                    new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+                    new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4));
+                // Every patch uses the same topology. Only its vertices and the
+                // length of the active prefix change as residents walk past.
+                if (contactVertices.Length <= ushort.MaxValue)
+                {
+                    var indices = Array.ConvertAll(patches.Indices, i => (ushort)i);
+                    shadows.SetIndexBufferParams(indices.Length, IndexFormat.UInt16);
+                    shadows.SetIndexBufferData(indices, 0, 0, indices.Length, UploadFlags);
+                }
+                else
+                {
+                    shadows.SetIndexBufferParams(patches.Indices.Length, IndexFormat.UInt32);
+                    shadows.SetIndexBufferData(patches.Indices, 0, 0, patches.Indices.Length, UploadFlags);
+                }
+                shadows.subMeshCount = 1;
                 root.gameObject.AddComponent<MeshFilter>().sharedMesh = shadows;
                 groundRenderer = root.gameObject.AddComponent<MeshRenderer>();
                 groundRenderer.sharedMaterial = contact;
                 groundRenderer.shadowCastingMode = ShadowCastingMode.Off;
                 groundRenderer.receiveShadows = false;
+                groundRenderer.enabled = false;
             }
             catch
             {
@@ -199,15 +222,27 @@ namespace PragueDrive
 
             groundRenderer.enabled = patches.Count != 0;
             if (patches.Count == 0) return;
+            Vector3 lo = Vector(patches.Points[0]), hi = lo;
             for (int i=0; i<patches.Count; i++)
             {
-                positions[i] = Vector(patches.Points[i]);
-                colors[i] = new Color32(36,30,30,patches.Opacity[i]);
+                Vector3 point = Vector(patches.Points[i]);
+                contactVertices[i] = new ContactVertex
+                {
+                    Position = point,
+                    Color = new Color32(36, 30, 30, patches.Opacity[i])
+                };
+                lo = Vector3.Min(lo, point);
+                hi = Vector3.Max(hi, point);
             }
-            shadows.Clear();
-            shadows.SetVertices(positions, 0, patches.Count);
-            shadows.SetColors(colors, 0, patches.Count);
-            shadows.SetIndices(patches.Indices, 0, patches.IndexCount, MeshTopology.Triangles, 0);
+            Bounds bounds = new Bounds();
+            bounds.SetMinMax(lo, hi);
+            shadows.SetVertexBufferData(contactVertices, 0, 0, patches.Count, 0, UploadFlags);
+            shadows.SetSubMesh(0, new SubMeshDescriptor(0, patches.IndexCount)
+            {
+                bounds = bounds,
+                vertexCount = patches.Count
+            }, UploadFlags);
+            shadows.bounds = bounds;
         }
 
         public void Dispose()
