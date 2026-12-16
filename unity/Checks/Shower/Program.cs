@@ -63,6 +63,37 @@ static class Program
         Check(near == NearDrops, "Near coverage");
     }
 
+    static void Spray()
+    {
+        int calls = 0;
+        var field = new ShowerField((x, z) =>
+        {
+            ++calls;
+            return new DriveSurface(z, x > 0 ? DriveSurfaceKind.Asphalt : DriveSurfaceKind.Grass);
+        });
+        Check(field.SprayLevel(1, 0, 0, 0, 6) == 0 && field.SprayLevel(1, 0, 0, -7, 6) == 0, "Rest or reverse");
+        Check(field.SprayLevel(1, 0, 0, 15, 0) == 0 && calls == 0, "Spray in cabin");
+        Check(field.SprayLevel(-1, 5, 5, 15, 6) == 0, "Spray on grass");
+        Check(field.SprayLevel(1, 5.1f, 5, 15, 6) == 0, "Tyre above the road");
+        float weak = field.SprayLevel(1, 5, 5, 6, 6);
+        float fast = field.SprayLevel(1, 5, 5, 15, 6);
+        Check(0 < weak && weak < fast && fast <= 1, "Speed response");
+        Check(field.SprayLevel(1, 0, 0, 20, 2.5f) == .5f, "Abrupt camera cut");
+        Check(field.SprayLevel(1, .0175f, 0, 20, 6) == .5f, "Lost contact fade");
+        int left = 0, mist = 0;
+        for (int i = Drops + Impacts; i < Quads; ++i)
+        {
+            var v = field.Vertices[i * 4];
+            Check(v.Motion.Y == 0 && Math.Abs(v.Motion.Z) >= 5 && v.Motion.Z * Period % 1 == 0,
+                  "Spray cycle too long or discontinuous");
+            Check(v.Motion.X >= 0 && v.Motion.X < 1 && Math.Abs(v.Motion.W) <= 1 &&
+                  v.Motion.W != 0 && v.Origin.LengthSquared() < 3, "Invalid fan geometry");
+            if (v.Motion.W < 0) ++left;
+            if (v.Motion.Z < 0) ++mist;
+        }
+        Check(left * 2 == SprayCount && mist > 0 && mist < SprayCount, "Unbalanced spray");
+    }
+
     static int Crossings(DistrictGround district)
     {
         int samples = 0;
@@ -80,7 +111,7 @@ static class Program
             b.Centre(place.X, place.Z);
             Check(MemoryMarshal.AsBytes(a.Vertices.AsSpan()).SequenceEqual(
                   MemoryMarshal.AsBytes(b.Vertices.AsSpan())), "Different geometry after travel");
-            for (int i = Drops; i < Quads; ++i)
+            for (int i = Drops; i < Drops + Impacts; ++i)
             {
                 var v = a.Vertices[4 * i];
                 var s = district.Sample(v.Origin.X, v.Origin.Z);
@@ -99,6 +130,7 @@ static class Program
         {
             a.Centre(-45 + MathF.Sin(i * .01f) * 12, -1 - i * .18f);
             level = Ramp(level, i % 200 < 100, 1f / 60);
+            a.SprayLevel(-140, 7, -410, 12, 6);
         }
         Check(level == 0 && before == GC.GetAllocatedBytesForCurrentThread(), "Allocated while crossing cells");
         return hard;
@@ -107,8 +139,9 @@ static class Program
     static void Main()
     {
         Weather();
+        Spray();
         var district = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
         int hits = Crossings(district);
-        Console.WriteLine($"PASS  {Drops} world-space drops, {hits} paved sites at six starts, no step allocations");
+        Console.WriteLine($"PASS  {Drops} drops, {hits} paved sites at six starts, {SprayCount} tyre spray seeds, no step allocations");
     }
 }
