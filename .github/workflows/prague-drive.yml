@@ -16,6 +16,27 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  simulation:
+    name: Check Unity assets and driving simulation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Validate Unity resource names, GUIDs and renderer references
+        run: python3 unity/Tools/metadata.py
+      - name: Exercise the standalone C# checks without a Unity license
+        run: |
+          for suite in Packs Driving Route Tram Crowd Sound; do
+            echo "::group::$suite"
+            dotnet run --configuration Release --project "unity/Checks/$suite"
+            echo "::endgroup::"
+          done
+
   verify:
     name: Test, package and drive
     runs-on: ubuntu-24.04

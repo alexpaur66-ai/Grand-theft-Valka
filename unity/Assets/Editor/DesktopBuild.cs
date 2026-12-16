@@ -14,6 +14,8 @@ namespace PragueDrive.Editor
     {
         const string Street = "Assets/Scenes/Prague.unity";
         const string Art = "Assets/PragueDrive/Resources/";
+        static readonly string[] Notices = { "CREDITS.txt", "barlow-OFL.txt" };
+        static string Notice(string name) => Path.Combine(Application.dataPath, "..", "Notices", name);
 
         [MenuItem("Prague Drive/Open Street")]
         public static void Open()
@@ -46,6 +48,9 @@ namespace PragueDrive.Editor
         [MenuItem("Prague Drive/Check Project")]
         public static void Check()
         {
+            foreach (string name in Notices)
+                if (!File.Exists(Notice(name)))
+                    throw new BuildFailedException($"Required player notice is missing: {name}.");
             Require<SceneAsset>(Street);
             var scenes = EditorBuildSettings.scenes;
             if (scenes.Length == 0 || !scenes[0].enabled || scenes[0].path != Street)
@@ -109,6 +114,9 @@ namespace PragueDrive.Editor
             });
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"Desktop build ended with {report.summary.result}. See the Unity editor log.");
+            string credits = Path.Combine(Path.GetDirectoryName(output), "Notices");
+            Directory.CreateDirectory(credits);
+            foreach (string name in Notices) File.Copy(Notice(name), Path.Combine(credits, name), true);
             Debug.Log($"Built Prague Drive at {output}");
         }
     }

@@ -31,12 +31,32 @@ $required = @(
     'ProjectSettings/ProjectVersion.txt',
     'Packages/manifest.json',
     'Assets/Scenes/Prague.unity',
+    'Assets/Settings/PragueURP.asset',
+    'Assets/Settings/PragueRenderer.asset',
+    'Assets/Editor/DesktopBuild.cs',
     'Assets/PragueDrive/Runtime/PragueGame.cs',
     'Assets/PragueDrive/Resources/Smichov/Ground.bytes',
     'Assets/PragueDrive/Resources/Smichov/Street.bytes',
+    'Assets/PragueDrive/Resources/Smichov/Details.bytes',
     'Assets/PragueDrive/Resources/Smichov/Route.csv',
+    'Assets/PragueDrive/Resources/Smichov/Houses.bytes',
+    'Assets/PragueDrive/Resources/Smichov/Foliage.bytes',
+    'Assets/PragueDrive/Resources/Smichov/Fixtures.bytes',
+    'Assets/PragueDrive/Resources/Shaders/PragueSky.shader',
+    'Assets/PragueDrive/Resources/Shaders/PragueSurface.shader',
+    'Assets/PragueDrive/Resources/Shaders/StreetMask.png',
+    'Assets/PragueDrive/Resources/Shaders/Reflections.jpg',
+    'Assets/PragueDrive/Resources/Fleet/Parked.bytes',
+    'Assets/PragueDrive/Resources/Transit/Tram.bytes',
+    'Assets/PragueDrive/Resources/Transit/Track.csv',
+    'Assets/PragueDrive/Resources/Crowd/Residents.bytes',
+    'Assets/PragueDrive/Resources/Crowd/Promenades.csv',
+    'Assets/PragueDrive/Resources/Architecture/Andel.bytes',
+    'Assets/PragueDrive/Resources/Architecture/Distance.bytes',
     'Assets/PragueDrive/Resources/Car/Vltava.bytes',
-    'Assets/PragueDrive/Resources/Architecture/Street.bytes'
+    'Assets/PragueDrive/Resources/Architecture/Street.bytes',
+    'Notices/CREDITS.txt',
+    'Notices/barlow-OFL.txt'
 )
 $missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $project $_) -PathType Leaf) })
 $ready = $missing.Count -eq 0

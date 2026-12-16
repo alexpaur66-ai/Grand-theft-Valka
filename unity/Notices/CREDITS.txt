@@ -1,0 +1,29 @@
+Prague Drive • Smíchov
+
+Street network, building footprints and parts, ground coverage, some
+furniture and mapped tree positions © OpenStreetMap contributors.
+https://www.openstreetmap.org/copyright
+
+The project uses Protomaps vector data and a Prague street extract.
+https://protomaps.com/
+https://github.com/krystofskala/prague-tracking
+
+The OpenStreetMap-derived database and the material used to produce
+the street geometry are available under the Open Database License 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools
+
+Terrain uses NASA/NGA Shuttle Radar Topography Mission data, collected
+in February 2000 and distributed by USGS. The climb is an estimate.
+https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm
+
+Barlow and Barlow Condensed © 2017 The Barlow Project Authors
+(https://github.com/jpt/barlow), SIL Open Font License 1.1. See
+barlow-OFL.txt. The font files are unmodified, from Google Fonts.
+https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/barlow
+https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/barlowcondensed
+
+The GT, generated building details, vehicle designs, pedestrians and
+sounds are fictional. Road widths, access, platform arrangements, travel
+directions and timetables may differ from the real city. For game use
+only. Do not rely on this environment for navigation.
