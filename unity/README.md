@@ -180,6 +180,8 @@ These are offscreen Vulkan renders of the game’s geometry and HLSL. A separate
 
 ## What is mapped
 
+At Anděl, follow the pale stripes and [tactile paving along platforms A and B](Tools/Smichov/Tactile.md). The map records the presence of the paving. Its pattern, colour and offset are estimates. On the hill, look for the [garage doors along Pod Děvínem](Tools/Smichov/Houses.md#reading-the-climb).
+
 The [street line](Tools/Smichov/data/SOURCES.md) is 3,199 m long and the [estimated rise](Tools/Smichov/data/ELEVATION.md) is about 92 m. Route heights are fitted to DMR 5G bare-earth data, ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The [road layer](Tools/Smichov/data/ROADS.md) and [633 building outlines](Tools/Smichov/data/SURROUNDINGS.md) anchor the district. The first 95 m at Anděl are pedestrian space in the source. The game allows driving there and in either direction on the hill. A few road crossings and tunnels are simplified. Do not use the map for navigation.
 
 The [survey](Tools/Survey/NOTES.md) distinguishes confirmed roof geometry from estimated appearance. Facades, shop signs, people, trees, furniture placement, parked vehicles, lane widths and local curb heights include artistic choices. The 1,265 m tram service follows mapped track. The schedule and line number are fictional. Pedestrians use local paths. When the GT teleports into a crowd or leaves no escape, a pedestrian can disappear until there is room.

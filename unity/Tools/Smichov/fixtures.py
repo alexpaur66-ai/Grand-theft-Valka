@@ -30,6 +30,14 @@ GOLD = 'eeb63c'
 TIMBER = ['995838', 'bc7542', 'aa6337', 'af7043']
 GLASS = '88becd64'
 
+# Loose end -> start pairs on the same running line, confirmed against two
+# unsplit OSM tram ways. Tile quantisation left gaps of 4 and 25 cm here.
+# Never infer an electrical connection from proximity alone.
+WIRE_SEAMS = (
+    ((39.55, -869.18), (39.51, -869.18)),      # way 1201211346
+    ((-54.76, -637.06), (-54.76, -636.81)),    # way 464921460
+)
+
 
 def heading(dx, dz):
     return math.degrees(math.atan2(dx, dz))
@@ -259,11 +267,15 @@ class Scene:
                 pts.append(tuple(o[k]+ca*u[k]+sa*v[k] for k in range(3)))
             return pts
         lo,hi = ring(a,r),ring(b,end if end is not None else r)
-        for j in range(n):
-            self.face([lo[j-1],lo[j],hi[j],hi[j-1]],color,mode)
+        self.tube_sides(lo,hi,color,mode)
         if caps:
             self.face(lo[::-1],color,mode)
             self.face(hi,color,mode)
+        return lo,hi
+
+    def tube_sides(self,lo,hi,color,mode='solid'):
+        for j in range(len(lo)):
+            self.face([lo[j-1],lo[j],hi[j],hi[j-1]],color,mode)
 
     def post(self,height,r=.047,color=ALLOY):
         self.tube((0,-.17,0),(0,height,0),r,color,8,end=.8*r,caps=True)
@@ -693,6 +705,7 @@ class Placement:
         # Segmentation keeps the contact wire level with the road and lets the
         # drops attach exactly even where the simulated terrain changes rapidly.
         wire_edges = {}
+        ends = defaultdict(list)
         for track in wires.geoms:
             path = sh.segmentize(track,7.)
             coords = np.array(path.coords)
@@ -700,7 +713,9 @@ class Placement:
             for a,b in zip(coords3,coords3[1:]):
                 s = self.path.project(Point(a[0],a[2]))
                 m.origin(0,0,0,0,s)
-                m.tube(a,b,.016,shade,4)
+                lo,hi = m.tube(a,b,.016,shade,4)
+                ends[a[0],a[2]].append(('start',lo))
+                ends[b[0],b[2]].append(('end',hi))
                 wire_edges[LineString([a[[0,2]],b[[0,2]]])] = a,b
         edges = list(wire_edges)
         index = sh.STRtree(edges)
@@ -820,6 +835,16 @@ class Placement:
                 if any((a.x-q.x)**2+(a.y-q.y)**2 < 25**2 for a in anchors):
                     continue
                 support(q.x,q.y,*polar(bearing(track,s)+90))
+        # Bridge the original four-sided rings exactly, after placement so
+        # no new edge can move a hanger or change a span or support post.
+        for a,b in WIRE_SEAMS:
+            if ([kind for kind,_ in ends[a]] != ['end'] or [kind for kind,_ in ends[b]] != ['start']):
+                raise ValueError(f'Review changed wire endpoints {a} and {b}')
+            lo,hi = ends[a][0][1],ends[b][0][1]
+            if np.ptp(np.subtract(hi,lo),axis=0).max() > .0005:
+                raise ValueError(f'Review misaligned contact wire rings at {a}')
+            m.origin(0,0,0,0,self.path.project(Point(a)))
+            m.tube_sides(lo,hi,shade)
         distances = [min(p.distance(a) for a in anchors) for g in wires.geoms for p in
                      [Point(c) for c in sh.segmentize(g,11).coords]]
         print('Tram wire',round(wires.length),'metres,',len(anchors),'hangers. Distance to nearest hanger',

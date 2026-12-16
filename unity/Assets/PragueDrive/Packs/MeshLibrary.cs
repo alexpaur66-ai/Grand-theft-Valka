@@ -128,6 +128,7 @@ namespace PragueDrive
             "Smichov/Asphalt" => 4,
             "Smichov/Setts" => 5,
             "Smichov/Mosaic" => 6,
+            "Smichov/TactilePaving" => 6,
             "Smichov/Verge" => 7,
             "Smichov/LeafCanopy" => 8,
             "Architecture/AndelGlass" => 9,

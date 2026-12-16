@@ -40,6 +40,8 @@ $required = @(
     'Assets/PragueDrive/Runtime/PragueSmokeRun.cs',
     'Assets/PragueDrive/Resources/Smichov/Ground.bytes',
     'Assets/PragueDrive/Resources/Smichov/Street.bytes',
+    'Assets/PragueDrive/Resources/Smichov/Tactile.bytes',
+    'Assets/PragueDrive/Resources/Smichov/TactilePaving.png',
     'Assets/PragueDrive/Resources/Smichov/Details.bytes',
     'Assets/PragueDrive/Resources/Smichov/Route.csv',
     'Assets/PragueDrive/Resources/Smichov/Houses.bytes',
