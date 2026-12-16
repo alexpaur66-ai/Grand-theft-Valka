@@ -676,15 +676,103 @@ def noise(rng, size, amplitude, nx, ny=None):
     return amplitude * (row[j].T * (1-(y-j)) + row[(j+1) % ny].T * (y-j)).T
 
 
+def room_corner(w, h, i):
+    """Quiet sill details behind the clear sash. Keep the house RNG independent."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    rng = random.Random(5630+i)
+    art = Image.new('RGB', (w, h), '#13161a')
+    pen = ImageDraw.Draw(art)
+    # A corner catches light on a short return wall and bookcase.
+    edge = (47, 74, 51, 65)[(i-16)//4]
+    pen.polygon(((0, 0), (edge, 62), (edge, h), (0, h)), fill='#6e5945')
+    pen.rectangle((edge, 62, w, h), fill='#43372c')
+    pen.rectangle((edge, 268, w, h), fill='#251e1a')
+    for shelf in (353, 438):
+        x = edge-13
+        for _ in range(rng.randint(3, 7)):
+            b = x+rng.randint(5, 15)
+            top = shelf-rng.randint(33, 65)
+            spine = rng.choice(('93634d', '7b8977', 'c5b18a', '485455', '6e463d'))
+            pen.rectangle((x, top, b, shelf), fill=rgb(spine))
+            pen.line((x, top+8, b, top+8), fill=tint(spine, 1.24), width=2)
+            x = b+2
+        pen.rectangle((0, shelf, w, shelf+5), fill='#916e51')
+        pen.rectangle((0, shelf+6, w, shelf+13), fill='#181718')
+    if i == 27:
+        # Brass table lamp with an unprinted pleated shade.
+        cx, y = 174, 280
+        pen.ellipse((cx-22, 345, cx+22, 353), fill='#ad8960')
+        pen.line((cx, y, cx, 350), fill='#b69964', width=4)
+        for t in range(-32, 33):
+            level = .87+.09*math.cos(t*1.1)-.18*(t/32)**2
+            pen.line((cx+t*.61, y-29, cx+t, y+20), fill=tint('ffe0a2', level), width=2)
+        pen.line((cx-32, y+20, cx+32, y+20), fill='#ffeec0', width=3)
+    elif i != 19:
+        plant(pen, rng, 164, 337, 33)
+    plant(pen, rng, 61 if i in (19, 31) else 175, h-42, 28)
+    if i in (23, 27):
+        art = art.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    return np.asarray(art.filter(ImageFilter.GaussianBlur(1.45)), dtype=float)
+
+
+def dress_window(room, glass, i, rng):
+    """Mix the reflected garden with one of four interiors per sash family."""
+    h, w = glass.shape
+    y, x = np.ogrid[:h, :w]
+    u, v = x/w, y/h
+    family, style = divmod(i-16, 4)
+    if style == 2:
+        # Blinds lift independently on each leaf. Retain the weighted bottom
+        # rail, ladder tapes and the gap under each slat against the darker room.
+        left, right = ((390, 166), (234, 431), (137, 303), (450, 377))[family]
+        hem = np.where(x < w/2, left, right)
+        slat = (hem-y+.85*np.sin(u*math.tau)) % 14
+        light = 133+2.9*slat-75*(slat < 2)+31*(slat > 12)
+        light = np.where(y < hem, light, np.where(y < hem+6, 179, 78))
+        tape = abs(abs(x-w/2)-58)
+        light *= np.where(tape < 2, .79, np.where(tape < 3, 1.1, 1))
+        color = ((1, .91, .75), (.79, .88, .91), (.76, .83, .73), (1, .94, .84))[family]
+        room += np.where(y < hem+9, light, 0)[..., None]*color
+    elif style == 3:
+        # Keep the glimpse of the room faint, especially on repeated floors.
+        # The existing per-window tint controls whether it lights up at dusk.
+        room += room_corner(w, h, i) * ((.51 if i == 19 else .73)-.14*v)[..., None]
+    else:
+        # A pair of gathered side curtains or a drawn sheer with an uneven hem.
+        if style == 0:
+            left, right = ((.39, .25), (.19, .47), (.39, .38), (.27, .32))[family]
+            cloth = ((1, .76, .54), (.73, .85, .79), (1, .88, .77), (.65, .76, .84))[family]
+            gather = 1-.29*np.exp(-((v-.64)/.24)**2)
+        else:
+            left, right = ((.51, .49), (.39, .55), (.56, .41), (.47, .54))[family]
+            cloth = ((1, .94, .81), (.82, .91, .92), (1, .83, .70), (.95, .89, .78))[family]
+            gather = 1-.034*np.sin(v*2.7)**2
+        for side, reach in ((u, left), (1-u, right)):
+            t = side/gather
+            phase = t*rng.uniform(60, 89)+1.2*np.sin(t*23+v*2)+rng.uniform(0, 6)
+            fold = 140+47*np.sin(phase)+13*np.sin(2*phase-.6)
+            hem = y-2*np.cos(phase)
+            border = np.where((abs(hem-447) < 3) | (abs(hem-435) < 1.5), .70, 1)
+            light = (.7+.3*np.sin(v*3.1))*border
+            opacity = np.clip(140*(reach-t), 0, 1)*(hem < 467)
+            room += (fold*light*opacity)[..., None]*cloth
+    # A thin bead catches light below and right. The opposite edges shade
+    # the inner sash. The 15 px matte border keeps both offsets inside the tile.
+    inset = np.roll(glass, (10, 5), axis=(0, 1))
+    bead = ~np.roll(glass, (-5, -3), axis=(0, 1))
+    room *= np.where(inset, 1., .42)[..., None]
+    room += bead[..., None]*[38, 35, 29]
+
+
 def residential_glass(diffuse, glass, kind, i):
     """Dress the four window variants per house. Keep the original room layer
     faintly visible and the exact sash mask for reflections and evening light."""
     from PIL import Image, ImageFilter
 
     h, w = glass.shape
-    y, x = np.ogrid[:h, :w]
+    v = np.arange(h)[:, None]/h
     rng = np.random.default_rng(9123+i)
-    u, v = x/w, y/h
     door = kind == 'door'
     # A soft irregular tree line blends with the existing roofline and
     # the shader's street reflection. Vary light across individual leaves.
@@ -695,28 +783,9 @@ def residential_glass(diffuse, glass, kind, i):
         ImageFilter.GaussianBlur(1.35)), dtype=float) / 255
     sky_light = (1-v)*sky
     reflection = sky_light[..., None]*[66, 85, 102] + (1-sky[..., None])*[16, 22, 15]
-    room = diffuse * (.15 if door else .17) + reflection
+    room = diffuse * (.15 if door else .06) + reflection
     if not door:
-        if i % 4 == 2:
-            # Venetian blind, canted slats, bottom rail and lift tapes.
-            hem = (168, 352, 244, 450)[(i//4) % 4]
-            slat = (y+.8*np.sin(u*math.pi)) % 12
-            light = 132 - 3*slat - 64*(slat < 2) + 29*(slat > 10)
-            light = np.where(y < hem, light, np.where(y < hem+7, 112, 0))
-            tape = (abs(x-40) < 2) | (abs(x-w+40) < 2)
-            room += (light*(1-.19*tape))[..., None]*[1, .90, .75]
-        else:
-            # Hanging fabric gathers toward the tie-back and flares at the sill.
-            left, right = ((.29, .39), (.58, .51), (0, 0), (.12, .08))[i % 4]
-            drape = 1 - (.21 if i % 4 == 0 else .033)*np.sin(v*2.55)**2
-            for side, reach in ((u, left), (1-u, right)):
-                t = side/drape
-                phase = t*rng.uniform(69, 92) + 1.3*np.sin(t*28+v*2) + rng.uniform(0, 6)
-                fold = 109 + 42*np.sin(phase) + 18*np.sin(2*phase-.6)
-                curtain = np.clip(125*(reach-t), 0, 1)
-                shade = fold*curtain*(.52+.48*np.sin(v*3.1))
-                cloth = (1, .97, .87) if i % 4 == 1 else (1, .83, .63)
-                room += shade[..., None]*cloth
+        dress_window(room, glass, i, rng)
     # The glazing bead casts a narrow shadow into the recess. A wider blur
     # shades the reveals and mullions at walking distance.
     mask = Image.fromarray(glass.astype('uint8')*255)

@@ -42,6 +42,12 @@ The cases share three batches for glass, prints and illuminated details. The gen
 
 Timber panels, brass pulls and glazing seals add close detail to doors. Window treatments combine woven linen, blinds and reflected garden colours. They share a tile set across the district. The patterns are illustrative. The building mesh and opening locations are independent of these finishes.
 
+![Residential panes before and after the interior artwork](../../../docs/unity/Hillside-windows.jpg)
+
+The right column shows the revised panes. From top to bottom the crops are at about 2,359 m, 2,705 m and 2,817 m. The middle pair shows a room behind shutters at blue hour. All six are matched offscreen Vulkan renders.
+
+The sixteen residential window tiles suggest shallow rooms with varied curtains, blinds, books, plants and a table lamp. Each frame style has four variations, so rooms may repeat. Only the colours behind the glass change. These illustrations do not depict actual homes or their occupants. The reflection mask, opening sizes and collision boxes are unchanged.
+
 On Pod Děvínem around 2,690 m, look left for paired steel leaves with stiffeners, vents and worn enamel. At 2,760 m on the right, a green rolling shutter sits beside a glazed sectional door and a pressed steel door. The eight door designs repeat across the district. Their colours and details are illustrative. The garage panes use the existing reflection mask and stay unlit at blue hour.
 
 ![Four views of the earlier workshop doors on the left and their revised surfaces on the right](../../../docs/unity/Pod-Devinem-doors.jpg)
