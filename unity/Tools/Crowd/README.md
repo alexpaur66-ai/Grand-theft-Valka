@@ -4,6 +4,12 @@ The figures adapt Prague Drive’s original [citizen models](../../../src/citize
 
 The [map sources](../Smichov/data/SOURCES.md) and attribution apply to pedestrian routes. The layout uses OpenStreetMap contributors’ data via Protomaps under ODbL 1.0. The people, routines, positions on the pavement and groupings are artistic choices.
 
+## Walks beyond the gold line
+
+There are nine local walks on the pavements around Ženské domovy. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Two more walkers use the climb on Na Konvářce. Continue south past the Pod Děvínem junction to see another four. The placement is illustrative.
+
+The Crowd check looks for nearby movement from the GT and on foot at six points away from the original starts. A route reaches an endpoint and reverses on its own pavement. Regenerate the paths after changes to the pavements or collision data, then run both Crowd and FootTraffic.
+
 ## Rebuilding
 
 From the repository root with the project’s Node dependencies and the [Smíchov Python environment](../Smichov/Houses.md) installed, run the following after baking the district. Regenerate routes when the pavement polygons or obstacles change.
@@ -13,6 +19,7 @@ node unity/Tools/Crowd/wardrobe.mjs
 python3 unity/Tools/Crowd/routes.py
 dotnet run --project unity/Checks/Packs -c Release
 dotnet run --project unity/Checks/Crowd -c Release
+dotnet run --project unity/Checks/FootTraffic -c Release
 ```
 
 The results live in `Assets/PragueDrive/Resources/Crowd` under the Unity project. Commit generated files alongside source edits. The tests sample the actual district ground and tram alignment. They check joint transforms across all six starts and simulate a driver approaching a conversation from both directions. A second pass exercises five headings at each resident, including paths that would ordinarily be blocked by buildings.

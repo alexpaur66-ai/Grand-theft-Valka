@@ -82,6 +82,34 @@ internal static class Program
         Console.WriteLine($"PASS  {Street.Residents.Length} residents, {samples} points clear of roads and obstacles, closest tram sample {Sqrt(tram):0.00} m");
     }
 
+    // The usual six starts miss these pavements. A resident must actually
+    // be walking nearby, even when the observer has left the main route.
+    static void SideStreets()
+    {
+        foreach (var at in new[] {
+            new Vector2(-80,-342), new Vector2(-21,-364),  // Ostrovského, Stroupežnického
+            new Vector2(-75,-434), new Vector2(-8,-420),   // Za Ženskými domovy
+            new Vector2(-15,-2006), new Vector2(30,-2090)  // Na Konvářce beyond Pod Děvínem
+        })
+        foreach (bool onFoot in new[] { false, true })
+        {
+            var observer = onFoot ? Walker(at) : default;
+            if (onFoot) Reset(Map.Starts[0]); // Leave the GT at Anděl.
+            else
+            {
+                Car.Reset(at.X, at.Y, 0);
+                Street.Reset(Car);
+            }
+            Street.Step(Car, 0, observer);
+            var nearby = Street.Residents.Where(p => p.Visible && p.Role == 0 && p.DistanceSquared < 20*20)
+                .Select(p => (person:p, start:p.Position)).ToArray();
+            for (int i=0; i<30; ++i) Street.Step(Car, 1f/30, observer);
+            Check(nearby.Any(pair => pair.person.Visible && Vector2.Distance(pair.start, pair.person.Position) > .8f),
+                "No walkers in motion near "+at);
+        }
+        Console.WriteLine("PASS  local walks around Ženské domovy and south on Na Konvářce");
+    }
+
     static void Walk()
     {
         int active = 0, samples = 0;
@@ -402,6 +430,7 @@ internal static class Program
         }
         Wardrobe();
         Pavement();
+        SideStreets();
         FootprintRanges();
         Walk();
         Yield();

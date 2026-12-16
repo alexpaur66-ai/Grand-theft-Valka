@@ -37,7 +37,11 @@ def colliders():
 def surroundings():
     ground = make_layers()
     road = LineString(samples()[:, [1, 3]])
-    pavement = ground['sidewalk'].intersection(road.buffer(49, quad_segs=8))
+    # Include the blocks by Ženské domovy and the continuation of Na
+    # Konvářce beyond the Pod Děvínem turn in the pavement clearance check.
+    area = sh.union_all([road.buffer(49, quad_segs=8), sh.box(-110, -460, 30, -310),
+                         sh.box(-40, -2110, 50, -1950)])
+    pavement = ground['sidewalk'].intersection(area)
     structures = np.array([polygon(site) for site in layer('buildings')])
     blocks = np.concatenate((structures, colliders()))
     sh.prepare(pavement)
@@ -161,6 +165,28 @@ def place(road, clear):
             heading = math.degrees(math.atan2(q.x-p.x, q.y-p.y)) + rng.uniform(-25,25)
             pause(style, p.coords[0], heading)
 
+    # Append these local walks after the seeded selection to preserve the
+    # existing residents. Keep each span on one side of its street.
+    # Ostrovského and Stroupežnického around Ženské domovy.
+    walk(1, (-102,-339.45), (-62,-331.42), .57, 1.31)
+    walk(8, (-58,-345.22), (-90,-351.51), .83, 1.19)
+    walk(4, (-45,-339.49), (-32,-337.53), .38, 1.45)
+    walk(9, (-21.6,-384.7), (-28,-349.37), .74, 1.28)
+    walk(3, (-38,-354.6), (-32.2,-386.5), .55, 1.52)
+    walk(0, (-20.7,-389.8), (-16.45,-413.5), .24, 1.37)
+    # Za Ženskými domovy, on the outside pavements of the paired roads.
+    walk(2, (-82,-431.55), (-64,-427.63), .19, 1.18)
+    walk(7, (-18,-433.96), (-38,-439.2), .73, 1.34)
+    walk(6, (3,-413.4), (-5,-415.1), .47, 1.24)
+
+    # Na Konvářce, across the hillside and around the hairpin.
+    walk(10, (10,-1858.03), (-12,-1848.7), .63, 1.31)
+    walk(6, (-56,-1904.36), (-74,-1874.57), .85, 1.46)
+    # Continue south past the turn for Pod Děvínem.
+    walk(3, (-23,-1968.7), (-15.5,-1993.9), .46, 1.18)
+    walk(1, (-14,-2019.2), (-22,-1999.05), .48, 1.35)
+    walk(9, (16,-2053.02), (0,-2027.88), .14, 1.51)
+    walk(4, (23.5,-2083.3), (30.9,-2100.4), .39, 1.25)
     return rows
 
 
