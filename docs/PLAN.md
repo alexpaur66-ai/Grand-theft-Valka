@@ -16,7 +16,15 @@ The player recognized Anděl but found the stores different from the real corner
 2. Search for `zenske domy`. Follow Ostrovského to the [north court](unity/Smichov-gardens.jpg) and [Na Knížecí](unity/Smichov-extensions.jpg). The [public edge](../unity/Tools/Smichov/DomovyEdge/README.md) keeps both metro entrances at street level. Verify the walking routes and turning room at the raised gate.
 3. Check both sides of the first tram crossing. Compare [Zlatý Anděl](unity/Smichov-frontages.jpg) with the opposite row on [Plzeňská by day](unity/Plzenska-shops.jpg) and at [blue hour](unity/Plzenska-blue-hour.jpg). Check the [evidence and estimates](../unity/Tools/Smichov/Plzenska/README.md) before changing any shop.
 
-The images use the baked game geometry and shaders in an offline renderer. The [next assignments](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7774398172) cover the south parking court, the continuation of Na Konvářce and the Štefánikova corner.
+The [three-place film and route guide](unity/Smichov-street-life.md) show this pass with the game’s geometry, shaders and sound in an offline renderer. Test all three places at walking speed in the native build before drawing conclusions about density or frame rate.
+
+| Return visit | What to check in the player | Evidence |
+| --- | --- | --- |
+| Na Konvářce | From start 4, follow the mint pin past the right turn, park by the gate and walk to both upper doors. Check step height, collision at the letterbox and camera movement on the bank. | [Gates](unity/Na-Konvarce-gates.jpg) · [Stairs](unity/Na-Konvarce-doors.jpg) |
+| Ženské domovy | From start 2, turn onto Ostrovského. Check the west wing, name and entry lighting. Try the two marked parking manoeuvres and walk from the terminal to the court. | [Facade study](../unity/Tools/Smichov/DomovyStudy/README.md) · [Parking](unity/Domovy-parking.md) · [Passenger](unity/Na-Knizeci-bench.jpg) |
+| Anděl | Compare the short balconies on Plzeňská and long balcony on the return. Check reflections, seats and the bar as the camera moves past the glass at dusk. | [Corner](unity/Andel-roofline.jpg) · [Dining rooms](unity/Andel-dining.jpg) |
+
+Send new dated references and hold decisions through [issue 7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7). Keep guessed details identified as estimates in the local studies.
 
 ## What is settled
 

@@ -4,6 +4,8 @@
 
 Start at **Anděl** and drive the 1974 Vltava GT up to **Pod Děvínem**. The 3.2 km route climbs about 92 metres. Take a side street, try the hill in rain or park and get out to explore.
 
+**[Watch a tour of Ženské domovy, Na Konvářce and Anděl](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-street-life.mp4)** · 56 seconds · 720p · stereo · [Find each shot in the game](docs/unity/Smichov-street-life.md)
+
 **[Watch the 32-second drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-ascent.mp4)** · 720p, stereo, 9.6 MB · [9 seconds in the rain](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-blue-hour.mp4) · [Walk through Anděl](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)
 
 [![An orange GT driving past the tram at Zlatý Anděl](docs/unity/Smichov-ascent.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-ascent.mp4)
