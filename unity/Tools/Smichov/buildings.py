@@ -18,7 +18,7 @@ from shapely import (LineString, Point, Polygon, STRtree, constrained_delaunay_t
                      get_parts, orient_polygons, segmentize)
 
 from geometry import RES, elevation, samples, write_pack
-from survey import style_for
+from survey import garages, style_for
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
@@ -28,6 +28,13 @@ MALL = '35184754932174'
 # the corner seen behind the spawn. These are art keys, not survey values.
 ARCADE = '35184380200009'
 CORNER = '35184402746001'
+# Retain the old procedural silhouettes and finishes when removing villa
+# windows (their RNG calls affected these roofs). No new surveyed roof data.
+GARAGE_ROOFS = {
+    '35184538896352': (False, 'b9694d'),
+    '35185747734297': (True, 'a65337'),
+    '35185747734303': (True, 'b9694d'),
+}
 
 # A single atlas keeps apartments, shop windows and large office glazing in the
 # same draw call. All art is generated at build time. Keep a gutter for mipmaps.
@@ -1236,6 +1243,10 @@ class Building:
         self.layout = random.Random(int(record['id'])+41)
         self.details = random.Random(int(record['id'])+90)
         self.ornate = self.details.randrange(4)
+        # Survey/garages.csv confirms use only. Keep the existing site plan
+        # (garage flag, heights, entrance_paths and garden clearances) intact.
+        self.mapped_garage = record['id'] in garages()
+        self.garage_roof = GARAGE_ROOFS.get(record['id']) if self.mapped_garage else None
         self.survey = style_for(record['id'])
         if self.survey:
             city.stats['surveyed facades'] += 1
@@ -1253,7 +1264,7 @@ class Building:
                       if self.modern else rng.choice(TINTS))
         if self.arcade:
             self.walls = 'd3bd99'
-        elif self.garage:
+        elif self.garage or self.mapped_garage:
             self.walls = ('b8b7aa', 'ccc6b8', 'bbb2a3', 'cbc2ae')[self.ornate]
         self.walls = self.survey.get('wall', self.walls)
         self.trim = (rng.choice(('857f73', '555b5d', '5c6564')) if self.modern
@@ -1328,6 +1339,12 @@ class Building:
             return 3
         return grade
 
+    def garage_row(self, face, direction):
+        # Long blank garage wall at 2768 m. Extra closed doors are
+        # illustrative and create no additional paths, gates or collision.
+        return (self.mapped_garage and self.garage and face is self.primary
+                and face.length >= 8 and direction > .9)
+
     def garage_wall(self, face):
         """Steel coping and a side vent break up the exposed garage walls uphill."""
         top, w = self.eaves, face.length
@@ -1338,6 +1355,46 @@ class Building:
         # Perpendicular walls are often the first surface visible as the car
         # climbs. Leave sides that can hold doors clear of electrical equipment.
         _, direction = self.visible(face)
+        if self.mapped_garage and (self.garage_row(face, direction)
+                                   or (not self.garage and direction > .13)):
+            if len(self.city.tree.query(Point(face.xz(w*.5, .24)), predicate='within')):
+                return
+            # Keep side-wall utility boxes and vents out of the door run.
+            face.ledge(0, w, top-.127, top-.069, .149, self.steel)
+            face.panel(0, w, top-.092, top-.074, .152, tint(zinc, 1.42))
+            if self.height > 4:
+                # A high strip of louvers breaks up the retained tall shells.
+                n = max(1, round((w-.28)/3.08))
+                pitch = (w-.38)/n
+                if self.height > 9:
+                    # Long wall behind the hedge on Na Konvářce. Keep the
+                    # existing portal clear between the concrete piers.
+                    for i in range(n+1):
+                        x = .19+i*pitch
+                        face.ledge(x-.091, x+.091, self.bottom, top-.13, .093, tint(self.walls, .91))
+                        face.panel(x+.091, x+.156, self.bottom, top-.13, .012, tint(self.walls, .67))
+                        if i % 5 == 0 or i == n:
+                            face.ledge(x-.056, x+.056, self.bottom, top-.11, .184, zinc, inset=.085)
+                            for y in np.arange(top-.54, self.bottom, -2.34):
+                                face.ledge(x-.071, x+.071, y-.037, y+.037, .197, self.steel)
+                        if i < n:
+                            # Clerestory panes below the beam. Reuse the office
+                            # glazing, with deeper shade at the top of the frame.
+                            a, b = x+.21, x+pitch-.21
+                            face.panel(a-.065, b+.065, top-5.11, top-3.99, .021, self.steel)
+                            face.panel(a, b, top-5.05, top-4.05, .045, 'b4bcbf',
+                                       ('office', i % 2), bottom='dee1d4')
+                            face.ledge(a-.09, b+.09, top-5.17, top-5.08, .148, zinc)
+                            shade_line(face, a-.09, b+.09, top-5.17, .36, self.walls)
+                    face.ledge(0, w, top-3.52, top-3.34, .133, tint(self.walls, .83))
+                    shade_line(face, 0, w, top-3.52, .52, self.walls)
+                for i in range(n):
+                    x = .19+(i+.5)*pitch
+                    face.panel(x-.85, x+.85, top-1.41, top-.66, .02,
+                               WHITE, ('accent', 4))
+                    face.ledge(x-.92, x+.92, top-1.49, top-1.41, .12, zinc)
+                    shade_line(face, x-.92, x+.92, top-1.49, .39, self.walls)
+            return
         if w < 4.38 or (w < 5.85 and direction > .13) or self.distance > 32:
             return
         if len(self.city.tree.query(Point(face.xz(w*.5, .24)), predicate='within')):
@@ -1389,7 +1446,7 @@ class Building:
             face.panel(0, w, base, top, 0, self.walls, bottom=tint(self.walls, .84))
         if w < .6 or not grade:
             return
-        if self.garage:
+        if self.garage or self.mapped_garage:
             self.garage_wall(face)
             return
         if grade >= 2:
@@ -1443,7 +1500,7 @@ class Building:
             elif grade >= 2 or self.period:
                 face.panel(0, w, y-.055, y+.046, .022, tint(self.walls, 1.17))
 
-    def bays(self, face, grade, direction, start, end, extra=False):
+    def bays(self, face, grade, direction, start, end, extra=False, *, closed_row=False):
         w = face.length
         if w < 1.72:
             return
@@ -1471,6 +1528,9 @@ class Building:
             # Avoid apertures on shared walls and in very narrow return corners.
             if len(self.city.tree.query(Point(face.xz(middle, .23)), predicate='within')):
                 self.city.stats['blocked bays'] += 1
+                continue
+            if closed_row:
+                yield Bay(middle, pitch, ground, i, count, '', -1)
                 continue
             if self.garage:
                 if direction > .13 and pitch > 1.8 and w < 5.85 and self.eaves-ground > 1.88:
@@ -1502,9 +1562,22 @@ class Building:
         garage_style = rng.randrange(8)
         craft = self.finish_grade(face, grade, direction)
         landmark = craft == 3 and (self.period or self.arcade)
-        for bay in self.bays(face, grade, direction, start, end, extra):
+        row = self.garage_row(face, direction)
+        for bay in self.bays(face, grade, direction, start, end, extra, closed_row=row):
             middle, pitch, ground = bay.center, bay.width, bay.ground
             i, count = bay.index, bay.count
+            if self.mapped_garage:
+                if (bay.entry or row) and not extra:
+                    self.mapped_door(face, bay, (garage_style + i*3) % 8)
+                elif not extra and direction > .13 and 4 < self.height <= 9 and pitch > 2.4:
+                    # High, narrow daylight screens beside the workshop doors.
+                    x = middle
+                    y = ground+1.65
+                    face.panel(x-.93, x+.93, y, y+.54, .021, self.steel)
+                    face.panel(x-.88, x+.88, y+.05, y+.49, .04, 'c6cccc', ('office', 1))
+                    face.ledge(x-.97, x+.97, y-.05, y+.02, .137, self.steel)
+                    shade_line(face, x-.97, x+.97, y-.05, .28, self.walls)
+                continue
             store = bay.shop >= 0
             is_door = bay.entry in ('door', 'garage')
             if store:
@@ -1622,6 +1695,49 @@ class Building:
                     self.city.stats['planters'] += 1
                 self.city.stats['windows'] += 1
 
+    def mapped_door(self, face, bay, style):
+        """Illustrative closed steel doors. All relief stays within the old 225 mm sill."""
+        low = bay.ground
+        high = min(low+2.42, self.eaves-.27)
+        half = min(1.56, bay.width*.5-.12)
+        left, right = bay.center-half, bay.center+half
+        frame = tint(self.walls, 1.09 if self.ornate % 2 else .93)
+        zinc = tint(self.steel, 1.48)
+        # Painted channels in a dark reveal, with separate cast jambs,
+        # a lintel and a folded drip cap. Leave clearance between neighbours.
+        face.panel(left-.066, right+.066, low, high+.06, .018, tint(self.steel, .49))
+        paint = ('b5dbcd', 'fcf3ee', 'effbfe', 'fef1ed', 'ebf3ff', 'bcd4df', 'f0c1ae', 'f0f4ff')[style]
+        face.panel(left, right, low, high, .033, paint, ('garage', style), bottom=tint(paint, .75))
+        for x in (left-.073, right+.073):
+            face.ledge(x-.043, x+.043, low+.36, high, .145, frame)
+            face.ledge(x-.043, x+.043, low-.26, low+.36, .151, tint(frame, .68))
+        face.ledge(left-.116, right+.116, high, high+.087, .151, frame)
+        face.ledge(left-.116, right+.116, high+.087, high+.121, .193, zinc)
+        sill = .225 if bay.entry else .143
+        face.ledge(left-.04, right+.04, low-.31, low+.012, sill, '908980')
+        face.panel(left, right, low+.012, low+.069, .04, self.steel)
+        if style % 3 == 0:
+            # Two hinged leaves with iron straps.
+            for x in (left, right-.244):
+                for y in (low+.22, high-.19):
+                    face.ledge(x, x+.244, y-.03, y+.03, .062, self.steel, inset=.033)
+        else:
+            # Box-section rails shade the edges of the rolling shutters.
+            for x in (left, right-.036):
+                face.ledge(x, x+.036, low+.012, high, .071, self.steel, inset=.033)
+        y = low+.38*(high-low)
+        face.ledge(bay.center-.114, bay.center+.114, y-.018, y+.018, .096, zinc, inset=.034)
+        if self.eaves-high > 3 and self.height <= 9:
+            # A short overhang and downspout beside the taller openings.
+            shade_line(face, left-.12, right+.12, high+.42, .25, self.walls)
+            face.ledge(left-.12, right+.12, high+.42, high+.57, .164, frame)
+            x = bay.center-bay.width*.5-.07
+            face.ledge(x-.054, x+.054, self.bottom, self.eaves-.13, .155, zinc)
+            for y in (high-.15, low+.33):
+                face.ledge(x-.066, x+.066, y-.038, y+.038, .166, self.steel)
+        self.city.stats['garage doors'] += 1
+        self.city.stats['mapped garage doors'] += 1
+
     def garage_bay(self, face, middle, width, ground, style):
         high = min(ground+2.42, self.eaves-.13)
         if high-ground > 1.75:
@@ -1651,8 +1767,10 @@ class Building:
         rng = self.rng
         roof_color = (rng.choice(('c96a47', 'b85d3e', 'b9694d', 'a65337', '934c39', 'd67b53'))
                       if self.rise else rng.choice(('797975', '858784', '656361', '6e7677')))
-        roof_color = self.survey.get('roof', roof_color)
         hips = self.survey.get('roof_shape') == 'hip' if 'roof_shape' in self.survey else rng.random() < .61
+        if self.garage_roof and self.rise and 'roof_shape' not in self.survey:
+            hips, roof_color = self.garage_roof
+        roof_color = self.survey.get('roof', roof_color)
         roof(self.batches, self.shape, self.eaves, self.rise, hips, self.walls,
              roof_color, self.rise and self.distance < 90 and self.shape.area > 82)
         if self.parts:
@@ -1712,7 +1830,7 @@ class City:
             key = math.floor((x+120)/220), math.floor((z+120)/160)
             house = Building(record, shape, self.parts[index], self, zones[key])
             house.bake()
-            self.stats[house.style] += 1
+            self.stats['garage' if house.mapped_garage else house.style] += 1
             self.stats['footprints'] += 1
             self.stats['courtyards'] += len(shape.interiors)
             self.stats['pitched roofs'] += int(house.rise > 0)

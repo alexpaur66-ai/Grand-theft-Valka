@@ -19,6 +19,34 @@ def targets():
         return {row["id"]: row["zone"] for row in csv.DictReader(src)}
 
 
+def garage_ids(rows, zones):
+    """Keep exact string IDs. The Dec 16 OSM tags in Survey/GARAGES.md establish use only."""
+    ids = set()
+    ways = set()
+    for row in rows:
+        key, way = row["id"], row["way_id"]
+        if (key not in zones or key in ids or not isinstance(way, str)
+                or not re.fullmatch(r"[1-9][0-9]*", way) or way in ways
+                or key != str((1 << 45) + int(way))):
+            raise ValueError(f"unknown or duplicate garage or invalid way: {key!r} / {way!r}")
+        if (None in row or row["building"] not in ("garage", "garages")
+                or row["source_url"] != f"https://www.openstreetmap.org/way/{way}"
+                or row["checked_on"] != "2026-12-16"):
+            raise ValueError(f"invalid garage evidence for {key}")
+        ids.add(key)
+        ways.add(way)
+    return frozenset(ids)
+
+
+@lru_cache(maxsize=1)
+def garages():
+    with (SURVEY / "garages.csv").open(encoding="utf-8", newline="") as src:
+        rows = csv.DictReader(src)
+        if rows.fieldnames != ["id", "way_id", "building", "source_url", "checked_on"]:
+            raise ValueError("unexpected garages.csv columns")
+        return garage_ids(rows, targets())
+
+
 def checked_object(pairs):
     obj = {}
     for key, value in pairs:

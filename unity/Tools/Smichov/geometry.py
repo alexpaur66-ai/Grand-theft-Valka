@@ -8,6 +8,7 @@ import struct
 
 import numpy as np
 import shapely as sh
+from road_grade import adjustment
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / 'data'
@@ -110,9 +111,14 @@ def _height_grid():
     return _blur(base, 1)
 
 
+def ungraded(x, z):
+    """Smoothed radar hill, historic route and building pads before side-road shaping."""
+    return _bilinear(_height_grid(), (np.asarray(x) - X0)/STEP, (np.asarray(z) - Z0)/STEP)
+
+
 def elevation(x, z):
     """Metres above the starting terrain. Add 0.14 m for a raised footway."""
-    val = _bilinear(_height_grid(), (np.asarray(x) - X0)/STEP, (np.asarray(z) - Z0)/STEP)
+    val = ungraded(x, z) + adjustment(x, z)
     return val if val.ndim else float(val)
 
 

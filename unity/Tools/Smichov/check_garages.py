@@ -1,0 +1,48 @@
+"""Exercise the survey handoff with the mesh baker's NumPy and Shapely environment."""
+import unittest
+from collections import Counter, defaultdict
+from unittest.mock import patch
+
+import shapely
+import buildings
+from survey import garages
+
+
+def plan(house):
+    # Same site classification and entrance descriptors used for garden and path generation.
+    bays = [(face.xz(bay.center), bay) for face, grade, direction in house.descriptors()
+            for bay in house.bays(face, grade, direction, house.base, house.eaves) if bay.entry]
+    return house.garage, house.top, house.eaves, house.bottom, bays
+
+
+class GarageTest(unittest.TestCase):
+    def test_tagged_fronts(self):
+        city = buildings.City()
+        seen = Counter()
+        for i, (record, shape) in enumerate(city.parcels):
+            key = record['id']
+            if key not in garages():
+                continue
+            seen[key] += 1
+            with self.subTest(key=key):
+                args = record, shape, city.parts[i], city
+                with patch.object(buildings, 'garages', return_value=frozenset()):
+                    old_plan = plan(buildings.Building(*args, defaultdict(buildings.Batch)))
+                self.assertEqual(plan(buildings.Building(*args, defaultdict(buildings.Batch))), old_plan)
+                stats = city.stats.copy()
+                batches = defaultdict(buildings.Batch)
+                buildings.Building(*args, batches).bake()
+                generated = city.stats - stats
+                self.assertGreater(generated['mapped garage doors'], 0)
+                for item in ('windows', 'planters', 'balconies', 'shop bays'):
+                    self.assertEqual(generated[item], 0)
+                # Limit decorative relief to the old garage sill depth. Walls and
+                # thresholds remain closed. No new colliders are generated here.
+                for batch in batches.values():
+                    points = shapely.points([(x, z) for x, _, z in batch.points])
+                    self.assertLessEqual(max(shapely.distance(shape, points)), .22501)
+        self.assertEqual(seen, Counter(garages()))
+
+
+if __name__ == '__main__':
+    unittest.main()

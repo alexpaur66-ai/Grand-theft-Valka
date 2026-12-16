@@ -5,6 +5,7 @@ The local game reads finished assets. Use these tools only to update the distric
 ## Shared data
 
 - [surfaces.py](surfaces.py) combines carriageway buffers, welded rail paths, aprons and building entrances. [geometry.py](geometry.py) samples the hill and writes the compressed PD01 mesh format.
+- [Side-street grades](Grading.md) are fitted offline against the wheel-contact mesh. Refit only when the underlying horizontal geometry or elevation inputs change.
 - [street.py](street.py) cuts the same paved areas into triangles for the 3D street and the tyre model. Ground.bytes is gzip-compressed PG01 with groups of triangles followed by oriented collision rectangles. Boxes contain X, Z, half width, half length and clockwise yaw in degrees. Curbs have a 14 cm rise and no blocking walls.
 - [Rail and paint strips](markings-design.md) and [drains, manhole covers, sealed cracks and fallen leaves](details.py) clip to the ground triangles. The latter are decorative, placed within 47 m of the route and kept clear of rails and markings. They have no effect on grip or height.
 - [lightmap.py](lightmap.py) bakes sky visibility, wear and moisture. [atlas.py](atlas.py) makes the dashboard map. Refresh the [reflection maps](../Editor/Reflections.md) separately after substantial skyline changes.
@@ -46,6 +47,7 @@ python3 unity/Tools/metadata.py --write
 See [houses](Houses.md), [architecture](../Architecture/README.md), [trees](foliage-design.md), [fixtures](fixtures-design.md), [fleet](../Fleet/README.md), [tram](../Tram/README.md) and [crowd](../Crowd/README.md) for subsystem checks. Treat generated data drift as a change to investigate. Include the affected source files, generated data and matching metadata in the same review.
 
 ```sh
+python3 unity/Tools/Smichov/grading.py --check
 python3 unity/Tools/Smichov/buildings.py --check
 python3 unity/Tools/Architecture/distance.py --check --linked
 python3 unity/Tools/Smichov/foliage.py --check-ground

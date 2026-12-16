@@ -8,20 +8,20 @@ The [building outlines and heights](data/SURROUNDINGS.md) come from **© [OpenSt
 
 Of 633 source footprints, 631 are in `Houses.bytes`. Two footprints and their upper sections belong to [Zlatý Anděl](../Architecture/plates.py). The house mesh retains all seven courtyard openings and uses 12 mapped building parts that rise above the main roof. Each is a total height above its base. Their heights are never added together.
 
-The source gives a height for 430 of the 631 houses. Some values may have been estimated from floor counts during tile production. The other 201 use estimates based on footprint area and use along the route. Ground varies across a footprint. The generator samples each perimeter every 2.5 m or closer, extends the walls down past the lowest sample and places the roof relative to the median. On 30 steep sites the base was raised enough for the roof to clear the uphill edge. This grading is an approximation.
+The source gives a height for 430 of the 631 houses. Some values may have been estimated from floor counts during tile production. The other 201 use estimates based on footprint area and use along the route. Ground varies across a footprint. The generator samples each perimeter every 2.5 m or closer, extends the walls down past the lowest sample and places the roof relative to the median. On 26 steep sites the base was raised enough for the roof to clear the uphill edge. This grading is an approximation.
 
-Shop types, colours, window layouts, roofs, driveways and gardens are illustrative unless independently recorded in the [façade survey](../Survey/facades.json). The [survey notes](../Survey/NOTES.md) identify 25 of the 104 targets with a cited roof shape. No surveyed façade colour, bay count or storey count is asserted. Garage styling currently follows an area and height heuristic. Generic shop signs imply no particular business at a real address. No photograph, private address, house number or proprietary shop logo is used. The lettering is rendered from the project's [Barlow Condensed](https://github.com/jpt/barlow) 700 font under the SIL Open Font License 1.1.
+Shop types, colours, window layouts, roofs, driveways and gardens are illustrative unless independently recorded in the [façade survey](../Survey/facades.json). The [survey notes](../Survey/NOTES.md) identify 25 of the 104 targets with a cited roof shape. No surveyed façade colour, bay count or storey count is asserted. The [garage survey](../Survey/GARAGES.md) identifies 33 buildings previously classified by estimated size and height alone. These buildings now have 46 closed garage doors. Door count, paint and placement are artistic choices. Other buildings still use the heuristic. The decorative doors preserve the existing paths and collision boxes. Four approaches remain pedestrian width. Generic shop signs imply no particular business at a real address. No photograph, private address, house number or proprietary shop logo is used. The lettering is rendered from the project's [Barlow Condensed](https://github.com/jpt/barlow) 700 font under the SIL Open Font License 1.1.
 
 ## Runtime assets
 
 | Resource in `Assets/PragueDrive/Resources/Smichov` | Purpose |
 | --- | --- |
-| `Houses.bytes` | Static PD01 pack with 598,303 triangles across 117 geographical and material batches. The renderer reuses three materials. |
+| `Houses.bytes` | Static PD01 pack with 597,443 triangles across 117 geographical and material batches. The renderer reuses three materials. |
 | `FacadeBays.png` | 4096 × 4096 sRGB atlas of 128 window, glazed shop, sign, ornamental panel, garage, doorway and office variants. Eight pixels of padding surround each bay. |
 | `FacadeLime.png` | 1024 × 1024 repeating lime render with fine pores and rain streaks. Per-vertex colour adds plaster, trim and foundation tones. |
 | `RoofTile.jpg` | 1024 × 1024 repeating clay pantiles tinted per roof plane. |
 
-The updated bake has 408 pitched roofs, 23 dormers, 180 balconies, 531 planters, 239 shop bays, 200 garage or workshop doors and 29,803 window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
+The updated bake has 408 pitched roofs, 23 dormers, 173 balconies, 509 planters, 239 shop bays, 212 garage or workshop doors and 29,611 window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
 
 The two Anděl art keys in `buildings.py` give the low stepped frontage and the salmon corner building individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
 
@@ -37,6 +37,7 @@ python3 -m pip install numpy==2.3.5 shapely==2.2.0 Pillow==13.0.0 fonttools==4.6
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/buildings.py
 python3 unity/Tools/Smichov/buildings.py --check
+python3 unity/Tools/Smichov/check_garages.py
 python3 unity/Tools/Architecture/distance_art.py
 ```
 
