@@ -4,10 +4,10 @@ An offline check of public Prague height data against the free-drive route. It f
 
 ```sh
 cd unity/Tools/TerrainSources
-python3 -I -m unittest                                   # synthetic fixture, 27 tests
+python3 -I -m unittest                                   # synthetic fixture tests
 python3 -I terrain_sources.py extent ../Smichov/data/route.csv --margin 50
-python3 -I terrain_sources.py inspect PRAH72.zip PRAH73.zip --route ../Smichov/data/route.csv --require-full
-python3 -I terrain_sources.py profile PRAH72.las PRAH73.las --route ../Smichov/data/route-elevated.csv --summary
+python3 -I terrain_sources.py inspect /path/to/DMR5G/PRAH72.zip /path/to/DMR5G/PRAH73.zip --route ../Smichov/data/route.csv --require-full
+python3 -I terrain_sources.py profile /path/to/DMR5G/PRAH72.las /path/to/DMR5G/PRAH73.las --route ../Smichov/data/route-elevated.csv --summary
 ```
 
 Keep downloaded sheets outside the repository. Exit status: 0 for success, 1 when `--require-full` finds a gap and 2 for bad input.
@@ -30,10 +30,10 @@ The IPR rasters are single ZIPs of about 2.05 GB (DTM) and 1.8 GB (DSM). They ar
 
 - **Route extent.** Route longitude and latitude become EPSG:5514 through a Krovak projection on the Bessel 1841 ellipsoid with the 7-parameter Helmert transformation "S-JTSK to WGS 84 (1)" (570.8, 85.7, 462.8 m; 4.998, 1.587, 5.261″; 3.56 ppm; position vector, about 1 m accuracy). The tests compare five points with PROJ 9.8.1, and agree within 1 mm (test tolerance 5 mm). `sjtsk_to_game` maps back to the game frame through `../Smichov/data/projection.py`: X east and Z north in metres from Anděl, Y up.
 - **Axes.** EPSG:5514 stores east and north, and both are negative in Czechia: the route is near east −744 500 m, north −1 045 500 m. The older S-JTSK convention (EPSG:5513 or 2065) stores positive Y westing and X southing, sometimes with southing first. `classify_axes` recognises all three by magnitude and converts to EPSG:5514. Anything else, such as UTM, is refused.
-- **Terrain or surface.** LAS classes decide when present: 2 ground, 9 water, 11 road and 8 count as terrain. Classes 3–6, 10 and 17 count as surface. `profile` keeps only terrain classes. Class 8 is "model key-point" in LAS 1.0–1.3 and reserved in 1.4. DMR 5G uses it for all points, so treating it as terrain relies on the product definition. With no usable classes, the file or folder name decides (DMR/DTM terrain, DMP/DSM surface), and the report labels it an assumption.
-- **Units and datum.** An embedded GeoTIFF key or WKT is preferred. Without one, the report says "assumption" and only checks that heights fit Prague in metres above sea level (150–450 m). Bpv (EPSG:5705) can't be told apart from another national datum this way, because the offsets are well below a metre.
-- **Coverage.** The route is sampled every `--step` metres. With readable points, a sample counts when a point lies within `--radius`. For LAZ, only the header bounding box can be checked. Gaps are listed as along-route intervals.
-- **Profile.** Inverse-distance weighting of terrain points within `--radius` of each sample, aligned to the repo height at the first sample. No triangulation, so it differs slightly from the research thread's linear interpolation.
+- **Terrain or surface.** LAS classes 2 (ground), 9 (water) and 11 (road) count as terrain. Classes 3–6, 10 and 17 count as surface. The probe counts class 8 as terrain following the DMR 5G product convention. Class 8 means "model key-point" in LAS 1.0–1.3 and is reserved in 1.4. Check the producer's classification for other LAS inputs. With no usable classes, `inspect` labels the verdict from the file or folder name as an assumption (DMR/DTM/DMT for terrain, DMP/DSM for surface).
+- **Units and datum.** An embedded GeoTIFF key or WKT is preferred. Without units metadata, the profile accepts heights in the expected range of 150–450 m above sea level and reports the units as an assumption. Convert non-metre heights before profiling. Bpv is the Czech implementation of Baltic 1957 height (EPSG:8357). The height range leaves the datum uncertain.
+- **Coverage.** Samples are at most `--step` metres apart. A sample counts when a readable point lies within `--radius` or when the sample is inside a LAZ header bounding box. The latter also counts for `--require-full` and remains unverified at point level. Gaps are listed as along-route intervals.
+- **Profile.** The probe uses inverse-distance weighting within `--radius` and aligns the heights to the repo at the first sample with data. It uses terrain classes when available and accepts unclassified points from identified terrain sources. Unidentified sources serve as a fallback and their terrain status remains unverified. Use `inspect` to review source verdicts. Both elevation changes in the summary cover the same `height_span_s_m`. Grades come from contiguous runs with heights and `steepest_span_m` gives the distance used for the steepest grade. The research thread used linear interpolation.
 
 ## What was measured, by whom
 
@@ -42,7 +42,7 @@ Measured with this tool on 2026-12-16 from the research thread's local copies of
 - Both sheets: LAS 1.4, point format 6, scale 0.01 m. **No CRS, WKT or GeoKey VLR**: only the `laszip encoded` VLR. So EPSG:5514 comes from the feed path (`epsg-5514`) and the coordinate magnitudes, and Bpv comes from the national metadata record that the research thread cited. Neither is stated in the file.
 - PRAH72 header box: east −745 000 to −742 500, north −1 046 000 to −1 044 000, height 186.01–295.70 m, 436 823 points. PRAH73: north −1 048 000 to −1 046 000, height 186.70–309.52 m, 554 938 points. Every point in both sheets is class 8.
 - Mean spacing from point density: 3.38 m (PRAH72) and 3.0 m (PRAH73). All 409 route samples have a point within 10 m.
-- Profile along `route-elevated.csv` (samples at most 10 m apart, 6 m IDW radius): end minus start 92.26 m against the repo's 87.73 m. Lidar minus repo ranges from −8.00 m at 2,267 m to +5.50 m. RMS 3.62 m. Steepest 10 m grade 11.9 % at 2,817 m.
+- Profile along `route-elevated.csv` (samples at most 10 m apart, 6 m IDW radius): end minus start 92.26 m against the repo's 87.73 m. Lidar minus repo ranges from −8.00 m at 2,267 m to +5.50 m. RMS 3.62 m. Over windows of at least 10 m, the steepest grade was 11.9 % starting at 2,817 m.
 
 Reported by the research thread on 2026-12-16 with its own scripts (scipy linear interpolation, route every 10 m) and **not reproduced exactly here**: total climb 92.27 m (repo 87.73 m), lidar minus repo −7.99 m at 2,266 m to +5.41 m at 2,916 m, RMS 3.47 m, steepest 14.1 % at 2,820 m, nearest-neighbour point spacing about 3.2 m. The climb and the low extreme agree with this tool. The RMS, high extreme and steepest grade differ because of sampling and interpolation. The research thread also notes a 3.3 m dip on Radlická (562–912 m) that may be ground beside a raised road. Bare-earth lidar does not measure bridge or ramp decks. Survey the road deck before replacing heights.
 

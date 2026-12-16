@@ -18,6 +18,7 @@ import io
 import json
 import math
 import os
+import re
 import struct
 import sys
 import zipfile
@@ -43,7 +44,7 @@ SOURCES = [
         'rights_english': 'no conditions apply',
         'checked': 'research thread, Atom feed fetched 2026-12-16 (not re-fetched by this tool)',
         'crs': 'EPSG:5514 (S-JTSK / Krovak East North) per feed path; not embedded in the LAZ',
-        'vertical': 'Bpv (Baltic Vertical Datum - After Adjustment, EPSG:5705) per national metadata',
+        'vertical': 'Bpv (Baltic 1957 height, EPSG:8357) per national metadata',
     },
     {
         'id': 'ipr-dtm',
@@ -285,7 +286,10 @@ SURFACE_CLASSES = {3, 4, 5, 6, 10, 17}
 GEOKEYS = {1024: 'GTModelType', 3072: 'ProjectedCSType', 3076: 'ProjLinearUnits',
            4096: 'VerticalCSType', 4099: 'VerticalUnits'}
 KNOWN_CRS = {5514: 'S-JTSK / Krovak East North', 5513: 'S-JTSK / Krovak', 2065: 'S-JTSK (Ferro) / Krovak',
-             5705: 'Baltic 1957 height (Bpv)', 5621: 'EVRF2007 height', 9001: 'metre'}
+             5705: 'Baltic 1977 height', 5621: 'EVRF2007 height', 8357: 'Baltic 1957 height (Bpv)'}
+LINEAR_UNITS = {9001: 'metre', 9002: 'foot', 9003: 'US survey foot'}
+VERTICAL_WKT = re.compile(r'\b(?:VERT_CS|VERTCRS|VERTICALCRS)\s*\[\s*"([^"]+)"', re.IGNORECASE)
+WKT_UNIT = re.compile(r'\b(?:LENGTHUNIT|UNIT)\s*\[\s*"([^"]+)"\s*,\s*([-+\d.eE]+)', re.IGNORECASE)
 POINT_SIZE = {0: 20, 1: 28, 2: 26, 3: 34, 4: 57, 5: 63, 6: 30, 7: 36, 8: 38, 9: 59, 10: 67}
 MAX_MEMBER = 1 << 30
 
@@ -473,19 +477,37 @@ def terrain_or_surface(name, classes):
 def vertical_datum(crs, z_range, fmt):
     """Units and datum: embedded keys first, then a plausibility check on Prague heights."""
     out = {}
+    wkt = crs.get('WKT', '')
+    vertical = VERTICAL_WKT.search(wkt)
     if 'VerticalCSType' in crs:
         code = crs['VerticalCSType']
         out['datum'] = f"EPSG:{code} {KNOWN_CRS.get(code, '')}".strip()
         out['source'] = 'embedded GeoTIFF key'
-    elif 'WKT' in crs and ('Baltic' in crs['WKT'] or 'Bpv' in crs['WKT']):
-        out['datum'] = 'Baltic (Bpv) named in WKT'
+    elif vertical:
+        out['datum'] = vertical.group(1)
         out['source'] = 'embedded WKT'
     else:
-        out['datum'] = 'not embedded; assume Bpv (EPSG:5705) only if the product metadata says so'
+        out['datum'] = 'not embedded; assume Bpv (EPSG:8357) only if the product metadata says so'
         out['source'] = 'assumption'
+    code = crs.get('VerticalUnits')
+    if code is not None:
+        out['units'] = f"EPSG:{code} {LINEAR_UNITS.get(code, '')}".strip()
+        out['units_source'] = 'embedded GeoTIFF key'
+        out['metres'] = code == 9001
+        return out
+    unit = WKT_UNIT.search(wkt, vertical.end()) if vertical else None
+    if unit:
+        name, scale_to_metre = unit.groups()
+        out['units'] = name
+        out['units_source'] = 'embedded WKT'
+        out['metres'] = float(scale_to_metre) == 1.0
+        return out
+
     lo, hi = z_range
+    out['units_source'] = 'assumption'
+    out['metres'] = 150 <= lo <= hi <= 450
     # Smíchov to Pod Děvínem: river near 190 m, hill top near 310 m above sea level.
-    if 150 <= lo and hi <= 450:
+    if out['metres']:
         out['units'] = 'metres above sea level (range fits Prague)'
     elif -50 <= lo and hi <= 200 and hi - lo < 200:
         out['units'] = 'possibly relative heights in metres; not absolute'
@@ -528,21 +550,25 @@ def terrain_points(points):
     good = [p for p in points if p[3] in TERRAIN_CLASSES]
     if good:
         return good
-    return [p for p in points if p[3] not in SURFACE_CLASSES]
+    return [p for p in points if p[3] in (None, 0, 1)]
 
 
 def source_terrain_points(sources):
-    """Pool terrain candidates from loaded sources, honouring each source's verdict.
-
-    A source identified as surface data (above-ground classes, or a DSM/DMP name for
-    unclassified points) never contributes, so it cannot yield a terrain profile.
-    """
-    pooled = []
-    for item, ps in sources:
-        if not ps or item.get('kind', {}).get('verdict') == 'surface':
+    """Prefer identified terrain sources, with unidentified heights as a fallback."""
+    identified, unidentified = [], []
+    for source, raw_points in sources:
+        if not raw_points or source['kind']['verdict'] == 'surface':
             continue
-        pooled.extend(ps)
-    return terrain_points(pooled)
+        selected = terrain_points(raw_points)
+        if selected:
+            candidates = unidentified if source['kind']['verdict'] == 'unknown' else identified
+            candidates.append((source, selected))
+    pooled = []
+    for source, points in identified or unidentified:
+        if not source['vertical']['metres']:
+            raise ValueError(f"{source['name']}: profile needs metre heights ({source['vertical']['units']})")
+        pooled.extend(points)
+    return pooled
 
 
 def coverage(samples, sources, radius):
@@ -606,24 +632,34 @@ def profile(samples, points, radius):
 def profile_summary(rows, grade_window=10.0):
     have = [r for r in rows if r['source_rel_m'] is not None]
     diffs = [r['diff_m'] for r in have]
-    s_list = [r['s_m'] for r in have]
+    s_list = [r['s_m'] for r in rows]
     steep = None
-    for i, r in enumerate(have):
-        j = bisect.bisect_left(s_list, r['s_m'] + grade_window)
-        if j < len(have) and have[j]['s_m'] - r['s_m'] > 0:
-            g = (have[j]['source_rel_m'] - r['source_rel_m']) / (have[j]['s_m'] - r['s_m'])
-            if steep is None or g > steep[0]:
-                steep = (g, r['s_m'])
+    # Restrict each grade window to a contiguous run with source heights.
+    next_gap = len(rows)
+    for i in reversed(range(len(rows))):
+        r = rows[i]
+        if r['source_rel_m'] is None:
+            next_gap = i
+            continue
+        j = bisect.bisect_left(s_list, r['s_m'] + grade_window, i + 1, next_gap)
+        if j < next_gap:
+            span = rows[j]['s_m'] - r['s_m']
+            grade = (rows[j]['source_rel_m'] - r['source_rel_m']) / span
+            if steep is None or grade >= steep[0]:
+                steep = (grade, r['s_m'], span)
     worst = max(have, key=lambda r: abs(r['diff_m'])) if have else None
+    first, last = (have[0], have[-1]) if have else (None, None)
     return {
         'samples': len(rows), 'with_height': len(have),
-        'source_end_minus_start_m': round(have[-1]['source_rel_m'] - have[0]['source_rel_m'], 2) if have else None,
-        'repo_end_minus_start_m': round(rows[-1]['repo_rel_m'] - rows[0]['repo_rel_m'], 2),
+        'height_span_s_m': [first['s_m'], last['s_m']] if have else None,
+        'source_end_minus_start_m': round(last['source_rel_m'] - first['source_rel_m'], 2) if have else None,
+        'repo_end_minus_start_m': round(last['repo_rel_m'] - first['repo_rel_m'], 2) if have else None,
         'rms_diff_m': round(math.sqrt(sum(d * d for d in diffs) / len(diffs)), 2) if diffs else None,
         'min_diff_m': min(diffs) if diffs else None, 'max_diff_m': max(diffs) if diffs else None,
         'worst_at_s_m': worst['s_m'] if worst else None,
         'steepest_grade_pct': round(100 * steep[0], 1) if steep else None,
         'steepest_at_s_m': steep[1] if steep else None,
+        'steepest_span_m': round(steep[2], 2) if steep else None,
     }
 
 

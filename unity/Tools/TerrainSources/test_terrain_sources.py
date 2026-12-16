@@ -66,10 +66,10 @@ def grid_points(box, spacing, height, cls=2, hole=None):
     return pts
 
 
-def geokeys(projected=5514, vertical=5705):
+def geokeys(projected=5514, vertical=8357, vertical_units=9001):
     keys = [(1024, 0, 1, 1), (3072, 0, 1, projected), (3076, 0, 1, 9001)]
     if vertical:
-        keys += [(4096, 0, 1, vertical), (4099, 0, 1, 9001)]
+        keys += [(4096, 0, 1, vertical), (4099, 0, 1, vertical_units)]
     payload = struct.pack('<4H', 1, 1, 0, len(keys)) + b''.join(struct.pack('<4H', *k) for k in keys)
     return ('LASF_Projection', 34735, payload)
 
@@ -212,7 +212,7 @@ class Las(Fixture):
         self.assertEqual((h['version'], h['point_format'], h['compressed'], h['point_count']), ('1.2', 1, False, len(pts)))
         crs = ts.crs_from_vlrs(h['vlrs'])
         self.assertEqual(crs['ProjectedCSType'], 5514)
-        self.assertEqual(crs['VerticalCSType'], 5705)
+        self.assertEqual(crs['VerticalCSType'], 8357)
         back = list(ts.iter_las_points(data, h))
         self.assertEqual(len(back), len(pts))
         self.assertAlmostEqual(back[5][0], pts[5][0], places=2)
@@ -286,11 +286,26 @@ class DatumAndUnits(Fixture):
         self.assertIn('implausible', ts.vertical_datum({}, [610.0, 1020.0], 'LAS')['units'])
 
     def test_embedded_datum_preferred(self):
-        v = ts.vertical_datum({'VerticalCSType': 5705}, [200.0, 250.0], 'LAS')
+        v = ts.vertical_datum({'VerticalCSType': 8357}, [200.0, 250.0], 'LAS')
         self.assertEqual(v['source'], 'embedded GeoTIFF key')
         self.assertIn('Bpv', v['datum'])
+        v = ts.vertical_datum({'VerticalCSType': 5705}, [200.0, 250.0], 'LAS')
+        self.assertEqual(v['datum'], 'EPSG:5705 Baltic 1977 height')
         v = ts.vertical_datum({'WKT': 'VERT_CS["Baltic 1957 height"]'}, [200.0, 250.0], 'LAS')
         self.assertEqual(v['source'], 'embedded WKT')
+        self.assertEqual(v['datum'], 'Baltic 1957 height')
+        v = ts.vertical_datum({}, [200.0, 250.0], 'LAS')
+        self.assertEqual(v['source'], 'assumption')
+        self.assertEqual(v['units_source'], 'assumption')
+
+    def test_vertical_units_use_embedded_metadata_before_range(self):
+        v = ts.vertical_datum({'VerticalUnits': 9002}, [200.0, 250.0], 'LAS')
+        self.assertEqual(v['units'], 'EPSG:9002 foot')
+        self.assertFalse(v['metres'])
+        wkt = 'COMPD_CS["test",PROJCS["Krovak",UNIT["metre",1]],VERT_CS["datum",UNIT["foot",0.3048]]]'
+        v = ts.vertical_datum({'WKT': wkt}, [200.0, 250.0], 'LAS')
+        self.assertEqual(v['units'], 'foot')
+        self.assertFalse(v['metres'])
 
     def test_identified_surface_source_gives_no_terrain_profile(self):
         txt = '\n'.join(f'{e:.2f} {n:.2f} {z + 15:.2f}' for e, n, z, _ in grid_points(self.box, 4.0, self.height))
@@ -381,6 +396,19 @@ class Profile(Fixture):
         with self.assertRaises(ValueError):
             ts.profile(self.samples, [(0.0, 0.0, 0.0, 2)], 4.0)
 
+    def test_partial_profile_compares_equal_spans_and_grade_stays_inside_coverage(self):
+        rows = [{'s_m': s, 'source_rel_m': h, 'repo_rel_m': y, 'diff_m': None if h is None else h - y}
+                for s, h, y in [(0, None, 0), (10, 4, 4), (20, None, 8), (30, 44, 12),
+                                (40, 46, 16), (50, None, 20)]]
+        summary = ts.profile_summary(rows)
+        self.assertEqual(summary['height_span_s_m'], [10, 40])
+        self.assertEqual(summary['source_end_minus_start_m'], 42)
+        self.assertEqual(summary['repo_end_minus_start_m'], 12)
+        self.assertEqual(summary['steepest_grade_pct'], 20.0)
+        self.assertEqual(summary['steepest_at_s_m'], 30)
+        self.assertEqual(summary['steepest_span_m'], 10)
+        self.assertIsNone(ts.profile_summary(rows[:4])['steepest_grade_pct'])
+
 
 class Cli(Fixture):
     def test_extent(self):
@@ -408,6 +436,35 @@ class Cli(Fixture):
         self.assertEqual(code, 2)
         self.assertIn('decompress', err)
         self.assertEqual(self.run_cli('inspect', os.path.join(self.dir, 'missing.las'), '--route', self.route)[0], 2)
+
+    def test_profile_rejects_non_metre_heights(self):
+        feet = self.put('g.las', las_bytes(grid_points(self.box, 4.0, self.height),
+                                           vlrs=[geokeys(vertical_units=9002)]))
+        code, _, err = self.run_cli('profile', feet, '--route', self.route)
+        self.assertEqual(code, 2)
+        self.assertIn('foot', err)
+        dmr = self.put('DMR.xyz', ''.join(f"{s['east']} {s['north']} 24000\n" for s in self.samples).encode())
+        code, _, err = self.run_cli('profile', dmr, '--route', self.route)
+        self.assertEqual(code, 2)
+        self.assertIn('centimetres', err)
+
+    def test_profile_prefers_identified_terrain_sources(self):
+        west, south, east, north = self.box
+        middle_east = (west + east) / 2
+        ground = grid_points([west, south, middle_east, north], 4.0, self.height)
+        unclassified = grid_points([middle_east, south, east, north], 4.0, self.height)
+        dtm = self.put('DTM.xyz', ''.join(f'{e} {n} {z}\n' for e, n, z, _ in unclassified).encode())
+        dsm = self.put('DSM.xyz', ''.join(f'{e} {n} {z + 10}\n' for e, n, z, _ in unclassified).encode())
+        unknown = self.put('tile.xyz', ''.join(f'{e} {n} {z + 10}\n' for e, n, z, _ in unclassified).encode())
+        las = self.put('ground.las', las_bytes(ground))
+        self.assertEqual(self.run_cli('profile', dsm, '--route', self.route)[0], 2)
+        code, expected, _ = self.run_cli('profile', las, dtm, '--route', self.route, '--summary')
+        self.assertEqual(code, 0)
+        summary = json.loads(expected)
+        self.assertEqual(summary['with_height'], summary['samples'])
+        code, mixed, _ = self.run_cli('profile', las, dtm, dsm, unknown, '--route', self.route, '--summary')
+        self.assertEqual(code, 0)
+        self.assertEqual(mixed, expected)
 
 
 class Records(unittest.TestCase):
