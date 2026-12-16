@@ -49,7 +49,7 @@ namespace PragueDrive
         {
             query = value;
             selected = page = 0;
-            game.Places.Find(value);
+            game.Places.Find(value, game.OnFoot);
         }
 
         void Select(PragueGame game, int index)

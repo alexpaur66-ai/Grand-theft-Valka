@@ -1,6 +1,6 @@
 # Destination reach report
 
-Run `dotnet run -c Release --project unity/Checks/DestinationReach` from the repository root with .NET 8. It exits with 1 on any invariant failure. Two runs gave byte-identical output.
+Run `dotnet run -c Release --project unity/Checks/DestinationReach` from the repository root with .NET 8. It exits with 1 on any invariant failure. The table below uses the driving results. The DistrictMap tests separately check that searching on foot retains the original street midpoints.
 
 The check compiles the shipped `DistrictDirectory`, `StreetSearch`, `DrivePin`, `Wayfinding`, `FreeDriveMap` and `DistrictGround` sources unchanged and reads the shipped `Streets.txt`, `Places.txt`, `Route.csv` and `Ground.bytes`. No game data is edited.
 
@@ -10,25 +10,28 @@ The check compiles the shipped `DistrictDirectory`, `StreetSearch`, `DrivePin`, 
 2. **From each of the six starts**, selects the row the way `DrivePanel.Select` does (`Pin.Set(x, z, name, snap: false)`), then `Pin.Update` with the car at the start.
 3. **Routed trips** must have a finite polyline, start within 2.5 m of the car, end within 2.5 m of the pin, and show metres equal to the polyline length. The car is then moved along the shown line in 1 m steps. Guidance must stay on until it reports arrival. The worst rise in shown metres between steps is recorded.
 4. **Unrouted trips** and the same pin **on foot** must show the straight-line distance with no trace.
-5. **For comparison only**, the same point is set with the 15 m map-click snap (`snap: true`) and tried again.
+5. For comparison, the same point is also set with the 15 m map-click snap (`snap: true`) and tried again.
 6. **Surface proxy.** For each routed line from start 1, the baked ground is sampled every 0.5 m at the centre and at ±0.915 m (`DriveModel.HalfWidth`), and each segment is tested against baked obstacles with `SightLine`. This is a surface and wall proxy only. It does not sweep the GT body, parked cars, kerbs, gradients or traffic.
 
 **Connectivity** below means the shipped planner returns a road trace. It does **not** confirm drivable clearance. Physical clearance along the main line and detours is covered elsewhere (`Checks/RecoveryStress`, `Checks/SideStreets`, `Checks/Driving`).
 
-## Result on main `a17c85e`
+## Results with the revised street pins
 
-This includes the extended Wayfinding from #77.
+Across 354 searches, every traced route reached its destination. The checker reported zero invariant failures.
 
-```
-59 directory rows × 6 starts
+| Result | Directory entries | What the player sees |
+| --- | ---: | --- |
+| Road route | 21 | Follow the mint line, or see arrival if already there. |
+| Nearby road | 4 | The exact pin shows direct distance. A map click within 15 m of a supported road can give a route to the nearest point. |
+| Direct only | 34 | The map shows the pin and straight-line distance. |
 
-direct only (36): Bieblova (Street), Dobříšská (Street), Děvínská (Street), Franty Kocourka (Street), Kartouzská (Street), Ke Koulce (Street), Kesnerka (Street), Klicperova (Street), Koulka (Street), Kováků (Street), Lidická (Street), Mrázovka (Street), Na Bělidle (Street), Na Doubkové (Street), Na Neklance (Street), Na Skalce (Street), Na Zatlance (Street), Nad Kesnerkou (Street), Nad Koulkou (Street), Nádražní (On foot), Ostrovského (Street), Pajerova (Street), Pod Barvířkou (Street), Pod Brentovou (Street), Pod Kesnerkou (Street), Radlická (Street), Stroupežnického (Street), Tetínská (Street), Toyen (On foot), U Dívčích hradů (Street), U Nikolajky (Street), Vackové (Street), Za Ženskými domovy (Street), náměstí 14. října (Street), Šiklové (Street), Štefánikova (On foot)
-direct; snap routes (5): Anděl (Stop), Křížová (Stop), Bozděchova (Street), Kutvirtova (Street), Plzeňská (Street)
-routed (18): Dívčí hrady (Hill start), Správa sociálního zabezpečení (Stop), Pod Konvářkou (Stop), Konvářka (Stop), Kesnerka (Stop), Plzeňská / Radlická (Junction), Radlická / Křížová (Junction), Křížová / Na Konvářce (Junction), Na Konvářce / Pod Děvínem (Junction), Pod Děvínem / K Závěrce (Route end), K Závěrce (Street), Karla Engliše (Street), Kroupova (Street), Křížová (Street), Na Konvářce (Street), Pod Děvínem (Street), Pod Závěrkou (Street), U Starého židovského hřbitova (Street)
+Driving searches for Plzeňská, Radlická and Stroupežnického now choose a point on the connected part of the same street. This raises the first group from 18 to 21. The previous Radlická result sat 110 m from the highlighted drive. Its original location remains available when walking. U Starého židovského hřbitova uses the western extension added in #77.
 
-PASS  finite lines, endpoints within 2.5 m, metres match the line, arrival on every routed trip, walking and unrouted pins are straight lines
-0 invariant failures
-```
+The four nearby destinations are the Anděl and Křížová stops and the Bozděchova and Kutvirtova streets. The supported road is 2.9 to 12.4 m from each pin. A snapped destination can be on another street.
+
+## All driving results
+
+Coordinates use game metres, with east along positive X and north along positive Z. Gold gap measures distance to the main route. Surface share counts samples on the paved surface. Wall crossings refer to static visibility checks. Worst rise measures any increase in the displayed metres along a road trace.
 
 | Destination | Kind | Point x, z | Gold gap m | Ground | Exact pin | Routed starts | Route m (min–max) | Pin→line m | 15 m snap | Snap routes | Surface share ±0.915 m | Wall crossings | Worst rise m |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -73,14 +76,14 @@ PASS  finite lines, endpoints within 2.5 m, metres match the line, arrival on ev
 | Nádražní | On foot | 19.0, -76.2 | 78.6 | Sidewalk | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Ostrovského | Street | -179.0, -361.1 | 23.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Pajerova | Street | -176.2, -1457.3 | 110.1 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| Plzeňská | Street | -223.6, -12.7 | 10.9 | Asphalt | direct; snap routes | 0/6 | – | – | 11.1 m | 6/6 | – | – | – |
+| Plzeňská | Street | -122.7, -10.3 | 0.0 | Asphalt | routed | 6/6 | 85–3056 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pod Barvířkou | Street | 52.4, -1116.4 | 81.8 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Pod Brentovou | Street | -5.7, -1193.8 | 139.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Pod Děvínem | Street | -112.5, -1776.5 | 0.0 | Asphalt | routed | 6/6 | 320–2785 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pod Kesnerkou | Street | -4.0, -1496.3 | 105.3 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Pod Závěrkou | Street | -148.2, -1861.5 | 56.0 | Asphalt | routed | 6/6 | 152–2555 | 0.01 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Radlická | Street | -226.0, 97.0 | 109.9 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| Stroupežnického | Street | -34.1, -308.6 | 129.3 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
+| Radlická | Street | -100.3, -522.7 | 0.0 | Asphalt | routed | 6/6 | 379–2441 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Stroupežnického | Street | -73.0, -85.0 | 80.4 | Asphalt | routed | 6/6 | 128–2989 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Tetínská | Street | -294.8, -1969.7 | 118.6 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Toyen | On foot | 15.4, -469.4 | 126.6 | Sidewalk | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | U Dívčích hradů | Street | -210.6, -1984.6 | 80.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
@@ -91,17 +94,6 @@ PASS  finite lines, endpoints within 2.5 m, metres match the line, arrival on ev
 | náměstí 14. října | Street | 41.2, 125.6 | 130.8 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Šiklové | Street | 29.5, -540.8 | 117.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Štefánikova | On foot | 1.6, 83.2 | 79.5 | Sidewalk | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-
-Columns: *Point* is the directory coordinate in game metres (+X east, +Z north). *Gold gap* is the distance from that point to the highlighted route. *Ground* is the baked surface under the point. *Exact pin* is the status a search selection gets. *15 m snap* is how far a map click would move the pin.
-
-## Findings
-
-- **18 of 59 rows route from all six starts** (Dívčí hrady is the fifth start itself, so from there the car has already arrived). Every routed trip ended in arrival, with no rise in shown metres along the way.
-- **5 rows only get a straight line from search but would route as a map click.** Their directory points sit 2.9 to 12.4 m from the drivable trace, beyond the 2.5 m connection limit of `Wayfinding.OnRoad`: Anděl (stop, 2.9 m, on cobbles), Křížová (stop, 12.4 m, on grass), Plzeňská (11.1 m), Bozděchova (10.9 m, next to the Karla Engliše detour) and Kutvirtova (7.6 m, next to the Kroupova detour). The search uses an exact pin while a click snaps within 15 m. This is a candidate defect in how search results become pins, reported here and not changed. Two possible fixes, for the owner of `DrivePanel.Explore.cs` to choose: snap directory selections like a click, or bake directory points onto the trace where one exists.
-- U Starého židovského hřbitova now routes from all six starts through the #77 spur. It was direct only on `f4d0889`.
-- **36 rows are direct only**, either streets with no supported road nearby or on-foot streets (Nádražní, Toyen, Štefánikova). That matches the README statement that the distance falls back to a straight line away from the network.
-- **Radlická's search point is 110 m north of the route**, at (-226.0, 97.0), so selecting "Radlická" gives a straight line even though the drive follows Radlická for over a kilometre. The point is on the street's longest mapped run (`StreetSearch` picks that), which lies outside the routed part.
-- Stroupežnického's search point is 129 m from the route and more than 15 m from the detour that uses its name, so it is direct even with snap.
 
 ## Limits
 

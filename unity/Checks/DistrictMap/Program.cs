@@ -43,7 +43,47 @@ static class Program
             Check(thrown, "Invalid map resource accepted");
         }
         Console.WriteLine("PASS  Local search across 47 streets, 11 public places and the Dívčí hrady start");
+        StreetTargets(map, directory);
         Strokes();
+    }
+
+    static void StreetTargets(FreeDriveMap map, DistrictDirectory directory)
+    {
+        string table = Data("Streets.txt");
+        var search = new StreetSearch(table);
+        var names = new StreetNames(table);
+        var ground = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
+        var pin = new DrivePin(map, ground);
+        int changed = 0;
+        foreach (string name in names.Names.Skip(1))
+        {
+            Check(search.TryGet(name, out var raw), name);
+            directory.Find(name, onFoot: true);
+            var walk = directory.Results[0];
+            Check(walk.Name == name && walk.X == raw.X && walk.Z == raw.Z, "Moved walking pin " + name);
+            directory.Find(StreetSearch.Fold(name));
+            var spot = directory.Results[0];
+            Check(spot.Name == name && spot.Kind == (raw.Pedestrian ? "On foot" : "Street"), name);
+            if (name != "Plzeňská" && name != "Radlická" && name != "Stroupežnického")
+            {
+                Check(spot.X == raw.X && spot.Z == raw.Z, "Moved " + name);
+                continue;
+            }
+
+            var road = names.Find(spot.X, spot.Z, float.NaN);
+            Check(road.Name == name && !road.Pedestrian && road.Distance < .3f, "Wrong street " + name);
+            Check(pin.Set(spot.X, spot.Z, name, false), name);
+            foreach (var start in map.Starts)
+            {
+                pin.Update(start.X, start.Z, false);
+                Check(pin.Routed && !pin.Snapped, $"No drive from {start.Name} to {name}");
+            }
+            pin.Update(spot.X, spot.Z, false);
+            Check(pin.Arrived, name);
+            changed++;
+        }
+        Check(changed == 3, "Missing driving targets");
+        Console.WriteLine("PASS  Three same-street targets from all starts and 44 original street positions");
     }
 
     static void Strokes()

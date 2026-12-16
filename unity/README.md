@@ -51,6 +51,8 @@ This layout preview uses the C# panel's drawing commands, the game's route calcu
 2. Click the search box or press **/**. Try `divci hrady` or `na konvarce`. Accents are optional. Use the arrows and **Enter** to place a pin, then **Enter** again to drive. The directory includes 47 street names and 12 starting suggestions. The stop names come from a historical timetable.
 3. Drag the map and turn the wheel to zoom. Click the map to snap to a supported road within 15 m. **Shift + click** keeps the exact position. **Locate me** and **Show pin** move only the map. Right-click the map to clear your pin.
 
+In the GT, searching for **Plzeňská**, **Radlická** or **Stroupežnického** places the street pin on the supported part of that road. Searching on foot uses the midpoint of the street’s longest mapped stretch. Getting in or out keeps your pin where you placed it.
+
 Mint highlights a route when the GT and pin are both on connected roads. The distance switches to a straight line on foot or away from that network. Follow the gold line for the original hill drive. Street lines and turn hints describe the game. They do not verify current traffic rules, entrances or actual transit service.
 
 For a short detour at the top, open the map with **M**, press **Tab** and search for `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.

@@ -18,6 +18,7 @@ namespace PragueDrive
             }
         }
 
+        readonly FreeDriveMap map;
         readonly StreetSearch streets;
         readonly StreetSearch.Result[] matches = new StreetSearch.Result[StreetSearch.MaxLimit];
         readonly List<(Spot spot, string key)> points = new();
@@ -27,6 +28,7 @@ namespace PragueDrive
 
         internal DistrictDirectory(FreeDriveMap map, string streetTable, string places)
         {
+            this.map = map;
             streets = new StreetSearch(streetTable);
             Results = results.AsReadOnly();
             using var reader = new StringReader(places);
@@ -52,7 +54,27 @@ namespace PragueDrive
             Find("");
         }
 
-        internal void Find(string text)
+        Spot StreetPoint(StreetSearch.Result street, bool onFoot)
+        {
+            string name = street.Name;
+            if (street.Pedestrian) return new Spot(name, "On foot", street.X, street.Z);
+
+            // These streets' longest runs have midpoints outside the supported drive.
+            // Use two interior gold stations and an existing point on the Karla Engliše
+            // detour. Never infer a street from its proximity to a different road.
+            if (!onFoot)
+            {
+                if (name == "Stroupežnického") return new Spot(name, "Street", -73, -85);
+                if (name == "Plzeňská" || name == "Radlická")
+                {
+                    var p = map.At(name == "Plzeňská" ? 125 : 740);
+                    if (p.Name == name) return new Spot(name, "Street", p.X, p.Z);
+                }
+            }
+            return new Spot(name, "Street", street.X, street.Z);
+        }
+
+        internal void Find(string text, bool onFoot = false)
         {
             results.Clear();
             string key = StreetSearch.Fold(text);
@@ -69,7 +91,7 @@ namespace PragueDrive
                 {
                     var s = matches[i];
                     if ((int)s.Kind == priority)
-                        results.Add(new Spot(s.Name, s.Pedestrian ? "On foot" : "Street", s.X, s.Z));
+                        results.Add(StreetPoint(s, onFoot));
                 }
                 foreach (var p in points)
                     if ((int)StreetSearch.Classify(p.key, key) == priority) results.Add(p.spot);
