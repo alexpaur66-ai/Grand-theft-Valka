@@ -23,6 +23,7 @@ namespace PragueDrive
         internal bool Muted { get; private set; }
         internal bool HideHud { get; private set; }
         internal float SpeedFps { get; private set; }
+        internal FramePacingStats FrameTimes { get; private set; }
         internal float Trip { get; private set; }
         internal float DriveTime { get; private set; }
         internal string Notice => messageLeft > 0 ? message : "";
@@ -38,11 +39,14 @@ namespace PragueDrive
         MeshLibrary art;
         DistrictGround ground;
         GtView gt;
-        StreetTram tram;
+        StreetVehicles vehicles;
+        TrafficView trafficView;
         StreetCrowd crowd;
         DriveSound sound;
         DriveCamera rig;
         DrivePanel dashboard;
+        readonly FramePacing frames = new FramePacing();
+        bool skipFrame;
         bool left, right, pausedFromTitle, lostFocus;
         float pulse, messageLeft, fpsTime;
         int fpsFrames;
@@ -170,9 +174,12 @@ namespace PragueDrive
                             break;
                         case 8:
                             art.Load("Fleet/Parked", transform);
-                            tram = new StreetTram(art, transform, ground);
-                            Car.SetMovingObstacles(tram.Boxes);
-                            rig = new DriveCamera(lens, ground, tram.Boxes);
+                            var lanes = Resources.Load<TextAsset>("Traffic/Lanes");
+                            if (!lanes) throw new InvalidOperationException("Missing passing-car data.");
+                            vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text);
+                            trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
+                            Car.SetMovingObstacles(vehicles.Boxes);
+                            rig = new DriveCamera(lens, ground, vehicles.Boxes);
                             Status = "Opening the tram stop";
                             break;
                         case 9:
@@ -206,9 +213,14 @@ namespace PragueDrive
         void ResetTo(FreeDriveMap.Place p)
         {
             Car.Reset(p.X, p.Z, p.Yaw);
-            tram.MakeRoom(Car);
+            vehicles.MakeRoom(Car);
+            trafficView.Sync(DriveTime);
             crowd.Reset(Car);
             Street = Map.Closest(Car.X, Car.Z);
+            frames.Reset();
+            FrameTimes = default;
+            fpsFrames = 0;
+            fpsTime = SpeedFps = 0;
             rig.Snap(Car);
             left = right = LeftBlink = RightBlink = false;
             pulse = 0;
@@ -218,6 +230,7 @@ namespace PragueDrive
         internal void Drive()
         {
             State = Mode.Driving;
+            skipFrame = true;
             if (sound == null)
             {
                 sound = Child("Vltava GT stereo").AddComponent<DriveSound>();
@@ -251,6 +264,7 @@ namespace PragueDrive
             else if (State == Mode.Driving || State == Mode.Ready)
             {
                 pausedFromTitle = State == Mode.Ready;
+                FrameTimes = frames.Snapshot();
                 State = Mode.Map;
             }
             Mix();
@@ -289,7 +303,7 @@ namespace PragueDrive
             if (!sound) return;
             sound.Cockpit = rig.Hood;
             sound.Volume = Muted ? 0 : .80f;
-            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), State != Mode.Driving, tram, lens.transform);
+            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), State != Mode.Driving, vehicles.Tram, lens.transform, vehicles.Traffic);
         }
 
         void Indicators(float dt)
@@ -336,8 +350,14 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.L)) { Lights = !Lights; Show(Lights ? "Lights on" : "Lights off"); }
 
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
-            fpsTime += Time.unscaledDeltaTime;
-            ++fpsFrames;
+            // Keep the real frame interval separate from the simulation cap.
+            // On resume the previous frame belonged to the map or title.
+            if (!skipFrame && frames.AddSeconds(Time.unscaledDeltaTime))
+            {
+                fpsTime += Time.unscaledDeltaTime;
+                ++fpsFrames;
+            }
+            skipFrame = false;
             if (fpsTime >= .5f)
             {
                 SpeedFps = fpsFrames / fpsTime;
@@ -349,8 +369,9 @@ namespace PragueDrive
             Indicators(dt);
             int steer = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
                       - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
-            tram.Step(Car, dt);
+            vehicles.Step(Car, dt);
             Car.Step(dt, go ? 1 : 0, stop ? 1 : 0, steer, Input.GetKey(KeyCode.Space));
+            trafficView.Sync(DriveTime);
             crowd.Step(Car, dt);
             Trip += Mathf.Abs(Car.Speed) * dt;
             if (FreeDriveMap.EdgeDistance(Car.X, Car.Z) < 10)
@@ -370,6 +391,7 @@ namespace PragueDrive
         void OnDestroy()
         {
             crowd?.Dispose();
+            trafficView?.Dispose();
             art?.Dispose();
             if (film)
             {

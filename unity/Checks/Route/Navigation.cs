@@ -216,6 +216,11 @@ sealed partial class RouteCheck
         moving[0] = new DriveObstacle(10, 10, 1.2f, 7, 0);
         Check(crossing.Fraction(-16, 11, -16, 26) > .5f,
             "Camera should extend after a tram has cleared the view");
+        moving[0] = default;
+        Check(crossing.Fraction(-16, 11, -16, 19) == 1 && crossing.Fraction(-16, 11, -16, 26) > .5f,
+            "A hidden vehicle blocked the camera");
+        moving[0] = new DriveObstacle(-16, 16, 0, 3, 0);
+        Check(crossing.Fraction(-16, 11, -16, 19) == 1, "A zero-width obstacle shortened the camera arm");
         Console.WriteLine("PASS  nearest camera hit, parallel edges, grid seams, reverse and clear views");
     }
 

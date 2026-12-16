@@ -1,0 +1,56 @@
+# Moving cars in Smíchov
+
+Five unbranded shapes share the [parked fleet](../Fleet/README.md) body and accessory generators. The blue saloon on Radlická and the silver estate on Dobříšská each have a driver and a front passenger. The van has the lettering of a fictional Smíchov bakery. Both hatches use the same body shape with different paint, drivers, clothing and registration marks. All cars have left-hand drive.
+
+## Build and verify
+
+The game loads the checked-in resources directly. To regenerate them, run the following from the repository root with Python 3, NumPy, Shapely and Pillow. The reference bake used NumPy 2.3.5, Shapely 2.2.0 and Pillow 13.0.0.
+
+```sh
+python3 unity/Tools/MotorPool/bake.py
+python3 unity/Tools/MotorPool/check.py
+dotnet run --project unity/Checks/Packs -c Release
+```
+
+- `bake.py` writes only `Assets/PragueDrive/Resources/Traffic/Motors.bytes` and `Details.png` in the Unity project. It reads the existing Fleet tools without rewriting any parking or ground data. The 1024 × 1024 colour atlas uses the bundled [Barlow Condensed](../../Notices/barlow-OFL.txt) for signs and plates. Use sRGB, clamp, mipmaps, trilinear filtering and 4× anisotropy as for the parked fleet.
+- `check.py` rebuilds in memory and a temporary directory. It compares the decompressed PD01 data and decoded pixels, checks triangle winding, both hatch finishes, hub pivots, lamp sides, contact material, component counts and a full tyre revolution over steering angles up to 24°. Run this without the bake step to catch outdated resources.
+- The .NET pack check walks the actual installed packs and resolves texture references. Test the complete traffic simulation and Play mode separately when route, ground, shader or rig code changes.
+
+## Rig and dimensions
+
+The neutral origin is on the road midway between the axles. Units are metres, +X right, +Y up, +Z forward. A heading of 0° faces north and 90° east. Every traffic box has half-width 0.90 and half-length 2.15. The rounded body dimensions below include mirrors and bumpers on level ground. They exclude the soft contact patch. The final column includes all lamp geometry and the patch, even when indicators are off.
+
+| Model | Body | Half-width | Half-length | Half-wheelbase | Tyre radius | Triangles |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 0 | Hatchback | 0.8640 | 1.8988 | 1.163000 | 0.291000 | 7,300 |
+| 1 | Saloon | 0.8883 | 2.1045 | 1.242680 | 0.295160 | 7,654 |
+| 2 | Estate | 0.8725 | 2.1129 | 1.220382 | 0.297168 | 7,958 |
+| 3 | Crossover | 0.8821 | 1.9758 | 1.185840 | 0.323910 | 7,572 |
+| 4 | Delivery van | 0.8900 | 2.0723 | 1.294060 | 0.299040 | 7,066 |
+
+Wheel centres use a half-track of 0.680. Each wheel starts at its own hub and rolls around local +X by travel divided by tyre radius in radians. Positive steering turns the front pair right. When changing the shell scales, update `Rig.Axles`, `Rig.Radii` and `Rig.Mirrors` in [TrafficView.cs](../../Assets/PragueDrive/Traffic/TrafficView.cs) from the printed bake measurements.
+
+The PD01 library holds 58 batches, 33,801 vertices and 41,564 triangles. Its templates remain inactive. Each live car uses 12 renderers, with at most 11 enabled at once. The `m0` through `m4` templates contain `Paint`, `Inserts`, `Glass`, four wheels, `front`, `stop`, `turnL` and `turnR`. The alternate `hatchTrim` swaps the first two shared meshes. The contact patch is the twelfth renderer.
+
+## Runtime integration
+
+Create the view once after loading the district ground, mesh library and [street simulation](../../Assets/PragueDrive/Traffic/StreetTraffic.cs). Keep the parent at identity. A simulation slot keeps its model for its lifetime. Recreate the view if the slot count or model mapping changes.
+
+```csharp
+trafficView = new TrafficView(art, transform, ground, traffic);
+```
+
+Call `trafficView.Sync(DriveTime)` once per displayed frame after stepping traffic and after any `MakeRoom` or reset operation. Pass the simulation clock in seconds so pause freezes the signals. A nonpositive half-width or half-length hides that slot. The view reads `Boxes`, `Model`, `Yaw`, `Steer`, `Travel`, `Braking` and `Signal`. It leaves collision, speed and lane decisions to the simulation. Call `trafficView?.Dispose()` before disposing the mesh library to release per-car meshes.
+
+The rig estimates the grade at four wheel contacts. It centres the roll at mirror height and the pitch at bumper height (0.51 m) to keep the cabin within the lane on slopes. It then samples the four adjusted contacts again to fit the body plane. The remaining height difference at each wheel becomes its vertical suspension travel. A separate 7 × 9 vertex patch uses `Car/Contact` and samples the road 16 mm above the surface. Only that mesh is mutable per car. Wheel poses and patch heights update when a car moves or turns.
+
+The front projectors stay lit. The brake strips and high centre lamp brighten together. Signal values −1 and +1 flash the left and right front, rear and mirror repeaters respectively. Each cycle takes 0.76 seconds with a 0.137 second phase offset between slots. The luminous surfaces use material property blocks and cast no light beams. Occupants are static seated figures intended to be viewed through glass.
+
+## Visual checks
+
+1. Watch a turning car at pavement height. Verify the front tyres face into the corner, the rear wheels stay parallel and all four tyres roll forward.
+2. Stop the GT ahead of traffic. Check the near car slows, the high brake strip illuminates, and the lamp dims on departure. Pause during a flash and verify the same state on resume.
+3. Follow the van uphill. Watch the tyre contacts and the patch on both sides. Check that the second hatch has a teal body and pale roof.
+4. Recover the GT near another vehicle. Verify the cleared traffic slot leaves no visible wheels, signal or shadow. Restart and check for duplicate cars.
+
+The lanes use the district [street data](../Smichov/data/ROADS.md) and [terrain](../Smichov/data/ELEVATION.md). Retain the attribution to **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)** and the associated [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) data notices when distributing the district. Vehicles and occupants are original illustrations. Positions, grades and traffic behaviour are approximations.

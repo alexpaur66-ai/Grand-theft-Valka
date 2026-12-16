@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using static System.MathF;
+
+namespace PragueDrive
+{
+    // One independent drive per surveyed lane. The GT never follows these
+    // paths. All movement, blink cues and arrival holds use simulation time.
+    sealed class StreetTraffic
+    {
+        const float HalfWidth = .90f, HalfLength = 2.15f;
+        const float Brake = 3.1f, Pull = 1.85f;
+        const int Rate = 120;
+        const float Dt = 1f / Rate;
+        readonly Driver[] drivers;
+        readonly DriveObstacle[] tram;
+        readonly SightLine walls;
+        double ticks;
+
+        public DriveObstacle[] Boxes { get; }
+        public int Count => drivers.Length;
+        public int Model(int i) => drivers[i].Model;
+        public float Yaw(int i) => Atan2(Boxes[i].S, Boxes[i].C) * (180 / PI);
+        public float Steer(int i) => drivers[i].Steer;
+        public float Speed(int i) => drivers[i].Speed;
+        public float Travel(int i) => (float)drivers[i].Travel;
+        public bool Braking(int i) => drivers[i].BrakeHold > 0;
+        public int Signal(int i) => drivers[i].Signal;
+
+        readonly struct Point
+        {
+            public readonly float X, Z, Limit;
+            public readonly int Turn;
+            public readonly bool Crossing;
+
+            public Point(string[] row)
+            {
+                float Read(int i) => float.Parse(row[i], CultureInfo.InvariantCulture);
+                if (row.Length != 5) throw new InvalidDataException("Missing traffic sample.");
+                X = Read(0);
+                Z = Read(1);
+                Limit = Read(2);
+                Turn = int.Parse(row[3], CultureInfo.InvariantCulture);
+                Crossing = row[4] == "1";
+                if (!(Abs(X) < 3000 && Abs(Z) < 3000 && Limit > 0 && Limit < 16)
+                    || Turn < -1 || Turn > 1 || (!Crossing && row[4] != "0"))
+                    throw new InvalidDataException("Invalid traffic sample.");
+            }
+        }
+
+        sealed class Driver
+        {
+            public readonly Point[] Lane;
+            public readonly int Model;
+            public double Station, Travel;
+            public float Speed, BrakeHold, Steer, Retry;
+            public int Signal;
+            public int End => Lane.Length - 1;
+
+            public Driver(string[] header, List<Point> lane)
+            {
+                if (header.Length != 3 || lane.Count < 24)
+                    throw new InvalidDataException("Incomplete traffic lane.");
+                Model = int.Parse(header[1], CultureInfo.InvariantCulture);
+                int start = int.Parse(header[2], CultureInfo.InvariantCulture);
+                if (Model < 0 || Model > 4 || start < 0 || start >= lane.Count - 1)
+                    throw new InvalidDataException("Invalid traffic departure.");
+                Lane = lane.ToArray();
+                for (int i = 1; i < Lane.Length; ++i)
+                {
+                    float dx = Lane[i].X - Lane[i-1].X, dz = Lane[i].Z - Lane[i-1].Z;
+                    if (!(dx*dx + dz*dz > .96f && dx*dx + dz*dz < 1.03f))
+                        throw new InvalidDataException("Traffic lane is not sampled every metre.");
+                }
+                Station = start;
+                Speed = Lane[start].Limit;
+            }
+
+            Point At(int s) => Lane[Math.Max(0, Math.Min(End, s))];
+
+            public DriveObstacle Pose(float s)
+            {
+                int i = Math.Min(End - 1, (int)s);
+                float t = s - i;
+                Point a = Lane[i], b = Lane[i+1], prev = At(i-1), next = At(i+2);
+                // Interpolate centred derivatives to keep heading continuous.
+                float dx = (b.X-prev.X)*(1-t) + (next.X-a.X)*t;
+                float dz = (b.Z-prev.Z)*(1-t) + (next.Z-a.Z)*t;
+                return new DriveObstacle(a.X + t*(b.X-a.X), a.Z + t*(b.Z-a.Z),
+                    HalfWidth, HalfLength, Atan2(dx, dz) * (180 / PI));
+            }
+
+            public DriveObstacle Place()
+            {
+                float s = (float)Station;
+                DriveObstacle box = Pose(s);
+                DriveObstacle before = Pose(Max(0, s-1)), after = Pose(Min(End, s+1));
+                float bend = after.S*before.C - after.C*before.S;
+                Steer = Max(-24, Min(24, Atan(1.24f*bend) * (180 / PI)));
+                Signal = Lane[(int)s].Turn;
+                return box;
+            }
+
+            // If a stationary queue extends back over a zebra, wait on the
+            // approach instead of driving onto the paint and then stopping.
+            public float KeepClear(float gap)
+            {
+                int i = (int)Station;
+                if (Lane[i].Crossing) return gap;
+                for (int j = i+1; j <= Math.Min(End, i+(int)gap+4); ++j)
+                {
+                    if (!Lane[j].Crossing) continue;
+                    int first = j;
+                    while (j < End && Lane[j+1].Crossing) ++j;
+                    if (j + HalfLength + 1 < Station + gap || first < Station + HalfLength) continue;
+                    return Max(0, first - (float)Station - HalfLength - 1.25f);
+                }
+                return gap;
+            }
+        }
+
+        public StreetTraffic(string csv, DistrictGround ground, DriveObstacle[] tram)
+        {
+            this.tram = tram ?? Array.Empty<DriveObstacle>();
+            // Only long wall segments qualify as occluders. A lamp post, tree
+            // or parked hatchback is not enough to conceal a departing car.
+            var solids = Array.FindAll(ground.Obstacles,
+                b => b.HalfLength >= 2.6f && b.HalfWidth <= .18f);
+            walls = new SightLine(solids);
+            using var reader = new StringReader(csv);
+            if (reader.ReadLine()?.TrimStart('\ufeff') != "x,z,limit,signal,crossing")
+                throw new InvalidDataException("Expected traffic lanes.");
+            var routes = new List<Driver>();
+            var points = new List<Point>();
+            string line;
+            string[] header = null;
+            while ((line = reader.ReadLine()) != null)
+            {
+                if (line.Length == 0) continue;
+                if (line[0] == '@')
+                {
+                    if (header != null) routes.Add(new Driver(header, points));
+                    header = line.Split(',');
+                    points.Clear();
+                }
+                else if (header != null) points.Add(new Point(line.Split(',')));
+                else throw new InvalidDataException("Missing traffic lane name.");
+            }
+            if (header == null) throw new InvalidDataException("Empty traffic file.");
+            routes.Add(new Driver(header, points));
+            drivers = routes.ToArray();
+            Boxes = new DriveObstacle[Count];
+            for (int i = 0; i < Count; ++i) Boxes[i] = drivers[i].Place();
+        }
+
+        static DriveObstacle Player(DriveModel car) => new DriveObstacle(
+            car.X, car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, car.Yaw);
+
+        static bool Overlap(in DriveObstacle a, in DriveObstacle b, float gap)
+        {
+            if (b.HalfWidth == 0) return false;
+            float x = a.X-b.X, z = a.Z-b.Z;
+            float c = Abs(a.C*b.C + a.S*b.S), s = Abs(a.C*b.S - a.S*b.C);
+            return Abs(x*a.C - z*a.S) < a.HalfWidth + b.HalfWidth*c + b.HalfLength*s + gap
+                && Abs(x*a.S + z*a.C) < a.HalfLength + b.HalfLength*c + b.HalfWidth*s + gap
+                && Abs(x*b.C - z*b.S) < b.HalfWidth + a.HalfWidth*c + a.HalfLength*s + gap
+                && Abs(x*b.S + z*b.C) < b.HalfLength + a.HalfLength*c + a.HalfWidth*s + gap;
+        }
+
+        bool RailTraffic(in DriveObstacle box, float gap)
+        {
+            foreach (var b in tram)
+                if (Overlap(in box, in b, gap)) return true;
+            return false;
+        }
+
+        bool Hidden(in DriveObstacle gt, in DriveObstacle box)
+        {
+            float dx = box.X-gt.X, dz = box.Z-gt.Z, d = Sqrt(dx*dx + dz*dz);
+            if (d > 800) return true;  // Beyond the 780 m far clip plus camera arm.
+            if (d < 125) return false;
+            // Test the two sides and middle of the chase camera's orbit.
+            // A single open ray to either end of the car keeps it in place.
+            float x = dz/d, z = -dx/d;
+            for (int i = -8; i <= 8; i += 8)
+            for (int j = -3; j <= 3; j += 3)
+                if (walls.Fraction(gt.X + x*i, gt.Z + z*i, box.X + x*j, box.Z + z*j) > .97f)
+                    return false;
+            return true;
+        }
+
+        void ParkOffstage(int i)
+        {
+            var d = drivers[i];
+            d.Speed = d.BrakeHold = d.Steer = 0;
+            d.Signal = 0;
+            d.Retry = 2f + .63f*i;
+            Boxes[i] = default;
+        }
+
+        // Called on travel or recovery only. Clearing one slot leaves the
+        // other vehicles in place and preserves the shared array reference.
+        public void MakeRoom(DriveModel car)
+        {
+            var gt = Player(car);
+            for (int i = 0; i < Count; ++i)
+                if (Overlap(in gt, Boxes[i], .4f)) ParkOffstage(i);
+        }
+
+        public void Step(DriveModel car, float seconds)
+        {
+            if (!(seconds > 0) || float.IsInfinity(seconds)) return;
+            ticks += Math.Min(.25, seconds) * Rate;
+            int count = (int)(ticks + .00001);
+            ticks -= count;
+            var gt = Player(car);
+            for (int i = 0; i < Count; ++i)
+            {
+                var d = drivers[i];
+                for (int k = 0; k < count; ++k)
+                {
+                    if (Boxes[i].HalfWidth == 0 || d.Station >= d.End)
+                        Terminal(i, d, in gt);
+                    else Advance(i, d, in gt, car.Speed);
+                }
+            }
+        }
+
+        void Terminal(int i, Driver d, in DriveObstacle gt)
+        {
+            d.Retry -= Dt;
+            if (d.Retry > 0) return;
+            d.Retry = .8f;
+            if (Boxes[i].HalfWidth > 0)
+            {
+                if (Hidden(in gt, Boxes[i])) ParkOffstage(i);
+                return;
+            }
+            var origin = d.Pose(0);
+            if (!Hidden(in gt, in origin) || RailTraffic(in origin, .8f)) return;
+            d.Station = 0;
+            d.Retry = 0;
+            Boxes[i] = d.Place();
+        }
+
+        void Advance(int i, Driver d, in DriveObstacle gt, float playerSpeed)
+        {
+            float s = (float)d.Station;
+            int index = Math.Min(d.End-1, (int)s);
+            float v = d.Speed, gap = d.End - s;
+            float limit = d.Lane[index].Limit + (s-index)*(d.Lane[index+1].Limit-d.Lane[index].Limit);
+            float horizon = v*v / (2*Brake) + 15;
+            DriveObstacle current = Boxes[i];
+            float dx = gt.X-current.X, dz = gt.Z-current.Z;
+            float front = dx*current.S + dz*current.C;
+            float range = horizon + 8 + Abs(playerSpeed);
+            bool nearby = dx*dx + dz*dz < range*range;
+            bool rails = tram.Length > 0 && Abs(tram[0].X-current.X) < horizon + 14
+                                         && Abs(tram[0].Z-current.Z) < horizon + 14;
+            if (rails || (nearby && front > -1))
+            {
+                for (float ahead = 0; ahead < Min(gap, horizon); ahead += .75f)
+                {
+                    var probe = d.Pose(s + ahead);
+                    bool blocked = rails && RailTraffic(in probe, .42f);
+                    if (nearby && front > -1)
+                    {
+                        blocked |= Overlap(in probe, in gt, .48f);
+                        if (!blocked && Abs(playerSpeed) > .5f)
+                        {
+                            // Anticipate a moving cut-in, but never brake
+                            // because a faster GT is following from behind.
+                            float travel = playerSpeed * Min(1, (ahead+2)/Max(4, v));
+                            var predicted = new DriveObstacle(gt.X + travel*gt.S, gt.Z + travel*gt.C,
+                                gt.HalfWidth, gt.HalfLength, Atan2(gt.S, gt.C) * (180/PI));
+                            blocked = Overlap(in probe, in predicted, .33f);
+                        }
+                    }
+                    if (!blocked) continue;
+                    gap = d.KeepClear(Max(0, ahead - 2.5f));
+                    break;
+                }
+            }
+            float target = Min(limit, Sqrt(2*Brake*Max(0, gap)));
+            float next = Min(v + Pull*Dt, Max(target, v - Brake*Dt));
+            double advance = .5 * (next+v) * Dt;
+            if (d.End - d.Station - advance < .004) advance = d.End - d.Station;
+            var body = d.Pose((float)(d.Station + advance));
+            if ((nearby && Overlap(in body, in gt, 0)) || (rails && RailTraffic(in body, 0)))
+            {
+                d.Speed = 0;
+                d.BrakeHold = .4f;
+                return;
+            }
+            d.Station += advance;
+            d.Travel += advance;
+            d.Speed = d.Station < d.End ? next : 0;
+            d.BrakeHold = target < v-.004f || target <= .05f ? .35f : Max(0, d.BrakeHold-Dt);
+            Boxes[i] = d.Place();
+        }
+    }
+}

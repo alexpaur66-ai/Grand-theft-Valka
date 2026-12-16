@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading;
 using PragueDrive;
 
-static class Program
+static partial class Program
 {
     static void Check(bool ok, string description)
     {
@@ -52,6 +52,7 @@ static class Program
         var synth = new DriveSynth(rate);
         var frame = Drive;
         frame.Horn = true;
+        frame.Car0 = Hear(3, 2, 10);
         var mono = new DriveSynth(rate);
         Read(synth, frame, rate / 4);
         Read(mono, frame, rate / 4, 1);
@@ -208,6 +209,7 @@ static class Program
         frame.Speed = 24.5f;
         frame.Throttle = frame.Slip = frame.Cobbles = 1;
         frame.Horn = frame.Braking = true;
+        Fleet(ref frame);
         float peak = 0, last = 0, step = 0;
         for (int i = 0; i < 250; i++)
         {
@@ -237,13 +239,19 @@ static class Program
         frame.Bump = .8f;
         frame.Slip = .6f;
         frame.Horn = true;
-        var large = Read(a, frame, size * 116);
+        Fleet(ref frame);
         var small = new float[size * 2];
-        for (int i = 0; i < large.Length; i += small.Length)
+        void CompareBlocks(DriveFrame test)
         {
-            b.Render(small, 2, frame);
-            for (int j = 0; j < small.Length; j++) Check(large[i+j] == small[j], "Block-dependent DSP");
+            var large = Read(a, test, size * 116);
+            for (int i = 0; i < large.Length; i += small.Length)
+            {
+                b.Render(small, 2, test);
+                for (int j = 0; j < small.Length; j++) Check(large[i+j] == small[j], "Block-dependent DSP");
+            }
         }
+        CompareBlocks(frame);
+        CompareBlocks(Drive); // All six cars suddenly disappear on a map jump.
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 80; i++) b.Render(small, 2, frame);
         Check(GC.GetAllocatedBytesForCurrentThread() == before, "Audio thread allocations");
@@ -345,6 +353,7 @@ static class Program
     {
         Handoff();
         Tram();
+        Passing();
         FourTires();
         Headroom();
         Continuity();
@@ -354,5 +363,6 @@ static class Program
         var drive = PlayDrive();
         Console.WriteLine($"Synthesized the drive in {timer.Elapsed.TotalMilliseconds:0} ms");
         if (args.Length == 2 && args[0] == "--wav") Save(args[1], drive);
+        if (args.Length == 2 && args[0] == "--traffic-wav") Save(args[1], TrafficDemo());
     }
 }

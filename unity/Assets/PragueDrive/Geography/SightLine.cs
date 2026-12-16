@@ -58,7 +58,13 @@ namespace PragueDrive
                 if (!cells.TryGetValue((gx, gz), out var bins)) continue;
                 foreach (var b in bins) visible = Shorten(b, x, z, dx, dz, visible);
             }
-            foreach (var b in moving) visible = Shorten(b, x, z, dx, dz, visible);
+            foreach (var b in moving)
+            {
+                // Disabled traffic slots use a default rectangle. Its basis
+                // is zero, so testing it as a wall would block every ray.
+                if (b.HalfWidth <= 0 || b.HalfLength <= 0) continue;
+                visible = Shorten(b, x, z, dx, dz, visible);
+            }
             return visible;
         }
     }

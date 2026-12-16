@@ -182,9 +182,14 @@ namespace PragueDrive
                 Text(b + 96, row, 280, 30, Bindings[i + 1], 15, Cream);
             }
             Box(b, y + 431, 371, 1, Border);
-            Text(b, y + 445, 373, 29, $"{game.Trip / 1000f:0.00} km driven    ·    {game.SpeedFps:0} fps", 18, Cream, compact);
-            Text(b, y + 484, 373, 28, "3.2 km highlighted    ·    Approx. 88 m climb", 15, Steel);
-            Text(b, y + 510, 373, 26, "The gold line is optional. Explore freely.", 15, Steel);
+            var stats = game.FrameTimes;
+            string rate = game.SpeedFps > 0 ? $"    ·    {game.SpeedFps:0} fps" : "";
+            Text(b, y + 440, 373, 29, $"{game.Trip / 1000f:0.00} km driven" + rate, 18, Cream, compact);
+            if (stats.Count > 0)
+                Text(b, y + 466, 373, 23,
+                    $"Median {stats.MedianMs:0.0} ms   ·   P95 {stats.P95Ms:0.0} ms   ·   {stats.PercentOver33Ms:0.#}% over 33 ms", 15, Steel, compact);
+            Text(b, y + 490, 373, 26, "3.2 km highlighted    ·    Approx. 88 m climb", 15, Steel);
+            Text(b, y + 514, 373, 25, "The gold line is optional. Explore freely.", 15, Steel);
             Text(b, y + 546, 373, 25, Attribution + " via Protomaps", 14, Steel);
             if (Action(b, y + 582, 194, 38, "MAP CREDITS")) Application.OpenURL(Copyright);
             if (Action(b + 203, y + 582, 166, 38, "OPEN DATA")) Application.OpenURL(DataUrl);

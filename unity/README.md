@@ -35,7 +35,8 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 2. Drive one side of the GT onto the pavement at low speed. The suspension should tilt and settle. Reverse onto the street. A pole or building should stop the car.
 3. Follow the route uphill and back. Pay particular attention to tram clearance, the first turn, the climb, garage entrances, the Kroupova bend and the turnaround. Try the six starts and recover from a side road.
 4. Listen for cobblestones, gear changes, a passing tram and the horn. Open the map, confirm the sound and motion pause, resume, then try muting. Check the sound after a focus change.
-5. Compare the opening and driving views to the art references. Record GPU, resolution, measured frame times and Console errors for each problem. Keep local logs and machine identifiers out of GitHub.
+5. Check for passing cars on Radlická and Kroupova. Watch a car approach a blocked road, stop and pull away. Test the camera and X recovery near another vehicle.
+6. Compare the opening and driving views to the art references. Press M after driving for a few seconds. The pause screen shows recent fps and the last 600 driving frames at most. P95 means 95% of these frames were that fast or faster. The window resets on travel and recovery. It stays in memory. Keep personal logs and machine identifiers out of GitHub.
 
 ## What the pictures show
 
@@ -51,6 +52,8 @@ The [street line](Tools/Smichov/data/SOURCES.md) is 3,199 m long and the [estima
 
 The [survey](Tools/Survey/NOTES.md) distinguishes confirmed roof geometry from estimated appearance. Facades, shop signs, people, trees, furniture placement, parked vehicles, lane widths and local curb heights include artistic choices. The 1,265 m tram service follows mapped track. The schedule and line number are fictional. Pedestrians use local paths. When the GT teleports into a crowd or leaves no escape, a pedestrian can disappear until there is room.
 
+Six cars follow separate paths on 2.47 km of mapped streets. They signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
+
 The route, mapped content and derived databases are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [Notices](Notices/CREDITS.txt) for all data sources and fonts.
 
 ## Working on the game
@@ -62,6 +65,7 @@ The route, mapped content and derived databases are © [OpenStreetMap contributo
 | Road geometry, inlays, signs and collision boxes | [Street tools](Tools/Smichov/README.md) |
 | Landmarks, skyline and neighbourhood | [Architecture](Tools/Architecture/README.md), [houses](Tools/Smichov/Houses.md) |
 | Residents, tram and parked cars | [Crowd](Tools/Crowd/README.md), [tram](Tools/Tram/README.md), [fleet](Tools/Fleet/README.md) |
+| Moving cars | [Lanes and encounters](Tools/Traffic/README.md), [models and lights](Tools/MotorPool/README.md) |
 | Shader inputs and reflections | [Material guide](Tools/Editor/Reflections.md) |
 
 Run these checks from the repository root with Python 3.12 and .NET 8. Each C# check is a self-contained console program. The automated checks exercise the data and simulation. Run the checklist above to cover Unity itself.
@@ -70,9 +74,9 @@ Run these checks from the repository root with Python 3.12 and .NET 8. Each C# c
 python3 unity/Tools/metadata.py
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
-for suite in Packs Driving Route Tram Crowd Sound; do
+for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```
 
-For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.
+For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. Use `-- --traffic-wav /path/to/passes.wav` to hear separate vehicle passes. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.

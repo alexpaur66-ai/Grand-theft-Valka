@@ -80,7 +80,8 @@ namespace PragueDrive
             silence = null;
         }
 
-        internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram, Transform listener)
+        internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram,
+                                  Transform listener, StreetTraffic traffic = null)
         {
             var stream = playback;
             if (stream == null) return;
@@ -88,6 +89,20 @@ namespace PragueDrive
             Vector3 at = listener.position, right = listener.right;
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
                           tram.Speed, tram.Bell, tram.Braking);
+            if (traffic != null && car != null)
+            {
+                var ears = new TrafficListener(at.x, at.z, right.x, right.z, car.Yaw, car.Speed);
+                PassingCar Hear(int i) => i >= traffic.Count ? default :
+                    ears.Hear(traffic.Boxes[i], traffic.Model(i), traffic.Speed(i), traffic.Braking(i));
+
+                // Stable lane identities, even while a car is offstage.
+                frame.Car0 = Hear(0);
+                frame.Car1 = Hear(1);
+                frame.Car2 = Hear(2);
+                frame.Car3 = Hear(3);
+                frame.Car4 = Hear(4);
+                frame.Car5 = Hear(5);
+            }
             if (Cobbles >= 0 || Paving >= 0 || Grass >= 0 || Gravel >= 0)
             {
                 frame.Cobbles = Cobbles;

@@ -38,6 +38,8 @@ python3 unity/Tools/Smichov/details.py
 python3 unity/Tools/Smichov/lightmap.py
 python3 unity/Tools/Smichov/atlas.py
 python3 unity/Tools/Crowd/routes.py
+python3 unity/Tools/Traffic/bake.py
+python3 unity/Tools/MotorPool/check.py
 python3 unity/Tools/metadata.py --write
 ```
 

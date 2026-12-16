@@ -8,6 +8,8 @@ namespace PragueDrive
         public float Speed, Rpm, Throttle, Slip, Bump, Impact, Volume, Roll;
         public float Cobbles, Paving, Grass, Gravel;
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
+        // Copy values into the mailbox. The traffic boxes change in place.
+        public PassingCar Car0, Car1, Car2, Car3, Car4, Car5;
         public int Gear, Tap;
         public bool Braking, Horn, Cockpit, Paused;
 
@@ -96,7 +98,7 @@ namespace PragueDrive
 
     // No Unity references or allocations on the audio thread. Time constants,
     // transients and delay lengths use real seconds at the current device rate.
-    internal sealed class DriveSynth
+    internal sealed partial class DriveSynth
     {
         const float Tau = (float)(Math.PI * 2);
         readonly DriveWaves bank = new DriveWaves();
@@ -172,7 +174,11 @@ namespace PragueDrive
                 wasHorn = false;
                 hornHold = 0;
             }
-            else Begin(target);
+            else
+            {
+                Begin(in target);
+                Listen(in target);
+            }
 
             float level = muted ? 0 : target.Volume * MathF.Sqrt(target.Volume);
             for (int i = 0; i < data.Length; i += channels)
@@ -182,6 +188,7 @@ namespace PragueDrive
                 if (gate == 0)
                 {
                     horn = 0;
+                    SilenceTraffic();
                     Array.Clear(data, i, data.Length - i);
                     return;
                 }
@@ -199,7 +206,7 @@ namespace PragueDrive
             }
         }
 
-        void Begin(DriveFrame frame)
+        void Begin(in DriveFrame frame)
         {
             if (first)
             {
@@ -315,6 +322,8 @@ namespace PragueDrive
             float passing = Tram(in f);
             l += passing * (1 - tramPan);
             r += passing * (1 + tramPan);
+            for (int i = 0; i < audible; i++)
+                passingCars[active[i]].Mix(this, ref l, ref r);
 
             // Unequal short reflections preserve a solid mono centre. A
             // low-pass in the feedback path damps the long stone-wall tail.

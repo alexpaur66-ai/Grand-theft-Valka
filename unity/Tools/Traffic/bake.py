@@ -1,0 +1,150 @@
+"""Create six independent lanes from the district's street extract.
+© OpenStreetMap contributors, ODbL 1.0. See README.md for assumptions.
+"""
+from pathlib import Path
+import sys
+
+import numpy as np
+import shapely as sh
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / 'Smichov'))
+from geometry import RES, samples
+from surfaces import layer, make_layers
+
+OUTPUT = HERE.parents[1] / 'Assets/PragueDrive/Resources/Traffic'
+ROADS = layer('roads')['features']
+
+
+def chain(number, start=0, end=None, right=0):
+    """Sample a named road feature, optionally in reverse on a two-way road."""
+    feature = ROADS[abs(number)]
+    if (feature['bridge'] or feature['tunnel'] or feature['detail'] == 'pedestrian'
+            or feature['kind'] not in ('major_road', 'minor_road')
+            or number < 0 and feature['oneway']):
+        raise ValueError(f'Unsupported street {number}')
+    line = sh.LineString(feature['xz'])
+    if number < 0:
+        line = sh.reverse(line)
+    end = end if end is not None else line.length
+    s = np.linspace(start, end, int((end-start)*2+1))
+    p = sh.get_coordinates(sh.line_interpolate_point(line, s))
+    tangent = np.gradient(p, axis=0)
+    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+    if not np.isscalar(right):
+        right = np.interp(s, *np.array(right).T)[:, None]
+    return p + tangent[:, ::-1]*[1,-1]*right
+
+
+def fit(*parts, radius=10.8, bends=()):
+    """Round joins, open up tight turns, then sample the driven line every metre."""
+    line = sh.LineString(np.vstack(parts))
+    x = sh.get_coordinates(sh.line_interpolate_point(line, np.arange(0, line.length, .25)))
+    pad = int(radius*12)
+    g = np.exp(-.5*(np.arange(-pad, pad+1)/4/radius)**2)
+    g /= g.sum()
+    y = np.column_stack([np.convolve(np.pad(v, pad, mode='edge'), g, 'valid') for v in x.T])
+    if bends:
+        tangent = np.gradient(y, axis=0)
+        tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(y, axis=0), axis=1))]
+        offset = sum(delta*np.exp(-.5*((s-centre)/width)**2) for centre, delta, width in bends)
+        y += tangent[:, ::-1]*[1, -1]*offset[:, None]
+    lane = sh.LineString(y)
+    return sh.get_coordinates(sh.line_interpolate_point(lane, np.arange(int(lane.length)+1)))
+
+
+def lanes():
+    # The northbound carriageway narrows at the parked cars before the
+    # Ostrovského turn. Leave the tram corridor before it pinches again.
+    yield 'Radlická', 1, 88, 11.6, [(697, 1), (812, -1)], fit(
+        chain(25, 10, right=1.65), chain(605, right=1.65),
+        chain(442, end=289, right=[(0,1.72), (171,1.72), (202,.4), (219,-.52),
+                                  (253,-.52), (272,1.2), (289,1.1)]),
+        chain(912, right=[(0,.4), (20,1.58), (75,1.58), (92,1.15)]),
+        chain(577, end=26.5, right=1.15), chain(-39, end=79, right=1.4),
+        bends=[(694.5,-3.15,7.5), (806,1.25,6)])
+
+    # Turn west on the motor road before the Anděl tram and pedestrian area.
+    yield 'Radlická north junction', 0, 32, 9.3, [(111, 1)], fit(
+        chain(675, start=147, end=265, right=.98),
+        chain(3, start=7.5, end=152, right=.97), bends=[(108,-2.8,7)])
+
+    # Ease towards the shoulder at the visibility gates. Stop short of the
+    # steep cross slope at the southern end of the mapped dual carriageway.
+    yield 'Dobříšská south', 3, 119, 13.2, [(474, 1)], fit(
+        chain(0, start=11, end=508, right=[(0,2.37), (39,1.56), (471,1.56), (507,2.37)]))
+    yield 'Dobříšská north', 2, 40, 12.7, [(447, 1)], fit(
+        chain(1, start=48, end=518, right=[(49,2.37), (85,1.56), (476,1.56), (515,2.37)]))
+
+    # Pass the parked pair at the top of Kroupova. Stay off adjacent
+    # Pod Závěrkou, where the approximate terrain has excessive crossfall.
+    yield 'Kroupova', 4, 44, 6.55, [], fit(
+        chain(106, start=12, end=169, right=[(0,-1.15), (31,-1.15), (55,.65), (111,.7), (150,.55)]),
+        radius=3.5)
+    yield 'Kováků', 0, 60, 7.25, [(189, 1)], fit(
+        chain(-295, start=12, right=1.15), chain(-178, start=86, end=139, right=1.18),
+        radius=11.5, bends=[(186.5,-2.3,7.2)])
+
+
+def clearance(name, points, asphalt, track, route, peers):
+    lane = sh.LineString(points)
+    for peer in peers:
+        if lane.distance(peer) < 6:
+            raise ValueError(f'Conflicting traffic paths near {name}')
+    peers.append(lane)
+    # Check a larger body than any actual traffic model, including the swing
+    # of its overhangs. Ground.bytes and placed obstacles are checked in C#.
+    s = np.arange(0, len(points)-1, .25)
+    i = s.astype(int)
+    p = points[i] + (s-i)[:, None]*(points[i+1]-points[i])
+    t = np.gradient(p, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    right = t[:, ::-1]*[1, -1]
+    boxes = sh.polygons(np.stack([p + a*1.04*right + b*2.26*t
+                                 for a, b in [(-1,-1), (-1,1), (1,1), (1,-1)]], axis=1))
+    if not np.all(sh.contains(asphalt, boxes)):
+        raise ValueError(f'{name} leaves the carriageway')
+    gap = sh.distance(boxes, track).min()
+    road = sh.distance(boxes, route).min()
+    if gap < 1.78 or road < 1.85:
+        raise ValueError(f'{name} encroaches on tram or player clearance')
+    print(f'{name}: {len(points)-1} m, nearest GT line {road:.2f} m, nearest tram line {gap:.2f} m')
+
+
+def schedule(path, cruise, turns, zebra):
+    s = np.arange(len(path))
+    heading = np.unwrap(np.arctan2(*np.gradient(path, axis=0).T))
+    curvature = np.abs(np.convolve(np.gradient(heading), np.ones(5)/5, 'same'))
+    speed = np.minimum(cruise, np.sqrt(1.85 / np.maximum(.001, curvature)))
+    crosses = sh.dwithin(sh.points(path), zebra, 3.25)
+    speed[crosses] = np.minimum(speed[crosses], 5.4)
+    # Work back from each corner or crossing to start braking in advance.
+    for i in range(len(speed)-2, -1, -1):
+        speed[i] = min(speed[i], np.sqrt(speed[i+1]**2 + 2*2.1))
+    signal = np.zeros_like(s)
+    for corner, turn in turns:
+        signal[(s >= corner-26) & (s < corner+7)] = turn
+    return speed, signal, crosses.astype(int)
+
+
+def main():
+    asphalt = make_layers()['asphalt']
+    sh.prepare(asphalt)
+    track = sh.LineString(np.loadtxt(RES.parent/'Transit/Track.csv', delimiter=',', skiprows=1)[:, :2])
+    route = sh.LineString(samples()[:, [1,3]])
+    zebra = sh.MultiLineString([r['xz'] for r in ROADS if r['detail'] == 'crossing'])
+    peers = []
+    rows = ['x,z,limit,signal,crossing']
+    for name, model, start, speed, turns, points in lanes():
+        clearance(name, points, asphalt, track, route, peers)
+        limit, signal, crosses = schedule(points, speed, turns, zebra)
+        rows.append(f'@{name},{model},{start}')
+        rows.extend(f'{x:.4f},{z:.4f},{v:.3f},{turn},{cross}' for (x,z),v,turn,cross
+                    in zip(points, limit, signal, crosses))
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    (OUTPUT/'Lanes.csv').write_bytes(('\n'.join(rows)+'\n').encode('utf8'))
+
+
+if __name__ == '__main__':
+    main()

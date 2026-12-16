@@ -1,0 +1,37 @@
+# Passing cars in Smíchov
+
+Six independent drives add light traffic on side streets and the divided roads near the GT route. Cars steer through bends, signal at selected turns, slow at crossings and wait for the player. Their visibility depends on where the GT is and when it passes.
+
+| First street | Model | Length | Path |
+| --- | --- | ---: | --- |
+| Radlická | Saloon | 884 m | North towards Anděl, east on Ostrovského, north on Stroupežnického |
+| Radlická at Kartouzská | Hatchback | 249 m | South, then west along the motor road on Plzeňská |
+| Dobříšská | Crossover | 488 m | South on the west carriageway |
+| Dobříšská | Estate | 461 m | North on the east carriageway |
+| Kroupova | Delivery van | 153 m | Past the parked pair towards K Závěrce |
+| Kováků | Hatchback | 233 m | North, turning east towards the Ostrovského junction |
+
+The pedestrian part of Plzeňská stays clear. The GT remains free to leave the route and cross these lanes. A car at the end of its path waits while the player can see it. An arrival or departure needs at least 125 m of separation and nine blocked sight lines across the chase camera and car, or more than 800 m of separation. The GT's camera has a 780 m far plane. This is a horizontal visibility estimate based on long wall segments. In Unity, check around corners and slopes where road and roof heights differ.
+
+## Rebuild and verify
+
+Use Python 3 with NumPy and Shapely 2.1 or later. Build from the existing district and tram resources in the repository root.
+
+```sh
+python3 unity/Tools/Traffic/bake.py
+dotnet run --project unity/Checks/Traffic -c Release
+dotnet run --project unity/Checks/Route -c Release
+dotnet run --project unity/Checks/Packs -c Release
+```
+
+The baker takes street centrelines, offsets them into the appropriate carriageways and smooths the joins. Each lane starts with an `@name,modelIndex,initialMetre` row. Each subsequent metre records east, north, speed limit in m/s, indicator direction and a crossing flag. The six paths stay apart by construction. The runtime can therefore reserve space for the GT and tram without managing vehicle queues at shared junctions.
+
+The .NET traffic check exercises both directions of approach, recovery, a physical impact, waiting before a blocked zebra, terminal visibility, tyre contact, six starts and obstacle clearance. It uses the same controller and loaded PG01 triangles as the game. Run it again whenever changing roads, parking, curbs or terrain. Ground which passes the asphalt test can still have implausible slopes. Pod Závěrkou was excluded and the southern ends of both Dobříšská routes were shortened after measuring excessive crossfall.
+
+## Runtime contract
+
+`StreetVehicles` creates a `StreetTraffic` controller from the text of `Traffic/Lanes`, the loaded district and the tram's obstacle array. Register `StreetVehicles.Boxes` once with the GT and chase camera. Call `Step` before each GT step and `MakeRoom` after a recovery. Both refresh the same buffer, tram first. Call `TrafficView.Sync` with the simulation clock for wheel placement and lights. A disabled vehicle has zero half-width and half-length. Its model index stays fixed.
+
+## Sources and limits
+
+[The street and crossing data](../Smichov/data/ROADS.md) and [Lanes.csv](../../Assets/PragueDrive/Resources/Traffic/Lanes.csv) are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Protomaps, available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep this credit and access to the derived data with distributed builds. See the [terrain notes](../Smichov/data/ELEVATION.md) for elevation sources. The lane positions, speeds, parking behavior and routes are game design choices. This small traffic system does not model real signal timings, traffic volumes, road permissions or pedestrian behavior.

@@ -69,6 +69,7 @@ namespace PragueDrive.Editor
             CheckData("Smichov/Route.csv");
             CheckData("Smichov/Ground.bytes");
             CheckData("Transit/Track.csv");
+            CheckData("Traffic/Lanes.csv");
             CheckData("Crowd/Promenades.csv");
             Require<Texture2D>(Art + "Shaders/Reflections.jpg");
             Require<Texture2D>(Art + "Shaders/StreetMask.png");

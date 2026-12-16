@@ -236,10 +236,12 @@ sealed partial class RouteCheck
     {
         var car = Spawn(1f);
         var tram = new StreetTram(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Track.csv")));
-        car.SetMovingObstacles(tram.Boxes);
+        var vehicles = new StreetVehicles(tram, district, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Lanes.csv")));
+        car.SetMovingObstacles(vehicles.Boxes);
+        vehicles.MakeRoom(car);
         // Stagger traffic phases so every run meets the service at a different place.
         int ahead = digital ? 135 : hz;
-        for (int i = 0; i < ahead * 4; ++i) tram.Step(car, .25f);
+        for (int i = 0; i < ahead * 4; ++i) vehicles.Step(car, .25f);
         float worst = 0, worstS = 0, maxHeightError = 0, highSpeed = 0, previous = 0;
         int n = 0;
         float maxBump = 0;
@@ -296,7 +298,7 @@ sealed partial class RouteCheck
                 steer = steerKey;
             }
             if (trace != null) WritePose(trace, car, reverse, n, s, gas, brake, steer, handbrake);
-            tram.Step(car, 1f / hz);
+            vehicles.Step(car, 1f / hz);
             car.Step(1f / hz, gas, brake, steer, handbrake);
         }
         string input = digital ? "keys" : "analog";
