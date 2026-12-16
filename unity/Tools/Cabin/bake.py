@@ -288,6 +288,57 @@ def mirror(frame, width, height):
     frame.separate('rearGlass').grid('chrome', 'd6e2ef', pts, normals, uv)
 
 
+def wipers(car):
+    # The radial templates point along +Y. The clocked spindle and the
+    # spring carrier use separate tangents to follow the screen's crown.
+    for side, anchor in [('L', (-107, 850, 919)), ('R', (540, 831, 905))]:
+        socket = car.at(anchor, x=-52.93)
+        socket.disc('ebonite', RUBBER, (0, 0, 2), 14, 8, 18)
+        socket.disc('alloy', '7b7771', (0, 0, 7), 11.6, 3.2, 8)
+        socket.disc('ebonite', BLACK, (0, 0, 11), 9, 6, 14)
+        arm = car.separate('spindle'+side)
+        arm.disc('ebonite', '25282a', (0, 0, 17), 10.5, 12, 14)
+        arm.disc('ebonite', '9c9890', (0, 0, 23), 6.4, 3, 6)
+        arm.disc('ebonite', '303336', (0, 0, 25), 3.5, 2, 10)
+        # Pressed box at the pivot, hinge pin, narrow enamelled spring.
+        arm.box('ebonite', '303337', (0, 34, 17), (15, 64, 10), 3)
+        arm.box('ebonite', '1d2022', (0, 80, 16), (11, 42, 8), 2)
+        arm.at((0, 56, 17), y=90).disc('ebonite', '818182', (0, 0, 0), 3.7, 17, 10)
+        arm.box('ebonite', '343638', (0, 214, 17), (7, 241, 5), 1.2)
+        arm.box('ebonite', '6e6e69', (3, 215, 15), (1, 237, 1))
+        arm.box('ebonite', '1e2123', (0, 333, 17), (11, 28, 8), 2)
+
+        blade = car.separate('blade'+side)
+        # A continuous tapered rubber lip, bowed toward the pane at both ends.
+        y = np.linspace(-230, 230, 17)
+        crown = -2.3*(y/230)**2
+        for sign in SIDES:
+            lip = blade.at(y=0 if sign == 1 else 180)
+            z = crown[:, None] + [0, 4, 5, 8]
+            x = np.broadcast_to([.65, 1.7, 3, 3], z.shape)
+            pts = np.stack((x, np.broadcast_to(y[:, None], z.shape), z*sign), axis=-1)
+            lip.grid('ebonite', '16191c', pts, np.broadcast_to([1, 0, 0], pts.shape))
+        z = np.broadcast_to(crown[:, None], (len(y), 2))
+        for height, width, tint, face in [(0, .66, RUBBER, -1), (8, 3, '4b4d50', 1)]:
+            p = np.stack((np.broadcast_to([-width, width], z.shape),
+                          np.broadcast_to(y[:, None], z.shape), z+height), axis=-1)
+            blade.grid('ebonite', tint, p, np.broadcast_to([0, 0, face], p.shape))
+
+        # Stamped bridge, two rocking yokes and four little ferrules.
+        for sign in SIDES:
+            half = blade.at(z=0 if sign == 1 else 180)
+            for x in (-2.4, 2.4):
+                half.pipe('ebonite', '383b3c', [(x, 0, 16), (x, 22, 16), (x, 115, 11)], 1.45, 5)
+                half.pipe('ebonite', '303337', [(x, 33, 7.7), (x, 105, 11.4), (x, 128, 11),
+                                                 (x, 201, 6.3)], 1.35, 5)
+            half.at((0, 115, 11), y=90).disc('ebonite', '90908b', (0, 0, 0), 2.6, 9, 8)
+            for station in (33, 201):
+                half.box('ebonite', '212326', (0, station, 7), (8.5, 12, 5))
+            half.box('ebonite', '1c1e20', (0, 228, 2.5), (7, 5, 8))
+        blade.box('ebonite', '292c2f', (0, 0, 12), (9, 17, 10), 2)
+        blade.at((0, 0, 16), y=90).disc('ebonite', '8c8d88', (0, 0, 0), 3.2, 13, 8)
+
+
 def windows(car):
     # From the original curved coupe, with the headlining and gaskets built
     # for the inside. Inset pillars keep intersections visible while turning.
@@ -297,15 +348,7 @@ def windows(car):
     car.pipe('ebonite', '48464a', [(-658, 1264, 352), (658, 1264, 352)], 7)
     car.box('ebonite', BLACK, (0, 748, 959), (1552, 147, 166), 18)
     car.box('ebonite', RUBBER, (0, 827, 997), (1501, 21, 44), 7)
-    # Parked wiper arms and their sprung carriers.
-    for x in [-119, 547]:
-        car.box('ebonite', BLACK, (x, 843, 995), (40, 20, 31), 8)
-        car.pipe('ebonite', RUBBER, [(x, 843, 995), (x-43, 852, 993), (x-298, 858, 997)], 5)
-        car.pipe('alloy', STEEL, [(x-41, 856, 993), (x-298, 862, 997)], 1.4)
-        for s in SIDES:
-            car.pipe('ebonite', BLACK, [(x-298, 856, 998), (x-298+s*52, 859, 1000),
-                                        (x-298+s*147, 845, 1000)], 3)
-        car.box('ebonite', RUBBER, (x-298, 844, 1001), (445, 9, 13), 4)
+    wipers(car)
     for s in SIDES:
         delta = (s*149, -507, 591)
         origin = (s*636, 1300, 314)

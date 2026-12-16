@@ -665,6 +665,7 @@ namespace PragueDrive
             DriveTime += dt;
             rain = ShowerField.Ramp(rain, Raining, dt);
             Car.Wetness = rain;
+            gt.SetRain(rain, DriveTime);
             Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             vehicles.Step(Car, dt, walk.Body);
