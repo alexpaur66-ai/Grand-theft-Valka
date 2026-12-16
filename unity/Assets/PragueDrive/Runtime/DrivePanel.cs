@@ -313,8 +313,14 @@ namespace PragueDrive
                     Box(left + 14, 83, 219 * Mathf.Clamp01(radio.Elapsed / radio.Duration), 2, Mint);
             }
             string hint = game.Notice;
-            if (FreeDriveMap.EdgeDistance(game.PlayerX, game.PlayerZ) < 42) hint = "Edge of the district     /     X    Return to the road";
-            else if (!game.OnFoot && hint.Length == 0)
+            float edge = FreeDriveMap.EdgeDistance(game.PlayerX, game.PlayerZ);
+            if (game.OnFoot)
+            {
+                if (hint.Length == 0 && edge < FreeDriveMap.DrivingRecoveryInset)
+                    hint = "District edge    /    Turn back or press X to recover";
+            }
+            else if (edge < 42) hint = "Edge of the district     /     X    Return to the road";
+            else if (hint.Length == 0)
             {
                 if (game.Manoeuvring)
                     hint = "Shift    /    W   15 km/h forward     ·     S   8 km/h reverse";

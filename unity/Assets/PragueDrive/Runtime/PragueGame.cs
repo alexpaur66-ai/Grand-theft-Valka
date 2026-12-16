@@ -627,7 +627,7 @@ namespace PragueDrive
             }
             trafficView.Sync(DriveTime);
             crowd.Step(Car, dt, walk.Body);
-            if (FreeDriveMap.EdgeDistance(PlayerX, PlayerZ) < 10)
+            if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {
                 Recover();
                 Show("District edge   /   Returned to " + Street.Name);

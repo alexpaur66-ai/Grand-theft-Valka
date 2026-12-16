@@ -22,7 +22,13 @@ namespace PragueDrive
         // World extent of the generated atlas in metres. The car can go well
         // beyond the highlighted streets. Recover before running out of terrain.
         public const float West = -432, East = 336, North = 192, South = -2160;
+        internal const float DrivingRecoveryInset = 10;
         public static float EdgeDistance(float x, float z) => Min(Min(x - West, East - x), Min(z - South, North - z));
+
+        // WalkModel stops on foot before the boundary. Recover only if the
+        // player is past it or the position is invalid.
+        internal static bool NeedsRecovery(float x, float z, bool onFoot) =>
+            !(EdgeDistance(x, z) >= (onFoot ? 0 : DrivingRecoveryInset));
 
         readonly Place[] points;
         public float Length => points[points.Length - 1].Station;
@@ -50,7 +56,8 @@ namespace PragueDrive
                     throw new InvalidDataException("Missing street or coordinate.");
                 float s = Number(cells[0]), x = Number(cells[1]), z = Number(cells[3]);
                 Number(cells[2]);
-                if (EdgeDistance(x, z) < 10) throw new InvalidDataException("Street outside the playable district.");
+                if (EdgeDistance(x, z) < DrivingRecoveryInset)
+                    throw new InvalidDataException("Street outside the playable district.");
                 if (rows.Count == 0)
                 {
                     if (s != 0) throw new InvalidDataException("Expected zero at Anděl.");
@@ -128,6 +135,7 @@ namespace PragueDrive
 
         public Place Recover(float x, float z, float yaw)
         {
+            if (!float.IsFinite(x) || !float.IsFinite(z)) return Starts[0];
             Place p = Closest(x, z);
             bool downhill = Cos((yaw - p.Yaw) * (PI / 180)) < 0;
             if (p.Station < 6) downhill = false;

@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using PragueDrive;
 using static System.MathF;
 
@@ -345,6 +343,8 @@ static class PedestrianAccess
             else if (surface.Height != walk.GroundY) problem = $"ground {walk.GroundY:F3} m but surface {surface.Height:F3} m";
             else if (Blocked(now, Walker, car)) problem = "overlapped static geometry or the parked GT";
             else if (edge < 2) problem = $"{edge:F2} m from the district edge";
+            else if (FreeDriveMap.NeedsRecovery(now.X, now.Y, onFoot: true) || !Ground.Contains(now.X, now.Y))
+                problem = "triggered automatic recovery on foot";
             else if (!walk.Active || gt.X != parkedX || gt.Z != parkedZ || gt.Yaw != parkedYaw)
                 problem = "the parked GT moved or walking ended";
             if (problem != null)
@@ -537,7 +537,6 @@ static class PedestrianAccess
     // outer limit, press against it for two seconds, then return and get in.
     static void Edges()
     {
-        float recover = RuntimeRecoveryDistance(), held = 0;
         foreach (var side in new[] { "west", "east", "north", "south" })
         {
             string label = $"Edge {side}";
@@ -562,6 +561,7 @@ static class PedestrianAccess
                 float yaw = Atan2(outward.Y, -outward.X) * 180 / PI;
                 if (Blocked(at, 3f, default)) continue;
                 var gt = Park(at.X, at.Y, yaw);
+                float parkedYaw = gt.Yaw;
                 var walk = new WalkModel(Ground);
                 if (!walk.TryExit(gt)) continue;
                 ++tried;
@@ -588,9 +588,13 @@ static class PedestrianAccess
                     minEdge = Min(minEdge, FreeDriveMap.EdgeDistance(now.X, now.Y));
                     if (Vector2.Distance(now, prev) > WalkSpeed * Dt * 1.02f + 1e-4f) problem ??= "jumped at the edge";
                     if (Blocked(now, Walker, car)) problem ??= "overlapped geometry at the edge";
+                    if (FreeDriveMap.NeedsRecovery(now.X, now.Y, onFoot: true) || !Ground.Contains(now.X, now.Y))
+                        problem ??= "triggered automatic recovery on foot";
+                    if (!walk.Active || gt.X != at.X || gt.Z != at.Y || gt.Yaw != parkedYaw || gt.BodySpeed > 0)
+                        problem ??= "the parked GT moved or walking ended";
                     prev = now;
                 }
-                if (!Check(problem == null && minEdge >= 2,
+                if (!Check(problem == null && minEdge >= 2 && minEdge < 2.05f,
                         $"{label}: {problem ?? $"reached {minEdge:F2} m from the boundary"} at ({prev.X:F1}, {prev.Y:F1})"))
                     break;
                 var back = new List<Vector2>(plan.Points);
@@ -604,22 +608,8 @@ static class PedestrianAccess
                                   $"held {minEdge:F2} m from the boundary after {trace.Metres:F1} m, " +
                                   $"returned and re-entered" +
                                   (tried > 1 ? $"; {tried - 1} earlier site(s) unsuitable" : ""));
-                held = Max(held, minEdge);
             }
             Check(done, $"{label}: no usable site found after {tried} exits; last: {last}");
         }
-        if (recover > held)
-            Observations.Add($"Edges: WalkModel holds a pedestrian {held:F2} m from the boundary, but PragueGame " +
-                             $"recovers the player below {recover:F0} m. In play a walker heading out is returned " +
-                             "to the route before WalkModel's 2 m limit applies.");
-    }
-
-    // Read the runtime threshold from the source so the note stays current.
-    static float RuntimeRecoveryDistance()
-    {
-        string file = Data("PragueGame.cs");
-        if (!File.Exists(file)) return 0;
-        var m = Regex.Match(File.ReadAllText(file), @"EdgeDistance\(PlayerX,\s*PlayerZ\)\s*<\s*([0-9.]+)");
-        return m.Success ? float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
     }
 }
