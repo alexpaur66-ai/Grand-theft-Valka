@@ -1,0 +1,257 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+
+namespace PragueDrive
+{
+    /// <summary>The same north-up atlas serves the local map and the district overview.</summary>
+    sealed class DrivePanel
+    {
+        static readonly Color Ink = new Color32(13, 24, 31, 244);
+        static readonly Color Dim = new Color32(9, 19, 27, 202);
+        static readonly Color Slate = new Color32(35, 51, 61, 248);
+        static readonly Color Border = new Color32(91, 115, 125, 160);
+        static readonly Color Cream = new Color32(255, 249, 232, 255);
+        static readonly Color Steel = new Color32(173, 195, 200, 255);
+        static readonly Color Gold = new Color32(255, 175, 71, 255);
+        static readonly Color Mint = new Color32(116, 235, 202, 255);
+        static readonly Color Hot = new Color32(251, 102, 64, 255);
+        const float AreaW = FreeDriveMap.East - FreeDriveMap.West;
+        const float AreaH = FreeDriveMap.North - FreeDriveMap.South;
+        const string Attribution = "© OpenStreetMap contributors";
+        const string Copyright = "https://www.openstreetmap.org/copyright";
+        const string DataUrl = "https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools";
+        static readonly string[] Gears = { "R", "1", "2", "3", "4" };
+        static readonly string[] Locations = {
+            "Plzeňská  /  tram stop", "The avenue", "Below the climb",
+            "First residential bend", "Dívčí hrady", "Start downhill"
+        };
+        static readonly string[] Bindings = {
+            "W    S", "Accelerate, brake or hold to reverse",
+            "A    D", "Steer left or right",
+            "SPACE", "Handbrake",
+            "C    B", "Switch view or hold to look back",
+            "MOUSE", "Drag to orbit, scroll to zoom",
+            "Q    E    H", "Left signal, right signal or hazards",
+            "G    L", "Horn or headlamps",
+            "X    R", "Return to the road or restart at Anděl",
+            "TAB    V", "Hide instruments or mute",
+            "F", "Toggle cinematic lens",
+            "P    M    ESC", "Open or close the map"
+        };
+
+        readonly Font regular = Resources.Load<Font>("Hud/Barlow-Medium");
+        readonly Font compact = Resources.Load<Font>("Hud/BarlowCondensed-SemiBold");
+        readonly Font display = Resources.Load<Font>("Hud/BarlowCondensed-BoldItalic");
+        readonly GUIStyle type = new GUIStyle { clipping = TextClipping.Clip, richText = false };
+        Texture2D map, pointer;
+        float width, height;
+        string readout;
+        int lastSpeed = -1;
+
+        public void LoadMap()
+        {
+            map = Resources.Load<Texture2D>("Hud/District");
+            pointer = Resources.Load<Texture2D>("Hud/Pointer");
+            if (!map || !pointer || !regular || !compact || !display)
+                throw new InvalidOperationException("Missing a district map, pointer or dashboard font.");
+        }
+
+        static void Box(float x, float y, float w, float h, Color color, float radius = 0)
+        {
+            if (Event.current.type != EventType.Repaint || w <= 0 || h <= 0) return;
+            GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture,
+                ScaleMode.StretchToFill, true, 0, color, 0, radius);
+        }
+
+        void Text(float x, float y, float w, float h, string value, int size, Color color,
+                  Font font = null, TextAnchor align = TextAnchor.MiddleLeft)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            type.font = font ? font : regular;
+            type.fontSize = size;
+            type.alignment = align;
+            type.normal.textColor = color;
+            GUI.Label(new Rect(x, y, w, h), value, type);
+        }
+
+        bool Action(float x, float y, float w, float h, string caption, bool primary = false)
+        {
+            var rect = new Rect(x, y, w, h);
+            bool hover = rect.Contains(Event.current.mousePosition);
+            Box(x, y, w, h, primary ? (hover ? Cream : Gold) : (hover ? Border : Slate), 5);
+            Text(x, y, w, h, caption, 18, primary ? Ink : Cream, compact, TextAnchor.MiddleCenter);
+            return GUI.Button(rect, GUIContent.none, GUIStyle.none);
+        }
+
+        void Loading(PragueGame game)
+        {
+            Box(0, 0, width, height, new Color32(12, 23, 31, 255));
+            float x = width / 2 - 250, y = height / 2 - 92;
+            Text(x, y, 500, 28, "SMÍCHOV     /     PRAHA  5", 18, Gold, compact);
+            Text(x, y + 23, 500, 87, "PRAGUE DRIVE", 70, Cream, display);
+            bool error = game.State == PragueGame.Mode.Error;
+            Box(x, y + 124, 500, 4, Slate);
+            Box(x, y + 124, error ? 500 : 500f * game.Progress / PragueGame.Steps, 4, error ? Hot : Mint);
+            type.wordWrap = true;
+            Text(x, y + 143, 500, 90, game.Status, 16, error ? Hot : Steel, regular, TextAnchor.UpperLeft);
+            type.wordWrap = false;
+            if (error && Action(x, y + 241, 115, 40, "EXIT")) game.Quit();
+        }
+
+        void Opening(PragueGame game)
+        {
+            float x = 49, y = height - 330;
+            Box(x, y, 350, 272, Ink, 9);
+            Box(x + 25, y + 27, 30, 4, Gold);
+            Text(x + 65, y + 15, 240, 27, "PRAHA  5      /      FREE DRIVE", 16, Gold, compact);
+            Text(x + 22, y + 40, 312, 76, "PRAGUE DRIVE", 56, Cream, display);
+            Text(x + 26, y + 114, 304, 29, "Anděl to Pod Děvínem", 23, Cream, regular);
+            Text(x + 26, y + 147, 304, 24, "1974 Vltava GT     ·     Smíchov", 16, Steel);
+            Box(x + 26, y + 187, 298, 1, Border);
+            if (Action(x + 26, y + 204, 178, 46, "ENTER     DRIVE", true)) game.Drive();
+            if (Action(x + 214, y + 204, 110, 46, "M    MAP")) game.ToggleMap();
+            Box(x, height - 44, 350, 28, Dim, 4);
+            Text(x + 11, height - 44, 328, 28, Attribution + "    ·    ODbL", 13, Cream);
+        }
+
+        void DrawAtlas(PragueGame game, Rect area, bool full)
+        {
+            var car = game.Car;
+            float w = full ? AreaW : 186, h = full ? AreaH : w * area.height / area.width;
+            float x = Mathf.Clamp(car.X - w / 2, FreeDriveMap.West, FreeDriveMap.East - w);
+            float z = Mathf.Clamp(car.Z - h / 2, FreeDriveMap.South, FreeDriveMap.North - h);
+            Rect sample = new Rect((x - FreeDriveMap.West) / AreaW, (z - FreeDriveMap.South) / AreaH, w / AreaW, h / AreaH);
+            GUI.DrawTextureWithTexCoords(area, map, sample, false);
+            Vector2 ScreenPoint(float east, float north) => new Vector2(
+                area.x + (east - x) / w * area.width, area.yMax - (north - z) / h * area.height);
+            if (full)
+            {
+                for (int i = 0; i < game.Map.Starts.Count; ++i)
+                {
+                    var p = game.Map.Starts[i];
+                    var a = ScreenPoint(p.X, p.Z);
+                    float side = i % 2 == 0 ? -29 : 29;
+                    Box(a.x + Mathf.Min(side, 0), a.y - 1, 29, 2, Gold);
+                    Box(a.x + side - 11, a.y - 11, 22, 22, Gold, 11);
+                    Text(a.x + side - 11, a.y - 12, 22, 23, (i + 1).ToString(), 17, Ink, compact, TextAnchor.MiddleCenter);
+                }
+            }
+            Vector2 pos = ScreenPoint(car.X, car.Z);
+            Matrix4x4 original = GUI.matrix;
+            GUIUtility.RotateAroundPivot(car.Yaw, pos);
+            float radius = full ? 12 : 15;
+            GUI.DrawTexture(new Rect(pos.x - radius, pos.y - radius, radius * 2, radius * 2), pointer);
+            GUI.matrix = original;
+            Box(area.xMax - 29, area.y + 8, 21, 21, Ink, 10);
+            Text(area.xMax - 29, area.y + 7, 21, 21, "N", 13, Cream, compact, TextAnchor.MiddleCenter);
+        }
+
+        void Pause(PragueGame game)
+        {
+            Box(0, 0, width, height, Dim);
+            float x = width / 2 - 543, y = height / 2 - 324;
+            Box(x, y, 1086, 648, Ink, 12);
+            Text(x + 35, y + 27, 308, 30, "FREE DRIVE    /    SIX STARTS", 16, Gold, compact);
+            Text(x + 33, y + 52, 307, 63, "SMÍCHOV", 52, Cream, display);
+            for (int i = 0; i < game.Map.Starts.Count; ++i)
+            {
+                float top = y + 132 + i * 63;
+                Rect button = new Rect(x + 35, top, 308, 57);
+                bool hover = button.Contains(Event.current.mousePosition);
+                Box(button.x, button.y, button.width, button.height, hover ? Border : Slate, 5);
+                Text(x + 46, top, 35, 56, (i + 1).ToString(), 29, Gold, display, TextAnchor.MiddleCenter);
+                Text(x + 95, top + 2, 224, 28, PragueGame.Destinations[i], 22, Cream, compact);
+                Text(x + 95, top + 29, 224, 21, Locations[i], 14, Steel);
+                if (GUI.Button(button, GUIContent.none, GUIStyle.none)) game.Travel(i);
+            }
+            if (Action(x + 35, y + 528, 164, 48, "ENTER    DRIVE", true)) game.Drive();
+            if (Action(x + 207, y + 528, 136, 48, "X   RECOVER")) game.Recover();
+            if (Action(x + 35, y + 586, 164, 38, game.Muted ? "V   SOUND OFF" : "V   SOUND ON")) game.ToggleSound();
+            if (Action(x + 207, y + 586, 136, 38, "EXIT GAME")) game.Quit();
+
+            float mapLeft = x + 395;
+            DrawAtlas(game, new Rect(mapLeft, y + 24, 600 * AreaW / AreaH, 600), true);
+            Box(x + 638, y + 32, 1, 586, Border);
+            float b = x + 677;
+            Text(b, y + 30, 378, 32, "DRIVING THE GT", 21, Mint, compact);
+            for (int i = 0; i < Bindings.Length; i += 2)
+            {
+                float row = y + 73 + i * 16;
+                Text(b, row, 95, 30, Bindings[i], 16, Gold, compact);
+                Text(b + 96, row, 280, 30, Bindings[i + 1], 15, Cream);
+            }
+            Box(b, y + 431, 371, 1, Border);
+            Text(b, y + 445, 373, 29, $"{game.Trip / 1000f:0.00} km driven    ·    {game.SpeedFps:0} fps", 18, Cream, compact);
+            Text(b, y + 484, 373, 28, "3.2 km highlighted    ·    Approx. 88 m climb", 15, Steel);
+            Text(b, y + 510, 373, 26, "The gold line is optional. Explore freely.", 15, Steel);
+            Text(b, y + 546, 373, 25, Attribution + " via Protomaps", 14, Steel);
+            if (Action(b, y + 582, 194, 38, "MAP CREDITS")) Application.OpenURL(Copyright);
+            if (Action(b + 203, y + 582, 166, 38, "OPEN DATA")) Application.OpenURL(DataUrl);
+        }
+
+        void Instruments(PragueGame game)
+        {
+            if (game.HideHud) return;
+            var car = game.Car;
+            float left = 28, top = height - 211;
+            Box(left, top, 215, 183, Ink, 6);
+            DrawAtlas(game, new Rect(left + 5, top + 5, 205, 122), false);
+            string street = game.Street.Gap < 14 ? game.Street.Name : "Smíchov";
+            Text(left + 11, top + 126, 200, 32, street, 23, Cream, compact);
+            Text(left + 11, top + 157, 202, 20, Attribution, 12, Steel);
+            float x = width - 228, y = height - 159;
+            Box(x, y, 200, 131, Ink, 6);
+            int speed = Mathf.RoundToInt(car.Kph);
+            if (speed != lastSpeed)
+            {
+                lastSpeed = speed;
+                readout = speed.ToString(CultureInfo.InvariantCulture);
+            }
+            Text(x + 11, y + 5, 92, 76, readout, 60, Cream, display, TextAnchor.MiddleRight);
+            Text(x + 111, y + 39, 43, 28, "KM/H", 16, Steel, compact);
+            Box(x + 155, y + 22, 32, 43, Slate, 4);
+            Text(x + 155, y + 20, 32, 44, Gears[Mathf.Max(0, car.Gear)], 27, Gold, compact, TextAnchor.MiddleCenter);
+            for (int i = 0; i < 22; i++)
+            {
+                bool active = car.Rpm > (i + .5f) * 300;
+                Box(x + 13 + i * 8, y + 83, 6, 9, active ? (i < 18 ? Mint : Hot) : Slate);
+            }
+            Text(x + 13, y + 98, 118, 25, car.Braking ? "BRAKE" : "VLTAVA  GT", 15, car.Braking ? Hot : Steel, compact);
+            Text(x + 102, y + 96, 85, 28, game.Lights ? "LIGHTS" : "", 14, Mint, compact, TextAnchor.MiddleRight);
+            if (game.LeftBlink) Text(x + 5, y - 37, 76, 31, "<  LEFT", 22, Mint, compact);
+            if (game.RightBlink) Text(x + 126, y - 37, 74, 31, "RIGHT  >", 22, Mint, compact);
+            string hint = game.Notice;
+            if (FreeDriveMap.EdgeDistance(car.X, car.Z) < 42) hint = "Edge of the district     /     X    Return to the road";
+            else if (hint.Length == 0 && game.DriveTime < 10)
+                hint = "W  S   Drive / brake       A  D   Steer       C   Camera       M   Map";
+            if (hint.Length != 0)
+            {
+                Box(width / 2 - 245, height - 69, 490, 40, Dim, 6);
+                Text(width / 2 - 245, height - 70, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);
+            }
+        }
+
+        public void Draw(PragueGame game)
+        {
+            Matrix4x4 previous = GUI.matrix;
+            float scale = Mathf.Min(Screen.width / 1220f, Screen.height / 730f);
+            if (scale <= 0) return;
+            width = Screen.width / scale;
+            height = Screen.height / scale;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+            try
+            {
+                switch (game.State)
+                {
+                    case PragueGame.Mode.Loading:
+                    case PragueGame.Mode.Error: Loading(game); break;
+                    case PragueGame.Mode.Ready: Opening(game); break;
+                    case PragueGame.Mode.Driving: Instruments(game); break;
+                    case PragueGame.Mode.Map: Pause(game); break;
+                }
+            }
+            finally { GUI.matrix = previous; }
+        }
+    }
+}

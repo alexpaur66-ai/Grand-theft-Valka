@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Numerics;
+using static System.MathF;
+
+namespace PragueDrive
+{
+    // XZ only. This simulation observes the GT but never adds obstacles or
+    // applies forces to it. The car can still mount a kerb anywhere.
+    internal sealed class StreetLife
+    {
+        internal readonly Resident[] Residents;
+        internal readonly DistrictGround Ground;
+        internal float Clock { get; private set; }
+
+        internal StreetLife(string csv, DistrictGround ground)
+        {
+            Ground = ground;
+            var rows = new List<Resident>();
+            using var input = new StringReader(csv);
+            input.ReadLine();
+            string line;
+            while ((line = input.ReadLine()) != null)
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                string[] fields = line.Split(',');
+                if (fields.Length != 12) throw new InvalidDataException("Invalid pavement route.");
+                float F(int i) => float.Parse(fields[i], CultureInfo.InvariantCulture);
+                rows.Add(new Resident((int)F(0), (int)F(1), F(2), F(3), F(4), F(5),
+                    new Vector2(F(6), F(7)), new Vector2(F(8), F(9)), F(10), F(11)));
+            }
+            Residents = rows.ToArray();
+        }
+
+        internal void Reset(DriveModel car)
+        {
+            Clock = 0;
+            foreach (var resident in Residents) resident.Reset();
+            Step(car, 0);
+        }
+
+        internal void Step(DriveModel car, float dt)
+            => Step(new Vehicle(car.X, car.Z, car.Yaw, car.Speed), dt);
+
+        internal void Step(Vehicle car, float dt)
+        {
+            dt = Math.Clamp(dt, 0, .25f);
+            Clock += dt;
+            foreach (var resident in Residents)
+                resident.Step(this, car, dt);
+        }
+
+        internal readonly struct Vehicle
+        {
+            internal readonly Vector2 Position, Forward, Right;
+            internal readonly float Speed;
+
+            internal Vehicle(float x, float z, float degrees, float speed)
+            {
+                Position = new Vector2(x, z);
+                float angle = degrees * (PI/180);
+                Forward = new Vector2(Sin(angle), Cos(angle));
+                Right = new Vector2(Forward.Y, -Forward.X);
+                Speed = speed;
+            }
+
+            internal bool Approaching(Vector2 at)
+            {
+                Vector2 delta = at - Position;
+                float along = Vector2.Dot(Forward, delta);
+                return Abs(Vector2.Dot(Right, delta)) < DriveModel.HalfWidth + .94f &&
+                    along > -DriveModel.HalfLength - 1.4f + Min(0, Speed * 1.48f) &&
+                    along < DriveModel.HalfLength + 1.4f + Max(0, Speed * 1.48f);
+            }
+
+            internal bool Overlap(Vector2 at, float margin)
+            {
+                Vector2 delta = at - Position;
+                return Abs(Vector2.Dot(Right, delta)) < DriveModel.HalfWidth + margin &&
+                    Abs(Vector2.Dot(Forward, delta)) < DriveModel.HalfLength + margin;
+            }
+        }
+
+        internal sealed class Resident
+        {
+            internal readonly int Style, Role;
+            internal readonly float Size, Build, Pace, Phase;
+            internal readonly Vector2 Start, End;
+            readonly Vector2 direction;
+            readonly float length, initial, heading;
+            float distance, sign, pause, caution, reconsider;
+            Vector2 home, refuge;
+            bool obscured;
+
+            internal Vector2 Position { get; private set; }
+            internal float Facing { get; private set; }
+            internal float Walk { get; private set; }
+            internal float Beat { get; private set; }
+            internal float DistanceSquared { get; private set; }
+            internal bool Yielding { get; private set; }
+            internal bool Visible => !obscured && DistanceSquared <= 120*120;
+            internal int Conversation => Yielding ? 0 : Role == 2 ? -1 : Role == 3 ? 1 : 0;
+            internal bool Tote => Style == 1 || Style == 5 || Style == 9;
+
+            internal Resident(int style, int role, float size, float build, float speed, float start,
+                Vector2 a, Vector2 b, float degrees, float phase)
+            {
+                Style = style;
+                Role = role;
+                Size = size;
+                Build = build;
+                Pace = speed;
+                Phase = phase;
+                Start = a;
+                End = b;
+                length = Vector2.Distance(a, b);
+                direction = length > 0 ? (b-a) / length : Vector2.Zero;
+                heading = role == 0 ? Atan2(direction.X, direction.Y) : degrees * PI / 180;
+                initial = length * start;
+                if (style < 0 || style >= 12 || role < 0 || role > 3 ||
+                    !(size > .8f && size < 1.2f && build > .75f && build < 1.25f) ||
+                    !(start >= 0 && start <= 1 && phase >= 0 && phase <= 1) ||
+                    (role == 0 && !(length > 1 && speed > 0 && speed <= 2)))
+                    throw new InvalidDataException("Invalid resident.");
+            }
+
+            internal void Reset()
+            {
+                sign = 1;
+                pause = caution = reconsider = 0;
+                distance = initial;
+                home = Position = refuge = Start + direction*distance;
+                Facing = heading;
+                Beat = Phase;
+                Walk = Role == 0 ? 1 : 0;
+                Yielding = obscured = false;
+            }
+
+            static float Turn(float from, float to, float amount)
+            {
+                float delta = to - from;
+                return from + Math.Clamp(Atan2(Sin(delta), Cos(delta)), -amount, amount);
+            }
+
+            void Promenade(float dt)
+            {
+                if (Role != 0) return;
+                if (pause > 0)
+                {
+                    pause = Max(0, pause - dt);
+                    if (pause < 1.25f)
+                        Facing = Turn(Facing, heading + (sign < 0 ? PI : 0), 3.28f*dt);
+                    return;
+                }
+                float remaining = sign > 0 ? length-distance : distance;
+                float move = dt * Pace * Min(1, Sqrt(Max(.018f, remaining*1.7f)));
+                distance += sign * Min(move, remaining);
+                home = Position = Start + direction*distance;
+                if (remaining <= move)
+                {
+                    sign = -sign;
+                    pause = 1.68f + Phase*2.83f;
+                }
+            }
+
+            // Recheck only when a driver is on course for this person. Test
+            // the entire proposed retreat, not just its endpoint. Rotated
+            // rectangles are the same kiosks, trunks and walls used by the GT.
+            bool Clear(StreetLife street, Vector2 destination)
+            {
+                Vector2 leg = destination - home;
+                int n = (int)Ceiling(leg.Length()/.21f);
+                for (int i = 1; i <= n; i++)
+                {
+                    Vector2 p = home + leg * (i/(float)n);
+                    if (street.Ground.Sample(p.X, p.Y).Kind != DriveSurfaceKind.Sidewalk) return false;
+                    foreach (var other in street.Residents)
+                        if (other != this && (Vector2.DistanceSquared(p, other.Position) < .83f ||
+                            Vector2.DistanceSquared(p, other.refuge) < .83f)) return false;
+                }
+                foreach (var box in street.Ground.Obstacles)
+                {
+                    Vector2 d = home - new Vector2(box.X, box.Z);
+                    float reach = box.HalfWidth + box.HalfLength + 5;
+                    if (d.LengthSquared() > reach*reach) continue;
+                    for (int i = 1; i <= n; i++)
+                    {
+                        Vector2 p = d + leg * (i/(float)n);
+                        if (Abs(p.X*box.C-p.Y*box.S) < box.HalfWidth+.55f &&
+                            Abs(p.X*box.S+p.Y*box.C) < box.HalfLength+.55f) return false;
+                    }
+                }
+                return true;
+            }
+
+            Vector2 ChooseRefuge(StreetLife street, Vehicle car)
+            {
+                float offset = Vector2.Dot(home - car.Position, car.Right);
+                Vector2 away = car.Right * (offset >= 0 ? 1 : -1);
+                for (int side = 0; side < 2; side++)
+                {
+                    float travel = 2.22f + (side == 0 ? -Abs(offset) : Abs(offset));
+                    Vector2 across = home + away * (side == 0 ? travel : -travel);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        int along = i%2 == 0 ? i/2 : -(i+1)/2;
+                        Vector2 at = across + car.Forward * (.73f*along);
+                        if (Clear(street, at)) return at;
+                    }
+                }
+                // A narrow pavement may have no side exit. Wait clear along
+                // the footway when the car is still several metres away.
+                Vector2 retreat = car.Forward * (Vector2.Dot(home-car.Position, car.Forward) >= 0 ? 1 : -1);
+                Vector2 fallback = home + retreat*2.68f;
+                return Clear(street, fallback) ? fallback : home;
+            }
+
+            void GiveWay(StreetLife street, Vehicle car, float dt)
+            {
+                bool danger = car.Approaching(home);
+                if (danger)
+                {
+                    caution = .79f + .45f*Phase;
+                    if (!Yielding || (reconsider <= 0 && car.Approaching(refuge) && Position == home))
+                    {
+                        refuge = ChooseRefuge(street, car);
+                        reconsider = .8f;
+                    }
+                    Yielding = true;
+                }
+                else caution = Max(0, caution-dt);
+                reconsider -= dt;
+                Vector2 target = caution > 0 ? refuge : home;
+                Vector2 travel = target - Position;
+                float distanceLeft = travel.Length();
+                if (distanceLeft > .0001f)
+                {
+                    float aim = Atan2(travel.X, travel.Y);
+                    Facing = Turn(Facing, aim, dt*6.3f);
+                    float step = dt * (caution > 0 ? 2.4f : 1.26f);
+                    Position = step >= distanceLeft ? target : Position + travel*(step/distanceLeft);
+                }
+                else if (caution > 0)
+                    Facing = Turn(Facing, Atan2(car.Position.X-Position.X, car.Position.Y-Position.Y), dt*3.7f);
+                else
+                {
+                    Position = refuge = home;
+                    float resume = heading + (sign < 0 ? PI : 0);
+                    Facing = Turn(Facing, resume, dt*4.5f);
+                    if (Cos(Facing-resume) > .998f) Yielding = false;
+                }
+            }
+
+            internal void Step(StreetLife street, Vehicle car, float dt)
+            {
+                DistanceSquared = Vector2.DistanceSquared(car.Position, Position);
+                if (DistanceSquared > 135*135 && !Yielding) return;
+                Vector2 previous = Position;
+                if (Yielding || (DistanceSquared < 46*46 && car.Approaching(home)))
+                    GiveWay(street, car, dt);
+                else
+                {
+                    Promenade(dt);
+                    refuge = home;
+                }
+                // If the driver teleports or corners someone against a wall,
+                // suppress the model until clear. There is no impact sequence.
+                obscured = car.Overlap(Position, obscured ? .88f : .45f);
+                if (dt <= 0) return;
+                float travelled = Vector2.Distance(previous, Position);
+                float intent = Min(1, travelled / (dt*Max(1.06f, Pace)));
+                Walk += Math.Clamp(intent-Walk, -4.4f*dt, 4.4f*dt);
+                Beat += travelled / (1.37f*Size);
+                Beat -= Floor(Beat);
+            }
+        }
+    }
+}

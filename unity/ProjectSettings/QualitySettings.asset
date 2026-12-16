@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!47 &1
+QualitySettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 5
+  m_CurrentQuality: 0
+  m_QualitySettings:
+  - serializedVersion: 5
+    name: Prague Desktop
+    pixelLightCount: 4
+    shadows: 2
+    shadowResolution: 2
+    shadowProjection: 1
+    shadowCascades: 2
+    shadowDistance: 90
+    shadowNearPlaneOffset: 3
+    shadowCascade2Split: 0.28
+    shadowCascade4Split: {x: 0.067, y: 0.2, z: 0.467}
+    skinWeights: 4
+    globalTextureMipmapLimit: 0
+    anisotropicTextures: 2
+    antiAliasing: 4
+    realtimeReflectionProbes: 1
+    billboardsFaceCameraPosition: 1
+    vSyncCount: 1
+    realtimeGICPUUsage: 25
+    lodBias: 1
+    meshLodThreshold: 1
+    maximumLODLevel: 0
+    streamingMipmapsMemoryBudget: 512
+    streamingMipmapsRenderersPerFrame: 512
+    streamingMipmapsMaxLevelReduction: 2
+    streamingMipmapsMaxFileIORequests: 1024
+    particleRaycastBudget: 256
+    asyncUploadTimeSlice: 2
+    asyncUploadBufferSize: 16
+    asyncUploadPersistentBuffer: 1
+    resolutionScalingFixedDPIFactor: 1
+    customRenderPipeline: {fileID: 11400000, guid: 7e9ae7e3b3ca0d6c3c4f553d7c3eb79b, type: 2}
+    excludedTargetPlatforms: []
+  m_TextureMipmapLimitGroupNames: []
+  m_PerPlatformDefaultQuality:
+    Standalone: 0

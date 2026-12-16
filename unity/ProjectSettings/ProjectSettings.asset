@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 28
+  productGUID: 3aedbbba9cd2d44bd773e65651a64370
+  companyName: Valka
+  productName: Prague Drive
+  bundleVersion: 0.1.0
+  applicationIdentifier:
+    Standalone: com.valka.praguedrive
+  overrideDefaultApplicationIdentifier: 1
+  defaultScreenWidth: 1600
+  defaultScreenHeight: 900
+  m_ActiveColorSpace: 1
+  m_MTRendering: 1
+  activeInputHandler: 0
+  runInBackground: 0
+  submitAnalytics: 0
+  usePlayerLog: 1
+  dedicatedServerOptimizations: 0
+  forceSingleInstance: 0
+  useFlipModelSwapchain: 1
+  resizableWindow: 1
+  allowFullscreenSwitch: 1
+  fullscreenMode: 3
+  scriptingBackend:
+    Standalone: 0
+  useDeterministicCompilation: 1
+  scriptingRuntimeVersion: 1
+  apiCompatibilityLevelPerPlatform: {}

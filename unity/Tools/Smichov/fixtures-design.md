@@ -1,0 +1,39 @@
+# Street furniture in Smíchov
+
+At Anděl, look west from the tram junction for the red Plzeňská plate, the two stop flags and the small lanterns on the plaza. On Radlická the streetlights carry some of the tram suspension wires. The shelter on Křížová near 1.77 km has a timber bench and an original Smíchov poster. The first uphill bends have lower lamps. Watch for the Pod Děvínem plate at about 2.43 km.
+
+## What comes from the map
+
+The [street alignment](data/SOURCES.md), [track lines](data/ROADS.md), [buildings and furniture](data/SURROUNDINGS.md) are derived from **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)**, including the October 2026 [Protomaps](https://protomaps.com/) extract. The spatial extracts and the derived fixture locations in [fixture-collisions.json](data/fixture-collisions.json) are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep the attribution and access to the data with public builds. Ground heights follow the [smoothed radar terrain](data/ELEVATION.md).
+
+The generator starts with mapped points for benches, traffic signals, lights, metro entrances, stops, shelters, bins, post boxes, bike parking and parking entrances. It searches nearby for usable space. A symbol in a road can refer to an entire crossing. The visual pole can move several metres to reach the verge. The search prefers pavement on the original side and skips crowded sites. The positions shown in the game are design choices. Building fronts, slope and lane width are approximate.
+
+The nearest matching label within 50 m supplies the transit stop name. The reference is the [December 2016 Prague GTFS archive](https://github.com/scabodi/thesis/tree/dc0eec23a778821f9c2af440c0dc43a0c8ddd5b8/data/prague) by Rainer Kujala, Christoffer Weckström and Richard Darst, [CC0 1.0](https://github.com/scabodi/thesis/blob/dc0eec23a778821f9c2af440c0dc43a0c8ddd5b8/data/prague/license.txt). The flags on the tram platform at Anděl show trams. The E6 entrance inside Zlatý Anděl belongs to the architecture mesh. Two free-standing signs point out the other mapped entrances. Stop types, street plate placement, sign design and schedules are illustrative. No live service or traffic information is displayed.
+
+## What the game adds
+
+| Feature | Count | Design choices |
+| --- | ---: | --- |
+| Streetlights | 115 | 19 near mapped points and 96 additional lamps along the drive. Short plaza lanterns, 7.3 m road masts and 5.55 m hill masts have different housings. |
+| Tram suspension | 69 spans | Approximately 4.48 km of individual track lines, including both directions and branches. The contact wires sit about 5.55 m above the road. There are 142 drops, 108 separate masts and 30 attachments to lamps. Span positions and heights are estimates. |
+| Traffic signals | 30 | Static lights. The aspect follows alignment with the game route. No signal phases, right of way or traffic control are simulated. |
+| Street names | 14 | Original red enamel designs with the mapped Czech names. The plates stand on posts so they remain visible at estimated building setbacks. |
+| Transit | 18 | Five tram flags, eight bus flags, two exterior metro signs and three glazed shelters. |
+| Other furniture | 124 | 38 benches, 45 bollards, nine groups of bicycle stands, 18 bins, three post boxes, four parking signs and seven crossing signs. |
+
+All models and the poster were drawn procedurally for this project. The letters use rasterized [DejaVu Sans Condensed Bold](https://dejavu-fonts.github.io/License.html). No font files, photographs or transit agency assets are bundled.
+
+## Rebuild and check
+
+From this directory use Python 3, the same NumPy and Shapely versions as the street generator, Pillow and the DejaVu Sans Condensed Bold TrueType font. The package was checked with NumPy 2.3.5, Shapely 2.2.0 and Pillow 13.0.0. If the font cannot be located by name, pass `--font /path/to/DejaVuSansCondensed-Bold.ttf`. Generate the foliage collision file first for the complete tree exclusion test. The next step uses `street.py` to include the new solids in the driving surface data.
+
+```sh
+python3 fixtures.py --check
+python3 fixtures.py
+python3 street.py
+```
+
+- `Fixtures.bytes` is a PD01 mesh pack. The current build has 59 spatial and material batches and 122,186 triangles. Its single sRGB atlas is `FixtureSigns.png`. UV V starts at the bottom. The atlas pads each edge to reduce colour bleed.
+- Collision rows are `[x, z, halfWidth, halfLength, yawDegrees]` in metres. Facing north is 0° and east is 90°. Only solid objects take space. Shelter side walls, rear glass and seating are separate boxes so the front stays open. Overhead wires, sign faces and lamp arms have no separate ground collision.
+- The generator rejects inverted and degenerate triangles after float32 conversion. It checks all 436 boxes against the roadway, tree trunks, mapped crossings, nearby buildings and a 3.4 m buffer around the route. The closest box in this build is about 3.58 m from the line. This measures clearance to the reference polyline. Steering, suspended signs, kerb contact and the full car body still need a driving test.
+- The written mesh and sign atlas were also inspected in a separate WebGL test renderer. Check signs from both sides in Unity, look for gaps beneath feet on steep pavement, and drive the two tight bends in each direction. The WebGL check cannot establish Unity performance or final material appearance.

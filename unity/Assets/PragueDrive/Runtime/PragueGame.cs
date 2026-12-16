@@ -1,0 +1,385 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace PragueDrive
+{
+    /// <summary>Single local player. The district is generated entirely from versioned resources.</summary>
+    public sealed class PragueGame : MonoBehaviour
+    {
+        internal enum Mode { Loading, Ready, Driving, Map, Error }
+        internal Mode State { get; private set; }
+        internal DriveModel Car { get; } = new DriveModel();
+        internal FreeDriveMap Map { get; private set; }
+        internal FreeDriveMap.Place Street { get; private set; }
+        internal int Progress { get; private set; }
+        internal string Status { get; private set; }
+        internal bool LeftBlink { get; private set; }
+        internal bool RightBlink { get; private set; }
+        internal bool Lights { get; private set; } = true;
+        internal bool Muted { get; private set; }
+        internal bool HideHud { get; private set; }
+        internal float SpeedFps { get; private set; }
+        internal float Trip { get; private set; }
+        internal float DriveTime { get; private set; }
+        internal string Notice => messageLeft > 0 ? message : "";
+        internal const int Steps = 12;
+        internal static readonly string[] Destinations = {
+            "Anděl", "Radlická", "Křížová", "Na Konvářce", "Pod Děvínem", "K Závěrce"
+        };
+
+        Camera lens;
+        Material sky;
+        VolumeProfile film;
+        UniversalAdditionalCameraData cameraData;
+        MeshLibrary art;
+        DistrictGround ground;
+        GtView gt;
+        StreetTram tram;
+        StreetCrowd crowd;
+        DriveSound sound;
+        DriveCamera rig;
+        DrivePanel dashboard;
+        bool left, right, pausedFromTitle, lostFocus;
+        float pulse, messageLeft, fpsTime;
+        int fpsFrames;
+        string message;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (SceneManager.GetActiveScene().name == "Prague" && !FindFirstObjectByType<PragueGame>())
+                new GameObject("Prague Drive").AddComponent<PragueGame>();
+        }
+
+        GameObject Child(string label)
+        {
+            var obj = new GameObject(label);
+            obj.transform.SetParent(transform, false);
+            return obj;
+        }
+
+        void SetScene()
+        {
+            var mount = Child("Street camera");
+            mount.tag = "MainCamera";
+            lens = mount.AddComponent<Camera>();
+            lens.nearClipPlane = .08f;
+            lens.farClipPlane = 780;
+            lens.allowHDR = true;
+            lens.allowMSAA = true;
+            lens.clearFlags = CameraClearFlags.Skybox;
+            mount.AddComponent<AudioListener>();
+            cameraData = lens.GetUniversalAdditionalCameraData();
+            cameraData.renderPostProcessing = true;
+            cameraData.dithering = true;
+            // All effects are applied to the game camera, before instrument graphics.
+            var volume = Child("Late afternoon").AddComponent<Volume>();
+            film = ScriptableObject.CreateInstance<VolumeProfile>();
+            film.name = "Smíchov";
+            volume.isGlobal = true;
+            volume.sharedProfile = film;
+            var bloom = film.Add<Bloom>();
+            bloom.threshold.Override(.95f);
+            bloom.intensity.Override(.19f);
+            bloom.scatter.Override(.48f);
+            var vignette = film.Add<Vignette>();
+            vignette.intensity.Override(.17f);
+            vignette.smoothness.Override(.42f);
+            var grain = film.Add<FilmGrain>();
+            grain.intensity.Override(.075f);
+            grain.response.Override(.82f);
+
+            var sun = Child("Afternoon sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = .9f;
+            sun.color = new Color32(255, 223, 177, 255);
+            sun.intensity = 1.45f;
+            sun.transform.rotation = Quaternion.Euler(31, 55, 0);
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color32(177, 201, 223, 255);
+            RenderSettings.ambientEquatorColor = new Color32(184, 151, 124, 255);
+            RenderSettings.ambientGroundColor = new Color32(104, 83, 69, 255);
+            RenderSettings.ambientIntensity = 1;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color32(231, 199, 157, 255);
+            RenderSettings.fogDensity = .004f;
+            var shader = Resources.Load<Shader>("Shaders/PragueSky");
+            if (!shader) throw new InvalidOperationException("The Prague sky shader is missing.");
+            sky = new Material(shader);
+            RenderSettings.skybox = sky;
+        }
+
+        static TextAsset Data(string id) => Resources.Load<TextAsset>("Smichov/" + id)
+            ?? throw new InvalidOperationException("Missing Smíchov data file " + id);
+
+        IEnumerator Start()
+        {
+            dashboard = new DrivePanel();
+            Status = "Preparing the district";
+            yield return null;
+            while (Progress < Steps)
+            {
+                try
+                {
+                    switch (Progress)
+                    {
+                        case 0:
+                            SetScene();
+                            art = new MeshLibrary();
+                            Map = new FreeDriveMap(Data("Route").text);
+                            Status = "Following the terrain";
+                            break;
+                        case 1:
+                            ground = new DistrictGround(Data("Ground").bytes);
+                            Car.SetEnvironment(ground.Sample);
+                            Car.SetObstacles(ground.Obstacles);
+                            Status = "Laying the tram tracks";
+                            break;
+                        case 2:
+                            art.Load("Smichov/Street", transform);
+                            Status = "Opening the shops at Anděl";
+                            break;
+                        case 3:
+                            art.Load("Architecture/Andel", transform);
+                            Status = "Building the neighbourhood";
+                            break;
+                        case 4:
+                            art.Load("Smichov/Houses", transform);
+                            Status = "Extending the skyline";
+                            break;
+                        case 5:
+                            art.Load("Architecture/Distance", transform);
+                            Status = "Hanging the street signs";
+                            break;
+                        case 6:
+                            art.Load("Smichov/Fixtures", transform);
+                            Status = "Planting the hillside";
+                            break;
+                        case 7:
+                            art.Load("Smichov/Foliage", transform);
+                            Status = "Parking the cars";
+                            break;
+                        case 8:
+                            art.Load("Fleet/Parked", transform);
+                            tram = new StreetTram(art, transform, ground);
+                            Car.SetMovingObstacles(tram.Boxes);
+                            rig = new DriveCamera(lens, ground, tram.Boxes);
+                            Status = "Opening the tram stop";
+                            break;
+                        case 9:
+                            crowd = new StreetCrowd(art, transform, ground);
+                            Status = "Preparing the Vltava GT";
+                            break;
+                        case 10:
+                            gt = new GtView(art, transform);
+                            ResetTo(Map.Starts[0]);
+                            rig.Opening(Car);
+                            Status = "Anděl";
+                            break;
+                        case 11:
+                            dashboard.LoadMap();
+                            State = Mode.Ready;
+                            break;
+                    }
+                    Progress++;
+                }
+                catch (Exception error)
+                {
+                    State = Mode.Error;
+                    Status = error.Message;
+                    Debug.LogException(error);
+                }
+                if (State == Mode.Error) yield break;
+                yield return null;
+            }
+        }
+
+        void ResetTo(FreeDriveMap.Place p)
+        {
+            Car.Reset(p.X, p.Z, p.Yaw);
+            tram.MakeRoom(Car);
+            crowd.Reset(Car);
+            Street = Map.Closest(Car.X, Car.Z);
+            rig.Snap(Car);
+            left = right = LeftBlink = RightBlink = false;
+            pulse = 0;
+            gt.Place(Car, ground, Lights, false, false);
+        }
+
+        internal void Drive()
+        {
+            State = Mode.Driving;
+            if (sound == null)
+            {
+                sound = Child("Vltava GT stereo").AddComponent<DriveSound>();
+                rig.Snap(Car);
+            }
+            rig.Follow(Car, 0);
+            Mix();
+        }
+
+        internal void Travel(int destination)
+        {
+            ResetTo(Map.Starts[destination]);
+            Drive();
+            Show(Destinations[destination]);
+        }
+
+        internal void Recover()
+        {
+            ResetTo(Map.Recover(Car.X, Car.Z, Car.Yaw));
+            Drive();
+            Show("Back on " + Street.Name);
+        }
+
+        internal void ToggleMap()
+        {
+            if (State == Mode.Map)
+            {
+                if (pausedFromTitle) State = Mode.Ready;
+                else Drive();
+            }
+            else if (State == Mode.Driving || State == Mode.Ready)
+            {
+                pausedFromTitle = State == Mode.Ready;
+                State = Mode.Map;
+            }
+            Mix();
+        }
+
+        internal void ToggleSound()
+        {
+            Muted = !Muted;
+            Show(Muted ? "Sound off" : "Sound on");
+            Mix();
+        }
+
+        internal void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        void OnApplicationFocus(bool focus)
+        {
+            lostFocus = !focus;
+            if (!focus && State == Mode.Driving) ToggleMap();
+        }
+
+        void Show(string text)
+        {
+            message = text;
+            messageLeft = 2.45f;
+        }
+
+        void Mix()
+        {
+            if (!sound) return;
+            sound.Cockpit = rig.Hood;
+            sound.Volume = Muted ? 0 : .80f;
+            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), State != Mode.Driving, tram, lens.transform);
+        }
+
+        void Indicators(float dt)
+        {
+            if (Input.GetKeyDown(KeyCode.Q)) { left = !left; right = false; pulse = 0; }
+            if (Input.GetKeyDown(KeyCode.E)) { right = !right; left = false; pulse = 0; }
+            if (Input.GetKeyDown(KeyCode.H)) { left = right = !(left && right); pulse = 0; }
+            pulse = Mathf.Repeat(pulse + dt, .76f);
+            LeftBlink = left && pulse < .38f;
+            RightBlink = right && pulse < .38f;
+        }
+
+        void Update()
+        {
+            if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
+            if (Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.M))
+            {
+                ToggleMap();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.V)) ToggleSound();
+            if (Input.GetKeyDown(KeyCode.F))
+            {
+                cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
+                Show(cameraData.renderPostProcessing ? "Cinematic lens" : "Clear lens");
+            }
+            for (int i = 0; i < Destinations.Length; i++)
+            {
+                if (!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i))) continue;
+                Travel(i);
+                return;
+            }
+            bool go = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+            bool stop = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+            bool accept = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            if (State == Mode.Ready && (go || stop || accept)) Drive();
+            if (State == Mode.Map && accept) { Drive(); return; }
+            if (State == Mode.Map && Input.GetKeyDown(KeyCode.X)) { Recover(); return; }
+            if (State != Mode.Driving) return;
+            if (Input.GetKeyDown(KeyCode.X)) { Recover(); return; }
+            if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
+            if (Input.GetKeyDown(KeyCode.Tab)) HideHud = !HideHud;
+            if (Input.GetKeyDown(KeyCode.C)) { rig.Cycle(Car); Show(rig.Name); }
+            if (Input.GetKeyDown(KeyCode.L)) { Lights = !Lights; Show(Lights ? "Lights on" : "Lights off"); }
+
+            float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
+            fpsTime += Time.unscaledDeltaTime;
+            ++fpsFrames;
+            if (fpsTime >= .5f)
+            {
+                SpeedFps = fpsFrames / fpsTime;
+                fpsFrames = 0;
+                fpsTime = 0;
+            }
+            DriveTime += dt;
+            messageLeft -= dt;
+            Indicators(dt);
+            int steer = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
+                      - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
+            tram.Step(Car, dt);
+            Car.Step(dt, go ? 1 : 0, stop ? 1 : 0, steer, Input.GetKey(KeyCode.Space));
+            crowd.Step(Car, dt);
+            Trip += Mathf.Abs(Car.Speed) * dt;
+            if (FreeDriveMap.EdgeDistance(Car.X, Car.Z) < 10)
+            {
+                Recover();
+                Show("District edge   /   Returned to " + Street.Name);
+                return;
+            }
+            Street = Map.Closest(Car.X, Car.Z);
+            gt.Place(Car, ground, Lights, LeftBlink, RightBlink);
+            rig.Follow(Car, dt);
+            Mix();
+        }
+
+        void OnGUI() => dashboard?.Draw(this);
+
+        void OnDestroy()
+        {
+            crowd?.Dispose();
+            art?.Dispose();
+            if (film)
+            {
+                foreach (var component in film.components)
+                    if (component) Destroy(component);
+                Destroy(film);
+            }
+            if (sky)
+            {
+                if (RenderSettings.skybox == sky) RenderSettings.skybox = null;
+                Destroy(sky);
+            }
+        }
+    }
+}

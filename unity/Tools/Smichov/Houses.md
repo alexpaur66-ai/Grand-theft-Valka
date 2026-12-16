@@ -1,0 +1,44 @@
+# Smíchov houses and shopfronts
+
+At Anděl, look west from the tram stop for the Czech shop signs, hanging blades and striped shades. On Radlická the main façades have projecting stonework, iron balconies, flower boxes, cornices and dormers. The climb towards Pod Děvínem has smaller homes, detached garages, short driveways and pitched roofs.
+
+## Geography and art
+
+The [building outlines and heights](data/SURROUNDINGS.md) come from **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)** via [Protomaps](https://protomaps.com/), under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep attribution and access to the derived data with distributed builds. The [ground model](data/ELEVATION.md) combines a smoothed radar surface and the rise of the [road](data/SOURCES.md).
+
+Of 633 source footprints, 631 are in `Houses.bytes`. Two footprints and their upper sections belong to [Zlatý Anděl](../Architecture/plates.py). The house mesh retains all seven courtyard openings and uses 12 mapped building parts that rise above the main roof. Each is a total height above its base. Their heights are never added together.
+
+The source gives a height for 430 of the 631 houses. Some values may have been estimated from floor counts during tile production. The other 201 use estimates based on footprint area and use along the route. Ground varies across a footprint. The generator samples each perimeter every 2.5 m or closer, extends the walls down past the lowest sample and places the roof relative to the median. On 30 steep sites the base was raised enough for the roof to clear the uphill edge. This grading is an approximation.
+
+Shop types, colours, window layouts, roofs, driveways and gardens are illustrative unless independently recorded in the [façade survey](../Survey/facades.json). The original survey is empty. Generic shop signs imply no particular business at a real address. No photograph, private address, house number or proprietary shop logo is used. The lettering is rendered from the project's [Barlow Condensed](https://github.com/jpt/barlow) 700 font under the SIL Open Font License 1.1.
+
+## Runtime assets
+
+| Resource in `Assets/PragueDrive/Resources/Smichov` | Purpose |
+| --- | --- |
+| `Houses.bytes` | Static PD01 pack with 419,346 triangles across 117 geographical and material batches. The renderer reuses three materials. |
+| `FacadeBays.png` | 4096 × 4096 sRGB atlas of 96 window, glazed shop, sign, garage, doorway and office variants. Eight pixels of padding surround each bay. |
+| `FacadeLime.png` | 512 × 512 repeating wall render. Per-vertex colour adds plaster, trim and foundation tones. |
+| `RoofTile.jpg` | 1024 × 1024 repeating clay pantiles tinted per roof plane. |
+
+The initial bake has 417 pitched roofs, 23 dormers, 169 balconies, 521 planters, 239 shop bays, 200 garage or workshop doors and 29,638 window panels. Glazing silhouettes and some room details are painted into the atlas. Interiors are closed. The separate street bake supplies collision on the mapped wall lines. Sills, projecting signs, shutters and ornamental trim have no additional colliders.
+
+## Rebuild
+
+Run from the repository root with Python 3.12 in a virtual environment. The full texture pass uses Barlow Condensed from the root lockfile. Runtime play only needs the baked resources.
+
+```sh
+npm ci
+python3 -m pip install numpy==2.3.5 shapely==2.2.0 Pillow==13.0.0 fonttools==4.61.1
+python3 unity/Tools/Smichov/survey.py
+python3 unity/Tools/Smichov/buildings.py
+python3 unity/Tools/Smichov/buildings.py --check
+```
+
+`--check` rebuilds in a temporary directory and compares each selected output byte for byte with the installed resources. Use the same platform and dependencies to reproduce encoded image bytes. For layout work, `--mesh-only` skips the texture and font tools and also works with `--check`. The generator checks footprint validity, roof area including holes, winding after float32 conversion and numeric mesh integrity.
+
+The [survey validator](survey.py) returns optional fields by source ID. `wall` and `roof` tint the mesh, `height_m` overrides the supplied height, and `floors` controls the opening rows. A minimum of 2.35 m per storey limits impossible combinations. `roof_shape` selects flat, hip or gable where mapped upper sections allow it. `bays` applies to the principal street-facing wall if each bay fits at 1.35 m or wider. Confirm the result visually, especially on narrow or heavily segmented façades.
+
+[Surface generation](surfaces.py) calls `entrance_paths(road)` to align short paths with the same door layout. The first bake produced 189 walkways and drives from the 1.12 km mark onwards. Each runs straight to the first road edge, skips intervening buildings and is merged into the sidewalk layer for rendering and tyre contact. Rebuild street surfaces, foliage and fixtures after changing entrances, bay counts, footprints or terrain.
+
+Inspect a near shop window, a courtyard from above, the sloping garages and the final bends in Unity. The separate WebGL pack inspection checks orientation, colour, atlas registration and overall proportions. It does not measure native Unity performance, material fidelity or controller feel.

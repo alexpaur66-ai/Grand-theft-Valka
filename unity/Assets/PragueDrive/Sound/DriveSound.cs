@@ -1,0 +1,111 @@
+using System;
+using UnityEngine;
+
+namespace PragueDrive
+{
+    /// <summary>
+    /// Attach to a dedicated child of the player. Drive it once per frame,
+    /// including when paused. Requires one active AudioListener in the scene.
+    /// </summary>
+    [RequireComponent(typeof(AudioSource))]
+    [DisallowMultipleComponent]
+    public sealed class DriveSound : MonoBehaviour
+    {
+        [Range(0, 1)] public float Volume = .8f;
+        public bool Cockpit;
+
+        // Negative values select the model's tire contact automatically.
+        // Explicit weights override the four automatically sampled tires.
+        public float Cobbles = -1, Paving = -1, Grass = -1, Gravel = -1;
+        public void SetSurfaceMix(float cobbles, float paving, float grass = 0, float gravel = 0)
+        {
+            Cobbles = cobbles;
+            Paving = paving;
+            Grass = grass;
+            Gravel = gravel;
+        }
+
+        sealed class Stream
+        {
+            public readonly DriveMailbox Mailbox = new DriveMailbox();
+            public readonly DriveSynth Synth;
+            public Stream(int rate, bool ignition) { Synth = new DriveSynth(rate, ignition); }
+        }
+
+        volatile Stream playback;
+        AudioSource source;
+        AudioClip silence;
+        bool started;
+
+        void OnEnable()
+        {
+            source = GetComponent<AudioSource>();
+            AudioSettings.OnAudioConfigurationChanged += Configure;
+            Configure(false);
+        }
+
+        void Configure(bool deviceWasChanged)
+        {
+            // Generated clips can be discarded by Unity on a device reset.
+            // Recreate both the silent carrier and the sample-rate-specific DSP.
+            Release();
+            int rate = AudioSettings.outputSampleRate;
+            if (rate <= 0) return;
+            playback = new Stream(rate, !started);
+            silence = AudioClip.Create("GT stereo carrier", 4096, 2, rate, false);
+            source.playOnAwake = false;
+            source.spatialBlend = 0;
+            source.dopplerLevel = 0;
+            source.priority = 16;
+            source.clip = silence;
+            source.loop = true;
+            source.Play();
+        }
+
+        void OnDisable()
+        {
+            AudioSettings.OnAudioConfigurationChanged -= Configure;
+            Release();
+        }
+
+        void Release()
+        {
+            playback = null;
+            if (source && source.clip == silence)
+            {
+                source.Stop();
+                source.clip = null;
+            }
+            if (silence) Destroy(silence);
+            silence = null;
+        }
+
+        internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram, Transform listener)
+        {
+            var stream = playback;
+            if (stream == null) return;
+            var frame = DriveFrame.FromCar(car, Volume, Cockpit, hornHeld, paused);
+            Vector3 at = listener.position, right = listener.right;
+            frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
+                          tram.Speed, tram.Bell, tram.Braking);
+            if (Cobbles >= 0 || Paving >= 0 || Grass >= 0 || Gravel >= 0)
+            {
+                frame.Cobbles = Cobbles;
+                frame.Paving = Paving;
+                frame.Grass = Grass;
+                frame.Gravel = Gravel;
+            }
+            stream.Mailbox.Publish(frame);
+            if (!paused && car != null) started = true;
+        }
+
+        void OnAudioFilterRead(float[] data, int channels)
+        {
+            // This callback runs off the main thread. Never access the
+            // model, Unity objects, Time or AudioSettings from here.
+            var stream = playback;
+            if (stream == null) Array.Clear(data, 0, data.Length);
+            else stream.Synth.Render(data, channels, stream.Mailbox.Read());
+        }
+    }
+}

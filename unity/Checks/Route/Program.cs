@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Numerics;
+using PragueDrive;
+using static System.MathF;
+
+// The controller only supplies steering and pedal commands to the real GT.
+// The car receives no position corrections or knowledge of the route.
+sealed partial class RouteCheck
+{
+    readonly struct Point
+    {
+        public readonly Vector2 Position;
+        public readonly float S, Height;
+        public readonly string Street;
+        public Point(float s, Vector2 position, float height, string street)
+        {
+            S = s;
+            Position = position;
+            Height = height;
+            Street = street;
+        }
+    }
+
+    readonly List<Point> path = new List<Point>();
+    readonly List<(float s, float speed)> corners = new List<(float, float)>();
+    float Length => path[^1].S;
+
+    static int Main(string[] args)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        var district = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
+        Console.WriteLine($"District loaded with {district.TriangleCount} ground triangles and {district.Obstacles.Length} obstacles");
+        if (district.Obstacles.Length < 1000) throw new Exception("Missing house walls");
+        if (args.Length != 0 && (args.Length != 2 || args[0] != "--trace"))
+            throw new ArgumentException("Optional argument --trace <output.csv>");
+        using var trace = args.Length == 0 ? null : new StreamWriter(args[1]);
+        if (trace != null) trace.WriteLine(TraceHeader);
+        foreach (bool reverse in new[] { false, true })
+        {
+            var route = new RouteCheck(district, reverse);
+            if (!reverse)
+            {
+                route.Navigation();
+                route.Pavement(39f);
+                route.Turn(1271f, 3.6f, false);
+                route.Turn(route.Length - 8f, 1.5f, true);
+            }
+            foreach (int hz in new[] { 15, 30, 60, 120 })
+                route.Drive(hz, reverse, hz == 60 ? trace : null);
+            route.Drive(60, reverse, null, true);
+        }
+        return 0;
+    }
+
+    readonly DistrictGround district;
+
+    RouteCheck(DistrictGround district, bool reverse)
+    {
+        this.district = district;
+        var lines = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Route.csv"));
+        if (lines[0] != "s,x,y,z,street") throw new Exception("Unexpected route header");
+        float length = float.Parse(lines[^1].Split(',')[0]);
+        for (int i = 1; i < lines.Length; ++i)
+        {
+            var values = lines[reverse ? lines.Length - i : i].Split(',');
+            float s = float.Parse(values[0]), x = float.Parse(values[1]);
+            float y = float.Parse(values[2]), z = float.Parse(values[3]);
+            var p = new Point(reverse ? length - s : s, new Vector2(x, z), y, values[4]);
+            if (i > 1 && (p.S <= Length || p.Position == path[^1].Position))
+                throw new Exception($"Discontinuous route at line {i + 1}");
+            path.Add(p);
+        }
+        if (Length < 3100 || Abs(path[0].Height - path[^1].Height) < 80f)
+            throw new Exception("Missing road or elevation data");
+        // Look ahead through the route for bends. Allow time to brake before a junction.
+        for (int i = 1; i < path.Count - 1; ++i)
+        {
+            var a = Vector2.Normalize(path[i].Position - path[i-1].Position);
+            var b = Vector2.Normalize(path[i+1].Position - path[i].Position);
+            float angle = Acos(Clamp(Vector2.Dot(a, b), -1f, 1f));
+            if (angle > .07f) corners.Add((path[i].S, Max(2.6f, Sqrt(13f / angle))));
+        }
+    }
+
+    static float Clamp(float x, float a, float b) => Max(a, Min(x, b));
+
+    Vector2 At(float s)
+    {
+        for (int i = 1; i < path.Count; ++i)
+        {
+            var a = path[i-1];
+            var b = path[i];
+            if (s <= b.S || i == path.Count - 1)
+                return Vector2.Lerp(a.Position, b.Position, (s - a.S) / (b.S - a.S));
+        }
+        throw new Exception("Empty route");
+    }
+
+    (float s, float offset, float y) Locate(Vector2 vehicle)
+    {
+        float s = 0f, min = float.MaxValue, y = 0f;
+        for (int i = 1; i < path.Count; ++i)
+        {
+            var a = path[i-1];
+            var b = path[i];
+            var line = b.Position - a.Position;
+            float t = Clamp(Vector2.Dot(vehicle - a.Position, line) / line.LengthSquared(), 0f, 1f);
+            float sq = Vector2.DistanceSquared(vehicle, a.Position + t * line);
+            if (sq >= min) continue;
+            min = sq;
+            s = a.S + t * (b.S - a.S);
+            y = a.Height + t * (b.Height - a.Height);
+        }
+        return (s, Sqrt(min), y);
+    }
+
+    DriveModel Spawn(float s, float offset = 0f, float angle = 0f)
+    {
+        var car = new DriveModel();
+        car.SetEnvironment(district.Sample);
+        car.SetObstacles(district.Obstacles);
+        var forward = Vector2.Normalize(At(s + 2f) - At(Max(0f, s - 2f)));
+        var start = At(s) + offset * new Vector2(forward.Y, -forward.X);
+        car.Reset(start.X, start.Y, Atan2(forward.X, forward.Y) * 180f / PI + angle);
+        return car;
+    }
+
+    void Pavement(float s)
+    {
+        var heading = Vector2.Normalize(At(s + 2f) - At(s - 2f));
+        var right = new Vector2(heading.Y, -heading.X);
+        float edge = 2f;
+        while (edge < 12f)
+        {
+            var probe = At(s) + right * edge;
+            if (district.Sample(probe.X, probe.Y).Kind == DriveSurfaceKind.Sidewalk) break;
+            edge += .05f;
+        }
+        var car = Spawn(s, edge - 1.5f, 12f);
+        float peak = 0, bump = 0;
+        var start = new Vector2(car.X, car.Z);
+        float Offset() => Vector2.Dot(new Vector2(car.X, car.Z) - start, right);
+        void Apply(float gas, float brake, bool hold)
+        {
+            car.Step(1f / 60f, gas, brake, 0f, hold);
+            if (car.Impact > .001f) throw new Exception($"Sidewalk blocked at {car.X} {car.Z}");
+            peak = Max(peak, car.SurfaceWeight(DriveSurfaceKind.Sidewalk));
+            bump = Max(bump, car.Bump);
+        }
+        if (car.SurfaceWeight(DriveSurfaceKind.Sidewalk) > 0) throw new Exception("Car started on pavement");
+        for (int i = 0; i < 300 && Offset() < 1.25f; ++i) Apply(.3f, 0, false);
+        for (int i = 0; i < 60; ++i) Apply(0, 0, true);
+        float tilt = Abs(car.Roll);
+        for (int i = 0; i < 300 && Offset() > .2f; ++i) Apply(0, .45f, false);
+        for (int i = 0; i < 60; ++i) Apply(0, 0, true);
+        Console.WriteLine($"Pavement at s={s:F1} m, edge={edge:F2} m, max contact={peak}, peak bump={bump:F2}, tilt={tilt:F2}°, end offset={Offset():F2}");
+        if (peak < .5f || bump < .15f || tilt < 2f || Abs(Offset()) > 1f || car.SurfaceWeight(DriveSurfaceKind.Sidewalk) > 0)
+            throw new Exception("Curb climb or road return failed");
+    }
+
+    void Turn(float s, float offset, bool reverseLeg)
+    {
+        var car = Spawn(s, offset);
+        float angle = 0, priorYaw = car.Yaw, furthest = 0, paving = 0, nextView = 0;
+        int clearBefore = clearViews, blockedBefore = blockedViews;
+        void Apply(float gas, float brake, float steer, bool holding)
+        {
+            car.Step(1f / 60f, gas, brake, steer, holding);
+            if (car.Impact > .001f) throw new Exception($"Turn impact at {car.X} {car.Z}");
+            angle -= IEEERemainder(car.Yaw - priorYaw, 360f);
+            priorYaw = car.Yaw;
+            if (angle >= nextView)
+            {
+                CameraArm(car.X, car.Z, car.Yaw + 180f);
+                nextView += 5f;
+            }
+            furthest = Max(furthest, Locate(new Vector2(car.X, car.Z)).offset);
+            paving = Max(paving, car.SurfaceWeight(DriveSurfaceKind.Sidewalk));
+        }
+        foreach (float goal in reverseLeg ? new[] { 64f, 116f, 180f } : new[] { 180f })
+        {
+            bool backing = goal == 116f;
+            float steer = backing ? 1f : -1f;
+            for (int i = 0; i < 30; i++) Apply(0f, 0f, steer, true);
+            for (int i = 0; i < 800 && angle < goal - 4.5f; i++)
+            {
+                float power = Abs(car.Speed) < 1.8f ? 1f : 0f;
+                Apply(backing ? 0f : power, backing ? power : 0f, steer, false);
+            }
+            for (int i = 0; i < 60; i++) Apply(0f, 0f, steer, true);
+            if (Abs(car.Speed) > .1f || Abs(angle - goal) > 10f)
+                throw new Exception($"Turn failed to stop at {goal} degrees ({angle})");
+        }
+        string type = reverseLeg ? "Three-point turn" : "U-turn";
+        if (paving > 0) throw new Exception($"{type} at {s} m climbed the curb");
+        if (clearViews == clearBefore) throw new Exception($"{type} had no open chase-camera views");
+        Console.WriteLine($"{type} at {s:F1} m, turned {angle:F1}°, peak offset {furthest:F2} m, " +
+            $"camera views {clearViews - clearBefore} clear and {blockedViews - blockedBefore} shortened");
+    }
+
+    float Target(float s)
+    {
+        float speed = Min(13.5f, Sqrt(5f * Max(0f, Length - s - 1.5f)));
+        foreach (var corner in corners)
+        {
+            if (corner.s < s - 4f) continue;
+            if (corner.s > s + 55f) break;
+            float room = Max(0, corner.s - s - 6f);
+            speed = Min(speed, Sqrt(corner.speed * corner.speed + 5.2f * room));
+        }
+        return speed;
+    }
+
+    // Rows record the player pose first and the controls for its next 1/60 s.
+    const string TraceHeader =
+        "direction,frame,time,s,x,y,z,yaw,pitch,roll,speed,steer,gear,rpm,throttle,braking,slip,bump,impact,surface," +
+        "flY,frY,rlY,rrY,flSteer,frSteer,flSpin,frSpin,rlSpin,rrSpin,gasInput,brakeInput,steerInput,handbrake";
+
+    static void WritePose(TextWriter output, DriveModel car, bool reverse, int frame, float s,
+                          float gas, float brake, float steer, bool handbrake)
+    {
+        string leg = reverse ? "return" : "outbound";
+        output.WriteLine($"{leg},{frame},{frame / 60f},{s},{car.X},{car.BodyHeight},{car.Z}," +
+            $"{car.Yaw},{car.Pitch},{car.Roll},{car.Speed},{car.SteerAngle},{car.Gear},{car.Rpm}," +
+            $"{car.Throttle},{(car.Braking ? 1 : 0)},{car.Slip},{car.Bump},{car.Impact},{car.Surface}," +
+            $"{car.WheelHeight(0)},{car.WheelHeight(1)},{car.WheelHeight(2)},{car.WheelHeight(3)}," +
+            $"{car.WheelSteerAngle(0)},{car.WheelSteerAngle(1)}," +
+            $"{car.WheelRollAngle(0)},{car.WheelRollAngle(1)},{car.WheelRollAngle(2)},{car.WheelRollAngle(3)}," +
+            $"{gas},{brake},{steer},{(handbrake ? 1 : 0)}");
+    }
+
+    void Drive(int hz, bool reverse, TextWriter trace, bool digital = false)
+    {
+        var car = Spawn(1f);
+        var tram = new StreetTram(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Track.csv")));
+        car.SetMovingObstacles(tram.Boxes);
+        // Stagger traffic phases so every run meets the service at a different place.
+        int ahead = digital ? 135 : hz;
+        for (int i = 0; i < ahead * 4; ++i) tram.Step(car, .25f);
+        float worst = 0, worstS = 0, maxHeightError = 0, highSpeed = 0, previous = 0;
+        int n = 0;
+        float maxBump = 0;
+        float remainder = 0f, steerKey = 0f, gasKey = 0f, brakeKey = 0f;
+        for (; n < 800 * hz; ++n)
+        {
+            var centre = new Vector2(car.X, car.Z);
+            var pos = Locate(centre);
+            float s = pos.s, remaining = Length - s;
+            if (pos.offset > worst) { worst = pos.offset; worstS = s; }
+            maxHeightError = Max(maxHeightError, Abs(pos.y - car.BodyHeight));
+            maxBump = Max(maxBump, car.Bump);
+            highSpeed = Max(highSpeed, car.Kph);
+            if (car.Impact > .001f || pos.offset > 3f || s < previous - .1f || !district.Contains(car.X, car.Z))
+                throw new Exception($"Lost route at s={s:F1} m, pos {centre}, offset={pos.offset:F2}, impact={car.Impact}");
+            previous = s;
+            if (remaining < 2.5f && car.Kph < .1f)
+            {
+                if (trace != null) WritePose(trace, car, reverse, n, s, 0, 0, 0, true);
+                break;
+            }
+
+            // Pure pursuit aims a few metres ahead of the rear axle. The shorter
+            // sightline at walking pace negotiates both near-right-angle turns.
+            float speed = car.Speed;
+            float yaw = car.Yaw * PI / 180f;
+            Vector2 forward = new Vector2(Sin(yaw), Cos(yaw));
+            Vector2 right = new Vector2(forward.Y, -forward.X);
+            Vector2 rear = centre - DriveModel.Axle * forward;
+            float rearS = Locate(rear).s;
+            var target = At(rearS + 3.5f + .47f * speed) - rear;
+            float curvature = 2f * Vector2.Dot(target, right) / Max(.01f, target.LengthSquared());
+            float lockAngle = .637f / (1 + .0049f * speed * speed);
+            float steer = Clamp(1.3f * Atan(2f * DriveModel.Axle * curvature) / lockAngle, -1, 1);
+            float desired = Target(s);
+            float force = 2.5f * (desired - speed) + .32f + .054f * speed + .0011f * speed * speed;
+            float traction = 5.79f * (1f - .66f * speed * speed / (24.5f * 24.5f));
+            float gas = Clamp(force / traction, 0, 1), brake = Clamp(-force / 9.6f, 0, 1);
+            bool handbrake = remaining < 1.8f;
+            // The extra keyboard run has two pedal states and three steering
+            // states, held for at least 100 ms. Carry residual steering between pulses.
+            if (digital)
+            {
+                if (n % 6 == 0)
+                {
+                    remainder += steer;
+                    steerKey = Clamp(Round(remainder), -1, 1);
+                    remainder -= steerKey;
+                    gasKey = desired - speed > .1f ? 1f : 0f;
+                    brakeKey = desired - speed < -.55f ? 1f : 0f;
+                }
+                gas = gasKey;
+                brake = brakeKey;
+                steer = steerKey;
+            }
+            if (trace != null) WritePose(trace, car, reverse, n, s, gas, brake, steer, handbrake);
+            tram.Step(car, 1f / hz);
+            car.Step(1f / hz, gas, brake, steer, handbrake);
+        }
+        string input = digital ? "keys" : "analog";
+        Console.WriteLine($"{path[0].Street} → {path[^1].Street}, {n / (float)hz:F1}s / {Length:F1}m at {hz}Hz {input}, " +
+            $"max offset {worst:F3}m at {worstS:F1}m, peak {highSpeed:F1}km/h, max Y error {maxHeightError:F3}m, " +
+            $"peak bump {maxBump:F2}, rest {Length - previous:F2}m from end");
+        if (n >= 800 * hz || previous < Length - 2.5f || worst > 1.5f || maxHeightError > .2f || maxBump > .15f)
+            throw new Exception("Route validation failed");
+    }
+}

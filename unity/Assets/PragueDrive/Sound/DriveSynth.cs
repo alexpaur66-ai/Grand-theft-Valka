@@ -1,0 +1,522 @@
+using System;
+using System.Threading;
+
+namespace PragueDrive
+{
+    internal struct DriveFrame
+    {
+        public float Speed, Rpm, Throttle, Slip, Bump, Impact, Volume, Roll;
+        public float Cobbles, Paving, Grass, Gravel;
+        public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
+        public int Gear, Tap;
+        public bool Braking, Horn, Cockpit, Paused;
+
+        public static DriveFrame FromCar(DriveModel car, float volume, bool cockpit, bool horn, bool paused)
+        {
+            if (car == null) return new DriveFrame { Paused = true };
+            return new DriveFrame {
+                Speed = car.Speed, Rpm = car.Rpm, Throttle = car.Throttle,
+                Slip = car.Slip, Bump = car.Bump, Impact = car.Impact,
+                Gear = car.Gear, Braking = car.Braking, Roll = car.Roll,
+                Volume = volume, Cockpit = cockpit, Horn = horn, Paused = paused,
+                Cobbles = car.SurfaceWeight(DriveSurfaceKind.Cobble),
+                Paving = car.SurfaceWeight(DriveSurfaceKind.Sidewalk),
+                Grass = car.SurfaceWeight(DriveSurfaceKind.Grass),
+                Gravel = car.SurfaceWeight(DriveSurfaceKind.Gravel)
+            };
+        }
+
+        // Perspective follows the active listener, including the rear view.
+        public void SetTram(float dx, float dz, float rightX, float rightZ,
+                            float speed, float bell, bool braking)
+        {
+            float distance = MathF.Sqrt(dx * dx + dz * dz);
+            TramLevel = Unit(1.08f - distance / 125) / MathF.Sqrt(1 + distance * distance / 84);
+            TramPan = (dx * rightX + dz * rightZ) / Math.Max(3, distance);
+            TramSpeed = speed;
+            TramBell = bell;
+            TramBrake = braking ? 1 : 0;
+        }
+
+        public void Sanitize()
+        {
+            Speed = Math.Min(75, Math.Abs(Finite(Speed)));
+            Rpm = Math.Max(540, Math.Min(7400, Finite(Rpm)));
+            Throttle = Unit(Throttle);
+            Slip = Unit(Slip);
+            Roll = Math.Min(1, Math.Max(-1, Finite(Roll) / 5));
+            Volume = Unit(Volume);
+            Bump = Unit(Bump);
+            Impact = Unit(Impact);
+            TramLevel = Unit(TramLevel);
+            TramPan = Math.Min(1, Math.Max(-1, Finite(TramPan)));
+            TramSpeed = Math.Min(18, Math.Max(0, Finite(TramSpeed)));
+            TramBell = Unit(TramBell);
+            TramBrake = Unit(TramBrake);
+            Cobbles = Unit(Cobbles);
+            Paving = Unit(Paving);
+            Grass = Unit(Grass);
+            Gravel = Unit(Gravel);
+            float sum = Math.Max(1, Cobbles + Paving + Grass + Gravel);
+            Cobbles /= sum;
+            Paving /= sum;
+            Grass /= sum;
+            Gravel /= sum;
+        }
+
+        static float Unit(float value) => Math.Min(1, Math.Max(0, Finite(value)));
+        static float Finite(float value) => float.IsNaN(value) || float.IsInfinity(value) ? 0 : value;
+    }
+
+    // One writer on the game thread, one reader on the audio thread. At all
+    // times each owns a different slot. Neither waits for the other to finish.
+    internal sealed class DriveMailbox
+    {
+        const int Fresh = 4;
+        readonly DriveFrame[] frames = new DriveFrame[3];
+        int writing, reading = 1, ready = 2, taps;
+        bool lastHorn;
+
+        public void Publish(DriveFrame value)
+        {
+            if (value.Horn && !lastHorn && !value.Paused) taps = unchecked(taps + 1);
+            lastHorn = value.Horn;
+            value.Tap = taps;
+            frames[writing] = value;
+            writing = Interlocked.Exchange(ref ready, writing | Fresh) & ~Fresh;
+        }
+
+        public DriveFrame Read()
+        {
+            if ((Volatile.Read(ref ready) & Fresh) != 0)
+                reading = Interlocked.Exchange(ref ready, reading) & ~Fresh;
+            return frames[reading];
+        }
+    }
+
+    // No Unity references or allocations on the audio thread. Time constants,
+    // transients and delay lengths use real seconds at the current device rate.
+    internal sealed class DriveSynth
+    {
+        const float Tau = (float)(Math.PI * 2);
+        readonly DriveWaves bank = new DriveWaves();
+        readonly int sampleRate, controlPeriod;
+        readonly bool ignition;
+        readonly float dt, oneShotRate, fast, mid, slow, attack, release, gateStep;
+        readonly float[] reflections;
+        readonly int bounceL, bounceR, bounceFar;
+        int write, control, untilBird, hornHold, curbGuard, crashGuard, popGuard;
+        long samples;
+        double crank, distance, gearPhase, lowHornPhase, highHornPhase;
+        float speed, rpm = 900, throttle, slip, braking, clutch = 1, clutchTarget = 1, cabin;
+        float cobbles, paving, grass, gravel, horn, gate, lean;
+        float flutter, idle, gust, cityPan, birdPan, lastBump, lastImpact;
+        bool loaded, wasHorn, first = true, otherCurb;
+        int gear, lastTap;
+        DriveNoise noise = new DriveNoise(9048), accents = new DriveNoise(312);
+        Shot starter, shift, overrun, bumpA, bumpB, impact, bird, bell;
+        DriveNoise rolling = new DriveNoise(615);
+        double tramDrive, tramWheel, tramShoe;
+        float tramLevel, tramSpeed, tramPan, tramBrake, lastBell;
+        Filter railLow, railHigh;
+        Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
+        Filter squeal, rubber, brakes, air, roomHp, roomLp;
+        Side left, right;
+
+        public DriveSynth(int sampleRate, bool ignition = true)
+        {
+            this.ignition = ignition;
+            this.sampleRate = sampleRate = Math.Min(192000, Math.Max(16000, sampleRate));
+            dt = 1f / sampleRate;
+            oneShotRate = dt * DriveWaves.SampleRate;
+            fast = Ease(.019f);
+            mid = Ease(.037f);
+            slow = Ease(.082f);
+            attack = Ease(.007f);
+            release = Ease(.033f);
+            gateStep = dt / .026f;
+            controlPeriod = sampleRate / 800;
+            untilBird = sampleRate * 4;
+            bounceL = (int)(sampleRate * .0193);
+            bounceR = (int)(sampleRate * .0267);
+            bounceFar = (int)(sampleRate * .0713);
+            reflections = new float[bounceFar + 1];
+            // Body and collector resonances stay fixed as the engine turns.
+            exhaustHp.Tune(35, dt);
+            pipe.Tune(113, dt, 1.15f);
+            head.Tune(367, dt, 1.8f);
+            roomHp.Tune(137, dt);
+            roomLp.Tune(3870, dt);
+            railLow.Tune(151, dt, 1.47f);
+            railHigh.Tune(986, dt, 1.6f);
+            left.Init(dt);
+            right.Init(dt);
+        }
+
+        float Ease(float tau) => (float)(1 - Math.Exp(-dt / tau));
+
+        public void Render(float[] data, int channels, DriveFrame target)
+        {
+            if (channels <= 0 || data.Length % channels != 0)
+            {
+                Array.Clear(data, 0, data.Length);
+                return;
+            }
+            target.Sanitize();
+            bool muted = target.Paused || target.Volume <= 0;
+            if (muted)
+            {
+                // A tap while paused must not queue a horn on resume.
+                lastTap = target.Tap;
+                lastBell = target.TramBell;
+                wasHorn = false;
+                hornHold = 0;
+            }
+            else Begin(target);
+
+            float level = muted ? 0 : target.Volume * MathF.Sqrt(target.Volume);
+            for (int i = 0; i < data.Length; i += channels)
+            {
+                if (gate < level) gate = Math.Min(level, gate + gateStep);
+                else gate = Math.Max(level, gate - gateStep);
+                if (gate == 0)
+                {
+                    horn = 0;
+                    Array.Clear(data, i, data.Length - i);
+                    return;
+                }
+                Sample(in target, out float l, out float r);
+                l = Limit(l * gate);
+                r = Limit(r * gate);
+                if (channels == 1) data[i] = .5f * (l + r);
+                else
+                {
+                    data[i] = l;
+                    data[i+1] = r;
+                    // Output to the front pair on surround configurations.
+                    for (int c = 2; c < channels; c++) data[i+c] = 0;
+                }
+            }
+        }
+
+        void Begin(DriveFrame frame)
+        {
+            if (first)
+            {
+                first = false;
+                gear = frame.Gear;
+                rpm = frame.Rpm;
+                speed = frame.Speed;
+                cabin = frame.Cockpit ? 1 : 0;
+                if (ignition && frame.Speed < .35f)
+                {
+                    starter.Play(bank.Starter, .099f, 1);
+                    clutch = clutchTarget = 0;
+                }
+            }
+            if (frame.TramBell > .33f && lastBell < .33f && frame.TramLevel > 0)
+                bell.Play(bank.Bell, .182f, 1);
+            lastBell = frame.TramBell;
+            if (frame.Gear != gear)
+            {
+                shift.Play(bank.Shift, .115f, frame.Gear > gear ? 1.08f : .89f);
+                clutchTarget = .37f;
+                gear = frame.Gear;
+            }
+            if (frame.Throttle > .82f && frame.Rpm > 3000) loaded = true;
+            if (loaded && frame.Throttle < .22f)
+            {
+                if (rpm > 2400 && popGuard <= 0)
+                {
+                    overrun.Play(bank.Overrun, .113f, 1 + .06f * accents.Next());
+                    popGuard = sampleRate;
+                }
+                loaded = false;
+            }
+            if (frame.Bump > .23f && lastBump <= .23f && curbGuard <= 0)
+            {
+                float level = .195f * MathF.Sqrt(frame.Bump);
+                if (otherCurb) bumpB.Play(bank.Curb, level, .89f);
+                else bumpA.Play(bank.Curb, level, 1.05f);
+                otherCurb = !otherCurb;
+                curbGuard = sampleRate / 10;
+            }
+            if (frame.Impact > .08f && lastImpact <= .08f && crashGuard <= 0)
+            {
+                impact.Play(bank.Impact, .33f * MathF.Sqrt(frame.Impact), 1 + .09f * accents.Next());
+                crashGuard = sampleRate / 4;
+            }
+            lastImpact = frame.Impact;
+            lastBump = frame.Bump;
+            if (frame.Tap != lastTap || (frame.Horn && !wasHorn))
+                hornHold = sampleRate / 9;
+            lastTap = frame.Tap;
+            wasHorn = frame.Horn;
+        }
+
+        void Sample(in DriveFrame f, out float l, out float r)
+        {
+            rpm += fast * (f.Rpm - rpm);
+            throttle += mid * (f.Throttle - throttle);
+            speed += mid * (f.Speed - speed);
+            slip += fast * (f.Slip - slip);
+            lean += mid * (f.Roll - lean);
+            braking += mid * ((f.Braking ? 1 : 0) - braking);
+            cabin += mid * ((f.Cockpit ? 1 : 0) - cabin);
+            cobbles += slow * (f.Cobbles - cobbles);
+            paving += slow * (f.Paving - paving);
+            grass += slow * (f.Grass - grass);
+            gravel += slow * (f.Gravel - gravel);
+            clutchTarget = Math.Min(1, clutchTarget + 3.8f * dt);
+            clutch += attack * (clutchTarget - clutch);
+            if (curbGuard > 0) curbGuard--;
+            if (crashGuard > 0) crashGuard--;
+            if (popGuard > 0) popGuard--;
+
+            float rev = Unit((rpm - 900) / 4900);
+            float ratio = Unit(speed / 24);
+            float load = throttle * clutch;
+            float strain = Unit(slip + braking * .06f);
+            float mesh = speed * (gear < 0 ? 110 : 28);
+            if (--control <= 0)
+            {
+                control = controlPeriod;
+                Tune(rev, ratio, load, strain, mesh);
+            }
+            samples++;
+            float volume = MathF.Sqrt(ratio);
+            float motor = Engine(rev, load, mesh, volume) + starter.PlayNext(oneShotRate);
+            float lever = shift.PlayNext(oneShotRate);
+            float bump = bumpA.PlayNext(oneShotRate) + bumpB.PlayNext(oneShotRate);
+            float collision = impact.PlayNext(oneShotRate);
+            float signal = Horn(f.Horn && !f.Paused);
+
+            distance += speed * DriveWaves.PerMetre * dt;
+            if (distance >= bank.StoneL.Length) distance -= bank.StoneL.Length;
+            float wind = air.Band(noise.Next()) * ratio * ratio * gust * .147f;
+            float skid = squeal.Band(noise.Next()) * .39f + rubber.Band(noise.Next()) * strain * .77f;
+            float brake = brakes.Band(noise.Next()) * .228f * braking * (1 - ratio);
+            float tire = (brake + strain * skid) * volume * (1 - .93f * grass - .79f * gravel);
+            float common = motor + collision + bump + signal + (wind + tire) * (1 - .44f * cabin);
+            if (--untilBird <= 0)
+            {
+                birdPan = .72f * accents.Next();
+                bird.Play(bank.Bird, .015f, .98f + .11f * accents.Next());
+                untilBird = (int)(sampleRate * (17 + 6 * accents.Next()));
+            }
+            float song = bird.PlayNext(oneShotRate) * (1 - .79f * cabin);
+            float surface = volume * (1 - .24f * cabin);
+            float lRoad = left.Roll(this, bank.StoneL, bank.TileL, surface, 1 - cityPan);
+            float rRoad = right.Roll(this, bank.StoneR, bank.TileR, surface, 1 + cityPan);
+            // A positive body roll in a right turn loads the left tires.
+            float transfer = .31f * lean * volume;
+            l = common + lRoad * (1 + transfer) + song * (1 - birdPan) + lever * .67f;
+            r = common + rRoad * (1 - transfer) + song * (1 + birdPan) + lever;
+            float passing = Tram(in f);
+            l += passing * (1 - tramPan);
+            r += passing * (1 + tramPan);
+
+            // Unequal short reflections preserve a solid mono centre. A
+            // low-pass in the feedback path damps the long stone-wall tail.
+            float a = Tap(bounceL), b = Tap(bounceR), far = Tap(bounceFar);
+            reflections[write] = roomLp.Low(roomHp.High((l + r) * .5f) + .27f * far);
+            if (++write == reflections.Length) write = 0;
+            float room = .226f * (1 - .62f * cabin);
+            l += room * (a + .31f * far);
+            r += room * (b + .29f * far);
+            l += cabin * (left.Window.Low(l) - l);
+            r += cabin * (right.Window.Low(r) - r);
+            // Remove asymmetry in the firing pulses before the master gain.
+            l = left.MasterHp.High(l);
+            r = right.MasterHp.High(r);
+        }
+
+        float Tram(in DriveFrame f)
+        {
+            float ring = bell.PlayNext(oneShotRate);
+            tramLevel += mid * (f.TramLevel - tramLevel);
+            if (tramLevel < .0001f && f.TramLevel == 0) return 0;
+            tramSpeed += mid * (f.TramSpeed - tramSpeed);
+            tramPan += mid * (.73f * f.TramPan - tramPan);
+            tramBrake += slow * (f.TramBrake - tramBrake);
+            float motion = Unit(tramSpeed / 12);
+            float turn = Tone(ref tramWheel, tramSpeed / 2.15f);
+            float hum = Tone(ref tramDrive, 67 + 32 * tramSpeed + .6f * turn);
+            float rail = .31f * railLow.Band(rolling.Next()) + .105f * railHigh.Band(rolling.Next());
+            float friction = Tone(ref tramShoe, 1393 + 11 * tramSpeed + 5 * turn);
+            float body = (.041f * hum + rail) * (1 + .17f * turn);
+            body += .048f * tramBrake * friction * (1 - motion);
+            return tramLevel * (ring + MathF.Sqrt(motion) * body) * (1 - .46f * cabin);
+        }
+
+        float Tap(int delay)
+        {
+            int read = write - delay;
+            return reflections[read < 0 ? read + reflections.Length : read];
+        }
+
+        void Tune(float rev, float ratio, float load, float strain, float mesh)
+        {
+            double t = (double)samples / sampleRate;
+            flutter = (float)(.009 * Math.Sin(t * 17) + .013 * Math.Sin(t * 6.7) + .005 * Math.Sin(t * 31));
+            idle = (float)(1 + .41 * Math.Sin(t * 7.4) + .29 * Math.Sin(t * 19.2));
+            gust = (float)(.91 + .12 * Math.Sin(t * 1.63) + .17 * Math.Sin(t * .78));
+            cityPan = (float)(.31 * Math.Sin(t * .53) + .16 * Math.Sin(t * .92));
+            exhaustLp.Tune(680 + 1130 * load + 560 * rev, dt);
+            intakeLp.Tune(1430 + 1810 * load + 1120 * rev, dt);
+            breath.Tune(365 + 670 * rev + 230 * load, dt, .8f);
+            shaft.Tune(153 + mesh * 1.37f, dt, 15);
+            air.Tune(306 + 103 * ratio, dt);
+            squeal.Tune(790 + 285 * strain + 51 * (float)Math.Sin(t * 31), dt, 5.2f);
+            rubber.Tune(1240 - 409 * strain + 70 * (float)Math.Sin(t * 48), dt, 23);
+            brakes.Tune(1725 + 96 * (float)Math.Sin(t * 18), dt, 16);
+            left.Tune(ratio, dt);
+            right.Tune(ratio, dt);
+        }
+
+        float Engine(float rev, float load, float mesh, float volume)
+        {
+            crank += dt * DriveWaves.PerFire * (rpm / 30) * (1 + flutter * (1 - .9f * rev));
+            if (crank >= bank.Exhaust.Length) crank -= bank.Exhaust.Length;
+            float outflow = exhaustHp.High(Loop(bank.Exhaust, crank));
+            float valves = Loop(bank.Intake, crank);
+            float exhaust = exhaustLp.Low(outflow + .41f * pipe.Band(outflow));
+            float top = intakeLp.Low(valves + .38f * head.Band(valves));
+            float pulse = idle * (1 - Unit(rev * 4.2f)) * (1 - load);
+            float push = .179f + .099f * rev + .155f * load + .03f * pulse;
+            float pull = .082f + .089f * rev + .135f * load + .042f * pulse + .057f * cabin;
+            float suction = breath.Band(noise.Next()) * (.019f + .068f * rev + .128f * load);
+            float band = shaft.Band(noise.Next()) * (.066f + .08f * cabin);
+            float whine = Tone(ref gearPhase, 89 + mesh) * (gear < 0 ? .022f : .0025f);
+            return (exhaust * push + top * pull + suction) * clutch * (1 - .11f * cabin)
+                + overrun.PlayNext(oneShotRate) + volume * band + Unit(speed / 4) * whine;
+        }
+
+        float Horn(bool held)
+        {
+            bool on = held || hornHold > 0;
+            if (hornHold > 0) hornHold--;
+            horn += on ? (1 - horn) * attack : -horn * release;
+            if (horn < .00001f) return 0;
+            float sag = 1 - .041f * (1 - horn) * (1 - horn);
+            float l = Tone(ref lowHornPhase, 377 * sag);
+            float h = Tone(ref highHornPhase, 448 * sag);
+            return .103f * horn * (l * (1.66f - .71f * l * l) + h * (1.74f - .86f * h * h));
+        }
+
+        float Tone(ref double phase, float hz)
+        {
+            phase += dt * hz;
+            phase -= (int)phase;
+            return MathF.Sin((float)phase * Tau);
+        }
+
+        static float Loop(float[] wave, double position)
+        {
+            int i = (int)position;
+            int j = i + 1 < wave.Length ? i + 1 : 0;
+            return wave[i] + (wave[j] - wave[i]) * (float)(position - i);
+        }
+
+        // Linear through the normal range. Only large simultaneous
+        // transients reach the shoulder, which asymptotes to -1.2 dBFS.
+        static float Limit(float v)
+        {
+            float a = Math.Abs(v) - .56f;
+            if (a <= 0) return v;
+            return Math.Sign(v) * (.56f + .31f * a / (.31f + a));
+        }
+
+        static float Unit(float v) => Math.Max(0, Math.Min(1, v));
+
+        struct Side
+        {
+            public Filter Window, MasterHp;
+            Filter contact, tread, gravelRattle, town, breeze, dc;
+            float stone;
+
+            public void Init(float dt)
+            {
+                Window.Tune(1780, dt);
+                MasterHp.Tune(22, dt);
+                town.Tune(259, dt, .73f);
+                breeze.Tune(1820, dt, 1.44f);
+                gravelRattle.Tune(2510, dt, 1.27f);
+                dc.Tune(34, dt);
+            }
+
+            public void Tune(float ratio, float dt)
+            {
+                contact.Tune(91 + 89 * ratio, dt, .9f);
+                tread.Tune(796 + 487 * ratio, dt, .83f);
+            }
+
+            public float Roll(DriveSynth s, float[] sets, float[] tiles, float volume, float pan)
+            {
+                float a = s.noise.Next(), b = s.noise.Next();
+                float city = .045f * town.Band(a) * pan + .011f * breeze.Band(b) * s.gust;
+                float tire = contact.Band(s.noise.Next()) * (.175f + .081f * s.cobbles - .063f * s.grass);
+                float hiss = tread.Band(s.noise.Next()) * (.039f + .041f * s.grass + .086f * s.gravel);
+                float joints = .151f * Loop(sets, s.distance) * s.cobbles
+                    + .112f * Loop(tiles, s.distance) * s.paving;
+                if (s.noise.Next() > 1 - s.speed * s.dt * 31) stone = b;
+                stone *= 1 - s.mid * 29;
+                float grit = gravelRattle.Band(stone * a) * .47f * s.gravel;
+                return city * (1 - .46f * s.cabin) + dc.High(tire + hiss + grit + joints) * volume;
+            }
+        }
+
+        struct Shot
+        {
+            float[] data;
+            float level, ratio;
+            double offset;
+
+            public void Play(float[] wave, float gain, float pitch)
+            {
+                data = wave;
+                level = gain;
+                ratio = pitch;
+                offset = 0;
+            }
+
+            public float PlayNext(float step)
+            {
+                if (data == null || offset >= data.Length) return 0;
+                float v = Loop(data, offset);
+                offset += step * ratio;
+                return v * level;
+            }
+        }
+
+        // Trapezoidal state-variable filter. Frequency changes preserve the
+        // two integrator memories, including rapid changes during gear shifts.
+        struct Filter
+        {
+            float a1, a2, a3, damping, memory1, memory2;
+
+            public void Tune(float hz, float dt, float q = .7071f)
+            {
+                float g = MathF.Tan(MathF.PI * Math.Min(.42f, hz * dt));
+                damping = 1 / q;
+                a1 = 1 / (1 + g * (g + damping));
+                a2 = g * a1;
+                a3 = g * a2;
+            }
+
+            void Tick(float v, out float low, out float band)
+            {
+                float v3 = v - memory2;
+                float v1 = a1 * memory1 + a2 * v3;
+                low = memory2 + a2 * memory1 + a3 * v3;
+                memory1 = 2 * v1 - memory1;
+                memory2 = 2 * low - memory2;
+                band = v1 * damping;
+            }
+
+            public float Low(float value) { Tick(value, out float low, out _); return low; }
+            public float Band(float value) { Tick(value, out _, out float band); return band; }
+            public float High(float value) { Tick(value, out float low, out float band); return value - low - band; }
+        }
+    }
+}

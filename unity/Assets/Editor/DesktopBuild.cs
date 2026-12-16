@@ -1,0 +1,115 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace PragueDrive.Editor
+{
+    // These are also -executeMethod entry points for an installed, licensed editor.
+    public static class DesktopBuild
+    {
+        const string Street = "Assets/Scenes/Prague.unity";
+        const string Art = "Assets/PragueDrive/Resources/";
+
+        [MenuItem("Prague Drive/Open Street")]
+        public static void Open()
+        {
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                EditorSceneManager.OpenScene(Street);
+        }
+
+        static T Require<T>(string path) where T : Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null)
+                throw new BuildFailedException($"Missing or invalid {typeof(T).Name} at {path}.");
+            return asset;
+        }
+
+        static void CheckShader(string file)
+        {
+            var shader = Require<Shader>(Art + "Shaders/" + file + ".shader");
+            if (ShaderUtil.ShaderHasError(shader))
+                throw new BuildFailedException($"Fix compiler errors in {shader.name} before building.");
+        }
+
+        static void CheckData(string file)
+        {
+            if (Require<TextAsset>(Art + file).dataSize == 0)
+                throw new BuildFailedException($"Empty resource at {Art}{file}.");
+        }
+
+        [MenuItem("Prague Drive/Check Project")]
+        public static void Check()
+        {
+            Require<SceneAsset>(Street);
+            var scenes = EditorBuildSettings.scenes;
+            if (scenes.Length == 0 || !scenes[0].enabled || scenes[0].path != Street)
+                throw new BuildFailedException($"Enable {Street} as the first scene in Build Profiles.");
+            Require<MonoScript>("Assets/PragueDrive/Runtime/PragueGame.cs");
+            var pipeline = Require<UniversalRenderPipelineAsset>("Assets/Settings/PragueURP.asset");
+            var renderer = Require<UniversalRendererData>("Assets/Settings/PragueRenderer.asset");
+            if (GraphicsSettings.defaultRenderPipeline != pipeline || GraphicsSettings.currentRenderPipeline != pipeline ||
+                pipeline.rendererDataList.Length != 1 || pipeline.rendererDataList[0] != renderer)
+                throw new BuildFailedException("Assign PragueURP in Graphics and Quality, with PragueRenderer in slot zero.");
+            if (PlayerSettings.colorSpace != ColorSpace.Linear)
+                throw new BuildFailedException("Select Linear color space in Player Settings.");
+
+            CheckShader("PragueSurface");
+            CheckShader("PragueSky");
+            CheckData("Smichov/Route.csv");
+            CheckData("Smichov/Ground.bytes");
+            CheckData("Transit/Track.csv");
+            CheckData("Crowd/Promenades.csv");
+            Require<Texture2D>(Art + "Shaders/Reflections.jpg");
+            Require<Texture2D>(Art + "Shaders/StreetMask.png");
+            Require<Texture2D>(Art + "Hud/District.png");
+            Require<Texture2D>(Art + "Hud/Pointer.png");
+            Require<Font>(Art + "Hud/Barlow-Medium.ttf");
+            Require<Font>(Art + "Hud/BarlowCondensed-BoldItalic.ttf");
+            Require<Font>(Art + "Hud/BarlowCondensed-SemiBold.ttf");
+            foreach (string key in MeshCatalog.Required) CheckData(key + ".bytes");
+#if ENABLE_LEGACY_INPUT_MANAGER
+            Debug.Log("Prague Drive scene, URP, input and game assets are ready for a playtest.");
+#else
+            throw new BuildFailedException("Enable Input Manager (Old) or Both in Player Settings and restart Unity.");
+#endif
+        }
+
+        [MenuItem("Prague Drive/Build Desktop")]
+        public static void Build()
+        {
+            Check();
+            BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
+            string file;
+            switch (target)
+            {
+                case BuildTarget.StandaloneWindows64: file = "Windows/Prague Drive.exe"; break;
+                case BuildTarget.StandaloneOSX: file = "macOS/Prague Drive.app"; break;
+                case BuildTarget.StandaloneLinux64: file = "Linux/Prague Drive.x86_64"; break;
+                default: throw new BuildFailedException("Select Windows x64, macOS or Linux x64 in Build Profiles.");
+            }
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
+                throw new BuildFailedException($"Install the {target} build module for this editor in Unity Hub.");
+
+            string output = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", file));
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { Street },
+                locationPathName = output,
+                targetGroup = BuildTargetGroup.Standalone,
+                target = target,
+                subtarget = (int)StandaloneBuildSubtarget.Player,
+                options = BuildOptions.StrictMode
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new BuildFailedException($"Desktop build ended with {report.summary.result}. See the Unity editor log.");
+            Debug.Log($"Built Prague Drive at {output}");
+        }
+    }
+}

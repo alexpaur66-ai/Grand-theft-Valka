@@ -1,0 +1,125 @@
+using UnityEngine;
+
+namespace PragueDrive
+{
+    sealed class DriveCamera
+    {
+        readonly Camera camera;
+        readonly DistrictGround ground;
+        readonly SightLine walls;
+        int view;
+        float heading, orbit, lift, extension, height, pitch, zoom;
+        Vector3 drag;
+        bool dragging, lastRear;
+
+        public bool Hood => view == 2;
+        public string Name => view == 0 ? "Chase" : view == 1 ? "High chase" : "Bonnet";
+
+        public DriveCamera(Camera camera, DistrictGround ground, DriveObstacle[] moving = null)
+        {
+            this.camera = camera;
+            this.ground = ground;
+            walls = new SightLine(ground.Obstacles, moving);
+        }
+
+        static Vector3 Direction(float degrees) =>
+            new Vector3(Mathf.Sin(degrees * Mathf.Deg2Rad), 0, Mathf.Cos(degrees * Mathf.Deg2Rad));
+
+        public void Snap(DriveModel car)
+        {
+            dragging = lastRear = false;
+            heading = car.Yaw;
+            orbit = lift = zoom = 0;
+            extension = 1;
+            height = car.BodyHeight;
+            pitch = car.Pitch;
+        }
+
+        public void Cycle(DriveModel car)
+        {
+            view = (view + 1) % 3;
+            Snap(car);
+        }
+
+        // A fixed front three-quarter composition looks back at Zlatý Anděl.
+        // Cut on throttle input so the driver sees the road immediately.
+        public void Opening(DriveModel car)
+        {
+            var p = new Vector3(car.X, car.BodyHeight, car.Z);
+            var eye = p - Direction(car.Yaw - 153) * 6.45f + Vector3.up * 1.42f;
+            Point(eye, p - Direction(car.Yaw) * .8f + Vector3.up * 1.32f, 44);
+        }
+
+        public void Follow(DriveModel car, float dt)
+        {
+            var p = new Vector3(car.X, car.BodyHeight, car.Z);
+            bool rear = Input.GetKey(KeyCode.B);
+            if (rear != lastRear)
+            {
+                extension = 1;
+                lastRear = rear;
+            }
+            float follow = 1 - Mathf.Exp(-dt * 10);
+            heading = Mathf.LerpAngle(heading, car.Yaw, follow);
+            height = Mathf.Lerp(height, car.BodyHeight, 1 - Mathf.Exp(-dt * 16));
+            pitch = Mathf.Lerp(pitch, car.Pitch, follow);
+
+            if (Hood && !rear)
+            {
+                // In front of the windscreen, outside the driver's head.
+                var lean = Quaternion.Euler(pitch, car.Yaw, car.Roll * .48f);
+                var eye = p + lean * new Vector3(-.32f, 1.19f, .67f);
+                Point(eye, eye + lean * new Vector3(0, -.45f, 12), 68);
+                return;
+            }
+
+            var mouse = Input.mousePosition;
+            if (Input.GetMouseButton(0) && !rear)
+            {
+                if (dragging)
+                {
+                    float scale = 275f / Mathf.Max(Screen.width, 320);
+                    orbit = Mathf.Repeat(orbit + (mouse.x - drag.x) * scale + 180, 360) - 180;
+                    lift = Mathf.Clamp(lift - (mouse.y - drag.y) * scale * .024f, -1.05f, 3.2f);
+                }
+                drag = mouse;
+                dragging = true;
+            }
+            else
+            {
+                dragging = false;
+                float decay = Mathf.Exp(-dt * 5);
+                orbit *= decay;
+                lift *= decay;
+            }
+            zoom = Mathf.Clamp(zoom - .45f * Input.mouseScrollDelta.y, -1.1f, 2.35f);
+            bool high = view == 1;
+            Vector3 forward = Direction(heading - orbit + (rear ? 180 : 0));
+            float speed = Mathf.Clamp01(car.Kph / 90);
+            float distance = (high ? 8.3f : 6.05f) + .55f * speed + zoom;
+            var arm = -forward * distance;
+            var end = p + arm;
+            float clear = walls.Fraction(p.x, p.z, end.x, end.z);
+            extension = Mathf.Min(clear, extension + dt * 1.6f);
+            Vector3 position = p + extension * arm;
+            // Tilt with the road grade but filter individual wheel impacts.
+            float grade = Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.Dot(Direction(car.Yaw), forward);
+            float up = (high ? 3.95f : 2.45f) + lift + grade * distance * extension;
+            float tight = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.16f, .77f, extension));
+            position.y = Mathf.Max(height + up + tight * 1.8f,
+                                   ground.Sample(position.x, position.z).Height + 1.15f);
+            // Rise over the roof if there is less than a car length of sight.
+            position.y = Mathf.Max(position.y, p.y + tight * 3.5f);
+            float look = (high ? 4.8f : 4.2f) + speed * 1.6f;
+            Vector3 target = p + forward * look;
+            target.y = height + .9f - grade * look;
+            Point(position, target, (high ? 55f : 57f) + speed * 4.5f);
+        }
+
+        void Point(Vector3 eye, Vector3 target, float fov)
+        {
+            camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(target - eye, Vector3.up));
+            camera.fieldOfView = fov;
+        }
+    }
+}

@@ -1,0 +1,188 @@
+"""Bake the same surveyed street surfaces for the renderer and the tyre model."""
+import gzip
+import json
+from pathlib import Path
+import struct
+import numpy as np
+import shapely as sh
+from shapely import LineString
+from geometry import DATA, RES, elevation, samples, write_pack
+from surfaces import make_layers, OUTER, CURB, layer, STEP
+from markings import add_markings
+
+# The codes correspond to DriveSurfaceKind.
+PAVING = {
+    'asphalt': (0,'Asphalt', 4.7, (236,236,237)),
+    'stone': (1,'Setts', 2.85, (233,229,226)),
+    'sidewalk': (2,'Mosaic', 2.85, (219,216,212)),
+    'grass': (3,'Verge', 7.60, (187,198,168)),
+    'gravel': (4,'Verge', 3.60, (218,190,154))
+}
+
+
+def tiles():
+    # Keep batches geographically local, also in the hairpins where two
+    # directions of travel can share a single camera frustum.
+    x0,z0,x1,z1 = OUTER
+    for z in range(z0,z1,192):
+        for x in range(x0,x1,192):
+            yield x,z,min(x+192,x1),min(z+192,z1)
+
+
+def cells(tile, pitch):
+    x,z,e,n = tile
+    a,b = np.meshgrid(np.arange(x,e,pitch),np.arange(z,n,pitch))
+    return sh.box(a.ravel(),b.ravel(),np.minimum(a+pitch,e).ravel(),np.minimum(b+pitch,n).ravel())
+
+
+def triangles(shape, tile, near):
+    # Clip to the imprinted height field. All types share the same cell
+    # boundaries at their seams. Constrained triangulation preserves holes.
+    crop = sh.intersection(shape, sh.box(*tile), grid_size=STEP)
+    if crop.area < .00001:
+        return None
+    squares = cells(tile, 6 if near else 12)
+    cuts = sh.intersection(squares, crop, grid_size=STEP)
+    cuts = cuts[sh.area(cuts)>.00001]
+    faces = sh.get_parts(sh.constrained_delaunay_triangles(cuts))
+    if not len(faces): return None
+    xy = sh.get_coordinates(faces).reshape(-1,4,2)[:,:3]
+    xy = np.round(xy,3).astype('<f4')
+    d = xy[:,1] - xy[:,0]
+    v = xy[:,2] - xy[:,0]
+    cross = d[:,0]*v[:,1]-d[:,1]*v[:,0]
+    xy[cross>0] = xy[cross>0][:,[0,2,1]]
+    xy = xy[abs(cross)>1e-6]
+    return xy if len(xy) else None
+
+
+def build_ground(tiles_out, collision, shape, tile, name, key, near):
+    tri = triangles(shape,tile,near)
+    if tri is None: return
+    code, tex, scale, rgb = PAVING[name]
+    xz, indices = np.unique(tri.reshape(-1,2),axis=0,return_inverse=True)
+    x,z = xz.astype(float).T
+    h = elevation(x,z) + (CURB if code>=2 else 0)
+    pos = np.column_stack((x,h,z)).astype('<f4')
+    # Analytic gradients make the surface smooth across adjacent tile splits.
+    norm = np.column_stack((elevation(x-.5,z)-elevation(x+.5,z),np.ones_like(x),elevation(x,z-.5)-elevation(x,z+.5)))
+    norm /= np.linalg.norm(norm,axis=1)[:,None]
+    shade = .964 + .028*np.sin(.58*x+1.6*np.cos(.36*z)) + .023*np.cos(1.11*z)
+    tint = np.column_stack((np.outer(shade,rgb), np.full(len(x),255))).clip(0,255).astype('u1')
+    uv = np.column_stack((x/scale,z/scale))
+    tiles_out.append(dict(name=name+' '+key,positions=pos,normals=norm,uvs=uv,colors=tint,indices=indices,
+                         smoothness=.22 if code==0 else .13, texture='Smichov/'+tex))
+    coords = pos[indices.reshape(-1,3)]
+    collision.append((code,coords))
+
+
+def kerbs(meshes, road):
+    # The border is raised, but it is never registered as a solid obstacle.
+    # Both the near-vertical fascia and the granite cap follow every curve.
+    polys = sh.get_parts(sh.orient_polygons(road,exterior_cw=True))
+    lines = sh.get_rings(polys)
+    chunks = [sh.get_coordinates(seg) for seg in sh.segmentize(lines,1.05)]
+    edges = np.vstack([np.stack([c[:-1], c[1:]],axis=1) for c in chunks])
+    edges = edges[np.linalg.norm(edges[:,0]-edges[:,1],axis=1)>.0002]
+    t = edges.mean(axis=1)
+    groups = np.floor(t[:,0]/192).astype(int)*100+np.floor(t[:,1]/192).astype(int)
+    for group in np.unique(groups):
+        a,b = edges[groups==group].transpose(1,0,2)
+        d = b-a
+        d /= np.linalg.norm(d,axis=1)[:,None]
+        # Clockwise exterior means the street is on our right.
+        out = np.column_stack((-d[:,1], d[:,0]))
+        blocks = []
+        for xz,y in ((a,-.06),(b,-.06),(b,.12),(a,.12),(a,.12),(b,.12),(b+.028*out,.148),(a+.028*out,.148),
+                     (a+.028*out,.148),(b+.028*out,.148),(b+.19*out,.148),(a+.19*out,.148)):
+            x,z = xz.T
+            blocks.append(np.stack((x,elevation(x,z)+y,z),axis=-1))
+        v = np.stack(blocks,axis=1).reshape(-1,4,3)
+        face = np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0])
+        face /= np.maximum(1e-10,np.linalg.norm(face,axis=1))[:,None]
+        sign = np.where(face[:,1]<0,-1.,1.)
+        sign[0::3] = -1.  # face the street
+        face *= sign[:,None]
+        n = len(v)
+        q = np.tile([0,1,2,0,2,3],(n,1))
+        q[sign<0] = [2,1,0,3,2,0]
+        q += np.arange(n)[:,None]*4
+        # Variation runs around the kerb in real metre intervals. The
+        # underside, weathered bevel and pale top have separate UV strips.
+        lengths = np.linalg.norm(b-a,axis=1)
+        start = (np.arange(len(a)) % 5) * .2
+        end = start + lengths / 5.05
+        uv = np.zeros((len(a),3,4,2))
+        for i,(lo,hi) in enumerate(((.015,.96),(.78,.94),(.01,.99))):
+            uv[:,i,:,0] = [lo,lo,hi,hi]
+            uv[:,i,:,1] = np.stack([start,end,end,start], axis=1)
+        shade = np.arange(n)//3
+        shade = np.clip(.94+.05*np.sin(shade*413.7),.86,1)
+        tint = np.tile([[212,210,207,255],[255,254,246,255],[242,241,234,255]],(n//3,1))
+        tint[:,:3] = tint[:,:3]*shade[:,None]
+        meshes.append(dict(name='Granite '+str(group), positions=v, normals=np.repeat(face,4,axis=0),
+                     uvs=uv, texture='Smichov/Granite', colors=np.repeat(tint,4,axis=0),
+                     indices=q, doubleSided=True,smoothness=.23))
+
+
+def obstacles():
+    result = []
+    # Thin wall rectangles follow the actual outer edges and courtyards. A car
+    # can reach its neighbouring pavement without crossing into a building.
+    for building in layer('buildings'):
+        for ring in [building['outline'],*building['holes']]:
+            points = np.reshape(ring,(-1,2))
+            for a,b in zip(points,np.roll(points, -1, axis=0)):
+                delta = b-a
+                length = np.linalg.norm(delta)
+                if length < .005: continue
+                x,z = (a+b)*.5
+                result.append([x,z,.09,length*.5+.03,np.degrees(np.arctan2(*delta))])
+    for name in ['fixture-collisions','foliage-collisions','distance-collisions','fleet-collisions']:
+        if (DATA / (name+'.json')).exists():
+            result.extend(layer(name))
+    return np.array(result,dtype='<f4').reshape(-1,5)
+
+
+def write_ground(parts):
+    walls = obstacles()
+    if not np.all(np.isfinite(walls)) or np.any(walls[:,2:4]<=0):
+        raise ValueError('Invalid collision geometry')
+    # One header, then groups of exact float32 XYZ triangles, then the
+    # oriented boxes shared by building, fixture and vegetation designers.
+    with (RES/'Ground.bytes').open('wb') as out, gzip.GzipFile(filename='',fileobj=out,mode='wb',mtime=0,compresslevel=5) as f:
+        f.write(struct.pack('<4sII',b'PG01',len(parts),len(walls)))
+        for kind,coords in parts:
+            f.write(struct.pack('<BI',kind,len(coords)))
+            f.write(coords.astype('<f4',copy=False).tobytes())
+        f.write(walls.tobytes())
+    print('Ground',sum(len(p[1]) for p in parts),'surface triangles,',len(walls),'obstacles',flush=True)
+
+
+def build():
+    layers = make_layers()
+    meshes, ground = [], []
+    path = LineString(samples()[:,[1,3]])
+    for shape in layers.values(): sh.prepare(shape)
+    for tile in tiles():
+        key = str(tile[0])+' '+str(tile[1])
+        near = sh.distance(path,sh.box(*tile))<170
+        for name in PAVING:
+            build_ground(meshes,ground,layers[name],tile,name,key,near)
+    area = np.array([0.]*5)
+    for code,tri in ground:
+        a = tri[:,1]-tri[:,0]
+        b = tri[:,2]-tri[:,0]
+        area[code] += np.sum(a[:,2]*b[:,0]-a[:,0]*b[:,2],dtype=float)*.5
+    for (name,(code,*_)) in PAVING.items():
+        err = area[code]-layers[name].area
+        print(name,round(area[code]),'m2, area discrepancy',round(err,4),flush=True)
+        if abs(err)>max(1,layers[name].area*.00005): raise ValueError(name)
+    write_ground(ground)
+    kerbs(meshes,layers['road'])
+    add_markings(meshes,ground,layers)
+    write_pack(RES / 'Street.bytes',meshes)
+
+
+if __name__ == '__main__':
+    build()

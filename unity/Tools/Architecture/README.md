@@ -1,0 +1,162 @@
+# Smíchov architecture
+
+The Unity project loads the finished mesh packs and textures from
+[Resources/Architecture](../../Assets/PragueDrive/Resources/Architecture).
+The generators here are offline authoring tools. A player needs none of
+the tools or the source maps installed.
+
+## Placement
+
+**Andel.bytes** is one static landmark. Load it at the Unity world origin
+with identity rotation. X points east, Z north and Y up. The base follows
+the starting plaza's estimated grade, with the upper floors level. The
+outside envelope including trim spans X −35.90 to 51.99 m, Z −184.64 to
+−14.19 m and Y −0.83 to 27.02 m. Omit the ten source ways in
+[andel.json](andel.json) from generic building generation to avoid
+overlapping meshes.
+
+The two mapped footprints and eight building sections give six roof
+heights at 11, 14, 17, 20, 23 and 26 m. Map heights can be inferred from
+floor counts. They are approximate. The golden sweep around the corner,
+shop names, interiors, railings, reflected skyline and bronze cladding are
+original interpretations. The visible E6 passage reaches the vicinity
+of the mapped Anděl entrance. The station and shops are scenery. The
+diagram in the hall is decorative.
+
+**Street.bytes** reuses the original [townhouse and camera display
+generator](../../../src/facades.js), [wall hardware](../../../src/street.js),
+[Prague print illustrations](../../../src/assets/prague.webp) and
+[generated wood grain](../../../src/assets/mahogany.webp). Each of the 20 lots
+has a separate part name, a closed rear wall and two gables for use on
+shorter blocks. Individual façades represent the neighbourhood's style.
+Their dimensions and placement are fictional.
+
+| Parts | Facing | Lot boundaries in local Z, metres |
+| --- | --- | --- |
+| west01 through west10 | +X | −65, −49, −36, −22, −10, 3, 15, 26, 39, 52, 65 |
+| east01 through east10 | −X | −65, −52, −37, −24, −11, 4, 16, 30, 42, 54, 65 |
+
+The wall faces are at X ±8.4 m. The closest ground-floor trim stays
+outside ±8.05 m. Fotografie is west04 and Kavárna is east08. The separate
+`plaque` part faces +X on the west wall at Z 0. It reads Radlická,
+Smíchov, Praha 5. The optional `wires` span Z −65 to 65 m, with a central
+contact line at Y 5.7 m. Select only the pieces relevant to a given street.
+
+## Rebuild and check
+
+From the repository root, install the locked Node dependencies with
+`npm ci`. Use Python 3 with Playwright, Chromium, ImageMagick 7 and DejaVu
+fonts. The sample exports used Node 24, Python 3.12, Playwright 1.62,
+Chromium 156 and ImageMagick 7.1.1. Different fonts or encoders may change
+texture bytes. Pass `--chromium /path/to/chromium` to choose another
+executable.
+
+```sh
+python3 unity/Tools/Architecture/bake.py
+python3 unity/Tools/Architecture/bake.py --andel
+python3 unity/Tools/Architecture/bake.py --check
+python3 unity/Tools/Architecture/bake.py --andel --check
+```
+
+The baker starts a temporary loopback Vite server, exports geometry and
+sRGB textures with a headless browser, then calls the shared PD01 writer.
+Use mipmaps and repeat wrapping. Keep alpha on the three Elevations
+textures for the cutouts.
+
+The checks decompress the actual packs and load every referenced texture.
+They verify index bounds, finite coordinates, unit normals, winding and
+part extents. For visual checks the following commands render isolated
+views with Three.js into the ignored `.proof/` directory. They help catch
+missing walls or reversed lettering and do not test Unity's URP lighting.
+
+```sh
+python3 unity/Tools/Architecture/bake.py --show row photo cafe oblique plaque rear westend eastend
+python3 unity/Tools/Architecture/bake.py --andel --show corner plaza high bakery fascia metro arcade
+```
+
+## Map data
+
+**© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+via [Protomaps](https://protomaps.com/)**. The spatial data in
+[andel.json](andel.json) are available under the
+[Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Keep attribution visible with a link to the derived data when distributing
+the game. The game's original graphics and code are separate works.
+
+The source is the [Prague extract](../Smichov/data/SURROUNDINGS.md)
+from 7 October 2026. The local tangent origin is 14.403841° E,
+50.072006° N. Only the outline and height data are needed for the floor
+plates. With Shapely 2.2 installed, regenerate them from the included
+surroundings files using
+
+```sh
+python3 unity/Tools/Architecture/plates.py unity/Tools/Smichov/data
+```
+
+The script selects the ten mapped ways, joins their overlapping volumes
+at each height and simplifies the horizontal outline by 5 cm. Each exterior
+ring starts at the westernmost point and runs counterclockwise in X and Z.
+The ground-floor shop assignments refer to those ordered edges. Recheck
+the anchor, entrances and camera views when changing the map source.
+
+## Outer blocks and the terrain edge
+
+**Distance.bytes** is static at the world origin. It contains 1,286 extra
+building plots and four low-detail slopes beyond the gameplay boundary.
+The 521 plots touching the playable rectangle have 4,239 short wall
+colliders. A car can reach the unpaved side of a building without driving
+through the wall. The other plots provide the skyline.
+
+The [extra footprints](distance-sites.json) and
+[wall collision rows](../Smichov/data/distance-collisions.json) derive
+from the same **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+via Protomaps** source and are available under
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The data use
+the same axes as Anděl. The extraction selects buildings beyond the
+140 m corridor, recesses each outline by about 21 cm to separate party
+walls and simplifies it by 24 cm. It omits ambiguous overlaps with other
+buildings, obstacles, streets or paving. The 270 plots without a supplied
+height use the median of seven nearby buildings of similar footprint area.
+Roof shapes, window patterns and entrances are estimates. These models
+do not establish the appearance of an individual address.
+
+The outer terrain uses the existing [NASA/NGA SRTM-derived terrain
+model](../Smichov/data/ELEVATION.md) and its clamped edge values. The
+first row of each strip uses the exact vertices of the PG01 perimeter.
+The slopes continue 850 m beyond the playable area to prevent gaps at
+the horizon. Every building footprint is intersected with the terrain
+triangles so the foundation reaches below the lowest vertex and each
+roof clears the highest. The new `DistanceWalls.jpg` tiles horizontally.
+It combines the project's original generated windows from
+`Smichov/FacadeBays.png` with painted stonework, plaster and cornices.
+The roofs and slopes reuse `Smichov/RoofTile.jpg` and `Smichov/Verge.png`.
+Set all three textures to sRGB with mipmaps and repeat wrapping.
+
+### Rebuild the outer blocks
+
+Use the Python dependencies for the
+[Smíchov map tools](../Smichov/data/SURROUNDINGS.md) plus Pillow. The
+checked-in sites, nearby textures, fixtures, foliage and ground suffice
+for the normal offline build. From the repository root run
+
+```sh
+python3 unity/Tools/Architecture/distance.py --linked
+python3 unity/Tools/Architecture/distance.py --check --linked
+```
+
+If the street geometry or fixtures change, rebuild the nearby Smíchov
+assets and ground first. The optional extraction step requires the
+[original Prague map](../Smichov/data/SURROUNDINGS.md). It updates the
+derived site list and collision file together. Rebuild the ground again
+after extraction so it contains the new wall rows.
+
+```sh
+python3 unity/Tools/Architecture/distance_map.py --extract /path/to/prague.pmtiles
+python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Architecture/distance.py --linked
+```
+
+`distance_map.py --check --linked` verifies every selected plot and
+checks the inclusion of the exact float32 wall rows in `Ground.bytes`.
+The ground pack stores each row as X, Z, half width, half length and yaw
+clockwise from north in degrees.

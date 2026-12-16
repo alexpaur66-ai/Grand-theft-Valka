@@ -1,0 +1,1792 @@
+"""Bake the real Smíchov building outlines and original streetscape art for Prague Drive."""
+from __future__ import annotations
+
+import argparse
+import filecmp
+import io
+import json
+import math
+import random
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from shapely import (LineString, Point, Polygon, STRtree, constrained_delaunay_triangles,
+                     get_parts, orient_polygons, segmentize)
+
+from geometry import RES, elevation, samples, write_pack
+from survey import style_for
+
+DATA = Path(__file__).with_name('data')
+FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
+ANDEL = {'35184402725535', '35184402725536'}  # owned by Architecture/Andel
+MALL = '35184754932174'
+# Individual art direction for the stepped block on the tram street and
+# the corner seen behind the spawn. These are art keys, not survey values.
+ARCADE = '35184380200009'
+CORNER = '35184402746001'
+
+# A single atlas keeps apartments, shop windows and large office glazing in the
+# same draw call. All art is generated at build time. Keep a gutter for mipmaps.
+SIZE, PAD = 4096, 8
+TILES = {
+    # Y, width, height, count
+    'window': (0, 256, 512, 32),
+    'shop': (1024, 512, 256, 32),
+    'sign': (2048, 512, 128, 16),
+    'accent': (2304, 256, 256, 16),
+    'garage': (2560, 512, 512, 8),
+    'door': (3072, 256, 512, 16),
+    'office': (3584, 512, 512, 8),
+}
+SHOPS = (
+    ('KAVÁRNA', '234949', 'f4dfb8'), ('PEKAŘSTVÍ', '944733', 'ffe7b6'),
+    ('KNIHY', '274762', 'ffe8bd'), ('KVĚTINY', '435746', 'f1ebc8'),
+    ('FOTOGRAFIE', '24292a', 'f7f1e0'), ('CUKRÁRNA', 'e4bfb0', '522833'),
+    ('GALERIE', 'e6d9ba', '24272b'), ('PAPÍRNICTVÍ', '853535', 'f1e1c4'),
+    ('RESTAURACE', '3b302b', 'f6c379'), ('VINOTÉKA', '502a35', 'ffeac3'),
+    ('BISTRO', 'c64b29', 'fff3da'), ('POTRAVINY', '375534', 'ffedd2'),
+    ('ČAJOVNA', 'dfc99e', '402f27'), ('ANTIK', '393127', 'f2d794'),
+    ('OPTIKA', '234564', 'f8eedc'), ('PASÁŽ', '2b3134', 'f2ece1')
+)
+TINTS = ('fce8bc', 'e7d0ac', 'd4a47b', 'b96d51', 'cc9f75', 'f1d6a5',
+         'cba08b', 'd4cbb9', 'f2e7ca', 'c2cace', 'd6d3bc', 'e4c698')
+
+
+def rgb(value):
+    return tuple(bytes.fromhex(value.removeprefix('#'))) if isinstance(value, str) else value
+
+
+def tint(value, k):
+    return tuple(max(0, min(255, round(t*k))) for t in rgb(value))
+
+
+def tile_box(kind, index):
+    y, width, height, count = TILES[kind]
+    assert 0 <= index < count
+    row, col = divmod(index, SIZE // width)
+    return col * width, y + row * height, width, height
+
+
+@lru_cache(None)
+def tile_uv(kind, index):
+    x, y, w, h = tile_box(kind, index)
+    return uv_box((x+PAD)/SIZE, 1-(y+h-PAD)/SIZE, (x+w-PAD)/SIZE, 1-(y+PAD)/SIZE)
+
+
+def uv_box(x0, y0, x1, y1):
+    return (x0, y0), (x0, y1), (x1, y1), (x1, y0)
+
+
+@lru_cache(None)
+def font_subset(subset, size):
+    # The game's own open font. The Czech glyphs span the two Unicode subsets.
+    from fontTools.ttLib import TTFont
+    from PIL import ImageFont
+    with TTFont(FONT / f'barlow-condensed-{subset}-700-normal.woff') as source:
+        chars = source.getBestCmap().keys()
+        stream = io.BytesIO()
+        source.flavor = None
+        source.save(stream)
+        stream.seek(0)
+        return ImageFont.truetype(stream, size), chars
+
+
+def label(art, word, baseline, width, fg, size):
+    for pt in range(size, 9, -4):
+        latin, chars = font_subset('latin', pt)
+        extended, extra = font_subset('latin-ext', pt)
+        assert all(ord(c) in chars or ord(c) in extra for c in word)
+        fonts = [latin if ord(c) in chars else extended for c in word]
+        widths = [font.getlength(c) + pt*.065 for c, font in zip(word, fonts)]
+        if sum(widths) <= width-28:
+            break
+    x = (width-sum(widths))*.5
+    for char, face, spacing in zip(word, fonts, widths):
+        art.text((x+2, baseline+3), char, fill=(12, 14, 14, 96), font=face, anchor='ls')
+        art.text((x, baseline), char, fill=fg, font=face, anchor='ls')
+        x += spacing
+
+
+def draw_sign(d, i, w, h):
+    word, bg, fg = SHOPS[i]
+    d.rectangle((0, 0, w, h), fill=rgb(bg))
+    d.rectangle((3, 3, w-4, h-4), outline=tint(bg, .54), width=4)
+    d.rectangle((10, 9, w-11, h-10), outline=(*rgb(fg), 180), width=2)
+    label(d, word, int(h*.746), w, rgb(fg), 78)
+
+
+def glass(d, w, h, rng, strength, horizon=.36):
+    """The opposite roofline in the glass. Reflections are baked and inexpensive."""
+    skyline = [(0, 0)]
+    x = -rng.randint(0, 120)
+    while x < w:
+        y = int(h*rng.uniform(horizon-.11, horizon+.11))
+        size = rng.randint(48, 225)
+        skyline.extend(((x, y), (x+12, y-18), (x+22, y-18), (x+22, y-34),
+                        (x+32, y-34), (x+32, y-18), (x+size-12, y-18), (x+size, y)))
+        if y < h:
+            d.rectangle((x, y, x+size-1, h), fill=(51, 61, 58, strength))
+        d.polygon(skyline[-8:], fill=(91, 67, 55, strength))
+        for xp in range(x+6, x+size-11, 23):
+            for yp in range(y+8, h, 38):
+                d.rectangle((xp, yp, xp+11, yp+21), fill=(17, 26, 34, strength))
+        x += size
+    # Insert the sky last to obtain a continuous, gently sloping silhouette.
+    d.polygon(skyline + [(x, 0)], fill=(144, 186, 212, min(230, int(strength*1.6))))
+    for offset in range(0, h, 9):
+        d.rectangle((0, offset, w, offset+8), fill=(144, 186, 212, round(32*(1-offset/h))))
+    for i in range(3):
+        x = rng.randrange(-w//2, w)
+        width = rng.randrange(5, 65)
+        d.polygon([(x, h), (x+width, h), (x+w*.48+width, 0), (x+w*.48, 0)],
+                  fill=(209, 224, 225, 7+i*3))
+
+
+def bevel(d, rect, color, size):
+    x0, y0, x1, y1 = rect
+    d.rectangle(rect, fill=rgb(color))
+    d.line(((x0, y1), (x0, y0), (x1, y0)), fill=tint(color, 1.24), width=size)
+    d.line(((x1, y0), (x1, y1), (x0, y1)), fill=tint(color, .52), width=size)
+
+
+def frame(d, w, h, col, s):
+    d.rectangle((0, 0, w-1, h-1), outline=tint(col, .32), width=s+6)
+    d.rectangle((2, 2, w-3, h-3), outline=rgb(col), width=s)
+    d.rectangle((4, 4, w-5, h-5), outline=tint(col, 1.2), width=2)
+    d.rectangle((s, s, w-s-1, h-s-1), outline=tint(col, .63), width=3)
+    d.rectangle((s+4, s+4, w-s-5, h-s-5), outline=(0, 0, 0, 62), width=8)
+
+
+def plant(d, rng, x, y, radius):
+    for j in range(16):
+        a = rng.uniform(-1.32, 1.32)
+        px, py = x+math.sin(a)*radius, y-math.cos(a)*rng.uniform(.5, 1.8)*radius
+        leaf = rgb(rng.choice(('38592f', '708152', '879258', '3a613c')))
+        d.line((x, y, px, py), fill=leaf, width=2)
+        d.ellipse((px-4, py-6, px+5, py+6), fill=leaf)
+        if j % 3 == 2:
+            d.ellipse((px-3, py-10, px+6, py), fill=rgb(rng.choice(('ea6447', 'efe3c1', 'e39a84'))))
+    d.polygon(((x-11, y), (x+11, y), (x+8, y+15), (x-8, y+15)), fill=(150, 73, 42))
+    d.rectangle((x-13, y, x+13, y+3), fill=(208, 122, 74))
+
+
+def draw_accent(d, i, w, h):
+    """Small repeating reliefs. No image or decal downloads are required."""
+    if i < 6:
+        # Hinged timber shutters and painted ventilation louvers.
+        color = ('49665b', '704a3f', 'b0b3a9', '3e505d', '666e6e', 'a49d86')[i]
+        d.rectangle((0, 0, w, h), fill=tint(color, .41))
+        for y in range(8, h-14, 7 if i < 4 else 16):
+            d.rectangle((11, y, w-12, y+5), fill=rgb(color))
+            d.line((11, y, w-12, y), fill=tint(color, 1.31))
+        frame(d, w, h, color, 13)
+        if i < 4:
+            bevel(d, (14, h/2-6, w-15, h/2+6), color, 2)
+            for y in (22, h-29):
+                bevel(d, (2, y, 61, y+5), '36332a', 1)
+        else:
+            for x in (8, w-9):
+                for y in (8, h-9):
+                    d.ellipse((x-3, y-3, x+3, y+3), fill=(52, 49, 44))
+    elif i < 10:
+        # Greyscale mouldings tint to the local stone in the mesh.
+        bevel(d, (0, 0, w-1, h-1), 'b6b6b6', 8)
+        bevel(d, (12, 14, w-13, h-15), 'e5e5e5', 5)
+        if i in (6, 7):
+            for angle in range(0, 360, 45 if i == 6 else 30):
+                a = math.radians(angle)
+                pts = [(120+math.cos(a+da)*r, 120+math.sin(a+da)*r)
+                       for r, da in ((13, 0), (65, -.21), (91, 0), (65, .21))]
+                d.polygon([(x, y+8) for x, y in pts], fill=(139, 139, 139))
+                d.polygon(pts, fill=(248, 248, 248))
+                d.polygon(pts[:3], fill=(196, 196, 196))
+            for r, v in ((31, 140), (26, 237), (19, 189), (13, 250)):
+                d.ellipse((120-r, 120-r, 120+r, 120+r), fill=(v, v, v))
+        else:
+            columns = 4 if i == 8 else 9
+            for x in np.linspace(27, w-28, columns):
+                d.rounded_rectangle((x-7, 21, x+8, h-22), radius=7, fill=(148, 148, 148))
+                d.rounded_rectangle((x-5, 24, x+5, h-22), radius=5, fill=(195, 195, 195))
+                d.line((x+7, 29, x+7, h-28), fill=(254, 254, 254), width=4)
+    else:
+        # Printed postcards for shop fascia inserts, set in painted brass frames.
+        tone = ('482e36', '2b534d', '31455b', '725443', '43563f', '342d27')[i-10]
+        gold = 'f3d6a3'
+        word = ('VÍNO', 'KÁVA', 'KNIHY', 'PEČIVO', 'ČAJ', 'FOTO')[i-10]
+        d.rectangle((0, 0, w, h), fill=rgb(tone))
+        d.rectangle((9, 9, w-10, h-10), outline=rgb(gold), width=3)
+        d.ellipse((71, 20, 169, 118), outline=rgb(gold), width=3)
+        d.polygon(((89, 89), (105, 60), (117, 73), (130, 48), (153, 89)), fill=rgb(gold))
+        d.ellipse((103, 40, 115, 52), fill=rgb(gold))
+        label(d, word, 191, w, rgb(gold), 65)
+        d.line((43, 210, 197, 210), fill=rgb(gold), width=2)
+
+
+def draw_window(d, i, w, h, rng):
+    office = i >= 32
+    color = rng.choice(('e8e4d7', 'cfc4b0', 'fdf1db') if i < 12 else
+                       ('563a2d', '583e2c', '3b493c') if i < 20 else
+                       ('ded8ce', 'd1d1c9', 'c8c4bd') if i < 28 else ('324344', '465051'))
+    d.rectangle((0, 0, w, h), fill=rgb('655039' if i in (0, 14, 22, 33) else '192128'))
+    if i % 4 == 2 or office and i % 2:
+        for j in range(24, rng.randrange(110, 475), 11):
+            d.rectangle((0, j, w, j+7), fill=(192, 180, 161, 130))
+    elif i % 5 != 3 and not office:
+        for side in (-1, 1):
+            fold = rng.uniform(.14, .45)
+            for x in range(0, int(fold*w), 4):
+                sx = x if side == 1 else w-x
+                value = int(130+60*math.cos(x*.29)+rng.randrange(12))
+                d.line((sx, 10, sx-side*x*.18, h), fill=(value, value, value-12, 144), width=4)
+    if i in (0, 14, 22, 33):
+        x = w*.63
+        d.line((x, 0, x, 127), fill=(42, 33, 18), width=3)
+        d.polygon(((x-12, 121), (x+12, 121), (x+36, 166), (x-36, 166)),
+                  fill=(252, 205, 124))
+        d.ellipse((x-11, 158, x+11, 175), fill=(255, 243, 181))
+    if i % 3 == 1 and not office:
+        for x in (45, w-70):
+            plant(d, rng, x, h-38, 17)
+    horizon = ((.24, .38, .52, .66, .71, .86, .98, 1.12)[i-32] if office else
+               (.32, .47, .21, .61)[i % 4])
+    glass(d, w, h, rng, rng.randint(48, 83) if not office else rng.randint(86, 122), horizon)
+    frame(d, w, h, color, 12 if not office else 8)
+    if not office:
+        bevel(d, (w*.5-7, 9, w*.5+7, h-8), color, 2)
+        if i < 20:
+            bevel(d, (10, h*.29-7, w-10, h*.29+7), color, 3)
+            if i % 4 == 0:
+                for y in (h*.535, h*.77):
+                    bevel(d, (10, y-3, w-10, y+3), color, 1)
+        elif i % 2:
+            bevel(d, (w*.5, h*.39-4, w-10, h*.39+4), color, 2)
+        bevel(d, (w*.5-7, h*.62, w*.5+11, h*.62+6), '957246', 2)
+    else:
+        for x in (w/3, w*2/3):
+            bevel(d, (x-4, 5, x+4, h-5), color, 2)
+        if i % 3 == 0:
+            bevel(d, (4, h*.77, w-5, h*.77+10), color, 2)
+
+
+def draw_door(d, i, w, h, rng):
+    color = ('533726', '5c402c', '3c4943', '743f32', '455044', '544a40', '3c4248', '292f35')[i%8]
+    d.rectangle((0, 0, w, h), fill=rgb('20272b'))
+    if i >= 8:
+        d.rectangle((12, 12, w-13, h-13), fill=(141, 130, 105, 78))
+    glass(d, w, h, rng, 70)
+    frame(d, w, h, color, 18)
+    bevel(d, (13, 69, w-13, 85), color, 3)
+    if i < 8:
+        bevel(d, (w//2-9, 75, w//2+9, h-11), color, 3)
+        for x in (16, w//2+9):
+            bevel(d, (x, h//2, x+94, h-12), color, 3)
+            for y in (h//2+10, h-112):
+                bevel(d, (x+10, y, x+84, y+84), tint(color, .72), 5)
+            if i % 3 == 1:
+                for v in range(x+22, x+92, 26):
+                    d.line((v, 83, v, h//2), fill=rgb('28241f'), width=4)
+    else:
+        bevel(d, (16, h-54, w-16, h-12), color, 2)
+    x = w//2-24 if i < 8 else w-28
+    bevel(d, (x-4, 225, x+6, 298), '302f29', 1)
+    bevel(d, (x-6, 230, x+2, 289), 'cd9959', 2)
+    d.line((x-4, 230, x-4, 289), fill=(243, 223, 167), width=2)
+    d.rectangle((19, 20, 80, 52), fill=(225, 218, 183, 166))
+
+
+def counter(d, i, rng):
+    """Alternative warm displays for multi-bay tenants."""
+    # An open interior, plaster returns and the edge of the shop counter.
+    d.rectangle((19, 174, 477, 385), fill=(85, 56, 39))
+    for x in range(24, 476, 14):
+        d.line((x, 175, x, 384), fill=(46, 31, 24, 93), width=2)
+    bevel(d, (20, 352, 476, 387), '674734', 3)
+    bevel(d, (19, 339, 477, 353), 'b79669', 3)
+    for x in (44, 435):
+        plant(d, rng, x, 321, 41)
+    if i in (0, 8, 10, 12):
+        # Espresso machine, a brass gauge, stacked cups and jars.
+        bevel(d, (65, 207, 294, 335), '6f4c39', 3)
+        bevel(d, (83, 245, 277, 317), '38291d', 4)
+        bevel(d, (62, 210, 297, 255), 'c48b57', 4)
+        for x in (108, 187, 256):
+            d.ellipse((x-12, 219, x+12, 243), fill=(50, 43, 39))
+            d.ellipse((x-8, 223, x+8, 239), fill=(230, 216, 185))
+            d.line((x, 231, x+3, 225), fill=(39, 36, 33), width=2)
+            bevel(d, (x-11, 253, x+11, 265), '996337', 2)
+            d.line((x, 260, x+35, 273), fill=(49, 35, 27), width=7)
+            for y in (295, 287, 192, 182):
+                d.rounded_rectangle((x-17, y, x+17, y+16), radius=6, fill=(234, 218, 184))
+                d.ellipse((x+12, y+3, x+24, y+11), outline=(214, 191, 152), width=3)
+        for x in (336, 389):
+            d.rounded_rectangle((x-21, 256, x+20, 338), radius=9, fill=(50, 35, 29))
+            bevel(d, (x-18, 252, x+18, 264), 'b78f56', 2)
+            d.rectangle((x-17, 281, x+17, 308), fill=(203, 185, 139))
+    elif i in (1, 5, 11):
+        for x in (128, 254, 378):
+            # Baskets of baguettes and croissants.
+            for _ in range(9):
+                u = x+rng.randrange(-41, 41)
+                v = rng.randrange(181, 258)
+                d.line((u, v, x, 320), fill=rgb(rng.choice(('d69b52', 'b8793b', 'e8b76d'))),
+                       width=16)
+                d.line((u-5, v+14, u+4, v+20), fill=(254, 218, 159), width=4)
+            d.polygon(((x-59, 271), (x+59, 271), (x+51, 338), (x-50, 338)), fill=(144, 86, 45))
+            for y in range(275, 331, 8):
+                d.line((x-53, y, x+53, y), fill=(203, 142, 82), width=3)
+            bevel(d, (x-26, 285, x+26, 321), 'dfcfaf', 2)
+            d.line((x-18, 302, x+15, 302), fill=(55, 43, 35), width=3)
+    elif i in (4, 6, 13):
+        # Camera bodies, viewfinders and nested lens rings, with a print behind.
+        for x, y in ((117, 264), (242, 229), (368, 265)):
+            d.rectangle((x-53, 175, x+52, 319), fill=(194, 181, 156))
+            d.rectangle((x-48, 181, x+47, 309), fill=(106, 109, 105))
+            bevel(d, (x-54, y, x+54, y+65), '242222', 3)
+            bevel(d, (x-52, y, x+52, y+19), 'a59a85', 2)
+            bevel(d, (x-19, y-14, x+19, y+11), 'c1b8a3', 3)
+            for r, c in ((33, '141211'), (29, '887861'), (26, '231f1e'), (19, '36474a'),
+                         (15, '0c131a')):
+                d.ellipse((x-r, y+37-r, x+r, y+37+r), fill=rgb(c))
+            d.ellipse((x-11, y+24, x-4, y+30), fill=(164, 207, 206))
+            if y < 250:
+                bevel(d, (x-56, 296, x+56, 339), '7a5440', 4)
+    elif i in (3, 9):
+        for x in (91, 210, 350):
+            plant(d, rng, x, 295, rng.randint(40, 77))
+            bevel(d, (x-27, 296, x+27, 338), '997357', 3)
+    else:
+        for x, y in ((100, 206), (211, 181), (324, 214)):
+            c = rgb(rng.choice(('8e533d', '366763', 'bf9358', 'c8c0ae', '57697a')))
+            bevel(d, (x, y, x+85, y+114), c, 3)
+            d.rectangle((x+9, y+11, x+76, y+50), fill=(212, 199, 165))
+            d.polygon(((x+15, y+89), (x+58, y+50), (x+78, y+93)), fill=(35, 40, 46))
+            for j in range(4):
+                bevel(d, (x-4, 322+j*5, x+84, 327+j*5), c, 1)
+
+
+def draw_shop(d, i, w, h, rng):
+    alternate = i >= 16
+    i %= 16
+    tone = SHOPS[i][1]
+    d.rectangle((0, 0, w, h), fill=(39, 33, 26) if not alternate else (68, 51, 37))
+    # Warm lamps, shelf shadows and stock behind the glass.
+    for x in (range(103, w, 149) if alternate else range(72, w, 114)):
+        y = rng.randrange(92, 147)
+        d.line((x, 0, x, y), fill=(114, 99, 73), width=3)
+        for k in range(8, 0, -1):
+            d.ellipse((x-11*k, y-10*k, x+11*k, y+19*k), fill=(255, 158, 53, 10))
+        d.polygon(((x-8, y-14), (x+8, y-14), (x+34, y+12), (x-34, y+12)),
+                  fill=(197, 149, 73))
+        d.ellipse((x-26, y+8, x+26, y+18), fill=(255, 238, 193))
+    for j in range(0 if alternate else 3):
+        y = 225+76*j
+        if i in (0, 8, 10, 12) and j < 2:
+            if j == 0:
+                # Behind the front counter, a framed chalk menu and a row
+                # of café chairs break up the repeating display shelving.
+                bevel(d, (109, 165, w-109, 267), '9a6e42', 5)
+                d.rectangle((116, 172, w-116, 260), fill=(37, 51, 41))
+                for dy in (185, 202, 219, 236, 251):
+                    for x in (132, 264):
+                        for k in range(rng.randrange(7, 16)):
+                            d.line((x+5*k, dy, x+5*k+2, dy-rng.randrange(2, 8)),
+                                   fill=(215, 213, 200), width=2)
+                        d.line((x+91, dy-3, x+101, dy-3), fill=(222, 209, 195), width=3)
+                for x in (62, 187, 309, 433):
+                    d.rounded_rectangle((x-39, 291, x+39, 377), radius=17,
+                                        outline=(145, 90, 53), width=7)
+                    for dx in (-20, 0, 20):
+                        d.line((x+dx, 293, x+dx, 363), fill=(122, 76, 46), width=5)
+            continue
+        bevel(d, (15, y, w-15, y+7), '835637', 1)
+        if i in (0, 10, 12):
+            for x in (88, 241, 397):
+                d.ellipse((x-21, y-5, x+21, y+1), fill=(190, 185, 158))
+                d.ellipse((x+6, y-19, x+23, y-6), outline=(222, 215, 195), width=3)
+                d.rounded_rectangle((x-13, y-21, x+13, y-3), radius=6, fill=(232, 224, 201))
+                plant(d, rng, x+40, y-14, 14)
+            continue
+        x = 26
+        while x < w-36:
+            c = rgb(rng.choice(('844939', '43635a', 'ce9949', 'c8c0ae', 'c5774d', '57697a')))
+            if i in (1, 5, 11):
+                if i == 11:
+                    # Group fruit in shallow wood crates.
+                    fruit = ('8baf47', 'd15732', 'e29428', 'b2a434')[(x//110+j) % 4]
+                    for dx, dy in ((8, -26), (24, -26), (0, -14), (15, -14), (30, -14)):
+                        d.ellipse((x+dx, y+dy-8, x+dx+17, y+dy+9), fill=tint(fruit, rng.uniform(.8, 1.1)))
+                        d.line((x+dx+4, y+dy-2, x+dx+8, y+dy-5), fill=(251, 202, 126), width=2)
+                    d.rectangle((x, y-11, x+47, y), fill=(160, 114, 78))
+                    x += 50
+                else:
+                    length = rng.choice((44, 52, 68))
+                    y0 = y-rng.randrange(20, 37)
+                    d.ellipse((x, y0, x+length, y-2), fill=rgb(rng.choice(('d6a652', 'bf863d', 'b47531'))))
+                    for cut in range(x+9, x+length-7, 11):
+                        d.line((cut, y0+7, cut+6, y-9), fill=(245, 207, 141), width=4)
+                    x += length+4
+            elif i in (2, 7):
+                book, rise = rng.randrange(6, 15), rng.randrange(23, 45)
+                d.rectangle((x, y-rise, x+book, y), fill=c)
+                d.line((x+1, y-rise+5, x+book-1, y-rise+5), fill=(211, 191, 157), width=2)
+                x += book+2
+            elif i in (3, 12):
+                plant(d, rng, x+20, y-15, 23)
+                x += 52
+            elif i in (4, 6, 13):
+                d.rectangle((x, y-58, x+43, y-2), fill=(216, 205, 176))
+                d.rectangle((x+4, y-53, x+39, y-6), fill=c)
+                d.polygon([(x+5, y-20), (x+13, y-34), (x+40, y-19), (x+40, y-6), (x+5, y-6)],
+                          fill=(31, 45, 50, 180))
+                x += 59
+            elif i == 14:
+                d.ellipse((x, y-34, x+31, y-12), outline=c, width=4)
+                d.ellipse((x+40, y-34, x+71, y-12), outline=c, width=4)
+                d.line((x+30, y-26, x+40, y-26), fill=c, width=4)
+                x += 88
+            elif i in (8, 9):
+                d.rectangle((x+5, y-53, x+10, y-33), fill=c)
+                d.rounded_rectangle((x, y-38, x+15, y-2), radius=4, fill=c)
+                d.rectangle((x+1, y-24, x+14, y-11), fill=(225, 204, 148))
+                x += 23
+            else:
+                d.rounded_rectangle((x, y-18, x+26, y-2), radius=5, fill=c)
+                x += 36
+    if alternate:
+        counter(d, i, rng)
+    elif i in (4, 6, 13):
+        # One gallery hanging with mats, railway bridge and skyline.
+        d.rectangle((17, 146, w-18, h-108), fill=(73, 59, 49))
+        for x, y, side in ((36, 206, 102), (159, 162, 170), (355, 214, 106)):
+            bevel(d, (x-4, y-4, x+side+4, y+side+4), '2b231f', 4)
+            d.rectangle((x, y, x+side, y+side), fill=(221, 207, 176))
+            s = side/100
+            def point(u, v):
+                return x+s*u, y+s*v
+            d.rectangle((point(9, 9), point(91, 91)), fill=rng.choice(((137, 157, 168),
+                        (199, 154, 103), (162, 134, 127))))
+            d.ellipse((point(56, 22), point(74, 40)), fill=(244, 213, 165))
+            d.polygon([point(u, v) for u, v in ((9, 62), (31, 38), (63, 57), (87, 47),
+                                                (91, 60), (91, 87), (9, 87))], fill=(86, 87, 81))
+            for u in (15, 55):
+                d.rectangle((point(u, 49), point(u+7, 66)), fill=(42, 43, 45))
+                d.polygon([point(a, b) for a, b in ((u-2, 49), (u+3, 32), (u+9, 49))],
+                          fill=(42, 43, 45))
+            d.rectangle((point(9, 65), point(91, 74)), fill=(42, 43, 45))
+            d.rectangle((point(9, 82), point(91, 91)), fill=(136, 152, 154))
+        bevel(d, (13, h-146, w-16, h-135), '9c7045', 3)
+    glass(d, w, h, rng, 49)
+    frame(d, w, h, tone, 14)
+    bevel(d, (10, h-90, w-10, h-11), tone, 3)
+    for x in (20, w//2+4):
+        bevel(d, (x, h-81, x+w//2-24, h-22), tint(tone, .82), 5)
+    bevel(d, (10, 58, w-10, 72), tone, 3)
+    if i % 2:
+        bevel(d, (w*.5-7, 12, w*.5+7, h-86), tone, 3)
+
+
+def draw_garage(d, i, w, h, rng):
+    c = ('aaa798', '73614c', '566257', '704833', '495255', 'd4cbbb', 'b28e78', '454e55')[i]
+    d.rectangle((0, 0, w, h), fill=tint(c, .44))
+    horizontal = (i % 3) != 0
+    count = 8 if horizontal else 19
+    for j in range(count):
+        a, b = 8+j*(w-16)//count, 8+(j+1)*(w-16)//count-2
+        panel = (7, a, w-7, b) if horizontal else (a, 7, b, w-7)
+        bevel(d, panel, tint(c, rng.uniform(.88, 1.07)), 3)
+    if not horizontal:
+        bevel(d, (w*.5-8, 7, w*.5+8, h-7), c, 2)
+        for x in (10, w*.5+10):
+            for y in (28, h-57):
+                bevel(d, (x, y, x+w*.5-18, y+22), c, 3)
+    elif i % 2:
+        for x in (27, 145, 263, 381):
+            bevel(d, (x, 76, x+94, 118), '262e33', 4)
+            d.rectangle((x+5, 80, x+89, 95), fill=(99, 119, 133))
+    for y in range(6, 40):
+        d.line((0, y, w, y), fill=(0, 0, 0, 120-3*y))
+    bevel(d, (w*.5-26, h*.61, w*.5+26, h*.61+12), '33312f', 3)
+
+
+def noise(rng, size, amplitude, nx, ny=None):
+    """Periodic, band-limited variation. Adjacent walls use metre-scaled UVs."""
+    ny = nx if ny is None else ny
+    a = rng.standard_normal((ny, nx))
+    x, y = np.arange(size)*nx/size, np.arange(size)*ny/size
+    i, j = x.astype(int), y.astype(int)
+    row = a[:, i] * (1-(x-i)) + a[:, (i+1) % nx] * (x-i)
+    return amplitude * (row[j].T * (1-(y-j)) + row[(j+1) % ny].T * (y-j)).T
+
+
+def finish_bay(pane, kind, i):
+    """Encode recessed glazing in alpha. Matte frames stay fully opaque in the shader."""
+    w, h = pane.size
+    y, x = np.ogrid[:h, :w]
+    dx, dy = np.minimum(x, w-1-x), np.minimum(y, h-1-y)
+    glass = np.zeros((h, w), dtype=bool)
+    if kind == 'window':
+        glass = (dx > 14) & (dy > 14) & (abs(x-w/2) > 8)
+        if i < 20:
+            glass &= abs(y-h*.29) > 9
+            if i % 4 == 0:
+                glass &= (abs(y-h*.535) > 4) & (abs(y-h*.77) > 4)
+        elif i % 2:
+            glass &= (abs(y-h*.39) > 5) | (x < w/2)
+    elif kind == 'office':
+        glass = (dx > 10) & (dy > 10) & (abs(x-w/3) > 5) & (abs(x-w*2/3) > 5)
+        if (i+32) % 3 == 0:
+            glass &= (y < h*.77-1) | (y > h*.77+11)
+    elif kind == 'door':
+        glass = (dx > 20) & (dy > 20) & ((y < 68) | (y > 86))
+        if i < 8:
+            glass &= (y < h/2) & ((y < 68) | (abs(x-w/2) > 10))
+            if i % 3 == 1:
+                for bar in (38, 64, 90, 151, 177, 203):
+                    glass &= (y < 85) | (abs(x-bar) > 3)
+        else:
+            glass &= y < h-55
+        lever = w//2-24 if i < 8 else w-28
+        glass &= (y < 224) | (y > 299) | (abs(x-lever) > 7)
+        glass &= (x > 81) | (y > 53)
+    elif kind == 'shop':
+        glass = (dx > 15) & (y > 15) & (y < h-91) & ((y < 57) | (y > 73))
+        if i % 2:
+            glass &= abs(x-w/2) > 8
+    # Local occlusion is baked in sRGB. Save the view-dependent highlights for the shader.
+    rgba = np.empty((h, w, 4), dtype=np.uint8)
+    diffuse = np.asarray(pane, dtype=np.float32)
+    if kind in ('window', 'door', 'office', 'shop'):
+        cavity = (1-.34*np.exp(-y/47)) * (1-.22*np.exp(-dx/18)) * (1-.16*np.exp(-dy/12))
+        diffuse *= cavity[:, :, None]
+        cool = (1-y/h) * (17 if kind in ('window', 'office') else 7)
+        diffuse += (glass*cool)[:, :, None]*np.array([.50, .79, 1.0])
+    elif kind == 'garage':
+        streaks = noise(np.random.default_rng(581+i), w, 1, 93, 7)
+        diffuse *= (1-(.28+streaks*.23).clip(0, .7)*np.exp((y-h)/48))[:, :, None]
+    rgba[:, :, :3] = diffuse.clip(0, 255)
+    rgba[:, :, 3] = np.where(glass, 38, 255)
+    return rgba
+
+
+def textures(output):
+    from PIL import Image, ImageDraw
+
+    rng = random.Random(1903)
+    grid = np.random.default_rng(1903)
+    atlas = Image.new('RGBA', (SIZE, SIZE))
+    cursor = 0
+    for kind, (start, width, height, count) in TILES.items():
+        if start != cursor or SIZE % width or (count*width) % SIZE:
+            raise ValueError(f'Incomplete or overlapping atlas rows at {kind}')
+        cursor += height*(count*width // SIZE)
+        for i in range(count):
+            x, y, w, h = tile_box(kind, i)
+            w, h = w-2*PAD, h-2*PAD
+            # Wide displays use two unique paintings per business. Work square for
+            # small details, then filter into the 2:1 atlas footprint.
+            packed_h = h
+            if kind == 'shop':
+                h = w
+            pane = Image.new('RGB', (w, h))
+            pen = ImageDraw.Draw(pane, 'RGBA')
+            if kind in ('window', 'office'):
+                draw_window(pen, i+(32 if kind == 'office' else 0), w, h, rng)
+            elif kind == 'accent':
+                draw_accent(pen, i, w, h)
+            elif kind == 'sign':
+                draw_sign(pen, i, w, h)
+            else:
+                painters = {'garage': draw_garage, 'door': draw_door, 'shop': draw_shop}
+                painters[kind](pen, i, w, h, rng)
+            # Extend edge texels through the margin. A black border would show
+            # around distant shop lettering after mipmap generation.
+            finished = finish_bay(pane, kind, i)
+            if packed_h != h:
+                # Filter colour separately to keep the two material codes exact.
+                packed = Image.fromarray(finished[:, :, :3]).resize((w, packed_h), Image.Resampling.LANCZOS)
+                mask = Image.fromarray(finished[:, :, 3]).resize((w, packed_h), Image.Resampling.NEAREST)
+                packed.putalpha(mask)
+                finished = np.asarray(packed)
+            pixels = np.pad(finished, ((PAD, PAD), (PAD, PAD), (0, 0)), mode='edge')
+            assert pixels.shape == (height, width, 4)
+            atlas.paste(Image.fromarray(pixels), (x, y))
+    if cursor != SIZE:
+        raise ValueError('Incomplete façade atlas')
+    atlas.save(output/'FacadeBays.png', compress_level=8)
+    # Four metres of lime render. Fine grain, coarser drying patches, vertical
+    # runoff and small pits. Using periodic fields avoids seams at corners.
+    size = 1024
+    wash = noise(grid, size, 1, 13, 8) + noise(grid, size, .51, 57, 44)
+    run = noise(grid, size, 1, 82, 5) + noise(grid, size, .73, 191, 11)
+    grain = noise(grid, size, 1, size)
+    lime = (237 + wash*5 + run*4 + grain*6 + noise(grid, size, 5.6, 297)
+            - 17*np.maximum(0, wash+run*.62-.96)**1.32
+            - 32*np.maximum(0, grain+wash*.66-1.95))
+    Image.fromarray(lime.clip(98, 255).astype('uint8')).convert('RGB').save(output/'FacadeLime.png')
+    # A field of interlocking clay pantiles. Twelve courses every 3.6 m.
+    size = 1024
+    v, u = np.indices((size, size))/size
+    x, y = (u*16) % 1, (v*12) % 1
+    tile = (211 + 35*np.cos((x-.28)*math.tau) - 16*np.sin(x*math.tau*2)
+            + 22*y - 90*np.exp(-y*10) - 55*(y < .035)
+            + grid.normal(0, 14, (12, 16))[(v*12).astype(int), (u*16).astype(int)]
+            + noise(grid, size, 8, size) + noise(grid, size, 5, 60)
+            - np.maximum(0, noise(grid, size, 18, 11)+noise(grid, size, 9, 102)))
+    Image.fromarray(tile.clip(33, 255).astype('uint8')).convert('RGB').save(
+        output/'RoofTile.jpg', quality=89)
+
+
+# Mesh primitives -----------------------------------------------------------
+
+LIME = 'FacadeLime'
+PANE = 'FacadeBays'
+TILE = 'RoofTile'
+WHITE = (255, 255, 255)
+UNIT = uv_box(0, 0, 1, 1)
+
+
+class Batch:
+    """One indexed material batch per neighbourhood, not one object per window."""
+
+    def __init__(self):
+        self.points = []
+        self.colors = []
+        self.uv = []
+        self.indices = []
+
+    def face(self, points, color, uv=UNIT, bottom=None):
+        n = len(self.points)
+        count = len(points)
+        self.points.extend(points)
+        self.uv.extend(uv[:count])
+        rgba = (*rgb(color), 255)
+        if bottom is not None:
+            base = (*rgb(bottom), 255)
+            self.colors.extend((base, rgba, rgba, base))
+        else:
+            self.colors.extend([rgba] * count)
+        self.indices.append((n, n+1, n+2))
+        if count == 4:
+            self.indices.append((n, n+2, n+3))
+
+    def export(self, zone, material):
+        pts = np.asarray(self.points, dtype=np.float32)
+        ids = np.asarray(self.indices, dtype=np.uint32)
+        a, b, c = np.moveaxis(pts[ids], 1, 0)
+        normal = np.cross(b-a, c-a)
+        area = np.linalg.norm(normal, axis=1)
+        # Intersecting arbitrary roofs with millimetre-rounded outlines can
+        # produce hairline slivers. Drop only faces that collapse in float32.
+        keep = area > 1e-7
+        ids = ids[keep]
+        normal = normal[keep] / area[keep, None]
+        used, order = np.unique(ids, return_inverse=True)
+        normals = np.empty_like(pts)
+        for corner in ids.T:
+            normals[corner] = normal
+        if np.min(np.sum(normals[ids]*normal[:, None, :], axis=2)) <= .999:
+            raise ValueError(f'Nonplanar or inverted face in {zone} {material}')
+        return dict(name=f'Smíchov {zone[0]} {zone[1]} {material}', part='static',
+                    texture=f'Smichov/{material}', smoothness=.38 if material == PANE else .13,
+                    metallic=.045 if material == PANE else 0,
+                    positions=pts[used], normals=normals[used],
+                    colors=np.asarray(self.colors, dtype=np.uint8)[used],
+                    uvs=np.asarray(self.uv, dtype=np.float32)[used], indices=order.ravel())
+
+
+class Wall:
+    """Local U follows a CCW ring, local depth points outwards. Up × U = out."""
+
+    def __init__(self, a, b, batches):
+        self.x, self.z = a
+        self.length = math.dist(a, b)
+        self.tx = (b[0]-a[0])/self.length
+        self.tz = (b[1]-a[1])/self.length
+        self.batches = batches
+        self.lime = batches[LIME]
+
+    def at(self, u, y, d=0):
+        return self.x+u*self.tx+d*self.tz, y, self.z+u*self.tz-d*self.tx
+
+    def xz(self, u, d=0):
+        return self.x+u*self.tx+d*self.tz, self.z+u*self.tz-d*self.tx
+
+    def panel(self, left, right, low, high, depth, color, bay=None, bottom=None):
+        points = (self.at(left, low, depth), self.at(left, high, depth),
+                  self.at(right, high, depth), self.at(right, low, depth))
+        if bay:
+            self.batches[PANE].face(points, color, tile_uv(*bay), bottom)
+        else:
+            uv = uv_box(left/4, low/4, right/4, high/4)
+            self.lime.face(points, color, uv, bottom)
+
+    def ledge(self, left, right, low, high, depth, color, *, inset=0, back=False, close=True):
+        """Stonework and other rectangular relief. The wall closes the rear."""
+        a, b = self.at(left, low, depth), self.at(right, low, depth)
+        c, d = self.at(right, high, depth), self.at(left, high, depth)
+        e, f = self.at(left, low, inset), self.at(right, low, inset)
+        g, h = self.at(right, high, inset), self.at(left, high, inset)
+        self.lime.face((a, d, c, b), color, uv_box(left/4, low/4, right/4, high/4))
+        self.lime.face((h, g, c, d), color)
+        self.lime.face((a, b, f, e), tint(color, .79))
+        if close:
+            self.lime.face((e, h, d, a), color)
+            self.lime.face((b, c, g, f), color)
+        if back:
+            self.lime.face((f, g, h, e), color)
+
+def source(name):
+    for record in json.loads((DATA / f'{name}.json').read_text(encoding='utf-8')):
+        outer = np.reshape(record['outline'], (-1, 2))
+        holes = [np.reshape(r, (-1, 2)) for r in record['holes']]
+        shape = orient_polygons(Polygon(outer, holes))
+        if not shape.is_valid or shape.area < 1:
+            raise ValueError(f'Bad source footprint {record["id"]}')
+        yield record, shape
+
+
+def edges(polygon):
+    for ring in [polygon.exterior, *polygon.interiors]:
+        points = ring.coords[:]
+        yield from zip(points, points[1:])
+
+
+def roof_frame(polygon):
+    """Oriented local frame, U along the ridge and V across the short axis."""
+    obb = polygon.minimum_rotated_rectangle
+    corners = list(edges(obb))
+    a, b = max(corners, key=lambda edge: math.dist(*edge))
+    half_u = math.dist(a, b)*.5
+    half_v = obb.area/(4*half_u)
+    ux, uz = (b[0]-a[0])/(half_u*2), (b[1]-a[1])/(half_u*2)
+    cx, cz = obb.centroid.coords[0]
+
+    def local(x, z):
+        return (x-cx)*ux + (z-cz)*uz, (z-cz)*ux - (x-cx)*uz
+
+    def world(u, v):
+        return cx + u*ux - v*uz, cz + u*uz + v*ux
+
+    return half_u, half_v, local, world
+
+
+def roof(batches, polygon, eaves, rise, hips, plaster, finish, chimney):
+    """Clip each pitched plane against the actual footprint including courtyards."""
+    a, b, local, world = roof_frame(polygon)
+    hip = min(b*.82, a*.72) if hips else 0
+
+    def height(u, v):
+        if not rise:
+            return eaves
+        factor = min(1-abs(v)/b, (a-abs(u))/hip if hip else 1)
+        return eaves + rise*max(0, factor)
+
+    material = batches[TILE if rise else LIME]
+    if rise:
+        # Extend the outer line a centimetre to contain the footprint even on
+        # oblique walls. Each trapezoid meets the next exactly at the ridge.
+        side = b+.01
+        reach = a+.01*hip/b if hip else a+.01
+        ridge = a-hip
+        planes = []
+        for sign in (-1, 1):
+            planes.append([(-reach, sign*side), (reach, sign*side),
+                           (ridge, 0), (-ridge, 0)])
+            if hip:
+                planes.append([(sign*reach, -side), (sign*reach, side), (sign*ridge, 0)])
+        sections = [piece for plane in planes
+                    for piece in get_parts(polygon.intersection(Polygon([world(*v) for v in plane])))
+                    if isinstance(piece, Polygon) and piece.area > 1e-6]
+    else:
+        sections = [polygon]
+    if not math.isclose(sum(s.area for s in sections), polygon.area, abs_tol=.001):
+        raise ValueError('Roof coverage differs from its footprint')
+    for section in sections:
+        # Keep identical tile orientation on both triangles of a roof plane,
+        # including vertices shared with the ridge and the hipped end.
+        center = local(*section.representative_point().coords[0])
+        end_cap = hip and (a-abs(center[0]))/hip < 1-abs(center[1])/b
+        # A clockwise triangle on a north-up map is upward in numeric XYZ.
+        triangles = constrained_delaunay_triangles(section)
+        if not math.isclose(sum(t.area for t in triangles.geoms), section.area, abs_tol=.001):
+            raise ValueError('Triangulation changed roof area')
+        for triangle in triangles.geoms:
+            points = []
+            uvs = []
+            ring = orient_polygons(triangle, exterior_cw=True).exterior.coords
+            for x, z in ring[:3]:
+                u, v = local(x, z)
+                y = height(u, v)
+                points.append((x, y, z))
+                if end_cap:
+                    u, v = v, u
+                uvs.append((u/3.6, (-abs(v) if rise else v)/3.6))
+            material.face(points, finish, uvs)
+        if rise:
+            boundary = polygon.boundary
+            for start, end in edges(orient_polygons(section)):
+                # Close the gable and any concave returns above the eaves.
+                midpoint = Point(*(sum(pair)*.5 for pair in zip(start, end)))
+                if boundary.distance(midpoint) > 1e-5:
+                    continue
+                ya, yb = height(*local(*start)), height(*local(*end))
+                if max(ya, yb)-eaves < 1e-5:
+                    continue
+                wall = Wall(start, end, batches)
+                pts = [wall.at(0, eaves)]
+                if ya-eaves > 1e-5:
+                    pts.append(wall.at(0, ya))
+                if yb-eaves > 1e-5:
+                    pts.append(wall.at(wall.length, yb))
+                pts.append(wall.at(wall.length, eaves))
+                batches[LIME].face(pts, plaster)
+    if chimney:
+        centerline = LineString((world(hip-a, 0), world(a-hip, 0)))
+        for segment in get_parts(polygon.intersection(centerline)):
+            if not isinstance(segment, LineString) or segment.length < .7:
+                continue
+            ridge = Wall(segment.coords[0], segment.coords[-1], batches)
+            ridge.ledge(0, ridge.length, eaves+rise-.09, eaves+rise+.09,
+                        .1, tint(finish, .85), inset=-.1, back=True)
+        center = polygon.buffer(-.85)
+        if not center.is_empty:
+            x, z = center.representative_point().coords[0]
+            u, v = local(x, z)
+            stack = Wall(world(u-.32, v), world(u+.32, v), batches)
+            top = height(u, v)+1.08
+            stack.ledge(0, .64, eaves-.1, top, .26, 'b88a6e', inset=-.26, back=True)
+            stack.ledge(-.07, .71, top, top+.12, .33, '6c6358', inset=-.33, back=True)
+            for x in (.12, .41):
+                stack.ledge(x, x+.16, top+.12, top+.38, .1, '995f45', inset=-.1, back=True)
+
+
+def dormers(face, polygon, eaves, rise, trim, steel):
+    """Small zinc-roofed dormers, limited to a clear patch of a pitched plane."""
+    a, span, local, _ = roof_frame(polygon)
+    if span < 3.65:
+        return 0
+    front = .86
+    u0, v0 = local(*face.xz(0))
+    u1, v1 = local(*face.xz(face.length))
+    if abs(v0-v1) > face.length*.025 or abs(v0) < span-.4:
+        return 0
+    count = max(1, round(face.length/5.15))
+    fitted = 0
+    for i in range(count):
+        middle = (i+.5)*face.length/count
+        x, z = face.xz(middle, -front)
+        u, v = local(x, z)
+        if abs(u) > a-min(a*.72, span*.82)-.78:
+            continue
+        clearance = Polygon([face.xz(middle+dx, -offset)
+                             for dx, offset in ((-.78, .65), (.78, .65), (.78, 3.16), (-.78, 3.16))])
+        if not polygon.contains(clearance):
+            continue
+        base = eaves+rise*(1-abs(v)/span)
+        head = base+1.3
+        face.ledge(middle-.68, middle+.68, eaves, head, -front, trim, inset=-2.88, back=True)
+        face.ledge(middle-.76, middle+.76, head, head+.1, -.73, steel, inset=-2.96, back=True)
+        face.panel(middle-.52, middle+.52, base+.16, head-.12, -.829,
+                   WHITE, ('window', 8+i % 4))
+        face.ledge(middle-.57, middle+.57, base+.08, base+.16, -.73, steel, inset=-front)
+        fitted += 1
+    return fitted
+
+
+def shade_line(face, left, right, top, fall, wall, depth=.008, strength=.58):
+    """A short diffuse occlusion gradient in the same UV space as the plaster."""
+    face.panel(left, right, top-fall, top, depth, tint(wall, strength), bottom=wall)
+
+
+def blade_sign(face, x, high, style):
+    # A hanging enamel panel on two short iron links with a double-sided motif.
+    motif = {0: 11, 1: 13, 2: 12, 4: 15, 9: 10, 12: 14}.get(style)
+    w, h = (.61, .61) if motif else (.94, .32)
+    drop = .145
+    a, b = face.xz(x, .21), face.xz(x, .21+w)
+    blade = Wall(a, b, face.batches)
+    face.ledge(x-.03, x+.03, high-.055, high+.012, .32+w, '31302b')
+    for d in (.31, .11+w):
+        face.ledge(x-.014, x+.014, high-drop-.032, high-.042,
+                   d+.031, '393936', inset=d, back=True)
+    blade.ledge(0, w, high-h-drop, high-drop, .042, '846239', inset=-.042, back=True)
+    for panel in (blade, Wall(b, a, face.batches)):
+        panel.panel(.021, w-.021, high-h-drop+.018, high-drop-.018, .047, WHITE,
+                    ('accent', motif) if motif else ('sign', style))
+
+
+def canopy(face, left, right, bar, color, shallow):
+    """Pleated canvas, hem and two folding brackets, clear of the footway."""
+    width = right-left
+    reach, drop = (.86, .135) if shallow else (1.23, .246)
+    count = 2*round(width/.44)+1
+    for stripe in range(count):
+        x1, x2 = left+stripe*width/count, left+(stripe+1)*width/count
+        fabric = color if stripe % 2 == 0 else 'e4d6b6'
+        a, b = face.at(x1, bar-drop, reach), face.at(x2, bar-drop, reach)
+        c, d = face.at(x2, bar, .12), face.at(x1, bar, .12)
+        face.lime.face((a, d, c, b), fabric)
+        face.lime.face((b, c, d, a), tint(fabric, .72))
+        face.panel(x1, x2, bar-drop-.118, bar-drop, reach, tint(fabric, .88),
+                   bottom=tint(fabric, .73))
+    face.ledge(left, right, bar-drop-.042, bar-drop-.009, reach-.01, '6b6251',
+               inset=reach-.055, back=True)
+    for x in (left+.07, right-.07):
+        side = Wall(face.xz(x, .12), face.xz(x, reach-.05), face.batches)
+        side.ledge(0, side.length, bar-drop-.046, bar-drop-.016, .022, '6e6b63',
+                   inset=-.022, back=True)
+
+
+def shopfront(face, left, right, y, top, style, entrance, shade, rng, *,
+              marquee=False, blade=False, secondary=False):
+    """Three-dimensional timber reveals, a glazed shop bay and raised lettering."""
+    color = SHOPS[style][1]
+    width = right-left
+    door_width = min(width*.53, 1.17) if entrance else 0
+    compact = top-y < 2.75
+    cornice = top-(.094 if compact else .16)
+    head = cornice-(.42 if compact else .64)
+    face.panel(left, right, y-.16, cornice, .055, tint(color, .75))
+    if entrance:
+        face.panel(left+.04, left+door_width, y, head, .076, WHITE, ('door', rng.randrange(8, 16)))
+        face.ledge(left-.04, left+door_width+.05, y-.29, y+.025, .24, 'a3937d')
+    display = style+(16 if secondary else 0)
+    face.panel(left+door_width+.03, right-.03, y, head, .073, WHITE, ('shop', display))
+    if width-door_width > 2.08:
+        # Exterior mullions catch side light and shelter the window base.
+        for fraction in ((.5,) if style % 2 else (1/3, 2/3)):
+            x = left+door_width+(width-door_width)*fraction
+            face.ledge(x-.024, x+.024, y+.021, head, .115, tint(color, .95), inset=.071)
+        rail = y+(head-y)*.18
+        face.ledge(left+door_width+.01, right-.01, rail-.027, rail+.033, .163, tint(color, 1.11))
+    if entrance or marquee:
+        face.panel(left+.04, right-.04, head+.025, cornice, .129, WHITE, ('sign', style))
+    else:
+        face.panel(left+.04, right-.04, head+.025, cornice, .129, tint(color, .92))
+        for height in (head+.094, cornice-.059):
+            face.panel(left+.086, right-.086, height, height+.014, .135, 'c09b62')
+    if blade or (entrance and not shade and cornice-y > 3.37 and style % 3 == 1):
+        blade_sign(face, left+.066, max(y+3.08, cornice+.105), style)
+    # Recessed kick plates, shallow turned capitals and a bright brass arris.
+    for x in (left+.10, right-.10):
+        face.ledge(x-.076, x+.076, head-.135, head+.019, .194, tint(color, .84))
+        face.panel(x-.017, x+.017, y+.12, head-.14, .169, 'b1945f')
+    face.ledge(left+door_width+.014, right-.03, y-.20, y+.049, .169, tint(color, .77))
+    face.ledge(left-.025, left+.07, y-.15, cornice, .155, color)
+    face.ledge(right-.07, right+.025, y-.15, cornice, .155, color)
+    face.ledge(left-.055, right+.055, cornice, cornice+.105, .21, tint(color, .84))
+    face.ledge(left, right, head-.07, head+.025, .18, tint(color, 1.13))
+    if shade and (head-y > 2.58 or compact and cornice-y > 2.35):
+        canopy(face, left+(.143 if blade else .03), right-.03, cornice+.01 if compact else head, color, compact)
+
+
+def balcony(face, left, right, y, trim, steel):
+    face.ledge(left-.14, right+.14, y-.12, y+.055, .75, trim)
+    face.ledge(left-.12, right+.12, y+.91, y+.98, .73, steel, inset=.66, back=True)
+    for x in (left-.12, right+.06):
+        face.ledge(x, x+.06, y+.91, y+.98, .67, steel)
+    for x in np.linspace(left-.09, right+.09, 10):
+        face.ledge(x-.019, x+.019, y+.044, y+.94, .706, steel, inset=.665, back=True)
+    for x in (left-.09, right+.09):
+        for d in (.16, .33, .5):
+            face.ledge(x-.016, x+.016, y+.055, y+.94, d+.04, steel, inset=d, back=True)
+
+
+def planter(face, middle, width, sill, rng, close=False):
+    # Geraniums and small leaves on three planes. The pots sit on the sill.
+    half = width*.36
+    face.ledge(middle-half, middle+half, sill, sill+.18, .222,
+               rng.choice(('93553c', '915b45', '795043')), inset=.045)
+    face.ledge(middle-half-.018, middle+half+.018, sill+.16, sill+.2, .236, 'b87c59')
+    petals = rng.choice(('cd4c47', 'e2b87b', 'c64a66', 'f1d4ad'))
+    for x in np.linspace(middle-half+.04, middle+half-.04, 7):
+        high = sill+rng.uniform(.25, .39)
+        leaf = rng.choice(('5c763b', '6b7b46', '3b5630', '8d9548'))
+        face.lime.face((face.at(x, sill+.18, .194), face.at(x-.115, high, .194),
+                        face.at(x+.017, high+.06, .194), face.at(x+.131, high-.04, .194)),
+                       leaf)
+        pigment = tint(petals, rng.uniform(.84, 1.08))
+        if close:
+            # Overlapping petals around each flower head on eye-level planters.
+            for j in range(5):
+                a = j*math.tau/5
+                ring = [(x+.079*math.sin(a+da), high+.023+.067*math.cos(a+da))
+                        for da in (-.46, .46)]
+                face.lime.face((face.at(x, high+.023, .249), face.at(*ring[0], .231),
+                                face.at(*ring[1], .231)), tint(pigment, 1+.15*math.cos(a)))
+            face.lime.face((face.at(x-.013, high+.011, .252), face.at(x-.009, high+.035, .252),
+                            face.at(x+.014, high+.031, .252), face.at(x+.009, high+.01, .252)),
+                           'f6cd78')
+        else:
+            face.lime.face((face.at(x, high-.027, .225), face.at(x-.055, high+.027, .225),
+                            face.at(x+.016, high+.086, .225), face.at(x+.069, high+.028, .225)),
+                           pigment)
+
+
+def pediment(face, middle, width, y, trim):
+    a, b = middle-width*.5-.19, middle+width*.5+.19
+    # The beveled edges return to the wall at each end of the lintel.
+    aprons = [face.at(a, y, .125), face.at(middle, y+.216, .125), face.at(b, y, .125)]
+    face.lime.face(aprons, tint(trim, .78))
+    for edge in range(2):
+        x1 = a if edge == 0 else middle
+        x2 = middle if edge == 0 else b
+        y1 = y if edge == 0 else y+.216
+        y2 = y+.216 if edge == 0 else y
+        p = face.at(x1, y1, .17)
+        q = face.at(x2, y2, .17)
+        r = face.at(x2, y2+.052, .17)
+        s = face.at(x1, y1+.052, .17)
+        face.lime.face((p, s, r, q), trim)
+        face.lime.face((face.at(x1, y1+.052), face.at(x2, y2+.052), r, s), trim)
+
+
+def arch(face, center, width, low, high, tile, color, stone):
+    """A shallow segmental arch, with a clipped glazed face and stone soffit."""
+    radius = width*.5
+    rise = min(.54, width*.295, (high-low)*.30)
+    spring = high-rise
+    depth = .157
+    left, right = center-radius, center+radius
+    # Cut the same texture between a rectangular lower pane and a curved fanlight.
+    (u, v), (_, v1), (u1, _), _ = tile_uv(*tile)
+    def uv(x, y):
+        return u+(u1-u)*(x-left)/width, v+(v1-v)*(y-low)/(high-low)
+
+    base = (face.at(left, low, .039), face.at(left, spring, .039),
+            face.at(right, spring, .039), face.at(right, low, .039))
+    pane = face.batches[PANE]
+    pane.face(base, color, uv_box(u, v, u1, uv(right, spring)[1]))
+    sides = 9
+    # With an odd number of voussoirs the middle stone spans the crown.
+    def point(i, offset=0):
+        a = math.pi*i/sides
+        return center-(radius+offset)*math.cos(a), spring+(rise+offset)*math.sin(a)
+
+    frame = SHOPS[tile[1] % 16][1] if tile[0] == 'shop' else '594c3e'
+    if tile[0] == 'shop':
+        face.ledge(left, right, spring-.048, spring+.025, .093, frame, inset=.038)
+        face.ledge(center-.029, center+.029, low, spring-.032, .081, frame, inset=.038)
+    for i in range(sides):
+        key = i == sides//2
+        front = depth + (.048 if key else 0)
+        trim = tint(stone, 1.05 if key else .92 if i % 2 else 1)
+        x, y = point(i)
+        xx, yy = point(i+1)
+        # End quads collapse to triangles. Use explicit triangles there.
+        cut = [(x, spring), (x, y), (xx, yy), (xx, spring)]
+        if i == 0:
+            cut.pop(0)
+        if i == sides-1:
+            cut.pop()
+        pane.face([face.at(a, b, .039) for a, b in cut], color, [uv(*p) for p in cut])
+        p, q = point(i, .16), point(i+1, .16)
+        a, b = face.at(x, y, front), face.at(xx, yy, front)
+        c, d = face.at(*p, front), face.at(*q, front)
+        face.lime.face((a, c, d, b), trim)
+        face.lime.face((face.at(*point(i, -.042), .057), face.at(x, y, .057),
+                        face.at(xx, yy, .057), face.at(*point(i+1, -.042), .057)), frame)
+        face.lime.face((a, b, face.at(xx, yy, .037), face.at(x, y, .037)), tint(stone, .63))
+        face.lime.face((face.at(*p), face.at(*q), d, c), trim)
+        if key:
+            face.lime.face((face.at(x, y, depth), face.at(*p, depth), c, a), stone)
+            face.lime.face((b, d, face.at(*q, depth), face.at(xx, yy, depth)), stone)
+    for x in (left-.08, right+.08):
+        face.ledge(x-.08, x+.08, low, spring, depth, stone)
+        face.ledge(x-.12, x+.12, spring-.093, spring+.006, .196, stone)
+    face.ledge(left-.20, right+.20, low-.116, low+.009, .223, stone)
+
+
+def aperture(face, center, width, low, high, tile, color, trim, level, classic,
+             *, wall=None, arched=False):
+    left, right = center-width*.5, center+width*.5
+    if level >= 2 and wall is not None:
+        shade_line(face, left-.16, right+.16, low-.087, .28, wall, .009, .49)
+    if arched:
+        arch(face, center, width, low, high, tile, color, trim)
+        return
+    face.panel(left, right, low, high, .039, color, tile)
+    if level == 0:
+        return
+    face.panel(left-.095, right+.095, low-.06, high+.075, .017, tint(trim, .48))
+    if level == 1:
+        face.panel(left-.12, right+.12, low-.12, low, .055, trim)
+        return
+    face.ledge(left-.16, right+.16, low-.108, low+.006, .194, trim)
+    if classic:
+        face.ledge(left-.118, left+.008, low, high+.08, .141, trim)
+        face.ledge(right-.008, right+.118, low, high+.08, .141, trim)
+        face.ledge(left-.13, right+.13, high, high+.123, .151, trim)
+        if level == 3:
+            face.ledge(left-.205, right+.205, high+.12, high+.194, .217, tint(trim, .91))
+            face.ledge(center-.115, center+.115, high-.055, high+.131, .182, trim)
+            face.panel(left-.105, right+.105, high+.051, high+.123, .154, tint(trim, .72))
+    elif wall is not None:
+        # Splayed jambs for rendered villa walls or metal office frames.
+        for outside, inside in ((left-.088, left+.006), (right+.088, right-.006)):
+            face.lime.face((face.at(outside, low, .118), face.at(outside, high, .118),
+                            face.at(inside, high, .038), face.at(inside, low, .038))
+                           if outside < inside else
+                           (face.at(inside, low, .038), face.at(inside, high, .038),
+                            face.at(outside, high, .118), face.at(outside, low, .118)),
+                           tint(trim, .71))
+        face.ledge(left-.099, right+.099, high-.004, high+.075, .126, trim)
+
+
+def apron(face, center, width, sill, stone, wall, carving):
+    """Relieved spandrel and sill brackets for the principal floor."""
+    half = width*.5-.115
+    left, right = center-half, center+half
+    face.panel(left, right, sill-.585, sill-.105, .04, tint(wall, .81))
+    face.ledge(left-.043, right+.043, sill-.59, sill-.53, .079, stone)
+    if carving:
+        face.ledge(center-.199, center+.199, sill-.51, sill-.126, .074, tint(stone, .86))
+        face.panel(center-.188, center+.188, sill-.502, sill-.131, .079, stone,
+                   ('accent', 6+carving%2))
+    for x in (left, right):
+        face.ledge(x-.073, x+.073, sill-.527, sill-.107, .103, stone)
+        face.ledge(x-.087, x+.087, sill-.239, sill-.11, .169, stone)
+
+
+def shutters(face, center, width, low, high, pitch, variant):
+    wing = min(width*.42, (pitch-width)*.5-.187)
+    if wing < .298:
+        return
+    for left in (center-width*.5-wing-.103, center+width*.5+.103):
+        face.ledge(left, left+wing, low+.042, high-.023, .089, '3f413e', inset=.01)
+        face.panel(left+.009, left+wing-.009, low+.052, high-.037, .097, WHITE,
+                   ('accent', variant))
+
+def porch(face, middle, width, ground, head, trim, steel, space, pitch):
+    """Entry fittings stay inside the frontage, clear of the pavement."""
+    right = middle+width*.5
+    if pitch > width+.84:
+        x = right+.24
+        face.ledge(x-.079, x+.079, ground+1.25, ground+1.53, .125, steel)
+        face.panel(x-.049, x+.049, ground+1.39, ground+1.50, .14, 'b8b2a1')
+        face.ledge(x-.026, x+.026, ground+1.30, ground+1.34, .156, 'c5ae6a')
+        # A frosted lens in a dark wall light, without a runtime light.
+        face.ledge(x-.091, x+.091, ground+1.9, ground+2.19, .145, steel)
+        face.ledge(x-.064, x+.064, ground+1.94, ground+2.15, .175, 'eee1b9')
+    high = max(ground+2.92, head+.29)
+    if space > high+.25 and pitch > width+.7:
+        left = middle-width*.5
+        face.ledge(left-.27, right+.27, high-.067, high+.032, .81, steel)
+        face.ledge(left-.225, right+.225, high-.11, high-.067, .764, trim)
+        for x in (left-.14, right+.14):
+            face.ledge(x-.053, x+.053, high-.21, high-.11, .234, trim)
+            brace = Wall(face.xz(x, .108), face.xz(x, .58), face.batches)
+            for side in (-.029, .029):
+                corners = (brace.at(0, high-.398, side), brace.at(0, high-.106, side),
+                           brace.at(brace.length, high-.106, side))
+                face.lime.face(corners if side > 0 else corners[::-1], steel)
+
+
+def choose_style(record, shape, chain, rng):
+    area = shape.area
+    height = record['height']
+    if record['id'] == MALL:
+        return 'mall', height
+    if not height:
+        if area < 60:
+            height = rng.uniform(2.78, 3.25)
+        elif area < 240:
+            height = rng.choice((6.3, 7.6, 8.3, 10.1))
+        else:
+            height = rng.choice((8.2, 11.2, 14.3))
+    if area < 65 and height <= 5:
+        return 'garage', height
+    if (area > 600 and height < 9) or (area > 7100 and shape.centroid.x > 0):
+        return 'workshop', height
+    if area > 2100 or (area > 750 and 230 < chain < 1420 and rng.random() < .39):
+        return 'office', height
+    if chain < 1180 and height >= 11:
+        return 'period', height
+    if height < 12:
+        return 'villa', height
+    return 'flats', height
+
+
+@dataclass(frozen=True)
+class Bay:
+    center: float
+    width: float
+    ground: float
+    index: int
+    count: int
+    entry: str
+    shop: int
+
+
+class Building:
+    def __init__(self, record, shape, parts, city, batches):
+        self.city, self.batches = city, batches
+        self.shape = shape
+        self.arcade = record['id'] == ARCADE
+        self.decor = random.Random(int(record['id'])+404)
+        self.corner = record['id'] == CORNER
+        self.parts = parts
+        self.rng = rng = random.Random(int(record['id']))
+        # A separate stream keeps entries and their paths fixed if the
+        # decorating pass adds visual variations to the windows.
+        self.layout = random.Random(int(record['id'])+41)
+        self.details = random.Random(int(record['id'])+90)
+        self.ornate = self.details.randrange(4)
+        self.survey = style_for(record['id'])
+        if self.survey:
+            city.stats['surveyed facades'] += 1
+        if 'height_m' in self.survey:
+            record = {**record, 'height': self.survey['height_m']}
+        elif 'floors' in self.survey and not record['height']:
+            record = {**record, 'height': self.survey['floors']*3.1 + 1.5}
+        self.chain = city.route.project(shape.centroid)
+        self.distance = shape.distance(city.route)
+        self.style, self.height = choose_style(record, shape, self.chain, rng)
+        self.modern = self.style in ('office', 'mall', 'workshop')
+        self.period = self.style == 'period'
+        self.garage = self.style == 'garage'
+        self.walls = (rng.choice(('d6d5ca', 'c5c6c2', 'c1bdb5', 'baafa4', 'b2bec0'))
+                      if self.modern else rng.choice(TINTS))
+        if self.arcade:
+            self.walls = 'd3bd99'
+        elif self.garage:
+            self.walls = ('b8b7aa', 'ccc6b8', 'bbb2a3', 'cbc2ae')[self.ornate]
+        self.walls = self.survey.get('wall', self.walls)
+        self.trim = (rng.choice(('857f73', '555b5d', '5c6564')) if self.modern
+                     else rng.choice(('eee0be', 'f6ead6', 'ead9bd', 'd4c0a3')))
+        self.steel = rng.choice(('3c4441', '51443a', '485456', '414a49'))
+        self.window = rng.choice((0, 4, 8, 12, 16) if self.period else (16, 20, 24, 28))
+        self.balconies = not self.modern and not self.garage and rng.random() < .56
+        # Sample long segments as well as corners. A low corner alone can miss
+        # a dip on the street-facing wall. The plinth goes below every sample.
+        boundary = segmentize(shape.boundary, 2.5)
+        ground = np.array([p for ring in get_parts(boundary) for p in ring.coords])
+        heights = elevation(*ground.T)
+        self.base = float(np.median(heights))
+        self.bottom = min(heights)-.61
+        self.top = self.base+self.height
+        if self.top < max(heights)+2.35:
+            # Very steep sections are uncertain away from the mapped spine.
+            # Raise the pad only when terrain would otherwise meet the roof.
+            city.stats['raised pads'] += 1
+            self.base += max(heights)+2.35-self.top
+            self.top = self.base+self.height
+        self.rise = 0
+        roof_shape = self.survey.get('roof_shape')
+        pitched = (not (self.modern or self.garage)
+                   and (self.period or (self.style == 'villa' and rng.random() < .86)
+                        or rng.random() < .48))
+        if roof_shape:
+            pitched = roof_shape in ('hip', 'gable')
+        if pitched and not parts:
+            _, span, _, _ = roof_frame(shape)
+            self.rise = min(span*.49, self.height*.23, 3.75, self.top-max(heights)-2.34)
+        self.eaves = self.top-self.rise
+        stories = max(1, round((self.height-self.rise)/(3.42 if self.period else 3.14)))
+        self.stories = 1 if self.garage else stories
+        if 'floors' in self.survey:
+            floors = self.survey['floors']
+            if self.height >= floors*2.35:
+                self.rise = min(self.rise, self.height-floors*2.35)
+                self.eaves = self.top-self.rise
+                self.stories = floors
+        self.pitch = (self.eaves-self.base)/self.stories
+        if self.chain < 1300 and self.stories > 1:
+            # Shops and covered gateways have a taller ground floor.
+            remaining = self.eaves-self.base - (self.stories-1)*2.65
+            self.entry_pitch = max(self.pitch, min(3.98, remaining))
+            self.pitch = (self.eaves-self.base-self.entry_pitch)/(self.stories-1)
+        else:
+            self.entry_pitch = self.pitch
+        self.entrances = 0
+        self.cladding = self.rng.choice(('6a7779', '66564e', '595e5a', '637879'))
+        self.primary = None
+
+    def level(self, floor):
+        return (self.base+self.pitch*floor if floor <= 0 else
+                self.base+self.entry_pitch+self.pitch*(floor-1))
+
+    def visible(self, face):
+        m = Point(face.xz(face.length*.5))
+        route = self.city.route
+        target = route.interpolate(route.project(m))
+        distance = m.distance(target)
+        direction = ((target.x-m.x)*face.tz-(target.y-m.y)*face.tx)/max(.001, distance)
+        prominent = distance < 34 and direction > .07
+        secondary = distance < 65 or (self.distance < 10 and distance < 85)
+        return (2 if prominent else 1 if secondary else 0), direction
+
+    def finish_grade(self, face, grade, direction):
+        # The camera looks past the route endpoint and along narrow returns.
+        # Upgrade visible end walls here, without moving a single layout bay.
+        x, z = face.xz(face.length*.5)
+        if grade and -215 < x < 82 and -57 < z < 52 and direction > -.075:
+            return 3
+        return grade
+
+    def garage_wall(self, face):
+        """Steel coping and a side vent break up the exposed garage walls uphill."""
+        top, w = self.eaves, face.length
+        zinc = tint(self.steel, 1.24)
+        shade_line(face, 0, w, top-.068, .36, self.walls)
+        face.ledge(0, w, top-.112, top+.012, .098, zinc)
+        face.panel(0, w, top-.044, top-.018, .101, tint(zinc, 1.38))
+        # Perpendicular walls are often the first surface visible as the car
+        # climbs. Leave sides that can hold doors clear of electrical equipment.
+        _, direction = self.visible(face)
+        if w < 4.38 or (w < 5.85 and direction > .13) or self.distance > 32:
+            return
+        if len(self.city.tree.query(Point(face.xz(w*.5, .24)), predicate='within')):
+            return
+        for x in np.linspace(.15, w-.15, max(3, round(w/3)+1)):
+            face.ledge(x-.086, x+.086, self.bottom, top-.113, .077, tint(self.walls, .91))
+            face.panel(x+.078, x+.137, self.bottom, top-.127, .009, tint(self.walls, .67))
+        for x in (.48, w*.5+.38):
+            # A cast lintel and weather streaks beneath the louvers.
+            shade_line(face, x, x+.82, top-.748, .67, tint(self.walls, .90), .019, .72)
+            face.ledge(x-.04, x+.86, top-.82, top-.339, .044, '928b7d')
+            face.panel(x, x+.82, top-.781, top-.38, .053, WHITE, ('accent', 4+self.ornate%2))
+            face.ledge(x-.065, x+.89, top-.34, top-.289, .109, zinc)
+        face.ledge(w-.38, w-.26, self.bottom, top-.019, .168, zinc, inset=.04)
+        for y in (top-.37, top-2.29):
+            face.ledge(w-.393, w-.247, y-.034, y+.034, .183, tint(zinc, .68))
+        if self.ornate > 1:
+            x = w-.94
+            face.ledge(x-.027, x+.027, self.bottom, top-1.71, .101, zinc)
+            face.ledge(x-.224, x+.224, top-1.71, top-1.168, .151, '646965')
+            face.panel(x-.206, x+.206, top-1.683, top-1.181, .157, 'a3a498')
+            face.panel(x-.127, x+.127, top-1.392, top-1.254, .164, '343937')
+            face.ledge(x-.11, x+.11, top-1.57, top-1.532, .186, '696d67')
+
+    def frieze(self, face, top):
+        """Stepped cornice and cornice-supported dentils on street-facing walls."""
+        w = face.length
+        shade_line(face, 0, w, top-.165, .38, self.walls, strength=.39)
+        face.ledge(0, w, top-.256, top-.222, .112, tint(self.trim, .82))
+        face.ledge(0, w, top-.155, top-.103, .218, tint(self.trim, .91))
+        if self.period or self.arcade:
+            for x in np.linspace(.22, w-.22, max(2, round(w/.55))):
+                face.ledge(x-.077, x+.077, top-.365, top-.202, .143, self.trim)
+
+    def exterior(self, face, grade):
+        w = face.length
+        top = self.eaves
+        # Slight contact darkening at the pavement line. The gradient is
+        # continuous on adjoining segments at the same elevation.
+        base = min(top-.22, self.base+.61)
+        foot = tint(self.walls, .66 if self.period or self.garage else .73)
+        face.panel(0, w, self.bottom, base, 0, foot, bottom=tint(foot, .58))
+        dado = min(self.level(1)-.05, top)
+        if grade >= 2 and (self.period or self.arcade) and self.stories > 1:
+            # Heavier stone at the pavement, softer plaster above the belt course.
+            face.panel(0, w, base, dado, 0, tint(self.trim, .91), bottom=tint(self.trim, .72))
+            face.panel(0, w, dado, top, 0, self.walls, bottom=tint(self.walls, .92))
+        else:
+            face.panel(0, w, base, top, 0, self.walls, bottom=tint(self.walls, .84))
+        if w < .6 or not grade:
+            return
+        if self.garage:
+            self.garage_wall(face)
+            return
+        if grade >= 2:
+            if grade == 3 and w > 2:
+                self.frieze(face, top)
+            else:
+                shade_line(face, 0, w, top-.162, .34, self.walls)
+            face.panel(0, w, base-.073, base+.035, .012, tint(self.trim, .86))
+            face.ledge(0, w, top-.22, top-.06, .16, self.trim)
+            face.ledge(0, w, top-.081, top+.047, .25, self.steel)
+            if w > 4 and not self.modern:
+                x = w-.19
+                face.ledge(x-.053, x+.053, self.bottom, top-.05, .159, self.steel, inset=.048)
+                for j in range(1, self.stories):
+                    y = self.level(j)
+                    face.ledge(x-.07, x+.07, y-.04, y+.04, .172, tint(self.steel, .67))
+            if (self.period or self.arcade) and w > 5:
+                for x in (.05, w-.43):
+                    face.ledge(x, x+.38, self.base-.17, top-.12, .083, tint(self.trim, .94))
+                for i in range(1, min(12, int((self.entry_pitch-.18)/.36))):
+                    y = self.base+.20+i*.36
+                    face.panel(0, w, y, y+.023, .014, tint(self.trim, .50))
+                    if grade == 3:
+                        face.panel(0, w, y+.023, y+.049, .015, self.trim)
+                if grade != 3 and self.ornate in (1, 3):
+                    count = round(w/.63)
+                    for x in np.linspace(.53, w-.53, count):
+                        face.ledge(x-.087, x+.087, top-.35, top-.192, .136, self.trim)
+                if self.ornate in (2, 3) or self.corner:
+                    for y in np.arange(self.base+.68, top-.61, .46):
+                        for x in (.035, w-.452):
+                            face.ledge(x, x+.417, y, y+.39, .105, self.trim)
+        else:
+            face.panel(0, w, top-.21, top, .074, self.trim)
+        if self.modern and w > 4.2:
+            count = round(w/4.2)
+            for i in range(1, count):
+                x = w*i/count
+                face.panel(x-.048, x+.048, base, top, .023, self.cladding)
+        for floor in range(1, self.stories):
+            y = self.level(floor)
+            if self.modern:
+                face.panel(0, w, y-.22, y+.13, .029, self.cladding)
+            elif (self.period or self.arcade) and grade >= 2 and floor in (1, self.stories-1):
+                base_tone = tint(self.trim, .89) if floor == 1 else tint(self.walls, .96)
+                shade_line(face, 0, w, y-.056, .28, base_tone)
+                face.ledge(0, w, y-.06, y+.118, .145, self.trim)
+                face.ledge(0, w, y+.087, y+.145, .208, tint(self.trim, .91))
+                if grade == 3:
+                    face.ledge(0, w, y-.145, y-.078, .116, tint(self.trim, .74))
+            elif grade >= 2 or self.period:
+                face.panel(0, w, y-.055, y+.046, .022, tint(self.walls, 1.17))
+
+    def bays(self, face, grade, direction, start, end, extra=False):
+        w = face.length
+        if w < 1.72:
+            return
+        rng = self.layout
+        factory = self.style == 'workshop'
+        common = 4.15 if self.modern else 2.86 if self.period else 3.08
+        count = max(1, round((w-.28)/common))
+        margin = .47 if self.period and grade and w > 5 else .19
+        if face is self.primary and 'bays' in self.survey:
+            if (w-2*margin)/self.survey['bays'] >= 1.35:
+                count = self.survey['bays']
+        pitch = (w-2*margin)/count
+        retail = (not extra and grade == 2 and direction > .34 and self.height >= 8
+                  and (self.chain < 520 or (self.chain < 1300 and rng.random() < .30)))
+        business = rng.randrange(len(SHOPS))
+        stocks = rng.choice((2, 3)) if self.style != 'mall' else 4
+        door = count//2 if rng.random() > .47 else 0
+        if retail and count >= 5:
+            door = min(count-2, stocks)
+        centers = (np.arange(count)+.5)*pitch+margin
+        x, z = face.xz(centers, .1)
+        grades = elevation(x, z)+.14 if not extra else np.full(count, start)
+        for i, (middle, ground) in enumerate(zip(centers, grades)):
+            middle = float(middle)
+            # Avoid apertures on shared walls and in very narrow return corners.
+            if len(self.city.tree.query(Point(face.xz(middle, .23)), predicate='within')):
+                self.city.stats['blocked bays'] += 1
+                continue
+            if self.garage:
+                if direction > .13 and pitch > 1.8 and w < 5.85 and self.eaves-ground > 1.88:
+                    yield Bay(middle, pitch, ground, i, count, 'garage', -1)
+                continue
+            store = (retail and pitch >= 2.01 and self.level(1)-ground > 2.91
+                     and (i != door or count < 5))
+            if store:
+                entrance = i % stocks == 0 or i == door+1 and count >= 5
+                yield Bay(middle, pitch, ground, i, count, 'shop' if entrance else '', business)
+                if (i+1) % stocks == 0:
+                    business = (business+rng.randint(1, 15)) % 16
+                continue
+            is_door = (not extra and not store and grade and direction > .13 and i == door
+                       and pitch > 1.49 and self.entrances < 3 and end-ground > 2.5)
+            if is_door:
+                self.entrances += 1
+                entry = 'door'
+            elif (factory and not extra and direction > .12 and pitch > 2.6
+                  and grade and i % 3 == 0 and self.eaves-ground > 1.88):
+                entry = 'garage'
+            else:
+                entry = ''
+            yield Bay(middle, pitch, ground, i, count, entry, -1)
+
+    def windows(self, face, grade, direction, start, end, extra=False):
+        rng = self.rng
+        balcony_bay = rng.randrange(2)
+        garage_style = rng.randrange(8)
+        craft = self.finish_grade(face, grade, direction)
+        landmark = craft == 3 and (self.period or self.arcade)
+        for bay in self.bays(face, grade, direction, start, end, extra):
+            middle, pitch, ground = bay.center, bay.width, bay.ground
+            i, count = bay.index, bay.count
+            store = bay.shop >= 0
+            is_door = bay.entry in ('door', 'garage')
+            if store:
+                top = min(self.level(1)-.13, ground+3.89)
+                shopfront(face, middle-pitch/2, middle+pitch/2, ground, top, bay.shop,
+                          bay.entry == 'shop', bay.shop % 3 == 0 or bay.shop == 1 and i % 2 == 1, rng,
+                          secondary=bool(i % 2))
+                self.city.stats['shop bays'] += 1
+            if bay.entry == 'door':
+                width = min(pitch-.34, 1.53 if self.period else 1.25)
+                cap = 3.04 if landmark else 2.63
+                door_height = min(cap, max(2.11, self.entry_pitch*.79), end-ground-.21)
+                texture = rng.randrange(8, 16) if self.modern else rng.randrange(8)
+                aperture(face, middle, width, ground, ground+door_height, ('door', texture),
+                         WHITE, self.trim, min(2, craft), True,
+                         arched=landmark and pitch > width+.56 and self.level(1)-ground > 3.26)
+                face.ledge(middle-width*.5-.19, middle+width*.5+.19, ground-.33, ground+.014,
+                           .242, 'ab9e8a')
+                if craft >= 2:
+                    porch(face, middle, width, ground, ground+door_height, self.trim, self.steel,
+                          min(self.level(1)+.32, self.eaves-.18), pitch)
+            elif bay.entry == 'garage':
+                width = min(3.12, pitch*.98) if self.garage else min(3.29, pitch-.22)
+                self.garage_bay(face, middle, width, ground, garage_style)
+                if self.garage:
+                    continue
+            rows = max(1, round((end-start)/self.pitch)) if extra else self.stories
+            floor_step = (end-start)/rows
+            if floor_step < 1.24:
+                continue
+            first = (0 if extra else 1 if store or is_door else
+                     min(0, math.floor((ground-start+.75)/self.pitch)))
+            for floor in range(first, rows):
+                if extra:
+                    y = start+floor*floor_step
+                else:
+                    y = self.level(floor)
+                    floor_step = self.level(floor+1)-y
+                if is_door and y < ground+2.35:
+                    continue
+                if y+floor_step < ground+.99:
+                    continue
+                broad = self.modern and pitch > 2.1
+                width = min(pitch*(.92 if broad else .63),
+                            4.75 if broad else 1.49 if self.period else 1.70)
+                rail = (grade == 2 and self.balconies and not extra and floor in (1, 2, 3)
+                        and floor < rows-1 and count >= 3 and i % 3 == balcony_bay
+                        and pitch > 2.15 and y-ground > 2.91)
+                principal = (landmark and not extra and floor == 1 and count >= 5 and pitch > 2.29
+                             and (self.corner or self.arcade) and i in (1, count-2))
+                rail = rail or principal
+                low = max(ground+.37, y+(.12 if rail else .34 if broad else min(.82, floor_step*.29)))
+                high = min(y+floor_step-(.3 if broad else .49), end-.28)
+                if high-low < .63:
+                    continue
+                if not rail:
+                    low = max(low, high-(2.56 if broad else 2.13))
+                tinting = rng.randrange(224, 256)
+                glass_tint = (tinting, tinting, min(255, tinting+4))
+                if broad:
+                    band = min(6, max(0, round((y-self.base)/self.height*7)))
+                    tile = ('office', band+rng.randrange(2))
+                else:
+                    tile = ('window', self.window+rng.randrange(4))
+                detail = 3 if craft >= 2 and floor in (1, 2) else min(craft, 2)
+                if self.arcade and not extra and floor == 0 and grade == 2 and direction > .7:
+                    # A camera shop, café and florist share the stepped block's
+                    # shallow ground floor and its single original portal.
+                    style = 4 if i < 3 else 0 if i < 7 else 3
+                    shopfront(face, middle-pitch/2, middle+pitch/2, ground, self.level(1)-.14,
+                              style, False, i in (4, 6, 8), rng, marquee=i in (1, 5, 7),
+                              blade=i in (0, 4), secondary=bool(i % 2))
+                    self.city.stats['display bays'] += 1
+                    continue
+                arched = (landmark and not extra and floor == 0 and pitch > width+.54
+                          and high-low > 1.74)
+                if arched:
+                    self.city.stats['arched windows'] += 1
+                    width = min(width+.24, pitch-.51)
+                    high += .068
+                if landmark:
+                    dark = (floor == 1 and not extra) if self.arcade else self.window >= 12
+                    tile = ('window', self.decor.randrange(12, 20) if dark else self.decor.randrange(12))
+                wall = tint(self.walls, .94)
+                if not extra and floor == 0:
+                    wall = tint(self.trim, .76) if self.period or self.arcade else tint(self.walls, .84)
+                if arched and self.corner:
+                    # The corner bookshop continues into arched street displays.
+                    tile = ('shop', (2 if i < count//2 else 13) + 16*(i % 2))
+                    low = ground+.38
+                    wall = tint(self.walls, .53)
+                    if i == 0:
+                        blade_sign(face, middle-width*.5-.24, high-.04, 2)
+                    self.city.stats['display bays'] += 1
+                aperture(face, middle, width, low, high, tile, glass_tint, self.trim,
+                         detail, self.period or self.arcade, wall=wall, arched=arched)
+                if (self.period and detail == 3 and floor == 1 and not extra
+                        and (self.ornate in (1, 2) or landmark and i % 2 == 0)):
+                    pediment(face, middle, width, high+.192, self.trim)
+                if landmark and floor in (1, 2) and not extra and not rail and low-y > .69:
+                    apron(face, middle, width, low, self.trim, self.walls,
+                          1+i%2 if floor == 1 else 0)
+                if (self.style == 'villa' and not self.arcade and craft >= 2 and not rail
+                        and self.ornate in (1, 3) and high-low > 1):
+                    shutters(face, middle, width, low, high, pitch, self.window//4 % 4)
+                if broad and craft == 3 and pitch-width > .17:
+                    x = middle-width*.5-.058
+                    face.ledge(x-.045, x+.045, y+.006, y+floor_step, .206, self.cladding)
+                if rail:
+                    balcony(face, middle-width/2, middle+width/2, y+.04, self.trim, self.steel)
+                    self.city.stats['balconies'] += 1
+                elif (grade == 2 and not self.modern and not arched and self.details.random() < .19):
+                    planter(face, middle, width, low+.006, self.details,
+                            close=craft == 3 and floor <= 2 and not extra)
+                    self.city.stats['planters'] += 1
+                self.city.stats['windows'] += 1
+
+    def garage_bay(self, face, middle, width, ground, style):
+        high = min(ground+2.42, self.eaves-.13)
+        if high-ground > 1.75:
+            aperture(face, middle, width, ground, high, ('garage', style), WHITE, self.trim, 2, False)
+            left, right = middle-width*.5, middle+width*.5
+            face.ledge(left-.095, left, ground-.30, high, .107, self.trim)
+            face.ledge(right, right+.095, ground-.30, high, .107, self.trim)
+            face.ledge(left-.095, right+.095, high, high+.12, .133, self.trim)
+            face.ledge(left-.064, right+.064, ground-.24, ground+.015, .225, '908980')
+            self.city.stats['garage doors'] += 1
+
+
+    def descriptors(self):
+        faces = [Wall(a, b, self.batches) for a, b in edges(self.shape)]
+        descriptors = [(face, *self.visible(face)) for face in faces]
+        self.primary = max(descriptors, key=lambda x: (x[1], x[0].length*max(0, x[2])))[0]
+        return descriptors
+
+    def bake(self):
+        for face, grade, direction in self.descriptors():
+            self.exterior(face, self.finish_grade(face, grade, direction))
+            self.windows(face, grade, direction, self.base, self.eaves)
+            if (self.rise > 2.35 and grade == 2 and face.length > 7.5
+                    and self.period and self.ornate > 0):
+                self.city.stats['dormers'] += dormers(
+                    face, self.shape, self.eaves, self.rise, self.trim, self.steel)
+        rng = self.rng
+        roof_color = (rng.choice(('c96a47', 'b85d3e', 'b9694d', 'a65337', '934c39', 'd67b53'))
+                      if self.rise else rng.choice(('797975', '858784', '656361', '6e7677')))
+        roof_color = self.survey.get('roof', roof_color)
+        hips = self.survey.get('roof_shape') == 'hip' if 'roof_shape' in self.survey else rng.random() < .61
+        roof(self.batches, self.shape, self.eaves, self.rise, hips, self.walls,
+             roof_color, self.rise and self.distance < 90 and self.shape.area > 82)
+        if self.parts:
+            self.upper_storeys()
+
+    def upper_storeys(self):
+        """Draw rising mapped parts as nested steps, never add their heights."""
+        from shapely import union_all
+        low = self.top
+        for height in sorted({h for h, shape in self.parts if self.base+h > self.top+.01}):
+            high = self.base+height
+            joined = union_all([shape for h, shape in self.parts if h >= height])
+            for shape in get_parts(orient_polygons(joined)):
+                if not isinstance(shape, Polygon):
+                    continue
+                roof(self.batches, shape, high, 0, False, self.walls, '727976', False)
+                for start, end in edges(shape):
+                    face = Wall(start, end, self.batches)
+                    grade, direction = self.visible(face)
+                    face.panel(0, face.length, low, high, 0, self.walls)
+                    self.windows(face, grade, direction, low, high, extra=True)
+                    if grade:
+                        face.panel(0, face.length, high-.16, high, .052, self.steel)
+                    if self.finish_grade(face, grade, direction) == 3 and face.length > 2:
+                        self.frieze(face, high)
+                        face.ledge(0, face.length, high-.13, high, .229, self.steel)
+            low = high
+
+
+class City:
+    def __init__(self):
+        self.route = LineString(samples()[:, (1, 3)])
+        self.parcels = list(source('buildings'))
+        self.tree = STRtree([shape for _, shape in self.parcels])
+        self.stats = Counter()
+        self.parts = defaultdict(list)
+        for record, section in source('parts'):
+            if not record['height']:
+                continue
+            candidates = self.tree.query(section, predicate='intersects')
+            if not len(candidates):
+                continue
+            overlap, owner = max((self.parcels[i][1].intersection(section).area, i)
+                                 for i in candidates)
+            parcel, _ = self.parcels[owner]
+            if (parcel['id'] not in ANDEL and overlap/section.area > .85
+                    and record['height'] > parcel['height']):
+                self.parts[owner].append((record['height'], section))
+                self.stats['raised mapped sections'] += 1
+
+    def bake(self, output):
+        zones = defaultdict(lambda: defaultdict(Batch))
+        for index, (record, shape) in enumerate(self.parcels):
+            if record['id'] in ANDEL:
+                continue
+            x, z = shape.centroid.coords[0]
+            key = math.floor((x+120)/220), math.floor((z+120)/160)
+            house = Building(record, shape, self.parts[index], self, zones[key])
+            house.bake()
+            self.stats[house.style] += 1
+            self.stats['footprints'] += 1
+            self.stats['courtyards'] += len(shape.interiors)
+            self.stats['pitched roofs'] += int(house.rise > 0)
+        if self.stats['footprints'] != len(self.parcels)-len(ANDEL):
+            raise ValueError('Missing or duplicated landmark')
+        meshes = [batch.export(key, material)
+                  for key, group in sorted(zones.items())
+                  for material, batch in sorted(group.items())]
+        print(dict(sorted(self.stats.items())))
+        write_pack(output/'Houses.bytes', meshes)
+
+
+def entrance_paths(road):
+    """Return short inferred drives and paths ending on the existing road.
+
+    The street and collision baker call this before merging paved surfaces.
+    No input files are generated or modified here. The exact same seeded bay
+    layout is used by the art pass so thresholds and paths stay aligned.
+    """
+    boundaries = STRtree([LineString(pair) for ring in get_parts(road.boundary)
+                          for pair in zip(ring.coords[:-1], ring.coords[1:])])
+    city = City()
+    paths = []
+    for index, (record, shape) in enumerate(city.parcels):
+        if record['id'] in ANDEL or shape.distance(city.route) > 40:
+            continue
+        if city.route.project(shape.centroid) < 1120:
+            continue
+        house = Building(record, shape, city.parts[index], city, defaultdict(Batch))
+        for face, grade, direction in house.descriptors():
+            for bay in house.bays(face, grade, direction, house.base, house.eaves):
+                if not bay.entry or direction < .22:
+                    continue
+                start = Point(face.xz(bay.center, .07))
+                half = min(1.48, bay.width*.46) if bay.entry == 'garage' else .68
+                reach = 13 if bay.entry == 'garage' else 17
+                ray = LineString((start, face.xz(bay.center, reach)))
+                hits = boundaries.query(ray, predicate='intersects')
+                if not len(hits):
+                    continue
+                end = min(start.distance(ray.intersection(boundaries.geometries[i])) for i in hits)
+                if end < 1.28:
+                    continue  # the sidewalk already meets this threshold
+                # Extend into the road before subtracting its exact edge in
+                # surfaces.py. Abort if another building would block the way.
+                segment = LineString((start, face.xz(bay.center, end+.62)))
+                strip = segment.buffer(half, cap_style='flat')
+                if len(city.tree.query(strip, predicate='intersects')):
+                    continue
+                paths.append(LineString((face.xz(bay.center, -.08), segment.coords[-1]))
+                             .buffer(half, cap_style='flat'))
+    return paths
+
+
+def build(output, mesh_only):
+    output.mkdir(parents=True, exist_ok=True)
+    if not mesh_only:
+        textures(output)
+    City().bake(output)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mesh-only', action='store_true', help='Keep the existing generated textures')
+    parser.add_argument('--check', action='store_true',
+                        help='Rebuild in temporary storage and compare the selected outputs byte for byte')
+    args = parser.parse_args()
+    if args.check:
+        with TemporaryDirectory() as tmp:
+            build(Path(tmp), args.mesh_only)
+            for file in sorted(Path(tmp).iterdir()):
+                target = RES/file.name
+                if not target.is_file() or not filecmp.cmp(file, target, shallow=False):
+                    raise SystemExit(f'Rebuild differs from {target}. Check data and tool versions.')
+                print(f'Matches {file.name}')
+    else:
+        build(RES, args.mesh_only)

@@ -1,0 +1,204 @@
+using System;
+using static System.MathF;
+
+namespace PragueDrive
+{
+    /// <summary>
+    /// Vltava GT in metres and seconds. Positive Z is forward at yaw zero.
+    /// The origin is midway between the axles, directly above the road.
+    /// Read angles as Unity Euler degrees, including positive X wheel spin.
+    /// </summary>
+    public sealed partial class DriveModel
+    {
+        public const float Axle = 1.24f, Track = .766f, TyreRadius = .309f;
+        public const float HalfWidth = .915f, HalfLength = 2.12f;
+        public const float WallX = 8.15f, WallZ = 86f, CurbX = 5f, CurbHeight = .14f;
+
+        // Preserve sub-millimetre increments at the far end of long streets.
+        double worldX, worldZ;
+        public float X => (float)worldX;
+        public float Z => (float)worldZ;
+        public float Yaw => yaw * Degrees;
+        public float Speed { get; private set; } // Signed longitudinal speed (m/s).
+        public float Kph => Abs(Speed) * 3.6f;
+        public float Rpm { get; private set; }
+        public float SteerAngle => steer * Degrees;
+        public float WheelAngle { get; private set; }
+        public float Throttle { get; private set; }
+        public bool Braking { get; private set; }
+        public int Gear { get; private set; }
+        public bool Reversing => Gear < 0;
+        public float Slip { get; private set; }   // Normalized tyre scrub for sound and effects.
+        public float Impact { get; private set; } // Normalized contact impulse, with decay.
+
+        const float Degrees = 180f / PI;
+        const int TickRate = 240;
+        const float Dt = 1f / TickRate;
+        const float ShiftTime = .16f;
+        static readonly float[] Upshift = { 0, 8.5f, 14.4f, 19.5f };
+        static readonly float[] Downshift = { 0, 0, 6.8f, 11.8f, 16.9f };
+        static readonly float[] RpmRatio = { 0, 295, 205, 158, 129 };
+
+        double ticks;
+        float yaw, steer, sideSpeed, yawRate, reverseHold, shift, hand;
+        readonly float[] spin = new float[4];
+
+        public DriveModel() { Reset(); }
+
+        /// <summary>Start from rest on a clear piece of street, or return to the original spawn.</summary>
+        public void Reset(float x = 3.2f, float z = -39f, float yaw = 0f)
+        {
+            worldX = x;
+            worldZ = z;
+            this.yaw = Wrap(yaw / Degrees);
+            ticks = 0;
+            Speed = sideSpeed = yawRate = steer = reverseHold = shift = hand = 0f;
+            Throttle = Impact = Slip = WheelAngle = 0f;
+            Gear = 1;
+            Braking = false;
+            Rpm = 900f;
+            Array.Clear(spin, 0, spin.Length);
+            ResetRide();
+        }
+
+        // At most 10.3 cm of forward travel per integration step at full speed.
+        // Consume a wall-clock stall as 250 ms at most, avoiding catch-up bursts.
+        // Pedals are 0..1, steer is -1..1 (positive turns right).
+        public void Step(float seconds, float throttle, float brake, float steer, bool handbrake)
+        {
+            if (!(seconds > 0) || float.IsInfinity(seconds)) return;
+            ticks += Math.Min((double)seconds, .25) * TickRate;
+            int count = (int)(ticks + .001);
+            ticks -= count;
+            float gas = Clamp(throttle, 0, 1);
+            float stop = Clamp(brake, 0, 1);
+            float turn = Clamp(steer, -1, 1);
+            for (int i = 0; i < count; ++i) Tick(gas, stop, turn, handbrake);
+        }
+
+        void Tick(float gas, float stop, float turn, bool parking)
+        {
+            float previous = Speed, speed = Abs(Speed);
+            Impact *= Exp(-9f * Dt);
+            shift = Max(0, shift - Dt);
+            // Holding S changes from braking to reverse only after a short stop.
+            reverseHold = stop > .05f && gas <= .05f && speed < .1f && !parking
+                ? reverseHold + Dt : 0f;
+            if (reverseHold >= .34f) Gear = -1;
+            if (gas > .05f && speed < .1f && Reversing) Gear = 1;
+            float drive = Reversing ? stop : gas;
+            float brake = Reversing ? gas : stop;
+            Braking = parking || brake > .05f;
+            hand = Approach(hand, parking ? 1f : 0f, parking ? 19f : 10f);
+            Throttle = Approach(Throttle, Braking ? 0f : drive, 13f);
+
+            float limit = Reversing ? 7f : 24.5f;
+            float dip = Sin(PI * shift / ShiftTime);
+            float pull = Reversing ? -3.8f : 5.79f * (1f - .24f * dip * dip);
+            float effort = Braking ? 0f : pull * Throttle * (1f - .66f * speed * speed / (limit * limit));
+            // Hill hold keeps a stationary car from creeping between brake and throttle.
+            if (speed >= .1f || drive > .05f) effort -= 9.81f * grade / Sqrt(1f + grade * grade);
+            float drag = .32f + .054f * speed + .0011f * speed * speed + rollingResistance;
+            float friction = drag + Max(hand * 7.3f, brake * 9.6f);
+            Speed = Resist(Speed + effort * Dt, friction * Dt);
+
+            // A bicycle model with a separate grip budget at each axle. Compute
+            // slip from the velocity of each contact patch across its wheel.
+            // Relaxing the rear tyres with Space allows steering into a slide.
+            float fullLock = .637f / (1 + .0049f * speed * speed);
+            steer = Approach(steer, turn * fullLock, Abs(turn) > .01f ? 10f : 16f);
+            float sc = Cos(steer), ss = Sin(steer);
+            float frontSlip = Speed * ss - (sideSpeed + yawRate * Axle) * sc;
+            float rearSlip = yawRate * Axle - sideSpeed;
+            float reference = Max(3.5f, speed);
+            float grip = roadGrip * (1f - .15f * brake);
+            float front = Clamp(90f * frontSlip / reference, -5.65f * grip, 5.65f * grip);
+            float rearLimit = 6.1f * grip * (1f - .65f * hand);
+            float rear = Clamp((94f - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
+            float lateral = front * sc + rear;
+            float torque = Axle * (front * sc - rear);
+            // Bound yaw at the friction limit. There is no road heading assist.
+            float yawLimit = Min(2.1f, (11.2f * grip + hand * 7f) / Max(1f, speed));
+            yawRate = Clamp(yawRate + torque / 1.65f * Dt, -yawLimit, yawLimit);
+            float scrub = Max(Abs(frontSlip), Abs(rearSlip));
+            float skid = Max(hand * speed / 7f, (scrub - .55f) / 3.5f);
+            Slip = Approach(Slip, Clamp(skid, 0f, 1f), 11f);
+
+            Speed -= front * ss * Dt;
+            sideSpeed += lateral * Dt;
+            float s = Sin(yaw), c = Cos(yaw);
+            float vx = Speed * s + sideSpeed * c, vz = Speed * c - sideSpeed * s;
+            double oldX = worldX, oldZ = worldZ;
+            float oldYaw = yaw;
+            worldX += vx * Dt;
+            worldZ += vz * Dt;
+            yaw = Wrap(yaw + yawRate * Dt);
+            s = Sin(yaw);
+            c = Cos(yaw);
+            if (!ResolveContacts(s, c, ref vx, ref vz))
+            {
+                // Wedged between two obstacles. Restore the last safe pose.
+                worldX = oldX;
+                worldZ = oldZ;
+                yaw = oldYaw;
+                s = Sin(yaw);
+                c = Cos(yaw);
+                vx = vz = yawRate = 0f;
+            }
+            Speed = Clamp(vx * s + vz * c, -7, 24.5f);
+            sideSpeed = vx * c - vz * s;
+            if (Abs(Speed) < .02f && Abs(sideSpeed) < .02f && (Braking || drive < .05f))
+                Speed = sideSpeed = yawRate = 0f;
+
+            UpdateRide(s, c, previous, lateral);
+            UpdateWheels();
+            UpdateGearbox();
+        }
+
+        void UpdateGearbox()
+        {
+            float speed = Abs(Speed);
+            int previous = Gear;
+            if (!Reversing)
+            {
+                if (speed < .24f) Gear = 1;
+                else if (Gear < 4 && speed > Upshift[Gear]) ++Gear;
+                else if (Gear > 1 && speed < Downshift[Gear]) --Gear;
+            }
+            if (Gear != previous) shift = ShiftTime;
+            float goal = 900f + speed * (Reversing ? 430f : RpmRatio[Gear]) + Throttle * 550f;
+            Rpm = Approach(Rpm, Min(6800f, goal), shift > 0 ? 16f : 9f);
+        }
+
+        // Wheel order is front left, front right, rear left, rear right.
+        static float Side(int i) => (i & 1) == 0 ? -Track : Track;
+        static float End(int i) => i < 2 ? Axle : -Axle;
+        public float WheelRollAngle(int index) => spin[index];
+
+        public float WheelSteerAngle(int index)
+        {
+            if (index >= 2) return 0f;
+            float tan = Tan(steer);
+            return Atan2(tan, 1f - Side(index) * tan / (2f * Axle)) * Degrees;
+        }
+
+        void UpdateWheels()
+        {
+            float factor = Dt * Degrees / TyreRadius;
+            WheelAngle = (WheelAngle + Speed * factor) % 360f;
+            for (int i = 0; i < 4; ++i)
+            {
+                float angle = WheelSteerAngle(i) / Degrees;
+                float rolling = (Speed - Side(i) * yawRate) * Cos(angle)
+                    + (sideSpeed + End(i) * yawRate) * Sin(angle);
+                if (i >= 2) rolling *= 1f - hand;
+                spin[i] = (spin[i] + rolling * factor) % 360f;
+            }
+        }
+
+        static float Resist(float v, float amount) => Sign(v) * Max(0f, Abs(v) - amount);
+        static float Wrap(float radians) => IEEERemainder(radians, 2 * PI);
+        static float Clamp(float v, float lo, float hi) => v > lo ? Min(v, hi) : lo;
+        static float Approach(float v, float target, float rate) => target + (v - target) * Exp(-rate * Dt);
+    }
+}
