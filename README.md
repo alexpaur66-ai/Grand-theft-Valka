@@ -4,13 +4,13 @@
 
 Start at **Anděl** and drive the 1974 Vltava GT up to **Pod Děvínem**. The 3.2 km route climbs about 92 metres. Take a side street, try the hill in rain or park and get out to explore.
 
-**[Watch the 32-second drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-ascent.mp4)** · 720p, stereo, 9.6 MB · [Rain and wipers](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4) · [Walk through Anděl](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)
+**[Watch the 32-second drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-ascent.mp4)** · 720p, stereo, 9.6 MB · [9 seconds in the rain](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-blue-hour.mp4) · [Walk through Anděl](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)
 
 [![An orange GT driving past the tram at Zlatý Anděl](docs/unity/Smichov-ascent.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-ascent.mp4)
 
 **Build status** · The repository contains the Unity 6000.3.30f1 project, URP 17.3.0 and baked district assets. The first Windows executable and native playtest still need an activated editor. The [films and stills](docs/unity/Smichov-ascent.md) show the game assets and scripted driving in an external Vulkan renderer.
 
-[Windows setup](docs/WINDOWS.md) · [Unity controls](unity/README.md) · [Route map](docs/maps/Smichov-drive.pdf) · [Project plan](docs/PLAN.md) · [Team inbox](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
+[Get the source ZIP](https://github.com/alexpaur66-ai/Grand-theft-Valka/archive/refs/heads/main.zip) · [Windows setup](docs/WINDOWS.md) · [Unity controls](unity/README.md) · [Route map](docs/maps/Smichov-drive.pdf) · [Project plan](docs/PLAN.md) · [Team inbox](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
 
 ### Your first drive
 
@@ -19,7 +19,7 @@ Start at **Anděl** and drive the 1974 Vltava GT up to **Pod Děvínem**. The 3.
 - Cycle through the cameras with **C**. In the driver’s seat, press **O** for gloves and **F3** for rain. Turn on the radio with **T** or open the sound mixer with **F2**.
 - Stop and press **F** to get out. Walk to a door and press **F** to get back in.
 
-The street layout and slopes use [map and elevation data](unity/README.md#what-is-mapped). Some building details, traffic and curb heights are estimates. Compare [the shop windows](docs/unity/Andel-shopfronts.jpg), [garage doors](docs/unity/Pod-Devinem-doors.jpg), [lighting](docs/unity/Smichov-atmosphere.jpg), [paint](docs/unity/GT-paint.jpg) and [engine sound](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3).
+The street layout and slopes use [map and elevation data](unity/README.md#what-is-mapped). Some building details, traffic and curb heights are estimates. Compare [the shops](docs/unity/Andel-shopfronts.jpg), [houses](docs/unity/Hillside-windows.jpg), [garage doors](docs/unity/Pod-Devinem-doors.jpg) and [wet-road lighting](docs/unity/Smichov-lamps.png). Listen to the [GT engine](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3) and [indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3).
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Adapted terrain](unity/Tools/Smichov/data/ELEVATION.md) © ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · [Sources and credits](unity/Notices/CREDITS.txt)
 

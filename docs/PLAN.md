@@ -34,7 +34,7 @@ Street lines derived from [OpenStreetMap contributors](https://www.openstreetmap
 
 ## Next playtest
 
-Use the [Windows handoff](WINDOWS.md) on a licensed editor. The [film](unity/Smichov-ascent.md) shows the visual target for the first playtest. It uses external rendering and a fixed clock.
+Use the [Windows handoff](WINDOWS.md) on a licensed editor. The first pass should include [three comparable images from the player](WINDOWS.md#compare-three-views-from-the-windows-build). The [film](unity/Smichov-ascent.md) shows the visual target for the first playtest. It uses external rendering and a fixed clock.
 
 | Run | What to test | Evidence to keep |
 | --- | --- | --- |
@@ -66,5 +66,7 @@ Use a linked issue for each independent change. Record the branch, owner, files,
 **Verified baseline** — The browser game at [f26028b](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/f26028bcf6246dcc6cc75c0b5717b24f80f81192) passed 140 tests from a clean GitHub clone. Its rebuilt HTML matched the tested download. A controlled browser playtest drove to Kampa, entered the park and took a photograph.
 
 **Unity trial** — [The project](../unity/README.md) has a continuous district, free steering, curb contacts, four camera positions including the [driver’s seat](../unity/Tools/Cabin/README.md), [a searchable district map](../unity/README.md#pick-a-destination), six starts, stereo engine and tram sound, a working tram, parked vehicles, [six moving cars](../unity/Tools/Traffic/README.md) and animated residents. Pause to inspect frame times from that drive. The simulation exercises the complete drive both ways, with keyboard and analog inputs. [Four matched views](unity/Smichov-comparison.jpg) show the first art revision using the project shaders in an external renderer.
+
+**What to compare** — Start a drive and search for `radlicka`. Then use the [district directory](../unity/Checks/DestinationReach/REPORT.md) to try a side street, a precise stop and a position without a supported route. Check the [headlamp reflections](unity/Smichov-lamps.png) and [turn signal sound](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3) in the player. The [audio report](../unity/Checks/MixTransitions/REPORT.md) covers transitions in the synthesizer. Keep the [roof shortlist](../unity/Tools/RoofCoverage/README.md) separate from confirmed architectural details.
 
 **Still open** — Import the project in an activated Unity editor, run the Windows player and measure frame times on the target PC. Review the turns, road access, slopes and side streets. [PR #6](https://github.com/alexpaur66-ai/Grand-theft-Valka/pull/6) contributed 25 roof shapes across 104 survey candidates. [PR #10](https://github.com/alexpaur66-ai/Grand-theft-Valka/pull/10) identifies 33 garages from explicit map tags. The appearance of individual buildings still needs independent evidence. Use [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7) for assignments and reports.

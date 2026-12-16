@@ -12,6 +12,8 @@ The one-second fade controls the [synthesizer](../../Assets/PragueDrive/Sound/Ra
 
 ## Preview
 
+[Ride past the tram in rain at blue hour](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-blue-hour.mp4) · 9.4 seconds. Watch the narrow headlamp reflections, rear spray and blades working together. [Shot details and limits](../../../docs/unity/Smichov-ascent.md#blue-hour-on-radlická).
+
 [Compare the rear tyres at blue hour](../../../docs/unity/GT-tyres.png). Each left image has spray disabled. The right uses the same moment with spray enabled. The top pair shows a crossing at 74 km/h. The others show both sides of the car at 50 km/h on the hill. These are cropped offscreen Vulkan renders. The earlier film below predates the tyre spray and wiper sound.
 
 The [street shower](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4) opens at Anděl. At 1.5 seconds the view switches to the GT at 48 km/h, then at 3.2 seconds to the [driver’s seat](../Cabin/README.md). The rain streaks move in the street, and a separate set of beads on the curved glass responds to each blade.
