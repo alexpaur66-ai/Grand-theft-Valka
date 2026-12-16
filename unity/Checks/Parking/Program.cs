@@ -37,6 +37,7 @@ static class Parking
     {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        CheckObstacleSearch();
         float radius = CalibrateRadius();
         Console.WriteLine($"Full-lock reverse radius of the rear axle at manoeuvre speed on flat asphalt: {radius:F2} m");
         Console.WriteLine();
@@ -114,16 +115,33 @@ static class Parking
     static float Project(in DriveObstacle o, float ux, float uz) =>
         o.HalfWidth * Abs(o.C * ux - o.S * uz) + o.HalfLength * Abs(o.S * ux + o.C * uz);
 
-    static IEnumerable<DriveObstacle> Near(DriveObstacle[] list, float x, float z, float range)
+    static IEnumerable<DriveObstacle> Near(DriveObstacle[] list, DriveObstacle car, float range)
     {
+        float reachX = range + Project(car, 1, 0), reachZ = range + Project(car, 0, 1);
         foreach (var o in list)
-            if (Abs(o.X - x) < range && Abs(o.Z - z) < range) yield return o;
+        {
+            // A long wall can reach the car even when its centre is in another street.
+            if (Abs(o.X - car.X) <= reachX + Project(o, 1, 0) &&
+                Abs(o.Z - car.Z) <= reachZ + Project(o, 0, 1))
+                yield return o;
+        }
+    }
+
+    static void CheckObstacleSearch()
+    {
+        var car = Box(0, 0, 90);
+        var wall = new DriveObstacle(-12, 12, .1f, 17, -45);
+        var atBumper = new DriveObstacle(HalfLength + .3f, 0, .1f, .1f, 0);
+        var distant = new DriveObstacle(0, 12, .1f, .1f, 0);
+        var nearby = Near(new[] { wall, atBumper, distant }, car, .5f);
+        if (!nearby.SequenceEqual(new[] { wall, atBumper }))
+            Failures.Add("obstacle search missed a nearby footprint or included a distant one");
     }
 
     static float StaticGap(in DriveObstacle box)
     {
         float g = 9;
-        foreach (var o in Near(Ground.Obstacles, box.X, box.Z, 9)) g = Min(g, Gap(box, o));
+        foreach (var o in Near(Ground.Obstacles, box, 9)) g = Min(g, Gap(box, o));
         return g;
     }
 
@@ -307,7 +325,7 @@ static class Parking
             if (w.Flat) return;
             var box = Box(Car.X, Car.Z, Car.Yaw);
             R.MaxKph = Max(R.MaxKph, Car.Kph);
-            foreach (var o in Near(Ground.Obstacles, Car.X, Car.Z, 9))
+            foreach (var o in Near(Ground.Obstacles, box, 9))
             {
                 float g = Gap(box, o);
                 if (g < R.MinStatic)
@@ -319,7 +337,7 @@ static class Parking
                     R.Closest = $"{(parkedCar ? "parked car" : "scenery box")} {o.HalfWidth * 2:F2}×{o.HalfLength * 2:F2} m at {oLon:+0.0;-0.0} m along, {oLat:+0.0;-0.0} m across; GT at {cLon:+0.0;-0.0}, {cLat:+0.0;-0.0}, {cYaw:+0;-0}°, {(Car.Reversing ? "reversing" : "forward")}";
                 }
             }
-            foreach (var o in Near(w.Moving, Car.X, Car.Z, 12)) R.MinMoving = Min(R.MinMoving, Gap(box, o));
+            foreach (var o in Near(w.Moving, box, 12)) R.MinMoving = Min(R.MinMoving, Gap(box, o));
             R.PeakImpact = Max(R.PeakImpact, Car.Impact);
             if (!WheelsOnAsphalt(Car.X, Car.Z, Car.Yaw)) ++R.WheelOffRoadFrames;
         }
@@ -331,7 +349,7 @@ static class Parking
             var box = Box(Car.X, Car.Z, Car.Yaw);
             float s = Sin(Car.Yaw * PI / 180), c = Cos(Car.Yaw * PI / 180);
             float best = 9;
-            foreach (var o in Near(Ground.Obstacles, Car.X, Car.Z, 9).Concat(Near(w.Moving, Car.X, Car.Z, 9)))
+            foreach (var o in Near(Ground.Obstacles, box, 9).Concat(Near(w.Moving, box, 9)))
             {
                 float along = (o.X - Car.X) * s + (o.Z - Car.Z) * c;
                 float across = Abs((o.X - Car.X) * c - (o.Z - Car.Z) * s);
