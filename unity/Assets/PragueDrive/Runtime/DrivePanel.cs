@@ -268,9 +268,17 @@ namespace PragueDrive
                 Action(mapLeft, y + 586, overview.width, 38, "TAB    EXPLORE")) OpenExplorer(game);
             Box(x + 638, y + 32, 1, 586, Border);
             float b = x + 677;
-            if (Action(b + 218, y + 27, 151, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
+            if (Mixing) Mixer(game, b, y);
+            else KeyList(game, b, y);
+            Stats(game, b, y);
+        }
+
+        void KeyList(PragueGame game, float b, float y)
+        {
+            if (Action(b + 157, y + 27, 92, 38, "F2    MIX")) OpenMix(false);
+            if (Action(b + 257, y + 27, 112, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
             var controls = extraKeys ? ExtraKeys : game.OnFoot ? WalkingKeys : Bindings;
-            Text(b, y + 30, 211, 32, extraKeys ? "EXTRAS" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
+            Text(b, y + 30, 153, 32, extraKeys ? "EXTRAS" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
             float rowHeight = Mathf.Min(26, 700f / controls.Length);
             for (int i = 0; i < controls.Length; i += 2)
             {
@@ -285,6 +293,10 @@ namespace PragueDrive
                 Text(b, y + 375, 372, 24, "Steer with left stick    ·    RT / LT pedals    ·    B handbrake", 15, Steel, compact);
                 Text(b, y + 396, 372, 24, "A drive    ·    X recover    ·    Y camera    ·    Menu pause", 15, Steel, compact);
             }
+        }
+
+        void Stats(PragueGame game, float b, float y)
+        {
             Box(b, y + 431, 371, 1, Border);
             var stats = game.FrameTimes;
             string rate = game.SpeedFps > 0 ? $"    ·    {game.SpeedFps:0} fps" : "";

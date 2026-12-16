@@ -22,18 +22,21 @@ namespace PragueDrive
         internal void CancelMapInput()
         {
             view.EndDrag();
+            movingFader = false;
             searching = dragged = false;
         }
 
         internal void CloseExplorer()
         {
             CancelMapInput();
+            Mixing = false;
             exploring = false;
         }
 
         void OpenExplorer(PragueGame game)
         {
             CancelMapInput();
+            Mixing = false;
             exploring = true;
             extraKeys = false;
             view.SetViewport(ViewW, ViewH);

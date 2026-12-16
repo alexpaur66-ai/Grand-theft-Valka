@@ -28,6 +28,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | G, L | Horn, headlamps |
 | Z | Change paint while stopped in the GT |
 | T, N | Switch Valka Radio on or off in the GT, skip a track |
+| F2 | Pause and mix the engine, road, surroundings and radio |
 | U | Freeze the street to take a photograph, press again to resume |
 | J | Toggle turn hints for the main drive or a routed destination |
 | Y | Switch between late afternoon, wet streets after rain and blue hour |
@@ -81,6 +82,8 @@ These are matched offscreen Vulkan views of the district mesh and shader. The si
 Press **U** during a drive to orbit the GT, or step out with **F** first for an eye-level view. Drag to compose. Use the wheel to move, **W/S** to zoom and **Q/E** to roll. Press **Space** in a desktop build to save a local PNG. The Editor supports composition only. **U** or **Esc** returns to your previous view. See [photo controls and save locations](Tools/Photo/README.md).
 
 ## Valka Radio
+
+Press **F2** to pause and balance the sounds. Drag a slider or select a row with Up and Down and adjust it with Left and Right. **Street** brings out tram bells, traffic and footsteps. **Music** makes the station easier to hear. **Original** restores the default balance. Presets keep your master volume and mute choice, and switching to Music leaves the radio power alone. Press **F2** again to return. The mix lasts for this session.
 
 The radio starts off. Press **T** inside the GT to hear one of four instrumental tracks. **N** advances to the next track. Watch the title and progress bar at the top left. **V** mutes everything while the station keeps playing. **M** pauses playback with the game. Choose **More keys** on the map for extra controls.
 
@@ -137,7 +140,7 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 1. Check the tram and the shopfront across from the GT. Wait for the map, start driving and try each view. Watch for missing materials, enlarged UI or a camera blocked by the car.
 2. Drive one side of the GT onto the pavement at low speed. The suspension should tilt and settle. Reverse onto the street. A pole or building should stop the car.
 3. Follow the route uphill and back. Pay particular attention to tram clearance, the first turn, the climb, garage entrances, the Kroupova bend and the turnaround. Try the six starts and recover from a side road.
-4. Listen for cobblestones, gear changes, a passing tram and the horn. Open the map, confirm the sound and motion pause, resume, then try muting. Check the sound after a focus change.
+4. Listen for cobblestones, gear changes, a passing tram and the horn. Open the map, confirm the sound and motion pause, resume, then try muting. While the radio plays, try F2, select Street, return and compare with Original. Check the sound after a focus change.
 5. Check for passing cars on Radlická and Kroupova. Watch a car approach a blocked road, stop and pull away. Test the camera and X recovery near another vehicle.
 6. Compare the opening and driving views to the art references. Press M after driving for a few seconds. The pause screen shows recent fps and the last 600 driving frames at most. P95 means 95% of these frames were that fast or faster. The window resets on travel and recovery. It stays in memory. Keep personal logs and machine identifiers out of GitHub.
 

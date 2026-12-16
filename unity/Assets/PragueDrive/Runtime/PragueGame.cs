@@ -23,6 +23,7 @@ namespace PragueDrive
         internal bool RightBlink { get; private set; }
         internal bool Lights { get; private set; } = true;
         internal bool Muted { get; private set; }
+        internal MixLevels Levels { get; private set; }
         internal bool HideHud { get; private set; }
         internal bool InSeat => !OnFoot && rig.Seat;
         internal bool OnFoot => walk != null && walk.Active;
@@ -73,7 +74,7 @@ namespace PragueDrive
 
         void CheckMapKeys()
         {
-            bool capture = Exploring;
+            bool capture = State == Mode.Map && (dashboard.Exploring || dashboard.Mixing);
             if (!capture && heldInMap.Count == 0) return;
             foreach (var key in MapKeys)
             {
@@ -445,6 +446,12 @@ namespace PragueDrive
             Mix();
         }
 
+        internal void SetLevels(MixLevels levels)
+        {
+            Levels = levels;
+            Mix();
+        }
+
         internal void Quit()
         {
 #if UNITY_EDITOR
@@ -499,13 +506,14 @@ namespace PragueDrive
         {
             if (!sound) return;
             bool paused = lostFocus || State != Mode.Driving;
-            if (Radio) Radio.Mix(Muted, paused, OnFoot, CarDistance);
+            if (Radio) Radio.Mix(Muted, paused, OnFoot, CarDistance, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             sound.Volume = Muted ? 0 : .80f * (Radio ? Mathf.Pow(Radio.DriveGain, 2f / 3f) : 1);
             sound.UpdateDrive(Car, Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
-                              OnFoot ? new WalkListener(walk.X, walk.Z, walk.Speed, walk.Distance, walk.Surface) : default);
+                              OnFoot ? new WalkListener(walk.X, walk.Z, walk.Speed, walk.Distance, walk.Surface) : default,
+                              Levels);
         }
 
         void Indicators(float dt)
@@ -536,6 +544,7 @@ namespace PragueDrive
             bool menu = pad.WasPressed(XboxDriveButtons.Pause) || Input.GetKeyDown(KeyCode.P) || Pressed(KeyCode.M);
             if (State == Mode.Map && dashboard.ExploreKeys(this, menu,
                 pad.WasPressed(XboxDriveButtons.Pause), pad.WasPressed(XboxDriveButtons.Accept))) return;
+            if (State == Mode.Map && dashboard.MixKeys(this)) return;
             if (State == Mode.Photo)
             {
                 if (menu) LeavePhoto(true);
@@ -547,6 +556,12 @@ namespace PragueDrive
             if (menu || Input.GetKeyDown(KeyCode.Escape))
             {
                 ToggleMap();
+                return;
+            }
+            if (State != Mode.Map && Input.GetKeyDown(KeyCode.F2))
+            {
+                ToggleMap();
+                dashboard.OpenMix(true);
                 return;
             }
             if (State == Mode.Driving && Pressed(KeyCode.U))
