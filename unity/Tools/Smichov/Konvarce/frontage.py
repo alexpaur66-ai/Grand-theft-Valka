@@ -4,7 +4,7 @@
 Plan-view survey of the committed district data. For every metre of the
 drive line between two stations, a ray is cast on each side, square to the
 road, between NEAR and FAR metres from the centre line. A sample is bare when
-that ray meets no building footprint, garden wall or fence run, tree or shrub
+that ray meets no building footprint, garden fence or planting bed, tree trunk
 collision, or street fixture. Parked cars are reported but do not count as
 frontage. Consecutive bare samples form a gap.
 
@@ -22,8 +22,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 DATA = ROOT / "unity/Tools/Smichov/data"
+ROUTE = ROOT / "unity/Assets/PragueDrive/Resources/Smichov/Route.csv"
 
-NEAR, FAR, RAY_STEP = 3.5, 15.0, 0.5
+NEAR, FAR = 3.5, 15.0
+EPS = 1e-9
 SAMPLE_STEP = 1.0
 MIN_GAP = 4.0                      # shorter bare runs are not reported
 ROUTE_RANGE = (2068.0, 2427.0)     # stations from the brief
@@ -36,8 +38,8 @@ def load_json(name):
 
 
 def route_line(lo, hi):
-    rows = list(csv.DictReader(open(DATA / "route-elevated.csv", encoding="utf-8")))
-    pts = [(float(r["s_m"]), float(r["x"]), float(r["z"]), float(r["y"])) for r in rows]
+    with ROUTE.open(encoding="utf-8-sig", newline="") as f:
+        pts = [(float(r["s"]), float(r["x"]), float(r["z"]), float(r["y"])) for r in csv.DictReader(f)]
     # keep one vertex either side of the range so interpolation covers the ends
     first = max(i for i, p in enumerate(pts) if p[0] <= lo)
     last = min(i for i, p in enumerate(pts) if p[0] >= hi)
@@ -95,45 +97,76 @@ class Polygon:
         xs, zs = self.outer[0::2], self.outer[1::2]
         self.box = (min(xs), min(zs), max(xs), max(zs))
 
+    def nearby(self, x, z, radius):
+        xmin, zmin, xmax, zmax = self.box
+        return xmin - radius <= x <= xmax + radius and zmin - radius <= z <= zmax + radius
+
     def contains(self, x, z):
-        b = self.box
-        if not (b[0] <= x <= b[2] and b[1] <= z <= b[3]):
+        if not self.nearby(x, z, 0):
             return False
         return point_in_ring(x, z, self.outer) and not any(point_in_ring(x, z, h) for h in self.holes)
 
+    def first_hit(self, x, z, nx, nz):
+        """First contact on the closed interval [NEAR, FAR] along a unit ray."""
+        if not self.nearby(x, z, FAR + EPS):
+            return None
+        if self.contains(x + nx * NEAR, z + nz * NEAR):
+            return NEAR
 
-class Box:
+        # In ray coordinates d measures distance along the ray and h is
+        # signed distance from it. Intersect each edge with h = 0.
+        def project(px, pz):
+            dx, dz = px - x, pz - z
+            return dx * nx + dz * nz, dz * nx - dx * nz
+
+        best = None
+        for ring in (self.outer, *self.holes):
+            d, h = project(ring[-2], ring[-1])
+            for i in range(0, len(ring), 2):
+                prev_d, prev_h = d, h
+                d, h = project(ring[i], ring[i + 1])
+                if abs(prev_h) <= EPS and abs(h) <= EPS:  # overlapping edge
+                    if max(d, prev_d) < NEAR - EPS:
+                        continue
+                    dist = max(NEAR, min(d, prev_d))
+                elif abs(h) <= EPS:  # vertex, including a tangent
+                    dist = d
+                elif prev_h * h < 0:
+                    dist = prev_d + (d - prev_d) * prev_h / (prev_h - h)
+                else:
+                    continue
+                if NEAR - EPS <= dist <= FAR + EPS and (best is None or dist < best):
+                    best = max(NEAR, min(dist, FAR))
+        return best
+
+
+class Box(Polygon):
     """Oriented rectangle: x, z, half width, half length along compass yaw."""
 
     def __init__(self, rec, kind):
         self.x, self.z, self.hw, self.hl, yaw = rec[:5]
-        self.kind = kind
         r = math.radians(yaw)
-        self.ax = (math.sin(r), math.cos(r))
-        self.reach = math.hypot(self.hw, self.hl)
+        self.ax = s, c = math.sin(r), math.cos(r)
+        outline = []
+        for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            w, length = i * self.hw, j * self.hl
+            outline.extend((self.x + w * c + length * s, self.z - w * s + length * c))
+        super().__init__(dict(id="", kind=kind, outline=outline))
 
     def contains(self, x, z):
         dx, dz = x - self.x, z - self.z
-        if abs(dx) > self.reach or abs(dz) > self.reach:
-            return False
-        along = dx * self.ax[0] + dz * self.ax[1]
-        across = -dx * self.ax[1] + dz * self.ax[0]
-        return abs(along) <= self.hl and abs(across) <= self.hw
+        s, c = self.ax
+        return abs(dx * s + dz * c) <= self.hl + EPS and abs(dx * c - dz * s) <= self.hw + EPS
 
 
 def load_features(cx, cz, radius):
-    def near_box(b):
-        return abs(b[0] - cx) < radius and abs(b[1] - cz) < radius
-
     blocking = [Polygon(r) for r in load_json("buildings.json")]
-    blocking = [p for p in blocking if p.box[2] > cx - radius and p.box[0] < cx + radius
-                and p.box[3] > cz - radius and p.box[1] < cz + radius]
     for name, kind in (("garden-collisions.json", "garden"), ("foliage-collisions.json", "foliage"),
                        ("fixture-collisions.json", "fixture")):
-        blocking += [Box(b, kind) for b in load_json(name) if near_box(b)]
-    parked = [Box(b, "parked_car") for b in load_json("fleet-collisions.json") if near_box(b)]
+        blocking += [Box(b, kind) for b in load_json(name)]
+    parked = [Box(b, "parked_car") for b in load_json("fleet-collisions.json")]
     landuse = [Polygon(r) for r in load_json("landuse.json")]
-    return blocking, parked, landuse
+    return tuple([p for p in features if p.nearby(cx, cz, radius)] for features in (blocking, parked, landuse))
 
 
 def survey(path, lo, hi, feats):
@@ -144,16 +177,12 @@ def survey(path, lo, hi, feats):
         left = (-math.cos(r), math.sin(r))      # left of the direction of travel
         for side, sign in (("left", 1), ("right", -1)):
             nx, nz = sign * left[0], sign * left[1]
-            hit, hit_d, car = "", None, False
-            d = NEAR
-            while d <= FAR + 1e-9 and not hit:
-                px, pz = x + nx * d, z + nz * d
-                for f in blocking:
-                    if f.contains(px, pz):
-                        hit, hit_d = (f.kind if isinstance(f, Box) else "building"), d
-                        break
-                car = car or any(c.contains(px, pz) for c in parked)
-                d += RAY_STEP
+            hit, hit_d = "", None
+            for f in blocking:
+                d = f.first_hit(x, z, nx, nz)
+                if d is not None and (hit_d is None or d < hit_d):
+                    hit, hit_d = (f.kind if isinstance(f, Box) else "building"), d
+            car = any(c.first_hit(x, z, nx, nz) is not None for c in parked)
             mx, mz = x + nx * (NEAR + FAR) / 2, z + nz * (NEAR + FAR) / 2
             lu = sorted({p.kind for p in landuse if p.contains(mx, mz)})
             facing = (math.degrees(math.atan2(nx, nz)) % 360)
@@ -170,7 +199,8 @@ def gaps(rows, stretch):
             if r is not None and not r["hit"]:
                 run.append(r)
                 continue
-            if run and run[-1]["s"] - run[0]["s"] >= MIN_GAP:
+            length = len(run) * SAMPLE_STEP
+            if length >= MIN_GAP:
                 a, b = run[0], run[-1]
                 mid = run[len(run) // 2]
                 lus = sorted({x["landuse"] for x in run if x["landuse"]})
@@ -180,7 +210,7 @@ def gaps(rows, stretch):
                 out.append(dict(
                     stretch=stretch, side=side, facing_deg=round(mid["facing"]),
                     s_from=round(a["s"], 1), s_to=round(b["s"], 1),
-                    length_m=round(b["s"] - a["s"] + SAMPLE_STEP, 1),
+                    length_m=round(length, 1),
                     x_from=round(a["x"], 2), z_from=round(a["z"], 2),
                     x_to=round(b["x"], 2), z_to=round(b["z"], 2),
                     x_mid=round(mid["x"], 2), z_mid=round(mid["z"], 2),
@@ -212,7 +242,7 @@ def build():
     xs = [p[1] for p in route + south]
     zs = [p[2] for p in route + south]
     cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
-    radius = max(max(xs) - min(xs), max(zs) - min(zs)) / 2 + FAR + 20
+    radius = max(max(xs) - min(xs), max(zs) - min(zs)) / 2 + FAR + EPS
     feats = load_features(cx, cz, radius)
     a = survey(route, *ROUTE_RANGE, feats)
     b = survey(south, 0.0, south[-1][0], feats)
