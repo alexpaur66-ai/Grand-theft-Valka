@@ -9,6 +9,7 @@ namespace PragueDrive
     {
         readonly Transform root;
         readonly GtCabin cabin;
+        readonly GtPaint paint;
         readonly Transform[] shell;
         readonly Transform[] wheel = new Transform[4], caliper = new Transform[4];
         readonly Mesh contact;
@@ -38,7 +39,11 @@ namespace PragueDrive
             contact = Need("shadow").GetComponentInChildren<MeshFilter>().sharedMesh;
             patch = contact.vertices;
             cabin = new GtCabin(library, shell[0]);
+            paint = new GtPaint(Need("body/paint").GetComponent<MeshRenderer>(),
+                                Need("body/Cockpit/fixed/paint").GetComponent<MeshRenderer>());
         }
+
+        public string CyclePaint() => paint.Cycle();
 
         public void SetOccupied(bool occupied) => driver.enabled = occupied;
 

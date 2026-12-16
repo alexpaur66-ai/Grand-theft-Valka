@@ -26,6 +26,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | Drag with the left mouse button, scroll | Look around from the seat or orbit and zoom in chase views |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
+| Z | Change paint while stopped in the GT |
 | T, N | Switch Valka Radio on or off in the GT, skip a track |
 | U | Freeze the street to take a photograph, press again to resume |
 | J | Toggle hints for upcoming turns on the gold route |
@@ -81,6 +82,14 @@ On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels ri
 [Hear Anděl and the hill in stereo](../docs/unity/Andel-to-the-hill.mp3). The first ten seconds isolate the street below. At ten seconds the same listener moves uphill to Pod Děvínem. Distant road noise softens, leaves rustle and the echo fades. Turn around in the game to hear the distant traffic move across the stereo field.
 
 Both examples use the game synthesizer. The sound uses elevation and the direction of Křížová as approximate cues. The preview raises both examples by 23 dB, with a short fade at each end. To hear the original levels, run `dotnet run -c Release --project unity/Checks/Sound -- --district-wav district.wav` from the repository root.
+
+## Pick a finish
+
+Bring the GT to a stop. Press **Z** to cycle from copper through petrol green, burgundy and ivory. The bonnet matches when you switch to the driver’s seat. The finish stays with you until you close the game.
+
+![Four finishes on the same GT](../docs/unity/GT-paint.jpg)
+
+Offscreen Vulkan views using the game’s paint shader and body colours. On Unity, a custom finish can take the body and bonnet out of SRP batching. Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
 
 ## From the driver’s seat
 
@@ -156,7 +165,7 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; d
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

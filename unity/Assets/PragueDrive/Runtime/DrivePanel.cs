@@ -67,6 +67,7 @@ namespace PragueDrive
             "T", "Switch the radio on or off in the GT",
             "N", "Skip to the next track in the GT",
             "I", "Live centre mirror in the driver's seat",
+            "Z", "Change the paint on a stopped GT",
             "P    M    ESC", "Open or close the map"
         };
 
@@ -160,7 +161,11 @@ namespace PragueDrive
             GUI.DrawTextureWithTexCoords(area, map, sample, false);
             Vector2 ScreenPoint(float east, float north) => new Vector2(
                 area.x + (east - x) / w * area.width, area.yMax - (north - z) / h * area.height);
-            Vector2 pos = ScreenPoint(game.PlayerX, game.PlayerZ);
+            Vector2 exact = ScreenPoint(game.PlayerX, game.PlayerZ);
+            // Leave room for the rotated tips of Hud/Pointer at the district edge.
+            float inset = full ? 16 : 20;
+            var pos = new Vector2(Mathf.Clamp(exact.x, area.x + inset, area.xMax - inset),
+                                  Mathf.Clamp(exact.y, area.y + inset, area.yMax - inset));
             Vector2 parked = ScreenPoint(car.X, car.Z);
             float px = parked.x, py = parked.y;
             bool showCar = game.OnFoot && game.CarDistance >= 4;
@@ -168,7 +173,7 @@ namespace PragueDrive
             {
                 // Keep a distant GT on the edge of the map, on its bearing.
                 // Offset the pin at close range so it clears the player's arrow.
-                float dx = px - pos.x, dy = py - pos.y;
+                float dx = px - exact.x, dy = py - exact.y;
                 float separation = Mathf.Sqrt(dx * dx + dy * dy);
                 float scale = Mathf.Max(1, 28 / separation);
                 if (dx != 0) scale = Mathf.Min(scale, ((dx > 0 ? area.xMax - 12 : area.x + 12) - pos.x) / dx);

@@ -524,6 +524,8 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (Input.GetKeyDown(KeyCode.Tab)) HideHud = !HideHud;
             if (changeSeat) { ChangeSeat(); return; }
+            if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
+                Show(Car.BodySpeed <= WalkModel.MaxExitSpeed ? gt.CyclePaint() : "Hold Space to stop before changing paint");
             if (!OnFoot && Input.GetKeyDown(KeyCode.T))
             {
                 if (!Radio) Radio = Child("Valka Radio").AddComponent<CarRadio>();
