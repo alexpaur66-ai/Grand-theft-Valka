@@ -191,7 +191,7 @@ namespace PragueDrive
             float x = dz/d, z = -dx/d;
             for (int i = -8; i <= 8; i += 8)
             for (int j = -3; j <= 3; j += 3)
-                if (Occluders.Fraction(gt.X + x*i, gt.Z + z*i, box.X + x*j, box.Z + z*j) > .97f)
+                if (Occluders.ClearBeyond(gt.X + x*i, gt.Z + z*i, box.X + x*j, box.Z + z*j, .97f))
                     return false;
             return true;
         }
