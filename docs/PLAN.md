@@ -4,7 +4,7 @@
 
 [How to contribute](../CONTRIBUTING.md) · [Open work](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues) · [Reviews](https://github.com/alexpaur66-ai/Grand-theft-Valka/pulls)
 
-[Windows setup handoff](WINDOWS.md) · [Printable route map](maps/Smichov-drive.pdf) · [Offline interactive map](maps/Smichov-drive.html) · [Hillside survey](CLAUDE-TONIGHT.md)
+[Windows setup handoff](WINDOWS.md) · [Printable route map](maps/Smichov-drive.pdf) · [Offline interactive map](maps/Smichov-drive.html) · [Hillside survey](CLAUDE-TONIGHT.md) · [Unity tools and tests](UNITY-RESEARCH.md)
 
 ![Anděl to Pod Děvínem route and estimated elevation profile](maps/Smichov-drive.png)
 
