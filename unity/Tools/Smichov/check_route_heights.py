@@ -1,0 +1,200 @@
+"""Offline checks of the Smíchov road profile, wheel triangles and rendered seams."""
+import csv
+import gzip
+import hashlib
+import json
+import struct
+import sys
+import unittest
+
+import numpy as np
+import shapely as sh
+
+import grading as gr
+import route_heights as model
+from geometry import HERE, RES, samples, table
+
+# Preserve the reviewed horizontal street geometry and obstacle layout. A
+# deliberate map change requires reviewing and refreshing these two digests.
+PLAN_SHA = '35dfc9e84b79b18a48a2c6faabc446b27632edd529c1fff464b1cfa88e10f381'
+WALLS_SHA = '58fe16701233b1d34ccad845988354d00c0aac4dc349ee9ea52bc4ff24f97ea6'
+
+
+def rms(values):
+    return np.sqrt(np.mean(values**2))
+
+
+class ProfileTest(unittest.TestCase):
+    def test_only_height_changes(self):
+        nodes, s, data = model.inputs()
+        y = model.fit(s, *data[:, :2].T, model.END_HEIGHT)
+        self.assertEqual((y[0], y[-1]), (0, model.END_HEIGHT))
+        self.assertLess(np.abs(np.diff(y)/np.diff(s)).max(), .097)
+        self.assertEqual(model.encode(nodes, y), model.ROUTE.read_bytes().replace(b'\r\n', b'\n'))
+        for raw, node in zip(table('route.csv'), nodes, strict=True):
+            self.assertEqual(dict(raw, y=node['y']), node)
+
+    def test_linear_grade_and_irregular_knots(self):
+        s = np.array([0., 3., 66., 70., 140.])
+        t = np.arange(0, 140, 4)
+        np.testing.assert_array_equal(model.fit(s, t, .05*t, 7.), np.round(.05*s, 3))
+
+    def test_no_steps_gaps_or_misalignment(self):
+        nodes, s, data = model.inputs()
+        radar = np.array([float(row['y']) for row in nodes])
+        for row, col, value in [(10, 0, 36), (123, 1, np.nan), (0, 1, .1),
+                                (200, 1, 90), (0, 2, 4.), (400, 3, 6.)]:
+            bad = data.copy()
+            bad[row, col] = value
+            with self.subTest(row=row, col=col), self.assertRaises(ValueError):
+                model.check_samples(bad, s, radar)
+        with self.assertRaises(ValueError):
+            model.check_samples(data[:-1], s, radar)
+        segments = table('segments.csv')
+        for key, value in [('bridge', 'True'), ('tunnel', 'True'), ('bridge', ''),
+                           ('end_m', '0'), ('osm_way_id', '42')]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                model.check_alignment(nodes, [dict(segments[0], **{key: value}), *segments[1:]])
+
+
+class MeshTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ground = gr.read_ground()
+        cls.s, cls.x, cls.y, cls.z = samples().T
+
+    def line(self, distance):
+        return np.column_stack([np.interp(distance, self.s, v) for v in (self.x, self.z)])
+
+    def paved_height(self, points):
+        g = self.ground
+        face, weights = gr.locate(g, points)
+        self.assertTrue(np.all(g.kind[face] < 2), 'A wheel or crossing left the paved road')
+        return (weights*g.built[face]).sum(axis=1)
+
+    def test_no_horizontal_drift_or_render_gap(self):
+        g = self.ground
+        names = ('asphalt', 'stone', 'sidewalk', 'grass', 'gravel')
+        digest = hashlib.sha256()
+        first = 0
+        with gzip.open(RES / 'Street.bytes', 'rb') as stream:
+            magic, length = struct.unpack('<4sI', stream.read(8))
+            self.assertEqual(magic, b'PD01')
+            for item in json.loads(stream.read(length))['batches']:
+                count = item['nv']
+                points = np.frombuffer(stream.read(count*12), '<f4').reshape(-1, 3)
+                stream.read((12+8*item['hasUV']+4*item['hasColor'])*count)
+                indices = np.frombuffer(stream.read(item['ni']*4), '<u4').reshape(-1, 3)
+                name = item['name'].split()[0]
+                if name not in names:
+                    continue  # decorative granite, paint and rails
+                tri = points[indices]
+                span = slice(first, first+len(tri))
+                code = names.index(name)
+                xz = tri[:, :, [0, 2]]
+                self.assertTrue(np.all(g.kind[span] == code))
+                np.testing.assert_array_equal(xz, g.xz[span])
+                np.testing.assert_array_equal(tri[:, :, 1], g.built[span])
+                digest.update(struct.pack('<BI', code, len(tri)))
+                digest.update(xz.tobytes())
+                first += len(tri)
+        self.assertEqual(first, len(g.kind))
+        self.assertEqual(digest.hexdigest(), PLAN_SHA)
+        with gzip.open(RES / 'Ground.bytes', 'rb') as stream:
+            _, groups, count = struct.unpack('<4sII', stream.read(12))
+            stream.seek(5*groups+36*first, 1)
+            obstacles = stream.read()
+        self.assertEqual(len(obstacles), count*20)
+        self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
+        print(f'{first} street triangles match the wheel mesh, {count} obstacles unchanged')
+
+    def test_shared_edges_and_curbs(self):
+        g = self.ground
+        # Unique XZ vertices make an undirected key for each shared edge.
+        a, b = g.faces, np.roll(g.faces, -1, axis=1)
+        key = np.minimum(a, b)*len(g.vertices)+np.maximum(a, b)
+        _, counts = np.unique(key, return_counts=True)
+        order = np.argsort(key.ravel(), kind='stable')
+        starts = (np.cumsum(counts)-counts)[counts == 2]
+        i, j = order[starts], order[starts+1]
+        np.testing.assert_array_equal(a.ravel()[i], b.ravel()[j])
+        road = np.repeat(g.kind < 2, 3)
+        paved = road[i] & road[j]
+        curb = road[i] ^ road[j]
+        step = np.abs(g.built.ravel()[i]-np.roll(g.built, -1, axis=1).ravel()[j])
+        self.assertEqual(step[paved].max(), 0)
+        np.testing.assert_allclose(step[curb], gr.CURB, atol=1e-5)
+        print(f'{paved.sum()} shared road edges meet, {curb.sum()} curb edges keep the 14 cm step')
+
+    def test_crossings_and_static_landmark(self):
+        line = sh.LineString(np.column_stack((self.x, self.z)))
+        features = gr.layer('roads')['features']
+        strips = [sh.LineString(row['xz']) for row in features]
+        parts, index = sh.get_parts(sh.intersection(line, strips), return_index=True)
+        points = sh.get_type_id(parts) == 0
+        height = self.paved_height(sh.get_coordinates(parts[points]))
+        station = sh.line_locate_point(line, parts[points])
+        gap = np.abs(height-np.interp(station, self.s, self.y))
+        self.assertLess(gap.max(), .15)
+        tunnels = sum(features[i]['tunnel'] for i in index[points])
+        print(f'{len(height)} map intersections including {tunnels} tunnel crossings, '
+              f'max gap from route {gap.max():.3f} m')
+        # Andel.bytes has a fixed apron at a 0.3% southward grade.
+        blocks = [gr.polygon(site) for site in gr.layer('buildings')
+                  if site['id'] in ('35184402725535', '35184402725536')]
+        self.assertEqual(len(blocks), 2)
+        rim = sh.get_coordinates(sh.segmentize(sh.union_all(blocks).boundary, .25))
+        g = self.ground
+        faces, weights = gr.locate(g, rim)
+        terrain = (g.built[faces]*weights).sum(axis=1)-g.curb[faces, 0]
+        err = np.abs(terrain+.003*rim[:, 1]).max()
+        self.assertLess(err, .01)
+        print(f'Zlatý Anděl perimeter, max apron error {err*1000:.1f} mm')
+
+    def test_terrain_fit_and_wheels(self):
+        _, _, data = model.inputs()
+        t, dmr = data[:, :2].T
+        residual = self.paved_height(self.line(t))-dmr
+        grade_error = rms((residual[5:]-residual[:-5])/20)
+        self.assertLess(rms(residual), .15)
+        self.assertLess(np.abs(residual).max(), .75)
+        self.assertLess(grade_error, .01)
+        hill = (t >= 1800) & (t <= 2400)
+        print(f'Terrain RMS {rms(residual):.3f} m, 1800–2400 m RMS {rms(residual[hill]):.3f} m, '
+              f'20 m grade RMS {100*grade_error:.2f} percentage points')
+        r = np.r_[np.arange(0, self.s[-1], .25), self.s[-1]]
+        centre = self.line(r)
+        height = self.paved_height(centre)
+        gap = np.abs(height-np.interp(r, self.s, self.y))
+        rise = height[-1]-height[0]
+        self.assertLess(gap.max(), .15)
+        self.assertAlmostEqual(rise, model.END_HEIGHT, delta=.05)
+        print(f'Contact rise {rise:.3f} m, max gap {gap.max():.3f} m at {r[gap.argmax()]:.1f} m')
+        tangent = self.line(r+gr.AXLE)-self.line(r-gr.AXLE)
+        tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+        right = tangent[:, ::-1]*[1, -1]
+        for offset in (-1.45, 0., 1.45):
+            wheels = (centre[:, None, :] + gr.TYRES[:4, :1]*tangent[:, None, :]
+                      + (gr.TYRES[:4, 1:]+offset)*right[:, None, :])
+            values = self.paved_height(wheels).reshape(-1, 4)
+            bank, grade, twist = np.max(np.abs(gr.attitude(values.T)), axis=1)
+            self.assertLessEqual(bank, .13)
+            self.assertLessEqual(grade, .18)
+            self.assertLessEqual(twist, .03)
+            print(f'{offset:+.2f} m, bank {bank:.2%}, grade {grade:.2%}, twist {twist*1000:.1f} mm')
+
+    def test_walking_clearance(self):
+        sys.path.insert(0, str(HERE.parent))
+        from Crowd.routes import surroundings
+        _, clear = surroundings()
+        with (RES.parent / 'Crowd/Promenades.csv').open(encoding='utf-8', newline='') as f:
+            paths = list(csv.DictReader(f))
+        for row in paths:
+            a, b = [(float(row['x'+n]), float(row['z'+n])) for n in '01']
+            span = sh.Point(a) if a == b else sh.LineString([a, b])
+            self.assertTrue(clear.covers(span))
+        print(f'{len(paths)} installed pedestrian paths clear of obstacles')
+
+
+if __name__ == '__main__':
+    unittest.main()

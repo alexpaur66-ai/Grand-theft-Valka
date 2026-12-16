@@ -31,8 +31,8 @@ namespace PragueDrive
             };
         }
 
-        // The line rises from +8 m at Křížová through +30 m on the turn
-        // to Na Konvářce and +57 m at Pod Děvínem. Treat the lower junction
+        // The line rises from +10 m at Křížová through +24 m on the turn
+        // to Na Konvářce and +56 m at Pod Děvínem. Treat the lower junction
         // as a broad source of road noise, softening the centre over 300 m.
         public void SetDistrict(float height, float x, float z, float rightX, float rightZ)
         {

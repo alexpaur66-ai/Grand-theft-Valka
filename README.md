@@ -16,7 +16,7 @@ Step out at Anděl, walk along Plzeňská, then take the hill at dusk. This edit
 
 The [earlier 24-second drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-drive.mp4) shows the route before the [side-street correction](docs/unity/Pod-Zaverkou.png). Both films omit Unity post-processing and the game interface. They cannot establish native frame rate.
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Sources and credits](unity/Notices/CREDITS.txt)
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Adapted terrain](unity/Tools/Smichov/data/ELEVATION.md) © ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · [Sources and credits](unity/Notices/CREDITS.txt)
 
 ## Browser game · Malá Strana
 

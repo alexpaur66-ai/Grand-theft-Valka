@@ -22,7 +22,8 @@ def table(name='route-elevated.csv'):
 
 
 def samples():
-    return np.array([[float(r[key]) for key in ('s_m','x','y','z')] for r in table()])
+    with (RES / 'Route.csv').open(encoding='utf-8-sig', newline='') as f:
+        return np.array([[float(r[key]) for key in ('s','x','y','z')] for r in csv.DictReader(f)])
 
 
 def _blend(a, b, t):
@@ -64,9 +65,17 @@ def _height_grid():
     chain = np.linspace(0, path[-1,0], 1601)
     x, y, z = [np.interp(chain, path[:,0], path[:,i]) for i in [1,2,3]]
     # Remove the urban rooftop bias in the low end of the source terrain.
-    offset = _bilinear(base, (x-X0)/STEP, (z-Z0)/STEP) - y
+    old = np.array([[float(r['s_m']), float(r['y'])] for r in table()])
+    offset = _bilinear(base, (x-X0)/STEP, (z-Z0)/STEP) - np.interp(chain, *old.T)
     base -= np.clip(np.median(offset[:110]), 0, 12)
     for radius, span in [(82, 278), (31, 99), (12, 39), (4, 14)]:
+        # Continue the final grade past the last station over the short
+        # kernel so the turn-around does not flatten or dip into the verge.
+        if radius == 12:
+            tail = np.arange(2, 22, 2)[:, None]
+            direction = (path[-1]-path[-3])/(path[-1,0]-path[-3,0])
+            x, y, z = np.vstack([np.stack([x,y,z],axis=-1),
+                                 path[-1,1:]+direction[1:]*tail]).T
         total, weight = np.zeros_like(base), np.zeros_like(base)
         for cx,cy,cz in zip(x,y,z):
             ix = slice(*xs.searchsorted([cx-span,cx+span]))
@@ -84,7 +93,17 @@ def _height_grid():
     reach = np.hypot(np.maximum(0, abs(xs[None,:]-10)-48),
                      np.maximum(0, abs(zs[:,None]+95)-98))
     taper = np.clip(reach/100, 0, 1)
-    base = _blend(np.maximum(-zs[:,None] * .003, 0),base,taper*taper*(3-2*taper))
+    plaza = np.maximum(-zs[:,None] * .003, 0)
+    # Carry the road's westward rise through the tram stop. Preserve
+    # Zlatý Anděl's original 0.3% apron under the static landmark.
+    west = np.interp(-xs, -path[:10,1], path[:10,2])[None,:]
+    setback = 12 + np.clip(-xs[None,:]*.12, 0, 4)
+    along = np.maximum((-xs[None,:]-40)/40, 0)
+    across = np.maximum(zs[:,None]/setback+1, 0)
+    blend = np.minimum(np.hypot(along, across), 1)
+    west = west*blend*blend*(3-2*blend)
+    weight = np.clip((zs[:,None]+95)/72, 0, 1)
+    base = _blend(plaza+west*weight*weight*(3-2*weight),base,taper*taper*(3-2*taper))
     # Smooth building pads on the hillside. SRTM interpolates over roofs
     # and retaining walls. Limit that effect far from the reference lane
     # without editing the mapped footprint or the loaded height profile.

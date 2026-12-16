@@ -1,12 +1,12 @@
 # Side-street grading
 
-The driving model samples a single triangle mesh for the district. Its protected route follows [the original hill](data/ELEVATION.md), including the entire 3.1 m strip on either side. Away from it, the original blends between stacked hairpins and level building pads could tip a whole street sideways. At one asphalt contact on Pod Závěrkou the height difference across a passing car exceeded 1.6 m.
+The driving model samples a single triangle mesh for the district. Its protected route follows [the fitted DMR 5G hill](data/ELEVATION.md), including the entire 3.1 m strip on either side. Away from it, the original blends between stacked hairpins and level building pads could tip a whole street sideways. At one asphalt contact on Pod Závěrkou the height difference across a passing car exceeded 1.6 m.
 
-[The correction](data/road-grade.csv) is an estimated grading layer for the game. It uses [SRTM](data/ELEVATION.md), the [road and tram lines](data/ROADS.md), [building outlines](data/SURROUNDINGS.md) and the same triangulation used for tyre contact. The derived geographic data retain the [OpenStreetMap attribution and ODbL 1.0 terms](data/SOURCES.md). These sources lack street-level crossfall measurements. The model has a single height at each horizontal position and cannot represent independent bridge decks and tunnels.
+[The correction](data/road-grade.csv) is an estimated grading layer for the game. It uses [terrain adapted from ČÚZK, 2026 under CC BY 4.0, with surrounding SRTM heights](data/ELEVATION.md), the [road and tram lines](data/ROADS.md), [building outlines](data/SURROUNDINGS.md) and the same triangulation used for tyre contact. The derived geographic data retain the [OpenStreetMap attribution and ODbL 1.0 terms](data/SOURCES.md). These sources lack street-level crossfall measurements. The model has a single height at each horizontal position and cannot represent independent bridge decks and tunnels.
 
 ## Check the correction at Pod Závěrkou
 
-[Two views of the same GT position](../../../docs/unity/Pod-Zaverkou.png) show a drop of 4.7 cm between tyres where it used to be 1.86 m. The comparison holds X, Z and heading constant. It uses an offline Vulkan adapter, the game shaders and the chase camera before the garage update. The numbers describe the simulated road. We have no survey of the real road at that point.
+[Two views of the same GT position](../../../docs/unity/Pod-Zaverkou.png) show a drop of 4.7 cm between tyres where it used to be 1.86 m. The comparison holds X, Z and heading constant. It uses an offline Vulkan adapter, the game shaders and the chase camera before the garage and terrain updates. The numbers describe the simulated road. We have no survey of the real road at that point.
 
 ## Method
 

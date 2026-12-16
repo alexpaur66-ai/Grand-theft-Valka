@@ -20,10 +20,10 @@ namespace PragueDrive.Editor
         // The same eight origins appear in PragueSurface.shader. Every capture
         // is 1.55 m above the local centreline, measured along Smichov/Route.csv.
         static readonly Vector3[] places = {
-            new Vector3(-38.615f, 1.597f, 1.502f), new Vector3(-165.477f, 2.113f, -13.895f),
-            new Vector3(-189.249f, 4.943f, -155.642f), new Vector3(-94.065f, 8.622f, -541.727f),
-            new Vector3(133.176f, 11.345f, -1141.245f), new Vector3(64.334f, 37.946f, -1855.568f),
-            new Vector3(-106.085f, 64.446f, -1950.589f), new Vector3(-20.261f, 81.522f, -1664.357f)
+            new Vector3(-38.615f, 2.279f, 1.502f), new Vector3(-165.477f, 3.851f, -13.895f),
+            new Vector3(-189.249f, 6.033f, -155.642f), new Vector3(-94.065f, 5.998f, -541.727f),
+            new Vector3(133.176f, 12.364f, -1141.245f), new Vector3(64.334f, 31.482f, -1855.568f),
+            new Vector3(-106.085f, 64.065f, -1950.588f), new Vector3(-20.261f, 85.330f, -1664.357f)
         };
 
         static readonly Vector3[] Forward = {

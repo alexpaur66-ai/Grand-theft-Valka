@@ -197,9 +197,11 @@ namespace PragueDrive
                 const string credit = "© OpenStreetMap contributors   /   openstreetmap.org/copyright";
                 int size = Mathf.Clamp(Mathf.RoundToInt(h / 60f), 13, Mathf.Min(32, (w - 16) / 31));
                 float width = Mathf.Min(w - 16, size * 31);
-                var box = new Rect(w - 8 - width, h - 8 - size * 1.6f, width, size * 1.6f);
+                var box = new Rect(w - 8 - width, h - 8 - size * 2.85f, width, size * 2.85f);
                 Panel(box);
-                Label(box, credit, size, Cream, TextAnchor.MiddleCenter);
+                Label(new Rect(box.x, box.y, width, size * 1.55f), credit, size, Cream, TextAnchor.MiddleCenter);
+                Label(new Rect(box.x, box.y + size * 1.25f, width, size * 1.55f),
+                    "Adapted terrain   /   ČÚZK, 2026   /   CC BY 4.0", size, Cream, TextAnchor.MiddleCenter);
                 credited = Time.frameCount;
                 return;
             }

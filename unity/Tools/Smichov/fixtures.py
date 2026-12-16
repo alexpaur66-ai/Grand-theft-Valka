@@ -556,6 +556,9 @@ class Placement:
                         m.metro()
                         self.collision(.482,.058)
                 elif kind=='shelter':
+                    # Preserve the established Křížová shelter position now the verge is flatter.
+                    if o['id']=='17599226976812':
+                        x,z = 149.521823,-1500.833079
                     if self.place(kind,x,z,face,2.016,.86,13):
                         m.shelter()
                         self.collision(1.90,.055,z=-.56)
