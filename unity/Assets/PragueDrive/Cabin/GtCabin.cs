@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace PragueDrive
+{
+    // Child of GtView's suspended body. No separate camera, render texture or HUD layer.
+    sealed class GtCabin
+    {
+        static readonly Vector3 Eye = new Vector3(-.361f, 1.085f, -.090f);
+        static readonly Vector3 Pivot = Vector3.up * .508f;
+        static readonly Quaternion Column = Quaternion.Euler(23f, 0, 0);
+        static readonly Quaternion Fascia = Quaternion.Euler(15f, 0, 0);
+
+        readonly GameObject cabin;
+        readonly Transform wheel, tach, speed, oil;
+        readonly GameObject left, right, brake, lights;
+        readonly GameObject[] gears = new GameObject[5];
+        readonly List<MeshRenderer> outside = new List<MeshRenderer>();
+        readonly List<MeshRenderer> windows = new List<MeshRenderer>();
+        CabinReadings last;
+        int gear = -1;
+
+        public GtCabin(MeshLibrary library, Transform body)
+        {
+            // The original shell combines driver and trim. Preserve the opaque
+            // shadow casters and remove the tinted outer panes from the seat.
+            foreach (var renderer in body.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (renderer.name == "Headlamps") continue;
+                if (renderer.shadowCastingMode == ShadowCastingMode.Off) windows.Add(renderer);
+                else outside.Add(renderer);
+            }
+            cabin = library.Load("Cabin/Cockpit", body, (_, renderer) =>
+                renderer.shadowCastingMode = ShadowCastingMode.Off);
+            Transform Need(string part) => cabin.transform.Find(part)
+                ?? throw new InvalidOperationException("Missing GT cockpit part " + part);
+            wheel = Need("wheel");
+            tach = Need("tach");
+            speed = Need("speed");
+            oil = Need("oil");
+            wheel.localPosition = new Vector3(-.361f, .799f, .338f);
+            // Match the instrument frames in Tools/Cabin/bake.py. Needles
+            // rotate 8 mm toward the driver from their reference planes.
+            var pair = new Vector3(-.361f, .792f, .503f) - Column * Vector3.forward * .008f;
+            tach.localPosition = pair - Vector3.right * .095f;
+            speed.localPosition = pair + Vector3.right * .095f;
+            oil.localPosition = new Vector3(0, .701f, .606f) + Fascia * new Vector3(-.044f, .026f, -.011f);
+            lights = Need("lights").gameObject;
+            brake = Need("brake").gameObject;
+            left = Need("left").gameObject;
+            right = Need("right").gameObject;
+            for (int i = 0; i < gears.Length; i++)
+            {
+                gears[i] = Need("gear" + i).gameObject;
+                gears[i].SetActive(false);
+            }
+            cabin.SetActive(false);
+        }
+
+        public void SetSeat(bool active)
+        {
+            if (active == cabin.activeSelf) return;
+            foreach (var renderer in outside)
+                renderer.shadowCastingMode = active ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            foreach (var renderer in windows) renderer.enabled = !active;
+            if (active) Apply();
+            cabin.SetActive(active);
+        }
+
+        public void Place(DriveModel car, bool headlight, bool blinkLeft, bool blinkRight)
+        {
+            // The view can change after Place, even on a stationary frame.
+            last = new CabinReadings(car, headlight, blinkLeft, blinkRight);
+            if (cabin.activeSelf) Apply();
+        }
+
+        void Apply()
+        {
+            wheel.localRotation = Column * Quaternion.AngleAxis(last.Wheel, Vector3.forward);
+            speed.localRotation = Column * Quaternion.AngleAxis(last.Speed, Vector3.forward);
+            tach.localRotation = Column * Quaternion.AngleAxis(last.Tach, Vector3.forward);
+            oil.localRotation = Fascia * Quaternion.AngleAxis(last.Oil, Vector3.forward);
+            if (gear != last.Gear)
+            {
+                if (gear >= 0) gears[gear].SetActive(false);
+                gear = last.Gear;
+                gears[gear].SetActive(true);
+            }
+            if (left.activeSelf != last.Left) left.SetActive(last.Left);
+            if (right.activeSelf != last.Right) right.SetActive(last.Right);
+            if (brake.activeSelf != last.Brake) brake.SetActive(last.Brake);
+            if (lights.activeSelf != last.Lights) lights.SetActive(last.Lights);
+        }
+
+        public static void Aim(Camera camera, DriveModel car)
+        {
+            var rotation = Quaternion.Euler(car.Pitch, car.Yaw, car.Roll);
+            var centre = new Vector3(car.X, car.BodyHeight, car.Z) + Pivot;
+            camera.transform.SetPositionAndRotation(centre + rotation * (Eye - Pivot),
+                                                     rotation * Quaternion.Euler(8f, 0, 0));
+            camera.fieldOfView = 68f;
+        }
+    }
+}

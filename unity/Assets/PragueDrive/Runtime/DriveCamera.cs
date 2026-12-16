@@ -13,7 +13,9 @@ namespace PragueDrive
         bool dragging, lastRear;
 
         public bool Hood => view == 2;
-        public string Name => view == 0 ? "Chase" : view == 1 ? "High chase" : "Bonnet";
+        public bool Seat => view == 3 && !lastRear;
+        public bool InteriorSound => !lastRear && (Hood || Seat);
+        public string Name => view == 0 ? "Chase" : view == 1 ? "High chase" : Hood ? "Bonnet" : "Driver's seat";
 
         public DriveCamera(Camera camera, DistrictGround ground, DriveObstacle[] moving = null)
         {
@@ -37,7 +39,7 @@ namespace PragueDrive
 
         public void Cycle(DriveModel car)
         {
-            view = (view + 1) % 3;
+            view = (view + 1) % 4;
             Snap(car);
         }
 
@@ -63,6 +65,12 @@ namespace PragueDrive
             heading = Mathf.LerpAngle(heading, car.Yaw, follow);
             height = Mathf.Lerp(height, car.BodyHeight, 1 - Mathf.Exp(-dt * 16));
             pitch = Mathf.Lerp(pitch, car.Pitch, follow);
+
+            if (Seat)
+            {
+                GtCabin.Aim(camera, car);
+                return;
+            }
 
             if (Hood && !rear)
             {

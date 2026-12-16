@@ -20,7 +20,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | W, S or up, down | Accelerate, brake and hold to reverse |
 | A, D or left, right | Steer |
 | Space | Handbrake |
-| C, hold B | Cycle chase, high chase and bonnet views, or look back |
+| C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
 | Drag with the left mouse button, scroll | Orbit, zoom |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
@@ -28,6 +28,14 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
 | X, R | Recover to the route or restart at Anděl |
+
+## From the driver’s seat
+
+Start the GT and press C three times. The wheel, gauges, gear display and lights move with the car. The separate speed panel disappears. Press Tab to put the map away. Hold B for a live view behind you. The two mirrors use static street reflections.
+
+![Anděl viewed from behind the wheel of the GT](../docs/unity/GT-Cabin.jpg)
+
+This preview uses the cockpit geometry in an external Vulkan renderer. For the rig, the instrument calibration and the decorative controls see [the cockpit notes](Tools/Cabin/README.md).
 
 ## First drive checklist
 
@@ -75,7 +83,7 @@ python3 unity/Tools/metadata.py
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay; do
+for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

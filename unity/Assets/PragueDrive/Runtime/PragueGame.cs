@@ -22,6 +22,7 @@ namespace PragueDrive
         internal bool Lights { get; private set; } = true;
         internal bool Muted { get; private set; }
         internal bool HideHud { get; private set; }
+        internal bool InSeat => rig.Seat;
         internal float SpeedFps { get; private set; }
         internal FramePacingStats FrameTimes { get; private set; }
         internal float Trip { get; private set; }
@@ -227,6 +228,14 @@ namespace PragueDrive
             gt.Place(Car, ground, Lights, false, false);
         }
 
+        void Follow(float dt)
+        {
+            rig.Follow(Car, dt);
+            // A look back from the seat is an exterior view. Restore the
+            // shell in the same frame as the camera and sound transition.
+            gt.SetSeat(rig.Seat);
+        }
+
         internal void Drive()
         {
             State = Mode.Driving;
@@ -236,7 +245,7 @@ namespace PragueDrive
                 sound = Child("Vltava GT stereo").AddComponent<DriveSound>();
                 rig.Snap(Car);
             }
-            rig.Follow(Car, 0);
+            Follow(0);
             Mix();
         }
 
@@ -301,7 +310,7 @@ namespace PragueDrive
         void Mix()
         {
             if (!sound) return;
-            sound.Cockpit = rig.Hood;
+            sound.Cockpit = rig.InteriorSound;
             sound.Volume = Muted ? 0 : .80f;
             sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), State != Mode.Driving, vehicles.Tram, lens.transform, vehicles.Traffic);
         }
@@ -382,7 +391,7 @@ namespace PragueDrive
             }
             Street = Map.Closest(Car.X, Car.Z);
             gt.Place(Car, ground, Lights, LeftBlink, RightBlink);
-            rig.Follow(Car, dt);
+            Follow(dt);
             Mix();
         }
 

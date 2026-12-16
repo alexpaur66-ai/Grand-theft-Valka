@@ -205,6 +205,21 @@ namespace PragueDrive
             string street = game.Street.Gap < 14 ? game.Street.Name : "Smíchov";
             Text(left + 11, top + 126, 200, 32, street, 23, Cream, compact);
             Text(left + 11, top + 157, 202, 20, Attribution, 12, Steel);
+            if (!game.InSeat) Speedometer(game, car);
+            string hint = game.Notice;
+            if (FreeDriveMap.EdgeDistance(car.X, car.Z) < 42) hint = "Edge of the district     /     X    Return to the road";
+            else if (hint.Length == 0 && game.DriveTime < 10)
+                hint = "W  S   Drive / brake       A  D   Steer       C   Camera       M   Map";
+            if (hint.Length != 0)
+            {
+                float hintY = game.InSeat ? 30 : height - 69;
+                Box(width / 2 - 245, hintY, 490, 40, Dim, 6);
+                Text(width / 2 - 245, hintY - 1, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);
+            }
+        }
+
+        void Speedometer(PragueGame game, DriveModel car)
+        {
             float x = width - 228, y = height - 159;
             Box(x, y, 200, 131, Ink, 6);
             int speed = Mathf.RoundToInt(car.Kph);
@@ -226,15 +241,6 @@ namespace PragueDrive
             Text(x + 102, y + 96, 85, 28, game.Lights ? "LIGHTS" : "", 14, Mint, compact, TextAnchor.MiddleRight);
             if (game.LeftBlink) Text(x + 5, y - 37, 76, 31, "<  LEFT", 22, Mint, compact);
             if (game.RightBlink) Text(x + 126, y - 37, 74, 31, "RIGHT  >", 22, Mint, compact);
-            string hint = game.Notice;
-            if (FreeDriveMap.EdgeDistance(car.X, car.Z) < 42) hint = "Edge of the district     /     X    Return to the road";
-            else if (hint.Length == 0 && game.DriveTime < 10)
-                hint = "W  S   Drive / brake       A  D   Steer       C   Camera       M   Map";
-            if (hint.Length != 0)
-            {
-                Box(width / 2 - 245, height - 69, 490, 40, Dim, 6);
-                Text(width / 2 - 245, height - 70, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);
-            }
         }
 
         public void Draw(PragueGame game)

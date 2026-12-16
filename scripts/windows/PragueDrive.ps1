@@ -58,6 +58,10 @@ $required = @(
     'Assets/PragueDrive/Resources/Architecture/Andel.bytes',
     'Assets/PragueDrive/Resources/Architecture/Distance.bytes',
     'Assets/PragueDrive/Resources/Car/Vltava.bytes',
+    'Assets/PragueDrive/Resources/Cabin/Cockpit.bytes',
+    'Assets/PragueDrive/Resources/Cabin/Walnut.png',
+    'Assets/PragueDrive/Resources/Cabin/Transfers.png',
+    'Assets/PragueDrive/Resources/Cabin/Hide.png',
     'Assets/PragueDrive/Resources/Architecture/Street.bytes',
     'Notices/CREDITS.txt',
     'Notices/barlow-OFL.txt'

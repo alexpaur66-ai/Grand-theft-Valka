@@ -8,6 +8,7 @@ namespace PragueDrive
     sealed class GtView
     {
         readonly Transform root;
+        readonly GtCabin cabin;
         readonly Transform[] shell;
         readonly Transform[] wheel = new Transform[4], caliper = new Transform[4];
         readonly Mesh contact;
@@ -35,7 +36,10 @@ namespace PragueDrive
             }
             contact = Need("shadow").GetComponentInChildren<MeshFilter>().sharedMesh;
             patch = contact.vertices;
+            cabin = new GtCabin(library, shell[0]);
         }
+
+        public void SetSeat(bool active) => cabin.SetSeat(active);
 
         void Brightness(MeshRenderer part, float level)
         {
@@ -72,6 +76,7 @@ namespace PragueDrive
             Brightness(left, blinkLeft ? 6.5f : .4f);
             Brightness(right, blinkRight ? 6.5f : .4f);
             Brightness(headlamps, headlight ? 1.9f : .42f);
+            cabin.Place(car, headlight, blinkLeft, blinkRight);
         }
     }
 }
