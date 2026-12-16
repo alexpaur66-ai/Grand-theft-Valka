@@ -233,6 +233,20 @@ def draw_accent(d, i, w, h):
         d.line((43, 210, 197, 210), fill=rgb(gold), width=2)
 
 
+def sash_fittings(d, w, h):
+    """Thin lock stile, concealed hinge caps and brass fastener."""
+    cx, y = w//2, int(h*.62)
+    d.line((cx+3, 15, cx+3, h-15), fill=(23, 19, 16, 156), width=2)
+    d.line((cx+5, 15, cx+5, h-15), fill=(242, 228, 203, 100))
+    for x in (9, w-12):
+        for top in (int(.41*h), h-70):
+            bevel(d, (x-2, top, x+2, top+22), 'b0a692', 1)
+            d.line((x-2, top+9, x+2, top+9), fill=rgb('53453b'))
+    bevel(d, (cx-6, y-9, cx+1, y+13), '685345', 1)
+    bevel(d, (cx-5, y-1, cx+7, y+5), 'c3965f', 1)
+    d.line((cx-3, y, cx+6, y), fill=rgb('ffdfa4'))
+
+
 def draw_window(d, i, w, h, rng):
     office = i >= 32
     color = rng.choice(('e8e4d7', 'cfc4b0', 'fdf1db') if i < 12 else
@@ -271,7 +285,10 @@ def draw_window(d, i, w, h, rng):
                     bevel(d, (10, y-3, w-10, y+3), color, 1)
         elif i % 2:
             bevel(d, (w*.5, h*.39-4, w-10, h*.39+4), color, 2)
-        bevel(d, (w*.5-7, h*.62, w*.5+11, h*.62+6), '957246', 2)
+        if i >= 16:
+            sash_fittings(d, w, h)
+        else:
+            bevel(d, (w*.5-7, h*.62, w*.5+11, h*.62+6), '957246', 2)
     else:
         for x in (w/3, w*2/3):
             bevel(d, (x-4, 5, x+4, h-5), color, 2)
@@ -303,6 +320,29 @@ def draw_door(d, i, w, h, rng):
     bevel(d, (x-6, 230, x+2, 289), 'cd9959', 2)
     d.line((x-4, 230, x-4, 289), fill=(243, 223, 167), width=2)
     d.rectangle((19, 20, 80, 52), fill=(225, 218, 183, 166))
+    if i < 8:
+        # Recessed timber fields with a raised inner panel and moulded edge.
+        for x in (16, w//2+9):
+            for y in (h//2+10, h-112):
+                d.rectangle((x+13, y+3, x+81, y+81), outline=tint(color, .5), width=2)
+                bevel(d, (x+18, y+9, x+76, y+75), tint(color, 1.02), 4)
+                bevel(d, (x+21, y+12, x+73, y+72), tint(color, .9), 2)
+            bevel(d, (x, h-34, x+94, h-14), '645644', 2)
+            for v in (x+6, x+87):
+                d.ellipse((v-2, h-26, v+2, h-22), fill=rgb('a89c7c'))
+        # Letter slot in the fixed leaf, cylinder below the pull.
+        bevel(d, (144, 267, 208, 288), '896d4a', 2)
+        bevel(d, (149, 271, 203, 284), '48382c', 2)
+        d.line((151, 272, 201, 272), fill=rgb('d7b278'), width=2)
+        d.ellipse((88, 303, 101, 318), fill=rgb('b49762'), outline=rgb('463a30'), width=2)
+        d.line((94, 308, 94, 314), fill=rgb('332621'), width=2)
+        for x in (9, w-12):
+            for y in (112, 361):
+                bevel(d, (x-3, y, x+3, y+24), '716457', 1)
+        bevel(d, (20, 21, 79, 51), '927f5b', 2)
+        d.rectangle((24, 25, 75, 47), fill=rgb('686557'))
+        for y in range(28, 47, 4):
+            d.line((26, y, 73, y), fill=rgb('aaa085'), width=2)
 
 
 def counter(d, i, rng):
@@ -517,6 +557,14 @@ def draw_garage(d, i, w, h, rng):
     for y in range(6, 40):
         d.line((0, y, w, y), fill=(0, 0, 0, 120-3*y))
     bevel(d, (w*.5-26, h*.61, w*.5+26, h*.61+12), '33312f', 3)
+    # Weather strip, galvanized fasteners and folded pull.
+    bevel(d, (7, h-16, w-7, h-5), '302f2d', 2)
+    bevel(d, (w*.5-12, h*.61+5, w*.5+12, h*.61+28), '544d43', 2)
+    bevel(d, (w*.5-22, h*.61+1, w*.5+22, h*.61+9), 'b3aba0', 2)
+    for x in (20, w-20):
+        for y in range(38, h-18, 60 if horizontal else 141):
+            d.ellipse((x-3, y-3, x+3, y+3), fill=tint(c, .48))
+            d.ellipse((x-2, y-3, x+2, y+1), fill=tint(c, 1.28))
 
 
 def noise(rng, size, amplitude, nx, ny=None):
@@ -527,6 +575,56 @@ def noise(rng, size, amplitude, nx, ny=None):
     i, j = x.astype(int), y.astype(int)
     row = a[:, i] * (1-(x-i)) + a[:, (i+1) % nx] * (x-i)
     return amplitude * (row[j].T * (1-(y-j)) + row[(j+1) % ny].T * (y-j)).T
+
+
+def residential_glass(diffuse, glass, kind, i):
+    """Dress the four window variants per house. Keep the original room layer
+    faintly visible and the exact sash mask for reflections and evening light."""
+    from PIL import Image, ImageFilter
+
+    h, w = glass.shape
+    y, x = np.ogrid[:h, :w]
+    rng = np.random.default_rng(9123+i)
+    u, v = x/w, y/h
+    door = kind == 'door'
+    # A soft irregular tree line blends with the existing roofline and
+    # the shader's street reflection. Vary light across individual leaves.
+    branch = noise(rng, h, 1, 6) + noise(rng, h, .69, 17) + noise(rng, h, .52, 54)
+    leaves = branch[:, :w] + noise(rng, h, .56, 152)[:, :w]
+    sky = np.clip(.46 + .77*leaves + (.53-v)*5, 0, 1)
+    sky = np.asarray(Image.fromarray((sky*255).astype('uint8')).filter(
+        ImageFilter.GaussianBlur(1.35)), dtype=float) / 255
+    sky_light = (1-v)*sky
+    reflection = sky_light[..., None]*[66, 85, 102] + (1-sky[..., None])*[16, 22, 15]
+    room = diffuse * (.15 if door else .17) + reflection
+    if not door:
+        if i % 4 == 2:
+            # Venetian blind, canted slats, bottom rail and lift tapes.
+            hem = (168, 352, 244, 450)[(i//4) % 4]
+            slat = (y+.8*np.sin(u*math.pi)) % 12
+            light = 132 - 3*slat - 64*(slat < 2) + 29*(slat > 10)
+            light = np.where(y < hem, light, np.where(y < hem+7, 112, 0))
+            tape = (abs(x-40) < 2) | (abs(x-w+40) < 2)
+            room += (light*(1-.19*tape))[..., None]*[1, .90, .75]
+        else:
+            # Hanging fabric gathers toward the tie-back and flares at the sill.
+            left, right = ((.29, .39), (.58, .51), (0, 0), (.12, .08))[i % 4]
+            drape = 1 - (.21 if i % 4 == 0 else .033)*np.sin(v*2.55)**2
+            for side, reach in ((u, left), (1-u, right)):
+                t = side/drape
+                phase = t*rng.uniform(69, 92) + 1.3*np.sin(t*28+v*2) + rng.uniform(0, 6)
+                fold = 109 + 42*np.sin(phase) + 18*np.sin(2*phase-.6)
+                curtain = np.clip(125*(reach-t), 0, 1)
+                shade = fold*curtain*(.52+.48*np.sin(v*3.1))
+                cloth = (1, .97, .87) if i % 4 == 1 else (1, .83, .63)
+                room += shade[..., None]*cloth
+    # The glazing bead casts a narrow shadow into the recess. A wider blur
+    # shades the reveals and mullions at walking distance.
+    mask = Image.fromarray(glass.astype('uint8')*255)
+    for radius, depth in ((1, .86), (7, .69)):
+        light = np.asarray(mask.filter(ImageFilter.BoxBlur(radius)), dtype=float)/255
+        room *= (1-depth*(1-light))[..., None]
+    diffuse[glass] = room[glass]
 
 
 def finish_bay(pane, kind, i):
@@ -566,11 +664,19 @@ def finish_bay(pane, kind, i):
     # Local occlusion is baked in sRGB. Save the view-dependent highlights for the shader.
     rgba = np.empty((h, w, 4), dtype=np.uint8)
     diffuse = np.asarray(pane, dtype=np.float32)
+    if (kind == 'window' and i >= 16) or (kind == 'door' and i < 8):
+        residential_glass(diffuse, glass, kind, i)
     if kind in ('window', 'door', 'office', 'shop'):
         cavity = (1-.34*np.exp(-y/47)) * (1-.22*np.exp(-dx/18)) * (1-.16*np.exp(-dy/12))
         diffuse *= cavity[:, :, None]
         cool = (1-y/h) * (17 if kind in ('window', 'office') else 7)
         diffuse += (glass*cool)[:, :, None]*np.array([.50, .79, 1.0])
+    if (kind == 'door' and i < 8) or (kind == 'accent' and i < 4):
+        # Vertical grain in painted timber and deeper shade at the reveal.
+        wood = np.random.default_rng(357+i)
+        grain = noise(wood, h, .038, 113, 6) + noise(wood, h, .026, 37, 3)
+        wear = 1 + np.where(glass, 0, grain[:, :w]) - .36*np.exp(-dx/15) - .25*np.exp(-dy/22)
+        diffuse *= wear[..., None]
     elif kind == 'garage':
         streaks = noise(np.random.default_rng(581+i), w, 1, 93, 7)
         diffuse *= (1-(.28+streaks*.23).clip(0, .7)*np.exp((y-h)/48))[:, :, None]
@@ -633,6 +739,15 @@ def textures(output):
     lime = (237 + wash*5 + run*4 + grain*6 + noise(grid, size, 5.6, 297)
             - 17*np.maximum(0, wash+run*.62-.96)**1.32
             - 32*np.maximum(0, grain+wash*.66-1.95))
+    # Worn limewash. Diffuse stains under fine chalky peaks and tiny pocks.
+    # Use separate periodic fields to keep both the four-metre seam and the
+    # downstream roof seed unchanged.
+    chalk = np.random.default_rng(907)
+    relief = noise(chalk, size, 1, 127) + noise(chalk, size, .67, 411)
+    aggregate = np.roll(relief, 1, axis=0) - relief
+    stains = noise(chalk, size, 1, 21, 15) + .53*relief
+    lime += (10*aggregate - 11*np.maximum(0, stains+.28*run-.51)
+             - 23*np.maximum(0, grain*.58+relief-1.26))
     Image.fromarray(lime.clip(98, 255).astype('uint8')).convert('RGB').save(output/'FacadeLime.png')
     # A field of interlocking clay pantiles. Twelve courses every 3.6 m.
     size = 1024

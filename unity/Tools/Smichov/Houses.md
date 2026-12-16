@@ -25,7 +25,11 @@ The updated bake has 408 pitched roofs, 23 dormers, 173 balconies, 509 planters,
 
 The two Anděl art keys in `buildings.py` give the low stepped frontage and the salmon corner building individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
 
+Timber panels, brass pulls and glazing seals add close detail to doors. Window treatments combine woven linen, blinds and reflected garden colours. They share a tile set across the district. The patterns are illustrative. The building mesh and opening locations are independent of these finishes.
+
 The solid `FacadeBays` material uses alpha 38 for glazing and 255 for opaque frames, stock signs and masonry. Leave the alpha channel intact without transparency processing. The shader adds angle-dependent reflections to panes over an illustrated interior. Interiors are closed. The separate street bake supplies collision on the mapped wall lines. Sills, projecting signs, shutters and ornamental trim have no additional colliders.
+
+[Compare the same windows and doors in daylight and at dusk](../../../docs/unity/Hillside-details.jpg). The left images use the earlier finishes. The right images show the new atlas. These are external Vulkan views of the same geometry, before refreshing the static reflection atlas.
 
 ## Rebuild
 
