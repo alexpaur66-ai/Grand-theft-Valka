@@ -13,12 +13,11 @@ using static System.MathF;
 // Only the speed at which the brake is applied may differ, by at most one
 // frame of acceleration. The consistency tolerance below accounts for that.
 //
-// Sanity ranges, not targets (see the readout for the actual values):
+// Distance is horizontal displacement. Deceleration is the equivalent
+// constant rate v²/(2d). Times use the first frame observing each event.
+// These ranges are gameplay checks, not certification tests.
 // * Service brake on level dry asphalt: 5.8 to 12 m/s² mean deceleration.
-//   5.8 m/s² is the UN ECE R13-H type-0 minimum for passenger cars. About
-//   1.2 g is the upper end for road tyres on dry asphalt.
 // * Handbrake alone: 1.5 m/s² to 1 g and weaker than the service brake.
-//   It must stop the car. A real rear-axle lever gives roughly 3 to 5 m/s².
 // * Grade: the change in deceleration between uphill, level and downhill
 //   should be g·sin(θ) for the measured grade, within 25 %. The model has
 //   speed-dependent drag, so a closer match is not expected.
@@ -121,7 +120,9 @@ static class BrakeDistance
         }
         if (site.Curb)
             Check(car.SurfaceWeight(DriveSurfaceKind.Sidewalk) == .5f
-                  && car.SurfaceWeight(DriveSurfaceKind.Asphalt) == .5f,
+                  && car.SurfaceWeight(DriveSurfaceKind.Asphalt) == .5f
+                  && car.WheelHeight(1) - car.WheelHeight(0) > .08f
+                  && car.WheelHeight(3) - car.WheelHeight(2) > .08f,
                 $"{site.Name}: lost the curb during {phase} at ({car.X:F1}, {car.Z:F1})");
         else
             Check(car.SurfaceWeight(DriveSurfaceKind.Asphalt) == 1,
@@ -129,12 +130,13 @@ static class BrakeDistance
         Check(car.Impact == 0, $"{site.Name}: contact during {phase} at ({car.X:F1}, {car.Z:F1})");
     }
 
-    static Stop Run(Site site, float kph, Pedal pedal, int hz)
+    static Stop Run(Site site, float kph, Pedal pedal, int hz, bool release = false)
     {
         var car = new DriveModel();
         car.SetEnvironment(Ground.Sample);
         car.SetObstacles(Ground.Obstacles);
         car.Reset(site.X, site.Z, site.Yaw);
+        Surface(car, site, "start");
         float dt = 1f / hz;
         bool hand = pedal == Pedal.Handbrake;
         float brake = hand ? 0 : 1;
@@ -157,7 +159,7 @@ static class BrakeDistance
         while (car.Speed != 0)
         {
             car.Step(dt, 0, brake, 0, hand);
-            Check(car.Speed >= 0, $"{site.Name}: moved backwards while braking at {hz} Hz");
+            if (car.Speed < 0) throw new Exception($"{site.Name}: moved backwards while braking at {hz} Hz");
             Surface(car, site, "braking");
             if (++frames > 10 * hz) throw new Exception($"{site.Name}: no stop within 10 s at {hz} Hz");
         }
@@ -166,11 +168,22 @@ static class BrakeDistance
         stop.Time = frames * dt;
         stop.Decel = stop.V0 * stop.V0 / (2 * stop.Distance);
         stop.Grade = (Ground.Sample(car.X, car.Z).Height - h0) / stop.Distance;
-        stop.YawDrift = Abs(Math.Abs(car.Yaw - yaw0) % 360);
+        stop.YawDrift = Abs(IEEERemainder(car.Yaw - yaw0, 360));
         stop.Lateral = Abs(dx * fz - dz * fx);
 
-        // Keep holding the same pedal and watch for creep and the reverse gear.
         float restX = car.X, restZ = car.Z;
+        if (release)
+        {
+            for (int i = 0; i < Hold * hz; i++)
+            {
+                car.Step(dt, 0, 0, 0, false);
+                if (car.Speed != 0 || car.X != restX || car.Z != restZ || car.Reversing)
+                    throw new Exception($"{site.Name}: moved or reversed after releasing the brake at {hz} Hz");
+            }
+            return stop;
+        }
+
+        // Keep holding the same pedal and watch for creep and the reverse gear.
         stop.ReverseAfter = float.NaN;
         for (int i = 1; i <= Hold * hz; i++)
         {
@@ -198,7 +211,7 @@ static class BrakeDistance
         {
             string label = $"{site.Name} {kph} km/h {pedal} at {r.Hz} Hz";
             // Brake onset can only lag the target by one frame of full-throttle
-            // acceleration (at most 5.8 m/s² plus 0.7 m/s² on a 7 % descent).
+            // acceleration. Allow 5.8 m/s² of pull plus 0.7 m/s² downhill.
             Check(r.V0 >= kph / 3.6f && r.V0 - kph / 3.6f <= 6.5f / r.Hz + .01f,
                 $"{label}: brake applied at {r.V0 * 3.6f:F2} km/h");
             // Same physics at 240 Hz ticks. A different entry speed changes the
@@ -248,10 +261,18 @@ static class BrakeDistance
 
     static int Main()
     {
+        try { Measure(); }
+        catch (Exception e) { Check(false, e.Message); }
+        Console.WriteLine(failures == 0 ? "PASS  brake distance checks" : $"{failures} brake distance checks failed");
+        return failures == 0 ? 0 : 1;
+    }
+
+    static void Measure()
+    {
         // Straight, measured stretches of the route (stations in metres from Anděl).
         // Radlická 1070–1150 is level, straight and has no parked cars in the
         // right lane, 1.62 m from the centre line as at the Radlická start. Its
-        // right kerb is 14 cm high. Pod Děvínem 2428–2505 rises at 7 % on a
+        // right kerb is raised. Pod Děvínem 2428–2505 climbs on a
         // straight chord with no parked cars on the centre line.
         var level = Lane("Radlická level", 1070, 1150, 1.62f);
         var curb = Straddle("Radlická right wheels on curb", 1070, 1150);
@@ -264,9 +285,7 @@ static class BrakeDistance
         float worst = 0;
         void Do(string key, Site site, float kph, Pedal pedal)
         {
-            List<Stop> runs;
-            try { runs = Series(site, kph, pedal); }
-            catch (Exception e) { Check(false, e.Message); return; }
+            var runs = Series(site, kph, pedal);
             results[key] = runs;
             Print(site, runs, pedal);
             var reference = runs[runs.Count - 1];
@@ -284,6 +303,10 @@ static class BrakeDistance
         Do("handdown30", down, 30, Pedal.Handbrake);
         Do("curb30", curb, 30, Pedal.Service);
 
+        // Releasing S at rest must hold the car in either direction on the hill.
+        Run(up, 50, Pedal.Service, 240, release: true);
+        Run(down, 50, Pedal.Service, 240, release: true);
+
         // The same inputs must give the very same stop.
         var once = Run(level, 50, Pedal.Service, 144);
         var again = Run(level, 50, Pedal.Service, 144);
@@ -296,12 +319,17 @@ static class BrakeDistance
             float a = Mean(results["level" + kph], r => r.Decel);
             float u = Mean(results["up" + kph], r => r.Decel);
             float d = Mean(results["down" + kph], r => r.Decel);
-            float grade = (Mean(results["up" + kph], r => r.Grade) - Mean(results["down" + kph], r => r.Grade)) / 2;
+            float flat = Mean(results["level" + kph], r => r.Grade);
+            float climb = Mean(results["up" + kph], r => r.Grade);
+            float descent = Mean(results["down" + kph], r => r.Grade);
+            Check(Abs(flat) <= .02f && climb > .03f && descent < -.03f,
+                $"{kph} km/h: expected near-level, uphill and downhill stops, got {flat:P1}, {climb:P1}, {descent:P1}");
             Check(a >= 5.8f && a <= 12f, $"Level service brake {a:F2} m/s² outside 5.8–12");
             Check(u > a && a > d, $"{kph} km/h: uphill {u:F2}, level {a:F2}, downhill {d:F2} m/s² out of order");
-            float expected = 2 * G * grade / Sqrt(1 + grade * grade);
+            float Gravity(float grade) => G * grade / Sqrt(1 + grade * grade);
+            float expected = Gravity(climb) - Gravity(descent);
             Check(Abs((u - d) / expected - 1) <= .25f,
-                $"{kph} km/h: uphill minus downhill {u - d:F2} m/s², expected {expected:F2} from a {grade * 100:F1} % grade");
+                $"{kph} km/h: uphill minus downhill {u - d:F2} m/s², expected {expected:F2} from {climb:P1} and {descent:P1} grades");
         }
         float service = Mean(results["level50"], r => r.Decel);
         float hand = Mean(results["hand50"], r => r.Decel);
@@ -310,15 +338,17 @@ static class BrakeDistance
         Check(hand >= 1.5f && hand <= G && hand < service, $"Handbrake {hand:F2} m/s² outside 1.5 m/s² to 1 g");
         Check(Abs(curbDecel / level30 - 1) <= .15f, $"Curb stop {curbDecel:F2} against {level30:F2} m/s² on asphalt");
 
-        // Same model on a synthetic flat surface: braking ignores surface grip.
+        // Isolate surface effects from changes in grade.
         float Synthetic(DriveSurfaceKind kind)
         {
             var car = new DriveModel();
             car.SetEnvironment((x, z) => new DriveSurface(0, kind));
             car.Reset(0, 0);
-            while (car.Kph < 50) car.Step(1f / 60, 1, 0, 0, false);
+            for (int i = 0; i < 30 * 60 && car.Kph < 50; i++) car.Step(1f / 60, 1, 0, 0, false);
+            if (car.Kph < 50) throw new Exception($"{kind}: failed to reach 50 km/h within 30 s");
             float v = car.Speed, z0 = car.Z;
-            while (car.Speed != 0) car.Step(1f / 60, 0, 1, 0, false);
+            for (int i = 0; i < 10 * 60 && car.Speed > 0; i++) car.Step(1f / 60, 0, 1, 0, false);
+            if (car.Speed != 0 || !(car.Z > z0)) throw new Exception($"{kind}: no valid stop within 10 s");
             return v * v / (2 * (car.Z - z0));
         }
         float asphalt = Synthetic(DriveSurfaceKind.Asphalt), grass = Synthetic(DriveSurfaceKind.Grass);
@@ -330,17 +360,9 @@ static class BrakeDistance
                 $"uphill {Mean(results["up" + kph], r => r.Distance):F2} m, downhill {Mean(results["down" + kph], r => r.Distance):F2} m");
         Console.WriteLine($"  Across 30–240 Hz, after correcting for entry speed, stop distances differ by at most {worst * 1000:F1} mm.");
         Console.WriteLine($"  Level service brake averages {service:F2} m/s² ({service / G:F2} g) from 50 km/h.");
-        Console.WriteLine($"  Handbrake alone averages {hand:F2} m/s² ({hand / service * 100:F0} % of the service brake). " +
-                          "A real rear-axle lever gives roughly 3–5 m/s².");
-        Console.WriteLine($"  Two wheels on the 14 cm curb: {curbDecel:F2} m/s² against {level30:F2} m/s² on asphalt at 30 km/h, " +
-                          "no pull. A real split surface pulls towards the higher-grip side.");
-        Console.WriteLine($"  Synthetic flat 50 km/h stop: asphalt {asphalt:F2} m/s², grass {grass:F2} m/s². " +
-                          "Brake force ignores grip, and grass drag shortens the stop.");
-        Console.WriteLine($"  Held brake engages reverse {Mean(results["level50"], r => r.ReverseAfter):F2} s after rest, " +
-                          "with no creep or roll-back on the 7 % grade while waiting.");
-        Console.WriteLine("  Holding the brake to stay put on a hill therefore starts reversing after a third of a second. " +
-                          "With both pedals released, hill hold keeps the GT still.");
-        Console.WriteLine(failures == 0 ? "PASS  brake distance checks" : $"{failures} brake distance checks failed");
-        return failures == 0 ? 0 : 1;
+        Console.WriteLine($"  Handbrake alone averages {hand:F2} m/s² ({hand / service * 100:F0} % of the service brake).");
+        Console.WriteLine($"  Right wheels on the curb: {curbDecel:F2} m/s² against {level30:F2} m/s² on asphalt at 30 km/h.");
+        Console.WriteLine($"  Synthetic flat 50 km/h stop: asphalt {asphalt:F2} m/s², grass {grass:F2} m/s².");
+        Console.WriteLine($"  Holding the brake on level ground engages reverse {Mean(results["level50"], r => r.ReverseAfter):F2} s after rest.");
     }
 }
