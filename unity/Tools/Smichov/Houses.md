@@ -75,6 +75,7 @@ python3 unity/Tools/Smichov/buildings.py --check
 python3 unity/Tools/Smichov/check_showcases.py
 python3 -I -m unittest discover -s unity/Tools/Smichov/Plzenska -p 'test_*.py'
 python3 unity/Tools/Smichov/Plzenska/stefanikova.py
+python3 unity/Tools/Smichov/Plzenska/check_upper_shell.py
 python3 unity/Tools/Smichov/check_garages.py
 python3 unity/Tools/Survey/Evidence/test_building_evidence.py
 python3 unity/Tools/Smichov/check_massing.py

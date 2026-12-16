@@ -7,6 +7,7 @@ import io
 import json
 import math
 import random
+import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
@@ -20,6 +21,7 @@ from shapely import (LineString, Point, Polygon, STRtree, constrained_delaunay_t
 from geometry import RES, elevation, samples, write_pack
 from survey import garages, style_for
 from massing import Massing, load as hillside_massing
+from Plzenska import upper_shell
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
@@ -2461,6 +2463,9 @@ class Building:
         self.entrances = 0
         self.cladding = self.rng.choice(('6a7779', '66564e', '595e5a', '637879'))
         self.primary = None
+        # Plzeňská 23/2 upper shell (Plzenska/upper_shell.py): flat roof and
+        # a fifth upper row. No random draw, level or bay changes.
+        self.shell = upper_shell.fit(self, record['id'])
 
     def level(self, floor):
         return (self.base+self.pitch*floor if floor <= 0 else
@@ -2511,7 +2516,7 @@ class Building:
         trim = self.trim
         rows = [(top-.256, top-.222, .112, tint(trim, .82)), (top-.155, top-.103, .218, tint(trim, .91)),
                 (top-.22, top-.06, .16, trim), (top-.081, top+.047, .25, self.steel)]
-        for floor in (1, self.stories-1):
+        for floor in (1,) if self.shell else (1, self.stories-1):
             y = self.level(floor)
             rows += [(y-.06, y+.118, .145, trim), (y+.087, y+.145, .208, tint(trim, .91)),
                      (y-.145, y-.078, .116, tint(trim, .74))]
@@ -2625,7 +2630,7 @@ class Building:
         shade_line(face, 0, w, top-.165, .38, self.walls, strength=.39)
         face.ledge(0, w, top-.256, top-.222, .112, tint(self.trim, .82))
         face.ledge(0, w, top-.155, top-.103, .218, tint(self.trim, .91))
-        if self.period or self.arcade:
+        if (self.period or self.arcade) and not self.shell:
             for x in np.linspace(.22, w-.22, max(2, round(w/.55))):
                 face.ledge(x-.077, x+.077, top-.365, top-.202, .143, self.trim)
 
@@ -2678,7 +2683,8 @@ class Building:
                     face.ledge(x-.07, x+.07, y-.04, y+.04, .172, tint(self.steel, .67))
             if (self.period or self.arcade) and w > 5:
                 for x in (.05, w-.43):
-                    face.ledge(x, x+.38, self.base-.17, top-.12, .083, tint(self.trim, .94))
+                    face.ledge(x, x+.38, self.base-.17, dado if self.shell else top-.12, .083,
+                               tint(self.trim, .94))
                 for i in range(1, 0 if eatery or turn else min(12, int((self.entry_pitch-.18)/.36))):
                     y = self.base+.20+i*.36
                     face.band(y, y+.023, .014, tint(self.trim, .50))
@@ -2689,7 +2695,7 @@ class Building:
                     for x in np.linspace(.53, w-.53, count):
                         face.ledge(x-.087, x+.087, top-.35, top-.192, .136, self.trim)
                 if self.ornate in (2, 3) or self.corner:
-                    for y in np.arange(self.base+.68, top-.61, .46):
+                    for y in np.arange(self.base+.68, dado if self.shell else top-.61, .46):
                         for x in (.035, w-.452):
                             face.ledge(x, x+.417, y, y+.39, .105, self.trim)
         else:
@@ -2711,6 +2717,8 @@ class Building:
             y = self.level(floor)
             if self.modern:
                 face.panel(0, w, y-.22, y+.13, .029, self.cladding)
+            elif self.shell and floor > 1:
+                continue  # plain render above the first-floor belt (Plzenska/upper_shell.py)
             elif (self.period or self.arcade) and grade >= 2 and floor in (1, self.stories-1):
                 base_tone = tint(self.trim, .89) if floor == 1 else tint(self.walls, .96)
                 shade_line(face, 0, w, y-.056, .28, base_tone)
@@ -2920,16 +2928,20 @@ class Building:
                 if corner:
                     low = y+.12  # a balcony door, as the rail windows above
                 aperture(face, middle, width, low, high, tile, glass_tint, self.trim,
-                         detail, self.period or self.arcade, wall=wall, arched=arched)
+                         detail, (self.period or self.arcade) and not (self.shell and floor >= 1),
+                         wall=wall, arched=arched)
+                if self.shell and not extra and floor == rows-1:
+                    self.shell_rows.append((face, i, count, middle, pitch, width, tile, wall))
                 if corner:
                     # From the door to just past the Plzeňská corner, as photographed.
                     balcony(face, -self.stefanikova['overhang']+.14, middle+width/2, y+.04,
                             self.trim, self.steel, past_corner=True)
                     self.city.stats['balconies'] += 1
-                if (self.period and detail == 3 and floor == 1 and not extra
+                if (self.period and detail == 3 and floor == 1 and not extra and not self.shell
                         and (self.ornate in (1, 2) or landmark and i % 2 == 0)):
                     pediment(face, middle, width, high+.192, self.trim)
-                if landmark and floor in (1, 2) and not extra and not rail and low-y > .69:
+                if (landmark and floor in (1, 2) and not extra and not rail and low-y > .69
+                        and not self.shell):
                     apron(face, middle, width, low, self.trim, self.walls,
                           1+i%2 if floor == 1 else 0)
                 if (self.style == 'villa' and not self.arcade and craft >= 2 and not rail
@@ -3031,7 +3043,7 @@ class Building:
         faces = [Wall(a, b, self.batches) for a, b in edges(self.shape)]
         descriptors = [(face, *self.visible(face)) for face in faces]
         self.primary = max(descriptors, key=lambda x: (x[1], x[0].length*max(0, x[2])))[0]
-        if self.stefanikova:
+        if self.stefanikova or self.shell:
             # The wall that leaves the front's far corner, along Štefánikova.
             self.turn = faces[(faces.index(self.primary)+1) % len(faces)]
         return descriptors
@@ -3073,6 +3085,8 @@ class Building:
             roof_color, self.rise and self.distance < 90 and self.shape.area > 82, self.attic)
         self.city.stats['dormers'] += dormer_count
         self.city.stats['rooflights'] += lights
+        if self.shell:
+            upper_shell.build(self, sys.modules[__name__])
         if self.parts:
             self.upper_storeys()
 
