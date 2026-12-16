@@ -56,9 +56,9 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 ## Pick a destination
 
-![A pin on the Plzeňská and Radlická junction, with 176 metres to drive](../docs/unity/Smichov-atlas.jpg)
+![Ženské domovy selected on page one. The mint route from start 2 turns off Radlická and runs 279 metres to the north court.](../docs/unity/Smichov-choices.png)
 
-This layout preview uses the C# panel's drawing commands, the game's route calculation and an external render of Anděl. Chromium draws the interface here. The first native Unity capture is pending.
+This preview and the [Plzeňská junction example](../docs/unity/Smichov-atlas.jpg) use the C# panel's drawing commands and the game's route calculation. An offline Chromium canvas draws the interface on a fixed backdrop of Anděl. The first native Unity capture is pending.
 
 1. Press **M**, then **Tab** or click the overview map. Your car and the city stay where they are.
 2. Click a row to place your pin, then press **Enter** to resume driving or walking. With the keyboard, use the arrows and press **Enter** twice. From the top of the list, press **↓** twice for **Ženské domovy**, three times for **Na Konvářce south**, four for **Na Knížecí** or five for **Ženské domovy parking**. To search, press **/** and type a name. Accents are optional. Scroll over the results to change pages. The directory includes 47 street names and 16 starting suggestions. The stop names come from a historical timetable.
