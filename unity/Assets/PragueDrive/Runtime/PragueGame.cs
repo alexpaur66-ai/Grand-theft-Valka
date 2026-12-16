@@ -19,8 +19,8 @@ namespace PragueDrive
         internal FreeDriveMap.Place Street { get; private set; }
         internal int Progress { get; private set; }
         internal string Status { get; private set; }
-        internal bool LeftBlink { get; private set; }
-        internal bool RightBlink { get; private set; }
+        internal bool LeftBlink => signals.Left;
+        internal bool RightBlink => signals.Right;
         internal bool Lights { get; private set; } = true;
         internal bool Muted { get; private set; }
         internal MixLevels Levels { get; private set; }
@@ -110,8 +110,9 @@ namespace PragueDrive
         DrivePanel dashboard;
         readonly FramePacing frames = new FramePacing();
         bool skipFrame;
-        bool left, right, pausedFromTitle, lostFocus;
-        float pulse, messageLeft, fpsTime;
+        TurnSignals signals;
+        bool pausedFromTitle, lostFocus;
+        float messageLeft, fpsTime;
         int fpsFrames;
         string message;
 
@@ -306,8 +307,7 @@ namespace PragueDrive
             fpsFrames = 0;
             fpsTime = SpeedFps = 0;
             rig.Snap(Car);
-            left = right = LeftBlink = RightBlink = false;
-            pulse = 0;
+            signals = default;
             gt.Place(Car, ground, Lights, false, false);
         }
 
@@ -353,7 +353,7 @@ namespace PragueDrive
                     Show("Doors blocked    /    Park in a clearer spot");
                     return;
                 }
-                left = right = LeftBlink = RightBlink = false;
+                signals = default;
                 gt.SetSeat(false);
                 gt.SetOccupied(false);
                 gt.Place(Car, ground, Lights, false, false);
@@ -521,17 +521,7 @@ namespace PragueDrive
             sound.UpdateDrive(Car, Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnFoot ? new WalkListener(walk.X, walk.Z, walk.Speed, walk.Distance, walk.Surface) : default,
-                              Levels, rain, InSeat ? gt.WiperSpeed : 0);
-        }
-
-        void Indicators(float dt)
-        {
-            if (Input.GetKeyDown(KeyCode.Q)) { left = !left; right = false; pulse = 0; }
-            if (Input.GetKeyDown(KeyCode.E)) { right = !right; left = false; pulse = 0; }
-            if (Input.GetKeyDown(KeyCode.H)) { left = right = !(left && right); pulse = 0; }
-            pulse = Mathf.Repeat(pulse + dt, .76f);
-            LeftBlink = left && pulse < .38f;
-            RightBlink = right && pulse < .38f;
+                              Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink);
         }
 
         internal static bool Pressed(KeyCode key)
@@ -680,7 +670,6 @@ namespace PragueDrive
             }
             else
             {
-                Indicators(dt);
                 var controls = pad.WithKeyboard(go, stop,
                     Held(KeyCode.A) || Held(KeyCode.LeftArrow),
                     Held(KeyCode.D) || Held(KeyCode.RightArrow),
@@ -691,6 +680,8 @@ namespace PragueDrive
                 throttle = waitForRelease ? 0 : controls.Throttle;
                 brake = waitForRelease ? 0 : controls.Brake;
                 Car.Step(dt, throttle, brake, controls.Steer, handbrake, Manoeuvring);
+                signals.Update(Car, dt, Input.GetKeyDown(KeyCode.Q), Input.GetKeyDown(KeyCode.E),
+                               Input.GetKeyDown(KeyCode.H));
                 Trip += Mathf.Abs(Car.Speed) * dt;
             }
             trafficView.Sync(DriveTime);

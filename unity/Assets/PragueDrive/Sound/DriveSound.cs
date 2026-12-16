@@ -90,7 +90,7 @@ namespace PragueDrive
         internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram,
                                   Transform listener, StreetTraffic traffic = null, float stepSeconds = 0,
                                   WalkListener walk = default, MixLevels levels = default, float rain = 0,
-                                  float wiperSpeed = 0)
+                                  float wiperSpeed = 0, bool indicatorLit = false)
         {
             var stream = playback;
             if (stream == null) return;
@@ -98,6 +98,7 @@ namespace PragueDrive
             frame.Levels = levels;
             frame.Rain = rain;
             frame.WiperSpeed = wiperSpeed;
+            frame.IndicatorLit = indicatorLit;
             frame.Rails = rails.Step(walk.Active ? null : car, stepSeconds, frame.Paused || Volume <= 0);
             Vector3 at = listener.position, right = listener.right;
             TrafficListener ears = default;
@@ -132,7 +133,7 @@ namespace PragueDrive
                 frame.Grass = Grass;
                 frame.Gravel = Gravel;
             }
-            stream.Mailbox.Publish(frame);
+            stream.Mailbox.Publish(frame, stepSeconds > 0);
             if (!paused && car != null) started = true;
         }
 

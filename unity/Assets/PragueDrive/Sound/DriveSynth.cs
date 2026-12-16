@@ -15,8 +15,8 @@ namespace PragueDrive
         public float Rain, WiperSpeed;
         public RailFrame Rails;
         public WalkFrame Walk;
-        public int Gear, Tap;
-        public bool Braking, Horn, Cockpit, Paused;
+        public int Gear, Tap, RelayClick;
+        public bool Braking, Horn, Cockpit, Paused, IndicatorLit;
 
         public static DriveFrame FromCar(DriveModel car, float volume, bool cockpit, bool horn, bool paused)
         {
@@ -101,14 +101,27 @@ namespace PragueDrive
         readonly DriveFrame[] frames = new DriveFrame[3];
         int writing, reading = 1, ready = 2, taps;
         bool lastHorn;
+        bool? lastLamp;
+        int relaySerial, relayClick;
 
-        public void Publish(DriveFrame value)
+        public void Publish(DriveFrame value, bool advancing = true)
         {
             // A callback may skip every frame while the sound is muted.
-            if (value.Horn && !lastHorn && !value.Paused && value.Volume > 0 && !float.IsInfinity(value.Volume))
+            bool audible = !value.Paused && value.Volume > 0 && !float.IsInfinity(value.Volume);
+            if (value.Horn && !lastHorn && audible)
                 taps = unchecked(taps + 1);
             lastHorn = value.Horn;
             value.Tap = taps;
+
+            // One flasher serves both sides. Keep its latest stroke across
+            // skipped updates, but prime silently on hotplug and zero steps.
+            if (!lastLamp.HasValue || !advancing || !audible || value.Walk.Active
+                || value.Levels[MixBus.Engine] == 0 || value.Levels[MixBus.Master] == 0)
+                relayClick = 0;
+            else if (lastLamp != value.IndicatorLit)
+                relayClick = unchecked(++relaySerial);
+            lastLamp = value.IndicatorLit;
+            value.RelayClick = relayClick;
             frames[writing] = value;
             writing = Interlocked.Exchange(ref ready, writing | Fresh) & ~Fresh;
         }
@@ -141,9 +154,9 @@ namespace PragueDrive
         float hill, valleyPan, rumble, wash, leaves;
         float flutter, idle, gust, cityPan, birdPan, lastBump, lastImpact;
         bool loaded, wasHorn, first = true, otherCurb, clearStreet;
-        int gear, lastTap;
+        int gear, lastTap, lastRelayClick;
         DriveNoise noise = new DriveNoise(9048), accents = new DriveNoise(312);
-        Shot starter, shift, overrun, bumpA, bumpB, impact, bird, bell;
+        Shot starter, shift, overrun, bumpA, bumpB, impact, bird, bell, relay;
         DriveNoise rolling = new DriveNoise(615);
         double tramDrive, tramWheel, tramShoe;
         float tramLevel, tramSpeed, tramPan, tramBrake, lastBell;
@@ -220,10 +233,14 @@ namespace PragueDrive
             }
             else
             {
+                if (target.RelayClick == 0 || target.Walk.Active) relay = default;
+                else if (target.RelayClick != lastRelayClick)
+                    relay.Play(target.IndicatorLit ? bank.RelayOn : bank.RelayOff, .092f, 1);
                 clearStreet = target.Walk.Active;
                 Begin(in target);
                 Listen(in target);
             }
+            lastRelayClick = target.RelayClick;
 
             float level = muted ? 0 : target.Volume * MathF.Sqrt(target.Volume);
             for (int i = 0; i < data.Length; i += channels)
@@ -233,6 +250,7 @@ namespace PragueDrive
                 if (gate == 0)
                 {
                     horn = 0;
+                    relay = default;
                     SilenceTraffic();
                     leftShoe = rightShoe = default;
                     if (clearStreet)
@@ -456,6 +474,15 @@ namespace PragueDrive
             // Remove asymmetry in the firing pulses before the master gain.
             l = left.MasterHp.High(l);
             r = right.MasterHp.High(r);
+
+            // The flasher is just left of centre, inside the glass. Keep
+            // it out of the street reflections and soften it in chase view.
+            if (relay.Playing)
+            {
+                float tick = relay.PlayNext(oneShotRate) * engine.Value * (.39f + .61f * cabin);
+                l += tick;
+                r += tick * .89f;
+            }
         }
 
         float Tram(in DriveFrame f)
@@ -620,9 +647,11 @@ namespace PragueDrive
                 offset = 0;
             }
 
+            public bool Playing => data != null && offset < data.Length;
+
             public float PlayNext(float step)
             {
-                if (data == null || offset >= data.Length) return 0;
+                if (!Playing) return 0;
                 float v = Loop(data, offset);
                 offset += step * ratio;
                 return v * level;
