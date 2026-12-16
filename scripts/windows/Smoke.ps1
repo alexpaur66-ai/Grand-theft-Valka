@@ -22,7 +22,7 @@ function Get-PragueSmokeOutputDirectory {
 }
 
 function Get-PragueSmokeArtifacts {
-    param([string] $Directory)
+    param([string] $Directory, [switch] $CaptureViews)
 
     $reports = @(Get-ChildItem -LiteralPath $Directory -Filter 'prague-smoke-*-result.json' -File)
     if ($reports.Count -ne 1 -or $reports[0].Name -cnotmatch '^prague-smoke-[0-9a-f]{32}-result\.json$') {
@@ -49,9 +49,16 @@ function Get-PragueSmokeArtifacts {
     }
 
     $prefix = $report.BaseName.Substring(0, $report.BaseName.Length - '-result'.Length)
-    $opening = Join-Path $Directory "$prefix-opening.png"
-    $driving = Join-Path $Directory "$prefix-driving.png"
-    foreach ($screenshot in @($opening, $driving)) {
+    $screenshots = [ordered]@{
+        OpeningScreenshot = Join-Path $Directory "$prefix-opening.png"
+        DrivingScreenshot = Join-Path $Directory "$prefix-driving.png"
+    }
+    if ($CaptureViews) {
+        $screenshots.AndelScreenshot = Join-Path $Directory "$prefix-andel.png"
+        $screenshots.RainSeatScreenshot = Join-Path $Directory "$prefix-rain-seat.png"
+        $screenshots.HillDuskScreenshot = Join-Path $Directory "$prefix-hill-dusk.png"
+    }
+    foreach ($screenshot in $screenshots.Values) {
         if (-not (Test-Path -LiteralPath $screenshot -PathType Leaf)) {
             throw "A smoke screenshot is missing. See $Directory"
         }
@@ -82,16 +89,15 @@ function Get-PragueSmokeArtifacts {
         }
     }
 
-    [PSCustomObject]@{
+    $result = [ordered]@{
         OutputDirectory = $Directory
         Report = $report.FullName
-        OpeningScreenshot = $opening
-        DrivingScreenshot = $driving
     }
+    [PSCustomObject]($result + $screenshots)
 }
 
 function Invoke-PragueSmokePlayer {
-    param([string] $Player, [string] $OutputDirectory)
+    param([string] $Player, [string] $OutputDirectory, [switch] $CaptureViews)
 
     # A fresh directory makes even an exit-code-zero launch with no report fail.
     $name = 'Prague Drive smoke ' + [Guid]::NewGuid().ToString('N')
@@ -99,6 +105,7 @@ function Invoke-PragueSmokePlayer {
     # Start-Process joins arguments into a command line. The GUID directory
     # always ends with a filename character, so enclosing it in quotes is safe.
     $arguments = @('-nolog', '--prague-smoke', ('"{0}"' -f $run))
+    if ($CaptureViews) { $arguments += '--prague-views' }
     $process = Start-Process -FilePath $Player -WorkingDirectory (Split-Path -LiteralPath $Player) `
         -ArgumentList $arguments -PassThru
     try {
@@ -114,5 +121,5 @@ function Invoke-PragueSmokePlayer {
     } finally {
         $process.Dispose()
     }
-    Get-PragueSmokeArtifacts -Directory $run
+    Get-PragueSmokeArtifacts -Directory $run -CaptureViews:$CaptureViews
 }

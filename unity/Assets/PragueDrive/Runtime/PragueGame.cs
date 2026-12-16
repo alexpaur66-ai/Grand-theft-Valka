@@ -54,6 +54,7 @@ namespace PragueDrive
         float rain;
         internal bool Raining { get; private set; }
         internal bool RainUnavailable { get; private set; }
+        internal PragueAtmosphere.Look LightPreset => atmosphere.Current;
         internal string Weather => Raining
             ? (atmosphere.Current == PragueAtmosphere.Look.BlueHour ? "Rain at dusk" : "Rain shower")
             : atmosphere.Name;
@@ -619,7 +620,7 @@ namespace PragueDrive
             if (State != Mode.Driving) return;
             if (recover) { Recover(); return; }
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
-            if (Input.GetKeyDown(KeyCode.Tab)) HideHud = !HideHud;
+            if (Pressed(KeyCode.Tab)) HideHud = !HideHud;
             if (changeSeat) { ChangeSeat(go || stop); return; }
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
                 Show(Car.BodySpeed <= WalkModel.MaxExitSpeed ? gt.CyclePaint() : "Hold Space to stop before changing paint");

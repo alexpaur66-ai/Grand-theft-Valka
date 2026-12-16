@@ -6,6 +6,24 @@ namespace PragueDrive
 {
     internal static class PragueSmokeChecks
     {
+        internal const string Flag = "--prague-smoke";
+        const string ViewsFlag = "--prague-views";
+
+        // Only the explicit command sequence opts into extra game captures.
+        // A bare views switch never starts the smoke player.
+        internal static bool ReadOptions(string[] args, int index, out bool views)
+        {
+            views = false;
+            if (index < 0 || index >= args.Length - 1 || args[index] != Flag ||
+                Array.IndexOf(args, Flag) != index || Array.LastIndexOf(args, Flag) != index)
+                return false;
+            int at = Array.IndexOf(args, ViewsFlag);
+            if (at < 0) return true;
+            if (at != index + 2 || at != Array.LastIndexOf(args, ViewsFlag)) return false;
+            views = true;
+            return true;
+        }
+
         [Serializable]
         internal struct FrameEvidence
         {
