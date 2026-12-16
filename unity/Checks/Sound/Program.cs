@@ -461,6 +461,7 @@ static partial class Program
     public static void Main(string[] args)
     {
         Handoff();
+        Mixer();
         District();
         WalkChecks();
         if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);

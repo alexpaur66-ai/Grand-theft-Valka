@@ -188,8 +188,9 @@ namespace PragueDrive
                 float scrape = grit * grain.Band(n * crunch);
                 float brush = clothLevel * cloth.Band(s.shoeNoise.Next()) * rustle * (1 - toe);
                 float ground = air.Low(thud + slap + scrape);
-                l += gain * ((1 - pan) * ground + (1 + pan) * brush);
-                r += gain * ((1 + pan) * ground + (1 - pan) * brush);
+                float level = gain * s.ambience.Value;
+                l += level * ((1 - pan) * ground + (1 + pan) * brush);
+                r += level * ((1 + pan) * ground + (1 - pan) * brush);
                 heel *= heelDecay;
                 toe *= toeDecay;
                 crunch *= stoneDecay;

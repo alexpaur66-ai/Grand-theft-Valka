@@ -27,6 +27,47 @@ static class Program
         }
     }
 
+    static void Faders()
+    {
+        var filter = Message<Action<float[], int>>("OnAudioFilterRead");
+        MixLevels full = default;
+        var block = new float[2 * 79];
+        var silent = full.With(MixBus.Radio, 0);
+        var low = full.With(MixBus.Master, 25);
+        float firstTime = radio.Elapsed;
+        float previous = 1;
+        foreach (var levels in new[] { full, silent, low, low.With(MixBus.Radio, 25), full })
+        {
+            radio.Mix(false, false, false, 0, levels);
+            Run(1);
+            Check(radio.DriveGain == 1 - .35f * levels.Gain(MixBus.Radio), "Ducking ignores master");
+            float target = levels.Gain(MixBus.Master) * levels.Gain(MixBus.Radio);
+            for (int k = 0; k < 17; k++)
+            {
+                Array.Fill(block, 1f);
+                filter(block, 2);
+                for (int n = 0; n < block.Length; n += 2)
+                {
+                    float v = block[n];
+                    Check(v == block[n + 1] && Math.Abs(v - previous) < .001f, "Click or stereo mismatch");
+                    Check(Math.Abs(v - target) <= Math.Abs(previous - target), "Overshoot");
+                    previous = v;
+                }
+            }
+            Check(previous == target, "Fader did not settle");
+        }
+        Check(radio.Elapsed > firstTime && speaker.starts == 1, "Adjustments interrupted playback");
+        long allocated = GC.GetAllocatedBytesForCurrentThread();
+        for (int k = 0; k < 100; k++)
+        {
+            radio.Mix(false, false, false, 0, full.With(MixBus.Radio, k));
+            Array.Fill(block, 1f);
+            filter(block, 2);
+        }
+        Check(GC.GetAllocatedBytesForCurrentThread() == allocated, "Radio fader allocations");
+        radio.Mix(false, false, false, 0);
+    }
+
     static void Main()
     {
         Message<Action>("Awake")();
@@ -71,6 +112,7 @@ static class Program
         Run(50);
         Check(speaker.volume == .48f && speaker.starts == 1, "Re-entry");
 
+        Faders();
         float held = radio.Elapsed;
         radio.Mix(false, true, false, 0);
         Run(10);
@@ -86,9 +128,21 @@ static class Program
         focus(true);
         Run(1);
         Check(radio.Elapsed == held && speaker.isPlaying, "Suspended time skipped");
+        radio.Mix(false, false, false, 0, default(MixLevels).With(MixBus.Master, 0));
+        AudioSettings.outputSampleRate = 96000;
         AudioSettings.OnAudioConfigurationChanged(true);
         Run(50);
         Check(Math.Abs(radio.Elapsed - held - .49f) < .001, "Device reset");
+
+        var filter = Message<Action<float[], int>>("OnAudioFilterRead");
+        var data = new float[2 * 2800];
+        Array.Fill(data, 1f);
+        filter(data, 2);
+        Check(Array.TrueForAll(data, v => v == 0), "Stale level after device reset");
+        radio.Mix(false, false, false, 0);
+        Array.Fill(data, 1f);
+        filter(data, 2);
+        Check(data[2400] > .45f && data[2400] < .55f && data[^1] == 1, "Device-rate ramp");
 
         Run(1, radio.Duration - radio.Elapsed - .05f);
         radio.Next();

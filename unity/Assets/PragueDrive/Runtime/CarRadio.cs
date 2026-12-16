@@ -25,6 +25,12 @@ namespace PragueDrive
         float outside, attenuation, muffle, waiting, unmute = 1;
         int skips;
         double previous;
+        float radioGain = 1;
+        volatile float outputGain = 1;
+        volatile int sampleRate, stream;
+        // Only the audio callback touches this ramp and its stream ID.
+        MixRamp output;
+        int playing;
 
         internal bool Powered { get; private set; }
         internal bool Failed { get; private set; }
@@ -39,6 +45,7 @@ namespace PragueDrive
 
         void Awake()
         {
+            sampleRate = AudioSettings.outputSampleRate;
             source = GetComponent<AudioSource>();
             source.playOnAwake = false;
             source.loop = false;
@@ -64,8 +71,11 @@ namespace PragueDrive
             return "Next   /   " + Songs[((clock?.TrackIndex ?? 0) + skips) % Songs.Length].Name;
         }
 
-        internal void Mix(bool muted, bool paused, bool onFoot, float distanceMetres)
+        internal void Mix(bool muted, bool paused, bool onFoot, float distanceMetres,
+                          MixLevels levels = default)
         {
+            radioGain = levels.Gain(MixBus.Radio);
+            outputGain = levels.Gain(MixBus.Master) * radioGain;
             this.muted = muted;
             if (muted) source.volume = unmute = 0;
             this.paused = paused;
@@ -82,7 +92,32 @@ namespace PragueDrive
             StopStream();
         }
 
-        void DeviceChanged(bool changed) => StopStream();
+        void DeviceChanged(bool changed)
+        {
+            sampleRate = AudioSettings.outputSampleRate;
+            StopStream();
+        }
+
+        // Apply only the user's attenuation here. The stream, transport
+        // fades and spatial filter stay under Unity's control.
+        void OnAudioFilterRead(float[] data, int channels)
+        {
+            if (channels <= 0 || data.Length % channels != 0)
+            {
+                Array.Clear(data, 0, data.Length);
+                return;
+            }
+            int current = stream;
+            float gain = outputGain;
+            output.Set(gain, sampleRate, current != playing);
+            playing = current;
+            if (gain == 1 && output.Value == 1) return;
+            for (int i = 0; i < data.Length; i += channels)
+            {
+                float level = output.Next();
+                for (int c = 0; c < channels; c++) data[i + c] *= level;
+            }
+        }
 
         void OnApplicationFocus(bool focus)
         {
@@ -196,6 +231,7 @@ namespace PragueDrive
                 var clip = clips[clock.TrackIndex];
                 source.clip = clip;
                 source.timeSamples = Math.Min(clip.samples - 1, (int)(clock.Elapsed * clip.frequency));
+                stream = unchecked(stream + 1);
                 source.Play();
                 starting = true;
                 waiting = 0;
@@ -226,7 +262,7 @@ namespace PragueDrive
             float gain = clock.Gain * Mathf.Lerp(1, attenuation, muffle);
             if (!muted) unmute = Mathf.MoveTowards(unmute, 1, dt / .12f);
             source.volume = .48f * gain * unmute;
-            DriveGain = 1 - .35f * gain;
+            DriveGain = 1 - .35f * gain * radioGain;
         }
     }
 }

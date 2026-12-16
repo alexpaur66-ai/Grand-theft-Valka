@@ -19,6 +19,7 @@ namespace UnityEngine
     {
         public static Action<bool> OnAudioConfigurationChanged;
         public static double dspTime;
+        public static int outputSampleRate = 48000;
     }
     static class Time { public static float unscaledDeltaTime; }
     static class Debug { public static int warnings; public static void LogWarning(string s) => warnings++; }

@@ -156,7 +156,7 @@ namespace PragueDrive
                 if (phase >= s.bank.Exhaust.Length) phase -= s.bank.Exhaust.Length;
                 float motor = silencer.Low(Loop(s.bank.Exhaust, phase)) * engine;
                 float tire = .27f * contact.Band(noise.Next()) + .15f * brightness * tread.Band(noise.Next());
-                float voice = (motor + tire * roll * noiseGain) * level * (1 - .54f * s.cabin);
+                float voice = (motor + tire * roll * noiseGain) * level * (1 - .54f * s.cabin) * s.ambience.Value;
                 l += voice * (1 - pan);
                 r += voice * (1 + pan);
             }

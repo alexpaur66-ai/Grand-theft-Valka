@@ -140,7 +140,7 @@ namespace PragueDrive
             for (int i = 0; i < railVoices.Length; i++)
             {
                 if (railVoices[i].Delay-- > 0) continue;
-                float v = railVoices[i].Sound.PlayNext(oneShotRate);
+                float v = railVoices[i].Sound.PlayNext(oneShotRate) * roadMix.Value;
                 float pan = (i & 2) == 0 ? -.38f : .38f;
                 l += v * (1 - pan);
                 r += v * (1 + pan);

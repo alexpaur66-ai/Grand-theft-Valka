@@ -11,6 +11,7 @@ namespace PragueDrive
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
         // Copy values into the mailbox. The traffic boxes change in place.
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5;
+        public MixLevels Levels;
         public RailFrame Rails;
         public WalkFrame Walk;
         public int Gear, Tap;
@@ -146,6 +147,7 @@ namespace PragueDrive
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
         Filter squeal, rubber, brakes, air, roomHp, roomLp;
         Side left, right;
+        MixRamp master, engine, roadMix, ambience;
 
         public DriveSynth(int sampleRate, bool ignition = true)
         {
@@ -189,6 +191,7 @@ namespace PragueDrive
                 return;
             }
             target.Sanitize();
+            SetLevels(target.Levels);
             bool muted = target.Paused || target.Volume <= 0;
             Crossings(in target.Rails, muted);
             Footfalls(in target.Walk, muted);
@@ -234,9 +237,14 @@ namespace PragueDrive
                     Array.Clear(data, i, data.Length - i);
                     return;
                 }
+                engine.Next();
+                roadMix.Next();
+                ambience.Next();
                 Sample(in target, out float l, out float r);
-                l = Limit(l * gate);
-                r = Limit(r * gate);
+                // Keep time, including one-shots, while the master is down.
+                float output = master.Next();
+                l = Limit(l * gate) * output;
+                r = Limit(r * gate) * output;
                 if (channels == 1) data[i] = .5f * (l + r);
                 else
                 {
@@ -246,6 +254,30 @@ namespace PragueDrive
                     for (int c = 2; c < channels; c++) data[i+c] = 0;
                 }
             }
+        }
+
+        void SetLevels(MixLevels levels)
+        {
+            float motor = levels.Gain(MixBus.Engine);
+            float road = levels.Gain(MixBus.Road);
+            float street = levels.Gain(MixBus.Ambience);
+            bool silent = gate == 0;
+            // At rest the shared room and cabin are frozen. Discard old
+            // reflections if the player changed the balance while paused.
+            if (silent && !first && (engine.Value != motor || roadMix.Value != road || ambience.Value != street))
+            {
+                Array.Clear(reflections, 0, reflections.Length);
+                roomHp.Reset();
+                roomLp.Reset();
+                left.Window.Reset();
+                right.Window.Reset();
+                left.MasterHp.Reset();
+                right.MasterHp.Reset();
+            }
+            master.Set(levels.Gain(MixBus.Master), sampleRate, silent);
+            engine.Set(motor, sampleRate, silent);
+            roadMix.Set(road, sampleRate, silent);
+            ambience.Set(street, sampleRate, silent);
         }
 
         void Begin(in DriveFrame frame)
@@ -353,11 +385,11 @@ namespace PragueDrive
             float motor = Engine(rev, load, mesh, volume) + starter.PlayNext(oneShotRate);
             motorGain += mid * ((f.Walk.Active ? f.Walk.Motor : 1) - motorGain);
             motorPan += mid * (f.Walk.Pan - motorPan);
-            motor *= motorGain;
-            float lever = shift.PlayNext(oneShotRate);
-            float bump = bumpA.PlayNext(oneShotRate) + bumpB.PlayNext(oneShotRate);
-            float collision = impact.PlayNext(oneShotRate);
-            float signal = Horn(f.Horn && !f.Paused);
+            motor *= motorGain * engine.Value;
+            float lever = shift.PlayNext(oneShotRate) * engine.Value;
+            float bump = (bumpA.PlayNext(oneShotRate) + bumpB.PlayNext(oneShotRate)) * roadMix.Value;
+            float collision = impact.PlayNext(oneShotRate) * roadMix.Value;
+            float signal = Horn(f.Horn && !f.Paused) * engine.Value;
 
             distance += speed * DriveWaves.PerMetre * dt;
             if (distance >= bank.StoneL.Length) distance -= bank.StoneL.Length;
@@ -365,15 +397,15 @@ namespace PragueDrive
             float skid = squeal.Band(noise.Next()) * .39f + rubber.Band(noise.Next()) * strain * .77f;
             float brake = brakes.Band(noise.Next()) * .228f * braking * (1 - ratio);
             float tire = (brake + strain * skid) * volume * (1 - .93f * grass - .79f * gravel);
-            float common = motor + collision + bump + signal + (wind + tire) * (1 - .44f * cabin);
+            float common = motor + collision + bump + signal + (wind + tire) * (1 - .44f * cabin) * roadMix.Value;
             if (--untilBird <= 0)
             {
                 birdPan = .72f * accents.Next();
                 bird.Play(bank.Bird, .008f + .005f * hill, .98f + .11f * accents.Next());
                 untilBird = (int)(sampleRate * (17 + 6 * accents.Next()));
             }
-            float song = bird.PlayNext(oneShotRate) * (1 - .79f * cabin);
-            float surface = volume * (1 - .24f * cabin);
+            float song = bird.PlayNext(oneShotRate) * (1 - .79f * cabin) * ambience.Value;
+            float surface = volume * (1 - .24f * cabin) * roadMix.Value;
             float lRoad = left.Roll(this, bank.StoneL, bank.TileL, surface, 1 - cityPan, out float lStreet);
             float rRoad = right.Roll(this, bank.StoneR, bank.TileR, surface, 1 + cityPan, out float rStreet);
             // A positive body roll in a right turn loads the left tires.
@@ -381,7 +413,7 @@ namespace PragueDrive
             l = common + lRoad * (1 + transfer) + song * (1 - birdPan) + lever * .67f;
             r = common + rRoad * (1 - transfer) + song * (1 + birdPan) + lever;
             // Give distant sound a shared centre, independent of tyre load.
-            float outside = ambienceGain * (1 - .46f * cabin);
+            float outside = ambienceGain * (1 - .46f * cabin) * ambience.Value;
             l += outside * (lStreet + .24f * rStreet);
             r += outside * (rStreet + .24f * lStreet);
             l -= motor * motorPan;
@@ -389,7 +421,7 @@ namespace PragueDrive
             if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r);
             if (rightShoe.Playing) rightShoe.Mix(this, ref l, ref r);
             if (railTail > 0) MixRails(ref l, ref r);
-            float passing = Tram(in f);
+            float passing = Tram(in f) * ambience.Value;
             l += passing * (1 - tramPan);
             r += passing * (1 + tramPan);
             for (int i = 0; i < audible; i++)
@@ -595,6 +627,8 @@ namespace PragueDrive
                 a2 = g * a1;
                 a3 = g * a2;
             }
+
+            public void Reset() => memory1 = memory2 = 0;
 
             void Tick(float v, out float low, out float band)
             {

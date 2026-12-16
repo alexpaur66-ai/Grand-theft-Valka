@@ -89,11 +89,12 @@ namespace PragueDrive
         // on travel, recovery or resume to prime wheel positions silently.
         internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram,
                                   Transform listener, StreetTraffic traffic = null, float stepSeconds = 0,
-                                  WalkListener walk = default)
+                                  WalkListener walk = default, MixLevels levels = default)
         {
             var stream = playback;
             if (stream == null) return;
             var frame = DriveFrame.FromCar(car, Volume, Cockpit, hornHeld, paused);
+            frame.Levels = levels;
             frame.Rails = rails.Step(walk.Active ? null : car, stepSeconds, frame.Paused || Volume <= 0);
             Vector3 at = listener.position, right = listener.right;
             TrafficListener ears = default;
