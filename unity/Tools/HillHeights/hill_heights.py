@@ -32,7 +32,7 @@ REACH = 150.0        # model features and lidar points are read this far around 
 STEP = 2.5           # ground sample spacing on the outline, as in Smichov/buildings.py
 OWN, WIDE = 0.5, 0.2  # a roof piece counts if it is half of its face or a fifth of the outline
 COVER = 0.90         # share of the outline that must lie under counted roof pieces
-SHIFT, DRIFT = 0.5, 0.5   # the top, absolute and above ground, may move this much when the outline moves this far
+SHIFT, DRIFT = 0.5, 0.5   # horizontal shift per axis and maximum change in roof height, metres
 PLANAR = 0.10        # largest accepted distance of a roof vertex from its fitted plane
 LOWEST = 2.0         # lowest height that Smichov/survey.py accepts as height_m
 BASE = 3.0           # the model base may sit this far from the lowest lidar ground on the outline
@@ -48,12 +48,13 @@ NOTES = ('shared_model_building', 'several_model_buildings', 'loose_outline', 'c
          'detail_above_roof', 'mixed_model_months')
 HEADER = (
     '# Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. '
-    'IPR Prague data source. Sheet Prah 7-3, file dated 2023-04-06. '
+    'IPR Prague data source. Datový podklad © IPR Praha. Sheet Prah 7-3, file dated 2023-04-06. '
     'https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b',
     '# Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheet PRAH73, S-JTSK / Bpv, '
     'release 19 January 2026. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml',
-    '# Licence of this table: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . '
-    'Target ids refer to OpenStreetMap ways, © OpenStreetMap contributors, ODbL 1.0.',
+    '# Model and terrain inputs under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . '
+    'Target ids and clipping outlines © OpenStreetMap contributors. Derived database under ODbL 1.0, '
+    'https://opendatacommons.org/licenses/odbl/1-0/ .',
     '# Changes made: roof faces clipped to the project outlines, heights in metres above the median '
     'lidar ground on each outline. Leads from overlapping footprints, not verified houses. See README.md.',
     '# Not ready for height_m: audit facade styles, entrances and terrain for each row before use.',
@@ -351,7 +352,7 @@ def ground_samples(outline, ground):
 
 
 def drift(outline, top, level, buildings, tree, ground):
-    """Hold flags from moving the outline SHIFT metres in eight directions.
+    """Hold flags from shifting the outline by ±SHIFT on one axis or both.
 
     Each moved outline takes its own model buildings, roof pieces and ground samples.
     The row is held when the roof pieces no longer cover COVER of the area that the
@@ -368,7 +369,8 @@ def drift(outline, top, level, buildings, tree, ground):
             pieces = roof_pieces(moved, faces)
             common = moved.intersection(outline)
             covered = union_all([piece for piece, *_ in pieces]).intersection(common).area if pieces else 0.0
-            if covered < COVER * common.area:
+            # A disjoint outline or a line touch offers no common area to test.
+            if common.area == 0 or covered < COVER * common.area:
                 flags.add('low_shifted_cover')
             if not pieces:
                 continue
@@ -479,8 +481,14 @@ def table_text(rows):
 
 
 def read_table(text):
-    lines = [line for line in text.splitlines() if not line.startswith('#')]
-    return list(csv.DictReader(lines))
+    lines = text.splitlines()
+    check(tuple(lines[:len(HEADER)]) == HEADER, 'Check the source credits and method in heights.csv')
+    reader = csv.DictReader(lines[len(HEADER):])
+    check(tuple(reader.fieldnames or ()) == COLUMNS, 'Unexpected columns in heights.csv')
+    rows = list(reader)
+    check(all(None not in row and None not in row.values() for row in rows),
+          'Wrong number of fields in heights.csv')
+    return rows
 
 
 def differences(expected, actual):
@@ -530,6 +538,8 @@ def main(argv=None):
     group.add_argument('--check', action='store_true', help='Compare with heights.csv beside this script')
     args = parser.parse_args(argv)
     try:
+        if args.check:
+            baseline = read_table((HERE / 'heights.csv').read_text(encoding='utf-8'))
         expected = manifest()
         ids, alive, outlines = project_data(args.repo)
         low_x, low_y, high_x, high_y = union_all([outlines[key] for key in ids]).bounds
@@ -540,13 +550,14 @@ def main(argv=None):
         tree = STRtree([b.plan for b in buildings])
         east, north, pairs = alignment(outlines.values(), buildings, tree)
         rows = survey_rows(ids, alive, outlines, buildings, ground, tree)
+        if args.check:
+            problems = differences(baseline, rows)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
         parser.error(str(error))
     print(f'{len(buildings)} model buildings and {points} lidar points around the targets')
     print(f'Model footprints sit {east:+.2f} m east and {north:+.2f} m north of the outlines, median of {pairs} pairs')
     print('\n'.join(summary(rows)))
     if args.check:
-        problems = differences(read_table((HERE / 'heights.csv').read_text(encoding='utf-8')), rows)
         print('\n'.join(problems) if problems else 'heights.csv matches')
         return 1 if problems else 0
     with args.out.open('x', encoding='utf-8', newline='') as output:

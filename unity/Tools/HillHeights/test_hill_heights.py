@@ -223,6 +223,14 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual((row['status'], row['flags'], row['roof_cover']), ('hold', 'low_shifted_cover', '1.00'))
         self.assertFalse(any(row.get(column) for column in hh.HEIGHTS))
 
+    def test_shift_with_no_common_area_is_held(self):
+        for width in (hh.SHIFT, hh.SHIFT / 2):
+            with self.subTest(width=width):
+                narrow = ('7', '200908', ring(0, 0, width, 8, 100), [ring(0, 0, width, 8, 108)], [])
+                row, = rows_for({'a': box(0, 0, width, 8)}, model(narrow))
+                self.assertEqual((row['status'], row['flags']), ('hold', 'low_shifted_cover'))
+                self.assertFalse(any(row.get(column) for column in hh.HEIGHTS))
+
     def test_isolated_touches_stay_out_of_the_roof_extrema(self):
         outline = box(0, 0, 10, 8)
         for plan in (TOUCH_POINT, TOUCH_LINE):
@@ -339,6 +347,19 @@ class WriterTests(unittest.TestCase):
                                         'data base © IPR Praha • CC BY 4.0. IPR Prague data source.'))
         self.assertEqual(hh.differences(hh.read_table(text), rows), [])
         self.assertEqual(hh.read_table(text)[1]['top_m'], '')
+
+    def test_check_rejects_lost_credits_and_misaligned_rows(self):
+        rows = rows_for({'a': box(0, 0, 10, 8)}, model(HOUSE))
+        text = hh.table_text(rows)
+        self.assertIn('clipping outlines © OpenStreetMap contributors', text)
+        self.assertIn('Datový podklad © IPR Praha', text)
+        with self.assertRaisesRegex(ValueError, 'credits'):
+            hh.read_table(text.replace('ODbL 1.0', ''))
+        with self.assertRaisesRegex(ValueError, 'columns'):
+            hh.read_table(text.replace('top_m,eave_m', 'top_m,top_m'))
+        for bad in (text.rstrip() + ',extra', text.rstrip().rsplit(',', 1)[0]):
+            with self.assertRaisesRegex(ValueError, 'number of fields'):
+                hh.read_table(bad)
 
     def test_differences_allow_one_last_digit_only(self):
         old = [dict(target_id='a', status='lead', top_m='8.0', iou='0.90', flags='')]

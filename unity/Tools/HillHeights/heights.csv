@@ -1,6 +1,6 @@
-# Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. IPR Prague data source. Sheet Prah 7-3, file dated 2023-04-06. https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
+# Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. Sheet Prah 7-3, file dated 2023-04-06. https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
 # Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheet PRAH73, S-JTSK / Bpv, release 19 January 2026. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
-# Licence of this table: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Target ids refer to OpenStreetMap ways, © OpenStreetMap contributors, ODbL 1.0.
+# Model and terrain inputs under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Target ids and clipping outlines © OpenStreetMap contributors. Derived database under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/ .
 # Changes made: roof faces clipped to the project outlines, heights in metres above the median lidar ground on each outline. Leads from overlapping footprints, not verified houses. See README.md.
 # Not ready for height_m: audit facade styles, entrances and terrain for each row before use.
 target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,ground_low_m,ground_high_m,base_gap_m,roof_cover,iou,spill,buildings,shared,model_month

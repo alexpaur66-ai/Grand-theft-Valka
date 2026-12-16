@@ -29,7 +29,7 @@ By zone, leads and holds are 15 and 13 in A, 8 and 7 in B, 46 and 15 in C.
 - 34 leads carry the 5.0 m tile height that follows from one mapped level. Their measured tops run from 6.3 to 16.0 m, with a median of 12.3 m. 30 reach 8 m or more.
 - Held: 7 for low roof cover, 6 with no model building, 13 with a roof under 2 m (6 of these also have a base far from the ground), 6 with low roof cover once the outline moves (2 of these also move with the outline), 1 that only moves with the outline and 2 deleted ways.
 
-Against the first version of this table, five leads became holds and no hold became a lead. One, in zone B, moves with the outline: its absolute top stays put, but moved half a metre north-east its top above the moved median ground rises 0.83 m. Four lose roof cover when the outline moves: two cover 96% or more of the unmoved outline but lose a roof face under the sliver rule (rule 4) when it moves, and two pass the 90% cover rule on the unmoved outline by less than one percentage point. Two earlier holds now carry both hold flags. No measured value of a remaining lead changed.
+Against the first version of this table, five leads became holds and no hold became a lead. One, in zone B, moves with the outline: moving the outline 0.5 m east and 0.5 m north leaves the absolute top unchanged and raises the top above the new median ground by 0.83 m. Four lose roof cover when the outline moves: two cover 96% or more of the unmoved outline but lose a roof face under the sliver rule (rule 4) when it moves, and two pass the 90% cover rule on the unmoved outline by less than one percentage point. Two earlier holds now carry both hold flags. No measured value of a remaining lead changed.
 
 ## Source and terms of the buildings layer
 
@@ -64,7 +64,7 @@ Inferred, not stated: neither page names the buildings layer. The link is that t
 4. Each roof face of those buildings is fitted with a plane and clipped to the outline. A clipped piece counts when it is at least half of its own face or a fifth of the outline. This drops slivers of a neighbouring roof. Among the 1,414 roof faces read, no vertex is more than 0.07 m from its plane.
 5. Ground is a linear TIN over the lidar points, sampled every 2.5 m along the outline, as `Smichov/buildings.py` samples its own ground. `ground_bpv_m` is the median.
 6. `top_m` is the highest point of the counted roof pieces above that median. This is the same definition as the generator's `height`, so a value can be compared with `tile_height_m`, and used as `height_m` only after the audit above.
-7. The outline is moved 0.5 m in each of eight directions. Each moved outline takes its own model buildings (rule 3), roof pieces (rule 4) and ground samples (rule 5). The row is held as `moves_with_outline` if, for any direction, the highest roof point or the top above the moved outline's median ground differs from the unmoved values by more than 0.5 m. On a slope the median ground moves with the outline, so a flat roof can fail the second test while passing the first. The row is held as `low_shifted_cover` if the moved roof pieces cover less than 90% of the area that the moved and the unmoved outline share. That happens when a roof face drops out under rule 4, or when the unmoved outline only just passes the cover rule.
+7. The outline moves 0.5 m east or west, north or south, or along both axes at once. These eight offsets include four diagonal moves of about 0.71 m. Each moved outline takes its own model buildings (rule 3), roof pieces (rule 4) and ground samples (rule 5). The row is held as `moves_with_outline` if, for any direction, the highest roof point or the top above the moved outline's median ground differs from the unmoved values by more than 0.5 m. On a slope the median ground moves with the outline, so a flat roof can fail the second test while passing the first. The row is held as `low_shifted_cover` if the outlines share no area or the moved roof pieces cover less than 90% of their shared area. That happens when a roof face drops out under rule 4, or when the unmoved outline only just passes the cover rule.
 8. A roof face clipped to an outline can give a polygon together with a separate line or point where the face only touches the outline. Only the polygonal part counts. Touches are left out of the roof area and of the roof's highest and lowest points.
 
 All targets lie at least 30 m inside sheet Praha 7-3. Adding the neighbouring model sheet 7-2 (`BD3_Prah_7-2_shp.zip`, SHA-256 `34ea64d1…a141c292`) and lidar sheet PRAH72 (`PRAH72.zip`, SHA-256 `884f8073…8794664e`) to this version of the method changed no row under the `--check` rule.
@@ -101,7 +101,7 @@ Lengths are metres with one decimal. Shares have two decimals. Held rows keep th
 | `no_model_building` | No model building passes rule 3 |
 | `low_roof_cover` | Less than 90% of the outline lies under counted roof pieces |
 | `bent_roof_face` | A roof vertex is more than 0.10 m from its plane. None in this run |
-| `low_shifted_cover` | Rule 7: a moved outline is less than 90% under its roof pieces, counted over the area it shares with the unmoved outline |
+| `low_shifted_cover` | Rule 7: the moved outline shares no area with the original, or its roof pieces cover less than 90% of the shared area |
 | `moves_with_outline` | Rule 7: a moved outline changes the highest roof point, or the top above its own median ground, by more than 0.5 m |
 | `roof_under_2m` | The roof is less than 2 m above the median ground. `Smichov/survey.py` accepts `height_m` from 2 m. These are garages set into the slope |
 | `base_far_from_ground` | `base_gap_m` is beyond 3 m. The ground under the outline is not what the model stands on |
@@ -129,13 +129,13 @@ The thresholds are choices. `iou`, `roof_cover`, `spill` and `shared` are in the
 
 ## Using the table
 
-- The table is a separate file so that no ODbL table gains CC BY values. Keep it out of `RoofCoverage/coverage.csv` and `Survey/Evidence/building-evidence.csv`. Whether a table keyed by OSM-derived ids is a collective or a derivative database under ODbL was not reviewed by a lawyer.
+- Keep the measured data separate from the original OSM observations. Document any later selected measurements, geometry changes and credits. The source licences for the model and terrain continue to apply. The project makes the database derived from mapped outlines available under ODbL 1.0 alongside the source used to derive it.
 - One way in, after the audit at the top of this file: add `height_m` to `Survey/facades.json` for chosen leads, with the catalogue record as the source URL, licence `CC-BY-4.0` and credit `IPR Praha`. `Smichov/buildings.py` then uses it in place of the tile height, and it already leaves the roof-rise adjustment alone when `height_m` is present. That changes `Houses.bytes`, so the integrator needs to rebake.
 - A shipped build that uses the values needs a line in `unity/Notices/CREDITS.txt`. Suggested wording, beside the existing ČÚZK entry:
 
   ```
   Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0.
-  IPR Prague data source. Sheet Prah 7-3, 2023. We clipped roof faces to mapped outlines
+  IPR Prague data source. Datový podklad © IPR Praha. Sheet Prah 7-3, 2023. We clipped roof faces to mapped outlines
   and measured them above ČÚZK DMR 5G ground.
   https://creativecommons.org/licenses/by/4.0/
   https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
@@ -143,4 +143,4 @@ The thresholds are choices. `iou`, `roof_cover`, `spill` and `shared` are in the
 
 ## Licence and credit
 
-`heights.csv` is adapted from IPR Praha, Budovy 3D (data base © IPR Praha, IPR Prague data source) and ČÚZK, 2026, ZABAGED® DMR 5G. Both are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and the table is offered under the same licence. Changes made: roof faces clipped to project outlines and heights taken above lidar ground. Target ids refer to OpenStreetMap ways, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The script and tests are original work for this repository and contain no source data.
+The building model is **Budovy 3D**, data base © IPR Praha. IPR Prague data source. Datový podklad © IPR Praha. Terrain uses ČÚZK, 2026, ZABAGED® DMR 5G. Follow the [CC BY 4.0 terms](https://creativecommons.org/licenses/by/4.0/) above when reusing model and terrain inputs. The tool clips roof faces to mapped outlines and measures heights above lidar ground. The outlines and target identifiers are derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The [derived database](heights.csv) is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The script and synthetic tests contain no original rooftop or lidar files.

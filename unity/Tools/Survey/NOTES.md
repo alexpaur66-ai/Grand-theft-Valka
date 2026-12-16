@@ -4,6 +4,8 @@ Survey of 2026-12-16 by Claude for [issue #3](https://github.com/alexpaur66-ai/G
 
 ## Result
 
+The later [roof height study](../HillHeights/README.md) compares the same 104 targets with Prague’s 3D model and lidar terrain. It leaves 69 candidates for manual review and 35 on hold. Several buildings were last modelled in 2009. The measurements have no effect on the game until individual roofs, terrain and entrances are checked.
+
 25 of 104 targets have a cited roof shape in `facades.json`: zone A 5, zone B 1, zone C 19. Every value is an explicit OpenStreetMap `roof:shape` tag on the matched way. Nothing was estimated.
 
 `facades.json` records no `floors`. The handoff defines floors as the above-ground count on the street-facing side, and the only available counts are cadastral `building:levels` values that nobody has checked against the street front. They are kept in the table below as leads for a photo pass, not as façade data. No colour, height or bay count is recorded either, because no matched way carries such a tag.
