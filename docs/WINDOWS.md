@@ -40,4 +40,14 @@ Smoke launches the existing player and creates a fresh subdirectory for each run
 
 Smoke sends commands inside the game and never presses the shutter. A passing run requires exit code zero, a passing JSON report, and PNG captures of the opening and driving views. The report includes distance, rendering checks and runtime errors. Frame timings cover only the initial drive. If the player hangs, the helper ends that launch after three minutes and leaves the captured files available for review. Each run uses local output and requires no editor launch or installation.
 
+### Compare three views from the Windows build
+
+To judge the lighting and materials on your own GPU, run the same check with `-CaptureViews` after building this revision.
+
+```powershell
+./scripts/windows/PragueDrive.ps1 -Action Smoke -SmokeOutput 'C:\Path\To\Smoke Output' -CaptureViews
+```
+
+After the timed drive, the player hides the HUD and saves three more full-window PNGs in the same local folder. The first shows the driver's seat in rain at Anděl (`rain-seat.png`), the second looks over the GT at Pod Děvínem at blue hour (`hill-dusk.png`) and the last returns to Anděl in afternoon light (`andel.png`). All filenames start with the same run ID. The helper checks all five captures and returns their paths. To compare builds, use the same window size and graphics settings. The check can catch missing or blank frames. Judge texture quality, rain, visibility and reflections by looking at the images.
+
 Use the [report reader](../unity/Tools/PlayerReport/README.md) to summarize the result locally. Share only a sanitized summary. Keep sign-in details, local paths, raw logs, screenshots, private media and license files out of the public repository.
