@@ -3,7 +3,8 @@
 Footprints and 5 m metro heights from the supplied layer=1 extract, ©
 OpenStreetMap contributors via Protomaps, ODbL 1.0. Roof profiles, 4.7 m
 bus height, structure, furniture and finishes are original estimates. The
-closed landings suggest stairs above grade without cutting the ground mesh.
+opaque bus deck and red steel follow the dated canopy reference in
+CANOPY-TRIAL.md. The closed metro landings leave the ground mesh intact.
 """
 import math
 import numpy as np
@@ -29,6 +30,8 @@ class Signs:
 
 
 class Station(Scene):
+    bus_steel = RED
+
     def __init__(self, y):
         super().__init__(Signs())
         self.ground = y
@@ -72,37 +75,60 @@ class Station(Scene):
             face = [(x+s*w/2, y+t*h, z) for (y,z),s in ((a,-1),(b,-1),(b,1),(a,1))]
             self.face(face[::2*t-1], color)
 
-    def roof(self, top, count, metro=False):
+    def bus_roof(self, top, count):
         length, half = self.length, self.half
-        # Folded barrel lights over the metro. At the bus platforms the
-        # glazing pitches back to a zinc box gutter above the light trough.
-        profile = [(0, 0), (.44, -.09), (.79, -.35), (1, -.76)] if metro else [
-            (0, -.26), (.25, -.26), (1, -.01)]
+        over = .05
+        # Opaque deck, dark underside and a grey fascia above the red beam.
+        self.box(length/2, top-.02, 0, length+2*over, .06, 2*(half+over), ZINC)
+        self.face([(0, top-.315, -half), (length, top-.315, -half),
+                   (length, top-.315, half), (0, top-.315, half)], INK)
+        # Recessed joints between the dark ceiling panels. The thin
+        # backing above closes the slots without coplanar faces.
+        pitch = length/count
+        for i in range(count):
+            x0, x1 = pitch*i+.019, pitch*(i+1)-.019
+            for j in range(4):
+                a = half*(j/2-1)+.019
+                b = half*((j+1)/2-1)-.019
+                finish = ('464c51','41484d','474b4c')[(i+j)%3]
+                self.face([(x,top-.34,z) for x,z in ((x0,a),(x1,a),(x1,b),(x0,b))],finish)
+        for (lo, hi), color in (((-.40, .05), ZINC), ((-.56, -.40), RED)):
+            h = hi - lo
+            y = top + (lo+hi)/2
+            for side in (-1, 1):
+                self.box(length/2, y, side*half, length+2*over, h, .10, color)
+            for end in (0, length):
+                self.box(end, y, 0, .10, h, 2*(half+over)-.2, color)
+
+    def roof(self, top, count, metro=False):
+        if not metro:
+            self.bus_roof(top, count)
+            return
+        length, half = self.length, self.half
+        # Folded barrel lights over the metro stairheads.
+        profile = [(0, 0), (.44, -.09), (.79, -.35), (1, -.76)]
         for side in (-1, 1):
             for i, ((a, dy), (b, ey)) in enumerate(zip(profile, profile[1:])):
                 za, zb = side*a*half, side*b*half
                 ya, yb = top+dy, top+ey
-                if i == 0 and not metro:
-                    self.box(length/2, ya-.06, zb/2, length, .12, abs(zb), ALLOY)
-                else:
-                    self.face([(0,ya,za),(0,yb,zb),(length,yb,zb),(length,ya,za)][::side],
-                              '96c0c6a9' if i%2 else 'b0c9ccae', 'glass')
+                self.face([(0,ya,za),(0,yb,zb),(length,yb,zb),(length,ya,za)][::side],
+                          '96c0c6a9' if i%2 else 'b0c9ccae', 'glass')
                 for j, x in enumerate(np.linspace(0, length, count+1)):
-                    main = j%2 == (0 if metro else 1)
+                    main = j%2 == 0
                     depth = .17 if main else .08
                     self.rib(x, (ya+.03-depth, za), (yb+.03-depth, zb),
                              .12 if main else .06, depth, STEEL if main else ALLOY)
                 self.box(length/2, yb-.035, zb, length+.1, .1, .075, RIM)
             self.box(length/2, yb-.16, zb, length+.14, .36, .12, STEEL)
             self.box(length/2, yb+.025, zb, length+.16, .055, .15, ZINC)
-            self.box(length/2, yb-.23, zb, length+.15, .057, .14, GOLD if metro else RED)
+            self.box(length/2, yb-.23, zb, length+.15, .057, .14, GOLD)
         self.box(length/2, top+profile[0][1]-.02, 0, length+.145, .13, .16, INK)
 
-    def mast(self, x, z, top):
+    def mast(self, x, z, top, shaft=STEEL):
         y = self.base(x, z)
         self.block(x, z, .47, .47)
         self.box(x, y+.04, z, .47, .37, .47, ALLOY)
-        self.tube((x,y+.20,z), (x,top,z), .155, STEEL, 10)
+        self.tube((x,y+.20,z), (x,top,z), .155, shaft, 10)
         for h, r, d, color in [(.25,.201,.18,INK), (1.22,.16,.13,PALE), (1.38,.16,.05,RED)]:
             self.tube((x,y+h,z), (x,y+h+d,z), r, color, 10, caps=True)
 
@@ -136,17 +162,29 @@ class Station(Scene):
             for a, b in zip(loop, loop[1:]):
                 self.tube_sides(a, b, TIMBER[1])
 
+    def windbreak(self, x, y, z):
+        # Red frames, concrete plinth and timber ledge in the 2021 views.
+        # Estimated dimensions keep the sill behind the seat brackets.
+        foot = min(self.base(x+u, z) for u in (-2.28, 0, 2.28))-.06
+        self.box(x, (foot+y+.42)/2, z-.021, 4.56, y+.42-foot, .116, ZINC)
+        self.box(x, y+.444, z-.023, 4.584, .056, .146, TIMBER[1])
+        for u in (-2.25, 0, 2.25):
+            self.box(x+u, y+1.403, z, .078, 1.884, .08, RED)
+        for h in (.497, 1.25, 2.31):
+            self.box(x, y+h, z, 4.5, .058, .068, RED)
+        for a, b in ((-2.215, -.035), (.035, 2.215)):
+            for low, high in ((.52, 1.227), (1.273, 2.287)):
+                self.face([(x+a,y+low,z), (x+b,y+low,z), (x+b,y+high,z), (x+a,y+high,z)],
+                          GLASS, 'glass')
+        # Short clips attach the existing sign cases to the middle rail.
+        for u in (-1.933, -1.267, .627, 1.613):
+            self.box(x+u, y+1.25, z-.044, .026, .035, .028, INK)
+
     def furniture(self, x, z, *, occupied=False):
         # Windbreak, timetable and seat face the bus side (-Z).
         y = self.base(x, z)
         self.block(x, z-.055, 4.6, .22)
-        for u in (-2.25, 0, 2.25):
-            base = self.base(x+u, z)-.15
-            self.box(x+u, (y+2.35+base)/2, z, .09, y+2.35-base, .1, STEEL)
-        self.face([(x+u,y+v,z) for u,v in [(-2.25,.25),(2.25,.25),(2.25,2.25),(-2.25,2.25)]],
-                  GLASS, 'glass')
-        for h in (.25, 1.2, 1.31, 2.26):
-            self.box(x, y+h, z, 4.52, .035, .045, PALE if 1<h<2 else ALLOY)
+        self.windbreak(x, y, z)
         self.sign(x+1.12, y+1.29, z-.105, .97, 1.56, .11, 'poster', INK)
         self.sign(x-1.6, y+1.38, z-.1, .65, 1.12, .11, 'schedule', INK)
         self.block(x-.32, z-.36, 1.70, .52)
@@ -190,11 +228,11 @@ class Station(Scene):
         top = max(self.base(x, z) for x in supports) + 4.70
         self.roof(top, 6*bays)
         for end in (0, length):
-            self.box(end, top-.35, 0, .18, .16, 2*self.half, STEEL)
+            self.box(end, top-.35, 0, .18, .16, 2*self.half, self.bus_steel)
             self.box(end, top-.39, 0, .19, .035, 2*self.half-.02, RED)
         for index, x in enumerate(supports):
-            self.mast(x, z, top-.38)
-            self.box(x, top-.45, 0, .19, .23, 2*self.half, STEEL)
+            self.mast(x, z, top-.38, shaft=self.bus_steel)
+            self.box(x, top-.45, 0, .19, .23, 2*self.half, self.bus_steel)
             self.box(x, top-.553, 0, .23, .052, 2*self.half+.022, RIM)
             for d in (-1.88, 2.22):
                 self.tube((x,top-1.67,z), (x,top-.49,d), .084, RIM, 8)
@@ -334,13 +372,13 @@ class Station(Scene):
         self.exit_sign(x,top-1.71,number)
 
 
-def build(footprints, y):
+def build(footprints, y, *, station=Station):
     """Return PD01 meshes and PG01 (x, z, halfX, halfZ, yaw°) obstacles.
 
     Supply world-space Shapely polygons by string feature ID and a scalar
     y(x,z) callback sampling the final walkable surface in metres.
     """
-    scene = Station(y)
+    scene = station(y)
     for key in BUS:
         scene.site(footprints[key], False)
         scene.bus(3 if key == BUS[-1] else 2)

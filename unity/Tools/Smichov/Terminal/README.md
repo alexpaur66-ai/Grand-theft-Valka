@@ -4,6 +4,8 @@
 
 ## What comes from the map
 
+The [historical photo comparison](CANOPY-TRIAL.md) explains the flat roofs, red supports and seven glass windbreaks. Inspect the [islands by day](../../../../docs/unity/Na-Knizeci-canopies.jpg) and [at blue hour](../../../../docs/unity/Na-Knizeci-night.jpg).
+
 - The street, service and path lines, tram alignment, stop points and six overhead footprints come from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via the archived Protomaps extract, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [terminal.py](../data/terminal.py) checks the source, reuses the original cut points and writes [terminal.json](../data/terminal.json). See [islands.py](islands.py) for the later [tram evidence](../../OverheadEvidence/README.md). Road access in the game differs from real traffic rules.
 - The roofs covering the bus platforms are vector features 35185151926195–197. Their footprints, elevated layer, stop points and paths support an open structure. Sixteen former building-wall segments are gone. The three metro stairheads use the other three overhead footprints. The E3 edge is tucked in by 48 cm to clear a post. The exit labels, railings, pavement widths, steps, posters, timetables, lamps and shelter finishes are interpretations. The metro has no underground level.
 - The two parked low-floor buses are original models. Their doors face the islands. Each sits on a fitted plane through the four tyre contacts. Neither carries passengers in gameplay. [Twenty-three people](../../Crowd/README.md) wait, walk and talk at the station. The [passing cars](../../Traffic/README.md) use the perimeter and south bend.
@@ -41,6 +43,7 @@ python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/lightmap.py
 python3 unity/Tools/Smichov/SouthGardens/evidence.py
 python3 unity/Tools/Smichov/Terminal/build.py --check
+python3 unity/Tools/Smichov/Terminal/check_canopy_trial.py
 python3 unity/Tools/Smichov/check_konvarce_grade.py
 python3 unity/Tools/Smichov/check_route_heights.py
 dotnet run -c Release --project unity/Checks/SideStreets
@@ -53,4 +56,4 @@ dotnet run -c Release --project unity/Checks/Crowd
 
 The street mask includes the trunk footprints. After a bake, refresh the garden evidence against the installed pack. The E3 gate limits a nearby hedge at station 76 m to a width of about 0.63 m. That hedge already stood 1.21 m above the grass before the two trees were added.
 
-The station pack has 40 batches and 95,419 triangles. The check compares the uncompressed PD01 payload, the collision table and each of the 154 obstacles against the installed PG01. The [driving and walking checks](../../../Checks/SideStreets/README.md) use the actual GT controller and wheel surfaces. The pictures use the game's geometry and HLSL in an external Vulkan renderer, with fixed lighting and matched poses. Vehicle motion, cockpit, HUD, player frame rate and Unity post-processing require a separate player check.
+The station pack has 40 batches and 94,627 triangles. The check compares the uncompressed PD01 payload, the collision table and each of the 154 obstacles against the installed PG01. The [driving and walking checks](../../../Checks/SideStreets/README.md) use the actual GT controller and wheel surfaces. The pictures use the game's geometry and HLSL in an external Vulkan renderer, with fixed lighting and matched poses. Vehicle motion, cockpit, HUD, player frame rate and Unity post-processing require a separate player check.

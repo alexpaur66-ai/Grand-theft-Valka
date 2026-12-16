@@ -1,6 +1,6 @@
-# Na Knížecí bus canopies: reference check and trial (tasks 92–94)
+# Na Knížecí bus canopies and windbreaks
 
-**Result.** Open photographs from 2014 and 2021 show flat, opaque bus canopies on red round columns. Each has a grey fascia band over a red edge beam and a dark soffit with tube lights. The installed canopies in [shelters.py](shelters.py) have a glazed roof that pitches to a central zinc gutter on blue-grey masts. [canopy_trial.py](canopy_trial.py) is a reversible trial of that correction. [check_canopy_trial.py](check_canopy_trial.py) compares it with the installed canopies. Nothing is baked or imported.
+Historical photos inform the native Na Knížecí bus canopies in [shelters.py](shelters.py). The three main island roofs now use flat opaque decks, grey fascia, red edge beams and red round masts. [canopy_trial.py](canopy_trial.py) retains the previous glazed bus roofs for the offline comparison in [check_canopy_trial.py](check_canopy_trial.py). Both use the same station layout, ground and waiting positions.
 
 ## Sources
 
@@ -22,52 +22,31 @@ Footprints remain © OpenStreetMap contributors, ODbL 1.0. On 16 December 2026 t
 
 ## Findings, dated
 
-- **Roof profile, 2014 and 2021.** Flat and opaque on every view. None shows glazing or a pitch to a central gutter. This is the strongest correction and the one in the trial.
-- **Support colours, 2014 and 2021.** Columns and the edge beam are red. The fascia above the beam is a light grey, apparently a stone-chip panel. The trial uses the existing `RED` and `ZINC` colours.
-- **Bay identifiers, 2014 and 2021.** Bays are marked on post-mounted stop flags with a square number plate, not on hanging panels. Adding flags would add obstacles, so the trial leaves them out. The installed hanging bay signs remain.
-- **Back walls, 2021.** Glazed panels in red frames on a concrete plinth with a timber ledge. The installed windbreaks are blue-grey. This is a possible next trial and is not changed here.
-- **Change between photos.** In 2021 one canopy stood behind construction fencing. A Commons photo from 6 April 2025 near the alighting stop does not show the canopies. **It is not known whether the canopies still stand today.** The only later evidence is that OSM still maps the three footprints.
-- **Not matched.** I did not assign each photograph to a specific OSM footprint. Clear height, fascia depth and column spacing were not measured. The trial keeps the installed 4.7 m top, mast positions and spacing.
+- **Roof profile and structure, 2014 and 2021.** The photographed main canopies have flat opaque decks, a grey fascia above a red edge beam, red round columns and dark soffits carrying strip lights. The ground dimensions, clear heights, exact finishes and material of the fascia remain estimates.
+- **Bay identifiers, 2014 and 2021.** The photos show bus stop flags with square numbered plates, including bay 3 and a separate small shelter at bay 5. This change retains the seven existing suspended signs and their reading clearance. It adds no posts or stops.
+- **Back walls, 2021.** The red frames, concrete plinths and timber ledges on seven glass windbreaks follow the 2021 views. Four panes fit into each frame. The fittings, bench and bag stay in their original positions.
+- **Coverage of the evidence.** The photographs establish the historical design across several views, with construction fencing in one 2021 view. The camera angles do not identify each of the three mapped roof polygons individually. The 2026 map still carries the three elevated footprints. Whether the historical canopies remain on site today is unverified.
 
-## What the trial changes
+## Native geometry and checks
 
-Only on the three bus canopies (`shelters.BUS`):
+The main island decks use the installed mast-height datum of the highest support base plus 4.70 m. The fascia rises 0.05 m above that datum. Its outer corners stay inside the mapped roofs, with a 0.05 m overhang around the original island rectangle. Each main island retains six, six or nine masts. The third island's annex, metro stairheads and thresholds, waiting positions, obstacle rows, all light geometry and fixtures retain their previous geometry. The red paint follows the historical design. Its exact colour and the band dimensions are illustrative.
 
-- Glazed pitched roof and rafters → opaque deck, dark soffit 0.34 m below the top, grey fascia (top −0.40 to +0.05 m) over a red beam (−0.56 to −0.40 m), with a 5 cm overhang inside the installed outline.
-- Mast shafts and cross beams: blue-grey → red.
-
-Unchanged: metro stairheads, furniture, benches, holdall, windbreaks, signs, bay lights, the third island's annex, all 63 obstacle boxes and every waiting position.
-
-To try it in a local build, call `canopy_trial.build` in place of `shelters.build` in `build.hub()`. Then follow the rebuild order in [README.md](README.md). The trial does not do this itself.
-
-## Check
+Run the in-memory comparison from the repository root:
 
 ```sh
 python3 unity/Tools/Smichov/Terminal/check_canopy_trial.py
 ```
 
-It builds the installed and trial canopies from the same footprints and walk surface used by `build.py`, then fails on any of these:
+It generates both roof types through the same native station layout. The check compares obstacle rows and untouched meshes exactly, measures plan coverage for each roof, and clips roof triangles against the baked pavement to find minimum overhead clearance. It clips the station geometry against each parked bus envelope and compares those heights with the actual posed roof mesh. Neither bus physically overlaps a canopy in plan. A conservative envelope allows an additional 1.55 m of clearance on each side.
 
-- an obstacle row differs, or a waiting position moves relative to the obstacles;
-- the batch set differs, or the trial costs more triangles;
-- the trial outline leaves the installed outline;
-- overhead clearance falls below 2.5 m where the trial is lower than the installed roof;
-- any trial vertex sits less than 0.25 m above a parked bus roof (3.32 m), including 1.55 m mirror allowance on each side;
-- a sight line that the installed canopies leave open is blocked: standing (1.6 m) and seated (1.2 m) eyes at the 14 waiting positions to both parked buses' front displays, and driver eyes (1.2 m) at the start of both approach lanes to the seven hanging bay signs.
+| Main island roof ID | Previous → flat plan coverage | Previous → flat lowest roof underside over pavement |
+| --- | ---: | ---: |
+| `35185151926195` | 175.444 → 173.770 m² | 4.276 → 4.067 m |
+| `35185151926196` | 184.356 → 182.689 m² | 4.235 → 4.027 m |
+| `35185151926197` | 294.655 → 292.079 m² | 4.129 → 3.920 m |
 
-Result on main 7efb3a4:
+All 14 waiting points remain covered. The first parked bus's envelope has no roof above it. The second keeps 1.101 m of clearance above the roof of the actual bus. Of 56 passenger sight lines, 14 were already blocked. Of 42 driver-to-sign rays from three lane starts at 1.20 m and 2.14 m eye heights, 12 were already blocked. The new canopy blocks no additional rays.
 
-| Measure | Installed | Trial |
-|---|---|---|
-| Station batches | 9 | 9 |
-| Triangles (station generator) | 19,652 | 18,062 |
-| Na Knížecí solid / glass triangles | 9,452 / 26 | 7,874 / 14 |
-| Obstacles | 63 | 63, identical |
-| Lowest structure more than 2 m above the walk | 2.078 m | 2.078 m |
-| Lowest trial roof part where it is lower than installed (449 of 686 points) | n/a | 4.021 m |
-| Plan area outside installed outline | n/a | 0 m² |
-| Clearance above the parked bus roofs | n/a | none over SMÍCHOV; 1.204 m over PŘESTÁVKA |
-| Passenger sight lines blocked (56) | 14 | 14, same rays |
-| Driver sight lines blocked (14) | 4 | 4, same rays |
+The seven windbreaks fit at least 4.98 mm inside their existing obstacles to the precision of the check. The plinths extend at least 58 mm below the paving, including on the downhill side. The dark infill panels have recessed joints. Their spacing, colours and the details of the timber ledges are estimates.
 
-The full pack would keep its 40 batch names. With the trial in place it would drop by 1,590 triangles from 95,419 to 93,829, because the station generator is part of that pack. This was computed, not baked. The trial output digest is stable across two builds. Lighting, the GT and crowd simulations and a Unity player check were not run.
+The station keeps nine batches and 63 obstacle rows. Including the new panels and windbreaks, its geometry drops from 19,652 to 18,860 triangles. The full pack falls from 95,419 to 94,627 triangles in 40 batches. See the [day](../../../../docs/unity/Na-Knizeci-canopies.jpg) and [evening](../../../../docs/unity/Na-Knizeci-night.jpg) comparisons. The images use the game geometry and shaders in offline Vulkan. The measurements cover roof panels and bus clearances. The roof minima in the table exclude lights, braces, suspended signs and furniture.

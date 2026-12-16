@@ -1,10 +1,7 @@
-"""Compare the canopy trial with the installed Na Knížecí canopies.
+"""Compare the native Na Knížecí bus canopies with the previous roofs.
 
-Both sides are generated from the same footprints and walk surface that
-build.py uses, so the result does not depend on a bake. The check fails if
-the trial adds an obstacle, moves a box, adds a batch, costs more triangles,
-lowers headroom, enters the space over a parked bus or blocks a sight line
-that the installed canopies leave open. Run from the repository root:
+Both sides use the same station layout, surfaces and baked ground. Run from
+the repository root without writing any assets:
 
     python3 unity/Tools/Smichov/Terminal/check_canopy_trial.py
 """
@@ -21,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fixtures import rectangle
 from surfaces import layer, polygon
 from tactile import ground
-from Terminal import canopy_trial, shelters
+from Terminal import shelters
+from Terminal.canopy_trial import PreviousStation
 from Terminal.build import Surface, parked
 
 # Waiting positions from unity/Tools/Crowd/routes.py (Na Knížecí section) and
@@ -30,14 +28,15 @@ WAITING = [(49.58, -390.44), (55.05, -386.07), (56.2, -385.56), (62.87, -379.83)
            (39.11, -377.41), (44.6, -373.06), (52.44, -366.85), (53.54, -366.25),
            (30.07, -365.94), (35.55, -361.59), (36.32, -360.52), (48.86, -351.01),
            (57.48, -344.17), (42.0078, -353.0768)]
-# The two parked buses in build.hub, as (lane start, lane end, stop).
+# The two parked buses from build.hub, as (lane start, lane end, stop).
 PARKED = [((82.93, -337.76), (10.94, -379.97), 39., 'b5272d', 'SMÍCHOV'),
           ((76.40, -373.76), (28.20, -411.10), 17., '405c73', 'PŘESTÁVKA')]
-EYE, SEATED, DRIVER = 1.60, 1.20, 1.20
-BUS_TOP, MIRROR = 3.32, 1.55
-MARGIN = .02
-# Headroom counts overhead structure only, above any seat, bin or windbreak rail.
-HEAD = 2.0
+APPROACHES = [(start, end) for start, end, *_ in PARKED] + [
+    ((77.93, -349.82), (15.31, -393.22))]
+EYE, SEATED = 1.60, 1.20
+# The parked check pads the actual obstacle box on both sides. Retain the
+# original conservative envelope as well as confirming physical separation.
+BUS_ENVELOPE_PAD = 1.55
 
 
 def triangles(meshes, names=None):
@@ -67,30 +66,142 @@ def hits(tris, origin, target):
     return bool((ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-4) & (t < 1 - 1e-4)).any())
 
 
-def lowest_above(tris, x, z, y0):
-    """Height above y0 of the lowest triangle directly over (x, z)."""
-    a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
-    v0, v1 = (b - a)[:, [0, 2]], (c - a)[:, [0, 2]]
-    v2 = np.array([x, z]) - a[:, [0, 2]]
-    den = v0[:, 0]*v1[:, 1] - v1[:, 0]*v0[:, 1]
-    ok = abs(den) > 1e-12
-    den = np.where(ok, den, 1)
-    u = (v2[:, 0]*v1[:, 1] - v1[:, 0]*v2[:, 1]) / den
-    v = (v0[:, 0]*v2[:, 1] - v2[:, 0]*v0[:, 1]) / den
-    inside = ok & (u >= 0) & (v >= 0) & (u + v <= 1)
-    y = a[:, 1] + u*(b - a)[:, 1] + v*(c - a)[:, 1]
-    y = y[inside & (y > y0 + HEAD)]
-    return float(y.min() - y0) if len(y) else math.inf
+def clipped_roof(tris, zones):
+    """Yield the horizontal clipping vertices and true mesh heights in each zone."""
+    plans = sh.polygons(tris[:, :, [0, 2]])
+    valid = np.flatnonzero(sh.area(plans) > 1e-8)
+    tree = sh.STRtree(zones)
+    owners, indices = tree.query(plans[valid], predicate='intersects')
+    for owner, index in zip(valid[owners], indices):
+        points = sh.get_coordinates(plans[owner].intersection(zones[index]))
+        if not len(points):
+            continue
+        a, b, c = tris[owner]
+        basis = np.array([(b - a)[[0, 2]], (c - a)[[0, 2]]]).T
+        u, v = np.linalg.solve(basis, (points - a[[0, 2]]).T)
+        yield index, points, a[1] + u*(b[1] - a[1]) + v*(c[1] - a[1])
+
+
+def coverage(tris):
+    plans = sh.polygons(tris[:, :, [0, 2]])
+    return sh.union_all(plans[sh.area(plans) > 1e-8])
+
+
+def roof_headroom(tris, walk):
+    minimum = math.inf
+    faces = walk.faces
+    bounds = sh.box(*coverage(tris).bounds)
+    indices = faces.tree.query(bounds)
+    for index, points, height in clipped_roof(tris, faces.faces[indices]):
+        face = indices[index]
+        a = faces.xyz[face, 0]
+        n = faces.normal[face]
+        ground_y = a[1] - (points - a[[0, 2]]) @ n[[0, 2]] / n[1]
+        minimum = min(minimum, float(np.min(height - ground_y)))
+    return minimum
+
+
+def island_geometry(station, site, bays, walk):
+    class Probe(station):
+        def roof(self, top, count, metro=False):
+            super().roof(top, count, metro=metro)
+            # The station starts with this roof before drawing the supports.
+            self.roof_faces = triangles(self.batches.values())
+
+        def annex(self, top):
+            sizes = {k: len(v['indices']) for k, v in self.batches.items()}
+            super().annex(top)
+            faces = []
+            for key, batch in self.batches.items():
+                indices = np.asarray(batch['indices'][sizes.get(key, 0):])
+                if indices.size:
+                    faces.append((batch['name'], np.asarray(batch['positions'])[indices],
+                                  np.asarray(batch['normals'])[indices],
+                                  np.asarray(batch['colors'])[indices]))
+            self.annex_mesh = faces
+
+    probe = Probe(walk)
+    probe.site(site, False)
+    probe.bus(bays)
+    return probe.roof_faces, getattr(probe, 'annex_mesh', [])
+
+
+def same_meshes(before, after):
+    return len(before) == len(after) and all(
+        a.keys() == b.keys() and all(np.array_equal(a[k], b[k]) for k in a)
+        for a, b in zip(before, after))
+
+
+def same_annex(before, after):
+    return len(before) == len(after) and all(
+        all(np.array_equal(a, b) for a, b in zip(old, new))
+        for old, new in zip(before, after))
 
 
 def digest(meshes, boxes):
     h = hashlib.sha256()
     for m in meshes:
-        h.update(m['name'].encode())
-        for k in ('positions', 'indices', 'colors'):
-            h.update(np.asarray(m[k], dtype='<f8' if k != 'indices' else '<i8').tobytes())
+        for key in sorted(m):
+            data = np.asarray(m[key])
+            h.update(f'{key} {data.shape} {data.dtype}'.encode())
+            h.update(data.tobytes())
     h.update(np.asarray(boxes, '<f8').tobytes())
     return h.hexdigest()[:16]
+
+
+def windbreaks(sites, walk):
+    """Compare every seat, case and bag, then clip each plinth against the pavement."""
+    margins, embedded = [], []
+    for key in shelters.BUS:
+        bays = 3 if key == shelters.BUS[-1] else 2
+        for bay in range(bays):
+            def sample(parent):
+                front, other = [], []
+
+                class Probe(parent):
+                    collecting = False
+
+                    def windbreak(self, *args):
+                        self.collecting = True
+                        super().windbreak(*args)
+                        self.collecting = False
+
+                    def face(self, points, color, mode='solid', label=None):
+                        destination = front if self.collecting else other
+                        destination.append((color, mode, label, tuple(self.point(*p) for p in points)))
+                        super().face(points, color, mode, label)
+
+                probe = Probe(walk)
+                probe.site(sites[key], False)
+                middle = (3*bay+1)*probe.length/(3*bays)
+                probe.furniture(middle, 1.56, occupied=bays == 3 and bay == 1)
+                return front, other, probe.boxes
+
+            _, reference, boxes = sample(PreviousStation)
+            panels, now, new_boxes = sample(shelters.Station)
+            if now != reference or boxes != new_boxes or not now:
+                raise ValueError(f'Furniture outside the windbreak changed on {key}')
+            if sum(mode == 'glass' for _, mode, _, _ in panels) != 4:
+                raise ValueError(f'Check the four panes on {key}')
+            wall = rectangle(*np.asarray(np.round(boxes[0],5), dtype=np.float32))
+            xyz = np.vstack([v[3] for v in panels]).astype(np.float32)
+            area = sh.MultiPoint(xyz[:, [0,2]]).convex_hull
+            if not wall.contains(area):
+                raise ValueError(f'Windbreak extends past its contact on {key}')
+            margins.append(area.distance(wall.boundary))
+            # First six quads form the concrete base. A sloping surface
+            # can expose an edge even if the centre is below ground.
+            bottom = sh.MultiPoint(xyz[:24, [0,2]]).convex_hull
+            hits = walk.faces.tree.query(bottom, predicate='intersects')
+            floors = sh.polygons(walk.faces.xyz[hits][:, :, [0,2]])
+            if not sh.union_all(floors).covers(bottom):
+                raise ValueError(f'Unsupported windbreak on {key}')
+            floor = walk.heights(sh.get_coordinates(sh.intersection(bottom, floors)))
+            embedded.append(float(floor.min()-xyz[:,1].min()))
+    if len(embedded) != 7 or min(embedded) < .01 or min(margins) < .004:
+        raise ValueError('Check windbreak grounding and contact margins')
+    return dict(count=len(embedded), contact_margin_mm=round(min(margins)*1000, 2),
+                min_depth_mm=round(min(embedded)*1000, 2))
 
 
 def main():
@@ -99,20 +210,27 @@ def main():
     groups, _ = ground({'station': sh.box(-35, -480, 190, -250)})
     walk, road = Surface(groups, 2), Surface(groups, 0)
 
-    base_meshes, base_boxes = shelters.build(sites, walk)
-    trial_meshes, trial_boxes = canopy_trial.build(sites, walk)
-    again = canopy_trial.build(sites, walk)
-    report = {}
+    base_meshes, base_boxes = shelters.build(sites, walk, station=PreviousStation)
+    current_meshes, current_boxes = shelters.build(sites, walk)
+    again = shelters.build(sites, walk)
+    report = {'windbreaks': windbreaks(sites, walk)}
     errors = []
 
     def need(ok, message):
         if not ok:
             errors.append(message)
 
+    # A horizontal obstruction can cover a whole zone while all three of
+    # its vertices sit outside it. Check the original clipping blind spot.
+    probe = np.array([[(0., 1.9, 0.), (4., 1.9, 0.), (0., 1.9, 4.)]])
+    hits_probe = list(clipped_roof(probe, [sh.box(1, 1, 1.25, 1.25)]))
+    need(len(hits_probe) == 1 and np.allclose(hits_probe[0][2], 1.9),
+         'Triangle clipping missed an obstruction that spans the test zone')
+
     # Positions and obstacles: identical rows, nothing added.
-    need(np.array_equal(np.round(base_boxes, 6), np.round(trial_boxes, 6)), 'Obstacle rows differ')
-    report['obstacles'] = len(trial_boxes)
-    boxes = [rectangle(*b) for b in trial_boxes]
+    need(np.array_equal(base_boxes, current_boxes), 'Obstacle rows differ')
+    report['obstacles'] = len(current_boxes)
+    boxes = [rectangle(*b) for b in current_boxes]
     inside = [sum(p.contains(sh.Point(w)) for p in boxes) for w in WAITING]
     # Standing passengers stand clear. The seated one sits inside the bench box.
     need(inside[:-1] == [0]*(len(WAITING)-1) and inside[-1] == 1,
@@ -120,73 +238,77 @@ def main():
     report['waiting_positions'] = len(WAITING)
 
     # Determinism.
-    d1, d2 = digest(trial_meshes, trial_boxes), digest(*again)
-    need(d1 == d2, 'Trial is not deterministic')
+    d1, d2 = digest(current_meshes, current_boxes), digest(*again)
+    need(d1 == d2, 'Current station is not deterministic')
     report['digest'] = d1
 
     # Triangle cost and batches.
     count = lambda ms: {m['name']: len(m['indices']) // 3 for m in ms}
-    cb, ct = count(base_meshes), count(trial_meshes)
+    cb, ct = count(base_meshes), count(current_meshes)
     need(set(cb) == set(ct), 'Batch names differ')
     report['batches'] = len(ct)
-    report['triangles_installed'] = sum(cb.values())
-    report['triangles_trial'] = sum(ct.values())
+    report['triangles_previous'] = sum(cb.values())
+    report['triangles_current'] = sum(ct.values())
     report['triangles_by_batch'] = {k: [cb[k], ct[k]] for k in sorted(cb)}
-    need(sum(ct.values()) <= sum(cb.values()), 'Trial costs more triangles')
+    need(sum(ct.values()) <= sum(cb.values()), 'Current station costs more triangles')
 
     # Station geometry only (both packs also hold the unchanged stairheads).
     names = ('Na Knížecí canopies', 'Terminal edge Furniture bay lights')
-    tb, tt = triangles(base_meshes, names), triangles(trial_meshes, names)
+    tb, tt = triangles(base_meshes, names), triangles(current_meshes, names)
 
-    # Plan extent: the trial must stay inside the installed outline.
-    def outline(t):
-        return sh.MultiPoint(t.reshape(-1, 3)[:, [0, 2]]).convex_hull
-    extra = outline(tt).difference(outline(tb).buffer(MARGIN)).area
-    report['plan_area_outside_installed_m2'] = round(extra, 4)
-    need(extra == 0, 'Trial canopy extends beyond the installed outline')
+    # Stairheads include the existing metro thresholds. Every overhead lens
+    # and lamp socket keeps the same material, transforms and attributes.
+    unchanged = []
+    for name in ('Anděl canopies', 'Na Knížecí canopies unlit', 'Na Knížecí canopies labels',
+                 'Terminal edge Furniture bay lights'):
+        before = [m for m in base_meshes if m['name'].startswith(name)]
+        after = [m for m in current_meshes if m['name'].startswith(name)]
+        unchanged.append(bool(before) and same_meshes(before, after))
+        need(unchanged[-1], f'Changed geometry in {name}')
+    report['metros_and_lights_identical'] = all(unchanged)
 
-    # Headroom over every waiting position and a 1 m grid on each bus island.
-    def headroom(t):
-        values = []
-        points = list(WAITING)
-        for key in shelters.BUS:
-            poly = sites[key].buffer(-.3)
-            x0, z0, x1, z1 = poly.bounds
-            for x in np.arange(math.floor(x0), x1, 1.):
-                for z in np.arange(math.floor(z0), z1, 1.):
-                    if poly.contains(sh.Point(x, z)):
-                        points.append((x, z))
-        for x, z in points:
-            values.append(lowest_above(t, x, z, walk(x, z)))
-        return np.array(values), len(points)
-    hb, n = headroom(tb)
-    ht, _ = headroom(tt)
-    report['headroom_points'] = n
-    report['headroom_min_installed_m'] = round(float(hb[np.isfinite(hb)].min()), 3)
-    report['headroom_min_trial_m'] = round(float(ht[np.isfinite(ht)].min()), 3)
-    worse = (ht < hb - 1e-6)
-    report['headroom_points_lower'] = int(worse.sum())
-    report['headroom_lowest_new_m'] = round(float(ht[worse].min()), 3) if worse.any() else None
-    need(not worse.any() or ht[worse].min() >= 2.5, 'Trial lowers headroom below 2.5 m')
+    # Compare each physical roof, not the global convex hull of all canopies.
+    base_roofs, current_roofs, islands = [], [], []
+    for key in shelters.BUS:
+        bays = 3 if key == shelters.BUS[-1] else 2
+        old, old_annex = island_geometry(PreviousStation, sites[key], bays, walk)
+        new, new_annex = island_geometry(shelters.Station, sites[key], bays, walk)
+        before, after = coverage(old), coverage(new)
+        base_roofs.append(before)
+        current_roofs.append(after)
+        need(same_annex(old_annex, new_annex), f'Changed annex geometry on {key}')
+        outside = after.difference(sites[key]).area
+        need(outside < 1e-5, f'Roof leaves the mapped footprint {key}')
+        headroom = roof_headroom(new, walk)
+        need(math.isfinite(headroom) and headroom >= 2.5, f'Invalid roof headroom at {key}')
+        islands.append(dict(roof_id=key, coverage_m2=[round(before.area, 3), round(after.area, 3)],
+                            roof_headroom_m=[round(roof_headroom(old, walk), 3), round(headroom, 3)],
+                            outside_m2=round(outside, 4)))
+    report['islands'] = islands
+    before_cover, after_cover = sh.union_all(base_roofs), sh.union_all(current_roofs)
+    for point in map(sh.Point, WAITING):
+        need(before_cover.covers(point) and after_cover.covers(point), f'Uncovered waiting spot {point.wkt}')
 
-    # Bus clearance: nothing below roof height + 0.25 m over a parked bus,
-    # including the mirror allowance on both sides.
+    # Clip the actual scene triangles against the full parked bus envelope.
+    # A roof panel can pass over the box with none of its vertices inside.
     clear = []
     for start, end, stop, paint, panel in PARKED:
         lane, = [f for f in data['yard'] if tuple(f['xz'][0]) == start and tuple(f['xz'][-1]) == end]
-        _, box = parked(lane, stop, road, paint, panel)
-        x, z, hw, hl, yaw = box
-        zone = rectangle(x, z, hw + MIRROR, hl, yaw)
-        y = road(x, z)
-        v = tt.reshape(-1, 3)
-        inside = sh.contains_xy(zone, v[:, 0], v[:, 2])
-        low = (v[inside, 1] - y).min() if inside.any() else math.inf
-        clear.append(round(float(low - BUS_TOP), 3) if np.isfinite(low) else None)
-        need(not inside.any() or low > BUS_TOP + .25, 'Trial enters the space over a parked bus')
+        meshes, (x, z, hw, hl, yaw) = parked(lane, stop, road, paint, panel)
+        body = [m for m in meshes if m['name'] != 'Bus contact']
+        bus_top = max(float(np.max(np.asarray(m['positions'])[:, 1])) for m in body)
+        need(not coverage(tt).intersects(coverage(triangles(body))), 'Canopy touches physical bus in plan')
+        zone = rectangle(x, z, hw + BUS_ENVELOPE_PAD, hl, yaw)
+        pair = []
+        for scene in (tb, tt):
+            low = min((float(y.min()) for _, _, y in clipped_roof(scene, [zone])), default=math.inf)
+            pair.append(round(low - bus_top, 3) if np.isfinite(low) else None)
+            need(low > bus_top + .25, 'Roof encroaches within 0.25 m of the parked bus')
+        clear.append(pair)
     report['bus_clearance_over_roof_m'] = clear
 
     # Sight lines. Standing and seated passengers to each parked bus's front
-    # display, and drivers on both approach lanes to every hanging bay sign.
+    # display, and drivers on each of three approach lanes to all seven bay signs.
     rays = []
     fronts = []
     for start, end, stop, paint, panel in PARKED:
@@ -200,20 +322,21 @@ def main():
             for f in fronts:
                 rays.append(('passenger', eye, f))
     signs = _bay_signs(sites, walk)
-    for start, end, stop, paint, panel in PARKED:
-        eye = (start[0], road(*start) + DRIVER, start[1])
-        for s in signs:
-            # Stop just short of the sign so its own box does not count.
-            s = np.asarray(s) - .25 * (np.asarray(s) - eye) / np.linalg.norm(np.asarray(s) - eye)
-            rays.append(('driver', eye, s))
+    for start, _ in APPROACHES:
+        for sight_height in (1.20, 2.14):
+            eye = (start[0], road(*start) + sight_height, start[1])
+            for s in signs:
+                # Stop just short of the sign so its own box does not count.
+                s = np.asarray(s) - .25 * (np.asarray(s) - eye) / np.linalg.norm(np.asarray(s) - eye)
+                rays.append(('driver', eye, s))
     blocked = {'passenger': [0, 0, 0], 'driver': [0, 0, 0]}
     for kind, a, b in rays:
         before, after = hits(tb, a, b), hits(tt, a, b)
         blocked[kind][0] += 1
         blocked[kind][1] += before
         blocked[kind][2] += after
-        need(not after or before, f'Trial blocks a {kind} sight line {np.round(a, 2)} -> {np.round(b, 2)}')
-    report['sight_lines'] = {k: dict(rays=v[0], blocked_installed=v[1], blocked_trial=v[2])
+        need(not after or before, f'Current station blocks a {kind} sight line {np.round(a, 2)} -> {np.round(b, 2)}')
+    report['sight_lines'] = {k: dict(rays=v[0], blocked_previous=v[1], blocked_current=v[2])
                              for k, v in blocked.items()}
 
     print(json.dumps(report, indent=1, ensure_ascii=False))
