@@ -1,0 +1,78 @@
+# Prague Drive · Smíchov
+
+Start the orange 1974 Vltava GT at Anděl and drive west along Plzeňská. Turn onto Radlická, pass Křížová and climb Na Konvářce to Pod Děvínem. The gold line on the map is a suggestion. You can steer onto the pavement, visit side streets, turn around or start on the hill. At the outer boundary the car returns to the route.
+
+**Unity 6.3 LTS trial** · Windows x64 Mono · [Windows handoff](../docs/WINDOWS.md) · [Route and grade](../docs/maps/Smichov-drive.pdf) · [Open work](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
+
+This checkout contains the project source and baked resources. A licensed Unity import, Play mode and the first Windows player test are still pending. The browser game at the repository root has a separate map and controls.
+
+## Open the project
+
+Open this `unity` directory with **6000.3.30f1**. Let Package Manager resolve **URP 17.3.0**. Select **Prague Drive → Open Street**, then **Prague Drive → Check Project**. Press Play. The empty scene creates the district at runtime from [PragueGame.cs](Assets/PragueDrive/Runtime/PragueGame.cs). The street needs no map server or Python installation to play.
+
+To build, choose a desktop platform under **File → Build Profiles** and then **Prague Drive → Build Desktop**. For Windows, distribute the whole `Builds/Windows` directory together, including the data folder, libraries and notices. [Editor checks and batch commands](Tools/Editor/README.md) include the compile-only test for machines where the editor cannot run.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Enter | Start or resume |
+| W, S or up, down | Accelerate, brake and hold to reverse |
+| A, D or left, right | Steer |
+| Space | Handbrake |
+| C, hold B | Cycle chase, high chase and bonnet views, or look back |
+| Drag with the left mouse button, scroll | Orbit, zoom |
+| Q, E, H | Left or right indicator, hazards |
+| G, L | Horn, headlamps |
+| F, Tab, V | Toggle cinematic effects, instruments or sound |
+| M, P or Esc | Pause with the map, controls, sound and exit |
+| 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
+| X, R | Recover to the route or restart at Anděl |
+
+## First drive checklist
+
+1. Check the tram and the shopfront across from the GT. Wait for the map, start driving and try each view. Watch for missing materials, enlarged UI or a camera blocked by the car.
+2. Drive one side of the GT onto the pavement at low speed. The suspension should tilt and settle. Reverse onto the street. A pole or building should stop the car.
+3. Follow the route uphill and back. Pay particular attention to tram clearance, the first turn, the climb, garage entrances, the Kroupova bend and the turnaround. Try the six starts and recover from a side road.
+4. Listen for cobblestones, gear changes, a passing tram and the horn. Open the map, confirm the sound and motion pause, resume, then try muting. Check the sound after a focus change.
+5. Compare the opening and driving views to the art references. Record GPU, resolution, measured frame times and Console errors for each problem. Keep local logs and machine identifiers out of GitHub.
+
+## What the pictures show
+
+The left column shows the earlier art. The right column uses the updated street, vehicle finishes, residents, tram, foliage, façades and lighting. The views are Anděl from the front, Anděl from chase, Na Konvářce and Pod Děvínem.
+
+![Matched earlier and updated views, four pairs from the same camera positions](../docs/unity/Smichov-comparison.jpg)
+
+These are offscreen Vulkan renders of the game’s geometry and HLSL. A separate test harness supplies camera poses, shadows and light data. Unity import, post-processing, gameplay UI and performance are outside that test. The [reflection captures](Tools/Editor/Reflections.md) represent static surroundings. Moving vehicles and people do not appear in the reflections.
+
+## What is mapped
+
+The [street line](Tools/Smichov/data/SOURCES.md) is 3,199 m long and the [estimated rise](Tools/Smichov/data/ELEVATION.md) is about 88 m. The [road layer](Tools/Smichov/data/ROADS.md) and [633 building outlines](Tools/Smichov/data/SURROUNDINGS.md) anchor the district. The first 95 m at Anděl are pedestrian space in the source. The game allows driving there and in either direction on the hill. A few road crossings and tunnels are simplified. Do not use the map for navigation.
+
+The [survey](Tools/Survey/NOTES.md) distinguishes confirmed roof geometry from estimated appearance. Facades, shop signs, people, trees, furniture placement, parked vehicles, lane widths and local curb heights include artistic choices. The 1,265 m tram service follows mapped track. The schedule and line number are fictional. Pedestrians use local paths. When the GT teleports into a crowd or leaves no escape, a pedestrian can disappear until there is room.
+
+The route, mapped content and derived databases are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [Notices](Notices/CREDITS.txt) for all data sources and fonts.
+
+## Working on the game
+
+| Area | Starting point |
+| --- | --- |
+| Car handling, tyre contact and body motion | [Simulation](Assets/PragueDrive/Simulation), [district queries](Assets/PragueDrive/Geography) |
+| Game loop, camera, dashboard and audio | [Runtime](Assets/PragueDrive/Runtime), [sound synthesis](Assets/PragueDrive/Sound) |
+| Road geometry, inlays, signs and collision boxes | [Street tools](Tools/Smichov/README.md) |
+| Landmarks, skyline and neighbourhood | [Architecture](Tools/Architecture/README.md), [houses](Tools/Smichov/Houses.md) |
+| Residents, tram and parked cars | [Crowd](Tools/Crowd/README.md), [tram](Tools/Tram/README.md), [fleet](Tools/Fleet/README.md) |
+| Shader inputs and reflections | [Material guide](Tools/Editor/Reflections.md) |
+
+Run these checks from the repository root with Python 3.12 and .NET 8. Each C# check is a self-contained console program. The automated checks exercise the data and simulation. Run the checklist above to cover Unity itself.
+
+```sh
+python3 unity/Tools/metadata.py
+python3 unity/Tools/Smichov/survey.py --require-data
+python3 unity/Tools/Smichov/check_survey.py
+for suite in Packs Driving Route Tram Crowd Sound; do
+  dotnet run -c Release --project "unity/Checks/$suite" || exit 1
+done
+```
+
+For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.

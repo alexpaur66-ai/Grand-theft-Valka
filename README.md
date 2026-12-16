@@ -1,5 +1,15 @@
 # Grand Theft Valka · Prague Drive
 
+## Unity 6 · Smíchov free drive
+
+The desktop project follows a **3.2 km drive from Anděl to Pod Děvínem** in Prague 5. Take the 1974 GT uphill, climb a curb, explore a side road or switch to one of six starting points. The road geometry, hills and buildings use local map data. Much of the visible architecture is an interpretation.
+
+**[Unity project and controls](unity/README.md)** · [Windows setup handoff](docs/WINDOWS.md) · [Route map](docs/maps/Smichov-drive.pdf) · [Team coordination](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
+
+The project targets Unity 6000.3.30f1 with URP 17.3.0. It still needs an activated editor for the first native playtest and Windows build. The [before and after views](docs/unity/Smichov-comparison.jpg) use an external renderer with the project’s assets, camera poses and shaders.
+
+## Browser game · Malá Strana
+
 **Desktop edition 1.0.1** &nbsp; · &nbsp; [Driver’s guide](docs/Drivers-Guide.pdf) &nbsp; · &nbsp; [Current plan](docs/PLAN.md) &nbsp; · &nbsp; [Contribute](CONTRIBUTING.md) &nbsp; · &nbsp; [Making the film and album](scripts/reel/README.md)
 
 ![A saffron Vltava GT outside the confectioner's on a wet Prague street](docs/illustrations/street.jpg)
