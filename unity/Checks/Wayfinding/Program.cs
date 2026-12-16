@@ -195,6 +195,7 @@ static class Check
         }
         Spur(ostrovskeho, west, 34);
         Spur(ostrovskeho, terminal, 583);
+        Spur(ostrovskeho, new(-59.35f, -418.78f), 641); // raised gate of Ženské domovy
         Spur(konvarce, south, 188);
         // Keep the original uphill turn clear too. An extra short segment before
         // the junction delayed the pursuit driver's steering until the curb.
@@ -248,6 +249,7 @@ static class Check
             new(-120.44f, -451.23f), new(-197.93f, -55.97f), // parallel roads
             new(-236.21f, -1863.63f), new(-138.1f, -1934.22f), // parked cars
             new(-83.18f, -7.9f), // corner of the sidewalk on Plzeňská
+            new(-61.64f, -403.19f), // inside the parking court, beyond the gate
             new(24.5f, -421.8f), new(15.31f, -393.22f), // private fork and terminal service lane
             new(25.127f, -405.929f), new(47.8f, -2152.68f), // metro entrance and recovery zone
             new(-102, -496.51f), new(300, 150), new(-800, -100),

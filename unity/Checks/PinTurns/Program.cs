@@ -135,6 +135,15 @@ static class Check
         Route((135.73f, -308.26f), (-82.955695f, -342.868696f));
         Hidden("Merge onto Ostrovského", PinTurns.Next(line, InitialHeading()));
 
+        Route((-41.32f, -426.8f), (-59.35f, -418.78f));
+        Hint("Right into Ženské domovy parking", PinTurns.Next(line, InitialHeading()), "RIGHT", 16.8f, .1f);
+
+        var south = (26.29f, -2080.08f);
+        Route(At(2457), south);
+        Hint("Pod Děvínem into Na Konvářce south", PinTurns.Next(line, InitialHeading()), "RIGHT", 29.8f, .1f);
+        Route(At(2397), south);
+        Hidden("Continue south on Na Konvářce", PinTurns.Next(line, InitialHeading()));
+
         Route((-299, -1825), (-211, -1725));
         Hint("Kroupova into K Závěrce", PinTurns.Next(line, InitialHeading()), "RIGHT", 73, .5f);
         Route((-211, -1725), (-299, -1825));

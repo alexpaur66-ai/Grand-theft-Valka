@@ -128,7 +128,10 @@ namespace PragueDrive
                     new(135.73f, -308.26f), NadrazniFork, new(179.52f, -385.05f),
                     new(145.72f, -393.86f), new(126.14f, -397.88f), new(42.6f, -416.27f),
                     new(36.65f, -416.84f), new(33, -416.46f), new(21.94f, -413.41f),
-                    new(-12.13f, -420.29f)),
+                    // Continue west on Za Ženskými domovy and turn into the service drive
+                    // (way 30625498). Stop at the raised gate, before the parking aisle.
+                    new(-12.13f, -420.29f), new(-26.72f, -424.31f), new(-41.32f, -426.8f),
+                    new(-57.71f, -430.31f), new(-59.35f, -418.78f)),
                 // West arm of Ostrovského includes the street search pin.
                 new Road(Ostrovskeho, 0, At(map, Ostrovskeho), new(-189.37f, -362.84f)),
                 // Na Konvářce continues south beyond Pod Děvínem. Stop short of the recovery zone.

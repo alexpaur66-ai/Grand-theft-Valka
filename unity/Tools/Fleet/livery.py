@@ -142,7 +142,7 @@ def plate(i):
 
 
 def atlas(count):
-    if count > 64:
+    if count > 128:
         raise ValueError("No free plate cells")
     output = Image.new('RGB', (SIZE, SIZE), '#16191f')
     cells = {}
@@ -163,6 +163,9 @@ def atlas(count):
         put(f'grille{i}' if i < 2 else f'sign{i-2}', x, 776,
             grille(i) if i < 2 else sign(i-2))
     for i in range(count):
-        put(f'plate{i}', 256*(i%8)+10, 1536+(i//8)*64+7, plate(i))
+        # Preserve the first 64 UV cells. The spare band above them starts
+        # below the accessory tiles and fits another eight rows.
+        y = 1536 + (i // 8) * 64 if i < 64 else 1024 + ((i - 64) // 8) * 64
+        put(f'plate{i}', 256*(i%8)+10, y+7, plate(i))
     output.save(RESOURCE/'Coachwork.png', compress_level=9)
     return cells

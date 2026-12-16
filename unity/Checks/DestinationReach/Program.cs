@@ -207,7 +207,8 @@ static class Program
                                    File.ReadAllText(Data("Places.txt"), Encoding.UTF8));
         int starts = map.Starts.Count;
         if (starts != 6) Fail($"expected six starts, found {starts}");
-        if (destinations.Count(d => d.Kind == "Road arrival") != 2) Fail("expected two landmark road arrivals");
+        if (destinations.Count != 63) Fail($"expected 63 directory rows, found {destinations.Count}");
+        if (destinations.Count(d => d.Kind == "Road arrival") != 4) Fail("expected four road arrivals");
 
         Console.WriteLine($"{destinations.Count} directory rows × {starts} starts");
         Console.WriteLine("| Destination | Kind | Point x, z | Gold gap m | Ground | Exact pin | Routed starts | Route m (min–max) | Pin→line m | 15 m snap | Snap routes | Surface share ±0.915 m | Wall crossings | Worst rise m |");
@@ -231,10 +232,10 @@ static class Program
             if (d.Kind == "Road arrival")
             {
                 if (o.ExactRouted != starts || o.Arrived != starts)
-                    Fail($"{d.Name}: landmark must route and arrive from all starts at the exact pin");
+                    Fail($"{d.Name}: road arrival must route and arrive from all starts at the exact pin");
                 if ((kind != DriveSurfaceKind.Asphalt && kind != DriveSurfaceKind.Cobble) ||
                     walls.Fraction(d.X, d.Z, d.X, d.Z) != 1)
-                    Fail($"{d.Name}: landmark pin must sit on clear road surface");
+                    Fail($"{d.Name}: road arrival must sit on clear road surface");
             }
             string routedStarts = o.AtStart > 0 ? $"{o.ExactRouted}/{starts} + {o.AtStart} at start" : $"{o.ExactRouted}/{starts}";
             Console.WriteLine($"| {d.Name} | {d.Kind} | {d.X:F1}, {d.Z:F1} | {gold:F1} | {kind} | {status} | {routedStarts} | {range} | {toLine} | {snap} | {o.SnapRouted}/{starts} | {share} | {wallHits} | {rise} |");

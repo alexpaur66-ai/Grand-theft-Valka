@@ -54,7 +54,8 @@ static class SideStreets
             new(45.69f, -2133.14f), new(46, -2136));
 
         PavementConnections(ground);
-        TerminalWalk(ground);
+        SouthCourt.Run(ground, shower);
+        RoadArrivalWalks(ground);
         OncomingEstate(ground);
 
         foreach (int hz in new[] { 12, 15, 30, 60, 120, 240 }) Curb(hz);
@@ -183,7 +184,7 @@ static class SideStreets
         Console.WriteLine("PASS  Na Konvářce pavement reaches the villa paths and garage apron");
     }
 
-    static void TerminalWalk(DistrictGround ground)
+    static void RoadArrivalWalks(DistrictGround ground)
     {
         // Leave the GT on the service lane, then walk along the middle island
         // beneath the shelter, following the mapped sidewalk toward its NE end.
@@ -244,6 +245,21 @@ static class SideStreets
             if (Distance(new(walk.X, walk.Z), new(-76.58f, -373.87f)) > .7f)
                 throw new Exception("Missed main entrance of Ženské domovy");
             Console.WriteLine($"PASS  Ostrovského to Ženské domovy, {walk.Distance:F1} m on foot");
+        }
+
+        // At the southern bend, take the pavement on the driver's side and return.
+        foreach (float side in new[] { 1f, -1f })
+        {
+            LeaveGT(26.29f, -2080.08f, side > 0 ? 154 : -26, crossBehind: false);
+            var door = new Vector2(walk.X, walk.Z);
+            var curb = Position + side * new Vector2(3.55f, 1.8f);
+            WalkTo(curb, false);
+            WalkTo(Position + new Vector2(5, -11.57f) + side * new Vector2(3.70f, 1.60f), true);
+            WalkTo(curb, true);
+            WalkTo(door, false);
+            float distance = walk.Distance;
+            if (!walk.TryEnter()) throw new Exception("Cannot return to GT at Na Konvářce south");
+            Console.WriteLine($"PASS  Na Konvářce south, {distance:F1} m on foot and back in the GT");
         }
     }
 

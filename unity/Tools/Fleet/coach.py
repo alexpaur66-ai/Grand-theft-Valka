@@ -540,7 +540,7 @@ def build(sites, cells):
     # The player can only see a few neighbourhoods from any given spot.
     bins = defaultdict(lambda: defaultdict(Mesh))
     for serial,bay in enumerate(sites):
-        car = Coach(bay, serial, cells, bins[int(bay.station//210)])
+        car = Coach(bay, serial, cells, bins[bay.section])
         car.shell()
         car.wheels()
         car.shadow()

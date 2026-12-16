@@ -291,8 +291,12 @@ def place(road, base, clear):
                             if 'Radlická' in m['name'] and m['mode'] == 'unlit'])
     delta = panel[:, [0, 2]] - [x, z]
     local = np.column_stack([delta @ right, panel[:, 1]-y, delta @ forward])
-    screen = local[np.linalg.norm(local - [-.156, 1.212, .710], axis=1) < .07]
-    assert len(screen) == 4 and np.allclose(screen.mean(0), [-.156, 1.212, .710], atol=.001)
+    # Check all four corners of the 100 × 67 mm display in the customer's
+    # frame. The lit strokes on the display also have vertices in this area.
+    for dx in (-.050, .050):
+        for dy in (-.0335, .0335):
+            corner = [-.156+dx, 1.212+dy, .710]
+            assert np.count_nonzero(np.all(np.abs(local - corner) < .001, axis=1)) == 1, corner
     rows.append([6, 5, 1, 1, 0, 0, x, z, x, z, heading, .16])
     return rows
 

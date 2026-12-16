@@ -25,8 +25,10 @@ from geometry import HERE, RES, samples, table
 # and 74 garden edges protect the new structures in both neighbourhoods.
 # The Radlická service apron gains 63.23 m² of pavement. Four machines,
 # the missing lamp and three bus station trees have matching contacts.
-PLAN_SHA = '012d57a359d878867314dff741ad447876833a317e29b5eeec575f9f2bc25ecb'
-WALLS_SHA = '84705435eedeba4717eef5db56a6f34017c510c0d63a0fa5f1a0368042ec9926'
+# At the south gate, share the apron vertices with both kerbs. The new
+# asphalt adds about 529 m² and six parked cars are the only new boxes.
+PLAN_SHA = 'dde576a0f10c9de6d41d5da57617012f0510aadd7f7f99ab25e07abf8469275f'
+WALLS_SHA = '85ef00bf916088185105b08ac5d90076af4858e1849d928265b8e766cb83e269'
 
 
 def rms(values):

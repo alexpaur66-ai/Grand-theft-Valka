@@ -6,7 +6,7 @@ The check compiles the shipped `DistrictDirectory`, `StreetSearch`, `DrivePin`, 
 
 ## What it does
 
-1. **Collects every directory row** a player can select. The 14 initial suggestions and 47 full street names yield 61 distinct rows. Kesnerka and Křížová each occur as both a stop and a street.
+1. **Collects every directory row** a player can select. The 16 initial suggestions and 47 full street names yield 63 distinct rows. Kesnerka and Křížová each occur as both a stop and a street.
 2. **From each of the six starts**, selects the row the way `DrivePanel.Select` does (`Pin.Set(x, z, name, snap: false)`), then `Pin.Update` with the car at the start.
 3. **Routed trips** must have a finite polyline, start within 2.5 m of the car, end within 2.5 m of the pin, and show metres equal to the polyline length. The car is then moved along the shown line in 1 m steps. Guidance must stay on until it reports arrival. The worst rise in shown metres between steps is recorded.
 4. **Unrouted trips** and the same pin **on foot** must show the straight-line distance with no trace.
@@ -17,17 +17,17 @@ The check compiles the shipped `DistrictDirectory`, `StreetSearch`, `DrivePin`, 
 
 ## Results with the revised street pins
 
-Across 366 searches, every traced route reached its destination. The checker reported zero invariant failures.
+Across 378 searches, every traced route reached its destination. The checker reported zero invariant failures.
 
 | Result | Directory entries | What the player sees |
 | --- | ---: | --- |
-| Road route | 25 | Follow the mint line, or see arrival if already there. |
+| Road route | 27 | Follow the mint line, or see arrival if already there. |
 | Nearby road | 4 | Keep the exact point or choose **Pin nearby road** to switch to the closest supported road. |
 | Direct only | 32 | The map shows the pin and straight-line distance. |
 
 Driving searches for Plzeňská, Radlická and Stroupežnického now choose a point on the connected part of the same street. The previous Radlická result sat 110 m from the highlighted drive. Its original location remains available when walking. U Starého židovského hřbitova uses the western extension added in #77.
 
-The new road arrivals for Ženské domovy and Na Knížecí give a driving route from every start. Both mark a place to leave the GT. The [SideStreets walks](../SideStreets/README.md) continue from the pins to the courtyard door and the bus stop. Ostrovského and Za Ženskými domovy also have road routes from all six starts.
+The road arrivals for Ženské domovy, Na Knížecí and Na Konvářce south give a driving route from every start. The [SideStreets walks](../SideStreets/README.md) continue to the courtyard door, the bus stop and both pavements around the southern bend. The separate Ženské domovy parking pin routes to the raised gate on the south side from all six starts. Ostrovského and Za Ženskými domovy also have road routes from all six starts.
 
 The four nearby destinations are the Anděl and Křížová stops and the Bozděchova and Kutvirtova streets. The supported road is 2.9 to 12.4 m from each pin. The button shows the rounded distance from the exact marker to that road. A snapped destination can be on another street. Selecting the search result again restores the exact position.
 
@@ -51,6 +51,8 @@ Coordinates use game metres, with east along positive X and north along positive
 | Pod Děvínem / K Závěrce | Route end | -163.8, -1567.5 | 0.0 | Asphalt | routed | 6/6 | 17–3158 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Na Knížecí | Road arrival | 23.0, -413.7 | 150.9 | Asphalt | routed | 6/6 | 752–3162 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Ženské domovy | Road arrival | -83.0, -342.9 | 72.6 | Asphalt | routed | 6/6 | 279–2689 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Na Konvářce south | Road arrival | 26.3, -2080.1 | 127.6 | Asphalt | routed | 6/6 | 207–2515 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Ženské domovy parking | Road arrival | -59.3, -418.8 | 71.1 | Asphalt | routed | 6/6 | 846–3257 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Bieblova | Street | -127.8, -669.1 | 71.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Bozděchova | Street | -41.2, -201.2 | 139.1 | Asphalt | direct; snap routes | 0/6 | – | – | 10.9 m | 6/6 | – | – | – |
 | Dobříšská | Street | 191.8, -1392.4 | 44.9 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |

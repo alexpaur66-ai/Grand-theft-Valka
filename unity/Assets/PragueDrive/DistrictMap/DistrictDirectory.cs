@@ -52,11 +52,15 @@ namespace PragueDrive
             var hill = map.Starts[4];
             points.Insert(1, Point("Dívčí hrady", "Hill start", hill.X, hill.Z));
 
-            // Road arrivals projected from mapped entrances (OpenStreetMap contributors, ODbL 1.0).
+            // Road arrivals from mapped entrances and streets (OpenStreetMap contributors, ODbL 1.0).
             // Na Knížecí: terminal.json metro entrance 17592571411495, onto Za Ženskými domovy.
             points.Add(Point("Na Knížecí", "Road arrival", 22.984543f, -413.69806f));
             // Ženské domovy: main entrance node 3808331000, onto Ostrovského by path 377460101.
             points.Add(Point("Ženské domovy", "Road arrival", -82.955695f, -342.868696f, "Ženské domy"));
+            // Na Konvářce beyond Pod Děvínem, roads.json way 35184408235286.
+            points.Add(Point("Na Konvářce south", "Road arrival", 26.29f, -2080.08f, "Na Konvářce jih"));
+            // South drive, raised gate node 338726882 (DomovyEdge/sources.json).
+            points.Add(Point("Ženské domovy parking", "Road arrival", -59.35f, -418.78f, "Parkoviště"));
             Find("");
         }
 
