@@ -53,6 +53,7 @@ namespace PragueDrive
         StreetShower shower;
         float rain;
         internal bool Raining { get; private set; }
+        internal bool RainUnavailable { get; private set; }
         internal string Weather => Raining
             ? (atmosphere.Current == PragueAtmosphere.Look.BlueHour ? "Rain at dusk" : "Rain shower")
             : atmosphere.Name;
@@ -723,10 +724,12 @@ namespace PragueDrive
                 try { shower = new StreetShower(transform, ground); }
                 catch (InvalidOperationException)
                 {
+                    RainUnavailable = true;
                     Show("Rain unavailable    /    Keeping current weather");
                     return;
                 }
             }
+            RainUnavailable = false;
             Raining = !Raining;
             if (Raining && atmosphere.Current == PragueAtmosphere.Look.Afternoon)
                 atmosphere.Apply(PragueAtmosphere.Look.Overcast);
