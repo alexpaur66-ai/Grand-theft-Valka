@@ -26,6 +26,25 @@ dotnet run -c Release --project unity/Checks/Packs
 
 In Play mode, select the seat view at Anděl. Check zero speed and idle, turn both ways, accelerate through the gears, brake and hold to reverse. Toggle Q, E, H and L. Hold and release B, then return to chase. The exterior driver should appear only from outside. Repeat on Na Konvářce to check the pitch of the instruments relative to the horizon, and verify that the camera clears the headlining at both 4:3 and 16:9.
 
+## Optional driving gloves
+
+Press **O** in the GT to show or hide the hands in the seat view. They start hidden. The choice stays with the GT when you leave and return. The right glove partly covers the small oil gauge. The rim and main dials still use the same readings.
+
+[GloveMotion.cs](../../Assets/PragueDrive/Cabin/GloveMotion.cs) follows the 12:1 steering box through the first 22° of a gradual turn. The hands then take turns pushing and pulling. One palm feeds the rim back while its thumb and four fingers loosen. The fingers pivot as a group. Abrupt keyboard steering lets the timber slide through both grips. Fixed arm lengths place the elbows, keeping the sleeves pointed down as the wrists turn.
+
+[DrivingGloves.cs](../../Assets/PragueDrive/Cabin/DrivingGloves.cs) loads the art on first use. It mirrors one right-hand mesh pack in the fixed column frame. Both sleeves belong to the cockpit and cast no shadows. Ten extra renderers share five meshes, three materials and a 512 × 512 texture. Check the cost of first use and steady frame times in a player.
+
+The glove references the brown leather and jacket of the project’s exterior driver and the brass fastenings of the [browser gloves](../../../src/vltava-gloves.js). The new geometry, grain and cloth are generated locally in [glove.py](glove.py). The knuckle vents are recessed details over a dark lining. Rebuild from the repository root using the cabin bake dependencies.
+
+```sh
+python3 unity/Tools/Cabin/glove.py
+python3 unity/Tools/metadata.py
+dotnet run -c Release --project unity/Checks/Gloves
+dotnet run -c Release --project unity/Checks/Packs
+```
+
+In Play mode, hold Space, enable the gloves and steer to both stops. Release, glance down and across the car, then repeat while driving. Check both sides with the centre mirror on, hold B, change paint when stopped, switch cameras, try photo mode, and leave the car on foot. Return and toggle O again. Look for reversed faces on the left glove, visible sleeve ends, an old pose or an extra shadow.
+
 ## Optional centre mirror
 
 Press **I** for the live mirror. It starts off. When enabled in the seat during a drive, [CabinMirror.cs](../../Assets/PragueDrive/Cabin/CabinMirror.cs) requests a 384 × 102 rear view from URP up to 15 times per second under normal driving. The suspended camera looks slightly down the road behind the GT. Its near plane starts just behind the bumper. No layers, headlamps or other renderers change. The wing mirrors continue to sample the street atlas.

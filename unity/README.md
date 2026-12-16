@@ -23,6 +23,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | Space | Handbrake |
 | C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
 | I | Toggle the live centre mirror in the driver’s seat |
+| O | Show or hide driving gloves in the driver’s seat |
 | Drag with the left mouse button, scroll | Look around from the seat or orbit and zoom in chase views |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
@@ -127,9 +128,15 @@ Offscreen Vulkan views using the game’s paint shader and body colours. On Unit
 
 Drag with the left mouse button to glance through either side window or down at the instruments. Release to look ahead again in about half a second. Very wide screens allow less rotation because you can already see more of the side windows.
 
+[![The GT driver’s view of Anděl at dusk with gloves on the wheel](../docs/unity/GT-at-dusk.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-steering.mp4)
+
+[Watch a full steering reversal](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-steering.mp4) · 2.6 seconds, silent. The image and animation use an external Vulkan renderer and the GT's cockpit and grip models. Check visibility and lighting again in Unity.
+
+Press **O** in the GT to try leather driving gloves. The hands change grip in tight turns. Press O again to see the small oil gauge unobstructed.
+
 Use **I** for a live centre mirror. It starts off to keep the extra camera optional. Look for the tram at Anděl or traffic on Radlická. The two small wing mirrors keep their baked reflections. For a full view of the road behind you, hold **B**.
 
-Start the GT and press C three times. The wheel, gauges, gear display and lights move with the car. The separate speed panel disappears. Press Tab to put the map away. Hold B for a live view behind you. The two mirrors use static street reflections.
+Start the GT and press C three times. The wheel, gauges, gear display and lights move with the car. The separate speed panel disappears. Press Tab to put the map away. Hold B for a live view behind you. The side mirrors use static street reflections.
 
 ![Anděl viewed from behind the wheel of the GT](../docs/unity/GT-Cabin.jpg)
 
@@ -197,7 +204,7 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; d
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess Wayfinding DrivePin PinTurns DistrictMap; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess Wayfinding DrivePin PinTurns DistrictMap; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

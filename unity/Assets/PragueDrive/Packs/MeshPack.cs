@@ -11,7 +11,7 @@ namespace PragueDrive
     {
         public static readonly IReadOnlyList<string> Required = Array.AsReadOnly(new[]
         {
-            "Car/Vltava", "Cabin/Cockpit", "Architecture/Street", "Architecture/Andel", "Architecture/Distance", "Smichov/Street",
+            "Car/Vltava", "Cabin/Cockpit", "Cabin/Glove", "Architecture/Street", "Architecture/Andel", "Architecture/Distance", "Smichov/Street",
             "Smichov/Houses", "Smichov/Foliage", "Smichov/Fixtures", "Fleet/Parked", "Traffic/Motors",
             "Transit/Tram", "Crowd/Residents", "Smichov/Details", "Smichov/Gardens", "Smichov/Bank"
         });

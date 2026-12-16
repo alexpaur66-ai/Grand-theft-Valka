@@ -67,7 +67,7 @@ namespace PragueDrive
             "TAB    V", "Hide instruments or mute",
             "T", "Switch the radio on or off in the GT",
             "N", "Skip to the next track in the GT",
-            "I", "Live centre mirror in the driver's seat",
+            "I    O", "Live centre mirror or driving gloves",
             "Z", "Change the paint on a stopped GT",
             "P    M    ESC", "Open or close the map"
         };
