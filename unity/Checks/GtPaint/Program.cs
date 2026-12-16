@@ -41,13 +41,42 @@ static class Program
         Check(found == 1, pack + " needs a single paint renderer");
     }
 
+    static void CheckPreferences()
+    {
+        const string defaults = "100,100,100,100,100,0,0,0";
+        Check(default(DrivePreferences).Encode() == defaults, "First launch");
+        var levels = default(MixLevels).With(MixBus.Master, 29).With(MixBus.Engine, 0)
+            .With(MixBus.Road, 71).With(MixBus.Ambience, 1);
+        for (int paint = 0; paint < GtPaint.Count; paint++)
+        for (int flags = 0; flags < 4; flags++)
+        {
+            bool mute = (flags & 1) != 0, gloves = (flags & 2) != 0;
+            string saved = new DrivePreferences(levels, mute, paint, gloves).Encode();
+            Check(saved == $"29,0,71,1,100,{flags & 1},{paint},{flags >> 1}", "Record order");
+            var copy = DrivePreferences.Decode(saved, GtPaint.Count);
+            Check(copy.Paint == paint && copy.Gloves == gloves && copy.Muted == mute
+                && copy.Encode() == saved, "Preferences round trip");
+        }
+
+        foreach (string value in new[] {
+            null, "", "0.5,0.2", "1,2,3,4,5,1,2", "1,2,3,4,5,1,2,1,0",
+            "1,NaN,3,4,5,1,2,1", "1,2,Infinity,4,5,1,2,1", "1,2,3.5,4,5,1,2,1",
+            "-1,2,3,4,5,1,2,1", "1,2,3,4,101,1,2,1", "1,2,3,4,5,2,2,1",
+            "1,2,3,4,5,1,-1,1", "1,2,3,4,5,1,4,1", "1,2,3,4,5,1,2,9"
+        })
+            Check(DrivePreferences.Decode(value, GtPaint.Count).Encode() == defaults, "Invalid record " + value);
+        Console.WriteLine("PASS  Five mix levels, mute, paint, gloves and invalid local preferences");
+    }
+
     static void Main()
     {
+        CheckPreferences();
         CheckEnamel("Car/Vltava", "body");
         CheckEnamel("Cabin/Cockpit", "fixed");
         var body = new MeshRenderer();
         var bonnet = new MeshRenderer();
         var paint = new GtPaint(body, bonnet);
+        paint.Select(0);
         Check(body.Writes == 0 && bonnet.Writes == 0, "Stock untouched");
         for (int i = 0; i < 2; i++)
         {
@@ -62,6 +91,8 @@ static class Program
             Check(paint.Cycle() == "Copper" && !body.Tint.HasValue && !bonnet.Tint.HasValue, "Remove tint");
         }
         Check(body.Writes == 8 && bonnet.Writes == 8, "One update per renderer per selection");
+        Check(paint.Select(2) == "Burgundy" && body.Writes == 9 && body.Tint?.Value == bonnet.Tint?.Value
+            && paint.Cycle() == "Ivory", "Resume from saved finish");
         Console.WriteLine("PASS  GT body and cockpit enamel, four finishes, paired overrides and return to copper");
     }
 }

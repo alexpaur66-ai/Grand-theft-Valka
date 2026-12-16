@@ -87,7 +87,9 @@ Press **U** during a drive to orbit the GT, or step out with **F** first for an 
 
 ## Valka Radio
 
-Press **F2** to pause and [balance the sounds](../docs/unity/GT-mixer.jpg). Drag a slider or select a row with Up and Down and adjust it with Left and Right. **Street** brings out tram bells, traffic and footsteps. **Music** makes the station easier to hear. **Original** restores the default balance. Presets keep your master volume and mute choice, and switching to Music leaves the radio power alone. Press **F2** again to return. The mix lasts for this session. The linked preview uses the game’s panel code rendered in Chromium over a Vulkan frame.
+Press **F2** to pause and [balance the sounds](../docs/unity/GT-mixer.jpg). Drag a slider or select a row with Up and Down and adjust it with Left and Right. **Street** brings out tram bells, traffic and footsteps. **Music** makes the station easier to hear. **Original** restores the default balance. Presets keep your master volume and mute choice, and switching to Music leaves the radio power alone. Press **F2** again to return. The linked preview uses the game’s panel code rendered in Chromium over a Vulkan frame.
+
+The standalone game remembers changes to the five volume levels, mute, GT paint and driving gloves on this computer when you quit normally. Every launch starts at Anděl. The Unity editor and automated smoke runs always use the defaults.
 
 The radio starts off. Press **T** inside the GT to hear one of four instrumental tracks. **N** advances to the next track. Watch the title and progress bar at the top left. **V** mutes everything while the station keeps playing. **M** pauses playback with the game. Choose **More keys** on the map for extra controls.
 
@@ -121,7 +123,7 @@ Both examples use the game synthesizer. The sound uses elevation and the directi
 
 ## Pick a finish
 
-Bring the GT to a stop. Press **Z** to cycle from copper through petrol green, burgundy and ivory. The bonnet matches when you switch to the driver’s seat. The finish stays with you until you close the game.
+Bring the GT to a stop. Press **Z** to cycle from copper through petrol green, burgundy and ivory. The bonnet matches when you switch to the driver’s seat.
 
 ![Four finishes on the same GT](../docs/unity/GT-paint.jpg)
 
