@@ -74,7 +74,8 @@ Run these checks from the repository root with Python 3.12 and .NET 8. Each C# c
 python3 unity/Tools/metadata.py
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
-for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry; do
+python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
+for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```
