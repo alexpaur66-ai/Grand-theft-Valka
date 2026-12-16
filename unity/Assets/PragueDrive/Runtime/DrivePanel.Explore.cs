@@ -17,7 +17,7 @@ namespace PragueDrive
         Vector2 down;
         string query = "";
         int selected, page, lastRange = -1;
-        string rangeText;
+        string rangeText, roadOption;
 
         internal void CancelMapInput()
         {
@@ -48,6 +48,7 @@ namespace PragueDrive
         void Find(PragueGame game, string value)
         {
             query = value;
+            roadOption = null;
             selected = page = 0;
             game.Places.Find(value, game.OnFoot);
         }
@@ -61,11 +62,15 @@ namespace PragueDrive
             page = index / Rows;
             CancelMapInput();
             Drop(game, p.X, p.Z, p.Name, false);
+            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street") &&
+                game.Pin.TryRoadAlternative(out float metres))
+                roadOption = $"PIN NEARBY ROAD   ·   {Mathf.RoundToInt(metres)} M";
             view.CenterOnPlayer(p.X, p.Z, 1.8f);
         }
 
-        static void Drop(PragueGame game, float x, float z, string name, bool snap)
+        void Drop(PragueGame game, float x, float z, string name, bool snap)
         {
+            roadOption = null;
             if (game.Pin.Set(x, z, name, snap))
                 game.Pin.Update(game.PlayerX, game.PlayerZ, game.OnFoot);
         }
@@ -349,7 +354,16 @@ namespace PragueDrive
             string note = pin.Arrived ? "You're close to the destination." :
                 !pin.Routed ? "Straight-line distance only." :
                 pin.Snapped ? "Pin placed on the nearby drive." : "Follow the mint line.";
-            Text(x, y + 565, 322, 26, note, 15, Steel);
+            if (roadOption != null && !pin.Arrived)
+            {
+                if (Action(x, y + 566, 322, 32, roadOption))
+                {
+                    CancelMapInput();
+                    Drop(game, pin.X, pin.Z, "Near " + pin.Name, true);
+                    view.CenterOnPlayer(pin.X, pin.Z, 1.8f);
+                }
+            }
+            else Text(x, y + 565, 322, 26, note, 15, Steel);
             if (Action(x, y + 605, 154, 42, "SHOW PIN"))
             {
                 CancelMapInput();

@@ -22,12 +22,12 @@ Across 354 searches, every traced route reached its destination. The checker rep
 | Result | Directory entries | What the player sees |
 | --- | ---: | --- |
 | Road route | 21 | Follow the mint line, or see arrival if already there. |
-| Nearby road | 4 | The exact pin shows direct distance. A map click within 15 m of a supported road can give a route to the nearest point. |
+| Nearby road | 4 | Keep the exact point or choose **Pin nearby road** to switch to the closest supported road. |
 | Direct only | 34 | The map shows the pin and straight-line distance. |
 
 Driving searches for Plzeňská, Radlická and Stroupežnického now choose a point on the connected part of the same street. This raises the first group from 18 to 21. The previous Radlická result sat 110 m from the highlighted drive. Its original location remains available when walking. U Starého židovského hřbitova uses the western extension added in #77.
 
-The four nearby destinations are the Anděl and Křížová stops and the Bozděchova and Kutvirtova streets. The supported road is 2.9 to 12.4 m from each pin. A snapped destination can be on another street.
+The four nearby destinations are the Anděl and Křížová stops and the Bozděchova and Kutvirtova streets. The supported road is 2.9 to 12.4 m from each pin. The button shows the rounded distance from the exact marker to that road. A snapped destination can be on another street. Selecting the search result again restores the exact position.
 
 ## All driving results
 

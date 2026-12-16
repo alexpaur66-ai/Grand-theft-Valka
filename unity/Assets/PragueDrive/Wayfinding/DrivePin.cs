@@ -6,6 +6,7 @@ namespace PragueDrive
     /// <summary>One destination for the district map. The line follows only Wayfinding roads.</summary>
     public sealed class DrivePin
     {
+        const float SnapMetres = 15;
         readonly Wayfinding roads;
         readonly List<(float X, float Z)> line = new(384);
         bool connected;
@@ -27,6 +28,17 @@ namespace PragueDrive
             Line = line.AsReadOnly();
         }
 
+        // Preview the existing click snap without moving the selected destination.
+        internal bool TryRoadAlternative(out float metres)
+        {
+            metres = 0;
+            if (!Active || connected || !roads.TrySnap(X, Z, SnapMetres, out float x, out float z))
+                return false;
+            float dx = X - x, dz = Z - z;
+            metres = Sqrt(dx * dx + dz * dz);
+            return true;
+        }
+
         /// <summary>Invalid clicks preserve the current pin. Call Update after a successful selection.</summary>
         public bool Set(float x, float z, string name, bool snap)
         {
@@ -34,7 +46,7 @@ namespace PragueDrive
             Clear();
             Active = true;
             Name = string.IsNullOrWhiteSpace(name) ? "Map pin" : name;
-            if (snap && roads.TrySnap(x, z, 15, out float laneX, out float laneZ))
+            if (snap && roads.TrySnap(x, z, SnapMetres, out float laneX, out float laneZ))
             {
                 x = laneX;
                 z = laneZ;
