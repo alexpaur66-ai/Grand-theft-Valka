@@ -37,6 +37,7 @@ namespace PragueDrive
             "X    R", "Return to the road or restart at Anděl",
             "TAB    V", "Hide instruments or mute",
             "F    Y", "Cinematic lens or cycle weather",
+            "J", "Toggle turn hints",
             "P    M    ESC", "Open or close the map"
         };
 
@@ -181,7 +182,7 @@ namespace PragueDrive
             Text(b, y + 30, 378, 32, "DRIVING THE GT", 21, Mint, compact);
             for (int i = 0; i < Bindings.Length; i += 2)
             {
-                float row = y + 73 + i * 16;
+                float row = y + 70 + i * 14;
                 Text(b, row, 95, 30, Bindings[i], 16, Gold, compact);
                 Text(b + 96, row, 280, 30, Bindings[i + 1], 15, Cream);
             }
@@ -206,8 +207,9 @@ namespace PragueDrive
             float left = 28, top = height - 211;
             Box(left, top, 215, 183, Ink, 6);
             DrawAtlas(game, new Rect(left + 5, top + 5, 205, 122), false);
-            string street = game.Street.Gap < 14 ? game.Street.Name : "Smíchov";
-            Text(left + 11, top + 126, 200, 32, street, 23, Cream, compact);
+            TurnHint(game.Guide.Cue, left, top - 63);
+            string street = game.Guide.Street;
+            Text(left + 11, top + 126, 196, 32, street, street.Length > 17 ? 17 : 23, Cream, compact);
             Text(left + 11, top + 157, 202, 20, Attribution, 12, Steel);
             if (!game.InSeat) Speedometer(game, car);
             string hint = game.Notice;
@@ -220,6 +222,32 @@ namespace PragueDrive
                 Box(width / 2 - 245, hintY, 490, 40, Dim, 6);
                 Text(width / 2 - 245, hintY - 1, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);
             }
+        }
+
+        int lastMetres = -1;
+        string distance;
+        void TurnHint(TurnCue cue, float x, float y)
+        {
+            if (!cue.Visible || Event.current.type != EventType.Repaint) return;
+            int metres = Mathf.CeilToInt(cue.Metres / 5f) * 5;
+            bool here = metres <= 10;
+            if (lastMetres != metres)
+            {
+                distance = here ? "NOW" : metres.ToString(CultureInfo.InvariantCulture) + " m";
+                lastMetres = metres;
+            }
+            string action = cue.Kind switch
+            {
+                CueKind.Left => "LEFT",
+                CueKind.Right => "RIGHT",
+                CueKind.End => "ROUTE END",
+                _ => "AHEAD"
+            };
+            Box(x, y, 215, 57, Ink, 6);
+            Box(x, y + 6, 3, 45, here ? Mint : Gold, 1);
+            Text(x + 12, y + 2, 113, 23, action, 17, here ? Mint : Gold, compact);
+            Text(x + 129, y + 2, 73, 23, distance, 17, Cream, compact, TextAnchor.MiddleRight);
+            Text(x + 12, y + 21, 192, 31, cue.Street, 21, Cream, compact);
         }
 
         void Speedometer(PragueGame game, DriveModel car)

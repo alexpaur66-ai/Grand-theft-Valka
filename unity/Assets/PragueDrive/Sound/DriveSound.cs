@@ -36,9 +36,11 @@ namespace PragueDrive
         AudioSource source;
         AudioClip silence;
         bool started;
+        WheelRails rails;
 
         void OnEnable()
         {
+            rails = new WheelRails(new RailCrossings(Resources.Load<TextAsset>("Transit/Track").text));
             source = GetComponent<AudioSource>();
             AudioSettings.OnAudioConfigurationChanged += Configure;
             Configure(false);
@@ -51,6 +53,7 @@ namespace PragueDrive
             Release();
             int rate = AudioSettings.outputSampleRate;
             if (rate <= 0) return;
+            rails.Step(null, 0, true);
             playback = new Stream(rate, !started);
             silence = AudioClip.Create("GT stereo carrier", 4096, 2, rate, false);
             source.playOnAwake = false;
@@ -80,12 +83,15 @@ namespace PragueDrive
             silence = null;
         }
 
+        // Supply the simulation dt after Car.Step. Publish a zero-step frame
+        // on travel, recovery or resume to prime wheel positions silently.
         internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram,
-                                  Transform listener, StreetTraffic traffic = null)
+                                  Transform listener, StreetTraffic traffic = null, float stepSeconds = 0)
         {
             var stream = playback;
             if (stream == null) return;
             var frame = DriveFrame.FromCar(car, Volume, Cockpit, hornHeld, paused);
+            frame.Rails = rails.Step(car, stepSeconds, frame.Paused || Volume <= 0);
             Vector3 at = listener.position, right = listener.right;
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
                           tram.Speed, tram.Bell, tram.Braking);

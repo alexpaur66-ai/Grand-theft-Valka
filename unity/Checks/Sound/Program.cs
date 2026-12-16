@@ -354,6 +354,8 @@ static partial class Program
         Handoff();
         Tram();
         Passing();
+        RailTiming();
+        var rail = RailDrive();
         FourTires();
         Headroom();
         Continuity();
@@ -363,6 +365,8 @@ static partial class Program
         var drive = PlayDrive();
         Console.WriteLine($"Synthesized the drive in {timer.Elapsed.TotalMilliseconds:0} ms");
         if (args.Length == 2 && args[0] == "--wav") Save(args[1], drive);
+        if (args.Length == 2 && args[0] == "--rail-wav") Save(args[1], rail.mix);
+        if (args.Length == 2 && args[0] == "--rail-only-wav") Save(args[1], rail.isolated);
         if (args.Length == 2 && args[0] == "--traffic-wav") Save(args[1], TrafficDemo());
     }
 }
