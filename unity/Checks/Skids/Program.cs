@@ -121,21 +121,33 @@ static class Program
         }
     }
 
+    static void CheckUp(SkidSegment s)
+    {
+        var n1 = Vector3.Cross(s.EndLeft - s.StartLeft, s.StartRight - s.StartLeft);
+        var n2 = Vector3.Cross(s.EndLeft - s.StartRight, s.EndRight - s.StartRight);
+        Check(n1.Y > 0 && n2.Y > 0, "Triangle normal not facing up");
+    }
+
     static void Reversing()
     {
         var fwd = new SkidTrail(); var rev = new SkidTrail();
         Straight(fwd, 0, 0, 5, .2f);
         for (float z = 5; z >= -1e-4f; z -= .2f) Feed(rev, 0, z, 0);
         Check(rev.Count > 40, "Reversing should mark");
-        // Left stays the car's left when driving backwards.
+        // Left/Right follow the direction of travel, so the triangle normals face
+        // up for forward and reverse alike.
         for (int i = 0; i < rev.Count; i++)
         {
             var s = rev[i];
-            Check(s.StartRight.X > s.StartLeft.X && s.EndRight.X > s.EndLeft.X, "Winding flipped in reverse");
             Check(s.EndLeft.Z < s.StartLeft.Z, "Reverse segment should run backwards");
+            Check(s.StartRight.X < s.StartLeft.X, "Reverse left/right should follow travel");
+            CheckUp(s);
         }
         for (int i = 0; i < fwd.Count; i++)
+        {
             Check(fwd[i].StartRight.X > fwd[i].StartLeft.X, "Forward winding");
+            CheckUp(fwd[i]);
+        }
         // Forward then reverse in one trail: no gap, no NaN.
         var both = new SkidTrail();
         Straight(both, 0, 0, 5, .2f);

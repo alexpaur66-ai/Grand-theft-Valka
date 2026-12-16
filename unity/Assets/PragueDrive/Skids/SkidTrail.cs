@@ -8,9 +8,11 @@ namespace PragueDrive
     public enum SkidSurface { Asphalt, Cobble, Kerb, Grass, Other }
 
     // One quad of a tyre ribbon. Start and End are the two edges of the strip
-    // at either end. Left and Right are always the car's left and right side of
-    // the ribbon (seen from above, +X east and +Z north), whether the car drives
-    // forward or in reverse, so triangle winding stays the same.
+    // at either end. Left and Right are the left and right of the direction of
+    // travel (seen from above, +X east and +Z north), so when the car reverses
+    // they swap relative to the car. The triangles (StartLeft, EndLeft, StartRight)
+    // and (StartRight, EndLeft, EndRight) therefore always have an upward (+Y)
+    // normal, forward or reverse.
     public struct SkidSegment
     {
         public int Tyre;           // 0 = left rear, 1 = right rear
@@ -134,9 +136,8 @@ namespace PragueDrive
             }
             float strength = Math.Min(1f, Math.Max(0f, (slip - SlipThreshold) / (1f - SlipThreshold)));
             bool slipping = slip > SlipThreshold;
-            Vector3 axle = rightRear - leftRear;
-            Lay(0, leftRear, leftSurface, slipping, strength, axle);
-            Lay(1, rightRear, rightSurface, slipping, strength, axle);
+            Lay(0, leftRear, leftSurface, slipping, strength);
+            Lay(1, rightRear, rightSurface, slipping, strength);
         }
 
         static bool Finite(Vector3 v) =>
@@ -146,7 +147,7 @@ namespace PragueDrive
         static float SurfaceFactor(SkidSurface s) =>
             s == SkidSurface.Asphalt ? 1f : s == SkidSurface.Cobble ? .6f : 0f;
 
-        void Lay(int index, Vector3 position, SkidSurface surface, bool slipping, float strength, Vector3 axle)
+        void Lay(int index, Vector3 position, SkidSurface surface, bool slipping, float strength)
         {
             float factor = SurfaceFactor(surface);
             if (!slipping || factor == 0f)
@@ -171,10 +172,9 @@ namespace PragueDrive
             }
             if (distance < MinStep) return;
 
-            // Perpendicular to travel, signed toward the car's right so the
-            // winding does not flip when the car reverses or the axle turns.
+            // Perpendicular to travel, to its right, so the winding is the same
+            // whichever way the car moves.
             float px = dz / distance, pz = -dx / distance;
-            if (px * axle.X + pz * axle.Z < 0f) { px = -px; pz = -pz; }
             var side = new Vector3(px * HalfWidth, 0f, pz * HalfWidth);
 
             if (count == ring.Length)
