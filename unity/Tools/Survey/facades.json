@@ -1,7 +1,6 @@
 [
   {
     "id": "35184422304415",
-    "floors": 2,
     "roof_shape": "gable",
     "sources": [
       {
@@ -10,30 +9,13 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
     ]
   },
   {
-    "id": "35185747734295",
-    "floors": 2,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/1375645463",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
     "id": "35184422304434",
-    "floors": 3,
     "roof_shape": "hip",
     "sources": [
       {
@@ -42,7 +24,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -50,7 +31,6 @@
   },
   {
     "id": "35184422304213",
-    "floors": 4,
     "roof_shape": "hip",
     "sources": [
       {
@@ -59,30 +39,13 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
     ]
   },
   {
-    "id": "35184422304310",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215478",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
     "id": "35184422304309",
-    "floors": 3,
     "roof_shape": "hip",
     "sources": [
       {
@@ -91,30 +54,13 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
     ]
   },
   {
-    "id": "35184422304275",
-    "floors": 5,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215443",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
     "id": "35184422304212",
-    "floors": 4,
     "roof_shape": "hip",
     "sources": [
       {
@@ -123,45 +69,13 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
     ]
   },
   {
-    "id": "35184422304426",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215594",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304423",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215591",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
     "id": "35184422304210",
-    "floors": 1,
     "roof_shape": "hip",
     "sources": [
       {
@@ -170,225 +84,13 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
     ]
   },
   {
-    "id": "35184422304280",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215448",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304278",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215446",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304224",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215392",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304297",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215465",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304226",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215394",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304290",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215458",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304285",
-    "floors": 2,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215453",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304315",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215483",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304322",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215490",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304321",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215489",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304288",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215456",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304320",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215488",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304214",
-    "floors": 4,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215382",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304440",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215608",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
     "id": "35184422304452",
-    "floors": 4,
     "roof_shape": "flat",
     "sources": [
       {
@@ -397,7 +99,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -405,7 +106,6 @@
   },
   {
     "id": "35184422304432",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -414,7 +114,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -422,7 +121,6 @@
   },
   {
     "id": "35184422304407",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -431,7 +129,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -439,7 +136,6 @@
   },
   {
     "id": "35184422304455",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -448,7 +144,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -456,7 +151,6 @@
   },
   {
     "id": "35184422304454",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -465,7 +159,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -473,7 +166,6 @@
   },
   {
     "id": "35184422304457",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -482,7 +174,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -490,7 +181,6 @@
   },
   {
     "id": "35184422304458",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -499,7 +189,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -507,7 +196,6 @@
   },
   {
     "id": "35184422304456",
-    "floors": 3,
     "roof_shape": "flat",
     "sources": [
       {
@@ -516,7 +204,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -524,7 +211,6 @@
   },
   {
     "id": "35184422304453",
-    "floors": 5,
     "roof_shape": "flat",
     "sources": [
       {
@@ -533,7 +219,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -541,7 +226,6 @@
   },
   {
     "id": "35184422304450",
-    "floors": 3,
     "roof_shape": "hip",
     "sources": [
       {
@@ -550,60 +234,13 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
     ]
   },
   {
-    "id": "35184422304451",
-    "floors": 3,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215619",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304447",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215615",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "35184422304446",
-    "floors": 1,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215614",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
     "id": "35184422304205",
-    "floors": 4,
     "roof_shape": "flat",
     "sources": [
       {
@@ -612,7 +249,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -620,7 +256,6 @@
   },
   {
     "id": "35184422304202",
-    "floors": 2,
     "roof_shape": "hip",
     "sources": [
       {
@@ -629,7 +264,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -637,7 +271,6 @@
   },
   {
     "id": "35184422304325",
-    "floors": 2,
     "roof_shape": "hip",
     "sources": [
       {
@@ -646,7 +279,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -654,7 +286,6 @@
   },
   {
     "id": "35184422304386",
-    "floors": 4,
     "roof_shape": "flat",
     "sources": [
       {
@@ -663,7 +294,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -671,7 +301,6 @@
   },
   {
     "id": "35184422304401",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -680,7 +309,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -688,7 +316,6 @@
   },
   {
     "id": "35184422304385",
-    "floors": 4,
     "roof_shape": "flat",
     "sources": [
       {
@@ -697,7 +324,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -705,7 +331,6 @@
   },
   {
     "id": "35184422304399",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -714,30 +339,13 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
     ]
   },
   {
-    "id": "35184422304388",
-    "floors": 2,
-    "sources": [
-      {
-        "url": "https://www.openstreetmap.org/way/50215556",
-        "license": "ODbL-1.0",
-        "credit": "OpenStreetMap contributors",
-        "date": "2026-12-16",
-        "supports": [
-          "floors"
-        ]
-      }
-    ]
-  },
-  {
     "id": "35184422304396",
-    "floors": 1,
     "roof_shape": "flat",
     "sources": [
       {
@@ -746,7 +354,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }
@@ -754,7 +361,6 @@
   },
   {
     "id": "35184422304372",
-    "floors": 5,
     "roof_shape": "flat",
     "sources": [
       {
@@ -763,7 +369,6 @@
         "credit": "OpenStreetMap contributors",
         "date": "2026-12-16",
         "supports": [
-          "floors",
           "roof_shape"
         ]
       }

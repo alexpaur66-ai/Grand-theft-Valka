@@ -4,7 +4,9 @@ Survey of 2026-12-16 by Claude for [issue #3](https://github.com/alexpaur66-ai/G
 
 ## Result
 
-48 of 104 targets have cited fields: zone A 9, zone B 5, zone C 34. Every value is an explicit OpenStreetMap tag on the matched way. Nothing was estimated, and no colour, height or bay count is recorded because no matched way carries such a tag.
+25 of 104 targets have a cited roof shape in `facades.json`: zone A 5, zone B 1, zone C 19. Every value is an explicit OpenStreetMap `roof:shape` tag on the matched way. Nothing was estimated.
+
+`facades.json` records no `floors`. The handoff defines floors as the above-ground count on the street-facing side, and the only available counts are cadastral `building:levels` values that nobody has checked against the street front. They are kept in the table below as leads for a photo pass, not as façade data. No colour, height or bay count is recorded either, because no matched way carries such a tag.
 
 ## Source
 
@@ -20,14 +22,16 @@ Two zone C targets, `35184422304324` (way 50215492) and `35184422304317` (way 50
 
 ## Rules applied
 
-- `floors` = `building:levels`. In OpenStreetMap this counts above-ground levels below the roof and excludes `roof:levels`. It comes from the cadastre, not from counting the street-facing front, so on a slope the street side may show more or fewer storeys. Treat it as the best cited value, not a façade count.
-- `building:levels=1` with `building:flats` of 3 or more is excluded as doubtful (12 cases below). One-storey houses with several flats are possible, but these look like import placeholders and no photo was available to settle them.
+- `floors` is not written to the JSON. `building:levels` in OpenStreetMap counts above-ground levels below the roof and excludes `roof:levels`, but here it comes from the cadastre, not from the street-facing front, so on a slope the street side may show more or fewer storeys. The values appear in the table below, marked as cadastral, for whoever does the photo pass.
+- `building:levels=1` with `building:flats` of 3 or more looks like an import placeholder (12 cases below) and is not even listed as a lead in the table.
 - `roof_shape`: `hipped` → `hip`, `gabled` → `gable`, `flat` → `flat`. `pyramidal` and `mansard` have no equivalent in the contract and were not converted.
 - `bays`, `height_m`, `wall` and `roof` are absent: no matched way has a height or colour tag, and bays need photographs.
 
-## Recorded entries
+## Cited ways
 
-| Zone | Distance m | Side | Gap m | Target | Way (version, edited) | building / flats | floors | roof |
+Only the roof column is written to `facades.json`. The cadastral levels column is a lead, not façade data.
+
+| Zone | Distance m | Side | Gap m | Target | Way (version, edited) | building / flats | cadastral levels (not in JSON) | roof |
 | --- | ---: | --- | ---: | --- | --- | --- | ---: | --- |
 | A | 2177.7 | left | 21.8 | `35184422304415` | [50215583](https://www.openstreetmap.org/way/50215583) (v4, 2025-04-03) | house / 2 | 2 | gable |
 | A | 2213.9 | left | 18.4 | `35185747734295` | [1375645463](https://www.openstreetmap.org/way/1375645463) (v1, 2025-04-07) | house / 1 | 2 | – |
@@ -78,7 +82,7 @@ Two zone C targets, `35184422304324` (way 50215492) and `35184422304317` (way 50
 | C | 3196.4 | right | 15.5 | `35184422304396` | [50215564](https://www.openstreetmap.org/way/50215564) (v3, 2025-04-03) | house / 2 | 1 | flat |
 | C | 3198.9 | left | 18.0 | `35184422304372` | [50215540](https://www.openstreetmap.org/way/50215540) (v3, 2025-04-03) | residential / 10 | 5 | flat |
 
-## Doubtful floor counts, left out
+## Doubtful cadastral levels
 
 `building:levels=1` with three or more flats. A dated, openly licensed photo of the street front would settle each one.
 
@@ -97,14 +101,14 @@ Two zone C targets, `35184422304324` (way 50215492) and `35184422304317` (way 50
 
 ## Roof shapes outside the contract
 
-- A 2332.0 m: `35184422304275`, way 50215443, `roof:shape=mansard` (floors 5 still recorded)
+- A 2332.0 m: `35184422304275`, way 50215443, `roof:shape=mansard` (cadastral levels 5)
 - B 2447.7 m: `35184422304423`, way 50215591, `roof:shape=pyramidal`
-- C 3062.7 m: `35184422304451`, way 50215619, `roof:shape=pyramidal` (floors 3 still recorded)
-- C 3178.8 m: `35184422304388`, way 50215556, `roof:shape=pyramidal` (floors 2 still recorded)
+- C 3062.7 m: `35184422304451`, way 50215619, `roof:shape=pyramidal` (cadastral levels 3)
+- C 3178.8 m: `35184422304388`, way 50215556, `roof:shape=pyramidal` (cadastral levels 2)
 
 ## Targets with no usable tag
 
-These ways have neither `building:levels` (other than the doubtful ones above) nor a usable `roof:shape`. Most are garages and outbuildings.
+These ways have neither `building:levels` (other than the doubtful ones above) nor a usable `roof:shape`. Most are garages and outbuildings. Ways in the table above without a roof value have cadastral levels only, so they have no entry in `facades.json`.
 
 - A 2150.1 m: `35184538896347`, way 166807515, building=industrial
 - A 2164.2 m: `35184538896345`, way 166807513, building=garage
