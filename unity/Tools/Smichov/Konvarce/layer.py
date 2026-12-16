@@ -43,7 +43,8 @@ import numpy as np  # noqa: E402
 import shapely as sh  # noqa: E402
 from shapely.ops import substring  # noqa: E402
 
-from buildings import Batch, LIME, Wall, tint  # noqa: E402
+from buildings import Batch, City, LIME, Wall, tint  # noqa: E402
+from gardens import plots  # noqa: E402
 from geometry import RES, samples, write_pack  # noqa: E402
 from surfaces import layer, make_layers, polygon  # noqa: E402
 
@@ -52,7 +53,8 @@ PROPOSED = HERE / 'proposed-collisions.json'
 GAPS = HERE / 'gaps.csv'
 
 # Which task-35 gaps are dressed, and how.
-WINDOWS = (('left', '1', 'stone'), ('right', '1', 'garden'), ('right', '2', 'garden'))
+WINDOWS = (('left', '1', 'stone'), ('left', '2', 'stone'), ('left', '3', 'stone'),
+           ('right', '1', 'garden'), ('right', '2', 'garden'))
 PAD = 1.0             # metres beyond each surveyed gap end
 BAND = 9.0            # boundary must lie within this distance of the drive line
 EDGE = .62            # boundary centre line behind the outer paving edge
@@ -60,6 +62,7 @@ GATE_TRIM = .35       # extra set-back of a run end where a path or drive crosse
 SIGHT = 5.0           # kept clear of side carriageways for junction sight lines
 OBSTACLE_GAP = .6     # clearance to existing gardens, trees, poles and cars
 HOUSE_GAP = .9        # clearance to mapped building footprints
+APPROACH_GAP = .35    # clearance to inferred door and garage approaches (gardens.plots)
 CLEAR = .3            # minimum footprint clearance to any paving triangle
 BUDGET = 60000        # triangles for the whole pack
 COLLISION_SOURCES = ('fixture', 'foliage', 'fleet', 'distance', 'garden')
@@ -166,7 +169,16 @@ def windows(route):
         s0 = route.project(sh.Point(float(r['x_from']), float(r['z_from'])))
         s1 = route.project(sh.Point(float(r['x_to']), float(r['z_to'])))
         result.append((side, kind, min(s0, s1)-PAD, max(s0, s1)+PAD))
-    return result
+    # Neighbouring gaps split only by a tree trunk become one window.
+    result.sort(key=lambda w: (w[0], w[2]))
+    merged = []
+    for w in result:
+        if merged and merged[-1][:2] == w[:2] and w[2] <= merged[-1][3] + 1.5:
+            merged[-1] = (*w[:2], merged[-1][2], max(merged[-1][3], w[3]))
+        else:
+            merged.append(w)
+    result = merged
+    return sorted(result, key=lambda w: (w[0], w[2]))
 
 
 class Context:
@@ -197,6 +209,8 @@ class Context:
                     if not rest.is_empty:
                         sides.append(rest.buffer(SIGHT+3.2))
         self.sight = sh.union_all(sides)
+        # Door and garage approaches inferred by gardens.py from the house generator.
+        self.approaches = plots(City(), self.layers['road'])[2]
 
 
 def straight(piece):
@@ -214,7 +228,8 @@ def layout(ctx):
         free = (grass.intersection(zone).intersection(ctx.residential.buffer(.5))
                 .difference(ctx.buildings.buffer(HOUSE_GAP, quad_segs=3))
                 .difference(ctx.obstacles.buffer(OBSTACLE_GAP, quad_segs=3))
-                .difference(ctx.closed).difference(ctx.sight))
+                .difference(ctx.closed).difference(ctx.sight)
+                .difference(ctx.approaches.buffer(APPROACH_GAP, quad_segs=3)))
         free_by_side[(side, round(s0))] = free
         for piece in sh.get_parts(edge.intersection(free)):
             if piece.geom_type != 'LineString':
@@ -249,8 +264,9 @@ def layout(ctx):
             tip = run.a if end == 'a' else run.b
             u = 0 if end == 'a' else run.length
             probe = sh.Point(wall.xz(u+sign*1.5))
-            near = sh.Point(tip).distance(ctx.sight) < 1.2
-            if ctx.paved.contains(probe) or near:
+            near = (sh.Point(tip).distance(ctx.sight) < 1.2
+                    or sh.Point(tip).distance(ctx.approaches) < APPROACH_GAP+.6)
+            if ctx.paved.contains(probe) or ctx.approaches.contains(probe) or near:
                 setattr(run, 'gate_'+end, True)
                 trim = GATE_TRIM
                 d = np.subtract(run.b, run.a)/run.length
@@ -258,17 +274,25 @@ def layout(ctx):
                     run.a = tuple(np.add(run.a, d*trim))
                 else:
                     run.b = tuple(np.subtract(run.b, d*trim))
-        # Plots: change at gates and every 11-19 m, seeded by station.
+        # Plots: change at gates and every 11-19 m, seeded by station. Finishes
+        # follow a shuffled cycle so neighbouring plots never share one.
         rng = random.Random(f'plot {first.station:.0f}')
-        plot, budget = rng.randrange(1000), rng.uniform(11, 19)
+        count = 4 if first.kind == 'stone' else 3
+        order = rng.sample(range(count), count)
+        serial = [rng.randrange(count)]
+
+        def new_plot():
+            serial[0] += 1
+            return rng.randrange(250)*12 + order[serial[0] % count], rng.uniform(11, 19)
+        plot, budget = new_plot()
         for run in chain:
             if run.length < 1.2:
                 continue
-            if run.gate_a:
-                plot, budget = rng.randrange(1000), rng.uniform(11, 19)
+            if run.gate_a and run is not first:
+                plot, budget = new_plot()
             budget -= run.length
             if budget < 0:
-                plot, budget = rng.randrange(1000), rng.uniform(11, 19)
+                plot, budget = new_plot()
             run.plot = plot
             result.append(run)
     for run in result:
@@ -741,6 +765,9 @@ def check_geometry(ctx, runs, boxes, meshes):
     report['route_clearance_m'] = round(float(sh.distance(footprint, ctx.route)), 3)
     report['building_clearance_m'] = round(float(sh.distance(footprint, ctx.buildings)), 3)
     report['obstacle_clearance_m'] = round(float(sh.distance(footprint, ctx.obstacles)), 3)
+    report['approach_clearance_m'] = round(float(sh.distance(footprint, ctx.approaches)), 3)
+    if report['approach_clearance_m'] < APPROACH_GAP - .2:
+        raise ValueError('Layer blocks a door or garage approach')
     report['side_road_sight_clear_m'] = round(float(sh.distance(footprint, ctx.sight.buffer(-SIGHT))), 3)
     walls = rectangles(ctx.walls[sh.intersects(rectangles(ctx.walls), footprint.buffer(5))].tolist())
     if len(walls) and sh.intersects(footprint, sh.union_all(walls)):

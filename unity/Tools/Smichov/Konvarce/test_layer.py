@@ -29,9 +29,9 @@ class LayerTest(unittest.TestCase):
             self.assertEqual(proposed.read_bytes(), layer.PROPOSED.read_bytes())
 
     def test_windows_follow_the_task_35_gaps(self):
-        sides = {(w[0], w[1]): (round(w[2]), round(w[3])) for w in self.ctx.windows}
-        self.assertEqual(sides[('left', 'stone')], (2108, 2234))
-        self.assertIn(('right', 'garden'), sides)
+        spans = sorted((w[0], round(w[2]), round(w[3])) for w in self.ctx.windows)
+        self.assertEqual(spans, [('left', 2108, 2234),
+                                 ('right', 2332, 2364), ('right', 2399, 2428)])
         for run in self.runs:
             lo, hi = run.zone[1], run.zone[1] + 130
             self.assertTrue(lo - 1 <= run.station <= hi)
