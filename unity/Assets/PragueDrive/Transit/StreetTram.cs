@@ -265,6 +265,8 @@ namespace PragueDrive
         readonly Vector3[] patch;
         readonly MeshRenderer brakes;
         readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
+        static readonly int Head = Shader.PropertyToID("_PragueTramHead");
+        static readonly int Forward = Shader.PropertyToID("_PragueTramForward");
         static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
         float lastDoor = -1, lastPosition = -1, lastBrake = -1;
 
@@ -324,6 +326,10 @@ namespace PragueDrive
             lastPosition = Station;
             Vector3 a = Road(Station - Bogie), b = Road(Station + Bogie);
             root.SetPositionAndRotation((a+b)*.5f, Quaternion.LookRotation(b-a));
+            // The cab lenses follow the shell, including its pitch on grades.
+            Vector3 head = root.TransformPoint(0, 1.03f, 7.015f);
+            Shader.SetGlobalVector(Head, new Vector4(head.x, head.y, head.z, .65f));
+            Shader.SetGlobalVector(Forward, root.forward);
             Truck(front, Station + Bogie);
             Truck(rear, Station - Bogie);
 
