@@ -26,10 +26,19 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | G, L | Horn, headlamps |
 | J | Toggle hints for upcoming turns on the gold route |
 | Y | Switch between late afternoon, wet streets after rain and blue hour |
-| F, Tab, V | Toggle cinematic effects, instruments or sound |
+| F | Leave a stopped GT or get back in through either clear door |
+| K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
 | X, R | Recover to the route or restart at Anděl |
+
+## Park and explore
+
+Hold **Space** until the GT stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
+
+Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
+
+The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. Buildings remain exterior scenery.
 
 ## How to read the road
 
@@ -99,7 +108,7 @@ python3 unity/Tools/metadata.py
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio; do
+for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

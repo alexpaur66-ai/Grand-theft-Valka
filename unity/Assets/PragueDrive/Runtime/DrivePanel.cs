@@ -36,8 +36,23 @@ namespace PragueDrive
             "G    L", "Horn or headlamps",
             "X    R", "Return to the road or restart at Anděl",
             "TAB    V", "Hide instruments or mute",
-            "F    Y", "Cinematic lens or cycle weather",
+            "F", "Get out when stopped",
+            "K    Y", "Cinematic lens or cycle weather",
             "J", "Toggle turn hints",
+            "P    M    ESC", "Open or close the map"
+        };
+
+        static readonly string[] WalkingKeys = {
+            "W   S", "Walk forward or back",
+            "A   D", "Step left or right",
+            "MOUSE", "Drag to look around",
+            "ARROWS", "Walk and turn",
+            "SHIFT", "Hold to run",
+            "F", "Get in at either door",
+            "X    R", "Recover the GT or restart at Anděl",
+            "1  –  6", "Drive from a different start",
+            "TAB    V", "Hide instruments or mute",
+            "K    Y", "Cinematic lens or cycle weather",
             "P    M    ESC", "Open or close the map"
         };
 
@@ -124,12 +139,37 @@ namespace PragueDrive
         {
             var car = game.Car;
             float w = full ? AreaW : 186, h = full ? AreaH : w * area.height / area.width;
-            float x = Mathf.Clamp(car.X - w / 2, FreeDriveMap.West, FreeDriveMap.East - w);
-            float z = Mathf.Clamp(car.Z - h / 2, FreeDriveMap.South, FreeDriveMap.North - h);
+            float x = Mathf.Clamp(game.PlayerX - w / 2, FreeDriveMap.West, FreeDriveMap.East - w);
+            float z = Mathf.Clamp(game.PlayerZ - h / 2, FreeDriveMap.South, FreeDriveMap.North - h);
             Rect sample = new Rect((x - FreeDriveMap.West) / AreaW, (z - FreeDriveMap.South) / AreaH, w / AreaW, h / AreaH);
             GUI.DrawTextureWithTexCoords(area, map, sample, false);
             Vector2 ScreenPoint(float east, float north) => new Vector2(
                 area.x + (east - x) / w * area.width, area.yMax - (north - z) / h * area.height);
+            Vector2 pos = ScreenPoint(game.PlayerX, game.PlayerZ);
+            Vector2 parked = ScreenPoint(car.X, car.Z);
+            float px = parked.x, py = parked.y;
+            bool showCar = game.OnFoot && game.CarDistance >= 4;
+            if (showCar)
+            {
+                // Keep a distant GT on the edge of the map, on its bearing.
+                // Offset the pin at close range so it clears the player's arrow.
+                float dx = px - pos.x, dy = py - pos.y;
+                float separation = Mathf.Sqrt(dx * dx + dy * dy);
+                float scale = Mathf.Max(1, 28 / separation);
+                if (dx != 0) scale = Mathf.Min(scale, ((dx > 0 ? area.xMax - 12 : area.x + 12) - pos.x) / dx);
+                if (dy != 0) scale = Mathf.Min(scale, ((dy > 0 ? area.yMax - 12 : area.y + 12) - pos.y) / dy);
+                px = pos.x + dx * scale;
+                py = pos.y + dy * scale;
+                showCar = scale * separation >= 22;
+            }
+            bool Blocked(float x0, float y0)
+            {
+                float dx = x0 - pos.x, dy = y0 - pos.y;
+                if (dx * dx + dy * dy < 27 * 27) return true;
+                dx = x0 - px;
+                dy = y0 - py;
+                return showCar && dx * dx + dy * dy < 23 * 23;
+            }
             if (full)
             {
                 for (int i = 0; i < game.Map.Starts.Count; ++i)
@@ -137,17 +177,34 @@ namespace PragueDrive
                     var p = game.Map.Starts[i];
                     var a = ScreenPoint(p.X, p.Z);
                     float side = i % 2 == 0 ? -29 : 29;
-                    Box(a.x + Mathf.Min(side, 0), a.y - 1, 29, 2, Gold);
-                    Box(a.x + side - 11, a.y - 11, 22, 22, Gold, 11);
-                    Text(a.x + side - 11, a.y - 12, 22, 23, (i + 1).ToString(), 17, Ink, compact, TextAnchor.MiddleCenter);
+                    if (Blocked(a.x + side, a.y)) side = -side;
+                    if (!Blocked(a.x + side, a.y))
+                    {
+                        Box(a.x + Mathf.Min(side, 0), a.y - 1, 29, 2, Gold);
+                        a.x += side;
+                    }
+                    else
+                    {
+                        // The two markers occupy opposite sides of this start.
+                        float offset = a.y > area.y + 45 ? -32 : 32;
+                        Box(a.x - 1, a.y + Mathf.Min(0, offset), 2, 32, Gold);
+                        a.y += offset;
+                    }
+                    Box(a.x - 11, a.y - 11, 22, 22, Gold, 11);
+                    Text(a.x - 11, a.y - 12, 22, 23, (i + 1).ToString(), 17, Ink, compact, TextAnchor.MiddleCenter);
                 }
             }
-            Vector2 pos = ScreenPoint(car.X, car.Z);
+            if (showCar)
+            {
+                Box(px - 10, py - 10, 20, 20, Mint, 10);
+                Text(px - 10, py - 11, 20, 21, "P", 15, Ink, compact, TextAnchor.MiddleCenter);
+            }
             Matrix4x4 original = GUI.matrix;
-            GUIUtility.RotateAroundPivot(car.Yaw, pos);
+            GUIUtility.RotateAroundPivot(game.PlayerYaw, pos);
             float radius = full ? 12 : 15;
             GUI.DrawTexture(new Rect(pos.x - radius, pos.y - radius, radius * 2, radius * 2), pointer);
             GUI.matrix = original;
+            if (Blocked(area.xMax - 18.5f, area.y + 18.5f)) return;
             Box(area.xMax - 29, area.y + 8, 21, 21, Ink, 10);
             Text(area.xMax - 29, area.y + 7, 21, 21, "N", 13, Cream, compact, TextAnchor.MiddleCenter);
         }
@@ -170,7 +227,7 @@ namespace PragueDrive
                 Text(x + 95, top + 29, 224, 21, Locations[i], 14, Steel);
                 if (GUI.Button(button, GUIContent.none, GUIStyle.none)) game.Travel(i);
             }
-            if (Action(x + 35, y + 528, 164, 48, "ENTER    DRIVE", true)) game.Drive();
+            if (Action(x + 35, y + 528, 164, 48, game.OnFoot ? "ENTER    RESUME" : "ENTER    DRIVE", true)) game.Drive();
             if (Action(x + 207, y + 528, 136, 48, "X   RECOVER")) game.Recover();
             if (Action(x + 35, y + 586, 164, 38, game.Muted ? "V   SOUND OFF" : "V   SOUND ON")) game.ToggleSound();
             if (Action(x + 207, y + 586, 136, 38, "EXIT GAME")) game.Quit();
@@ -179,12 +236,13 @@ namespace PragueDrive
             DrawAtlas(game, new Rect(mapLeft, y + 24, 600 * AreaW / AreaH, 600), true);
             Box(x + 638, y + 32, 1, 586, Border);
             float b = x + 677;
-            Text(b, y + 30, 378, 32, "DRIVING THE GT", 21, Mint, compact);
-            for (int i = 0; i < Bindings.Length; i += 2)
+            var controls = game.OnFoot ? WalkingKeys : Bindings;
+            Text(b, y + 30, 378, 32, game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
+            for (int i = 0; i < controls.Length; i += 2)
             {
-                float row = y + 70 + i * 14;
-                Text(b, row, 95, 30, Bindings[i], 16, Gold, compact);
-                Text(b + 96, row, 280, 30, Bindings[i + 1], 15, Cream);
+                float row = y + 68 + i * 13;
+                Text(b, row, 95, 30, controls[i], 16, Gold, compact);
+                Text(b + 96, row, 280, 30, controls[i + 1], 15, Cream);
             }
             Box(b, y + 431, 371, 1, Border);
             var stats = game.FrameTimes;
@@ -194,7 +252,8 @@ namespace PragueDrive
                 Text(b, y + 466, 373, 23,
                     $"Median {stats.MedianMs:0.0} ms   ·   P95 {stats.P95Ms:0.0} ms   ·   {stats.PercentOver33Ms:0.#}% over 33 ms", 15, Steel, compact);
             Text(b, y + 490, 373, 26, "3.2 km highlighted    ·    Approx. 88 m climb", 15, Steel);
-            Text(b, y + 514, 373, 25, "The gold line is optional. Explore freely.", 15, Steel);
+            Text(b, y + 514, 373, 25, game.OnFoot ? "P marks the parked GT. Approach either door."
+                : "The gold line is optional. Explore freely.", 15, Steel);
             Text(b, y + 546, 373, 25, Attribution + " via Protomaps", 14, Steel);
             if (Action(b, y + 582, 194, 38, "MAP CREDITS")) Application.OpenURL(Copyright);
             if (Action(b + 203, y + 582, 166, 38, "OPEN DATA")) Application.OpenURL(DataUrl);
@@ -211,16 +270,45 @@ namespace PragueDrive
             string street = game.Guide.Street;
             Text(left + 11, top + 126, 196, 32, street, street.Length > 17 ? 17 : 23, Cream, compact);
             Text(left + 11, top + 157, 202, 20, Attribution, 12, Steel);
-            if (!game.InSeat) Speedometer(game, car);
+            if (game.OnFoot) Parking(game, left, top - 44);
+            else if (!game.InSeat) Speedometer(game, car);
             string hint = game.Notice;
-            if (FreeDriveMap.EdgeDistance(car.X, car.Z) < 42) hint = "Edge of the district     /     X    Return to the road";
-            else if (hint.Length == 0 && game.DriveTime < 10)
-                hint = "W  S   Drive / brake       A  D   Steer       C   Camera       M   Map";
+            if (FreeDriveMap.EdgeDistance(game.PlayerX, game.PlayerZ) < 42) hint = "Edge of the district     /     X    Return to the road";
+            else if (!game.OnFoot && hint.Length == 0)
+            {
+                if (car.BodySpeed <= WalkModel.MaxExitSpeed)
+                    hint = "W    Drive       F    Get out       C    Camera       M    Map";
+                else if (game.DriveTime < 10)
+                    hint = "W  S   Drive / brake       A  D   Steer       C   Camera       M   Map";
+            }
             if (hint.Length != 0)
             {
                 float hintY = game.InSeat ? 30 : height - 69;
                 Box(width / 2 - 245, hintY, 490, 40, Dim, 6);
                 Text(width / 2 - 245, hintY - 1, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);
+            }
+        }
+
+        int lastCarMetres = -1;
+        string carDistance;
+        void Parking(PragueGame game, float x, float y)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Box(x, y, 215, 38, Ink, 6);
+            bool beside = game.CanEnter;
+            Box(x + 8, y + 7, 24, 24, Mint, beside ? 4 : 12);
+            Text(x + 8, y + 6, 24, 24, beside ? "F" : "P", 18, Ink, compact, TextAnchor.MiddleCenter);
+            if (beside) Text(x + 42, y, 166, 36, "GET IN THE GT", 17, Cream, compact);
+            else
+            {
+                int metres = Mathf.RoundToInt(game.CarDistance);
+                if (metres != lastCarMetres)
+                {
+                    lastCarMetres = metres;
+                    carDistance = metres.ToString(CultureInfo.InvariantCulture) + " m";
+                }
+                Text(x + 42, y, 93, 36, "VLTAVA GT", 17, Cream, compact);
+                Text(x + 132, y, 71, 36, carDistance, 17, Mint, compact, TextAnchor.MiddleRight);
             }
         }
 

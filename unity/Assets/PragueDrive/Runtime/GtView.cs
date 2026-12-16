@@ -13,7 +13,7 @@ namespace PragueDrive
         readonly Transform[] wheel = new Transform[4], caliper = new Transform[4];
         readonly Mesh contact;
         readonly Vector3[] patch;
-        readonly MeshRenderer brake, reverse, left, right, headlamps;
+        readonly MeshRenderer brake, reverse, left, right, headlamps, driver;
         readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
         static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
         static readonly Vector3 Pivot = Vector3.up * .508f;
@@ -27,6 +27,7 @@ namespace PragueDrive
             reverse = shell[2].GetComponentInChildren<MeshRenderer>();
             left = shell[3].GetComponentInChildren<MeshRenderer>();
             right = shell[4].GetComponentInChildren<MeshRenderer>();
+            driver = Need("body/Driver").GetComponent<MeshRenderer>();
             headlamps = Need("body/Headlamps").GetComponent<MeshRenderer>();
             string[] names = { "FL", "FR", "RL", "RR" };
             for (int i = 0; i < names.Length; i++)
@@ -38,6 +39,8 @@ namespace PragueDrive
             patch = contact.vertices;
             cabin = new GtCabin(library, shell[0]);
         }
+
+        public void SetOccupied(bool occupied) => driver.enabled = occupied;
 
         public void SetSeat(bool active) => cabin.SetSeat(active);
 

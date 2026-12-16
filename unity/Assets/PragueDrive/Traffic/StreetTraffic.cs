@@ -16,7 +16,8 @@ namespace PragueDrive
         const float Dt = 1f / Rate;
         readonly Driver[] drivers;
         readonly DriveObstacle[] tram;
-        readonly SightLine walls;
+        internal SightLine Occluders { get; }
+        WalkingObserver foot;
         double ticks;
 
         public DriveObstacle[] Boxes { get; }
@@ -128,7 +129,7 @@ namespace PragueDrive
             // or parked hatchback is not enough to conceal a departing car.
             var solids = Array.FindAll(ground.Obstacles,
                 b => b.HalfLength >= 2.6f && b.HalfWidth <= .18f);
-            walls = new SightLine(solids);
+            Occluders = new SightLine(solids);
             using var reader = new StringReader(csv);
             if (reader.ReadLine()?.TrimStart('\ufeff') != "x,z,limit,signal,crossing")
                 throw new InvalidDataException("Expected traffic lanes.");
@@ -179,6 +180,7 @@ namespace PragueDrive
         bool Hidden(in DriveObstacle gt, in DriveObstacle box)
         {
             float dx = box.X-gt.X, dz = box.Z-gt.Z, d = Sqrt(dx*dx + dz*dz);
+            if (!foot.Hidden(Occluders, box.X, box.Z, 3)) return false;
             if (d > 800) return true;  // Beyond the 780 m far clip plus camera arm.
             if (d < 125) return false;
             // Test the two sides and middle of the chase camera's orbit.
@@ -186,7 +188,7 @@ namespace PragueDrive
             float x = dz/d, z = -dx/d;
             for (int i = -8; i <= 8; i += 8)
             for (int j = -3; j <= 3; j += 3)
-                if (walls.Fraction(gt.X + x*i, gt.Z + z*i, box.X + x*j, box.Z + z*j) > .97f)
+                if (Occluders.Fraction(gt.X + x*i, gt.Z + z*i, box.X + x*j, box.Z + z*j) > .97f)
                     return false;
             return true;
         }
@@ -204,14 +206,16 @@ namespace PragueDrive
         // other vehicles in place and preserves the shared array reference.
         public void MakeRoom(DriveModel car)
         {
+            foot = default;
             var gt = Player(car);
             for (int i = 0; i < Count; ++i)
                 if (Overlap(in gt, Boxes[i], .4f)) ParkOffstage(i);
         }
 
-        public void Step(DriveModel car, float seconds)
+        public void Step(DriveModel car, float seconds, DriveObstacle walker = default)
         {
             if (!(seconds > 0) || float.IsInfinity(seconds)) return;
+            foot.Observe(in walker, seconds);
             ticks += Math.Min(.25, seconds) * Rate;
             int count = (int)(ticks + .00001);
             ticks -= count;
@@ -259,7 +263,8 @@ namespace PragueDrive
             bool nearby = dx*dx + dz*dz < range*range;
             bool rails = tram.Length > 0 && Abs(tram[0].X-current.X) < horizon + 14
                                          && Abs(tram[0].Z-current.Z) < horizon + 14;
-            if (rails || (nearby && front > -1))
+            bool crossing = foot.Ahead(current.X, current.Z, current.S, current.C, horizon);
+            if (rails || crossing || (nearby && front > -1))
             {
                 for (float ahead = 0; ahead < Min(gap, horizon); ahead += .75f)
                 {
@@ -278,6 +283,11 @@ namespace PragueDrive
                             blocked = Overlap(in probe, in predicted, .33f);
                         }
                     }
+                    if (!blocked && crossing)
+                    {
+                        blocked = Overlap(in probe, in foot.Body, .42f)
+                            || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f));
+                    }
                     if (!blocked) continue;
                     gap = d.KeepClear(Max(0, ahead - 2.5f));
                     break;
@@ -288,7 +298,10 @@ namespace PragueDrive
             double advance = .5 * (next+v) * Dt;
             if (d.End - d.Station - advance < .004) advance = d.End - d.Station;
             var body = d.Pose((float)(d.Station + advance));
-            if ((nearby && Overlap(in body, in gt, 0)) || (rails && RailTraffic(in body, 0)))
+            // Always test the actual walker, even for the final small nudge
+            // and the rear corner sweeping behind a turning car.
+            if ((nearby && Overlap(in body, in gt, 0)) || (rails && RailTraffic(in body, 0))
+                || (foot.Active && Overlap(in body, in foot.Body, 0)))
             {
                 d.Speed = 0;
                 d.BrakeHold = .4f;

@@ -1,6 +1,6 @@
 # Passing cars in Smíchov
 
-Six independent drives add light traffic on side streets and the divided roads near the GT route. Cars steer through bends, signal at selected turns, slow at crossings and wait for the player. Their visibility depends on where the GT is and when it passes.
+Six independent drives add light traffic on side streets and the divided roads near the GT route. Cars steer through bends, signal at selected turns, slow at crossings and wait for the player. The cars and tram yield to the player both in the GT and on foot.
 
 | First street | Model | Length | Path |
 | --- | --- | ---: | --- |
@@ -11,7 +11,7 @@ Six independent drives add light traffic on side streets and the divided roads n
 | Kroupova | Delivery van | 153 m | Past the parked pair towards K Závěrce |
 | Kováků | Hatchback | 233 m | North, turning east towards the Ostrovského junction |
 
-The pedestrian part of Plzeňská stays clear. The GT remains free to leave the route and cross these lanes. A car at the end of its path waits while the player can see it. An arrival or departure needs at least 125 m of separation and nine blocked sight lines across the chase camera and car, or more than 800 m of separation. The GT's camera has a 780 m far plane. This is a horizontal visibility estimate based on long wall segments. In Unity, check around corners and slopes where road and roof heights differ.
+The pedestrian part of Plzeňská stays clear. The GT remains free to leave the route and cross these lanes. A car at the end of its path waits while the player can see it. An arrival or departure needs at least 125 m of separation and nine blocked sight lines across the chase camera and car, or more than 800 m of separation. The GT's camera has a 780 m far plane. A car or tram cannot appear or disappear within 145 m of the walker. At greater distances up to 800 m, five rays from the walking camera must all be blocked before a vehicle can appear or disappear. The rays span 6 m for a car and 16 m for the tram. This is a horizontal visibility estimate based on long wall segments. In Unity, check around corners and slopes where road and roof heights differ.
 
 ## Rebuild and verify
 
@@ -26,11 +26,17 @@ dotnet run --project unity/Checks/Packs -c Release
 
 The baker takes street centrelines, offsets them into the appropriate carriageways and smooths the joins. Each lane starts with an `@name,modelIndex,initialMetre` row. Each subsequent metre records east, north, speed limit in m/s, indicator direction and a crossing flag. The six paths stay apart by construction. The runtime can therefore reserve space for the GT and tram without managing vehicle queues at shared junctions.
 
-The .NET traffic check exercises both directions of approach, recovery, a physical impact, waiting before a blocked zebra, terminal visibility, tyre contact, six starts and obstacle clearance. It uses the same controller and loaded PG01 triangles as the game. Run it again whenever changing roads, parking, curbs or terrain. Ground which passes the asphalt test can still have implausible slopes. Pod Závěrkou was excluded and the southern ends of both Dobříšská routes were shortened after measuring excessive crossfall.
+The .NET traffic check exercises both directions of approach, recovery, a physical impact, waiting before a blocked zebra, terminal visibility, tyre contact, six starts and obstacle clearance. It also covers a sprint towards traffic, braking for a walker followed by a parked GT, emergency stops in the last centimetre at road and rail stops, and sight lines from the walking camera. It uses the same controller and loaded PG01 triangles as the game. Run it again whenever changing roads, parking, curbs or terrain. Ground which passes the asphalt test can still have implausible slopes. Pod Závěrkou was excluded and the southern ends of both Dobříšská routes were shortened after measuring excessive crossfall.
 
 ## Runtime contract
 
 `StreetVehicles` creates a `StreetTraffic` controller from the text of `Traffic/Lanes`, the loaded district and the tram's obstacle array. Register `StreetVehicles.Boxes` once with the GT and chase camera. Call `Step` before each GT step and `MakeRoom` after a recovery. Both refresh the same buffer, tram first. Call `TrafficView.Sync` with the simulation clock for wheel placement and lights. A disabled vehicle has zero half-width and half-length. Its model index stays fixed.
+
+### On foot
+
+Pass the current body to `StreetVehicles.Step(car, dt, walk.Body)` before advancing the walking model. The same `Boxes` buffer then supplies the walker’s movement checks. Leave the parked GT in the simulation. A default body restores ordinary driving. On fast travel or recovery, leave walking mode and call `MakeRoom(car)` to clear the last observation.
+
+The walker occupies an axis-aligned 0.56 m square. Approaching vehicles look for the actual body and estimate up to 1.25 seconds of movement from consecutive frames. Prediction only affects braking. Every proposed 120 Hz move checks the current body, even when the vehicle is turning away or almost stationary. A very late cut-in can cause an abrupt stop.
 
 ## Sources and limits
 

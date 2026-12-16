@@ -11,6 +11,7 @@ namespace PragueDrive
         // Copy values into the mailbox. The traffic boxes change in place.
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5;
         public RailFrame Rails;
+        public WalkFrame Walk;
         public int Gear, Tap;
         public bool Braking, Horn, Cockpit, Paused;
 
@@ -43,6 +44,9 @@ namespace PragueDrive
 
         public void Sanitize()
         {
+            Walk.Motor = Unit(Walk.Motor);
+            Walk.Pan = Math.Min(1, Math.Max(-1, Finite(Walk.Pan)));
+            Walk.Force = Unit(Walk.Force);
             Speed = Math.Min(75, Math.Abs(Finite(Speed)));
             Rpm = Math.Max(540, Math.Min(7400, Finite(Rpm)));
             Throttle = Unit(Throttle);
@@ -82,7 +86,9 @@ namespace PragueDrive
 
         public void Publish(DriveFrame value)
         {
-            if (value.Horn && !lastHorn && !value.Paused) taps = unchecked(taps + 1);
+            // A callback may skip every frame while the sound is muted.
+            if (value.Horn && !lastHorn && !value.Paused && value.Volume > 0 && !float.IsInfinity(value.Volume))
+                taps = unchecked(taps + 1);
             lastHorn = value.Horn;
             value.Tap = taps;
             frames[writing] = value;
@@ -114,7 +120,7 @@ namespace PragueDrive
         float speed, rpm = 900, throttle, slip, braking, clutch = 1, clutchTarget = 1, cabin;
         float cobbles, paving, grass, gravel, horn, gate, lean;
         float flutter, idle, gust, cityPan, birdPan, lastBump, lastImpact;
-        bool loaded, wasHorn, first = true, otherCurb;
+        bool loaded, wasHorn, first = true, otherCurb, clearStreet;
         int gear, lastTap;
         DriveNoise noise = new DriveNoise(9048), accents = new DriveNoise(312);
         Shot starter, shift, overrun, bumpA, bumpB, impact, bird, bell;
@@ -168,6 +174,7 @@ namespace PragueDrive
             target.Sanitize();
             bool muted = target.Paused || target.Volume <= 0;
             Crossings(in target.Rails, muted);
+            Footfalls(in target.Walk, muted);
             if (muted)
             {
                 // A tap while paused must not queue a horn on resume.
@@ -178,6 +185,7 @@ namespace PragueDrive
             }
             else
             {
+                clearStreet = target.Walk.Active;
                 Begin(in target);
                 Listen(in target);
             }
@@ -191,6 +199,16 @@ namespace PragueDrive
                 {
                     horn = 0;
                     SilenceTraffic();
+                    leftShoe = rightShoe = default;
+                    if (clearStreet)
+                    {
+                        // The paused callback freezes time. Do not carry
+                        // the last step's echo or bell into the next street.
+                        clearStreet = false;
+                        Array.Clear(reflections, 0, reflections.Length);
+                        bell = default;
+                        tramLevel = 0;
+                    }
                     if (railTail > 0)
                     {
                         Array.Clear(railVoices, 0, railVoices.Length);
@@ -222,11 +240,23 @@ namespace PragueDrive
                 rpm = frame.Rpm;
                 speed = frame.Speed;
                 cabin = frame.Cockpit ? 1 : 0;
-                if (ignition && frame.Speed < .35f)
+                if (frame.Walk.Active)
+                {
+                    motorGain = frame.Walk.Motor;
+                    motorPan = frame.Walk.Pan;
+                }
+                if (ignition && !frame.Walk.Active && frame.Speed < .35f)
                 {
                     starter.Play(bank.Starter, .099f, 1);
                     clutch = clutchTarget = 0;
                 }
+            }
+            if (frame.Walk.Active)
+            {
+                gear = frame.Gear;
+                loaded = wasHorn = false;
+                hornHold = 0;
+                lastTap = frame.Tap;
             }
             if (frame.TramBell > .33f && lastBell < .33f && frame.TramLevel > 0)
                 bell.Play(bank.Bell, .182f, 1);
@@ -300,6 +330,9 @@ namespace PragueDrive
             samples++;
             float volume = MathF.Sqrt(ratio);
             float motor = Engine(rev, load, mesh, volume) + starter.PlayNext(oneShotRate);
+            motorGain += mid * ((f.Walk.Active ? f.Walk.Motor : 1) - motorGain);
+            motorPan += mid * (f.Walk.Pan - motorPan);
+            motor *= motorGain;
             float lever = shift.PlayNext(oneShotRate);
             float bump = bumpA.PlayNext(oneShotRate) + bumpB.PlayNext(oneShotRate);
             float collision = impact.PlayNext(oneShotRate);
@@ -326,6 +359,10 @@ namespace PragueDrive
             float transfer = .31f * lean * volume;
             l = common + lRoad * (1 + transfer) + song * (1 - birdPan) + lever * .67f;
             r = common + rRoad * (1 - transfer) + song * (1 + birdPan) + lever;
+            l -= motor * motorPan;
+            r += motor * motorPan;
+            if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r);
+            if (rightShoe.Playing) rightShoe.Mix(this, ref l, ref r);
             if (railTail > 0) MixRails(ref l, ref r);
             float passing = Tram(in f);
             l += passing * (1 - tramPan);

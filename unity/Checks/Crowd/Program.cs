@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
@@ -200,6 +201,124 @@ internal static class Program
         Console.WriteLine($"PASS  {attempts} approaches, {samples} yielding poses, nearest tram sample {Sqrt(nearest):0.00} m, {obscured} occlusion fallbacks");
     }
 
+    static DriveObstacle Walker(Vector2 p) => new DriveObstacle(p.X, p.Y, .28f, .28f, 0);
+
+    static bool WalkerOverlaps(Vector2 p, DriveObstacle box)
+        => box.HalfWidth > 0 && box.HalfLength > 0 && Abs(p.X-box.X) < .28f+box.HalfWidth &&
+            Abs(p.Y-box.Z) < .28f+box.HalfLength;
+
+    static void CheckBoxes(StreetLife street, DriveObstacle[] boxes, Vector2 walker)
+    {
+        Check(ReferenceEquals(street.Boxes, boxes), "Resident collision buffer was replaced");
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var person = street.Residents[i];
+            var box = boxes[i];
+            if (person.Visible)
+            {
+                Check(box.X == person.Position.X && box.Z == person.Position.Y &&
+                    box.HalfWidth > 0 && box.HalfWidth < .28f && box.HalfLength > 0 && box.HalfLength < .28f,
+                    "Resident box did not match the visible body");
+                Check(!WalkerOverlaps(walker, box), "Visible resident overlaps the walker");
+            }
+            else Check(box.HalfWidth == 0 && box.HalfLength == 0, "Invisible resident blocked the walker");
+        }
+    }
+
+    static void WalkPastConversation()
+    {
+        const float dt = 1f/60;
+        var person = Street.Residents[5];
+        Vector2 home = person.Start;
+        Car.Reset(home.X+200, home.Y, 0);
+        Street.Reset(Car);
+        DriveObstacle[] boxes = Street.Boxes;
+        Check(!person.Visible && boxes[5].HalfWidth == 0, "Distant resident blocked from the GT");
+
+        Vector2 walker = home + Vector2.UnitY*1.8f;
+        Street.Step(Car, 0, Walker(walker));
+        Check(person.Visible && person.Batch == person.Style*2, "Resident detail did not follow the walker");
+        bool yielded = false;
+        for (int i = 0; i < 160; i++)
+        {
+            Vector2 next = walker - Vector2.UnitY*(1.6f*dt);
+            if (!boxes.Any(box => WalkerOverlaps(next, box))) walker = next;
+            Street.Step(Car, dt, Walker(walker));
+            CheckBoxes(Street, boxes, walker);
+            if (person.Yielding)
+            {
+                yielded |= Vector2.Distance(person.Position, home) > .55f;
+                Check(Ground.Sample(person.Position.X, person.Position.Y).Kind == DriveSurfaceKind.Sidewalk,
+                    "Resident left the pavement to avoid the walker");
+            }
+        }
+        Check(yielded && walker.Y < home.Y-1.3f, "Walker could not pass the conversation");
+        for (int i = 0; i < 300; i++) Street.Step(Car, dt, Walker(walker));
+        Check(!person.Yielding && person.Position == home && person.Conversation != 0,
+            "Conversation did not resume after the walker passed");
+        Street.Step(Car, 0);
+        Check(!person.Visible && boxes[5].HalfWidth == 0, "Resident detail did not return to the GT");
+        Console.WriteLine("PASS  walker-centered detail, stable resident boxes, and a pass through the Anděl plaza");
+    }
+
+    static StreetLife SingleResident(DriveSurfaceKind surface)
+    {
+        using var data = new MemoryStream();
+        using (var compressed = new GZipStream(data, CompressionMode.Compress, leaveOpen: true))
+        using (var writer = new BinaryWriter(compressed))
+        {
+            writer.Write(0x31304750);
+            writer.Write(1);
+            writer.Write(0);
+            writer.Write((byte)surface);
+            writer.Write(2);
+            foreach (float value in new float[] { -4,0,-4, 4,0,-4, -4,0,4, 4,0,4, -4,0,4, 4,0,-4 })
+                writer.Write(value);
+        }
+        const string csv = "style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase\n0,1,1,1,0,0,0,0,0,0,0,.5";
+        return new StreetLife(csv, new DistrictGround(data.ToArray()), "x,z\n20,20\n20,30");
+    }
+
+    static void WalkerAndParkedGt()
+    {
+        const float dt = 1f/60;
+        var open = SingleResident(DriveSurfaceKind.Sidewalk);
+        Car.Reset(20, 20, 0);
+        open.Reset(Car);
+        var parked = new StreetLife.Vehicle(1.7f, 0, 0, 0);
+        var person = open.Residents[0];
+        // The GT is close enough to start a retreat, but the walker occupies
+        // the route the resident would ordinarily take away from the GT.
+        Vector2 walker = new Vector2(-.7f, 0);
+        var boxes = open.Boxes;
+        for (int i = 0; i < 120; i++)
+        {
+            open.Step(parked, dt, Walker(walker));
+            CheckBoxes(open, boxes, walker);
+            Check(!parked.Overlap(person.Position, .44f), "Resident moved into the parked GT");
+        }
+        Check(person.Visible && person.Position.Length() > .55f, "No shared refuge found beside the parked GT");
+
+        // With nowhere to retreat, preserve the collider until the player
+        // is placed inside it, then allow the player to step out.
+        var blocked = SingleResident(DriveSurfaceKind.Grass);
+        blocked.Reset(Car);
+        var waiting = blocked.Residents[0];
+        boxes = blocked.Boxes;
+        for (int i = 0; i < 120; i++) blocked.Step(Car, dt, Walker(walker));
+        Check(waiting.Visible && waiting.Yielding && waiting.Position == Vector2.Zero,
+            "Resident retreated across a forbidden surface");
+        CheckBoxes(blocked, boxes, walker);
+        blocked.Step(Car, dt, Walker(Vector2.Zero));
+        Check(!waiting.Visible && boxes[0].HalfWidth == 0, "Overlap trapped the walker in the resident");
+        walker = new Vector2(-3, 0);
+        for (int i = 0; i < 180; i++) blocked.Step(Car, dt, Walker(walker));
+        Check(waiting.Visible && !waiting.Yielding && waiting.Position == Vector2.Zero,
+            "Blocked resident did not recover");
+        CheckBoxes(blocked, boxes, walker);
+        Console.WriteLine("PASS  refuge beside a parked GT and recovery from a blocked retreat");
+    }
+
     // Emit exact skinning matrices for the optional offline shader preview.
     // Each block holds the world-space basis vectors followed by translation.
     static float[] XYZ(Vector3 p) => new[] {p.X, p.Y, p.Z};
@@ -249,5 +368,7 @@ internal static class Program
         Walk();
         Yield();
         Approaches();
+        WalkPastConversation();
+        WalkerAndParkedGt();
     }
 }

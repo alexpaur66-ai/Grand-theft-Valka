@@ -24,8 +24,8 @@ namespace PragueDrive
 
         public GtCabin(MeshLibrary library, Transform body)
         {
-            // The original shell combines driver and trim. Preserve the opaque
-            // shadow casters and remove the tinted outer panes from the seat.
+            // The exterior still casts shadows from the driver's seat.
+            // Walking hides the separate driver without hiding the seats.
             foreach (var renderer in body.GetComponentsInChildren<MeshRenderer>())
             {
                 if (renderer.name == "Headlamps") continue;

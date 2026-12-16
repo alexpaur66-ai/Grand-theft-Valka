@@ -270,10 +270,22 @@ static partial class Program
     static void Handoff()
     {
         var mailbox = new DriveMailbox();
-        mailbox.Publish(new DriveFrame { Horn = true });
-        mailbox.Publish(new DriveFrame { Horn = false });
+        var audible = new DriveFrame { Volume = 1, Horn = true };
+        mailbox.Publish(audible);
+        audible.Horn = false;
+        mailbox.Publish(audible);
         var tap = mailbox.Read();
         Check(tap.Tap == 1 && !tap.Horn, "Short horn tap lost between callbacks");
+
+        foreach (float volume in new[] { 0, float.NaN, float.PositiveInfinity })
+        {
+            var muted = new DriveFrame { Volume = volume, Horn = true };
+            mailbox.Publish(muted);
+            muted.Horn = false;
+            mailbox.Publish(muted);
+            mailbox.Publish(audible);
+            Check(mailbox.Read().Tap == tap.Tap, "Muted horn replayed after skipped callbacks");
+        }
 
         const int frames = 100000;
         var writer = new Thread(() => {
@@ -352,6 +364,9 @@ static partial class Program
     public static void Main(string[] args)
     {
         Handoff();
+        WalkChecks();
+        if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);
+        if (args.Length == 2 && args[0] == "--shoes-wav") Save(args[1], WalkDemo().shoes);
         Tram();
         Passing();
         RailTiming();

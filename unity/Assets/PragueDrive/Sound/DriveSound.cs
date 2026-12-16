@@ -37,6 +37,7 @@ namespace PragueDrive
         AudioClip silence;
         bool started;
         WheelRails rails;
+        WalkAcoustics footsteps;
 
         void OnEnable()
         {
@@ -54,6 +55,7 @@ namespace PragueDrive
             int rate = AudioSettings.outputSampleRate;
             if (rate <= 0) return;
             rails.Step(null, 0, true);
+            footsteps = default;
             playback = new Stream(rate, !started);
             silence = AudioClip.Create("GT stereo carrier", 4096, 2, rate, false);
             source.playOnAwake = false;
@@ -86,18 +88,27 @@ namespace PragueDrive
         // Supply the simulation dt after Car.Step. Publish a zero-step frame
         // on travel, recovery or resume to prime wheel positions silently.
         internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram,
-                                  Transform listener, StreetTraffic traffic = null, float stepSeconds = 0)
+                                  Transform listener, StreetTraffic traffic = null, float stepSeconds = 0,
+                                  WalkListener walk = default)
         {
             var stream = playback;
             if (stream == null) return;
             var frame = DriveFrame.FromCar(car, Volume, Cockpit, hornHeld, paused);
-            frame.Rails = rails.Step(car, stepSeconds, frame.Paused || Volume <= 0);
+            frame.Rails = rails.Step(walk.Active ? null : car, stepSeconds, frame.Paused || Volume <= 0);
             Vector3 at = listener.position, right = listener.right;
+            TrafficListener ears = default;
+            if (walk.Active && car != null)
+            {
+                at.x = walk.X;
+                at.z = walk.Z;
+                ears = footsteps.Update(ref frame, car, walk, right.x, right.z, stepSeconds);
+            }
+            else footsteps.Stop();
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
                           tram.Speed, tram.Bell, tram.Braking);
             if (traffic != null && car != null)
             {
-                var ears = new TrafficListener(at.x, at.z, right.x, right.z, car.Yaw, car.Speed);
+                if (!walk.Active) ears = new TrafficListener(at.x, at.z, right.x, right.z, car.Yaw, car.Speed);
                 PassingCar Hear(int i) => i >= traffic.Count ? default :
                     ears.Hear(traffic.Boxes[i], traffic.Model(i), traffic.Speed(i), traffic.Braking(i));
 

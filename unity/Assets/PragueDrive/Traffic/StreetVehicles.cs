@@ -12,6 +12,7 @@ namespace PragueDrive
         {
             Tram = tram;
             Traffic = new StreetTraffic(lanes, ground, tram.Boxes);
+            Tram.Occluders = Traffic.Occluders;
             Boxes = new DriveObstacle[tram.Boxes.Length + Traffic.Count];
             Refresh();
         }
@@ -29,10 +30,10 @@ namespace PragueDrive
             Refresh();
         }
 
-        public void Step(DriveModel car, float dt)
+        public void Step(DriveModel car, float dt, DriveObstacle walker = default)
         {
-            Tram.Step(car, dt);
-            Traffic.Step(car, dt);
+            Tram.Step(car, dt, walker);
+            Traffic.Step(car, dt, walker);
             Refresh();
         }
     }

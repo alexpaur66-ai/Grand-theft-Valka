@@ -105,11 +105,12 @@ function assemble(obj,plate,register,batch) {
   if(obj.name==='Light clusters')return addLenses(obj,batch)
   const m=obj.material
   let g=obj.geometry
-  let part='body',name=obj.name,uvRect=null
+  let part='body',name=obj.name,uvRect=null,driver=false
   const settings={mode:'solid',doubleSided:m.side===T.DoubleSide,
     metallic:m.metalness??0,smoothness:1-(m.roughness??1)}
   const pivot=new T.Vector3()
   for(let parent=obj.parent;parent;parent=parent.parent) {
+    if(parent.name==='Driver')driver=true
     if(corners[parent.name]) {
       parent.getWorldPosition(pivot)
       part=(obj.name==='Brake caliper'?'caliper':'wheel')+corners[parent.name]
@@ -138,12 +139,13 @@ function assemble(obj,plate,register,batch) {
     settings.mode='glass'
   } else if(name==='Windscreen blades'||name==='Pilot'||m.map?.isDataTexture) {
     name='trim'
-    Object.assign(settings,{doubleSided:true,metallic:.09,smoothness:.32})
+    Object.assign(settings,{doubleSided:true,metallic:.09,smoothness:1-.68})
   } else if(name==='chrome') {
     // Retain diffuse response on a street without reflection probes.
     settings.metallic=.67
   }
-  const target=batch(part,name,settings)
+  // Keep the seated occupant under the suspended body with its own renderer.
+  const target=batch(part,driver?'Driver':name,settings)
   const {position,normal,color,uv}=g.attributes
   const nMatrix=new T.Matrix3().getNormalMatrix(obj.matrixWorld)
   const p=new T.Vector3(),n=new T.Vector3(),st=new T.Vector2(),tint=new T.Color()

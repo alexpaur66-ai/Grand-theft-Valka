@@ -17,7 +17,9 @@ namespace PragueDrive
         const float Acceleration = 1.18f, Deceleration = 1.5f;
         readonly Rail[] rail;
         readonly float andel, end;
-        float stop, remaining, bellCooldown;
+        float stop, remaining, bellCooldown, retry;
+        WalkingObserver foot;
+        internal SightLine Occluders { private get; set; }
         double station, steps;
         Pose pose;
 
@@ -125,7 +127,7 @@ namespace PragueDrive
             stop = s < andel ? andel : end;
             Speed = speed;
             Braking = s >= andel - 4;
-            remaining = Doors = Bell = bellCooldown = 0;
+            remaining = Doors = Bell = bellCooldown = retry = 0;
             pose = AtBogieCenters(s);
             Refresh();
         }
@@ -147,13 +149,16 @@ namespace PragueDrive
         // Only called on player teleport. Ordinary traffic never warps away.
         public void MakeRoom(DriveModel car)
         {
+            foot = default;
+            retry = 0;
             if (!pose.Occupied(Player(car), .15f)) return;
             Depart(Station > end * .5f ? Start : andel - 4, 3.4f);
         }
 
-        public void Step(DriveModel car, float seconds)
+        public void Step(DriveModel car, float seconds, DriveObstacle walker = default)
         {
             if (!(seconds > 0) || float.IsInfinity(seconds)) return;
+            foot.Observe(in walker, seconds);
             var player = Player(car);
             // Match the GT's 250 ms limit and use a fixed clock so station
             // approaches and bell strikes do not vary with the render rate.
@@ -193,7 +198,16 @@ namespace PragueDrive
                 // Hold at the terminus if either end is near the player.
                 var origin = At(Start);
                 float x = gt.X - origin.X, z = gt.Z - origin.Z;
-                if (dx*dx + dz*dz > 145*145 && x*x + z*z > 145*145) Depart(Start, 4);
+                if (dx*dx + dz*dz <= 145*145 || x*x + z*z <= 145*145) return;
+                if (foot.Active)
+                {
+                    retry -= dt;
+                    if (retry > 0) return;
+                    retry = .5f;
+                    if (!foot.Hidden(Occluders, X, Z, 8)
+                        || !foot.Hidden(Occluders, origin.X, origin.Z, 8)) return;
+                }
+                Depart(Start, 4);
                 return;
             }
 
@@ -201,11 +215,20 @@ namespace PragueDrive
             float target = Min(At(Station).Limit, Sqrt(2 * Deceleration * room));
             float horizon = Speed*Speed / (2 * Deceleration) + 4;
             bool nearby = dx*dx + dz*dz < (horizon+11)*(horizon+11);
-            if (nearby && dx*pose.S + dz*pose.C > 0)
+            bool approaching = nearby && dx*pose.S + dz*pose.C > 0;
+            bool crossing = foot.Ahead(X, Z, pose.S, pose.C, horizon);
+            if (approaching || crossing)
             {
                 for (float ahead = 0; ahead <= Min(horizon, room); ++ahead)
                 {
-                    if (!AtBogieCenters(Station + ahead).Occupied(in gt, .16f)) continue;
+                    var probe = AtBogieCenters(Station + ahead);
+                    bool blocked = approaching && probe.Occupied(in gt, .16f);
+                    if (!blocked && crossing)
+                    {
+                        blocked = probe.Occupied(in foot.Body, .38f)
+                            || (foot.Moving && probe.Occupied(foot.Predict(ahead, Speed), .32f));
+                    }
+                    if (!blocked) continue;
                     target = Min(target, Sqrt(2 * Deceleration * Max(0, ahead - 2)));
                     if (bellCooldown <= 0 && ahead < 8) Ring();
                     break;
@@ -217,7 +240,8 @@ namespace PragueDrive
             if (stop - next < .006) next = stop;
             var candidate = AtBogieCenters((float)next);
             // Catch a last-instant cut-in, including the swing of the rear.
-            if (nearby && candidate.Occupied(in gt, 0))
+            if ((nearby && candidate.Occupied(in gt, 0))
+                || (foot.Active && candidate.Occupied(in foot.Body, 0)))
             {
                 Braking = true;
                 Speed = 0;
