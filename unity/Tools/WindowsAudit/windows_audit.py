@@ -11,6 +11,7 @@ See README.md for the sources and assumptions behind the required paths.
 import argparse
 import json
 import os
+import re
 import stat
 import struct
 import sys
@@ -43,6 +44,10 @@ ROOT_FILES = (
     ('MonoBleedingEdge/etc/mono/config', WARNING, 'file', 'Mono configuration'),
     (CRASH_HANDLER, WARNING, 'file', 'Unity crash handler'),
 )
+# Root files that must also be x64 PE images.
+PE_RUNTIME = ('UnityPlayer.dll', 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll')
+# Scene files written by the player build: level0, level1, ...
+LEVEL_RE = re.compile(r'level\d+$')
 # Present only in IL2CPP players; this audit targets the Mono backend.
 IL2CPP_MARKERS = ('GameAssembly.dll', '{data}/il2cpp_data')
 
@@ -78,11 +83,22 @@ class Report:
         return 1 if self.errors or (strict and self.warnings) else 0
 
 
+class AccessError(Exception):
+    """A path exists but cannot be examined (permissions, loops, I/O)."""
+
+    def __init__(self, exc):
+        super().__init__(exc.strerror or str(exc))
+        self.reason = exc.strerror or str(exc)
+
+
 def _lstat(path):
+    """lstat, or None if the path is absent. Other failures raise AccessError."""
     try:
         return os.lstat(path)
-    except OSError:
+    except (FileNotFoundError, NotADirectoryError):
         return None
+    except OSError as exc:
+        raise AccessError(exc)
 
 
 def _walk(root, rel):
@@ -106,9 +122,15 @@ def _walk(root, rel):
     return st, None
 
 
+def _open(path):
+    """Open for reading without following a final symbolic link where the OS can."""
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+    return os.fdopen(os.open(path, flags), 'rb')
+
+
 def _read_head(path, n):
     try:
-        with open(path, 'rb') as f:
+        with _open(path) as f:
             return f.read(n)
     except OSError:
         return None
@@ -116,17 +138,14 @@ def _read_head(path, n):
 
 def pe_machine(path):
     """Return (machine, problem). Reads only the DOS and COFF headers."""
-    head = _read_head(path, 64)
-    if head is None:
-        return None, 'unreadable'
-    if len(head) < 64 or head[:2] != b'MZ':
-        return None, 'missing MZ header'
-    offset = struct.unpack_from('<I', head, 0x3C)[0]
     try:
-        with open(path, 'rb') as f:
-            f.seek(offset)
+        with _open(path) as f:
+            head = f.read(64)
+            if len(head) < 64 or head[:2] != b'MZ':
+                return None, 'missing MZ header'
+            f.seek(struct.unpack_from('<I', head, 0x3C)[0])
             coff = f.read(6)
-    except OSError:
+    except (OSError, OverflowError):
         return None, 'unreadable'
     if len(coff) < 6 or coff[:4] != b'PE\0\0':
         return None, 'missing PE signature'
@@ -135,7 +154,11 @@ def pe_machine(path):
 
 def _check_entry(report, root, rel, severity, kind, why, label):
     path = os.path.join(root, *rel.split('/'))
-    st, bad = _walk(root, rel)
+    try:
+        st, bad = _walk(root, rel)
+    except AccessError as exc:
+        report.add(label, ERROR, rel, f'cannot access: {exc.reason}')
+        return None
     if st is None:
         report.add(label, severity, rel, f'absent; needed for {why}')
         return None
@@ -174,28 +197,41 @@ def _check_pe(report, root, rel, label):
         report.add(label, OK, rel, 'PE header, machine x64 (0x8664)')
 
 
-def find_executable(report, root, name):
+def _is_real_dir(path):
     try:
-        entries = sorted(os.listdir(root))
-    except OSError as exc:
-        report.add('player folder', ERROR, '.', f'cannot list folder: {exc.strerror}')
+        st = _lstat(path)
+    except AccessError:
+        return False
+    return st is not None and stat.S_ISDIR(st.st_mode)
+
+
+def find_executable(report, root, name):
+    """Return the detected executable file name (case preserved), or None."""
+    entries = _listdir(report, root, '.')
+    if entries is None:
         return None
-    exes = [e for e in entries if e.lower().endswith('.exe') and e != CRASH_HANDLER
-            and _lstat(os.path.join(root, e)) is not None]
+    exes = []
+    for e in sorted(entries):
+        if e.lower().endswith('.exe') and e != CRASH_HANDLER:
+            try:
+                if _lstat(os.path.join(root, e)) is not None:
+                    exes.append(e)
+            except AccessError as exc:
+                report.add('executable', ERROR, e, f'cannot access: {exc.reason}')
     if name:
-        wanted = name + '.exe'
-        if wanted not in exes:
-            report.add('executable', ERROR, wanted, 'absent; no executable with the requested name')
+        match = [e for e in exes if e == name + '.exe'] or [e for e in exes if e[:-4] == name]
+        if not match:
+            report.add('executable', ERROR, name + '.exe', 'absent; no executable with the requested name')
             return None
-        return name
+        return match[0]
     if not exes:
         report.add('executable', ERROR, '.', 'no player executable (*.exe) in the folder')
         return None
-    paired = [e for e in exes if os.path.isdir(os.path.join(root, e[:-4] + '_Data'))]
+    paired = [e for e in exes if _is_real_dir(os.path.join(root, e[:-4] + '_Data'))]
     if len(paired) == 1:
-        return paired[0][:-4]
+        return paired[0]
     if not paired and len(exes) == 1:
-        return exes[0][:-4]
+        return exes[0]
     report.add('executable', ERROR, '.', 'cannot choose between executables ' + ', '.join(exes)
                + '; pass --name')
     return None
@@ -205,54 +241,90 @@ def audit(root, name=None):
     """Audit one extracted player folder and return a Report. Never modifies it."""
     root = os.fspath(root)
     report = Report(root)
-    st = _lstat(root)
-    if st is None or not stat.S_ISDIR(os.stat(root).st_mode):
+    try:
+        st = _lstat(root)
+    except AccessError as exc:
+        report.add('player folder', ERROR, '.', f'cannot access: {exc.reason}')
+        return report
+    if st is None or not (stat.S_ISDIR(st.st_mode) or stat.S_ISLNK(st.st_mode)):
         report.add('player folder', ERROR, '.', 'not an existing directory')
         return report
-    stem = find_executable(report, root, name)
-    if stem is None:
+    if stat.S_ISLNK(st.st_mode):
+        report.add('player folder', ERROR, '.', 'audit root is a symbolic link; pass the real directory')
         return report
-    data = stem + '_Data'
-    exe = stem + '.exe'
+    exe = find_executable(report, root, name)
+    if exe is None:
+        return report
+    data = exe[:-4] + '_Data'
     if _check_entry(report, root, exe, ERROR, 'file', 'player launcher', 'executable'):
         _check_pe(report, root, exe, 'executable image')
     for rel, severity, kind, why in ROOT_FILES:
         path = _check_entry(report, root, rel, severity, kind, why, 'runtime')
-        if path and rel == 'UnityPlayer.dll':
+        if path and rel in PE_RUNTIME:
             _check_pe(report, root, rel, 'runtime image')
     if _check_entry(report, root, data, ERROR, 'dir', 'player data folder', 'data folder'):
         for rel, severity, kind, why in DATA_FILES:
             _check_entry(report, root, f'{data}/{rel}', severity, kind, why, 'data')
-        managed = os.path.join(root, data, 'Managed')
-        mst, mbad = _walk(root, f'{data}/Managed')
+        try:
+            mst, mbad = _walk(root, f'{data}/Managed')
+        except AccessError:
+            mst, mbad = None, None   # already reported by the entry check
         if mst is not None and mbad is None and stat.S_ISDIR(mst.st_mode):
-            _check_managed(report, managed, f'{data}/Managed')
-        scenes = [n for n in _listdir(os.path.join(root, data))
-                  if n == 'globalgamemanagers' or n.startswith('level') or n.startswith('sharedassets')
-                  or n.endswith('.assets') or n.endswith('.resS')]
-        if not any(n.startswith('level') or n.endswith('.assets') for n in scenes):
-            report.add('scene data', WARNING, data, 'no levelN or *.assets scene files found')
+            _check_managed(report, os.path.join(root, data, 'Managed'), f'{data}/Managed')
+        if _is_real_dir(os.path.join(root, data)):
+            _check_scenes(report, root, data)
     for marker in IL2CPP_MARKERS:
         rel = marker.format(data=data)
-        if _lstat(os.path.join(root, *rel.split('/'))) is not None:
+        try:
+            found = _walk(root, rel)[0] is not None
+        except AccessError:
+            found = False
+        if found:
             report.add('scripting backend', ERROR, rel, 'IL2CPP marker found; this audit expects a Mono player')
     _check_notices(report, root)
     return report
 
 
-def _listdir(path):
+def _listdir(report, path, rel):
+    """Names in a directory, or None after recording an error entry."""
     try:
         return os.listdir(path)
-    except OSError:
-        return []
+    except OSError as exc:
+        report.add('directory listing', ERROR, rel, f'cannot list: {exc.strerror or exc}')
+        return None
+
+
+def _check_scenes(report, root, data):
+    names = _listdir(report, os.path.join(root, data), data)
+    if names is None:
+        return
+    good = 0
+    for n in sorted(names):
+        if LEVEL_RE.fullmatch(n):
+            if _check_entry(report, root, f'{data}/{n}', ERROR, 'file', 'scene data', 'scene'):
+                good += 1
+    if not good:
+        near = sorted(n for n in names if n.startswith('level') and not LEVEL_RE.fullmatch(n))
+        extra = ('; ignored ' + ', '.join(near)) if near else ''
+        report.add('scene data', WARNING, data,
+                   'no non-empty levelN file (level0, level1, ...)' + extra
+                   + '; some Unity versions or settings may store scenes differently, so verify by running')
 
 
 def _check_managed(report, managed, rel):
-    dlls = [n for n in _listdir(managed) if n.lower().endswith('.dll')]
+    names = _listdir(report, managed, rel)
+    if names is None:
+        return
+    dlls = [n for n in names if n.lower().endswith('.dll')]
     bad = []
     for n in sorted(dlls):
-        head = _read_head(os.path.join(managed, n), 2)
-        if head != b'MZ':
+        try:
+            st = _lstat(os.path.join(managed, n))
+        except AccessError:
+            st = None
+        if st is None or not stat.S_ISREG(st.st_mode):
+            bad.append(n + (' (symbolic link or not a regular file)' if st is not None else ' (inaccessible)'))
+        elif _read_head(os.path.join(managed, n), 2) != b'MZ':
             bad.append(n)
     if bad:
         report.add('managed images', ERROR, rel, 'not .NET/PE images: ' + ', '.join(bad))
