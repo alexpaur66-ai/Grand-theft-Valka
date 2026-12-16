@@ -5,15 +5,16 @@ using static System.MathF;
 
 namespace PragueDrive
 {
-    // One mesh of stationary seeds. The shader advances both the falling
-    // drops and the much shorter-lived beads that rebound on hard surfaces.
+    // One mesh of stationary seeds. The shader advances the falling drops,
+    // pavement rebounds and short wakes from the two rear tyres.
     sealed class ShowerField
     {
         internal const int Drops = 11264, NearDrops = 3072;
         internal const int Period = 128, Span = 32;
         const int Cell = 4, Side = 8, PerCell = 16;
         internal const int Impacts = Side * Side * PerCell;
-        internal const int Quads = Drops + Impacts;
+        internal const int SprayCount = 512;
+        internal const int Quads = Drops + Impacts + SprayCount;
 
         [StructLayout(LayoutKind.Sequential)]
         internal readonly struct Vertex
@@ -62,6 +63,30 @@ namespace PragueDrive
                 float size = .35f + .65f * Next(ref seed);
                 Quad(i, p, new Vector4(velocity, i < NearDrops ? -size : size));
             }
+
+            // Zero vertical speed tags tyre spray. Fan coordinates are lateral
+            // offset, lift and spread. Signed size selects a wheel and negative
+            // frequencies mark the softer mist between individual highlights.
+            for (int i = 0; i < SprayCount; ++i)
+            {
+                var fan = new Vector3((Next(ref seed) - .5f) * .17f, .8f + Next(ref seed) * .75f,
+                                     -.045f + Next(ref seed) * .27f);
+                float rate = (640 + Floor(256 * Next(ref seed))) / Period;
+                float size = (.4f + .6f * Next(ref seed)) * ((i & 1) == 0 ? -1 : 1);
+                var motion = new Vector4(Next(ref seed), 0, i % 3 == 0 ? -rate : rate, size);
+                Quad(Drops + Impacts + i, fan, motion);
+            }
+        }
+
+        // The two tyres can straddle a curb. Suppress an unloaded wheel,
+        // soft ground, reverse and any lens inside or ahead of the car.
+        internal float SprayLevel(float x, float y, float z, float speed, float behind)
+        {
+            float amount = Level((speed - 2.5f) / 13) * Level((behind - 1.5f) / 2);
+            if (amount == 0) return 0;
+            var surface = ground(x, z);
+            if (surface.Kind > DriveSurfaceKind.Sidewalk) return 0;
+            return amount * Level(1 - Abs(y - surface.Height) / .035f);
         }
 
         void Quad(int index, Vector3 p, Vector4 motion)
