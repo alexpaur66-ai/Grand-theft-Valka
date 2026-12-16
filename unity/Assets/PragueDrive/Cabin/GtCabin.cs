@@ -19,12 +19,15 @@ namespace PragueDrive
         readonly GameObject[] gears = new GameObject[5];
         readonly List<MeshRenderer> outside = new List<MeshRenderer>();
         readonly List<MeshRenderer> windows = new List<MeshRenderer>();
+        readonly MeshLibrary meshes;
+        DrivingGloves gloves;
         CabinMirror mirror;
         CabinReadings last;
         int gear = -1;
 
         public GtCabin(MeshLibrary library, Transform body)
         {
+            meshes = library;
             // The exterior still casts shadows from the driver's seat.
             // Walking hides the separate driver without hiding the seats.
             foreach (var renderer in body.GetComponentsInChildren<MeshRenderer>())
@@ -69,6 +72,12 @@ namespace PragueDrive
             return !mirror || !mirror.Failed;
         }
 
+        public bool ToggleGloves()
+        {
+            if (gloves == null) gloves = new DrivingGloves(meshes, wheel, Column);
+            return gloves.Toggle(last.Wheel);
+        }
+
         public void SetSeat(bool active)
         {
             if (active == cabin.activeSelf) return;
@@ -83,12 +92,14 @@ namespace PragueDrive
         {
             // The view can change after Place, even on a stationary frame.
             last = new CabinReadings(car, headlight, blinkLeft, blinkRight);
+            gloves?.Step(last.Wheel);
             if (cabin.activeSelf) Apply();
         }
 
         void Apply()
         {
             wheel.localRotation = Column * Quaternion.AngleAxis(last.Wheel, Vector3.forward);
+            gloves?.Present();
             speed.localRotation = Column * Quaternion.AngleAxis(last.Speed, Vector3.forward);
             tach.localRotation = Column * Quaternion.AngleAxis(last.Tach, Vector3.forward);
             oil.localRotation = Fascia * Quaternion.AngleAxis(last.Oil, Vector3.forward);

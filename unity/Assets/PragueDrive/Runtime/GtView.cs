@@ -43,6 +43,8 @@ namespace PragueDrive
                                 Need("body/Cockpit/fixed/paint").GetComponent<MeshRenderer>());
         }
 
+        public bool ToggleGloves() => cabin.ToggleGloves();
+
         public string CyclePaint() => paint.Cycle();
 
         public void SetOccupied(bool occupied) => driver.enabled = occupied;

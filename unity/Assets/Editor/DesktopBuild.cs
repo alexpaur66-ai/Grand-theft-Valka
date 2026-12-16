@@ -83,6 +83,7 @@ namespace PragueDrive.Editor
             CheckData("Crowd/Promenades.csv");
             Require<Texture2D>(Art + "Shaders/Reflections.jpg");
             Require<Texture2D>(Art + "Shaders/StreetMask.png");
+            Require<Texture2D>(Art + "Cabin/Nappa.png");
             Require<Texture2D>(Art + "Hud/District.png");
             Require<Texture2D>(Art + "Hud/Pointer.png");
             Require<Font>(Art + "Hud/Barlow-Medium.ttf");

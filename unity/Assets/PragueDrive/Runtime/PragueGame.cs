@@ -578,6 +578,8 @@ namespace PragueDrive
                 rig.Cycle(Car);
                 Show(rig.Name);
             }
+            if (!OnFoot && Input.GetKeyDown(KeyCode.O))
+                Show(gt.ToggleGloves() ? "Gloves on    /    Driver’s seat" : "Gloves off");
             if (!OnFoot && Input.GetKeyDown(KeyCode.I))
             {
                 liveMirror = !liveMirror;
