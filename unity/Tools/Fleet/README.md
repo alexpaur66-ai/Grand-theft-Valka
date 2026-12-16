@@ -1,13 +1,13 @@
 # Parked cars in Smíchov
 
-The district has 62 stationary cars. Drive west from Anděl and turn onto Radlická to pass the estates, saloon and red hatch near the 300 m mark. Křížová has another pair on the opposite side near 1.46 km. On Pod Děvínem, look for the silver hatch on the grade around 2.54 km.
+The district has 68 stationary cars. Six use the [south court behind Ženské domovy](../Smichov/SouthCourt/README.md). Drive west from Anděl and turn onto Radlická to pass the estates, saloon and red hatch near the 300 m mark. Křížová has another pair on the opposite side near 1.46 km. On Pod Děvínem, look for the silver hatch on the grade around 2.54 km.
 
 | Body | Count | Details |
 | --- | ---: | --- |
-| Hatchback | 26 | Short wheelbase, steep rear glass, roof lip, some two-tone roofs |
-| Saloon | 13 | Longer bonnet and boot, raked rear glass, lower roof |
-| Estate | 9 | Longer load area, third side window, roof rails |
-| Crossover | 9 | Raised sills, flared arches, larger wheels |
+| Hatchback | 29 | Short wheelbase, steep rear glass, roof lip, some two-tone roofs |
+| Saloon | 14 | Longer bonnet and boot, raked rear glass, lower roof |
+| Estate | 10 | Longer load area, third side window, roof rails |
+| Crossover | 10 | Raised sills, flared arches, larger wheels |
 | Delivery van | 5 | High roof, solid cargo sides, fictional Prague bakery and flower shop lettering |
 
 These are original models. The parked cars do not move or respond to input. The fleet has no engine or door sounds. The parked vehicles, businesses and registration marks are illustrative. Street width, parking permission, the placement of each car and the smoothed slopes are estimates.
@@ -30,10 +30,11 @@ Run `parking.py` on its own to print candidate decisions and each accepted locat
 
 ## Geometry and collision
 
+- [The six south court placements](../Smichov/SouthCourt/fleet.json) use bay IDs and the same five body types. The original 62 vehicle poses are seeded first. The adapter checks asphalt, clear aisles, tyre seats and clearance to existing obstacles before adding a separate mesh section.
 - `parking.py` finds the curb in the district asphalt polygons. It checks each oriented footprint against buildings, entrance paths, trees, furniture, track lines, pedestrian routes, intersections, other vehicles and the driving route. It samples the same triangulation as `street.py` for slope and wheel travel. The sidecar uses metres and degrees in rows of `[x, z, halfWidth, halfLength, yawDegrees]` with +Z north, clockwise positive.
 - `coach.py` lofts each body around its wheel arches, shapes the windscreen and side apertures, and places seats behind tinted glass. It fits each loaded tyre to the pavement and drapes the existing GT contact texture beneath the axle positions. `livery.py` draws the wheels, lenses, grilles, lettering and fleet numbers in one 2048² sRGB atlas. The signs and plates use the bundled [Barlow Condensed](../../Notices/barlow-OFL.txt) font.
-- Load `Fleet/Parked` at the world origin. The PD01 pack groups 318,728 vertices and 406,633 triangles into 14 route sections, each with paint, inserts, trim, glass and contact batches. Textures are `Fleet/Coachwork` and `Car/Contact`. There is no per-frame vehicle code for the parked cars.
-- `check.py` verifies the installed PG01 asphalt and collision rows, tests the exported body vertices against their boxes and measures all 248 tyre contacts against the triangles. Minimum separation from a collision box to the GT reference line is 1.305 m and to a mapped tram centreline is 2.35 m. Those distances are measured to lines, with the player and tram widths still to account for.
+- Load `Fleet/Parked` at the world origin. The PD01 pack groups 349,806 vertices and 446,191 triangles into 15 sections, each with paint, inserts, trim, glass and contact batches. Textures are `Fleet/Coachwork` and `Car/Contact`. There is no per-frame vehicle code for the parked cars.
+- `check.py` verifies the installed PG01 asphalt and collision rows, tests the exported body vertices against their boxes and measures all 272 tyre contacts against the triangles. Minimum separation from a collision box to the GT reference line is 1.305 m and to a mapped tram centreline is 2.35 m. Those distances are measured to lines, with the player and tram widths still to account for.
 
 The hatchback from the 2,334 m bay now sits at 2,045 m, just before the turn onto Na Konvářce. A downhill driver could previously catch its front corner while only 37 cm off the reference line. Three hatchbacks on Pod Děvínem sit 5.5 cm closer to the curb, with their full collision envelopes still on asphalt. All 62 vehicles keep their original models, dimensions and order.
 

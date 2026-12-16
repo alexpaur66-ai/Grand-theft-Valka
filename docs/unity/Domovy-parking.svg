@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="586" viewBox="0 0 1200 586"
+    role="img" aria-labelledby="title description">
+  <title id="title">Ženské domovy parking practice</title>
+  <desc id="description">Two north-up plans of the south court. Both approaches turn north off Za Ženskými domovy. The left plan reverses into SC03 across the aisle. The right reverses farther along the grass edge into SC07.</desc>
+  <defs>
+    <marker id="enter" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#24516f"/></marker>
+    <marker id="reverse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a24825"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#253334} .header{font-weight:700;font-size:30px}
+      .sub{font-size:15px;fill:#586768} .label{font-weight:700;font-size:15px}
+      .small{font-size:13px;fill:#3e4d4e} .legend{font-size:12px;fill:#304144}
+      .halo{paint-order:stroke;stroke:#f9f8f2;stroke-width:4;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect width="1200" height="586" fill="#f7f6f0"/>
+  <text x="30" y="46" class="header">Park behind Ženské domovy</text>
+  <text x="30" y="72" class="sub">South court · approach from the Na Knížecí end of Za Ženskými domovy</text>
+
+<rect x="30" y="91" width="557" height="437" rx="8" fill="#eef0e5" stroke="#d0d5c7"/>
+<clipPath id="SC03"><rect x="31" y="132" width="555" height="396" rx="6"/></clipPath>
+<text x="47" y="119" class="label">SC03 · Perpendicular bay</text>
+<g clip-path="url(#SC03)">
+<path d="M414.8,281.8 542.0,261.5 513.8,86.0 524.8,84.4 504.3,-42.4 491.8,-40.9 458.8,-236.7 333.1,-216.3 364.5,-18.9 240.4,1.4 238.9,-14.2 116.4,4.6 119.5,21.8 -48.6,46.8 -51.7,32.7 -7.7,26.5 -34.4,-142.7 -160.1,-123.9 -76.9,389.9 48.8,369.5 15.8,165.9 139.9,145.5 141.5,154.9 264.0,136.1 262.4,126.7 386.5,106.4Z" fill-rule="evenodd" fill="#ddd8ca" stroke="#c2bdad" stroke-width=".7"/>
+<path d="M546.7,537.2 499.6,546.6 537.3,759.6 631.6,742.4 611.2,629.6 564.0,637.4Z" fill-rule="evenodd" fill="#ddd8ca" stroke="#c2bdad" stroke-width=".7"/>
+<polyline points="14.3,596.6 359.8,527.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="49"/>
+<polyline points="359.8,526.5 487.1,501.1 774.5,425.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="49"/>
+<polyline points="359.8,451.8 3.2,532.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="49"/>
+<polyline points="987.2,318.0 966.2,319.4 708.5,374.2 589.2,407.1 469.7,427.5 359.8,451.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="49"/>
+<polyline points="330.8,426.3 463.4,395.7 471.1,384.7 492.4,379.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#e3e3d6" stroke-width="17"/>
+<polyline points="340.5,530.8 335.7,456.2 330.8,426.3 322.3,361.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#dcded0" stroke-width="57"/>
+<polyline points="340.5,530.8 335.7,456.2 330.8,426.3 322.3,361.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="35"/>
+<path d="M353.8,355.2 354.0,333.3 392.5,325.8 364.8,165.3 76.7,211.4 97.1,345.5 100.3,346.1 103.0,347.9 104.8,350.6 105.5,353.8 104.8,357.0 103.0,359.7 100.3,361.5 99.6,361.7 106.2,405.6 194.1,390.7 182.5,312.1 250.9,300.0 262.1,366.4 287.4,366.6 286.8,362.2 295.6,361.1 296.3,366.7 302.9,366.7 322.3,361.9Z M364.9,276.2 366.7,278.9 367.3,282.1 366.7,285.3 364.9,288.0 362.2,289.8 359.0,290.4 355.8,289.8 353.1,288.0 351.3,285.3 350.6,282.1 351.3,278.9 353.1,276.2 355.8,274.4 359.0,273.7 362.2,274.4Z" fill-rule="evenodd" fill="#bcc4ba" stroke="#a0aa9f" stroke-width="1"/>
+<circle cx="97.1" cy="353.8" r="6.1" fill="#688461" stroke="#f7f6f0" stroke-width="1.3"/>
+<circle cx="359.0" cy="282.1" r="6.1" fill="#688461" stroke="#f7f6f0" stroke-width="1.3"/>
+<polyline points="334.3,275.0 371.5,269.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="331.3,254.7 368.5,249.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="328.4,234.5 365.6,229.0" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="287.3,292.6 250.1,298.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="284.3,272.4 247.1,277.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="299.2,210.2 296.3,194.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="250.9,218.9 248.0,202.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="202.6,227.6 199.7,211.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="154.3,236.3 151.4,220.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="241.9,270.4 244.8,286.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="193.6,279.1 196.5,295.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="120.7,266.4 104.5,268.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="127.6,315.0 111.4,317.3" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="134.5,363.5 118.3,365.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<path d="M488.6,363.4 552.0,349.4 558.6,379.6 495.5,393.2Z" fill-rule="evenodd" fill="#d3d4c7" stroke="#688078" stroke-width="1.4"/>
+<g transform="translate(353.0,261.9) rotate(81.64)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#394a61" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<g transform="translate(350.1,241.6) rotate(81.64)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#526e70" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<path d="M287.3,292.6 284.3,272.4 243.8,278.3 246.8,298.6Z" fill-rule="evenodd" fill="#fff0c8" stroke="#a24825" stroke-width="1.5"/>
+<g transform="translate(273.4,205.3) rotate(259.79)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#e8e1cf" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<g transform="translate(176.8,222.7) rotate(259.79)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#a7b3b0" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<g transform="translate(114.8,292.0) rotate(171.91)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#586372" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<g transform="translate(121.7,340.6) rotate(351.91)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#8d8780" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<polyline points="406.9,432.0 370.1,439.8 353.8,437.3 339.8,427.5 329.6,400.5 322.8,362.9 311.5,298.2 304.0,275.3 298.5,262.7 298.5,247.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#f9f8ef" stroke-width="7"/>
+<polyline points="406.9,432.0 370.1,439.8 353.8,437.3 339.8,427.5 329.6,400.5 322.8,362.9 311.5,298.2 304.0,275.3 298.5,262.7 298.5,247.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#24516f" stroke-width="3.5"/>
+<path d="M353.8,437.3 339.8,427.5" stroke-width="3.4" stroke="#24516f" marker-end="url(#enter)"/>
+<path d="M322.8,362.9 320.3,347.3" stroke-width="3.4" stroke="#24516f" marker-end="url(#enter)"/>
+<polyline points="298.5,247.1 298.8,252.9 298.1,258.6 296.5,264.2 293.9,269.3 290.4,274.0 286.2,277.9 281.4,281.1 276.1,283.4 270.5,284.7 255.5,286.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fbf6e8" stroke-width="6.4"/>
+<polyline points="298.5,247.1 298.8,252.9 298.1,258.6 296.5,264.2 293.9,269.3 290.4,274.0 286.2,277.9 281.4,281.1 276.1,283.4 270.5,284.7 255.5,286.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#a24825" stroke-width="3.5" stroke-dasharray="5.2 4.5" marker-end="url(#reverse)"/>
+<circle cx="298.5" cy="247.1" r="4.3" fill="#f9f8f2" stroke="#24516f" stroke-width="2.3"/>
+<text x="312.0" y="234.1" class="small halo" text-anchor="start">Stop here</text>
+<text x="265.6" y="313.0" class="label halo" text-anchor="middle">SC03</text>
+<text x="227.0" y="347.3" class="small halo" text-anchor="middle">Grass</text>
+<circle cx="291.8" cy="365.9" r="4" fill="#b74936" stroke="#fcf8ee" stroke-width="1.4"/>
+<polyline points="259.7,388.2 291.8,365.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#394b48" stroke-width=".9"/>
+<text x="254.8" y="392.3" class="small halo" text-anchor="end">Raised gate</text>
+<circle cx="492.4" cy="379.6" r="3.5" fill="#3d7469" stroke="#f9f8f2" stroke-width="1.3"/>
+<text x="463.4" y="367.0" class="small halo" text-anchor="end">Metro E2</text>
+<text x="393.0" y="493.7" class="small halo" text-anchor="middle">Za Ženskými domovy</text>
+</g>
+<text x="551.7" y="164.1" class="label" text-anchor="middle">N</text>
+<polyline points="551.7,198.4 551.7,173.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#3c5150" stroke-width="1.7"/>
+<polyline points="549.1,176.4 551.7,173.1 554.3,176.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#3c5150" stroke-width="1.45"/>
+<path d="M69.9 501.9H110.8" stroke="#344b49" stroke-width="2"/>
+<text x="90.4" y="516.2" class="legend" text-anchor="middle">5 m</text>
+<rect x="613" y="91" width="557" height="437" rx="8" fill="#eef0e5" stroke="#d0d5c7"/>
+<clipPath id="SC07"><rect x="614" y="132" width="555" height="396" rx="6"/></clipPath>
+<text x="630" y="119" class="label">SC07 · Parallel bay</text>
+<g clip-path="url(#SC07)">
+<path d="M997.8,281.8 1125.0,261.5 1096.8,86.0 1107.8,84.4 1087.3,-42.4 1074.8,-40.9 1041.8,-236.7 916.1,-216.3 947.5,-18.9 823.4,1.4 821.9,-14.2 699.4,4.6 702.5,21.8 534.4,46.8 531.3,32.7 575.3,26.5 548.6,-142.7 422.9,-123.9 506.1,389.9 631.8,369.5 598.8,165.9 722.9,145.5 724.5,154.9 847.0,136.1 845.4,126.7 969.5,106.4Z" fill-rule="evenodd" fill="#ddd8ca" stroke="#c2bdad" stroke-width=".7"/>
+<path d="M1129.7,537.2 1082.6,546.6 1120.3,759.6 1214.6,742.4 1194.2,629.6 1147.0,637.4Z" fill-rule="evenodd" fill="#ddd8ca" stroke="#c2bdad" stroke-width=".7"/>
+<polyline points="597.3,596.6 942.8,527.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="49"/>
+<polyline points="942.8,526.5 1070.1,501.1 1357.5,425.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="49"/>
+<polyline points="942.8,451.8 586.2,532.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="49"/>
+<polyline points="1570.2,318.0 1549.2,319.4 1291.5,374.2 1172.2,407.1 1052.7,427.5 942.8,451.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="49"/>
+<polyline points="913.8,426.3 1046.4,395.7 1054.1,384.7 1075.4,379.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#e3e3d6" stroke-width="17"/>
+<polyline points="923.5,530.8 918.7,456.2 913.8,426.3 905.3,361.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#dcded0" stroke-width="57"/>
+<polyline points="923.5,530.8 918.7,456.2 913.8,426.3 905.3,361.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#b9c0b9" stroke-width="35"/>
+<path d="M936.8,355.2 937.0,333.3 975.5,325.8 947.8,165.3 659.7,211.4 680.1,345.5 683.3,346.1 686.0,347.9 687.8,350.6 688.5,353.8 687.8,357.0 686.0,359.7 683.3,361.5 682.6,361.7 689.2,405.6 777.1,390.7 765.5,312.1 833.9,300.0 845.1,366.4 870.4,366.6 869.8,362.2 878.6,361.1 879.3,366.7 885.9,366.7 905.3,361.9Z M947.9,276.2 949.7,278.9 950.3,282.1 949.7,285.3 947.9,288.0 945.2,289.8 942.0,290.4 938.8,289.8 936.1,288.0 934.3,285.3 933.6,282.1 934.3,278.9 936.1,276.2 938.8,274.4 942.0,273.7 945.2,274.4Z" fill-rule="evenodd" fill="#bcc4ba" stroke="#a0aa9f" stroke-width="1"/>
+<circle cx="680.1" cy="353.8" r="6.1" fill="#688461" stroke="#f7f6f0" stroke-width="1.3"/>
+<circle cx="942.0" cy="282.1" r="6.1" fill="#688461" stroke="#f7f6f0" stroke-width="1.3"/>
+<polyline points="917.3,275.0 954.5,269.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="914.3,254.7 951.5,249.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="911.4,234.5 948.6,229.0" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="870.3,292.6 833.1,298.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="867.3,272.4 830.1,277.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="882.2,210.2 879.3,194.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="833.9,218.9 831.0,202.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="785.6,227.6 782.7,211.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="737.3,236.3 734.4,220.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="824.9,270.4 827.8,286.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="776.6,279.1 779.5,295.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="703.7,266.4 687.5,268.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="710.6,315.0 694.4,317.3" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<polyline points="717.5,363.5 701.3,365.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fffdf5" stroke-width="1.9"/>
+<path d="M1071.6,363.4 1135.0,349.4 1141.6,379.6 1078.5,393.2Z" fill-rule="evenodd" fill="#d3d4c7" stroke="#688078" stroke-width="1.4"/>
+<g transform="translate(936.0,261.9) rotate(81.64)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#394a61" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<g transform="translate(933.1,241.6) rotate(81.64)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#526e70" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<g transform="translate(856.4,205.3) rotate(259.79)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#e8e1cf" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<g transform="translate(759.8,222.7) rotate(259.79)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#a7b3b0" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<path d="M824.9,270.4 776.6,279.1 779.9,297.6 828.2,288.9Z" fill-rule="evenodd" fill="#fff0c8" stroke="#a24825" stroke-width="1.5"/>
+<g transform="translate(697.8,292.0) rotate(171.91)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#586372" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<g transform="translate(704.7,340.6) rotate(351.91)"><rect x="-6.7" y="-15.5" width="13.4" height="31" rx="3" fill="#8d8780" stroke="#354a4d" stroke-width=".9"/><rect x="-4.9" y="-8.4" width="9.8" height="4.8" rx=".9" fill="#92a5a4"/></g>
+<polyline points="989.9,432.0 953.1,439.8 936.8,437.3 922.8,427.5 912.6,400.5 905.8,362.9 894.5,298.2 891.4,271.2 891.4,243.4 888.7,214.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#f9f8ef" stroke-width="7"/>
+<polyline points="989.9,432.0 953.1,439.8 936.8,437.3 922.8,427.5 912.6,400.5 905.8,362.9 894.5,298.2 891.4,271.2 891.4,243.4 888.7,214.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#24516f" stroke-width="3.5"/>
+<path d="M936.8,437.3 922.8,427.5" stroke-width="3.4" stroke="#24516f" marker-end="url(#enter)"/>
+<path d="M905.8,362.9 903.3,347.3" stroke-width="3.4" stroke="#24516f" marker-end="url(#enter)"/>
+<polyline points="888.7,214.8 889.3,220.8 888.8,226.8 887.2,232.7 884.7,238.2 881.2,243.2 877.0,247.5 872.0,251.0 866.5,253.5 860.7,255.1 858.9,255.5 855.4,256.3 852.1,257.5 848.8,259.0 845.8,260.9 843.0,263.1 840.4,265.6 838.1,268.4 835.8,271.1 833.3,273.6 830.5,275.8 827.4,277.7 824.2,279.3 820.8,280.5 817.4,281.3 792.4,285.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fbf6e8" stroke-width="6.4"/>
+<polyline points="888.7,214.8 889.3,220.8 888.8,226.8 887.2,232.7 884.7,238.2 881.2,243.2 877.0,247.5 872.0,251.0 866.5,253.5 860.7,255.1 858.9,255.5 855.4,256.3 852.1,257.5 848.8,259.0 845.8,260.9 843.0,263.1 840.4,265.6 838.1,268.4 835.8,271.1 833.3,273.6 830.5,275.8 827.4,277.7 824.2,279.3 820.8,280.5 817.4,281.3 792.4,285.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#a24825" stroke-width="3.5" stroke-dasharray="5.2 4.5" marker-end="url(#reverse)"/>
+<circle cx="888.7" cy="214.8" r="4.3" fill="#f9f8f2" stroke="#24516f" stroke-width="2.3"/>
+<text x="895.0" y="201.7" class="small halo" text-anchor="start">Stop here</text>
+<text x="802.4" y="313.0" class="label halo" text-anchor="middle">SC07</text>
+<text x="810.0" y="347.3" class="small halo" text-anchor="middle">Grass</text>
+<circle cx="874.8" cy="365.9" r="4" fill="#b74936" stroke="#fcf8ee" stroke-width="1.4"/>
+<polyline points="842.7,388.2 874.8,365.9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#394b48" stroke-width=".9"/>
+<text x="837.8" y="392.3" class="small halo" text-anchor="end">Raised gate</text>
+<circle cx="1075.4" cy="379.6" r="3.5" fill="#3d7469" stroke="#f9f8f2" stroke-width="1.3"/>
+<text x="1046.4" y="367.0" class="small halo" text-anchor="end">Metro E2</text>
+<text x="976.0" y="493.7" class="small halo" text-anchor="middle">Za Ženskými domovy</text>
+</g>
+<text x="1134.7" y="164.1" class="label" text-anchor="middle">N</text>
+<polyline points="1134.7,198.4 1134.7,173.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#3c5150" stroke-width="1.7"/>
+<polyline points="1132.1,176.4 1134.7,173.1 1137.3,176.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#3c5150" stroke-width="1.45"/>
+<path d="M652.9 501.9H693.8" stroke="#344b49" stroke-width="2"/>
+<text x="673.4" y="516.2" class="legend" text-anchor="middle">5 m</text>
+<path d="M32 553h32" stroke="#24516f" stroke-width="3.5" marker-end="url(#enter)"/>
+<text x="74" y="558" class="legend">Drive in · leave by the same gate</text>
+<path d="M302 553h30" stroke="#a24825" stroke-width="3.5" stroke-dasharray="5 4" marker-end="url(#reverse)"/>
+<text x="343" y="558" class="legend">Reverse into the highlighted bay</text>
+<rect x="566" y="546" width="23" height="13" rx="2" fill="#566973"/>
+<text x="598" y="558" class="legend">Parked car</text>
+<text x="1169" y="558" class="legend" text-anchor="end">Map data © OpenStreetMap contributors · ODbL 1.0</text>
+</svg>

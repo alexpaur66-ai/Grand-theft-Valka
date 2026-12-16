@@ -42,6 +42,17 @@ class SouthCourt(unittest.TestCase):
         self.assertEqual(self.court.rows_json(), sc.ROWS.read_text(encoding='utf-8'), 'Run court.py')
         self.assertEqual(sc.Court().plan_json(), self.court.plan_json(), 'Not deterministic')
 
+    def test_installed_court_car_requires_all_five_values(self):
+        bay = self.plan['bays'][0]
+        car = [bay['x'], bay['z'], .865, 1.912, bay['yaw']]
+        other = [car[:i] + [v + .001] + car[i+1:] for i, v in enumerate(car)]
+        rows = np.array([car, *other], '<f4').astype(float)
+        np.testing.assert_array_equal(sc.without_occupants(rows, [car], [car]), rows[1:])
+        np.testing.assert_array_equal(sc.without_occupants(rows, [], [car]), rows)
+        np.testing.assert_array_equal(sc.without_occupants(rows, [car], []), rows)
+        duplicate = np.vstack((rows, rows[0]))
+        np.testing.assert_array_equal(sc.without_occupants(duplicate, [car], [car]), duplicate)
+
     def test_sources_are_reduced_and_credited(self):
         data = sc.sources()
         self.assertIn('OpenStreetMap contributors', data['source'])
@@ -57,6 +68,18 @@ class SouthCourt(unittest.TestCase):
         self.assertEqual(sc.feature(sc.AISLE)['tags']['surface'], 'grass_paver')
 
     # -- apron
+
+    def test_installed_kerbs_meet_without_slivers_or_overlapping_triangles(self):
+        area = sh.box(-96, -438, -49, -386)
+        parts = []
+        for _, triangles in sc.read_ground():
+            x, z = triangles[:, :, 0], triangles[:, :, 2]
+            use = ((x.min(axis=1) < -49) & (x.max(axis=1) > -96) &
+                   (z.min(axis=1) < -386) & (z.max(axis=1) > -438))
+            if use.any():
+                parts.extend(sh.intersection(sh.polygons(triangles[use][:, :, [0, 2]]), area))
+        self.assertLess(area.difference(sh.union_all(parts)).area, 1.e-6)
+        self.assertAlmostEqual(sum(sh.area(parts)), area.area, places=6)
 
     def test_apron_is_one_valid_polygon_inside_the_mapped_outline(self):
         self.assertTrue(self.apron.is_valid)

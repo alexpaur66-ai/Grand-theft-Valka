@@ -12,7 +12,7 @@ The generator retains all 188 tree points in the extract. Of these, 154 use the 
 | --- | ---: | --- |
 | Mapped trees | 188 | Original points or the nearest available spot found by a radial search. |
 | Additional trees | 1,948 | Inferred from land cover and unpaved ground within 140 m of the route. Forest is denser than garden, meadow or residential land. |
-| Shrubs and understorey | 2,454 | Inferred clumps in open ground, parks and woods. |
+| Shrubs and understorey | 2,450 | Inferred clumps in open ground, parks and woods. Four shrubs are excluded by the south parking court at Ženské domovy. |
 | Hedge plants | 1,542 | Short runs following the grass boundary near homes. The setback allows for inferred doors, footpaths and drives. |
 | Grass tufts | 18,027 | Small patches on unpaved verges and lawns, including 1,404 flowering tufts. The new Radlická pavement excludes two tufts after seeding. |
 
@@ -25,7 +25,7 @@ The generator retains all 188 tree points in the extract. Of these, 154 use the 
 
 ## Geometry and materials
 
-The packed mesh contains 446,881 triangles in 82 batches. Bark and leaves are grouped in 80 m route sections and grates in 400 m sections. The largest batch has 21,386 vertices.
+The packed mesh contains 446,857 triangles in 82 batches. Bark and leaves are grouped in 80 m route sections and grates in 400 m sections. The largest batch has 21,386 vertices.
 
 | sRGB texture | Size | Use |
 | --- | --- | --- |

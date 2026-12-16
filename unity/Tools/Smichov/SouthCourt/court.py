@@ -128,6 +128,20 @@ def read_obstacles(path=RES / 'Ground.bytes'):
     return rows
 
 
+def without_occupants(rows, fleet_tail, configured):
+    """Remove only unambiguous, installed court cars from the static site survey."""
+    keep = np.ones(len(rows), dtype=bool)
+    for row in configured:
+        if row not in fleet_tail:
+            continue
+        # The ground stores all five numbers as float32. Never clear a nearby
+        # obstacle by position alone, or guess which of two identical boxes is ours.
+        match = (rows == np.asarray(row, dtype='<f4')).all(axis=1)
+        if match.sum() == 1:
+            keep[match] = False
+    return rows[keep]
+
+
 def read_ground(path=RES / 'Ground.bytes'):
     """[(kind, float32 triangles)] in the form markings.PavedFaces expects."""
     data = gzip.decompress(Path(path).read_bytes())
@@ -216,6 +230,12 @@ class Court:
             raise ValueError('The aisle loop no longer starts at the lift gate')
         self.along = unit(self.gate - np.asarray(drive[-2], float))    # entering car
         self.obstacles = read_obstacles()
+        if (HERE / 'fleet.json').exists():
+            # The exit search below already occupies every other bay with
+            # the largest Fleet envelope. Its own bay must be empty to test it.
+            fleet = json.loads(parking.BOXFILE.read_text(encoding='utf-8'))
+            self.obstacles = without_occupants(
+                self.obstacles, fleet[parking.STREET_FLEET_COUNT:], parking.south_boxes())
         self.report = {}
         self.plan_apron()
         self.plan_keep_clear()

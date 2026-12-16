@@ -11,10 +11,11 @@ The GT drives from route station 2427 down Na Konvářce to Z −2136 and back i
 
 The additional oncoming test runs the GT alongside live traffic. Departures after 6, 7 and 8 seconds meet the estate on Nádražní. Departures after 15, 16 and 17 seconds meet it on Za Ženskými domovy. The GT must stay on asphalt and pass within 5 m centre to centre without impact. The centre distance must also exceed the combined half-widths by at least 20 cm to catch close passes that register no impact.
 
-The first walking check starts in the service lane, exits the GT and follows the mapped sidewalk beneath the middle shelter. Four more walks start at the map’s **Road arrival** pins with the GT parked in each direction. Walkers go around the back of the car when the driver’s door opens away from their destination. After crossing the road, each route must stay on the pavement.
+The first walking check starts in the service lane, exits the GT and follows the mapped sidewalk beneath the middle shelter. Six more walks start at the map’s **Road arrival** pins with the GT parked in each direction. Walkers go around the back of the car when the driver’s door opens away from their destination. After crossing the road, each route must stay on the pavement.
 
 - From **Ženské domovy** on Ostrovského the walker covers 29.4 or 37.7 m to within 0.7 m of the main entrance. The test samples a metre-wide strip across each of the three north courtyard joins at 10 cm intervals or closer. The original ground had grass gaps 0.95 to 1.18 m wide.
 - From **Na Knížecí** on Za Ženskými domovy the walker covers 34.2 or 39.6 m to the stop by the metro entrance.
+- From **Na Konvářce south** the walker follows each pavement around the bend in separate runs, returns and gets back in the GT.
 
 The walking tests use static obstacles. The waypoints derive from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 

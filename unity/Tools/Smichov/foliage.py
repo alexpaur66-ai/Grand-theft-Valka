@@ -13,7 +13,7 @@ import numpy as np
 import shapely as sh
 
 from geometry import DATA, RES, elevation, samples, write_pack
-from surfaces import make_layers, CURB, layer, polygon, radlicka_apron
+from surfaces import make_layers, CURB, layer, polygon, radlicka_apron, south_court_apron
 from street import tiles, triangles
 
 
@@ -197,6 +197,10 @@ def siting():
     # every other root, including the mapped trees and their contacts.
     pad = radlicka_apron().buffer(.25)
     plants = [p for p in plants if p.species != 'grass' or not sh.intersects_xy(pad, p.x, p.z)]
+    # Keep the original seed sequence and both trees in the court. Low plants
+    # immediately outside the new kerb can also spread into the paved bays.
+    court = south_court_apron().buffer(.20)
+    plants = [p for p in plants if p.radius or not sh.intersects_xy(court, p.x, p.z)]
     ground_roots(plants, make_layers(), path)
     if sum(p.zone == 'mapped' for p in plants) != len(moves):
         raise ValueError('Mapped point lost')

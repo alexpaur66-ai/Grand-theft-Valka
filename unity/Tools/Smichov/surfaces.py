@@ -109,6 +109,17 @@ def radlicka_apron():
     return Polygon(walk + lawn)
 
 
+@lru_cache(maxsize=1)
+def south_court_apron():
+    """Ženské domovy parking surface, including its preserved planting islands."""
+    plan = json.loads((DATA.parent / 'SouthCourt/court.json').read_text(encoding='utf-8'))
+    # Split the apron edge where the two gate pavements meet grass. Without
+    # shared vertices the three surfaces round the junctions independently
+    # on the 5 mm grid, leaving two narrow holes in the actual triangle mesh.
+    corners = sh.MultiPoint([(-62.905, -418.725), (-55.925, -418.050)])
+    return sh.snap(polygon(plan['apron']), corners, STEP)
+
+
 def e2_pavement(base):
     """Keep the Anděl E2 stairhead clear and connect its public walks.
 
@@ -149,7 +160,7 @@ def south_hill_links():
 
 
 def extend(base):
-    """Add the two out-of-corridor sites without reshaping unrelated streets.
+    """Add the out-of-corridor sites without reshaping unrelated streets.
 
     Simplifying a different union moves old kerb vertices and changes tyre
     heights on the hill. Join the new roads and walkways after that step.
@@ -169,6 +180,9 @@ def extend(base):
     apron = merge([shoulders, *footways, *station_aprons(t)], .06)
     envelope = sh.set_precision(sh.box(*OUTER), STEP)
     extra = sh.intersection(extension, envelope, grid_size=STEP)
+    # Keep the existing access loop and use the exact apron outline and hole.
+    # The apron joins after simplifying so the gate and island edges stay put.
+    extra = sh.union(extra, south_court_apron(), grid_size=STEP)
     road = sh.union(base['road'], extra, grid_size=STEP)
     additions = sh.intersection(apron, envelope, grid_size=STEP)
     # Join access links after simplifying the extensions to keep the kerbs.

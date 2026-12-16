@@ -1,21 +1,31 @@
 # Ženské domovy south court
 
-Tasks 56–58 on [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7). The parking court sits south of Ženské domovy, behind the raised lift gate from [DomovyEdge](../DomovyEdge/README.md). The game shows a 4.24 m asphalt loop with pavement shoulders on lawn. This folder adds the court's supported asphalt apron as a polygon, a keep-clear aisle, nine candidate bay poses with measured clearances, and the generator for a restrained set of bay lines and two wheel stops.
+Tasks 56–58 on [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7). The parking court sits south of Ženské domovy, behind the raised lift gate from [DomovyEdge](../DomovyEdge/README.md). The original loop crossed the lawn. The installed asphalt apron now surrounds two planted islands and meets both pavements at the gate. There are nine marked bays, six parked cars and two low wheel stops. The surface adds about 529 m² of asphalt to the district. Four shrubs were removed and all 2,136 tree contacts retained.
 
-The shared ground has to change first. The paint and wheel stops only make sense on asphalt, and none of the bay area is asphalt in today's `Ground.bytes`. It is lawn and the loop's pavement shoulders. So this pass changes no shared file and commits no `.bytes`:
+[Try the two parking routes](../../../../docs/unity/Domovy-parking.md) · [Compare the new court at street level](../../../../docs/unity/Domovy-south.jpg).
 
-1. Astra adds `apron` from [court.json](court.json) to the asphalt in `surfaces.py` and rebakes Ground. The `unpaved` islands stay grass.
-2. Run `court.py --pack` to write `Resources/Smichov/SouthCourt.bytes`. Then run `metadata.py` for its `.meta`, and register the pack. `--pack` refuses while less than 99.9 % of the paint lies on baked asphalt, so a pack can't float over lawn.
-3. The fleet adapter places cars on the bay poses below.
+## Rebuild
+
+Use the [shared tool dependencies](../README.md) and run from the project root. With the tracked site and ground in place, run the checks below. For an apron change, write the plan before regenerating the surface and fleet. Run the street bake once more after any change to parked boxes. The two 10 cm high stops are visual only. Keep them out of the full-height obstacle list.
 
 ```sh
-python3 -m pip install numpy==2.3.5 shapely==2.2.0 Pillow==13.0.0
-python3 unity/Tools/Smichov/SouthCourt/court.py              # court.json and proposed-collisions.json, ~25 s
-python3 unity/Tools/Smichov/SouthCourt/court.py --check      # rebuild and compare
-python3 -m unittest discover -s unity/Tools/Smichov/SouthCourt -v   # ~65 s
-python3 unity/Tools/Smichov/SouthCourt/plan.py --exits       # plan.png, top-view diagram
-python3 unity/Tools/Smichov/SouthCourt/court.py --preview /tmp/SouthCourt.bytes   # bake against the apron alone
-python3 unity/Tools/Smichov/SouthCourt/court.py --pack       # after the Ground rebake only
+python3 unity/Tools/Smichov/SouthCourt/court.py
+python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Fleet/build.py
+python3 unity/Tools/Smichov/foliage.py --geometry-only
+python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Smichov/details.py
+python3 unity/Tools/Smichov/atlas.py
+python3 unity/Tools/Smichov/lightmap.py
+python3 unity/Tools/Smichov/SouthCourt/court.py --pack
+python3 unity/Tools/metadata.py
+python3 unity/Tools/Fleet/check.py
+python3 unity/Tools/Smichov/SouthCourt/court.py --check
+python3 -m unittest discover -s unity/Tools/Smichov/SouthCourt -v
+python3 unity/Tools/Smichov/SouthCourt/plan.py --exits
+python3 unity/Tools/Smichov/SouthCourt/drive_plan.py
+dotnet run -c Release --project unity/Checks/SideStreets
+dotnet run -c Release --project unity/Checks/SideStreets -- --wet
 ```
 
 The generator reads `sources.json`, `Ground.bytes` (obstacle rows), `data/foliage-collisions.json`, the `lift_gate` row in `DomovyEdge/proposed-collisions.json`, `Crowd/Promenades.csv` and the Fleet's `parking.SHAPES`. Rerun it after any change to those files. The `--check` and the tests catch stale output.
@@ -52,7 +62,7 @@ The bbox has no mapped trees, lamps, entrances, drains, kerbs or bollards within
 - **Grass tongue.** The newer `landuse=grass` cuts into the outline. The apron treats the overlap as an unpaved island (`unpaved.grass`). The aisle loop runs around it and does not cross it.
 - **Capacity.** OSM gives 40 places. The outline holds 828.98 m². With a 6 m aisle, 2.5 × 5.0 m bays and the islands, nine candidates pass every check here. Forty would need narrower bays and aisles, or bays outside the outline. Nothing supports an exact layout, so none is claimed.
 
-### What the game has now (measured, 9807f92)
+### Before the parking work (9807f92)
 
 - Inside the outline, the baked ground is 480 m² of grass, 141 m² of pavement and 208 m² of asphalt. The asphalt is the aisle loop, built from the OSM line at 2.12 m half width, with 1.38 m pavement shoulders. Asphalt sits 0.14 m below grass and pavement (`surfaces.CURB`).
 - Two procedural trunks from `foliage-collisions.json`: (−86.870, −417.792), radius 0.199 m, is in fact 0.15 m *outside* the outline's west edge on the mapped grass. (−54.861, −409.023), radius 0.243 m, is inside, 3.13 m from the east edge. Both stay unpaved.
@@ -129,19 +139,19 @@ How the bays were chosen: for each leg of the mapped aisle and each side, 90° b
 
 ## 58 · What the tests check
 
-`test_court.py`, 22 tests:
+`test_court.py`, 24 tests
 
+- When `fleet.json` is present, the survey skips only configured court cars whose complete boxes match the added rows in `fleet-collisions.json` and exactly one PG01 row at float32 precision. The exit check fills every other bay with the largest Fleet envelope. The installed cars remain solid in the game.
 - `court.json` and `proposed-collisions.json` are current and deterministic. The sources are credited and reduced, with no user, changeset, address or name fields.
 - The apron is one valid polygon inside the mapped outline, off the mapped grass (within the 5 mm grid). Both trunks keep 1.0 m of lawn. The housing stays on its verge, more than 5 m from any bay, stop or parked car.
 - No bay, stop or parked car lies in the keep-clear area. The GT drives the whole mapped aisle with every bay occupied and passes no island or housing. The drive below the boom is asphalt. The gate zone covers both 1.37 m pavement strips.
 - Every Fleet body fits every bay. Bays and stops lie 0.20 m inside the apron and do not overlap. Parked cars stay apart. Each bay has a GT exit with at least 0.30 m clearance, and every 90° bay has 6.0 m in front.
 - Wheel stops sit inside their bay and clear every tyre. `solid` stays empty. Paint stays on the apron, off islands and at least 0.10 m from every parked car.
 - The mapped sidewalk is more than 5 m away, and the drive's pavement strips are untouched. Every walker route clears bays and stops by 0.67 m. No door or glazing below 1 m within 6 m. Bays are more than 3 m from building walls. Lamps, fixtures and all PG01 boxes keep their clearance from bays, stops and GT exits. There are no `Details`, `Tactile`, `Fixtures` or `DomovyEdge` vertices on a bay or stop.
-- The pack refuses while the paint is off baked asphalt, and the test asserts that no `SouthCourt.bytes` exists yet. A preview on the apron's own triangulation has upward winding, stays on the apron and keeps the 9 mm paint lift.
+- The pack requires a minimum of 99.9% asphalt coverage under the paint. The installed pack covers 100%. The gate check also looks for gaps or overlaps in the actual ground triangles. The street generator shares two extra boundary vertices with both pavements to prevent independent rounding where the grass meets the drive.
 
-## Limits and next steps
+## Playing and testing
 
-- No native Unity editor or player check. dotnet was not run. The Ground rebake, Foliage rebake, Fleet placement and pack registration belong to Astra.
-- The surface (asphalt or grass pavers), the real bay layout, line style and the presence of wheel stops are unverified. Use a permitted photograph or the owner's knowledge before calling any of it a match.
-- The swept-path check is a kinematic model at walking pace on a plane. It ignores slope (the baked ground rises about 0.4 m from the south edge to the north edge), tyre slip and mirrors.
-- After the Ground rebake, rerun `court.py --pack`, `metadata.py`, then `court.py --check` and the tests. The pack test then expects `SouthCourt.bytes` to exist.
+[The driving check](../../../Checks/SideStreets/SouthCourt.cs) crosses the gate in both directions. The GT reverses into SC03 (perpendicular) or SC07 (parallel), stops within the bay, then the driver walks several metres and re-enters. All four wheels stay on paving. The two hatchbacks in SC01 and SC02 clear the wheel stops and SC05 stays empty along the north side. The [guide generator](drive_plan.py) uses the test coordinates and the same projected map sources for its two diagrams.
+
+The planner uses straight lines and circular arcs at walking pace. The separate .NET tests use the baked slope, ground contacts and parked vehicles. The surface material, real parking arrangement, line style and wheel stops are estimates. Check visibility and controls in a native player before drawing playability conclusions. The pictures are offscreen Vulkan renders with the game’s geometry and shaders.
