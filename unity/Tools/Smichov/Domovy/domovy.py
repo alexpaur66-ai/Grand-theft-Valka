@@ -31,7 +31,7 @@ import shapely as sh
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from geometry import DATA, RES, write_pack  # noqa: E402
-from buildings import Batch, Building, City, DOMOVY, rgb, tile_uv, tint  # noqa: E402
+from buildings import Batch, Building, City, DOMOVY, DOMOVY_RENDER, rgb, tile_uv, tint  # noqa: E402
 
 PACK = RES / 'Domovy.bytes'
 SOURCES = HERE / 'sources.json'
@@ -51,16 +51,33 @@ FLUSH = .006                    # ground decals, as Tactile.bytes
 WINDOW_WIDTH = 1.22
 END_WINDOW_WIDTH = 1.0
 UPPER_PITCH = 2.1
-WINDOW_TILES = tuple(range(20, 28))   # white-framed sashes with curtains
+WINDOW_TILES = tuple(range(20, 28))   # white-framed sashes with curtains (attic only)
+# #127 F7: white multi-pane sashes in dark outer frames (R1, R3, P1). These
+# three atlas tiles are the light six-pane sashes with a transom; the dark
+# tile rim reads as the outer frame. Choice of tile is an inference.
+SASH_TILES = (0, 4, 8)
 DOOR_TILE = 14                        # glazed door with a dark frame
 
-PLASTER = 'ddd7c9'
-REVEAL = 'bdb5a5'
-SILL = 'c3baa7'
-STRING = 'd2cbbb'
-SURROUND = 'aaa293'
-CANOPY = 'b6b1a6'
+# #127 F3/F9: on the upper rows a multi-pane window alternates with an opaque
+# dark blue panel of about the same width. Faces are indices into the
+# buildings.json ring. 17 is the Radlická front (F3, R1). 16 is the west
+# wing's north end on Ostrovského, the only wing end that a reference shows
+# (F9, R1 and R3). The other three wing ends (0, 6, 18) and the court walls
+# keep plain sashes: P1 shows panels on the west wing's court side, but no
+# view proves the rhythm there, so it is not extended.
+PANELLED = {17: 'alternate', 16: 'paired'}
+PANEL_PIER = .2         # inferred plaster pier between a paired window and panel
+
+# #127 F7 colours are approximate, read by eye from photographs whose white
+# balance is unknown. The render is the shell's own value from buildings.py.
+PLASTER = DOMOVY_RENDER  # cool pale grey-white mineral render
+REVEAL = 'b8bdbc'
+SILL = 'c1c5c3'
+STRING = 'cfd3d1'
+SURROUND = 'a7acab'      # cool artificial stone
+CANOPY = 'b3b7b5'
 STEEL = '8a8f8d'
+PANEL = '2e4b70'         # dark blue opaque panel; P1's small tiles are not modelled
 
 
 # ---------------------------------------------------------------- inputs
@@ -449,7 +466,7 @@ class Layer:
         first_head = min(min(row) for row in rows.values())
         sills = {i: {head: bottom + (.78 if head == first_head else .6)
                      for head, bottom in row.items()} for i, row in rows.items()}
-        windows = 0
+        windows = panels = 0
         openings = defaultdict(list)
         for bay in self.bays:
             if bay.kind != 'sash':
@@ -463,18 +480,35 @@ class Layer:
             first = bay.y1 == first_head
             sill = sills[face.index][bay.y1]
             head = bay.y1 - .2
+            slots = [(bay.u0 + (i+.5)*width/count, False) for i in range(count)]
+            # F3: the ground row (the lowest head on this wall) has no panels.
+            pattern = PANELLED.get(face.index) if bay.y1 != min(rows[face.index]) else None
+            if pattern == 'alternate':
+                # Window then panel in each bay, so the row alternates along U,
+                # which runs north to south on Radlická, left to right in R1.
+                slots = [(c, i % 2 == 1) for i, (c, _) in enumerate(slots)]
+            elif pattern == 'paired':
+                # F9: the window is grouped with one panel. The pair is centred
+                # on the old single window; the side order is an inference.
+                c, step = (bay.u0+bay.u1)/2, (ww+PANEL_PIER)/2
+                slots = [(c-step, False), (c+step, True)]
             holes = []
-            for i in range(count):
-                c = bay.u0 + (i+.5)*width/count
+            for c, panel in slots:
                 hole = (c-ww/2, c+ww/2, sill, head)
                 if face is main_face and first and abs(c-main_u) < 1.4+ww/2:
                     continue
-                holes.append(hole)
-            openings[face.index].extend(holes)
-            for a, b, low, high in holes:
-                windows += 1
-                tile = self.rng.choice(WINDOW_TILES)
-                rect(self.glazing, face, a, b, low, high, PANE, 'ffffff', list(tile_uv('window', tile)))
+                holes.append((hole, panel))
+            openings[face.index].extend(hole for hole, _ in holes)
+            for (a, b, low, high), panel in holes:
+                tile = self.rng.choice(SASH_TILES)
+                if panel:
+                    # Opaque, set in the same reveal as the glass beside it.
+                    panels += 1
+                    rect(mesh, face, a, b, low, high, PANE, PANEL)
+                else:
+                    windows += 1
+                    rect(self.glazing, face, a, b, low, high, PANE, 'ffffff',
+                         list(tile_uv('window', tile)))
                 reveal(mesh, face, a, b, low, high, PANE, INFILL, REVEAL)
                 reach = INFILL + (.035 if first else .07)
                 if not end:
@@ -496,6 +530,7 @@ class Layer:
             reveal(mesh, face, .18, face.length-.18, foot, crown, 0., INFILL, PLASTER,
                    outward=True, doorway=door)
         self.report['punched windows'] = windows
+        self.report['blue panels'] = panels
         for index in sorted(self.ends):
             self.side_elevation(self.body[index], sills[index])
         self.main_door(main_face, main_u, ground)

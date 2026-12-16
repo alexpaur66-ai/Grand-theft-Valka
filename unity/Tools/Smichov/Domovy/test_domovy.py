@@ -2,6 +2,7 @@
 
     python3 -m unittest discover -s unity/Tools/Smichov/Domovy -v
 """
+from collections import defaultdict
 import csv
 import json
 from pathlib import Path
@@ -20,6 +21,34 @@ from geometry import RES, write_pack  # noqa: E402
 
 def triangles(batch):
     return batch['positions'][batch['indices'].reshape(-1, 3)].astype(float)
+
+
+def warm_render_area(color):
+    """Bake the Domovy shell alone with a given wall colour, in memory."""
+    import buildings
+    saved = buildings.DOMOVY_RENDER
+    buildings.DOMOVY_RENDER = color
+    try:
+        city = buildings.City()
+        i, (record, shape) = next((i, item) for i, item in enumerate(city.parcels)
+                                   if item[0]['id'] == domovy.COMPLEX)
+        batches = defaultdict(buildings.Batch)
+        block = buildings.Building(record, shape, city.parts[i], city, batches)
+        block.bake()
+    finally:
+        buildings.DOMOVY_RENDER = saved
+    area = 0.
+    for key, batch in batches.items():
+        p = np.asarray(batch.points, float)
+        idx = np.asarray(batch.indices)
+        c = np.asarray(batch.colors)[idx[:, 0], :3].astype(int)
+        hot = (c.min(1) > 170) & (c[:, 0]-c[:, 2] > 6)
+        t = p[idx[hot]]
+        area += np.linalg.norm(np.cross(t[:, 1]-t[:, 0], t[:, 2]-t[:, 0]), axis=1).sum()/2
+    geometry = {k: (tuple(map(tuple, b.points)), tuple(b.indices), tuple(map(tuple, b.uv)))
+                for k, b in batches.items()}
+    seeds = tuple(r.getstate() for r in (block.rng, block.layout, block.decor, block.details))
+    return dict(area=area, geometry=geometry, seeds=seeds)
 
 
 class DomovyLayer(unittest.TestCase):
@@ -83,7 +112,9 @@ class DomovyLayer(unittest.TestCase):
         self.assertFalse(any(b.kind == 'office' for b in bays))
         self.assertEqual(sum(b.kind == 'door' for b in bays), 3)
         self.assertEqual(sum(b.kind == 'window' for b in bays), 17)
-        self.assertEqual(self.layer.report['punched windows'], 1026)
+        # 75 Radlická sashes became panels; the north end gained 20 (74, 75).
+        self.assertEqual(self.layer.report['punched windows'], 951)
+        self.assertEqual(self.layer.report['blue panels'], 95)
         self.assertEqual(self.layer.report['attic windows'], 165)
         for door in (b for b in bays if b.kind == 'door'):
             for a, low, _, b, high, depth in self.wall_quads(self.layer.body[door.face], 'Lime'):
@@ -289,6 +320,138 @@ class DomovyLayer(unittest.TestCase):
         _, kind = self.layer.ground.height(*np.asarray([gate['xz']]).T)
         self.assertEqual(kind[0], 0)  # raised above the asphalt drive
 
+
+    # -- 74–76 · wall treatment from #127 F3, F7 and F9
+
+    def openings(self, face):
+        """Sashes and blue panels in the wall plane: rows of (u0, u1, y0, y1, kind)."""
+        out = []
+        for batch in self.batches:
+            if batch['texture'] not in ('Smichov/FacadeLime', 'Smichov/FacadeBays'):
+                continue
+            p = batch['positions'].astype(float).reshape(-1, 4, 3)
+            c = batch['colors'].reshape(-1, 4, 4)[:, 0, :3]
+            u, d = face.local(p[..., 0], p[..., 2])
+            flat = (np.ptp(d, 1) < 1e-4) & (abs(d[:, 0]-domovy.PANE) < 1e-4)
+            on = flat & (u.min(1) > -.01) & (u.max(1) < face.length+.01) & (p[..., 1].max(1) < 25.6)
+            if batch['texture'].endswith('Lime'):
+                on &= (c == domovy.rgb(domovy.PANEL)).all(1)
+            kind = 'panel' if batch['texture'].endswith('Lime') else 'sash'
+            for i in np.flatnonzero(on):
+                out.append((u[i].min(), u[i].max(), p[i, :, 1].min(), p[i, :, 1].max(), kind))
+        # The mapped main door is the only glazed quad deeper than PANE.
+        return sorted(out, key=lambda o: (round(o[3], 1), o[0]))
+
+    def rows(self, face):
+        rows = defaultdict(list)
+        for o in self.openings(face):
+            rows[round(o[3], 1)].append(o)
+        return [rows[k] for k in sorted(rows)]
+
+    def test_radlicka_alternates_sash_and_panel(self):
+        """F3: each upper-row window is followed by a blue panel of the same size."""
+        rows = self.rows(self.layer.body[17])
+        self.assertEqual(len(rows), 6)
+        self.assertEqual({o[4] for o in rows[0]}, {'sash'})   # ground row: no panels
+        for row in rows[1:]:
+            kinds = [o[4] for o in row]
+            self.assertEqual(kinds, ['sash', 'panel']*15)
+            widths = {round(o[1]-o[0], 3) for o in row}
+            self.assertEqual(widths, {domovy.WINDOW_WIDTH})
+            self.assertEqual(len({(round(o[2], 3), round(o[3], 3)) for o in row}), 1)
+            # No two sashes and no two panels side by side: a rhythm, not a glass wall.
+            gaps = np.diff([o[0] for o in row])
+            self.assertTrue((gaps > 1.5).all() and (gaps < 2.5).all(), gaps)
+
+    def test_north_end_pairs_each_window_with_a_panel(self):
+        """F9: on the wing end seen from the route, upper windows are grouped with panels."""
+        face = self.layer.body[16]
+        rows = self.rows(face)
+        self.assertEqual(len(rows), 6)
+        self.assertEqual({o[4] for o in rows[0]}, {'sash'})
+        for row in rows[1:]:
+            self.assertEqual([o[4] for o in row], ['sash', 'panel']*4)
+            for sash, panel in zip(row[::2], row[1::2]):
+                self.assertAlmostEqual(panel[0]-sash[1], domovy.PANEL_PIER, places=3)
+                self.assertAlmostEqual(panel[1]-panel[0], sash[1]-sash[0], places=3)
+                self.assertGreater(sash[0], .45)                  # clear of the corner strips
+                self.assertLess(panel[1], face.length-.45)
+
+    def test_panels_only_where_a_reference_shows_them(self):
+        for face in self.layer.body:
+            kinds = {o[4] for o in self.openings(face)}
+            self.assertEqual('panel' in kinds, face.index in domovy.PANELLED, face.index)
+
+    def test_panels_sit_in_lined_reveals(self):
+        """Projected contact: each panel is inside a hole in the infill, lined to the plaster."""
+        for index in domovy.PANELLED:
+            face = self.layer.body[index]
+            plaster = self.wall_quads(face, 'Lime')
+            front = plaster[abs(plaster[:, 2]-domovy.INFILL) < 1e-3]
+            front = front[abs(front[:, 5]-domovy.INFILL) < 1e-3]
+            sides = plaster[(abs(plaster[:, 0]-plaster[:, 3]) < 1e-3)
+                            & (abs(plaster[:, 2]-domovy.PANE) < 1e-3)
+                            & (abs(plaster[:, 5]-domovy.INFILL) < 1e-3)]
+            low, high = self.layer.walls[index]
+            for a, b, y0, y1, kind in self.openings(face):
+                if kind != 'panel':
+                    continue
+                self.assertTrue(low < y0 < y1 < high)
+                over = ((front[:, 0] < b-1e-3) & (front[:, 3] > a+1e-3)
+                        & (front[:, 1] < y1-1e-3) & (front[:, 4] > y0+1e-3))
+                self.assertFalse(over.any(), (index, a, y0))
+                for u in (a, b):
+                    hit = (abs(sides[:, 0]-u) < 2e-3) & (sides[:, 1] <= y0+2e-3) & (sides[:, 4] >= y1-2e-3)
+                    self.assertTrue(hit.any(), (index, u, y0))
+
+    def test_materials_are_cool_and_sashes_light(self):
+        """F7: cool render, dark blue panels, light multi-pane sashes, no warm plaster."""
+        self.assertEqual(domovy.PLASTER, domovy.DOMOVY_RENDER)
+        r, g, b = domovy.rgb(domovy.PANEL)
+        self.assertGreater(b-r, 40)
+        self.assertLess(max(r, g, b), 140)
+        for name in ('PLASTER', 'REVEAL', 'SILL', 'STRING', 'SURROUND', 'CANOPY'):
+            r, g, b = domovy.rgb(getattr(domovy, name))
+            self.assertLessEqual(r-b, 0, name)
+        for batch in self.batches:
+            if batch['texture'] != 'Smichov/FacadeLime':
+                continue
+            c = batch['colors'][:, :3].astype(int)
+            light = c.min(1) > 150
+            self.assertTrue((c[light, 0]-c[light, 2] <= 2).all(), batch['name'])
+        # Below the main roof every window shows one of the six-pane white sashes.
+        glazing, = [b for b in self.batches if b['texture'] == 'Smichov/FacadeBays']
+        p = glazing['positions'].reshape(-1, 4, 3)
+        uv = glazing['uvs'].reshape(-1, 4, 2)
+        # Match each quad's UV bounds to a window tile; the winding may reverse them.
+        tiles = {tuple(np.round(np.r_[np.min(q, 0), np.max(q, 0)], 5)): t
+                 for t in range(32) for q in [np.array(domovy.tile_uv('window', t))]}
+        keys = [(tuple(np.round(np.r_[q.min(0), q.max(0)], 5)), pts[:, 1].max())
+                for q, pts in zip(uv.astype(float), p.astype(float))]
+        body = [tiles[k] for k, top in keys if k in tiles and top < 25.6]
+        self.assertEqual(len(body), self.layer.report['punched windows'])
+        self.assertEqual(set(body), set(domovy.SASH_TILES))
+
+    def test_shell_render_has_no_warm_leak(self):
+        """#127: the shell colour in buildings.py must match the cool infill."""
+        old = warm_render_area('ddd7c9')
+        new = warm_render_area(domovy.DOMOVY_RENDER)
+        self.assertGreater(old['area'], 100)      # the detector sees the old leak
+        self.assertLess(new['area'], .5)
+        # The colour is assigned after every seeded draw, so geometry is unchanged.
+        self.assertEqual(old['geometry'], new['geometry'])
+        self.assertEqual(old['seeds'], new['seeds'])
+
+    def test_committed_houses_pack_uses_the_cool_render(self):
+        houses = [b for b in self.layer.houses if b['texture'] == 'Smichov/FacadeLime']
+        warm = 0.
+        for batch in houses:
+            t = triangles(batch)
+            near = sh.contains_xy(self.body.buffer(.3), t[:, :, 0].mean(1), t[:, :, 2].mean(1))
+            c = batch['colors'][batch['indices'].reshape(-1, 3)[:, 0], :3].astype(int)
+            hot = near & (c.min(1) > 170) & (c[:, 0]-c[:, 2] > 6)
+            warm += np.linalg.norm(np.cross(t[hot, 1]-t[hot, 0], t[hot, 2]-t[hot, 0]), axis=1).sum()/2
+        self.assertLess(warm, .5, 'Run buildings.py --mesh-only, then domovy.py')
 
     def test_visibility_table_is_current(self):
         import visibility
