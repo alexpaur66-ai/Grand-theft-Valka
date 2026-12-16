@@ -79,8 +79,9 @@ def lanes():
 
     # Pass the parked pair at the top of Kroupova. Stay off adjacent
     # Pod Závěrkou, where the approximate terrain has excessive crossfall.
+    # The van waits in view, so stop beyond the mapped turn into K Závěrce.
     yield 'Kroupova', 4, 44, 6.55, [], fit(
-        chain(106, start=12, end=169, right=[(0,-1.15), (31,-1.15), (55,.65), (111,.7), (150,.55)]),
+        chain(106, start=12, end=175, right=[(0,-1.15), (31,-1.15), (55,.65), (111,.7), (150,.55)]),
         radius=3.5)
     yield 'Kováků', 0, 60, 7.25, [(189, 1)], fit(
         chain(-295, start=12, right=1.15), chain(-178, start=86, end=139, right=1.18),

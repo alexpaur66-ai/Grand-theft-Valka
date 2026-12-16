@@ -8,7 +8,7 @@ Six independent drives add light traffic on side streets and the divided roads n
 | Radlická at Kartouzská | Hatchback | 249 m | South, then west along the motor road on Plzeňská |
 | Dobříšská | Crossover | 488 m | South on the west carriageway |
 | Dobříšská | Estate | 461 m | North on the east carriageway |
-| Kroupova | Delivery van | 153 m | Past the parked pair towards K Závěrce |
+| Kroupova | Delivery van | 159 m | Past the parked pair, stopping beyond the turn into K Závěrce |
 | Kováků | Hatchback | 233 m | North, turning east towards the Ostrovského junction |
 
 The pedestrian part of Plzeňská stays clear. The GT remains free to leave the route and cross these lanes. A car at the end of its path waits while the player can see it. An arrival or departure needs at least 125 m of separation and nine blocked sight lines across the chase camera and car, or more than 800 m of separation. The GT's camera has a 780 m far plane. A car or tram cannot appear or disappear within 145 m of the walker. At greater distances up to 800 m, five rays from the walking camera must all be blocked before a vehicle can appear or disappear. The rays span 6 m for a car and 16 m for the tram. This is a horizontal visibility estimate based on long wall segments. In Unity, check around corners and slopes where road and roof heights differ.
