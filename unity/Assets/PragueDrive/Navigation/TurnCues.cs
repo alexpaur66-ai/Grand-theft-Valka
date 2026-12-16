@@ -73,7 +73,9 @@ namespace PragueDrive
         readonly FreeDriveMap map;
         readonly RouteTurn[] turns;
         readonly string firstStreet, lastStreet;
-        bool onRoute, aligned, reverse;
+        // aligned: the car follows the line, toward Anděl when reverse is set.
+        // established: reverse holds a direction cued since the car last joined the line.
+        bool onRoute, aligned, established, reverse;
 
         public IReadOnlyList<RouteTurn> Turns { get; }
         public TurnCue Current { get; private set; }
@@ -168,9 +170,13 @@ namespace PragueDrive
             return found.ToArray();
         }
 
-        /// <summary>The cue for a known station and direction, without any hysteresis.</summary>
+        /// <summary>
+        /// The cue for a known station and direction, without any hysteresis.
+        /// A non-finite station is rejected with a hidden cue.
+        /// </summary>
         public TurnCue Next(float station, bool reverse)
         {
+            if (!float.IsFinite(station)) return default;
             float s = Min(map.Length, Max(0, station));
             if (!reverse)
             {
@@ -195,34 +201,69 @@ namespace PragueDrive
         public TurnCue Update(float x, float z, float yaw)
         {
             if (!float.IsFinite(x) || !float.IsFinite(z) || !float.IsFinite(yaw))
-                return Current = default;
-            var p = map.Closest(x, z);
-            onRoute = p.Gap <= (onRoute ? LeaveGap : JoinGap);
-            float local = Along(yaw, p.Yaw);
-            float ahead = Along(yaw, map.At(p.Station + Reach).Yaw);
-            float behind = Along(yaw, map.At(p.Station - Reach).Yaw);
-            // Pick the direction first. The local heading decides when it is clearly aligned;
-            // otherwise keep the established direction, and only a car that is not yet
-            // aligned takes it from the strongest sample. Near a sharp corner the line a few
-            // metres away can face against the car while it still follows its own leg.
-            float sign;
-            if (Abs(local) >= JoinCos) sign = local < 0 ? -1 : 1;
-            else if (aligned) sign = reverse ? -1 : 1;
+                return Hide();
+            return Update(map.Closest(x, z), yaw);
+        }
+
+        /// <summary>
+        /// Update from a nearest point the caller already has, so a HUD can share its per-frame
+        /// <see cref="FreeDriveMap.Closest"/> lookup. <paramref name="nearest"/> must come from
+        /// Closest on the same map, because its Gap is the car's distance from the line.
+        /// </summary>
+        public TurnCue Update(in FreeDriveMap.Place nearest, float yaw)
+        {
+            if (!float.IsFinite(nearest.Station) || !float.IsFinite(nearest.Gap) ||
+                !float.IsFinite(nearest.Yaw) || !float.IsFinite(yaw))
+                return Hide();
+            onRoute = nearest.Gap <= (onRoute ? LeaveGap : JoinGap);
+            // Away from the line nothing is cued and the direction is forgotten:
+            // rejoining is a fresh start.
+            if (!onRoute)
+            {
+                established = false;
+                return Hide();
+            }
+
+            // Compare the car with the line at the nearest point and a few metres either side.
+            // Near a corner, and off-centre, the nearest point can jump onto the other leg,
+            // so one of these tangents may face the car while another faces away from it.
+            float local = Along(yaw, nearest.Yaw);
+            float ahead = Along(yaw, map.At(nearest.Station + Reach).Yaw);
+            float behind = Along(yaw, map.At(nearest.Station - Reach).Yaw);
+            float up = Max(local, Max(ahead, behind));
+            float down = -Min(local, Min(ahead, behind));
+
+            if (aligned)
+            {
+                // An active cue keeps its direction while any nearby tangent is still compatible,
+                // and otherwise hides. It never reverses in one step.
+                aligned = (reverse ? down : up) >= LeaveCos;
+            }
+            else if (established)
+            {
+                // After a cue in one direction, the same direction returns when it is clearly
+                // plausible. The other direction needs every nearby tangent to rule out the
+                // prior one, as after a real U-turn; ambiguous poses stay hidden.
+                float prior = reverse ? down : up, other = reverse ? up : down;
+                if (prior >= JoinCos) aligned = true;
+                else if (other >= JoinCos && prior < LeaveCos) { aligned = true; reverse = !reverse; }
+            }
             else
             {
-                float strongest = local;
-                if (Abs(ahead) > Abs(strongest)) strongest = ahead;
-                if (Abs(behind) > Abs(strongest)) strongest = behind;
-                sign = strongest < 0 ? -1 : 1;
+                // No direction yet: trust the local heading when it is clearly aligned,
+                // otherwise the strongest of the three samples.
+                bool backward;
+                if (Abs(local) >= JoinCos) backward = local < 0;
+                else backward = down > up;
+                if ((backward ? down : up) >= JoinCos) { aligned = established = true; reverse = backward; }
             }
-            // Then compare with the line just before and after in that direction only,
-            // so a car partway through a sharp corner still counts as following it.
-            float along = Max(local * sign, Max(ahead * sign, behind * sign));
-            aligned = along >= (aligned ? LeaveCos : JoinCos);
-            // Direction only changes after the car has turned across the line,
-            // which first clears the alignment.
-            if (aligned) reverse = sign < 0;
-            return Current = onRoute && aligned ? Next(p.Station, reverse) : default;
+            return Current = aligned ? Next(nearest.Station, reverse) : default;
+        }
+
+        TurnCue Hide()
+        {
+            aligned = false;
+            return Current = default;
         }
 
         static float Along(float yaw, float line) => Cos((yaw - line) * (PI / 180));
@@ -230,7 +271,7 @@ namespace PragueDrive
         /// <summary>Forget the hysteresis, for example after a teleport or a new start.</summary>
         public void Reset()
         {
-            onRoute = aligned = reverse = false;
+            onRoute = aligned = established = reverse = false;
             Current = default;
         }
     }

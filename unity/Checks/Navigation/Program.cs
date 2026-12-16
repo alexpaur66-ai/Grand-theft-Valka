@@ -23,7 +23,8 @@ static class Program
         Action[] tests = {
             DerivedFromRoute, Forward, Reverse, JunctionJitter, DrivingAway, SharpBends,
             SyntheticCorners, Endpoints, ResetClearsHysteresis, InvalidInput, NoAllocations, Examples,
-            OppositeNeighbourNearCorner
+            OppositeNeighbourNearCorner, OffCentreExitLeg, NoReversalWithoutNeutral, UTurnsNearCorners,
+            NextRejectsNonFinite, PlaceOverload
         };
         int failed = 0;
         foreach (var test in tests)
@@ -438,5 +439,189 @@ static class Program
         Drive(c, 150, false);
         cue = c.Update(p.X, p.Z, -41.42f);
         Check(cue.Visible && !cue.Reverse && cue.Street == "Radlická", "Established uphill cue reversed at 210 m");
+    }
+
+    // Drive along the line in one direction up to a station, one metre per update.
+    static TurnCue Establish(TurnCues c, float from, float to, bool reverse)
+    {
+        float dir = reverse ? -1 : 1;
+        TurnCue cue = default;
+        for (float s = from; (s - to) * dir <= 0; s += dir) cue = Drive(c, s, reverse);
+        return cue;
+    }
+
+    // A car at a station with an offset to the right of travel and an absolute yaw.
+    static TurnCue Pose(TurnCues c, float station, bool reverse, float lateral, float yaw)
+    {
+        var p = map.At(station, reverse);
+        float r = p.Yaw * (PI / 180);
+        return c.Update(p.X + lateral * Cos(r), p.Z - lateral * Sin(r), yaw);
+    }
+
+    static void NoFlip(TurnCue before, TurnCue after, string what) =>
+        Check(!(before.Visible && after.Visible && before.Reverse != after.Reverse),
+              $"{what}: {before.Kind} onto {before.Street} reversed to {after.Kind} onto {after.Street} without a neutral state");
+
+    static void OffCentreExitLeg()
+    {
+        // Astra's case at the first junction (left from Plzeňská onto Radlická, at 215.3 m):
+        // uphill to 209 m, then 210 m at the local heading +45°.
+        var c = new TurnCues(map);
+        var a = Establish(c, 150, 209, false);
+        var b = c.Update(map.At(210).X, map.At(210).Z, map.At(210).Yaw + 45);
+        NoFlip(a, b, "209 → 210 m at +45°");
+        Check(b.Visible && !b.Reverse && b.Kind == CueKind.Left && b.Street == "Radlická",
+              $"210 m at +45°: expected left onto Radlická, received {b.Kind} onto {b.Street} reverse={b.Reverse}");
+        // Off-centre: uphill to 211 m, then 212 m with 3 m left offset at 35° from the uphill
+        // heading. The nearest point is on the Radlická leg, whose tangent faces the car, but the
+        // Plzeňská tangent 8 m back still fits the established direction, so the cue is kept.
+        c.Reset();
+        a = Establish(c, 150, 211, false);
+        Check(map.Closest(map.At(212).X + -3 * Cos(map.At(212).Yaw * (PI / 180)),
+                          map.At(212).Z + 3 * Sin(map.At(212).Yaw * (PI / 180))).Station > 216,
+              "Expected the nearest point on the exit leg");
+        b = Pose(c, 212, false, -3, map.At(211).Yaw + 35);
+        NoFlip(a, b, "211 → 212 m, 3 m left, +35°");
+        Check(b.Visible && !b.Reverse && b.Street == "Radlická", $"Off-centre uphill: received {b.Kind} onto {b.Street}");
+        // The mirror downhill: down Radlická to 219 m, then 218 m with 3 m right offset at -35°
+        // from the downhill heading. The nearest point is on Plzeňská.
+        c.Reset();
+        a = Establish(c, 280, 219, true);
+        Check(a.Visible && a.Reverse && a.Kind == CueKind.Right && a.Street == "Plzeňská", "Downhill approach");
+        b = Pose(c, 218, true, 3, map.At(219, true).Yaw - 35);
+        NoFlip(a, b, "219 → 218 m, 3 m right, -35°");
+        Check(b.Visible && b.Reverse && b.Street == "Plzeňská", $"Off-centre downhill: received {b.Kind} onto {b.Street}");
+        // Downhill mirror of the 209 → 210 m case.
+        c.Reset();
+        a = Establish(c, 280, 220, true);
+        b = c.Update(map.At(219).X, map.At(219).Z, map.At(219, true).Yaw - 45);
+        NoFlip(a, b, "220 → 219 m at -45°");
+        Check(b.Visible && b.Reverse && b.Street == "Plzeňská", $"219 m at -45°: received {b.Kind} onto {b.Street}");
+    }
+
+    static void NoReversalWithoutNeutral()
+    {
+        // Around every cue, in both directions: establish the direction, then move one metre on
+        // with up to 4 m offset and up to 45° from the established heading. A cue may hide,
+        // but never changes direction in one update.
+        var c = new TurnCues(map);
+        int poses = 0, kept = 0;
+        foreach (var t in cues.Turns)
+            foreach (bool reverse in new[] { false, true })
+            {
+                float dir = reverse ? -1 : 1;
+                for (float d = -14; d <= 10; d += 1)
+                {
+                    float s0 = t.Station + d * dir;
+                    for (float lateral = -4; lateral <= 4; lateral += 1)
+                        for (float off = -45; off <= 45; off += 5)
+                        {
+                            c.Reset();
+                            var a = Establish(c, s0 - 40 * dir, s0, reverse);
+                            var b = Pose(c, s0 + dir, reverse, lateral, map.At(s0, reverse).Yaw + off);
+                            NoFlip(a, b, $"Near {t.Station:F0} m reverse={reverse} from {s0:F1} m, {lateral} m, {off}°");
+                            ++poses;
+                            if (b.Visible) ++kept;
+                        }
+                }
+            }
+        Check(kept > poses * .95f, $"Cue hidden too often near corners ({poses - kept} of {poses})");
+        Console.WriteLine($"      {poses} poses near cues: {poses - kept} hidden, none reversed");
+        // Random drives that wander, including turning around: every reversal passes through a hidden cue.
+        var random = new Random(11);
+        for (int run = 0; run < 200; ++run)
+        {
+            c.Reset();
+            float s = (float)(random.NextDouble() * map.Length);
+            bool reverse = random.Next(2) == 0;
+            float yaw = 0, lateral = 0;
+            TurnCue last = default;
+            for (int k = 0; k < 300; ++k)
+            {
+                yaw += (float)(random.NextDouble() * 20 - 10);
+                lateral = Max(-6, Min(6, lateral + (float)(random.NextDouble() * 2 - 1)));
+                if (random.Next(100) == 0) reverse = !reverse;
+                s = Max(0, Min(map.Length, s + (reverse ? -1 : 1)));
+                var cue = Drive(c, s, reverse, lateral, yaw);
+                NoFlip(last, cue, $"Random drive {run} at {s:F1} m");
+                last = cue;
+            }
+        }
+    }
+
+    static void UTurnsNearCorners()
+    {
+        // Turning around on the spot, on a straight and either side of the first junction,
+        // from each direction: the cue hides on the way round and then reverses.
+        foreach (float station in new[] { 1000f, 205f, 225f })
+            foreach (bool reverse in new[] { false, true })
+            {
+                var c = new TurnCues(map);
+                var before = Establish(c, station + (reverse ? 40 : -40), station, reverse);
+                Check(before.Visible && before.Reverse == reverse, $"Not established at {station} m");
+                float heading = map.At(station, reverse).Yaw;
+                bool sawHidden = false;
+                TurnCue last = before;
+                for (int a = 0; a <= 180; a += 5)
+                {
+                    var cue = Pose(c, station, reverse, 0, heading + a);
+                    NoFlip(last, cue, $"U-turn at {station} m");
+                    sawHidden |= !cue.Visible;
+                    last = cue;
+                }
+                var after = Drive(c, station, !reverse);
+                Check(sawHidden && after.Visible && after.Reverse != reverse,
+                      $"U-turn at {station} m reverse={reverse} did not switch direction");
+                // And the new direction holds while driving away.
+                Check(Establish(c, station, station + (reverse ? 30 : -30), !reverse).Reverse != reverse,
+                      $"New direction lost after U-turn at {station} m");
+            }
+    }
+
+    static void NextRejectsNonFinite()
+    {
+        foreach (float s in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+            foreach (bool reverse in new[] { false, true })
+                Check(!cues.Next(s, reverse).Visible, $"Next accepted {s}");
+        Check(cues.Next(float.MaxValue, false).Kind == CueKind.End && cues.Next(-float.MaxValue, true).Kind == CueKind.End,
+              "Large finite stations should still clamp");
+    }
+
+    static void PlaceOverload()
+    {
+        // Sharing the caller's Closest lookup gives exactly the same cues.
+        var byPosition = new TurnCues(map);
+        var byPlace = new TurnCues(map);
+        var random = new Random(5);
+        float s = 100;
+        bool reverse = false;
+        for (int k = 0; k < 4000; ++k)
+        {
+            if (random.Next(150) == 0) reverse = !reverse;
+            s = Max(0, Min(map.Length, s + (reverse ? -1 : 1) * (float)random.NextDouble() * 2));
+            var p = map.At(s, reverse);
+            float lateral = (float)(random.NextDouble() * 30 - 15), yaw = p.Yaw + (float)(random.NextDouble() * 120 - 60);
+            float r = p.Yaw * (PI / 180), x = p.X + lateral * Cos(r), z = p.Z - lateral * Sin(r);
+            var a = byPosition.Update(x, z, yaw);
+            var nearest = map.Closest(x, z);
+            var b = byPlace.Update(nearest, yaw);
+            Check(a.Kind == b.Kind && a.Station == b.Station && a.Metres == b.Metres && a.Reverse == b.Reverse &&
+                  a.Street == b.Street, $"Overload diverged at {s:F1} m");
+        }
+        // Invalid places or yaw are rejected.
+        var c = new TurnCues(map);
+        var good = map.Closest(map.At(500).X, map.At(500).Z);
+        Check(c.Update(good, map.At(500).Yaw).Visible, "Should start visible");
+        Check(!c.Update(new FreeDriveMap.Place(float.NaN, 0, 0, 0, "x"), 0).Visible &&
+              !c.Update(new FreeDriveMap.Place(500, 0, 0, 0, "x", float.PositiveInfinity), 0).Visible &&
+              !c.Update(new FreeDriveMap.Place(500, 0, 0, float.NaN, "x"), 0).Visible &&
+              !c.Update(good, float.NaN).Visible, "Invalid place accepted");
+        Check(c.Update(good, map.At(500).Yaw).Visible, "Did not recover after an invalid place");
+        // No allocations when the place is reused.
+        c.Update(good, 0);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int k = 0; k < 5000; ++k) c.Update(good, map.At(500).Yaw + k % 90);
+        long used = GC.GetAllocatedBytesForCurrentThread() - before;
+        Check(used == 0, $"Place overload allocated {used} bytes");
     }
 }
