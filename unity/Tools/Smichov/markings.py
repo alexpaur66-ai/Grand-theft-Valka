@@ -67,7 +67,8 @@ class Strips:
 def tram_lines():
     # Tile seams can split a line into parts with endpoints up to 25 cm
     # apart. Join only endpoints. Preserve shared turnout vertices.
-    pieces = [np.array(f['xz'],dtype=float) for f in layer('tram')['features']
+    rails = [*layer('tram')['features'], *layer('terminal')['track']]
+    pieces = [np.array(f['xz'],dtype=float) for f in rails
               if not f['tunnel'] and not f['bridge']]
     ends = [(i,j) for i in range(len(pieces)) for j in (0,-1)]
     points = np.array([pieces[i][j] for i,j in ends])
@@ -126,7 +127,7 @@ def rail_strips(tracks):
     return result
 
 
-def crossing_stripes(paint,roads,path):
+def crossing_stripes(paint,roads,path,terminal=()):
     lines = []
     motors = carriageways(roads)
     route_count = 0
@@ -135,7 +136,7 @@ def crossing_stripes(paint,roads,path):
             continue
         line = LineString(feature['xz'])
         direct = path.intersects(line)
-        if not direct and line.distance(path)>30:
+        if not direct and line.distance(path)>30 and feature not in terminal:
             continue
         if not direct and not any(line.intersects(c) for c in motors):
             continue
@@ -202,7 +203,9 @@ def markings(road):
     rails = rail_strips(tracks)
     paint = Strips()
     roads = [f for f in layer('roads')['features'] if not (f['tunnel'] or f['bridge'])]
-    crossings,count = crossing_stripes(paint,roads,path)
+    terminal = layer('terminal')
+    roads.extend([*terminal['street'], *terminal['yard'], *terminal['crossing']])
+    crossings,count = crossing_stripes(paint,roads,path,terminal['crossing'])
     lane_stripes(paint,roads,tracks,crossings)
     # Trim paint at kerbs and rail inlays before subdividing it into ground
     # triangles. Keep the rail texture uninterrupted through the crosswalks.

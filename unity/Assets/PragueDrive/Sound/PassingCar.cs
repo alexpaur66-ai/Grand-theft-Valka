@@ -63,8 +63,8 @@ namespace PragueDrive
 
     internal sealed partial class DriveSynth
     {
-        readonly Pass[] passingCars = new Pass[6];
-        readonly int[] active = new int[6];
+        readonly Pass[] passingCars = new Pass[DriveFrame.TrafficVoices];
+        readonly int[] active = new int[DriveFrame.TrafficVoices];
         int audible;
 
         void Listen(in DriveFrame frame)
@@ -76,6 +76,8 @@ namespace PragueDrive
             Listen(3, frame.Car3);
             Listen(4, frame.Car4);
             Listen(5, frame.Car5);
+            Listen(6, frame.Car6);
+            Listen(7, frame.Car7);
         }
 
         void Listen(int lane, in PassingCar car)

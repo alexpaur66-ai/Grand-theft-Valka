@@ -321,7 +321,7 @@ static partial class Program
             }
         }
         CompareBlocks(frame);
-        CompareBlocks(Drive); // All six cars suddenly disappear on a map jump.
+        CompareBlocks(Drive); // All cars suddenly disappear on a map jump.
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 80; i++) b.Render(small, 2, frame);
         Check(GC.GetAllocatedBytesForCurrentThread() == before, "Audio thread allocations");

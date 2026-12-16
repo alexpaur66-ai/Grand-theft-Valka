@@ -14,7 +14,7 @@ namespace PragueDrive
             "Car/Vltava", "Cabin/Cockpit", "Cabin/Glove", "Architecture/Street", "Architecture/Andel", "Architecture/Distance", "Smichov/Street",
             "Smichov/Houses", "Smichov/Foliage", "Smichov/Fixtures", "Fleet/Parked", "Traffic/Motors",
             "Transit/Tram", "Crowd/Residents", "Smichov/Details", "Smichov/Gardens", "Smichov/Bank",
-            "Smichov/Tactile"
+            "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy"
         });
     }
 
@@ -90,6 +90,13 @@ namespace PragueDrive
         }
 
         public delegate void Consumer(Geometry geometry);
+
+        // Only the two lamp groups in the station pack use the lens tint.
+        internal static bool IsFixtureBatch(string key, Entry item) =>
+            key == "Smichov/Fixtures" ||
+            (key == "Smichov/Terminal" && item.mode == "unlit" &&
+             (item.name.StartsWith("Terminal edge Furniture ", StringComparison.Ordinal) ||
+              item.name.StartsWith("South hill Furniture ", StringComparison.Ordinal)));
 
         static void Fill(Stream stream, byte[] destination, int size)
         {

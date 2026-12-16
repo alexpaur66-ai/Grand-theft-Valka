@@ -168,6 +168,18 @@ const cameras={
   tower:[[-55,84,-10],[-3,10,72],69],
   metro:[[26,1.93,85],[16,2.6,85.8],50],
   arcade:[[19,1.86,85.86],[5,2.6,85.7],68],
+  // Paired pedestrian and driver views. Check elevations and support
+  // against Smichov/Ground.bytes at the same X and inverted Z.
+  'plzenska-curb':[[6,1.759,6.3],[-12,2.4,17],68],
+  'plzenska-gt':[[8,1.086,-2.64],[-12,2.4,17],68],
+  'corner-curb':[[-6,1.81,7.3],[1,2.2,17.5],68],
+  'corner-gt':[[-6,1.2,-3.64],[1,2.2,17.5],68],
+  'nadrazni-curb':[[27.5,1.92,60],[4,2.4,55],68],
+  'nadrazni-gt':[[31.64,1.265,60],[4,2.4,55],68],
+  'e6-curb':[[27.5,1.965,75],[16,2.2,85.6],68],
+  'e6-gt':[[37.64,1.31,75],[16,2.2,85.6],68],
+  signs:[[-8,2.4,10],[-8,3.2,17],40],
+  drugstore:[[18,2.2,47],[3,3.0,47],40],
   bakery:[[-6.3,1.9,8.7],[-8.1,2.2,15],54],
   fascia:[[-18,1.95,6],[-18,3.3,17],54],
   base:[[12,2.1,73],[2.5,2.6,46],57],
@@ -181,6 +193,28 @@ const cameras={
   eastend:[[3,3,-78],[12,7,-65],65],
   west:[[2,4,3],[-8,6,3],74],
   across:[[5,2,-14],[-7,6,9],67]
+}
+
+// An approximation of the Unity shader at blue hour: AndelShops interiors
+// add warm light (2.76 above V 0.367, 0.93 below) and warm unlit fittings
+// are boosted. Three.js lighting differs from URP; use for exposure only.
+export function night(){
+  scene.background=new T.Color('#1b2536')
+  scene.fog=new T.FogExp2('#202a3a',.006)
+  scene.traverse(o=>{
+    if(o.isLight)o.intensity*=o.isHemisphereLight?.09:.02
+    if(!o.isMesh)return
+    const m=o.material
+    if(m.isMeshBasicMaterial&&!m.map)m.onBeforeCompile=s=>{
+      s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\nif(diffuseColor.r>.9&&diffuseColor.g>.38&&diffuseColor.b>.13)diffuseColor.rgb*=vec3(5.8,2.33,.73);')
+    }
+    else if(m.map&&/AndelShops/.test(m.map.image?.src??'')&&!m.isMeshBasicMaterial)m.onBeforeCompile=s=>{
+      s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.61,.295)*(vMapUv.y>.367?2.76:.93);')
+    }
+    m.needsUpdate=true
+  })
 }
 
 export function shot(key){

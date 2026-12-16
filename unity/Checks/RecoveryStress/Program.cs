@@ -158,25 +158,26 @@ static class RecoveryStress
             };
             string name = $"surround gap {gap:F2} m, start {start}";
             w.Car.Reset(p.X, p.Z, p.Yaw);
-            for (int i = 0; i < 6; i++)
-                w.Traffic[i] = new DriveObstacle(p.X + fx * offsets[i].f + rx * offsets[i].r,
+            Check(w.Traffic.Length == 8, "Expected eight passing cars");
+            // Cycle the six places in the ring through all eight traffic lanes.
+            int Lane(int i) => (start + i) % w.Traffic.Length;
+            for (int i = 0; i < offsets.Length; i++)
+                w.Traffic[Lane(i)] = new DriveObstacle(p.X + fx * offsets[i].f + rx * offsets[i].r,
                     p.Z + fz * offsets[i].f + rz * offsets[i].r, .90f, 2.15f, p.Yaw);
             var before = w.Boxes;
-            Check(w.Traffic.Length == 6, "Expected six passing cars");
             w.ResetTo(p);
             int left = 0;
             var gt = Body(w.Car.X, w.Car.Z, w.Car.Yaw);
-            for (int i = 0; i < 6; i++)
-            {
-                if (w.Traffic[i].HalfWidth > 0) left++;
+            for (int i = 0; i < offsets.Length; i++)
+                if (w.Traffic[Lane(i)].HalfWidth > 0) left++;
+            for (int i = 0; i < w.Traffic.Length; i++)
                 if (Hit(in gt, in w.Traffic[i])) Fail(name, $"car {i} still inside the GT after recovery");
-            }
             if (!ReferenceEquals(before, w.Boxes) || !ReferenceEquals(w.Boxes, w.Vehicles.Boxes))
                 Fail(name, "obstacle array replaced");
             // Parked traffic must stay parked, not reappear in the GT.
             bool near = gap < .4f;
             if (near && left != 0) Fail(name, $"{left} cars left within .4 m");
-            if (!near && left != 6) Fail(name, $"only {left} of 6 cars kept at {gap:F2} m clearance");
+            if (!near && left != offsets.Length) Fail(name, $"only {left} of {offsets.Length} cars kept at {gap:F2} m clearance");
             // Drive away for 30 s with both throttle and reverse. The GT must never overlap traffic.
             for (int pass = 0; pass < 2; pass++)
             {
@@ -185,7 +186,7 @@ static class RecoveryStress
                 {
                     w.Tick(1f / 60, pass == 0 ? .6f : 0, pass == 0 ? 0 : .4f, 0);
                     gt = Body(w.Car.X, w.Car.Z, w.Car.Yaw);
-                    for (int k = 0; k < 6; k++)
+                    for (int k = 0; k < w.Traffic.Length; k++)
                         if (Hit(in gt, in w.Traffic[k], -.02f)) { Fail(name, $"GT overlaps car {k} at frame {i}"); i = int.MaxValue - 1; break; }
                     if (i == int.MaxValue - 1) break;
                     if (!Finite(w.Car)) { Fail(name, "non-finite state"); break; }
@@ -229,10 +230,11 @@ static class RecoveryStress
             if (n % 3 == 0)
             {
                 var spot = Map.Closest(w.Car.X, w.Car.Z);
-                w.Traffic[n % 6] = new DriveObstacle(w.Car.X + .5f, w.Car.Z, .90f, 2.15f, w.Car.Yaw);
+                int lane = forced % w.Traffic.Length;
+                w.Traffic[lane] = new DriveObstacle(w.Car.X + .5f, w.Car.Z, .90f, 2.15f, w.Car.Yaw);
                 w.ResetTo(Map.At(spot.Station, false));
                 forced++;
-                if (w.Traffic[n % 6].HalfWidth != 0) { Fail("rapid starts", $"press {travels}: blocking car not cleared"); return; }
+                if (w.Traffic[lane].HalfWidth != 0) { Fail("rapid starts", $"press {travels}: blocking car not cleared"); return; }
             }
             int after = 0;
             foreach (var b in w.Traffic) if (b.HalfWidth > 0) after++;
@@ -317,7 +319,7 @@ static class RecoveryStress
             for (int i = 0; i < 60 * 60 && index < 0; i++)
             {
                 w.Tick(1f / 60, 0, 1, 0);
-                for (int k = 0; k < 6; k++)
+                for (int k = 0; k < w.Traffic.Length; k++)
                     if (w.Traffic[k].HalfWidth > 0 && w.Vehicles.Traffic.Speed(k) > 3 &&
                         Vector2.Distance(new(w.Traffic[k].X, w.Traffic[k].Z), new(w.Car.X, w.Car.Z)) > 30) { index = k; break; }
             }

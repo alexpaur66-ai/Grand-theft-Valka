@@ -6,7 +6,7 @@ using PragueDrive;
 using static System.MathF;
 using static System.Numerics.Vector2;
 
-// Street coordinates derived from Tools/Smichov/data/roads.json
+// Street coordinates derived from Tools/Smichov/data/{roads,terminal}.json
 // (© OpenStreetMap contributors, ODbL 1.0).
 static class Check
 {
@@ -86,13 +86,15 @@ static class Check
     }
 
     // Adapt the 3 m/s rear axle pursuit from SideStreets to the actual returned trace.
-    static void Drive(List<Vector2> path)
+    static void Drive(List<Vector2> path, bool checkPin = false)
     {
         var car = new DriveModel();
         car.SetEnvironment(ground.Sample);
         car.SetObstacles(ground.Obstacles);
         var direction = path[1] - path[0];
         car.Reset(path[0].X, path[0].Y, Atan2(direction.X, direction.Y) * 180 / PI);
+        var pin = checkPin ? new DrivePin(map, ground) : null;
+        if (checkPin) Require(pin.Set(path[^1].X, path[^1].Y, "", false), "Rejected end of spur");
         int i = 1;
         for (int frame = 0; i < path.Count && frame < 1300 * 60; frame++)
         {
@@ -109,9 +111,18 @@ static class Check
             float turn = 1.3f * Atan(2 * DriveModel.Axle * curvature) / .61f;
             float effort = 2.5f * (3 - car.Speed) + .48f;
             car.Step(1f / 60, effort / 5.7f, -effort / 9.6f, turn, false);
+            if (checkPin)
+            {
+                pin.Update(car.X, car.Z, false);
+                if (!pin.Routed && !pin.Arrived)
+                    throw new Exception($"Lost guidance at {car.X}, {car.Z}");
+                if (car.SurfaceWeight(DriveSurfaceKind.Asphalt) + car.SurfaceWeight(DriveSurfaceKind.Cobble) != 1)
+                    throw new Exception($"Left paving at {car.X}, {car.Z}");
+            }
             if (car.Impact > 0 || car.SurfaceWeight(DriveSurfaceKind.Grass) > 0)
                 throw new Exception($"Impact or excursion at {car.X}, {car.Z}");
         }
+        if (checkPin) Require(pin.Arrived, "Missed pin on spur");
         Require(i == path.Count && Distance(new(car.X, car.Z), path[^1]) < 2, "Did not finish");
     }
 
@@ -166,6 +177,48 @@ static class Check
         Detour(3150, new(-299.28f, -1548.71f), 0, "Pod Děvínem", name);
     }
 
+    static void TerminalAndSouth()
+    {
+        const float ostrovskeho = 565.637f, konvarce = 2427.234f;
+        Vector2 west = new(-189.37f, -362.84f), terminal = new(-12.13f, -420.29f), south = new(46, -2136);
+        void Spur(float junction, Vector2 end, float length)
+        {
+            foreach (float start in new[] { junction - 30, junction + 30 })
+            {
+                var path = BothWays(At(start), end, 30 + length);
+                Require(path.Contains(At(junction)), $"Missed junction at {junction}");
+                Clear(path, .5f);
+                Drive(path, checkPin: true);
+                path.Reverse();
+                Drive(path, checkPin: true);
+            }
+        }
+        Spur(ostrovskeho, west, 34);
+        Spur(ostrovskeho, terminal, 583);
+        Spur(konvarce, south, 188);
+        // Keep the original uphill turn clear too. An extra short segment before
+        // the junction delayed the pursuit driver's steering until the curb.
+        Drive(BothWays(At(2360), At(2460)), checkPin: true);
+        var across = BothWays(west, terminal, 617);
+        Require(across.Contains(At(ostrovskeho)) && across.Contains(new(179.52f, -385.05f)),
+                "Cut across Na Knížecí");
+        // The south metro entrance stays an exact, off-road pin unless explicitly snapped.
+        Require(routes.TrySnap(25.127f, -405.929f, 15, out float x, out float z)
+                && Distance(new(x, z), new(22.985f, -413.698f)) < .01f
+                && BothWays(At(ostrovskeho), new(x, z), 547).Contains(new(179.52f, -385.05f)),
+                "Missing terminal approach on Za Ženskými domovy");
+
+        var search = new StreetSearch(File.ReadAllText(Data("Streets.txt")));
+        foreach (string name in new[] { "Ostrovského", "Za Ženskými domovy" })
+        {
+            Require(search.TryGet(name, out var hit), $"Missing {name}");
+            foreach (var start in map.Starts)
+                Require(BothWays(Position(start), new(hit.X, hit.Z)).Contains(At(ostrovskeho)),
+                        $"Missed Ostrovského from {start.Name} to {name}");
+        }
+        Console.WriteLine("PASS  Both approaches to Ostrovského, Na Knížecí and southern Na Konvářce");
+    }
+
     static void Main()
     {
         foreach (var a in map.Starts)
@@ -187,6 +240,7 @@ static class Check
         Detour(2600, new(-359, -1784), 3150, "Kroupova", "K Závěrce");
         Detour(2436, new(25, -1791.25f), 0, "Pod Děvínem", "Pod Závěrkou");
         WestOfTheHill();
+        TerminalAndSouth();
         var across = BothWays(new(-146, -222.6f), new(-132, -1611));
         Require(across.Contains(At(455)) && across.Contains(At(2644.123f)), "Wrong junctions");
 
@@ -194,6 +248,8 @@ static class Check
             new(-120.44f, -451.23f), new(-197.93f, -55.97f), // parallel roads
             new(-236.21f, -1863.63f), new(-138.1f, -1934.22f), // parked cars
             new(-83.18f, -7.9f), // corner of the sidewalk on Plzeňská
+            new(24.5f, -421.8f), new(15.31f, -393.22f), // private fork and terminal service lane
+            new(25.127f, -405.929f), new(47.8f, -2152.68f), // metro entrance and recovery zone
             new(-102, -496.51f), new(300, 150), new(-800, -100),
             new(float.NaN, 10), new(0, float.PositiveInfinity) })
         {

@@ -10,5 +10,6 @@
     <None Include="../../Assets/PragueDrive/Resources/Names/Streets.txt" Link="Streets.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Tools/Smichov/data/roads.json" Link="roads.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/data/terminal.json" Link="terminal.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -11,6 +11,7 @@ The local game reads finished assets. Use these tools only to update the distric
 - [Tactile paving at Anděl](Tactile.md) follows the mapped A and B platform edges. Refit its two render-only strips after changing the ground, obstacles or tram line.
 - [lightmap.py](lightmap.py) bakes sky visibility, wear and moisture. [atlas.py](atlas.py) makes the dashboard map. Refresh the [reflection maps](../Editor/Reflections.md) separately after substantial skyline changes.
 - [Garden walls and fences](Gardens.md) use their own contact rectangles. Regenerate them after changing roads, walks, vegetation or parking, then update the ground and street mask.
+- [Na Knížecí and the south bend of Na Konvářce](Terminal/README.md) extend the original corridor. Build the station and hillside against the paved surface, then pack their obstacles into the ground.
 
 ## Rebuild affected assets
 
@@ -38,12 +39,14 @@ python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Architecture/distance.py --linked
 python3 unity/Tools/Fleet/build.py
 python3 unity/Tools/Smichov/gardens.py
+python3 unity/Tools/Smichov/Terminal/build.py
 python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/banks.py
 python3 unity/Tools/Smichov/details.py
 python3 unity/Tools/Smichov/tactile.py
 python3 unity/Tools/Smichov/lightmap.py
 python3 unity/Tools/Smichov/atlas.py
+python3 unity/Tools/StreetNames/build.py
 python3 unity/Tools/Crowd/routes.py
 python3 unity/Tools/Traffic/bake.py
 python3 unity/Tools/MotorPool/check.py
@@ -54,6 +57,8 @@ See [houses](Houses.md), [architecture](../Architecture/README.md), [trees](foli
 
 ```sh
 python3 unity/Tools/Smichov/check_route_heights.py
+python3 unity/Tools/Smichov/check_konvarce_grade.py
+python3 unity/Tools/Smichov/Terminal/build.py --check
 python3 -I unity/Tools/Editor/probe_positions.py
 python3 unity/Tools/Smichov/grading.py --check
 python3 unity/Tools/Smichov/buildings.py --check

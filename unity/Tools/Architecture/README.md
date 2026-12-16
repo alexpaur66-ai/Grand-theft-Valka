@@ -18,10 +18,28 @@ overlapping meshes.
 The two mapped footprints and eight building sections give six roof
 heights at 11, 14, 17, 20, 23 and 26 m. Map heights can be inferred from
 floor counts. They are approximate. The golden sweep around the corner,
-shop names, interiors, railings, reflected skyline and bronze cladding are
-original interpretations. The visible E6 passage reaches the vicinity
-of the mapped Anděl entrance. The station and shops are scenery. The
-diagram in the hall is decorative.
+interiors, railings, reflected skyline and bronze cladding are original
+interpretations. The visible E6 passage reaches the vicinity of the mapped
+Anděl entrance. The station and shops are scenery. The diagram in the
+hall is decorative.
+
+The ground floor follows the bay plan in [andel-bays.json](andel-bays.json)
+and its evidence sheet, [References/andel-bays.md](References/andel-bays.md).
+Each bay is a broad shopfront with an interior room, a narrow office door,
+a lobby, a service shutter, a clad pier or the E6 passage. The glazing sits
+2 m back under the glass corner and 1.6 m back behind the Nádražní columns.
+Bay order comes from the footprint, OSM tenant points and Commons
+photographs. Widths, heights, recesses and column spacing are estimates.
+Signs show a category word only, never a brand. OBCHOD and PRODEJNA mark
+bays with an unknown tenant. Collision still follows the mapped footprint.
+
+The shop sheet keeps the shader's layout: back walls above V 0.367 glow
+at blue hour, the lettering, title and plaques below it glow less. Room
+ceilings, floors, side walls and the recess paving sample a plain wall
+tone from the same sheet, so they add a warm spill at night. Soffit
+downlights use the warm unlit colour that the shader brightens at blue
+hour. Sign widths follow the measured lettering, so a different font also
+changes `Andel.bytes`.
 
 **Street.bytes** reuses the original [townhouse and camera display
 generator](../../../src/facades.js), [wall hardware](../../../src/street.js),
@@ -72,7 +90,19 @@ missing walls or reversed lettering and do not test Unity's URP lighting.
 ```sh
 python3 unity/Tools/Architecture/bake.py --show row photo cafe oblique plaque rear westend eastend
 python3 unity/Tools/Architecture/bake.py --andel --show corner plaza high bakery fascia metro arcade
+python3 unity/Tools/Architecture/bake.py --andel --show corner-curb corner-gt plzenska-curb plzenska-gt nadrazni-curb nadrazni-gt e6-curb e6-gt signs drugstore
+python3 unity/Tools/Architecture/bake.py --andel --night --show corner-curb corner-gt
+python3 -I -m unittest discover -s unity/Tools/Architecture -p 'test_andel_bays.py'
 ```
+
+The `-curb` views stand 1.6 m above the pavement. The `-gt` views sit
+1.085 m above asphalt or setts with the GT's 68° vertical field of view.
+The tests compare each camera with the installed wheel and walking surfaces.
+`--night` approximates blue-hour lighting in Three.js. The [Views](Views)
+folder holds offline renders. For Unity, check the scene in the player.
+`--andel --check` also rebuilds the landmark in memory and fails if the
+PD01 geometry or either shop texture differs. Use matching fonts and
+the same Chromium version to reproduce the textures.
 
 ## Map data
 
@@ -101,11 +131,13 @@ the anchor, entrances and camera views when changing the map source.
 
 ## Outer blocks and the terrain edge
 
-**Distance.bytes** is static at the world origin. It contains 1,286 extra
+**Distance.bytes** is static at the world origin. It contains 1,283 extra
 building plots and four low-detail slopes beyond the gameplay boundary.
-The 521 plots touching the playable rectangle have 4,239 short wall
+The 518 plots touching the playable rectangle have 4,223 short wall
 colliders. A car can reach the unpaved side of a building without driving
-through the wall. The other plots provide the skyline.
+through the wall. The other plots provide the skyline. Three elongated
+overhead footprints at [Na Knížecí](../Smichov/Terminal/README.md) now
+belong to the station. Passengers can walk underneath them.
 
 The [extra footprints](distance-sites.json) and
 [wall collision rows](../Smichov/data/distance-collisions.json) derive
@@ -115,7 +147,7 @@ via Protomaps** source and are available under
 the same axes as Anděl. The extraction selects buildings beyond the
 140 m corridor, recesses each outline by about 21 cm to separate party
 walls and simplifies it by 24 cm. It omits ambiguous overlaps with other
-buildings, obstacles, streets or paving. The 270 plots without a supplied
+buildings, obstacles, streets or paving. The 267 plots without a supplied
 height use the median of seven nearby buildings of similar footprint area.
 Roof shapes, window patterns and entrances are estimates. These models
 do not establish the appearance of an individual address.

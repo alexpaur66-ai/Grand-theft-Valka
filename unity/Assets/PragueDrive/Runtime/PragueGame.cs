@@ -231,6 +231,7 @@ namespace PragueDrive
                             break;
                         case 4:
                             art.Load("Smichov/Houses", transform);
+                            art.Load("Smichov/Domovy", transform);
                             Status = "Extending the skyline";
                             break;
                         case 5:
@@ -240,6 +241,7 @@ namespace PragueDrive
                         case 6:
                             art.Load("Smichov/Fixtures", transform);
                             art.Load("Smichov/Gardens", transform);
+                            art.Load("Smichov/Terminal", transform);
                             Status = "Planting the hillside";
                             break;
                         case 7:

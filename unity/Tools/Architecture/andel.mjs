@@ -1,6 +1,7 @@
 import {ShapeUtils,Vector2} from 'three'
 import {levels} from './andel.json'
-import {glass,stores,shops,randomSequence,shopUV,labelUV,titleUV,metroUV,plaqueUV,metroLetterUV,lineUV} from './glass.mjs'
+import bayPlan from './andel-bays.json'
+import {glass,stores,shops,labelWidth,randomSequence,shopUV,labelUV,titleUV,metroUV,plaqueUV,metroLetterUV,lineUV} from './glass.mjs'
 import {encode} from './encode.mjs'
 
 // Paired glass skins and bronze spandrels on the stepped Plzeňská corner.
@@ -201,49 +202,256 @@ function title(f,u,width){
   f.front(panel,0xffffff,a,b,3.11,4.224,.216,titleUV)
 }
 
-function store(f,u0,u1,index){
-  if(index==null)return lobby(f,u0,u1)
-  const {front,end,bar,cap,t}=f
-  const width=u1-u0
-  const shadeTint=[0xb3905c,0xa9bac0,0xccb58b][index%3]
-  const recess=-.62
-  const door=Math.min(1.65,width*.3)
-  const split=index%2?u0+door:u1-door
-  const lo=index%2?split:u0,hi=index%2?u1:split
-  front(shop,0xfffcf4,u0,u1,.08,3.5,recess,shopUV(index))
-  end(plate,0x53463b,u0,.08,3.55,recess,.035)
-  end(plate,0x53463b,u1,.08,3.55,recess,.035,scale(t,-1))
-  cap(plate,0x3c3028,u0,u1,3.37,recess,.035,down)
-  cap(plate,0x83684f,u0,u1,.088,recess,.035)
-  cap(light,0xffe6b3,u0+.1,u1-.1,3.35,-.3,-.24,down)
-  front(shade,0xbad8e5,u0,u1,.13,3.37,.003,glassUV(f,u0,u1,.13,3.37),68)
-  bar(metal,graphite,u0,u1,.04,.206,-.024,.049)
-  bar(metal,graphite,u0,u1,2.61,2.686,-.024,.063)
-  front(metal,steel,u0,u1,2.64,2.656,.068)
-  for(const u of [u0+.053,split,u1-.053])bar(metal,graphite,u-.051,u+.051,.125,3.4,-.052,.065)
-  const lights=Math.ceil((hi-lo)/1.79)
-  for(let j=1;j<lights;j++){
-    const u=lo+(hi-lo)*j/lights
-    bar(metal,shadeTint,u-.027,u+.027,.14,3.41,-.007,.036)
+// Ground-floor bay kit. Proportions follow the bay sheet in
+// References/andel-bays.md: mullions about 1.35 m apart, a transom at
+// 2.62 m, a clerestory to the soffit at 4.19 m, sliding door pairs of
+// 1.8 to 2.1 m and slim kick plates. All of these are estimates read from
+// photograph proportions, not measurements.
+const H=4.19,alu=0xa7acaa,ink=0x2b3134
+const kinds={shop:.35,service:.25,door:.35}
+const layout=new Map(Object.entries(bayPlan.edges).map(([k,v])=>[+k,v.bays]))
+const depthOf=bay=>bay?bay.depth??kinds[bay.kind]??0:0
+// Translate a frame inward along its normal. U stays the same.
+const inset=(f,d)=>wall([f.a[0]-f.n[0]*d,f.a[1]-f.n[2]*d],[f.b[0]-f.n[0]*d,f.b[1]-f.n[2]*d])
+
+// Mitre offsets shared with belt(). A recess that continues around a
+// corner meets its neighbour on the bisector instead of overlapping it.
+let mitres=[]
+function mitreOffsets(ring){
+  const frames=ring.map((a,i)=>wall(a,ring[(i+1)%ring.length]))
+  mitres=frames.map((f,i)=>{
+    const g=frames[(i+frames.length-1)%frames.length]
+    const denom=Math.max(.54,1+dot(f.n,g.n))
+    return [(g.n[0]+f.n[0])/denom,(g.n[2]+f.n[2])/denom]
+  })
+}
+
+function wallPatch(f,style,rgb,pts,n,shopIndex){
+  const [u0,v0,u1,v1]=shopUV(shopIndex,1)
+  face(style,n,...pts,rgb,[u0,v0,u1,v1])
+}
+
+function column(x,z){
+  // Round steel column standing inside the footprint line.
+  const r=bayPlan.columns.radius,count=12
+  for(let i=0;i<count;i++){
+    const a0=2*Math.PI*i/count,a1=2*Math.PI*(i+1)/count,am=(a0+a1)/2
+    const n=[Math.cos(am),0,Math.sin(am)]
+    const P=(a,y,rr=r)=>[x+rr*Math.cos(a),y,z+rr*Math.sin(a)]
+    face(metal,n,P(a0,-.3),P(a1,-.3),P(a1,H),P(a0,H),0xb3b8b7)
+    face(metal,n,P(a0,-.3,r+.03),P(a1,-.3,r+.03),P(a1,.32,r+.03),P(a0,.32,r+.03),0x6f7574)
+    face(metal,up,P(a0,.32,r),P(a1,.32,r),P(a1,.32,r+.03),P(a0,.32,r+.03),0x8a908f)
   }
-  // Twin leaf entrance and grab handles.
-  const middle=index%2?u0+door/2:u1-door/2
-  bar(metal,steel,middle-.027,middle+.027,.17,2.607,-.008,.051)
-  for(const x of [middle-.123,middle+.123]){
-    bar(metal,pale,x-.017,x+.017,.814,1.559,.085,.124,true)
-    for(const y of [.86,1.47])bar(metal,bronze,x-.018,x+.018,y,y+.03,-.01,.102)
-  }
-  bar(metal,teal,u0,u1,3.37,4.21,-.055,.091)
-  const signWidth=Math.min(3.35,width-.37)
+}
+
+function signBoard(g,uA,uB,index,y=3.02){
+  let h=uB-uA>6?.58:.46,sw=h*labelWidth[index]/120
+  if(sw>uB-uA-.4){h*=(uB-uA-.4)/sw;sw=uB-uA-.4}
+  const mid=(uA+uB)/2
+  g.bar(metal,0x22282a,mid-sw/2-.03,mid+sw/2+.03,y-.03,y+h+.03,.01,.07)
+  g.front(panel,0xffffff,mid-sw/2,mid+sw/2,y,y+h,.075,labelUV(index))
+}
+
+function doorPair(g,u0,u1){
+  // Two sliding leaves with slim frames, a header and pull bars.
   const mid=(u0+u1)/2
-  bar(metal,shadeTint,mid-signWidth/2-.022,mid+signWidth/2+.022,3.386,4.192,.085,.155)
-  front(panel,0xffffff,mid-signWidth/2,mid+signWidth/2,3.403,4.175,.161,labelUV(index))
-  windowDisplay(f,lo,hi,index)
+  g.bar(metal,alu,u0,u1,2.5,2.6,-.04,.07)
+  for(const [a,b] of [[u0,mid],[mid,u1]]){
+    g.bar(metal,alu,a,a+.045,.02,2.5,-.03,.05)
+    g.bar(metal,alu,b-.045,b,.02,2.5,-.03,.05)
+    g.bar(metal,alu,a,b,.02,.09,-.03,.05)
+    const x=a<mid-.01?b-.16:a+.16
+    g.bar(metal,0xd8dcda,x-.015,x+.015,.85,1.55,.05,.09,true)
+  }
+  g.front(plate,0x1d2224,u0,u1,.021,.022,.35)
+}
+
+// A short facet has a shallower room to keep its inner edge from folding.
+const roomDepth=bay=>bay.door==='none'&&bay.to-bay.from<3?1.3:2.6
+function sideNormal(f,sign,slope){
+  return f.t.map((t,i)=>sign*(t+slope*f.n[i])/Math.hypot(1,slope))
+}
+
+function shopfront(f,bay,uA,uB,D,left,right){
+  const index=bay.shop
+  const g=inset(f,D)
+  const width=uB-uA
+  const Di=roomDepth(bay)
+  // Follow the same bisector as the glass at the back of the room.
+  // Partition different tenants, steps in room depth and the corner post.
+  function side(u,join,sign){
+    const slope=join?.slope??0
+    if(!join||join.partition){
+      const p=(d,y)=>g.p(u+slope*d,y,-d)
+      const normal=sideNormal(g,sign,slope)
+      wallPatch(g,shop,0xb8ae9f,[p(Di,.03),p(0,.03),p(0,H-.05),p(Di,H-.05)],normal,index)
+    }
+    return u+slope*Di
+  }
+  const a=side(uA,left,1),b=side(uB,right,-1)
+  if(b<=a)throw Error('Anděl shop back wall folds at a corner')
+  const parts=Math.max(1,Math.round((b-a)/4.1))
+  for(let k=0;k<parts;k++){
+    g.front(shop,0xfffaf2,a+(b-a)*k/parts,a+(b-a)*(k+1)/parts,.03,H-.05,-Di,shopUV(index))
+  }
+  wallPatch(g,shop,0x6f675d,[g.p(uA,H-.05,0),g.p(uB,H-.05,0),g.p(b,H-.05,-Di),g.p(a,H-.05,-Di)],down,index)
+  wallPatch(g,shop,0x857868,[g.p(a,.03,-Di),g.p(b,.03,-Di),g.p(uB,.03,0),g.p(uA,.03,0)],up,index)
+  for(let x=uA+.9;x<uB-.5;x+=1.8)g.cap(light,0xffe7b8,x-.5,x+.5,H-.06,-Di*.62,-Di*.55,down)
+  // Door position.
+  let d0=null,d1=null
+  if(bay.door&&bay.door!=='none'){
+    const dw=Math.min(2.1,Math.max(1.8,width*.32))
+    if(bay.door==='a'){d0=uA+.25;d1=d0+dw}
+    else if(bay.door==='b'){d1=uB-.25;d0=d1-dw}
+    else{d0=(uA+uB-dw)/2;d1=d0+dw}
+  }
+  // Window displays on either side of the door.
+  const spans=d0==null?[[uA,uB]]:[[uA,d0],[d1,uB]]
+  for(const [a,b] of spans)if(b-a>.75)windowDisplay(g,a,b,index)
+  // Glass with mullions, transom and kick plate.
+  g.front(shade,0xc8dde6,uA,uB,.02,H-.02,.0,glassUV(g,uA,uB,.02,H-.02),54)
+  for(const [a,b] of spans)if(b-a>.02)g.bar(metal,ink,a,b,.02,.3,-.04,.04)
+  const modules=[]
+  for(const [a,b] of spans){
+    const n=Math.max(1,Math.round((b-a)/1.35))
+    for(let j=0;j<=n;j++)modules.push(a+(b-a)*j/n)
+  }
+  for(const u of modules)g.bar(metal,alu,u-.03,u+.03,.02,H,-.05,.06)
+  g.bar(metal,alu,uA,uB,2.6,2.68,-.05,.06)
+  g.bar(metal,alu,uA,uB,H-.07,H,-.05,.06)
+  if(d0!=null)doorPair(g,d0,d1)
+  if(bay.awning){
+    for(let j=0;j+1<modules.length;j++){
+      const a=modules[j]+.04,b=modules[j+1]-.04
+      if(b-a<.3)continue
+      const n=[0,.8,0].map((v,i)=>v+g.n[i]*.28)
+      const len=Math.hypot(...n)
+      face(plate,n.map(v=>v/len),g.p(a,2.98,.06),g.p(b,2.98,.06),g.p(b,2.7,.86),g.p(a,2.7,.86),0xe3d9c3)
+      g.front(plate,0xcfc2a6,a,b,2.52,2.7,.86)
+      g.cap(plate,0x8e8676,a,b,2.52,.06,.86,down)
+    }
+  }
+  if(bay.band){
+    // Transit band above the transom on the approach to E6.
+    g.bar(metal,0xf2bf25,uA,uB,2.86,3.42,.06,.12)
+    for(let x=uA+1.2;x<uB-.6;x+=3.4)g.front(luminous,0xffffff,x-.27,x+.27,2.9,3.38,.125,metroLetterUV)
+  }
+  if(bay.sign!==false)signBoard(g,uA,uB,index,bay.band?3.5:3.02)
+}
+
+function pier(f,u0,u1){
+  // Grey corrugated cladding over a dark plinth.
+  f.front(plate,0x8f9597,u0,u1,.1,H,0)
+  for(let x=u0+.06;x<u1-.04;x+=.12)f.front(plate,0xa9afb0,x-.03,x+.03,.12,H-.02,.014)
+  f.front(plate,graphite,u0,u1,-1,.12,.03)
+}
+
+function service(f,u0,u1,D){
+  // Roller shutter with a louvred head. No public entrance implied.
+  const g=inset(f,D)
+  g.front(plate,0x5c6264,u0,u1,.02,H,0)
+  for(let y=.08;y<2.4;y+=.09)g.front(metal,0x7d8486,u0+.08,u1-.08,y,y+.05,.012)
+  for(let y=2.62;y<H-.12;y+=.11)g.bar(metal,0x41484a,u0+.08,u1-.08,y,y+.04,.01,.05)
+  g.bar(metal,alu,u0,u1,2.42,2.52,.0,.06)
+}
+
+function entrance(f,bay,uA,uB,D){
+  // A narrow office door between shops, with its house numbers.
+  const g=inset(f,D)
+  const Di=1.3
+  g.front(plate,0xc7b9a2,uA,uB,.03,H-.05,-Di)
+  g.cap(plate,0x8c8070,uA,uB,H-.05,-Di,0,down)
+  g.cap(plate,0x9f998e,uA,uB,.03,-Di,0)
+  g.end(plate,0xb9ad98,uA,.03,H,-Di,0)
+  g.end(plate,0xb9ad98,uB,.03,H,-Di,0,scale(g.t,-1))
+  g.cap(light,0xffe3a8,uA+.4,uB-.4,H-.06,-.8,-.5,down)
+  g.front(shade,0xc8dde6,uA,uB,.02,H-.02,0,glassUV(g,uA,uB,.02,H-.02),50)
+  for(const u of [uA,uB])g.bar(metal,alu,u-.03,u+.03,.02,H,-.05,.06)
+  g.bar(metal,alu,uA,uB,2.6,2.68,-.05,.06)
+  doorPair(g,uA+.1,uB-.1)
+  address(g,(uA+uB)/2,bay.plaque)
+}
+
+function recessShell(f,uA,uB,D,oA,oB,rgbFloor=0x625e59,rgbSoffit=0x8a847c,patch=7){
+  // Paving and soffit in front of a set-back storefront. Uses the shop
+  // sheet's plain wall tone so the shader adds a warm spill at blue hour.
+  const [ax,az]=[oA[0],oA[1]],[bx,bz]=[oB[0],oB[1]]
+  const pa=f.p(uA,0,-D),pb=f.p(uB,0,-D)
+  const at=(q,y)=>[q[0],y,q[2]]
+  const A=[ax,0,az],B=[bx,0,bz]
+  wallPatch(f,shop,rgbFloor,[at(pb,.02),at(pa,.02),at(A,.02),at(B,.02)],up,patch)
+  wallPatch(f,shop,rgbSoffit,[at(pa,H),at(pb,H),at(B,H),at(A,H)],down,patch)
+  const n=Math.max(1,Math.round((uB-uA)/2.3))
+  for(let j=0;j<n;j++){
+    const u=uA+(uB-uA)*(j+.5)/n
+    f.cap(light,0xffe6b3,u-.16,u+.16,H-.012,-D*.5-.16,-D*.5+.16,down)
+  }
+}
+
+function frontageRow(f,id,frames){
+  const bays=layout.get(id)
+  const prev=layout.get((id+frames.length-1)%frames.length)
+  const next=layout.get((id+1)%frames.length)
+  const ends=[depthOf(prev?.at(-1)),depthOf(next?.[0])]
+  const plinth=(u0,u1)=>{
+    f.front(plate,graphite,u0,u1,-1,.123,.032)
+    f.front(metal,steel,u0,u1,.104,.172,.037)
+  }
+  bays.forEach((bay,j)=>{
+    const D=depthOf(bay)
+    let uA=bay.from,uB=Math.min(bay.to,f.w)
+    if(j===bays.length-1)uB=f.w
+    const before=j?depthOf(bays[j-1]):ends[0]
+    const after=j<bays.length-1?depthOf(bays[j+1]):ends[1]
+    // Mitre a recess that turns the corner with its neighbour.
+    let oA=f.p(uA,0,0),oB=f.p(uB,0,0)
+    function join(vertex,other){
+      if(bay.kind!=='shop'||other?.kind!=='shop')return null
+      const m=mitres[vertex]
+      const partition=bay.shop!==other.shop||roomDepth(bay)!==roomDepth(other)||
+        bayPlan.columns.vertices.includes(vertex)
+      return {slope:-(m[0]*f.t[0]+m[1]*f.t[2]),partition}
+    }
+    const joinA=j===0?join(id,prev?.at(-1)):null
+    const joinB=j===bays.length-1?join((id+1)%frames.length,next?.[0]):null
+    const sA=uA+(joinA?.slope??0)*D,sB=uB+(joinB?.slope??0)*D
+    if(D<.5)plinth(uA,uB)
+    if(bay.kind==='shop'){
+      if(D>0)recessShell(f,sA,sB,D,[oA[0],oA[2]],[oB[0],oB[2]],undefined,undefined,bay.shop)
+      shopfront(f,bay,sA,sB,D,joinA,joinB)
+    }else if(bay.kind==='service'){
+      if(D>0)recessShell(f,uA,uB,D,[oA[0],oA[2]],[oB[0],oB[2]])
+      service(f,uA,uB,D)
+    }else if(bay.kind==='door'){
+      recessShell(f,uA,uB,D,[oA[0],oA[2]],[oB[0],oB[2]])
+      entrance(f,bay,uA,uB,D)
+    }else if(bay.kind==='lobby'){
+      lobby(f,uA,uB)
+      address(f,uA+.5,bay.plaque)
+      if(id===32)title(f,(uA+uB)/2,7.08)
+    }else if(bay.kind==='pier')pier(f,uA,uB)
+    else if(bay.kind==='metro')metro(f)
+    // Returns between recesses, including the angled join at edges 25–26.
+    function reveal(u,join,d,sign){
+      if(D<=d)return
+      const slope=join?.slope??0
+      const p=(v,y)=>f.p(u+slope*v,y,-v)
+      const normal=sideNormal(f,sign,slope)
+      face(plate,normal,p(D,.02),p(d,.02),p(d,H),p(D,H),0x6f7374)
+    }
+    reveal(uA,joinA,before,1)
+    reveal(uB,joinB,after,-1)
+  })
+  const spec=bayPlan.columns.edges[id]
+  if(spec)for(const u of spec){
+    const q=f.p(u,0,-bayPlan.columns.inset)
+    column(q[0],q[2])
+  }
 }
 
 function windowDisplay(f,left,right,id){
   const {bar,front,p,t,n}=f
-  const type=shops[id][3]
+  const type={press:'books',bottles:'bottles',dining:'coffee',shoes:'fashion',counter:'books',generic:'books',homeware:'books'}[shops[id][3]]??shops[id][3]
   const rng=randomSequence(id+431)
   const width=right-left
   // Small lathed profiles for bread, crockery, produce and vases. Use the
@@ -424,42 +632,32 @@ function metro(f){
   front(luminous,0xffffff,w+.049,w+.931,3.238,4.119,.339,metroLetterUV)
 }
 
-const frontage=new Map([
-  [0,[6,9]],[6,[10,7]],[7,[5,6,9]],[16,[3,10,7]],[19,[8,5]],
-  [21,[5,7,4,9,10,6]],[25,[1]],[26,[3]],[32,[0,1,null,2,6]]
-])
 
-function ground(f,id){
-  const {w,front,bar}=f
-  front(plate,graphite,0,w,-1,.123,.032)
-  front(metal,steel,0,w,.104,.172,.037)
-  if(id===17)metro(f)
-  else if(frontage.has(id)){
-    const list=frontage.get(id)
-    const bay=w/list.length
-    list.forEach((key,j)=>store(f,j*bay,(j+1)*bay,key))
-    if(id===32)address(f,2*bay,0)
-    if(id===21)address(f,3*bay,1)
-  }else{
+function ground(f,id,frames){
+  if(layout.has(id))frontageRow(f,id,frames)
+  else{
+    const {w,front,bar}=f
+    front(plate,graphite,0,w,-1,.123,.032)
+    front(metal,steel,0,w,.104,.172,.037)
     const hero=f.crest!=null
     front(plate,hero?0x465b5c:0x636a65,0,w,.102,4.392,0)
-    if(w<.4)return
-    const panes=Math.max(1,Math.round(w/1.82))
-    for(let i=0;i<panes;i++){
-      const x=w*i/panes,x1=w*(i+1)/panes
-      front(mirror,hero?0xbcc5bb:0x9ca9a8,x,x1,.22,4.245,.025,glassUV(f,x,x1,.22,4.245,hero))
-      bar(metal,hero?bronze:teal,x-.028,x+.028,.123,4.23,.003,.085)
-    }
-    bar(metal,hero?bronze:graphite,0,w,2.88,2.94,.014,.089)
-    if(id===11||id===12||id===9||id===10){
-      for(let x=3;x<w-3;x+=12){
-        bar(plate,0x565e5b,x-1.75,x+1.75,.12,3.19,.011,.13)
-        for(let i=0;i<10;i++)front(plate,0x444f4d,x-1.69,x+1.69,.2+.297*i,.223+.297*i,.145)
+    if(w>=.4){
+      const panes=Math.max(1,Math.round(w/1.82))
+      for(let i=0;i<panes;i++){
+        const x=w*i/panes,x1=w*(i+1)/panes
+        front(mirror,hero?0xbcc5bb:0x9ca9a8,x,x1,.22,4.245,.025,glassUV(f,x,x1,.22,4.245,hero))
+        bar(metal,hero?bronze:teal,x-.028,x+.028,.123,4.23,.003,.085)
+      }
+      bar(metal,hero?bronze:graphite,0,w,2.88,2.94,.014,.089)
+      if(id===11||id===12||id===9||id===10){
+        for(let x=3;x<w-3;x+=12){
+          bar(plate,0x565e5b,x-1.75,x+1.75,.12,3.19,.011,.13)
+          for(let i=0;i<10;i++)front(plate,0x444f4d,x-1.69,x+1.69,.2+.297*i,.223+.297*i,.145)
+        }
       }
     }
   }
-  front(plate,0x2d3a3c,0,w,4.195,4.49,.018)
-  if(id===32)title(f,w*.5,7.08)
+  f.front(plate,0x2d3a3c,0,f.w,4.195,4.49,.018)
 }
 
 function railing(ring,y){
@@ -502,7 +700,12 @@ export async function build(){
   maps.set('AndelGlass',glass())
   maps.set('AndelShops',stores())
   const base=levels[0].rings[0]
+  mitreOffsets(base)
   perimeter(base).forEach(ground)
+  for(const v of bayPlan.columns.vertices){
+    const m=mitres[v],d=bayPlan.columns.inset
+    column(base[v][0]-m[0]*d,base[v][1]-m[1]*d)
+  }
   belt(base,4.206,4.481,-.09,.694,0x607172,0xa07a40,0x665c4d)
   belt(base,4.276,4.344,.67,.713,bronze,pale,bronze)
   let bottom=4.464

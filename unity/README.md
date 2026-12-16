@@ -12,6 +12,13 @@ Open this `unity` directory with **6000.3.30f1**. Let Package Manager resolve **
 
 To build, choose a desktop platform under **File → Build Profiles** and then **Prague Drive → Build Desktop**. For Windows, distribute the whole `Builds/Windows` directory together, including the data folder, libraries and notices. [Editor checks and batch commands](Tools/Editor/README.md) include the compile-only test for machines where the editor cannot run.
 
+## Two side trips
+
+- Turn east off Radlická onto Ostrovského. Drive beside Ženské domovy, then follow Nádražní and Za Ženskými domovy around Na Knížecí. Park and walk beneath the three bus shelters. The two buses are parked scenery and the metro entrances stop at street level.
+- On the hill, stay on Na Konvářce after the Pod Děvínem turn. Follow the street past the villa gardens and the new trees. Turn around before the edge of the district. Recovery still applies there.
+
+[Seven before and after views](../docs/unity/Smichov-extensions.jpg) compare the game meshes and shaders from matched cameras in an offline Vulkan renderer. The [station and hill notes](Tools/Smichov/Terminal/README.md) identify the mapped features and the artistic estimates.
+
 ## Controls
 
 | Input | Action |
@@ -48,7 +55,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 This layout preview uses the C# panel's drawing commands, the game's route calculation and an external render of Anděl. Chromium draws the interface here. The first native Unity capture is pending.
 
 1. Press **M**, then **Tab** or click the overview map. Your car and the city stay where they are.
-2. Click the search box or press **/**. Try `divci hrady` or `na konvarce`. Accents are optional. Use the arrows and **Enter** to place a pin, then **Enter** again to drive. The directory includes 47 street names and 12 starting suggestions. The stop names come from a historical timetable.
+2. Click the search box or press **/**. Try `divci hrady` or `na konvarce`. Accents are optional. Use the arrows and **Enter** to place a pin, then **Enter** again to drive. Use the wheel over the results to change pages. The directory includes 47 street names and 14 starting suggestions. The stop names come from a historical timetable.
 3. Drag the map and turn the wheel to zoom. Click the map to snap to a supported road within 15 m. **Shift + click** keeps the exact position. **Locate me** and **Show pin** move only the map. Right-click the map to clear your pin.
 
 In the GT, searching for **Plzeňská**, **Radlická** or **Stroupežnického** places the street pin on the supported part of that road. Searching on foot uses the midpoint of the street’s longest mapped stretch. Getting in or out keeps your pin where you placed it.
@@ -56,6 +63,12 @@ In the GT, searching for **Plzeňská**, **Radlická** or **Stroupežnického** 
 **Anděl** and **Křížová** stops, **Bozděchova** and **Kutvirtova** keep their exact pins. In the GT, **Pin nearby road** shows how far you can move the pin to a supported road. Click it to use that point, labelled “Near” with the destination name. Select the original result again to restore the exact pin.
 
 Mint highlights a route when the GT and pin are both on connected roads. The distance switches to a straight line on foot or away from that network. Follow the gold line for the original hill drive. Street lines and turn hints describe the game. They do not verify current traffic rules, entrances or actual transit service.
+
+Try these routes in the GT. **Road arrival** marks where to leave the car near each landmark. Check for traffic before crossing.
+
+- Search for `zenske domy` or `zenske domovy`. **Ženské domovy** takes you to Ostrovského. Park facing either way and walk down the central path to the entrance.
+- Search for `na knizeci`. **Na Knížecí** takes you around the terminal via Ostrovského and Nádražní. Walk past the Anděl metro stairhead toward the buses. Follow the same streets back. **Za Ženskými domovy** has its own street pin.
+- At the Pod Děvínem turn, click a point farther south on **Na Konvářce**. Guidance continues about 188 m past the turn. Turn around before reaching the edge of the district.
 
 For a short detour at the top, open the map with **M**, press **Tab** and search for `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.
 
@@ -192,6 +205,8 @@ The left column shows the earlier art. The right column uses the updated street,
 
 These are offscreen Vulkan renders of the game’s geometry and HLSL. A separate test harness supplies camera poses, shadows and light data. Unity import, post-processing, gameplay UI and performance are outside that test. The [reflection captures](Tools/Editor/Reflections.md) represent static surroundings. Moving vehicles and people do not appear in the reflections.
 
+[Compare the Anděl shopfronts and Ženské domovy entrance](../docs/unity/Smichov-frontages.jpg) from the same camera positions. At Zlatý Anděl, follow the curved bakery windows round to Nádražní and the E6 metro entrance. On Ostrovského, take the courtyard path to the name above the front door. The building outlines and this entrance position are mapped. The [shop signs and interiors](Tools/Architecture/References/andel-bays.md), [window details and door fittings](Tools/Smichov/Domovy/README.md) are original interpretations.
+
 ## What is mapped
 
 At Anděl, follow the pale stripes and [tactile paving along platforms A and B](Tools/Smichov/Tactile.md). The map records the presence of the paving. Its pattern, colour and offset are estimates. On the hill, look for the [garage doors along Pod Děvínem](Tools/Smichov/Houses.md#reading-the-climb).
@@ -200,7 +215,7 @@ The [street line](Tools/Smichov/data/SOURCES.md) is 3,199 m long and the [estima
 
 The [survey](Tools/Survey/NOTES.md) distinguishes confirmed roof geometry from estimated appearance. Facades, shop signs, people, trees, furniture placement, parked vehicles, lane widths and local curb heights include artistic choices. The 1,265 m tram service follows mapped track. The schedule and line number are fictional. Pedestrians use local paths. When the GT teleports into a crowd or leaves no escape, a pedestrian can disappear until there is room.
 
-Six cars follow separate paths on 2.47 km of mapped streets. They signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
+Eight cars follow separate paths on about 3.02 km of mapped streets. They signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
 
 The route, mapped content and derived databases are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [Notices](Notices/CREDITS.txt) for all data sources and fonts.
 

@@ -9,6 +9,7 @@ import struct
 import numpy as np
 import shapely as sh
 from road_grade import adjustment
+from konvarce_grade import shape_spur
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / 'data'
@@ -138,6 +139,7 @@ def ungraded(x, z):
 def elevation(x, z):
     """Metres above the starting terrain. Add 0.14 m for a raised footway."""
     val = ungraded(x, z) + adjustment(x, z)
+    val = shape_spur(x, z, val)
     return val if val.ndim else float(val)
 
 

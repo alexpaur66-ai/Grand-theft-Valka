@@ -1,4 +1,4 @@
-"""Create six independent lanes from the district's street extract.
+"""Create eight independent lanes from the district's street extract.
 © OpenStreetMap contributors, ODbL 1.0. See README.md for assumptions.
 """
 from pathlib import Path
@@ -10,15 +10,17 @@ import shapely as sh
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'Smichov'))
 from geometry import RES, samples
+from konvarce_grade import SPUR
 from surfaces import layer, make_layers
 
 OUTPUT = HERE.parents[1] / 'Assets/PragueDrive/Resources/Traffic'
+TERMINAL = layer('terminal')
 ROADS = layer('roads')['features']
 
 
-def chain(number, start=0, end=None, right=0):
+def chain(number, start=0, end=None, right=0, roads=ROADS):
     """Sample a named road feature, optionally in reverse on a two-way road."""
-    feature = ROADS[abs(number)]
+    feature = roads[abs(number)]
     if (feature['bridge'] or feature['tunnel'] or feature['detail'] == 'pedestrian'
             or feature['kind'] not in ('major_road', 'minor_road')
             or number < 0 and feature['oneway']):
@@ -87,6 +89,23 @@ def lanes():
         chain(-295, start=12, right=1.15), chain(-178, start=86, end=139, right=1.18),
         radius=11.5, bends=[(186.5,-2.3,7.2)])
 
+    # Use the one-way right-turn link, then keep right down Nádražní.
+    # Stay right on both arms of the second turn so the GT can pass.
+    terminal = TERMINAL['street']
+    yield 'Ostrovského', 2, 39, 8.3, [(139, 1), (227, 1)], fit(
+        chain(0, end=134, right=[(100,1.48), (134,.3)], roads=terminal),
+        chain(6, right=-.55, roads=terminal),
+        chain(4, start=37.2, right=[(37,.5), (60,1.55), (85,1.55), (109,.4)], roads=terminal),
+        chain(-5, right=[(0,.4), (24,1.45)], roads=terminal),
+        chain(2, end=77, right=1.25, roads=terminal),
+        radius=8.5, bends=[(134,-.95,7), (220,.4,2.7), (225.7,-1.4,6.1), (231,.5,2.7)])
+
+    # Past Pod Děvínem the street continues south to the map edge.
+    # The clipped feature ends partway along the first segment of SPUR.
+    south = dict(ROADS[537], xz=[*ROADS[537]['xz'], *SPUR[1:]])
+    yield 'Na Konvářce', 3, 18, 7.25, [], fit(
+        chain(0, start=12, end=210, right=1.54, roads=[south]), radius=5)
+
 
 def clearance(name, points, asphalt, track, route, peers):
     lane = sh.LineString(points)
@@ -134,7 +153,8 @@ def main():
     sh.prepare(asphalt)
     track = sh.LineString(np.loadtxt(RES.parent/'Transit/Track.csv', delimiter=',', skiprows=1)[:, :2])
     route = sh.LineString(samples()[:, [1,3]])
-    zebra = sh.MultiLineString([r['xz'] for r in ROADS if r['detail'] == 'crossing'])
+    zebra = sh.MultiLineString([r['xz'] for r in ROADS if r['detail'] == 'crossing'] +
+                               [r['xz'] for r in TERMINAL['crossing']])
     peers = []
     rows = ['x,z,limit,signal,crossing']
     for name, model, start, speed, turns, points in lanes():

@@ -34,26 +34,31 @@ def colliders():
     return sh.polygons(np.stack((x + c*u + s*v, z - s*u + c*v), axis=-1))
 
 
-def surroundings():
-    ground = make_layers()
-    road = LineString(samples()[:, [1, 3]])
-    # Include the blocks by Ženské domovy and the continuation of Na
-    # Konvářce beyond the Pod Děvínem turn in the pavement clearance check.
-    area = sh.union_all([road.buffer(49, quad_segs=8), sh.box(-110, -460, 30, -310),
-                         sh.box(-40, -2110, 50, -1950)])
-    pavement = ground['sidewalk'].intersection(area)
-    structures = np.array([polygon(site) for site in layer('buildings')])
-    blocks = np.concatenate((structures, colliders()))
+def clear_pavement(pavement, blocks):
     sh.prepare(pavement)
     near = blocks[sh.intersects(pavement, blocks)]
     # Leave space for a swinging satchel, shoe tips, and building trim.
     keepout = sh.union_all(sh.buffer(near, .67, quad_segs=4))
     clear = pavement.buffer(-.48, quad_segs=4).difference(keepout)
     sh.prepare(clear)
-    return road, clear
+    return clear
 
 
-def place(road, clear):
+def surroundings():
+    road = LineString(samples()[:, [1, 3]])
+    structures = np.array([polygon(site) for site in layer('buildings')])
+    blocks = np.concatenate((structures, colliders()))
+    # Seed the original routes on the original map. Even small differences
+    # in the clipped paths can change the random choices for later streets.
+    area = sh.union_all([road.buffer(49, quad_segs=8), sh.box(-110, -460, 30, -310),
+                         sh.box(-40, -2110, 50, -1950)])
+    base = make_layers(include_extensions=False)['sidewalk'].intersection(area)
+    # Check every final span against the full map, including Na Knížecí.
+    full = make_layers()['sidewalk'].intersection(area.union(sh.box(0, -420, 115, -307)))
+    return road, clear_pavement(base, blocks), clear_pavement(full, blocks)
+
+
+def place(road, base, clear):
     rng = random.Random(1483)
     rows, space = [], []
     sizes = [1.04, .966, 1.057, .989, 1.012, .95, 1.046, 1.002, 1.037, .974, 1.017, .966]
@@ -119,7 +124,7 @@ def place(road, clear):
             proposals.append(road.offset_curve(width * side))
     routes = []
     for trail in proposals:
-        for part in sh.get_parts(clear.intersection(trail)):
+        for part in sh.get_parts(base.intersection(trail)):
             if not isinstance(part, LineString) or part.length < 3:
                 continue
             # Straighten only spans that remain on the footway.
@@ -127,7 +132,7 @@ def place(road, clear):
                 a = part.interpolate(i*28 + .19)
                 b = part.interpolate(min((i+1)*28, part.length) - .19)
                 line = LineString([a, b])
-                if line.length < 2 or not clear.covers(line):
+                if line.length < 2 or not base.covers(line):
                     continue
                 focus = line.interpolate(.5, normalized=True)
                 if road.distance(focus) < 23:
@@ -187,6 +192,34 @@ def place(road, clear):
     walk(1, (-14,-2019.2), (-22,-1999.05), .48, 1.35)
     walk(9, (16,-2053.02), (0,-2027.88), .14, 1.51)
     walk(4, (23.5,-2083.3), (30.9,-2100.4), .39, 1.25)
+
+    # Na Knížecí. Wait along the south-east side of each canopy, leaving
+    # the central aisle open between the passengers and the benches.
+    pause(1, (49.58,-390.44), 137)
+    chat(8,11, (55.05,-386.07), (56.2,-385.56))
+    pause(9, (62.87,-379.83), 154)
+
+    pause(2, (39.11,-377.41), 145)
+    pause(10, (44.6,-373.06), 126)
+    chat(7,3, (52.44,-366.85), (53.54,-366.25))
+
+    pause(4, (30.07,-365.94), 157)
+    chat(0,5, (35.55,-361.59), (36.32,-360.52))
+    pause(6, (48.86,-351.01), 131)
+    pause(8, (57.48,-344.17), 145)
+
+    # Tram platforms and the approach from the metro. Keep the two walks
+    # on separate platforms, clear of the tracks and the waiting pair.
+    chat(2,6, (79,-403.64), (77.8,-403.97))
+    walk(4, (66,-396.1), (87,-391.5), .21, 1.29)
+    walk(0, (106,-397.4), (86,-402), .46, 1.19)
+    walk(10, (20,-402.65), (36,-399.13), .38, 1.38)
+
+    # Three smaller waiting areas reached from Ostrovského. Allow space
+    # both along the kerb and on the parallel walk behind the stop signs.
+    pause(3, (20.15,-333.7), 327)
+    chat(8,4, (45.82,-328.21), (44.52,-328.53))
+    pause(7, (105.73,-317.43), 345)
     return rows
 
 

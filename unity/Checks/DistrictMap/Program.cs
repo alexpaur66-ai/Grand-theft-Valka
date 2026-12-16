@@ -14,7 +14,7 @@ static class Program
     {
         var map = new FreeDriveMap(Data("Route.csv"));
         var directory = new DistrictDirectory(map, Data("Streets.txt"), Data("Places.txt"));
-        Check(directory.StreetCount == 47 && directory.Results.Count == 12, "District coverage");
+        Check(directory.StreetCount == 47 && directory.Results.Count == 14, "District coverage");
         Check(directory.Results.Any(p => p.Name == "Anděl" && p.Kind == "Stop"), "First stop");
         Check(directory.Results.Count(p => p.Kind == "Junction") == 4, "Four mapped junctions");
         foreach (var p in directory.Results)
@@ -33,7 +33,8 @@ static class Program
         directory.Find("not a real street");
         Check(directory.Results.Count == 0, "No stale results");
         directory.Find("");
-        Check(directory.Results.Count == 12, "Restore the district list");
+        Check(directory.Results.Count == 14, "Restore the district list");
+        Landmarks(directory);
         foreach (string bad in new[] { "", "places,2", "places,1\nOpenStreetMap\nStop\tout\t1\t10000",
                   "places,1\nOpenStreetMap\nStop\tfake\tNaN\t-210", "places,1\nOpenStreetMap" })
         {
@@ -42,9 +43,39 @@ static class Program
             catch (InvalidDataException) { thrown = true; }
             Check(thrown, "Invalid map resource accepted");
         }
-        Console.WriteLine("PASS  Local search across 47 streets, 11 public places and the Dívčí hrady start");
+        Console.WriteLine("PASS  Local search across 47 streets and 14 starting suggestions");
         StreetTargets(map, directory);
         Strokes();
+    }
+
+    static void Landmarks(DistrictDirectory directory)
+    {
+        var arrivals = directory.Results.Where(p => p.Kind == "Road arrival").ToArray();
+        Check(arrivals.Select(p => p.Name).SequenceEqual(new[] { "Na Knížecí", "Ženské domovy" }),
+            "Expected both landmark arrivals in the starting suggestions");
+        var (terminal, domovy) = (arrivals[0], arrivals[1]);
+        Check(terminal.X == 22.984543f && terminal.Z == -413.69806f, "Na Knížecí road point");
+        Check(domovy.X == -82.955695f && domovy.Z == -342.868696f, "Ženské domovy road point");
+        foreach (bool onFoot in new[] { false, true })
+        {
+            foreach (var (query, expected) in new[] {
+                ("Na Knížecí", terminal), ("Na Knizeci", terminal), (" NA   KNIZECI ", terminal),
+                ("Ženské domovy", domovy), ("Zenske domovy", domovy),
+                ("Ženské domy", domovy), ("  zenske   domy ", domovy) })
+            {
+                directory.Find(query, onFoot);
+                Check(directory.Results.Count == 1, "Missing or duplicate landmark for " + query);
+                var spot = directory.Results[0];
+                Check(spot.Name == expected.Name && spot.Kind == expected.Kind &&
+                    spot.X == expected.X && spot.Z == expected.Z, "Wrong landmark for " + query);
+            }
+        }
+        foreach (string query in new[] { "Za Ženskými domovy", "za zenskymi domovy" })
+        {
+            directory.Find(query);
+            Check(directory.Results[0].Name == "Za Ženskými domovy" && directory.Results[0].Kind == "Street" &&
+                directory.Results.All(p => p.Kind != "Road arrival"), "Landmark replaced " + query);
+        }
     }
 
     static void StreetTargets(FreeDriveMap map, DistrictDirectory directory)

@@ -10,7 +10,8 @@ namespace PragueDrive
         public float Hill, ValleyPan;
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
         // Copy values into the mailbox. The traffic boxes change in place.
-        public PassingCar Car0, Car1, Car2, Car3, Car4, Car5;
+        public const int TrafficVoices = 8;
+        public PassingCar Car0, Car1, Car2, Car3, Car4, Car5, Car6, Car7;
         public MixLevels Levels;
         public float Rain, WiperSpeed;
         public RailFrame Rails;

@@ -21,7 +21,7 @@ The generator retains all 188 tree points in the extract. Of these, 154 use the 
 - The tree mix includes 1,061 lindens, 709 black locusts and 366 spruces. Seeded drawing and modelling code generates all bark, branches, leaves, needles, grass, flowers and metalwork. Ground cover uses a separate random sequence after the trees and hedges so a change to the grass leaves their positions intact.
 - Detail depends on distance from the reference route at bake time. The 202 trees within 20 m have flared roots and bending trunks. Linden and locust branches fork into smaller limbs with curved leaf clusters. Spruces grow irregular tiers of drooping boughs. A further 564 trees within 53 m use fewer branches. The 1,370 distant trees use simpler crossed crowns. Branches are static. Close inspection on a side road can reveal the flat leaf geometry.
 - The 74 iron grates fit only where a mapped trunk has enough clear pavement around it. Each grate follows the surrounding pavement triangles, with a 12 mm rim above the paving and a dark soil centre. The grates are decorative and share the pavement's driving surface.
-- Each plant samples the actual street triangles. Low plants follow the local slope. The minimum distance from a trunk collision box to the route line is 4.77 m. Only tree trunks block the car. A row in the collision file gives east X, north Z, half-width, half-length and yaw in degrees. Each upright trunk uses its radius for both horizontal half-extents.
+- The corridor seed uses the original road and land cover layers. Na Knížecí and the southern extension have their own planting pass. Corridor plants and grates follow the current street triangles, including changes to the terrain caused by those extensions. Low plants follow the local slope. The minimum distance from a trunk collision box to the route line is 4.77 m. Only tree trunks block the car. A row in the collision file gives east X, north Z, half-width, half-length and yaw in degrees. Each upright trunk uses its radius for both horizontal half-extents.
 
 ## Geometry and materials
 
@@ -52,6 +52,6 @@ python3 street.py
 python3 foliage.py --check-ground
 ```
 
-Use `python3 foliage.py --geometry-only` for the first step to reuse existing PNGs. Both geometry-only mode and the ground check work without Pillow.
+Use `python3 foliage.py --geometry-only` for the first step to reuse existing PNGs. If a rebuilt street changes only the triangulation or heights under the same plants, run that geometry-only bake and the ground check against the new street. Both commands work without Pillow.
 
 The generator checks trunk footprints, route clearance, unit normals, winding, triangle area, batch size and the 450,000 triangle budget. The read-only ground check compares the 2,136 trunk boxes, 24,161 roots and 2,221 grate surface vertices against the installed driving surface. The allowable vertical error is 1 mm. This checks the newly calculated placement data, so rebuild the visible mesh after changing the script. Check leaf shadows, distant aliasing and cockpit sightlines in Unity on the target hardware.

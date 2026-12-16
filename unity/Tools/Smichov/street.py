@@ -84,6 +84,9 @@ def kerbs(meshes, road):
     chunks = [sh.get_coordinates(seg) for seg in sh.segmentize(lines,1.05)]
     edges = np.vstack([np.stack([c[:-1], c[1:]],axis=1) for c in chunks])
     edges = edges[np.linalg.norm(edges[:,0]-edges[:,1],axis=1)>.0002]
+    # The road crossing the southern terrain seam continues off the map.
+    # Do not draw a raised kerb across the end of the asphalt.
+    edges = edges[~np.all(np.isclose(edges[:, :, 1], OUTER[1], rtol=0, atol=.001), axis=1)]
     t = edges.mean(axis=1)
     groups = np.floor(t[:,0]/192).astype(int)*100+np.floor(t[:,1]/192).astype(int)
     for group in np.unique(groups):
@@ -139,7 +142,7 @@ def obstacles():
                 x,z = (a+b)*.5
                 result.append([x,z,.09,length*.5+.03,np.degrees(np.arctan2(*delta))])
     for name in ['fixture-collisions','foliage-collisions','distance-collisions',
-                 'fleet-collisions','garden-collisions']:
+                 'fleet-collisions','garden-collisions','terminal-collisions']:
         if (DATA / (name+'.json')).exists():
             result.extend(layer(name))
     return np.array(result,dtype='<f4').reshape(-1,5)

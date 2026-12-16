@@ -42,6 +42,8 @@ static partial class Program
         return Sqrt(x*x + z*z);
     }
 
+    const int PassingCars = 8;
+
     static void Sweep()
     {
         var gt = new DriveModel();
@@ -49,7 +51,7 @@ static partial class Program
         var tram = new StreetTram(Rail);
         var traffic = new StreetTraffic(Lanes, Ground, tram.Boxes);
         var boxes = traffic.Boxes;
-        Check(traffic.Count == 6, "Expected six passing cars");
+        Check(traffic.Count == PassingCars, $"Expected {PassingCars} passing cars");
         int poses = 0, arrivals = 0, departures = 0;
         var old = (DriveObstacle[])boxes.Clone();
         var resumed = new bool[traffic.Count];
@@ -149,7 +151,7 @@ static partial class Program
     {
         var gt = new DriveModel();
         gt.SetEnvironment(Ground.Sample);
-        for (int i = 0; i < 6; ++i)
+        for (int i = 0; i < PassingCars; ++i)
         {
             var tram = new StreetTram(Rail);
             var traffic = new StreetTraffic(Lanes, Ground, tram.Boxes);
@@ -176,7 +178,7 @@ static partial class Program
             for (int frame = 0; frame < 6*hz; ++frame) traffic.Step(gt, 1f/hz);
             Check(!Hit(traffic.Boxes[i], Body(gt.X, gt.Z, gt.Yaw)), "Unsafe recovery restart");
         }
-        Console.WriteLine($"PASS  {hz} Hz, six approaches, release and recovery");
+        Console.WriteLine($"PASS  {hz} Hz, {PassingCars} approaches, release and recovery");
     }
 
     static void MovingGT(int hz)
@@ -276,7 +278,7 @@ static partial class Program
         Check(!both.ClearBeyond(100, 0, 0, 0, .97f), "Missed a closer wall in a later cell");
         var route = new StreetTraffic(Lanes, Ground, null).Occluders;
         foreach (var p in Map.Starts)
-        for (int i = 0; i < 6; ++i)
+        for (int i = 0; i < PassingCars; ++i)
         {
             Vector2 end = Point(i, 0);
             Check(route.ClearBeyond(p.X, p.Z, end.X, end.Y, .97f) ==
@@ -320,6 +322,44 @@ static partial class Program
         Console.WriteLine("PASS  Kroupova van stops clear of the K Závěrce turn");
     }
 
+    static void StationAndHill()
+    {
+        const int station = 6, hill = 7;
+        var traffic = new StreetTraffic(Lanes, Ground, null);
+        var gt = new DriveModel();
+
+        // The crossing by the platform covers metres 289–295. A car just
+        // beyond it leaves too little room to stop clear of the paint.
+        Vector2 queue = Point(station, 300-39);
+        gt.Reset(queue.X, queue.Y, -102);
+        for (int i = 0; i < 60*60; ++i) traffic.Step(gt, 1f/60);
+        float front = 39 + traffic.Travel(station) + traffic.Boxes[station].HalfLength;
+        Check(traffic.Speed(station) == 0 && front > 282 && front < 289,
+            $"Za Ženskými domovy zebra blocked, front at {front:F2}");
+
+        // Wait nearby so the estate must stay visible. A GT in the other
+        // lane should still be able to pass it before the western junction.
+        gt.Reset(55, -415, -102);
+        for (int i = 0; i < 25*60; ++i) traffic.Step(gt, 1f/60);
+        var estate = traffic.Boxes[station];
+        Check(estate.HalfWidth > 0 && traffic.Speed(station) == 0 &&
+              estate.X > 53 && estate.X < 58 && !Hit(estate, Body(gt.X, gt.Z, gt.Yaw)),
+              "Station traffic failed to clear the crossing and pull up beside the GT");
+
+        // On the hill, park far enough beyond recovery to leave the last
+        // playable metre clear, keeping the whole car on the ground mesh.
+        traffic = new StreetTraffic(Lanes, Ground, null);
+        gt.Reset(49, -2149, 180);
+        for (int i = 0; i < 40*60; ++i) traffic.Step(gt, 1f/60);
+        var car = traffic.Boxes[hill];
+        float extent = car.HalfLength*Abs(car.C) + car.HalfWidth*Abs(car.S);
+        Check(car.HalfWidth > 0 && traffic.Speed(hill) == 0 &&
+              car.Z - extent > FreeDriveMap.South &&
+              car.Z + extent < FreeDriveMap.South + FreeDriveMap.DrivingRecoveryInset - DriveModel.HalfLength,
+              "Stopped car obstructs Na Konvářce or overhangs the map edge");
+        Console.WriteLine("PASS  station zebra, room to pass and Na Konvářce recovery clearance");
+    }
+
     static void Main()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -334,6 +374,7 @@ static partial class Program
         VisibilityThreshold();
         Terminal();
         KroupovaTurn();
+        StationAndHill();
         Sweep();
     }
 }

@@ -207,6 +207,7 @@ static class Program
                                    File.ReadAllText(Data("Places.txt"), Encoding.UTF8));
         int starts = map.Starts.Count;
         if (starts != 6) Fail($"expected six starts, found {starts}");
+        if (destinations.Count(d => d.Kind == "Road arrival") != 2) Fail("expected two landmark road arrivals");
 
         Console.WriteLine($"{destinations.Count} directory rows × {starts} starts");
         Console.WriteLine("| Destination | Kind | Point x, z | Gold gap m | Ground | Exact pin | Routed starts | Route m (min–max) | Pin→line m | 15 m snap | Snap routes | Surface share ±0.915 m | Wall crossings | Worst rise m |");
@@ -223,12 +224,20 @@ static class Program
             string share = float.IsNaN(o.SurfaceShare) ? "–" : $"{100 * o.SurfaceShare:F1} %";
             string snap = o.Snapped ? $"{o.SnapMetres:F1} m" : "none";
             string toLine = float.IsNaN(o.PinToLine) ? "–" : $"{o.PinToLine:F2}";
-            string walls = o.ExactRouted > 0 ? $"{o.WallHits:F0}" : "–";
+            string wallHits = o.ExactRouted > 0 ? $"{o.WallHits:F0}" : "–";
             string rise = o.ExactRouted > 0 ? $"{o.WorstRise:F2}" : "–";
             float gold = map.Closest(d.X, d.Z).Gap;
             var kind = ground.Sample(d.X, d.Z).Kind;
+            if (d.Kind == "Road arrival")
+            {
+                if (o.ExactRouted != starts || o.Arrived != starts)
+                    Fail($"{d.Name}: landmark must route and arrive from all starts at the exact pin");
+                if ((kind != DriveSurfaceKind.Asphalt && kind != DriveSurfaceKind.Cobble) ||
+                    walls.Fraction(d.X, d.Z, d.X, d.Z) != 1)
+                    Fail($"{d.Name}: landmark pin must sit on clear road surface");
+            }
             string routedStarts = o.AtStart > 0 ? $"{o.ExactRouted}/{starts} + {o.AtStart} at start" : $"{o.ExactRouted}/{starts}";
-            Console.WriteLine($"| {d.Name} | {d.Kind} | {d.X:F1}, {d.Z:F1} | {gold:F1} | {kind} | {status} | {routedStarts} | {range} | {toLine} | {snap} | {o.SnapRouted}/{starts} | {share} | {walls} | {rise} |");
+            Console.WriteLine($"| {d.Name} | {d.Kind} | {d.X:F1}, {d.Z:F1} | {gold:F1} | {kind} | {status} | {routedStarts} | {range} | {toLine} | {snap} | {o.SnapRouted}/{starts} | {share} | {wallHits} | {rise} |");
             if (o.ExactRouted > 0 && o.Arrived != o.ExactRouted) Fail($"{d.Name}: {o.ExactRouted - o.Arrived} routed starts without arrival");
         }
         Console.WriteLine();

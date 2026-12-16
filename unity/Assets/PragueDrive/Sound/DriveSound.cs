@@ -125,6 +125,8 @@ namespace PragueDrive
                 frame.Car3 = Hear(3);
                 frame.Car4 = Hear(4);
                 frame.Car5 = Hear(5);
+                frame.Car6 = Hear(6);
+                frame.Car7 = Hear(7);
             }
             if (Cobbles >= 0 || Paving >= 0 || Grass >= 0 || Gravel >= 0)
             {

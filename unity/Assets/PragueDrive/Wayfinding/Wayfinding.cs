@@ -7,7 +7,7 @@ namespace PragueDrive
 {
     /// <summary>
     /// Offline map lines for the GT. Only the highlighted drive, two tested detours
-    /// and two spurs are connected. Crossings and proximity never create junctions.
+    /// and five spurs are connected. Crossings and proximity never create junctions.
     /// Coordinates are game metres, east X and north Z. Static scenery only.
     /// This is a map overlay for free play, with no traffic rules or vehicle control.
     /// </summary>
@@ -16,7 +16,16 @@ namespace PragueDrive
         readonly DistrictGround ground;
         readonly SightLine walls;
         readonly Road[] roads;
-        const float Plaza = 87.144f, Avenue = 455, Spur = 2474.636f, Hill = 2644.123f;
+        const float Plaza = 87.144f, Avenue = 455, Ostrovskeho = 565.637f,
+                    Konvarce = 2427.234f, Spur = 2474.636f, Hill = 2644.123f;
+
+        // Both ends of the curved link are forks. In the opposite direction
+        // the driver is merging onto the through road, with no choice to make.
+        static readonly Vector2 OstrovskehoFork = new(126.13f, -304.43f);
+        static readonly Vector2 NadrazniFork = new(148.41f, -319.75f);
+
+        internal static bool EntersTerminalLink(Vector2 at, Vector2 next) =>
+            at == OstrovskehoFork && next.X > at.X || at == NadrazniFork && next.X < at.X;
 
         // A road is an ordered polyline. Branches have one or two explicit exits
         // onto the gold line, expressed in the latter's station coordinates.
@@ -30,11 +39,14 @@ namespace PragueDrive
             {
                 // Keep each junction and bend, omit collinear samples on long straights.
                 Line.Add((At(map, 0), 0));
-                foreach (float end in new[] { Plaza, Avenue, Spur, Hill, map.Length })
+                foreach (float end in new[] { Plaza, Avenue, Ostrovskeho, Konvarce, Spur, Hill, map.Length })
                 {
                     int start = Line.Count - 1;
-                    for (float s = Line[start].s + 2; s < end - 1; s += 2)
+                    for (float s = Line[start].s + 2; ; s += 2)
                     {
+                        // Include the junction itself in the collinearity test so
+                        // a short, redundant edge never masks the turn ahead.
+                        if (s >= end - 1) s = end;
                         Vector2 point = At(map, s);
                         if (Line.Count > start + 1)
                         {
@@ -45,8 +57,8 @@ namespace PragueDrive
                                 Line.RemoveAt(Line.Count - 1);
                         }
                         Line.Add((point, s));
+                        if (s == end) break;
                     }
-                    Line.Add((At(map, end), end));
                 }
             }
 
@@ -91,7 +103,7 @@ namespace PragueDrive
             this.ground = ground;
             walls = new SightLine(ground.Obstacles);
 
-            // Adapted from Checks/SideStreets and Tools/Smichov/data/roads.json
+            // Adapted from Checks/SideStreets and Tools/Smichov/data/{roads,terminal}.json
             // (© OpenStreetMap contributors, ODbL 1.0). Game access in both directions.
             roads = new[]
             {
@@ -108,6 +120,21 @@ namespace PragueDrive
                     new(-133, -1719), new(-120, -1713), new(-109, -1701), new(-103, -1685),
                     new(-103, -1673), new(-105, -1660), new(-132, -1611), new(-143, -1598),
                     new(-158, -1581), new(-163, -1574), At(map, map.Length)),
+                // Around Na Knížecí via Ostrovského, Nádražní and Za Ženskými domovy.
+                // Stay north of the private fork. No second exit onto Radlická.
+                new Road(Ostrovskeho, 0, At(map, Ostrovskeho), new(-145.59f, -355.75f),
+                    new(-54.76f, -337.07f), new(-28.64f, -332.78f), new(-5.27f, -330.37f),
+                    new(3.04f, -329.14f), OstrovskehoFork, new(129.59f, -305.2f),
+                    new(135.73f, -308.26f), NadrazniFork, new(179.52f, -385.05f),
+                    new(145.72f, -393.86f), new(126.14f, -397.88f), new(42.6f, -416.27f),
+                    new(36.65f, -416.84f), new(33, -416.46f), new(21.94f, -413.41f),
+                    new(-12.13f, -420.29f)),
+                // West arm of Ostrovského includes the street search pin.
+                new Road(Ostrovskeho, 0, At(map, Ostrovskeho), new(-189.37f, -362.84f)),
+                // Na Konvářce continues south beyond Pod Děvínem. Stop short of the recovery zone.
+                new Road(Konvarce, 0, At(map, Konvarce), new(-18.85f, -1996.56f),
+                    new(-10.21f, -2018.4f), new(.55f, -2037.55f), new(26.29f, -2080.08f),
+                    new(40.12f, -2112.07f), new(45.69f, -2133.14f), new(46, -2136)),
                 // Pod Závěrkou ends here. No inferred links to neighbouring streets.
                 new Road(Spur, 0, At(map, Spur), new(-104.14f, -1906.72f), new(-123.54f, -1883.73f),
                     new(-142.36f, -1869.56f), new(-147.16f, -1863.62f), new(-150.24f, -1857.49f),
