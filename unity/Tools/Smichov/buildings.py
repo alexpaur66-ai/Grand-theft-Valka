@@ -19,6 +19,7 @@ from shapely import (LineString, Point, Polygon, STRtree, constrained_delaunay_t
 
 from geometry import RES, elevation, samples, write_pack
 from survey import garages, style_for
+from massing import Massing, load as hillside_massing
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
@@ -896,15 +897,109 @@ def roof_frame(polygon):
     return half_u, half_v, local, world
 
 
-def roof(batches, polygon, eaves, rise, hips, plaster, finish, chimney):
+def hip_caps(batches, polygon, frame, hip, height, finish):
+    """Fold the clay cap over the join between adjacent pitches."""
+    a, b, local, world = frame
+    inside = polygon.buffer(-.14)
+    for end in (-1, 1):
+        for side in (-1, 1):
+            line = LineString([world(end*(a-hip), 0), world(end*a, side*b)])
+            for section in get_parts(inside.intersection(line)):
+                if not isinstance(section, LineString) or section.length < .6:
+                    continue
+                ridge = Wall(section.coords[0], section.coords[-1], batches)
+
+                # Sample the cross-section midway down the seam. At
+                # the apex an offset can fall on a different roof plane.
+                mid = ridge.length*.5
+                crown = height(*local(*ridge.xz(mid)))
+
+                def edge(offset, lift):
+                    delta = height(*local(*ridge.xz(mid, offset)))-crown+lift
+                    return [ridge.at(u, height(*local(*ridge.xz(u)))+delta, offset)
+                            for u in (0, ridge.length)]
+
+                left, right = edge(-.12, -.02), edge(.12, -.02)
+                cap = edge(0, .092)
+                ridge.lime.face((*left, *cap[::-1]), tint(finish, .86))
+                ridge.lime.face((*cap, *right[::-1]), tint(finish, .91))
+
+
+def attic_openings(batches, polygon, frame, hip, eaves, rise, mansard, levels, stack):
+    """Place zinc dormers and upper rooflights within a single clipped slope."""
+    a, b, _, world = frame
+    planes = [(Wall(world(-s*a, -s*b), world(s*a, -s*b), batches), b, hip)
+              for s in (-1, 1)]
+    if hip:
+        planes.extend((Wall(world(s*a, -s*b), world(s*a, s*b), batches), hip, b)
+                      for s in (-1, 1))
+    zinc, rim, trim = '465255', '889190', 'ded4bd'
+    dormer_count = light_count = 0
+    for face, span, taper in planes:
+        # Width narrows towards the ridge. Leave the entire casing on
+        # one plane, away from returns, the chimney and hip seams.
+        def positions(front, back, half_width, spacing):
+            middle = face.length*.5
+            room = middle - taper*back/span
+            count = max(1, round(2*room/spacing))
+            for i in range(count):
+                u = middle + room*((i+.5)*2/count-1)
+                if abs(u-middle)+half_width > room:
+                    continue
+                patch = Polygon([face.xz(u+du, -d) for du, d in
+                                 ((-half_width, front), (half_width, front),
+                                  (half_width, back), (-half_width, back))])
+                if polygon.contains(patch) and (stack is None or patch.distance(stack) > .65):
+                    yield u
+
+        # The lower mansard plane is steeper than a straight hip.
+        slope = rise/span * (3.4 if mansard else 1)
+        front = .52/slope
+        back = 2.16/slope
+        head = eaves+1.97
+        for x in positions(front-.115, back, .96, 4.55):
+            face.ledge(x-.78, x+.78, eaves, head, -front, zinc, inset=-back)
+            face.ledge(x-.88, x+.88, head, head+.095, .11-front, rim, inset=-back)
+            face.panel(x-.72, x+.72, eaves+.58, head-.04, .012-front, trim)
+            face.panel(x-.61, x+.61, eaves+.7, head-.15, .023-front,
+                       WHITE, ('window', 8+dormer_count % 4))
+            face.ledge(x-.76, x+.76, eaves+.61, eaves+.68, .10-front, rim, inset=-front)
+            dormer_count += 1
+        if levels != 2:
+            continue
+        for x in positions(.60*span, .81*span, .7, 5.4):
+            def pane(half, margin, height, color, tile=None):
+                low, high = .60*span+margin, .81*span-margin
+                points = [face.at(x+du, eaves+d*slope+height, -d)
+                          for du, d in ((-half, low), (-half, high), (half, high), (half, low))]
+                if tile is not None:
+                    batches[PANE].face(points, color, tile_uv('window', tile))
+                else:
+                    batches[LIME].face(points, color)
+            pane(.61, 0, .025, zinc)
+            pane(.53, .058, .042, rim)
+            pane(.49, .10, .063, 'dce3ea', 24+light_count % 4)
+            light_count += 1
+    return dormer_count, light_count
+
+
+def roof(batches, polygon, eaves, rise, shape, plaster, finish, chimney, attic=None):
     """Clip each pitched plane against the actual footprint including courtyards."""
-    a, b, local, world = roof_frame(polygon)
-    hip = min(b*.82, a*.72) if hips else 0
+    frame = roof_frame(polygon)
+    a, b, local, world = frame
+    # The pyramid has a single apex. The mansard changes pitch at
+    # 20% of the run, 68% of the way up from the gutter.
+    mansard = shape == 'mansard'
+    hip = min(b*.82, a*.72) if shape in ('hip', 'mansard') else 0
+    if shape == 'pyramidal':
+        hip = a
 
     def height(u, v):
         if not rise:
             return eaves
         factor = min(1-abs(v)/b, (a-abs(u))/hip if hip else 1)
+        if mansard:
+            factor = min(3.4*factor, .6+.4*factor)
         return eaves + rise*max(0, factor)
 
     material = batches[TILE if rise else LIME]
@@ -923,6 +1018,15 @@ def roof(batches, polygon, eaves, rise, hips, plaster, finish, chimney):
         sections = [piece for plane in planes
                     for piece in get_parts(polygon.intersection(Polygon([world(*v) for v in plane])))
                     if isinstance(piece, Polygon) and piece.area > 1e-6]
+        if mansard:
+            # Split all four planes along the same break line before
+            # triangulating. No triangle spans two roof pitches.
+            inner = Polygon([world(s*(a-.2*hip), t*.8*b)
+                             for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            sections = [piece for section in sections
+                        for half in (section.intersection(inner), section.difference(inner))
+                        for piece in get_parts(half)
+                        if isinstance(piece, Polygon) and piece.area > 1e-6]
     else:
         sections = [polygon]
     if not math.isclose(sum(s.area for s in sections), polygon.area, abs_tol=.001):
@@ -946,7 +1050,15 @@ def roof(batches, polygon, eaves, rise, hips, plaster, finish, chimney):
                 points.append((x, y, z))
                 if end_cap:
                     u, v = v, u
-                uvs.append((u/3.6, (-abs(v) if rise else v)/3.6))
+                if mansard:
+                    # Follow the tile course across the change in pitch.
+                    span = hip if end_cap else b
+                    run = (a if end_cap else b)-abs(v)
+                    v = (math.hypot(1, 3.4*rise/span)*min(run, .2*span)
+                         + math.hypot(1, .4*rise/span)*max(0, run-.2*span))
+                elif rise:
+                    v = -abs(v)
+                uvs.append((u/3.6, v/3.6))
             material.face(points, finish, uvs)
         if rise:
             boundary = polygon.boundary
@@ -966,7 +1078,9 @@ def roof(batches, polygon, eaves, rise, hips, plaster, finish, chimney):
                     pts.append(wall.at(wall.length, yb))
                 pts.append(wall.at(wall.length, eaves))
                 batches[LIME].face(pts, plaster)
-    if chimney:
+    if rise and (shape == 'pyramidal' or (shape == 'hip' and attic)):
+        hip_caps(batches, polygon, frame, hip, height, finish)
+    if chimney and hip < a:
         centerline = LineString((world(hip-a, 0), world(a-hip, 0)))
         for segment in get_parts(polygon.intersection(centerline)):
             if not isinstance(segment, LineString) or segment.length < .7:
@@ -974,16 +1088,22 @@ def roof(batches, polygon, eaves, rise, hips, plaster, finish, chimney):
             ridge = Wall(segment.coords[0], segment.coords[-1], batches)
             ridge.ledge(0, ridge.length, eaves+rise-.09, eaves+rise+.09,
                         .1, tint(finish, .85), inset=-.1, back=True)
+    flue = None
+    if chimney:
         center = polygon.buffer(-.85)
         if not center.is_empty:
-            x, z = center.representative_point().coords[0]
-            u, v = local(x, z)
+            flue = center.representative_point()
+            u, v = local(*flue.coords[0])
             stack = Wall(world(u-.32, v), world(u+.32, v), batches)
             top = height(u, v)+1.08
             stack.ledge(0, .64, eaves-.1, top, .26, 'b88a6e', inset=-.26, back=True)
             stack.ledge(-.07, .71, top, top+.12, .33, '6c6358', inset=-.33, back=True)
             for x in (.12, .41):
                 stack.ledge(x, x+.16, top+.12, top+.38, .1, '995f45', inset=-.1, back=True)
+
+    if rise > 2.2 and (attic or (mansard and attic is None)):
+        return attic_openings(batches, polygon, frame, hip, eaves, rise, mansard, attic, flue)
+    return 0, 0
 
 
 def dormers(face, polygon, eaves, rise, trim, steel):
@@ -1402,12 +1522,16 @@ class Building:
             self.base += max(heights)+2.35-self.top
             self.top = self.base+self.height
         self.rise = 0
-        roof_shape = self.survey.get('roof_shape')
+        # Use the map for volume only. Keep structural sections, observed
+        # street fronts, explicit heights and garage layouts authoritative.
+        hint = hillside_massing().get(record['id'], Massing()) if not parts else Massing()
+        self.roof_shape = self.survey.get('roof_shape', hint.roof_shape)
+        self.attic = hint.roof_levels if self.roof_shape == hint.roof_shape else None
         pitched = (not (self.modern or self.garage)
                    and (self.period or (self.style == 'villa' and rng.random() < .86)
                         or rng.random() < .48))
-        if roof_shape:
-            pitched = roof_shape in ('hip', 'gable')
+        if self.roof_shape:
+            pitched = self.roof_shape != 'flat'
         if pitched and not parts:
             _, span, _, _ = roof_frame(shape)
             self.rise = min(span*.49, self.height*.23, 3.75, self.top-max(heights)-2.34)
@@ -1420,7 +1544,23 @@ class Building:
                 self.rise = min(self.rise, self.height-floors*2.35)
                 self.eaves = self.top-self.rise
                 self.stories = floors
+        # Preserve the portal and porch dimensions from the site layout.
+        portal_pitch = (self.eaves-self.base)/self.stories
+        if hint.levels and 'floors' not in self.survey and self.eaves-self.base >= hint.levels*2.35:
+            self.stories = hint.levels
+            city.stats['mapped level counts'] += 1
+        if self.rise and 'height_m' not in self.survey and (
+                self.attic or self.roof_shape in ('mansard', 'pyramidal')):
+            # Tile heights here follow 3*levels+2 and leave too little
+            # room for a second roof storey. Keep the gutter and pad fixed.
+            if self.attic:
+                self.rise = max(self.rise, 3.25 if self.attic == 1 else 5.60)
+            else:
+                self.rise = max(self.rise, 3.45 if self.roof_shape == 'mansard' else 2.55)
+            self.top = self.eaves+self.rise
+            self.height = self.top-self.base
         self.pitch = (self.eaves-self.base)/self.stories
+        self.parapet = self.roof_shape == 'flat' and self.stories == 1 and self.pitch > 4.3
         if self.chain < 1300 and self.stories > 1:
             # Shops and covered gateways have a taller ground floor.
             remaining = self.eaves-self.base - (self.stories-1)*2.65
@@ -1428,6 +1568,7 @@ class Building:
             self.pitch = (self.eaves-self.base-self.entry_pitch)/(self.stories-1)
         else:
             self.entry_pitch = self.pitch
+        self.portal_pitch = portal_pitch if hint.levels else self.entry_pitch
         self.entrances = 0
         self.cladding = self.rng.choice(('6a7779', '66564e', '595e5a', '637879'))
         self.primary = None
@@ -1596,6 +1737,12 @@ class Building:
                             face.ledge(x, x+.417, y, y+.39, .105, self.trim)
         else:
             face.panel(0, w, top-.21, top, .074, self.trim)
+        if self.parapet and grade >= 2:
+            # A pale projecting fascia above the single line of windows.
+            y = self.base+3.55
+            shade_line(face, 0, w, y-.092, .28, self.walls)
+            face.ledge(0, w, y-.092, y+.10, .184, self.trim)
+            face.ledge(0, w, y+.10, y+.154, .203, self.steel)
         if self.modern and w > 4.2:
             count = round(w/4.2)
             for i in range(1, count):
@@ -1704,7 +1851,7 @@ class Building:
             if bay.entry == 'door':
                 width = min(pitch-.34, 1.53 if self.period else 1.25)
                 cap = 3.04 if landmark else 2.63
-                door_height = min(cap, max(2.11, self.entry_pitch*.79), end-ground-.21)
+                door_height = min(cap, max(2.11, self.portal_pitch*.79), end-ground-.21)
                 texture = rng.randrange(8, 16) if self.modern else rng.randrange(8)
                 aperture(face, middle, width, ground, ground+door_height, ('door', texture),
                          WHITE, self.trim, min(2, craft), True,
@@ -1713,7 +1860,7 @@ class Building:
                            .242, 'ab9e8a')
                 if craft >= 2:
                     porch(face, middle, width, ground, ground+door_height, self.trim, self.steel,
-                          min(self.level(1)+.32, self.eaves-.18), pitch)
+                          min(self.base+self.portal_pitch+.32, self.eaves-.18), pitch)
             elif bay.entry == 'garage':
                 width = min(3.12, pitch*.98) if self.garage else min(3.29, pitch-.22)
                 self.garage_bay(face, middle, width, ground, garage_style)
@@ -1731,6 +1878,8 @@ class Building:
                 else:
                     y = self.level(floor)
                     floor_step = self.level(floor+1)-y
+                    if floor == 0 and self.parapet:
+                        floor_step = 3.55
                 if is_door and y < ground+2.35:
                     continue
                 if y+floor_step < ground+.99:
@@ -1882,12 +2031,16 @@ class Building:
         rng = self.rng
         roof_color = (rng.choice(('c96a47', 'b85d3e', 'b9694d', 'a65337', '934c39', 'd67b53'))
                       if self.rise else rng.choice(('797975', '858784', '656361', '6e7677')))
-        hips = self.survey.get('roof_shape') == 'hip' if 'roof_shape' in self.survey else rng.random() < .61
-        if self.garage_roof and self.rise and 'roof_shape' not in self.survey:
+        shape = self.roof_shape or ('hip' if rng.random() < .61 else 'gable')
+        if self.garage_roof and self.rise and not self.roof_shape:
             hips, roof_color = self.garage_roof
+            shape = 'hip' if hips else 'gable'
         roof_color = self.survey.get('roof', roof_color)
-        roof(self.batches, self.shape, self.eaves, self.rise, hips, self.walls,
-             roof_color, self.rise and self.distance < 90 and self.shape.area > 82)
+        dormer_count, lights = roof(
+            self.batches, self.shape, self.eaves, self.rise, shape, self.walls,
+            roof_color, self.rise and self.distance < 90 and self.shape.area > 82, self.attic)
+        self.city.stats['dormers'] += dormer_count
+        self.city.stats['rooflights'] += lights
         if self.parts:
             self.upper_storeys()
 
@@ -1901,7 +2054,7 @@ class Building:
             for shape in get_parts(orient_polygons(joined)):
                 if not isinstance(shape, Polygon):
                     continue
-                roof(self.batches, shape, high, 0, False, self.walls, '727976', False)
+                roof(self.batches, shape, high, 0, 'flat', self.walls, '727976', False)
                 for start, end in edges(shape):
                     face = Wall(start, end, self.batches)
                     grade, direction = self.visible(face)
