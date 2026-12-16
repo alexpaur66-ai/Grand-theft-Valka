@@ -32,6 +32,19 @@ The first line follows 183 mapped points over about 3.2 km. Distances below are 
 
 Street lines derived from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), via [the Prague street extract](https://github.com/krystofskala/prague-tracking/blob/7d57d4bb87211c3514802fc505affb4e7d49e40a/App/Resources/prague_streets.json). The extract gives names and points. The fitted rise is 92.3 m. [Route heights](../unity/Tools/Smichov/data/ELEVATION.md) use interpolated terrain from ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and surrounding radar terrain from NASA/NGA SRTM. Ramps and curbs still need verification. The [road notes](../unity/Tools/Smichov/data/ROADS.md) explain width assumptions and access restrictions. The [633 mapped outlines](../unity/Tools/Smichov/data/SURROUNDINGS.md) place buildings, with façade details still under review.
 
+## Next playtest
+
+Use the [Windows handoff](WINDOWS.md) on a licensed editor. The [film](unity/Smichov-ascent.md) shows the visual target for the first playtest. It uses external rendering and a fixed clock.
+
+| Run | What to test | Evidence to keep |
+| --- | --- | --- |
+| First launch | Import the project, build a clean x64 player and run the [startup check](WINDOWS.md#windows-player-smoke-test). | Sanitized result, build revision and whether the game starts outside the editor |
+| Uphill | Select Dívčí hrady on the map and drive from Anděl. Try the kerb, the first turn and a side street. | Any unexpected steering, wrong directions, collisions or floating wheels |
+| Wet return | Start at Pod Děvínem, turn on F3 rain and watch the road from the driver’s seat. Try a wet stop, wipers, mirror and the radio. | Resolution, median and 95th percentile frame times, first-use stutter and any sound dropouts |
+| On foot | Stop at Anděl, step out, walk to the shops, take a photo and return through the other door. | Obstructed entrances, camera clipping and whether the saved image matches the view |
+
+Record fresh timings after changing the weather or mirror. Keep captures, player logs and personal paths local. Use [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7) for a summary and link the code under test.
+
 ## Order of work
 
 These are targets for the first two weeks. Each step has a playable or verifiable result. Keep the earlier step open when its test fails.

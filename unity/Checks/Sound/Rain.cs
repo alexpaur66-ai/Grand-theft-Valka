@@ -5,6 +5,7 @@ static partial class Program
 {
     static void RainChecks()
     {
+        WiperChecks();
         const int hz = 48000;
         var frame = Drive;
         frame.Speed = 0;
@@ -109,6 +110,90 @@ static partial class Program
             if (state == 2) Check(Rms(wet, dry) == 0, "Rain returned after dry resume");
         }
         Console.WriteLine("Rain intensity, stereo, device rates, cabin, spray, dry recovery, pause and allocation checks passed");
+    }
+
+    static void WiperChecks()
+    {
+        const int hz = 48000;
+        var blades = new WiperDrive();
+        var moving = new DriveSynth(hz, false);
+        var parked = new DriveSynth(hz, false);
+        var a = new float[2 * hz / 60];
+        var b = new float[a.Length];
+        double Brush(DriveFrame f)
+        {
+            moving.Render(a, 2, f);
+            f.WiperSpeed = 0;
+            parked.Render(b, 2, f);
+            return Rms(a, b);
+        }
+
+        var seat = Drive;
+        seat.Cockpit = true;
+        seat.Rain = 1;
+        double up = 0, down = 0;
+        // Straddle the world shower shader's wrap, using the unwrapped drive clock.
+        blades.Step(0, 127.5f);
+        for (int i = 0; i <= 78; ++i)
+        {
+            float time = 127.5f + i / 60f;
+            blades.Step(1, time);
+            seat.WiperSpeed = blades.SignedSpeed;
+            double level = Brush(seat);
+            if (i == 18)
+            {
+                up = level;
+                seat.Paused = true;
+                Brush(seat);
+                Brush(seat);
+                blades.Step(1, time);
+                Check(blades.SignedSpeed == seat.WiperSpeed && seat.WiperSpeed > .99f &&
+                      Brush(seat) == 0 && Rms(a) == 0, "Mid-sweep pause");
+                seat.Paused = false;
+            }
+            if (i == 53) { down = level; Check(seat.WiperSpeed < -.99f, "Return stroke"); }
+            if (i >= 73) Check(level == 0 && seat.WiperSpeed == 0, "Wiping during dwell");
+        }
+        Check(up > .002 && up < .01 && down > .001 && down < up, "Wet blade balance");
+
+        // Each transition starts mid-sweep. Allow the existing 26 ms fades.
+        seat.WiperSpeed = 1;
+        void Fade(DriveFrame target, string label)
+        {
+            Brush(seat);
+            Check(Brush(seat) > 0, "No brush after resume");
+            Brush(target);
+            Brush(target);
+            Check(Brush(target) == 0, label);
+        }
+        var f = seat;
+        f.Cockpit = false;
+        Fade(f, "Exterior wiper");
+        f = seat;
+        f.Walk.Active = true;
+        Fade(f, "Wiper on foot");
+        f = seat;
+        f.Rain = 0;
+        Fade(f, "Dry wiper");
+        f = seat;
+        f.Volume = 0;
+        Fade(f, "Muted wiper");
+        f = seat;
+        f.WiperSpeed = float.NaN;
+        Fade(f, "Invalid brush speed");
+        f = seat;
+        f.Levels = seat.Levels.With(MixBus.Ambience, 0);
+        Fade(f, "Wiper bypassed surroundings");
+        f.Levels = seat.Levels.With(MixBus.Master, 0);
+        Fade(f, "Wiper bypassed master");
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 60; i++)
+        {
+            seat.Rain = i < 30 ? 1 : 0;
+            moving.Render(a, 2, seat);
+        }
+        Check(GC.GetAllocatedBytesForCurrentThread() == before, "Wiper audio allocated");
+        Console.WriteLine("Wiper strokes, dwell, pause, view, mix and allocation checks passed");
     }
 
     // First the game at normal volume, then the same rain in isolation

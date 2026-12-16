@@ -2,21 +2,24 @@
 
 ## Unity 6 · Smíchov free drive
 
-The desktop project follows a **3.2 km drive from Anděl to Pod Děvínem** in Prague 5. Take the 1974 GT uphill, climb a curb, explore a side road or switch to one of six starting points. The road geometry, hills and buildings use local map data. Much of the visible architecture is an interpretation.
+Start at **Anděl** and drive the 1974 Vltava GT up to **Pod Děvínem**. The 3.2 km route climbs about 92 metres. Take a side street, try the hill in rain or park and get out to explore.
 
-**[Unity project and controls](unity/README.md)** · [Windows setup handoff](docs/WINDOWS.md) · [Route map](docs/maps/Smichov-drive.pdf) · [Team coordination](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
+**[Watch the 32-second drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-ascent.mp4)** · 720p, stereo, 9.6 MB · [Rain and wipers](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4) · [Walk through Anděl](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)
 
-**In the Unity project**, press **M → Tab** to [find a street or stop](unity/README.md#pick-a-destination). Pick Dívčí hrady to mark the hill, then follow the mint line in the GT.
+[![An orange GT driving past the tram at Zlatý Anděl](docs/unity/Smichov-ascent.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-ascent.mp4)
 
-The project targets Unity 6000.3.30f1 with URP 17.3.0. It still needs an activated editor for the first native playtest and Windows build. The [before and after views](docs/unity/Smichov-comparison.jpg) use an external renderer with the project’s assets, camera poses and shaders.
+**Build status** · The repository contains the Unity 6000.3.30f1 project, URP 17.3.0 and baked district assets. The first Windows executable and native playtest still need an activated editor. The [films and stills](docs/unity/Smichov-ascent.md) show the game assets and scripted driving in an external Vulkan renderer.
 
-[![The Vltava GT at Anděl, a walk on Plzeňská, the road after rain and the cockpit at blue hour](docs/unity/Valka-on-foot.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)
+[Windows setup](docs/WINDOWS.md) · [Unity controls](unity/README.md) · [Route map](docs/maps/Smichov-drive.pdf) · [Project plan](docs/PLAN.md) · [Team inbox](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
 
-**[Watch the 27-second walk and drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)** · 720p · 9.6 MB · [Compare the engine sound](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3) · [Weather](docs/unity/Smichov-atmosphere.jpg) · [Anděl shop windows](docs/unity/Andel-shopfronts.jpg) · [Paint finishes](docs/unity/GT-paint.jpg)
+### Your first drive
 
-Step out at Anděl, walk along Plzeňská, then take the hill at dusk. This edited preview follows simulated walking and driving from [2eee1c4](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/2eee1c4). An external Vulkan renderer uses the project’s geometry, shaders and camera adapters. The stereo mix combines synthesized street and engine sounds with *Silver on the Vltava*. The radio filter is approximate. The film predates the latest windows, foliage movement and intake sound.
+- Press **Enter** and hold **W**. Use **A** and **D** to steer and **S** to brake. Hold **Shift** for low-speed manoeuvres.
+- Press **M**, then **Tab**. Search for `divci hrady`, choose the top of the hill and [follow the mint line](unity/README.md#pick-a-destination). The gold line marks the main climb.
+- Cycle through the cameras with **C**. In the driver’s seat, press **O** for gloves and **F3** for rain. Turn on the radio with **T** or open the sound mixer with **F2**.
+- Stop and press **F** to get out. Walk to a door and press **F** to get back in.
 
-The [earlier 24-second drive](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-drive.mp4) shows the route before the [side-street correction](docs/unity/Pod-Zaverkou.png). Both films omit Unity post-processing and the game interface. They cannot establish native frame rate.
+The street layout and slopes use [map and elevation data](unity/README.md#what-is-mapped). Some building details, traffic and curb heights are estimates. Compare [the shop windows](docs/unity/Andel-shopfronts.jpg), [garage doors](docs/unity/Pod-Devinem-doors.jpg), [lighting](docs/unity/Smichov-atmosphere.jpg), [paint](docs/unity/GT-paint.jpg) and [engine sound](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3).
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Adapted terrain](unity/Tools/Smichov/data/ELEVATION.md) © ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · [Sources and credits](unity/Notices/CREDITS.txt)
 

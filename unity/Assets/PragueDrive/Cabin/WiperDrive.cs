@@ -11,6 +11,8 @@ namespace PragueDrive
         public float Time { get; private set; }
         public float Rain { get; private set; }
         public float Sweep { get; private set; }
+        // Normalized derivative of Sweep. The return stroke is negative.
+        public float SignedSpeed => moving ? MathF.Sin(2 * MathF.PI * elapsed / Stroke) : 0;
 
         // Keep the entire cleared interval between seat views, including
         // a turn at the far stop that falls between two rendered frames.
