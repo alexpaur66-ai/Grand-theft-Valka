@@ -278,6 +278,24 @@ static partial class Program
         Console.WriteLine("PASS  terminal stays occupied or empty while an endpoint is visible");
     }
 
+    static void KroupovaTurn()
+    {
+        // Keep the van visible from K Závěrce so it has to stay at its stop.
+        var traffic = new StreetTraffic(Lanes, Ground, null);
+        var gt = new DriveModel();
+        gt.Reset(-280, -1752);
+        for (int i = 0; i < 40*4; ++i) traffic.Step(gt, .25f);
+        var van = traffic.Boxes[4];
+        Check(van.HalfWidth > 0 && traffic.Speed(4) == 0, "Missing Kroupova stop");
+
+        // The map detour pivots here. Leave room for the GT at any heading.
+        float radius = Sqrt(DriveModel.HalfLength * DriveModel.HalfLength +
+                            DriveModel.HalfWidth * DriveModel.HalfWidth);
+        var turn = new DriveObstacle(-359, -1784, radius, radius, 0);
+        Check(!Hit(van, turn), "Stopped van blocks the turn from Kroupova into K Závěrce");
+        Console.WriteLine("PASS  Kroupova van stops clear of the K Závěrce turn");
+    }
+
     static void Main()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -290,6 +308,7 @@ static partial class Program
         Crossing();
         PlayerImpact();
         Terminal();
+        KroupovaTurn();
         Sweep();
     }
 }
