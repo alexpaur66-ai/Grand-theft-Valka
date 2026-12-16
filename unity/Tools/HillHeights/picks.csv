@@ -1,0 +1,33 @@
+# Tasks 71-73 audit of heights.csv on Na Konvářce. Not production heights: nothing here enters Survey/facades.json or the bake. See PICKS.md.
+# heights.csv SHA-256 from its column header onward: 731ae9c0a1d2e1fa9d340f804c7aa746406eeeb4f314e861afb83f88eabe2b61
+# OSM ways read 2026-12-16T16:15Z (osm-ways.json). Scene ground offset reference: 193.62 m, median lidar-minus-scene over 15 leads.
+# Measured: top_m, eave_m, iou, model_month (IPR Praha Budovy 3D over ČÚZK DMR 5G, 2026, CC BY 4.0). IPR Prague data source. Datový podklad © IPR Praha. OSM columns © OpenStreetMap contributors, ODbL 1.0. Everything else is computed from the repository scene and generator.
+target_id,s_m,side,gap_m,decision,reasons,osm_building,osm_levels,osm_flats,osm_roof,osm_version,osm_timestamp,osm_outline_iou,status,confidence,model_month,iou,top_m,eave_m,tile_m,generated_m,generated_eave_m,generated_style,generated_stories,diff_m,ground_offset_m,ground_mismatch_m,whatif_style,whatif_stories,whatif_eave_m,doors_kept,raised_pad,steps_m,path_m,eye_station_m,eye_x,eye_y,eye_z,yaw_deg,relative_yaw_deg,look_reachable,wall_m,centre_m,base_above_eye_m,top_angle_generated_deg,top_angle_measured_deg
+35184538896347,2150.1,left,17.9,skip,held:low_roof_cover|not_residential,industrial,,,,2,2015-11-18T08:45:27Z,0.98,hold,,,0.30,,,,8.3,6.6,villa,2,,,,,,,,,,,,,,,,,,,,,,
+35184538896345,2164.2,left,18.3,skip,garage|not_residential,garage,,,,2,2015-11-18T08:44:44Z,0.98,lead,medium,200908,0.56,2.5,2.5,,3.2,3.2,garage,1,-0.7,0.6,1.2,,,,,,,,,,,,,,,,,,,
+35184422304415,2177.7,left,21.8,skip,small_difference,house,2,2,gabled,4,2025-04-03T08:05:55Z,0.99,lead,high,200908,0.89,8.0,5.0,8.0,9.4,6.2,villa,2,-1.4,-1.5,1.8,villa,2,6.2,yes,no,20.8,17.1,,,,,,,,,,,,
+35185747734298,2189.4,left,26.2,skip,held:no_model_building|garage|not_residential,yes,,,,1,2025-04-07T17:43:12Z,0.98,hold,,,,,,,2.9,2.9,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35185747734295,2213.9,left,18.4,skip,shared_block|small_difference,house,2,1,,1,2025-04-07T17:43:12Z,0.99,lead,high,201007,0.86,9.4,5.0,8.0,8.0,6.2,villa,2,1.4,0.0,1.4,villa,2,7.2,yes,no,33.6,13.5,,,,,,,,,,,,
+35185747734294,2221.8,left,22.3,skip,held:no_model_building|garage|not_residential,yes,,,,1,2025-04-07T17:43:12Z,0.97,hold,,,,,,,2.9,2.9,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184422304438,2224.2,right,7.2,skip,held:roof_under_2m|garage|not_residential,garage,,,,2,2015-11-18T08:44:42Z,0.98,hold,,,0.62,,,,11.2,11.2,villa,4,,,,,,,,,,,,,,,,,,,,,,
+35184753018218,2227.4,right,6.4,skip,held:roof_under_2m+base_far_from_ground|garage|not_residential,garage,,,,1,2015-11-18T08:43:37Z,0.94,hold,,,0.05,,,,2.9,2.9,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184753018083,2230.4,right,6.1,skip,held:roof_under_2m+base_far_from_ground|garage|not_residential,garage,,,,1,2015-11-18T08:43:32Z,0.95,hold,,,0.04,,,,2.9,2.9,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184753018111,2233.4,right,6.1,skip,held:roof_under_2m+base_far_from_ground|garage|not_residential,garage,,,,1,2015-11-18T08:43:33Z,0.98,hold,,,0.04,,,,2.9,2.9,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184422304433,2233.9,left,7.5,skip,held:low_roof_cover|garage|not_residential,garage,,,,2,2015-11-18T08:44:49Z,0.97,hold,,,0.80,,,,2.9,2.9,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184753018154,2236.6,right,6.0,skip,held:roof_under_2m+base_far_from_ground|garage|not_residential,garage,,,,1,2015-11-18T08:43:35Z,0.97,hold,,,0.04,,,,3.0,3.0,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184753018277,2238.8,right,5.9,skip,held:roof_under_2m+base_far_from_ground|garage|not_residential,garage,,,,1,2015-11-18T08:43:39Z,0.96,hold,,,0.04,,,,3.2,3.2,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184753018096,2242.6,right,5.7,skip,held:roof_under_2m+base_far_from_ground|garage|not_residential,garage,,,,3,2019-01-14T15:43:47Z,0.97,hold,,,0.05,,,,3.0,3.0,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184422304434,2255.8,left,11.3,skip,disputed_footprint|small_difference,house,3,3,hipped,4,2025-04-03T08:07:48Z,0.99,lead,medium,200908,0.93,14.2,9.7,11.0,11.7,8.5,villa,3,2.5,-0.5,0.9,flats,3,11.6,yes,no,37.7,7.0,,,,,,,,,,,,
+35184753018191,2264.8,left,6.6,skip,garage|not_residential,garage,,,,4,2025-04-03T08:08:27Z,0.96,lead,medium,200908,0.24,3.1,3.1,,2.8,2.8,garage,1,0.3,0.5,0.6,,,,,,,,,,,,,,,,,,,
+35184753018257,2272.0,left,6.5,skip,garage|not_residential,garage,,,,1,2015-11-18T08:43:38Z,0.96,lead,medium,200908,0.21,2.9,2.9,,2.8,2.8,garage,1,0.1,0.1,0.6,,,,,,,,,,,,,,,,,,,
+35184422304211,2275.5,left,6.4,skip,garage|not_residential,garage,,,,2,2015-11-18T08:44:55Z,0.97,lead,medium,200908,0.24,3.1,3.1,,2.8,2.8,garage,1,0.3,0.1,0.6,,,,,,,,,,,,,,,,,,,
+35184422304213,2276.5,right,12.0,pick,,residential,4,11,hipped,6,2025-04-03T08:11:25Z,0.99,lead,high,200908,0.96,13.6,9.8,14.0,16.7,11.1,flats,4,-3.1,1.1,1.1,flats,4,10.7,yes,no,11.7,7.5,2244.0,-25.12,39.70,-1850.13,319.6,38.5,yes,17.9,28.4,7.3,40.3,36.4
+35184422304310,2302.0,right,18.3,skip,disputed_footprint|ground_mismatch,house,1,2,,4,2019-01-14T15:43:40Z,0.98,lead,medium,200908,0.79,15.0,10.6,5.0,5.0,4.1,villa,1,10.0,-4.0,5.4,flats,1,15.0,yes,no,15.4,17.6,,,,,,,,,,,,
+35184422304312,2306.5,right,6.3,skip,held:no_model_building|garage|not_residential,garage,,,,3,2017-06-16T09:23:51Z,0.97,hold,,,,,,,2.9,2.9,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184422304311,2309.9,right,17.9,pick,,house,1,5,,3,2017-06-16T09:23:51Z,0.99,lead,high,200908,0.92,16.0,11.2,5.0,5.0,3.9,villa,1,11.0,-0.2,0.5,flats,4,12.8,yes,no,28.2,21.7,2304.0,-82.12,45.31,-1858.63,242.3,35.1,yes,21.0,28.9,5.8,20.5,37.0
+35184422304314,2316.6,right,5.8,skip,held:roof_under_2m|garage|not_residential,garage,,,,2,2015-11-18T08:44:39Z,0.96,hold,,,0.39,,,,3.2,3.2,garage,1,,,,,,,,,,,,,,,,,,,,,,
+35184422304309,2326.2,left,10.8,pick,,house,3,2,hipped,4,2025-04-03T08:09:15Z,0.99,lead,high,200908,0.92,14.3,10.0,11.0,11.0,8.9,villa,3,3.3,0.5,0.6,flats,3,12.2,yes,no,14.4,6.4,2290.0,-70.61,44.01,-1852.12,153.2,-100.5,no,13.2,18.1,0.2,31.8,38.8
+35184422304275,2332.0,right,17.1,pick,,residential,5,8,mansard,3,2025-04-03T08:12:56Z,0.99,lead,high,200908,0.94,13.9,10.0,17.0,17.5,14.1,flats,5,-3.6,0.3,0.6,flats,3,11.0,yes,no,33.6,21.6,2316.0,-81.38,46.42,-1869.83,189.9,30.1,yes,23.9,39.2,7.7,32.8,28.9
+35184422304212,2350.1,left,11.7,skip,small_difference,house,4,3,hipped,3,2025-04-03T08:12:43Z,0.99,lead,high,200908,0.89,15.3,10.8,14.0,14.0,11.4,flats,4,1.3,-1.3,1.7,flats,4,12.7,yes,no,20.4,7.0,,,,,,,,,,,,
+35185747734297,2393.5,left,5.5,skip,garage|not_residential,garage,,,,1,2025-04-07T17:43:12Z,0.97,lead,high,200908,0.87,3.0,3.0,,6.3,4.9,villa,2,-3.3,-0.5,2.1,,,,,,,,,,,,,,,,,,,
+35184422304426,2415.7,left,15.6,skip,ground_mismatch,house,1,1,,2,2015-11-18T08:44:06Z,0.99,lead,high,200908,0.81,15.2,11.2,5.0,5.0,3.9,villa,1,10.2,-6.3,6.4,flats,1,15.2,yes,no,7.3,11.7,,,,,,,,,,,,
