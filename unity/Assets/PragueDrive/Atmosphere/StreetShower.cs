@@ -10,6 +10,8 @@ namespace PragueDrive
         static readonly int State = Shader.PropertyToID("_ShowerState");
         static readonly int Body = Shader.PropertyToID("_ShowerBody");
         static readonly int Travel = Shader.PropertyToID("_ShowerTravel");
+        static readonly int Left = Shader.PropertyToID("_ShowerLeft");
+        static readonly int Right = Shader.PropertyToID("_ShowerRight");
         readonly ShowerField field;
         readonly GameObject root;
         readonly MeshRenderer renderer;
@@ -80,7 +82,23 @@ namespace PragueDrive
             material.SetMatrix(Body, Matrix4x4.TRS(pivot, lean, Vector3.one).inverse);
             material.SetVector(Travel, lean * Vector3.forward * car.Speed);
             material.SetVector(State, new Vector4(ShowerField.Clock(seconds), level, ShowerField.Span, 0));
+
+            // The hubs follow yaw only. Read their separate suspension heights.
+            var heading = Quaternion.Euler(0, car.Yaw, 0);
+            Vector3 forward = heading * Vector3.forward;
+            Vector3 rear = pivot - forward * DriveModel.Axle;
+            Vector3 offset = heading * Vector3.right * DriveModel.Track;
+            float behind = Vector3.Dot(pivot - eye, forward);
+            Tyre(Left, rear - offset, car.WheelHeight(2), car.Speed, behind);
+            Tyre(Right, rear + offset, car.WheelHeight(3), car.Speed, behind);
             renderer.enabled = true;
+        }
+
+        void Tyre(int key, Vector3 hub, float height, float speed, float behind)
+        {
+            float y = height - DriveModel.TyreRadius;
+            float amount = field.SprayLevel(hub.x, y, hub.z, speed, behind);
+            material.SetVector(key, new Vector4(hub.x, y, hub.z, amount));
         }
 
         public void Dispose()

@@ -4,6 +4,8 @@ Shader "Prague Drive/Street Shower"
     {
         [HideInInspector] _ShowerState("Clock, intensity, span", Vector) = (0, 0, 32, 0)
         [HideInInspector] _ShowerTravel("Velocity", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ShowerLeft("Left tyre", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ShowerRight("Right tyre", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -28,6 +30,7 @@ Shader "Prague Drive/Street Shower"
                 float4 _ShowerState;
                 float4 _ShowerTravel;
                 float4x4 _ShowerBody;
+                float4 _ShowerLeft, _ShowerRight;
             CBUFFER_END
 
             float _PragueWeather;
@@ -46,10 +49,57 @@ Shader "Prague Drive/Street Shower"
                 half4 tint : COLOR;
             };
 
+            // A short wake relative to the current patch. Its absolute clock
+            // freezes with photos and no history survives a reset or teleport.
+            Varyings TyreSpray(Attributes input, float time, half3 sky)
+            {
+                Varyings o;
+                float4 tyre = input.motion.w < 0 ? _ShowerLeft : _ShowerRight;
+                if (tyre.w <= 0)
+                {
+                    o.positionCS = float4(0, 0, 0, 1);
+                    o.corner = 0;
+                    o.tint = 0;
+                    return o;
+                }
+
+                // Age stays below 0.2 s, and longitudinal travel stays below 3.2 m.
+                float rate = abs(input.motion.z);
+                float u = frac(time * rate + input.motion.x);
+                float age = u / rate;
+                float speed = length(_ShowerTravel.xyz);
+                float3 forward = _ShowerTravel.xyz / max(.1, speed);
+                float3 outwards = sign(input.motion.w) * float3(forward.z, 0, -forward.x);
+                float drift = min(speed, 16);
+                float travel = drift * age;
+                float3 path = -forward + outwards * input.origin.z;
+                float3 p = tyre.xyz + outwards * input.origin.x + travel * path;
+                float rise = age * (input.origin.y * min(1.45, speed * .09) - 4.905 * age);
+                p.y += .012 + max(0, rise) * smoothstep(.1, 1.1, travel);
+
+                // Stretch the glint along the fan, keeping a soft core even
+                // when the camera looks almost straight along its trajectory.
+                bool mist = input.motion.z < 0;
+                float size = abs(input.motion.w);
+                float2 r = mist ? float2(.09, .05) : float2(.0062, .004);
+                float2 offset = input.corner * r * size * (.7 + u);
+                p += UNITY_MATRIX_V[0].xyz * offset.x - UNITY_MATRIX_V[1].xyz * offset.y;
+                p += path * input.corner.y * size * (mist ? .045 : .0019 * drift);
+                o.positionCS = TransformWorldToHClip(p);
+                o.corner = input.corner;
+                float fade = smoothstep(.06, .23, u) * (1 - smoothstep(.4, 1, u));
+                fade *= smoothstep(1.2, 2.4, o.positionCS.w);
+                o.tint = half4(sky, (mist ? .034 : .285) * fade * size * tyre.w * _ShowerState.y);
+                return o;
+            }
+
             Varyings ShowerVertex(Attributes input)
             {
                 Varyings o;
                 float time = _ShowerState.x;
+                half3 sky = _PragueWeather == 2 ? half3(.28, .43, .66) :
+                            _PragueWeather == 1 ? half3(.64, .76, .87) : half3(.94, .83, .69);
+                if (input.motion.y == 0) return TyreSpray(input, time, sky);
                 float3 eye = GetCameraPositionWS();
                 float size = abs(input.motion.w);
                 float3 p = input.origin;
@@ -106,8 +156,6 @@ Shader "Prague Drive/Street Shower"
                 d *= min(1, .074 * _ScreenParams.y * centre.w * centre.w / max(length(axis), 1e-4));
                 o.positionCS = centre + input.corner.y * d;
                 o.positionCS.xy += input.corner.x * side * (2 * pixels * o.positionCS.w) / _ScreenParams.xy;
-                half3 sky = _PragueWeather == 2 ? half3(.28, .43, .66) :
-                            _PragueWeather == 1 ? half3(.64, .76, .87) : half3(.94, .83, .69);
                 o.tint = half4(sky, opacity);
                 return o;
             }

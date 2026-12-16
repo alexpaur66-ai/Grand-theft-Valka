@@ -1,5 +1,7 @@
 # DMR 5G terrain evidence (PRAH72, PRAH73) against the repo route
 
+The comparisons below use the original radar profile in `route-elevated.csv`. The [current driving surface](../Smichov/data/ELEVATION.md) uses the DMR 5G fit and rises 92.30 m.
+
 Evidence only. No geometry, scene or runtime edits. Archives and raw tiles stay outside Git. Source: a verification note compiled 2026-12-16 by a session with open internet access (task 17, issue #7). Sources, terms and the derivation were re-checked on 2026-12-16 from 03:09 UTC, and the CSV is now produced by `derive_profile.py` in this folder (see "Reproducing the CSV").
 
 ## Official sources and retrieval

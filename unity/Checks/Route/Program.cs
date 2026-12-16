@@ -72,6 +72,8 @@ sealed partial class RouteCheck
                 route.Drive(60, reverse, null, true, -12f / 61);
             }
         }
+        DriveToPin(district, wet, viaKroupova: false);
+        DriveToPin(district, wet, viaKroupova: true);
         if (wet) Console.WriteLine("PASS  Full shower, route both ways with analogue and keyboard inputs, turns and pavement");
         return 0;
     }
@@ -80,7 +82,7 @@ sealed partial class RouteCheck
     readonly DistrictGround district;
     readonly float wetness;
 
-    RouteCheck(DistrictGround district, bool reverse, bool wet)
+    RouteCheck(DistrictGround district, bool reverse, bool wet, FreeDriveMap detourMap = null)
     {
         this.district = district;
         wetness = wet ? 1 : 0;
@@ -99,6 +101,7 @@ sealed partial class RouteCheck
         }
         if (Length < 3100 || Abs(path[0].Height - path[^1].Height) < 80f)
             throw new Exception("Missing road or elevation data");
+        if (detourMap != null) TakeKroupova(detourMap);
         // Look ahead through the route for bends. Allow time to brake before a junction.
         for (int i = 1; i < path.Count - 1; ++i)
         {
@@ -308,6 +311,29 @@ sealed partial class RouteCheck
         return speed;
     }
 
+    // Pure pursuit aims a few metres ahead of the rear axle. The shorter
+    // sightline at walking pace negotiates both near-right-angle turns.
+    float Steer(Vector2 centre, Vector2 forward, float speed)
+    {
+        Vector2 right = new Vector2(forward.Y, -forward.X);
+        Vector2 rear = centre - DriveModel.Axle * forward;
+        float rearS = Locate(rear).s;
+        var target = Aim(rearS + 3.5f + .47f * speed) - rear;
+        float curvature = 2f * Vector2.Dot(target, right) / Max(.01f, target.LengthSquared());
+        float lockAngle = .637f / (1 + .0049f * speed * speed);
+        return Clamp(1.3f * Atan(2f * DriveModel.Axle * curvature) / lockAngle, -1, 1);
+    }
+
+    // Carry residual steering between 100 ms pulses of A or D.
+    static XboxDriveInput Keys(float steer, float speedError, ref float remainder, bool hold = false)
+    {
+        remainder += steer;
+        float turn = Clamp(Round(remainder), -1, 1);
+        remainder -= turn;
+        return default(XboxDriveInput).WithKeyboard(!hold && speedError > .1f, !hold && speedError < -.55f,
+                                                    turn < 0, turn > 0, hold);
+    }
+
     // Rows record the player pose first and the controls for its next 1/60 s.
     const string TraceHeader =
         "direction,frame,time,s,x,y,z,yaw,pitch,roll,speed,steer,gear,rpm,throttle,braking,slip,bump,impact,surface," +
@@ -339,7 +365,8 @@ sealed partial class RouteCheck
         float worst = 0, worstS = 0, maxHeightError = 0, highSpeed = 0, previous = 0;
         int n = 0;
         float maxBump = 0, clearance = float.PositiveInfinity;
-        float remainder = initialRemainder, steerKey = 0f, gasKey = 0f, brakeKey = 0f;
+        float remainder = initialRemainder;
+        XboxDriveInput keys = default;
         for (; n < 800 * hz; ++n)
         {
             var centre = new Vector2(car.X, car.Z);
@@ -358,40 +385,22 @@ sealed partial class RouteCheck
                 break;
             }
 
-            // Pure pursuit aims a few metres ahead of the rear axle. The shorter
-            // sightline at walking pace negotiates both near-right-angle turns.
             float speed = car.Speed;
-            float yaw = car.Yaw * PI / 180f;
-            Vector2 forward = new Vector2(Sin(yaw), Cos(yaw));
-            Vector2 right = new Vector2(forward.Y, -forward.X);
-            Vector2 rear = centre - DriveModel.Axle * forward;
-            float rearS = Locate(rear).s;
+            Vector2 forward = Forward(car.Yaw);
             clearance = Min(clearance, Clearance(centre, forward));
             if (clearance < .10f) throw new Exception($"Passing clearance {clearance:F3} m at station {s:F1}");
-            var target = Aim(rearS + 3.5f + .47f * speed) - rear;
-            float curvature = 2f * Vector2.Dot(target, right) / Max(.01f, target.LengthSquared());
-            float lockAngle = .637f / (1 + .0049f * speed * speed);
-            float steer = Clamp(1.3f * Atan(2f * DriveModel.Axle * curvature) / lockAngle, -1, 1);
+            float steer = Steer(centre, forward, speed);
             float desired = Target(s);
             float force = 2.5f * (desired - speed) + .32f + .054f * speed + .0011f * speed * speed;
             float traction = 5.79f * (1f - .66f * speed * speed / (24.5f * 24.5f));
             float gas = Clamp(force / traction, 0, 1), brake = Clamp(-force / 9.6f, 0, 1);
             bool handbrake = remaining < 1.8f;
-            // The extra keyboard run has two pedal states and three steering
-            // states, held for at least 100 ms. Carry residual steering between pulses.
             if (digital)
             {
-                if (n % 6 == 0)
-                {
-                    remainder += steer;
-                    steerKey = Clamp(Round(remainder), -1, 1);
-                    remainder -= steerKey;
-                    gasKey = desired - speed > .1f ? 1f : 0f;
-                    brakeKey = desired - speed < -.55f ? 1f : 0f;
-                }
-                gas = gasKey;
-                brake = brakeKey;
-                steer = steerKey;
+                if (n % 6 == 0) keys = Keys(steer, desired - speed, ref remainder);
+                gas = keys.Throttle;
+                brake = keys.Brake;
+                steer = keys.Steer;
             }
             if (trace != null) WritePose(trace, car, reverse, n, s, gas, brake, steer, handbrake);
             vehicles.Step(car, 1f / hz);
