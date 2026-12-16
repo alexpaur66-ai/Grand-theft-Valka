@@ -1,4 +1,4 @@
-// Painted glazing, shop interiors and lettering for the Anděl corner.
+// Painted glazing, shop back walls and lettering for the Anděl corner.
 // These are new drawings. No camera photographs or third-party marks.
 const size=2048
 function sheet(){
@@ -133,126 +133,177 @@ export function glass(){
   return c.canvas
 }
 
+// Neutral category lettering. Where OpenStreetMap names a tenant, only its
+// category is shown. No brand names, logos or claims of an exact shop match.
+// [lettering, fascia ink, accent, display type, back wall tone]
 export const shops=[
-  ['PEKÁRNA','#563522','#e4aa59','bread'],
-  ['KÁVA','#293d3d','#ab7751','coffee'],
-  ['NOVINY   •   TABÁK','#6d2529','#eac779','books'],
-  ['KVĚTINY','#3b4839','#c47a61','flowers'],
-  ['MÓDA','#452e2c','#ab8877','fashion'],
-  ['POTRAVINY','#28483e','#db9d5a','fruit'],
-  ['KNIHKUPECTVÍ','#173644','#b29170','books'],
-  ['OPTIKA','#344656','#7299a0','optics'],
-  ['BISTRO','#954e31','#d4a759','coffee'],
-  ['ATELIÉR','#4b4d43','#ab8563','fashion'],
-  ['CUKRÁRNA','#694549','#cc966e','bread'],
-  ['PAPÍRNICTVÍ','#3c4248','#987a60','books']
+  ['PEKÁRNA','#3b2a20','#e2b46a','bread','#c9a57a'],
+  ['TISK · NOVINY','#1f2c3a','#d9c27c','press','#a89a86'],
+  ['OPTIKA','#24303a','#9fc2c8','optics','#d7d6cf'],
+  ['POTRAVINY','#21392f','#d7a35a','fruit','#c4b79c'],
+  ['MÓDA','#2c2526','#cfa487','fashion','#bba596'],
+  ['DROGERIE','#203445','#e6eef0','bottles','#e1e3df'],
+  ['RESTAURACE','#3a2420','#d9a05a','dining','#a3684a'],
+  ['OBCHOD','#2a2f31','#c9b38a','generic','#b9ad98'],
+  ['PRODEJNA','#30292f','#c8a0a8','shoes','#c3b4aa'],
+  ['BANKA','#1d2b33','#b8c7cf','counter','#c9c6bd'],
+  ['OBCHOD','#332b22','#c69a62','homeware','#b49c80'],
+  ['PRODEJNA','#262d2a','#a9bea6','fashion','#a9b3a7']
 ]
 
-const product=['#926844','#716788','#cfc0ac','#a55b3d','#828e80','#bea550','#af634e','#476273']
-function interior(c,rnd,[title,deep,warm,type]){
+const product=['#926844','#716788','#cfc0ac','#a55b3d','#828e80','#bea550','#af634e','#476273','#d8d2c4','#5d7f8e']
+// A flat elevation of the back wall, about 118 px per metre. The geometry
+// supplies the real side walls, ceiling and floor; the left 20 px hold a
+// plain wall tone that those surfaces sample.
+function interior(c,rnd,[,deep,warm,type,wall]){
   const pick=q=>q[Math.floor(rnd()*q.length)]
   const stock=()=>pick(product)
-  rect(c,0,0,512,432,fade(c,0,0,0,432,'#292928',deep,warm,'#523826','#242223'))
-  // Receding ceiling beams, pendant lights and lit cases.
-  for(let j=0;j<14;j++){
-    const x=j*44
-    c.strokeStyle='#d5bc8e3a'
-    c.lineWidth=4
-    c.beginPath()
-    c.moveTo(x,0)
-    c.lineTo(x*.62+100,104)
-    c.stroke()
-  }
-  rect(c,0,94,512,7,'#231d18')
-  rect(c,0,100,512,4,'#ffdeb2')
-  rect(c,26,111,460,196,'#2c2521')
-  for(let j=0;j<5;j++)rect(c,27+j*113,111,8,198,'#6d4730')
-  for(let row=0;row<4;row++){
-    const y=160+row*46
-    rect(c,26,y,460,5,'#47342a')
-    rect(c,26,y-3,460,3,'#e7b776')
-    for(let x=38;x<460;x+=12){
-      const h=12+rnd()*22
-      if(type==='fashion')continue
-      if(type==='bread'||type==='fruit'){
-        const tone=type==='bread'?pick(['#c4762b','#ddaf5e','#f2ca8b']):pick(['#ac4643','#c76e22','#afae4b'])
-        oval(c,x+3,y-11,9,7,tone,-.3)
-        oval(c,x+2,y-14,4,2,'#ffe9b563',-.4)
-      }else if(type==='optics'){
-        if(x%24>12)continue
-        for(const z of [-4,5])oval(c,x+z,y-9,3.8,3,'#968e71')
-      }else{
-        rect(c,x,y-3-h,10,h,stock())
-        rect(c,x+2,y-8,6,1.8,'#eadfbf98')
-        rect(c,x,y-3-h,1,h,'#ebd1b3a0')
-      }
+  rect(c,0,0,512,432,fade(c,0,0,0,432,'#d8c39f',wall,wall,'#5e4f42'))
+  rect(c,0,0,20,432,wall)
+  const W=24
+  // Cove light along the top of the wall and a skirting at the floor.
+  rect(c,W,0,488,10,'#fff2d6')
+  rect(c,W,10,488,8,'#00000030')
+  rect(c,W,418,488,14,'#2c2520')
+  const shelves=(x0,x1,rows,top,gap,draw)=>{
+    rect(c,x0-4,top-8,x1-x0+8,rows*gap+12,'#00000022')
+    for(let r=0;r<rows;r++){
+      const y=top+r*gap
+      for(let x=x0+4;x<x1-10;)x+=draw(x,y+gap-8)
+      rect(c,x0,y+gap-8,x1-x0,6,'#efe6d6')
+      rect(c,x0,y+gap-2,x1-x0,3,'#00000055')
     }
   }
-  if(type==='fashion'){
-    rect(c,26,112,460,8,'#dca36d')
-    for(let i=0;i<15;i++){
-      const x=64+i*27
-      oval(c,x,197,25,66,stock())
-      rect(c,x-12,123,20,7,'#efd2ad')
-      rect(c,x+6,172,3,68,'#edc0b078')
+  const counter=(x0,x1,tone)=>{
+    rect(c,x0,318,x1-x0,100,tone)
+    rect(c,x0,312,x1-x0,8,'#ece3d0')
+    rect(c,x0,330,x1-x0,3,'#ffffff33')
+  }
+  if(type==='bread'){
+    shelves(W+16,330,3,58,64,(x,y)=>{
+      rect(c,x,y-28,46,28,'#8a5a32')
+      for(let k=0;k<3;k++)oval(c,x+10+k*13,y-30,10,8,pick(['#c4762b','#ddaf5e','#b66a2a']),-.3)
+      return 54
+    })
+    rect(c,360,62,120,86,'#26302c')
+    for(let i=0;i<5;i++)rect(c,372,78+i*13,50+40*rnd(),3,'#eadfc6')
+    counter(W+10,500,'#7a5236')
+    rect(c,W+30,250,300,62,'#f6efe0a0')
+    for(let i=0;i<9;i++)oval(c,W+52+i*32,292,12,9,pick(['#e3b36d','#d68e4a','#f1d9a6','#a6603a']))
+  }else if(type==='press'){
+    for(let r=0;r<4;r++)for(let x=W+14;x<492;x+=38){
+      rect(c,x,40+r*66,32,46,stock())
+      rect(c,x+4,46+r*66,24,6,'#ffffffa0')
+      rect(c,x,86+r*66,32,4,'#e7dccb')
     }
-    for(const x of [144,360]){
-      oval(c,x,173,20,27,'#f4dbc3')
-      rect(c,x-18,274,12,105,'#ecdaba')
-      rect(c,x+5,276,12,105,'#ecdaba')
-      oval(c,x,247,40,65,x===144?'#497080':'#c6a37c')
-      rect(c,x-31,254,62,7,'#5b402c')
-    }
-  }else{
-    rect(c,38,280,433,93,fade(c,0,280,0,93,'#c38d53','#573427','#3e2720'))
-    for(let j=0;j<24;j++)rect(c,38+j*18,282,3,89,'#271a1878')
-    rect(c,27,269,455,9,'#462e24')
-    rect(c,27,266,455,4,'#ffd392')
-    if(type==='flowers'){
-      for(let j=0;j<75;j++){
-        const x=42+rnd()*421,y=184+rnd()*75
-        rect(c,x,y,3,268-y,'#506c3d')
-        oval(c,x,y,15,12,pick(['#e58673','#b34639','#eab580','#b19159','#588753']))
+    counter(300,500,'#3b4148')
+  }else if(type==='optics'){
+    rect(c,W+16,40,460,260,'#f3f1ea')
+    for(let r=0;r<6;r++){
+      rect(c,W+16,70+r*40,460,3,'#c8c4b8')
+      for(let x=W+34;x<470;x+=44){
+        c.strokeStyle=pick(['#2c2c2c','#7b4a2a','#3d5a73','#9a8a6a'])
+        c.lineWidth=3
+        c.beginPath();c.ellipse(x,62+r*40,8,6,0,0,7);c.ellipse(x+19,62+r*40,8,6,0,0,7);c.stroke()
       }
-    }else if(type==='bread'||type==='fruit'){
-      for(let j=0;j<5;j++){
-        const x=79+j*88
-        for(let i=0;i<7;i++)oval(c,x-29+j+rnd()*60,240+rnd()*14,8,27,stock(),rnd())
-        rect(c,x-40,246,80,23,'#965831')
-        rect(c,x-40,249,80,3,'#db9247')
+    }
+    rect(c,200,314,120,104,'#cfd8da')
+    counter(340,500,'#e8e4dc')
+  }else if(type==='fruit'){
+    shelves(W+10,500,4,36,58,(x,y)=>{
+      const w=10+rnd()*10,h=14+rnd()*26
+      rect(c,x,y-h,w,h,stock())
+      rect(c,x+2,y-h+4,w-4,3,'#ffffff70')
+      return w+3
+    })
+    for(let i=0;i<6;i++){
+      const x=W+20+i*78
+      rect(c,x,318,68,96,'#8a6236')
+      for(let k=0;k<10;k++)oval(c,x+8+rnd()*52,326+rnd()*20,8,7,pick(['#be4837','#e29b49','#a9a342','#e7c84a']))
+    }
+  }else if(type==='fashion'||type==='shoes'){
+    if(type==='fashion'){
+      rect(c,W+20,78,460,6,'#c9a36b')
+      for(let i=0;i<17;i++){
+        const x=W+36+i*27
+        rect(c,x-1,84,2,10,'#c9a36b')
+        rect(c,x-12,94,24,120+rnd()*40,stock())
+      }
+      for(const x of [130,380]){
+        oval(c,x,250,16,20,'#efe2cf')
+        rect(c,x-28,272,56,100,stock())
+        rect(c,x-4,372,8,44,'#5b4a3a')
       }
     }else{
-      rect(c,316,208,93,58,'#292d2e')
-      rect(c,321,214,77,18,'#848284')
-      rect(c,77,194,88,68,'#ceb080')
-      rect(c,80,195,82,63,'#2d3431')
-      for(let i=0;i<6;i++)rect(c,87,206+i*8,22+47*rnd(),2,'#f8eaca')
+      shelves(W+16,496,5,30,62,(x,y)=>{
+        const tone=stock()
+        rect(c,x,y-14,22,14,tone);rect(c,x+24,y-14,22,14,tone)
+        rect(c,x+14,y-22,8,8,tone);rect(c,x+38,y-22,8,8,tone)
+        return 62
+      })
+      rect(c,180,330,160,88,'#5c4c44')
+    }
+  }else if(type==='bottles'){
+    shelves(W+10,500,5,30,62,(x,y)=>{
+      const w=8+rnd()*8,h=16+rnd()*30
+      const tone=pick(['#f4f4f0','#8cc6d9','#e8a3b8','#7aa36b','#f0d06a','#5d7bb0'])
+      rect(c,x,y-h,w,h,tone)
+      rect(c,x+w/2-2,y-h-5,4,5,'#e9e9e9')
+      return w+4
+    })
+  }else if(type==='dining'){
+    rect(c,W+20,40,220,140,'#7b3d2b')
+    c.strokeStyle='#e2b46a';c.lineWidth=4
+    c.beginPath();c.moveTo(W+40,160);c.bezierCurveTo(W+90,40,W+160,200,W+220,60);c.stroke()
+    rect(c,280,60,200,120,'#2a2422')
+    for(let i=0;i<6;i++)oval(c,300+i*32,120,9,22,pick(['#3b6d4a','#7a2f2f','#d9c47a']))
+    for(const x of [70,210,350]){
+      rect(c,x,330,90,8,'#d9c7a8')
+      rect(c,x+40,338,10,70,'#3a2a22')
+      rect(c,x-16,320,12,96,'#5a3a2a');rect(c,x+94,320,12,96,'#5a3a2a')
+    }
+  }else if(type==='counter'){
+    rect(c,W+30,50,180,200,'#3f5866')
+    rect(c,W+50,70,140,6,'#b8c7cf')
+    rect(c,260,50,220,200,'#d8d4ca')
+    for(let i=0;i<4;i++)rect(c,280,80+i*40,170,14,'#b9b4a8')
+    counter(W+20,500,'#5d6b72')
+    for(const x of [140,300,440])rect(c,x,300,60,12,'#c9d4d8')
+  }else{
+    // Plinths and lit niches with ceramics or homeware.
+    for(let i=0;i<4;i++){
+      const x=W+26+i*118
+      rect(c,x,46,92,150,'#00000026')
+      rect(c,x+4,50,84,142,type==='homeware'?'#e4d4bc':'#d9d4c8')
+      for(let k=0;k<3;k++){
+        const h=24+rnd()*40
+        rect(c,x+12+k*26,186-h,18,h,stock())
+        oval(c,x+21+k*26,186-h,9,4,'#ffffff40')
+      }
+      rect(c,x+6,300,80,118,'#4b4440')
+      rect(c,x+6,296,80,6,'#ece3d0')
+      oval(c,x+46,282,22,14,stock())
     }
   }
-  for(let j=0;j<3;j++){
-    const x=97+j*154
-    rect(c,x-1,0,3,74,'#242325')
-    oval(c,x,75,27,18,'#26201f')
-    c.shadowBlur=27
-    c.shadowColor='#ffc466'
-    oval(c,x,83,24,8,'#ffedbd')
-    c.shadowBlur=0
-  }
-  rect(c,0,0,512,432,fade(c,0,0,0,432,'#2d383e82','#28394332','#17333821','#261f2058'))
-  rect(c,0,0,512,432,fade(c,0,0,512,0,'#162024bc','#fff2c809','#25394100','#eee5d309','#162024bc'))
+  // Soft fall-off from the cove light and a dim floor shadow.
+  rect(c,W,0,488,432,fade(c,0,0,0,432,'#fff4d820','#00000000','#00000000','#1b141030'))
 }
 
-export const shopUV=index=>{
+// Measured lettering widths in pixels per 128 px row, for sign proportions.
+export const labelWidth=[]
+export const shopUV=(index,part=0)=>{
+  // part 0 is the back wall, part 1 the plain wall tone for the box.
   const x=index%4*512,y=Math.floor(index/4)*432
-  return [(x+3)/size,1-(y+429)/size,(x+509)/size,1-(y+3)/size]
+  return part?[(x+5)/size,1-(y+300)/size,(x+15)/size,1-(y+40)/size]
+    :[(x+26)/size,1-(y+429)/size,(x+509)/size,1-(y+3)/size]
 }
 export const labelUV=index=>{
   const x=index%4*512,y=1296+Math.floor(index/4)*128
-  return [(x+4)/size,1-(y+124)/size,(x+508)/size,1-(y+4)/size]
+  return [(x+2)/size,1-(y+124)/size,(x+2+labelWidth[index])/size,1-(y+4)/size]
 }
 export const titleUV=[5/size,211/size,1020/size,358/size]
 export const metroUV=[1029/size,211/size,2043/size,358/size]
-export const plaqueUV=i=>[(i*384+4)/size,9/size,(i*384+380)/size,192/size]
+export const plaqueUV=i=>[(i*256+4)/size,9/size,(i*256+252)/size,192/size]
 export const lineUV=[1745/size,10/size,2039/size,193/size]
 export const metroLetterUV=[1540/size,8/size,1730/size,196/size]
 
@@ -269,13 +320,23 @@ export function stores(){
     c.clip()
     interior(c,rnd,item)
     c.restore()
+    // Cut letters on a plain fascia. The sign geometry uses the measured
+    // width so letters keep their drawn proportions on every bay.
     c.save()
     c.translate(x,1296+y*128)
     const [title,ink,warm]=item
     rect(c,0,0,512,128,ink)
-    rect(c,13,14,486,100,warm)
-    rect(c,15,16,482,96,ink)
-    caption(c,256,66,title,437,(i%3===0?'bold 68px "DejaVu Serif"':'bold 59px "DejaVu Sans"'),'#fff2dc')
+    c.font='bold 66px "DejaVu Sans"'
+    const tw=Math.min(456,Math.ceil(c.measureText(title).width))
+    labelWidth[i]=tw+44
+    rect(c,2,10,tw+44,4,warm)
+    rect(c,2,114,tw+44,4,warm)
+    c.textAlign='left'
+    c.textBaseline='middle'
+    c.fillStyle='#00000066'
+    c.fillText(title,26,69,456)
+    c.fillStyle='#fff4df'
+    c.fillText(title,24,66,456)
     c.restore()
   })
   rect(c,0,1680,1024,160,'#152c32')
@@ -287,14 +348,15 @@ export function stores(){
   caption(c,1110,1769,'B',138,'bold 134px "DejaVu Sans"','#171920')
   caption(c,1489,1767,'Anděl',504,'bold 117px "DejaVu Sans"','#f5f2e6')
   caption(c,1904,1764,'E6',124,'bold 89px "DejaVu Sans"','#f5f2e6')
-  for(const i of [0,1,2,3]){
-    const x=i*384
+  // Conscription (red) and orientation (blue) numbers: 344/1, 344/25, 344/27.
+  ;['344','1','344','25','344','27'].forEach((n,i)=>{
+    const x=i*256
     const tone=i%2===0?'#971f24':'#174574'
-    rect(c,x,1844,384,204,tone)
-    rect(c,x+17,1864,350,164,'#ffefdf')
-    rect(c,x+23,1870,338,152,tone)
-    caption(c,x+192,1953,['344','1','344','25'][i],322,'bold 139px "DejaVu Sans"','#ffefdf')
-  }
+    rect(c,x,1844,256,204,tone)
+    rect(c,x+12,1864,232,164,'#ffefdf')
+    rect(c,x+18,1870,220,152,tone)
+    caption(c,x+128,1953,n,206,'bold 120px "DejaVu Sans"','#ffefdf')
+  })
   rect(c,1536,1844,200,204,'#161c20')
   caption(c,1636,1955,'M',162,'bold 154px "DejaVu Sans"','#ffcf33')
   rect(c,1736,1844,312,204,'#ecdcb8')
