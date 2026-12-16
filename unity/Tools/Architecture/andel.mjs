@@ -266,23 +266,36 @@ function doorPair(g,u0,u1){
   g.front(plate,0x1d2224,u0,u1,.021,.022,.35)
 }
 
-function shopfront(f,id,bay,uA,uB,D,sides){
+// A short facet has a shallower room to keep its inner edge from folding.
+const roomDepth=bay=>bay.door==='none'&&bay.to-bay.from<3?1.3:2.6
+function sideNormal(f,sign,slope){
+  return f.t.map((t,i)=>sign*(t+slope*f.n[i])/Math.hypot(1,slope))
+}
+
+function shopfront(f,bay,uA,uB,D,left,right){
   const index=bay.shop
   const g=inset(f,D)
   const width=uB-uA
-  const narrow=width<2.6&&bay.door==='none'
-  const Di=narrow?1.3:2.6
-  // Interior box: back wall elevation, ceiling with light strips, floor and
-  // plain side walls. Each 4.1 m of back wall repeats the drawn elevation.
-  const parts=Math.max(1,Math.round(width/4.1))
-  for(let k=0;k<parts;k++){
-    const a=uA+width*k/parts,b=uA+width*(k+1)/parts
-    g.front(shop,0xfffaf2,a,b,.03,H-.05,-Di,shopUV(index))
+  const Di=roomDepth(bay)
+  // Follow the same bisector as the glass at the back of the room.
+  // Partition different tenants, steps in room depth and the corner post.
+  function side(u,join,sign){
+    const slope=join?.slope??0
+    if(!join||join.partition){
+      const p=(d,y)=>g.p(u+slope*d,y,-d)
+      const normal=sideNormal(g,sign,slope)
+      wallPatch(g,shop,0xb8ae9f,[p(Di,.03),p(0,.03),p(0,H-.05),p(Di,H-.05)],normal,index)
+    }
+    return u+slope*Di
   }
-  wallPatch(g,shop,0x6f675d,[g.p(uA,H-.05,0),g.p(uB,H-.05,0),g.p(uB,H-.05,-Di),g.p(uA,H-.05,-Di)],down,index)
-  wallPatch(g,shop,0x857868,[g.p(uA,.03,-Di),g.p(uB,.03,-Di),g.p(uB,.03,0),g.p(uA,.03,0)],up,index)
-  if(sides[0])wallPatch(g,shop,0xb8ae9f,[g.p(uA,.03,-Di),g.p(uA,.03,0),g.p(uA,H,0),g.p(uA,H,-Di)],g.t,index)
-  if(sides[1])wallPatch(g,shop,0xb8ae9f,[g.p(uB,.03,0),g.p(uB,.03,-Di),g.p(uB,H,-Di),g.p(uB,H,0)],scale(g.t,-1),index)
+  const a=side(uA,left,1),b=side(uB,right,-1)
+  if(b<=a)throw Error('Anděl shop back wall folds at a corner')
+  const parts=Math.max(1,Math.round((b-a)/4.1))
+  for(let k=0;k<parts;k++){
+    g.front(shop,0xfffaf2,a+(b-a)*k/parts,a+(b-a)*(k+1)/parts,.03,H-.05,-Di,shopUV(index))
+  }
+  wallPatch(g,shop,0x6f675d,[g.p(uA,H-.05,0),g.p(uB,H-.05,0),g.p(b,H-.05,-Di),g.p(a,H-.05,-Di)],down,index)
+  wallPatch(g,shop,0x857868,[g.p(a,.03,-Di),g.p(b,.03,-Di),g.p(uB,.03,0),g.p(uA,.03,0)],up,index)
   for(let x=uA+.9;x<uB-.5;x+=1.8)g.cap(light,0xffe7b8,x-.5,x+.5,H-.06,-Di*.62,-Di*.55,down)
   // Door position.
   let d0=null,d1=null
@@ -392,21 +405,20 @@ function frontageRow(f,id,frames){
     const after=j<bays.length-1?depthOf(bays[j+1]):ends[1]
     // Mitre a recess that turns the corner with its neighbour.
     let oA=f.p(uA,0,0),oB=f.p(uB,0,0)
-    let sA=uA,sB=uB
-    const joinA=j===0&&D>0&&Math.abs(ends[0]-D)<1e-6
-    const joinB=j===bays.length-1&&D>0&&Math.abs(ends[1]-D)<1e-6
-    if(joinA){
-      const m=mitres[id]
-      sA=uA-(m[0]*f.t[0]+m[1]*f.t[2])*D
+    function join(vertex,other){
+      if(bay.kind!=='shop'||other?.kind!=='shop')return null
+      const m=mitres[vertex]
+      const partition=bay.shop!==other.shop||roomDepth(bay)!==roomDepth(other)||
+        bayPlan.columns.vertices.includes(vertex)
+      return {slope:-(m[0]*f.t[0]+m[1]*f.t[2]),partition}
     }
-    if(joinB){
-      const m=mitres[(id+1)%frames.length]
-      sB=uB-(m[0]*f.t[0]+m[1]*f.t[2])*D
-    }
+    const joinA=j===0?join(id,prev?.at(-1)):null
+    const joinB=j===bays.length-1?join((id+1)%frames.length,next?.[0]):null
+    const sA=uA+(joinA?.slope??0)*D,sB=uB+(joinB?.slope??0)*D
     if(D<.5)plinth(uA,uB)
     if(bay.kind==='shop'){
       if(D>0)recessShell(f,sA,sB,D,[oA[0],oA[2]],[oB[0],oB[2]],undefined,undefined,bay.shop)
-      shopfront(f,id,bay,sA,sB,D,[!joinA,!joinB])
+      shopfront(f,bay,sA,sB,D,joinA,joinB)
     }else if(bay.kind==='service'){
       if(D>0)recessShell(f,uA,uB,D,[oA[0],oA[2]],[oB[0],oB[2]])
       service(f,uA,uB,D)
@@ -419,9 +431,16 @@ function frontageRow(f,id,frames){
       if(id===32)title(f,(uA+uB)/2,7.08)
     }else if(bay.kind==='pier')pier(f,uA,uB)
     else if(bay.kind==='metro')metro(f)
-    // Returns where a deeper bay meets a shallower one inside the row.
-    if(!joinA&&D>before)f.end(plate,0x6f7374,uA,.02,H,-D,-before)
-    if(!joinB&&D>after)f.end(plate,0x6f7374,uB,.02,H,-D,-after,scale(f.t,-1))
+    // Returns between recesses, including the angled join at edges 25–26.
+    function reveal(u,join,d,sign){
+      if(D<=d)return
+      const slope=join?.slope??0
+      const p=(v,y)=>f.p(u+slope*v,y,-v)
+      const normal=sideNormal(f,sign,slope)
+      face(plate,normal,p(D,.02),p(d,.02),p(d,H),p(D,H),0x6f7374)
+    }
+    reveal(uA,joinA,before,1)
+    reveal(uB,joinB,after,-1)
   })
   const spec=bayPlan.columns.edges[id]
   if(spec)for(const u of spec){

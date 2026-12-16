@@ -29,7 +29,14 @@ class DomovyLayer(unittest.TestCase):
         cls.body = sh.Polygon([f.a for f in cls.layer.body])
         cls.upper = sh.Polygon([f.a for f in cls.layer.upper])
         cls.facade = [b for b in cls.batches if b['texture'] in ('Smichov/FacadeLime', 'Smichov/FacadeBays')]
-        cls.flat = [b for b in cls.batches if b not in cls.facade]
+        # Portal and lowered bollard caps share the untextured metal batch.
+        metal, = [b for b in cls.batches if not b['texture']]
+        n = cls.layer.portal_vertices
+        indices = metal['indices'].reshape(-1, 3)
+        cls.portal = dict(metal, positions=metal['positions'][:n], indices=indices[indices.max(1) < n])
+        cls.facade.append(cls.portal)
+        cls.flat = [b for b in cls.batches if b['texture'].endswith('Setts')]
+        cls.flat.append(dict(metal, positions=metal['positions'][n:]))
 
     def test_committed_pack_is_current_and_deterministic(self):
         again, _ = domovy.generate()
@@ -60,6 +67,98 @@ class DomovyLayer(unittest.TestCase):
         for batch in self.batches:
             self.assertLess(len(batch['positions']), 65535, batch['name'])
         print(f'\n{len(self.batches)} batches, {count:,} triangles')
+
+    def wall_quads(self, face, texture):
+        """Local [u, height, depth] bounds of rectangular façade quads."""
+        p = np.concatenate([b['positions'] for b in self.facade
+                            if b['texture'].endswith(texture)]).astype(float)
+        u, d = face.local(p[:, 0], p[:, 2])
+        q = np.round(np.stack((u, p[:, 1], d), axis=1).reshape(-1, 4, 3), 3)
+        lo, hi = q.min(axis=1), q.max(axis=1)
+        on = (lo[:, 0] >= 0) & (hi[:, 0] <= round(face.length, 3)) & (lo[:, 2] >= 0)
+        return np.hstack((lo, hi))[on & (hi[:, 2] <= 1.35)]
+
+    def test_sills_follow_storeys_not_street_grade(self):
+        for i in self.layer.ends:
+            face = self.layer.body[i]
+            panes = self.wall_quads(face, 'Bays')
+            plaster = self.wall_quads(face, 'Lime')
+            courses = plaster[(plaster[:, 3]-plaster[:, 0] > face.length-1)
+                              & (plaster[:, 2] == plaster[:, 5])]
+            self.assertEqual(len(courses), 6, i)
+            self.assertEqual(sorted(courses[:, 4]), sorted(set(panes[:, 1])), i)
+        # The Radlická door starts below all the ground-floor office windows.
+        front = self.wall_quads(self.layer.body[17], 'Bays')
+        first = front[front[:, 1] < 9]
+        self.assertEqual(len(first), 28)
+        self.assertEqual(len(set(first[:, 1])), 1)
+        self.assertTrue((first[:, 1] > 7.8).all())
+
+    def test_mapped_door_clears_infill(self):
+        face, u = self.layer.entrance()
+        panes = self.wall_quads(face, 'Bays')
+        door, = panes[panes[:, 1] < 7]
+        self.assertAlmostEqual((door[0]+door[3])/2, u, places=3)
+        for a, low, _, b, high, depth in self.wall_quads(face, 'Lime'):
+            if a < door[3] and b > door[0] and low < door[4] and high > door[1]:
+                self.assertLess(depth, door[2], (a, low, b, high, depth))
+
+    def test_north_portal_and_path(self):
+        face, u = self.layer.entrance()
+        ground, _ = self.layer.foot(face, u)
+        p = self.portal['positions'].astype(float)
+        along, depth = face.local(p[:, 0], p[:, 2])
+        x, y = along-u, p[:, 1]-ground
+        self.assertLessEqual(abs(x).max(), 2.011)
+        self.assertTrue(((depth <= domovy.HUG+.001) | (y > 3.2)).all())
+        # The two handles meet at the central stiles; one accessible call
+        # button is on the right, outside the opening.
+        hardware = np.flatnonzero((depth > .159) & (y < 2.5))
+        for offset in (-.135, .135, 1.16):
+            selected = hardware[abs(x[hardware]-offset) < .04]
+            self.assertTrue(len(selected))
+            self.assertTrue(((y[selected] > .8) & (y[selected] < 1.5)).all())
+
+        # Entry path follows a slight diagonal. Check the last two metres
+        # against the real ground triangles and finished canopy.
+        path, = [w for w in domovy.feature('courtyard path') if w['id'] == 377460101]
+        line = sh.LineString(path['xz'])
+        samples = sh.line_interpolate_point(line, -np.linspace(.2, 2., 19))
+        px, pz = sh.get_x(samples), sh.get_y(samples)
+        track, _ = face.local(px, pz)
+        self.assertLess(abs(track-u).max(), .25)
+        levels, kind = self.layer.ground.height(px, pz)
+        self.assertTrue((kind == 2).all())
+        self.assertGreater(p[depth > domovy.HUG+.001, 1].min()-levels.max(), 3.)
+
+    def test_raised_lettering(self):
+        face, u = self.layer.entrance()
+        t = triangles(self.portal)
+        along, depth = face.local(t[:, :, 0], t[:, :, 2])
+        ink = np.all(abs(depth-1.344) < .0001, axis=1)
+        self.assertTrue(ink.any())
+        # Twelve capitals, the caron and the acute each form separate islands.
+        glyphs = sh.union_all(sh.polygons(np.round(
+            np.stack([along[ink]-u, t[ink, :, 1]], axis=2), 5)))
+        self.assertEqual(len(sh.get_parts(glyphs)), 14)
+        self.assertGreater(glyphs.bounds[2]-glyphs.bounds[0], 3.7)
+        normals = np.cross(t[ink, 1]-t[ink, 0], t[ink, 2]-t[ink, 0])
+        self.assertTrue((normals[:, [0, 2]] @ face.n > 0).all())
+
+    def test_no_overlapping_trim(self):
+        # In particular the sill top and its reveal, and the lintel and its posts.
+        for i in (10, 14, 16, 17):
+            plaster = self.wall_quads(self.layer.body[i], 'Lime')
+            for axis in (1, 2):
+                flat = plaster[plaster[:, axis] == plaster[:, axis+3]]
+                for plane in np.unique(flat[:, axis]):
+                    q = flat[flat[:, axis] == plane]
+                    if len(q) < 2:
+                        continue
+                    x = 3-axis
+                    rects = sh.box(q[:, 0], q[:, x], q[:, 3], q[:, x+3])
+                    self.assertAlmostEqual(sh.area(rects).sum(), sh.union_all(rects).area,
+                                           places=5, msg=(i, axis, plane))
 
     def test_sources_match_the_mapped_shell(self):
         data = domovy.sources()

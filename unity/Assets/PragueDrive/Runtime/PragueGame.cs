@@ -231,6 +231,7 @@ namespace PragueDrive
                             break;
                         case 4:
                             art.Load("Smichov/Houses", transform);
+                            art.Load("Smichov/Domovy", transform);
                             Status = "Extending the skyline";
                             break;
                         case 5:

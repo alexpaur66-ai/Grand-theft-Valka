@@ -74,7 +74,7 @@ Recess is the set-back of the glass behind the footprint.
 | 21 | Nádražní | 17.4–19.6 | door, house numbers 344/25 | — | 1.6 | OSM address node 296842873 (Nádražní 344/25) at U 16.7 | estimate |
 | 21 | Nádražní | 19.6–33.6 | shop | DROGERIE | 1.6 | OSM chemist node 338836219 (checked 2026-09-29) at U 27.6; c5 | estimate |
 | 21 | Nádražní | 33.6–36.71 | pier | — | 0 | c5 | estimate |
-| 21 | Nádražní | columns at U 2.5, 8.9, 15.3, 21.7, 28.1, 34.5 | column | — | — | c5 (count and pitch read from the photograph) | estimate |
+| 21 | Nádražní | columns at U 2.5, 8.9, 15.3, 21.7, 28.1 | column | — | — | c5 (estimated pitch, omit the post inside the solid pier) | estimate |
 | 20 | Nádražní return | 0–5.65 | pier | — | 0 | footprint | estimate |
 | 19 | Nádražní | 0–0.6, 0.6–11.53 | pier, shop with yellow band | RESTAURACE | 0.35 | OSM restaurant node 995953390 on level 1; c4 band | estimate |
 | 18 | Nádražní | 0–1.93 | pier | — | 0 | footprint | estimate |

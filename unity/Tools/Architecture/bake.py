@@ -47,11 +47,16 @@ def compare(page, pack):
         write_geometry(page, target)
         same = target.read_bytes() == (ART / (pack + '.bytes')).read_bytes()
     print(f'{pack}.bytes rebuild matches: {same}', flush=True)
+    mismatches = [] if same else [pack + '.bytes']
     for name in page.evaluate('street.inventory()')['maps']:
         data = base64.b64decode(page.evaluate('n=>street.mapData(n)', name).split(',', 1)[1])
-        print(f'{name}.jpg rebuild matches: {data == (ART / (name + ".jpg")).read_bytes()}', flush=True)
-    if not same:
-        raise SystemExit(f'{pack}.bytes differs from a fresh build')
+        matches = data == (ART / (name + '.jpg')).read_bytes()
+        print(f'{name}.jpg rebuild matches: {matches}', flush=True)
+        if not matches:
+            mismatches.append(name + '.jpg')
+    if mismatches:
+        raise SystemExit('Fresh build differs for ' + ', '.join(mismatches) +
+                         '. Check the Chromium version and installed fonts.')
 
 
 def bake(page, pack):

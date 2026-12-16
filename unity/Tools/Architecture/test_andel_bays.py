@@ -12,7 +12,8 @@ import unittest
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
 RES = HERE.parents[1] / 'Assets/PragueDrive/Resources'
@@ -43,16 +44,18 @@ def depth(bay):
     return bay.get('depth', KINDS[bay['kind']])
 
 
-def ground():
+def ground(kinds=None):
     with gzip.open(RES / 'Smichov/Ground.bytes', 'rb') as stream:
         magic, count, _ = struct.unpack('<4sII', stream.read(12))
         assert magic == b'PG01'
         parts = []
         for _ in range(count):
-            _, size = struct.unpack('<BI', stream.read(5))
+            kind, size = struct.unpack('<BI', stream.read(5))
             xyz = np.frombuffer(stream.read(36 * size), '<f4').reshape(size, 3, 3).astype(float)
+            if kinds is not None and kind not in kinds:
+                continue
             keep = ((xyz[:, :, 0].max(1) > -45) & (xyz[:, :, 0].min(1) < 60)
-                    & (xyz[:, :, 2].max(1) > -195) & (xyz[:, :, 2].min(1) < 0))
+                    & (xyz[:, :, 2].max(1) > -195) & (xyz[:, :, 2].min(1) < 10))
             parts.append(xyz[keep])
     return np.concatenate(parts)
 
@@ -70,6 +73,19 @@ def sample(tris, x, z):
 
 
 class BayPlan(unittest.TestCase):
+    def test_paired_cameras_follow_the_correct_surface(self):
+        source = (HERE / 'preview.mjs').read_text(encoding='utf-8')
+        for suffix, kinds, eye in [('curb', (2,), 1.60), ('gt', (0, 1), 1.085)]:
+            tris = ground(kinds)
+            for name in ('corner', 'plzenska', 'nadrazni', 'e6'):
+                key = name + '-' + suffix
+                view = re.search(rf"'{key}':\[(\[[^\]]+\])", source)
+                self.assertIsNotNone(view, key)
+                x, y, z = json.loads(view[1])
+                floor = sample(tris, x, -z)
+                self.assertIsNotNone(floor, key)
+                self.assertAlmostEqual(y - floor, eye, delta=.002, msg=key)
+
     def test_bays_cover_each_edge(self):
         for key, edge in PLAN['edges'].items():
             _, w, _, _ = frame(int(key))
@@ -108,7 +124,7 @@ class BayPlan(unittest.TestCase):
                     continue
                 d = depth(bay)
                 width = bay['to'] - bay['from']
-                room = 1.3 if width < 2.6 and bay.get('door') == 'none' else 2.6
+                room = 1.3 if width < 3 and bay.get('door') == 'none' else 2.6
                 for u in (bay['from'] + .05, bay['to'] - .05):
                     for v in (-d, -d - room):
                         p = Point(at(i, u, v))
@@ -129,6 +145,44 @@ class BayPlan(unittest.TestCase):
         for c in centres:
             circle = Point(c).buffer(r, quad_segs=8)
             self.assertTrue(FOOT.buffer(-.015).contains(circle), f'column at {c} reaches the pavement')
+
+    def test_nadrazni_columns_clear_doors_and_piers(self):
+        spec = PLAN['columns']
+        r = spec['radius'] + .03  # wider foot
+        for bay in PLAN['edges']['21']['bays']:
+            a, b = bay['from'], bay['to']
+            if bay['kind'] == 'shop':
+                width = min(2.1, max(1.8, (b-a)*.32))
+                a = {'a': a+.25, 'b': b-.25-width, 'mid': (a+b-width)/2}[bay['door']]
+                b = a + width
+            elif bay['kind'] not in ('door', 'pier'):
+                continue
+            for u in spec['edges']['21']:
+                self.assertTrue(u+r < a or u-r > b, f'column at {u} overlaps {a}–{b}')
+
+    def test_baked_corner_rooms(self):
+        # The PD01 retail batch emits independent quads in face() order.
+        with gzip.open(RES / 'Architecture/Andel.bytes', 'rb') as stream:
+            magic, length = struct.unpack('<4sI', stream.read(8))
+            self.assertEqual(magic, b'PD01')
+            for batch in json.loads(stream.read(length))['batches']:
+                n = batch['nv']
+                if batch['name'].startswith('Retail displays'):
+                    faces = np.frombuffer(stream.read(12*n), '<f4').reshape(-1, 4, 3)
+                    break
+                stride = 24 + 8*batch['hasUV'] + 4*batch['hasColor']
+                stream.seek(stride*n + 4*batch['ni'], 1)
+            else:
+                self.fail('Missing retail mesh')
+        floors = [Polygon(q[:, (0, 2)]) for q in faces if q[:, 1].max() < 1]
+        self.assertAlmostEqual(sum(f.area for f in floors), unary_union(floors).area, places=4)
+        # Eye-height rays that used to pass through gaps behind both corners.
+        walls = unary_union([LineString(q[:2, (0, 2)]) for q in faces
+                             if q[:, 1].min() < 1.84 < q[:, 1].max()])
+        for x, z, angle, reach in [(-10, -14, -40, 8), (4, -22, 147, 7), (-34, -16, -92, 9)]:
+            theta = math.radians(angle)
+            ray = LineString([(x, z), (x+reach*math.cos(theta), z+reach*math.sin(theta))])
+            self.assertTrue(walls.intersects(ray), (x, z, angle))
 
     def test_base_meets_ground(self):
         # Mirror vertex() in andel.mjs: 17 cm lift plus the plaza apron.

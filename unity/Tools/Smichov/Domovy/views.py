@@ -25,7 +25,7 @@ import domovy  # noqa: E402
 
 RESOURCES = RES.parent
 OUT = HERE / 'views'
-PACKS = ('Houses', 'Street', 'Foliage', 'Fixtures', 'Gardens', 'Details', 'Bank', 'Tactile')
+PACKS = ('Houses', 'Street', 'Foliage', 'Fixtures', 'Gardens', 'Details', 'Bank', 'Tactile', 'Terminal')
 
 _tex = {}
 
@@ -212,7 +212,7 @@ def main():
             tile = Image.fromarray((image*255 + .5).astype(np.uint8))
             draw = ImageDraw.Draw(tile)
             draw.rectangle((0, 0, 640, 15), fill=(20, 20, 20))
-            draw.text((4, 2), f'Offline render, not Unity · {label} · {name}', fill=(255, 255, 255))
+            draw.text((4, 2), f'Offline geometry check · {label} · {name}', fill=(255, 255, 255))
             halves.append(tile)
         pair = Image.new('RGB', (1280, 360))
         pair.paste(halves[0], (0, 0))

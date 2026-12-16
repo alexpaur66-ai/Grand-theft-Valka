@@ -95,13 +95,14 @@ python3 unity/Tools/Architecture/bake.py --andel --night --show corner-curb corn
 python3 -I -m unittest discover -s unity/Tools/Architecture -p 'test_andel_bays.py'
 ```
 
-The `-curb` views stand 1.6 m above the kerb; the `-gt` views use the GT
-driver's eye, 0.361 m left of the car's centre line and 1.085 m above the
-road, with a 68° vertical field of view. `--night` approximates the blue
-hour shop light in Three.js; it is a check of exposure, not of URP.
-`--andel --check` also rebuilds the landmark in memory and fails if
-`Andel.bytes` differs; it reports whether each texture matches. The
-[Views](Views) folder holds small offline renders of these cameras.
+The `-curb` views stand 1.6 m above the pavement. The `-gt` views sit
+1.085 m above asphalt or setts with the GT's 68° vertical field of view.
+The tests compare each camera with the installed wheel and walking surfaces.
+`--night` approximates blue-hour lighting in Three.js. The [Views](Views)
+folder holds offline renders. For Unity, check the scene in the player.
+`--andel --check` also rebuilds the landmark in memory and fails if the
+PD01 geometry or either shop texture differs. Use matching fonts and
+the same Chromium version to reproduce the textures.
 
 ## Map data
 

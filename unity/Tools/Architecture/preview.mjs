@@ -168,18 +168,16 @@ const cameras={
   tower:[[-55,84,-10],[-3,10,72],69],
   metro:[[26,1.93,85],[16,2.6,85.8],50],
   arcade:[[19,1.86,85.86],[5,2.6,85.7],68],
-  // Paired views of the same targets: a pedestrian eye 1.6 m above the
-  // kerb and the GT driver's eye (0.361 m left of the car's centre line,
-  // 1.085 m above the road, 68 degree vertical field of view). Ground
-  // heights come from Smichov/Ground.bytes at each position.
-  'plzenska-curb':[[6,1.79,6.3],[-12,2.4,17],68],
-  'plzenska-gt':[[8,1.09,-2.64],[-12,2.4,17],68],
-  'corner-curb':[[-6,1.79,6.3],[1,2.2,17.5],68],
+  // Paired pedestrian and driver views. Check elevations and support
+  // against Smichov/Ground.bytes at the same X and inverted Z.
+  'plzenska-curb':[[6,1.759,6.3],[-12,2.4,17],68],
+  'plzenska-gt':[[8,1.086,-2.64],[-12,2.4,17],68],
+  'corner-curb':[[-6,1.81,7.3],[1,2.2,17.5],68],
   'corner-gt':[[-6,1.2,-3.64],[1,2.2,17.5],68],
-  'nadrazni-curb':[[27.5,1.9,60],[4,2.4,55],68],
-  'nadrazni-gt':[[31.64,1.25,60],[4,2.4,55],68],
-  'e6-curb':[[27.5,1.9,75],[16,2.2,85.6],68],
-  'e6-gt':[[31.64,1.25,75],[16,2.2,85.6],68],
+  'nadrazni-curb':[[27.5,1.92,60],[4,2.4,55],68],
+  'nadrazni-gt':[[31.64,1.265,60],[4,2.4,55],68],
+  'e6-curb':[[27.5,1.965,75],[16,2.2,85.6],68],
+  'e6-gt':[[37.64,1.31,75],[16,2.2,85.6],68],
   signs:[[-8,2.4,10],[-8,3.2,17],40],
   drugstore:[[18,2.2,47],[3,3.0,47],40],
   bakery:[[-6.3,1.9,8.7],[-8.1,2.2,15],54],

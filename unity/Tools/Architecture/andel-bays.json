@@ -20,7 +20,7 @@
     "status": "estimate",
     "evidence": ["c11", "c5"],
     "vertices": [28],
-    "edges": {"21": [2.5, 8.9, 15.3, 21.7, 28.1, 34.5], "25": [3.6], "32": [4.6]}
+    "edges": {"21": [2.5, 8.9, 15.3, 21.7, 28.1], "25": [3.6], "32": [4.6]}
   },
   "edges": {
     "26": {"street": "Nádražní", "bays": [
@@ -70,11 +70,11 @@
     "22": {"street": "Nádražní notch", "bays": [
       {"kind": "pier", "from": 0, "to": 3.45, "status": "estimate", "evidence": ["fp"]}]},
     "21": {"street": "Nádražní", "bays": [
-      {"kind": "shop", "from": 0, "to": 9.6, "shop": 3, "depth": 1.6, "door": "a", "status": "estimate", "evidence": ["fp", "osm-995953415", "c5"]},
+      {"kind": "shop", "from": 0, "to": 9.6, "shop": 3, "depth": 1.6, "door": "mid", "status": "estimate", "evidence": ["fp", "osm-995953415", "c5"]},
       {"kind": "service", "from": 9.6, "to": 11.0, "depth": 1.6, "status": "estimate", "evidence": ["c5"]},
-      {"kind": "shop", "from": 11.0, "to": 17.4, "shop": 4, "depth": 1.6, "door": "b", "status": "estimate", "evidence": ["fp", "osm-4988974321", "c5"]},
+      {"kind": "shop", "from": 11.0, "to": 17.4, "shop": 4, "depth": 1.6, "door": "a", "status": "estimate", "evidence": ["fp", "osm-4988974321", "c5"]},
       {"kind": "door", "from": 17.4, "to": 19.6, "plaque": 1, "depth": 1.6, "status": "estimate", "evidence": ["fp", "osm-296842873"]},
-      {"kind": "shop", "from": 19.6, "to": 33.6, "shop": 5, "depth": 1.6, "door": "a", "status": "estimate", "evidence": ["fp", "osm-338836219", "c5"]},
+      {"kind": "shop", "from": 19.6, "to": 33.6, "shop": 5, "depth": 1.6, "door": "mid", "status": "estimate", "evidence": ["fp", "osm-338836219", "c5"]},
       {"kind": "pier", "from": 33.6, "to": 36.71, "status": "estimate", "evidence": ["c5"]}]},
     "20": {"street": "Nádražní return", "bays": [
       {"kind": "pier", "from": 0, "to": 5.65, "status": "estimate", "evidence": ["fp"]}]},

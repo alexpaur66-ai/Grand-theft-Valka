@@ -1,4 +1,4 @@
-"""Bake the optional Smichov/Domovy layer: facade and public-edge detail for
+"""Bake the Smichov/Domovy layer for the façades and entrances of
 Ženské domovy, the block between Radlická, Ostrovského, Stroupežnického and
 Za Ženskými domovy.
 
@@ -38,10 +38,10 @@ COMPLEX = '35184402714333'      # buildings.json, OSM way 30625501
 UPPER = '35184834642831'        # parts.json, OSM way 462553999 (7 levels)
 
 # Depths in metres outside the wall plane. The existing office glazing in
-# Houses.bytes sits at 0.039 and its frames and floor bands at 0.10–0.20.
+# Houses.bytes sits at 0.039. Keep 36 mm between old and new panes.
 GLASS = .039
-PANE = .049
-INFILL = .075
+PANE = .075
+INFILL = .101
 HUG = .16                       # deepest wall-hugging element below head height
 HEADROOM = 2.5                  # canopies start at least this far above paving
 FLUSH = .006                    # ground decals, as Tactile.bytes
@@ -213,19 +213,19 @@ def rect(mesh, face, u0, u1, y0, y1, d, color, uvs=None):
                  facing=(face.n[0], 0, face.n[1]))
 
 
-def box(mesh, face, u0, u1, y0, y1, d0, d1, color, top=None, under=None):
+def box(mesh, face, u0, u1, y0, y1, d0, d1, color, top=None, under=None, *, cap=True):
     """Front, top, bottom and both ends of a block standing on the wall."""
     rect(mesh, face, u0, u1, y0, y1, d1, color)
-    out = (face.n[0], 0, face.n[1])
     tangent = (face.t[0], 0, face.t[1])
     flat = [(0, 0), (0, 1), (1, 1), (1, 0)]
     for y, tone, up in ((y1, top or tint(color, 1.06), 1), (y0, under or tint(color, .74), -1)):
+        if up == 1 and not cap:
+            continue
         mesh.polygon([face.at(u0, y, d0), face.at(u1, y, d0), face.at(u1, y, d1), face.at(u0, y, d1)],
                      tone, flat, facing=(0, up, 0))
     for u, sign in ((u0, -1), (u1, 1)):
         mesh.polygon([face.at(u, y0, d0), face.at(u, y1, d0), face.at(u, y1, d1), face.at(u, y0, d1)],
                      tint(color, .88), flat, facing=tuple(sign*v for v in tangent))
-    del out
 
 
 def holed(mesh, face, u0, u1, y0, y1, d, color, holes):
@@ -243,7 +243,7 @@ def holed(mesh, face, u0, u1, y0, y1, d, color, holes):
 
 
 def reveal(mesh, face, u0, u1, y0, y1, back, front, color, outward=False):
-    """Four faces lining an opening between two depths, or the rim of a raised panel."""
+    """Line the sides and head of a window, or the full rim of a raised panel."""
     flat = [(0, 0), (0, 1), (1, 1), (1, 0)]
     t = (face.t[0], 0, face.t[1])
     k = -1 if outward else 1
@@ -252,6 +252,8 @@ def reveal(mesh, face, u0, u1, y0, y1, back, front, color, outward=False):
                       face.at(u, y0, front)], tint(color, .9), flat, facing=tuple(sign*v for v in t))
     for y, up, tone in ((y0, k, tint(color, 1.05 if k > 0 else .7)),
                         (y1, -k, tint(color, .7 if k > 0 else 1.05))):
+        if not outward and y == y0:
+            continue  # the sill already covers the bottom of the opening
         mesh.polygon([face.at(u0, y, back), face.at(u1, y, back), face.at(u1, y, front),
                       face.at(u0, y, front)], tone, flat, facing=(0, up, 0))
 
@@ -325,6 +327,52 @@ def wing_ends(faces):
 
 # ---------------------------------------------------------------- layer
 
+# Original geometric capitals on a ten-unit grid, including the caron and acute.
+# The lettering follows the CCW wall tangent, left to right from the courtyard.
+CAPITALS = {
+    'Ž': [[(0, 10), (6.6, 10), (0, 0), (6.6, 0)], [(1, 13.5), (3.3, 12), (5.6, 13.5)]],
+    'E': [[(6, 10), (0, 10), (0, 0), (6, 0)], [(0, 5), (5, 5)]],
+    'N': [[(0, 0), (0, 10), (6.6, 0), (6.6, 10)]],
+    'S': [[(6.4, 8.3), (5.7, 9.5), (4.4, 10), (2, 10), (.6, 9.3), (0, 8),
+           (.3, 6.6), (1.3, 5.8), (5.2, 4.3), (6.2, 3.4), (6.6, 2), (6, .7),
+           (4.5, 0), (2, 0), (.6, .6), (-.1, 1.8)]],
+    'K': [[(0, 0), (0, 10)], [(0, 3.7), (6.1, 10)], [(2.1, 5.9), (6.5, 0)]],
+    'D': [[(0, 0), (0, 10), (3.1, 10), (5.1, 9.3), (6.4, 7.6), (6.8, 5),
+           (6.4, 2.4), (5.1, .7), (3.1, 0), (0, 0)]],
+    'O': [[(3.6+3.8*math.cos(i*math.pi/8), 5+5*math.sin(i*math.pi/8))
+           for i in range(16)] + [(7.4, 5)]],
+    'M': [[(0, 0), (0, 10), (4, 3), (8, 10), (8, 0)]],
+    'V': [[(0, 10), (3.5, 0), (7, 10)]],
+    'Y': [[(0, 10), (3.5, 5), (7, 10)], [(3.5, 5), (3.5, 0)]],
+}
+CAPITALS['É'] = CAPITALS['E'] + [[(2.2, 12), (4.7, 13.6)]]
+
+
+def canopy_letters(mesh, face, u, ground):
+    """Raised ivory faces with bronze returns. No added font or texture."""
+    name = feature('complex')[0]['tags']['name'].upper()
+    step, unit = .296, .026
+    for i, letter in enumerate(name):
+        if letter == ' ':
+            continue
+        paths = sh.MultiLineString(CAPITALS[letter])
+        ink = paths.buffer(.64, join_style='mitre', cap_style='flat', mitre_limit=1.6)
+        center = u + (i-(len(name)-1)/2)*step
+        left = center - unit*(ink.bounds[0]+ink.bounds[2])/2
+
+        def point(pair, depth):
+            return face.at(left + pair[0]*unit, ground+3.275 + pair[1]*unit, depth)
+
+        for piece in sh.get_parts(sh.orient_polygons(ink)):
+            for tri in sh.get_parts(sh.constrained_delaunay_triangles(piece)):
+                mesh.polygon([point(p, 1.344) for p in list(tri.exterior.coords)[:3]],
+                             'fff5d5', facing=(face.n[0], 0, face.n[1]))
+            for ring in [piece.exterior, *piece.interiors]:
+                for a, b in zip(ring.coords, list(ring.coords)[1:]):
+                    mesh.polygon([point(a, 1.32), point(a, 1.344),
+                                  point(b, 1.344), point(b, 1.32)], 'b5935f')
+
+
 class Layer:
     def __init__(self):
         self.houses = read_pack(RES / 'Houses.bytes')
@@ -341,7 +389,7 @@ class Layer:
         self.middle = middle
         self.glazing = Mesh('Domovy · windows and doors', 'Smichov/FacadeBays', .38, .045)
         self.paving = Mesh('Domovy · thresholds', 'Smichov/Setts', .1)
-        self.metal = Mesh('Domovy · bollard caps', '', .42, .55)
+        self.metal = Mesh('Domovy · metalwork', '', .42, .55)
         self.rng = random.Random(39_42)
         self.report = {}
 
@@ -367,10 +415,17 @@ class Layer:
     def facades(self):
         main_face, main_u = self.entrance()
         ground, _ = self.foot(main_face, main_u)
-        door = (main_u-1.1, main_u+1.1, -np.inf, ground+2.85)
+        # A sloping street changes individual bay bottoms. Group the office
+        # windows by their common head, ignoring independent door heights.
         rows = {}
         for bay in self.bays:
-            rows.setdefault(bay.face, set()).add(bay.y0)
+            if bay.kind == 'office':
+                row = rows.setdefault(bay.face, {})
+                row[bay.y1] = max(row.get(bay.y1, bay.y0), bay.y0)
+        # One courtyard return has only a door at street level.
+        first_head = min(min(row) for row in rows.values())
+        sills = {i: {head: bottom + (.78 if head == first_head else .6)
+                     for head, bottom in row.items()} for i, row in rows.items()}
         windows = 0
         for bay in self.bays:
             if bay.kind != 'office':
@@ -381,48 +436,42 @@ class Layer:
             width = bay.u1-bay.u0
             count = 1 if end else max(1, round(width/1.95))
             ww = min(END_WINDOW_WIDTH if end else WINDOW_WIDTH, width/count-.5)
-            first = bay.y0 == min(rows[face.index])
-            sill = bay.y0 + (.78 if first else .6)
+            first = bay.y1 == first_head
+            sill = sills[face.index][bay.y1]
             head = bay.y1 - .2
             holes = []
             for i in range(count):
                 c = bay.u0 + (i+.5)*width/count
                 hole = (c-ww/2, c+ww/2, sill, head)
-                if face is main_face and hole[0] < door[1]+.3 and hole[1] > door[0]-.3 and sill < door[3]:
+                if face is main_face and first and abs(c-main_u) < 1.4+ww/2:
                     continue
                 holes.append(hole)
-            if face is main_face and bay.u0 < door[1] and bay.u1 > door[0] and bay.y0 < door[3]:
-                holes.append(door)
             holed(mesh, face, bay.u0, bay.u1, bay.y0, bay.y1, INFILL, PLASTER, holes)
             # Close the slim step between the old glazing and the infill.
             reveal(mesh, face, bay.u0, bay.u1, bay.y0, bay.y1, GLASS, INFILL, PLASTER, outward=True)
             for a, b, low, high in holes:
-                if (a, b, low, high) == door:
-                    continue
                 windows += 1
                 tile = self.rng.choice(WINDOW_TILES)
                 rect(self.glazing, face, a, b, low, high, PANE, 'ffffff', list(tile_uv('window', tile)))
                 reveal(mesh, face, a, b, low, high, PANE, INFILL, REVEAL)
                 reach = INFILL + (.035 if first else .07)
                 if not end:
-                    box(mesh, face, a-.07, b+.07, low-.065, low, INFILL-.01, reach, SILL)
+                    box(mesh, face, a-.07, b+.07, low-.065, low, PANE, reach, SILL)
         self.report['punched windows'] = windows
         for index in sorted(self.ends):
-            self.side_elevation(self.body[index], rows[index])
+            self.side_elevation(self.body[index], sills[index])
         self.main_door(main_face, main_u, ground)
         for bay in self.bays:
             if bay.kind == 'door':
                 self.surround(self.body[bay.face], bay)
         self.attic()
 
-    def side_elevation(self, face, rows):
+    def side_elevation(self, face, sills):
         """Wing ends: one narrow window per bay, a sill course and corner strips."""
         mesh = self.lime(face)
         bays = [b for b in self.bays if b.face == face.index and b.kind == 'office']
         bottom, top = self.walls[face.index]
-        first = min(rows)
-        for y0 in sorted(rows):
-            sill = y0 + (.78 if y0 == first else .6)
+        for sill in sorted(sills.values()):
             box(mesh, face, .45, face.length-.45, sill-.09, sill, 0., INFILL+.055, STRING)
         crown = max(b.y1 for b in bays) + .22
         floor = min(self.foot(face, u)[0] for u in (.2, face.length-.2)) - .25
@@ -431,17 +480,71 @@ class Layer:
         self.report.setdefault('side elevations', []).append(face.index)
 
     def main_door(self, face, u, ground):
-        """Mapped main entrance: glazed door, stone surround and a flat canopy."""
+        """A closed twin entrance with a glazed transom and stone jambs."""
         mesh = self.lime(face)
-        sill = ground-.03  # sink the threshold slightly into the paving
-        rect(self.glazing, face, u-.85, u+.85, sill, ground+2.55, PANE, 'ffffff',
-             list(tile_uv('door', DOOR_TILE)))
-        reveal(mesh, face, u-.85, u+.85, sill, ground+2.55, PANE, .11, REVEAL)
-        box(mesh, face, u-1.1, u-.85, ground-.05, ground+2.8, 0., .11, SURROUND)
-        box(mesh, face, u+.85, u+1.1, ground-.05, ground+2.8, 0., .11, SURROUND)
-        box(mesh, face, u-.85, u+.85, ground+2.55, ground+2.8, 0., .11, SURROUND)
-        box(mesh, face, u-1.7, u+1.7, ground+3.02, ground+3.22, 0., 1.35, CANOPY,
-            under=tint(CANOPY, .62))
+        metal = self.metal
+        steel, brass = '243e3f', 'e9bf76'
+
+        def fitting(a, b, low, high, back, front, color, *, closed=False, **tones):
+            box(metal, face, u+a, u+b, ground+low, ground+high, back, front, color, **tones)
+            if closed:
+                metal.polygon([face.at(u+x, ground+y, back)
+                               for x, y in ((a, low), (b, low), (b, high), (a, high))],
+                              tint(color, .75), facing=(-face.n[0], 0, -face.n[1]))
+
+        # The clear centre of the existing glazed door, excluding its painted
+        # pull, rails and notice. Real mullions divide this into the two leaves.
+        (l, low), (_, high), (r, _), _ = tile_uv('door', DOOR_TILE)
+        l, r = l+.09*(r-l), r-.14*(r-l)
+        low, high = low+.11*(high-low), high-.17*(high-low)
+        rect(self.glazing, face, u-.98, u+.98, ground-.03, ground+2.86, .115, 'ffffff',
+             [(l, low), (l, high), (r, high), (r, low)])
+
+        for a, b in ((-1.34, -.98), (.98, 1.34)):
+            box(mesh, face, u+a, u+b, ground-.05, ground+3.28, 0., .131, SURROUND, cap=False)
+            x = math.copysign(1.295, a)
+            fitting(x-.012, x+.012, .02, 3.27, .131, .14, 'd5c9b0')
+        box(mesh, face, u-.98, u+.98, ground+2.86, ground+3.28, 0., .131, SURROUND, cap=False)
+        for a, b in ((-.98, -.90), (-.044, .044), (.90, .98)):
+            fitting(a, b, -.025, 2.86, .115, .142, steel)
+        fitting(-.013, .013, .01, 2.23, .142, .15, '142226')
+        for side in (-1, 1):
+            x = side*.472
+            for y0, y1 in ((-.025, .19), (2.23, 2.32), (2.79, 2.86)):
+                fitting(x-.428, x+.428, y0, y1, .115, .142, steel)
+            fitting(x-.428, x+.428, 2.24, 2.255, .142, .151, brass)
+            fitting(x-.018, x+.018, 2.32, 2.79, .115, .137, steel)
+            fitting(x-.397, x+.397, .036, .153, .142, .15, '9d855e')
+            # Paired pulls on the meeting edges, bolted through the glass.
+            x = side*.135
+            for y in (.91, 1.38):
+                fitting(x-.023, x+.023, y-.021, y+.021, .115, .14, '9e7546')
+            fitting(x-.017, x+.017, .85, 1.44, .14, .156, brass, closed=True)
+            fitting(x-.012, x-.005, .86, 1.43, .156, HUG, 'fff3c4')
+
+        # Right jamb call station, speaker slots and brass call button.
+        fitting(1.065, 1.255, .97, 1.38, .131, .144, steel)
+        for y in (1.28, 1.303, 1.326):
+            fitting(1.10, 1.22, y, y+.009, .144, .151, '131e1e')
+        fitting(1.09, 1.23, 1.15, 1.22, .144, .151, 'eee1c2')
+        fitting(1.127, 1.193, 1.025, 1.091, .144, HUG, brass)
+
+        # A thin concrete slab with a folded metal fascia and a drip edge.
+        box(mesh, face, u-2., u+2., ground+3.28, ground+3.56, 0., 1.24, CANOPY,
+            under=tint(CANOPY, .76))
+        fitting(-2., 2., 3.205, 3.69, 1.24, 1.32, '173534')
+        # Close only the portions of the fascia exposed above and below the slab.
+        for low, high in ((3.205, 3.28), (3.56, 3.69)):
+            metal.polygon([face.at(u+x, ground+y, 1.24)
+                           for x, y in ((-2., low), (2., low), (2., high), (-2., high))],
+                          '173534', facing=(-face.n[0], 0, -face.n[1]))
+        fitting(-2.01, 2.01, 3.69, 3.723, 1.225, 1.35, '69746a', closed=True)
+        fitting(-2., 2., 3.206, 3.225, 1.32, 1.34, 'c1ab79')
+        canopy_letters(metal, face, u, ground)
+        for x in (-.68, .68):
+            fitting(x-.23, x+.23, 3.245, 3.28, .63, .82, steel, closed=True)
+            fitting(x-.20, x+.20, 3.215, 3.245, .657, .793, 'efdfad', under='fff5ce', closed=True)
+
         self.mat(face, u-1.6, u+1.6, 2.3)
         self.report['main entrance'] = dict(face=face.index, u=round(u, 2), ground=round(ground, 3))
 
@@ -451,13 +554,15 @@ class Layer:
             return  # a notch return: a surround would cut into the next wall
         mesh = self.lime(face)
         ground, _ = self.foot(face, (bay.u0+bay.u1)/2)
-        a, b = max(0., bay.u0-.45), min(face.length, bay.u1+.45)
+        # Keep the existing intercom and lamp clear of the Radlická posts.
+        margin = .59 if face.index in self.prominent() else .45
+        a, b = max(0., bay.u0-margin), min(face.length, bay.u1+margin)
         low = min(ground, bay.y0)-.05
         box(mesh, face, a, a+.24, low, bay.y1+.15, 0., .13, SURROUND)
         box(mesh, face, b-.24, b, low, bay.y1+.15, 0., .13, SURROUND)
-        box(mesh, face, a, b, bay.y1, bay.y1+.15, 0., .13, SURROUND)
+        box(mesh, face, a+.24, b-.24, bay.y1, bay.y1+.15, 0., .13, SURROUND)
         if face.index in self.prominent():
-            self.mat(face, a-.3, b+.3, 1.7)
+            self.mat(face, bay.u0-.75, bay.u1+.75, 1.7)
         self.report.setdefault('door surrounds', []).append(face.index)
 
     def prominent(self):
@@ -480,8 +585,11 @@ class Layer:
                 c = face.length/2 + (i-(n-1)/2)*UPPER_PITCH
                 a, b = c-.6, c+.6
                 tile = self.rng.choice(WINDOW_TILES)
-                rect(mesh, face, a-.07, b+.07, sill, head+.07, .012, REVEAL)
-                rect(self.glazing, face, a, b, sill, head, .022, 'ffffff', list(tile_uv('window', tile)))
+                # Three solid strips leave the glass clear, with the sill below.
+                for left, right in ((a-.07, a), (b, b+.07)):
+                    box(mesh, face, left, right, sill, head, 0., PANE, REVEAL)
+                box(mesh, face, a-.07, b+.07, head, head+.07, 0., PANE, REVEAL)
+                rect(self.glazing, face, a, b, sill, head, GLASS, 'ffffff', list(tile_uv('window', tile)))
                 box(mesh, face, a-.1, b+.1, sill-.06, sill, 0., .09, SILL)
                 count += 1
         self.report['attic windows'] = count
@@ -528,6 +636,7 @@ class Layer:
 
     def build(self):
         self.facades()
+        self.portal_vertices = len(self.metal.points)
         self.bollards()
         meshes = [*self.plaster.values(), self.glazing, self.paving, self.metal]
         batches = [m.export() for m in meshes if m.triangles()]
