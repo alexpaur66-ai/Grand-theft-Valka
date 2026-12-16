@@ -59,14 +59,14 @@ class DomovyLayer(unittest.TestCase):
         cls.body = sh.Polygon([f.a for f in cls.layer.body])
         cls.upper = sh.Polygon([f.a for f in cls.layer.upper])
         cls.facade = [b for b in cls.batches if b['texture'] in ('Smichov/FacadeLime', 'Smichov/FacadeBays')]
-        # Portal and lowered bollard caps share the untextured metal batch.
+        # Portal, bollard caps, then upper floors share one untextured batch.
         metal, = [b for b in cls.batches if not b['texture']]
         n = cls.layer.portal_vertices
         indices = metal['indices'].reshape(-1, 3)
         cls.portal = dict(metal, positions=metal['positions'][:n], indices=indices[indices.max(1) < n])
         cls.facade.append(cls.portal)
         cls.flat = [b for b in cls.batches if b['texture'].endswith('Setts')]
-        cls.flat.append(dict(metal, positions=metal['positions'][n:]))
+        cls.flat.append(dict(metal, positions=metal['positions'][n:cls.layer.upper_start]))
 
     def test_committed_pack_is_current_and_deterministic(self):
         again, _ = domovy.generate()
@@ -116,7 +116,12 @@ class DomovyLayer(unittest.TestCase):
         # 75 Radlická sashes became panels; the north end gained 20 (74, 75).
         self.assertEqual(self.layer.report['punched windows'], 951)
         self.assertEqual(self.layer.report['blue panels'], 95)
-        self.assertEqual(self.layer.report['attic windows'], 165)
+        # Replace just the Radlická row, preserving all other punched panes.
+        self.assertEqual(self.layer.report['attic windows'], 165-28)
+        self.assertEqual(self.layer.report['ribbon panes'], 57)
+        glazing = self.layer.glazing.export()['positions'].reshape(-1, 4, 3)
+        attic = glazing[glazing[:, :, 1].min(1) > 25.8]
+        self.assertEqual(len(attic), 137+57)
         for door in (b for b in bays if b.kind == 'door'):
             for a, low, _, b, high, depth in self.wall_quads(self.layer.body[door.face], 'Lime'):
                 if a < door.u1 and b > door.u0 and low < door.y1 and high > door.y0:

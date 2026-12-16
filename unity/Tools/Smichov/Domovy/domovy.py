@@ -2,9 +2,9 @@
 Ženské domovy, the block between Radlická, Ostrovského, Stroupežnického and
 Za Ženskými domovy.
 
-Render-only. Every façade element hugs a wall that already exists in
-Houses.bytes and every ground element lies flush on Ground.bytes. The layer
-adds no collision, moves no door and changes no outline or height.
+Render-only. Balconies project above the walkable paths. Ground elements
+lie flush on Ground.bytes. The layer adds no collision, moves no door and
+changes no mapped outline or height.
 
     python3 unity/Tools/Smichov/Domovy/domovy.py           # write Domovy.bytes
     python3 unity/Tools/Smichov/Domovy/domovy.py --check   # rebuild and compare
@@ -205,6 +205,15 @@ class Mesh:
         for i in range(1, len(p)-1):
             self.indices.append((start, start+i, start+i+1))
 
+    def append(self, other):
+        """Add another mesh to this draw call, keeping its vertex order."""
+        assert self.texture == other.texture
+        offset = len(self.points)
+        for dst, src in ((self.points, other.points), (self.normals, other.normals),
+                         (self.colors, other.colors), (self.uvs, other.uvs)):
+            dst.extend(src)
+        self.indices.extend((a+offset, b+offset, c+offset) for a, b, c in other.indices)
+
     def triangles(self):
         return len(self.indices)
 
@@ -288,6 +297,11 @@ class Bay:
     y0: float
     y1: float
     kind: str
+
+    @property
+    def modules(self):
+        """Long-wall axes include blue infills as well as glazed openings."""
+        return max(1, round((self.u1-self.u0)/1.95))
 
 
 def faces_of(points):
@@ -450,7 +464,7 @@ class Layer:
             mesh = self.lime(face)
             end = face.index in self.ends
             width = bay.u1-bay.u0
-            count = 1 if end else max(1, round(width/1.95))
+            count = 1 if end else bay.modules
             ww = min(END_WINDOW_WIDTH if end else WINDOW_WIDTH, width/count-.5)
             first = bay.y1 == first_head
             sill = sills[face.index][bay.y1]
@@ -554,6 +568,9 @@ class Layer:
 
     def attic(self):
         """OSM maps seven levels on the set-back part; the shell draws six rows."""
+        import upper
+        self.balconies = upper.build(self)
+        self.report['upper'] = self.balconies.report
         count = 0
         for face in self.upper:
             if face.index not in self.upper_walls or face.length < 2.2:
@@ -561,6 +578,12 @@ class Layer:
             bottom, top = self.upper_walls[face.index]
             n = int((face.length-.6)//UPPER_PITCH)
             if n < 1 or top-bottom < 2.6:
+                continue
+            if face is self.balconies.attic:
+                # The ribbon replaces this whole row. Preserve all subsequent
+                # curtain choices on the other elevations.
+                for _ in range(n):
+                    self.rng.choice(WINDOW_TILES)
                 continue
             mesh = self.lime(face)
             sill = bottom+.85
@@ -577,6 +600,9 @@ class Layer:
                 box(mesh, face, a-.1, b+.1, sill-.06, sill, 0., .09, SILL)
                 count += 1
         self.report['attic windows'] = count
+        glass, self.mullions = upper.ribbon(self)
+        self.glazing.append(glass)
+        self.report['ribbon panes'] = len(glass.points)//4
 
     # -- public edge
 
@@ -622,6 +648,10 @@ class Layer:
         self.facades()
         self.portal_vertices = len(self.metal.points)
         self.bollards()
+        self.upper_start = len(self.metal.points)
+        for mesh in self.balconies.meshes:
+            self.metal.append(mesh)
+        self.metal.append(self.mullions)
         meshes = [*self.plaster.values(), self.glazing, self.paving, self.metal]
         batches = [m.export() for m in meshes if m.triangles()]
         self.report['triangles'] = sum(m.triangles() for m in meshes)

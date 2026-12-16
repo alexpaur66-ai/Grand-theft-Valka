@@ -1,4 +1,4 @@
-"""Checks for the reversible upper-floor trial in upper.py (tasks 80-82).
+"""Checks for the upper-floor geometry in upper.py (tasks 80-82).
 
     python3 -m unittest unity/Tools/Smichov/Domovy/test_upper.py -v
 """
@@ -45,6 +45,22 @@ class UpperTrial(unittest.TestCase):
 
     def of(self, group, kind):
         return [p for p in self.groups[group] if p.kind == kind]
+
+    def test_rails_have_visible_inner_faces(self):
+        # A street-only view cannot catch a rail that disappears as seen
+        # through a window. Verify each inward-facing quad in the export.
+        n = self.up.face.n
+        inward = -np.array([n[0], 0., n[1]])
+        quads = self.p.reshape(-1, 4, 3)
+        normals = self.batch['normals'].reshape(-1, 4, 3)
+        mask = np.all(normals @ inward > .999, axis=1)
+        centres = quads[mask].mean(axis=1)
+        for part in self.up.parts:
+            if part.kind not in ('post', 'handrail', 'panel') and part.group != 'terrace':
+                continue
+            expected = self.up.face.at((part.u0+part.u1)/2, (part.y0+part.y1)/2, part.d0)
+            distance = np.linalg.norm(centres-expected, axis=1)
+            self.assertEqual(int((distance < EPS).sum()), 1, (part, distance.min(initial=np.inf)))
 
     def balconies(self):
         return [g for g in self.groups if g not in ('terrace', 'attic')]
@@ -239,29 +255,29 @@ class UpperTrial(unittest.TestCase):
 
     # ------------------------------------------------------------ 81 · attic glazing
 
-    def test_ribbon_is_off_and_would_double_the_attic_windows(self):
+    def test_production_ribbon_replaces_the_whole_punched_row(self):
         lim = upper.attic_limits(self.layer)
         attic = self.up.attic
-        # By default no part touches the attic wall below its coping.
+        # Only the ribbon and mullions occupy the attic wall below its coping.
         for q in self.up.parts:
             if q.wall == 'attic':
                 self.assertGreaterEqual(q.y0, upper.ATTIC_COPING[0])
-        # The limits describe what Layer.attic() actually draws on that wall.
-        _, layer = domovy.generate()
-        g = layer.glazing.export()
+        batches, layer = domovy.generate()
+        g, = [b for b in batches if b['texture'] == 'Smichov/FacadeBays']
         q = g['positions'][g['indices']].astype(float).reshape(-1, 6, 3)
         u, d = attic.local(q[:, :, 0], q[:, :, 2])
         on = (abs(d-domovy.GLASS) < 1e-3).all(1) & (u.min(1) > -EPS) & (u.max(1) < attic.length+EPS)
         on &= q[:, :, 1].min(1) > 25.8
-        self.assertEqual(on.sum(), lim['punched']['count'])
-        self.assertAlmostEqual(q[on, :, 1].min(), lim['punched']['sill'], places=3)
-        self.assertAlmostEqual(q[on, :, 1].max(), lim['punched']['head'], places=3)
-        centres = sorted(u[on].mean(1))
-        self.assertAlmostEqual(centres[0], lim['punched']['first'], places=2)
-        self.assertAlmostEqual(centres[-1], lim['punched']['last'], places=2)
-        self.assertEqual(len(upper.conflicts(self.layer)), lim['punched']['count'])
-        # The helper itself stays inside the free band, on the glass plane.
-        glass, frame = upper.ribbon(self.layer)
+        # Exact production geometry. Catch leftover punched panes, omitted
+        # railings, or a duplicate set of mullions in the metalwork.
+        self.assertEqual(len(upper.conflicts(layer)), 28)
+        glass, frame = upper.ribbon(layer)
+        expected = glass.export()
+        np.testing.assert_array_equal(q[on].reshape(-1, 3, 3),
+                                      expected['positions'][expected['indices']])
+        metal, = [b for b in batches if not b['texture']]
+        np.testing.assert_array_equal(metal['positions'][layer.upper_start:],
+                                      np.concatenate([self.batch['positions'], frame.export()['positions']]))
         for mesh, depth in ((glass, (domovy.GLASS, domovy.GLASS)), (frame, (0., .09))):
             p = np.asarray(mesh.points)
             u, d = attic.local(p[:, 0], p[:, 2])

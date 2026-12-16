@@ -1,4 +1,4 @@
-"""Reversible upper-floor trial for the Radlická (west) face of Ženské domovy:
+"""Upper floors for the Radlická (west) face of Ženské domovy:
 two widths of shallow balcony stacks, a gallery along the top full row, a
 rail on the main roof edge and a thin projecting roof slab over the set-back
 attic. Tasks 80-82 of issue #7, from findings F4-F6 of the Radlická study in
@@ -9,14 +9,9 @@ the shell axes that domovy.py already reads.
     python3 unity/Tools/Smichov/Domovy/upper.py          # print the report
     python3 -m unittest unity/Tools/Smichov/Domovy/test_upper.py -v
 
-Interface. `build(layer)` takes a finished or unfinished `domovy.Layer`, reads
-its body and attic faces, sash bays and wall heights, and returns an `Upper`
-with its own meshes, a list of `Part` records and a report. It never edits
-the layer, Houses.bytes, Ground.bytes or any pack, so leaving the call out
-removes the trial completely. `ribbon(layer)` is an isolated helper for the
-attic glazing of F5; it is off by default because it would double the 28
-punched attic windows that `Layer.attic()` draws on the same wall. See
-`attic_limits()` for the exact numbers.
+The helpers build independent meshes. Layer.attic() replaces the 28 punched
+windows on upper face 6 with the F5 ribbon. Layer.build() combines the rail,
+roof and mullion geometry with the untextured metalwork.
 
 Measured here means read from the committed shell (Houses.bytes and the
 generator's seeded bay layout). Every other dimension is an estimate and is
@@ -138,8 +133,8 @@ def rows(layer, face):
         bays = sorted(out[head], key=lambda b: b.u0)
         axes = []
         for b in bays:
-            # Same split as Layer.facades(): two sashes per 3.9 m bay.
-            n = max(1, round((b.u1-b.u0)/1.95))
+            # On the upper floors each bay has a sash and a blue panel.
+            n = b.modules
             axes += [b.u0 + (i+.5)*(b.u1-b.u0)/n for i in range(n)]
         table.append(dict(head=head, floor=max(b.y0 for b in bays), axes=axes))
     return table
@@ -154,11 +149,7 @@ def stack_span(axes, first, last, length):
 
 
 def attic_limits(layer):
-    """Where set-back glazing may go, and what already occupies that wall.
-
-    The numbers mirror `Layer.attic()` so that a later change there shows up
-    as a failing test rather than as doubled faces.
-    """
+    """Glazing bounds and the conventional punched row it replaces."""
     face = west_face(layer)
     attic = attic_face(layer, face)
     low, high = layer.upper_walls[attic.index]
@@ -187,7 +178,7 @@ def attic_limits(layer):
 # ---------------------------------------------------------------- parts
 
 def block(mesh, face, u0, u1, y0, y1, d0, d1, color, *, back=False, under=None):
-    """Closed box in the wall frame. The back face is drawn only on request."""
+    """Box in the wall frame. Omit the back only where a wall covers it."""
     n = (face.n[0], 0, face.n[1])
     t = (face.t[0], 0, face.t[1])
     flat = [(0, 0), (0, 1), (1, 1), (1, 0)]
@@ -214,7 +205,9 @@ class Builder:
 
     def put(self, kind, group, wall, u0, u1, y0, y1, d0, d1, color, **kw):
         face = self.face if wall == 'body' else self.attic
-        block(self.mesh, face, u0, u1, y0, y1, d0, d1, color, **kw)
+        # Rails stand free of the wall and are visible from both ends.
+        free = kind in ('post', 'handrail', 'panel') or group == 'terrace'
+        block(self.mesh, face, u0, u1, y0, y1, d0, d1, color, back=free, **kw)
         self.parts.append(Part(kind, group, wall, *(round(float(v), 4) for v in (u0, u1, y0, y1, d0, d1))))
 
     def posts(self, a, b):
@@ -284,7 +277,7 @@ class Builder:
 
 def build(layer, *, stacks=STACKS, stack_rows=STACK_ROWS, gallery=True, terrace=True,
           roof=True):
-    """Geometry for the trial. Never modifies `layer`."""
+    """Upper-floor geometry. Never modifies `layer`."""
     b = Builder(layer)
     table = rows(layer, b.face)
     axes = table[GALLERY_ROW]['axes']

@@ -45,6 +45,7 @@ python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/banks.py
 python3 unity/Tools/Smichov/details.py
 python3 unity/Tools/Smichov/Domovy/domovy.py
+python3 unity/Tools/Smichov/DomovyStudy/study.py
 python3 unity/Tools/Smichov/DomovyEdge/edge.py
 python3 unity/Tools/Smichov/SouthGardens/build.py
 python3 unity/Tools/Smichov/SouthGardens/evidence.py
@@ -74,6 +75,8 @@ python3 unity/Tools/Smichov/buildings.py --check
 python3 unity/Tools/Smichov/Domovy/domovy.py --check
 python3 unity/Tools/Smichov/Domovy/visibility.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/Domovy
+python3 unity/Tools/Smichov/DomovyStudy/study.py --check
+python3 -m unittest discover -s unity/Tools/Smichov/DomovyStudy
 python3 unity/Tools/Smichov/DomovyEdge/edge.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/DomovyEdge
 python3 unity/Tools/Smichov/check_garden_frontages.py
