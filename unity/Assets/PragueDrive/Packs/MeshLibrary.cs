@@ -99,8 +99,8 @@ namespace PragueDrive
             {
                 MeshPack.Read(asset.bytes, JsonUtility.FromJson<MeshPack.Manifest>, geometry =>
                 {
-                    if (key == "Smichov/Fixtures") ObserveFixtures?.Invoke(geometry);
                     var item = geometry.Info;
+                    if (MeshPack.IsFixtureBatch(key, item)) ObserveFixtures?.Invoke(geometry);
                     var batch = new Batch
                     {
                         Material = Finish(item),

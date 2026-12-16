@@ -253,6 +253,40 @@ internal static class Program
         }
     }
 
+    // Approach the waiting passengers along the centre of each Na Knížecí
+    // bus island. Check the live collision boxes before moving the observer.
+    static void TerminalAisles()
+    {
+        foreach (var (a,b) in new[] {
+            (new Vector2(45.10f,-392.45f), new Vector2(70.32f,-372.33f)),
+            (new Vector2(34.51f,-379.08f), new Vector2(59.82f,-359.02f)),
+            (new Vector2(25.46f,-367.62f), new Vector2(65.18f,-336.07f))
+        })
+        {
+            Reset(Map.Starts[0]);
+            Street.Step(Car, 0, Walker(a));
+            var boxes = Street.Boxes;
+            bool waiting = false, talking = false;
+            int steps = (int)Ceiling(Vector2.Distance(a,b)*5);
+            for (int i=0; i<=steps; ++i)
+            {
+                Vector2 at = Vector2.Lerp(a, b, (float)i/steps);
+                Check(Ground.Sample(at.X, at.Y).Kind == DriveSurfaceKind.Sidewalk, "Bus aisle left pavement at "+at);
+                Check(!boxes.Any(box => WalkerOverlaps(at, box)), "Blocked bus island at "+at);
+                Street.Step(Car, .125f, Walker(at));
+                CheckBoxes(Street, boxes, at);
+                foreach (var person in Street.Residents)
+                {
+                    if (!person.Visible || person.DistanceSquared > 3*3) continue;
+                    waiting |= person.Role == 1;
+                    talking |= person.Conversation != 0;
+                }
+            }
+            Check(waiting && talking, "Missing waiting passengers or conversation near "+a);
+        }
+        Console.WriteLine("PASS  three clear bus aisles with waiting passengers and conversations at Na Knížecí");
+    }
+
     static void WalkPastConversation()
     {
         const float dt = 1f/60;
@@ -431,6 +465,7 @@ internal static class Program
         Wardrobe();
         Pavement();
         SideStreets();
+        TerminalAisles();
         FootprintRanges();
         Walk();
         Yield();

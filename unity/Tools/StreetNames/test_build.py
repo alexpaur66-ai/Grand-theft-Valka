@@ -128,8 +128,21 @@ class Fixture(unittest.TestCase):
 
 
 class Repository(unittest.TestCase):
+    def test_extensions_preserve_corridor_and_names(self):
+        corridor = json.loads(build.SOURCE.read_text(encoding="utf-8"))
+        extra = json.loads(build.TERMINAL.read_text(encoding="utf-8"))
+        combined = build.load_roads()
+        self.assertEqual(len(corridor["features"]), 984)
+        self.assertEqual(combined["features"], corridor["features"] + extra["street"] + extra["yard"] + extra["south"])
+        _, old_names, old_lines = parse(build.build(corridor))
+        _, names, lines = parse(build.build(combined))
+        self.assertEqual(names, old_names)
+        self.assertEqual(len(lines), len(old_lines) + 23)
+        for line in old_lines:
+            self.assertIn(line, lines)
+
     def test_committed_index_is_current(self):
-        data = json.loads(build.SOURCE.read_text(encoding="utf-8"))
+        data = build.load_roads()
         committed = build.OUTPUT.read_bytes()
         self.assertFalse(committed.startswith(b"\xef\xbb\xbf"), "no byte order mark")
         self.assertEqual(committed.decode("utf-8"), build.build(data), "run build.py")

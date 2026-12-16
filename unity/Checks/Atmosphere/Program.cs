@@ -23,15 +23,57 @@ static class Program
         return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
+    static void CheckTerminal(LampField field, int fixtureCount)
+    {
+        // Lens centres, rounded to the nearest decimetre, around Na Knížecí
+        // and on the south continuation of Na Konvářce.
+        var expected = new Vector3[]
+        {
+            new Vector3(6.6f, 10.8f, -332.1f), new Vector3(32.6f, 9.5f, -326.9f),
+            new Vector3(59.9f, 9.5f, -321.4f), new Vector3(86.1f, 9.9f, -316.2f),
+            new Vector3(148.1f, 9.9f, -310.3f), new Vector3(161.6f, 9.6f, -338.8f),
+            new Vector3(172, 9.6f, -360.6f), new Vector3(172.8f, 9.6f, -390.2f),
+            new Vector3(119.3f, 10.2f, -301.7f), new Vector3(141.2f, 8.7f, -398.1f),
+            new Vector3(110.9f, 8.3f, -404.3f),
+            new Vector3(-26.2f, 61.2f, -1987.2f), new Vector3(-14.7f, 59.4f, -2018.5f),
+            new Vector3(.3f, 60f, -2045.3f), new Vector3(18.9f, 59.6f, -2076.1f),
+            new Vector3(32.2f, 58.8f, -2104.5f), new Vector3(42.1f, 60f, -2139.7f)
+        };
+        var lamps = field.Lights.Skip(fixtureCount).ToArray();
+        Check(lamps.Length == expected.Length, $"Expected {expected.Length} new street lamps, found {lamps.Length}");
+        foreach (var centre in expected)
+        {
+            var nearby = lamps.Where(lamp => Vector3.Distance(lamp, centre) < .2f).ToArray();
+            Check(nearby.Length == 1, $"Expected one terminal lamp near {centre}");
+            bool selected = false;
+            foreach (var slot in field.Select(centre - new Vector3(0, 6, 0)))
+                selected |= slot.W > 0 && new Vector3(slot.X, slot.Y, slot.Z) == nearby[0];
+            Check(selected, $"Terminal lamp does not light the street near {centre}");
+        }
+    }
+
     static void Main()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         var field = new LampField();
         foreach (var lamp in field.Select(Vector3.Zero)) Check(lamp.W == 0, "Light before fixtures loaded");
         var settings = new JsonSerializerOptions { IncludeFields = true };
-        MeshPack.Read(File.ReadAllBytes(Data("Fixtures.bytes")),
-            s => JsonSerializer.Deserialize<MeshPack.Manifest>(s, settings), field.Collect);
-        Check(field.Lights.Count == 115, "Verify lamp geometry and unlit fixture colours");
+        void ReadFixtures(string key, MeshPack.Consumer collectExcluded = null)
+        {
+            MeshPack.Read(File.ReadAllBytes(Data(Path.GetFileName(key) + ".bytes")),
+                s => JsonSerializer.Deserialize<MeshPack.Manifest>(s, settings), geometry =>
+                {
+                    if (MeshPack.IsFixtureBatch(key, geometry.Info)) field.Collect(geometry);
+                    else collectExcluded?.Invoke(geometry);
+                });
+        }
+        ReadFixtures("Smichov/Fixtures");
+        int fixtureCount = field.Lights.Count;
+        Check(fixtureCount == 115, "Verify lamp geometry and unlit fixture colours");
+        var excluded = new LampField();
+        ReadFixtures("Smichov/Terminal", excluded.Collect);
+        CheckTerminal(field, fixtureCount);
+        Check(excluded.Lights.Count > 0, "Expected excluded terminal canopy geometry with lamp colours");
         Check(File.ReadAllText(Data("PragueSurface.shader")).Contains($"_PragueLamps[{LampField.Slots}]"),
             "Light slot count differs from the shader");
         var eyes = File.ReadLines(Data("Route.csv")).Skip(1).Select(line =>

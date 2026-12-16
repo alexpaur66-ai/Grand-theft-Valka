@@ -94,9 +94,18 @@ def visibility(blocks):
     building = distance(blocks>0)
     plants = dots('foliage-collisions')
     posts = np.minimum(dots('fixture-collisions'), dots('garden-collisions'))
+    posts = np.minimum(posts, dots('terminal-collisions'))
     ambient = (1-.76*broad)*(1-.32*np.exp(-building*1.5))
     ambient *= (1-.33*np.exp(-plants*plants*2.4)-.14*np.exp(-plants*plants*.15))
     ambient *= 1-.34*np.exp(-posts*posts*3.8)
+    # Open glass roofs admit diffuse light. Darken the actual footprints
+    # very gently instead of projecting the former multi-storey façades.
+    canopy = Image.new('L', (W, H))
+    pen = ImageDraw.Draw(canopy)
+    station = layer('terminal')
+    for roof in station['bus'] + station['metro']:
+        draw_rings(pen, np.reshape(roof['outline'], (-1, 2)), [], 1)
+    ambient *= 1-.16*gaussian_filter(np.asarray(canopy, dtype='f'), 1.65)
     return np.clip(ambient,.31,1)
 
 

@@ -23,6 +23,9 @@ ACTIVE = sh.box(*OUTER)
 ROAD = sh.LineString(samples()[:, [1, 3]])
 # Exclude already modelled buildings even if a wing extends beyond OUTER.
 PRESENT = {r['id'].split('-')[0] for r in layer('buildings')}
+# Mapped bus platforms beneath these roofs need open walkable space.
+# Terminal/build.py supplies the overhead structures and pillar collisions.
+CANOPIES = {r['id'] for r in layer('terminal')['bus']}
 
 
 def read_ground():
@@ -86,7 +89,7 @@ def extract(path, clearance):
     for key in sorted(pieces):
         ident, kind = key
         p = properties[key]
-        if kind != 'building' or str(ident) in PRESENT or p.get('min_height', 0) > 0:
+        if kind != 'building' or str(ident) in PRESENT | CANOPIES or p.get('min_height', 0) > 0:
             continue
         merged = sh.union_all(pieces[key], grid_size=1).simplify(.75)
         for i, shape in enumerate(sorted(polygons(merged), key=lambda s: -s.area)):
@@ -140,7 +143,7 @@ def verified(clearance, check=False, linked=False):
     tree = sh.STRtree(sites)
     for i, (site, record) in enumerate(zip(sites, records)):
         if not (site.is_valid and site.exterior.is_ccw and site.area >= 19 and
-                record['id'].split('-')[0] not in PRESENT and clearance.clear(site)):
+                record['id'].split('-')[0] not in PRESENT | CANOPIES and clearance.clear(site)):
             raise ValueError('Site no longer clear ' + record['id'])
         if set(tree.query(site, predicate='dwithin', distance=.22)) != {i}:
             raise ValueError('Overlapping distance sites ' + record['id'])

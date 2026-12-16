@@ -24,7 +24,7 @@ static partial class Program
     static void FootEncounters(int hz)
     {
         var gt = new DriveModel();
-        for (int i = 0; i < 6; ++i)
+        for (int i = 0; i < PassingCars; ++i)
         {
             var vehicles = new StreetVehicles(new StreetTram(Rail), Ground, Lanes);
             var active = vehicles.Boxes;
@@ -70,7 +70,7 @@ static partial class Program
             doors |= tram.Doors > .9f;
         }
         Check(doors && tram.Station > 1097, "Tram failed to serve platform and leave");
-        Console.WriteLine($"PASS  {hz} Hz, walker then parked GT on six lanes, recovery, tram hold and release");
+        Console.WriteLine($"PASS  {hz} Hz, walker then parked GT on {PassingCars} lanes, recovery, tram hold and release");
     }
 
     static void FootCutIns()

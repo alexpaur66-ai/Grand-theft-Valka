@@ -51,7 +51,12 @@ def main():
                      fill="#2c3b46", outline="#435158", width=2)
         for hole in block["holes"]:
             draw.polygon([xy(p) for p in np.reshape(hole, (-1,2))],fill=DARK)
-    for track in layer("tram")["features"]:
+    terminal = layer("terminal")
+    # The platforms are open beneath the roofs. Show their shape on the
+    # pavement, keeping them distinct from solid building footprints.
+    for canopy in terminal["bus"] + terminal["metro"]:
+        draw.line([xy(p) for p in polygon(canopy).exterior.coords], fill="#607b80", width=2)
+    for track in [*layer("tram")["features"], *terminal["track"]]:
         draw.line([xy(p) for p in track["xz"]],fill="#59686D",width=3)
     path = [xy(p) for p in samples()[:, [1,3]]]
     draw.line(path, fill="#392f30", width=15, joint="curve")

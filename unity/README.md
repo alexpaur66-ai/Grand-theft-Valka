@@ -12,6 +12,13 @@ Open this `unity` directory with **6000.3.30f1**. Let Package Manager resolve **
 
 To build, choose a desktop platform under **File → Build Profiles** and then **Prague Drive → Build Desktop**. For Windows, distribute the whole `Builds/Windows` directory together, including the data folder, libraries and notices. [Editor checks and batch commands](Tools/Editor/README.md) include the compile-only test for machines where the editor cannot run.
 
+## Two side trips
+
+- Turn east off Radlická onto Ostrovského. Drive beside Ženské domovy, then follow Nádražní and Za Ženskými domovy around Na Knížecí. Park and walk beneath the three bus shelters. The two buses are parked scenery and the metro entrances stop at street level.
+- On the hill, stay on Na Konvářce after the Pod Děvínem turn. Follow the street past the villa gardens and the new trees. Turn around before the edge of the district. Recovery still applies there.
+
+[Seven before and after views](../docs/unity/Smichov-extensions.jpg) compare the game meshes and shaders from matched cameras in an offline Vulkan renderer. The [station and hill notes](Tools/Smichov/Terminal/README.md) identify the mapped features and the artistic estimates.
+
 ## Controls
 
 | Input | Action |
@@ -200,7 +207,7 @@ The [street line](Tools/Smichov/data/SOURCES.md) is 3,199 m long and the [estima
 
 The [survey](Tools/Survey/NOTES.md) distinguishes confirmed roof geometry from estimated appearance. Facades, shop signs, people, trees, furniture placement, parked vehicles, lane widths and local curb heights include artistic choices. The 1,265 m tram service follows mapped track. The schedule and line number are fictional. Pedestrians use local paths. When the GT teleports into a crowd or leaves no escape, a pedestrian can disappear until there is room.
 
-Six cars follow separate paths on 2.47 km of mapped streets. They signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
+Eight cars follow separate paths on about 3.02 km of mapped streets. They signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
 
 The route, mapped content and derived databases are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [Notices](Notices/CREDITS.txt) for all data sources and fonts.
 

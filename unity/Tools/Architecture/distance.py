@@ -39,7 +39,11 @@ def fringe(perimeter):
     meshes, triangles = [], []
     for k, (axis, limit) in enumerate([(0, x0), (0, x1), (2, z0), (2, z1)]):
         edge = perimeter[perimeter[:, axis] == limit].astype(float)
-        edge = edge[np.argsort(edge[:, 2-axis])]
+        # Each kerb at the map edge has two heights at one XZ. Propagating
+        # both columns would create zero-area triangles on every outer ring.
+        # Keep the lower contact at the seam, under the raised verge.
+        edge = edge[np.lexsort((edge[:, 1], edge[:, 2-axis]))]
+        edge = edge[np.r_[True, np.diff(edge[:, 2-axis]) > 1e-5]]
         n = len(edge)
         x = edge[None, :, 0] + rings[:, None] * (edge[None, :, 0]-midx) / ((x1-x0)*.5)
         z = edge[None, :, 2] + rings[:, None] * (edge[None, :, 2]-midz) / ((z1-z0)*.5)

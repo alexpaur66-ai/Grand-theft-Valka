@@ -1,6 +1,6 @@
 """Build the compact street-name index used by the Unity street-name lookup.
 
-Reads the OpenStreetMap road extract in ``unity/Tools/Smichov/data/roads.json``
+Reads the OpenStreetMap extracts roads.json and terminal.json in unity/Tools/Smichov/data
 and writes ``unity/Assets/PragueDrive/Resources/Names/Streets.txt``.
 Python standard library only. No network access.
 
@@ -15,6 +15,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 UNITY = HERE.parents[1]
 SOURCE = UNITY / "Tools/Smichov/data/roads.json"
+TERMINAL = SOURCE.with_name("terminal.json")
 OUTPUT = UNITY / "Assets/PragueDrive/Resources/Names/Streets.txt"
 
 FORMAT = "streetnames,1"
@@ -117,16 +118,31 @@ def build(data, tolerance=TOLERANCE):
     return "\n".join(header + lines) + "\n"
 
 
+def load_roads(source=SOURCE, terminal=None):
+    """Keep the original corridor intact. Its continuations share clipped endpoints and IDs."""
+    data = json.loads(source.read_text(encoding="utf-8"))
+    if "OpenStreetMap" not in data.get("source", "") or "odbl" not in data.get("license", "").lower():
+        raise SystemExit("Source lacks the OpenStreetMap ODbL credit")
+    if terminal is None and source.resolve() == SOURCE:
+        terminal = TERMINAL
+    if terminal is not None:
+        extra = json.loads(terminal.read_text(encoding="utf-8"))
+        for key in ("source", "license", "origin"):
+            if extra[key] != data[key]:
+                raise SystemExit(f"Terminal extract has a different {key}")
+        for group in ("street", "yard", "south"):
+            data["features"].extend(extra[group])
+    return data
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", type=Path, default=SOURCE)
+    parser.add_argument("--terminal", type=Path, help="continuations (included by default for the shipped roads)")
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--check", action="store_true", help="fail if the output is stale")
     args = parser.parse_args(argv)
-    data = json.loads(args.source.read_text(encoding="utf-8"))
-    if "OpenStreetMap" not in data.get("source", "") or "odbl" not in data.get("license", "").lower():
-        raise SystemExit("Source lacks the OpenStreetMap ODbL credit")
-    text = build(data)
+    text = build(load_roads(args.source, args.terminal))
     if args.check:
         current = args.output.read_text(encoding="utf-8") if args.output.exists() else None
         if current != text:

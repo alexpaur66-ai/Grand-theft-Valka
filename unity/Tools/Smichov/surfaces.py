@@ -10,6 +10,7 @@ import numpy as np
 import shapely as sh
 from shapely import LineString, Polygon
 from geometry import DATA, samples
+from konvarce_grade import SPUR
 from buildings import entrance_paths
 
 OUTER = (-432, -2160, 336, 192)
@@ -48,8 +49,72 @@ def width(f):
     return 2.12
 
 
-@lru_cache(maxsize=1)
-def make_layers():
+def north_stops(terminal):
+    """Three mapped stop poles on the south side of Ostrovského."""
+    points = {p['id']: (p['x'], p['z']) for p in terminal['stops']}
+    return [points[i] for i in ('17598127348954', '17598127348955', '17596904337483')]
+
+
+def station_aprons(terminal):
+    """Estimated station paving from each stairhead to its boarding kerb."""
+    # The three diagonal bus bays taper into a common apron at the metro.
+    # The road mask always cuts through this, leaving separate islands.
+    # Leave the mapped tree beside E5 and the annex on their original verge.
+    annex = polygon(terminal['annex'][0]).buffer(.18, join_style='mitre')
+    plaza = Polygon([(1, -370), (16, -366), (30, -361), (60, -339), (79, -342),
+                     (82, -372), (44, -396), (19, -415), (8, -412)])
+    yield plaza.difference(annex)
+    for roof in terminal['bus'] + terminal['metro']:
+        yield polygon(roof).buffer(1.65, quad_segs=2).difference(annex)
+    for platform in terminal['platforms']:
+        yield polygon(platform).buffer(2.60, quad_segs=2)
+    # The stop points lie between the kerb and the separate mapped walk.
+    # Fit a waiting area from one to the other without moving the signs.
+    street, = [f for f in terminal['street'] if f['id'] == 35184466927010]
+    line = LineString(street['xz'])
+    for stop in north_stops(terminal):
+        foot = line.interpolate(line.project(sh.Point(stop)))
+        direction = np.array(foot.coords[0]) - stop
+        direction /= np.linalg.norm(direction)
+        yield LineString([stop - 3.4 * direction, stop + 5.2 * direction]).buffer(
+            5.6, cap_style='flat')
+
+
+def extend(base):
+    """Add the two out-of-corridor sites without reshaping unrelated streets.
+
+    Simplifying a different union moves old kerb vertices and changes tyre
+    heights on the hill. Join the new roads and walkways after that step.
+    """
+    t = layer('terminal')
+    # Continue beyond the southern recovery line so the road reaches the
+    # terrain seam. The pinned extract and grade share this same alignment.
+    paving = [ribbon(LineString(SPUR), 3.15)]
+    for feature in t['street'] + t['yard']:
+        paving.append(ribbon(LineString(feature['xz']), width(feature)))
+    for feature in t['track']:
+        paving.append(ribbon(LineString(feature['xz']), 1.43))
+    footways = [ribbon(LineString(f['xz']), .95 if f['detail'] == 'sidewalk' else .79)
+                for f in t['path'] if not f['tunnel']]
+    extension = merge(paving)
+    shoulders = extension.buffer(1.38, quad_segs=3, join_style='mitre', mitre_limit=1.5)
+    apron = merge([shoulders, *footways, *station_aprons(t)], .06)
+    envelope = sh.set_precision(sh.box(*OUTER), STEP)
+    extra = sh.intersection(extension, envelope, grid_size=STEP)
+    road = sh.union(base['road'], extra, grid_size=STEP)
+    additions = sh.intersection(apron, envelope, grid_size=STEP)
+    walkway = sh.union(base['sidewalk'], additions, grid_size=STEP)
+    cover = sh.union(extra, additions, grid_size=STEP)
+    return dict(road=road, asphalt=sh.union(base['asphalt'], extra, grid_size=STEP),
+                stone=base['stone'], sidewalk=sh.difference(walkway, road, grid_size=STEP),
+                grass=sh.difference(base['grass'], cover, grid_size=STEP),
+                gravel=sh.difference(base['gravel'], cover, grid_size=STEP))
+
+
+@lru_cache(maxsize=2)
+def make_layers(include_extensions=True):
+    if include_extensions:
+        return extend(make_layers(include_extensions=False))
     envelope = sh.set_precision(sh.box(*OUTER), STEP)
     roads, paths, plazas, tracks, gravel = [], [], [], [], []
     for f in layer('roads')['features']:

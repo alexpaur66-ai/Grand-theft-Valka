@@ -16,8 +16,10 @@ from geometry import HERE, RES, samples, table
 
 # Preserve the reviewed horizontal street geometry and obstacle layout. A
 # deliberate map change requires reviewing and refreshing these two digests.
-PLAN_SHA = '35dfc9e84b79b18a48a2c6faabc446b27632edd529c1fff464b1cfa88e10f381'
-WALLS_SHA = '826fd5c0df68cdb869c2758c287622b8bd60748048fd18ab76ebfd4c9b3bdbf1'
+# Na Knížecí and the south bend of Na Konvářce add 6,402 m² of asphalt.
+# Sixteen old shelter walls give way to 144 station and hillside fixtures.
+PLAN_SHA = '06f2b82411178a15e38b8116e84490158067155ab31551598adba1b48df715e4'
+WALLS_SHA = 'cc1f5a444db2675a922d2a283fdfbcfd302de1b661afb3c758d20bf9ea946ddd'
 
 
 def rms(values):
@@ -186,7 +188,7 @@ class MeshTest(unittest.TestCase):
     def test_walking_clearance(self):
         sys.path.insert(0, str(HERE.parent))
         from Crowd.routes import surroundings
-        _, clear = surroundings()
+        _, _, clear = surroundings()
         with (RES.parent / 'Crowd/Promenades.csv').open(encoding='utf-8', newline='') as f:
             paths = list(csv.DictReader(f))
         for row in paths:

@@ -16,6 +16,8 @@ static partial class Program
         frame.Car3 = Hear(0, -5, 13, 2);
         frame.Car4 = Hear(-4, 5, 6, 4);
         frame.Car5 = Hear(4, -5, 7, 0);
+        frame.Car6 = Hear(-6, 0, 9, 2);
+        frame.Car7 = Hear(6, 0, 12, 3);
     }
 
     static void Passing()
@@ -45,6 +47,25 @@ static partial class Program
             }
             return 10 * Math.Log10(right / left);
         }
+
+        // Remove one car at a time while the other seven are audible.
+        var fleet = frame;
+        Fleet(ref fleet);
+        var full = Read(new DriveSynth(rate, false), fleet, rate);
+        float[] Isolate(DriveFrame remaining)
+        {
+            var data = Read(new DriveSynth(rate, false), remaining, rate);
+            for (int i = 0; i < data.Length; i++) data[i] = full[i] - data[i];
+            return data;
+        }
+        var withoutLeft = fleet;
+        withoutLeft.Car6 = default;
+        var withoutRight = fleet;
+        withoutRight.Car7 = default;
+        var seventh = Isolate(withoutLeft);
+        var eighth = Isolate(withoutRight);
+        Check(Rms(seventh) > .01 && Balance(seventh) < -8, "Missing left pass from the seventh car");
+        Check(Rms(eighth) > .01 && Balance(eighth) > 8, "Missing right pass from the eighth car");
 
         var right = Hear(3, 0, 11);
         var near = Probe(right);

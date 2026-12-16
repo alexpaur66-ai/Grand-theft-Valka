@@ -101,11 +101,13 @@ the anchor, entrances and camera views when changing the map source.
 
 ## Outer blocks and the terrain edge
 
-**Distance.bytes** is static at the world origin. It contains 1,286 extra
+**Distance.bytes** is static at the world origin. It contains 1,283 extra
 building plots and four low-detail slopes beyond the gameplay boundary.
-The 521 plots touching the playable rectangle have 4,239 short wall
+The 518 plots touching the playable rectangle have 4,223 short wall
 colliders. A car can reach the unpaved side of a building without driving
-through the wall. The other plots provide the skyline.
+through the wall. The other plots provide the skyline. Three elongated
+overhead footprints at [Na Knížecí](../Smichov/Terminal/README.md) now
+belong to the station. Passengers can walk underneath them.
 
 The [extra footprints](distance-sites.json) and
 [wall collision rows](../Smichov/data/distance-collisions.json) derive
@@ -115,7 +117,7 @@ via Protomaps** source and are available under
 the same axes as Anděl. The extraction selects buildings beyond the
 140 m corridor, recesses each outline by about 21 cm to separate party
 walls and simplifies it by 24 cm. It omits ambiguous overlaps with other
-buildings, obstacles, streets or paving. The 270 plots without a supplied
+buildings, obstacles, streets or paving. The 267 plots without a supplied
 height use the median of seven nearby buildings of similar footprint area.
 Roof shapes, window patterns and entrances are estimates. These models
 do not establish the appearance of an individual address.

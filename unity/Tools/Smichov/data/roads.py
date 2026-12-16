@@ -23,12 +23,12 @@ def lines(g):
         if g.length>0:yield g
     elif hasattr(g,'geoms'):
         for p in g.geoms:yield from lines(p)
-def make(pm,routefile,folder):
+def features(pm, routefile, clip=None):
     raw=Path(pm).read_bytes()
     if hashlib.sha256(raw).hexdigest()!=PMHASH:raise ValueError('Use the specified Prague extract dated 7 October 2026')
     rows=list(csv.DictReader(open(routefile)))
     path=LineString([(float(row['x']),float(row['z'])) for row in rows])
-    buffer=path.buffer(150)
+    buffer=path.buffer(150) if clip is None else clip
     xmin,ymax=map(int,xy(min(float(p['longitude']) for p in rows)-.004,min(float(p['latitude']) for p in rows)-.002))
     xmax,ymin=map(int,xy(max(float(p['longitude']) for p in rows)+.004,max(float(p['latitude']) for p in rows)+.002))
     grouped=defaultdict(list); prop={}
@@ -64,6 +64,10 @@ def make(pm,routefile,folder):
             if g.length<.05:continue
             coordinates=[[round(x,2),round(z,2)] for x,z in g.coords]
             allroads.append(dict(**prop[tags],xz=coordinates))
+    return allroads
+
+def make(pm,routefile,folder):
+    allroads = features(pm, routefile)
     def write(file,items):
         with open(Path(folder,file),'w') as f:
             json.dump({'source':'© OpenStreetMap contributors via Protomaps 20261007, ODbL 1.0','license':'https://opendatacommons.org/licenses/odbl/1-0/','attribution':'https://www.openstreetmap.org/copyright','origin':[ORIGIN_LON,ORIGIN_LAT],'convention':'[east,north] metres. id is a tile feature ID. onewayTag is empty if the attribute was omitted.','features':items},f,separators=(',',':'),ensure_ascii=False)

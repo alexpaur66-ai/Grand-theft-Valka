@@ -14,6 +14,16 @@ The first 95 m on Plzeňská are tagged as pedestrian. The approach to Radlická
 
 The hill streets carry one-way tags. Driving the full free-play line in either direction takes liberties with accessibility, traffic directions and turn restrictions. Do not use the game as navigation.
 
+## Outside the corridor
+
+[terminal.json](terminal.json) extends the same extract at two locations. Roads touching the 150 m cut use the exact endpoints of the original features. At Na Knížecí it adds seven street sections, fifteen service sections, fifteen footways, three crossings and two track sections. The data also include platform and roof outlines, an adjacent footprint and thirteen transit points. The southern Na Konvářce continuation includes the last full segment across the terrain edge. Its centreline agrees with [the local grade fit](../konvarce_grade.py). The surface generator joins the extensions after simplifying the original district.
+
+The [station notes](../Terminal/README.md) distinguish source geometry from estimated design. The Protomaps IDs identify features in the archived vector data. They can span several disjoint lines. Run the extraction check from this directory with the [surroundings dependencies](SURROUNDINGS.md) installed.
+
+```sh
+python3 terminal.py prague.pmtiles --check
+```
+
 ## Rebuild
 
 Use Python 3, `pmtiles==3.8.2`, `mapbox-vector-tile==2.3.0` and `shapely==2.2.0`. Place `projection.py`, `roads.py` and the ordered `route.csv` together. The script checks the SHA-256 of the archived input before processing.

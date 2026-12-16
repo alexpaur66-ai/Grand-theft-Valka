@@ -1,8 +1,8 @@
 # Side street names
 
-**Street names and geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).** The index is derived from `unity/Tools/Smichov/data/roads.json`. See [ROADS.md](../Smichov/data/ROADS.md) for that extract's provenance. Keep this credit wherever names from the index are shown or redistributed.
+**Street names and geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).** The index uses `roads.json` and `terminal.json` in `unity/Tools/Smichov/data/`. See [ROADS.md](../Smichov/data/ROADS.md) for provenance and [terminal.py](../Smichov/data/terminal.py) for the selection of extensions from the same extract. Keep this credit wherever names from the index are shown or redistributed.
 
-`build.py` turns the road extract into `unity/Assets/PragueDrive/Resources/Names/Streets.txt` (about 12 KB, UTF-8 without a byte order mark). It uses the Python standard library only and makes no network calls. `StreetNames.cs` in `unity/Assets/PragueDrive/StreetNames/` loads the text and returns the street at a project position and heading. It has no Unity dependency.
+`build.py` turns the road extracts into `unity/Assets/PragueDrive/Resources/Names/Streets.txt` (about 13 KB, UTF-8 without a byte order mark). It uses the Python standard library only and makes no network calls. `StreetNames.cs` in `unity/Assets/PragueDrive/StreetNames/` loads the text and returns the street at a project position and heading. It has no Unity dependency.
 
 ```sh
 python3 unity/Tools/StreetNames/build.py           # rewrite Streets.txt
@@ -12,6 +12,10 @@ dotnet run -c Release --project unity/Checks/StreetNames
 ```
 
 ## What is included
+
+The original 984 features cover a 150 m corridor. The index also reads 7 street sections and 15 yard sections at Na Knížecí, plus the southern continuation of Na Konvářce. The continuations can share IDs with the original clipped roads. Together they extend the geometry of four existing streets and keep the directory at 47 names.
+
+Street search uses the midpoint of the longest continuous stretch. The extensions move the [directory pins](../../Checks/DestinationReach/REPORT.md) for Na Konvářce and Za Ženskými domovy. The street index supplies labels and search points only. Private lanes do not become supported routes through this index.
 
 - Roads: every non-tunnel `major_road` and `minor_road` feature, and `other` features with `living_street` detail. Access tags are ignored. A private street still has its name.
 - Named pedestrian streets and squares (`path` with `pedestrian` detail). The free drive starts on the pedestrian part of Plzeňská. These get a 4 m score penalty so that a road wins when it is nearby.
@@ -27,5 +31,7 @@ Lines are simplified with Douglas–Peucker at 0.25 m and stored as whole decime
 The index is horizontal only. Under a bridge the heading decides between the two levels. Names at a junction where a street changes name in a straight line are ambiguous within a couple of metres.
 
 ## Checks
+
+The extension checks sample Na Konvářce across the clip through Z = −2149 m and test Ostrovského, Nádražní and Za Ženskými domovy at the terminal in both driving directions and on foot. An unnamed service lane must clear the previous Ostrovského label.
 
 The .NET check compares the grid with brute force at 40,000 random positions and headings. It compares the index with the raw unsimplified extract at 3,000 samples near roads, skipping ties within 1 m and positions within 0.5 m of the reach limit. It also drives `Route.csv` both ways with lateral wander and heading wobble and expects exactly Plzeňská, Radlická, Křížová, Na Konvářce and Pod Děvínem in order. It tests heading at every named junction over 50°, close parallel streets 5–25 m apart, unnamed roads, tunnel-only positions, the reach limit, zero allocation and malformed tables.

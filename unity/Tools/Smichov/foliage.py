@@ -68,7 +68,9 @@ DENSITIES = {
 
 
 def siting():
-    layers = make_layers()
+    # Keep the original corridor inputs to the seeded planting sequence.
+    # The terminal and southern extension have their own planting pass.
+    layers = make_layers(include_extensions=False)
     path = sh.LineString(samples()[:, [1, 3]])
     furniture = layer('furniture')
     mapped = [p for p in furniture if p['kind'] == 'tree']
@@ -191,7 +193,7 @@ def siting():
                     add(cx, cz, zone)
     hedge_rows(plants, grid, layers, path, walls, blocked, no_fill)
     ground_cover(plants,layers,path,blocked,no_fill)
-    ground_roots(plants, layers, path)
+    ground_roots(plants, make_layers(), path)
     if sum(p.zone == 'mapped' for p in plants) != len(moves):
         raise ValueError('Mapped point lost')
     print(f'Mapped {len(mapped)}, exact {moves.count(0)}, nudged {len(moves) - moves.count(0)}, '

@@ -10,6 +10,10 @@ There are nine local walks on the pavements around Ženské domovy. From Radlick
 
 The Crowd check looks for nearby movement from the GT and on foot at six points away from the original starts. A route reaches an endpoint and reverses on its own pavement. Regenerate the paths after changes to the pavements or collision data, then run both Crowd and FootTraffic.
 
+## Waiting at Na Knížecí
+
+Twenty-two passengers join the original 177 residents. Thirteen wait or chat on three covered bus islands, five use the tram platforms and metro approach, and four wait along Ostrovského. Each bus aisle has a clear path between the bench and the passengers. The Crowd check walks an observer along all three aisles, sampling the actual pavement and people. The [SideStreets check](../../Checks/SideStreets/README.md) also tests the walk from the GT.
+
 ## Rebuilding
 
 From the repository root with the project’s Node dependencies and the [Smíchov Python environment](../Smichov/Houses.md) installed, run the following after baking the district. Regenerate routes when the pavement polygons or obstacles change.

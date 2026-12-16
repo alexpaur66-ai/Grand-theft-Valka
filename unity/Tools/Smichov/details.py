@@ -18,8 +18,8 @@ import shapely as sh
 from shapely import LineString, Polygon
 
 from geometry import RES, samples, write_pack
-from markings import PavedFaces, Strips, markings
-from surfaces import make_layers
+from markings import PavedFaces, Strips, ZEBRA_LENGTH, markings
+from surfaces import layer, make_layers
 
 TILE = 384
 GUTTER = 8
@@ -179,6 +179,7 @@ def pavement():
 def scatter():
     layers=make_layers()
     road=sh.set_precision(layers['road'],0)
+    original=sh.set_precision(make_layers(include_extensions=False)['road'],0)
     rails,paint=markings(layers['road'])
     reserved=sh.STRtree([*rails.shapes,*paint.shapes])
     path=LineString(samples()[:,[1,3]])
@@ -190,11 +191,13 @@ def scatter():
     strips=Strips()
     # A small planar grid prevents overlapping inlays before they are clipped.
     used={}
-    def lay(center,axis,width,length,tile,tag):
+    def lay(center,axis,width,length,tile,tag,zone=None):
         other=np.array([axis[1],-axis[0]])
         p,q=axis*(length*.5),other*(width*.5)
         shape=Polygon([center-p-q,center-p+q,center+p+q,center+p-q])
         if not sh.contains(road,shape) or reserved.query(shape,predicate='intersects').size:
+            return
+        if zone is not None and not zone.contains(shape):
             return
         if tag=='patch' and not sh.contains(layers['asphalt'],shape):
             return
@@ -208,42 +211,71 @@ def scatter():
         strips.add(shape,center,other*span/width,axis*span/length,
                    (tile%4+.5)/4,1-(tile//4+.5)/4,tag)
 
-    # Clockwise outer rings and anticlockwise holes put the gutter to the right.
-    parts=sh.get_rings(sh.get_parts(sh.orient_polygons(road,exterior_cw=True)))
-    for ring in parts:
-        if ring.length<3 or not context.intersects(ring):
-            continue
-        s=rng.uniform(.9,3.4)
-        nextDrain=s+rng.uniform(0,9)
-        while s<ring.length-.6:
-            pt=ring.interpolate(s)
-            if context.contains(pt):
-                a=np.array(ring.interpolate(s+.44).coords[0])-np.array(ring.interpolate(s-.44).coords[0])
-                size=np.linalg.norm(a)
-                if size>.82:
-                    axis=a/size
-                    inward=np.array([axis[1],-axis[0]])
-                    mid=np.array(pt.coords[0])
-                    if s>=nextDrain:
-                        lay(mid+.266*inward,axis,.39,.59,3,'drain')
-                        nextDrain=s+rng.uniform(22,46)
-                    elif rng.random()<.51:
-                        w=rng.uniform(.15,.56)
-                        lay(mid+(w*.52+rng.uniform(.03,.38))*inward,axis,w,
-                            rng.uniform(.49,1.09),rng.randrange(9,16),'leaves')
-                    else:
-                        lay(mid+rng.uniform(.88,1.98)*inward,axis,rng.uniform(.51,1.53),
-                            rng.uniform(.68,2.46),rng.randrange(4,9),'patch')
-            s+=rng.uniform(1.14,4.79)
-    # Covers follow variable offsets rather than a repeat in a base texture.
-    for s in np.arange(8,path.length-1,24):
-        c=s+rng.uniform(-5,5)
-        a=np.array(path.interpolate(c+.5).coords[0])-np.array(path.interpolate(c-.5).coords[0])
-        a/=np.linalg.norm(a)
-        mid=np.array(path.interpolate(c).coords[0])+rng.uniform(-1.75,1.75)*np.array([a[1],-a[0]])
-        t=rng.uniform(0,math.tau)
-        w=rng.uniform(.64,.76)
-        lay(mid,np.array([math.cos(t),math.sin(t)]),w,w,rng.randrange(3),'lid')
+    def gutters(paving,area,rng,spacing,zone=None):
+        # Clockwise outer rings and anticlockwise holes put the gutter to the right.
+        parts=sh.get_rings(sh.get_parts(sh.orient_polygons(paving,exterior_cw=True)))
+        for ring in parts:
+            length=ring.length
+            if length<3 or not area.intersects(ring):
+                continue
+            s=rng.uniform(.9,3.4)
+            next_drain=s+rng.uniform(0,9)
+            while s<length-.6:
+                pt=ring.interpolate(s)
+                if area.contains(pt):
+                    a=np.array(ring.interpolate(s+.44).coords[0])-np.array(ring.interpolate(s-.44).coords[0])
+                    size=np.linalg.norm(a)
+                    if size>.82:
+                        axis=a/size
+                        inward=np.array([axis[1],-axis[0]])
+                        mid=np.array(pt.coords[0])
+                        if s>=next_drain:
+                            lay(mid+.266*inward,axis,.39,.59,3,'drain',zone)
+                            next_drain=s+rng.uniform(22,46)
+                        elif rng.random()<.51:
+                            w=rng.uniform(.15,.56)
+                            lay(mid+(w*.52+rng.uniform(.03,.38))*inward,axis,w,
+                                rng.uniform(.49,1.09),rng.randrange(9,16),'leaves',zone)
+                        else:
+                            lay(mid+rng.uniform(.88,1.98)*inward,axis,rng.uniform(.51,1.53),
+                                rng.uniform(.68,2.46),rng.randrange(4,9),'patch',zone)
+                s+=rng.uniform(*spacing)
+
+    def covers(line,rng,zone=None):
+        # Stagger the covers across the roadway.
+        for s in np.arange(8,line.length-1,24):
+            c=min(s+rng.uniform(-5,5),line.length-.5)
+            a=np.array(line.interpolate(c+.5).coords[0])-np.array(line.interpolate(c-.5).coords[0])
+            a/=np.linalg.norm(a)
+            mid=np.array(line.interpolate(c).coords[0])+rng.uniform(-1.75,1.75)*np.array([a[1],-a[0]])
+            t=rng.uniform(0,math.tau)
+            w=rng.uniform(.64,.76)
+            lay(mid,np.array([math.cos(t),math.sin(t)]),w,w,rng.randrange(3),'lid',zone)
+
+    # Keep the original chainages and random sequence against the new paving.
+    gutters(original,context,rng,(1.14,4.79))
+    covers(path,rng)
+    original_count=len(strips.labels)
+
+    terminal=layer('terminal')
+    station=sh.box(-5,-430,180,-290)
+    hill=sh.box(-35,-2155,60,-1965)
+    # Reserve the spaces between zebra bars and between the tram rails too.
+    gaps=[LineString(f['xz']).buffer(ZEBRA_LENGTH/2+.24) for f in terminal['crossing']]
+    gaps.extend(LineString(f['xz']).buffer(1.43) for f in terminal['track'])
+    zone=sh.union(station,hill).difference(sh.union_all(gaps))
+    area=zone.difference(context.intersection(original.buffer(.05)))
+    sh.prepare(zone)
+    sh.prepare(area)
+    rng=random.Random(3847)
+    gutters(road,area,rng,(3.4,8.2),zone)
+    spur,=terminal['south']
+    ways=[f for f in terminal['street'] if f['access']!='private']
+    ways.extend(f for f in layer('roads')['features'] if f['id']==spur['id'])
+    for f in [*ways,spur]:
+        for line in sh.get_parts(LineString(f['xz']).intersection(area)):
+            covers(line,rng,zone)
+    print('Extension street details',dict(Counter(strips.labels[original_count:])))
     print('Fitted street details',dict(Counter(strips.labels)))
     return strips
 

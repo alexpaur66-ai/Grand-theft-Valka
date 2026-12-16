@@ -29,13 +29,14 @@ static class Program
         Console.OutputEncoding = Encoding.UTF8;
         string Base(string file) => Path.Combine(AppContext.BaseDirectory, file);
         names = new StreetNames(File.ReadAllText(Base("Streets.txt"), Encoding.UTF8));
-        LoadRaw(File.ReadAllText(Base("roads.json"), Encoding.UTF8));
+        LoadRaw(File.ReadAllText(Base("roads.json"), Encoding.UTF8), "features");
+        LoadRaw(File.ReadAllText(Base("terminal.json"), Encoding.UTF8), "street", "yard", "south");
         LoadRoute(File.ReadAllText(Base("Route.csv"), Encoding.UTF8));
         Console.WriteLine($"{names.Names.Count - 1} names, {names.SegmentCount} segments, {raw.Count} raw features");
 
         Action[] tests = {
             CreditAndDiacritics, ExcludesUndergroundAndNonDriver, GridMatchesBruteForce, MatchesRawExtract,
-            RouteBothDirections, DriveWithoutFlicker, JunctionHeading, CloseParallelStreets,
+            RouteBothDirections, DriveWithoutFlicker, StreetExtensions, JunctionHeading, CloseParallelStreets,
             UnnamedRoadsAreUnknown, TunnelsAreUnknown, FarAwayIsUnknown, NoAllocation, RejectsMalformedTables,
         };
         int failed = 0;
@@ -50,10 +51,10 @@ static class Program
 
     static void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
 
-    static void LoadRaw(string json)
+    static void LoadRaw(string json, params string[] groups)
     {
         using var doc = JsonDocument.Parse(json);
-        foreach (var f in doc.RootElement.GetProperty("features").EnumerateArray())
+        foreach (var f in groups.SelectMany(group => doc.RootElement.GetProperty(group).EnumerateArray()))
         {
             string kind = f.GetProperty("kind").GetString(), detail = f.GetProperty("detail").GetString();
             string name = f.GetProperty("name").GetString() ?? "";
@@ -243,6 +244,29 @@ static class Program
             var collapsed = changes.Select(c => c.Substring(0, c.IndexOf('@'))).ToList();
             Check(collapsed.SequenceEqual(expected), $"expected {string.Join(" > ", expected)}");
         }
+    }
+
+    static void StreetExtensions()
+    {
+        // Cross the old 150 m clip in both directions. Check walking without a heading too.
+        foreach (var (street, x, z, yaw) in new[] {
+            ("Na Konvářce", 35.11f, -2100.49f, 157f),
+            ("Na Konvářce", 40.12f, -2112.07f, 165f),
+            ("Na Konvářce", 45.69f, -2133.14f, 174f),
+            ("Na Konvářce", 47.40f, -2149f, 174f),
+            ("Ostrovského", 64.59f, -316.79f, 79f),
+            ("Nádražní", 163.97f, -352.40f, 155f),
+            ("Za Ženskými domovy", 84.37f, -407.08f, 78f),
+        })
+            foreach (float heading in new[] { yaw, yaw + 180, float.NaN })
+            {
+                var match = names.Find(x, z, heading);
+                Check(match.Name == street && match.Distance < .3f && !match.Pedestrian,
+                    $"expected {street} at ({x}, {z}, {heading}), got {match}");
+            }
+        // An unnamed service lane runs within reach of Ostrovského.
+        var yard = names.Find(112, -312.3f, 118, "Ostrovského");
+        Check(!yard.Known, $"unnamed service lane picked up {yard}");
     }
 
     // Different named road segments that meet at more than 50 degrees.

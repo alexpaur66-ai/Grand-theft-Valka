@@ -240,6 +240,7 @@ namespace PragueDrive
                         case 6:
                             art.Load("Smichov/Fixtures", transform);
                             art.Load("Smichov/Gardens", transform);
+                            art.Load("Smichov/Terminal", transform);
                             Status = "Planting the hillside";
                             break;
                         case 7:

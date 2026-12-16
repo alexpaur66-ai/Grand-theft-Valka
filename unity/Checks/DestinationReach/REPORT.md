@@ -67,7 +67,7 @@ Coordinates use game metres, with east along positive X and north along positive
 | Mrázovka | Street | -327.4, -162.4 | 137.5 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Na Bělidle | Street | 92.6, -46.1 | 103.4 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Na Doubkové | Street | -125.1, -747.7 | 95.5 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| Na Konvářce | Street | -78.2, -1876.1 | 0.0 | Asphalt | routed | 6/6 | 175–2283 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Na Konvářce | Street | -59.6, -1908.0 | 0.1 | Asphalt | routed | 6/6 | 146–2319 | 0.13 | 0.1 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Na Neklance | Street | 30.1, -1209.3 | 103.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Na Skalce | Street | -253.7, -461.5 | 126.9 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Na Zatlance | Street | -313.8, -188.8 | 128.1 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
@@ -90,7 +90,7 @@ Coordinates use game metres, with east along positive X and north along positive
 | U Nikolajky | Street | -253.7, -527.6 | 147.3 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | U Starého židovského hřbitova | Street | -237.7, -1562.4 | 74.1 | Asphalt | routed | 6/6 | 93–3234 | 0.01 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Vackové | Street | -5.5, -486.2 | 101.4 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| Za Ženskými domovy | Street | -15.3, -429.5 | 109.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
+| Za Ženskými domovy | Street | 111.2, -401.2 | 238.8 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | náměstí 14. října | Street | 41.2, 125.6 | 130.8 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Šiklové | Street | 29.5, -540.8 | 117.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Štefánikova | On foot | 1.6, 83.2 | 79.5 | Sidewalk | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
