@@ -22,6 +22,9 @@ class ProfileCsv(unittest.TestCase):
         self.assertEqual(list(data[0].keys()), HEADER)
         for word in ('CC BY 4.0', 'ČÚZK', 'Modification'):
             self.assertIn(word, comment)
+        self.assertIn('"ČÚZK, 2026"', comment)
+        self.assertNotIn('[rok]', comment)
+        self.assertNotIn('[year]', comment)
 
     def test_stations_monotone_4m(self):
         _, data = rows()
@@ -65,7 +68,8 @@ class Hashes(unittest.TestCase):
             self.assertRegex(h, r'^[0-9a-f]{64}$')
 
     def test_readme_contains_hashes(self):
-        readme = open(os.path.join(HERE, 'README.md'), encoding='utf-8').read()
+        with open(os.path.join(HERE, 'README.md'), encoding='utf-8') as f:
+            readme = f.read()
         with open(os.path.join(HERE, 'sha256.txt'), encoding='utf-8') as f:
             for l in f:
                 if l.strip():
@@ -74,7 +78,8 @@ class Hashes(unittest.TestCase):
 
 class Readme(unittest.TestCase):
     def setUp(self):
-        self.text = open(os.path.join(HERE, 'README.md'), encoding='utf-8').read()
+        with open(os.path.join(HERE, 'README.md'), encoding='utf-8') as f:
+            self.text = f.read()
 
     def test_attribution_and_licence_conflict(self):
         for s in ('CC BY 4.0', '„ČÚZK, [rok]“', 'žádné podmínky neplatí',
@@ -86,6 +91,23 @@ class Readme(unittest.TestCase):
         for s in ('### Bridges', '### Tunnels and culverts', '### Cuts, embankments',
                   '### Tram and platforms', 'plausible but not proven'):
             self.assertIn(s, self.text)
+
+    def test_exact_feeds_years_and_endpoint(self):
+        for s in ('datasetFeeds/CZ-00025712-CUZK_DMR5G-SJTSK_PRAH72.xml',
+                  'datasetFeeds/CZ-00025712-CUZK_DMR5G-SJTSK_PRAH73.xml',
+                  '2026-01-19T13:57:54+02:00', '2025-10-26', 'CZ-CUZK-DMR5G-V',
+                  '`ČÚZK, 2026`', 's 3196 m', 's 3198.884 m', '## Reproducing the CSV',
+                  '## Road surfaces near Radlická and Kroupova'):
+            self.assertIn(s, self.text)
+        self.assertNotIn('retrieved ~02:40', self.text)
+
+    def test_derivation_script_is_local_only(self):
+        with open(os.path.join(HERE, 'derive_profile.py'), encoding='utf-8') as f:
+            src = f.read()
+        for mod in ('urllib', 'requests', 'http.client', 'socket'):
+            self.assertNotIn('import ' + mod, src)
+        self.assertIn("'EPSG:5514'", src)
+        self.assertIn('LinearNDInterpolator', src)
 
     def test_no_raw_data_committed(self):
         names = os.listdir(HERE)

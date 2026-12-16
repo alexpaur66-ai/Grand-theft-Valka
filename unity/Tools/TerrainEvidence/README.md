@@ -1,20 +1,31 @@
 # DMR 5G terrain evidence (PRAH72, PRAH73) against the repo route
 
-Evidence only. No geometry, scene or runtime edits. Archives and raw tiles stay outside Git. Source: a verification note compiled 2026-12-16 by a session with open internet access (task 17, issue #7). The figures below are copied from that note; where this folder can recompute them from the committed CSV it does so (see "Recomputed from the CSV").
+Evidence only. No geometry, scene or runtime edits. Archives and raw tiles stay outside Git. Source: a verification note compiled 2026-12-16 by a session with open internet access (task 17, issue #7). Sources, terms and the derivation were re-checked on 2026-12-16 from 03:09 UTC, and the CSV is now produced by `derive_profile.py` in this folder (see "Reproducing the CSV").
 
-## Official sources and retrieval (all 2026-12-16 UTC)
-- Atom service: https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml (retrieved ~01:23; feed `updated` 2026-07-09).
-- Dataset feeds: .../datasetFeeds/CZ-00025712-CUZK_DMR5G-SJTSK_PRAH72.xml and ..._PRAH73.xml (retrieved ~01:24; `updated` 2026-01-19T13:57:54+02:00).
-- Files: https://openzu.cuzk.gov.cz/opendata/DMR5G/epsg-5514/PRAH72.zip (2,589,289 B) and .../PRAH73.zip (3,117,814 B), downloaded ~01:24.
-- Product metadata (ČÚZK Geoportál, record CZ-CUZK-DMR5G-V, "ZABAGED - Výškopis - DMR 5G", metadata date 2026-11-11, reference date 2026-06-01 revision), retrieved ~02:27: https://geoportal.cuzk.gov.cz/Default.aspx?mode=TextMeta&metadataID=CZ-CUZK-DMR5G-V&metadataXSL=Full&side=vyskopis
-- Terms page, retrieved ~02:40: https://www.cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx
+## Official sources and retrieval
+Re-checked 2026-12-16 between 03:09 and 03:12 UTC (times from the servers' HTTP `Date` headers). The earlier session's retrieval times (about 01:23 to 02:27 UTC) were estimates without a recorded timezone check; its stated time of about 02:40 for the terms page cannot be right, because its own note file was saved at 02:29 UTC. Only the re-check times below are verified.
+
+- Atom service feed: https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml (fetched 03:09:31 UTC).
+- Dataset feed PRAH72 (Praha 7-2): https://atom.cuzk.gov.cz/DMR5G-SJTSK/datasetFeeds/CZ-00025712-CUZK_DMR5G-SJTSK_PRAH72.xml (fetched 03:09:37 UTC). `updated` 2026-01-19T13:57:54+02:00; entry link https://openzu.cuzk.gov.cz/opendata/DMR5G/epsg-5514/PRAH72.zip, `length` 2589289; `rights` "žádné podmínky neplatí".
+- Dataset feed PRAH73 (Praha 7-3): https://atom.cuzk.gov.cz/DMR5G-SJTSK/datasetFeeds/CZ-00025712-CUZK_DMR5G-SJTSK_PRAH73.xml (fetched 03:09:39 UTC). `updated` 2026-01-19T13:57:54+02:00; entry link https://openzu.cuzk.gov.cz/opendata/DMR5G/epsg-5514/PRAH73.zip, `length` 3117814; same `rights` text.
+- The ZIPs were downloaded earlier the same day (time not verified). Their sizes match the feed `length` values and their hashes are below.
+- Product metadata, record `CZ-CUZK-DMR5G-V` ("ZABAGED® - Výškopis - DMR 5G … v S-JTSK, Bpv", dateStamp 2026-11-11, revision date 2026-06-01, temporal extent 2010–2025, maintenance "continual"). The Geoportál page https://geoportal.cuzk.gov.cz/Default.aspx?mode=TextMeta&metadataID=CZ-CUZK-DMR5G-V&metadataXSL=Full&side=vyskopis now redirects to the general policy PDF https://geoportal.cuzk.gov.cz/Dokumenty/Podminky.pdf, so the same ISO record was read from the national INSPIRE catalogue (CSW, fetched 03:10 UTC): https://geoportal.gov.cz/php/micka/csw/index.php?service=CSW&version=2.0.2&request=GetRecords&typeNames=gmd:MD_Metadata&resultType=results&outputSchema=http://www.isotc211.org/2005/gmd&elementSetName=full&constraintLanguage=CQL_TEXT&constraint_language_version=1.1.0&constraint=Title%20like%20%27%25DMR%205G%25%27
+- Terms page (fetched 03:09:40 UTC): https://www.cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx
 - Licence text linked from the terms page: https://creativecommons.org/licenses/by/4.0/legalcode.cs
 
 ## Reuse terms, attribution and the unresolved conflict
-- Product metadata, "Podmínky pro přístup a užití": "Bez poplatků"; "Licence Creative Commons CC BY 4.0"; "Dle Vyhlášky č. 31/1995 Sb."; "Data evidovaná v Národním katalogu otevřených dat: Ano".
-- Terms page: ČÚZK "poskytuje prostorová data spadající do kategorie otevřený dat (včetně metadat) bezúplatně na základě licence Creative Commons CC-BY 4.0". Conditions: dissemination only together with the metadata and the conditions made available (link to the ČÚZK site or another suitable way); print outputs and viewing services over the data "musí obsahovat uvedení zdroje ve formátu: „ČÚZK, [rok]“", where the time data refer to the currency of the data file used; for a modified work, state a description of the modification.
-- **Conflict:** the Atom feed (service and both dataset feeds) gives `rights`: "žádné podmínky neplatí" (no conditions apply). That contradicts the CC BY 4.0 statement in the product metadata. **Which statement governs is not verified.** This folder follows the stricter reading: CC BY 4.0 with the credit "ČÚZK, [rok]" and a description of the modification.
-- Attribution year is not settled. "ČÚZK, 2026" is not automatically right: the year refers to the currency of the data file. Dataset feeds give 2026-01-19 as updated date; the LAZ header creation date is 2025-10-26. The owner or integrator chooses; the CSV header therefore keeps the placeholder `[year]`.
+- Product metadata `CZ-CUZK-DMR5G-V`, resource constraints (verbatim): "Bez omezení veřejného přístupu"; "Otevřená data ČR"; "Bez poplatků"; "Licence Creative Commons CC BY 4.0" (link https://creativecommons.org/licenses/by/4.0/); "Dle Vyhlášky č. 31/1995 Sb.". The record has no `credit` element, so it prescribes no credit text itself. Custodian: Český úřad zeměměřický a katastrální.
+- Terms page: ČÚZK "poskytuje prostorová data spadající do kategorie otevřený dat (včetně metadat) bezúplatně na základě licence Creative Commons CC-BY 4.0". Its open-data list includes "údaje ZABAGED®", and the DMR 5G record title begins "ZABAGED® - Výškopis". Conditions: dissemination only together with the metadata and the conditions made available (link to the ČÚZK site or another suitable way); print outputs and viewing services over the data "musí obsahovat uvedení zdroje ve formátu: „ČÚZK, [rok]“, kde časové údaje jsou vztaženy k aktuálnosti použitého datového souboru"; for a modified work, state a description of the modification.
+- **Conflict:** the Atom feeds give `rights`: "žádné podmínky neplatí" (no conditions apply), which contradicts CC BY 4.0 in the product metadata. **Which statement governs is not verified.** This folder follows the stricter reading: CC BY 4.0 with the ČÚZK credit and a description of the modification.
+
+### Years (kept separate)
+- **Release (data file currency):** both dataset feeds and their entries say `updated` 2026-01-19T13:57:54+02:00, so the sheet files used are the 2026 release.
+- **File creation:** the LAZ headers say creation date 2025-10-26 (software "lasclip64 251013-gov").
+- **Source survey:** airborne laser scanning 2009–2013; metadata temporal extent 2010–2025; metadata revision date 2026-06-01.
+
+### Credit used
+`ČÚZK, 2026`, with a link to the terms page and the CC BY 4.0 licence. The year follows the terms page rule (the currency of the data file used), read here as the 2026-01-19 release date of the two sheets. That reading is ours: neither the terms page nor the metadata names which date field is meant. If the owner prefers the creation year, the credit would be `ČÚZK, 2025`.
+
 - **Modification statement (for the derived CSV):** the DMR 5G bare-earth TIN points of sheets PRAH72 and PRAH73 were linearly interpolated (TIN) at 4 m stations along the repo route (route lon/lat converted to S-JTSK, points within 150 m used), and each height was expressed relative to the first station. The raw points are not redistributed.
 
 ## Hashes (SHA-256)
@@ -35,14 +46,40 @@ ZIP integrity test passed (per the note). Each ZIP holds one .laz. The same valu
 
 ## Measured differences against the repo route
 Route: `unity/Tools/Smichov/data/route-elevated.csv` on main. Method: route lon/lat to S-JTSK (pyproj), densified to 4 m (800 samples, s 0-3196 m), DMR height from a linear TIN over points within 150 m of the route, compared as height relative to the start (repo Y is relative to start). Difference = repo minus DMR.
-- DMR H at the start (Plzeňská near Anděl) 194.45 m Bpv; at the K Závěrce end 286.61 m: climb 92.2 m. Repo route (SRTM-based) climbs 87.7 m, i.e. 4.4 m less.
-- Difference: mean +1.20 m, median +0.59 m, RMS 3.47 m (4.03 m at the 183 original nodes), range -5.41 to +7.98 m; |diff| p50 1.99, p90 6.63, p95 7.29 m.
+- DMR H at the start (Plzeňská near Anděl) 194.45 m Bpv.
+- **Last 4 m station, s 3196 m:** DMR H 286.61 m, 92.16 m above the start; repo 87.73 m; repo minus DMR -4.44 m. This is the value in the CSV.
+- **Actual route end, s 3198.884 m (last node, Pod Děvínem at K Závěrce):** DMR H 286.75 m, 92.30 m above the start; repo 87.73 m; repo minus DMR -4.57 m. Not in the CSV, because it is off the 4 m grid; `derive_profile.py` prints it.
+- So the DMR climb to the real end is 92.3 m against the repo's 87.7 m (4.6 m less); "92.2 m" in the earlier note is the 3196 m station.
+- Difference: mean +1.20 m, median +0.59 m, RMS 3.47 m (4.03 m at the 183 original nodes, recomputed by the same pipeline), range -5.41 to +7.98 m; |diff| p50 1.99, p90 6.63, p95 7.29 m (linear-interpolated percentiles).
 - By stretch (mean difference): 0-400 m -1.3; 600-1000 m +2.3 to +2.7; 1200-1400 -2.0; 1800-2400 +6.4 to +6.6 (repo too high by about 6.5 m; DMR slope there up to 11.6 %); 2800-3200 -3.4 / -2.1 (repo too low). Worst stretch: 1800-2400 m.
 - Slopes: DMR steepest about 15.4 % (around s 2800-3000) versus the repo's stated steepest 11.1 %. Largest DMR step between 4 m samples 0.62 m (s ~2820).
 - Caveat: the DMR is sampled at the OSM-derived route centreline; the OSM line may sit metres beside the true carriageway centre. Not checked.
 
 ### Recomputed from the CSV (checked by `test_terrain_evidence.py`)
-Climb 92.16 vs 87.73 m (difference 4.44 m), mean +1.203, median +0.588, RMS 3.471, range -5.413 to +7.979, |diff| p50 1.989 / p90 6.638 / p95 7.300, largest 4 m step 0.625 m: all agree with the note. One small mismatch: the maximum DMR slope between adjacent 4 m samples is 15.6 % here, the note says about 15.4 % (likely a different smoothing or averaging window). Max repo slope between adjacent samples is 11.1 %, matching the stated 11.1 %. The 183-node RMS (4.03 m) cannot be recomputed, because the node list is not in the CSV.
+At s 3196: 92.16 vs 87.73 m (difference 4.44 m), mean +1.203, median +0.588, RMS 3.471, range -5.413 to +7.979, |diff| p50 1.986 / p90 6.627 / p95 7.289, largest 4 m step 0.625 m. One small mismatch: the maximum DMR slope between adjacent 4 m samples is 15.6 % here, the note says about 15.4 % (likely a different smoothing or averaging window). Max repo slope between adjacent samples is 11.1 %, matching the stated 11.1 %. The 183-node RMS (4.03 m) is not in the CSV; it was recomputed from the LAZ with the same pipeline (4.030 m).
+
+## Reproducing the CSV
+`derive_profile.py` is local only (no network). It needs the two LAZ files from the dataset feeds above, whose SHA-256 must match `sha256.txt`.
+
+```
+python3 -I derive_profile.py --route ../Smichov/data/route-elevated.csv \
+    --laz /path/PRAH72.laz /path/PRAH73.laz --out /tmp/route-profile-dmr5g-4m.csv
+```
+
+Pipeline:
+1. Projection: route node longitude/latitude (WGS 84, EPSG:4326) to S-JTSK / Krovak East North (EPSG:5514) with pyproj `Transformer.from_crs("EPSG:4326", "EPSG:5514", always_xy=True)`. The LAZ files carry no CRS record; EPSG:5514 comes from the feed category. Heights stay in Bpv; no vertical transform.
+2. Stations: every 4 m on the repo's own `s_m` scale, 0 to 3196 (800 stations). Station x/y and the repo height `y` are linearly interpolated between neighbouring nodes by `s_m`. The route's length in the S-JTSK plane is 3198.59 m against `s_m` 3198.884 m (0.01 % apart).
+3. TIN inputs: every LAZ point (all classification 8, model key points) within 150 m of the route polyline (densified to 1 m in S-JTSK): 100,744 points from PRAH72 and PRAH73.
+4. Interpolation: scipy `LinearNDInterpolator` (Delaunay triangulation, linear within each triangle). No smoothing.
+5. Output: heights relative to the first station, rounded to 1 mm; `repo_minus_dmr_m` = repo minus DMR.
+
+Versions used for the committed CSV: Python 3 with numpy 2.5.3, scipy 1.18.1, pyproj 3.8.0 (PROJ 9.8.1), laspy 2.7.0, lazrs 0.9.0. Before this commit, the CSV from the first run of this PR differed from this script's output at 2 of 800 stations (s 904 m by 0.048 m, s 1120 m by 0.021 m); every other station matched to 1 mm. The cause was not traced (the first run's point selection was not recorded). The CSV is now the script's output.
+
+## Road surfaces near Radlická and Kroupova
+Question from review: do road surfaces above the terrain need separate treatment there? Evidence-based answer: **no raised road surface is indicated; unknowns remain.**
+- OSM API map reads on 2026-12-16 03:11 UTC around Radlická (bbox 14.39967,50.06224,14.40650,50.07268) and around Kroupova, s 2544-2744 (bbox 14.39946,50.05397,14.40276,50.05665): no way within 60 m of the route has `bridge=*` or a positive `layer` for a road. Everything layered there is below ground: Mrázovka tunnel and its links (ways 863265332, 863265334, 863265331, 527062816; layers -1/-2), service and foot tunnels near Anděl, and Metro B (ways 654603350, 654603352, layer -3). The only raised items within 60 m are a footway (way 1590364210, layer 1, 55 m away near s 2688) and a roof (way 899868186, layer 1, 32 m away near s 435).
+- DMR profile on Radlická (s 215-1271): largest 4 m step 0.17 m, steepest 4.3 %; repo minus DMR from -2.43 to +2.81 m. Around Kroupova (s 2544-2744): largest step 0.31 m, steepest 7.8 %; repo minus DMR +0.32 to +4.21 m. Every station is within 3.55 m of a DMR point. There is no gap or step that a deck removed from a bare-earth model would leave.
+- **Unknown:** whether the road surface itself was kept as "ground" in the DMR where the Mrázovka tunnel links pass close to the route (s ~1038-1067; the metadata does not say how roads were treated), kerb and cross-slope heights, and whether the OSM centreline sits on the carriageway centre. These would need a surface model (DMP) or a site survey, which were not used.
 
 ## Flags (kept separate; only what the note supports)
 Basis: OSM API read of the route box on 2026-12-16 (ways within 25 m of the route) plus DMR profile behaviour.
@@ -67,9 +104,10 @@ Basis: OSM API read of the route box on 2026-12-16 (ways within 25 m of the rout
 - DMR points represent bare ground. The metadata does not say how road decks, tram tracks or building passages were treated; **not verified**.
 
 ## Unverified / open
-Which licence statement governs (CC BY 4.0 versus "no conditions"); the attribution year; absolute accuracy in this urban setting; OSM route-line offset from the true road centre; whether DMR 5G updates newer than the 2026-01-19 sheet date exist.
+Which licence statement governs (CC BY 4.0 versus "no conditions"); whether "ČÚZK, 2026" (release) or "ČÚZK, 2025" (file creation) is the intended year; the exact ZIP download time; absolute accuracy in this urban setting; OSM route-line offset from the true road centre; whether DMR 5G updates newer than the 2026-01-19 sheet date exist.
 
 ## Files
-- `route-profile-dmr5g-4m.csv`: derived profile, 800 stations every 4 m, columns `station_m, dmr_rel_height_m, repo_rel_height_m, repo_minus_dmr_m`, preceded by one `#` attribution/modification line. Stations are along the route (0-3196 m), heights relative to the start.
+- `route-profile-dmr5g-4m.csv`: derived profile, 800 stations every 4 m, columns `station_m, dmr_rel_height_m, repo_rel_height_m, repo_minus_dmr_m`, preceded by one `#` attribution/modification line. Stations are along the route (0-3196 m), heights relative to the start. The route end at 3198.884 m is reported above, not in the CSV.
+- `derive_profile.py`: local rebuild of the CSV from the LAZ files (needs numpy, scipy, pyproj, laspy with lazrs). Not run by the tests.
 - `sha256.txt`: the four hashes above.
 - `test_terrain_evidence.py`: offline stdlib checks. Run `python3 -I -m unittest` in this folder.

@@ -1,4 +1,4 @@
-# Derived from ČÚZK DMR 5G (PRAH72, PRAH73), CC BY 4.0 per product metadata; credit: "ČÚZK, [rok]" (year to be chosen by integrator). Modification: bare-earth TIN points interpolated linearly at 4 m stations along the repo route and expressed relative to the start; no raw points included. See README.md.
+# Derived from ČÚZK DMR 5G (sheets PRAH72, PRAH73; dataset feeds updated 2026-01-19), licence CC BY 4.0 per product metadata CZ-CUZK-DMR5G-V; credit: "ČÚZK, 2026". Modification: bare-earth TIN points interpolated linearly at 4 m stations along the repo route and expressed relative to the start; no raw points included. See README.md.
 station_m,dmr_rel_height_m,repo_rel_height_m,repo_minus_dmr_m
 0,0.000,0.000,0.000
 4,0.066,0.000,-0.066
@@ -226,7 +226,7 @@ station_m,dmr_rel_height_m,repo_rel_height_m,repo_minus_dmr_m
 892,4.174,6.883,2.709
 896,4.169,6.889,2.720
 900,4.203,6.895,2.692
-904,4.230,6.906,2.676
+904,4.182,6.906,2.724
 908,4.198,6.917,2.719
 912,4.153,6.928,2.775
 916,4.159,6.939,2.780
@@ -280,7 +280,7 @@ station_m,dmr_rel_height_m,repo_rel_height_m,repo_minus_dmr_m
 1108,6.683,7.437,0.753
 1112,6.766,7.439,0.673
 1116,6.876,7.441,0.565
-1120,7.001,7.443,0.443
+1120,6.980,7.443,0.464
 1124,7.097,7.446,0.349
 1128,7.176,7.448,0.272
 1132,7.266,7.450,0.184
