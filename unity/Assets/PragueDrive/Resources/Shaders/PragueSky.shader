@@ -153,7 +153,7 @@ Shader "Prague Drive/Sky"
                 half warm = c.g - .5*c.a;
                 half3 paint = c.r + warm*half3(.60, .12, -.39);
                 half3 pigment = fog*(.26*c.a + .74*paint);
-                if (_PragueWeather == 2)
+                if (_PragueWeather >= 2)
                     pigment = fog*(.34*c.a + .38*paint) + half3(.33, .134, .042)*c.b;
                 half3 tint = lerp(fog*c.a, pigment, contrast);
                 return behind + mask*(tint - behind*c.a);
@@ -224,7 +224,7 @@ Shader "Prague Drive/Sky"
                 {
                     float shape = EasternSkyline(eye, ray.yz/ray.x, soft*1.5/ray.x);
                     half3 pigment = haze*half3(.21, .29, .41);
-                    if (_PragueWeather == 2)
+                    if (_PragueWeather >= 2)
                     {
                         float y = eye.y + (2340-eye.x)*ray.y/ray.x;
                         float light = sin(.91*y) * sin(.54*cluster+.5*sin(.41*y));
@@ -284,6 +284,22 @@ Shader "Prague Drive/Sky"
                 float4 hash = float4(v >> 8) * (1.0 / 16777216.0);
                 float2 band = lerp(hash.xz, hash.yw, f.x);
                 return lerp(band.x, band.y, f.y);
+            }
+
+            // Project the whole upper hemisphere to one disk. This keeps
+            // the points fixed on turns, without a longitude seam or poles.
+            half Stars(float3 direction)
+            {
+                float2 starCoord = 43.0 * direction.xz / (1 + saturate(direction.y));
+                float2 cell = floor(starCoord);
+                float3 n = frac(cell.xyx * float3(.1031, .1030, .0973));
+                n += dot(n, n.yzx + 33.33);
+                float3 seed = frac((n.xxy + n.yzz) * n.zyx);
+                float2 d = frac(starCoord) - (.18 + .64 * seed.xy);
+                float2 dx = ddx(starCoord), dy = ddy(starCoord);
+                float r2 = .00026 + .22 * (dot(dx, dx) + dot(dy, dy));
+                float footprint = exp2(-dot(d, d) / r2) * min(1., .00065 / r2);
+                return footprint * smoothstep(.91, 1, seed.z);
             }
 
             half4 SkyFragment(SkyData input) : SV_Target
@@ -358,6 +374,34 @@ Shader "Prague Drive/Sky"
                     violet += half3(.28, .094, .045) * west * rim * exp2(-5 * altitude);
                     sky = lerp(sky, violet, coverage * .79);
                     sky += half3(.069, .032, .027) * wisps * west;
+                }
+                else if (_PragueWeather == 3)
+                {
+                    // The city glow lies across the river. The top of the
+                    // hill stays cool, with just a few stars above the haze.
+                    half east = saturate(.5 + .5 * ray.x);
+                    half3 city = lerp(half3(.033, .045, .088), half3(.105, .070, .079), east);
+                    half layer = exp2(-7.3 * altitude);
+                    half overcast = smoothstep(.44, .81, _CloudCoverage);
+                    half obscured = saturate(coverage + .45 * wisps + .68 * overcast);
+                    half3 lunar = half3(.61, .758, 1);
+                    sky = lerp(half3(.0026, .006, .023), city, layer);
+                    sky += lunar * (.46 * Stars(ray) * smoothstep(.09, .40, altitude));
+                    float close = separation * separation;
+                    half aureole = .0028 / (.06 + 1.7 * close) + .00010 / (.0008 + close);
+                    sky += lunar * aureole;
+                    half3 cloudLight = lerp(half3(.013, .018, .035), half3(.034, .052, .09), rim);
+                    cloudLight += city * (.7 * layer + .15 * overcast) + lunar * (.8 * aureole * rim);
+                    sky = lerp(sky, cloudLight, obscured);
+
+                    // A small gibbous moon. The terminator and halo share
+                    // the very same direction used for the street shadows.
+                    float radius = .0095;
+                    float limb = 1 - smoothstep(radius - edge, radius + edge, separation);
+                    float side = dot(ray, normalize(float3(sun.z, 0, -sun.x))) / radius;
+                    float normalZ = sqrt(saturate(1 - close / (radius * radius)));
+                    float phase = smoothstep(-.06, .16, .64 * side + .77 * normalZ);
+                    sky += lunar * ((.043 + 1.58 * phase) * limb * (1 - obscured));
                 }
                 sky = EastBank(sky, ray, sun);
                 // Sub-LSB dither prevents banding on an eight-bit display.

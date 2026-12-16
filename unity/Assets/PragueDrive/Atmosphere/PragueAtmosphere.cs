@@ -7,14 +7,26 @@ namespace PragueDrive
     // together without touching the materials owned by MeshLibrary.
     internal sealed class PragueAtmosphere : IDisposable
     {
-        internal enum Look { Afternoon, Overcast, BlueHour }
+        // Also the _PragueWeather values used by the sky and street shaders.
+        internal enum Look { Afternoon, Overcast, BlueHour, Night }
         internal Look Current { get; private set; }
         internal string Name => Current switch
         {
             Look.Overcast => "After rain",
             Look.BlueHour => "Blue hour",
+            Look.Night => "Moonlight",
             _ => "Late afternoon"
         };
+        internal string RainName => Current switch
+        {
+            Look.Night => "Night rain",
+            Look.BlueHour => "Rain at dusk",
+            _ => "Rain shower"
+        };
+
+        // A shower thickens the same cloud field instead of moving the moon
+        // or switching to the afternoon sky. Keep dusk's western glow intact.
+        internal float Coverage(float rain) => Current == Look.Night ? .43f + .38f * rain : .43f;
 
         static readonly int Weather = Shader.PropertyToID("_PragueWeather");
         static readonly int Lamps = Shader.PropertyToID("_PragueLamps");
@@ -47,7 +59,7 @@ namespace PragueDrive
 
         internal string Cycle()
         {
-            Apply(Current == Look.BlueHour ? Look.Afternoon : Current + 1);
+            Apply(Current == Look.Night ? Look.Afternoon : Current + 1);
             return Name;
         }
 
@@ -60,6 +72,9 @@ namespace PragueDrive
             else if (look == Look.BlueHour)
                 Set(Quaternion.Euler(18, 89, 0), Rgb(151, 181, 255), .085f, .33f, Rgb(74, 101, 139),
                     Rgb(68, 79, 106), Rgb(44, 40, 46), Rgb(94, 107, 150), .0036f);
+            else if (look == Look.Night)
+                Set(Quaternion.Euler(32, -122, 0), Rgb(149, 184, 255), .055f, .40f, Rgb(45, 61, 97),
+                    Rgb(43, 48, 69), Rgb(31, 27, 34), Rgb(48, 57, 84), .0033f);
             else throw new ArgumentOutOfRangeException(nameof(look));
             Current = look;
             Shader.SetGlobalFloat(Weather, (float)look);
@@ -93,7 +108,7 @@ namespace PragueDrive
             Shader.SetGlobalVector(Head, new Vector4(head.x, head.y, head.z, headlights ? 1 : 0));
             Shader.SetGlobalVector(Forward, forward);
 
-            if (Current != Look.BlueHour) return;
+            if (Current < Look.BlueHour) return;
             var nearby = lamps.Select(new System.Numerics.Vector3(camera.x, camera.y, camera.z));
             for (int i = 0; i < local.Length; i++)
             {

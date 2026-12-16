@@ -130,6 +130,11 @@ class Audit(unittest.TestCase):
         os.remove(os.path.join(self.run.root, f"prague-smoke-{RUN}-hill-dusk.png"))
         self.assertIn(("hill-dusk", "present"), self.run.checks())
 
+    def test_night_pair_requires_both_lights(self):
+        self.run.complete()
+        os.remove(os.path.join(self.run.root, f"prague-smoke-{RUN}-andel-night.png"))
+        self.assertIn(("andel-night", "present"), self.run.checks())
+
     def test_truncated_png(self):
         self.run.complete()
         data = encode(scene(48, 27, 9), 48, 4)
@@ -214,7 +219,7 @@ class Audit(unittest.TestCase):
                 self.assertEqual(va.main([self.run.root, "--json"]), 1)
         self.assertEqual(err.getvalue(), "")
         self.assertNotIn(self.run.root, out.getvalue())
-        self.assertEqual(json.loads(out.getvalue())["errors"], 6)
+        self.assertEqual(json.loads(out.getvalue())["errors"], len(va.VIEWS) + 1)
 
     def test_size_differs_from_report(self):
         self.run.complete()

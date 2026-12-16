@@ -57,6 +57,7 @@ function Get-PragueSmokeArtifacts {
         $screenshots.AndelScreenshot = Join-Path $Directory "$prefix-andel.png"
         $screenshots.RainSeatScreenshot = Join-Path $Directory "$prefix-rain-seat.png"
         $screenshots.HillDuskScreenshot = Join-Path $Directory "$prefix-hill-dusk.png"
+        $screenshots.AndelNightScreenshot = Join-Path $Directory "$prefix-andel-night.png"
     }
     foreach ($screenshot in $screenshots.Values) {
         if (-not (Test-Path -LiteralPath $screenshot -PathType Leaf)) {

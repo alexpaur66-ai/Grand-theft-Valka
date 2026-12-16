@@ -39,6 +39,7 @@ namespace PragueDrive
         internal float Trip { get; private set; }
         internal float DriveTime { get; private set; }
         static readonly int BreezeTime = Shader.PropertyToID("_PragueBreezeTime");
+        static readonly int CloudCoverage = Shader.PropertyToID("_CloudCoverage");
         internal string Notice => !OnFoot && useController && controller.Status == XboxInputStatus.WaitingForNeutral
             ? "Release Xbox controls to drive" : messageLeft > 0 ? message : "";
         internal const int Steps = 12;
@@ -55,9 +56,7 @@ namespace PragueDrive
         internal bool Raining { get; private set; }
         internal bool RainUnavailable { get; private set; }
         internal PragueAtmosphere.Look LightPreset => atmosphere.Current;
-        internal string Weather => Raining
-            ? (atmosphere.Current == PragueAtmosphere.Look.BlueHour ? "Rain at dusk" : "Rain shower")
-            : atmosphere.Name;
+        internal string Weather => Raining ? atmosphere.RainName : atmosphere.Name;
         UniversalAdditionalCameraData cameraData;
         MeshLibrary art;
         DistrictGround ground;
@@ -798,6 +797,7 @@ namespace PragueDrive
         void LateUpdate()
         {
             if (lens) atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
+            if (sky && atmosphere != null) sky.SetFloat(CloudCoverage, atmosphere.Coverage(rain));
             shower?.Sync(lens, Car, DriveTime, rain);
             if (gt != null && !gt.UpdateMirror(lens, liveMirror && State == Mode.Driving && InSeat) && liveMirror)
             {

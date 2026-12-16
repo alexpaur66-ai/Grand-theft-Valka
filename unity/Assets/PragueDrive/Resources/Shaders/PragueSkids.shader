@@ -87,7 +87,7 @@ Shader "Prague Drive/Tyre Marks"
                 float grain = lerp(.5, Grain(noisePosition), grainVisibility);
                 float tread = lerp(.82, 1.0, grain) * lerp(1.0, .77 + .27 * grain, input.tread.z);
 
-                float weather = _PragueWeather == 1.0 ? .51 : _PragueWeather == 2.0 ? .58 : .67;
+                float weather = _PragueWeather == 1.0 ? .51 : _PragueWeather >= 2.0 ? .58 : .67;
                 float haze = InitializeInputDataFog(float4(input.positionWS, 1.0), 0.0);
                 float visible = MixFogColor(half3(1.0, 1.0, 1.0), half3(0.0, 0.0, 0.0), haze).r;
                 float darkness = input.tread.y * edge * ribs * tread * weather * visible;

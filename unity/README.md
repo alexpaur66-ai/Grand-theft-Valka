@@ -59,7 +59,7 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 | F2 | Pause and mix the engine, road, surroundings and radio |
 | U | Freeze the street to take a photograph, press again to resume |
 | J | Toggle turn hints for the main drive or a routed destination |
-| Y | Switch between late afternoon, wet streets after rain and blue hour |
+| Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped GT or get back in through either clear door |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
@@ -221,17 +221,21 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 
 ## Compare the light
 
-Press Y or click the weather label on the title screen. You can also press Y mid-drive. At blue hour try L to see the headlamps follow the paving. The three **Y** presets change the light, wet paving and sky. Selecting After rain alone keeps normal grip.
+Press Y or click the weather label on the title screen. You can also press Y mid-drive. Press **Y** three times from late afternoon to drive by moonlight. At Anděl, compare the light spilling onto the pavement and the reflections on the GT. On Na Konvářce, step out and look northeast over the river to see the moon and the lit bank. Try **L** on the hill to see where the headlamps reach. Selecting After rain alone keeps normal grip.
 
-Press **F3** for an active [street shower](Tools/Shower/README.md). In sunlight this brings in overcast skies. Use **Y** once for rain at dusk and again to return to dry afternoon. **F3** stops the shower in place. Rain builds over a second and freezes with the street during photo mode and pause. In the driver’s seat, look for water on the glass. The wipers change their timing with the shower and return to rest when it stops. The GT takes a little longer to stop at speed, especially on stone. At walking pace you still have the same control when parking or climbing a curb. The grip change is a game tuning choice. It does not model stopping distances for real roads.
+Press **F3** for an active [street shower](Tools/Shower/README.md). In sunlight this brings in overcast skies. Use **Y** once for rain at dusk, again for a night shower and once more to return to dry afternoon. **F3** stops the shower in place. Rain builds over a second and freezes with the street during photo mode and pause. In the driver’s seat, look for water on the glass. The wipers change their timing with the shower and return to rest when it stops. The GT takes a little longer to stop at speed, especially on stone. At walking pace you still have the same control when parking or climbing a curb. The grip change is a game tuning choice. It does not model stopping distances for real roads.
 
 [Listen to rain on the street and inside the GT](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-shower.mp3) · 16 seconds of the C# synthesizer. Listen on foot, then from the seat at 5 seconds, under acceleration at 8 and in chase view at 12. Adjust rain and street sounds together with **F2 → Surroundings**.
 
 ![Five matched views of Smíchov in late afternoon, after rain and at blue hour](../docs/unity/Smichov-atmosphere.jpg)
 
-Each row uses the same pose in the external Vulkan renderer. Blue hour uses window masks and the eight nearest street lights. These local lights cast no shadows, so some illumination can reach behind walls. All presets use the same reflection captures adjusted for the light.
+Each row uses the same pose in the external Vulkan renderer. Blue hour and moonlight use window masks and the eight nearest street lights. These local lights cast no shadows, so some illumination can reach behind walls. All presets use the same reflection captures adjusted for the light.
 
-[See the GT and tram headlamps at Anděl](../docs/unity/Smichov-lamps.png) or [watch their reflections move](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-lamps.mp4). The stills show the earlier lighting on the left and updated paving on the right. The silent two-second clip shows the earlier pass above the new one. Both use matched offscreen Vulkan renders. The light follows each vehicle's pitch and direction. The wet street catches a narrow highlight from each lamp. Try **L** in **After rain** or **Blue hour**. The headlamps share the shadow limitation above.
+![By moonlight, clockwise from upper left, Plzeňská, the ridge at Na Konvářce, Ženské domovy and Na Knížecí](../docs/unity/Smichov-moonlight.jpg)
+
+These night views use the street meshes and sky and surface shaders in Vulkan. In the Windows player, compare the light around the lamps with **K**. The offline renderer omits Unity bloom, moving traffic and the on-screen controls.
+
+[See the GT and tram headlamps at Anděl](../docs/unity/Smichov-lamps.png) or [watch their reflections move](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-lamps.mp4). The stills show the earlier lighting on the left and updated paving on the right. The silent two-second clip shows the earlier pass above the new one. Both use matched offscreen Vulkan renders. The light follows each vehicle's pitch and direction. The wet street catches a narrow highlight from each lamp. Try **L** after rain, at blue hour or by moonlight. The headlamps share the shadow limitation above.
 
 ## What the pictures show
 

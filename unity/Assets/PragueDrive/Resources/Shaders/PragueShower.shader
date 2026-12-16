@@ -97,7 +97,8 @@ Shader "Prague Drive/Street Shower"
             {
                 Varyings o;
                 float time = _ShowerState.x;
-                half3 sky = _PragueWeather == 2 ? half3(.28, .43, .66) :
+                half3 sky = _PragueWeather == 3 ? half3(.16, .245, .39) :
+                            _PragueWeather == 2 ? half3(.28, .43, .66) :
                             _PragueWeather == 1 ? half3(.64, .76, .87) : half3(.94, .83, .69);
                 if (input.motion.y == 0) return TyreSpray(input, time, sky);
                 float3 eye = GetCameraPositionWS();

@@ -256,6 +256,16 @@ namespace PragueDrive
                     game.LightPreset == PragueAtmosphere.Look.BlueHour, "view_hill_failed");
             CheckView(game, "hill-dusk.png");
 
+            // Compare the same parked GT and street in both light settings.
+            game.ChangeWeather();
+            game.Travel(0);
+            start = game.DriveTime;
+            while (game.DriveTime - start < .4f) yield return null;
+            yield return new WaitForEndOfFrame();
+            Require(!game.InSeat && game.Lights && !game.Raining &&
+                    game.LightPreset == PragueAtmosphere.Look.Night, "view_night_failed");
+            CheckView(game, "andel-night.png");
+
             game.ChangeWeather();
             game.Travel(0);
             start = game.DriveTime;

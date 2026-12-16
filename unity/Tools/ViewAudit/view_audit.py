@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Read-only audit of the five PNGs from one Prague Drive Smoke run.
+"""Read-only audit of the six PNGs from one Prague Drive Smoke run.
 
 Run it on the fresh run directory that `PragueDrive.ps1 -Action Smoke
--CaptureViews` creates. It checks that one report and five captures share one
-run ID, that every PNG is complete and well formed, that all five have the
+-CaptureViews` creates. It checks that one report and six captures share one
+run ID, that every PNG is complete and well formed, that all six have the
 report's dimensions and that no two views are accidentally identical.
 
 It never writes, never uses the network and never prints paths or pixel
 values. Findings name the view (`opening`, `driving`, `andel`, `rain-seat`,
-`hill-dusk`) and the check only. It says nothing about artistic quality.
+`hill-dusk`, `andel-night`) and the check only. It says nothing about artistic quality.
 Python 3 standard library only.
 """
 import argparse
@@ -21,7 +21,7 @@ import struct
 import sys
 import zlib
 
-VIEWS = ("opening", "driving", "andel", "rain-seat", "hill-dusk")
+VIEWS = ("opening", "driving", "andel", "rain-seat", "hill-dusk", "andel-night")
 RUN = re.compile(r"prague-smoke-([0-9a-f]{32})-")
 REPORT = re.compile(r"^prague-smoke-([0-9a-f]{32})-result\.json$")
 PNG = re.compile(r"^prague-smoke-([0-9a-f]{32})-([a-z-]+)\.png$")
@@ -317,7 +317,7 @@ def audit(directory):
     if len(sizes) > 1:
         report.error("views", "dimensions", "the captures do not share one size")
     elif sizes and len(prints) == len(VIEWS):
-        report.ok("views", "dimensions", "all five share one size")
+        report.ok("views", "dimensions", "all six share one size")
 
     done = list(prints)
     for i, a in enumerate(done):

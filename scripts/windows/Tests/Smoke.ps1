@@ -86,7 +86,7 @@ function Start-Process {
     $launch.Arguments = $ArgumentList
     [IO.File]::WriteAllText((Join-Path $run "$prefix-result.json"), '{"status":"pass"}')
     $images = @('opening', 'driving')
-    if ($ArgumentList -ccontains '--prague-views') { $images += @('andel', 'rain-seat', 'hill-dusk') }
+    if ($ArgumentList -ccontains '--prague-views') { $images += @('andel', 'rain-seat', 'hill-dusk', 'andel-night') }
     foreach ($image in $images) {
         [IO.File]::WriteAllBytes((Join-Path $run "$prefix-$image.png"), $png)
     }
@@ -111,10 +111,11 @@ if ($run -eq $standard.OutputDirectory -or ($launch.Arguments -join [char]0) -cn
     $views.DrivingScreenshot -ne (Join-Path $run "$prefix-driving.png") -or
     $views.AndelScreenshot -ne (Join-Path $run "$prefix-andel.png") -or
     $views.RainSeatScreenshot -ne (Join-Path $run "$prefix-rain-seat.png") -or
+    $views.AndelNightScreenshot -ne (Join-Path $run "$prefix-andel-night.png") -or
     $views.HillDuskScreenshot -ne (Join-Path $run "$prefix-hill-dusk.png")) {
     throw 'Unexpected view capture launch or result.'
 }
-foreach ($shot in @($views.AndelScreenshot, $views.RainSeatScreenshot, $views.HillDuskScreenshot)) {
+foreach ($shot in @($views.AndelScreenshot, $views.RainSeatScreenshot, $views.HillDuskScreenshot, $views.AndelNightScreenshot)) {
     # A valid image from a different run cannot fill a missing view.
     $other = [IO.Path]::GetFileName($shot).Replace($prefix, 'prague-smoke-ffeeddccbbaa00998877665544332211')
     [IO.File]::Move($shot, (Join-Path $run $other))

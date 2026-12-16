@@ -124,7 +124,7 @@ Shader "Prague Drive/Surface"
 
             // Shared with PragueAtmosphere. Zero is the original afternoon.
             float _PragueWeather;
-            static const float Overcast = 1, BlueHour = 2;
+            static const float Overcast = 1, BlueHour = 2, Night = 3;
             float4 _PragueLamps[8];
             float4 _PragueHead, _PragueForward;
             float4 _PragueTramHead, _PragueTramForward;
@@ -215,6 +215,12 @@ Shader "Prague Drive/Surface"
                     half sky = smoothstep(.28, .90, ray.y);
                     env = lerp(env, half3(.45, .49, .54), sky * .78);
                     if (_PragueWeather == Overcast) return env * half3(.86, .98, 1.12);
+                    if (_PragueWeather == Night)
+                    {
+                        half3 reflected = env * half3(.045, .081, .178);
+                        // The cool spot tracks the new light, even on a turn.
+                        return reflected + half3(.065, .095, .16) * Pow4(Pow4(Pow4(alignment)));
+                    }
                     half west = Pow4(saturate(-ray.x));
                     half3 tint = half3(.118, .219, .384) + half3(.192, .068, .025) * west;
                     return env * tint;
@@ -372,14 +378,22 @@ Shader "Prague Drive/Surface"
                 half3 v = GetWorldSpaceNormalizeViewDir(pos);
                 if (_Mode == 3)
                 {
-                    if (_PragueWeather == BlueHour)
+                    if (_PragueWeather >= BlueHour)
                     {
                         if (_Finish == 3)
                             paint.rgb *= _BaseColor.r > 1 ? 1.85 : .21;
                         else if (_Finish == 0 && paint.r > .95 && paint.g > .64 && paint.b > .39)
                             paint.rgb *= half3(5.8, 2.33, .73);
                     }
-                    return half4(Atmosphere(paint.rgb, fog, v, _MainLightPosition.xyz), paint.a);
+                    half3 lens = Atmosphere(paint.rgb, fog, v, _MainLightPosition.xyz);
+                    if (_PragueWeather == Night)
+                    {
+                        // Keep HDR energy at the lamp glass for URP bloom.
+                        // Fade it through fog before the lens pass.
+                        half3 excess = clamp(paint.rgb - 1, 0, 5);
+                        lens += .34 * MixFogColor(excess, half3(0,0,0), fog);
+                    }
+                    return half4(lens, paint.a);
                 }
 
                 half3 n = SafeNormalize(input.normalWS) * IS_FRONT_VFACE(face, 1.0, -1.0);
@@ -482,6 +496,8 @@ Shader "Prague Drive/Surface"
                     ambient = (ambient * .72 + half3(.079, .098, .122)) * ao;
                 if (_PragueWeather == BlueHour)
                     ambient = (ambient * .65 + half3(.006, .013, .021)) * ao;
+                if (_PragueWeather == Night)
+                    ambient = (ambient * .79 + half3(.004, .008, .016)) * ao;
                 half3 indirect = EnvironmentBRDF(brdf, ambient, env * ao * (.27 + .74 * gloss), grazing);
                 half3 color = direct + indirect;
                 if (_Finish == 1)
@@ -504,7 +520,7 @@ Shader "Prague Drive/Surface"
                 else if (_Finish == 10) color = lerp(color, env * half3(.68,.86,1), glass * (.27 + .38 * grazing));
                 if (_PragueWeather == Overcast && (_Finish == 13 || (_Finish == 10 && input.uv.y < .75)))
                     color += .22 * Interior(input.uv, paint.rgb, glass, input.color.r);
-                if (_PragueWeather == BlueHour)
+                if (_PragueWeather >= BlueHour)
                 {
                     color += Interior(input.uv, paint.rgb, glass, input.color.r);
                     // Warm bounce from street level on the GT's vertical panels.
