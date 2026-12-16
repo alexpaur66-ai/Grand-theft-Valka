@@ -40,7 +40,7 @@ The updated bake has 408 pitched roofs, 76 dormers, 14 rooflights, 179 balconies
 
 The Anděl art keys in `buildings.py` give three buildings individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
 
-Six windows at Anděl have closed cases. From the starting crossing, look north at Plzeňská 23/2 and 232/4 for food service behind flat graphite glazing, with **RESTAURACE** and **BISTRO** fascias and three rooms 2.4 m deep. They contain a window bar, a counter with illustrated menus and two dining tables. OSM maps only fast food and a restaurant there. The [Plzeňská note](Plzenska/README.md) gives the sources and which details are estimated. Walk west along Plzeňská and look south at **Fotografie** for two model cameras and five hanging prints, in cases 84 cm deep. The display designs, furniture, lighting and prices are fictional. The prints reuse the game's [Prague print illustrations](../Architecture/README.md) in `Architecture/Prints.jpg`.
+Six windows at Anděl have closed cases. From the starting crossing, look north at Plzeňská 23/2 and 232/4 for food service behind flat graphite glazing, with **RESTAURACE** and **BISTRO** fascias and three rooms 2.4 m deep. They contain a window bar, a counter with illustrated menus and two dining tables. OSM maps only fast food and a restaurant there. The [Plzeňská note](Plzenska/README.md) gives the sources and which details are estimated. On 23/2 the glazing, fascia, belt courses and cornice also turn into Štefánikova, with three balconies stacked beside the corner and a warmer beige render ([return](Plzenska/README.md#štefánikova-return-of-232-tasks-6264)). It adds 2,386 triangles to the bake. Walk west along Plzeňská and look south at **Fotografie** for two model cameras and five hanging prints, in cases 84 cm deep. The display designs, furniture, lighting and prices are fictional. The prints reuse the game's [Prague print illustrations](../Architecture/README.md) in `Architecture/Prints.jpg`.
 
 The cases share three batches for glass, prints and illuminated details. The generator bakes the lighting on the back panels into vertex colours. Each window has a separate transparent pane with opacity 61/255. The displays use the existing window layout, thresholds and wall collision. The shops remain closed scenery. To check the glass, step sideways past a hanging picture in the afternoon and again at blue hour. It should move against its backing as the reflected street moves across the glass.
 
@@ -74,6 +74,7 @@ python3 unity/Tools/Smichov/buildings.py
 python3 unity/Tools/Smichov/buildings.py --check
 python3 unity/Tools/Smichov/check_showcases.py
 python3 -I -m unittest discover -s unity/Tools/Smichov/Plzenska -p 'test_*.py'
+python3 unity/Tools/Smichov/Plzenska/stefanikova.py
 python3 unity/Tools/Smichov/check_garages.py
 python3 unity/Tools/Survey/Evidence/test_building_evidence.py
 python3 unity/Tools/Smichov/check_massing.py
