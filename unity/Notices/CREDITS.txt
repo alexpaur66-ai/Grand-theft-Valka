@@ -31,6 +31,10 @@ Street sign artwork includes lettering rasterized from DejaVu Sans
 Condensed Bold. The DejaVu font itself is not distributed here.
 https://dejavu-fonts.github.io/License.html
 
+Valka Radio features four original Prague Drive instrumentals.
+Blue Hour on Kampa • Last Tram Home • Silver on the Vltava • Radlice Redline
+https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools/Radio
+
 The GT, generated building details, vehicle designs, pedestrians and
 sounds are fictional. Road widths, access, platform arrangements, travel
 directions and timetables may differ from the real city. For game use

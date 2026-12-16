@@ -66,6 +66,15 @@ namespace PragueDrive.Editor
 
             CheckShader("PragueSurface");
             CheckShader("PragueSky");
+            CheckShader("PragueSkids");
+            CheckData("Names/Streets.txt");
+            for (int i = 0; i < CarRadio.TrackCount; ++i)
+            {
+                string path = Art + CarRadio.ResourcePath(i) + ".ogg";
+                var clip = Require<AudioClip>(path);
+                if (clip.channels != 2 || clip.samples <= 0 || clip.loadType != AudioClipLoadType.Streaming)
+                    throw new BuildFailedException($"Check stereo streaming audio at {path}.");
+            }
             CheckData("Smichov/Route.csv");
             CheckData("Smichov/Ground.bytes");
             CheckData("Transit/Track.csv");

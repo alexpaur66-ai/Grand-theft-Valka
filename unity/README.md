@@ -24,6 +24,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | Drag with the left mouse button, scroll | Orbit, zoom |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
+| T, N | Switch Valka Radio on or off in the GT, skip a track |
 | J | Toggle hints for upcoming turns on the gold route |
 | Y | Switch between late afternoon, wet streets after rain and blue hour |
 | F | Leave a stopped GT or get back in through either clear door |
@@ -39,6 +40,12 @@ Hold **Space** until the GT stops. Press **F** to step out, or press F on the op
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
 
 The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. Buildings remain exterior scenery.
+
+## Valka Radio
+
+The radio starts off. Press **T** inside the GT to hear one of four instrumental tracks. **N** advances to the next track. Watch the title and progress bar at the top left. **V** mutes everything while the station keeps playing. **M** pauses playback with the game. Choose **More keys** on the map for extra controls.
+
+Try parking with the radio on. Step out with **F**, listen by a window and walk down the pavement. The music becomes muffled and fades out within 16 metres of the car. Walk back to hear the same song further along. The tracks stream from the installed game and need no internet connection.
 
 ## How to read the road
 
@@ -100,6 +107,7 @@ The route, mapped content and derived databases are © [OpenStreetMap contributo
 | Residents, tram and parked cars | [Crowd](Tools/Crowd/README.md), [tram](Tools/Tram/README.md), [fleet](Tools/Fleet/README.md) |
 | Moving cars | [Lanes and encounters](Tools/Traffic/README.md), [models and lights](Tools/MotorPool/README.md) |
 | Walking, traffic and parking | [Walk model](Assets/PragueDrive/Walking), [pedestrian tests](Checks/FootTraffic/Program.cs) |
+| Valka Radio | [Track sources and audio checks](Tools/Radio/README.md), [playback checks](Checks/CarRadio/Program.cs) |
 | Route evidence | [Mapped approaches](Tools/RouteAudit/RESULTS.md), [building tags](Tools/Survey/Evidence/README.md), [terrain sources](Tools/TerrainSources/README.md) |
 | Shader inputs and reflections | [Material guide](Tools/Editor/Reflections.md) |
 
@@ -115,7 +123,7 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; d
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo; do
+for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

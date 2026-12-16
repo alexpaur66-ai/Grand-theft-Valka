@@ -57,6 +57,7 @@ namespace PragueDrive
         bool walkingDrag, waitForRelease;
         Vector3 walkMouse;
         DriveSound sound;
+        internal CarRadio Radio { get; private set; }
         DriveCamera rig;
         DrivePanel dashboard;
         readonly FramePacing frames = new FramePacing();
@@ -368,6 +369,7 @@ namespace PragueDrive
             {
                 pausedFromTitle = State == Mode.Ready;
                 walkingDrag = false;
+                rig.CancelDrag();
                 skids.Break();
                 FrameTimes = frames.Snapshot();
                 State = Mode.Map;
@@ -406,9 +408,12 @@ namespace PragueDrive
         void Mix(float stepSeconds = 0)
         {
             if (!sound) return;
+            bool paused = lostFocus || State != Mode.Driving;
+            if (Radio) Radio.Mix(Muted, paused, OnFoot, CarDistance);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
-            sound.Volume = Muted ? 0 : .80f;
-            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), State != Mode.Driving, vehicles.Tram,
+            // DriveSynth converts the master fader to linear gain with v^1.5.
+            sound.Volume = Muted ? 0 : .80f * (Radio ? Mathf.Pow(Radio.DriveGain, 2f / 3f) : 1);
+            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnFoot ? new WalkListener(walk.X, walk.Z, walk.Speed, walk.Distance, walk.Surface) : default);
         }
@@ -459,6 +464,13 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (Input.GetKeyDown(KeyCode.Tab)) HideHud = !HideHud;
             if (changeSeat) { ChangeSeat(); return; }
+            if (!OnFoot && Input.GetKeyDown(KeyCode.T))
+            {
+                if (!Radio) Radio = Child("Valka Radio").AddComponent<CarRadio>();
+                Show(Radio.Toggle());
+            }
+            else if (!OnFoot && Input.GetKeyDown(KeyCode.N))
+                Show(Radio && Radio.Powered ? Radio.Next() : "T    Switch on Valka Radio");
             if (Input.GetKeyDown(KeyCode.J))
             {
                 Guide.Toggle();

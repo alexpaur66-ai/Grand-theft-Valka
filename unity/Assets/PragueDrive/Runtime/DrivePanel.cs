@@ -35,9 +35,8 @@ namespace PragueDrive
             "Q    E    H", "Left signal, right signal or hazards",
             "G    L", "Horn or headlamps",
             "X    R", "Return to the road or restart at Anděl",
-            "TAB    V", "Hide instruments or mute",
             "F", "Get out when stopped",
-            "K    Y", "Cinematic lens or cycle weather",
+            "T    N", "Valka Radio on or off, next track",
             "J", "Toggle turn hints",
             "P    M    ESC", "Open or close the map"
         };
@@ -56,11 +55,21 @@ namespace PragueDrive
             "P    M    ESC", "Open or close the map"
         };
 
+        static readonly string[] ExtraKeys = {
+            "1  –  6", "Drive from a different start",
+            "K    Y", "Cinematic lens or cycle weather",
+            "TAB    V", "Hide instruments or mute",
+            "T", "Switch the radio on or off in the GT",
+            "N", "Skip to the next track in the GT",
+            "P    M    ESC", "Open or close the map"
+        };
+
         readonly Font regular = Resources.Load<Font>("Hud/Barlow-Medium");
         readonly Font compact = Resources.Load<Font>("Hud/BarlowCondensed-SemiBold");
         readonly Font display = Resources.Load<Font>("Hud/BarlowCondensed-BoldItalic");
         readonly GUIStyle type = new GUIStyle { clipping = TextClipping.Clip, richText = false };
         Texture2D map, pointer;
+        bool extraKeys;
         float width, height;
         string readout;
         int lastSpeed = -1;
@@ -236,8 +245,9 @@ namespace PragueDrive
             DrawAtlas(game, new Rect(mapLeft, y + 24, 600 * AreaW / AreaH, 600), true);
             Box(x + 638, y + 32, 1, 586, Border);
             float b = x + 677;
-            var controls = game.OnFoot ? WalkingKeys : Bindings;
-            Text(b, y + 30, 378, 32, game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
+            if (Action(b + 218, y + 27, 151, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
+            var controls = extraKeys ? ExtraKeys : game.OnFoot ? WalkingKeys : Bindings;
+            Text(b, y + 30, 211, 32, extraKeys ? "EXTRAS" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
             for (int i = 0; i < controls.Length; i += 2)
             {
                 float row = y + 68 + i * 13;
@@ -272,6 +282,17 @@ namespace PragueDrive
             Text(left + 11, top + 157, 202, 20, Attribution, 12, Steel);
             if (game.OnFoot) Parking(game, left, top - 44);
             else if (!game.InSeat) Speedometer(game, car);
+            var radio = game.Radio;
+            if (radio && radio.Powered && !game.Muted && game.CarDistance < 16)
+            {
+                Box(left, 28, 247, 62, Dim, 6);
+                Text(left + 14, 33, 135, 19, "VALKA RADIO", 15, Gold, compact);
+                if (!game.OnFoot && radio.TrackNumber > 0)
+                    Text(left + 153, 33, 80, 19, "N   NEXT", 14, Steel, compact, TextAnchor.MiddleRight);
+                Text(left + 14, 51, 222, 30, radio.Title, 20, Cream, compact);
+                if (radio.Duration > 0)
+                    Box(left + 14, 83, 219 * Mathf.Clamp01(radio.Elapsed / radio.Duration), 2, Mint);
+            }
             string hint = game.Notice;
             if (FreeDriveMap.EdgeDistance(game.PlayerX, game.PlayerZ) < 42) hint = "Edge of the district     /     X    Return to the road";
             else if (!game.OnFoot && hint.Length == 0)
@@ -365,6 +386,7 @@ namespace PragueDrive
 
         public void Draw(PragueGame game)
         {
+            if (game.State != PragueGame.Mode.Map) extraKeys = false;
             Matrix4x4 previous = GUI.matrix;
             float scale = Mathf.Min(Screen.width / 1220f, Screen.height / 730f);
             if (scale <= 0) return;
