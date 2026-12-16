@@ -106,7 +106,37 @@ class Station(Scene):
         for h, r, d, color in [(.25,.201,.18,INK), (1.22,.16,.13,PALE), (1.38,.16,.05,RED)]:
             self.tube((x,y+h,z), (x,y+h+d,z), r, color, 10, caps=True)
 
-    def furniture(self, x, z):
+    def holdall(self, x, y, z):
+        # Soft canvas, reinforced base, zip and two continuous webbing loops.
+        def rim(h, a, b):
+            k = .026
+            return [(x+u,y+h,z+v) for u,v in ((-a+k,-b),(-a,-b+k),(-a,b-k),(-a+k,b),
+                                               (a-k,b),(a,b-k),(a,-b+k),(a-k,-b))]
+
+        base = rim(-.002, .137, .088)
+        seam = rim(.025, .146, .096)
+        shoulder = rim(.147, .146, .096)
+        top = rim(.205, .119, .042)
+        self.face(base[::-1], INK)
+        self.tube_sides(base, seam, INK)
+        self.tube_sides(seam, shoulder, STEEL)
+        self.tube_sides(shoulder, top, RIM)
+        self.face(top, RIM)
+        self.box(x, y+.205, z, .227, .009, .013, INK)
+        self.box(x-.083, y+.211, z-.009, .014, .009, .029, GOLD)
+        for side in (-1, 1):
+            def strap(angle, height, depth):
+                c, s = math.cos(angle), math.sin(angle)
+                return [(x-r*c, y+height+r*s, z+side*depth+d)
+                        for r,d in ((.078,-.004),(.078,.004),(.058,.004),(.058,-.004))]
+
+            arc = [strap(i*math.pi/6, .222, .042) for i in range(7)]
+            loop = [strap(0,.014,.086), strap(0,.025,.098), strap(0,.148,.098), *arc,
+                    strap(math.pi,.148,.098), strap(math.pi,.025,.098), strap(math.pi,.014,.086)]
+            for a, b in zip(loop, loop[1:]):
+                self.tube_sides(a, b, TIMBER[1])
+
+    def furniture(self, x, z, *, occupied=False):
         # Windbreak, timetable and seat face the bus side (-Z).
         y = self.base(x, z)
         self.block(x, z-.055, 4.6, .22)
@@ -130,6 +160,10 @@ class Station(Scene):
             self.box(x+offset, y+.68, z-.32, .06, .06, .4, STEEL)
         for i in range(2):
             self.box(x-.32, y+.61+i*.12, z-.146+i*.034, 1.66, .101, .046, TIMBER[2-i])
+
+        if occupied:
+            # Right of the watch wearer in Crowd/routes.py, inside the seat box.
+            self.holdall(x-.32-.46, y+.495, z-.36-.024)
 
     def bay_light(self, x, y):
         # Keep the 1.74 m diffuser continuous, with no internal end caps.
@@ -171,7 +205,7 @@ class Station(Scene):
                 self.box(x, top-.629, -.52, .22, .025, 1.74, 'fff3d4', 'unlit')
         for i in range(bays):
             x = (3*i+1)*spacing
-            self.furniture(x, z)
+            self.furniture(x, z, occupied=bays == 3 and i == 1)
             for offset in (-.29, .29):
                 self.box(x+offset, top-.79, -.44, .045, 1.1, .045, STEEL)
             self.sign(x, top-1.67, -.44, 1.12, .96, .13, 'bus', RED)

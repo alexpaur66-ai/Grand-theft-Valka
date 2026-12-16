@@ -59,6 +59,31 @@ def surroundings():
     return road, clear_pavement(base, blocks), clear_pavement(full, blocks)
 
 
+def check_holdall(mesh, root, right, forward, height, seat):
+    """Keep the holdall beside the seated passenger on the three-bay island."""
+    p = mesh['positions'].astype(float)
+    offsets = p[:, [0, 2]] - root
+    local = np.column_stack((offsets @ right, p[:, 1] - height, offsets @ forward))
+    # Keep a free strip on each side for the passenger's sleeve and the
+    # inner edge of the armrest. Read actual geometry in the passenger frame.
+    region = ((local >= (.29, -.01, -.101)) & (local <= (.62, .32, .151))).all(axis=1)
+    vertices = local[region]
+    np.testing.assert_allclose(vertices.min(0), (.314, -.002, -.078), atol=.001)
+    np.testing.assert_allclose(vertices.max(0), (.606, .30, .126), atol=.001)
+    triangles = mesh['indices']
+    inside = region[triangles]
+    assert np.array_equal(inside.any(1), inside.all(1)), 'Strap or side crosses the clearance envelope'
+    outline = sh.MultiPoint(p[region][:, [0, 2]]).convex_hull
+    assert seat.contains(outline) and seat.boundary.distance(outline) > .12
+    # The bag base is 2 mm below the timber top. Test support against the
+    # actual seat triangles to catch a hovering bag or missing slats.
+    base = sh.MultiPoint(vertices[vertices[:, 1] < -.001][:, [0, 2]]).convex_hull
+    tops = local[triangles]
+    flat = (np.abs(tops[:, :, 1]) < .001).all(axis=1)
+    support = sh.union_all(sh.polygons(tops[flat][:, :, [0, 2]]))
+    assert support.intersection(base).area > .80 * base.area
+
+
 def seated(rows, space):
     """Match the slats in the baked meshes to their PG01 obstacle and pavement."""
     ground = Ground()
@@ -70,8 +95,8 @@ def seated(rows, space):
         ('Terminal', [(10, 42.0078, -353.0768, 141.5407, .57)]),
     ):
         # Each seat has four or five flat timber slats with upward normals.
-        slats = np.concatenate([m['positions'][m['normals'][:, 1] > .9999]
-                                for m in read_pack(RES / f'{pack}.bytes') if m['mode'] == 'solid'])
+        solid = [m for m in read_pack(RES / f'{pack}.bytes') if m['mode'] == 'solid']
+        slats = np.concatenate([m['positions'][m['normals'][:, 1] > .9999] for m in solid])
         for style, x, z, yaw, phase in seats:
             root = np.array([x, z])
             angle = math.radians(yaw)
@@ -91,6 +116,10 @@ def seated(rows, space):
             faces = ground.tree.query(shoes, predicate='intersects')
             assert sh.union_all(ground.shapes[faces[ground.kinds[faces] == 2]]).covers(shoes)
             assert sh.contains(boxes, Point(root)).sum() == 1 and not sh.intersects(boxes, shoes).any()
+            if style == 10:
+                seat, = boxes[sh.contains(boxes, Point(root))]
+                station, = [m for m in solid if m['name'] == 'Na Knížecí canopies solid']
+                check_holdall(station, root, right, forward, y[0] + tops.mean(), seat)
             occupied = LineString([root, root+.73*forward])
             assert all(p.distance(occupied) > .98 for p in space)
             space.append(occupied)

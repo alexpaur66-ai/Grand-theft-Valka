@@ -9,6 +9,12 @@
 - The two parked low-floor buses are original models. Their doors face the islands. Each sits on a fitted plane through the four tyre contacts. Neither carries passengers in gameplay. [Twenty-three people](../../Crowd/README.md) wait, walk and talk at the station. The [passing cars](../../Traffic/README.md) use the perimeter and south bend.
 - [The grade](../konvarce_grade.py) follows a mapped centreline and an estimated vertical curve, blended into [the existing terrain](../data/ELEVATION.md). The junction plaque, six lamps, gardens, stepping stones and species on the slopes are illustrative. Planting beyond the boundary continues the silhouette. It adds no drivable terrain.
 
+## North island bench
+
+On the north island, look for the seated passenger checking a wristwatch. [A canvas holdall](../../../../docs/unity/Na-Knizeci-bench.jpg) rests on the slats on the passenger's right. It is an original prop attached to the bench. It remains if the passenger is outside the crowd draw distance or the seat is temporarily hidden from the simulation after recovery.
+
+The bag adds 276 triangles to the existing opaque canopy batch. The base sinks 2 mm into the wood. About 84% of its area rests on three slats. The bag clears the armrest by 24 mm and sits inside the bench's original collision box. Run `python3 unity/Tools/Crowd/routes.py --check` from the project root to verify the packed clearance, contact and resident placements. The comparison uses the game's assets and shaders in an offline Vulkan render.
+
 ## Radlická approach and waiting areas
 
 [Compare the Radlická pavement](../../../../docs/unity/Radlicka-approach.jpg) or [the lights at blue hour](../../../../docs/unity/Na-Knizeci-lights.jpg). The customer at the small angled cabinet leans in and taps the screen. The cabinets and drinks are scenery. In the east courtyard one lamp now catches the corner of the long wall. At the station seven of the overhead strips cast light on the waiting bays. They join the existing lamp selection with eight active slots. Three trees fill out the grass wedge on the terminal approach. Their positions are illustrative.
@@ -41,4 +47,4 @@ dotnet run -c Release --project unity/Checks/Traffic
 dotnet run -c Release --project unity/Checks/Crowd
 ```
 
-The station pack has 40 batches and 93,259 triangles. The check compares the uncompressed PD01 payload, the collision table and each of the 152 obstacles against the installed PG01. The [driving and walking checks](../../../Checks/SideStreets/README.md) use the actual GT controller and wheel surfaces. The pictures use the game's geometry and HLSL in an external Vulkan renderer, with fixed lighting and matched poses. Vehicle motion, cockpit, HUD, player frame rate and Unity post-processing require a separate player check.
+The station pack has 40 batches and 93,535 triangles. The check compares the uncompressed PD01 payload, the collision table and each of the 152 obstacles against the installed PG01. The [driving and walking checks](../../../Checks/SideStreets/README.md) use the actual GT controller and wheel surfaces. The pictures use the game's geometry and HLSL in an external Vulkan renderer, with fixed lighting and matched poses. Vehicle motion, cockpit, HUD, player frame rate and Unity post-processing require a separate player check.
