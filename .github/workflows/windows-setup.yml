@@ -1,0 +1,34 @@
+name: Windows setup
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/windows/**'
+      - '.github/workflows/windows-setup.yml'
+      - 'unity/ProjectSettings/ProjectVersion.txt'
+      - 'unity/Assets/PragueDrive/Resources/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Inspect checkout on Windows
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check prerequisites without installing software
+        shell: powershell
+        run: |
+          $report = & ./scripts/windows/PragueDrive.ps1 -Action Inspect
+          $report | Format-List
+          if (-not $report.Windows -or -not $report.Git) { throw 'Expected a Windows runner with Git' }
+          if ($report.TargetVersion -notmatch '^6000\.\d+\.\d+f\d+$') { throw 'Expected a Unity 6 version' }
+          if ((Test-Path unity/ProjectSettings/ProjectVersion.txt) -and -not $report.ProjectFilesPresent) {
+            throw "Missing Unity project files: $($report.MissingFiles -join ', ')"
+          }

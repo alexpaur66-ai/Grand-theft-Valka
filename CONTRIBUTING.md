@@ -46,3 +46,7 @@ Each handoff should answer four questions.
 ## Review
 
 Review the diff, the changed interfaces and the latest checks on the combined branch. Test gameplay changes with a real drive. Resolve outstanding review threads and confirm the pull request is current before merging. Recheck main after merging. If a regression escapes, revert the affected change in a new PR and retain a test for the failure. Keep the public history intact.
+
+## Main branch protection
+
+The [Prague Drive workflow](.github/workflows/prague-drive.yml) runs on pull requests. A check can fail without blocking a merge unless the repository enforces a rule. The owner can import [this branch ruleset](.github/rulesets/prague-drive-main.json) under **Settings → Rules → Rulesets → New ruleset → Import a ruleset**. Inspect and activate it for `main` only. It requires a current pull request, resolved review threads and the specific GitHub Actions check **Test, package and drive**. It also blocks force pushes and deletion. It allows a solo maintainer to integrate passing work without a second account.

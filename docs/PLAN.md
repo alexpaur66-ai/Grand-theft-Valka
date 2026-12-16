@@ -4,10 +4,14 @@
 
 [How to contribute](../CONTRIBUTING.md) · [Open work](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues) · [Reviews](https://github.com/alexpaur66-ai/Grand-theft-Valka/pulls)
 
+[Windows setup handoff](WINDOWS.md) · [Printable route map](maps/Smichov-drive.pdf)
+
+![Anděl to Pod Děvínem route and estimated elevation profile](maps/Smichov-drive.png)
+
 ## What is settled
 
 - Start with free driving. Keep other campaign ideas in the backlog. The prototype's fictional four blocks are useful references for visuals, sound and tests.
-- Trial Unity 6 LTS with the Universal Render Pipeline on desktop. Keep the Unity work isolated from the browser game until we can compare both on a real computer. Start with keyboard and mouse.
+- Trial Unity 6 LTS with the Universal Render Pipeline on Windows. Keep the Unity work isolated from the browser game until we can compare both on a real computer. Start with keyboard and mouse.
 - Follow the mapped Anděl to Pod Děvínem connection first. Match each building to evidence as it becomes available. Karmelitská and other districts can wait.
 - Start from the present-day street network with the original 1974 GT. Check the intended period with the project owner before finalizing period-specific scenery.
 - Do not use paid assets or upload private family material. Keep license and source notes with each new dataset.
@@ -26,7 +30,7 @@ The first line follows 183 mapped points over about 3.2 km. Distances below are 
 | 2,644 m | Kroupova | Tight bend and sight lines in both directions |
 | 3,199 m | K Závěrce | Turn around and drive the same route back |
 
-Street lines derived from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), via [the Prague street extract](https://github.com/krystofskala/prague-tracking/blob/7d57d4bb87211c3514802fc505affb4e7d49e40a/App/Resources/prague_streets.json). The extract gives names and points. Widths, elevations, buildings, restrictions and vehicle access require separate evidence.
+Street lines derived from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), via [the Prague street extract](https://github.com/krystofskala/prague-tracking/blob/7d57d4bb87211c3514802fc505affb4e7d49e40a/App/Resources/prague_streets.json). The extract gives names and points. The depicted climb of about 88 m is a smoothed estimate from [NASA/NGA SRTM](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm). It does not measure local ramps or curbs. Widths, buildings, restrictions and vehicle access require separate evidence.
 
 ## Order of work
 
