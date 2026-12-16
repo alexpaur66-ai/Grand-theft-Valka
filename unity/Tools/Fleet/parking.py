@@ -215,14 +215,17 @@ def plan():
                 return discard("bend")
         car_direction = forward * side
         yaw = math.degrees(math.atan2(*car_direction))
-        center = p + (edge - model.envelope[0] - .115) * r
+        # Tuck uphill hatchbacks closer to the curb on the 6.2 m street.
+        # The entire envelope must still clear the curb by 4 cm.
+        inset = .06 if not parallel and chain >= 2427 and side == 1 else .115
+        center = p + (edge - model.envelope[0] - inset) * r
         bay = Bay(center, yaw, model, chain, street, ground)
         area = bay.outline
         if not asphalt.contains(area.buffer(.04, quad_segs=1)):
             return discard("curb")
-        # Preserve at least 1.16 m to the line even in narrow streets. Leave
-        # an additional safety margin in wider and faster sections of road.
-        low = 1.16 if chain >= 2068 else 1.43
+        # Reserve at least 1.43 m through the Na Konvářce bends. On the
+        # narrower Pod Děvínem, 1.30 m gives a centred GT 38.5 cm of room.
+        low = 1.30 if chain >= 2427 else 1.43
         if route.distance(area) < (6 if parallel else low):
             return discard("line")
         if protect.intersects(area):
@@ -250,8 +253,9 @@ def plan():
         (1194, "2"), (-1340, "10"), (-1451, "02"), (-1524, "320"),
         (1610, "01"), (-1660, "03"), (1762, "02"), (-1810, "20"),
         (1950, "01"), (-2016, "30"),
-        # Leave the approach to the Na Konvářce return bend clear.
-        (2168, "0"), (2334, "0"),
+        # Use the wider curb before the turn. At station 2334 the returning
+        # GT could clip the nose of the parked hatchback.
+        (2045, "0"), (2168, "0"),
         (2539, "0"), (2598, "0"), (2684, "0"), (2761, "0"), (2836, "0"),
         (2921, "0"), (3104, "0"), (3149, "0")
     ]

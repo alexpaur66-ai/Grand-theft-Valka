@@ -48,13 +48,23 @@ sealed partial class RouteCheck
                 route.Turn(1271f, 3.6f, false);
                 route.Turn(route.Length - 8f, 1.5f, true);
             }
+            else route.NaKonvarceReturn();
             foreach (int hz in new[] { 15, 30, 60, 120 })
                 route.Drive(hz, reverse, hz == 60 ? trace : null);
             route.Drive(60, reverse, null, true);
+            // Two of 61 initial steering phases hit parked cars at return
+            // stations 597 and 861 m when aiming only at the centre line.
+            // Keep the 100 ms key holds, full drive and all contact checks.
+            if (reverse)
+            {
+                route.Drive(60, reverse, null, true, -13f / 61);
+                route.Drive(60, reverse, null, true, -12f / 61);
+            }
         }
         return 0;
     }
 
+    readonly List<(float s, DriveObstacle box, Vector2 bias)> bays = new();
     readonly DistrictGround district;
 
     RouteCheck(DistrictGround district, bool reverse)
@@ -83,6 +93,56 @@ sealed partial class RouteCheck
             float angle = Acos(Clamp(Vector2.Dot(a, b), -1f, 1f));
             if (angle > .07f) corners.Add((path[i].S, Max(2.6f, Sqrt(13f / angle))));
         }
+
+        // The gold line can pass within half a metre of a parked car once
+        // the GT's width is included. Plan a small steering correction on
+        // the approach, using the full projected width of each nearby box.
+        foreach (var box in district.Obstacles)
+        {
+            var centre = new Vector2(box.X, box.Z);
+            var (s, distance, _) = Locate(centre);
+            if (distance > box.HalfWidth + box.HalfLength + DriveModel.HalfWidth + .5f) continue;
+            var along = Vector2.Normalize(At(s + 1) - At(s - 1));
+            var right = new Vector2(along.Y, -along.X);
+            var axis = new Vector2(box.S, box.C);
+            float width = box.HalfWidth * Abs(Vector2.Dot(axis, along))
+                        + box.HalfLength * Abs(Vector2.Dot(axis, right));
+            float room = distance - width - DriveModel.HalfWidth;
+            if (room >= .5f) continue;
+            float side = Sign(Vector2.Dot(centre - At(s), right));
+            bays.Add((s, box, -side * right * Min(.5f, .82f - room)));
+        }
+    }
+
+    Vector2 Aim(float s)
+    {
+        var aim = At(s);
+        foreach (var bay in bays)
+        {
+            // Ease out and back over 15 metres each side of the passing zone.
+            float t = Clamp((22 - Abs(s - bay.s)) / 15, 0, 1);
+            aim += bay.bias * (t * t * (3 - 2 * t));
+        }
+        return aim;
+    }
+
+    // Project the entire GT onto each parked car's axes. The larger
+    // separation is a conservative lower bound on clearance.
+    float Clearance(Vector2 centre, Vector2 forward)
+    {
+        float nearest = float.PositiveInfinity;
+        foreach (var bay in bays)
+        {
+            var b = bay.box;
+            var delta = centre - new Vector2(b.X, b.Z);
+            var along = new Vector2(b.S, b.C);
+            var right = new Vector2(b.C, -b.S);
+            float c = Abs(Vector2.Dot(forward, along)), s = Abs(Vector2.Dot(forward, right));
+            float across = Abs(Vector2.Dot(delta, right)) - b.HalfWidth - c * DriveModel.HalfWidth - s * DriveModel.HalfLength;
+            float ahead = Abs(Vector2.Dot(delta, along)) - b.HalfLength - c * DriveModel.HalfLength - s * DriveModel.HalfWidth;
+            nearest = Min(nearest, Max(across, ahead));
+        }
+        return nearest;
     }
 
     static float Clamp(float x, float a, float b) => Max(a, Min(x, b));
@@ -126,6 +186,26 @@ sealed partial class RouteCheck
         var start = At(s) + offset * new Vector2(forward.Y, -forward.X);
         car.Reset(start.X, start.Y, Atan2(forward.X, forward.Y) * 180f / PI + angle);
         return car;
+    }
+
+    void NaKonvarceReturn()
+    {
+        // Drive straight downhill without steering around parked cars. At
+        // 2,338 m the GT used to catch a hatchback just 37 cm left of centre.
+        var car = Spawn(Length - 2356.5f, -.37f);
+        for (int i = 0; i < 8 * 60; ++i)
+        {
+            car.Step(1f / 60f, .73f, 0, 0, false);
+            float station = Length - Locate(new Vector2(car.X, car.Z)).s;
+            if (car.Impact > .001f || car.SurfaceWeight(DriveSurfaceKind.Asphalt) < 1f)
+                throw new Exception($"Na Konvářce blocked at {station:F2} m, impact {car.Impact}");
+            if (station <= 2319f)
+            {
+                Console.WriteLine("PASS  Na Konvářce downhill, 37 cm left of centre");
+                return;
+            }
+        }
+        throw new Exception("Could not clear the Na Konvářce straight");
     }
 
     void Pavement(float s)
@@ -232,7 +312,7 @@ sealed partial class RouteCheck
             $"{gas},{brake},{steer},{(handbrake ? 1 : 0)}");
     }
 
-    void Drive(int hz, bool reverse, TextWriter trace, bool digital = false)
+    void Drive(int hz, bool reverse, TextWriter trace, bool digital = false, float initialRemainder = 0)
     {
         var car = Spawn(1f);
         var tram = new StreetTram(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Track.csv")));
@@ -244,8 +324,8 @@ sealed partial class RouteCheck
         for (int i = 0; i < ahead * 4; ++i) vehicles.Step(car, .25f);
         float worst = 0, worstS = 0, maxHeightError = 0, highSpeed = 0, previous = 0;
         int n = 0;
-        float maxBump = 0;
-        float remainder = 0f, steerKey = 0f, gasKey = 0f, brakeKey = 0f;
+        float maxBump = 0, clearance = float.PositiveInfinity;
+        float remainder = initialRemainder, steerKey = 0f, gasKey = 0f, brakeKey = 0f;
         for (; n < 800 * hz; ++n)
         {
             var centre = new Vector2(car.X, car.Z);
@@ -272,7 +352,9 @@ sealed partial class RouteCheck
             Vector2 right = new Vector2(forward.Y, -forward.X);
             Vector2 rear = centre - DriveModel.Axle * forward;
             float rearS = Locate(rear).s;
-            var target = At(rearS + 3.5f + .47f * speed) - rear;
+            clearance = Min(clearance, Clearance(centre, forward));
+            if (clearance < .10f) throw new Exception($"Passing clearance {clearance:F3} m at station {s:F1}");
+            var target = Aim(rearS + 3.5f + .47f * speed) - rear;
             float curvature = 2f * Vector2.Dot(target, right) / Max(.01f, target.LengthSquared());
             float lockAngle = .637f / (1 + .0049f * speed * speed);
             float steer = Clamp(1.3f * Atan(2f * DriveModel.Axle * curvature) / lockAngle, -1, 1);
@@ -301,10 +383,10 @@ sealed partial class RouteCheck
             vehicles.Step(car, 1f / hz);
             car.Step(1f / hz, gas, brake, steer, handbrake);
         }
-        string input = digital ? "keys" : "analog";
+        string input = digital ? $"keys (phase {initialRemainder:F3})" : "analog";
         Console.WriteLine($"{path[0].Street} → {path[^1].Street}, {n / (float)hz:F1}s / {Length:F1}m at {hz}Hz {input}, " +
             $"max offset {worst:F3}m at {worstS:F1}m, peak {highSpeed:F1}km/h, max Y error {maxHeightError:F3}m, " +
-            $"peak bump {maxBump:F2}, rest {Length - previous:F2}m from end");
+            $"peak bump {maxBump:F2}, passing room {clearance:F3}m, rest {Length - previous:F2}m from end");
         if (n >= 800 * hz || previous < Length - 2.5f || worst > 1.5f || maxHeightError > .2f || maxBump > .15f)
             throw new Exception("Route validation failed");
     }

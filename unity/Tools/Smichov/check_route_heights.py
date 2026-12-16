@@ -17,7 +17,7 @@ from geometry import HERE, RES, samples, table
 # Preserve the reviewed horizontal street geometry and obstacle layout. A
 # deliberate map change requires reviewing and refreshing these two digests.
 PLAN_SHA = '35dfc9e84b79b18a48a2c6faabc446b27632edd529c1fff464b1cfa88e10f381'
-WALLS_SHA = '58fe16701233b1d34ccad845988354d00c0aac4dc349ee9ea52bc4ff24f97ea6'
+WALLS_SHA = '826fd5c0df68cdb869c2758c287622b8bd60748048fd18ab76ebfd4c9b3bdbf1'
 
 
 def rms(values):
@@ -106,7 +106,7 @@ class MeshTest(unittest.TestCase):
             obstacles = stream.read()
         self.assertEqual(len(obstacles), count*20)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
-        print(f'{first} street triangles match the wheel mesh, {count} obstacles unchanged')
+        print(f'{first} street triangles match the wheel mesh, {count} obstacles match the reviewed layout')
 
     def test_shared_edges_and_curbs(self):
         g = self.ground

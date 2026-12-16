@@ -18,7 +18,7 @@ The fitted road climbs **92.30 m** over 3,198.884 m from the east end of Plzeňs
 
 We interpolated the bare-earth terrain at 800 positions spaced 4 m apart along the alignment. The last regular position is at 3,196 m. We evaluated the road end separately. [The fit](../route_heights.py) smooths changes in slope, fixes the ends and limits steep sustained grades near parking areas. The fitted station grades range from −3.84% to +9.52%. Wheel contact depends on the actual triangles below the car.
 
-The district blends this fitted profile into the surrounding radar terrain, preserving the apron of Zlatý Anděl. [Side-street grading](../Grading.md) limits banking and twisting. We retained the original building footprints, parking positions and pedestrian paths.
+The district blends this fitted profile into the surrounding radar terrain, preserving the apron of Zlatý Anděl. [Side-street grading](../Grading.md) limits banking and twisting. We retained the original building footprints and pedestrian paths. The [parking layout](../../Fleet/README.md) now gives the GT more room on the return drive.
 
 The root-mean-square difference between the tyre surface and the source profile is 0.104 m over 800 stations. On the old radar reference the difference was 3.471 m. Between 1,800 m and 2,400 m it fell from 6.609 m to 0.074 m. These figures measure how closely the model follows its input. Real carriageways may be offset from the trace. The ground data cannot resolve individual curbs, lane camber, driveways or road decks. The tunnel connections on Radlická still merit field checks.
 

@@ -12,6 +12,8 @@ from parking import BOXFILE, RESOURCE, RES, footprint, layer, plan, samples
 
 def check_ground(sites):
     rows = json.loads(BOXFILE.read_text(encoding='utf-8'))
+    if len(rows) != 62:
+        raise ValueError('Expected 62 parked cars')
     if rows != [b.box for b in sites]:
         raise ValueError('Rebuild the fleet after changing streets, buildings or obstacles')
     with gzip.open(RES/'Ground.bytes') as f:
@@ -41,7 +43,7 @@ def check_ground(sites):
     rail = sh.union_all([sh.LineString(f['xz']) for f in layer('roads')['features'] if f['detail']=='tram'])
     rail_gap = min(b.outline.distance(rail) for b in sites)
     route_gap = min(b.outline.distance(line) for b in sites)
-    if rail_gap < 2.35 or route_gap < 1.16:
+    if rail_gap < 2.35 or route_gap < 1.30:
         raise ValueError('Blocked tram or driving route')
     if any(len(solids.query(b.outline, predicate='intersects')) for b in sites):
         raise ValueError('Parked car overlaps another obstacle')
