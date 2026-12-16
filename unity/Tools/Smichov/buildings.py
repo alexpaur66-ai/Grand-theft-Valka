@@ -7,6 +7,7 @@ import io
 import json
 import math
 import random
+import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
@@ -20,6 +21,7 @@ from shapely import (LineString, Point, Polygon, STRtree, constrained_delaunay_t
 from geometry import RES, elevation, samples, write_pack
 from survey import garages, style_for
 from massing import Massing, load as hillside_massing
+from Plzenska import upper_shell
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
@@ -50,8 +52,9 @@ EATERY_TRIM = '3a3e40'
 RETURN = {
     EATERY_CASES: {
         'glazing': (.47, 16.09),     # flat graphite glazing under the dark fascia
-        'balconies': (2, 3, 4),      # stacked in the first return bay
-        'overhang': .35,             # balcony slabs reach past the corner
+        'balconies': (2, 3, 4),      # stacked in the east bay of the Plzeňská front
+        'stack': -1,                 # that bay: the last front bay, next to the corner
+        'corner': .47,               # slab ends at the bay edge, short of the corner
         'render': 'd3b9a2',          # warm beige render, approximate
     },
 }
@@ -1109,10 +1112,11 @@ class Wall:
             uv = uv_box(left/4, low/4, right/4, high/4)
             self.lime.face(points, color, uv, bottom)
 
-    def band(self, low, high, depth, color, bottom=None):
-        """Clip full-width plaster bands at the closed rectangular cases in left-to-right order."""
+    def band(self, low, high, depth, color, bottom=None, *, end=None):
+        """Clip plaster bands at the closed rectangular cases in left-to-right order."""
+        end = self.length if end is None else end
         if not self.openings:
-            self.panel(0, self.length, low, high, depth, color, bottom=bottom)
+            self.panel(0, end, low, high, depth, color, bottom=bottom)
             return
         x = 0
         def tone(y):
@@ -1127,7 +1131,7 @@ class Wall:
             if high > head:
                 self.panel(left, right, head, high, depth, color, bottom=tone(head))
             x = right
-        self.panel(x, self.length, low, high, depth, color, bottom=bottom)
+        self.panel(x, end, low, high, depth, color, bottom=bottom)
 
     def ledge(self, left, right, low, high, depth, color, *, inset=0, back=False, close=True, adjoining=None):
         """Stonework and other rectangular relief. The wall closes the rear."""
@@ -1774,7 +1778,7 @@ def shopfront(face, left, right, y, top, style, entrance, shade, rng, *,
 
 
 def modern_front(face, left, right, y, top, style, entrance, rng, *,
-                 secondary=False, display_case=None, lettering=None):
+                 secondary=False, display_case=None, lettering=None, room=None):
     """Flat aluminium glazing and a deep fascia, as photographed on Plzeňská 23/2.
 
     The proportions and door width follow shopfront(), so the seeded door,
@@ -1786,14 +1790,16 @@ def modern_front(face, left, right, y, top, style, entrance, rng, *,
     compact = top-y < 2.75
     cornice = top-(.094 if compact else .16)
     head = cornice-(.42 if compact else .64)
-    if display_case is None:
+    if display_case is not None:
+        room = Eatery(face, display_case)
+    if room is None:
         face.panel(left, right, y-.16, cornice, .055, tint(color, .9))
     if entrance:
         face.panel(left+.04, left+door_width, y, head, .076, WHITE, ('door', rng.randrange(8, 16)))
         face.ledge(left-.04, left+door_width+.05, y-.29, y+.025, .24, 'a3937d')
         face.ledge(left+door_width-.005, left+door_width+.045, y, head, .112, color)
-    if display_case is not None:
-        Eatery(face, display_case).build(left, right, y, head, cornice, door_width, color)
+    if room is not None:
+        room.build(left, right, y, head, cornice, door_width, color)
     else:
         glazed = width-door_width
         face.panel(left+door_width+.03, right-.03, y+.06, head, .073, WHITE,
@@ -1842,7 +1848,11 @@ class Eatery(Showcase):
         face.ledge(a-.03, b+.03, sill-.035, sill+.02, .12, tint(color, 1.12))
         self.panel(-w, w, sill-ground, h, .069, '405763', batch=face.batches['ShopGlass'])
         self.y += self.PLINTH
-        self.h = h = top-self.y
+        self.h = top-self.y
+        self.furnish()
+
+    def furnish(self):
+        w, h = self.w, self.h
         self.lamps = [(x, h-.55, -.9) for x in ((-w*.5, w*.5) if w > 1 else (0,))]
         self.room()
         (self.window_bar, self.counter, self.tables)[self.index-3]()
@@ -2147,15 +2157,100 @@ class Eatery(Showcase):
         self.palm(w-.405, -D+.345)
 
 
-def balcony(face, left, right, y, trim, steel, *, past_corner=False):
+class SideDining(Eatery):
+    """The four deep windows on Štefánikova, numbered from Plzeňská."""
+
+    def furnish(self):
+        # Warm light follows the furniture, with a pair of lamps over the bar.
+        h = self.h
+        self.lamps = {
+            0: [(.35, h-.63, -.86)],
+            1: [(-.22, h-.85, -1.24)],
+            3: [(-.58, h-.59, -.92), (.58, h-.59, -.92)],
+            5: [(.06, h-.78, -1.15)],
+        }[self.index]
+        self.room()
+        {0: self.host, 1: self.booth, 3: self.bar, 5: self.coffee}[self.index]()
+        for x, y, d in self.lamps:
+            self.pendant(x, y, d)
+
+    def host(self):
+        # A fluted oak host stand and a brass-framed menu on the corner.
+        self.palm(-.64, -.79)
+        self.block(-.09, .82, 0, 1.04, -1.16, -.56, '634132')
+        for x in np.linspace(-.06, .79, 13):
+            self.block(x-.018, x+.018, .075, 1.04, -.56, -.543, 'ad794c')
+        self.block(-.13, .86, 1.04, 1.10, -1.20, -.51, 'e2bd82')
+        self.block(.04, .52, 1.10, 1.68, -.76, -.72, 'bc905a')
+        self.panel(.058, .502, 1.12, 1.66, -.718, '252e2e')
+        for j in range(6):
+            y = 1.56-.074*j
+            self.panel(.10, .45-.043*(j % 3), y, y+.018, -.715, 'ebcc92')
+        self.artwork(-.58, .77, 1.36, 2.16, -self.DEPTH+.035)
+
+    def table(self, x, d):
+        self.block(x-.2, x+.2, 0, .057, d-.20, d+.20, '36383a')
+        self.block(x-.05, x+.05, .057, .75, d-.05, d+.05, '605142')
+        self.block(x-.39, x+.39, .75, .81, d-.36, d+.36, 'e8bd86')
+
+    def booth(self):
+        # A stitched oxblood banquette and a single loose chair.
+        self.block(-1.11, .96, 0, .39, -2.29, -1.69, '5d3831')
+        self.block(-1.13, .98, .39, .5, -2.19, -1.67, 'a24436')
+        for x in np.linspace(-.99, .83, 8):
+            self.block(x-.125, x+.125, .50, 1.26, -2.30, -2.12, '8e3f36')
+        self.table(-.22, -1.24)
+        self.chair(-.22, -.61, -1)
+        for side in (-1, 1):
+            self.place_setting(-.22, -1.24, side, 'e69933')
+
+    def bar(self):
+        # Recessed drink shelves with a brass lip and coloured bottles.
+        for i, y in enumerate((1.08, 1.63)):
+            self.block(-.98, .98, y-.052, y, -2.4, -2.08, '905e3e')
+            self.panel(-.98, .98, y-.023, y, -2.077, 'dbb475')
+            for j, x in enumerate((-.79, -.58, -.37, .25, .48, .72)):
+                if i and j in (0, 4):
+                    continue
+                glass = ('417d69', 'ab5c34', '6f853f', '692735')[(j+i) % 4]
+                h = .21+.032*((j+2*i) % 4)
+                self.turned(x, y, -2.23, ((0, .059, glass), (.08, .059, 'd4b992'),
+                            (.17, .059, glass), (h, .059, glass), (h+.044, .024, glass),
+                            (h+.11, .024, 'bb9762'), (h+.13, .024, '866345')), 6)
+        self.block(-1.08, 1.08, 0, 1.03, -1.53, -1.22, '315759')
+        self.block(-1.13, 1.13, 1.03, 1.09, -1.58, -.92, 'eece97')
+        for x in (-.58, .58):
+            self.stool(x, -.62)
+
+    def coffee(self):
+        # Two chairs at the north end, folded newspaper, coffee and milk.
+        self.table(.06, -1.15)
+        self.chair(.06, -1.78, 1)
+        self.chair(.15, -.52, -1)
+        self.block(-.28, .01, .81, .825, -1.32, -.91, 'd7c6a9')
+        self.block(-.25, 0, .825, .829, -1.24, -1.20, '484641')
+        self.turned(.26, .81, -1.04, ((0, .067, '356477'), (.08, .084, 'e1d3bb'),
+                    (.10, .083, '432519'), (.097, .067, '56311a')), 10)
+        self.turned(.21, .81, -1.36, ((0, .048, 'ece1cf'), (.10, .061, '52818b'),
+                    (.14, .032, 'ece1cf'), (.18, .036, 'e6d6c5')), 8)
+        self.palm(-.73, -1.80)
+
+
+def dining_shade(face, left, right, head, drop):
+    # A folded fabric shade behind the two graphite mullions.
+    lit = face.batches['Showcase']
+    for i in range(round(drop/.10)):
+        y = head-.047-.10*i
+        lit.face([face.at(x, v, .082) for x, v in
+                  ((left+.05, y-.10), (left+.05, y), (right-.05, y), (right-.05, y-.10))],
+                 'a99370', bottom='746147')
+
+
+def balcony(face, left, right, y, trim, steel):
     face.ledge(left-.14, right+.14, y-.12, y+.055, .75, trim)
-    if past_corner:
-        # Past U=0 there is no wall to close the slab. Reverse U to face
-        # back towards the Plzeňská pavement.
-        face.panel(0, left-.14, y-.12, y+.055, 0, trim)
     face.ledge(left-.12, right+.12, y+.91, y+.98, .73, steel, inset=.66, back=True)
     for x in (left-.12, right+.06):
-        face.ledge(x, x+.06, y+.91, y+.98, .67, steel, back=past_corner and x < 0)
+        face.ledge(x, x+.06, y+.91, y+.98, .67, steel)
     for x in np.linspace(left-.09, right+.09, 10):
         face.ledge(x-.019, x+.019, y+.044, y+.94, .706, steel, inset=.665, back=True)
     for x in (left-.09, right+.09):
@@ -2613,6 +2708,9 @@ class Building:
         self.entrances = 0
         self.cladding = self.rng.choice(('6a7779', '66564e', '595e5a', '637879'))
         self.primary = None
+        # Plzeňská 23/2 upper shell (Plzenska/upper_shell.py): flat roof and
+        # a fifth upper row. No random draw, level or bay changes.
+        self.shell = upper_shell.fit(self, record['id'])
 
     def level(self, floor):
         return (self.base+self.pitch*floor if floor <= 0 else
@@ -2646,7 +2744,7 @@ class Building:
         face.ledge(start-(.035 if start < 0 else 0), end, cornice, cornice+.06, .17, tint(color, .7),
                    adjoining=adjoining, back=adjoining is not None)
 
-    def stefanikova_return(self, face):
+    def stefanikova_return(self, face, dining):
         """Glazing, fascia and closed profile corners on the Štefánikova return.
 
         The plaster, frieze, cornice, belts, pilaster and quoins come from
@@ -2657,13 +2755,16 @@ class Building:
         bays = list(self.turn_bays(face))
         for k, (left, right, ground) in enumerate(bays):
             head = min(self.level(1)-.13, ground+3.89)
-            modern_front(face, left, right, ground, head, 8, False, None, secondary=bool(k % 2))
+            room = SideDining(face, k) if dining and k in (0, 1, 3, 5) else None
+            modern_front(face, left, right, ground, head, 8, False, None, secondary=bool(k % 2), room=room)
+            if dining and room is None:
+                dining_shade(face, left, right, head-.8, 1.1 if k == 2 else 1.8)
         left, _, ground = bays[0]
         self.fascia_corner(face, -.135, left-.04, ground, min(self.level(1)-.13, ground+3.89))
         trim = self.trim
         rows = [(top-.256, top-.222, .112, tint(trim, .82)), (top-.155, top-.103, .218, tint(trim, .91)),
                 (top-.22, top-.06, .16, trim), (top-.081, top+.047, .25, self.steel)]
-        for floor in (1, self.stories-1):
+        for floor in (1,) if self.shell else (1, self.stories-1):
             y = self.level(floor)
             rows += [(y-.06, y+.118, .145, trim), (y+.087, y+.145, .208, tint(trim, .91)),
                      (y-.145, y-.078, .116, tint(trim, .74))]
@@ -2777,7 +2878,7 @@ class Building:
         shade_line(face, 0, w, top-.165, .38, self.walls, strength=.39)
         face.ledge(0, w, top-.256, top-.222, .112, tint(self.trim, .82))
         face.ledge(0, w, top-.155, top-.103, .218, tint(self.trim, .91))
-        if self.period or self.arcade:
+        if (self.period or self.arcade) and not self.shell:
             for x in np.linspace(.22, w-.22, max(2, round(w/.55))):
                 face.ledge(x-.077, x+.077, top-.365, top-.202, .143, self.trim)
 
@@ -2796,7 +2897,7 @@ class Building:
             # The dark cladding follows the glazing round the Štefánikova
             # corner, then plain render continues to the neighbour.
             end = self.stefanikova['glazing'][1]+.33
-            face.panel(0, end, base, dado, 0, tint(EATERY_TRIM, 1.25), bottom=EATERY_TRIM)
+            face.band(base, dado, 0, tint(EATERY_TRIM, 1.25), bottom=EATERY_TRIM, end=end)
             face.panel(end, w, base, dado, 0, self.walls, bottom=tint(self.walls, .84))
             face.panel(0, w, dado, top, 0, self.walls, bottom=tint(self.walls, .92))
         elif eatery and grade >= 2 and self.stories > 1:
@@ -2830,7 +2931,8 @@ class Building:
                     face.ledge(x-.07, x+.07, y-.04, y+.04, .172, tint(self.steel, .67))
             if (self.period or self.arcade) and w > 5:
                 for x in (.05, w-.43):
-                    face.ledge(x, x+.38, self.base-.17, top-.12, .083, tint(self.trim, .94))
+                    face.ledge(x, x+.38, self.base-.17, dado if self.shell else top-.12, .083,
+                               tint(self.trim, .94))
                 for i in range(1, 0 if eatery or turn else min(12, int((self.entry_pitch-.18)/.36))):
                     y = self.base+.20+i*.36
                     face.band(y, y+.023, .014, tint(self.trim, .50))
@@ -2841,7 +2943,7 @@ class Building:
                     for x in np.linspace(.53, w-.53, count):
                         face.ledge(x-.087, x+.087, top-.35, top-.192, .136, self.trim)
                 if self.ornate in (2, 3) or self.corner:
-                    for y in np.arange(self.base+.68, top-.61, .46):
+                    for y in np.arange(self.base+.68, dado if self.shell else top-.61, .46):
                         for x in (.035, w-.452):
                             face.ledge(x, x+.417, y, y+.39, .105, self.trim)
         else:
@@ -2863,6 +2965,8 @@ class Building:
             y = self.level(floor)
             if self.modern:
                 face.panel(0, w, y-.22, y+.13, .029, self.cladding)
+            elif self.shell and floor > 1:
+                continue  # plain render above the first-floor belt (Plzenska/upper_shell.py)
             elif (self.period or self.arcade) and grade >= 2 and floor in (1, self.stories-1):
                 base_tone = tint(self.trim, .89) if floor == 1 else tint(self.walls, .96)
                 shade_line(face, 0, w, y-.056, .28, base_tone)
@@ -3072,26 +3176,32 @@ class Building:
                     # and the roof depend on them. Domovy draws the sashes.
                     self.domovy_bays.append((face, middle-width/2, middle+width/2, low, high))
                     continue
-                corner = (not extra and i == 0 and self.returning(face)
+                corner = (not extra and face is self.primary and self.returning(self.turn)
+                          and i == self.stefanikova['stack'] % count
                           and floor in self.stefanikova['balconies'])
                 if corner:
                     low = y+.12  # a balcony door, as the rail windows above
                 aperture(face, middle, width, low, high, tile, glass_tint, trim,
-                         detail, self.period or self.arcade, wall=wall, arched=arched)
+                         detail, (self.period or self.arcade) and not (self.shell and floor >= 1),
+                         wall=wall, arched=arched)
+                if self.shell and not extra and floor == rows-1:
+                    self.shell_rows.append((face, i, count, middle, pitch, width, tile, wall))
                 if garden_door is not None and floor == 0:
                     for box in self.garden_frontage.boxes:
                         if i == box.bay:
                             garden_window_box(face, middle, low+.006, box)
                             self.city.stats['garden window boxes'] += 1
                 if corner:
-                    # From the door to just past the Plzeňská corner, as photographed.
-                    balcony(face, -self.stefanikova['overhang']+.14, middle+width/2, y+.04,
-                            self.trim, self.steel, past_corner=True)
+                    # Across the whole bay beside the Štefánikova corner, as
+                    # photographed (Plzenska/README.md, tasks 83–85).
+                    right = min(middle+pitch/2, face.length-self.stefanikova['corner'])
+                    balcony(face, 2*middle-right+.14, right-.14, y+.04, self.trim, self.steel)
                     self.city.stats['balconies'] += 1
-                if (self.period and detail == 3 and floor == 1 and not extra
+                if (self.period and detail == 3 and floor == 1 and not extra and not self.shell
                         and (self.ornate in (1, 2) or landmark and i % 2 == 0)):
                     pediment(face, middle, width, high+.192, self.trim)
-                if landmark and floor in (1, 2) and not extra and not rail and low-y > .69:
+                if (landmark and floor in (1, 2) and not extra and not rail and low-y > .69
+                        and not self.shell):
                     apron(face, middle, width, low, self.trim, self.walls,
                           1+i%2 if floor == 1 else 0)
                 if (self.style == 'villa' and not self.arcade and craft >= 2 and not rail
@@ -3193,12 +3303,12 @@ class Building:
         faces = [Wall(a, b, self.batches) for a, b in edges(self.shape)]
         descriptors = [(face, *self.visible(face)) for face in faces]
         self.primary = max(descriptors, key=lambda x: (x[1], x[0].length*max(0, x[2])))[0]
-        if self.stefanikova:
+        if self.stefanikova or self.shell:
             # The wall that leaves the front's far corner, along Štefánikova.
             self.turn = faces[(faces.index(self.primary)+1) % len(faces)]
         return descriptors
 
-    def bake(self):
+    def bake(self, *, dining=True):
         if self.stefanikova and self.eatery and self.stefanikova.get('render'):
             # Both photographs show a warmer beige render than the seeded
             # tint. Set after every draw, so no random stream moves.
@@ -3217,13 +3327,12 @@ class Building:
             if self.returning(face):
                 # Continue the front's profile. windows() keeps the seeded grade.
                 finish = 3
+                self.stefanikova_return(face, dining)
             if not displays:
                 self.exterior(face, finish)
             self.windows(face, grade, direction, self.base, self.eaves)
             if displays:
                 self.exterior(face, finish)
-            if self.returning(face):
-                self.stefanikova_return(face)
             if (self.rise > 2.35 and grade == 2 and face.length > 7.5
                     and self.period and self.ornate > 0):
                 self.city.stats['dormers'] += dormers(
@@ -3241,6 +3350,8 @@ class Building:
             roof_color, self.rise and self.distance < 90 and self.shape.area > 82, self.attic)
         self.city.stats['dormers'] += dormer_count
         self.city.stats['rooflights'] += lights
+        if self.shell:
+            upper_shell.build(self, sys.modules[__name__])
         if self.parts:
             self.upper_storeys()
 

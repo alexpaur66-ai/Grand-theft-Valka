@@ -18,7 +18,7 @@ def bake(args, displays):
         original(*args, **kwargs)
 
     with patch.object(art, 'shopfront', front):
-        house.bake()
+        house.bake(dining=False)  # isolate the original front display cases
     return house
 
 

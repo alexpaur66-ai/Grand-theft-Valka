@@ -156,11 +156,11 @@ def site():
     raise KeyError(ID)
 
 
-def bake(args, turn=True):
+def bake(args, turn=True, *, dining=True):
     house = art.Building(*args, defaultdict(art.Batch))
     if not turn:
         house.stefanikova = None
-    house.bake()
+    house.bake(dining=dining)
     return house
 
 
@@ -208,7 +208,9 @@ def side(points):
 
 def audit():
     args = site()
-    fitted, plain = bake(args), bake(args, turn=False)
+    # This historical comparison isolates the façade. test_side_dining
+    # checks the later return interiors against it, including pavement fit.
+    fitted, plain = bake(args, dining=False), bake(args, turn=False)
     record, shape, _, _ = args
     # Geometry: triangles added or removed, whatever their colour. The
     # render colour alone repaints every plaster face of the footprint.
