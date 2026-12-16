@@ -44,6 +44,8 @@ namespace PragueDrive
 
         public void SetSeat(bool active) => cabin.SetSeat(active);
 
+        public bool UpdateMirror(Camera main, bool enabled) => cabin.UpdateMirror(main, enabled);
+
         void Brightness(MeshRenderer part, float level)
         {
             tint.SetColor(ColorKey, new Color(level, level, level, 1));

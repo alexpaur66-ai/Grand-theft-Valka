@@ -21,6 +21,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | A, D or left, right | Steer |
 | Space | Handbrake |
 | C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
+| I | Toggle the live centre mirror in the driver’s seat |
 | Drag with the left mouse button, scroll | Orbit, zoom |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
@@ -59,6 +60,8 @@ Follow the gold line uphill or turn around and drive back. The panel above the l
 On the tram street, cross the rails at an angle to hear the tyres pass over the metal in pairs. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
 
 ## From the driver’s seat
+
+Use **I** for a live centre mirror. It starts off to keep the extra camera optional. Look for the tram at Anděl or traffic on Radlická. The two small wing mirrors keep their baked reflections. For a full view of the road behind you, hold **B**.
 
 Start the GT and press C three times. The wheel, gauges, gear display and lights move with the car. The separate speed panel disappears. Press Tab to put the map away. Hold B for a live view behind you. The two mirrors use static street reflections.
 

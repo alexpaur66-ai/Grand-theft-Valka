@@ -61,6 +61,7 @@ namespace PragueDrive
         DriveCamera rig;
         PhotoMode photo;
         bool holdLensKeys, holdShutter;
+        bool liveMirror;
         DrivePanel dashboard;
         readonly FramePacing frames = new FramePacing();
         bool skipFrame;
@@ -525,6 +526,11 @@ namespace PragueDrive
                 Show(Guide.Enabled ? "Route hints on" : "Route hints off");
             }
             if (!OnFoot && Input.GetKeyDown(KeyCode.C)) { rig.Cycle(Car); Show(rig.Name); }
+            if (!OnFoot && Input.GetKeyDown(KeyCode.I))
+            {
+                liveMirror = !liveMirror;
+                Show(liveMirror ? "Live mirror on    /    Driver’s seat" : "Live mirror off");
+            }
             if (Input.GetKeyDown(KeyCode.L)) { Lights = !Lights; Show(Lights ? "Lights on" : "Lights off"); }
 
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
@@ -585,6 +591,11 @@ namespace PragueDrive
         void LateUpdate()
         {
             if (lens) atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
+            if (gt != null && !gt.UpdateMirror(lens, liveMirror && State == Mode.Driving && InSeat) && liveMirror)
+            {
+                liveMirror = false;
+                Show("Live mirror unavailable    /    Using street reflections");
+            }
         }
 
         void OnGUI()

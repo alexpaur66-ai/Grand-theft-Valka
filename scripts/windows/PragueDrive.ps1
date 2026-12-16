@@ -69,6 +69,7 @@ $required = @(
     'Assets/PragueDrive/Resources/Architecture/Distance.bytes',
     'Assets/PragueDrive/Resources/Car/Vltava.bytes',
     'Assets/PragueDrive/Resources/Cabin/Cockpit.bytes',
+    'Assets/PragueDrive/Resources/Cabin/RearGlass.shader',
     'Assets/PragueDrive/Resources/Cabin/Walnut.png',
     'Assets/PragueDrive/Resources/Cabin/Transfers.png',
     'Assets/PragueDrive/Resources/Cabin/Hide.png',
