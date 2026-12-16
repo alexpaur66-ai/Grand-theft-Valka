@@ -18,7 +18,8 @@ namespace PragueDrive
         static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
         readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
         readonly MeshRenderer body, bonnet;
-        int index;
+        public static int Count => Finishes.Length;
+        public int Index { get; private set; }
 
         public GtPaint(MeshRenderer body, MeshRenderer bonnet)
         {
@@ -26,9 +27,12 @@ namespace PragueDrive
             this.bonnet = bonnet;
         }
 
-        public string Cycle()
+        public string Cycle() => Select((Index + 1) % Count);
+
+        public string Select(int index)
         {
-            index = (index + 1) % Finishes.Length;
+            if (index == Index) return Finishes[index].Name;
+            Index = index;
             // SetVector avoids a second sRGB conversion. Remove the override
             // entirely for the original finish, including on the hidden mesh.
             var finish = Finishes[index];

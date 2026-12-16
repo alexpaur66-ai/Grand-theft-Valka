@@ -47,7 +47,11 @@ namespace PragueDrive
 
         public void SetRain(float intensity, float driveTime) => cabin.SetRain(intensity, driveTime);
 
-        public bool ToggleGloves() => cabin.ToggleGloves();
+        public bool Gloves { get; private set; }
+        public bool ToggleGloves() => Gloves = cabin.ToggleGloves();
+
+        public int Paint => paint.Index;
+        public void SetPaint(int index) => paint.Select(index);
 
         public string CyclePaint() => paint.Cycle();
 

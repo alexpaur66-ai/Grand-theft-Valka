@@ -8,5 +8,7 @@
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Packs/MeshPack.cs" />
     <Compile Include="../../Assets/PragueDrive/Runtime/GtPaint.cs" />
+    <Compile Include="../../Assets/PragueDrive/Runtime/DrivePreferences.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/MixLevels.cs" />
   </ItemGroup>
 </Project>

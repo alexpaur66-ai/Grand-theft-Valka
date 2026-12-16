@@ -264,6 +264,7 @@ namespace PragueDrive
                             break;
                         case 10:
                             gt = new GtView(art, transform);
+                            RestorePreferences();
                             skids = new GtSkidView(transform, ground);
                             ResetTo(Map.Starts[0]);
                             rig.Opening(Car);
@@ -447,9 +448,52 @@ namespace PragueDrive
             Show(useController ? "Xbox controls on    /    Release sticks and triggers" : "Xbox controls off");
         }
 
+        // Null keeps the editor, smoke runs and unavailable storage isolated.
+        string savedPreferences;
+
+        void RestorePreferences()
+        {
+#if UNITY_STANDALONE && !UNITY_EDITOR && !UNITY_INCLUDE_TESTS
+            if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "--prague-smoke") >= 0)
+                return;
+            try
+            {
+                var prefs = DrivePreferences.Decode(PlayerPrefs.GetString(DrivePreferences.Key), GtPaint.Count);
+                Levels = prefs.Levels;
+                Muted = prefs.Muted;
+                gt.SetPaint(prefs.Paint);
+                if (prefs.Gloves) gt.ToggleGloves();
+                savedPreferences = prefs.Encode();
+            }
+            catch (PlayerPrefsException)
+            {
+                Debug.LogWarning("Could not read local preferences. Using defaults for this session.");
+            }
+#endif
+        }
+
+        void RememberPreferences()
+        {
+            if (savedPreferences == null) return;
+            string value = new DrivePreferences(Levels, Muted, gt.Paint, gt.Gloves).Encode();
+            if (value == savedPreferences) return;
+            try
+            {
+                // Unity flushes on normal quit. Avoid a disk flush for every slider step.
+                PlayerPrefs.SetString(DrivePreferences.Key, value);
+                savedPreferences = value;
+            }
+            catch (PlayerPrefsException)
+            {
+                savedPreferences = null;
+                Debug.LogWarning("Local preferences unavailable. Changes apply for this session.");
+            }
+        }
+
         internal void ToggleSound()
         {
             Muted = !Muted;
+            RememberPreferences();
             Show(Muted ? "Sound off" : "Sound on");
             Mix();
         }
@@ -457,6 +501,7 @@ namespace PragueDrive
         internal void SetLevels(MixLevels levels)
         {
             Levels = levels;
+            RememberPreferences();
             Mix();
         }
 
@@ -623,7 +668,14 @@ namespace PragueDrive
             if (Pressed(KeyCode.Tab)) HideHud = !HideHud;
             if (changeSeat) { ChangeSeat(go || stop); return; }
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
-                Show(Car.BodySpeed <= WalkModel.MaxExitSpeed ? gt.CyclePaint() : "Hold Space to stop before changing paint");
+            {
+                if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
+                {
+                    Show(gt.CyclePaint());
+                    RememberPreferences();
+                }
+                else Show("Hold Space to stop before changing paint");
+            }
             if (!OnFoot && Input.GetKeyDown(KeyCode.T))
             {
                 if (!Radio) Radio = Child("Valka Radio").AddComponent<CarRadio>();
@@ -642,7 +694,10 @@ namespace PragueDrive
                 Show(rig.Name);
             }
             if (!OnFoot && Input.GetKeyDown(KeyCode.O))
+            {
                 Show(gt.ToggleGloves() ? "Gloves on    /    Driver’s seat" : "Gloves off");
+                RememberPreferences();
+            }
             if (!OnFoot && Input.GetKeyDown(KeyCode.I))
             {
                 liveMirror = !liveMirror;
