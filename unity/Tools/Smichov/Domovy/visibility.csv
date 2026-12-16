@@ -1,0 +1,21 @@
+target,name,length_m,first_station_m,last_station_m,seat_view_stations,look_stations,best_visible_share,nearest_m
+0,"east wing, south end",15.8,641,647,0,3,1.0,85.0
+1,"east wing, Stroupežnického (south)",21.7,,,0,0,0.0,
+3,"east wing, Stroupežnického (middle)",15.7,,,0,0,0.0,
+5,"east wing, Stroupežnického (north)",24.3,,,0,0,0.0,
+6,"east wing, north end on Ostrovského",15.6,551,572,0,8,1.0,96.0
+7,"east wing, north court side",24.4,545,572,0,10,0.88,95.8
+8,"central bar, north court",15.4,545,545,0,1,0.27,108.4
+10,"central bar, north court (main entrance)",15.2,,,0,0,0.0,
+12,"central bar, north court (west)",20.8,,,0,0,0.0,
+14,short return,5.4,,,0,0,0.0,
+15,"west wing, north court side",20.9,,,0,0,0.0,
+16,"west wing, north end on Ostrovského",15.5,533,572,3,14,1.0,34.6
+17,"west wing, Radlická",63.6,470,641,51,58,1.0,23.3
+18,"west wing, south end on Za Ženskými domovy",15.6,641,644,0,2,1.0,23.8
+19,"west wing, south court side",25.2,,,0,0,0.0,
+20,"central bar, south court (west)",15.4,,,0,0,0.0,
+22,"central bar, south court",15.2,,,0,0,0.0,
+24,"central bar, south court (east)",15.4,,,0,0,0.0,
+25,"east wing, south court side",21.7,644,647,0,2,0.18,84.5
+entrance,mapped main entrance (OSM node 3808331000),,,,0,0,0.0,
