@@ -14,15 +14,31 @@ Usage:
     python3 -I player_report.py REPORT.json [--compare OTHER.json]
 """
 import json
-import math
-import re
 import sys
 
 MAX_BYTES = 64 * 1024  # same cap the Windows launcher applies
 # Heuristic of this tool, not of the writer: fewer drive frames than this make
 # median and p95 unreliable (the drive lasts 2.25 simulated seconds).
 MIN_FRAMES = 30
-REASON_RE = re.compile(r"[a-z][a-z0-9_]{0,63}\Z")
+INT32_MAX = 2**31 - 1
+FLOAT32_MAX = 3.4028234663852886e38
+FRAME_SAMPLES = 48 * 27
+
+# Fixed failure codes written to Result.reason in PragueSmokeRun.cs. The
+# exception fallback and unknown strings are never copied from the input.
+FAILURE_REASONS = frozenset({
+    "bootstrap_or_focus_timeout", "camera_image_blank_or_flat",
+    "camera_unavailable", "controls_interrupted", "district_load_error",
+    "drive_did_not_resume", "drive_interrupted", "drive_timeout",
+    "driver_view_failed", "entry_failed", "error_pink_visible", "exit_failed",
+    "gt_did_not_drive_forward", "gt_not_at_andel_start", "lost_focus",
+    "map_advanced", "map_pause_failed", "map_return_failed",
+    "opening_interrupted", "pedal_did_not_resume", "photo_composition_failed",
+    "photo_restore_failed", "recovery_failed", "runtime_errors",
+    "screenshot_encoding_failed", "screenshot_unavailable",
+    "street_meshes_not_visible", "transition_timeout", "unexpected_opening_state",
+    "visible_shader_unsupported", "walk_failed", "walking_input_moved_gt",
+})
 
 _INT = "int"
 _NUM = "num"
@@ -43,15 +59,22 @@ class ReportError(Exception):
 
 
 def _is_int(v):
-    return isinstance(v, int) and not isinstance(v, bool)
+    return type(v) is int and -INT32_MAX - 1 <= v <= INT32_MAX
 
 
 def _is_num(v):
-    return (_is_int(v) or isinstance(v, float)) and math.isfinite(v)
+    return type(v) in (int, float) and -FLOAT32_MAX <= v <= FLOAT32_MAX
 
 
 def _reject_constant(_name):
     raise ValueError("non-finite number")
+
+
+def _unique_object(pairs):
+    doc = dict(pairs)
+    if len(doc) != len(pairs):
+        raise ValueError("duplicate object key")
+    return doc
 
 
 def load_report(path):
@@ -71,7 +94,8 @@ def parse_report(data):
     if len(data) > MAX_BYTES:
         raise ReportError("report is larger than 64 KB")
     try:
-        doc = json.loads(data.decode("utf-8-sig"), parse_constant=_reject_constant)
+        doc = json.loads(data.decode("utf-8-sig"), parse_constant=_reject_constant,
+                         object_pairs_hook=_unique_object)
     except (UnicodeDecodeError, ValueError, RecursionError):
         raise ReportError("report is not valid JSON (possibly truncated)")
     if not isinstance(doc, dict):
@@ -85,12 +109,12 @@ def parse_report(data):
         raise ReportError("reason is not text")
     if reason == "":
         reason_token = None
-    elif REASON_RE.match(reason):
+    elif reason in FAILURE_REASONS:
         reason_token = reason
     else:
         reason_token = "(unrecognised reason)"
 
-    missing = []  # evidence the report lacks, named by field
+    missing = [] if "reason" in doc else ["reason"]
     out = {"status": status, "reason": reason_token}
 
     for key in TOP_INTS:
@@ -112,19 +136,22 @@ def parse_report(data):
         for name, kind in fields.items():
             v = raw.get(name)
             ok = _is_int(v) if kind == _INT else _is_num(v)
-            if not ok or v < 0 and name not in ("lateralMetres", "forwardMetres",
-                                                "speedMetresPerSecond"):
+            if not ok or (v < 0 and name not in ("lateralMetres", "forwardMetres",
+                                                  "speedMetresPerSecond")):
                 bad = True
                 missing.append(block + "." + name)
             else:
                 clean[name] = v
         out[block] = None if bad and not clean else clean
-    # The writer emits a default (all-zero) timing when no drive frame was
-    # recorded, so zero frames means the evidence is absent.
-    timing = out.get("timing")
-    if timing is not None and timing.get("frames") == 0:
-        missing.append("timing.frames (none recorded)")
+    # Unity serializes default structs when a check stops before collecting
+    # this evidence. Keep those defaults out of the reported measurements.
+    for block, indicator in (("opening", "samples"), ("driving", "samples"),
+                             ("drive", "simulatedSeconds"), ("timing", "frames")):
+        if _get(out, block, indicator) == 0:
+            out[block] = None
+            missing.append(block + "." + indicator + " (none recorded)")
     out["missing"] = missing
+    out["pass_issues"] = _pass_issues(out)
     return out
 
 
@@ -135,6 +162,39 @@ def _fmt(value, spec="{}", unit=""):
 def _get(summary, block, name):
     section = summary.get(block)
     return None if section is None else section.get(name)
+
+
+def _pass_issues(summary):
+    if summary["status"] != "pass" or summary["missing"]:
+        return []
+    issues = []
+    if summary["reason"] is not None:
+        issues.append("a passing report has a failure reason")
+    if min(summary["width"], summary["height"]) < 64:
+        issues.append("resolution is below the player check minimum")
+    if summary["runtimeErrors"] != 0:
+        issues.append("a passing run cannot have runtime errors")
+    for name in ("opening", "driving"):
+        frame = summary[name]
+        if not (summary[name + "VisibleMeshes"] >= 8
+                and frame["samples"] == FRAME_SAMPLES
+                and 12 <= frame["colorBins"] <= 512
+                and 24 <= frame["luminanceSpread"] <= 248
+                and frame["errorPinkFraction"] < .01):
+            issues.append(name + " frame does not meet the player checks")
+    drive = summary["drive"]
+    if not (3 <= drive["forwardMetres"] < 25 and abs(drive["lateralMetres"]) < 2
+            and drive["speedMetresPerSecond"] >= 2 and drive["simulatedSeconds"] >= 2.25):
+        issues.append("drive evidence does not meet the player checks")
+    timing = summary["timing"]
+    if not (timing["medianMilliseconds"] <= timing["p95Milliseconds"] <= timing["worstMilliseconds"]
+            and timing["framesOver50Milliseconds"] <= timing["frames"]):
+        issues.append("timing measurements disagree")
+    return issues
+
+
+def _passed(summary):
+    return summary["status"] == "pass" and not (summary["missing"] or summary["pass_issues"])
 
 
 def warnings_for(summary):
@@ -148,14 +208,16 @@ def warnings_for(summary):
         notes.append("insufficient frames for timing (need at least %d)" % MIN_FRAMES)
     if summary["missing"]:
         notes.append("evidence missing from report")
+    notes.extend(summary["pass_issues"])
     return notes
 
 
 def format_summary(summary, label="Run"):
-    lines = ["%s: %s" % (label, summary["status"].upper())]
-    lines.append("  reason:      %s" % (summary["reason"] or "none (passed)"
-                                        if summary["status"] == "pass"
-                                        else summary["reason"] or "none given"))
+    status = summary["status"].upper()
+    if status == "PASS" and not _passed(summary):
+        status = "INVALID (reported PASS)"
+    lines = ["%s: %s" % (label, status)]
+    lines.append("  reason:      %s" % (summary["reason"] or "none given"))
     lines.append("  resolution:  %s" % (
         "missing" if not (summary["width"] and summary["height"])
         else "%dx%d" % (summary["width"], summary["height"])))
@@ -179,29 +241,36 @@ def compare(a, b):
     lines = ["Comparison (Run A vs Run B):"]
     res_a = (a["width"], a["height"])
     res_b = (b["width"], b["height"])
+    timing_comparable = False
     if None in res_a or None in res_b:
         lines.append("  WARNING: resolution missing in at least one run; timings are not comparable")
     elif res_a != res_b:
         lines.append("  WARNING: different resolutions (%dx%d vs %dx%d); "
                      "timings are not comparable" % (res_a + res_b))
+    else:
+        timing_comparable = True
     for label, s in (("A", a), ("B", b)):
         if s["status"] != "pass":
             lines.append("  WARNING: Run %s failed; its numbers may be partial" % label)
+        elif not _passed(s):
+            lines.append("  WARNING: Run %s has incomplete or inconsistent evidence" % label)
         frames = _get(s, "timing", "frames")
         if frames is None or frames < MIN_FRAMES:
             lines.append("  WARNING: Run %s has insufficient frames (need at least %d)"
                          % (label, MIN_FRAMES))
+            timing_comparable = False
+    if not (_passed(a) and _passed(b)):
+        return "\n".join(lines)
     for title, block, name, unit in (
             ("median", "timing", "medianMilliseconds", " ms"),
             ("p95", "timing", "p95Milliseconds", " ms"),
             ("slow frames", "timing", "framesOver50Milliseconds", ""),
             ("distance", "drive", "forwardMetres", " m"),
             ("speed", "drive", "speedMetresPerSecond", " m/s")):
-        va, vb = _get(a, block, name), _get(b, block, name)
-        if va is None or vb is None:
-            lines.append("  %-12s not comparable (missing)" % title)
-        else:
-            lines.append("  %-12s %.2f -> %.2f%s (%+.2f)" % (title, va, vb, unit, vb - va))
+        if block == "timing" and not timing_comparable:
+            continue
+        va, vb = a[block][name], b[block][name]
+        lines.append("  %-12s %.2f -> %.2f%s (%+.2f)" % (title, va, vb, unit, vb - va))
     return "\n".join(lines)
 
 
@@ -234,8 +303,8 @@ def main(argv=None):
             continue
         summaries.append(summary)
         print(format_summary(summary, label))
-        if summary["status"] != "pass":
-            code = max(code, 1)
+        if not _passed(summary):
+            code = 1
     if other is not None and len(summaries) == 2:
         print(compare(*summaries))
     return code

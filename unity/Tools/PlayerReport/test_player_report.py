@@ -47,11 +47,26 @@ class ParseTests(unittest.TestCase):
         self.assertNotIn("bob", text)
         self.assertNotIn("Users", text)
 
+    def test_unknown_reason_token_is_sanitised(self):
+        for reason in ("private_machine_42", "IOException"):
+            with self.subTest(reason=reason):
+                text = pr.format_summary(pr.parse_report(raw(sample(status="fail", reason=reason))))
+                self.assertNotIn(reason, text)
+                self.assertIn("(unrecognised reason)", text)
+
+    def test_windows_bom_and_line_endings(self):
+        data = json.dumps(sample(), indent=2).replace("\n", "\r\n").encode("utf-8-sig")
+        self.assertEqual(pr.parse_report(data)["missing"], [])
+
     def test_empty_truncated_garbage(self):
         for data in (b"", b'{"status": "pa', b"not json", b"[1,2]", b"\xff\xfe",
                      b"null", b'{"status": NaN}'):
             with self.assertRaises(pr.ReportError, msg=data):
                 pr.parse_report(data)
+
+    def test_duplicate_fields_rejected(self):
+        with self.assertRaises(pr.ReportError):
+            pr.parse_report(b'{"status": "fail", "status": "pass"}')
 
     def test_too_large(self):
         with self.assertRaises(pr.ReportError):
@@ -87,11 +102,28 @@ class ParseTests(unittest.TestCase):
         self.assertIn("width", s["missing"])
         self.assertIn("drive.forwardMetres", s["missing"])
 
+    def test_numeric_overflow_is_sanitised(self):
+        doc = sample()
+        doc["drive"]["forwardMetres"] = 10**400
+        doc["width"] = 10**400
+        s = pr.parse_report(raw(doc))
+        self.assertIn("width", s["missing"])
+        self.assertIn("drive.forwardMetres", s["missing"])
+
     def test_zero_frames_is_missing(self):
         doc = sample()
         doc["timing"] = {k: 0 for k in doc["timing"]}
         s = pr.parse_report(raw(doc))
         self.assertTrue(any(m.startswith("timing.frames") for m in s["missing"]))
+
+    def test_default_structs_are_missing(self):
+        doc = sample(status="fail", reason="lost_focus")
+        for block in ("opening", "driving", "drive", "timing"):
+            doc[block] = dict.fromkeys(doc[block], 0)
+        summary = pr.parse_report(raw(doc))
+        for block in ("opening", "driving", "drive", "timing"):
+            self.assertIsNone(summary[block])
+        self.assertIn("distance:    missing", pr.format_summary(summary))
 
     def test_insufficient_frames_warning(self):
         doc = sample()
@@ -109,6 +141,17 @@ class CompareTests(unittest.TestCase):
         b = pr.parse_report(raw(sample(width=1920, height=1080)))
         text = pr.compare(a, b)
         self.assertIn("different resolutions (1280x720 vs 1920x1080)", text)
+        self.assertNotIn("median", text)
+        self.assertIn("distance", text)
+
+    def test_short_run_omits_timing_deltas(self):
+        a = pr.parse_report(raw(sample()))
+        doc = sample()
+        doc["timing"]["frames"] = 3
+        text = pr.compare(a, pr.parse_report(raw(doc)))
+        self.assertIn("Run B has insufficient frames", text)
+        self.assertNotIn("median", text)
+        self.assertIn("distance", text)
 
     def test_same_resolution_no_warning(self):
         a = pr.parse_report(raw(sample()))
@@ -125,6 +168,7 @@ class CompareTests(unittest.TestCase):
         self.assertIn("Run B failed", text)
         self.assertIn("Run B has insufficient frames", text)
         self.assertNotIn("Run A failed", text)
+        self.assertNotIn("distance", text)
 
 
 class CliTests(unittest.TestCase):
@@ -168,6 +212,35 @@ class CliTests(unittest.TestCase):
             code, text = self.run_cli([f])
             self.assertEqual(code, 1)
             self.assertIn("drive_timeout", text)
+
+    def test_partial_pass_exit_code(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = self.write(d, "f.json", b'{"status":"pass"}')
+            code, text = self.run_cli([f])
+            self.assertEqual(code, 1)
+            self.assertIn("INVALID (reported PASS)", text)
+            self.assertIn("evidence missing from report", text)
+
+    def test_inconsistent_pass_exit_code(self):
+        insufficient_drive = sample()
+        insufficient_drive["drive"]["simulatedSeconds"] = 1.0
+        bad_capture = sample()
+        bad_capture["driving"]["errorPinkFraction"] = 0.25
+        bad_timing = sample()
+        bad_timing["timing"]["framesOver50Milliseconds"] = 121
+        for doc, note in ((sample(runtimeErrors=1), "runtime errors"),
+                          (sample(reason="lost_focus"), "failure reason"),
+                          (sample(openingVisibleMeshes=0), "opening frame"),
+                          (sample(width=0), "resolution"),
+                          (insufficient_drive, "drive evidence"),
+                          (bad_capture, "driving frame"),
+                          (bad_timing, "timing measurements")):
+            with self.subTest(note=note), tempfile.TemporaryDirectory() as d:
+                f = self.write(d, "f.json", raw(doc))
+                code, text = self.run_cli([f])
+                self.assertEqual(code, 1)
+                self.assertIn("INVALID (reported PASS)", text)
+                self.assertIn(note, text)
 
     def test_usage(self):
         self.assertEqual(self.run_cli([])[0], 2)

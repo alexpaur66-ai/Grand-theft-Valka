@@ -1,4 +1,5 @@
 import copy
+import math
 import os
 import unittest
 
@@ -40,10 +41,22 @@ class LandmarkTest(unittest.TestCase):
             self.assertLess(e["dist"], 30, e["id"])
             self.assertIn(e["near"]["index"], range(len(self.route)))
 
+    def test_offset_is_distance_to_route_line(self):
+        stop = next(e for e in self.rows if e["id"] == "stop-sprava-socialniho-zabezpeceni")
+        self.assertEqual(stop["near"]["index"], 77)
+        self.assertGreater(math.hypot(stop["x"] - stop["near"]["x"], stop["z"] - stop["near"]["z"]), 12)
+        self.assertAlmostEqual(stop["dist"], 0.47)
+
+    def test_detects_wrong_junction_node(self):
+        bad = copy.deepcopy(self.rows)
+        junction = next(e for e in bad if "junction_index" in e)
+        junction["osm_node_id"] = -1
+        self.assertTrue(any("does not match its route node" in e for e in rl.validate(bad, self.route)))
+
     def test_generated_files_current(self):
         for name, text in (("index.csv", rl.csv_text(self.rows)),
                            ("INDEX.md", rl.markdown_text(self.rows))):
-            with open(os.path.join(rl.HERE, name), encoding="utf-8", newline="") as f:
+            with open(os.path.join(rl.HERE, name), encoding="utf-8") as f:
                 self.assertEqual(f.read(), text, name + " is stale; run routelandmarks.py")
 
     def test_no_personal_text(self):
