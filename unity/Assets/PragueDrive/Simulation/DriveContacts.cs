@@ -25,6 +25,19 @@ namespace PragueDrive
             S = Sin(radians);
             C = Cos(radians);
         }
+
+        // Separating axes of two oriented boxes. A default entry in a
+        // pooled resident or vehicle buffer occupies no space.
+        internal static bool Overlap(in DriveObstacle a, in DriveObstacle b, float gap)
+        {
+            if (a.HalfWidth == 0 || b.HalfWidth == 0) return false;
+            float x = a.X-b.X, z = a.Z-b.Z;
+            float c = Abs(a.C*b.C + a.S*b.S), s = Abs(a.C*b.S - a.S*b.C);
+            return Abs(x*a.C - z*a.S) < a.HalfWidth + b.HalfWidth*c + b.HalfLength*s + gap
+                && Abs(x*a.S + z*a.C) < a.HalfLength + b.HalfLength*c + b.HalfWidth*s + gap
+                && Abs(x*b.C - z*b.S) < b.HalfWidth + a.HalfWidth*c + a.HalfLength*s + gap
+                && Abs(x*b.S + z*b.C) < b.HalfLength + a.HalfLength*c + a.HalfWidth*s + gap;
+        }
     }
 
     public sealed partial class DriveModel

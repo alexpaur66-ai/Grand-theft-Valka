@@ -140,6 +140,8 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 
 ## Listen to the city
 
+Stop near [the benches on Radlická, at Anděl and at Na Knížecí](../docs/unity/Smichov-benches.jpg). On the north bus island one seated passenger checks the time. Walk past the shelter and listen for [quiet conversations](Tools/Crowd/README.md#conversations). Turn toward the people or back away to hear the sound move and fade. Press **F2** and adjust **Street** to change the volume of street sounds.
+
 [Listen to the indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3). The GT idles with hazards on, first from the driver's seat and then from outside at 4 seconds. One relay clicks for both lamps. **F2 → Engine** adjusts its level. The sample uses the C# synthesizer and the same flash timing as the car.
 
 [Hear Anděl and the hill in stereo](../docs/unity/Andel-to-the-hill.mp3). The first ten seconds isolate the street below. At ten seconds the same listener moves uphill to Pod Děvínem. Distant road noise softens, leaves rustle and the echo fades. Turn around in the game to hear the distant traffic move across the stereo field.

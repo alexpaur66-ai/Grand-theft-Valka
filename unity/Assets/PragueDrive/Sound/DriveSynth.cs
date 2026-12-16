@@ -8,6 +8,7 @@ namespace PragueDrive
         public float Speed, Rpm, Throttle, Slip, Bump, Impact, Volume, Roll;
         public float Cobbles, Paving, Grass, Gravel;
         public float Hill, ValleyPan;
+        public (float Level, float Pan, float Colour) Murmur;
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
         // Copy values into the mailbox. The traffic boxes change in place.
         public const int TrafficVoices = 8;
@@ -59,6 +60,9 @@ namespace PragueDrive
         public void Sanitize()
         {
             Hill = Unit(Hill);
+            Murmur.Level = Unit(Murmur.Level);
+            Murmur.Pan = Math.Clamp(Finite(Murmur.Pan), -1, 1);
+            Murmur.Colour = Unit(Murmur.Colour);
             Rain = Unit(Rain);
             WiperSpeed = Cockpit && !Walk.Active && Rain >= .02f
                 ? Math.Clamp(Finite(WiperSpeed), -1, 1) : 0;
@@ -162,6 +166,7 @@ namespace PragueDrive
         double tramDrive, tramWheel, tramShoe;
         float tramLevel, tramSpeed, tramPan, tramBrake, lastBell;
         Filter railLow, railHigh;
+        Conversation murmur;
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
         Filter squeal, rubber, brakes, air, roomHp, roomLp;
         Side left, right;
@@ -237,7 +242,7 @@ namespace PragueDrive
                 if (target.RelayClick == 0 || target.Walk.Active) relay = default;
                 else if (target.RelayClick != lastRelayClick)
                     relay.Play(target.IndicatorLit ? bank.RelayOn : bank.RelayOff, .092f, 1);
-                clearStreet = target.Walk.Active;
+                clearStreet = target.Walk.Active || target.Murmur.Level > 0;
                 Begin(in target);
                 Listen(in target);
             }
@@ -253,6 +258,7 @@ namespace PragueDrive
                     horn = 0;
                     relay = default;
                     SilenceTraffic();
+                    murmur = default;
                     leftShoe = rightShoe = default;
                     if (clearStreet)
                     {
@@ -453,6 +459,8 @@ namespace PragueDrive
             r += outside * (rStreet + .24f * lStreet);
             l -= motor * motorPan;
             r += motor * motorPan;
+            if (f.Murmur.Level > 0 || murmur.Level > 0)
+                murmur.Mix(this, f.Murmur, ref l, ref r);
             if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r);
             if (rightShoe.Playing) rightShoe.Mix(this, ref l, ref r);
             if (railTail > 0) MixRails(ref l, ref r);
@@ -483,6 +491,89 @@ namespace PragueDrive
                 float tick = relay.PlayNext(oneShotRate) * engine.Value * (.39f + .61f * cabin);
                 l += tick;
                 r += tick * .89f;
+            }
+        }
+
+        // A single, wordless conversation texture. One glottal pulse
+        // excites two moving resonances and one fixed resonance. No words or recorded voices.
+        struct Conversation
+        {
+            public float Level;
+            float pan, phase, pitch, targetPitch, beat, jitter, breath;
+            float low, high, nextLow, nextHigh;
+            int remaining, duration, retune, syllables;
+            DriveNoise noise, rhythm;
+            Filter chest, throat, air, upper;
+
+            // Derivative of a smooth opening followed by a shorter closure.
+            // Opposite areas cancel DC. Leave the remainder at rest.
+            static float Pulse(float phase)
+            {
+                if (phase >= .54f) return 0;
+                bool opening = phase < .45f;
+                float t = opening ? phase/.45f : (phase-.45f)/.09f;
+                return (opening ? 4 : -20) * t * (1-t);
+            }
+
+            void Syllable(DriveSynth s, float colour)
+            {
+                if (--syllables <= 0)
+                {
+                    syllables = 3 + (int)(1.7f * (rhythm.Next()+1));
+                    duration = remaining = (int)(s.sampleRate * (.24f + .11f * rhythm.Next()));
+                    beat = 0;
+                    return;
+                }
+                duration = remaining = (int)(s.sampleRate * (.168f + .068f * rhythm.Next()));
+                beat = .74f + .21f * rhythm.Next();
+                targetPitch = 102 + 88 * colour + 17 * rhythm.Next();
+                float open = rhythm.Next();
+                nextLow = 485 + 202 * open + 73 * colour;
+                nextHigh = 1360 + 438 * rhythm.Next() + 284 * colour;
+                breath = .039f + .033f * rhythm.Next();
+                if (pitch == 0) { pitch = targetPitch; low = nextLow; high = nextHigh; }
+            }
+
+            public void Mix(DriveSynth s, (float Level, float Pan, float Colour) target, ref float l, ref float r)
+            {
+                if (Level == 0)
+                {
+                    noise = new DriveNoise(7819);
+                    rhythm = new DriveNoise(931);
+                    air.Tune(3200, s.dt, 1.65f);
+                    upper.Tune(2650, s.dt, 7f);
+                    syllables = 4;
+                    pan = target.Pan;
+                }
+                Level += s.mid * (target.Level - Level);
+                if (target.Level == 0 && Level < .00001f)
+                {
+                    this = default;
+                    return;
+                }
+                if (target.Level > 0) pan += s.fast * (target.Pan - pan);
+                if (--remaining <= 0) Syllable(s, target.Colour);
+                if (beat == 0) return;
+                if (--retune <= 0)
+                {
+                    retune = s.sampleRate / 125;
+                    low += .24f * (nextLow - low);
+                    high += .24f * (nextHigh - high);
+                    chest.Tune(low, s.dt, 4.7f);
+                    throat.Tune(high, s.dt, 5.2f);
+                }
+                float t = (float)remaining / duration;
+                pitch += s.mid * (targetPitch + 14 * (t-.5f) - pitch);
+                phase += s.dt * pitch * (1 + jitter);
+                if (phase >= 1) { phase -= 1; jitter = .021f * noise.Next(); }
+                float hiss = noise.Next() * s.ambienceGain;
+                float source = .082f * Pulse(phase) + .061f * hiss;
+                float sound = .24f * upper.Band(source) + chest.Band(source)
+                    + .73f * throat.Band(source) + breath * t*t*t * air.Band(hiss);
+                float shape = Math.Min(1, Math.Min((1-t)*6, t*2.7f));
+                float gain = .091f * Level * beat * shape * (1 - .76f * s.cabin) * s.ambience.Value;
+                l += gain * sound * (1 - pan);
+                r += gain * sound * (1 + pan);
             }
         }
 

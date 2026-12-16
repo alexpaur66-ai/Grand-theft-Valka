@@ -49,7 +49,7 @@ namespace PragueDrive
             for (int i=0; i<Residents.Length; i++)
             {
                 Resident person = Residents[i];
-                if (person.Role < 2) continue;
+                if (person.Conversation == 0) continue;
                 int partner = i-person.Conversation;
                 if ((uint)partner >= Residents.Length || Residents[partner].Conversation != -person.Conversation)
                     throw new InvalidDataException("A conversation needs two residents.");
@@ -120,13 +120,31 @@ namespace PragueDrive
             {
                 Resident resident = Residents[i];
                 resident.Step(this, car, walker, onFoot, observer, dt);
-                Boxes[i] = resident.Visible
-                    ? new DriveObstacle(resident.Position.X, resident.Position.Y, BodyHalfSize, BodyHalfSize, 0)
-                    : default;
+                Boxes[i] = resident.Visible ? resident.Contact : default;
                 active |= resident.Yielding;
                 anyYielding |= active;
             }
             anyYielding = active;
+        }
+
+        // Combine only active conversation partners, using the same turn
+        // as the gesture animation. No residents cross the audio mailbox.
+        internal (float Level, float Pan, float Colour) Conversations(float x, float z, float rightX, float rightZ)
+        {
+            float sum = 0, pan = 0, colour = 0;
+            foreach (var p in Residents)
+            {
+                if (p.Conversation == 0 || !p.Visible || !p.Partner.Visible) continue;
+                float dx = p.Position.X-x, dz = p.Position.Y-z, d2 = dx*dx + dz*dz;
+                if (d2 >= 14*14) continue;
+                float fade = 1 - d2/(14*14);
+                float turn = Math.Clamp((p.SpeakingTurn(Clock)+.25f)/1.03f, 0, 1);
+                float weight = turn*turn*(3-2*turn) * fade*fade / Sqrt(1 + d2/9);
+                sum += weight;
+                pan += weight * .78f * (dx*rightX + dz*rightZ) / Sqrt(1 + d2);
+                colour += weight * (.5f + .29f*p.Conversation + .2f*(p.Phase-.5f));
+            }
+            return sum > .0001f ? (Min(1, sum), pan/sum, colour/sum) : default;
         }
 
         internal readonly struct Vehicle
@@ -173,6 +191,11 @@ namespace PragueDrive
             internal readonly int Style, Role;
             internal readonly float Size, Build, Pace, Phase;
             internal readonly Vector2 Start, End;
+            internal readonly float SeatHeight;
+            readonly DriveObstacle legs;
+            internal bool Seated => Role == 4;
+            internal DriveObstacle Contact => Seated ? legs :
+                new DriveObstacle(Position.X, Position.Y, BodyHalfSize, BodyHalfSize, 0);
             readonly Vector2 direction;
             readonly float length, initial, heading;
             float distance, sign, pause, caution, reconsider, acceleration;
@@ -191,6 +214,8 @@ namespace PragueDrive
             internal Resident Partner { get; set; }
             internal int Conversation => Yielding || (Partner?.Yielding ?? false) ? 0 :
                 Role == 2 ? -1 : Role == 3 ? 1 : 0;
+            internal float SpeakingTurn(float time) => Conversation == 0 ? 0 :
+                Conversation * Sin(1.41f*time + .19f*Position.X + .16f*Position.Y);
             internal bool Tote => Style == 1 || Style == 5 || Style == 9;
 
             internal Resident(int style, int role, float size, float build, float speed, float start,
@@ -208,11 +233,22 @@ namespace PragueDrive
                 direction = length > 0 ? (b-a) / length : Vector2.Zero;
                 heading = role == 0 ? Atan2(direction.X, direction.Y) : degrees * PI / 180;
                 initial = length * start;
-                if (style < 0 || style >= 12 || role < 0 || role > 3 ||
+                if (style < 0 || style >= 12 || role < 0 || role > 4 ||
                     !(size > .8f && size < 1.2f && build > .75f && build < 1.25f) ||
                     !(start >= 0 && start <= 1 && phase >= 0 && phase <= 1) ||
                     (role == 0 ? !(length > 1 && speed > 0 && speed <= 2) : length != 0 || speed != 0))
                     throw new InvalidDataException("Invalid resident.");
+                if (Seated)
+                {
+                    // For a fixed seat, start records slat height above grade.
+                    // The bench covers the hips. Protect the knees and shoes
+                    // in front of it without widening the bench across the aisle.
+                    if (start < .40f || start > .53f || size != 1 || build != 1 || Tote)
+                        throw new InvalidDataException("Invalid bench pose.");
+                    SeatHeight = start;
+                    legs = new DriveObstacle(a.X+.435f*Sin(heading), a.Y+.435f*Cos(heading),
+                                             .21f, .235f, degrees);
+                }
             }
 
             internal void Reset()
@@ -270,7 +306,7 @@ namespace PragueDrive
 
             bool Occupies(Vector2 p)
             {
-                Vector2 across = refuge - home;
+                Vector2 across = (Seated ? new Vector2(legs.X, legs.Z) : refuge) - home;
                 float t = Math.Clamp(Vector2.Dot(p-home, across)/Max(.0001f, across.LengthSquared()), 0, 1);
                 return Vector2.DistanceSquared(p, home + t*across) < .83f;
             }
@@ -449,6 +485,17 @@ namespace PragueDrive
             {
                 DistanceSquared = Vector2.DistanceSquared(observer, Position);
                 if (DistanceSquared > 135*135 && !Yielding) return;
+                if (Seated)
+                {
+                    // A bench is a fixed solid. Suppress the seated pose if a
+                    // reset places a car or a walker over the occupied space.
+                    float margin = obscured ? .10f : 0;
+                    obscured = car.Overlap(Position, .45f+margin) ||
+                        car.Overlap(new Vector2(legs.X, legs.Z), .32f+margin);
+                    obscuredByWalker = onFoot && (WalkerClearance(walker, Position) < BodyHalfSize ||
+                        DriveObstacle.Overlap(in legs, in walker, obscuredByWalker ? .01f : 0));
+                    return;
+                }
                 Vector2 previous = Position;
                 float yaw = Facing;
                 if (Yielding || ((onFoot || DistanceSquared < 46*46) && car.Approaching(home)) ||

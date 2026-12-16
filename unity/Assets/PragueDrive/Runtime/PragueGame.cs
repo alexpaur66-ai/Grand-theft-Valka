@@ -572,7 +572,7 @@ namespace PragueDrive
             sound.UpdateDrive(Car, Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnFoot ? new WalkListener(walk.X, walk.Z, walk.Speed, walk.Distance, walk.Surface) : default,
-                              Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink);
+                              Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd);
         }
 
         internal static bool Pressed(KeyCode key)

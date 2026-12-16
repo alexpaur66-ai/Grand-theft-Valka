@@ -63,6 +63,8 @@ namespace PragueDrive
 
         readonly StreetLife street;
         internal DriveObstacle[] Boxes => street.Boxes;
+        internal (float Level, float Pan, float Colour) Conversations(float x, float z, float rightX, float rightZ) =>
+            street.Conversations(x, z, rightX, rightZ);
         readonly Stride pose = new Stride();
         readonly Transform root;
         readonly Material cloth, contact;

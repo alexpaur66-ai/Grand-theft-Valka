@@ -74,8 +74,11 @@ namespace PragueDrive
             foot.Forward = (1-weight)*.069f*side + weight*
                 (1.37f*(.285f-phase+Smooth(flight)) + pivot*(1-Cos(roll)) + Sole*Sin(roll));
             foot.Hip = .037f * Cos(Tau*phase) * weight;
-            if (!near) return;
+            if (near) FitShoe(ground, side, ref foot);
+        }
 
+        void FitShoe(DistrictGround ground, int side, ref Shoe foot)
+        {
             // Set each shoe on its own grade. The limit rejects a discontinuity
             // at a kerb if a driver has just made someone step aside.
             Vector3 heel = World(new Vector3(side*.083f, 0, foot.Forward-.066f));
@@ -98,9 +101,22 @@ namespace PragueDrive
             float swing = walk*Cos(beat-.14f) + (1-walk)*.034f*Sin(tick);
             float air = .003f*Sin(1.81f*tick);
             float lean = walk*.019f*Sin(beat) + (1-walk)*.016f*Sin(.68f*tick);
-            float height = walk*(.912f-.023f*Cos(2*beat-.28f)) + (1-walk)*(.943f+air);
+            bool seated = person.Seated;
+            // The pelvic mesh extends 109 mm below its joint in the bind pose.
+            float height = seated ? person.SeatHeight/Scale.Y+.108f :
+                walk*(.912f-.023f*Cos(2*beat-.28f)) + (1-walk)*(.943f+air);
             for (int k=0; k<2; k++)
             {
+                if (seated)
+                {
+                    // Anchor the hips above the slats. Stagger the heels slightly
+                    // and solve the same two rigid leg segments as for walking.
+                    int side = k*2-1;
+                    float stagger = person.Phase < .5f ? .043f : -.043f;
+                    feet[k] = new Shoe { Height=Sole, Forward=.428f+stagger*side, Yaw=.15f*side };
+                    FitShoe(street.Ground, side, ref feet[k]);
+                    continue;
+                }
                 Foot(street.Ground, k, person.Beat, walk, person.Pivot, person.DistanceSquared < 48*48);
                 Shoe foot = feet[k];
                 float dz = foot.Forward-foot.Hip;
@@ -109,14 +125,17 @@ namespace PragueDrive
             }
 
             int speaker = person.Conversation;
-            float turn = speaker * Sin(1.41f*time + .19f*p.X + .16f*p.Y);
+            float turn = person.SpeakingTurn(time);
             float gesture = Smooth((turn+.25f)/1.03f) * (.76f+.24f*Cos(6*time+person.Phase));
-            var spine = new Joint(lean, height+air, 0, .055f, .115f*swing+.07f*turn, -lean*1.57f);
+            float pitchSpine = seated ? .125f+.012f*Sin(.72f*tick) : .055f;
+            if (seated) lean *= .25f;
+            var spine = new Joint(lean, height+air, 0, pitchSpine, .115f*swing+.07f*turn, -lean*1.57f);
             Joints[0] = spine;
-            Joints[4] = new Joint(lean*.41f, height, 0, 0, -.091f*swing);
+            Joints[4] = seated ? new Joint(0, height, 0) : new Joint(lean*.41f, height, 0, 0, -.091f*swing);
             Joints[5] = spine;
             float look = .184f*Sin(.662f*tick) + .057f*Sin(1.93f*tick);
             float tilt = .031f*Sin(tick*2.7f)-.013f;
+            float watch = 0;
             if (speaker != 0)
             {
                 // Face the partner at eye level even with unequal heights.
@@ -126,7 +145,23 @@ namespace PragueDrive
                 tilt += .072f*Sin(4*tick)*(1-gesture);
             }
             else if (person.Role == 1) look += .39f*Sin(.926f*tick);
-            var head = new Joint(spine, 0, .66f, .028f, tilt, look-.105f*swing, -.025f*Sin(1.84f*tick));
+            else if (seated)
+            {
+                // Look across the pavement, occasionally lowering the gaze.
+                look += .21f*Sin(.39f*tick);
+                tilt += .19f*Smooth(3*Sin(.51f*tick)-1.9f)-pitchSpine;
+                if (person.Style == 10)
+                {
+                    // The rolled sleeve exposes a watch on the left forearm.
+                    // Follow the wrist up, then look away before lowering it.
+                    float check = (tick+7.5f) % 15.5f;
+                    watch = Smooth(check/.76f)*Smooth((2.72f-check)/.9f);
+                    float gaze = Smooth((check-.15f)/.58f)*Smooth((2.36f-check)/.65f);
+                    look += (-.17f-look)*gaze;
+                    tilt += (.52f-tilt)*gaze;
+                }
+            }
+            var head = new Joint(spine, 0, .66f, .028f+.042f*watch, tilt, look-.105f*swing, -.025f*Sin(1.84f*tick));
             Joints[1] = head;
             float t = tick % (3.12f + person.Phase*2.9f);
             float blink = Smooth(t/.059f)*(1-Smooth((t-.083f)/.115f));
@@ -138,11 +173,30 @@ namespace PragueDrive
             {
                 int i = 6+k*6, s = k*2-1;
                 Shoe foot = feet[k];
-                float dy = height-foot.Height, dz = foot.Forward-foot.Hip;
+                // Allow for the folded trouser fabric under each thigh.
+                float hip = seated ? height+.030f : height;
+                float dy = hip-foot.Height, dz = foot.Forward-foot.Hip;
                 float bend = Acos(Min(1, Sqrt(dy*dy+dz*dz)/(2*Leg)));
-                Joints[i+3] = new Joint(.083f*s, height, foot.Hip, -Atan2(dz,dy)-bend);
+                Joints[i+3] = new Joint(.083f*s, hip, foot.Hip, -Atan2(dz,dy)-bend);
                 Joints[i+4] = new Joint(Joints[i+3], 0, -Leg, 0, 2*bend);
                 Joints[i+5] = new Joint(.083f*s, foot.Height, foot.Forward, foot.Pitch, foot.Yaw);
+
+                if (seated)
+                {
+                    // Elbows by the waist, forearms angled in, palms over the knees.
+                    float lift = k == 0 ? watch : 0;
+                    Joints[i] = new Joint(spine, s*.19f, .444f, 0, -.087f-.92f*lift, 0, s*.105f);
+                    // Match the thigh slope and cancel the breathing tilt.
+                    float drop = spine.Point.Y-Joints[i+4].Point.Y;
+                    float forearm = -1.434f-pitchSpine+drop/Leg;
+                    forearm += (-1.57f-forearm)*lift;
+                    Joints[i+1] = new Joint(Joints[i], 0, -.3f, 0, forearm, -s*.345f+.65f*lift);
+                    // Turn the dial towards the face without swinging the elbow.
+                    if (lift > 0) Joints[i+1] = new Joint(Joints[i+1], 0, 0, 0, 0, 1.42f*lift);
+                    Joints[i+2] = new Joint(Joints[i+1], 0, -.254f, 0, -.21f*(1-lift), -s*1.21f*(1-lift));
+                    Joints[18+k] = new Joint(Joints[i+2], 0, -.086f, 0, 0, 0, -s*.17f+.47f*lift);
+                    continue;
+                }
 
                 bool carrying = person.Tote && s == -1;
                 bool emphasis = !carrying && (person.Tote ? speaker != 0 : speaker == s);

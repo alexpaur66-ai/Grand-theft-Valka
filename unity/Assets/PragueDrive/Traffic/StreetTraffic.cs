@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using static PragueDrive.DriveObstacle;
 using static System.MathF;
 
 namespace PragueDrive
@@ -161,17 +162,6 @@ namespace PragueDrive
 
         static DriveObstacle Player(DriveModel car) => new DriveObstacle(
             car.X, car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, car.Yaw);
-
-        static bool Overlap(in DriveObstacle a, in DriveObstacle b, float gap)
-        {
-            if (b.HalfWidth == 0) return false;
-            float x = a.X-b.X, z = a.Z-b.Z;
-            float c = Abs(a.C*b.C + a.S*b.S), s = Abs(a.C*b.S - a.S*b.C);
-            return Abs(x*a.C - z*a.S) < a.HalfWidth + b.HalfWidth*c + b.HalfLength*s + gap
-                && Abs(x*a.S + z*a.C) < a.HalfLength + b.HalfLength*c + b.HalfWidth*s + gap
-                && Abs(x*b.C - z*b.S) < b.HalfWidth + a.HalfWidth*c + a.HalfLength*s + gap
-                && Abs(x*b.S + z*b.C) < b.HalfLength + a.HalfLength*c + a.HalfWidth*s + gap;
-        }
 
         bool RailTraffic(in DriveObstacle box, float gap)
         {

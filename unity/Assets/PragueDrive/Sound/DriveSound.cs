@@ -90,7 +90,7 @@ namespace PragueDrive
         internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram,
                                   Transform listener, StreetTraffic traffic = null, float stepSeconds = 0,
                                   WalkListener walk = default, MixLevels levels = default, float rain = 0,
-                                  float wiperSpeed = 0, bool indicatorLit = false)
+                                  float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null)
         {
             var stream = playback;
             if (stream == null) return;
@@ -110,6 +110,8 @@ namespace PragueDrive
             }
             else footsteps.Stop();
             frame.SetDistrict(walk.Active || car == null ? at.y : car.BodyHeight, at.x, at.z, right.x, right.z);
+            if (crowd != null && !paused && Volume > 0)
+                frame.Murmur = crowd.Conversations(at.x, at.z, right.x, right.z);
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
                           tram.Speed, tram.Bell, tram.Braking);
             if (traffic != null && car != null)

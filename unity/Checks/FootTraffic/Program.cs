@@ -129,7 +129,10 @@ static class Program
                         throw new Exception($"Hidden {i} at {person.Position} near {At}, parked {Pos(parked)}");
                     continue;
                 }
-                Check(Pos(b) == person.Position && !Overlap(in body, in b) && !Overlap(in parked, in b),
+                var occupied = person.Position;
+                if (person.Seated)
+                    occupied += .435f*new Vector2(MathF.Sin(person.Facing), MathF.Cos(person.Facing));
+                Check(Pos(b) == occupied && !Overlap(in body, in b) && !Overlap(in parked, in b),
                     "Resident hit walker or GT");
                 foreach (var other in vehicles)
                     Check(!Overlap(in b, in other), "Resident in moving vehicle");

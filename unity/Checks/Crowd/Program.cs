@@ -57,6 +57,7 @@ internal static class Program
 
     static void Pavement()
     {
+        Reset(Map.Starts[0]);
         int samples = 0;
         float tram = float.MaxValue;
         foreach (var actor in Street.Residents)
@@ -68,6 +69,27 @@ internal static class Program
                 Check(Ground.Sample(pos.X, pos.Y).Kind == DriveSurfaceKind.Sidewalk, "Off the pavement at "+pos);
                 foreach (var point in Street.Track)
                     tram = Min(tram, Vector2.DistanceSquared(pos, point));
+                if (actor.Seated)
+                {
+                    // This root is on the physical bench. The seat and shelter can
+                    // be directly under or behind it. The shoes must be in the clear.
+                    var feet = actor.Contact;
+                    var ankle = new DriveObstacle(feet.X+.06f*feet.S, feet.Z+.06f*feet.C,
+                                                  .17f, .17f, actor.Facing * (180/PI));
+                    var matches = 0;
+                    foreach (var box in Ground.Obstacles)
+                    {
+                        if (Vector2.Distance(pos, new Vector2(box.X,box.Z)) < .001f &&
+                            box.HalfWidth >= .84f && box.HalfWidth <= .89f &&
+                            box.HalfLength >= .25f && box.HalfLength <= .32f &&
+                            Abs(box.C*feet.C + box.S*feet.S) > .9999f) matches++;
+                        Check(!DriveObstacle.Overlap(in ankle, in box, 0), "Seated feet inside structure");
+                    }
+                    Check(matches == 1, "Seat is off the bench at "+pos);
+                    Check(Ground.Sample(feet.X, feet.Z).Kind == DriveSurfaceKind.Sidewalk,
+                          "Seated feet left the pavement");
+                    continue;
+                }
                 foreach (var box in Ground.Obstacles)
                 {
                     float x = pos.X-box.X, z = pos.Y-box.Z;
@@ -109,6 +131,73 @@ internal static class Program
                 "No walkers in motion near "+at);
         }
         Console.WriteLine("PASS  local walks around Ženské domovy and south on Na Konvářce");
+    }
+
+    static void Benches()
+    {
+        int seated = 0;
+        foreach (var actor in Street.Residents.Where(r => r.Seated))
+        {
+            ++seated;
+            Reset(Map.Starts[4]);
+            var forward = new Vector2(Sin(actor.Facing), Cos(actor.Facing));
+            var across = new Vector2(forward.Y, -forward.X);
+            float heading = actor.Facing;
+            int index = Array.IndexOf(Street.Residents, actor);
+            Vector3 left = default, right = default;
+            Quaternion head = default;
+            bool turned = false;
+            float highest = float.MinValue, lowest = float.MaxValue;
+            for (int i=0; i<=300; i++)
+            {
+                var eye = actor.Start+forward*1.10f+across*(i/150f-1);
+                Street.Step(Car, 1f/30, Walker(eye));
+                Check(actor.Visible && !actor.Yielding && actor.Position == actor.Start &&
+                      actor.Facing == heading && actor.Walk == 0 && actor.Partner == null,
+                      "Resident moved away from bench during walk past");
+                var box = Street.Boxes[index];
+                Check(!WalkerOverlaps(eye, box) && WalkerOverlaps(actor.Start + forward*.78f, box),
+                      "Seated legs outside contact or blocking aisle");
+                Pose.Solve(Street, actor);
+                Check(Abs(Pose.Joints[4].Point.Y - actor.SeatHeight - .108f) < .001f,
+                      "Hips detached from seat");
+                if (i == 0)
+                {
+                    left = Pose.Joints[11].Point;
+                    right = Pose.Joints[17].Point;
+                    head = Pose.Joints[1].Rotation;
+                }
+                turned |= Abs(Quaternion.Dot(head, Pose.Joints[1].Rotation)) < .998f;
+                float wrist = Pose.Joints[8].Point.Y - actor.SeatHeight;
+                highest = Max(highest, wrist);
+                lowest = Min(lowest, wrist);
+                Check(left == Pose.Joints[11].Point && right == Pose.Joints[17].Point,
+                      "Sliding feet on bench");
+                for (int knee=10; knee<=16; knee+=6)
+                {
+                    var thigh = Pose.Joints[knee-1].Point;
+                    var bend = Pose.Joints[knee].Point;
+                    var ankle = Pose.Joints[knee+1].Point;
+                    Check(bend.Z > thigh.Z+.39f && Abs(Vector3.Distance(bend, ankle)-.432f) < .001f,
+                          "Seated knee not bent or ankle detached");
+                    var sole = Pose.World(ankle-new Vector3(0,.086f,0));
+                    Check(Abs(sole.Y-Ground.Sample(sole.X,sole.Z).Height)<.004f,
+                          "Bench shoes left the ground");
+                }
+            }
+            Check(turned, "Seated head never turns");
+            Console.WriteLine($"Seated style {actor.Style} wrist height above seat {lowest:F3}–{highest:F3} m");
+            Check(lowest > .12f && lowest < .24f, "Wrist should rest near the lap");
+            if (actor.Style == 10)
+                Check(highest-lowest > .22f && highest < .58f, "Watch should rise to chest level");
+            else Check(highest-lowest < .03f, "Resting wrist drifting");
+            Street.Step(Car, 0, Walker(actor.Start+.57f*forward));
+            Check(!actor.Visible && Street.Boxes[index].HalfWidth == 0, "Walker reset inside seated legs");
+            Street.Step(Car, 0, Walker(actor.Start+1.5f*forward));
+            Check(actor.Visible && Street.Boxes[index].HalfWidth > 0, "Seated pose did not recover");
+        }
+        Check(seated >= 3, "Missing seated residents");
+        Console.WriteLine($"PASS  {seated} seated residents, walk past, knee bend, planted shoes and reset");
     }
 
     static void Walk()
@@ -221,7 +310,9 @@ internal static class Program
                 }
             }
             if (hidden) obscured++;
-            Check(yielded, "Missed GT approach");
+            if (subject.Seated)
+                Check(hidden && !yielded && subject.Position == center, "Seat moved or missed GT overlap");
+            else Check(yielded, "Missed GT approach");
             for (int tick=0; tick<100; tick++)
                 Street.Step(new StreetLife.Vehicle(center.X+54, center.Y+54, 0, 0), .08f);
             Check(!subject.Yielding && subject.Visible, "Could not rejoin pavement");
@@ -233,8 +324,16 @@ internal static class Program
     static DriveObstacle Walker(Vector2 p) => new DriveObstacle(p.X, p.Y, .28f, .28f, 0);
 
     static bool WalkerOverlaps(Vector2 p, DriveObstacle box)
-        => box.HalfWidth > 0 && box.HalfLength > 0 && Abs(p.X-box.X) < .28f+box.HalfWidth &&
-            Abs(p.Y-box.Z) < .28f+box.HalfLength;
+    {
+        // Project the square onto the resident axes too, including a seated
+        // person's shoe box angled to the kerb.
+        float c = Abs(box.C), s = Abs(box.S), x = p.X-box.X, z = p.Y-box.Z;
+        return box.HalfWidth > 0 && box.HalfLength > 0 &&
+            Abs(x) < .28f+c*box.HalfWidth+s*box.HalfLength &&
+            Abs(z) < .28f+s*box.HalfWidth+c*box.HalfLength &&
+            Abs(x*box.C-z*box.S) < .28f*(c+s)+box.HalfWidth &&
+            Abs(x*box.S+z*box.C) < .28f*(c+s)+box.HalfLength;
+    }
 
     static void CheckBoxes(StreetLife street, DriveObstacle[] boxes, Vector2 walker)
     {
@@ -245,9 +344,10 @@ internal static class Program
             var box = boxes[i];
             if (person.Visible)
             {
-                Check(box.X == person.Position.X && box.Z == person.Position.Y &&
-                    box.HalfWidth > 0 && box.HalfWidth < .28f && box.HalfLength > 0 && box.HalfLength < .28f,
-                    "Resident box did not match the visible body");
+                var at = person.Position;
+                if (person.Seated) at += .435f*new Vector2(Sin(person.Facing), Cos(person.Facing));
+                Check(box.X == at.X && box.Z == at.Y && box.HalfWidth > 0 && box.HalfWidth < .28f &&
+                      box.HalfLength > 0 && box.HalfLength < .28f, "Resident box did not match the visible body");
                 Check(!WalkerOverlaps(walker, box), "Visible resident overlaps the walker");
             }
             else Check(box.HalfWidth == 0 && box.HalfLength == 0, "Invisible resident blocked the walker");
@@ -465,6 +565,7 @@ internal static class Program
         }
         Wardrobe();
         Pavement();
+        Benches();
         SideStreets();
         TerminalAisles();
         FootprintRanges();

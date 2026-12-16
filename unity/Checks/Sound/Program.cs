@@ -460,6 +460,14 @@ static partial class Program
 
     public static void Main(string[] args)
     {
+        Conversations();
+        if (args.Length == 2 && args[0] == "--murmur-wav")
+        {
+            var demo = ConversationDemo();
+            Save(args[1], demo.mix);
+            Save(Path.ChangeExtension(args[1], "isolated.wav"), demo.isolated);
+            return;
+        }
         Handoff();
         RelayChecks();
         if (args.Length == 2 && args[0] == "--relay-wav") Save(args[1], RelayDemo());

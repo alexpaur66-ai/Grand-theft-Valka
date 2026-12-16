@@ -16,6 +16,7 @@ import shapely as sh
 from shapely import LineString, Point
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Smichov'))
+from Domovy.domovy import Ground, read_pack
 from geometry import RES, samples
 from surfaces import layer, make_layers, polygon
 
@@ -56,6 +57,44 @@ def surroundings():
     # Check every final span against the full map, including Na Knížecí.
     full = make_layers()['sidewalk'].intersection(area.union(sh.box(0, -420, 115, -307)))
     return road, clear_pavement(base, blocks), clear_pavement(full, blocks)
+
+
+def seated(rows, space):
+    """Match the slats in the baked meshes to their PG01 obstacle and pavement."""
+    ground = Ground()
+    boxes = colliders()
+    for pack, seats in (
+        # Third Radlická bench by Ženské domovy, then the bench north of Anděl.
+        ('Fixtures', [(2, -126.523, -385.607, -108.02, .32), (11, 4.772, 20.139, 85.985, .86)]),
+        # Na Knížecí north bus island, facing the boarding side.
+        ('Terminal', [(10, 42.0078, -353.0768, 141.5407, .57)]),
+    ):
+        # Each seat has four or five flat timber slats with upward normals.
+        slats = np.concatenate([m['positions'][m['normals'][:, 1] > .9999]
+                                for m in read_pack(RES / f'{pack}.bytes') if m['mode'] == 'solid'])
+        for style, x, z, yaw, phase in seats:
+            root = np.array([x, z])
+            angle = math.radians(yaw)
+            forward = np.array([math.sin(angle), math.cos(angle)])
+            right = forward[::-1] * [1, -1]
+            y, kind = ground.height(x, z)
+            assert kind[0] == 2 and style in (2, 10, 11)
+            # Ignore screw heads, brackets and posts. Read the actual seat height
+            # over the local pavement, which slopes under these level benches.
+            local = slats[:, [0, 2]] - root
+            tops = slats[(abs(local @ right) > .84) & (abs(local @ right) < .89)
+                         & (abs(local @ forward) < .28), 1] - y[0]
+            tops = tops[(tops > .44) & (tops < .53)]
+            assert len(tops) >= 16 and np.ptp(tops) < .001, (pack, root)
+            shoes = sh.Polygon([root + a*forward + b*right
+                                for a, b in ((.32,-.21), (.32,.21), (.73,.21), (.73,-.21))])
+            faces = ground.tree.query(shoes, predicate='intersects')
+            assert sh.union_all(ground.shapes[faces[ground.kinds[faces] == 2]]).covers(shoes)
+            assert sh.contains(boxes, Point(root)).sum() == 1 and not sh.intersects(boxes, shoes).any()
+            occupied = LineString([root, root+.73*forward])
+            assert all(p.distance(occupied) > .98 for p in space)
+            space.append(occupied)
+            rows.append([style, 4, 1, 1, 0, float(tops.mean()), x, z, x, z, yaw, phase])
 
 
 def place(road, base, clear):
@@ -234,6 +273,9 @@ def place(road, base, clear):
     # East pavement by E1 and the approach north of the E2 bend.
     walk(7, (-40.65,-351.2), (-37.7,-368.35), .78, 1.21)
     walk(1, (-29,-408), (-31.6,-392), .42, 1.37)
+    # Radlická, just west of the first two benches. Leave the third seat clear.
+    walk(4, (-133.07,-369), (-128.27,-383.85), .51, 1.27)
+    seated(rows, space)
     return rows
 
 
