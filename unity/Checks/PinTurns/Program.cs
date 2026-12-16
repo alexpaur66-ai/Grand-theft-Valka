@@ -105,7 +105,7 @@ static class Check
         Console.WriteLine("PASS  Approach jitter, heading deadband, turn-back confirmation and passing a corner");
     }
 
-    // Street coordinates derived from Tools/Smichov/data/roads.json
+    // Street coordinates derived from Tools/Smichov/data/{roads,terminal}.json
     // (© OpenStreetMap contributors, ODbL 1.0).
     static void Smichov()
     {
@@ -123,6 +123,17 @@ static class Check
         Hint("Karla Engliše into Stroupežnického", PinTurns.Next(line, InitialHeading()), "LEFT", 64, .5f);
         Route((-158, -225), At(470));
         Hint("Karla Engliše bend toward Radlická", PinTurns.Next(line, InitialHeading()), "LEFT", 11, .5f);
+
+        // The curved Ostrovského link forks at both ends. Count down to
+        // the fork before the following right onto Za Ženskými domovy.
+        Route((99.32f, -309.81f), (22.984543f, -413.69806f));
+        Hint("Take the link to Nádražní", PinTurns.Next(line, InitialHeading()), "RIGHT", 27.35f, .1f);
+        Route((160.85f, -345.87f), (-82.955695f, -342.868696f));
+        Hint("Return to Ostrovského", PinTurns.Next(line, InitialHeading()), "LEFT", 28.93f, .1f);
+        Route((135.73f, -308.26f), (22.984543f, -413.69806f));
+        Hint("Next turn on Za Ženskými domovy", PinTurns.Next(line, InitialHeading()), "RIGHT", 89.46f, .1f);
+        Route((135.73f, -308.26f), (-82.955695f, -342.868696f));
+        Hidden("Merge onto Ostrovského", PinTurns.Next(line, InitialHeading()));
 
         Route((-299, -1825), (-211, -1725));
         Hint("Kroupova into K Závěrce", PinTurns.Next(line, InitialHeading()), "RIGHT", 73, .5f);

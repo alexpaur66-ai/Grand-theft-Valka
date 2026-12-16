@@ -19,6 +19,14 @@ namespace PragueDrive
         const float Plaza = 87.144f, Avenue = 455, Ostrovskeho = 565.637f,
                     Konvarce = 2427.234f, Spur = 2474.636f, Hill = 2644.123f;
 
+        // Both ends of the curved link are forks. In the opposite direction
+        // the driver is merging onto the through road, with no choice to make.
+        static readonly Vector2 OstrovskehoFork = new(126.13f, -304.43f);
+        static readonly Vector2 NadrazniFork = new(148.41f, -319.75f);
+
+        internal static bool EntersTerminalLink(Vector2 at, Vector2 next) =>
+            at == OstrovskehoFork && next.X > at.X || at == NadrazniFork && next.X < at.X;
+
         // A road is an ordered polyline. Branches have one or two explicit exits
         // onto the gold line, expressed in the latter's station coordinates.
         sealed class Road
@@ -34,8 +42,11 @@ namespace PragueDrive
                 foreach (float end in new[] { Plaza, Avenue, Ostrovskeho, Konvarce, Spur, Hill, map.Length })
                 {
                     int start = Line.Count - 1;
-                    for (float s = Line[start].s + 2; s < end - 1; s += 2)
+                    for (float s = Line[start].s + 2; ; s += 2)
                     {
+                        // Include the junction itself in the collinearity test so
+                        // a short, redundant edge never masks the turn ahead.
+                        if (s >= end - 1) s = end;
                         Vector2 point = At(map, s);
                         if (Line.Count > start + 1)
                         {
@@ -46,8 +57,8 @@ namespace PragueDrive
                                 Line.RemoveAt(Line.Count - 1);
                         }
                         Line.Add((point, s));
+                        if (s == end) break;
                     }
-                    Line.Add((At(map, end), end));
                 }
             }
 
@@ -113,8 +124,8 @@ namespace PragueDrive
                 // Stay north of the private fork. No second exit onto Radlická.
                 new Road(Ostrovskeho, 0, At(map, Ostrovskeho), new(-145.59f, -355.75f),
                     new(-54.76f, -337.07f), new(-28.64f, -332.78f), new(-5.27f, -330.37f),
-                    new(3.04f, -329.14f), new(126.13f, -304.43f), new(129.59f, -305.2f),
-                    new(135.73f, -308.26f), new(148.41f, -319.75f), new(179.52f, -385.05f),
+                    new(3.04f, -329.14f), OstrovskehoFork, new(129.59f, -305.2f),
+                    new(135.73f, -308.26f), NadrazniFork, new(179.52f, -385.05f),
                     new(145.72f, -393.86f), new(126.14f, -397.88f), new(42.6f, -416.27f),
                     new(36.65f, -416.84f), new(33, -416.46f), new(21.94f, -413.41f),
                     new(-12.13f, -420.29f)),

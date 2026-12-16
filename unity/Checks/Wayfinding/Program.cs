@@ -196,6 +196,9 @@ static class Check
         Spur(ostrovskeho, west, 34);
         Spur(ostrovskeho, terminal, 583);
         Spur(konvarce, south, 188);
+        // Keep the original uphill turn clear too. An extra short segment before
+        // the junction delayed the pursuit driver's steering until the curb.
+        Drive(BothWays(At(2360), At(2460)), checkPin: true);
         var across = BothWays(west, terminal, 617);
         Require(across.Contains(At(ostrovskeho)) && across.Contains(new(179.52f, -385.05f)),
                 "Cut across Na Knížecí");

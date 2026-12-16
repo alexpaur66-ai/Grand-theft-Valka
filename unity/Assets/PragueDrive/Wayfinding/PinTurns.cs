@@ -70,7 +70,11 @@ namespace PragueDrive
                     continue;
                 float cosine = Vector2.Dot(Vector2.Normalize(incoming), Vector2.Normalize(outgoing));
                 // Keep the first of similarly sharp vertices on a rounded corner.
-                if (cosine >= TurnCos || (best.Visible && cosine >= bestCos - .01f)) continue;
+                // The terminal link turns gradually enough to hide both forks
+                // from the angle test. Signal only where the route enters it.
+                if (cosine >= TurnCos && !Wayfinding.EntersTerminalLink(Point(line[i]), Point(line[i + 1])))
+                    continue;
+                if (best.Visible && cosine >= bestCos - .01f) continue;
                 float side = incoming.Y * outgoing.X - incoming.X * outgoing.Y;
                 string action = cosine <= HairpinCos ? Back : side > 0 ? Right : Left;
                 if (best.Visible && action != best.Action && action != Back) break;
