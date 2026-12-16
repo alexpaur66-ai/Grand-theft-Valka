@@ -60,8 +60,25 @@ class ReturnTest(unittest.TestCase):
         self.assertLessEqual(set(r['where']), {'front', 'return', 'corner'})
         self.assertEqual(r['inside_footprint'], 0)
         self.assertEqual(r['neighbours_touched'], [])
-        # Only the fascia carried across the corner pier is new on the front.
-        self.assertLess(r['where'].get('front', 0), 60)
+        # On the front only the fascia carried across the corner pier and the
+        # three stacked balconies (in the east bay, rows 2–4) are new.
+        new, old = stefanikova.triangles(self.bake(), False), stefanikova.triangles(self.bake(turn=False), False)
+        house = self.bake()
+        level = house.level(1)
+        low = high = 0
+        for m in new:
+            for tri in new[m] ^ old[m]:
+                if set(stefanikova.side(tri)) != {'front'}:
+                    continue
+                us = [house.primary.length-math.dist((x, z), stefanikova.CORNER) for x, _, z in tri]
+                if max(y for _, y, _ in tri) < level:
+                    low += 1
+                else:
+                    high += 1
+                    self.assertGreater(min(us), house.primary.length-3.3)   # the east bay only
+                    self.assertGreater(min(y for _, y, _ in tri), house.level(2)-.3)  # door shade line
+        self.assertLess(low, 60)
+        self.assertGreater(high, 0)
 
     def test_glazing_turns_the_corner_without_doors_or_lettering(self):
         calls = []
@@ -104,19 +121,40 @@ class ReturnTest(unittest.TestCase):
         self.assertEqual([(a[1], a[2], a[5]) for a in on_turn],
                          [(a[1], a[2], a[5]) for a in before if a[3] >= plain.level(1)-.5])
 
-    def test_corner_balconies(self):
+    def test_stacked_balconies_on_the_plzenska_front(self):
+        # Tasks 83–85: all three photographs put the stack on the Plzeňská
+        # face, in its east bay beside the corner. None is left on the return.
         calls = []
         with capture('balcony', calls):
             house = self.bake()
-        mine = [a for a, _ in calls if a[0] is house.turn]
+        self.assertFalse([a for a, _ in calls if a[0] is house.turn])
+        mine = [a for a, _ in calls if a[0] is house.primary]
         self.assertEqual(len(mine), len(SPEC['balconies']))
         floors = sorted(round((a[3]-.04-house.level(2))/house.pitch)+2 for a in mine)
         self.assertEqual(floors, list(SPEC['balconies']))
+        face = house.primary
         for a in mine:
-            self.assertAlmostEqual(a[1]-.14, -SPEC['overhang'])  # slab reaches past the corner
-            self.assertLess(a[2], 2.6)                            # first bay only
-            self.assertGreater(a[3]-.12, house.level(2)-.2)       # well above the pavement
-        self.assertFalse([a for a, _ in calls if a[0] is house.primary])
+            self.assertLessEqual(a[2]+.14, face.length-SPEC['corner']+1e-9)  # short of the corner
+            self.assertGreater(a[1]-.14, face.length-3.3)                    # east bay only
+            self.assertGreater(a[3]-.12, house.level(2)-.2)                  # well above the pavement
+        # Without the return table (the eatery off) no stack is drawn.
+        calls.clear()
+        with capture('balcony', calls):
+            plain = self.bake(turn=False)
+        self.assertFalse([a for a, _ in calls if a[0] in (plain.primary, plain.turn)])
+
+    def test_doors_move_with_the_stack(self):
+        calls = []
+        with capture('aperture', calls):
+            house = self.bake()
+        front, turn = house.primary, house.turn
+        for floor in SPEC['balconies']:
+            y = house.level(floor)
+            row = lambda face: sorted((a[1], a[3]-y) for a, _ in calls if a[0] is face and y < a[3] < y+1)
+            east = row(front)[-1]          # the bay beside the corner
+            self.assertAlmostEqual(east[1], .12)                           # a door onto the slab
+            self.assertGreater(row(turn)[0][1], .5)                        # the old bay: a window again
+            self.assertTrue(all(sill > .5 for _, sill in row(front)[:-1]))
 
     def test_profile_closes_the_outside_corner(self):
         calls = []
@@ -140,7 +178,9 @@ class ReturnTest(unittest.TestCase):
         self.assertEqual(len(fascia), 4)
 
     def test_closed_from_plzenska_pavement(self):
-        house = self.bake()
+        ledges = []
+        with capture('ledge', ledges, art.Wall):
+            house = self.bake()
         face = house.turn
         mesh = face.lime.export((0, 0), art.LIME)
         triangles = mesh['positions'][mesh['indices'].reshape(-1, 3)].astype(float)
@@ -158,10 +198,9 @@ class ReturnTest(unittest.TestCase):
                 inside &= (np.cross(q-p, point-p)*normals).sum(axis=1) >= -1e-10
             self.assertTrue(inside.any(), f'Open corner at {point}')
 
-        for floor in SPEC['balconies']:
-            y = house.level(floor)+.04
-            covered(np.array(face.at(-.175, y-.03)))  # exposed slab back
-            covered(np.array(face.at(-.30, y+.945)))  # exposed end of the rail
+        # Nothing projects past the corner any more: the stack is on the
+        # front, and its east ends face Štefánikova (check_upper_shell.py).
+        self.assertFalse([a for a, _ in ledges if a[0] is face and a[1] < -.01 and a[5] > .5])
         # The front and the return are not perpendicular. Probe between
         # their outer edges at the fascia, both belt courses and the coping.
         probes = [(.135, 3.8), (.17, 4.1), (.208, house.level(1)+.12), (.25, house.eaves)]
@@ -185,7 +224,7 @@ class ReturnTest(unittest.TestCase):
     def test_sightlines(self):
         rows = self.rows
         # From Plzeňská the return is edge-on or turned away: only the
-        # corner, the balcony ends and the fascia read from the lane.
+        # corner and the fascia read from the lane.
         for name in ('tram stop U1040Z1 (Anděl)', 'Plzeňská zebra, north kerb', 'lane, GT eye at 10 m'):
             self.assertEqual(rows[name]['turn']['fraction'], 0, name)
             self.assertEqual(rows[name]['front']['fraction'], 1, name)

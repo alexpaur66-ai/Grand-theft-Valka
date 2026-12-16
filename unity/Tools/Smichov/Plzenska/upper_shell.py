@@ -34,7 +34,7 @@ SHELL = {
         'setback': 1.6,         # top floor behind the street walls, estimate
         'attic': 2.85,          # top-floor wall height above the main roof, estimate
         'rail': 1.06,           # terrace and balcony rail height, estimate
-        'skip': {'turn': (0,)},  # the bay that carries the three stacked balconies
+        'skip': {'front': (6,)},  # east front bay: the three stacked balconies (tasks 83–85)
         'roof': '797975',       # flat roof finish, one of the generator's greys
     },
 }

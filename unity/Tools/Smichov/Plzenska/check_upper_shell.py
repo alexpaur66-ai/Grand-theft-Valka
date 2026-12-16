@@ -21,6 +21,10 @@ Bakes 23/2 with and without `upper_shell.SHELL` and reports, read-only:
    and after.
 6. Both corners at street height: sight rays to the Štefánikova corner and to
    the party-wall corner with 232/4 must land on an outward face.
+7. Stacked balconies (tasks 83–85): the three short balconies stand in the
+   east bay of the Plzeňská front. Doors, rail clearances, the interrupted
+   fifth-row balcony, the restored return bay and camera lines from both
+   streets to every slab.
 
 Game metres, +X east, +Y up, +Z north. Building heights are plan geometry
 of the generator, not a Unity capture. Map data © OpenStreetMap
@@ -387,8 +391,21 @@ def corners(house, spec):
         ('return balcony handrail, south end', named['Plzeňská zebra, north kerb'],
          turn.at(tl-.12, y5+.04+rail-.115, .69)),
         ('fifth-row render above the stacked balconies', named['Štefánikova crossing, west end'],
-         turn.at(.3, y5+.4)),
+         front.at(stack_bay(house)[0], y5+.4)),
     ]
+    # The three stacked slabs and their handrails, east ends from
+    # Štefánikova and west ends from Plzeňská.
+    for floor, left, right, y in stack_slabs(house):
+        east += [
+            (f'stack slab {floor}, east end cap', named['Štefánikova crossing, west end'],
+             front.at(right+.14, y-.03, .4)),
+            (f'stack handrail {floor}, east end', named['Štefánikova crossing, west end'],
+             front.at(right+.12, y+.945, .69)),
+            (f'stack slab {floor}, west end cap', named['tram stop U1040Z1 (Anděl)'],
+             front.at(left-.14, y-.03, .4)),
+            (f'stack slab {floor}, front edge', named['Plzeňská zebra, south kerb'],
+             front.at((left+right)/2, y-.03, .75)),
+        ]
     # The party wall with 232/4 shows above that block's eaves: the eye on
     # the lane west of the wall looks back at it.
     lane = next(e for n, e in named.items() if n.startswith('lane') and dist(_west_face(house), (e[0], e[2])) > 0)
@@ -415,6 +432,172 @@ def _west_face(house):
     raise KeyError('west wall')
 
 
+# ------------------------------------------- 7. stacked balconies (83–85)
+
+def stack_bay(house):
+    """(middle, pitch, index) of the front bay that carries the stack."""
+    spec = art.RETURN[ID]
+    rows = [(m, p, i, n) for f, i, n, m, p, *_ in house.shell_rows if f is house.primary]
+    m, p, i, n = next(r for r in rows if r[2] == spec['stack'] % r[3])
+    return m, p, i
+
+
+def stack_slabs(house):
+    """(floor, left, right, y) of the three stacked balconies as balcony() draws them."""
+    spec = art.RETURN[ID]
+    middle, pitch, _ = stack_bay(house)
+    right = min(middle+pitch/2, house.primary.length-spec['corner'])
+    return [(f, 2*middle-right+.14, right-.14, house.level(f)+.04) for f in spec['balconies']]
+
+
+def openings(args):
+    """Every aperture and balcony() call of a bake, by face."""
+    calls = dict(aperture=[], balcony=[])
+    originals = {name: getattr(art, name) for name in calls}
+
+    def recorder(name):
+        def wrapper(*a, **kw):
+            calls[name].append(a)
+            return originals[name](*a, **kw)
+        return wrapper
+    with patch.object(art, 'aperture', recorder('aperture')), patch.object(art, 'balcony', recorder('balcony')):
+        house = bake(args)
+    return house, calls
+
+
+def blocked(tris, eye, point):
+    """True if a triangle of the building lies between the eye and the point."""
+    d = eye-point
+    length = float(np.linalg.norm(d))
+    d = d/length
+    origin = point+d*.012
+    a, b, c = tris.transpose(1, 0, 2)
+    e1, e2 = b-a, c-a
+    pv = np.cross(d, e2)
+    det = (e1*pv).sum(axis=1)
+    ok = np.abs(det) > 1e-12
+    inv = np.where(ok, 1/np.where(ok, det, 1), 0)
+    tv = origin-a
+    u = (tv*pv).sum(axis=1)*inv
+    qv = np.cross(tv, e1)
+    v = (qv*d).sum(axis=1)*inv
+    t = (qv*e2).sum(axis=1)*inv
+    hit = ok & (u >= 0) & (v >= 0) & (u+v <= 1) & (t > 0) & (t < length-.012)
+    return bool(hit.any())
+
+
+def stack(args, spec):
+    """Access, rail clearance, the long-balcony break and camera lines of the stack."""
+    house, calls = openings(args)
+    front, turn = house.primary, house.turn
+    middle, pitch, index = stack_bay(house)
+    slabs = stack_slabs(house)
+    y5 = house.level(house.stories)
+    report = dict(bay=index, bays=sum(1 for f, *_ in house.shell_rows if f is front),
+                  middle=round(middle, 3), pitch=round(pitch, 3),
+                  middle_from_corner=round(front.length-middle, 3))
+
+    def door(face, u, floor):
+        y = house.level(floor)
+        found = [a for a in calls['aperture'] if a[0] is face and abs(a[1]-u) < .01 and y < a[3] < y+1]
+        if len(found) != 1:
+            return None
+        a = found[0]
+        return dict(left=round(a[1]-a[2]/2, 3), right=round(a[1]+a[2]/2, 3), sill=round(a[3]-y, 3),
+                    height=round(a[4]-a[3], 3), door=bool(a[3]-y < .2))
+    stack_balconies = [a for a in calls['balcony'] if a[0] is front]
+    report['front_balconies'] = len(stack_balconies)
+    report['return_balconies'] = len([a for a in calls['balcony'] if a[0] is turn])
+    neighbours = [m for f, i, _, m, *_ in house.shell_rows if f is front and i in (index-1, index+1)]
+    rows = []
+    for k, (floor, left, right, y) in enumerate(slabs):
+        drawn = [a for a in stack_balconies if abs(a[3]-y) < 1e-6]
+        d = door(front, middle, floor)
+        above = slabs[k+1][3] if k+1 < len(slabs) else None
+        below = door(front, middle, floor-1)
+        # Window edges of the neighbouring bay on the same floor.
+        side = [door(front, m, floor) for m in neighbours]
+        rows.append(dict(
+            floor=floor, drawn=len(drawn) == 1 and math.isclose(drawn[0][1], left) and math.isclose(drawn[0][2], right),
+            slab=[round(left-.14, 3), round(right+.14, 3)], door=d,
+            # Handrail span (balcony(): left-.12 … right+.12) against the jambs.
+            jamb_clearance=[round(d['left']-(left-.12), 3), round(right+.12-d['right'], 3)] if d else None,
+            corner_clearance=round(front.length-(right+.14), 3),
+            neighbour_clearance=round(min((left-.14)-s['right'] for s in side if s), 3) if any(side) else None,
+            threshold_step=round(d['sill']-(.04+.055), 3) if d else None,
+            headroom=round((above-.12) - (y+.055), 3) if above else round(y5-.12-(y+.055), 3),
+            rail_to_slab_above=round((above-.12)-(y+.98), 3) if above else None,
+            lintel_below=round((y-.12)-(house.level(floor-1)+below['sill']+below['height']), 3) if below else None))
+    report['slabs'] = rows
+    # The old bay on the return: ordinary windows again on rows 2–4.
+    t_middle = next(m for f, i, _, m, *_ in house.shell_rows if f is turn and i == 0)
+    report['old_bay'] = [dict(floor=f, **(door(turn, t_middle, f) or {})) for f in art.RETURN[ID]['balconies']]
+    # The fifth-row long balcony: broken over the stack, continuous over the old bay.
+    runs = {('front' if f is front else 'turn'): (a, b) for f, a, b in upper_shell.balcony_runs(house, spec)}
+    report['long'] = dict(
+        front=[round(v, 3) for v in runs['front']], turn=[round(v, 3) for v in runs['turn']],
+        gap_to_stack_bay=round((middle-pitch/2)-(runs['front'][1]+.14), 3),
+        fifth_over_stack=door(front, middle, house.stories),
+        fifth_over_old_bay=door(turn, t_middle, house.stories),
+        old_bay_covered=bool(runs['turn'][0] <= t_middle-.745 and runs['turn'][1] >= t_middle+.745))
+    # Camera lines to the slab front edge and both end caps of every stack
+    # slab: the point must face the eye, lie in the wall stretch seen in plan
+    # past other footprints (stefanikova.py) and not hide behind this building.
+    tris = mesh(house)
+    cams = []
+    for name, eye, row in eyes():
+        street = ('Štefánikova' if 'Štefánikova' in name else 'Plzeňská')
+        seen = dict(front=0, east=0, west=0)
+        for floor, left, right, y in slabs:
+            for part, u, depth, normal in (('front', (left+right)/2, .75, None),
+                                           ('east', right+.14, .4, 1), ('west', left-.14, .4, -1)):
+                point = np.array(front.at(u, y-.03, depth))
+                if normal is None:
+                    faces = dist(front, (eye[0], eye[2])) > depth
+                else:
+                    faces = normal*((eye[0]-point[0])*front.tx+(eye[2]-point[2])*front.tz) > 0
+                in_plan = row is None or any(a-.25 <= min(max(u, 0), front.length) <= b+.25
+                                             for a, b in row['front']['runs'])
+                if faces and in_plan and not blocked(tris, eye, point):
+                    seen[part] += 1
+        cams.append(dict(name=name, street=street, **seen))
+    report['cameras'] = cams
+    report['stats'] = dict(house.city.stats)
+    return report
+
+
+def stack_failures(st):
+    out = []
+    if st['front_balconies'] != 3 or st['return_balconies'] != 0:
+        out.append('stack not on the front')
+    if st['bay'] != st['bays']-1:
+        out.append('stack not in the east bay')
+    for r in st['slabs']:
+        d = r['door']
+        if not (r['drawn'] and d and d['door'] and d['height'] >= 2.0):
+            out.append(f"no door onto slab {r['floor']}")
+            continue
+        if min(r['jamb_clearance']) < .25 or r['corner_clearance'] < .3:
+            out.append(f"rail clearance at slab {r['floor']}")
+        if r['neighbour_clearance'] is not None and r['neighbour_clearance'] < .3:
+            out.append(f"slab {r['floor']} reaches the next window")
+        if not 0 <= r['threshold_step'] <= .1 or r['headroom'] < 2.1:
+            out.append(f"door opening at slab {r['floor']}")
+        if r['lintel_below'] is not None and r['lintel_below'] < .25:
+            out.append(f"slab {r['floor']} on the lintel below")
+    if any(b.get('door', True) for b in st['old_bay']):
+        out.append('old return bay not restored')
+    lg = st['long']
+    if lg['gap_to_stack_bay'] < 0 or not lg['fifth_over_stack'] or lg['fifth_over_stack']['door']:
+        out.append('long balcony not broken over the stack')
+    if not lg['old_bay_covered'] or not (lg['fifth_over_old_bay'] or {}).get('door'):
+        out.append('long balcony not continued over the old bay')
+    for street in ('Plzeňská', 'Štefánikova'):
+        if not any(c['street'] == street and c['front'] == 3 for c in st['cameras']):
+            out.append(f'stack not seen from {street}')
+    return out
+
+
 # ------------------------------------------------------------------- main
 
 def audit():
@@ -426,7 +609,7 @@ def audit():
     return dict(scope=scope(house, plain, args), closure=closure(house, calls),
                 roof=roof_fit(house, plain, spec), sightlines=sightlines(house, plain, spec),
                 shade=dict(lines=shade_lines(house, calls, spec), shadow=shadow(house, plain)),
-                corners=corners(house, spec),
+                corners=corners(house, spec), stack=stack(args, spec),
                 stats=dict(windows=sum(1 for _ in house.shell_rows), attic_m2=round(house.attic_outline.area, 1)))
 
 
@@ -458,7 +641,7 @@ def failures(r):
         out.append('balcony without shade line')
     if not all(p['closed'] for p in r['corners']['probes']):
         out.append('open corner: ' + ', '.join(p['name'] for p in r['corners']['probes'] if not p['closed']))
-    return out
+    return out + stack_failures(r['stack'])
 
 
 def main():
@@ -483,6 +666,21 @@ def main():
         print(f"corners: west eaves {report['corners']['west_eaves']} m, lane eye {report['corners']['lane_eye']}")
         for p in report['corners']['probes']:
             print(f"  {'closed' if p['closed'] else 'OPEN  '} {p['name']}")
+        st = report['stack']
+        print(f"stack: front bay {st['bay']} of {st['bays']}, middle {st['middle']} m "
+              f"({st['middle_from_corner']} m from the corner), pitch {st['pitch']} m; "
+              f"{st['front_balconies']} on the front, {st['return_balconies']} on the return")
+        for r in st['slabs']:
+            print(f"  floor {r['floor']}: slab {r['slab']}, door {r['door']}, jambs {r['jamb_clearance']}, "
+                  f"corner {r['corner_clearance']}, next window {r['neighbour_clearance']}, "
+                  f"step {r['threshold_step']}, headroom {r['headroom']}, rail to slab above "
+                  f"{r['rail_to_slab_above']}, over lintel {r['lintel_below']}")
+        print(f"  old return bay: {st['old_bay']}")
+        print(f"  long balcony: {st['long']}")
+        print('| Viewpoint | Street | Stack slab fronts seen | East caps | West caps |')
+        print('| --- | --- | --- | --- | --- |')
+        for c in st['cameras']:
+            print(f"| {c['name']} | {c['street']} | {c['front']}/3 | {c['east']}/3 | {c['west']}/3 |")
     bad = failures(report)
     if bad:
         raise SystemExit('Upper shell audit failed: ' + '; '.join(bad))

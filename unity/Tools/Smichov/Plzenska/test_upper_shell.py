@@ -72,24 +72,63 @@ class UpperShellTest(unittest.TestCase):
             self.assertFalse(a[9], 'plain surrounds on the fifth row')
 
     def test_long_balconies_skip_the_stacked_bay(self):
+        # Tasks 83–85: the front run stops before the east bay with the stack;
+        # the return run now covers its first bay up to the corner.
         house = self.bake()
         runs = {('front' if f is house.primary else 'turn'): (a, b)
                 for f, a, b in upper_shell.balcony_runs(house, SPEC)}
         self.assertEqual(set(runs), {'front', 'turn'})
-        stacked = [(m, p) for f, i, _, m, p, *_ in house.shell_rows if f is house.turn and i == 0]
-        self.assertEqual(len(stacked), 1)
-        middle, pitch = stacked[0]
-        self.assertGreaterEqual(runs['turn'][0], middle+pitch/2)
+        middle, pitch, index = check.stack_bay(house)
+        self.assertEqual(index, sum(1 for f, *_ in house.shell_rows if f is house.primary)-1)
+        self.assertLessEqual(runs['front'][1]+.14, middle-pitch/2+1e-9)
         self.assertGreater(runs['front'][1]-runs['front'][0], 15)
+        first = [(m, p) for f, i, _, m, p, *_ in house.shell_rows if f is house.turn and i == 0]
+        self.assertEqual(len(first), 1)
+        self.assertLessEqual(runs['turn'][0], first[0][0]-.745)
+        lg = self.report['stack']['long']
+        self.assertFalse(lg['fifth_over_stack']['door'])     # a window over the stack
+        self.assertTrue(lg['fifth_over_old_bay']['door'])     # a door onto the return run
 
-    def test_three_stacked_balconies_kept(self):
+    def test_three_stacked_balconies_on_the_front(self):
         calls = []
         with capture('balcony', calls):
             house = self.bake()
-        mine = [a for a, _ in calls if a[0] is house.turn]
+        self.assertFalse([a for a, _ in calls if a[0] is house.turn])
+        mine = [a for a, _ in calls if a[0] is house.primary]
         self.assertEqual(len(mine), 3)
         floors = sorted(round((a[3]-.04-house.level(2))/house.pitch)+2 for a in mine)
         self.assertEqual(floors, [2, 3, 4])
+        self.assertEqual(sorted((round(a[1], 6), round(a[2], 6)) for a in mine),
+                         sorted((round(l, 6), round(r, 6)) for _, l, r, _ in check.stack_slabs(house)))
+
+    def test_stack_access_and_clearance(self):
+        st = self.report['stack']
+        self.assertEqual((st['front_balconies'], st['return_balconies']), (3, 0))
+        for r in st['slabs']:
+            d = r['door']
+            self.assertTrue(r['drawn'])
+            self.assertTrue(d['door'], r['floor'])
+            self.assertGreaterEqual(d['height'], 2.0)              # door opening
+            self.assertTrue(0 <= r['threshold_step'] <= .1)        # step from slab to door
+            self.assertGreaterEqual(min(r['jamb_clearance']), .25)  # rail ends past both jambs
+            self.assertGreaterEqual(r['corner_clearance'], .3)     # rail and slab short of the corner
+            self.assertGreaterEqual(r['neighbour_clearance'], .3)  # clear of the next window
+            self.assertGreaterEqual(r['headroom'], 2.1)
+            self.assertGreaterEqual(r['lintel_below'], .25)
+        for b in st['old_bay']:
+            self.assertFalse(b['door'], b['floor'])                # a normal window again
+            self.assertGreater(b['sill'], .5)
+
+    def test_stack_camera_lines_from_both_streets(self):
+        cams = {c['name']: c for c in self.report['stack']['cameras']}
+        for name in ('tram stop U1040Z1 (Anděl)', 'Plzeňská zebra, south kerb', 'lane, GT eye at 10 m',
+                     'Štefánikova crossing, west end', 'Štefánikova crossing, middle'):
+            self.assertEqual(cams[name]['front'], 3, name)
+        # East ends read from Štefánikova, west ends from the tram stop.
+        self.assertEqual(cams['Štefánikova crossing, west end']['east'], 3)
+        self.assertEqual(cams['tram stop U1040Z1 (Anděl)']['west'], 3)
+        # Under the return the stack is round the corner and out of sight.
+        self.assertEqual(cams['Štefánikova pavement under the return, 4 m out']['front'], 0)
 
     def test_period_ornament_removed_above_the_shops(self):
         for name in ('pediment', 'apron'):
