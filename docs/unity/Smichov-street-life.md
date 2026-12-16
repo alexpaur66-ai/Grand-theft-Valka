@@ -8,12 +8,18 @@ The route starts below the blue windows of Ženské domovy, climbs past the gard
 | --- | --- | --- |
 | 0:00 | The long west wing, a parcel pickup and the raised letters over the entrance | From **2**, pin **Ženské domovy**. Turn left off Radlická onto Ostrovského. Park on the right and walk across the court. |
 | 0:10 | The GT reverses between the bay lines | Pin **Ženské domovy parking**. Drive through the raised gate and try [bay SC03](Domovy-parking.md). |
-| 0:15 | The idling bus and a passenger checking the time | Pin **Na Knížecí**. Head for the north shelter. Walk around the **PŘESTÁVKA** bus to hear the idle change. |
+| 0:15 | The idling bus and a passenger checking the time | Pin **Na Knížecí**. Walk around the **PŘESTÁVKA** bus on the south side to hear the idle change. Go to the north island to see the seated passenger. |
 | 0:22 | The GT passes the villas. Listen for a bird as the iron gate comes into view. | From **4**, pin **Na Konvářce south**. Stay on Na Konvářce beyond the Pod Děvínem turn. Stop about 50 m before the pin. |
-| 0:31 | The two uphill walks, one between low walls and the other through a white arch | Check traffic, cross to the mailbox and climb the stone steps. Turn left at the top. Walk past the washing line toward the [second entrance](Na-Konvarce-doors.jpg). |
-| 0:37 | A tram at Zlatý Anděl, the bistro and the corner balconies | Choose **1**. From late afternoon, tap **Y** twice. Walk along Plzeňská and around the corner onto Štefánikova to see the [dining rooms](Andel-dining.jpg). |
+| 0:31 | The two uphill walks, one between low walls and the other through a white arch | Go 13 m south of the iron gate, check traffic and cross to the letterbox. Climb the steps. From the first door, come back to the landing and walk about 25 m south past the washing line. Approach the [white arch](Na-Konvarce-doors.jpg) from downhill at an angle. |
+| 0:37 | A tram at Zlatý Anděl, the bistro and the corner balconies | Choose **1**. From late afternoon, tap **Y** twice. Cross the tracks when clear, then follow the north pavement of Plzeňská east and around onto Štefánikova. Look through the glass at the [dining rooms](Andel-dining.jpg). |
 
 Press **M**, then **Tab** to open the [first map page](Smichov-choices.png). Click the destination and press **Enter** to resume. The pin marks a road position. Hold **Space** until the car stops and press **F** to get out. Walk up to a clear door of the GT and press **F** to get back in.
+
+## Compare the streets
+
+[Nine earlier and updated views](Smichov-revisit.jpg) show the same cameras with the same weather and time of day. For an interactive comparison, open `Smichov-revisit.html` in your copy of this folder with the JPEG alongside it. Click a street, then drag the divider or use the arrow keys while the image has focus. **Before** and **After** show the whole frame.
+
+The earlier street uses [aba6d40](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/aba6d40b0ba64eeed9d629eee232b0b7752adf14). The updated views use [6eca4df](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/6eca4df9177895aa2be47e180b6d59358bbee88b) and include the valley skyline, bus shelters and Plzeňská balcony added after the film. Each side uses that revision’s own street geometry, shaders, lights and resident routines in the offline Vulkan renderer. These stills omit moving traffic, the player car and the interface. Some viewpoints were hard to reach in the earlier district. The comparison shows the artwork. Native Unity appearance and frame rate still need a Windows playtest.
 
 ## How we made this film
 

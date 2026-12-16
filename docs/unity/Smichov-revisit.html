@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Return to Smíchov • Prague Drive</title>
+<style>
+  :root { color-scheme:dark; --paper:#f6f3eb; --dim:#afc2c9; --mint:#8be3c4; --rule:#34444d; --warm:#ffb16d }
+  * { box-sizing:border-box }
+  body { margin:0 auto; max-width:1516px; padding:0 clamp(16px,3vw,52px); background:#101a21; color:var(--paper);
+         font:16px/1.46 "Segoe UI", "Helvetica Neue", Arial, sans-serif }
+  a { color:inherit; text-underline-offset:4px }
+  header, footer, .tools, .brand, .step { display:flex; align-items:center; gap:12px }
+  header, footer, .tools { justify-content:space-between }
+  header { padding:19px 0; border-bottom:1px solid var(--rule) }
+  .brand { margin:0; font-size:clamp(20px,2.1vw,30px); letter-spacing:-.03em; line-height:1 }
+  .brand svg { width:32px; flex:none }
+  .brand small, .eyebrow, nav h2, .tag, #count { font:700 12px/1.35 "Segoe UI",Arial,sans-serif; text-transform:uppercase; letter-spacing:.12em }
+  .brand small { padding-right:16px; border-right:1px solid #546873; color:var(--mint) }
+  header a { color:var(--dim); font-size:14px }
+  main { display:grid; grid-template-columns:minmax(0,1fr) clamp(244px,21vw,290px); gap:clamp(20px,2.7vw,46px);
+         padding:24px 0 20px; align-items:start }
+  figure, h2, p { margin:0 }
+  figure { width:100%; min-width:0 }
+  .frame { --split:50%; position:relative; aspect-ratio:16/9; overflow:hidden; background:#0b141a; isolation:isolate; user-select:none }
+  .frame img { position:absolute; width:calc(100% * 2288 / 1120); height:calc(100% * 6462 / 630);
+               left:calc(-100% * 1152 / 1120); top:calc(-100% * var(--row,154) / 630); pointer-events:none }
+  .earlier img { left:calc(-100% * 16 / 1120) }
+  .earlier { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+  .line { pointer-events:none; position:absolute; left:var(--split); top:0; bottom:0; width:2px; transform:translateX(-1px);
+          background:var(--paper); box-shadow:0 0 6px #0007 }
+  .line svg { position:absolute; width:40px; top:50%; left:50%; transform:translate(-50%,-50%); filter:drop-shadow(0 1px 5px #0005) }
+  input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; touch-action:pan-y }
+  .frame:focus-within { outline:3px solid var(--mint); outline-offset:3px }
+  .tag { position:absolute; top:14px; padding:5px 10px; color:white; background:#101a21db; border-radius:3px; pointer-events:none }
+  .first { left:14px } .last { right:14px; color:var(--mint) }
+  .tools { flex-wrap:wrap; margin-top:14px; color:var(--dim); font-size:14px }
+  .tools div { display:flex; gap:3px }
+  button { font:inherit; cursor:pointer; padding:8px 13px; color:var(--paper); border:1px solid var(--rule); border-radius:4px; background:transparent }
+  button:hover { background:#243742 }
+  button:focus-visible, a:focus-visible { outline:2px solid var(--warm); outline-offset:3px }
+  button[aria-pressed=true] { border-color:var(--mint); color:var(--mint) }
+  figcaption { margin-top:18px }
+  .eyebrow { color:var(--warm) }
+  #title { font-size:clamp(24px,2.2vw,32px); line-height:1.26; margin:4px 0 8px; letter-spacing:-.024em }
+  #go { max-width:79ch; color:#d5e0e5; text-wrap:pretty }
+  nav h2 { color:var(--dim); margin:22px 0 8px }
+  nav button { width:100%; display:flex; align-items:center; text-align:left; gap:12px; min-height:43px; padding:9px 10px; border:1px solid transparent; font-size:15px }
+  nav button span { font-size:13px; font-variant-numeric:tabular-nums; color:var(--dim) }
+  nav button[aria-current=true] { border-left:3px solid var(--mint); color:var(--mint); background:#1b3439; padding-left:8px }
+  nav button[aria-current=true] span { color:inherit }
+  .step { border-bottom:1px solid var(--rule); padding:0 0 16px; gap:6px }
+  #count { color:var(--mint); margin-right:auto }
+  .step button { font-size:20px; line-height:1; padding:8px 12px; min-width:44px }
+  .guide { margin-top:22px; border-top:1px solid var(--rule); padding-top:16px; color:var(--dim); font-size:14px }
+  .guide b { color:var(--paper) }
+  footer { padding:18px 0 24px; border-top:1px solid var(--rule); color:var(--dim); font-size:13px; align-items:flex-start }
+  footer p { max-width:69ch }
+  @media(max-width:920px) {
+    main { grid-template-columns:1fr; gap:18px; padding-top:18px }
+    aside { display:grid; gap:12px }
+    nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
+    nav h2 { margin:0; display:none }
+    nav button { line-height:1.27; padding:9px 6px; font-size:14px; gap:7px; border-color:var(--rule) }
+    nav button[aria-current=true] { padding-left:4px }
+    .guide { margin:0; padding:9px 0 0 }
+    .step { padding-bottom:10px }
+    footer { flex-wrap:wrap }
+  }
+  @media(max-width:600px) {
+    header { padding:14px 0 }
+    header a { font-size:13px }
+    .brand { gap:8px }
+    .brand small, .tools p { display:none }
+    .brand svg { width:24px }
+    .tag { top:8px; font-size:10px; padding:4px 7px }
+    .first { left:8px } .last { right:8px }
+    .line svg { width:32px }
+    .tools div { width:100%; gap:5px }
+    .tools button { flex:1; min-height:42px }
+    #go { font-size:15px }
+    nav button { flex-direction:column; align-items:flex-start; font-size:13px; gap:3px }
+    nav button span { font-size:11px }
+  }
+</style>
+<header>
+  <h1 class="brand">
+    <svg viewBox="0 0 32 32" fill="none" stroke="#8be3c4" stroke-width="2.5" aria-hidden="true">
+      <path d="M7 25V14a7 7 0 0 1 7-7h11M16 28V18c0-2 2-4 4-4h8"/>
+      <circle cx="7" cy="25" r="4" fill="#101a21"/><circle cx="25" cy="7" r="4" fill="#101a21"/>
+    </svg>
+    <small>Prague Drive</small> Return to Smíchov
+  </h1>
+  <a id="sheet" href="Smichov-revisit.jpg">All nine pairs</a>
+</header>
+<main>
+  <figure>
+    <div class="frame" id="frame">
+      <img id="new" alt="" draggable="false">
+      <div class="earlier"><img id="old" alt="" draggable="false"></div>
+      <span class="tag first">Before</span><span class="tag last">After</span>
+      <div class="line" aria-hidden="true"><svg viewBox="0 0 40 40"><circle r="19" cx="20" cy="20" fill="#f6f3eb"/>
+        <path d="M16 14l-6 6 6 6m8-12 6 6-6 6" fill="none" stroke="#101a21" stroke-width="2.5"/></svg></div>
+      <input id="split" type="range" min="0" max="100" step="1" value="50" aria-label="Share of earlier view on the left" aria-describedby="difference">
+    </div>
+    <div class="tools">
+      <div aria-label="Comparison" role="group">
+        <button data-pos="100">Before</button><button data-pos="50">Split</button><button data-pos="0">After</button>
+      </div>
+      <p>Drag the divider or use the arrow keys</p>
+    </div>
+    <figcaption aria-live="polite">
+      <p class="eyebrow" id="place"></p>
+      <h2 id="title"></h2>
+      <p id="go"></p>
+      <span hidden id="difference"></span>
+    </figcaption>
+  </figure>
+  <aside>
+    <div class="step"><span id="count"></span>
+      <button id="prev" aria-label="Previous view">←</button><button id="next" aria-label="Next view">→</button>
+    </div>
+    <nav id="list" aria-label="Street views"></nav>
+    <p class="guide">In the game, press <b>M</b> then <b>Tab</b>. Click a destination and press <b>Enter</b> to follow the mint line. Stop the GT and press <b>F</b> to walk.</p>
+  </aside>
+</main>
+<footer>
+  <p>Matched cameras in builds aba6d40 and 6eca4df. Offline Vulkan renders with the game’s models and shaders. Native Unity appearance remains unverified.</p>
+  <p>Map © OpenStreetMap contributors via Protomaps (ODbL 1.0). Terrain from NASA/NGA SRTM and adapted ČÚZK data © ČÚZK 2026 (CC BY 4.0).</p>
+</footer>
+<noscript>Open “All nine pairs” for the side-by-side views.</noscript>
+<script>
+'use strict';
+const stops = [
+  ["Na Konvářce","The stone steps","From start 4, pin Na Konvářce south. Stay on the street past the right turn. Stop by the iron gate about 50 m before the pin. The steps are on the uphill side about 13 m farther south.","A stone stair with low walls leads from the slope to a new front door."],
+  ["Na Konvářce","The garden gate","Look downhill through the iron gate beside the timber bin shelter. Walk between the red brick posts and look back at the house across the street.","An iron gate, brick piers and a letterbox now face the pavement."],
+  ["Na Konvářce","Across the Vltava","Walk about 25 m beyond the south pin and look east over the garages toward Pankrác. Turn northeast and walk back a few metres to see both Vyšehrad spires.","A road, trees and a distant city replace the bare slope and blank horizon."],
+  ["Ženské domovy","The blue panels","From start 2, stay on Radlická. Look to the left just past Ostrovského for the long west wing and the parcel lockers.","Individual windows and blue panels replace continuous bands of glazing. Parcel lockers sit near the corner."],
+  ["Ženské domovy","The south parking court","Pin Ženské domovy parking. Drive through the raised barrier. Try reversing into a marked bay, then stop and press F to step out.","A painted car park and parked cars fill the court beside the new façade."],
+  ["Na Knížecí","The south bus island","Pin Na Knížecí. Walk to the PŘESTÁVKA bus on the south side. Listen as you walk past the rear grille. The passenger checking the time sits on the north island.","A red-framed bus shelter, passengers and an idling bus replace a grass strip."],
+  ["Anděl","Plzeňská at the crossing","From start 1, look north across the tram tracks for the short balconies on Plzeňská. Use a crossing when the tracks are clear. The longer balcony wraps around to Štefánikova.","A recessed top floor, balconies, shops and new windows change the corner."],
+  ["Anděl","The bakery at Zlatý Anděl","On the south side, walk around the glass curve. Follow the bakery windows between the columns toward metro entrance E6.","Columns and recessed windows form a covered walk along the glass curve."],
+  ["Anděl","The bistro at blue hour","From late afternoon, tap Y twice. Follow the north pavement of Plzeňská east toward Štefánikova. Look through the windows for the tables and pendant lights. The doors stay closed.","A lit bistro with pendant lamps and tables replaces the repeated shop displays."]
+];
+const get = id => document.getElementById(id);
+const frame = get('frame'), split = get('split'), list = get('list');
+const number = n => String(n).padStart(2, '0');
+const presets = document.querySelectorAll('[data-pos]');
+const buttons = [];
+let index = 0;
+function position(percent) {
+  split.value = Math.round(percent);
+  const x = split.valueAsNumber;
+  frame.style.setProperty('--split', x + '%');
+  frame.querySelector('.line').hidden = x === 0 || x === 100;
+  const edge = Math.min(42, 10000 / Math.max(1, frame.clientWidth));
+  frame.querySelector('.first').hidden = x < edge;
+  frame.querySelector('.last').hidden = x > 100 - edge;
+  split.setAttribute('aria-valuetext', x + '% before, ' + (100 - x) + '% after');
+  for (const button of presets) button.setAttribute('aria-pressed', String(x === Number(button.dataset.pos)));
+}
+function display(n) {
+  index = (n + stops.length) % stops.length;
+  const [place, title, direction, difference] = stops[index];
+  // Both layers come from one local sheet. A row is 696 px high including the caption.
+  frame.style.setProperty('--row', 154 + index * 696);
+  get('title').textContent = title;
+  get('place').textContent = place;
+  get('go').textContent = direction;
+  get('difference').textContent = title + '. ' + difference;
+  get('count').textContent = 'View ' + number(index + 1) + ' / ' + number(stops.length);
+  buttons.forEach((button, i) => button.setAttribute('aria-current', String(index === i)));
+}
+for (const [i, [place, title]] of stops.entries()) {
+  if (i % 3 === 0) {
+    const heading = document.createElement('h2');
+    heading.textContent = ['Na Konvářce', 'Ženské domovy  /  Na Knížecí', 'Anděl'][i / 3];
+    list.append(heading);
+  }
+  const button = document.createElement('button');
+  const label = document.createElement('span');
+  label.textContent = number(i + 1);
+  button.append(label, title);
+  button.setAttribute('aria-label', place + ' • ' + title);
+  button.onclick = e => {
+    display(i);
+    if (e.detail && window.innerWidth <= 920 && frame.getBoundingClientRect().top < 0)
+      frame.scrollIntoView({block:'start'});
+  };
+  list.append(button);
+  buttons.push(button);
+}
+get('prev').onclick = () => display(index - 1);
+get('next').onclick = () => display(index + 1);
+for (const button of presets) button.onclick = () => position(Number(button.dataset.pos));
+split.oninput = () => position(split.valueAsNumber);
+function drag(e) {
+  const box = frame.getBoundingClientRect();
+  position(100 * (e.clientX - box.left) / box.width);
+}
+split.onpointerdown = e => {
+  if (e.button !== 0 || !e.isPrimary) return;
+  e.preventDefault();
+  split.focus({preventScroll:true});
+  split.setPointerCapture(e.pointerId);
+  drag(e);
+};
+split.onpointermove = e => { if (split.hasPointerCapture(e.pointerId)) drag(e); };
+window.addEventListener('resize', () => position(split.valueAsNumber));
+display(0);
+position(50);
+get('new').onerror = () => {
+  frame.hidden = true;
+  document.querySelector('.tools').style.display = 'none';
+  const warning = document.createElement('p');
+  warning.textContent = 'To see the comparisons, keep Smichov-revisit.jpg next to this page and reopen it.';
+  frame.before(warning);
+};
+get('old').src = get('new').src = get('sheet').href;
+</script>
+</html>

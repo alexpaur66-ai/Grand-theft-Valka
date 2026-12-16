@@ -14,6 +14,8 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 ## Two side trips
 
+[Compare nine street views](../docs/unity/Smichov-revisit.jpg). Open `docs/unity/Smichov-revisit.html` from your local checkout for a draggable comparison and directions. Keep `Smichov-revisit.jpg` in the same folder.
+
 [Watch the film](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-street-life.mp4) and use the [scene guide](../docs/unity/Smichov-street-life.md) to find the bus islands, the hillside steps and the evening shops.
 
 - Turn east off Radlická onto Ostrovského. Drive beside Ženské domovy, then follow Nádražní and Za Ženskými domovy around Na Knížecí. Park and walk beneath the [three red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg). Try [blue hour](../docs/unity/Na-Knizeci-night.jpg) to see their lights. Their shape follows photographs from 2014 and 2021. The two buses are parked scenery and the metro entrances stop at street level.
@@ -23,11 +25,17 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Compare the hillside gardens and the Ženské domovy courtyard](../docs/unity/Smichov-gardens.jpg). From the fourth start, look for the open drives and foot gates between the short walls and flower beds. On foot at Ženské domovy, walk past the cycle stands to the front entrance or head down Stroupežnického to the two metro signs. The stairheads are street scenery. Both end at ground level.
 
-[Walk through both garden gates on Na Konvářce](../docs/unity/Na-Konvarce-gates.jpg). Press **M**, **Tab**, then **/**. Search for `na konvarce jih` and press **Enter** twice. Drive past the Pod Děvínem turn toward the south pin. Stop by the iron gate and timber bin shelter before you reach the pin. Press **F** and walk through the gate and back. When the road is clear, cross to the bank and climb the stone steps by the letterbox. Turn left at the top and walk about 24 metres past the washing line to the white fence. Take the steps through the arch to the red door and look back downhill. [Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). The doors stay closed. The garden layouts and door positions are artistic estimates.
+[Walk through both garden gates on Na Konvářce](../docs/unity/Na-Konvarce-gates.jpg). From start **4**, press **M**, **Tab**, then **/**. Search for `na konvarce jih` and press **Enter** twice. Drive straight past the Pod Děvínem turn toward the south pin.
+
+1. Stop by the iron gate and timber bin shelter about 50 m before the pin. Press **F** and walk through the gate and back.
+2. Walk about 13 m farther south. When the road is clear, cross to the letterbox on the uphill side. Climb the stone steps between the low walls to the first house.
+3. Come back down to the landing above the low walls. Face uphill and turn left. Walk about 25 m south past the washing line. Follow the white fence to the steps, approaching the arch at an angle from downhill. Walk up to the red door and look back down the bank.
+
+[Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). The doors stay closed. The garden layouts and door positions are artistic estimates.
 
 [Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). From start **2**, head south on Radlická. The long west wing with the blue panels is on the left beyond Ostrovského. To reach the [stone entrance](../docs/unity/Domovy-doorway.jpg), turn left onto Ostrovského. Park clear of the path on the right. Follow it about 30 metres south across the court. To try the [parking manoeuvres](../docs/unity/Domovy-parking.md), pin **Ženské domovy parking** at the south gate.
 
-At the south end of Na Konvářce, face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
+For the skyline, walk about 25 m beyond the Na Konvářce south pin. Face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
 
 At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg) and follow the benches toward the metro. Press **Y** twice from the afternoon setting to see the [platform lights](../docs/unity/Na-Knizeci-night.jpg).
 
@@ -109,7 +117,7 @@ The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device 
 
 Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the way behind the row of columns toward metro entrance E6. The glass, columns and station entrance stop you. Switch to photo mode from the GT near the bakery and raise the view. The camera ducks below the awning as you turn.
 
-Start at Anděl, stop and step out with **F**. On the south pavement, look for the hanging Foto sign. Walk along the glass to see the cameras behind its reflections. Across the tracks on Plzeňská, look for **RESTAURACE** and **BISTRO**. Walk from the window bar to the espresso machine, then look for the tables under the pendant lamps. Press **Y** to cycle to blue hour.
+Start at Anděl, stop and step out with **F**. On the south pavement, look for the hanging Foto sign. Walk along the glass to see the cameras behind its reflections. Cross Plzeňská when the road and tram tracks are clear. Follow the north pavement east toward Štefánikova. Look through the windows below **RESTAURACE** and **BISTRO** for the window bar, the espresso machine and the tables under pendant lamps. The shops stay closed. Press **Y** to cycle to blue hour.
 
 Look up at [the corner of Plzeňská and Štefánikova](../docs/unity/Andel-roofline.jpg). Three short balconies face Plzeňská. Turn the corner on foot at blue hour to see [the dining rooms behind the glass](../docs/unity/Andel-dining.jpg). Look for a palm by the host stand, a red booth, the drinks bar and a newspaper on a coffee table. The four rooms and two shades are original interpretations of what might be inside.
 
@@ -162,7 +170,7 @@ The clips use the game's C# synthesizer with scripted listeners. They have short
 
 Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for quieter heel and toe sounds on stone, then step onto the grass. From late afternoon, press **Y** twice to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
 
-Stop near [the benches on Radlická, at Anděl and at Na Knížecí](../docs/unity/Smichov-benches.jpg). On the north bus island one seated passenger checks the time. Walk past the shelter and listen for [quiet conversations](Tools/Crowd/README.md#conversations). Turn toward the people or back away to hear the sound move and fade. Press **F2** and adjust **Street** to change the volume of street sounds.
+Stop near [the benches on Radlická, at Anděl and at Na Knížecí](../docs/unity/Smichov-benches.jpg). On the north bus island one seated passenger checks the time. Walk past the shelter and listen for [quiet conversations](Tools/Crowd/README.md#conversations). Turn toward the people or back away to hear the sound move and fade. Press **F2** and adjust **Surroundings** to change the volume of street sounds. The **Street** button applies a mix preset.
 
 [Listen to the indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3). The GT idles with hazards on, first from the driver's seat and then from outside at 4 seconds. One relay clicks for both lamps. **F2 → Engine** adjusts its level. The sample uses the C# synthesizer and the same flash timing as the car.
 
