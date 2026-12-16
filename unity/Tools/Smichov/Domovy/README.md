@@ -92,4 +92,4 @@ The `views/*.jpg` images are offline numpy renders, not Unity captures. Each pai
 
 The runtime and mesh checks load `Smichov/Domovy` with the other street packs. It uses existing textures. The [terminal](../Terminal/README.md) covers the bus platforms and stairheads east of the complex. The two retaining walls and lift gate remain outside this layer.
 
-The original office glazing behind the window openings still supplies night lighting. Verify depth separation and overdraw in the Unity player, especially the 3.6 cm gap between old and new window glass at a distance. Native playback remains unverified.
+The visible panes use the `FacadeBays` material. At blue hour the street shader lights each pane using its atlas position and tint. The older office glazing still lies 3.6 cm behind them. Check depth separation at a distance and overdraw in the Unity player. Native playback remains unverified.
