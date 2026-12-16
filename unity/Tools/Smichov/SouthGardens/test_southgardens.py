@@ -19,7 +19,7 @@ import shapely as sh  # noqa: E402
 import build  # noqa: E402
 import context as C  # noqa: E402
 import evidence  # noqa: E402
-from Konvarce.layer import read_pack, rectangles  # noqa: E402
+from Konvarce.layer import read_pack, read_pg01, rectangles  # noqa: E402
 
 STATE = {}
 
@@ -50,6 +50,17 @@ class Reproducible(unittest.TestCase):
         text = evidence.table(STATE['site'], read_pack(build.PACK))
         self.assertEqual(text, evidence.CSV.read_text(encoding='utf-8'))
 
+    def test_installed_shapes_and_camera_limits_match(self):
+        rows, tops = build.contacts()
+        walls = read_pg01()[2]
+        installed = np.loadtxt(build.RES/'CameraTops.csv', delimiter=',', skiprows=1)
+        self.assertEqual(len(rows), 38)
+        for box, top in zip(rows, tops, strict=True):
+            # PG01 stores floats. The camera table stores five decimal places.
+            self.assertEqual(int(np.all(walls == np.asarray(box, dtype='<f4'), axis=1).sum()), 1)
+            self.assertEqual(int(np.all(installed == top, axis=1).sum()), 1)
+            np.testing.assert_array_equal(box, top[:5])
+
 
 class Pack(unittest.TestCase):
     def test_pd01_winding_normals_and_budget(self):
@@ -66,6 +77,28 @@ class Pack(unittest.TestCase):
             total += len(a)
         self.assertLessEqual(total, build.BUDGET)
         self.assertEqual(len(meshes), 8)
+
+    def test_log_store_posts_meet_plates_rafters_and_soffit(self):
+        # Cast vertical rays through the front and back edges of each support.
+        # Compare actual mesh faces so missing undersides also fail this test.
+        piece = next(p for p in STATE['parts'] if p.key == 'W5')
+        mesh = next(m for m in read_pack(build.PACK) if m['name'].endswith('W5'))
+        tri = mesh['positions'][mesh['indices'].reshape(-1, 3)].astype(float)
+        self.assertLessEqual(len(tri), 932 + 1800)
+        n = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0])
+        roof = (np.abs(n[:, 1]) > 1e-8) & (tri[:, :, 1].min(1) > tri[:, :, 1].max()-1)
+        n, tri = n[roof], tri[roof]
+        faces = sh.polygons(tri[:, :, [0, 2]])
+        for u in (-1.045, 1.045):
+            for v in (.015, .095, .705, .785):
+                x, z = piece.frame.xz(u, v)
+                hit = sh.contains_xy(faces, x, z)
+                a, b, c = n[hit].T
+                x0, y0, z0 = tri[hit, 0].T
+                heights = y0 - ((x-x0)*a + (z-z0)*c)/b
+                tops, bottoms = np.sort(heights[b > 0]), np.sort(heights[b < 0])
+                self.assertEqual((len(tops), len(bottoms)), (4, 3), (u, v))
+                np.testing.assert_allclose(tops[:-1], bottoms, atol=.001, rtol=0)
 
     def test_inside_the_task_boundary(self):
         for m in read_pack(build.PACK):

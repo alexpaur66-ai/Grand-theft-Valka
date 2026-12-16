@@ -203,9 +203,9 @@
   "foreign_vertices": 0,
   "osm_residential": true,
   "osm_scrub_m": 30.032,
-  "lowest_below_grass_m": 0.121,
+  "lowest_below_grass_m": 0.1,
   "highest_above_grass_m": 2.254,
-  "triangles": 932,
+  "triangles": 2535,
   "stations": [
    142.8,
    145.2
@@ -248,7 +248,7 @@
    ]
   }
  },
- "triangles": 5276,
+ "triangles": 6879,
  "budget": 30000,
  "solid_rows": {
   "stone": 17,

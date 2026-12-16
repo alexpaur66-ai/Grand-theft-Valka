@@ -1,23 +1,16 @@
 # South gardens of Na Konvářce (tasks 59–61)
 
-After the Pod Děvínem turn, the survey of task 35 left two long runs with nothing near the eye: **east 29–94 m** (66 samples, split once at 82 m) and **west 94–150 m** (57 samples). Stations start at the junction and run south along way 35184408235286 and its spur, as in [the survey](../Konvarce/README.md). East is the left of a southbound driver, the downhill side with the pavement. West is the uphill bank. This folder adds eight small pieces of residential edge in a separate pack, `Resources/Smichov/SouthGardens.bytes`. Its collision rows are proposals only. Nothing has been baked into the shared ground.
+After the Pod Děvínem turn, the survey of task 35 left two long runs with nothing near the eye: **east 29–94 m** (66 samples, split once at 82 m) and **west 94–150 m** (57 samples). Stations start at the junction and run south along way 35184408235286 and its spur, as in [the survey](../Konvarce/README.md). East is the left of a southbound driver, the downhill side with the pavement. West is the uphill bank. This folder adds eight small pieces of residential edge in a separate pack, `Resources/Smichov/SouthGardens.bytes`. The game reads 38 solid boundaries, the matching chase camera heights and 15 walkable tops on the uphill stair.
 
-```sh
-python3 -I unity/Tools/Smichov/SouthGardens/build.py            # write the pack, rows, passable.json, WalkSteps.csv, camera-tops.csv, report.json
-python3 -I unity/Tools/Smichov/SouthGardens/build.py --check    # rebuild in a temporary folder and compare
-python3 -I unity/Tools/Smichov/SouthGardens/evidence.py         # rewrite evidence.csv and print the map summary
-python3 -I unity/Tools/Smichov/SouthGardens/views.py            # offline renders in views/ (before and after)
-python3 -I -B -m unittest discover -s unity/Tools/Smichov/SouthGardens
-python3 unity/Tools/metadata.py
-```
+[Compare the sites at walking height](../../../../docs/unity/Na-Konvarce-gates.jpg) with the same camera and light before and after the additions. The offline Vulkan renderer uses the game meshes and shaders. The gardens are original designs.
 
-The scripts need the pinned numpy, shapely, scipy and Pillow from the [Smíchov README](../README.md). A build takes about 10 s and the renders about 35 s. Every input is committed. The OSM extract was fetched once (see below).
+The scripts use the pinned dependencies in the [Smíchov README](../README.md). Every input is committed. See below for the OSM extract. To rebuild only the gardens and their contacts, use the commands under **Rebuild and verify**.
 
 ## 59 · What is there now
 
 | Source | East 29–94 m | West 94–150 m |
 | --- | --- | --- |
-| OSM houses and garages (today's API data, `osm-extract.json`) | Houses set back about 15 m (ways 50215585 and 50215293), garage 50215350 at 7.6 m with its turn | Houses 18–21 m up the bank (ways 50215349 and 50215346) |
+| OSM houses and garages (2026-12-16 extract, `osm-extract.json`) | Houses set back about 15 m (ways 50215585 and 50215293), garage 50215350 at 7.6 m with its turn | Houses 18–21 m up the bank (ways 50215349 and 50215346) |
 | OSM walls, fences, gates, hedges, paths to the houses | none mapped | none mapped |
 | OSM land use | residential (way 1067747531) | residential (way 1067747531). The nearest scrub (1023590383) is 27 m away |
 | #111 | Two slab-walk links at 53 and 63 m. Garage apron on the far side at 43 m | none |
@@ -47,9 +40,9 @@ Each piece belongs to one existing house, garden or access. No piece repeats the
 | W4 | west, 94.9–98.1 m, 12.1–12.9 m | Two painted T-posts with four washing lines | Garden above W1 | 2.29 m | 80 |
 | W3 | west, 112.9–123.1 m, 13.5–14.6 m | White picket fence along the top of the bank, arched timber gate standing open | House 35184422304178, 21 m back | pickets 1.0 m, arch 2.7 m | 1,314 |
 | W2 | west, 134.5–137.5 m, 13.2–15.8 m | Timber summerhouse on a stone plinth with a tiled gable, uphill door and paired windows facing the street | Garden south of 35184422304178 | ridge 3.50 m above the low corner | 212 |
-| W5 | west, 142.8–145.2 m, 14.3–15.4 m | Log store under a lean-to roof, stacked log ends facing the road | Same garden, further south | 2.25 m | 932 |
+| W5 | west, 142.8–145.2 m, 14.3–15.4 m | Log store with a lined roof, supported rafters and 56 split logs facing the road | Same garden, further south | 2.25 m | 2,535 |
 
-**Total 5,276 triangles** (budget 30,000), 8 opaque batches on `Smichov/FacadeLime` with vertex colours, 81 kB compressed. W1 ends about 2.6 m before the west window. It leads to the house at 87 m, and the bank inside the window is taken by tufts and trunks until 94 m.
+**Total 6,879 triangles** (budget 30,000), 8 opaque batches on `Smichov/FacadeLime` with vertex colours, 113 kB compressed. W1 ends about 2.6 m before the west window. It leads to the house at 87 m, and the bank inside the window is taken by tufts and trunks until 94 m.
 
 Most of the vertical variation comes from the bank. The fence, gate arch, summerhouse and log store on the west stand 2.5–4 m above the road. That puts them in the driver's view through the side window instead of below the sill. On the east the ground falls away, so the piers, gate, letterboxes and bin store sit at eye height from the pavement.
 
@@ -62,7 +55,7 @@ Most of the vertical variation comes from the bank. The fence, gate arch, summer
 - `stone`, 17 rows: plinth bays, clinker piers, the side return, both gabion cheeks of the stair and the summerhouse with its plinth.
 - `garden`, 21 rows: letterbox post and pier fronts, the gate leaf of E3, the bin store, picket panels and posts, the arched gate leaf, washing-line posts and the log store.
 
-Every row follows its mesh closely. The tests require that the vertices inside each row cover at least 70 % of it, and that each row reaches the ground to within 7 cm. Treads, the stair landing, the gate sill, the summerhouse roof overhang, the washing lines and both gate swings are **passable**. `passable.json` lists them with their corners. `camera-tops.csv` gives the highest point over each row, in the format of `Resources/Smichov/CameraTops.csv`, for a later camera merge. That file has not been edited here.
+Every row follows its mesh closely. The tests require that the vertices inside each row cover at least 70 % of it, and that each row reaches the ground to within 7 cm. Treads, the stair landing, the gate sill, the summerhouse roof overhang, the washing lines and both gate swings are **passable**. `passable.json` lists them with their corners. `camera-tops.csv` gives the highest point over each row, in the format of `Resources/Smichov/CameraTops.csv`, which includes all 38 rows.
 
 Clearances (all from `report.json`; the build fails below the limit):
 
@@ -105,12 +98,28 @@ Both gates have 1.10 m between posts. Including open leaves and projecting caps,
 - `west.jpg` / `west-before.jpg`: the same for the bank.
 - `details.jpg` / `details-before.jpg`: standing eye (1.74 m) at the gate pier, the foot of the stair, the post letterbox and the summerhouse.
 
-## For integration (Astra)
+## Rebuild and verify
 
-- The game does not load `SouthGardens.bytes` yet. Runtime loading, as `art.Load("Smichov/Konvarce", …)` in `PragueGame.cs` does for Konvarce, is left to the runtime owner, along with any LOD or camera handling.
-- `proposed-collisions.json` needs to be read by `street.py` to add the rows to `Ground.bytes`. After that bake, the clearance test against installed boxes would also see these rows. `build.py` would then need an exclusion of its own previous rows, like `Konvarce.layer.neighbours`. That step is not implemented, because nothing is baked yet.
-- `camera-tops.csv` can be appended to the shared `CameraTops.csv` if the chase-camera rule should apply to these edges.
-- Rebuild order once integrated: street bake, then `build.py`, then `build.py --check`.
+Run from the root with the dependencies in the [full bake order](../README.md). The first street pass supplies the sampled terrain. The second installs the new shape rows alongside the other plots. The camera layer also reads the new heights. For a read-only check, start at the first command with `--check`.
+
+```sh
+python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Smichov/SouthGardens/build.py
+python3 unity/Tools/Smichov/SouthGardens/evidence.py
+python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Smichov/Konvarce/layer.py
+python3 unity/Tools/Smichov/SouthGardens/views.py
+python3 unity/Tools/Smichov/SouthGardens/build.py --check
+python3 unity/Tools/Smichov/Konvarce/layer.py --check
+python3 -B -m unittest discover -s unity/Tools/Smichov/SouthGardens
+python3 unity/Tools/Smichov/check_route_heights.py
+python3 unity/Tools/metadata.py
+dotnet run --project unity/Checks/Packs
+dotnet run --project unity/Checks/Walking
+dotnet run --project unity/Checks/FootTraffic
+```
+
+`Walking` checks the support heights against the stair. `FootTraffic` starts with a parked GT, walks through E3, crosses the street, climbs W1 and goes through W3 before returning to the driver's door. The test runs with moving residents and vehicles at 10 and 60 Hz. It checks tread eight on both legs. The GT still rides on the original terrain.
 
 ## Sources and licence
 
@@ -120,7 +129,5 @@ Both gates have 1.10 m between posts. Including open leaves and projecting caps,
 
 ## Limits
 
-- Not checked in a Unity editor or player. The `unity/Checks/Packs` decoder check was not run because no .NET SDK is available here. The tests repeat its winding rule in Python.
-- The rows are not in `Ground.bytes`, so walkers and the car pass through the new pieces until the street bake.
-- Walking on the treads requires the runtime to load `WalkSteps.csv` separately from the vehicle ground.
+- These checks run in .NET and Python. Camera feel, performance and native presentation still need a Unity playtest.
 - None of the pieces is evidenced as real. If street-level references become available, check the E3 fence line and the W1 stair first, because they imply property access.

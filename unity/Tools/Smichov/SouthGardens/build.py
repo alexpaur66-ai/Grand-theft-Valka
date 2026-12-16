@@ -565,36 +565,75 @@ def log_store(site, station, offset, length=2.2, depth=.8):
     u0, u1 = -length/2, length/2
     g = ground(site, f.corners(u0, u1, 0, depth))
     base = float(g.max())
-    # Low sleeper base, posts, boarded back and ends, and a felt roof falling
-    # away from the road. Heights linear in v keep the roof planar.
-    m.block(f, u0, u1, 0, depth, g-.1, base+.1, tint(TIMBER[1], .8))
-    front, back = base + 1.78, base + 1.5
-    for pu in (u0, u1-.09):
-        for pv, hi in ((0, front), (depth-.09, back)):
-            m.block(f, pu, pu+.09, pv, pv+.09, float(ground(site, [f.xz(pu+.045, pv+.045)])[0])-.1, hi, TIMBER[0])
-    m.block(f, u0+.09, u1-.09, depth-.04, depth, base+.1, back, tint(TIMBER[2], .9), shade=.85)
-    for pu in (u0, u1-.025):
-        m.block(f, pu, pu+.025, .09, depth-.04, base+.1, [base+1.2, base+1.2, base+1.2, base+1.2], tint(TIMBER[2], .9))
-    m.block(f, u0-.12, u1+.12, -.22, depth+.12, [front, front, back-.06, back-.06],
-            [front+.04, front+.04, back-.02, back-.02], '3f4543', shade=.8)
-    # Stacked logs: an octagonal end grain for each log on the street side.
-    radius = .065
-    rows = int((1.12)//(2*radius+.01))
-    for r in range(rows):
-        y = base + .12 + radius + r*(2*radius+.008)
-        shift = radius if r % 2 else 0
-        count = int((length-.24-shift)//(2*radius+.012))
-        for k in range(count):
-            cu = u0 + .12 + shift + radius + k*(2*radius+.012)
-            rr = radius*rng.uniform(.82, 1.0)
-            ring = [f.at(cu+rr*math.cos(math.tau*j/8), .03, y+rr*math.sin(math.tau*j/8)) for j in range(8)]
-            centre = f.at(cu, .03, y)
-            wood = tint('c9a77c', rng.uniform(.8, 1.05))
+    # Keep the existing eaves and pitch. Cut every joint on the same roof
+    # plane, measured down from the top of the felt. Exposed soffits need
+    # underside faces, which the ground-contact block primitive omits.
+    def plane(v0, v1, drop):
+        v = np.array([v0, v0, v1, v1])
+        return base + 1.82 - .34*(v+.22)/(depth+.34) - drop
+
+    def timber(a, b, v0, v1, drop, thick, colour):
+        bottom = plane(v0, v1, drop+thick)
+        m.block(f, a, b, v0, v1, bottom, plane(v0, v1, drop), colour)
+        corners = f.corners(a, b, v0, v1)
+        m.face([(x, y, z) for (x, z), y in zip(corners, bottom)], tint(colour, .78), (0, -1, 0))
+
+    deck = base+.10
+    m.block(f, u0, u1, 0, depth, g-.10, deck, tint(TIMBER[1], .8))
+    m.block(f, u0+.01, u1-.01, -.025, 0, deck-.075, deck, TIMBER[2])
+    for v0, v1 in ((0, .11), (depth-.11, depth)):
+        for a in (u0, u1-.11):
+            m.block(f, a, a+.11, v0, v1, deck, plane(v0, v1, .26), TIMBER[2])
+        timber(u0-.03, u1+.03, v0-.005, v1+.005, .15, .11, TIMBER[0])
+    # End boards, rear sheathing and four pitched rafters.
+    for a in (u0+.015, u1-.045):
+        for i in range(5):
+            v0 = .11 + i*(depth-.22)/5
+            v1 = v0 + (depth-.22)/5
+            m.block(f, a, a+.03, v0, v1, deck, plane(v0, v1, .15), TIMBER[i % 3])
+    m.block(f, u0+.11, u1-.11, depth-.045, depth, deck,
+            plane(depth-.045, depth, .26), tint(TIMBER[1], .75))
+    for u in np.linspace(u0+.055, u1-.055, 4):
+        timber(u-.045, u+.045, -.19, depth+.09, .055, .095, TIMBER[2])
+    timber(u0-.12, u1+.12, -.22, depth+.12, 0, .055, '3f4543')
+    timber(u0-.105, u1+.105, -.211, -.19, .055, .085, TIMBER[0])
+
+    # Split firewood. Flat bearing surfaces, irregular bark, fresh end grain
+    # and individual cut lengths. The rear ends run into the back boards.
+    outward = f.at(0, -1, 0) - f.at(0, 0, 0)
+    y = deck
+    courses = ((9, .21), (10, .18), (9, .20), (10, .17), (9, .19), (9, .18))
+    for row, (count, height) in enumerate(courses):
+        widths = np.array([rng.uniform(.76, 1.24) for _ in range(count)])
+        widths *= (length-.236)/widths.sum()
+        x = u0+.118
+        for k, width in enumerate(widths):
+            h = height if row < len(courses)-1 else height*rng.uniform(.68, 1.14)
+            v = rng.uniform(-.055, .082)
+            # Vary the width of the flats left by splitting each billet.
+            a, b, c, d = (rng.uniform(.16, .37) for _ in range(4))
+            cuts = ((a,0), (1-a,0), (1,b), (1,1-b),
+                    (1-c,1), (c,1), (0,1-d), (0,d))
+            ring = [f.at(x+width*i, v, y+h*j) for i, j in cuts]
+            rear = [q-outward*(depth-.035-v) for q in ring]
+            centre = f.at(x+width*rng.uniform(.39, .61), v, y+h*rng.uniform(.36, .64))
+            inner = [centre+(q-centre)*rng.uniform(.83, .91) for q in ring]
+            bark = tint(TIMBER[k % 3], rng.uniform(.72, .98))
+            wood = tint(rng.choice(('eab878', 'edce9b', 'd79a5e')), rng.uniform(.85, 1.04))
+            split = rng.randrange(16)   # a drying crack on about half the ends
             for j in range(8):
-                m.face((centre, ring[j], ring[(j+1) % 8]), wood, f.at(0, -1, 0) - f.at(0, 0, 0),
-                       corners=[tint(wood, 1.06), tint(wood, .72), tint(wood, .72)])
-        # Dark depth behind each row (the stack's body), as one box.
-    m.block(f, u0+.09, u1-.09, .035, depth-.05, base+.1, base+1.24, '6e5a44', shade=.9)
+                i = j-1
+                normal = (ring[i]+ring[j])/2-centre
+                m.face((ring[i], rear[i], rear[j], ring[j]), bark, normal)
+                m.face((ring[i], ring[j], inner[j], inner[i]), bark, outward)
+                edge = inner[i]
+                if j == split:
+                    edge = inner[i]*.87 + inner[j]*.13
+                    m.face((centre, inner[i], edge), tint(bark, .56), outward)
+                m.face((centre, edge, inner[j]), wood, outward,
+                       corners=[tint(wood, .8), wood, tint(wood, .96)])
+            x += width
+        y += height
     piece.hard('garden', f, u0-.12, u1+.12, -.22, depth+.12)
     piece.frame = f
     return piece

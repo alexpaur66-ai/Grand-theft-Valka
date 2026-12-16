@@ -28,7 +28,9 @@ from geometry import HERE, RES, samples, table
 # At the south gate, share the apron vertices with both kerbs. The new
 # asphalt adds about 529 m² and six parked cars are the only new boxes.
 PLAN_SHA = 'dde576a0f10c9de6d41d5da57617012f0510aadd7f7f99ab25e07abf8469275f'
-WALLS_SHA = '85ef00bf916088185105b08ac5d90076af4858e1849d928265b8e766cb83e269'
+# South of Pod Děvínem 38 stone and garden boxes share the camera tops.
+# All earlier rows and every ground triangle stay in place.
+WALLS_SHA = '2f407301922be376b41961fda168cadfa0ce03712cd6282875b6fd0d3b42f099'
 
 
 def rms(values):
