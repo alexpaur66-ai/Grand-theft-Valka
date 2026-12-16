@@ -59,6 +59,8 @@ Mint highlights a route when the GT and pin are both on connected roads. The dis
 
 For a short detour at the top, open the map with **M**, press **Tab** and search for `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.
 
+With turn hints on (**J**), a gold **TIGHT LEFT** or **TIGHT RIGHT** warns of a sharp bend on your route. Coming down Pod Děvínem into Kroupova, slow to walking pace before turning. Watch for the van and the parked cars. You can stop and reverse if you need more room.
+
 **Esc** leaves the search field. **Tab** goes back to the six starts. Typing letters or numbers in the search field won't switch modes or send you to a start.
 
 ## Park and explore

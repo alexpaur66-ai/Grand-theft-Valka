@@ -245,8 +245,8 @@ namespace PragueDrive
                 ? PinTurns.Next(pin.Line, game.PlayerYaw) : default;
             string label = pin.Arrived ? "ARRIVED" : pin.Routed ? "ROUTE" : "DIRECT";
             if (turn.Visible)
-                label = turn.Metres > 10 ? $"{turn.Action}   {5 * Mathf.CeilToInt(turn.Metres / 5)} m" : turn.Action;
-            Text(x + 12, y + 2, 122, 23, label, 16, Aqua, compact);
+                label = turn.Metres > 10 ? $"{turn.Label}  {5 * Mathf.CeilToInt(turn.Metres / 5)} m" : turn.Label;
+            Text(x + 12, y + 2, 122, 23, label, 16, turn.Tight ? Gold : Aqua, compact);
             Text(x + 132, y + 2, 70, 23, Range(pin), 17, Cream, compact, TextAnchor.MiddleRight);
             Text(x + 12, y + 21, 193, 31, pin.Name, pin.Name.Length > 19 ? 14 : 21, Cream, compact);
         }
