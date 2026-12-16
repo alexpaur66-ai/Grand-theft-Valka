@@ -12,16 +12,27 @@ The source gives a height for 430 of the 631 houses. Some values may have been e
 
 Shop types, colours, window layouts, roofs, driveways and gardens are illustrative unless independently recorded in the [façade survey](../Survey/facades.json). The [survey notes](../Survey/NOTES.md) identify 25 of the 104 targets with a cited roof shape. No surveyed façade colour, bay count or storey count is asserted. The [garage survey](../Survey/GARAGES.md) identifies 33 buildings previously classified by estimated size and height alone. These buildings now have 46 closed garage doors. Door count, paint and placement are artistic choices. Other buildings still use the heuristic. The decorative doors preserve the existing paths and collision boxes. Four approaches remain pedestrian width. Generic shop signs imply no particular business at a real address. No photograph, private address, house number or proprietary shop logo is used. The lettering is rendered from the project's [Barlow Condensed](https://github.com/jpt/barlow) 700 font under the SIL Open Font License 1.1.
 
+## Reading the climb
+
+The [December 2026 way snapshot](../Survey/Evidence/README.md) adds map tags to the same 104 hillside targets. The [OSM records](../Survey/Evidence/building-evidence.csv) and derived spatial data are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL 1.0. [Massing estimates](massing.py) stay separate from the [street-front survey](survey.py). A mapped level can be partly hidden on the uphill side or exposed above a basement downhill.
+
+- All 60 tagged `building:levels` values fit the tile formula of three metres per level plus two. The tile height therefore gives little independent support for the count. The generator uses 48 values to set window rows below the eaves. It keeps the previous estimates for the [12 doubtful entries](../Survey/NOTES.md#doubtful-cadastral-levels) that report one level with at least three flats.
+- The 25 previously cited roof tags agree with the new table. At about 2,332 m on the right, the fifth row sits below a mansard with two pitches. The new pyramidal forms at about 2,448, 3,063 and 3,179 m each meet at one point. Around 2,926–2,972 m, look right for a single window row below the parapets.
+- Five ways have `roof:levels=1` and two have `roof:levels=2`. The latter use a second line of glazing flush with the roof above the dormers. Both explicit zeros keep their pitches free of attic windows. Missing tags leave attic use unknown. The dormers on the mansard, roof pitches, ridge heights and glazing are artistic choices. The generator allows at least 3.25 m of rise for one mapped roof level and 5.60 m for two. No storey count or dimension here has been verified from the street.
+- Ways 50215492 and 50215485 were deleted after the tile snapshot. Until the outlines and collision layer can be refreshed together, their old scenery stays in place and receives no current tags.
+
+The revision changes the geometry of 20 buildings, including 11 changes to window row counts. It keeps the same footprint boundaries, base and gutter heights, door and threshold positions, paths and garden openings. Window and door finishes can vary where the row count changed. Existing mapped upper sections and direct façade observations retain priority. Rebuild the [static reflections](../Editor/Reflections.md) when changing the skyline.
+
 ## Runtime assets
 
 | Resource in `Assets/PragueDrive/Resources/Smichov` | Purpose |
 | --- | --- |
-| `Houses.bytes` | Static PD01 pack with 597,443 triangles across 117 geographical and material batches. The renderer reuses three materials. |
+| `Houses.bytes` | Static PD01 pack with 598,895 triangles across 117 geographical and material batches. The renderer reuses three materials. |
 | `FacadeBays.png` | 4096 × 4096 sRGB atlas of 128 window, glazed shop, sign, ornamental panel, garage, doorway and office variants. Eight pixels of padding surround each bay. |
 | `FacadeLime.png` | 1024 × 1024 repeating lime render with fine pores and rain streaks. Per-vertex colour adds plaster, trim and foundation tones. |
 | `RoofTile.jpg` | 1024 × 1024 repeating clay pantiles tinted per roof plane. |
 
-The updated bake has 408 pitched roofs, 23 dormers, 173 balconies, 509 planters, 239 shop bays, 212 garage or workshop doors and 29,611 window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
+The updated bake has 408 pitched roofs, 76 dormers, 14 rooflights, 176 balconies, 501 planters, 239 shop bays, 212 garage or workshop doors and 29,527 façade window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
 
 The two Anděl art keys in `buildings.py` give the low stepped frontage and the salmon corner building individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
 
@@ -42,6 +53,8 @@ python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/buildings.py
 python3 unity/Tools/Smichov/buildings.py --check
 python3 unity/Tools/Smichov/check_garages.py
+python3 unity/Tools/Survey/Evidence/test_building_evidence.py
+python3 unity/Tools/Smichov/check_massing.py
 python3 unity/Tools/Architecture/distance_art.py
 ```
 
