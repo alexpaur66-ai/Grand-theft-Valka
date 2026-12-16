@@ -13,7 +13,7 @@ static class Program
         Action[] tests = {
             FrameRates, HighRatesStayBounded, Stationary, Reversing, AngleWrap, WheelHint,
             UnevenSteps, LongGap, Teleport, MarkedReset, ClearAndRestart, Capacity,
-            InvalidInput, NoAllocation
+            InvalidInput, FirstDelta, SameInstantCuts, SegmentBoundaries, CutsBeyondCapacity, NoAllocation
         };
         int failed = 0;
         foreach (var test in tests)
@@ -349,6 +349,159 @@ static class Program
         Check(threw, "Zero window accepted");
     }
 
+    static void FirstDelta()
+    {
+        // The first delta is ignored, but an invalid one is refused like any other.
+        var ok = new DriveSample(1, 0, 1, 0, 0, 0, 0, 0);
+        var rec = new DriveRecorder();
+        for (int pass = 0; pass < 2; ++pass)
+        {
+            foreach (float bad in new[] { -.01f, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+                Check(!rec.Record(bad, ok) && rec.Count == 0, $"Invalid first delta {bad} accepted (pass {pass})");
+            rec.MarkDiscontinuity();
+            int before = rec.Segment;
+            Check(!rec.Record(float.NaN, ok) && rec.Segment == before, "Refused first sample consumed the mark");
+            Check(rec.Record(5f, ok) && rec.Count == 1 && rec.Duration == 0, "Valid first delta not ignored");
+            Check(rec.Segment == before + 1, "Mark lost before the first sample");
+            rec.Clear();
+        }
+    }
+
+    static void SameInstantCuts()
+    {
+        foreach (double hz in new double[] { 60, 144, 1000 })
+        {
+            Func<double, DriveSample> path = t => Circle(t, 15, 30);
+            var rec = new DriveRecorder();
+            double now = Drive(rec, hz, 25, path);
+            int filled = rec.Count;
+            var before = path(now);
+            var last = before;
+            for (int i = 0; i < 5000; ++i)
+            {
+                int seg = rec.Segment;
+                // Alternate a marked respawn, a detected teleport and a plain correction, all at one instant.
+                DriveSample s;
+                if (i % 3 == 0) { rec.MarkDiscontinuity(); s = new DriveSample(50, 0, 50, 90, 0, 0, 0, 0); }
+                else if (i % 3 == 1) s = new DriveSample(-400 - i, 0, 7, -90, 0, 0, 0, 0);
+                else s = new DriveSample(-400 - i + 1, 0, 7, -89, 0, 0, 0, 0);
+                Check(rec.Record(0, s), "Same-instant sample refused");
+                last = s;
+                Check(rec.Count <= filled + 1, $"{hz} Hz: same-instant cut {i} consumed history ({rec.Count} > {filled + 1})");
+                Check(i % 3 == 2 ? rec.Segment == seg : rec.Segment == seg + 1, $"{hz} Hz: cut {i} lost its identity");
+                Check(rec.TryGet(0, out var got, out int gotSeg) && gotSeg == rec.Segment && got.X == s.X && got.Yaw == s.Yaw,
+                    $"{hz} Hz: newest pose is not the correction");
+                // Just before the instant, the drive up to the first cut is kept, unblended with the cuts.
+                Check(rec.TryGet(1e-7, out var held, out int heldSeg) && heldSeg == 0
+                    && Abs(held.X - before.X) < 1e-4 && Abs(held.Z - before.Z) < 1e-4,
+                    $"{hz} Hz: pose before the cut was lost or blended");
+            }
+            Near(rec.Duration, 20, 1e-9, $"{hz} Hz: window after repeated cuts");
+            Expect(rec, now, 19.99, path, .02, $"{hz} Hz oldest after repeated cuts");
+            Expect(rec, now, 10, path, .02, $"{hz} Hz middle after repeated cuts");
+
+            // Driving on from the corrected pose continues the new segment, never blending back.
+            int cutSegment = rec.Segment;
+            float dt = (float)(1 / Min(hz, 144));
+            Check(rec.Record(dt, new DriveSample(last.X + .1f, 0, last.Z, last.Yaw, 0, 0, 0, 0)) && rec.Segment == cutSegment, "Drive after cut split");
+            Check(rec.TryGet(dt / 2, out var mid, out int midSeg) && midSeg == cutSegment, "Mid pose after cut");
+            Near(mid.X, last.X + .05, 1e-3, "Interpolated after the corrected cut");
+        }
+
+        // A zero-delta cut on the very first sample replaces it instead of appending.
+        var first = new DriveRecorder();
+        first.Record(0, new DriveSample(0, 0, 0, 0, 0, 0, 0, 0));
+        first.MarkDiscontinuity();
+        first.Record(0, new DriveSample(9, 0, 9, 0, 0, 0, 0, 0));
+        Check(first.Count == 1 && first.Segment == 1, "Zero-delta cut of the first sample appended");
+    }
+
+    static void SegmentBoundaries()
+    {
+        // Seek exactly at, and just either side of, each cut, including after reset and eviction.
+        float dt = 1f / 60;
+        var rec = new DriveRecorder(2, 60);
+        double t = 0;
+        var cuts = new System.Collections.Generic.List<(double time, int seg, float x)>();
+        rec.Record(0, new DriveSample(0, 0, 0, 0, 0, 0, 0, 0));
+        for (int i = 1; i <= 60 * 6; ++i)
+        {
+            t += dt;
+            bool cut = i % 50 == 0;
+            if (cut) rec.MarkDiscontinuity();
+            float x = (float)(1000 * (i / 50) + t);
+            rec.Record(dt, new DriveSample(x, 0, 0, 0, 0, 0, 0, 0));
+            if (cut) cuts.Add((t, rec.Segment, x));
+        }
+        double now = t;
+        int seen = 0;
+        foreach (var (time, seg, x) in cuts)
+        {
+            double age = now - time;
+            if (age > rec.Duration) { Check(!rec.TryGet(age + 1e-6, out _), "Pose before the history"); continue; }
+            ++seen;
+            Check(rec.TryGet(age, out var at, out int atSeg) && atSeg == seg && Abs(at.X - x) < 1e-3, $"Seek at cut {seg}");
+            Check(rec.TryGet(age - 1e-6, out var after, out int afterSeg) && afterSeg == seg && Abs(after.X - x) < 1e-3, $"Seek after cut {seg}");
+            if (age + 1e-6 <= rec.Duration)
+            {
+                Check(rec.TryGet(age + 1e-6, out var prior, out int priorSeg) && priorSeg == seg - 1, $"Seek before cut {seg}");
+                Check(Abs(prior.X - x) > 500, $"Blended across cut {seg}");
+            }
+        }
+        Check(seen >= 2, "Too few cuts inside the window");
+        Check(rec.TryGet(rec.Duration, out _) && !rec.TryGet(rec.Duration + 1e-6, out _), "Oldest edge after eviction");
+
+        // Reset at a boundary: clear right after a cut, then seek in the new record.
+        rec.MarkDiscontinuity();
+        rec.Record(dt, new DriveSample(-5, 0, 0, 0, 0, 0, 0, 0));
+        int beforeClear = rec.Segment;
+        rec.Clear();
+        Check(rec.Segment > beforeClear && rec.Count == 0 && !rec.TryGet(0, out _), "Clear at a cut kept data");
+        rec.MarkDiscontinuity();
+        rec.Record(0, new DriveSample(7, 0, 0, 0, 0, 0, 0, 0));
+        int restart = rec.Segment;
+        Check(restart > beforeClear + 1, "Mark after Clear ignored");
+        rec.Record(dt, new DriveSample(7.1f, 0, 0, 0, 0, 0, 0, 0));
+        Check(rec.TryGet(dt, out var oldest, out int oldestSeg) && oldestSeg == restart && oldest.X == 7, "Seek to the reset start");
+        Check(!rec.TryGet(dt + 1e-6, out _), "Seek before the reset");
+        Check(rec.TryGet(dt / 2, out var half) && Abs(half.X - 7.05) < 1e-4, "Interpolation after the reset");
+    }
+
+    static void CutsBeyondCapacity()
+    {
+        // A cut every sample at 1000 Hz cannot be thinned: the ring fills before 20 s.
+        var rec = new DriveRecorder();
+        float dt = 1f / 1000;
+        rec.Record(0, new DriveSample(0, 0, 0, 0, 0, 0, 0, 0));
+        int n = 10000;
+        for (int i = 1; i <= n; ++i)
+        {
+            rec.MarkDiscontinuity();
+            Check(rec.Record(dt, new DriveSample(i, 0, 0, 0, 0, 0, 0, 0)), "Cut refused");
+            Check(rec.Count <= rec.Capacity, "Ring overflow");
+        }
+        Check(rec.Count == rec.Capacity && rec.Segment == n, "Every cut must be kept");
+        double expected = (rec.Capacity - 1) * (double)dt;
+        Near(rec.Duration, expected, 1e-6, "Shortened history");
+        Check(rec.Duration < rec.WindowSeconds, "Duration claims the whole window");
+        Check(rec.TryGet(rec.Duration, out var oldest) && oldest.X == n - rec.Capacity + 1, "Oldest surviving cut");
+        Check(!rec.TryGet(rec.Duration + .002, out _), "Pose from overwritten history");
+        for (int k = 0; k < rec.Capacity - 1; k += 97)
+        {
+            // Between cuts the pose is held, never blended.
+            Check(rec.TryGet((k + .5) * dt, out var held, out int seg), "Held pose");
+            Check(held.X == n - k - 1 && seg == n - k - 1, $"Cut {k} blended or misnumbered");
+        }
+
+        // Ordinary driving afterwards restores the whole window.
+        Func<double, DriveSample> path = t => new DriveSample((float)(n + 10 + 5 * t), 0, 0, 0, 0, 0, 0, 0);
+        rec.MarkDiscontinuity();
+        double s = 0;
+        rec.Record(dt, path(0));
+        while (s < 21) { s += 1f / 144; rec.Record(1f / 144, path(s)); }
+        Near(rec.Duration, 20, 1e-9, "Window after cuts stop");
+    }
+
     static void NoAllocation()
     {
         var rec = new DriveRecorder();
@@ -369,6 +522,8 @@ static class Program
                 if (rec.TryGet(i % 1700 * .01, out var pose, out int seg)) sum += pose.X + seg;
             }
             if (lap % 37 == 0) rec.MarkDiscontinuity();
+            if (lap % 11 == 0) { rec.MarkDiscontinuity(); rec.Record(0, samples[lap]); rec.Record(0, samples[lap + 1]); }
+            if (lap % 53 == 0) { rec.Clear(); rec.Record(0, samples[lap]); }
         }
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Check(allocated == 0, $"Recording allocated {allocated} bytes");

@@ -39,6 +39,16 @@ namespace PragueDrive
     /// Angles are unwrapped while recording and interpolated along the actual
     /// rotation. A teleport, reset, long gap or <see cref="MarkDiscontinuity"/>
     /// starts a new segment, and lookups never blend across segments.
+    /// <para>
+    /// Capacity is fixed. Ordinary samples are thinned, so the ring always covers the
+    /// window. A cut with a positive delta is never thinned, because its pose before
+    /// and after must both survive; it takes one slot. Cuts repeated faster than the
+    /// design rate, for example a discontinuity marked every frame at 1000 Hz, can
+    /// therefore fill the ring before the window is covered. The oldest entries are
+    /// then overwritten and <see cref="Duration"/> reports the shorter history that
+    /// remains. Nothing grows or allocates. A zero-delta cut or correction only
+    /// replaces the newest pose, so it can cost at most one slot per timestamp.
+    /// </para>
     /// No files, persistence, threads or UI.
     /// </summary>
     public sealed class DriveRecorder
@@ -62,7 +72,11 @@ namespace PragueDrive
         public int Count => count;
         /// <summary>Current segment number. Increments at every discontinuity.</summary>
         public int Segment => segment;
-        /// <summary>Seconds of history available to <c>TryGet</c>, at most the window.</summary>
+        /// <summary>
+        /// Seconds of history available to <c>TryGet</c>, at most the window. Less than
+        /// the window after a recent <see cref="Clear"/>, or when cuts above the design
+        /// rate have filled the ring (see the class summary).
+        /// </summary>
         public double Duration => count == 0 ? 0 : Math.Min(WindowSeconds, At(count - 1).Time - At(0).Time);
 
         /// <summary>A step longer than this starts a new segment instead of being bridged.</summary>
@@ -100,20 +114,22 @@ namespace PragueDrive
 
         /// <summary>
         /// Append a sample taken <paramref name="deltaSeconds"/> after the previous one.
-        /// The delta of the first sample is ignored. Zero replaces the latest sample.
-        /// Returns false and changes nothing for a negative or non-finite delta or value.
+        /// Returns false and changes nothing for a negative or non-finite delta or value,
+        /// including on the first sample. A valid first delta is otherwise ignored.
+        /// Zero replaces the latest sample. A zero-delta cut appends once, keeping the
+        /// pose before it; further cuts at that instant replace the new segment start
+        /// with another new segment number, and plain corrections keep it a segment
+        /// start. Repeated corrections at one instant never consume more history.
         /// </summary>
         public bool Record(float deltaSeconds, in DriveSample sample)
         {
-            if (!sample.Finite) return false;
+            if (!sample.Finite || float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds) || deltaSeconds < 0) return false;
             if (count == 0)
             {
                 Append(Fresh(sample, clock, breakPending ? ++segment : segment));
                 breakPending = false;
                 return true;
             }
-            if (float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds) || deltaSeconds < 0) return false;
-
             ref Entry last = ref ring[Index(count - 1)];
             double dt = deltaSeconds;
             double time = clock + dt;
@@ -127,7 +143,10 @@ namespace PragueDrive
             if (cut)
             {
                 clock = time;
-                Append(Fresh(sample, time, ++segment));
+                // At the same instant as a segment start, the cut replaces it in place:
+                // the pose before the earlier cut is already kept, and no time has passed.
+                if (dt == 0 && SegmentStart(count - 1)) last = Fresh(sample, time, ++segment);
+                else Append(Fresh(sample, time, ++segment));
                 return true;
             }
 
@@ -194,6 +213,8 @@ namespace PragueDrive
             ref readonly Entry previous = ref At(count - 2);
             return last.Segment == previous.Segment && last.Time - previous.Time < minInterval;
         }
+
+        bool SegmentStart(int i) => i == 0 || At(i - 1).Segment != At(i).Segment;
 
         void Append(in Entry entry)
         {
