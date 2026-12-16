@@ -1,4 +1,4 @@
-"""Bake the Smíchov tree and shrub layer. The source points are OpenStreetMap
+"""Bake the Smíchov trees, grates, shrubs and ground cover. The source points are OpenStreetMap
 contributors' work (ODbL), via Protomaps. See data/SURROUNDINGS.md for provenance.
 Species, planting between recorded trees and all materials are procedural.
 """
@@ -17,6 +17,9 @@ from surfaces import make_layers, CURB, layer, polygon
 from street import tiles, triangles
 
 
+GRATE_HEIGHT = .012
+
+
 @dataclass
 class Plant:
     x: float
@@ -33,6 +36,7 @@ class Plant:
     y: float = 0
     slope_x: float = 0
     slope_z: float = 0
+    grate: tuple | None = None
 
 
 class TreeGrid:
@@ -186,6 +190,7 @@ def siting():
                 if grid.place(cx, cz, spacing):
                     add(cx, cz, zone)
     hedge_rows(plants, grid, layers, path, walls, blocked, no_fill)
+    ground_cover(plants,layers,path,blocked,no_fill)
     ground_roots(plants, layers, path)
     if sum(p.zone == 'mapped' for p in plants) != len(moves):
         raise ValueError('Mapped point lost')
@@ -244,6 +249,43 @@ def hedge_rows(plants, grid, layers, path, walls, blocked, no_fill):
                             height,width,0,1,seed))
 
 
+def ground_cover(plants, layers, path, blocked, no_fill):
+    """Small groups of grasses and flowering herbs along the residential climb.
+
+    Use a separate sequence after all trees and hedges are placed. Reject
+    whole tufts near a paved edge or structure. No added collision geometry.
+    """
+    rng = np.random.default_rng(29566)
+    groups, count = 6400, 8
+    s = rng.uniform(0,path.length,groups)
+    def along(offset):
+        return sh.get_coordinates(sh.line_interpolate_point(path,np.clip(s+offset,0,path.length)))
+    tangent = along(.5)-along(-.5)
+    normal = tangent[:,[1,0]]*[-1,1]/np.linalg.norm(tangent,axis=1,keepdims=True)
+    d = rng.uniform(4.1,21,groups)*rng.choice([-1,1],groups)
+    origin = along(0)+normal*d[:,None]
+    # Some patches grow together into a low cushion. Others feather out.
+    radius = rng.uniform(.22,1.22,(groups,1,1))
+    scatter = origin[:,None,:]+rng.normal(size=(groups,count,2))*radius
+    x, z = scatter.reshape(-1,2).T
+    meadow = layers['grass'].buffer(-.29,quad_segs=3)
+    sh.prepare(meadow)
+    free = sh.contains_xy(meadow,x,z) & ~sh.intersects_xy(no_fill,x,z)
+    for mask in blocked:
+        free &= ~sh.intersects_xy(mask,x,z)
+    height = rng.uniform(.11,.29,groups)
+    bloom = rng.random(groups)<.15
+    for k in np.flatnonzero(free):
+        i = k//count
+        flowers = bloom[i] and rng.random() < .51
+        h = height[i]*rng.uniform(.69,1.12)* (1.23 if flowers else 1.)
+        w = min(.57,h*rng.uniform(1.82,2.48))
+        plants.append(Plant(float(x[k]),float(z[k]),abs(d[i]),float(s[i]),'grass',
+                            'flowers' if flowers else 'tuft',float(h),float(w),0,0,
+                            int(rng.integers(2**32))))
+    print(f'Verge tufts {free.sum()}, with flowers {sum(p.zone == "flowers" for p in plants)}')
+
+
 def ground_roots(plants, layers, path):
     """Anchor roots to each rendered triangle on the graded hillside.
 
@@ -259,19 +301,60 @@ def ground_roots(plants, layers, path):
             if xz is not None:
                 faces.append(xz)
     xz = np.vstack(faces).astype(float)
-    i, y, slope_x, slope_z = root_samples(plants, xz)
+    i, y, slope_x, slope_z = surface_samples([(p.x,p.z) for p in plants], xz)
     for k, height, gx, gz in zip(i, y, slope_x, slope_z):
         plants[k].y = float(height)
         plants[k].slope_x = float(gx)
         plants[k].slope_z = float(gz)
+    tree_pits(plants,layers,xz)
 
 
-def root_samples(plants, xz, heights=None):
+def tree_pits(plants, layers, xz):
+    """Only fit grates where the swept rim stays fully on the pavement.
+
+    Clip each one to the grade triangles so the iron does not float on the
+    downhill side of a street. The original collision surface is unchanged.
+    """
+    paving = layers['sidewalk']
+    edge = paving.boundary
+    trees, disks = [], []
+    for p in plants:
+        if p.zone != 'mapped' or not sh.contains_xy(paving,p.x,p.z):
+            continue
+        root = sh.Point(p.x,p.z)
+        radius = min(.89,edge.distance(root)-.045)
+        if radius < max(.52,3*p.radius):
+            continue
+        p.grate = (radius,[])
+        trees.append(p)
+        disks.append(root.buffer(radius,quad_segs=(4,6,10)[p.tier]))
+    if not trees:
+        return
+    terrain = sh.STRtree(sh.polygons(xz))
+    i, j = terrain.query(disks, predicate='intersects')
+    pieces = sh.intersection(np.asarray(disks)[i], terrain.geometries[j])
+    y = (elevation(xz[j,:,0],xz[j,:,1])+CURB).astype('<f4').astype(float)
+    for k, tri, h, face in zip(i,xz[j],y,pieces):
+        if face.area < 1e-7:
+            continue
+        # Convex clip, clockwise in XZ. Sample before rounding the shared
+        # seams to float so adjacent triangles meet without hairline gaps.
+        outline = sh.get_coordinates(sh.orient_polygons(face,exterior_cw=True))
+        slope = np.linalg.solve(tri[1:]-tri[0],h[1:]-h[0])
+        top = h[0]+(outline-tri[0])@slope+GRATE_HEIGHT
+        points = np.column_stack((outline[:,0],top,outline[:,1])).astype('<f4')
+        middle = (outline[1:]+outline[:-1])*.5
+        rim = sh.distance(disks[k].boundary,sh.points(middle)) < 1e-6
+        trees[k].grate[1].append((points.tolist(),rim))
+    print(f'Cast iron tree grates {len(trees)}')
+
+
+def surface_samples(points, xz, heights=None):
     index = sh.STRtree(sh.polygons(xz))
-    coords = np.array([(p.x,p.z) for p in plants],dtype='<f4').astype(float)
+    coords = np.asarray(points,dtype='<f4').astype(float)
     i, j = index.query(sh.points(coords), predicate='intersects')
-    if len(np.unique(i)) != len(plants):
-        raise ValueError('Plant root outside the rendered ground')
+    if len(np.unique(i)) != len(points):
+        raise ValueError('Sample outside the rendered ground')
     tri = xz[j]
     if heights is None:
         h = (elevation(tri[:,:,0],tri[:,:,1])+CURB).astype('<f4').astype(float)
@@ -331,11 +414,20 @@ def check_ground(plants, trunks):
     if expected - all_boxes:
         raise ValueError('Ground.bytes is missing the current trunk boxes. Rebuild the street.')
     xyz = np.vstack(faces).astype(float)
-    i, y, _, _ = root_samples(plants, xyz[:,:,[0,2]], xyz[:,:,1])
+    xz, h = xyz[:,:,[0,2]], xyz[:,:,1]
+    i, y, _, _ = surface_samples([(p.x,p.z) for p in plants], xz, h)
     error = np.max(np.abs(np.array([p.y for p in plants])[i]-y))
     print(f'Checked {len(plants)} roots and {len(trunks)} boxes, maximum height error {error:.6f} m')
     if error > .001:
         raise ValueError('Plant root heights disagree with Ground.bytes')
+    grates = np.asarray([v for p in plants if p.grate
+                         for outline,_ in p.grate[1] for v in outline[:-1]])
+    if len(grates):
+        i, y, _, _ = surface_samples(grates[:,[0,2]],xz,h)
+        error = np.max(np.abs(grates[i,1]-y-GRATE_HEIGHT))
+        print(f'Checked {len(grates)} grate vertices, maximum height error {error:.6f} m')
+        if error > .001:
+            raise ValueError('Tree grates disagree with Ground.bytes')
 
 
 def shade(rgb, value):
@@ -360,116 +452,171 @@ class Sprays:
     def twig(self, a, b, width, tint):
         self.draw.line([self.p(*a), self.p(*b)], tint, width=max(1, round(2*width)))
 
-    def leaf(self, x, y, theta, length, medium, lime):
-        # The two sides of the leaf catch slightly different amounts of light.
-        rng = self.r
-        v, w = cos(theta) * length, sin(theta) * length
-        aspect = rng.uniform(.26, .49) if lime else rng.uniform(.19, .29)
-        u, t = -w * aspect, v * aspect
-        a, b = self.p(x, y), self.p(x+v, y+w)
-        span = rng.uniform(.78, 1.13)
-        pigment = shade(medium, rng.uniform(.67, 1.32))
-        for sign in (-1, 1):
-            ux, uy = sign * u, sign * t
-            inner = .045 if lime else .28
-            ratio = .82 if lime else .76
-            self.draw.polygon([a, self.p(x+inner*v+.75*ux, y+inner*w+.75*uy),
-                               self.p(x+.43*v+ux, y+.43*w+uy),
-                               self.p(x+ratio*v+.52*ux, y+ratio*w+.52*uy), b],
-                              pigment if sign < 0 else shade(pigment, span))
-        if length > 14:
-            self.draw.line([a, self.p(x+.79*v, y+.79*w)], fill=shade(pigment, 1.19))
-
-    def clump(self, x, y, size, tint, lime, scale, flowers):
+    def leaf(self, x, y, theta, length, tint, lime):
+        """A folded heart-shaped leaf or one oval leaflet of black locust."""
         r = self.r
-        base = (x*.93+18, y+size*.61)
-        for k in range(12 if lime else 10):
-            a = k * 2.4 + r.uniform(-.35, .35)
-            b = a + r.uniform(-.35, .35)
-            px, py = x+size*cos(a)*r.uniform(.35, .95), y+size*sin(a)*r.uniform(.4, 1.)
-            end = (px, py)
-            self.twig(base, end, .83*scale, (101, 96, 53))
+        dx, dy = cos(theta)*length, sin(theta)*length
+        breadth = r.uniform(.26, .47) if lime else r.uniform(.18, .3)
+        u, v = -dy*breadth, dx*breadth
+        tip = r.uniform(-.3,.36)
+        light = r.uniform(.76,1.26)
+        # A few very bright leaf backs pick out the ends of the branches.
+        if r.random() < .05:
+            light *= 1.22
+        def xy(t,k):
+            return self.p(x+t*dx+k*u,y+t*dy+k*v)
+        for sign in (-1,1):
+            w = sign*r.uniform(.72,1.17)
             if lime:
-                for j in range(11):
-                    angle = b + j*2.39
-                    radial = r.uniform(0, size*.36)
-                    self.leaf(px + radial*cos(angle), py + radial*sin(angle),
-                              angle, scale*r.uniform(9, 20), tint, True)
+                edge = [(0,0),(.03,.58*w),(.20,.91*w),(.37,w),(.53,.81*w),
+                        (.66,.65*w),(.82,.30*w+.6*tip)]
             else:
-                # A black locust leaf is a pair of rows of small oval leaflets.
-                anchor = px-.57*size*cos(b), py-.57*size*sin(b)
-                self.twig(anchor, end, .86*scale, (101, 113, 48))
-                for j in range(7):
-                    tx, ty = px-.10*size*j*cos(b), py-.10*size*j*sin(b)
-                    for sign in (-1,1):
-                        self.leaf(tx, ty, b+sign*r.uniform(.94,1.45), scale*r.uniform(11,22), tint, False)
-                self.leaf(px,py,b,16*scale,tint,False)
-            if flowers and r.random() < .16:
-                for h in range(14):
-                    cx = px + r.uniform(-4,4) + sin(h*.5)*2
-                    cy = py + h*scale + r.uniform(-2,2)
-                    self.draw.ellipse([self.p(cx-1.6,cy-1.6),self.p(cx+1.6,cy+1.6)],
-                                      fill=shade((230,225,171),r.uniform(.74,1.09)))
+                edge = [(0,0),(.17,.71*w),(.47,w),(.76,.91*w),(.92,.55*w)]
+            points = [xy(*p) for p in edge]+[xy(1,tip)]
+            self.draw.polygon(points,shade(tint,light*r.uniform(.77,1.16)))
+        if length > 14:
+            self.draw.line([xy(0,0),xy(.84,.84*tip)],shade(tint,light*1.29))
+
+    def clump(self, ax, ay, x, y, radius, tint, lime, scale, flower):
+        """Branchlets spread out from the supporting twig, with open gaps."""
+        r = self.r
+        # Bend back just before the tip so shoots have a little droop.
+        for i in range(r.randint(6,10)):
+            a = 2.399963*i + r.uniform(-.5,.5)
+            reach = radius*r.uniform(.47,1.35)
+            dx, dy = x+cos(a)*reach-ax, y+sin(a)*reach-ay
+            theta = np.arctan2(dy,dx)
+            elbow = ax+.55*dx, ay+.55*dy-.09*reach
+            self.twig((ax,ay),elbow,1.45*scale,(88,84,47))
+            self.twig(elbow,(ax+dx,ay+dy),1.*scale,(109,113,59))
+            count = r.randint(6,10) if lime else r.randint(8,14)
+            bright = r.uniform(.74,1.18)
+            for j in range(count):
+                # Lower, older leaves lie in the shade of the younger tip.
+                t = 1.-.78*j/count
+                px = ax+dx*t
+                py = ay+dy*t-.36*reach*t*(1-t)
+                face = 0 if j==0 else r.uniform(.72,1.75)*(1 if j%2 else -1)
+                size = r.uniform(12,25) if lime else r.uniform(10,21)
+                pigment = shade(tint,bright*(.76+.28*t))
+                self.leaf(px,py,theta+face+.33*t*cos(theta+face),size*scale,pigment,lime)
+            if flower and r.random() < .17:
+                for j in range(17):
+                    tx = ax+.84*dx+r.uniform(-4,4)
+                    ty = ay+.84*dy+j*scale+r.uniform(-2,2)
+                    w = scale*r.uniform(1.6,3.2)
+                    self.draw.ellipse([self.p(tx-w,ty-w), self.p(tx+w,ty+w)],
+                                      fill=shade((226,222,185),r.uniform(.70,1.12)))
 
     def broadleaf(self):
         r, tile = self.r, self.tile
-        lime = tile in (0,1,4,5,12,15)
+        lime = tile in (0,1,4,5,12)
         shrub = tile in (12,13)
         whole = 4 <= tile < 8
-        scale = .69 if whole else 1.25 if shrub else 1.
-        color = ((119,149,58) if lime else (132,158,78))
+        scale = .67 if whole else 1.12 if shrub else 1.
+        color = (117,148,75) if lime else (137,157,87)
         if shrub:
-            color = (97,133,66) if tile==12 else (142,154,69)
-        count = 62 if whole else 27 if shrub else 37
-        cells = []
-        # Golden-angle lobes avoid a radial ring or an obvious rectangular edge.
-        for i in range(count):
-            angle = i * 2.399963 + r.uniform(-.22,.22)
-            reach = sqrt(i/count) * r.uniform(.81, 1.09)
-            x = 256 + 188*cos(angle)*reach
-            y = 247 + 154*sin(angle)*reach
-            if tile == 15:
-                y = 256 + 188*sin(angle)*reach
-            elif not whole and not shrub:
-                y += .002 * (x-256)**2
-            span = r.uniform(42,64) * scale
-            # Darker lower and interior clusters suggest occlusion. The
-            # directional highlights on individual leaves survive up close.
-            depth = r.uniform(.74, 1.15) - (y-255)*.00072
-            base = (256,490) if not shrub else (256+(x-256)*.74,475)
-            joint = (256+(x-256)*r.uniform(.24,.56), 215+.56*y)
-            if tile != 15:
-                self.twig(base,joint,3.8*scale,(92,74,50))
-                self.twig(joint,(x,y+.6*span),2*scale,(116,100,66))
-            cells.append((depth,x,y,span))
-        for depth,x,y,span in sorted(cells):
-            self.clump(x,y,span,shade(color,depth),lime,scale,tile in (3,7,13))
+            color = (90,126,69) if lime else (140,145,77)
+        # An open fork, an arching outer branch and a complete tree have
+        # different silhouettes. No opaque ellipse behind the leaf clusters.
+        if shrub:
+            arms = [(76,312),(102,185),(180,114),(260,133),(335,81),(406,208),(430,325)]
+        elif whole:
+            arms = [(83,319),(116,231),(179,156),(205,79),(271,63),
+                    (343,103),(378,187),(450,246),(391,351)]
+        elif tile % 2:
+            arms = [(64,323),(126,194),(218,91),(260,168),(356,236),(423,285)]
+        else:
+            arms = [(64,238),(175,300),(186,145),(300,71),(357,172),(423,285)]
+        tips = []
+        for i,(tx,ty) in enumerate(arms):
+            x = 256+(tx-256)*(.80 if shrub else .12 if whole else .05)
+            y = 505-r.uniform(4,34) if shrub else 491.
+            tx,ty = tx+r.uniform(-34,34),ty+r.uniform(-39,39)
+            bend = r.uniform(-37,37)
+            def point(t):
+                return x+(tx-x)*t+bend*sin(pi*t), y+(ty-y)*t
+            last = (x,y)
+            count = 7 if whole else 5 if shrub else 4
+            for j in range(count):
+                t = .35 + .65*j/(count-1)
+                new = point(t)
+                self.twig(last,new,scale*(6.6-4.7*t),(92,82,60))
+                spread = r.uniform(35,71)*(-1 if j%2 else 1)
+                cx = new[0]+spread
+                cy = new[1]-r.uniform(15,55)
+                fork = cx-.28*spread,cy+r.uniform(10,26)
+                self.twig(new,fork,scale*1.98,(105,96,63))
+                depth = r.uniform(.82,1.17) - (cy-255)*.00115
+                tips.append((depth,*fork,cx,cy,r.uniform(35,67)*scale))
+                last = new
+        for depth,ax,ay,x,y,radius in sorted(tips):
+            self.clump(ax,ay,x,y,radius,shade(color,depth),lime,scale,tile in (3,7,13))
+
+    def bough(self):
+        """Lateral shoots with individual needles in an open, asymmetric comb."""
+        r = self.r
+        tint = (73,102,78) if self.tile == 8 else (86,116,83)
+        lean = r.uniform(-26,26)
+        def centre(t):
+            return 256 + lean*sin(t*pi), 491-436*t
+        for j in range(23):
+            t = j/23
+            self.twig(centre(t),centre(t+1/23),6-4*t,(88,76,55))
+        tips = []
+        for j in range(25):
+            t = (j+1)/26
+            sign = (-1)**j
+            x, y = centre(t)
+            span = r.uniform(104,218)*(1-.75*t)
+            droop = r.uniform(25,116)
+            last = x, y
+            for k in range(1,11):
+                v = k/10
+                a,b = x+v*span*sign,y-droop*v-33*sin(v*pi)
+                self.twig(last,(a,b),3-1.71*v,(87,90,65))
+                last = a,b
+                depth = r.uniform(.67,1.15)+.18*v
+                dx = sign*r.uniform(16,65)
+                dy = r.uniform(-66,49) if v<.79 else r.uniform(-39,-13)
+                tips.append((depth,a,b,dx,dy))
+        for depth,x,y,dx,dy in sorted(tips):
+            for i in range(16):
+                t = i/16
+                a,b = x+dx*t,y+dy*t+12*sin(t*pi)
+                color = shade(tint,depth*(.69+.48*t))
+                for side in (-1,1):
+                    theta = np.arctan2(dy+38*cos(t*pi),dx)+side*r.uniform(.41,1.39)
+                    size = r.uniform(11,23)*(1.14-.43*t)
+                    u,v = cos(theta),sin(theta)
+                    self.draw.polygon([self.p(a-2*v,b+2*u),self.p(a+2*v,b-2*u),
+                                       self.p(a+size*u,b+size*v)],shade(color,r.uniform(.78,1.32)))
 
     def spruce(self):
-        r, whole = self.r, self.tile in (10,11)
+        r = self.r
         base = (69,103,63) if self.tile % 2 == 0 else (88,121,84)
         self.twig((256,30),(256,490),4,(87,74,58))
-        count = 24 if whole else 10
+        count = 23
         for row in reversed(range(count)):
             v = row / count
             y = 40 + 365*v
             for sign in (-1,1):
-                reach = (34 + 181*(v if whole else sin(2.4*v))) * r.uniform(.8,1.08)
+                reach = (34 + 181*v) * r.uniform(.8,1.08)
                 previous = (256,y)
                 for i in range(1,25):
                     t = i/24
                     x = 256 + reach*sign*t
-                    z = y + (250 if whole else -165)*t*(1.15-t)*r.uniform(.80,1.1)
+                    z = y + 250*t*(1.15-t)*r.uniform(.80,1.1)
                     self.twig(previous,(x,z),3*(1-t)+.9,(80,80,54))
                     previous = (x,z)
                     # Arching boughs carry little fans of downturned needles.
-                    length = (r.uniform(29,60) if whole else r.uniform(54,85))*(1-.45*t)
+                    length = r.uniform(29,60)*(1-.45*t)
                     d = r.uniform(-.8, .97) * length
                     tint = shade(base, r.uniform(.62,1.17) + .21*t)
                     for k in range(12):
                         pos = k/11
                         tx, ty = x + sign*length*pos, z + d*pos - pos*pos*length*.37
-                        extent = (8 if whole else 16)*(1.2-.5*pos)
+                        extent = 8*(1.2-.5*pos)
                         tip = tx + sign * extent
                         for q in (-1,1):
                             self.draw.polygon([self.p(tx,ty),self.p(tx,ty+q*extent*.35),
@@ -480,26 +627,51 @@ class Sprays:
 
     def tuft(self):
         r = self.r
-        for i in range(255):
-            x = r.gauss(256,65)
-            y = r.uniform(415,478)
-            dx = .75*(x-256) + r.uniform(-165,165)
-            h = r.uniform(130,364)
-            tone = shade((133,159,61),r.uniform(.55,1.22))
+        meadow = self.tile == 15
+        for i in range(340):
+            x = r.gauss(256,79)
+            y = r.uniform(427,486)
+            dx = .69*(x-256) + r.uniform(-139,143)
+            h = r.uniform(127,346)*(.81 if meadow else 1.)
+            base = (125,152,88) if r.random() > .09 else (178,165,97)
+            tint = shade(base,r.uniform(.58,1.32))
+            if r.random() < .08:
+                h *= 1.19
             root = (x,y)
-            for k in range(1,7):
-                t = k/6
+            for k in range(1,8):
+                t = k/7
                 end = x + dx*t*t, y-h*t
-                self.twig(root,end,6.1*(1.06-t),shade(tone,.53+.66*t))
+                self.twig(root,end,7.5*(1.13-t),shade(tint,.48+.68*t))
                 root = end
-            if r.random() < .13:
-                self.twig(root,(root[0]+dx*.12,root[1]-36),3.7,(205,181,104))
+            if r.random() < .15:
+                self.twig(root,(root[0]+dx*.12,root[1]-36),4.9,(195,177,105))
+        if meadow:
+            # A small stand of pale yarrow-like umbels and blue flower spikes.
+            for j in range(23):
+                x = r.gauss(265,78)
+                h = r.uniform(195,402)
+                tip = x+r.uniform(-109,141), 449-h
+                self.twig((x,469),tip,3.6,(118,138,75))
+                for i in range(6):
+                    t = r.uniform(.1,.69)
+                    self.leaf(x+(tip[0]-x)*t,465-h*t,r.choice((-2.65,-.58)),
+                              r.uniform(28,42),(121,151,60),False)
+                white = j%3
+                for k in range(23):
+                    tx = tip[0]+r.gauss(0,14 if white else 5)
+                    ty = tip[1]+r.gauss(0,6) if white else tip[1]-k*2.5
+                    size = r.uniform(3,6)
+                    color = (249,233,180) if white else (147,136,231)
+                    self.draw.ellipse([self.p(tx-size,ty-size),self.p(tx+size,ty+size)],
+                                      shade(color,r.uniform(.72,1.22)))
 
     def paint(self):
         from PIL import Image
-        if self.tile in (8,9,10,11):
+        if self.tile in (8,9):
+            self.bough()
+        elif self.tile in (10,11):
             self.spruce()
-        elif self.tile == 14:
+        elif self.tile in (14,15):
             self.tuft()
         else:
             self.broadleaf()
@@ -527,16 +699,86 @@ def bark():
             return values[k%ny,i%nx]*(1-a) + values[k%ny,(i+1)%nx]*a
         return row(j)*(1-b) + row(j+1)*b
 
-    warped = x + .08*noise(6,5)+.028*noise(17,11)+.010*noise(65,49)+.004*noise(199,174)
-    clefts = noise(32,12,warped) * .56 + noise(56,21,warped)*.28 + noise(130,63,warped)*.16
-    ridges = (1 - np.exp(-100*(clefts-.47)**2))
-    texture = .69 + .33*(ridges-.5) + .35*clefts + .38*(noise(263,130,warped)-.5)
-    texture += .58 * (np.roll(ridges,1,axis=1)-np.roll(ridges,-1,axis=1))
-    texture += rng.normal(0,.067,x.shape)
-    moss = np.clip((noise(13,16)*.5+noise(47,76)*.32+noise(150,267)*.18-.68)*8,0,1)
-    color = texture[...,None] * np.array([146,125,104])
-    color += moss[...,None] * np.array([15,40,25])
+    # Perturb both axes of the grain. A second, shorter set of cracks
+    # splits the long plates without creating a regular tiled pattern.
+    u = x+.047*noise(9,4)+.021*noise(24,16)+.009*noise(73,51)+.004*noise(206,171)
+    v = y+.021*noise(4,13)+.015*noise(49,65)+.008*noise(123,137)+.004*noise(220,226)
+    def plates(cols,rows):
+        a, b = u*cols, v*rows
+        i, j = np.floor(a).astype(int), np.floor(b).astype(int)
+        cells = rng.uniform(.08,.92,(3,rows,cols))
+        first = second = np.full(x.shape,3.)
+        light = np.zeros_like(x)
+        for dx in (-1,0,1):
+            for dy in (-1,0,1):
+                tx,ty,tone = cells[:,(j+dy)%rows,(i+dx)%cols]
+                dist = np.hypot(a-i-dx-tx,b-j-dy-ty)
+                light = np.where(dist<first,tone,light)
+                second = np.minimum(second,np.maximum(dist,first))
+                first = np.minimum(first,dist)
+        return second-first,light
+    seams, hue = plates(22,12)
+    chips, fleck = plates(57,37)
+    furrows = np.abs(noise(25,8,u,v)-.48)
+    ridges = 1-np.exp(-89*seams**2)
+    scales = 1-np.exp(-74*chips**2)
+    depth = .44*ridges+.22*scales+.34*(1-np.exp(-47*furrows**2))
+    relief = .76 + .34*(hue-.5) + .22*(fleck-.5) + .29*(noise(148,91,u,v)-.5)
+    relief += .32*(depth-.5) + .65*(np.roll(depth,1,axis=1)-np.roll(depth,-1,axis=1))
+    relief += rng.normal(0,.061,x.shape)
+    relief *= .47+.53*depth
+    blue = noise(13,24)*.51+noise(37,82)*.21+noise(139,270)*.28
+    moss = np.clip(21*(blue-.678),0,1)
+    color = relief[...,None]*[165,148,128]+moss[...,None]*[26,48,36]
+    color += (hue*fleck)[...,None]*[16,7,0]
     return Image.fromarray(np.uint8(np.clip(color,0,255)))
+
+
+def cast_iron():
+    """Dirt, drainage slots, rubbed metal ribs and the four bolted seams."""
+    from PIL import Image
+    randoms = np.random.default_rng(5487)
+    resolution = 1024
+    v, u = np.mgrid[0:resolution,0:resolution]
+    x, z = (u+.5)/512-1, (v+.5)/512-1
+    radius, angle = np.hypot(x,z), np.arctan2(z,x)
+    def grain(count):
+        tile = Image.fromarray(randoms.random((count,count),dtype='f'))
+        return np.asarray(tile.resize((resolution,resolution),Image.Resampling.BILINEAR))-.5
+    rust = np.maximum(0,.50*grain(43) + .44*grain(193) + .30*grain(492))
+    grit = grain(1024)
+    surface = 1+.33*grain(15)+.43*grit+.27*grain(262)
+    soil = (surface[...,None]*[83,64,48] + rust[...,None]*[115,87,47])
+    # Trunk contact, then a recessed lip at the edge of the soil well.
+    shade_well = .19+.81*np.clip((radius-.14)*4.8,0,1)
+    shade_well *= 1-.68*np.exp(-((radius-.365)*30)**2)
+    soil *= shade_well[...,None]
+    recess = (surface+.24*grit)[...,None]*[28,26,23] + rust[...,None]*[51,36,22]
+    earth = np.where((radius>.37)[...,None],recess,soil)
+    # Signed distances keep a narrow, continuous bevel along every rib.
+    ring = np.abs(radius-.410)-.035
+    for r,w in [(.566,.012),(.74,.016),(.907,.012),(.96,.033)]:
+        ring = np.minimum(ring,np.abs(radius-r)-w)
+    def rib(count):
+        return np.abs(np.sin(angle*count/2.))*radius*2/count
+    bar = np.where(radius<.56,rib(36),rib(72))-.012
+    spokes = np.minimum(rib(12)-.022,bar)
+    iron = np.maximum(np.minimum(ring,spokes),.375-radius)
+    # Fixings rest on wider pads beside the outer ring.
+    bolts = np.hypot(radius-.877,rib(12))
+    iron = np.minimum(iron,bolts-.041)
+    iron = np.maximum(iron,.004-np.minimum(np.abs(x),np.abs(z)))
+    iron = np.maximum(iron,radius-.994)
+    bolt = np.abs(bolts-.019)-.0036
+    iron = np.maximum(iron,-bolt)
+    face = np.clip(-145*iron,0,1)+np.maximum(.014-bolts,0)*27
+    dy, dx = np.gradient(face)
+    relief = np.clip(.74+.32*face+2.08*dy+1.28*dx,.39,1.76)
+    cast = (relief + .16*grit + .26*grain(13))[...,None]*[87,86,80]
+    cast += rust[...,None]*[92,37,9]
+    color = np.where((iron<0)[...,None],cast,earth)
+    image = Image.fromarray(np.uint8(np.clip(color,0,255)))
+    return image.resize((512,512), Image.Resampling.LANCZOS)
 
 
 def textures():
@@ -551,6 +793,7 @@ def textures():
     print('Cutout coverage', coverage)
     atlas.save(RES/'LeafCanopy.png', compress_level=8)
     bark().save(RES/'LeafBark.png', compress_level=8)
+    cast_iron().save(RES/'TreePits.png', compress_level=8)
 
 
 UP = (0., 1., 0.)
@@ -588,12 +831,14 @@ def basis(t):
 
 
 class Mesh:
-    def __init__(self, station, leaves):
+    def __init__(self, station, label):
         self.positions, self.normals, self.uvs, self.colors, self.indices = [], [], [], [], []
-        label = 'LeafCanopy' if leaves else 'LeafBark'
+        leaves = label == 'LeafCanopy'
         self.info = dict(name=f'{label}_{station:04d}', texture=f'Smichov/{label}',
                          mode='cutout' if leaves else 'solid', doubleSided=leaves,
                          smoothness=.15 if leaves else .085)
+        if label == 'TreePits':
+            self.info.update(smoothness=.29, metallic=.38)
 
     def vertex(self, point, normal, uv, color):
         self.positions.append(point)
@@ -628,28 +873,36 @@ def timber(mesh, path, radii, sides, pigment, phase, root=False):
     vertical = phase
     for i, (centre, radius) in enumerate(zip(path, radii)):
         if i:
-            vertical += length(add(path[i-1],centre,-1))/2.17
+            vertical += length(add(path[i-1],centre,-1))/(2.14+.61*phase)
         start = len(mesh.positions)
-        shade_factor = .56 if root and not i else .82 + .18*i/(len(path)-1)
+        shade_factor = .81+.19*i/(len(path)-1)
+        # Raised flutes splay out into the soil, with a darkened footing and
+        # highlights along the projecting ribs. Fade them above ankle height.
+        foot = root and sides>8
+        strength = (.19,.19,.14,.06)[i] if foot and i<4 else .027
+        if foot and i<3:
+            shade_factor = (.31,.48,.77)[i]
         for j in range(sides+1):
             t = j/sides
             theta = tau*(t+phase)
             out = add(scale(u,cos(theta)), v,sin(theta))
-            # The root flare comes out of the ground, ending at ankle height.
-            width = radius * (1 + (.20*cos(3*theta) if root and i < 2 else 0))
-            normal = unit(add(out, axis, taper))
-            mesh.vertex(add(centre,out,width), normal, (phase+t,vertical),
-                        shade(pigment, shade_factor*(.93+.07*cos(3*theta))))
+            around = cross(axis,out)
+            ripple = .63*cos(4*theta)+.37*sin(5*theta+phase)+.27*cos(3*theta)
+            depth = ripple*strength
+            tilt = strength*(2.52*sin(4*theta)-1.85*cos(5*theta+phase)+.81*sin(3*theta))
+            normal = unit(add(add(out,around,tilt),axis,taper+strength))
+            mesh.vertex(add(centre,out,radius*(1+depth)), normal, (phase+t,vertical),
+                        shade(pigment,shade_factor*(.97+depth)))
         if i:
             for j in range(sides):
                 mesh.quad(start-sides-1+j, sides+1)
 
 
 def spray(mesh, tile, anchor, rise, width, twist, pigment, curved=False):
-    """One leaf cluster grown from its base, optionally folded along its stem.
+    """Sweep a leafy twig along its growing direction, curving both wings.
 
-    Roll a transverse vector around the actual growth direction. Giving each
-    leaf card a different plane keeps it visible in a turn or from below.
+    Tip, flank and stem normals are blended independently, so a backlit
+    branch remains rounded when seen from the street or from underneath.
     """
     t = unit(rise)
     u, v = basis(t)
@@ -661,13 +914,13 @@ def spray(mesh, tile, anchor, rise, width, twist, pigment, curved=False):
         for j in range(stride):
             a = j/(stride-1)
             x = a-.5
-            point = add(add(anchor, rise, row), right, x*width)
+            point = add(add(anchor, rise, row), right, x*width*(.82+.18*row))
             if curved:
-                point = add(point, out, -abs(x)*width*.36)
-            # Round the crown lighting across the card, darkest at the stem.
-            normal = unit(add(add(out, right, x*1.35), t, row*.94-.31))
+                drop = (.35+.32*row+.21*x*sin(twist))*abs(x)
+                point = add(point,out,-drop*width)
+            normal = unit(add(add(out,right,x*2.25),t,row*1.46-.51))
             uv = ((tile % 4 + .018 + .964*a)*.25, 1-(tile//4 + .982 - .964*row)*.25)
-            mesh.vertex(point, normal, uv, shade(pigment, .71 + .33*row))
+            mesh.vertex(point, normal, uv, shade(pigment, .76 + .26*row))
     for j in range(stride-1):
         mesh.quad(start+j, stride)
 
@@ -680,12 +933,15 @@ class Tree:
         self.start = r.uniform(0, tau)
         self.height, self.width = plant.height, plant.width
         self.tier = plant.tier
-        self.bark = shade((219,215,211),r.uniform(.82,1.08))
+        if plant.species == 'grass':
+            self.tuft()
+            return
+        self.bark = shade((226,224,220),r.uniform(.86,1.08))
         # Hues are multipliers on the leaf pigments in the sRGB atlas.
-        palette = [(241,236,202), (230,240,229), (214,226,217), (252,225,172),
-                   (216,247,231), (233,235,240), (250,247,218)]
+        palette = [(245,231,189), (230,240,229), (209,225,222), (254,215,165),
+                   (193,239,230), (225,227,245), (250,245,209)]
         self.tint = shade(r.choice(palette[:3] if plant.species == 'spruce' else palette),
-                          r.uniform(.86,1.06))
+                          r.uniform(.82,1.08))
         if plant.species == 'shrub':
             self.shrub()
         elif plant.species == 'spruce':
@@ -694,117 +950,177 @@ class Tree:
             self.broadleaf()
 
     def trunk(self, height, fork):
-        # Keep the trunk centred on its collision volume below the windscreen.
+        """Keep the first metre over the solid trunk, then bend into the crown."""
         r, w = self.r, self.p.radius
-        lean = scale(direction(self.start), min(self.width*.13, .33))
-        end = add(add(self.root,UP,height),lean)
+        side = direction(self.start)
+        lean = scale(side, min(self.width*r.uniform(.07,.21), .51))
         ground = add(self.root, UP, -.56)
-        neck = add(self.root, UP, fork)
+        neck = add(add(self.root, UP, fork),side,.34*w)
+        end = add(add(self.root,UP,height),lean)
         if self.tier == 2:
-            path = [ground, add(self.root,UP,.12), add(self.root,UP,.53), neck, end]
-            radii = [w*1.51, w*1.32, w, w*.85, w*.19]
-            sides = 9
+            ankle = add(self.root, UP, .155)
+            toe = add(self.root, UP, .035)
+            flare = min(1.62*w,self.p.grate[0]*.31) if self.p.grate else 1.72*w
+            shank = add(add(self.root,UP,.53),side,-.07*w)
+            breast = add(add(self.root,UP,max(.56,.62*fork)),side,-.23*w)
+            joint = add(add(neck,add(end,neck,-1),.42),direction(self.start+1.61),1.52*w)
+            path = [ground,toe,ankle,shank,breast,neck,joint,end]
+            radii = [flare,flare,min(w*1.27,flare),w*1.025,w*.98,w*.97,w*.62,w*.12]
+            sides = 17 if self.p.grate else 11
         elif self.tier:
             path = [ground,add(self.root,UP,.57),neck,end]
-            radii = [w*1.35, w, w*.85, w*.23]
+            radii = [w*1.41, w, w*.89, w*.19]
             sides = 6
         else:
-            path = [ground, neck, end]
-            radii = [w*1.13, w*.85, w*.29]
+            path = [ground,neck,end]
+            radii = [w*1.15, w*.85, w*.27]
             sides = 4
         timber(self.wood, path, radii, sides, self.bark, r.random(), True)
 
         def at(y):
-            return add(add(self.root,UP,y),lean,max(0.,(y-fork)/(height-fork)))
+            target = y+self.root[1]
+            for a, b in zip(path,path[1:]):
+                if b[1] >= target:
+                    break
+            return add(a,add(b,a,-1),(target-a[1])/(b[1]-a[1]))
         return at
 
     def fan(self, tile, base, rise, width, count, twist, tint, curved):
         for j in range(count):
-            angle = twist + pi*j/count + self.r.uniform(-.12,.12)
+            angle = twist + pi*j/count + self.r.uniform(-.15,.15)
             spray(self.leaves, tile+self.r.randrange(2), base,
-                  scale(rise,self.r.uniform(.95,1.04)), width*self.r.uniform(.89,1.03),
-                  angle, shade(tint,self.r.uniform(.89,1.04)), curved)
+                  scale(rise,self.r.uniform(.91,1.07)), width*self.r.uniform(.83,1.07),
+                  angle, shade(tint,self.r.uniform(.89,1.06)), curved)
 
     def broadleaf(self):
         r, h, w, tier = self.r, self.height, self.width, self.tier
-        lime = self.p.species == 'linden'
-        tile = 0 if lime else 2
-        # High clearance for the pruned street lindens. Garden trees fork lower.
+        tile = 0 if self.p.species == 'linden' else 2
+        # Pruning gives street trees headroom. Leave the edge of the garden
+        # canopies low, particularly the pendulous sprays of black locust.
         trimmed = self.p.zone == 'mapped' or self.p.distance < 10
-        fork = max(2.43 if trimmed else 1.34, h*r.uniform(.265,.37))
-        stem = self.trunk(.72*h, fork)
-        core = stem(fork)
-        tip = add(stem(h),direction(self.start+1),.065*w)
-        self.fan(4+tile, core, add(tip,core,-1), w*(1.60 if tier else 2.08),
-                 3 if not tier else 2, self.start, shade(self.tint,.91), tier==2)
-
-        # A broad shoulder viewed from under the canopy. This layer also
-        # closes the silhouette when the sun is nearly directly overhead.
-        radial = direction(self.start)
-        reach = (1.66 if tier else 1.82)*w
-        shoulder = add(stem(.635*h),radial,-.5*reach)
-        spray(self.leaves,15,shoulder,add(scale(radial,reach),UP,.31*w),
-              reach, 0, self.tint, tier!=0)
+        fork = max(2.47 if trimmed else 1.33, h*r.uniform(.23,.31) if trimmed else h*r.uniform(.18,.31))
+        stem = self.trunk(.76*h, fork)
         if not tier:
+            base = stem(fork)
+            self.fan(4+tile,base,add(stem(h),base,-1),2.03*w,4,self.start,self.tint,False)
             return
+        if tier == 1:
+            base = stem(fork+.05*h)
+            self.fan(4+tile,base,add(stem(h),base,-1),1.56*w,3,self.start,self.tint,False)
+        else:
+            # Three overlapping off-axis leaders instead of a vertical X.
+            for j in range(3):
+                base = stem((.48+.08*j)*h)
+                axis = direction(self.start+2.1*j)
+                tip = add(stem(h*r.uniform(.91,1.01)),axis,r.uniform(.14,.57)*w)
+                self.fan(tile,base,add(tip,base,-1),1.15*w,3,self.start+j,self.tint,True)
 
-        branches = 8 if tier == 2 else 5
-        for j in range(branches):
-            ratio = j/(branches-1)
-            theta = self.start + 2.399963*j + r.uniform(-.22,.22)
-            radial = direction(theta)
-            tangent = direction(theta + .5*pi)
-            start_y = fork + ratio * (.62*h-fork)
-            a = stem(start_y)
-            spread = w * (.57 + .25*sin(pi*ratio) - .22*ratio) * r.uniform(.91,1.11)
-            rise = min((.87*h-start_y), (.14+.14*ratio)*h) * r.uniform(.82,1.08)
-            b = add(add(add(a,UP,rise*.46),radial,.62*spread),tangent,r.uniform(-.10,.10)*w)
-            c = add(add(a,UP,rise),radial,spread)
-            width = self.p.radius * (.51-.22*ratio) * r.uniform(.83,1.07)
-            timber(self.wood,[a,b,c],[width,width*.66,.016], 5 if tier==2 else 4,
-                   self.bark, r.random())
+        count = 8 if tier==2 else 5
+        for j in range(count):
+            # Fork at irregular intervals and carry the weight of each limb
+            # outward before lifting its tip back up toward the light.
+            level = (j+r.uniform(0,.43))/count
+            theta = self.start + 2.399963*j + r.uniform(-.48,.48)
+            radial, side = direction(theta), direction(theta+pi/2)
+            origin = stem(fork+level*(.64*h-fork))
+            spread = w*(.62+.10*sin(pi*level)-.30*level)*r.uniform(.83,1.17)
+            rise = h*r.uniform(.11,.21)+level*.04*h
+            arm = self.p.radius*(.59-.31*level)*r.uniform(.87,1.07)
+            twist = w*r.uniform(-.16,.16)
+            def joint(t, upward, sideways):
+                return add(add(add(origin,radial,spread*t),UP,rise*upward),side,twist*sideways)
+            elbow = joint(r.uniform(.24,.42), r.uniform(.33,.49),.69)
+            crook = joint(.72, r.uniform(.52,.71),1.)
+            tip = joint(1.,1.,r.uniform(-.21,.51))
+            if tier==2:
+                timber(self.wood,[origin,elbow,crook,tip],[arm,arm*.79,arm*.48,.011],
+                       5,self.bark,r.random())
+            else:
+                timber(self.wood,[origin,elbow,tip],[arm,arm*.64,.015],4,self.bark,r.random())
 
-            sprig = add(add(c,radial,.22*w),UP,min(.17*h,.98*h-c[1]+self.root[1]))
-            tint = shade(self.tint,.89+.12*ratio)
-            self.fan(tile,b,add(sprig,b,-1),w*r.uniform(.82,1.15),3 if tier==2 else 2,
-                     theta,tint,tier==2)
+            tint = shade(self.tint,r.uniform(.91,1.03)+.04*level)
+            flip = r.choice((-1,1))
+            for k in range(2 if tier==2 else 1):
+                # Secondary stems fork to either side of the elbow. The
+                # forward one reaches up. The outer one often hangs down.
+                base = crook if k else elbow
+                outward = add(scale(side,flip*r.uniform(.21,.43)*w),radial,r.uniform(.06,.22)*w)
+                height = r.uniform(-.018,.081)*h if k else r.uniform(.118,.19)*h
+                bend = add(add(add(base,outward,.36),UP,height*.64),radial,.067*w)
+                end = add(add(base,outward),UP,height)
+                if tier == 2:
+                    timber(self.wood,[base,bend,end],[arm*.60,arm*.35,.008],3,self.bark,r.random())
+                    self.shoots(tile,bend,end,theta+flip*1.1,tint,.80 if k else 1.)
+                else:
+                    timber(self.wood,[base,end],[arm*.57,.011],3,self.bark,r.random())
+                    self.fan(tile,base,add(add(end,UP,.13*h),base,-1),w,2,theta+1.1,tint,False)
+                flip = -flip
+            if tier==2:
+                self.shoots(tile,crook,tip,theta,tint,1.)
+                # A lower, bowing shoot breaks up the underside of the tree.
+                swing = add(scale(radial,r.uniform(.25,.47)*w),UP,r.uniform(-.049,.039)*h)
+                spray(self.leaves,tile+r.randrange(2),crook,swing,.65*w,r.random()*pi,tint,True)
+            else:
+                vec = add(add(add(tip,UP,r.uniform(.071,.16)*h),radial,.24*w),elbow,-1)
+                self.fan(tile,elbow,vec,1.32*w,3,theta,tint,False)
 
-            # A second leader breaks up the evenly spaced outer boughs.
-            side = add(add(add(b,tangent,r.choice((-1,1))*.29*w),UP,.41*rise),radial,.11*w)
-            timber(self.wood,[b,side],[width*.62,.014], 4 if tier==2 else 3,self.bark,r.random())
-            top = add(add(side,UP,r.uniform(.11,.18)*h),tangent,r.uniform(-.15,.15)*w)
-            self.fan(tile,b,add(top,b,-1),.80*w,2,theta+1.6,tint,tier==2)
+    def shoots(self, tile, base, end, angle, tint, span):
+        r, h, w = self.r, self.height, self.width
+        # Three independently directed leaf sprays wrap the wooden branch.
+        # Tilt their faces away from each other so they don't stack edge-on.
+        twist = r.uniform(-1.04,1.04)
+        for i in range(3):
+            stem = add(base,add(end,base,-1),i*.36)
+            radial = direction(angle+(i-1)*.97+r.uniform(-.44,.44))
+            lift = r.uniform(.058,.16) if i < 2 else r.uniform(-.04,.069)
+            dl = add(scale(radial,w*span*r.uniform(.22,.49)),UP,lift*h*span)
+            shoot = add(dl,add(end,stem,-1))
+            width = w*span*r.uniform(.63,1.04)
+            spray(self.leaves,tile+r.randrange(2),stem,shoot,width,twist+i*1.21,
+                  shade(tint,r.uniform(.88,1.05)),True)
 
     def conifer(self):
         r, w, h, tier = self.r, self.width, self.height, self.tier
-        fork = h*r.uniform(.14,.21)
-        stem = self.trunk(.955*h, fork)
-        base = stem(fork*.42)
-        self.fan(10, base, add(stem(1.025*h),base,-1), w*(1.85 if tier else 2.19),
-                 3,self.start,self.tint,tier==2)
+        fork = max(.63,h*r.uniform(.12,.19))
+        stem = self.trunk(.957*h, fork)
         if not tier:
+            base = stem(fork*.44)
+            self.fan(10,base,add(stem(h),base,-1),2.10*w,3,self.start,self.tint,False)
             return
 
-        # Spruce leaders carry whorls of hanging boughs. Offset the levels
-        # and hang a second fan behind each outer tip to hide the flat seams.
-        steps, count = (8,6) if tier==2 else (6,4)
-        for i in range(steps):
+        # Full-height crossed cards leave a straight vertical seam against
+        # the sky. Grow each irregular tier of branches from the stem instead.
+        levels, count = (11,5) if tier==2 else (7,4)
+        for i in range(levels):
             for j in range(count):
-                t = (i+r.uniform(-.35,.35))/steps
-                theta = self.start + i*2.39 + j*tau/count + r.uniform(-.24,.24)
-                a = stem(fork + h*.81*t)
-                span = w * r.uniform(.86,1.14) * (1.-.84*t)
+                t = (i+r.uniform(-.41,.41))/levels
+                theta = self.start + i*2.39 + j*tau/count + r.uniform(-.41,.41)
+                a = stem(fork+(.944*h-fork)*t)
+                span = w*r.uniform(.90,1.26)*(1.-.71*t)
                 ray = direction(theta)
-                b = add(add(a,ray,span*.78),UP,-.23*span)
+                tilt = r.uniform(-.34,-.08)+.34*t
+                reach = add(scale(ray,span),UP,span*tilt)
                 if tier==2 or i < 2:
-                    timber(self.wood,[a,b],[self.p.radius*(.32-.19*t),.013],3,self.bark,r.random())
-                vec = add(scale(ray,span),UP,r.uniform(-.35,-.10)*span)
-                tint = shade(self.tint,.91+.15*t)
-                spray(self.leaves,8+r.randrange(2),a,vec,1.20*span,
-                      r.uniform(-.4,.4),tint,tier==2)
-                droop = add(scale(ray,.89*span),UP,-.48*span)
-                spray(self.leaves,8+r.randrange(2),a,droop,.96*span,
-                      r.uniform(1.02,1.96),tint,tier==2)
+                    b = add(a,reach,.78)
+                    timber(self.wood,[a,b],[self.p.radius*(.27-.19*t),.009],3,self.bark,r.random())
+                # Green growing tips point outward. Outer twigs below them
+                # droop under the weight of two or three years of needles.
+                tint = shade(self.tint,r.uniform(.84,1.06)+.10*t)
+                spray(self.leaves,8+r.randrange(2),a,reach,1.42*span,
+                      pi+r.uniform(-.65,.65),tint,tier==2)
+                drop = add(scale(ray,.84*span),UP,r.uniform(-.67,-.31)*span)
+                spray(self.leaves,8+r.randrange(2),a,drop,1.22*span,
+                      r.uniform(.91,2.09),tint,tier==2)
+                if tier==2:
+                    trail = add(scale(direction(theta+r.uniform(-.71,.71)),.4*span),
+                                UP,r.uniform(-.85,-.34)*span)
+                    spray(self.leaves,8+r.randrange(2),add(a,reach,.44),trail,.71*span,
+                          r.uniform(0,pi),tint)
+        # Fine new growth closes the tip of the tree without a flat apex.
+        for j in range(4):
+            base = stem(.83*h)
+            tip = add(stem(h),direction(self.start+1.57*j),w*r.uniform(.031,.18))
+            spray(self.leaves,8+r.randrange(2),base,add(tip,base,-1),.43*w,j*1.20,self.tint,True)
 
     def shrub(self):
         r, w, h, tier = self.r, self.width, self.height, self.tier
@@ -813,10 +1129,15 @@ class Tree:
         rise = add(scale(UP,h+.13),direction(self.start),.10*w)
         hedge = self.p.zone == 'hedge'
         if hedge:
-            # Mature evergreens grow together into a darker, even hedge.
-            tint = shade((219,236,227),r.uniform(.85,1.04))
-            for j in range(3):
-                spray(self.leaves,12,base,rise,w*1.95,self.start+j*pi/3,tint,True)
+            # The clipped face grows together. Off-centre, leaning sprays
+            # break up the seams between successive plants in the same row.
+            spring = sin(.29*self.p.x+.53*self.p.z)
+            tint = shade((221,232,224),r.uniform(.85,1.)+.058*spring)
+            for j in range(4):
+                angle = self.start + j*1.55 + r.uniform(-.36,.36)
+                root = add(base,direction(angle),.14*w)
+                axis = add(scale(UP,(h+.14)*r.uniform(.84,1.06)),direction(angle),w*r.uniform(.21,.45))
+                spray(self.leaves,12,root,axis,w*r.uniform(1.29,1.67),angle,tint,True)
         else:
             self.fan(12,base,rise,w*1.92,3,self.start,self.tint,bool(tier))
         if tier and not hedge:
@@ -826,6 +1147,20 @@ class Tree:
                 vec = add(scale(UP,r.uniform(.26,.56)),radial,.12)
                 spray(self.leaves,14,point,vec,r.uniform(.43,.64),self.start+j,self.tint)
 
+        self.grade(start)
+
+    def tuft(self):
+        r, p = self.r, self.p
+        start = len(self.leaves.positions)
+        anchor = add(self.root,UP,-.036)
+        rise = add(scale(UP,p.height+.04),direction(-.83+self.start*.11),p.height*.23)
+        tint = shade((209,228,206),r.uniform(.74,1.02))
+        for j in range(2 if p.distance < 11.5 else 1):
+            tile = 15 if p.zone == 'flowers' and j==0 else 14
+            spray(self.leaves,tile,anchor,rise,p.width,self.start+j*pi/2,tint)
+        self.grade(start)
+
+    def grade(self,start):
         # Shear the lower plants along the grade so individual grass tufts
         # stay rooted even where a verge falls away from the pavement.
         gx, gz = self.p.slope_x, self.p.slope_z
@@ -836,20 +1171,52 @@ class Tree:
             self.leaves.normals[j] = unit((nx-ny*gx,ny,nz-ny*gz))
 
 
+def grate(mesh,p):
+    radius, faces = p.grate
+    tint = shade((251,249,242),.89+.12*(p.seed % 29)/28)
+    def uv(point):
+        return .5+.5*(point[0]-p.x)/radius, .5+.5*(point[2]-p.z)/radius
+    for points, rim in faces:
+        start = len(mesh.positions)
+        for point in points[:-1]:
+            mesh.vertex(point,UP,uv(point),tint)
+        for j in range(1,len(points)-2):
+            a = add(points[j],points[0],-1)
+            b = add(points[j+1],points[0],-1)
+            if cross(a,b)[1] > 1e-8:
+                mesh.indices.extend((start,start+j,start+j+1))
+        for a,b,outer in zip(points,points[1:],rim):
+            if not outer or length(add(a,b,-1)) < 1e-4:
+                continue
+            up = len(mesh.positions)
+            for point in (a,b):
+                outward = unit((point[0]-p.x,0,point[2]-p.z))
+                mesh.vertex(point,outward,uv(point),shade(tint,.71))
+                mesh.vertex(add(point,UP,-.032),outward,uv(point),shade(tint,.19))
+            mesh.quad(up,2)
+
+
 def meshes(plants):
     # Bound the individual draw calls in space so the trees far behind the car
     # are not sent to the GPU along with the street ahead.
     bands = defaultdict(list)
     for plant in plants:
         bands[int(plant.station/80)*80].append(plant)
+    grates = {}
     batches = []
     for station in sorted(bands):
-        wood, leaves = Mesh(station,False), Mesh(station,True)
+        wood, leaves = Mesh(station,'LeafBark'), Mesh(station,'LeafCanopy')
         for plant in bands[station]:
             Tree(plant,wood,leaves)
+            if plant.grate:
+                key = station//400*400
+                if key not in grates:
+                    grates[key] = Mesh(key,'TreePits')
+                grate(grates[key],plant)
         for batch in (wood,leaves):
             if batch.indices:
                 batches.append(batch.checked())
+    batches.extend(mesh.checked() for mesh in grates.values())
     return batches
 
 
@@ -857,7 +1224,7 @@ def bake(plants):
     batches = meshes(plants)
     count = sum(len(mesh['indices'])//3 for mesh in batches)
     largest = max(len(mesh['positions']) for mesh in batches)
-    if count > 320000 or largest > 65535:
+    if count > 450000 or largest > 65535:
         raise ValueError(f'Vegetation budget exceeded, {count} triangles, {largest} verts in one batch')
     print(f'Largest batch {largest:,} vertices')
     write_pack(RES / 'Foliage.bytes', batches)
@@ -877,5 +1244,7 @@ if __name__ == '__main__':
         if not options.geometry_only:
             textures()
         bake(stock)
-        data = json.dumps(solids, separators=(',', ':'))
-        (DATA / 'foliage-collisions.json').write_text(data + '\n', encoding='utf-8')
+        target = DATA / 'foliage-collisions.json'
+        data = json.dumps(solids, separators=(',', ':')) + '\n'
+        if not target.exists() or target.read_text(encoding='utf-8') != data:
+            target.write_text(data, encoding='utf-8')

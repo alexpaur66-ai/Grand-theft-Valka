@@ -46,10 +46,10 @@ def surroundings():
     keepout = sh.union_all(sh.buffer(near, .67, quad_segs=4))
     clear = pavement.buffer(-.48, quad_segs=4).difference(keepout)
     sh.prepare(clear)
-    return road, ground, clear
+    return road, clear
 
 
-def place(road, ground, clear):
+def place(road, clear):
     rng = random.Random(1483)
     rows, space = [], []
     sizes = [1.04, .966, 1.057, .989, 1.012, .95, 1.046, 1.002, 1.037, .974, 1.017, .966]
@@ -77,6 +77,7 @@ def place(road, ground, clear):
     # Anděl stop and the shops along Plzeňská. The camera can look either
     # way. Vary depth, orientation and pace instead of lining the kerb.
     walk(3, (-32.8,6.28), (-53,4.15), .119, 1.32)
+    rows[-1][-1] = .527  # Near shopper at heel strike in the opening view.
     walk(6, (-65,8.3), (-6,14.45), .404, 1.52)
     walk(11, (-23,14.64), (-46,12.4), .136, 1.18)
     chat(0,7, (-18.3,10.74), (-17.1,11.22))

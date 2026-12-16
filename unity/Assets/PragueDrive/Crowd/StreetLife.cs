@@ -14,24 +14,41 @@ namespace PragueDrive
         internal readonly Resident[] Residents;
         internal readonly DistrictGround Ground;
         internal float Clock { get; private set; }
+        bool anyYielding;
 
         internal StreetLife(string csv, DistrictGround ground)
         {
             Ground = ground;
             var rows = new List<Resident>();
             using var input = new StringReader(csv);
-            input.ReadLine();
+            if (input.ReadLine()?.TrimStart('\ufeff') != "style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase")
+                throw new InvalidDataException("Unexpected promenade header.");
             string line;
             while ((line = input.ReadLine()) != null)
             {
                 if (string.IsNullOrWhiteSpace(line)) continue;
                 string[] fields = line.Split(',');
                 if (fields.Length != 12) throw new InvalidDataException("Invalid pavement route.");
-                float F(int i) => float.Parse(fields[i], CultureInfo.InvariantCulture);
-                rows.Add(new Resident((int)F(0), (int)F(1), F(2), F(3), F(4), F(5),
+                float F(int i)
+                {
+                    float value = float.Parse(fields[i], CultureInfo.InvariantCulture);
+                    if (!(Abs(value) < 10000)) throw new InvalidDataException("Invalid route value.");
+                    return value;
+                }
+                rows.Add(new Resident(int.Parse(fields[0], CultureInfo.InvariantCulture),
+                    int.Parse(fields[1], CultureInfo.InvariantCulture), F(2), F(3), F(4), F(5),
                     new Vector2(F(6), F(7)), new Vector2(F(8), F(9)), F(10), F(11)));
             }
             Residents = rows.ToArray();
+            for (int i=0; i<Residents.Length; i++)
+            {
+                Resident person = Residents[i];
+                if (person.Role < 2) continue;
+                int partner = i-person.Conversation;
+                if ((uint)partner >= Residents.Length || Residents[partner].Conversation != -person.Conversation)
+                    throw new InvalidDataException("A conversation needs two residents.");
+                person.Partner = Residents[partner];
+            }
         }
 
         internal void Reset(DriveModel car)
@@ -48,8 +65,14 @@ namespace PragueDrive
         {
             dt = Math.Clamp(dt, 0, .25f);
             Clock += dt;
+            bool active = false;
             foreach (var resident in Residents)
+            {
                 resident.Step(this, car, dt);
+                active |= resident.Yielding;
+                anyYielding |= active;
+            }
+            anyYielding = active;
         }
 
         internal readonly struct Vehicle
@@ -90,7 +113,7 @@ namespace PragueDrive
             internal readonly Vector2 Start, End;
             readonly Vector2 direction;
             readonly float length, initial, heading;
-            float distance, sign, pause, caution, reconsider;
+            float distance, sign, pause, caution, reconsider, acceleration;
             Vector2 home, refuge;
             bool obscured;
 
@@ -98,10 +121,14 @@ namespace PragueDrive
             internal float Facing { get; private set; }
             internal float Walk { get; private set; }
             internal float Beat { get; private set; }
+            internal float Pivot { get; private set; }
             internal float DistanceSquared { get; private set; }
             internal bool Yielding { get; private set; }
+            internal int Batch => 2*Style + (DistanceSquared <= 20*20 ? 0 : 1);
             internal bool Visible => !obscured && DistanceSquared <= 120*120;
-            internal int Conversation => Yielding ? 0 : Role == 2 ? -1 : Role == 3 ? 1 : 0;
+            internal Resident Partner { get; set; }
+            internal int Conversation => Yielding || (Partner?.Yielding ?? false) ? 0 :
+                Role == 2 ? -1 : Role == 3 ? 1 : 0;
             internal bool Tote => Style == 1 || Style == 5 || Style == 9;
 
             internal Resident(int style, int role, float size, float build, float speed, float start,
@@ -122,14 +149,15 @@ namespace PragueDrive
                 if (style < 0 || style >= 12 || role < 0 || role > 3 ||
                     !(size > .8f && size < 1.2f && build > .75f && build < 1.25f) ||
                     !(start >= 0 && start <= 1 && phase >= 0 && phase <= 1) ||
-                    (role == 0 && !(length > 1 && speed > 0 && speed <= 2)))
+                    (role == 0 ? !(length > 1 && speed > 0 && speed <= 2) : length != 0 || speed != 0))
                     throw new InvalidDataException("Invalid resident.");
             }
 
             internal void Reset()
             {
                 sign = 1;
-                pause = caution = reconsider = 0;
+                pause = caution = reconsider = Pivot = 0;
+                acceleration = 1;
                 distance = initial;
                 home = Position = refuge = Start + direction*distance;
                 Facing = heading;
@@ -144,7 +172,7 @@ namespace PragueDrive
                 return from + Math.Clamp(Atan2(Sin(delta), Cos(delta)), -amount, amount);
             }
 
-            void Promenade(float dt)
+            void Promenade(StreetLife street, float dt)
             {
                 if (Role != 0) return;
                 if (pause > 0)
@@ -155,14 +183,34 @@ namespace PragueDrive
                     return;
                 }
                 float remaining = sign > 0 ? length-distance : distance;
-                float move = dt * Pace * Min(1, Sqrt(Max(.018f, remaining*1.7f)));
-                distance += sign * Min(move, remaining);
-                home = Position = Start + direction*distance;
+                acceleration = Min(1, acceleration + dt*2.6f);
+                float move = dt * Pace * acceleration * Min(1, Sqrt(Max(.018f, remaining*1.7f)));
+                float next = distance + sign * Min(move, remaining);
+                Vector2 future = Start + direction*next;
+                // A person giving way on a wide plaza can temporarily cross
+                // an empty walking lane. Keep their path back open.
+                if (street.anyYielding)
+                    foreach (var other in street.Residents)
+                        if (other.Yielding && other.Occupies(future))
+                        {
+                            acceleration = 0;
+                            return;
+                        }
+                distance = next;
+                home = Position = future;
                 if (remaining <= move)
                 {
                     sign = -sign;
+                    acceleration = 0;
                     pause = 1.68f + Phase*2.83f;
                 }
+            }
+
+            bool Occupies(Vector2 p)
+            {
+                Vector2 across = refuge - home;
+                float t = Math.Clamp(Vector2.Dot(p-home, across)/Max(.0001f, across.LengthSquared()), 0, 1);
+                return Vector2.DistanceSquared(p, home + t*across) < .83f;
             }
 
             // Recheck only when a driver is on course for this person. Test
@@ -177,8 +225,7 @@ namespace PragueDrive
                     Vector2 p = home + leg * (i/(float)n);
                     if (street.Ground.Sample(p.X, p.Y).Kind != DriveSurfaceKind.Sidewalk) return false;
                     foreach (var other in street.Residents)
-                        if (other != this && (Vector2.DistanceSquared(p, other.Position) < .83f ||
-                            Vector2.DistanceSquared(p, other.refuge) < .83f)) return false;
+                        if (other != this && other.Occupies(p)) return false;
                 }
                 foreach (var box in street.Ground.Obstacles)
                 {
@@ -258,11 +305,12 @@ namespace PragueDrive
                 DistanceSquared = Vector2.DistanceSquared(car.Position, Position);
                 if (DistanceSquared > 135*135 && !Yielding) return;
                 Vector2 previous = Position;
+                float yaw = Facing;
                 if (Yielding || (DistanceSquared < 46*46 && car.Approaching(home)))
                     GiveWay(street, car, dt);
                 else
                 {
-                    Promenade(dt);
+                    Promenade(street, dt);
                     refuge = home;
                 }
                 // If the driver teleports or corners someone against a wall,
@@ -272,7 +320,10 @@ namespace PragueDrive
                 float travelled = Vector2.Distance(previous, Position);
                 float intent = Min(1, travelled / (dt*Max(1.06f, Pace)));
                 Walk += Math.Clamp(intent-Walk, -4.4f*dt, 4.4f*dt);
-                Beat += travelled / (1.37f*Size);
+                float turn = Facing - yaw;
+                float pivot = Math.Clamp(turn/(3*dt), -1, 1)*(1-Walk);
+                Pivot += Math.Clamp(pivot-Pivot, -6*dt, 6*dt);
+                Beat += travelled / (1.37f*Size) + Abs(turn)*(1-Walk)/PI;
                 Beat -= Floor(Beat);
             }
         }

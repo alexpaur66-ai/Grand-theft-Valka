@@ -189,7 +189,7 @@ namespace PragueDrive
                 pose.Solve(street, person);
                 patches.Add(pose, street, person);
                 var rig = rigs[n] ??= new Rig(root, cloth);
-                rig.Present(pose, wardrobe[2*person.Style + (person.DistanceSquared <= 16*16 ? 0 : 1)]);
+                rig.Present(pose, wardrobe[person.Batch]);
                 n++;
             }
             for (int i=n; i<used; i++) rigs[i].Hide();

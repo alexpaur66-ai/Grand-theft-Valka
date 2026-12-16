@@ -314,7 +314,7 @@ class Coach:
         for z in ((z0, .86) if self.van else (self.back+.377,z0,.83)):
             def seam(delta,v):
                 shift = (.085 if z < -.45 else -.024) * (1-v)
-                return self.flank(s, z+shift+delta, v, .008)
+                return self.flank(s,z+shift+delta,v,.008 if v>=.52 else .0015)
             self.skin(seam, (-.005,.005), self.q, [s,0,0], self.paint*.31, 'Trim')
         if self.van or self.suv:
             z = self.m.axle-self.arch-.024
@@ -460,7 +460,7 @@ class Coach:
         h = self.belt
         # Parcel shelf, headlining and dash. Closing the inside of the window
         # volume also keeps the asphalt out of steep over-the-roof views.
-        self.grid([[(s*self.wtop, self.top(z)-.017, z) for s in (-1,1)] for z in (self.back,self.front)],
+        self.grid([[(s*(self.wtop-.01), self.top(z)-.007, z) for s in (-1,1)] for z in (self.back,self.front)],
                   [0,1,0], self.rubber, 'Trim')
         self.skin(lambda t,u: np.array(lid(t,u)) - [0,.021,0],
                   (-1.,0.,1.), (0.,.25,.75,1.), [0,-1,0], self.black, 'Trim')

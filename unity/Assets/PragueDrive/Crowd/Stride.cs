@@ -45,7 +45,7 @@ namespace PragueDrive
         internal float Contact(int side) => 1 - Math.Clamp(feet[side].Lift*8, 0, .95f);
 
         const float Leg = .432f, Sole = .086f, Tau = 2*PI;
-        struct Shoe { internal float Height, Pitch, Forward, Hip, Lift; }
+        struct Shoe { internal float Height, Pitch, Forward, Hip, Lift, Yaw; }
         readonly Shoe[] feet = new Shoe[2];
 
         static float Smooth(float t)
@@ -56,7 +56,7 @@ namespace PragueDrive
 
         // The stance foot travels backwards at precisely the walking speed.
         // Change pivot from heel to toes before the push-off and swing phase.
-        void Foot(DistrictGround ground, int index, float beat, float weight, bool near)
+        void Foot(DistrictGround ground, int index, float beat, float weight, float shuffle, bool near)
         {
             ref Shoe foot = ref feet[index];
             int side = index*2-1;
@@ -66,7 +66,10 @@ namespace PragueDrive
                 - .169f*(1-Smooth(Min(phase, 1-phase)/.085f));
             float pivot = roll > 0 ? .166f : -.066f;
             foot.Pitch = roll * weight;
-            foot.Lift = .086f * Sin(PI*flight) * weight;
+            // Short alternating steps when turning around at a shop.
+            float step = Max(0, -Sin(Tau*phase));
+            foot.Yaw = .073f*side + shuffle*.48f*Cos(Tau*phase);
+            foot.Lift = .086f*Sin(PI*flight)*weight + .058f*step*Abs(shuffle);
             foot.Height = Sole + foot.Lift + weight*(Sole*(Cos(roll)-1) + pivot*Sin(roll));
             foot.Forward = (1-weight)*.069f*side + weight*
                 (1.37f*(.285f-phase+Smooth(flight)) + pivot*(1-Cos(roll)) + Sole*Sin(roll));
@@ -98,7 +101,7 @@ namespace PragueDrive
             float height = walk*(.912f-.023f*Cos(2*beat-.28f)) + (1-walk)*(.943f+air);
             for (int k=0; k<2; k++)
             {
-                Foot(street.Ground, k, person.Beat, walk, person.DistanceSquared < 48*48);
+                Foot(street.Ground, k, person.Beat, walk, person.Pivot, person.DistanceSquared < 48*48);
                 Shoe foot = feet[k];
                 float dz = foot.Forward-foot.Hip;
                 float reach = 2*Leg-.001f;
@@ -116,8 +119,11 @@ namespace PragueDrive
             float tilt = .031f*Sin(tick*2.7f)-.013f;
             if (speaker != 0)
             {
-                look = -.117f*speaker + .097f*Sin(.851f*tick);
-                tilt += .077f*Sin(4*tick)*(1-gesture);
+                // Face the partner at eye level even with unequal heights.
+                look = .117f*speaker + .066f*Sin(.851f*tick) - .07f*turn;
+                float separation = Vector2.Distance(person.Start, person.Partner.Start);
+                tilt += Atan2(1.60f*(person.Size-person.Partner.Size), separation);
+                tilt += .072f*Sin(4*tick)*(1-gesture);
             }
             else if (person.Role == 1) look += .39f*Sin(.926f*tick);
             var head = new Joint(spine, 0, .66f, .028f, tilt, look-.105f*swing, -.025f*Sin(1.84f*tick));
@@ -136,17 +142,18 @@ namespace PragueDrive
                 float bend = Acos(Min(1, Sqrt(dy*dy+dz*dz)/(2*Leg)));
                 Joints[i+3] = new Joint(.083f*s, height, foot.Hip, -Atan2(dz,dy)-bend);
                 Joints[i+4] = new Joint(Joints[i+3], 0, -Leg, 0, 2*bend);
-                Joints[i+5] = new Joint(.083f*s, foot.Height, foot.Forward, foot.Pitch, .073f*s);
+                Joints[i+5] = new Joint(.083f*s, foot.Height, foot.Forward, foot.Pitch, foot.Yaw);
 
                 bool carrying = person.Tote && s == -1;
                 bool emphasis = !carrying && (person.Tote ? speaker != 0 : speaker == s);
-                float pitch = emphasis ? -.19f-.21f*gesture : carrying ? .08f*s*swing : .357f*s*swing+.093f;
-                float elbow = emphasis ? -.88f-.812f*gesture-pitch : carrying ? -.093f : -.238f-.088f*s*swing;
+                float pose = emphasis ? gesture : 0;
+                float pitch = carrying ? .08f*s*swing : .357f*s*swing+.093f-.48f*pose;
+                float elbow = carrying ? -.093f : -.238f-.088f*s*swing-1.085f*pose;
                 Joints[i] = new Joint(spine, s*.19f, .444f, 0, pitch,
-                    emphasis ? s*.209f*gesture : 0, s*(carrying ? .222f : .118f));
+                    s*.22f*pose, s*(carrying ? .222f : .118f+.084f*pose));
                 Joints[i+1] = new Joint(Joints[i], 0, -.3f, 0, elbow, 0, -s*.13f);
-                Joints[i+2] = new Joint(Joints[i+1], 0, -.254f, 0, emphasis ? -.19f : 0, s*.105f);
-                float curl = carrying ? .89f : .212f+.085f*Sin(tick+s);
+                Joints[i+2] = new Joint(Joints[i+1], 0, -.254f, 0, -.15f*pose, s*(.105f-.67f*pose), -s*.096f*pose);
+                float curl = carrying ? .89f : .212f+.085f*Sin(tick+s)+.114f*pose;
                 Joints[18+k] = new Joint(Joints[i+2], 0, -.086f, 0, 0, 0, -s*curl);
                 if (carrying)
                     Joints[5] = new Joint(Joints[i+2], -.006f, -.086f, .008f, -.092f-.05f*s*swing, 0, .006f);

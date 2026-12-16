@@ -6,7 +6,7 @@ import { crc32, deflateSync } from 'node:zlib'
 import { Color, Vector2, Vector3 } from 'three'
 import { costume, equipment } from '../../../src/citizens/figure.js'
 import { styles, dress } from '../../../src/citizens/profiles.js'
-import { Tailor, grain, lips, skin, swatches } from '../../../src/citizens/tailor.js'
+import { Tailor, coat, grain, leather, lips, pores, skin, swatches, wool } from '../../../src/citizens/tailor.js'
 import { writePack } from '../shared/pack.mjs'
 
 const folder = new URL('../../Assets/PragueDrive/Resources/Crowd/', import.meta.url)
@@ -91,6 +91,33 @@ function satchel(level) {
   return g.finish()
 }
 
+// Two lighter overshirts have turned cuffs, exposed forearms and a small
+// leather wristwatch. The cuff is fixed to the forearm, leaving the elbow
+// blend on the upper sleeve to flex while a speaker gestures.
+function overshirt(level) {
+  const g=new Tailor(), high=level===3, n=high?14:7
+  for(const j of [7,13]) {
+    g.loft(j,skin,[
+      [-.265,.023,.031,0,.84],[-.241,.026,.034,.002,.94],
+      [-.208,.029,.035,.001,1.04],[-.149,.035,.042,.003],
+      [-.105,.041,.048,.002,.99],[-.063,.044,.05,0,.68],
+      [-.044,.042,.048,0,.43]
+    ],n,{tile:pores})
+    g.loft(j,coat,[
+      [-.086,.048,.054,.001,.61],[-.083,.059,.063,.002,1.32],
+      [-.069,.06,.065,.002,1.16],[-.066,.057,.062,.002,.81],
+      [-.063,.062,.066,.001,1.42],[-.038,.059,.065,0,1.08]
+    ],n,{tile:wool,shape:(v,a)=>{v[1]+=.004*Math.sin(3*a+.27)}})
+    if(high&&j===7) {
+      g.loft(j,leather,[[-.228,.03,.037,.003],[-.208,.031,.038,.002]],14)
+      g.oval(j,0xc49659,-.029,-.218,0,.006,.02,.02,14,9)
+      g.oval(j,0x293439,-.031,-.218,0,.006,.017,.017,14,9)
+      g.cord(j,0xe6d6a5,[[-.037,-.212,.007],[-.038,-.218,0],[-.037,-.229,-.005]],.0012,4)
+    }
+  }
+  return g.finish()
+}
+
 function fit(point,bone,style) {
   if(bone===6||bone===7||bone===12||bone===13) {
     const x=bone<12?-.19:.19
@@ -146,9 +173,10 @@ function resident(outfit,style,level) {
   const p=dress({...outfit,style})
   const positions=[], normals=[], colors=[], uvs=[], indices=[]
   const shade=new Color(), point=new Vector3(), edge=new Vector3(), area=new Vector3(), normal=new Vector3()
+  const body=costume(p,level), rolled=style===7||style===10
   const accessory=p.bag==='satchel'?satchel(level):equipment(p,level)
   const uv=new Vector2()
-  for(const g of [costume(p,level),accessory]) {
+  for(const g of [body,accessory,rolled&&overshirt(level)]) {
     if(!g)continue
     const base=positions.length/3, a=g.attributes
     for(let i=0;i<a.position.count;i++) {
@@ -156,6 +184,8 @@ function resident(outfit,style,level) {
       uv.fromBufferAttribute(a.uv,i)
       shade.fromBufferAttribute(a.color,i).multiply(p.colors[dye])
       point.fromBufferAttribute(a.position,i)
+      if(rolled&&g===body&&(bone===6||bone===12)&&point.y<.144)
+        point.y=.144+.27*(point.y-.144)
       fit(point,bone,style)
       if(bone===1&&level===3)portrait(point,shade,dye,uv,style)
       point.toArray(positions,positions.length)
@@ -172,6 +202,11 @@ function resident(outfit,style,level) {
       colors.push(byte(shade.r),byte(shade.g),byte(shade.b),byte(weight))
     }
     for(let i=0;i<g.index.count;i+=3) {
+      if(rolled&&g===body) {
+        // Drop the old closed cuff and its buttons.
+        const joint=g.attributes.cut.getX(g.index.getX(i))
+        if(joint===7||joint===13)continue
+      }
       const a=base+g.index.getX(i), b=base+g.index.getX(i+1), c=base+g.index.getX(i+2)
       point.fromArray(positions,3*a)
       area.fromArray(positions,3*b).sub(point).cross(edge.fromArray(positions,3*c).sub(point))

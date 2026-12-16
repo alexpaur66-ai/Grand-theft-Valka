@@ -10,18 +10,22 @@ Of 633 source footprints, 631 are in `Houses.bytes`. Two footprints and their up
 
 The source gives a height for 430 of the 631 houses. Some values may have been estimated from floor counts during tile production. The other 201 use estimates based on footprint area and use along the route. Ground varies across a footprint. The generator samples each perimeter every 2.5 m or closer, extends the walls down past the lowest sample and places the roof relative to the median. On 30 steep sites the base was raised enough for the roof to clear the uphill edge. This grading is an approximation.
 
-Shop types, colours, window layouts, roofs, driveways and gardens are illustrative unless independently recorded in the [façade survey](../Survey/facades.json). The original survey is empty. Generic shop signs imply no particular business at a real address. No photograph, private address, house number or proprietary shop logo is used. The lettering is rendered from the project's [Barlow Condensed](https://github.com/jpt/barlow) 700 font under the SIL Open Font License 1.1.
+Shop types, colours, window layouts, roofs, driveways and gardens are illustrative unless independently recorded in the [façade survey](../Survey/facades.json). The [survey notes](../Survey/NOTES.md) identify 25 of the 104 targets with a cited roof shape. No surveyed façade colour, bay count or storey count is asserted. Garage styling currently follows an area and height heuristic. Generic shop signs imply no particular business at a real address. No photograph, private address, house number or proprietary shop logo is used. The lettering is rendered from the project's [Barlow Condensed](https://github.com/jpt/barlow) 700 font under the SIL Open Font License 1.1.
 
 ## Runtime assets
 
 | Resource in `Assets/PragueDrive/Resources/Smichov` | Purpose |
 | --- | --- |
-| `Houses.bytes` | Static PD01 pack with 419,346 triangles across 117 geographical and material batches. The renderer reuses three materials. |
-| `FacadeBays.png` | 4096 × 4096 sRGB atlas of 96 window, glazed shop, sign, garage, doorway and office variants. Eight pixels of padding surround each bay. |
-| `FacadeLime.png` | 512 × 512 repeating wall render. Per-vertex colour adds plaster, trim and foundation tones. |
+| `Houses.bytes` | Static PD01 pack with 598,303 triangles across 117 geographical and material batches. The renderer reuses three materials. |
+| `FacadeBays.png` | 4096 × 4096 sRGB atlas of 128 window, glazed shop, sign, ornamental panel, garage, doorway and office variants. Eight pixels of padding surround each bay. |
+| `FacadeLime.png` | 1024 × 1024 repeating lime render with fine pores and rain streaks. Per-vertex colour adds plaster, trim and foundation tones. |
 | `RoofTile.jpg` | 1024 × 1024 repeating clay pantiles tinted per roof plane. |
 
-The initial bake has 417 pitched roofs, 23 dormers, 169 balconies, 521 planters, 239 shop bays, 200 garage or workshop doors and 29,638 window panels. Glazing silhouettes and some room details are painted into the atlas. Interiors are closed. The separate street bake supplies collision on the mapped wall lines. Sills, projecting signs, shutters and ornamental trim have no additional colliders.
+The updated bake has 408 pitched roofs, 23 dormers, 180 balconies, 531 planters, 239 shop bays, 200 garage or workshop doors and 29,803 window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
+
+The two Anděl art keys in `buildings.py` give the low stepped frontage and the salmon corner building individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
+
+The solid `FacadeBays` material uses alpha 38 for glazing and 255 for opaque frames, stock signs and masonry. Leave the alpha channel intact without transparency processing. The shader adds angle-dependent reflections to panes over an illustrated interior. Interiors are closed. The separate street bake supplies collision on the mapped wall lines. Sills, projecting signs, shutters and ornamental trim have no additional colliders.
 
 ## Rebuild
 
@@ -30,12 +34,15 @@ Run from the repository root with Python 3.12 in a virtual environment. The full
 ```sh
 npm ci
 python3 -m pip install numpy==2.3.5 shapely==2.2.0 Pillow==13.0.0 fonttools==4.61.1
-python3 unity/Tools/Smichov/survey.py
+python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/buildings.py
 python3 unity/Tools/Smichov/buildings.py --check
+python3 unity/Tools/Architecture/distance_art.py
 ```
 
 `--check` rebuilds in a temporary directory and compares each selected output byte for byte with the installed resources. Use the same platform and dependencies to reproduce encoded image bytes. For layout work, `--mesh-only` skips the texture and font tools and also works with `--check`. The generator checks footprint validity, roof area including holes, winding after float32 conversion and numeric mesh integrity.
+
+The final command repaints `Architecture/DistanceWalls.jpg` from the updated bay and plaster textures. Keep the bay atlas and house mesh together whenever the tile layout changes.
 
 The [survey validator](survey.py) returns optional fields by source ID. `wall` and `roof` tint the mesh, `height_m` overrides the supplied height, and `floors` controls the opening rows. A minimum of 2.35 m per storey limits impossible combinations. `roof_shape` selects flat, hip or gable where mapped upper sections allow it. `bays` applies to the principal street-facing wall if each bay fits at 1.35 m or wider. Confirm the result visually, especially on narrow or heavily segmented façades.
 

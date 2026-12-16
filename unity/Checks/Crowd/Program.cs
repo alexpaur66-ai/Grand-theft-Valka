@@ -56,6 +56,11 @@ internal static class Program
     static void Pavement()
     {
         int samples = 0;
+        var track = File.ReadLines(Root+"Track.csv").Skip(1).Where(line=>line.Length>0)
+            .Select(line=>line.Split(',')).Select(c=>new Vector2(
+                float.Parse(c[0], CultureInfo.InvariantCulture), float.Parse(c[1], CultureInfo.InvariantCulture))).ToArray();
+        Check(track.Length>1, "No tram alignment");
+        float tram = float.MaxValue;
         foreach (var actor in Street.Residents)
         {
             int n = Math.Max(1, (int)Ceiling(Vector2.Distance(actor.Start, actor.End)*5));
@@ -63,6 +68,8 @@ internal static class Program
             {
                 var pos = Vector2.Lerp(actor.Start, actor.End, (float)k/n);
                 Check(Ground.Sample(pos.X, pos.Y).Kind == DriveSurfaceKind.Sidewalk, "Off the pavement at "+pos);
+                foreach (var point in track)
+                    tram = Min(tram, Vector2.DistanceSquared(pos, point));
                 foreach (var box in Ground.Obstacles)
                 {
                     float x = pos.X-box.X, z = pos.Y-box.Z;
@@ -73,7 +80,8 @@ internal static class Program
                 samples++;
             }
         }
-        Console.WriteLine($"PASS  {Street.Residents.Length} residents, {samples} points clear of roads and obstacles");
+        Check(tram > 2.45f*2.45f, "Too close to tram envelope");
+        Console.WriteLine($"PASS  {Street.Residents.Length} residents, {samples} points clear of roads and obstacles, closest tram sample {Sqrt(tram):0.00} m");
     }
 
     static void Walk()
@@ -161,7 +169,7 @@ internal static class Program
         {
             Pose.Solve(Street, actor);
             shadow.Add(Pose, Street, actor);
-            int batch = 2*actor.Style + (actor.DistanceSquared <= 16*16 ? 0 : 1);
+            int batch = actor.Batch;
             var bones = Pose.Joints.Select((joint, i) =>
             {
                 var matrix = Matrix4x4.CreateTranslation(-Stride.Bind[i]) *

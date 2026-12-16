@@ -1,0 +1,40 @@
+# Parked cars in Smíchov
+
+The district has 58 stationary cars. Drive west from Anděl and turn onto Radlická to pass the estates, saloon and red hatch near the 300 m mark. Křížová has another pair on the opposite side near 1.46 km. On Pod Děvínem, look for the copper hatch on the grade around 2.54 km.
+
+| Body | Count | Details |
+| --- | ---: | --- |
+| Hatchback | 26 | Short wheelbase, steep rear glass, roof lip, some two-tone roofs |
+| Saloon | 11 | Longer bonnet and boot, raked rear glass, lower roof |
+| Estate | 10 | Longer load area, third side window, roof rails |
+| Crossover | 7 | Raised sills, flared arches, larger wheels |
+| Delivery van | 4 | High roof, solid cargo sides, fictional Prague bakery and flower shop lettering |
+
+These are original models. The parked cars do not move or respond to input. The fleet has no engine or door sounds. The parked vehicles, businesses and registration marks are illustrative. Street width, parking permission, the placement of each car and the smoothed slopes are estimates.
+
+## Rebuild and verify
+
+Use Python 3 with NumPy, Shapely and Pillow. The checked environment used NumPy 2.3.5, Shapely 2.2.0 and Pillow 13.0.0. Start from the checked-in street data and the existing fixture, foliage and distant-building collision files. From the repository root run
+
+```sh
+python3 unity/Tools/Fleet/build.py
+python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Fleet/check.py
+dotnet run --project unity/Checks/Packs -c Release
+dotnet run --project unity/Checks/Route -c Release
+dotnet run --project unity/Checks/Tram -c Release
+dotnet run --project unity/Checks/Crowd -c Release
+```
+
+Run `parking.py` on its own to print candidate decisions and each accepted location without rewriting resources. When changing placement, regenerate the street before checking pedestrian and tram routes. The .NET route check covers driving both directions with steering and keyboard controls. Render from eye level on a slope as well as from the chase camera to catch wheel, window and shadow problems.
+
+## Geometry and collision
+
+- `parking.py` finds the curb in the district asphalt polygons. It checks each oriented footprint against buildings, entrance paths, trees, furniture, track lines, pedestrian routes, intersections, other vehicles and the driving route. It samples the same triangulation as `street.py` for slope and wheel travel. The sidecar uses metres and degrees in rows of `[x, z, halfWidth, halfLength, yawDegrees]` with +Z north, clockwise positive.
+- `coach.py` lofts each body around its wheel arches, shapes the windscreen and side apertures, and places seats behind tinted glass. It fits each loaded tyre to the pavement and drapes the existing GT contact texture beneath the axle positions. `livery.py` draws the wheels, lenses, grilles, lettering and fleet numbers in one 2048² sRGB atlas. The signs and plates use the bundled [Barlow Condensed](../../Notices/barlow-OFL.txt) font.
+- Load `Fleet/Parked` at the world origin. The PD01 pack groups 298,402 vertices and 380,613 triangles into 14 route sections, each with paint, inserts, trim, glass and contact batches. Textures are `Fleet/Coachwork` and `Car/Contact`. There is no per-frame vehicle code for the parked cars.
+- `check.py` verifies the installed PG01 asphalt and collision rows, tests the exported body vertices against their boxes and measures all 232 tyre contacts against the triangles. Minimum separation from a collision box to the GT reference line is 1.25 m and to a mapped tram centreline is 2.35 m. Those distances are measured to lines, with the player and tram widths still to account for.
+
+## Map attribution
+
+The [street network](../Smichov/data/ROADS.md), [surroundings](../Smichov/data/SURROUNDINGS.md) and [derived parking coordinates](../Smichov/data/fleet-collisions.json) come from **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)** via [Protomaps](https://protomaps.com/), under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep the attribution and access to the data with public builds. See the [elevation notes](../Smichov/data/ELEVATION.md) for terrain sources and accuracy.
