@@ -207,7 +207,7 @@ namespace PragueDrive
             float left = 28, top = height - 211;
             Box(left, top, 215, 183, Ink, 6);
             DrawAtlas(game, new Rect(left + 5, top + 5, 205, 122), false);
-            TurnHint(game.Guide.Cue, left, top - 63);
+            TurnHint(game.Guide.Cue, game.InSeat ? left + 222 : left, game.InSeat ? height - 85 : top - 63);
             string street = game.Guide.Street;
             Text(left + 11, top + 126, 196, 32, street, street.Length > 17 ? 17 : 23, Cream, compact);
             Text(left + 11, top + 157, 202, 20, Attribution, 12, Steel);
@@ -260,7 +260,7 @@ namespace PragueDrive
                 lastSpeed = speed;
                 readout = speed.ToString(CultureInfo.InvariantCulture);
             }
-            Text(x + 11, y + 5, 92, 76, readout, 60, Cream, display, TextAnchor.MiddleRight);
+            Text(x + 11, y + 5, 92, 76, readout, 60, Cream, display, TextAnchor.MiddleCenter);
             Text(x + 111, y + 39, 43, 28, "KM/H", 16, Steel, compact);
             Box(x + 155, y + 22, 32, 43, Slate, 4);
             Text(x + 155, y + 20, 32, 44, Gears[Mathf.Max(0, car.Gear)], 27, Gold, compact, TextAnchor.MiddleCenter);

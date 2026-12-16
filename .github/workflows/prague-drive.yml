@@ -33,7 +33,16 @@ jobs:
         run: |
           for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio; do
             echo "::group::$suite"
-            dotnet run --configuration Release --project "unity/Checks/$suite"
+            log="$RUNNER_TEMP/Prague-$suite.log"
+            if ! dotnet run --configuration Release --project "unity/Checks/$suite" >"$log" 2>&1; then
+              cat "$log"
+              reason=$(grep -m1 -E 'Unhandled exception|^FAIL|: error ' "$log" || true)
+              reason=${reason//%/%25}
+              reason=${reason//$'\r'/%0D}
+              echo "::error title=$suite failed::${reason:0:460}"
+              exit 1
+            fi
+            cat "$log"
             echo "::endgroup::"
           done
 
