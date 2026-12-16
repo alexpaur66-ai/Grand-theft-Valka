@@ -13,12 +13,14 @@ namespace PragueDrive
     {
         internal readonly Resident[] Residents;
         internal readonly DistrictGround Ground;
+        internal readonly Vector2[] Track;
         internal float Clock { get; private set; }
         bool anyYielding;
 
-        internal StreetLife(string csv, DistrictGround ground)
+        internal StreetLife(string csv, DistrictGround ground, string tram)
         {
             Ground = ground;
+            Track = ReadTrack(tram);
             var rows = new List<Resident>();
             using var input = new StringReader(csv);
             if (input.ReadLine()?.TrimStart('\ufeff') != "style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase")
@@ -49,6 +51,25 @@ namespace PragueDrive
                     throw new InvalidDataException("A conversation needs two residents.");
                 person.Partner = Residents[partner];
             }
+        }
+
+        // The mapped track curves away from the asphalt edge at switches.
+        // Keep a wider margin there than a regular pavement test provides.
+        static Vector2[] ReadTrack(string csv)
+        {
+            var rails = new List<Vector2>();
+            using var input = new StringReader(csv);
+            input.ReadLine();
+            string line;
+            while ((line = input.ReadLine()) != null)
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                string[] row = line.Split(',');
+                rails.Add(new Vector2(float.Parse(row[0], CultureInfo.InvariantCulture),
+                    float.Parse(row[1], CultureInfo.InvariantCulture)));
+            }
+            if (rails.Count < 2) throw new InvalidDataException("Missing tram alignment.");
+            return rails.ToArray();
         }
 
         internal void Reset(DriveModel car)
@@ -219,13 +240,28 @@ namespace PragueDrive
             bool Clear(StreetLife street, Vector2 destination)
             {
                 Vector2 leg = destination - home;
-                int n = (int)Ceiling(leg.Length()/.21f);
+                float lengthSquared = leg.LengthSquared();
+                foreach (var rail in street.Track)
+                {
+                    Vector2 delta = rail-home;
+                    if (delta.LengthSquared() > 8*8) continue;
+                    float fraction = Math.Clamp(Vector2.Dot(delta,leg)/lengthSquared, 0, 1);
+                    if ((delta-leg*fraction).LengthSquared() < 2.51f*2.51f) return false;
+                }
+                int n = (int)Ceiling(leg.Length()/.19f);
                 for (int i = 1; i <= n; i++)
                 {
                     Vector2 p = home + leg * (i/(float)n);
-                    if (street.Ground.Sample(p.X, p.Y).Kind != DriveSurfaceKind.Sidewalk) return false;
+                    var ground = street.Ground;
+                    const float margin = .38f;
+                    if (ground.Sample(p.X, p.Y).Kind != DriveSurfaceKind.Sidewalk ||
+                        ground.Sample(p.X-margin, p.Y).Kind != DriveSurfaceKind.Sidewalk ||
+                        ground.Sample(p.X+margin, p.Y).Kind != DriveSurfaceKind.Sidewalk ||
+                        ground.Sample(p.X, p.Y-margin).Kind != DriveSurfaceKind.Sidewalk ||
+                        ground.Sample(p.X, p.Y+margin).Kind != DriveSurfaceKind.Sidewalk) return false;
                     foreach (var other in street.Residents)
-                        if (other != this && other.Occupies(p)) return false;
+                        if (other != this && Vector2.DistanceSquared(p,other.home) < 7*7 && other.Occupies(p))
+                            return false;
                 }
                 foreach (var box in street.Ground.Obstacles)
                 {
@@ -248,12 +284,12 @@ namespace PragueDrive
                 Vector2 away = car.Right * (offset >= 0 ? 1 : -1);
                 for (int side = 0; side < 2; side++)
                 {
-                    float travel = 2.22f + (side == 0 ? -Abs(offset) : Abs(offset));
+                    float travel = 1.93f + (side == 0 ? -Abs(offset) : Abs(offset));
                     Vector2 across = home + away * (side == 0 ? travel : -travel);
-                    for (int i = 0; i < 5; i++)
+                    for (int i = 0; i < 11; i++)
                     {
                         int along = i%2 == 0 ? i/2 : -(i+1)/2;
-                        Vector2 at = across + car.Forward * (.73f*along);
+                        Vector2 at = across + car.Forward * (.54f*along);
                         if (Clear(street, at)) return at;
                     }
                 }

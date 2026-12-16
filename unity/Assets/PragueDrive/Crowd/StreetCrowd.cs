@@ -81,10 +81,11 @@ namespace PragueDrive
             if (art == null) throw new ArgumentNullException(nameof(art));
             var routes = Resources.Load<TextAsset>("Crowd/Promenades");
             var residents = Resources.Load<TextAsset>("Crowd/Residents");
+            var track = Resources.Load<TextAsset>("Transit/Track");
             var atlas = Resources.Load<Texture2D>("Crowd/Cloth");
             var surface = Resources.Load<Shader>("Shaders/PragueSurface");
-            if (!routes || !residents || !atlas || !surface) throw new FileNotFoundException("Missing crowd resources.");
-            street = new StreetLife(routes.text, ground);
+            if (!routes || !residents || !track || !atlas || !surface) throw new FileNotFoundException("Missing crowd resources.");
+            street = new StreetLife(routes.text, ground, track.text);
             rigs = new Rig[street.Residents.Length];
             patches = new Footprints(rigs.Length);
             positions = new Vector3[patches.Points.Length];

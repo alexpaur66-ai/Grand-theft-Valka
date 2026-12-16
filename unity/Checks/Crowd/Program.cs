@@ -13,7 +13,8 @@ internal static class Program
     static readonly string Root = AppContext.BaseDirectory;
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Root+"Ground.bytes"));
     static readonly FreeDriveMap Map = new FreeDriveMap(File.ReadAllText(Root+"Route.csv"));
-    static readonly StreetLife Street = new StreetLife(File.ReadAllText(Root+"Promenades.csv"), Ground);
+    static readonly StreetLife Street = new StreetLife(File.ReadAllText(Root+"Promenades.csv"), Ground,
+        File.ReadAllText(Root+"Track.csv"));
     static readonly DriveModel Car = new DriveModel();
     static readonly Stride Pose = new Stride();
 
@@ -56,10 +57,6 @@ internal static class Program
     static void Pavement()
     {
         int samples = 0;
-        var track = File.ReadLines(Root+"Track.csv").Skip(1).Where(line=>line.Length>0)
-            .Select(line=>line.Split(',')).Select(c=>new Vector2(
-                float.Parse(c[0], CultureInfo.InvariantCulture), float.Parse(c[1], CultureInfo.InvariantCulture))).ToArray();
-        Check(track.Length>1, "No tram alignment");
         float tram = float.MaxValue;
         foreach (var actor in Street.Residents)
         {
@@ -68,7 +65,7 @@ internal static class Program
             {
                 var pos = Vector2.Lerp(actor.Start, actor.End, (float)k/n);
                 Check(Ground.Sample(pos.X, pos.Y).Kind == DriveSurfaceKind.Sidewalk, "Off the pavement at "+pos);
-                foreach (var point in track)
+                foreach (var point in Street.Track)
                     tram = Min(tram, Vector2.DistanceSquared(pos, point));
                 foreach (var box in Ground.Obstacles)
                 {
@@ -155,6 +152,54 @@ internal static class Program
         Console.WriteLine("PASS  eight pavement approaches, forward and reverse, then conversations resume");
     }
 
+    // Deliberately exercise narrow courts and corners, even from headings
+    // normally blocked by buildings. A model must never clip through the GT,
+    // move onto the tramway, or get stranded after the vehicle departs.
+    static void Approaches()
+    {
+        int attempts = 0, obscured = 0, samples = 0;
+        float nearest = float.MaxValue;
+        foreach (var subject in Street.Residents)
+        foreach (float degrees in new[] {0f, 33f, 109f, 210f, 331f})
+        {
+            Vector2 path = new Vector2(Sin(degrees*PI/180), Cos(degrees*PI/180));
+            Vector2 entry = subject.Start - 13*path;
+            Car.Reset(entry.X, entry.Y, degrees);
+            Street.Reset(Car);
+            Vector2 center = subject.Position;
+            bool hidden = false, yielded = false;
+            attempts++;
+            for (float distance=-17; distance<20; distance+=10f/24)
+            {
+                Vector2 pos = center + path*distance;
+                var car = new StreetLife.Vehicle(pos.X, pos.Y, degrees, 10);
+                Street.Step(car, 1f/24);
+                hidden |= !subject.Visible;
+                yielded |= subject.Yielding;
+                foreach (var person in Street.Residents)
+                {
+                    if (!person.Visible) continue;
+                    Check(!car.Overlap(person.Position, .43f), "GT overlap");
+                    if (!person.Yielding) continue;
+                    Vector2 p = person.Position;
+                    Check(Ground.Sample(p.X, p.Y).Kind == DriveSurfaceKind.Sidewalk, "Retreat left the footway");
+                    foreach (var rail in Street.Track) nearest = Min(nearest, Vector2.DistanceSquared(p, rail));
+                    foreach (var other in Street.Residents)
+                        if (other.Visible && other != person)
+                            Check(Vector2.DistanceSquared(p, other.Position) > .72f, "Overlapping retreat");
+                    samples++;
+                }
+            }
+            if (hidden) obscured++;
+            Check(yielded, "Missed GT approach");
+            for (int tick=0; tick<100; tick++)
+                Street.Step(new StreetLife.Vehicle(center.X+54, center.Y+54, 0, 0), .08f);
+            Check(!subject.Yielding && subject.Visible, "Could not rejoin pavement");
+        }
+        Check(nearest > 2.45f*2.45f, "Retreat inside tram envelope");
+        Console.WriteLine($"PASS  {attempts} approaches, {samples} yielding poses, nearest tram sample {Sqrt(nearest):0.00} m, {obscured} occlusion fallbacks");
+    }
+
     // Emit exact skinning matrices for the optional offline shader preview.
     // Each block holds the world-space basis vectors followed by translation.
     static float[] XYZ(Vector3 p) => new[] {p.X, p.Y, p.Z};
@@ -203,5 +248,6 @@ internal static class Program
         Pavement();
         Walk();
         Yield();
+        Approaches();
     }
 }

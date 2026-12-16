@@ -15,7 +15,7 @@ dotnet run --project unity/Checks/Packs -c Release
 dotnet run --project unity/Checks/Crowd -c Release
 ```
 
-The results live in `Assets/PragueDrive/Resources/Crowd` under the Unity project. Commit generated files alongside source edits. The tests sample the actual district ground and tram alignment. They also check joint transforms across all six starts and simulate a driver approaching a conversation from both directions.
+The results live in `Assets/PragueDrive/Resources/Crowd` under the Unity project. Commit generated files alongside source edits. The tests sample the actual district ground and tram alignment. They check joint transforms across all six starts and simulate a driver approaching a conversation from both directions. A second pass exercises five headings at each resident, including paths that would ordinarily be blocked by buildings.
 
 ## Asset conventions
 
