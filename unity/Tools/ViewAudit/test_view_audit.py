@@ -275,6 +275,15 @@ class Audit(unittest.TestCase):
             self.assertEqual(va.main([self.run.root]), 0)
             self.assertEqual(va.main([self.run.root, "--strict"]), 1)
 
+    def test_unexpected_name_is_not_echoed(self):
+        self.run.complete()
+        self.run.view("private-client-name", seed=9)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            va.main([self.run.root, "--json"])
+        self.assertNotIn("private-client-name", out.getvalue())
+        self.assertIn(("views", "name"), self.run.checks("warning"))
+
     def test_deterministic(self):
         self.run.complete()
         self.assertEqual(va.audit(self.run.root).findings, va.audit(self.run.root).findings)

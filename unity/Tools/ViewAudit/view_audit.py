@@ -281,7 +281,8 @@ def audit(directory):
     for name in names:
         m = PNG.match(name)
         if m and m.group(2) not in VIEWS:
-            report.warning(m.group(2), "name", "unexpected capture name; not audited")
+            # Never echo the unexpected suffix: it is untrusted and may be private.
+            report.warning("views", "name", "a capture with an unexpected view name; not audited")
         elif m:
             known.add(name)
 

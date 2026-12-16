@@ -20,7 +20,7 @@ Exit status is 0 without errors, 1 with errors (or warnings under `--strict`) an
 | error | A capture whose size differs from the report's `width` × `height`, or captures that do not share one size |
 | error | Two views with identical RGB pixels (alpha ignored, compared after decoding, so different encodings of the same image still match) |
 | warning | Two views whose 64 × 36 block-mean luminance differs by less than 1.5 on a 0–255 scale |
-| warning | A `prague-smoke-*.png` with an unexpected view name. It is not audited |
+| warning | A `prague-smoke-*.png` with an unexpected view name. It is not audited, and its name is not printed |
 
 The five names and the report fields come from [PragueSmokeRun.cs](../../Assets/PragueDrive/Runtime/PragueSmokeRun.cs) and [Smoke.ps1](../../../scripts/windows/Smoke.ps1). `andel` and `opening` both show Anděl in afternoon light, so the near-identical rule is only a warning.
 
