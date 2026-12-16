@@ -172,6 +172,8 @@ Press **F3** for an active [street shower](Tools/Shower/README.md). In sunlight 
 
 Each row uses the same pose in the external Vulkan renderer. Blue hour uses window masks and the eight nearest street lights. These local lights cast no shadows, so some illumination can reach behind walls. All presets use the same reflection captures adjusted for the light.
 
+[See the GT and tram headlamps at Anděl](../docs/unity/Smichov-lamps.png) or [watch their reflections move](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-lamps.mp4). The stills show the earlier lighting on the left and updated paving on the right. The silent two-second clip shows the earlier pass above the new one. Both use matched offscreen Vulkan renders. The light follows each vehicle's pitch and direction. The wet street catches a narrow highlight from each lamp. Try **L** in **After rain** or **Blue hour**. The headlamps share the shadow limitation above.
+
 ## What the pictures show
 
 The left column shows the earlier art. The right column uses the updated street, vehicle finishes, residents, tram, foliage, façades and lighting. The views are Anděl from the front, Anděl from chase, Na Konvářce and Pod Děvínem.
