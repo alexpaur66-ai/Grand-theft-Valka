@@ -93,6 +93,7 @@ class Part:
     y1: float
     d0: float
     d1: float
+    back: bool = False  # back face drawn: the part stands free of the wall
 
 
 @dataclass
@@ -215,7 +216,8 @@ class Builder:
     def put(self, kind, group, wall, u0, u1, y0, y1, d0, d1, color, **kw):
         face = self.face if wall == 'body' else self.attic
         block(self.mesh, face, u0, u1, y0, y1, d0, d1, color, **kw)
-        self.parts.append(Part(kind, group, wall, *(round(float(v), 4) for v in (u0, u1, y0, y1, d0, d1))))
+        self.parts.append(Part(kind, group, wall, *(round(float(v), 4) for v in (u0, u1, y0, y1, d0, d1)),
+                               back=bool(kw.get('back', False))))
 
     def posts(self, a, b):
         """Evenly spaced post centres from a to b, both ends included."""
@@ -229,16 +231,16 @@ class Builder:
         half = POST/2
         along = self.posts(u0+half, u1-half)
         for u in along:
-            self.put('post', group, wall, u-half, u+half, floor, top-h, front-POST, front, STEEL)
-        self.put('handrail', group, wall, u0, u1, top-h, top, front-w, front, STEEL)
+            self.put('post', group, wall, u-half, u+half, floor, top-h, front-POST, front, STEEL, back=True)
+        self.put('handrail', group, wall, u0, u1, top-h, top, front-w, front, STEEL, back=True)
         if not panels:
             # An open rail: one mid rail instead of infill sheets.
             mid = floor + (RAIL-h)/2
             self.put('handrail', group, wall, u0+POST, u1-POST, mid-.02, mid+.02,
-                     front-POST+.01, front-.01, STEEL)
+                     front-POST+.01, front-.01, STEEL, back=True)
         for a, b in zip(along, along[1:]) if panels else ():
             self.put('panel', group, wall, a+half, b-half, floor+PANEL_GAP, top-h-.05,
-                     front-POST, front-PANEL_INSET, INFILL_COLOR)
+                     front-POST, front-PANEL_INSET, INFILL_COLOR, back=True)
         if not returns:
             return
         for u, sign in ((u0, 1), (u1, -1)):
@@ -246,11 +248,11 @@ class Builder:
             # Side rail back to the wall, one intermediate post, a wall plate.
             back = WALL+CAP[2]
             mid = (back+front-POST)/2
-            self.put('post', group, wall, a, b, floor, top-h, mid-half, mid+half, STEEL)
-            self.put('handrail', group, wall, a, b, top-h, top, back, front-w, STEEL)
+            self.put('post', group, wall, a, b, floor, top-h, mid-half, mid+half, STEEL, back=True)
+            self.put('handrail', group, wall, a, b, top-h, top, back, front-w, STEEL, back=True)
             for d0, d1 in ((back, mid-half), (mid+half, front-POST)):
                 self.put('panel', group, wall, a+.01, b-.01, floor+PANEL_GAP, top-h-.05,
-                         d0, d1, INFILL_COLOR)
+                         d0, d1, INFILL_COLOR, back=True)
             c = (a+b)/2
             self.put('cap', group, wall, c-CAP[0]/2, c+CAP[0]/2, top-CAP[1], top, WALL, back, STEEL)
 
@@ -266,7 +268,7 @@ class Builder:
         for u in (.3, L-.3-POST):
             # End caps close the open ends of the handrail on the coping.
             self.put('cap', 'terrace', 'body', u-.01, u+POST+.01, COPING_TOP+RAIL-HANDRAIL[0]-.01,
-                     COPING_TOP+RAIL+.01, front-HANDRAIL[1]-.01, front+.01, STEEL)
+                     COPING_TOP+RAIL+.01, front-HANDRAIL[1]-.01, front+.01, STEEL, back=True)
 
     def roof_edge(self, top):
         """Thin projecting slab over the attic, flush with its roof (F5, F6)."""
