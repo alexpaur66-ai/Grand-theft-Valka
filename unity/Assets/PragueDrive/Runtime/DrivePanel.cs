@@ -36,6 +36,7 @@ namespace PragueDrive
             "G    L", "Horn or headlamps",
             "X    R", "Return to the road or restart at Anděl",
             "F", "Get out when stopped",
+            "U", "Photo mode",
             "T    N", "Valka Radio on or off, next track",
             "J", "Toggle turn hints",
             "P    M    ESC", "Open or close the map"
@@ -48,6 +49,7 @@ namespace PragueDrive
             "ARROWS", "Walk and turn",
             "SHIFT", "Hold to run",
             "F", "Get in at either door",
+            "U", "Photo mode",
             "X    R", "Recover the GT or restart at Anděl",
             "1  –  6", "Drive from a different start",
             "TAB    V", "Hide instruments or mute",
@@ -57,6 +59,8 @@ namespace PragueDrive
 
         static readonly string[] ExtraKeys = {
             "1  –  6", "Drive from a different start",
+            "U", "Compose a photo and freeze time",
+            "SPACE", "Save a photo in a desktop build",
             "K    Y", "Cinematic lens or cycle weather",
             "TAB    V", "Hide instruments or mute",
             "T", "Switch the radio on or off in the GT",

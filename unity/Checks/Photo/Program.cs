@@ -518,6 +518,7 @@ internal static class Program
     {
         try
         {
+            Album.Check();
             ClearGround();
             Limits();
             NearWall();
