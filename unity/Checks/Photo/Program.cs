@@ -454,7 +454,7 @@ internal static class Program
         Check(district.Count == w.Ground.Obstacles.Length, "Obstacle count");
         w.Moving = new Box?[1];
         w.MovingObstacles = new DriveObstacle[1];
-        w.Sight = new SightLine(w.Ground.Obstacles, w.MovingObstacles);
+        w.Sight = new SightLine(w.Ground.Obstacles, w.MovingObstacles, File.ReadAllText(Root + "Overhangs.csv"));
         w.Camera = new PhotoCamera(w.Ground, w.Sight);
         var car = new DriveModel();
         car.SetEnvironment(w.Ground.Sample);
@@ -500,6 +500,51 @@ internal static class Program
                           $"past a passing car; {constrainedViews - constrained} held off walls, vehicles or slopes");
     }
 
+    static void Overhangs()
+    {
+        const string header = "x,z,halfWidth,halfLength,yaw,ceiling\n";
+        foreach (string invalid in new[] { "", header, header + "0,0,1,1,0",
+            header + "foo,0,1,1,0,3", header + "0,0,1,0,0,3", header + "0,0,1,1,0,NaN" })
+        {
+            try { new SightLine(Array.Empty<DriveObstacle>(), overhangs: invalid); }
+            catch (InvalidDataException) { continue; }
+            throw new Exception("Invalid canopy data accepted");
+        }
+        var ground = new DistrictGround(File.ReadAllBytes(Root + "Ground.bytes"));
+        var sight = new SightLine(ground.Obstacles, null, File.ReadAllText(Root + "Overhangs.csv"));
+        var camera = new PhotoCamera(ground, sight);
+        // Park against the bakery, facing away, and raise the lens toward the awning.
+        const float x = -6.082f, z = -14.934f;
+        float y = ground.Sample(x, z).Height;
+        camera.Begin(x, y, z, -9.568f);
+        var view = camera.Step(new PhotoControls { MouseY = -325 });
+        Check(view.Constrained && !view.Enclosed && view.Y > y+1.9f && view.Y < 2.5f,
+              "Photo lens inside GT or bakery awning");
+        float chase = sight.CameraY(x, y+.9f, z, x+.32f, 5.87f, z-1.88f);
+        Check(chase > y+1.9f && chase < 2.5f, "High chase intersects bakery");
+        // Both endpoints outside, only the segment passes under the roof.
+        var span = new SightLine(Array.Empty<DriveObstacle>(), null,
+            "x,z,halfWidth,halfLength,yaw,ceiling\n0,0,1,1,0,3");
+        float through = span.CameraY(-3, 1, 0, 3, 7, 0);
+        Check(through > 3 && through < 4 && span.CameraY(-3,1,2,3,7,2) == 7,
+              "Incorrect camera clearance across canopy");
+        Check(span.CameraY(0,1,0,3,7,0) < 6 && span.CameraY(0,1,0,0,7,0) < 3,
+              "Incorrect camera clearance from under canopy");
+        var spin = new PhotoControls { DeltaTime = 1/60f, MouseX = 5 };
+        camera.Begin(-6, ground.Sample(-6, -14).Height, -14, -9.568f);
+        float previous = camera.Step(new PhotoControls { MouseY = -325 }).Y;
+        for (int i = 0; i < 360; ++i)
+        {
+            float yNow = camera.Step(spin).Y;
+            Check(Abs(yNow-previous) < .11f, "Photo jumps at the edge of a canopy");
+            previous = yNow;
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 3600; ++i) camera.Step(spin);
+        Check(GC.GetAllocatedBytesForCurrentThread() == before, "Canopy orbit allocated memory");
+        Console.WriteLine("PASS  Anděl high chase and photo orbit clear the bakery awning");
+    }
+
     static void Allocations()
     {
         var w = Synthetic("alloc", (x, z) => .1f * x, new[] { new Box(0, -4, 12, .15f, 0) }, 1);
@@ -528,6 +573,7 @@ internal static class Program
             Slopes();
             Edge();
             SixStarts();
+            Overhangs();
             Allocations();
             Console.WriteLine($"PASS  photo camera: {views} validated views, {frames} swept frames, " +
                               $"{constrainedViews} constrained, {raisedViews} raised above the car");

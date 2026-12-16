@@ -149,7 +149,12 @@ namespace PragueDrive
             {
                 // The car sits inside a mapped solid. Hold the last valid lens
                 // rather than search for a spot on the far side of a wall.
-                if (!held) { lastX = tx; lastY = ty + MinRadius; lastZ = tz; held = true; }
+                if (!held)
+                {
+                    lastX = tx; lastZ = tz;
+                    lastY = sight.CameraY(tx, ty, tz, tx, ty + MinRadius, tz);
+                    held = true;
+                }
                 x = lastX; y = lastY; z = lastZ;
                 return Compose(x, y, z, tx, ty, tz, true, true);
             }
@@ -174,9 +179,12 @@ namespace PragueDrive
             rise = Min(rise, MaxRise);
             x = tx + dirX * h;
             z = tz + dirZ * h;
-            y = ty + rise;
+            // The requested minimum radius yields to a low canopy. The
+            // cap still leaves the lens above the GT when parked close in.
+            y = sight.CameraY(tx, ty, tz, x, ty + rise, z);
+            bool lowered = y < ty + rise;
             lastX = x; lastY = y; lastZ = z; held = true;
-            bool constrained = Abs(h - wantReach) > .01f || Abs(rise - wantRise) > .01f;
+            bool constrained = lowered || Abs(h - wantReach) > .01f || Abs(rise - wantRise) > .01f;
             return Compose(x, y, z, tx, ty, tz, constrained, false);
         }
 

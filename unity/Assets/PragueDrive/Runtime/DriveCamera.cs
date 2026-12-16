@@ -18,11 +18,11 @@ namespace PragueDrive
         public bool InteriorSound => !lastRear && (Hood || Seat);
         public string Name => view == 0 ? "Chase" : view == 1 ? "High chase" : Hood ? "Bonnet" : "Driver's seat";
 
-        public DriveCamera(Camera camera, DistrictGround ground, DriveObstacle[] moving = null)
+        public DriveCamera(Camera camera, DistrictGround ground, SightLine sight)
         {
             this.camera = camera;
             this.ground = ground;
-            walls = new SightLine(ground.Obstacles, moving);
+            walls = sight;
         }
 
         static Vector3 Direction(float degrees) =>
@@ -129,6 +129,7 @@ namespace PragueDrive
                                    ground.Sample(position.x, position.z).Height + 1.15f);
             // Rise over the roof if there is less than a car length of sight.
             position.y = Mathf.Max(position.y, p.y + tight * 3.5f);
+            position.y = walls.CameraY(p.x, p.y + .9f, p.z, position.x, position.y, position.z);
             float look = (high ? 4.8f : 4.2f) + speed * 1.6f;
             Vector3 target = p + forward * look;
             target.y = height + .9f - grade * look;

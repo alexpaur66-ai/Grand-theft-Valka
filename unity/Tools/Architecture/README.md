@@ -31,7 +31,13 @@ a lobby, a service shutter, a clad pier or the E6 passage. The glazing sits
 Bay order comes from the footprint, OSM tenant points and Commons
 photographs. Widths, heights, recesses and column spacing are estimates.
 Signs show a category word only, never a brand. OBCHOD and PRODEJNA mark
-bays with an unknown tenant. Collision still follows the mapped footprint.
+bays with an unknown tenant. The bakery and Nádražní arcades
+use recessed walls and column bases for contact. The shops and E6 stay
+closed. Rebuild [street.py](../Smichov/street.py) after changing the
+recesses or columns. It writes the contact rows to Ground.bytes and
+camera limits to Overhangs.csv. Check the Walking and Photo projects.
+In a tight space under an awning, the camera can move closer than the
+requested 3.2 m minimum orbit radius to stay below the fabric.
 
 The shop sheet keeps the shader's layout: back walls above V 0.367 glow
 at blue hour, the lettering, title and plaques below it glow less. Room

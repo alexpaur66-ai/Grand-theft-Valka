@@ -122,8 +122,8 @@ art and record it as fictional.
 
 ## Limits
 
-- The Nádražní colonnade and the corner recess are visual. Collision still
-  follows the mapped footprint, so a walker stops at the column line.
+- Collision follows the recessed fronts on edges 21 and 25–32, including
+  the columns. The shops and E6 metro passage remain exterior scenery.
 - No door position is mapped in OSM along these edges. Door positions are
   chosen to sit near the tenant points and away from columns.
 - The shop sequence south of E6 (edge 16) and on Stroupežnického has no

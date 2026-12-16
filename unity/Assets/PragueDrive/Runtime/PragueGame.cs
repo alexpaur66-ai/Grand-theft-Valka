@@ -256,8 +256,9 @@ namespace PragueDrive
                             vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text);
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
                             Car.SetMovingObstacles(vehicles.Boxes);
-                            rig = new DriveCamera(lens, ground, vehicles.Boxes);
-                            photo = new PhotoMode(this, lens, ground, vehicles.Boxes);
+                            var sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text);
+                            rig = new DriveCamera(lens, ground, sight);
+                            photo = new PhotoMode(this, lens, ground, sight);
                             Status = "Opening the tram stop";
                             break;
                         case 9:

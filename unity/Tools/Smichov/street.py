@@ -9,6 +9,7 @@ from shapely import LineString
 from geometry import DATA, RES, elevation, samples, write_pack
 from surfaces import make_layers, OUTER, CURB, layer, STEP
 from markings import add_markings
+from andel_contacts import arcade_outline
 
 # The codes correspond to DriveSurfaceKind.
 PAVING = {
@@ -128,13 +129,17 @@ def kerbs(meshes, road):
                      indices=q, doubleSided=True,smoothness=.23))
 
 
-def obstacles():
+def obstacles(ceilings=None):
+    if ceilings is None:
+        ceilings = []
     result = []
     # Thin wall rectangles follow the actual outer edges and courtyards. A car
     # can reach its neighbouring pavement without crossing into a building.
     for building in layer('buildings'):
         for ring in [building['outline'],*building['holes']]:
             points = np.reshape(ring,(-1,2))
+            if building['id'] == '35184402725535' and ring is building['outline']:
+                points = arcade_outline(DATA.parents[1] / 'Architecture', points, result, ceilings)
             for a,b in zip(points,np.roll(points, -1, axis=0)):
                 delta = b-a
                 length = np.linalg.norm(delta)
@@ -149,7 +154,12 @@ def obstacles():
 
 
 def write_ground(parts):
-    walls = obstacles()
+    ceilings = []
+    walls = obstacles(ceilings)
+    if not ceilings or not np.all(np.isfinite(ceilings)):
+        raise ValueError('Missing or invalid overhang geometry')
+    np.savetxt(RES/'Overhangs.csv', ceilings, delimiter=',', fmt='%.6f',
+               header='x,z,halfWidth,halfLength,yaw,ceiling', comments='')
     if not np.all(np.isfinite(walls)) or np.any(walls[:,2:4]<=0):
         raise ValueError('Invalid collision geometry')
     # One header, then groups of exact float32 XYZ triangles, then the

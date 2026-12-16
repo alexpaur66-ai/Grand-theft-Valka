@@ -94,6 +94,8 @@ The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device 
 
 ## A walk around Anděl
 
+Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the way behind the row of columns toward metro entrance E6. The glass, columns and station entrance stop you. Switch to photo mode from the GT near the bakery and raise the view. The camera ducks below the awning as you turn.
+
 Start at Anděl, stop and step out with **F**. On the south pavement, look for the hanging Foto sign. Walk along the glass to see the cameras behind its reflections. Across the tram street there’s a print of a red tram in the gallery window and a cake shop next door. Try **Y** at blue hour. Outside the centre, look for a light breeze in shrubs, treetops and long grass.
 
 ![Before on the left and after on the right. The photo shop, gallery and pastry shop at pavement level](../docs/unity/Andel-shopfronts.jpg)

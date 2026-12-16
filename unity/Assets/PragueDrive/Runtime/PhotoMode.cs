@@ -27,12 +27,12 @@ namespace PragueDrive
         string notice;
         float noticeUntil;
 
-        public PhotoMode(MonoBehaviour host, Camera lens, DistrictGround ground, DriveObstacle[] moving)
+        public PhotoMode(MonoBehaviour host, Camera lens, DistrictGround ground, SightLine sight)
         {
             this.host = host;
             this.lens = lens;
             this.ground = ground;
-            orbit = new PhotoCamera(ground, new SightLine(ground.Obstacles, moving));
+            orbit = new PhotoCamera(ground, sight);
         }
 
         public void Begin(DriveModel car, bool onFoot)
