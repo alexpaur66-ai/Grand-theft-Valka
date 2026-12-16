@@ -7,6 +7,17 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
+    <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
+    <Compile Include="../../Assets/PragueDrive/DistrictMap/DistrictDirectory.cs" />
+    <Compile Include="../../Assets/PragueDrive/InputProfile/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Navigation/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Runtime/WindowsXboxInput.cs" />
+    <Compile Include="../../Assets/PragueDrive/StreetNames/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/StreetSearch/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Wayfinding/*.cs" />
+    <None Include="../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Names/*.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetVehicles.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
