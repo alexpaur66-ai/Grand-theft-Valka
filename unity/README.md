@@ -214,13 +214,13 @@ The route, mapped content and derived databases are © [OpenStreetMap contributo
 | Landmarks, skyline and neighbourhood | [Architecture](Tools/Architecture/README.md), [houses](Tools/Smichov/Houses.md) |
 | Residents, tram and parked cars | [Crowd](Tools/Crowd/README.md), [tram](Tools/Tram/README.md), [fleet](Tools/Fleet/README.md) |
 | Moving cars | [Lanes and encounters](Tools/Traffic/README.md), [models and lights](Tools/MotorPool/README.md) |
-| Walking, traffic and parking | [Walk model](Assets/PragueDrive/Walking), [pedestrian tests](Checks/FootTraffic/Program.cs) |
+| Walking, traffic and parking | [Walk model](Assets/PragueDrive/Walking), [pedestrian tests](Checks/FootTraffic/Program.cs), [keyboard parking trials](Checks/Parking/README.md) |
 | Valka Radio | [Track sources and audio checks](Tools/Radio/README.md), [playback checks](Checks/CarRadio/Program.cs) |
 | Route evidence | [Mapped approaches](Tools/RouteAudit/RESULTS.md), [building tags](Tools/Survey/Evidence/README.md), [terrain sources](Tools/TerrainSources/README.md) |
 | Latest map comparisons | [Four junctions](Tools/JunctionEvidence/README.md), [tram stops and track hardware](Tools/OverheadEvidence/README.md). These compare December OpenStreetMap records to the earlier source data. The game still follows the earlier streets. |
 | Street search and arrival | [All directory entries from six starts](Checks/DestinationReach/REPORT.md) |
 | Sound transitions | [Engine, camera, walking and mute checks](Checks/MixTransitions/REPORT.md) |
-| Hillside reference priorities | [Roof evidence](Tools/RoofCoverage/README.md), [offline shape comparison](Tools/HillModel/README.md) |
+| Hillside reference priorities | [Roof evidence](Tools/RoofCoverage/README.md), [street-level reference cameras](Tools/Survey/Views/README.md), [offline shape comparison](Tools/HillModel/README.md) |
 | Shader inputs and reflections | [Material guide](Tools/Editor/Reflections.md) |
 
 Run these checks from the repository root with Python 3.12 and .NET 8. Each C# check is a self-contained console program. The automated checks exercise the data and simulation. Run the checklist above to cover Unity itself.
@@ -235,12 +235,13 @@ python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
 python3 unity/Tools/StreetNames/build.py --check
 python3 -B -m unittest discover -s unity/Tools/StreetNames -p 'test_*.py'
-for path in RouteAudit TerrainSources Survey/Evidence Architecture/References JunctionEvidence OverheadEvidence RoofCoverage; do
+for path in RouteAudit TerrainSources Survey/Evidence Architecture/References JunctionEvidence OverheadEvidence RoofCoverage Survey/Views ViewAudit; do
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
+python3 -IB unity/Tools/Survey/Views/views.py --check
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do

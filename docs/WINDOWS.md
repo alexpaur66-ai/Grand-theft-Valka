@@ -50,6 +50,8 @@ To judge the lighting and materials on your own GPU, run the same check with `-C
 
 After the timed drive, the player hides the HUD and saves three more full-window PNGs in the same local folder. The first shows the driver's seat in rain at Anděl (`rain-seat.png`), the second looks over the GT at Pod Děvínem at blue hour (`hill-dusk.png`) and the last returns to Anděl in afternoon light (`andel.png`). All filenames start with the same run ID. The helper checks all five captures and returns their paths. To compare builds, use the same window size and graphics settings. The check can catch missing or blank frames. Judge texture quality, rain, visibility and reflections by looking at the images.
 
+If Python 3 is available, run the [local view audit](../unity/Tools/ViewAudit/README.md) on the folder for this run. It checks the five PNGs against the run ID and window size, and reports duplicate or damaged frames without uploading the images.
+
 Before handing over the PC, relaunch without Smoke. Try **Z** while stopped and adjust **F2**. After a normal exit, open **Play** again and check whether the paint and mix return. The drive still begins at Anděl. Restore the player's original choices after testing.
 
 Use the [report reader](../unity/Tools/PlayerReport/README.md) to summarize the result locally. Share only a sanitized summary. Keep sign-in details, local paths, raw logs, screenshots, private media and license files out of the public repository.
