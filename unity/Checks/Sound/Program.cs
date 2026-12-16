@@ -461,6 +461,8 @@ static partial class Program
     public static void Main(string[] args)
     {
         Handoff();
+        RelayChecks();
+        if (args.Length == 2 && args[0] == "--relay-wav") Save(args[1], RelayDemo());
         Mixer();
         RainChecks();
         if (args.Length == 2 && args[0] == "--rain-wav") Save(args[1], RainDemo());

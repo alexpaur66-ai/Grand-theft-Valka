@@ -18,6 +18,7 @@ namespace PragueDrive
         public readonly float[] StoneL = new float[Street], StoneR = new float[Street];
         public readonly float[] TileL = new float[Street], TileR = new float[Street];
         public readonly float[] Starter, Shift, Overrun, Curb, Impact, Bird, Bell, Rail;
+        public readonly float[] RelayOn, RelayOff;
 
         public DriveWaves()
         {
@@ -109,7 +110,18 @@ namespace PragueDrive
                 + .47 * Ring(t, 913, 143) + .34 * Ring(t, 2153, 184)
                 + .29 * Ring(t, 3271, 287) + .28 * Ring(t - .0041, 321, 128)
                 + .43 * random.Next() * Math.Exp(-393 * t));
+
+            // The flasher closes against a metal contact, bounces once,
+            // then springs back to a duller stop in the same dash housing.
+            RelayOn = Record(.046, t => Contact(t) + .38 * Contact(t - .0023)
+                + .33 * Ring(t - .0011, 621, 166) + .26 * random.Next() * Math.Exp(-620 * t));
+            RelayOff = Record(.046, t => .52 * Contact(t * .79)
+                + .56 * Ring(t - .0008, 621, 192) + .31 * Ring(t - .0044, 937, 255)
+                + .17 * random.Next() * Math.Exp(-513 * t));
         }
+
+        static double Contact(double t) => .48 * Ring(t, 1373, 286)
+            + .57 * Ring(t, 2657, 443) + .29 * Ring(t, 4259, 690);
 
         static double Strike(double t) => t <= 0 ? 0 :
             (.44 * Ring(t, 888, 3.2) + .23 * Ring(t, 892.2, 4.6)

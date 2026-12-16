@@ -12,7 +12,7 @@ static class Program
     static int Main()
     {
         Action[] tests = {
-            StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates, Manoeuvring,
+            StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates, Manoeuvring, SignalReturn,
             PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, BrakeGrip, WetGrip, GradeAndGrip,
             RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides
         };
@@ -250,6 +250,58 @@ static class Program
                 Check(car.X + lead >= .25f && bump > .23f, "Missing climb or curb sound");
                 Near(car.WheelHeight(wheel), step + r);
             }
+        }
+    }
+
+    static void SignalReturn()
+    {
+        foreach (int hz in new[] { 10, 30, 60, 120, 240 })
+        foreach (int side in new[] { -1, 1 })
+        {
+            float dt = 1f / hz;
+            var car = new DriveModel();
+            car.Reset(0, 0, side * 158); // Turn across the ±180° heading seam.
+            var lights = new TurnSignals();
+            void Move(float gas, float steering, int command = 0, float reverse = 0)
+            {
+                car.Step(dt, gas, reverse, steering, false);
+                lights.Update(car, dt, command == -1, command == 1, command == 2);
+            }
+            Move(0, side, side);
+            Check(lights.Left == (side < 0) && lights.Right == (side > 0), "First blink");
+            for (int i = 0; i < hz / 2; i++) Move(0, side);
+            Check(lights.Active && !lights.Left && !lights.Right, "Dark half of flash");
+            for (int i = 0; i < hz; ++i) Move(.65f, 0);
+            Check(lights.Active, "Parking steer cancelled a turn");
+            for (int i = 0; i < hz / 2; ++i) Move(.5f, .15f * side);
+            for (int i = 0; i < hz / 2; ++i) Move(.5f, 0);
+            Check(lights.Active, "Minor bend cancelled a turn");
+
+            float Turned() => IEEERemainder(side * car.Yaw - 158f, 360f);
+            for (int i = 0; i < hz * 4 && Turned() < 80; ++i) Move(.4f, side);
+            Check(Turned() >= 80, "Turn did not cross the heading seam");
+            Check(lights.Active, "Cancelled before steering unwound");
+            for (int i = 0; i < hz; ++i) Move(.3f, 0);
+            Check(!lights.Active, $"Indicator stayed on after turn at {hz} Hz");
+            Move(0, 0, -side);
+            Move(0, 0, -side);
+            Check(!lights.Active, "Manual cancellation");
+            Move(0, 0, 2);
+            for (int i = 0; i < hz * 3; i++)
+            {
+                Move(.32f, i < hz ? side : 0);
+                Check(lights.Active && lights.Left == lights.Right, "Hazards changed during a turn");
+            }
+            Move(0, 0, 2);
+            Check(!lights.Active, "Hazards did not switch off");
+            car.Reset();
+            Move(0, 0, side);
+            for (int i = 0; i < hz * 4; i++) Move(0, i < hz * 2 ? -side : 0, 0, .8f);
+            Check(car.Reversing && lights.Active, "Backing out cancelled the signal");
+            Move(0, 0, -side);
+            Check(lights.Left == (side > 0) && lights.Right == (side < 0), "Direction change");
+            lights = default;
+            Check(!lights.Active && !lights.Left && !lights.Right, "Vehicle reset");
         }
     }
 

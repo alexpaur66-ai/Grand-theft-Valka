@@ -25,7 +25,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | I | Toggle the live centre mirror in the driver’s seat |
 | O | Show or hide driving gloves in the driver’s seat |
 | Drag with the left mouse button, scroll | Look around from the seat or orbit and zoom in chase views |
-| Q, E, H | Left or right indicator, hazards |
+| Q, E, H | Signal left or right, or switch on hazards. Tap again to cancel. After a full turn, straightening the wheel cancels the indicator. |
 | G, L | Horn, headlamps |
 | Z | Change paint while stopped in the GT |
 | T, N | Switch Valka Radio on or off in the GT, skip a track |
@@ -116,6 +116,8 @@ On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels ri
 This stereo comparison uses the game synthesizer and a scripted drive on a fixed clock. The radio is off. Try the throttle from the driver’s seat and in chase view when testing a desktop build.
 
 ## Listen to the city
+
+[Listen to the indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3). The GT idles with hazards on, first from the driver's seat and then from outside at 4 seconds. One relay clicks for both lamps. **F2 → Engine** adjusts its level. The sample uses the C# synthesizer and the same flash timing as the car.
 
 [Hear Anděl and the hill in stereo](../docs/unity/Andel-to-the-hill.mp3). The first ten seconds isolate the street below. At ten seconds the same listener moves uphill to Pod Děvínem. Distant road noise softens, leaves rustle and the echo fades. Turn around in the game to hear the distant traffic move across the stereo field.
 
