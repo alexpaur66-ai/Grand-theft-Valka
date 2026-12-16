@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "Assets"
@@ -172,6 +173,18 @@ def verify(write):
                 for prop, value in expected.items():
                     if not re.search(rf"^ +{prop}: {value}$", data, re.MULTILINE):
                         errors.append(f"Expected {prop} = {value} on {rel}")
+
+    # This sky input is loaded directly by PragueGame, outside the mesh catalog.
+    # A missing asset and .meta pair would otherwise leave nothing to inspect.
+    atlas = keys.get(VALLEY.casefold())
+    if atlas is None or atlas.relative_to(ART).as_posix() != VALLEY + ".png":
+        errors.append(f"Missing resource or incorrect case for {VALLEY}.png")
+    else:
+        # Header only. The offline bake check compares all four channels.
+        with atlas.open("rb") as source:
+            header = source.read(26)
+        if header != b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">IIBB", 4096, 512, 8, 6):
+            errors.append(f"Expected a 4096 by 512 RGBA8 PNG at {VALLEY}.png")
 
     settings = ROOT / "ProjectSettings"
     refs = {

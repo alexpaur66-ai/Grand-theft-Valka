@@ -50,7 +50,10 @@ python3 -B valley.py --check
 python3 -B test_ridge.py
 python3 -B test_silhouette.py
 python3 -B test_valley.py
+python3 -IB test_sky_import.py
 ```
+
+The last check runs the same asset validator as CI in a temporary project. It tests a missing asset pair, incorrect PNG layout and changed import settings. Open **Prague Drive → Check Project** in Unity to test the imported texture, including desktop platform overrides. Both desktop build entry points run that check.
 
 From that same folder, the optional source audit uses local files. The archive commands verify hashes and compare the extracted data with the committed files.
 

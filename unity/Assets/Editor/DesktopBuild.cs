@@ -47,6 +47,21 @@ namespace PragueDrive.Editor
                 throw new BuildFailedException($"Empty resource at {Art}{file}.");
         }
 
+        // The skyline stores metre samples and water channels in the first
+        // ten rows. Check the imported asset including any platform override.
+        static void CheckValleyAtlas()
+        {
+            const string path = Art + "Smichov/ValleyAtlas.png";
+            var atlas = Require<Texture2D>(path);
+            bool rgba8 = atlas.format == TextureFormat.RGBA32 || atlas.format == TextureFormat.ARGB32 ||
+                         atlas.format == TextureFormat.BGRA32;
+            if (atlas.width != 4096 || atlas.height != 512 || atlas.mipmapCount != 1 || !rgba8 ||
+                atlas.isDataSRGB || atlas.filterMode != FilterMode.Bilinear ||
+                atlas.wrapModeU != TextureWrapMode.Clamp || atlas.wrapModeV != TextureWrapMode.Clamp)
+                throw new BuildFailedException($"Check the import settings for {path}. Expected linear 4096 × 512 " +
+                    "uncompressed RGBA8 with bilinear filtering, clamp wrapping and no mipmaps.");
+        }
+
         [MenuItem("Prague Drive/Check Project")]
         public static void Check()
         {
@@ -68,6 +83,7 @@ namespace PragueDrive.Editor
 
             CheckShader("PragueSurface");
             CheckShader("PragueSky");
+            CheckValleyAtlas();
             CheckShader("PragueShower");
             CheckShader("PragueSkids");
             CheckShader("RearGlass", "Cabin");
