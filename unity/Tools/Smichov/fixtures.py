@@ -599,7 +599,15 @@ class Placement:
                         m.lamp(plaza=s<98)
                         self.collision(.147,.147)
                 elif kind=='bench':
-                    if self.place(kind,x,z,face,.90,.38,3.8):
+                    radius = 3.8
+                    if o['id']=='17606180578318':
+                        # The Radlická seat centre now misses the snapped
+                        # pavement edge by 0.47 mm. Retain its fitted pose,
+                        # subject to the same clearance and slope checks.
+                        a,b = polar(face)
+                        x,z = x+.55*a,z+.55*b
+                        radius = 0
+                    if self.place(kind,x,z,face,.90,.38,radius):
                         m.bench()
                         self.collision(.883,.312)
                 elif kind in ('post_box','waste_basket'):
@@ -679,6 +687,33 @@ class Placement:
                 if self.place('infill_lamp',x,z,along-90,.182,.182,12.6,spacing=1.2):
                     self.mesh.lamp(hill=hill,plaza=s<95)
                     self.collision(.147,.147)
+
+    def domovy_light(self):
+        # Design detail under the north portal lintel. Pin the pose to
+        # Domovy's projected door axis, ground and outward normal, so this
+        # earlier bake needs no building or ground pack. test_portal checks
+        # the finished geometry against the actual transom and soffit.
+        x, y, z = -76.578703, 6.074494, -373.878453
+        m = self.mesh
+        m.origin(x, y, z, -8.72259, self.path.project(Point(x, z)))
+
+        # Section (height above threshold, depth from the wall). The back
+        # seats on the frame and the top meets the stone. Omit both faces.
+        base, heel = (2.812, .100), (2.812, .120)
+        rim, lip = (2.849, .144), (2.849, .152)
+        crown = (2.860, .152)
+        for a, b in ((base, heel), (rim, lip), (lip, crown)):
+            m.face([(-.4, *a), (.4, *a), (.4, *b), (-.4, *b)], INK)
+        for end in (-.4, .4):
+            for corners in ((base, (2.849, .100), rim, heel),
+                            ((2.849, .100), (2.860, .100), crown, lip)):
+                m.face([(end, *p) for p in (corners if end > 0 else corners[::-1])], INK)
+
+        # One downward-canted lens between dark cheeks. All four vertices
+        # fit inside LampField's 1 m grouping radius.
+        for a, b, mode in ((-.4, -.36, 'solid'), (-.36, .36, 'unlit'), (.36, .4, 'solid')):
+            m.face([(a, *heel), (b, *heel), (b, *rim), (a, *rim)],
+                   'fff3d4' if mode == 'unlit' else INK, mode)
 
     def bollards(self):
         # Short runs only along the plaza and near the two transit interchanges.
@@ -897,6 +932,7 @@ def main():
     world.lighting()
     world.bollards()
     world.tram_wires()
+    world.domovy_light()
     world.validate()
     if not args.check:
         write_pack(RES/'Fixtures.bytes',list(scene.batches.values()))

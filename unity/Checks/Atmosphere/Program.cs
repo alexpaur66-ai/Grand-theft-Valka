@@ -23,6 +23,19 @@ static class Program
         return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
+    static void CheckPortal(LampField field)
+    {
+        // One continuous diffuser under the Ženské domovy lintel. An extra
+        // glowing cap must not count as another lamp at the entrance.
+        var centre = new Vector3(-76.59872f, 8.90499f, -373.74798f);
+        var nearby = field.Lights.Where(p => Vector3.Distance(p, centre) < 1).ToArray();
+        Check(nearby.Length == 1 && Vector3.Distance(nearby[0], centre) < .0001f,
+            "Expected one recessed portal lens at the transom");
+        var eye = new Vector3(-77.18f, 7.73f, -369.92f);
+        var nearest = field.Select(eye)[0];
+        Check(nearest == new Vector4(nearby[0], 1), "Portal lamp missing or fading at the door");
+    }
+
     static void CheckTerminal(LampField field, int fixtureCount)
     {
         // Lens centres, rounded to the nearest decimetre. Seven platform
@@ -73,10 +86,11 @@ static class Program
         }
         ReadFixtures("Smichov/Fixtures");
         int fixtureCount = field.Lights.Count;
-        Check(fixtureCount == 115, "Verify lamp geometry and unlit fixture colours");
+        Check(fixtureCount == 115 + 1, "Verify lamp geometry and unlit fixture colours");
         var excluded = new LampField();
         ReadFixtures("Smichov/Terminal", excluded.Collect);
         CheckTerminal(field, fixtureCount);
+        CheckPortal(field);
         Check(excluded.Lights.Count > 0, "Expected excluded terminal canopy geometry with lamp colours");
         Check(File.ReadAllText(Data("PragueSurface.shader")).Contains($"_PragueLamps[{LampField.Slots}]"),
             "Light slot count differs from the shader");

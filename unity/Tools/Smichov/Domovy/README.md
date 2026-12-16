@@ -74,6 +74,8 @@ The wall treatment leaves the footprint, ground, wall height and opening axes un
 
 The north entrance now has a light stone portal and two glazed stair bays as seen in R3 and R4. It retains the original threshold and the street-level collision line. The glazing in R4 is partly outside the estimated field of view. The clear frontal view in R3 is the stronger reference for the overall composition.
 
+[Compare the entrance at dusk](../../../../docs/unity/Domovy-doorway.jpg). An original 72 cm diffuser under the lintel casts warm light onto the threshold. This detail helps a walker find the door after dark. The photos do not establish the fitting. [Fixtures](../fixtures-design.md) stores it in the same lamp batches as the street lights. The entrance test checks its contact with the frame and the soffit against the installed mesh.
+
 On Radlická, three shallow balcony levels occupy four axes at the north end and three at the south end. Their widths are 8.433 m and 6.156 m in the game. Their 1 m projection and infill panels are estimates. A long gallery runs across the highest full window row. A separate rail follows the coping. A slab extends 0.5 m out from the attic and 1 m beyond either end. Every free-standing post, handrail and panel has an inward face.
 
 The ribbon replaces 28 west-facing attic windows. The generator advances the original random choices for that row to preserve every other curtain. The rails share the metal batch, and the ribbon uses the existing glazing batch. Only the wall above the walking volume projects over the verge.

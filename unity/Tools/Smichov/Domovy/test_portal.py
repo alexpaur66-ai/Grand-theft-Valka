@@ -76,6 +76,41 @@ class Portal(unittest.TestCase):
         # Everything sits on this face of the central bar.
         self.assertTrue(((along > 0) & (along < self.face.length)).all())
 
+    def test_recessed_header_light(self):
+        # The lamp is in Fixtures for LampField registration. Compare the
+        # actual packed vertices to the transom and stone in this layer.
+        centre = self.face.at(self.u, self.ground+P.DOOR_TOP-.024, .126)
+        nearby = {}
+        for batch in domovy.read_pack(domovy.RES / 'Fixtures.bytes'):
+            p = batch['positions'].astype(float)
+            hit = np.linalg.norm(p-centre, axis=1) < .45
+            if hit.any():
+                along, depth = local(self.face, p[hit])
+                self.assertNotIn(batch['mode'], nearby)
+                nearby[batch['mode']] = np.column_stack((along-self.u, p[hit, 1]-self.ground, depth))
+                if batch['mode'] == 'unlit':
+                    self.assertTrue((batch['colors'][hit] == [255, 243, 212, 255]).all())
+                    self.assertTrue((batch['normals'][hit, 1] < -.5).all())
+        self.assertEqual(set(nearby), {'solid', 'unlit'})
+        case, lens = nearby['solid'], nearby['unlit']
+        self.assertEqual(len(lens), 4)
+        np.testing.assert_allclose(case.min(0), [-.4, P.DOOR_TOP-.048, .100], atol=2e-5)
+        np.testing.assert_allclose(case.max(0), [.4, P.DOOR_TOP, P.FRONT-.003], atol=2e-5)
+        np.testing.assert_allclose(lens.min(0), [-.36, P.DOOR_TOP-.048, .120], atol=2e-5)
+        np.testing.assert_allclose(lens.max(0), [.36, P.DOOR_TOP-.011, .144], atol=2e-5)
+
+        # The open back and top must be closed by real faces. Test coverage
+        # across the full width, including the joint at the middle stile.
+        for key, axis, plane, low, high in (('metal', 2, .100, P.DOOR_TOP-.048, P.DOOR_TOP),
+                                             ('lime', 1, P.DOOR_TOP, .100, .152)):
+            part = self.parts[key]
+            p = part['points']
+            along, depth = local(self.face, p)
+            tri = np.column_stack((along-self.u, p[:, 1]-self.ground, depth))[part['indices']]
+            on = np.abs(tri[:, :, axis]-plane).max(1) < 1e-6
+            support = sh.union_all(sh.polygons(tri[on][:, :, [0, 3-axis]]))
+            self.assertTrue(support.buffer(1e-6).covers(sh.box(-.4, low, .4, high)), key)
+
     def test_portal_clears_the_shell_windows(self):
         half, top = self.summary['half'], self.summary['top']
         for a, b, y0, y1 in P.panes(self.layer, self.face):
