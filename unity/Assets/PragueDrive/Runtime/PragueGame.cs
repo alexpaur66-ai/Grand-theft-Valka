@@ -36,6 +36,8 @@ namespace PragueDrive
         Camera lens;
         Material sky;
         VolumeProfile film;
+        PragueAtmosphere atmosphere;
+        internal string Weather => atmosphere.Name;
         UniversalAdditionalCameraData cameraData;
         MeshLibrary art;
         DistrictGround ground;
@@ -119,6 +121,7 @@ namespace PragueDrive
             if (!shader) throw new InvalidOperationException("The Prague sky shader is missing.");
             sky = new Material(shader);
             RenderSettings.skybox = sky;
+            atmosphere = new PragueAtmosphere(sun);
         }
 
         static TextAsset Data(string id) => Resources.Load<TextAsset>("Smichov/" + id)
@@ -137,7 +140,7 @@ namespace PragueDrive
                     {
                         case 0:
                             SetScene();
-                            art = new MeshLibrary();
+                            art = new MeshLibrary { ObserveFixtures = atmosphere.Collect };
                             Map = new FreeDriveMap(Data("Route").text);
                             Status = "Following the terrain";
                             break;
@@ -334,6 +337,7 @@ namespace PragueDrive
                 return;
             }
             if (Input.GetKeyDown(KeyCode.V)) ToggleSound();
+            if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
             if (Input.GetKeyDown(KeyCode.F))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
@@ -395,10 +399,18 @@ namespace PragueDrive
             Mix();
         }
 
+        internal void ChangeWeather() => Show(atmosphere.Cycle());
+
+        void LateUpdate()
+        {
+            if (lens) atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
+        }
+
         void OnGUI() => dashboard?.Draw(this);
 
         void OnDestroy()
         {
+            atmosphere?.Dispose();
             crowd?.Dispose();
             trafficView?.Dispose();
             art?.Dispose();

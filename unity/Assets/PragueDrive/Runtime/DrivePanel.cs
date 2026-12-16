@@ -36,7 +36,7 @@ namespace PragueDrive
             "G    L", "Horn or headlamps",
             "X    R", "Return to the road or restart at Anděl",
             "TAB    V", "Hide instruments or mute",
-            "F", "Toggle cinematic lens",
+            "F    Y", "Cinematic lens or cycle weather",
             "P    M    ESC", "Open or close the map"
         };
 
@@ -107,7 +107,11 @@ namespace PragueDrive
             Text(x + 65, y + 15, 240, 27, "PRAHA  5      /      FREE DRIVE", 16, Gold, compact);
             Text(x + 22, y + 40, 312, 76, "PRAGUE DRIVE", 56, Cream, display);
             Text(x + 26, y + 114, 304, 29, "Anděl to Pod Děvínem", 23, Cream, regular);
-            Text(x + 26, y + 147, 304, 24, "1974 Vltava GT     ·     Smíchov", 16, Steel);
+            Text(x + 26, y + 147, 304, 24, "1974 Vltava GT", 16, Steel);
+            Rect weather = new Rect(x + 168, y + 144, 156, 31);
+            Text(weather.x, weather.y, weather.width, weather.height, "Y    " + game.Weather, 17,
+                weather.Contains(Event.current.mousePosition) ? Cream : Gold, compact, TextAnchor.MiddleRight);
+            if (GUI.Button(weather, GUIContent.none, GUIStyle.none)) game.ChangeWeather();
             Box(x + 26, y + 187, 298, 1, Border);
             if (Action(x + 26, y + 204, 178, 46, "ENTER     DRIVE", true)) game.Drive();
             if (Action(x + 214, y + 204, 110, 46, "M    MAP")) game.ToggleMap();

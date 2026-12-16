@@ -27,6 +27,7 @@ namespace PragueDrive
         readonly Shader surface;
         readonly Texture2D city, street;
         bool disposed;
+        internal MeshPack.Consumer ObserveFixtures { get; set; }
 
         public MeshLibrary()
         {
@@ -98,6 +99,7 @@ namespace PragueDrive
             {
                 MeshPack.Read(asset.bytes, JsonUtility.FromJson<MeshPack.Manifest>, geometry =>
                 {
+                    if (key == "Smichov/Fixtures") ObserveFixtures?.Invoke(geometry);
                     var item = geometry.Info;
                     var batch = new Batch
                     {
@@ -131,6 +133,7 @@ namespace PragueDrive
             "Architecture/AndelGlass" => 9,
             "Smichov/FacadeBays" => 10,
             "Smichov/FacadeLime" => 11,
+            "Architecture/AndelShops" => 13,
             _ => item.name switch { "paint" => 1, "chrome" => 2, "glass" => 12, _ => 0 }
         };
 
