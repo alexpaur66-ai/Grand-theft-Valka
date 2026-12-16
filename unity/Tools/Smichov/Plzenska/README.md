@@ -88,7 +88,7 @@ For the historical comparison, run `check_plzenska.py --base a161114` at revisio
 
 ## Štefánikova return of 23/2 (tasks 62–64)
 
-Walk from the starting crossing to the Štefánikova crossing, or stand on the Štefánikova pavement, and look west. The flat graphite glazing, dark cladding and fascia of 23/2 now turn the corner and run along the whole east wall to the neighbour. The plinth, belt courses, frieze, cornice, corner pilaster and quoins of the front continue round the return, with short blocks that close the outside angle. Three stacked balconies sit in the first bay of the return, next to the corner. The whole block is rendered in a warmer beige. From Plzeňská the return is edge-on or turned away, so only the balcony ends and the corner pier read from the lane.
+Walk from the starting crossing to the Štefánikova crossing, or stand on the Štefánikova pavement, and look west. The flat graphite glazing, dark cladding and fascia of 23/2 now turn the corner and run along the whole east wall to the neighbour. The plinth, belt courses, frieze, cornice, corner pilaster and quoins of the front continue round the return, with short blocks that close the outside angle. Three stacked balconies, first placed in the first bay of the return, now sit in the east bay of the Plzeňská front beside the corner ([tasks 83–85](#stacked-balconies-on-the-plzeňská-face-tasks-8385)). The whole block is rendered in a warmer beige. From Plzeňská the return is edge-on or turned away, so only the corner pier reads from the lane.
 
 ### Evidence
 
@@ -96,7 +96,7 @@ Both Commons files were viewed at 1280 px on 2026-12-16 for proportions only. No
 
 | File | Author, date, licence | What it supports here |
 | --- | --- | --- |
-| [Anděl in the evening.jpg](https://commons.wikimedia.org/wiki/File:Anděl_in_the_evening.jpg) | Martin2035, 2020-02-08, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | Taken from the east, across the junction. Both walls of 23/2 at dusk: lit full-height glazing under a continuous dark fascia along the whole visible return, plain render without ornament, rectangular windows, and three balconies stacked in the return bay next to the corner on the 2nd, 3rd and 4th floors above the shops. Their slabs reach slightly past the corner. Above them the real block has a fifth full floor with a long balcony along the return and a set-back top floor with a terrace rail. |
+| [Anděl in the evening.jpg](https://commons.wikimedia.org/wiki/File:Anděl_in_the_evening.jpg) | Martin2035, 2020-02-08, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | Taken from the east, across the junction. Both walls of 23/2 at dusk: lit full-height glazing under a continuous dark fascia along the whole visible return, plain render without ornament, rectangular windows, and three balconies stacked next to the corner on the 2nd, 3rd and 4th floors above the shops. *Corrected in tasks 83–85:* a closer reading puts them on the Plzeňská face, in its east bay, ending short of the corner. Above them the real block has a fifth full floor with a long balcony along the return and a set-back top floor with a terrace rail. |
 | [Smíchov, Plzeňská, zastávka Anděl, pohled k Lidické.jpg](https://commons.wikimedia.org/wiki/File:Smíchov,_Plzeňská,_zastávka_Anděl,_pohled_k_Lidické.jpg) | ŠJů, 2015-09-07, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | Overcast. The left edge shows a warm beige-tan render, dark window frames and stacked balconies with thin steel rails at a corner. Read as 23/2 from the west, but the frame is too tight to confirm the building. Used only as a second colour reference. |
 
 *Tram in Prag.jpg* (2004, the corner from Plzeňská) still answered HTTP 429 after repeated tries 8 s to 150 s apart and was not viewed. The photographs show tenant lettering, a lit strip on the fascia and an advertising screen on the return. None of them is reproduced.
@@ -125,14 +125,14 @@ The return faces east-north-east, so its plane passes in front of the lane, the 
 | --- | --- |
 | Return outline, 16.56 m from (−3.87, 18.03) to (−6.94, 34.31) | measured (OSM outline, game projection) |
 | Glazing and dark fascia along the whole return | photographed (2020). Six 2.60 m bays from U 0.47 to 16.09 m are an **estimate** that mirrors the front's 0.47 m corner pier. No new entrance: none is mapped and the photo cannot show one through the crowd |
-| Three balconies in the first return bay, floors 2–4 | photographed (2020). The game has four upper rows below the eaves, the photo five plus a set-back attic, so the rows are matched by position: all upper floors except the first. The 0.75 m depth and the 0.35 m reach past the corner are **estimates**. Their windows become balcony doors in the same openings |
+| Three balconies, floors 2–4 | photographed (2020). The game has four upper rows below the eaves, the photo five plus a set-back attic, so the rows are matched by position: all upper floors except the first. The 0.75 m depth is an **estimate**. Their windows become balcony doors in the same openings. Moved from the first return bay to the east bay of the front in [tasks 83–85](#stacked-balconies-on-the-plzeňská-face-tasks-8385) |
 | Beige render `d3b9a2` on both walls | photographed, colour **approximate** (overcast 2015 and dusk 2020; neither is calibrated). Replaces the seeded grey-beige `d4cbb9` |
 | Belt courses, frieze, cornice, corner pilaster and quoins on the return | continue the game's existing front. Neither photo shows this ornament, which stays the interpretation noted in #112 |
 | Upper window rhythm on the return, the fifth floor, the long top balcony, the set-back attic and the flat roof | photographed. Modelled since tasks 65–67 by the [upper shell](#upper-shell-of-232-tasks-6567), which also removes this ornament above the first-floor belt |
 
 ### Generator
 
-The `RETURN` table in `buildings.py` names the glazing span, the balcony floors, the overhang and the render for this one id. It acts only together with the eatery table, so the plain bake in `check_plzenska.py` is unaffected. The return keeps its seeded grade for `windows()`, so no random number, bay, door, threshold, path or collision changes. `exterior()` draws the return at the front's finish and `stefanikova_return()` adds the glazing through `modern_front()` with no door and no random stream. The existing shop tile 8 and lime texture are reused. No atlas cell, shop room, glass pane or print changes.
+The `RETURN` table in `buildings.py` names the glazing span, the balcony floors, the bay of the stack (`stack`, the last front bay), its clearance from the corner (`corner`) and the render for this one id. It acts only together with the eatery table, so the plain bake in `check_plzenska.py` is unaffected. The return keeps its seeded grade for `windows()`, so no random number, bay, door, threshold, path or collision changes. `exterior()` draws the return at the front's finish and `stefanikova_return()` adds the glazing through `modern_front()` with no door and no random stream. The existing shop tile 8 and lime texture are reused. No atlas cell, shop room, glass pane or print changes.
 
 The geometry changes only on this footprint: +2,402 triangles (601,690 → 604,092 in Houses on 9807f92), six fewer ground-floor windows and three more balconies. Added parts stay outside the outline (beyond the 6 cm lining), touch no neighbour and lie within x −6.94…−3.07, y −0.44…16.74, z 17.69…34.35 m.
 
@@ -155,7 +155,7 @@ Use `--mesh-only` for this change. The three textures `FacadeBays.png`, `FacadeL
 
 ## Upper shell of 23/2 (tasks 65–67)
 
-From the tram stop or the Štefánikova crossing, look at 23/2 above the shops. The block now has five plain upper rows instead of four, a long balcony on the fifth row along both street faces, a top floor set back behind a steel terrace rail, and a flat roof in place of the tiled hip. The dentil frieze, the upper belt course, the quoins and corner pilasters above the shop floor, the pediments, aprons and classical window surrounds are gone. The shop floor, the glazing, the fascia, the entry, the three stacked corner balconies, all seeded bays and streams and the neighbours are unchanged. This is a trial for review: `Houses.bytes` is **not** rebaked in this change.
+From the tram stop or the Štefánikova crossing, look at 23/2 above the shops. The block now has five plain upper rows instead of four, a long balcony on the fifth row along both street faces, a top floor set back behind a steel terrace rail, and a flat roof in place of the tiled hip. The dentil frieze, the upper belt course, the quoins and corner pilasters above the shop floor, the pediments, aprons and classical window surrounds are gone. The shop floor, the glazing, the fascia, the entry, the three stacked corner balconies (moved to the front in tasks 83–85), all seeded bays and streams and the neighbours are unchanged. This is a trial for review: `Houses.bytes` is **not** rebaked in this change.
 
 ### Evidence (task 65)
 
@@ -197,9 +197,9 @@ The street walls stay inside 20 m. Only the rail and the set-back floor rise abo
 | Top-floor windows | **estimate**: one over each fifth-row bay that fits the set-back wall. The photo shows fewer, irregular windows |
 | Top floor along the party walls and the courtyard | **estimate**: flush with the walls below |
 | Rooftop housings and antennas | photographed, **not modelled** |
-| Long balcony extent | photographed rule: it skips the bay that carries the stacked balconies. In the game that bay is the first return bay, so the front balcony runs the whole front and the return balcony starts at the second bay |
+| Long balcony extent | photographed rule: it skips the bay that carries the stacked balconies. Since tasks 83–85 that is the east front bay: the front balcony stops at bay 6 and the return balcony runs from its first bay |
 
-**Open question for the owner.** The 2020 and 2015 Commons photos and the 2025 Panoramax frame all show the three stacked balconies on the *Plzeňská* face, in its east bay beside the corner, not on the first bay of the Štefánikova return where tasks 62–64 placed them. This change keeps them where they are, as instructed. Moving them would touch the return balconies that #118 closes.
+**Answered in tasks 83–85.** The 2020 and 2015 Commons photos and the 2025 Panoramax frame all show the three stacked balconies on the *Plzeňská* face, in its east bay beside the corner, not on the first bay of the Štefánikova return where tasks 62–64 placed them. They now stand there; see below.
 
 ### Generator
 
@@ -236,6 +236,49 @@ python3 unity/Tools/Smichov/buildings.py --mesh-only              # integrator's
 
   From the lane beside the block and the near pavements the set-back floor is hidden by the rail; it reads from the tram stop, the far kerb and the Štefánikova crossing, as in the photos. The full table has 17 viewpoints.
 - **Shade.** Both long balconies have a contact shade line under the slab. The taller street wall cuts 5–7° more sky over Plzeňská. The afternoon shadow over Štefánikova reaches 37.0 m instead of 34.8 m at 30° sun (81.4 instead of 75.0 m at 15°, 20.8 instead of 20.1 m at 45°). The lightmap and reflection probes should be rebaked with the houses.
-- **Both corners at street height.** Eleven sight rays land on an outward face: the coping, both terrace rails, both balcony end caps and the handrail end, and the fifth-row render above the stacked balconies at the Štefánikova corner, from the Plzeňská zebra and the Štefánikova crossing; and at the party wall with 232/4 (its eaves at 16.70 m), the wall and the top floor above that block, the west balcony cap and the coping, from the lane and the tram stop.
+- **Both corners at street height.** Eleven sight rays land on an outward face: the coping, both terrace rails, both balcony end caps and the handrail end, and the fifth-row render above the stacked balconies (on the front since tasks 83–85) at the Štefánikova corner, from the Plzeňská zebra and the Štefánikova crossing; and at the party wall with 232/4 (its eaves at 16.70 m), the wall and the top floor above that block, the west balcony cap and the coping, from the lane and the tram stop.
 
 These are geometric checks of the generator. No Unity editor or player ran here, and there is no render of this change.
+
+## Stacked balconies on the Plzeňská face (tasks 83–85)
+
+From the tram stop or the Štefánikova crossing, look at the east end of the Plzeňská front of 23/2. The three short balconies on the 2nd, 3rd and 4th rows above the shops now stand in the last front bay beside the corner, not in the first bay of the Štefánikova return. The return windows there are ordinary windows again. On the fifth row the long front balcony stops before the stack bay, which keeps a plain window, and the long return balcony now runs through its first bay to 0.47 m from the corner. The shop floor, the glazing, the fascia, the shop rooms, the set-back top floor and every other house are unchanged. `Houses.bytes` is **not** rebaked here.
+
+### Evidence (task 83)
+
+| Source | Read on 2026-12-16 | What it shows |
+| --- | --- | --- |
+| [Anděl in the evening.jpg](https://commons.wikimedia.org/wiki/File:Anděl_in_the_evening.jpg), Martin2035, 2020-02-08, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | 1920 px thumbnail, cropped and enlarged in memory | The wide Plzeňská face with four full window axes, then a separate east axis carrying the three short balconies, then the corner and the narrower Štefánikova axes. Rows: no balcony on the first upper row, balconies on rows 2–4, a plain window on row 5 where the long balcony breaks, then the set-back floor. Each slab is about twice as wide as its door and ends a little short of the corner. The long fifth-row balcony on the return runs up to the corner |
+| Panoramax [89a95f2d](https://api.panoramax.xyz/api/collections/635c1e44-a955-49a9-bec2-c2daa950fa19/items/89a95f2d-fa25-41e9-8434-c6d27824b1bb), Ondřej Lopatka, 2025-11-03, CC BY-SA 4.0 | 2048 px derivative, cropped in memory | From Štefánikova looking north: a balcony with a steel rail on the face that turns towards the camera, i.e. the Plzeňská face, its side rail at the corner edge. The billboard and fast-food glazing are on the Štefánikova face, which has no balcony at that height |
+| [Smíchov, Plzeňská, zastávka Anděl, pohled k Lidické.jpg](https://commons.wikimedia.org/wiki/File:Smíchov,_Plzeňská,_zastávka_Anděl,_pohled_k_Lidické.jpg), ŠJů, 2015-09-07, CC BY 4.0 | **not re-read**: Commons answered HTTP 429 again | Recorded in tasks 65–67 as the stack on the Plzeňská face at its east end |
+
+No pixels are saved, traced or embedded.
+
+**Bay.** The street is certain: all three sources put the stack on the Plzeňská face, in its easternmost axis. The game keeps its seeded seven front bays (2.74 m), so the stack takes bay 6, the last one, centred 1.84 m from the corner. The 2020 photo, read by pixel proportion on an oblique face, puts the stack's centre roughly 2.3–2.6 m from the corner and its slab about 3 m wide. That offset is an **estimate**: the face is foreshortened and the photo has no scale. Moving the axis by about 0.6 m would move the seeded bays and is not done.
+
+| Item | Status |
+| --- | --- |
+| Face (Plzeňská) and axis (east, beside the corner) | photographed (2020, 2025; 2015 per tasks 65–67) |
+| Rows 2–4 with balconies, row 1 and row 5 without | photographed (2020) |
+| Slab across the whole bay, 2.74 m, ending 0.47 m short of the corner | **estimate** from the 2020 proportions, fitted to the seeded bay |
+| 0.75 m depth, 0.98 m rail, door sill 0.12 m above the floor level | **estimates**, as before |
+
+### What moved (task 84)
+
+`RETURN` in `buildings.py` gains `stack: -1` (the last front bay) and `corner: .47`, and loses `overhang`. In `windows()` the three balcony doors and `balcony()` calls move from return bay 0 to that front bay, on the same floors; the slab, its end caps, handrail and posts move together. The slab no longer reaches past the corner, so the reversed slab back that closed it there (`past_corner`) is gone. Return bay 0 draws its seeded window on rows 2–4 again. In `upper_shell.py` the long balcony skips front bay 6 instead of return bay 0, so the fifth-row opening over the stack is a window and the one over the old bay becomes a door onto the return balcony. No random number, bay, tile, door below the shops, threshold, path or collision changes. The stack is drawn only with the eatery and return tables, as before.
+
+On 23/2 the bake goes from 12,951 to 12,939 triangles (−12, the reversed slab backs and their rail returns). All changes lie at 7.25 m game height or above (the door shade line under the 2nd-row door); every triangle up to 0.2 m above the first-floor level is identical. A bake of all 631 other footprints gives the same digests as `ce8c4a1`.
+
+**Contact area.** The slabs sit flat on the front render over 16.89–19.63 m and touch nothing else: not the corner pier, the fascia or glazing below (more than 3 m lower), the return, or the neighbouring window (0.62 m away). The old contact past the corner is gone. Nothing in the contact area is compromised.
+
+### Checks (task 85)
+
+`check_upper_shell.py` adds a `stack` section and fails if any of these breaks:
+
+- **Corners.** The east end cap and handrail end of each slab from the Štefánikova crossing, the west end cap from the tram stop and the slab front from the Plzeňská zebra land on an outward face (12 new rays; 23 in all). The fifth-row render probe moved above the stack on the front.
+- **Access.** Each slab has exactly one door, sill 0.12 m (0.025 m above the slab), 1.49 × 2.46 m. Return bay 0 on rows 2–4: windows, sill 0.82 m. Row 5: window over the stack, door over the old bay.
+- **Rail clearance.** Handrail ends 0.60 m past both door jambs, slab 0.47 m short of the corner and 0.62 m from the window of bay 5; 1.97 m from rail top to the slab above, 2.89 m headroom (2.85 m under the fifth-row render), 0.41 m from each slab's underside to the door head below.
+- **Interrupted long balcony.** The front run ends at 16.75 m (slab 16.89 m), exactly at the stack bay's edge; the return run starts at 0.61 m and covers the old bay.
+- **Camera lines.** For 17 eyes, the slab front and both end caps of every slab must face the eye, lie in the plan view past other footprints (`stefanikova.py`) and not be hidden by the building itself (ray test against its mesh). All three slab fronts read from every Plzeňská eye and from the three Štefánikova crossing eyes; the east caps from the crossing and the zebra, the west caps from the tram stop and the lane. From the Štefánikova pavements under the return the stack is round the corner and out of sight.
+
+`test_stefanikova.py` and `test_upper_shell.py` check the same from the bake (34 tests). These are geometric checks of the generator. No Unity editor or player ran, and there is no render.

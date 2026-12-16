@@ -52,8 +52,9 @@ EATERY_TRIM = '3a3e40'
 RETURN = {
     EATERY_CASES: {
         'glazing': (.47, 16.09),     # flat graphite glazing under the dark fascia
-        'balconies': (2, 3, 4),      # stacked in the first return bay
-        'overhang': .35,             # balcony slabs reach past the corner
+        'balconies': (2, 3, 4),      # stacked in the east bay of the Plzeňská front
+        'stack': -1,                 # that bay: the last front bay, next to the corner
+        'corner': .47,               # slab ends at the bay edge, short of the corner
         'render': 'd3b9a2',          # warm beige render, approximate
     },
 }
@@ -2101,15 +2102,11 @@ class Eatery(Showcase):
         self.palm(w-.405, -D+.345)
 
 
-def balcony(face, left, right, y, trim, steel, *, past_corner=False):
+def balcony(face, left, right, y, trim, steel):
     face.ledge(left-.14, right+.14, y-.12, y+.055, .75, trim)
-    if past_corner:
-        # Past U=0 there is no wall to close the slab. Reverse U to face
-        # back towards the Plzeňská pavement.
-        face.panel(0, left-.14, y-.12, y+.055, 0, trim)
     face.ledge(left-.12, right+.12, y+.91, y+.98, .73, steel, inset=.66, back=True)
     for x in (left-.12, right+.06):
-        face.ledge(x, x+.06, y+.91, y+.98, .67, steel, back=past_corner and x < 0)
+        face.ledge(x, x+.06, y+.91, y+.98, .67, steel)
     for x in np.linspace(left-.09, right+.09, 10):
         face.ledge(x-.019, x+.019, y+.044, y+.94, .706, steel, inset=.665, back=True)
     for x in (left-.09, right+.09):
@@ -2923,7 +2920,8 @@ class Building:
                     # and the roof depend on them. Domovy draws the sashes.
                     self.domovy_bays.append((face, middle-width/2, middle+width/2, low, high))
                     continue
-                corner = (not extra and i == 0 and self.returning(face)
+                corner = (not extra and face is self.primary and self.returning(self.turn)
+                          and i == self.stefanikova['stack'] % count
                           and floor in self.stefanikova['balconies'])
                 if corner:
                     low = y+.12  # a balcony door, as the rail windows above
@@ -2933,9 +2931,10 @@ class Building:
                 if self.shell and not extra and floor == rows-1:
                     self.shell_rows.append((face, i, count, middle, pitch, width, tile, wall))
                 if corner:
-                    # From the door to just past the Plzeňská corner, as photographed.
-                    balcony(face, -self.stefanikova['overhang']+.14, middle+width/2, y+.04,
-                            self.trim, self.steel, past_corner=True)
+                    # Across the whole bay beside the Štefánikova corner, as
+                    # photographed (Plzenska/README.md, tasks 83–85).
+                    right = min(middle+pitch/2, face.length-self.stefanikova['corner'])
+                    balcony(face, 2*middle-right+.14, right-.14, y+.04, self.trim, self.steel)
                     self.city.stats['balconies'] += 1
                 if (self.period and detail == 3 and floor == 1 and not extra and not self.shell
                         and (self.ornate in (1, 2) or landmark and i % 2 == 0)):
