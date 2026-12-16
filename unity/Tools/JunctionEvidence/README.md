@@ -46,6 +46,8 @@ The mesh was baked from the Protomaps build of 7 October 2026 (OSM replication t
 
 Absence of a tag is not evidence that the street has no signal, marking or restriction: it only means nobody mapped it, or mapped it elsewhere.
 
+[See how both Kroupova alignments fit the rendered street and the tyre contact model.](Kroupova.md) The newer line would cross about seven metres of pavement and grass. This comparison is separate from the van stopping farther along Kroupova, near K Závěrce.
+
 ## Differences from the inputs used to build the streets
 
 All 43 mapped signal and crossing features have a counterpart in the road or furniture data. The largest offset in this comparison is 0.09 m. The comparison matches nodes by ID and crossing ways within a metre of an input crossing line. It cannot verify the placement of an individual pole or a road marking in the player.
