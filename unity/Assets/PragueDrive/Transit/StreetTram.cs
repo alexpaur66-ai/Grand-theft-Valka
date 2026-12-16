@@ -282,7 +282,7 @@ namespace PragueDrive
             patch = contact.vertices;
             brakes = Part("brakes").GetComponentInChildren<MeshRenderer>();
             for (int i = 0; i < leaves.Length; i++) leaves[i] = Part("leaf" + i);
-            tint.SetColor(ColorKey, new Color(1.95f, 1.84f, 1.76f, 1));
+            tint.SetVector(ColorKey, new Vector4(1.95f, 1.84f, 1.76f, 1));
             Part("lamps").GetComponentInChildren<MeshRenderer>().SetPropertyBlock(tint);
             Place();
         }
@@ -304,7 +304,7 @@ namespace PragueDrive
             float level = Braking ? 3.4f : .85f;
             if (level != lastBrake)
             {
-                tint.SetColor(ColorKey, new Color(level, level, level, 1));
+                tint.SetVector(ColorKey, new Vector4(level, level, level, 1));
                 brakes.SetPropertyBlock(tint);
                 lastBrake = level;
             }

@@ -53,7 +53,8 @@ namespace PragueDrive
 
         void Brightness(MeshRenderer part, float level)
         {
-            tint.SetColor(ColorKey, new Color(level, level, level, 1));
+            // Lamp levels are linear multipliers. SetColor would convert from sRGB.
+            tint.SetVector(ColorKey, new Vector4(level, level, level, 1));
             part.SetPropertyBlock(tint);
         }
 

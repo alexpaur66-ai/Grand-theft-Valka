@@ -148,7 +148,7 @@ namespace PragueDrive
 
             void SetLevel(MeshRenderer lens, float level)
             {
-                lamp.SetColor(ColorKey, new Color(level, level, level, 1));
+                lamp.SetVector(ColorKey, new Vector4(level, level, level, 1));
                 lens.SetPropertyBlock(lamp);
             }
 
