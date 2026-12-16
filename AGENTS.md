@@ -12,6 +12,8 @@ Read [the current plan](docs/PLAN.md) before choosing work. The priority is a co
 
 ## What to verify
 
+For the [hillside survey](docs/CLAUDE-TONIGHT.md), use the task-specific file boundaries and validation steps. Codex integrates the resulting data into the Unity scene.
+
 - Browser game: Node 24, npm and Python 3. Run `npm ci`, then `npm run check`. This runs all Node tests, the site build and the offline package check. It rebuilds `dist/`.
 - With Python Playwright and Chromium, run `npm run check:drive` after packaging. It drives to Kampa, gets out and takes a photograph. See [the README](README.md#browser-and-sound-checks) for additional scenarios. Controlled-clock tests measure behavior, not hardware performance.
 - Unity: keep project assets and their `.meta` files together. Route data uses metres with +X east, +Y up, +Z north. Browser geometry faces −Z, so convert it once. Run the relevant model checks and a Unity editor or player check when available. Specify which ran. A successful browser build does not verify a Unity scene.

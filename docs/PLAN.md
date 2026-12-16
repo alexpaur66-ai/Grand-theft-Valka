@@ -4,7 +4,7 @@
 
 [How to contribute](../CONTRIBUTING.md) · [Open work](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues) · [Reviews](https://github.com/alexpaur66-ai/Grand-theft-Valka/pulls)
 
-[Windows setup handoff](WINDOWS.md) · [Printable route map](maps/Smichov-drive.pdf)
+[Windows setup handoff](WINDOWS.md) · [Printable route map](maps/Smichov-drive.pdf) · [Offline interactive map](maps/Smichov-drive.html) · [Hillside survey](CLAUDE-TONIGHT.md)
 
 ![Anděl to Pod Děvínem route and estimated elevation profile](maps/Smichov-drive.png)
 
@@ -30,7 +30,7 @@ The first line follows 183 mapped points over about 3.2 km. Distances below are 
 | 2,644 m | Kroupova | Tight bend and sight lines in both directions |
 | 3,199 m | K Závěrce | Turn around and drive the same route back |
 
-Street lines derived from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), via [the Prague street extract](https://github.com/krystofskala/prague-tracking/blob/7d57d4bb87211c3514802fc505affb4e7d49e40a/App/Resources/prague_streets.json). The extract gives names and points. The depicted climb of about 88 m is a smoothed estimate from [NASA/NGA SRTM](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm). It does not measure local ramps or curbs. Widths, buildings, restrictions and vehicle access require separate evidence.
+Street lines derived from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), via [the Prague street extract](https://github.com/krystofskala/prague-tracking/blob/7d57d4bb87211c3514802fc505affb4e7d49e40a/App/Resources/prague_streets.json). The extract gives names and points. The depicted climb of about 88 m is a smoothed estimate from [NASA/NGA SRTM](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm). It does not measure local ramps or curbs. The [road notes](../unity/Tools/Smichov/data/ROADS.md) explain width assumptions and access restrictions. The [633 mapped outlines](../unity/Tools/Smichov/data/SURROUNDINGS.md) place buildings, with façade details still under review.
 
 ## Order of work
 

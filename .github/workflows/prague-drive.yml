@@ -31,6 +31,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      - name: Validate building evidence and survey rules
+        run: |
+          python3 unity/Tools/Smichov/survey.py
+          python3 unity/Tools/Smichov/check_survey.py
       - run: npm ci --no-fund --no-audit
       - name: Run regression tests and build both editions
         run: npm run check

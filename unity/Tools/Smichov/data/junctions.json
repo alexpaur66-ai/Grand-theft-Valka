@@ -1,0 +1,1112 @@
+{
+  "origin": {
+    "longitude": 14.403841,
+    "latitude": 50.072006,
+    "x": "east, metres",
+    "z": "north, metres",
+    "y": "unknown, zero placeholder"
+  },
+  "attribution": "© OpenStreetMap contributors",
+  "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "copyright": "https://www.openstreetmap.org/copyright",
+  "junctions": [
+    {
+      "index": 0,
+      "s_m": 0,
+      "x": 0.0,
+      "y": 0,
+      "z": 0.0,
+      "longitude": 14.403841,
+      "latitude": 50.072006,
+      "osm_node_id": 10265505192,
+      "osm_way_id": 914751633,
+      "street": "Plzeňská",
+      "heading_deg": 307.85,
+      "branches": "",
+      "in_street": null,
+      "out_street": "Plzeňská",
+      "bearing_in_deg": null,
+      "bearing_out_deg": 307.85,
+      "arms": []
+    },
+    {
+      "index": 6,
+      "s_m": 95.103,
+      "x": -92.922,
+      "y": 0,
+      "z": -7.118,
+      "longitude": 14.402543,
+      "latitude": 50.071942,
+      "osm_node_id": 4599701581,
+      "osm_way_id": 464921450,
+      "street": "Plzeňská",
+      "heading_deg": 263.348,
+      "branches": "Plzeňská",
+      "in_street": "Plzeňská",
+      "out_street": "Plzeňská",
+      "bearing_in_deg": 256.255,
+      "bearing_out_deg": 263.348,
+      "arms": [
+        {
+          "name": "Plzeňská",
+          "osm_way_id": 596673184,
+          "outgoing_bearing_deg": 98.56,
+          "follows_way_order": false,
+          "osm_node_ids": [
+            4599701581,
+            8499165827,
+            8499165826,
+            8499165825,
+            8499165824,
+            4599701601
+          ],
+          "xz": [
+            [
+              -92.922,
+              -7.118
+            ],
+            [
+              -90.703,
+              -7.452
+            ],
+            [
+              -89.2,
+              -8.119
+            ],
+            [
+              -88.054,
+              -9.009
+            ],
+            [
+              -86.98,
+              -10.01
+            ],
+            [
+              -86.479,
+              -10.789
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "s_m": 207.799,
+      "x": -205.245,
+      "y": 0,
+      "z": -12.565,
+      "longitude": 14.400974,
+      "latitude": 50.071893,
+      "osm_node_id": 12315836165,
+      "osm_way_id": 1331094279,
+      "street": "Plzeňská",
+      "heading_deg": 273.388,
+      "branches": "Radlická",
+      "in_street": "Plzeňská",
+      "out_street": "Plzeňská",
+      "bearing_in_deg": 274.447,
+      "bearing_out_deg": 273.388,
+      "arms": [
+        {
+          "name": "Radlická",
+          "osm_way_id": 559451494,
+          "outgoing_bearing_deg": 167.143,
+          "follows_way_order": false,
+          "osm_node_ids": [
+            12315836165,
+            6368312380,
+            8360768194,
+            8360768195,
+            4599286302
+          ],
+          "xz": [
+            [
+              -205.245,
+              -12.565
+            ],
+            [
+              -204.458,
+              -16.013
+            ],
+            [
+              -203.599,
+              -19.461
+            ],
+            [
+              -202.31,
+              -25.579
+            ],
+            [
+              -202.096,
+              -27.359
+            ]
+          ]
+        },
+        {
+          "name": "Radlická",
+          "osm_way_id": 963784893,
+          "outgoing_bearing_deg": 349.717,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            12315836165,
+            14166296111,
+            8914921958,
+            12315836172
+          ],
+          "xz": [
+            [
+              -205.245,
+              -12.565
+            ],
+            [
+              -206.032,
+              -8.227
+            ],
+            [
+              -206.605,
+              -5.001
+            ],
+            [
+              -216.338,
+              78.422
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "s_m": 215.329,
+      "x": -212.762,
+      "y": 0,
+      "z": -12.12,
+      "longitude": 14.400869,
+      "latitude": 50.071897,
+      "osm_node_id": 1249876215,
+      "osm_way_id": 1331094280,
+      "street": "Radlická",
+      "heading_deg": 174.43,
+      "branches": "Plzeňská | Radlická",
+      "in_street": "Plzeňská",
+      "out_street": "Radlická",
+      "bearing_in_deg": 273.388,
+      "bearing_out_deg": 174.43,
+      "arms": [
+        {
+          "name": "Plzeňská",
+          "osm_way_id": 109084457,
+          "outgoing_bearing_deg": 270.0,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            1249876215,
+            8360768185,
+            1249876258,
+            1249876248,
+            1249876250,
+            1249876232
+          ],
+          "xz": [
+            [
+              -212.762,
+              -12.12
+            ],
+            [
+              -216.699,
+              -12.12
+            ],
+            [
+              -232.735,
+              -13.231
+            ],
+            [
+              -247.554,
+              -14.788
+            ],
+            [
+              -273.469,
+              -18.012
+            ],
+            [
+              -309.192,
+              -21.125
+            ]
+          ]
+        },
+        {
+          "name": "Radlická",
+          "osm_way_id": 131584577,
+          "outgoing_bearing_deg": 352.924,
+          "follows_way_order": false,
+          "osm_node_ids": [
+            1249876215,
+            714238179,
+            11628004797,
+            1249876221,
+            8308311561
+          ],
+          "xz": [
+            [
+              -212.762,
+              -12.12
+            ],
+            [
+              -213.549,
+              -5.78
+            ],
+            [
+              -213.907,
+              -3.333
+            ],
+            [
+              -214.336,
+              0.004
+            ],
+            [
+              -223.997,
+              83.761
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "s_m": 231.091,
+      "x": -211.188,
+      "y": 0,
+      "z": -27.803,
+      "longitude": 14.400891,
+      "latitude": 50.071756,
+      "osm_node_id": 1249876209,
+      "osm_way_id": 95594103,
+      "street": "Radlická",
+      "heading_deg": 160.431,
+      "branches": "Plzeňská",
+      "in_street": "Radlická",
+      "out_street": "Radlická",
+      "bearing_in_deg": 174.299,
+      "bearing_out_deg": 160.431,
+      "arms": [
+        {
+          "name": "Plzeňská",
+          "osm_way_id": 109084452,
+          "outgoing_bearing_deg": 87.534,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            1249876209,
+            8360768191,
+            8360768190,
+            4599286302
+          ],
+          "xz": [
+            [
+              -211.188,
+              -27.803
+            ],
+            [
+              -206.033,
+              -27.581
+            ],
+            [
+              -203.456,
+              -27.47
+            ],
+            [
+              -202.096,
+              -27.359
+            ]
+          ]
+        },
+        {
+          "name": "Plzeňská",
+          "osm_way_id": 259732408,
+          "outgoing_bearing_deg": 266.117,
+          "follows_way_order": false,
+          "osm_node_ids": [
+            1249876209,
+            1249876229,
+            1825290979,
+            12315836166,
+            1249876214
+          ],
+          "xz": [
+            [
+              -211.188,
+              -27.803
+            ],
+            [
+              -225.935,
+              -28.804
+            ],
+            [
+              -229.156,
+              -29.137
+            ],
+            [
+              -263.448,
+              -33.029
+            ],
+            [
+              -294.518,
+              -36.031
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "s_m": 565.637,
+      "x": -155.501,
+      "y": 0,
+      "z": -357.381,
+      "longitude": 14.401669,
+      "latitude": 50.068793,
+      "osm_node_id": 21258521,
+      "osm_way_id": 630216600,
+      "street": "Radlická",
+      "heading_deg": 157.436,
+      "branches": "Ostrovského",
+      "in_street": "Radlická",
+      "out_street": "Radlická",
+      "bearing_in_deg": 164.47,
+      "bearing_out_deg": 157.436,
+      "arms": [
+        {
+          "name": "Ostrovského",
+          "osm_way_id": 4097031,
+          "outgoing_bearing_deg": 84.332,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            21258521,
+            6368312372,
+            6368312371,
+            4599864385
+          ],
+          "xz": [
+            [
+              -155.501,
+              -357.381
+            ],
+            [
+              -152.136,
+              -357.047
+            ],
+            [
+              -148.699,
+              -356.38
+            ],
+            [
+              -145.621,
+              -355.824
+            ]
+          ]
+        },
+        {
+          "name": "Ostrovského",
+          "osm_way_id": 8111096,
+          "outgoing_bearing_deg": 262.26,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            21258521,
+            714238172,
+            8480993898
+          ],
+          "xz": [
+            [
+              -155.501,
+              -357.381
+            ],
+            [
+              -166.956,
+              -358.938
+            ],
+            [
+              -170.679,
+              -359.494
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "s_m": 870.104,
+      "x": -59.784,
+      "y": 0,
+      "z": -646.359,
+      "longitude": 14.403006,
+      "latitude": 50.066195,
+      "osm_node_id": 98119204,
+      "osm_way_id": 680138481,
+      "street": "Radlická",
+      "heading_deg": 161.375,
+      "branches": "Bieblova",
+      "in_street": "Radlická",
+      "out_street": "Radlická",
+      "bearing_in_deg": 161.89,
+      "bearing_out_deg": 161.375,
+      "arms": [
+        {
+          "name": "Bieblova",
+          "osm_way_id": 483171706,
+          "outgoing_bearing_deg": 250.357,
+          "follows_way_order": false,
+          "osm_node_ids": [
+            98119204,
+            938281569,
+            4759246525,
+            8980219686,
+            98120781,
+            8980219690
+          ],
+          "xz": [
+            [
+              -59.784,
+              -646.359
+            ],
+            [
+              -65.082,
+              -648.25
+            ],
+            [
+              -87.206,
+              -655.258
+            ],
+            [
+              -122.79,
+              -667.603
+            ],
+            [
+              -126.441,
+              -668.827
+            ],
+            [
+              -146.345,
+              -671.162
+            ]
+          ]
+        },
+        {
+          "name": "Bieblova",
+          "osm_way_id": 680138482,
+          "outgoing_bearing_deg": 73.526,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            98119204,
+            4579257448,
+            338715725,
+            98119229
+          ],
+          "xz": [
+            [
+              -59.784,
+              -646.359
+            ],
+            [
+              -55.273,
+              -645.025
+            ],
+            [
+              -52.338,
+              -644.024
+            ],
+            [
+              -50.834,
+              -643.468
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 54,
+      "s_m": 1146.563,
+      "x": 47.328,
+      "y": 0,
+      "z": -899.965,
+      "longitude": 14.404502,
+      "latitude": 50.063915,
+      "osm_node_id": 4579257438,
+      "osm_way_id": 25301281,
+      "street": "Radlická",
+      "heading_deg": 150.515,
+      "branches": "Radlická",
+      "in_street": "Radlická",
+      "out_street": "Radlická",
+      "bearing_in_deg": 149.083,
+      "bearing_out_deg": 150.515,
+      "arms": [
+        {
+          "name": "Radlická",
+          "osm_way_id": 473277536,
+          "outgoing_bearing_deg": 165.244,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            4579257438,
+            7126447321,
+            7126447320,
+            4935314653,
+            4579257437,
+            4935314642,
+            5648283723
+          ],
+          "xz": [
+            [
+              47.328,
+              -899.965
+            ],
+            [
+              48.617,
+              -904.859
+            ],
+            [
+              48.975,
+              -908.307
+            ],
+            [
+              48.832,
+              -911.31
+            ],
+            [
+              46.469,
+              -931.22
+            ],
+            [
+              45.467,
+              -941.454
+            ],
+            [
+              45.18,
+              -945.569
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 61,
+      "s_m": 1271.327,
+      "x": 109.193,
+      "y": 0,
+      "z": -1008.191,
+      "longitude": 14.405366,
+      "latitude": 50.062942,
+      "osm_node_id": 21600009,
+      "osm_way_id": 4076985,
+      "street": "Křížová",
+      "heading_deg": 156.771,
+      "branches": "",
+      "in_street": "Radlická",
+      "out_street": "Křížová",
+      "bearing_in_deg": 153.045,
+      "bearing_out_deg": 156.771,
+      "arms": []
+    },
+    {
+      "index": 69,
+      "s_m": 1417.067,
+      "x": 134.257,
+      "y": 0,
+      "z": -1148.229,
+      "longitude": 14.405716,
+      "latitude": 50.061683,
+      "osm_node_id": 25697654,
+      "osm_way_id": 620366130,
+      "street": "Křížová",
+      "heading_deg": 180.16,
+      "branches": "Křížová",
+      "in_street": "Křížová",
+      "out_street": "Křížová",
+      "bearing_in_deg": 171.202,
+      "bearing_out_deg": 180.16,
+      "arms": [
+        {
+          "name": "Křížová",
+          "osm_way_id": 30624518,
+          "outgoing_bearing_deg": 18.535,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            25697654,
+            8361675286,
+            8361675283,
+            13551396566,
+            21600011
+          ],
+          "xz": [
+            [
+              134.257,
+              -1148.229
+            ],
+            [
+              136.047,
+              -1142.89
+            ],
+            [
+              136.978,
+              -1134.325
+            ],
+            [
+              138.482,
+              -1127.54
+            ],
+            [
+              141.775,
+              -1121.534
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 96,
+      "s_m": 2068.173,
+      "x": 107.49,
+      "y": 0,
+      "z": -1789.694,
+      "longitude": 14.405342,
+      "latitude": 50.055916,
+      "osm_node_id": 31794899,
+      "osm_way_id": 4672709,
+      "street": "Na Konvářce",
+      "heading_deg": 226.847,
+      "branches": "Křížová",
+      "in_street": "Křížová",
+      "out_street": "Na Konvářce",
+      "bearing_in_deg": 198.954,
+      "bearing_out_deg": 226.847,
+      "arms": [
+        {
+          "name": "Křížová",
+          "osm_way_id": 22091658,
+          "outgoing_bearing_deg": 190.664,
+          "follows_way_order": false,
+          "osm_node_ids": [
+            31794899,
+            25697649,
+            297478450
+          ],
+          "xz": [
+            [
+              107.49,
+              -1789.694
+            ],
+            [
+              98.253,
+              -1838.747
+            ],
+            [
+              88.514,
+              -1871.671
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 137,
+      "s_m": 2427.234,
+      "x": -28.646,
+      "y": 0,
+      "z": -1964.883,
+      "longitude": 14.403441,
+      "latitude": 50.054341,
+      "osm_node_id": 26730724,
+      "osm_way_id": 27113002,
+      "street": "Pod Děvínem",
+      "heading_deg": 280.41,
+      "branches": "Na Konvářce",
+      "in_street": "Na Konvářce",
+      "out_street": "Pod Děvínem",
+      "bearing_in_deg": 184.223,
+      "bearing_out_deg": 280.41,
+      "arms": [
+        {
+          "name": "Na Konvářce",
+          "osm_way_id": 36146454,
+          "outgoing_bearing_deg": 162.92,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            26730724,
+            422067787,
+            9654620940,
+            422067793,
+            422067795
+          ],
+          "xz": [
+            [
+              -28.646,
+              -1964.883
+            ],
+            [
+              -18.906,
+              -1996.583
+            ],
+            [
+              -10.169,
+              -2018.385
+            ],
+            [
+              0.43,
+              -2037.516
+            ],
+            [
+              26.212,
+              -2080.006
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 138,
+      "s_m": 2474.636,
+      "x": -75.267,
+      "y": 0,
+      "z": -1956.318,
+      "longitude": 14.40279,
+      "latitude": 50.054418,
+      "osm_node_id": 26781503,
+      "osm_way_id": 27113002,
+      "street": "Pod Děvínem",
+      "heading_deg": 280.03,
+      "branches": "Pod Závěrkou",
+      "in_street": "Pod Děvínem",
+      "out_street": "Pod Děvínem",
+      "bearing_in_deg": 280.41,
+      "bearing_out_deg": 280.03,
+      "arms": [
+        {
+          "name": "Pod Závěrkou",
+          "osm_way_id": 27112787,
+          "outgoing_bearing_deg": 329.867,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            26781503,
+            297476369,
+            297476370
+          ],
+          "xz": [
+            [
+              -75.267,
+              -1956.318
+            ],
+            [
+              -104.127,
+              -1906.597
+            ],
+            [
+              -123.462,
+              -1883.683
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 146,
+      "s_m": 2644.123,
+      "x": -221.573,
+      "y": 0,
+      "z": -1876.339,
+      "longitude": 14.400747,
+      "latitude": 50.055137,
+      "osm_node_id": 26782535,
+      "osm_way_id": 27112775,
+      "street": "Pod Děvínem",
+      "heading_deg": 341.42,
+      "branches": "Kroupova",
+      "in_street": "Pod Děvínem",
+      "out_street": "Pod Děvínem",
+      "bearing_in_deg": 307.373,
+      "bearing_out_deg": 341.42,
+      "arms": [
+        {
+          "name": "Kroupova",
+          "osm_way_id": 1475113266,
+          "outgoing_bearing_deg": 305.264,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            26782535,
+            638320438
+          ],
+          "xz": [
+            [
+              -221.573,
+              -1876.339
+            ],
+            [
+              -260.744,
+              -1848.641
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 162,
+      "s_m": 2971.726,
+      "x": -12.532,
+      "y": 0,
+      "z": -1691.257,
+      "longitude": 14.403666,
+      "latitude": 50.056801,
+      "osm_node_id": 26782375,
+      "osm_way_id": 27112770,
+      "street": "Pod Děvínem",
+      "heading_deg": 333.322,
+      "branches": "Pod Kesnerkou",
+      "in_street": "Pod Děvínem",
+      "out_street": "Pod Děvínem",
+      "bearing_in_deg": 13.779,
+      "bearing_out_deg": 333.322,
+      "arms": [
+        {
+          "name": "Pod Kesnerkou",
+          "osm_way_id": 27112526,
+          "outgoing_bearing_deg": 28.831,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            26782375,
+            26782376,
+            26782175
+          ],
+          "xz": [
+            [
+              -12.532,
+              -1691.257
+            ],
+            [
+              7.734,
+              -1654.44
+            ],
+            [
+              23.417,
+              -1618.735
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 168,
+      "s_m": 3075.002,
+      "x": -44.183,
+      "y": 0,
+      "z": -1593.597,
+      "longitude": 14.403224,
+      "latitude": 50.057679,
+      "osm_node_id": 297476222,
+      "osm_way_id": 27112773,
+      "street": "Pod Děvínem",
+      "heading_deg": 275.608,
+      "branches": "Kesnerka",
+      "in_street": "Pod Děvínem",
+      "out_street": "Pod Děvínem",
+      "bearing_in_deg": 338.073,
+      "bearing_out_deg": 275.608,
+      "arms": [
+        {
+          "name": "Kesnerka",
+          "osm_way_id": 27112774,
+          "outgoing_bearing_deg": 83.797,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            297476222,
+            26782223,
+            2048043647,
+            26782238,
+            422048936,
+            3914275279,
+            422047470
+          ],
+          "xz": [
+            [
+              -44.183,
+              -1593.597
+            ],
+            [
+              -33.943,
+              -1592.484
+            ],
+            [
+              -20.194,
+              -1587.368
+            ],
+            [
+              -9.166,
+              -1579.359
+            ],
+            [
+              -1.074,
+              -1568.792
+            ],
+            [
+              2.936,
+              -1559.671
+            ],
+            [
+              5.944,
+              -1551.218
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 172,
+      "s_m": 3142.825,
+      "x": -109.062,
+      "y": 0,
+      "z": -1574.464,
+      "longitude": 14.402318,
+      "latitude": 50.057851,
+      "osm_node_id": 297473739,
+      "osm_way_id": 27112773,
+      "street": "Pod Děvínem",
+      "heading_deg": 285.911,
+      "branches": "Koulka",
+      "in_street": "Pod Děvínem",
+      "out_street": "Pod Děvínem",
+      "bearing_in_deg": 289.708,
+      "bearing_out_deg": 285.911,
+      "arms": [
+        {
+          "name": "Koulka",
+          "osm_way_id": 4815546,
+          "outgoing_bearing_deg": 19.145,
+          "follows_way_order": true,
+          "osm_node_ids": [
+            297473739,
+            12601967330,
+            297473738,
+            2048043651
+          ],
+          "xz": [
+            [
+              -109.062,
+              -1574.464
+            ],
+            [
+              -108.56,
+              -1573.018
+            ],
+            [
+              -93.45,
+              -1527.97
+            ],
+            [
+              -73.47,
+              -1485.369
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "index": 182,
+      "s_m": 3198.884,
+      "x": -163.771,
+      "y": 0,
+      "z": -1567.455,
+      "longitude": 14.401554,
+      "latitude": 50.057914,
+      "osm_node_id": 26782302,
+      "osm_way_id": 531935381,
+      "street": "Pod Děvínem",
+      "heading_deg": 251.776,
+      "branches": "K Závěrce | U Starého židovského hřbitova",
+      "in_street": "Pod Děvínem",
+      "out_street": null,
+      "bearing_in_deg": 251.776,
+      "bearing_out_deg": null,
+      "arms": [
+        {
+          "name": "U Starého židovského hřbitova",
+          "osm_way_id": 27112533,
+          "outgoing_bearing_deg": 259.192,
+          "follows_way_order": false,
+          "osm_node_ids": [
+            26782302,
+            2088301088,
+            26782324,
+            26782351
+          ],
+          "xz": [
+            [
+              -163.771,
+              -1567.455
+            ],
+            [
+              -176.589,
+              -1569.902
+            ],
+            [
+              -185.97,
+              -1574.017
+            ],
+            [
+              -299.255,
+              -1548.651
+            ]
+          ]
+        },
+        {
+          "name": "K Závěrce",
+          "osm_way_id": 1475113268,
+          "outgoing_bearing_deg": 208.588,
+          "follows_way_order": false,
+          "osm_node_ids": [
+            26782302,
+            3914610437,
+            3914275275,
+            3914610435,
+            3914610434,
+            2088301083,
+            3914275274,
+            26782374,
+            26782373
+          ],
+          "xz": [
+            [
+              -163.771,
+              -1567.455
+            ],
+            [
+              -164.559,
+              -1568.901
+            ],
+            [
+              -164.487,
+              -1570.681
+            ],
+            [
+              -163.055,
+              -1574.24
+            ],
+            [
+              -160.907,
+              -1577.688
+            ],
+            [
+              -157.971,
+              -1581.359
+            ],
+            [
+              -141.931,
+              -1597.488
+            ],
+            [
+              -131.476,
+              -1610.613
+            ],
+            [
+              -104.838,
+              -1659.889
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

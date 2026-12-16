@@ -1,0 +1,183 @@
+index,s_m,end_m,street,osm_way_id,kind,detail,oneway,access,bridge,tunnel,offset_m
+0,0,2.176,Plzeňská,914751633,path,pedestrian,yes,,False,False,0.004
+1,2.176,8.478,Plzeňská,914751633,path,pedestrian,yes,,False,False,0.014
+2,8.478,13.125,Plzeňská,914751633,path,pedestrian,yes,,False,False,0.063
+3,13.125,83.631,Plzeňská,914751633,path,pedestrian,yes,,False,False,0.006
+4,83.631,87.144,Plzeňská,914751633,path,pedestrian,yes,,False,False,0.149
+5,87.144,95.103,Plzeňská,914751633,path,pedestrian,yes,,False,False,0.189
+6,95.103,97.987,Plzeňská,464921450,minor_road,residential,yes,,False,False,0.09
+7,97.987,117.49,Plzeňská,464921450,minor_road,residential,yes,,False,False,0.101
+8,117.49,151.621,Plzeňská,464921450,minor_road,residential,yes,,False,False,0.167
+9,151.621,160.015,Plzeňská,464921450,minor_road,residential,yes,,False,False,0.084
+10,160.015,167.75,Plzeňská,464921450,minor_road,residential,yes,,False,False,0.054
+11,167.75,186.011,Plzeňská,464921450,minor_road,residential,yes,,False,False,0.041
+12,186.011,189.949,Plzeňská,464921450,minor_road,residential,yes,,False,False,0.134
+13,189.949,192.822,Plzeňská,464921450,minor_road,residential,yes,,False,False,0.081
+14,192.822,203.491,Plzeňská,844228662,minor_road,residential,yes,,False,False,0.086
+15,203.491,207.799,Plzeňská,844228662,minor_road,residential,yes,,False,False,0.058
+16,207.799,215.329,Plzeňská,1331094279,major_road,primary,yes,,False,False,0.025
+17,215.329,219.018,Radlická,1331094280,major_road,primary,yes,,False,False,0.25
+18,219.018,222.595,Radlická,1331094280,major_road,primary,yes,,False,False,0.198
+19,222.595,224.608,Radlická,1331094280,major_road,primary,yes,,False,False,0.169
+20,224.608,231.091,Radlická,1331094280,major_road,primary,yes,,False,False,0.119
+21,231.091,243.487,Radlická,95594103,major_road,secondary,yes,,False,False,0.061
+22,243.487,344.078,Radlická,95594103,major_road,secondary,yes,,False,False,0.011
+23,344.078,379.767,Radlická,95594103,major_road,secondary,yes,,False,False,0.026
+24,379.767,434.602,Radlická,95594103,major_road,secondary,yes,,False,False,0.095
+25,434.602,437.086,Radlická,95594103,major_road,secondary,yes,,False,False,0.204
+26,437.086,440.12,Radlická,95594103,major_road,secondary,yes,,False,False,0.214
+27,440.12,452.025,Radlická,95594103,major_road,secondary,yes,,False,False,0.112
+28,452.025,546.002,Radlická,95594099,major_road,secondary,yes,,False,False,0.02
+29,546.002,550.399,Radlická,95594099,major_road,secondary,yes,,False,False,0.018
+30,550.399,565.637,Radlická,95594099,major_road,secondary,yes,,False,False,0.034
+31,565.637,580.935,Radlická,630216600,major_road,secondary,yes,,False,False,0.0
+32,580.935,641.083,Radlická,630216600,major_road,secondary,yes,,False,False,0.025
+33,641.083,644.121,Radlická,630216600,major_road,secondary,yes,,False,False,0.031
+34,644.121,646.844,Radlická,630216600,major_road,secondary,yes,,False,False,0.007
+35,646.844,650.689,Radlická,630216600,major_road,secondary,yes,,False,False,0.026
+36,650.689,663.459,Radlická,30624895,major_road,secondary,yes,,False,False,0.023
+37,663.459,668.518,Radlická,30624895,major_road,secondary,yes,,False,False,0.084
+38,668.518,684.45,Radlická,30624895,major_road,secondary,yes,,False,False,0.031
+39,684.45,812.293,Radlická,464938213,major_road,secondary,yes,,False,False,0.1
+40,812.293,870.104,Radlická,464938213,major_road,secondary,yes,,False,False,0.007
+41,870.104,899.919,Radlická,680138481,major_road,secondary,yes,,False,False,0.037
+42,899.919,927.943,Radlická,680138481,major_road,secondary,yes,,False,False,0.139
+43,927.943,945.653,Radlická,384161950,major_road,secondary,yes,,False,False,0.11
+44,945.653,949.801,Radlická,384161950,major_road,secondary,yes,,False,False,0.015
+45,949.801,1018.159,Radlická,384161950,major_road,secondary,yes,,False,False,0.061
+46,1018.159,1022.54,Radlická,384161950,major_road,secondary,yes,,False,False,0.076
+47,1022.54,1038.476,Radlická,384161950,major_road,secondary,yes,,False,False,0.05
+48,1038.476,1042.624,Radlická,384161948,major_road,secondary,yes,,False,False,0.103
+49,1042.624,1047.317,Radlická,384161948,major_road,secondary,yes,,False,False,0.066
+50,1047.317,1056.294,Radlická,384161949,major_road,secondary,yes,,False,False,0.002
+51,1056.294,1067.125,Radlická,384161949,major_road,secondary,yes,,False,False,0.007
+52,1067.125,1131.653,Radlická,384161949,major_road,secondary,yes,,False,False,0.012
+53,1131.653,1146.563,Radlická,25301281,major_road,secondary,yes,,False,False,0.108
+54,1146.563,1156.019,Radlická,25301281,major_road,secondary,yes,,False,False,0.181
+55,1156.019,1162.223,Radlická,915118971,major_road,secondary,yes,,False,False,0.08
+56,1162.223,1171.486,Radlická,915118971,major_road,secondary,yes,,False,False,0.079
+57,1171.486,1197.74,Radlická,294629532,major_road,secondary,yes,,False,False,0.152
+58,1197.74,1244.499,Radlická,294629532,major_road,secondary,yes,,False,False,0.112
+59,1244.499,1261.219,Radlická,294629531,major_road,secondary,yes,,False,False,0.072
+60,1261.219,1271.327,Radlická,294629531,major_road,secondary,yes,,False,False,0.066
+61,1271.327,1281.494,Křížová,4076985,major_road,secondary,yes,,False,False,0.017
+62,1281.494,1300.842,Křížová,4076985,major_road,secondary,yes,,False,False,0.032
+63,1300.842,1351.873,Křížová,4076985,major_road,secondary,yes,,False,False,0.038
+64,1351.873,1368.852,Křížová,924051993,major_road,secondary,yes,,False,False,0.023
+65,1368.852,1383.929,Křížová,30624517,major_road,tertiary,yes,,False,False,0.063
+66,1383.929,1398.609,Křížová,30624517,major_road,tertiary,yes,,False,False,0.044
+67,1398.609,1408.176,Křížová,30624517,major_road,tertiary,yes,,False,False,0.001
+68,1408.176,1417.067,Křížová,30624517,major_road,tertiary,yes,,False,False,0.03
+69,1417.067,1442.539,Křížová,620366130,major_road,tertiary,,,False,False,0.14
+70,1442.539,1473.241,Křížová,620366130,major_road,tertiary,,,False,False,0.268
+71,1473.241,1480.694,Křížová,620366130,major_road,tertiary,,,False,False,0.262
+72,1480.694,1504.611,Křížová,620366130,major_road,tertiary,,,False,False,0.183
+73,1504.611,1540.098,Křížová,620366130,major_road,tertiary,,,False,False,0.041
+74,1540.098,1570.812,Křížová,620366130,major_road,tertiary,,,False,False,0.069
+75,1570.812,1589.906,Křížová,620366130,major_road,tertiary,,,False,False,0.017
+76,1589.906,1624.97,Křížová,620366130,major_road,tertiary,,,False,False,0.049
+77,1624.97,1662.495,Křížová,620366130,major_road,tertiary,,,False,False,0.043
+78,1662.495,1675.264,Křížová,1433365416,major_road,tertiary,,,False,False,0.043
+79,1675.264,1710.064,Křížová,1433365416,major_road,tertiary,,,False,False,0.042
+80,1710.064,1734.938,Křížová,378016298,major_road,tertiary,,,False,False,0.058
+81,1734.938,1756.02,Křížová,378016298,major_road,tertiary,,,False,False,0.08
+82,1756.02,1762.25,Křížová,378016298,major_road,tertiary,,,False,False,0.103
+83,1762.25,1777.939,Křížová,378016298,major_road,tertiary,,,False,False,0.181
+84,1777.939,1786.392,Křížová,378016298,major_road,tertiary,,,False,False,0.167
+85,1786.392,1876.338,Křížová,378016298,major_road,tertiary,,,False,False,0.024
+86,1876.338,1907.491,Křížová,378016298,major_road,tertiary,,,False,False,0.012
+87,1907.491,1950.042,Křížová,378016298,major_road,tertiary,,,False,False,0.006
+88,1950.042,1962.906,Křížová,378016298,major_road,tertiary,,,False,False,0.026
+89,1962.906,1973.101,Křížová,378016298,major_road,tertiary,,,False,False,0.013
+90,1973.101,1982.795,Křížová,378016298,major_road,tertiary,,,False,False,0.066
+91,1982.795,1992.421,Křížová,378016298,major_road,tertiary,,,False,False,0.164
+92,1992.421,2001.418,Křížová,378016298,major_road,tertiary,,,False,False,0.151
+93,2001.418,2017.395,Křížová,378016298,major_road,tertiary,,,False,False,0.037
+94,2017.395,2055.825,Křížová,378016298,major_road,tertiary,,,False,False,0.026
+95,2055.825,2068.173,Křížová,378016298,major_road,tertiary,,,False,False,0.052
+96,2068.173,2079.559,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.002
+97,2079.559,2085.797,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.023
+98,2085.797,2090.446,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.027
+99,2090.446,2129.113,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.022
+100,2129.113,2142.117,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.028
+101,2142.117,2152.26,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.009
+102,2152.26,2156.836,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.123
+103,2156.836,2161.906,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.074
+104,2161.906,2167.919,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.031
+105,2167.919,2168.668,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.11
+106,2168.668,2172.386,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.164
+107,2172.386,2177.731,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.081
+108,2177.731,2184.335,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.022
+109,2184.335,2189.353,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.09
+110,2189.353,2194.112,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.083
+111,2194.112,2204.24,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.017
+112,2204.24,2222.979,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.113
+113,2222.979,2230.481,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.26
+114,2230.481,2238.819,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.134
+115,2238.819,2245.751,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.028
+116,2245.751,2253.311,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.106
+117,2253.311,2259.765,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.081
+118,2259.765,2267.213,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.027
+119,2267.213,2289.875,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.019
+120,2289.875,2295.843,Na Konvářce,4672709,minor_road,residential,yes,,False,False,0.005
+121,2295.843,2299.22,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.099
+122,2299.22,2301.997,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.108
+123,2301.997,2304.499,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.147
+124,2304.499,2307.198,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.1
+125,2307.198,2309.313,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.123
+126,2309.313,2311.578,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.131
+127,2311.578,2316.556,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.02
+128,2316.556,2359.16,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.025
+129,2359.16,2378.194,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.014
+130,2378.194,2386.158,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.002
+131,2386.158,2400.455,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.019
+132,2400.455,2406.833,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.037
+133,2406.833,2411.542,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.038
+134,2411.542,2415.87,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.044
+135,2415.87,2420.431,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.022
+136,2420.431,2427.234,Na Konvářce,1475113265,minor_road,residential,yes,,False,False,0.037
+137,2427.234,2474.636,Pod Děvínem,27113002,minor_road,residential,yes,,False,False,0.048
+138,2474.636,2504.017,Pod Děvínem,27113002,minor_road,residential,yes,,False,False,0.005
+139,2504.017,2520.583,Pod Děvínem,27113002,minor_road,residential,yes,,False,False,0.083
+140,2520.583,2525.388,Pod Děvínem,27113002,minor_road,residential,yes,,False,False,0.066
+141,2525.388,2535.436,Pod Děvínem,27113002,minor_road,residential,yes,,False,False,0.037
+142,2535.436,2543.087,Pod Děvínem,27113002,minor_road,residential,yes,,False,False,0.072
+143,2543.087,2571.531,Pod Děvínem,591282878,minor_road,residential,yes,,False,False,0.117
+144,2571.531,2600.509,Pod Děvínem,591282879,minor_road,residential,yes,,False,False,0.127
+145,2600.509,2644.123,Pod Děvínem,591282879,minor_road,residential,yes,,False,False,0.018
+146,2644.123,2657.383,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.073
+147,2657.383,2669.818,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.022
+148,2669.818,2678.718,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.153
+149,2678.718,2687.761,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.164
+150,2687.761,2705.119,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.02
+151,2705.119,2724.973,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.006
+152,2724.973,2737.858,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.057
+153,2737.858,2750.388,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.004
+154,2750.388,2817.272,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.015
+155,2817.272,2879.646,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.074
+156,2879.646,2888.07,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.083
+157,2888.07,2897.163,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.02
+158,2897.163,2915.94,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.059
+159,2915.94,2938.075,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.08
+160,2938.075,2959.701,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.104
+161,2959.701,2971.726,Pod Děvínem,27112775,minor_road,residential,yes,,False,False,0.066
+162,2971.726,2981.933,Pod Děvínem,27112770,minor_road,residential,yes,,False,False,0.008
+163,2981.933,2990.807,Pod Děvínem,27112770,minor_road,residential,yes,,False,False,0.038
+164,2990.807,3010.802,Pod Děvínem,27112770,minor_road,residential,yes,,False,False,0.01
+165,3010.802,3020.206,Pod Děvínem,27112770,minor_road,residential,yes,,False,False,0.023
+166,3020.206,3022.844,Pod Děvínem,27112770,minor_road,residential,yes,,False,False,0.091
+167,3022.844,3075.002,Pod Děvínem,27112770,minor_road,residential,yes,,False,False,0.089
+168,3075.002,3081.838,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.085
+169,3081.838,3088.187,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.024
+170,3088.187,3140.847,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.012
+171,3140.847,3142.825,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.105
+172,3142.825,3150.941,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.107
+173,3150.941,3159.907,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.111
+174,3159.907,3163.388,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.094
+175,3163.388,3166.869,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.008
+176,3166.869,3174.294,Pod Děvínem,27112773,minor_road,residential,yes,,False,False,0.037
+177,3174.294,3177.548,Pod Děvínem,531935381,minor_road,residential,yes,,False,False,0.005
+178,3177.548,3184.679,Pod Děvínem,531935381,minor_road,residential,yes,,False,False,0.045
+179,3184.679,3191.705,Pod Děvínem,531935381,minor_road,residential,yes,,False,False,0.067
+180,3191.705,3196.396,Pod Děvínem,531935381,minor_road,residential,yes,,False,False,0.018
+181,3196.396,3198.884,Pod Děvínem,531935381,minor_road,residential,yes,,False,False,0.063
