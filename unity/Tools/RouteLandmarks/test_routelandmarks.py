@@ -55,6 +55,7 @@ class LandmarkTest(unittest.TestCase):
 
     def test_generated_files_current(self):
         for name, text in (("index.csv", rl.csv_text(self.rows)),
+                           (rl.PLACES, rl.places_text(self.rows)),
                            ("INDEX.md", rl.markdown_text(self.rows))):
             with open(os.path.join(rl.HERE, name), encoding="utf-8") as f:
                 self.assertEqual(f.read(), text, name + " is stale; run routelandmarks.py")
