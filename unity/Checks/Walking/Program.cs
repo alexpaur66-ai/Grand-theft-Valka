@@ -411,8 +411,8 @@ static class Program
                 Check(seen == (1 << 15)-1, "Incomplete stair crossing");
                 if (side > 0) break;
                 Move(walk, 60, 0);
-                Check(Along() > 6 && walk.GroundY == Ground.Sample(walk.X,walk.Z).Height,
-                      "Cannot step off the upper landing");
+                Check(Along() > 6 && Abs(walk.GroundY-56.795f) < .001f && walk.Surface == DriveSurfaceKind.Sidewalk,
+                      "Cannot continue from the upper landing onto the garden steps");
             }
             Check(walk.TryEnter(), "Cannot return from W1");
         }

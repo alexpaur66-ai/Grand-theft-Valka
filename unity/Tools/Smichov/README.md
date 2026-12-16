@@ -76,6 +76,7 @@ python3 unity/Tools/Smichov/Domovy/visibility.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/Domovy
 python3 unity/Tools/Smichov/DomovyEdge/edge.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/DomovyEdge
+python3 unity/Tools/Smichov/check_garden_frontages.py
 python3 unity/Tools/Smichov/SouthGardens/build.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/SouthGardens
 python3 unity/Tools/Smichov/Konvarce/frontage.py --check

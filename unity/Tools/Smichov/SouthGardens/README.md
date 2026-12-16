@@ -1,6 +1,6 @@
 # South gardens of Na Konvářce (tasks 59–61)
 
-After the Pod Děvínem turn, the survey of task 35 left two long runs with nothing near the eye: **east 29–94 m** (66 samples, split once at 82 m) and **west 94–150 m** (57 samples). Stations start at the junction and run south along way 35184408235286 and its spur, as in [the survey](../Konvarce/README.md). East is the left of a southbound driver, the downhill side with the pavement. West is the uphill bank. This folder adds eight small pieces of residential edge in a separate pack, `Resources/Smichov/SouthGardens.bytes`. The game reads 38 solid boundaries, the matching chase camera heights and 15 walkable tops on the uphill stair.
+After the Pod Děvínem turn, the survey of task 35 left two long runs with nothing near the eye: **east 29–94 m** (66 samples, split once at 82 m) and **west 94–150 m** (57 samples). Stations start at the junction and run south along way 35184408235286 and its spur, as in [the survey](../Konvarce/README.md). East is the left of a southbound driver, the downhill side with the pavement. West is the uphill bank. This folder adds eight small pieces of residential edge in a separate pack, `Resources/Smichov/SouthGardens.bytes`. The game reads 38 solid boundaries, the matching chase camera heights and 51 walking surfaces on two uphill approaches.
 
 [Compare the sites at walking height](../../../../docs/unity/Na-Konvarce-gates.jpg) with the same camera and light before and after the additions. The offline Vulkan renderer uses the game meshes and shaders. The gardens are original designs.
 
@@ -29,20 +29,20 @@ The game footprints overlap OSM building ways with IoU 0.95–0.99 (printed by `
 
 ## 60 · What was built
 
-Each piece belongs to one existing house, garden or access. No piece repeats the beds, hedges or stone walls of `Konvarce`. No planting was added anywhere.
+Each piece belongs to one existing house, garden or access. No piece repeats the beds, hedges or stone walls of `Konvarce`. The ground planting stays the same. Three flower boxes rest on the outer sills of the two new house fronts.
 
 | Key | Side, stations, offset | What | Anchored on | Height above ground | Triangles |
 | --- | --- | --- | --- | --- | ---: |
 | E1 | east, 52.6–52.9 m, 6.3–6.5 m | Letterbox on a steel post | #111 link to the north slab walk | 1.31 m | 50 |
 | E2 | east, 63.3–63.7 m, 6.3–6.7 m | Rendered pier with a built-in letterbox and a pyramid cap | #111 link to the south slab walk | 1.30 m | 64 |
 | E3 | east, 72.6–84.2 m, 5.8–8.6 m | Rendered plinth with painted flat bars between clinker piers. Taller gate piers with letterbox and bell, gate standing open, slatted timber bin store with two bins, and a short side return. Stops 1.9 m short of the garage turn | House 35184422304125 below the pavement | piers 1.36–1.48 m plus caps, 1.69 m max | 2,034 |
-| W1 | west, 89.2–91.4 m, 5.3–11.2 m | Concrete stair of 15 treads (0.166 m rise) up the bank between stepped gabion cheeks, galvanised handrail, letterbox at the foot | House 35184422304181 at the top of the bank | rises 2.5 m, rail 0.92 m over the treads | 590 |
+| W1 | west, 88.0–91.4 m, 4.53–18.0 m | Two low kerb steps, a 15-tread stair between stepped gabions with rail and letterbox, a turning stone and 12 further steps to the door landing | House 35184422304181 | Door landing at 58.455 m in game coordinates | 910 |
 | W4 | west, 94.9–98.1 m, 12.1–12.9 m | Two painted T-posts with four washing lines | Garden above W1 | 2.29 m | 80 |
-| W3 | west, 112.9–123.1 m, 13.5–14.6 m | White picket fence along the top of the bank, arched timber gate standing open | House 35184422304178, 21 m back | pickets 1.0 m, arch 2.7 m | 1,314 |
+| W3 | west, 112.9–123.1 m, 12.23–20.97 m | White pickets around an arched gate. Thirteen steps through the arch, six to the house and a door landing | House 35184422304178 | Arch 2.71 m, door landing at 59.695 m in game coordinates | 1,714 |
 | W2 | west, 134.5–137.5 m, 13.2–15.8 m | Timber summerhouse on a stone plinth with a tiled gable, uphill door and paired windows facing the street | Garden south of 35184422304178 | ridge 3.50 m above the low corner | 212 |
 | W5 | west, 142.8–145.2 m, 14.3–15.4 m | Log store with a lined roof, supported rafters and 56 split logs facing the road | Same garden, further south | 2.25 m | 2,535 |
 
-**Total 6,879 triangles** (budget 30,000), 8 opaque batches on `Smichov/FacadeLime` with vertex colours, 113 kB compressed. W1 ends about 2.6 m before the west window. It leads to the house at 87 m, and the bank inside the window is taken by tufts and trunks until 94 m.
+**Total 7,599 triangles** (budget 30,000), 8 opaque batches on `Smichov/FacadeLime` with vertex colours, 123 kB compressed. W1 ends about 2.6 m before the west window. It leads to the house at 87 m, and the bank inside the window is taken by tufts and trunks until 94 m.
 
 Most of the vertical variation comes from the bank. The fence, gate arch, summerhouse and log store on the west stand 2.5–4 m above the road. That puts them in the driver's view through the side window instead of below the sill. On the east the ground falls away, so the piers, gate, letterboxes and bin store sit at eye height from the pavement.
 
@@ -62,13 +62,13 @@ Clearances (all from `report.json`; the build fails below the limit):
 | Rule | Limit | Least value |
 | --- | ---: | ---: |
 | New solid to any installed collision box (poles, trunks, plot edges) | 0.90 m | 1.25 m (W1 to the trunk at 93 m) |
-| Any new geometry to paving triangles | 0.30 m | 0.34 m (E1) |
-| To house footprints | 0.90 m | 5.62 m |
+| Paving clearance for structures | 0.30 m | 0.34 m (E1). The two connecting stones stop 0.003 m before the paving |
+| Structures to house footprints | 0.90 m | 5.62 m before the path extensions. The two landings end 0.14 m from their walls |
 | To the walking lines of residents | 0.70 m | 1.31 m (E3, pavement walker) |
-| To moving-car lanes | 2.40 m | 3.77 m |
+| To moving-car lanes | 2.40 m | 2.99 m |
 | To #111 links and slab walks | 0.35 m | 0.45 m (E1) |
 | Garage turn and door sight line kept by `Terminal/hillplots.py` | no overlap | 1.89 m |
-| Vertices of other packs within 0.1 m of a new footprint | 0 | 0 |
+| Unexpected vertices of other packs within 0.1 m of a new footprint | 0 | 0 |
 | Between pieces | 0.90 m | 4.06 m |
 
 Openings, the station ranges with no new geometry (`passable.json`):
@@ -86,7 +86,13 @@ Openings, the station ranges with no new geometry (`passable.json`):
 
 Both gates have 1.10 m between posts. Including open leaves and projecting caps, the tightest collision gaps are 0.953 m at E3 and 1.011 m at W3. The 1 m stair has 0.980 m clear between the gabion rows. The washing lines and projecting bars clear the bank by at least 1.90 m.
 
-`Resources/Smichov/WalkSteps.csv` lists the 15 pedestrian support rectangles in order uphill. The first five fields use the same metre and yaw conventions as the solid rows. The last field gives the absolute Y of the visible tread in game metres. The final two treads span the 0.90 m landing. The tests compare the corners against the baked mesh and check both ends against the installed ground. Vehicle ground remains unchanged.
+`Resources/Smichov/WalkSteps.csv` lists the 51 pedestrian supports uphill within each approach. Its first five fields use the same metre and yaw conventions as the solid rows. The last field gives the absolute height of the visible top. W1 uses rows 1–31. W3 uses 32–51. The highest overlapping top supports the walker where the path bends. The tests compare the corners against the baked mesh and check both landings against the sills.
+
+### Door approaches
+
+The generator grades walls against the primary route. At these two houses the main route is over 85 m away, even though the spur passes within 22 m. Their former façades had no exterior doors. `buildings.GARDEN_FRONTAGES` supplies exactly two openings and threshold heights shared by the façade and path generators. Both pads finish 25 mm below the sill, overlap its front edge by 40 mm and stop 50 mm from the existing wall collision. The foreign-vertex check permits only the matching plaster trim, sill and porch near the joint. A test puts a post on the walking line to make sure it remains detectable.
+
+The house outlines are based on mapped ways 50215349 and 50215346. We inferred the closed doors, colours, porch fittings and approaches. They are exterior details. The three window boxes sit on the existing stone sills at least 1.79 m clear of the steps in plan. They share the original façade material. [Matched views of both paths and entrances](../../../../docs/unity/Na-Konvarce-doors.jpg) show the follow-up to the original garden views.
 
 **Walking test.** A 0.1 m grid of the strip 22 m either side of the line marks every cell blocked by an installed box, a house or a new solid. Free cells keep 0.45 m, half the 0.9 m passage, from all of them. The test labels the region connected to the paving. Before and after, it reaches the area behind both gates, the top of the stair, the summerhouse door, the washing line, both #111 slab walks, the #111 garage apron, the apron of garage 35184422304182 and the sight line of door 35184422304126. **No cell reachable before is cut off afterwards**, apart from cells next to the new solids. Slopes are not considered. The bank is steeper than a real path in places.
 
@@ -103,12 +109,15 @@ Both gates have 1.10 m between posts. Including open leaves and projecting caps,
 Run from the root with the dependencies in the [full bake order](../README.md). The first street pass supplies the sampled terrain. The second installs the new shape rows alongside the other plots. The camera layer also reads the new heights. For a read-only check, start at the first command with `--check`.
 
 ```sh
+python3 unity/Tools/Smichov/buildings.py --mesh-only
 python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/SouthGardens/build.py
 python3 unity/Tools/Smichov/SouthGardens/evidence.py
 python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/Konvarce/layer.py
 python3 unity/Tools/Smichov/SouthGardens/views.py
+python3 unity/Tools/Smichov/buildings.py --mesh-only --check
+python3 unity/Tools/Smichov/check_garden_frontages.py
 python3 unity/Tools/Smichov/SouthGardens/build.py --check
 python3 unity/Tools/Smichov/Konvarce/layer.py --check
 python3 -B -m unittest discover -s unity/Tools/Smichov/SouthGardens
@@ -119,7 +128,7 @@ dotnet run --project unity/Checks/Walking
 dotnet run --project unity/Checks/FootTraffic
 ```
 
-`Walking` checks the support heights against the stair. `FootTraffic` starts with a parked GT, walks through E3, crosses the street, climbs W1 and goes through W3 before returning to the driver's door. The test runs with moving residents and vehicles at 10 and 60 Hz. It checks tread eight on both legs. The GT still rides on the original terrain.
+`Walking` checks the support heights against the stair. `FootTraffic` starts with a parked GT, walks through E3, crosses the street, visits both door landings via W1 and W3 before returning to the driver's door. The test runs with moving residents and vehicles at 10 and 60 Hz. It checks tread eight on both legs and both door platforms to within 1 mm. The GT still rides on the original terrain.
 
 ## Sources and licence
 

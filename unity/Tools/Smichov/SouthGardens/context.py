@@ -157,8 +157,8 @@ class Site:
 
     @cached_property
     def foreign(self):
-        """Every vertex of the other installed packs near the area, in plan."""
-        pts = []
+        """Keep height and source for checking the two intentional sill joints."""
+        pts, facade = [], []
         x0, z0, x1, z1 = AREA.buffer(5).bounds
         for name in OTHER_PACKS:
             for m in read_pack(RES.parent/f'{name}.bytes'):
@@ -167,15 +167,33 @@ class Site:
                 v = m['positions']
                 sel = (v[:, 0] > x0) & (v[:, 0] < x1) & (v[:, 2] > z0) & (v[:, 2] < z1)
                 if sel.any():
-                    pts.append(v[sel][:, [0, 2]].astype(float))
-        return np.concatenate(pts)
+                    pts.append(v[sel].astype(float))
+                    trim = name == 'Smichov/Houses' and m['name'].endswith(' FacadeLime')
+                    facade.append(np.full(len(pts[-1]), trim))
+        return np.concatenate(pts), np.concatenate(facade)
 
     @cached_property
     def foreign_tree(self):
-        return sh.STRtree(sh.points(self.foreign))
+        return sh.STRtree(sh.points(self.foreign[0][:, [0, 2]]))
 
-    def foreign_inside(self, shape, gap=FOREIGN_GAP):
-        return len(self.foreign_tree.query(shape, predicate='dwithin', distance=gap))
+    def foreign_inside(self, shape, gap=FOREIGN_GAP, *, doors=()):
+        ids = self.foreign_tree.query(shape, predicate='dwithin', distance=gap)
+        pts, facade = self.foreign
+        v = pts[ids]
+        allowed = np.zeros(len(ids), bool)
+        for wall, normal, level in doors:
+            delta = v[:, [0, 2]] - wall
+            depth = delta @ normal
+            side = np.abs(delta @ [normal[1], -normal[0]])
+            h = v[:, 1] - level
+            # Only the matching sill, side trim and overhead porch. No
+            # exception for a post on the walking line or any other pack.
+            sill = (abs(side-.68) < .002) & (abs(depth-.18) < .002) & (h <= .026) & (h >= -.256)
+            jamb = (side > .51) & (depth <= .091)
+            fittings = (side > .67) & (depth <= .176) & (h > 1.25)
+            canopy = (depth <= .59) & (h > 2.25)
+            allowed |= facade[ids] & (side < .75) & (depth > 0) & (sill | jamb | fittings | canopy)
+        return int((~allowed).sum())
 
     @cached_property
     def scrub(self):

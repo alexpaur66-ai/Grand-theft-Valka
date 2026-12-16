@@ -68,6 +68,50 @@ GARAGE_ROOFS = {
 # these against PG01 in check_garages.py when editing the surrounding grade.
 BANK_SILLS = {'35184538896345': ((31.140, 31.257), (31.271, 31.704))}
 
+
+@dataclass(frozen=True)
+class WindowBox:
+    bay: int
+    width: float
+    pot: str
+    blooms: str
+    seed: int
+
+
+@dataclass(frozen=True)
+class GardenFrontage:
+    opening: tuple[float, float]
+    sill: float
+    door_width: float
+    door_tile: int
+    plaster: str
+    trim: str
+    metal: str
+    boxes: tuple[WindowBox, ...]
+
+    def along(self, face):
+        dx, dz = self.opening[0]-face.x, self.opening[1]-face.z
+        depth = dx*face.tz-dz*face.tx
+        along = dx*face.tx+dz*face.tz
+        if abs(depth) < .02 and .86 < along < face.length-.86:
+            return along
+
+
+# Original entrances on the walls facing SouthGardens W1 and W3. The mapped
+# outlines give no door locations. Sills fit the installed PG01 and the
+# exterior landings in SouthGardens. Keep the 0.18 m stone projection shared.
+GARDEN_FRONTAGES = {
+    # W1 · OSM way 50215349. Ochre limewash, fir door and warm stone.
+    '35184422304181': GardenFrontage((-9.703920, -2055.588327), 58.480, 1.10,
+                                    4, 'dcc5a0', 'eae0ca', '514b40',
+                                    (WindowBox(0, .94, '945943', 'da615c', 35),
+                                     WindowBox(3, .67, '6f6455', 'cb6f82', 216))),
+    # W3 · OSM way 50215346. Pale grey render, red-brown door and zinc.
+    '35184422304178': GardenFrontage((2.626735, -2081.719824), 59.720, 1.06,
+                                    3, 'dad9cc', 'ece8da', '616d6b',
+                                    (WindowBox(0, 1.02, '77644f', 'd25f7b', 93),)),
+}
+
 # A single atlas keeps apartments, shop windows and large office glazing in the
 # same draw call. All art is generated at build time. Keep a gutter for mipmaps.
 SIZE, PAD = 4096, 8
@@ -2146,6 +2190,68 @@ def planter(face, middle, width, sill, rng, close=False):
                            pigment)
 
 
+def garden_window_box(face, middle, sill, box):
+    """Soil, hardy foliage and small geranium clusters over a stone sill."""
+    half = box.width*.5
+    left, right = middle-half, middle+half
+    soil = sill+.114
+    # The base sits entirely on the 0.194 m stone sill. Leave the trough's
+    # center open at the rim so the soil and plant roots are visible from above.
+    face.ledge(left+.028, right-.028, sill, soil, .174, box.pot, inset=.056)
+    rim = tint(box.pot, 1.17)
+    for rear, front in ((.046, .066), (.172, .191)):
+        face.ledge(left, right, soil-.015, soil+.017, front, rim, inset=rear)
+    for a, b in ((left, left+.025), (right-.025, right)):
+        face.ledge(a, b, soil-.015, soil+.017, .172, rim, inset=.066)
+    face.lime.face((face.at(left+.025, soil+.001, .066), face.at(right-.025, soil+.001, .066),
+                    face.at(right-.025, soil+.001, .172), face.at(left+.025, soil+.001, .172)),
+                   '494032')
+
+    rng = random.Random(box.seed)
+    greens = ('4b6638', '627f47', '778c51', '415936')
+    # Irregular clumps leave quiet soil gaps. Fold each leaf at its midrib
+    # and keep the flowers low enough to leave the sash legible.
+    count = round(box.width*7)
+    for i, u in enumerate(np.linspace(left+.08, right-.08, count)):
+        x = u+rng.uniform(-.026, .026)
+        d = rng.uniform(.097, .140)
+        phase = rng.uniform(0, math.tau)
+        face.ledge(x-.004, x+.004, soil, soil+.059, d+.004, '546d40', inset=d-.004, back=True)
+        for j in range(5):
+            angle = phase+j*2.39
+            dx, dz = math.sin(angle), math.cos(angle)
+            length = rng.uniform(.059, .102)
+            height = rng.uniform(.096, .172)
+            y = soil+rng.uniform(.012, .045)
+            root = face.at(x, y, d)
+            fold = face.at(x+dx*length*.48, y+height*.68, d+dz*length*.48)
+            edge = face.at(x+dx*length*.52-dz*.031, y+height*.53, d+dz*length*.52+dx*.031)
+            tip = face.at(x+dx*length, y+height, d+dz*length)
+            green = rng.choice(greens)
+            for points, tone in (((root, fold, edge), green), ((tip, edge, fold), tint(green, 1.12))):
+                face.lime.face(points, tone)
+                face.lime.face(points[::-1], tint(tone, .83))
+        if i % 3 == 2:
+            continue
+        bloom_x = x+rng.uniform(-.031, .031)
+        y = soil+rng.uniform(.159, .218)
+        bloom_d = d+rng.uniform(.066, .096)
+        stem = (face.at(x-.006, soil, d), face.at(bloom_x-.004, y, bloom_d),
+                face.at(bloom_x+.004, y, bloom_d), face.at(x+.006, soil, d))
+        face.lime.face(stem, '586c3d')
+        face.lime.face(stem[::-1], '59663b')
+        # Five small overlapping petals around the flower center. Vary head
+        # size and color so the silhouettes differ among the three boxes.
+        r = rng.uniform(.030, .047)
+        color = tint(box.blooms, rng.uniform(.85, 1.09))
+        center = face.at(bloom_x, y, bloom_d+.012)
+        for j in range(5):
+            angle = phase+j*math.tau/5
+            petals = [face.at(bloom_x+r*math.sin(angle+a), y+r*math.cos(angle+a), bloom_d)
+                      for a in (-.58, .58)]
+            face.lime.face((center, *petals), tint(color, 1+.08*math.cos(angle)))
+
+
 def pediment(face, middle, width, y, trim):
     a, b = middle-width*.5-.19, middle+width*.5+.19
     # The beveled edges return to the wall at each end of the lintel.
@@ -2305,6 +2411,45 @@ def porch(face, middle, width, ground, head, trim, steel, space, pitch):
                 face.lime.face(corners if side > 0 else corners[::-1], steel)
 
 
+def garden_front(face, center, entry, bottom, base, eaves):
+    """A recessed exterior door under a wall-bracketed porch, clear at grade."""
+    sill, head = entry.sill, entry.sill+2.16
+    half = entry.door_width/2
+    left, right = center-half, center+half
+    recess = -.11
+    at = face.at
+
+    # Cut the plaster and model the jambs. The closed door backs the recess.
+    face.openings.append((left, right, sill, head))
+    dado = base+.37
+    stone = tint(entry.trim, .72)
+    face.band(bottom, dado, 0, tint(entry.plaster, .75), bottom=tint(entry.plaster, .59))
+    face.band(dado, eaves, 0, entry.plaster, bottom=tint(entry.plaster, .93))
+    face.band(dado-.04, dado+.016, .018, stone)
+    face.panel(left, right, sill, head, recess, WHITE, ('door', entry.door_tile))
+    jamb = tint(entry.trim, .79)
+    for x, reverse in ((left, False), (right, True)):
+        corners = (at(x, sill), at(x, sill, recess), at(x, head, recess), at(x, head))
+        face.lime.face(corners[::-1] if reverse else corners, jamb)
+        trim_x = x+(.047 if reverse else -.047)
+        face.ledge(trim_x-.047, trim_x+.047, sill, head+.083, .083, entry.trim)
+    face.lime.face((at(left, head, recess), at(left, head),
+                    at(right, head), at(right, head, recess)), jamb)
+    face.ledge(left-.097, right+.097, head, head+.088, .09, entry.trim)
+    face.ledge(center-.68, center+.68, sill-.28, sill, .18, stone, inset=recess)
+
+    # The gutter and downpipe hug the wall. The porch has wall
+    # brackets and leaves the space between the sill and its cap unobstructed.
+    shade_line(face, .045, face.length-.045, eaves-.11, .26, entry.plaster, strength=.72)
+    face.ledge(.045, face.length-.045, eaves-.16, eaves-.071, .122, entry.trim)
+    face.ledge(.045, face.length-.045, eaves-.072, eaves, .158, entry.metal)
+    x = face.length-.27 if center < face.length/2 else .27
+    face.ledge(x-.034, x+.034, bottom, eaves-.038, .103, entry.metal, inset=.028)
+    for y in (dado+.21, eaves-.55):
+        face.ledge(x-.042, x+.042, y-.022, y+.022, .109, tint(entry.metal, .76), inset=.019)
+    porch(face, center, entry.door_width, sill, head, entry.trim, entry.metal, eaves, 2.8)
+
+
 def choose_style(record, shape, chain, rng):
     area = shape.area
     height = record['height']
@@ -2391,6 +2536,9 @@ class Building:
             self.walls = 'ddd7c9'
             self.domovy_bays = []
         self.walls = self.survey.get('wall', self.walls)
+        self.garden_frontage = GARDEN_FRONTAGES.get(record['id'])
+        if self.garden_frontage:
+            self.walls = self.garden_frontage.plaster
         self.trim = (rng.choice(('857f73', '555b5d', '5c6564')) if self.modern
                      else rng.choice(('eee0be', 'f6ead6', 'ead9bd', 'd4c0a3')))
         self.steel = rng.choice(('3c4441', '51443a', '485456', '414a49'))
@@ -2777,11 +2925,12 @@ class Building:
                 entry = ''
             yield Bay(middle, pitch, ground, i, count, entry, -1)
 
-    def windows(self, face, grade, direction, start, end, extra=False):
+    def windows(self, face, grade, direction, start, end, extra=False, *, garden_door=None):
         rng = self.rng
         balcony_bay = rng.randrange(2)
         garage_style = rng.randrange(8)
-        craft = self.finish_grade(face, grade, direction)
+        craft = 2 if garden_door is not None else self.finish_grade(face, grade, direction)
+        trim = self.garden_frontage.trim if garden_door is not None else self.trim
         landmark = craft == 3 and (self.period or self.arcade)
         row = self.garage_row(face, direction)
         for bay in self.bays(face, grade, direction, start, end, extra, closed_row=row):
@@ -2875,6 +3024,10 @@ class Building:
                     tile = ('office', band+rng.randrange(2))
                 else:
                     tile = ('window', self.window+rng.randrange(4))
+                # Replace one ground-floor window after the seeded draws so
+                # every later window and the roof retain their original choices.
+                if garden_door is not None and abs(middle-garden_door) < .02:
+                    continue
                 detail = 3 if craft >= 2 and floor in (1, 2) else min(craft, 2)
                 if self.arcade and not extra and floor == 0 and grade == 2 and direction > .7:
                     # A camera shop, café and florist share the stepped block's
@@ -2919,8 +3072,13 @@ class Building:
                           and floor in self.stefanikova['balconies'])
                 if corner:
                     low = y+.12  # a balcony door, as the rail windows above
-                aperture(face, middle, width, low, high, tile, glass_tint, self.trim,
+                aperture(face, middle, width, low, high, tile, glass_tint, trim,
                          detail, self.period or self.arcade, wall=wall, arched=arched)
+                if garden_door is not None and floor == 0:
+                    for box in self.garden_frontage.boxes:
+                        if i == box.bay:
+                            garden_window_box(face, middle, low+.006, box)
+                            self.city.stats['garden window boxes'] += 1
                 if corner:
                     # From the door to just past the Plzeňská corner, as photographed.
                     balcony(face, -self.stefanikova['overhang']+.14, middle+width/2, y+.04,
@@ -3042,6 +3200,12 @@ class Building:
             # tint. Set after every draw, so no random stream moves.
             self.walls = self.stefanikova['render']
         for face, grade, direction in self.descriptors():
+            if self.garden_frontage:
+                center = self.garden_frontage.along(face)
+                if center is not None:
+                    garden_front(face, center, self.garden_frontage, self.bottom, self.base, self.eaves)
+                    self.windows(face, grade, direction, self.base, self.eaves, garden_door=center)
+                    continue
             # On the two display walls, gather the openings in the regular bay
             # pass before drawing the plaster. Never sample the seeded layout twice.
             displays = (self.arcade or self.cases) and face is self.primary

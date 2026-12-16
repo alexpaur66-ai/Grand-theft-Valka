@@ -149,7 +149,7 @@ class Collisions(unittest.TestCase):
         self.assertTrue({'stair', 'landing', 'sill', 'roof overhang', 'gate swing'} <= kinds)
         solid = sh.union_all(rectangles(rows['stone'] + rows['garden']))
         for s in passable['soft']:
-            if s['kind'] in ('stair', 'landing', 'sill', 'steps'):
+            if s['kind'] in ('stair', 'landing', 'sill', 'pavement steps', 'garden steps', 'door landing'):
                 walk = sh.Polygon(s['corners_xz']).buffer(-.05)
                 self.assertLess(walk.intersection(solid).area, 1e-6, s)
 
@@ -160,15 +160,35 @@ class Collisions(unittest.TestCase):
         every = sh.union_all([solid] + [sh.Polygon(s['corners_xz']) for s in passable['soft']])
         cars, walkers, _ = site.movement
         self.assertGreaterEqual(solid.distance(site.installed), C.PASSAGE)
-        self.assertGreaterEqual(every.distance(site.installed), C.OBSTACLE_GAP)
-        self.assertGreaterEqual(every.distance(site.paving), C.CLEAR - 1e-6)
-        self.assertGreaterEqual(every.distance(site.buildings), C.HOUSE_GAP)
+        for s in passable['soft']:
+            slab = sh.Polygon(s['corners_xz'])
+            approach = s['kind'] in ('garden steps', 'door landing')
+            self.assertGreaterEqual(slab.distance(site.installed), .045 if approach else C.OBSTACLE_GAP, s)
+            self.assertGreaterEqual(slab.distance(site.buildings), .135 if approach else C.HOUSE_GAP, s)
+            if s['kind'] == 'pavement steps':
+                self.assertGreater(slab.distance(site.paving), 0)
+                self.assertLess(slab.distance(site.paving), .01)
+            else:
+                self.assertGreaterEqual(slab.distance(site.paving), C.CLEAR - 1e-6, s)
+        self.assertGreaterEqual(solid.distance(site.paving), C.CLEAR - 1e-6)
+        self.assertGreaterEqual(solid.distance(site.buildings), C.HOUSE_GAP)
         self.assertGreaterEqual(every.distance(walkers), C.WALKER_GAP)
         self.assertGreaterEqual(every.distance(cars), C.LANE_GAP)
         self.assertGreaterEqual(every.distance(site.links), C.APPROACH_GAP)
         self.assertGreaterEqual(every.distance(site.slab_walks), C.APPROACH_GAP)
         self.assertFalse(every.intersects(site.keep_clear))
-        self.assertEqual(site.foreign_inside(every), 0)
+        self.assertEqual(site.foreign_inside(every, doors=build.DOORS.values()), 0)
+
+    def test_door_clearance_rejects_low_overhangs_and_foreign_props(self):
+        site = C.Site()
+        # Synthetic wall at Z=0, projected threshold at .18, landing Y=0.
+        v = np.array([[.68, .025, .18], [.54, 2.5, .55], [.54, 1.8, .55],
+                      [0, .35, .18], [.68, .025, .18]])
+        site.foreign = v, np.array([True, True, True, True, False])
+        door = ((0, 0), (0, 1), 0)
+        landing = sh.box(-.64, .14, .64, 1.03)
+        self.assertEqual(site.foreign_inside(landing), 5)
+        self.assertEqual(site.foreign_inside(landing, doors=[door]), 3)
 
     def test_lamp_posts_and_trunks_keep_a_passage(self):
         """Each installed pole or trunk near a piece keeps 0.9 m to every new solid."""
@@ -184,20 +204,27 @@ class Passability(unittest.TestCase):
     def test_walk_supports_match_treads_and_meet_ground(self):
         site = STATE['site']
         rows = np.loadtxt(build.WALK_STEPS, delimiter=',', skiprows=1)
-        tops = rows[:, 5]
-        self.assertGreater(tops.size, 2)
-        self.assertTrue(np.all((np.diff(tops) > 0) & (np.diff(tops) <= .18)))
-        mesh = next(m for m in read_pack(build.PACK) if m['name'].endswith('W1'))
-        v = mesh['positions'].astype(float)
-        # Rectangle corners start on the approach side and finish uphill.
-        quads = sh.get_coordinates(rectangles(rows[:, :5])).reshape(-1, 5, 2)[:, :4]
-        np.testing.assert_allclose(quads[:-1, [3, 2]], quads[1:, :2], atol=.0002, rtol=0)
-        for corners, y in zip(quads, tops):
-            self.assertGreater(float((y - site.ground(corners)).min()), 0)
-            for x, z in corners:
-                self.assertLess(float(np.linalg.norm(v - [x, y, z], axis=1).min()), .00025)
-        self.assertLess(float((tops[0]-site.ground(quads[0, :2])).max()), .225)
-        self.assertLess(float((tops[-1]-site.ground(quads[-1, 2:])).max()), .225)
+        meshes = read_pack(build.PACK)
+        self.assertEqual(len(rows), 51)
+        for key, path in [('W1', rows[:31]), ('W3', rows[31:])]:
+            tops = path[:, 5]
+            self.assertTrue(np.all((np.diff(tops) > 0) & (np.diff(tops) <= .18)), key)
+            mesh = next(m for m in meshes if m['name'].endswith(key))
+            v = mesh['positions'].astype(float)
+            stones = rectangles(path[:, :5])
+            quads = sh.get_coordinates(stones).reshape(-1, 5, 2)[:, :4]
+            for i, (corners, y) in enumerate(zip(quads, tops)):
+                if i and path[i-1, 4] == path[i, 4]:
+                    np.testing.assert_allclose(quads[i-1, [3, 2]], corners[:2], atol=.0002, rtol=0)
+                elif i:
+                    self.assertGreater(stones[i-1].intersection(stones[i]).area, .04, key)
+                self.assertGreater(float((y - site.ground(corners)).min()), 0)
+                for x, z in corners:
+                    self.assertLess(float(np.linalg.norm(v - [x, y, z], axis=1).min()), .00025)
+            self.assertLess(float((tops[0]-site.ground(quads[0, :2])).max()), .225)
+            wall, _, height = build.DOORS[key]
+            self.assertAlmostEqual(tops[-1], height)
+            self.assertAlmostEqual(float(np.linalg.norm(quads[-1, 2:].mean(axis=0)-wall)), .14, places=4)
 
     def test_threshold_and_overhead_clearance(self):
         site = STATE['site']

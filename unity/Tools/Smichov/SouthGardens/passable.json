@@ -112,6 +112,114 @@
    ]
   },
   {
+   "piece": "W1",
+   "side": "west",
+   "kind": "pavement steps",
+   "stations": [
+    90.1,
+    91.1
+   ],
+   "corners_xz": [
+    [
+     2.656,
+     -2049.779
+    ],
+    [
+     1.972,
+     -2050.193
+    ],
+    [
+     2.49,
+     -2051.049
+    ],
+    [
+     3.174,
+     -2050.635
+    ]
+   ]
+  },
+  {
+   "piece": "W1",
+   "side": "west",
+   "kind": "garden steps",
+   "stations": [
+    90.1,
+    91.1
+   ],
+   "corners_xz": [
+    [
+     -3.076,
+     -2053.248
+    ],
+    [
+     -3.375,
+     -2053.43
+    ],
+    [
+     -2.857,
+     -2054.285
+    ],
+    [
+     -2.558,
+     -2054.104
+    ]
+   ]
+  },
+  {
+   "piece": "W1",
+   "side": "west",
+   "kind": "garden steps",
+   "stations": [
+    88.24,
+    91.08
+   ],
+   "corners_xz": [
+    [
+     -3.046,
+     -2053.381
+    ],
+    [
+     -9.043,
+     -2054.686
+    ],
+    [
+     -8.851,
+     -2055.566
+    ],
+    [
+     -2.854,
+     -2054.261
+    ]
+   ]
+  },
+  {
+   "piece": "W1",
+   "side": "west",
+   "kind": "door landing",
+   "stations": [
+    88.04,
+    89.35
+   ],
+   "corners_xz": [
+    [
+     -9.107,
+     -2054.533
+    ],
+    [
+     -9.888,
+     -2054.96
+    ],
+    [
+     -9.274,
+     -2056.083
+    ],
+    [
+     -8.493,
+     -2055.656
+    ]
+   ]
+  },
+  {
    "piece": "W2",
    "side": "west",
    "kind": "roof overhang",
@@ -162,6 +270,87 @@
     [
      8.547,
      -2076.547
+    ]
+   ]
+  },
+  {
+   "piece": "W3",
+   "side": "west",
+   "kind": "garden steps",
+   "stations": [
+    114.59,
+    116.43
+   ],
+   "corners_xz": [
+    [
+     8.593,
+     -2074.812
+    ],
+    [
+     5.231,
+     -2077.967
+    ],
+    [
+     5.847,
+     -2078.623
+    ],
+    [
+     9.209,
+     -2075.469
+    ]
+   ]
+  },
+  {
+   "piece": "W3",
+   "side": "west",
+   "kind": "garden steps",
+   "stations": [
+    115.53,
+    117.95
+   ],
+   "corners_xz": [
+    [
+     5.232,
+     -2077.949
+    ],
+    [
+     3.011,
+     -2081.164
+    ],
+    [
+     3.752,
+     -2081.675
+    ],
+    [
+     5.972,
+     -2078.46
+    ]
+   ]
+  },
+  {
+   "piece": "W3",
+   "side": "west",
+   "kind": "door landing",
+   "stations": [
+    116.77,
+    118.08
+   ],
+   "corners_xz": [
+    [
+     3.209,
+     -2080.656
+    ],
+    [
+     2.434,
+     -2081.094
+    ],
+    [
+     3.063,
+     -2082.208
+    ],
+    [
+     3.838,
+     -2081.771
     ]
    ]
   },
@@ -324,12 +513,22 @@
     "after": true
    },
    {
+    "label": "W1 front door",
+    "before": true,
+    "after": true
+   },
+   {
     "label": "summerhouse door",
     "before": true,
     "after": true
    },
    {
     "label": "garden behind the arched gate",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "W3 front door",
     "before": true,
     "after": true
    },
