@@ -50,6 +50,10 @@ GARAGE_ROOFS = {
     '35185747734297': (True, 'a65337'),
     '35185747734303': (True, 'b9694d'),
 }
+# Way 166807513 on the Na Konvářce bank. Finished thresholds in local metres,
+# sampled on the two ends of each opening over the shipped terrain. Recheck
+# these against PG01 in check_garages.py when editing the surrounding grade.
+BANK_SILLS = {'35184538896345': ((31.140, 31.257), (31.271, 31.704))}
 
 # A single atlas keeps apartments, shop windows and large office glazing in the
 # same draw call. All art is generated at build time. Keep a gutter for mipmaps.
@@ -2319,6 +2323,10 @@ class Building:
     def __init__(self, record, shape, parts, city, batches):
         self.city, self.batches = city, batches
         self.shape = shape
+        # Way 1375645462 records only a building outline. The small-volume
+        # garage template fits the shell, but its vehicle openings are unverified.
+        self.plain_outbuilding = record['id'] == '35185747734294'
+        self.bank_sills = BANK_SILLS.get(record['id'])
         self.domovy = record['id'] == DOMOVY
         self.arcade = record['id'] == ARCADE
         self.eatery = EATERIES.get(record['id'], {})
@@ -2508,7 +2516,9 @@ class Building:
                     face.ledge(x-.92, x+.92, top-1.49, top-1.41, .12, zinc)
                     shade_line(face, x-.92, x+.92, top-1.49, .39, self.walls)
             return
-        if w < 4.38 or (w < 5.85 and direction > .13) or self.distance > 32:
+        # A plain utility wall can use the side-wall louvers and downpipe
+        # even on its narrow street face. There are no doors to obstruct.
+        if w < 4.38 or (w < 5.85 and direction > .13 and not self.plain_outbuilding) or self.distance > 32:
             return
         if len(self.city.tree.query(Point(face.xz(w*.5, .24)), predicate='within')):
             return
@@ -2628,7 +2638,7 @@ class Building:
 
     def bays(self, face, grade, direction, start, end, extra=False, *, closed_row=False):
         w = face.length
-        if w < 1.72:
+        if self.plain_outbuilding or w < 1.72:
             return
         rng = self.layout
         factory = self.style == 'workshop'
@@ -2837,9 +2847,30 @@ class Building:
                     self.city.stats['planters'] += 1
                 self.city.stats['windows'] += 1
 
+    def bank_sill(self, face, left, right, ends, low, depth):
+        """Pitch the sill across the grass bank, keeping the shutter rails square."""
+        y0, y1 = ends
+        at = face.at
+        a, b = at(left, y0, depth), at(right, y1, depth)
+        c, d = at(left, y0), at(right, y1)
+        e, f = at(left, y0-.18, depth), at(right, y1-.18, depth)
+        stone = '908980'
+        face.lime.face((e, a, b, f), stone)
+        face.lime.face((c, d, b, a), stone)
+        face.lime.face((at(left, y0-.18), c, a, e), stone)
+        face.lime.face((f, b, d, at(right, y1-.18)), stone)
+        # Folded metal kick plate and recessed bottom seal between the
+        # sloping concrete and the level lower edge of the shutter.
+        face.lime.face((at(left, y0, .034), at(left, low+.012, .034),
+                        at(right, low+.012, .034), at(right, y1, .034)),
+                       tint(self.steel, 1.24), bottom=tint(self.steel, .68))
+        face.lime.face((at(left, y0, .037), at(left, y0+.028, .037),
+                        at(right, y1+.028, .037), at(right, y1, .037)), tint(self.steel, .57))
+
     def mapped_door(self, face, bay, style):
         """Illustrative closed steel doors. All relief stays within the old 225 mm sill."""
-        low = bay.ground
+        ends = self.bank_sills[bay.index] if self.bank_sills and face is self.primary else None
+        low = max(ends)+.045 if ends else bay.ground
         high = min(low+2.42, self.eaves-.27)
         half = min(1.56, bay.width*.5-.12)
         left, right = bay.center-half, bay.center+half
@@ -2852,11 +2883,15 @@ class Building:
         face.panel(left, right, low, high, .033, paint, ('garage', style), bottom=tint(paint, .75))
         for x in (left-.073, right+.073):
             face.ledge(x-.043, x+.043, low+.36, high, .145, frame)
-            face.ledge(x-.043, x+.043, low-.26, low+.36, .151, tint(frame, .68))
+            foot = min(ends)-.18 if ends else low-.26
+            face.ledge(x-.043, x+.043, foot, low+.36, .151, tint(frame, .68))
         face.ledge(left-.116, right+.116, high, high+.087, .151, frame)
         face.ledge(left-.116, right+.116, high+.087, high+.121, .193, zinc)
         sill = .225 if bay.entry else .143
-        face.ledge(left-.04, right+.04, low-.31, low+.012, sill, '908980')
+        if ends:
+            self.bank_sill(face, left, right, ends, low, sill)
+        else:
+            face.ledge(left-.04, right+.04, low-.31, low+.012, sill, '908980')
         face.panel(left, right, low+.012, low+.069, .04, self.steel)
         if style % 3 == 0:
             # Two hinged leaves with iron straps.

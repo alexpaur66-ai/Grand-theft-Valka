@@ -1,10 +1,10 @@
-"""Fit cast iron covers, gullies, tar seams and windblown leaves to the street.
+"""Fit covers, gullies, tar seams, leaves and verge wear to the street.
 
 Locations are original set dressing. The surface triangles used to clip every
 inlay come straight from the tyre mesh. This file never changes the terrain.
 """
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import gzip
 import math
 from pathlib import Path
@@ -17,7 +17,8 @@ from PIL import Image, ImageDraw, ImageFont
 import shapely as sh
 from shapely import LineString, Polygon
 
-from geometry import RES, samples, write_pack
+from buildings import Batch, Building, City
+from geometry import RES, elevation, samples, write_pack
 from markings import PavedFaces, Strips, ZEBRA_LENGTH, markings
 from surfaces import layer, make_layers
 
@@ -26,6 +27,7 @@ GUTTER = 8
 W = 4 * TILE
 STEEL = 'Ironwork.png'
 PACK = 'Details.bytes'
+NA_KONVARCE_GARAGE = '35184538896345'
 
 
 def cover(d, i):
@@ -162,7 +164,7 @@ def atlas(directory):
     art.save(directory/STEEL,compress_level=8)
 
 
-def pavement():
+def pavement(kinds=(0, 1), bounds=None):
     groups=[]
     with gzip.open(RES/'Ground.bytes','rb') as stream:
         magic,n,_=struct.unpack('<4sII',stream.read(12))
@@ -171,9 +173,16 @@ def pavement():
         for _ in range(n):
             kind,size=struct.unpack('<BI',stream.read(5))
             tri=np.frombuffer(stream.read(size*36),dtype='<f4').reshape(-1,3,3)
-            if kind in (0,1):
-                groups.append((kind,tri))
-    return PavedFaces(groups)
+            if kind not in kinds:
+                continue
+            if bounds is not None:
+                x0, z0, x1, z1 = bounds
+                x, z = tri[:, :, 0], tri[:, :, 2]
+                keep = ((x.max(1) >= x0) & (x.min(1) <= x1) &
+                        (z.max(1) >= z0) & (z.min(1) <= z1))
+                tri = tri[keep]
+            groups.append((kind,tri))
+    return PavedFaces(groups,kinds)
 
 
 def scatter():
@@ -280,6 +289,73 @@ def scatter():
     return strips
 
 
+def garage_treads():
+    """Four short wear marks on grass, inferred only at the two garage sills.
+
+    Way 166807513 is tagged garage. The nearby service branch is mapped, but
+    no mapped drive connects it to these doors. The marks stop in the verge.
+    """
+    city = City()
+    index, (record, shape) = next((i, (record, shape))
+                                  for i, (record, shape) in enumerate(city.parcels)
+                                  if record['id'] == NA_KONVARCE_GARAGE)
+    house = Building(record, shape, city.parts[index], city, defaultdict(Batch))
+    if not house.mapped_garage or not house.bank_sills:
+        raise ValueError('Check the mapped Na Konvářce garage and its bank sills')
+    descriptors = house.descriptors()
+    face, grade, direction = next(spec for spec in descriptors if spec[0] is house.primary)
+    bays = [bay for bay in house.bays(face, grade, direction, house.base, house.eaves)
+            if bay.entry == 'garage']
+    if len(bays) != 2:
+        raise ValueError('Expected the two Na Konvářce garage openings')
+    across, along = np.array([face.tx, face.tz]), np.array([face.tz, -face.tx])
+    patterns = ((2.20, 1.), (2.03, .95), (1.64, .75), (1.52, .64))
+    for i, (bay, side) in enumerate((bay, side) for bay in bays for side in (-1, 1)):
+        length, strength = patterns[i]
+        rng = np.random.default_rng(216400+i)
+        origin = np.array(face.xz(bay.center+side*.74, .225))
+        stations = np.linspace(0, 1, 8)
+        drift = rng.uniform(-.026, .026, len(stations))
+        half = rng.uniform(.097, .127, len(stations))*(1-.64*stations**1.65)
+        rows = (origin + (length*stations)[:, None, None]*along +
+                (drift[:, None]+half[:, None]*np.array([-1, 0, 1]))[:, :, None]*across)
+        strips = Strips()
+        width = .34
+        for a,b in zip(rows[:-1],rows[1:]):
+            for col in (0,1):
+                shape = Polygon((a[col], b[col], b[col+1], a[col+1]))
+                strips.add(shape, origin, across/width, along/length, .5, 0., 'garage wear')
+        yield strips, stations, drift, half, width, strength
+
+
+def garage_verge_wear():
+    treads = list(garage_treads())
+    bounds = sh.union_all([shape for tread, *_ in treads for shape in tread.shapes]).bounds
+    verge = pavement(kinds=(3,), bounds=bounds)
+    patches = []
+    for strips, stations, drift, half, width, strength in treads:
+        p, _, uv = verge.project(strips, .006)
+        x, y, z = p.reshape(-1, 3).astype(float).T
+        across, along = uv.reshape(-1, 2).T
+        off = (across-.5)*width - np.interp(along, stations, drift)
+        middle = np.clip(1-abs(off)/np.interp(along, stations, half), 0, 1)
+        wear = strength * middle * np.clip(1-along, 0, 1)**.65
+        wear *= .85+.15*np.sin(10.3*x+9.1*z)**2
+        # Match the underlying turf at each edge, and use the same Verge
+        # material and UV scale. Only the worn centres are warmer and lighter.
+        grass, earth = np.array([187,198,168]), np.array([255,121,71])
+        shade = .964 + .028*np.sin(.58*x+1.6*np.cos(.36*z)) + .023*np.cos(1.11*z)
+        colors = (grass + wear[:, None]*(earth-grass))*shade[:, None]
+        normals = np.column_stack((elevation(x-.5,z)-elevation(x+.5,z), np.ones_like(x),
+                                   elevation(x,z-.5)-elevation(x,z+.5)))
+        normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+        patches.append(np.column_stack((x, y, z, normals, x/7.6, z/7.6, colors, np.full(len(x),255))))
+    rows = np.concatenate(patches)
+    return dict(name='Na Konvářce garage verge wear', positions=rows[:,:3], normals=rows[:,3:6],
+                uvs=rows[:,6:8], colors=rows[:,8:].clip(0,255).astype('u1'),
+                indices=np.arange(len(rows)), texture='Smichov/Verge', smoothness=.13)
+
+
 def bake(directory):
     atlas(directory)
     strips=scatter()
@@ -297,6 +373,7 @@ def bake(directory):
         batches.append(dict(name=f'Inlays {k}',positions=rows[:,:3],normals=rows[:,3:6],
             uvs=rows[:,6:],indices=idx.ravel(),texture='Smichov/Ironwork',mode='cutout',
             smoothness=.33,metallic=.16))
+    batches.append(garage_verge_wear())
     write_pack(directory/PACK,batches)
 
 

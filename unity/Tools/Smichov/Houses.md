@@ -14,6 +14,8 @@ Shop types, colours, window layouts, roofs, driveways and gardens are illustrati
 
 ## Reading the climb
 
+[Compare the two outbuildings on Na Konvářce](../../../docs/unity/Na-Konvarce-sills.jpg). On the upper bank, [way 1375645462](https://www.openstreetmap.org/way/1375645462) supplies a generic building footprint. The original size rule drew two garage doors behind a wall with no drive. A plaster wall with two vents now faces the lawn. On the other side, [way 166807513](https://www.openstreetmap.org/way/166807513) is tagged as a garage. The two closed shutters sit above sloping sills fitted to the game terrain. The short wear marks on the grass are an estimate. The mapped service line ends over 12 m away. The verge still behaves as grass.
+
 The [December 2026 way snapshot](../Survey/Evidence/README.md) adds map tags to the same 104 hillside targets. The [OSM records](../Survey/Evidence/building-evidence.csv) and derived spatial data are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL 1.0. [Massing estimates](massing.py) stay separate from the [street-front survey](survey.py). A mapped level can be partly hidden on the uphill side or exposed above a basement downhill.
 
 - All 60 tagged `building:levels` values fit the tile formula of three metres per level plus two. The tile height therefore gives little independent support for the count. The generator uses 48 values to set window rows below the eaves. It keeps the previous estimates for the [12 doubtful entries](../Survey/NOTES.md#doubtful-cadastral-levels) that report one level with at least three flats.
@@ -27,14 +29,14 @@ The revision changes the geometry of 20 buildings, including 11 changes to windo
 
 | Resource in `Assets/PragueDrive/Resources/Smichov` | Purpose |
 | --- | --- |
-| `Houses.bytes` | Static PD01 pack with 601,680 triangles across 120 geographical and material batches. The renderer reuses six materials. |
+| `Houses.bytes` | Static PD01 pack with 601,690 triangles across 120 geographical and material batches. The renderer reuses six materials. |
 | `FacadeBays.png` | 4096 × 4096 sRGB atlas of 128 window, glazed shop, sign, ornamental panel, garage, doorway and office variants. Eight pixels of padding surround each bay. |
 | `FacadeLime.png` | 1024 × 1024 repeating lime render with fine pores and rain streaks. Per-vertex colour adds plaster, trim and foundation tones. |
 | `RoofTile.jpg` | 1024 × 1024 repeating clay pantiles tinted per roof plane. |
 
 The [Ženské domovy layer](Domovy/README.md) supplies the residential window openings on the H block. Rebuild it after Houses and the final ground pass. The base mesh retains the doors, plinth and roof.
 
-The updated bake has 408 pitched roofs, 76 dormers, 14 rooflights, 179 balconies, 502 planters, 240 shop bays, 212 garage or workshop doors and 28,982 façade window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
+The updated bake has 408 pitched roofs, 76 dormers, 14 rooflights, 179 balconies, 502 planters, 240 shop bays, 210 garage or workshop doors and 28,982 façade window panels. Of the 78 arched windows, 17 have commercial displays. Eight additional displays on the stepped block share the existing entrance.
 
 The Anděl art keys in `buildings.py` give three buildings individual treatments. Shallow segmental arches include separate stone blocks, returns, fanlights and timber glazing bars. Nearer façades have sculpted stone sills, brackets, cornices and short contact shadows. The generator uses a separate decoration seed so that this treatment cannot move doors or their paths.
 
