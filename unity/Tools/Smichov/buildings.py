@@ -537,35 +537,133 @@ def draw_shop(d, i, w, h, rng):
         bevel(d, (w*.5-7, 12, w*.5+7, h-86), tone, 3)
 
 
-def draw_garage(d, i, w, h, rng):
-    c = ('aaa798', '73614c', '566257', '704833', '495255', 'd4cbbb', 'b28e78', '454e55')[i]
-    d.rectangle((0, 0, w, h), fill=tint(c, .44))
-    horizontal = (i % 3) != 0
-    count = 8 if horizontal else 19
+def garage_panes(i, w):
+    """Clear rectangles inside the gaskets. Both paint and the pane mask use these."""
+    count = {1: 4, 5: 3, 7: 5}.get(i, 0)
     for j in range(count):
-        a, b = 8+j*(w-16)//count, 8+(j+1)*(w-16)//count-2
-        panel = (7, a, w-7, b) if horizontal else (a, 7, b, w-7)
-        bevel(d, panel, tint(c, rng.uniform(.88, 1.07)), 3)
-    if not horizontal:
-        bevel(d, (w*.5-8, 7, w*.5+8, h-7), c, 2)
-        for x in (10, w*.5+10):
-            for y in (28, h-57):
-                bevel(d, (x, y, x+w*.5-18, y+22), c, 3)
-    elif i % 2:
-        for x in (27, 145, 263, 381):
-            bevel(d, (x, 76, x+94, 118), '262e33', 4)
-            d.rectangle((x+5, 80, x+89, 95), fill=(99, 119, 133))
-    for y in range(6, 40):
-        d.line((0, y, w, y), fill=(0, 0, 0, 120-3*y))
-    bevel(d, (w*.5-26, h*.61, w*.5+26, h*.61+12), '33312f', 3)
-    # Weather strip, galvanized fasteners and folded pull.
-    bevel(d, (7, h-16, w-7, h-5), '302f2d', 2)
-    bevel(d, (w*.5-12, h*.61+5, w*.5+12, h*.61+28), '544d43', 2)
-    bevel(d, (w*.5-22, h*.61+1, w*.5+22, h*.61+9), 'b3aba0', 2)
-    for x in (20, w-20):
-        for y in range(38, h-18, 60 if horizontal else 141):
-            d.ellipse((x-3, y-3, x+3, y+3), fill=tint(c, .48))
-            d.ellipse((x-2, y-3, x+2, y+1), fill=tint(c, 1.28))
+        a, b = 16+j*(w-32)//count, 16+(j+1)*(w-32)//count
+        yield a+14, 28, b-14, 81 if i == 5 else 70
+
+
+def draw_garage(d, i, w, h, rng):
+    """Closed sheet-steel leaves, sectional doors and a rolling shutter."""
+    c = ('adb49f', '917454', '677e72', '9a5d48', '758186', 'd4cbbb', 'b6846d', '535e63')[i]
+    m = w//2
+    hinged = i % 3 == 0
+    # Keep the original 19 or 8 colour draws so that other atlas tiles stay identical.
+    paint = [tint(c, rng.uniform(.94, 1.05)) for _ in range(19 if hinged else 8)]
+    d.rectangle((0, 0, w, h), fill=tint(c, .32))
+
+    # Runoff from the bolts uses a separate stream from the rest of the atlas.
+    patina = random.Random(177+i)
+
+    def bolt(x, y):
+        for _ in range(8):
+            u = x+patina.randint(-4, 4)
+            d.line((u, y, u, y+patina.randint(3, 51)), fill=(124, 59, 22, patina.randrange(22, 92)))
+        d.ellipse((x-4, y-4, x+4, y+6), fill=(17, 16, 13, 160))
+        d.ellipse((x-3, y-3, x+3, y+3), fill='#868478')
+        d.line((x-2, y-2, x+1, y-2), fill='#e7e3cf')
+
+    def vent(x, y):
+        bevel(d, (x-49, y-7, x+49, y+30), tint(c, .75), 2)
+        for row in range(y, y+27, 9):
+            d.rounded_rectangle((x-43, row, x+43, row+5), 3, fill='#24231f')
+            d.line((x-40, row, x+40, row), fill=tint(c, 1.36), width=2)
+
+    if hinged:
+        for leaf in (0, 1):
+            a, b = leaf*m+8, (leaf+1)*m-8
+            bevel(d, (a, 8, b, h-10), paint[leaf], 3)
+            # Folded ribs in the sheet, with a stiffener across each leaf.
+            count = {0: 9, 3: 5, 6: 7}[i]
+            for j in range(count):
+                x = a+7+j*(b-a-14)//count
+                end = a+7+(j+1)*(b-a-14)//count
+                bevel(d, (x, 19, end-3, h-22), paint[leaf*9+j], 2)
+                d.line((end-6, 20, end-6, h-23), fill=(12, 10, 7, 42), width=3)
+            if i == 3:
+                # Welded diagonals run up from the bottom hinge.
+                lower, upper = (a, b) if leaf == 0 else (b, a)
+                d.line((lower, h-38, upper, 43), fill=tint(c, .49), width=18)
+                d.line((lower, h-43, upper, 38), fill=tint(c, 1.17), width=14)
+                d.line((lower, h-40, upper, 41), fill=tint(c, 1.02), width=11)
+            for y in (39, 266, h-45):
+                bevel(d, (a, y-9, b, y+9), paint[18], 2)
+                for x in (a+12, b-12):
+                    bolt(x, y)
+            if i != 3:
+                vent((a+b)//2, 74 if i == 0 else h-107)
+        bevel(d, (m-12, 10, m+5, h-11), tint(c, .86), 3)
+    elif i == 2:
+        for j in range(24):
+            y = 7+j*20
+            bevel(d, (7, y, w-7, y+19), paint[j//3], 2)
+            d.line((8, y+14, w-8, y+14), fill=(5, 12, 17, 55), width=4)
+            if j in (2, 3):
+                for x in range(27, w-38, 32):
+                    d.rounded_rectangle((x, y+5, x+20, y+10), 2, fill='#222922')
+    else:
+        for j in range(5):
+            y = 10+j*94
+            bevel(d, (7, y, w-7, y+91), paint[j], 3)
+            if j == 0 and i != 4:
+                continue
+            if i in (1, 4):
+                # Pressed rectangular panels inside a recessed channel.
+                pitch = 114 if i == 1 else 152
+                for x in range(24, w-70, pitch):
+                    end = x+pitch-9
+                    bevel(d, (x, y+13, end, y+78), tint(c, .81), 2)
+                    bevel(d, (x+4, y+17, end-4, y+74), paint[j], 3)
+            else:
+                for v in (y+31, y+62):
+                    d.line((10, v, w-10, v), fill=tint(c, .61), width=2)
+                    d.line((10, v+2, w-10, v+2), fill=tint(c, 1.26), width=2)
+        for a, top, b, bottom in garage_panes(i, w):
+            d.rounded_rectangle((a-9, top-9, b+9, bottom+9), 8, fill='#28292a', outline='#777873')
+            d.rounded_rectangle((a-3, top-3, b+3, bottom+3), 4, fill='#26373d', outline='#585651')
+            for y in range(top, bottom):
+                d.line((a, y, b, y), fill=tint('a2bbc4', .23+.72*(y-top)/(bottom-top)))
+            d.rectangle((a, bottom-10, b, bottom), fill=(20, 25, 25, 132))
+            d.line((a, bottom+8, b, bottom+8), fill=tint(c, 1.19), width=2)
+    # Guides, rubber foot and a cylinder below the existing projecting pull.
+    for x in (7, w-18):
+        bevel(d, (x, 8, x+10, h-9), tint(c, .72), 2)
+    bevel(d, (7, h-18, w-7, h-6), '3f403d', 2)
+    y = round(.62*h)
+    if hinged:
+        bevel(d, (m-10, y-8, m+10, y+26), '54514b', 2)
+    else:
+        d.ellipse((m-12, y-10, m+12, y+24), fill='#2c3031', outline='#777873', width=2)
+    d.ellipse((m-4, y+9, m+4, y+18), fill='#cab78c' if hinged else '#afb4ae', outline='#37352d')
+    d.line((m, y+12, m, y+16), fill='#393932', width=2)
+    bevel(d, (m-17, y-3, m+17, y+3), 'aaa59a', 2)
+
+
+def weather_garage(diffuse, glass, i):
+    """Chalky enamel, vertical runoff and chipped primer near the damp sill."""
+    h, w = glass.shape
+    y, x = np.ogrid[:h, :w]
+    edge = np.minimum(x, w-1-x)
+    age = 1 if i % 3 == 0 else .62
+    rng = np.random.default_rng(581+i)
+    wash = noise(rng, w, 1, 9, 8) + noise(rng, w, .65, 37, 27)
+    rain = noise(rng, w, 1, 99, 6) + noise(rng, w, .56, 183, 15)
+    splash = np.exp((y-h)/57)
+    grain = noise(rng, w, 1, 311)
+    # Deepest shadow by the lintel and guide channels. Leave the panes clear.
+    shade = (1-.43*np.exp(-y/38)) * (1-.35*np.exp(-edge/18))
+    bloom = .046*wash + .032*rain + .026*grain - splash*(.31+.22*rain)
+    # Keep the fine grain neutral and quantize its contribution in sRGB.
+    # Independent channel noise would dominate the PNG at this scale.
+    change = (shade*(1+age*bloom)-1)*diffuse.mean(axis=2)
+    diffuse += np.where(glass, 0, np.rint(change/3)*3)[..., None]
+    # Let a broken line of oxidized metal show through the older doors.
+    rust = wash*.42 + rain*.45 + grain*.68 + 2.6*splash + .8*np.exp(-edge/23)
+    enamel = (edge > 6) & (y < h-18) & ~glass
+    chips = np.where(enamel, np.clip(rust-2.12, 0, 1)*age, 0)
+    diffuse += (np.array([117, 70, 43])-diffuse)*chips[..., None]
 
 
 def noise(rng, size, amplitude, nx, ny=None):
@@ -679,8 +777,9 @@ def finish_bay(pane, kind, i):
         wear = 1 + np.where(glass, 0, grain[:, :w]) - .36*np.exp(-dx/15) - .25*np.exp(-dy/22)
         diffuse *= wear[..., None]
     elif kind == 'garage':
-        streaks = noise(np.random.default_rng(581+i), w, 1, 93, 7)
-        diffuse *= (1-(.28+streaks*.23).clip(0, .7)*np.exp((y-h)/48))[:, :, None]
+        for a, top, b, bottom in garage_panes(i, w):
+            glass[top:bottom+1, a:b+1] = True
+        weather_garage(diffuse, glass, i)
     rgba[:, :, :3] = diffuse.clip(0, 255)
     rgba[:, :, 3] = np.where(glass, 38, 255)
     return rgba
