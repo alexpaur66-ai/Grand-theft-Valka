@@ -9,6 +9,7 @@
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
     <Compile Include="../../Assets/PragueDrive/StreetNames/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/StreetSearch/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Wayfinding/*.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />

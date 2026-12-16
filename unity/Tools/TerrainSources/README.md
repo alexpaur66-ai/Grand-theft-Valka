@@ -1,5 +1,7 @@
 # Terrain source probe
 
+The comparisons below use the original radar profile in `route-elevated.csv`. The [current driving surface](../Smichov/data/ELEVATION.md) uses the DMR 5G fit and rises 92.30 m.
+
 An offline check of public Prague height data against the free-drive route. It finds the route extent in S-JTSK, reads LAS, LAZ and XYZ headers and points, reports the axes, units, vertical datum and whether the heights are terrain or surface, checks coverage along the route and compares a terrain profile with `route-elevated.csv`. Python 3 standard library only. It reads local files and prints to stdout. It has no network access and never writes files. Neither the terrain generator nor the geometry generator is touched.
 
 ```sh

@@ -138,6 +138,34 @@ static class Check
         Console.WriteLine($"PASS  {first} and {second} in both directions");
     }
 
+    static void WestOfTheHill()
+    {
+        const string name = "U Starého židovského hřbitova";
+        var search = new StreetSearch(File.ReadAllText(Data("Streets.txt")));
+        var hits = search.Search("u stareho");
+        Require(hits.Count > 0 && hits[0].Name == name, "Missing street west of Pod Děvínem");
+        var target = new Vector2(hits[0].X, hits[0].Z);
+        var pin = new DrivePin(map, ground);
+        Require(pin.Set(target.X, target.Y, name, false), "Rejected street pin");
+        foreach (var start in map.Starts)
+        {
+            pin.Update(start.X, start.Z, false);
+            Require(pin.Routed && Abs(pin.Metres - (map.Length - start.Station + 76)) < 2,
+                    $"Missing hill connection from {start.Name}");
+        }
+        pin.Update(target.X, target.Y, false);
+        Require(pin.Arrived, "Did not reach the street pin");
+
+        // The detour and the spur share the end of the gold line.
+        var path = BothWays(new(-132, -1611), target);
+        Require(path.Contains(At(map.Length)), "Bypassed the K Závěrce junction");
+        Clear(path);
+        Drive(path);
+        path.Reverse();
+        Drive(path);
+        Detour(3150, new(-299.28f, -1548.71f), 0, "Pod Děvínem", name);
+    }
+
     static void Main()
     {
         foreach (var a in map.Starts)
@@ -154,6 +182,7 @@ static class Check
         Detour(40, new(-52, -203), 470, "Stroupežnického", "Karla Engliše");
         Detour(2600, new(-359, -1784), 3150, "Kroupova", "K Závěrce");
         Detour(2436, new(25, -1791.25f), 0, "Pod Děvínem", "Pod Závěrkou");
+        WestOfTheHill();
         var across = BothWays(new(-146, -222.6f), new(-132, -1611));
         Require(across.Contains(At(455)) && across.Contains(At(2644.123f)), "Wrong junctions");
 
