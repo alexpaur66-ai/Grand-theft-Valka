@@ -140,6 +140,8 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 
 ## Listen to the city
 
+Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for quieter heel and toe sounds on stone, then step onto the grass. Press **Y** to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
+
 Stop near [the benches on Radlická, at Anděl and at Na Knížecí](../docs/unity/Smichov-benches.jpg). On the north bus island one seated passenger checks the time. Walk past the shelter and listen for [quiet conversations](Tools/Crowd/README.md#conversations). Turn toward the people or back away to hear the sound move and fade. Press **F2** and adjust **Street** to change the volume of street sounds.
 
 [Listen to the indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3). The GT idles with hazards on, first from the driver's seat and then from outside at 4 seconds. One relay clicks for both lamps. **F2 → Engine** adjusts its level. The sample uses the C# synthesizer and the same flash timing as the car.

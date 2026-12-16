@@ -40,6 +40,10 @@ TREES = (
     (149.5, -349., 'linden', 9.2, 2.60),
     (156., -361., 'acacia', 7.4, 2.09),
     (99., -413., 'linden', 8.1, 2.22),
+    # Inferred planting on the triangle between the platform approaches.
+    (88., -379.5, 'acacia', 7.4, 2.09),
+    (116., -372.3, 'linden', 9.2, 2.60),
+    (95., -353., 'linden', 8.3, 2.30),
 )
 
 

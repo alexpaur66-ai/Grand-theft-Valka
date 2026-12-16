@@ -94,6 +94,21 @@ def courtyard_links():
         yield LineString(path).buffer(.79, cap_style='flat')
 
 
+def radlicka_apron():
+    """Public pavement between the Radlická machines and the mapped walk.
+
+    Follow the angled boundary of lawn 35184690991909 (landuse.json).
+    Close against three vertices and two interpolated points of sidewalk
+    35184513782120 (roads.json). The hard finish is an estimate. See
+    Terminal/README.md for the four mapped service points on this corner.
+    """
+    walk = [(-118., -357.005), (-121.39, -357.67), (-131.76, -360.54),
+            (-133.68, -363.03), (-133.68, -366.48), (-130.283, -377.)]
+    lawn = [(-130.032, -375.096), (-128.88, -374.713), (-130.992, -368.585),
+            (-126.383, -363.798), (-118.894, -362.074)]
+    return Polygon(walk + lawn)
+
+
 def e2_pavement(base):
     """Keep the Anděl E2 stairhead clear and connect its public walks.
 
@@ -157,7 +172,8 @@ def extend(base):
     road = sh.union(base['road'], extra, grid_size=STEP)
     additions = sh.intersection(apron, envelope, grid_size=STEP)
     # Join access links after simplifying the extensions to keep the kerbs.
-    additions = sh.union_all([additions, *courtyard_links(), *south_hill_links()], grid_size=STEP)
+    additions = sh.union_all([additions, *courtyard_links(), *south_hill_links(),
+                               radlicka_apron()], grid_size=STEP)
     # Keep the original corridor for seeded planting and resident placement.
     sidewalk, grass = e2_pavement(base)
     walkway = sh.union(sidewalk, additions, grid_size=STEP)

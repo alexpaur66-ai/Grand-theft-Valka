@@ -25,10 +25,14 @@ static class Program
 
     static void CheckTerminal(LampField field, int fixtureCount)
     {
-        // Lens centres, rounded to the nearest decimetre, around Na Knížecí
-        // and on the south continuation of Na Konvářce.
+        // Lens centres, rounded to the nearest decimetre. Seven platform
+        // lights, the north court, then street lamps by the station and hill.
         var expected = new Vector3[]
         {
+            new Vector3(51f, 5.5f, -388.5f), new Vector3(65.2f, 5.5f, -377.2f),
+            new Vector3(40.4f, 5.8f, -375.2f), new Vector3(54.7f, 5.8f, -363.9f),
+            new Vector3(31.4f, 6.2f, -363.7f), new Vector3(45.7f, 6.2f, -352.3f),
+            new Vector3(60f, 6.2f, -341f), new Vector3(-55.9f, 13.9f, -342.3f),
             new Vector3(6.6f, 10.8f, -332.1f), new Vector3(32.6f, 9.5f, -326.9f),
             new Vector3(59.9f, 9.5f, -321.4f), new Vector3(86.1f, 9.9f, -316.2f),
             new Vector3(148.1f, 9.9f, -310.3f), new Vector3(161.6f, 9.6f, -338.8f),
@@ -40,7 +44,7 @@ static class Program
             new Vector3(32.2f, 58.8f, -2104.5f), new Vector3(42.1f, 60f, -2139.7f)
         };
         var lamps = field.Lights.Skip(fixtureCount).ToArray();
-        Check(lamps.Length == expected.Length, $"Expected {expected.Length} new street lamps, found {lamps.Length}");
+        Check(lamps.Length == expected.Length, $"Expected {expected.Length} new lamps, found {lamps.Length}");
         foreach (var centre in expected)
         {
             var nearby = lamps.Where(lamp => Vector3.Distance(lamp, centre) < .2f).ToArray();

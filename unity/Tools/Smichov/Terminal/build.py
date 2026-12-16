@@ -22,7 +22,7 @@ from geometry import DATA, RES, write_pack
 from markings import PavedFaces
 from surfaces import layer, polygon
 from tactile import ground
-from Terminal import bus, hillplots, hillposts, islands, shelters, streetedge, verge
+from Terminal import bus, hillplots, hillposts, islands, radlicka, shelters, streetedge, verge
 
 PACK = 'Terminal.bytes'
 WALLS = 'terminal-collisions.json'
@@ -143,7 +143,7 @@ def check_linked(rows):
 
 def bake(directory):
     meshes, boxes = hub()
-    for build in (streetedge.build, hillposts.build, hillplots.build, verge.build):
+    for build in (streetedge.build, hillposts.build, hillplots.build, verge.build, radlicka.build):
         extra, obstacles = build()
         meshes.extend(extra)
         boxes.extend(obstacles)

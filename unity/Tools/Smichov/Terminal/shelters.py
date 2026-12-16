@@ -131,6 +131,21 @@ class Station(Scene):
         for i in range(2):
             self.box(x-.32, y+.61+i*.12, z-.146+i*.034, 1.66, .101, .046, TIMBER[2-i])
 
+    def bay_light(self, x, y):
+        # Keep the 1.74 m diffuser continuous, with no internal end caps.
+        # Only the middle 78 cm enters LampField. Its full diagonal must fit
+        # inside the 1 m lens grouping distance.
+        def ring(z):
+            return [(x+dx, y+dy, z-.52) for dx, dy in
+                    ((-.11, -.0125), (.11, -.0125), (.11, .0125), (-.11, .0125))]
+
+        a, b, c, d = (ring(z) for z in (-.87, -.39, .39, .87))
+        self.face(a[::-1], 'fff3d4', 'unlit')
+        self.face(d, 'fff3d4', 'unlit')
+        for lo, hi, batch in ((a, b, 'unlit'), (b, c, 'lens'), (c, d, 'unlit')):
+            for j in range(4):
+                self.face([lo[j-1], lo[j], hi[j], hi[j-1]], 'fff3d4', batch)
+
     def bus(self, bays):
         length = self.length
         spacing = length / (3*bays)
@@ -143,14 +158,17 @@ class Station(Scene):
         for end in (0, length):
             self.box(end, top-.35, 0, .18, .16, 2*self.half, STEEL)
             self.box(end, top-.39, 0, .19, .035, 2*self.half-.02, RED)
-        for x in supports:
+        for index, x in enumerate(supports):
             self.mast(x, z, top-.38)
             self.box(x, top-.45, 0, .19, .23, 2*self.half, STEEL)
             self.box(x, top-.553, 0, .23, .052, 2*self.half+.022, RIM)
             for d in (-1.88, 2.22):
                 self.tube((x,top-1.67,z), (x,top-.49,d), .084, RIM, 8)
             self.box(x, top-.58, -.52, .29, .08, 1.86, INK)
-            self.box(x, top-.629, -.52, .22, .025, 1.74, 'fff3d4', 'unlit')
+            if index % 3 == 1:  # Middle support over each waiting area
+                self.bay_light(x, top-.629)
+            else:
+                self.box(x, top-.629, -.52, .22, .025, 1.74, 'fff3d4', 'unlit')
         for i in range(bays):
             x = (3*i+1)*spacing
             self.furniture(x, z)
@@ -298,6 +316,9 @@ def build(footprints, y):
     for (section, material), mesh in scene.batches.items():
         site = 'Anděl' if section else 'Na Knížecí'
         mesh['name'] = f'{site} canopies {material}'
-        if material == 'glass':
+        if material == 'lens':
+            # MeshPack.IsFixtureBatch recognises the terminal furniture prefix.
+            mesh.update(name='Terminal edge Furniture bay lights', mode='unlit')
+        elif material == 'glass':
             mesh.update(doubleSided=True, smoothness=.77)
     return list(scene.batches.values()), scene.boxes

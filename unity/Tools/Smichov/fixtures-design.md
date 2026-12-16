@@ -14,7 +14,7 @@ The nearest matching label within 50 m supplies the transit stop name. The refer
 
 | Feature | Count | Design choices |
 | --- | ---: | --- |
-| Streetlights | 115 | 19 near mapped points and 96 additional lamps along the drive. The separate [station pack](Terminal/README.md) adds 11 along the terminal approach and 6 on Na Konvářce for 132 in total. |
+| Streetlights | 115 | 19 near mapped points and 96 additional lamps along the drive. The separate [station pack](Terminal/README.md) adds 12 by the terminal and Ženské domovy, 6 on Na Konvářce and 7 lights under bus platform roofs. In total 140 sources share eight active slots. |
 | Tram suspension | 69 spans | Approximately 4.48 km of individual track lines, including both directions and branches. The contact wires sit about 5.55 m above the road. There are 142 drops, 108 separate masts and 30 attachments to lamps. Span positions and heights are estimates. |
 | Traffic signals | 30 | Static lights. The aspect follows alignment with the game route. No signal phases, right of way or traffic control are simulated. |
 | Street names | 14 | Original red enamel designs with the mapped Czech names. The plates stand on posts so they remain visible at estimated building setbacks. |

@@ -9,6 +9,22 @@
 - The two parked low-floor buses are original models. Their doors face the islands. Each sits on a fitted plane through the four tyre contacts. Neither carries passengers in gameplay. [Twenty-three people](../../Crowd/README.md) wait, walk and talk at the station. The [passing cars](../../Traffic/README.md) use the perimeter and south bend.
 - [The grade](../konvarce_grade.py) follows a mapped centreline and an estimated vertical curve, blended into [the existing terrain](../data/ELEVATION.md). The junction plaque, six lamps, gardens, stepping stones and species on the slopes are illustrative. Planting beyond the boundary continues the silhouette. It adds no drivable terrain.
 
+## Radlická approach and waiting areas
+
+[Compare the Radlická pavement](../../../../docs/unity/Radlicka-approach.jpg) or [the lights at blue hour](../../../../docs/unity/Na-Knizeci-lights.jpg). The customer at the small angled cabinet leans in and taps the screen. The cabinets and drinks are scenery. In the east courtyard one lamp now catches the corner of the long wall. At the station seven of the overhead strips cast light on the waiting bays. They join the existing lamp selection with eight active slots. Three trees fill out the grass wedge on the terminal approach. Their positions are illustrative.
+
+[radlicka.py](radlicka.py) uses these points from the same [Protomaps extract](../data/SURROUNDINGS.md), © OpenStreetMap contributors, ODbL 1.0, 7 October 2026. To reproduce them read the `pois` layer of zoom 15 tile 17694/11103, extent 4096 with Y down. Pass the global pixel coordinates (tile index × 4096 plus local coordinate) to `extract_surroundings.project`. The last point also occurs in the adjacent tile. Use it once.
+
+| Kind | Feature | Tile X, Y | District X, Z (m) |
+|---|---|---|---|
+| Parcel locker | 17604257958785 | 3732, 1449 | −124.655, −362.266 |
+| Parcel locker | 17604257958786 | 3701, 1496 | −130.608, −371.266 |
+| Parcel locker | 17604257958787 | 3708, 1469 | −129.264, −366.096 |
+| Vending machine | 17606180578329 | 3705, 1511 | −129.840, −374.138 |
+| Street lamp | 17605359173687 | 4092, 1354 | −55.525, −344.075 |
+
+The positions follow the source to tile precision. [The pavement](../surfaces.py) fills about 63 m² between the walk (35184513782120) and lawn (35184690991909). The exact edge, finish, cabinet sizes and bearings are estimates. The [art](parcel_art.py) uses original door layouts and abstract labels. The generator verifies each machine's footprint and a clear 1 m wide standing area in front.
+
 ## How to check a change
 
 Use the [district dependencies and rebuild order](../README.md) from the repository root. Start with an installed ground and street. A change to paving goes into the first street bake. Rebuild the station against that ground. Run the street bake again after any change to the obstacle rows, then update the dependent assets and verify the ground digests after inspecting the changes.
@@ -25,4 +41,4 @@ dotnet run -c Release --project unity/Checks/Traffic
 dotnet run -c Release --project unity/Checks/Crowd
 ```
 
-The initial station pack has 37 batches and 87,073 triangles. The check compares the uncompressed PD01 payload, the collision table and each of the 144 obstacles against the installed PG01. The [driving and walking checks](../../Checks/SideStreets/README.md) use the actual GT controller and wheel surfaces. The pictures use the game's geometry and HLSL in an external Vulkan renderer, with fixed lighting and matched poses. Vehicle motion, cockpit, HUD, player frame rate and Unity post-processing require a separate player check.
+The station pack has 40 batches and 93,259 triangles. The check compares the uncompressed PD01 payload, the collision table and each of the 152 obstacles against the installed PG01. The [driving and walking checks](../../../Checks/SideStreets/README.md) use the actual GT controller and wheel surfaces. The pictures use the game's geometry and HLSL in an external Vulkan renderer, with fixed lighting and matched poses. Vehicle motion, cockpit, HUD, player frame rate and Unity post-processing require a separate player check.

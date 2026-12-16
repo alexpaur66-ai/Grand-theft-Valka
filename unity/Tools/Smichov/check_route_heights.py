@@ -23,8 +23,10 @@ from geometry import HERE, RES, samples, table
 # Two villa paths and a garage apron add about 5.17 m² on Na Konvářce.
 # E2 reroutes a short pavement stub. Roads stay fixed. Ten public-edge boxes
 # and 74 garden edges protect the new structures in both neighbourhoods.
-PLAN_SHA = 'c9e966e80dbcdc0716116a4318e0b5a2a1e3073cc695b0ba089573d174638107'
-WALLS_SHA = '12265a9affb1b91bf1f9c520781a498539484c761d001e6e3fa4e98b528a7d9a'
+# The Radlická service apron gains 63.23 m² of pavement. Four machines,
+# the missing lamp and three bus station trees have matching contacts.
+PLAN_SHA = '012d57a359d878867314dff741ad447876833a317e29b5eeec575f9f2bc25ecb'
+WALLS_SHA = '84705435eedeba4717eef5db56a6f34017c510c0d63a0fa5f1a0368042ec9926'
 
 
 def rms(values):
@@ -203,15 +205,25 @@ class MeshTest(unittest.TestCase):
 
     def test_walking_clearance(self):
         sys.path.insert(0, str(HERE.parent))
-        from Crowd.routes import surroundings
+        from Crowd.routes import seated, surroundings
         _, _, clear = surroundings()
         with (RES.parent / 'Crowd/Promenades.csv').open(encoding='utf-8', newline='') as f:
             paths = list(csv.DictReader(f))
+        spans, seats = [], []
         for row in paths:
+            if row['role'] == '4':
+                seats.append([float(v) for v in row.values()])
+                continue
             a, b = [(float(row['x'+n]), float(row['z'+n])) for n in '01']
             span = sh.Point(a) if a == b else sh.LineString([a, b])
-            self.assertTrue(clear.covers(span))
-        print(f'{len(paths)} installed pedestrian paths clear of obstacles')
+            self.assertTrue(clear.covers(span), row)
+            spans.append(span)
+        # A seated hip should intersect exactly the bench. Re-sample the
+        # slat height, leg clearance and pavement under the shoes instead.
+        anchors = []
+        seated(anchors, spans)
+        np.testing.assert_allclose(seats, anchors, rtol=0, atol=.000051)
+        print(f'{len(paths)-len(seats)} clear pedestrian paths, {len(seats)} verified seats')
 
 
 if __name__ == '__main__':

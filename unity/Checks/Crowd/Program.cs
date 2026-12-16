@@ -133,6 +133,73 @@ internal static class Program
         Console.WriteLine("PASS  local walks around Ženské domovy and south on Na Konvářce");
     }
 
+    static void Locker()
+    {
+        Reset(Map.Starts[4]);
+        var actor = Street.Residents.Single(r => r.Role == 5);
+        var eye = actor.Start - new Vector2(4, 0);
+        // Screen centre relative to the customer, verified against Terminal.bytes
+        // by routes.py. The lettering projects another 2 mm towards the hand.
+        var screen = new Vector3(-.156f, 1.212f, .710f);
+        int levels = 0;
+        var json = new JsonSerializerOptions { IncludeFields = true };
+        MeshPack.Read(File.ReadAllBytes(Root+"Residents.bytes"), s => JsonSerializer.Deserialize<MeshPack.Manifest>(s, json),
+        batch =>
+        {
+            if (batch.Info.part != "resident"+actor.Style) return;
+            Reset(Map.Starts[4]);
+            ++levels;
+            var hand = new List<(int joint, Vector3 offset)>();
+            for (int i=0; i<batch.Info.nv; i++)
+            {
+                int joint = (int)batch.UVs[i*2];
+                int alpha = batch.Colors[i*4+3];
+                if (alpha == 255) joint = (int)batch.UVs[i*2+1];
+                else if (alpha != 0) continue;
+                if (joint != 8 && joint != 18) continue;
+                var point = new Vector3(batch.Positions[3*i], batch.Positions[3*i+1], batch.Positions[3*i+2]);
+                hand.Add((joint, point - Stride.Bind[joint]));
+            }
+            int taps = 0;
+            bool touching = false, rested = false;
+            for (int frame=0; frame<180; ++frame)
+            {
+                Street.Step(Car, 1f/60, Walker(eye));
+                Pose.Solve(Street, actor);
+                Check(!actor.Yielding && actor.Position == actor.Start, "Slid away from the screen");
+                Vector3 tip = default;
+                foreach (var vertex in hand)
+                {
+                    var joint = Pose.Joints[vertex.joint];
+                    var p = joint.Point + Vector3.Transform(vertex.offset, joint.Rotation);
+                    if (p.Z > tip.Z) tip = p;
+                }
+                Check(tip.Z <= screen.Z, "Hand went through the screen");
+                if (tip.Z > screen.Z-.003f)
+                {
+                    var head = Pose.Joints[1];
+                    Check(Abs(tip.X-screen.X) < .05f && Abs(tip.Y-screen.Y) < .0335f &&
+                          Vector3.Dot(Vector3.Transform(Vector3.UnitZ, head.Rotation),
+                                      Vector3.Normalize(screen-head.Point)) > .99f, "Missed the panel");
+                    if (!touching) ++taps;
+                    touching = true;
+                }
+                if (tip.Z < screen.Z-.015f) touching = false;
+                rested |= Pose.Joints[8].Point.Z < .12f;
+            }
+            Check(taps == 2 && rested, "Expected two taps then rest");
+        });
+        Check(levels == 2, "Missing customer mesh");
+        Reset(Map.Starts[4]);
+        for (int i=0; i<18; ++i) Street.Step(Car, 1f/60, Walker(actor.Start-new Vector2(.5f, 0)));
+        Pose.Solve(Street, actor);
+        Check(actor.Yielding && Vector2.Distance(actor.Position, actor.Start) > .3f &&
+              Pose.Joints[8].Point.Z < .46f, "Kept reaching while giving way");
+        for (int i=0; i<180; ++i) Street.Step(Car, 1f/60, Walker(eye));
+        Check(!actor.Yielding && actor.Position == actor.Start, "Customer did not return");
+        Console.WriteLine("PASS  Radlická locker contact, rest and interrupted pickup");
+    }
+
     static void Benches()
     {
         int seated = 0;
@@ -566,6 +633,7 @@ internal static class Program
         Wardrobe();
         Pavement();
         Benches();
+        Locker();
         SideStreets();
         TerminalAisles();
         FootprintRanges();

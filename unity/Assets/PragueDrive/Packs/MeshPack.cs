@@ -92,7 +92,8 @@ namespace PragueDrive
 
         public delegate void Consumer(Geometry geometry);
 
-        // Only the two lamp groups in the station pack use the lens tint.
+        // The station also has long decorative light strips. Register the
+        // compact bay lenses and street lamps, keeping the other strips out.
         internal static bool IsFixtureBatch(string key, Entry item) =>
             key == "Smichov/Fixtures" ||
             (key == "Smichov/Terminal" && item.mode == "unlit" &&

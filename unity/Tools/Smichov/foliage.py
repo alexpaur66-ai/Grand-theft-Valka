@@ -13,7 +13,7 @@ import numpy as np
 import shapely as sh
 
 from geometry import DATA, RES, elevation, samples, write_pack
-from surfaces import make_layers, CURB, layer, polygon
+from surfaces import make_layers, CURB, layer, polygon, radlicka_apron
 from street import tiles, triangles
 
 
@@ -193,6 +193,10 @@ def siting():
                     add(cx, cz, zone)
     hedge_rows(plants, grid, layers, path, walls, blocked, no_fill)
     ground_cover(plants,layers,path,blocked,no_fill)
+    # Two tufts under the machines' pavement. Keep the seed sequence for
+    # every other root, including the mapped trees and their contacts.
+    pad = radlicka_apron().buffer(.25)
+    plants = [p for p in plants if p.species != 'grass' or not sh.intersects_xy(pad, p.x, p.z)]
     ground_roots(plants, make_layers(), path)
     if sum(p.zone == 'mapped' for p in plants) != len(moves):
         raise ValueError('Mapped point lost')
