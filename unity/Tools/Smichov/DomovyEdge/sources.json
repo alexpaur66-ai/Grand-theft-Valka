@@ -1,0 +1,656 @@
+{
+ "source": "© OpenStreetMap contributors, api.openstreetmap.org/api/0.6/map",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "attribution": "https://www.openstreetmap.org/copyright",
+ "retrieved": "2026-12-16",
+ "bbox": [
+  14.4015,
+  50.0678,
+  14.4042,
+  50.0694
+ ],
+ "convention": "[east, north] metres from the route origin, data/projection.py",
+ "ways": [
+  {
+   "id": 30625498,
+   "version": 7,
+   "edited": "2026-10-10",
+   "role": "south drive",
+   "tags": {
+    "highway": "service",
+    "service": "parking_aisle",
+    "access": "customers",
+    "surface": "asphalt"
+   },
+   "xz": [
+    [
+     -57.12,
+     -439.43
+    ],
+    [
+     -57.71,
+     -430.31
+    ],
+    [
+     -58.31,
+     -426.66
+    ],
+    [
+     -59.35,
+     -418.78
+    ]
+   ]
+  },
+  {
+   "id": 30625500,
+   "version": 6,
+   "edited": "2026-09-22",
+   "role": "E1 stairhead wall",
+   "tags": {
+    "barrier": "retaining_wall",
+    "height": "1",
+    "source": "cuzk:ruian"
+   },
+   "xz": [
+    [
+     -32.28,
+     -361.5
+    ],
+    [
+     -30.69,
+     -370.5
+    ],
+    [
+     -34.4,
+     -371.15
+    ],
+    [
+     -35.81,
+     -362.04
+    ]
+   ]
+  },
+  {
+   "id": 97540686,
+   "version": 17,
+   "edited": "2026-08-18",
+   "role": "Stroupežnického",
+   "tags": {
+    "highway": "residential",
+    "name": "Stroupežnického"
+   },
+   "xz": [
+    [
+     -17.49,
+     -385.77
+    ],
+    [
+     -23.55,
+     -352.23
+    ],
+    [
+     -24.14,
+     -348.86
+    ],
+    [
+     -24.54,
+     -346.63
+    ],
+    [
+     -28.68,
+     -332.72
+    ]
+   ]
+  },
+  {
+   "id": 141693320,
+   "version": 6,
+   "edited": "2025-08-27",
+   "role": "Stroupežnického sidewalk",
+   "tags": {
+    "highway": "footway",
+    "footway": "sidewalk",
+    "surface": "asphalt"
+   },
+   "xz": [
+    [
+     -38.99,
+     -349.06
+    ],
+    [
+     -37.75,
+     -355.67
+    ],
+    [
+     -36.58,
+     -362.54
+    ],
+    [
+     -31.97,
+     -388.08
+    ],
+    [
+     -27.9,
+     -414.57
+    ],
+    [
+     -41.73,
+     -417.68
+    ],
+    [
+     -41.16,
+     -421.57
+    ]
+   ]
+  },
+  {
+   "id": 141693321,
+   "version": 8,
+   "edited": "2024-12-21",
+   "role": "Za Ženskými domovy sidewalk",
+   "tags": {
+    "highway": "footway",
+    "footway": "sidewalk",
+    "surface": "asphalt"
+   },
+   "xz": [
+    [
+     -133.76,
+     -366.44
+    ],
+    [
+     -115.45,
+     -423.03
+    ],
+    [
+     -112.31,
+     -428.67
+    ],
+    [
+     -109.78,
+     -431.17
+    ],
+    [
+     -106.43,
+     -433.44
+    ],
+    [
+     -102.08,
+     -434.75
+    ],
+    [
+     -98.1,
+     -435.09
+    ],
+    [
+     -58.31,
+     -426.66
+    ],
+    [
+     -42.1,
+     -422.92
+    ],
+    [
+     -41.16,
+     -421.57
+    ],
+    [
+     -38.55,
+     -420.95
+    ]
+   ]
+  },
+  {
+   "id": 318903039,
+   "version": 3,
+   "edited": "2015-10-29",
+   "role": "north court green",
+   "tags": {
+    "landuse": "village_green"
+   },
+   "xz": [
+    [
+     -54.1,
+     -372.28
+    ],
+    [
+     -69.3,
+     -374.71
+    ],
+    [
+     -69.61,
+     -372.75
+    ],
+    [
+     -76.58,
+     -373.87
+    ],
+    [
+     -84.44,
+     -375.12
+    ],
+    [
+     -84.11,
+     -377.15
+    ],
+    [
+     -99.35,
+     -379.62
+    ],
+    [
+     -99.7,
+     -377.73
+    ],
+    [
+     -103.03,
+     -357.02
+    ],
+    [
+     -57.98,
+     -348.14
+    ],
+    [
+     -54.1,
+     -372.28
+    ]
+   ]
+  },
+  {
+   "id": 374521959,
+   "version": 9,
+   "edited": "2026-08-20",
+   "role": "E1 steps",
+   "tags": {
+    "highway": "steps",
+    "step_count": "46",
+    "handrail": "yes",
+    "tactile_paving": "yes",
+    "tunnel": "yes",
+    "level": "-1;0"
+   },
+   "xz": [
+    [
+     -32.27,
+     -372.91
+    ],
+    [
+     -34.26,
+     -361.83
+    ]
+   ]
+  },
+  {
+   "id": 374521962,
+   "version": 8,
+   "edited": "2026-10-07",
+   "role": "E2 steps",
+   "tags": {
+    "highway": "steps",
+    "step_count": "38",
+    "handrail": "yes",
+    "covered": "no",
+    "tunnel": "yes",
+    "level": "-1;0"
+   },
+   "xz": [
+    [
+     -25.04,
+     -417.8
+    ],
+    [
+     -38.55,
+     -420.95
+    ]
+   ]
+  },
+  {
+   "id": 375041027,
+   "version": 3,
+   "edited": "2025-08-27",
+   "role": "E1 approach",
+   "tags": {
+    "highway": "footway",
+    "footway": "sidewalk",
+    "surface": "asphalt"
+   },
+   "xz": [
+    [
+     -37.75,
+     -355.67
+    ],
+    [
+     -34.99,
+     -357.62
+    ],
+    [
+     -34.26,
+     -361.83
+    ]
+   ]
+  },
+  {
+   "id": 377460100,
+   "version": 3,
+   "edited": "2026-07-07",
+   "role": "courtyard path",
+   "tags": {
+    "highway": "footway",
+    "surface": "paving_stones"
+   },
+   "xz": [
+    [
+     -101.12,
+     -353.69
+    ],
+    [
+     -97.32,
+     -376.9
+    ],
+    [
+     -76.67,
+     -373.34
+    ],
+    [
+     -56.81,
+     -369.92
+    ],
+    [
+     -60.34,
+     -349.64
+    ],
+    [
+     -60.99,
+     -345.93
+    ]
+   ]
+  },
+  {
+   "id": 377460101,
+   "version": 4,
+   "edited": "2026-07-07",
+   "role": "courtyard path",
+   "tags": {
+    "highway": "footway",
+    "surface": "paving_stones"
+   },
+   "xz": [
+    [
+     -80.91,
+     -349.77
+    ],
+    [
+     -80.28,
+     -353.31
+    ],
+    [
+     -76.67,
+     -373.34
+    ],
+    [
+     -76.58,
+     -373.87
+    ]
+   ]
+  },
+  {
+   "id": 620358075,
+   "version": 4,
+   "edited": "2026-07-16",
+   "role": "Ostrovského sidewalk",
+   "tags": {
+    "highway": "footway",
+    "footway": "sidewalk",
+    "surface": "asphalt"
+   },
+   "xz": [
+    [
+     -38.99,
+     -349.06
+    ],
+    [
+     -40.53,
+     -341.69
+    ],
+    [
+     -60.99,
+     -345.93
+    ],
+    [
+     -80.91,
+     -349.77
+    ],
+    [
+     -101.12,
+     -353.69
+    ],
+    [
+     -121.34,
+     -357.59
+    ],
+    [
+     -131.85,
+     -360.53
+    ],
+    [
+     -133.69,
+     -363.03
+    ],
+    [
+     -133.76,
+     -366.44
+    ]
+   ]
+  },
+  {
+   "id": 779837366,
+   "version": 4,
+   "edited": "2026-03-26",
+   "role": "south court parking",
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface",
+    "access": "private",
+    "capacity": "40",
+    "surface": "asphalt"
+   },
+   "xz": [
+    [
+     -89.37,
+     -400.38
+    ],
+    [
+     -54.15,
+     -394.75
+    ],
+    [
+     -50.76,
+     -414.37
+    ],
+    [
+     -55.47,
+     -415.29
+    ],
+    [
+     -55.49,
+     -417.96
+    ],
+    [
+     -59.35,
+     -418.78
+    ],
+    [
+     -70.13,
+     -421.48
+    ],
+    [
+     -85.76,
+     -424.12
+    ],
+    [
+     -89.37,
+     -400.38
+    ]
+   ]
+  },
+  {
+   "id": 988089795,
+   "version": 2,
+   "edited": "2026-09-22",
+   "role": "E2 stairhead wall",
+   "tags": {
+    "barrier": "retaining_wall",
+    "height": "1"
+   },
+   "xz": [
+    [
+     -39.02,
+     -418.96
+    ],
+    [
+     -31.27,
+     -417.26
+    ],
+    [
+     -30.46,
+     -420.95
+    ],
+    [
+     -38.17,
+     -422.61
+    ]
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": 338726882,
+   "version": 3,
+   "edited": "2026-03-26",
+   "role": "lift gate",
+   "tags": {
+    "barrier": "lift_gate",
+    "bicycle": "yes",
+    "foot": "yes"
+   },
+   "xz": [
+    -59.35,
+    -418.78
+   ]
+  },
+  {
+   "id": 1119424623,
+   "version": 5,
+   "edited": "2022-07-18",
+   "role": "E2 subway entrance",
+   "tags": {
+    "railway": "subway_entrance",
+    "name": "E2",
+    "wheelchair": "no"
+   },
+   "xz": [
+    -38.55,
+    -420.95
+   ]
+  },
+  {
+   "id": 1119424644,
+   "version": 6,
+   "edited": "2024-01-15",
+   "role": "E1 subway entrance",
+   "tags": {
+    "railway": "subway_entrance",
+    "name": "E1",
+    "wheelchair": "yes"
+   },
+   "xz": [
+    -34.26,
+    -361.83
+   ]
+  },
+  {
+   "id": 2499135997,
+   "version": 3,
+   "edited": "2023-10-03",
+   "role": "bicycle parking",
+   "tags": {
+    "amenity": "bicycle_parking",
+    "bicycle_parking": "stands",
+    "capacity": "5",
+    "covered": "no"
+   },
+   "xz": [
+    -67.87,
+    -372.09
+   ]
+  },
+  {
+   "id": 3808331000,
+   "version": 3,
+   "edited": "2024-07-28",
+   "role": "main entrance",
+   "tags": {
+    "entrance": "main"
+   },
+   "xz": [
+    -76.58,
+    -373.87
+   ]
+  },
+  {
+   "id": 3808331006,
+   "version": 4,
+   "edited": "2026-08-15",
+   "role": "court artwork",
+   "tags": {
+    "tourism": "artwork",
+    "artwork_type": "sculpture"
+   },
+   "xz": [
+    -86.46,
+    -359.86
+   ]
+  },
+  {
+   "id": 3808331008,
+   "version": 3,
+   "edited": "2026-09-14",
+   "role": "court artwork",
+   "tags": {
+    "tourism": "artwork",
+    "artwork_type": "sculpture"
+   },
+   "xz": [
+    -64.48,
+    -368.01
+   ]
+  },
+  {
+   "id": 13994521899,
+   "version": 2,
+   "edited": "2026-09-14",
+   "role": "rising bollard",
+   "tags": {
+    "barrier": "bollard",
+    "bollard": "rising"
+   },
+   "xz": [
+    -80.28,
+    -353.31
+   ]
+  },
+  {
+   "id": 13994533923,
+   "version": 2,
+   "edited": "2026-09-14",
+   "role": "rising bollard",
+   "tags": {
+    "barrier": "bollard",
+    "bollard": "rising"
+   },
+   "xz": [
+    -60.34,
+    -349.64
+   ]
+  }
+ ]
+}
