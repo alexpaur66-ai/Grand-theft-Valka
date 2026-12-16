@@ -24,11 +24,18 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | Drag with the left mouse button, scroll | Orbit, zoom |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
+| J | Toggle hints for upcoming turns on the gold route |
 | Y | Switch between late afternoon, wet streets after rain and blue hour |
 | F, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
 | X, R | Recover to the route or restart at Anděl |
+
+## How to read the road
+
+Follow the gold line uphill or turn around and drive back. The panel above the local map names the next turn within 250 m. The first left at Anděl is onto Radlická. Hints hide when you reverse, turn away, or leave the line. **J** switches them off. There is no steering assist. The [street index](Tools/StreetNames/README.md) still identifies side streets. It shows Smíchov if the nearest street is unnamed or too far away. Bridges and crossings can make a name ambiguous. The hints are for the game and do not establish real traffic permissions.
+
+On the tram street, cross the rails at an angle to hear the tyres pass over the metal in pairs. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
 
 ## From the driver’s seat
 
@@ -92,7 +99,7 @@ python3 unity/Tools/metadata.py
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke; do
+for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

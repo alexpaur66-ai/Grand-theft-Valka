@@ -42,6 +42,8 @@ namespace PragueDrive
         MeshLibrary art;
         DistrictGround ground;
         GtView gt;
+        GtSkidView skids;
+        internal RoadGuide Guide { get; private set; }
         StreetVehicles vehicles;
         TrafficView trafficView;
         StreetCrowd crowd;
@@ -142,6 +144,9 @@ namespace PragueDrive
                             SetScene();
                             art = new MeshLibrary { ObserveFixtures = atmosphere.Collect };
                             Map = new FreeDriveMap(Data("Route").text);
+                            var streets = Resources.Load<TextAsset>("Names/Streets");
+                            if (!streets) throw new InvalidOperationException("Missing street names.");
+                            Guide = new RoadGuide(Map, streets.text);
                             Status = "Following the terrain";
                             break;
                         case 1:
@@ -193,6 +198,7 @@ namespace PragueDrive
                             break;
                         case 10:
                             gt = new GtView(art, transform);
+                            skids = new GtSkidView(transform, ground);
                             ResetTo(Map.Starts[0]);
                             rig.Opening(Car);
                             Status = "Anděl";
@@ -218,10 +224,13 @@ namespace PragueDrive
         void ResetTo(FreeDriveMap.Place p)
         {
             Car.Reset(p.X, p.Z, p.Yaw);
+            Guide.Reset();
+            skids.Reset();
             vehicles.MakeRoom(Car);
             trafficView.Sync(DriveTime);
             crowd.Reset(Car);
             Street = Map.Closest(Car.X, Car.Z);
+            Guide.Update(Car.X, Car.Z, Car.Yaw, Car.Speed, Street);
             frames.Reset();
             FrameTimes = default;
             fpsFrames = 0;
@@ -277,6 +286,7 @@ namespace PragueDrive
             else if (State == Mode.Driving || State == Mode.Ready)
             {
                 pausedFromTitle = State == Mode.Ready;
+                skids.Break();
                 FrameTimes = frames.Snapshot();
                 State = Mode.Map;
             }
@@ -311,12 +321,13 @@ namespace PragueDrive
             messageLeft = 2.45f;
         }
 
-        void Mix()
+        void Mix(float stepSeconds = 0)
         {
             if (!sound) return;
             sound.Cockpit = rig.InteriorSound;
             sound.Volume = Muted ? 0 : .80f;
-            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), State != Mode.Driving, vehicles.Tram, lens.transform, vehicles.Traffic);
+            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), State != Mode.Driving, vehicles.Tram,
+                              lens.transform, vehicles.Traffic, stepSeconds);
         }
 
         void Indicators(float dt)
@@ -363,6 +374,11 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.X)) { Recover(); return; }
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (Input.GetKeyDown(KeyCode.Tab)) HideHud = !HideHud;
+            if (Input.GetKeyDown(KeyCode.J))
+            {
+                Guide.Toggle();
+                Show(Guide.Enabled ? "Route hints on" : "Route hints off");
+            }
             if (Input.GetKeyDown(KeyCode.C)) { rig.Cycle(Car); Show(rig.Name); }
             if (Input.GetKeyDown(KeyCode.L)) { Lights = !Lights; Show(Lights ? "Lights on" : "Lights off"); }
 
@@ -387,7 +403,9 @@ namespace PragueDrive
             int steer = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
                       - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
             vehicles.Step(Car, dt);
-            Car.Step(dt, go ? 1 : 0, stop ? 1 : 0, steer, Input.GetKey(KeyCode.Space));
+            bool handbrake = Input.GetKey(KeyCode.Space);
+            float throttle = go ? 1 : 0, brake = stop ? 1 : 0;
+            Car.Step(dt, throttle, brake, steer, handbrake);
             trafficView.Sync(DriveTime);
             crowd.Step(Car, dt);
             Trip += Mathf.Abs(Car.Speed) * dt;
@@ -398,9 +416,11 @@ namespace PragueDrive
                 return;
             }
             Street = Map.Closest(Car.X, Car.Z);
+            Guide.Update(Car.X, Car.Z, Car.Yaw, Car.Speed, Street);
+            skids.Step(Car, dt, Time.unscaledDeltaTime, throttle, brake, handbrake);
             gt.Place(Car, ground, Lights, LeftBlink, RightBlink);
             Follow(dt);
-            Mix();
+            Mix(dt);
         }
 
         internal void ChangeWeather() => Show(atmosphere.Cycle());
@@ -414,6 +434,7 @@ namespace PragueDrive
 
         void OnDestroy()
         {
+            skids?.Dispose();
             atmosphere?.Dispose();
             crowd?.Dispose();
             trafficView?.Dispose();

@@ -17,7 +17,7 @@ namespace PragueDrive
         public readonly float[] Intake = new float[Cycle];
         public readonly float[] StoneL = new float[Street], StoneR = new float[Street];
         public readonly float[] TileL = new float[Street], TileR = new float[Street];
-        public readonly float[] Starter, Shift, Overrun, Curb, Impact, Bird, Bell;
+        public readonly float[] Starter, Shift, Overrun, Curb, Impact, Bird, Bell, Rail;
 
         public DriveWaves()
         {
@@ -99,6 +99,11 @@ namespace PragueDrive
             // A pair of impacts excites the same casting. Slightly split
             // partials beat against each other as the upper modes decay.
             Bell = Record(1.93, t => Strike(t) + .79 * Strike(t - .217));
+            // A short rubber knock, then the bright, damped rail head.
+            Rail = Record(.078, t => .56 * Ring(t, 182, 76)
+                + .47 * Ring(t, 913, 143) + .34 * Ring(t, 2153, 184)
+                + .29 * Ring(t, 3271, 287) + .28 * Ring(t - .0041, 321, 128)
+                + .43 * random.Next() * Math.Exp(-393 * t));
         }
 
         static double Strike(double t) => t <= 0 ? 0 :

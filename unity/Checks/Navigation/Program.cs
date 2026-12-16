@@ -24,7 +24,7 @@ static class Program
             DerivedFromRoute, Forward, Reverse, JunctionJitter, DrivingAway, SharpBends,
             SyntheticCorners, Endpoints, ResetClearsHysteresis, InvalidInput, NoAllocations, Examples,
             OppositeNeighbourNearCorner, OffCentreExitLeg, NoReversalWithoutNeutral, UTurnsNearCorners,
-            NextRejectsNonFinite, PlaceOverload
+            NextRejectsNonFinite, PlaceOverload, GuideTransitions, GuideOnSideStreets
         };
         int failed = 0;
         foreach (var test in tests)
@@ -34,6 +34,60 @@ static class Program
         }
         Console.WriteLine($"{tests.Length - failed}/{tests.Length} navigation checks passed");
         return failed == 0 ? 0 : 1;
+    }
+
+    static RoadGuide CreateGuide() => new RoadGuide(map,
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Streets.txt")));
+
+    static void GuideTransitions()
+    {
+        var guide = CreateGuide();
+        var start = map.Starts[0];
+        void Approach(float speed, bool walking = false)
+        {
+            var p = map.At(145);
+            guide.Update(p.X, p.Z, p.Yaw, speed, map.Closest(p.X, p.Z), walking);
+        }
+        guide.Update(start.X, start.Z, start.Yaw, 0, map.Closest(start.X, start.Z));
+        Check(guide.Street == "Plzeňská" && guide.Cue.Kind == CueKind.Left &&
+              guide.Cue.Street == "Radlická", "First junction");
+        Approach(-3);
+        Check(!guide.Cue.Visible, "No guidance while backing up");
+        Approach(1);
+        Check(guide.Cue.Visible, "Forward after reverse");
+        guide.Toggle();
+        Approach(1);
+        Check(!guide.Cue.Visible && guide.Street == "Plzeňská", "Muted route keeps name");
+        guide.Reset();
+        Check(!guide.Enabled && !guide.Cue.Visible && guide.Street == "Smíchov", "Fresh location");
+        guide.Toggle();
+        Approach(1, true);
+        Check(!guide.Cue.Visible && guide.Street == "Plzeňská", "Walking");
+        Approach(8);
+        Check(guide.Cue.Kind == CueKind.Left, "Return to the GT");
+        var downhill = map.At(275, true);
+        guide.Reset();
+        guide.Update(downhill.X, downhill.Z, downhill.Yaw, 9, map.Closest(downhill.X, downhill.Z));
+        Check(guide.Cue.Kind == CueKind.Right && guide.Cue.Street == "Plzeňská", "Downhill approach");
+        var straight = map.At(300);
+        guide.Reset();
+        guide.Update(straight.X, straight.Z, straight.Yaw, 9, map.Closest(straight.X, straight.Z));
+        Check(!guide.Cue.Visible, "Distant turn stays hidden");
+    }
+
+    static void GuideOnSideStreets()
+    {
+        var guide = CreateGuide();
+        // Regraded Pod Závěrkou, well away from the gold line.
+        const float x = -43.021f, z = -1812.868f;
+        var place = map.Closest(x, z);
+        guide.Update(x, z, 73.76f, 10, place);
+        Check(guide.Street == "Pod Závěrkou", "Side street name: " + guide.Street);
+        Check(!guide.Cue.Visible, "No cue off the route");
+        long bytes = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 4000; i++)
+            guide.Update(x, z, i % 360, 10, place);
+        Check(bytes == GC.GetAllocatedBytesForCurrentThread(), "Street updates allocate");
     }
 
     static void Check(bool ok, string message)

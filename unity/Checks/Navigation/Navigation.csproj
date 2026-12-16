@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Navigation/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/StreetNames/*.cs" />
+    <None Include="../../Assets/PragueDrive/Resources/Names/Streets.txt" Link="Streets.txt" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/PragueDrive/Geography/FreeDriveMap.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

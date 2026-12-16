@@ -10,6 +10,7 @@ namespace PragueDrive
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
         // Copy values into the mailbox. The traffic boxes change in place.
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5;
+        public RailFrame Rails;
         public int Gear, Tap;
         public bool Braking, Horn, Cockpit, Paused;
 
@@ -166,6 +167,7 @@ namespace PragueDrive
             }
             target.Sanitize();
             bool muted = target.Paused || target.Volume <= 0;
+            Crossings(in target.Rails, muted);
             if (muted)
             {
                 // A tap while paused must not queue a horn on resume.
@@ -189,6 +191,11 @@ namespace PragueDrive
                 {
                     horn = 0;
                     SilenceTraffic();
+                    if (railTail > 0)
+                    {
+                        Array.Clear(railVoices, 0, railVoices.Length);
+                        railTail = 0;
+                    }
                     Array.Clear(data, i, data.Length - i);
                     return;
                 }
@@ -319,6 +326,7 @@ namespace PragueDrive
             float transfer = .31f * lean * volume;
             l = common + lRoad * (1 + transfer) + song * (1 - birdPan) + lever * .67f;
             r = common + rRoad * (1 - transfer) + song * (1 + birdPan) + lever;
+            if (railTail > 0) MixRails(ref l, ref r);
             float passing = Tram(in f);
             l += passing * (1 - tramPan);
             r += passing * (1 + tramPan);
