@@ -1,0 +1,44 @@
+site,osm_type,osm_id,osm_version,osm_timestamp,class,highway,crossing,crossing_markings,button_operated,crossing_island,tactile_paving,signal_direction,signal_sound,x_m,z_m,dist_to_site_m,mesh_status,mesh_kind,mesh_dx_m,mesh_dz_m
+andel-turn,node,1249876221,7,2024-11-05T18:09:16Z,traffic_signals,traffic_signals,,,,,,forward,,-214.36,-0.01,22.9,in_mesh,traffic_signals,0.05,0.04
+andel-turn,node,1431536506,9,2026-07-17T17:11:23Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,no,-189.65,-26.63,18.9,in_mesh,crossing,-0.09,0.05
+andel-turn,node,1431536508,12,2026-07-17T17:11:24Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,no,-190.26,-13.17,19.8,in_mesh,crossing,-0.05,-0.01
+andel-turn,node,1431536509,5,2025-08-29T08:42:38Z,crossing_marked,crossing,marked,zebra,,,yes,,,-247.72,-11.14,41.2,in_mesh,crossing,-0.01,0.07
+andel-turn,node,1825290979,4,2024-11-05T18:09:16Z,traffic_signals,traffic_signals,,,,,,forward,,-229.16,-29.17,22.3,in_mesh,traffic_signals,0.06,-0.09
+andel-turn,node,1825290980,6,2024-11-05T18:09:16Z,traffic_signals,traffic_signals,,,,,,forward,,-183.50,-13.46,25.9,in_mesh,traffic_signals,-0.09,0.09
+andel-turn,node,4599864383,11,2025-12-27T13:11:04Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,no,-200.64,-38.73,18.3,in_mesh,crossing,-0.04,0.08
+andel-turn,node,5395820612,3,2025-08-29T08:42:38Z,traffic_signals,traffic_signals,,,,,,forward,,-199.98,-43.02,22.5,in_mesh,traffic_signals,0.07,-0.03
+andel-turn,node,714238167,12,2025-11-04T06:34:41Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,,-207.06,-39.52,17.5,in_mesh,crossing,0.03,-0.08
+andel-turn,node,714238179,13,2026-01-08T21:51:47Z,crossing_signalled,crossing,traffic_signals,zebra,no,no,no,,,-213.58,-5.82,17.1,in_mesh,crossing,0.03,-0.07
+andel-turn,node,8914921958,8,2026-01-08T21:51:48Z,crossing_signalled,crossing,traffic_signals,zebra,no,no,yes,,,-206.59,-5.06,17.0,in_mesh,crossing,-0.05,-0.08
+andel-turn,way,135196413,10,2025-08-29T08:42:38Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,-189.56,-28.00,19.4,in_mesh,crossing line,,
+andel-turn,way,141693293,9,2025-08-29T08:42:38Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,-190.10,-18.36,18.3,in_mesh,crossing line,,
+andel-turn,way,1425759652,1,2025-08-29T08:42:38Z,crossing_marked,footway,uncontrolled,zebra,,no,,,,-247.92,-11.17,41.4,in_mesh,crossing line,,
+andel-turn,way,539012089,7,2025-08-29T08:42:38Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,-203.84,-39.11,17.6,in_mesh,crossing line,,
+andel-turn,way,963784894,6,2025-08-29T08:42:38Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,-210.59,-5.49,16.7,in_mesh,crossing line,,
+krizova,node,31794112,12,2025-08-27T20:37:03Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,yes,127.36,-1011.59,18.5,in_mesh,crossing,-0.06,-0.08
+krizova,node,4579257420,3,2020-01-12T14:00:42Z,traffic_signals,traffic_signals,,,,,,forward,,101.42,-1014.62,10.1,in_mesh,traffic_signals,-0.04,0.08
+krizova,node,4579257427,8,2025-08-27T20:37:03Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,yes,102.70,-1009.14,6.6,in_mesh,crossing,0.02,-0.05
+krizova,node,4579257429,8,2025-08-27T20:37:03Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,yes,66.58,-1038.82,52.5,in_mesh,crossing,0.04,-0.04
+krizova,node,4579257430,11,2025-08-27T20:37:03Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,yes,62.45,-1031.11,52.1,in_mesh,crossing,-0.06,0.09
+krizova,node,4579257433,9,2025-08-27T20:37:03Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,yes,65.82,-1019.89,44.9,in_mesh,crossing,0.02,-0.01
+krizova,node,4935314635,6,2026-11-27T08:57:52Z,crossing_unmarked,crossing,,no,,,yes,,,59.56,-1003.60,49.8,in_mesh,crossing,-0.05,-0.03
+krizova,node,5648280309,1,2018-05-28T19:48:40Z,traffic_signals,traffic_signals,,,,,,forward,,129.03,-1015.09,21.0,in_mesh,traffic_signals,-0.00,-0.03
+krizova,node,5648280310,1,2018-05-28T19:48:40Z,traffic_signals,traffic_signals,,,,,,forward,,102.94,-1023.13,16.2,in_mesh,traffic_signals,-0.03,-0.03
+krizova,node,5648280311,1,2018-05-28T19:48:40Z,traffic_signals,traffic_signals,,,,,,forward,,96.36,-999.50,15.5,in_mesh,traffic_signals,0.02,0.09
+krizova,node,5648280312,2,2020-01-12T14:00:42Z,traffic_signals,traffic_signals,,,,,,forward,,104.61,-999.13,10.2,in_mesh,traffic_signals,0.03,0.09
+krizova,node,5648280313,2,2020-01-12T17:02:51Z,traffic_signals,traffic_signals,,,,,,forward,,82.83,-1019.93,28.9,in_mesh,traffic_signals,-0.08,0.02
+krizova,node,5648280314,2,2020-01-12T17:02:51Z,traffic_signals,traffic_signals,,,,,,forward,,64.41,-1016.23,45.5,in_mesh,traffic_signals,0.09,-0.04
+krizova,node,5648280316,2,2020-01-12T14:00:42Z,traffic_signals,traffic_signals,,,,,,forward,,64.23,-1040.21,55.2,in_mesh,traffic_signals,0.08,0.01
+krizova,node,5648280317,3,2023-08-22T23:14:33Z,traffic_signals,traffic_signals,,,,,,forward,,62.22,-1037.80,55.5,in_mesh,traffic_signals,-0.03,0.08
+krizova,node,8361675287,7,2025-08-27T20:37:03Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,no,113.19,-1017.50,10.1,in_mesh,crossing,0.09,0.08
+krizova,node,954274940,10,2025-08-27T20:37:03Z,crossing_signalled,crossing,traffic_signals,,yes,,yes,,yes,95.92,-1004.36,13.8,in_mesh,crossing,0.08,-0.03
+krizova,node,954274945,8,2025-07-22T06:32:29Z,crossing_signalled,crossing,traffic_signals,,yes,,yes,,yes,106.99,-1023.59,15.6,in_mesh,crossing,-0.04,0.04
+krizova,node,954274948,9,2025-08-27T20:37:03Z,crossing_signalled,crossing,traffic_signals,zebra,yes,no,yes,,yes,104.55,-1012.92,6.6,in_mesh,crossing,0.09,-0.09
+krizova,way,1425400619,1,2025-08-27T20:37:03Z,crossing_signalled,footway,traffic_signals,zebra,yes,no,,,,103.60,-1010.99,6.3,in_mesh,crossing line,,
+krizova,way,1425400620,1,2025-08-27T20:37:03Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,96.21,-1004.42,13.5,in_mesh,crossing line,,
+krizova,way,1425400623,1,2025-08-27T20:37:03Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,127.23,-1011.72,18.4,in_mesh,crossing line,,
+krizova,way,1425400625,1,2025-08-27T20:37:03Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,113.51,-1017.44,10.2,in_mesh,crossing line,,
+krizova,way,1425400628,1,2025-08-27T20:37:03Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,106.82,-1024.01,16.0,in_mesh,crossing line,,
+krizova,way,152460910,4,2025-08-27T20:37:03Z,crossing_signalled,footway,traffic_signals,zebra,yes,no,,,,64.25,-1034.46,52.1,in_mesh,crossing line,,
+krizova,way,152460913,6,2025-08-27T20:37:03Z,crossing_signalled,footway,traffic_signals,zebra,,no,,,,69.24,-1018.54,41.3,in_mesh,crossing line,,
+top-pod-devinem,node,3914275274,4,2025-04-03T08:49:55Z,crossing_unmarked,crossing,,no,,,no,,,-141.96,-1597.45,37.1,in_mesh,crossing,-0.01,0.08

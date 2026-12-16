@@ -1,0 +1,47 @@
+site,osm_way_id,osm_version,osm_timestamp,name,highway,lanes,lanes_forward,lanes_backward,turn_lanes,oneway,maxspeed,access,embedded_rails,embedded_rails_lanes,tunnel,layer,on_route,route_vs_oneway,mesh_status,mesh_class,mesh_width_m,mesh_width_per_lane_m,mesh_max_offset_m,flags
+andel-turn,109084452,26,2026-09-09T10:09:22Z,Plzeňská,primary,3,,,left|through;right|right,yes,50,,,,,,,,matched,primary,7.04,2.35,0.08,lane_width_screen
+andel-turn,109084453,5,2025-04-01T06:08:12Z,,service,1,,,,,,,,,,,,,matched,service,4.24,4.24,0.18,
+andel-turn,109084457,13,2026-09-07T05:58:39Z,Plzeňská,primary,1,,,,yes,50,,,,,,,,matched,primary,7.04,7.04,0.12,lane_width_screen
+andel-turn,131584577,18,2025-08-07T12:31:50Z,Radlická,primary,2,,,through|through;right,yes,50,,,,,,,,matched,primary,7.04,3.52,0.27,
+andel-turn,1331094279,4,2026-09-07T05:59:20Z,Plzeňská,primary,1,,,,yes,50,,,,,,yes,with_oneway,matched,primary,7.04,7.04,0.08,lane_width_screen
+andel-turn,1331094280,9,2026-09-07T05:59:54Z,Radlická,primary,2,,,through|through,yes,50,,,,,,yes,with_oneway,matched,primary,7.04,3.52,0.27,
+andel-turn,135196411,18,2025-08-22T10:04:23Z,Plzeňská,residential,1,,,,yes,50,motor_vehicle=no;motorcar=no;psv=yes,,,,,,,matched,residential,5.80,5.80,0.05,lane_width_screen
+andel-turn,1448149354,2,2026-03-23T16:49:24Z,Radlická,secondary,1,,,,yes,50,,tram,,,,,,matched,secondary,7.04,7.04,0.02,lane_width_screen
+andel-turn,259732408,13,2025-09-09T15:38:18Z,Plzeňská,primary,3,,,left|through;right|right,yes,50,,,,,,,,matched,primary,7.04,2.35,0.08,lane_width_screen
+andel-turn,311377963,8,2023-04-03T08:31:33Z,,service,,,,,yes,10,,,,yes,-2,,,excluded_tunnel,,,,,
+andel-turn,311377964,7,2021-07-12T13:44:42Z,,service,,,,,yes,10,,,,yes,-2,,,excluded_tunnel,,,,,
+andel-turn,464921450,17,2025-08-22T10:04:23Z,Plzeňská,residential,1,,,through;right,yes,50,motor_vehicle=no;motorcar=no;psv=yes,,,,,yes,with_oneway,matched,residential,5.80,5.80,0.12,lane_width_screen
+andel-turn,537527967,11,2025-08-22T10:04:23Z,Plzeňská,residential,1,,,,yes,50,motor_vehicle=no;motorcar=no;psv=yes,,,,,,,matched,residential,5.80,5.80,0.05,lane_width_screen
+andel-turn,559451494,9,2025-08-07T12:31:50Z,Radlická,primary,2,,,through|through,yes,50,,,,,,,,matched,primary,7.04,3.52,0.14,
+andel-turn,559451495,9,2026-03-23T16:49:24Z,Radlická,secondary,2,,,through|through,yes,50,,tram,,,,,,matched,secondary,7.04,3.52,0.24,
+andel-turn,844228662,8,2025-08-22T10:04:23Z,Plzeňská,residential,1,,,,yes,50,motor_vehicle=no;motorcar=no;psv=yes,,,,,yes,with_oneway,matched,residential,5.80,5.80,0.11,lane_width_screen
+andel-turn,95594103,22,2026-03-23T16:49:24Z,Radlická,secondary,2,,,,yes,50,,tram,tram|,,,yes,with_oneway,matched,secondary,7.04,3.52,0.08,
+andel-turn,963784893,10,2026-09-09T10:09:22Z,Radlická,primary,2,,,sharp_left|left;right,yes,50,,,,,,,,matched,primary,7.04,3.52,0.14,
+krizova,294629531,7,2025-08-07T12:32:13Z,Radlická,secondary,2,,,through|through,yes,50,,,,,,yes,with_oneway,matched,secondary,7.04,3.52,0.07,
+krizova,294629532,8,2026-06-20T17:29:44Z,Radlická,secondary,3,,,through|through|right,yes,50,,,,,,yes,with_oneway,matched,secondary,7.04,2.35,0.04,lane_width_screen
+krizova,4076985,21,2026-05-19T12:41:28Z,Křížová,secondary,2,,,through|through,yes,50,,,,,,yes,with_oneway,matched,secondary,7.04,3.52,0.05,
+krizova,4097037,25,2025-08-07T12:32:13Z,Radlická,secondary,2,,,,yes,50,,,,,,,,matched,secondary,7.04,3.52,0.09,
+krizova,462543262,8,2026-02-02T12:31:25Z,,secondary,,,,left,yes,50,,,,,,,,matched,secondary,7.04,,0.12,
+krizova,462543266,10,2026-02-02T12:31:10Z,Radlická,secondary,,,,through|right,yes,50,,tram,tram|,,,,,matched,secondary,7.04,,0.29,
+krizova,462543273,6,2025-08-07T12:32:13Z,Radlická,secondary,2,,,,yes,50,,,,,,,,matched,secondary,7.04,3.52,0.01,
+krizova,493044115,6,2022-03-16T06:08:09Z,,secondary,1,,,,yes,50,,,,,,,,matched,secondary,7.04,7.04,0.09,lane_width_screen
+krizova,591660528,5,2022-07-11T16:49:23Z,,secondary,,,,left,yes,50,,,,,,,,matched,secondary,7.04,,0.10,
+krizova,591660529,5,2022-02-14T16:55:31Z,,secondary,3,,,left|through|through,yes,50,,,,,,,,matched,secondary,7.04,2.35,0.10,lane_width_screen
+krizova,591660530,7,2026-02-02T12:31:21Z,Radlická,secondary,2,,,left|right,yes,50,,,,,,,,matched,secondary,7.04,3.52,0.18,
+krizova,591660531,4,2023-09-13T11:47:59Z,,secondary,1,,,,yes,50,,,,,,,,matched,secondary,7.04,7.04,0.05,lane_width_screen
+krizova,591660532,4,2025-08-07T12:32:13Z,Radlická,living_street,,,,,yes,20,access=destination;vehicle=destination,,,,,,,matched,living_street,5.52,,0.15,
+krizova,620366128,8,2026-11-27T08:57:55Z,Radlická,secondary,1,,,,yes,50,,tram,,,,,,matched,secondary,7.04,7.04,0.16,way_edited_after_mesh;lane_width_screen
+krizova,753577452,3,2025-10-13T07:03:16Z,Křížová,living_street,,,,,,20,,,,,,,,matched,living_street,5.52,,0.11,
+krizova,81828776,9,2023-09-13T11:48:07Z,,secondary,1,,,right,yes,50,,,,,,,,matched,secondary,7.04,7.04,0.19,lane_width_screen
+krizova,81828777,13,2026-02-02T12:31:23Z,,secondary,1,,,right,yes,50,,,,,,,,matched,secondary,7.04,7.04,0.22,lane_width_screen
+krizova,863265332,7,2026-08-17T13:57:18Z,tunel Mrázovka,trunk,2,,,,yes,70,,,,yes,-2,,,excluded_tunnel,,,,,
+krizova,863265334,6,2026-08-17T13:57:18Z,tunel Mrázovka,trunk,2,,,,yes,70,,,,yes,-1,,,excluded_tunnel,,,,,
+kroupova,1475113266,3,2026-11-04T09:55:32Z,Kroupova,residential,,,,,yes,30,,,,,,,,matched,residential,5.80,,0.06,way_edited_after_mesh
+kroupova,27112775,11,2026-11-04T15:17:59Z,Pod Děvínem,residential,,,,,yes,30,motor_vehicle=destination,,,,,yes,against_oneway,offset,residential,5.80,,8.82,way_edited_after_mesh;geometry_offset;route_against_oneway
+kroupova,591282879,5,2026-02-07T20:54:11Z,Pod Děvínem,residential,,,,,yes,30,,,,,,yes,with_oneway,offset,residential,5.80,,8.82,geometry_offset
+top-pod-devinem,1475113268,1,2026-02-07T20:54:13Z,K Závěrce,residential,,,,,yes,30,motor_vehicle=destination,,,,,,,matched,residential,5.80,,0.07,
+top-pod-devinem,27112533,9,2025-04-03T08:39:51Z,U Starého židovského hřbitova,residential,,,,,,30,motor_vehicle=destination,,,,,,,matched,residential,6.30,,0.06,
+top-pod-devinem,27112771,7,2025-10-05T22:01:55Z,Nad Kesnerkou,residential,,,,,yes,30,motor_vehicle=destination,,,,,,,matched,residential,5.80,,0.01,
+top-pod-devinem,27112773,15,2026-02-07T20:54:13Z,Pod Děvínem,residential,,,,,yes,30,motor_vehicle=destination,,,,,yes,against_oneway,matched,residential,5.80,,0.09,route_against_oneway
+top-pod-devinem,27112786,9,2025-04-03T08:46:06Z,,residential,,,,,,,motor_vehicle=destination,,,,,,,matched,residential,6.30,,0.06,
+top-pod-devinem,531935381,6,2025-04-03T08:46:39Z,Pod Děvínem,residential,,,,,yes,30,motor_vehicle=destination,,,,,yes,against_oneway,matched,residential,5.80,,0.09,route_against_oneway

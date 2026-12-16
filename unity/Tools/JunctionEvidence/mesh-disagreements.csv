@@ -1,0 +1,30 @@
+site,kind,osm_ref,mesh_ref,what,size,note
+andel-turn,lane_count_vs_mesh_width,way/109084452,roads/35184376108580,lanes=3 on a mesh carriageway 7.04 m wide (2.35 m per lane),2.35 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,lane_count_vs_mesh_width,way/109084457,roads/35184376108580,lanes=1 on a mesh carriageway 7.04 m wide (7.04 m per lane),7.04 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,lane_count_vs_mesh_width,way/1331094279,roads/35184376108580,lanes=1 on a mesh carriageway 7.04 m wide (7.04 m per lane),7.04 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,lane_count_vs_mesh_width,way/135196411,roads/35184507285240,lanes=1 on a mesh carriageway 5.80 m wide (5.80 m per lane),5.80 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,lane_count_vs_mesh_width,way/1448149354,roads/35184467682930,lanes=1 on a mesh carriageway 7.04 m wide (7.04 m per lane),7.04 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,lane_count_vs_mesh_width,way/259732408,roads/35184376108580,lanes=3 on a mesh carriageway 7.04 m wide (2.35 m per lane),2.35 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,lane_count_vs_mesh_width,way/464921450,roads/35184507285240,lanes=1 on a mesh carriageway 5.80 m wide (5.80 m per lane),5.80 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,lane_count_vs_mesh_width,way/537527967,roads/35184507285240,lanes=1 on a mesh carriageway 5.80 m wide (5.80 m per lane),5.80 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,lane_count_vs_mesh_width,way/844228662,roads/35184507285240,lanes=1 on a mesh carriageway 5.80 m wide (5.80 m per lane),5.80 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+andel-turn,restriction_not_modelled,relation/7997940,,only_straight_on from way 559451495 to way 559451494; the mesh and traffic data model no turn restrictions,,from/to ways are not both route ways
+andel-turn,restriction_without_via,relation/7997940,,restriction relation has no via member,,not valid under the OSM restriction schema; routers may ignore it
+krizova,lane_count_vs_mesh_width,way/294629532,roads/35184376185860,lanes=3 on a mesh carriageway 7.04 m wide (2.35 m per lane),2.35 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+krizova,lane_count_vs_mesh_width,way/493044115,roads/35184453917600,lanes=1 on a mesh carriageway 7.04 m wide (7.04 m per lane),7.04 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+krizova,lane_count_vs_mesh_width,way/591660529,roads/35184453917600,lanes=3 on a mesh carriageway 7.04 m wide (2.35 m per lane),2.35 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+krizova,lane_count_vs_mesh_width,way/591660531,roads/35184453917600,lanes=1 on a mesh carriageway 7.04 m wide (7.04 m per lane),7.04 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+krizova,lane_count_vs_mesh_width,way/620366128,roads/35184834632080,lanes=1 on a mesh carriageway 7.04 m wide (7.04 m per lane),7.04 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+krizova,lane_count_vs_mesh_width,way/81828776,roads/35184453917600,lanes=1 on a mesh carriageway 7.04 m wide (7.04 m per lane),7.04 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+krizova,lane_count_vs_mesh_width,way/81828777,roads/35184453917600,lanes=1 on a mesh carriageway 7.04 m wide (7.04 m per lane),7.04 m per lane,mesh width comes from road class only; screening range 2.5 to 4.5 m per lane
+krizova,restriction_not_modelled,relation/8335389,,only_straight_on from way 294629531 to way 4076985; the mesh and traffic data model no turn restrictions,,route movement is the one this relation requires
+krizova,restriction_not_modelled,relation/8335390,,only_straight_on from way 591660528 to way 591660531; the mesh and traffic data model no turn restrictions,,from/to ways are not both route ways
+krizova,restriction_not_modelled,relation/8335391,,only_straight_on from way 462543262 to way 493044115; the mesh and traffic data model no turn restrictions,,from/to ways are not both route ways
+kroupova,route_node_moved,node/1997004989,route.csv index 147,live OSM position is 5.04 m from the route node (route s=2657.383 m),5.04 m,"node last edited 2026-11-04, after the mesh snapshot"
+kroupova,route_node_moved,node/26782535,route.csv index 146,live OSM position is 15.04 m from the route node (route s=2644.123 m),15.04 m,"node last edited 2026-11-04, after the mesh snapshot"
+kroupova,route_node_moved,node/638320958,route.csv index 148,live OSM position is 0.83 m from the route node (route s=2669.818 m),0.83 m,"node last edited 2026-11-04, after the mesh snapshot"
+kroupova,route_runs_against_oneway,way/27112775,route.csv,game route follows this way opposite to its oneway tag,,known: ROADS.md says the free drive takes liberties with one-way tags
+kroupova,way_geometry_differs,way/27112775,roads/35184399201600,OSM way nodes lie off the nearest mesh road line,8.82 m max,way edited since the snapshot
+kroupova,way_geometry_differs,way/591282879,roads/35184399201600,OSM way nodes lie off the nearest mesh road line,8.82 m max,a node on this way was edited since the snapshot
+top-pod-devinem,route_runs_against_oneway,way/27112773,route.csv,game route follows this way opposite to its oneway tag,,known: ROADS.md says the free drive takes liberties with one-way tags
+top-pod-devinem,route_runs_against_oneway,way/531935381,route.csv,game route follows this way opposite to its oneway tag,,known: ROADS.md says the free drive takes liberties with one-way tags
