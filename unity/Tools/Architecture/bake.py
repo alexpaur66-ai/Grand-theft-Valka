@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 
 from playwright.sync_api import sync_playwright
 
@@ -27,6 +28,32 @@ def serve():
         """], cwd=PROJECT, text=True, stdout=subprocess.PIPE)
 
 
+def write_geometry(page, target):
+    packed = base64.b64decode(page.evaluate('street.exportData()'))
+    subprocess.run(['node', '--input-type=module', '-e', """
+        import {gunzipSync} from 'node:zlib'
+        import {readFileSync} from 'node:fs'
+        import {writePack} from '../shared/pack.mjs'
+        writePack(process.argv[1],JSON.parse(gunzipSync(readFileSync(0)).toString()))
+    """, str(target)], input=packed, cwd=HERE, check=True)
+
+
+def compare(page, pack):
+    # Rebuild in memory and compare with the committed resources. Sign
+    # widths and lettering depend on the DejaVu fonts named in the README.
+    page.evaluate("async url=>{window.street=await import(url); await street.build()}", './' + pack.lower() + '.mjs')
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / (pack + '.bytes')
+        write_geometry(page, target)
+        same = target.read_bytes() == (ART / (pack + '.bytes')).read_bytes()
+    print(f'{pack}.bytes rebuild matches: {same}', flush=True)
+    for name in page.evaluate('street.inventory()')['maps']:
+        data = base64.b64decode(page.evaluate('n=>street.mapData(n)', name).split(',', 1)[1])
+        print(f'{name}.jpg rebuild matches: {data == (ART / (name + ".jpg")).read_bytes()}', flush=True)
+    if not same:
+        raise SystemExit(f'{pack}.bytes differs from a fresh build')
+
+
 def bake(page, pack):
     ART.mkdir(exist_ok=True, parents=True)
     stats = page.evaluate('street.inventory()')
@@ -46,13 +73,7 @@ def bake(page, pack):
         print(f'{name + ext:28s} {size:10,d} bytes', flush=True)
         total += size
     print(f'Texture bytes: {total:,}', flush=True)
-    packed = base64.b64decode(page.evaluate('street.exportData()'))
-    subprocess.run(['node', '--input-type=module', '-e', """
-        import {gunzipSync} from 'node:zlib'
-        import {readFileSync} from 'node:fs'
-        import {writePack} from '../shared/pack.mjs'
-        writePack(process.argv[1],JSON.parse(gunzipSync(readFileSync(0)).toString()))
-    """, str(ART / (pack + '.bytes'))], input=packed, cwd=HERE, check=True)
+    write_geometry(page, ART / (pack + '.bytes'))
 
 
 def run():
@@ -61,6 +82,7 @@ def run():
     cli.add_argument('--inventory', action='store_true', help='Print source scene inventory and exit')
     cli.add_argument('--check', action='store_true', help='Verify packed geometry and texture references')
     cli.add_argument('--show', nargs='+', help='Render selected checks to .proof/')
+    cli.add_argument('--night', action='store_true', help='Approximate the blue hour shop light in --show views')
     cli.add_argument('--chromium', default=shutil.which('chromium'))
     args = cli.parse_args()
     pack = 'Andel' if args.andel else 'Street'
@@ -80,11 +102,16 @@ def run():
                 print(json.dumps(page.evaluate("p=>kit.inspect(p)", pack), indent=2))
                 if args.show:
                     page.evaluate("kit.preview()")
+                    if args.night:
+                        page.evaluate("kit.night()")
                     out = HERE / '.proof'
                     out.mkdir(exist_ok=True)
                     for key in args.show:
                         page.evaluate("key=>kit.shot(key)", key)
-                        page.screenshot(path=out / (key + '.jpg'), quality=94)
+                        suffix = '-night' if args.night else ''
+                        page.screenshot(path=out / (key + suffix + '.jpg'), quality=94)
+                if args.check and args.andel:
+                    compare(page, pack)
                 return
             page.evaluate("async url=>{window.street=await import(url); await street.build()}", './' + pack.lower() + '.mjs')
             if args.inventory:
