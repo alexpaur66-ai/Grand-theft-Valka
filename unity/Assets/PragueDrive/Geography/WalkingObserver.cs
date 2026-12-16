@@ -63,7 +63,7 @@ namespace PragueDrive
             for (int i = -2; i <= 2; ++i)
             {
                 float offset = .5f*i*radius / distance;
-                if (walls.Fraction(Body.X, Body.Z, x + dz*offset, z - dx*offset) > .97f)
+                if (walls.ClearBeyond(Body.X, Body.Z, x + dz*offset, z - dx*offset, .97f))
                     return false;
             }
             return true;

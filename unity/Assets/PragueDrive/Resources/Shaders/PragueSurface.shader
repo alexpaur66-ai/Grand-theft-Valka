@@ -127,6 +127,7 @@ Shader "Prague Drive/Surface"
             static const float Overcast = 1, BlueHour = 2;
             float4 _PragueLamps[8];
             float4 _PragueHead, _PragueForward;
+            float4 _PragueTramHead, _PragueTramForward;
 
             struct SurfaceDataPD
             {
@@ -318,19 +319,29 @@ Shader "Prague Drive/Surface"
 
             // Twin dipped beams stay on the paving and follow the car over
             // crests. A soft vertical cutoff limits light above the lenses.
-            half3 Beams(float3 pos, half3 paint)
+            half3 Beams(float3 pos, half3 paint, float3 ray, half wet, float4 lamp, float3 f)
             {
-                float3 p = pos - _PragueHead.xyz;
-                float3 f = _PragueForward.xyz;
+                float3 p = pos - lamp.xyz;
                 float z = dot(p, f);
-                float x = abs(dot(p.xz, float2(f.z, -f.x)));
+                float2 right = float2(f.z, -f.x);
+                float x = abs(dot(p.xz, right));
+                [branch] if (lamp.w == 0 || z <= .1 || z >= 34 || x > 2 + .9 * z) return 0;
                 float y = p.y - f.y * z;
                 float spread = .47 + .28 * max(z, 0);
                 float across = (x - .58 - .075 * z) / spread;
                 half beam = exp2(-1.73 * across * across) * smoothstep(.1, 2.7, z);
                 beam *= 1 - smoothstep(-.46, .09, y + .014 * z);
                 beam *= (1 - smoothstep(18, 34, z)) * 92 / (66 + z * z);
-                return _PragueHead.w * half3(1, .67, .35) * paint * beam;
+
+                // Reflect the view ray onto the headlamp plane. Both vehicles
+                // have lens centres about 53 cm either side of the centreline.
+                // Keep the miss distance scaled by incidence at grazing angles.
+                float facing = saturate(-dot(ray, f));
+                float3 miss = p * facing + z * ray;
+                float2 error = float2(abs(dot(miss.xz, right)) - .53 * facing, .28 * miss.y);
+                float width = .052 + .014 * z;
+                half glint = exp2(-dot(error, error) / (width * width)) * facing * wet;
+                return lamp.w * half3(1, .67, .35) * beam * (paint + .58 * glint);
             }
 
             half4 SurfaceFragment(SurfaceDataPD input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
@@ -488,8 +499,12 @@ Shader "Prague Drive/Surface"
                     if (_Finish == 1)
                         color += paint.rgb * half3(.062, .079, .067) * (1 - .66 * abs(n.y));
                     color += LampLight(pos, n, ray, paint.rgb, wet, gloss, grazing);
-                    if (pavement || (_Mode == 1 && n.y > .9))
-                        color += Beams(pos, paint.rgb);
+                }
+                if (_PragueWeather > 0 && (pavement || (_Mode == 1 && n.y > .9)))
+                {
+                    half3 beams = Beams(pos, paint.rgb, ray, wet, _PragueHead, _PragueForward.xyz);
+                    beams += Beams(pos, paint.rgb, ray, wet, _PragueTramHead, _PragueTramForward.xyz);
+                    color += beams * (_PragueWeather == Overcast ? .28 : 1);
                 }
                 return half4(Atmosphere(color, fog, v, sun.direction), 1);
             }

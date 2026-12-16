@@ -39,7 +39,7 @@ jobs:
           python3 -I -m unittest discover -s unity/Tools/PlayerReport
       - name: Exercise the standalone C# checks without a Unity license
         run: |
-          for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower; do
+          for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions; do
             echo "::group::$suite"
             log="$RUNNER_TEMP/Prague-$suite.log"
             if ! dotnet run --configuration Release --project "unity/Checks/$suite" >"$log" 2>&1; then
@@ -80,7 +80,7 @@ jobs:
           python3 unity/Tools/Smichov/check_survey.py
           python3 unity/Tools/StreetNames/build.py --check
           python3 -B -m unittest discover -s unity/Tools/StreetNames -p 'test_*.py'
-          for path in RouteAudit TerrainSources Survey/Evidence Architecture/References JunctionEvidence OverheadEvidence; do
+          for path in RouteAudit TerrainSources Survey/Evidence Architecture/References JunctionEvidence OverheadEvidence RoofCoverage; do
             python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
           done
           python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
