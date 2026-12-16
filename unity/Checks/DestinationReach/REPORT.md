@@ -15,14 +15,16 @@ The check compiles the shipped `DistrictDirectory`, `StreetSearch`, `DrivePin`, 
 
 **Connectivity** below means the shipped planner returns a road trace. It does **not** confirm drivable clearance. Physical clearance along the main line and detours is covered elsewhere (`Checks/RecoveryStress`, `Checks/SideStreets`, `Checks/Driving`).
 
-## Result on main `f4d0889`
+## Result on main `a17c85e`
+
+This includes the extended Wayfinding from #77.
 
 ```
 59 directory rows × 6 starts
 
-direct only (37): Bieblova (Street), Dobříšská (Street), Děvínská (Street), Franty Kocourka (Street), Kartouzská (Street), Ke Koulce (Street), Kesnerka (Street), Klicperova (Street), Koulka (Street), Kováků (Street), Lidická (Street), Mrázovka (Street), Na Bělidle (Street), Na Doubkové (Street), Na Neklance (Street), Na Skalce (Street), Na Zatlance (Street), Nad Kesnerkou (Street), Nad Koulkou (Street), Nádražní (On foot), Ostrovského (Street), Pajerova (Street), Pod Barvířkou (Street), Pod Brentovou (Street), Pod Kesnerkou (Street), Radlická (Street), Stroupežnického (Street), Tetínská (Street), Toyen (On foot), U Dívčích hradů (Street), U Nikolajky (Street), U Starého židovského hřbitova (Street), Vackové (Street), Za Ženskými domovy (Street), náměstí 14. října (Street), Šiklové (Street), Štefánikova (On foot)
+direct only (36): Bieblova (Street), Dobříšská (Street), Děvínská (Street), Franty Kocourka (Street), Kartouzská (Street), Ke Koulce (Street), Kesnerka (Street), Klicperova (Street), Koulka (Street), Kováků (Street), Lidická (Street), Mrázovka (Street), Na Bělidle (Street), Na Doubkové (Street), Na Neklance (Street), Na Skalce (Street), Na Zatlance (Street), Nad Kesnerkou (Street), Nad Koulkou (Street), Nádražní (On foot), Ostrovského (Street), Pajerova (Street), Pod Barvířkou (Street), Pod Brentovou (Street), Pod Kesnerkou (Street), Radlická (Street), Stroupežnického (Street), Tetínská (Street), Toyen (On foot), U Dívčích hradů (Street), U Nikolajky (Street), Vackové (Street), Za Ženskými domovy (Street), náměstí 14. října (Street), Šiklové (Street), Štefánikova (On foot)
 direct; snap routes (5): Anděl (Stop), Křížová (Stop), Bozděchova (Street), Kutvirtova (Street), Plzeňská (Street)
-routed (17): Dívčí hrady (Hill start), Správa sociálního zabezpečení (Stop), Pod Konvářkou (Stop), Konvářka (Stop), Kesnerka (Stop), Plzeňská / Radlická (Junction), Radlická / Křížová (Junction), Křížová / Na Konvářce (Junction), Na Konvářce / Pod Děvínem (Junction), Pod Děvínem / K Závěrce (Route end), K Závěrce (Street), Karla Engliše (Street), Kroupova (Street), Křížová (Street), Na Konvářce (Street), Pod Děvínem (Street), Pod Závěrkou (Street)
+routed (18): Dívčí hrady (Hill start), Správa sociálního zabezpečení (Stop), Pod Konvářkou (Stop), Konvářka (Stop), Kesnerka (Stop), Plzeňská / Radlická (Junction), Radlická / Křížová (Junction), Křížová / Na Konvářce (Junction), Na Konvářce / Pod Děvínem (Junction), Pod Děvínem / K Závěrce (Route end), K Závěrce (Street), Karla Engliše (Street), Kroupova (Street), Křížová (Street), Na Konvářce (Street), Pod Děvínem (Street), Pod Závěrkou (Street), U Starého židovského hřbitova (Street)
 
 PASS  finite lines, endpoints within 2.5 m, metres match the line, arrival on every routed trip, walking and unrouted pins are straight lines
 0 invariant failures
@@ -83,7 +85,7 @@ PASS  finite lines, endpoints within 2.5 m, metres match the line, arrival on ev
 | Toyen | On foot | 15.4, -469.4 | 126.6 | Sidewalk | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | U Dívčích hradů | Street | -210.6, -1984.6 | 80.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | U Nikolajky | Street | -253.7, -527.6 | 147.3 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| U Starého židovského hřbitova | Street | -237.7, -1562.4 | 74.1 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
+| U Starého židovského hřbitova | Street | -237.7, -1562.4 | 74.1 | Asphalt | routed | 6/6 | 93–3234 | 0.01 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Vackové | Street | -5.5, -486.2 | 101.4 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Za Ženskými domovy | Street | -15.3, -429.5 | 109.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | náměstí 14. října | Street | 41.2, 125.6 | 130.8 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
@@ -94,14 +96,14 @@ Columns: *Point* is the directory coordinate in game metres (+X east, +Z north).
 
 ## Findings
 
-- **17 of 59 rows route from all six starts** (Dívčí hrady is the fifth start itself, so from there the car has already arrived). Every routed trip ended in arrival, with no rise in shown metres along the way.
+- **18 of 59 rows route from all six starts** (Dívčí hrady is the fifth start itself, so from there the car has already arrived). Every routed trip ended in arrival, with no rise in shown metres along the way.
 - **5 rows only get a straight line from search but would route as a map click.** Their directory points sit 2.9 to 12.4 m from the drivable trace, beyond the 2.5 m connection limit of `Wayfinding.OnRoad`: Anděl (stop, 2.9 m, on cobbles), Křížová (stop, 12.4 m, on grass), Plzeňská (11.1 m), Bozděchova (10.9 m, next to the Karla Engliše detour) and Kutvirtova (7.6 m, next to the Kroupova detour). The search uses an exact pin while a click snaps within 15 m. This is a candidate defect in how search results become pins, reported here and not changed. Two possible fixes, for the owner of `DrivePanel.Explore.cs` to choose: snap directory selections like a click, or bake directory points onto the trace where one exists.
-- **37 rows are direct only**, either streets with no supported road nearby or on-foot streets (Nádražní, Toyen, Štefánikova). That matches the README statement that the distance falls back to a straight line away from the network.
+- U Starého židovského hřbitova now routes from all six starts through the #77 spur. It was direct only on `f4d0889`.
+- **36 rows are direct only**, either streets with no supported road nearby or on-foot streets (Nádražní, Toyen, Štefánikova). That matches the README statement that the distance falls back to a straight line away from the network.
 - **Radlická's search point is 110 m north of the route**, at (-226.0, 97.0), so selecting "Radlická" gives a straight line even though the drive follows Radlická for over a kilometre. The point is on the street's longest mapped run (`StreetSearch` picks that), which lies outside the routed part.
 - Stroupežnického's search point is 129 m from the route and more than 15 m from the detour that uses its name, so it is direct even with snap.
 
 ## Limits
 
-- U Starého židovského hřbitova is direct only on this main. A spur there is being tested separately (#77), so rerun this check after that lands.
 - The surface proxy samples ground kinds. It does not model obstacles narrower than the sample spacing, moving traffic or the car's turning circle.
 - Directory points are taken as shipped. Whether a stop or junction position matches the street is not verified here.
