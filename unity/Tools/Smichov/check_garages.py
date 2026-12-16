@@ -1,4 +1,5 @@
 """Check garage materials and the survey handoff to the mesh baker."""
+import json
 import unittest
 from collections import Counter, defaultdict
 from unittest.mock import patch
@@ -30,13 +31,72 @@ class GarageTest(unittest.TestCase):
         _, grass, rows = read_pg01()
         grade = Surface(grass, footprint.buffer(.3))
         self.assertGreater(min(footprint.distance(box) for box in rectangles(rows)), .12)
-        wear = garage_verge_wear()
+        with patch('details.junction_garage_wear', return_value=()):
+            wear = garage_verge_wear()
         p = wear['positions']
         np.testing.assert_allclose(p[:, 1], grade(p[:, [0, 2]]) + .006, rtol=0, atol=1e-5)
         tri = p[wear['indices']].reshape(-1, 3, 3)
         self.assertTrue(np.all(np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0])[:, 1] > 0))
         projected = shapely.union_all(shapely.polygons(tri[:, :, [0, 2]]))
         self.assertLess(projected.symmetric_difference(footprint).area, .001)
+
+    def test_junction_wear_stops_in_the_grass(self):
+        from details import garage_verge_wear, junction_garage_wear
+        from Konvarce.layer import Surface, rectangles, read_pg01
+
+        marks = [shapely.union_all(strips.shapes) for strips, *_ in junction_garage_wear()]
+        self.assertEqual(len(marks), 2)
+        footprint = shapely.union_all(marks)
+        self.assertTrue(footprint.is_valid)
+        self.assertEqual(len(shapely.get_parts(footprint)), 2)
+        source = buildings.DATA.parent.parent / 'Architecture' / 'distance-sites.json'
+        sites = json.loads(source.read_text(encoding='utf-8'))
+        garage = next(site for site in sites if site['id'] == '35184422304175')
+        start, end = np.reshape(garage['outline'], (-1, 2))[:2]
+        edge = end-start
+        across = edge/np.linalg.norm(edge)
+        along = np.array([across[1], -across[0]])
+        for mark, quarter in zip(marks, (.25, .75), strict=True):
+            offsets = shapely.get_coordinates(mark) - (start + quarter*edge)
+            self.assertLess(float(np.max(abs(offsets @ across))), .35)
+            depth = offsets @ along
+            self.assertGreater(float(depth.min()), .17)
+            self.assertLess(float(depth.max()), 1.35)
+
+        paved, grass, rows = read_pg01()
+        window = footprint.buffer(.5)
+        ground = Surface(grass, window)
+        hard = shapely.union_all([p for group in paved.values()
+                                  for p in Surface(group, window).tree.geometries if p.area > 1e-8])
+        self.assertGreater(footprint.distance(hard), .15)
+        self.assertGreater(min(footprint.distance(box) for box in rectangles(rows)), .09)
+
+        with patch('details.junction_garage_wear', return_value=()):
+            original = garage_verge_wear()
+        wear = garage_verge_wear()
+        count = len(original['positions'])
+        for field in ('positions', 'normals', 'uvs', 'colors', 'indices'):
+            np.testing.assert_array_equal(wear[field][:count], original[field])
+
+        p = wear['positions'][count:]
+        # Near Z −2100 the packed float coordinates have a step of 0.244 mm.
+        np.testing.assert_allclose(p[:, 1], ground(p[:, [0, 2]]) + .006, rtol=0, atol=3e-5)
+        triangles = wear['positions'][wear['indices'][count:]].reshape(-1, 3, 3)
+        normal = np.cross(triangles[:, 1]-triangles[:, 0], triangles[:, 2]-triangles[:, 0])
+        self.assertTrue(np.all(normal[:, 1] > 0))
+        rendered = shapely.union_all(shapely.polygons(triangles[:, :, [0, 2]]))
+        self.assertLess(rendered.symmetric_difference(footprint).area, .001)
+        self.assertLess(rendered.intersection(hard).area, 1e-8)
+
+        # The faded marks share the same turf material and barely warm its
+        # vertex tint. Limit the strongest green-channel change to 20 levels.
+        x, _, z = p.T
+        shade = .964 + .028*np.sin(.58*x+1.6*np.cos(.36*z)) + .023*np.cos(1.11*z)
+        green_change = (198*shade).astype(int) - wear['colors'][count:, 1].astype(int)
+        self.assertGreater(green_change.max(), 5)
+        self.assertLessEqual(green_change.max(), 20)
+        self.assertGreaterEqual(green_change.min(), 0)
+        self.assertEqual(wear['texture'], original['texture'])
 
     def test_sills_follow_the_baked_bank(self):
         from Domovy.domovy import Ground

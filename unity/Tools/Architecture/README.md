@@ -153,6 +153,17 @@ verges beyond that line are scenery. The car still recovers at Z −2150 m.
 Two small footprints on the steep west bank now use windows instead of
 inferred garage shutters. There is no mapped drive up this bank.
 
+[Across the bend on the east bank](../../../docs/unity/Na-Konvarce-shutters.jpg),
+the [OpenStreetMap extract](../Smichov/SouthGardens/osm-extract.json)
+identifies [way 50215343](https://www.openstreetmap.org/way/50215343)
+as a garage and [way 50215353](https://www.openstreetmap.org/way/50215353)
+as a single-storey house. The house has one continuous level of windows
+above the sloping base. The smaller plot uses an estimated flat roof
+3.19 m above the high point. Both closed bays face the street. Their
+openings are about 2.3 m high. The two vents on each other wall, trim
+and faint wear in the grass are illustrative. No driveway is recorded
+there. The ground falls steeply below the pavement and the doors stay shut.
+
 The [extra footprints](distance-sites.json) and
 [wall collision rows](../Smichov/data/distance-collisions.json) derive
 from the same **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
@@ -161,8 +172,9 @@ via Protomaps** source and are available under
 the same axes as Anděl. The extraction selects buildings beyond the
 140 m corridor, recesses each outline by about 21 cm to separate party
 walls and simplifies it by 24 cm. It omits ambiguous overlaps with other
-buildings, obstacles, streets or paving. The 267 plots without a supplied
-height use the median of seven nearby buildings of similar footprint area.
+buildings, obstacles, streets or paving. Of the 267 plots without a supplied
+height, 266 use the median of seven nearby buildings of similar footprint
+area. The east-bank garage uses the estimate above.
 Roof shapes, window patterns and entrances are estimates. These models
 do not establish the appearance of an individual address.
 
@@ -190,6 +202,8 @@ python3 unity/Tools/Architecture/Horizon/test_horizon.py
 python3 unity/Tools/Architecture/Horizon/railbridge.py
 python3 unity/Tools/Architecture/distance.py --check --linked
 python3 unity/Tools/Smichov/Terminal/build.py --check
+python3 unity/Tools/Smichov/check_garages.py
+python3 unity/Tools/Smichov/details.py --check
 ```
 
 Use the Python dependencies for the

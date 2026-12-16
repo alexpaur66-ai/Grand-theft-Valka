@@ -1,4 +1,5 @@
 """Game seam, visual surface and source checks for the southern view."""
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -25,6 +26,10 @@ class JunctionTest(unittest.TestCase):
     def setUpClass(cls):
         state = distance.Clearance()
         cls.sites = distance.verified(state, check=True, linked=True)
+        cls.bank = distance.Ground(state.terrain)
+        survey = Path(__file__).resolve().parents[2] / 'Smichov/SouthGardens/osm-extract.json'
+        cls.buildings = {way['id']: way for way in json.loads(survey.read_text(encoding='utf-8'))['ways']
+                         if 'building' in way['tags']}
         meshes, _ = distance.fringe(state.perimeter)
         original = triangles(meshes[2])
         cls.previous_area = cls.area(original)
@@ -44,6 +49,56 @@ class JunctionTest(unittest.TestCase):
         for mesh in [self.grass, *self.scenery]:
             self.assertLessEqual(np.asarray(mesh['positions'])[:, 2].max(), south.EDGE, mesh['name'])
         self.assertLessEqual(sum(np.size(m['indices'])//3 for m in self.scenery), 15000)
+
+    def bank_frontage(self, way, kind):
+        source = self.buildings[way]
+        self.assertEqual(source['tags']['building'], kind)
+        record, site = next((r, s) for r, s in self.sites if int(r['id'].split('-')[0]) == way + 2**45)
+        outline = sh.Polygon(source['xz'])
+        self.assertGreater(site.intersection(outline).area / site.union(outline).area, .84)
+        district = distance.District(self.sites, self.bank)
+        district.house(record, site)
+        mesh = district.batch(False, site.centroid).finish()
+        distance.validate([mesh])
+        return site, mesh
+
+    @staticmethod
+    def panels(mesh, region):
+        start, end = distance.REGIONS[region]
+        v = (1-mesh['uvs'][:, 1])*distance.SIZE
+        indices = np.flatnonzero((v > start) & (v < end))
+        return mesh['positions'][indices].reshape(-1, 4, 3)
+
+    def test_house_has_one_level_of_windows_across_the_slope(self):
+        site, mesh = self.bank_frontage(50215353, 'house')
+        self.assertEqual(self.buildings[50215353]['tags']['building:levels'], '1')
+        self.assertEqual(len(self.panels(mesh, 'garage')), 0)
+        panes = self.panels(mesh, 'flats')
+        self.assertEqual(len(panes), 4)
+        low, high, _, _ = self.bank.profile(site)
+        self.assertGreater(high-low, 4)
+        self.assertGreater(panes[:, :, 1].min(), high)
+        self.assertLess(np.ptp(panes[:, 0, 1]), .001)
+
+    def test_closed_garage_only_faces_the_road(self):
+        site, mesh = self.bank_frontage(50215343, 'garage')
+        doors = self.panels(mesh, 'garage')
+        self.assertEqual(len(doors), 2)
+        self.assertEqual(len(self.panels(mesh, 'flats')), 0)
+        _, high, _, _ = self.bank.profile(site)
+        self.assertAlmostEqual(mesh['positions'][:, 1].max()-high, 3.19, places=3)
+        a, b = doors[0, 0, [0, 2]], doors[1, 3, [0, 2]]
+        self.assertAlmostEqual(np.linalg.norm(b-a), 5.70, places=2)
+        self.assertLess((b-a)[1], -5)
+        for panel in doors:
+            row = panel[1, 1] - panel[0, 1]
+            self.assertTrue(2.2 < row*205/240 < 2.4)
+            # Compare the first visible texel with the actual bank under each jamb.
+            threshold = panel[0, 1] + row*9/240
+            for x, _, z in panel[[0, 3]]:
+                patch = sh.box(x-.001, z-.001, x+.001, z+.001)
+                level = self.bank.profile(patch)[2]
+                self.assertTrue(.02 < threshold-level < .14)
 
     def test_no_ridge_at_the_last_playable_row(self):
         # The asphalt and sidewalk share two kerb X coordinates at different

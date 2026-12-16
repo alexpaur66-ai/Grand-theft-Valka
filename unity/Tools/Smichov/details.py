@@ -289,6 +289,17 @@ def scatter():
     return strips
 
 
+def wear_strip(origin, across, along, length, stations, drift, half, width):
+    rows = (origin + (length*stations)[:, None, None]*along +
+            (drift[:, None]+half[:, None]*np.array([-1, 0, 1]))[:, :, None]*across)
+    strips = Strips()
+    for a, b in zip(rows[:-1], rows[1:]):
+        for col in (0, 1):
+            shape = Polygon((a[col], b[col], b[col+1], a[col+1]))
+            strips.add(shape, origin, across/width, along/length, .5, 0., 'garage wear')
+    return strips
+
+
 def garage_treads():
     """Four short wear marks on grass, inferred only at the two garage sills.
 
@@ -317,19 +328,36 @@ def garage_treads():
         stations = np.linspace(0, 1, 8)
         drift = rng.uniform(-.026, .026, len(stations))
         half = rng.uniform(.097, .127, len(stations))*(1-.64*stations**1.65)
-        rows = (origin + (length*stations)[:, None, None]*along +
-                (drift[:, None]+half[:, None]*np.array([-1, 0, 1]))[:, :, None]*across)
-        strips = Strips()
         width = .34
-        for a,b in zip(rows[:-1],rows[1:]):
-            for col in (0,1):
-                shape = Polygon((a[col], b[col], b[col+1], a[col+1]))
-                strips.add(shape, origin, across/width, along/length, .5, 0., 'garage wear')
+        strips = wear_strip(origin, across, along, length, stations, drift, half, width)
         yield strips, stations, drift, half, width, strength
 
 
-def garage_verge_wear():
-    treads = list(garage_treads())
+def junction_garage_wear():
+    """Faint grass wear below the two shutters of mapped way 50215343."""
+    # The Distance footprint (35184422304175) places the two shutters here.
+    # This bank has no mapped driveway. Soften just the grass by the doors
+    # and keep the whole mark away from the raised pavement.
+    start, end = np.array([(40.577, -2095.712), (42.544, -2101.063)])
+    edge = end-start
+    across = edge/np.linalg.norm(edge)
+    along = np.array([across[1], -across[0]])
+    stations = np.array([0., .14, .29, .45, .64, .83, 1.])
+    profile = np.array([.56, .88, 1., .94, .79, .59, .31])
+    width = .70
+    for bay, length, spread, strength, side in ((.25, 1.03, .26, .24, 1),
+                                                (.75, 1.15, .29, .21, -1)):
+        origin = start + bay*edge + .18*along
+        drift = side*np.array([0., -.015, .009, .021, .002, -.012, -.021])
+        half = spread*profile
+        strips = wear_strip(origin, across, along, length, stations, drift, half, width)
+        yield strips, stations, drift, half, width, strength
+
+
+def verge_wear_rows(treads, fade_start=0.):
+    treads = list(treads)
+    if not treads:
+        return []
     bounds = sh.union_all([shape for tread, *_ in treads for shape in tread.shapes]).bounds
     verge = pavement(kinds=(3,), bounds=bounds)
     patches = []
@@ -340,6 +368,8 @@ def garage_verge_wear():
         off = (across-.5)*width - np.interp(along, stations, drift)
         middle = np.clip(1-abs(off)/np.interp(along, stations, half), 0, 1)
         wear = strength * middle * np.clip(1-along, 0, 1)**.65
+        if fade_start:
+            wear *= np.clip(along/fade_start, 0, 1)
         wear *= .85+.15*np.sin(10.3*x+9.1*z)**2
         # Match the underlying turf at each edge, and use the same Verge
         # material and UV scale. Only the worn centres are warmer and lighter.
@@ -350,7 +380,15 @@ def garage_verge_wear():
                                    elevation(x,z-.5)-elevation(x,z+.5)))
         normals /= np.linalg.norm(normals, axis=1, keepdims=True)
         patches.append(np.column_stack((x, y, z, normals, x/7.6, z/7.6, colors, np.full(len(x),255))))
-    rows = np.concatenate(patches)
+    return patches
+
+
+def garage_verge_wear():
+    # Project each site in its own bounds so the order and vertices of the
+    # original wear are retained when adding the second site to its batch.
+    original = verge_wear_rows(garage_treads())
+    junction = verge_wear_rows(junction_garage_wear(), fade_start=.2)
+    rows = np.concatenate([*original, *junction])
     return dict(name='Na Konvářce garage verge wear', positions=rows[:,:3], normals=rows[:,3:6],
                 uvs=rows[:,6:8], colors=rows[:,8:].clip(0,255).astype('u1'),
                 indices=np.arange(len(rows)), texture='Smichov/Verge', smoothness=.13)

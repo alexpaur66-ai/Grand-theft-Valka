@@ -24,6 +24,10 @@ PALETTE = ('eee3cf', 'f7e6bc', 'e2c29f', 'c5b8a7', 'eee2df', 'cfcdba',
            'f3f0e9', 'd4c397', 'e4d3bd', 'd2dddb', 'dfb797', 'cab1a4')
 COURSE = (131, 135, 127)
 SOUTH_HILL_WINDOW_FRONTS = {'35184422304177', '35184422304179'}
+# SouthGardens/osm-extract.json, ways 50215343 and 50215353. These two
+# footprints are close to the spur despite belonging to the skyline pack.
+BANK_GARAGE = '35184422304175'
+BANK_HOUSE = '35184422304185'
 
 
 def normalize(rows):
@@ -155,6 +159,52 @@ class Batch:
                     indices=inv, smoothness=.19)
 
 
+def garage_on_bank(tile, a, b, low, high, ground, top, color, u0, u1):
+    """Keep the two estimated bays on the short west approach only."""
+    dx, dz = b[0]-a[0], b[1]-a[1]
+    width = math.hypot(dx, dz)
+    tx, tz = dx/width, dz/width
+
+    def trim(x0, x1, base, head, depth, pigment):
+        # Closed relief against the plaster, inside the existing 79 mm wall.
+        def corner(x, d):
+            return (a[0]+tx*x+tz*d, a[1]+tz*x-tx*d)
+        p, q = corner(x0, 0), corner(x1, 0)
+        r, s = corner(x1, depth), corner(x0, depth)
+        for start, end in ((p, s), (s, r), (r, q)):
+            tile.wall(start, end, base, head, 'zinc', pigment, 0, .13)
+        for y, ring in ((head, (p, q, r, s)), (base, (p, s, r, q))):
+            for i in (1, 2):
+                points = [(x, y, z) for x, z in (ring[0], ring[i], ring[i+1])]
+                tile.triangle(points, [(0, .006), (.1, .006), (.1, .011)], pigment)
+
+    trim(.012, width-.012, top-.072, top+.015, .062, (113, 109, 96))
+    if dz / width > -.85:
+        # A masonry base is exposed where the terrain drops behind the
+        # garage. Keep the side and rear walls clear of false entrances.
+        tile.wall(a, b, low-.65, high+.18, 'stone', tint(color, .81), u0, u1)
+        tile.wall(a, b, high+.18, top, 'zinc', color, u0, u1)
+        for centre in (width*.25, width*.75):
+            for i in range(4):
+                y = high + 1.94 + i*.079
+                trim(centre-.31, centre+.31, y, y+.059, .037, (91, 91, 85))
+        return
+
+    mid = ((a[0]+b[0])/2, (a[1]+b[1])/2)
+    lintel = high + 2.59
+    for i, (start, end) in enumerate(((a, mid), (mid, b))):
+        # A door covers 205 of the 240 sampled texels. The bottom nine
+        # texels form its sill. Step once at the centre post across the grade.
+        sill = ground[a] + (ground[b]-ground[a])*(i+1)/2 - .05
+        left, right = u0 + i/8, u0 + (i+1)/8
+        tile.wall(start, end, low-.65, sill, 'stone', tint(color, .81), left, right)
+        tile.wall(start, end, sill, lintel, 'garage', color, left, right)
+    for post in (.083, width*.5, width-.083):
+        trim(post-.07, post+.07, high-.16, lintel, .054, tint(color, 1.13))
+    tile.wall(a, b, lintel, lintel+.12, 'eave', tint(color, .83), u0, u1)
+    tile.wall(a, b, lintel+.12, top, 'zinc', color, u0, u1)
+
+
 class District:
     """Batch by northing, splitting around the river-facing side of town."""
     def __init__(self, sites, ground):
@@ -206,6 +256,10 @@ class District:
                    half > 2.4 and rng.random() < (.48 if shed else .81))
         rise = min(3.55, .46*half, .205*height) if pitched else 0
         eave = max(high+2.36, grade+height-rise)
+        if record['id'] == BANK_GARAGE:
+            # There is no source height for this garage. Use a single bay
+            # plus lintel and coping on the street side of this falling lot.
+            eave = high + 3.19
         if eave <= high or low > grade:
             raise ValueError('Ground intersects a roof')
 
@@ -238,19 +292,27 @@ class District:
                 # on side streets. Gently shade cross walls for definition.
                 shade = .928 + .066*(b[1]-a[1])/width + .016*rng.random()
                 color = tint(paint, shade)
-                tile.wall(a, b, low-.65, toe, 'stone', tint(color, .81), u0, u1)
-                floors = max(1, int(round((top-toe)/3.12)))
-                h = (top-toe)/floors
-                if width < 1.47:
-                    tile.wall(a, b, toe, top, 'zinc', color, u0, u1)
+                if record['id'] == BANK_GARAGE:
+                    garage_on_bank(tile, a, b, low, high, ground, top, color, u0, u1)
+                elif record['id'] == BANK_HOUSE:
+                    # The house has one recorded level. Keep the windows on
+                    # one datum as the garden falls four metres to the east.
+                    tile.wall(a, b, low-.65, high+.12, 'stone', tint(color, .81), u0, u1)
+                    tile.wall(a, b, high+.12, top, 'flats', color, u0, u1)
                 else:
-                    tile.wall(a, b, toe, toe+h, ground_floor, color, u0, u1)
-                    floor = 1
-                    while floor < floors:
-                        count = min(1 if modern else 4, floors-floor)
-                        tile.wall(a, b, toe+h*floor, toe+h*(floor+count),
-                                  'office' if modern else 'flats', color, u0, u1, count)
-                        floor += count
+                    tile.wall(a, b, low-.65, toe, 'stone', tint(color, .81), u0, u1)
+                    floors = max(1, int(round((top-toe)/3.12)))
+                    h = (top-toe)/floors
+                    if width < 1.47:
+                        tile.wall(a, b, toe, top, 'zinc', color, u0, u1)
+                    else:
+                        tile.wall(a, b, toe, toe+h, ground_floor, color, u0, u1)
+                        floor = 1
+                        while floor < floors:
+                            count = min(1 if modern else 4, floors-floor)
+                            tile.wall(a, b, toe+h*floor, toe+h*(floor+count),
+                                      'office' if modern else 'flats', color, u0, u1, count)
+                            floor += count
                 tile.wall(a, b, top, eave, 'eave', tint(paint, 1.05), u0, u1)
                 u0 = u1
                 if not pitched:
