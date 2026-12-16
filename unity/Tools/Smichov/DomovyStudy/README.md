@@ -13,7 +13,7 @@ python3 -m unittest discover -s unity/Tools/Smichov/DomovyStudy -v
 
 | File | Contents |
 | --- | --- |
-| [`references.json`](references.json) | Each reference: link, author, licence, date and the camera position and heading recorded on its page. It also holds the 12 findings and their status. These are written by hand from the photographs. |
+| [`references.json`](references.json) | Each reference: link, author, licence, date and the camera position and heading recorded on its page. It also holds the 12 original findings and a separate entry for the court observation in F7. These are written by hand from the photographs. |
 | [`study.py`](study.py) | Reads the present shell from the Domovy generator, `Houses.bytes` and `Ground.bytes`, then writes the two tables |
 | [`views.csv`](views.csv) | For each reference and wall: the share of the wall seen in plan view (`seen`), the share inside the recorded heading ±30° (`framed`), the distance, and how far a misplaced camera was moved |
 | [`evidence.csv`](evidence.csv) | For each finding: our value, the observed value, the status, the cited references and the `proving_refs` that pass a plan check or supply non-photo evidence |
@@ -59,6 +59,9 @@ Status: **measured** comes from map or survey data, **approximate** was read by 
 | F10 | Door at the north end of the Radlická face | Generator door 1.7–2.9 m from the corner | None identified, but signposts hide that stretch | unverified | R1 |
 | F11 | Front garden boundary | 78% of the mapped lawn is baked grass, 22% pavement | 582 m² mapped lawn. Photos suggest a plain kerb edge without a fence or hedge | measured (O1), approximate (R1, R2) | O1, R1, R2 |
 | F12 | North (main) entrance | Light stone portal about 3 m across. Dark 205 mm capitals above a glass double door. Two tall glazed stair bays | The name in dark capitals on a light stone-clad portal, no projecting canopy visible, flanked by tall glazed stair bays | approximate | R3, R4 |
+| F13 | Court detail of F7 | Five blue panels per upper row on face 15. Spacing and extent inferred from Radlická | P1 shows panels on the court side of the west wing. Their distribution is unknown | approximate | P1 |
+
+P1 (2026-07-16) faces 250° into the west wing’s court wall. The sampled points on face 15 span −27.8° to +22.4° relative to that heading. The plan check puts them inside the assumed frame. In the game, tree crowns hide parts of that wall from this position. The photograph establishes the presence of panels on the court side. Their number and distribution remain unknown.
 
 In 2014 a red and white tube barrier stood near the corner and a concrete planter stood at the north-west corner. Large concrete planters edged the north court along Ostrovského. None of them is mapped. Per the task, none was added.
 

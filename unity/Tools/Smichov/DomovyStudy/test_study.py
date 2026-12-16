@@ -96,6 +96,13 @@ class Study(unittest.TestCase):
             self.assertEqual(float(row['seen']), 1.0)
             self.assertEqual(float(row['framed']), 1.0)
 
+    def test_p1_frames_the_court_wall_only(self):
+        views = {int(v['wall']): float(v['framed']) for v in self.views if v['ref'] == 'P1'}
+        self.assertEqual(views, {17: 0., 16: 0., 15: 1., 10: 0.})
+        court, = [r for r in self.evidence if r['id'] == 'F13']
+        self.assertEqual(court['wall'], study.NAMES[15])
+        self.assertEqual(court['proving_refs'], 'P1')
+
     def test_door_bearings_after_camera_shifts(self):
         cameras = {r['id']: (r['heading'], eye) for r, eye, _ in study.cameras(self.data)}
 

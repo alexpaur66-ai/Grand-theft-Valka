@@ -134,8 +134,8 @@ def shell(layer):
     count = layer.report['ribbon panes']
     stacks = layer.report['upper']['stacks']
     entrance = layer.report['portal']
-    if (domovy.PANELLED.get(rad.index), domovy.PANELLED.get(16)) != ('alternate', 'paired'):
-        raise ValueError('Update findings F3 and F9 for the revised panel layout')
+    if domovy.PANELLED != {rad.index: 'alternate', 16: 'paired', 15: 'alternate'}:
+        raise ValueError('Update findings F3, F9 and F13 for the revised panel layout')
     records = {r['id']: r for r in json.loads((domovy.DATA / 'buildings.json').read_text(encoding='utf-8'))}
     parts = {r['id']: r for r in json.loads((domovy.DATA / 'parts.json').read_text(encoding='utf-8'))}
     lawn = sh.Polygon(next(r for r in load()['references'] if r['id'] == 'O1')['outline'])

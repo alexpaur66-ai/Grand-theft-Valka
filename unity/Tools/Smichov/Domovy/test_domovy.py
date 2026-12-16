@@ -113,9 +113,9 @@ class DomovyLayer(unittest.TestCase):
         self.assertFalse(any(b.kind == 'office' for b in bays))
         self.assertEqual(sum(b.kind == 'door' for b in bays), 3)
         self.assertEqual(sum(b.kind == 'window' for b in bays), 17)
-        # 75 Radlická sashes became panels; the north end gained 20 (74, 75).
-        self.assertEqual(self.layer.report['punched windows'], 951)
-        self.assertEqual(self.layer.report['blue panels'], 95)
+        # Replace 75 Radlická and 25 court sashes. The north end adds 20 panels.
+        self.assertEqual(self.layer.report['punched windows'], 926)
+        self.assertEqual(self.layer.report['blue panels'], 75+25+20)
         # Replace just the Radlická row, preserving all other punched panes.
         self.assertEqual(self.layer.report['attic windows'], 165-28)
         self.assertEqual(self.layer.report['ribbon panes'], 57)
@@ -376,6 +376,15 @@ class DomovyLayer(unittest.TestCase):
             gaps = np.diff([o[0] for o in row])
             self.assertTrue((gaps > 1.5).all() and (gaps < 2.5).all(), gaps)
 
+    def test_west_wing_court_keeps_its_ten_openings_per_row(self):
+        """P1 shows the material. The extent and spacing here are estimates."""
+        rows = self.rows(self.layer.body[15])
+        self.assertEqual(len(rows), 6)
+        self.assertEqual([o[4] for o in rows[0]], ['sash']*10)
+        for row in rows[1:]:
+            self.assertEqual([o[4] for o in row], ['sash', 'panel']*5)
+            np.testing.assert_allclose([o[:2] for o in row], [o[:2] for o in rows[0]], atol=.001)
+
     def test_north_end_pairs_each_window_with_a_panel(self):
         """F9: on the wing end seen from the route, upper windows are grouped with panels."""
         face = self.layer.body[16]
@@ -393,7 +402,7 @@ class DomovyLayer(unittest.TestCase):
     def test_panels_only_where_a_reference_shows_them(self):
         for face in self.layer.body:
             kinds = {o[4] for o in self.openings(face)}
-            self.assertEqual('panel' in kinds, face.index in domovy.PANELLED, face.index)
+            self.assertEqual('panel' in kinds, face.index in (15, 16, 17), face.index)
 
     def test_panels_sit_in_lined_reveals(self):
         """Projected contact: each panel is inside a hole in the infill, lined to the plaster."""

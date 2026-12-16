@@ -63,10 +63,9 @@ DOOR_TILE = 14                        # glazed door with a dark frame
 # dark blue panel of about the same width. Faces are indices into the
 # buildings.json ring. 17 is the Radlická front (F3, R1). 16 is the west
 # wing's north end on Ostrovského, the only wing end that a reference shows
-# (F9, R1 and R3). The other three wing ends (0, 6, 18) and the court walls
-# keep plain sashes: P1 shows panels on the west wing's court side, but no
-# view proves the rhythm there, so it is not extended.
-PANELLED = {17: 'alternate', 16: 'paired'}
+# (F9, R1 and R3). P1 (2026-07-16, F7) shows panels on the court side of
+# this wing. Face 15 borrows the spacing and upper rows from 17 by inference.
+PANELLED = {17: 'alternate', 16: 'paired', 15: 'alternate'}
 PANEL_PIER = .2         # inferred plaster pier between a paired window and panel
 
 # #127 F7 colours are approximate, read by eye from photographs whose white
@@ -473,8 +472,7 @@ class Layer:
             # F3: the ground row (the lowest head on this wall) has no panels.
             pattern = PANELLED.get(face.index) if bay.y1 != min(rows[face.index]) else None
             if pattern == 'alternate':
-                # Window then panel in each bay, so the row alternates along U,
-                # which runs north to south on Radlická, left to right in R1.
+                # U runs north to south on Radlická and south to north in the court.
                 slots = [(c, i % 2 == 1) for i, (c, _) in enumerate(slots)]
             elif pattern == 'paired':
                 # F9: the window is grouped with one panel. The pair is centred

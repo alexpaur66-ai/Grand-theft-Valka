@@ -50,7 +50,7 @@ class Portal(unittest.TestCase):
     def test_present_entrance_and_threshold_are_kept(self):
         self.assertEqual(self.layer.report['main entrance'], dict(face=10, u=7.12, ground=6.074))
         self.assertEqual(self.layer.report['threshold m²'], [7.3, 4.62])
-        self.assertEqual(self.layer.report['punched windows'], 951)
+        self.assertEqual(self.layer.report['punched windows'], 926)
         # Exact little-endian float32 threshold positions before the portal change.
         paving, = [b for b in self.batches if b['texture'].endswith('Setts')]
         digest = hashlib.sha256(paving['positions'].astype('<f4').tobytes()).hexdigest()

@@ -49,7 +49,7 @@ The only mapped entrance, `entrance=main` on node 3808331000, is on the central 
 
 The mapped block, roof envelope and entrance anchor the model. The dimensions of individual windows, trim, panels, letters and rails are estimates.
 
-- **Long walls** use continuous plaster 10.1 cm proud of the shell. A typical 4.2 m bay contains two 1.22 m openings. On the upper Radlická rows one of the two openings is filled with an opaque blue panel. The window and panel sit in lined reveals. The wall below the highest roof has 951 sashes and 95 panels across the complex.
+- **Long walls** use continuous plaster 10.1 cm proud of the shell. A typical 4.2 m bay contains two 1.22 m openings. On the upper rows along Radlická and the west wing’s north court wall, one of the two openings is filled with an opaque blue panel. The window and panel sit in lined reveals. The wall below the highest roof has 926 sashes and 120 panels across the complex.
 - **Side elevations** are the four wing ends that face Ostrovského and Za Ženskými domovy. Each bay gets one narrower 1.0 m window, a continuous sill course on every floor and plain corner strips. The ends therefore read differently from the long fronts. On the west wing's north end the upper windows are paired with a blue panel (74–76).
 - **Seventh storey.** The set-back part has seven levels in the map data. The west side uses 57 panes in a single ribbon. The other walls retain 137 punched windows and their original curtain choices.
 - **Materials.** Vertex colours tint the existing textures. The portal uses a light stone finish, the plaster a cooler grey-white, and the window surrounds a darker grey.
@@ -66,7 +66,10 @@ This applies the findings in [PR #127](https://github.com/alexpaur66-ai/Grand-th
 | The ground row on Radlická keeps two windows per bay and has no panels | F3 | Observed |
 | On the west wing's north end (face 16), each upper window becomes a 1.0 m window paired with a 1.0 m panel, 0.2 m apart and centred on the old window | F9, R1, R3 | Grouping observed. Pier, pair order and centring inferred |
 | Every window below the main roof uses the light six-pane sash tiles 0, 4 and 8 of `FacadeBays`, whose dark rim reads as the outer frame | F7 | White sashes in dark frames observed on Radlická and the court side. Tile choice inferred. The Stroupežnického walls are not seen in any reference |
-| The other wing ends (faces 0, 6, 18) and the court walls keep plain sashes | 75 | No reference shows the rhythm there. P1 suggests panels on the west wing's court side, but it is not a proving view |
+| On the west wing’s north court wall (face 15), five panels alternate with five sashes in each of five upper rows. The ground row keeps ten windows | F7, P1 (2026-07-16) | Blue panels observed on the court side. Their extent, spacing and starting position on face 15 are inferred from the Radlická pattern |
+| The other wing ends (faces 0, 6, 18) and remaining court walls keep plain sashes | Existing model | No reference establishes a panel pattern there |
+
+[Look across the lawn and up through the trees](../../../../docs/unity/Domovy-court-panels.jpg). These matched game views use an offline Vulkan renderer. The court wall has 25 new blue panels. The whole block now contains 120 blue panels and 926 recessed sashes below the attic. The panel surfaces use a single colour. The exact spacing and the individual tile pattern remain unverified.
 
 The wall treatment leaves the footprint, ground, wall height and opening axes unchanged. Both generators use `DOMOVY_RENDER`. Only the Ženské domovy shell receives the new final colour, after the seeded draws.
 
@@ -118,7 +121,7 @@ The tests cover:
 - walker clearance;
 - the mapped entrance and barrier decisions, including headroom above the north path, hardware placement and outward-facing letters with both accent marks;
 - a current visibility table;
-- the Radlická window and panel alternation, the paired north end, panels only on those two walls, panels sitting in lined reveals inside the drawn wall heights, cool materials and light sash tiles;
+- the Radlická window and panel alternation, the paired north end, the inferred court pattern, panels only on those three walls, panels sitting in lined reveals inside the drawn wall heights, cool materials and light sash tiles;
 - the warm-shell leak: an in-memory bake of the shell alone has no light warm render with the new colour (over 100 m² with the old one), identical geometry and seeded state with either, and the committed `Houses.bytes` carries the cool render.
 
 The `views/*.jpg` images are offline numpy renders, not Unity captures. Each pairs the same camera without and with the layer. They have flat shading, no reflections, shadows or lightmaps, and only the nearby packs. The views are the GT approach (`approach`), the Radlická front (`radlicka`), the junction (`junction`), Za Ženskými domovy (`za-zenskymi`), the north-end door (`north-door`), the courtyard (`courtyard`), the main entrance (`entrance`) and Ostrovského (`ostrovskeho`).

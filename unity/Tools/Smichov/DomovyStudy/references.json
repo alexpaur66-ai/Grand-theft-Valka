@@ -161,7 +161,7 @@
    "id": "F7",
    "aspect": "Colour and materials",
    "wall": 17,
-   "ours": "Cool pale plaster #{plaster}, {panels} opaque blue panels #{panel} on the west and north end, cool sills #{sill}, surrounds #{surround}",
+   "ours": "Cool pale plaster #{plaster}, {panels} opaque blue panels #{panel} across the west wing, cool sills #{sill}, surrounds #{surround}",
    "observed": "Cool pale grey-white render with dark blue panels beside the windows. White sashes in dark outer frames. P1 (2026) shows the same scheme on the court side, with small blue tiles in the panels. Colour from photographs depends on camera white balance.",
    "status": "approximate",
    "refs": ["R1", "R3", "P1"],
@@ -215,6 +215,16 @@
    "observed": "The name in dark raised capitals on a light stone-clad portal above the door, with no projecting canopy visible. Tall glazed stair bays in dark blue frames flank the portal.",
    "status": "approximate",
    "refs": ["R3", "R4"],
+   "visible_from_route": false
+  },
+  {
+   "id": "F13",
+   "aspect": "Court panels (detail of F7)",
+   "wall": 15,
+   "ours": "Alternating panels and windows above a glazed ground row on face 15. Extent and spacing inferred from Radlická.",
+   "observed": "P1 (2026-07-16) shows dark blue panels on the court side of the west wing. Their count and distribution are unknown.",
+   "status": "approximate",
+   "refs": ["P1"],
    "visible_from_route": false
   }
  ]
