@@ -30,7 +30,8 @@ class Rules(unittest.TestCase):
     def test_each_exclusion(self):
         cases = {
             'shared_block': [dict(shared=True), dict(touches=True)],
-            'disputed_footprint': [dict(confidence='medium'), dict(osm_iou=0.79)],
+            'disputed_footprint': [dict(confidence='medium'), dict(osm_iou=0.79),
+                                   dict(osm_iou=None), dict(osm_iou=float('nan'))],
             'ground_mismatch': [dict(mismatch=2.01), dict(mismatch=None)],
             'small_difference': [dict(diff=2.99), dict(diff=-2.99), dict(diff=None)],
             'not_residential': [dict(osm_building='garage'), dict(osm_building='yes')],
@@ -93,6 +94,7 @@ class Committed(unittest.TestCase):
                 self.assertGreaterEqual(abs(float(row['diff_m'])), picks.SEVERAL_M)
                 self.assertLessEqual(float(row['ground_mismatch_m']), picks.GROUND_M)
                 self.assertIn(row['osm_building'], picks.RESIDENTIAL)
+                self.assertGreaterEqual(float(row['osm_outline_iou']), picks.OUTLINE_IOU)
                 self.assertEqual(row['top_m'], self.heights[row['target_id']]['top_m'])
                 self.assertTrue(row['eye_y'])
         for row in self.rows:

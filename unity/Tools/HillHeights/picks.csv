@@ -1,7 +1,7 @@
 # Tasks 71-73 audit of heights.csv on Na Konvářce. Not production heights: nothing here enters Survey/facades.json or the bake. See PICKS.md.
 # heights.csv SHA-256 from its column header onward: 731ae9c0a1d2e1fa9d340f804c7aa746406eeeb4f314e861afb83f88eabe2b61
 # OSM ways read 2026-12-16T16:15Z (osm-ways.json). Scene ground offset reference: 193.62 m, median lidar-minus-scene over 15 leads.
-# Measured: top_m, eave_m, iou, model_month (IPR Praha Budovy 3D over ČÚZK DMR 5G, CC BY 4.0). OSM columns © OpenStreetMap contributors, ODbL 1.0. Everything else is computed from the repository scene and generator.
+# Measured: top_m, eave_m, iou, model_month (IPR Praha Budovy 3D over ČÚZK DMR 5G, 2026, CC BY 4.0). IPR Prague data source. Datový podklad © IPR Praha. OSM columns © OpenStreetMap contributors, ODbL 1.0. Everything else is computed from the repository scene and generator.
 target_id,s_m,side,gap_m,decision,reasons,osm_building,osm_levels,osm_flats,osm_roof,osm_version,osm_timestamp,osm_outline_iou,status,confidence,model_month,iou,top_m,eave_m,tile_m,generated_m,generated_eave_m,generated_style,generated_stories,diff_m,ground_offset_m,ground_mismatch_m,whatif_style,whatif_stories,whatif_eave_m,doors_kept,raised_pad,steps_m,path_m,eye_station_m,eye_x,eye_y,eye_z,yaw_deg,relative_yaw_deg,look_reachable,wall_m,centre_m,base_above_eye_m,top_angle_generated_deg,top_angle_measured_deg
 35184538896347,2150.1,left,17.9,skip,held:low_roof_cover|not_residential,industrial,,,,2,2015-11-18T08:45:27Z,0.98,hold,,,0.30,,,,8.3,6.6,villa,2,,,,,,,,,,,,,,,,,,,,,,
 35184538896345,2164.2,left,18.3,skip,garage|not_residential,garage,,,,2,2015-11-18T08:44:44Z,0.98,lead,medium,200908,0.56,2.5,2.5,,3.2,3.2,garage,1,-0.7,0.6,1.2,,,,,,,,,,,,,,,,,,,

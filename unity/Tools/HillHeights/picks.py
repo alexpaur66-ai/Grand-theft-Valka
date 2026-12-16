@@ -169,7 +169,7 @@ def decide(row, ground_limit=GROUND_M, several=SEVERAL_M):
         return reasons
     if row['shared'] or row['touches']:
         reasons.append('shared_block')
-    if row['confidence'] != 'high' or (row['osm_iou'] is not None and row['osm_iou'] < OUTLINE_IOU):
+    if row['confidence'] != 'high' or row['osm_iou'] is None or not OUTLINE_IOU <= row['osm_iou'] <= 1.0:
         reasons.append('disputed_footprint')
     if row['mismatch'] is None or row['mismatch'] > ground_limit:
         reasons.append('ground_mismatch')
@@ -252,7 +252,7 @@ def audit(repo_tools=TOOLS, osm=None):
         ev = evidence[key]
         tags = way['tags'] if way else {}
         osm_iou = None
-        if way:
+        if way and ev['status'] == 'alive' and str(way['way_id']) == ev['way_id']:
             current = osm_outline(way['nodes'])
             osm_iou = current.intersection(shape).area / current.union(shape).area
         built, doors = house(key)
@@ -329,7 +329,8 @@ def render(lines, summary):
     buffer.write(f'# heights.csv SHA-256 from its column header onward: {summary["heights_sha256"]}\n')
     buffer.write(f'# OSM ways read {summary["osm_snapshot"]} (osm-ways.json). Scene ground offset reference: '
                  f'{summary["reference_offset_m"]:.2f} m, median lidar-minus-scene over {summary["leads"]} leads.\n')
-    buffer.write('# Measured: top_m, eave_m, iou, model_month (IPR Praha Budovy 3D over ČÚZK DMR 5G, CC BY 4.0). '
+    buffer.write('# Measured: top_m, eave_m, iou, model_month (IPR Praha Budovy 3D over ČÚZK DMR 5G, 2026, CC BY 4.0). '
+                 'IPR Prague data source. Datový podklad © IPR Praha. '
                  'OSM columns © OpenStreetMap contributors, ODbL 1.0. Everything else is computed from the '
                  'repository scene and generator.\n')
     writer = csv.DictWriter(buffer, fieldnames=COLUMNS, lineterminator='\n')
