@@ -5,7 +5,7 @@ using System.IO;
 
 namespace PragueDrive
 {
-    /// <summary>Local search over street centre lines, public stops and mapped junctions.</summary>
+    /// <summary>Local search over street centre lines, public stops, junctions and landmark arrivals.</summary>
     internal sealed class DistrictDirectory
     {
         internal readonly struct Spot
@@ -21,7 +21,7 @@ namespace PragueDrive
         readonly FreeDriveMap map;
         readonly StreetSearch streets;
         readonly StreetSearch.Result[] matches = new StreetSearch.Result[StreetSearch.MaxLimit];
-        readonly List<(Spot spot, string key)> points = new();
+        readonly List<(Spot spot, string key, string alias)> points = new();
         readonly List<Spot> results = new();
         internal IReadOnlyList<Spot> Results { get; }
         internal int StreetCount => streets.Count;
@@ -45,14 +45,23 @@ namespace PragueDrive
                     !(FreeDriveMap.EdgeDistance(x, z) >= 0) ||
                     !(f[0] == "Stop" || f[0] == "Junction" || f[0] == "Route end"))
                     throw new InvalidDataException("Invalid public stop or junction in district directory.");
-                points.Add((new Spot(f[1], f[0], x, z), StreetSearch.Fold(f[1])));
+                points.Add(Point(f[1], f[0], x, z));
             }
             if (points.Count == 0) throw new InvalidDataException("Empty map directory.");
             // This is the existing fifth drive start, not a specific building.
             var hill = map.Starts[4];
-            points.Insert(1, (new Spot("Dívčí hrady", "Hill start", hill.X, hill.Z), "divci hrady"));
+            points.Insert(1, Point("Dívčí hrady", "Hill start", hill.X, hill.Z));
+
+            // Road arrivals projected from mapped entrances (OpenStreetMap contributors, ODbL 1.0).
+            // Na Knížecí: terminal.json metro entrance 17592571411495, onto Za Ženskými domovy.
+            points.Add(Point("Na Knížecí", "Road arrival", 22.984543f, -413.69806f));
+            // Ženské domovy: main entrance node 3808331000, onto Ostrovského by path 377460101.
+            points.Add(Point("Ženské domovy", "Road arrival", -82.955695f, -342.868696f, "Ženské domy"));
             Find("");
         }
+
+        static (Spot spot, string key, string alias) Point(string name, string kind, float x, float z, string alias = null) =>
+            (new Spot(name, kind, x, z), StreetSearch.Fold(name), alias == null ? null : StreetSearch.Fold(alias));
 
         Spot StreetPoint(StreetSearch.Result street, bool onFoot)
         {
@@ -94,7 +103,10 @@ namespace PragueDrive
                         results.Add(StreetPoint(s, onFoot));
                 }
                 foreach (var p in points)
-                    if ((int)StreetSearch.Classify(p.key, key) == priority) results.Add(p.spot);
+                {
+                    var match = p.alias == key ? StreetSearch.MatchKind.Exact : StreetSearch.Classify(p.key, key);
+                    if ((int)match == priority) results.Add(p.spot);
+                }
             }
         }
     }

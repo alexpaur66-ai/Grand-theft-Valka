@@ -55,7 +55,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 This layout preview uses the C# panel's drawing commands, the game's route calculation and an external render of Anděl. Chromium draws the interface here. The first native Unity capture is pending.
 
 1. Press **M**, then **Tab** or click the overview map. Your car and the city stay where they are.
-2. Click the search box or press **/**. Try `divci hrady` or `na konvarce`. Accents are optional. Use the arrows and **Enter** to place a pin, then **Enter** again to drive. The directory includes 47 street names and 12 starting suggestions. The stop names come from a historical timetable.
+2. Click the search box or press **/**. Try `divci hrady` or `na konvarce`. Accents are optional. Use the arrows and **Enter** to place a pin, then **Enter** again to drive. Use the wheel over the results to change pages. The directory includes 47 street names and 14 starting suggestions. The stop names come from a historical timetable.
 3. Drag the map and turn the wheel to zoom. Click the map to snap to a supported road within 15 m. **Shift + click** keeps the exact position. **Locate me** and **Show pin** move only the map. Right-click the map to clear your pin.
 
 In the GT, searching for **Plzeňská**, **Radlická** or **Stroupežnického** places the street pin on the supported part of that road. Searching on foot uses the midpoint of the street’s longest mapped stretch. Getting in or out keeps your pin where you placed it.
@@ -63,6 +63,12 @@ In the GT, searching for **Plzeňská**, **Radlická** or **Stroupežnického** 
 **Anděl** and **Křížová** stops, **Bozděchova** and **Kutvirtova** keep their exact pins. In the GT, **Pin nearby road** shows how far you can move the pin to a supported road. Click it to use that point, labelled “Near” with the destination name. Select the original result again to restore the exact pin.
 
 Mint highlights a route when the GT and pin are both on connected roads. The distance switches to a straight line on foot or away from that network. Follow the gold line for the original hill drive. Street lines and turn hints describe the game. They do not verify current traffic rules, entrances or actual transit service.
+
+Try these routes in the GT. **Road arrival** marks where to leave the car near each landmark. Check for traffic before crossing.
+
+- Search for `zenske domy` or `zenske domovy`. **Ženské domovy** takes you to Ostrovského. Park facing either way and walk down the central path to the entrance.
+- Search for `na knizeci`. **Na Knížecí** takes you around the terminal via Ostrovského and Nádražní. Walk past the Anděl metro stairhead toward the buses. Follow the same streets back. **Za Ženskými domovy** has its own street pin.
+- At the Pod Děvínem turn, click a point farther south on **Na Konvářce**. Guidance continues about 188 m past the turn. Turn around before reaching the edge of the district.
 
 For a short detour at the top, open the map with **M**, press **Tab** and search for `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.
 

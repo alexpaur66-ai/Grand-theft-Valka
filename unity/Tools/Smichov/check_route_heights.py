@@ -18,7 +18,8 @@ from geometry import HERE, RES, samples, table
 # deliberate map change requires reviewing and refreshing these two digests.
 # Na Knížecí and the south bend of Na Konvářce add 6,402 m² of asphalt.
 # Sixteen old shelter walls give way to 144 station and hillside fixtures.
-PLAN_SHA = '06f2b82411178a15e38b8116e84490158067155ab31551598adba1b48df715e4'
+# Three links at Ženské domovy add 5.07 m² of pavement, all roads unchanged.
+PLAN_SHA = 'f595bcf453d63c985e59af06990aa7da922059ff60c77d59005de2f0eff7ff3e'
 WALLS_SHA = 'cc1f5a444db2675a922d2a283fdfbcfd302de1b661afb3c758d20bf9ea946ddd'
 
 

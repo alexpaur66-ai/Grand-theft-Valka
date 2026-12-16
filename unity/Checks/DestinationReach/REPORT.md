@@ -6,7 +6,7 @@ The check compiles the shipped `DistrictDirectory`, `StreetSearch`, `DrivePin`, 
 
 ## What it does
 
-1. **Collects every directory row** a player can select: the twelve rows of the empty search, plus the row each of the 47 street names returns when typed in full. 59 distinct rows (Kesnerka and Křížová appear as both stop and street).
+1. **Collects every directory row** a player can select. The 14 initial suggestions and 47 full street names yield 61 distinct rows. Kesnerka and Křížová each occur as both a stop and a street.
 2. **From each of the six starts**, selects the row the way `DrivePanel.Select` does (`Pin.Set(x, z, name, snap: false)`), then `Pin.Update` with the car at the start.
 3. **Routed trips** must have a finite polyline, start within 2.5 m of the car, end within 2.5 m of the pin, and show metres equal to the polyline length. The car is then moved along the shown line in 1 m steps. Guidance must stay on until it reports arrival. The worst rise in shown metres between steps is recorded.
 4. **Unrouted trips** and the same pin **on foot** must show the straight-line distance with no trace.
@@ -17,15 +17,17 @@ The check compiles the shipped `DistrictDirectory`, `StreetSearch`, `DrivePin`, 
 
 ## Results with the revised street pins
 
-Across 354 searches, every traced route reached its destination. The checker reported zero invariant failures.
+Across 366 searches, every traced route reached its destination. The checker reported zero invariant failures.
 
 | Result | Directory entries | What the player sees |
 | --- | ---: | --- |
-| Road route | 21 | Follow the mint line, or see arrival if already there. |
+| Road route | 25 | Follow the mint line, or see arrival if already there. |
 | Nearby road | 4 | Keep the exact point or choose **Pin nearby road** to switch to the closest supported road. |
-| Direct only | 34 | The map shows the pin and straight-line distance. |
+| Direct only | 32 | The map shows the pin and straight-line distance. |
 
-Driving searches for Plzeňská, Radlická and Stroupežnického now choose a point on the connected part of the same street. This raises the first group from 18 to 21. The previous Radlická result sat 110 m from the highlighted drive. Its original location remains available when walking. U Starého židovského hřbitova uses the western extension added in #77.
+Driving searches for Plzeňská, Radlická and Stroupežnického now choose a point on the connected part of the same street. The previous Radlická result sat 110 m from the highlighted drive. Its original location remains available when walking. U Starého židovského hřbitova uses the western extension added in #77.
+
+The new road arrivals for Ženské domovy and Na Knížecí give a driving route from every start. Both mark a place to leave the GT. The [SideStreets walks](../SideStreets/README.md) continue from the pins to the courtyard door and the bus stop. Ostrovského and Za Ženskými domovy also have road routes from all six starts.
 
 The four nearby destinations are the Anděl and Křížová stops and the Bozděchova and Kutvirtova streets. The supported road is 2.9 to 12.4 m from each pin. The button shows the rounded distance from the exact marker to that road. A snapped destination can be on another street. Selecting the search result again restores the exact position.
 
@@ -40,13 +42,15 @@ Coordinates use game metres, with east along positive X and north along positive
 | Křížová | Stop | 135.0, -1039.2 | 12.4 | Grass | direct; snap routes | 0/6 | – | – | 12.4 m | 6/6 | – | – | – |
 | Správa sociálního zabezpečení | Stop | 144.1, -1367.7 | 0.5 | Asphalt | routed | 6/6 | 203–1597 | 0.47 | 0.5 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pod Konvářkou | Stop | 80.6, -1832.2 | 0.7 | Asphalt | routed | 6/6 | 29–2079 | 0.68 | 0.7 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Konvářka | Stop | -143.8, -1934.2 | 1.1 | Asphalt | routed | 6/6 | 41–2506 | 1.12 | 1.1 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Konvářka | Stop | -143.8, -1934.2 | 1.1 | Asphalt | routed | 6/6 | 41–2507 | 1.12 | 1.1 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Kesnerka | Stop | -127.1, -1570.8 | 1.5 | Asphalt | routed | 6/6 | 21–3120 | 1.50 | 1.5 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Plzeňská / Radlická | Junction | -212.8, -12.1 | 0.0 | Asphalt | routed | 6/6 | 146–2965 | 0.19 | 0.2 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Radlická / Křížová | Junction | 109.2, -1008.2 | 0.0 | Asphalt | routed | 6/6 | 163–1909 | 0.02 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Křížová / Na Konvářce | Junction | 107.5, -1789.7 | 0.0 | Asphalt | routed | 6/6 | 80–2028 | 0.23 | 0.2 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Na Konvářce / Pod Děvínem | Junction | -28.6, -1964.9 | 0.0 | Asphalt | routed | 6/6 | 79–2386 | 0.23 | 0.2 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Plzeňská / Radlická | Junction | -212.8, -12.1 | 0.0 | Asphalt | routed | 6/6 | 146–2966 | 0.19 | 0.2 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Radlická / Křížová | Junction | 109.2, -1008.2 | 0.0 | Asphalt | routed | 6/6 | 163–1910 | 0.02 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Křížová / Na Konvářce | Junction | 107.5, -1789.7 | 0.0 | Asphalt | routed | 6/6 | 80–2028 | 0.19 | 0.2 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Na Konvářce / Pod Děvínem | Junction | -28.6, -1964.9 | 0.0 | Asphalt | routed | 6/6 | 79–2387 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pod Děvínem / K Závěrce | Route end | -163.8, -1567.5 | 0.0 | Asphalt | routed | 6/6 | 17–3158 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Na Knížecí | Road arrival | 23.0, -413.7 | 150.9 | Asphalt | routed | 6/6 | 752–3162 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Ženské domovy | Road arrival | -83.0, -342.9 | 72.6 | Asphalt | routed | 6/6 | 279–2689 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Bieblova | Street | -127.8, -669.1 | 71.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Bozděchova | Street | -41.2, -201.2 | 139.1 | Asphalt | direct; snap routes | 0/6 | – | – | 10.9 m | 6/6 | – | – | – |
 | Dobříšská | Street | 191.8, -1392.4 | 44.9 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
@@ -67,19 +71,19 @@ Coordinates use game metres, with east along positive X and north along positive
 | Mrázovka | Street | -327.4, -162.4 | 137.5 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Na Bělidle | Street | 92.6, -46.1 | 103.4 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Na Doubkové | Street | -125.1, -747.7 | 95.5 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| Na Konvářce | Street | -59.6, -1908.0 | 0.1 | Asphalt | routed | 6/6 | 146–2319 | 0.13 | 0.1 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Na Konvářce | Street | -59.6, -1908.0 | 0.1 | Asphalt | routed | 6/6 | 146–2319 | 0.12 | 0.1 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Na Neklance | Street | 30.1, -1209.3 | 103.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Na Skalce | Street | -253.7, -461.5 | 126.9 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Na Zatlance | Street | -313.8, -188.8 | 128.1 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Nad Kesnerkou | Street | -189.8, -1669.1 | 104.9 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Nad Koulkou | Street | -12.8, -1230.7 | 146.2 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Nádražní | On foot | 19.0, -76.2 | 78.6 | Sidewalk | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| Ostrovského | Street | -179.0, -361.1 | 23.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
+| Ostrovského | Street | -179.0, -361.1 | 23.7 | Asphalt | routed | 6/6 | 228–2639 | 0.06 | 0.1 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pajerova | Street | -176.2, -1457.3 | 110.1 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Plzeňská | Street | -122.7, -10.3 | 0.0 | Asphalt | routed | 6/6 | 85–3056 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pod Barvířkou | Street | 52.4, -1116.4 | 81.8 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Pod Brentovou | Street | -5.7, -1193.8 | 139.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| Pod Děvínem | Street | -112.5, -1776.5 | 0.0 | Asphalt | routed | 6/6 | 320–2785 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Pod Děvínem | Street | -112.5, -1776.5 | 0.0 | Asphalt | routed | 6/6 | 320–2786 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pod Kesnerkou | Street | -4.0, -1496.3 | 105.3 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Pod Závěrkou | Street | -148.2, -1861.5 | 56.0 | Asphalt | routed | 6/6 | 152–2555 | 0.01 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Radlická | Street | -100.3, -522.7 | 0.0 | Asphalt | routed | 6/6 | 379–2441 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
@@ -90,7 +94,7 @@ Coordinates use game metres, with east along positive X and north along positive
 | U Nikolajky | Street | -253.7, -527.6 | 147.3 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | U Starého židovského hřbitova | Street | -237.7, -1562.4 | 74.1 | Asphalt | routed | 6/6 | 93–3234 | 0.01 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Vackové | Street | -5.5, -486.2 | 101.4 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
-| Za Ženskými domovy | Street | 111.2, -401.2 | 238.8 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
+| Za Ženskými domovy | Street | 111.2, -401.2 | 238.8 | Asphalt | routed | 6/6 | 661–3072 | 0.01 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | náměstí 14. října | Street | 41.2, 125.6 | 130.8 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Šiklové | Street | 29.5, -540.8 | 117.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Štefánikova | On foot | 1.6, 83.2 | 79.5 | Sidewalk | direct only | 0/6 | – | – | none | 0/6 | – | – | – |

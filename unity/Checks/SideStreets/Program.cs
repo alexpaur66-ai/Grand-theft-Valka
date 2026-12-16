@@ -53,6 +53,7 @@ static class SideStreets
             new(.55f, -2037.55f), new(26.29f, -2080.08f), new(40.12f, -2112.07f),
             new(45.69f, -2133.14f), new(46, -2136));
 
+        CourtyardPaths(ground);
         TerminalWalk(ground);
         OncomingEstate(ground);
 
@@ -154,6 +155,30 @@ static class SideStreets
         car.SetMovingObstacles(null);
     }
 
+    static void CourtyardPaths(DistrictGround ground)
+    {
+        // Check a metre-wide strip across each join, from the Ostrovského
+        // pavement to the original paths in the north court of Ženské domovy.
+        void Check(Vector2 pavement, Vector2 path)
+        {
+            var along = Normalize(path - pavement);
+            var across = new Vector2(-along.Y, along.X);
+            int steps = (int)Ceiling(10 * Distance(path, pavement));
+            for (int i = 0; i <= steps; i++)
+            for (int j = -5; j <= 5; j++)
+            {
+                var p = Lerp(pavement, path, i / (float)steps) + j * .1f * across;
+                var surface = ground.Sample(p.X, p.Y).Kind;
+                if (surface != DriveSurfaceKind.Sidewalk)
+                    throw new Exception($"Ženské domovy path meets {surface} at {p}");
+            }
+        }
+        Check(new(-101.55f, -351.04f), new(-100.94f, -354.78f));
+        Check(new(-81.41f, -346.97f), new(-80.72f, -350.84f));
+        Check(new(-61.51f, -342.94f), new(-60.80f, -347.00f));
+        Console.WriteLine("PASS  All three north court paths meet Ostrovského on continuous paving");
+    }
+
     static void TerminalWalk(DistrictGround ground)
     {
         // Leave the GT on the service lane, then walk along the middle island
@@ -162,7 +187,7 @@ static class SideStreets
         var walk = new WalkModel(ground);
         if (!walk.TryExit(car)) throw new Exception("Blocked door at Na Knížecí");
 
-        void WalkTo(Vector2 target, bool onIsland)
+        void WalkTo(Vector2 target, bool stayOnPavement)
         {
             for (int frame = 0; frame < 60 * 30; frame++)
             {
@@ -171,10 +196,10 @@ static class SideStreets
                 float yaw = Atan2(delta.X, delta.Y) * 180 / PI;
                 walk.Step(1f / 60, 1, 0, false, yaw - walk.Yaw, 0);
                 if (walk.Surface == DriveSurfaceKind.Grass || walk.Surface == DriveSurfaceKind.Gravel ||
-                    (onIsland && walk.Surface != DriveSurfaceKind.Sidewalk))
-                    throw new Exception($"Na Knížecí walk at ({walk.X:F2}, {walk.Z:F2}): {walk.Surface}");
+                    (stayOnPavement && walk.Surface != DriveSurfaceKind.Sidewalk))
+                    throw new Exception($"Walk toward {target} at ({walk.X:F2}, {walk.Z:F2}): {walk.Surface}");
             }
-            throw new Exception($"Na Knížecí walk blocked at ({walk.X:F2}, {walk.Z:F2}) heading to {target}");
+            throw new Exception($"Walk blocked at ({walk.X:F2}, {walk.Z:F2}) heading to {target}");
         }
 
         WalkTo(new(14.29f, -390.05f), false);
@@ -182,6 +207,40 @@ static class SideStreets
         WalkTo(new(32.62f, -380.84f), true);
         WalkTo(new(57, -361.72f), true);
         Console.WriteLine($"PASS  Na Knížecí, door to middle island, {walk.Distance:F1} m on foot");
+
+        void LeaveGT(float x, float z, float heading, bool crossBehind)
+        {
+            car.Reset(x, z, heading);
+            walk = new WalkModel(ground);
+            if (!walk.TryExit(car)) throw new Exception($"Blocked GT door at {Position}");
+            if (!crossBehind) return;
+            var side = new Vector2(walk.X, walk.Z) - Position;
+            var rear = Position + new Vector2(-side.Y, side.X) * 2;
+            WalkTo(rear + side, false);
+            WalkTo(rear - side, false);
+        }
+
+        foreach (float heading in new[] { -102f, 78f })
+        {
+            // Terminal approach on Za Ženskými domovy. Follow terminal.json.
+            LeaveGT(22.984543f, -413.69806f, heading, crossBehind: heading < 0);
+            WalkTo(new(25.127f, -405.929f), false);
+            WalkTo(new(27.24f, -405.35f), true);
+            WalkTo(new(36.46f, -399.03f), true);
+            WalkTo(new(46.25f, -391.76f), true);
+            WalkTo(new(48.363f, -392.332f), true);
+            Console.WriteLine($"PASS  Na Knížecí pin to metro entrance and bus stop, {walk.Distance:F1} m on foot");
+
+            // Domovy/sources.json, footway 377460101 to the mapped main entrance.
+            LeaveGT(-82.955695f, -342.868696f, heading, crossBehind: heading > 0);
+            WalkTo(new(-81.44f, -347.2f), false);
+            WalkTo(new(-80.91f, -349.77f), true);
+            WalkTo(new(-80.28f, -353.31f), true);
+            WalkTo(new(-76.67f, -373.34f), true);
+            if (Distance(new(walk.X, walk.Z), new(-76.58f, -373.87f)) > .7f)
+                throw new Exception("Missed main entrance of Ženské domovy");
+            Console.WriteLine($"PASS  Ostrovského to Ženské domovy, {walk.Distance:F1} m on foot");
+        }
     }
 
     static float Follow(string name, Vector2[] path, bool slow, Action<int> observe,

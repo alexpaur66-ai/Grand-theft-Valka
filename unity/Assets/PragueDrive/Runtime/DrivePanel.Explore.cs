@@ -294,7 +294,7 @@ namespace PragueDrive
             Box(x, entry.y, 271, 43, searching ? Border : Slate, 5);
             if (searching) Box(x, entry.y + 6, 3, 31, Aqua);
             string displayText = query.Length > 25 ? "…" + query.Substring(query.Length - 24) : query;
-            if (displayText.Length == 0) displayText = searching ? "Type a street or stop" : "/   Find a street or stop";
+            if (displayText.Length == 0) displayText = searching ? "Type a destination" : "/   Find a destination";
             else if (searching) displayText += "  |";
             Text(x + 12, entry.y, 249, 43, displayText, 18, query.Length == 0 ? Steel : Cream, compact);
             if (GUI.Button(entry, GUIContent.none, GUIStyle.none)) searching = true;
@@ -307,6 +307,18 @@ namespace PragueDrive
             int pages = Math.Max(1, (rows.Count + Rows - 1) / Rows);
             if (pages > 1)
             {
+                Event e = Event.current;
+                var list = new Rect(x, y + 133, 322, 362);
+                if (e.type == EventType.ScrollWheel && e.delta.y != 0 && list.Contains(e.mousePosition))
+                {
+                    int nextPage = Mathf.Clamp(page + Math.Sign(e.delta.y), 0, pages - 1);
+                    if (nextPage != page)
+                    {
+                        page = nextPage;
+                        selected = page * Rows;
+                    }
+                    e.Use();
+                }
                 bool prev = Action(x + 237, y + 133, 39, 34, "<");
                 bool next = Action(x + 283, y + 133, 39, 34, ">");
                 if (prev || next)

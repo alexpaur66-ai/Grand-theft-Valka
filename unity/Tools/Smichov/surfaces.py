@@ -80,6 +80,20 @@ def station_aprons(terminal):
             5.6, cap_style='flat')
 
 
+def courtyard_links():
+    """Join all three Ženské domovy paths to the Ostrovského pavement.
+
+    The centre path ends 1.07 m short after buffering. The side paths
+    miss by 0.95 and 1.18 m. Continue their bearings into the existing
+    pavement. The last few metres are estimates at the game kerb width.
+    Endpoints from OSM 377460100 and 377460101 in Domovy/sources.json.
+    """
+    for path in (((-101.12, -353.69), (-101.55, -351.04)),
+                 ((-80.91, -349.77), (-81.41, -346.97)),
+                 ((-60.99, -345.93), (-61.51, -342.94))):
+        yield LineString(path).buffer(.79, cap_style='flat')
+
+
 def extend(base):
     """Add the two out-of-corridor sites without reshaping unrelated streets.
 
@@ -103,6 +117,8 @@ def extend(base):
     extra = sh.intersection(extension, envelope, grid_size=STEP)
     road = sh.union(base['road'], extra, grid_size=STEP)
     additions = sh.intersection(apron, envelope, grid_size=STEP)
+    # Keep the terminal simplification independent of the three seams.
+    additions = sh.union_all([additions, *courtyard_links()], grid_size=STEP)
     walkway = sh.union(base['sidewalk'], additions, grid_size=STEP)
     cover = sh.union(extra, additions, grid_size=STEP)
     return dict(road=road, asphalt=sh.union(base['asphalt'], extra, grid_size=STEP),
