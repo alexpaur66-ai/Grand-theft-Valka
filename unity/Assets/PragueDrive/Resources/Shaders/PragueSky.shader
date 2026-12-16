@@ -30,6 +30,8 @@ Shader "Prague Drive/Sky"
                 float _CloudCoverage, _SunStrength, _Exposure;
             CBUFFER_END
 
+            float _PragueWeather;
+
             struct SkyInput
             {
                 float3 positionOS : POSITION;
@@ -121,6 +123,28 @@ Shader "Prague Drive/Sky"
                 float energy = (1 - .86 * coverage) * _SunStrength;
                 sky += (amber * glow * facing + half3(3.1, 2.77, 1.97) * disc) * energy;
                 sky = lerp(half3(.22, .21, .20), sky, smoothstep(-.29, -.008, ray.y));
+                // The same moving cloud field persists when the look changes.
+                // Hide the solar disc behind the rain deck or below the horizon.
+                if (_PragueWeather == 1)
+                {
+                    float layer = smoothstep(.01, .25, altitude);
+                    half3 deck = lerp(half3(.155, .193, .236), half3(.51, .58, .65),
+                        saturate(.22 + 1.74 * (.62 - density) + .29 * rim));
+                    deck += half3(.18, .163, .131) * Pow4(facing) * (.3 + .7 * rim);
+                    sky = lerp(half3(.55, .614, .68), deck, layer);
+                }
+                else if (_PragueWeather == 2)
+                {
+                    // The brightest part of the afterglow stays low in the west.
+                    half west = Pow4(saturate(dot(ray.xz, sun.xz)));
+                    half3 glowBand = half3(.132, .171, .326) + half3(.33, .105, .022) * west;
+                    sky = lerp(half3(.009, .034, .123), glowBand,
+                        exp2(-float3(12, 6, 3.8) * altitude));
+                    half3 violet = lerp(half3(.017, .035, .095), half3(.106, .099, .191), rim);
+                    violet += half3(.28, .094, .045) * west * rim * exp2(-5 * altitude);
+                    sky = lerp(sky, violet, coverage * .79);
+                    sky += half3(.069, .032, .027) * wisps * west;
+                }
                 // Sub-LSB dither prevents banding on an eight-bit display.
                 float dither = frac(52.982 * frac(dot(input.positionCS.xy, float2(.06711, .005838)))) - .5;
                 return half4(max(0, sky * _Exposure + dither * .003), 1);

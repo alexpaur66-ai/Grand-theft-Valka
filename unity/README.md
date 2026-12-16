@@ -24,6 +24,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | Drag with the left mouse button, scroll | Orbit, zoom |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
+| Y | Switch between late afternoon, wet streets after rain and blue hour |
 | F, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
@@ -45,6 +46,14 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 4. Listen for cobblestones, gear changes, a passing tram and the horn. Open the map, confirm the sound and motion pause, resume, then try muting. Check the sound after a focus change.
 5. Check for passing cars on Radlická and Kroupova. Watch a car approach a blocked road, stop and pull away. Test the camera and X recovery near another vehicle.
 6. Compare the opening and driving views to the art references. Press M after driving for a few seconds. The pause screen shows recent fps and the last 600 driving frames at most. P95 means 95% of these frames were that fast or faster. The window resets on travel and recovery. It stays in memory. Keep personal logs and machine identifiers out of GitHub.
+
+## Compare the light
+
+Press Y or click the weather label on the title screen. You can also press Y mid-drive. At blue hour try L to see the headlamps follow the paving. These are lighting presets. After rain changes the look of the cobbles and the sky. The driving model and grip stay the same.
+
+![Five matched views of Smíchov in late afternoon, after rain and at blue hour](../docs/unity/Smichov-atmosphere.jpg)
+
+Each row uses the same pose in the external Vulkan renderer. Blue hour uses window masks and the eight nearest street lights. These local lights cast no shadows, so some illumination can reach behind walls. All presets use the same reflection captures adjusted for the light.
 
 ## What the pictures show
 
@@ -83,7 +92,7 @@ python3 unity/Tools/metadata.py
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin; do
+for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

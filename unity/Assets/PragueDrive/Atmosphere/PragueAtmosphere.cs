@@ -1,0 +1,107 @@
+using System;
+using UnityEngine;
+
+namespace PragueDrive
+{
+    // One district, one sun. Shared uniforms let the whole street change
+    // together without touching the materials owned by MeshLibrary.
+    internal sealed class PragueAtmosphere : IDisposable
+    {
+        internal enum Look { Afternoon, Overcast, BlueHour }
+        internal Look Current { get; private set; }
+        internal string Name => Current switch
+        {
+            Look.Overcast => "After rain",
+            Look.BlueHour => "Blue hour",
+            _ => "Late afternoon"
+        };
+
+        static readonly int Weather = Shader.PropertyToID("_PragueWeather");
+        static readonly int Lamps = Shader.PropertyToID("_PragueLamps");
+        static readonly int Head = Shader.PropertyToID("_PragueHead");
+        static readonly int Forward = Shader.PropertyToID("_PragueForward");
+        readonly Light sun;
+        readonly Quaternion rotation;
+        readonly Color light, sky, equator, ground, fog;
+        readonly float intensity, strength, density;
+
+        readonly LampField lamps = new LampField();
+        readonly Vector4[] local = new Vector4[LampField.Slots];
+
+        internal PragueAtmosphere(Light sun)
+        {
+            this.sun = sun;
+            rotation = sun.transform.rotation;
+            light = sun.color;
+            intensity = sun.intensity;
+            strength = sun.shadowStrength;
+            sky = RenderSettings.ambientSkyColor;
+            equator = RenderSettings.ambientEquatorColor;
+            ground = RenderSettings.ambientGroundColor;
+            fog = RenderSettings.fogColor;
+            density = RenderSettings.fogDensity;
+            Shader.SetGlobalFloat(Weather, 0);
+        }
+
+        internal void Collect(MeshPack.Geometry batch) => lamps.Collect(batch);
+
+        internal string Cycle()
+        {
+            Apply(Current == Look.BlueHour ? Look.Afternoon : Current + 1);
+            return Name;
+        }
+
+        internal void Apply(Look look)
+        {
+            if (look == Look.Afternoon) Set(rotation, light, intensity, strength, sky, equator, ground, fog, density);
+            else if (look == Look.Overcast)
+                Set(Quaternion.Euler(53, 63, 0), Rgb(231, 241, 255), .41f, .28f, Rgb(181, 195, 211),
+                    Rgb(147, 155, 166), Rgb(96, 89, 85), Rgb(183, 197, 211), .006f);
+            else if (look == Look.BlueHour)
+                Set(Quaternion.Euler(18, 89, 0), Rgb(151, 181, 255), .085f, .33f, Rgb(74, 101, 139),
+                    Rgb(68, 79, 106), Rgb(44, 40, 46), Rgb(94, 107, 150), .0036f);
+            else throw new ArgumentOutOfRangeException(nameof(look));
+            Current = look;
+            Shader.SetGlobalFloat(Weather, (float)look);
+        }
+
+        static Color Rgb(byte r, byte g, byte b) => new Color32(r, g, b, 255);
+
+        void Set(Quaternion direction, Color tint, float power, float shadow,
+                 Color upper, Color middle, Color lower, Color haze, float thickness)
+        {
+            if (sun)
+            {
+                sun.transform.rotation = direction;
+                sun.color = tint;
+                sun.intensity = power;
+                sun.shadowStrength = shadow;
+            }
+            RenderSettings.ambientSkyColor = upper;
+            RenderSettings.ambientEquatorColor = middle;
+            RenderSettings.ambientGroundColor = lower;
+            RenderSettings.fogColor = haze;
+            RenderSettings.fogDensity = thickness;
+        }
+
+        internal void UpdateLights(Vector3 camera, DriveModel car, bool headlights)
+        {
+            if (Current != Look.BlueHour) return;
+            var nearby = lamps.Select(new System.Numerics.Vector3(camera.x, camera.y, camera.z));
+            for (int i = 0; i < local.Length; i++)
+            {
+                var lamp = nearby[i];
+                local[i] = new Vector4(lamp.X, lamp.Y, lamp.Z, lamp.W);
+            }
+            Shader.SetGlobalVectorArray(Lamps, local);
+
+            // Follow the actual shell, including pitch on the hillside.
+            var forward = Quaternion.Euler(car.Pitch, car.Yaw, 0) * Vector3.forward;
+            var head = new Vector3(car.X, car.BodyHeight + .508f, car.Z) + forward * 2.12f;
+            Shader.SetGlobalVector(Head, new Vector4(head.x, head.y, head.z, headlights ? 1 : 0));
+            Shader.SetGlobalVector(Forward, forward);
+        }
+
+        public void Dispose() => Apply(Look.Afternoon);
+    }
+}

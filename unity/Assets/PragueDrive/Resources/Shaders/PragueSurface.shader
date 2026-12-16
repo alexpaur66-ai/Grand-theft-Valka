@@ -97,6 +97,12 @@ Shader "Prague Drive/Surface"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
+            // Shared with PragueAtmosphere. Zero is the original afternoon.
+            float _PragueWeather;
+            static const float Overcast = 1, BlueHour = 2;
+            float4 _PragueLamps[8];
+            float4 _PragueHead, _PragueForward;
+
             struct SurfaceDataPD
             {
                 float4 positionCS : SV_POSITION;
@@ -172,6 +178,20 @@ Shader "Prague Drive/Surface"
                 half3 a = ProbeLookup(p, ray, lower, mip);
                 half3 b = ProbeLookup(p, ray, min(lower + 1, 7), mip);
                 half3 env = lerp(a, b, frac(probe));
+                // Suppress daylight in the stored captures. Keep the local
+                // skyline and desaturate the warm sunlit masonry.
+                if (_PragueWeather > 0)
+                {
+                    half grey = dot(env, half3(.2126, .7152, .0722));
+                    env = lerp(env, grey.xxx, .59);
+                    // A broad cool skylight replaces the clipped solar spot.
+                    half sky = smoothstep(.28, .90, ray.y);
+                    env = lerp(env, half3(.45, .49, .54), sky * .78);
+                    if (_PragueWeather == Overcast) return env * half3(.86, .98, 1.12);
+                    half west = Pow4(saturate(-ray.x));
+                    half3 tint = half3(.118, .219, .384) + half3(.192, .068, .025) * west;
+                    return env * tint;
+                }
                 // The baked atlas contains a clipped sun. Restore the
                 // diffuse sun halo for the BRDF, separately from direct specular.
                 env *= half3(1.05, 1.12, 1.19) + smoothstep(0.25, 0.85, ray.y) * 0.18;
@@ -205,6 +225,12 @@ Shader "Prague Drive/Surface"
             {
                 half towards = Pow4(saturate(dot(-eye, sun)));
                 half3 haze = lerp(half3(.68, .84, .98), half3(1.28, 1.04, .70), towards);
+                if (_PragueWeather > 0)
+                {
+                    haze = unity_FogColor.rgb;
+                    if (_PragueWeather == BlueHour)
+                        haze += half3(.198, .043, .016) * Pow4(saturate(eye.x));
+                }
                 half3 scattered = MixFogColor(c, haze, fog);
                 // A low-density veil lifts shaded detail in the middle distance.
                 #if defined(FOG_EXP2_KEYWORD_DECLARED)
@@ -213,6 +239,72 @@ Shader "Prague Drive/Surface"
                             (.042 + .074 * towards) * smoothstep(.020, .52, fog));
                 #endif
                 return Expose(scattered);
+            }
+
+            // Read the pane mask rather than lighting whole elevation tiles.
+            // The façade generator assigns each apartment a constant tint.
+            // Combine it with the atlas column for stable occupancy per room.
+            half3 Interior(float2 uv, half3 paint, half glass, half tint)
+            {
+                half3 tungsten = half3(1, .61, .295);
+                if (_Finish == 13) // Anděl displays behind separate shop glass
+                    return paint * tungsten * (uv.y > .367 ? 2.76 : .93);
+                if (_Finish != 10) return 0;
+                if (uv.y >= .5 && uv.y < .75) // Shop windows
+                    return paint * tungsten * (2.32 * glass);
+                if (uv.y >= .4375 && uv.y < .5) // Printed fascia panels
+                    return paint * half3(.66, .48, .31);
+                if (uv.y < .125 || uv.y >= .75)
+                {
+                    float seed = frac(round(tint * 255) * .38197 + floor(uv.x * 8) * .7423);
+                    half level = smoothstep(.58, .86, seed);
+                    half value = dot(paint, half3(.29, .62, .09));
+                    half3 bulb = lerp(half3(1, .735, .47), half3(1, .466, .162), level);
+                    return bulb * (glass * level * (value + .029) * 2.5);
+                }
+                return 0;
+            }
+
+            // Approximate area lighting around the closest street lamps.
+            // A broader specular lobe on wet stones breaks up the reflection
+            // with the existing height field, without an extra render pass.
+            half3 LampLight(float3 pos, half3 normal, float3 ray, half3 paint,
+                            half wet, half gloss, half grazing)
+            {
+                half diffuse = 0, specular = 0;
+                [loop] for (int i = 0; i < 8; i++)
+                {
+                    float4 lamp = _PragueLamps[i];
+                    float3 offset = lamp.xyz - pos;
+                    float d2 = max(dot(offset, offset), .04);
+                    float3 dir = offset * rsqrt(d2);
+                    half facing = saturate(dot(dir, normal));
+                    half cone = saturate(.28 + dir.y);
+                    half falloff = lamp.w * cone * saturate(1 - d2 / 380);
+                    diffuse += falloff * facing * 20 / (11 + d2);
+                    half shine = saturate(dot(dir, ray));
+                    half lobe = Pow4(Pow4(shine));
+                    specular += falloff * lobe * lobe * 54 / (18 + d2);
+                }
+                half glossFactor = gloss * gloss * (.068 + .74 * wet + .31 * grazing);
+                return half3(1, .495, .167) * (diffuse * paint + specular * glossFactor);
+            }
+
+            // Twin dipped beams stay on the paving and follow the car over
+            // crests. A soft vertical cutoff limits light above the lenses.
+            half3 Beams(float3 pos, half3 paint)
+            {
+                float3 p = pos - _PragueHead.xyz;
+                float3 f = _PragueForward.xyz;
+                float z = dot(p, f);
+                float x = abs(dot(p.xz, float2(f.z, -f.x)));
+                float y = p.y - f.y * z;
+                float spread = .47 + .28 * max(z, 0);
+                float across = (x - .58 - .075 * z) / spread;
+                half beam = exp2(-1.73 * across * across) * smoothstep(.1, 2.7, z);
+                beam *= 1 - smoothstep(-.46, .09, y + .014 * z);
+                beam *= (1 - smoothstep(18, 34, z)) * 92 / (66 + z * z);
+                return _PragueHead.w * half3(1, .67, .35) * paint * beam;
             }
 
             half4 SurfaceFragment(SurfaceDataPD input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
@@ -231,6 +323,13 @@ Shader "Prague Drive/Surface"
                 half3 v = GetWorldSpaceNormalizeViewDir(pos);
                 if (_Mode == 3)
                 {
+                    if (_PragueWeather == BlueHour)
+                    {
+                        if (_Finish == 3)
+                            paint.rgb *= _BaseColor.r > 1 ? 1.85 : .21;
+                        else if (_Finish == 0 && paint.r > .95 && paint.g > .64 && paint.b > .39)
+                            paint.rgb *= half3(5.8, 2.33, .73);
+                    }
                     return half4(Atmosphere(paint.rgb, fog, v, _MainLightPosition.xyz), paint.a);
                 }
 
@@ -259,10 +358,18 @@ Shader "Prague Drive/Surface"
                         half path = _Finish == 6 ? 1 : 0;
                         wet = saturate(.045 + .88 * mask.b + .38 * stone * (1 - texel.a));
                         wet *= (1 - .42 * path);
+                        if (_PragueWeather > 0)
+                        {
+                            half pool = smoothstep(.11, .68, mask.b + .14 * (.5 - texel.a));
+                            half film = _PragueWeather == Overcast ? .59 : .29;
+                            wet = saturate(film + .46 * pool + .18 * stone * (1 - texel.a));
+                            wet *= 1 - .28 * path;
+                        }
                         float3 perturbed = TextureRelief(pos, n, texel.a * relief);
                         n = SafeNormalize(lerp(n, perturbed, nearView * (1 - .62 * wet)));
                         paint.rgb *= (1 - .54 * wet) * (1 - .26 * path);
                         gloss = .23 + .47 * wet;
+                        if (_PragueWeather > 0) gloss = .36 + .49 * wet;
                     }
                     else paint.rgb *= half3(.77,.96,.90);
                 }
@@ -298,10 +405,13 @@ Shader "Prague Drive/Surface"
                     env = StreetReflection(pos, ray, mip, alignment);
                 }
 
+                if (_PragueWeather == Overcast)
+                    sun.color *= half3(.96, .93, .86);
                 BRDFData brdf;
                 half opacity = paint.a;
                 InitializeBRDFData(paint.rgb, metal, half3(0,0,0), gloss, opacity, brdf);
-                half3 direct = LightingPhysicallyBased(brdf, sun, n, v);
+                // No punctual solar highlight through cloud or after sunset.
+                half3 direct = LightingPhysicallyBased(brdf, sun, n, v, _PragueWeather > 0);
                 if (_Mode == 2)
                 {
                     half3 tint = _Finish == 12 ? half3(.72,.81,.83) : half3(.65,.81,.94);
@@ -314,8 +424,15 @@ Shader "Prague Drive/Surface"
                 // Cool sky bounce and a small warm contribution from below
                 // preserve distinct sunlit and sheltered sides of the street.
                 half3 ambient = SampleSH(n);
-                half3 fill = lerp(half3(.056,.065,.072), half3(.22,.34,.51), n.y * .5 + .5);
-                ambient = (.71 * fill + .31 * ambient * half3(.48,.89,1.45)) * ao;
+                if (_PragueWeather == 0)
+                {
+                    half3 fill = lerp(half3(.056,.065,.072), half3(.22,.34,.51), n.y * .5 + .5);
+                    ambient = (.71 * fill + .31 * ambient * half3(.48,.89,1.45)) * ao;
+                }
+                if (_PragueWeather == Overcast)
+                    ambient = (ambient * .72 + half3(.079, .098, .122)) * ao;
+                if (_PragueWeather == BlueHour)
+                    ambient = (ambient * .65 + half3(.006, .013, .021)) * ao;
                 half3 indirect = EnvironmentBRDF(brdf, ambient, env * ao * (.27 + .74 * gloss), grazing);
                 half3 color = direct + indirect;
                 if (_Finish == 1)
@@ -336,6 +453,18 @@ Shader "Prague Drive/Surface"
                 }
                 else if (_Finish == 9) color = lerp(color, env * half3(.83,.90,1), .155 + .42 * grazing);
                 else if (_Finish == 10) color = lerp(color, env * half3(.68,.86,1), glass * (.27 + .38 * grazing));
+                if (_PragueWeather == Overcast && (_Finish == 13 || (_Finish == 10 && input.uv.y < .75)))
+                    color += .22 * Interior(input.uv, paint.rgb, glass, input.color.r);
+                if (_PragueWeather == BlueHour)
+                {
+                    color += Interior(input.uv, paint.rgb, glass, input.color.r);
+                    // Warm bounce from street level on the GT's vertical panels.
+                    if (_Finish == 1)
+                        color += paint.rgb * half3(.062, .079, .067) * (1 - .66 * abs(n.y));
+                    color += LampLight(pos, n, ray, paint.rgb, wet, gloss, grazing);
+                    if (pavement || (_Mode == 1 && n.y > .9))
+                        color += Beams(pos, paint.rgb);
+                }
                 return half4(Atmosphere(color, fog, v, sun.direction), 1);
             }
             ENDHLSL
