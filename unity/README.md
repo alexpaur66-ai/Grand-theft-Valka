@@ -212,22 +212,29 @@ The route, mapped content and derived databases are © [OpenStreetMap contributo
 | Valka Radio | [Track sources and audio checks](Tools/Radio/README.md), [playback checks](Checks/CarRadio/Program.cs) |
 | Route evidence | [Mapped approaches](Tools/RouteAudit/RESULTS.md), [building tags](Tools/Survey/Evidence/README.md), [terrain sources](Tools/TerrainSources/README.md) |
 | Latest map comparisons | [Four junctions](Tools/JunctionEvidence/README.md), [tram stops and track hardware](Tools/OverheadEvidence/README.md). These compare December OpenStreetMap records to the earlier source data. The game still follows the earlier streets. |
+| Street search and arrival | [All directory entries from six starts](Checks/DestinationReach/REPORT.md) |
+| Sound transitions | [Engine, camera, walking and mute checks](Checks/MixTransitions/REPORT.md) |
+| Hillside reference priorities | [Roof evidence](Tools/RoofCoverage/README.md), [offline shape comparison](Tools/HillModel/README.md) |
 | Shader inputs and reflections | [Material guide](Tools/Editor/Reflections.md) |
 
 Run these checks from the repository root with Python 3.12 and .NET 8. Each C# check is a self-contained console program. The automated checks exercise the data and simulation. Run the checklist above to cover Unity itself.
 
 ```sh
 python3 unity/Tools/metadata.py
+python3 -IB unity/Tools/TerrainEvidence/test_terrain_evidence.py
+python3 -IB unity/Tools/Editor/probe_positions.py
+python3 -IB -m unittest discover -s unity/Tools/RouteLandmarks
+python3 -IB -m unittest discover -s unity/Tools/PlayerReport
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
 python3 unity/Tools/StreetNames/build.py --check
 python3 -B -m unittest discover -s unity/Tools/StreetNames -p 'test_*.py'
-for path in RouteAudit TerrainSources Survey/Evidence Architecture/References JunctionEvidence OverheadEvidence; do
+for path in RouteAudit TerrainSources Survey/Evidence Architecture/References JunctionEvidence OverheadEvidence RoofCoverage; do
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do
@@ -235,4 +242,4 @@ for wetSuite in Route SideStreets BrakeDistance; do
 done
 ```
 
-To hear the shower and a louder isolated comparison, append `-- --rain-wav /path/to/ambience.wav` to the Sound command. For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. Use `-- --traffic-wav /path/to/passes.wav` to hear separate vehicle passes. Use `-- --rail-wav /path/to/crossing.wav` for the paired rail hits or `-- --walk-wav /path/to/steps.wav` for a walk past the idling GT. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.
+To hear the signal relay from the driver’s seat and chase camera, append `-- --relay-wav /path/to/relay.wav` to the Sound command. To hear the shower and a louder isolated comparison, append `-- --rain-wav /path/to/ambience.wav` to the Sound command. For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. Use `-- --traffic-wav /path/to/passes.wav` to hear separate vehicle passes. Use `-- --rail-wav /path/to/crossing.wav` for the paired rail hits or `-- --walk-wav /path/to/steps.wav` for a walk past the idling GT. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.
