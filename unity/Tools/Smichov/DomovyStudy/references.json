@@ -121,7 +121,7 @@
    "id": "F3",
    "aspect": "Window rhythm, Radlická face",
    "wall": 17,
-   "ours": "{radlicka_bays} bays of {radlicka_bay} m per row, two {window_width} m sash windows in each, evenly spaced along {radlicka_length} m",
+   "ours": "{radlicka_bays} bays per upper row at {radlicka_bay} m pitch along {radlicka_length} m, two {window_width} m sashes per bay. Ground level has {radlicka_ground_bays} window bays and one door.",
    "observed": "Middle section: on the upper rows each multi-pane window is followed by a dark blue panel of about the same width. Ground-floor windows have no panels. The panel count per row was not established because a tree hides the centre.",
    "status": "approximate",
    "refs": ["R1"],
@@ -202,7 +202,7 @@
    "aspect": "Front garden boundary on Radlická",
    "wall": 17,
    "ours": "{lawn_grass} of the mapped lawn is baked grass and {lawn_pavement} pavement in Ground.bytes",
-   "observed": "Mapped lawn of {lawn_area} m² between façade and pavement (O1). The lawn runs up to the façade with a plain kerb edge to the pavement and no fence or hedge (R1, R2). In 2014 a red and white tube barrier stood near the corner and a concrete planter at the north-west corner; neither is mapped and neither should be added.",
+   "observed": "Mapped lawn of {lawn_area} m² between façade and pavement (O1). R1 and R2 suggest a plain kerb edge without a fence or hedge. O1 stops 0.71–0.91 m from the model wall. The finish in this narrow strip is uncertain. In 2014 a red and white tube barrier stood near the corner and a concrete planter at the north-west corner; neither is mapped and neither should be added.",
    "status": "measured",
    "refs": ["O1", "R1", "R2"],
    "visible_from_route": true

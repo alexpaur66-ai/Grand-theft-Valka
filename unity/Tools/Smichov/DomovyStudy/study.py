@@ -12,7 +12,8 @@ Domovy/visibility.py: other mapped footprints and the complex's own wings block
 a sight line, heights are ignored, trees, signs and traffic are not modelled.
 `framed` uses the heading recorded on the file page and an assumed ±30° half
 angle, because no lens data was used. A finding may only cite a photograph
-that sees its wall in plan.
+that frames part of its wall in plan. This does not resolve occlusion of
+individual features by foliage, signs or vehicles.
 """
 import argparse
 import csv
@@ -119,6 +120,7 @@ def shell(layer):
     sash = [b for b in layer.bays if b.face == rad.index and b.kind == 'sash']
     heads = sorted({b.y1 for b in sash})
     upper_row = [b for b in sash if b.y1 == heads[-1]]
+    ground_row = [b for b in sash if b.y1 == heads[0]]
     door, = [b for b in layer.bays if b.face == rad.index and b.kind == 'door']
     ground = np.median([layer.foot(rad, v)[0] for v in np.linspace(1, rad.length-1, 12)])
     top = layer.walls[rad.index][1]
@@ -136,7 +138,7 @@ def shell(layer):
         complex_height=records[domovy.COMPLEX]['height'], upper_height=parts[domovy.UPPER]['height'],
         radlicka_rows=len(heads), radlicka_pitch=round(float(np.diff(heads).mean()), 2),
         radlicka_wall=round(float(top-ground), 1), radlicka_length=round(rad.length, 1),
-        radlicka_bays=len(upper_row),
+        radlicka_bays=len(upper_row), radlicka_ground_bays=len(ground_row),
         radlicka_bay=round(float(np.diff(sorted(b.u0 for b in upper_row)).mean()), 2),
         window_width=domovy.WINDOW_WIDTH, end_window=domovy.END_WINDOW_WIDTH,
         upper_pitch=domovy.UPPER_PITCH, attic_west=attic, hug=domovy.HUG, crown_gap=.27,
@@ -149,9 +151,11 @@ def shell(layer):
 def evidence(views, values):
     seen = {(v['ref'], v['wall']): v for v in views}
     rows = []
-    for f in load()['findings']:
-        proof = [r for r in f['refs'] if f['wall'] is None or not r.startswith(('R', 'P'))
-                 or seen[r, f['wall']]['seen'] > 0]
+    data = load()
+    kinds = {r['id']: r['kind'] for r in data['references']}
+    for f in data['findings']:
+        proof = [r for r in f['refs'] if kinds[r] != 'photo'
+                 or (f['wall'] is not None and seen[r, f['wall']]['framed'] > 0)]
         rows.append(dict(id=f['id'], aspect=f['aspect'],
                          wall='' if f['wall'] is None else NAMES[f['wall']],
                          status=f['status'], ours=f['ours'].format(**values),

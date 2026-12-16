@@ -1,5 +1,7 @@
 # Roof heights for the hillside targets
 
+The [Na Konvářce survey](PICKS.md) checks 28 candidates against the generated buildings and more recent map outlines. Four deserve a closer look. See the eave, dormer and ground checks before trying a new silhouette. All heights in the running game remain unchanged by the survey.
+
 Task 24 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7758047298). An offline tool measures how high Prague's public 3D building model puts each roof above the lidar ground, for the 104 survey targets. [heights.csv](heights.csv) holds the result. Nothing here changes the game, the house generator or `facades.json`.
 
 A row is a lead from two maps that overlap. It does not verify a house, a façade, a floor count or the present state of a property.

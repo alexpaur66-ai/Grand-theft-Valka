@@ -16,7 +16,7 @@ python3 -m unittest discover -s unity/Tools/Smichov/DomovyStudy -v
 | [`references.json`](references.json) | Each reference: link, author, licence, date and the camera position and heading recorded on its page. It also holds the 12 findings and their status. These are written by hand from the photographs. |
 | [`study.py`](study.py) | Reads the present shell from the Domovy generator, `Houses.bytes` and `Ground.bytes`, then writes the two tables |
 | [`views.csv`](views.csv) | For each reference and wall: the share of the wall seen in plan view (`seen`), the share inside the recorded heading ±30° (`framed`), the distance, and how far a misplaced camera was moved |
-| [`evidence.csv`](evidence.csv) | For each finding: our value, the observed value, the status, the cited references and the `proving_refs` that actually see that wall |
+| [`evidence.csv`](evidence.csv) | For each finding: our value, the observed value, the status, the cited references and the `proving_refs` that pass a plan check or supply non-photo evidence |
 | [`test_study.py`](test_study.py) | Current outputs, traceable links and licences, no committed images, a status for every finding and at least one proving view for each wall finding |
 
 No image is stored here. The photographs were viewed at 1280 px or the Panoramax SD size to make the comparison and then discarded. Each finding describes the building only. Observations of people, vehicles, advertising and the court sculptures are not recorded.
@@ -35,9 +35,13 @@ No image is stored here. The photographs were viewed at 1280 px or the Panoramax
 
 Seen but not used: [Ženské domovy v Praze](https://commons.wikimedia.org/wiki/File:%C5%BDensk%C3%A9_domovy_v_Praze.jpg) (Manka, 2006), [Zenske domovy](https://commons.wikimedia.org/wiki/File:Zenske_domovy.jpg) (Honza Groh, 2008), [Za Ženskými domovy, Ženské domovy](https://commons.wikimedia.org/wiki/File:Za_%C5%BDensk%C3%BDmi_domovy,_%C5%BDensk%C3%A9_domovy.jpg) and [Ženské domovy, od vlečky](https://commons.wikimedia.org/wiki/File:%C5%BDensk%C3%A9_domovy,_od_vle%C4%8Dky.jpg) (ŠJů, 2011). They show the Stroupežnického side or the south end. Wikidata [Q10282901](https://www.wikidata.org/wiki/Q10282901) gives 1930 as the year of completion. Mapillary and Overpass could not be reached. Wikimedia rate-limited this container, so only the file pages above were read.
 
-**Camera positions.** The Commons coordinates for R3 and R4 fall inside the houses north of Ostrovského. `study.py` moves such a camera toward the complex until it is 2 m clear of every footprint (12.0 m and 13.8 m). It records the move in `moved_m`. The framing after the move matches what the photographs show. Headings are copied from the file pages. The ±30° frame is an assumption because lens data was not read.
+**Camera positions.** The Commons coordinates for R3 and R4 fall inside the houses north of Ostrovského. `study.py` moves such a camera toward the complex until it is 2 m clear of every footprint (12.0 m and 13.8 m). It records the move in `moved_m`. These shifts are estimates. They do not reconstruct the original camera locations. Headings are copied from the file pages. The ±30° frame is an assumption because lens data was not read.
 
-## Differences and the views that prove them (69, 70)
+The `seen` column counts clear lines in plan even behind the camera. For example, P1 has `seen=1` and `framed=0` for the main entrance wall. Check `framed` and the particular feature before relying on a photo. The `proving_refs` field identifies candidate evidence. For F8 and F10 the photographs leave the question open.
+
+**Door positions.** The mapped main entrance on wall 10 is at (−76.58, −373.87) m. After the camera shifts its bearing relative to the recorded heading is −25.54° in R3 and +29.50° in R4. The modelled 1.96 m glazing spans +28.39° to +30.50° in R4, crossing the assumed frame edge. Use R3 for the full doorway. The separate generator door on wall 17 spans −7.49° to −6.17° in R1. Its location in the frame cannot establish visibility through signposts.
+
+## Differences and supporting views (69, 70)
 
 Status: **measured** comes from map or survey data, **approximate** was read by eye from a photograph, and **unverified** could not be settled with these references. In `evidence.csv`, the "ours" column is computed from the current generator.
 
@@ -45,7 +49,7 @@ Status: **measured** comes from map or survey data, **approximate** was read by 
 | --- | --- | --- | --- | --- | --- |
 | F1 | Height | Complex 20.0 m, set-back part 23.0 m | Highest roof point 23.49 m | measured | M1 |
 | F2 | Storeys, Radlická | 6 full rows at 3.2 m | Semi-basement windows at grade, 5 full rows, then the set-back attic | approximate | R1 |
-| F3 | Window rhythm | 15 bays of 4.22 m, two 1.22 m sashes each | Upper rows alternate a multi-pane window with a dark blue panel. Count per row not established, because a tree hides the centre | approximate | R1 |
+| F3 | Window rhythm | 15 bays per upper row, 14 and a door at ground level. Upper pitch 4.22 m, two 1.22 m sashes per bay | Upper rows alternate a multi-pane window with a dark blue panel. Count per row not established, because a tree hides the centre | approximate | R1 |
 | F4 | Balconies | None | Cantilevered balcony stack about four bays wide near the north end, a narrower one near the south end, and a rail along the top full row | approximate | R1 |
 | F5 | Attic | 28 punched windows at a 2.1 m pitch | Near-continuous ribbon glazing behind a rail, under a thin projecting slab | approximate | R1 (R3 from the north) |
 | F6 | Cornice | Plain, no cornice | No cornice, which agrees. The slab overhang and rail are missing | approximate | R1 (R3) |
@@ -53,12 +57,22 @@ Status: **measured** comes from map or survey data, **approximate** was read by 
 | F8 | Sills | Projecting 7 cm and 3.5 cm | No projecting sill visible | unverified | R1 |
 | F9 | North-west corner and north end | One 1.0 m window per bay, sill course, corner strips | Windows grouped with blue panels, plain corner toward Radlická, projecting roof slab | approximate | R1, R3 |
 | F10 | Door at the north end of the Radlická face | Generator door 1.7–2.9 m from the corner | None identified, but signposts hide that stretch | unverified | R1 |
-| F11 | Front garden boundary | 78% of the mapped lawn is baked grass, 22% pavement | 582 m² lawn up to the façade, plain kerb edge, no fence or hedge | measured (O1), approximate (R1, R2) | O1, R1, R2 |
+| F11 | Front garden boundary | 78% of the mapped lawn is baked grass, 22% pavement | 582 m² mapped lawn. Photos suggest a plain kerb edge without a fence or hedge | measured (O1), approximate (R1, R2) | O1, R1, R2 |
 | F12 | North (main) entrance | Closed double door, 4.02 m dark-fascia canopy with the name | The name in dark capitals on a light stone-clad portal, no projecting canopy visible, flanked by tall glazed stair bays | approximate | R3, R4 |
 
 In 2014 a red and white tube barrier stood near the corner and a concrete planter stood at the north-west corner. Large concrete planters edged the north court along Ostrovského. None of them is mapped. Per the task, none was added.
 
+**Height evidence.** M1 is a reported measurement from a separate analysis. Its input row is unavailable here. The 0.49 m difference compares the model roof with the nominal height of the set-back part. It does not measure agreement with the rendered roof above local ground. See [the project’s licence notes](../../HillHeights/README.md) for IPR Prague data source, datový podklad © IPR Praha, and ČÚZK, 2026, ZABAGED® DMR 5G.
+
 **Seen from the route.** According to [`Domovy/visibility.csv`](../Domovy/visibility.csv), the Radlická face (F2–F8, F10, F11) is in the seat view at 51 stations between 470 and 641 m. The north end (F9) is in the seat view at only 3 stations. These differences therefore matter most for the drive. F1 has no visual effect, and the main entrance (F12) is not visible from the route.
+
+## Where the pavement comes from
+
+Intersecting the actual `Ground.bytes` triangles with O1 gives **125.28 m² of pavement (21.54%)** and **456.39 m² of grass (78.46%)**. These areas confirm the rounded percentages from the study’s 0.5 m sample grid.
+
+The [urban pavement rule](../surfaces.py) extends paving 2.85 m around any building within 52 m of the first 590 m of the route. This complex is 32.85 m from that route segment. Of the pavement in O1, 124.65 m² lies inside that buffer. The separate Radlická service apron overlaps O1 by just 0.03 m². The corresponding Protomaps lawn (35184690991909) differs from O1 by under 0.10 m in Hausdorff distance.
+
+The mapped edge of O1 facing wall 17 sits 0.71–0.91 m from that wall. The photographs cannot resolve a strip that narrow. The generator door’s sett threshold extends into O1 by about 0.82 m². Any future paving change should check this threshold and the existing street-side benches before moving the grass edge.
 
 ## Unknowns
 
@@ -66,7 +80,7 @@ In 2014 a red and white tube barrier stood near the corner and a concrete plante
 - The window and panel count per row, the balcony widths and depths, the floor-to-floor heights and the semi-basement sill height have not been measured. A straight-on, unobstructed view of the Radlická face is needed, ideally in winter.
 - Whether the generator's Radlická door exists (F10), and where the real Radlická street entrance is, if any. The address point for Radlická 5 lies near the middle of the face. That does not prove a door is there.
 - The exact colours. Camera white balance changes them, and no sample was measured.
-- Why 22% of the mapped lawn bakes as pavement. It could be a wider pavement in `Ground.bytes` or an older outline. This study did not check which.
+- The actual ground finish between the mapped lawn and wall 17 remains uncertain. The 2.85 m margin is a game estimate.
 - The court sculptures were deliberately not described.
 
 ## Art patch

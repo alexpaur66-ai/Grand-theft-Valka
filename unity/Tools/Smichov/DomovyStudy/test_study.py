@@ -12,7 +12,11 @@ from urllib.parse import urlparse
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import numpy as np
+import shapely as sh
+
 import study  # noqa: E402
+import surfaces  # noqa: E402
 
 HOSTS = {'commons.wikimedia.org', 'upload.wikimedia.org', 'api.panoramax.xyz',
          'www.openstreetmap.org', 'api.openstreetmap.org', 'www.geoportalpraha.cz'}
@@ -23,7 +27,10 @@ class Study(unittest.TestCase):
     def setUpClass(cls):
         cls.data = study.load()
         cls.refs = {r['id']: r for r in cls.data['references']}
-        cls.views_text, cls.evidence_text = study.build()
+        cls.layer = study.domovy.Layer()
+        views = study.sight(cls.layer)
+        cls.views_text = study.table(views)
+        cls.evidence_text = study.table(study.evidence(views, study.shell(cls.layer)))
         cls.views = list(csv.DictReader(io.StringIO(cls.views_text)))
         cls.evidence = list(csv.DictReader(io.StringIO(cls.evidence_text)))
 
@@ -66,7 +73,20 @@ class Study(unittest.TestCase):
                 self.assertTrue(row['proving_refs'], 'no cited reference sees this wall')
                 photos = [r for r in row['refs'].split() if self.refs[r]['kind'] == 'photo']
                 if row['wall'] and photos:
-                    self.assertTrue(set(photos) & set(row['proving_refs'].split()))
+                    cited = set(photos) & set(row['proving_refs'].split())
+                    self.assertTrue(cited)
+                    for ref in cited:
+                        view, = [v for v in self.views if v['ref'] == ref and v['name'] == row['wall']]
+                        self.assertGreater(float(view['framed']), 0., ref)
+
+    def test_out_of_frame_wall_cannot_support_a_photo_finding(self):
+        # Simulate two clear sight lines outside the cameras’ fields of view.
+        views = study.sight(self.layer)
+        for v in views:
+            if v['wall'] == 16:
+                v['framed'] = 0.
+        row, = [r for r in study.evidence(views, study.shell(self.layer)) if r['id'] == 'F9']
+        self.assertEqual(row['proving_refs'], '')
 
     def test_radlicka_face_seen_straight_from_the_junction(self):
         """R1 frames the whole Radlická face and the north end."""
@@ -75,6 +95,41 @@ class Study(unittest.TestCase):
             row = rows['R1', str(next(k for k, v in study.NAMES.items() if v == name))]
             self.assertEqual(float(row['seen']), 1.0)
             self.assertEqual(float(row['framed']), 1.0)
+
+    def test_door_bearings_after_camera_shifts(self):
+        cameras = {r['id']: (r['heading'], eye) for r, eye, _ in study.cameras(self.data)}
+
+        def angle(ref, point):
+            heading, eye = cameras[ref]
+            return study.offset(study.bearing(np.asarray(point)-eye), heading)
+
+        node, = study.domovy.feature('main entrance')
+        self.assertAlmostEqual(angle('R3', node['xz']), -25.54, delta=.01)
+        self.assertAlmostEqual(angle('R4', node['xz']), 29.50, delta=.01)
+        face, u = self.layer.entrance()
+        edges = [angle('R4', face.xz(u+d, .115)) for d in (-.98, .98)]
+        self.assertLess(min(edges), study.HALF_ANGLE)
+        self.assertGreater(max(edges), study.HALF_ANGLE)
+        door, = [b for b in self.layer.bays if b.face == 17 and b.kind == 'door']
+        for d in (door.u0, door.u1):
+            self.assertLess(abs(angle('R1', self.layer.body[17].xz(d, .05))), study.HALF_ANGLE)
+
+    def test_lawn_against_installed_ground(self):
+        lawn = sh.Polygon(self.refs['O1']['outline'])
+        ground = self.layer.ground
+        hit = ground.tree.query(lawn, predicate='intersects')
+        paved = ground.shapes[hit[ground.kinds[hit] == 2]]
+        pavement = sh.intersection(lawn, sh.union_all(paved))
+        self.assertAlmostEqual(pavement.area, 125.28, delta=.02)
+        grass = ground.shapes[hit[ground.kinds[hit] == 3]]
+        self.assertAlmostEqual(sh.intersection(lawn, sh.union_all(grass)).area, 456.39, delta=.02)
+        body = sh.Polygon([face.a for face in self.layer.body])
+        route = surfaces.samples()
+        urban = sh.LineString(route[route[:, 0] <= 590][:, [1, 3]])
+        self.assertLess(body.distance(urban), 52)
+        buffer = body.buffer(2.85, quad_segs=2, join_style='mitre')
+        self.assertAlmostEqual(pavement.intersection(buffer).area, 124.65, delta=.02)
+        self.assertLess(lawn.intersection(surfaces.radlicka_apron()).area, .04)
 
     def test_moved_cameras_are_reported(self):
         for row in self.views:
