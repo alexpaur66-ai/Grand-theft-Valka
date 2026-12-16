@@ -28,7 +28,7 @@ class DisplayTest(unittest.TestCase):
         found = set()
         for i, (record, polygon) in enumerate(city.parcels):
             key = record['id']
-            if key not in (art.ARCADE, art.PATISSERIE):
+            if key not in (art.ARCADE, art.EATERY_CASES):
                 continue
             found.add(key)
             args = record, polygon, city.parts[i], city
@@ -63,7 +63,7 @@ class DisplayTest(unittest.TestCase):
                 overlaps = ((x.max(1) > a+.001) & (x.min(1) < b-.001) &
                             (y.max(1) > sill+.001) & (y.min(1) < head-.001))
                 self.assertFalse(overlaps.any(), key)
-        self.assertEqual(found, {art.ARCADE, art.PATISSERIE})
+        self.assertEqual(found, {art.ARCADE, art.EATERY_CASES})
 
 
 if __name__ == '__main__':
