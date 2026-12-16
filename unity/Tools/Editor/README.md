@@ -22,6 +22,8 @@ The check uses Unity’s Roslyn compiler, .NET Standard 2.1 references, cached U
 
 ## Command line
 
+On Windows, use the [PowerShell handoff](../../../docs/WINDOWS.md) to confirm the exact version and completion of this invocation. Its batch entry points issue a one-time receipt after success. The menu commands and direct calls below still work without this handshake.
+
 Close the interactive editor first. From the repository root, set `UNITY` to the editor executable. Install build support for the requested target. For a Windows player from another operating system, use Windows Build Support (Mono).
 
 ```sh

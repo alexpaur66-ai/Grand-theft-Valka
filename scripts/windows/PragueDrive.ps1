@@ -151,22 +151,13 @@ if ($Action -eq 'Play') {
 }
 if (-not $ready) { throw "Incomplete checkout. Missing $($missing -join ', ')" }
 if (-not $hasEditor) { throw "Unity $version required. Use Prepare or pass the exact editor with -EditorPath." }
-$projectArgs = @('-projectPath', ('"{0}"' -f $project))
 if ($Action -eq 'Open') {
+    $projectArgs = @('-projectPath', ('"{0}"' -f $project))
     Start-Process -FilePath $EditorPath -ArgumentList $projectArgs
     return
 }
 if (Test-Path -LiteralPath (Join-Path $project 'Temp/UnityLockfile')) {
     throw 'Close the Unity project before a batch check or build.'
 }
-$logs = Join-Path $project 'Logs'
-New-Item -ItemType Directory -Force -Path $logs | Out-Null
-$log = Join-Path $logs "PragueDrive-$Action.log"
-$batch = @('-batchmode', '-quit', '-buildTarget', 'StandaloneWindows64') + $projectArgs
-$batch += @('-executeMethod', "PragueDrive.Editor.DesktopBuild.$Action", '-logFile', ('"{0}"' -f $log))
-$process = Start-Process -FilePath $EditorPath -ArgumentList $batch -Wait -PassThru
-if ($process.ExitCode -ne 0) { throw "Unity $Action failed ($($process.ExitCode)). See $log." }
-if ($Action -eq 'Build' -and -not (Test-Path -LiteralPath $player -PathType Leaf)) {
-    throw "Unity exited without a player. See $log."
-}
-Write-Output "Unity $Action completed. See $log."
+. (Join-Path $PSScriptRoot 'Batch.ps1')
+Invoke-PragueEditorBatch -Action $Action -EditorPath $EditorPath -EditorVersion $version -Project $project -Player $player

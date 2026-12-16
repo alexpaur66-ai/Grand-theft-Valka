@@ -35,3 +35,6 @@ jobs:
       - name: Check local player evidence with Windows PowerShell
         shell: powershell
         run: '& ./scripts/windows/Tests/Smoke.ps1 -FixtureRoot $env:RUNNER_TEMP'
+      - name: Verify batch completion with a simulated editor process
+        shell: powershell
+        run: '& ./scripts/windows/Tests/Batch.ps1 -FixtureRoot $env:RUNNER_TEMP'

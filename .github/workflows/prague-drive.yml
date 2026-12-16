@@ -84,6 +84,7 @@ jobs:
             python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
           done
           python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
+          python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
       - run: npm ci --no-fund --no-audit
       - name: Run regression tests and build both editions
         run: npm run check
