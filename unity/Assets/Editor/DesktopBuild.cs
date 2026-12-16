@@ -66,6 +66,7 @@ namespace PragueDrive.Editor
 
             CheckShader("PragueSurface");
             CheckShader("PragueSky");
+            CheckShader("PragueShower");
             CheckShader("PragueSkids");
             CheckShader("RearGlass", "Cabin");
             CheckData("Names/Streets.txt");

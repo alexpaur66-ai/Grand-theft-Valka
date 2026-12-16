@@ -17,8 +17,14 @@ static class SideStreets
     static Vector2 Position => new(car.X, car.Z);
     static Vector2 Route(float s) => new(map.At(s).X, map.At(s).Z);
 
-    static void Main()
+    static int Main(string[] args)
     {
+        if (args.Length > 1 || (args.Length == 1 && args[0] != "--wet"))
+        {
+            Console.Error.WriteLine("Usage: SideStreets [--wet]");
+            return 2;
+        }
+        car.Wetness = args.Length == 1 ? 1 : 0;
         var ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
         car.SetEnvironment(ground.Sample);
         car.SetObstacles(ground.Obstacles);
@@ -36,6 +42,8 @@ static class SideStreets
             Route(map.Length), Route(3174), Route(3150));
 
         foreach (int hz in new[] { 12, 15, 30, 60, 120, 240 }) Curb(hz);
+        if (car.Wetness > 0) Console.WriteLine("PASS  Full shower, both detours at 60 Hz and curb return at six frame rates");
+        return 0;
     }
 
     static void BothWays(string first, string second, params Vector2[] path)

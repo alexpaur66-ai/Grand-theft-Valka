@@ -51,7 +51,7 @@ sealed partial class RouteCheck
         Console.WriteLine($"PASS  {path.Count} route vertices and street names, {clearViews} clear and " +
                           $"{blockedViews} shortened camera arms");
 
-        var car = new DriveModel();
+        var car = new DriveModel { Wetness = wetness };
         car.SetEnvironment(district.Sample);
         car.SetObstacles(district.Obstacles);
         string[] streets = { "Plzeňská", "Radlická", "Křížová", "Na Konvářce", "Pod Děvínem", "Pod Děvínem" };

@@ -31,6 +31,7 @@ static class BrakeDistance
     static readonly int[] Rates = { 30, 60, 120, 144, 240 };
     const float G = 9.81f, Hold = 1.5f;
     static int failures;
+    static float wetness;
 
     enum Pedal { Service, Handbrake }
 
@@ -132,7 +133,7 @@ static class BrakeDistance
 
     static Stop Run(Site site, float kph, Pedal pedal, int hz, bool release = false)
     {
-        var car = new DriveModel();
+        var car = new DriveModel { Wetness = wetness };
         car.SetEnvironment(Ground.Sample);
         car.SetObstacles(Ground.Obstacles);
         car.Reset(site.X, site.Z, site.Yaw);
@@ -259,8 +260,14 @@ static class BrakeDistance
         return sum / runs.Count;
     }
 
-    static int Main()
+    static int Main(string[] args)
     {
+        if (args.Length > 1 || (args.Length == 1 && args[0] != "--wet"))
+        {
+            Console.Error.WriteLine("Usage: BrakeDistance [--wet]");
+            return 2;
+        }
+        wetness = args.Length == 1 ? 1 : 0;
         try { Measure(); }
         catch (Exception e) { Check(false, e.Message); }
         Console.WriteLine(failures == 0 ? "PASS  brake distance checks" : $"{failures} brake distance checks failed");
@@ -341,7 +348,7 @@ static class BrakeDistance
         // Isolate surface effects from changes in grade.
         float Synthetic(DriveSurfaceKind kind)
         {
-            var car = new DriveModel();
+            var car = new DriveModel { Wetness = wetness };
             car.SetEnvironment((x, z) => new DriveSurface(0, kind));
             car.Reset(0, 0);
             for (int i = 0; i < 30 * 60 && car.Kph < 50; i++) car.Step(1f / 60, 1, 0, 0, false);
@@ -354,7 +361,7 @@ static class BrakeDistance
         float asphalt = Synthetic(DriveSurfaceKind.Asphalt), grass = Synthetic(DriveSurfaceKind.Grass);
 
         Console.WriteLine();
-        Console.WriteLine("Readout (means over all frame rates)");
+        Console.WriteLine(wetness > 0 ? "Full shower (means over all frame rates)" : "Readout (means over all frame rates)");
         foreach (float kph in new[] { 30f, 50f })
             Console.WriteLine($"  {kph} km/h service brake: level {Mean(results["level" + kph], r => r.Distance):F2} m, " +
                 $"uphill {Mean(results["up" + kph], r => r.Distance):F2} m, downhill {Mean(results["down" + kph], r => r.Distance):F2} m");

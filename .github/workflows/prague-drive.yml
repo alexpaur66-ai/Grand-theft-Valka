@@ -39,7 +39,7 @@ jobs:
           python3 -I -m unittest discover -s unity/Tools/PlayerReport
       - name: Exercise the standalone C# checks without a Unity license
         run: |
-          for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess Wayfinding DrivePin PinTurns DistrictMap; do
+          for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess Wayfinding DrivePin PinTurns DistrictMap Shower; do
             echo "::group::$suite"
             log="$RUNNER_TEMP/Prague-$suite.log"
             if ! dotnet run --configuration Release --project "unity/Checks/$suite" >"$log" 2>&1; then
@@ -52,6 +52,11 @@ jobs:
             fi
             cat "$log"
             echo "::endgroup::"
+          done
+      - name: Check the climb, return, side streets and braking in a shower
+        run: |
+          for wetSuite in Route SideStreets BrakeDistance; do
+            dotnet run --no-build --configuration Release --project "unity/Checks/$wetSuite" -- --wet
           done
 
   verify:

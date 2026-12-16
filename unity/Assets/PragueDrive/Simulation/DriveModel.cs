@@ -36,6 +36,15 @@ namespace PragueDrive
         public float Slip { get; private set; }   // Normalized tyre scrub for sound and effects.
         public float Impact { get; private set; } // Normalized contact impulse, with decay.
 
+        // Independent of lighting. The caller fades this value with a shower.
+        // Like the ground sampler, it survives parking and route recovery.
+        float wetness;
+        public float Wetness
+        {
+            get => wetness;
+            set => wetness = Clamp(value, 0, 1);
+        }
+
         const float Degrees = 180f / PI;
         const int TickRate = 240;
         const float Dt = 1f / TickRate;
@@ -133,7 +142,15 @@ namespace PragueDrive
             float effort = (Braking ? 0f : pull * Throttle * torqueFactor) - slope;
             // A light pedal requests the same deceleration on each surface.
             // Limit hard stops by tyre grip. The lever locks only the rear axle.
-            float friction = drag + Max(hand * 4.15f * roadGrip, Min(brake, roadGrip) * 9.6f);
+            float availableGrip = roadGrip;
+            if (wetness > 0)
+            {
+                // Ease in the loss above walking pace as the tyres have less
+                // time to clear water. Wet stone loses more grip than asphalt.
+                float loss = .12f + .05f * SurfaceWeight(DriveSurfaceKind.Cobble);
+                availableGrip -= loss * wetness * Clamp((speed - 2f) / 5f, 0, 1);
+            }
+            float friction = drag + Max(hand * 4.15f * availableGrip, Min(brake, availableGrip) * 9.6f);
             Speed = Resist(Speed + effort * Dt, friction * Dt);
 
             // A bicycle model with a separate grip budget at each axle. Compute
@@ -145,7 +162,7 @@ namespace PragueDrive
             float frontSlip = Speed * ss - (sideSpeed + yawRate * Axle) * sc;
             float rearSlip = yawRate * Axle - sideSpeed;
             float reference = Max(3.5f, speed);
-            float grip = roadGrip * (1f - .15f * brake);
+            float grip = availableGrip * (1f - .15f * brake);
             float front = Clamp(90f * frontSlip / reference, -5.65f * grip, 5.65f * grip);
             float rearLimit = 6.1f * grip * (1f - .65f * hand);
             float rear = Clamp((94f - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
