@@ -13,6 +13,23 @@ namespace PragueDrive
         readonly DriveObstacle[] moving, residents;
         static int Cell(float x) => (int)Floor(x / CellSize);
 
+        readonly (DriveObstacle area, float height)[] steps = System.Array.Empty<(DriveObstacle, float)>();
+
+        DriveSurface Support(Vector2 point, DriveSurface ground)
+        {
+            // At distant coordinates, allow a millimetre at each shared seam.
+            // If two treads cover the centre, stand on the higher one.
+            foreach (var (b, height) in steps)
+            {
+                if (height <= ground.Height) continue;
+                float dx = point.X - b.X, dz = point.Y - b.Z;
+                if (Abs(dx*b.C - dz*b.S) <= b.HalfWidth + .001f &&
+                    Abs(dx*b.S + dz*b.C) <= b.HalfLength + .001f)
+                    ground = new DriveSurface(height, DriveSurfaceKind.Sidewalk);
+            }
+            return ground;
+        }
+
         void Index(DriveObstacle[] obstacles)
         {
             // Even the longest sweep (a door check) fits in this margin, so

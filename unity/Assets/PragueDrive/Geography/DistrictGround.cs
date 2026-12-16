@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using static System.MathF;
@@ -21,6 +22,32 @@ namespace PragueDrive
 
         static long Key(int x, int z) => ((long)x << 32) | unchecked((uint)z * 0x9e3779b9u);
         static int Cell(float p) => (int)Floor(p / CellSize);
+
+        // Camera clearances and walking surfaces use the same XZ boxes as
+        // PG01, with a final column identifying the vertical measurement.
+        internal static (DriveObstacle, float)[] ReadRegions(string text, string field)
+        {
+            using var input = new StringReader(text);
+            if (input.ReadLine()?.TrimStart('\ufeff') != "x,z,halfWidth,halfLength,yaw," + field)
+                throw new InvalidDataException($"Expected {field} regions.");
+            var result = new List<(DriveObstacle, float)>();
+            string line;
+            var v = new float[6];
+            while ((line = input.ReadLine()) != null)
+            {
+                var fields = line.Split(',');
+                if (fields.Length != v.Length) throw new InvalidDataException("Expected six region fields.");
+                for (int i = 0; i < fields.Length; ++i)
+                    if (!float.TryParse(fields[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]) ||
+                        !(Abs(v[i]) <= 10000))
+                        throw new InvalidDataException("Invalid region coordinate.");
+                if (v[2] <= 0 || v[3] <= 0)
+                    throw new InvalidDataException("Invalid region.");
+                result.Add((new DriveObstacle(v[0], v[1], v[2], v[3], v[4]), v[5]));
+            }
+            if (result.Count == 0) throw new InvalidDataException($"Empty {field} regions.");
+            return result.ToArray();
+        }
 
         public DistrictGround(byte[] data)
         {

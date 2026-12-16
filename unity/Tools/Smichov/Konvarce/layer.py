@@ -1248,7 +1248,9 @@ def camera_tops(pack, boxes):
 
 def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None):
     write_pack(pack, meshes)
-    np.savetxt(pack.with_name('CameraTops.csv'), list(camera_tops(pack, boxes)),
+    from SouthGardens.build import contacts
+    _, south_tops = contacts()
+    np.savetxt(pack.with_name('CameraTops.csv'), [*camera_tops(pack, boxes), *south_tops],
                delimiter=',', fmt='%.5f', header='x,z,halfWidth,halfLength,yaw,top', comments='')
     rows = {'note': 'Read by street.py for the shared Ground.bytes. Same convention as '
                     'garden-collisions.json: x, z, half width, half length, yaw degrees, all in '

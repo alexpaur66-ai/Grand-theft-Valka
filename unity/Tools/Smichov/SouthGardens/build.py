@@ -54,6 +54,7 @@ PROPOSED = HERE / 'proposed-collisions.json'
 PASSABLE = HERE / 'passable.json'
 REPORT = HERE / 'report.json'
 CAMERA_TOPS = HERE / 'camera-tops.csv'
+WALK_STEPS = RES / 'WalkSteps.csv'
 BUDGET = 30000
 
 # Paints and finishes. All are estimates; no photograph was used.
@@ -80,6 +81,7 @@ class Piece:
         self.mesh = Mesh()
         self.rows = {'stone': [], 'garden': []}
         self.soft = []        # (kind, polygon)
+        self.steps = []           # foot supports in order up the flight
         self.openings = []    # dict(label, width_m, xz)
         self.targets = []     # (label, xz) points that must stay reachable on foot
 
@@ -233,7 +235,10 @@ def front_fence(site, s0, s1, setback, gate_at):
         bars(a0, a1, top, .82)
     # Gate: concrete sill, letterbox and bell on the downhill pier, leaf open inwards.
     g = ground(site, f.corners(g1+pier, g2-pier, -.04, .32))
-    m.block(f, g1+pier, g2-pier, -.04, .32, g-.06, float(g.max())+.025, CONCRETE)
+    # Fit a plane to the four samples so the low sill follows the slope.
+    twist = (g[0]-g[1]+g[2]-g[3]) / 4
+    top = g + .025 + twist*np.array([-1, 1, -1, 1])
+    m.block(f, g1+pier, g2-pier, -.04, .32, g-.06, top, CONCRETE)
     piece.passable('sill', f, g1+pier, g2-pier, -.04, .32)
     gp = float(ground(site, [f.xz(g2, -.04)])[0])
     letterbox(piece, f, g2, -.04, gp+1.0, LETTERBOX[2])
@@ -241,7 +246,7 @@ def front_fence(site, s0, s1, setback, gate_at):
     m.block(f, g2-.05, g2+.05, -.06, -.04, gp+1.42, gp+1.58, 'c8c4bb')
     m.block(f, g2-.02, g2+.02, -.075, -.06, gp+1.5, gp+1.54, '2d2d2d')
     hinge = Frame(f.xz(g2-pier-.03, .3), -f.a, f.w).rotated((0, 0), 72)
-    gl = float(ground(site, [hinge.xz(.5, 0)])[0])
+    gl = float(ground(site, [hinge.xz(0, 0)])[0])
     for k in range(9):
         u = .04 + (1.0-.08)*k/8
         m.block(hinge, u-.01, u+.01, -.015, .015, gl+.06, gl+1.12, STEEL, shade=.95)
@@ -272,9 +277,12 @@ def front_fence(site, s0, s1, setback, gate_at):
         m.block(f, u1-.022, u1, v0+.07, v1-.07, y, y+.065, shade, shade=.92)
     m.block(f, u0-.04, u1+.04, v0-.06, v1+.04, [base+1.3, base+1.3, base+1.2, base+1.2],
             [base+1.335, base+1.335, base+1.235, base+1.235], tint(wood, .85))
+    # Level pad under both bins, sunk into the falling bank.
+    m.block(f, u0+.075, u1-.075, .05, .81, lows(site, f, u0+.075, u1-.075, .05, .81),
+            base+.02, CONCRETE)
     for k, colour in enumerate(BINS):
         b0 = u0 + .1 + k*.66
-        m.block(f, b0, b0+.58, .14, .78, base-.02, base+1.0, colour, shade=.85)
+        m.block(f, b0, b0+.58, .14, .78, base+.015, base+1.0, colour, shade=.85)
         m.block(f, b0-.02, b0+.6, .12, .8, base+1.0, base+1.05, tint(colour, .8))
     piece.hard('garden', f, u0-.04, u1+.04, v0-.06, v1+.04)
     # Return along the side boundary at the far end.
@@ -315,24 +323,25 @@ def bank_stair(site, station, turn, run, cheek=.4, mail_side=-1, back=0.):
     m = piece.mesh
     rng = random.Random(5902)
     width = .5
-    y0 = float(ground(site, [f.xz(0, .15)])[0])
-    y1 = float(ground(site, [f.xz(0, run)])[0])
+    # Carry the last two risers through the landing to follow the bank.
+    end = run + .9
+    y0 = float(ground(site, [f.xz(0, 0)])[0]) + .03
+    y1 = float(ground(site, [f.xz(u, end) for u in (-width, width)]).max()) + .01
     steps = max(3, round((y1-y0)/.165))
-    rise, going = (y1+.04-y0)/steps, run/steps
+    rise = (y1-y0)/steps
+    edges = np.r_[np.linspace(0, run, steps-1), run+.45, end]
 
-    def tread_top(v):
-        return y0 + rise*min(steps, max(1, math.floor(v/going)+1))
-    for k in range(steps):
-        v0, v1 = k*going, (k+1)*going + (.03 if k < steps-1 else 0)
-        g = ground(site, f.corners(-width, width, v0, v1))
+    climb = Frame(f.o, f.w, -f.a)
+    for k, (v0, v1) in enumerate(zip(edges, edges[1:])):
+        corners = f.corners(-width, width, v0, v1)
+        g = ground(site, corners)
         top = y0 + rise*(k+1)
-        m.block(f, -width, width, v0, v1, min(float(g.min()), top-.2)-.1, top, CONCRETE, shade=.7,
-                top=tint(CONCRETE, 1.1))
-        m.block(f, -width, width, v0-.012, v0+.03, top-.03, top+.004, 'a19c93', shade=.9)
+        # Flush nosing. Foot supports meet exactly at the risers.
+        m.block(f, -width, width, v0, v1, g-.1, top, CONCRETE, shade=.7, top=tint(CONCRETE, 1.1))
+        m.block(f, -width, width, v0-.005, v0, top-.03, top, 'a19c93', shade=.9)
+        piece.steps.append([*climb.row(v0, v1, -width, width), float(top)])
     piece.passable('stair', f, -width, width, -.02, run)
-    land = ground(site, f.corners(-width, width, run, run+.9))
-    m.block(f, -width, width, run, run+.9, land-.1, max(float(land.max()), y1+.04)+.01, CONCRETE)
-    piece.passable('landing', f, -width, width, run, run+.9)
+    piece.passable('landing', f, -width, width, run, end)
     # Gabion cheeks in 1 m baskets, stepped in 0.25 m courses above the bank.
     count = math.ceil(run/1.0)
     cheek_tops = {}
@@ -355,7 +364,7 @@ def bank_stair(site, station, turn, run, cheek=.4, mail_side=-1, back=0.):
     tops = []
     for v in posts:
         k = min(count-1, int(v // (run/count)))
-        top = tread_top(v) + .92
+        top = y0 + rise*(.5 + v*(steps-2)/run) + .92
         m.block(f, hu-.025, hu+.025, v-.025, v+.025, cheek_tops[hand, k]-.05, top, GALVANISED)
         tops.append(top)
     # Sloping rail: heights linear in v keep the top face planar.
@@ -391,7 +400,7 @@ def summerhouse(site, station, offset, width=2.4, depth=2.0):
     rng = random.Random(5903)
     u0, u1 = -width/2, width/2
     g = ground(site, f.corners(u0, u1, 0, depth))
-    floor = float(g.max()) + .12
+    floor = float(g.max()) + .07
     # Stone plinth in two visible courses where the bank falls away.
     m.block(f, u0, u1, 0, depth, g-.1, floor, tint(PLINTH_STONE[0], 1), shade=.75)
     course = float(g.min()) + (floor-float(g.min()))/2
@@ -399,36 +408,25 @@ def summerhouse(site, station, offset, width=2.4, depth=2.0):
     eave, ridge = floor + 2.05, floor + 2.8
     boards = TIMBER[2]
     m.block(f, u0+.04, u1-.04, .04, depth-.04, floor-.02, eave, boards, shade=.85)
-    # Corner boards, door, window and trim on the street side (-v).
+    # Face the door uphill. The sill meets the high corner of the bank.
+    door = Frame(f.xz(-.52, depth), f.a, -f.w)
+    m.block(door, -.4, .4, .015, .04, floor+.02, floor+1.95, tint(TIMBER[1], .9))
+    m.block(door, -.35, .35, .005, .015, floor+.08, floor+1.88, '5a7064')
+    m.block(door, .22, .26, -.008, .005, floor+.95, floor+1.0, 'b9b39e')
+    piece.sill = [door.xz(u, 0) for u in (-.4, 0, .4)]
     for cu in (u0+.04, u1-.12):
         m.block(f, cu, cu+.08, .02, .04, floor, eave, tint(boards, .75))
-    for k in range(7):
-        bu = u0 + .25 + k*.3
-        if -.45 < bu < .45:
-            continue
+    for bu in (-.99, -.14, .14, .99):
         m.block(f, bu-.012, bu+.012, .026, .04, floor+.05, eave-.05, tint(boards, .82))
-    m.block(f, -.4, .4, .015, .04, floor+.02, floor+1.95, tint(TIMBER[1], .9))
-    m.block(f, -.35, .35, .005, .015, floor+.08, floor+1.88, '5a7064')
-    m.block(f, .22, .26, -.008, .005, floor+.95, floor+1.0, 'b9b39e')
-    for wu in (-.92, .68):
-        m.block(f, wu, wu+.24, .02, .04, floor+1.0, floor+1.62, 'f0ede4')
-        m.block(f, wu+.03, wu+.21, .012, .02, floor+1.04, floor+1.58, '8fa3ad')
+    for wu in (-.9, .25):
+        m.block(f, wu, wu+.65, .02, .04, floor+.78, floor+1.67, 'f0ede4')
+        for side in (.04, .34):
+            m.block(f, wu+side, wu+side+.27, .01, .02, floor+.83, floor+1.62, '8fa3ad')
+        m.block(f, wu-.04, wu+.69, -.055, .04, floor+.74, floor+.78, tint(TIMBER[1], .85))
     m.gable(f, u0-.28, u1+.28, -.32, depth+.32, eave, ridge, tint(TILE, rng.uniform(.92, 1.02)), SOFFIT)
     piece.hard('stone', f, u0, u1, 0, depth)
     piece.passable('roof overhang', f, u0-.28, u1+.28, -.32, depth+.32)
-    # Steps up to the door where the plinth stands proud of the bank.
-    gd = float(ground(site, [f.xz(0, -.05)])[0])
-    rise = floor - gd
-    n = max(0, math.ceil((rise-.05)/.18))
-    for k in range(n):
-        v0 = -(n-k)*.3
-        top = floor - (n-k)*rise/(n+1) + rise/(n+1)*0
-        top = gd + rise*(k+1)/(n+1)
-        gs = ground(site, f.corners(-.45, .45, v0, v0+.3))
-        m.block(f, -.45, .45, v0, v0+.32, gs-.08, top, PLINTH_STONE[2], shade=.78)
-    if n:
-        piece.passable('steps', f, -.45, .45, -n*.3, 0)
-    piece.targets.append(('summerhouse door', tuple(f.xz(0, -n*.3-.6))))
+    piece.targets.append(('summerhouse door', tuple(door.xz(0, -.60))))
     piece.frame, piece.floor = f, floor
     return piece
 
@@ -437,7 +435,7 @@ def summerhouse(site, station, offset, width=2.4, depth=2.0):
 # West: picket fence with an arched gate on the bank top (W3)
 
 
-def picket_fence(site, s0, s1, offset, gate_at, open_degrees=58):
+def picket_fence(site, s0, s1, offset, gate_at, open_degrees=-78):
     a, b = site.point(s0, offset), site.point(s1, offset)
     _, _, n = site.frame((s0+s1)/2)
     along = b - a
@@ -500,9 +498,9 @@ def picket_fence(site, s0, s1, offset, gate_at, open_degrees=58):
         m.block(f, lo_u-.02, hi_u+.02, -.015, .075, [y_lo[0]-.05, y_lo[1]-.05, y_lo[1]-.05, y_lo[0]-.05],
                 [y_lo[0]+.03, y_lo[1]+.03, y_lo[1]+.03, y_lo[0]+.03], tint(paint, .93))
         del d, mid, seg
-    # Leaf ajar into the garden, hinged on the far gate post.
-    hinge = Frame(f.xz(gp1-.05, .06), -f.a, f.w).rotated((0, 0), open_degrees)
-    gl = gy(gp1)
+    # Open downhill to keep the leaf clear of the rising bank.
+    hinge = Frame(f.xz(gp1-.05, -.015), -f.a, f.w).rotated((0, 0), open_degrees)
+    gl = gy(gp1, -.015)
     for k in range(8):
         u = .05 + (1.04-.1)*k/7
         m.block(hinge, u-.034, u+.034, -.01, .01, gl+.05, gl+1.0, PICKET[1], shade=.9)
@@ -510,7 +508,7 @@ def picket_fence(site, s0, s1, offset, gate_at, open_degrees=58):
     for y in (gl+.2, gl+.82):
         m.block(hinge, 0, 1.04, .01, .04, y, y+.07, tint(paint, .9), shade=.95)
     piece.hard('garden', hinge, 0, 1.04, -.02, .05)
-    sill = sh.Polygon([f.xz(gp0+.05, -.3), f.xz(gp1-.05, -.3), f.xz(gp1-.05, 1.3), f.xz(gp0+.05, 1.3)])
+    sill = sh.Polygon([f.xz(gp0+.05, -1.15), f.xz(gp1-.05, -1.15), f.xz(gp1-.05, .1), f.xz(gp0+.05, .1)])
     piece.soft.append(('gate swing', sill))
     piece.openings.append(dict(label='arched gate', width_m=round(clear, 2),
                                xz=[round(float(c), 3) for c in f.xz(gate_u, .03)]))
@@ -536,13 +534,13 @@ def washing_line(site, station, offset, span=3.2):
     tops = []
     for u in (-span/2, span/2):
         g = ground(site, f.corners(u-.04, u+.04, -.04, .04))
-        top = float(g.max()) + 1.78
+        top = float(g.max()) + 2.10
         m.block(f, u-.035, u+.035, -.035, .035, g-.12, top, colour)
         m.block(f, u-.03, u+.03, -.42, .42, top-.06, top, colour, shade=.9)
         piece.hard('garden', f, u-.036, u+.036, -.036, .036)
         tops.append(top)
     for v in (-.36, -.12, .12, .36):
-        y0, y1 = tops[0]-.075, tops[1]-.075
+        y0, y1 = tops[0]-.035, tops[1]-.035
         m.block(f, -span/2+.03, span/2-.03, v-.004, v+.004, [y0-.008, y1-.008, y1-.008, y0-.008],
                 [y0, y1, y1, y0], 'd9d6cc', shade=1)
     piece.passable('washing lines and crossbars overhead', f, -span/2-.05, span/2+.05, -.43, .43)
@@ -621,9 +619,9 @@ PLACEMENT = dict(
     E1=dict(link=0, offset=-1.1, along=.3, style='post'),
     E2=dict(link=1, offset=-1.3, along=.3, style='pier'),
     E3=dict(s0=72.8, s1=84.0, setback=.55, gate_at=77.2),
-    W1=dict(station=90.1, turn=-10, run=5.0, cheek=.3, mail_side=-1, back=.4),
+    W1=dict(station=90.6, turn=0, run=5.0, cheek=.3, mail_side=-1, back=.4),
     W2=dict(station=136.0, offset=13.5),
-    W3=dict(s0=113.0, s1=123.0, offset=14.5, gate_at=118.0),
+    W3=dict(s0=113.0, s1=123.0, offset=14.5, gate_at=115.5),
     W4=dict(station=96.5, offset=12.5),
     W5=dict(station=144.0, offset=14.5),
 )
@@ -643,12 +641,37 @@ def pieces(site):
     return out
 
 
+def exclude_previous(site, boxes):
+    """Clear only one exact copy of our own block from the neighbour checks."""
+    source = json.loads(PROPOSED.read_text(encoding='utf-8')) if PROPOSED.exists() else boxes
+    own = np.asarray(source['stone'] + source['garden'], dtype='<f4')
+    rows, shapes = site.walls
+    for start in np.flatnonzero((rows == own[0]).all(axis=1)):
+        stop = start + len(own)
+        if rows[start:stop].tobytes() == own.tobytes():
+            keep = np.r_[:start, stop:len(rows)]
+            site.walls = rows[keep], shapes[keep]
+            site.__dict__.pop('installed', None)
+            break
+
+
 def build(site=None):
     site = site or Site()
     parts = pieces(site)
     meshes = [p.mesh.export(p.key) for p in parts]
     boxes = {'stone': [r for p in parts for r in p.rows['stone']],
              'garden': [r for p in parts for r in p.rows['garden']]}
+    exclude_previous(site, boxes)
+    # A swung gate leaf narrows the walk even if the gate posts are far apart.
+    for p in parts:
+        for opening in p.openings:
+            rows = p.rows['stone'] + p.rows['garden']
+            left = (np.array(rows)[:, :2] - opening['xz']) @ p.frame.a < 0
+            shapes = rectangles(rows)
+            gap = sh.union_all(shapes[left]).distance(sh.union_all(shapes[~left]))
+            opening['clear_m'] = round(float(gap), 3)
+            if gap < C.PASSAGE:
+                raise ValueError(f'{p.key} leaves only {gap:.3f} m between obstacles')
     return site, parts, boxes, meshes
 
 
@@ -861,6 +884,24 @@ def camera_tops(meshes, boxes_by_piece):
             yield [*row, math.ceil(tri[near, :, 1].max()*1000)/1000]
 
 
+def contacts():
+    """Street and camera rows in the same order, even during a clean rebuild."""
+    if PROPOSED.exists() and CAMERA_TOPS.exists():
+        boxes = json.loads(PROPOSED.read_text(encoding='utf-8'))
+        tops = np.loadtxt(CAMERA_TOPS, skiprows=1, delimiter=',', ndmin=2)
+    else:
+        # Derive the missing sidecars in memory from installed terrain.
+        _, parts, boxes, meshes = build()
+        tops = list(camera_tops(meshes, [p.rows['stone'] + p.rows['garden'] for p in parts]))
+    rows = boxes['stone'] + boxes['garden']
+    by_row = {tuple(r[:5]): r for r in tops}
+    if (not boxes['stone'] or not boxes['garden'] or len(by_row) != len(tops)
+            or set(by_row) != {tuple(r) for r in rows} or len(rows) != len(tops)
+            or not np.isfinite(tops).all()):
+        raise ValueError('Rebuild SouthGardens collision and camera rows')
+    return rows, [by_row[tuple(r)] for r in rows]
+
+
 def outputs(site, parts, boxes, meshes, folder, pack):
     write_pack(pack, meshes)
     rows = {'note': 'Proposed for street.py and the shared Ground.bytes; not baked here. Same convention '
@@ -874,6 +915,9 @@ def outputs(site, parts, boxes, meshes, folder, pack):
     tops = list(camera_tops(meshes, [p.rows['stone'] + p.rows['garden'] for p in parts]))
     np.savetxt(folder/CAMERA_TOPS.name, tops, delimiter=',', fmt='%.5f',
                header='x,z,halfWidth,halfLength,yaw,top', comments='')
+    # Sorted by climb, PG01 orientation, absolute visible top in metres.
+    np.savetxt(pack.parent/WALK_STEPS.name, [step for p in parts for step in p.steps],
+               delimiter=',', fmt='%.6f', header='x,z,halfWidth,halfLength,yaw,height', comments='')
     soft = []
     for p in parts:
         for kind, shape in p.soft:
@@ -942,10 +986,10 @@ def main():
             (folder/REPORT.name).write_text(text, encoding='utf-8')
             if gzip.decompress((folder/PACK.name).read_bytes()) != gzip.decompress(PACK.read_bytes()):
                 raise SystemExit('Rebuild ' + str(PACK))
-            for name in (PROPOSED, PASSABLE, CAMERA_TOPS, REPORT):
+            for name in (PROPOSED, PASSABLE, CAMERA_TOPS, WALK_STEPS, REPORT):
                 if (folder/name.name).read_bytes() != name.read_bytes():
                     raise SystemExit('Rebuild ' + str(name))
-        print('Matches', PACK.name, PROPOSED.name, PASSABLE.name, CAMERA_TOPS.name, 'and', REPORT.name)
+        print('Matches', PACK.name, PROPOSED.name, PASSABLE.name, CAMERA_TOPS.name, WALK_STEPS.name, 'and', REPORT.name)
     else:
         outputs(site, parts, boxes, meshes, HERE, PACK)
         REPORT.write_text(text, encoding='utf-8')

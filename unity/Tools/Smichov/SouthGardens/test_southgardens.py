@@ -43,7 +43,7 @@ class Reproducible(unittest.TestCase):
             build.outputs(s['site'], s['parts'], s['boxes'], s['meshes'], folder, folder/build.PACK.name)
             self.assertEqual(gzip.decompress((folder/build.PACK.name).read_bytes()),
                              gzip.decompress(build.PACK.read_bytes()), 'Rebuild SouthGardens.bytes')
-            for path in (build.PROPOSED, build.PASSABLE, build.CAMERA_TOPS):
+            for path in (build.PROPOSED, build.PASSABLE, build.CAMERA_TOPS, build.WALK_STEPS):
                 self.assertEqual((folder/path.name).read_bytes(), path.read_bytes(), f'Rebuild {path.name}')
 
     def test_evidence_csv_is_current(self):
@@ -148,6 +148,38 @@ class Collisions(unittest.TestCase):
 
 
 class Passability(unittest.TestCase):
+    def test_walk_supports_match_treads_and_meet_ground(self):
+        site = STATE['site']
+        rows = np.loadtxt(build.WALK_STEPS, delimiter=',', skiprows=1)
+        tops = rows[:, 5]
+        self.assertGreater(tops.size, 2)
+        self.assertTrue(np.all((np.diff(tops) > 0) & (np.diff(tops) <= .18)))
+        mesh = next(m for m in read_pack(build.PACK) if m['name'].endswith('W1'))
+        v = mesh['positions'].astype(float)
+        # Rectangle corners start on the approach side and finish uphill.
+        quads = sh.get_coordinates(rectangles(rows[:, :5])).reshape(-1, 5, 2)[:, :4]
+        np.testing.assert_allclose(quads[:-1, [3, 2]], quads[1:, :2], atol=.0002, rtol=0)
+        for corners, y in zip(quads, tops):
+            self.assertGreater(float((y - site.ground(corners)).min()), 0)
+            for x, z in corners:
+                self.assertLess(float(np.linalg.norm(v - [x, y, z], axis=1).min()), .00025)
+        self.assertLess(float((tops[0]-site.ground(quads[0, :2])).max()), .225)
+        self.assertLess(float((tops[-1]-site.ground(quads[-1, 2:])).max()), .225)
+
+    def test_threshold_and_overhead_clearance(self):
+        site = STATE['site']
+        parts = {p.key: p for p in STATE['parts']}
+        house = parts['W2']
+        gap = house.floor-site.ground(house.sill)
+        self.assertGreater(float(gap.min()), 0)
+        self.assertLess(float(gap.max()), .18)
+        # Outside the T-posts, washing lines and projecting bars clear a walker.
+        mesh = next(m for m in read_pack(build.PACK) if m['name'].endswith('W4'))
+        v = mesh['positions'].astype(float)
+        f = parts['W4'].frame
+        overhead = v[np.abs((v[:, [0, 2]]-f.o) @ f.w) > .05]
+        self.assertGreater(float((overhead[:, 1]-site.ground(overhead[:, [0, 2]])).min()), 1.90)
+
     def test_walking_targets_and_no_pockets(self):
         _, passable = committed()
         walking = passable['walking']
@@ -160,7 +192,8 @@ class Passability(unittest.TestCase):
     def test_gates_and_openings_are_wide_enough(self):
         _, passable = committed()
         for gate in passable['gates']:
-            self.assertGreaterEqual(gate['width_m'], C.PASSAGE, gate)
+            self.assertGreaterEqual(gate['width_m'], gate['clear_m'], gate)
+            self.assertGreaterEqual(gate['clear_m'], C.PASSAGE, gate)
         for opening in passable['openings']:
             self.assertGreaterEqual(opening['length_m'], C.PASSAGE, opening)
             if opening['clear_m'] is not None:

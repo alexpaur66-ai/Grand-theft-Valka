@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using static System.MathF;
 
 namespace PragueDrive
@@ -25,11 +23,11 @@ namespace PragueDrive
 
         public SightLine(DriveObstacle[] obstacles, DriveObstacle[] moving = null, string overhangs = null, string lowWalls = null)
         {
-            roofs = overhangs == null ? Array.Empty<(DriveObstacle, float)>() : ReadRegions(overhangs, "ceiling");
+            roofs = overhangs == null ? Array.Empty<(DriveObstacle, float)>() : DistrictGround.ReadRegions(overhangs, "ceiling");
             if (lowWalls != null)
             {
                 tops = new Dictionary<(float, float, float, float, float, float), float>();
-                foreach (var (box, top) in ReadRegions(lowWalls, "top"))
+                foreach (var (box, top) in DistrictGround.ReadRegions(lowWalls, "top"))
                     tops.Add(Key(box), top);
             }
             this.moving = moving ?? Array.Empty<DriveObstacle>();
@@ -45,30 +43,6 @@ namespace PragueDrive
                     bins.Add(b);
                 }
             }
-        }
-
-        static (DriveObstacle, float)[] ReadRegions(string text, string field)
-        {
-            using var input = new StringReader(text);
-            if (input.ReadLine()?.TrimStart('\ufeff') != "x,z,halfWidth,halfLength,yaw," + field)
-                throw new InvalidDataException("Expected camera regions.");
-            var result = new List<(DriveObstacle, float)>();
-            string line;
-            var v = new float[6];
-            while ((line = input.ReadLine()) != null)
-            {
-                var fields = line.Split(',');
-                if (fields.Length != v.Length) throw new InvalidDataException("Expected six camera region fields.");
-                for (int i = 0; i < fields.Length; ++i)
-                    if (!float.TryParse(fields[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]) ||
-                        !(Abs(v[i]) <= 10000))
-                        throw new InvalidDataException("Invalid camera region coordinate.");
-                if (v[2] <= 0 || v[3] <= 0)
-                    throw new InvalidDataException("Invalid camera region.");
-                result.Add((new DriveObstacle(v[0], v[1], v[2], v[3], v[4]), v[5]));
-            }
-            if (result.Count == 0) throw new InvalidDataException("Empty camera regions.");
-            return result.ToArray();
         }
 
         // Maximum height of an upward orbit arm. Its highest point inside

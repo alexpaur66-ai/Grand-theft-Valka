@@ -243,6 +243,7 @@ namespace PragueDrive
                             art.Load("Smichov/Fixtures", transform);
                             art.Load("Smichov/Gardens", transform);
                             art.Load("Smichov/Konvarce", transform);
+                            art.Load("Smichov/SouthGardens", transform);
                             art.Load("Smichov/Terminal", transform);
                             Status = "Planting the hillside";
                             break;
@@ -266,7 +267,7 @@ namespace PragueDrive
                             break;
                         case 9:
                             crowd = new StreetCrowd(art, transform, ground);
-                            walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes);
+                            walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
                             Status = "Preparing the Vltava GT";
                             break;
                         case 10:
