@@ -2,11 +2,9 @@
 
     python3 -m unittest discover -s unity/Tools/Smichov/Domovy -p 'test_portal.py' -v
 
-The portal is not wired into domovy.py yet. These tests bake the layer with
-`Layer.main_door` replaced by `portal.portal`, which is the proposed hook,
-and leave the committed Domovy.bytes alone. The offline views use the numpy
-rasterizer in views.py, not Unity.
+Checks the production layer. The offline views use the numpy rasterizer in views.py.
 """
+import hashlib
 import math
 from pathlib import Path
 import sys
@@ -19,33 +17,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import domovy  # noqa: E402
 import portal as P  # noqa: E402
-import test_domovy as base  # noqa: E402  (module only, so its class is not collected twice)
-
-
-def hooked():
-    """Bake the layer with the portal in place of the canopy door."""
-    out = {}
-    original = domovy.Layer.main_door
-
-    def main_door(self, face, u, ground):
-        out['summary'] = P.portal(self, face, u, ground)
-
-    domovy.Layer.main_door = main_door
-    try:
-        batches, layer = domovy.generate()
-    finally:
-        domovy.Layer.main_door = original
-    return batches, layer, out['summary']
-
-
-_cache = {}
-
-
-def build():
-    if not _cache:
-        _cache['hooked'] = hooked()
-        _cache['present'] = domovy.generate()
-    return _cache['hooked'], _cache['present']
 
 
 def local(face, p):
@@ -56,7 +27,8 @@ def local(face, p):
 class Portal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        (cls.batches, cls.layer, cls.summary), (cls.present, cls.present_layer) = build()
+        cls.batches, cls.layer = domovy.generate()
+        cls.summary = cls.layer.portal_summary
         cls.face, cls.u = cls.layer.entrance()
         cls.ground, _ = cls.layer.foot(cls.face, cls.u)
         spans = cls.summary['spans']
@@ -76,18 +48,19 @@ class Portal(unittest.TestCase):
     # -- 77 · placement and the present entrance
 
     def test_present_entrance_and_threshold_are_kept(self):
-        self.assertEqual(self.layer.report['main entrance'], self.present_layer.report['main entrance'])
-        self.assertEqual(self.layer.report['threshold m²'], self.present_layer.report['threshold m²'])
-        self.assertEqual(self.layer.report['punched windows'], self.present_layer.report['punched windows'])
-        # The paving batch is byte-identical: no ground change.
-        paving = [b for b in self.batches if b['texture'].endswith('Setts')]
-        before = [b for b in self.present if b['texture'].endswith('Setts')]
-        for a, b in zip(paving, before):
-            np.testing.assert_array_equal(a['positions'], b['positions'])
+        self.assertEqual(self.layer.report['main entrance'], dict(face=10, u=7.12, ground=6.074))
+        self.assertEqual(self.layer.report['threshold m²'], [7.3, 4.62])
+        self.assertEqual(self.layer.report['punched windows'], 951)
+        # Exact little-endian float32 threshold positions before the portal change.
+        paving, = [b for b in self.batches if b['texture'].endswith('Setts')]
+        digest = hashlib.sha256(paving['positions'].astype('<f4').tobytes()).hexdigest()
+        self.assertEqual(digest, '7f64102cf96a3b97406fc4def551066bb6585ae26ed304ddc1b7be81c41ad1b4')
         # The door glass keeps its opening and axis.
         g = self.parts['glazing']
         p = g['points'][g['span'][0]:g['span'][0]+4]
-        along, _ = local(self.face, p)
+        along, depth = local(self.face, p)
+        np.testing.assert_allclose(depth, P.DOOR_D, atol=1e-6)
+        self.assertAlmostEqual(p[:, 1].min()-self.ground, -.03, places=3)
         self.assertAlmostEqual(along.min()-self.u, -P.DOOR_HALF, places=3)
         self.assertAlmostEqual(along.max()-self.u, P.DOOR_HALF, places=3)
         self.assertAlmostEqual(p[:, 1].max()-self.ground, P.DOOR_TOP, places=3)
@@ -277,35 +250,6 @@ class Portal(unittest.TestCase):
         cam, image, depth_buffer = self.views()['front']
         x, y, z = self.project(cam, self.face.at(self.u-.6, self.ground+1.8, P.DOOR_D))
         self.assertLess(abs(depth_buffer[int(y), int(x)]-z), .05)
-
-
-class HookedLayer(base.DomovyLayer):
-    """The existing layer checks, rerun with the portal hooked in."""
-
-    @classmethod
-    def setUpClass(cls):
-        (batches, layer, _), _ = build()
-        original = domovy.generate
-        domovy.generate = lambda: (batches, layer)
-        try:
-            super().setUpClass()
-        finally:
-            domovy.generate = original
-
-    # Superseded once hooked: the committed pack, the canopy extent and the
-    # canopy lettering. Portal covers the replacements.
-    def test_committed_pack_is_current_and_deterministic(self):
-        again, _, _ = hooked()
-        self.assertEqual([b['positions'].tobytes() for b in again],
-                         [b['positions'].tobytes() for b in self.batches])
-
-    @unittest.skip('canopy extent and depth, replaced by Portal tests')
-    def test_north_portal_and_path(self):
-        pass
-
-    @unittest.skip('canopy lettering, replaced by Portal.test_letters_spell_the_name_in_dark_capitals')
-    def test_raised_lettering(self):
-        pass
 
 
 if __name__ == '__main__':

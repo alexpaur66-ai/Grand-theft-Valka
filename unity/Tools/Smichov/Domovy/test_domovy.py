@@ -16,6 +16,7 @@ import shapely as sh
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import domovy  # noqa: E402
+import portal  # noqa: E402
 from geometry import RES, write_pack  # noqa: E402
 
 
@@ -153,18 +154,25 @@ class DomovyLayer(unittest.TestCase):
         p = self.portal['positions'].astype(float)
         along, depth = face.local(p[:, 0], p[:, 2])
         x, y = along-u, p[:, 1]-ground
-        self.assertLessEqual(abs(x).max(), 2.011)
+        # Portal and coping stay within the stone edges + 1 cm. The two
+        # spandrel frames follow the sash columns up to the last full row.
+        entry = (y < self.layer.portal_summary['top']+.024) | (depth > portal.FRAME_D+.001)
+        self.assertLessEqual(abs(x[entry]).max(), portal.HALF+.011)
+        self.assertAlmostEqual(x.min(), -1.51, places=3)
+        self.assertAlmostEqual(x.max(), 2.125, places=3)
+        self.assertLessEqual(depth.max(), portal.FRONT+portal.INK_D+.001)
+        self.assertLess(p[:, 1].max(), self.layer.walls[face.index][1])
         self.assertTrue(((depth <= domovy.HUG+.001) | (y > 3.2)).all())
         # The two handles meet at the central stiles; one accessible call
         # button is on the right, outside the opening.
-        hardware = np.flatnonzero((depth > .159) & (y < 2.5))
+        hardware = np.flatnonzero((depth > .158) & (y < 2.5))
         for offset in (-.135, .135, 1.16):
             selected = hardware[abs(x[hardware]-offset) < .04]
             self.assertTrue(len(selected))
             self.assertTrue(((y[selected] > .8) & (y[selected] < 1.5)).all())
 
         # Entry path follows a slight diagonal. Check the last two metres
-        # against the real ground triangles and finished canopy.
+        # against the real ground triangles and projecting metalwork.
         path, = [w for w in domovy.feature('courtyard path') if w['id'] == 377460101]
         line = sh.LineString(path['xz'])
         samples = sh.line_interpolate_point(line, -np.linspace(.2, 2., 19))
@@ -179,13 +187,14 @@ class DomovyLayer(unittest.TestCase):
         face, u = self.layer.entrance()
         t = triangles(self.portal)
         along, depth = face.local(t[:, :, 0], t[:, :, 2])
-        ink = np.all(abs(depth-1.344) < .0001, axis=1)
+        ink = np.all(abs(depth-(portal.FRONT+portal.INK_D)) < .0001, axis=1)
         self.assertTrue(ink.any())
         # Twelve capitals, the caron and the acute each form separate islands.
         glyphs = sh.union_all(sh.polygons(np.round(
             np.stack([along[ink]-u, t[ink, :, 1]], axis=2), 5)))
         self.assertEqual(len(sh.get_parts(glyphs)), 14)
-        self.assertGreater(glyphs.bounds[2]-glyphs.bounds[0], 3.7)
+        # Fit the 2.72 m lettering band between the two 14 cm stone margins.
+        np.testing.assert_allclose([glyphs.bounds[0], glyphs.bounds[2]], [-1.36, 1.36], atol=.001)
         normals = np.cross(t[ink, 1]-t[ink, 0], t[ink, 2]-t[ink, 0])
         self.assertTrue((normals[:, [0, 2]] @ face.n > 0).all())
 
@@ -224,8 +233,7 @@ class DomovyLayer(unittest.TestCase):
             inside = sh.contains_xy(self.body, p[:, 0], p[:, 2])
             lift = p[:, 1] - ground.height(p[:, 0], p[:, 2])[0]
             low = p[:, 1] < 25.9
-            # Below the main roof: on the wall, at most HUG in front of it, or a
-            # canopy with headroom. Never inside the building.
+            # Below the main roof, any projection beyond HUG must clear head height.
             self.assertTrue((~inside | (edge < .002))[low].all(), batch['name'])
             self.assertTrue(((edge <= domovy.HUG + 1e-3) | (lift >= domovy.HEADROOM))[low].all())
             self.assertLessEqual(edge[low].max(), 1.35 + 1e-3)
@@ -339,7 +347,7 @@ class DomovyLayer(unittest.TestCase):
             kind = 'panel' if batch['texture'].endswith('Lime') else 'sash'
             for i in np.flatnonzero(on):
                 out.append((u[i].min(), u[i].max(), p[i, :, 1].min(), p[i, :, 1].max(), kind))
-        # The mapped main door is the only glazed quad deeper than PANE.
+        # Only the original sash depth counts. Portal glass uses separate planes.
         return sorted(out, key=lambda o: (round(o[3], 1), o[0]))
 
     def rows(self, face):
@@ -410,13 +418,21 @@ class DomovyLayer(unittest.TestCase):
         r, g, b = domovy.rgb(domovy.PANEL)
         self.assertGreater(b-r, 40)
         self.assertLess(max(r, g, b), 140)
-        for name in ('PLASTER', 'REVEAL', 'SILL', 'STRING', 'SURROUND', 'CANOPY'):
+        for name in ('PLASTER', 'REVEAL', 'SILL', 'STRING', 'SURROUND'):
             r, g, b = domovy.rgb(getattr(domovy, name))
             self.assertLessEqual(r-b, 0, name)
         for batch in self.batches:
             if batch['texture'] != 'Smichov/FacadeLime':
                 continue
             c = batch['colors'][:, :3].astype(int)
+            # Portal limestone is separate from the cool render. Verify its
+            # exact palette before checking all remaining vertices as usual.
+            if batch['name'] == self.layer.lime(self.layer.entrance()[0]).name:
+                start, end = self.layer.portal_summary['spans']['lime']
+                stone = {domovy.rgb(portal.JOINT), domovy.rgb(portal.STONE)}
+                stone.update(domovy.rgb(domovy.tint(portal.STONE, scale)) for scale in (.78, .86, 1.04))
+                self.assertEqual(set(map(tuple, c[start:end])), stone)
+                c = np.concatenate((c[:start], c[end:]))
             light = c.min(1) > 150
             self.assertTrue((c[light, 0]-c[light, 2] <= 2).all(), batch['name'])
         # Below the main roof every window shows one of the six-pane white sashes.

@@ -30,6 +30,7 @@ import shapely as sh
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
 from geometry import DATA, RES, write_pack  # noqa: E402
 from buildings import Batch, Building, City, DOMOVY, DOMOVY_RENDER, rgb, tile_uv, tint  # noqa: E402
 
@@ -75,7 +76,6 @@ REVEAL = 'b8bdbc'
 SILL = 'c1c5c3'
 STRING = 'cfd3d1'
 SURROUND = 'a7acab'      # cool artificial stone
-CANOPY = 'b3b7b5'
 STEEL = '8a8f8d'
 PANEL = '2e4b70'         # dark blue opaque panel; P1's small tiles are not modelled
 
@@ -384,31 +384,6 @@ CAPITALS = {
 CAPITALS['É'] = CAPITALS['E'] + [[(2.2, 12), (4.7, 13.6)]]
 
 
-def canopy_letters(mesh, face, u, ground):
-    """Raised ivory faces with bronze returns. No added font or texture."""
-    name = feature('complex')[0]['tags']['name'].upper()
-    step, unit = .296, .026
-    for i, letter in enumerate(name):
-        if letter == ' ':
-            continue
-        paths = sh.MultiLineString(CAPITALS[letter])
-        ink = paths.buffer(.64, join_style='mitre', cap_style='flat', mitre_limit=1.6)
-        center = u + (i-(len(name)-1)/2)*step
-        left = center - unit*(ink.bounds[0]+ink.bounds[2])/2
-
-        def point(pair, depth):
-            return face.at(left + pair[0]*unit, ground+3.275 + pair[1]*unit, depth)
-
-        for piece in sh.get_parts(sh.orient_polygons(ink)):
-            for tri in sh.get_parts(sh.constrained_delaunay_triangles(piece)):
-                mesh.polygon([point(p, 1.344) for p in list(tri.exterior.coords)[:3]],
-                             'fff5d5', facing=(face.n[0], 0, face.n[1]))
-            for ring in [piece.exterior, *piece.interiors]:
-                for a, b in zip(ring.coords, list(ring.coords)[1:]):
-                    mesh.polygon([point(a, 1.32), point(a, 1.344),
-                                  point(b, 1.344), point(b, 1.32)], 'b5935f')
-
-
 class Layer:
     def __init__(self):
         self.houses = read_pack(RES / 'Houses.bytes')
@@ -553,73 +528,9 @@ class Layer:
         self.report.setdefault('side elevations', []).append(face.index)
 
     def main_door(self, face, u, ground):
-        """A closed twin entrance with a glazed transom and stone jambs."""
-        mesh = self.lime(face)
-        metal = self.metal
-        steel, brass = '243e3f', 'e9bf76'
-
-        def fitting(a, b, low, high, back, front, color, *, closed=False, **tones):
-            box(metal, face, u+a, u+b, ground+low, ground+high, back, front, color, **tones)
-            if closed:
-                metal.polygon([face.at(u+x, ground+y, back)
-                               for x, y in ((a, low), (b, low), (b, high), (a, high))],
-                              tint(color, .75), facing=(-face.n[0], 0, -face.n[1]))
-
-        # The clear centre of the existing glazed door, excluding its painted
-        # pull, rails and notice. Real mullions divide this into the two leaves.
-        (l, low), (_, high), (r, _), _ = tile_uv('door', DOOR_TILE)
-        l, r = l+.09*(r-l), r-.14*(r-l)
-        low, high = low+.11*(high-low), high-.17*(high-low)
-        rect(self.glazing, face, u-.98, u+.98, ground-.03, ground+2.86, .115, 'ffffff',
-             [(l, low), (l, high), (r, high), (r, low)])
-
-        for a, b in ((-1.34, -.98), (.98, 1.34)):
-            box(mesh, face, u+a, u+b, ground-.05, ground+3.28, 0., .131, SURROUND, cap=False)
-            x = math.copysign(1.295, a)
-            fitting(x-.012, x+.012, .02, 3.27, .131, .14, 'd5c9b0')
-        box(mesh, face, u-.98, u+.98, ground+2.86, ground+3.28, 0., .131, SURROUND, cap=False)
-        for a, b in ((-.98, -.90), (-.044, .044), (.90, .98)):
-            fitting(a, b, -.025, 2.86, .115, .142, steel)
-        fitting(-.013, .013, .01, 2.23, .142, .15, '142226')
-        for side in (-1, 1):
-            x = side*.472
-            for y0, y1 in ((-.025, .19), (2.23, 2.32), (2.79, 2.86)):
-                fitting(x-.428, x+.428, y0, y1, .115, .142, steel)
-            fitting(x-.428, x+.428, 2.24, 2.255, .142, .151, brass)
-            fitting(x-.018, x+.018, 2.32, 2.79, .115, .137, steel)
-            fitting(x-.397, x+.397, .036, .153, .142, .15, '9d855e')
-            # Paired pulls on the meeting edges, bolted through the glass.
-            x = side*.135
-            for y in (.91, 1.38):
-                fitting(x-.023, x+.023, y-.021, y+.021, .115, .14, '9e7546')
-            fitting(x-.017, x+.017, .85, 1.44, .14, .156, brass, closed=True)
-            fitting(x-.012, x-.005, .86, 1.43, .156, HUG, 'fff3c4')
-
-        # Right jamb call station, speaker slots and brass call button.
-        fitting(1.065, 1.255, .97, 1.38, .131, .144, steel)
-        for y in (1.28, 1.303, 1.326):
-            fitting(1.10, 1.22, y, y+.009, .144, .151, '131e1e')
-        fitting(1.09, 1.23, 1.15, 1.22, .144, .151, 'eee1c2')
-        fitting(1.127, 1.193, 1.025, 1.091, .144, HUG, brass)
-
-        # A thin concrete slab with a folded metal fascia and a drip edge.
-        box(mesh, face, u-2., u+2., ground+3.28, ground+3.56, 0., 1.24, CANOPY,
-            under=tint(CANOPY, .76))
-        fitting(-2., 2., 3.205, 3.69, 1.24, 1.32, '173534')
-        # Close only the portions of the fascia exposed above and below the slab.
-        for low, high in ((3.205, 3.28), (3.56, 3.69)):
-            metal.polygon([face.at(u+x, ground+y, 1.24)
-                           for x, y in ((-2., low), (2., low), (2., high), (-2., high))],
-                          '173534', facing=(-face.n[0], 0, -face.n[1]))
-        fitting(-2.01, 2.01, 3.69, 3.723, 1.225, 1.35, '69746a', closed=True)
-        fitting(-2., 2., 3.206, 3.225, 1.32, 1.34, 'c1ab79')
-        canopy_letters(metal, face, u, ground)
-        for x in (-.68, .68):
-            fitting(x-.23, x+.23, 3.245, 3.28, .63, .82, steel, closed=True)
-            fitting(x-.20, x+.20, 3.215, 3.245, .657, .793, 'efdfad', under='fff5ce', closed=True)
-
-        self.mat(face, u-1.6, u+1.6, 2.3)
-        self.report['main entrance'] = dict(face=face.index, u=round(u, 2), ground=round(ground, 3))
+        """Install the stone portal after the wall panes have been laid out."""
+        from portal import portal
+        self.portal_summary = portal(self, face, u, ground)
 
     def surround(self, face, bay):
         """Existing generator doors keep their position, step and canopy."""
