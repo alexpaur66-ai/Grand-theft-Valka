@@ -39,7 +39,10 @@ namespace PragueDrive
         struct Tyre
         {
             public bool Active;
+            public bool HasEdge;       // EdgeLeft/EdgeRight/Dir are valid for the anchor
             public Vector3 Anchor;
+            public Vector3 EdgeLeft, EdgeRight; // end edge of the last segment, reused as the next start edge
+            public float DirX, DirZ;            // unit travel direction of the last segment
         }
 
         readonly Stored[] ring;
@@ -120,12 +123,12 @@ namespace PragueDrive
         public void Update(float dt, Vector3 leftRear, Vector3 rightRear, SkidSurface surface, float slip) =>
             Update(dt, leftRear, rightRear, surface, surface, slip);
 
-        // dt is the step in seconds; zero, negative or NaN means paused and is
-        // ignored. A step over a quarter second is a hitch and breaks the ribbons.
+        // dt is the step in seconds; zero, negative, NaN or infinite means paused
+        // and is ignored. A step over a quarter second is a hitch and breaks the ribbons.
         public void Update(float dt, Vector3 leftRear, Vector3 rightRear,
             SkidSurface leftSurface, SkidSurface rightSurface, float slip)
         {
-            if (!(dt > 0f)) return;
+            if (!(dt > 0f) || float.IsInfinity(dt)) return;
             bool hitch = dt > .25f;
             clock += dt;
             Expire();
@@ -153,12 +156,12 @@ namespace PragueDrive
             if (!slipping || factor == 0f)
             {
                 tyres[index].Active = false;
+                tyres[index].HasEdge = false;
                 return;
             }
             if (!tyres[index].Active)
             {
-                tyres[index].Active = true;
-                tyres[index].Anchor = position;
+                Restart(index, position);
                 return;
             }
             Vector3 from = tyres[index].Anchor;
@@ -167,15 +170,46 @@ namespace PragueDrive
             if (distance > MaxStep)
             {
                 // A jump: begin again at the new place, bridge nothing.
-                tyres[index].Anchor = position;
+                Restart(index, position);
                 return;
             }
             if (distance < MinStep) return;
 
-            // Perpendicular to travel, to its right, so the winding is the same
-            // whichever way the car moves.
-            float px = dz / distance, pz = -dx / distance;
-            var side = new Vector3(px * HalfWidth, 0f, pz * HalfWidth);
+            float dirX = dx / distance, dirZ = dz / distance;
+            bool joined = tyres[index].HasEdge;
+            if (joined && dirX * tyres[index].DirX + dirZ * tyres[index].DirZ < 0f)
+            {
+                // A reversal or a turn past a right angle in one step: end the
+                // ribbon here and start fresh, so no spike or fold is drawn.
+                Restart(index, position);
+                return;
+            }
+
+            Vector3 startLeft, startRight;
+            // Tangent at the end of this segment: the segment direction turned on
+            // by half the last change of heading (linear extrapolation), so the
+            // next segment can start from this very edge and the curve stays smooth.
+            float tx = dirX, tz = dirZ;
+            if (joined)
+            {
+                startLeft = tyres[index].EdgeLeft;
+                startRight = tyres[index].EdgeRight;
+                tx = 1.5f * dirX - .5f * tyres[index].DirX;
+                tz = 1.5f * dirZ - .5f * tyres[index].DirZ;
+                float tl = MathF.Sqrt(tx * tx + tz * tz); // at least 1 for any turn under 90 degrees
+                tx /= tl; tz /= tl;
+            }
+            else
+            {
+                // First segment of a ribbon: its start edge is square to its own direction.
+                var s0 = new Vector3(dirZ * HalfWidth, 0f, -dirX * HalfWidth);
+                startLeft = from - s0;
+                startRight = from + s0;
+            }
+            // Perpendicular to the tangent, to its right, so Left and Right follow
+            // the direction of travel and the winding is the same going either way.
+            var side = new Vector3(tz * HalfWidth, 0f, -tx * HalfWidth);
+            Vector3 endLeft = position - side, endRight = position + side;
 
             if (count == ring.Length)
             {
@@ -190,13 +224,25 @@ namespace PragueDrive
                 {
                     Tyre = index,
                     Surface = surface,
-                    StartLeft = from - side,
-                    StartRight = from + side,
-                    EndLeft = position - side,
-                    EndRight = position + side
+                    StartLeft = startLeft,
+                    StartRight = startRight,
+                    EndLeft = endLeft,
+                    EndRight = endRight
                 }
             };
             count++;
+            tyres[index].Anchor = position;
+            tyres[index].EdgeLeft = endLeft;
+            tyres[index].EdgeRight = endRight;
+            tyres[index].DirX = dirX;
+            tyres[index].DirZ = dirZ;
+            tyres[index].HasEdge = true;
+        }
+
+        void Restart(int index, Vector3 position)
+        {
+            tyres[index].Active = true;
+            tyres[index].HasEdge = false;
             tyres[index].Anchor = position;
         }
 

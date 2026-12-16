@@ -11,7 +11,7 @@ static class Program
         Action[] tests = {
             StraightSkid, BelowThresholdAndSurfaces, Stationary, SharpSteering, Reversing,
             JumpNoBridge, HitchAndBadInput, ResetAndBreak, RingWrap, Fade, GrassAndKerbTransitions,
-            PerTyreSurface, CobbleWeaker, FrameRates, DeterministicAndBounded, NoSteadyStateAllocation
+            PerTyreSurface, CobbleWeaker, CurveJoins, WindingBothDirections, ReversalFresh, InvalidDt, FrameRates, DeterministicAndBounded, NoSteadyStateAllocation
         };
         int failed = 0;
         foreach (var test in tests)
@@ -154,6 +154,139 @@ static class Program
         for (float z = 5; z >= 0; z -= .2f) Feed(both, 0, z, 0);
         CheckAll(both);
         Check(both.Count > fwd.Count + 40, "Cusp lost segments");
+    }
+
+    static float SignedArea(SkidSegment s)
+    {
+        // Quad StartLeft, EndLeft, EndRight, StartRight, shoelace in the XZ plane.
+        var p = new[] { s.StartLeft, s.EndLeft, s.EndRight, s.StartRight };
+        float a = 0;
+        for (int i = 0; i < 4; i++) { var u = p[i]; var v = p[(i + 1) % 4]; a += u.X * v.Z - v.X * u.Z; }
+        return a / 2f;
+    }
+
+    static void Drive(SkidTrail t, float radius, float speed, int steps, float start = 0, float direction = 1)
+    {
+        // Circle of the given radius; the car moves with direction +1 or -1 along it.
+        float w = speed / radius * direction;
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = start + w * i * Dt;
+            Feed(t, radius * (1 - MathF.Cos(a)), radius * MathF.Sin(a), 0);
+        }
+    }
+
+    static void CurveJoins()
+    {
+        foreach (float radius in new[] { 3f, 8f, 40f })
+        {
+            var t = new SkidTrail(capacity: 2048);
+            Drive(t, radius, 8f, 150);
+            int joins = 0;
+            for (int tyre = 0; tyre < 2; tyre++)
+            {
+                bool have = false; SkidSegment prev = default;
+                for (int i = 0; i < t.Count; i++)
+                {
+                    var s = t[i];
+                    if (s.Tyre != tyre) continue;
+                    if (have)
+                    {
+                        Check(s.StartLeft == prev.EndLeft && s.StartRight == prev.EndRight,
+                            $"Gap between marks at tyre {tyre} segment {i}, radius {radius}");
+                        joins++;
+                    }
+                    Near((s.EndRight - s.EndLeft).Length(), .22f, .003f);
+                    Near((s.StartRight - s.StartLeft).Length(), .22f, .003f);
+                    prev = s; have = true;
+                }
+            }
+            Check(joins > 100, "Expected many joins, got " + joins);
+            CheckAll(t);
+        }
+    }
+
+    static void WindingBothDirections()
+    {
+        // Signed area keeps one sign forward, reverse and on a curve, and every
+        // quad faces up.
+        float sign = 0;
+        foreach (int dir in new[] { 1, -1 })
+        foreach (bool curve in new[] { false, true })
+        {
+            var t = new SkidTrail(capacity: 2048);
+            if (curve)
+            {
+                var yawFix = dir;
+                // Travel along a circle forward or backward (car yaw irrelevant to the marks).
+                float r = 6, w = 8f / r * dir;
+                float a0 = dir > 0 ? 0 : 1.2f;
+                for (int i = 0; i <= 100; i++) { float a = a0 + w * i * Dt; Feed(t, r * (1 - MathF.Cos(a)), r * MathF.Sin(a), 0); }
+            }
+            else
+            {
+                if (dir > 0) Straight(t, 0, 0, 5, .2f);
+                else for (float z = 5; z >= -1e-4f; z -= .2f) Feed(t, 0, z, 0);
+            }
+            Check(t.Count > 20, "Setup produced too few marks");
+            for (int i = 0; i < t.Count; i++)
+            {
+                float area = SignedArea(t[i]);
+                if (sign == 0) sign = Math.Sign(area);
+                Check(Math.Sign(area) == sign && Math.Abs(area) > 1e-5f, $"Signed area {area} flips (dir {dir}, curve {curve})");
+                CheckUp(t[i]);
+            }
+        }
+    }
+
+    static void ReversalFresh()
+    {
+        var t = new SkidTrail();
+        Straight(t, 0, 0, 3, .2f);
+        int before = t.Count;
+        // Drive straight back: the first reverse step starts fresh, nothing is drawn for it.
+        Feed(t, 0, 2.8f, 0);
+        Check(t.Count == before, "Reversal step should not draw: " + (t.Count - before));
+        Feed(t, 0, 2.6f, 0);
+        Check(t.Count == before + 2, "Marking resumes after the reversal");
+        var u = t[t.Count - 1];
+        Check(u.StartLeft.Z < 2.9f && u.StartLeft.Z > 2.7f, "Reverse ribbon starts at the cusp, not the old anchor");
+        Check(Vector3.Distance(u.StartLeft, u.EndLeft) < .3f, "Reverse segment has a spike");
+        // Teleport and a spike-free check over the whole trail.
+        Feed(t, 200, 2.4f, 0); Feed(t, 200, 2.6f, 0); Feed(t, 200, 2.8f, 0);
+        for (int i = 0; i < t.Count; i++)
+        {
+            var s = t[i];
+            Check((s.EndLeft - s.StartLeft).Length() < .5f && (s.EndRight - s.StartRight).Length() < .5f, "Spike or bridge at " + i);
+            Near((s.EndRight - s.EndLeft).Length(), .22f, .003f);
+            Near((s.StartRight - s.StartLeft).Length(), .22f, .003f);
+        }
+        Check(t[t.Count - 1].StartLeft.X > 199f, "Teleported ribbon should start at the new place");
+        // A right-angle-plus turn also starts fresh.
+        var v = new SkidTrail();
+        Feed(v, 0, 0, 0); Feed(v, 0, .2f, 0); Feed(v, 0, .4f, 0);
+        int n = v.Count;
+        Feed(v, 0, .2f, 0);
+        Check(v.Count == n, "Sharp fold must not draw");
+        CheckAll(v);
+    }
+
+    static void InvalidDt()
+    {
+        var t = new SkidTrail();
+        Straight(t, 0, 0, 2, .2f);
+        int n = t.Count;
+        float opacity = t[0].Opacity;
+        foreach (float dt in new[] { float.PositiveInfinity, float.NegativeInfinity, float.NaN, -1f, 0f })
+        {
+            Feed(t, 0, 2.2f, 0, dt: dt);
+            Check(t.Count == n, "Invalid dt " + dt + " changed the trail");
+        }
+        Feed(t, 0, 2.2f, 0);
+        Check(t.Count == n + 2, "Valid step after bad dt should draw");
+        for (int i = 0; i < t.Count; i++)
+            Check(float.IsFinite(t[i].Opacity) && float.IsFinite(t[i].Age) && t[i].Opacity >= 0 && t[i].Opacity <= 1, "Non-finite opacity or age");
+        Check(t[0].Opacity > 0 && t[0].Opacity <= opacity, "Marks must still fade normally");
     }
 
     static void JumpNoBridge()
