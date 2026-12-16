@@ -124,10 +124,13 @@ class ReturnTest(unittest.TestCase):
             house = self.bake()
         # Blocks that end at the corner and reach back by their own depth.
         fillers = [a for a, _ in calls if a[0] is house.turn and a[2] == 0 and a[1] < 0]
-        self.assertEqual(len(fillers), 4+3*2)  # frieze and cornice, two belt courses
+        # Frieze and cornice, and the belt courses. The upper shell
+        # (upper_shell.py) keeps only the first-floor belt.
+        belts = (1,) if house.shell else (1, house.stories-1)
+        self.assertEqual(len(fillers), 4+3*len(belts))
         tops = {round(a[4], 3) for a in fillers}
         self.assertIn(round(house.eaves+.047, 3), tops)
-        for floor in (1, house.stories-1):
+        for floor in belts:
             self.assertIn(round(house.level(floor)+.145, 3), tops)
         for a in fillers:
             self.assertAlmostEqual(-a[1], a[5], places=6)
@@ -161,8 +164,10 @@ class ReturnTest(unittest.TestCase):
             covered(np.array(face.at(-.30, y+.945)))  # exposed end of the rail
         # The front and the return are not perpendicular. Probe between
         # their outer edges at the fascia, both belt courses and the coping.
-        for depth, y in ((.135, 3.8), (.17, 4.1), (.208, house.level(1)+.12),
-                         (.208, house.level(4)+.12), (.25, house.eaves)):
+        probes = [(.135, 3.8), (.17, 4.1), (.208, house.level(1)+.12), (.25, house.eaves)]
+        if not house.shell:
+            probes.append((.208, house.level(4)+.12))
+        for depth, y in probes:
             front = np.array(house.primary.at(house.primary.length, y, depth))
             covered(.96*front + .04*np.array(face.at(-depth, y, depth)))
 

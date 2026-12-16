@@ -1,0 +1,176 @@
+"""Checks for the upper-shell trial of Plzeňská 23/2 (tasks 65–67).
+
+    python3 -I -m unittest discover -s unity/Tools/Smichov/Plzenska -p 'test_*.py'
+"""
+import math
+import sys
+import unittest
+from collections import defaultdict
+from pathlib import Path
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
+import buildings as art  # noqa: E402
+import check_upper_shell as check  # noqa: E402
+from Plzenska import upper_shell  # noqa: E402
+
+SPEC = upper_shell.SHELL[art.EATERY_CASES]
+
+
+def capture(name, calls, owner=art):
+    original = getattr(owner, name)
+
+    def wrapper(*a, **kw):
+        calls.append((a, kw))
+        return original(*a, **kw)
+    return patch.object(owner, name, wrapper)
+
+
+class UpperShellTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.args = check.site()
+        cls.report = check.audit()
+
+    def bake(self, shell=True):
+        return check.bake(self.args, shell)
+
+    def test_only_this_building(self):
+        self.assertEqual(set(upper_shell.SHELL), {'35184401000472'})
+        city = self.args[3]
+        for i, (record, shape) in enumerate(city.parcels):
+            if record['id'] in ('35184401000471', '35184401000473'):
+                house = art.Building(record, shape, city.parts[i], city, defaultdict(art.Batch))
+                self.assertIsNone(house.shell)
+
+    def test_seeded_layout_and_shop_floor_unchanged(self):
+        s = self.report['scope']
+        for key in ('streams_equal', 'bays_equal', 'levels_equal',
+                    'Showcase_equal', 'ShopGlass_equal', 'Prints_equal'):
+            self.assertTrue(s[key], key)
+        self.assertEqual(s['entrances'][0], s['entrances'][1])
+        self.assertEqual(s['ground_removed'], 0)
+        self.assertEqual(s['ground_added_outside_pilasters'], 0)
+        self.assertEqual(s['neighbours_touched'], [])
+
+    def test_fifth_row_and_flat_roof(self):
+        house, plain = self.bake(), self.bake(shell=False)
+        self.assertEqual(house.stories, plain.stories)       # seeded storeys kept
+        self.assertEqual(house.rise, 0)
+        self.assertGreater(plain.rise, 2)
+        self.assertAlmostEqual(house.eaves, plain.eaves+plain.pitch)
+        fourth = [r for r in house.shell_rows]
+        calls = []
+        with capture('aperture', calls):
+            again = self.bake()
+        y5 = again.level(again.stories)
+        fifth = [a for a, _ in calls if y5 < a[3] < again.eaves]
+        self.assertEqual(len(fifth), len(fourth))
+        for a in fifth:
+            self.assertFalse(a[9], 'plain surrounds on the fifth row')
+
+    def test_long_balconies_skip_the_stacked_bay(self):
+        house = self.bake()
+        runs = {('front' if f is house.primary else 'turn'): (a, b)
+                for f, a, b in upper_shell.balcony_runs(house, SPEC)}
+        self.assertEqual(set(runs), {'front', 'turn'})
+        stacked = [(m, p) for f, i, _, m, p, *_ in house.shell_rows if f is house.turn and i == 0]
+        self.assertEqual(len(stacked), 1)
+        middle, pitch = stacked[0]
+        self.assertGreaterEqual(runs['turn'][0], middle+pitch/2)
+        self.assertGreater(runs['front'][1]-runs['front'][0], 15)
+
+    def test_three_stacked_balconies_kept(self):
+        calls = []
+        with capture('balcony', calls):
+            house = self.bake()
+        mine = [a for a, _ in calls if a[0] is house.turn]
+        self.assertEqual(len(mine), 3)
+        floors = sorted(round((a[3]-.04-house.level(2))/house.pitch)+2 for a in mine)
+        self.assertEqual(floors, [2, 3, 4])
+
+    def test_period_ornament_removed_above_the_shops(self):
+        for name in ('pediment', 'apron'):
+            calls = []
+            with capture(name, calls):
+                self.bake()
+            self.assertEqual(calls, [], name)
+        calls = []
+        with capture('ledge', calls, art.Wall):
+            house = self.bake()
+        dado = house.level(1)-.05
+        # Wall.ledge(wall, left, right, low, high, depth, ...). Dentils (.143
+        # deep), quoins (.105) and pilasters (.083) only start below the dado.
+        for depth in (.143, .105, .083):
+            high = [a for a, _ in calls if math.isclose(a[5], depth) and a[3] > dado]
+            self.assertEqual(high, [], depth)
+        pilasters = [a for a, _ in calls if math.isclose(a[5], .083)]
+        self.assertTrue(pilasters)
+        self.assertTrue(all(a[4] <= dado+1e-9 for a in pilasters))
+        # Full-width belt courses: only the one over the shop floor.
+        belts = {round(a[3]+.06, 3) for a, _ in calls
+                 if math.isclose(a[5], .145) and a[1] == 0 and math.isclose(a[2], a[0].length)}
+        self.assertEqual(belts, {round(house.level(1), 3)})
+
+    def test_caps_are_closed(self):
+        c = self.report['closure']
+        self.assertEqual(c['open'], [])
+        self.assertEqual(c['closed']+c['wall_backed'], c['boxes'])
+        self.assertEqual(c['attic_walls_seen'], c['attic_edges'])
+        self.assertAlmostEqual(c['attic_roof_m2'], c['attic_outline_m2'], places=1)
+        self.assertAlmostEqual(c['main_roof_m2'], c['footprint_m2'], places=1)
+
+    def test_roof_fit_and_envelope(self):
+        r = self.report['roof']
+        self.assertEqual(r['tiles'], 0)
+        self.assertGreater(r['old_tiles'], 0)
+        self.assertTrue(r['attic_inside'])
+        self.assertLessEqual(r['street_wall_top'], SPEC['envelope'])
+        self.assertLessEqual(r['terrace_rail_top'], SPEC['envelope']+.5)
+        self.assertAlmostEqual(r['setback_front'], SPEC['setback'], places=3)
+        self.assertAlmostEqual(r['setback_return'], SPEC['setback'], places=3)
+        self.assertLess(r['highest_point'], r['measured_top'])
+        self.assertAlmostEqual(r['highest_point'], r['attic_top'], places=2)
+
+    def test_envelope_guard(self):
+        with patch.dict(upper_shell.SHELL, {art.EATERY_CASES: dict(SPEC, envelope=18)}):
+            with self.assertRaises(ValueError):
+                art.Building(*self.args, defaultdict(art.Batch))
+        with patch.dict(upper_shell.SHELL, {art.EATERY_CASES: dict(SPEC, upper_rows=6)}):
+            with self.assertRaises(ValueError):
+                art.Building(*self.args, defaultdict(art.Batch))
+
+    def test_sight_lines(self):
+        rows = {r['name']: r for r in self.report['sightlines']}
+        # Under the walls the rail hides the set-back floor; across the
+        # street and from the Štefánikova crossing it shows over the rail.
+        for name in ('Plzeňská pavement under the front, 3 m out', 'lane, GT eye at 10 m'):
+            self.assertEqual(rows[name]['front']['attic_shown_m'], 0, name)
+        for name in ('tram stop U1040Z1 (Anděl)', 'Štefánikova crossing, east end'):
+            self.assertGreater(rows[name]['front']['attic_shown_m'], .3, name)
+        for row in rows.values():
+            for side in ('front', 'return'):
+                if row[side]:
+                    self.assertGreater(row[side]['rail_deg'], row[side]['coping_deg'])
+
+    def test_shade(self):
+        sh = self.report['shade']
+        self.assertEqual(sh['lines']['shaded'], sh['lines']['balconies'])
+        for e in check.SUN:
+            self.assertGreaterEqual(sh['shadow']['after'][e], sh['shadow']['before'][e])
+
+    def test_both_corners_closed_at_street_height(self):
+        probes = self.report['corners']['probes']
+        self.assertGreaterEqual(len(probes), 10)
+        for p in probes:
+            self.assertTrue(p['closed'], p['name'])
+
+    def test_bake_is_reproducible(self):
+        a, b = check.triangles(self.bake()), check.triangles(self.bake())
+        self.assertEqual(a, b)
+
+
+if __name__ == '__main__':
+    unittest.main()
