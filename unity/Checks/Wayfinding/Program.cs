@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
+using PragueDrive;
+using static System.MathF;
+using static System.Numerics.Vector2;
+
+// Street coordinates derived from Tools/Smichov/data/roads.json
+// (© OpenStreetMap contributors, ODbL 1.0).
+static class Check
+{
+    static string Data(string file) => Path.Combine(AppContext.BaseDirectory, file);
+    static readonly FreeDriveMap map = new(File.ReadAllText(Data("Route.csv")));
+    static readonly DistrictGround ground = new(File.ReadAllBytes(Data("Ground.bytes")));
+    static readonly StreetNames streets = new(File.ReadAllText(Data("Streets.txt")));
+    static readonly Wayfinding routes = new(map, ground);
+    static readonly List<(float X, float Z)> line = new(384);
+
+    static Vector2 Position(FreeDriveMap.Place p) => new(p.X, p.Z);
+    static Vector2 At(float s) => Position(map.At(s));
+
+    static void Require(bool ok, string message)
+    {
+        if (!ok) throw new Exception(message);
+    }
+
+    static List<Vector2> BothWays(Vector2 a, Vector2 b, float expected = -1)
+    {
+        Require(routes.TryRoute(a.X, a.Y, b.X, b.Y, line, out float length), $"Missing {a} to {b}");
+        Require(expected < 0 || Abs(length - expected) < 2, $"Expected {expected} m, got {length}");
+        var path = line.ConvertAll(p => new Vector2(p.X, p.Z));
+        Require(Distance(path[0], a) < 2 && Distance(path[^1], b) < 2, "Wrong end");
+        Require(routes.TryRoute(b.X, b.Y, a.X, a.Y, line, out float back) && Abs(back - length) < .01f
+                && line.Count == path.Count, "Asymmetric path");
+        float measured = 0;
+        for (int i = 0; i < line.Count; i++)
+        {
+            var p = line[^(i + 1)];
+            Require(path[i] == new Vector2(p.X, p.Z), "Reverse changed geometry");
+            if (i == 0) continue;
+            float segment = Distance(path[i - 1], path[i]);
+            Require(segment > .0005f, "Duplicate points");
+            measured += segment;
+        }
+        Require(Abs(measured - length) < .01f, "Wrong length");
+        return path;
+    }
+
+    // Sweep the full oriented GT along each segment, including front and rear
+    // overhang. Use separating axes against every static box (parked cars too).
+    static void Clear(List<Vector2> path)
+    {
+        for (int i = 1; i < path.Count; i++)
+        {
+            Vector2 a = path[i - 1], b = path[i], f = Normalize(b - a), r = new(f.Y, -f.X);
+            float length = Distance(a, b), reach = length / 2 + DriveModel.HalfLength;
+            foreach (var box in ground.Obstacles)
+            {
+                var d = (a + b) / 2 - new Vector2(box.X, box.Z);
+                if (Max(Abs(d.X), Abs(d.Y)) > reach + 2 + box.HalfWidth + box.HalfLength) continue;
+                Vector2 x = new(box.C, -box.S), z = new(box.S, box.C);
+                bool Separate(Vector2 axis) =>
+                    Abs(Dot(axis, d)) > DriveModel.HalfWidth * Abs(Dot(axis, r)) + reach * Abs(Dot(axis, f))
+                    + box.HalfWidth * Abs(Dot(axis, x)) + box.HalfLength * Abs(Dot(axis, z)) + .1f;
+                if (!Separate(x) && !Separate(z) && !Separate(f) && !Separate(r))
+                    throw new Exception($"Blocked {a} to {b} by {box.X}, {box.Z}");
+            }
+
+            int n = (int)Ceiling(length / .2f);
+            foreach (float side in new[] { -DriveModel.HalfWidth, 0, DriveModel.HalfWidth })
+            {
+                float height = 0;
+                for (int k = 0; k <= n; k++)
+                {
+                    var p = Lerp(a, b, (float)k / n) + r * side;
+                    var sample = ground.Sample(p.X, p.Y);
+                    if (FreeDriveMap.EdgeDistance(p.X, p.Y) < 10 ||
+                        sample.Kind != DriveSurfaceKind.Asphalt && sample.Kind != DriveSurfaceKind.Cobble ||
+                        k > 0 && Abs(sample.Height - height) > .05f)
+                        throw new Exception($"Surface discontinuity at {p}");
+                    height = sample.Height;
+                }
+            }
+        }
+    }
+
+    // Adapt the 3 m/s rear axle pursuit from SideStreets to the actual returned trace.
+    static void Drive(List<Vector2> path)
+    {
+        var car = new DriveModel();
+        car.SetEnvironment(ground.Sample);
+        car.SetObstacles(ground.Obstacles);
+        var direction = path[1] - path[0];
+        car.Reset(path[0].X, path[0].Y, Atan2(direction.X, direction.Y) * 180 / PI);
+        int i = 1;
+        for (int frame = 0; i < path.Count && frame < 1300 * 60; frame++)
+        {
+            const float look = 4.7f;
+            float yaw = car.Yaw * PI / 180;
+            Vector2 forward = new(Sin(yaw), Cos(yaw));
+            var rear = new Vector2(car.X, car.Z) - DriveModel.Axle * forward;
+            var along = Normalize(path[i] - path[i - 1]);
+            float remaining = Dot(path[i] - rear, along);
+            if (remaining < 0) { i++; continue; }
+            if (remaining < look && i + 1 < path.Count) along = Normalize(path[i + 1] - path[i]);
+            var target = path[i] + (look - remaining) * along - rear;
+            float curvature = 2 * Dot(target, new(forward.Y, -forward.X)) / target.LengthSquared();
+            float turn = 1.3f * Atan(2 * DriveModel.Axle * curvature) / .61f;
+            float effort = 2.5f * (3 - car.Speed) + .48f;
+            car.Step(1f / 60, effort / 5.7f, -effort / 9.6f, turn, false);
+            if (car.Impact > 0 || car.SurfaceWeight(DriveSurfaceKind.Grass) > 0)
+                throw new Exception($"Impact or excursion at {car.X}, {car.Z}");
+        }
+        Require(i == path.Count && Distance(new(car.X, car.Z), path[^1]) < 2, "Did not finish");
+    }
+
+    static void Detour(float start, Vector2 via, float end, string first, string second)
+    {
+        var path = BothWays(At(start), via);
+        if (end > 0)
+        {
+            var tail = BothWays(via, At(end));
+            path.AddRange(tail.GetRange(1, tail.Count - 1));
+        }
+        bool entered = false, exited = false;
+        foreach (var p in path)
+        {
+            string name = streets.Find(p.X, p.Y, float.NaN).Name;
+            entered |= name == first;
+            exited |= entered && name == second;
+        }
+        Require(exited, $"Missing {first} or {second}");
+        Clear(path);
+        Drive(path);
+        path.Reverse();
+        Drive(path);
+        Console.WriteLine($"PASS  {first} and {second} in both directions");
+    }
+
+    static void Main()
+    {
+        foreach (var a in map.Starts)
+        foreach (var b in map.Starts)
+            BothWays(Position(a), Position(b), Abs(a.Station - b.Station));
+        var gold = BothWays(At(0), At(map.Length), map.Length);
+        foreach (var p in gold) Require(map.Closest(p.X, p.Y).Gap < .01f, "Left gold");
+        Clear(gold);
+        Drive(gold);
+        gold.Reverse();
+        Drive(gold);
+        Console.WriteLine($"PASS  Six starts and {gold.Count} points along the highlighted drive");
+
+        Detour(40, new(-52, -203), 470, "Stroupežnického", "Karla Engliše");
+        Detour(2600, new(-359, -1784), 3150, "Kroupova", "K Závěrce");
+        Detour(2436, new(25, -1791.25f), 0, "Pod Děvínem", "Pod Závěrkou");
+        var across = BothWays(new(-146, -222.6f), new(-132, -1611));
+        Require(across.Contains(At(455)) && across.Contains(At(2644.123f)), "Wrong junctions");
+
+        foreach (Vector2 p in new Vector2[] {
+            new(-120.44f, -451.23f), new(-197.93f, -55.97f), // parallel roads
+            new(-236.21f, -1863.63f), new(-138.1f, -1934.22f), // parked cars
+            new(-83.18f, -7.9f), // corner of the sidewalk on Plzeňská
+            new(-102, -496.51f), new(300, 150), new(-800, -100),
+            new(float.NaN, 10), new(0, float.PositiveInfinity) })
+        {
+            Require(!routes.TryRoute(0, 0, p.X, p.Y, line, out float length) && line.Count == 0 && length == 0,
+                    $"Routed to {p}");
+            Require(!routes.TryRoute(p.X, p.Y, 0, 0, line, out _), $"Routed from {p}");
+        }
+        Require(!routes.TrySnap(0, 80, 100, out _, out _) && !routes.TrySnap(0, 0, -1, out _, out _)
+            && !routes.TrySnap(0, 0, float.NaN, out _, out _), "Invalid snap");
+        Require(routes.TrySnap(-197.93f, -55.97f, 8, out float x, out float z)
+            && routes.TryRoute(0, 0, x, z, line, out _) && line[^1] == (x, z), "Explicit selection");
+        Console.WriteLine("PASS  Junctions, manual selection, parked vehicles and unsupported pins");
+
+        long bytes = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 500; i++)
+            Require(routes.TryRoute(-146, -222.6f, -132, -1611, line, out _), "Lost route");
+        Require(bytes == GC.GetAllocatedBytesForCurrentThread(), "Routing allocates");
+        Console.WriteLine("PASS  No allocations on repeat requests with a pre-sized output");
+    }
+}

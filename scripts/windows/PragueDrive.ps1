@@ -51,6 +51,7 @@ $required = @(
     'Assets/PragueDrive/Resources/Shaders/PragueSurface.shader',
     'Assets/PragueDrive/Resources/Shaders/PragueSkids.shader',
     'Assets/PragueDrive/Resources/Names/Streets.txt',
+    'Assets/PragueDrive/Resources/Names/Places.txt',
     'Assets/PragueDrive/Resources/Radio/01-blue-hour-on-kampa.ogg',
     'Assets/PragueDrive/Resources/Radio/02-last-tram-home.ogg',
     'Assets/PragueDrive/Resources/Radio/03-silver-on-the-vltava.ogg',

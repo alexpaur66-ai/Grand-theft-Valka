@@ -1,0 +1,13 @@
+places,1
+© OpenStreetMap contributors, ODbL 1.0. Stops from Prague GTFS 2016, CC0.
+Stop	Anděl	-74.023	-5.895
+Stop	Křížová	134.971	-1039.224
+Stop	Správa sociálního zabezpečení	144.073	-1367.686
+Stop	Pod Konvářkou	80.565	-1832.185
+Stop	Konvářka	-143.802	-1934.181
+Stop	Kesnerka	-127.107	-1570.793
+Junction	Plzeňská / Radlická	-212.762	-12.120
+Junction	Radlická / Křížová	109.193	-1008.191
+Junction	Křížová / Na Konvářce	107.490	-1789.694
+Junction	Na Konvářce / Pod Děvínem	-28.646	-1964.883
+Route end	Pod Děvínem / K Závěrce	-163.771	-1567.455

@@ -6,6 +6,8 @@ The desktop project follows a **3.2 km drive from Anděl to Pod Děvínem** in P
 
 **[Unity project and controls](unity/README.md)** · [Windows setup handoff](docs/WINDOWS.md) · [Route map](docs/maps/Smichov-drive.pdf) · [Team coordination](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
 
+**In the Unity project**, press **M → Tab** to [find a street or stop](unity/README.md#pick-a-destination). Pick Dívčí hrady to mark the hill, then follow the mint line in the GT.
+
 The project targets Unity 6000.3.30f1 with URP 17.3.0. It still needs an activated editor for the first native playtest and Windows build. The [before and after views](docs/unity/Smichov-comparison.jpg) use an external renderer with the project’s assets, camera poses and shaders.
 
 [![The Vltava GT at Anděl, a walk on Plzeňská, the road after rain and the cockpit at blue hour](docs/unity/Valka-on-foot.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4)

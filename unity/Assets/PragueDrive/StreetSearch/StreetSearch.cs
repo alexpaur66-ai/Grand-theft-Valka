@@ -329,7 +329,7 @@ namespace PragueDrive
             return false;
         }
 
-        static MatchKind Classify(string folded, string q)
+        internal static MatchKind Classify(string folded, string q)
         {
             if (folded.Length == q.Length && string.CompareOrdinal(folded, q) == 0) return MatchKind.Exact;
             if (folded.StartsWith(q, StringComparison.Ordinal)) return MatchKind.Prefix;

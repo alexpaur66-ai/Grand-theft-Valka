@@ -266,6 +266,23 @@ namespace PragueDrive
             Require(game.State == PragueGame.Mode.Map && Frozen(), "map_advanced");
             yield return KeyCode.M;
             Require(game.State == PragueGame.Mode.Driving && game.InSeat && Frozen(), "map_return_failed");
+
+            // Browse the directory without moving the GT. Down selects the hill
+            // start. The first Enter sets the pin and the second resumes driving.
+            yield return KeyCode.M;
+            yield return KeyCode.Tab;
+            Require(game.Exploring && Frozen() && !game.HideHud && !game.Pin.Active &&
+                game.Places.Results.Count >= 2, "explorer_open_failed");
+            var destination = game.Places.Results[1];
+            yield return KeyCode.DownArrow;
+            yield return KeyCode.Return;
+            var pin = game.Pin;
+            Require(game.Exploring && Frozen() && pin.Active && pin.Routed &&
+                pin.Name == destination.Name && pin.X == destination.X && pin.Z == destination.Z,
+                "explorer_pin_failed");
+            yield return KeyCode.Return;
+            Require(game.State == PragueGame.Mode.Driving && game.InSeat && Frozen() &&
+                !game.HideHud && pin.Active && pin.Routed, "explorer_resume_failed");
             while (game.DriveTime - moving.DriveTime < .02f) yield return KeyCode.None;
             Require(game.InSeat && (car.X != moving.X || car.Z != moving.Z), "drive_did_not_resume");
         }

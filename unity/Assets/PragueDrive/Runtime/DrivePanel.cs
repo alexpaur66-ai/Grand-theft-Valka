@@ -5,7 +5,7 @@ using UnityEngine;
 namespace PragueDrive
 {
     /// <summary>The same north-up atlas serves the local map and the district overview.</summary>
-    sealed class DrivePanel
+    sealed partial class DrivePanel
     {
         static readonly Color Ink = new Color32(13, 24, 31, 244);
         static readonly Color Dim = new Color32(9, 19, 27, 202);
@@ -160,6 +160,7 @@ namespace PragueDrive
             float z = Mathf.Clamp(game.PlayerZ - h / 2, FreeDriveMap.South, FreeDriveMap.North - h);
             Rect sample = new Rect((x - FreeDriveMap.West) / AreaW, (z - FreeDriveMap.South) / AreaH, w / AreaW, h / AreaH);
             GUI.DrawTextureWithTexCoords(area, map, sample, false);
+            PinPath(game.Pin, area, x, z + h, area.width / w);
             Vector2 ScreenPoint(float east, float north) => new Vector2(
                 area.x + (east - x) / w * area.width, area.yMax - (north - z) / h * area.height);
             Vector2 exact = ScreenPoint(game.PlayerX, game.PlayerZ);
@@ -215,6 +216,12 @@ namespace PragueDrive
                     Text(a.x - 11, a.y - 12, 22, 23, (i + 1).ToString(), 17, Ink, compact, TextAnchor.MiddleCenter);
                 }
             }
+            bool pinOverCompass = false;
+            if (game.Pin.Active)
+            {
+                var point = ScreenPoint(game.Pin.X, game.Pin.Z);
+                pinOverCompass = DrawPin(area, pos, point, !full, game.Pin.Arrived);
+            }
             if (showCar)
             {
                 Box(px - 10, py - 10, 20, 20, Mint, 10);
@@ -225,13 +232,14 @@ namespace PragueDrive
             float radius = full ? 12 : 15;
             GUI.DrawTexture(new Rect(pos.x - radius, pos.y - radius, radius * 2, radius * 2), pointer);
             GUI.matrix = original;
-            if (Blocked(area.xMax - 18.5f, area.y + 18.5f)) return;
+            if (pinOverCompass || Blocked(area.xMax - 18.5f, area.y + 18.5f)) return;
             Box(area.xMax - 29, area.y + 8, 21, 21, Ink, 10);
             Text(area.xMax - 29, area.y + 7, 21, 21, "N", 13, Cream, compact, TextAnchor.MiddleCenter);
         }
 
         void Pause(PragueGame game)
         {
+            if (exploring) { Explorer(game); return; }
             Box(0, 0, width, height, Dim);
             float x = width / 2 - 543, y = height / 2 - 324;
             Box(x, y, 1086, 648, Ink, 12);
@@ -254,7 +262,10 @@ namespace PragueDrive
             if (Action(x + 207, y + 586, 136, 38, "EXIT GAME")) game.Quit();
 
             float mapLeft = x + 395;
-            DrawAtlas(game, new Rect(mapLeft, y + 24, 600 * AreaW / AreaH, 600), true);
+            var overview = new Rect(mapLeft, y + 24, 555 * AreaW / AreaH, 555);
+            DrawAtlas(game, overview, true);
+            if (GUI.Button(overview, GUIContent.none, GUIStyle.none) ||
+                Action(mapLeft, y + 586, overview.width, 38, "TAB    EXPLORE")) OpenExplorer(game);
             Box(x + 638, y + 32, 1, 586, Border);
             float b = x + 677;
             if (Action(b + 218, y + 27, 151, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
@@ -296,7 +307,11 @@ namespace PragueDrive
             float left = 28, top = height - 211;
             Box(left, top, 215, 183, Ink, 6);
             DrawAtlas(game, new Rect(left + 5, top + 5, 205, 122), false);
-            TurnHint(game.Guide.Cue, game.InSeat ? left + 222 : left, game.InSeat ? height - 85 : top - 63);
+            float cueX = game.InSeat ? left + 222 : left;
+            float cueY = game.InSeat ? height - 85 : top - 63;
+            if (game.Pin.Active)
+                PinCard(game, cueX, game.OnFoot ? top - 107 : cueY);
+            else TurnHint(game.Guide.Cue, cueX, cueY);
             string street = game.Guide.Street;
             Text(left + 11, top + 126, 196, 32, street, street.Length > 17 ? 17 : 23, Cream, compact);
             Text(left + 11, top + 157, 202, 20, Attribution + "  /  " + TerrainCredit, 12, Steel, compact);
@@ -314,8 +329,14 @@ namespace PragueDrive
                     Box(left + 14, 83, 219 * Mathf.Clamp01(radio.Elapsed / radio.Duration), 2, Mint);
             }
             string hint = game.Notice;
-            if (FreeDriveMap.EdgeDistance(game.PlayerX, game.PlayerZ) < 42) hint = "Edge of the district     /     X    Return to the road";
-            else if (!game.OnFoot && hint.Length == 0)
+            float edge = FreeDriveMap.EdgeDistance(game.PlayerX, game.PlayerZ);
+            if (game.OnFoot)
+            {
+                if (hint.Length == 0 && edge < FreeDriveMap.DrivingRecoveryInset)
+                    hint = "District edge    /    Turn back or press X to recover";
+            }
+            else if (edge < 42) hint = "Edge of the district     /     X    Return to the road";
+            else if (hint.Length == 0)
             {
                 if (game.Manoeuvring)
                     hint = "Shift    /    W   15 km/h forward     ·     S   8 km/h reverse";

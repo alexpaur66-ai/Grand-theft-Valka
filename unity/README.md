@@ -30,13 +30,28 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | Z | Change paint while stopped in the GT |
 | T, N | Switch Valka Radio on or off in the GT, skip a track |
 | U | Freeze the street to take a photograph, press again to resume |
-| J | Toggle hints for upcoming turns on the gold route |
+| J | Toggle turn hints for the main drive or a routed destination |
 | Y | Switch between late afternoon, wet streets after rain and blue hour |
 | F | Leave a stopped GT or get back in through either clear door |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
+| M then Tab | Browse the district and set a destination without moving |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
 | X, R | Recover to the route or restart at Anděl |
+
+## Pick a destination
+
+![A pin on the Plzeňská and Radlická junction, with 176 metres to drive](../docs/unity/Smichov-atlas.jpg)
+
+This layout preview uses the C# panel's drawing commands, the game's route calculation and an external render of Anděl. Chromium draws the interface here. The first native Unity capture is pending.
+
+1. Press **M**, then **Tab** or click the overview map. Your car and the city stay where they are.
+2. Click the search box or press **/**. Try `divci hrady` or `na konvarce`. Accents are optional. Use the arrows and **Enter** to place a pin, then **Enter** again to drive. The directory includes 47 street names and 12 starting suggestions. The stop names come from a historical timetable.
+3. Drag the map and turn the wheel to zoom. Click the map to snap to a supported road within 15 m. **Shift + click** keeps the exact position. **Locate me** and **Show pin** move only the map. Right-click the map to clear your pin.
+
+Mint highlights a route when the GT and pin are both on connected roads. The distance switches to a straight line on foot or away from that network. Follow the gold line for the original hill drive. Street lines and turn hints describe the game. They do not verify current traffic rules, entrances or actual transit service.
+
+**Esc** leaves the search field. **Tab** goes back to the six starts. Typing letters or numbers in the search field won't switch modes or send you to a start.
 
 ## Park and explore
 
@@ -44,7 +59,7 @@ Hold **Space** until the GT stops. Press **F** to step out, or press F on the op
 
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
 
-The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. Buildings remain exterior scenery.
+The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. At the walking boundary turn back. The parked car stays where you left it. Buildings remain exterior scenery.
 
 ## Optional controller on Windows
 
@@ -186,7 +201,7 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; d
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess Wayfinding DrivePin PinTurns DistrictMap; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```

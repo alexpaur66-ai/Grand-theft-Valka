@@ -188,11 +188,39 @@ static class Program
         }
         var drop = new WalkModel((x,z) => new DriveSurface(Abs(x) > 1.2f ? -.85f : 0), Array.Empty<DriveObstacle>());
         Check(!drop.TryExit(Car()), "Exited over a drop");
-        var edge = new WalkModel(Flat, Array.Empty<DriveObstacle>());
-        Check(edge.TryExit(Car(0,FreeDriveMap.North-5)), "Edge setup");
-        Move(edge, 120, 1, 0, true);
-        Check(FreeDriveMap.EdgeDistance(edge.X,edge.Z) >= 2, "Walked off district");
         Console.WriteLine($"PASS  Curb on 15% grade, eye step {largest*1000:F1} mm/frame at 60 Hz, steep slopes and drops");
+    }
+
+    static void EdgeRecovery()
+    {
+        float north = FreeDriveMap.North;
+        Check(!FreeDriveMap.NeedsRecovery(0, north - 10, onFoot: false) &&
+               FreeDriveMap.NeedsRecovery(0, north - 9.9f, onFoot: false) &&
+              !FreeDriveMap.NeedsRecovery(0, north - 2, onFoot: true),
+              "Wrong automatic recovery buffer");
+        foreach (bool onFoot in new[] { false, true })
+        {
+            Check(FreeDriveMap.NeedsRecovery(0, north + .1f, onFoot) &&
+                  FreeDriveMap.NeedsRecovery(float.NaN, 0, onFoot) &&
+                  FreeDriveMap.NeedsRecovery(0, float.PositiveInfinity, onFoot),
+                  "Invalid player position did not request recovery");
+        }
+        var start = Map.Recover(float.NaN, float.PositiveInfinity, 0);
+        Check(start.Station == Map.Starts[0].Station, "Invalid GT position did not recover to Anděl");
+
+        var gt = Car(0, north - 14);
+        var walk = new WalkModel(Flat, Array.Empty<DriveObstacle>());
+        Check(walk.TryExit(gt), "Edge setup");
+        Move(walk, 240, 1, 0, true);
+        float edge = FreeDriveMap.EdgeDistance(walk.X, walk.Z);
+        Check(edge >= 2 && edge <= 2.05f && walk.Active &&
+              !FreeDriveMap.NeedsRecovery(walk.X, walk.Z, walk.Active), "Walker could not stay at the edge");
+        walk.Step(1f/60, 0, 0, false, 180, 0);
+        for (int frame = 0; frame < 240 && !walk.CanEnter; ++frame)
+            Move(walk, 1, 1, 0, true);
+        Check(walk.TryEnter() && gt.X == 0 && gt.Z == north - 14 && gt.Yaw == 0 && gt.BodySpeed == 0,
+              "Walker could not turn back to the parked GT");
+        Console.WriteLine("PASS  Driving recovery buffer, invalid positions and walking back from the district edge");
     }
 
     static void Controls()
@@ -276,6 +304,7 @@ static class Program
         Doors();
         Contacts();
         Terrain();
+        EdgeRecovery();
         Controls();
         Tram();
     }

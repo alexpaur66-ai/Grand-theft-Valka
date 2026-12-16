@@ -60,10 +60,7 @@ namespace PragueDrive
             lens.fieldOfView = fov;
         }
 
-        static float Axis(KeyCode positive, KeyCode negative) =>
-            (Input.GetKey(positive) ? 1 : 0) - (Input.GetKey(negative) ? 1 : 0);
-
-        public void Tick()
+        public void Tick(float zoom, float roll)
         {
             if (!active || !Application.isFocused) return;
             if (Input.GetKeyDown(KeyCode.Tab)) hidden = !hidden;
@@ -79,8 +76,8 @@ namespace PragueDrive
                 DeltaTime = dt,
                 MouseX = -delta.x, MouseY = delta.y,
                 RadiusChange = -wheel * .55f,
-                FocalChange = dt * 40 * Axis(KeyCode.W, KeyCode.S) + (onFoot ? wheel * 4 : 0),
-                RollChange = dt * 30 * Axis(KeyCode.E, KeyCode.Q)
+                FocalChange = dt * 40 * zoom + (onFoot ? wheel * 4 : 0),
+                RollChange = dt * 30 * roll
             });
             if (Input.GetKeyDown(KeyCode.Space) && pending < 0)
             {

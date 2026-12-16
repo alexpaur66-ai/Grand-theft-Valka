@@ -12,7 +12,6 @@
     <Compile Include="../../Assets/PragueDrive/Geography/FreeDriveMap.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../Assets/PragueDrive/Runtime/PragueGame.cs" Link="PragueGame.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Tools/Smichov/data/buildings.json" Link="buildings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
