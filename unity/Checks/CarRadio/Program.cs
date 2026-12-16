@@ -1,0 +1,129 @@
+using System;
+using System.Reflection;
+using PragueDrive;
+using UnityEngine;
+
+static class Program
+{
+    static readonly CarRadio radio = new CarRadio();
+    static readonly AudioSource speaker = radio.speaker;
+    static readonly Action update = Message<Action>("LateUpdate");
+
+    static T Message<T>(string name) where T : Delegate => typeof(CarRadio)
+        .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).CreateDelegate<T>(radio);
+
+    static void Check(bool ok, string message)
+    {
+        if (!ok) throw new Exception(message);
+    }
+
+    static void Run(int frames, float step = .01f)
+    {
+        while (frames-- > 0)
+        {
+            speaker.Tick(step);
+            update();
+            Check(speaker.volume >= 0 && speaker.volume <= .48f, "Gain bounds");
+        }
+    }
+
+    static void Main()
+    {
+        Message<Action>("Awake")();
+        Message<Action>("OnEnable")();
+        radio.Next();
+        Run(30);
+        Check(!radio.Powered && Resources.requests == 0 && speaker.starts == 0, "Free when off");
+        radio.Toggle();
+        Run(15);
+        Check(radio.Loading && radio.TrackNumber == 0 && speaker.starts == 0, "Defer until ready");
+        radio.Toggle();
+        Resources.ready = true;
+        Run(30);
+        Check(!radio.Powered && speaker.starts == 0, "Cancel during loading");
+        radio.Toggle();
+        speaker.delay = true;
+        Run(250);
+        Check(radio.Loading && radio.TrackNumber == 0 && speaker.volume == 0, "Stream preparing");
+        speaker.delay = false;
+        speaker.clip.loadState = AudioDataLoadState.Loaded;
+        speaker.isPlaying = true;
+        Run(50);
+        Check(Math.Abs(radio.Elapsed - .49f) < .001f, "Buffering excluded");
+        Check(Resources.requests == 4 && radio.Title == "Blue Hour on Kampa" && radio.Duration == 81.25f, "First song");
+        Check(speaker.isPlaying && speaker.volume == .48f && !radio.filterStub.enabled, "Stereo playback");
+
+        radio.Mix(true, false, false, 0);
+        Check(speaker.volume == 0, "Instant mute");
+        Run(100);
+        Check(speaker.volume == 0 && radio.Elapsed > 1.4f, "Muted clock runs");
+        radio.Mix(false, false, true, 1);
+        Run(60);
+        float near = speaker.volume;
+        Check(near > .05f && near < .12f && radio.filterStub.cutoffFrequency < 1200, "Parked car");
+        radio.Mix(false, false, true, 10);
+        Run(30);
+        Check(speaker.volume > 0 && speaker.volume < near, "Distance attenuation");
+        radio.Mix(false, false, true, 17);
+        Run(30);
+        Check(speaker.volume == 0 && speaker.isPlaying && radio.DriveGain == 1, "Beyond earshot");
+        radio.Mix(false, false, false, 0);
+        Run(50);
+        Check(speaker.volume == .48f && speaker.starts == 1, "Re-entry");
+
+        float held = radio.Elapsed;
+        radio.Mix(false, true, false, 0);
+        Run(10);
+        Check(speaker.volume > 0 && speaker.volume < .48f, "Pause fade");
+        Run(300);
+        Check(!speaker.isPlaying && radio.Elapsed == held, "Pause holds position");
+        radio.Mix(false, false, false, 0);
+        Run(1);
+        Check(Math.Abs(speaker.timeSamples - held * 48000) < 2, "Resume seeks");
+        var focus = Message<Action<bool>>("OnApplicationFocus");
+        focus(false);
+        Run(1, 300);
+        focus(true);
+        Run(1);
+        Check(radio.Elapsed == held && speaker.isPlaying, "Suspended time skipped");
+        AudioSettings.OnAudioConfigurationChanged(true);
+        Run(50);
+        Check(Math.Abs(radio.Elapsed - held - .49f) < .001, "Device reset");
+
+        Run(1, radio.Duration - radio.Elapsed - .05f);
+        radio.Next();
+        Run(60);
+        Check(radio.TrackNumber == 2 && speaker.clip.samples == 3473333, "Skip at boundary");
+        radio.Next();
+        radio.Next();
+        Run(60);
+        Check(radio.TrackNumber == 4, "Rapid skips");
+        Run(9800);
+        Check(radio.TrackNumber == 1 && speaker.clip.samples == 3900000, "Wrap");
+        int starts = speaker.starts;
+        long bytes = GC.GetAllocatedBytesForCurrentThread();
+        Run(37562);
+        Check(GC.GetAllocatedBytesForCurrentThread() == bytes, "Steady-state allocations");
+        Check(speaker.starts == starts + 4 && radio.TrackNumber == 1, "One start per track");
+
+        speaker.clip.loadState = AudioDataLoadState.Failed;
+        Run(40);
+        Check(radio.Failed && !speaker.isPlaying && Debug.warnings == 1, "Decode error");
+        radio.Toggle();
+        Resources.missing = true;
+        radio.Toggle();
+        Run(40);
+        Check(radio.Failed && Debug.warnings == 2 && !speaker.isPlaying, "Missing resource");
+        radio.Toggle();
+        Resources.missing = false;
+        radio.Toggle();
+        Run(50);
+        Check(!radio.Failed && speaker.isPlaying, "Retry");
+        radio.Toggle();
+        Run(50);
+        Check(!speaker.isPlaying && radio.DriveGain == 1, "Power down");
+        Message<Action>("OnDisable")();
+        Check(AudioSettings.OnAudioConfigurationChanged == null, "Cleanup");
+        Console.WriteLine("PASS CarRadio controls, transport, mix, errors and allocation checks with simulated Unity audio");
+    }
+}

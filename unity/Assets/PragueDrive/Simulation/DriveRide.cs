@@ -26,7 +26,7 @@ namespace PragueDrive
         public DriveSurfaceKind Surface { get; private set; }
         public float WheelHeight(int index) => contact[index] + TyreRadius;
 
-        /// <summary>Fraction of the four tyres touching this material.</summary>
+        /// <summary>Fraction of the four wheel centres over this material.</summary>
         public float SurfaceWeight(DriveSurfaceKind kind)
         {
             float weight = 0f;
@@ -43,8 +43,8 @@ namespace PragueDrive
         double heave;
 
         /// <summary>
-        /// Override the built-in test lane. The callback supplies ground Y at each
-        /// wheel, in metres above the same datum as the visible road. A custom road
+        /// Override the built-in test lane. The callback supplies ground Y across
+        /// each tread, in metres above the visible road's datum. A custom road
         /// has no implicit perimeter. Supply physical barriers via SetObstacles.
         /// </summary>
         public void SetEnvironment(Func<float, float, DriveSurface> sample)
@@ -71,16 +71,63 @@ namespace PragueDrive
             roll = Atan(bank);
         }
 
+        DriveSurface Sample(float x, float z) => sample == null ? TestLane(x, z) : sample(x, z);
+
+        // At a step, the leading tread touches before the hub passes the
+        // lip. Follow the round tyre over it on either lock and in reverse.
+        float TyreSupport(int wheel, float x, float z, float s, float c, DriveSurface centre)
+        {
+            if (wheel < 2)
+            {
+                float angle = WheelSteerAngle(wheel) / Degrees;
+                float a = Sin(angle), b = Cos(angle);
+                (s, c) = (s * b + c * a, c * b - s * a);
+            }
+            // Project the rolling arc onto the four corners of the tread.
+            // The shoulders pick up shallow approaches. Even a 20 cm step
+            // first touches this tyre less than 29 cm ahead of the hub.
+            const float reach = .29f, shoulder = .08f;
+            float y = centre.Height;
+            for (int i = 0; i < 4; i++)
+            {
+                float along = i < 2 ? reach : -reach;
+                float across = (i & 1) == 0 ? shoulder : -shoulder;
+                float dx = s * along + c * across, dz = c * along - s * across;
+                var corner = Sample(x + dx, z + dz);
+                float low = centre.Height, high = corner.Height;
+                // Skip normal road grades. At a material change also
+                // check for a lower lip, as at the end of the test lane.
+                if (high - low < (corner.Kind == centre.Kind ? .055f : .02f)) continue;
+
+                // Only refine candidates. Locate the lip to about 1 mm
+                // and reject continuous grades or a drop out of the map.
+                float inner = 0, outer = 1, split = (low + high) * .5f;
+                for (int j = 0; j < 8; j++)
+                {
+                    float mid = (inner + outer) * .5f;
+                    float h = Sample(x + mid * dx, z + mid * dz).Height;
+                    if (h < split) { inner = mid; low = h; }
+                    else { outer = mid; high = h; }
+                }
+                if (high - low < .02f || high - low > .20f) continue;
+                float d = (inner + outer) * .5f * reach;
+                y = Max(y, high + Sqrt(TyreRadius * TyreRadius - d * d) - TyreRadius);
+            }
+            return y;
+        }
+
         void ReadRoad(float s, float c, bool reset)
         {
             float travel = (Abs(Speed) + Abs(sideSpeed) + 1.5f * Abs(yawRate)) * Dt;
+            // Ignore normal grades and sub-millimetre sampling noise.
+            float slope = .18f * travel + .0003f;
             float grip = 0, drag = 0, rise = 0;
             Bump *= Exp(-13f * Dt);
             for (int i = 0; i < 4; ++i)
             {
                 float x = X + Side(i) * c + End(i) * s;
                 float z = Z - Side(i) * s + End(i) * c;
-                var road = sample == null ? TestLane(x, z) : sample(x, z);
+                var road = Sample(x, z);
                 materials[i] = road.Kind;
                 switch (road.Kind)
                 {
@@ -92,22 +139,25 @@ namespace PragueDrive
                 }
                 float dy = road.Height - ground[i];
                 ground[i] = road.Height;
-                if (reset || road.Height >= contact[i])
+                float support = TyreSupport(i, x, z, s, c, road);
+                float climb = support - contact[i];
+                if (reset || support >= contact[i])
                 {
-                    contact[i] = road.Height;
+                    contact[i] = support;
                     droop[i] = 0f;
                 }
                 else
                 {
                     // A wheel unloading over an edge takes time to extend.
-                    droop[i] -= 38f * Dt;
-                    contact[i] = Max(road.Height, contact[i] + droop[i] * Dt);
+                    // Stop accelerating as soon as the tyre catches the slope.
+                    droop[i] = Max(droop[i] - 38f * Dt, climb / Dt);
+                    contact[i] = Max(support, contact[i] + droop[i] * Dt);
                 }
                 if (reset) continue;
-                // Ignore gradual grades and the millimetre-scale variation caused
-                // by sampling a mesh far from the world origin.
-                float edge = Max(0f, Abs(dy) - .18f * travel - .0003f);
-                if (dy > 0) rise += edge;
+                // Apply resistance over the actual climb, keeping the
+                // short audio pulse at the material crossing.
+                rise += Max(0f, climb - slope);
+                float edge = Max(0f, Abs(dy) - slope);
                 Bump = Min(1f, Bump + edge * (3.4f + Min(3.6f, Abs(Speed) * .32f)));
             }
             // Prefer front contact on equal splits. The individual weights let
@@ -117,10 +167,11 @@ namespace PragueDrive
             else if (materials[2] == materials[3] && materials[0] != materials[1]) Surface = materials[2];
             roadGrip = .25f * grip;
             rollingResistance = .25f * drag;
-            grade = Clamp((ground[0] + ground[1] - ground[2] - ground[3]) / (4f * Axle), -.3f, .3f);
+            grade = Clamp((contact[0] + contact[1] - contact[2] - contact[3]) / (4f * Axle), -.3f, .3f);
             bank = Clamp((contact[1] + contact[3] - contact[0] - contact[2]) / (4f * Track), -.3f, .3f);
-            // Crossing a kerb bleeds momentum but never creates a horizontal wall.
-            Speed = Resist(Speed, Min(.14f * Abs(Speed), .45f * rise));
+            // Limit the extra deceleration to 4 m/s², even when a whole
+            // axle meets the lip within one physics tick.
+            Speed = Resist(Speed, Min(4f * Dt, Min(.14f * Abs(Speed), .45f * rise)));
         }
 
         float MeanContact() => (contact[0] + contact[1] + contact[2] + contact[3]) * .25f;

@@ -21,15 +21,37 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | A, D or left, right | Steer |
 | Space | Handbrake |
 | C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
+| I | Toggle the live centre mirror in the driver’s seat |
 | Drag with the left mouse button, scroll | Orbit, zoom |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
+| T, N | Switch Valka Radio on or off in the GT, skip a track |
+| U | Freeze the street to take a photograph, press again to resume |
 | J | Toggle hints for upcoming turns on the gold route |
 | Y | Switch between late afternoon, wet streets after rain and blue hour |
-| F, Tab, V | Toggle cinematic effects, instruments or sound |
+| F | Leave a stopped GT or get back in through either clear door |
+| K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
 | X, R | Recover to the route or restart at Anděl |
+
+## Park and explore
+
+Hold **Space** until the GT stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
+
+Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
+
+The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. Buildings remain exterior scenery.
+
+## Photograph the street
+
+Press **U** during a drive to orbit the GT, or step out with **F** first for an eye-level view. Drag to compose. Use the wheel to move, **W/S** to zoom and **Q/E** to roll. Press **Space** in a desktop build to save a local PNG. The Editor supports composition only. **U** or **Esc** returns to your previous view. See [photo controls and save locations](Tools/Photo/README.md).
+
+## Valka Radio
+
+The radio starts off. Press **T** inside the GT to hear one of four instrumental tracks. **N** advances to the next track. Watch the title and progress bar at the top left. **V** mutes everything while the station keeps playing. **M** pauses playback with the game. Choose **More keys** on the map for extra controls.
+
+Try parking with the radio on. Step out with **F**, listen by a window and walk down the pavement. The music becomes muffled and fades out within 16 metres of the car. Walk back to hear the same song further along. The tracks stream from the installed game and need no internet connection.
 
 ## How to read the road
 
@@ -37,7 +59,21 @@ Follow the gold line uphill or turn around and drive back. The panel above the l
 
 On the tram street, cross the rails at an angle to hear the tyres pass over the metal in pairs. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
 
+## Try a detour
+
+Leave the gold line in Anděl for Stroupežnického and Karla Engliše, or try Kroupova and K Závěrce uphill. Both pairs connect back to the suggested route. Watch for parked cars near the middle of the lane. The map and street labels help you find the way back.
+
+On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels rise onto the pavement, stop with **Space**, then reverse off. The suspension follows the curve of each tyre over the edge. The [side street checks](Checks/SideStreets/Program.cs) exercise both detours in both directions and the curb manoeuvre at six frame rates.
+
+## Listen to the city
+
+[Hear Anděl and the hill in stereo](../docs/unity/Andel-to-the-hill.mp3). The first ten seconds isolate the street below. At ten seconds the same listener moves uphill to Pod Děvínem. Distant road noise softens, leaves rustle and the echo fades. Turn around in the game to hear the distant traffic move across the stereo field.
+
+Both examples use the game synthesizer. The sound uses elevation and the direction of Křížová as approximate cues. The preview raises both examples by 23 dB, with a short fade at each end. To hear the original levels, run `dotnet run -c Release --project unity/Checks/Sound -- --district-wav district.wav` from the repository root.
+
 ## From the driver’s seat
+
+Use **I** for a live centre mirror. It starts off to keep the extra camera optional. Look for the tram at Anděl or traffic on Radlická. The two small wing mirrors keep their baked reflections. For a full view of the road behind you, hold **B**.
 
 Start the GT and press C three times. The wheel, gauges, gear display and lights move with the car. The separate speed panel disappears. Press Tab to put the map away. Hold B for a live view behind you. The two mirrors use static street reflections.
 
@@ -90,6 +126,9 @@ The route, mapped content and derived databases are © [OpenStreetMap contributo
 | Landmarks, skyline and neighbourhood | [Architecture](Tools/Architecture/README.md), [houses](Tools/Smichov/Houses.md) |
 | Residents, tram and parked cars | [Crowd](Tools/Crowd/README.md), [tram](Tools/Tram/README.md), [fleet](Tools/Fleet/README.md) |
 | Moving cars | [Lanes and encounters](Tools/Traffic/README.md), [models and lights](Tools/MotorPool/README.md) |
+| Walking, traffic and parking | [Walk model](Assets/PragueDrive/Walking), [pedestrian tests](Checks/FootTraffic/Program.cs) |
+| Valka Radio | [Track sources and audio checks](Tools/Radio/README.md), [playback checks](Checks/CarRadio/Program.cs) |
+| Route evidence | [Mapped approaches](Tools/RouteAudit/RESULTS.md), [building tags](Tools/Survey/Evidence/README.md), [terrain sources](Tools/TerrainSources/README.md) |
 | Shader inputs and reflections | [Material guide](Tools/Editor/Reflections.md) |
 
 Run these checks from the repository root with Python 3.12 and .NET 8. Each C# check is a self-contained console program. The automated checks exercise the data and simulation. Run the checklist above to cover Unity itself.
@@ -98,10 +137,15 @@ Run these checks from the repository root with Python 3.12 and .NET 8. Each C# c
 python3 unity/Tools/metadata.py
 python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
+python3 unity/Tools/StreetNames/build.py --check
+python3 -B -m unittest discover -s unity/Tools/StreetNames -p 'test_*.py'
+for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; do
+  python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
+done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```
 
-For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. Use `-- --traffic-wav /path/to/passes.wav` to hear separate vehicle passes. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.
+For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. Use `-- --traffic-wav /path/to/passes.wav` to hear separate vehicle passes. Use `-- --rail-wav /path/to/crossing.wav` for the paired rail hits or `-- --walk-wav /path/to/steps.wav` for a walk past the idling GT. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.

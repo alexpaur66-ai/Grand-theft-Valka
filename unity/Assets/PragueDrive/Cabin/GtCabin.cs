@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace PragueDrive
 {
-    // Child of GtView's suspended body. No separate camera, render texture or HUD layer.
+    // The cockpit remains part of GtView's suspended body, including both mirrors.
     sealed class GtCabin
     {
         static readonly Vector3 Eye = new Vector3(-.361f, 1.085f, -.090f);
@@ -19,13 +19,14 @@ namespace PragueDrive
         readonly GameObject[] gears = new GameObject[5];
         readonly List<MeshRenderer> outside = new List<MeshRenderer>();
         readonly List<MeshRenderer> windows = new List<MeshRenderer>();
+        CabinMirror mirror;
         CabinReadings last;
         int gear = -1;
 
         public GtCabin(MeshLibrary library, Transform body)
         {
-            // The original shell combines driver and trim. Preserve the opaque
-            // shadow casters and remove the tinted outer panes from the seat.
+            // The exterior still casts shadows from the driver's seat.
+            // Walking hides the separate driver without hiding the seats.
             foreach (var renderer in body.GetComponentsInChildren<MeshRenderer>())
             {
                 if (renderer.name == "Headlamps") continue;
@@ -57,6 +58,15 @@ namespace PragueDrive
                 gears[i].SetActive(false);
             }
             cabin.SetActive(false);
+        }
+
+        // Called from PragueGame.LateUpdate after all vehicle poses have settled.
+        public bool UpdateMirror(Camera main, bool enabled)
+        {
+            bool active = enabled && cabin.activeInHierarchy && !Application.isBatchMode;
+            if (active && !mirror) mirror = cabin.AddComponent<CabinMirror>();
+            if (mirror) mirror.UpdateGlass(main, active);
+            return !mirror || !mirror.Failed;
         }
 
         public void SetSeat(bool active)

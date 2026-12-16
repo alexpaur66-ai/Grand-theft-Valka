@@ -62,6 +62,7 @@ namespace PragueDrive
         static Quaternion Rotation(System.Numerics.Quaternion q) => new Quaternion(q.X,q.Y,q.Z,q.W);
 
         readonly StreetLife street;
+        internal DriveObstacle[] Boxes => street.Boxes;
         readonly Stride pose = new Stride();
         readonly Transform root;
         readonly Material cloth, contact;
@@ -174,9 +175,9 @@ namespace PragueDrive
             Draw();
         }
 
-        internal void Step(DriveModel car, float dt)
+        internal void Step(DriveModel car, float dt, DriveObstacle walker = default)
         {
-            street.Step(car, dt);
+            street.Step(car, dt, walker);
             Draw();
         }
 

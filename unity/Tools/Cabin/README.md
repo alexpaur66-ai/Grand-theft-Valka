@@ -2,7 +2,7 @@
 
 The cockpit uses the GT's suspended body frame, in metres with +Z forward. The camera sits 361 mm left of centre, 1,085 mm above the road datum and 90 mm behind the axle midpoint. Its 8° downward pitch and 68° vertical field of view leave the horizon above the hood. It inherits the same pitch and roll about the 508 mm pivot as the body. Existing near and far planes are unchanged.
 
-During the seat view, opaque body meshes cast shadows and the exterior glass is hidden. The low-detail driver shares a single trim batch with other interior parts, so the cockpit supplies its own trim and a copy of the original bonnet surface. Changing to an outside view, including holding B, hides the cockpit and restores the car. The front wheels and under-car contact patch stay on their original rig.
+During the seat view, opaque body meshes cast shadows and the exterior glass is hidden. The cockpit supplies its own trim and a copy of the original bonnet surface. The driver occupies a separate batch that disappears when you get out. Changing to an outside view, including holding B, hides the cockpit and restores the car. The front wheels and under-car contact patch stay on their original rig.
 
 ## Art and controls
 
@@ -23,3 +23,11 @@ dotnet run -c Release --project unity/Checks/Packs
 ```
 
 In Play mode, select the seat view at Anděl. Check zero speed and idle, turn both ways, accelerate through the gears, brake and hold to reverse. Toggle Q, E, H and L. Hold and release B, then return to chase. The exterior driver should appear only from outside. Repeat on Na Konvářce to check the pitch of the instruments relative to the horizon, and verify that the camera clears the headlining at both 4:3 and 16:9.
+
+## Optional centre mirror
+
+Press **I** for the live mirror. It starts off. When enabled in the seat during a drive, [CabinMirror.cs](../../Assets/PragueDrive/Cabin/CabinMirror.cs) requests a 384 × 102 rear view from URP up to 15 times per second under normal driving. The suspended camera looks slightly down the road behind the GT. Its near plane starts just behind the bumper. No layers, headlamps or other renderers change. The wing mirrors continue to sample the street atlas.
+
+The centre face has its own chrome batch. Its UVs flip the image horizontally once. Only a fresh camera request replaces the static material. Switching cameras, pausing, a photo target or a failed request restores the original material. A request failure disables further attempts for that car instance. Batch mode skips the live view.
+
+Before enabling it by default, compare frame times and memory in the target Windows player, with the live mirror on and off at the same two starts. Check the Frame Debugger for a single rear-camera pass per scheduled update, without shadows or post effects. Confirm that a tram or following car on the left appears on the left. Hold B, pause and resume, change starting positions, then check for flicker or an old street in the mirror.

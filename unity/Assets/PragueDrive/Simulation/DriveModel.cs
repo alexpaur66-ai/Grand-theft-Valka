@@ -20,6 +20,10 @@ namespace PragueDrive
         public float Z => (float)worldZ;
         public float Yaw => yaw * Degrees;
         public float Speed { get; private set; } // Signed longitudinal speed (m/s).
+        // Includes sliding and a conservative bound on the speed of a door
+        // during a spin. Longitudinal speed alone can read zero mid-slide.
+        internal float BodySpeed => Sqrt(Speed * Speed + sideSpeed * sideSpeed)
+            + Abs(yawRate) * (HalfLength + HalfWidth);
         public float Kph => Abs(Speed) * 3.6f;
         public float Rpm { get; private set; }
         public float SteerAngle => steer * Degrees;
@@ -58,6 +62,19 @@ namespace PragueDrive
             Braking = false;
             Rpm = 900f;
             Array.Clear(spin, 0, spin.Length);
+            ResetRide();
+        }
+
+        // Settle a stopped GT without moving its contact points or rewinding
+        // the wheels. Called only after a door and landing are clear.
+        internal void Park()
+        {
+            ticks = 0;
+            Speed = sideSpeed = yawRate = reverseHold = shift = hand = 0;
+            Throttle = Impact = Slip = 0;
+            Gear = 1;
+            Braking = false;
+            Rpm = 900;
             ResetRide();
         }
 

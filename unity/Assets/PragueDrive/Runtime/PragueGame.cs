@@ -10,7 +10,7 @@ namespace PragueDrive
     /// <summary>Single local player. The district is generated entirely from versioned resources.</summary>
     public sealed class PragueGame : MonoBehaviour
     {
-        internal enum Mode { Loading, Ready, Driving, Map, Error }
+        internal enum Mode { Loading, Ready, Driving, Photo, Map, Error }
         internal Mode State { get; private set; }
         internal DriveModel Car { get; } = new DriveModel();
         internal FreeDriveMap Map { get; private set; }
@@ -22,7 +22,13 @@ namespace PragueDrive
         internal bool Lights { get; private set; } = true;
         internal bool Muted { get; private set; }
         internal bool HideHud { get; private set; }
-        internal bool InSeat => rig.Seat;
+        internal bool InSeat => !OnFoot && rig.Seat;
+        internal bool OnFoot => walk != null && walk.Active;
+        internal bool CanEnter => OnFoot && walk.CanEnter;
+        internal float CarDistance => OnFoot ? walk.CarDistance : 0;
+        internal float PlayerX => OnFoot ? walk.X : Car.X;
+        internal float PlayerZ => OnFoot ? walk.Z : Car.Z;
+        internal float PlayerYaw => OnFoot ? walk.Yaw : Car.Yaw;
         internal float SpeedFps { get; private set; }
         internal FramePacingStats FrameTimes { get; private set; }
         internal float Trip { get; private set; }
@@ -47,8 +53,15 @@ namespace PragueDrive
         StreetVehicles vehicles;
         TrafficView trafficView;
         StreetCrowd crowd;
+        WalkModel walk;
+        bool walkingDrag, waitForRelease;
+        Vector3 walkMouse;
         DriveSound sound;
+        internal CarRadio Radio { get; private set; }
         DriveCamera rig;
+        PhotoMode photo;
+        bool holdLensKeys, holdShutter;
+        bool liveMirror;
         DrivePanel dashboard;
         readonly FramePacing frames = new FramePacing();
         bool skipFrame;
@@ -179,6 +192,7 @@ namespace PragueDrive
                             break;
                         case 7:
                             art.Load("Smichov/Foliage", transform);
+                            art.Load("Smichov/Bank", transform);
                             Status = "Parking the cars";
                             break;
                         case 8:
@@ -189,10 +203,12 @@ namespace PragueDrive
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
                             Car.SetMovingObstacles(vehicles.Boxes);
                             rig = new DriveCamera(lens, ground, vehicles.Boxes);
+                            photo = new PhotoMode(this, lens, ground, vehicles.Boxes);
                             Status = "Opening the tram stop";
                             break;
                         case 9:
                             crowd = new StreetCrowd(art, transform, ground);
+                            walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes);
                             Status = "Preparing the Vltava GT";
                             break;
                         case 10:
@@ -222,6 +238,9 @@ namespace PragueDrive
 
         void ResetTo(FreeDriveMap.Place p)
         {
+            walk.Reset();
+            walkingDrag = waitForRelease = false;
+            gt.SetOccupied(true);
             Car.Reset(p.X, p.Z, p.Yaw);
             Guide.Reset();
             skids.Reset();
@@ -242,10 +261,78 @@ namespace PragueDrive
 
         void Follow(float dt)
         {
+            if (OnFoot)
+            {
+                gt.SetSeat(false);
+                lens.transform.SetPositionAndRotation(new Vector3(walk.X, walk.EyeY, walk.Z),
+                    Quaternion.Euler(walk.Pitch, walk.Yaw, 0));
+                lens.fieldOfView = 67;
+                return;
+            }
             rig.Follow(Car, dt);
             // A look back from the seat is an exterior view. Restore the
             // shell in the same frame as the camera and sound transition.
             gt.SetSeat(rig.Seat);
+        }
+
+        void ChangeSeat()
+        {
+            if (OnFoot)
+            {
+                if (!walk.TryEnter())
+                {
+                    Show("Move closer to either door of the GT");
+                    return;
+                }
+                gt.SetOccupied(true);
+                rig.Snap(Car);
+                waitForRelease = true;
+                Show("Vltava GT    /    " + rig.Name);
+            }
+            else
+            {
+                if (Car.BodySpeed > WalkModel.MaxExitSpeed)
+                {
+                    Show("Hold Space to stop before getting out");
+                    return;
+                }
+                if (!walk.TryExit(Car))
+                {
+                    Show("Doors blocked    /    Park in a clearer spot");
+                    return;
+                }
+                left = right = LeftBlink = RightBlink = false;
+                gt.SetSeat(false);
+                gt.SetOccupied(false);
+                gt.Place(Car, ground, Lights, false, false);
+                Show("On foot    /    Shift to run    /    Drag to look");
+            }
+            Guide.Reset();
+            Street = Map.Closest(PlayerX, PlayerZ);
+            Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
+            skids.Break();
+            walkingDrag = false;
+            Follow(0);
+            Mix();
+        }
+
+        void Walk(float dt, bool forward, bool back)
+        {
+            float turn = (Input.GetKey(KeyCode.RightArrow) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
+            float yaw = turn * 105 * dt, pitch = 0;
+            bool drag = Input.GetMouseButton(0) || Input.GetMouseButton(1);
+            var pointer = Input.mousePosition;
+            if (drag && walkingDrag)
+            {
+                float scale = 255f / Mathf.Max(Screen.width, 320);
+                yaw += (pointer.x - walkMouse.x) * scale;
+                pitch -= (pointer.y - walkMouse.y) * scale;
+            }
+            walkMouse = pointer;
+            walkingDrag = drag;
+            int strafe = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
+            bool run = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            walk.Step(dt, (forward ? 1 : 0) - (back ? 1 : 0), strafe, run, yaw, pitch);
         }
 
         internal void Drive()
@@ -285,6 +372,8 @@ namespace PragueDrive
             else if (State == Mode.Driving || State == Mode.Ready)
             {
                 pausedFromTitle = State == Mode.Ready;
+                walkingDrag = false;
+                rig.CancelDrag();
                 skids.Break();
                 FrameTimes = frames.Snapshot();
                 State = Mode.Map;
@@ -311,7 +400,31 @@ namespace PragueDrive
         void OnApplicationFocus(bool focus)
         {
             lostFocus = !focus;
-            if (!focus && State == Mode.Driving) ToggleMap();
+            if (!focus) PausePlay();
+        }
+
+        void OnApplicationPause(bool pause)
+        {
+            if (pause) PausePlay();
+        }
+
+        void PausePlay()
+        {
+            if (State == Mode.Photo) LeavePhoto(true);
+            else if (State == Mode.Driving) ToggleMap();
+        }
+
+        void LeavePhoto(bool pause)
+        {
+            photo.End();
+            gt.SetSeat(InSeat);
+            // A lens adjustment or the shutter should never move the GT.
+            holdLensKeys = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.S);
+            holdShutter = Input.GetKey(KeyCode.Space);
+            State = Mode.Driving;
+            skipFrame = true;
+            if (pause) ToggleMap();
+            else Mix();
         }
 
         void Show(string text)
@@ -323,10 +436,14 @@ namespace PragueDrive
         void Mix(float stepSeconds = 0)
         {
             if (!sound) return;
-            sound.Cockpit = rig.InteriorSound;
-            sound.Volume = Muted ? 0 : .80f;
-            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), State != Mode.Driving, vehicles.Tram,
-                              lens.transform, vehicles.Traffic, stepSeconds);
+            bool paused = lostFocus || State != Mode.Driving;
+            if (Radio) Radio.Mix(Muted, paused, OnFoot, CarDistance);
+            sound.Cockpit = !OnFoot && rig.InteriorSound;
+            // DriveSynth converts the master fader to linear gain with v^1.5.
+            sound.Volume = Muted ? 0 : .80f * (Radio ? Mathf.Pow(Radio.DriveGain, 2f / 3f) : 1);
+            sound.UpdateDrive(Car, Input.GetKey(KeyCode.G), paused, vehicles.Tram,
+                              lens.transform, vehicles.Traffic, stepSeconds,
+                              OnFoot ? new WalkListener(walk.X, walk.Z, walk.Speed, walk.Distance, walk.Surface) : default);
         }
 
         void Indicators(float dt)
@@ -339,17 +456,43 @@ namespace PragueDrive
             RightBlink = right && pulse < .38f;
         }
 
+        static bool Pressed(KeyCode key)
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (PragueSmokeRun.KeyDown == key) return true;
+#endif
+            return Input.GetKeyDown(key);
+        }
+
         void Update()
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
-            if (Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.M))
+            if (State == Mode.Photo)
+            {
+                if (Input.GetKeyDown(KeyCode.P) || Pressed(KeyCode.M)) LeavePhoto(true);
+                else if (Input.GetKeyDown(KeyCode.Escape) || Pressed(KeyCode.U)) LeavePhoto(false);
+                else photo.Tick();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.Escape) || Pressed(KeyCode.M))
             {
                 ToggleMap();
                 return;
             }
+            if (State == Mode.Driving && Pressed(KeyCode.U))
+            {
+                photo.Begin(Car, OnFoot);
+                gt.SetSeat(false);
+                skids.Break();
+                rig.CancelDrag();
+                walkingDrag = false;
+                State = Mode.Photo;
+                Mix();
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.V)) ToggleSound();
             if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
-            if (Input.GetKeyDown(KeyCode.F))
+            if (Input.GetKeyDown(KeyCode.K))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
                 Show(cameraData.renderPostProcessing ? "Cinematic lens" : "Clear lens");
@@ -360,25 +503,42 @@ namespace PragueDrive
                 Travel(i);
                 return;
             }
-            bool go = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+            bool w = Input.GetKey(KeyCode.W), s = Input.GetKey(KeyCode.S);
+            holdLensKeys &= w || s;
+            holdShutter &= Input.GetKey(KeyCode.Space);
+            bool go = (w && !holdLensKeys) || Input.GetKey(KeyCode.UpArrow);
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             go |= PragueSmokeRun.Accelerating;
 #endif
-            bool stop = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+            bool stop = (s && !holdLensKeys) || Input.GetKey(KeyCode.DownArrow);
             bool accept = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
-            if (State == Mode.Ready && (go || stop || accept)) Drive();
+            bool changeSeat = Pressed(KeyCode.F);
+            if (State == Mode.Ready && (go || stop || accept || changeSeat)) Drive();
             if (State == Mode.Map && accept) { Drive(); return; }
-            if (State == Mode.Map && Input.GetKeyDown(KeyCode.X)) { Recover(); return; }
+            if (State == Mode.Map && Pressed(KeyCode.X)) { Recover(); return; }
             if (State != Mode.Driving) return;
-            if (Input.GetKeyDown(KeyCode.X)) { Recover(); return; }
+            if (Pressed(KeyCode.X)) { Recover(); return; }
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (Input.GetKeyDown(KeyCode.Tab)) HideHud = !HideHud;
+            if (changeSeat) { ChangeSeat(); return; }
+            if (!OnFoot && Input.GetKeyDown(KeyCode.T))
+            {
+                if (!Radio) Radio = Child("Valka Radio").AddComponent<CarRadio>();
+                Show(Radio.Toggle());
+            }
+            else if (!OnFoot && Input.GetKeyDown(KeyCode.N))
+                Show(Radio && Radio.Powered ? Radio.Next() : "T    Switch on Valka Radio");
             if (Input.GetKeyDown(KeyCode.J))
             {
                 Guide.Toggle();
                 Show(Guide.Enabled ? "Route hints on" : "Route hints off");
             }
-            if (Input.GetKeyDown(KeyCode.C)) { rig.Cycle(Car); Show(rig.Name); }
+            if (!OnFoot && Pressed(KeyCode.C)) { rig.Cycle(Car); Show(rig.Name); }
+            if (!OnFoot && Input.GetKeyDown(KeyCode.I))
+            {
+                liveMirror = !liveMirror;
+                Show(liveMirror ? "Live mirror on    /    Driver’s seat" : "Live mirror off");
+            }
             if (Input.GetKeyDown(KeyCode.L)) { Lights = !Lights; Show(Lights ? "Lights on" : "Lights off"); }
 
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
@@ -398,24 +558,36 @@ namespace PragueDrive
             }
             DriveTime += dt;
             messageLeft -= dt;
-            Indicators(dt);
-            int steer = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
-                      - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
-            vehicles.Step(Car, dt);
-            bool handbrake = Input.GetKey(KeyCode.Space);
-            float throttle = go ? 1 : 0, brake = stop ? 1 : 0;
-            Car.Step(dt, throttle, brake, steer, handbrake);
+            vehicles.Step(Car, dt, walk.Body);
+            bool handbrake = false;
+            float throttle = 0, brake = 0;
+            if (OnFoot)
+            {
+                Walk(dt, go, stop);
+            }
+            else
+            {
+                Indicators(dt);
+                int steer = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
+                          - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
+                handbrake = !holdShutter && Input.GetKey(KeyCode.Space);
+                // Finish the walking key press before applying either pedal.
+                waitForRelease &= go || stop;
+                throttle = go && !waitForRelease ? 1 : 0;
+                brake = stop && !waitForRelease ? 1 : 0;
+                Car.Step(dt, throttle, brake, steer, handbrake);
+                Trip += Mathf.Abs(Car.Speed) * dt;
+            }
             trafficView.Sync(DriveTime);
-            crowd.Step(Car, dt);
-            Trip += Mathf.Abs(Car.Speed) * dt;
-            if (FreeDriveMap.EdgeDistance(Car.X, Car.Z) < 10)
+            crowd.Step(Car, dt, walk.Body);
+            if (FreeDriveMap.EdgeDistance(PlayerX, PlayerZ) < 10)
             {
                 Recover();
                 Show("District edge   /   Returned to " + Street.Name);
                 return;
             }
-            Street = Map.Closest(Car.X, Car.Z);
-            Guide.Update(Car.X, Car.Z, Car.Yaw, Car.Speed, Street);
+            Street = Map.Closest(PlayerX, PlayerZ);
+            Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
             skids.Step(Car, dt, Time.unscaledDeltaTime, throttle, brake, handbrake);
             gt.Place(Car, ground, Lights, LeftBlink, RightBlink);
             Follow(dt);
@@ -427,9 +599,23 @@ namespace PragueDrive
         void LateUpdate()
         {
             if (lens) atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
+            if (gt != null && !gt.UpdateMirror(lens, liveMirror && State == Mode.Driving && InSeat) && liveMirror)
+            {
+                liveMirror = false;
+                Show("Live mirror unavailable    /    Using street reflections");
+            }
         }
 
-        void OnGUI() => dashboard?.Draw(this);
+        void OnGUI()
+        {
+            if (State == Mode.Photo) photo.Draw();
+            else dashboard?.Draw(this);
+        }
+
+        void OnDisable()
+        {
+            if (State == Mode.Photo) LeavePhoto(true);
+        }
 
         void OnDestroy()
         {

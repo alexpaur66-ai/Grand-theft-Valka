@@ -31,7 +31,7 @@ jobs:
         run: python3 unity/Tools/metadata.py
       - name: Exercise the standalone C# checks without a Unity license
         run: |
-          for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio; do
+          for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio; do
             echo "::group::$suite"
             log="$RUNNER_TEMP/Prague-$suite.log"
             if ! dotnet run --configuration Release --project "unity/Checks/$suite" >"$log" 2>&1; then
@@ -67,6 +67,9 @@ jobs:
           python3 unity/Tools/Smichov/check_survey.py
           python3 unity/Tools/StreetNames/build.py --check
           python3 -B -m unittest discover -s unity/Tools/StreetNames -p 'test_*.py'
+          for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; do
+            python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
+          done
           python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
       - run: npm ci --no-fund --no-audit
       - name: Run regression tests and build both editions

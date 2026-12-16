@@ -69,6 +69,22 @@ static class Program
             if (item.texture.Length > 0)
                 Check(File.Exists(Path.Combine(resources, item.texture + ".png")), item.texture);
             foreach (float uv in mesh.UVs) Check(uv >= 0 && uv <= 1, "Unclamped transfers");
+            if (item.part == "rearGlass")
+            {
+                Check(item.name == "chrome" && item.hasUV && item.texture.Length == 0, "Static mirror fallback");
+                var points = MemoryMarshal.Cast<float, Vector3>(mesh.Positions);
+                var uv = MemoryMarshal.Cast<float, Vector2>(mesh.UVs);
+                float unit = MathF.PI / 180;
+                var pose = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -8*unit)
+                         * Quaternion.CreateFromAxisAngle(Vector3.UnitY, 19*unit);
+                var centre = new Vector3(-.057f, 1.222f, .334f);
+                for (int i = 0; i < points.Length; i++)
+                {
+                    var p = Vector3.Transform(points[i] - centre, Quaternion.Inverse(pose));
+                    var expected = new Vector2(.5f - p.X/.207f, .5f + p.Y/.055f);
+                    Check(Vector2.Distance(uv[i], expected) < .00001f, "Mirror orientation or crop");
+                }
+            }
             if (item.part == "speed" || item.part == "oil" || item.part == "tach")
             {
                 float reach = 0;
@@ -83,10 +99,21 @@ static class Program
                 foreach (var v in MemoryMarshal.Cast<float, Vector3>(mesh.Positions))
                     Check(Math.Abs(new Vector2(v.X, v.Y).Length() - .176f) < .016, "Rim centre or thickness");
         });
-        Check(parts.SetEquals(new[] { "fixed", "wheel", "tach", "speed", "oil", "left", "right", "brake",
+        Check(parts.SetEquals(new[] { "fixed", "rearGlass", "wheel", "tach", "speed", "oil", "left", "right", "brake",
                                      "lights", "gear0", "gear1", "gear2", "gear3", "gear4" }), "Incomplete cockpit");
         Check(channels.Contains("fixed/paint") && channels.Contains("fixed/lens"), "Missing bonnet or glass");
-        Console.WriteLine("PASS  GT cockpit mesh parts, texture bounds and rotating pivots");
+        MeshPack.Read(File.ReadAllBytes(Path.Combine(resources, "Car", "Vltava.bytes")),
+            json => JsonSerializer.Deserialize<MeshPack.Manifest>(json, fields), mesh =>
+        {
+            if (mesh.Info.part == "shadow" || mesh.Info.part.StartsWith("wheel") ||
+                mesh.Info.part.StartsWith("caliper")) return;
+            float tilt = MathF.PI * 3.5f / 180;
+            var direction = new Vector3(0, -MathF.Sin(tilt), -MathF.Cos(tilt));
+            var origin = new Vector3(-.057f, 1.222f, .334f);
+            foreach (var vertex in MemoryMarshal.Cast<float, Vector3>(mesh.Positions))
+                Check(Vector3.Dot(vertex - origin, direction) < 2.56f, "GT pierces rear camera near plane");
+        });
+        Console.WriteLine("PASS  cockpit pivots, static mirror fallback, UV orientation and rear body clearance");
     }
 
     static void Main()

@@ -281,7 +281,9 @@ def mirror(frame, width, height):
     pts = np.stack((x, y, z), axis=-1)
     normals = np.stack((x/1480, y/1480, 0*x-1), axis=-1)
     normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
-    frame.grid('chrome', 'd6e2ef', pts, normals)
+    # A rear-facing camera reverses the driver's left and right. Mirror U once.
+    uv = np.stack((.5-x/width, .5+y/height), axis=-1)
+    frame.separate('rearGlass').grid('chrome', 'd6e2ef', pts, normals, uv)
 
 
 def windows(car):

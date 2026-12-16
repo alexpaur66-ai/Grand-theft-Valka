@@ -7,11 +7,13 @@ using static System.MathF;
 
 namespace PragueDrive
 {
-    // XZ only. This simulation observes the GT but never adds obstacles or
-    // applies forces to it. The car can still mount a kerb anywhere.
+    // XZ only. Resident boxes are used for walking contacts. The GT can still
+    // mount a kerb anywhere.
     internal sealed class StreetLife
     {
+        const float BodyHalfSize = .23f;
         internal readonly Resident[] Residents;
+        internal readonly DriveObstacle[] Boxes;
         internal readonly DistrictGround Ground;
         internal readonly Vector2[] Track;
         internal float Clock { get; private set; }
@@ -42,6 +44,7 @@ namespace PragueDrive
                     new Vector2(F(6), F(7)), new Vector2(F(8), F(9)), F(10), F(11)));
             }
             Residents = rows.ToArray();
+            Boxes = new DriveObstacle[Residents.Length];
             for (int i=0; i<Residents.Length; i++)
             {
                 Resident person = Residents[i];
@@ -79,17 +82,23 @@ namespace PragueDrive
             Step(car, 0);
         }
 
-        internal void Step(DriveModel car, float dt)
-            => Step(new Vehicle(car.X, car.Z, car.Yaw, car.Speed), dt);
+        internal void Step(DriveModel car, float dt, DriveObstacle walker = default)
+            => Step(new Vehicle(car.X, car.Z, car.Yaw, car.Speed), dt, walker);
 
-        internal void Step(Vehicle car, float dt)
+        internal void Step(Vehicle car, float dt, DriveObstacle walker = default)
         {
             dt = Math.Clamp(dt, 0, .25f);
             Clock += dt;
+            bool onFoot = walker.HalfWidth > 0 && walker.HalfLength > 0;
+            Vector2 observer = onFoot ? new Vector2(walker.X, walker.Z) : car.Position;
             bool active = false;
-            foreach (var resident in Residents)
+            for (int i = 0; i < Residents.Length; i++)
             {
-                resident.Step(this, car, dt);
+                Resident resident = Residents[i];
+                resident.Step(this, car, walker, onFoot, observer, dt);
+                Boxes[i] = resident.Visible
+                    ? new DriveObstacle(resident.Position.X, resident.Position.Y, BodyHalfSize, BodyHalfSize, 0)
+                    : default;
                 active |= resident.Yielding;
                 anyYielding |= active;
             }
@@ -125,10 +134,18 @@ namespace PragueDrive
                 return Abs(Vector2.Dot(Right, delta)) < DriveModel.HalfWidth + margin &&
                     Abs(Vector2.Dot(Forward, delta)) < DriveModel.HalfLength + margin;
             }
+
+            internal float Clearance(Vector2 at)
+            {
+                Vector2 delta = at - Position;
+                return Max(Abs(Vector2.Dot(Right, delta)) - DriveModel.HalfWidth,
+                    Abs(Vector2.Dot(Forward, delta)) - DriveModel.HalfLength);
+            }
         }
 
         internal sealed class Resident
         {
+            static readonly int[] RefugeTurns = { 2, -2, 1, -1, 0, 3, -3, 4 };
             internal readonly int Style, Role;
             internal readonly float Size, Build, Pace, Phase;
             internal readonly Vector2 Start, End;
@@ -136,7 +153,7 @@ namespace PragueDrive
             readonly float length, initial, heading;
             float distance, sign, pause, caution, reconsider, acceleration;
             Vector2 home, refuge;
-            bool obscured;
+            bool obscured, obscuredByWalker;
 
             internal Vector2 Position { get; private set; }
             internal float Facing { get; private set; }
@@ -146,7 +163,7 @@ namespace PragueDrive
             internal float DistanceSquared { get; private set; }
             internal bool Yielding { get; private set; }
             internal int Batch => 2*Style + (DistanceSquared <= 20*20 ? 0 : 1);
-            internal bool Visible => !obscured && DistanceSquared <= 120*120;
+            internal bool Visible => !obscured && !obscuredByWalker && DistanceSquared <= 120*120;
             internal Resident Partner { get; set; }
             internal int Conversation => Yielding || (Partner?.Yielding ?? false) ? 0 :
                 Role == 2 ? -1 : Role == 3 ? 1 : 0;
@@ -184,7 +201,7 @@ namespace PragueDrive
                 Facing = heading;
                 Beat = Phase;
                 Walk = Role == 0 ? 1 : 0;
-                Yielding = obscured = false;
+                Yielding = obscured = obscuredByWalker = false;
             }
 
             static float Turn(float from, float to, float amount)
@@ -234,16 +251,15 @@ namespace PragueDrive
                 return Vector2.DistanceSquared(p, home + t*across) < .83f;
             }
 
-            // Recheck only when a driver is on course for this person. Test
-            // the entire proposed retreat, not just its endpoint. Rotated
-            // rectangles are the same kiosks, trunks and walls used by the GT.
-            bool Clear(StreetLife street, Vector2 destination)
+            // Test the entire retreat against pavement, tram clearance,
+            // nearby residents, and the same district boxes used by the GT.
+            bool Clear(StreetLife street, Vector2 start, Vector2 destination)
             {
-                Vector2 leg = destination - home;
+                Vector2 leg = destination - start;
                 float lengthSquared = leg.LengthSquared();
                 foreach (var rail in street.Track)
                 {
-                    Vector2 delta = rail-home;
+                    Vector2 delta = rail-start;
                     if (delta.LengthSquared() > 8*8) continue;
                     float fraction = Math.Clamp(Vector2.Dot(delta,leg)/lengthSquared, 0, 1);
                     if ((delta-leg*fraction).LengthSquared() < 2.51f*2.51f) return false;
@@ -251,7 +267,7 @@ namespace PragueDrive
                 int n = (int)Ceiling(leg.Length()/.19f);
                 for (int i = 1; i <= n; i++)
                 {
-                    Vector2 p = home + leg * (i/(float)n);
+                    Vector2 p = start + leg * (i/(float)n);
                     var ground = street.Ground;
                     const float margin = .38f;
                     if (ground.Sample(p.X, p.Y).Kind != DriveSurfaceKind.Sidewalk ||
@@ -265,7 +281,7 @@ namespace PragueDrive
                 }
                 foreach (var box in street.Ground.Obstacles)
                 {
-                    Vector2 d = home - new Vector2(box.X, box.Z);
+                    Vector2 d = start - new Vector2(box.X, box.Z);
                     float reach = box.HalfWidth + box.HalfLength + 5;
                     if (d.LengthSquared() > reach*reach) continue;
                     for (int i = 1; i <= n; i++)
@@ -295,26 +311,83 @@ namespace PragueDrive
                     {
                         int along = i%2 == 0 ? i/2 : -(i+1)/2;
                         Vector2 at = across + car.Forward * (.54f*along);
-                        if (Clear(street, at)) return at;
+                        if (Clear(street, home, at)) return at;
                     }
                 }
                 // A narrow pavement may have no side exit. Wait clear along
                 // the footway when the car is still several metres away.
                 Vector2 retreat = car.Forward * (Vector2.Dot(home-car.Position, car.Forward) >= 0 ? 1 : -1);
                 Vector2 fallback = home + retreat*2.68f;
-                return Clear(street, fallback) ? fallback : home;
+                return Clear(street, home, fallback) ? fallback : home;
             }
 
-            void GiveWay(StreetLife street, Vehicle car, float dt)
+            static float WalkerClearance(DriveObstacle walker, Vector2 at)
             {
-                bool danger = car.Approaching(home);
-                if (danger)
+                float dx = at.X-walker.X, dz = at.Y-walker.Z;
+                return Max(Abs(dx*walker.C-dz*walker.S)-walker.HalfWidth,
+                    Abs(dx*walker.S+dz*walker.C)-walker.HalfLength);
+            }
+
+            // Allow a resident caught inside a body when it appears to step out.
+            static bool CanAdvance(Vehicle car, DriveObstacle walker, Vector2 from, Vector2 to)
+            {
+                float gap = WalkerClearance(walker, to);
+                return (gap >= BodyHalfSize || gap >= WalkerClearance(walker, from)) &&
+                    (!car.Overlap(to, .45f) || car.Clearance(to) >= car.Clearance(from));
+            }
+
+            bool ClearWalkingRefuge(StreetLife street, Vehicle car, DriveObstacle walker, Vector2 at)
+            {
+                if (WalkerClearance(walker, at) < .38f || car.Overlap(at, .52f)) return false;
+                int steps = (int)Ceiling(Vector2.Distance(Position, at)/.15f);
+                Vector2 from = Position;
+                for (int i = 1; i <= steps; i++)
+                {
+                    Vector2 to = Vector2.Lerp(Position, at, i/(float)steps);
+                    if (!CanAdvance(car, walker, from, to)) return false;
+                    from = to;
+                }
+                return Clear(street, home, at) && (Position == home || Clear(street, Position, at));
+            }
+
+            Vector2 ChooseWalkingRefuge(StreetLife street, Vehicle car, DriveObstacle walker, bool carDanger)
+            {
+                if (carDanger)
+                {
+                    Vector2 carRefuge = ChooseRefuge(street, car);
+                    if (ClearWalkingRefuge(street, car, walker, carRefuge)) return carRefuge;
+                }
+
+                Vector2 away = Position - new Vector2(walker.X, walker.Z);
+                float heading = Atan2(away.X, away.Y);
+                // Try a sidestep first so the walker can continue past. A
+                // narrow footway may only have room to retreat along it.
+                for (int radius = 0; radius < 2; radius++)
+                foreach (int turn in RefugeTurns)
+                {
+                    float angle = heading + turn*(PI/4);
+                    Vector2 at = Position + new Vector2(Sin(angle), Cos(angle))*(radius == 0 ? .95f : .55f);
+                    if (Vector2.DistanceSquared(at, home) < 2.7f*2.7f &&
+                        ClearWalkingRefuge(street, car, walker, at)) return at;
+                }
+                return Position;
+            }
+
+            void GiveWay(StreetLife street, Vehicle car, DriveObstacle walker, bool onFoot, float dt)
+            {
+                bool carDanger = car.Approaching(home);
+                bool walkerDanger = onFoot && (WalkerClearance(walker, home) < .78f ||
+                    WalkerClearance(walker, Position) < .60f);
+                if (carDanger || walkerDanger)
                 {
                     caution = .79f + .45f*Phase;
-                    if (!Yielding || (reconsider <= 0 && car.Approaching(refuge) && Position == home))
+                    bool blocked = onFoot
+                        ? WalkerClearance(walker, refuge) < .60f || car.Overlap(refuge, .52f)
+                        : car.Approaching(refuge) && Position == home;
+                    if (!Yielding || (reconsider <= 0 && blocked))
                     {
-                        refuge = ChooseRefuge(street, car);
-                        reconsider = .8f;
+                        refuge = onFoot ? ChooseWalkingRefuge(street, car, walker, carDanger) : ChooseRefuge(street, car);
+                        reconsider = onFoot ? .32f : .8f;
                     }
                     Yielding = true;
                 }
@@ -328,10 +401,14 @@ namespace PragueDrive
                     float aim = Atan2(travel.X, travel.Y);
                     Facing = Turn(Facing, aim, dt*6.3f);
                     float step = dt * (caution > 0 ? 2.4f : 1.26f);
-                    Position = step >= distanceLeft ? target : Position + travel*(step/distanceLeft);
+                    Vector2 next = step >= distanceLeft ? target : Position + travel*(step/distanceLeft);
+                    if (!onFoot || CanAdvance(car, walker, Position, next)) Position = next;
                 }
                 else if (caution > 0)
-                    Facing = Turn(Facing, Atan2(car.Position.X-Position.X, car.Position.Y-Position.Y), dt*3.7f);
+                {
+                    Vector2 source = walkerDanger ? new Vector2(walker.X, walker.Z) : car.Position;
+                    Facing = Turn(Facing, Atan2(source.X-Position.X, source.Y-Position.Y), dt*3.7f);
+                }
                 else
                 {
                     Position = refuge = home;
@@ -341,14 +418,15 @@ namespace PragueDrive
                 }
             }
 
-            internal void Step(StreetLife street, Vehicle car, float dt)
+            internal void Step(StreetLife street, Vehicle car, DriveObstacle walker, bool onFoot, Vector2 observer, float dt)
             {
-                DistanceSquared = Vector2.DistanceSquared(car.Position, Position);
+                DistanceSquared = Vector2.DistanceSquared(observer, Position);
                 if (DistanceSquared > 135*135 && !Yielding) return;
                 Vector2 previous = Position;
                 float yaw = Facing;
-                if (Yielding || (DistanceSquared < 46*46 && car.Approaching(home)))
-                    GiveWay(street, car, dt);
+                if (Yielding || ((onFoot || DistanceSquared < 46*46) && car.Approaching(home)) ||
+                    (onFoot && WalkerClearance(walker, home) < .78f))
+                    GiveWay(street, car, walker, onFoot, dt);
                 else
                 {
                     Promenade(street, dt);
@@ -357,6 +435,8 @@ namespace PragueDrive
                 // If the driver teleports or corners someone against a wall,
                 // suppress the model until clear. There is no impact sequence.
                 obscured = car.Overlap(Position, obscured ? .88f : .45f);
+                obscuredByWalker = onFoot && WalkerClearance(walker, Position) <
+                    (obscuredByWalker ? .27f : BodyHalfSize);
                 if (dt <= 0) return;
                 float travelled = Vector2.Distance(previous, Position);
                 float intent = Min(1, travelled / (dt*Max(1.06f, Pace)));

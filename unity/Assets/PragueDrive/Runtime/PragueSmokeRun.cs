@@ -37,6 +37,7 @@ namespace PragueDrive
 
         static bool accelerating;
         internal static bool Accelerating => accelerating;
+        internal static KeyCode KeyDown { get; private set; }
 
         readonly Result result = new Result();
         readonly List<float> frameTimes = new List<float>(256);
@@ -116,6 +117,7 @@ namespace PragueDrive
             }
 
             accelerating = false;
+            KeyDown = KeyCode.None;
             Application.logMessageReceived -= CountRuntimeErrors;
             if (failure == null && result.runtimeErrors > 0) failure = "runtime_errors";
             result.timing = PragueSmokeChecks.MeasureTiming(frameTimes);
@@ -193,6 +195,79 @@ namespace PragueDrive
             result.drivingVisibleMeshes = VisibleMeshes(game);
             RequireFrame(result.driving);
             Require(result.drive.Passed, "gt_did_not_drive_forward");
+
+            // One command per Update. Keep these frames outside the drive
+            // timings and run the iterator here so Start catches failures.
+            double deadline = Time.realtimeSinceStartupAsDouble + DriveTimeoutSeconds;
+            foreach (var key in CheckTransitions(game))
+            {
+                KeyDown = key;
+                yield return null;
+                KeyDown = KeyCode.None;
+                Require(Application.isFocused, "lost_focus");
+                Require(!Input.anyKey, "controls_interrupted");
+                Require(Time.realtimeSinceStartupAsDouble < deadline, "transition_timeout");
+            }
+        }
+
+        static IEnumerable<KeyCode> CheckTransitions(PragueGame game)
+        {
+            var car = game.Car;
+            var camera = Camera.main;
+            Require(camera && camera.isActiveAndEnabled, "camera_unavailable");
+            var recovery = game.Map.Recover(car.X, car.Z, car.Yaw);
+            yield return KeyCode.X;
+            Require(game.State == PragueGame.Mode.Driving && !game.OnFoot && car.BodySpeed == 0 &&
+                Mathf.Abs(car.X - recovery.X) < .02f && Mathf.Abs(car.Z - recovery.Z) < .02f &&
+                Mathf.Abs(Mathf.DeltaAngle(car.Yaw, recovery.Yaw)) < .1f, "recovery_failed");
+
+            yield return KeyCode.F;
+            Require(game.OnFoot && game.CanEnter && game.CarDistance > DriveModel.HalfWidth, "exit_failed");
+            float x = game.PlayerX, z = game.PlayerZ;
+            float start = game.DriveTime;
+            accelerating = true;
+            while (game.DriveTime - start < .05f) yield return KeyCode.None;
+            var walkingEye = camera.transform.position;
+            Require(game.OnFoot && game.CanEnter && (game.PlayerX != x || game.PlayerZ != z) &&
+                walkingEye.x == game.PlayerX && walkingEye.z == game.PlayerZ, "walk_failed");
+
+            // Keep forward down through re-entry. It must not operate the pedal.
+            yield return KeyCode.F;
+            Require(!game.OnFoot && !game.CanEnter, "entry_failed");
+            for (int i = 0; i < 3; ++i) yield return KeyCode.C;
+            var cabin = new Vector3(car.X, car.BodyHeight + 1, car.Z);
+            Require(game.InSeat && Vector3.Distance(camera.transform.position, cabin) < .6f, "driver_view_failed");
+            Require(car.Throttle == 0 && car.BodySpeed == 0 && car.X == recovery.X && car.Z == recovery.Z,
+                "walking_input_moved_gt");
+            accelerating = false;
+            yield return KeyCode.None;
+            accelerating = true;
+            start = game.DriveTime;
+            while (game.DriveTime - start < .1f) yield return KeyCode.None;
+            accelerating = false;
+            Require(car.Speed > 0 && car.Throttle > 0, "pedal_did_not_resume");
+
+            var eye = camera.transform.position;
+            var rotation = camera.transform.rotation;
+            float fov = camera.fieldOfView;
+            var moving = (game.DriveTime, car.X, car.Z, car.Yaw, car.Speed);
+            bool Frozen() => moving == (game.DriveTime, car.X, car.Z, car.Yaw, car.Speed);
+            yield return KeyCode.U;
+            Require(game.State == PragueGame.Mode.Photo && Frozen() &&
+                Vector3.Distance(camera.transform.position, eye) > 1, "photo_composition_failed");
+            yield return KeyCode.U;
+            Require(game.State == PragueGame.Mode.Driving && game.InSeat && Frozen() &&
+                camera.transform.position == eye && camera.transform.rotation == rotation &&
+                Mathf.Approximately(camera.fieldOfView, fov), "photo_restore_failed");
+
+            yield return KeyCode.M;
+            Require(game.State == PragueGame.Mode.Map && Frozen(), "map_pause_failed");
+            yield return KeyCode.None;
+            Require(game.State == PragueGame.Mode.Map && Frozen(), "map_advanced");
+            yield return KeyCode.M;
+            Require(game.State == PragueGame.Mode.Driving && game.InSeat && Frozen(), "map_return_failed");
+            while (game.DriveTime - moving.DriveTime < .02f) yield return KeyCode.None;
+            Require(game.InSeat && (car.X != moving.X || car.Z != moving.Z), "drive_did_not_resume");
         }
 
         static int VisibleMeshes(PragueGame game)
@@ -271,6 +346,7 @@ namespace PragueDrive
         void OnDestroy()
         {
             accelerating = false;
+            KeyDown = KeyCode.None;
             Application.logMessageReceived -= CountRuntimeErrors;
         }
     }

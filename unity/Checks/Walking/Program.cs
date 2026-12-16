@@ -1,0 +1,282 @@
+using System;
+using System.IO;
+using System.Numerics;
+using PragueDrive;
+using static System.MathF;
+
+static class Program
+{
+    static string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
+    static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
+    static readonly FreeDriveMap Map = new FreeDriveMap(File.ReadAllText(Data("Route.csv")));
+    static readonly string Track = File.ReadAllText(Data("Track.csv"));
+    static readonly string Lanes = File.ReadAllText(Data("Lanes.csv"));
+
+    static void Check(bool ok, string message)
+    {
+        if (!ok) throw new Exception(message);
+    }
+
+    static DriveSurface Flat(float x, float z) => new DriveSurface(0);
+    static Vector2 Position(WalkModel walk) => new Vector2(walk.X, walk.Z);
+    static DriveModel Car(float x = 0, float z = 0, float yaw = 0)
+    {
+        var gt = new DriveModel();
+        gt.Reset(x, z, yaw);
+        return gt;
+    }
+
+    static void Move(WalkModel walk, int frames, float forward, float right = 0, bool sprint = false, int hz = 60)
+    {
+        for (int i = 0; i < frames; ++i)
+            walk.Step(1f/hz, forward, right, sprint, 0, 0);
+    }
+
+    // Static overlap check independent of the swept movement calculation.
+    static bool Hits(DriveObstacle person, in DriveObstacle b)
+    {
+        if (b.HalfWidth <= 0 || b.HalfLength <= 0) return false;
+        float dx = person.X-b.X, dz = person.Z-b.Z;
+        float r = person.HalfWidth, c = Abs(b.C), s = Abs(b.S);
+        return Abs(dx) < r + c*b.HalfWidth + s*b.HalfLength &&
+               Abs(dz) < r + s*b.HalfWidth + c*b.HalfLength &&
+               Abs(dx*b.C - dz*b.S) < b.HalfWidth + (c+s)*r &&
+               Abs(dx*b.S + dz*b.C) < b.HalfLength + (c+s)*r;
+    }
+
+    static void Starts()
+    {
+        var gt = new DriveModel();
+        gt.SetEnvironment(Ground.Sample);
+        var vehicles = new StreetVehicles(new StreetTram(Track), Ground, Lanes);
+        var walk = new WalkModel(Ground, vehicles.Boxes);
+        Check(Map.Starts.Count == 6, "Wrong number of starts");
+        foreach (var p in Map.Starts)
+        {
+            gt.Reset(p.X,p.Z,p.Yaw);
+            vehicles.MakeRoom(gt);
+            Check(walk.TryExit(gt) && walk.CanEnter, $"Blocked door at {p.Name}");
+            Check(Abs(walk.Yaw-gt.Yaw) < .001f && walk.Pitch == 0, "Unexpected initial view");
+            Check(walk.Body.HalfWidth == .28f && walk.Body.HalfLength == .28f && walk.Body.C == 1,
+                "Walker clearance differs from vehicle observer");
+            float yaw = gt.Yaw*PI/180;
+            float away = Sign((walk.X-p.X)*Cos(yaw) - (walk.Z-p.Z)*Sin(yaw));
+            bool sidewalk = false;
+            for (int i = 0; i < 90; ++i)
+            {
+                Move(walk, 1, 0, away, true);
+                var ground = Ground.Sample(walk.X,walk.Z);
+                Check(ground.Height == walk.GroundY && ground.Kind == walk.Surface &&
+                    Abs(walk.EyeY - walk.GroundY - 1.65f) < .23f,
+                    $"Lost ground at {p.Name}");
+                foreach (var box in Ground.Obstacles)
+                    Check(!Hits(walk.Body, in box), "Walker overlapped street geometry");
+                foreach (var box in vehicles.Boxes)
+                    Check(!Hits(walk.Body, in box), "Walker overlapped a vehicle");
+                if (ground.Kind == DriveSurfaceKind.Sidewalk) { sidewalk = true; break; }
+            }
+            Check(sidewalk && walk.Distance > 1 && !walk.TryEnter(), $"No accessible sidewalk at {p.Name}");
+            for (int i = 0; i < 180 && !walk.CanEnter; ++i) Move(walk, 1, 0, -away);
+            Check(walk.TryEnter() && !walk.Active && walk.Body.HalfWidth == 0, $"Failed return at {p.Name}");
+            Check(gt.X == p.X && gt.Z == p.Z && gt.Speed == 0, "Parked GT moved");
+            Check(walk.Distance == 0 && walk.Speed == 0, "Old footsteps carried over");
+        }
+        Console.WriteLine("PASS  Six mapped starts, clear doors, sidewalk access and return");
+    }
+
+    static void Doors()
+    {
+        var gt = Car();
+        var left = new DriveObstacle(-1.02f,0,.01f,2,0);
+        var right = new DriveObstacle(1.62f,0,.16f,.16f,0);
+        var walk = new WalkModel(Flat, new[] { left, right });
+        Check(!walk.TryExit(gt) && !walk.Active && !walk.CanEnter, "Blocked both sides");
+        var pocket = new[] {
+            new DriveObstacle(-1.65f,.55f,.65f,.02f,0), new DriveObstacle(-1.65f,-.55f,.65f,.02f,0),
+            new DriveObstacle(-2.2f,0,.02f,.60f,0), right
+        };
+        Check(!new WalkModel(Flat, pocket).TryExit(gt), "Exited into a closed pocket");
+        var people = new DriveObstacle[1];
+        var moving = new DriveObstacle[1];
+        walk = new WalkModel(Flat, new[] { left }, moving, people);
+        people[0] = right;
+        Check(!walk.TryExit(gt), "Exited through a person");
+        people[0] = default;
+        Check(walk.TryExit(gt) && walk.X > 0 && !walk.TryExit(gt), "Passenger door fallback failed");
+        moving[0] = new DriveObstacle(1.05f,0,.01f,2,0);
+        Check(!Hits(walk.Body, moving[0]) && !walk.TryEnter() && walk.Active, "Entered through barrier");
+        moving[0] = default;
+        Check(walk.TryEnter() && !walk.TryEnter(), "Door state did not reset");
+        gt.Step(.25f,1,0,0,false);
+        Check(!walk.TryExit(gt), "Exited a moving GT");
+        gt.Reset(0,0);
+        walk = new WalkModel(Flat, Array.Empty<DriveObstacle>());
+        Check(walk.TryExit(gt) && walk.X < 0, "Driver door preference");
+        Move(walk, 120, 0, 1, true);
+        Check(walk.X <= -DriveModel.HalfWidth-.28f && walk.CanEnter, "Walked into the GT");
+        Move(walk, 60, 1, 0, true);
+        Check(!walk.TryEnter() && walk.CarDistance > 3, "Entered remotely");
+        walk.Reset();
+        Check(!walk.Active && walk.Speed == 0 && walk.Body.HalfLength == 0, "Recovery kept walker");
+        Check(walk.TryExit(gt), "Exit after reset failed");
+        gt.Reset(0,0,90);
+        Check(!walk.TryEnter(), "Returned through a rotated GT");
+        gt.Reset(12,0);
+        Check(!walk.TryEnter(), "Returned to a relocated GT");
+        Console.WriteLine("PASS  Stationary GT, alternate door, disabled slots and obstructed passages");
+    }
+
+    static void Contacts()
+    {
+        var gt = Car();
+        foreach (var barrier in new[] {
+            new DriveObstacle(-1.635f,3,.012f,.004f,23),
+            new DriveObstacle(-1.635f,5,.88f,1.95f,0),
+            new DriveObstacle(-1.635f,3,5,.01f,0) })
+        {
+            var walk = new WalkModel(Flat, new[] { barrier });
+            Check(walk.TryExit(gt), "Door blocked by distant obstacle");
+            Move(walk, 10, 1, 0, true, 4);
+            Check(!Hits(walk.Body, in barrier) && walk.Z > 2 && walk.Z < 3, "Passed through street furniture");
+            Move(walk, 40, -1);
+            Check(walk.Z < 2, "Could not back away from contact");
+        }
+
+        // Repeated glancing contact exposes float drift at the far end
+        // of the district. Check sustained sliding and the release as well.
+        for (int angle = -40; angle <= 40; angle += 2)
+        {
+            var wall = new DriveObstacle(-1.635f,-2095,10,.005f,angle);
+            var slide = new WalkModel(Flat, new[] { wall });
+            Check(slide.TryExit(Car(0,-2100)), "Slide setup");
+            for (int i = 0; i < 180; ++i)
+            {
+                Move(slide, 1, 1, 0, true);
+                Check(!Hits(slide.Body, in wall), "Clipped an angled wall");
+            }
+            Check(Abs(angle) < 10 || Abs(slide.X+1.635f) > .85f, "Could not slide along wall");
+            float z = slide.Z;
+            Move(slide, 90, -1, 0, true);
+            Check(slide.Z < z-2, "Trapped after extended wall contact");
+        }
+        Console.WriteLine("PASS  Thin post, parked car, straight and angled walls, contact release");
+    }
+
+    static void Terrain()
+    {
+        DriveSurface Step(float x, float z) => new DriveSurface(.15f*z + (z >= 2 ? .14f : 0) + (z >= 6 ? .6f : 0));
+        var walk = new WalkModel(Step, Array.Empty<DriveObstacle>());
+        Check(walk.TryExit(Car()), "Curb setup");
+        float largest = 0;
+        for (int i = 0; i < 180; ++i)
+        {
+            float eye = walk.EyeY;
+            Move(walk, 1, 1, 0, true);
+            largest = Max(largest, Abs(walk.EyeY-eye));
+        }
+        Check(walk.Z > 5 && walk.Z < 6 && largest < .05f, "Curb or step limit failed");
+        Check(Abs(walk.EyeY - walk.GroundY - 1.65f) < .001f, "Eye did not settle");
+        Move(walk, 70, -1, 0, true);
+        Check(walk.Z < 2 && walk.Z > 0, "Could not descend curb");
+
+        foreach (int sign in new[] { 1,-1 })
+        {
+            var steep = new WalkModel((x,z) => new DriveSurface(sign*Max(0,z-2)), Array.Empty<DriveObstacle>());
+            Check(steep.TryExit(Car()), "Grade setup");
+            Move(steep, 240, .5f);
+            Check(steep.Z > 1.5f && steep.Z < 2.2f, "Traversed impossible grade");
+        }
+        var drop = new WalkModel((x,z) => new DriveSurface(Abs(x) > 1.2f ? -.85f : 0), Array.Empty<DriveObstacle>());
+        Check(!drop.TryExit(Car()), "Exited over a drop");
+        var edge = new WalkModel(Flat, Array.Empty<DriveObstacle>());
+        Check(edge.TryExit(Car(0,FreeDriveMap.North-5)), "Edge setup");
+        Move(edge, 120, 1, 0, true);
+        Check(FreeDriveMap.EdgeDistance(edge.X,edge.Z) >= 2, "Walked off district");
+        Console.WriteLine($"PASS  Curb on 15% grade, eye step {largest*1000:F1} mm/frame at 60 Hz, steep slopes and drops");
+    }
+
+    static void Controls()
+    {
+        float distance = 0;
+        foreach (int hz in new[] { 20,60,144 })
+        {
+            var walk = new WalkModel(Flat, Array.Empty<DriveObstacle>());
+            Check(walk.TryExit(Car()), "Movement setup");
+            Vector2 start = Position(walk);
+            Move(walk, hz, 1, 0, false, hz);
+            Check(walk.Speed > 1.6f && walk.Speed < 1.7f && walk.EyeY == 1.65f, "Walk speed or head bob");
+            Move(walk, hz, 1, -1, true, hz);
+            Check(Abs(walk.Speed-4.6f) < .01f, "Diagonal sprint boost");
+            Move(walk, hz, 0, 0, false, hz);
+            Check(walk.Speed == 0, "Did not come to rest");
+            float d = Vector2.Distance(start, Position(walk));
+            Check(distance == 0 || Abs(d-distance) < .001f, "Frame dependent movement");
+            distance = d;
+            walk.Step(.1f, 0, 0, false, 450, -140);
+            Check(walk.Yaw == 90 && walk.Pitch == -82 && walk.Body.C == 1, "Mouse yaw, pitch or body rotation");
+            float x = walk.X;
+            Move(walk, hz, 1, 0, false, hz);
+            Check(walk.X > x+1.4f, "Movement ignored view direction");
+        }
+        var first = new WalkModel(Flat, Array.Empty<DriveObstacle>());
+        Check(first.TryExit(Car()), "Resume setup");
+        first.Step(0, 1, 1, true, 90, 90);
+        Check(first.Yaw == 0 && first.Distance == 0, "Paused input changed state");
+        first.Step(7, 1, 0, true, 0, 0);
+        Check(first.Distance < .4f, "Unbounded catch-up after stall");
+        Console.WriteLine("PASS  First-person controls, walking, sprint and stop at 20/60/144 Hz");
+    }
+
+    static void Tram()
+    {
+        var tram = new StreetTram(Track);
+        var side = tram.Boxes[0];
+        var gt = Car(side.X + 4.25f*side.C + 2*side.S, side.Z - 4.25f*side.S + 2*side.C,
+                     Atan2(side.S,side.C)*(180/PI));
+        var walk = new WalkModel(Flat, Array.Empty<DriveObstacle>(), tram.Boxes);
+        Check(walk.TryExit(gt), "Tram setup");
+        float station = tram.Station;
+        for (int i = 0; i < 90; ++i)
+        {
+            tram.Step(gt, 1f/60);
+            Move(walk, 1, 0, -1, true);
+            foreach (var b in tram.Boxes)
+                Check(!Hits(walk.Body, in b), "Clipped tram while crossing");
+        }
+        float gap = (walk.X-tram.X)*tram.Boxes[0].C - (walk.Z-tram.Z)*tram.Boxes[0].S;
+        Check(tram.Station > station+1 && gap > 1.54f && gap < 1.8f, "Crossed a moving tram");
+        Console.WriteLine("PASS  Moving tram prevents crossing");
+    }
+
+    static void Parked()
+    {
+        var walk = new WalkModel(Flat, Array.Empty<DriveObstacle>());
+        var gt = Car();
+        gt.SetEnvironment(Flat);
+        gt.SetObstacles(Array.Empty<DriveObstacle>());
+        // A handbrake stop after reversing should neither keep reverse lights
+        // illuminated nor roll the GT when the player gets back in.
+        for (int i = 0; i < 90; ++i) gt.Step(1f/60, 0, 1, 0, false);
+        Check(gt.Reversing && !walk.TryExit(gt), "Reverse speed not respected");
+        for (int i = 0; i < 90; ++i) gt.Step(1f/60, 0, 0, 0, true);
+        float x = gt.X, z = gt.Z, spin = gt.WheelRollAngle(2);
+        Check(gt.Reversing && gt.Braking && walk.TryExit(gt), "Could not park after reversing");
+        Check(!gt.Reversing && !gt.Braking && gt.Rpm == 900 && gt.BodySpeed == 0 &&
+              gt.Throttle == 0 && gt.WheelRollAngle(2) == spin, "Park did not settle car");
+        Check(walk.TryEnter(), "Driver could not return");
+        gt.Step(.1f, 0, 0, 0, false);
+        Check(gt.X == x && gt.Z == z && gt.Gear == 1, "Uncommanded motion on re-entry");
+        Console.WriteLine("PASS  Reverse, park, quiet idle and stationary re-entry");
+    }
+
+    static void Main()
+    {
+        Parked();
+        Starts();
+        Doors();
+        Contacts();
+        Terrain();
+        Controls();
+        Tram();
+    }
+}

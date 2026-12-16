@@ -6,7 +6,7 @@ using System.Numerics;
 using PragueDrive;
 using static System.MathF;
 
-static class Program
+static partial class Program
 {
     static string PathTo(string name) => Path.Combine(AppContext.BaseDirectory, name);
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(PathTo("Ground.bytes")));
@@ -286,6 +286,7 @@ static class Program
             Encounters(hz);
             MovingGT(hz);
         }
+        Walking();
         Crossing();
         PlayerImpact();
         Terminal();

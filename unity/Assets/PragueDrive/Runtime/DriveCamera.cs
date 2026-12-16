@@ -43,6 +43,9 @@ namespace PragueDrive
             Snap(car);
         }
 
+        // A held button may have moved anywhere while the map was open.
+        public void CancelDrag() => dragging = false;
+
         // A fixed front three-quarter composition looks back at Zlatý Anděl.
         // Cut on throttle input so the driver sees the road immediately.
         public void Opening(DriveModel car)

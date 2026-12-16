@@ -165,6 +165,8 @@ static class Program
         {
             int batches = 0, vertices = 0, triangles = 0;
             var parts = new HashSet<string>();
+            int drivers = 0;
+            bool headlamps = false;
             MeshPack.Read(File.ReadAllBytes(Path.Combine(art, file)), Parse, batch =>
             {
                 CheckWinding(file, batch);
@@ -174,15 +176,28 @@ static class Program
                     missing.Add(item.texture + " (.png or .jpg)");
                 if (item.part == "shadow")
                     Check(item.texture == "Car/Contact" && item.mode == "glass", "Invalid contact patch");
+                if (file == "Car/Vltava.bytes")
+                {
+                    if (item.name == "Driver")
+                    {
+                        Check(item.part == "body" && item.mode == "solid" && item.hasColor,
+                            "GT driver must be a separate opaque renderer on the suspended body");
+                        drivers++;
+                    }
+                    headlamps |= item.part == "body" && item.name == "Headlamps";
+                }
                 parts.Add(item.part);
                 batches++;
                 vertices += item.nv;
                 triangles += item.ni / 3;
             });
             if (file == "Car/Vltava.bytes")
+            {
                 Check(parts.IsSupersetOf(new[] { "body", "brakes", "reverse", "signalL", "signalR",
                     "shadow", "wheelFL", "wheelFR",
                     "wheelRL", "wheelRR", "caliperFL", "caliperFR", "caliperRL", "caliperRR" }), "GT rig incomplete");
+                Check(headlamps && drivers == 1, "GT body needs headlamps and one removable driver");
+            }
             Console.WriteLine($"PASS  decoded and checked winding in {file}  {batches} batches, {vertices} vertices, {triangles} triangles");
         }
         Check(missing.Count == 0, "Missing resources or case mismatch: " + string.Join(", ", missing));

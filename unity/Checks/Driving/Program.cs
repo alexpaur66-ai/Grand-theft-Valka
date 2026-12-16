@@ -13,7 +13,7 @@ static class Program
     {
         Action[] tests = {
             StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates,
-            PavementAndReturn, WheelContacts, UTurns, Handbrake, GradeAndGrip,
+            PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, GradeAndGrip,
             RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides
         };
         int failed = 0;
@@ -165,6 +165,50 @@ static class Program
         Check(car.Pitch < -3f, "Front should be elevated");
         Near(DriveModel.GroundHeight(6, 76), .07f);
         Near(DriveModel.GroundHeight(-7, -78), 0);
+    }
+
+    static void RollingTyres()
+    {
+        const float r = DriveModel.TyreRadius, step = DriveModel.CurbHeight;
+        var car = new DriveModel();
+        // A material boundary on a continuous incline is not a step.
+        car.SetEnvironment((x, z) => new DriveSurface(.24f * z,
+            z < 0 ? DriveSurfaceKind.Cobble : DriveSurfaceKind.Sidewalk));
+        car.Reset(0, -DriveModel.Axle - .1f);
+        Near(car.WheelHeight(0), r - .024f);
+
+        car.SetEnvironment((x, z) => x < 0 ? new DriveSurface(0, DriveSurfaceKind.Cobble)
+            : new DriveSurface(step, DriveSurfaceKind.Sidewalk));
+        car.Reset(-DriveModel.Track - .12f, 0); // Parallel and clear of the shoulder.
+        Near(car.WheelHeight(1), r);
+        foreach (bool reverse in new[] { false, true })
+        {
+            int wheel = reverse ? 3 : 1;
+            float sign = reverse ? -1 : 1;
+            // A square approach has an exact solution on the tyre circle.
+            car.Reset(-DriveModel.Axle - .18f, 0, sign * 90f);
+            Near(car.WheelHeight(wheel), step + Sqrt(r * r - .18f * .18f));
+            Near(car.SurfaceWeight(DriveSurfaceKind.Cobble), 1);
+
+            foreach (float yaw in new[] { 15f, 90f })
+            {
+                float s = Sin(yaw * PI / 180f);
+                float lead = DriveModel.Axle * s + DriveModel.Track * Cos(yaw * PI / 180f);
+                car.Reset(-lead - 2f * s, 0, sign * yaw);
+                float bump = 0;
+                for (int i = 0; i < 360 && car.X + lead < .25f; i++)
+                {
+                    float body = car.BodyHeight, speed = Abs(car.Speed), hub = car.WheelHeight(wheel);
+                    Run(car, 1, reverse ? 0 : .205f, reverse ? .34f : 0);
+                    bump = Max(bump, car.Bump);
+                    Check(Abs(car.BodyHeight - body) < .03f && Abs(car.WheelHeight(wheel) - hub) < .05f,
+                        $"Vertical jump at {sign * yaw} degrees");
+                    Check(car.Impact == 0 && speed - Abs(car.Speed) < .04f, "Curb stopped the GT");
+                }
+                Check(car.X + lead >= .25f && bump > .23f, "Missing climb or curb sound");
+                Near(car.WheelHeight(wheel), step + r);
+            }
+        }
     }
 
     static void UTurns()

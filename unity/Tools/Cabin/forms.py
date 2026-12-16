@@ -57,6 +57,7 @@ class Model:
     def meshes(self):
         for (part, name), shapes in self.batches.items():
             gloss, metal, texture, mode = FINISHES[name]
+            keep_uv = bool(texture) or part == "rearGlass"
             points, normals, colors, indices, uvs = [], [], [], [], []
             offset = 0
             for p, n, c, tri, uv in shapes:
@@ -65,7 +66,7 @@ class Model:
                 colors.append(c)
                 indices.append(tri + offset)
                 offset += len(p)
-                if texture:
+                if keep_uv:
                     assert uv is not None, name
                     uvs.append(uv)
             p = np.concatenate(points).astype('f4') * .001
@@ -80,13 +81,16 @@ class Model:
             yield dict(name=name, part=part, smoothness=gloss, metallic=metal,
                        texture='Cabin/' + texture if texture else '', mode=mode,
                        positions=p, normals=n, colors=np.concatenate(colors), indices=t,
-                       uvs=np.concatenate(uvs) if texture else None)
+                       uvs=np.concatenate(uvs) if keep_uv else None)
 
 
 class Frame:
     def __init__(self, model, part, origin, rot):
         self.model, self.part = model, part
         self.origin, self.rot = origin, rot
+
+    def separate(self, part):
+        return Frame(self.model, part, self.origin, self.rot)
 
     def at(self, xyz=(0, 0, 0), **angles):
         return Frame(self.model, self.part, self.origin + self.rot @ xyz, self.rot @ turn(**angles))

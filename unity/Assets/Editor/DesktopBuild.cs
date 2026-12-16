@@ -32,9 +32,9 @@ namespace PragueDrive.Editor
             return asset;
         }
 
-        static void CheckShader(string file)
+        static void CheckShader(string file, string directory = "Shaders")
         {
-            var shader = Require<Shader>(Art + "Shaders/" + file + ".shader");
+            var shader = Require<Shader>(Art + directory + "/" + file + ".shader");
             if (ShaderUtil.ShaderHasError(shader))
                 throw new BuildFailedException($"Fix compiler errors in {shader.name} before building.");
         }
@@ -66,6 +66,16 @@ namespace PragueDrive.Editor
 
             CheckShader("PragueSurface");
             CheckShader("PragueSky");
+            CheckShader("PragueSkids");
+            CheckShader("RearGlass", "Cabin");
+            CheckData("Names/Streets.txt");
+            for (int i = 0; i < CarRadio.TrackCount; ++i)
+            {
+                string path = Art + CarRadio.ResourcePath(i) + ".ogg";
+                var clip = Require<AudioClip>(path);
+                if (clip.channels != 2 || clip.samples <= 0 || clip.loadType != AudioClipLoadType.Streaming)
+                    throw new BuildFailedException($"Check stereo streaming audio at {path}.");
+            }
             CheckData("Smichov/Route.csv");
             CheckData("Smichov/Ground.bytes");
             CheckData("Transit/Track.csv");
