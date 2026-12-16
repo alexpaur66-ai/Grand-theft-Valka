@@ -40,12 +40,14 @@ static class SideStreets
 
     static void BothWays(string first, string second, params Vector2[] path)
     {
-        Detour(first, second, path);
+        Detour(first, second, path, false);
+        Detour(first, second, path, true);
         Array.Reverse(path);
-        Detour(second, first, path);
+        Detour(second, first, path, false);
+        Detour(second, first, path, true);
     }
 
-    static void Detour(string first, string second, Vector2[] path)
+    static void Detour(string first, string second, Vector2[] path, bool slow)
     {
         var direction = path[1] - path[0];
         car.Reset(path[0].X, path[0].Y, Atan2(direction.X, direction.Y) * 180 / PI);
@@ -54,7 +56,7 @@ static class SideStreets
         float rise = 0, gap = 0;
         for (int frame = 0; frame < 300 * 60 && i < path.Length; frame++)
         {
-            // Pure pursuit from the rear axle, aiming 4.7 m ahead at 3 m/s.
+            // Pure pursuit from the rear axle, aiming 4.7 m ahead.
             const float look = 4.7f;
             float yaw = car.Yaw * PI / 180;
             var forward = new Vector2(Sin(yaw), Cos(yaw));
@@ -68,7 +70,8 @@ static class SideStreets
             float turn = 1.3f * Atan(2 * DriveModel.Axle * curvature) / .61f;
             float effort = 2.5f * (3 - car.Speed) + .48f;
             float height = car.BodyHeight;
-            car.Step(1f / 60, effort / 5.7f, -effort / 9.6f, turn, false);
+            if (slow) car.Step(1f / 60, 1, 0, turn, false, true);
+            else car.Step(1f / 60, effort / 5.7f, -effort / 9.6f, turn, false);
             rise = Max(rise, Abs(car.BodyHeight - height));
             // A 14 cm curb used to lift the body by 8 cm in a single 60 Hz frame.
             if (car.Impact > 0 || (frame > 90 && car.Speed < .2f) || !(rise < .045f))
@@ -83,7 +86,7 @@ static class SideStreets
             map.Closest(car.X, car.Z).Gap > 1 || car.SurfaceWeight(DriveSurfaceKind.Asphalt)
             + car.SurfaceWeight(DriveSurfaceKind.Cobble) != 1)
             throw new Exception($"Failed detour via {first} and {second}, ended at {Position}");
-        Console.WriteLine($"PASS  {first} → {second}, up to {gap:F1} m off route, max frame step {rise * 1000:F1} mm");
+        Console.WriteLine($"PASS  {first} → {second}, {(slow ? "Shift + W" : "analogue")}, up to {gap:F1} m off route, max frame step {rise * 1000:F1} mm");
     }
 
     static void Curb(int hz)

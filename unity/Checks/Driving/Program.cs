@@ -12,7 +12,7 @@ static class Program
     static int Main()
     {
         Action[] tests = {
-            StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates,
+            StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates, Manoeuvring,
             PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, GradeAndGrip,
             RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides
         };
@@ -165,6 +165,42 @@ static class Program
         Check(car.Pitch < -3f, "Front should be elevated");
         Near(DriveModel.GroundHeight(6, 76), .07f);
         Near(DriveModel.GroundHeight(-7, -78), 0);
+    }
+
+    static void Manoeuvring()
+    {
+        // One held keyboard pedal should give a usable speed both ways on the hill.
+        foreach (int hz in new[] { 12, 30, 60, 144, 240 })
+        foreach (float grade in new[] { -.15f, 0f, .15f })
+        foreach (bool reverse in new[] { false, true })
+        {
+            var car = new DriveModel();
+            car.SetEnvironment((x, z) => new DriveSurface(grade * z));
+            float target = reverse ? DriveModel.ManoeuvreReverseKph : DriveModel.ManoeuvreKph;
+            float fps = 1f / hz, peak = 0;
+            for (int i = 0; i < hz * 7; ++i)
+            {
+                car.Step(fps, reverse ? 0 : 1, reverse ? 1 : 0, 0, false, true);
+                peak = Max(peak, car.Kph);
+            }
+            Check(car.Reversing == reverse && peak < target + .5f && Abs(car.Kph - target) < .2f,
+                $"Manoeuvring at {hz} Hz and {grade} grade, wanted {target}, actual {car.Kph}, peak {peak}");
+            for (int i = 0; i < 2 * hz; ++i) car.Step(fps, 0, 0, 0, true, true);
+            Check(car.Speed == 0, "Handbrake must still stop the car");
+        }
+
+        var fast = new DriveModel();
+        fast.SetEnvironment(Flat);
+        Run(fast, 180, 1, 0, 0);
+        float v = fast.Speed;
+        fast.Step(Dt, 1, 0, 0, false, true);
+        Check(fast.Speed < v && v - fast.Speed < .08f, "Entering slow mode should brake gently");
+        for (int i = 0; i < 480; i++) fast.Step(Dt, 1, 0, 0, false, true);
+        Near(fast.Kph, DriveModel.ManoeuvreKph, .1f);
+        fast.Step(Dt, 0, 0, 0, false, true);
+        Check(!fast.Braking, "No automatic braking with pedals released");
+        Run(fast, 60, 1, 0, 0);
+        Check(fast.Kph > 25, "Release must restore normal acceleration");
     }
 
     static void RollingTyres()

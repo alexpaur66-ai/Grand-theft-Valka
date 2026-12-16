@@ -29,9 +29,10 @@ namespace PragueDrive
         static readonly string[] Bindings = {
             "W    S", "Accelerate, brake or hold to reverse",
             "A    D", "Steer left or right",
+            "SHIFT", "Hold for low-speed manoeuvres",
             "SPACE", "Handbrake",
             "C    B", "Switch view or hold to look back",
-            "MOUSE", "Drag to orbit, scroll to zoom",
+            "MOUSE", "Drag to look or orbit, scroll to zoom",
             "Q    E    H", "Left signal, right signal or hazards",
             "G    L", "Horn or headlamps",
             "X    R", "Return to the road or restart at Anděl",
@@ -253,9 +254,10 @@ namespace PragueDrive
             if (Action(b + 218, y + 27, 151, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
             var controls = extraKeys ? ExtraKeys : game.OnFoot ? WalkingKeys : Bindings;
             Text(b, y + 30, 211, 32, extraKeys ? "EXTRAS" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
+            float rowHeight = Mathf.Min(26, 700f / controls.Length);
             for (int i = 0; i < controls.Length; i += 2)
             {
-                float row = y + 68 + i * 13;
+                float row = y + 68 + i / 2 * rowHeight;
                 Text(b, row, 95, 30, controls[i], 16, Gold, compact);
                 Text(b + 96, row, 280, 30, controls[i + 1], 15, Cream);
             }
@@ -302,7 +304,9 @@ namespace PragueDrive
             if (FreeDriveMap.EdgeDistance(game.PlayerX, game.PlayerZ) < 42) hint = "Edge of the district     /     X    Return to the road";
             else if (!game.OnFoot && hint.Length == 0)
             {
-                if (car.BodySpeed <= WalkModel.MaxExitSpeed)
+                if (game.Manoeuvring)
+                    hint = "Shift    /    W   15 km/h forward     ·     S   8 km/h reverse";
+                else if (car.BodySpeed <= WalkModel.MaxExitSpeed)
                     hint = "W    Drive       F    Get out       C    Camera       M    Map";
                 else if (game.DriveTime < 10)
                     hint = "W  S   Drive / brake       A  D   Steer       C   Camera       M   Map";

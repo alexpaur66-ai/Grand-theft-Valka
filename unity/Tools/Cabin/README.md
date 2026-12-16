@@ -6,6 +6,8 @@ During the seat view, opaque body meshes cast shadows and the exterior glass is 
 
 ## Art and controls
 
+The [driver’s glance](../../Assets/PragueDrive/Cabin/CabinLook.cs) keeps the eye anchored as the driver looks left or right by up to 40°. A wide screen reduces the sideways limit. The driver can look up 8° and down 5° from the resting angle. Releasing the mouse eases the view back to centre over 0.48 seconds. A small footwell closes the sightline under the passenger side of the dashboard.
+
 - The dashboard, walnut, hide and instrument artwork are original to the project. The front deck comes from the baked [Vltava GT](../Car/bake.py). [Barlow and Barlow Condensed](../../Notices/CREDITS.txt) are the project's existing fonts. No external models or photographs are required.
 - Steering uses the simulated steering angle before corrections for each wheel, with a 12:1 ratio. An upright needle turns from +132° to −132°. The speedometer reads absolute longitudinal speed including in reverse. The tachometer follows engine rpm. The auxiliary oil gauge approximates pump pressure from rpm with a 5.25 bar relief valve. This is a visual effect.
 - The gear window and four lamps follow the gearbox, left/right indicators, braking and headlight state. The odometer lettering, stereo controls, ignition key and parked wipers are decorative. Mirror glass samples the district reflection atlas. Use B for a live rear view.

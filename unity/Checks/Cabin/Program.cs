@@ -50,6 +50,55 @@ static class Program
         Console.WriteLine("PASS  GT wheel, km/h, rpm, simulated oil pressure, five gears and four lamps");
     }
 
+    static void CheckLook()
+    {
+        const float wide = 16f / 9;
+        foreach (float aspect in new[] { 4f/3, wide, 21f/9, 32f/9 })
+        {
+            var look = new CabinLook();
+            look.Step(.01f, true, 220, 125, 1920, aspect);
+            Check(look.Yaw == 0 && look.Pitch == 0, "Picked up stale mouse position");
+            look.Step(.01f, true, 2000, 1200, 1920, aspect);
+            float limit = look.Yaw;
+            Check(limit >= 22 && limit <= 40 && look.Pitch == -8, "Up/right range");
+            Check(aspect > wide || limit >= 39.5f, "Insufficient side view");
+            // At the widest horizontal ray, stay ahead of the rear of the
+            // door trim even with the view tipped toward the instruments.
+            double halfWidth = aspect * Math.Tan(34 * Math.PI / 180);
+            double pitch = 13 * Math.PI / 180;
+            double forward = Math.Cos(pitch) - Math.Sin(pitch) * Math.Tan(34 * Math.PI / 180);
+            Check(limit + Math.Atan2(halfWidth, forward) * 180 / Math.PI < 96, "Door edge visible");
+            look.CancelDrag();
+            look.Step(0, true, -1000, -500, 1920, aspect);
+            Check(look.Yaw == limit && look.Pitch == -8, "Pointer moved behind map, photo or rear view");
+            look.Step(.01f, true, -3000, -1500, 1920, aspect);
+            Check(look.Yaw == -limit && look.Pitch == 5, "Down/left range");
+            look.Step(0, false, 0, 0, 1920, aspect);
+            Check(look.Yaw == -limit && look.Pitch == 5, "Resumed with a jump");
+            foreach (int steps in new[] { 6, 24, 72 })
+            {
+                var returning = look;
+                for (int i = 1; i <= steps; i++)
+                {
+                    float yaw = returning.Yaw, pitchOffset = returning.Pitch;
+                    returning.Step(.48f / steps, false, 0, 0, 1920, aspect);
+                    Check(returning.Yaw >= yaw && returning.Yaw <= 0 &&
+                          returning.Pitch <= pitchOffset && returning.Pitch >= 0, "Return overshoot");
+                    if (i == steps / 2)
+                    {
+                        Check(Math.Abs(returning.Yaw + limit * .5f) < .001, "Frame-dependent return");
+                        var interrupted = returning;
+                        interrupted.Step(.01f, true, 1200, 300, 1920, aspect);
+                        Check(interrupted.Yaw == returning.Yaw, "New drag jumped during return");
+                    }
+                }
+                returning.Step(.01f, false, 0, 0, 1920, aspect);
+                Check(returning.Yaw == 0 && returning.Pitch == 0, "Seat never settled");
+            }
+        }
+        Console.WriteLine("PASS  seat look limits, interrupted drags and return across aspect ratios and frame rates");
+    }
+
     static void CheckArt()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -120,5 +169,6 @@ static class Program
     {
         RunCar();
         CheckArt();
+        CheckLook();
     }
 }

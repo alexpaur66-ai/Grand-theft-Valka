@@ -12,6 +12,7 @@ namespace PragueDrive
     {
         public const float Axle = 1.24f, Track = .766f, TyreRadius = .309f;
         public const float HalfWidth = .915f, HalfLength = 2.12f;
+        public const float ManoeuvreKph = 15, ManoeuvreReverseKph = 8;
         public const float WallX = 8.15f, WallZ = 86f, CurbX = 5f, CurbHeight = .14f;
 
         // Preserve sub-millimetre increments at the far end of long streets.
@@ -81,7 +82,10 @@ namespace PragueDrive
         // At most 10.3 cm of forward travel per integration step at full speed.
         // Consume a wall-clock stall as 250 ms at most, avoiding catch-up bursts.
         // Pedals are 0..1, steer is -1..1 (positive turns right).
-        public void Step(float seconds, float throttle, float brake, float steer, bool handbrake)
+        public void Step(float seconds, float throttle, float brake, float steer, bool handbrake) =>
+            Step(seconds, throttle, brake, steer, handbrake, false);
+
+        public void Step(float seconds, float throttle, float brake, float steer, bool handbrake, bool manoeuvre)
         {
             if (!(seconds > 0) || float.IsInfinity(seconds)) return;
             ticks += Math.Min((double)seconds, .25) * TickRate;
@@ -90,10 +94,10 @@ namespace PragueDrive
             float gas = Clamp(throttle, 0, 1);
             float stop = Clamp(brake, 0, 1);
             float turn = Clamp(steer, -1, 1);
-            for (int i = 0; i < count; ++i) Tick(gas, stop, turn, handbrake);
+            for (int i = 0; i < count; ++i) Tick(gas, stop, turn, handbrake, manoeuvre);
         }
 
-        void Tick(float gas, float stop, float turn, bool parking)
+        void Tick(float gas, float stop, float turn, bool parking, bool manoeuvre)
         {
             float previous = Speed, speed = Abs(Speed);
             Impact *= Exp(-9f * Dt);
@@ -105,17 +109,28 @@ namespace PragueDrive
             if (gas > .05f && speed < .1f && Reversing) Gear = 1;
             float drive = Reversing ? stop : gas;
             float brake = Reversing ? gas : stop;
-            Braking = parking || brake > .05f;
-            hand = Approach(hand, parking ? 1f : 0f, parking ? 19f : 10f);
-            Throttle = Approach(Throttle, Braking ? 0f : drive, 13f);
-
             float limit = Reversing ? 7f : 24.5f;
             float dip = Sin(PI * shift / ShiftTime);
             float pull = Reversing ? -3.8f : 5.79f * (1f - .24f * dip * dip);
-            float effort = Braking ? 0f : pull * Throttle * (1f - .66f * speed * speed / (limit * limit));
-            // Hill hold keeps a stationary car from creeping between brake and throttle.
-            if (speed >= .1f || drive > .05f) effort -= 9.81f * grade / Sqrt(1f + grade * grade);
             float drag = .32f + .054f * speed + .0011f * speed * speed + rollingResistance;
+            // Hill hold keeps a stationary car from creeping between brake and throttle.
+            float slope = speed >= .1f || drive > .05f ? 9.81f * grade / Sqrt(1f + grade * grade) : 0;
+            float torqueFactor = 1f - .66f * speed * speed / (limit * limit);
+            if (manoeuvre && drive > .05f && brake <= .05f && !parking)
+            {
+                // Feather a held key for tight turns. Use the actual grade and
+                // tyre resistance to ease onto the pedal or brake downhill.
+                // Never alter steering, clamp velocity or request a gear change.
+                float direction = Reversing ? -1 : 1;
+                float target = (Reversing ? ManoeuvreReverseKph : ManoeuvreKph) / 3.6f;
+                float demand = Clamp(2 * (target - direction * Speed), -2.2f, 1.9f) + drag + direction * slope;
+                drive = Clamp(demand / Max(Abs(pull) * torqueFactor, .1f), 0, drive);
+                brake = Clamp(-demand / 9.6f, brake, 1);
+            }
+            Braking = parking || brake > .05f;
+            hand = Approach(hand, parking ? 1f : 0f, parking ? 19f : 10f);
+            Throttle = Approach(Throttle, Braking ? 0f : drive, 13f);
+            float effort = (Braking ? 0f : pull * Throttle * torqueFactor) - slope;
             float friction = drag + Max(hand * 7.3f, brake * 9.6f);
             Speed = Resist(Speed + effort * Dt, friction * Dt);
 

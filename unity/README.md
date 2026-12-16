@@ -19,10 +19,11 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | Enter | Start or resume |
 | W, S or up, down | Accelerate, brake and hold to reverse |
 | A, D or left, right | Steer |
+| Shift + W or S | Manoeuvre slowly, aiming for 15 km/h forward or 8 km/h in reverse |
 | Space | Handbrake |
 | C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
 | I | Toggle the live centre mirror in the driver’s seat |
-| Drag with the left mouse button, scroll | Orbit, zoom |
+| Drag with the left mouse button, scroll | Look around from the seat or orbit and zoom in chase views |
 | Q, E, H | Left or right indicator, hazards |
 | G, L | Horn, headlamps |
 | T, N | Switch Valka Radio on or off in the GT, skip a track |
@@ -61,6 +62,8 @@ On the tram street, cross the rails at an angle to hear the tyres pass over the 
 
 ## Try a detour
 
+Hold **Shift** with the accelerator for a gentle approach to parked cars and narrow turns. The GT eases towards 15 km/h, using the brakes when driving downhill. **S** still brakes normally, then engages reverse if held. Hold **Shift** while reversing to aim for 8 km/h. Release both pedals to coast. The car never steers for you.
+
 Leave the gold line in Anděl for Stroupežnického and Karla Engliše, or try Kroupova and K Závěrce uphill. Both pairs connect back to the suggested route. Watch for parked cars near the middle of the lane. The map and street labels help you find the way back.
 
 On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels rise onto the pavement, stop with **Space**, then reverse off. The suspension follows the curve of each tyre over the edge. The [side street checks](Checks/SideStreets/Program.cs) exercise both detours in both directions and the curb manoeuvre at six frame rates.
@@ -72,6 +75,8 @@ On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels ri
 Both examples use the game synthesizer. The sound uses elevation and the direction of Křížová as approximate cues. The preview raises both examples by 23 dB, with a short fade at each end. To hear the original levels, run `dotnet run -c Release --project unity/Checks/Sound -- --district-wav district.wav` from the repository root.
 
 ## From the driver’s seat
+
+Drag with the left mouse button to glance through either side window or down at the instruments. Release to look ahead again in about half a second. Very wide screens allow less rotation because you can already see more of the side windows.
 
 Use **I** for a live centre mirror. It starts off to keep the extra camera optional. Look for the tram at Anděl or traffic on Radlická. The two small wing mirrors keep their baked reflections. For a full view of the road behind you, hold **B**.
 

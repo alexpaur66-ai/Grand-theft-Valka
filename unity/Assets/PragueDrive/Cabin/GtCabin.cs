@@ -104,13 +104,13 @@ namespace PragueDrive
             if (lights.activeSelf != last.Lights) lights.SetActive(last.Lights);
         }
 
-        public static void Aim(Camera camera, DriveModel car)
+        public static void Aim(Camera camera, DriveModel car, CabinLook look = default)
         {
             var rotation = Quaternion.Euler(car.Pitch, car.Yaw, car.Roll);
             var centre = new Vector3(car.X, car.BodyHeight, car.Z) + Pivot;
             camera.transform.SetPositionAndRotation(centre + rotation * (Eye - Pivot),
-                                                     rotation * Quaternion.Euler(8f, 0, 0));
-            camera.fieldOfView = 68f;
+                                                     rotation * Quaternion.Euler(8f + look.Pitch, look.Yaw, 0));
+            camera.fieldOfView = CabinLook.FieldOfView;
         }
     }
 }

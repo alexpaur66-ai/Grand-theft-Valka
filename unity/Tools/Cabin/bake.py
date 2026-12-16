@@ -196,6 +196,8 @@ def wing_mirror(frame):
 def dashboard(model):
     car = model.frame()
     car.box('ebonite', RUBBER, (0, 502, 830), (1600, 613, 372), 35)
+    # Close the footwell under the dash and both doors for sideways glances.
+    car.box('ebonite', '131214', (0, 218, 240), (1480, 34, 1120))
     car.box('hide', 'efede6', (0, 812, 787), (1496, 64, 412), 26)
     car.pipe('ebonite', RUBBER, [(-736, 805, 581), (736, 805, 581)], 3.5)
     car.pipe('ebonite', '976c48', [(-736, 817, 581), (736, 817, 581)], 1.05)

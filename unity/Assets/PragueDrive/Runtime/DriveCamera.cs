@@ -9,6 +9,7 @@ namespace PragueDrive
         readonly SightLine walls;
         int view;
         float heading, orbit, lift, extension, height, pitch, zoom;
+        CabinLook seatLook;
         Vector3 drag;
         bool dragging, lastRear;
 
@@ -30,6 +31,7 @@ namespace PragueDrive
         public void Snap(DriveModel car)
         {
             dragging = lastRear = false;
+            seatLook = default;
             heading = car.Yaw;
             orbit = lift = zoom = 0;
             extension = 1;
@@ -44,7 +46,11 @@ namespace PragueDrive
         }
 
         // A held button may have moved anywhere while the map was open.
-        public void CancelDrag() => dragging = false;
+        public void CancelDrag()
+        {
+            dragging = false;
+            seatLook.CancelDrag();
+        }
 
         // A fixed front three-quarter composition looks back at Zlatý Anděl.
         // Cut on throttle input so the driver sees the road immediately.
@@ -63,6 +69,7 @@ namespace PragueDrive
             {
                 extension = 1;
                 lastRear = rear;
+                seatLook.CancelDrag();
             }
             float follow = 1 - Mathf.Exp(-dt * 10);
             heading = Mathf.LerpAngle(heading, car.Yaw, follow);
@@ -71,7 +78,9 @@ namespace PragueDrive
 
             if (Seat)
             {
-                GtCabin.Aim(camera, car);
+                var pointer = Input.mousePosition;
+                seatLook.Step(dt, Input.GetMouseButton(0), pointer.x, pointer.y, Screen.width, camera.aspect);
+                GtCabin.Aim(camera, car, seatLook);
                 return;
             }
 

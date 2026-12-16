@@ -25,6 +25,7 @@ namespace PragueDrive
         internal bool InSeat => !OnFoot && rig.Seat;
         internal bool OnFoot => walk != null && walk.Active;
         internal bool CanEnter => OnFoot && walk.CanEnter;
+        internal bool Manoeuvring => !OnFoot && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
         internal float CarDistance => OnFoot ? walk.CarDistance : 0;
         internal float PlayerX => OnFoot ? walk.X : Car.X;
         internal float PlayerZ => OnFoot ? walk.Z : Car.Z;
@@ -575,7 +576,7 @@ namespace PragueDrive
                 waitForRelease &= go || stop;
                 throttle = go && !waitForRelease ? 1 : 0;
                 brake = stop && !waitForRelease ? 1 : 0;
-                Car.Step(dt, throttle, brake, steer, handbrake);
+                Car.Step(dt, throttle, brake, steer, handbrake, Manoeuvring);
                 Trip += Mathf.Abs(Car.Speed) * dt;
             }
             trafficView.Sync(DriveTime);
