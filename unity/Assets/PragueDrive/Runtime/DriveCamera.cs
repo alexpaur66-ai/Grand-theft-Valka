@@ -118,12 +118,14 @@ namespace PragueDrive
             float distance = (high ? 8.3f : 6.05f) + .55f * speed + zoom;
             var arm = -forward * distance;
             var end = p + arm;
-            float clear = walls.Fraction(p.x, p.z, end.x, end.z);
-            extension = Mathf.Min(clear, extension + dt * 1.6f);
-            Vector3 position = p + extension * arm;
             // Tilt with the road grade but filter individual wheel impacts.
             float grade = Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.Dot(Direction(car.Yaw), forward);
-            float up = (high ? 3.95f : 2.45f) + lift + grade * distance * extension;
+            float baseLift = (high ? 3.95f : 2.45f) + lift;
+            float clear = walls.CameraFraction(p.x, p.y + .9f, p.z,
+                end.x, height + baseLift + grade * distance, end.z);
+            extension = Mathf.Min(clear, extension + dt * 1.6f);
+            Vector3 position = p + extension * arm;
+            float up = baseLift + grade * distance * extension;
             float tight = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.16f, .77f, extension));
             position.y = Mathf.Max(height + up + tight * 1.8f,
                                    ground.Sample(position.x, position.z).Height + 1.15f);

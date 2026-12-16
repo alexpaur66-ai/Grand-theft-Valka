@@ -278,11 +278,16 @@ class DomovyLayer(unittest.TestCase):
         self.assertEqual(report['main entrance']['face'], 10)
         self.assertEqual(report['bollard caps'], 2)
         self.assertEqual(sorted(report['side elevations']), [0, 6, 16, 18])
-        # Retaining walls and the lift gate partly sit on baked pavement or a
-        # drive. They are reported, not modelled, until a collision plan exists.
-        for wall in domovy.feature('retaining wall'):
-            _, kind = self.layer.ground.height(*np.array(wall['xz']).T)
-            self.assertTrue((kind == 2).any())
+        # DomovyEdge follows these surveyed rim points. E1 straddles the
+        # through pavement. At E2 the walk now goes around the north bend.
+        rims = {wall['id']: wall['xz'] for wall in domovy.feature('retaining wall')}
+        self.assertEqual(set(rims), {30625500, 988089795})
+        for key, expected in ((30625500, [3, 3, 2, 2]), (988089795, [3, 3, 3, 3])):
+            _, kind = self.layer.ground.height(*np.array(rims[key]).T)
+            np.testing.assert_array_equal(kind, expected)
+        gate, = domovy.feature('lift gate')
+        _, kind = self.layer.ground.height(*np.asarray([gate['xz']]).T)
+        self.assertEqual(kind[0], 0)  # raised above the asphalt drive
 
 
     def test_visibility_table_is_current(self):

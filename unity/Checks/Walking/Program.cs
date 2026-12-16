@@ -364,11 +364,153 @@ static class Program
         Console.WriteLine("PASS  Reverse, park, quiet idle and stationary re-entry");
     }
 
+    // Na Konvářce. Follow the game's paths through gaps listed in Konvarce/passable.json.
+    // Street lines and building footprints © OpenStreetMap contributors, ODbL 1.0.
+    // Stations locate the GT on the road. Slanted paths meet the garden edge
+    // at a different station. The targets are closed thresholds or a wall.
+    static void Hillside()
+    {
+        var gt = new DriveModel();
+        gt.SetEnvironment(Ground.Sample);
+        gt.SetObstacles(Ground.Obstacles);
+        var walk = new WalkModel(Ground);
+
+        void Visit(float station, Vector2 target, bool path)
+        {
+            var p = Map.At(station);
+            float yaw = Atan2(target.X-p.X, target.Y-p.Z) * 180/PI;
+            gt.Reset(p.X, p.Z, yaw+90); // left door faces the path
+            Check(walk.TryExit(gt), $"Cannot leave GT at {station}");
+            for (int i = 0; i < 15*60; ++i)
+            {
+                Move(walk, 1, 0, -1);
+                if (path && walk.Distance > 2.5f)
+                    Check(walk.Surface == DriveSurfaceKind.Sidewalk, $"Left path at {Position(walk)}");
+            }
+            float gap = Vector2.Distance(Position(walk), target);
+            Check(gap > .2f && gap < 1 && walk.Speed < .1f, $"Missed boundary at {target}");
+            for (int i = 0; i < 15*60 && !walk.CanEnter; ++i) Move(walk, 1, 0, 1);
+            Check(walk.TryEnter(), $"Cannot return from {target}");
+        }
+
+        Visit(2222.6f, new(-6.43f, -1877.24f), true); // left gate at 2220 m
+        Visit(2346.2f, new(-81.32f, -1904.68f), true); // right gate on the bank
+        Visit(2180.7f, new(36.23f, -1874.32f), false); // stone wall beside the drive
+
+        void Approach(Vector2 start, Vector2 end)
+        {
+            var d = Vector2.Normalize(end-start);
+            gt.Reset(start.X, start.Y, Atan2(d.X, d.Y) * 180/PI);
+            float remaining = Vector2.Distance(start, end);
+            for (int i = 0; i < 4*60; ++i)
+            {
+                bool brake = remaining < DriveModel.HalfLength + 2.5f;
+                gt.Step(1f/60, brake ? 0 : 1, 0, 0, brake, true);
+                Check(gt.Impact == 0 && gt.SurfaceWeight(DriveSurfaceKind.Grass) == 0,
+                      $"Obstructed driveway at {gt.X}, {gt.Z}");
+                remaining = Vector2.Dot(end-new Vector2(gt.X, gt.Z), d);
+            }
+            float gap = remaining - DriveModel.HalfLength;
+            Check(gt.Speed == 0 && gap > .2f && gap < 2, $"Missed parking point at {end}");
+        }
+
+        Approach(new(46.46f, -1865.54f), new(46.07f, -1876.26f)); // service drive at 2169 m
+        // At 2236 m pass one metre left of the garage centreline, between a pole and the new pier.
+        Approach(new(-16.22f, -1852.28f), new(-18.85f, -1859.31f));
+        Console.WriteLine("PASS  Na Konvářce gates, stone wall, service drive and garage approach");
+    }
+
+    // E1 and E2 stairheads, Tools/Smichov/DomovyEdge/sources.json.
+    // Pavements 141693320 and 141693321 © OpenStreetMap contributors (ODbL).
+    static void MetroWalk()
+    {
+        var gt = new DriveModel();
+        gt.SetEnvironment(Ground.Sample);
+        gt.SetObstacles(Ground.Obstacles);
+        var walk = new WalkModel(Ground);
+        gt.Reset(-51, -428.9f, 78);
+        Check(walk.TryExit(gt), "Cannot leave GT at Za Ženskými domovy");
+
+        void WalkTo(Vector2 target, bool paved = true)
+        {
+            for (int i = 0; i < 20*60; ++i)
+            {
+                var d = target - Position(walk);
+                if (d.Length() < .1f) return;
+                walk.Step(1f/60, 1, 0, false, Atan2(d.X, d.Y)*180/PI - walk.Yaw, 0);
+                if (paved && walk.Surface != DriveSurfaceKind.Sidewalk)
+                    throw new Exception($"Walk to {target} hit {walk.Surface} at {Position(walk)}");
+            }
+            throw new Exception($"Blocked at {Position(walk)} heading to {target}");
+        }
+
+        // Walk between a sign post and the parapet on each side of the
+        // open mouth. The game has a flat well with a solid wall at its end.
+        void Well(Vector2 mouth, Vector2 end)
+        {
+            var axis = Vector2.Normalize(end-mouth);
+            var side = new Vector2(axis.Y, -axis.X);
+            foreach (float offset in new[] { -.85f, .85f })
+            {
+                var lane = side*offset;
+                var entry = mouth + lane - axis*2.35f;
+                WalkTo(entry, false);
+                WalkTo(end + lane - axis, false);
+                Move(walk, 90, 1);
+                var gap = Vector2.Dot(end - Position(walk), axis);
+                Check(gap > .25f && gap < .75f, $"Missed stairhead wall at {end}");
+                WalkTo(entry, false);
+            }
+        }
+
+        WalkTo(new(-51, -425), false);
+        WalkTo(new(-42.1f, -422.92f));
+        WalkTo(new(-41.16f, -421.57f));
+        Well(new(-38.60f, -420.79f), new(-30.87f, -419.11f)); // E2
+        WalkTo(new(-41.16f, -421.57f), false);
+        WalkTo(new(-41.73f, -417.68f));
+        WalkTo(new(-27.9f, -414.57f));
+        WalkTo(new(-31.97f, -388.08f));
+        WalkTo(new(-36.58f, -362.54f));
+        WalkTo(new(-37.75f, -355.67f));
+        Well(new(-34.05f, -361.77f), new(-32.55f, -370.83f)); // E1
+        WalkTo(new(-37.75f, -355.67f), false);
+        WalkTo(new(-36.58f, -362.54f));
+        WalkTo(new(-31.97f, -388.08f));
+        WalkTo(new(-27.9f, -414.57f));
+        WalkTo(new(-26.6f, -418.7f));
+        WalkTo(new(-25.45f, -419.9f));
+        WalkTo(new(-24.35f, -419.94f));
+        WalkTo(new(-17.4f, -417.94f));
+        walk.Reset();
+
+        void Pass(Vector2 start, Vector2 end)
+        {
+            var d = end-start;
+            gt.Reset(start.X, start.Y, Atan2(d.X, d.Y)*180/PI);
+            for (int i = 0; i < 15*60; ++i)
+            {
+                gt.Step(1f/60, 1, 0, 0, false, true);
+                if (gt.Impact > 0 || gt.SurfaceWeight(DriveSurfaceKind.Asphalt) < 1)
+                    throw new Exception($"GT blocked at {gt.X}, {gt.Z}");
+                if (Vector2.Distance(new(gt.X, gt.Z), end) < .5f) return;
+            }
+            throw new Exception($"GT failed to pass {end}");
+        }
+        Pass(new(-51, -428.9f), new(-16, -421.25f));
+        Pass(new(-16, -421.25f), new(-51, -428.9f));
+        Pass(new(-24.54f, -346.63f), new(-17.49f, -385.77f));
+        Pass(new(-17.49f, -385.77f), new(-24.54f, -346.63f));
+        Console.WriteLine("PASS  E1 and E2 sidewalk, stairhead walls and GT passage");
+    }
+
     static void Main()
     {
         Parked();
         Starts();
         Arcades();
+        MetroWalk();
+        Hillside();
         Doors();
         Contacts();
         Terrain();

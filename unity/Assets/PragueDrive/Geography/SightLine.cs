@@ -17,9 +17,21 @@ namespace PragueDrive
 
         readonly (DriveObstacle area, float height)[] roofs;
 
-        public SightLine(DriveObstacle[] obstacles, DriveObstacle[] moving = null, string overhangs = null)
+        // The extra heights apply only to matching static PG01 boxes.
+        // Match the footprint rather than relying on obstacle array order.
+        readonly Dictionary<(float, float, float, float, float, float), float> tops;
+        static (float, float, float, float, float, float) Key(in DriveObstacle b) =>
+            (b.X, b.Z, b.HalfWidth, b.HalfLength, b.S, b.C);
+
+        public SightLine(DriveObstacle[] obstacles, DriveObstacle[] moving = null, string overhangs = null, string lowWalls = null)
         {
-            roofs = overhangs == null ? Array.Empty<(DriveObstacle, float)>() : ReadRoofs(overhangs);
+            roofs = overhangs == null ? Array.Empty<(DriveObstacle, float)>() : ReadRegions(overhangs, "ceiling");
+            if (lowWalls != null)
+            {
+                tops = new Dictionary<(float, float, float, float, float, float), float>();
+                foreach (var (box, top) in ReadRegions(lowWalls, "top"))
+                    tops.Add(Key(box), top);
+            }
             this.moving = moving ?? Array.Empty<DriveObstacle>();
             foreach (var b in obstacles)
             {
@@ -35,27 +47,27 @@ namespace PragueDrive
             }
         }
 
-        static (DriveObstacle, float)[] ReadRoofs(string text)
+        static (DriveObstacle, float)[] ReadRegions(string text, string field)
         {
             using var input = new StringReader(text);
-            if (input.ReadLine()?.TrimStart('\ufeff') != "x,z,halfWidth,halfLength,yaw,ceiling")
-                throw new InvalidDataException("Expected camera overhangs.");
+            if (input.ReadLine()?.TrimStart('\ufeff') != "x,z,halfWidth,halfLength,yaw," + field)
+                throw new InvalidDataException("Expected camera regions.");
             var result = new List<(DriveObstacle, float)>();
             string line;
             var v = new float[6];
             while ((line = input.ReadLine()) != null)
             {
                 var fields = line.Split(',');
-                if (fields.Length != v.Length) throw new InvalidDataException("Expected six camera overhang fields.");
+                if (fields.Length != v.Length) throw new InvalidDataException("Expected six camera region fields.");
                 for (int i = 0; i < fields.Length; ++i)
                     if (!float.TryParse(fields[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]) ||
                         !(Abs(v[i]) <= 10000))
-                        throw new InvalidDataException("Invalid camera overhang coordinate.");
+                        throw new InvalidDataException("Invalid camera region coordinate.");
                 if (v[2] <= 0 || v[3] <= 0)
-                    throw new InvalidDataException("Invalid camera overhang.");
+                    throw new InvalidDataException("Invalid camera region.");
                 result.Add((new DriveObstacle(v[0], v[1], v[2], v[3], v[4]), v[5]));
             }
-            if (result.Count == 0) throw new InvalidDataException("Empty camera overhangs.");
+            if (result.Count == 0) throw new InvalidDataException("Empty camera regions.");
             return result.ToArray();
         }
 
@@ -104,19 +116,36 @@ namespace PragueDrive
         public float Fraction(float x, float z, float endX, float endZ) =>
             Trace(x, z, endX, endZ, 0);
 
+        // The full requested rise is a lower bound on the slope as the
+        // horizontal arm shortens. Keep ordinary 2D contact on low angles.
+        public float CameraFraction(float x, float y, float z, float endX, float endY, float endZ) =>
+            Trace(x, z, endX, endZ, 0, y, endY - y);
+
         // Traffic only needs to know if the ray reaches past a threshold.
         // The camera still needs the nearest hit, which can be in a later cell.
         internal bool ClearBeyond(float x, float z, float endX, float endZ, float fraction) =>
             Trace(x, z, endX, endZ, fraction) > fraction;
 
-        float Trace(float x, float z, float endX, float endZ, float stopAt)
+        float Trace(float x, float z, float endX, float endZ, float stopAt, float y = 0, float rise = 0)
         {
             float visible = 1, dx = endX - x, dz = endZ - z;
             for (int gx = Index(Min(x, endX)); gx <= Index(Max(x, endX)); ++gx)
             for (int gz = Index(Min(z, endZ)); gz <= Index(Max(z, endZ)); ++gz)
             {
                 if (!cells.TryGetValue((gx, gz), out var bins)) continue;
-                foreach (var b in bins) visible = Shorten(b, x, z, dx, dz, visible);
+                foreach (var b in bins)
+                {
+                    float near = Shorten(b, x, z, dx, dz, visible);
+                    if (near >= visible) continue;
+                    // On a rising arm the lowest point is its first contact
+                    // with the padded footprint. Leave all moving boxes solid.
+                    if (rise > 0 && tops != null && tops.TryGetValue(Key(b), out float top))
+                    {
+                        float cap = CameraY(x, y, z, endX, y + rise, endZ);
+                        if (cap > y && y + (cap-y) * near > top + Padding) continue;
+                    }
+                    visible = near;
+                }
                 if (visible <= stopAt) return visible;
             }
             foreach (var b in moving)

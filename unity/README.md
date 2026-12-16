@@ -19,6 +19,8 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Seven before and after views](../docs/unity/Smichov-extensions.jpg) compare the game meshes and shaders from matched cameras in an offline Vulkan renderer. The [station and hill notes](Tools/Smichov/Terminal/README.md) identify the mapped features and the artistic estimates.
 
+[Compare the hillside gardens and the Ženské domovy courtyard](../docs/unity/Smichov-gardens.jpg). From the fourth start, look for the open drives and foot gates between the short walls and flower beds. On foot at Ženské domovy, walk past the cycle stands to the front entrance or head down Stroupežnického to the two metro signs. The stairheads are street scenery. Both end at ground level.
+
 ## Controls
 
 | Input | Action |

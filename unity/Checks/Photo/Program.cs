@@ -500,6 +500,33 @@ internal static class Program
                           $"past a passing car; {constrainedViews - constrained} held off walls, vehicles or slopes");
     }
 
+    static void GardenEdges()
+    {
+        var ground = new DistrictGround(File.ReadAllBytes(Root + "Ground.bytes"));
+        var moving = new DriveObstacle[1];
+        var sight = new SightLine(ground.Obstacles, moving, File.ReadAllText(Root + "Overhangs.csv"),
+                                  File.ReadAllText(Root + "CameraTops.csv"));
+        // Na Konvářce s=2335, parked on the drive line, orbit to the right.
+        const float x = -72.1333f, z = -1886.4497f, yaw = 149.4936f;
+        float y = ground.Sample(x, z).Height, dx = Cos(yaw*PI/180), dz = -Sin(yaw*PI/180);
+        float endX = x+8.3f*dx, endZ = z+8.3f*dz;
+        Check(sight.Fraction(x, z, endX, endZ) < .7f, "Missing garden edge contact");
+        Check(sight.CameraFraction(x, y+.9f, z, endX, y+3.95f, endZ) == 1, "High chase hits a low edge");
+        var camera = new PhotoCamera(ground, sight);
+        camera.Begin(x, y, z, yaw);
+        var side = new PhotoControls { Reset = true, MouseX = -450 };
+        Check(!camera.Step(side).Constrained, "Raised photo stopped at low garden edge");
+        var low = camera.Step(new PhotoControls { Reset = true, MouseX = -450, MouseY = 90 });
+        Check(low.FocusDistance < 5.1f, "Low shot passed through garden edge");
+        moving[0] = new DriveObstacle(x+3*dx, z+3*dz, .5f, .5f, yaw);
+        Check(camera.Step(side).FocusDistance < 3.3f, "Raised shot ignored moving vehicle");
+        moving[0] = default;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) camera.Step(side);
+        Check(GC.GetAllocatedBytesForCurrentThread() == before, "Garden camera allocated memory");
+        Console.WriteLine("PASS  chase and photo see over low garden edging, keeping low shots and vehicles solid");
+    }
+
     static void Overhangs()
     {
         const string header = "x,z,halfWidth,halfLength,yaw,ceiling\n";
@@ -574,6 +601,7 @@ internal static class Program
             Edge();
             SixStarts();
             Overhangs();
+            GardenEdges();
             Allocations();
             Console.WriteLine($"PASS  photo camera: {views} validated views, {frames} swept frames, " +
                               $"{constrainedViews} constrained, {raisedViews} raised above the car");

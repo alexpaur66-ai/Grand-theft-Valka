@@ -57,7 +57,7 @@ All dimensions below are estimates for a restrained interwar residential block. 
 - **Generator door on Radlická.** It keeps its position, step and canopy. It gains a stone surround and a 4.6 m² flush sett threshold. The door on a short courtyard return gets a surround only. A third door sits on a 2 m notch and gets none.
 - **Mapped barriers.**
   - The two rising bollards at the courtyard entries from Ostrovského are shown lowered, as flush steel caps. They do not obstruct anyone.
-  - The two 1 m retaining walls on the Stroupežnického side, ways 30625500 and 988089795, partly cross the baked pavement. The lift gate on the south-court drive, node 338726882, would block a drive. All three are recorded, not modelled. They need a collision plan first.
+  - The [public edge](../DomovyEdge/README.md) includes the two 1 m metro stairhead walls on the Stroupežnického side, ways 30625500 and 988089795. Its lift gate on the south-court drive, node 338726882, stands raised at the side of the drive.
 - **No railings or planters.** No railing, planter or other street detail is mapped on this block, so none was invented.
 - **Access.** Every element below 2.5 m stays within 0.16 m of the wall or lies flush within 4–12 mm of the paving. Every walk in `Crowd/Promenades.csv` within 30 m of the block, including the nine from c3862e6, stays more than 0.5 m clear. The metro entrances and the junction crossings are well away from any element. The views across the junction and along Ostrovského are in `views/`.
 

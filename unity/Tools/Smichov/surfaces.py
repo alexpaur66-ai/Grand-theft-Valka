@@ -94,6 +94,29 @@ def courtyard_links():
         yield LineString(path).buffer(.79, cap_style='flat')
 
 
+def e2_pavement(base):
+    """Keep the Anděl E2 stairhead clear and connect its public walks.
+
+    Keep the existing mapped bend north of the walls (OSM 141693320).
+    Follow 141693321 into the mouth, as recorded in DomovyEdge/sources.json
+    (ODbL 1.0). The short 2 m connection to the eastern kerb is estimated.
+    """
+    east = LineString([(-27.90, -414.57), (-26.60, -418.70),
+                       (-25.45, -419.90), (-24.35, -419.94)])
+    # Keep both metro sign feet on a shallow landing at the open west end.
+    landing = LineString([(-41.16, -421.57), (-37.84, -420.78)]).buffer(
+        1.0, cap_style='flat')
+    # Keep a 25 cm paved kerb strip continuous. Cutting into the road
+    # boundary introduces new vertices and cracks at the rounded grid.
+    kerb = base['road'].buffer(.25, quad_segs=3)
+    old = sh.difference(sh.box(-40.12, -424.70, -24.95, -419.73), kerb, grid_size=STEP)
+    link = sh.difference(sh.union(ribbon(east, 1.0), landing, grid_size=STEP),
+                         kerb, grid_size=STEP)
+    walk = sh.union(sh.difference(base['sidewalk'], old, grid_size=STEP), link, grid_size=STEP)
+    grass = sh.difference(sh.union(base['grass'], old, grid_size=STEP), link, grid_size=STEP)
+    return walk, grass
+
+
 def south_hill_links():
     """Meet two villa slab walks and one garage from the existing sidewalk.
 
@@ -135,11 +158,13 @@ def extend(base):
     additions = sh.intersection(apron, envelope, grid_size=STEP)
     # Join access links after simplifying the extensions to keep the kerbs.
     additions = sh.union_all([additions, *courtyard_links(), *south_hill_links()], grid_size=STEP)
-    walkway = sh.union(base['sidewalk'], additions, grid_size=STEP)
+    # Keep the original corridor for seeded planting and resident placement.
+    sidewalk, grass = e2_pavement(base)
+    walkway = sh.union(sidewalk, additions, grid_size=STEP)
     cover = sh.union(extra, additions, grid_size=STEP)
     return dict(road=road, asphalt=sh.union(base['asphalt'], extra, grid_size=STEP),
                 stone=base['stone'], sidewalk=sh.difference(walkway, road, grid_size=STEP),
-                grass=sh.difference(base['grass'], cover, grid_size=STEP),
+                grass=sh.difference(grass, cover, grid_size=STEP),
                 gravel=sh.difference(base['gravel'], cover, grid_size=STEP))
 
 

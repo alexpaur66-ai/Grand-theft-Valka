@@ -21,8 +21,10 @@ from geometry import HERE, RES, samples, table
 # Three links at Ženské domovy add 5.07 m² of pavement, all roads unchanged.
 # At Anděl, 16 recessed edges and 48 post strips replace eight frontage edges.
 # Two villa paths and a garage apron add about 5.17 m² on Na Konvářce.
-PLAN_SHA = 'bd20544bdb311445046995a6b23bec80392a852cf5222bd934a0c25b2bc832ae'
-WALLS_SHA = '6485c018f9688a88f2c59173f68916cbc5a79a3b2913d07c6948f23a731442d9'
+# E2 reroutes a short pavement stub. Roads stay fixed. Ten public-edge boxes
+# and 74 garden edges protect the new structures in both neighbourhoods.
+PLAN_SHA = 'c9e966e80dbcdc0716116a4318e0b5a2a1e3073cc695b0ba089573d174638107'
+WALLS_SHA = '12265a9affb1b91bf1f9c520781a498539484c761d001e6e3fa4e98b528a7d9a'
 
 
 def rms(values):

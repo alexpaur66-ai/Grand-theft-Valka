@@ -159,7 +159,7 @@ namespace PragueDrive
                 return Compose(x, y, z, tx, ty, tz, true, true);
             }
 
-            float allowed = Allowed(tx, tz, dirX, dirZ, wantReach);
+            float allowed = Allowed(tx, tz, dirX, dirZ, wantReach, wantRise);
             reach = reach < 0 ? allowed : Min(allowed, reach + ExtendRate * dt);
             float h = Max(0, reach), needed;
             for (int attempt = 0; ; ++attempt)
@@ -190,12 +190,13 @@ namespace PragueDrive
 
         // Horizontal distance from the car that is clear of walls, parked and
         // passing vehicles, and stays over baked terrain.
-        float Allowed(float tx, float tz, float dirX, float dirZ, float want)
+        float Allowed(float tx, float tz, float dirX, float dirZ, float want, float rise)
         {
             if (want <= 0) return 0;
             // Probe past the lens so it keeps the margin from a wall it does not reach.
             float probe = want + LensMargin;
-            float fraction = sight.Fraction(tx, tz, tx + dirX * probe, tz + dirZ * probe);
+            float fraction = sight.CameraFraction(tx, carY + TargetLift, tz,
+                tx + dirX * probe, carY + TargetLift + rise, tz + dirZ * probe);
             float clear = fraction >= 1 ? want : Clamp(fraction * probe - LensMargin, 0, want);
             if (ground.Contains(tx, tz))
             {

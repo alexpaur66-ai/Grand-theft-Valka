@@ -150,6 +150,18 @@ def obstacles(ceilings=None):
                  'fleet-collisions','garden-collisions','terminal-collisions']:
         if (DATA / (name+'.json')).exists():
             result.extend(layer(name))
+    # These generators own both the visible fixtures and the matching solid
+    # contacts. Never include planting, gate openings or unbuilt proposals.
+    for folder, groups in (
+        ('Konvarce', ('stone', 'garden')),
+        ('DomovyEdge', ('stairhead_e1', 'stairhead_e2', 'lift_gate', 'bicycle_parking')),
+    ):
+        source = Path(__file__).parent / folder / 'proposed-collisions.json'
+        rows = json.loads(source.read_text(encoding='utf-8'))
+        for key in groups:
+            if not rows[key]:
+                raise ValueError(f'Empty {folder}/{key} collision group')
+            result.extend(rows[key])
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 

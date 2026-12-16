@@ -62,3 +62,81 @@ The [garden boundaries](../Gardens.md) and much of the [planting](../foliage-des
 The separate visual check at [c3862e6](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/c3862e63d69379423e7eb9c49dbf942d15f4e862) shows a garage and open grassy slope at 2,178 m, and a door high on the bank at 2,335 m. Retain the garage approach, tree trunks and access to that door. Consider short, stepped edges near the houses and space for planting either side of the entrance.
 
 To match the [GT eye positions](../../Survey/Views/README.md), call `Route.eye` at the six labelled stations. In reading order the yaw offsets are −25°, −29°, −27°, −28°, +29° and +30°. Pitch is 2° above horizontal and vertical field of view is 68° at 16∶9. The offline Vulkan renderer uses the game's baked geometry, shaders and simulated walkers. It omits the cockpit, moving traffic, wind, interface and Unity post-processing. These views document the model and do not verify real-world appearances or Windows performance.
+
+# Boundary layer `Smichov/Konvarce` (tasks 36–38, revised in 47–49)
+
+The [garden comparison](../../../../docs/unity/Smichov-gardens.jpg) shows the street before and after planting. The survey above records the baseline. `layer.py` reads `gaps.csv` and places gardens on the left of the climb at 2,108–2,234 m and on the right at 2,332–2,364 m and 2,399–2,428 m. The existing woodland on the right at the lower end stays open.
+
+The game loads `Resources/Smichov/Konvarce.bytes`. The street baker reads 74 solid edges from `proposed-collisions.json`. The foliage and openings in `passable.json` remain passable. Rebuilding the layer against the resulting ground excludes exactly one instance of each previous edge when testing neighbours. A duplicate still fails.
+
+For the chase and photo cameras, `CameraTops.csv` bounds each solid by the highest triangle overlapping its footprint in the corresponding hard-surface batch. A rising camera arm can pass over that edge if the ray clears its top by more than 22 cm at first contact. The low camera, walker and vehicle retain normal contact. The photo checks cover the raised house at 2,335 m, a low view and a passing vehicle.
+
+```sh
+python3 -I unity/Tools/Smichov/Konvarce/layer.py            # rebuild the pack, proposed-collisions.json and passable.json
+python3 unity/Tools/Smichov/street.py                       # include the hard edges in Ground.bytes
+python3 -I unity/Tools/Smichov/Konvarce/layer.py --check    # rebuild in a temporary folder and compare byte for byte
+python3 -I unity/Tools/Smichov/Konvarce/views.py            # offline renders in views/ (add --without for the before sheets)
+python3 -I -B -m unittest discover -s unity/Tools/Smichov/Konvarce
+python3 unity/Tools/metadata.py
+```
+
+Needs the pinned numpy, shapely and Pillow from the [Smíchov README](../README.md). The build takes about 10 s.
+
+## Placement
+
+- **Assumption, open with Astra:** no wall or fence is mapped here, so the boundary line is inferred. It runs 0.62 m behind the outer edge of the paved surfaces (road, pavement, paths, gravel), only inside residential land cover, only on the grass of the installed `Ground.bytes` and only within 9 m of the drive line. Forest, park, industrial and other non-residential cover stays open.
+- **One row per side.** Where two candidate lines follow near-parallel edges (at 2,108–2,125 m a path runs beside the pavement), the line nearer the road is kept and the other is cut back 1 m clear of it. Checked at every 0.25 m: at most one row.
+- **Individual gardens with lawn between.** Each boundary chain is split into plots. Plots next to a mapped path, the service drive or the garage approach on the left are short stone walls (3.2–4.6 m) whose piers frame the opening. The other plots follow a seeded cycle: a planted bed (4.5–9.5 m), a low clipped hedge (4–8 m) or open lawn (2.5–5 m). The cycle does not repeat a treatment in consecutive plots, but a hedge that does not fit falls back to a bed, so two beds can still follow each other. Every plot ends at 1.0–2.2 m of open lawn. Each plot has its own setback from the line (beds 0, 0.35, 0.7 or 1.1 m; hedges 0.25–0.9 m), bed depth (0.5–1.55 m), taper (one end 50–100 % of the other), edging and finish.
+- **Openings at the trunks.** Nothing within 3 m (along the road) of the trunks at 2,144 and 2,201 m.
+- Kept clear: the door and garage approaches that `gardens.py` infers by 0.35 m, mapped buildings by 0.9 m, every existing collision box by 0.6 m (any geometry) and **0.9 m (new solid boxes)**, paving triangles by at least 0.3 m, side carriageways by 5 m plus their half width for junction sight lines. A bed's corners must all project into its window, and its back corners onto the same stretch as its front (no wrapping round a bend).
+- No addresses, names, numbers, cars or shop fronts.
+
+## Solid and passable
+
+`proposed-collisions.json` keeps its path and its two groups, now **solid parts only**, in the `garden-collisions.json` convention (x, z, half width, half length, yaw in degrees; metres):
+
+- `stone`: wall panels with their coping, piers, rendered returns (half width at most 0.27 m).
+- `garden`: the bed edging strip (half width 0.14 m), fence posts, gate posts, pots and the bird-box post.
+
+The planting, soil and hedges have no box. `passable.json` lists each of them as `soft` with its side, stations and plan corners, and every opening per side with its station range and the clear distance between the geometry either side. The walking passage is 0.9 m: the player's 0.56 m body (Astra, issue #7) plus an estimated 0.17 m per shoulder for turning. Every new solid keeps 0.9 m from every installed collision box and from the solids of other plots.
+
+| Opening kept (side, station) | Stations with no new geometry | Clear width |
+| --- | --- | ---: |
+| Left, trunk at 2,144 m | 2,141.0–2,147.2 | 7.55 m |
+| Left, service drive 2,169 m and garage approach 2,178 m | 2,161.9–2,178.0 | 18.77 m |
+| Left, trunk at 2,201 m | 2,198.0–2,204.0 | 6.04 m |
+| Left, path gate 2,220 m | 2,218.5–2,221.8 | 3.30 m |
+| Left, path and garage at the window end | 2,233.0–2,234 | to window end |
+| Right, path to the door on the bank, 2,346 m | 2,344.1–2,348.2 | 4.16 m |
+| Right, 2,108–2,234 m | all | forest to about 2,162 m, then houses close to the road |
+
+The full list (22 openings) is in `passable.json`.
+
+## Result (checked by `--check --report` and the tests)
+
+| Check | Before (adb98cb) | After |
+| --- | --- | --- |
+| Left of the climb | 11 continuous stone runs, 121.6 m | 14 plots: 5 short stone walls (19.9 m, all at path, drive or garage openings), 6 beds, 3 hedges; 14 openings |
+| Right of the descent | 7 bed runs, 44.5 m, whole-bed boxes | 6 bed plots with openings, edging-only boxes |
+| Triangles | 7,070 stone + 7,928 garden = 14,998 | 984 stone + 6,310 garden + 7,140 planting = **14,434** (budget 60,000), 369 kB compressed |
+| Batches | 2, opaque static, `Smichov/FacadeLime` with vertex colours | Two opaque batches and one two-sided `Smichov/LeafCanopy` cutout |
+| Solid to installed solid | 0.605 m (bed box at 2,400 m) | **0.905 m** |
+| Any geometry to installed boxes | 0.605 m | 0.797 m |
+| Rows per station | 2 at 2,108–2,118 m | 1 |
+| Furthest station of the last bed | 2,434.3 m (wrapped the junction) | 2,420.9 m (window ends 2,428 m) |
+| Paving, drive line, buildings, approaches, side roads | 0.35, 4.95, 0.90, 0.36, 4.89 m | 0.35, 4.95, 1.38, 0.36, 4.89 m |
+| Ground fit | no run end floats; footings at most 0.46 m below grass | no run end floats (max 0.000 m); lowest part 0.39 m (stone) and 0.21 m (garden) below grass; lowest top at a run end 0.16 m above grass |
+| Winding | agrees with normals | `unity/Checks/Packs` validates the mesh normals. Fence wires face the street. Leaves and blossoms use the same material as the district foliage. |
+
+Other packs: 0 vertices of Gardens, Bank, Fixtures or Houses inside the footprints buffered by 0.2 m; no overlap with any installed collision box. Every mesh vertex lies inside a solid box or a passable extent.
+
+## Views
+
+`views/` holds offline painter's renders made by `views.py` from the installed `Ground.bytes`, `Houses.bytes`, `Gardens.bytes` and this pack, with vertex colours and one fixed sun. They are **offline renders, not Unity captures**: no textures, foliage (so no trunks), banks, shadows or lighting from the game. Hedges look darker here than they will with the game's ambient light. `stone.jpg` (left of the climb) and `garden.jpg` (right of the descent) are at the driver's eye over the travel lane; `*-before.jpg` repeat them without the layer. `details.jpg` shows four views from the pavement.
+
+## Limits and not modelled
+
+- The boundary line, materials, heights and planting are artwork that suggests residential scale. They do not reproduce any real boundary. No photograph or street imagery was used.
+- Hedging and planting are soft. Hard edging, fence posts and pots have collision. Pot bases and flower roots follow individual soil triangles on the slope.
+- The south continuation gaps (66 m left and 57 m right) are not modelled.
+- Not checked in a Unity editor or player.
