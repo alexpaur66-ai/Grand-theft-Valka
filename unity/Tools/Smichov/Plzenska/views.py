@@ -1,7 +1,7 @@
 """Before/after views of the Plzeňská 23/2 and 232/4 frontages (not Unity captures).
 
-    python3 unity/Tools/Smichov/Plzenska/views.py                # base origin/main
-    python3 unity/Tools/Smichov/Plzenska/views.py --base a96c163 --chromium /path/to/chrome
+    python3 unity/Tools/Smichov/Plzenska/views.py
+    python3 unity/Tools/Smichov/Plzenska/views.py --base a161114 --chromium /path/to/chrome
 
 Three.js renders the baked Houses, Street, Fixtures, Foliage and Anděl packs
 in Chromium. The blue hour pass reproduces the shop-pane, fascia and lamp terms
@@ -55,11 +55,11 @@ def render(page, houses, night):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--base', default='origin/main')
+    cli.add_argument('--base', default='a161114a595b657fa0122caaa60a889c13c0753f')
     cli.add_argument('--chromium', default=shutil.which('chromium'))
     cli.add_argument('--out', type=Path, default=HERE / 'views')
     args = cli.parse_args()
-    before = subprocess.run(['git', 'show', f'{args.base}:{HOUSES}'], cwd=PROJECT,
+    before = subprocess.run(['git', 'show', '--end-of-options', f'{args.base}:{HOUSES}'], cwd=PROJECT,
                             stdout=subprocess.PIPE, check=True).stdout
     server = serve()
     args.out.mkdir(exist_ok=True)

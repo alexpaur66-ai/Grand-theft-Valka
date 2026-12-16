@@ -1751,6 +1751,7 @@ class Eatery(Showcase):
     of the window, y at the pavement and depth points out of the wall."""
 
     DEPTH = 2.4
+    PLINTH = .07  # level indoor floor clears the sloping exterior pavement
 
     def build(self, left, right, ground, head, cornice, door, color):
         face = self.face
@@ -1770,6 +1771,8 @@ class Eatery(Showcase):
             face.ledge(x-.03, x+.03, sill, top, .11, color)
         face.ledge(a-.03, b+.03, sill-.035, sill+.02, .12, tint(color, 1.12))
         self.panel(-w, w, sill-ground, h, .069, '405763', batch=face.batches['ShopGlass'])
+        self.y += self.PLINTH
+        self.h = h = top-self.y
         self.lamps = [(x, h-.55, -.9) for x in ((-w*.5, w*.5) if w > 1 else (0,))]
         self.room()
         (self.window_bar, self.counter, self.tables)[self.index-3]()
@@ -1813,6 +1816,12 @@ class Eatery(Showcase):
             self.surface((side, 0, -D), (0, 0, D+.05), (0, h+.04, 0), (4, 5), 'b97f4c', want)
         # Timber wainscot along the back wall.
         self.block(-w, w, 0, 1.05, -D, -D+.025, '7a5236')
+        # Pick out the capping and uprights of the oak panels. Keep the
+        # darker toe board continuous so the furniture reads against it.
+        self.block(-w, w, 0, .105, -D+.025, -D+.048, '332621')
+        self.block(-w, w, 1.02, 1.065, -D+.025, -D+.061, 'c89555')
+        for x in np.linspace(-w+.05, w-.05, max(3, round(2*w/.33))):
+            self.block(x-.018, x+.018, .105, 1.02, -D+.025, -D+.042, 'a77855')
 
     def block(self, x0, x1, y0, y1, d0, d1, color):
         """A lit box. Front, top and both ends face the street; the back is hidden."""
@@ -1826,9 +1835,12 @@ class Eatery(Showcase):
 
     def pendant(self, x, y, d):
         h = self.h
-        self.block(x-.005, x+.005, y+.2, h+.04, d-.005, d+.005, '2d2a27')
-        self.turned(x, y, d, ((0, .05, 'fff3d6'), (.05, .12, 'fff6e2'), (.17, .13, '5d5f5c'),
-                              (.2, .03, '3c3d3b')), 12)
+        self.block(x-.007, x+.007, y+.285, h+.04, d-.007, d+.007, '2d2a27')
+        # Warm opaline globe under a spun shade with a brass rolled edge.
+        self.turned(x, y, d, ((0, .043, 'ffdfa2'), (.042, .097, 'fff7d9'),
+                            (.096, .101, 'fff2b5'), (.108, .195, 'f6c37c'),
+                            (.124, .195, '422f21'), (.222, .067, '745333'),
+                            (.24, .041, 'b88d55'), (.285, .035, '362b24')), 12)
 
     def artwork(self, x0, x1, y0, y1, d):
         # Neutral abstract colour fields where no evidence shows the walls.
@@ -1840,60 +1852,229 @@ class Eatery(Showcase):
                        d, d+.008, color)
 
     def stool(self, x, d):
-        self.block(x-.018, x+.018, .3, .74, d-.018, d+.018, '303234')
-        self.turned(x, .74, d, ((0, .17, '6e5b49'), (.04, .17, '8a6f55'), (.05, .15, '6e5b49')), 12)
+        self.block(x-.018, x+.018, 0, .74, d-.018, d+.018, '303234')
+        self.turned(x, 0, d, ((0, .157, '282e2d'), (.022, .15, '625849'), (.045, .031, '363636')), 10)
+        self.turned(x, .74, d, ((0, .17, '6e5b49'), (.04, .17, 'a66945'), (.06, .15, 'bc734c')), 12)
+        self.block(x-.135, x+.135, .295, .312, d+.132, d+.148, 'bba584')
+        self.block(x-.009, x+.009, .295, .312, d, d+.132, '786451')
+
+    def breakfast(self):
+        # Two porcelain saucers, a blue cup, and a koláč with a plum centre.
+        # Keep the outline legible from the tram stop through reflected glass.
+        y, d, x = 1.04, -.27, self.w*.50
+        for u in (-x, x):
+            self.turned(u, y, d, ((0, .064, 'c2b9ae'), (.017, .13, 'f8eed8'),
+                                  (.025, .134, 'ffefd3')), 10)
+        self.turned(x, y+.025, d, ((0, .038, '21636a'), (.04, .068, '397883'),
+                                  (.104, .072, 'e7dab9'), (.11, .069, '55331e')), 10)
+        self.block(x+.069, x+.115, y+.062, y+.079, d-.011, d+.011, '488490')
+        self.block(x+.069, x+.115, y+.109, y+.125, d-.011, d+.011, '488490')
+        self.block(x+.106, x+.122, y+.079, y+.109, d-.011, d+.011, '39808a')
+        self.turned(-x, y+.025, d, ((0, .098, 'b76727'), (.032, .115, 'e59844'),
+                                    (.06, .082, 'fff0b2'), (.064, .052, '782b2a')), 12)
+        # Simple brushed metal holder and a small fan of folded paper.
+        self.block(-.083, .083, y, y+.105, -.402, -.32, '9c7057')
+        for k in range(4):
+            self.block(-.071+k*.006, .054+k*.006, y+.105, y+.195-k*.012,
+                       -.394+.016*k, -.384+.016*k, 'f3e7d4')
 
     def chair(self, x, d, facing):
-        self.block(x-.19, x+.19, .42, .46, d-.19, d+.19, '7a5c44')
-        self.block(x-.17, x+.17, .3, .42, d-.02, d+.02, '403a35')
-        back = d-.19 if facing > 0 else d+.15
-        self.block(x-.19, x+.19, .46, .86, back, back+.04, '6b4f3b')
+        # Four beech legs, upholstered pad, open spindle back and broad crest.
+        for side in (-1, 1):
+            u = x+side*.165
+            for v in (d-.16, d+.16):
+                self.block(u-.018, u+.018, 0, .455, v-.018, v+.018, '995731')
+        self.block(x-.20, x+.20, .455, .49, d-.20, d+.20, 'b67443')
+        self.block(x-.19, x+.19, .49, .515, d-.14, d+.14, '377873')
+        back = d-facing*.16
+        for i in range(-2, 3):
+            u = x+i*.0825
+            r = .017 if abs(i) == 2 else .009
+            self.block(u-r, u+r, .49, .83, back-r, back+r, 'c48750')
+        self.block(x-.2, x+.2, .83, .889, back-.02, back+.02, 'be7b46')
 
     def window_bar(self):
         # A ledge for eating standing or on stools, along the glass.
         w = self.w
         self.block(-w, w, 1.0, 1.04, -.5, -.08, 'b89a72')
-        self.block(-w+.04, w-.04, .3, 1.0, -.46, -.44, '45403c')
+        self.block(-w+.04, w-.04, 0, 1.0, -.46, -.44, '45403c')
+        self.block(-w, w, .942, .998, -.17, -.09, '7e482d')
+        self.breakfast()
         for x in ((-w*.5, w*.5) if w > .5 else (0,)):
             self.stool(x, -.72)
         self.artwork(-w*.6, w*.6, 1.55, 2.25, -self.DEPTH+.035)
 
+    def espresso(self, x, y):
+        # Twin-group enamel machine. The recessed drip tray leaves room for
+        # two cups under the brass brew heads and a slim wand at the right.
+        steel, wine, brass = 'c0bbbb', 'a03929', 'd5a261'
+        self.block(x-.28, x+.28, y, y+.055, -.92, -.48, '313434')
+        self.block(x-.27, x+.27, y+.055, y+.074, -.69, -.49, steel)
+        self.block(x-.27, x+.27, y+.055, y+.35, -.91, -.69, '444540')
+        for side in (-1, 1):
+            u = x+side*.247
+            self.block(u-.022, u+.022, y+.074, y+.35, -.69, -.567, wine)
+        self.block(x-.285, x+.285, y+.35, y+.53, -.93, -.503, wine)
+        self.block(x-.291, x+.291, y+.53, y+.55, -.933, -.495, steel)
+        # Visible underside of the overhanging boiler, seen from the GT.
+        self.quad([(x+u, y+.35, d) for u, d in ((-.285, -.93), (.285, -.93),
+                                                (.285, -.503), (-.285, -.503))],
+                  ['483328']*4, -self.axes()[2])
+        self.panel(x-.276, x+.276, y+.357, y+.383, -.499, brass, '8e5732')
+        # A dial between two dark control knobs and small status lamps.
+        self.turned(x, y+.454, -.502, ((0, .058, brass), (.019, .058, '3f3631'),
+                                     (.023, .048, 'fff3d4')), 12, lens=True)
+        self.panel(x-.005, x+.005, y+.446, y+.488, -.476, '482d21')
+        for side in (-1, 1):
+            u = x+side*.209
+            self.turned(u, y+.451, -.502, ((0, .033, steel), (.018, .033, '25282a'),
+                                          (.055, .028, '383535')), 8, lens=True)
+            self.panel(u-.004, u+.004, y+.451, y+.471, -.444, 'efe0b3')
+            for k, color in enumerate(('ffe2a1', '96b699')):
+                a = x+side*(.097+k*.03)
+                self.panel(a-.01, a+.01, y+.44, y+.463, -.498, color)
+            u = x+side*.107
+            self.turned(u, y+.26, -.585, ((0, .017, steel), (.033, .017, brass),
+                                         (.039, .05, 'ab875c'), (.089, .05, 'dab775')), 8)
+            self.block(u-.013, u+.013, y+.303, y+.335, -.541, -.416, '262323')
+            self.turned(u, y+.074, -.584, ((0, .036, 'f8eed8'), (.105, .055, 'fdf1dd'),
+                                          (.116, .056, '723e24')), 9)
+        self.block(x+.221, x+.234, y+.155, y+.35, -.539, -.524, steel)
+        # A low retaining rail in front of the cups on the warmer.
+        for u in (x-.263, x+.263):
+            self.block(u-.007, u+.007, y+.55, y+.604, -.552, -.538, steel)
+        self.block(x-.27, x+.27, y+.604, y+.616, -.552, -.538, steel)
+        # Nested paper cups on the warming rack, staggered rim heights.
+        for u, h in ((x-.168, .18), (x-.045, .134), (x+.136, .214)):
+            self.turned(u, y+.55, -.685, ((0, .036, 'fff0cc'), (.035, .041, 'b66737'),
+                                         (.094, .048, 'fff0cc'), (h-.014, .053, 'd4b992'),
+                                         (h, .058, 'f3debc')), 8)
+
+    def hot_case(self, x, y):
+        # Two shallow brass trays under a warm hood. The counter, cabinet
+        # and goods are separate layers behind the existing shop glass.
+        self.block(x-.272, x+.272, y, y+.596, -.925, -.899, '572f1b')
+        for u in (x-.258, x+.258):
+            self.block(u-.014, u+.014, y, y+.596, -.899, -.48, '885737')
+            self.panel(u-.011, u+.011, y+.015, y+.584, -.476, 'deaa69', 'a16b3a')
+        for level in (.0, .268, .552):
+            self.block(x-.244, x+.244, y+level, y+level+.044, -.899, -.473, '734527')
+            self.panel(x-.241, x+.241, y+level+.006, y+level+.022, -.469,
+                       'ffe19c' if level else 'cd9459')
+        for u in (x-.116, x+.116):
+            # Rounded toasted rolls, greens, tomato, cheese and a golden dome.
+            self.turned(u, y+.312, -.62,
+                        ((0, .084, 'ab5621'), (.037, .095, '779e3a'), (.055, .106, 'bd3d24'),
+                         (.079, .095, 'f2bc4d'), (.095, .102, '994320'), (.128, .099, 'e19841'),
+                         (.168, .075, 'ffbf60'), (.18, .042, 'ffcd80')), 9)
+        for u in (x-.151, x, x+.151):
+            # Paper wraps and glazed pastries on the lower shelf.
+            self.turned(u, y+.044, -.607, ((0, .051, 'd7995d'), (.072, .062, '904323'),
+                                          (.095, .066, 'c97336'), (.128, .05, 'ebae6b'),
+                                          (.137, .028, 'ffdf9c')), 8)
+
     def counter(self):
-        # A service counter with tray stacks and blank lit menu boards.
-        w, D = self.w, self.DEPTH
-        self.block(-w, w, 0, .98, -1.55, -1.1, '55585a')
-        self.block(-w, w, .98, 1.02, -1.58, -1.06, 'a7a39b')
-        for k in range(3):
-            x = -w*.6+k*w*.6
-            self.block(x-.17, x+.17, .35+.11*k, .41+.11*k, -1.07, -1.05, 'c2a57b')
-        for k in range(4):
-            self.block(w*.55-.18, w*.55+.18, 1.02+.018*k, 1.034+.018*k, -1.5, -1.2, '7d8a86')
-        count = max(1, round(2*w/.62))
-        width = (2*w-.1)/count
-        for k in range(count):
-            x0 = -w+.05+k*width
-            self.block(x0+.03, x0+width-.03, 1.7, 2.4, -D+.02, -D+.06, 'efe4cc')
-            self.block(x0+.06, x0+width-.06, 2.28, 2.36, -D+.06, -D+.065, '4e5356')
-            for j, color in enumerate(('c98b4f', 'a65a3a', '7f9a5a')):
-                y = 1.78+j*.16
-                self.block(x0+.08, x0+.08+.13, y, y+.11, -D+.06, -D+.066, color)
-                self.block(x0+.25, x0+width-.08, y+.04, y+.06, -D+.06, -D+.064, '8f8a80')
+        w, d = self.w, -self.DEPTH+.05
+        # Recessed plinth, oak battens and a projecting pale worktop.
+        self.block(-w, w, 0, .98, -1.16, -.495, '2b4141')
+        for i in range(14):
+            u = w*((i+.5)/7-1)
+            self.block(u-.034, u+.034, .16, .91, -.495, -.463, '9f6039' if i % 3 else 'bb784b')
+        self.block(-w, w, .98, 1.02, -1.19, -.391, 'e2d4b7')
+        self.block(-w, w, .912, .943, -.495, -.46, 'd9ad64')
+        self.espresso(-.335, 1.02)
+        self.hot_case(.244, 1.02)
+        # Two unlettered menu boards. Small cup and sandwich pictograms
+        # lead the ruled lines. Vary their colours down the menu.
+        for side in (-1, 1):
+            u = side*.274
+            self.block(u-.258, u+.258, 1.862, 2.551, d-.035, d, '8b5b39')
+            self.panel(u-.242, u+.242, 1.879, 2.534, d+.004, '263638', '172628')
+            self.panel(u-.213, u+.213, 2.443, 2.493, d+.009, 'd3a868' if side < 0 else 'be7756')
+            for j, color in enumerate(('ce8042', '9bad74', 'cd5d43')):
+                y = 1.923+j*.169
+                if side < 0:
+                    self.panel(u-.216, u-.094, y, y+.012, d+.009, 'f2dbb4')
+                    self.panel(u-.197, u-.122, y+.013, y+.083, d+.009, color)
+                    self.panel(u-.121, u-.105, y+.039, y+.067, d+.009, color)
+                    self.panel(u-.206, u-.113, y+.084, y+.096, d+.009, 'f2dbb4')
+                else:
+                    self.panel(u-.216, u-.094, y+.009, y+.029, d+.009, 'e2a95b')
+                    self.panel(u-.22, u-.09, y+.034, y+.059, d+.009, color)
+                    self.panel(u-.216, u-.094, y+.064, y+.09, d+.009, 'f3be71')
+                    self.panel(u-.199, u-.111, y+.09, y+.104, d+.009, 'f3be71')
+                self.panel(u-.064, u+.205, y+.067, y+.085, d+.009, 'f6ead1')
+                self.panel(u-.064, u+.147-.04*((side+j) % 3), y+.024, y+.037, d+.009, 'bcb29f')
+
+    def place_setting(self, x, d, side, drink):
+        # Blue-rimmed porcelain, folded napkin and polished cutlery.
+        y, v = .81, d+side*.17
+        self.turned(x, y, v, ((0, .086, 'bbc5bf'), (.021, .133, '2e7381'),
+                              (.028, .133, 'ffeed4'), (.022, .10, 'e2d9bf')), 8)
+        # Small filled rolls paired with a tomato and greens on the far plate.
+        if side > 0:
+            self.turned(x, y+.022, v,
+                        ((0, .068, 'd38039'), (.025, .078, '7faa34'), (.038, .081, '773f28'),
+                         (.062, .072, 'e45324'), (.075, .073, 'ec9c42'), (.099, .063, 'ffc067'),
+                         (.112, .039, 'ffcc7b')), 8)
+        else:
+            for a, b, color in ((-.028, -.025, '77af47'), (.037, .005, '98c844'), (-.027, .04, 'f55836')):
+                self.turned(x+a, y+.022, v+b, ((0, .027, tint(color, .76)), (.044, .034, color),
+                                               (.054, .021, tint(color, 1.15))), 5)
+        u = x-side*.209
+        self.block(u-.045, u+.045, y, y+.009, v-.106, v+.106, 'c64730')
+        self.block(u-.006, u+.006, y+.009, y+.013, v-.086, v+.086, 'f8dec5')
+        u = x+side*.18
+        self.block(u-.009, u+.009, y, y+.005, v-.093, v+.093, 'c8d6cd')
+        # Tall tumblers with a pale rim and a narrow reflected highlight.
+        u, v = x+side*.238, d+side*.056
+        self.turned(u, y, v, ((0, .038, 'b2bbb5'), (.015, .041, drink),
+                              (.155, .05, 'd4e4dc'), (.17, .05, '8eaaab')), 8)
+        self.block(u-.004, u+.004, y+.032, y+.151, v+.04, v+.051, 'fff3d8')
+
+    def palm(self, x, d):
+        # Glazed terracotta pot, three canes and folded leaves with pale midribs.
+        self.turned(x, 0, d, ((0, .126, '9f452c'), (.36, .175, 'de8450'),
+                              (.375, .189, 'ae5433'), (.41, .189, '392d25')), 10)
+        for stem, (dx, height) in enumerate(((-.08, 1.33), (.035, 1.80), (.088, 1.04))):
+            a = x+dx
+            self.block(a-.016, a+.016, .41, height, d-.016, d+.016, '8c8449')
+            for i in range(9):
+                angle = i*2.4+stem
+                length = .302-.011*i
+                reach = np.array((math.cos(angle), 0, math.sin(angle)))
+                across = np.array((-reach[2], 0, reach[0]))*.051
+                root = np.array((a, height-.037*i, d))
+                fold = root+reach*length*.53+(0, .163-.006*i, 0)
+                tip = root+reach*length+(0, .257-.043*i, 0)
+                green = ('77a446', '447943', '579149', '96b542')[i % 4]
+                for sign in (-1, 1):
+                    edge = fold+sign*across-(0, .034, 0)
+                    # Flat blades can be seen from either side through the window.
+                    for end in (root, tip):
+                        points = [self.at(*p) for p in (end, fold, edge)]
+                        colors = [tint(green, .62 if end is root else 1.06),
+                                  tint(green, 1.18), tint(green, .7 if sign == 1 else .89)]
+                        self.lit.face(points, WHITE, corners=colors)
+                        self.lit.face(points[::-1], WHITE, corners=colors[::-1])
 
     def tables(self):
-        # Two small tables, each with two chairs, and a plant by the wall.
         w, D = self.w, self.DEPTH
-        for x in (-w*.5, w*.5):
-            d = -1.15
-            self.block(x-.04, x+.04, .3, .73, d-.04, d+.04, '303234')
-            self.block(x-.33, x+.33, .73, .76, d-.33, d+.33, 'd3c9b6')
-            self.chair(x, d-.55, 1)
-            self.chair(x, d+.5, -1)
+        for x, d, juice in ((-w*.5, -1.01, 'ffb32f'), (w*.5, -1.12, 'bd3940')):
+            self.block(x-.178, x+.178, 0, .081, d-.178, d+.178, '35363a')
+            self.block(x-.04, x+.04, .081, .756, d-.04, d+.04, '414544')
+            self.block(x-.323, x+.323, .756, .777, d-.323, d+.323, 'b57036')
+            self.block(x-.33, x+.33, .777, .81, d-.33, d+.33, 'efce94')
+            # A dark glass cruet sits clear of the tumblers on a brass coaster.
+            self.turned(x-.143, .81, d, ((0, .043, 'c29b55'), (.01, .043, '326150'),
+                                          (.143, .043, '659e77'), (.174, .018, '205647'),
+                                          (.226, .018, 'dca655'), (.248, .02, 'f4ce81')), 7)
+            for side in (-1, 1):
+                self.chair(x, d+side*.55, -side)
+                self.place_setting(x, d, side, juice if side > 0 else '458397')
         self.block(-w, w, .9, .94, -D, -D+.06, '6b5040')
         self.artwork(-w*.35, w*.35, 1.45, 2.15, -D+.035)
-        x = w-.3
-        self.turned(x, 0, -D+.35, ((0, .16, '5b4a3e'), (.3, .19, '6d5848'), (.32, .17, '3e3630')), 12)
-        self.turned(x, .32, -D+.35, ((0, .15, '41613e'), (.3, .27, '557a4a'), (.75, .22, '4f7245'),
-                                     (1.1, .04, '3f5f3a')), 10)
+        self.palm(w-.405, -D+.345)
 
 
 def balcony(face, left, right, y, trim, steel):

@@ -2,8 +2,6 @@
 
     python3 -I -m unittest discover -s unity/Tools/Smichov/Plzenska -p 'test_*.py'
 """
-import shutil
-import subprocess
 import sys
 import unittest
 from collections import defaultdict
@@ -62,17 +60,39 @@ class EateryTest(unittest.TestCase):
             house = bake((record, shape, parts, city), calls)
             primary = [(a, kw) for a, kw in calls if a[0] is house.primary]
             self.assertEqual(len(primary), len(art.EATERIES[record['id']]))
-            words = set()
+            signs = {}
             for a, kw in primary:
                 self.assertTrue(kw['eatery'])
                 tile = art.SHOPS[a[5]][0]
                 self.assertIn(tile, FOOD, 'glazing tile must show food service')
                 if kw['lettering'] is not None:
-                    words.add(art.SHOPS[kw['lettering']][0])
-            self.assertTrue(words and words <= FOOD, words)
+                    # The historic entrance occupies bay 2 between the glazing.
+                    bay = round((a[1] - primary[0][0][1]) / (a[2] - a[1]))
+                    self.assertNotIn(bay, signs)
+                    signs[bay] = art.SHOPS[kw['lettering']][0]
+            expected = {3: 'BISTRO'} if record['id'] == '35184401000471' else {0: 'RESTAURACE', 4: 'BISTRO'}
+            self.assertEqual(signs, expected)
             # No Prague prints in either frontage; the gallery and cakes are gone.
             self.assertFalse(house.batches['Prints'].points)
-            self.assertFalse(OLD & words)
+            self.assertFalse(OLD.intersection(signs.values()))
+
+    def test_room_furniture_reaches_the_floor(self):
+        # Inside the room y=0 is the floor. The raised 30 cm glazing sill
+        # still lets a standing viewer see below the tabletops and seats.
+        args = next(s for s in self.sites if s[0]['id'] == art.EATERY_CASES)
+        supports = defaultdict(list)
+        draw = art.Eatery.block
+
+        def capture(room, x0, x1, y0, y1, d0, d1, material):
+            if material in ('303234', '995731', '35363a', '45403c'):
+                supports[material].append(y0)
+            return draw(room, x0, x1, y0, y1, d0, d1, material)
+
+        with patch.object(art.Eatery, 'block', capture):
+            bake(args)
+        # Two stools, four chairs, two pedestals, one window counter.
+        self.assertEqual(dict(supports), {'303234': [0]*2, '995731': [0]*16,
+                                          '35363a': [0]*2, '45403c': [0]})
 
     def test_cases_replace_the_three_windows(self):
         record, shape, parts, city = next(s for s in self.sites if s[0]['id'] == art.EATERY_CASES)
@@ -110,15 +130,10 @@ class EateryTest(unittest.TestCase):
             args = record, shape, parts, city
             self.assertEqual(check_plzenska.digest(bake(args)), check_plzenska.digest(bake(args)))
 
-    @unittest.skipUnless(shutil.which('git'), 'git not available')
     def test_other_buildings_and_atlas_unchanged(self):
         import check_plzenska
-        base = subprocess.run(['git', 'merge-base', 'HEAD', 'origin/main'], cwd=HERE,
-                              capture_output=True, text=True)
-        if base.returncode:
-            self.skipTest('origin/main not available')
-        report = check_plzenska.compare(base.stdout.strip())
-        self.assertLessEqual(set(report['changed']), set(art.EATERIES))
+        report = check_plzenska.compare()
+        self.assertEqual(set(report['changed']), set(art.EATERIES))
         self.assertTrue(all(report['streams'].values()))
         self.assertFalse(report['missing'])
         self.assertTrue(report['atlas_bytes_equal'])
