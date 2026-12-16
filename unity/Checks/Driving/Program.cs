@@ -13,7 +13,7 @@ static class Program
     {
         Action[] tests = {
             StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates, Manoeuvring,
-            PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, GradeAndGrip,
+            PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, BrakeGrip, GradeAndGrip,
             RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides
         };
         int failed = 0;
@@ -274,6 +274,32 @@ static class Program
         Near(car.WheelRollAngle(2), locked, .01f);
         Run(car, 120, 1f);
         Check(car.Slip < .05f && car.Speed > 5f, "Did not regain grip");
+        Check(car.Yaw > 21 && car.Yaw < 150, $"Short handbrake pull spun to {car.Yaw} degrees");
+    }
+
+    static void BrakeGrip()
+    {
+        // Compare energy lost per metre. Each surface reaches 50 km/h
+        // on a different tick, so use the actual entry speed.
+        float Stop(DriveSurfaceKind surface, bool hand = false)
+        {
+            var car = new DriveModel();
+            car.SetEnvironment((x, z) => new DriveSurface(0, surface));
+            car.Reset(0, 0);
+            for (int i = 0; i < 600 && car.Kph < 50; i++) Run(car, 1, 1);
+            Check(car.Kph >= 50, $"Cannot reach test speed on {surface}");
+            float speed = car.Speed, start = car.Z;
+            for (int i = 0; i < 600 && car.Speed > 0; i++)
+                Run(car, 1, brake: hand ? 0 : 1, hand: hand);
+            Check(car.Speed == 0 && car.Z > start, $"Did not stop on {surface}");
+            return speed * speed / (2 * (car.Z - start));
+        }
+
+        float asphalt = Stop(DriveSurfaceKind.Asphalt), lever = Stop(DriveSurfaceKind.Asphalt, true);
+        float gravel = Stop(DriveSurfaceKind.Gravel), grass = Stop(DriveSurfaceKind.Grass);
+        Check(grass < gravel && gravel < asphalt, $"Brake grip grass {grass}, gravel {gravel}, asphalt {asphalt}");
+        Check(lever > 3 && lever < .55f * asphalt, $"Handbrake {lever}, service {asphalt}");
+        Check(Stop(DriveSurfaceKind.Grass, true) < lever, "Grass increased handbrake deceleration");
     }
 
     static void GradeAndGrip()

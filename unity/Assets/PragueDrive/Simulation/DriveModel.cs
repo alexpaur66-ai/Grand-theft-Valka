@@ -131,7 +131,9 @@ namespace PragueDrive
             hand = Approach(hand, parking ? 1f : 0f, parking ? 19f : 10f);
             Throttle = Approach(Throttle, Braking ? 0f : drive, 13f);
             float effort = (Braking ? 0f : pull * Throttle * torqueFactor) - slope;
-            float friction = drag + Max(hand * 7.3f, brake * 9.6f);
+            // A light pedal requests the same deceleration on each surface.
+            // Limit hard stops by tyre grip. The lever locks only the rear axle.
+            float friction = drag + Max(hand * 4.15f * roadGrip, Min(brake, roadGrip) * 9.6f);
             Speed = Resist(Speed + effort * Dt, friction * Dt);
 
             // A bicycle model with a separate grip budget at each axle. Compute
@@ -149,8 +151,9 @@ namespace PragueDrive
             float rear = Clamp((94f - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
             float lateral = front * sc + rear;
             float torque = Axle * (front * sc - rear);
-            // Bound yaw at the friction limit. There is no road heading assist.
-            float yawLimit = Min(2.1f, (11.2f * grip + hand * 7f) / Max(1f, speed));
+            // The lighter rear brake carries speed into the slide. Allow a
+            // little extra yaw with the rear locked, keeping the exit catchable.
+            float yawLimit = Min(2.1f, (11.2f * grip + hand) / Max(1f, speed));
             yawRate = Clamp(yawRate + torque / 1.65f * Dt, -yawLimit, yawLimit);
             float scrub = Max(Abs(frontSlip), Abs(rearSlip));
             float skid = Max(hand * speed / 7f, (scrub - .55f) / 3.5f);
