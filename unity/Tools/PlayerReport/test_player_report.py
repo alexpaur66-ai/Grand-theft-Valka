@@ -1,0 +1,178 @@
+import copy
+import io
+import json
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+import player_report as pr
+
+
+def sample(**over):
+    doc = {
+        "status": "pass", "reason": "", "width": 1280, "height": 720,
+        "runtimeErrors": 0, "openingVisibleMeshes": 20, "drivingVisibleMeshes": 18,
+        "opening": {"samples": 1296, "colorBins": 40, "luminanceSpread": 96, "errorPinkFraction": 0.0},
+        "driving": {"samples": 1296, "colorBins": 38, "luminanceSpread": 88, "errorPinkFraction": 0.0},
+        "drive": {"forwardMetres": 9.5, "lateralMetres": 0.1,
+                  "speedMetresPerSecond": 6.2, "simulatedSeconds": 2.26},
+        "timing": {"frames": 120, "medianMilliseconds": 16.7, "p95Milliseconds": 22.0,
+                   "worstMilliseconds": 40.0, "framesOver50Milliseconds": 0},
+    }
+    doc.update(over)
+    return doc
+
+
+def raw(doc):
+    return json.dumps(doc).encode()
+
+
+class ParseTests(unittest.TestCase):
+    def test_valid_pass(self):
+        s = pr.parse_report(raw(sample()))
+        self.assertEqual(s["status"], "pass")
+        self.assertEqual(s["missing"], [])
+        self.assertEqual(s["timing"]["frames"], 120)
+        self.assertEqual(pr.warnings_for(s), [])
+
+    def test_fail_reason_kept_when_token(self):
+        s = pr.parse_report(raw(sample(status="fail", reason="lost_focus")))
+        self.assertEqual(s["reason"], "lost_focus")
+        self.assertIn("run did not pass", pr.warnings_for(s))
+
+    def test_reason_with_path_is_sanitised(self):
+        s = pr.parse_report(raw(sample(status="fail", reason="C:\\Users\\bob\\x")))
+        text = pr.format_summary(s)
+        self.assertNotIn("bob", text)
+        self.assertNotIn("Users", text)
+
+    def test_empty_truncated_garbage(self):
+        for data in (b"", b'{"status": "pa', b"not json", b"[1,2]", b"\xff\xfe",
+                     b"null", b'{"status": NaN}'):
+            with self.assertRaises(pr.ReportError, msg=data):
+                pr.parse_report(data)
+
+    def test_too_large(self):
+        with self.assertRaises(pr.ReportError):
+            pr.parse_report(b" " * (pr.MAX_BYTES + 1))
+
+    def test_bad_status(self):
+        for status in ("PASS", "ok", 1, None):
+            with self.assertRaises(pr.ReportError):
+                pr.parse_report(raw(sample(status=status)))
+        doc = sample()
+        del doc["status"]
+        with self.assertRaises(pr.ReportError):
+            pr.parse_report(raw(doc))
+
+    def test_missing_blocks_reported(self):
+        doc = sample()
+        del doc["timing"]
+        del doc["drive"]
+        s = pr.parse_report(raw(doc))
+        self.assertIn("timing", s["missing"])
+        self.assertIn("drive", s["missing"])
+        text = pr.format_summary(s)
+        self.assertIn("frames:      missing", text)
+        self.assertIn("insufficient frames", text)
+
+    def test_missing_field_and_wrong_types(self):
+        doc = sample()
+        del doc["timing"]["p95Milliseconds"]
+        doc["width"] = "1280"
+        doc["drive"]["forwardMetres"] = True
+        s = pr.parse_report(raw(doc))
+        self.assertIn("timing.p95Milliseconds", s["missing"])
+        self.assertIn("width", s["missing"])
+        self.assertIn("drive.forwardMetres", s["missing"])
+
+    def test_zero_frames_is_missing(self):
+        doc = sample()
+        doc["timing"] = {k: 0 for k in doc["timing"]}
+        s = pr.parse_report(raw(doc))
+        self.assertTrue(any(m.startswith("timing.frames") for m in s["missing"]))
+
+    def test_insufficient_frames_warning(self):
+        doc = sample()
+        doc["timing"]["frames"] = 5
+        self.assertTrue(any("insufficient" in w for w in pr.warnings_for(pr.parse_report(raw(doc)))))
+
+    def test_runtime_errors_warning(self):
+        s = pr.parse_report(raw(sample(runtimeErrors=2)))
+        self.assertIn("player logged runtime errors", pr.warnings_for(s))
+
+
+class CompareTests(unittest.TestCase):
+    def test_different_resolution(self):
+        a = pr.parse_report(raw(sample()))
+        b = pr.parse_report(raw(sample(width=1920, height=1080)))
+        text = pr.compare(a, b)
+        self.assertIn("different resolutions (1280x720 vs 1920x1080)", text)
+
+    def test_same_resolution_no_warning(self):
+        a = pr.parse_report(raw(sample()))
+        text = pr.compare(a, copy.deepcopy(a))
+        self.assertNotIn("WARNING", text)
+        self.assertIn("(+0.00)", text)
+
+    def test_failed_and_short_runs(self):
+        a = pr.parse_report(raw(sample()))
+        doc = sample(status="fail", reason="lost_focus")
+        doc["timing"]["frames"] = 3
+        b = pr.parse_report(raw(doc))
+        text = pr.compare(a, b)
+        self.assertIn("Run B failed", text)
+        self.assertIn("Run B has insufficient frames", text)
+        self.assertNotIn("Run A failed", text)
+
+
+class CliTests(unittest.TestCase):
+    def run_cli(self, argv):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = pr.main(argv)
+        return code, out.getvalue()
+
+    def write(self, directory, name, data):
+        path = os.path.join(directory, name)
+        with open(path, "wb") as f:
+            f.write(data)
+        return path
+
+    def test_output_has_no_paths(self):
+        with tempfile.TemporaryDirectory(prefix="secretmachine") as d:
+            a = self.write(d, "prague-smoke-" + "0" * 32 + "-result.json", raw(sample()))
+            b = self.write(d, "second.json", raw(sample(width=800, height=600)))
+            code, text = self.run_cli([a, "--compare", b])
+            self.assertEqual(code, 0)
+            self.assertNotIn(d, text)
+            self.assertNotIn("secretmachine", text)
+            self.assertNotIn("prague-smoke-", text)
+            self.assertIn("different resolutions", text)
+
+    def test_invalid_and_missing_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            bad = self.write(d, "bad.json", b'{"status": "pass"')
+            code, text = self.run_cli([bad])
+            self.assertEqual(code, 1)
+            self.assertIn("INVALID", text)
+            self.assertNotIn(d, text)
+            code, text = self.run_cli([os.path.join(d, "nope.json")])
+            self.assertEqual(code, 1)
+            self.assertNotIn(d, text)
+
+    def test_failed_run_exit_code(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = self.write(d, "f.json", raw(sample(status="fail", reason="drive_timeout")))
+            code, text = self.run_cli([f])
+            self.assertEqual(code, 1)
+            self.assertIn("drive_timeout", text)
+
+    def test_usage(self):
+        self.assertEqual(self.run_cli([])[0], 2)
+        self.assertEqual(self.run_cli(["--bogus"])[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
