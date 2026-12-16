@@ -61,10 +61,9 @@ namespace PragueDrive
             Point(eye, p - Direction(car.Yaw) * .8f + Vector3.up * 1.32f, 44);
         }
 
-        public void Follow(DriveModel car, float dt)
+        public void Follow(DriveModel car, float dt, bool rear)
         {
             var p = new Vector3(car.X, car.BodyHeight, car.Z);
-            bool rear = Input.GetKey(KeyCode.B);
             if (rear != lastRear)
             {
                 extension = 1;
