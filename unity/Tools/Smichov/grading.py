@@ -234,11 +234,18 @@ def fit(g, s):
     roll0, pitch0 = bank@h, grade@h
     rolls, pitches = bank@spline, grade@spline
     pad, relief = plots(active)
-    outer_bank, outer_grade, outer_twist = wheel_rows(strips(g, offset=True))
-    limits = [(pitches, pitch0, .152, 3.6), (rolls, roll0, .060, 2.1),
-              (twist@spline, twist@h, .009, 5.5), (outer_bank@spline, outer_bank@h, .070, 1.6),
+    outer = strips(g, offset=True)
+    outer_bank, outer_grade, outer_twist = wheel_rows(outer)
+    # Keep both verges of the hillside parking rows suitable for the parked fleet.
+    names = np.array([r['name'] for r in layer('roads')['features']])
+    bays = np.isin(names[outer.feature[outer.road]], ('K Závěrce', 'Pod Závěrkou'))
+    parking = outer_grade[bays]
+
+    limits = [(parking@spline, parking@h, .086, 3.6),
+              (pitches, pitch0, .152, 3.6), (rolls, roll0, .060, 2.1),
+              (twist@spline, twist@h, .007, 7.0), (outer_bank@spline, outer_bank@h, .070, 1.6),
               (outer_grade@spline, outer_grade@h, .152, 2.4),
-              (outer_twist@spline, outer_twist@h, .012, 3.2), (pad, relief, 1.45, .14)]
+              (outer_twist@spline, outer_twist@h, .009, 9.0), (pad, relief, 1.45, .14)]
     rows, rhs = [], []
 
     def add(matrix, goal, weight):

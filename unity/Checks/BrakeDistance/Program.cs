@@ -270,12 +270,12 @@ static class BrakeDistance
     static void Measure()
     {
         // Straight, measured stretches of the route (stations in metres from Anděl).
-        // Radlická 1070–1150 is level, straight and has no parked cars in the
+        // Radlická 705–765 is near level, straight and has no parked cars in the
         // right lane, 1.62 m from the centre line as at the Radlická start. Its
         // right kerb is raised. Pod Děvínem 2428–2505 climbs on a
         // straight chord with no parked cars on the centre line.
-        var level = Lane("Radlická level", 1070, 1150, 1.62f);
-        var curb = Straddle("Radlická right wheels on curb", 1070, 1150);
+        var level = Lane("Radlická level", 705, 765, 1.62f);
+        var curb = Straddle("Radlická right wheels on curb", 705, 765);
         var up = Lane("Pod Děvínem uphill", 2428, 2505, 0);
         var down = Reverse("Pod Děvínem downhill", up, 77);
 

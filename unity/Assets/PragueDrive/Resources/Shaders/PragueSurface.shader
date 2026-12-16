@@ -184,10 +184,10 @@ Shader "Prague Drive/Surface"
                 // The local street moves across the glass and bodywork as the
                 // vehicle passes each capture. Limit parallax outside the block.
                 static const float3 places[8] = {
-                    float3(-38.615, 1.597, 1.502), float3(-165.477, 2.113, -13.895),
-                    float3(-189.249, 4.943, -155.642), float3(-94.065, 8.622, -541.727),
-                    float3(133.176, 11.345, -1141.245), float3(64.334, 37.946, -1855.568),
-                    float3(-106.085, 64.446, -1950.589), float3(-20.261, 81.522, -1664.357)
+                    float3(-38.615, 2.279, 1.502), float3(-165.477, 3.851, -13.895),
+                    float3(-189.249, 6.033, -155.642), float3(-94.065, 5.998, -541.727),
+                    float3(133.176, 12.364, -1141.245), float3(64.334, 31.482, -1855.568),
+                    float3(-106.085, 64.065, -1950.588), float3(-20.261, 85.330, -1664.357)
                 };
                 float3 drift = pos - places[(int)index];
                 float2 uv = ProbeUV(ray + drift * rsqrt(24 * 24 + 7 * dot(drift, drift)));

@@ -22,9 +22,12 @@ python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
 ```
 
+Review the [92.3 m elevation fit and its source credits](data/ELEVATION.md) before making any changes to the hill. After a height-only edit, check the installed pedestrian paths before regenerating them. Rebuild the tram track and reflection probes as well.
+
 Start with the checked-in extracts and generated resources. Rebuild the smallest affected set. A change to doors, heights or roads can affect vegetation, signs and parked cars. A collision-file change requires another street bake. The surface details, map, contacts, tram and walking paths depend on that result.
 
 ```sh
+python3 unity/Tools/Smichov/route_heights.py --check
 node unity/Tools/Smichov/road-textures.mjs
 python3 unity/Tools/Smichov/buildings.py
 python3 unity/Tools/Architecture/distance_art.py
@@ -48,6 +51,8 @@ python3 unity/Tools/metadata.py --write
 See [houses](Houses.md), [architecture](../Architecture/README.md), [trees](foliage-design.md), [rail and road banks](Banks.md), [fixtures](fixtures-design.md), [fleet](../Fleet/README.md), [tram](../Tram/README.md) and [crowd](../Crowd/README.md) for subsystem checks. Treat generated data drift as a change to investigate. Include the affected source files, generated data and matching metadata in the same review.
 
 ```sh
+python3 unity/Tools/Smichov/check_route_heights.py
+python3 -I unity/Tools/Editor/probe_positions.py
 python3 unity/Tools/Smichov/grading.py --check
 python3 unity/Tools/Smichov/buildings.py --check
 python3 unity/Tools/Architecture/distance.py --check --linked

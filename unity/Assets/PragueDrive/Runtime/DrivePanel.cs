@@ -19,6 +19,7 @@ namespace PragueDrive
         const float AreaW = FreeDriveMap.East - FreeDriveMap.West;
         const float AreaH = FreeDriveMap.North - FreeDriveMap.South;
         const string Attribution = "© OpenStreetMap contributors";
+        const string TerrainCredit = "ČÚZK, 2026";
         const string Copyright = "https://www.openstreetmap.org/copyright";
         const string DataUrl = "https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools";
         static readonly string[] Gears = { "R", "1", "2", "3", "4" };
@@ -148,7 +149,7 @@ namespace PragueDrive
             if (Action(x + 26, y + 204, 178, 46, "ENTER     DRIVE", true)) game.Drive();
             if (Action(x + 214, y + 204, 110, 46, "M    MAP")) game.ToggleMap();
             Box(x, height - 44, 350, 28, Dim, 4);
-            Text(x + 11, height - 44, 328, 28, Attribution + "    ·    ODbL", 13, Cream);
+            Text(x + 11, height - 44, 328, 28, Attribution + "  ·  ODbL  /  " + TerrainCredit, 13, Cream);
         }
 
         void DrawAtlas(PragueGame game, Rect area, bool full)
@@ -291,10 +292,10 @@ namespace PragueDrive
             if (stats.Count > 0)
                 Text(b, y + 466, 373, 23,
                     $"Median {stats.MedianMs:0.0} ms   ·   P95 {stats.P95Ms:0.0} ms   ·   {stats.PercentOver33Ms:0.#}% over 33 ms", 15, Steel, compact);
-            Text(b, y + 490, 373, 26, "3.2 km highlighted    ·    Approx. 88 m climb", 15, Steel);
+            Text(b, y + 490, 373, 26, "3.2 km highlighted    ·    Approx. 92 m climb", 15, Steel);
             Text(b, y + 514, 373, 25, game.OnFoot ? "P marks the parked GT. Approach either door."
                 : "The gold line is optional. Explore freely.", 15, Steel);
-            Text(b, y + 546, 373, 25, Attribution + " via Protomaps", 14, Steel);
+            Text(b, y + 546, 373, 25, Attribution + " via Protomaps    /    " + TerrainCredit, 14, Steel, compact);
             if (Action(b, y + 582, 194, 38, "MAP CREDITS")) Application.OpenURL(Copyright);
             if (Action(b + 203, y + 582, 166, 38, "OPEN DATA")) Application.OpenURL(DataUrl);
         }
@@ -313,7 +314,7 @@ namespace PragueDrive
             else TurnHint(game.Guide.Cue, cueX, cueY);
             string street = game.Guide.Street;
             Text(left + 11, top + 126, 196, 32, street, street.Length > 17 ? 17 : 23, Cream, compact);
-            Text(left + 11, top + 157, 202, 20, Attribution, 12, Steel);
+            Text(left + 11, top + 157, 202, 20, Attribution + "  /  " + TerrainCredit, 12, Steel, compact);
             if (game.OnFoot) Parking(game, left, top - 44);
             else if (!game.InSeat) Speedometer(game, car);
             var radio = game.Radio;

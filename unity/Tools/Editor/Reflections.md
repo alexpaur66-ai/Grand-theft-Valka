@@ -14,6 +14,8 @@ The surface shader reads [StreetMask.png](../../Assets/PragueDrive/Resources/Sha
 
 ## Refresh after changing the street
 
+When the route changes, run `python3 -I unity/Tools/Editor/probe_positions.py --write` from the repository root before opening the editor. Both the shader and capture script need the new origins. The road heights now come from adapted DMR 5G terrain, ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). See the [elevation notes](../Smichov/data/ELEVATION.md).
+
 Use the project's [Unity 6 and URP setup](README.md) for image capture. The packing step uses Python, NumPy and Pillow. The offline tests were run with Python 3.12, NumPy 2.3.5 and Pillow 13.0.0. An equivalent environment with these libraries already installed is sufficient.
 
 1. Copy [ReflectionCapture.cs](ReflectionCapture.cs) into `unity/Assets/Editor/` while the editor is out of Play mode. Leave the original in this directory. Wait for compilation.

@@ -17,7 +17,16 @@ Public transport references use the December 2016 Prague GTFS extract
 by Rainer Kujala, Christoffer Weckström and Richard Darst, CC0 1.0.
 https://github.com/scabodi/thesis/tree/dc0eec23a778821f9c2af440c0dc43a0c8ddd5b8/data/prague
 
-Terrain uses NASA/NGA Shuttle Radar Topography Mission data, collected
+Route heights adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0.
+PRAH72 and PRAH73, S-JTSK / Bpv, release 19 January 2026.
+We interpolated bare-earth points along the route, fitted a smoothed
+profile and blended it with surrounding terrain and graded side streets.
+https://creativecommons.org/licenses/by/4.0/
+https://www.cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx
+https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
+https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools/TerrainEvidence
+
+Surrounding terrain uses NASA/NGA Shuttle Radar Topography Mission data, collected
 in February 2000 and distributed by USGS. The climb is an estimate.
 https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm
 
