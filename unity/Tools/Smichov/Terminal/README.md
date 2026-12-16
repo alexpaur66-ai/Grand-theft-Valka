@@ -38,6 +38,8 @@ Use the [district dependencies and rebuild order](../README.md) from the reposit
 ```sh
 python3 unity/Tools/Smichov/Terminal/build.py
 python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Smichov/lightmap.py
+python3 unity/Tools/Smichov/SouthGardens/evidence.py
 python3 unity/Tools/Smichov/Terminal/build.py --check
 python3 unity/Tools/Smichov/check_konvarce_grade.py
 python3 unity/Tools/Smichov/check_route_heights.py
@@ -47,4 +49,8 @@ dotnet run -c Release --project unity/Checks/Traffic
 dotnet run -c Release --project unity/Checks/Crowd
 ```
 
-The station pack has 40 batches and 93,535 triangles. The check compares the uncompressed PD01 payload, the collision table and each of the 152 obstacles against the installed PG01. The [driving and walking checks](../../../Checks/SideStreets/README.md) use the actual GT controller and wheel surfaces. The pictures use the game's geometry and HLSL in an external Vulkan renderer, with fixed lighting and matched poses. Vehicle motion, cockpit, HUD, player frame rate and Unity post-processing require a separate player check.
+[Two garden trees](../../../../docs/unity/Na-Konvarce-bank.jpg) stand on the residential slope below the eastern footway of Na Konvářce. The linden at (31.63, −2064.27) and black locust at (52.61, −2106.98) rise above the low roofs when viewed from the lane. The [survey extract](../SouthGardens/osm-extract.json) records the houses, footway and land use. Species and positions are estimates. The trunks use the standard ground and camera contacts. The crowns remain soft.
+
+The street mask includes the trunk footprints. After a bake, refresh the garden evidence against the installed pack. The E3 gate limits a nearby hedge at station 76 m to a width of about 0.63 m. That hedge already stood 1.21 m above the grass before the two trees were added.
+
+The station pack has 40 batches and 95,419 triangles. The check compares the uncompressed PD01 payload, the collision table and each of the 154 obstacles against the installed PG01. The [driving and walking checks](../../../Checks/SideStreets/README.md) use the actual GT controller and wheel surfaces. The pictures use the game's geometry and HLSL in an external Vulkan renderer, with fixed lighting and matched poses. Vehicle motion, cockpit, HUD, player frame rate and Unity post-processing require a separate player check.

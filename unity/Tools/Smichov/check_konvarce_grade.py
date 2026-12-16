@@ -75,6 +75,37 @@ def foundations():
     print(f'{len(local)} local foundation outlines unchanged')
 
 
+def garden_trees():
+    # Check installed data, including the trunk contacts used by SightLine.
+    import banks
+    from Konvarce.layer import read_pack
+    from Terminal import hillposts, verge
+
+    paving, _, walls, grass = banks.read_ground()
+    line = hillposts.centreline()
+    cars, walkers = hillposts.movement_paths()
+    meshes = {m['name']: m['positions'] for m in read_pack(RES / 'Terminal.bytes')}
+    wood = meshes['Na Konvářce · trunks']
+    leaves = meshes['Na Konvářce · scrub and meadow']
+    for x, z, _, height, _, radius, _ in verge.GARDEN_TREES:
+        p = sh.Point(x, z)
+        own = np.all(walls == np.array([x, z, radius, radius, 0], dtype='<f4'), axis=1)
+        assert own.sum() == 1
+        assert p.distance(paving.geometries[paving.nearest(p)]) > 3
+        assert p.distance(line) > 12 and p.distance(cars) > 12 and p.distance(walkers) > 3
+        nearby = walls[~own & (np.abs(walls[:, 0]-x) < 30) & (np.abs(walls[:, 1]-z) < 30)]
+        assert all(p.distance(box) > 3 for box in banks.boxes(nearby))
+        y = contact(grass.astype(float), np.array([[x, z]]))[0]
+        stem = wood[np.hypot(wood[:, 0]-x, wood[:, 2]-z) < 2]
+        crown = leaves[np.hypot(leaves[:, 0]-x, leaves[:, 2]-z) < 2]
+        assert stem[:, 1].min() < y-.1 and stem[:, 1].max() > y+2
+        assert np.any((np.abs(stem[:, 1]-y-.53) < .05) &
+                      (np.hypot(stem[:, 0]-x, stem[:, 2]-z) < radius*1.25))
+        assert crown[:, 1].max() > y + height*.9
+        assert np.ptp(crown[:, [0, 2]], axis=0).min() > 2.5
+
+
 if __name__ == '__main__':
     wheel_strips(asphalt())
     foundations()
+    garden_trees()

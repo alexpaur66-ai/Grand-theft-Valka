@@ -17,6 +17,16 @@ import foliage
 from geometry import RES
 from konvarce_grade import SPUR
 from surfaces import layer, polygon
+from Terminal import hillposts
+
+
+# Two residential gardens below the eastern footway. Illustrative planting
+# at the scale of the houses, with a separate random stream for each tree.
+# X, Z, species, height, crown width parameter, trunk radius, seed.
+GARDEN_TREES = (
+    (31.63, -2064.27, 'linden', 5.40, 1.37, .109, 52),
+    (52.61, -2106.98, 'acacia', 5.65, 1.40, .103, 219),
+)
 
 
 def scrub():
@@ -143,6 +153,25 @@ def build(extra_keepouts=()):
             planted.append((x,z))
             if z >= -2160:
                 trunks.append([round(float(x),3),round(float(z),3),round(radius,4),round(radius,4),0])
+    # Append only after the seeded verge pass. Neither its planting order
+    # nor its exclusion distances should depend on these two neighbours.
+    line = hillposts.centreline()
+    roots = np.array([row[:2] for row in GARDEN_TREES])
+    samples = foliage.surface_samples(roots, terrain[:, :, [0,2]], terrain[:, :, 1])
+    if sorted(samples[0]) != list(range(len(roots))):
+        raise ValueError('Expected one ground triangle per garden tree')
+    for i, y, gx, gz in zip(*samples):
+        x, z, kind, height, width, radius, seed = GARDEN_TREES[i]
+        p = sh.Point(x, z)
+        gap = min(p.distance(t.geometries[t.nearest(p)]) for t in obstacles)
+        if gap < 3 or any((x-u)**2 + (z-v)**2 < 5.3**2 for u, v in planted):
+            raise ValueError(f'Obstructed garden tree at {x}, {z}')
+        plant = foliage.Plant(x, z, line.distance(p), line.project(p), kind, 'garden',
+                              height, width, radius, 2, seed, y, gx, gz)
+        foliage.Tree(plant, wood, leaves)
+        planted.append((x, z))
+        trunks.append([x, z, radius, radius, 0])
+
     wood.info['name'] = 'Na Konvářce · trunks'
     leaves.info['name'] = 'Na Konvářce · scrub and meadow'
     if not trunks or max(len(wood.positions),len(leaves.positions)) > 65535:

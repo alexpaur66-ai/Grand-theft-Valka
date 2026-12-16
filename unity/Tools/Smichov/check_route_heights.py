@@ -29,8 +29,9 @@ from geometry import HERE, RES, samples, table
 # asphalt adds about 529 m² and six parked cars are the only new boxes.
 PLAN_SHA = 'dde576a0f10c9de6d41d5da57617012f0510aadd7f7f99ab25e07abf8469275f'
 # South of Pod Děvínem 38 stone and garden boxes share the camera tops.
-# All earlier rows and every ground triangle stay in place.
-WALLS_SHA = '2f407301922be376b41961fda168cadfa0ce03712cd6282875b6fd0d3b42f099'
+# Two tree trunks join the eastern gardens. Every former contact and
+# ground triangle is retained.
+WALLS_SHA = '745c71df7b4359f2c0b2e75932667e3f6ae195c3fd076e39c271cf7abea8d0f3'
 
 
 def rms(values):
