@@ -12,9 +12,11 @@
 
 The player recognized Anděl but found the stores different from the real corner. Na Konvářce and the area by Ženské domovy felt empty. Keep the route recognizable while filling in these specific places.
 
-1. Drive past the turn for Pod Děvínem and return. Check the [south bend, gardens and approach](unity/Smichov-extensions.jpg). Check the climb separately against [the frontage survey](unity/Na-Konvarce-survey.jpg). Keep the driveways open.
-2. Follow Ostrovského around [Na Knížecí](../unity/Tools/Smichov/Terminal/README.md). Check that pedestrian access and the street beside Ženské domovy stay clear. Compare the actual H-shaped building and both courts with the mapped outline.
-3. Review both sides of the Anděl corner at curb height. Check bay order, window spacing, display depth and sign legibility by day and night. Document the evidence and identify estimated details. See [the work split](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7770944195) for ownership.
+1. Start on Na Konvářce. Compare the [frontage survey](unity/Na-Konvarce-survey.jpg) with the [new gardens](unity/Smichov-gardens.jpg). Keep the 22 openings and check the raised door, service drive and view toward the [railway](unity/Na-Konvarce-south.jpg).
+2. Search for `zenske domy`. Follow Ostrovského to the [north court](unity/Smichov-gardens.jpg) and [Na Knížecí](unity/Smichov-extensions.jpg). The [public edge](../unity/Tools/Smichov/DomovyEdge/README.md) keeps both metro entrances at street level. Verify the walking routes and turning room at the raised gate.
+3. Check both sides of the first tram crossing. Compare [Zlatý Anděl](unity/Smichov-frontages.jpg) with the opposite row on [Plzeňská by day](unity/Plzenska-shops.jpg) and at [blue hour](unity/Plzenska-blue-hour.jpg). Check the [evidence and estimates](../unity/Tools/Smichov/Plzenska/README.md) before changing any shop.
+
+The images use the baked game geometry and shaders in an offline renderer. The [next assignments](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7774398172) cover the south parking court, the continuation of Na Konvářce and the Štefánikova corner.
 
 ## What is settled
 

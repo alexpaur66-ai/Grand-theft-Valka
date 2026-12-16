@@ -19,7 +19,15 @@ Start at **Anděl** and drive the 1974 Vltava GT up to **Pod Děvínem**. The 3.
 - Cycle through the cameras with **C**. In the driver’s seat, press **O** for gloves and **F3** for rain. Turn on the radio with **T** or open the sound mixer with **F2**.
 - Stop and press **F** to get out. Walk to a door and press **F** to get back in.
 
-The street layout and slopes use [map and elevation data](unity/README.md#what-is-mapped). Some building details, traffic and curb heights are estimates. Compare [the shops](docs/unity/Andel-shopfronts.jpg), [houses](docs/unity/Hillside-windows.jpg), [garage doors](docs/unity/Pod-Devinem-doors.jpg) and [wet-road lighting](docs/unity/Smichov-lamps.png). Listen to the [GT engine](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3) and [indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3).
+### Three places to revisit
+
+| Stop | Where to go | Compare the game art |
+| --- | --- | --- |
+| Anděl | At the first crossing look north across the tram tracks, then walk past the bakery on the opposite corner. | [Plzeňská by day](docs/unity/Plzenska-shops.jpg) · [Blue hour](docs/unity/Plzenska-blue-hour.jpg) · [Zlatý Anděl](docs/unity/Smichov-frontages.jpg) |
+| Ženské domovy | Use **M**, **Tab** and search for `zenske domy`. Park on Ostrovského and head through the court. | [Courtyard and metro approaches](docs/unity/Smichov-gardens.jpg) · [Na Knížecí bus terminal](docs/unity/Smichov-extensions.jpg) |
+| Na Konvářce | Choose start **4**. Drive uphill past the gardens and stay on Na Konvářce at the turn for Pod Děvínem. | [Hillside gardens](docs/unity/Smichov-gardens.jpg) · [South bend](docs/unity/Na-Konvarce-south.jpg) |
+
+These are matched offline renders. The street layout and slopes use [map and elevation data](unity/README.md#what-is-mapped). Shop interiors, garden boundaries, traffic and curb heights include estimates. Compare the [houses](docs/unity/Hillside-windows.jpg), [garage doors](docs/unity/Pod-Devinem-doors.jpg) and [wet-road lighting](docs/unity/Smichov-lamps.png). Listen to the [GT engine](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3) and [indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3).
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Adapted terrain](unity/Tools/Smichov/data/ELEVATION.md) © ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · [Sources and credits](unity/Notices/CREDITS.txt)
 
