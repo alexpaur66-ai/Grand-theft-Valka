@@ -1,10 +1,11 @@
 # Inspect by default. Prepare opens interactive installers on the Windows PC.
 [CmdletBinding()]
 param(
-    [ValidateSet('Inspect', 'Prepare', 'Open', 'Check', 'Build', 'Play')]
+    [ValidateSet('Inspect', 'Prepare', 'Open', 'Check', 'Build', 'Play', 'Smoke')]
     [string] $Action = 'Inspect',
     [string] $EditorPath = '',
-    [string] $HubPath = ''
+    [string] $HubPath = '',
+    [string] $SmokeOutput = ''
 )
 
 Set-StrictMode -Version Latest
@@ -35,6 +36,8 @@ $required = @(
     'Assets/Settings/PragueRenderer.asset',
     'Assets/Editor/DesktopBuild.cs',
     'Assets/PragueDrive/Runtime/PragueGame.cs',
+    'Assets/PragueDrive/Runtime/PragueSmokeChecks.cs',
+    'Assets/PragueDrive/Runtime/PragueSmokeRun.cs',
     'Assets/PragueDrive/Resources/Smichov/Ground.bytes',
     'Assets/PragueDrive/Resources/Smichov/Street.bytes',
     'Assets/PragueDrive/Resources/Smichov/Details.bytes',
@@ -81,6 +84,14 @@ $report = [PSCustomObject]@{
 }
 if ($Action -eq 'Inspect') { return $report }
 if (-not $onWindows) { throw 'Run this action on the Windows PC. Inspect is available on other platforms.' }
+
+if ($Action -eq 'Smoke') {
+    if (-not $report.WindowsBuild) { throw 'The Windows player has not been built in this checkout.' }
+    . (Join-Path $PSScriptRoot 'Smoke.ps1')
+    $output = Get-PragueSmokeOutputDirectory -Path $SmokeOutput
+    Invoke-PragueSmokePlayer -Player $player -OutputDirectory $output
+    return
+}
 
 function Install-PraguePrerequisite {
     param([string] $PackageId)

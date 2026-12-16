@@ -350,6 +350,9 @@ namespace PragueDrive
                 return;
             }
             bool go = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            go |= PragueSmokeRun.Accelerating;
+#endif
             bool stop = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
             bool accept = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
             if (State == Mode.Ready && (go || stop || accept)) Drive();

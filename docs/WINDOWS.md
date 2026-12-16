@@ -9,3 +9,15 @@ The owner wants the agent to set up the PC and verify the first drive. Use the m
 5. Close the editor. Run the helper's `Check`, then `Build`, then `Play` actions one at a time. Review the logs in `unity/Logs/`. Confirm the actual player launches, accepts input and can return from Pod Děvínem. Report any difference between Editor and standalone behavior. Do not mark the Windows build complete based solely on a source check.
 
 The agent should handle installation and verification. Never store a license, sign-in details, private media or local logs in this public repository.
+
+## Optional Windows player smoke test
+
+After building the Windows player, run Smoke from the Windows desktop. Supply an existing directory on a local drive and keep the game window in the foreground without using the controls.
+
+```powershell
+./scripts/windows/PragueDrive.ps1 -Action Smoke -SmokeOutput 'C:\Path\To\Smoke Output'
+```
+
+Smoke launches the existing player and creates a fresh subdirectory for each run. The player starts at Anděl, accelerates briefly and exits. A passing run requires exit code zero, a passing JSON report, and PNG captures of the opening and driving views. The report includes distance, rendering checks, runtime errors and frame timings. If the player hangs, the helper ends that launch after three minutes and leaves the captured files available for review. Each run uses local output and requires no editor launch or installation.
+
+Use Play and the first-drive checklist for the full route, keyboard and mouse controls, and audio on the target PC.

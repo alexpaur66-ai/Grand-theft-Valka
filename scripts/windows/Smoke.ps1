@@ -1,0 +1,118 @@
+function Get-PragueSmokeOutputDirectory {
+    param([string] $Path)
+
+    if ($Path -notmatch '^[A-Za-z]:[\\/]') {
+        throw 'Give Smoke an existing absolute local directory with -SmokeOutput.'
+    }
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($fullPath))
+    if ($drive.DriveType -notin @('Fixed', 'Removable', 'Ram')) {
+        throw 'Choose a smoke output directory on a local drive.'
+    }
+    $directory = [IO.DirectoryInfo]::new($fullPath)
+    if (-not $directory.Exists) {
+        throw 'Create the smoke output directory before running Smoke.'
+    }
+    for ($parent = $directory; $null -ne $parent; $parent = $parent.Parent) {
+        if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'Choose a smoke output directory with no redirected parent directories.'
+        }
+    }
+    return $directory.FullName
+}
+
+function Get-PragueSmokeArtifacts {
+    param([string] $Directory)
+
+    $reports = @(Get-ChildItem -LiteralPath $Directory -Filter 'prague-smoke-*-result.json' -File)
+    if ($reports.Count -ne 1 -or $reports[0].Name -cnotmatch '^prague-smoke-[0-9a-f]{32}-result\.json$') {
+        throw "Expected one new Prague Drive smoke report. See $Directory"
+    }
+    $report = $reports[0]
+    if ($report.Length -eq 0 -or $report.Length -gt 64KB -or
+        ($report.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "The smoke report is empty or invalid. See $Directory"
+    }
+    try {
+        $json = Get-Content -LiteralPath $report.FullName -Raw -Encoding UTF8
+        if (-not $json.TrimStart().StartsWith('{')) { throw 'Expected a JSON object.' }
+        $contents = $json | ConvertFrom-Json
+    } catch {
+        throw "The smoke report is invalid JSON. See $Directory"
+    }
+    if ($null -eq $contents -or $contents -is [array]) {
+        throw "Expected a smoke result object. See $Directory"
+    }
+    $status = $contents.PSObject.Properties['status']
+    if ($null -eq $status -or $status.Value -isnot [string] -or $status.Value -cne 'pass') {
+        throw "The player did not report a passing smoke test. See $Directory"
+    }
+
+    $prefix = $report.BaseName.Substring(0, $report.BaseName.Length - '-result'.Length)
+    $opening = Join-Path $Directory "$prefix-opening.png"
+    $driving = Join-Path $Directory "$prefix-driving.png"
+    foreach ($screenshot in @($opening, $driving)) {
+        if (-not (Test-Path -LiteralPath $screenshot -PathType Leaf)) {
+            throw "A smoke screenshot is missing. See $Directory"
+        }
+        $file = Get-Item -LiteralPath $screenshot
+        if ($file.Length -le 8 -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "A smoke screenshot is empty or invalid. See $Directory"
+        }
+        $stream = [IO.File]::OpenRead($file.FullName)
+        try {
+            $signature = [byte[]]::new(8)
+            $count = $stream.Read($signature, 0, $signature.Length)
+            if ($count -ne $signature.Length -or [BitConverter]::ToString($signature) -ne '89-50-4E-47-0D-0A-1A-0A') {
+                throw "A smoke screenshot is not a PNG. See $Directory"
+            }
+            # Unity's PNG encoder ends with a zero-length IEND chunk.
+            # A process that stopped part-way through a screenshot may still
+            # have written the PNG signature.
+            $end = [byte[]]::new(12)
+            if ($stream.Length -ge 45) {
+                $null = $stream.Seek(-12, [IO.SeekOrigin]::End)
+                $null = $stream.Read($end, 0, $end.Length)
+            }
+            if ([BitConverter]::ToString($end) -ne '00-00-00-00-49-45-4E-44-AE-42-60-82') {
+                throw "A smoke screenshot is incomplete. See $Directory"
+            }
+        } finally {
+            $stream.Dispose()
+        }
+    }
+
+    [PSCustomObject]@{
+        OutputDirectory = $Directory
+        Report = $report.FullName
+        OpeningScreenshot = $opening
+        DrivingScreenshot = $driving
+    }
+}
+
+function Invoke-PragueSmokePlayer {
+    param([string] $Player, [string] $OutputDirectory)
+
+    # A fresh directory makes even an exit-code-zero launch with no report fail.
+    $name = 'Prague Drive smoke ' + [Guid]::NewGuid().ToString('N')
+    $run = (New-Item -ItemType Directory -Path (Join-Path $OutputDirectory $name)).FullName
+    # Start-Process joins arguments into a command line. The GUID directory
+    # always ends with a filename character, so enclosing it in quotes is safe.
+    $arguments = @('-nolog', '--prague-smoke', ('"{0}"' -f $run))
+    $process = Start-Process -FilePath $Player -WorkingDirectory (Split-Path -LiteralPath $Player) `
+        -ArgumentList $arguments -PassThru
+    try {
+        if (-not $process.WaitForExit(180000)) {
+            try { $process.Kill() } catch [InvalidOperationException] {
+                if (-not $process.HasExited) { throw }
+            }
+            throw "The smoke player timed out after 180 seconds. See $run"
+        }
+        if ($process.ExitCode -ne 0) {
+            throw "The smoke player exited with code $($process.ExitCode). See $run"
+        }
+    } finally {
+        $process.Dispose()
+    }
+    Get-PragueSmokeArtifacts -Directory $run
+}

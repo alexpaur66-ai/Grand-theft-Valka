@@ -32,3 +32,6 @@ jobs:
           if ((Test-Path unity/ProjectSettings/ProjectVersion.txt) -and -not $report.ProjectFilesPresent) {
             throw "Missing Unity project files: $($report.MissingFiles -join ', ')"
           }
+      - name: Check local player evidence with Windows PowerShell
+        shell: powershell
+        run: '& ./scripts/windows/Tests/Smoke.ps1 -FixtureRoot $env:RUNNER_TEMP'
