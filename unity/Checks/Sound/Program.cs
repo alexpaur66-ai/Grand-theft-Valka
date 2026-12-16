@@ -460,6 +460,11 @@ static partial class Program
 
     public static void Main(string[] args)
     {
+        if (args.Length == 2 && (args[0] == "--garden-bird-wav" || args[0] == "--bus-wav"))
+        {
+            Save(args[1], args[0] == "--garden-bird-wav" ? GardenBirdDemo() : BusIdleDemo());
+            return;
+        }
         Conversations();
         if (args.Length == 2 && args[0] == "--murmur-wav")
         {
@@ -475,6 +480,8 @@ static partial class Program
         RainChecks();
         if (args.Length == 2 && args[0] == "--rain-wav") Save(args[1], RainDemo());
         District();
+        BusIdleChecks();
+        GardenBirdChecks();
         WalkChecks();
         if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);
         if (args.Length == 2 && args[0] == "--shoes-wav") Save(args[1], WalkDemo().shoes);

@@ -3,11 +3,14 @@ using System.Threading;
 
 namespace PragueDrive
 {
-    internal struct DriveFrame
+    internal partial struct DriveFrame
     {
         public float Speed, Rpm, Throttle, Slip, Bump, Impact, Volume, Roll;
         public float Cobbles, Paving, Grass, Gravel;
         public float Hill, ValleyPan;
+        public BusListener RestingBus;
+        internal (float Level, float Pan) BendBird, GateBird;
+        public uint DistrictEpoch;
         public (float Level, float Pan, float Colour) Murmur;
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
         // Copy values into the mailbox. The traffic boxes change in place.
@@ -43,6 +46,8 @@ namespace PragueDrive
             Hill = Unit((height - 15) / 45);
             float dx = 135 - x, dz = -1084 - z;
             ValleyPan = (dx * rightX + dz * rightZ) / MathF.Sqrt(300 * 300 + dx * dx + dz * dz);
+            RestingBus = BusListener.At(x, z, rightX, rightZ);
+            SetGardenBirds(x, z, rightX, rightZ);
         }
 
         // Perspective follows the active listener, including the rear view.
@@ -108,6 +113,9 @@ namespace PragueDrive
         bool lastHorn;
         bool? lastLamp;
         int relaySerial, relayClick;
+        enum LocalSound { None, Bus, Garden }
+        LocalSound localSound;
+        uint districtEpoch;
 
         public void Publish(DriveFrame value, bool advancing = true)
         {
@@ -127,6 +135,19 @@ namespace PragueDrive
                 relayClick = unchecked(++relaySerial);
             lastLamp = value.IndicatorLit;
             value.RelayClick = relayClick;
+
+            // Remember a recovery, pause or excursion out of earshot even
+            // when the audio callback skips the entire intervening trip.
+            LocalSound local = LocalSound.None;
+            if (audible && value.Levels[MixBus.Ambience] > 0 && value.Levels[MixBus.Master] > 0)
+            {
+                if (value.RestingBus.Level > 0) local = LocalSound.Bus;
+                else if (value.BendBird.Level > 0 || value.GateBird.Level > 0) local = LocalSound.Garden;
+            }
+            if (localSound != LocalSound.None && (!advancing || localSound != local))
+                districtEpoch = unchecked(districtEpoch + 1);
+            localSound = local;
+            value.DistrictEpoch = districtEpoch;
             frames[writing] = value;
             writing = Interlocked.Exchange(ref ready, writing | Fresh) & ~Fresh;
         }
@@ -167,6 +188,8 @@ namespace PragueDrive
         float tramLevel, tramSpeed, tramPan, tramBrake, lastBell;
         Filter railLow, railHigh;
         Conversation murmur;
+        ParkedBus parkedBus;
+        uint heardDistrictEpoch;
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
         Filter squeal, rubber, brakes, air, roomHp, roomLp;
         Side left, right;
@@ -207,6 +230,7 @@ namespace PragueDrive
             bladeAir.Tune(2850, dt);
             rubberLip.Tune(435, dt, .91f);
             bladeWash.Tune(1580, dt, .72f);
+            parkedBus.Init(dt);
         }
 
         float Ease(float tau) => (float)(1 - Math.Exp(-dt / tau));
@@ -247,6 +271,14 @@ namespace PragueDrive
                 Listen(in target);
             }
             lastRelayClick = target.RelayClick;
+            bool localEnabled = !muted && target.Levels[MixBus.Master] > 0 && target.Levels[MixBus.Ambience] > 0;
+            if (localEnabled && target.DistrictEpoch != heardDistrictEpoch)
+            {
+                ClearGardenBirds();
+                heardDistrictEpoch = target.DistrictEpoch;
+            }
+            if (!muted || target.RestingBus.Level == 0)
+                parkedBus.Listen(this, target.RestingBus, target.DistrictEpoch, localEnabled);
 
             float level = muted ? 0 : target.Volume * MathF.Sqrt(target.Volume);
             for (int i = 0; i < data.Length; i += channels)
@@ -274,6 +306,8 @@ namespace PragueDrive
                         Array.Clear(railVoices, 0, railVoices.Length);
                         railTail = 0;
                     }
+                    parkedBus.Reset();
+                    ClearGardenBirds();
                     Array.Clear(data, i, data.Length - i);
                     return;
                 }
@@ -284,6 +318,10 @@ namespace PragueDrive
                 if (target.Rain > 0 || shower > 0) Rain(target.Rain, ref l, ref r);
                 // Keep time, including one-shots, while the master is down.
                 float output = master.Next();
+                // Keep these sounds out of the street echo and cabin filters
+                // so no call or motor carries across a district change.
+                GardenBirds(in target, ref l, ref r);
+                if (parkedBus.Playing) parkedBus.Mix(this, output, ref l, ref r);
                 l = Limit(l * gate) * output;
                 r = Limit(r * gate) * output;
                 if (channels == 1) data[i] = .5f * (l + r);
