@@ -1,11 +1,9 @@
-"""Upper-shell trial for Plzeňská 23/2 above the shops (tasks 65–67, issue #7).
+"""Plzeňská 23/2 and 232/4 above the shops (tasks 65–67 and 86–88).
 
-The seeded generator gives 23/2 a period block: four upper rows, belt
-courses, quoins, a dentil frieze, classical window surrounds and a tiled
-hip roof. Photographs show a plain rendered block with five upper rows, a
-long balcony on the fifth, a set-back top floor behind a terrace rail and a
-flat roof. IPR's 3D model agrees on the flat roof. Plzenska/README.md lists
-the sources and which values are measured, photographed or estimated.
+Both street fronts have five upper rows, a long balcony on the fifth,
+a set-back floor behind a terrace rail and a flat roof. Only 23/2 wraps
+around the Štefánikova corner. See README.md and WEST-SHELL.md for photo
+observations, IPR measurements and estimated dimensions.
 
 `buildings.py` calls two functions, both without any random draw:
 
@@ -26,17 +24,22 @@ import math
 import numpy as np
 from shapely import Polygon, get_parts, orient_polygons
 
-# Game id 2**45 + OSM way 28911640 (Plzeňská 23/2).
+# Game ids are 2**45 + OSM way id. Both sites retain their own ground pad.
+EAST = '35184401000472'  # 23/2, way 28911640
+WEST = '35184401000471'  # 232/4, way 28911639
+RENDER = 'd3b9a2'       # warm beige across both fronts, approximate
+COMMON = {
+    'upper_rows': 5,     # photographed on 23/2, inferred continuation on 232/4
+    'envelope': 20.0,    # street walls stay inside the existing 20 m height
+    'setback': 1.6,      # estimated depth behind each street wall
+    'attic': 2.85,       # top-floor height above the main roof, estimate
+    'rail': 1.06,        # terrace and balcony rail height, estimate
+    'roof': '797975',    # flat roof finish, one of the generator's greys
+}
 SHELL = {
-    '35184401000472': {
-        'upper_rows': 5,        # photographed 2020: five full rows above the shops
-        'envelope': 20.0,       # street walls stay inside the existing 20 m height
-        'setback': 1.6,         # top floor behind the street walls, estimate
-        'attic': 2.85,          # top-floor wall height above the main roof, estimate
-        'rail': 1.06,           # terrace and balcony rail height, estimate
-        'skip': {'front': (6,)},  # east front bay: the three stacked balconies (tasks 83–85)
-        'roof': '797975',       # flat roof finish, one of the generator's greys
-    },
+    # The east front bay of 23/2 has three stacked balconies (tasks 83–85).
+    EAST: {**COMMON, 'turn': True, 'skip': {'front': (6,)}},
+    WEST: {**COMMON, 'turn': False, 'skip': {}, 'render': RENDER},
 }
 GLASS = (240, 240, 244)
 
@@ -49,6 +52,9 @@ def fit(building, key):
     if building.parts or building.stories != spec['upper_rows']:
         # The generator must still give ground floor + four rows here.
         raise ValueError(f'Upper shell expects {spec["upper_rows"]} seeded storeys on {key}')
+    # All seeded colour draws have finished. The 23/2 corner treatment
+    # supplies its own render when the Štefánikova eatery is enabled.
+    building.walls = spec.get('render', building.walls)
     building.shell_rows = []
     building.rise = 0
     building.eaves = building.level(building.stories) + building.pitch
@@ -57,11 +63,16 @@ def fit(building, key):
     return spec
 
 
+def street_faces(building, spec):
+    """The wall after the front is a party wall on 232/4."""
+    return (building.primary, building.turn) if spec['turn'] else (building.primary,)
+
+
 def attic_outline(building, spec):
-    """The footprint less a strip along the Plzeňská front and the Štefánikova return."""
+    """The footprint less a strip along each street face."""
     shape = building.shape
     far = 400
-    for face in (building.primary, building.turn):
+    for face in street_faces(building, spec):
         s = spec['setback']
         keep = Polygon([face.xz(-far, -s), face.xz(face.length+far, -s),
                         face.xz(face.length+far, -far), face.xz(-far, -far)])
@@ -84,7 +95,8 @@ def row_openings(building, spec):
 def balcony_runs(building, spec):
     """(face, left, right) of the long fifth-row balconies, one per street face."""
     runs = []
-    for face, name in ((building.primary, 'front'), (building.turn, 'turn')):
+    for face in street_faces(building, spec):
+        name = 'front' if face is building.primary else 'turn'
         skip = spec['skip'].get(name, ())
         bays = [(middle, pitch) for f, n, i, middle, pitch, *_ in row_openings(building, spec)
                 if f is face and i not in skip]
@@ -126,10 +138,12 @@ def build(building, art):
     b = building
     y = b.level(b.stories)                       # floor of the fifth upper row
     top = b.eaves                                # main roof and street-wall top
+    fronts = street_faces(b, spec)
+    openings = row_openings(b, spec)
     runs = balcony_runs(b, spec)
     covered = {id(face): (left, right) for face, left, right in runs}
     stats = b.city.stats
-    for face, name, i, middle, pitch, width, tile, wall in row_openings(b, spec):
+    for face, name, i, middle, pitch, width, tile, wall in openings:
         span = covered.get(id(face))
         door = span is not None and span[0]-.01 <= middle <= span[1]+.01
         low = y+.12 if door else y+min(.82, b.pitch*.29)
@@ -141,7 +155,7 @@ def build(building, art):
     for face, left, right in runs:
         long_balcony(art, face, left, right, y+.04, b.trim, b.steel, b.walls, spec['rail'])
         stats['shell balconies'] += 1
-    for face in (b.primary, b.turn):
+    for face in fronts:
         terrace_rail(art, face, top, b.steel, spec['rail'])
     attic = attic_outline(b, spec)
     head = top + spec['attic']
@@ -155,8 +169,8 @@ def build(building, art):
         if boundary.distance(art.Point(mid)) < .01:
             continue  # flush with a party or courtyard wall below
         # Windows over the fifth-row bays of the street face below.
-        for face, name, i, middle, pitch, width, tile, _ in row_openings(b, spec):
-            if face not in (b.primary, b.turn):
+        for face, name, i, middle, pitch, width, tile, _ in openings:
+            if face not in fronts:
                 continue
             x, z = face.xz(middle, -spec['setback'])
             u = (x-wall.x)*wall.tx + (z-wall.z)*wall.tz

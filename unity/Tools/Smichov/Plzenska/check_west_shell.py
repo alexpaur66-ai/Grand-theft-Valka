@@ -1,22 +1,23 @@
-"""Checks for the reversible roof trial of Plzeňská 232/4 (tasks 86–88, issue #7).
+"""Checks for the set-back roof of Plzeňská 232/4 (tasks 86–88, issue #7).
 
     python3 unity/Tools/Smichov/Plzenska/check_west_shell.py          # report, prints OK
     python3 unity/Tools/Smichov/Plzenska/check_west_shell.py --json   # the same, machine readable
 
-Bakes 232/4 (game id 35184401000471) with and without `west_shell.trial()`
-and next to 23/2 as it is on main. Read-only; writes no file.
+Bakes 232/4 (game id 35184401000471) with and without its upper shell.
+Both cases keep the fitted 23/2 next door. Writes no files.
 
 1. Scope: the four seeded streams, the entrance count, every bay (centre,
    width, ground, entry: the thresholds the paths use), every storey level
-   below the new row, the shop rooms, glass and prints stay the same.
+   below the new row and the exported shop and entry panes stay the same.
    Nothing below the shop-floor dado is removed.
 2. Geometry: no roof tile is left; one flat main roof covers the outline;
    the top floor lies inside it, 1.6 m behind the Plzeňská front and flush
    with the party and courtyard walls; cap closure of every added wall.
 3. Thresholds: street wall, rail and top inside the envelope and below the
    measured roof; the step at the party wall with 23/2 before and after.
-4. Overlap: what the trial adds stays out of every neighbour's outline
-   (shrunk 2 cm) below that neighbour's top.
+4. Overlap: test vertices added by upper_shell.build against neighbouring
+   footprints inset 2 cm below their nominal tops. This excludes seeded
+   cornices and the neighbouring set-back storey above its nominal top.
 5. Sight lines: per street eye (GT lane, Plzeňská zebra, tram stop), the
    share of the 232/4 front seen in plan past other footprints, the angles to
    the old eaves and ridge and to the new coping, rail and top floor, and ray
@@ -31,6 +32,7 @@ import json
 import math
 import sys
 from collections import defaultdict
+from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import patch
 
@@ -41,11 +43,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import buildings as art  # noqa: E402
+from check_plzenska import digest  # noqa: E402
 import check_upper_shell as shell_check  # noqa: E402
 import stefanikova  # noqa: E402
 from Plzenska import upper_shell, west_shell  # noqa: E402
 
-WEST, EAST = west_shell.WEST, west_shell.EAST
+WEST, EAST = upper_shell.WEST, upper_shell.EAST
 # IPR Praha "Budovy 3D" roof top minus median lidar ground on the outline,
 # from the project's open-data analysis (data base © IPR Praha, CC BY 4.0).
 MEASURED_TOP = 25.78
@@ -55,16 +58,10 @@ EYES = ('lane, GT eye at 10 m', 'lane, GT eye at 15 m', 'lane, GT eye at 20 m', 
 STREAMS = ('rng', 'layout', 'details', 'decor')
 
 
-def bake(key=WEST, trial=True, build=True):
+def bake(key=WEST, *, fitted=True, calls=None):
     args = shell_check.site(key)
-    with west_shell.trial(trial):
-        house = art.Building(*args, defaultdict(art.Batch))
-        if build:
-            house.bake()
-        else:
-            with patch.object(upper_shell, 'build', lambda *a: None):
-                house.bake()
-    return house, args
+    with nullcontext() if fitted else west_shell.without_west():
+        return shell_check.bake(args, calls=calls), args
 
 
 def bays(house):
@@ -77,8 +74,17 @@ def bays(house):
 
 # ------------------------------------------------------------------ 1. scope
 
+def low_panes(house):
+    """The 232/4 shops and doorway use the bay atlas, including their signs."""
+    mesh = house.batches[art.PANE].export((0, 0), art.PANE)
+    triangles = mesh['indices'].reshape(-1, 3)
+    below = mesh['positions'][triangles, 1].max(axis=1) <= house.level(1)-.05+1e-4
+    return {k: mesh[k][triangles[below]] for k in ('positions', 'normals', 'uvs', 'colors')}
+
+
 def scope(fitted, plain):
     new, old = shell_check.triangles(fitted), shell_check.triangles(plain)
+    panes, original = low_panes(fitted), low_panes(plain)
     dado = plain.level(1)-.05
     low_removed = sum(1 for m in old for t in old[m]-new.get(m, set()) if max(p[1] for p in t) <= dado+1e-4)
     low_added = sum(1 for m in new for t in new[m]-old.get(m, set()) if max(p[1] for p in t) <= dado+1e-4)
@@ -88,40 +94,28 @@ def scope(fitted, plain):
         bays_equal=bays(fitted) == bays(plain),
         entries=sorted({e for *_, e, _ in bays(fitted) if e}),
         levels_equal=all(math.isclose(fitted.level(f), plain.level(f)) for f in range(plain.stories+1)),
-        shop_equal={m: new.get(m, set()) == old.get(m, set()) for m in ('Showcase', 'ShopGlass', 'Prints')},
+        shop_triangles=len(panes['positions']),
+        shop_equal={k: np.array_equal(panes[k], original[k]) for k in panes},
         ground_removed=low_removed, ground_added=low_added,
         render=[fitted.walls, plain.walls])
 
 
 # --------------------------------------------------------------- 2. geometry
 
-def geometry(house, plain):
+def geometry(house, plain, calls):
     spec, shape, attic = house.shell, house.shape, house.attic_outline
-    lime = shell_check.triangles(house)[art.LIME]
-    roof = sum(shell_check.area(t) for t in lime if all(abs(p[1]-house.attic_top) < 1e-3 for p in t))
-    main = sum(shell_check.area(t) for t in lime if all(abs(p[1]-house.eaves) < 1e-3 for p in t))
+    caps = shell_check.closure(house, calls)
     front = house.primary
     others = [art.Wall(a, b, defaultdict(art.Batch)) for a, b in art.edges(shape)
               if not (math.dist(a, (front.x, front.z)) < 1e-6)]
     flush = [round(min(abs(shell_check.dist(w, p)) for p in attic.exterior.coords), 3) for w in others]
     tiles = (len(house.batches[art.TILE].indices) if art.TILE in house.batches else 0,
              len(plain.batches[art.TILE].indices) if art.TILE in plain.batches else 0)
-    # Cap closure: every new attic wall seen from 5 m outside.
-    tris = shell_check.mesh(house)
-    seen = 0
-    edges = list(art.edges(attic))
-    for start, end in edges:
-        wall = art.Wall(start, end, defaultdict(art.Batch))
-        mid = (house.eaves+house.attic_top)/2
-        seen += shell_check.covered(tris, np.array(wall.at(wall.length/2, mid, 5)),
-                                    np.array(wall.at(wall.length/2, mid)))
-    return dict(tiles_after=tiles[0], tiles_before=tiles[1],
-                main_roof_m2=round(main, 2), attic_roof_m2=round(roof, 2),
-                footprint_m2=round(shape.area, 2), attic_outline_m2=round(attic.area, 2),
+    return dict(caps, tiles_after=tiles[0], tiles_before=tiles[1],
                 attic_inside=bool(shape.buffer(1e-6).contains(attic)),
                 setback_front=round(min(-shell_check.dist(front, p) for p in attic.exterior.coords), 3),
-                attic_edges=len(edges), attic_walls_seen=seen,
-                long_balconies=len(west_shell.balcony_runs(house, spec)))
+                flush=flush,
+                long_balconies=len(upper_shell.balcony_runs(house, spec)))
 
 
 # ------------------------------------------------------------- 3. thresholds
@@ -144,7 +138,8 @@ def thresholds(house, plain, east):
 # ---------------------------------------------------------------- 4. overlap
 
 def overlap(house, record_id):
-    bare, _ = bake(build=False)
+    with patch.object(upper_shell, 'build', lambda *a: None):
+        bare, _ = bake()
     new, old = shell_check.triangles(house), shell_check.triangles(bare)
     city = house.city
     tops, hits, count = {}, set(), 0
@@ -160,7 +155,7 @@ def overlap(house, record_id):
                         tops[key] = art.Building(*shell_check.site(key), defaultdict(art.Batch)).top
                     if y < tops[key]:
                         hits.add(key)
-    return dict(trial_triangles=count, neighbours_touched=sorted(hits))
+    return dict(shell_triangles=count, neighbours_touched=sorted(hits))
 
 
 # ------------------------------------------------------------- 5. sight lines
@@ -177,7 +172,12 @@ def sightlines(house, plain, east):
     before = np.concatenate([shell_check.mesh(plain), shell_check.mesh(east)])
     spec, front = house.shell, house.primary
     y5 = house.level(house.stories)
-    run = west_shell.balcony_runs(house, spec)[0]
+    run = upper_shell.balcony_runs(house, spec)[0]
+    # The old hipped roof has a short ridge, offset from the street front.
+    # Its highest exported tile vertices are the ends of the actual segment.
+    roof = plain.batches[art.TILE].export((0, 0), art.TILE)['positions']
+    a, b = np.unique(roof[roof[:, 1] == roof[:, 1].max()], axis=0).astype(float)
+    ridge = b-a
     out = []
     for name in EYES:
         r = rows[name]
@@ -189,8 +189,7 @@ def sightlines(house, plain, east):
         wx, wz = front.xz(u)
         sx, sz = front.xz(u, -spec['setback'])
         ang = lambda x, y, z: round(math.degrees(math.atan2(y-eye[1], math.hypot(x-ex, z-ez))), 1)  # noqa: E731
-        _, span, _, _ = art.roof_frame(plain.shape)
-        rx, rz = front.xz(u, -min(span/2, 6))
+        nearest = a + ridge*np.clip((eye-a) @ ridge / (ridge @ ridge), 0., 1.)
         rail = ang(*front.at(u, house.eaves+spec['rail'], -.03))
         t = math.tan(math.radians(rail))
         hidden = eye[1]+t*math.hypot(sx-ex, sz-ez)
@@ -202,12 +201,13 @@ def sightlines(house, plain, east):
         }
         seen = {k: bool(shell_check.covered(both, eye, p) and not shell_check.blocked(both, eye, p))
                 for k, p in probes.items()}
-        old_eave = np.array(front.at(u, plain.eaves-.3, .05))
+        old_eave = np.array(front.at(u, plain.eaves-.03, .25))
         out.append(dict(
             name=name, eye=[round(v, 2) for v in eye], plan_fraction=plan['fraction'], plan_span=plan['span'],
             u=round(u, 2),
-            before=dict(eaves_deg=ang(wx, plain.eaves, wz), ridge_deg=ang(rx, plain.eaves+plain.rise, rz),
-                        eaves_seen=bool(not shell_check.blocked(before, eye, old_eave))),
+            before=dict(eaves_deg=ang(wx, plain.eaves, wz), ridge_deg=ang(*nearest),
+                        eaves_seen=shell_check.covered(before, eye, old_eave)
+                        and not shell_check.blocked(before, eye, old_eave)),
             after=dict(coping_deg=ang(wx, house.eaves+.047, wz), rail_deg=rail,
                        top_deg=ang(sx, house.attic_top+.04, sz),
                        top_shown_m=round(max(0, min(spec['attic']+.04, house.attic_top+.04-hidden)), 2),
@@ -216,14 +216,15 @@ def sightlines(house, plain, east):
 
 
 def run():
-    house, args = bake()
-    plain, _ = bake(trial=False)
-    east, _ = bake(EAST, trial=True)
-    report = dict(scope=scope(house, plain), geometry=geometry(house, plain),
+    calls = defaultdict(list)
+    house, _ = bake(calls=calls)
+    plain, _ = bake(fitted=False)
+    east, _ = bake(EAST)
+    report = dict(scope=scope(house, plain), geometry=geometry(house, plain, calls),
                   thresholds=thresholds(house, plain, east), overlap=overlap(house, WEST),
                   sightlines=sightlines(house, plain, east))
-    east_plain, _ = bake(EAST, trial=False)
-    report['east_unchanged'] = shell_check.triangles(east) == shell_check.triangles(east_plain)
+    east_plain, _ = bake(EAST, fitted=False)
+    report['east_unchanged'] = digest(east) == digest(east_plain)
     return report
 
 
@@ -234,14 +235,16 @@ def failures(r):
         'entrances': s['entrances'][0] == s['entrances'][1],
         'bays and thresholds': s['bays_equal'],
         'storey levels': s['levels_equal'],
-        'shop rooms': all(s['shop_equal'].values()),
+        'shop panes': s['shop_triangles'] > 0 and all(s['shop_equal'].values()),
         'shop floor kept': s['ground_removed'] == 0,
         'no tiles left': g['tiles_after'] == 0 and g['tiles_before'] > 0,
         'main roof covers outline': math.isclose(g['main_roof_m2'], g['footprint_m2'], rel_tol=1e-3),
         'attic roof covers attic': math.isclose(g['attic_roof_m2'], g['attic_outline_m2'], rel_tol=1e-3),
         'attic inside': g['attic_inside'],
+        'flush party and courtyard walls': max(g['flush']) < .001,
         'setback': math.isclose(g['setback_front'], 1.6, abs_tol=1e-3),
         'attic walls closed': g['attic_walls_seen'] == g['attic_edges'],
+        'closed trim': not g['open'] and g['closed']+g['wall_backed'] == g['boxes'] > 0,
         'one long balcony': g['long_balconies'] == 1,
         'envelope': t['street_wall'] <= t['envelope'],
         'below measured roof': t['highest_point'] < t['measured_top'],
@@ -266,10 +269,10 @@ def main():
         print(json.dumps(dict(report=r, failures=bad), indent=1, ensure_ascii=False))
     else:
         s, g, t, o = r['scope'], r['geometry'], r['thresholds'], r['overlap']
-        print('Plzeňská 232/4 roof trial (west_shell.py)')
+        print('Plzeňská 232/4 set-back roof (upper_shell.py)')
         print(f"  scope: streams equal {s['streams_equal']}, entrances {s['entrances']}, bays equal "
               f"{s['bays_equal']} (entries {s['entries']}), levels equal {s['levels_equal']}, "
-              f"shop rooms equal {s['shop_equal']}, shop-floor triangles removed {s['ground_removed']}, "
+              f"{s['shop_triangles']} low bay triangles equal {s['shop_equal']}, shop-floor triangles removed {s['ground_removed']}, "
               f"added {s['ground_added']}, render {s['render'][1]} -> {s['render'][0]}")
         print(f"  geometry: tiles {g['tiles_before']} -> {g['tiles_after']}, main roof {g['main_roof_m2']} m² "
               f"of {g['footprint_m2']} m², top floor {g['attic_outline_m2']} m² (roof {g['attic_roof_m2']}), "
@@ -280,7 +283,7 @@ def main():
               f"envelope {t['envelope']}, measured {t['measured_top']})")
         print(f"  party wall with 23/2: ground {t['ground'][0]} vs {t['ground'][1]}; coping step "
               f"{t['coping_step_before']} -> {t['coping_step_after']} m; top-floor step {t['top_step_after']} m")
-        print(f"  overlap: {o['trial_triangles']} trial triangles, neighbours entered {o['neighbours_touched']}; "
+        print(f"  overlap: {o['shell_triangles']} shell triangles, vertices inside nominal neighbours {o['neighbours_touched']}; "
               f"23/2 unchanged {r['east_unchanged']}")
         print('  sight lines (deg above the eye; seen = ray test against 232/4 and 23/2):')
         for e in r['sightlines']:

@@ -27,6 +27,7 @@ import picks  # noqa: E402  (shared generator and view helpers, same folder)
 TARGET = '35184422304309'
 MEASURED = HERE / 'roof-check.json'
 TABLE = HERE / 'roof-check.csv'
+MODEL_VERTICAL_DATUM = 'Unstated by the source. Comparisons assume Bpv.'
 TRIAL_EAVE_M, TRIAL_TOP_M = 10.0, 14.3   # the eave and ridge in the brief, above the game's foundation
 EYE_UP_M = 1.085                          # Survey/Views: driver's eye above the pavement
 FIT_M = 0.5            # largest accepted height error at the eye, and between asked and built heights
@@ -35,12 +36,16 @@ RIDGE_BAND_M = 0.05                       # roof vertices this close to the top 
 # Stations on the drive line, metres. Uphill: along the eastern leg towards the hairpin, the house
 # ahead on the left. Downhill: down the south-eastern leg towards the hairpin, the house ahead.
 APPROACHES = {'uphill': (2250.0, 2265.0, 2280.0, 2295.0), 'downhill': (2375.0, 2360.0, 2345.0, 2335.0)}
-COLUMNS = ('approach', 'station_m', 'eye_x', 'eye_z', 'heading_deg', 'house_bearing_deg', 'relative_deg', 'in_seat_view',
-           'road_scene_m', 'road_lidar_m', 'ridge_m', 'eave_m',
-           'real_ridge_above_eye_m', 'game_ridge_above_eye_m', 'trial_ridge_above_eye_m',
-           'real_eave_above_eye_m', 'game_eave_above_eye_m', 'trial_eave_above_eye_m',
+COLUMNS = ('approach', 'station_m', 'eye_x', 'eye_z', 'heading_deg', 'house_bearing_deg', 'relative_deg',
+           'house_centre_in_horizontal_fov', 'road_scene_m', 'road_lidar_bpv_m',
+           'distance_to_model_ridge_m', 'distance_to_model_roof_edge_m',
+           'model_ridge_above_eye_m', 'game_ridge_above_eye_m', 'trial_ridge_above_eye_m',
+           'model_eave_above_eye_m', 'game_eave_above_eye_m', 'trial_eave_above_eye_m',
            'game_ridge_error_m', 'trial_ridge_error_m', 'game_eave_error_m', 'trial_eave_error_m',
-           'real_ridge_deg', 'game_ridge_deg', 'trial_ridge_deg')
+           'model_ridge_deg', 'game_ridge_deg', 'trial_ridge_deg')
+ONE_DECIMAL = {'station_m', 'heading_deg', 'house_bearing_deg', 'relative_deg',
+               'distance_to_model_ridge_m', 'distance_to_model_roof_edge_m',
+               'model_ridge_deg', 'game_ridge_deg', 'trial_ridge_deg'}
 
 
 def fmt(value, digits=2):
@@ -137,14 +142,14 @@ def measure(model_zip, ground_zip):
         slope = math.degrees(math.atan(math.hypot(gx, gz)))
         faces.append({'area_m2': round(float(plane_face.plan.area), 1), 'slope_deg': round(slope, 1),
                       'aspect_deg': round(bearing(-gx, -gz), 1) if slope > 1 else None,
-                      'low_bpv_m': round(low, 2), 'high_bpv_m': round(high, 2),
+                      'model_low_m': round(low, 2), 'model_high_m': round(high, 2),
                       'centre': [round(float(v), 2) for v in game.mean(axis=0)]})
         ridge_points += [tuple(p) for p, z in zip(game, heights) if z >= top - RIDGE_BAND_M]
     pair = max(((a, b) for a in ridge_points for b in ridge_points), key=lambda ab: math.dist(*ab))
     roof_plan = to_game(get_coordinates(union_all([f.plan for f in building.roofs]).exterior))
     slab = min(float(p[:, 2].min()) for _, p in building.slabs)
     eye_ground = ground(np.asarray(points))
-    lows = sorted((f['low_bpv_m'], f['area_m2']) for f in faces)
+    lows = sorted((f['model_low_m'], f['area_m2']) for f in faces)
     half, running = sum(a for _, a in lows) / 2, 0.0
     for eave, area in lows:
         running += area
@@ -154,10 +159,11 @@ def measure(model_zip, ground_zip):
         'target_id': TARGET,
         'source': 'IPR Praha Budovy 3D sheet Prah 7-3 (model month ' + '|'.join(sorted(building.months)) + ') and '
                   'ČÚZK DMR 5G PRAH73 (2026). Both CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. '
-                  'Heights are Bpv metres as stored in the archives. Plan positions are game metres (+X east, +Z north).',
+                  'Heights are in metres as stored. Plan positions are game metres (+X east, +Z north).',
+        'model_vertical_datum': MODEL_VERTICAL_DATUM,
         'ground_bpv_m': round(level, 2), 'ground_low_bpv_m': round(float(samples.min()), 2),
-        'ground_high_bpv_m': round(float(samples.max()), 2), 'slab_low_bpv_m': round(slab, 2),
-        'top_bpv_m': round(top, 2), 'eave_bpv_m': round(eave, 2),
+        'ground_high_bpv_m': round(float(samples.max()), 2), 'model_slab_low_m': round(slab, 2),
+        'model_top_m': round(top, 2), 'model_eave_m': round(eave, 2),
         'ridge': [[round(v, 2) for v in p] for p in pair],
         'roof_plan': [[round(float(x), 2), round(float(z), 2)] for x, z in roof_plan[:-1]],
         'faces': sorted(faces, key=lambda f: -f['area_m2']),
@@ -185,46 +191,49 @@ def game_house(height=None):
     a, b, _, world = gen.roof_frame(shape)
     hip = min(b * .82, a * .72)
     ridge = (world(-(a - hip), 0), world(a - hip, 0))
-    return built, shape, ridge, (a, b)
+    return built, shape, ridge, (b, hip)
 
 
 def compare(measured):
     views = picks.load_views()
     road = views.RoadSurface(views.GROUND)
-    built, shape, game_ridge, (half_long, half_short) = game_house()
-    ring = list(shape.exterior.coords)[:-1]
+    built, shape, game_ridge, (half_short, hip) = game_house()
     level = measured['ground_bpv_m']
-    real_top, real_eave = measured['top_bpv_m'], measured['eave_bpv_m']
+    model_top, model_eave = measured['model_top_m'], measured['model_eave_m']
     ridge = measured['ridge']
+    model_roof_edge = [tuple(p) for p in measured['roof_plan']]
+    cx, cz = shape.centroid.coords[0]
     rows = []
     for approach, station, x, z, heading in eyes():
         scene_road = road.height(x, z)
         lidar_road = measured['eye_ground_bpv_m'][f'{approach}:{station:g}']
-        eye_scene, eye_real = scene_road + EYE_UP_M, lidar_road + EYE_UP_M
+        eye_scene, eye_lidar = scene_road + EYE_UP_M, lidar_road + EYE_UP_M
         d_ridge = segment_distance((x, z), *ridge)
         d_game_ridge = segment_distance((x, z), *game_ridge)
-        d_eave = ring_distance((x, z), [tuple(p) for p in measured['roof_plan']])
-        cx, cz = shape.centroid.coords[0]
-        real = {'ridge': real_top - eye_real, 'eave': real_eave - eye_real}
-        game = {'ridge': built.base + built.height - eye_scene, 'eave': built.eaves - eye_scene}
+        house_bearing = bearing(cx - x, cz - z)
+        relative = signed(house_bearing - heading)
+        # Compare the source model heights on the assumption that they are in Bpv.
+        model = {'ridge': model_top - eye_lidar, 'eave': model_eave - eye_lidar}
+        game = {'ridge': built.top - eye_scene, 'eave': built.eaves - eye_scene}
         trial = {'ridge': built.base + TRIAL_TOP_M - eye_scene, 'eave': built.base + TRIAL_EAVE_M - eye_scene}
         rows.append({
-            'approach': approach, 'station_m': fmt(station, 1), 'eye_x': fmt(x), 'eye_z': fmt(z),
-            'heading_deg': fmt(heading, 1), 'house_bearing_deg': fmt(bearing(cx - x, cz - z), 1),
-            'relative_deg': fmt(signed(bearing(cx - x, cz - z) - heading), 1),
-            # Centre of the house within the seat's horizontal view when looking straight ahead.
-            'in_seat_view': 'yes' if abs(signed(bearing(cx - x, cz - z) - heading)) <= views.SEAT_HFOV / 2 else 'no',
-            'road_scene_m': fmt(scene_road), 'road_lidar_m': fmt(lidar_road),
-            'ridge_m': fmt(d_ridge, 1), 'eave_m': fmt(d_eave, 1),
-            'real_ridge_above_eye_m': fmt(real['ridge']), 'game_ridge_above_eye_m': fmt(game['ridge']),
-            'trial_ridge_above_eye_m': fmt(trial['ridge']),
-            'real_eave_above_eye_m': fmt(real['eave']), 'game_eave_above_eye_m': fmt(game['eave']),
-            'trial_eave_above_eye_m': fmt(trial['eave']),
-            'game_ridge_error_m': fmt(game['ridge'] - real['ridge']), 'trial_ridge_error_m': fmt(trial['ridge'] - real['ridge']),
-            'game_eave_error_m': fmt(game['eave'] - real['eave']), 'trial_eave_error_m': fmt(trial['eave'] - real['eave']),
-            'real_ridge_deg': fmt(math.degrees(math.atan2(real['ridge'], d_ridge)), 1),
-            'game_ridge_deg': fmt(math.degrees(math.atan2(game['ridge'], d_game_ridge)), 1),
-            'trial_ridge_deg': fmt(math.degrees(math.atan2(trial['ridge'], d_game_ridge)), 1),
+            'approach': approach, 'station_m': station, 'eye_x': x, 'eye_z': z,
+            'heading_deg': heading, 'house_bearing_deg': house_bearing, 'relative_deg': relative,
+            # Plan-angle test at the reference aspect ratio. It says nothing about roof visibility.
+            'house_centre_in_horizontal_fov': 'yes' if abs(relative) <= views.SEAT_HFOV / 2 else 'no',
+            'road_scene_m': scene_road, 'road_lidar_bpv_m': lidar_road,
+            'distance_to_model_ridge_m': d_ridge,
+            'distance_to_model_roof_edge_m': ring_distance((x, z), model_roof_edge),
+            'model_ridge_above_eye_m': model['ridge'], 'game_ridge_above_eye_m': game['ridge'],
+            'trial_ridge_above_eye_m': trial['ridge'], 'model_eave_above_eye_m': model['eave'],
+            'game_eave_above_eye_m': game['eave'], 'trial_eave_above_eye_m': trial['eave'],
+            'game_ridge_error_m': game['ridge'] - model['ridge'],
+            'trial_ridge_error_m': trial['ridge'] - model['ridge'],
+            'game_eave_error_m': game['eave'] - model['eave'],
+            'trial_eave_error_m': trial['eave'] - model['eave'],
+            'model_ridge_deg': math.degrees(math.atan2(model['ridge'], d_ridge)),
+            'game_ridge_deg': math.degrees(math.atan2(game['ridge'], d_game_ridge)),
+            'trial_ridge_deg': math.degrees(math.atan2(trial['ridge'], d_game_ridge)),
         })
     (rx0, rz0), (rx1, rz1) = ridge
     (gx0, gz0), (gx1, gz1) = game_ridge
@@ -233,31 +242,43 @@ def compare(measured):
         'model_ridge_length_m': math.dist(*ridge),
         'game_ridge_axis_deg': axis(bearing(gx1 - gx0, gz1 - gz0)),
         'game_ridge_length_m': math.dist(*game_ridge),
-        'game_footprint_m': (2 * half_long, 2 * half_short),
         'game_base': built.base, 'game_height': built.height, 'game_eave': built.eaves - built.base,
         'game_style': built.style, 'game_stories': built.stories, 'game_rise': built.rise,
-        'game_pitch_deg': math.degrees(math.atan2(built.rise, half_short)) if built.rise else 0.0,
-        'model_top': real_top - level, 'model_eave': real_eave - level,
-        'slab_gap': measured['slab_low_bpv_m'] - measured['ground_low_bpv_m'],
-        'model_rise': real_top - real_eave,
+        'game_long_pitch_deg': math.degrees(math.atan2(built.rise, half_short)),
+        'game_end_pitch_deg': math.degrees(math.atan2(built.rise, hip)),
+        'model_top': model_top - level, 'model_eave': model_eave - level,
+        'slab_gap': measured['model_slab_low_m'] - measured['ground_low_bpv_m'],
+        'model_rise': model_top - model_eave,
         'foundation_offset': level - built.base,
-        'road_offsets': [float(r['road_lidar_m']) - float(r['road_scene_m']) for r in rows],
+        'road_offsets': [r['road_lidar_bpv_m'] - r['road_scene_m'] for r in rows],
     }
     what, *_ = game_house(TRIAL_TOP_M)
     summary.update(whatif_style=what.style, whatif_stories=what.stories, whatif_top=what.height,
                    whatif_eave=what.eaves - what.base, whatif_rise=what.rise)
+    summary['trial_model_shift_m'] = trial_model_shift(rows)
     summary['checks'] = verdict(rows, summary)
     return rows, summary
 
 
+def trial_model_shift(rows):
+    """Range of uniform shifts to model roof heights that keep all trial errors within FIT_M."""
+    if {r['approach'] for r in rows} != set(APPROACHES):
+        return None
+    errors = [r[c] for r in rows for c in ('trial_ridge_error_m', 'trial_eave_error_m')]
+    if not all(map(math.isfinite, errors)):
+        return None
+    # Adding a shift to the source roof heights subtracts it from each error.
+    low, high = max(errors) - FIT_M, min(errors) + FIT_M
+    return (low, high) if low <= high else None
+
+
 def verdict(rows, s):
-    """The three conditions for accepting 10.0 / 14.3 m above the game's foundation."""
-    errors = [abs(float(r[c])) for r in rows for c in ('trial_ridge_error_m', 'trial_eave_error_m')]
-    sides = {r['approach'] for r in rows}
+    """Check the nominal comparison, ridge orientation, and height-only trial."""
+    shift = trial_model_shift(rows)
     turn = abs(signed(s['model_ridge_axis_deg'] - s['game_ridge_axis_deg']))
     turn = min(turn, 180 - turn)
     return {
-        'fit_both_approaches': sides == set(APPROACHES) and max(errors) <= FIT_M,
+        'nominal_height_fit': shift is not None and shift[0] <= 0 <= shift[1],
         'ridge_orientation': turn <= AXIS_DEG,
         'reachable_with_height_m': abs(s['whatif_top'] - TRIAL_TOP_M) <= FIT_M and abs(s['whatif_eave'] - TRIAL_EAVE_M) <= FIT_M,
     }
@@ -268,24 +289,36 @@ def render(rows, summary):
     out = io.StringIO()
     out.write(f'# Tasks 89-91 roof check of {TARGET}. Not production heights: nothing here enters facades.json or a bake. '
               'See ROOF-CHECK.md.\n')
-    out.write(f'# Model: top {s["model_top"]:.2f} m, eave {s["model_eave"]:.2f} m above median lidar ground; ridge axis '
+    out.write(f'# Model vertical datum: {MODEL_VERTICAL_DATUM} Lidar heights are Bpv.\n')
+    out.write(f'# Model (assuming Bpv): top {s["model_top"]:.2f} m, eave {s["model_eave"]:.2f} m above median lidar ground; ridge axis '
               f'{s["model_ridge_axis_deg"]:.1f} deg, {s["model_ridge_length_m"]:.1f} m long. Game: {s["game_style"]}, '
               f'{s["game_stories"]} storeys, top {s["game_height"]:.2f} m, eave {s["game_eave"]:.2f} m above the foundation, '
-              f'rise {s["game_rise"]:.2f} m ({s["game_pitch_deg"]:.1f} deg), ridge axis {s["game_ridge_axis_deg"]:.1f} deg, '
+              f'rise {s["game_rise"]:.2f} m (long faces {s["game_long_pitch_deg"]:.1f} deg, '
+              f'hip ends {s["game_end_pitch_deg"]:.1f} deg), ridge axis {s["game_ridge_axis_deg"]:.1f} deg, '
               f'{s["game_ridge_length_m"]:.1f} m long.\n')
     out.write(f'# Datum: median lidar ground minus game foundation {s["foundation_offset"]:.2f} m; lidar minus game road at the eyes '
-              f'{min(s["road_offsets"]):.2f} to {max(s["road_offsets"]):.2f} m. Model base slab {s["slab_gap"]:.2f} m from the lowest lidar ground.\n')
+              f'{min(s["road_offsets"]):.2f} to {max(s["road_offsets"]):.2f} m. Under the Bpv assumption, '
+              f'the model slab offset from the lowest lidar ground is {s["slab_gap"]:+.2f} m.\n')
+    shift = s['trial_model_shift_m']
+    if shift is None:
+        out.write(f'# Datum sensitivity: no uniform model height shift fits every trial error within {FIT_M:.2f} m.\n')
+    else:
+        out.write(f'# Datum sensitivity: the approximate allowable model roof shift is {shift[0]:+.2f} '
+                  f'to {shift[1]:+.2f} m for every trial error to stay within {FIT_M:.2f} m.\n')
+    out.write('# The horizontal FOV flag tests the house centre in plan at 16:9. Actual roof visibility '
+              'depends on vertical framing, camera pitch and occlusion.\n')
     out.write(f'# height_m {TRIAL_TOP_M} alone builds {s["whatif_style"]}, {s["whatif_stories"]} storeys, top {s["whatif_top"]:.2f} m, '
               f'eave {s["whatif_eave"]:.2f} m, rise {s["whatif_rise"]:.2f} m. Model rise {s["model_rise"]:.2f} m.\n')
     checks = s['checks']
     out.write('# Checks: ' + ', '.join(f'{k} {"pass" if v else "fail"}' for k, v in checks.items())
               + f'. Verdict: {"accept" if all(checks.values()) else "hold"}.\n')
-    out.write('# Real heights: IPR Praha Budovy 3D over ČÚZK DMR 5G (2026), CC BY 4.0. IPR Prague data source. '
+    out.write('# Source heights: IPR Praha Budovy 3D and ČÚZK DMR 5G (2026), CC BY 4.0. IPR Prague data source. '
               'Datový podklad © IPR Praha. Game heights: Smichov/buildings.py and Resources/Smichov/Ground.bytes. '
-              'Errors are game minus real, metres above the driver\'s eye.\n')
+              'Errors are game or trial minus model under the stated datum assumption, in metres above the modeled eye.\n')
     writer = csv.DictWriter(out, fieldnames=COLUMNS, lineterminator='\n')
     writer.writeheader()
-    writer.writerows(rows)
+    writer.writerows({key: value if isinstance(value, str) else fmt(value, 1 if key in ONE_DECIMAL else 2)
+                      for key, value in row.items()} for row in rows)
     return out.getvalue()
 
 

@@ -1,4 +1,4 @@
-"""Tests for the reversible roof trial of Plzeňská 232/4 (tasks 86–88).
+"""Tests for the set-back roof of Plzeňská 232/4 (tasks 86–88).
 
     python3 -I -m unittest discover -s unity/Tools/Smichov/Plzenska -p 'test_*.py'
 """
@@ -9,7 +9,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
-import check_upper_shell as shell_check  # noqa: E402
 import check_west_shell as check  # noqa: E402
 from Plzenska import upper_shell, west_shell  # noqa: E402
 
@@ -22,13 +21,13 @@ class WestShell(unittest.TestCase):
     def test_all_checks_pass(self):
         self.assertEqual(check.failures(self.report), [])
 
-    def test_trial_is_reversible(self):
+    def test_disable_only_west_for_comparison(self):
         before = dict(upper_shell.SHELL)
-        with west_shell.trial():
-            self.assertIn(west_shell.WEST, upper_shell.SHELL)
+        with west_shell.without_west():
+            self.assertEqual(set(upper_shell.SHELL), {upper_shell.EAST})
         self.assertEqual(upper_shell.SHELL, before)
-        self.assertNotIn(west_shell.WEST, upper_shell.SHELL)
-        plain, _ = check.bake(trial=False)
+        self.assertIn(upper_shell.WEST, upper_shell.SHELL)
+        plain, _ = check.bake(fitted=False)
         self.assertIsNone(plain.shell)
         self.assertGreater(plain.rise, 0)
 
@@ -43,18 +42,27 @@ class WestShell(unittest.TestCase):
         self.assertTrue(s['bays_equal'])
         self.assertEqual(s['entrances'][0], s['entrances'][1])
         self.assertIn('shop', s['entries'])
-        self.assertTrue(all(s['shop_equal'].values()))
+        self.assertEqual(s['shop_triangles'], 52)
+        self.assertTrue(all(s['shop_equal'].values()), s['shop_equal'])
 
     def test_street_eyes(self):
         rows = self.report['sightlines']
+        self.assertEqual([r['before']['ridge_deg'] for r in rows], [33.2, 36.7, 39.4, 42.2, 23.7, 28.0])
+        self.assertTrue(all(r['before']['eaves_seen'] for r in rows))
         names = {r['name'] for r in rows if r['after']['top-floor_wall_seen']}
         self.assertIn('tram stop U1040Z1 (Anděl)', names)
         self.assertIn('Plzeňská zebra, south kerb', names)
         self.assertTrue(all(r['after']['long_balcony_front_seen'] for r in rows))
 
-    def test_shared_check_helpers(self):
-        # The trial reuses check_upper_shell's site lookup for both blocks.
-        self.assertEqual(shell_check.site(west_shell.WEST)[0]['id'], west_shell.WEST)
+    def test_setback_and_balcony_face_plzenska_only(self):
+        house, args = check.bake()
+        self.assertEqual(args[0]['id'], upper_shell.WEST)
+        self.assertIsNone(house.turn)
+        self.assertEqual(upper_shell.street_faces(house, house.shell), (house.primary,))
+        run, = upper_shell.balcony_runs(house, house.shell)
+        self.assertIs(run[0], house.primary)
+        self.assertEqual(house.walls, upper_shell.RENDER)
+        self.assertEqual(house.city.stats['shell attic windows'], 7)
 
 
 if __name__ == '__main__':

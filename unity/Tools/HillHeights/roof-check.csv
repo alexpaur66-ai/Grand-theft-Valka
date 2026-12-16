@@ -1,10 +1,13 @@
 # Tasks 89-91 roof check of 35184422304309. Not production heights: nothing here enters facades.json or a bake. See ROOF-CHECK.md.
-# Model: top 14.34 m, eave 10.05 m above median lidar ground; ridge axis 80.4 deg, 3.4 m long. Game: villa, 3 storeys, top 11.00 m, eave 8.86 m above the foundation, rise 2.14 m (26.1 deg), ridge axis 80.7 deg, 6.7 m long.
-# Datum: median lidar ground minus game foundation 194.13 m; lidar minus game road at the eyes 194.23 to 194.55 m. Model base slab -0.62 m from the lowest lidar ground.
+# Model vertical datum: Unstated by the source. Comparisons assume Bpv. Lidar heights are Bpv.
+# Model (assuming Bpv): top 14.34 m, eave 10.05 m above median lidar ground; ridge axis 80.4 deg, 3.4 m long. Game: villa, 3 storeys, top 11.00 m, eave 8.86 m above the foundation, rise 2.14 m (long faces 26.1 deg, hip ends 30.9 deg), ridge axis 80.7 deg, 6.7 m long.
+# Datum: median lidar ground minus game foundation 194.13 m; lidar minus game road at the eyes 194.23 to 194.55 m. Under the Bpv assumption, the model slab offset from the lowest lidar ground is -0.62 m.
+# Datum sensitivity: the approximate allowable model roof shift is -0.12 to +0.56 m for every trial error to stay within 0.50 m.
+# The horizontal FOV flag tests the house centre in plan at 16:9. Actual roof visibility depends on vertical framing, camera pitch and occlusion.
 # height_m 14.3 alone builds flats, 3 storeys, top 14.30 m, eave 12.16 m, rise 2.14 m. Model rise 4.29 m.
-# Checks: fit_both_approaches pass, ridge_orientation pass, reachable_with_height_m fail. Verdict: hold.
-# Real heights: IPR Praha Budovy 3D over ČÚZK DMR 5G (2026), CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. Game heights: Smichov/buildings.py and Resources/Smichov/Ground.bytes. Errors are game minus real, metres above the driver's eye.
-approach,station_m,eye_x,eye_z,heading_deg,house_bearing_deg,relative_deg,in_seat_view,road_scene_m,road_lidar_m,ridge_m,eave_m,real_ridge_above_eye_m,game_ridge_above_eye_m,trial_ridge_above_eye_m,real_eave_above_eye_m,game_eave_above_eye_m,trial_eave_above_eye_m,game_ridge_error_m,trial_ridge_error_m,game_eave_error_m,trial_eave_error_m,real_ridge_deg,game_ridge_deg,trial_ridge_deg
+# Checks: nominal_height_fit pass, ridge_orientation pass, reachable_with_height_m fail. Verdict: hold.
+# Source heights: IPR Praha Budovy 3D and ČÚZK DMR 5G (2026), CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. Game heights: Smichov/buildings.py and Resources/Smichov/Ground.bytes. Errors are game or trial minus model under the stated datum assumption, in metres above the modeled eye.
+approach,station_m,eye_x,eye_z,heading_deg,house_bearing_deg,relative_deg,house_centre_in_horizontal_fov,road_scene_m,road_lidar_bpv_m,distance_to_model_ridge_m,distance_to_model_roof_edge_m,model_ridge_above_eye_m,game_ridge_above_eye_m,trial_ridge_above_eye_m,model_eave_above_eye_m,game_eave_above_eye_m,trial_eave_above_eye_m,game_ridge_error_m,trial_ridge_error_m,game_eave_error_m,trial_eave_error_m,model_ridge_deg,game_ridge_deg,trial_ridge_deg
 uphill,2250.0,-31.03,-1849.36,275.9,239.0,-37.0,yes,39.16,233.65,34.8,29.0,17.96,14.99,18.29,13.67,12.85,13.99,-2.98,0.32,-0.83,0.31,27.3,23.7,28.2
 uphill,2265.0,-45.96,-1848.75,269.1,220.1,-49.0,yes,40.53,234.93,24.0,17.5,16.68,13.62,16.92,12.39,11.48,12.62,-3.07,0.23,-0.92,0.22,34.8,30.1,35.8
 uphill,2280.0,-60.77,-1850.65,261.5,185.1,-76.4,no,41.98,236.21,17.3,12.4,15.40,12.17,15.47,11.11,10.03,11.17,-3.23,0.07,-1.08,0.06,41.8,35.4,42.1

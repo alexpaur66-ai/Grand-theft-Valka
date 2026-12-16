@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def rows(ridge=0.2, eave=-0.2, approaches=('uphill', 'downhill')):
-    return [{'approach': a, 'trial_ridge_error_m': str(ridge), 'trial_eave_error_m': str(eave)} for a in approaches]
+    return [{'approach': a, 'trial_ridge_error_m': ridge, 'trial_eave_error_m': eave} for a in approaches]
 
 
 def summary(**change):
@@ -26,9 +26,20 @@ class Rules(unittest.TestCase):
         self.assertTrue(all(rc.verdict(rows(), summary()).values()))
 
     def test_fit_needs_both_approaches_within_limit(self):
-        self.assertFalse(rc.verdict(rows(ridge=0.51), summary())['fit_both_approaches'])
-        self.assertFalse(rc.verdict(rows(eave=-0.51), summary())['fit_both_approaches'])
-        self.assertFalse(rc.verdict(rows(approaches=('uphill',)), summary())['fit_both_approaches'])
+        self.assertFalse(rc.verdict(rows(ridge=0.51), summary())['nominal_height_fit'])
+        self.assertFalse(rc.verdict(rows(eave=-0.51), summary())['nominal_height_fit'])
+        self.assertFalse(rc.verdict(rows(approaches=('uphill',)), summary())['nominal_height_fit'])
+
+    def test_fit_uses_unrounded_finite_errors(self):
+        self.assertTrue(rc.verdict(rows(ridge=0.50), summary())['nominal_height_fit'])
+        self.assertFalse(rc.verdict(rows(ridge=0.504), summary())['nominal_height_fit'])
+        self.assertFalse(rc.verdict(rows(eave=float('nan')), summary())['nominal_height_fit'])
+
+    def test_model_shift_is_a_sensitivity_range(self):
+        low, high = rc.trial_model_shift(rows(ridge=0.38, eave=0.06))
+        self.assertAlmostEqual(low, -0.12)
+        self.assertAlmostEqual(high, 0.56)
+        self.assertIsNone(rc.trial_model_shift(rows(ridge=0.6, eave=-0.6)))
 
     def test_ridge_axis_folds_at_180_degrees(self):
         self.assertTrue(rc.verdict(rows(), summary(model_ridge_axis_deg=178.0, game_ridge_axis_deg=3.0))['ridge_orientation'])
@@ -51,18 +62,24 @@ class Committed(unittest.TestCase):
     def test_measured_file(self):
         data = json.loads((HERE / 'roof-check.json').read_text(encoding='utf-8'))
         self.assertEqual(data['target_id'], rc.TARGET)
-        self.assertGreater(data['top_bpv_m'], data['eave_bpv_m'])
+        self.assertGreater(data['model_top_m'], data['model_eave_m'])
         self.assertGreater(math.dist(*data['ridge']), 0)
         expected = {f'{a}:{s:g}' for a, stations in rc.APPROACHES.items() for s in stations}
         self.assertEqual(set(data['eye_ground_bpv_m']), expected)
         self.assertIn('IPR Prague data source', data['source'])
+        self.assertEqual(data['model_vertical_datum'], rc.MODEL_VERTICAL_DATUM)
+        self.assertNotIn('top_bpv_m', data)
 
     def test_table_has_both_approaches(self):
         text = (HERE / 'roof-check.csv').read_text(encoding='utf-8')
         table = list(csv.DictReader(io.StringIO(''.join(l for l in text.splitlines(True) if not l.startswith('#')))))
         self.assertEqual({r['approach'] for r in table}, set(rc.APPROACHES))
         self.assertEqual(len(table), sum(len(s) for s in rc.APPROACHES.values()))
-        self.assertIn('Verdict:', text)
+        self.assertIn('Verdict: hold.', text)
+        self.assertIn('Datum sensitivity:', text)
+        self.assertEqual(tuple(table[0]), rc.COLUMNS)
+        self.assertIn('house_centre_in_horizontal_fov', table[0])
+        self.assertNotIn('in_seat_view', table[0])
 
     def test_table_is_current(self):
         try:

@@ -37,13 +37,18 @@ class UpperShellTest(unittest.TestCase):
     def bake(self, shell=True):
         return check.bake(self.args, shell)
 
-    def test_only_this_building(self):
-        self.assertEqual(set(upper_shell.SHELL), {'35184401000472'})
+    def test_only_the_two_adjoining_frontages(self):
+        expected = {'35184401000471', '35184401000472'}
+        self.assertEqual(set(upper_shell.SHELL), expected)
         city = self.args[3]
+        fitted = set()
         for i, (record, shape) in enumerate(city.parcels):
-            if record['id'] in ('35184401000471', '35184401000473'):
-                house = art.Building(record, shape, city.parts[i], city, defaultdict(art.Batch))
-                self.assertIsNone(house.shell)
+            if record['id'] in art.ANDEL:
+                continue
+            house = art.Building(record, shape, city.parts[i], city, defaultdict(art.Batch))
+            if house.shell:
+                fitted.add(record['id'])
+        self.assertEqual(fitted, expected)
 
     def test_seeded_layout_and_shop_floor_unchanged(self):
         s = self.report['scope']

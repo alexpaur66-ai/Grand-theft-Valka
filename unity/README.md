@@ -109,7 +109,9 @@ Start at Anděl, stop and step out with **F**. On the south pavement, look for t
 
 Look up at [the corner of Plzeňská and Štefánikova](../docs/unity/Andel-roofline.jpg). Three short balconies face Plzeňská. Turn the corner on foot at blue hour to see [the dining rooms behind the glass](../docs/unity/Andel-dining.jpg). Look for a palm by the host stand, a red booth, the drinks bar and a newspaper on a coffee table. The four rooms and two shades are original interpretations of what might be inside.
 
-![Before on the left and after on the right. Plzeňská shopfronts at blue hour](../docs/unity/Plzenska-blue-hour.jpg)
+From the south tram stop, follow the top balcony west to [Plzeňská 232/4](../docs/unity/Plzenska-row.jpg) above the bistro. Both buildings now have flat roofs and recessed top floors. The game retains a 45 cm step between the terraces to keep the entrances on their original ground levels. [The reference notes](Tools/Smichov/Plzenska/WEST-SHELL.md) explain the estimates.
+
+![Before on the left and after on the right. Earlier study of Plzeňská shopfronts at blue hour](../docs/unity/Plzenska-blue-hour.jpg)
 
 Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier photo shop study](../docs/unity/Andel-shopfronts.jpg). The Vulkan views use the game's meshes and shaders. The shops are closed scenery. The [evidence](Tools/Smichov/Plzenska/README.md) supports food service in both buildings. The names, interiors and goods are artistic choices. Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Unity playback remains to be checked.
 

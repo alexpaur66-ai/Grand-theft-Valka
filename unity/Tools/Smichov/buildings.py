@@ -36,9 +36,9 @@ CORNER = '35184402746001'
 # Tile 8 is the dark-framed dining room. Sign 10 reads BISTRO (fast food),
 # 8 RESTAURACE, None is a plain fascia. Plzenska/README.md has the evidence,
 # dates and the estimated tenant extents.
-EATERY_CASES = '35184401000472'
+EATERY_CASES = upper_shell.EAST
 EATERIES = {
-    '35184401000471': {0: (8, None), 1: (8, None), 3: (8, 10), 4: (8, None),
+    upper_shell.WEST: {0: (8, None), 1: (8, None), 3: (8, 10), 4: (8, None),
                        5: (8, None), 6: (8, None)},
     EATERY_CASES: {0: (8, 8), 1: (8, None), 3: (8, None), 4: (8, 10),
                    5: (8, None), 6: (8, None)},
@@ -55,7 +55,7 @@ RETURN = {
         'balconies': (2, 3, 4),      # stacked in the east bay of the Plzeňská front
         'stack': -1,                 # that bay: the last front bay, next to the corner
         'corner': .47,               # slab ends at the bay edge, short of the corner
-        'render': 'd3b9a2',          # warm beige render, approximate
+        'render': upper_shell.RENDER,
     },
 }
 DOMOVY = '35184402714333'
@@ -2708,7 +2708,7 @@ class Building:
         self.entrances = 0
         self.cladding = self.rng.choice(('6a7779', '66564e', '595e5a', '637879'))
         self.primary = None
-        # Plzeňská 23/2 upper shell (Plzenska/upper_shell.py): flat roof and
+        # Plzeňská 23/2 and 232/4 share a flat roof profile and
         # a fifth upper row. No random draw, level or bay changes.
         self.shell = upper_shell.fit(self, record['id'])
 
@@ -3303,7 +3303,7 @@ class Building:
         faces = [Wall(a, b, self.batches) for a, b in edges(self.shape)]
         descriptors = [(face, *self.visible(face)) for face in faces]
         self.primary = max(descriptors, key=lambda x: (x[1], x[0].length*max(0, x[2])))[0]
-        if self.stefanikova or self.shell:
+        if self.stefanikova or (self.shell and self.shell['turn']):
             # The wall that leaves the front's far corner, along Štefánikova.
             self.turn = faces[(faces.index(self.primary)+1) % len(faces)]
         return descriptors

@@ -2,7 +2,7 @@
 
 Tasks 89–91 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7779158681). The pick is the hipped house on the inside of the Na Konvářce hairpin, route 2,326 m, left side ([PICKS.md](PICKS.md#35184422304309-33-m)). This study asks whether a 10.0 m eave and a 14.3 m ridge above the game's foundation would fit, after checking the datum and the roof orientation.
 
-**Verdict: hold.** The heights fit from both approach directions, and the ridge runs the same way. But `height_m` 14.3 alone does not build a 10 m eave. The roof shape has also not been confirmed from a street photograph. Nothing here changes `Survey/facades.json`, the generator, the scene or a bake.
+**Verdict: hold.** The trial heights fit the eight samples if the source model is in Bpv, and the ridge runs the same way. Setting `height_m` to 14.3 produces a 12.16 m eave. The street photographs leave the current roof shape unconfirmed. This study changes only the roof-check files.
 
 ```
 python3 -I unity/Tools/HillHeights/roof_check.py --check     # offline; exit 1 if roof-check.csv is stale
@@ -11,7 +11,7 @@ python3 -I unity/Tools/HillHeights/roof_check.py --model /path/BD3_Prah_7-3_shp.
 python3 -I -m unittest discover -s unity/Tools/HillHeights -p 'test_*.py'
 ```
 
-`--measure` reads the same two archives as `hill_heights.py`, with the same SHA-256 checks and no network. It writes [roof-check.json](roof-check.json): the model's roof faces over this outline, the ridge, the base slab, and lidar ground on the outline and under each eye. Running it twice gives the same file. The other modes are offline. They combine that file with the house that `Smichov/buildings.py` builds today, which is imported and not baked, and with the baked `Route.csv` and `Ground.bytes`. They need NumPy, Shapely and Pillow, as `picks.py` does.
+`--measure` reads the same two archives as `hill_heights.py`, with the same SHA-256 checks and no network. It writes [roof-check.json](roof-check.json): the model's roof faces over this outline, the ridge, the base slab, and lidar ground on the outline and under each modeled eye. The JSON labels the datum of the model separately from the Bpv lidar. Running it twice gives the same file. The other modes are offline. They combine that file with the house that `Smichov/buildings.py` builds today, which is imported and not baked, and with the baked `Route.csv` and `Ground.bytes`. They need NumPy, Shapely and Pillow, as `picks.py` does.
 
 ## 89 · Roof shape from public streets
 
@@ -39,29 +39,31 @@ What is left on roof shape: the 2009 model and the current OSM tags agree on a h
 
 All model and lidar values are in [roof-check.json](roof-check.json). The game values come from the generator. The header of [roof-check.csv](roof-check.csv) gives both.
 
-**Datum.** The game's foundation is the median scene ground on the outline. The pad is not raised. The median lidar ground on the outline is 194.13 m above it. The lidar road under the eight eyes is 194.23–194.55 m above the baked road. So, relative to the road, the game's foundation sits 0.10–0.42 m higher than the lidar ground does. The road offset stays within 0.19 m of its mean, 194.42 m, across the eight eyes, so the baked road follows the lidar grade on this stretch. The model's base slab lies 0.62 m below the lowest lidar ground on the outline. That is consistent with Bpv, as in the README, and does not prove it.
+**Datum.** The game's foundation is the median scene ground on the outline. The pad is not raised. The median lidar ground on the outline is 194.13 m above it. The lidar road under the eight eyes is 194.23–194.55 m above the baked road. So, relative to the road, the game's foundation sits 0.10–0.42 m higher than the lidar ground does. The road offset stays within 0.19 m of its mean, 194.42 m, across the eight eyes, so the baked road follows the lidar grade on this stretch. The source does not state the IPR model’s vertical datum. If the model is in Bpv, its base slab lies 0.62 m below the lowest lidar ground on the outline. That comparison is consistent with the Bpv assumption and leaves its accuracy unresolved.
 
 **Orientation.** Model and game put the ridge on the same axis: 80.4° in the model, 80.7° in the game, measured clockwise from north in the game frame. Both roofs are hipped. They differ in shape:
 
 | | Model (2009) | Game today | Game with `height_m` 14.3 |
 | --- | --- | --- | --- |
 | Top above foundation | 14.34 m | 11.00 m | 14.30 m |
-| Eave | 10.05 m (median by area; faces from 9.69 to 10.35 m) | 8.86 m | **12.16 m** |
-| Rise, pitch | 4.29 m, faces at 42–47° | 2.14 m, 26° | 2.14 m, 26° |
+| Eave | 10.05 m (median by area, sloping-face lows from 9.69 to 10.35 m) | 8.86 m | **12.16 m** |
+| Rise, pitch | 4.29 m, sloping faces at 42–47° | 2.14 m, 26.1° on long faces and 30.9° on hip ends | 2.14 m, same pitches |
 | Ridge length | 3.4 m | 6.7 m | 6.7 m |
 | Other roof | 17 m² flat roof at 11.80 m over the north-west corner | none | none |
 | Style, storeys | n/a | villa, 3 | flats, 3 |
 
-The 10.05 m eave is computed from rounded face heights. `heights.csv` gives 10.0 m.
+The model heights above the foundation use median lidar ground and assume Bpv. The 10.05 m eave is computed from rounded face heights. `heights.csv` gives 10.0 m.
 
-**Heights at the driver's eye.** Eight eyes on the drive line, four per direction. Uphill runs along the eastern leg towards the hairpin, from 2,250 to 2,295 m. Downhill runs down the south-eastern leg towards the hairpin, from 2,375 to 2,335 m. Each row compares the ridge and eave height above the eye: real (model over lidar, eye on lidar ground), game today, and the trial of 10.0 and 14.3 m above the game's foundation. Errors are game minus real.
+**Heights above the modeled eye.** The study uses four stations per direction along the drive line. The uphill stations span 2,250 to 2,295 m and the downhill stations 2,375 to 2,335 m. Each row compares the historical model above the lidar-based eye, the existing game roof, and the trial 10.0 m eave and 14.3 m ridge above the game foundation. The reported errors subtract the assumed-Bpv model result from the corresponding game or trial result.
 
 | Approach | Ridge error today | Ridge error, trial | Eave error today | Eave error, trial |
 | --- | --- | --- | --- | --- |
-| Uphill, 4 eyes | −2.98 to −3.23 m | +0.07 to +0.32 m | −0.83 to −1.08 m | +0.06 to +0.31 m |
-| Downhill, 4 eyes | −2.92 to −3.02 m | +0.28 to +0.38 m | −0.77 to −0.87 m | +0.27 to +0.37 m |
+| Uphill, 4 eyes | −3.23 to −2.98 m | +0.07 to +0.32 m | −1.08 to −0.83 m | +0.06 to +0.31 m |
+| Downhill, 4 eyes | −3.02 to −2.92 m | +0.28 to +0.38 m | −0.87 to −0.77 m | +0.27 to +0.37 m |
 
-The trial errors are the foundation offset above, less 0.04 m for the ridge and 0.05 m for the eave, because the model's top and eave are 14.34 and 10.05 m rather than 14.3 and 10.0 m. From the downhill eye at 2,345 m, the real ridge is 18.4° above level, the game's today is 12.8° and the trial's would be 19.3°. In the seat view, with no look adjustment, the house is in view at 2,250 and 2,265 m uphill and at 2,375 to 2,345 m downhill. The uphill eyes at 2,280 and 2,295 m have it 76° and 116° to the left, and the downhill eye at 2,335 m 59° to the right.
+The trial residuals span +0.06 to +0.38 m under the Bpv assumption. Adding a uniform offset between about −0.12 and +0.56 m to both model roof heights keeps all eight samples within the 0.5 m limit. This range describes sensitivity to a possible datum offset. The available data do not establish the size or direction of the offset.
+
+The CSV’s `house_centre_in_horizontal_fov` tests the plan bearing of the footprint centre against the seat camera’s horizontal field of view at 16:9. The ridge angles describe elevation above a level line to the nearest point of each ridge. Actual roof visibility also depends on vertical framing, camera pitch and occlusion.
 
 ## 91 · Accept or hold
 
@@ -69,16 +71,16 @@ The trial errors are the foundation offset above, less 0.04 m for the ridge and 
 
 | Test | Result |
 | --- | --- |
-| Every trial ridge and eave error within 0.5 m, with both approaches present | **pass**, largest 0.38 m |
+| Every trial ridge and eave error within 0.5 m under the Bpv assumption, with both approaches present | **nominal pass**, largest 0.38 m |
 | Model and game ridge axes within 10° | **pass**, 0.3° |
 | `height_m` 14.3 builds a top and an eave within 0.5 m of 14.3 and 10.0 m | **fail**, eave 12.16 m |
 
-**Hold.** 14.3 m and 10.0 m above the game's foundation are a good fit for this house as seen from the road. Making that change through `facades.json` alone would build a 12.2 m eave with a 26° roof, change the style from villa to flats and keep the long ridge. The real roof is steep, at 42–47°, with a 4.3 m rise and a short ridge. A faithful trial needs a decision on how the generator takes a measured eave or rise with `height_m`. That decision is a shared generator change and is not made here. The roof shape still needs a street photograph that can be placed on the plan.
+**Hold.** The 14.3 m ridge and 10.0 m eave fit the historical model under the stated datum assumption. A `height_m` change through `facades.json` would build a 12.16 m eave, keep the 26.1° long faces and 30.9° hip ends, change the style from villa to flats and retain the longer ridge. The historical model has 42–47° sloping faces, a 4.3 m rise and a short ridge. A faithful trial needs a generator that can take a separate eave or rise. A street photograph placed on the plan would help verify the current shape.
 
 ## Still guessed or unverified
 
 - The present-day roof. The model is from August 2009. No photograph was matched to the house.
-- The model's height system. The base slab agrees with Bpv lidar to within 0.62 m. That does not prove the datum.
+- The model’s vertical datum. The 0.62 m slab comparison and the sensitivity interval above are conditional on Bpv.
 - Whether the flat roof in the model is a terrace, a dormer top or a wing. It is a flat model face and nothing more.
 - Storey counts. Three comes from the OSM tag and the generator.
 - The downhill approach drives the same line in reverse, with the eye 0.361 m left of the reversed heading. It is not a separate lane.

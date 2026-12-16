@@ -6,7 +6,8 @@
 Bakes 23/2 with and without `upper_shell.SHELL` and reports, read-only:
 
 1. Scope: seeded streams, bays, entrances, storey levels, shop rooms and the
-   ground floor stay the same. Nothing new reaches a neighbour's outline.
+   ground floor stay the same. Check shell vertices against neighbouring
+   outlines below their nominal tops. Set-back storeys can rise above these.
 2. Cap closure: every slab, rail and post the shell adds is a closed box, or
    open only on its back face where it sits flat on the render. The set-back
    top floor has a wall on every edge and a roof at the wall tops.
@@ -19,8 +20,8 @@ Bakes 23/2 with and without `upper_shell.SHELL` and reports, read-only:
 5. Shade: a shade line under each long balcony, the sky cut over the street
    at each viewpoint and the afternoon shadow reach over Štefánikova, before
    and after.
-6. Both corners at street height: sight rays to the Štefánikova corner and to
-   the party-wall corner with 232/4 must land on an outward face.
+6. Corner probes must land on an outward face. Test the exposed strips
+   above 23/2 locally against both fitted blocks.
 7. Stacked balconies (tasks 83–85): the three short balconies stand in the
    east bay of the Plzeňská front. Doors, rail clearances, the interrupted
    fifth-row balcony, the restored return bay and camera lines from both
@@ -49,7 +50,7 @@ import stefanikova  # noqa: E402
 from Plzenska import upper_shell  # noqa: E402
 
 ID = art.EATERY_CASES
-WEST = '35184401000471'            # Plzeňská 232/4, the party wall to the west
+WEST = upper_shell.WEST            # Plzeňská 232/4, the party wall to the west
 # IPR Praha "Budovy 3D" roof top minus median lidar ground on the outline,
 # from the project's open-data analysis (data base © IPR Praha, CC BY 4.0).
 MEASURED_TOP = 26.16
@@ -65,8 +66,10 @@ def site(key=ID):
 
 
 def bake(args, shell=True, calls=None):
-    """Bake 23/2. With calls, record every Wall.ledge and shade_line of the shell."""
-    table = upper_shell.SHELL if shell else {}
+    """Bake one address, optionally recording ledges and shade lines of its shell."""
+    table = upper_shell.SHELL.copy()
+    if not shell:
+        del table[args[0]['id']]
     with patch.object(upper_shell, 'SHELL', table):
         house = art.Building(*args, defaultdict(art.Batch))
     if calls is None:
@@ -169,8 +172,8 @@ def scope(fitted, plain, args):
             stray += not ok
     report['ground_added'] = sum(len(v) for v in low_new.values())
     report['ground_added_outside_pilasters'] = stray
-    # What upper_shell.build() draws may not enter a neighbour's volume:
-    # inside its outline (shrunk 2 cm, off the party wall) and below its top.
+    # Test new vertices against inset footprints below nominal building
+    # tops. Internal trim between the two set-back storeys is above this cut.
     with patch.object(upper_shell, 'build', lambda *a: None):
         bare = triangles(bake(args))
     tops = {}
@@ -370,7 +373,7 @@ def shade_lines(house, calls, spec):
 
 def corners(house, spec):
     tris = mesh(house)
-    west = art.Building(*site(WEST), defaultdict(art.Batch))
+    west = bake(site(WEST))
     named = {n: e for n, e, _ in eyes()}
     front, turn = house.primary, house.turn
     top, head, y5 = house.eaves, house.attic_top, house.level(house.stories)
@@ -406,13 +409,10 @@ def corners(house, spec):
             (f'stack slab {floor}, front edge', named['Plzeňská zebra, south kerb'],
              front.at((left+right)/2, y-.03, .75)),
         ]
-    # The party wall with 232/4 shows above that block's eaves: the eye on
-    # the lane west of the wall looks back at it.
+    # Look back at the front from the lane west of the shared edge.
     lane = next(e for n, e in named.items() if n.startswith('lane') and dist(_west_face(house), (e[0], e[2])) > 0)
     w = _west_face(house)
     westward = [
-        ('party wall above 232/4', lane, w.at(w.length*.5, (west.eaves+top)/2)),
-        ('top floor on the party wall', lane, w.at(w.length*.5, (top+head)/2)),
         ('front balcony slab, west end cap', lane, front.at(fl-.14, y5-.03, .4)),
         ('front coping, west end', named['tram stop U1040Z1 (Anděl)'], front.at(.02, top, .25)),
     ]
@@ -420,6 +420,19 @@ def corners(house, spec):
     for name, eye, point in east+westward:
         rows.append(dict(name=name, eye=[round(v, 2) for v in eye], point=[round(v, 2) for v in point],
                          closed=covered(tris, np.asarray(eye, dtype=float), np.asarray(point, dtype=float))))
+    # The 232/4 pad is higher. Test the exposed strips from the lower
+    # terrace and roof, beyond the lip of the coping. Neither point can
+    # be assumed visible from the street below the rail.
+    west_tris = mesh(west)
+    both = np.concatenate([tris, west_tris])
+    for name, along, y, depth in (
+        ('232/4 above the 23/2 terrace', spec['setback']/2, top+.15, .008),
+        ('232/4 above the 23/2 attic', w.length/2, head+.25, 0.),
+    ):
+        eye = np.array(w.at(w.length-along, y, -.6))
+        point = np.array(w.at(w.length-along, y, -depth))
+        rows.append(dict(name=name, eye=eye.round(2).tolist(), point=point.round(2).tolist(),
+                         closed=covered(west_tris, eye, point) and not blocked(both, eye, point)))
     return dict(west_eaves=round(west.eaves-house.base, 3), lane_eye=[round(v, 2) for v in lane], probes=rows)
 
 
@@ -647,8 +660,9 @@ def failures(r):
 def main():
     cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     cli.add_argument('--json', action='store_true')
+    args = cli.parse_args()
     report = audit()
-    if cli.parse_args().json:
+    if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=1))
     else:
         for key in ('scope', 'closure', 'roof'):
@@ -684,7 +698,8 @@ def main():
     bad = failures(report)
     if bad:
         raise SystemExit('Upper shell audit failed: ' + '; '.join(bad))
-    print('OK')
+    if not args.json:
+        print('OK')
 
 
 if __name__ == '__main__':

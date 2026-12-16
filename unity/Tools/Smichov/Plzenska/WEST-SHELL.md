@@ -1,6 +1,6 @@
-# Plzeňská 232/4 · roof trial (tasks 86–88)
+# Plzeňská 232/4 · set-back roof (tasks 86–88)
 
-From the Štefánikova crossing, look west along the north side of Plzeňská. In the game 23/2 ends at a flat roof with a set-back top floor, and next door 232/4 drops 2.6 m to period eaves under a red tiled hip roof. Open photographs from 2025 show no such step: the coping, the long top-row balcony and the terrace rail of the set-back floor run on along 232/4, at one height, to the glass building at the west end of the row. `west_shell.py` is a reversible trial that lends the 23/2 upper shell to 232/4. It is not imported by the bake.
+Look west from the Štefánikova crossing. The flat roof, long balcony and terrace rail of 23/2 now continue along 232/4 toward the glass building. The 2025 photographs suggest one height across both fronts. The game keeps a 45 cm step because each house follows its own ground level.
 
 | Game id | OSM way | Address | Front towards Plzeňská |
 | --- | --- | --- | --- |
@@ -19,29 +19,24 @@ Read on 2026-12-16. No pixels are saved, traced or embedded.
 
 The 2020 Commons photo used for 23/2 (*Anděl in the evening.jpg*) does not show this front: the glass building hides it. Commons answered HTTP 429 during this pass, so no further Commons file was looked up. Panoramax has no frame west of the corner (search box 14.4020–14.4039 E, 50.0712–50.0722 N returned nothing), so every view of 232/4 is oblique from the east.
 
-### What is first-order wrong, and what is not
+### Comparison with the earlier generator
 
-| Item | Game on main | Evidence | Status |
+| Item | Earlier generator | Evidence | Current treatment |
 | --- | --- | --- | --- |
-| Roof | tiled hip, eaves 16.25 m, ridge 20.0 m | flat (IPR 2009, photographed 2025) | **wrong**, corrected in the trial |
-| Upper rows | four, period ornament, belt courses | five plain rows, set-back top floor, as 23/2 | **wrong**, corrected in the trial |
-| Step at the party wall | coping 2.6 m below 23/2 | one coping line along the row | **wrong**, 0.45 m left (ground pads) |
+| Roof | tiled hip, eaves 16.25 m, ridge 20.0 m | flat (IPR 2009, photographed 2025) | corrected |
+| Upper rows | four, period ornament, belt courses | five plain rows, set-back top floor, as 23/2 | corrected |
+| Step at the party wall | coping 2.6 m below 23/2 | one coping line along the row | 0.45 m left (ground pads) |
 | Render | seeded `d6d3bc` grey-beige | one render across both fronts | approximate, the 23/2 value `d3b9a2` is reused |
-| Shop floor | glazing, BISTRO fascia, dining rooms (tasks 50–52) | not re-read here | unchanged |
+| Shop floor | glazing and BISTRO fascia (tasks 50–52) | not re-read here | unchanged |
 | Window rhythm | seven seeded bays of 2.87 m | not countable at this angle | unchanged, **unverified** |
 | Small balconies on rows 1–3 at U 4.0–5.5 and 12.7–14.2 m | seeded | none seen at this angle, which cannot rule them out | unchanged, **unverified**, a candidate for a later check |
-| Height | street wall 19.32 m, top floor 22.21 m | IPR top 25.78 m | kept inside the 23/2 envelope; 3.6 m below the measured top |
+| Height | ridge at 20.0 m | IPR top 25.78 m | street wall 19.32 m, top floor 22.21 m, about 3.6 m below the measured top |
 
-## Trial (task 87)
+## Shared upper shell (task 87)
 
-`west_shell.py` adds no file to the bake and edits no shared generator. Inside `west_shell.trial()`:
+Both addresses use [upper_shell.py](upper_shell.py). The shared estimates are a fifth upper row, 1.6 m setback, 2.85 m top floor, 1.06 m rail and flat roof finish `797975`. The fitted render is `d3b9a2`. Only 23/2 turns the corner onto Štefánikova. On 232/4 the setback, long balcony and terrace rail follow the Plzeňská front alone.
 
-- `upper_shell.fit()` accepts 232/4 with the same estimates as 23/2 (five upper rows, 1.6 m setback, 2.85 m top floor, 1.06 m rails, flat roof `797975`) and sets the render to `d3b9a2` after every seeded draw.
-- `upper_shell.build()` sends 232/4 to `west_shell.build()`, which sets the top floor back from the Plzeňská front only. `buildings.py` names the wall after the front `turn` whenever a shell is fitted; on 232/4 that wall is the party wall with 23/2, so it gets no rail, balcony or setback, and the top floor stays flush with it.
-
-The storey pitches of the two blocks are equal (3.98 m shop floor, 3.07 m above), so with the trial the only step at the party wall is the 0.45 m difference between their ground pads (0.90 m and 0.45 m in the generator). Closing it would move every level of one block and is not done.
-
-To adopt it, the integrator applies the same three patches in `buildings.py` (or wraps the bake in `trial()`) and rebakes `Houses.bytes`. The lightmap and reflection probes would need the same rebake as for 23/2.
+Both blocks have a 3.98 m shop floor and a 3.07 m pitch above it. Their ground levels are 0.901 and 0.448 m. Keeping the storeys and entrances in place leaves a 0.453 m vertical step. The two balcony slabs finish 0.47 m short of the party line on either side. At 232/4 the downpipe sits 0.19 m from that line, leaving 0.21 m between its widest bracket and the slab in plan. The closest new window edge on the front is 1.16 m from the line.
 
 ## Checks (task 88)
 
@@ -50,25 +45,23 @@ python3 unity/Tools/Smichov/Plzenska/check_west_shell.py          # report, prin
 python3 -I -m unittest discover -s unity/Tools/Smichov/Plzenska -p 'test_*.py'
 ```
 
-Result at `7efb3a4`:
+The baseline uses [west_shell.py](west_shell.py) to disable only the 232/4 shell during the checks. The production bake always fits both addresses.
 
-- **Scope.** Seeded streams, the entrance count, every bay with its centre, width, ground and entry (the thresholds the paths use), all storey levels, the shop rooms, glass and prints are identical. No shop-floor triangle is removed; 48 are added where the quoins and pilasters stop at the dado, as on 23/2.
-- **Geometry.** Roof tiles 12 → 0. Main roof 357.2 m² covers the 357.2 m² outline. Top floor 323.5 m², roof 323.5 m², inside the outline, 1.6 m behind the front, all 6 walls closed. One long fifth-row balcony.
-- **Heights.** Before: eaves 16.25, ridge 20.0 m. After: street wall 19.32, rail 20.38, top 22.21 m above its ground; the street wall stays inside the 20 m envelope and everything below the measured 25.78 m. Coping step at the party wall −2.62 → +0.45 m.
-- **Overlap.** 1,252 trial triangles, none inside a neighbour's outline below its top. 23/2 bakes identically with and without the trial.
-- **Sight lines** (degrees above the eye; "seen" is a ray test against both baked blocks):
+- **Scope.** The four random streams, entrances, bay centres, widths, levels and entry types match the baseline. All 52 ground-floor `FacadeBays` triangles retain their exported positions, normals, texture coordinates and colours. The render changes the plinth tint. No ground-floor triangle disappears. The shortened pilasters and corner blocks add 48 triangles at the dado.
+- **Geometry.** Twelve roof-tile triangles become zero. The main and set-back roofs cover their full outlines of 357.2 and 323.5 m². All six upper walls are closed. Of 93 trim pieces, 46 are closed boxes and 47 close against a wall.
+- **Overlap.** The 1,252 triangles added by `upper_shell.build` have no vertex more than 2 cm inside a neighbouring footprint below its nominal top. This check excludes the original eaves and trim, and the set-back storeys above those nominal tops. Some internal coping and eaves extend behind the party wall. The two exposed strips on 232/4 are checked from the adjacent terrace and roof with both meshes in place. The exported 23/2 mesh is identical with the west shell enabled and disabled.
+- **Sight lines.** Angles are in degrees above eye level. Each ridge angle uses the closest point on the old roof’s highest tile segment. The visibility checks use both meshes, require an outward surface at the probe point and reject blocked rays.
 
 | Eye | Front in plan | Before: eaves, ridge | After: coping, rail, top | Top floor shown over the rail | Seen: top floor, rail, balcony |
 | --- | --- | --- | --- | --- | --- |
-| lane, GT eye at 10 m | 100 % (23°) | 38.8, 40.7 | 43.9, 45.4, 46.3 | 0.69 m | no, yes, yes |
-| lane, GT eye at 20 m | 100 % (46°) | 49.4, 48.1 | 54.5, 55.8, 55.4 | 0 | no, yes, yes |
-| lane, GT eye at 30 m | 100 % (75°) | 50.7, 48.6 | 55.7, 57.0, 56.3 | 0 | no, yes, yes |
-| Plzeňská zebra, south kerb | 100 % (20°) | 24.9, 27.6 | 29.1, 30.4, 31.8 | 1.12 m | yes, yes, yes |
-| tram stop U1040Z1 (Anděl) | 100 % (33°) | 30.5, 32.3 | 35.3, 36.7, 37.7 | 0.72 m | yes, yes, yes |
+| lane, GT eye at 10 m | 100 % (23°) | 38.8, 33.2 | 43.9, 45.4, 46.3 | 0.69 m | no, yes, yes |
+| lane, GT eye at 15 m | 100 % (32°) | 44.9, 36.7 | 50.0, 51.4, 51.7 | 0.26 m | no, yes, yes |
+| lane, GT eye at 20 m | 100 % (46°) | 49.4, 39.4 | 54.5, 55.8, 55.4 | 0 | no, yes, yes |
+| lane, GT eye at 30 m | 100 % (75°) | 50.7, 42.2 | 55.7, 57.0, 56.3 | 0 | no, yes, yes |
+| Plzeňská zebra, south kerb | 100 % (20°) | 24.9, 23.7 | 29.1, 30.4, 31.8 | 1.12 m | yes, yes, yes |
+| tram stop U1040Z1 (Anděl) | 100 % (33°) | 30.5, 28.0 | 35.3, 36.7, 37.7 | 0.72 m | yes, yes, yes |
 
-  From the lane under the block the top floor hides behind the rail, as on 23/2; it reads from the zebra and the tram stop. The full report has six eyes (`--json`).
-
-Not run: a render or a Unity check. `buildings.py --check --mesh-only` still matches `Houses.bytes`, because the trial is not imported.
+From the lane the rail hides the middle of the set-back wall. The zebra and tram stop offer clearer views above the rail. These are geometric checks. Native Unity playback remains unverified.
 
 ## Still guessed
 

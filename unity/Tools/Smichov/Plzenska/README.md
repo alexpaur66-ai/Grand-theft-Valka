@@ -189,7 +189,7 @@ No pixels are saved, traced or embedded. *Tram in Prag.jpg* (2004) still answere
 | Before: eaves and hip ridge | 16.25 m and 20.00 m |
 | Measured roof top (IPR, 2009 model) | 26.16 m |
 
-The street walls stay inside 20 m. Only the rail and the set-back floor rise above it, by 0.4 m and 2.2 m, and the whole block stays 4 m below the measured roof. Fitting five rows *and* the top floor into 20 m would need 2.6 m storeys and would move every upper window and the three stacked balconies. Raising the whole block to the measured 26 m would also call for 232/4 (25.78 m, now 20 m) and for a rebake of the lightmap and reflections, so it is left to the owner.
+The street walls stay inside 20 m. Only the rail and the set-back floor rise above it, by 0.4 m and 2.2 m, and the whole block stays 4 m below the measured roof. Fitting five rows *and* the top floor into 20 m would need 2.6 m storeys and would move every upper window and the three stacked balconies. Raising the whole block to the measured 26 m would also call for 232/4 (25.78 m measured, 22.21 m modelled) and for a rebake of the lightmap and reflections, so it is left to the owner.
 
 ### What is measured, photographed or estimated
 
@@ -209,9 +209,9 @@ The street walls stay inside 20 m. Only the rail and the set-back floor rise abo
 
 ### Generator
 
-`upper_shell.py` holds the table (`SHELL`, this id only) and all new drawing. `buildings.py` calls `upper_shell.fit()` at the end of `Building.__init__` and `upper_shell.build()` at the end of `bake()`, and reads `building.shell` to leave out the period ornament above the first-floor belt. The shell draws no random number: the fifth row reuses the seeded fourth-row bays, and roof colour and shape still draw from the same stream, so all four seeded streams end in the same state. The pilasters and quoins of the shop floor stop at the dado, so the shop floor looks the same: 48 pilaster triangles there are re-cut, none removed. The return keeps the first-floor belt and its corner blocks; the upper belt and its three corner blocks are gone.
+`upper_shell.py` fits both 23/2 and [232/4](WEST-SHELL.md). Only 23/2 has a Štefánikova return. `buildings.py` calls `upper_shell.fit()` at the end of `Building.__init__` and `upper_shell.build()` at the end of `bake()`, and reads `building.shell` to leave out the period ornament above the first-floor belt. The shell draws no random number: the fifth row reuses the seeded fourth-row bays, and roof colour and shape still draw from the same stream, so all four seeded streams end in the same state. The pilasters and quoins of the shop floor stop at the dado, so the shop floor looks the same: 48 pilaster triangles there are re-cut, none removed. The return keeps the first-floor belt and its corner blocks; the upper belt and its three corner blocks are gone.
 
-Relative to `c051327`, the house pack now has 608,095 triangles across 120 batches, up from 605,562. The upper shell removes 3,073 triangles, the dining rooms and shades add 5,618, and moving the three short balconies removes 12. All changes fit the corner footprint, X −26.20…−3.21, Y −0.44…22.66, Z 15.04…34.39 m. The atlas, door locations, collision boxes, ground and paths stay fixed.
+Before the 232/4 roof change, relative to `c051327`, the house pack had 608,095 triangles across 120 batches, up from 605,562. The upper shell removes 3,073 triangles, the dining rooms and shades add 5,618, and moving the three short balconies removes 12. All changes fit the corner footprint, X −26.20…−3.21, Y −0.44…22.66, Z 15.04…34.39 m. The atlas, door locations, collision boxes, ground and paths stay fixed.
 
 ### Checks (task 67)
 
@@ -242,7 +242,7 @@ python3 unity/Tools/Smichov/buildings.py --mesh-only              # rebuild Hous
 
   From the lane beside the block and the near pavements the set-back floor is hidden by the rail; it reads from the tram stop, the far kerb and the Štefánikova crossing, as in the photos. The full table has 17 viewpoints.
 - **Shade.** Both long balconies have a contact shade line under the slab. The taller street wall cuts 5–7° more sky over Plzeňská. The afternoon shadow over Štefánikova reaches 37.0 m instead of 34.8 m at 30° sun (81.4 instead of 75.0 m at 15°, 20.8 instead of 20.1 m at 45°). The lightmap and reflection probes should be rebaked with the houses.
-- **Both corners at street height.** Eleven sight rays land on an outward face: the coping, both terrace rails, both balcony end caps and the handrail end, and the fifth-row render above the stacked balconies (on the front since tasks 83–85) at the Štefánikova corner, from the Plzeňská zebra and the Štefánikova crossing; and at the party wall with 232/4 (its eaves at 16.70 m), the wall and the top floor above that block, the west balcony cap and the coping, from the lane and the tram stop.
+- **Corners.** Nine outward-face checks cover the coping, rails, balcony caps and render from street-level viewpoints. The higher block at the shared edge is now 232/4. Two additional checks look across the lower terrace and roof of 23/2 at the exposed strips, testing both meshes for obstruction.
 
 [Compare the upper floors from the crossings](../../../../docs/unity/Andel-roofline.jpg) and [the side street at dusk](../../../../docs/unity/Andel-dining.jpg). The matched cameras use the baked meshes and project shaders in an offline Vulkan renderer. A native Unity check remains open.
 
