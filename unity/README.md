@@ -147,6 +147,11 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 
 ## Listen to the city
 
+- At Na Knížecí, walk around the parked bus marked **PŘESTÁVKA**. [Listen for the idle](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Knizeci-idle.mp3) near the rear grille and a short rush of air near the end. The other bus is quiet. Both stay parked.
+- Continue along Na Konvářce beyond the Pod Děvínem turn. [Two blackbirds call from the hedges](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Konvarce-gardens.mp3) near the bend and garden gate. Stand between them for half a minute, then turn around. The reply should come from the other side. Heavy rain and the closed GT cabin soften the calls.
+
+The clips use the game's C# synthesizer with scripted listeners. They have short fades and extra gain for listening away from the game. Use **F2** to adjust the surroundings volume in the game. Run `dotnet run -c Release --project unity/Checks/Sound -- --bus-wav bus.wav` or replace the last two arguments with `--garden-bird-wav garden.wav` for the unadjusted stereo mixes.
+
 Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for quieter heel and toe sounds on stone, then step onto the grass. Press **Y** to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
 
 Stop near [the benches on Radlická, at Anděl and at Na Knížecí](../docs/unity/Smichov-benches.jpg). On the north bus island one seated passenger checks the time. Walk past the shelter and listen for [quiet conversations](Tools/Crowd/README.md#conversations). Turn toward the people or back away to hear the sound move and fade. Press **F2** and adjust **Street** to change the volume of street sounds.
