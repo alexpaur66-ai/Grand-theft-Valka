@@ -54,6 +54,31 @@ static class Program
         var names = new StreetNames(table);
         var ground = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
         var pin = new DrivePin(map, ground);
+        var walls = new SightLine(ground.Obstacles);
+        void CheckAlternative(DistrictDirectory.Spot spot, int expected)
+        {
+            Check(pin.Set(spot.X, spot.Z, spot.Name, false), spot.Name);
+            Check(pin.TryRoadAlternative(out float metres) == (expected > 0) &&
+                MathF.Round(metres) == expected, "Unexpected road option for " + spot.Name);
+            Check(pin.X == spot.X && pin.Z == spot.Z && !pin.Snapped, "Preview moved pin");
+            if (expected == 0) return;
+            Check(pin.Set(spot.X, spot.Z, "Near " + spot.Name, true) && pin.Snapped &&
+                !pin.TryRoadAlternative(out _), "Missing nearby road for " + spot.Name);
+            float dx = pin.X - spot.X, dz = pin.Z - spot.Z;
+            Check(MathF.Abs(MathF.Sqrt(dx * dx + dz * dz) - metres) < .001f && metres <= 15 &&
+                walls.Fraction(spot.X, spot.Z, pin.X, pin.Z) == 1, "Blocked or misplaced " + spot.Name);
+            foreach (var start in map.Starts)
+            {
+                pin.Update(start.X, start.Z, false);
+                Check(pin.Routed, "Unsupported approach to " + spot.Name);
+            }
+            Check(pin.Set(spot.X, spot.Z, spot.Name, false) && !pin.Snapped &&
+                pin.X == spot.X && pin.Z == spot.Z, "Could not restore " + spot.Name);
+        }
+        directory.Find("");
+        foreach (var stop in directory.Results.Where(p => p.Kind == "Stop"))
+            CheckAlternative(stop, stop.Name switch { "Anděl" => 3, "Křížová" => 12, _ => 0 });
+
         int changed = 0;
         foreach (string name in names.Names.Skip(1))
         {
@@ -64,6 +89,7 @@ static class Program
             directory.Find(StreetSearch.Fold(name));
             var spot = directory.Results[0];
             Check(spot.Name == name && spot.Kind == (raw.Pedestrian ? "On foot" : "Street"), name);
+            CheckAlternative(spot, name switch { "Bozděchova" => 11, "Kutvirtova" => 8, _ => 0 });
             if (name != "Plzeňská" && name != "Radlická" && name != "Stroupežnického")
             {
                 Check(spot.X == raw.X && spot.Z == raw.Z, "Moved " + name);
