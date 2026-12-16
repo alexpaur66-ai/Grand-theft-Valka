@@ -221,9 +221,9 @@ def markings(road):
 
 
 class PavedFaces:
-    def __init__(self,ground):
-        # Ground groups 0 and 1 are asphalt and cobblestones respectively.
-        self.xyz = np.concatenate([r for code,r in ground if code in (0,1)]).astype(float)
+    def __init__(self,ground,kinds=(0,1)):
+        # PG01 asphalt and cobbles by default. Sidewalk inlays select group 2.
+        self.xyz = np.concatenate([r for code,r in ground if code in kinds]).astype(float)
         self.faces = sh.polygons(self.xyz[:,:,[0,2]])
         self.tree = sh.STRtree(self.faces)
         a,b,c = np.transpose(self.xyz,(1,0,2))
