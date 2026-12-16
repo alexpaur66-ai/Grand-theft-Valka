@@ -1,5 +1,9 @@
 """Offline checks for the DMR 5G terrain evidence (stdlib only)."""
 import csv
+import hashlib
+from pathlib import Path
+import runpy
+import tempfile
 import math
 import os
 import re
@@ -14,6 +18,23 @@ def rows():
         lines = f.read().splitlines()
     assert lines[0].startswith('#')
     return lines[0], list(csv.DictReader(lines[1:]))
+
+
+class InputSheets(unittest.TestCase):
+    def test_known_pair_only_and_stable_order(self):
+        tools = runpy.run_path(os.path.join(HERE, 'derive_profile.py'))
+        check = tools["checked_sheets"]
+        with tempfile.TemporaryDirectory() as folder:
+            a, b, hashes = (Path(folder) / n for n in ("PRAH72.laz", "PRAH73.laz", "sha256.txt"))
+            a.write_bytes(b"a")
+            b.write_bytes(b"b")
+            hashes.write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
+                                      for p in (a, b)), encoding="utf-8")
+            self.assertEqual(check([b, a], hashes), [a, b])
+            for paths in ([a], [a, a], [a, b, b]):
+                self.assertRaises(ValueError, check, paths, hashes)
+            b.write_bytes(b"different release")
+            self.assertRaisesRegex(ValueError, "SHA-256 mismatch", check, [a, b], hashes)
 
 
 class ProfileCsv(unittest.TestCase):

@@ -59,7 +59,7 @@ Route: `unity/Tools/Smichov/data/route-elevated.csv` on main. Method: route lon/
 At s 3196: 92.16 vs 87.73 m (difference 4.44 m), mean +1.203, median +0.588, RMS 3.471, range -5.413 to +7.979, |diff| p50 1.986 / p90 6.627 / p95 7.289, largest 4 m step 0.625 m. One small mismatch: the maximum DMR slope between adjacent 4 m samples is 15.6 % here, the note says about 15.4 % (likely a different smoothing or averaging window). Max repo slope between adjacent samples is 11.1 %, matching the stated 11.1 %. The 183-node RMS (4.03 m) is not in the CSV; it was recomputed from the LAZ with the same pipeline (4.030 m).
 
 ## Reproducing the CSV
-`derive_profile.py` is local only (no network). It needs the two LAZ files from the dataset feeds above, whose SHA-256 must match `sha256.txt`.
+`derive_profile.py` is local only (no network). It needs the two LAZ files from the dataset feeds above, whose SHA-256 must match `sha256.txt`. Keep the original sheet filenames. The script checks both names and hashes before reading point data and writes to a new output path. Compare that file with the committed CSV.
 
 ```
 python3 -I derive_profile.py --route ../Smichov/data/route-elevated.csv \
@@ -110,4 +110,4 @@ Which licence statement governs (CC BY 4.0 versus "no conditions"); whether "ÄŒÃ
 - `route-profile-dmr5g-4m.csv`: derived profile, 800 stations every 4 m, columns `station_m, dmr_rel_height_m, repo_rel_height_m, repo_minus_dmr_m`, preceded by one `#` attribution/modification line. Stations are along the route (0-3196 m), heights relative to the start. The route end at 3198.884 m is reported above, not in the CSV.
 - `derive_profile.py`: local rebuild of the CSV from the LAZ files (needs numpy, scipy, pyproj, laspy with lazrs). Not run by the tests.
 - `sha256.txt`: the four hashes above.
-- `test_terrain_evidence.py`: offline stdlib checks. Run `python3 -I -m unittest` in this folder.
+- `test_terrain_evidence.py`: offline stdlib checks. Run `python3 -I test_terrain_evidence.py` in this folder.
