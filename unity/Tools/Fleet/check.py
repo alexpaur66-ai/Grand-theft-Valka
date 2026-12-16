@@ -7,13 +7,13 @@ from collections import Counter
 import numpy as np
 import shapely as sh
 
-from parking import BOXFILE, RESOURCE, RES, footprint, layer, plan, samples
+from parking import BOXFILE, COURT_NAME, RESOURCE, RES, STREET_FLEET_COUNT, footprint, layer, plan, samples
 
 
 def check_ground(sites):
     rows = json.loads(BOXFILE.read_text(encoding='utf-8'))
-    if len(rows) != 62:
-        raise ValueError('Expected 62 parked cars')
+    if sum(b.street != COURT_NAME for b in sites) != STREET_FLEET_COUNT:
+        raise ValueError('Expected 62 original street cars')
     if rows != [b.box for b in sites]:
         raise ValueError('Rebuild the fleet after changing streets, buildings or obstacles')
     with gzip.open(RES/'Ground.bytes') as f:

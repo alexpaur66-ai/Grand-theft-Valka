@@ -35,6 +35,7 @@ python3 unity/Tools/Smichov/buildings.py
 python3 unity/Tools/Architecture/distance_art.py
 python3 unity/Tools/Smichov/foliage.py
 python3 unity/Tools/Smichov/fixtures.py
+python3 unity/Tools/Smichov/SouthCourt/court.py
 python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Architecture/distance.py --linked
 python3 unity/Tools/Fleet/build.py
@@ -47,6 +48,8 @@ python3 unity/Tools/Smichov/Domovy/domovy.py
 python3 unity/Tools/Smichov/DomovyEdge/edge.py
 python3 unity/Tools/Smichov/Konvarce/layer.py
 python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Smichov/SouthCourt/court.py --pack
+python3 unity/Tools/Smichov/SouthCourt/drive_plan.py
 python3 unity/Tools/Smichov/tactile.py
 python3 unity/Tools/Smichov/lightmap.py
 python3 unity/Tools/Smichov/atlas.py
@@ -78,6 +81,8 @@ python3 unity/Tools/Architecture/distance.py --check --linked
 python3 unity/Tools/Smichov/foliage.py --check-ground
 python3 unity/Tools/Smichov/gardens.py --check-ground
 python3 unity/Tools/Fleet/check.py
+python3 unity/Tools/Smichov/SouthCourt/court.py --check
+python3 -m unittest discover -s unity/Tools/Smichov/SouthCourt
 python3 unity/Tools/Smichov/banks.py --check
 python3 unity/Tools/Smichov/details.py --check
 python3 unity/Tools/Smichov/tactile.py --check

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import sys
+import csv
+import json
 import math
 from collections import Counter
 from dataclasses import dataclass
@@ -13,7 +15,7 @@ import shapely as sh
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Smichov"))
 from buildings import entrance_paths
 from geometry import DATA, RES, elevation, samples
-from street import tiles, triangles
+from street import obstacles, tiles, triangles
 from surfaces import layer, make_layers, polygon
 
 
@@ -46,7 +48,10 @@ SHAPES = [
     Shape(2.298, .926, 1.92, .336, 1.454, .808, "delivery"),
 ]
 BOXFILE = DATA / "fleet-collisions.json"
+SOUTH_COURT_DIR = DATA.parent / "SouthCourt"
 RESOURCE = RES.parent / "Fleet"
+STREET_FLEET_COUNT = 62
+COURT_NAME = "Ženské domovy"
 
 
 def axes(yaw):
@@ -58,6 +63,10 @@ def axes(yaw):
 def footprint(x, z, w, d, yaw):
     points = np.array([[-w, d], [w, d], [w, -d], [-w, -d]])
     return sh.Polygon(points @ axes(yaw) + (x, z))
+
+
+def bay_box(origin, yaw, model):
+    return [*np.round(origin, 3).tolist(), *[round(v, 3) for v in model.envelope], round(yaw, 3)]
 
 
 class Asphalt:
@@ -86,11 +95,12 @@ class Asphalt:
 
 
 class Bay:
-    def __init__(self, origin, yaw, model, station, street, road):
-        self.xz = np.round(origin, 3)
-        self.yaw = round(yaw, 3)
+    def __init__(self, origin, yaw, model, station, street, road, *, section=None):
+        self.box = bay_box(origin, yaw, model)
+        self.xz = np.asarray(self.box[:2])
+        self.yaw = self.box[-1]
         self.model, self.station, self.street = model, station, street
-        self.box = [*self.xz.tolist(), *map(lambda x: round(x, 3), model.envelope), self.yaw]
+        self.section = int(station // 210) if section is None else section
         self.outline = footprint(*self.box)
         self.road = road
         self.frame = axes(self.yaw)
@@ -163,6 +173,87 @@ def exclusion(roads, road):
     for part in layer("landuse"):
         if part["kind"] == "platform":
             yield polygon(part).buffer(2.2)
+
+
+def south_plan():
+    selection = SOUTH_COURT_DIR / "fleet.json"
+    if not selection.exists():
+        return None, []
+    chosen = json.loads(selection.read_text(encoding="utf-8"))
+    layout = json.loads((SOUTH_COURT_DIR / "court.json").read_text(encoding="utf-8"))
+    models = {model.style: model for model in SHAPES}
+    if chosen.keys() - {b["id"] for b in layout["bays"]} or set(chosen.values()) - models.keys():
+        raise ValueError("Unknown bay ID or Fleet model in SouthCourt/fleet.json")
+    return layout, [(b, models[chosen[b["id"]]]) for b in layout["bays"] if b["id"] in chosen]
+
+
+def south_boxes():
+    """Canonical PG01 rows for the configured south court cars."""
+    _, parked = south_plan()
+    return [bay_box((b["x"], b["z"]), b["yaw"], model) for b, model in parked]
+
+
+def court_bays(layout, chosen, street_bays, layers, ground, route):
+    """Validate the selected Fleet models on the SouthCourt planner's poses."""
+    court = polygon(layout["apron"])
+    aisle = sh.union_all([polygon(ring) for ring in layout["keep_clear"]])
+    asphalt = layers["asphalt"]
+    # OSM and street edges share the 5 mm snap grid. At the gate the apron
+    # can differ by a few square centimetres after union with the old road.
+    if aisle.difference(asphalt).area > .05:
+        raise ValueError("Bake the SouthCourt apron into asphalt before placing its Fleet")
+
+    fleet = set(map(tuple, np.array(layer("fleet-collisions"), dtype="<f4")))
+    solids = [footprint(*row) for row in obstacles() if tuple(row) not in fleet]
+    solid_tree = sh.STRtree(solids)
+    if len(solid_tree.query(aisle, predicate="intersects")):
+        raise ValueError("South court manoeuvring aisle overlaps an existing obstacle")
+
+    # Keep the existing tree bases out of the new asphalt. The source ground
+    # plan determines the surrounding planted islands, including ground cover.
+    islands = sh.union_all([polygon(ring) for ring in layout["unpaved"]["trees"]])
+    for row in layer("foliage-collisions"):
+        root = footprint(*row).buffer(.45)
+        if root.intersects(islands) and root.intersects(asphalt):
+            raise ValueError(f"Protect the south court tree at {row[0]}, {row[1]} from asphalt")
+
+    with (RES.parent / "Crowd/Promenades.csv").open(encoding="utf-8", newline="") as fp:
+        walks = [sh.LineString([(float(row["x0"]), float(row["z0"])),
+                                (float(row["x1"]), float(row["z1"]))]).buffer(.65)
+                 for row in csv.DictReader(fp)]
+    reserved = sh.STRtree([aisle, *walks])
+    section = max(b.section for b in street_bays) + 1
+    parked = []
+    for site, model in chosen:
+        label = f'South court {site["id"]}'
+        coords = np.array([site["x"], site["z"], site["yaw"]], dtype=float)
+        if not np.all(np.isfinite(coords)):
+            raise ValueError(f"{label} has invalid coordinates")
+        x, z, yaw = coords
+        station = route.project(sh.Point(x, z))
+        bay = Bay((x, z), yaw, model, station, COURT_NAME, ground, section=section)
+        area = bay.outline
+        rim = area.buffer(.04, quad_segs=1)
+        if not sh.Polygon(site["corners"]).covers(rim) or not court.covers(rim) or not asphalt.covers(rim):
+            raise ValueError(f"{label} leaves the bay, apron or baked asphalt")
+        if len(reserved.query(area, predicate="intersects")):
+            raise ValueError(f"{label} blocks the aisle or an existing walk")
+        if len(solid_tree.query(area, predicate="dwithin", distance=.45)):
+            raise ValueError(f"{label} is too close to an existing obstacle")
+        # Side-by-side compact cars can share the 2.5 m court bays while
+        # leaving room for the player's 0.56 m wide walking collider.
+        if any(area.distance(other.outline) < .94 for other in street_bays) or any(
+                area.distance(other.outline) < .70 for other in parked):
+            raise ValueError(f"{label} is too close to another car")
+        if site["wheel_stop"]:
+            tyres = footprint(x, z, model.track + max(map(abs, model.tread)) + .02,
+                              model.axle + model.wheel + .02, yaw)
+            if tyres.intersects(footprint(*site["wheel_stop"])):
+                raise ValueError(f"{label} puts a tyre on a low wheel stop")
+        if not bay.suspend():
+            raise ValueError(f"{label} fails the grade or tyre travel limits")
+        parked.append(bay)
+    return parked
 
 
 def plan():
@@ -288,7 +379,14 @@ def plan():
                     if fit(line, station + shift, 1, SHAPES[(i+2) % 5], f["name"], True):
                         break
                 break
-    return sorted(parked, key=lambda p: p.station), bad
+    parked.sort(key=lambda p: p.station)
+    layout, chosen = south_plan()
+    if chosen:
+        original = layer("fleet-collisions")[:STREET_FLEET_COUNT]
+        if len(parked) != STREET_FLEET_COUNT or [b.box for b in parked] != original:
+            raise ValueError("South court layout changed the original 62 fleet poses or order")
+        parked.extend(court_bays(layout, chosen, parked, layers, ground, route))
+    return parked, bad
 
 
 if __name__ == "__main__":
