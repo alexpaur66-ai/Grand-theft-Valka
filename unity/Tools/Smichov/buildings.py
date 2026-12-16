@@ -28,7 +28,20 @@ MALL = '35184754932174'
 # Individual art direction around the tram stop, independent of the survey.
 ARCADE = '35184380200009'
 CORNER = '35184402746001'
-PATISSERIE = '35184401000472'
+# Plzeňská 232/4 and 23/2 (OSM ways 28911639 and 28911640) face the tram
+# stop. OSM maps only food service in them, so their ground floors carry
+# original eatery displays. Per primary-face bay index: (glazing tile, sign).
+# Tile 8 is the dark-framed dining room. Sign 10 reads BISTRO (fast food),
+# 8 RESTAURACE, None is a plain fascia. Plzenska/README.md has the evidence,
+# dates and the estimated tenant extents.
+EATERY_CASES = '35184401000472'
+EATERIES = {
+    '35184401000471': {0: (8, None), 1: (8, None), 3: (8, 10), 4: (8, None),
+                       5: (8, None), 6: (8, None)},
+    EATERY_CASES: {0: (8, 8), 1: (8, None), 3: (8, None), 4: (8, 10),
+                   5: (8, None), 6: (8, None)},
+}
+EATERY_TRIM = '3a3e40'
 DOMOVY = '35184402714333'
 # Retain the old procedural silhouettes and finishes when removing villa
 # windows (their RNG calls affected these roofs). No new surveyed roof data.
@@ -1636,8 +1649,16 @@ class Showcase:
 
 
 def shopfront(face, left, right, y, top, style, entrance, shade, rng, *,
-              marquee=False, blade=False, secondary=False, display_case=None):
-    """Three-dimensional timber reveals, a glazed shop bay and raised lettering."""
+              marquee=False, blade=False, secondary=False, display_case=None,
+              eatery=False, lettering=None):
+    """Three-dimensional timber reveals, a glazed shop bay and raised lettering.
+
+    With eatery, a flat graphite aluminium front with a plain or lettered
+    fascia replaces the timber, brass, rail, blade and canopy. It draws no
+    extra random numbers, so doors and paths stay where they were."""
+    if eatery:
+        return modern_front(face, left, right, y, top, style, entrance, rng,
+                            secondary=secondary, display_case=display_case, lettering=lettering)
     color = SHOPS[style][1]
     width = right-left
     door_width = min(width*.53, 1.17) if entrance else 0
@@ -1680,6 +1701,199 @@ def shopfront(face, left, right, y, top, style, entrance, shade, rng, *,
     face.ledge(left, right, head-.07, head+.025, .18, tint(color, 1.13))
     if shade and (head-y > 2.58 or compact and cornice-y > 2.35):
         canopy(face, left+(.143 if blade else .03), right-.03, cornice+.01 if compact else head, color, compact)
+
+
+def modern_front(face, left, right, y, top, style, entrance, rng, *,
+                 secondary=False, display_case=None, lettering=None):
+    """Flat aluminium glazing and a deep fascia, as photographed on Plzeňská 23/2.
+
+    The proportions and door width follow shopfront(), so the seeded door,
+    threshold and path stay at the same place. The colours are graphite, not a
+    tenant's livery. Lettering is a generic category word or nothing."""
+    color = EATERY_TRIM
+    width = right-left
+    door_width = min(width*.53, 1.17) if entrance else 0
+    compact = top-y < 2.75
+    cornice = top-(.094 if compact else .16)
+    head = cornice-(.42 if compact else .64)
+    if display_case is None:
+        face.panel(left, right, y-.16, cornice, .055, tint(color, .9))
+    if entrance:
+        face.panel(left+.04, left+door_width, y, head, .076, WHITE, ('door', rng.randrange(8, 16)))
+        face.ledge(left-.04, left+door_width+.05, y-.29, y+.025, .24, 'a3937d')
+        face.ledge(left+door_width-.005, left+door_width+.045, y, head, .112, color)
+    if display_case is not None:
+        Eatery(face, display_case).build(left, right, y, head, cornice, door_width, color)
+    else:
+        glazed = width-door_width
+        face.panel(left+door_width+.03, right-.03, y+.06, head, .073, WHITE,
+                   ('shop', style+(16 if secondary else 0)))
+        count = max(1, round(glazed/1.4))
+        for k in range(1, count):
+            x = left+door_width+glazed*k/count
+            face.ledge(x-.022, x+.022, y+.06, head, .108, color, inset=.07)
+        face.ledge(left+door_width+.014, right-.03, y-.20, y+.06, .14, tint(color, .8))
+    # Slim outer jambs, a transom bar and a deep plain or lettered fascia.
+    face.ledge(left-.02, left+.05, y-.15, cornice, .13, color)
+    face.ledge(right-.05, right+.02, y-.15, cornice, .13, color)
+    face.ledge(left+.02, right-.02, head-.035, head+.04, .12, tint(color, 1.18))
+    face.ledge(left-.04, right+.04, head+.04, cornice, .135, tint(color, .86))
+    if lettering is not None:
+        face.panel(left+.06, right-.06, head+.075, cornice-.035, .137, WHITE, ('sign', lettering))
+    face.ledge(left-.055, right+.055, cornice, cornice+.06, .17, tint(color, .7))
+
+
+class Eatery(Showcase):
+    """Illustrative food-service rooms behind the Plzeňská glazing.
+
+    No tenant, logo, livery, menu text or price is drawn. Menu boards are
+    blank lit panels with abstract colour fields. Local x starts at the middle
+    of the window, y at the pavement and depth points out of the wall."""
+
+    DEPTH = 2.4
+
+    def build(self, left, right, ground, head, cornice, door, color):
+        face = self.face
+        a = max(.46, left+door+.13)
+        b = right-.13
+        sill, top = ground+.3, head-.05
+        face.openings.append((a, b, sill, top))
+        self.x, self.y = (a+b)*.5, ground
+        self.w = w = (b-a)*.5
+        self.h = h = top-ground
+        paint = tint(color, .9)
+        face.panel(left, a, ground-.16, cornice, .055, paint)
+        face.panel(b, right, ground-.16, cornice, .055, paint)
+        face.panel(a, b, top, cornice, .055, paint)
+        face.panel(a, b, ground-.16, sill, .055, paint)
+        for x in (a, b):
+            face.ledge(x-.03, x+.03, sill, top, .11, color)
+        face.ledge(a-.03, b+.03, sill-.035, sill+.02, .12, tint(color, 1.12))
+        self.panel(-w, w, sill-ground, h, .069, '405763', batch=face.batches['ShopGlass'])
+        self.lamps = [(x, h-.55, -.9) for x in ((-w*.5, w*.5) if w > 1 else (0,))]
+        self.room()
+        (self.window_bar, self.counter, self.tables)[self.index-3]()
+        for x, y, d in self.lamps:
+            self.pendant(x, y, d)
+
+    # Orientation in world space: along the wall, out of it and up.
+    def axes(self):
+        face = self.face
+        return np.array((face.tx, 0, face.tz)), np.array((face.tz, 0, -face.tx)), np.array((0, 1, 0))
+
+    def quad(self, corners, colors, want):
+        points = [self.at(*c) for c in corners]
+        p = np.asarray(points)
+        if np.cross(p[1]-p[0], p[2]-p[0]) @ want < 0:
+            points, colors = points[::-1], colors[::-1]
+        self.lit.face(points, WHITE, corners=colors)
+
+    def glow(self, color, x, y, d, floor=.34):
+        energy = floor
+        for lx, ly, ld in self.lamps:
+            energy += .86*math.exp(-((x-lx)**2+(y-ly)**2*.6+(d-ld)**2)/1.2)
+        return tint(color, energy)
+
+    def surface(self, corner, du, dv, steps, color, want):
+        """A lit grid: corner + i*du + j*dv in local (x, y, d)."""
+        corner, du, dv = (np.asarray(v, float) for v in (corner, du, dv))
+        nu, nv = steps
+        for i in range(nu):
+            for j in range(nv):
+                c = [corner+du*(i+p)/nu+dv*(j+q)/nv for p, q in ((0, 0), (0, 1), (1, 1), (1, 0))]
+                self.quad([tuple(v) for v in c], [self.glow(color, *v) for v in c], want)
+
+    def room(self):
+        w, h, D = self.w, self.h, self.DEPTH
+        t, out, up = self.axes()
+        self.surface((-w, 0, -D), (2*w, 0, 0), (0, 0, D+.05), (8, 4), '7d5a40', up)
+        self.surface((-w, h+.04, -D), (2*w, 0, 0), (0, 0, D+.05), (8, 4), 'd6b07c', -up)
+        self.surface((-w, 0, -D), (2*w, 0, 0), (0, h+.04, 0), (8, 5), 'c98d55', out)
+        for side, want in ((-w, t), (w, -t)):
+            self.surface((side, 0, -D), (0, 0, D+.05), (0, h+.04, 0), (4, 5), 'b97f4c', want)
+        # Timber wainscot along the back wall.
+        self.block(-w, w, 0, 1.05, -D, -D+.025, '7a5236')
+
+    def block(self, x0, x1, y0, y1, d0, d1, color):
+        """A lit box. Front, top and both ends face the street; the back is hidden."""
+        t, out, up = self.axes()
+        for corners, want, k in (
+                (((x0, y0, d1), (x0, y1, d1), (x1, y1, d1), (x1, y0, d1)), out, 1),
+                (((x0, y1, d0), (x0, y1, d1), (x1, y1, d1), (x1, y1, d0)), up, 1.12),
+                (((x0, y0, d0), (x0, y1, d0), (x0, y1, d1), (x0, y0, d1)), -t, .8),
+                (((x1, y0, d0), (x1, y1, d0), (x1, y1, d1), (x1, y0, d1)), t, .8)):
+            self.quad(corners, [self.glow(tint(color, k), *c, floor=.62) for c in corners], want)
+
+    def pendant(self, x, y, d):
+        h = self.h
+        self.block(x-.005, x+.005, y+.2, h+.04, d-.005, d+.005, '2d2a27')
+        self.turned(x, y, d, ((0, .05, 'fff3d6'), (.05, .12, 'fff6e2'), (.17, .13, '5d5f5c'),
+                              (.2, .03, '3c3d3b')), 12)
+
+    def artwork(self, x0, x1, y0, y1, d):
+        # Neutral abstract colour fields where no evidence shows the walls.
+        self.block(x0-.03, x1+.03, y0-.03, y1+.03, d-.03, d, '2f2c2a')
+        fields = ('b9784f', '7f9277', 'd9b56a', '5f6f7d')
+        step = (x1-x0)/len(fields)
+        for k, color in enumerate(fields):
+            self.block(x0+k*step+.012, x0+(k+1)*step-.012, y0+.02+.05*(k % 2), y1-.02-.04*(k % 3),
+                       d, d+.008, color)
+
+    def stool(self, x, d):
+        self.block(x-.018, x+.018, .3, .74, d-.018, d+.018, '303234')
+        self.turned(x, .74, d, ((0, .17, '6e5b49'), (.04, .17, '8a6f55'), (.05, .15, '6e5b49')), 12)
+
+    def chair(self, x, d, facing):
+        self.block(x-.19, x+.19, .42, .46, d-.19, d+.19, '7a5c44')
+        self.block(x-.17, x+.17, .3, .42, d-.02, d+.02, '403a35')
+        back = d-.19 if facing > 0 else d+.15
+        self.block(x-.19, x+.19, .46, .86, back, back+.04, '6b4f3b')
+
+    def window_bar(self):
+        # A ledge for eating standing or on stools, along the glass.
+        w = self.w
+        self.block(-w, w, 1.0, 1.04, -.5, -.08, 'b89a72')
+        self.block(-w+.04, w-.04, .3, 1.0, -.46, -.44, '45403c')
+        for x in ((-w*.5, w*.5) if w > .5 else (0,)):
+            self.stool(x, -.72)
+        self.artwork(-w*.6, w*.6, 1.55, 2.25, -self.DEPTH+.035)
+
+    def counter(self):
+        # A service counter with tray stacks and blank lit menu boards.
+        w, D = self.w, self.DEPTH
+        self.block(-w, w, 0, .98, -1.55, -1.1, '55585a')
+        self.block(-w, w, .98, 1.02, -1.58, -1.06, 'a7a39b')
+        for k in range(3):
+            x = -w*.6+k*w*.6
+            self.block(x-.17, x+.17, .35+.11*k, .41+.11*k, -1.07, -1.05, 'c2a57b')
+        for k in range(4):
+            self.block(w*.55-.18, w*.55+.18, 1.02+.018*k, 1.034+.018*k, -1.5, -1.2, '7d8a86')
+        count = max(1, round(2*w/.62))
+        width = (2*w-.1)/count
+        for k in range(count):
+            x0 = -w+.05+k*width
+            self.block(x0+.03, x0+width-.03, 1.7, 2.4, -D+.02, -D+.06, 'efe4cc')
+            self.block(x0+.06, x0+width-.06, 2.28, 2.36, -D+.06, -D+.065, '4e5356')
+            for j, color in enumerate(('c98b4f', 'a65a3a', '7f9a5a')):
+                y = 1.78+j*.16
+                self.block(x0+.08, x0+.08+.13, y, y+.11, -D+.06, -D+.066, color)
+                self.block(x0+.25, x0+width-.08, y+.04, y+.06, -D+.06, -D+.064, '8f8a80')
+
+    def tables(self):
+        # Two small tables, each with two chairs, and a plant by the wall.
+        w, D = self.w, self.DEPTH
+        for x in (-w*.5, w*.5):
+            d = -1.15
+            self.block(x-.04, x+.04, .3, .73, d-.04, d+.04, '303234')
+            self.block(x-.33, x+.33, .73, .76, d-.33, d+.33, 'd3c9b6')
+            self.chair(x, d-.55, 1)
+            self.chair(x, d+.5, -1)
+        self.block(-w, w, .9, .94, -D, -D+.06, '6b5040')
+        self.artwork(-w*.35, w*.35, 1.45, 2.15, -D+.035)
+        x = w-.3
+        self.turned(x, 0, -D+.35, ((0, .16, '5b4a3e'), (.3, .19, '6d5848'), (.32, .17, '3e3630')), 12)
+        self.turned(x, .32, -D+.35, ((0, .15, '41613e'), (.3, .27, '557a4a'), (.75, .22, '4f7245'),
+                                     (1.1, .04, '3f5f3a')), 10)
 
 
 def balcony(face, left, right, y, trim, steel):
@@ -1926,7 +2140,8 @@ class Building:
         self.shape = shape
         self.domovy = record['id'] == DOMOVY
         self.arcade = record['id'] == ARCADE
-        self.patisserie = record['id'] == PATISSERIE
+        self.eatery = EATERIES.get(record['id'], {})
+        self.cases = record['id'] == EATERY_CASES
         self.decor = random.Random(int(record['id'])+404)
         self.corner = record['id'] == CORNER
         self.parts = parts
@@ -2155,7 +2370,12 @@ class Building:
         foot = tint(self.walls, .66 if self.period or self.garage else .73)
         face.band(self.bottom, base, 0, foot, bottom=tint(foot, .58))
         dado = min(self.level(1)-.05, top)
-        if grade >= 2 and (self.period or self.arcade) and self.stories > 1:
+        eatery = bool(self.eatery) and face is self.primary
+        if eatery and grade >= 2 and self.stories > 1:
+            # Plzeňská 23/2 and 232/4: dark cladding between the shop glazing.
+            face.band(base, dado, 0, tint(EATERY_TRIM, 1.25), bottom=EATERY_TRIM)
+            face.panel(0, w, dado, top, 0, self.walls, bottom=tint(self.walls, .92))
+        elif grade >= 2 and (self.period or self.arcade) and self.stories > 1:
             # Heavier stone at the pavement, softer plaster above the belt course.
             face.band(base, dado, 0, tint(self.trim, .91), bottom=tint(self.trim, .72))
             face.panel(0, w, dado, top, 0, self.walls, bottom=tint(self.walls, .92))
@@ -2183,7 +2403,7 @@ class Building:
             if (self.period or self.arcade) and w > 5:
                 for x in (.05, w-.43):
                     face.ledge(x, x+.38, self.base-.17, top-.12, .083, tint(self.trim, .94))
-                for i in range(1, min(12, int((self.entry_pitch-.18)/.36))):
+                for i in range(1, 0 if eatery else min(12, int((self.entry_pitch-.18)/.36))):
                     y = self.base+.20+i*.36
                     face.band(y, y+.023, .014, tint(self.trim, .50))
                     if grade == 3:
@@ -2307,11 +2527,17 @@ class Building:
             is_door = bay.entry in ('door', 'garage')
             if store:
                 top = min(self.level(1)-.13, ground+3.89)
-                shopfront(face, middle-pitch/2, middle+pitch/2, ground, top, bay.shop,
-                          bay.entry == 'shop', bay.shop % 3 == 0 or bay.shop == 1 and i % 2 == 1, rng,
+                # The eatery table only replaces art. The seeded bay, door and
+                # its random draws stay exactly as before.
+                eatery = self.eatery.get(i) if face is self.primary else None
+                style, lettering = eatery or (bay.shop, None)
+                shopfront(face, middle-pitch/2, middle+pitch/2, ground, top, style,
+                          bay.entry == 'shop',
+                          not eatery and (bay.shop % 3 == 0 or bay.shop == 1 and i % 2 == 1), rng,
                           secondary=bool(i % 2),
-                          display_case=i if (self.patisserie and face is self.primary and
-                                             (i, bay.shop) in ((3, 6), (4, 5), (5, 5))) else None)
+                          display_case=i if (self.cases and face is self.primary and
+                                             (i, bay.shop) in ((3, 6), (4, 5), (5, 5))) else None,
+                          eatery=bool(eatery), lettering=lettering)
                 self.city.stats['shop bays'] += 1
             if bay.entry == 'door':
                 width = min(pitch-.34, 1.53 if self.period else 1.25)
@@ -2495,7 +2721,7 @@ class Building:
         for face, grade, direction in self.descriptors():
             # On the two display walls, gather the openings in the regular bay
             # pass before drawing the plaster. Never sample the seeded layout twice.
-            displays = (self.arcade or self.patisserie) and face is self.primary
+            displays = (self.arcade or self.cases) and face is self.primary
             finish = self.finish_grade(face, grade, direction)
             if not displays:
                 self.exterior(face, finish)
