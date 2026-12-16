@@ -277,7 +277,7 @@ namespace PragueDrive
             Text(area.x, y + 597, ViewW, 26,
                 "Click to set a pin near the road     /     Shift + click for exact position     /     Right-click to clear", 16, Cream, compact);
             Text(area.x, y + 625, ViewW, 24,
-                "Drag to pan    ·    Scroll to zoom    ·    " + Attribution + "  /  ODbL    ·    ČÚZK, 2026", 15, Steel, compact);
+                "Drag to pan    ·    Scroll to zoom    ·    " + Attribution + "  /  ODbL    ·    " + TerrainCredit, 15, Steel, compact);
         }
 
         void DirectoryPanel(PragueGame game, float x, float y)
