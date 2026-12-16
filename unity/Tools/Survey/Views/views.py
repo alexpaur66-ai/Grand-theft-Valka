@@ -176,11 +176,17 @@ class Scene:
         if not samples:
             return [], 0, set()
         blockers = self.occluders(eye, target_id, self.boxes[target_id])
+        # A concave footprint can hide its own walls behind another wing.
+        blockers.append((target_id, list(zip(outline, outline[1:] + outline[:1]))))
         visible, by = [], set()
         for p in samples:
+            # Stop the sight line 1 cm short of the wall so the sampled edge never counts.
+            dx, dz = eye[0] - p[0], eye[1] - p[1]
+            n = math.hypot(dx, dz) or 1.0
+            q = (p[0] + .01 * dx / n, p[1] + .01 * dz / n)
             hit = None
             for key, edges in blockers:
-                if any(crosses(eye, p, a, b) for a, b in edges):
+                if any(crosses(eye, q, a, b) for a, b in edges):
                     hit = key
                     break
             if hit is None:
@@ -324,7 +330,10 @@ def build():
         chosen[tid] = (t["rank"], view)
         warnings = []
         if view["fraction"] < 1:
-            warnings.append(f"{len(view['blockers'])} mapped building(s) hide {1 - view['fraction']:.0%} of the facing walls")
+            others = len(view["blockers"] - {tid})
+            parts = ([f"{others} other mapped building(s)"] if others else []) + \
+                (["the target's own wings"] if tid in view["blockers"] else [])
+            warnings.append(f"{' and '.join(parts)} hide {1 - view['fraction']:.0%} of the facing walls")
         trees_close = scene.trees_near((view["eye"][0], view["eye"][2]), view["visible"])
         if trees_close:
             warnings.append(f"{trees_close} mapped tree(s) within {TREE_M} m of the central sight line")

@@ -66,6 +66,15 @@ class Geometry(unittest.TestCase):
         self.assertEqual(visible, [])
         self.assertEqual(by, {"wall"})
 
+    def test_concave_target_hides_its_own_wall(self):
+        # A U opening south; the eye looks into the notch from the south-east.
+        u = [(0, 0), (6, 0), (6, 6), (4, 6), (4, 2), (2, 2), (2, 6), (0, 6)]
+        u = [(x, -z) for x, z in u][::-1]   # flip to keep the ring counterclockwise
+        scene = v.Scene([{"id": "u", "kind": "building", "outline": [c for p in u for c in p]}], [])
+        visible, total, by = scene.look((10, -9), "u")
+        self.assertLess(len(visible), total)
+        self.assertEqual(by, {"u"})
+
     def test_extent_crosses_north(self):
         centre, span = v.angular_extent((0, 0), [(-1, 10), (1, 10)])
         self.assertLess(abs(v.signed(centre)), 1e-9)
