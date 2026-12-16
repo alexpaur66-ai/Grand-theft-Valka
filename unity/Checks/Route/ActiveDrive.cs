@@ -16,7 +16,7 @@ sealed partial class RouteCheck
     {
         var end = map.At(map.Length);
         var branch = new List<(float X, float Z)>();
-        Check(new Wayfinding(map, district).TryRoute(-261, -1849, end.X, end.Z, branch, out _),
+        Check(new Wayfinding(map, district).TryRoute(-239.4f, -1865.2f, end.X, end.Z, branch, out _),
               "Missing Kroupova detour");
         path.RemoveAll(p => p.S > KroupovaJunction);
         foreach (var (x, z) in branch)

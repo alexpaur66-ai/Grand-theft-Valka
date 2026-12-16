@@ -49,7 +49,7 @@ static class Check
 
     // Sweep the full oriented GT along each segment, including front and rear
     // overhang. Use separating axes against every static box (parked cars too).
-    static void Clear(List<Vector2> path)
+    static void Clear(List<Vector2> path, float margin = .1f)
     {
         for (int i = 1; i < path.Count; i++)
         {
@@ -62,7 +62,7 @@ static class Check
                 Vector2 x = new(box.C, -box.S), z = new(box.S, box.C);
                 bool Separate(Vector2 axis) =>
                     Abs(Dot(axis, d)) > DriveModel.HalfWidth * Abs(Dot(axis, r)) + reach * Abs(Dot(axis, f))
-                    + box.HalfWidth * Abs(Dot(axis, x)) + box.HalfLength * Abs(Dot(axis, z)) + .1f;
+                    + box.HalfWidth * Abs(Dot(axis, x)) + box.HalfLength * Abs(Dot(axis, z)) + margin;
                 if (!Separate(x) && !Separate(z) && !Separate(f) && !Separate(r))
                     throw new Exception($"Blocked {a} to {b} by {box.X}, {box.Z}");
             }
@@ -180,6 +180,10 @@ static class Check
         Console.WriteLine($"PASS  Six starts and {gold.Count} points along the highlighted drive");
 
         Detour(40, new(-52, -203), 470, "Stroupežnického", "Karla Engliše");
+        // The old straight left only 23 cm beside two parked cars, less than
+        // 10 cm with keyboard steering. Reserve the Route check's half metre
+        // on the planner line itself, before any driver correction.
+        Clear(BothWays(At(2644.123f), new(-261, -1849)), .5f);
         Detour(2600, new(-359, -1784), 3150, "Kroupova", "K Závěrce");
         Detour(2436, new(25, -1791.25f), 0, "Pod Děvínem", "Pod Závěrkou");
         WestOfTheHill();

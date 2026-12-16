@@ -100,7 +100,9 @@ namespace PragueDrive
                 new Road(Plaza, Avenue, At(map, Plaza), new(-86, -12), new(-73, -85), new(-52, -203),
                     new(-146, -222.6f), new(-169, -227), new(-169, -237), new(-169, -243), At(map, Avenue)),
                 // Kroupova and K Závěrce. Stay west of the parked cars near the crest.
-                new Road(Hill, map.Length, At(map, Hill), new(-261, -1849), new(-299, -1825),
+                // Pass south of the parked pair just beyond the Pod Děvínem junction.
+                new Road(Hill, map.Length, At(map, Hill), new(-239.4f, -1865.2f),
+                    new(-261, -1849), new(-299, -1825),
                     new(-340, -1799), new(-356, -1787), new(-359, -1784), new(-353, -1781),
                     new(-280, -1752), new(-211, -1725), new(-188, -1721), new(-149, -1722),
                     new(-133, -1719), new(-120, -1713), new(-109, -1701), new(-103, -1685),
