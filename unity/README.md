@@ -53,6 +53,8 @@ This layout preview uses the C# panel's drawing commands, the game's route calcu
 
 Mint highlights a route when the GT and pin are both on connected roads. The distance switches to a straight line on foot or away from that network. Follow the gold line for the original hill drive. Street lines and turn hints describe the game. They do not verify current traffic rules, entrances or actual transit service.
 
+For a short detour at the top, open the map with **M**, press **Tab** and search for `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.
+
 **Esc** leaves the search field. **Tab** goes back to the six starts. Typing letters or numbers in the search field won't switch modes or send you to a start.
 
 ## Park and explore
