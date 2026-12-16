@@ -104,6 +104,7 @@ namespace PragueDrive
                 ears = footsteps.Update(ref frame, car, walk, right.x, right.z, stepSeconds);
             }
             else footsteps.Stop();
+            frame.SetDistrict(walk.Active || car == null ? at.y : car.BodyHeight, at.x, at.z, right.x, right.z);
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
                           tram.Speed, tram.Bell, tram.Braking);
             if (traffic != null && car != null)

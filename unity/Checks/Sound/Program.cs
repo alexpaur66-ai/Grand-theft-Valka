@@ -83,6 +83,47 @@ static partial class Program
         Console.WriteLine($"{rate,6} Hz   horn {20*Math.Log10(Rms(data)):0.0} dBFS   stereo, mono, pause, resume and mute passed");
     }
 
+    static void District()
+    {
+        // A stationary walker beyond the parked GT, before the first bird.
+        const int hz = 48000;
+        var town = new DriveFrame { Volume = .8f, Walk = new WalkFrame { Active = true } };
+        town.SetDistrict(0, 0, 0, 0, 1);
+        var hill = town;
+        hill.SetDistrict(67, -163, -1919, 0, 1);
+        var reverse = town;
+        reverse.SetDistrict(0, 0, 0, 0, -1);
+
+        // The first difference emphasises upper frequencies. The hill
+        // should have less low rumble even after correcting for level.
+        static (double balance, double brightness) Measure(float[] data)
+        {
+            double left = 0, right = 0, detail = 0;
+            for (int i = 2; i < data.Length; i += 2)
+            {
+                left += data[i] * data[i];
+                right += data[i+1] * data[i+1];
+                detail += Math.Pow(data[i] - data[i-2], 2) + Math.Pow(data[i+1] - data[i-1], 2);
+            }
+            return (right / left, Math.Sqrt(detail / (left + right)));
+        }
+
+        var synth = new DriveSynth(hz);
+        var low = Read(synth, town, hz * 2);
+        var high = Read(new DriveSynth(hz), hill, hz * 2);
+        var street = Measure(low);
+        Check(street.balance < .65 && Measure(Read(new DriveSynth(hz), reverse, hz * 2)).balance > 1.55,
+            "Distant traffic should follow the valley when looking back");
+        Check(Rms(high) > .001 && Rms(high) < .67 * Rms(low) && Rms(low) < .008,
+            "Uphill wind and street levels");
+        Check(Measure(high).brightness > 1.5 * street.brightness, "Missing change of tone uphill");
+        var steady = new DriveSynth(hz);
+        Read(steady, town, hz * 2);
+        Check(Rms(Read(synth, hill, 192), Read(steady, town, 192)) < .0002,
+            "Abrupt change of ambience on travel");
+        Console.WriteLine($"Anděl and Pod Děvínem on foot   {20*Math.Log10(Rms(low)):F1} / {20*Math.Log10(Rms(high)):F1} dBFS");
+    }
+
     static void Voices()
     {
         var frame = Drive;
@@ -236,6 +277,7 @@ static partial class Program
         var b = new DriveSynth(44100);
         var frame = Drive;
         frame.Cobbles = 1;
+        frame.SetDistrict(44, 12, -1865, 0, 1);
         frame.Bump = .8f;
         frame.Slip = .6f;
         frame.Horn = true;
@@ -255,6 +297,7 @@ static partial class Program
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 80; i++) b.Render(small, 2, frame);
         Check(GC.GetAllocatedBytesForCurrentThread() == before, "Audio thread allocations");
+        frame.SetDistrict(float.NaN, float.PositiveInfinity, 0, 1, 0);
         frame.Speed = float.PositiveInfinity;
         frame.Rpm = frame.Slip = float.NaN;
         frame.Impact = float.NegativeInfinity;
@@ -304,6 +347,32 @@ static partial class Program
         writer.Join();
         Check(mailbox.Read().Gear == frames, "Missed final handoff");
         Console.WriteLine("100000 game-to-audio publications and short horn tap passed");
+    }
+
+    // Same listener, seed and GT distance at each height. No nearby tram or traffic.
+    static float[] DistrictDemo()
+    {
+        const int hz = 48000, fps = 60, frames = 10 * fps;
+        var block = new float[2 * hz / fps];
+        var output = new float[2 * frames * block.Length];
+        for (int scene = 0; scene < 2; ++scene)
+        {
+            var synth = new DriveSynth(hz, false);
+            var car = new DriveModel();
+            car.SetEnvironment((x, z) => new DriveSurface(scene * 65));
+            car.Reset(-2, 0);
+            var walk = new WalkAcoustics();
+            var listener = new WalkListener(0, 75, 0, 0, DriveSurfaceKind.Sidewalk);
+            for (int i = 0; i < frames; ++i)
+            {
+                var frame = DriveFrame.FromCar(car, .8f, false, false, i >= frames - 3);
+                walk.Update(ref frame, car, listener, 1, 0, 1f / fps);
+                frame.SetDistrict(car.BodyHeight, scene * -163, scene * -1919, 1, 0);
+                synth.Render(block, 2, frame);
+                Array.Copy(block, 0, output, (scene * frames + i) * block.Length, block.Length);
+            }
+        }
+        return output;
     }
 
     static float[] PlayDrive()
@@ -364,6 +433,7 @@ static partial class Program
     public static void Main(string[] args)
     {
         Handoff();
+        District();
         WalkChecks();
         if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);
         if (args.Length == 2 && args[0] == "--shoes-wav") Save(args[1], WalkDemo().shoes);
@@ -383,5 +453,6 @@ static partial class Program
         if (args.Length == 2 && args[0] == "--rail-wav") Save(args[1], rail.mix);
         if (args.Length == 2 && args[0] == "--rail-only-wav") Save(args[1], rail.isolated);
         if (args.Length == 2 && args[0] == "--traffic-wav") Save(args[1], TrafficDemo());
+        if (args.Length == 2 && args[0] == "--district-wav") Save(args[1], DistrictDemo());
     }
 }

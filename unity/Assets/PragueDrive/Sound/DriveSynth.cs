@@ -7,6 +7,7 @@ namespace PragueDrive
     {
         public float Speed, Rpm, Throttle, Slip, Bump, Impact, Volume, Roll;
         public float Cobbles, Paving, Grass, Gravel;
+        public float Hill, ValleyPan;
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
         // Copy values into the mailbox. The traffic boxes change in place.
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5;
@@ -30,6 +31,16 @@ namespace PragueDrive
             };
         }
 
+        // The line rises from +8 m at Křížová through +30 m on the turn
+        // to Na Konvářce and +57 m at Pod Děvínem. Treat the lower junction
+        // as a broad source of road noise, softening the centre over 300 m.
+        public void SetDistrict(float height, float x, float z, float rightX, float rightZ)
+        {
+            Hill = Unit((height - 15) / 45);
+            float dx = 135 - x, dz = -1084 - z;
+            ValleyPan = (dx * rightX + dz * rightZ) / MathF.Sqrt(300 * 300 + dx * dx + dz * dz);
+        }
+
         // Perspective follows the active listener, including the rear view.
         public void SetTram(float dx, float dz, float rightX, float rightZ,
                             float speed, float bell, bool braking)
@@ -44,6 +55,8 @@ namespace PragueDrive
 
         public void Sanitize()
         {
+            Hill = Unit(Hill);
+            ValleyPan = Math.Min(1, Math.Max(-1, Finite(ValleyPan)));
             Walk.Motor = Unit(Walk.Motor);
             Walk.Pan = Math.Min(1, Math.Max(-1, Finite(Walk.Pan)));
             Walk.Force = Unit(Walk.Force);
@@ -119,6 +132,8 @@ namespace PragueDrive
         double crank, distance, gearPhase, lowHornPhase, highHornPhase;
         float speed, rpm = 900, throttle, slip, braking, clutch = 1, clutchTarget = 1, cabin;
         float cobbles, paving, grass, gravel, horn, gate, lean;
+        readonly float ambienceGain;
+        float hill, valleyPan, rumble, wash, leaves;
         float flutter, idle, gust, cityPan, birdPan, lastBump, lastImpact;
         bool loaded, wasHorn, first = true, otherCurb, clearStreet;
         int gear, lastTap;
@@ -137,6 +152,7 @@ namespace PragueDrive
             this.ignition = ignition;
             this.sampleRate = sampleRate = Math.Min(192000, Math.Max(16000, sampleRate));
             dt = 1f / sampleRate;
+            ambienceGain = MathF.Sqrt(sampleRate / 48000f);
             oneShotRate = dt * DriveWaves.SampleRate;
             fast = Ease(.019f);
             mid = Ease(.037f);
@@ -239,6 +255,8 @@ namespace PragueDrive
                 gear = frame.Gear;
                 rpm = frame.Rpm;
                 speed = frame.Speed;
+                hill = frame.Hill;
+                valleyPan = frame.ValleyPan;
                 cabin = frame.Cockpit ? 1 : 0;
                 if (frame.Walk.Active)
                 {
@@ -307,6 +325,8 @@ namespace PragueDrive
             lean += mid * (f.Roll - lean);
             braking += mid * ((f.Braking ? 1 : 0) - braking);
             cabin += mid * ((f.Cockpit ? 1 : 0) - cabin);
+            hill += slow * (f.Hill - hill);
+            valleyPan += slow * (f.ValleyPan - valleyPan);
             cobbles += slow * (f.Cobbles - cobbles);
             paving += slow * (f.Paving - paving);
             grass += slow * (f.Grass - grass);
@@ -348,17 +368,21 @@ namespace PragueDrive
             if (--untilBird <= 0)
             {
                 birdPan = .72f * accents.Next();
-                bird.Play(bank.Bird, .015f, .98f + .11f * accents.Next());
+                bird.Play(bank.Bird, .008f + .005f * hill, .98f + .11f * accents.Next());
                 untilBird = (int)(sampleRate * (17 + 6 * accents.Next()));
             }
             float song = bird.PlayNext(oneShotRate) * (1 - .79f * cabin);
             float surface = volume * (1 - .24f * cabin);
-            float lRoad = left.Roll(this, bank.StoneL, bank.TileL, surface, 1 - cityPan);
-            float rRoad = right.Roll(this, bank.StoneR, bank.TileR, surface, 1 + cityPan);
+            float lRoad = left.Roll(this, bank.StoneL, bank.TileL, surface, 1 - cityPan, out float lStreet);
+            float rRoad = right.Roll(this, bank.StoneR, bank.TileR, surface, 1 + cityPan, out float rStreet);
             // A positive body roll in a right turn loads the left tires.
             float transfer = .31f * lean * volume;
             l = common + lRoad * (1 + transfer) + song * (1 - birdPan) + lever * .67f;
             r = common + rRoad * (1 - transfer) + song * (1 + birdPan) + lever;
+            // Give distant sound a shared centre, independent of tyre load.
+            float outside = ambienceGain * (1 - .46f * cabin);
+            l += outside * (lStreet + .24f * rStreet);
+            r += outside * (rStreet + .24f * lStreet);
             l -= motor * motorPan;
             r += motor * motorPan;
             if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r);
@@ -375,7 +399,7 @@ namespace PragueDrive
             float a = Tap(bounceL), b = Tap(bounceR), far = Tap(bounceFar);
             reflections[write] = roomLp.Low(roomHp.High((l + r) * .5f) + .27f * far);
             if (++write == reflections.Length) write = 0;
-            float room = .226f * (1 - .62f * cabin);
+            float room = .226f * (1 - .62f * cabin) * (1 - .44f * hill);
             l += room * (a + .31f * far);
             r += room * (b + .29f * far);
             l += cabin * (left.Window.Low(l) - l);
@@ -415,7 +439,14 @@ namespace PragueDrive
             flutter = (float)(.009 * Math.Sin(t * 17) + .013 * Math.Sin(t * 6.7) + .005 * Math.Sin(t * 31));
             idle = (float)(1 + .41 * Math.Sin(t * 7.4) + .29 * Math.Sin(t * 19.2));
             gust = (float)(.91 + .12 * Math.Sin(t * 1.63) + .17 * Math.Sin(t * .78));
-            cityPan = (float)(.31 * Math.Sin(t * .53) + .16 * Math.Sin(t * .92));
+            // Slow swells of distant traffic give way to gusts in the trees.
+            float swell = (float)(.5 + .28 * Math.Sin(t * .96) + .22 * Math.Sin(t * 1.43));
+            float road = 1 - .78f * hill;
+            float approach = (float)Math.Cos(t * .96);
+            cityPan = .39f * valleyPan - .21f * approach;
+            rumble = road * (.072f + .089f * swell);
+            wash = road * (.009f + .023f * swell * swell);
+            leaves = hill * (.003f + .010f * gust * gust * gust);
             exhaustLp.Tune(680 + 1130 * load + 560 * rev, dt);
             intakeLp.Tune(1430 + 1810 * load + 1120 * rev, dt);
             breath.Tune(365 + 670 * rev + 230 * load, dt, .8f);
@@ -424,8 +455,9 @@ namespace PragueDrive
             squeal.Tune(790 + 285 * strain + 51 * (float)Math.Sin(t * 31), dt, 5.2f);
             rubber.Tune(1240 - 409 * strain + 70 * (float)Math.Sin(t * 48), dt, 23);
             brakes.Tune(1725 + 96 * (float)Math.Sin(t * 18), dt, 16);
-            left.Tune(ratio, dt);
-            right.Tune(ratio, dt);
+            float roadHz = 142 + 22 * approach, breezeHz = 720 + 650 * hill * gust;
+            left.Tune(ratio, dt, roadHz, breezeHz);
+            right.Tune(ratio, dt, roadHz, breezeHz);
         }
 
         float Engine(float rev, float load, float mesh, float volume)
@@ -486,29 +518,32 @@ namespace PragueDrive
         struct Side
         {
             public Filter Window, MasterHp;
-            Filter contact, tread, gravelRattle, town, breeze, dc;
+            Filter contact, tread, gravelRattle, town, breeze, distanceLp, dc;
             float stone;
 
             public void Init(float dt)
             {
                 Window.Tune(1780, dt);
                 MasterHp.Tune(22, dt);
-                town.Tune(259, dt, .73f);
-                breeze.Tune(1820, dt, 1.44f);
+                distanceLp.Tune(2620, dt);
                 gravelRattle.Tune(2510, dt, 1.27f);
                 dc.Tune(34, dt);
             }
 
-            public void Tune(float ratio, float dt)
+            public void Tune(float ratio, float dt, float roadHz, float breezeHz)
             {
+                town.Tune(roadHz, dt, 1.94f);
+                breeze.Tune(breezeHz, dt, .86f);
                 contact.Tune(91 + 89 * ratio, dt, .9f);
                 tread.Tune(796 + 487 * ratio, dt, .83f);
             }
 
-            public float Roll(DriveSynth s, float[] sets, float[] tiles, float volume, float pan)
+            public float Roll(DriveSynth s, float[] sets, float[] tiles, float volume, float pan, out float street)
             {
                 float a = s.noise.Next(), b = s.noise.Next();
-                float city = .045f * town.Band(a) * pan + .011f * breeze.Band(b) * s.gust;
+                float body = s.rumble * town.Band(a);
+                float air = breeze.Band(b);
+                street = distanceLp.Low((body + s.wash * air) * pan + s.leaves * air);
                 float tire = contact.Band(s.noise.Next()) * (.175f + .081f * s.cobbles - .063f * s.grass);
                 float hiss = tread.Band(s.noise.Next()) * (.039f + .041f * s.grass + .086f * s.gravel);
                 float joints = .151f * Loop(sets, s.distance) * s.cobbles
@@ -516,7 +551,7 @@ namespace PragueDrive
                 if (s.noise.Next() > 1 - s.speed * s.dt * 31) stone = b;
                 stone *= 1 - s.mid * 29;
                 float grit = gravelRattle.Band(stone * a) * .47f * s.gravel;
-                return city * (1 - .46f * s.cabin) + dc.High(tire + hiss + grit + joints) * volume;
+                return dc.High(tire + hiss + grit + joints) * volume;
             }
         }
 
