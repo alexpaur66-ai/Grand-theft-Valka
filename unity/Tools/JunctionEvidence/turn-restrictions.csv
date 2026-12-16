@@ -1,0 +1,5 @@
+site,relation_id,osm_version,osm_timestamp,restriction,except,from_way,from_name,via,to_way,to_name,via_x_m,via_z_m,dist_to_site_m,route_uses_from_to,route_movement,note
+andel-turn,7997940,4,2026-09-09T10:09:22Z,only_straight_on,bicycle;psv,559451495,Radlická,missing,559451494,Radlická,-202.06,-27.37,8.0,no,from/to ways are not both route ways,no via member; position is the node shared by the from and to ways
+krizova,8335389,1,2018-05-28T19:48:41Z,only_straight_on,,294629531,Radlická,node/21600009,4076985,Křížová,109.22,-1008.18,0.0,yes,route movement is the one this relation requires,
+krizova,8335390,1,2018-05-28T19:48:41Z,only_straight_on,,591660528,,node/21600009,591660531,,109.22,-1008.18,0.0,no,from/to ways are not both route ways,
+krizova,8335391,1,2018-05-28T19:48:41Z,only_straight_on,,462543262,,node/21600009,493044115,,109.22,-1008.18,0.0,no,from/to ways are not both route ways,
