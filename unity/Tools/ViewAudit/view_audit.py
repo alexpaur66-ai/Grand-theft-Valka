@@ -86,8 +86,11 @@ def _read_regular(path, limit):
         fd = os.open(path, flags)
     except OSError:
         raise Bad("cannot be opened")
-    with os.fdopen(fd, "rb") as f:
-        data = f.read(limit + 1)
+    try:
+        with os.fdopen(fd, "rb") as f:
+            data = f.read(limit + 1)
+    except OSError:
+        raise Bad("cannot be read")
     if len(data) > limit:
         raise Bad(f"is larger than the {limit} byte limit")
     return data
@@ -261,7 +264,7 @@ def audit(directory):
         except Bad as bad:
             report.error("report", "file", str(bad))
             result = None
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
             report.error("report", "json", "not a JSON object")
             result = None
         if result is not None:
@@ -280,11 +283,11 @@ def audit(directory):
     known = set()
     for name in names:
         m = PNG.match(name)
-        if m and m.group(2) not in VIEWS:
+        if m and m.group(2) in VIEWS:
+            known.add(name)
+        elif name.lower().startswith("prague-smoke-") and name.lower().endswith(".png"):
             # Never echo the unexpected suffix: it is untrusted and may be private.
             report.warning("views", "name", "a capture with an unexpected view name; not audited")
-        elif m:
-            known.add(name)
 
     prints = {}
     for view in VIEWS:
@@ -340,8 +343,15 @@ def format_text(report):
     return "\n".join(lines)
 
 
+class AuditParser(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse's default error can include parts of an unquoted private path.
+        self.print_usage(sys.stderr)
+        self.exit(2, "Invalid arguments. Quote the run directory if it contains spaces.\n")
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = AuditParser(prog="view_audit.py", description=__doc__.split("\n")[0])
     parser.add_argument("run_directory", help="one 'Prague Drive smoke <id>' folder")
     parser.add_argument("--json", action="store_true", help="print findings as JSON")
     parser.add_argument("--strict", action="store_true", help="fail on warnings too")

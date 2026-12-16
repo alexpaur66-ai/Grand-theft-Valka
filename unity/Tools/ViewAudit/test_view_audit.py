@@ -8,6 +8,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -194,6 +195,27 @@ class Audit(unittest.TestCase):
         self.run.report(status="fail")
         self.assertIn(("report", "status"), self.run.checks())
 
+    def test_deep_report_returns_json_without_traceback(self):
+        self.run.complete()
+        nested = b'{"a":' + b"[" * 20000 + b"]" * 20000 + b"}"
+        self.run.put(f"prague-smoke-{RUN}-result.json", nested)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(va.main([self.run.root, "--json"]), 1)
+        self.assertEqual(err.getvalue(), "")
+        self.assertGreater(json.loads(out.getvalue())["errors"], 0)
+
+    def test_read_error_is_sanitized(self):
+        self.run.complete()
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(va.os, "open"), mock.patch.object(va.os, "fdopen") as stream:
+            stream.return_value.__enter__.return_value.read.side_effect = OSError(self.run.root)
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                self.assertEqual(va.main([self.run.root, "--json"]), 1)
+        self.assertEqual(err.getvalue(), "")
+        self.assertNotIn(self.run.root, out.getvalue())
+        self.assertEqual(json.loads(out.getvalue())["errors"], 6)
+
     def test_size_differs_from_report(self):
         self.run.complete()
         self.run.report(width=1920, height=1080)
@@ -268,6 +290,15 @@ class Audit(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(va.main([self.run.root]), 1)
 
+    def test_bad_arguments_do_not_echo_an_unquoted_path(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit) as failure:
+                va.main([r"C:\Users\Private", r"Name\Prague", "Drive", "smoke", RUN])
+        self.assertEqual(failure.exception.code, 2)
+        for value in ("Private", "Name", RUN):
+            self.assertNotIn(value, out.getvalue() + err.getvalue())
+
     def test_strict_fails_on_warning(self):
         self.run.complete()
         self.run.view("extra", seed=9)
@@ -277,11 +308,15 @@ class Audit(unittest.TestCase):
 
     def test_unexpected_name_is_not_echoed(self):
         self.run.complete()
-        self.run.view("private-client-name", seed=9)
+        extras = ("private-client-name", "opening (1)", "extra2")
+        for name in extras:
+            self.run.view(name, seed=9)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            va.main([self.run.root, "--json"])
-        self.assertNotIn("private-client-name", out.getvalue())
+            self.assertEqual(va.main([self.run.root, "--json", "--strict"]), 1)
+        self.assertEqual(json.loads(out.getvalue())["warnings"], len(extras))
+        for name in extras:
+            self.assertNotIn(name, out.getvalue())
         self.assertIn(("views", "name"), self.run.checks("warning"))
 
     def test_deterministic(self):
