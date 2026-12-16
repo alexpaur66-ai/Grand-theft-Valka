@@ -18,9 +18,9 @@ from pathlib import Path
 
 import numpy as np
 from pyproj import Transformer, network
-from shapely import STRtree, get_coordinates, segmentize, union_all
+from shapely import STRtree, get_coordinates, get_parts, segmentize, union_all
 from shapely.affinity import translate
-from shapely.geometry import Point, Polygon
+from shapely.geometry import MultiPolygon, Point, Polygon
 
 HERE = Path(__file__).resolve().parent
 MODEL_ZIP, MODEL_STEM = 'BD3_Prah_7-3_shp.zip', 'BD3_Prah73'
@@ -32,7 +32,7 @@ REACH = 150.0        # model features and lidar points are read this far around 
 STEP = 2.5           # ground sample spacing on the outline, as in Smichov/buildings.py
 OWN, WIDE = 0.5, 0.2  # a roof piece counts if it is half of its face or a fifth of the outline
 COVER = 0.90         # share of the outline that must lie under counted roof pieces
-SHIFT, DRIFT = 0.5, 0.5   # the top may move this much when the outline moves this far
+SHIFT, DRIFT = 0.5, 0.5   # the top, absolute and above ground, may move this much when the outline moves this far
 PLANAR = 0.10        # largest accepted distance of a roof vertex from its fitted plane
 LOWEST = 2.0         # lowest height that Smichov/survey.py accepts as height_m
 BASE = 3.0           # the model base may sit this far from the lowest lidar ground on the outline
@@ -41,8 +41,9 @@ COLUMNS = ('target_id', 'status', 'confidence', 'flags', 'top_m', 'eave_m', 'low
            'ground_bpv_m', 'ground_low_m', 'ground_high_m', 'base_gap_m', 'roof_cover', 'iou', 'spill',
            'buildings', 'shared', 'model_month')
 HEIGHTS = COLUMNS[4:12]
-HOLDS = ('deleted_way', 'no_model_building', 'low_roof_cover', 'bent_roof_face', 'moves_with_outline',
-         'roof_under_2m', 'base_far_from_ground')
+MEASURED = COLUMNS[4:15]   # the only columns that --check compares with a tolerance
+HOLDS = ('deleted_way', 'no_model_building', 'low_roof_cover', 'bent_roof_face', 'low_shifted_cover',
+         'moves_with_outline', 'roof_under_2m', 'base_far_from_ground')
 NOTES = ('shared_model_building', 'several_model_buildings', 'loose_outline', 'covers_other_outlines',
          'detail_above_roof', 'mixed_model_months')
 HEADER = (
@@ -55,6 +56,7 @@ HEADER = (
     'Target ids refer to OpenStreetMap ways, © OpenStreetMap contributors, ODbL 1.0.',
     '# Changes made: roof faces clipped to the project outlines, heights in metres above the median '
     'lidar ground on each outline. Leads from overlapping footprints, not verified houses. See README.md.',
+    '# Not ready for height_m: audit facade styles, entrances and terrain for each row before use.',
 )
 
 network.set_network_enabled(False)
@@ -296,11 +298,25 @@ def assigned(outline, buildings, tree):
     return chosen
 
 
+def polygonal(geometry):
+    """The areal part of an intersection. Isolated line and point touches are dropped."""
+    parts = [part for part in get_parts(geometry) if not part.is_empty]
+    if all(part.geom_type == 'Polygon' for part in parts):
+        return geometry if len(parts) != 1 else parts[0]
+    found = []
+    for part in parts:
+        if part.geom_type == 'Polygon':
+            found.append(part)
+        elif part.geom_type in ('MultiPolygon', 'GeometryCollection'):
+            found += list(get_parts(polygonal(part)))
+    return found[0] if len(found) == 1 else MultiPolygon(found) if found else Polygon()
+
+
 def roof_pieces(outline, faces):
     """Clip roof faces to the outline. Drop slivers that belong to a neighbour's roof."""
     pieces = []
     for face in faces:
-        piece = face.plan.intersection(outline)
+        piece = polygonal(face.plan.intersection(outline))
         if piece.area > 0 and (piece.area >= OWN * face.plan.area or piece.area >= WIDE * outline.area):
             values = face.heights(get_coordinates(piece))
             pieces.append((piece, face, float(values.min()), float(values.max())))
@@ -328,9 +344,39 @@ def metres(value):
     return '0.0' if text == '-0.0' else text
 
 
-def roof_top(outline, buildings, tree):
-    faces = [face for index in assigned(outline, buildings, tree) for face in buildings[index].roofs]
-    return max((high for *_, high in roof_pieces(outline, faces)), default=None)
+def ground_samples(outline, ground):
+    """Lidar ground every STEP metres along the outline, and their median."""
+    samples = ground(get_coordinates(segmentize(outline.boundary, STEP)))
+    return samples, float(np.median(samples))
+
+
+def drift(outline, top, level, buildings, tree, ground):
+    """Hold flags from moving the outline SHIFT metres in eight directions.
+
+    Each moved outline takes its own model buildings, roof pieces and ground samples.
+    The row is held when the roof pieces no longer cover COVER of the area that the
+    moved and the original outline share, or when the absolute top or the top above
+    the moved outline's median ground changes by more than DRIFT.
+    """
+    flags = set()
+    for dx in (-SHIFT, 0, SHIFT):
+        for dy in (-SHIFT, 0, SHIFT):
+            if dx == dy == 0:
+                continue
+            moved = translate(outline, dx, dy)
+            faces = [face for index in assigned(moved, buildings, tree) for face in buildings[index].roofs]
+            pieces = roof_pieces(moved, faces)
+            common = moved.intersection(outline)
+            covered = union_all([piece for piece, *_ in pieces]).intersection(common).area if pieces else 0.0
+            if covered < COVER * common.area:
+                flags.add('low_shifted_cover')
+            if not pieces:
+                continue
+            high = max(value for *_, value in pieces)
+            _, moved_level = ground_samples(moved, ground)
+            if abs(high - top) > DRIFT or abs((high - moved_level) - (top - level)) > DRIFT:
+                flags.add('moves_with_outline')
+    return [flag for flag in HOLDS if flag in flags]
 
 
 def measure(key, outline, buildings, tree, others, ground, claims):
@@ -354,17 +400,15 @@ def measure(key, outline, buildings, tree, others, ground, claims):
         holds.append('low_roof_cover')
     if any(face.misfit > PLANAR for _, face, *_ in pieces):
         holds.append('bent_roof_face')
-    top = max((high for *_, high in pieces), default=None)
-    if not holds:
-        moved = [roof_top(translate(outline, dx, dy), buildings, tree)
-                 for dx in (-SHIFT, 0, SHIFT) for dy in (-SHIFT, 0, SHIFT)]
-        if any(value is None or abs(value - top) > DRIFT for value in moved):
-            holds.append('moves_with_outline')
     if holds:
         row['flags'] = '|'.join(holds)
         return row
-    samples = ground(get_coordinates(segmentize(outline.boundary, STEP)))
-    level = float(np.median(samples))
+    top = max(high for *_, high in pieces)
+    samples, level = ground_samples(outline, ground)
+    holds = drift(outline, top, level, buildings, tree, ground)
+    if holds:
+        row['flags'] = '|'.join(holds)
+        return row
     slab = min(float(points[:, 2].min()) for i in chosen for _, points in buildings[i].slabs)
     gap = slab - float(samples.min())
     if top - level < LOWEST:
@@ -440,7 +484,10 @@ def read_table(text):
 
 
 def differences(expected, actual):
-    """Compare two tables. Numbers may differ by one unit of their last printed digit."""
+    """Compare two tables. Measured numbers may differ by one unit of their last printed digit.
+
+    Every other cell must match exactly, including the integer counts `buildings` and `shared`.
+    """
     problems = []
     check(len(expected) == len(actual), 'Different row count')
     for old, new in zip(expected, actual):
@@ -453,7 +500,7 @@ def differences(expected, actual):
                 close = abs(float(a) - float(b)) <= 10 ** -digits + 1e-9
             except ValueError:
                 close = False
-            if column in COLUMNS[4:-1] and close:
+            if column in MEASURED and close:
                 continue
             problems.append(f'{old["target_id"]} {column}: {a!r} became {b!r}')
     return problems

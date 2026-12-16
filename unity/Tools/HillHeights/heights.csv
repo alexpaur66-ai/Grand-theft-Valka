@@ -2,6 +2,7 @@
 # Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheet PRAH73, S-JTSK / Bpv, release 19 January 2026. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
 # Licence of this table: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Target ids refer to OpenStreetMap ways, © OpenStreetMap contributors, ODbL 1.0.
 # Changes made: roof faces clipped to the project outlines, heights in metres above the median lidar ground on each outline. Leads from overlapping footprints, not verified houses. See README.md.
+# Not ready for height_m: audit facade styles, entrances and terrain for each row before use.
 target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,ground_low_m,ground_high_m,base_gap_m,roof_cover,iou,spill,buildings,shared,model_month
 35184538896347,hold,,low_roof_cover,,,,,,,,,0.30,0.30,0.00,1,1,
 35184538896345,lead,medium,loose_outline,2.5,2.5,2.5,1.00,225.8,-0.1,0.3,-0.4,1.00,0.56,0.00,1,1,200908
@@ -31,7 +32,7 @@ target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,gro
 35184422304212,lead,high,,15.3,10.8,10.5,0.15,240.5,-0.7,1.1,-0.9,0.97,0.89,0.00,1,1,200908
 35185747734297,lead,high,,3.0,3.0,3.0,1.00,246.1,-2.1,1.6,0.1,0.97,0.87,0.00,1,1,200908
 35184422304426,lead,high,,15.2,11.2,10.5,0.00,240.6,-0.3,2.4,-0.5,0.97,0.81,0.00,1,1,200908
-35184422304419,lead,high,,14.4,8.9,8.4,0.00,242.2,-2.3,2.0,0.3,0.94,0.88,0.00,1,1,200908
+35184422304419,hold,,moves_with_outline,,,,,,,,,0.94,0.88,0.00,1,1,
 35184422304423,lead,high,,11.3,5.9,1.2,0.28,253.8,-1.9,3.3,0.0,0.93,0.81,0.00,1,1,200908
 35184422304210,lead,high,,14.0,10.1,9.7,0.00,250.6,-1.2,1.0,0.1,1.00,0.83,0.00,1,1,200908
 35184538896352,lead,high,,4.7,4.7,4.7,1.00,252.9,-2.3,1.3,-0.2,0.99,0.98,0.00,1,1,200908
@@ -42,7 +43,7 @@ target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,gro
 35184422304276,hold,,no_model_building,,,,,,,,,,,,,,
 35184422304277,hold,,low_roof_cover,,,,,,,,,0.82,0.38,0.00,1,1,
 35185747734303,hold,,no_model_building,,,,,,,,,,,,,,
-35184422304280,lead,high,,13.9,10.0,9.7,0.00,252.6,-0.8,1.2,-0.1,0.90,0.87,0.00,1,1,200908
+35184422304280,hold,,low_shifted_cover,,,,,,,,,0.90,0.87,0.00,1,1,
 35184422304253,lead,high,,14.3,8.6,8.3,0.00,257.4,-1.2,1.1,0.2,0.92,0.87,0.00,1,1,200908
 35184422304278,lead,high,,11.9,9.6,9.6,0.00,250.9,-2.3,2.2,0.4,1.00,0.93,0.00,1,1,200908
 35184422304224,lead,high,,11.6,8.7,8.0,0.00,250.4,-2.1,2.8,0.5,1.00,0.92,0.01,1,1,200908
@@ -63,10 +64,10 @@ target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,gro
 35184422304304,lead,medium,loose_outline,14.6,11.0,9.7,0.00,269.0,-2.4,1.8,-2.0,1.00,0.79,0.02,1,1,200908
 35184422304303,lead,high,,5.8,5.8,5.8,1.00,260.3,-2.4,2.0,1.5,0.94,0.91,0.00,1,1,200908
 35184422304305,lead,medium,loose_outline,14.5,10.6,9.9,0.00,269.0,-2.4,1.8,-1.3,0.94,0.79,0.00,1,1,200908
-35184422304289,hold,,moves_with_outline,,,,,,,,,1.00,0.39,0.50,1,4,
+35184422304289,hold,,low_shifted_cover|moves_with_outline,,,,,,,,,1.00,0.39,0.50,1,4,
 35184422304285,lead,medium,loose_outline,15.1,10.5,8.4,0.00,257.0,-1.4,3.3,-0.4,0.90,0.76,0.00,1,1,200908
-35184422304286,lead,high,,5.4,5.4,5.4,1.00,262.1,-1.5,2.0,0.3,0.91,0.80,0.00,1,1,200908
-35184422304323,hold,,moves_with_outline,,,,,,,,,0.94,0.22,0.68,1,4,
+35184422304286,hold,,low_shifted_cover,,,,,,,,,0.91,0.80,0.00,1,1,
+35184422304323,hold,,low_shifted_cover|moves_with_outline,,,,,,,,,0.94,0.22,0.68,1,4,
 35184422304324,hold,,deleted_way,,,,,,,,,,,,,,
 35184422304317,hold,,deleted_way,,,,,,,,,,,,,,
 35184422304315,lead,high,,12.6,8.8,8.4,0.14,250.8,-1.7,1.3,-1.2,1.00,0.82,0.00,1,1,200908
@@ -74,7 +75,7 @@ target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,gro
 35184422304318,lead,high,,13.3,8.8,8.7,0.00,261.3,-2.4,1.4,-0.5,1.00,0.84,0.00,1,1,200908
 35184422304321,lead,high,,11.7,7.0,6.7,0.08,272.2,-2.8,1.9,-0.3,1.00,0.89,0.00,1,1,200908
 35184422304288,lead,high,,10.7,6.1,5.4,0.20,256.1,-3.0,2.1,0.0,1.00,0.86,0.00,1,1,200908
-35184422304316,lead,high,,14.3,10.3,10.0,0.13,276.3,-1.6,2.8,-0.6,1.00,0.82,0.00,1,1,200908
+35184422304316,hold,,low_shifted_cover,,,,,,,,,1.00,0.82,0.00,1,1,
 35184422304320,lead,high,,14.5,10.4,10.4,0.00,266.5,-0.9,3.0,-0.1,1.00,0.84,0.00,1,1,200908
 35184422304214,lead,medium,several_model_buildings|loose_outline,12.3,12.3,7.3,1.00,267.9,-3.0,4.3,-0.9,0.93,0.77,0.00,2,1,200908
 35184422304319,lead,high,,14.5,9.5,9.1,0.18,279.2,-1.4,1.6,-0.6,0.99,0.86,0.00,1,1,200908
@@ -105,5 +106,5 @@ target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,gro
 35184422304397,lead,high,,5.4,3.7,3.7,0.55,283.4,-0.1,0.5,0.3,0.99,0.93,0.02,1,1,200908
 35184422304388,lead,high,,15.1,9.3,8.6,0.00,285.0,-1.1,0.9,-0.1,0.96,0.81,0.00,1,1,200908
 35184760471952,lead,high,,3.6,3.6,3.6,1.00,286.1,-1.1,0.6,0.4,0.98,0.89,0.00,1,1,200908
-35184422304396,lead,high,,9.9,9.9,7.7,1.00,284.3,-0.2,0.8,-0.3,0.97,0.88,0.00,1,1,200908
+35184422304396,hold,,low_shifted_cover,,,,,,,,,0.97,0.88,0.00,1,1,
 35184422304372,lead,high,detail_above_roof,12.0,12.0,9.0,0.93,288.7,-1.8,0.5,1.6,0.96,0.96,0.00,1,1,201007

@@ -1,4 +1,4 @@
-"""Offline tests. Synthetic shapes only, plus the committed table. No external data."""
+"""Offline tests. Synthetic shapes and a small synthetic scene, plus the committed table. No external data."""
 import csv
 import hashlib
 import importlib.util
@@ -86,7 +86,26 @@ def rows_for(outlines, buildings, ground=slope, deleted=()):
     return hh.survey_rows(list(outlines), alive, outlines, buildings, ground)
 
 
+def steep(xy):
+    """Ground rises two metres per metre north, from 100 m at y = 0."""
+    return 100 + 2 * np.asarray(xy, dtype=float).reshape(-1, 2)[:, 1]
+
+
+def outline_ring(points, height):
+    """Closed ring through the given plan points. height is a function of x and y."""
+    return [(x, y, height(x, y)) for x, y in [*points, points[0]]]
+
+
 HOUSE = ('7', '200908', ring(0, 0, 10, 8, 100), gable(0, 0, 10, 8, 106, 109), [])
+FLAT_118 = ('7', '200908', ring(0, 0, 10, 8, lambda x, y: 100 + 2 * y), [ring(0, 0, 10, 8, 118)], [])
+# A roof face that overlaps the outline box(0, 0, 10, 8) south of y = 3 and, from outside,
+# touches it only at the corner (10, 8) or along the edge from (8, 8) to (10, 8).
+TOUCH_POINT = [(0, 0), (0, 3), (11, 3), (11, 9), (10, 8), (10, 10), (12, 10), (12, 0)]
+TOUCH_LINE = [(0, 0), (0, 3), (11, 3), (11, 9), (10, 8), (8, 8), (8, 10), (12, 10), (12, 0)]
+# Flat roof at 106 whose northern strip is kept only as a fifth of the outline. Moved half a
+# metre south, the outline keeps less than a fifth of it and loses that cover.
+SLIVER = ('7', '200908', ring(0, 0, 40, 8, 100),
+          [ring(0, 0, 10, 6.35, 106), ring(0, 6.35, 40, 8, 106), ring(10, 0, 40, 6.35, 106)], [])
 
 
 class ShapefileTests(unittest.TestCase):
@@ -181,6 +200,42 @@ class MeasureTests(unittest.TestCase):
         row, = rows_for({'a': box(8, 0, 10, 8)}, model(stepped))
         self.assertEqual((row['status'], row['flags']), ('hold', 'moves_with_outline'))
 
+    def test_flat_roof_on_a_steep_slope_moves_with_the_ground(self):
+        # Roof at 118 m everywhere, so the absolute top never moves. The median ground on the
+        # outline is 108 m. Half a metre north or south it moves by 1 m, and so does the top above it.
+        outline = box(0, 0, 10, 8)
+        buildings = model(FLAT_118)
+        tree = hh.STRtree([b.plan for b in buildings])
+        samples, level = hh.ground_samples(outline, steep)
+        self.assertEqual(level, 108.0)
+        self.assertEqual(hh.ground_samples(hh.translate(outline, 0, hh.SHIFT), steep)[1], 109.0)
+        self.assertEqual(hh.drift(outline, 118.0, level, buildings, tree, steep), ['moves_with_outline'])
+        level_ground = lambda xy: np.full(len(xy), 100.0)
+        self.assertEqual(hh.drift(outline, 118.0, 100.0, buildings, tree, level_ground), [])
+        row, = rows_for({'a': outline}, buildings, steep)
+        self.assertEqual((row['status'], row['flags'], row['roof_cover']), ('hold', 'moves_with_outline', '1.00'))
+        self.assertFalse(any(row.get(column) for column in hh.HEIGHTS))
+        row, = rows_for({'a': outline}, buildings, slope)
+        self.assertEqual((row['status'], row['top_m'], row['ground_bpv_m']), ('lead', '17.0', '101.0'))
+
+    def test_moved_outline_that_loses_roof_cover_is_held(self):
+        row, = rows_for({'a': box(0, 0, 10, 8)}, model(SLIVER))
+        self.assertEqual((row['status'], row['flags'], row['roof_cover']), ('hold', 'low_shifted_cover', '1.00'))
+        self.assertFalse(any(row.get(column) for column in hh.HEIGHTS))
+
+    def test_isolated_touches_stay_out_of_the_roof_extrema(self):
+        outline = box(0, 0, 10, 8)
+        for plan in (TOUCH_POINT, TOUCH_LINE):
+            with self.subTest(len(plan)):
+                face = hh.make_face([np.array(outline_ring(plan, lambda x, y: 104 + 0.5 * y), dtype=float)])
+                self.assertEqual(face.plan.intersection(outline).geom_type, 'GeometryCollection')
+                (piece, _, low, high), = hh.roof_pieces(outline, [face])
+                self.assertEqual((piece.geom_type, piece.area), ('Polygon', 30.0))
+                self.assertAlmostEqual(low, 104.0)
+                self.assertAlmostEqual(high, 105.5)   # 108 at the touch, which is not roof over the outline
+        self.assertTrue(hh.polygonal(hh.Point(0, 0).buffer(1).intersection(hh.Point(5, 0))).is_empty)
+        self.assertEqual(hh.polygonal(box(0, 0, 2, 2).union(box(3, 0, 4, 1))).area, 5.0)
+
     def test_two_model_buildings_and_two_months_under_one_outline(self):
         left = ('7', '200908', ring(0, 0, 5, 8, 100), [ring(0, 0, 5, 8, 106)], [])
         right = ('8', '201612', ring(5, 0, 10, 8, 100), [ring(5, 0, 10, 8, 108)], [])
@@ -192,6 +247,8 @@ class MeasureTests(unittest.TestCase):
     def test_holds_leave_every_height_blank(self):
         def twisted(x, y): return 106 + x * y / 20
         cases = {
+            'moves_with_outline': (box(0, 0, 10, 8), model(FLAT_118), steep, ()),
+            'low_shifted_cover': (box(0, 0, 10, 8), model(SLIVER), slope, ()),
             'no_model_building': (box(50, 50, 60, 58), model(HOUSE), slope, ()),
             'low_roof_cover': (box(0, 0, 10, 13), model(HOUSE), slope, ()),
             'deleted_way': (box(0, 0, 10, 8), model(HOUSE), slope, ('a',)),
@@ -291,6 +348,79 @@ class WriterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             hh.differences(old, [])
 
+    def test_differences_need_exact_model_building_counts(self):
+        old = [dict(target_id='a', status='lead', top_m='8.0', roof_cover='0.95', buildings='1', shared='2')]
+        self.assertEqual(hh.differences(old, [dict(old[0], top_m='7.9', roof_cover='0.96')]), [])
+        for column, value in (('buildings', '2'), ('buildings', '0'), ('shared', '1'), ('shared', '3')):
+            with self.subTest(column=column, value=value):
+                self.assertEqual(hh.differences(old, [dict(old[0], **{column: value})]),
+                                 [f'a {column}: {old[0][column]!r} became {value!r}'])
+        self.assertEqual(hh.MEASURED, hh.COLUMNS[4:15])
+        self.assertNotIn('buildings', hh.MEASURED)
+        self.assertNotIn('shared', hh.MEASURED)
+
+
+class SyntheticSceneTests(unittest.TestCase):
+    """A reduced example of the whole path: hash-checked archives, the shapefile reader, the
+    lidar TIN and the table check, over four small synthetic houses. Built in a temporary folder."""
+
+    def test_scene_from_archives(self):
+        if not (importlib.util.find_spec('laspy') and importlib.util.find_spec('scipy')):
+            self.skipTest('laspy and SciPy are only needed with the real tile')
+        import laspy
+
+        def ground_z(x, y):   # steep west of x = 50, gentle east of it
+            return np.where(x < 50, 100 + 2 * y, 100 + 0.25 * y)
+
+        def east(rings, dx):
+            return [[(x + dx, y, z) for x, y, z in r] for r in rings]
+
+        flat = ('1', '200908', ring(0, 0, 10, 8, lambda x, y: ground_z(x, y)), [ring(0, 0, 10, 8, 118)], [])
+        house = ('2', '200908', *east([HOUSE[2]], 100), east(HOUSE[3], 100), [])
+        sliver = ('3', '200908', *east([SLIVER[2]], 200), east(SLIVER[3], 200), [])
+        touch = ('4', '201007', ring(300, 0, 310, 8, 100),
+                 [ring(300, 3, 310, 8, 106),
+                  outline_ring([(x + 300, y) for x, y in TOUCH_POINT], lambda x, y: 105 + 0.17 * y)], [])
+        shp, dbf = shapefile([record for group in (flat, house, sliver, touch) for record in
+                              [(dict(ID_BUD=group[0], AKTUALIZAC=group[1], TYP='Zakladova deska'), [group[2]])]
+                              + [(dict(ID_BUD=group[0], AKTUALIZAC=group[1], TYP='Strecha'), [r]) for r in group[3]]])
+        grid = np.array([(x, y) for x in range(-20, 361, 4) for y in range(-20, 31, 4)], dtype=float)
+        cloud = laspy.create(point_format=6, file_version='1.4')
+        cloud.header.scales = [0.001, 0.001, 0.001]
+        cloud.x, cloud.y, cloud.z = grid[:, 0], grid[:, 1], ground_z(grid[:, 0], grid[:, 1])
+        las = io.BytesIO()
+        cloud.write(las)
+        outlines = {'flat': box(0, 0, 10, 8), 'house': box(100, 0, 110, 8),
+                    'sliver': box(200, 0, 210, 8), 'touch': box(300, 0, 310, 8)}
+        with tempfile.TemporaryDirectory() as temp:
+            model_zip, ground_zip = Path(temp) / 'model.zip', Path(temp) / 'ground.zip'
+            with zipfile.ZipFile(model_zip, 'w') as bundle:
+                bundle.writestr('m.shp', shp)
+                bundle.writestr('m.dbf', dbf)
+            with zipfile.ZipFile(ground_zip, 'w') as bundle:
+                bundle.writestr('g.las', las.getvalue())
+            digest = lambda raw: hashlib.sha256(raw).hexdigest()
+            expected = {'model.zip': digest(model_zip.read_bytes()), 'ground.zip': digest(ground_zip.read_bytes()),
+                        'm.shp': digest(shp), 'm.dbf': digest(dbf), 'g.las': digest(las.getvalue())}
+            buildings = hh.model_buildings(hh.read_polygonz(*hh.checked_members(model_zip, ('m.shp', 'm.dbf'), expected),
+                                                            (-50, -50, 400, 50)))
+            ground, count = hh.lidar_ground(*hh.checked_members(ground_zip, ('g.las',), expected), (-50, -50, 400, 50))
+        self.assertEqual((len(buildings), count), (4, len(grid)))
+        rows = hh.survey_rows(list(outlines), dict.fromkeys(outlines, True), outlines, buildings, ground)
+        got = {row['target_id']: row for row in rows}
+        self.assertEqual((got['flat']['status'], got['flat']['flags']), ('hold', 'moves_with_outline'))
+        self.assertEqual((got['sliver']['status'], got['sliver']['flags']), ('hold', 'low_shifted_cover'))
+        self.assertEqual((got['house']['status'], got['house']['top_m'], got['house']['ground_bpv_m']),
+                         ('lead', '8.0', '101.0'))
+        # The touching face reaches 106.36 m at the corner (310, 8). Over the outline it stays below
+        # the flat roof at 106 m, so the top is 106 m less the 101 m median ground.
+        self.assertEqual((got['touch']['status'], got['touch']['top_m'], got['touch']['buildings']),
+                         ('lead', '5.0', '1'))
+        table = hh.read_table(hh.table_text(rows))
+        self.assertEqual(hh.differences(table, rows), [])
+        table[2]['shared'] = '2'
+        self.assertEqual(hh.differences(table, rows), ["sliver shared: '2' became '1'"])
+
 
 @unittest.skipUnless((HERE / 'heights.csv').exists(), 'heights.csv is not in this checkout')
 class TableTests(unittest.TestCase):
@@ -304,7 +434,7 @@ class TableTests(unittest.TestCase):
         self.assertEqual([row['target_id'] for row in self.rows], targets)
         self.assertEqual(len(set(targets)), 104)
         self.assertEqual(tuple(self.rows[0]), hh.COLUMNS)
-        self.assertEqual(self.text.splitlines()[:4], list(hh.HEADER))
+        self.assertEqual(self.text.splitlines()[:len(hh.HEADER)], list(hh.HEADER))
 
     def test_committed_holds_are_blank_and_leads_are_complete(self):
         with (TOOLS / 'Survey/Evidence/building-evidence.csv').open(encoding='utf-8', newline='') as source:
@@ -330,8 +460,10 @@ class TableTests(unittest.TestCase):
                 self.assertRegex(row['target_id'], r'^[1-9][0-9]{13}$')
                 allowed = hh.HOLDS if row['status'] == 'hold' else hh.NOTES
                 self.assertTrue(set(filter(None, row['flags'].split('|'))) <= set(allowed))
-                for column in hh.COLUMNS[4:-1]:
+                for column in hh.MEASURED:
                     self.assertRegex(row[column], r'^(-?[0-9]+(\.[0-9]+)?)?$')
+                for column in ('buildings', 'shared'):
+                    self.assertRegex(row[column], r'^([0-9]+)?$')
 
 
 if __name__ == '__main__':
