@@ -7,7 +7,7 @@ static class Program
     {
         Action[] tests = {
             InvalidValues, InvalidProfiles, CentreJitter, Monotonic, Symmetry,
-            Reversals, Saturation, Pedals, ReversedPedal, Defaults
+            Reversals, Saturation, Pedals, ReversedPedal, Defaults, DefaultStructs, FiniteExtremes, SensitivityLimit
         };
         int failed = 0;
         foreach (var test in tests)
@@ -178,5 +178,74 @@ static class Program
         Near(InputProfile.Steering(0f), 0f);
         Near(InputProfile.Steering(1f), 1f);
         Check(InputProfile.Steering(.5f) < .5f, "Default curve softens the centre");
+    }
+
+    static void DefaultStructs()
+    {
+        var s = default(SteeringProfile);
+        var sd = SteeringProfile.Default;
+        Check(s.DeadZone == sd.DeadZone && s.Saturation == sd.Saturation && s.Curve == sd.Curve && s.Sensitivity == sd.Sensitivity,
+            "default(SteeringProfile) must equal Default");
+        var p = default(PedalProfile);
+        var pd = PedalProfile.Default;
+        Check(p.Rest == pd.Rest && p.Full == pd.Full && p.DeadZone == pd.DeadZone && p.Curve == pd.Curve,
+            "default(PedalProfile) must equal Default");
+        for (int i = -40; i <= 40; ++i)
+        {
+            float x = i / 20f;
+            Check(InputProfile.Steering(x, s) == InputProfile.Steering(x), "Default steering at " + x);
+            Check(InputProfile.Pedal(x, p) == InputProfile.Pedal(x), "Default pedal at " + x);
+        }
+        Near(InputProfile.Pedal(0f, p), 0f);   // a resting input must not request the pedal
+        Near(InputProfile.Pedal(0.0001f, p), 0f);
+        Near(InputProfile.Pedal(1f, p), 1f);
+    }
+
+    static void FiniteExtremes()
+    {
+        const float Max = float.MaxValue;
+        // Opposite finite extremes: span is 2 * MaxValue, which overflows float but not double.
+        var wide = new PedalProfile(-Max, Max, 0f, 1f);
+        Near(wide.Rest, -Max); Near(wide.Full, Max);
+        float[] samples = { -Max, -Max / 2, -1f, 0f, 1f, Max / 2, Max };
+        float last = -1f;
+        foreach (float x in samples)
+        {
+            float y = InputProfile.Pedal(x, wide);
+            Check(InputProfile.Finite(y) && y >= 0f && y <= 1f, "Wide pedal left 0..1 at " + x);
+            Check(y >= last, "Wide pedal not monotonic at " + x);
+            last = y;
+        }
+        Near(InputProfile.Pedal(-Max, wide), 0f);       // both endpoints
+        Near(InputProfile.Pedal(0f, wide), .5f);        // zero
+        Near(InputProfile.Pedal(Max, wide), 1f);
+        // Reversed extremes and raw readings beyond a half-range calibration.
+        var rev = new PedalProfile(Max, -Max, 0f, 1f);
+        Near(InputProfile.Pedal(Max, rev), 0f);
+        Near(InputProfile.Pedal(0f, rev), .5f);
+        Near(InputProfile.Pedal(-Max, rev), 1f);
+        var half = new PedalProfile(0f, Max, .1f, 2f);
+        float prev = -1f;
+        foreach (float x in new[] { -Max, 0f, Max / 4, Max / 2, Max })
+        {
+            float y = InputProfile.Pedal(x, half);
+            Check(InputProfile.Finite(y) && y >= prev && y <= 1f, "Half-range pedal at " + x);
+            prev = y;
+        }
+        Near(InputProfile.Pedal(Max, half), 1f);
+        // Steering accepts any finite raw value, including the extremes.
+        Near(InputProfile.Steering(Max), 1f);
+        Near(InputProfile.Steering(-Max), -1f);
+    }
+
+    static void SensitivityLimit()
+    {
+        // Sensitivity below 1 lowers the output limit; above 1 reaches the limit before full travel.
+        var soft = new SteeringProfile(0f, 1f, 1f, .5f);
+        Near(InputProfile.Steering(1f, soft), .5f);
+        Near(InputProfile.Steering(-1f, soft), -.5f);
+        var hot = new SteeringProfile(0f, 1f, 1f, 2f);
+        Near(InputProfile.Steering(.5f, hot), 1f);
+        Near(InputProfile.Steering(1f, hot), 1f);
     }
 }
