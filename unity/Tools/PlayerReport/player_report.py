@@ -40,7 +40,7 @@ FAILURE_REASONS = frozenset({
     "street_meshes_not_visible", "transition_timeout", "unexpected_opening_state",
     "visible_shader_unsupported", "walk_failed", "walking_input_moved_gt",
     "view_interrupted", "view_timeout", "view_setup_failed", "view_rain_unavailable",
-    "view_rain_failed", "view_hill_failed", "view_andel_failed", "view_layout_changed",
+    "view_rain_failed", "view_hill_failed", "view_night_failed", "view_andel_failed", "view_layout_changed",
 })
 
 _INT = "int"
