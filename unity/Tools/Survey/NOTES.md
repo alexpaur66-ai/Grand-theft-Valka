@@ -158,3 +158,15 @@ These ways have neither `building:levels` (other than the doubtful ones above) n
 - No photographs were checked. Wikimedia Commons and street-level imagery were unreachable, so street-facing storey counts, bays, wall and roof colours remain unverified for every target.
 - Priority viewpoints for a photo pass: the first residential turn on Na Konvářce (around 2,250–2,350 m), the entrance to Pod Děvínem up to Kroupova (2,427–2,644 m, where every house reads as one floor in the data), and the close walls from 2,680–2,900 m.
 - The two deleted ways need a fresh tile extract before the generator relies on those outlines.
+
+## Photo pass attempt (2026-12-16, second environment)
+
+No floors, bays or colours were added: no photograph inspected clearly shows a matched façade, so `facades.json` is unchanged.
+
+Source access tested from the survey environment: OpenStreetMap API, Overpass (kumi.systems mirror only; overpass-api.de failed), IPR Praha open-data feed, ČÚZK ATOM feed, Panoramax and the Wikimedia Commons API (rate-limited on first tries, then working) were reachable. Mapillary needs an access token that is not available.
+
+Panoramax (CC-BY-SA-4.0, two sequences by one contributor, 2026-02-27 and 2026-03-20, forward-facing phone camera, 167 images in the survey bounding box): only the first three targets of zone A (2150.1, 2164.2 and 2177.7 m, ids `35184538896347`, `35184538896345`, `35184422304415`) have any image within 40 m. The two images inspected nearest the first target (ids starting `c1fe59a1` and `85449437`) are motion-blurred, taken driving downhill, and show those fronts only behind retaining walls, fences, trees and a graffiti wall; no storey, bay or colour count can be read. Zone B, zone C and the remaining 25 zone A targets have no Panoramax image within 40 m.
+
+Wikimedia Commons: `Category:Na Konvářce` lists photos of villas at no. 7 and 9. They were not used: whether a citation may name a file with a house number is an open question for the project owner, and a footprint match alone does not identify a house.
+
+Missing viewpoints: street-level photographs of the climb from Kroupova to K Závěrce (zone C) and of both sides of the road in zone B.
