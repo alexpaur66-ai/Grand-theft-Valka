@@ -35,6 +35,7 @@ python3 unity/Tools/Architecture/distance.py --linked
 python3 unity/Tools/Fleet/build.py
 python3 unity/Tools/Smichov/gardens.py
 python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Smichov/banks.py
 python3 unity/Tools/Smichov/details.py
 python3 unity/Tools/Smichov/lightmap.py
 python3 unity/Tools/Smichov/atlas.py
@@ -44,7 +45,7 @@ python3 unity/Tools/MotorPool/check.py
 python3 unity/Tools/metadata.py --write
 ```
 
-See [houses](Houses.md), [architecture](../Architecture/README.md), [trees](foliage-design.md), [fixtures](fixtures-design.md), [fleet](../Fleet/README.md), [tram](../Tram/README.md) and [crowd](../Crowd/README.md) for subsystem checks. Treat generated data drift as a change to investigate. Include the affected source files, generated data and matching metadata in the same review.
+See [houses](Houses.md), [architecture](../Architecture/README.md), [trees](foliage-design.md), [rail and road banks](Banks.md), [fixtures](fixtures-design.md), [fleet](../Fleet/README.md), [tram](../Tram/README.md) and [crowd](../Crowd/README.md) for subsystem checks. Treat generated data drift as a change to investigate. Include the affected source files, generated data and matching metadata in the same review.
 
 ```sh
 python3 unity/Tools/Smichov/grading.py --check
@@ -53,6 +54,7 @@ python3 unity/Tools/Architecture/distance.py --check --linked
 python3 unity/Tools/Smichov/foliage.py --check-ground
 python3 unity/Tools/Smichov/gardens.py --check-ground
 python3 unity/Tools/Fleet/check.py
+python3 unity/Tools/Smichov/banks.py --check
 python3 unity/Tools/Smichov/details.py --check
 python3 unity/Tools/metadata.py
 ```

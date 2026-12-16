@@ -188,6 +188,7 @@ namespace PragueDrive
                             break;
                         case 7:
                             art.Load("Smichov/Foliage", transform);
+                            art.Load("Smichov/Bank", transform);
                             Status = "Parking the cars";
                             break;
                         case 8:
