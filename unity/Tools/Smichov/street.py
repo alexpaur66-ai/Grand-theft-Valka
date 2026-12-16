@@ -162,6 +162,11 @@ def obstacles(ceilings=None):
             if not rows[key]:
                 raise ValueError(f'Empty {folder}/{key} collision group')
             result.extend(rows[key])
+    # Keep both SouthGardens groups together in source order. The garden
+    # generator recognises this exact PG01 block on a subsequent bake.
+    from SouthGardens.build import contacts
+    rows, _ = contacts()
+    result.extend(rows)
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 

@@ -1,0 +1,258 @@
+{
+ "E1": {
+  "paving_m": 0.339,
+  "buildings_m": 9.472,
+  "installed_any_m": 9.38,
+  "installed_solid_m": 9.38,
+  "walkers_m": 10.121,
+  "car_lanes_m": 7.747,
+  "links_111_m": 0.49,
+  "slab_walks_m": 0.45,
+  "approaches_m": 17.906,
+  "kept_clear_m": 10.966,
+  "scrub_m": 51.165,
+  "foreign_vertices": 0,
+  "osm_residential": true,
+  "osm_scrub_m": 51.148,
+  "lowest_below_grass_m": 0.108,
+  "highest_above_grass_m": 1.31,
+  "triangles": 50,
+  "stations": [
+   52.6,
+   52.9
+  ],
+  "offsets": [
+   -6.53,
+   -6.3
+  ]
+ },
+ "E2": {
+  "paving_m": 0.681,
+  "buildings_m": 8.793,
+  "installed_any_m": 8.703,
+  "installed_solid_m": 8.703,
+  "walkers_m": 6.504,
+  "car_lanes_m": 7.762,
+  "links_111_m": 0.683,
+  "slab_walks_m": 0.65,
+  "approaches_m": 27.209,
+  "kept_clear_m": 8.62,
+  "scrub_m": 49.497,
+  "foreign_vertices": 0,
+  "osm_residential": true,
+  "osm_scrub_m": 49.488,
+  "lowest_below_grass_m": 0.124,
+  "highest_above_grass_m": 1.297,
+  "triangles": 64,
+  "stations": [
+   63.3,
+   63.7
+  ],
+  "offsets": [
+   -6.71,
+   -6.27
+  ]
+ },
+ "E3": {
+  "paving_m": 0.359,
+  "buildings_m": 6.589,
+  "installed_any_m": 3.378,
+  "installed_solid_m": 3.378,
+  "walkers_m": 1.308,
+  "car_lanes_m": 7.369,
+  "links_111_m": 9.968,
+  "slab_walks_m": 9.895,
+  "approaches_m": 36.287,
+  "kept_clear_m": 1.892,
+  "scrub_m": 48.627,
+  "foreign_vertices": 0,
+  "osm_residential": true,
+  "osm_scrub_m": 48.618,
+  "lowest_below_grass_m": 0.092,
+  "highest_above_grass_m": 1.689,
+  "triangles": 2034,
+  "stations": [
+   72.6,
+   84.2
+  ],
+  "offsets": [
+   -8.57,
+   -5.84
+  ]
+ },
+ "W1": {
+  "paving_m": 0.783,
+  "buildings_m": 6.938,
+  "installed_any_m": 1.249,
+  "installed_solid_m": 1.249,
+  "walkers_m": 10.297,
+  "car_lanes_m": 3.77,
+  "links_111_m": 28.723,
+  "slab_walks_m": 28.995,
+  "approaches_m": 52.727,
+  "kept_clear_m": 5.106,
+  "scrub_m": 31.217,
+  "foreign_vertices": 0,
+  "osm_residential": true,
+  "osm_scrub_m": 31.208,
+  "lowest_below_grass_m": 0.156,
+  "highest_above_grass_m": 1.441,
+  "triangles": 590,
+  "stations": [
+   89.2,
+   91.4
+  ],
+  "offsets": [
+   5.33,
+   11.23
+  ]
+ },
+ "W2": {
+  "paving_m": 8.651,
+  "buildings_m": 7.889,
+  "installed_any_m": 5.984,
+  "installed_solid_m": 6.404,
+  "walkers_m": 9.344,
+  "car_lanes_m": 11.604,
+  "links_111_m": 72.706,
+  "slab_walks_m": 72.839,
+  "approaches_m": 96.891,
+  "kept_clear_m": 39.983,
+  "scrub_m": 28.572,
+  "foreign_vertices": 0,
+  "osm_residential": true,
+  "osm_scrub_m": 28.518,
+  "lowest_below_grass_m": 0.1,
+  "highest_above_grass_m": 3.504,
+  "triangles": 212,
+  "stations": [
+   134.5,
+   137.5
+  ],
+  "offsets": [
+   13.18,
+   15.82
+  ]
+ },
+ "W3": {
+  "paving_m": 8.821,
+  "buildings_m": 6.436,
+  "installed_any_m": 2.087,
+  "installed_solid_m": 2.087,
+  "walkers_m": 12.287,
+  "car_lanes_m": 11.809,
+  "links_111_m": 54.185,
+  "slab_walks_m": 54.434,
+  "approaches_m": 77.444,
+  "kept_clear_m": 23.186,
+  "scrub_m": 28.402,
+  "foreign_vertices": 0,
+  "osm_residential": true,
+  "osm_scrub_m": 28.371,
+  "lowest_below_grass_m": 0.102,
+  "highest_above_grass_m": 2.708,
+  "triangles": 1314,
+  "stations": [
+   112.9,
+   123.1
+  ],
+  "offsets": [
+   13.47,
+   14.59
+  ]
+ },
+ "W4": {
+  "paving_m": 7.542,
+  "buildings_m": 5.624,
+  "installed_any_m": 3.962,
+  "installed_solid_m": 4.237,
+  "walkers_m": 17.162,
+  "car_lanes_m": 10.53,
+  "links_111_m": 36.781,
+  "slab_walks_m": 37.159,
+  "approaches_m": 59.201,
+  "kept_clear_m": 11.72,
+  "scrub_m": 29.432,
+  "foreign_vertices": 0,
+  "osm_residential": true,
+  "osm_scrub_m": 29.424,
+  "lowest_below_grass_m": 0.123,
+  "highest_above_grass_m": 2.286,
+  "triangles": 80,
+  "stations": [
+   94.9,
+   98.1
+  ],
+  "offsets": [
+   12.08,
+   12.92
+  ]
+ },
+ "W5": {
+  "paving_m": 9.748,
+  "buildings_m": 15.044,
+  "installed_any_m": 4.85,
+  "installed_solid_m": 4.85,
+  "walkers_m": 10.448,
+  "car_lanes_m": 12.74,
+  "links_111_m": 81.039,
+  "slab_walks_m": 81.171,
+  "approaches_m": 105.151,
+  "kept_clear_m": 48.269,
+  "scrub_m": 30.055,
+  "foreign_vertices": 0,
+  "osm_residential": true,
+  "osm_scrub_m": 30.032,
+  "lowest_below_grass_m": 0.1,
+  "highest_above_grass_m": 2.254,
+  "triangles": 2535,
+  "stations": [
+   142.8,
+   145.2
+  ],
+  "offsets": [
+   14.28,
+   15.42
+  ]
+ },
+ "solid_between_pieces_min_m": 4.06,
+ "coverage": {
+  "east": {
+   "stations": 66,
+   "planted_eye": [
+    51,
+    54
+   ],
+   "built_eye": [
+    15,
+    27
+   ],
+   "built_any": [
+    15,
+    27
+   ]
+  },
+  "west": {
+   "stations": 57,
+   "planted_eye": [
+    45,
+    48
+   ],
+   "built_eye": [
+    1,
+    19
+   ],
+   "built_any": [
+    1,
+    19
+   ]
+  }
+ },
+ "triangles": 6879,
+ "budget": 30000,
+ "solid_rows": {
+  "stone": 17,
+  "garden": 21
+ },
+ "soft_extents": 7
+}

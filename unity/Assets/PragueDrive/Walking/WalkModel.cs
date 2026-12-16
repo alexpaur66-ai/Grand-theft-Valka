@@ -36,8 +36,12 @@ namespace PragueDrive
         Vector2 Center => new Vector2(parked.X, parked.Z);
         Vector2 Right => new Vector2(parked.C, -parked.S);
 
-        public WalkModel(DistrictGround ground, DriveObstacle[] moving = null, DriveObstacle[] residents = null)
-            : this(ground.Sample, ground.Obstacles, moving, residents) { }
+        public WalkModel(DistrictGround ground, DriveObstacle[] moving = null, DriveObstacle[] residents = null,
+                         string walkSteps = null)
+            : this(ground.Sample, ground.Obstacles, moving, residents)
+        {
+            if (walkSteps != null) steps = DistrictGround.ReadRegions(walkSteps, "height");
+        }
 
         internal WalkModel(Func<float, float, DriveSurface> sample, DriveObstacle[] obstacles,
                            DriveObstacle[] moving = null, DriveObstacle[] residents = null)
@@ -54,9 +58,12 @@ namespace PragueDrive
         // impassable even at low speeds or with tiny individual inputs.
         bool Footing(Vector2 at, float previous, out DriveSurface surface)
         {
-            surface = sample(at.X, at.Y);
-            float height = surface.Height;
-            if (FreeDriveMap.EdgeDistance(at.X, at.Y) < 2 || !(Abs(height - previous) <= .225f)) return false;
+            var terrain = sample(at.X, at.Y);
+            surface = Support(at, terrain);
+            if (FreeDriveMap.EdgeDistance(at.X, at.Y) < 2 || !(Abs(surface.Height - previous) <= .225f)) return false;
+            // Keep the grade check on the terrain. The probes can straddle
+            // two risers even though each individual step is walkable.
+            float height = terrain.Height;
             var dx = new Vector2(.25f, 0);
             var dz = new Vector2(0, .25f);
             float a = Height(at-dx), b = Height(at+dx), c = Height(at-dz), d = Height(at+dz);

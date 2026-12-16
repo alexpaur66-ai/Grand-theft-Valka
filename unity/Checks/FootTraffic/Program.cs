@@ -12,6 +12,7 @@ static class Program
     static string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
     static readonly FreeDriveMap Map = new FreeDriveMap(File.ReadAllText(Data("Route.csv")));
+    static readonly string Steps = File.ReadAllText(Data("WalkSteps.csv"));
     static readonly string Track = File.ReadAllText(Data("Track.csv"));
     static readonly string Lanes = File.ReadAllText(Data("Lanes.csv"));
     static readonly string People = File.ReadAllText(Data("Promenades.csv"));
@@ -80,7 +81,7 @@ static class Program
             Car.SetMovingObstacles(Vehicles.Boxes);
             vehicles = Vehicles.Boxes;
             people = Crowd.Boxes;
-            Walk = new WalkModel(Ground, vehicles, people);
+            Walk = new WalkModel(Ground, vehicles, people, walkSteps: Steps);
             Yielded = new bool[Crowd.Residents.Length];
         }
 
@@ -165,7 +166,7 @@ static class Program
 
         // Aim the camera and walk forward. The model handles acceleration,
         // slope contact, stopping and any obstruction on the way.
-        public void Go(Vector2 target, bool sprint = false)
+        public void Go(Vector2 target, bool sprint = false, string name = "target")
         {
             for (int i=0; i<8*Hz; ++i)
             {
@@ -174,7 +175,7 @@ static class Program
                 if (d < .12f) { Wait(.24f); return; }
                 Tick(Min(1, d*1.5f), Yaw(delta), sprint);
             }
-            throw new Exception($"Blocked path to {target} at {At}, {frames} frames");
+            throw new Exception($"Blocked path to {name} {target} at {At}, {frames} frames at {Hz} Hz");
         }
 
         public void Return()
@@ -305,6 +306,50 @@ static class Program
         Console.WriteLine($"PASS  Anděl at {hz} Hz, {visible} visible and {count} gave way");
     }
 
+    // SouthGardens/passable.json on Na Konvářce. Approach both gates at
+    // an angle to clear their open leaves. Walk the bank past the washing line.
+    static void SouthGardens(int hz)
+    {
+        var scene = new Street(hz);
+        scene.Reset(new Vector2(5.204f,-2041.107f), -31.183f);
+        scene.Exit();
+        var iron = new Vector2(3.531f,-2035.207f);
+        var kerb = new Vector2(10.102f,-2045.858f);
+        var foot = new Vector2(3.611f,-2049.786f);
+        var landing = new Vector2(-3.176f,-2053.894f);
+        var arch = new Vector2(9.412f,-2074.662f);
+        var bank = (landing+arch)/2;
+
+        void EighthTread()
+        {
+            scene.Go(new Vector2(-.237f,-2052.115f), name: "W1 tread 8");
+            Check(Abs(scene.Walk.GroundY-55.333666f) < .001f,
+                $"Missed W1 tread at {scene.At}, height {scene.Walk.GroundY} at {hz} Hz");
+        }
+
+        scene.Go(scene.Door + new Vector2(-1.76f,2.91f)); // around the nose
+        scene.Go(iron);
+        scene.Go(new Vector2(7.161f,-2031.415f), name: "E3 garden");
+        scene.Go(iron, name: "E3 pavement");
+        scene.Go((iron+kerb)/2);
+        scene.Go(kerb);
+        scene.Go(foot, name: "W1 foot");
+        EighthTread();
+        scene.Go(landing, name: "W1 landing");
+        scene.Go(bank);
+        scene.Go(arch);
+        scene.Go(new Vector2(5.357f,-2078.466f), name: "W3 garden");
+        scene.Go(arch, name: "W3 approach");
+        scene.Go(bank);
+        scene.Go(landing, name: "W1 landing");
+        EighthTread();
+        scene.Go(foot, name: "W1 foot");
+        scene.Go(new Vector2(7.217f,-2047.603f));
+        scene.Go(scene.Door);
+        scene.Return();
+        Console.WriteLine($"PASS  Na Konvářce iron gate, bank stair and timber arch at {hz} Hz");
+    }
+
     static void Travel(int hz)
     {
         var scene = new Street(hz);
@@ -340,6 +385,7 @@ static class Program
             Platform(hz, true);
             Platform(hz, false);
             Plaza(hz);
+            SouthGardens(hz);
             Travel(hz);
         }
         // Duplicate poses between 120 Hz physics ticks used to make the

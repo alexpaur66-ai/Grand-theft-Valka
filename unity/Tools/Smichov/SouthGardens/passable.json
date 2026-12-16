@@ -1,0 +1,369 @@
+{
+ "note": "Passable parts with no collision, the openings kept on each side and the walking test. Metres, +X east, +Z north; stations from the Pod Děvínem junction along way 35184408235286 and the spur, as in the task-35 survey.",
+ "body_m": 0.56,
+ "passage_m": 0.9,
+ "soft": [
+  {
+   "piece": "E3",
+   "side": "east",
+   "kind": "sill",
+   "stations": [
+    76.63,
+    77.75
+   ],
+   "corners_xz": [
+    [
+     4.933,
+     -2032.915
+    ],
+    [
+     5.523,
+     -2033.843
+    ],
+    [
+     5.827,
+     -2033.65
+    ],
+    [
+     5.237,
+     -2032.722
+    ]
+   ]
+  },
+  {
+   "piece": "E3",
+   "side": "east",
+   "kind": "gate swing",
+   "stations": [
+    76.57,
+    77.73
+   ],
+   "corners_xz": [
+    [
+     5.237,
+     -2032.722
+    ],
+    [
+     5.827,
+     -2033.65
+    ],
+    [
+     6.78,
+     -2033.043
+    ],
+    [
+     6.19,
+     -2032.115
+    ]
+   ]
+  },
+  {
+   "piece": "W1",
+   "side": "west",
+   "kind": "stair",
+   "stations": [
+    90.1,
+    91.1
+   ],
+   "corners_xz": [
+    [
+     1.989,
+     -2050.183
+    ],
+    [
+     -2.306,
+     -2052.782
+    ],
+    [
+     -1.788,
+     -2053.638
+    ],
+    [
+     2.507,
+     -2051.039
+    ]
+   ]
+  },
+  {
+   "piece": "W1",
+   "side": "west",
+   "kind": "landing",
+   "stations": [
+    90.1,
+    91.1
+   ],
+   "corners_xz": [
+    [
+     -2.306,
+     -2052.782
+    ],
+    [
+     -3.076,
+     -2053.248
+    ],
+    [
+     -2.558,
+     -2054.104
+    ],
+    [
+     -1.788,
+     -2053.638
+    ]
+   ]
+  },
+  {
+   "piece": "W2",
+   "side": "west",
+   "kind": "roof overhang",
+   "stations": [
+    134.52,
+    137.48
+   ],
+   "corners_xz": [
+    [
+     16.675,
+     -2091.055
+    ],
+    [
+     14.251,
+     -2092.102
+    ],
+    [
+     15.426,
+     -2094.819
+    ],
+    [
+     17.849,
+     -2093.772
+    ]
+   ]
+  },
+  {
+   "piece": "W3",
+   "side": "west",
+   "kind": "gate swing",
+   "stations": [
+    114.95,
+    116.05
+   ],
+   "corners_xz": [
+    [
+     7.977,
+     -2075.606
+    ],
+    [
+     6.908,
+     -2076.253
+    ],
+    [
+     7.478,
+     -2077.194
+    ],
+    [
+     8.547,
+     -2076.547
+    ]
+   ]
+  },
+  {
+   "piece": "W4",
+   "side": "west",
+   "kind": "washing lines and crossbars overhead",
+   "stations": [
+    94.85,
+    98.15
+   ],
+   "corners_xz": [
+    [
+     -1.335,
+     -2057.747
+    ],
+    [
+     -2.071,
+     -2058.192
+    ],
+    [
+     -0.362,
+     -2061.015
+    ],
+    [
+     0.374,
+     -2060.57
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "piece": "E3",
+   "label": "front gate",
+   "width_m": 1.1,
+   "xz": [
+    5.363,
+    -2033.293
+   ],
+   "clear_m": 0.953
+  },
+  {
+   "piece": "W1",
+   "label": "stair",
+   "width_m": 1.0,
+   "xz": [
+    2.231,
+    -2050.621
+   ],
+   "clear_m": 0.98
+  },
+  {
+   "piece": "W3",
+   "label": "arched gate",
+   "width_m": 1.1,
+   "xz": [
+    7.253,
+    -2076.687
+   ],
+   "clear_m": 1.011
+  }
+ ],
+ "openings": [
+  {
+   "side": "east",
+   "stations": [
+    29.0,
+    52.56
+   ],
+   "length_m": 23.56,
+   "clear_m": null
+  },
+  {
+   "side": "east",
+   "stations": [
+    52.94,
+    63.28
+   ],
+   "length_m": 10.33,
+   "clear_m": 9.45
+  },
+  {
+   "side": "east",
+   "stations": [
+    63.7,
+    72.56
+   ],
+   "length_m": 8.87,
+   "clear_m": 8.88
+  },
+  {
+   "side": "east",
+   "stations": [
+    84.22,
+    94.0
+   ],
+   "length_m": 9.78,
+   "clear_m": null
+  },
+  {
+   "side": "west",
+   "stations": [
+    98.15,
+    112.94
+   ],
+   "length_m": 14.79,
+   "clear_m": 14.87
+  },
+  {
+   "side": "west",
+   "stations": [
+    123.06,
+    134.52
+   ],
+   "length_m": 11.46,
+   "clear_m": 9.43
+  },
+  {
+   "side": "west",
+   "stations": [
+    137.48,
+    142.78
+   ],
+   "length_m": 5.3,
+   "clear_m": 5.3
+  },
+  {
+   "side": "west",
+   "stations": [
+    145.22,
+    150.0
+   ],
+   "length_m": 4.78,
+   "clear_m": null
+  }
+ ],
+ "walking": {
+  "passage_m": 0.9,
+  "cell_m": 0.1,
+  "targets": [
+   {
+    "label": "slab walk E1",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "slab walk E2",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "garden behind the front gate",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "top of the bank stair",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "summerhouse door",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "garden behind the arched gate",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "beside the washing line",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "#111 garage apron",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "#111 villa walk north",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "#111 villa walk south",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "garage 35184422304182 apron",
+    "before": true,
+    "after": true
+   },
+   {
+    "label": "door sight line 35184422304126",
+    "before": true,
+    "after": true
+   }
+  ],
+  "cells_cut_off": 0
+ }
+}

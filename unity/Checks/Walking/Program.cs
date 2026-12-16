@@ -9,6 +9,7 @@ static class Program
     static string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
     static readonly FreeDriveMap Map = new FreeDriveMap(File.ReadAllText(Data("Route.csv")));
+    static readonly string Steps = File.ReadAllText(Data("WalkSteps.csv"));
     static readonly string Track = File.ReadAllText(Data("Track.csv"));
     static readonly string Lanes = File.ReadAllText(Data("Lanes.csv"));
 
@@ -49,7 +50,7 @@ static class Program
         var gt = new DriveModel();
         gt.SetEnvironment(Ground.Sample);
         var vehicles = new StreetVehicles(new StreetTram(Track), Ground, Lanes);
-        var walk = new WalkModel(Ground, vehicles.Boxes);
+        var walk = new WalkModel(Ground, vehicles.Boxes, walkSteps: Steps);
         Check(Map.Starts.Count == 6, "Wrong number of starts");
         foreach (var p in Map.Starts)
         {
@@ -89,7 +90,7 @@ static class Program
         var gt = new DriveModel();
         gt.SetEnvironment(Ground.Sample);
         gt.SetObstacles(Ground.Obstacles);
-        var walk = new WalkModel(Ground);
+        var walk = new WalkModel(Ground, walkSteps: Steps);
 
         void Row(Vector2 a, Vector2 b, float depth, float[] doors, float[] posts)
         {
@@ -364,6 +365,76 @@ static class Program
         Console.WriteLine("PASS  Reverse, park, quiet idle and stationary re-entry");
     }
 
+    // W1, South Gardens. Match the rendered 13 treads and two landing tops
+    // independently of the CSV, in metres along the centreline from the foot.
+    static void GardenStairs()
+    {
+        const float yaw = -121.18316f;
+        var foot = new Vector2(2.230799f, -2050.6212f);
+        var up = new Vector2(Sin(yaw*PI/180), Cos(yaw*PI/180));
+        var left = new Vector2(-up.Y, up.X);
+        var start = foot - up*5.3f;
+        var gt = new DriveModel();
+        gt.SetEnvironment(Ground.Sample);
+        gt.SetObstacles(Ground.Obstacles);
+        var walk = new WalkModel(Ground, walkSteps: Steps);
+        float Along() => Vector2.Dot(Position(walk)-foot, up);
+        float Across() => Vector2.Dot(Position(walk)-foot, left);
+        void Begin()
+        {
+            walk.Reset();
+            gt.Reset(start.X, start.Y, yaw+90);
+            Check(walk.TryExit(gt), "Cannot leave GT below W1");
+        }
+
+        foreach (bool sprint in new[] { false, true })
+        {
+            Begin();
+            foreach (int side in new[] { -1, 1 })
+            {
+                int seen = 0;
+                for (int i = 0; i < 500 && (side < 0 ? Along() < 6.1f : !walk.CanEnter); ++i)
+                {
+                    float eye = walk.EyeY;
+                    Move(walk, 1, 0, side, sprint);
+                    Check(Abs(walk.EyeY-eye) < (sprint ? .07f : .05f), "Abrupt eye movement on W1");
+                    float d = Along();
+                    if (d < .005f || d > 5.895f) continue;
+                    float index = d < 5 ? d*13/5 : 13 + (d-5)/.45f;
+                    if (Abs(index-Round(index)) < .01f) continue;
+                    int step = (int)index;
+                    float top = 54.173553f + step*.1657304f;
+                    Check(Abs(walk.GroundY-top) < .001f && walk.Surface == DriveSurfaceKind.Sidewalk,
+                          $"Missed W1 tread {step+1} at {d} m");
+                    seen |= 1 << step;
+                }
+                Check(seen == (1 << 15)-1, "Incomplete stair crossing");
+                if (side > 0) break;
+                Move(walk, 60, 0);
+                Check(Along() > 6 && walk.GroundY == Ground.Sample(walk.X,walk.Z).Height,
+                      "Cannot step off the upper landing");
+            }
+            Check(walk.TryEnter(), "Cannot return from W1");
+        }
+
+        // Try both walls, then the open landing where the left drop is
+        // too tall to step off but the right bank is within reach.
+        foreach (int side in new[] { -1, 1 })
+        foreach (bool landing in new[] { false, true })
+        {
+            Begin();
+            for (int i = 0; i < 400 && Along() < (landing ? 5.41f : 2.4f); ++i)
+                Move(walk, 1, 0, -1);
+            Move(walk, 30, 0);
+            Move(walk, 45, side);
+            float offset = -side*Across();
+            if (!landing) Check(offset > .09f && offset < .11f, "Missed W1 retaining wall");
+            else if (side < 0) Check(offset > .49f && offset < .502f, "Stepped off a high landing edge");
+            else Check(offset > .9f, "Cannot leave landing on the low side");
+        }
+        Console.WriteLine("PASS  W1 stair ascent, landing, descent, retaining walls and side drops");
+    }
+
     // Na Konvářce. Follow the game's paths through gaps listed in Konvarce/passable.json.
     // Street lines and building footprints © OpenStreetMap contributors, ODbL 1.0.
     // Stations locate the GT on the road. Slanted paths meet the garden edge
@@ -373,7 +444,7 @@ static class Program
         var gt = new DriveModel();
         gt.SetEnvironment(Ground.Sample);
         gt.SetObstacles(Ground.Obstacles);
-        var walk = new WalkModel(Ground);
+        var walk = new WalkModel(Ground, walkSteps: Steps);
 
         void Visit(float station, Vector2 target, bool path)
         {
@@ -427,7 +498,7 @@ static class Program
         var gt = new DriveModel();
         gt.SetEnvironment(Ground.Sample);
         gt.SetObstacles(Ground.Obstacles);
-        var walk = new WalkModel(Ground);
+        var walk = new WalkModel(Ground, walkSteps: Steps);
         gt.Reset(-51, -428.9f, 78);
         Check(walk.TryExit(gt), "Cannot leave GT at Za Ženskými domovy");
 
@@ -511,6 +582,7 @@ static class Program
         Arcades();
         MetroWalk();
         Hillside();
+        GardenStairs();
         Doors();
         Contacts();
         Terrain();
