@@ -10,7 +10,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $project = Join-Path $repository 'unity'
 $versionFile = Join-Path $project 'ProjectSettings/ProjectVersion.txt'
 $version = '6000.3.30f1'

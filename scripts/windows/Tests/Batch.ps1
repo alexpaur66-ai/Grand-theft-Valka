@@ -102,6 +102,15 @@ function Assert-BatchRun {
 }
 
 try {
+    # Exercise the entry point under the fixture's literal square brackets.
+    $bin = [IO.Directory]::CreateDirectory((Join-Path $root 'scripts/windows')).FullName
+    $entry = Join-Path $bin 'PragueDrive.ps1'
+    [IO.File]::Copy((Join-Path $PSScriptRoot '../PragueDrive.ps1'), $entry)
+    $report = & $entry -Action Inspect
+    if ($report.Project -ne (Join-Path $root 'unity')) {
+        throw 'Inspect selected a different checkout when the path contained square brackets.'
+    }
+
     $null = Assert-BatchRun 'cHeCk' 'pass'
     $null = Assert-BatchRun 'Check' 'missing' 'valid completion receipt'
     $null = Assert-BatchRun 'Check' 'launch error' 'Could not start or wait'
