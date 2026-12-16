@@ -77,7 +77,9 @@ function Start-Process {
     param([string] $FilePath, [string] $WorkingDirectory, [string[]] $ArgumentList, [switch] $PassThru)
 
     $run = $ArgumentList[2].Trim('"')
-    if ($FilePath -ne $player -or $WorkingDirectory -ne $root -or -not $PassThru -or
+    # Start-Process resolves -WorkingDirectory as a wildcard path.
+    $resolved = @(Resolve-Path -Path $WorkingDirectory)
+    if ($FilePath -ne $player -or $resolved.Count -ne 1 -or $resolved[0].Path -ne $root -or -not $PassThru -or
         [IO.Path]::GetDirectoryName($run) -ne $root -or -not [IO.Directory]::Exists($run)) {
         throw 'Unexpected smoke player or output directory.'
     }

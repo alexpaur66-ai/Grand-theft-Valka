@@ -150,7 +150,8 @@ if ($Action -eq 'Prepare') {
 
 if ($Action -eq 'Play') {
     if (-not $report.WindowsBuild) { throw 'The Windows player has not been built in this checkout.' }
-    Start-Process -FilePath $player -WorkingDirectory (Split-Path $player)
+    $workingDirectory = [WildcardPattern]::Escape((Split-Path -LiteralPath $player))
+    Start-Process -FilePath $player -WorkingDirectory $workingDirectory
     return
 }
 if (-not $ready) { throw "Incomplete checkout. Missing $($missing -join ', ')" }
