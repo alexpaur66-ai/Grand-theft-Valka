@@ -1,9 +1,8 @@
 """Suggest driver-eye reference views for the top 20 roof-coverage targets.
 
-Reads only repository geometry: the ranked targets in RoofCoverage/coverage.csv,
-footprints in Smichov/data/buildings.json, mapped trees in furniture.json and
-the drive line in route-elevated.csv. Standard library only. Writes views.csv
-and shared.csv next to this script, or compares with them when run with --check.
+Reads the repository's roof-coverage targets, mapped footprints and trees,
+and Unity's route and baked road surface. Standard library only. Writes
+views.csv and shared.csv, or compares with them when run with --check.
 
 Coordinates are metres, +X east, +Y up, +Z north. Yaw is a compass bearing in
 degrees, clockwise from north (+Z), the same convention as Unity's yaw about +Y
@@ -13,47 +12,50 @@ The suggestions are geometry only. They do not claim that any real building
 matches its footprint, and they ignore terrain, walls, fences and vegetation
 that the repository does not map.
 
-Data © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).
-The outputs are derived databases under the same licence.
+Map data © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).
+Road heights use the game's terrain fit to ČÚZK, 2026, CC BY 4.0. See README.md.
 """
 import csv
+import gzip
 import io
 import json
 import math
+import struct
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1]
+RESOURCES = TOOLS.parent / "Assets" / "PragueDrive" / "Resources" / "Smichov"
 COVERAGE = TOOLS / "RoofCoverage" / "coverage.csv"
 BUILDINGS = TOOLS / "Smichov" / "data" / "buildings.json"
 FURNITURE = TOOLS / "Smichov" / "data" / "furniture.json"
-ROUTE = TOOLS / "Smichov" / "data" / "route-elevated.csv"
+ROUTE = RESOURCES / "Route.csv"
+GROUND = RESOURCES / "Ground.bytes"
 VIEWS = HERE / "views.csv"
 SHARED = HERE / "shared.csv"
 
-# Driver's eye in the GT, from GtCabin.Eye: 0.361 m left of the car's centre
-# line and 1.085 m above the body origin. The car is placed on the drive line;
-# lane position is not modelled.
+# GtCabin.Eye relative to the body origin. The parked car sits on the drive
+# line, with no lane offset, pitch, roll or suspension movement.
 EYE_LEFT_M = 0.361
 EYE_UP_M = 1.085
+EYE_BACK_M = 0.090
 # The seat camera uses a 68° vertical field of view (CabinLook.FieldOfView).
-# At 16:9 that is about 100° horizontally. Mouse look is limited to about ±40°.
+# CabinLook keeps the outer horizontal ray ahead of the side of the car.
 SEAT_VFOV = 68.0
 ASPECT = 16 / 9
 SEAT_HFOV = math.degrees(2 * math.atan(ASPECT * math.tan(math.radians(SEAT_VFOV / 2))))
-LOOK_LIMIT = 40.0
+LOOK_LIMIT = min(40.0, 90.0 - SEAT_HFOV / 2)
 
 SEARCH_M = 80.0      # stations searched either side of the closest station
 STEP_M = 2.0         # station spacing
 SAMPLE_M = 0.5       # spacing of sight samples along facing walls
 FILL_DEG = 45.0      # a facade filling at least this angle counts as well framed
 MARGIN_DEG = 8.0     # added to the visible span when suggesting a FOV
-MIN_FOV, MAX_FOV = 30.0, round(SEAT_HFOV, 1)
+MIN_FOV, MAX_FOV = 30.0, SEAT_HFOV
 TREE_M = 2.5         # assumed crown radius for a mapped tree near a sight line
-SHARE_VISIBLE = 0.5  # minimum visible wall fraction for a shared view
+MIN_VISIBLE = 0.5    # minimum visible wall fraction when preferring a seat view or sharing
 TOP = 20
-OFF_AXIS = .6      # score factor for views outside the seat look range
 
 VIEW_COLUMNS = ["rank", "target_id", "way_id", "station_m", "eye_x", "eye_y", "eye_z",
                 "yaw_deg", "relative_yaw_deg", "look_reachable", "hfov_deg", "vfov_deg",
@@ -76,12 +78,51 @@ def signed(angle):
     return (angle + 180) % 360 - 180
 
 
+class RoadSurface:
+    """Interpolate asphalt and cobble triangles from Unity's ground pack."""
+
+    CELL_M = 10
+
+    def __init__(self, path):
+        self.cells = {}
+        with gzip.open(path, "rb") as stream:
+            magic, groups, _ = struct.unpack("<4sII", stream.read(12))
+            if magic != b"PG01":
+                raise ValueError(f"Expected PG01 ground in {path}")
+            for _ in range(groups):
+                kind, count = struct.unpack("<BI", stream.read(5))
+                data = stream.read(count * 36)
+                if kind not in (0, 1):
+                    continue
+                for x, y, z, bx, by, bz, cx, cy, cz in struct.iter_unpack("<9f", data):
+                    ux, uy, uz = bx - x, by - y, bz - z
+                    vx, vy, vz = cx - x, cy - y, cz - z
+                    area = ux * vz - uz * vx
+                    if abs(area) < 1e-8:
+                        continue
+                    triangle = (x, y, z, ux, uy, uz, vx, vy, vz, area)
+                    for ix in range(self.cell(min(x, bx, cx)), self.cell(max(x, bx, cx)) + 1):
+                        for iz in range(self.cell(min(z, bz, cz)), self.cell(max(z, bz, cz)) + 1):
+                            self.cells.setdefault((ix, iz), []).append(triangle)
+
+    def cell(self, coordinate):
+        return math.floor(coordinate / self.CELL_M)
+
+    def height(self, x, z):
+        for ax, ay, az, ux, uy, uz, vx, vy, vz, area in self.cells.get((self.cell(x), self.cell(z)), ()):
+            dx, dz = x - ax, z - az
+            u, v = (dx * vz - dz * vx) / area, (dz * ux - dx * uz) / area
+            # Match DistrictGround's edge tolerance for seams in the baked mesh.
+            if min(1 - u - v, u, v) >= -.00002:
+                return ay + u * uy + v * vy
+        return None
+
+
 class Route:
-    def __init__(self, rows):
+    def __init__(self, rows, road_height):
         self.pts = [(float(r["x"]), float(r["y"]), float(r["z"])) for r in rows]
-        self.s = [0.0]
-        for a, b in zip(self.pts, self.pts[1:]):
-            self.s.append(self.s[-1] + math.dist((a[0], a[2]), (b[0], b[2])))
+        self.s = [float(r["s"]) for r in rows]
+        self.road_height = road_height
 
     @property
     def length(self):
@@ -100,10 +141,13 @@ class Route:
         return x, y, z, bearing(b[0] - a[0], b[2] - a[2])
 
     def eye(self, station):
-        x, y, z, heading = self.pose(station)
+        x, _, z, heading = self.pose(station)
         h = math.radians(heading)
         # Left of a heading (sin h, cos h) in X-Z is (-cos h, sin h).
-        return (x - EYE_LEFT_M * math.cos(h), y + EYE_UP_M, z + EYE_LEFT_M * math.sin(h)), heading
+        x -= EYE_LEFT_M * math.cos(h) + EYE_BACK_M * math.sin(h)
+        z += EYE_LEFT_M * math.sin(h) - EYE_BACK_M * math.cos(h)
+        y = self.road_height(x, z)
+        return (None if y is None else (x, y + EYE_UP_M, z)), heading
 
 
 def ring(flat):
@@ -214,6 +258,8 @@ def angular_extent(eye, points):
 
 def evaluate(scene, route, target_id, station):
     eye3, heading = route.eye(station)
+    if eye3 is None:
+        return None
     eye = (eye3[0], eye3[2])
     visible, total, blockers = scene.look(eye, target_id)
     if not visible:
@@ -224,7 +270,7 @@ def evaluate(scene, route, target_id, station):
     reachable = abs(relative) <= LOOK_LIMIT
     fill = min(span, FILL_DEG) / FILL_DEG
     fit = 1.0 if span + MARGIN_DEG <= MAX_FOV else MAX_FOV / (span + MARGIN_DEG)
-    score = fraction * fill * fit * (1.0 if reachable else OFF_AXIS)
+    score = fraction * fill * fit
     return {
         "station": station, "eye": eye3, "heading": heading, "yaw": centre, "relative": relative,
         "reachable": reachable, "span": span, "fraction": fraction, "score": score,
@@ -243,8 +289,11 @@ def best_view(scene, route, target_id, closest):
         view = evaluate(scene, route, target_id, station)
         if view is None:
             continue
-        # Deterministic tie-break: higher score, then nearer the closest station.
-        key = (round(view["score"], 9), -abs(station - closest), -station)
+        framed = (
+            view["reachable"] and view["fraction"] >= MIN_VISIBLE
+            and view["span"] + MARGIN_DEG <= MAX_FOV
+        )
+        key = (framed, round(view["score"], 9), -abs(station - closest), -station)
         if best is None or key > best[0]:
             best = (key, view)
     return best[1] if best else None
@@ -261,7 +310,7 @@ def confidence(view, warnings):
 def shared_views(scene, route, targets, chosen):
     """For each pair of shortlisted targets, the best station framing both.
 
-    Both must show at least SHARE_VISIBLE of their facing walls, and together
+    Both must show at least MIN_VISIBLE of their facing walls, and together
     they must fit inside the seat view's horizontal field with the margin.
     """
     cache = {}
@@ -284,25 +333,27 @@ def shared_views(scene, route, targets, chosen):
                 if not 0 <= station <= route.length:
                     continue
                 va, vb = at(a, station), at(b, station)
-                if not va or not vb or min(va["fraction"], vb["fraction"]) < SHARE_VISIBLE:
+                if not va or not vb or min(va["fraction"], vb["fraction"]) < MIN_VISIBLE:
                     continue
                 eye = (va["eye"][0], va["eye"][2])
                 yaw, span = angular_extent(eye, va["visible"] + vb["visible"])
                 if span + MARGIN_DEG > MAX_FOV:
                     continue
+                relative = signed(yaw - va["heading"])
+                reachable = abs(relative) <= LOOK_LIMIT
                 score = min(va["score"], vb["score"])
-                key = (round(score, 9), -station)
+                key = (reachable, round(score, 9), -station)
                 if best is None or key > best[0]:
-                    best = (key, station, va, vb, yaw, span)
+                    best = (key, station, va, vb, yaw, span, relative, reachable)
             if best is None:
                 continue
-            _, station, va, vb, yaw, span = best
+            _, station, va, vb, yaw, span, relative, reachable = best
             ex, ey, ez = va["eye"]
             out.append({
                 "station_m": f"{station:.1f}", "eye_x": f"{ex:.2f}", "eye_y": f"{ey:.2f}",
                 "eye_z": f"{ez:.2f}", "yaw_deg": f"{yaw:.1f}",
-                "relative_yaw_deg": f"{signed(yaw - va['heading']):.1f}",
-                "look_reachable": "yes" if abs(signed(yaw - va["heading"])) <= LOOK_LIMIT else "no",
+                "relative_yaw_deg": f"{relative:.1f}",
+                "look_reachable": "yes" if reachable else "no",
                 "hfov_deg": f"{max(span + MARGIN_DEG, MIN_FOV):.1f}",
                 "target_a": a, "rank_a": chosen[a][0], "visible_a": f"{va['fraction']:.2f}",
                 "target_b": b, "rank_b": chosen[b][0], "visible_b": f"{vb['fraction']:.2f}",
@@ -317,7 +368,7 @@ def build():
     buildings = json.loads(BUILDINGS.read_text(encoding="utf-8"))
     trees = [(f["x"], f["z"]) for f in json.loads(FURNITURE.read_text(encoding="utf-8")) if f["kind"] == "tree"]
     scene = Scene(buildings, trees)
-    route = Route(read_csv(ROUTE))
+    route = Route(read_csv(ROUTE), RoadSurface(GROUND).height)
 
     rows, chosen = [], {}
     for t in targets:
@@ -325,7 +376,7 @@ def build():
         view = best_view(scene, route, tid, float(t["s_m"])) if tid in scene.outlines else None
         if view is None:
             rows.append({"rank": t["rank"], "target_id": tid, "way_id": t["way_id"],
-                         "confidence": "none", "warnings": "no facing wall visible from the drive line"})
+                         "confidence": "none", "warnings": "no facing wall visible from the paved drive line"})
             continue
         chosen[tid] = (t["rank"], view)
         warnings = []
@@ -338,7 +389,7 @@ def build():
         if trees_close:
             warnings.append(f"{trees_close} mapped tree(s) within {TREE_M} m of the central sight line")
         if not view["reachable"]:
-            warnings.append(f"outside the seat view's ±{LOOK_LIMIT:.0f}° look range; stop and look aside")
+            warnings.append(f"outside the seat view's ±{LOOK_LIMIT:.1f}° look range")
         hfov = min(max(view["span"] + MARGIN_DEG, MIN_FOV), MAX_FOV)
         if view["span"] + MARGIN_DEG > MAX_FOV:
             warnings.append("wider than the seat view; take two frames")
