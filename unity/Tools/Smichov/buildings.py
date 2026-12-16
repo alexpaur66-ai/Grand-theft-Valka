@@ -1081,12 +1081,17 @@ class Wall:
             x = right
         self.panel(x, self.length, low, high, depth, color, bottom=bottom)
 
-    def ledge(self, left, right, low, high, depth, color, *, inset=0, back=False, close=True):
+    def ledge(self, left, right, low, high, depth, color, *, inset=0, back=False, close=True, adjoining=None):
         """Stonework and other rectangular relief. The wall closes the rear."""
         a, b = self.at(left, low, depth), self.at(right, low, depth)
         c, d = self.at(right, high, depth), self.at(left, high, depth)
         e, f = self.at(left, low, inset), self.at(right, low, inset)
         g, h = self.at(right, high, inset), self.at(left, high, inset)
+        if adjoining is not None:
+            # At the non-square corner on Štefánikova, snap the block's
+            # inner edge to the front ledge instead of leaving a slit.
+            e = adjoining.at(adjoining.length, low, depth)
+            h = adjoining.at(adjoining.length, high, depth)
         self.lime.face((a, d, c, b), color, uv_box(left/4, low/4, right/4, high/4))
         self.lime.face((h, g, c, d), color)
         self.lime.face((a, b, f, e), tint(color, .79))
@@ -2094,11 +2099,15 @@ class Eatery(Showcase):
         self.palm(w-.405, -D+.345)
 
 
-def balcony(face, left, right, y, trim, steel):
+def balcony(face, left, right, y, trim, steel, *, past_corner=False):
     face.ledge(left-.14, right+.14, y-.12, y+.055, .75, trim)
+    if past_corner:
+        # Past U=0 there is no wall to close the slab. Reverse U to face
+        # back towards the Plzeňská pavement.
+        face.panel(0, left-.14, y-.12, y+.055, 0, trim)
     face.ledge(left-.12, right+.12, y+.91, y+.98, .73, steel, inset=.66, back=True)
     for x in (left-.12, right+.06):
-        face.ledge(x, x+.06, y+.91, y+.98, .67, steel)
+        face.ledge(x, x+.06, y+.91, y+.98, .67, steel, back=past_corner and x < 0)
     for x in np.linspace(left-.09, right+.09, 10):
         face.ledge(x-.019, x+.019, y+.044, y+.94, .706, steel, inset=.665, back=True)
     for x in (left-.09, right+.09):
@@ -2479,8 +2488,11 @@ class Building:
         color = EATERY_TRIM
         cornice = top-(.094 if top-ground < 2.75 else .16)
         head = cornice-(.42 if top-ground < 2.75 else .64)
-        face.ledge(start, end, head+.04, cornice, .135, tint(color, .86))
-        face.ledge(start-(.035 if start < 0 else 0), end, cornice, cornice+.06, .17, tint(color, .7))
+        adjoining = self.primary if face is self.turn else None
+        face.ledge(start, end, head+.04, cornice, .135, tint(color, .86),
+                   adjoining=adjoining, back=adjoining is not None)
+        face.ledge(start-(.035 if start < 0 else 0), end, cornice, cornice+.06, .17, tint(color, .7),
+                   adjoining=adjoining, back=adjoining is not None)
 
     def stefanikova_return(self, face):
         """Glazing, fascia and closed profile corners on the Štefánikova return.
@@ -2504,7 +2516,7 @@ class Building:
             rows += [(y-.06, y+.118, .145, trim), (y+.087, y+.145, .208, tint(trim, .91)),
                      (y-.145, y-.078, .116, tint(trim, .74))]
         for low, high, depth, color in rows:
-            face.ledge(-depth, 0, low, high, depth, color)
+            face.ledge(-depth, 0, low, high, depth, color, adjoining=self.primary)
         self.city.stats['return bays'] += len(bays)
 
     def visible(self, face):
@@ -2912,7 +2924,7 @@ class Building:
                 if corner:
                     # From the door to just past the Plzeňská corner, as photographed.
                     balcony(face, -self.stefanikova['overhang']+.14, middle+width/2, y+.04,
-                            self.trim, self.steel)
+                            self.trim, self.steel, past_corner=True)
                     self.city.stats['balconies'] += 1
                 if (self.period and detail == 3 and floor == 1 and not extra
                         and (self.ornate in (1, 2) or landmark and i % 2 == 0)):

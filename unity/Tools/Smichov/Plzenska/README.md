@@ -82,7 +82,7 @@ python3 unity/Tools/Smichov/Plzenska/views.py --chromium /path/to/chrome
 
 `check_plzenska.py` bakes the district with and without the eatery table. Both frontages must change, all other footprints must match, and the two buildings must keep their random streams and entrances. The check also verifies the atlas bytes.
 
-For the historical comparison use `check_plzenska.py --base a161114` on this integration. That option loads the earlier generator only after checking its SHA-256. It compared all 631 footprints, found exactly two changes, and confirmed every atlas cell stayed identical. Later edits to unrelated houses will appear in the historical comparison.
+For the historical comparison, run `check_plzenska.py --base a161114` at revision `b56a979`. It loads the earlier generator only after checking its SHA-256. That comparison found exactly two changes among 631 footprints and confirmed every atlas cell stayed identical. Starting at `d45bedb`, comparing to `a161114` also finds two unrelated hillside outbuildings and rightly fails the two-house limit. Use the default comparison on current work.
 
 [Day](views/plzenska-day.jpg) and [blue hour](views/plzenska-night.jpg) sheets pair the base (left) with this bake (right) from two GT-eye and two kerb positions. They are offline Three.js renders in Chromium (SwiftShader), not Unity captures. The blue hour pass reproduces the shop-pane, fascia and lamp terms of `PragueSurface.Interior()` only.
 
@@ -134,21 +134,21 @@ The return faces east-north-east, so its plane passes in front of the lane, the 
 
 The `RETURN` table in `buildings.py` names the glazing span, the balcony floors, the overhang and the render for this one id. It acts only together with the eatery table, so the plain bake in `check_plzenska.py` is unaffected. The return keeps its seeded grade for `windows()`, so no random number, bay, door, threshold, path or collision changes. `exterior()` draws the return at the front's finish and `stefanikova_return()` adds the glazing through `modern_front()` with no door and no random stream. The existing shop tile 8 and lime texture are reused. No atlas cell, shop room, glass pane or print changes.
 
-The geometry changes only on this footprint: +2,386 triangles (601,690 → 604,076 in Houses on 9807f92), six fewer ground-floor windows and three more balconies. Added parts stay outside the outline (beyond the 6 cm lining), touch no neighbour and lie within x −6.94…−3.07, y −0.44…16.74, z 17.69…34.35 m.
+The geometry changes only on this footprint: +2,402 triangles (601,690 → 604,092 in Houses on 9807f92), six fewer ground-floor windows and three more balconies. Added parts stay outside the outline (beyond the 6 cm lining), touch no neighbour and lie within x −6.94…−3.07, y −0.44…16.74, z 17.69…34.35 m.
 
 ### Rebake and checks
 
-This branch does not commit `Houses.bytes`. Until it is rebaked, `buildings.py --check` reports a difference. To integrate:
+The installed `Houses.bytes` includes the six bays and three balconies. The corner is slightly off square. The ledges now meet the adjoining face, and each projecting balcony has a return on its slab and handrail. The tests check these surfaces from a pedestrian's eye on Plzeňská.
 
 ```sh
-python3 unity/Tools/Smichov/buildings.py --mesh-only          # Houses.bytes only, 604,076 triangles on 9807f92
+python3 unity/Tools/Smichov/buildings.py --mesh-only          # Houses.bytes only, 604,092 triangles on 9807f92
 python3 unity/Tools/Smichov/buildings.py --check --mesh-only  # byte compare
 python3 unity/Tools/Smichov/Plzenska/stefanikova.py           # sight lines and façade audit, prints OK
 python3 -I -m unittest discover -s unity/Tools/Smichov/Plzenska -p 'test_*.py'
 python3 unity/Tools/Smichov/Plzenska/check_plzenska.py
-python3 unity/Tools/Smichov/Plzenska/return_views.py --chromium /path/to/chrome
+python3 unity/Tools/Smichov/Plzenska/return_views.py --before 9807f92 --chromium /path/to/chrome
 ```
 
-`--mesh-only` is enough: `FacadeBays.png`, `FacadeLime.png` and `RoofTile.jpg` are unchanged.
+Use `--mesh-only` for this change. The three textures `FacadeBays.png`, `FacadeLime.png` and `RoofTile.jpg` remain unchanged.
 
-[Day](views/stefanikova-day.jpg) and [blue hour](views/stefanikova-dusk.jpg) sheets pair the installed bake (left) with a fresh bake of the working tree (right): the glass turn from the lane, the zebra and the tram stop, the return from the Štefánikova crossing, and the north corner from the pavement. Offline Three.js in Chromium, not Unity captures, with the same lighting limits as above.
+[Day](views/stefanikova-day.jpg) and [blue hour](views/stefanikova-dusk.jpg) show the initial proposal in an offline Three.js viewer. They compare `9807f92` on the left with `3e4bd4f` on the right, before the ledge fixes. The views cover the lane, tram stop, crossings and pavement. The [updated street](../../../../docs/unity/Stefanikova-corner.jpg) and [evening crossing](../../../../docs/unity/Stefanikova-evening.jpg) use the baked game assets and shader in an offline Vulkan render. The six side bays currently reuse two flat dining panels. The more detailed interiors face Plzeňská.

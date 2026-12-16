@@ -9,6 +9,8 @@ from collections import defaultdict
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
@@ -133,6 +135,36 @@ class ReturnTest(unittest.TestCase):
         fascia = [a for a, _ in calls if a[5] in (.135, .17) and (
             a[0] is house.turn and a[1] < 0 or a[0] is house.primary and a[2] == house.primary.length)]
         self.assertEqual(len(fascia), 4)
+
+    def test_closed_from_plzenska_pavement(self):
+        house = self.bake()
+        face = house.turn
+        mesh = face.lime.export((0, 0), art.LIME)
+        triangles = mesh['positions'][mesh['indices'].reshape(-1, 3)].astype(float)
+        eye = np.array([-9., 1.65, 14.])
+        a, b, c = triangles.transpose(1, 0, 2)
+        normals = np.cross(b-a, c-a)
+
+        def covered(point):
+            # A sight ray must hit an outward triangle at the expected point.
+            toward = eye - point
+            front = normals @ toward > 0
+            coplanar = abs(((point-a)*normals).sum(axis=1)) < 1e-5*np.linalg.norm(normals, axis=1)
+            inside = front & coplanar
+            for p, q in ((a, b), (b, c), (c, a)):
+                inside &= (np.cross(q-p, point-p)*normals).sum(axis=1) >= -1e-10
+            self.assertTrue(inside.any(), f'Open corner at {point}')
+
+        for floor in SPEC['balconies']:
+            y = house.level(floor)+.04
+            covered(np.array(face.at(-.175, y-.03)))  # exposed slab back
+            covered(np.array(face.at(-.30, y+.945)))  # exposed end of the rail
+        # The front and the return are not perpendicular. Probe between
+        # their outer edges at the fascia, both belt courses and the coping.
+        for depth, y in ((.135, 3.8), (.17, 4.1), (.208, house.level(1)+.12),
+                         (.208, house.level(4)+.12), (.25, house.eaves)):
+            front = np.array(house.primary.at(house.primary.length, y, depth))
+            covered(.96*front + .04*np.array(face.at(-depth, y, depth)))
 
     def test_render_follows_the_table(self):
         house, plain = self.bake(), self.bake(turn=False)

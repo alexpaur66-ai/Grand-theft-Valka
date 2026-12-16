@@ -192,6 +192,10 @@ def side(points):
             length = math.hypot(tx, tz)
             u = ((x-a[0])*tx+(z-a[1])*tz)/length
             d = ((x-a[0])*tz-(z-a[1])*tx)/length
+            # A mitre ending exactly at the front's outside edge belongs
+            # to the corner. Keep counting any point on the front proper.
+            if name == 'front' and u >= length-.0001:
+                continue
             if -.01 <= u <= length+.01 and -.05 <= d <= 1.2:
                 where = name
                 break
