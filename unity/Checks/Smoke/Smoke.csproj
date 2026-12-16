@@ -9,6 +9,9 @@
     <Compile Include="../../Assets/PragueDrive/Runtime/PragueSmokeChecks.cs" Link="PragueSmokeChecks.cs" />
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Walking/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
+    <None Include="../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetVehicles.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />

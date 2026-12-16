@@ -53,9 +53,11 @@ static class Program
         Expect(PragueSmokeChecks.MeasureTiming(new List<float>()).frames == 0, "early failure timings");
         Console.WriteLine("PASS  frame-timing summary");
 
+        CheckAndelDrive(10);
         CheckAndelDrive(15);
         CheckAndelDrive(60);
         CheckAndelDrive(120);
+        CheckAndelDrive(240);
     }
 
     static void CheckAndelDrive(int hz)
@@ -63,7 +65,8 @@ static class Program
         string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
         var map = new FreeDriveMap(File.ReadAllText(Data("Route.csv")));
         var ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
-        var tram = new StreetTram(File.ReadAllText(Data("Track.csv")));
+        string track = File.ReadAllText(Data("Track.csv"));
+        var tram = new StreetTram(track);
         var vehicles = new StreetVehicles(tram, ground, File.ReadAllText(Data("Lanes.csv")));
         var car = new DriveModel();
         var start = map.Starts[0];
@@ -83,7 +86,26 @@ static class Program
         var evidence = PragueSmokeChecks.MeasureDrive(start.X, start.Z, start.Yaw,
             car.X, car.Z, car.Speed, frames * dt);
         Expect(evidence.Passed, "actual Anděl start at " + hz + " Hz");
-        Console.WriteLine($"PASS  Anděl at {hz} Hz, {evidence.forwardMetres:F2} m forward");
+
+        // X recovers near the end of the smoke drive. Check both the door
+        // clearance there and whether a short step still allows re-entry.
+        var recovery = map.Recover(car.X, car.Z, car.Yaw);
+        car.Reset(recovery.X, recovery.Z, recovery.Yaw);
+        vehicles.MakeRoom(car);
+        var crowd = new StreetLife(File.ReadAllText(Data("Promenades.csv")), ground, track);
+        crowd.Reset(car);
+        var walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes);
+        Expect(walk.TryExit(car) && walk.CanEnter, "exit after recovery");
+        float x = walk.X, z = walk.Z;
+        for (float time = 0; time < .05f; time += dt)
+        {
+            vehicles.Step(car, dt, walk.Body);
+            walk.Step(dt, 1, 0, false, 0, 0);
+            crowd.Step(car, dt, walk.Body);
+        }
+        Expect(walk.X != x || walk.Z != z, "step beside the GT");
+        Expect(walk.TryEnter() && !walk.Active && car.BodySpeed == 0, "return to parked GT");
+        Console.WriteLine($"PASS  Anděl at {hz} Hz, {evidence.forwardMetres:F2} m forward, recover, walk and return");
     }
 
     static void Expect(bool condition, string test)

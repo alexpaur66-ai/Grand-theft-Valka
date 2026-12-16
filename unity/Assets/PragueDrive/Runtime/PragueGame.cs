@@ -456,22 +456,30 @@ namespace PragueDrive
             RightBlink = right && pulse < .38f;
         }
 
+        static bool Pressed(KeyCode key)
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (PragueSmokeRun.KeyDown == key) return true;
+#endif
+            return Input.GetKeyDown(key);
+        }
+
         void Update()
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
             if (State == Mode.Photo)
             {
-                if (Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.M)) LeavePhoto(true);
-                else if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.U)) LeavePhoto(false);
+                if (Input.GetKeyDown(KeyCode.P) || Pressed(KeyCode.M)) LeavePhoto(true);
+                else if (Input.GetKeyDown(KeyCode.Escape) || Pressed(KeyCode.U)) LeavePhoto(false);
                 else photo.Tick();
                 return;
             }
-            if (Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.M))
+            if (Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.Escape) || Pressed(KeyCode.M))
             {
                 ToggleMap();
                 return;
             }
-            if (State == Mode.Driving && Input.GetKeyDown(KeyCode.U))
+            if (State == Mode.Driving && Pressed(KeyCode.U))
             {
                 photo.Begin(Car, OnFoot);
                 gt.SetSeat(false);
@@ -504,12 +512,12 @@ namespace PragueDrive
 #endif
             bool stop = (s && !holdLensKeys) || Input.GetKey(KeyCode.DownArrow);
             bool accept = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
-            bool changeSeat = Input.GetKeyDown(KeyCode.F);
+            bool changeSeat = Pressed(KeyCode.F);
             if (State == Mode.Ready && (go || stop || accept || changeSeat)) Drive();
             if (State == Mode.Map && accept) { Drive(); return; }
-            if (State == Mode.Map && Input.GetKeyDown(KeyCode.X)) { Recover(); return; }
+            if (State == Mode.Map && Pressed(KeyCode.X)) { Recover(); return; }
             if (State != Mode.Driving) return;
-            if (Input.GetKeyDown(KeyCode.X)) { Recover(); return; }
+            if (Pressed(KeyCode.X)) { Recover(); return; }
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (Input.GetKeyDown(KeyCode.Tab)) HideHud = !HideHud;
             if (changeSeat) { ChangeSeat(); return; }
@@ -525,7 +533,7 @@ namespace PragueDrive
                 Guide.Toggle();
                 Show(Guide.Enabled ? "Route hints on" : "Route hints off");
             }
-            if (!OnFoot && Input.GetKeyDown(KeyCode.C)) { rig.Cycle(Car); Show(rig.Name); }
+            if (!OnFoot && Pressed(KeyCode.C)) { rig.Cycle(Car); Show(rig.Name); }
             if (!OnFoot && Input.GetKeyDown(KeyCode.I))
             {
                 liveMirror = !liveMirror;

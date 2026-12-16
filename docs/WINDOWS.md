@@ -18,6 +18,8 @@ After building the Windows player, run Smoke from the Windows desktop. Supply an
 ./scripts/windows/PragueDrive.ps1 -Action Smoke -SmokeOutput 'C:\Path\To\Smoke Output'
 ```
 
-Smoke launches the existing player and creates a fresh subdirectory for each run. The player starts at Anděl, accelerates briefly and exits. A passing run requires exit code zero, a passing JSON report, and PNG captures of the opening and driving views. The report includes distance, rendering checks, runtime errors and frame timings. If the player hangs, the helper ends that launch after three minutes and leaves the captured files available for review. Each run uses local output and requires no editor launch or installation.
+Smoke launches the existing player and creates a fresh subdirectory for each run. The player starts at Anděl and accelerates briefly. After capturing the driving view, it recovers to the route, steps out, walks and gets back in. The GT must wait for forward to be released and pressed again. The player also checks the driver’s seat view, photo composition and map pause. The moving GT must freeze in both modes and continue after returning to the driver’s seat.
+
+Smoke sends commands inside the game and never presses the shutter. A passing run requires exit code zero, a passing JSON report, and PNG captures of the opening and driving views. The report includes distance, rendering checks and runtime errors. Frame timings cover only the initial drive. If the player hangs, the helper ends that launch after three minutes and leaves the captured files available for review. Each run uses local output and requires no editor launch or installation.
 
 Use Play and the first-drive checklist for the full route, keyboard and mouse controls, and audio on the target PC.
