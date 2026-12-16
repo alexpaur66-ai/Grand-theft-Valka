@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Sound/MixLevels.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/DriveSynth.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/RainSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/DriveWaves.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/PassingCar.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RailSound.cs" />

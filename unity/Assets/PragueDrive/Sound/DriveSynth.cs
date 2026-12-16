@@ -12,6 +12,7 @@ namespace PragueDrive
         // Copy values into the mailbox. The traffic boxes change in place.
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5;
         public MixLevels Levels;
+        public float Rain;
         public RailFrame Rails;
         public WalkFrame Walk;
         public int Gear, Tap;
@@ -57,6 +58,7 @@ namespace PragueDrive
         public void Sanitize()
         {
             Hill = Unit(Hill);
+            Rain = Unit(Rain);
             ValleyPan = Math.Min(1, Math.Max(-1, Finite(ValleyPan)));
             Walk.Motor = Unit(Walk.Motor);
             Walk.Pan = Math.Min(1, Math.Max(-1, Finite(Walk.Pan)));
@@ -179,6 +181,8 @@ namespace PragueDrive
             railHigh.Tune(986, dt, 1.6f);
             left.Init(dt);
             right.Init(dt);
+            wetLeft.Init(dt);
+            wetRight.Init(dt);
         }
 
         float Ease(float tau) => (float)(1 - Math.Exp(-dt / tau));
@@ -192,6 +196,11 @@ namespace PragueDrive
             }
             target.Sanitize();
             SetLevels(target.Levels);
+            if (gate == 0 && target.Rain == 0)
+            {
+                shower = 0;
+                ringing = 0;
+            }
             bool muted = target.Paused || target.Volume <= 0;
             Crossings(in target.Rails, muted);
             Footfalls(in target.Walk, muted);
@@ -241,6 +250,7 @@ namespace PragueDrive
                 roadMix.Next();
                 ambience.Next();
                 Sample(in target, out float l, out float r);
+                if (target.Rain > 0 || shower > 0) Rain(target.Rain, ref l, ref r);
                 // Keep time, including one-shots, while the master is down.
                 float output = master.Next();
                 l = Limit(l * gate) * output;

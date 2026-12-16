@@ -33,6 +33,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 | U | Freeze the street to take a photograph, press again to resume |
 | J | Toggle turn hints for the main drive or a routed destination |
 | Y | Switch between late afternoon, wet streets after rain and blue hour |
+| F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped GT or get back in through either clear door |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
@@ -151,9 +152,19 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 5. Check for passing cars on Radlická and Kroupova. Watch a car approach a blocked road, stop and pull away. Test the camera and X recovery near another vehicle.
 6. Compare the opening and driving views to the art references. Press M after driving for a few seconds. The pause screen shows recent fps and the last 600 driving frames at most. P95 means 95% of these frames were that fast or faster. The window resets on travel and recovery. It stays in memory. Keep personal logs and machine identifiers out of GitHub.
 
+## Drive in the rain
+
+[![Wipers clearing rain from the driver’s side on Radlická](../docs/unity/GT-windscreen.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)
+
+**[Watch the 5.8-second drive in the rain](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)** · 720p, stereo. Listen for the quieter sound of rain as the camera moves inside. The preview uses the district meshes, game shaders and simulated driving in an offscreen Vulkan renderer. The audio follows the same car and tram positions in the C# synthesizer. The [capture notes](Tools/Shower/README.md#preview) explain the mix and what remains to check in Unity.
+
 ## Compare the light
 
-Press Y or click the weather label on the title screen. You can also press Y mid-drive. At blue hour try L to see the headlamps follow the paving. These are lighting presets. After rain changes the look of the cobbles and the sky. The driving model and grip stay the same.
+Press Y or click the weather label on the title screen. You can also press Y mid-drive. At blue hour try L to see the headlamps follow the paving. The three **Y** presets change the light, wet paving and sky. Selecting After rain alone keeps normal grip.
+
+Press **F3** for an active [street shower](Tools/Shower/README.md). In sunlight this brings in overcast skies. Use **Y** once for rain at dusk and again to return to dry afternoon. **F3** stops the shower in place. Rain builds over a second and freezes with the street during photo mode and pause. In the driver’s seat, look for water on the glass. The wipers change their timing with the shower and return to rest when it stops. The GT takes a little longer to stop at speed, especially on stone. At walking pace you still have the same control when parking or climbing a curb. The grip change is a game tuning choice. It does not model stopping distances for real roads.
+
+[Listen to rain on the street and inside the GT](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-shower.mp3) · 16 seconds of the C# synthesizer. Listen on foot, then from the seat at 5 seconds, under acceleration at 8 and in chase view at 12. Adjust rain and street sounds together with **F2 → Surroundings**.
 
 ![Five matched views of Smíchov in late afternoon, after rain and at blue hour](../docs/unity/Smichov-atmosphere.jpg)
 
@@ -206,9 +217,12 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References Ju
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
+done
+for wetSuite in Route SideStreets BrakeDistance; do
+  dotnet run --no-build -c Release --project "unity/Checks/$wetSuite" -- --wet || exit 1
 done
 ```
 
-For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. Use `-- --traffic-wav /path/to/passes.wav` to hear separate vehicle passes. Use `-- --rail-wav /path/to/crossing.wav` for the paired rail hits or `-- --walk-wav /path/to/steps.wav` for a walk past the idling GT. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.
+To hear the shower and a louder isolated comparison, append `-- --rain-wav /path/to/ambience.wav` to the Sound command. For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. Use `-- --traffic-wav /path/to/passes.wav` to hear separate vehicle passes. Use `-- --rail-wav /path/to/crossing.wav` for the paired rail hits or `-- --walk-wav /path/to/steps.wav` for a walk past the idling GT. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.

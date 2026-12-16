@@ -43,6 +43,8 @@ namespace PragueDrive
                                 Need("body/Cockpit/fixed/paint").GetComponent<MeshRenderer>());
         }
 
+        public void SetRain(float intensity, float driveTime) => cabin.SetRain(intensity, driveTime);
+
         public bool ToggleGloves() => cabin.ToggleGloves();
 
         public string CyclePaint() => paint.Cycle();

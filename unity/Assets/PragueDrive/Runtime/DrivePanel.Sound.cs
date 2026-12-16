@@ -10,7 +10,7 @@ namespace PragueDrive
         static readonly string[] Channels = { "MASTER", "GT ENGINE", "ROAD", "SURROUNDINGS", "VALKA RADIO" };
         static readonly string[] Sources = {
             "All sound", "Motor, gears and horn", "Tyres, wind and bumps",
-            "Tram, traffic and footsteps", "T in the GT to switch on"
+            "Tram, traffic, rain and steps", "T in the GT to switch on"
         };
 
         internal void OpenMix(bool quick)

@@ -20,6 +20,10 @@ namespace PragueDrive
         readonly List<MeshRenderer> outside = new List<MeshRenderer>();
         readonly List<MeshRenderer> windows = new List<MeshRenderer>();
         readonly MeshLibrary meshes;
+        readonly Transform spindleL, bladeL, spindleR, bladeR;
+        readonly WiperDrive wipers = new WiperDrive();
+        WindscreenWater water;
+        float displayedSweep = -1;
         DrivingGloves gloves;
         CabinMirror mirror;
         CabinReadings last;
@@ -40,6 +44,10 @@ namespace PragueDrive
                 renderer.shadowCastingMode = ShadowCastingMode.Off);
             Transform Need(string part) => cabin.transform.Find(part)
                 ?? throw new InvalidOperationException("Missing GT cockpit part " + part);
+            spindleL = Need("spindleL");
+            bladeL = Need("bladeL");
+            spindleR = Need("spindleR");
+            bladeR = Need("bladeR");
             wheel = Need("wheel");
             tach = Need("tach");
             speed = Need("speed");
@@ -72,6 +80,47 @@ namespace PragueDrive
             return !mirror || !mirror.Failed;
         }
 
+        public void SetRain(float intensity, float driveTime)
+        {
+            wipers.Step(intensity, driveTime);
+            if (cabin.activeSelf) Wipe();
+        }
+
+        static void SetArm(Transform spindle, Transform blade, WiperDrive.Arm arm)
+        {
+            var a = arm.Spindle;
+            var b = arm.Blade;
+            var p = arm.Pivot;
+            var h = arm.Hinge;
+            spindle.SetLocalPositionAndRotation(new Vector3(p.X, p.Y, p.Z), new Quaternion(a.X, a.Y, a.Z, a.W));
+            blade.SetLocalPositionAndRotation(new Vector3(h.X, h.Y, h.Z), new Quaternion(b.X, b.Y, b.Z, b.W));
+        }
+
+        void Wipe()
+        {
+            if (displayedSweep != wipers.Sweep)
+            {
+                displayedSweep = wipers.Sweep;
+                SetArm(spindleL, bladeL, new WiperDrive.Arm(true, displayedSweep));
+                SetArm(spindleR, bladeR, new WiperDrive.Arm(false, displayedSweep));
+            }
+            if (wipers.Rain < .02f)
+            {
+                if (water && water.gameObject.activeSelf) water.gameObject.SetActive(false);
+                return;
+            }
+            if (!water)
+            {
+                var glass = cabin.transform.Find("fixed/lens").GetComponent<MeshRenderer>();
+                var drops = new GameObject("Windscreen water");
+                drops.transform.SetParent(cabin.transform, false);
+                water = drops.AddComponent<WindscreenWater>();
+                water.Build(glass.sharedMaterial, wipers.Time);
+            }
+            if (!water.gameObject.activeSelf) water.gameObject.SetActive(true);
+            water.Present(wipers);
+        }
+
         public bool ToggleGloves()
         {
             if (gloves == null) gloves = new DrivingGloves(meshes, wheel, Column);
@@ -84,7 +133,11 @@ namespace PragueDrive
             foreach (var renderer in outside)
                 renderer.shadowCastingMode = active ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
             foreach (var renderer in windows) renderer.enabled = !active;
-            if (active) Apply();
+            if (active)
+            {
+                Apply();
+                Wipe();
+            }
             cabin.SetActive(active);
         }
 

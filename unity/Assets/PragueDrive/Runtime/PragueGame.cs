@@ -50,7 +50,13 @@ namespace PragueDrive
         Material sky;
         VolumeProfile film;
         PragueAtmosphere atmosphere;
-        internal string Weather => atmosphere.Name;
+        StreetShower shower;
+        float rain;
+        internal bool Raining { get; private set; }
+        internal bool RainUnavailable { get; private set; }
+        internal string Weather => Raining
+            ? (atmosphere.Current == PragueAtmosphere.Look.BlueHour ? "Rain at dusk" : "Rain shower")
+            : atmosphere.Name;
         UniversalAdditionalCameraData cameraData;
         MeshLibrary art;
         DistrictGround ground;
@@ -513,7 +519,7 @@ namespace PragueDrive
             sound.UpdateDrive(Car, Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnFoot ? new WalkListener(walk.X, walk.Z, walk.Speed, walk.Distance, walk.Surface) : default,
-                              Levels);
+                              Levels, rain);
         }
 
         void Indicators(float dt)
@@ -578,6 +584,7 @@ namespace PragueDrive
             }
             if (Input.GetKeyDown(KeyCode.V)) ToggleSound();
             if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
+            if (Input.GetKeyDown(KeyCode.F3)) ToggleRain();
             if (Input.GetKeyDown(KeyCode.K))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
@@ -657,6 +664,9 @@ namespace PragueDrive
                 fpsTime = 0;
             }
             DriveTime += dt;
+            rain = ShowerField.Ramp(rain, Raining, dt);
+            Car.Wetness = rain;
+            gt.SetRain(rain, DriveTime);
             Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             vehicles.Step(Car, dt, walk.Body);
@@ -698,11 +708,38 @@ namespace PragueDrive
             Mix(dt);
         }
 
-        internal void ChangeWeather() => Show(atmosphere.Cycle());
+        internal void ChangeWeather()
+        {
+            atmosphere.Cycle();
+            if (atmosphere.Current == PragueAtmosphere.Look.Afternoon) Raining = false;
+            Show(Weather);
+        }
+
+        internal void ToggleRain()
+        {
+            // Keep the original dry session light. Do not wet the road or
+            // change the sound if this optional shader cannot run.
+            if (shower == null)
+            {
+                try { shower = new StreetShower(transform, ground); }
+                catch (InvalidOperationException)
+                {
+                    RainUnavailable = true;
+                    Show("Rain unavailable    /    Keeping current weather");
+                    return;
+                }
+            }
+            RainUnavailable = false;
+            Raining = !Raining;
+            if (Raining && atmosphere.Current == PragueAtmosphere.Look.Afternoon)
+                atmosphere.Apply(PragueAtmosphere.Look.Overcast);
+            Show(Weather);
+        }
 
         void LateUpdate()
         {
             if (lens) atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
+            shower?.Sync(lens, Car, DriveTime, rain);
             if (gt != null && !gt.UpdateMirror(lens, liveMirror && State == Mode.Driving && InSeat) && liveMirror)
             {
                 liveMirror = false;
@@ -724,6 +761,7 @@ namespace PragueDrive
         void OnDestroy()
         {
             Shader.SetGlobalFloat(BreezeTime, 0);
+            shower?.Dispose();
             skids?.Dispose();
             atmosphere?.Dispose();
             crowd?.Dispose();

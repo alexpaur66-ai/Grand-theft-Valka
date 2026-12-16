@@ -34,13 +34,24 @@ sealed partial class RouteCheck
         var district = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
         Console.WriteLine($"District loaded with {district.TriangleCount} ground triangles and {district.Obstacles.Length} obstacles");
         if (district.Obstacles.Length < 1000) throw new Exception("Missing house walls");
-        if (args.Length != 0 && (args.Length != 2 || args[0] != "--trace"))
-            throw new ArgumentException("Optional argument --trace <output.csv>");
-        using var trace = args.Length == 0 ? null : new StreamWriter(args[1]);
+        string tracePath = null;
+        bool wet = false;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--wet" && !wet) wet = true;
+            else if (args[i] == "--trace" && tracePath == null && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
+                tracePath = args[++i];
+            else
+            {
+                Console.Error.WriteLine("Usage: Route [--wet] [--trace <output.csv>]");
+                return 2;
+            }
+        }
+        using var trace = tracePath == null ? null : new StreamWriter(tracePath);
         if (trace != null) trace.WriteLine(TraceHeader);
         foreach (bool reverse in new[] { false, true })
         {
-            var route = new RouteCheck(district, reverse);
+            var route = new RouteCheck(district, reverse, wet);
             if (!reverse)
             {
                 route.Navigation();
@@ -61,15 +72,18 @@ sealed partial class RouteCheck
                 route.Drive(60, reverse, null, true, -12f / 61);
             }
         }
+        if (wet) Console.WriteLine("PASS  Full shower, route both ways with analogue and keyboard inputs, turns and pavement");
         return 0;
     }
 
     readonly List<(float s, DriveObstacle box, Vector2 bias)> bays = new();
     readonly DistrictGround district;
+    readonly float wetness;
 
-    RouteCheck(DistrictGround district, bool reverse)
+    RouteCheck(DistrictGround district, bool reverse, bool wet)
     {
         this.district = district;
+        wetness = wet ? 1 : 0;
         var lines = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Route.csv"));
         if (lines[0] != "s,x,y,z,street") throw new Exception("Unexpected route header");
         float length = float.Parse(lines[^1].Split(',')[0]);
@@ -179,7 +193,7 @@ sealed partial class RouteCheck
 
     DriveModel Spawn(float s, float offset = 0f, float angle = 0f)
     {
-        var car = new DriveModel();
+        var car = new DriveModel { Wetness = wetness };
         car.SetEnvironment(district.Sample);
         car.SetObstacles(district.Obstacles);
         var forward = Vector2.Normalize(At(s + 2f) - At(Max(0f, s - 2f)));

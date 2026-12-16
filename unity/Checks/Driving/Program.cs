@@ -13,7 +13,7 @@ static class Program
     {
         Action[] tests = {
             StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates, Manoeuvring,
-            PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, BrakeGrip, GradeAndGrip,
+            PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, BrakeGrip, WetGrip, GradeAndGrip,
             RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides
         };
         int failed = 0;
@@ -103,10 +103,16 @@ static class Program
 
     static void FrameRates()
     {
+        CompareFrameRates(0);
+        CompareFrameRates(1);
+    }
+
+    static void CompareFrameRates(float wetness)
+    {
         DriveModel reference = null;
         foreach (int hz in new[] { 60, 4, 15, 24, 30, 50, 59, 72, 90, 120, 144, 240 })
         {
-            var c = new DriveModel();
+            var c = new DriveModel { Wetness = wetness };
             c.SetEnvironment((x, z) => new DriveSurface(23f + .07f * z + (x > 6f ? .14f : 0f)));
             for (int seconds = 0; seconds < 12; ++seconds)
             {
@@ -281,16 +287,16 @@ static class Program
     {
         // Compare energy lost per metre. Each surface reaches 50 km/h
         // on a different tick, so use the actual entry speed.
-        float Stop(DriveSurfaceKind surface, bool hand = false)
+        float Stop(DriveSurfaceKind surface, bool hand = false, float wet = 0, float pedal = 1)
         {
-            var car = new DriveModel();
+            var car = new DriveModel { Wetness = wet };
             car.SetEnvironment((x, z) => new DriveSurface(0, surface));
             car.Reset(0, 0);
             for (int i = 0; i < 600 && car.Kph < 50; i++) Run(car, 1, 1);
             Check(car.Kph >= 50, $"Cannot reach test speed on {surface}");
             float speed = car.Speed, start = car.Z;
             for (int i = 0; i < 600 && car.Speed > 0; i++)
-                Run(car, 1, brake: hand ? 0 : 1, hand: hand);
+                Run(car, 1, brake: hand ? 0 : pedal, hand: hand);
             Check(car.Speed == 0 && car.Z > start, $"Did not stop on {surface}");
             return speed * speed / (2 * (car.Z - start));
         }
@@ -300,6 +306,42 @@ static class Program
         Check(grass < gravel && gravel < asphalt, $"Brake grip grass {grass}, gravel {gravel}, asphalt {asphalt}");
         Check(lever > 3 && lever < .55f * asphalt, $"Handbrake {lever}, service {asphalt}");
         Check(Stop(DriveSurfaceKind.Grass, true) < lever, "Grass increased handbrake deceleration");
+
+        float rain = Stop(DriveSurfaceKind.Asphalt, wet: 1);
+        float damp = Stop(DriveSurfaceKind.Asphalt, wet: .5f);
+        float stone = Stop(DriveSurfaceKind.Cobble);
+        float wetStone = Stop(DriveSurfaceKind.Cobble, wet: 1);
+        Check(rain < damp && damp < asphalt && rain / asphalt > .82f && rain / asphalt < .95f,
+            $"Brake grip dry {asphalt}, damp {damp}, rain {rain}");
+        Check(wetStone / stone < rain / asphalt && wetStone / stone > .75f,
+            $"Cobble brake grip dry {stone}, rain {wetStone}");
+        Near(Stop(DriveSurfaceKind.Asphalt, wet: 1, pedal: .5f), Stop(DriveSurfaceKind.Asphalt, pedal: .5f), 0);
+    }
+
+    static void WetGrip()
+    {
+        var car = new DriveModel();
+        car.SetEnvironment(Flat);
+        Check(car.Wetness == 0, "Grip must default to dry");
+
+        float Turn()
+        {
+            car.Reset(0, 0);
+            Run(car, 180, 1);
+            Run(car, 30, .6f, steer: 1);
+            float yaw = car.Yaw;
+            Run(car, 90, .6f);
+            Check(car.Slip < .05f && car.Speed > 10, "Failed to recover after turn");
+            return yaw;
+        }
+
+        float dry = Turn();
+        car.Wetness = 2;
+        float wet = Turn();
+        Check(car.Wetness == 1 && wet > .75f * dry && wet < .95f * dry,
+            $"Expected a wider turn in rain, dry {dry}°, rain {wet}°");
+        car.Wetness = -1;
+        Check(car.Wetness == 0 && Turn() == dry, "Clearing the shower changed dry steering");
     }
 
     static void GradeAndGrip()

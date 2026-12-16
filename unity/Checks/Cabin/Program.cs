@@ -99,6 +99,68 @@ static class Program
         Console.WriteLine("PASS  seat look limits, interrupted drags and return across aspect ratios and frame rates");
     }
 
+    static void CheckWipers()
+    {
+        foreach (int fps in new[] { 15, 30, 60, 120, 144 })
+        {
+            var drive = new WiperDrive();
+            var intermittent = new WiperDrive();
+            int fast = 0, slow = 0;
+            for (int i = 0; i < fps * 12; ++i)
+            {
+                float t = (float)i / fps;
+                float last = drive.Sweep;
+                float before = intermittent.Sweep;
+                drive.Step(1, t);
+                intermittent.Step(.1f, t);
+                Check(drive.Sweep >= 0 && drive.Sweep <= 1, "Wiper overrun");
+                Check(Math.Abs(last - drive.Sweep) <= 2.67f / fps, "Wiper skipped");
+                Check(drive.Low <= last && drive.High >= last &&
+                      drive.Low <= drive.Sweep && drive.High >= drive.Sweep, "Uncleared interval");
+                if (drive.Sweep == 0 && last > 0) ++fast;
+                if (intermittent.Sweep == 0 && before > 0) ++slow;
+                float frozen = drive.Sweep;
+                drive.Step(1, t);
+                Check(drive.Sweep == frozen, "Moved during pause");
+                drive.Presented();
+            }
+            Check(fast == 9 && slow == 4, "Wiper cadence");
+            for (int i = 0; i <= 2 * fps; ++i) drive.Step(0, 12 + (float)i / fps);
+            Check(drive.Sweep == 0, "Failed to park when dry");
+        }
+        var hidden = new WiperDrive();
+        for (int i = 0; i < 21; ++i) hidden.Step(1, i / 17f);
+        Check(hidden.Low == 0 && hidden.High == 1, "Missed a sweep during a rear glance");
+        Check(WiperDrive.Contact(true, -.361f, .465f) < 1 &&
+              WiperDrive.Contact(true, -.361f, .765f) > 1, "Driver's sightline and unswept border");
+        Console.WriteLine("PASS  wiper cadence, pause, parking and cleared arcs at 15–144 Hz");
+    }
+
+    static void CheckWiperPart(string name, ReadOnlySpan<Vector3> vertices)
+    {
+        bool driver = name.EndsWith("L"), blade = name.StartsWith("blade");
+        for (int i = 0; i <= 100; ++i)
+        {
+            var arm = new WiperDrive.Arm(driver, i / 100f);
+            var position = blade ? arm.Hinge : arm.Pivot;
+            var rotation = blade ? arm.Blade : arm.Spindle;
+            var pin = arm.Pivot + Vector3.Transform(.340f * Vector3.UnitY, arm.Spindle);
+            Check(Vector3.Distance(pin, arm.Hinge) < .001f, "Loose blade hinge");
+            foreach (var vertex in vertices)
+            {
+                var point = position + Vector3.Transform(vertex, rotation);
+                var relative = point - new Vector3(0, .801f, .985f);
+                float s = Vector3.Dot(relative, WiperDrive.Up);
+                float gap = Vector3.Dot(point - WiperDrive.Pane(point.X, s), WiperDrive.Out);
+                Check(point.Y > .81f && point.Y < 1.22f && point.Z > .44f, "Wiper outside screen");
+                Check(Math.Abs(point.X) + .17f * s < .726f, "Wiper against pillar");
+                Check(gap > -.0035f && gap < .028f, "Wiper off glass");
+                if (blade && Math.Abs(vertex.X) < .001f && vertex.Z < .0005f)
+                    Check(Math.Abs(gap) < .0035f, "Rubber lip lost contact");
+            }
+        }
+    }
+
     static void CheckArt()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -118,6 +180,12 @@ static class Program
             if (item.texture.Length > 0)
                 Check(File.Exists(Path.Combine(resources, item.texture + ".png")), item.texture);
             foreach (float uv in mesh.UVs) Check(uv >= 0 && uv <= 1, "Unclamped transfers");
+            if (item.part == "spindleL" || item.part == "spindleR" ||
+                item.part == "bladeL" || item.part == "bladeR")
+            {
+                Check(item.mode == "solid" && item.name == "ebonite", "Wiper material");
+                CheckWiperPart(item.part, MemoryMarshal.Cast<float, Vector3>(mesh.Positions));
+            }
             if (item.part == "rearGlass")
             {
                 Check(item.name == "chrome" && item.hasUV && item.texture.Length == 0, "Static mirror fallback");
@@ -149,7 +217,7 @@ static class Program
                     Check(Math.Abs(new Vector2(v.X, v.Y).Length() - .176f) < .016, "Rim centre or thickness");
         });
         Check(parts.SetEquals(new[] { "fixed", "rearGlass", "wheel", "tach", "speed", "oil", "left", "right", "brake",
-                                     "lights", "gear0", "gear1", "gear2", "gear3", "gear4" }), "Incomplete cockpit");
+                                     "spindleL", "spindleR", "bladeL", "bladeR", "lights", "gear0", "gear1", "gear2", "gear3", "gear4" }), "Incomplete cockpit");
         Check(channels.Contains("fixed/paint") && channels.Contains("fixed/lens"), "Missing bonnet or glass");
         MeshPack.Read(File.ReadAllBytes(Path.Combine(resources, "Car", "Vltava.bytes")),
             json => JsonSerializer.Deserialize<MeshPack.Manifest>(json, fields), mesh =>
@@ -168,6 +236,7 @@ static class Program
     static void Main()
     {
         RunCar();
+        CheckWipers();
         CheckArt();
         CheckLook();
     }

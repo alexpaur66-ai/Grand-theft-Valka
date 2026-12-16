@@ -304,9 +304,12 @@ namespace PragueDrive
             if (stats.Count > 0)
                 Text(b, y + 466, 373, 23,
                     $"Median {stats.MedianMs:0.0} ms   ·   P95 {stats.P95Ms:0.0} ms   ·   {stats.PercentOver33Ms:0.#}% over 33 ms", 15, Steel, compact);
-            Text(b, y + 490, 373, 26, "3.2 km highlighted    ·    Approx. 92 m climb", 15, Steel);
-            Text(b, y + 514, 373, 25, game.OnFoot ? "P marks the parked GT. Approach either door."
-                : "The gold line is optional. Explore freely.", 15, Steel);
+            Text(b, y + 490, 223, 26, "3.2 km    ·    Approx. 92 m climb", 15, Steel, compact);
+            Text(b, y + 514, 223, 25, game.RainUnavailable ? "Rain unavailable. Press F3 to retry."
+                : game.OnFoot ? "P    Parked GT, use either door"
+                : "Follow gold or explore freely.", 15, Steel, compact);
+            if (Action(b + 233, y + 495, 136, 39, game.Raining ? "F3   RAIN ON" : "F3   RAIN OFF"))
+                game.ToggleRain();
             Text(b, y + 546, 373, 25, Attribution + " via Protomaps    /    " + TerrainCredit, 14, Steel, compact);
             if (Action(b, y + 582, 194, 38, "MAP CREDITS")) Application.OpenURL(Copyright);
             if (Action(b + 203, y + 582, 166, 38, "OPEN DATA")) Application.OpenURL(DataUrl);

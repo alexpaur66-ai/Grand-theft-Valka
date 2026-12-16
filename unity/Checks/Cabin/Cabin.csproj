@@ -10,5 +10,6 @@
     <Compile Include="../../Assets/PragueDrive/Packs/MeshPack.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/CabinReadings.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/CabinLook.cs" />
+    <Compile Include="../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
   </ItemGroup>
 </Project>
