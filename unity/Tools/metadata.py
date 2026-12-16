@@ -17,7 +17,8 @@ REPEAT = {
         "Paint", "Rail", "Verge", "LeafBark", "LeafCanopy", "RoofTile", "FacadeLime")
 } | {"Architecture/" + key for key in ("AndelGlass", "Finishes", "Walnut", "DistanceWalls")}
 CUTOUT = {"Smichov/LeafCanopy", "Smichov/Paint", "Smichov/Ironwork", "Hud/Pointer"}
-LINEAR = {"Shaders/StreetMask"}
+VALLEY = "Smichov/ValleyAtlas"
+LINEAR = {"Shaders/StreetMask", VALLEY}
 MASKS = {"Smichov/Asphalt", "Smichov/Setts", "Smichov/Mosaic", "Smichov/TactilePaving", "Smichov/FacadeBays"}
 ENDING = """  userData:
   assetBundleName:
@@ -35,7 +36,7 @@ def texture(path):
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 1
+    enableMipMap: {int(name != VALLEY)}
     sRGBTexture: {int(name not in LINEAR)}
     linearTexture: 0
     fadeOut: 0
@@ -54,8 +55,8 @@ def texture(path):
   maxTextureSize: 4096
   textureSettings:
     serializedVersion: 2
-    filterMode: 2
-    aniso: {8 if name in REPEAT else 4}
+    filterMode: {1 if name == VALLEY else 2}
+    aniso: {1 if name == VALLEY else 8 if name in REPEAT else 4}
     mipBias: 0
     wrapU: {wrap}
     wrapV: {wrap}
@@ -160,7 +161,10 @@ def verify(write):
             keys[key.casefold()] = path
             if path.suffix in (".jpg", ".png"):
                 expected = {"sRGBTexture": int(key not in LINEAR), "wrapU": int(key not in REPEAT),
-                            "wrapV": int(key not in REPEAT), "nPOTScale": 0, "enableMipMap": 1}
+                            "wrapV": int(key not in REPEAT), "nPOTScale": 0, "enableMipMap": int(key != VALLEY)}
+                if key == VALLEY:
+                    expected.update(alphaUsage=1, alphaIsTransparency=0, filterMode=1, aniso=1,
+                                    textureCompression=0, maxTextureSize=4096)
                 if key in MASKS:
                     expected.update(alphaUsage=1, alphaIsTransparency=0)
                 if key == "Smichov/LeafCanopy":

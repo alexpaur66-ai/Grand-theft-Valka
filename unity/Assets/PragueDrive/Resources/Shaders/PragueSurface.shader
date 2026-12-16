@@ -258,6 +258,18 @@ Shader "Prague Drive/Surface"
                     if (_PragueWeather == BlueHour)
                         haze += half3(.198, .043, .016) * Pow4(saturate(eye.x));
                 }
+                // In the Na Konvářce overlook, let the higher camera see
+                // the near roofs below the valley skyline. Resume full
+                // scattering before the 780 m far clip. Leave rain alone.
+                #if defined(FOG_EXP2_KEYWORD_DECLARED)
+                    if (FOG_EXP2 && _PragueWeather != 1 && fog > .96)
+                    {
+                        float3 camera = GetCameraPositionWS();
+                        half east = smoothstep(.41, .68, -eye.x) * smoothstep(16, 46, camera.y)
+                                  * smoothstep(850, 1430, -camera.z);
+                        fog -= .76 * east * (fog-.96) * (1-smoothstep(2.85, 3.34, fog));
+                    }
+                #endif
                 half3 scattered = MixFogColor(c, haze, fog);
                 // A low-density veil lifts shaded detail in the middle distance.
                 #if defined(FOG_EXP2_KEYWORD_DECLARED)

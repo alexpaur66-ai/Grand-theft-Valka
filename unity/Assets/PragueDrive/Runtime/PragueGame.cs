@@ -180,7 +180,10 @@ namespace PragueDrive
             RenderSettings.fogDensity = .004f;
             var shader = Resources.Load<Shader>("Shaders/PragueSky");
             if (!shader) throw new InvalidOperationException("The Prague sky shader is missing.");
+            var valley = Resources.Load<Texture2D>("Smichov/ValleyAtlas");
+            if (!valley) throw new InvalidOperationException("The east bank sky texture is missing.");
             sky = new Material(shader);
+            sky.SetTexture("_ValleyAtlas", valley);
             RenderSettings.skybox = sky;
             atmosphere = new PragueAtmosphere(sun);
         }

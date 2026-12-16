@@ -190,6 +190,12 @@ It combines the project's original generated windows from
 The roofs and slopes reuse `Smichov/RoofTile.jpg` and `Smichov/Verge.png`.
 Set all three textures to sRGB with mipmaps and repeat wrapping.
 
+Above the nearer roofs, the [view across the Vltava](Horizon/RIDGE.md)
+uses mapped heights, water channels and building outlines in a separate
+sky layer. Keep `ValleyAtlas.png` linear and uncompressed. The [rebuild
+and checks](Horizon/RIDGE.md#rebuild-and-verify) are separate from the
+terrain mesh and collision bake.
+
 ### Rebuild the outer blocks
 
 After rebuilding the street, run `python3 unity/Tools/Architecture/distance.py --linked`

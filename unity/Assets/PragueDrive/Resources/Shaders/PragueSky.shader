@@ -6,6 +6,7 @@ Shader "Prague Drive/Sky"
         _Horizon("Horizon haze", Color) = (0.91, 0.78, 0.62, 1)
         _CloudCoverage("Cloud coverage", Range(0, 1)) = 0.43
         _SunStrength("Sun strength", Range(0, 2)) = 1
+        [NoScaleOffset] _ValleyAtlas("East bank", 2D) = "black" {}
         _Exposure("Exposure", Range(0.1, 2)) = 1
     }
 
@@ -31,6 +32,219 @@ Shader "Prague Drive/Sky"
             CBUFFER_END
 
             float _PragueWeather;
+
+            TEXTURE2D(_ValleyAtlas);
+            SAMPLER(sampler_ValleyAtlas);
+
+            // Atlas coordinates address texel centres, from the top left of
+            // the PNG. The importer keeps the channels linear, without mips.
+            float4 Valley(float col, float row)
+            {
+                return SAMPLE_TEXTURE2D_LOD(_ValleyAtlas, sampler_ValleyAtlas,
+                                            float2((col+.5)/4096, 1-(row+.5)/512), 0);
+            }
+
+            // Adjacent radar posts in RG. Interpolate after sampling so
+            // devices that round filtered UNORM8 cannot snap by a metre.
+            float BankSlope(uint column, float east, float3 eye, float3 ray)
+            {
+                float t = (east-eye.x)/ray.x;
+                float z = eye.z + t*ray.z;
+                float row = clamp((.927994-z/111230.0)*1200.0-1015.0, 0, 171);
+                float2 pair = Valley(floor(row), float(column)).rg * 255 - 67.6539727;
+                float y = lerp(pair.x, pair.y, frac(row));
+                return (y-eye.y)/t;
+            }
+
+            // Match the far edge of PragueSurface.Atmosphere. The distant
+            // section planes stay fixed as the driver changes height and street.
+            half3 ValleyHaze(float3 ray, float3 sun)
+            {
+                half facing = Pow4(saturate(dot(ray, sun)));
+                half3 c = lerp(half3(.68, .84, .98), half3(1.28, 1.04, .70), facing);
+                if (_PragueWeather > 0)
+                {
+                    c = unity_FogColor.rgb;
+                    if (_PragueWeather == 2)
+                        c += half3(.198, .043, .016) * Pow4(saturate(-ray.x));
+                }
+                half luma = dot(c, half3(.2126, .7152, .0722));
+                c = lerp(c, luma.xxx, .052);
+                half3 response = (c * (1.41*c + .046)) / (c * (1.33*c + .49) + .080);
+                return saturate(response + half3(.0032, .0043, .006) * (1-saturate(luma)));
+            }
+
+            // Orthogonal half-axes in XZ give each slab its apparent width
+            // at this bearing. Project in metres on its east-facing plane.
+            float Slab(float3 eye, float2 slope, float pixel, float4 bounds, float4 axes)
+            {
+                float t = bounds.x - eye.x;
+                float2 yz = eye.yz + slope*t;
+                float2 extent = axes.yw - slope.y*axes.xz;
+                float offset = yz.y - bounds.y;
+                float side = abs(extent.x) + abs(extent.y) - abs(offset);
+                float span = pixel*t;
+                float vertical = min(yz.x-bounds.z + .55*span, bounds.w-yz.x);
+                float coverage = saturate(.5 + min(side, vertical)/span);
+                float corner = -dot(sign(axes.xz), extent);
+                float face = smoothstep(-span, span, offset-corner);
+                float lit = lerp(.58, 1, face);
+                // Fade the hints of horizontal spandrels before they alias.
+                lit *= .94 + .118*cos(.91*yz.x)*saturate(2.6-span*.56);
+                lit *= .97 + .08*cos(.24*offset);
+                return coverage*lit;
+            }
+
+            float EasternSkyline(float3 eye, float2 slope, float pixel)
+            {
+                float shape = 0;
+                // Begin eastern skyline
+                // © OpenStreetMap contributors via Protomaps, ODbL 1.0. See Horizon/towers.json.
+                // City Tower
+                shape = max(shape, Slab(eye, slope, pixel, float4(2315.4, -2405.6, 43.3, 177.3),
+                                        float4(8.79, -36.05, -13.75, -3.35)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2312.4, -2404.4, 177.3, 182.3),
+                                        float4(8.30, -32.09, -8.83, -2.28)));
+                // City Empiria
+                shape = max(shape, Slab(eye, slope, pixel, float4(2532.7, -2419.4, 42.3, 176.3),
+                                        float4(23.72, 4.48, 2.73, -14.47)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2554.4, -2427.1, 176.3, 178.3),
+                                        float4(3.65, 0.29, 0.17, -2.14)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2515.4, -2434.2, 176.3, 178.3),
+                                        float4(3.57, 1.15, 0.68, -2.11)));
+                // Pankrác V-shaped tower
+                shape = max(shape, Slab(eye, slope, pixel, float4(2282.9, -2547.3, 43.8, 103.8),
+                                        float4(14.60, 8.81, 8.48, -14.06)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2280.9, -2548.6, 103.8, 148.8),
+                                        float4(16.60, 10.05, 8.51, -14.05)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2277.7, -2550.5, 148.8, 178.8),
+                                        float4(19.84, 11.97, 8.48, -14.06)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2311.6, -2525.8, 43.8, 103.8),
+                                        float4(8.49, -13.49, -12.61, -7.94)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2318.0, -2521.8, 103.8, 148.8),
+                                        float4(8.42, -13.47, -12.81, -8.01)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2327.0, -2516.1, 148.8, 178.8),
+                                        float4(8.47, -13.50, -12.69, -7.96)));
+                // Panorama Hotel
+                shape = max(shape, Slab(eye, slope, pixel, float4(2457.1, -2536.9, 44.3, 153.3),
+                                        float4(15.40, 2.91, 2.80, -14.80)));
+                // Grand Hotel Prague Towers
+                shape = max(shape, Slab(eye, slope, pixel, float4(2008.7, -1013.4, 11.3, 116.3),
+                                        float4(0.61, -17.33, -13.52, -0.47)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2018.7, -1041.5, 11.3, 124.3),
+                                        float4(0.67, -15.90, -7.98, -0.33)));
+                shape = max(shape, Slab(eye, slope, pixel, float4(2032.0, -1037.8, 11.3, 121.3),
+                                        float4(0.58, -12.71, -5.48, -0.25)));
+                // End eastern skyline
+                return shape;
+            }
+
+            // R, G and B carry luminance, warm tint and lit windows. The
+            // alpha channel covers the silhouette. All three are premultiplied.
+            half3 Terrace(half3 behind, half3 fog, float3 eye, float2 slope,
+                          float east, float topRow, half contrast, bool bluff)
+            {
+                float2 yz = eye.yz + slope*(east-eye.x);
+                float u = bluff ? (-674-yz.y)/1.5-.5 : (1180-yz.y)*.8-.5;
+                float v = clamp((128-yz.x)*.8-.5, 0, 119);
+                half4 c = Valley(clamp(u, 0, bluff ? 255 : 4095), topRow+v);
+                half mask = bluff ? smoothstep(0, 34, u)*(1-smoothstep(222,255,u))
+                                  : smoothstep(-3650, -3430, yz.y)*(1-smoothstep(650, 850, yz.y));
+                half warm = c.g - .5*c.a;
+                half3 paint = c.r + warm*half3(.60, .12, -.39);
+                half3 pigment = fog*(.26*c.a + .74*paint);
+                if (_PragueWeather == 2)
+                    pigment = fog*(.34*c.a + .38*paint) + half3(.33, .134, .042)*c.b;
+                half3 tint = lerp(fog*c.a, pigment, contrast);
+                return behind + mask*(tint - behind*c.a);
+            }
+
+            half3 River(half3 hill, half3 fog, float3 eye, float3 ray)
+            {
+                // Project the tree line on the outer shore. Refine the
+                // intersection once for oblique views around the bend.
+                float2 slope = ray.yz/ray.x;
+                float z = eye.z + (925-eye.x)*slope.y;
+                float eastX = Valley(clamp((1100-z)/50, 0, 100), 9).x*1147.5;
+                z = eye.z + (eastX-eye.x)*slope.y;
+                eastX = Valley(clamp((1100-z)/50, 0, 100), 9).x*1147.5;
+                float2 yz = eye.yz + (eastX-eye.x)*slope;
+                half4 trees = Valley(clamp((1100-yz.y)*.8, 0, 4095), 10+clamp(15-yz.x, 0, 21));
+                half mask = smoothstep(-3250, -2690, yz.y)*(1-smoothstep(-1100, -660, yz.y));
+                half shore = mask*smoothstep(-6.5, -4.5, yz.x);
+                hill += shore*(fog*(trees.r*.67+.38*trees.a) - hill*trees.a);
+                // Approximate water height, independent of gaps in radar returns.
+                float t = (eye.y+6.5)/max(.001, -ray.y);
+                float2 xz = eye.xz + t*ray.xz;
+                float row = clamp((1100-xz.y)/50, 0, 100);
+                float4 west = Valley(row, 8)*1147.5;
+                float4 east = Valley(row, 9)*1147.5;
+                float4 channel = min(xz.x-west, east-xz.x);
+                float signedDistance = max(max(channel.x, channel.y), max(channel.z, channel.w));
+                half water = smoothstep(-6, 10, signedDistance);
+                half bank = smoothstep(-40, -4, signedDistance);
+                half3 colour = lerp(half3(.49, .60, .58), half3(.72, .85, .97), water);
+                colour *= .92 + .08*smoothstep(0, 43, signedDistance);
+                mask = smoothstep(-3750, -3610, xz.y)*(1-smoothstep(950, 1100, xz.y));
+                return lerp(hill, colour*fog, mask*bank*smoothstep(-.003, .005, -ray.y));
+            }
+
+            half3 EastBank(half3 sky, float3 ray, float3 sun)
+            {
+                float3 eye = GetCameraPositionWS();
+                float soft = max(.00085, .75*fwidth(ray.y));
+                float ratio = ray.z / max(.36, ray.x);
+                float weight = smoothstep(650, 1050, -eye.z) * smoothstep(.37, .57, ray.x)
+                             * smoothstep(-1.04, -.61, ratio) * (1-smoothstep(1.4, 2.13, ratio));
+                UNITY_BRANCH if (weight <= 0 || ray.y >= .14)
+                    return sky;
+
+                float farZ = eye.z + (4974.9561-eye.x)*ratio;
+                weight *= smoothstep(-6711, -6460, farZ) * (1-smoothstep(8870, 9138, farZ));
+                half3 haze = ValleyHaze(ray, sun);
+                UNITY_BRANCH if (ray.y < -.125)
+                    return lerp(sky, haze, weight);
+                float left = max(BankSlope(0u, 1992.0395, eye, ray), BankSlope(1u, 2290.3311, eye, ray));
+                float nearBank = max(left, BankSlope(2u, 2528.9645, eye, ray));
+                float middle = max(BankSlope(3u, 2827.2561, eye, ray), BankSlope(4u, 3304.5228, eye, ray));
+                float farBank = max(BankSlope(5u, 3841.4478, eye, ray),
+                                    max(BankSlope(6u, 4259.0561, eye, ray), BankSlope(7u, 4974.9561, eye, ray)));
+                float3 cover = smoothstep(-soft, soft, float3(farBank, middle, nearBank) - ray.y);
+                half visibility = _PragueWeather == 1 ? .33 : 1;
+                half veil = visibility * smoothstep(-max(.026, (eye.y+6)/760), .008, ray.y);
+                half3 tint = half3(.47, .39, .31);
+                half3 terrain = lerp(sky, haze*(1-tint*veil*.34), cover.x);
+                terrain = lerp(terrain, haze*(1-tint*veil*.66), cover.y);
+                terrain = lerp(terrain, haze*(1-tint*veil), cover.z);
+                float crest = max(farBank, max(middle, nearBank));
+                float againstSky = smoothstep(-.008, soft, ray.y-crest);
+                float cluster = eye.z + (2340-eye.x)*ratio;
+                float hotel = eye.z + (2020-eye.x)*ratio;
+                UNITY_BRANCH if (againstSky > 0 && (abs(cluster+2480) < 390 || abs(hotel+1030) < 130))
+                {
+                    float shape = EasternSkyline(eye, ray.yz/ray.x, soft*1.5/ray.x);
+                    half3 pigment = haze*half3(.21, .29, .41);
+                    if (_PragueWeather == 2)
+                    {
+                        float y = eye.y + (2340-eye.x)*ray.y/ray.x;
+                        float light = sin(.91*y) * sin(.54*cluster+.5*sin(.41*y));
+                        pigment += half3(.25, .102, .034)*smoothstep(.42,.99,light)*saturate(2.4-soft*1350);
+                    }
+                    terrain = lerp(terrain, pigment, shape*againstSky*visibility*.93);
+                }
+                float2 slope = ray.yz/ray.x;
+                float above = eye.y + 6.5;
+                half3 valley = Terrace(terrain, haze, eye, slope, 1850, 392, .47, false);
+                valley = Terrace(valley, haze, eye, slope, 1620, 272, .57, false);
+                valley = Terrace(valley, haze, eye, slope, 1390, 152, .67, false);
+                valley = Terrace(valley, haze, eye, slope, 1150, 32, .78, false);
+                valley = Terrace(valley, haze, eye, slope, 982, 32, .88, true);
+                float reveal = smoothstep(12, 21, above) * smoothstep(.003, .018, -ray.y);
+                UNITY_BRANCH if (reveal > 0)
+                    valley = lerp(valley, River(valley, haze, eye, ray), reveal);
+                float edge = smoothstep(.88, 1.015, -ray.y*775/clamp(above, 12, 94));
+                return lerp(sky, lerp(terrain, lerp(valley, haze, edge), visibility), weight);
+            }
 
             struct SkyInput
             {
@@ -145,6 +359,7 @@ Shader "Prague Drive/Sky"
                     sky = lerp(sky, violet, coverage * .79);
                     sky += half3(.069, .032, .027) * wisps * west;
                 }
+                sky = EastBank(sky, ray, sun);
                 // Sub-LSB dither prevents banding on an eight-bit display.
                 float dither = frac(52.982 * frac(dot(input.positionCS.xy, float2(.06711, .005838)))) - .5;
                 return half4(max(0, sky * _Exposure + dither * .003), 1);

@@ -23,6 +23,8 @@ Start at **Anděl** and drive the 1974 Vltava GT up to **Pod Děvínem**. The 3.
 
 ### Three places to revisit
 
+Since the 56-second tour we’ve added the [view across the Vltava](docs/unity/Na-Konvarce-skyline.jpg), [blue panels in the court](docs/unity/Domovy-court-panels.jpg), [red bus shelters at Na Knížecí](docs/unity/Na-Knizeci-canopies.jpg) and [balconies above the Plzeňská bistro](docs/unity/Plzenska-row.jpg).
+
 Choose a numbered start with the top row of the keyboard. For a side trip, press **M**, then **Tab**. Click a place on the first page and press **Enter** to resume. To search instead, press **/**, type a name and hit **Enter** twice.
 
 | Stop | Where to go | Compare the game art |

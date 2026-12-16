@@ -27,6 +27,10 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). From start **2**, head south on Radlická. The long west wing with the blue panels is on the left beyond Ostrovského. To reach the [stone entrance](../docs/unity/Domovy-doorway.jpg), turn left onto Ostrovského. Park clear of the path on the right. Follow it about 30 metres south across the court. To try the [parking manoeuvres](../docs/unity/Domovy-parking.md), pin **Ženské domovy parking** at the south gate.
 
+At the south end of Na Konvářce, face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
+
+At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg) and follow the benches toward the metro. Press **Y** twice from the afternoon setting to see the [platform lights](../docs/unity/Na-Knizeci-night.jpg).
+
 ## Controls
 
 | Input | Action |

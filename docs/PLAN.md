@@ -24,6 +24,8 @@ The [three-place film and route guide](unity/Smichov-street-life.md) show this p
 | Ženské domovy | From start 2, turn onto Ostrovského. Check the west wing, name and entry lighting. Try the two marked parking manoeuvres and walk from the terminal to the court. | [Facade study](../unity/Tools/Smichov/DomovyStudy/README.md) · [Parking](unity/Domovy-parking.md) · [Passenger](unity/Na-Knizeci-bench.jpg) |
 | Anděl | Compare the short balconies on Plzeňská and long balcony on the return. Check reflections, seats and the bar as the camera moves past the glass at dusk. | [Corner](unity/Andel-roofline.jpg) · [Dining rooms](unity/Andel-dining.jpg) |
 
+The [hilltop view](../unity/Tools/Architecture/Horizon/RIDGE.md) has three repeatable camera positions. At the south end of Na Konvářce, check that the spires clear the garage as you walk north. In a Windows player, compare the cost of looking over the valley with looking back up the road in all three weather settings. Check the [station roofs](unity/Na-Knizeci-canopies.jpg) in daylight and the [new balcony](unity/Plzenska-row.jpg) from the tram tracks at Anděl. These changes came after the film.
+
 Send new dated references and hold decisions through [issue 7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7). Keep guessed details identified as estimates in the local studies.
 
 ## What is settled

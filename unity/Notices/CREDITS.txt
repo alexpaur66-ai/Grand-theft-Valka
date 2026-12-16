@@ -30,6 +30,11 @@ Surrounding terrain uses NASA/NGA Shuttle Radar Topography Mission data, collect
 in February 2000 and distributed by USGS. The climb is an estimate.
 https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm
 
+The eastern skyline uses SRTM terrain. River banks, building outlines
+and cliffs © OpenStreetMap contributors via Protomaps. The derived
+geographic data are available under ODbL 1.0.
+https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools/Architecture/Horizon
+
 Barlow and Barlow Condensed © 2017 The Barlow Project Authors
 (https://github.com/jpt/barlow), SIL Open Font License 1.1. See
 barlow-OFL.txt. The font files are unmodified, from Google Fonts.
