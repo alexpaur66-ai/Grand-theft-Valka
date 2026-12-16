@@ -177,6 +177,27 @@ class UpperTrial(unittest.TestCase):
                 self.assertGreaterEqual(panel.y0, floor+upper.PANEL_GAP-EPS)
                 self.assertLessEqual(panel.y1, main.y0)
 
+    def test_freestanding_rail_parts_are_closed_from_behind(self):
+        # The mesh is single-sided and culled: a rail seen from the terrace or
+        # the balcony needs its own back face. Wall-backed parts keep none.
+        rail = [p for p in self.up.parts if p.kind in ('post', 'handrail', 'panel')]
+        self.assertTrue(rail)
+        self.assertTrue(all(p.back for p in rail))
+        terrace_caps = self.of('terrace', 'cap')
+        self.assertTrue(terrace_caps and all(p.back for p in terrace_caps))
+        for part in self.up.parts:
+            if part.kind in ('slab', 'roof') or (part.kind == 'cap' and part.group != 'terrace'):
+                self.assertFalse(part.back, part)
+        # Each back face points at the wall: count wall-facing triangles.
+        face = self.up.face
+        inward = -np.array([face.n[0], 0., face.n[1]])
+        b = self.batch
+        n = b['normals'][b['indices']].astype(float).mean(1)
+        n /= np.linalg.norm(n, axis=1, keepdims=True)
+        facing = int((n @ inward > .99).sum())
+        body_backs = sum(p.back for p in self.up.parts if p.wall == 'body')
+        self.assertGreaterEqual(facing, 2*body_backs)
+
     def test_few_repeating_parts(self):
         kinds = {p.kind for p in self.up.parts}
         self.assertEqual(kinds, {'slab', 'post', 'handrail', 'panel', 'cap', 'roof'})
