@@ -282,9 +282,14 @@ namespace PragueDrive
             {
                 float offset = Vector2.Dot(home - car.Position, car.Right);
                 Vector2 away = car.Right * (offset >= 0 ? 1 : -1);
+                // Prefer a generous gap. On a narrow pavement a shorter
+                // sidestep can still leave over half a metre to the GT.
+                for (int attempt = 0; attempt < 2; attempt++)
                 for (int side = 0; side < 2; side++)
                 {
-                    float travel = 1.93f + (side == 0 ? -Abs(offset) : Abs(offset));
+                    float width = attempt == 0 ? 1.93f : 1.55f;
+                    if (Abs(offset) >= width) return home;
+                    float travel = width + (side == 0 ? -Abs(offset) : Abs(offset));
                     Vector2 across = home + away * (side == 0 ? travel : -travel);
                     for (int i = 0; i < 11; i++)
                     {
