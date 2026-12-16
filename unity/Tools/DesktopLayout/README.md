@@ -1,4 +1,4 @@
-# Desktop layout check (task 27)
+# Verify a Windows player against the current Unity project
 
 A read-only validator for an extracted Unity 6000.3 x64 Mono Windows player folder, such as `unity/Builds/Windows` after **Prague Drive → Build Desktop**. It derives what the folder should hold from this project's own files, then compares. Python 3 standard library only, offline. It never runs the build, never follows a symbolic link and never writes anything. Findings name paths relative to the build folder; the absolute location of the build or project is never printed.
 
@@ -37,12 +37,16 @@ Exit status is 0 without errors, 1 with errors (or with warnings under `--strict
 | warning | module assemblies from `manifest.json` (for example `UnityEngine.PhysicsModule.dll`), `Unity.RenderPipelines.Universal.Runtime.dll`, `Unity.RenderPipelines.Core.Runtime.dll`, `netstandard.dll`, `System.dll`, `System.Core.dll`, `UnityEngine.dll`, `System.IO.Compression.dll`, `System.Numerics.dll` (or `System.Numerics.Vectors.dll`) |
 | warning | `UnityCrashHandler64.exe` (x64 if present), `MonoBleedingEdge/etc/mono/config`, `<Name>_Data/boot.config`, `<Name>_Data/Resources/unity default resources`; extra launchers |
 
+## Template checks
+
+The header reader identified the launcher, UnityPlayer and Mono x64 runtime supplied with Unity 6000.3.30f1. It also distinguished the 32-bit and ARM64 variants. All 82 engine assemblies in the x64 Mono template had a CLI header. The player template does not contain this game's scripts or the project's imported packages.
+
 ## Assumptions and limits
 
-- No Unity editor or real Windows build was available when this was written. The assembly names in the warning rows follow Unity's usual naming (`UnityEngine.<Module>Module.dll`, the URP runtime assembly names, the Mono class libraries). They are assumptions, which is why they are warnings. Managed code stripping may legitimately remove some of them. Check them against the first real build and promote or drop rows in `desktop_layout.py`.
+- The first full Windows player check is pending. The assembly names in the warning rows follow Unity's usual naming (`UnityEngine.<Module>Module.dll`, the URP runtime assembly names, the Mono class libraries). They are assumptions, which is why they are warnings. Managed code stripping may legitimately remove some of them. Check them against the first real build and promote or drop rows in `desktop_layout.py`.
 - Managed assemblies are normally architecture-neutral PE32 images, so only native files are checked for x64.
 - The PE check reads at most 64 KiB of each header. It proves a header, machine type and .NET directory, not a working binary, signature or version.
-- The check is a point-in-time read and does not guard against the folder changing while it runs.
+- Use a trusted project checkout. Pass the real output folder on a local drive. The tool rejects links and Windows reparse points at the folder and below it. Ancestors above the supplied folder are outside the audit. Close the build process before checking so the files stay still.
 - [WindowsAudit](../WindowsAudit/README.md) covers much of the same layout with a fixed list. This tool adds the expectations derived from the project settings, the .NET header check and the editor-assembly check. The integrator may prefer to merge the two.
 
 ## Test

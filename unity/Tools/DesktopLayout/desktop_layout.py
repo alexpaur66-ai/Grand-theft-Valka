@@ -83,6 +83,15 @@ def _text(path):
         return f.read()
 
 
+def _filename(value):
+    """A project-derived name must describe a single Windows filename."""
+    if (not isinstance(value, str) or not value or value in ('.', '..') or
+            value != value.rstrip(' .') or any(c in value for c in '/\\:*?"<>|') or
+            any(ord(c) < 32 for c in value)):
+        raise ValueError('invalid project filename')
+    return value
+
+
 def read_project(project):
     """Derive the expected player from the project's settings and scripts."""
     settings = _text(os.path.join(project, 'ProjectSettings', 'ProjectSettings.asset'))
@@ -109,14 +118,14 @@ def read_project(project):
             elif f.endswith('.asmdef'):
                 d = json.loads(_text(p))
                 if d.get('includePlatforms') != ['Editor']:
-                    asmdefs.append(d['name'] + '.dll')
+                    asmdefs.append(_filename(d['name']) + '.dll')
     return {
-        'name': exe or (name.group(1) if name else None),
+        'name': _filename(exe or (name.group(1) if name else None)),
         'product_name': name.group(1) if name else None,
         'backend': int(backend.group(1)) if backend else None,
         'editor_version': version.group(1) if version else None,
         'packages': sorted(manifest.get('dependencies', {})),
-        'notices': notices,
+        'notices': [_filename(n) for n in notices],
         'namespaces': sorted(namespaces),
         'asmdefs': sorted(asmdefs),
     }
@@ -146,6 +155,12 @@ def _lstat(path):
         return None
 
 
+def _link(st):
+    # A Windows directory junction can be a directory according to st_mode.
+    return stat.S_ISLNK(st.st_mode) or bool(
+        getattr(st, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def _head(path, n=HEAD_LIMIT):
     flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
     try:
@@ -168,11 +183,11 @@ def pe_info(data):
     opt_size, = struct.unpack_from('<H', data, pe + 20)
     opt = pe + 24
     if opt_size < 2 or opt + opt_size > len(data):
-        return machine, False, None
+        return machine, False, 'truncated optional header'
     magic, = struct.unpack_from('<H', data, opt)
     count_at, dirs_at = {0x10B: (92, 96), 0x20B: (108, 112)}.get(magic, (None, None))
     if count_at is None or count_at + 4 > opt_size:
-        return machine, False, None
+        return machine, False, 'unknown or incomplete optional header'
     count, = struct.unpack_from('<I', data, opt + count_at)
     entry = opt + dirs_at + CLI_DIRECTORY * 8
     if count <= CLI_DIRECTORY or entry + 8 > opt + opt_size:
@@ -195,7 +210,7 @@ class Build:
             st = _lstat(path)
             if st is None:
                 return None
-            if stat.S_ISLNK(st.st_mode):
+            if _link(st):
                 return False  # reported once by scan_links
         return st
 
@@ -206,7 +221,7 @@ class Build:
         try:
             return sorted(os.listdir(os.path.join(self.root, rel)))
         except OSError as exc:
-            self.report.add(ERROR, rel or '.', 'cannot list: ' + (exc.strerror or 'error'))
+            self.report.add(ERROR, rel or '.', 'cannot list: ' + type(exc).__name__)
             return []
 
     def head(self, rel):
@@ -241,27 +256,47 @@ def check_file(build, rel, severity, why):
         build.report.add(OK, rel, '%d bytes' % st.st_size)
 
 
-def scan_links(build, rel=''):
-    """Report every symbolic link in the tree without following any."""
-    for entry in build.listdir(rel):
-        child = rel + '/' + entry if rel else entry
-        st = _lstat(os.path.join(build.root, child))
-        if st is None:
-            continue
-        if stat.S_ISLNK(st.st_mode):
-            build.report.add(ERROR, child, 'symbolic link; not followed')
-        elif stat.S_ISDIR(st.st_mode):
-            scan_links(build, child)
+def scan_links(build):
+    """Visit directories iteratively. Reparse points are leaves."""
+    pending = ['']
+    while pending:
+        rel = pending.pop()
+        for entry in build.listdir(rel):
+            child = rel + '/' + entry if rel else entry
+            st = _lstat(os.path.join(build.root, child))
+            if st is None:
+                build.report.add(ERROR, child, 'entry disappeared during inspection')
+            elif _link(st):
+                build.report.add(ERROR, child, 'symbolic link or reparse point, not followed')
+            elif stat.S_ISDIR(st.st_mode):
+                pending.append(child)
 
 
 def validate(root, proj):
     report = Report()
+    try:
+        _filename(proj['name'])
+        for notice in proj['notices']:
+            _filename(notice)
+        # lstat("link/") may resolve the last link on POSIX.
+        return _validate(os.path.normpath(root), proj, report)
+    except ValueError:
+        report.add(ERROR, '.', 'invalid path or project filename')
+    except OSError as exc:
+        # Native exception text can contain an absolute path.
+        report.add(ERROR, '.', 'cannot inspect the package: ' + type(exc).__name__)
+    return report
+
+
+def _validate(root, proj, report):
     st = _lstat(root)
-    if st is None or stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+    if st is None or _link(st) or not stat.S_ISDIR(st.st_mode):
         report.add(ERROR, '.', 'build folder is missing, not a directory or a symbolic link')
         return report
     if proj['backend'] not in (0, None):
         report.add(ERROR, 'ProjectSettings', 'scripting backend is not Mono; this validator covers Mono only')
+    if proj['backend'] is None:
+        report.add(WARNING, 'ProjectSettings', 'could not verify the Standalone scripting backend')
     if proj['editor_version'] and not proj['editor_version'].startswith('6000.3.'):
         report.add(WARNING, 'ProjectSettings', 'editor %s is not 6000.3; expectations may differ' % proj['editor_version'])
     name = proj['name']
@@ -290,7 +325,7 @@ def validate(root, proj):
 
     st = build.stat(data)
     if not (st and stat.S_ISDIR(st.st_mode)):
-        if st is None:
+        if st is not False:
             report.add(ERROR, data, 'missing data folder matching the launcher')
         return report
     check_file(build, data + '/globalgamemanagers', ERROR, 'player settings')
@@ -311,6 +346,8 @@ def validate(root, proj):
         rel = managed + '/' + dll
         st = build.stat(rel)
         if not st or not stat.S_ISREG(st.st_mode):
+            if st is not False:
+                report.add(ERROR, rel, 'expected a regular assembly file')
             continue
         if EDITOR_ONLY.match(dll):
             report.add(ERROR, rel, 'editor-only assembly in a player build')
@@ -333,7 +370,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     try:
         proj = read_project(args.project)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print('cannot read project settings: %s' % type(exc).__name__, file=sys.stderr)
         return 2
     if not proj['name']:

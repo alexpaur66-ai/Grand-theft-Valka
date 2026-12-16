@@ -204,6 +204,7 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; d
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
+python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
 for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess Wayfinding DrivePin PinTurns DistrictMap; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done

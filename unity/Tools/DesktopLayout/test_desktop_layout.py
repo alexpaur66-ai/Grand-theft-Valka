@@ -7,6 +7,8 @@ import os
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 
 import desktop_layout as dl
 
@@ -95,6 +97,47 @@ class Fixture(unittest.TestCase):
         os.remove(os.path.join(self.root, self.managed + 'Assembly-CSharp.dll'))
         self.assertIn(self.managed + 'Assembly-CSharp.dll', self.problems(self.run_check()))
 
+    def test_directory_is_not_an_assembly(self):
+        rel = self.managed + 'Assembly-CSharp.dll'
+        path = os.path.join(self.root, rel)
+        os.rename(path, os.path.join(self.tmp.name, 'expected.dll'))
+        os.mkdir(path)
+        self.assertIn(rel, self.problems(self.run_check()))
+
+    def test_file_is_not_a_data_folder(self):
+        rel = NAME + '_Data'
+        os.rename(os.path.join(self.root, rel), os.path.join(self.tmp.name, 'original'))
+        write(self.root, rel, b'file')
+        self.assertIn(rel, self.problems(self.run_check()))
+
+    def test_truncated_runtime_header(self):
+        write(self.root, 'UnityPlayer.dll', pe()[:90])
+        self.assertIn('UnityPlayer.dll', self.problems(self.run_check()))
+
+    def test_project_names_stay_inside_the_package(self):
+        for bad in ('../Other', 'D:Other', r'Notices\\old', 'n:stream', '.', '..', 'old.'):
+            for k, v in [('name', bad), ('notices', [bad])]:
+                with self.subTest(k=k, v=v), patch.object(dl, '_lstat') as access:
+                    report = self.run_check(dict(project(), **{k: v}))
+                    self.assertEqual(report.exit_code(), 1)
+                    access.assert_not_called()
+
+    def test_permission_error_is_reported_without_private_path(self):
+        with patch.object(dl, '_lstat', side_effect=PermissionError(self.tmp.name)):
+            report = self.run_check()
+        self.assertEqual(report.exit_code(), 1)
+        self.assertNotIn(self.tmp.name, json.dumps(report.findings))
+
+    def test_windows_reparse_directory_is_not_entered(self):
+        junction = SimpleNamespace(st_mode=dl.stat.S_IFDIR, st_file_attributes=0x400)
+        real = dl._lstat
+        def simulated(path):
+            return junction if os.path.basename(path) == 'Managed' else real(path)
+        with patch.object(dl, '_lstat', side_effect=simulated):
+            report = self.run_check()
+        self.assertIn(self.managed.rstrip('/'), self.problems(report))
+        self.assertFalse(any(f['path'].startswith(self.managed) for f in report.findings))
+
     def test_missing_module_is_warning_and_fails_strict(self):
         os.remove(os.path.join(self.root, self.managed + 'UnityEngine.PhysicsModule.dll'))
         report = self.run_check()
@@ -164,8 +207,9 @@ class Fixture(unittest.TestCase):
     def test_symlinked_build_root_rejected(self):
         link = os.path.join(self.tmp.name, 'link')
         os.symlink(self.root, link)
-        report = dl.validate(link, project())
-        self.assertEqual([f['path'] for f in report.findings], ['.'])
+        for suffix in ('', os.sep):
+            report = dl.validate(link + suffix, project())
+            self.assertEqual([f['path'] for f in report.findings], ['.'])
 
     def test_output_has_no_absolute_paths(self):
         os.remove(os.path.join(self.root, 'UnityPlayer.dll'))
