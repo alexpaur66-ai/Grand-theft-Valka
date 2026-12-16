@@ -93,7 +93,7 @@ def visibility(blocks):
     broad = np.clip(expand(gaussian_filter(result/20, 1.05)),0,1)
     building = distance(blocks>0)
     plants = dots('foliage-collisions')
-    posts = dots('fixture-collisions')
+    posts = np.minimum(dots('fixture-collisions'), dots('garden-collisions'))
     ambient = (1-.76*broad)*(1-.32*np.exp(-building*1.5))
     ambient *= (1-.33*np.exp(-plants*plants*2.4)-.14*np.exp(-plants*plants*.15))
     ambient *= 1-.34*np.exp(-posts*posts*3.8)

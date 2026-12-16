@@ -8,6 +8,7 @@ The local game reads finished assets. Use these tools only to update the distric
 - [street.py](street.py) cuts the same paved areas into triangles for the 3D street and the tyre model. Ground.bytes is gzip-compressed PG01 with groups of triangles followed by oriented collision rectangles. Boxes contain X, Z, half width, half length and clockwise yaw in degrees. Curbs have a 14 cm rise and no blocking walls.
 - [Rail and paint strips](markings-design.md) and [drains, manhole covers, sealed cracks and fallen leaves](details.py) clip to the ground triangles. The latter are decorative, placed within 47 m of the route and kept clear of rails and markings. They have no effect on grip or height.
 - [lightmap.py](lightmap.py) bakes sky visibility, wear and moisture. [atlas.py](atlas.py) makes the dashboard map. Refresh the [reflection maps](../Editor/Reflections.md) separately after substantial skyline changes.
+- [Garden walls and fences](Gardens.md) use their own contact rectangles. Regenerate them after changing roads, walks, vegetation or parking, then update the ground and street mask.
 
 ## Rebuild affected assets
 
@@ -31,6 +32,7 @@ python3 unity/Tools/Smichov/fixtures.py
 python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Architecture/distance.py --linked
 python3 unity/Tools/Fleet/build.py
+python3 unity/Tools/Smichov/gardens.py
 python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/details.py
 python3 unity/Tools/Smichov/lightmap.py
@@ -45,6 +47,7 @@ See [houses](Houses.md), [architecture](../Architecture/README.md), [trees](foli
 python3 unity/Tools/Smichov/buildings.py --check
 python3 unity/Tools/Architecture/distance.py --check --linked
 python3 unity/Tools/Smichov/foliage.py --check-ground
+python3 unity/Tools/Smichov/gardens.py --check-ground
 python3 unity/Tools/Fleet/check.py
 python3 unity/Tools/Smichov/details.py --check
 python3 unity/Tools/metadata.py

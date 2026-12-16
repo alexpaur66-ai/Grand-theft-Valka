@@ -138,7 +138,8 @@ def obstacles():
                 if length < .005: continue
                 x,z = (a+b)*.5
                 result.append([x,z,.09,length*.5+.03,np.degrees(np.arctan2(*delta))])
-    for name in ['fixture-collisions','foliage-collisions','distance-collisions','fleet-collisions']:
+    for name in ['fixture-collisions','foliage-collisions','distance-collisions',
+                 'fleet-collisions','garden-collisions']:
         if (DATA / (name+'.json')).exists():
             result.extend(layer(name))
     return np.array(result,dtype='<f4').reshape(-1,5)

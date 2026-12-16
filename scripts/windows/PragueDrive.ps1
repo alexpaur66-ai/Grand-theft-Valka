@@ -41,6 +41,7 @@ $required = @(
     'Assets/PragueDrive/Resources/Smichov/Route.csv',
     'Assets/PragueDrive/Resources/Smichov/Houses.bytes',
     'Assets/PragueDrive/Resources/Smichov/Foliage.bytes',
+    'Assets/PragueDrive/Resources/Smichov/Gardens.bytes',
     'Assets/PragueDrive/Resources/Smichov/Fixtures.bytes',
     'Assets/PragueDrive/Resources/Shaders/PragueSky.shader',
     'Assets/PragueDrive/Resources/Shaders/PragueSurface.shader',
