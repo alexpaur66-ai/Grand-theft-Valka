@@ -22,7 +22,8 @@ static class Program
         cues = new TurnCues(map);
         Action[] tests = {
             DerivedFromRoute, Forward, Reverse, JunctionJitter, DrivingAway, SharpBends,
-            SyntheticCorners, Endpoints, ResetClearsHysteresis, InvalidInput, NoAllocations, Examples
+            SyntheticCorners, Endpoints, ResetClearsHysteresis, InvalidInput, NoAllocations, Examples,
+            OppositeNeighbourNearCorner
         };
         int failed = 0;
         foreach (var test in tests)
@@ -420,5 +421,22 @@ static class Program
         Console.WriteLine($"      Start at {andel.Station:F0} m on {andel.Name}, uphill: {a.Kind} onto {a.Street} in {a.Metres:F1} m");
         Console.WriteLine($"      Start at {hill.Station:F0} m on {hill.Name}, downhill: {b.Kind} " +
                           $"{(b.Street == hill.Name ? "bend on" : "onto")} {b.Street} in {b.Metres:F1} m");
+    }
+
+    static void OppositeNeighbourNearCorner()
+    {
+        // At 210 m a yaw of -41.42° is 45° from the local heading, but the line 8 m ahead
+        // faces the other way (dot ≈ -0.725). The car still follows the line uphill toward
+        // the left onto Radlická and must not be treated as heading back to Plzeňská.
+        var p = map.At(210);
+        var c = new TurnCues(map);
+        var cue = c.Update(p.X, p.Z, -41.42f);
+        Check(cue.Visible && !cue.Reverse, $"Cue at 210 m reversed or hidden ({cue.Kind}, reverse={cue.Reverse})");
+        Check(cue.Kind == CueKind.Left && cue.Street == "Radlická", $"Expected left onto Radlická, received {cue.Kind} onto {cue.Street}");
+        // Also after an established uphill drive into the same spot.
+        c.Reset();
+        Drive(c, 150, false);
+        cue = c.Update(p.X, p.Z, -41.42f);
+        Check(cue.Visible && !cue.Reverse && cue.Street == "Radlická", "Established uphill cue reversed at 210 m");
     }
 }

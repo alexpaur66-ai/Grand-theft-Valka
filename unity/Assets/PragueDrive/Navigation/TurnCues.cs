@@ -198,18 +198,30 @@ namespace PragueDrive
                 return Current = default;
             var p = map.Closest(x, z);
             onRoute = p.Gap <= (onRoute ? LeaveGap : JoinGap);
-            // Compare with the line just before and after as well, so a car partway
-            // through a sharp corner still counts as following it.
-            float along = Along(yaw, p.Yaw);
-            for (int side = -1; side <= 1; side += 2)
+            float local = Along(yaw, p.Yaw);
+            float ahead = Along(yaw, map.At(p.Station + Reach).Yaw);
+            float behind = Along(yaw, map.At(p.Station - Reach).Yaw);
+            // Pick the direction first. The local heading decides when it is clearly aligned;
+            // otherwise keep the established direction, and only a car that is not yet
+            // aligned takes it from the strongest sample. Near a sharp corner the line a few
+            // metres away can face against the car while it still follows its own leg.
+            float sign;
+            if (Abs(local) >= JoinCos) sign = local < 0 ? -1 : 1;
+            else if (aligned) sign = reverse ? -1 : 1;
+            else
             {
-                float other = Along(yaw, map.At(p.Station + side * Reach).Yaw);
-                if (Abs(other) > Abs(along)) along = other;
+                float strongest = local;
+                if (Abs(ahead) > Abs(strongest)) strongest = ahead;
+                if (Abs(behind) > Abs(strongest)) strongest = behind;
+                sign = strongest < 0 ? -1 : 1;
             }
-            aligned = Abs(along) >= (aligned ? LeaveCos : JoinCos);
+            // Then compare with the line just before and after in that direction only,
+            // so a car partway through a sharp corner still counts as following it.
+            float along = Max(local * sign, Max(ahead * sign, behind * sign));
+            aligned = along >= (aligned ? LeaveCos : JoinCos);
             // Direction only changes after the car has turned across the line,
             // which first clears the alignment.
-            if (aligned) reverse = along < 0;
+            if (aligned) reverse = sign < 0;
             return Current = onRoute && aligned ? Next(p.Station, reverse) : default;
         }
 
