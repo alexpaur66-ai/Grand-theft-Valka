@@ -1,0 +1,20 @@
+{
+ "note": "Proposals for street.py. Each row is [x, z, half width, half length, yaw]: metres from the route origin, yaw in degrees clockwise from +Z along the length axis. Nothing here is solid enough for the full-height PG01 table: the wheel stops are 0.10 m high and lie under the overhang of a parked car. Keep \"solid\" empty unless Unity contact gains a height test.",
+ "solid": [],
+ "low_wheel_stops": [
+  [
+   -53.70712,
+   -406.27718,
+   0.8,
+   0.075,
+   81.64364
+  ],
+  [
+   -54.07044,
+   -403.80373,
+   0.8,
+   0.075,
+   81.64364
+  ]
+ ]
+}
