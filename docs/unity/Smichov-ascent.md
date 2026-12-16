@@ -20,6 +20,16 @@ The C# simulation ran at 120 steps per second with steering, pedals and camera m
 
 The game synthesizer follows the GT, tram and passing cars. Listen for the gear changes and tyre noise underneath *Radlice Redline*, an original [Valka Radio](../../unity/Tools/Radio/README.md) track. The edited mix uses seconds 66–98, fades at the cuts and a gain adjustment for playback. The final export has 960 frames with 48 kHz stereo audio.
 
+## Blue hour on Radlická
+
+**[Watch the 9.4-second drive in the rain](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-blue-hour.mp4)** · 1280 × 720 · 30 fps · stereo
+
+The GT holds about 48 km/h for one continuous pass. Watch the [headlights on wet paving](Smichov-lamps.png). At 1.8 seconds the chase camera picks up [spray from the rear tyres](GT-tyres.png) and the approaching tram. At 5.4 seconds the view moves inside. The rain quietens and each wiper stroke follows the movement of the blades. There is no music in this clip.
+
+The render uses the meshes, materials and synthesizer from [the integrated district](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/f1c0b33b959e54b7861eb2901b094ac30568cd89). The C# simulation advances four times per video frame. The tram starts farther along its route to make the passing shot possible. The scripted driving line follows the lane divider for part of this test. The first camera tracks the car from outside.
+
+A separate Vulkan renderer drew 282 frames. The mirrors use static street reflections. Live mirror updates, vegetation movement and Unity post-processing still need a player capture. The stereo mix uses the game sounds at 48 kHz with the engine at 43%, road at 84% and surroundings at 100%. The edit adds a gain adjustment and fades at the beginning and end.
+
 ## Earlier tests
 
 - [Walk through Anděl and drive at dusk](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Valka-on-foot.mp4) · 27 seconds · [Contact sheet](Valka-on-foot.jpg). This [earlier revision](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/2eee1c4) uses *Silver on the Vltava* with an approximate radio filter. It predates the shop displays and intake sound revisions.
