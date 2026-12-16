@@ -51,6 +51,17 @@ static class Check
         (float X, float Z)[] reverse = { (40, 40), (0, 40), (0, 0) };
         Hint("Heading clockwise from north", PinTurns.Next(right, -360), "RIGHT", 40);
         Hint("Same corner in reverse", PinTurns.Next(reverse, 270), "LEFT", 40);
+        Require(!PinTurns.Next(right, 0).Tight, "Right angle marked tight");
+        foreach (int side in new[] { -1, 1 })
+        foreach (int angle in new[] { 114, 116, 154, 156 })
+        {
+            float turn = angle * PI / 180;
+            var bend = new (float, float)[] { (0, 0), (0, 40), (side * 20 * Sin(turn), 40 + 20 * Cos(turn)) };
+            var cue = PinTurns.Next(bend, 0);
+            Hint("Near-reversal", cue, angle >= 155 ? "TURN BACK" : side > 0 ? "RIGHT" : "LEFT", 40);
+            Require(cue.Tight == (angle >= 115 && angle < 155), "Tight bend threshold");
+            Require(cue.Label == (cue.Tight ? "TIGHT " + cue.Action : cue.Action), "Wrong turn label");
+        }
         Hidden("Unknown heading", PinTurns.Next(right, float.NaN));
         Hidden("Missing line", PinTurns.Next(null, 0));
         Hidden("Pin reached", PinTurns.Next(new (float, float)[] { (0, 0) }, 180));
@@ -117,6 +128,14 @@ static class Check
         Hint("Kroupova into K Závěrce", PinTurns.Next(line, InitialHeading()), "RIGHT", 73, .5f);
         Route((-211, -1725), (-299, -1825));
         Hint("K Závěrce into Kroupova", PinTurns.Next(line, InitialHeading()), "LEFT", 159, .5f);
+        Route(At(2720), (-359, -1784));
+        var downhill = PinTurns.Next(line, InitialHeading());
+        Hint("Downhill into Kroupova", downhill, "RIGHT", 76, .5f);
+        Require(downhill.Label == "TIGHT RIGHT", "Missing tight turn into Kroupova");
+        Route((-261, -1849), At(2720));
+        var uphill = PinTurns.Next(line, InitialHeading());
+        Hint("Kroupova into Pod Děvínem", uphill, "LEFT", 48, 1);
+        Require(uphill.Label == "TIGHT LEFT", "Missing tight turn out of Kroupova");
         Route((-211, -1725), (-132, -1611));
         Hidden("Broad K Závěrce curve uphill", PinTurns.Next(line, InitialHeading()));
         Route((-132, -1611), (-211, -1725));

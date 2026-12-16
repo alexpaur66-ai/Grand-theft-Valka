@@ -7,13 +7,16 @@ namespace PragueDrive
     internal readonly struct PinTurn
     {
         internal bool Visible => Action != null;
+        internal bool Tight { get; }
         internal float Metres { get; }
         internal string Action { get; }
+        internal string Label => !Tight ? Action : Action == "LEFT" ? "TIGHT LEFT" : "TIGHT RIGHT";
 
-        internal PinTurn(string action, float metres)
+        internal PinTurn(string action, float metres, bool tight = false)
         {
             Action = action;
             Metres = metres;
+            Tight = tight;
         }
     }
 
@@ -24,6 +27,7 @@ namespace PragueDrive
         const float Lookahead = 160, TurnReach = 12, MinLeg = 4, PeakRange = 8;
         const float NearHeading = 5, FarHeading = 18;
         static readonly float TurnCos = Cos(50 * (PI / 180));
+        static readonly float TightCos = Cos(115 * (PI / 180));
         static readonly float HairpinCos = Cos(155 * (PI / 180));
         static readonly float FollowCos = Cos(58 * (PI / 180));
         static readonly float OppositeCos = Cos(150 * (PI / 180));
@@ -71,7 +75,9 @@ namespace PragueDrive
                 string action = cosine <= HairpinCos ? Back : side > 0 ? Right : Left;
                 if (best.Visible && action != best.Action && action != Back) break;
                 if (!best.Visible) first = at;
-                best = new PinTurn(action, at);
+                // Warn early on near-reversals like the downhill Kroupova
+                // approach. Keep the side of the turn and the existing distance.
+                best = new PinTurn(action, at, action != Back && cosine <= TightCos);
                 bestCos = cosine;
             }
             return best;
