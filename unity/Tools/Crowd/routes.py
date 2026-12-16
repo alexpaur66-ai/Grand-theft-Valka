@@ -177,7 +177,8 @@ def place(road, base, clear):
     walk(8, (-58,-345.22), (-90,-351.51), .83, 1.19)
     walk(4, (-45,-339.49), (-32,-337.53), .38, 1.45)
     walk(9, (-21.6,-384.7), (-28,-349.37), .74, 1.28)
-    walk(3, (-38,-354.6), (-32.2,-386.5), .55, 1.52)
+    # Keep the walk west of the E1 stair wall near the north court.
+    walk(3, (-38.8,-354.6), (-32.2,-386.5), .55, 1.52)
     walk(0, (-20.7,-389.8), (-16.45,-413.5), .24, 1.37)
     # Za Ženskými domovy, on the outside pavements of the paired roads.
     walk(2, (-82,-431.55), (-64,-427.63), .19, 1.18)
@@ -220,6 +221,19 @@ def place(road, base, clear):
     pause(3, (20.15,-333.7), 327)
     chat(8,4, (45.82,-328.21), (44.52,-328.53))
     pause(7, (105.73,-317.43), 345)
+
+    # Ženské domovy. Keep the centre path and the threshold clear, and
+    # stagger the two long walks along the sides of the north court.
+    walk(2, (-101.1,-356), (-98.4,-373.8), .42, 1.24)
+    walk(5, (-56.4,-368.3), (-59.6,-348.7), .73, 1.36)
+    walk(6, (-94,-376.9), (-79,-372.65), .47, 1.28)
+    walk(11, (-74.6,-371.8), (-69.2,-371.1), .64, 1.12)
+    pause(0, (-66.9,-371.76), 202)
+    chat(8,3, (-60.2,-371.7), (-59,-371.06))
+
+    # East pavement by E1 and the approach north of the E2 bend.
+    walk(7, (-40.65,-351.2), (-37.7,-368.35), .78, 1.21)
+    walk(1, (-29,-408), (-31.6,-392), .42, 1.37)
     return rows
 
 

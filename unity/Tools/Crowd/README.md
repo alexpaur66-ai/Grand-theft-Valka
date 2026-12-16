@@ -6,13 +6,15 @@ The [map sources](../Smichov/data/SOURCES.md) and attribution apply to pedestria
 
 ## Walks beyond the gold line
 
-There are nine local walks on the pavements around Ženské domovy. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Two more walkers use the climb on Na Konvářce. Continue south past the Pod Děvínem junction to see another four. The placement is illustrative.
+The district has 208 residents, including 137 walkers. Nine of the walking routes follow the streets around Ženské domovy. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Two more walkers use the climb on Na Konvářce. Continue south past the Pod Děvínem junction to see another four. The placement is illustrative.
 
-The Crowd check looks for nearby movement from the GT and on foot at six points away from the original starts. A route reaches an endpoint and reverses on its own pavement. Regenerate the paths after changes to the pavements or collision data, then run both Crowd and FootTraffic.
+Nine additional residents bring activity closer to the entrances. Four walk along the sides and front of the north court, leaving the central path to the main door open. One pauses beside the bicycle and two chat near the east wing. Two walkers use the pavement near the Anděl E1 and E2 metro signs.
+
+The Crowd check looks for nearby movement from the GT and on foot at eight points away from the original starts. A route reaches an endpoint and reverses on its own pavement. Regenerate the paths after changes to the pavements or collision data, then run both Crowd and FootTraffic.
 
 ## Waiting at Na Knížecí
 
-Twenty-two passengers join the original 177 residents. Thirteen wait or chat on three covered bus islands, five use the tram platforms and metro approach, and four wait along Ostrovského. Each bus aisle has a clear path between the bench and the passengers. The Crowd check walks an observer along all three aisles, sampling the actual pavement and people. The [SideStreets check](../../Checks/SideStreets/README.md) also tests the walk from the GT.
+The terminal has 22 passengers. Thirteen wait or chat on three covered bus islands, five use the tram platforms and metro approach, and four wait along Ostrovského. Each bus aisle has a clear path between the bench and the passengers. The Crowd check walks an observer along all three aisles, sampling the actual pavement and people. The [SideStreets check](../../Checks/SideStreets/README.md) also tests the walk from the GT.
 
 ## Rebuilding
 

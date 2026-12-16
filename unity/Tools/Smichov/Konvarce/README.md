@@ -65,10 +65,15 @@ To match the [GT eye positions](../../Survey/Views/README.md), call `Route.eye` 
 
 # Boundary layer `Smichov/Konvarce` (tasks 36–38, revised in 47–49)
 
-Render-only front-garden artwork for the gaps found above. `layer.py` reads `gaps.csv` and dresses left ranks 1–3 (stations 2,108–2,234 m, one window across the two trunks), the **right side of the same stretch** (assessed, left open), and right ranks 1 and 2 (2,332–2,364 m and 2,399–2,428 m), each padded by 1 m. It writes one optional PD01 pack, `unity/Assets/PragueDrive/Resources/Smichov/Konvarce.bytes`, the proposed solid boxes in `proposed-collisions.json` and the passable extents in `passable.json`. The pack is not registered in the runtime: Astra does that and the combined bake.
+The [garden comparison](../../../../docs/unity/Smichov-gardens.jpg) shows the street before and after planting. The survey above records the baseline. `layer.py` reads `gaps.csv` and places gardens on the left of the climb at 2,108–2,234 m and on the right at 2,332–2,364 m and 2,399–2,428 m. The existing woodland on the right at the lower end stays open.
+
+The game loads `Resources/Smichov/Konvarce.bytes`. The street baker reads 74 solid edges from `proposed-collisions.json`. The foliage and openings in `passable.json` remain passable. Rebuilding the layer against the resulting ground excludes exactly one instance of each previous edge when testing neighbours. A duplicate still fails.
+
+For the chase and photo cameras, `CameraTops.csv` bounds each solid by the highest triangle overlapping its footprint in the corresponding hard-surface batch. A rising camera arm can pass over that edge if the ray clears its top by more than 22 cm at first contact. The low camera, walker and vehicle retain normal contact. The photo checks cover the raised house at 2,335 m, a low view and a passing vehicle.
 
 ```sh
 python3 -I unity/Tools/Smichov/Konvarce/layer.py            # rebuild the pack, proposed-collisions.json and passable.json
+python3 unity/Tools/Smichov/street.py                       # include the hard edges in Ground.bytes
 python3 -I unity/Tools/Smichov/Konvarce/layer.py --check    # rebuild in a temporary folder and compare byte for byte
 python3 -I unity/Tools/Smichov/Konvarce/views.py            # offline renders in views/ (add --without for the before sheets)
 python3 -I -B -m unittest discover -s unity/Tools/Smichov/Konvarce
@@ -113,15 +118,15 @@ The full list (22 openings) is in `passable.json`.
 | --- | --- | --- |
 | Left of the climb | 11 continuous stone runs, 121.6 m | 14 plots: 5 short stone walls (19.9 m, all at path, drive or garage openings), 6 beds, 3 hedges; 14 openings |
 | Right of the descent | 7 bed runs, 44.5 m, whole-bed boxes | 6 bed plots with openings, edging-only boxes |
-| Triangles | 7,070 stone + 7,928 garden = 14,998 | 984 stone + 12,276 garden = **13,260** (budget 60,000), 317 kB compressed |
-| Batches | 2, opaque static, `Smichov/FacadeLime` with vertex colours | unchanged |
+| Triangles | 7,070 stone + 7,928 garden = 14,998 | 984 stone + 6,310 garden + 7,140 planting = **14,434** (budget 60,000), 369 kB compressed |
+| Batches | 2, opaque static, `Smichov/FacadeLime` with vertex colours | Two opaque batches and one two-sided `Smichov/LeafCanopy` cutout |
 | Solid to installed solid | 0.605 m (bed box at 2,400 m) | **0.905 m** |
 | Any geometry to installed boxes | 0.605 m | 0.797 m |
 | Rows per station | 2 at 2,108–2,118 m | 1 |
 | Furthest station of the last bed | 2,434.3 m (wrapped the junction) | 2,420.9 m (window ends 2,428 m) |
 | Paving, drive line, buildings, approaches, side roads | 0.35, 4.95, 0.90, 0.36, 4.89 m | 0.35, 4.95, 1.38, 0.36, 4.89 m |
 | Ground fit | no run end floats; footings at most 0.46 m below grass | no run end floats (max 0.000 m); lowest part 0.39 m (stone) and 0.21 m (garden) below grass; lowest top at a run end 0.16 m above grass |
-| Winding | agrees with normals | agrees with normals; `unity/Checks/Packs` passes on the pack. `PragueSurface` culls back faces, so leaf triangles are turned towards the road and sky |
+| Winding | agrees with normals | `unity/Checks/Packs` validates the mesh normals. Fence wires face the street. Leaves and blossoms use the same material as the district foliage. |
 
 Other packs: 0 vertices of Gardens, Bank, Fixtures or Houses inside the footprints buffered by 0.2 m; no overlap with any installed collision box. Every mesh vertex lies inside a solid box or a passable extent.
 
@@ -132,6 +137,6 @@ Other packs: 0 vertices of Gardens, Bank, Fixtures or Houses inside the footprin
 ## Limits and not modelled
 
 - The boundary line, materials, heights and planting are artwork that suggests residential scale. They do not reproduce any real boundary. No photograph or street imagery was used.
-- Hedges and beds are passable by design (no collision). If walkers should keep off them, that is a runtime decision for the shared bake.
+- Hedging and planting are soft. Hard edging, fence posts and pots have collision. Pot bases and flower roots follow individual soil triangles on the slope.
 - The south continuation gaps (66 m left and 57 m right) are not modelled.
 - Not checked in a Unity editor or player.

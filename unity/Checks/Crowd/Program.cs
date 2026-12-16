@@ -88,6 +88,7 @@ internal static class Program
     {
         foreach (var at in new[] {
             new Vector2(-80,-342), new Vector2(-21,-364),  // Ostrovského, Stroupežnického
+            new Vector2(-77,-372), new Vector2(-28,-416), // north court, Anděl E2
             new Vector2(-75,-434), new Vector2(-8,-420),   // Za Ženskými domovy
             new Vector2(-15,-2006), new Vector2(30,-2090)  // Na Konvářce beyond Pod Děvínem
         })

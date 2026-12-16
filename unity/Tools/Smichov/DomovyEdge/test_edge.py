@@ -6,6 +6,7 @@ import csv
 import gzip
 import json
 from pathlib import Path
+import struct
 import sys
 import tempfile
 import unittest
@@ -39,7 +40,7 @@ class DomovyEdge(unittest.TestCase):
     def setUpClass(cls):
         cls.batches, cls.edge = edge.generate()
         cls.rows = json.loads(edge.ROWS.read_text(encoding='utf-8'))
-        cls.placed = [r for k in ('stairhead_e1', 'lift_gate', 'bicycle_parking') for r in cls.rows[k]]
+        cls.placed = [r for k in (*edge.STAIRHEADS, 'lift_gate', 'bicycle_parking') for r in cls.rows[k]]
         cls.solid = sh.union_all([rect(r) for r in cls.placed])
         cls.ground = cls.edge.ground
 
@@ -68,14 +69,15 @@ class DomovyEdge(unittest.TestCase):
 
     def test_budget(self):
         count = sum(b['indices'].size // 3 for b in self.batches)
-        self.assertLessEqual(len(self.batches), 4)
+        self.assertLessEqual(len(self.batches), 5)
         self.assertLess(count, 6000)
         for batch in self.batches:
             self.assertLess(len(batch['positions']), 65535)
 
     def test_rows_documented_and_tight(self):
         self.assertIn('metres', self.rows['units'])
-        for row in self.placed + self.rows['stairhead_e2_after_pavement_change']:
+        self.assertEqual(len(self.placed), 10)
+        for row in self.placed:
             self.assertEqual(len(row), 5)
             self.assertTrue(0 < row[2] < 1 and 0 < row[3] < 5, row)
         # Every part that would stop a walker lies inside a proposed row.
@@ -83,6 +85,34 @@ class DomovyEdge(unittest.TestCase):
         self.assertLess(parts.difference(self.solid.buffer(.005)).area, 1e-4)
         # ... and the rows add little beyond those parts.
         self.assertLess(self.solid.area - parts.area, .25 * self.solid.area)
+
+    @staticmethod
+    def ground_rows():
+        data = gzip.decompress((RES / 'Ground.bytes').read_bytes())
+        count, = struct.unpack_from('<I', data, 8)
+        return np.frombuffer(data, '<f4', offset=len(data)-20*count).reshape(-1, 5)
+
+    def test_active_ground_obstacles(self):
+        # PG01 ends with count oriented float32 boxes. Match one occurrence
+        # of every active row so a repeated bake cannot mask a duplicate.
+        rows = self.ground_rows()
+        active = set()
+        for row in self.placed:
+            matches = np.flatnonzero(np.all(np.abs(rows-np.asarray(row, '<f4')) < 2e-5, axis=1))
+            self.assertEqual(len(matches), 1, row)
+            active.add(int(matches[0]))
+        self.assertEqual(len(active), len(self.placed))
+        near = sh.distance(sh.points(rows[:, :2]), self.solid) <= rows[:, 2]+rows[:, 3]
+        for i in np.flatnonzero(near):
+            if i not in active:
+                self.assertFalse(rect(rows[i]).intersects(self.solid), rows[i])
+
+    def test_coping_corners(self):
+        cap, = [b for b in self.batches if b['name'].endswith('coping')]
+        t = triangles(cap)
+        tops = sh.polygons(t[np.ptp(t[:, :, 1], axis=1) < .001][:, :, [0, 2]])
+        self.assertGreater(sh.area(tops).sum(), 12.)
+        self.assertAlmostEqual(sh.area(tops).sum(), sh.union_all(tops).area, places=5)
 
     def test_ground_fit(self):
         for batch in self.batches:
@@ -94,12 +124,13 @@ class DomovyEdge(unittest.TestCase):
             if batch['name'].endswith('pavers'):
                 self.assertTrue(((lift > .003) & (lift < .006)).all(), batch['name'])
             if batch['name'].endswith('well'):
-                # Well and nosings inside E1, apart from the stand and gate parts.
-                e1 = sh.Polygon(edge.feature(30625500)['xz']).buffer(-edge.WALL_HALF)
-                inside = sh.contains_xy(e1, t[:, :, 0].ravel(), t[:, :, 2].ravel())
-                sel = flat & inside
-                self.assertGreater(sel.sum(), 50)
-                self.assertTrue(((lift[sel] > .006) & (lift[sel] < .013)).all())
+                # Well and nosings, excluding the stand and gate parts.
+                for ident in edge.STAIRHEADS.values():
+                    well = sh.Polygon(edge.feature(ident)['xz']).buffer(-edge.WALL_HALF)
+                    inside = sh.contains_xy(well, t[:, :, 0].ravel(), t[:, :, 2].ravel())
+                    sel = flat & inside
+                    self.assertGreater(sel.sum(), 50)
+                    self.assertTrue(((lift[sel] > .006) & (lift[sel] < .013)).all(), ident)
         # Walls, posts and the gate housing start at or below the paving.
         p = np.concatenate([np.asarray(m.points) for m in (self.edge.lime, self.edge.metal)])
         for row in self.placed:
@@ -116,9 +147,9 @@ class DomovyEdge(unittest.TestCase):
                      for r in csv.DictReader(f)]
         near = [w for w in walks if w.distance(self.solid) < 20]
         self.assertTrue(near)
-        # Walk 166 passes the E1 west wall with its centre 0.47 m from the face.
+        # Allow lateral room for residents walking past the E1 west wall.
         for walk in near:
-            self.assertGreater(walk.distance(self.solid), .45, walk.wkt)
+            self.assertGreater(walk.distance(self.solid), .67, walk.wkt)
         # Mapped court paths, the SideStreets walk to the entrance and #107's joins.
         sources = edge.sources()
         paths = [sh.LineString(w['xz']) for w in sources['ways'] if w['role'] == 'courtyard path']
@@ -148,18 +179,76 @@ class DomovyEdge(unittest.TestCase):
             run = longest(free) * .02
             self.assertGreater(run, 1.5, z)
 
-    def test_e2_recorded_until_pavement_changes(self):
-        """E2 sits across the baked pavement band. Re-evaluate when the ground changes."""
-        e2 = sh.Polygon(edge.feature(988089795)['xz'])
-        for batch in self.batches:
-            p = batch['positions'][:, [0, 2]].astype(float)
-            self.assertFalse(sh.intersects(e2.buffer(.5), sh.points(p)).any(), batch['name'])
-        legs = sh.union_all([rect(r) for r in self.rows['stairhead_e2_after_pavement_change']])
-        hits = self.ground.tree.query(legs, predicate='intersects')
-        paved = sum(self.ground.shapes[i].intersection(legs).area for i in hits if self.ground.kinds[i] == 2)
-        inside = sum(self.ground.shapes[i].intersection(e2).area for i in
-                     self.ground.tree.query(e2, predicate='intersects') if self.ground.kinds[i] == 2)
-        self.assertGreater(paved + inside, 3., 'Pavement no longer crosses E2: consider placing it')
+    def test_e2_keeps_the_through_pavement(self):
+        walls = sh.union_all([rect(r) for r in self.rows['stairhead_e2']])
+        walk = sh.LineString(edge.feature(141693320)['xz'][-3:])
+        self.assertGreater(walk.distance(walls), 1.5)
+        p = sh.get_coordinates(sh.segmentize(walk, .10))
+        for dx, dz in ((0, 0), (-WALKER, 0), (WALKER, 0), (0, -WALKER), (0, WALKER)):
+            _, kind = self.ground.height(p[:, 0]+dx, p[:, 1]+dz)
+            self.assertTrue((kind == 2).all(), p[kind != 2][:3])
+
+    def test_metro_posts_clear_both_mouths(self):
+        # Existing fixtures.py metro() posts run along the stair axis.
+        # Check the feet, not just the mapped point between them.
+        rows = self.ground_rows()
+        for key, node in [('stairhead_e1', 1119424644), ('stairhead_e2', 1119424623)]:
+            walls = sh.union_all([rect(r) for r in self.rows[key]])
+            pos = np.asarray(edge.feature(node)['xz'])
+            nearby = np.linalg.norm(rows[:, :2]-pos, axis=1) < .4
+            sign, = rows[nearby & np.isclose(rows[:, 2], .482)]
+            self.assertGreater(rect(sign).distance(walls), 1.3, key)
+            yaw = np.radians(sign[4])
+            for side in (-1, 1):
+                foot = sign[:2] + side*.424*np.array([np.cos(yaw), -np.sin(yaw)])
+                self.assertEqual(self.ground.height([foot[0]], [foot[1]])[1][0], 2, key)
+
+    def test_paired_rails_stay_in_the_side_walls(self):
+        p = np.asarray(self.edge.metal.points)
+        y, _ = self.ground.height(p[:, 0], p[:, 2])
+        for key, ident in edge.STAIRHEADS.items():
+            pts = np.asarray(edge.feature(ident)['xz'])
+            near = sh.contains_xy(sh.Polygon(pts).buffer(.6), p[:, 0], p[:, 2])
+            rails = p[near & (p[:, 1]-y > .04)]
+            self.assertGreater(len(rails), 0)
+            for i, j in ((0, 1), (3, 2)):
+                wall = rect(self.rows[key][0 if i == 0 else 2])
+                inside = sh.contains_xy(wall, rails[:, 0], rails[:, 2])
+                r = rails[inside]
+                along = (r[:, [0, 2]]-pts[i]) @ edge.unit(pts[j]-pts[i])
+                self.assertGreater(len(r), 0)
+                self.assertGreater(along.min(), .10)
+                self.assertLess(along.max(), 2.1)
+                self.assertGreater(r[along < .4, 1].min()-r[along > 1.8, 1].max(), .4)
+                y0, _ = self.ground.height(r[:, 0], r[:, 2])
+                self.assertGreater((r[:, 1]-y0).min(), .10)
+                rails = rails[~inside]
+            self.assertEqual(len(rails), 0, key)
+
+    def test_tactile_tiles_on_paved_approaches(self):
+        tiles, = [b for b in self.batches if b['texture'] == 'Smichov/TactilePaving']
+        p = tiles['positions'].astype(float)
+        y, kind = self.ground.height(p[:, 0], p[:, 2])
+        self.assertTrue((kind == 2).all())
+        np.testing.assert_allclose(p[:, 1]-y, .006, atol=.0001)
+        uvs = tiles['uvs']
+        t = triangles(tiles)
+        area = sh.union_all(sh.polygons(t[:, :, [0, 2]]))
+        self.assertEqual(len(sh.get_parts(area)), 2)
+        for ident in edge.STAIRHEADS.values():
+            pts = np.asarray(edge.feature(ident)['xz'])
+            mouth = (pts[0]+pts[-1])/2
+            axis = edge.unit((pts[1]+pts[2])/2-mouth)
+            delta = p[:, [0, 2]]-mouth
+            take = np.linalg.norm(delta, axis=1) < 2
+            setback = -delta[take] @ axis
+            np.testing.assert_allclose([setback.min(), setback.max()], [.72, 1.20], atol=.0001)
+            np.testing.assert_allclose(np.ptp(uvs[take], axis=0), [1, 3], atol=.0001)
+            self.assertAlmostEqual(area.intersection(sh.Point(mouth).buffer(2)).area, 3*.48**2, places=4)
+            rows = self.ground_rows()
+            near = np.linalg.norm(rows[:, :2]-mouth, axis=1) < rows[:, 2]+rows[:, 3]+2
+            for row in rows[near]:
+                self.assertGreater(area.distance(rect(row)), .10, row)
 
     def test_lift_gate_leaves_drive_and_pavement_open(self):
         row = rect(self.rows['lift_gate'][0])

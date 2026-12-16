@@ -44,6 +44,9 @@ python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/banks.py
 python3 unity/Tools/Smichov/details.py
 python3 unity/Tools/Smichov/Domovy/domovy.py
+python3 unity/Tools/Smichov/DomovyEdge/edge.py
+python3 unity/Tools/Smichov/Konvarce/layer.py
+python3 unity/Tools/Smichov/street.py
 python3 unity/Tools/Smichov/tactile.py
 python3 unity/Tools/Smichov/lightmap.py
 python3 unity/Tools/Smichov/atlas.py
@@ -66,6 +69,11 @@ python3 unity/Tools/Smichov/buildings.py --check
 python3 unity/Tools/Smichov/Domovy/domovy.py --check
 python3 unity/Tools/Smichov/Domovy/visibility.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/Domovy
+python3 unity/Tools/Smichov/DomovyEdge/edge.py --check
+python3 -m unittest discover -s unity/Tools/Smichov/DomovyEdge
+python3 unity/Tools/Smichov/Konvarce/frontage.py --check
+python3 unity/Tools/Smichov/Konvarce/layer.py --check --report
+python3 -m unittest discover -s unity/Tools/Smichov/Konvarce
 python3 unity/Tools/Architecture/distance.py --check --linked
 python3 unity/Tools/Smichov/foliage.py --check-ground
 python3 unity/Tools/Smichov/gardens.py --check-ground

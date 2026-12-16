@@ -1,18 +1,17 @@
 """Bake Smichov/DomovyEdge, the public edge of Ženské domovy.
 
-A separate, render-only pass beside Smichov/Domovy. It adds the E1 metro
-stairhead walls on Stroupežnického, the open lift gate on the south drive,
-three cycle stands with one bicycle in the north court and paving-stone
-inlays on the north court paths. It moves no pavement, path, door or wall.
-Solid parts get proposed PG01 rows in proposed-collisions.json, which the
-runtime does not read.
+The game loads this pack alongside Smichov/Domovy. Both metro stairheads,
+the raised lift gate and cycle stands have matching PG01 obstacles baked by
+street.py from proposed-collisions.json. The path inlays are visual only.
 
     python3 unity/Tools/Smichov/DomovyEdge/edge.py           # write the pack and rows
     python3 unity/Tools/Smichov/DomovyEdge/edge.py --check   # rebuild and compare
 
 Map features: © OpenStreetMap contributors, ODbL 1.0 (sources.json).
 Thicknesses, heights above the mapped 1 m, colours, stand and gate
-dimensions are estimates. See README.md.
+dimensions are estimates. Both mapped steps have handrails. Rail profiles,
+panel joints and tile layouts are estimates. E1 maps tactile paving. E2's
+matching strip is illustrative. The wells remain flat. See README.md.
 """
 import argparse
 import gzip
@@ -37,8 +36,7 @@ ROWS = HERE / 'proposed-collisions.json'
 SOURCES = HERE / 'sources.json'
 
 # Stairhead. OSM gives the line and height=1. The rest is estimated.
-PLACED_STAIRHEADS = (30625500,)     # E1. E2 (988089795) needs a pavement change first.
-RECORDED_STAIRHEADS = (988089795,)
+STAIRHEADS = {'stairhead_e1': 30625500, 'stairhead_e2': 988089795}
 WALL_HALF = .11                     # 0.22 m wall, centred on the mapped line
 PARAPET = 1.0                       # mean height above the baked ground
 COPING_HALF, COPING_HIGH = .15, .07
@@ -211,6 +209,7 @@ class Edge:
         self.ground = domovy.Ground()
         self.lime = Mesh('DomovyEdge · stairhead walls', 'Smichov/FacadeLime', .12)
         self.stone = Mesh('DomovyEdge · coping', 'Smichov/Granite', .18)
+        self.tactile = Mesh('DomovyEdge · tactile thresholds', 'Smichov/TactilePaving', .16)
         self.pavers = Mesh('DomovyEdge · court pavers', 'Smichov/Setts', .1)
         self.metal = Mesh('DomovyEdge · metalwork and well', '', .35, .3)
         self.rows = {}
@@ -223,7 +222,7 @@ class Edge:
             raise ValueError(f'No baked ground at {xz[kind < 0][0]}')
         return y, kind
 
-    def drape(self, mesh, area, lift, color, kinds=None, uv_scale=None, shade=None):
+    def drape(self, mesh, area, lift, color, kinds=None, uv_scale=None, shade=None, tile=None):
         """Lay a polygon exactly on the baked ground triangles it covers."""
         laid = 0.
         for i in sorted(self.ground.tree.query(area, predicate='intersects')):
@@ -248,13 +247,73 @@ class Edge:
                         continue
                     colors = [shade(p) for p in xz] if shade else [color]*3
                     uvs = xz/uv_scale if uv_scale else None
+                    if tile is not None:
+                        origin, u, v = tile
+                        uvs = (xz-origin) @ np.column_stack([u, v])
                     mesh.polygon(pts, colors, uvs, facing=(0, 1, 0))
                 laid += part.area
         return laid
 
-    # -- E1 metro stairhead on Stroupežnického
+    # -- E1 and E2 metro stairheads
 
-    def stairhead(self, ident, build=True):
+    def rail_wall(self, start, end, inward, base, top):
+        """Recess the grip and its returns inside the original PG01 wall."""
+        along = unit(end-start)
+        half = WALL_HALF
+        length = np.linalg.norm(end-start)
+        recess = 2.35
+        sill = top-.81
+
+        def point(s, y, d):
+            x, z = start + along*s + inward*d
+            return np.array([x, y, z])
+
+        def panel(a, b, low, high, d, tone):
+            face = inward if d >= 0 else -inward
+            corners = [(a, low), (b, low), (b, high), (a, high)]
+            self.lime.polygon([point(s, y, d) for s, y in corners], tone,
+                              [(s/4, y/4) for s, y in corners], facing=(face[0], 0, face[1]))
+
+        # Small cast panels, with narrow dark joints sharing their edges.
+        for side, first in ((-half, 0.), (half, recess)):
+            a = first
+            while a+recess < length:
+                b = a+recess
+                panel(a, b-.018, base, top, side, CONCRETE)
+                panel(b-.018, b, base, top, side, tint(CONCRETE, .55))
+                a = b
+            panel(a, length, base, top, side, CONCRETE)
+        # The lower wall remains full depth. Close the exposed sill, upper
+        # reveal, front face and return, without hidden overlapping faces.
+        panel(0, recess, base, sill, half, CONCRETE)
+        panel(0, recess, sill, top, 0., tint(CONCRETE, .62))
+        for y, sign in ((sill, 1), (top, -1)):
+            corners = [(0, 0), (recess, 0), (recess, half), (0, half)]
+            self.lime.polygon([point(s, y, d) for s, d in corners], CONCRETE,
+                              [(s/4, d/4) for s, d in corners], facing=(0, sign, 0))
+        for s, lo, hi, d0, d1 in ((0, base, sill, -half, half), (0, sill, top, -half, 0),
+                                  (recess, sill, top, 0, half)):
+            corners = [(d0, lo), (d1, lo), (d1, hi), (d0, hi)]
+            self.lime.polygon([point(s, y, d) for d, y in corners], tint(CONCRETE, .9),
+                              [(d/4, y/4) for d, y in corners], facing=(-along[0], 0, -along[1]))
+        self.lime.solid.append(sh.LineString([start, end]).buffer(half, cap_style='flat'))
+
+        # Stainless 48 mm rail with short level run, inclined section and
+        # wall returns. Brackets meet the underside, leaving the grip clear.
+        grip = .077
+        high, low = top-.13, sill+.105
+        for s, y in ((.17, high), (1.96, low)):
+            tube(self.metal, point(s, y, -.005), point(s, y, .018), .045, STEEL)
+            tube(self.metal, point(s, y, .014), point(s, y, grip), .024, CHROME)
+        tube(self.metal, point(.15, high, grip), point(.57, high, grip), .024, CHROME)
+        tube(self.metal, point(.56, high, grip), point(1.98, low, grip), .024, CHROME)
+        for s in (.40, 1.21):
+            y = high-(high-low)*max(0., s-.56)/1.42
+            tube(self.metal, point(s, y-.065, -.005), point(s, y-.065, .018), .04, STEEL)
+            tube(self.metal, point(s, y-.065, .014), point(s, y-.065, grip), .012, STEEL)
+            tube(self.metal, point(s, y-.075, grip), point(s, y, grip), .012, STEEL)
+
+    def stairhead(self, ident):
         way = feature(ident)
         pts = np.asarray(way['xz'], float)
         legs = list(zip(pts[:-1], pts[1:]))
@@ -264,23 +323,38 @@ class Edge:
         y, _ = self.level(samples)
         top = float(y.mean()) + PARAPET
         base = float(y.min()) - FOOTING
-        rows, solids = [], []
+        rows = []
+        mouth = (pts[0]+pts[-1])/2
         for i, (a, b) in enumerate(legs):
             t = unit(b-a)
             a2 = a - t*(WALL_HALF if i > 0 else 0)
             b2 = b + t*(WALL_HALF if i < len(legs)-1 else 0)
             rows.append(fit_row([a2-WALL_HALF*np.array([t[1], -t[0]]), a2+WALL_HALF*np.array([t[1], -t[0]]),
                                  b2-WALL_HALF*np.array([t[1], -t[0]]), b2+WALL_HALF*np.array([t[1], -t[0]])], t, 0.))
-            if not build:
-                continue
-            prism(self.lime, a2, b2, WALL_HALF, base, top, CONCRETE, top=False,
-                  ends=(i == 0, i == len(legs)-1))
-            a3 = a - t*(COPING_HALF if i > 0 else 0)
-            b3 = b + t*(COPING_HALF if i < len(legs)-1 else 0)
-            a3 = a3 - t*(.02 if i == 0 else 0)
-            b3 = b3 + t*(.02 if i == len(legs)-1 else 0)
-            prism(self.stone, a3, b3, COPING_HALF, top, top+COPING_HIGH, COPING, scale=1.6, solid=False)
-        mouth = (pts[0]+pts[-1])/2
+            if i == 1:
+                prism(self.lime, a2, b2, WALL_HALF, base, top, CONCRETE, top=False, ends=(False, False))
+            else:
+                start, end = (a2, b2) if i == 0 else (b2, a2)
+                n = np.array([t[1], -t[0]])
+                self.rail_wall(start, end, n if n @ (mouth-start) > 0 else -n, base, top)
+        # One mitred coping. Separate rectangular caps would overlap at
+        # both rear corners, leaving two pairs of coplanar top faces.
+        rim = pts.copy()
+        rim[0] += .02*unit(pts[0]-pts[1])
+        rim[-1] += .02*unit(pts[-1]-pts[-2])
+        cap = sh.orient_polygons(sh.LineString(rim).buffer(
+            COPING_HALF, cap_style='flat', join_style='mitre'))
+        for a, b in zip(cap.exterior.coords, list(cap.exterior.coords)[1:]):
+            dx, dz = np.subtract(b, a)
+            length = math.hypot(dx, dz)
+            xy = [(x, y, z) for (x, z), y in ((a, top), (b, top), (b, top+COPING_HIGH), (a, top+COPING_HIGH))]
+            self.stone.polygon(xy, COPING, [(0, 0), (length/1.6, 0),
+                                         (length/1.6, COPING_HIGH/1.6), (0, COPING_HIGH/1.6)],
+                               facing=(dz, 0, -dx))
+        for tri in sh.get_parts(sh.constrained_delaunay_triangles(cap)):
+            xz = sh.get_coordinates(tri)[:3]
+            self.stone.polygon([(x, top+COPING_HIGH, z) for x, z in xz],
+                               tint(COPING, 1.05), xz/1.6, facing=(0, 1, 0))
         closed = (pts[1]+pts[2])/2
         axis = unit(closed-mouth)
         depth = float(np.linalg.norm(closed-mouth))
@@ -291,8 +365,6 @@ class Edge:
         record = dict(id=ident, top=round(top, 3), mouth=[round(v, 2) for v in mouth],
                       depth=round(depth, 2), width=round(float(np.linalg.norm(pts[0]-pts[-1])), 2),
                       lowest_parapet=round(top-float(y.max()), 3), highest_parapet=round(top-float(y.min()), 3))
-        if not build:
-            return rows, record
 
         def shade(p):
             k = float(np.clip((np.asarray(p)-mouth) @ axis / NOSING_DEPTH, 0, 1))
@@ -301,6 +373,16 @@ class Edge:
         record['well m²'] = round(self.drape(self.metal, inner, WELL_LIFT, WELL_TOP, shade=shade), 2)
         width = float(np.linalg.norm(pts[0]-pts[-1]))
         across = np.array([axis[1], -axis[0]])
+        # Three whole tiles on the approach paving, ahead of the sign feet.
+        # The paved tongue runs ~20 cm off the centre of each opening.
+        tile = .48
+        start = mouth-axis*.72+across*(.20-1.5*tile)
+        a, b = 3*tile*across, -tile*axis
+        strip = sh.Polygon([start, start+a, start+a+b, start+b])
+        laid = self.drape(self.tactile, strip, .006, (255, 255, 255), kinds=(2,),
+                          tile=(start, -axis/tile, across/tile))
+        if abs(laid-strip.area) > .001:
+            raise ValueError(f'Check the paved approach to stairhead {ident}')
         steps = 0
         s = .22
         while s < min(NOSING_DEPTH, depth-.3):
@@ -390,11 +472,10 @@ class Edge:
             c = face.xz(first + towards_far*i*STAND_PITCH, STAND_DEPTH)
             before = len(m.solid)
             self.stand(c, t)
-            rows.append(fit_row(sh.get_coordinates(sh.union_all(m.solid[before:]).convex_hull), t))
             if i == 0:
-                before = len(m.solid)
+                # The bicycle box already covers the stand inside it.
                 self.bicycle(c - out*.09, t*towards_far, out)
-                rows.append(fit_row(sh.get_coordinates(sh.union_all(m.solid[before:]).convex_hull), t))
+            rows.append(fit_row(sh.get_coordinates(sh.union_all(m.solid[before:]).convex_hull), t))
         self.rows['bicycle_parking'] = rows
         self.report['cycle stands'] = dict(face=face.index, mapped_from_wall=round(d, 2),
                                            first_stand_u=round(first, 2), stands=STANDS)
@@ -475,23 +556,14 @@ class Edge:
         self.report['kept off Domovy m²'] = round(green.intersection(keep_off).area, 2)
 
     def build(self):
-        stair_rows, records = [], []
-        for ident in PLACED_STAIRHEADS:
-            rows, record = self.stairhead(ident)
-            stair_rows.extend(rows)
-            records.append(record)
-        self.rows['stairhead_e1'] = stair_rows
-        recorded = []
-        for ident in RECORDED_STAIRHEADS:
-            rows, record = self.stairhead(ident, build=False)
-            recorded.extend(rows)
-            records.append(dict(record, placed=False))
-        self.report['stairheads'] = records
-        self.recorded_rows = {'stairhead_e2_after_pavement_change': recorded}
+        self.report['stairheads'] = []
+        for key, ident in STAIRHEADS.items():
+            self.rows[key], record = self.stairhead(ident)
+            self.report['stairheads'].append(record)
         self.lift_gate()
         self.bicycle_parking()
         self.court_pavers()
-        meshes = [self.lime, self.stone, self.pavers, self.metal]
+        meshes = [self.lime, self.stone, self.pavers, self.metal, self.tactile]
         batches = [m.export() for m in meshes if m.triangles()]
         self.report['triangles'] = sum(m.triangles() for m in meshes)
         self.report['batches'] = len(batches)
@@ -499,16 +571,13 @@ class Edge:
 
     def rows_json(self):
         doc = {
-            'note': ('Proposed only. Not read by the runtime or street.py. Same convention as '
-                     'garden-collisions.json and the PG01 obstacle table.'),
+            'note': 'Active obstacles for street.py and the PG01 obstacle table.',
             'units': ('Each row is [x, z, half width, half length, yaw]: x east and z north in metres '
                       'from the route origin (data/projection.py), half extents in metres, yaw in degrees '
                       'clockwise from +Z along the length axis.'),
         }
-        rnd = lambda rows: [[round(v, 5) for v in r] for r in rows]
-        for key in ('stairhead_e1', 'lift_gate', 'bicycle_parking'):
-            doc[key] = rnd(self.rows[key])
-        doc['stairhead_e2_after_pavement_change'] = rnd(self.recorded_rows['stairhead_e2_after_pavement_change'])
+        for key, rows in self.rows.items():
+            doc[key] = [[round(v, 5) for v in r] for r in rows]
         return json.dumps(doc, ensure_ascii=False, indent=1) + '\n'
 
 

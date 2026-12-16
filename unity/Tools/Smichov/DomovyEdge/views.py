@@ -28,6 +28,7 @@ OUT = HERE / 'views'
 # name: (description, eye x, z, eye height, compass yaw, pitch, hfov)
 VIEWS = {
     'stairhead': ('On foot on the Stroupežnického pavement north of E1, looking south', (-36.4, -355.5), 1.6, 165, -6, 62),
+    'stairhead-e2': ('On foot west of E2, looking east past the metro sign', (-45.8, -422.0), 1.6, 81, -5, 65),
     'stairhead-road': ('Eye height in a car on Stroupežnického, looking south-west at E1', (-23.6, -352.0), 1.1, 200, -3, 62),
     'gate': ('On foot on the Za Ženskými domovy pavement, looking up the south drive', (-60.2, -428.0), 1.6, 352, 4, 62),
     'stands': ('On foot on the north court path, looking south-east at the cycle stands', (-73.5, -367.5), 1.6, 120, -5, 62),

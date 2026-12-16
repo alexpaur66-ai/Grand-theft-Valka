@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tasks 36-38 and 47-49: render-only boundary layer for the bare Na Konvářce frontage.
+"""Tasks 36-38 and 47-49: front gardens along Na Konvářce.
 
 © OpenStreetMap contributors via Protomaps, ODbL 1.0. See README.md.
 
@@ -15,8 +15,8 @@ individual front gardens rather than one continuous barrier:
   sloping soil beds, mixed low planting and a few modest domestic details,
   in plots with openings (tasks 37 and 48).
 
-Only hard parts (stone, edging, posts, pots) get proposed collision boxes;
-planting and hedges are listed as passable extents in passable.json.
+Only hard parts (stone, edging, posts, pots) get collision boxes.
+Planting and hedges are listed as passable extents in passable.json.
 Everything sits on the baked grass of Ground.bytes, behind the pavement,
 outside the mapped buildings and every existing collision box. Boundary
 lines are inferred from the paving edge inside residential land cover; no
@@ -48,6 +48,7 @@ import numpy as np  # noqa: E402
 import shapely as sh  # noqa: E402
 from shapely.ops import substring  # noqa: E402
 
+import foliage  # noqa: E402
 from buildings import Batch, City, LIME, Wall, tint  # noqa: E402
 from gardens import plots  # noqa: E402
 from geometry import RES, samples, write_pack  # noqa: E402
@@ -105,6 +106,27 @@ def read_pg01(path=RES/'Ground.bytes'):
         (grass if kind == 3 else paving[kind]).append(tri)
     walls = np.frombuffer(data, '<f4', 5*count, offset).reshape(-1, 5)
     return ({k: np.concatenate(v) for k, v in paving.items()}, np.concatenate(grass), walls)
+
+
+def neighbours(walls):
+    """Keep installed neighbours but exclude our own last bake, once.
+
+    The layer needs Ground.bytes for the grass height. After street.py
+    incorporates this pack, fitting against all obstacles would include
+    the previous generation of each wall in its own clearance test.
+    """
+    if not PROPOSED.exists():
+        return walls
+    source = json.loads(PROPOSED.read_text(encoding='utf-8'))
+    own = {r.tobytes() for r in np.asarray(source['stone'] + source['garden'], dtype='<f4')}
+    kept = []
+    for wall in walls:
+        key = wall.tobytes()
+        if key in own:
+            own.remove(key)
+        else:
+            kept.append(wall)
+    return np.asarray(kept, dtype='<f4').reshape(-1, 5)
 
 
 class Surface:
@@ -221,7 +243,7 @@ class Context:
         self.ground = Surface(grass, area)
         # Every installed solid box near the layer (PG01 obstacle rows and the
         # collision sources): new solids keep PASSAGE from these.
-        walls = rectangles(self.walls.tolist())
+        walls = rectangles(neighbours(self.walls).tolist())
         self.hard = sh.union_all([self.obstacles, *walls[sh.intersects(walls, area)]])
         sh.prepare(self.hard)
         # The two trunks that split the left gaps: open bands either side.
@@ -507,7 +529,7 @@ def street(face, up=.7):
     return (face.tz, up, -face.tx)
 
 
-def stone_run(ctx, face, run, out, soft):
+def stone_run(ctx, face, run, out, soft, _plants):
     """Task 36: low plinth with stepped coping; four related finishes per plot."""
     style = run.plot % 4
     prng = random.Random(run.plot)
@@ -652,13 +674,13 @@ def plaster_return(ctx, face, run, u, start, plaster, cap, age, height, out, rng
 
 # Garden edges ---------------------------------------------------------------
 
-LEAVES = ('5f7d3e', '4f6f35', '879a4b', '35553a', '8a9a8a', '6b4d5c', '9aa86a', '41613d')
-FLOWERS = ('f2f0e6', 'e7c34f', 'b59ad6', 'd2574f', 'e59a5e', 'f0b7c9')
+LEAVES = ('e5edcd', 'd8e6d3', 'edebbc', 'cbdfc4', 'dce6e0', 'e6d9ce', 'f3e8c1', 'cfe4cc')
+FLOWERS = ('fff0d4', 'ffe4aa', 'fff3d8', 'ffd5a9', 'ffe0bc', 'f6e5d8')
 TIMBER = ('6b5541', '5c4a3a', '7a6550')
 EDGINGS = ('9a5440', '7d7466', 'a39b8a')     # brick, concrete, dry stone
 
 
-def garden_run(ctx, face, run, out, soft):
+def garden_run(ctx, face, run, out, soft, plants):
     """Tasks 37 and 47-48: kerb edging, a soil bed rising to the plot and mixed planting.
 
     Each plot has its own depth and taper. Only the edging, posts and pots
@@ -730,16 +752,18 @@ def garden_run(ctx, face, run, out, soft):
     pts = np.array([[face.xz(u, d) for d in row] for u, row in zip(us, ds)])
     g = ctx.ground(pts.reshape(-1, 2)).reshape(len(us), 3)
     lift = np.array([kerb-.04, kerb-.04+rise, rise*.5])
-    soil = aged('5a4a3a', .2, rng)
+    soil = aged('79634d', .2, rng)
     y = g + lift
+    bed_top = []
     for k in range(len(us)-1):
         for j in range(2):
             p = [(*pts[k, j], y[k, j]), (*pts[k+1, j], y[k+1, j]),
                  (*pts[k+1, j+1], y[k+1, j+1]), (*pts[k, j+1], y[k, j+1])]
             p = [(x, yy, z) for x, z, yy in p]
-            shade = tint(soil, .9+.1*j)
-            oriented(face.lime, (p[0], p[1], p[2]), shade, (0, 1, 0))
-            oriented(face.lime, (p[0], p[2], p[3]), shade, (0, 1, 0))
+            shade = tint(soil, .90+.075*j+.026*math.sin(1.43*k))
+            for triangle in ((p[0], p[1], p[2]), (p[0], p[2], p[3])):
+                bed_top.append(triangle)
+                oriented(face.lime, triangle, shade, (0, 1, 0))
     # Back lip down into the lawn, and the two short ends.
     back = (-face.tz, 0, face.tx)
     for k in range(len(us)-1):
@@ -756,7 +780,10 @@ def garden_run(ctx, face, run, out, soft):
         for j in range(2):
             oriented(face.lime, (base[j], base[j+1], ring[j+1]), tint(soil, .7), out_dir)
             oriented(face.lime, (base[j], ring[j+1], ring[j]), tint(soil, .7), out_dir)
-    # Mixed underplanting: up to three rows of varied clumps, a few low shrubs.
+    # Mixed underplanting: use the actual top triangles as the root surface.
+    bed = Surface(np.asarray(bed_top), shape)
+    # Keep the original bed layout random stream so placement of solid posts,
+    # pots and other contacts stays the same when the foliage art changes.
     palette = prng.sample(LEAVES, 4)
     bloom = prng.sample(FLOWERS, 2)
     for row, frac in enumerate((None, .55, 1.)):
@@ -768,24 +795,31 @@ def garden_run(ctx, face, run, out, soft):
             if dd < -dep_u+.2 or (row and dep_u < (.7, .9)[row-1]):
                 u += .3
                 continue
-            surf = float(np.interp(dd, (-dep_u, -.14-(dep_u-.14)*.6, -.14),
-                                   (np.interp(u, us, y[:, 2]), np.interp(u, us, y[:, 1]),
-                                    np.interp(u, us, y[:, 0]))))
             room = min(u-left, right-u, dd+dep_u, -.14-dd)-.03
+            spread = min(.30, sh.Point(face.xz(u, dd)).distance(shape.boundary)-.014)
             if rng.random() < (.16 if row else .08) and room > .2:
-                shrub(face, u, dd, surf, min(room, .3), rng, palette)
+                shrub(plants, bed, face, u, dd, min(room, .3), spread, rng, palette)
                 u += rng.uniform(.7, 1.0)
             else:
-                clump(face, u, dd, surf, rng, palette, bloom)
+                clump(plants, bed, face, u, dd, spread, rng, palette, bloom)
                 u += rng.uniform(.26, .42)
-    details(ctx, face, run, left, right, depth_at, style, age, prng, rng, out)
+    details(ctx, face, run, left, right, depth_at, style, age, prng, rng, out, bed)
 
 
-HEDGES = ('5b7a45', '668448', '4f7040', '738a4a', '6a7d45')
+HEDGES = ('d1dec1', 'e0e7ca', 'c5dab8', 'd4e5cf', 'e1e3be')
 
 
-def hedge_run(ctx, face, run, out, soft):
-    """Task 47: a low clipped hedge, soft (no collision), set back into the plot."""
+def planting_spray(mesh, surface, face, u, d, tile, angle, height, width, lean, colour):
+    if width < .035:
+        return
+    x, z = face.xz(u, d)
+    y = surface.at(x, z)
+    reach = (lean*math.cos(angle), height+.025, lean*math.sin(angle))
+    foliage.spray(mesh, tile, (x, y-.025, z), reach, width, angle, colour, curved=True)
+
+
+def hedge_run(ctx, face, run, out, soft, plants):
+    """Low clipped foliage with an irregular top, planted into the lawn."""
     prng = random.Random(run.plot)
     width = prng.uniform(.45, .7)
     height = prng.uniform(.45, .85)
@@ -800,92 +834,56 @@ def hedge_run(ctx, face, run, out, soft):
         return False
     soft.append(('hedge', shape))
     rng = random.Random(f'hedge {run.station:.2f}')
-    n = max(1, round((right-left)/rng.uniform(1.1, 1.6)))
-    posts = np.linspace(left, right, n+1)
-    bevel = min(.1, width/4)
-    for i, (u0, u1) in enumerate(zip(posts, posts[1:])):
-        front, rear = -rng.uniform(0, .03), -width+rng.uniform(0, .03)
-        g = np.concatenate([ground_line(ctx, face, (u0, (u0+u1)/2, u1), d) for d in (front, rear)])
-        low, top = float(g.min())-.05, float(g.max())+height+rng.uniform(-.05, .05)
-        c = tint(leaf, rng.uniform(.88, 1.1))
-        block(face, u0, u1, low, top, front, rear, c, foot=tint(c, .72), top=False)
-        crown = top+bevel*.7
-        lime = face.lime
-        quads = (((u0, top, front), (u1, top, front), (u1, crown, front-bevel), (u0, crown, front-bevel),
-                  street(face, 1.), tint(c, 1.04)),
-                 ((u0, crown, front-bevel), (u1, crown, front-bevel), (u1, crown, rear+bevel),
-                  (u0, crown, rear+bevel), (0, 1, 0), tint(c, 1.1)),
-                 ((u0, crown, rear+bevel), (u1, crown, rear+bevel), (u1, top, rear), (u0, top, rear),
-                  (-face.tz, 1., face.tx), tint(c, .95)))
-        for *q, outward, colour in quads:
-            q = [face.at(uu, yy, dd) for uu, yy, dd in q]
-            oriented(lime, q[:3], colour, outward)
-            oriented(lime, (q[0], q[2], q[3]), colour, outward)
-        for u, sgn in ((u0, -1), (u1, 1)):
-            if (sgn < 0 and i) or (sgn > 0 and i < n-1):
-                continue
-            ring = [face.at(u, top, front), face.at(u, crown, front-bevel),
-                    face.at(u, crown, rear+bevel), face.at(u, top, rear)]
-            outward = (sgn*face.tx, 0, sgn*face.tz)
-            oriented(lime, ring[:3], tint(c, .9), outward)
-            oriented(lime, (ring[0], ring[2], ring[3]), tint(c, .9), outward)
+    count = max(3, round((right-left)/.29))
+    spacing = (right-left)/count
+    for i in range(count):
+        u = left+(i+.5+rng.uniform(-.17, .17))*spacing
+        d = -width*rng.uniform(.41, .59)
+        room = sh.Point(face.xz(u, d)).distance(shape.boundary)-.014
+        peak = height*rng.uniform(.77, 1.03)
+        for k in range(4):
+            angle = (k+.2)*math.pi/4+rng.uniform(-.23, .23)
+            colour = tint(leaf, rng.uniform(.87, 1.07))
+            tile = 12 if k%3 else 4+i%2
+            planting_spray(plants, ctx.ground, face, u, d, tile, angle,
+                           peak*rng.uniform(.8, 1.), room*rng.uniform(1.05, 1.32), .14*room, colour)
     return True
 
 
-def clump(face, u, d, y, rng, palette, bloom):
+def clump(plants, bed, face, u, d, room, rng, palette, bloom):
     rise = rng.uniform(.14, .42)
     leaf = rng.choice(palette)
     count = rng.choice((5, 6, 7))
     for k in range(count):
         angle = math.tau*k/count + rng.uniform(-.3, .3)
-        cx, cz = math.cos(angle), math.sin(angle)
-        r = rng.uniform(.1, .16)
-        p = face.at(u, y-.02, d)
-        q = face.at(u+.5*r*cx+.35*r*cz, y+.6*rise, d+.5*r*cz-.35*r*cx)
-        s = face.at(u+r*cx, y+rise*rng.uniform(.55, .95), d+r*cz)
-        t = face.at(u+.5*r*cx-.35*r*cz, y+.64*rise, d+.5*r*cz+.35*r*cx)
-        c = tint(leaf, rng.uniform(.82, 1.12))
-        # One-sided leaves (Cull Back): turn each towards the road and sky.
-        oriented(face.lime, (p, q, s), tint(c, .88), street(face))
-        oriented(face.lime, (p, s, t), c, street(face))
+        reach = rng.uniform(.1, .16)
+        height = rise*rng.uniform(.55, .95)
+        colour = tint(leaf, rng.uniform(.82, 1.12))
+        if k%2 == 0:
+            tile = 14 if k == 0 else (12 if k == 2 else 4)
+            planting_spray(plants, bed, face, u, d, tile, angle, height,
+                           room*(1.00+1.6*reach), .13*room, colour)
     if rng.random() < .45:
-        top = y+rise*.95
-        color = tint(rng.choice(bloom), rng.uniform(.88, 1.1))
-        for k in range(4):
-            a = math.tau*k/4 + rng.uniform(0, .6)
-            x, z = .06*math.cos(a), .06*math.sin(a)
-            p = face.at(u, top+.03, d)
-            q = face.at(u+x, top-.01, d+z)
-            r_ = face.at(u-z*.6+x*.4, top-.005, d+x*.6+z*.4)
-            oriented(face.lime, (p, q, r_), color, (0, 1, 0))
+        colour = tint(rng.choice(bloom), rng.uniform(.88, 1.1))
+        angles = [math.tau*k/4+rng.uniform(0, .6) for k in range(4)]
+        for angle in angles[::2]:
+            planting_spray(plants, bed, face, u, d, 15, angle, rise+.054,
+                           1.25*room, .16*room, colour)
 
 
-def shrub(face, u, d, y, limit, rng, palette):
-    """Clipped low shrub: a lumpy eight-sided mound, wider than tall."""
-    r = rng.uniform(.18, limit)
-    h = r*rng.uniform(.95, 1.5)
-    color = tint(rng.choice(palette), rng.uniform(.75, .95))
+def shrub(plants, bed, face, u, d, limit, room, rng, palette):
+    radius = rng.uniform(.18, limit)
+    height = radius*rng.uniform(.95, 1.5)
+    colour = tint(rng.choice(palette), rng.uniform(.75, .95))
     jitter = [rng.uniform(.88, 1.06) for _ in range(8)]
-    levels = ((-.04, .92), (.5*h, 1.0), (.85*h, .66))
-    rings = [[(u+k*r*j*math.cos(math.tau*i/8), d+k*r*j*math.sin(math.tau*i/8), y+dy)
-              for i, j in enumerate(jitter)] for dy, k in levels]
-    apex = face.at(u, y+h, d)
-    for lo, hi, shade in ((rings[0], rings[1], .8), (rings[1], rings[2], .92)):
-        for i in range(8):
-            a, b = lo[i], lo[(i+1) % 8]
-            c, e = hi[(i+1) % 8], hi[i]
-            outward = np.subtract(face.at((a[0]+b[0])/2, 0, (a[1]+b[1])/2), face.at(u, 0, d))
-            outward[1] = .3 if shade > .9 else 0
-            quad = [face.at(p[0], p[2], p[1]) for p in (a, b, c, e)]
-            oriented(face.lime, quad[:3], tint(color, shade), outward)
-            oriented(face.lime, (quad[0], quad[2], quad[3]), tint(color, shade), outward)
-    for i in range(8):
-        a, b = rings[2][i], rings[2][(i+1) % 8]
-        oriented(face.lime, (face.at(a[0], a[2], a[1]), face.at(b[0], b[2], b[1]), apex),
-                 color, (0, 1, 0))
+    for k in range(4):
+        tile = 13 if k == 2 else 12
+        angle = k*math.pi/4+jitter[2*k]*.48
+        planting_spray(plants, bed, face, u, d, tile, angle, height*jitter[2*k],
+                       min(1.32*room, 1.58*radius*jitter[2*k+1]), .13*room, colour)
 
 
-def details(ctx, face, run, left, right, depth_at, style, age, prng, rng, out):
+def details(ctx, face, run, left, right, depth_at, style, age, prng, rng, out, bed):
     """Modest boundary details: posts and wire, a pair of pots, a bird box.
     Posts and pots are solid and get tight boxes; wire is drawn only."""
     wood = aged(TIMBER[run.plot % 3], age, rng)
@@ -909,8 +907,8 @@ def details(ctx, face, run, left, right, depth_at, style, age, prng, rng, out):
                 y0, y1 = tops[k]+level, tops[k+1]+level
                 p0, p1 = face.at(u0, y0, ds[k]+.05), face.at(u1, y1, ds[k+1]+.05)
                 p2, p3 = face.at(u1, y1+.012, ds[k+1]+.05), face.at(u0, y0+.012, ds[k]+.05)
-                face.lime.face((p0, p1, p2), '5e5e58')
-                face.lime.face((p0, p2, p3), '5e5e58')
+                oriented(face.lime, (p0, p1, p2), '5e5e58', street(face, up=0))
+                oriented(face.lime, (p0, p2, p3), '5e5e58', street(face, up=0))
     gates = [(left, 1)] if run.gate_a else []
     gates += [(right, -1)] if run.gate_b else []
     for u, s in gates:
@@ -926,9 +924,8 @@ def details(ctx, face, run, left, right, depth_at, style, age, prng, rng, out):
     if (prng.random() < .5 and right-left > 2.5
             and passable(ctx, box(face, left+.17, left+.93, -.63, -.27))):
         # Two terracotta pots at the bed end nearest the road.
-        for k, (uu, r) in enumerate(((left+.35, .17), (left+.75, .13))):
-            g = float(ctx.ground([face.xz(uu, -.45)])[0]) + .05
-            pot(face, uu, -.45, g, r, aged('b86a45', age*.6, rng))
+        for uu, r in ((left+.35, .17), (left+.75, .13)):
+            pot(ctx, bed, face, uu, -.45, r, aged('b86a45', age*.6, rng))
             out.append(box(face, uu-r-.01, uu+r+.01, -.45-r-.01, -.45+r+.01))
     u = (left+right)/2
     d = -depth_at(u)+.3
@@ -943,17 +940,37 @@ def details(ctx, face, run, left, right, depth_at, style, age, prng, rng, out):
         out.append(box(face, u-.15, u+.15, d-.15, d+.15))
 
 
-def pot(face, u, d, y, r, color):
+def pot_support(ctx, bed, points):
+    """Use the raised bed triangles where a pot overhangs its sloping soil."""
+    points = np.asarray(points, dtype='<f4').astype(float)
+    height = ctx.ground(points)
+    on_bed = np.unique(bed.tree.query(sh.points(points), predicate='intersects')[0])
+    if len(on_bed):
+        height[on_bed] = np.maximum(height[on_bed], bed(points[on_bed]))
+    return height
+
+
+def pot(ctx, bed, face, u, d, r, color):
     n = 8
+    angles = np.arange(n)*math.tau/n
+    direction = np.column_stack((np.cos(angles), np.sin(angles)))
+    base = np.array([face.xz(u+.75*r*x, d+.75*r*z) for x, z in direction])
+    lip = np.array([face.xz(u+r*x, d+r*z) for x, z in direction])
+    under_base = pot_support(ctx, bed, base)
+    support = pot_support(ctx, bed, np.vstack((base, lip, face.xz(u, d))))
+    # Keep the rim level, and sink the lower rim slightly into the local soil
+    # so the foot remains seated on the tapered bed or the lawn beside it.
+    top = float(support.max()) + 1.4*r + .05
+    lo = np.column_stack((base[:, 0], under_base-.012, base[:, 1]))
+    hi = np.column_stack((lip[:, 0], np.full(n, top), lip[:, 1]))
     for k in range(n):
+        j = (k+1) % n
         a0, a1 = math.tau*k/n, math.tau*(k+1)/n
-        lo = [face.at(u+.75*r*math.cos(a), y-.05, d+.75*r*math.sin(a)) for a in (a0, a1)]
-        hi = [face.at(u+r*math.cos(a), y+1.4*r, d+r*math.sin(a)) for a in (a0, a1)]
         outward = np.subtract(face.at(u+math.cos((a0+a1)/2), 0, d+math.sin((a0+a1)/2)),
                               face.at(u, 0, d))
-        oriented(face.lime, (lo[0], lo[1], hi[1]), color, outward)
-        oriented(face.lime, (lo[0], hi[1], hi[0]), tint(color, .95), outward)
-        oriented(face.lime, (hi[0], hi[1], face.at(u, y+1.2*r, d)), '4a3b2c', (0, 1, 0))
+        oriented(face.lime, (lo[k], lo[j], hi[j]), color, outward)
+        oriented(face.lime, (lo[k], hi[j], hi[k]), tint(color, .95), outward)
+        oriented(face.lime, (hi[k], hi[j], face.at(u, top-.2*r, d)), '4a3b2c', (0, 1, 0))
 
 
 # --------------------------------------------------------------------------
@@ -968,6 +985,8 @@ def build(ctx=None):
     runs, free = layout(ctx)
     groups = {'stone': defaultdict(Batch), 'garden': defaultdict(Batch)}
     boxes = {'stone': [], 'garden': []}
+    plants = foliage.Mesh(0, 'LeafCanopy')
+    plants.info['name'] = 'Konvářce garden planting'
     for run in runs:
         ctx.free_area = free[run.zone]
         ctx.window = next((w[2], w[3]) for w in ctx.windows if (w[0], round(w[2])) == run.zone)
@@ -981,7 +1000,7 @@ def build(ctx=None):
                 base = Wall(run.a, run.b, groups[group])
                 face = Wall(base.xz(0, -sb), base.xz(run.length, -sb), groups[group])
                 solid, soft = [], []
-                if TREATMENTS[treat](ctx, face, run, solid, soft) is not False:
+                if TREATMENTS[treat](ctx, face, run, solid, soft, plants) is not False:
                     run.setback, run.treat = sb, treat
                     break
             if run.setback is not None:
@@ -993,6 +1012,8 @@ def build(ctx=None):
         record = groups[kind][LIME].export((kind, 0), LIME)
         record['name'] = name
         meshes.append(record)
+    # Keep the two hard-contact batches first for CameraTops.
+    meshes.append(plants.checked())
     count = sum(len(m['indices'])//3 for m in meshes)
     if count > BUDGET:
         raise ValueError(f'Konvářce layer over budget: {count} triangles')
@@ -1092,8 +1113,9 @@ def check_geometry(ctx, runs, boxes, meshes):
     if report['solid_to_installed_solid_m'] < PASSAGE:
         raise ValueError(f'A new solid box leaves less than {PASSAGE} m to an installed one')
     report['side_road_sight_clear_m'] = round(float(sh.distance(footprint, ctx.sight.buffer(-SIGHT))), 3)
-    walls = rectangles(ctx.walls[sh.intersects(rectangles(ctx.walls), footprint.buffer(5))].tolist())
-    if len(walls) and sh.intersects(footprint, sh.union_all(walls)):
+    # Test the soft footprint against the same neighbouring PG01 boxes as
+    # the upright solids. Our own previous edges are already in Ground.
+    if sh.intersects(ctx.hard, footprint):
         raise ValueError('Layer overlaps an installed collision box')
     if report['route_clearance_m'] < 4.5 or report['building_clearance_m'] < HOUSE_GAP - .01:
         raise ValueError(f'Clearance failure {report}')
@@ -1209,9 +1231,26 @@ def read_pack(path):
     return out
 
 
+def camera_tops(pack, boxes):
+    """Bound each low contact by the highest triangle overlapping its local XZ bounds."""
+    for mesh, group in zip(read_pack(pack), ('stone', 'garden')):
+        tri = mesh['positions'][mesh['indices'].reshape(-1, 3)].astype(float)
+        for row in boxes[group]:
+            x, z, w, d, yaw = row
+            c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            a, b = tri[:, :, 0]-x, tri[:, :, 2]-z
+            u, v = a*c-b*s, a*s+b*c
+            near = ((u.min(1) <= w+.001) & (u.max(1) >= -w-.001) &
+                    (v.min(1) <= d+.001) & (v.max(1) >= -d-.001))
+            top = math.ceil(tri[near, :, 1].max()*1000)/1000
+            yield [*row, top]
+
+
 def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None):
     write_pack(pack, meshes)
-    rows = {'note': 'Proposed only. Not read by the runtime or street.py. Same convention as '
+    np.savetxt(pack.with_name('CameraTops.csv'), list(camera_tops(pack, boxes)),
+               delimiter=',', fmt='%.5f', header='x,z,halfWidth,halfLength,yaw,top', comments='')
+    rows = {'note': 'Read by street.py for the shared Ground.bytes. Same convention as '
                     'garden-collisions.json: x, z, half width, half length, yaw degrees, all in '
                     'metres and degrees. Solid parts only: stone walls and piers (stone); bed '
                     'edging, posts and pots (garden). Planting and hedges are in passable.json.',
@@ -1244,10 +1283,11 @@ def main():
             write_all(meshes, boxes, pack, proposed, ctx, runs, passable)
             if gzip.decompress(pack.read_bytes()) != gzip.decompress(PACK.read_bytes()):
                 raise SystemExit('Rebuild ' + str(PACK))
-            for new, old in ((proposed, PROPOSED), (passable, PASSABLE)):
+            for new, old in ((proposed, PROPOSED), (passable, PASSABLE),
+                             (pack.with_name('CameraTops.csv'), RES/'CameraTops.csv')):
                 if new.read_bytes() != old.read_bytes():
                     raise SystemExit('Rebuild ' + str(old))
-        print('Matches', PACK.name, PROPOSED.name, 'and', PASSABLE.name)
+        print('Matches', PACK.name, PROPOSED.name, PASSABLE.name, 'and CameraTops.csv')
     else:
         write_all(meshes, boxes, PACK, PROPOSED, ctx, runs, PASSABLE)
 

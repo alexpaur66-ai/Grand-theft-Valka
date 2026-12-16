@@ -1,10 +1,12 @@
 """Tests for the Konvářce boundary layer (tasks 36-38, 47-49). Rebuilds once, about 15 s."""
+from collections import Counter
 import gzip
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -18,7 +20,31 @@ import layer  # noqa: E402
 class LayerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ctx, cls.runs, cls.boxes, cls.meshes = layer.build()
+        cls.pots = []
+        cls.sprays = []
+        draw_pot = layer.pot
+        draw_spray = layer.planting_spray
+
+        def capture_pot(ctx, bed, face, u, d, radius, color):
+            points = face.lime.points
+            start = len(points)
+            draw_pot(ctx, bed, face, u, d, radius, color)
+            vertices = np.asarray(points[start:])
+            surface = layer.pot_support(ctx, bed, vertices[:, [0, 2]])
+            cls.pots.append((radius, vertices, surface))
+
+        def capture_spray(mesh, surface, face, u, d, tile, angle, height, width, lean, colour):
+            start = len(mesh.positions)
+            draw_spray(mesh, surface, face, u, d, tile, angle, height, width, lean, colour)
+            if len(mesh.positions) > start:
+                points = np.asarray(mesh.positions[start:])
+                x, y, z = points[1]
+                ground = surface.at(x, z)
+                cls.sprays.append((tile, y-ground, float(points[:, 1].max()-ground)))
+
+        with patch.object(layer, 'pot', side_effect=capture_pot), \
+             patch.object(layer, 'planting_spray', side_effect=capture_spray):
+            cls.ctx, cls.runs, cls.boxes, cls.meshes = layer.build()
         cls.report = layer.check_geometry(cls.ctx, cls.runs, cls.boxes, cls.meshes)
         cls.drawn = [r for r in cls.runs if r.boxes or r.soft]
 
@@ -29,6 +55,15 @@ class LayerTest(unittest.TestCase):
                 return o
         self.fail(f'No opening on the {side} at {station} m')
 
+    def test_hard_edges_installed_once(self):
+        source = json.loads(layer.PROPOSED.read_text(encoding='utf-8'))
+        edges = np.asarray(source['stone'] + source['garden'], dtype='<f4')
+        counts = Counter(r.tobytes() for r in self.ctx.walls)
+        for edge in edges:
+            self.assertEqual(counts[edge.tobytes()], 1, str(edge))
+        self.assertEqual(len(layer.neighbours(self.ctx.walls)), len(self.ctx.walls)-len(edges))
+        np.testing.assert_array_equal(layer.neighbours(np.vstack([edges, edges[0]])), edges[:1])
+
     def test_installed_files_match_rebuild(self):
         with tempfile.TemporaryDirectory() as folder:
             pack, proposed, passable = (Path(folder)/n for n in ('K.bytes', 'p.json', 's.json'))
@@ -37,6 +72,8 @@ class LayerTest(unittest.TestCase):
                              gzip.decompress(layer.PACK.read_bytes()))
             self.assertEqual(proposed.read_bytes(), layer.PROPOSED.read_bytes())
             self.assertEqual(passable.read_bytes(), layer.PASSABLE.read_bytes())
+            self.assertEqual((pack.parent/'CameraTops.csv').read_bytes(),
+                             (layer.RES/'CameraTops.csv').read_bytes())
 
     def test_windows_cover_both_sides_of_the_climb(self):
         spans = sorted((w[0], w[1], round(w[2]), round(w[3])) for w in self.ctx.windows)
@@ -48,17 +85,34 @@ class LayerTest(unittest.TestCase):
         self.assertFalse([r for r in self.drawn if r.zone == ('right', 2108)])
         self.assertEqual(self.opening_at('right', 2150)['stations'], [2108.0, 2234.0])
 
-    def test_two_render_only_batches_on_existing_material(self):
+    def test_solid_contacts_and_cutout_plants_use_existing_materials(self):
         packed = layer.read_pack(layer.PACK)
         self.assertEqual([m['name'] for m in packed],
-                         ['Konvářce stone frontage', 'Konvářce garden edges'])
-        for m in packed:
+                         ['Konvářce stone frontage', 'Konvářce garden edges',
+                          'Konvářce garden planting'])
+        for m in packed[:2]:
             self.assertEqual((m['part'], m['mode'], m['texture'], m['doubleSided']),
                              ('static', 'solid', 'Smichov/FacadeLime', False))
             self.assertTrue((layer.RES/'FacadeLime.png').is_file())
+        plants = packed[2]
+        self.assertEqual((plants['part'], plants['mode'], plants['texture'], plants['doubleSided']),
+                         ('static', 'cutout', 'Smichov/LeafCanopy', True))
+        self.assertTrue((layer.RES/'LeafCanopy.png').is_file())
+        self.assertTrue(plants['hasUV'])
+        for m in packed:
             self.assertLess(m['nv'], 65536)
         total = sum(m['ni']//3 for m in packed)
         self.assertLessEqual(total, layer.BUDGET)
+
+    def test_leaves_and_flowers_share_grounded_sprays(self):
+        tiles, roots, tops = np.asarray(self.sprays).T
+        self.assertGreater(len(roots), 100)
+        self.assertIn(15, tiles)
+        self.assertGreaterEqual(len(np.unique(tiles)), 4)
+        np.testing.assert_allclose(roots, -.025, rtol=0, atol=1e-6)
+        self.assertGreater(float(tops.min()), .04)
+        self.assertLess(float(tops.max()), .95)
+        self.assertGreater(float(np.ptp(tops)), .45)
 
     def test_winding_matches_normals(self):
         # Same rule as unity/Checks/Packs CheckWinding; PragueSurface culls back faces.
@@ -67,6 +121,27 @@ class LayerTest(unittest.TestCase):
             a, b, c = m['indices'].reshape(-1, 3).T
             cross = np.cross(p[b]-p[a], p[c]-p[a])
             self.assertTrue(((cross*(n[a]+n[b]+n[c])).sum(1) > 0).all(), m['name'])
+
+    def test_wire_faces_the_road(self):
+        garden = self.meshes[1]
+        faces = garden['indices'].reshape(-1, 3)
+        wire = (garden['colors'][faces, :3] == [94, 94, 88]).all(axis=(1, 2))
+        points = garden['positions'][faces[wire]].astype(float)
+        self.assertGreater(len(points), 0)
+        centres = points.mean(axis=1)[:, [0, 2]]
+        at = sh.line_locate_point(self.ctx.route, sh.points(centres))
+        road = sh.get_coordinates(sh.line_interpolate_point(self.ctx.route, at))
+        normals = np.cross(points[:, 1]-points[:, 0], points[:, 2]-points[:, 0])
+        self.assertTrue((np.einsum('ij,ij->i', normals[:, [0, 2]], road-centres) > 0).all())
+
+    def test_pots_stand_on_the_top_of_the_beds(self):
+        self.assertGreater(len(self.pots), 0)
+        for radius, points, surface in self.pots:
+            y = points[:, 1]
+            gap = y-surface
+            rim = np.isclose(y, y.max(), rtol=0, atol=1e-5)
+            self.assertTrue((gap[rim] > 1.4*radius).all())
+            self.assertAlmostEqual(float(gap.min()), -.012, places=4)
 
     def test_clearances(self):
         r = self.report

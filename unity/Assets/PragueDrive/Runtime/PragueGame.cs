@@ -232,6 +232,7 @@ namespace PragueDrive
                         case 4:
                             art.Load("Smichov/Houses", transform);
                             art.Load("Smichov/Domovy", transform);
+                            art.Load("Smichov/DomovyEdge", transform);
                             Status = "Extending the skyline";
                             break;
                         case 5:
@@ -241,6 +242,7 @@ namespace PragueDrive
                         case 6:
                             art.Load("Smichov/Fixtures", transform);
                             art.Load("Smichov/Gardens", transform);
+                            art.Load("Smichov/Konvarce", transform);
                             art.Load("Smichov/Terminal", transform);
                             Status = "Planting the hillside";
                             break;
@@ -256,7 +258,8 @@ namespace PragueDrive
                             vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text);
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
                             Car.SetMovingObstacles(vehicles.Boxes);
-                            var sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text);
+                            var sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
+                                                      Data("CameraTops").text);
                             rig = new DriveCamera(lens, ground, sight);
                             photo = new PhotoMode(this, lens, ground, sight);
                             Status = "Opening the tram stop";
