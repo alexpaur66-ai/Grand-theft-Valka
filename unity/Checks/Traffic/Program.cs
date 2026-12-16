@@ -261,6 +261,30 @@ static partial class Program
         Console.WriteLine("PASS  physical GT contact, stable tram and car positions, recovery");
     }
 
+    static void VisibilityThreshold()
+    {
+        // With the .22 m padding these walls extend .5 m along the ray.
+        DriveObstacle Wall(float x) => new DriveObstacle(x, 0, .28f, 2, 0);
+        var limit = new SightLine(new[] { Wall(2.5f) });
+        Check(limit.Fraction(100, 0, 0, 0) == .97f && !limit.ClearBeyond(100, 0, 0, 0, .97f),
+            "A hit at the visibility threshold must hide traffic");
+        var far = new SightLine(new[] { Wall(2) });
+        Check(far.ClearBeyond(100, 0, 0, 0, .97f), "A hit past the threshold hid traffic");
+
+        // Going west, the grid visits the more distant wall first.
+        var both = new SightLine(new[] { Wall(2), Wall(51.5f) });
+        Check(!both.ClearBeyond(100, 0, 0, 0, .97f), "Missed a closer wall in a later cell");
+        var route = new StreetTraffic(Lanes, Ground, null).Occluders;
+        foreach (var p in Map.Starts)
+        for (int i = 0; i < 6; ++i)
+        {
+            Vector2 end = Point(i, 0);
+            Check(route.ClearBeyond(p.X, p.Z, end.X, end.Y, .97f) ==
+                (route.Fraction(p.X, p.Z, end.X, end.Y) > .97f), "Traffic visibility differs from full ray");
+        }
+        Console.WriteLine("PASS  traffic visibility threshold and district sight lines");
+    }
+
     static void Terminal()
     {
         var traffic = new StreetTraffic(Lanes, Ground, null);
@@ -307,6 +331,7 @@ static partial class Program
         Walking();
         Crossing();
         PlayerImpact();
+        VisibilityThreshold();
         Terminal();
         KroupovaTurn();
         Sweep();

@@ -49,7 +49,15 @@ namespace PragueDrive
         }
 
         /// <summary>Returns the visible fraction of the segment, or 1 for an unobstructed view.</summary>
-        public float Fraction(float x, float z, float endX, float endZ)
+        public float Fraction(float x, float z, float endX, float endZ) =>
+            Trace(x, z, endX, endZ, 0);
+
+        // Traffic only needs to know if the ray reaches past a threshold.
+        // The camera still needs the nearest hit, which can be in a later cell.
+        internal bool ClearBeyond(float x, float z, float endX, float endZ, float fraction) =>
+            Trace(x, z, endX, endZ, fraction) > fraction;
+
+        float Trace(float x, float z, float endX, float endZ, float stopAt)
         {
             float visible = 1, dx = endX - x, dz = endZ - z;
             for (int gx = Index(Min(x, endX)); gx <= Index(Max(x, endX)); ++gx)
@@ -57,6 +65,7 @@ namespace PragueDrive
             {
                 if (!cells.TryGetValue((gx, gz), out var bins)) continue;
                 foreach (var b in bins) visible = Shorten(b, x, z, dx, dz, visible);
+                if (visible <= stopAt) return visible;
             }
             foreach (var b in moving)
             {
