@@ -208,6 +208,17 @@ internal static class Program
         float rightX = lz / flat, rightZ = -lx / flat;
         Check(Abs(v.UpX * rightX + v.UpZ * rightZ - Sin(20 * PI / 180)) < .001f, "Roll leans the wrong way");
         Valid(w, v, "rolled");
+        // At the radius limit the reconstructed length can undershoot by
+        // an ulp. It must not turn a low angle into an overhead shot.
+        for (int i = 1; i <= 40; ++i)
+        {
+            float pitch = -.2f * i;
+            v = Aim(w, 0, pitch, PhotoCamera.MinRadius);
+            Valid(w, v, $"low close-up {pitch}");
+            float expected = v.TargetY + PhotoCamera.MinRadius * Sin(pitch * PI / 180);
+            Check(!v.Constrained && Abs(v.Y - expected) < .001f,
+                  $"Low close-up at {pitch} degrees rose to {v.Y} instead of {expected}");
+        }
         Console.WriteLine("PASS  clear ground: default composition, full orbit, 35 mm field of view, roll");
     }
 
@@ -439,8 +450,8 @@ internal static class Program
         byte[] data = File.ReadAllBytes(Root + "Ground.bytes");
         var map = new FreeDriveMap(File.ReadAllText(Root + "Route.csv"));
         var w = new World { Name = "Smíchov", Ground = new DistrictGround(data) };
-        w.Walls = GroundBoxes(data);
-        Check(w.Walls.Count == w.Ground.Obstacles.Length, "Obstacle count");
+        var district = GroundBoxes(data);
+        Check(district.Count == w.Ground.Obstacles.Length, "Obstacle count");
         w.Moving = new Box?[1];
         w.MovingObstacles = new DriveObstacle[1];
         w.Sight = new SightLine(w.Ground.Obstacles, w.MovingObstacles);
@@ -453,6 +464,11 @@ internal static class Program
         for (int i = 0; i < map.Starts.Count; ++i)
         {
             var p = map.Starts[i];
+            // Every lens and intervening sample lies within MaxRadius.
+            // Cull distant boxes once per start for the 2 cm reference
+            // sampler. Sum both half extents to cover every wall rotation.
+            w.Walls = district.FindAll(b =>
+                Max(Abs(b.X - p.X), Abs(b.Z - p.Z)) <= PhotoCamera.MaxRadius + 1 + b.HalfWidth + b.HalfLength);
             car.Reset(p.X, p.Z, p.Yaw);
             float y = car.BodyHeight;
             var cam = w.Camera;

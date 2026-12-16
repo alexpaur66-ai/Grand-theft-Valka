@@ -166,7 +166,11 @@ namespace PragueDrive
             }
             float rise = Max(wantRise, needed);
             // Pulled in close: rise over the roof so the lens stays outside the GT.
-            if (h * h + rise * rise < MinRadius * MinRadius) rise = Sqrt(MinRadius * MinRadius - h * h);
+            // Only a shortened arm or raised line of sight can reduce the
+            // requested distance. Trig rounding at MinRadius must not flip
+            // a clear negative pitch to its positive mirror.
+            if ((h < wantReach || rise > wantRise) && h * h + rise * rise < MinRadius * MinRadius)
+                rise = Sqrt(MinRadius * MinRadius - h * h);
             rise = Min(rise, MaxRise);
             x = tx + dirX * h;
             z = tz + dirZ * h;
