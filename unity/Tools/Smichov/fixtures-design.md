@@ -23,6 +23,12 @@ The nearest matching label within 50 m supplies the transit stop name. The refer
 
 All models and the poster were drawn procedurally for this project. The letters use rasterized [DejaVu Sans Condensed Bold](https://dejavu-fonts.github.io/License.html). No font files, photographs or transit agency assets are bundled.
 
+## Two Radlická contact wire joins
+
+Two pairs of tile ends left 4 cm and 25 cm gaps above the running track. The [16 December 2026 OpenStreetMap extract](../OverheadEvidence/osm-overhead-extract.json) puts the first pair within 10 cm of a single continuous tram way [1201211346](https://www.openstreetmap.org/way/1201211346) and the second within 10 cm of [464921460](https://www.openstreetmap.org/way/464921460). Both ways carry `electrified=contact_line`. These tags support a continuous track with overhead power. Actual wire routing, supports and section boundaries remain unverified. See [the source limits and ODbL attribution](../OverheadEvidence/README.md).
+
+The generator adds four faces between each pair of existing open rings after placing the suspension. It preserves pole positions, hanger geometry, lamp colours and the ground obstacle list. The [join check](check_wire_seams.py) verifies both track associations and all eight edge connections per join in the final mesh. It covers only these two gaps.
+
 ## Rebuild and check
 
 From this directory use Python 3, the same NumPy and Shapely versions as the street generator, Pillow and the DejaVu Sans Condensed Bold TrueType font. The package was checked with NumPy 2.3.5, Shapely 2.2.0 and Pillow 13.0.0. If the font cannot be located by name, pass `--font /path/to/DejaVuSansCondensed-Bold.ttf`. Generate the foliage collision file first for the complete tree exclusion test. The next step uses `street.py` to include the new solids in the driving surface data.
@@ -30,10 +36,11 @@ From this directory use Python 3, the same NumPy and Shapely versions as the str
 ```sh
 python3 fixtures.py --check
 python3 fixtures.py
+python3 check_wire_seams.py
 python3 street.py
 ```
 
-- `Fixtures.bytes` is a PD01 mesh pack. The current build has 59 spatial and material batches and 122,186 triangles. Its single sRGB atlas is `FixtureSigns.png`. UV V starts at the bottom. The atlas pads each edge to reduce colour bleed.
+- `Fixtures.bytes` is a PD01 mesh pack. The current build has 59 spatial and material batches and 122,202 triangles. Its single sRGB atlas is `FixtureSigns.png`. UV V starts at the bottom. The atlas pads each edge to reduce colour bleed.
 - Collision rows are `[x, z, halfWidth, halfLength, yawDegrees]` in metres. Facing north is 0° and east is 90°. Only solid objects take space. Shelter side walls, rear glass and seating are separate boxes so the front stays open. Overhead wires, sign faces and lamp arms have no separate ground collision.
 - The generator rejects inverted and degenerate triangles after float32 conversion. It checks all 436 boxes against the roadway, tree trunks, mapped crossings, nearby buildings and a 3.4 m buffer around the route. The closest box in this build is about 3.58 m from the line. This measures clearance to the reference polyline. Steering, suspended signs, kerb contact and the full car body still need a driving test.
 - The written mesh and sign atlas were also inspected in a separate WebGL test renderer. Check signs from both sides in Unity, look for gaps beneath feet on steep pavement, and drive the two tight bends in each direction. The WebGL check cannot establish Unity performance or final material appearance.
