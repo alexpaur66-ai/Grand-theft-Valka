@@ -1,6 +1,6 @@
 # Tram hardware evidence (task 26)
 
-Evidence only. No geometry, scene, runtime, CI or settings edits. Everything here was read from OpenStreetMap on 2026-12-16 at 04:17:49 UTC and compared with the tram path and rails already in this repository. Nothing was seen on site or in imagery, and nothing was measured in a Unity editor or player.
+The tables document a snapshot. The original records came from OpenStreetMap on 2026-12-16 at 04:17:49 UTC and compared with the tram path and rails already in this repository. Nothing was seen on site or in imagery, and nothing was measured in a Unity editor or player.
 
 ## What is here
 
@@ -61,4 +61,4 @@ python3 -I -B -m unittest discover -s unity/Tools/OverheadEvidence -p 'test_*.py
 
 To refresh the extract, run `python3 -I unity/Tools/OverheadEvidence/fetch_osm.py --raw-out /tmp/osm-map.json` once (set `SSL_CERT_FILE` if the environment needs its own CA file), then rebuild the tables. Keep the raw file outside Git. Mappers change OSM daily, so a refreshed extract will differ.
 
-The continuous integration workflow does not run these tests; CI was out of scope for this task.
+The offline tests run in CI. Refreshing the source snapshot requires a separate manual step.

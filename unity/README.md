@@ -190,6 +190,7 @@ The route, mapped content and derived databases are © [OpenStreetMap contributo
 | Walking, traffic and parking | [Walk model](Assets/PragueDrive/Walking), [pedestrian tests](Checks/FootTraffic/Program.cs) |
 | Valka Radio | [Track sources and audio checks](Tools/Radio/README.md), [playback checks](Checks/CarRadio/Program.cs) |
 | Route evidence | [Mapped approaches](Tools/RouteAudit/RESULTS.md), [building tags](Tools/Survey/Evidence/README.md), [terrain sources](Tools/TerrainSources/README.md) |
+| Latest map comparisons | [Four junctions](Tools/JunctionEvidence/README.md), [tram stops and track hardware](Tools/OverheadEvidence/README.md). These compare December OpenStreetMap records to the earlier source data. The game still follows the earlier streets. |
 | Shader inputs and reflections | [Material guide](Tools/Editor/Reflections.md) |
 
 Run these checks from the repository root with Python 3.12 and .NET 8. Each C# check is a self-contained console program. The automated checks exercise the data and simulation. Run the checklist above to cover Unity itself.
@@ -200,7 +201,7 @@ python3 unity/Tools/Smichov/survey.py --require-data
 python3 unity/Tools/Smichov/check_survey.py
 python3 unity/Tools/StreetNames/build.py --check
 python3 -B -m unittest discover -s unity/Tools/StreetNames -p 'test_*.py'
-for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; do
+for path in RouteAudit TerrainSources Survey/Evidence Architecture/References JunctionEvidence OverheadEvidence; do
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py

@@ -46,9 +46,11 @@ The mesh was baked from the Protomaps build of 7 October 2026 (OSM replication t
 
 Absence of a tag is not evidence that the street has no signal, marking or restriction: it only means nobody mapped it, or mapped it elsewhere.
 
-## Disagreements with the current mesh
+## Differences from the inputs used to build the streets
 
-All 43 mapped signals and crossings are in the mesh as the same OSM node (or, for crossing ways, within 1 m of a mesh crossing line), within 0.09 m. The mesh has no signal, crossing or stop feature in range that OSM lacks. So there is no feature-level disagreement. The table `mesh-disagreements.csv` lists:
+All 43 mapped signal and crossing features have a counterpart in the road or furniture data. The largest offset in this comparison is 0.09 m. The comparison matches nodes by ID and crossing ways within a metre of an input crossing line. It cannot verify the placement of an individual pole or a road marking in the player.
+
+The [differences table](mesh-disagreements.csv) also checks the route, lane counts and restrictions.
 
 | Kind | Rows | Meaning |
 | --- | ---: | --- |
@@ -69,7 +71,7 @@ Three ways in range were edited after the snapshot: 1475113266 and 27112775 (bot
 - Turn restrictions are those mapped as relations. Signed bans without a relation, conditional restrictions and time-limited rules were not searched for. The restriction relations seen in the wider first read but outside 1.5 times the site radius (18257712 and 18257714 about 120 m north of the Anděl centre, and 7413746, 8513580 and 8513581 about 118 m south of Křížová) are not in the table.
 - Tram signals, tram level crossings, switches and overhead fittings (`railway=*`) are task 26 and are excluded here.
 - The mesh comparison uses `furniture.json`, `roads.json` and `route.csv` as they are on this branch. It does not read the baked `.bytes` files, so a change made after those inputs, such as the grading or ground bakes, is not seen.
-- The Unity editor is not available in this environment. Nothing here was loaded in Unity, and no C# was run. The Python checks and `git diff --check` are all that ran.
+- The offline Python checks run in CI. They compare the tables and their inputs without starting Unity or making network requests.
 
 ## Run
 

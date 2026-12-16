@@ -75,7 +75,7 @@ jobs:
           python3 unity/Tools/Smichov/check_survey.py
           python3 unity/Tools/StreetNames/build.py --check
           python3 -B -m unittest discover -s unity/Tools/StreetNames -p 'test_*.py'
-          for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; do
+          for path in RouteAudit TerrainSources Survey/Evidence Architecture/References JunctionEvidence OverheadEvidence; do
             python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
           done
           python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
