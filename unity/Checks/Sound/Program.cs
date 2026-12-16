@@ -462,6 +462,8 @@ static partial class Program
     {
         Handoff();
         Mixer();
+        RainChecks();
+        if (args.Length == 2 && args[0] == "--rain-wav") Save(args[1], RainDemo());
         District();
         WalkChecks();
         if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);
