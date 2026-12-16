@@ -129,7 +129,21 @@ namespace PragueDrive
             float gesture = Smooth((turn+.25f)/1.03f) * (.76f+.24f*Cos(6*time+person.Phase));
             float pitchSpine = seated ? .125f+.012f*Sin(.72f*tick) : .055f;
             if (seated) lean *= .25f;
-            var spine = new Joint(lean, height+air, 0, pitchSpine, .115f*swing+.07f*turn, -lean*1.57f);
+            float reachScreen = 0, read = 0, spineHeight = height+air;
+            if (person.AtLocker)
+            {
+                // Read the panel, tap twice and let the arm fall back to rest.
+                float seconds = person.LockerTime;
+                read = Smooth(seconds/.45f)*Smooth((4.8f-seconds)/.95f);
+                reachScreen = Smooth((seconds-.4f)/.82f)*Smooth((2.72f-seconds)/.84f)
+                    * (1-.11f*Smooth(1-Abs(seconds-1.55f)/.23f));
+                // Settle the shoulder at contact while the feet follow the grade.
+                lean *= 1-reachScreen;
+                swing *= 1-reachScreen;
+                spineHeight += (.943f-spineHeight)*reachScreen;
+                pitchSpine += (.17f-pitchSpine)*reachScreen;
+            }
+            var spine = new Joint(lean, spineHeight, 0, pitchSpine, .115f*swing+.07f*turn, -lean*1.57f);
             Joints[0] = spine;
             Joints[4] = seated ? new Joint(0, height, 0) : new Joint(lean*.41f, height, 0, 0, -.091f*swing);
             Joints[5] = spine;
@@ -161,7 +175,12 @@ namespace PragueDrive
                     tilt += (.52f-tilt)*gaze;
                 }
             }
-            var head = new Joint(spine, 0, .66f, .028f+.042f*watch, tilt, look-.105f*swing, -.025f*Sin(1.84f*tick));
+            else if (person.AtLocker)
+            {
+                look += (-.26f-look)*read;
+                tilt += (.59f-pitchSpine-tilt)*read;
+            }
+            var head = new Joint(spine, 0, .66f, .028f+.042f*watch+.028f*read, tilt, look-.105f*swing, -.025f*Sin(1.84f*tick));
             Joints[1] = head;
             float t = tick % (3.12f + person.Phase*2.9f);
             float blink = Smooth(t/.059f)*(1-Smooth((t-.083f)/.115f));
@@ -203,6 +222,20 @@ namespace PragueDrive
                 float pose = emphasis ? gesture : 0;
                 float pitch = carrying ? .08f*s*swing : .357f*s*swing+.093f-.48f*pose;
                 float elbow = carrying ? -.093f : -.238f-.088f*s*swing-1.085f*pose;
+                if (s < 0 && reachScreen > 0)
+                {
+                    // The diagonal locker screen is 71 cm ahead. Fold the elbow
+                    // on the way up, then roll the fingertips onto the panel.
+                    float f = reachScreen;
+                    pitch += (-1.1473f-pitch)*f;
+                    elbow += (-.6023f-elbow)*f - 1.65f*f*(1-f);
+                    Joints[i] = new Joint(spine, -.19f, .444f, 0, pitch, 0, -.118f+.078f*f);
+                    Joints[i+1] = new Joint(Joints[i], 0, -.3f, 0, elbow, .048f*f, .13f-.1f*f);
+                    Joints[i+2] = new Joint(Joints[i+1], 0, -.254f, 0, .018f*f, -.105f*(1-f));
+                    float rest = .212f+.085f*Sin(tick+s);
+                    Joints[18] = new Joint(Joints[i+2], 0, -.086f, 0, 0, 0, rest+(.7384f-rest)*f);
+                    continue;
+                }
                 Joints[i] = new Joint(spine, s*.19f, .444f, 0, pitch,
                     s*.22f*pose, s*(carrying ? .222f : .118f+.084f*pose));
                 Joints[i+1] = new Joint(Joints[i], 0, -.3f, 0, elbow, 0, -s*.13f);

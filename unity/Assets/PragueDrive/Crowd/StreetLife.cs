@@ -194,6 +194,8 @@ namespace PragueDrive
             internal readonly float SeatHeight;
             readonly DriveObstacle legs;
             internal bool Seated => Role == 4;
+            internal bool AtLocker => Role == 5 && !Yielding;
+            internal float LockerTime { get; private set; }
             internal DriveObstacle Contact => Seated ? legs :
                 new DriveObstacle(Position.X, Position.Y, BodyHalfSize, BodyHalfSize, 0);
             readonly Vector2 direction;
@@ -233,11 +235,13 @@ namespace PragueDrive
                 direction = length > 0 ? (b-a) / length : Vector2.Zero;
                 heading = role == 0 ? Atan2(direction.X, direction.Y) : degrees * PI / 180;
                 initial = length * start;
-                if (style < 0 || style >= 12 || role < 0 || role > 4 ||
+                if (style < 0 || style >= 12 || role < 0 || role > 5 ||
                     !(size > .8f && size < 1.2f && build > .75f && build < 1.25f) ||
                     !(start >= 0 && start <= 1 && phase >= 0 && phase <= 1) ||
                     (role == 0 ? !(length > 1 && speed > 0 && speed <= 2) : length != 0 || speed != 0))
                     throw new InvalidDataException("Invalid resident.");
+                if (role == 5 && (size != 1 || build != 1 || Tote))
+                    throw new InvalidDataException("Invalid locker pose.");
                 if (Seated)
                 {
                     // For a fixed seat, start records slat height above grade.
@@ -260,6 +264,7 @@ namespace PragueDrive
                 home = Position = refuge = Start + direction*distance;
                 Facing = heading;
                 Beat = Phase;
+                LockerTime = Phase*8;
                 Walk = Role == 0 ? 1 : 0;
                 Yielding = obscured = obscuredByWalker = false;
             }
@@ -505,6 +510,13 @@ namespace PragueDrive
                 {
                     Promenade(street, dt);
                     refuge = home;
+                }
+                if (Role == 5)
+                {
+                    // Cancel the tap when giving way. Start a fresh cycle only
+                    // once the resident is back in front of the screen.
+                    LockerTime = Yielding ? 0 : (LockerTime+dt)%8;
+                    if (!Yielding) Facing = heading;
                 }
                 // If the driver teleports or corners someone against a wall,
                 // suppress the model until clear. There is no impact sequence.

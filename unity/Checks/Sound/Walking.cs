@@ -62,22 +62,34 @@ static partial class Program
         // Matched random streams isolate the shoe, including its reflection.
         // Changing only the surface must change more than the overall level.
         var ground = new float[5][];
+        var street = At(70);
+        var control = new DriveSynth(hz, false);
+        Read(control, street, hz/8);
+        var steady = Read(control, street, hz/2);
+
         float[] Shoe(DriveSurfaceKind surface, float force, int step)
         {
-            var target = At(70);
+            var synth = new DriveSynth(hz, false);
+            Read(synth, street, hz/8);
+            var target = street;
             target.Walk.Surface = surface;
             target.Walk.Step = step;
             target.Walk.Force = force;
-            var data = Read(new DriveSynth(hz), target, hz/2);
-            double left = 0, right = 0;
+            var data = Read(synth, target, hz/2);
+            double left = 0, right = 0, rise = 0, contact = 0, detail = 0;
             for (int i = 0; i < data.Length; i++)
             {
-                data[i] -= far[i];
-                if (i % 2 == 0) left += data[i] * data[i];
-                else right += data[i] * data[i];
+                data[i] -= steady[i];
+                double power = data[i] * data[i];
+                if (i % 2 == 0) left += power;
+                else right += power;
+                if (i < hz/100) rise += power;     // first 5 ms, stereo
+                if (i < hz/5) contact += power;    // first 100 ms
+                if (i >= 2) detail += Math.Pow(data[i] - data[i-2], 2);
             }
             Check(step == 1 ? left > 1.5 * right : right > 1.5 * left, "Alternating foot stereo");
-            Check(Rms(data) > .006 && Rms(data) < .06, "Shoe level");
+            Check(Rms(data) > .0015 && Rms(data) < .020, "Shoe level");
+            Check(rise < .035 * contact && detail < .14 * (left + right), "Sharp shoe attack or excessive treble");
             double tail = 0;
             for (int i = hz * 9 / 10; i < data.Length; i++) tail += data[i] * data[i];
             Check(tail < .001, "Replayed shoe on held frame");
@@ -87,9 +99,38 @@ static partial class Program
         {
             ground[i] = Shoe((DriveSurfaceKind)i, .55f, 1);
             for (int j = 0; j < i; j++)
-                Check(Rms(ground[i], ground[j]) > .004, "Indistinct material");
+                Check(Rms(ground[i], ground[j]) > .001, "Indistinct material");
         }
-        Check(Rms(Shoe(DriveSurfaceKind.Asphalt, 1, 2)) > 1.25 * Rms(ground[0]), "Sprint weight");
+        foreach (var surface in new[] { DriveSurfaceKind.Asphalt, DriveSurfaceKind.Grass })
+            Check(Rms(Shoe(surface, 1, 2)) > 1.25 * Rms(ground[(int)surface]), "Sprint weight");
+
+        var repeat = new DriveSynth(hz, false);
+        control = new DriveSynth(hz, false);
+        Read(repeat, street, hz/8);
+        Read(control, street, hz/8);
+        var stride = street;
+        stride.Walk.Surface = DriveSurfaceKind.Sidewalk;
+        stride.Walk.Force = .55f;
+        double quietest = 1, loudest = 0;
+        for (int step = 1; step <= 15; step += 2)
+        {
+            stride.Walk.Step = step;
+            double level = Rms(Read(repeat, stride, hz/2), Read(control, street, hz/2));
+            quietest = Math.Min(quietest, level);
+            loudest = Math.Max(loudest, level);
+        }
+        Check(loudest > 1.12 * quietest && loudest < 1.9 * quietest, "Repeated shoe contact variation");
+
+        foreach (int rate in new[] { 22050, 96000 })
+        {
+            var live = new DriveSynth(rate, false);
+            var idle = new DriveSynth(rate, false);
+            Read(live, street, rate/8);
+            Read(idle, street, rate/8);
+            double level = Rms(Read(live, stride, rate/2), Read(idle, street, rate/2));
+            double usual = Rms(ground[(int)DriveSurfaceKind.Sidewalk]);
+            Check(level > .65 * usual && level < 1.55 * usual, "Footfall level varies by device rate");
+        }
 
         var render = new DriveSynth(hz, false);
         var f = At(70);
@@ -109,7 +150,7 @@ static partial class Program
         Check(Rms(Read(render, f, 4096)) == 0, "Mute while walking");
         f.Volume = 1;
         Check(Rms(Read(render, f, 12000)) < .008, "Stale step on unmute");
-        Console.WriteLine("Foot listener pan, distance, cadence, travel, mute, pause and allocation checks passed");
+        Console.WriteLine("Foot listener pan, distance, cadence, contact, device rate, mute, pause and allocation checks passed");
     }
 
     // Leave the idling car, cross three hard surfaces and run on the verge.
@@ -156,7 +197,7 @@ static partial class Program
         }
         double rms = Rms(shoes);
         Console.WriteLine($"18 s walk   shoes {20*Math.Log10(rms):F1} dBFS RMS   mix {20*Math.Log10(Rms(mix)):F1} dBFS RMS   peak {peak:F3}   max step {jump:F3}");
-        Check(peak < .75 && jump < .28 && rms > .008 && rms < .03, "Walking mix headroom or loudness");
+        Check(peak < .75 && jump < .28 && rms > .003 && rms < .012, "Walking mix headroom or loudness");
         return (mix, shoes);
     }
 }

@@ -276,6 +276,24 @@ def place(road, base, clear):
     # Radlická, just west of the first two benches. Leave the third seat clear.
     walk(4, (-133.07,-369), (-128.27,-383.85), .51, 1.27)
     seated(rows, space)
+    # Face the control column of the diagonal Radlická locker from its apron.
+    # The left fingertips meet the screen at 71 cm in both wardrobe meshes.
+    x, z = -129.7792, -365.146
+    customer = Point(x, z)
+    assert clear.covers(customer) and sh.distance(customer, colliders()).min() >= .68
+    assert all(p.distance(customer) > .98 for p in space)
+    heading = 133.915
+    angle = math.radians(heading)
+    forward = np.array([math.sin(angle), math.cos(angle)])
+    right = forward[::-1] * [1, -1]
+    y = Ground().height(x, z)[0][0]
+    panel = np.concatenate([m['positions'] for m in read_pack(RES / 'Terminal.bytes')
+                            if 'Radlická' in m['name'] and m['mode'] == 'unlit'])
+    delta = panel[:, [0, 2]] - [x, z]
+    local = np.column_stack([delta @ right, panel[:, 1]-y, delta @ forward])
+    screen = local[np.linalg.norm(local - [-.156, 1.212, .710], axis=1) < .07]
+    assert len(screen) == 4 and np.allclose(screen.mean(0), [-.156, 1.212, .710], atol=.001)
+    rows.append([6, 5, 1, 1, 0, 0, x, z, x, z, heading, .16])
     return rows
 
 

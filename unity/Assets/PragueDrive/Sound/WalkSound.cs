@@ -115,9 +115,11 @@ namespace PragueDrive
 
         struct Shoe
         {
-            Filter body, sole, edge, grain, cloth, air;
-            float weight, grit, clothLevel, pan, gain, heel, toe, crunch, rustle;
-            float impulse, impulseDecay, heelDecay, toeDecay, stoneDecay, brushDecay, chance;
+            DriveNoise texture;
+            Filter body, sole, grain, cloth, air;
+            float weight, grit, clothLevel, pan, gain, crunch;
+            float heelTail, heelRise, toeTail, toeRise;
+            float heelDecay, heelAttack, toeDecay, toeAttack, stoneDecay, chance;
             int toeTime, remaining;
             bool releasing;
 
@@ -128,42 +130,40 @@ namespace PragueDrive
             {
                 this = default;
                 float force = walk.Force;
-                float pitch = 1 + .09f * s.shoeNoise.Next();
-                float pace = 1.38f - .57f * force + .1f * s.shoeNoise.Next();
+                // Give each contact its own weight, timing and audio-rate texture.
+                float pitch = 1 + .115f * s.shoeNoise.Next();
+                float pace = 1.27f - .46f * force + .14f * s.shoeNoise.Next();
                 float dt = s.dt / pace;
                 pan = side;
-                gain = force * (.91f + .09f * s.shoeNoise.Next());
-                heel = 1;
-                impulse = .18f / Sqrt(s.sampleRate / 48000f);
-                impulseDecay = Exp(-780 * dt);
-                toeTime = (int)(.064f / dt);
-                remaining = (int)(.35f / dt);
-                heelDecay = Exp(-49 * dt);
-                toeDecay = Exp(-27 * dt);
-                brushDecay = Exp(-21 * dt);
-                stoneDecay = Exp(-449 * dt);
-                body.Tune(112 * pitch, s.dt, 1.14f);
-                cloth.Tune(1270 * pitch, s.dt, .69f);
-                air.Tune(5830 * pitch, s.dt);
+                gain = force * (.72f + .13f * s.shoeNoise.Next()) * s.ambienceGain;
+                toeTime = (int)((.078f + .013f * s.shoeNoise.Next()) / dt);
+                texture = new DriveNoise(1 + (uint)((s.shoeNoise.Next() + 1) * 8388608));
+                heelTail = heelRise = 1;
+                remaining = (int)(.34f / dt);
+                heelDecay = Exp(-42 * dt);
+                toeAttack = Exp(-127 * dt);
+                toeDecay = Exp(-26 * dt);
+                stoneDecay = Exp(-258 * dt);
 
-                // Impact and scrape are separate. Hard setts ring briefly,
-                // grass brushes over, loose stones continue shifting after
-                // the toe has landed. Asphalt has a short sandy scuff.
-                (float hz, float ring, float hard, float loose, float density) = walk.Surface switch {
-                    DriveSurfaceKind.Cobble   => (717, 4.9f, 1.36f, .17f, 178),
-                    DriveSurfaceKind.Sidewalk => (467, 1.8f, .93f, .11f, 121),
-                    DriveSurfaceKind.Grass    => (230, .72f, .16f, .23f, 994),
-                    DriveSurfaceKind.Gravel   => (292, .92f, .46f, .67f, 247),
-                    _                         => (263, 1.1f, .7f, .30f, 333)
+                // The shoe body is shared. Surface texture comes from a
+                // damped sole contact, grit, and softer leaves or fabric.
+                (float hz, float ring, float hard, float loose, float density, float brush) = walk.Surface switch {
+                    DriveSurfaceKind.Cobble   => (493, 1.28f, .92f, .14f, 145, .10f),
+                    DriveSurfaceKind.Sidewalk => (387, 1.02f, .65f, .08f, 112, .09f),
+                    DriveSurfaceKind.Grass    => (211, .74f, .14f, .25f, 660, .33f),
+                    DriveSurfaceKind.Gravel   => (292, .89f, .43f, .66f, 238, .16f),
+                    _                         => (279, .93f, .58f, .24f, 300, .11f)
                 };
                 weight = hard;
                 grit = loose;
-                clothLevel = walk.Surface == DriveSurfaceKind.Grass ? .17f : .066f;
-                chance = 1 - 2 * density * dt;
+                clothLevel = brush;
+                chance = 1 - 2 * density * s.dt;
+                heelAttack = Exp(-(160 + 67 * hard) * dt);
+                body.Tune((136 - 16 * hard) * pitch, s.dt, 1.03f);
                 sole.Tune(hz * pitch, s.dt, ring);
-                edge.Tune(2.56f * hz * pitch, s.dt, ring);
-                grain.Tune((walk.Surface == DriveSurfaceKind.Grass ? 3280 : 2130) * pitch, s.dt, 1.13f);
-                gain *= Sqrt(s.sampleRate / 48000f);
+                grain.Tune((walk.Surface == DriveSurfaceKind.Grass ? 1620 : 1320) * pitch, s.dt, .91f);
+                cloth.Tune(930 * pitch, s.dt, .71f);
+                air.Tune(2500 * pitch, s.dt);
             }
 
             public void Mix(DriveSynth s, ref float l, ref float r)
@@ -174,27 +174,25 @@ namespace PragueDrive
                     gain *= 1 - 4 * s.attack;
                     if (gain < .0001f) remaining = 0;
                 }
-                // Heel strike, then a broader sole contact and a softer
-                // swish from the opposite arm. All three go to the same
-                // short stereo reflections as the rest of the street.
-                if (--toeTime == 0) { toe = .69f; rustle = 1; }
-                float n = s.shoeNoise.Next();
-                float hit = n * (heel + toe) + impulse;
-                impulse *= impulseDecay;
-                float thud = body.Band(hit) * (.97f + weight);
-                float slap = weight * (.84f * sole.Band(hit) + .43f * edge.Band(hit));
-                float pressure = heel + rustle;
-                if (s.shoeNoise.Next() > chance) crunch = pressure;
+                // Load the heel over several milliseconds. The softer toe
+                // follows with a separate envelope as weight rolls forward.
+                if (--toeTime == 0) toeTail = toeRise = .67f;
+                float heel = heelTail - heelRise, toe = toeTail - toeRise;
+                float n = texture.Next();
+                float thud = (1.66f + .40f * weight) * body.Band(n * (heel + .62f * toe));
+                float scuff = weight * sole.Band(n * (.74f * heel + .53f * toe));
+                if (texture.Next() > chance) crunch = .59f * heel + toe;
                 float scrape = grit * grain.Band(n * crunch);
-                float brush = clothLevel * cloth.Band(s.shoeNoise.Next()) * rustle * (1 - toe);
-                float ground = air.Low(thud + slap + scrape);
+                float brush = clothLevel * cloth.Band(texture.Next() * (.35f * heel + toe));
+                float ground = air.Low(thud + scuff + scrape);
                 float level = gain * s.ambience.Value;
-                l += level * ((1 - pan) * ground + (1 + pan) * brush);
-                r += level * ((1 + pan) * ground + (1 - pan) * brush);
-                heel *= heelDecay;
-                toe *= toeDecay;
+                l += level * ((1 - pan) * ground + (1 - .45f * pan) * brush);
+                r += level * ((1 + pan) * ground + (1 + .45f * pan) * brush);
+                heelTail *= heelDecay;
+                heelRise *= heelAttack;
+                toeTail *= toeDecay;
+                toeRise *= toeAttack;
                 crunch *= stoneDecay;
-                rustle *= brushDecay;
             }
         }
     }
