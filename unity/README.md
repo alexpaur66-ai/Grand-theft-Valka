@@ -59,6 +59,12 @@ Follow the gold line uphill or turn around and drive back. The panel above the l
 
 On the tram street, cross the rails at an angle to hear the tyres pass over the metal in pairs. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
 
+## Try a detour
+
+Leave the gold line in Anděl for Stroupežnického and Karla Engliše, or try Kroupova and K Závěrce uphill. Both pairs connect back to the suggested route. Watch for parked cars near the middle of the lane. The map and street labels help you find the way back.
+
+On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels rise onto the pavement, stop with **Space**, then reverse off. The suspension follows the curve of each tyre over the edge. The [side street checks](Checks/SideStreets/Program.cs) exercise both detours in both directions and the curb manoeuvre at six frame rates.
+
 ## Listen to the city
 
 [Hear Anděl and the hill in stereo](../docs/unity/Andel-to-the-hill.mp3). The first ten seconds isolate the street below. At ten seconds the same listener moves uphill to Pod Děvínem. Distant road noise softens, leaves rustle and the echo fades. Turn around in the game to hear the distant traffic move across the stereo field.
@@ -137,7 +143,7 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; d
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```
