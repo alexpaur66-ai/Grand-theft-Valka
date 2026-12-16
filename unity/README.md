@@ -179,7 +179,7 @@ for path in RouteAudit TerrainSources Survey/Evidence Architecture/References; d
   python3 -I -B -m unittest discover -s "unity/Tools/$path" -p 'test_*.py'
 done
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput; do
+for suite in Packs Driving SideStreets Route Tram Traffic Crowd Sound Telemetry Replay Cabin Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 ```
