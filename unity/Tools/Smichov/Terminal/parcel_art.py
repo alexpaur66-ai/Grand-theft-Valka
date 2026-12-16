@@ -74,6 +74,9 @@ def _terminal(scene, x, y, z, accent):
     scene.box(x, y, z, .167, .276, .018, '303937')
     _front(scene, x, y+.044, z+.011, .122, .089, '172124')
     _front(scene, x, y+.052, z+.013, .100, .067, '41615f', mode='unlit')
+    for row, width in enumerate((.054, .069, .037)):
+        _front(scene, x-.035+width*.5, y+.070-row*.015, z+.014, width, .004,
+               'c2ded2', mode='unlit')
     for i, width in enumerate((.047, .032, .040)):
         _front(scene, x-.035+width/2, y+.071-i*.014, z+.015, width, .004, 'afc7ae')
     for row in range(3):
@@ -103,6 +106,9 @@ def locker(scene, variant):
     panel_x = (w/2-.071-control/2)*control_side
     scene.box(panel_x, (h-.26+.151)/2, front+.006, control-.011, h-.26-.151, .021, _shade(case, .89))
     _icon(scene, panel_x, h-.44, front+.019, accent)
+    # Short indicator inside the rain hood. The carton and metal doors
+    # remain shaded. Its colour is distinct from the street lamp lenses.
+    _front(scene, panel_x, h-.205, front+.005, control-.048, .013, 'a3bfb7', 'unlit')
     _terminal(scene, panel_x, h*.61, front+.022, accent)
     _front(scene, panel_x, .382, front+.018, control-.067, .313, _shade(case, .75))
     _front(scene, panel_x, .476, front+.020, .054, .009, '919990')
@@ -150,7 +156,7 @@ def vending(scene):
 
     left, right, bottom, top = -.399, .211, .516, 1.677
     _front(scene, (left+right)/2, (bottom+top)/2, front-.161,
-           right-left, top-bottom, '283737')
+           right-left, top-bottom, '374947', 'unlit')
     for x in (left, right):
         scene.box(x, (bottom+top)/2, front-.002, .025, top-bottom+.023, .039, trim)
     for y in (bottom, top):
@@ -159,7 +165,7 @@ def vending(scene):
     for row in range(5):
         y = .558 + row*.215
         scene.box(-.092, y, front-.099, .555, .029, .104, '4c5d5c')
-        _front(scene, -.092, y+.001, front-.045, .522, .009, '81948e')
+        _front(scene, -.092, y+.001, front-.045, .522, .009, '97b8ae', 'unlit')
         for col in range(5):
             x = -.310 + col*.109
             tall = (col+row*2) % 4 != 1
@@ -174,7 +180,10 @@ def vending(scene):
             else:
                 scene.tube((x, y1-.003, z), (x, y1+.004, z), radius*.88, 'a2ada7', 8, caps=True)
             _front(scene, x, y0+height*.48, z+radius+.001, radius*1.41, height*.24,
-                   _shade(pigment, 1.31))
+                   _shade(pigment, 1.17), 'unlit')
+    # Internal worklight above the top shelf, with the original glass and
+    # shaded bottles in front of the cool panel. No extra light slot.
+    _front(scene, -.092, top-.026, front-.013, .530, .019, 'd5e5d7', 'unlit')
 
     # Thin reflection marks suggest glazing while keeping the open display
     # opaque and avoiding sorting with the drinks in the recess.

@@ -6,7 +6,7 @@ The [map sources](../Smichov/data/SOURCES.md) and attribution apply to pedestria
 
 ## Walks beyond the gold line
 
-The district has 212 residents, including 138 walkers and three seated people. Ten of the walking routes follow the streets around Ženské domovy. One passes the first two benches on Radlická, keeping clear of the occupied third bench. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Two more walkers use the climb on Na Konvářce. Continue south past the Pod Děvínem junction to see another four. The placement is illustrative.
+The district has 213 residents, including 138 walkers and three seated people. Ten of the walking routes follow the streets around Ženské domovy. One passes the first two benches on Radlická, keeping clear of the occupied third bench. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Two more walkers use the climb on Na Konvářce. Continue south past the Pod Děvínem junction to see another four. The placement is illustrative.
 
 Nine additional residents bring activity closer to the entrances. Four walk along the sides and front of the north court, leaving the central path to the main door open. One pauses beside the bicycle and two chat near the east wing. Two walkers use the pavement near the Anděl E1 and E2 metro signs.
 
@@ -23,6 +23,10 @@ The terminal has 23 passengers. Fourteen wait on three covered bus islands, incl
 The three seats are on Radlická beside Ženské domovy, north of the Anděl crossing and on the north bus island at Na Knížecí. Each seated resident uses a different outfit without a bag. The bench locations and heights refer to the game models. Occupancy is illustrative.
 
 Rebuild the routes after changes to `Fixtures.bytes`, `Terminal.bytes` or `Ground.bytes`. The generator reads the flat timber slats, measures their top above the pavement at the hip position and checks that a 42 cm wide area from 32 to 73 cm in front of the hip is paved and clear of obstacles. The hip lies inside the supporting bench box. Other pedestrian routes must stay clear of both the hip and legs.
+
+## Collecting a parcel
+
+Near the [three mapped lockers on Radlická](../Smichov/Terminal/README.md#radlická-approach-and-waiting-areas) one customer faces the angled cabinet. The customer looks down, unfolds the left arm, taps twice and settles into a resting pose. The eight-second cycle uses the same skeleton at both mesh resolutions. The screen position and viewing direction are part of the checked pose. The route generator reserves a clear standing place without moving the original 212 residents.
 
 ## Conversations
 
@@ -48,7 +52,7 @@ The results live in `Assets/PragueDrive/Resources/Crowd` under the Unity project
 
 - `Residents.bytes` stores pairs of PD01 batches ordered by style, close first. Integer UV parts carry the two joint IDs and the alpha byte carries the second joint’s weight. `StreetCrowd` extracts these fields, restores opaque alpha and normal UVs, and uploads meshes with Unity bone weights. Load these meshes through this adapter.
 - `Cloth.png` is an sRGB atlas. It contains cloth, leather, hair, eye and skin swatches. Preserve its dimensions and mipmaps.
-- `Promenades.csv` stores start and end points in east/north metres, and static heading in degrees clockwise from north. Role 0 walks, role 1 waits, and roles 2 and 3 face one another and alternate speaking. Height and build are scale factors. For role 4 both points mark the seated hip projected onto the pavement, the heading faces out of the seat, speed is zero and start stores seat height above the pavement in metres. For other roles start is fractional travel along the span. Phase offsets each person’s gait and facial motion.
+- `Promenades.csv` stores start and end points in east/north metres, and static heading in degrees clockwise from north. Role 0 walks, role 1 waits, and roles 2 and 3 face one another and alternate speaking. Height and build are scale factors. For role 4 both points mark the seated hip projected onto the pavement, the heading faces out of the seat, speed is zero and start stores seat height above the pavement in metres. Role 5 places a customer at the service screen with zero travel. For other roles start is fractional travel along the span. Phase offsets each person’s gait and facial motion.
 - `StreetLife` advances on simulation time. It predicts the GT’s path and looks for clear room on the same pavement. When the driver teleports or leaves no room to retreat, it hides overlapping figures until clear. There is no pedestrian impact response or force on the car.
 - `Stride` uses distance for the walk cycle. It fits the heel and toe to local ground heights before solving each knee. `Footprints` submits the planted foot and body shadows in a shared transparent mesh.
 - Rendering uses the detailed mesh within 20 metres of the car and the lighter mesh out to 120 metres. Beyond 135 metres ordinary walking is suspended. Pedestrians use short local routes and stay off tracks and traffic lanes.
