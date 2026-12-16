@@ -80,6 +80,8 @@ namespace PragueDrive
             return !mirror || !mirror.Failed;
         }
 
+        public float WiperSpeed => wipers.SignedSpeed;
+
         public void SetRain(float intensity, float driveTime)
         {
             wipers.Step(intensity, driveTime);

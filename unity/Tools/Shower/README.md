@@ -14,7 +14,9 @@ The [street shower](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-
 
 The 174 frames use a fixed clock and offscreen Vulkan at 30 frames per second. The exterior is 1280 × 720. The cabin shot is scaled up from 1024 × 576. The [full-size still](../../../docs/unity/GT-windscreen.jpg) shows a separate 1080p render. The preview omits the HUD, live mirror and Unity post-processing. It cannot establish player frame times.
 
-The simulation supplied position, RPM, speed and tram distance at 120 Hz. The C# synth used 48 kHz stereo, surroundings at 100%, road at 85% and engine at 45%, 40% and 45% for the three shots. The edit includes 80 ms audio crossfades and gain adjustments. There is no added music or wiper sound.
+The simulation supplied position, RPM, speed and tram distance at 120 Hz. The C# synth used 48 kHz stereo, surroundings at 100%, road at 85% and engine at 45%, 40% and 45% for the three shots. The edit includes 80 ms audio crossfades and gain adjustments. The radio is off.
+
+[Listen to the same two sweeps in the cockpit](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-wipers-AB.mp3). First listen to the rain and engine alone. At 2.9 seconds the mix includes the wipers. At 5.8 seconds you hear the blades alone, boosted by 14 dB for comparison. The sound follows the crank speed. It fades at each stop and softens on the return over freshly cleared glass. Adjust **F2 → Surroundings** to turn it down.
 
 Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Adapted terrain](../Smichov/data/ELEVATION.md) © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

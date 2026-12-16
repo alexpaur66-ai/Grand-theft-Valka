@@ -12,7 +12,7 @@ namespace PragueDrive
         // Copy values into the mailbox. The traffic boxes change in place.
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5;
         public MixLevels Levels;
-        public float Rain;
+        public float Rain, WiperSpeed;
         public RailFrame Rails;
         public WalkFrame Walk;
         public int Gear, Tap;
@@ -59,6 +59,8 @@ namespace PragueDrive
         {
             Hill = Unit(Hill);
             Rain = Unit(Rain);
+            WiperSpeed = Cockpit && !Walk.Active && Rain >= .02f
+                ? Math.Clamp(Finite(WiperSpeed), -1, 1) : 0;
             ValleyPan = Math.Min(1, Math.Max(-1, Finite(ValleyPan)));
             Walk.Motor = Unit(Walk.Motor);
             Walk.Pan = Math.Min(1, Math.Max(-1, Finite(Walk.Pan)));
@@ -183,6 +185,9 @@ namespace PragueDrive
             right.Init(dt);
             wetLeft.Init(dt);
             wetRight.Init(dt);
+            bladeAir.Tune(2850, dt);
+            rubberLip.Tune(435, dt, .91f);
+            bladeWash.Tune(1580, dt, .72f);
         }
 
         float Ease(float tau) => (float)(1 - Math.Exp(-dt / tau));
@@ -196,6 +201,7 @@ namespace PragueDrive
             }
             target.Sanitize();
             SetLevels(target.Levels);
+            blade.Set(target.WiperSpeed, sampleRate, gate == 0);
             if (gate == 0 && target.Rain == 0)
             {
                 shower = 0;

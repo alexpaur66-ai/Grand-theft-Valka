@@ -10,6 +10,9 @@ namespace PragueDrive
         DriveNoise weather = new DriveNoise(3911), drops = new DriveNoise(8317);
         readonly Drop[] falling = new Drop[10];
         RainSide wetLeft, wetRight;
+        DriveNoise wiping = new DriveNoise(4159);
+        Filter bladeAir, rubberLip, bladeWash;
+        MixRamp blade;
         float shower;
         int ringing;
 
@@ -19,6 +22,7 @@ namespace PragueDrive
             shower = shower < target ? Min(target, shower + fade) : Max(target, shower - fade);
             if (shower == 0)
             {
+                blade = default;
                 ringing = 0;
                 return;
             }
@@ -39,6 +43,19 @@ namespace PragueDrive
             for (int i = ringing - 1; i >= 0; i--)
                 if (!falling[i].Tick(this, ref x, ref y))
                     falling[i] = falling[--ringing];
+
+            // Follow the linkage through both stops without a separate clock.
+            // The return crosses glass just cleared of most of the water.
+            float sweep = blade.Next();
+            if (sweep != 0)
+            {
+                float contact = bladeAir.Low(wiping.Next() * ambienceGain);
+                float lip = .033f * rubberLip.Band(contact);
+                float film = (sweep > 0 ? .022f : .011f) * bladeWash.Band(contact);
+                float brush = Abs(sweep) * (lip + film);
+                x += .94f * brush;
+                y += 1.06f * brush;
+            }
 
             float gain = shower * ambience.Value;
             l += gain * x;
