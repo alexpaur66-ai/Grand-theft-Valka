@@ -1,0 +1,15 @@
+# Tasks 89-91 roof check of 35184422304309. Not production heights: nothing here enters facades.json or a bake. See ROOF-CHECK.md.
+# Model: top 14.34 m, eave 10.05 m above median lidar ground; ridge axis 80.4 deg, 3.4 m long. Game: villa, 3 storeys, top 11.00 m, eave 8.86 m above the foundation, rise 2.14 m (26.1 deg), ridge axis 80.7 deg, 6.7 m long.
+# Datum: median lidar ground minus game foundation 194.13 m; lidar minus game road at the eyes 194.23 to 194.55 m. Model base slab -0.62 m from the lowest lidar ground.
+# height_m 14.3 alone builds flats, 3 storeys, top 14.30 m, eave 12.16 m, rise 2.14 m. Model rise 4.29 m.
+# Checks: fit_both_approaches pass, ridge_orientation pass, reachable_with_height_m fail. Verdict: hold.
+# Real heights: IPR Praha Budovy 3D over ČÚZK DMR 5G (2026), CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. Game heights: Smichov/buildings.py and Resources/Smichov/Ground.bytes. Errors are game minus real, metres above the driver's eye.
+approach,station_m,eye_x,eye_z,heading_deg,house_bearing_deg,relative_deg,in_seat_view,road_scene_m,road_lidar_m,ridge_m,eave_m,real_ridge_above_eye_m,game_ridge_above_eye_m,trial_ridge_above_eye_m,real_eave_above_eye_m,game_eave_above_eye_m,trial_eave_above_eye_m,game_ridge_error_m,trial_ridge_error_m,game_eave_error_m,trial_eave_error_m,real_ridge_deg,game_ridge_deg,trial_ridge_deg
+uphill,2250.0,-31.03,-1849.36,275.9,239.0,-37.0,yes,39.16,233.65,34.8,29.0,17.96,14.99,18.29,13.67,12.85,13.99,-2.98,0.32,-0.83,0.31,27.3,23.7,28.2
+uphill,2265.0,-45.96,-1848.75,269.1,220.1,-49.0,yes,40.53,234.93,24.0,17.5,16.68,13.62,16.92,12.39,11.48,12.62,-3.07,0.23,-0.92,0.22,34.8,30.1,35.8
+uphill,2280.0,-60.77,-1850.65,261.5,185.1,-76.4,no,41.98,236.21,17.3,12.4,15.40,12.17,15.47,11.11,10.03,11.17,-3.23,0.07,-1.08,0.06,41.8,35.4,42.1
+uphill,2295.0,-75.42,-1853.52,253.8,138.3,-115.5,no,43.38,237.66,18.9,13.3,13.95,10.76,14.06,9.66,8.63,9.76,-3.19,0.11,-1.04,0.10,36.4,31.2,38.3
+downhill,2375.0,-51.42,-1920.78,326.7,348.3,21.6,yes,51.00,245.55,53.6,49.2,6.06,3.14,6.44,1.77,1.01,2.14,-2.92,0.38,-0.77,0.37,6.5,3.4,6.8
+downhill,2360.0,-59.66,-1908.24,326.7,356.2,29.5,yes,49.57,244.05,40.0,35.4,7.56,4.58,7.88,3.27,2.44,3.58,-2.99,0.31,-0.83,0.30,10.7,6.5,11.1
+downhill,2345.0,-67.32,-1895.33,329.5,10.4,40.9,yes,48.14,242.59,27.1,21.7,9.02,6.01,9.31,4.73,3.87,5.01,-3.02,0.28,-0.87,0.27,18.4,12.8,19.3
+downhill,2335.0,-72.40,-1886.71,329.5,28.5,59.0,no,47.19,241.65,20.1,14.1,9.96,6.96,10.26,5.67,4.82,5.96,-3.01,0.29,-0.85,0.28,26.3,20.2,28.5
