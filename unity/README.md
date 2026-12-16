@@ -15,7 +15,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 ## Two side trips
 
 - Turn east off Radlická onto Ostrovského. Drive beside Ženské domovy, then follow Nádražní and Za Ženskými domovy around Na Knížecí. Park and walk beneath the three bus shelters. The two buses are parked scenery and the metro entrances stop at street level.
-- On the hill, stay on Na Konvářce after the Pod Děvínem turn. Follow the street past the villa gardens and the new trees. Turn around before the edge of the district. Recovery still applies there.
+- On the hill, stay on Na Konvářce after the Pod Děvínem turn. Follow the street past the villa gardens and turn around when the district-edge warning appears. For a closer look, step out and walk to the last bend. [The view toward Nový Zlíchov](../docs/unity/Na-Konvarce-south.jpg) continues into the railway cutting. The junction and bridge beyond the boundary are scenery.
 
 [Seven before and after views](../docs/unity/Smichov-extensions.jpg) compare the game meshes and shaders from matched cameras in an offline Vulkan renderer. The [station and hill notes](Tools/Smichov/Terminal/README.md) identify the mapped features and the artistic estimates.
 

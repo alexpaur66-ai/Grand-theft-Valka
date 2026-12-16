@@ -15,6 +15,7 @@ import shapely as sh
 from distance_map import Clearance, verified, OUTER, RES
 from distance_art import ART, REGIONS, SIZE, paint
 from geometry import elevation, write_pack
+from Horizon import south
 
 WALL = 'Architecture/DistanceWalls'
 TILE = 'Smichov/RoofTile'
@@ -22,6 +23,7 @@ GRASS = 'Smichov/Verge'
 PALETTE = ('eee3cf', 'f7e6bc', 'e2c29f', 'c5b8a7', 'eee2df', 'cfcdba',
            'f3f0e9', 'd4c397', 'e4d3bd', 'd2dddb', 'dfb797', 'cab1a4')
 COURSE = (131, 135, 127)
+SOUTH_HILL_WINDOW_FRONTS = {'35184422304177', '35184422304179'}
 
 
 def normalize(rows):
@@ -185,6 +187,11 @@ class District:
         low, high, grade, ground = self.ground.profile(site)
         height = self.height(record, site)
         shed = height < 6.2 or site.area < 46
+        ground_floor = 'garage' if shed else 'entry'
+        # These two mapped outlines sit above a steep lawn with no mapped
+        # drive. Do not infer vehicle access from building size alone.
+        if record['id'] in SOUTH_HILL_WINDOW_FRONTS:
+            ground_floor = 'flats'
         modern = site.area > 1280 or (site.area > 390 and rng.random() < .32)
         paint = tuple(bytes.fromhex(rng.choice(PALETTE)))
         rect = site.minimum_rotated_rectangle
@@ -237,7 +244,7 @@ class District:
                 if width < 1.47:
                     tile.wall(a, b, toe, top, 'zinc', color, u0, u1)
                 else:
-                    tile.wall(a, b, toe, toe+h, 'garage' if shed else 'entry', color, u0, u1)
+                    tile.wall(a, b, toe, toe+h, ground_floor, color, u0, u1)
                     floor = 1
                     while floor < floors:
                         count = min(1 if modern else 4, floors-floor)
@@ -335,13 +342,23 @@ def check_packed(meshes):
     formats = (('positions', '<f4'), ('normals', '<f4'), ('uvs', '<f4'),
                ('colors', 'u1'), ('indices', '<u4'))
     for mesh, packed in zip(meshes, manifest, strict=True):
-        if (packed['part'] != 'static' or packed['texture'] != mesh['texture'] or
+        if (packed['name'] != mesh['name'] or packed['part'] != 'static' or
+                packed['texture'] != mesh.get('texture', '') or
+                packed['mode'] != mesh.get('mode', 'solid') or
+                packed['doubleSided'] != bool(mesh.get('doubleSided', False)) or
+                packed['smoothness'] != float(mesh.get('smoothness', .24)) or
+                packed['metallic'] != float(mesh.get('metallic', 0)) or
+                packed['hasUV'] != (mesh.get('uvs') is not None) or
+                packed['hasColor'] != (mesh.get('colors') is not None) or
                 packed['nv'] != len(mesh['positions']) or packed['ni'] != np.size(mesh['indices'])):
             raise ValueError('Stale PD01 batch ' + mesh['name'])
-        texture = (RES.parent / mesh['texture']).with_suffix('.png' if mesh['texture'] == GRASS else '.jpg')
-        if not texture.is_file():
-            raise ValueError('Missing texture ' + str(texture))
+        if mesh.get('texture'):
+            texture = RES.parent / mesh['texture']
+            if not any(texture.with_suffix(suffix).is_file() for suffix in ('.png', '.jpg')):
+                raise ValueError('Missing texture ' + str(texture))
         for key, dtype in formats:
+            if key in ('uvs', 'colors') and mesh.get(key) is None:
+                continue
             source = np.asarray(mesh[key], dtype=dtype).ravel()
             target = np.frombuffer(raw, dtype, len(source), offset)
             if not np.array_equal(source, target):
@@ -358,8 +375,11 @@ def main():
     args = cli.parse_args()
     state = Clearance()
     plots = verified(state, check=True, linked=args.linked)
-    meshes, outside = fringe(state.perimeter)
-    terrain = Ground(np.concatenate([outside, state.terrain]))
+    meshes, _ = fringe(state.perimeter)
+    scenery, cut, _ = south.build(meshes[2], plots)
+    sides = [mesh['positions'][mesh['indices']] for i, mesh in enumerate(meshes) if i != 2]
+    terrain = Ground(np.concatenate([*sides, cut, state.terrain]))
+    meshes.extend(scenery)
     meshes.extend(District(plots, terrain).build())
     validate(meshes)
     if not args.check:

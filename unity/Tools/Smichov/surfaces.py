@@ -94,6 +94,22 @@ def courtyard_links():
         yield LineString(path).buffer(.79, cap_style='flat')
 
 
+def south_hill_links():
+    """Meet two villa slab walks and one garage from the existing sidewalk.
+
+    The villa links stop at the starts of the decorative runs in
+    Terminal/hillplots.py. The garage apron ends at the generated entrance
+    of footprint 35184422304420. These are inferred surface finishes.
+    """
+    links = (
+        (((-6.95, -2011.80), (-6.25, -2011.53)), .43),
+        (((-2.93, -2020.60), (-1.96, -2020.17)), .43),
+        (((-18.09, -2007.00), (-20.87, -2008.1475)), 1.33),
+    )
+    for path, half_width in links:
+        yield LineString(path).buffer(half_width, cap_style='flat')
+
+
 def extend(base):
     """Add the two out-of-corridor sites without reshaping unrelated streets.
 
@@ -117,8 +133,8 @@ def extend(base):
     extra = sh.intersection(extension, envelope, grid_size=STEP)
     road = sh.union(base['road'], extra, grid_size=STEP)
     additions = sh.intersection(apron, envelope, grid_size=STEP)
-    # Keep the terminal simplification independent of the three seams.
-    additions = sh.union_all([additions, *courtyard_links()], grid_size=STEP)
+    # Join access links after simplifying the extensions to keep the kerbs.
+    additions = sh.union_all([additions, *courtyard_links(), *south_hill_links()], grid_size=STEP)
     walkway = sh.union(base['sidewalk'], additions, grid_size=STEP)
     cover = sh.union(extra, additions, grid_size=STEP)
     return dict(road=road, asphalt=sh.union(base['asphalt'], extra, grid_size=STEP),

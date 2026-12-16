@@ -53,7 +53,7 @@ static class SideStreets
             new(.55f, -2037.55f), new(26.29f, -2080.08f), new(40.12f, -2112.07f),
             new(45.69f, -2133.14f), new(46, -2136));
 
-        CourtyardPaths(ground);
+        PavementConnections(ground);
         TerminalWalk(ground);
         OncomingEstate(ground);
 
@@ -155,28 +155,32 @@ static class SideStreets
         car.SetMovingObstacles(null);
     }
 
-    static void CourtyardPaths(DistrictGround ground)
+    static void PavementConnections(DistrictGround ground)
     {
-        // Check a metre-wide strip across each join, from the Ostrovského
-        // pavement to the original paths in the north court of Ženské domovy.
-        void Check(Vector2 pavement, Vector2 path)
+        // Check physical joins at 10 cm intervals. Use a metre-wide strip
+        // on the public walks and narrower probes for the private paths.
+        void Check(Vector2 pavement, Vector2 path, int halfWidthDm = 5)
         {
             var along = Normalize(path - pavement);
             var across = new Vector2(-along.Y, along.X);
             int steps = (int)Ceiling(10 * Distance(path, pavement));
             for (int i = 0; i <= steps; i++)
-            for (int j = -5; j <= 5; j++)
+            for (int j = -halfWidthDm; j <= halfWidthDm; j++)
             {
                 var p = Lerp(pavement, path, i / (float)steps) + j * .1f * across;
                 var surface = ground.Sample(p.X, p.Y).Kind;
                 if (surface != DriveSurfaceKind.Sidewalk)
-                    throw new Exception($"Ženské domovy path meets {surface} at {p}");
+                    throw new Exception($"Footway to {path} meets {surface} at {p}");
             }
         }
         Check(new(-101.55f, -351.04f), new(-100.94f, -354.78f));
         Check(new(-81.41f, -346.97f), new(-80.72f, -350.84f));
         Check(new(-61.51f, -342.94f), new(-60.80f, -347.00f));
         Console.WriteLine("PASS  All three north court paths meet Ostrovského on continuous paving");
+        Check(new(-6.91f, -2011.79f), new(-6.28f, -2011.54f), 3);
+        Check(new(-2.87f, -2020.57f), new(-2.00f, -2020.19f), 3);
+        Check(new(-18.21f, -2007.05f), new(-20.75f, -2008.10f), 10);
+        Console.WriteLine("PASS  Na Konvářce pavement reaches the villa paths and garage apron");
     }
 
     static void TerminalWalk(DistrictGround ground)

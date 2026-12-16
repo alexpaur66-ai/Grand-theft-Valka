@@ -145,6 +145,14 @@ through the wall. The other plots provide the skyline. Three elongated
 overhead footprints at [Na Knížecí](../Smichov/Terminal/README.md) now
 belong to the station. Passengers can walk underneath them.
 
+The [southern view along Na Konvářce](Horizon/SOURCE.md) includes the
+Nový Zlíchov fork, the footpath between the two stretches of that road
+and the railway over the western branch. The asphalt and the mosaic
+pavements meet the original road at Z −2160 m. The bridge, lamps and
+verges beyond that line are scenery. The car still recovers at Z −2150 m.
+Two small footprints on the steep west bank now use windows instead of
+inferred garage shutters. There is no mapped drive up this bank.
+
 The [extra footprints](distance-sites.json) and
 [wall collision rows](../Smichov/data/distance-collisions.json) derive
 from the same **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
@@ -171,6 +179,18 @@ The roofs and slopes reuse `Smichov/RoofTile.jpg` and `Smichov/Verge.png`.
 Set all three textures to sRGB with mipmaps and repeat wrapping.
 
 ### Rebuild the outer blocks
+
+After rebuilding the street, run `python3 unity/Tools/Architecture/distance.py --linked`
+then `python3 unity/Tools/Smichov/Terminal/build.py` to fit the hillside
+planting to the new terrain. Validate the road join, underpass, planting
+limits and approach rails from the repository root.
+
+```sh
+python3 unity/Tools/Architecture/Horizon/test_horizon.py
+python3 unity/Tools/Architecture/Horizon/railbridge.py
+python3 unity/Tools/Architecture/distance.py --check --linked
+python3 unity/Tools/Smichov/Terminal/build.py --check
+```
 
 Use the Python dependencies for the
 [Smíchov map tools](../Smichov/data/SURROUNDINGS.md) plus Pillow. The

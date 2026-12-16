@@ -20,7 +20,8 @@ from geometry import HERE, RES, samples, table
 # Sixteen old shelter walls give way to 144 station and hillside fixtures.
 # Three links at Ženské domovy add 5.07 m² of pavement, all roads unchanged.
 # At Anděl, 16 recessed edges and 48 post strips replace eight frontage edges.
-PLAN_SHA = 'f595bcf453d63c985e59af06990aa7da922059ff60c77d59005de2f0eff7ff3e'
+# Two villa paths and a garage apron add about 5.17 m² on Na Konvářce.
+PLAN_SHA = 'bd20544bdb311445046995a6b23bec80392a852cf5222bd934a0c25b2bc832ae'
 WALLS_SHA = '6485c018f9688a88f2c59173f68916cbc5a79a3b2913d07c6948f23a731442d9'
 
 
