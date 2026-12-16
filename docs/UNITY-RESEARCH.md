@@ -16,7 +16,13 @@ The fastest improvement has been to turn a single, attributed Prague map extract
 | [Unity Graphics][urp] | Compiled 76 shader variants with DXC against the matching 17.3 includes. An independent Vulkan render exposed reversed triangles in the GT and Anděl exports. Corrected the writer, regenerated both and checked the normals again. | **Keep the bundled URP version.** Shader and mesh tests do not establish Unity import, scene startup or player frame rate. |
 | [UnityMeshSimplifier][lod] | Ran its managed array API on copies of the GT and houses. A 39,786-triangle version of the 71,938-triangle GT reversed 287 faces. A more conservative version preserved winding at 52,560 triangles, with all 27 draw batches still present. In 24 offline views at 25–65 m, the two silhouettes overlapped by 99.55% on average. Protecting the building seams saved no triangles. Looser settings damaged the roofs and windows. | **Keep the full car.** Try the conservative version only for distant traffic if profiling shows a vertex bottleneck. Reducing the number of triangles does not remove draw calls. |
 
-The initial map is an artistic reconstruction. The [mapped route](maps/Smichov-drive.pdf) is 3,198.884 m long and the [smoothed radar estimate](../unity/Tools/Smichov/data/ELEVATION.md) rises 87.73 m. A real outline tells us where to put a wall. It rarely tells us the paint, entrances or window spacing. The [104 candidates](../unity/Tools/Survey/targets.csv) and field-by-field evidence checks are how we replace those estimates. The game allows directions of travel that are restricted in real Prague.
+The [mapped route](maps/Smichov-drive.pdf) is 3,198.884 m long. Fitting the alignment to [ČÚZK DMR 5G ground heights](../unity/Tools/Smichov/data/ELEVATION.md) changed the hill climb from the initial radar estimate of 87.73 m to **92.30 m**. A mapped outline helps place the walls. Paint, entrances and window spacing still need references. The game allows directions of travel that are restricted in real Prague.
+
+### Can a second city model improve the hillside?
+
+The [offline comparison](../unity/Tools/HillModel/README.md) checks [104 hillside targets](../unity/Tools/Survey/targets.csv) against a pinned copy of the 3D model in Prague Semmering. The script can reject overlapping shapes, incomplete roofs and matches that change when the map shifts half a metre. A mesh base may extend underground. Compare the roof against the street before using the full height of a solid as a guide.
+
+The city's original sheet, capture dates, vertical reference and reuse terms for the combined data still need verification. Keep downloaded files and comparison tables outside the repository. This research changes no buildings in the game.
 
 ### Can we simplify the GT for distant traffic?
 
