@@ -26,7 +26,7 @@ static class Program
 
         Action[] tests = {
             FoldRules, PodDevinemWithAndWithoutDiacritics, PlzenskaWithAndWithoutDiacritics, NamesWithSpaces,
-            EveryStreetFindsItself, ExactBeforePrefixBeforeWord, Bounded, StableOrder, BlankAndUnknown,
+            EveryStreetFindsItself, ExactBeforePrefixBeforeWord, Bounded, UnicodeQueryBoundary, StableOrder, BlankAndUnknown,
             PointIsOnLongestRun, ExtentCoversEveryLine, TryGetUsesCorrectSpelling, BufferOverload,
             ChainsJoinedLines, LoopAndTJunction, RejectsMalformedTables,
         };
@@ -173,6 +173,15 @@ static class Program
         Check(search.Search(new string('a', 10000)).Count == 0, "very long query");
         var top = search.Search("a", 3).Select(r => r.Name);
         Check(top.SequenceEqual(search.Search("a", 8).Take(3).Select(r => r.Name)), "limit is a prefix of the full list");
+    }
+
+    static void UnicodeQueryBoundary()
+    {
+        string padded = new string(' ', StreetSearch.MaxQueryLength - "Plzenska".Length - 1) + "Plzenska";
+        var results = search.Search(padded + "\U0001f697");
+        Check(results.Count > 0 && results[0].Name == "Plzeňská", "the limit skips a split emoji");
+        Check(search.Search("Plzenska\ud800").Count == 0, "a malformed UTF-16 query gives no matches");
+        Check(search.Search("pod\u2009de\u030cvi\u0301nem")[0].Name == "Pod Děvínem", "decomposed Czech spelling and thin space");
     }
 
     static void StableOrder()

@@ -58,7 +58,7 @@ namespace PragueDrive
         public const int DefaultLimit = 8;
         /// <summary>Hard cap on results from one search, whatever the caller asks.</summary>
         public const int MaxLimit = 50;
-        /// <summary>Longest query considered, in characters. Longer text is cut.</summary>
+        /// <summary>Longest query considered, in UTF-16 code units. A surrogate pair is never split.</summary>
         public const int MaxQueryLength = 64;
 
         sealed class Entry
@@ -260,12 +260,14 @@ namespace PragueDrive
 
         /// <summary>
         /// Lower-case text with Czech and other diacritics removed, runs of whitespace as one space,
-        /// no leading or trailing space. Null gives an empty string.
+        /// no leading or trailing space. Null or invalid UTF-16 gives an empty string.
         /// </summary>
         public static string Fold(string text)
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;
-            string d = text.Normalize(NormalizationForm.FormD);
+            string d;
+            try { d = text.Normalize(NormalizationForm.FormD); }
+            catch (ArgumentException) { return string.Empty; }
             var sb = new StringBuilder(d.Length);
             bool space = false;
             foreach (char c in d)
@@ -301,7 +303,12 @@ namespace PragueDrive
             if (results == null) throw new ArgumentNullException(nameof(results));
             int cap = Math.Min(results.Length, MaxLimit);
             if (cap == 0) return 0;
-            if (query != null && query.Length > MaxQueryLength) query = query.Substring(0, MaxQueryLength);
+            if (query != null && query.Length > MaxQueryLength)
+            {
+                int length = MaxQueryLength;
+                if (char.IsSurrogatePair(query, length - 1)) length--;
+                query = query.Substring(0, length);
+            }
             string q = Fold(query);
             if (q.Length == 0) return 0;
 

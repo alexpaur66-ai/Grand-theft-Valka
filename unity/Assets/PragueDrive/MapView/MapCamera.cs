@@ -37,6 +37,7 @@ namespace PragueDrive
         public float CentreZ => centreZ;
         public bool IsFitted => fitted;
         public bool IsDragging => dragging;
+        /// <summary>Preferred maximum scale. The fitted scale can be higher on a large viewport.</summary>
         public float MaxPixelsPerMetre => maxScale;
         /// <summary>Smallest scale: the whole map just fits. Zero until a viewport is set.</summary>
         public float MinPixelsPerMetre => HasViewport ? FitScale() : 0;
@@ -45,10 +46,12 @@ namespace PragueDrive
         public float VisibleSouth => centreZ - height * .5f / scale;
         public float VisibleNorth => centreZ + height * .5f / scale;
 
-        /// <summary>Sets the pixel size of the map area. While fitted the map is refitted, otherwise the centre is kept.</summary>
+        /// <summary>Resizes the map area and ends any drag. An unchanged size leaves the view and drag alone.</summary>
         public bool SetViewport(float pixelWidth, float pixelHeight)
         {
             if (!Finite(pixelWidth) || !Finite(pixelHeight) || pixelWidth < 1 || pixelHeight < 1) return false;
+            if (width == pixelWidth && height == pixelHeight) return true;
+            dragging = false;
             width = pixelWidth; height = pixelHeight;
             if (fitted || scale <= 0) Fit(); else Apply(scale, centreX, centreZ);
             return true;
@@ -79,9 +82,10 @@ namespace PragueDrive
         public bool ZoomAt(float factor, float pixelX, float pixelY)
         {
             if (!HasViewport || !Finite(factor) || factor <= 0 || !Finite(pixelX) || !Finite(pixelY)) return false;
+            float s = ClampScale(scale * factor, FitScale());
+            if (s == scale) return true;
             float wx = centreX + (pixelX - width * .5f) / scale;
             float wz = centreZ - (pixelY - height * .5f) / scale;
-            float s = Clamp(scale * factor, FitScale(), maxScale);
             Apply(s, wx - (pixelX - width * .5f) / s, wz + (pixelY - height * .5f) / s);
             return true;
         }
@@ -100,13 +104,13 @@ namespace PragueDrive
             return true;
         }
 
-        /// <summary>Moves the map with the pointer: the world point grabbed at BeginDrag stays under it.</summary>
+        /// <summary>Moves the map by the pointer delta. At a bound, reversing direction moves the map immediately.</summary>
         public bool DragTo(float pixelX, float pixelY)
         {
             if (!dragging || !Finite(pixelX) || !Finite(pixelY)) return false;
-            bool ok = PanByPixels(pixelX - dragX, pixelY - dragY);
+            if (!PanByPixels(pixelX - dragX, pixelY - dragY)) return false;
             dragX = pixelX; dragY = pixelY;
-            return ok;
+            return true;
         }
 
         public void EndDrag() => dragging = false;
@@ -130,7 +134,7 @@ namespace PragueDrive
         public bool CenterOnPlayer(float x, float z, float pixelsPerMetre = 0)
         {
             if (!HasViewport || !Finite(x) || !Finite(z) || !Finite(pixelsPerMetre) || pixelsPerMetre < 0) return false;
-            Apply(pixelsPerMetre > 0 ? Clamp(pixelsPerMetre, FitScale(), maxScale) : scale, x, z);
+            Apply(pixelsPerMetre > 0 ? pixelsPerMetre : scale, x, z);
             return true;
         }
 
@@ -153,14 +157,21 @@ namespace PragueDrive
         }
 
         float FitScale() => MathF.Min(width / (east - west), height / (north - south));
+        float ClampScale(float s, float fit)
+        {
+            float bounded = Clamp(s, fit, Math.Max(maxScale, fit));
+            // Opposite wheel steps can leave the scale a few float units above fit.
+            return bounded <= fit * 1.000001f ? fit : bounded;
+        }
 
         // Clamp so the view stays over the map. An axis that is wider than the map is centred on it.
         void Apply(float s, float cx, float cz)
         {
-            scale = Clamp(s, FitScale(), Math.Max(maxScale, FitScale()));
-            centreX = ClampAxis(cx, west, east, width / scale);
-            centreZ = ClampAxis(cz, south, north, height / scale);
-            fitted = scale <= FitScale() * 1.000001f;
+            float fit = FitScale();
+            scale = ClampScale(s, fit);
+            fitted = scale == fit;
+            centreX = fitted ? (west + east) * .5f : ClampAxis(cx, west, east, width / scale);
+            centreZ = fitted ? (south + north) * .5f : ClampAxis(cz, south, north, height / scale);
         }
 
         static float ClampAxis(float c, float lo, float hi, float span)

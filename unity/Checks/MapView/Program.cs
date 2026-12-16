@@ -9,7 +9,8 @@ static class Program
         Action[] tests = {
             FreeDriveBounds, FitCentresWholeMap, FitIsBoundedByTheTighterAxis, CornersAtFit, YInversion, RoundTripsAtManyAspects,
             ZoomKeepsPointerFixed, ZoomClampsToFitAndMax, ZoomAtCornerStaysClamped, DragMovesMapWithPointer, DragDirections,
-            PanClampsToBounds, CentreOnPlayer, CentreOnPlayerNearEdgeClamps, ResetRestoresFit, ResizeKeepsFitOrCentre,
+            PanClampsToBounds, DragReversesAtClamp, CentreOnPlayer, CentreOnPlayerNearEdgeClamps, ResetRestoresFit, ResizeKeepsFitOrCentre,
+            SameViewportKeepsDrag, OddViewportLetterboxes, WheelRoundTripRestoresFit,
             InvalidInputsIgnored, NoViewportRejects, BadBoundsThrow, NoAllocationsInSteadyState
         };
         int failed = 0;
@@ -136,6 +137,9 @@ static class Program
         Check(c.SetMaxPixelsPerMetre(2), "max"); Near(c.PixelsPerMetre, 2, 1e-5f);
         Check(!c.SetMaxPixelsPerMetre(0) && !c.SetMaxPixelsPerMetre(float.NaN), "bad max");
         Near(c.MaxPixelsPerMetre, 2);
+        Check(c.SetMaxPixelsPerMetre(fit / 2), "preferred maximum below fit");
+        Check(c.ZoomAt(2, 10, 10) && c.IsFitted, "fit takes priority over the maximum");
+        Near(c.PixelsPerMetre, fit, 1e-6f);
     }
 
     static void ZoomAtCornerStaysClamped()
@@ -189,6 +193,17 @@ static class Program
         float x0 = c.CentreX; c.PanByPixels(100, 0); Near(c.CentreX, x0);
     }
 
+    static void DragReversesAtClamp()
+    {
+        var c = Make();
+        c.CenterOnPlayer(FreeDriveMap.West, -1000, 2);
+        c.BeginDrag(400, 300);
+        c.DragTo(470, 300);
+        Near(c.VisibleWest, FreeDriveMap.West);
+        c.DragTo(468, 300);
+        Near(c.VisibleWest, FreeDriveMap.West + 1);
+    }
+
     static void CentreOnPlayer()
     {
         var c = Make();
@@ -227,8 +242,48 @@ static class Program
         c.CenterOnPlayer(-100, -900, 1);
         c.SetViewport(600, 768);
         Near(c.PixelsPerMetre, 1, 1e-5f); Near(c.CentreX, -100); Near(c.CentreZ, -900);
-        c.SetViewport(100, 100); // map minimum rises above the current scale: clamp up
-        Check(c.PixelsPerMetre >= c.MinPixelsPerMetre - 1e-6f, "min scale");
+        c.SetViewport(900, 3000); // map minimum rises above the current scale: refit
+        Check(c.IsFitted && c.MinPixelsPerMetre > 1, "larger minimum scale refits");
+        Near(c.PixelsPerMetre, c.MinPixelsPerMetre, 1e-6f);
+        Near(c.CentreX, (FreeDriveMap.West + FreeDriveMap.East) * .5f);
+        Near(c.CentreZ, (FreeDriveMap.South + FreeDriveMap.North) * .5f);
+    }
+
+    static void SameViewportKeepsDrag()
+    {
+        var c = Make();
+        Check(c.BeginDrag(400, 300), "begin at fit");
+        Check(c.SetViewport(800, 600) && c.IsDragging, "same viewport keeps drag active");
+        Check(c.DragTo(420, 320), "drag continues at fit");
+        Check(c.SetViewport(801, 601) && !c.IsDragging, "resizing ends the drag");
+    }
+
+    static void OddViewportLetterboxes()
+    {
+        var c = Make(801, 601);
+        c.WorldToScreen(FreeDriveMap.West, FreeDriveMap.North, out float left, out float top);
+        c.WorldToScreen(FreeDriveMap.East, FreeDriveMap.South, out float right, out float bottom);
+        float atlasWidth = 601f * 768 / 2352;
+        Near(left, (801 - atlasWidth) * .5f, .001f);
+        Near(right - left, atlasWidth, .001f);
+        Near(801 - right, left, .001f);
+        Near(top, 0, .001f);
+        Near(bottom, 601, .001f);
+        c.ScreenToWorld(left, bottom, out float west, out float south);
+        Near(west, FreeDriveMap.West, .001f);
+        Near(south, FreeDriveMap.South, .001f);
+    }
+
+    static void WheelRoundTripRestoresFit()
+    {
+        var c = Make(801, 601);
+        float fit = c.MinPixelsPerMetre;
+        c.ZoomStepsAt(1, 150, 95);
+        Check(!c.IsFitted, "one step enters the browse view");
+        c.ZoomStepsAt(-1, 150, 95);
+        Check(c.IsFitted && c.PixelsPerMetre == fit, "opposite steps restore fit exactly");
+        Near(c.CentreX, (FreeDriveMap.West + FreeDriveMap.East) * .5f);
+        Near(c.CentreZ, (FreeDriveMap.South + FreeDriveMap.North) * .5f);
     }
 
     static void InvalidInputsIgnored()
