@@ -19,8 +19,9 @@ from geometry import HERE, RES, samples, table
 # Na Knížecí and the south bend of Na Konvářce add 6,402 m² of asphalt.
 # Sixteen old shelter walls give way to 144 station and hillside fixtures.
 # Three links at Ženské domovy add 5.07 m² of pavement, all roads unchanged.
+# At Anděl, 16 recessed edges and 48 post strips replace eight frontage edges.
 PLAN_SHA = 'f595bcf453d63c985e59af06990aa7da922059ff60c77d59005de2f0eff7ff3e'
-WALLS_SHA = 'cc1f5a444db2675a922d2a283fdfbcfd302de1b661afb3c758d20bf9ea946ddd'
+WALLS_SHA = '6485c018f9688a88f2c59173f68916cbc5a79a3b2913d07c6948f23a731442d9'
 
 
 def rms(values):
@@ -109,6 +110,17 @@ class MeshTest(unittest.TestCase):
             obstacles = stream.read()
         self.assertEqual(len(obstacles), count*20)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
+        # A shop recess changes both the car contact and the camera ceiling.
+        # Catch stale generated data even if the old pair of files still agree.
+        from street import obstacles as generate_walls
+        overhead = []
+        self.assertEqual(generate_walls(overhead).tobytes(), obstacles, 'Rebuild Ground.bytes')
+        self.assertGreater(len(overhead), 0)
+        with (RES / 'Overhangs.csv').open(encoding='utf-8-sig', newline='') as f:
+            rows = csv.reader(f)
+            self.assertEqual(next(rows), ['x', 'z', 'halfWidth', 'halfLength', 'yaw', 'ceiling'])
+            self.assertEqual(list(rows), [[f'{v:.6f}' for v in row] for row in overhead],
+                             'Rebuild Overhangs.csv from the same frontage as Ground.bytes')
         print(f'{first} street triangles match the wheel mesh, {count} obstacles match the reviewed layout')
 
     def test_shared_edges_and_curbs(self):

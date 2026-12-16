@@ -160,7 +160,7 @@ class BayPlan(unittest.TestCase):
             for u in spec['edges']['21']:
                 self.assertTrue(u+r < a or u-r > b, f'column at {u} overlaps {a}–{b}')
 
-    def test_baked_corner_rooms(self):
+    def retail_quads(self):
         # The PD01 retail batch emits independent quads in face() order.
         with gzip.open(RES / 'Architecture/Andel.bytes', 'rb') as stream:
             magic, length = struct.unpack('<4sI', stream.read(8))
@@ -169,11 +169,40 @@ class BayPlan(unittest.TestCase):
                 n = batch['nv']
                 if batch['name'].startswith('Retail displays'):
                     faces = np.frombuffer(stream.read(12*n), '<f4').reshape(-1, 4, 3)
-                    break
+                    stream.seek(12*n, 1)  # normals
+                    uv = np.frombuffer(stream.read(8*n), '<f4').reshape(-1, 4, 2)
+                    return faces, uv
                 stride = 24 + 8*batch['hasUV'] + 4*batch['hasColor']
                 stream.seek(stride*n + 4*batch['ni'], 1)
             else:
                 self.fail('Missing retail mesh')
+
+    def test_baked_retail_art(self):
+        faces, uv = self.retail_quads()
+        # The bakery's back walls share a tile across the five narrow
+        # facets. Its painted width must stay proportional to its length.
+        widths = np.linalg.norm(faces[:, 1] - faces[:, 0], axis=1)
+        du = uv[:, 1, 0] - uv[:, 0, 0]
+        bakery = (uv[:, 0, 0] < .25) & (uv[:, 0, 1] > .78) & (du > .01) & (widths < 1)
+        self.assertEqual(bakery.sum(), 5)
+        np.testing.assert_allclose(du[bakery].sum(), 483/2048, atol=1e-6)
+        np.testing.assert_allclose(du[bakery]/widths[bakery], du[bakery].sum()/widths[bakery].sum(), rtol=1e-4)
+        # Posters must hang behind the glass on opposite sides of the
+        # drugstore's door. Both posters use the right strip of tile 5.
+        bay = next(b for b in PLAN['edges']['21']['bays'] if b.get('shop') == 5)
+        a, _, t, n = frame(21)
+        cards = faces[(uv[:, 0, 0] > .45) & (uv[:, 0, 0] < .50) &
+                      (uv[:, 0, 1] > .57) & (uv[:, 0, 1] < .79) & (du > .01)]
+        self.assertEqual(len(cards), 2)
+        offsets = cards[:, :, (0, 2)] - a
+        self.assertTrue(np.all(offsets @ n < -depth(bay)))
+        u = offsets @ t
+        mid = (bay['from'] + bay['to'])/2
+        self.assertLess(u.max(axis=1).min(), mid-1.05)
+        self.assertGreater(u.min(axis=1).max(), mid+1.05)
+
+    def test_baked_corner_rooms(self):
+        faces, _ = self.retail_quads()
         floors = [Polygon(q[:, (0, 2)]) for q in faces if q[:, 1].max() < 1]
         self.assertAlmostEqual(sum(f.area for f in floors), unary_union(floors).area, places=4)
         # Eye-height rays that used to pass through gaps behind both corners.

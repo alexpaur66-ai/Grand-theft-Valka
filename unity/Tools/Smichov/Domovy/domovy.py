@@ -14,6 +14,7 @@ Entrance, bollards and storey counts: © OpenStreetMap contributors, ODbL 1.0
 (sources.json). Window spacing, sizes and colours are estimates. See README.md.
 """
 import argparse
+from collections import defaultdict
 from dataclasses import dataclass
 import gzip
 import json
@@ -30,15 +31,15 @@ import shapely as sh
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from geometry import DATA, RES, write_pack  # noqa: E402
-from buildings import rgb, tile_uv, tint  # noqa: E402
+from buildings import Batch, Building, City, DOMOVY, rgb, tile_uv, tint  # noqa: E402
 
 PACK = RES / 'Domovy.bytes'
 SOURCES = HERE / 'sources.json'
-COMPLEX = '35184402714333'      # buildings.json, OSM way 30625501
+COMPLEX = DOMOVY      # buildings.json, OSM way 30625501
 UPPER = '35184834642831'        # parts.json, OSM way 462553999 (7 levels)
 
-# Depths in metres outside the wall plane. The existing office glazing in
-# Houses.bytes sits at 0.039. Keep 36 mm between old and new panes.
+# Depths in metres outside the wall plane. Retained doors and return
+# windows in Houses.bytes and the extra storey panes sit at 0.039.
 GLASS = .039
 PANE = .075
 INFILL = .101
@@ -242,7 +243,7 @@ def holed(mesh, face, u0, u1, y0, y1, d, color, holes):
         rect(mesh, face, u, u1, low, high, d, color)
 
 
-def reveal(mesh, face, u0, u1, y0, y1, back, front, color, outward=False):
+def reveal(mesh, face, u0, u1, y0, y1, back, front, color, outward=False, doorway=None):
     """Line the sides and head of a window, or the full rim of a raised panel."""
     flat = [(0, 0), (0, 1), (1, 1), (1, 0)]
     t = (face.t[0], 0, face.t[1])
@@ -254,8 +255,10 @@ def reveal(mesh, face, u0, u1, y0, y1, back, front, color, outward=False):
                         (y1, -k, tint(color, .7 if k > 0 else 1.05))):
         if not outward and y == y0:
             continue  # the sill already covers the bottom of the opening
-        mesh.polygon([face.at(u0, y, back), face.at(u1, y, back), face.at(u1, y, front),
-                      face.at(u0, y, front)], tone, flat, facing=(0, up, 0))
+        spans = [(u0, doorway[0]), (doorway[1], u1)] if y == y0 and doorway else [(u0, u1)]
+        for a, b in spans:
+            mesh.polygon([face.at(a, y, back), face.at(b, y, back), face.at(b, y, front),
+                          face.at(a, y, front)], tone, flat, facing=(0, up, 0))
 
 
 # ---------------------------------------------------------------- survey of the shell
@@ -312,6 +315,22 @@ def shell(faces, houses):
                 bays.append(Bay(face.index, round(float(uu.min()), 3), round(float(uu.max()), 3),
                                 round(float(yy.min()), 3), round(float(yy.max()), 3), atlas_kind(vv)))
     return sorted(set(bays), key=lambda b: (b.face, b.y0, b.u0)), walls
+
+
+def sash_layout(faces):
+    """Reuse the generator's seeded spacing without drawing office windows."""
+    city = City()
+    i, (record, shape) = next((i, item) for i, item in enumerate(city.parcels)
+                               if item[0]['id'] == COMPLEX)
+    block = Building(record, shape, city.parts[i], city, defaultdict(Batch))
+    block.bake()
+    by_start = {tuple(f.a): f for f in faces}
+    for wall, a, b, low, high in block.domovy_bays:
+        face = by_start[wall.x, wall.z]
+        # Match the original PD01 float32 projection before millimetre rounding.
+        p = np.asarray([wall.at(a, low, GLASS), wall.at(b, high, GLASS)], np.float32).astype(float)
+        u, _ = face.local(p[:, 0], p[:, 2])
+        yield Bay(face.index, *[round(float(x), 3) for x in (*u, *p[:, 1])], 'sash')
 
 
 def wing_ends(faces):
@@ -380,6 +399,10 @@ class Layer:
         self.body = faces_of(outline('buildings.json', COMPLEX))
         self.upper = faces_of(outline('parts.json', UPPER))
         self.bays, self.walls = shell(self.body, self.houses)
+        if any(b.kind == 'office' for b in self.bays):
+            raise ValueError('Rebuild Houses.bytes before Domovy to remove the old office glass')
+        self.bays.extend(sash_layout(self.body))
+        self.bays.sort(key=lambda b: (b.face, b.y0, b.u0))
         self.upper_walls = shell(self.upper, self.houses)[1]
         self.ends = wing_ends(self.body)
         x = np.array([f.a[0] for f in self.body])
@@ -415,11 +438,11 @@ class Layer:
     def facades(self):
         main_face, main_u = self.entrance()
         ground, _ = self.foot(main_face, main_u)
-        # A sloping street changes individual bay bottoms. Group the office
+        # A sloping street changes individual bay bottoms. Group the sash
         # windows by their common head, ignoring independent door heights.
         rows = {}
         for bay in self.bays:
-            if bay.kind == 'office':
+            if bay.kind == 'sash':
                 row = rows.setdefault(bay.face, {})
                 row[bay.y1] = max(row.get(bay.y1, bay.y0), bay.y0)
         # One courtyard return has only a door at street level.
@@ -427,8 +450,9 @@ class Layer:
         sills = {i: {head: bottom + (.78 if head == first_head else .6)
                      for head, bottom in row.items()} for i, row in rows.items()}
         windows = 0
+        openings = defaultdict(list)
         for bay in self.bays:
-            if bay.kind != 'office':
+            if bay.kind != 'sash':
                 continue
             face = self.body[bay.face]
             mesh = self.lime(face)
@@ -446,9 +470,7 @@ class Layer:
                 if face is main_face and first and abs(c-main_u) < 1.4+ww/2:
                     continue
                 holes.append(hole)
-            holed(mesh, face, bay.u0, bay.u1, bay.y0, bay.y1, INFILL, PLASTER, holes)
-            # Close the slim step between the old glazing and the infill.
-            reveal(mesh, face, bay.u0, bay.u1, bay.y0, bay.y1, GLASS, INFILL, PLASTER, outward=True)
+            openings[face.index].extend(holes)
             for a, b, low, high in holes:
                 windows += 1
                 tile = self.rng.choice(WINDOW_TILES)
@@ -457,6 +479,22 @@ class Layer:
                 reach = INFILL + (.035 if first else .07)
                 if not end:
                     box(mesh, face, a-.07, b+.07, low-.065, low, PANE, reach, SILL)
+        # One continuous rendered surface per elevation. End the plaster
+        # inside each stone door surround, leaving the fittings exposed.
+        openings[main_face.index].append((main_u-1.15, main_u+1.15, 0., ground+3.1))
+        for bay in self.bays:
+            if bay.kind == 'door' and bay.face in openings:
+                margin = .47 if bay.face in self.prominent() else .33
+                openings[bay.face].append((bay.u0-margin, bay.u1+margin, 0., bay.y1+.09))
+        foot = min(b.y0 for b in self.bays if b.kind == 'sash')-.05
+        for index, cuts in openings.items():
+            face = self.body[index]
+            mesh = self.lime(face)
+            crown = self.walls[index][1]-.27
+            holed(mesh, face, .18, face.length-.18, foot, crown, INFILL, PLASTER, cuts)
+            door = next(((a, b) for a, b, low, _ in cuts if low < foot), None)
+            reveal(mesh, face, .18, face.length-.18, foot, crown, 0., INFILL, PLASTER,
+                   outward=True, doorway=door)
         self.report['punched windows'] = windows
         for index in sorted(self.ends):
             self.side_elevation(self.body[index], sills[index])
@@ -469,7 +507,7 @@ class Layer:
     def side_elevation(self, face, sills):
         """Wing ends: one narrow window per bay, a sill course and corner strips."""
         mesh = self.lime(face)
-        bays = [b for b in self.bays if b.face == face.index and b.kind == 'office']
+        bays = [b for b in self.bays if b.face == face.index and b.kind == 'sash']
         bottom, top = self.walls[face.index]
         for sill in sorted(sills.values()):
             box(mesh, face, .45, face.length-.45, sill-.09, sill, 0., INFILL+.055, STRING)

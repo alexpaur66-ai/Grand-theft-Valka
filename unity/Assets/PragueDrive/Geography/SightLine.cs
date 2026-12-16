@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using static System.MathF;
 
 namespace PragueDrive
@@ -13,8 +15,11 @@ namespace PragueDrive
         readonly DriveObstacle[] moving;
         static int Index(float p) => (int)Floor(p / Cell);
 
-        public SightLine(DriveObstacle[] obstacles, DriveObstacle[] moving = null)
+        readonly (DriveObstacle area, float height)[] roofs;
+
+        public SightLine(DriveObstacle[] obstacles, DriveObstacle[] moving = null, string overhangs = null)
         {
+            roofs = overhangs == null ? Array.Empty<(DriveObstacle, float)>() : ReadRoofs(overhangs);
             this.moving = moving ?? Array.Empty<DriveObstacle>();
             foreach (var b in obstacles)
             {
@@ -28,6 +33,53 @@ namespace PragueDrive
                     bins.Add(b);
                 }
             }
+        }
+
+        static (DriveObstacle, float)[] ReadRoofs(string text)
+        {
+            using var input = new StringReader(text);
+            if (input.ReadLine()?.TrimStart('\ufeff') != "x,z,halfWidth,halfLength,yaw,ceiling")
+                throw new InvalidDataException("Expected camera overhangs.");
+            var result = new List<(DriveObstacle, float)>();
+            string line;
+            var v = new float[6];
+            while ((line = input.ReadLine()) != null)
+            {
+                var fields = line.Split(',');
+                if (fields.Length != v.Length) throw new InvalidDataException("Expected six camera overhang fields.");
+                for (int i = 0; i < fields.Length; ++i)
+                    if (!float.TryParse(fields[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]) ||
+                        !(Abs(v[i]) <= 10000))
+                        throw new InvalidDataException("Invalid camera overhang coordinate.");
+                if (v[2] <= 0 || v[3] <= 0)
+                    throw new InvalidDataException("Invalid camera overhang.");
+                result.Add((new DriveObstacle(v[0], v[1], v[2], v[3], v[4]), v[5]));
+            }
+            if (result.Count == 0) throw new InvalidDataException("Empty camera overhangs.");
+            return result.ToArray();
+        }
+
+        // Maximum height of an upward orbit arm. Its highest point inside
+        // each padded overhang is the exit, even with the GT under cover.
+        public float CameraY(float x, float y, float z, float endX, float endY, float endZ)
+        {
+            float dx = endX - x, dz = endZ - z;
+            foreach (var (b, height) in roofs)
+            {
+                float cap = height - Padding;
+                if (endY <= cap) continue;
+                float rx = x - b.X, rz = z - b.Z, near = 0, far = 1;
+                float u = rx*b.C-rz*b.S, v = rx*b.S+rz*b.C;
+                float du = dx*b.C-dz*b.S, dv = dx*b.S+dz*b.C;
+                // Lower the lens as it approaches a canopy edge, preserving
+                // the segment test for roofs between the GT and the lens.
+                float outside = Max(Abs(u+du)-b.HalfWidth, Abs(v+dv)-b.HalfLength) - Padding;
+                endY = Min(endY, cap + 3 * Max(0, outside));
+                if (Slab(u, du, b.HalfWidth, ref near, ref far) &&
+                    Slab(v, dv, b.HalfLength, ref near, ref far) && far > 0)
+                    endY = Min(endY, y + (cap-y)/far);
+            }
+            return endY;
         }
 
         static bool Slab(float offset, float travel, float half, ref float near, ref float far)

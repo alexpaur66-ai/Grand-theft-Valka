@@ -4,6 +4,7 @@ This static layer, `Smichov/Domovy`, covers the block bounded by Radlická, Ostr
 
 ```sh
 python3 -m pip install numpy==2.3.5 shapely==2.2.0 Pillow==13.0.0
+python3 unity/Tools/Smichov/buildings.py --mesh-only  # rebuild the shared shell first
 python3 unity/Tools/Smichov/Domovy/domovy.py            # write Resources/Smichov/Domovy.bytes
 python3 unity/Tools/Smichov/Domovy/domovy.py --check    # rebuild and compare byte for byte
 python3 unity/Tools/Smichov/Domovy/visibility.py --check
@@ -38,13 +39,13 @@ The generator reads the committed `Houses.bytes`, `Ground.bytes`, `data/building
 
 The only mapped entrance, `entrance=main` on node 3808331000, is on the central bar's north wall. Two mapped courtyard paths lead to it from the Ostrovského pavement. It is visible on foot from Ostrovského or the north court, but not from the route. The door at the north end of the Radlická front was placed by `buildings.py`. It is not mapped.
 
-**Existing shell.** `buildings.py` gives this footprint its `office` style. That style uses full-width curtain glazing in 3.45–4.2 m bays, with six rows on every wall and a blank set-back seventh storey. This layer leaves those bays in place and covers them with infill. The silhouette, heights and roofline stay unchanged.
+**Shared shell.** The building generator keeps its seeded bay layout, plinth, roofline, short return windows and three doors. For this footprint it omits 562 office panes and their trim. The Domovy baker runs the same layout for this block alone to recover the window positions. It rejects a stale shell containing the old glazing. Rebuild and ship both packs together.
 
 ## 40 · Façades
 
 All dimensions below are estimates for a restrained interwar residential block. They are not survey values. They do not claim to show the building's actual appearance.
 
-- **Main pattern** on the Radlická front, both courts and Stroupežnického: each existing office bay gets a pale plaster infill 10.1 cm proud of the wall, behind the existing floor bands and jambs. Each 4.2 m bay gets two punched sash windows, each 1.22 m wide. Openings are recessed 2.6 cm with lined reveals. Upper-floor sills project 7 cm and ground-floor sills 3.5 cm. Each wall uses one sill height per storey, 0.60 m above the highest bay bottom on upper floors and 0.78 m on the ground floor. The windows clear the office glazing by 36 mm. The layer has 1,026 windows.
+- **Main pattern** on the Radlická front, both courts and Stroupežnického: continuous pale plaster sits 10.1 cm proud of the backing wall and stops within the stone door surrounds. Each 4.2 m bay gets two punched sash windows, each 1.22 m wide. Openings are recessed 2.6 cm with lined reveals. Upper-floor sills project 7 cm and ground-floor sills 3.5 cm. Each wall uses one sill height per storey, 0.60 m above the highest bay bottom on upper floors and 0.78 m on the ground floor. The glass sits 7.5 cm ahead of the backing wall. The layer has 1,026 windows.
 - **Side elevations** are the four wing ends that face Ostrovského and Za Ženskými domovy. Each bay gets one narrower 1.0 m window, a continuous sill course on every floor and plain corner strips. The ends therefore read differently from the long fronts.
 - **Seventh storey.** OSM gives the set-back part seven levels, while the shell draws six window rows. A row of 165 windows with raised surrounds at a 2.1 m pitch now occupies the existing blank walls of that set-back part.
 - **Materials.** All materials use vertex colours on the existing textures: warm off-white render, cast-stone sills, a darker artificial-stone surround and grey concrete for the canopy.
@@ -62,12 +63,12 @@ All dimensions below are estimates for a restrained interwar residential block. 
 
 ## 42 · Pack, checks and views
 
-`Resources/Smichov/Domovy.bytes` is a deterministic PD01 pack with 5 batches, 35,823 triangles and 71,819 vertices.
+`Resources/Smichov/Domovy.bytes` is a deterministic PD01 pack with 5 batches, 28,633 triangles and 57,439 vertices.
 
 | Batch | Texture | Triangles |
 | --- | --- | ---: |
-| Domovy · plaster west | Smichov/FacadeLime | 17,694 |
-| Domovy · plaster east | Smichov/FacadeLime | 14,696 |
+| Domovy · plaster west | Smichov/FacadeLime | 13,726 |
+| Domovy · plaster east | Smichov/FacadeLime | 11,474 |
 | Domovy · windows and doors | Smichov/FacadeBays | 2,384 |
 | Domovy · thresholds | Smichov/Setts | 12 |
 | Domovy · metalwork | none, vertex colour | 1,037 |
@@ -92,4 +93,4 @@ The `views/*.jpg` images are offline numpy renders, not Unity captures. Each pai
 
 The runtime and mesh checks load `Smichov/Domovy` with the other street packs. It uses existing textures. The [terminal](../Terminal/README.md) covers the bus platforms and stairheads east of the complex. The two retaining walls and lift gate remain outside this layer.
 
-The visible panes use the `FacadeBays` material. At blue hour the street shader lights each pane using its atlas position and tint. The older office glazing still lies 3.6 cm behind them. Check depth separation at a distance and overdraw in the Unity player. Native playback remains unverified.
+The visible panes use the `FacadeBays` material. At blue hour the street shader lights each pane using its atlas position and tint. Check the window reveals at a distance and the three retained doors from oblique views in the Unity player. Native playback remains unverified.

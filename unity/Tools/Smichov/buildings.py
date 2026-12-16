@@ -29,6 +29,7 @@ MALL = '35184754932174'
 ARCADE = '35184380200009'
 CORNER = '35184402746001'
 PATISSERIE = '35184401000472'
+DOMOVY = '35184402714333'
 # Retain the old procedural silhouettes and finishes when removing villa
 # windows (their RNG calls affected these roofs). No new surveyed roof data.
 GARAGE_ROOFS = {
@@ -1923,6 +1924,7 @@ class Building:
     def __init__(self, record, shape, parts, city, batches):
         self.city, self.batches = city, batches
         self.shape = shape
+        self.domovy = record['id'] == DOMOVY
         self.arcade = record['id'] == ARCADE
         self.patisserie = record['id'] == PATISSERIE
         self.decor = random.Random(int(record['id'])+404)
@@ -1957,6 +1959,9 @@ class Building:
             self.walls = 'd3bd99'
         elif self.garage or self.mapped_garage:
             self.walls = ('b8b7aa', 'ccc6b8', 'bbb2a3', 'cbc2ae')[self.ornate]
+        if self.domovy:
+            self.walls = 'ddd7c9'
+            self.domovy_bays = []
         self.walls = self.survey.get('wall', self.walls)
         self.trim = (rng.choice(('857f73', '555b5d', '5c6564')) if self.modern
                      else rng.choice(('eee0be', 'f6ead6', 'ead9bd', 'd4c0a3')))
@@ -2199,6 +2204,8 @@ class Building:
             shade_line(face, 0, w, y-.092, .28, self.walls)
             face.ledge(0, w, y-.092, y+.10, .184, self.trim)
             face.ledge(0, w, y+.10, y+.154, .203, self.steel)
+        if self.domovy:
+            return  # Keep plinth and coping, omit the curtain-wall grid.
         if self.modern and w > 4.2:
             count = round(w/4.2)
             for i in range(1, count):
@@ -2395,6 +2402,11 @@ class Building:
                     if i == 0:
                         blade_sign(face, middle-width*.5-.24, high-.04, 2)
                     self.city.stats['display bays'] += 1
+                if self.domovy and broad:
+                    # Keep all seeded layout and tint draws above: later doors
+                    # and the roof depend on them. Domovy draws the sashes.
+                    self.domovy_bays.append((face, middle-width/2, middle+width/2, low, high))
+                    continue
                 aperture(face, middle, width, low, high, tile, glass_tint, self.trim,
                          detail, self.period or self.arcade, wall=wall, arched=arched)
                 if (self.period and detail == 3 and floor == 1 and not extra

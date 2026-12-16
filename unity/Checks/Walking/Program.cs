@@ -84,6 +84,73 @@ static class Program
         Console.WriteLine("PASS  Six mapped starts, clear doors, sidewalk access and return");
     }
 
+    static void Arcades()
+    {
+        var gt = new DriveModel();
+        gt.SetEnvironment(Ground.Sample);
+        gt.SetObstacles(Ground.Obstacles);
+        var walk = new WalkModel(Ground);
+
+        void Row(Vector2 a, Vector2 b, float depth, float[] doors, float[] posts)
+        {
+            Vector2 t = Vector2.Normalize(b - a), n = new Vector2(t.Y, -t.X);
+            float heading = Atan2(t.X, t.Y) * 180/PI;
+            void Park(float u)
+            {
+                walk.Reset();
+                Vector2 p = a + t*u + n*4;
+                gt.Reset(p.X, p.Y, heading);
+                Check(walk.TryExit(gt), $"Cannot exit at {p}");
+            }
+            foreach (float u in doors)
+            {
+                Park(u);
+                Move(walk, 205, 0, -1);
+                float gap = Vector2.Dot(Position(walk)-a, n) + depth;
+                Check(walk.Surface == DriveSurfaceKind.Sidewalk && gap > .36f && gap < .44f,
+                      $"Wrong shop clearance at {a}, u={u}: {gap}");
+                for (int i = 0; i < 180 && !walk.CanEnter; ++i) Move(walk, 1, 0, 1);
+                Check(walk.TryEnter(), "Cannot return from shop");
+                gt.Reset(gt.X, gt.Z, heading-90);
+                for (int i = 0; i < 240; ++i) gt.Step(1f/60, 1, 0, 0, false, true);
+                for (int i = 0; i < 20; ++i) gt.Step(1f/60, 0, 0, 0, true);
+                gap = Vector2.Dot(new Vector2(gt.X, gt.Z)-a, n) + depth - DriveModel.HalfLength;
+                Check(Abs(gap-.09f) < .01f && walk.TryExit(gt) && walk.TryEnter(),
+                      $"Cannot park by shop at {a}, u={u}");
+            }
+            foreach (float u in posts)
+            {
+                Park(u);
+                Move(walk, 150, 0, -1);
+                Vector2 p = Position(walk), c = a + t*u - n*.31f, half = new Vector2(walk.Body.HalfWidth);
+                float gap = Vector2.Distance(c, Vector2.Clamp(c, p-half, p+half));
+                Check(gap > .289f && gap < .315f, $"Column missed at {c}");
+            }
+            if (posts.Length > 1)
+            {
+                Park(1.3f);
+                Move(walk, 120, 0, -1);
+                Move(walk, 12, 0);
+                Move(walk, 1100, 1);
+                Check(Vector2.Dot(Position(walk)-a,t) > 31.9f && Vector2.Dot(Position(walk)-a,n) < -.8f,
+                      "Cannot walk behind the Nádražní columns");
+                Move(walk, 12, 0);
+                Move(walk, 1100, -1);
+                Move(walk, 12, 0);
+                Check(Abs(Vector2.Dot(Position(walk)-a,t)-1.3f) < .1f, "Blocked on return through colonnade");
+            }
+        }
+        // Ground-floor edges 32, 21 and 25 in Tools/Architecture/andel-bays.json.
+        Row(new(-4.637f,-14.903f), new(-31.903f,-19.499f), 2, new[]{1.43f}, new[]{4.6f});
+        Row(new(7.268f,-72.54f), new(1.124f,-36.349f), 1.6f, new[]{4.8f,12.274f,18.5f,26.6f},
+            new[]{2.5f,8.9f,15.3f,21.7f,28.1f});
+        Row(new(1.316f,-31.371f), new(1.508f,-24.094f), 1.6f, new[]{5.92f}, new[]{3.6f});
+        var sight = new SightLine(Ground.Obstacles);
+        Check(sight.Fraction(.46f,-17.55f,.46f,-17.55f) == 0, "Missing bakery corner column");
+        Check(sight.Fraction(20,-85.65f,14,-85.65f) < .5f, "E6 scenery must remain closed");
+        Console.WriteLine("PASS  Anděl recesses, walk behind columns, parking and return");
+    }
+
     static void Doors()
     {
         var gt = Car();
@@ -301,6 +368,7 @@ static class Program
     {
         Parked();
         Starts();
+        Arcades();
         Doors();
         Contacts();
         Terrain();

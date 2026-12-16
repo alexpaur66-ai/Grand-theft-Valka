@@ -78,13 +78,26 @@ class DomovyLayer(unittest.TestCase):
         on = (lo[:, 0] >= 0) & (hi[:, 0] <= round(face.length, 3)) & (lo[:, 2] >= 0)
         return np.hstack((lo, hi))[on & (hi[:, 2] <= 1.35)]
 
+    def test_residential_shell(self):
+        bays, _ = domovy.shell(self.layer.body, self.layer.houses)
+        self.assertFalse(any(b.kind == 'office' for b in bays))
+        self.assertEqual(sum(b.kind == 'door' for b in bays), 3)
+        self.assertEqual(sum(b.kind == 'window' for b in bays), 17)
+        self.assertEqual(self.layer.report['punched windows'], 1026)
+        self.assertEqual(self.layer.report['attic windows'], 165)
+        for door in (b for b in bays if b.kind == 'door'):
+            for a, low, _, b, high, depth in self.wall_quads(self.layer.body[door.face], 'Lime'):
+                if a < door.u1 and b > door.u0 and low < door.y1 and high > door.y0:
+                    self.assertLess(depth, domovy.GLASS, door)
+
     def test_sills_follow_storeys_not_street_grade(self):
         for i in self.layer.ends:
             face = self.layer.body[i]
             panes = self.wall_quads(face, 'Bays')
             plaster = self.wall_quads(face, 'Lime')
             courses = plaster[(plaster[:, 3]-plaster[:, 0] > face.length-1)
-                              & (plaster[:, 2] == plaster[:, 5])]
+                              & (plaster[:, 2] == plaster[:, 5])
+                              & (plaster[:, 4]-plaster[:, 1] < .10)]
             self.assertEqual(len(courses), 6, i)
             self.assertEqual(sorted(courses[:, 4]), sorted(set(panes[:, 1])), i)
         # The Radlická door starts below all the ground-floor office windows.

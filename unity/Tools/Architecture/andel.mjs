@@ -1,7 +1,7 @@
 import {ShapeUtils,Vector2} from 'three'
 import {levels} from './andel.json'
 import bayPlan from './andel-bays.json'
-import {glass,stores,shops,labelWidth,randomSequence,shopUV,labelUV,titleUV,metroUV,plaqueUV,metroLetterUV,lineUV} from './glass.mjs'
+import {glass,stores,shops,labelWidth,randomSequence,shopUV,drugstoreUV,labelUV,titleUV,metroUV,plaqueUV,metroLetterUV,lineUV} from './glass.mjs'
 import {encode} from './encode.mjs'
 
 // Paired glass skins and bronze spandrels on the stepped Plzeňská corner.
@@ -272,6 +272,7 @@ function sideNormal(f,sign,slope){
   return f.t.map((t,i)=>sign*(t+slope*f.n[i])/Math.hypot(1,slope))
 }
 
+const bakeryCorner=[]
 function shopfront(f,bay,uA,uB,D,left,right){
   const index=bay.shop
   const g=inset(f,D)
@@ -284,18 +285,41 @@ function shopfront(f,bay,uA,uB,D,left,right){
     if(!join||join.partition){
       const p=(d,y)=>g.p(u+slope*d,y,-d)
       const normal=sideNormal(g,sign,slope)
-      wallPatch(g,shop,0xb8ae9f,[p(Di,.03),p(0,.03),p(0,H-.05),p(Di,H-.05)],normal,index)
+      wallPatch(g,shop,0x847e76,[p(Di,.03),p(0,.03),p(0,H-.05),p(Di,H-.05)],normal,index)
     }
     return u+slope*Di
   }
   const a=side(uA,left,1),b=side(uB,right,-1)
   if(b<=a)throw Error('Anděl shop back wall folds at a corner')
-  const parts=Math.max(1,Math.round((b-a)/4.1))
-  for(let k=0;k<parts;k++){
-    g.front(shop,0xfffaf2,a+(b-a)*k/parts,a+(b-a)*(k+1)/parts,.03,H-.05,-Di,shopUV(index))
+  if(shops[index][3]==='bottles'){
+    // Frame the aisle behind the sliding doors. Projecting shelf edges
+    // catch the light and separate the bays at oblique viewing angles.
+    const mid=(a+b)/2,aisle=1.2
+    g.front(shop,0xf5f2e7,mid-aisle,mid+aisle,.03,H-.05,-Di,drugstoreUV(index,1))
+    for(const start of [a,mid+aisle]){
+      const w=((b-a)/2-aisle)/2
+      for(let j=0;j<2;j++){
+        const u=start+j*w
+        g.front(shop,j?0xebf4ff:0xffe6ca,u,u+w,.03,H-.05,-Di,drugstoreUV(index,0))
+        for(let r=0;r<5;r++){
+          const y=.43+.521*r
+          g.bar(plate,0xb0b2a1,u+.045,u+w-.045,y,y+.045,-Di+.002,-Di+.23)
+        }
+        g.bar(metal,0x354c4a,u,u+.044,.035,3.54,-Di+.003,-Di+.24)
+      }
+    }
+  }else if(shops[index][3]==='bread'&&Di<2){
+    // One painting wraps the shallow, adjoining facets of the bakery.
+    // The full tile on each facet would compress the loaves up to 13:1.
+    bakeryCorner.push({g,a,b,Di,index})
+  }else{
+    const parts=Math.max(1,Math.round((b-a)/4.1))
+    for(let k=0;k<parts;k++){
+      g.front(shop,0xf8f5f0,a+(b-a)*k/parts,a+(b-a)*(k+1)/parts,.03,H-.05,-Di,shopUV(index))
+    }
   }
-  wallPatch(g,shop,0x6f675d,[g.p(uA,H-.05,0),g.p(uB,H-.05,0),g.p(b,H-.05,-Di),g.p(a,H-.05,-Di)],down,index)
-  wallPatch(g,shop,0x857868,[g.p(a,.03,-Di),g.p(b,.03,-Di),g.p(uB,.03,0),g.p(uA,.03,0)],up,index)
+  wallPatch(g,shop,0x585453,[g.p(uA,H-.05,0),g.p(uB,H-.05,0),g.p(b,H-.05,-Di),g.p(a,H-.05,-Di)],down,index)
+  wallPatch(g,shop,0x615e58,[g.p(a,.03,-Di),g.p(b,.03,-Di),g.p(uB,.03,0),g.p(uA,.03,0)],up,index)
   for(let x=uA+.9;x<uB-.5;x+=1.8)g.cap(light,0xffe7b8,x-.5,x+.5,H-.06,-Di*.62,-Di*.55,down)
   // Door position.
   let d0=null,d1=null
@@ -307,7 +331,7 @@ function shopfront(f,bay,uA,uB,D,left,right){
   }
   // Window displays on either side of the door.
   const spans=d0==null?[[uA,uB]]:[[uA,d0],[d1,uB]]
-  for(const [a,b] of spans)if(b-a>.75)windowDisplay(g,a,b,index)
+  for(const [a,b] of spans)if(b-a>.75)windowDisplay(g,a,b,index,a===uA)
   // Glass with mullions, transom and kick plate.
   g.front(shade,0xc8dde6,uA,uB,.02,H-.02,.0,glassUV(g,uA,uB,.02,H-.02),54)
   for(const [a,b] of spans)if(b-a>.02)g.bar(metal,ink,a,b,.02,.3,-.04,.04)
@@ -372,7 +396,7 @@ function entrance(f,bay,uA,uB,D){
   address(g,(uA+uB)/2,bay.plaque)
 }
 
-function recessShell(f,uA,uB,D,oA,oB,rgbFloor=0x625e59,rgbSoffit=0x8a847c,patch=7){
+function recessShell(f,uA,uB,D,oA,oB,rgbFloor=0x413f3c,rgbSoffit=0x565453,patch=7){
   // Paving and soffit in front of a set-back storefront. Uses the shop
   // sheet's plain wall tone so the shader adds a warm spill at blue hour.
   const [ax,az]=[oA[0],oA[1]],[bx,bz]=[oB[0],oB[1]]
@@ -449,9 +473,9 @@ function frontageRow(f,id,frames){
   }
 }
 
-function windowDisplay(f,left,right,id){
+function windowDisplay(f,left,right,id,first){
   const {bar,front,p,t,n}=f
-  const type={press:'books',bottles:'bottles',dining:'coffee',shoes:'fashion',counter:'books',generic:'books',homeware:'books'}[shops[id][3]]??shops[id][3]
+  const type={press:'books',dining:'coffee',shoes:'fashion',counter:'books',generic:'books',homeware:'books'}[shops[id][3]]??shops[id][3]
   const rng=randomSequence(id+431)
   const width=right-left
   // Small lathed profiles for bread, crockery, produce and vases. Use the
@@ -474,6 +498,34 @@ function windowDisplay(f,left,right,id){
   }
   bar(plate,0x765d46,left+.115,right-.115,.37,.45,-.58,-.092)
   bar(metal,0xd4b880,left+.115,right-.115,.404,.431,-.095,-.078)
+  if(type==='bottles'){
+    // Suspended posters at staggered heights between the glazing
+    // and the back wall. Both are inset from the sliding leaves.
+    const x=left+width*(first?.63:.90),y=first?1.25:1.32
+    for(const u of [x-.37,x+.37])bar(metal,steel,u-.009,u+.009,y+1.79,H-.055,-1.04,-1.02)
+    bar(plate,graphite,x-.498,x+.498,y-.018,y+1.79,-1.05,-1.01,true)
+    front(shop,0xfff9ec,x-.48,x+.48,y,y+1.77,-1,drugstoreUV(id,first?2:3))
+    // Stepped groups of toiletry bottles and cartons, arranged by range.
+    const groups=Math.floor(width/.86)
+    for(let i=0;i<groups;i++){
+      const u=left+width*(i+.5)/groups,k=(i+(first?0:3))%5
+      const rgb=[0x4c9588,0xda805a,0xe6d4ab,0xb15b69,0x91b3c5][k]
+      const base=.45+[.22,0,.38,.12,.27][k]
+      if(base>.45){
+        bar(plate,0x355553,u-.365,u+.365,.45,base,-.54,-.126)
+        front(metal,pale,u-.365,u+.365,base-.034,base-.012,-.12)
+      }
+      for(const dx of [-.25,-.08,.09]){
+        const mid=u+dx,h=.21+.08*rng()
+        turned(mid,-.262,base,.07,.07,[[0,1],[h,1],[h+.032,.48]],rgb,6)
+        bar(metal,bronze,mid-.032,mid+.032,base+h+.032,base+h+.09,-.294,-.23,true)
+        front(plate,0xe8dec9,mid-.034,mid+.034,base+.051,base+.159,-.198)
+      }
+      bar(plate,0xe8dac0,u+.193,u+.336,base,base+.356,-.408,-.242)
+      front(plate,rgb,u+.193,u+.336,base+.115,base+.274,-.238)
+    }
+    return
+  }
   const tones=[0x9e593e,0xdbcda5,0x384f52,0xc58b49,0x8e413d]
   const count=Math.floor(width/.53)
   for(let j=0;j<count;j++){
@@ -702,6 +754,14 @@ export async function build(){
   const base=levels[0].rings[0]
   mitreOffsets(base)
   perimeter(base).forEach(ground)
+  const length=bakeryCorner.reduce((sum,{a,b})=>sum+b-a,0)
+  let offset=0
+  for(const {g,a,b,Di,index} of bakeryCorner){
+    const [u0,v0,u1,v1]=shopUV(index)
+    const start=u0+(u1-u0)*offset/length
+    offset+=b-a
+    g.front(shop,0xf8f5f0,a,b,.03,H-.05,-Di,[start,v0,u0+(u1-u0)*offset/length,v1])
+  }
   for(const v of bayPlan.columns.vertices){
     const m=mitres[v],d=bayPlan.columns.inset
     column(base[v][0]-m[0]*d,base[v][1]-m[1]*d)

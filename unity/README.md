@@ -94,6 +94,8 @@ The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device 
 
 ## A walk around Anděl
 
+Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the way behind the row of columns toward metro entrance E6. The glass, columns and station entrance stop you. Switch to photo mode from the GT near the bakery and raise the view. The camera ducks below the awning as you turn.
+
 Start at Anděl, stop and step out with **F**. On the south pavement, look for the hanging Foto sign. Walk along the glass to see the cameras behind its reflections. Across the tram street there’s a print of a red tram in the gallery window and a cake shop next door. Try **Y** at blue hour. Outside the centre, look for a light breeze in shrubs, treetops and long grass.
 
 ![Before on the left and after on the right. The photo shop, gallery and pastry shop at pavement level](../docs/unity/Andel-shopfronts.jpg)
@@ -206,6 +208,8 @@ The left column shows the earlier art. The right column uses the updated street,
 These are offscreen Vulkan renders of the game’s geometry and HLSL. A separate test harness supplies camera poses, shadows and light data. Unity import, post-processing, gameplay UI and performance are outside that test. The [reflection captures](Tools/Editor/Reflections.md) represent static surroundings. Moving vehicles and people do not appear in the reflections.
 
 [Compare the Anděl shopfronts and Ženské domovy entrance](../docs/unity/Smichov-frontages.jpg) from the same camera positions. At Zlatý Anděl, follow the curved bakery windows round to Nádražní and the E6 metro entrance. On Ostrovského, take the courtyard path to the name above the front door. The building outlines and this entrance position are mapped. The [shop signs and interiors](Tools/Architecture/References/andel-bays.md), [window details and door fittings](Tools/Smichov/Domovy/README.md) are original interpretations.
+
+[See the same district at blue hour](../docs/unity/Smichov-after-hours.jpg). Look for the curved bakery display, the separate shelves and aisle along Nádražní, and lights in individual apartments above Radlická. These are offscreen views using the same game shaders.
 
 ## What is mapped
 

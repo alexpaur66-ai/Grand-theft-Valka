@@ -244,13 +244,56 @@ function interior(c,rnd,[,deep,warm,type,wall]){
       rect(c,180,330,160,88,'#5c4c44')
     }
   }else if(type==='bottles'){
-    shelves(W+10,500,5,30,62,(x,y)=>{
-      const w=8+rnd()*8,h=16+rnd()*30
-      const tone=pick(['#f4f4f0','#8cc6d9','#e8a3b8','#7aa36b','#f0d06a','#5d7bb0'])
+    // Two runs of stock, a dimmer aisle and two botanical posters
+    // share this tile. Keep the same shelf pitch in X (and RNG draws)
+    // so the goods on all subsequent tiles stay put.
+    rect(c,W,12,488,408,fade(c,0,12,0,408,'#284040','#50605c','#222e30'))
+    const palette=['#d99b60','#e2dece','#80aea5','#bd6e61','#5f7c96','#dac577']
+    shelves(W+10,500,5,120,54,(x,y)=>{
+      const w=8+rnd()*8,h=16+rnd()*18
+      const group=Math.floor((x-34)/60)+2*Math.round(y/54)
+      const tone=palette[(group+Math.floor(rnd()*1.25))%palette.length]
+      rect(c,x+2,y-h+1,w,h,'#101d2270')
       rect(c,x,y-h,w,h,tone)
-      rect(c,x+w/2-2,y-h-5,4,5,'#e9e9e9')
+      rect(c,x+w*.25,y-h-5,w*.5,5,deep)
+      rect(c,x+1,y-h*.72,w-2,h*.46,'#fff3dfc0')
+      rect(c,x+1,y-h,2,h,'#ffffff50')
       return w+4
     })
+    for(let i=0;i<5;i++){
+      const y=120+i*54
+      rect(c,34,y,466,46,fade(c,0,y,0,46,'#00000080','#06141000','#06141030'))
+      for(let x=45;x<484;x+=41)rect(c,x,y+47,14,4,'#a46737')
+    }
+    for(const x of [30,143,258,397,485])rect(c,x,95,6,320,deep)
+    rect(c,34,72,224,40,'#8eb6ad')
+    rect(c,34,112,224,5,'#fff7ca')
+    for(let x=48;x<254;x+=12)rect(c,x,76,2,32,'#31595380')
+    // A lower, more distant run of shelves seen down the central aisle.
+    rect(c,266,10,140,408,'#10263299')
+    rect(c,266,20,140,185,fade(c,0,20,0,185,'#142527','#40575a'))
+    for(let i=0;i<4;i++)rect(c,286+9*i,65+i*38-i*i*3,98-i*18,6-i,'#d7c498')
+    rect(c,266,375,140,45,'#64605a')
+    for(const x of [269,392])rect(c,x,20,10,398,deep)
+    // Original cosmetics illustrations. The mesh hangs these in front
+    // of the shelves, far enough back to leave room for the window goods.
+    for(const [top,ink,paper,accent] of [[15,'#18483c','#e4c990','#b15135'],[223,'#522535','#d3908a','#377d7c']]){
+      c.save()
+      c.translate(408,top)
+      rect(c,0,0,104,188,ink)
+      oval(c,52,68,35,35,paper)
+      for(let j=0;j<5;j++){
+        oval(c,25,66+j*18,7,19,accent,-.85)
+        oval(c,77,66+j*18,7,19,accent,.85)
+      }
+      rect(c,37,77,30,58,paper)
+      rect(c,37,90,30,24,ink)
+      oval(c,52,102,7,7,paper)
+      rect(c,44,65,16,10,ink)
+      rect(c,27,148,50,2,paper)
+      rect(c,36,154,32,1,paper)
+      c.restore()
+    }
   }else if(type==='dining'){
     rect(c,W+20,40,220,140,'#7b3d2b')
     c.strokeStyle='#e2b46a';c.lineWidth=4
@@ -285,8 +328,11 @@ function interior(c,rnd,[,deep,warm,type,wall]){
       oval(c,x+46,282,22,14,stock())
     }
   }
-  // Soft fall-off from the cove light and a dim floor shadow.
-  rect(c,W,0,488,432,fade(c,0,0,0,432,'#fff4d820','#00000000','#00000000','#1b141030'))
+  // Finish 13 lights every interior texel at dusk. Keep a bright cove
+  // and shelf highlights, with shadows at the skirting and partitions.
+  const span=type==='bottles'?384:488
+  rect(c,W,12,span,420,fade(c,0,12,0,420,'#16202584','#1724312a','#18191814','#22191643','#160f10a0'))
+  rect(c,W,0,span,432,fade(c,W,0,span,0,'#09162350','#09162300','#09162300','#09162300','#09162350'))
 }
 
 // Measured lettering widths in pixels per 128 px row, for sign proportions.
@@ -296,6 +342,12 @@ export const shopUV=(index,part=0)=>{
   const x=index%4*512,y=Math.floor(index/4)*432
   return part?[(x+5)/size,1-(y+300)/size,(x+15)/size,1-(y+40)/size]
     :[(x+26)/size,1-(y+429)/size,(x+509)/size,1-(y+3)/size]
+}
+// Pixel insets protect the edges of the individual drugstore panels.
+export const drugstoreUV=(index,part)=>{
+  const [l,t,r,b]=[[34,3,259,429],[270,3,401,429],[413,20,507,198],[413,228,507,406]][part]
+  const x=index%4*512,y=Math.floor(index/4)*432
+  return [(x+l)/size,1-(y+b)/size,(x+r)/size,1-(y+t)/size]
 }
 export const labelUV=index=>{
   const x=index%4*512,y=1296+Math.floor(index/4)*128
