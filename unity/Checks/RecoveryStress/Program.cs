@@ -22,7 +22,11 @@ static class RecoveryStress
     static uint seed = 20261216;
 
     static void Fail(string name, string why) { Failures.Add(name + ": " + why); Console.WriteLine($"FAIL  {name}: {why}"); }
-    static void Pass(string text) => Console.WriteLine("PASS  " + text);
+    static int groupStart;
+    static void Pass(string text)
+    {
+        if (Failures.Count == groupStart) Console.WriteLine("PASS  " + text);
+    }
     static float Next() { seed = seed * 1664525u + 1013904223u; return (seed >> 8) / (float)(1 << 24); }
 
     // The game objects, wired as in PragueGame.
@@ -58,8 +62,9 @@ static class RecoveryStress
         }
         public void Tick(float dt, float gas, float brake, float turn, bool hold = false)
         {
-            Car.Step(dt, gas, brake, turn, hold);
+            // Match the production order. The GT reacts to this frame's traffic.
             Vehicles.Step(Car, dt, Walk.Body);
+            Car.Step(dt, gas, brake, turn, hold);
         }
     }
 
@@ -95,11 +100,11 @@ static class RecoveryStress
 
     static void Main()
     {
-        RouteSweep();
-        Surrounded();
-        StartToStart();
-        FromOnFoot();
-        SideRoads();
+        foreach (Action group in new Action[] { RouteSweep, Surrounded, StartToStart, FromOnFoot, SideRoads })
+        {
+            groupStart = Failures.Count;
+            group();
+        }
         Console.WriteLine();
         if (Failures.Count > 0)
         {
@@ -262,8 +267,8 @@ static class RecoveryStress
             exits++;
             for (int i = 0; i < 240; i++)
             {
-                w.Walk.Step(1f / 60, 1, 0, true, i < 60 ? 1.5f : 0, 0);
                 w.Vehicles.Step(w.Car, 1f / 60, w.Walk.Body);
+                w.Walk.Step(1f / 60, 1, 0, true, i < 60 ? 1.5f : 0, 0);
             }
             if (!w.Walk.Active) { Fail($"on foot {start}", "walker lost before recovery"); continue; }
             var gt = Body(w.Car.X, w.Car.Z, w.Car.Yaw);
@@ -281,6 +286,8 @@ static class RecoveryStress
             w.Recover();
             if (w.Walk.Active) Fail($"on foot {start}", "second walker survived recovery");
         }
+        int startExits = exits;
+        if (startExits < Map.Starts.Count) Fail("on foot", "too few departures from the six starts");
         // The same from the side roads, where kerbs and parked cars close in.
         foreach (var path in SidePaths)
         for (int leg = 0; leg + 1 < path.Length; leg++)
@@ -291,11 +298,16 @@ static class RecoveryStress
             for (int i = 0; i < 60; i++) w.Tick(1f / 60, 0, 0, 0, true);
             if (!w.Walk.TryExit(w.Car)) { refused++; continue; }
             exits++;
-            for (int i = 0; i < 180; i++) { w.Walk.Step(1f / 60, 1, 0, false, 0, 0); w.Vehicles.Step(w.Car, 1f / 60, w.Walk.Body); }
+            for (int i = 0; i < 180; i++)
+            {
+                w.Vehicles.Step(w.Car, 1f / 60, w.Walk.Body);
+                w.Walk.Step(1f / 60, 1, 0, false, 0, 0);
+            }
             w.Recover();
             if (w.Walk.Active || w.Walk.Body.HalfWidth != 0) Fail($"on foot side road {at.X:F0},{at.Y:F0}", "walker survived recovery");
             if (!Finite(w.Car) || StaticHits(Body(w.Car.X, w.Car.Z, w.Car.Yaw), out _) > 0) Fail($"on foot side road {at.X:F0},{at.Y:F0}", "bad recovery place");
         }
+        if (exits == startExits) Fail("on foot", "no side-road departure was exercised");
         // A pedestrian stands in front of a moving car. After recovery nothing may keep it waiting.
         {
             var w = new World();
@@ -309,7 +321,7 @@ static class RecoveryStress
                     if (w.Traffic[k].HalfWidth > 0 && w.Vehicles.Traffic.Speed(k) > 3 &&
                         Vector2.Distance(new(w.Traffic[k].X, w.Traffic[k].Z), new(w.Car.X, w.Car.Z)) > 30) { index = k; break; }
             }
-            if (index < 0) Console.WriteLine("NOTE  no moving car found for the waiting case");
+            if (index < 0) Fail("pedestrian wait", "no moving car found for the waiting case");
             else
             {
                 var car = w.Traffic[index];
@@ -322,16 +334,18 @@ static class RecoveryStress
                     w.Vehicles.Step(w.Car, 1f / 60, moving);
                 }
                 float slowed = w.Vehicles.Traffic.Speed(index);
+                if (w.Traffic[index].HalfWidth <= 0 || slowed > .1f)
+                    Fail("pedestrian wait", $"expected a stopped, visible car but got {slowed:F1} m/s");
                 w.Recover();
                 float resumedAt = -1;
                 for (int i = 0; i < 20 * 60; i++)
                 {
                     w.Vehicles.Step(w.Car, 1f / 60, default);
                     if (w.Traffic[index].HalfWidth > 0 && w.Vehicles.Traffic.Speed(index) > 2) { resumedAt = i / 60f; break; }
-                    if (w.Traffic[index].HalfWidth == 0 && i > 10 * 60) { resumedAt = -2; break; }
+                    if (w.Traffic[index].HalfWidth == 0) break;
                 }
-                if (resumedAt == -1) Fail("pedestrian wait", $"car still held 20 s after recovery (speed {slowed:F1} m/s when recovered)");
-                else Pass($"pedestrian wait cleared by recovery: speed {slowed:F1} m/s then, {(resumedAt < 0 ? "parked off" : $"moving again after {resumedAt:F1} s")}");
+                if (resumedAt == -1) Fail("pedestrian wait", $"car did not resume visibly within 20 s (speed {slowed:F1} m/s when recovered)");
+                else Pass($"pedestrian wait cleared by recovery: speed {slowed:F1} m/s then, moving again after {resumedAt:F1} s");
             }
         }
         Pass($"from on foot: {exits} exits then recovery, {refused} exits refused by the model, walker always cancelled");
@@ -362,7 +376,7 @@ static class RecoveryStress
                 string name = $"side road {at.X:F0},{at.Y:F0} {(reverse ? "reversed" : "forward")}";
                 var w = new World();
                 w.Car.Reset(at.X, at.Y, heading);
-                if (!Finite(w.Car)) continue;
+                if (!Finite(w.Car)) { Fail(name, "invalid side-road setup"); continue; }
                 var first = w.Recover();
                 tried++;
                 farthest = Max(farthest, Map.Closest(at.X, at.Y).Gap);
@@ -378,6 +392,8 @@ static class RecoveryStress
                 float driven = Map.Closest(w.Car.X, w.Car.Z).Station;
                 var third = w.Recover();
                 worstBack = Max(worstBack, Abs(third.Station - driven));
+                float expected = Max(4, Min(Map.Length - 4, driven));
+                if (Abs(third.Station - expected) > .01f) Fail(name, "third recovery changed station beyond the end margin");
                 if (third.Gap != 0 || !Finite(w.Car)) Fail(name, "third recovery not on the route line");
                 // Five more presses in a row from different wheel positions.
                 for (int k = 0; k < 5; k++)

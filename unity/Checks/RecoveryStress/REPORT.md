@@ -1,14 +1,14 @@
 # Recovery stress report
 
-Run: `cd unity/Checks/RecoveryStress && dotnet run -c Release` (.NET 8, about 8 s, exit 1 on any failure).
+Run `dotnet run -c Release --project unity/Checks/RecoveryStress` from the repository root with .NET 8. The check exits with 1 on any failure.
 Output is identical between runs (fixed seed, fixed placements, no wall clock).
 
 The check uses the production `FreeDriveMap`, `DistrictGround`, `DriveModel`, `WalkModel`, `StreetTram`
 and `StreetTraffic` sources, compiled unchanged. `World.ResetTo` repeats the call order of
 `PragueGame.ResetTo` for the simulation parts: `walk.Reset`, `car.Reset`, `vehicles.MakeRoom`.
-Rendering, camera, crowd, sound and the HUD are not simulated.
+Each step updates traffic before the GT or walker, matching the order in the game. The test requires a moving car to stop for the pedestrian, then leave visibly after recovery. It verifies a recovered station within 1 cm of the closest point after accounting for the four-metre margin at each end. Rendering, camera, crowd, sound and the HUD are outside this simulation.
 
-## Result at base `0806392`
+## Result on the `3ba5360` driving code
 
 ```
 PASS  route sweep: 6382 placements (both directions, every metre) and 6 starts clear of scenery
