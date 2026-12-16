@@ -7,6 +7,18 @@ static class Program
 {
     static void Main()
     {
+        const string flag = "--prague-smoke", extra = "--prague-views", folder = @"C:\Test Images";
+        Expect(PragueSmokeChecks.ReadOptions(new[] { "game", flag, folder }, 1, out bool views)
+            && !views, "standard captures only");
+        Expect(PragueSmokeChecks.ReadOptions(new[] { "game", "-nolog", flag, folder, extra }, 2, out views)
+            && views, "extra captures requested");
+        foreach (var args in new[] { new[] { extra }, new[] { flag }, new[] { flag, extra },
+                  new[] { flag, folder, flag, folder }, new[] { flag, folder, extra, extra },
+                  new[] { extra, flag, folder }, new[] { flag, folder, "other", extra } })
+            Expect(!PragueSmokeChecks.ReadOptions(args, Array.IndexOf(args, flag), out views) && !views,
+                "incomplete or ambiguous output options");
+        Console.WriteLine("PASS  screenshot opt-in and argument order");
+
         var blank = new byte[48 * 27 * 3];
         Expect(!PragueSmokeChecks.MeasureFrame(blank).HasSceneDetail, "black frame");
         Array.Fill(blank, (byte)255);

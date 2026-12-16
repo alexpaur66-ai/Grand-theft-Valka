@@ -5,11 +5,13 @@ param(
     [string] $Action = 'Inspect',
     [string] $EditorPath = '',
     [string] $HubPath = '',
-    [string] $SmokeOutput = ''
+    [string] $SmokeOutput = '',
+    [switch] $CaptureViews
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ($CaptureViews -and $Action -ne 'Smoke') { throw '-CaptureViews requires -Action Smoke.' }
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $project = Join-Path $repository 'unity'
 $versionFile = Join-Path $project 'ProjectSettings/ProjectVersion.txt'
@@ -103,7 +105,7 @@ if ($Action -eq 'Smoke') {
     if (-not $report.WindowsBuild) { throw 'The Windows player has not been built in this checkout.' }
     . (Join-Path $PSScriptRoot 'Smoke.ps1')
     $output = Get-PragueSmokeOutputDirectory -Path $SmokeOutput
-    Invoke-PragueSmokePlayer -Player $player -OutputDirectory $output
+    Invoke-PragueSmokePlayer -Player $player -OutputDirectory $output -CaptureViews:$CaptureViews
     return
 }
 

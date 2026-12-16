@@ -9,7 +9,6 @@ namespace PragueDrive
 {
     public sealed class PragueSmokeRun : MonoBehaviour
     {
-        const string Flag = "--prague-smoke";
         const float DriveSeconds = 2.25f;
         const int BootTimeoutSeconds = 120, DriveTimeoutSeconds = 15;
         const int Columns = 48, Rows = 27;
@@ -43,23 +42,24 @@ namespace PragueDrive
         readonly List<float> frameTimes = new List<float>(256);
         string output;
         string prefix;
+        bool captureViews;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartOptIn()
         {
             string[] args = Environment.GetCommandLineArgs();
-            int flag = Array.IndexOf(args, Flag);
+            int flag = Array.IndexOf(args, PragueSmokeChecks.Flag);
             if (flag == -1) return;
 
-            // Require the only opt-in flag to have a local output directory.
+            // Both modes use the same local directory and fresh run prefix.
             try
             {
-                Require(flag + 1 < args.Length && Array.LastIndexOf(args, Flag) == flag,
-                    "invalid_output_argument");
+                Require(PragueSmokeChecks.ReadOptions(args, flag, out bool views), "invalid_output_argument");
                 Require(!Application.isBatchMode, "graphics_player_required");
                 string path = LocalDirectory(args[flag + 1]);
                 var smoke = new GameObject("Prague Drive smoke").AddComponent<PragueSmokeRun>();
                 smoke.output = path;
+                smoke.captureViews = views;
                 smoke.prefix = "prague-smoke-" + Guid.NewGuid().ToString("N");
                 Application.logMessageReceived += smoke.CountRuntimeErrors;
                 // The drive still needs the foreground. Keep the watchdog alive
@@ -208,6 +208,69 @@ namespace PragueDrive
                 Require(!Input.anyKey, "controls_interrupted");
                 Require(Time.realtimeSinceStartupAsDouble < deadline, "transition_timeout");
             }
+
+            if (!captureViews) yield break;
+            // Keep the optional images out of the timed drive sample. Run the
+            // iterator here so Start records any exception in the same report.
+            deadline = Time.realtimeSinceStartupAsDouble + 30;
+            foreach (object wait in CompareViews(game))
+            {
+                yield return wait;
+                Require(Application.isFocused, "lost_focus");
+                Require(!Input.anyKey, "controls_interrupted");
+                Require(game.State == PragueGame.Mode.Driving && !game.OnFoot, "view_interrupted");
+                Require(Time.realtimeSinceStartupAsDouble < deadline, "view_timeout");
+            }
+        }
+
+        IEnumerable<object> CompareViews(PragueGame game)
+        {
+            game.Pin.Clear();
+            game.Travel(0);
+            KeyDown = KeyCode.Tab;
+            yield return null;
+            KeyDown = KeyCode.None;
+            Require(game.HideHud && game.InSeat, "view_setup_failed");
+            game.ToggleRain();
+            Require(game.Raining, "view_rain_unavailable");
+
+            // Let the shower reach full strength. Capture from the player's
+            // own view at end of frame, never from the operating system.
+            float start = game.DriveTime;
+            while (game.DriveTime - start < 1.45f) yield return null;
+            yield return new WaitForEndOfFrame();
+            Require(game.InSeat && game.Car.Wetness >= .99f &&
+                    game.LightPreset == PragueAtmosphere.Look.Overcast, "view_rain_failed");
+            CheckView(game, "rain-seat.png");
+
+            game.ToggleRain();
+            game.ChangeWeather();
+            game.Travel(4);
+            KeyDown = KeyCode.C;
+            yield return null;
+            KeyDown = KeyCode.None;
+            start = game.DriveTime;
+            while (game.DriveTime - start < 1.2f) yield return null;
+            yield return new WaitForEndOfFrame();
+            Require(!game.InSeat && game.Lights && game.Car.Wetness <= .01f &&
+                    game.LightPreset == PragueAtmosphere.Look.BlueHour, "view_hill_failed");
+            CheckView(game, "hill-dusk.png");
+
+            game.ChangeWeather();
+            game.Travel(0);
+            start = game.DriveTime;
+            while (game.DriveTime - start < .4f) yield return null;
+            yield return new WaitForEndOfFrame();
+            Require(!game.InSeat && game.LightPreset == PragueAtmosphere.Look.Afternoon, "view_andel_failed");
+            CheckView(game, "andel.png");
+        }
+
+        void CheckView(PragueGame game, string name)
+        {
+            Require(game.HideHud && Screen.width == result.width && Screen.height == result.height,
+                "view_layout_changed");
+            VisibleMeshes(game);
+            RequireFrame(Capture(name));
         }
 
         static IEnumerable<KeyCode> CheckTransitions(PragueGame game)

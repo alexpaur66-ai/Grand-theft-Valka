@@ -4,7 +4,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../Smoke.ps1')
 
-$fixtureName = 'And' + [char]0x011b + 'l smoke fixtures ' + [Guid]::NewGuid().ToString('N')
+$fixtureName = 'And' + [char]0x011b + 'l [smoke fixtures] ' + [Guid]::NewGuid().ToString('N')
 $root = (New-Item -ItemType Directory -Path (Join-Path $FixtureRoot $fixtureName)).FullName
 $prefix = 'prague-smoke-11223344556677889900aabbccddeeff'
 $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0hkAAAAASUVORK5CYII=')
@@ -22,10 +22,10 @@ function New-Fixture {
 }
 
 function ExpectFailure {
-    param([string] $Directory, [string] $Expected)
+    param([string] $Directory, [string] $Expected, [switch] $CaptureViews)
 
     try {
-        $null = Get-PragueSmokeArtifacts -Directory $Directory
+        $null = Get-PragueSmokeArtifacts -Directory $Directory -CaptureViews:$CaptureViews
     } catch {
         if (-not $_.Exception.Message.Contains($Expected)) { throw }
         return
@@ -62,4 +62,66 @@ $duplicate = New-Fixture -Name 'duplicate report'
 [IO.File]::WriteAllText((Join-Path $duplicate 'prague-smoke-ffeeddccbbaa00998877665544332211-result.json'), '{"status":"pass"}')
 ExpectFailure -Directory $duplicate -Expected 'one new Prague Drive smoke report'
 
-Write-Output 'PASS smoke evidence checks, including spaces and Unicode in output paths.'
+try {
+    $null = & (Join-Path $PSScriptRoot '../PragueDrive.ps1') -Action Inspect -CaptureViews
+    throw 'Inspect unexpectedly accepted -CaptureViews.'
+} catch {
+    if (-not $_.Exception.Message.Contains('-CaptureViews requires -Action Smoke')) { throw }
+}
+
+# Simulate only the player launch. Exercise the real argument quoting, fresh
+# output directory and report reader without an installed player or editor.
+$player = Join-Path $root 'Prague Drive.exe'
+$launch = @{}
+function Start-Process {
+    param([string] $FilePath, [string] $WorkingDirectory, [string[]] $ArgumentList, [switch] $PassThru)
+
+    $run = $ArgumentList[2].Trim('"')
+    if ($FilePath -ne $player -or $WorkingDirectory -ne $root -or -not $PassThru -or
+        [IO.Path]::GetDirectoryName($run) -ne $root -or -not [IO.Directory]::Exists($run)) {
+        throw 'Unexpected smoke player or output directory.'
+    }
+    $launch.Arguments = $ArgumentList
+    [IO.File]::WriteAllText((Join-Path $run "$prefix-result.json"), '{"status":"pass"}')
+    $images = @('opening', 'driving')
+    if ($ArgumentList -ccontains '--prague-views') { $images += @('andel', 'rain-seat', 'hill-dusk') }
+    foreach ($image in $images) {
+        [IO.File]::WriteAllBytes((Join-Path $run "$prefix-$image.png"), $png)
+    }
+    $process = [PSCustomObject]@{ ExitCode = 0 }
+    $process | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { return $true }
+    $process | Add-Member -MemberType ScriptMethod -Name Dispose -Value {}
+    return $process
+}
+
+$standard = Invoke-PragueSmokePlayer -Player $player -OutputDirectory $root
+$expected = @('-nolog', '--prague-smoke', ('"{0}"' -f $standard.OutputDirectory))
+if (($launch.Arguments -join [char]0) -cne ($expected -join [char]0) -or
+    ($standard.PSObject.Properties.Name -join ',') -cne 'OutputDirectory,Report,OpeningScreenshot,DrivingScreenshot') {
+    throw 'The default smoke launch or result changed.'
+}
+
+$views = Invoke-PragueSmokePlayer -Player $player -OutputDirectory $root -CaptureViews
+$run = $views.OutputDirectory
+$expected = @('-nolog', '--prague-smoke', ('"{0}"' -f $run), '--prague-views')
+if ($run -eq $standard.OutputDirectory -or ($launch.Arguments -join [char]0) -cne ($expected -join [char]0) -or
+    $views.OpeningScreenshot -ne (Join-Path $run "$prefix-opening.png") -or
+    $views.DrivingScreenshot -ne (Join-Path $run "$prefix-driving.png") -or
+    $views.AndelScreenshot -ne (Join-Path $run "$prefix-andel.png") -or
+    $views.RainSeatScreenshot -ne (Join-Path $run "$prefix-rain-seat.png") -or
+    $views.HillDuskScreenshot -ne (Join-Path $run "$prefix-hill-dusk.png")) {
+    throw 'Unexpected view capture launch or result.'
+}
+foreach ($shot in @($views.AndelScreenshot, $views.RainSeatScreenshot, $views.HillDuskScreenshot)) {
+    # A valid image from a different run cannot fill a missing view.
+    $other = [IO.Path]::GetFileName($shot).Replace($prefix, 'prague-smoke-ffeeddccbbaa00998877665544332211')
+    [IO.File]::Move($shot, (Join-Path $run $other))
+    ExpectFailure -Directory $run -Expected 'screenshot is missing' -CaptureViews
+    [IO.File]::WriteAllText($shot, 'this is not a PNG')
+    ExpectFailure -Directory $run -Expected 'not a PNG' -CaptureViews
+    [IO.File]::WriteAllBytes($shot, [byte[]]$png[0..48])
+    ExpectFailure -Directory $run -Expected 'screenshot is incomplete' -CaptureViews
+    [IO.File]::WriteAllBytes($shot, $png)
+}
+
+Write-Output 'PASS default and optional smoke views, including brackets, spaces and Unicode in output paths.'

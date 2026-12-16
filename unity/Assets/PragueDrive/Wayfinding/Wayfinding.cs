@@ -7,7 +7,7 @@ namespace PragueDrive
 {
     /// <summary>
     /// Offline map lines for the GT. Only the highlighted drive, two tested detours
-    /// and a spur are connected. Crossings and proximity never create junctions.
+    /// and two spurs are connected. Crossings and proximity never create junctions.
     /// Coordinates are game metres, east X and north Z. Static scenery only.
     /// This is a map overlay for free play, with no traffic rules or vehicle control.
     /// </summary>
@@ -111,7 +111,10 @@ namespace PragueDrive
                     new(-142.36f, -1869.56f), new(-147.16f, -1863.62f), new(-150.24f, -1857.49f),
                     new(-149.66f, -1847.34f), new(-146.2f, -1837.95f), new(-141.59f, -1832.2f),
                     new(-136.41f, -1828.95f), new(-126.99f, -1826.46f), new(-82.05f, -1821.1f),
-                    new(-48.05f, -1813.43f), new(25, -1791.25f))
+                    new(-48.05f, -1813.43f), new(25, -1791.25f)),
+                // Pass north of the parked pair on U Starého židovského hřbitova.
+                new Road(map.Length, 0, At(map, map.Length), new(-176.54f, -1568.95f),
+                    new(-185.95f, -1573), new(-204, -1569.97f), new(-299.28f, -1548.71f))
             };
         }
 
