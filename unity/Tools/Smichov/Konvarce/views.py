@@ -134,14 +134,18 @@ def camera(route, s, direction, side_look, lane=1.6, eye_height=EYE):
 
 
 # Walking-eye details from the pavement edge (lane offset, eye 1.6 m).
-DETAILS = [('stone', 'path gate, walking downhill', 2236, -1, 30, -.2, 3.6),
-           ('stone', 'rubble and saddle coping, walking uphill', 2120, 1, -35, -.2, -3.6),
-           ('garden', 'path gate, walking uphill', 2333, 1, 40, -.22, 3.4),
-           ('garden', 'corner bed, walking downhill', 2436, -1, -60, -.2, -3.4)]
+DETAILS = [('left', 'stone piers at the path gate, walking downhill', 2236, -1, 30, -.2, 3.6),
+           ('left', 'bed, lawn and hedge, walking uphill', 2104, 1, -35, -.2, -3.6),
+           ('right', 'path gate, walking uphill', 2333, 1, 40, -.22, 3.4),
+           ('right', 'bed trimmed before the junction, walking downhill', 2436, -1, -60, -.2, -3.4)]
 
+# Driving height. 'stone' is the left of the climb (2108-2234 m), 'garden'
+# the right of the descent (2333-2427 m); file names kept from tasks 36-38.
 SHOTS = {
-    'stone': [('approach uphill', 2085, 1, -12, -.07), ('close uphill', 2170, 1, -40, -.12),
-              ('approach downhill', 2252, -1, 22, -.07), ('close downhill', 2200, -1, 38, -.12)],
+    'stone': [('close uphill, opening at the 2144 m trunk', 2122, 1, -40, -.12),
+              ('close uphill, garage and drive', 2170, 1, -40, -.12),
+              ('close downhill', 2200, -1, 38, -.12),
+              ('close downhill, opening at the 2201 m trunk', 2226, -1, 30, -.12)],
     'garden': [('approach uphill', 2305, 1, 10, -.07), ('close uphill', 2345, 1, 42, -.14),
                ('approach downhill', 2448, -1, -8, -.07), ('close downhill', 2418, -1, -45, -.14)],
 }

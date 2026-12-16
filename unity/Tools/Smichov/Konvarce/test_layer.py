@@ -1,4 +1,4 @@
-"""Tests for the Konvářce boundary layer (tasks 36-38). Rebuilds once, about 10 s."""
+"""Tests for the Konvářce boundary layer (tasks 36-38, 47-49). Rebuilds once, about 15 s."""
 import gzip
 import json
 from pathlib import Path
@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import numpy as np  # noqa: E402
+import shapely as sh  # noqa: E402
 
 import layer  # noqa: E402
 
@@ -19,37 +20,48 @@ class LayerTest(unittest.TestCase):
     def setUpClass(cls):
         cls.ctx, cls.runs, cls.boxes, cls.meshes = layer.build()
         cls.report = layer.check_geometry(cls.ctx, cls.runs, cls.boxes, cls.meshes)
+        cls.drawn = [r for r in cls.runs if r.boxes or r.soft]
 
-    def test_installed_pack_matches_rebuild(self):
+    def opening_at(self, side, station):
+        for o in self.report['openings']:
+            a, b = o['stations']
+            if o['side'] == side and a <= station <= b:
+                return o
+        self.fail(f'No opening on the {side} at {station} m')
+
+    def test_installed_files_match_rebuild(self):
         with tempfile.TemporaryDirectory() as folder:
-            pack, proposed = Path(folder)/'K.bytes', Path(folder)/'p.json'
-            layer.write_all(self.meshes, self.boxes, pack, proposed)
+            pack, proposed, passable = (Path(folder)/n for n in ('K.bytes', 'p.json', 's.json'))
+            layer.write_all(self.meshes, self.boxes, pack, proposed, self.ctx, self.runs, passable)
             self.assertEqual(gzip.decompress(pack.read_bytes()),
                              gzip.decompress(layer.PACK.read_bytes()))
             self.assertEqual(proposed.read_bytes(), layer.PROPOSED.read_bytes())
+            self.assertEqual(passable.read_bytes(), layer.PASSABLE.read_bytes())
 
-    def test_windows_follow_the_task_35_gaps(self):
-        spans = sorted((w[0], round(w[2]), round(w[3])) for w in self.ctx.windows)
-        self.assertEqual(spans, [('left', 2108, 2234),
-                                 ('right', 2332, 2364), ('right', 2399, 2428)])
-        for run in self.runs:
-            lo, hi = run.zone[1], run.zone[1] + 130
-            self.assertTrue(lo - 1 <= run.station <= hi)
+    def test_windows_cover_both_sides_of_the_climb(self):
+        spans = sorted((w[0], w[1], round(w[2]), round(w[3])) for w in self.ctx.windows)
+        self.assertEqual(spans, [('left', 'mixed', 2108, 2234), ('right', 'garden', 2332, 2364),
+                                 ('right', 'garden', 2399, 2428), ('right', 'planting', 2108, 2234)])
+
+    def test_right_of_the_climb_stays_open(self):
+        # Forest to about 2162 m, then houses close to the road: nothing to dress.
+        self.assertFalse([r for r in self.drawn if r.zone == ('right', 2108)])
+        self.assertEqual(self.opening_at('right', 2150)['stations'], [2108.0, 2234.0])
 
     def test_two_render_only_batches_on_existing_material(self):
         packed = layer.read_pack(layer.PACK)
         self.assertEqual([m['name'] for m in packed],
                          ['Konvářce stone frontage', 'Konvářce garden edges'])
         for m in packed:
-            self.assertEqual((m['part'], m['mode'], m['texture']),
-                             ('static', 'solid', 'Smichov/FacadeLime'))
+            self.assertEqual((m['part'], m['mode'], m['texture'], m['doubleSided']),
+                             ('static', 'solid', 'Smichov/FacadeLime', False))
             self.assertTrue((layer.RES/'FacadeLime.png').is_file())
             self.assertLess(m['nv'], 65536)
         total = sum(m['ni']//3 for m in packed)
         self.assertLessEqual(total, layer.BUDGET)
 
     def test_winding_matches_normals(self):
-        # Same rule as unity/Checks/Packs CheckWinding.
+        # Same rule as unity/Checks/Packs CheckWinding; PragueSurface culls back faces.
         for m in layer.read_pack(layer.PACK):
             p, n = m['positions'].astype(float), m['normals'].astype(float)
             a, b, c = m['indices'].reshape(-1, 3).T
@@ -61,12 +73,104 @@ class LayerTest(unittest.TestCase):
         self.assertGreaterEqual(r['paving_clearance_m'], layer.CLEAR)
         self.assertGreaterEqual(r['route_clearance_m'], 4.5)
         self.assertGreaterEqual(r['building_clearance_m'], layer.HOUSE_GAP - .01)
-        self.assertGreaterEqual(r['obstacle_clearance_m'], .35)
+        self.assertGreaterEqual(r['obstacle_clearance_m'], layer.OBSTACLE_GAP - .01)
+        self.assertGreaterEqual(r['approach_clearance_m'], layer.APPROACH_GAP)
         self.assertGreater(r['side_road_sight_clear_m'], 4)
         for name in ('gardens', 'bank', 'fixtures', 'houses'):
             self.assertEqual(r[f'{name}_vertices_inside'], 0)
-        for gap in r['gate_openings_m']:
-            self.assertGreater(gap, 2.5)
+
+    def test_solids_leave_a_walking_passage(self):
+        # Body 0.56 m plus shoulders: no new solid within 0.9 m of an installed one,
+        # and none between two plots.
+        self.assertAlmostEqual(layer.PASSAGE, .9)
+        self.assertGreaterEqual(self.report['solid_to_installed_solid_m'], layer.PASSAGE)
+        self.assertGreaterEqual(self.report['solid_between_plots_min_m'], layer.PASSAGE)
+
+    def test_bed_by_the_fence_near_2400(self):
+        # The task-37 box left 0.605 m to the garden fence; now only the edging is solid.
+        near = [r for r in self.drawn if r.zone == ('right', 2399) and layer.span(self.ctx, r)[0] < 2407]
+        self.assertTrue(near)
+        for r in near:
+            for row in r.boxes:
+                shape = layer.rectangles([row])[0]
+                self.assertGreaterEqual(shape.distance(self.ctx.hard), layer.PASSAGE)
+                self.assertLessEqual(min(row[2], row[3]), .2)     # a thin edge, not a bed
+
+    def test_single_row_at_2113_to_2117(self):
+        self.assertEqual(self.report['max_rows_per_station'], 1)
+        rows = [r for r in self.drawn if r.zone == ('left', 2108)
+                and layer.span(self.ctx, r)[0] < 2125]
+        for a in rows:
+            for b in rows:
+                if a is not b:
+                    sa, sb = layer.span(self.ctx, a), layer.span(self.ctx, b)
+                    self.assertLess(min(sa[1], sb[1]) - max(sa[0], sb[0]), .5)
+
+    def test_last_bed_stays_on_its_branch(self):
+        self.assertLessEqual(self.report['max_beyond_window_m'], .5)
+        v = self.meshes[1]['positions'].astype(float)
+        near = np.hypot(v[:, 0]+30, v[:, 2]+1960) < 40
+        st = [self.ctx.route.project(sh.Point(x, z)) for x, z in v[near][:, [0, 2]]]
+        self.assertLess(max(st), 2428.5)
+
+    def test_kept_openings(self):
+        for label, side, station, least in layer.KEEP_OPEN:
+            o = self.opening_at(side, station)
+            if least is None:
+                self.assertIsNone(o['clear_m'], label)
+            else:
+                self.assertGreaterEqual(o['clear_m'], least, label)
+
+    def test_trunks_stand_in_openings(self):
+        self.assertEqual(sorted(round(s) for s, _ in self.ctx.trunks), list(layer.TREES))
+        for s in layer.TREES:
+            a, b = self.opening_at('left', s)['stations']
+            self.assertLessEqual(a, s - layer.TREE_OPEN + .1)
+            self.assertGreaterEqual(b, s + layer.TREE_OPEN - .1)
+
+    def test_openings_between_plots(self):
+        # No continuous barrier: every plot ends at an opening of at least PASSAGE.
+        left = [o for o in self.report['openings'] if o['side'] == 'left']
+        self.assertGreaterEqual(len(left), 10)
+        for o in self.report['openings']:
+            self.assertGreaterEqual(o['stations'][1] - o['stations'][0], layer.PASSAGE)
+
+    def test_stone_only_in_short_lengths(self):
+        plots = {}
+        for r in self.drawn:
+            if r.treat == 'wall':
+                plots[r.plot] = plots.get(r.plot, 0) + r.length
+        self.assertTrue(plots)
+        self.assertLessEqual(max(plots.values()), layer.WALL_MAX + .01)
+        stone = sum(plots.values())
+        planted = sum(r.length for r in self.drawn if r.treat != 'wall')
+        self.assertLess(stone, planted / 2)
+
+    def test_gardens_have_their_own_shape(self):
+        treats = {r.treat for r in self.drawn}
+        self.assertEqual(treats, {'wall', 'bed', 'hedge'})
+        beds = {}
+        for r in self.drawn:
+            for kind, shape in r.soft:
+                if kind == 'bed':
+                    beds[r.plot] = round(shape.area / max(r.length, 1), 2)
+        self.assertGreaterEqual(len(set(beds.values())), 6)
+        setbacks = {round(r.setback, 2) for r in self.drawn}
+        self.assertGreaterEqual(len(setbacks), 4)
+
+    def test_soft_and_solid_files(self):
+        rows = json.loads(layer.PROPOSED.read_text())
+        self.assertEqual(sorted(rows), ['garden', 'note', 'stone'])
+        self.assertTrue(rows['stone'] and rows['garden'])
+        for row in rows['stone'] + rows['garden']:
+            self.assertEqual(len(row), 5)
+            self.assertLessEqual(min(row[2], row[3]), .3)          # tight, not whole beds
+        soft = json.loads(layer.PASSABLE.read_text())
+        self.assertEqual({s['kind'] for s in soft['soft']}, {'bed', 'hedge'})
+        for s in soft['soft']:
+            self.assertGreaterEqual(len(s['corners_xz']), 4)
+            self.assertLess(s['stations'][0], s['stations'][1])
+        self.assertEqual(soft['openings'], json.loads(json.dumps(self.report['openings'])))
 
     def test_ground_fit(self):
         ends = self.report['ends']
@@ -77,16 +181,6 @@ class LayerTest(unittest.TestCase):
             g = self.ctx.ground(v[:, [0, 2]])
             # Footings sink into the slope but never by more than half a metre.
             self.assertGreater((v[:, 1]-g).min(), -.5)
-
-    def test_variety(self):
-        self.assertEqual(self.report['styles']['stone'], [0, 1, 2, 3])
-        self.assertEqual(self.report['styles']['garden'], [0, 1, 2])
-        self.assertGreaterEqual(self.report['plots']['stone'], 5)
-
-    def test_proposed_boxes_cover_mesh(self):
-        rows = json.loads(layer.PROPOSED.read_text())
-        self.assertEqual(sorted(rows), ['garden', 'note', 'stone'])
-        self.assertTrue(rows['stone'] and rows['garden'])
 
 
 if __name__ == '__main__':
