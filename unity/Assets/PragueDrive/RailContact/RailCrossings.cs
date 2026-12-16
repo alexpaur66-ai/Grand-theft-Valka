@@ -62,6 +62,13 @@ namespace PragueDrive
     //    the single mapped line is used. Branch rails are not in the data.
     //  - Strength depends on the speed across the rail only. Rail wear, wheel load,
     //    tyre and suspension are not modelled.
+    //  - A rail is reported when the wheel has left the dead band on the far side,
+    //    but at the station where it actually crossed the rail line, remembered
+    //    from the step that crossed it. Going back over the line first (a retreat),
+    //    a reset, a teleport or leaving coverage drops the pending contact.
+    //  - Stations are interpolated linearly between the two samples of the step
+    //    that crossed, never outside them. On a bend that is a chord of the true
+    //    path, so the error is bounded by the sagitta over one step.
     //  - A step that crosses both rails of a track gives two pulses in the order
     //    travelled, both with the step's mean crossing speed.
     public sealed class RailCrossings
@@ -92,6 +99,13 @@ namespace PragueDrive
         readonly float[] along = new float[MaxWheels];
         readonly bool[] covered = new bool[MaxWheels];
         readonly RailPulse[] pulses = new RailPulse[MaxWheels * 2];
+        // Rail crossings seen but not yet confirmed by leaving the dead band.
+        readonly bool[] pending = new bool[MaxWheels * 2], pendInward = new bool[MaxWheels * 2];
+        readonly float[] pendAt = new float[MaxWheels * 2], pendFrac = new float[MaxWheels * 2];
+        readonly float[] pendStrength = new float[MaxWheels * 2], pendCross = new float[MaxWheels * 2];
+        readonly long[] pendFrame = new long[MaxWheels * 2];
+        readonly double[] pulseKey = new double[MaxWheels * 2];
+        long frame;
         int pulseCount;
 
         // Pulses of the latest Step. Valid for indices below PulseCount.
@@ -202,6 +216,7 @@ namespace PragueDrive
             Array.Clear(known, 0, known.Length);
             Array.Clear(side, 0, side.Length);
             Array.Clear(covered, 0, covered.Length);
+            Array.Clear(pending, 0, pending.Length);
             pulseCount = 0;
         }
 
@@ -225,6 +240,7 @@ namespace PragueDrive
         public int Step(float dt, float[] wheelX, float[] wheelZ, int wheels)
         {
             pulseCount = 0;
+            ++frame;
             if (wheelX == null || wheelZ == null) throw new ArgumentNullException(wheelX == null ? nameof(wheelX) : nameof(wheelZ));
             if (wheels < 0 || wheels > MaxWheels || wheels > wheelX.Length || wheels > wheelZ.Length)
                 throw new ArgumentOutOfRangeException(nameof(wheels));
@@ -255,28 +271,62 @@ namespace PragueDrive
                 // Left rail sits at -HalfGauge, right rail at +HalfGauge. Report them
                 // in the order travelled.
                 bool rising = d > lastLateral[w];
+                int first = pulseCount;
                 for (int k = 0; k < 2; ++k)
                 {
                     int rail = rising == (k == 0) ? -1 : 1;
                     int slot = w * 2 + (rail < 0 ? 0 : 1);
                     float e = d - rail * HalfGauge;
+                    float ePrev = lastLateral[w] - rail * HalfGauge;
                     int now = side[slot];
                     if (now == 0)
                     {
                         if (Abs(e) > Hysteresis) side[slot] = (sbyte)(e > 0 ? 1 : -1);
+                        continue;
                     }
-                    else if (e * now < -Hysteresis)
+                    bool far = e * now < 0f, wasFar = ePrev * now < 0f;
+                    if (far && !wasFar)
+                    {
+                        // The rail line was crossed in this step. Remember where, in
+                        // case the dead band delays the confirmation to a later step.
+                        pending[slot] = true;
+                        pendAt[slot] = Crossing(w, rail, s);
+                        pendFrac[slot] = Fraction(w, rail, d);
+                        pendFrame[slot] = frame;
+                        pendStrength[slot] = strength;
+                        pendCross[slot] = cross;
+                        pendInward[slot] = rail * (d - lastLateral[w]) < 0f;
+                    }
+                    else if (!far && wasFar)
+                    {
+                        // The wheel went back over the line before leaving the dead
+                        // band. Nothing was confirmed, so nothing is reported.
+                        pending[slot] = false;
+                    }
+                    if (e * now < -Hysteresis)
                     {
                         side[slot] = (sbyte)-now;
-                        bool inward = rail * (d - lastLateral[w]) < 0f;
-                        // Interpolate along-track position to where this rail was
-                        // crossed, between the previous and current samples.
-                        float span = d - lastLateral[w];
-                        float f = (rail * HalfGauge - lastLateral[w]) / span;
-                        f = f < 0f ? 0f : f > 1f ? 1f : f;
-                        float at = lastAlong[w] + f * (s - lastAlong[w]);
-                        pulses[pulseCount++] = new RailPulse(w, rail, strength, cross, inward, at);
+                        if (!pending[slot])
+                        {
+                            // No remembered crossing (cannot normally happen):
+                            // interpolate within this step only.
+                            pendAt[slot] = Crossing(w, rail, s);
+                            pendFrac[slot] = Fraction(w, rail, d);
+                            pendFrame[slot] = frame;
+                            pendStrength[slot] = strength;
+                            pendCross[slot] = cross;
+                            pendInward[slot] = rail * (d - lastLateral[w]) < 0f;
+                        }
+                        pending[slot] = false;
+                        pulses[pulseCount++] = new RailPulse(w, rail, pendStrength[slot], pendCross[slot], pendInward[slot], pendAt[slot]);
+                        pulseKey[pulseCount - 1] = pendFrame[slot] + pendFrac[slot];
                     }
+                }
+                // Two pulses of one wheel are given in the order crossed, which a
+                // delayed confirmation can disturb.
+                if (pulseCount - first == 2 && pulseKey[first + 1] < pulseKey[first])
+                {
+                    var tmp = pulses[first]; pulses[first] = pulses[first + 1]; pulses[first + 1] = tmp;
                 }
                 lastX[w] = x; lastZ[w] = z; lastLateral[w] = d; lastAlong[w] = s;
             }
@@ -285,8 +335,29 @@ namespace PragueDrive
             return pulseCount;
         }
 
+        // Along-track position where wheel w was on the rail line between the
+        // previous and the current sample: linear interpolation, clamped to the two
+        // samples so it can never extrapolate. On a bend this is the chord between
+        // two stations, which is exact on a straight line and, at tram speeds
+        // (a few cm of lateral travel per frame), differs from the true arc by far
+        // less than the Along tolerance of a rail clack.
+        float Crossing(int w, int rail, float s)
+        {
+            float f = Fraction(w, rail, lateral[w]);
+            return lastAlong[w] + f * (s - lastAlong[w]);
+        }
+
+        float Fraction(int w, int rail, float d)
+        {
+            float span = d - lastLateral[w];
+            if (!(Abs(span) > 1e-9f)) return 1f;
+            float f = (rail * HalfGauge - lastLateral[w]) / span;
+            return f < 0f ? 0f : f > 1f ? 1f : f;
+        }
+
         void Learn(int w, float d)
         {
+            Array.Clear(pending, w * 2, 2);
             for (int r = 0; r < 2; ++r)
             {
                 float e = d - (r == 0 ? -HalfGauge : HalfGauge);
@@ -298,6 +369,7 @@ namespace PragueDrive
         {
             known[w] = false;
             covered[w] = false;
+            pending[w * 2] = pending[w * 2 + 1] = false;
             side[w * 2] = side[w * 2 + 1] = 0;
         }
 

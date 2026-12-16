@@ -35,7 +35,7 @@ static class Program
     {
         Action[] tests = {
             RealData, Transverse, Oblique, BothDirections, ParkedOnRail, ParallelDriving,
-            HighSpeedAcrossFrame, ObliqueAlong, FrameRates, JointDoubleCounts, ResetAndTeleport,
+            HighSpeedAcrossFrame, ObliqueAlong, ObliqueAlongBothWays, DeadBandKeepsCrossing, DeadBandRetreat, DeadBandDropsOnReset, DeadBandOnBend, FrameRates, JointDoubleCounts, ResetAndTeleport,
             CoverageEdges, StrengthScale, BadInput, Performance
         };
         int failed = 0;
@@ -374,6 +374,130 @@ static class Program
         Near(r[0].Along, 10.2825f, .001f);
         Near(r[1].Along, 11.7175f, .001f);
         Near(r.Along(0), 12f, .001f);
+    }
+
+    static RailCrossings Line() => new RailCrossings(new[] { 0f, 0f }, new[] { 0f, 100f });
+
+    static int StepTo(RailCrossings r, float[] wx, float[] wz, float x, float z)
+    {
+        wx[0] = x; wz[0] = z;
+        return r.Step(.016f, wx, wz, 1);
+    }
+
+    static void ObliqueAlongBothWays()
+    {
+        // Each of the four diagonal passes reports its own station per rail.
+        var wx = new float[1];
+        var wz = new float[1];
+        // (-1,10) -> (1,12) northeast, then back southwest.
+        var r = Line();
+        StepTo(r, wx, wz, 1f, 12f);
+        Check(StepTo(r, wx, wz, -1f, 10f) == 2, "Diagonal back");
+        Check(r[0].Side == 1 && r[1].Side == -1, "Right rail first on the way back");
+        Near(r[0].Along, 11.7175f, .001f);
+        Near(r[1].Along, 10.2825f, .001f);
+        // Southeast and northwest.
+        r = Line();
+        StepTo(r, wx, wz, -1f, 12f);
+        Check(StepTo(r, wx, wz, 1f, 10f) == 2, "Diagonal southeast");
+        Near(r[0].Along, 11.7175f, .001f);
+        Near(r[1].Along, 10.2825f, .001f);
+        Check(StepTo(r, wx, wz, -1f, 12f) == 2, "Diagonal northwest");
+        Check(r[0].Side == 1 && r[1].Side == -1, "Right rail first when moving left");
+        Near(r[0].Along, 10.2825f, .001f);
+        Near(r[1].Along, 11.7175f, .001f);
+    }
+
+    static void DeadBandKeepsCrossing()
+    {
+        // Crossing the left rail line (x = -.7175) into the dead band, then rolling
+        // along the track for several frames inside it, then leaving: the pulse
+        // must carry the station of the crossing, and only appear when confirmed.
+        var wx = new float[1];
+        var wz = new float[1];
+        for (int dir = -1; dir <= 1; dir += 2)
+        {
+            var r = Line();
+            StepTo(r, wx, wz, dir * 1f, 10f);
+            // Moves .3 in x over 1 m of z, ending .0175 beyond the rail line.
+            Check(StepTo(r, wx, wz, dir * .70f, 11f) == 0, "In the dead band: not confirmed yet");
+            for (int z = 12; z <= 16; ++z)
+                Check(StepTo(r, wx, wz, dir * .70f, z) == 0, "Still in the dead band at z " + z);
+            int n = StepTo(r, wx, wz, dir * .60f, 17f);
+            Check(n == 1 && r[0].Side == dir, "Confirmed on leaving the band: " + n);
+            Near(r[0].Along, 10f + .2825f / .3f, .001f);
+            Check(r[0].Along >= 10f && r[0].Along <= 11f, "No extrapolation beyond the crossing step");
+            Check(r[0].Inward, "Direction taken from the crossing step");
+            Check(StepTo(r, wx, wz, dir * .55f, 18f) == 0, "Reported once");
+        }
+    }
+
+    static void DeadBandRetreat()
+    {
+        var wx = new float[1];
+        var wz = new float[1];
+        var r = Line();
+        StepTo(r, wx, wz, -1f, 10f);
+        StepTo(r, wx, wz, -.70f, 11f);          // across the left rail line, in the band
+        StepTo(r, wx, wz, -.70f, 12f);
+        // Back over the line, then out of the band on the original side.
+        Check(StepTo(r, wx, wz, -.74f, 13f) == 0, "Retreat across the line");
+        Check(StepTo(r, wx, wz, -.9f, 14f) == 0, "Retreat is silent");
+        // A new crossing is reported at its own station, not at the dropped one.
+        StepTo(r, wx, wz, -.70f, 20f);
+        int n = StepTo(r, wx, wz, -.60f, 22f);
+        Check(n == 1 && r[0].Side == -1, "Second attempt reported: " + n);
+        Check(r[0].Along > 19f && r[0].Along < 20f, "Station of the second crossing, got " + r[0].Along);
+        // Cross, retreat and cross again inside the band.
+        r = Line();
+        StepTo(r, wx, wz, -1f, 10f);
+        StepTo(r, wx, wz, -.70f, 11f);
+        StepTo(r, wx, wz, -.73f, 12f);
+        StepTo(r, wx, wz, -.70f, 13f);
+        n = StepTo(r, wx, wz, -.60f, 14f);
+        Check(n == 1 && r[0].Along > 12f && r[0].Along < 13f, "Latest crossing wins, got " + r[0].Along);
+    }
+
+    static void DeadBandDropsOnReset()
+    {
+        var wx = new float[1];
+        var wz = new float[1];
+        var r = Line();
+        StepTo(r, wx, wz, -1f, 10f);
+        StepTo(r, wx, wz, -.70f, 11f);
+        r.Reset();
+        Check(StepTo(r, wx, wz, -.70f, 12f) == 0, "First sample after reset");
+        Check(StepTo(r, wx, wz, -.60f, 13f) == 0, "A pending contact must not survive a reset");
+        // A teleport also drops it.
+        r = Line();
+        StepTo(r, wx, wz, -1f, 10f);
+        StepTo(r, wx, wz, -.70f, 11f);
+        r.Step(1f, wx, wz, 1);
+        Check(StepTo(r, wx, wz, -.60f, 12f) == 0, "Not after a long gap");
+        // Nor does losing coverage.
+        r = Line();
+        StepTo(r, wx, wz, -1f, 10f);
+        StepTo(r, wx, wz, -.70f, 11f);
+        StepTo(r, wx, wz, -30f, 12f);
+        StepTo(r, wx, wz, -.70f, 12f);
+        Check(StepTo(r, wx, wz, -.60f, 13f) == 0, "Not after leaving coverage");
+    }
+
+    static void DeadBandOnBend()
+    {
+        // On a right-angle bend the station is a chord of the true path: it stays
+        // between the two samples and moves with the wheel.
+        var r = new RailCrossings(new[] { 0f, 0f, 20f }, new[] { 0f, 10f, 10f });
+        var wx = new float[1];
+        var wz = new float[1];
+        StepTo(r, wx, wz, -1f, 9f);
+        float before = r.Along(0);
+        StepTo(r, wx, wz, -.70f, 9.8f);
+        float after = r.Along(0);
+        StepTo(r, wx, wz, -.70f, 9.9f);
+        int n = StepTo(r, wx, wz, -.6f, 9.95f);
+        Check(n == 1, "Pulse on the bend: " + n);
+        Check(r[0].Along >= before && r[0].Along <= after, $"Station {r[0].Along} within [{before}, {after}]");
     }
 
     static void HighSpeedAcrossFrame()
