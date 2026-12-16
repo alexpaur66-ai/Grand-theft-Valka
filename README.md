@@ -8,6 +8,14 @@ The desktop project follows a **3.2 km drive from Anděl to Pod Děvínem** in P
 
 The project targets Unity 6000.3.30f1 with URP 17.3.0. It still needs an activated editor for the first native playtest and Windows build. The [before and after views](docs/unity/Smichov-comparison.jpg) use an external renderer with the project’s assets, camera poses and shaders.
 
+[![Prague Drive rising from Anděl to Pod Děvínem in a Vltava GT](docs/unity/Smichov-drive.jpg)](https://github.com/alexpaur66-ai/Grand-theft-Valka/raw/refs/heads/main/docs/unity/Smichov-drive.mp4)
+
+**[Watch the 24-second drive with stereo sound](https://github.com/alexpaur66-ai/Grand-theft-Valka/raw/refs/heads/main/docs/unity/Smichov-drive.mp4)** · 720p · 9 MB · [Weather comparison](docs/unity/Smichov-atmosphere.jpg) · [Hill correction](docs/unity/Pod-Zaverkou.png)
+
+The film cuts between parts of the route. An offline Vulkan renderer follows the simulated GT, with the project’s own engine, street and tram audio. The cockpit shot includes moving traffic. The film predates the side-street correction. It cannot establish native frame rate or show Unity post-processing.
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Sources and credits](unity/Notices/CREDITS.txt)
+
 ## Browser game · Malá Strana
 
 **Desktop edition 1.0.1** &nbsp; · &nbsp; [Driver’s guide](docs/Drivers-Guide.pdf) &nbsp; · &nbsp; [Current plan](docs/PLAN.md) &nbsp; · &nbsp; [Contribute](CONTRIBUTING.md) &nbsp; · &nbsp; [Making the film and album](scripts/reel/README.md)
