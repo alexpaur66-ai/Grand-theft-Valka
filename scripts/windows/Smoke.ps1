@@ -106,7 +106,8 @@ function Invoke-PragueSmokePlayer {
     # always ends with a filename character, so enclosing it in quotes is safe.
     $arguments = @('-nolog', '--prague-smoke', ('"{0}"' -f $run))
     if ($CaptureViews) { $arguments += '--prague-views' }
-    $process = Start-Process -FilePath $Player -WorkingDirectory (Split-Path -LiteralPath $Player) `
+    $workingDirectory = [WildcardPattern]::Escape((Split-Path -LiteralPath $Player))
+    $process = Start-Process -FilePath $Player -WorkingDirectory $workingDirectory `
         -ArgumentList $arguments -PassThru
     try {
         if (-not $process.WaitForExit(180000)) {
