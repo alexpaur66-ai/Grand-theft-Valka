@@ -23,7 +23,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Walk through both garden gates on Na Konvářce](../docs/unity/Na-Konvarce-gates.jpg). Press **M**, **Tab**, then **/**. Search for `na konvarce jih` and press **Enter** twice. Drive past the Pod Děvínem turn toward the south pin. Stop by the iron gate and timber bin shelter before you reach the pin. Press **F** and walk through the gate and back. When the road is clear, cross to the bank and climb the stone steps by the letterbox. Turn left at the top and walk about 24 metres past the washing line to the white fence. Take the steps through the arch to the red door and look back downhill. [Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). The doors stay closed. The garden layouts and door positions are artistic estimates.
 
-[Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). Look left as you drive across Ostrovského. The blue panels mark the long west wing. To see the stone entrance, park on Ostrovského and follow the central path across the north court.
+[Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). From start **2**, head south on Radlická. The long west wing with the blue panels is on the left beyond Ostrovského. To reach the [stone entrance](../docs/unity/Domovy-doorway.jpg), turn left onto Ostrovského. Park clear of the path on the right. Follow it about 30 metres south across the court. To try the [parking manoeuvres](../docs/unity/Domovy-parking.md), pin **Ženské domovy parking** at the south gate.
 
 ## Controls
 
@@ -61,7 +61,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 This layout preview uses the C# panel's drawing commands, the game's route calculation and an external render of Anděl. Chromium draws the interface here. The first native Unity capture is pending.
 
 1. Press **M**, then **Tab** or click the overview map. Your car and the city stay where they are.
-2. Click the search box or press **/**. Try `divci hrady` or `na konvarce`. Accents are optional. Use the arrows and **Enter** to place a pin, then **Enter** again to drive. Use the wheel over the results to change pages. The directory includes 47 street names and 16 starting suggestions. The stop names come from a historical timetable.
+2. Click a row to place your pin, then press **Enter** to resume driving or walking. With the keyboard, use the arrows and press **Enter** twice. From the top of the list, press **↓** twice for **Ženské domovy**, three times for **Na Konvářce south**, four for **Na Knížecí** or five for **Ženské domovy parking**. To search, press **/** and type a name. Accents are optional. Scroll over the results to change pages. The directory includes 47 street names and 16 starting suggestions. The stop names come from a historical timetable.
 3. Drag the map and turn the wheel to zoom. Click the map to snap to a supported road within 15 m. **Shift + click** keeps the exact position. **Locate me** and **Show pin** move only the map. Right-click the map to clear your pin.
 
 In the GT, searching for **Plzeňská**, **Radlická** or **Stroupežnického** places the street pin on the supported part of that road. Searching on foot uses the midpoint of the street’s longest mapped stretch. Getting in or out keeps your pin where you placed it.
@@ -77,7 +77,7 @@ Try these routes in the GT. **Road arrival** marks a point on the road. Find a c
 - Search for `na knizeci`. **Na Knížecí** takes you around the terminal via Ostrovského and Nádražní. Walk past the Anděl metro stairhead toward the buses. Follow the same streets back. **Za Ženskými domovy** has its own street pin.
 - Search for `na konvarce south` or `na konvarce jih`. **Na Konvářce south** takes you to the bend about 128 m beyond the Pod Děvínem junction. Coming uphill, stay on Na Konvářce where the gold line turns right. Turn around before the edge of the district.
 
-For a short detour at the top, open the map with **M**, press **Tab** and search for `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.
+For a short detour at the top, press **M**, **Tab**, then **/** and type `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.
 
 With turn hints on (**J**), a gold **TIGHT LEFT** or **TIGHT RIGHT** warns of a sharp bend on your route. Coming down Pod Děvínem into Kroupova, slow to walking pace before turning. Watch for the van and the parked cars. You can stop and reverse if you need more room.
 
@@ -152,7 +152,7 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 
 The clips use the game's C# synthesizer with scripted listeners. They have short fades and extra gain for listening away from the game. Use **F2** to adjust the surroundings volume in the game. Run `dotnet run -c Release --project unity/Checks/Sound -- --bus-wav bus.wav` or replace the last two arguments with `--garden-bird-wav garden.wav` for the unadjusted stereo mixes.
 
-Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for quieter heel and toe sounds on stone, then step onto the grass. Press **Y** to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
+Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for quieter heel and toe sounds on stone, then step onto the grass. From late afternoon, press **Y** twice to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
 
 Stop near [the benches on Radlická, at Anděl and at Na Knížecí](../docs/unity/Smichov-benches.jpg). On the north bus island one seated passenger checks the time. Walk past the shelter and listen for [quiet conversations](Tools/Crowd/README.md#conversations). Turn toward the people or back away to hear the sound move and fade. Press **F2** and adjust **Street** to change the volume of street sounds.
 

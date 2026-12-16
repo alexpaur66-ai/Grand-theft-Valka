@@ -15,17 +15,19 @@ Start at **Anděl** and drive the 1974 Vltava GT up to **Pod Děvínem**. The 3.
 ### Your first drive
 
 - Press **Enter** and hold **W**. Use **A** and **D** to steer and **S** to brake. Hold **Shift** for low-speed manoeuvres.
-- Press **M**, then **Tab**. Search for `divci hrady`, choose the top of the hill and [follow the mint line](unity/README.md#pick-a-destination). The gold line marks the main climb.
+- Press **M**, then **Tab**. Click **Dívčí hrady** and press **Enter** to [follow the mint line](unity/README.md#pick-a-destination). The gold line marks the main climb.
 - Cycle through the cameras with **C**. In the driver’s seat, press **O** for gloves and **F3** for rain. Turn on the radio with **T** or open the sound mixer with **F2**.
 - Stop and press **F** to get out. Walk to a door and press **F** to get back in.
 
 ### Three places to revisit
 
+Choose a numbered start with the top row of the keyboard. For a side trip, press **M**, then **Tab**. Click a place on the first page and press **Enter** to resume. To search instead, press **/**, type a name and hit **Enter** twice.
+
 | Stop | Where to go | Compare the game art |
 | --- | --- | --- |
-| Anděl | At the first crossing look north across the tram tracks, then walk past the bakery on the opposite corner. | [Plzeňská by day](docs/unity/Plzenska-shops.jpg) · [Blue hour](docs/unity/Plzenska-blue-hour.jpg) · [Zlatý Anděl](docs/unity/Smichov-frontages.jpg) |
-| Ženské domovy | Use **M**, **Tab** and search for `zenske domy`. Park on Ostrovského and head through the court. | [Courtyard and metro approaches](docs/unity/Smichov-gardens.jpg) · [Na Knížecí bus terminal](docs/unity/Smichov-extensions.jpg) |
-| Na Konvářce | Choose start **4**. Drive uphill past the gardens and stay on Na Konvářce at the turn for Pod Děvínem. | [Hillside gardens](docs/unity/Smichov-gardens.jpg) · [South bend](docs/unity/Na-Konvarce-south.jpg) |
+| Anděl | From **1**, cross the tram tracks on foot when clear. Follow the tables in the windows around the corner of Plzeňská and Štefánikova. | [The corner](docs/unity/Andel-roofline.jpg) · [Dining rooms at dusk](docs/unity/Andel-dining.jpg) · [Zlatý Anděl](docs/unity/Smichov-frontages.jpg) |
+| Ženské domovy | From **2**, pin **Ženské domovy**. Turn left off Radlická onto Ostrovského. Park on the right and follow the path to the stone entrance. | [The blue panels](docs/unity/Zenske-domovy.jpg) · [Entrance at dusk](docs/unity/Domovy-doorway.jpg) · [South parking court](docs/unity/Domovy-parking.md) |
+| Na Konvářce | From **4**, pin **Na Konvářce south**. Stay on Na Konvářce where the gold route turns right. Stop about 50 m before the pin to explore the gardens. | [Iron gate](docs/unity/Na-Konvarce-gates.jpg) · [Two hillside entrances](docs/unity/Na-Konvarce-doors.jpg) · [South bend](docs/unity/Na-Konvarce-south.jpg) |
 
 These are matched offline renders. The street layout and slopes use [map and elevation data](unity/README.md#what-is-mapped). Shop interiors, garden boundaries, traffic and curb heights include estimates. Compare the [houses](docs/unity/Hillside-windows.jpg), [garage doors](docs/unity/Pod-Devinem-doors.jpg) and [wet-road lighting](docs/unity/Smichov-lamps.png). Listen to the [GT engine](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3) and [indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3).
 

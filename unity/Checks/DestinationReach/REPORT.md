@@ -39,6 +39,10 @@ Coordinates use game metres, with east along positive X and north along positive
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Anděl | Stop | -74.0, -5.9 | 2.9 | Cobble | direct; snap routes | 0/6 | – | – | 2.9 m | 6/6 | – | – | – |
 | Dívčí hrady | Hill start | -106.1, -1950.6 | 0.0 | Asphalt | routed | 5/6 + 1 at start | 358–2465 | 0.00 | 0.0 m | 5/6 | 100.0 % | 0 | 0.00 |
+| Ženské domovy | Road arrival | -83.0, -342.9 | 72.6 | Asphalt | routed | 6/6 | 279–2689 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Na Konvářce south | Road arrival | 26.3, -2080.1 | 127.6 | Asphalt | routed | 6/6 | 207–2515 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Na Knížecí | Road arrival | 23.0, -413.7 | 150.9 | Asphalt | routed | 6/6 | 752–3162 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
+| Ženské domovy parking | Road arrival | -59.3, -418.8 | 71.1 | Asphalt | routed | 6/6 | 846–3257 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Křížová | Stop | 135.0, -1039.2 | 12.4 | Grass | direct; snap routes | 0/6 | – | – | 12.4 m | 6/6 | – | – | – |
 | Správa sociálního zabezpečení | Stop | 144.1, -1367.7 | 0.5 | Asphalt | routed | 6/6 | 203–1597 | 0.47 | 0.5 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pod Konvářkou | Stop | 80.6, -1832.2 | 0.7 | Asphalt | routed | 6/6 | 29–2079 | 0.68 | 0.7 m | 6/6 | 100.0 % | 0 | 0.00 |
@@ -49,10 +53,6 @@ Coordinates use game metres, with east along positive X and north along positive
 | Křížová / Na Konvářce | Junction | 107.5, -1789.7 | 0.0 | Asphalt | routed | 6/6 | 80–2028 | 0.19 | 0.2 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Na Konvářce / Pod Děvínem | Junction | -28.6, -1964.9 | 0.0 | Asphalt | routed | 6/6 | 79–2387 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Pod Děvínem / K Závěrce | Route end | -163.8, -1567.5 | 0.0 | Asphalt | routed | 6/6 | 17–3158 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Na Knížecí | Road arrival | 23.0, -413.7 | 150.9 | Asphalt | routed | 6/6 | 752–3162 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Ženské domovy | Road arrival | -83.0, -342.9 | 72.6 | Asphalt | routed | 6/6 | 279–2689 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Na Konvářce south | Road arrival | 26.3, -2080.1 | 127.6 | Asphalt | routed | 6/6 | 207–2515 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
-| Ženské domovy parking | Road arrival | -59.3, -418.8 | 71.1 | Asphalt | routed | 6/6 | 846–3257 | 0.00 | 0.0 m | 6/6 | 100.0 % | 0 | 0.00 |
 | Bieblova | Street | -127.8, -669.1 | 71.7 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |
 | Bozděchova | Street | -41.2, -201.2 | 139.1 | Asphalt | direct; snap routes | 0/6 | – | – | 10.9 m | 6/6 | – | – | – |
 | Dobříšská | Street | 191.8, -1392.4 | 44.9 | Asphalt | direct only | 0/6 | – | – | none | 0/6 | – | – | – |

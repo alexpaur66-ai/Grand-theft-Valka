@@ -22,6 +22,7 @@ namespace PragueDrive
         readonly StreetSearch streets;
         readonly StreetSearch.Result[] matches = new StreetSearch.Result[StreetSearch.MaxLimit];
         readonly List<(Spot spot, string key, string alias)> points = new();
+        readonly List<Spot> suggestions = new();
         readonly List<Spot> results = new();
         internal IReadOnlyList<Spot> Results { get; }
         internal int StreetCount => streets.Count;
@@ -45,22 +46,33 @@ namespace PragueDrive
                     !(FreeDriveMap.EdgeDistance(x, z) >= 0) ||
                     !(f[0] == "Stop" || f[0] == "Junction" || f[0] == "Route end"))
                     throw new InvalidDataException("Invalid public stop or junction in district directory.");
-                points.Add(Point(f[1], f[0], x, z));
+                var point = Point(f[1], f[0], x, z);
+                points.Add(point);
+                suggestions.Add(point.spot);
             }
             if (points.Count == 0) throw new InvalidDataException("Empty map directory.");
             // This is the existing fifth drive start, not a specific building.
             var hill = map.Starts[4];
-            points.Insert(1, Point("Dívčí hrady", "Hill start", hill.X, hill.Z));
+            var hillStart = Point("Dívčí hrady", "Hill start", hill.X, hill.Z);
 
             // Road arrivals from mapped entrances and streets (OpenStreetMap contributors, ODbL 1.0).
             // Na Knížecí: terminal.json metro entrance 17592571411495, onto Za Ženskými domovy.
-            points.Add(Point("Na Knížecí", "Road arrival", 22.984543f, -413.69806f));
+            var terminal = Point("Na Knížecí", "Road arrival", 22.984543f, -413.69806f);
             // Ženské domovy: main entrance node 3808331000, onto Ostrovského by path 377460101.
-            points.Add(Point("Ženské domovy", "Road arrival", -82.955695f, -342.868696f, "Ženské domy"));
+            var domovy = Point("Ženské domovy", "Road arrival", -82.955695f, -342.868696f, "Ženské domy");
             // Na Konvářce beyond Pod Děvínem, roads.json way 35184408235286.
-            points.Add(Point("Na Konvářce south", "Road arrival", 26.29f, -2080.08f, "Na Konvářce jih"));
+            var south = Point("Na Konvářce south", "Road arrival", 26.29f, -2080.08f, "Na Konvářce jih");
             // South drive, raised gate node 338726882 (DomovyEdge/sources.json).
-            points.Add(Point("Ženské domovy parking", "Road arrival", -59.35f, -418.78f, "Parkoviště"));
+            var parking = Point("Ženské domovy parking", "Road arrival", -59.35f, -418.78f, "Parkoviště");
+
+            // Keep the search tie-break order. Only blank browsing promotes
+            // the four road arrivals to the first page after Anděl and the hill.
+            int afterAndel = suggestions.FindIndex(p => p.Kind == "Stop" && p.Name == "Anděl") + 1;
+            points.Insert(afterAndel, hillStart);
+            points.AddRange(new[] { terminal, domovy, south, parking });
+            suggestions.InsertRange(afterAndel, new[] {
+                hillStart.spot, domovy.spot, south.spot, terminal.spot, parking.spot
+            });
             Find("");
         }
 
@@ -93,7 +105,7 @@ namespace PragueDrive
             string key = StreetSearch.Fold(text);
             if (key.Length == 0)
             {
-                foreach (var p in points) results.Add(p.spot);
+                results.AddRange(suggestions);
                 return;
             }
             int count = streets.Search(text, matches);

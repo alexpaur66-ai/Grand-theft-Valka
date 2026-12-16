@@ -15,7 +15,20 @@ static class Program
         var map = new FreeDriveMap(Data("Route.csv"));
         var directory = new DistrictDirectory(map, Data("Streets.txt"), Data("Places.txt"));
         Check(directory.StreetCount == 47 && directory.Results.Count == 16, "District coverage");
-        Check(directory.Results.Any(p => p.Name == "Anděl" && p.Kind == "Stop"), "First stop");
+        var opening = directory.Results.ToArray();
+        Check(opening[0].Kind == "Stop" && opening[1].Kind == "Hill start", "First stop and hill");
+        Check(opening[1].X == map.Starts[4].X && opening[1].Z == map.Starts[4].Z, "Hill start pin");
+        // DrivePanel.Explore draws six rows per page. Down once selects the
+        // hill in the Windows smoke run, twice the courtyard, three times the bend.
+        var pages = opening.Chunk(6).Select(page => page.Select(p => p.Name)).ToArray();
+        Check(pages.Length == 3 && pages[0].SequenceEqual(new[] {
+            "Anděl", "Dívčí hrady", "Ženské domovy", "Na Konvářce south", "Na Knížecí", "Ženské domovy parking"
+        }), "First page of destinations");
+        Check(pages[1].SequenceEqual(new[] {
+            "Křížová", "Správa sociálního zabezpečení", "Pod Konvářkou", "Konvářka", "Kesnerka", "Plzeňská / Radlická"
+        }) && pages[2].SequenceEqual(new[] {
+            "Radlická / Křížová", "Křížová / Na Konvářce", "Na Konvářce / Pod Děvínem", "Pod Děvínem / K Závěrce"
+        }), "Remaining stops, junctions and route end");
         Check(directory.Results.Count(p => p.Kind == "Junction") == 4, "Four mapped junctions");
         foreach (var p in directory.Results)
             Check(FreeDriveMap.EdgeDistance(p.X, p.Z) >= 0, p.Name);
@@ -33,7 +46,9 @@ static class Program
         directory.Find("not a real street");
         Check(directory.Results.Count == 0, "No stale results");
         directory.Find("");
-        Check(directory.Results.Count == 16, "Restore the district list");
+        Check(directory.Results.SequenceEqual(opening), "Restore the district list");
+        directory.Find("   ", onFoot: true);
+        Check(directory.Results.SequenceEqual(opening), "Same blank pages on foot");
         Landmarks(directory);
         foreach (string bad in new[] { "", "places,2", "places,1\nOpenStreetMap\nStop\tout\t1\t10000",
                   "places,1\nOpenStreetMap\nStop\tfake\tNaN\t-210", "places,1\nOpenStreetMap" })
@@ -52,9 +67,9 @@ static class Program
     {
         var arrivals = directory.Results.Where(p => p.Kind == "Road arrival").ToArray();
         Check(arrivals.Select(p => p.Name).SequenceEqual(new[] {
-            "Na Knížecí", "Ženské domovy", "Na Konvářce south", "Ženské domovy parking" }),
+            "Ženské domovy", "Na Konvářce south", "Na Knížecí", "Ženské domovy parking" }),
             "Expected four road arrivals in the starting suggestions");
-        var (terminal, domovy, south, gate) = (arrivals[0], arrivals[1], arrivals[2], arrivals[3]);
+        var (domovy, south, terminal, gate) = (arrivals[0], arrivals[1], arrivals[2], arrivals[3]);
         Check(terminal.X == 22.984543f && terminal.Z == -413.69806f, "Na Knížecí road point");
         Check(domovy.X == -82.955695f && domovy.Z == -342.868696f, "Ženské domovy road point");
         Check(south.X == 26.29f && south.Z == -2080.08f, "Na Konvářce south road point");
@@ -81,6 +96,10 @@ static class Program
                 Check(directory.Results.SequenceEqual(new[] { domovy, gate }),
                     "Keep the north entrance first and the parking gate second");
             }
+            directory.Find("na k", onFoot);
+            Check(directory.Results.Select(p => p.Name).SequenceEqual(new[] {
+                "Na Konvářce", "Na Konvářce / Pod Děvínem", terminal.Name, south.Name, "Křížová / Na Konvářce" }),
+                "First-page order must not affect tied search results");
             directory.Find("na konvarce", onFoot);
             Check(directory.Results.Select(p => p.Name).SequenceEqual(new[] {
                 "Na Konvářce", "Na Konvářce / Pod Děvínem", south.Name, "Křížová / Na Konvářce" }),
