@@ -1,5 +1,7 @@
 # Ženské domovy layer
 
+The [Radlická reference study](../DomovyStudy/README.md) compares the shell with street-level views and checks how the mapped lawn meets the pavement. Review its limitations before changing an entrance, window or balcony.
+
 This static layer, `Smichov/Domovy`, covers the block bounded by Radlická, Ostrovského, Stroupežnického and Za Ženskými domovy. It is render-only and adds no collision. It does not move doors, outlines, heights or paths. The transport terminal east of Stroupežnického and the shared pedestrian and ground data are out of scope.
 
 ```sh
