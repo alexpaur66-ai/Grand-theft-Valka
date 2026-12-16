@@ -531,16 +531,30 @@ def terrain_points(points):
     return [p for p in points if p[3] not in SURFACE_CLASSES]
 
 
+def source_terrain_points(sources):
+    """Pool terrain candidates from loaded sources, honouring each source's verdict.
+
+    A source identified as surface data (above-ground classes, or a DSM/DMP name for
+    unclassified points) never contributes, so it cannot yield a terrain profile.
+    """
+    pooled = []
+    for item, ps in sources:
+        if not ps or item.get('kind', {}).get('verdict') == 'surface':
+            continue
+        pooled.extend(ps)
+    return terrain_points(pooled)
+
+
 def coverage(samples, sources, radius):
-    """Per sample: covered by a source box, and by a point within `radius` when points exist."""
-    boxes = [it['bbox_5514'] for it, _ in sources if 'bbox_5514' in it]
+    """Per sample: inside a header-only source's box, or near a point of a readable source."""
+    boxes = [it['bbox_5514'] for it, ps in sources if ps is None and 'bbox_5514' in it]
     pts = [p for _, ps in sources if ps for p in ps]
     grid = Grid(pts, max(radius, 1.0)) if pts else None
     flags = []
     for s in samples:
         inside = any(b[0] <= s['east'] <= b[2] and b[1] <= s['north'] <= b[3] for b in boxes)
-        if grid is not None:
-            inside = inside and bool(grid.near(s['east'], s['north'], radius))
+        if not inside and grid is not None:
+            inside = bool(grid.near(s['east'], s['north'], radius))
         flags.append(inside)
     gaps, start = [], None
     for s, ok in zip(samples, flags):
@@ -553,7 +567,9 @@ def coverage(samples, sources, radius):
         gaps.append([round(start, 1), round(samples[-1]['s'], 1)])
     return {'samples': len(samples), 'covered': sum(flags),
             'fraction': round(sum(flags) / len(samples), 4), 'gaps_s_m': gaps,
-            'test': 'point within radius' if grid else 'inside header bounding box only',
+            'test': ('point within radius, or header bounding box for header-only files'
+                     if grid and boxes else 'point within radius' if grid
+                     else 'inside header bounding box only'),
             'radius_m': radius if grid else None}
 
 
@@ -654,9 +670,10 @@ def main(argv=None):
                       'sources': [it for it, _ in found], 'coverage': cov}
             print(json.dumps(report, ensure_ascii=False, indent=1))
             return 1 if args.require_full and cov['covered'] < cov['samples'] else 0
-        pts = terrain_points([q for _, ps in found if ps for q in ps])
+        pts = source_terrain_points(found)
         if not pts:
-            raise ValueError('no readable points (LAZ needs decompressing; see README)')
+            raise ValueError('no readable terrain points (LAZ needs decompressing, and surface-only '
+                             'sources such as DSM are excluded; see README)')
         rows = profile(samples, pts, args.radius)
         if args.summary:
             print(json.dumps(profile_summary(rows), indent=1))

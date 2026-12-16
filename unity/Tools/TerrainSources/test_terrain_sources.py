@@ -292,6 +292,22 @@ class DatumAndUnits(Fixture):
         v = ts.vertical_datum({'WKT': 'VERT_CS["Baltic 1957 height"]'}, [200.0, 250.0], 'LAS')
         self.assertEqual(v['source'], 'embedded WKT')
 
+    def test_identified_surface_source_gives_no_terrain_profile(self):
+        txt = '\n'.join(f'{e:.2f} {n:.2f} {z + 15:.2f}' for e, n, z, _ in grid_points(self.box, 4.0, self.height))
+        found = ts.load_source(self.put('DSM_tile.xyz', txt.encode()))
+        self.assertEqual(found[0][0]['kind']['verdict'], 'surface')
+        self.assertEqual(ts.source_terrain_points(found), [])
+        code, _, err = self.run_cli('profile', self.put('DSM_tile.xyz', txt.encode()), '--route', self.route, '--summary')
+        self.assertEqual(code, 2)
+        self.assertIn('no readable terrain points', err)
+        # An unclassified LAS with a surface name is excluded the same way.
+        las = las_bytes([(e, n, z + 15, 0) for e, n, z, _ in grid_points(self.box, 4.0, self.height)])
+        self.assertEqual(self.run_cli('profile', self.put('DMP_tile.las', las), '--route', self.route)[0], 2)
+        # Unclassified data with an unknown name is still used, and a terrain source wins pooling.
+        self.assertEqual(self.run_cli('profile', self.put('tile.xyz', txt.encode()), '--route', self.route)[0], 0)
+        ground = ts.load_source(self.put('DMR_ok.xyz', txt.encode()))
+        self.assertEqual(len(ts.source_terrain_points(ground + found)), len(ground[0][1]))
+
 
 class Coverage(Fixture):
     def test_full_and_gap(self):
@@ -316,6 +332,18 @@ class Coverage(Fixture):
         self.assertEqual(cov['test'], 'inside header bounding box only')
         self.assertTrue(0 < cov['fraction'] < 1)
         self.assertEqual(cov['gaps_s_m'][-1][1], round(self.samples[-1]['s'], 1))
+
+    def test_laz_box_not_cancelled_by_small_readable_las(self):
+        laz = las_bytes(grid_points(self.box, 20.0, self.height), version=(1, 4), fmt=6, compressed=True)
+        small_box = [self.box[0], self.box[1], self.box[0] + 40, self.box[1] + 40]
+        small = las_bytes(grid_points(small_box, 4.0, self.height))
+        laz_path, las_path = self.put('full.laz', laz), self.put('small.las', small)
+        alone = ts.coverage(self.samples, ts.load_source(laz_path), 5.0)
+        self.assertEqual(alone['fraction'], 1.0)
+        both = ts.coverage(self.samples, ts.load_source(laz_path) + ts.load_source(las_path), 5.0)
+        self.assertEqual(both['fraction'], 1.0)
+        code = self.run_cli('inspect', laz_path, las_path, '--route', self.route, '--require-full')[0]
+        self.assertEqual(code, 0)
 
     def test_zip_and_swapped_axes(self):
         pts = grid_points(self.box, 5.0, self.height)
