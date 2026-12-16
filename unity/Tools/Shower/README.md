@@ -8,6 +8,16 @@ The game clock advances 11,264 seeds in two overlapping volumes. Streaks fade ou
 
 The one-second fade controls the [synthesizer](../../Assets/PragueDrive/Sound/RainSound.cs) and the GT’s [tyre grip](../../Assets/PragueDrive/Simulation/DriveModel.cs). The engine, road and radio controls remain independent. On the simulated Radlická approach the GT stopped from 50 km/h in about 9.2 m dry and 10.2 m in full rain. These distances describe the model.
 
+## Preview
+
+The [street shower](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4) opens at Anděl. At 1.5 seconds the view switches to the GT at 48 km/h, then at 3.2 seconds to the [driver’s seat](../Cabin/README.md). The rain streaks move in the street, and a separate set of beads on the curved glass responds to each blade.
+
+The 174 frames use a fixed clock and offscreen Vulkan at 30 frames per second. The exterior is 1280 × 720. The cabin shot is scaled up from 1024 × 576. The [full-size still](../../../docs/unity/GT-windscreen.jpg) shows a separate 1080p render. The preview omits the HUD, live mirror and Unity post-processing. It cannot establish player frame times.
+
+The simulation supplied position, RPM, speed and tram distance at 120 Hz. The C# synth used 48 kHz stereo, surroundings at 100%, road at 85% and engine at 45%, 40% and 45% for the three shots. The edit includes 80 ms audio crossfades and gain adjustments. There is no added music or wiper sound.
+
+Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Adapted terrain](../Smichov/data/ELEVATION.md) © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Checks
 
 From the repository root, run `dotnet run -c Release --project unity/Checks/Shower`. The check covers six frame rates and six starts, street heights, clock wrap, camera motion, cold and warm cell crossings, repeated travel and managed allocations in the field.

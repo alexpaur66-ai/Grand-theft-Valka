@@ -152,6 +152,12 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 5. Check for passing cars on Radlická and Kroupova. Watch a car approach a blocked road, stop and pull away. Test the camera and X recovery near another vehicle.
 6. Compare the opening and driving views to the art references. Press M after driving for a few seconds. The pause screen shows recent fps and the last 600 driving frames at most. P95 means 95% of these frames were that fast or faster. The window resets on travel and recovery. It stays in memory. Keep personal logs and machine identifiers out of GitHub.
 
+## Drive in the rain
+
+[![Wipers clearing rain from the driver’s side on Radlická](../docs/unity/GT-windscreen.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)
+
+**[Watch the 5.8-second drive in the rain](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)** · 720p, stereo. Listen for the quieter sound of rain as the camera moves inside. The preview uses the district meshes, game shaders and simulated driving in an offscreen Vulkan renderer. The audio follows the same car and tram positions in the C# synthesizer. The [capture notes](Tools/Shower/README.md#preview) explain the mix and what remains to check in Unity.
+
 ## Compare the light
 
 Press Y or click the weather label on the title screen. You can also press Y mid-drive. At blue hour try L to see the headlamps follow the paving. The three **Y** presets change the light, wet paving and sky. Selecting After rain alone keeps normal grip.
