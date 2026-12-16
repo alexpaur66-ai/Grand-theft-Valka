@@ -1,0 +1,221 @@
+{
+ "about": "Tasks 68-70, issue #7 comment 7776713890. Open street-level references for the Radlická (west) elevation of Ženské domovy and the observations taken from them. Links only: no image is stored in the repository. Observations describe the building only. Camera positions and headings are as recorded on each file page; they are not survey values.",
+ "retrieved": "2026-12-16",
+ "references": [
+  {
+   "id": "R1",
+   "kind": "photo",
+   "title": "Smíchov, Radlická 5, Ženské domovy.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sm%C3%ADchov,_Radlick%C3%A1_5,_%C5%BDensk%C3%A9_domovy.jpg",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Sm%C3%ADchov%2C_Radlick%C3%A1_5%2C_%C5%BDensk%C3%A9_domovy.jpg",
+   "author": "ŠJů (Wikimedia Commons)",
+   "licence": "CC BY-SA 4.0",
+   "date": "2014-03-31",
+   "lat": 50.068889,
+   "lon": 14.401556,
+   "heading": 115,
+   "shows": "North end and the whole Radlická face of the west wing, from across the Radlická and Ostrovského junction. Middle of the face partly hidden by a tree; north end of the ground floor partly hidden by signposts."
+  },
+  {
+   "id": "R2",
+   "kind": "photo",
+   "title": "Smíchov, Radlická, od Ostrovského k Radlicím.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sm%C3%ADchov,_Radlick%C3%A1,_od_Ostrovsk%C3%A9ho_k_Radlic%C3%ADm.jpg",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Sm%C3%ADchov%2C_Radlick%C3%A1%2C_od_Ostrovsk%C3%A9ho_k_Radlic%C3%ADm.jpg",
+   "author": "ŠJů (Wikimedia Commons)",
+   "licence": "CC BY-SA 4.0",
+   "date": "2014-03-31",
+   "lat": 50.068944,
+   "lon": 14.401833,
+   "heading": 175,
+   "shows": "Looking south along Radlická. The west wing is at the left edge at a grazing angle, with the lawn strip and the pavement edge in front of it."
+  },
+  {
+   "id": "R3",
+   "kind": "photo",
+   "title": "Smíchov, Ostrovského 3, Ženské domovy (01).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sm%C3%ADchov,_Ostrovsk%C3%A9ho_3,_%C5%BDensk%C3%A9_domovy_(01).jpg",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Sm%C3%ADchov%2C_Ostrovsk%C3%A9ho_3%2C_%C5%BDensk%C3%A9_domovy_%2801%29.jpg",
+   "author": "ŠJů (Wikimedia Commons)",
+   "licence": "CC BY-SA 4.0",
+   "date": "2014-03-31",
+   "lat": 50.069139,
+   "lon": 14.403028,
+   "heading": 225,
+   "shows": "From Ostrovského into the north court: the central bar with the mapped main entrance on the left, the court side and north end of the west wing on the right."
+  },
+  {
+   "id": "R4",
+   "kind": "photo",
+   "title": "Smíchov, Ostrovského 3, Ženské domovy.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sm%C3%ADchov,_Ostrovsk%C3%A9ho_3,_%C5%BDensk%C3%A9_domovy.jpg",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Sm%C3%ADchov%2C_Ostrovsk%C3%A9ho_3%2C_%C5%BDensk%C3%A9_domovy.jpg",
+   "author": "ŠJů (Wikimedia Commons)",
+   "licence": "CC BY-SA 4.0",
+   "date": "2014-03-31",
+   "lat": 50.069056,
+   "lon": 14.40225,
+   "heading": 110,
+   "shows": "From the Ostrovského pavement by the west wing: the east wing on the left, the central bar with the mapped main entrance in the middle and the north-east corner of the west wing at the right edge."
+  },
+  {
+   "id": "P1",
+   "kind": "photo",
+   "title": "Panoramax picture 9dd06b99-71b0-4f37-83d9-bb8272609d3c",
+   "page": "https://api.panoramax.xyz/#focus=pic&pic=9dd06b99-71b0-4f37-83d9-bb8272609d3c",
+   "file": "https://api.panoramax.xyz/api/collections/0066fe0a-c045-4468-93c6-f167fec8df25/items/9dd06b99-71b0-4f37-83d9-bb8272609d3c",
+   "author": "Ondřej Lopatka (Panoramax)",
+   "licence": "CC BY-SA 4.0",
+   "date": "2026-07-16",
+   "lat": 50.068786111,
+   "lon": 14.402694444,
+   "heading": 250,
+   "shows": "Inside the north court, the court side of the west wing. Not the Radlická face; used only for current materials. The foreground object on the lawn is not described here."
+  },
+  {
+   "id": "O1",
+   "kind": "map",
+   "title": "OpenStreetMap way 318903077 (landuse=grass), version 4, 2026-07-22",
+   "page": "https://www.openstreetmap.org/way/318903077",
+   "file": "https://api.openstreetmap.org/api/0.6/way/318903077",
+   "author": "OpenStreetMap contributors",
+   "licence": "ODbL 1.0",
+   "date": "2026-07-22",
+   "outline": [[-118.8, -362.12], [-108.82, -422.43], [-113.79, -423.16], [-130.01, -375.15], [-128.86, -374.78], [-130.96, -368.66], [-126.41, -363.79]],
+   "shows": "Lawn between the Radlická face and the pavement, in [east, north] metres from data/projection.py. No barrier, hedge or fence is mapped on its edge."
+  },
+  {
+   "id": "M1",
+   "kind": "measurement",
+   "title": "IPR Praha Budovy 3D, matched to outline 35184402714333",
+   "page": "https://www.geoportalpraha.cz/",
+   "file": "",
+   "author": "data base © IPR Praha; ground from ČÚZK DMR 5G",
+   "licence": "CC BY (version not stated in the IPR feed)",
+   "date": "2009-08",
+   "shows": "Highest roof point 23.49 m above the median lidar ground on the outline, flat roof share 1.0, model cover 0.97. Taken from the project's open-data analysis of 2026-12-16 (building-heights-measured.csv), which is not in the repository."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "aspect": "Overall height",
+   "wall": null,
+   "ours": "complex {complex_height} m, set-back part {upper_height} m (buildings.json, parts.json)",
+   "observed": "Highest roof point 23.49 m (M1). Agrees with the set-back part within 0.5 m. No change suggested.",
+   "status": "measured",
+   "refs": ["M1"],
+   "visible_from_route": false
+  },
+  {
+   "id": "F2",
+   "aspect": "Storeys on the Radlická face",
+   "wall": 17,
+   "ours": "{radlicka_rows} full window rows at a {radlicka_pitch} m storey pitch, wall about {radlicka_wall} m above the pavement, then the set-back attic",
+   "observed": "A row of low semi-basement windows just above the lawn, five full window rows, then the set-back attic. Counted at the north balcony section and in the middle section of R1. Six levels with the semi-basement would fit OSM building:levels=6 (seven on the set-back part), but OSM does not say how levels were counted.",
+   "status": "approximate",
+   "refs": ["R1"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F3",
+   "aspect": "Window rhythm, Radlická face",
+   "wall": 17,
+   "ours": "{radlicka_bays} bays of {radlicka_bay} m per row, two {window_width} m sash windows in each, evenly spaced along {radlicka_length} m",
+   "observed": "Middle section: on the upper rows each multi-pane window is followed by a dark blue panel of about the same width. Ground-floor windows have no panels. The panel count per row was not established because a tree hides the centre.",
+   "status": "approximate",
+   "refs": ["R1"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F4",
+   "aspect": "Balconies, Radlická face",
+   "wall": 17,
+   "ours": "none (Domovy keeps every element below 2.5 m within {hug} m of the wall and adds no balcony above)",
+   "observed": "A cantilevered balcony stack about four window bays wide near the north end, on the upper rows, with glazed or sheet railings. A second, narrower stack near the south end. A continuous rail runs along the top full row. Widths are by eye; projection depth is unknown.",
+   "status": "approximate",
+   "refs": ["R1"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F5",
+   "aspect": "Attic storey",
+   "wall": 17,
+   "ours": "{attic_west} punched windows at {upper_pitch} m pitch on the west wall of the set-back part",
+   "observed": "Set-back top storey with near-continuous ribbon glazing behind a railing, under a thin flat roof slab that projects at the ends.",
+   "status": "approximate",
+   "refs": ["R1", "R3"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F6",
+   "aspect": "Cornice and roofline",
+   "wall": 17,
+   "ours": "plaster ends {crown_gap} m below the shell crown; no cornice",
+   "observed": "No classical cornice. A plain parapet edge at the top full row and the thin roof slab edge over the attic. Agrees in kind; the slab overhang and rail are missing.",
+   "status": "approximate",
+   "refs": ["R1", "R3"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F7",
+   "aspect": "Colour and materials",
+   "wall": 17,
+   "ours": "warm off-white plaster #{plaster}, cast-stone sills #{sill}, darker stone surrounds #{surround}",
+   "observed": "Cool pale grey-white render with dark blue panels beside the windows. White sashes in dark outer frames. P1 (2026) shows the same scheme on the court side, with small blue tiles in the panels. Colour from photographs depends on camera white balance.",
+   "status": "approximate",
+   "refs": ["R1", "R3", "P1"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F8",
+   "aspect": "Window sills",
+   "wall": 17,
+   "ours": "projecting sills, 7 cm on upper floors and 3.5 cm on the ground floor",
+   "observed": "No projecting stone sill is visible; frames look nearly flush with the render. Not resolvable at the available image size.",
+   "status": "unverified",
+   "refs": ["R1"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F9",
+   "aspect": "North-west corner and north end",
+   "wall": 16,
+   "ours": "one {end_window} m window per bay, a sill course on every floor and plain corner strips",
+   "observed": "Windows grouped with dark blue panels on the upper rows, a plain rendered corner toward Radlická, a mostly plain ground floor and the projecting roof slab above the attic.",
+   "status": "approximate",
+   "refs": ["R1", "R3"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F10",
+   "aspect": "Door at the north end of the Radlická face",
+   "wall": 17,
+   "ours": "generator door {door_from} to {door_to} m from the north-west corner",
+   "observed": "No door identified in that stretch. Signposts hide part of the ground floor there, so its absence is not proven.",
+   "status": "unverified",
+   "refs": ["R1"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F11",
+   "aspect": "Front garden boundary on Radlická",
+   "wall": 17,
+   "ours": "{lawn_grass} of the mapped lawn is baked grass and {lawn_pavement} pavement in Ground.bytes",
+   "observed": "Mapped lawn of {lawn_area} m² between façade and pavement (O1). The lawn runs up to the façade with a plain kerb edge to the pavement and no fence or hedge (R1, R2). In 2014 a red and white tube barrier stood near the corner and a concrete planter at the north-west corner; neither is mapped and neither should be added.",
+   "status": "measured",
+   "refs": ["O1", "R1", "R2"],
+   "visible_from_route": true
+  },
+  {
+   "id": "F12",
+   "aspect": "North (main) entrance",
+   "wall": 10,
+   "ours": "closed double door with a {canopy_width} m dark-fascia canopy carrying the raised name",
+   "observed": "The name in dark raised capitals on a light stone-clad portal above the door, with no projecting canopy visible. Tall glazed stair bays in dark blue frames flank the portal.",
+   "status": "approximate",
+   "refs": ["R3", "R4"],
+   "visible_from_route": false
+  }
+ ]
+}
