@@ -39,15 +39,13 @@ def city_house(fit=True):
     city = B.City()
     for index, (record, shape) in enumerate(city.parcels):
         if record['id'] == palace.KEY:
-            house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch))
-            if fit:
-                house.palace = palace.fit(house, record['id'])
+            house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch), palace_front=fit)
             return city, house, shape
     raise SystemExit('Palác Anděl outline is missing from buildings.json')
 
 
 def baseline():
-    """What Houses.bytes holds today for this building: the generic bake."""
+    """The generic period façade rendered before the custom frontage."""
     city, house, _ = city_house(fit=False)
     house.bake()
     tris = sum(len(b.indices) for b in house.batches.values())

@@ -105,7 +105,7 @@ def houses():
             # Owned by Architecture/Andel; an occluder only.
             found.append((record, shape, None))
             continue
-        house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch))
+        house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch), palace_front=False)
         found.append((record, shape, house))
     return found
 

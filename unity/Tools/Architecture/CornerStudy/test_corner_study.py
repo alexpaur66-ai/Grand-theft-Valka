@@ -68,7 +68,7 @@ class Generator(unittest.TestCase):
         spec = self.new.palace
         owned = [f for f, *_ in B.Building.descriptors(self.new) if palace.owns(spec, f)]
         self.assertEqual(len(owned), 2)
-        self.assertEqual(len(self.new.descriptors()), len(B.Building.descriptors(self.new)) - 2)
+        self.assertEqual(len(list(self.new.regular_walls())), len(self.new.descriptors()) - 2)
 
     def test_whole_building_exports_like_the_bake(self):
         for material, batch in self.new.batches.items():

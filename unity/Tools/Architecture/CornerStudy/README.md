@@ -1,21 +1,17 @@
-# Anděl frontages that do not look like Anděl (tasks 131–133)
+# Palác Anděl on Plzeňská
 
-Drive west from the Anděl crossing along Plzeňská. On the left, after the
-synagogue, the game draws Palác Anděl as a cream 19th-century townhouse with
-balconies and arched shop bays. It opened in 2002, and the two dated
-photographs below show a glass curtain wall over a shop floor. This folder
-measures which frontages the driver actually sees, records the evidence for
-each, and supplies a drop-in glass front for Palác Anděl. Nothing is baked
-and no shared file is changed.
+[Compare the frontage from the road and pavement](../../../../docs/unity/Palac-Andel.jpg) · Offline Vulkan views of the actual packs and shaders
+
+Drive west from the Anděl crossing. Look left after the synagogue for Palác Anděl, a commercial building that opened in 2002. Its previous game façade had arched bays and period balconies. Two photographs of its east end support a glass curtain wall above the shops. The study ranks what the driver sees, documents which building was changed and records which measurements are still estimates.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | [visibility.py](visibility.py), [visibility.json](visibility.json) | Repeatable ranking of the generated houses by how much of them the GT driver sees between the crossing and the Radlická turn (task 131) |
-| [evidence.csv](evidence.csv) | Six frontages: OSM tags, IPR measurement, today's generator output, what the photographs show, and a change or hold decision |
-| [palace.py](palace.py) | The drop-in generator for the Palác Anděl street walls (task 132) |
-| [integration.py](integration.py) | The three-hook contract applied by subclassing, for checks only |
+| [evidence.csv](evidence.csv) | Six frontages: OSM tags, IPR measurement, the previous generator output, what the photographs show, and a change or hold decision |
+| [palace.py](palace.py) | The production generator for the Palác Anděl street walls (task 132) |
+| [integration.py](integration.py) | Bake generic and measured variants with the production generator |
 | [check_palace.py](check_palace.py), [palace-anchors.json](palace-anchors.json) | Builds the new walls against the real generator, checks them and lists anchors, bounds and clearances (task 133) |
 | [test_corner_study.py](test_corner_study.py) | Regression tests |
 
@@ -93,11 +89,9 @@ height, the ground pad and every collision row stay as they are.
 | Mullion module about 1.35 m, 0.07 m wide, 0.12 m proud | estimate | not counted from the photographs |
 | Seven round columns 0.56 m across, shop glazing 0.95 m behind them | estimate | |
 | East return | no view | same curtain wall, plain dark cladding at street level: **inferred** |
-| Colours | approximate, read by eye | glass `b9c3c6`, spandrels `59646a`, metal `a4aaac`, dark `2c3133` |
+| Colours | approximate, read by eye | glass in cool grey variations, spandrels `495660`, metal `a4aaac`, dark `2c3133` |
 
-No signs, lettering or brands. The glass uses the existing office glazing
-tiles in `FacadeBays` and the frames use `FacadeLime`, so no texture, atlas or
-material changes.
+The existing shop atlas supplies unbranded merchandise behind the dark columns. Window lighting, door pulls, mullion detail and the three illustrative shop entrances are game art. No tenant names, signs or brands are inferred. One lighting group spans two or three upper panes, with small differences in the blinds. The opaque strips across the slab edges use the cladding material to avoid stretching a single lit room across the wall.
 
 **Not changed, with reasons.** IPR measures the roof top at 29.99 m and the
 lowest roof edge at 21.39 m above the lidar ground, against the generator's
@@ -107,19 +101,14 @@ photograph shows the top, so the massing is held.
 
 ### Integration contract
 
-The same pattern as `Smichov/Plzenska/upper_shell.py`. No random draw:
-
-1. End of `Building.__init__`: `self.palace = palace.fit(self, record['id'])`
-2. In `Building.bake()`, skip each face where `self.palace and palace.owns(self.palace, face)`
-   before `exterior()` and `windows()`
-3. End of `Building.bake()`: `if self.palace: palace.build(self, sys.modules[__name__])`
+The shared [house generator](../../Smichov/buildings.py) calls `palace.fit` on construction. The layout queries keep the original descriptors. The standard cladding pass uses `regular_walls()` to skip the two measured faces, then calls `palace.build` once. The ranking and baseline comparison use `palace_front=False` to reproduce the original design.
 
 `fit()` sets `rise = 0` and clears `building.parts`, so `upper_storeys()` does
 not draw the 23 m section a second time. Skipping the two walls also skips
 their seeded draws, so the remaining back walls of this one building take
 different seeded windows. No other footprint changes: the tests bake the two
 neighbours with and without the hooks and compare every vertex.
-`integration.py` applies exactly these hooks by subclassing.
+The offline comparison also checked the packed triangles. All 580,038 triangles outside the local rectangle retained the same geometry and attributes.
 
 ## Anchors, bounds and clearances (task 133)
 
@@ -138,7 +127,7 @@ building's ground pad (median ground on the outline), 1.895 m.
 | Nearest collision row | 1.55 m (a fixture at −120.25, −23.20; boxes taken as their circumscribed circles) |
 | Nearest furniture point | tree 4.10 m, street lamp 4.82 m, waste basket 4.85 m |
 | Nearest sidewalk line / Plzeňská carriageway line / tram line | 1.68 / 4.92 / 7.48 m |
-| Triangles added | 2,532. The generic walls they replace are skipped |
+| Triangles added | 3,186 in the dedicated layer. The generic walls they replace are skipped |
 
 ## Checks
 
@@ -165,8 +154,6 @@ shapely 2.2, Pillow).
   photograph would let the same module cover it.
 - **Synagogue (way 8111177)**: the 2015 files show a plain grey render, a
   sawtooth parapet and tall round-arched windows, and no shop windows are
-  visible on the Plzeňská wall. IPR measures the top at 16.9 m against the game's 8 m. It is
-  drawn by the ARCADE art direction in `buildings.py`, so the decision is
-  yours.
+  visible on the Plzeňská wall. IPR measures the top at 16.9 m against the game's 8 m. Review the existing ARCADE geometry in `buildings.py` before changing the massing.
 - **Nový Smíchov**, the most visible frontage, is already a modern mall and
   was not compared in this pass.

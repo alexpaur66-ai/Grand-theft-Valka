@@ -1,13 +1,12 @@
 """Glass street front for Palác Anděl on Plzeňská (tasks 131–133).
 
 A drop-in for the Smíchov house generator (`unity/Tools/Smichov/buildings.py`).
-Today the generator draws this 2002 commercial block as a cream 19th-century
+The generic generator would draw this 2002 commercial block as a cream 19th-century
 townhouse with balconies. Two dated photographs show a glass curtain wall
 over a shop floor with a dark fascia band. See README.md for the evidence,
 the dates and what is measured, photographed or estimated.
 
-Nothing here is wired into the bake. The integration contract, with no
-random draw, mirrors `Smichov/Plzenska/upper_shell.py`:
+The production bake wires this frontage in without random draws, following `Smichov/Plzenska/upper_shell.py`:
 
 1. End of `Building.__init__`:   ``self.palace = palace.fit(self, record['id'])``
 2. In `Building.bake()`, before `exterior()` / `windows()` for each face:
@@ -56,11 +55,9 @@ SPEC = {
     'end': .12,            # solid jamb at each end of the shop recess         # shop glazing set back behind the columns
     # Colours: approximate, read by eye from photographs of unknown white
     # balance. Glass tints multiply the existing office glazing tiles.
-    'vision': 'b9c3c6',
-    'spandrel_tint': '59646a',
+    'spandrel_tint': '495660',
     'metal': 'a4aaac',
     'dark': '2c3133',
-    'shop_glass': 'c7cfcf',
     'soffit': '3a3f41',
 }
 SIDES = ('front', 'return')
@@ -232,6 +229,50 @@ def _column(face, u, low, high, d, radius, color, art, sides=12):
                   bottom=art.tint(color, .82))
 
 
+def office_glass(side, floor, pane):
+    """Adjacent windows share a room light while retaining separate blinds."""
+    group = (pane + floor % 2) // (2 + floor % 2)
+    key = 173 * group + 43 * floor + (101 if side == 'front' else 47)
+    # The shader reads the neutral red/green byte as a window seed. A positive
+    # green offset instead denotes the special gradient glazing on the hill.
+    # The EveningRooms hash gives each tuple the same brightness and
+    # dominant lamp across the glazing, with slightly different fabrics.
+    # Index = office atlas tile, followed by the neutral seed per module.
+    shades = ((2, 185, 188, 191), (3, 184, 185, 186), (4, 192, 193, 189),
+              (3, 189, 192, 189), (2, 197, 200, 202), (4, 185, 188, 185),
+              (2, 187, 201, 187), (4, 196, 194, 200), (3, 187, 193, 197),
+              (3, 198, 199, 200), (2, 183, 189, 186), (4, 187, 195, 187))
+    row = shades[(key + 2 * group * floor) % len(shades)]
+    value = row[1 + pane % 3]
+    return (value, value, value + 6), ('office', row[0])
+
+
+def storefront(face, left, right, low, top, recess, bay):
+    """Illustrative display lighting behind the photographed dark colonnade."""
+    width = right - left
+    dark, metal = SPEC['dark'], SPEC['metal']
+    transom = top - .66
+    # Distinct unbranded stock, alternating displays from the existing atlas.
+    styles = (6, 22, 7, 2, 18, 14, 30, 4, 20, 15, 31, 12, 28, 8, 24, 0, 16, 5)
+    display = styles[bay % len(styles)]
+    entry = bay in (1, 7, 13) and width > 1.8
+    sill = low + (.045 if entry else .3)
+    face.panel(left, right, low, sill, recess, dark)
+    face.panel(left, right, sill, transom, recess, 'e2e0d9', ('shop', display))
+    face.panel(left, right, transom, top, recess, '939ba0', ('office', 1))
+    face.ledge(left, right, transom-.03, transom+.035, recess+.062, dark, inset=recess)
+    face.ledge(left, min(right, left+.06), sill, top, recess+.065, dark, inset=recess)
+    face.ledge(left, right, sill-.04, sill+.014, recess+.064, metal, inset=recess)
+    if entry:
+        mid = (left+right)*.5
+        face.ledge(mid-.018, mid+.018, sill, transom, recess+.038, dark, inset=recess)
+        for door in (-1, 1):
+            u = mid+.12*door
+            face.ledge(u-.016, u+.016, sill+.71, sill+1.52, recess+.104, metal, inset=recess+.069, back=True)
+            for y in (sill+.79, sill+1.44):
+                face.ledge(u-.015, u+.015, y-.018, y+.018, recess+.07, metal, inset=recess)
+
+
 def build(building, art):
     """Draw both street walls. Returns the triangle count added."""
     spec = building.palace
@@ -246,14 +287,16 @@ def build(building, art):
         for _, kind, u0, u1, low, high, d0, d1 in [e for e in layout(spec) if e[0] == side]:
             y0, y1 = base + low, base + high
             if kind == 'vision':
-                # One pane per mullion module, alternating two office tiles.
+                floor = round((low - S['spandrel'] - S['ground']) / S['floor'])
                 ms = mullions(w)
                 for i, (m0, m1) in enumerate(zip(ms, ms[1:])):
                     m0, m1 = max(m0, u0), min(m1, u1)
                     if m1 - m0 > .01:
-                        face.panel(m0, m1, y0, y1, d1, S['vision'], ('office', 2 + i % 2))
+                        face.panel(m0, m1, y0, y1, d1, *office_glass(side, floor, i))
             elif kind == 'spandrel':
-                face.panel(u0, u1, y0, y1, d1, S['spandrel_tint'], ('office', 6))
+                # Opaque cladding over the slab. Using an office texture here
+                # made one virtual room stretch across the entire 47 m wall.
+                face.panel(u0, u1, y0, y1, d1, S['spandrel_tint'], bottom='36434c')
             elif kind in ('transom', 'mullion', 'coping'):
                 face.ledge(u0, u1, y0, y1, d1, S['metal'], inset=d0, back=d0 < 0)
             elif kind == 'fascia':
@@ -263,14 +306,13 @@ def build(building, art):
             elif kind == 'shop':
                 ms = [m for m in mullions(w)[::2] if u0 < m < u1]
                 ms = [u0, *ms, u1]
-                for m0, m1 in zip(ms, ms[1:]):
+                for bay, (m0, m1) in enumerate(zip(ms, ms[1:])):
                     if m1 - m0 < .2:
                         continue
                     ground = art.elevation(*face.xz((m0+m1)/2, d0))
                     lo = float(ground) + .04
-                    face.panel(m0, m1, spec['bottom'], lo + .3, d0, S['dark'])
-                    face.panel(m0, m1, lo + .3, y1, d0, S['shop_glass'], ('office', 1))
-                    face.ledge(m0, min(w, m0 + .06), lo + .3, y1, d0 + .05, S['dark'], inset=d0)
+                    face.panel(m0, m1, spec['bottom'], lo, d0, S['dark'])
+                    storefront(face, m0, m1, lo, y1, d0, bay)
             elif kind == 'soffit':
                 lime = face.lime
                 lime.face((face.at(u0, y0, d1), face.at(u1, y0, d1),
@@ -299,7 +341,7 @@ def attic(building, spec, art):
     low, high = spec['top'], spec['attic_top']
     shape = spec['attic']
     boundary = building.shape.exterior
-    for start, end in art.edges(shape):
+    for index, (start, end) in enumerate(art.edges(shape)):
         face = art.Wall(start, end, building.batches)
         w = face.length
         if w < .05:
@@ -311,7 +353,7 @@ def attic(building, spec, art):
             continue
         ms = mullions(w)
         for i, (m0, m1) in enumerate(zip(ms, ms[1:])):
-            face.panel(m0, m1, low, high - .3, 0, S['vision'], ('office', 2 + i % 2))
+            face.panel(m0, m1, low, high - .3, 0, *office_glass('attic', 5, i+index))
         face.panel(0, w, high - .3, high, 0, S['metal'])
         for u in ms:
             u0, u1 = max(0, u - S['mullion_width']/2), min(w, u + S['mullion_width']/2)
