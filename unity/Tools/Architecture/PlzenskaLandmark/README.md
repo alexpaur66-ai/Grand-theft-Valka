@@ -1,13 +1,13 @@
 # Smíchov synagogue on Plzeňská (tasks 179–181)
 
-OSM way 8111177 (`building=synagogue`, `height=8`, way v13 of 2026-03-01), game id 35184380200009. The Smíchov generator currently draws it as an 8 m warm-rendered "villa" under the `ARCADE` art direction, with a camera shop, café and florist with display cases on the Plzeňská wall. It also stacks the three mapped `building:part` ways on top as flat boxes of 18, 20 and 23 m. This folder resolves the height conflict and gives a tested replacement shell. `buildings.py` is not changed here.
+OSM way 8111177 (`building=synagogue`, `height=8`, way v13 of 2026-03-01), game id 35184380200009. The previous Smíchov bake rendered an 8 m warm-rendered villa with a camera shop, café and florist and stacked the three mapped parts as flat boxes of 18, 20 and 23 m. The production `Houses.bytes` uses the measured volumes and grey synagogue front from this folder.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | [synagogue.py](synagogue.py) | The replacement shell: `fit` / `owns` / `build`, the same contract as `CornerStudy/palace.py` |
-| [check_synagogue.py](check_synagogue.py), [synagogue-report.json](synagogue-report.json) | Builds it against the real generator with the three hooks applied and asserts clearances, then writes before/after numbers |
+| [check_synagogue.py](check_synagogue.py), [synagogue-report.json](synagogue-report.json) | Compares the production bake to the old front and verifies clearances, then writes before/after numbers |
 | [heights.py](heights.py), [heights.json](heights.json) | IPR Budovy 3D roof heights over each mapped part, against DMR 5G lidar ground |
 | [test_synagogue.py](test_synagogue.py) | Regression tests |
 
@@ -15,14 +15,14 @@ OSM way 8111177 (`building=synagogue`, `height=8`, way v13 of 2026-03-01), game 
 
 All heights are above the median lidar ground on the outline, the generator's own reference (`top = base + height`). IPR values come from `heights.py` on sheet `BD3_Prah_7-2` (two model buildings, model month 2009-08) and DMR 5G sheet `PRAH72`.
 
-| Region | OSM | Game today | IPR measured (`heights.json`) | Used here |
+| Region | OSM | Previous game geometry | IPR measured (`heights.json`) | Used here |
 | --- | --- | --- | --- | --- |
 | Hall, part 462553991 (191 m², the east 17.6 m of the street wall) | `height=18`, `roof:shape=gabled`, `roof:height=2`, `roof:colour=copper` | flat box to 18 m | three roof faces sloping across the street axis, lowest vertices 9.8–9.9 m, ridge 13.57 m | eave 10.0 m, gabled ridge 13.57 m along Plzeňská |
 | West block, part 462553992 (104 m², the west 9.3 m of the street wall) | `height=20` | flat box to 20 m | three faces of a pyramid, all from 14.16 to 16.91 m | walls to 14.16 m, flat between the walls and the pyramid |
 | Lantern, part 462553993 (64 m², inside the block) | `building:part=roof`, `height=23`, `roof:shape=pyramidal`, copper | flat box to 23 m | same pyramid faces, top 16.64 m inside this part | pyramid 14.18 → 16.88 m |
 | Rest of the outline (270 m²) | `height=8` | 8 m, plus shop displays on the front | flat roofs at 7.08 m (73 m²), 9.8 m (19 m²) and 12.94 m (31 m²); 71% covered by a model roof | flat roof at 8 m (OSM) |
 
-**Conclusion.** The 16.9 m in the corner study is the IPR top of the west block's pyramid. OSM's `height=8` matches the low wings and the lowest roof edge (8.27 m in `analysis/building-heights-measured.csv`), but the three mapped parts are 4.4–6.1 m higher than IPR measures them. The game currently peaks at 23.0 m. With this shell it peaks at 16.97 m, which is the 16.88 m pyramid plus the generator's ridge cap. The IPR model dates from 2009 and its vertical datum is not stated (see `Tools/HillHeights`).
+**Conclusion.** The 16.9 m in the corner study is the IPR top of the west block's pyramid. OSM's `height=8` matches the low wings and the lowest roof edge (8.27 m in `analysis/building-heights-measured.csv`), but the three mapped parts are 4.4–6.1 m higher than IPR measures them. The previous bake peaked at 23.0 m. This shell peaks at 16.97 m, which is the 16.88 m pyramid plus the generator's ridge cap. The IPR model dates from 2009 and its vertical datum is not stated (see `Tools/HillHeights`).
 
 Not modelled: the 12.94 m and 9.8 m flat roofs in the low region, because the outline has no mapped part for them. They lie behind the hall, away from the street.
 
@@ -46,27 +46,27 @@ No shop displays, signs, lettering, religious symbols or imported photographs ar
 
 ## Walkway (task 181)
 
-The current ARCADE front puts displays, awnings and cases up to **0.93 m** in front of the wall, onto a pavement whose nearest line is 1.72 m from the wall. The shell keeps everything within **0.08 m** of the street wall (0.145 m anywhere on the outline, at the plinth corners). It also removes 1,492 display triangles. Nearest collision row: 2.48 m. Tram track: 7.29 m. No arcade is drawn, so the walkway problem does not arise. Both approach directions see the front (`views` in the report; front-facing cosine 0.21–0.51 at 34–62 m).
+The former ARCADE front puts displays, awnings and cases up to **0.93 m** in front of the wall, onto a pavement whose nearest line is 1.72 m from the wall. The shell keeps everything within **0.08 m** of the street wall (0.145 m anywhere on the outline, at the plinth corners). It also removes 1,492 display triangles. Nearest collision row: 2.48 m. Tram track: 7.29 m. No arcade is drawn, so the walkway problem does not arise. Both approach directions see the front (`views` in the report; front-facing cosine 0.21–0.51 at 34–62 m).
 
-## Integration
+## Production bake
 
 1. End of `Building.__init__`: `self.landmark = synagogue.fit(self, record['id'])` (import `from PlzenskaLandmark import synagogue` next to `CornerStudy.palace`).
 2. In `Building.regular_walls()`: also skip walls where `self.landmark and synagogue.owns(self.landmark, face)`. This applies to every outline wall, so the ARCADE `shopfront` and `Showcase` code never runs for this building.
 3. End of `Building.bake()`: `if self.landmark: synagogue.build(self, sys.modules[__name__])`.
 
-**Must remain:** the footprint, the ground pad (`base` 0.386 m), every collision row, the generator's own flat roof (now at 8 m, 16 triangles) and the `layout` stream that places the portal.
+The footprint, ground pad (`base` 0.386 m), collision rows and portal layout are retained. The existing 16-triangle flat roof covers the low wings at 8 m.
 
-**Suppressed:** the `ARCADE` art direction (`fit` clears `building.arcade`), the warm `d3bd99` render, the three generic upper boxes (`fit` clears `building.parts`, so `upper_storeys()` draws nothing) and all window/shop bays on the outline. The `ARCADE` constant and its branches in `buildings.py` become dead code for this id; deleting them is left to the integrator.
+The baseline test still draws the `ARCADE` version. The detailed version uses a single front junction at the common boundary of the hall and west block, with an inset plaster backing behind the east gable's eave seam.
 
-**Triangles:** 1,642 in all, against 22,096 today. Batches used: `FacadeLime`, `FacadeBays` (window and door tiles) and `RoofTile`. No new texture, atlas or material.
+The synagogue uses 1,656 triangles, down from 22,096. It uses the existing `FacadeLime`, `FacadeBays` and `RoofTile` materials.
 
 `entrance_paths()` skips buildings with route chain under 1120 m. The street bake therefore uses no path for this building, and the portal position is cosmetic.
 
 ## Checks
 
 ```sh
-python3 unity/Tools/Architecture/PlzenskaLandmark/check_synagogue.py           # asserts, prints OK
-python3 unity/Tools/Architecture/PlzenskaLandmark/check_synagogue.py --check   # report current
+python3 unity/Tools/Smichov/buildings.py --mesh-only --check
+python3 unity/Tools/Architecture/PlzenskaLandmark/check_synagogue.py --check
 python3 -I -m unittest discover -s unity/Tools/Architecture/PlzenskaLandmark -p 'test_*.py'
 python3 -I unity/Tools/Architecture/PlzenskaLandmark/heights.py --model BD3_Prah_7-2_shp.zip --ground PRAH72.zip --check
 ```
@@ -81,7 +81,7 @@ The checks run `Batch.export()` on every batch, which rejects inverted or non-pl
 - both approach directions see it;
 - openings are at least 0.2 m apart.
 
-No Unity editor or player ran. I only checked it from offline software renders of the generated triangles, which were not committed.
+[Compare the old and new hall](../../../../docs/unity/Smichov-synagogue.jpg) from the pavement and the tram. The offline Vulkan renderer used the game’s geometry and shaders. A test for daylight leaking through the joints found zero gaps across 48 samples at the east eave and 112 at the west block. A Unity Editor or player test is still needed.
 
 ## Sources
 

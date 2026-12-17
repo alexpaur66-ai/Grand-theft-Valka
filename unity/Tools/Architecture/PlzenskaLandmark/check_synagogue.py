@@ -4,11 +4,9 @@
     python3 unity/Tools/Architecture/PlzenskaLandmark/check_synagogue.py --json   # rewrite synagogue-report.json
     python3 unity/Tools/Architecture/PlzenskaLandmark/check_synagogue.py --check  # fail if the JSON is stale
 
-Read-only: buildings.py is not changed and nothing is written to Resources.
-The three integration hooks from synagogue.py are applied to the same
-Building object the bake creates (hook 2 by wrapping regular_walls on the
-instance). Batch.export() runs on every batch, which rejects inverted or
-non-planar faces exactly as the bake does.
+Compare the production bake with the original façade pass. Batch.export()
+runs on every batch, which rejects inverted or non-planar faces exactly as
+the district bake does. Nothing is written to Resources.
 """
 from __future__ import annotations
 
@@ -39,11 +37,8 @@ def house(hooks=True):
     city = B.City()
     for index, (record, shape) in enumerate(city.parcels):
         if record['id'] == synagogue.KEY:
-            h = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch))
-            if hooks:
-                h.landmark = synagogue.fit(h, record['id'])
-                walls = h.regular_walls
-                h.regular_walls = lambda: (w for w in walls() if not synagogue.owns(h.landmark, w[0]))
+            h = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch),
+                           surveyed_fronts=hooks)
             return city, h, shape
     raise SystemExit('Synagogue outline is missing from buildings.json')
 
@@ -91,13 +86,12 @@ def measure():
     city, h, shape = house()
     spec = h.landmark
     h.bake()
-    generator_only = int(len(triangles(h.batches)))
-    added = synagogue.build(h, B)
+    added = city.stats['synagogue triangles']
     for material, batch in h.batches.items():
         batch.export(('synagogue', 0), material)      # raises on inverted or non-planar faces
     after = summary(city, h, shape)
     after['triangles_added_by_module'] = int(added)
-    after['generator_triangles_kept'] = generator_only
+    after['generator_triangles_kept'] = after['triangles'] - added
     report = {'before': before, 'after': after}
     tris = triangles(h.batches)
     pts = tris.reshape(-1, 3)
@@ -185,7 +179,8 @@ def measure():
     # Openings as boxes (u0, u1, y0, y1) incl. surrounds and the portal band.
     boxes = [(u - wd/2 - S['surround'], u + wd/2 + S['surround'], sill - .12, crown + S['surround'])
              for _, u, wd, sill, _, crown in synagogue.windows(spec)]
-    boxes += [(u - wd/2 - .18, u + wd/2 + .18, 0, S['portal_height'] + .22) for u, wd in spec['doors']]
+    trim = S['portal_trim']
+    boxes += [(u - wd/2 - trim, u + wd/2 + trim, 0, S['portal_height'] + .22) for u, wd in spec['doors']]
     gap = min(max(b[0] - a[1], a[0] - b[1], b[2] - a[3], a[2] - b[3])
               for i, a in enumerate(boxes) for b in boxes[i+1:])
     report['smallest_gap_between_openings_m'] = round(gap, 3)

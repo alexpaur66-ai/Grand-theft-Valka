@@ -1,8 +1,7 @@
 """Street shell for the Smíchov synagogue on Plzeňská (tasks 179–181).
 
-A drop-in for the Smíchov house generator (`unity/Tools/Smichov/buildings.py`),
-following the contract of `Architecture/CornerStudy/palace.py`. Today the
-generator draws OSM way 8111177 as an 8 m "villa" under the ARCADE art
+The synagogue in the Smíchov house generator (`unity/Tools/Smichov/buildings.py`).
+The previous bake drew OSM way 8111177 as an 8 m "villa" under the ARCADE art
 direction (a camera shop, café and florist with display cases on the
 Plzeňská wall) and stacks the three mapped building:part ways on it as flat
 boxes of 18, 20 and 23 m. README.md has the evidence for each number below.
@@ -72,6 +71,7 @@ SPEC = {
     'surround_out': .05,
     'portal_width': 1.60,
     'portal_height': 3.10,
+    'portal_trim': .18,
     'over_portal': .80,     # wall between the portal head and a window above it
     'plinth_height': .45,
     'plinth_out': .04,
@@ -129,23 +129,28 @@ def owns(spec, face):
     return any(_near(a, p) and _near(b, q) for p, q in spec['edges'])
 
 
+def front_join(spec):
+    """Nearest points on the frontage and on the mapped hall/block join."""
+    from shapely import LineString
+    from shapely.ops import nearest_points
+
+    line = LineString(spec['front'])
+    join = spec['hall'].boundary.intersection(spec['block'].boundary)
+    if join.is_empty or line.distance(join) > .05:
+        raise ValueError('Hall and block no longer meet at the front')
+    return nearest_points(line, join)
+
+
 def front_spans(spec):
     """(name, u0, u1) of the hall and the west block along the Plzeňská wall."""
     from shapely import LineString
-    a, b = spec['front']
-    line = LineString((a, b))
-    w = line.length
-    out = []
-    for name in ('hall', 'block'):
-        part = spec[name].buffer(.05).intersection(line)
-        if part.is_empty or part.length < 1:
-            continue
-        us = [line.project(__import__('shapely').Point(c)) for c in part.coords]
-        out.append((name, round(min(us), 4), round(max(us), 4)))
-    out.sort(key=lambda s: s[1])
-    if out[0][1] > .05 or abs(out[-1][2] - w) > .5:
-        raise ValueError(f'Hall and block no longer span the front: {out}')
-    return out
+
+    line = LineString(spec['front'])
+    point, _ = front_join(spec)
+    split = line.project(point)
+    if not 0 < split < line.length:
+        raise ValueError('Hall and block do not span the front')
+    return [('hall', 0.0, split), ('block', split, line.length)]
 
 
 def windows(spec):
@@ -167,7 +172,8 @@ def windows(spec):
             sill = S['window_sill']
             for door, width in spec['doors']:
                 # A window over the portal starts above the portal's head band.
-                if abs(door - u) < (width + S['window_width'])/2 + .4:
+                jambs = (width + S['window_width']) / 2 + S['portal_trim'] + S['surround']
+                if abs(door - u) < jambs + .205:
                     sill = S['portal_height'] + S['over_portal']
             out.append((name, round(u, 4), S['window_width'], sill, crown - r, crown))
     return out
@@ -345,12 +351,21 @@ def build(building, art):
         lime.face((front.at(l, bottom, d), front.at(l, bottom, 0), front.at(l, h, 0), front.at(l, h, d)), shade)
         lime.face((front.at(r, bottom, d), front.at(r, h, d), front.at(r, h, 0), front.at(r, bottom, 0)), shade)
         lime.face((front.at(l, h, d), front.at(l, h, 0), front.at(r, h, 0), front.at(r, h, d)), art.tint(shade, .8))
-        front.ledge(u - width/2 - .18, u + width/2 + .18, h, h + .22, .08, S['trim'])
+        trim = S['portal_trim']
+        front.ledge(u - width/2 - trim, u + width/2 + trim, h, h + .22, .08, S['trim'])
     for name, u, width, sill, spring, crown in windows(spec):
         _round_arch(front, art, u, width, sill, spring, crown, base, ('window', 14))
     for t0, t1 in teeth(spec):
         _tooth(front, art, t0, t1, base + S['hall_eave'], base + S['hall_eave'] + S['tooth_height'],
                S['parapet_depth'], S['render'])
+    # The mapped party wall stops just behind the straight street wall.
+    # Carry its exposed return forward to the shared front junction.
+    outer, inner = front_join(spec)
+    gap = outer.distance(inner)
+    if gap > 1e-4:
+        start = tuple(a + .015 * (a - b) / gap for a, b in zip(inner.coords[0], outer.coords[0]))
+        return_wall = art.Wall(start, outer.coords[0], building.batches)
+        return_wall.panel(0, return_wall.length, base + S['wings'], base + S['block_eave'], 0, S['render'])
     # Walls of the raised volumes above the 8 m wings, where they face a lower roof.
     outline = building.shape.exterior
     for name, shape, low, high in (('hall', hall.difference(block.buffer(.02)), S['wings'], S['hall_eave']),
@@ -369,7 +384,8 @@ def build(building, art):
     # Roofs: gabled hall (ridge along its long axis, which is Plzeňská),
     # pyramid on the mapped lantern part, flat on the rest of the block.
     art.roof(building.batches, hall.difference(block.buffer(.02)), base + S['hall_eave'],
-             S['hall_ridge'] - S['hall_eave'], 'gable', S['render'], S['roof'], False)
+             S['hall_ridge'] - S['hall_eave'], 'gable', S['render'], S['roof'], False,
+             gable_overlap=.035)
     art.roof(building.batches, block, base + S['block_eave'], 0, 'flat', S['render'], '727976', False)
     art.roof(building.batches, lantern, base + S['block_eave'] + .02,
              S['block_top'] - S['block_eave'] - .02, 'pyramidal', S['render'], S['roof'], False)

@@ -1,5 +1,5 @@
 {
- "triangles_added": 500,
+ "triangles_added": 496,
  "generic_triangles_unchanged": 20970,
  "generic_triangles_moved_to_scratch": 716,
  "generic_openings_replaced": {
@@ -27,6 +27,18 @@
   "west_vestibule": 8,
   "east_upper": 32,
   "east_vestibule": 10
+ },
+ "recess_contact": {
+  "approach_pavement_y_m": [
+   2.372,
+   2.433
+  ],
+  "glazing_pavement_y_m": [
+   2.436,
+   2.45
+  ],
+  "threshold_y_m": 2.446,
+  "collision_setback_m": 1.604
  },
  "max_outside_below_canopy_m": 0.12,
  "max_outside_canopy_m": 2.465,
@@ -120,7 +132,7 @@
    ],
    "eye_y": 3.399,
    "distance_m": 15.31,
-   "soffit_deg": 8.56,
+   "soffit_deg": 8.97,
    "fascia_top_deg": 14.48,
    "canopy_lip_deg": 48.13,
    "bay_width_deg": 35.78
@@ -133,7 +145,7 @@
    ],
    "eye_y": 4.156,
    "distance_m": 25.86,
-   "soffit_deg": 3.42,
+   "soffit_deg": 3.67,
    "fascia_top_deg": 7.04,
    "canopy_lip_deg": 30.19,
    "bay_width_deg": 21.63
@@ -146,7 +158,7 @@
    ],
    "eye_y": 2.727,
    "distance_m": 21.28,
-   "soffit_deg": 7.96,
+   "soffit_deg": 8.26,
    "fascia_top_deg": 12.26,
    "canopy_lip_deg": 38.6,
    "bay_width_deg": 26.14
@@ -205,7 +217,7 @@
   }
  },
  "base_m": 2.352,
- "ground_m": 2.303,
+ "ground_m": 2.416,
  "top_m": 17.352,
  "corner_half_turn_tan": 0.06664
 }

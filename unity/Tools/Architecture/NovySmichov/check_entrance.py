@@ -4,11 +4,10 @@
     python3 unity/Tools/Architecture/NovySmichov/check_entrance.py --json    # rewrite entrance-anchors.json
     python3 unity/Tools/Architecture/NovySmichov/check_entrance.py --check   # fail if the JSON is stale
 
-Read-only: nothing is written to Resources and buildings.py is not changed.
-The three dispatch lines from entrance.py are applied here by patching one
-Building object, so the bake that results is exactly what the production
-hook would give. Batch.export() runs on every batch, which rejects inverted
-or non-planar faces as the bake does.
+Compare the production bake with the original façade pass, recording which
+geometry the production pass discards. Batch.export() runs on every batch,
+which rejects inverted or non-planar faces as the district bake does.
+Nothing is written to Resources.
 """
 from __future__ import annotations
 
@@ -18,6 +17,7 @@ import math
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 SMICHOV = HERE.parents[1] / 'Smichov'
@@ -25,10 +25,11 @@ sys.path.insert(0, str(SMICHOV))
 sys.path.insert(0, str(HERE))
 
 import numpy as np  # noqa: E402
-from shapely import LineString, Point  # noqa: E402
+from shapely import LineString, Point, Polygon, box  # noqa: E402
 
 import buildings as B  # noqa: E402
-import entrance  # noqa: E402
+from NovySmichov import contact, entrance  # noqa: E402
+from tactile import ground  # noqa: E402
 
 DATA = SMICHOV / 'data'
 COLLISIONS = ('fixture', 'foliage', 'fleet', 'garden', 'terminal', 'distance')
@@ -46,24 +47,21 @@ def city_house():
 
 
 def bake(integrated):
-    """(house, scratch batches). With integrated, apply the three dispatch lines."""
+    """Run Building.bake and record the geometry sent to scratch walls."""
     city, index, record, shape = city_house()
-    house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch))
+    house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch),
+                       surveyed_fronts=integrated)
     discarded = []
-    if integrated:
-        house.entrance = entrance.fit(house, record['id'])
-        walls = house.regular_walls
+    scratch = entrance.scratch
 
-        def regular_walls():
-            for face, grade, direction in walls():
-                if entrance.owns(house.entrance, face):
-                    face = entrance.scratch(face)
-                    discarded.append(face)
-                yield face, grade, direction
-        house.regular_walls = regular_walls
-    house.bake()
-    added = entrance.build(house, B) if integrated else 0
-    return house, discarded, added
+    def record_scratch(face):
+        face = scratch(face)
+        discarded.append(face)
+        return face
+
+    with patch.object(entrance, 'scratch', record_scratch):
+        house.bake()
+    return house, discarded, city.stats['novy smichov entrance triangles']
 
 
 def tri_set(batches_list):
@@ -98,6 +96,40 @@ def lines():
         for f in json.loads((DATA / f'{name}.json').read_text(encoding='utf-8'))['features']:
             if len(f['xz']) > 1:
                 yield name, f, LineString(f['xz'])
+
+
+def recess_clearance(spec):
+    """Verify the installed wall boxes and pavement along a walking approach."""
+    _, changed = contact.updated_payload(contact.GROUND)
+    assert not changed, 'the installed wall boxes close the vestibule mouth'
+    run = np.asarray(entrance.vestibule_run(spec['edges']))
+    _, boxes = ground({'vestibule': Polygon(run).buffer(2)})
+    mouth = np.asarray(spec['edges']['east'][0])
+    depth = run[2] - mouth
+    direction = depth / np.linalg.norm(depth)
+    points = mouth + np.linspace(-2.0, 1.15, 64)[:, None] * direction
+    height = contact.pavement_height(points)
+    assert np.max(np.abs(np.diff(height))) < .02, 'step at the vestibule'
+    # WalkModel.Half is .28 m. Require enough room for its square body
+    # throughout the approach, then check the recessed doors stop it.
+    def body(point):
+        x, z = point
+        return box(x - .28, z - .28, x + .28, z + .28)
+
+    assert not any(body(p).intersects(obstacle) for p in points for obstacle in boxes), +        'wall crosses the walking approach'
+    assert any(body(run[2]).intersects(obstacle) for obstacle in boxes), 'recessed door is not solid'
+    inside = [entrance.xy(spec['edges'][side], u, -1.55)
+              for side in entrance.SIDES
+              for u in np.linspace(*entrance.span(spec, side, -1.55), 9)]
+    grade = contact.pavement_height(inside)
+    threshold = spec['ground'] + entrance.SPEC['threshold']
+    assert np.max(np.abs(grade - threshold)) < .05, 'door threshold does not meet the pavement'
+    return {
+        'approach_pavement_y_m': [round(float(height.min()), 3), round(float(height.max()), 3)],
+        'glazing_pavement_y_m': [round(float(grade.min()), 3), round(float(grade.max()), 3)],
+        'threshold_y_m': round(float(threshold), 3),
+        'collision_setback_m': round(float(np.linalg.norm(depth)), 3),
+    }
 
 
 def measure():
@@ -163,10 +195,9 @@ def measure():
             glass[f'{side}_{name}'] = int(len(facing))
     report['outward_panels'] = glass
     soffit_y = spec['ground'] + S['head']
-    floor_y = spec['ground'] + S['threshold']
     flats = [(n, c) for n, c, a in zip(normal, centre, area) if abs(n[1]) > .999 and a > .5]
     assert any(abs(c[1]-soffit_y) < 1e-4 and n[1] < 0 for n, c in flats), 'the soffit must face down'
-    assert any(abs(c[1]-floor_y) < 1e-4 and n[1] > 0 for n, c in flats), 'the vestibule floor must face up'
+    report['recess_contact'] = recess_clearance(spec)
     assert not any(abs(c[1]-soffit_y) < 1e-4 and n[1] > 0 for n, c in flats), 'a soffit faces up'
 
     # 3. Footprint: below the sloping glass nothing stands further out than

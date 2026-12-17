@@ -41,7 +41,7 @@ class Generator(unittest.TestCase):
     def setUpClass(cls):
         cls.city, cls.house, cls.shape = check_synagogue.house()
         cls.house.bake()
-        cls.added = synagogue.build(cls.house, B)
+        cls.added = cls.city.stats['synagogue triangles']
         cls.spec = cls.house.landmark
 
     def test_fit_clears_parts_and_arcade(self):
@@ -59,7 +59,7 @@ class Generator(unittest.TestCase):
     def test_spans_cover_the_front(self):
         spans = synagogue.front_spans(self.spec)
         self.assertEqual([s[0] for s in spans], ['hall', 'block'])
-        self.assertAlmostEqual(spans[0][2], spans[1][1], delta=.1)
+        self.assertEqual(spans[0][2], spans[1][1])
 
     def test_windows_inside_their_volume(self):
         S = synagogue.SPEC
@@ -84,7 +84,7 @@ class Generator(unittest.TestCase):
     def test_deterministic(self):
         city, h, _ = check_synagogue.house()
         h.bake()
-        self.assertEqual(synagogue.build(h, B), self.added)
+        self.assertEqual(city.stats['synagogue triangles'], self.added)
         self.assertEqual(h.landmark['doors'], self.spec['doors'])
 
 

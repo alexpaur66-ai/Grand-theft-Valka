@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))
 
 import buildings as B  # noqa: E402
 import check_entrance  # noqa: E402
-import entrance  # noqa: E402
+from NovySmichov import contact, entrance  # noqa: E402
 
 
 def building(key):
@@ -35,7 +35,7 @@ class Fit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.house, cls.record = building(entrance.KEY)
-        cls.spec = entrance.fit(cls.house, cls.record['id'])
+        cls.spec = cls.house.entrance
 
     def test_only_the_mall(self):
         other, record = building('35184402724387')   # Palác Anděl
@@ -69,8 +69,8 @@ class Fit(unittest.TestCase):
 class Layout(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        house, record = building(entrance.KEY)
-        cls.spec = entrance.fit(house, record['id'])
+        house, _ = building(entrance.KEY)
+        cls.spec = house.entrance
         cls.items = entrance.layout(cls.spec)
 
     def test_rows_stop_under_the_sloping_glass(self):
@@ -100,7 +100,7 @@ class Layout(unittest.TestCase):
     def test_vestibule_sits_on_the_pavement(self):
         g = self.spec['ground'] - self.spec['base']
         for side, kind, *_, low, high, d0, d1 in self.items:
-            if kind in ('vestibule', 'floor'):
+            if kind == 'vestibule':
                 self.assertAlmostEqual(low, g + entrance.SPEC['threshold'])
 
     def test_no_sign_or_lettering_tile(self):
@@ -116,6 +116,14 @@ class Layout(unittest.TestCase):
 
 
 class Report(unittest.TestCase):
+    def test_full_street_bake_uses_the_recess(self):
+        from street import obstacles
+
+        rows = obstacles()
+        front, recess = contact.contact_rows()
+        self.assertIsNone(contact.run_location(rows, front))
+        self.assertIsNotNone(contact.run_location(rows, recess))
+
     def test_check_runs_and_json_is_current(self):
         report = check_entrance.measure()
         text = json.dumps(report, ensure_ascii=False, indent=1) + '\n'

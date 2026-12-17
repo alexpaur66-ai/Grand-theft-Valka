@@ -1,7 +1,7 @@
 """Glazed main entrance of Nový Smíchov on Plzeňská (tasks 176–178).
 
-A drop-in for the Smíchov house generator (`unity/Tools/Smichov/buildings.py`),
-built like `CornerStudy/palace.py`. The generic `mall` style draws the mapped
+The main entrance in the Smíchov house generator (`unity/Tools/Smichov/buildings.py`).
+The previous generic `mall` style drew the mapped
 main entrance as one timber shop door and a shop window under the same dark
 cladding as the rest of the 15 m block. A 2006 photograph from the tram stop
 shows a full-height glass bay there, with a sloping glass top that leans out
@@ -17,15 +17,13 @@ Dispatch in the production bake (three lines, no new random draws):
    advances exactly as before, but it lands in a throwaway batch set.
 3. End of `Building.bake()`:  ``if self.entrance: entrance.build(self, sys.modules[__name__])``
 
-`fit()` changes nothing on the building: footprint, height, flat roof,
-collision rows and seeded streams stay as they are. `build()` draws through
-the generator's own `Wall` API into the existing `FacadeLime` and `FacadeBays`
-batches (office and shop glazing tiles), so no texture, atlas or material changes.
+`build()` uses the generator's own `Wall` API and existing `FacadeLime` and
+`FacadeBays` batches. The fitted wall chain follows the jambs and rear
+glazing, allowing access to the recessed entrance on the existing pavement.
 """
 from __future__ import annotations
 
 import math
-import sys
 from collections import defaultdict
 
 # Game id = 2**45 + OSM way id 382843342 (name=Nový Smíchov, shop=mall,
@@ -65,7 +63,6 @@ SPEC = {
     'dark': '34383a',
     'metal': 'a7adb0',
     'soffit': '3d4244',
-    'floor': 'a19d95',
     'office_tile': 3,      # office atlas tile seen through the upper glass
     'shop_tile': 22,       # unbranded shop interior behind the vestibule glass
 }
@@ -86,25 +83,32 @@ def _half_turn(spec):
     return math.tan(turn/2)
 
 
+def frontage(ring):
+    """Locate the two consecutive entrance edges on the CCW building outline."""
+    a, b = SPEC['faces']['west']
+    c, d = SPEC['faces']['east']
+    if not _near(b, c):
+        raise ValueError('The Nový Smíchov edge anchors must share a corner')
+    for i, point in enumerate(ring):
+        j, k = (i + 1) % len(ring), (i + 2) % len(ring)
+        if all(_near(p, q) for p, q in zip((point, ring[j], ring[k]), (a, b, d))):
+            return i, {'west': (point, ring[j]), 'east': (ring[j], ring[k])}
+    raise ValueError('Nový Smíchov outline changed; recheck anchors')
+
+
 def fit(building, key):
     """Return the spec for the mall, None for every other building. No random draw."""
     if key != KEY:
         return None
-    ring = list(building.shape.exterior.coords)[:-1]
-    found = {name: None for name in SIDES}
-    for i in range(len(ring)):
-        a, b = ring[i], ring[(i+1) % len(ring)]
-        for name, (p, q) in SPEC['faces'].items():
-            if _near(a, p) and _near(b, q):
-                found[name] = (a, b)
-    if None in found.values():
-        raise ValueError(f'Nový Smíchov outline changed; recheck anchors: {found}')
+    from NovySmichov.contact import pavement_height
+
+    _, found = frontage(list(building.shape.exterior.coords)[:-1])
     top = building.eaves
     if building.rise or top - building.base < SPEC['fascia_top'] + SPEC['canopy_drop'] + SPEC['transom']:
         raise ValueError('Nový Smíchov no longer has a flat roof over a 15 m wall')
-    elevation = sys.modules[type(building).__module__].elevation
-    # Pavement level in the vestibule, sampled at the mapped door node.
-    ground = float(elevation(*DOOR_NODE))
+    # Use the installed street surface at the mapped door. It extends all
+    # the way into the recess, so an additional floor would fight the paving.
+    ground, = pavement_height([DOOR_NODE])
     spec = {'edges': found, 'base': building.base, 'bottom': building.bottom, 'top': top,
             'ground': ground}
     spec['k'] = _half_turn(spec)
@@ -133,6 +137,36 @@ def span(spec, side, depth):
     w = math.dist(a, b)
     k = spec['k']
     return (-depth*k, w) if side == 'east' else (0, w + depth*k)
+
+
+def xy(edge, u, depth):
+    """Match Wall.xz in the offset entrance and collision plans."""
+    (x, z), (end_x, end_z) = edge
+    length = math.dist(*edge)
+    tx, tz = (end_x - x) / length, (end_z - z) / length
+    return x + u * tx + depth * tz, z + u * tz - depth * tx
+
+
+def vestibule_run(edges):
+    """From frontage to rear glazing and back, joined at the corner bisector."""
+    spec = {'edges': edges}
+    spec['k'] = _half_turn(spec)
+    west, east = (edges[side] for side in SIDES)
+    depth = -SPEC['recess']
+    w0, w1 = span(spec, 'west', depth)
+    _, e1 = span(spec, 'east', depth)
+    return [west[0], xy(west, w0, depth), xy(west, w1, depth), xy(east, e1, depth), east[1]]
+
+
+def contact_outline(ring):
+    """Replace the two original frontage edges with the visible jambs and doors."""
+    i, edges = frontage(ring)
+    # The ring can start anywhere; rotate it only if the entrance crosses
+    # its storage seam so the rest of the existing collision rows keep order.
+    if i + 2 >= len(ring):
+        ring = ring[i:] + ring[:i]
+        i = 0
+    return [*ring[:i], *vestibule_run(edges), *ring[i + 3:]]
 
 
 def bars(length):
@@ -165,7 +199,7 @@ def layout(spec):
     """
     S = SPEC
     top = spec['top'] - spec['base']
-    g = spec['ground'] - spec['base']   # pavement above the base (about 0.1 m)
+    g = spec['ground'] - spec['base']
     out = []
     for side in SIDES:
         a, b = spec['edges'][side]
@@ -194,7 +228,6 @@ def layout(spec):
         out.append((side, 'vestibule', r0, r1, g + S['threshold'], g + S['head'], -S['recess'], -S['recess']))
         out.append((side, 'leaf', *door(spec, side), g + S['threshold'], g + S['head'] - .35,
                     -S['recess'] + .06, -S['recess'] + .06))
-        out.append((side, 'floor', r0, g1, g + S['threshold'], g + S['threshold'], -S['recess'], 0))
         out.append((side, 'soffit', r0, g1, g + S['head'], g + S['head'], -S['recess'], 0))
     return out
 
@@ -264,10 +297,6 @@ def build(building, art):
                 face.ledge(u0, u1, hi, hi + .14, d0 + .1, S['metal'], inset=d0)
                 mid = u0 + .12 if side == 'west' else u1 - .12
                 face.ledge(mid - .015, mid + .015, lo + .8, lo + 1.9, d0 + .1, S['metal'], inset=d0 + .05)
-            elif kind == 'floor':
-                y = y0
-                pts = _plate(face, spec, side, y, d0, d1)
-                _quad(face.lime, pts, S['floor'], (0, 1, 0))
             elif kind == 'soffit':
                 y = y0
                 pts = _plate(face, spec, side, y, d0, d1)

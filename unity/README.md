@@ -132,6 +132,8 @@ The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device 
 
 ## A walk around Anděl
 
+From the tram stop, walk west along Plzeňská. Step off the open pavement into the [recessed entrance of Nový Smíchov](../docs/unity/Novy-Smichov-entrance.jpg). The glass doors stay closed. Look across the tracks for the tall narrow windows of the [Smíchov synagogue](../docs/unity/Smichov-synagogue.jpg). Its roof and the neighbouring offices now have different heights.
+
 Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the way behind the row of columns toward metro entrance E6. The glass, columns and station entrance stop you. Switch to photo mode from the GT near the bakery and raise the view. The camera ducks below the awning as you turn.
 
 Start at Anděl, stop and step out with **F**. On the south pavement, look for the hanging Foto sign. Walk along the glass to see the cameras behind its reflections. Cross Plzeňská when the road and tram tracks are clear. Follow the north pavement east toward Štefánikova. Look through the windows below **RESTAURACE** and **BISTRO** for the window bar, the espresso machine and the tables under pendant lamps. The shops stay closed. Press **Y** to cycle to blue hour.

@@ -25,13 +25,15 @@ from Plzenska import upper_shell
 
 sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "Architecture"))
 from CornerStudy import palace
+from NovySmichov import entrance
+from PlzenskaLandmark import synagogue
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
 ANDEL = {'35184402725535', '35184402725536'}  # owned by Architecture/Andel
-MALL = '35184754932174'
-# Individual art direction around the tram stop, independent of the survey.
-ARCADE = '35184380200009'
+MALL = entrance.KEY
+# The original arcade treatment is retained for the before/after survey.
+ARCADE = synagogue.KEY
 CORNER = '35184402746001'
 # Plzeňská 232/4 and 23/2 (OSM ways 28911639 and 28911640) face the tram
 # stop. OSM maps only food service in them, so their ground floors carry
@@ -1277,7 +1279,8 @@ def attic_openings(batches, polygon, frame, hip, eaves, rise, mansard, levels, s
     return dormer_count, light_count
 
 
-def roof(batches, polygon, eaves, rise, shape, plaster, finish, chimney, attic=None):
+def roof(batches, polygon, eaves, rise, shape, plaster, finish, chimney, attic=None,
+         *, gable_overlap=0):
     """Clip each pitched plane against the actual footprint including courtyards."""
     frame = roof_frame(polygon)
     a, b, local, world = frame
@@ -1372,6 +1375,11 @@ def roof(batches, polygon, eaves, rise, shape, plaster, finish, chimney, attic=N
                     pts.append(wall.at(wall.length, yb))
                 pts.append(wall.at(wall.length, eaves))
                 batches[LIME].face(pts, plaster)
+                if gable_overlap:
+                    # Back the butt joint without leaving coplanar plaster.
+                    # Independently mapped walls can differ by a few mm.
+                    wall.panel(0, wall.length, eaves - gable_overlap, eaves + gable_overlap / 2,
+                               -gable_overlap / 2, plaster)
     if rise and (shape == 'pyramidal' or (shape == 'hip' and attic)):
         hip_caps(batches, polygon, frame, hip, height, finish)
     if chimney and hip < a:
@@ -2589,7 +2597,8 @@ class Bay:
 
 
 class Building:
-    def __init__(self, record, shape, parts, city, batches, *, palace_front=True):
+    def __init__(self, record, shape, parts, city, batches, *, palace_front=True,
+                 surveyed_fronts=True):
         self.city, self.batches = city, batches
         self.shape = shape
         # Way 1375645462 records only a building outline. The small-volume
@@ -2715,6 +2724,8 @@ class Building:
         # a fifth upper row. No random draw, level or bay changes.
         self.shell = upper_shell.fit(self, record['id'])
         self.palace = palace.fit(self, record['id']) if palace_front else None
+        self.landmark = synagogue.fit(self, record['id']) if surveyed_fronts else None
+        self.entrance = entrance.fit(self, record['id']) if surveyed_fronts else None
 
     def level(self, floor):
         return (self.base+self.pitch*floor if floor <= 0 else
@@ -3313,11 +3324,14 @@ class Building:
         return descriptors
 
     def regular_walls(self):
-        # Keep the actual exterior for layout queries. Only the standard
-        # cladding pass should skip the two measured commercial façades.
-        for wall in self.descriptors():
-            if not self.palace or not palace.owns(self.palace, wall[0]):
-                yield wall
+        # Keep the actual exterior for layout queries, including the walls
+        # drawn by the palace and synagogue models.
+        for face, grade, direction in self.descriptors():
+            if self.palace and palace.owns(self.palace, face):
+                continue
+            if self.landmark and synagogue.owns(self.landmark, face):
+                continue
+            yield face, grade, direction
 
     def bake(self, *, dining=True):
         if self.stefanikova and self.eatery and self.stefanikova.get('render'):
@@ -3325,6 +3339,10 @@ class Building:
             # tint. Set after every draw, so no random stream moves.
             self.walls = self.stefanikova['render']
         for face, grade, direction in self.regular_walls():
+            if self.entrance and entrance.owns(self.entrance, face):
+                # Consume the same layout and detail draws so the other
+                # 38 mall walls retain their existing bays and finishes.
+                face = entrance.scratch(face)
             if self.garden_frontage:
                 center = self.garden_frontage.along(face)
                 if center is not None:
@@ -3367,6 +3385,10 @@ class Building:
             self.upper_storeys()
         if self.palace:
             palace.build(self, sys.modules[__name__])
+        if self.landmark:
+            synagogue.build(self, sys.modules[__name__])
+        if self.entrance:
+            entrance.build(self, sys.modules[__name__])
 
     def upper_storeys(self):
         """Draw rising mapped parts as nested steps, never add their heights."""
@@ -3430,7 +3452,7 @@ class City:
             raise ValueError('Missing or duplicated landmark')
         meshes = [batch.export(key, material)
                   for key, group in sorted(zones.items())
-                  for material, batch in sorted(group.items())]
+                  for material, batch in sorted(group.items()) if batch.indices]
         print(dict(sorted(self.stats.items())))
         write_pack(output/'Houses.bytes', meshes)
 
