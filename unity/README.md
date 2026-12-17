@@ -43,6 +43,8 @@ On the way south from Anděl, look for the **KNIHY** and **GALERIE** plaques beh
 
 For the skyline, walk about 25 m beyond the Na Konvářce south pin. Face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
 
+[Look back at the hillside terrace](../docs/unity/Na-Konvarce-terrace.jpg) from the approach to the flat, then walk up to the garages. Try the [valley at blue hour](../docs/unity/Na-Konvarce-blue-hour.jpg) and compare the [distant skyline in each type of weather](../docs/unity/Valley-weather-check.jpg).
+
 At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg) and follow the benches toward the metro. Press **Y** twice from the afternoon setting to see the [platform lights](../docs/unity/Na-Knizeci-night.jpg).
 
 ## Visit the flats
@@ -53,7 +55,7 @@ Press **M**, then **Tab** and search for `flat` or `byt`. In the car, the pin le
 
 In the garden flat, stand between the armchair and the radiator. Press **E** or **A** beside the cord to [tilt the window and listen to the garden](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Konvarce-window.mp4). Pull again to close it. Try late afternoon or dusk with the record player off. The clip pairs the animated window with the game’s sound models in an offline render. [Window controls and audio checks](Tools/Flats/GardenListening/README.md)
 
-In the Anděl flat, walk through the opening beside the sofa. Just inside the bedroom, press **E** or the controller’s **A** at the wall switch. The [bedside light](../docs/unity/Andel-bedside.jpg) stays as you left it for the rest of the session.
+In the Anděl flat, walk through the opening beside the sofa. Just inside the bedroom, press **E** or the controller’s **A** at the wall switch. The [bedside light](../docs/unity/Andel-bedside.jpg) stays as you left it for the rest of the session. Switch off the ceiling lights for a clearer view of [where the bed and shade cast shadows](Tools/Flats/LampOcclusion/Bedside-shadows.jpg).
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
@@ -181,7 +183,7 @@ To keep a parking spot for your next launch, stop clear of the rails for one sec
 
 ## Cross Radlická at Anděl
 
-Drive along Plzeňská toward the first big left turn. The [four traffic signals](../docs/unity/Andel-signals-driver.jpg) now follow the same clock as the tram and cars. With **J** route hints enabled you also get the signal in words. Both cars stay under your control. This is a game route, with a turn that is restricted to public service vehicles on the current street map.
+Drive along Plzeňská toward the first big left turn. The [four traffic signals](../docs/unity/Andel-signals-driver.jpg) now follow the same clock as the tram and cars. With **J** route hints enabled you also get the signal in words. You keep control of the car through the junction. This is a game route, with a turn that is restricted to public service vehicles on the current street map.
 
 To try the button, park clear of the tracks. Leave the car with **F** and search the map for `crossing` or `tlačítko`. The pin is on the eastern pavement of the [south crossing](../docs/unity/Andel-signals-walk.jpg). Stand beside the [yellow box](../docs/unity/Andel-walk-button-queued.jpg) at either end and press **E**. Both indicators light. Wait for a steady green walker and check the traffic. Flashing green gives people already crossing time to finish. The other two crossings run automatically.
 
@@ -197,6 +199,8 @@ To try the button, park clear of the tracks. Leave the car with **F** and search
 2. At any of the three doors press **E**. If the tram has left, wait for the next one and press **E** again when the doors open. If you parked on the rails, move the car first.
 3. Try **C** as you pull away. Look through the left window at the curve into Nádražní. Press **C** again for the aisle. Drag to look, press **U** for a picture, or press **E** in motion to ring the stop chime. The service always stops at the end.
 4. Press **E** when the doors are fully open. At Nádražní, take the next tram back or press **M** then **Home** for the roughly 165 m walk back. Follow the mint line and press **F** at a clear door of the parked car.
+
+Watch the [seated passengers](../docs/unity/Tram-passenger-life.jpg) glance around and settle as the tram pulls away. Ride back after dusk to see [the cabin lighting](../docs/unity/Tram-cabin-light.jpg). Press **U** to freeze the scene for a photograph.
 
 The preview uses the district meshes and shaders rendered offline and the game sound mixer. It cuts once between the two window seats. See [the passenger checks](Tools/Tram/README.md) for the simulated runs and what still needs a Windows playtest.
 
