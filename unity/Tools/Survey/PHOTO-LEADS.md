@@ -33,3 +33,7 @@ Rows 5 and 6 (East view and North view 2 of Kroupova) are about 110 to 190 m fro
 - For the 12 doubtful cadastral-levels ways in NOTES.md, one street-front photo each.
 
 All the files above are dated 2022-05-15, so they show the street about four and a half years before today (2026-12-17).
+
+## Stored Panoramax response (checked 2026-12-17, no network)
+
+`streetlab-route-response.json` in the project folder (`open-data/panoramax`) holds 1,485 images (CC-BY-SA-4.0, all with a `view:azimuth`). Counting images within 30 m of any of the 104 targets whose camera heading points within 35° of the target: **2 images, both for one target**, `35184538896347` (zone A, 2,150 m, OSM `building=industrial`, way 166807515). Both are from 2026-02-27 (ids `c1fe59a1-6713-4ba0-9240-ed6b5ece9178` and `d60427e2-fa25-4dd5-813c-a12d95a8c6ae`, heading 203° and 209° against a bearing to the target of 230° and 244°, at 25 m and 19 m). That target is an industrial building with no residential front to count, and the heading is 27° to 35° off, so nothing was written to `facades.json`. No other target has a stored image that faces it.
