@@ -53,8 +53,8 @@
  "min_centreline_radius_m": 2.94,
  "half_width_m": 2.45,
  "end_heights_game_m": [
-  46.764,
-  26.095
+  52.613,
+  26.884
  ],
  "lidar_end_heights_m": [
   247.614,
@@ -63,33 +63,33 @@
  "profile_used": "lidar",
  "profiles": {
   "draped": {
-   "rise_m": -20.67,
-   "source_rise_m": -20.67,
+   "rise_m": -25.73,
+   "source_rise_m": -25.73,
    "offset_at_ends_m": [
     0.0,
     0.0
    ],
-   "max_grade": 0.2915,
-   "max_grade_at_s": 292.0,
-   "mean_grade": -0.0665,
+   "max_grade": 0.1539,
+   "max_grade_at_s": 161.0,
+   "mean_grade": -0.0828,
    "above_shipped_ground_m": {
-    "min": -1.5,
-    "max": 0.35
+    "min": -1.11,
+    "max": 0.82
    }
   },
   "lidar": {
-   "rise_m": -20.67,
+   "rise_m": -25.73,
    "source_rise_m": -25.87,
    "offset_at_ends_m": [
-    -200.85,
-    -195.646
+    -195.001,
+    -194.857
    ],
-   "max_grade": 0.0904,
+   "max_grade": 0.1066,
    "max_grade_at_s": 135.0,
-   "mean_grade": -0.0665,
+   "mean_grade": -0.0828,
    "above_shipped_ground_m": {
-    "min": -10.26,
-    "max": 0.0
+    "min": -2.79,
+    "max": 0.14
    }
   }
  },
