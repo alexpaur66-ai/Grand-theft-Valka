@@ -47,6 +47,8 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 
 Press **M**, then **Tab** and search for `flat` or `byt`. In the car, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the pavement and turn to face the [stone steps on the bank](../docs/unity/Na-Konvarce-bank.jpg). Start at the lowest tread and climb through the white arch to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
 
+In the Anděl flat, walk through the opening beside the sofa. Just inside the bedroom, press **E** or the controller’s **A** at the wall switch. The [bedside light](../docs/unity/Andel-bedside.jpg) stays as you left it for the rest of the session.
+
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
 Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)

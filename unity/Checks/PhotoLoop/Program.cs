@@ -195,6 +195,26 @@ static class Program
         var view = new FlatView(art,lens,new Transform());
         MapPins(view);
         string E(bool shift=false) => view.Use(outside,c,audio,shift);
+        void CheckBedroom(bool wasOn)
+        {
+            view.Sync();
+            Check((Shader.Lamp.w == 1) == wasOn,"Bedroom switch did not remember its session state");
+            void WalkTo(float x, float z) => Go(view.Person, view.Inside.At(x,z), step:()=>view.Step(Dt));
+            WalkTo(2.24f, 6.9f);
+            WalkTo(1.93f, 4.42f);
+            WalkTo(-.64f, 4.42f);
+            Check(!view.Prompt(outside).Contains("bedside"),"Switch reached through the bedroom wall");
+            WalkTo(-.56f, 5.91f);
+            WalkTo(-1.33f, 5.86f);
+            Check(view.Prompt(outside).Contains(wasOn ? "off the bedside" : "on the bedside"),
+                "Missing action at the bedside switch");
+            Check(E() == (wasOn ? "Bedside lamp off" : "Bedside lamp on"),"Wrong action in bedroom");
+            view.Sync();
+            Check(Shader.Lamp.w == (wasOn ? 0 : 1),"Lamp uniform ignored the switch");
+            if (!wasOn)
+                Check(Abs(Shader.Lamp.x + 19.4671f) < .001f && Abs(Shader.Lamp.y - 5.848f) < .001f &&
+                      Abs(Shader.Lamp.z - 24.8384f) < .001f,"Light left its shade");
+        }
         void ToCounter()
         {
             Go(view.Person,view.Inside.At(0,3.6f),step:()=>view.Step(Dt));
@@ -258,7 +278,9 @@ static class Program
             E(true);
             PausePreview(view);
             Check(frame.Texture == wanted,"Pause or photo mode replaced the home selection");
+            if (home.Key == "City") CheckBedroom(false);
             view.Exit();
+            Check(Shader.Lamp.w == 0, "Bedroom light stayed on in the street");
         }
 
         // Return after enough saves to evict both originals from the recent
@@ -270,6 +292,12 @@ static class Program
             E();
             Check(art.Frames["Flats/"+home.Key].Texture == remembered[home.Key] && remembered[home.Key],
                 "A hanging print was evicted or reset on travel");
+            if (home.Key == "City") CheckBedroom(true);
+            else
+            {
+                view.Sync();
+                Check(Shader.Lamp.w == 0, "Bedroom light followed us to Na Konvářce");
+            }
             view.Exit();
         }
         view.Dispose();

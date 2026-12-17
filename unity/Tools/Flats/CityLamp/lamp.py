@@ -45,6 +45,7 @@ PLATE = "#997d59"
 PLATE_C = (-1.93, 1.44, BACK - .011)
 SHADE_C = (-1.93, 1.36, BACK - .205)  # centre of the open shade bottom
 SHADE_H = .14
+SIDES = 20
 SHADE_R = (.092, .062)                # bottom and top radius
 BULB = (-1.93, 1.42, BACK - .205)
 # Rocker switch on the bedroom face of the partition (dressing.city_flat,
@@ -62,18 +63,21 @@ def build():
     m = Mesh()
     x, y, z = PLATE_C
     # Round wall plate, short knuckle and a two-part arm to the shade ring.
-    m.rod((x, y, BACK), (x, y, BACK - .022), .048, BRASS, "metal", 24)
-    m.rod((x, y, BACK - .022), (x, y, BACK - .05), .014, BRASS, "metal", 12)
+    m.rod((x, y, BACK), (x, y, BACK - .022), .048, BRASS, "metal", 16)
+    m.rod((x, y, BACK - .022), (x, y, BACK - .05), .014, BRASS, "metal", 10)
     m.rod((x, y, BACK - .05), (x, y + .03, BACK - .16), .007, BRASS, "metal", 8)
     sx, sy, sz = SHADE_C
     top = sy + SHADE_H
     m.rod((x, y + .03, BACK - .16), (sx, top + .012, sz), .007, BRASS, "metal", 8)
-    m.rod((sx, top + .012, sz), (sx, top - .03, sz), .014, BRASS, "metal", 12)   # lamp holder
-    # Cone shade: emissive linen on both faces, so it glows when switched on.
+    m.rod((sx, top + .012, sz), (sx, top - .03, sz), .014, BRASS, "metal", 10)   # lamp holder
+    # A frosted bulb plugs into the holder. Two spokes carry the top ring.
+    m.oval(BULB, (.031, .055, .031), "#fff7e6", "glow")
+    for side in (-1, 1):
+        m.rod((sx + side * .012, top, sz), (sx + side * SHADE_R[1], top, sz),
+              .0015, BRASS, "metal", 4)
     _open_cone(m, (sx, sy, sz), top)
-    # Brass rims at both edges of the shade.
-    for yy, r in ((sy, SHADE_R[0] + .002), (top, SHADE_R[1] + .002)):
-        m.rod((sx, yy - .004, sz), (sx, yy + .004, sz), r, BRASS, "metal", 32)
+    for yy, r in ((sy, SHADE_R[0]), (top, SHADE_R[1])):
+        _rim(m, sx, yy, sz, r)
     # Switch: plate flush on the plaster, one rocker, small pilot dot.
     cx, cy, cz = SWITCH_C
     m.box((cx, cy, cz + SWITCH_PLATE[2] / 2), SWITCH_PLATE, PLATE, "metal", radius=.004)
@@ -82,12 +86,29 @@ def build():
     return m
 
 
+def _rim(m, x, y, z, radius):
+    """Fold a 4 mm thick brass band around the fabric, keeping the aperture open."""
+    from math import cos, sin, tau
+
+    def section(i):
+        angle = tau * (i % SIDES) / SIDES
+        return [(x + r * cos(angle), y + h, z + r * sin(angle))
+                for r, h in ((radius + .002, -.004), (radius + .002, .004),
+                             (radius - .002, .004), (radius - .002, -.004))]
+
+    for i in range(SIDES):
+        a, b = section(i), section(i + 1)
+        for j in range(4):
+            k = (j + 1) % 4
+            m.face((a[j], a[k], b[k], b[j]), BRASS, "metal")
+
+
 def _open_cone(m, base, top):
     """Two-sided open cone wall, so the inside of the shade is visible from below."""
     from math import cos, sin, tau
     sx, sy, sz = base
     r0, r1 = SHADE_R
-    n = 32
+    n = SIDES
     for i in range(n):
         a0, a1 = tau * i / n, tau * (i + 1) / n
         q = [(sx + r0 * cos(a0), sy, sz + r0 * sin(a0)), (sx + r0 * cos(a1), sy, sz + r0 * sin(a1)),

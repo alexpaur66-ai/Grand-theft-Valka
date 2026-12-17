@@ -5,15 +5,13 @@ The game's room light is a per-vertex Blender bake (``../light_bake.py``).
 Rebaking ``City.bytes`` for one more switch is a shared bake, so the lamp is
 added in the fragment shader instead (``HOOKS.md``). ``transfer`` below is
 that shader term, line for line. It uses the same diffuse falloff as the
-baked reading lamp (0.85 m), a cone for the open shade and one plane that
-keeps the light in the bedroom. It casts no shadows.
+baked reading lamp (0.85 m), a cone for the open shade and a mask along
+both bedroom partitions. It casts no dynamic shadows.
 
-``reference`` traces the same term against the real room geometry (walls,
-bed, console, wardrobe...) with Embree from 24 points round the bulb, so the
-error of leaving shadows out can be measured. Embree is optional and only
-used here (``pip install --target /tmp/pylib embreex trimesh``).
+``reference`` traces visibility from 24 points around the bulb with the
+same Blender BVH API as the apartment bake. Only the reference needs Blender.
 
-    PYTHONPATH=/tmp/pylib python3 -B unity/Tools/Flats/CityLamp/light.py --report
+    blender -b --factory-startup --python-exit-code 1 --python unity/Tools/Flats/CityLamp/light.py -- --report
 """
 import argparse
 import json
@@ -54,6 +52,13 @@ def cone(direction):
     return FABRIC + (1 - FABRIC) * open_
 
 
+def bedroom(points, distance):
+    """Confine direct and bounced light to the bedroom side of both walls."""
+    depth = smoothstep(.01, .14, points[:, 2] - ZONE_Z)
+    side = 1 - smoothstep(2.33, 2.45, points[:, 0] - BULB[0])
+    return depth * side * (1 - smoothstep(*REACH, distance))
+
+
 def transfer(points, normals, bulb=BULB):
     """Shader term for local points and unit normals. Matches HOOKS.md."""
     delta = bulb - points
@@ -61,7 +66,7 @@ def transfer(points, normals, bulb=BULB):
     d = np.sqrt(np.maximum(d2, 1e-8))
     to_light = delta / d[:, None]
     facing = np.maximum(0, np.einsum("ni,ni->n", normals, to_light))
-    zone = smoothstep(ZONE_Z - .02, ZONE_Z + .02, points[:, 2]) * smoothstep(REACH[1], REACH[0], d)
+    zone = bedroom(points, d)
     return np.minimum(1, facing * cone(-to_light) * FALLOFF / (FALLOFF + d2) * zone)
 
 
@@ -75,11 +80,10 @@ def _sphere(count=24, radius=.03):
 
 def reference(points, normals, triangles_xyz, bulb=BULB):
     """Same falloff and cone, with visibility traced from 24 bulb samples."""
-    import trimesh
-    from trimesh.ray.ray_pyembree import RayMeshIntersector
-    mesh = trimesh.Trimesh(triangles_xyz.reshape(-1, 3), np.arange(len(triangles_xyz) * 3).reshape(-1, 3),
-                           process=False)
-    caster = RayMeshIntersector(mesh)
+    from mathutils.bvhtree import BVHTree
+    caster = BVHTree.FromPolygons(triangles_xyz.reshape(-1, 3).tolist(),
+                                  np.arange(len(triangles_xyz) * 3).reshape(-1, 3).tolist(),
+                                  all_triangles=True)
     origins = points + .002 * normals
     total = np.zeros(len(points))
     for s in _sphere():
@@ -91,12 +95,9 @@ def reference(points, normals, triangles_xyz, bulb=BULB):
         facing = np.maximum(0, np.einsum("ni,ni->n", normals, to_light))
         value = facing * cone(-to_light) * FALLOFF / (FALLOFF + d2)
         live = np.flatnonzero(value > 1e-4)
-        hit_tri, hit_ray, where = caster.intersects_id(origins[live], to_light[live], multiple_hits=False,
-                                                       return_locations=True)
-        blocked = np.zeros(len(live), bool)
-        if len(hit_ray):
-            dist = np.linalg.norm(where - origins[live][hit_ray], axis=1)
-            blocked[hit_ray[dist < d[live][hit_ray] - .004]] = True
+        rays = zip(origins[live].tolist(), to_light[live].tolist(), d[live].tolist())
+        blocked = np.fromiter((caster.ray_cast(o, v, max(0.0, radius - .004))[2] is not None
+                               for o, v, radius in rays), dtype=bool, count=len(live))
         value[live[blocked]] = 0
         total += value
     return np.minimum(1, total / len(_sphere()))
@@ -123,11 +124,11 @@ TUNGSTEN = np.array((1, .697, .399))
 LUMA = np.array((.2126, .7152, .0722))
 
 
-def radiance(paint, t, lamp_light, weather, ceiling, reading, bedside):
+def radiance(paint, t, lamp_light, weather, ceiling, reading, bedside, zone):
     """PragueRoom.hlsl before Expose, with the bedside term from HOOKS.md."""
     daylight, bounce = (np.array(v) for v in DAYLIGHT[weather])
     r, g, b, a = t
-    fill = bounce + TUNGSTEN * (.155 * ceiling + .043 * reading + .03 * bedside)
+    fill = bounce + TUNGSTEN * (.155 * ceiling + .043 * reading + .03 * bedside * zone)
     ao = r * (.68 + .32 * r)
     incident = daylight * g + TUNGSTEN * (1.84 * ceiling * b) + WARM * (1.58 * reading * a) \
         + WARM * (GAIN * bedside * lamp_light)
@@ -171,9 +172,10 @@ def report():
         t = rt[i] / 255
         L = float(transfer(q[None], normal[None])[0])
         row = {"lamp_term": round(L, 3), "baked_vertex_distance_m": round(float(np.linalg.norm(rp[i] - q)), 3)}
+        zone = float(bedroom(q[None], np.linalg.norm(q - BULB))[0])
         for weather in DAYLIGHT:
-            off = LUMA @ radiance(paint, t, L, weather, 0, 0, 0)
-            on = LUMA @ radiance(paint, t, L, weather, 0, 0, 1)
+            off = LUMA @ radiance(paint, t, L, weather, 0, 0, 0, zone)
+            on = LUMA @ radiance(paint, t, L, weather, 0, 0, 1, zone)
             row[weather] = round(float(on / off), 2)
         contrast[name] = row
     out["lamp_on_over_off_luminance_ratio_ceiling_off"] = contrast
@@ -184,7 +186,7 @@ def report():
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     cli.add_argument("--report", action="store_true")
-    args = cli.parse_args()
+    args = cli.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else None)
     r = report()
     print(json.dumps(r, indent=1, ensure_ascii=False))
     if args.report:
