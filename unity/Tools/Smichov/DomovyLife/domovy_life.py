@@ -11,7 +11,8 @@ the patch in plan within 30 m, and the best second one at least 60° away.
 is the recycling point OSM node 938281565 (amenity=recycling,
 recycling_type=container, location=overground). This draws a small
 container group on a flush sett pad at the mapped point, joined to the
-Stroupežnického pavement, with proposed PG01 obstacle rows.
+Stroupežnického pavement. The containers use this PD01 pack. The shared
+street bake carries the sett surface and the four PG01 obstacle rows.
 
     python3 -I unity/Tools/Smichov/DomovyLife/domovy_life.py           # write outputs
     python3 -I unity/Tools/Smichov/DomovyLife/domovy_life.py --check   # rebuild and compare
@@ -36,12 +37,11 @@ sys.path.insert(0, str(HERE.parent / 'Domovy'))
 sys.path.insert(0, str(HERE.parent / 'DomovyEdge'))
 from geometry import DATA, RES, write_pack  # noqa: E402
 import domovy  # noqa: E402
-from edge import Mesh, block, fit_row, unit  # noqa: E402
+from edge import Mesh, block, fit_row  # noqa: E402
+from DomovyLife import placement  # noqa: E402
 
-PACK = HERE / 'DomovyLife.bytes'          # copy to Resources/Smichov/ on integration
+PACK = RES / 'DomovyLife.bytes'
 ROWS = HERE / 'proposed-collisions.json'
-SURVEY = HERE / 'survey.json'
-SOURCES = HERE / 'sources.json'
 PROMENADES = RES.parent / 'Crowd' / 'Promenades.csv'
 
 # Survey settings
@@ -51,39 +51,21 @@ DEAD = 3.0            # no upright geometry within this distance
 UPRIGHT = (.15, 4.0)
 SIGHT = 30.0
 VIEW_MIN = 12.0      # a viewpoint stands back from the patch it looks at
-SKIP = {'Ground.bytes', 'Street.bytes'}   # surfaces; upright filter handles decals in others
+SKIP = {'Ground.bytes', 'Street.bytes', 'DomovyLife.bytes'}
 WALKABLE = (1, 2, 3, 4)                   # setts, pavement, grass, gravel
 
 # Layer settings (all estimates)
-CONTAINERS = [                         # colour, label; order north to south
+CONTAINERS = [                         # colour, label; order south to north
     ('2f63b0', 'paper'),               # recycling:paper / cardboard
     ('e3c12a', 'plastic'),             # recycling:plastic / PET / packaging
     ('2f7a3e', 'glass'),               # recycling:glass / glass_bottles
     ('8b9094', 'cans and cartons'),    # recycling:cans / beverage_cartons
 ]
-BOX = (1.45, 1.15, 1.30)               # along the street, across, body height
 LID = .14                              # lid rise toward the back
-PITCH = 1.60
-PAD_MARGIN = .35
-PAD_LIFT = .005
-PAD_TONE = (176, 174, 168)
-FACING = np.array([1., 0.])            # container fronts face the street (east)
-MIN_PATH = 1.5                         # target clear pavement; the baked strip here is ~1.4 m
 WALKER = .67                           # crowd clearance (Crowd/routes.py)
 
 
 # ---------------------------------------------------------------- inputs
-
-def sources():
-    return json.loads(SOURCES.read_text(encoding='utf-8'))
-
-
-def node(role):
-    found = [n for n in sources()['nodes'] if n['role'] == role]
-    if len(found) != 1:
-        raise KeyError(role)
-    return found[0]
-
 
 def complex_polygon():
     return sh.Polygon(domovy.outline('buildings.json', domovy.COMPLEX))
@@ -92,10 +74,11 @@ def complex_polygon():
 def uprights(ground, bounds, packs=None):
     """Triangle centroids of upright geometry inside bounds, from the game packs."""
     x0, z0, x1, z1 = bounds
-    names = packs if packs is not None else sorted(
-        n for n in os.listdir(RES) if n.endswith('.bytes') and n not in SKIP)
+    names = packs if packs is not None else sorted(n for n in os.listdir(RES) if n.endswith('.bytes'))
     out = []
     for name in names:
+        if name in SKIP:
+            continue
         for batch in domovy.read_pack(RES / name):
             if name == 'Domovy.bytes' and 'plaster' in batch['name']:
                 continue          # bare render is the thing we are looking for
@@ -218,54 +201,15 @@ def promenade_segments():
     return segs
 
 
-def layout(ground):
-    """Container centres, pad polygon and the pavement link."""
-    point = np.array(node('recycling')['xz'], float)
-    along = np.array([-FACING[1], FACING[0]])        # north for an east facing
-    n = len(CONTAINERS)
-    offsets = (np.arange(n) - (n-1)/2) * PITCH
-    centres = [point + o*along for o in offsets]
-    half_along = (n-1)/2*PITCH + BOX[0]/2 + PAD_MARGIN
-    back = BOX[1]/2 + PAD_MARGIN
-    # reach east until the pad meets baked pavement (kind 2) beside the road
-    front = BOX[1]/2 + PAD_MARGIN
-    for step in np.arange(front, 8.0, .05):
-        _, k = ground.height([point[0] + step*FACING[0]], [point[1] + step*FACING[1]])
-        if k[0] == 2:
-            front = float(step) + .05
-            break
-    else:
-        raise ValueError('No pavement east of the recycling point')
-    corners = [point - back*FACING - half_along*along, point + front*FACING - half_along*along,
-               point + front*FACING + half_along*along, point - back*FACING + half_along*along]
-    return point, along, centres, sh.Polygon(corners)
-
-
-def pad_mesh(mesh, ground, pad):
-    """Flush sett decal on a 0.25 m grid, each vertex PAD_LIFT above the ground."""
-    x0, z0, x1, z1 = pad.bounds
-    step = .25
-    xs = np.arange(x0, x1 + 1e-6, step)
-    zs = np.arange(z0, z1 + 1e-6, step)
-    for a, b in zip(xs[:-1], xs[1:]):
-        for c, d in zip(zs[:-1], zs[1:]):
-            cell = sh.box(a, c, b, d)
-            if not pad.contains(cell.centroid):
-                continue
-            pts = np.array([(a, c), (b, c), (b, d), (a, d)])
-            y, _ = ground.height(pts[:, 0], pts[:, 1])
-            mesh.polygon([(p[0], float(h) + PAD_LIFT, p[1]) for p, h in zip(pts, y)], [PAD_TONE]*4,
-                         [(p[0]/2.2, p[1]/2.2) for p in pts], facing=(0, 1, 0))
-
-
-def container(mesh, ground, centre, along, colour):
+def container(mesh, ground, centre, colour):
     """Box container: body, sloped lid, two dark apertures on the front, plinth feet."""
+    along, facing = placement.ALONG, placement.FACING
     y, _ = ground.height([centre[0]], [centre[1]])
-    base = float(y[0]) + PAD_LIFT
-    w, dpt, h = BOX
+    base = float(y[0]) + .005
+    w, dpt, h = placement.BOX
     block(mesh, centre, along, w, dpt, base + .06, base + h, colour)
     # lid: a slab that rises toward the back
-    f, b = centre + FACING*dpt/2, centre - FACING*dpt/2
+    f, b = centre + facing*dpt/2, centre - facing*dpt/2
     lid = []
     for side in (-1, 1):
         lid.append((f + side*along*w/2, base + h))
@@ -275,54 +219,40 @@ def container(mesh, ground, centre, along, colour):
     mesh.polygon([(fl[0], yfl, fl[1]), (fr[0], yfr, fr[1]), (br[0], ybr, br[1]), (bl[0], ybl, bl[1])],
                  tone, facing=(0, 1, 0))
     mesh.polygon([(br[0], ybr, br[1]), (bl[0], ybl, bl[1]), (bl[0], base + h, bl[1]), (br[0], base + h, br[1])],
-                 domovy.tint(colour, .85), facing=(-FACING[0], 0, -FACING[1]))
+                 domovy.tint(colour, .85), facing=(-facing[0], 0, -facing[1]))
     for side in (-1, 1):
         p, q = (fl, bl) if side < 0 else (fr, br)
         mesh.polygon([(p[0], base + h, p[1]), (q[0], base + h, q[1]), (q[0], base + h + LID, q[1])],
                      domovy.tint(colour, .9), facing=(side*along[0], 0, side*along[1]))
     # apertures: two dark slots on the front face, 5 mm proud
     for u in (-.3, .3):
-        c = centre + FACING*(dpt/2 + .005) + along*u*w
+        c = centre + facing*(dpt/2 + .005) + along*u*w
         pts = [c - along*.22, c + along*.22]
         mesh.polygon([(pts[0][0], base + h - .32, pts[0][1]), (pts[1][0], base + h - .32, pts[1][1]),
                       (pts[1][0], base + h - .18, pts[1][1]), (pts[0][0], base + h - .18, pts[0][1])],
-                     '1e1f20', facing=(FACING[0], 0, FACING[1]))
+                     '1e1f20', facing=(facing[0], 0, facing[1]))
     # feet
     for s in (-1, 1):
-        block(mesh, centre + along*s*(w/2 - .12), along, .12, dpt - .1, base - .02, base + .06, '3a3d3f', solid=False)
+        foot = centre + along*s*(w/2 - .12)
+        corners = np.array([foot + sign*.06*along + end*(dpt - .1)/2*facing
+                            for sign in (-1, 1) for end in (-1, 1)])
+        levels, _ = ground.height(*corners.T)
+        block(mesh, foot, along, .12, dpt - .1, float(levels.min()) - .01, base + .06, '3a3d3f', solid=False)
 
 
 def build(ground=None):
     ground = ground or domovy.Ground()
-    point, along, centres, pad = layout(ground)
-    pad_m = Mesh('DomovyLife · recycling pad', 'Smichov/Setts', .1)
-    pad_mesh(pad_m, ground, pad)
     bins = Mesh('DomovyLife · recycling containers', '', .35, .05)
     rows = []
-    for centre, (colour, _) in zip(centres, CONTAINERS):
+    for centre, (colour, _) in zip(placement.centres(), CONTAINERS, strict=True):
         start = len(bins.points)
-        container(bins, ground, centre, along, colour)
+        container(bins, ground, centre, colour)
         p = np.asarray(bins.points[start:])
-        rows.append([round(v, 4) for v in fit_row(p[:, [0, 2]], along)])
-    batches = [pad_m.export(), bins.export()]
-    report = dict(osm_node=node('recycling')['id'], point=[round(float(v), 3) for v in point],
-                  containers=[label for _, label in CONTAINERS], pad_m2=round(pad.area, 2),
-                  triangles=pad_m.triangles() + bins.triangles(), batches=len(batches))
-    return batches, rows, pad, report
+        rows.append([round(v, 4) for v in fit_row(p[:, [0, 2]], placement.ALONG)])
+    return [bins.export()], rows
 
 
 # ---------------------------------------------------------------- outputs
-
-def outputs():
-    ground = domovy.Ground()
-    batches, rows, _, report = build(ground)
-    added = np.concatenate([b['positions'][b['indices']].astype(float).mean(1) for b in batches[1:]])
-    data = survey(ground, added[:, [0, 2]])
-    data['layer'] = report
-    note = {'note': 'Proposed obstacles for street.py. Not baked; the integrator adds them to Ground.bytes.',
-            'units': 'Each row is [x, z, half width, half length, yaw] as in DomovyEdge/proposed-collisions.json.'}
-    return batches, {**note, 'recycling': rows}, data
-
 
 def dump(obj):
     return json.dumps(obj, indent=1, ensure_ascii=False) + '\n'
@@ -330,23 +260,32 @@ def dump(obj):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true')
+    mode.add_argument('--survey', action='store_true', help='Print an updated area survey to stdout')
     args = parser.parse_args()
-    batches, rows, data = outputs()
+    ground = domovy.Ground()
+    batches, contacts = build(ground)
+    if args.survey:
+        bins = batches[0]
+        added = bins['positions'][bins['indices']].astype(float).mean(1)
+        print(dump(survey(ground, added[:, [0, 2]])), end='')
+        return
+    rows = {'note': 'Appended to Ground.bytes by street.py in the listed order.',
+            'units': 'Each row is [x, z, half width, half length, yaw] as in DomovyEdge/proposed-collisions.json.',
+            'recycling': contacts}
     if args.check:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / PACK.name
             write_pack(path, batches)
-            stale = [p.name for p, new in ((PACK, path.read_bytes()), (ROWS, dump(rows).encode()),
-                                           (SURVEY, dump(data).encode())) if p.read_bytes() != new]
+            stale = [p.name for p, new in ((PACK, path.read_bytes()), (ROWS, dump(rows).encode()))
+                     if not p.is_file() or p.read_bytes() != new]
         if stale:
             raise SystemExit('Rebuild ' + ', '.join(stale))
         print('DomovyLife outputs current')
     else:
         write_pack(PACK, batches)
         ROWS.write_text(dump(rows), encoding='utf-8')
-        SURVEY.write_text(dump(data), encoding='utf-8')
-    print(json.dumps({k: data[k] for k in ('patches', 'viewpoints', 'layer')}, ensure_ascii=False)[:1500])
 
 
 if __name__ == '__main__':

@@ -16,9 +16,10 @@ from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 import shapely as sh
 
+from DomovyLife import placement as recycling
 from geometry import RES, elevation, samples, ungraded
 from road_grade import FILE, GRID, PITCH, SCALE, X0, Z0, controls as load_controls, weights
-from surfaces import CURB, layer, polygon, width
+from surfaces import CURB, layer, make_layers, polygon, width
 
 AXLE, HALF_TRACK = 1.24, .766  # DriveModel contact coordinates in metres
 TYRES = np.array([[AXLE, -HALF_TRACK], [AXLE, HALF_TRACK],
@@ -49,7 +50,10 @@ def read_ground():
     xz = xyz[:, :, [0, 2]]
     vertices, faces = np.unique(xz.reshape(-1, 2), axis=0, return_inverse=True)
     faces = faces.reshape(-1, 3)
-    curb = (kind >= 2)[:, None] * CURB
+    raised = kind >= 2
+    stone = np.flatnonzero(kind == 1)
+    raised[stone] = sh.covers(recycling.strip(), sh.points(xz[stone].mean(axis=1)))
+    curb = raised[:, None] * CURB
     base = (ungraded(*vertices.T)[faces] + curb).astype('<f4').astype(float)
     tree = sh.STRtree(sh.polygons(xz))
     locked = tree.query(route_buffer(), predicate='intersects')
@@ -302,6 +306,23 @@ def verify(g, centre):
     if not np.array_equal(g.built[g.locked], g.base[g.locked]):
         raise ValueError('Grade changed a triangle touching the protected 3.1 m corridor')
     expected = (elevation(*g.vertices.T)[g.faces]+g.curb).astype('<f4')
+    if not np.array_equal(g.built, expected):
+        # The pad inherits the old grass planes at its new split points.
+        # Rebuild just that local split to check their exact heights.
+        from street import tiles, triangles
+        pad = recycling.strip()
+        route = sh.LineString(samples()[:, [1, 3]])
+        grass = make_layers()['grass']
+        levels = {}
+        for tile in tiles():
+            rect = sh.box(*tile)
+            if sh.intersects(rect, pad):
+                faces = triangles(grass, tile, sh.distance(route, rect) < 170)
+                recycling.cut_grass(faces, pad, [], levels, lambda x, z: elevation(x,z) + CURB)
+        for face, corner in np.argwhere(g.built != expected):
+            point = tuple(g.xz[face, corner])
+            if point in levels:
+                expected[face, corner] = levels[point]
     if not np.array_equal(g.built, expected):
         raise ValueError('Ground.bytes and the current height source differ. Rebuild street.py')
     lines, edges, parcel = boundaries()
