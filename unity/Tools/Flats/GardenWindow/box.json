@@ -40,22 +40,22 @@
   }
  },
  "box": {
-  "triangles": 156,
-  "vertices": 224,
+  "triangles": 138,
+  "vertices": 232,
   "lo": [
    -4.1924,
-   0.4644,
+   0.47,
    -0.264
   ],
   "hi": [
    -2.5924,
    0.897,
-   -0.063
+   -0.0085
   ]
  },
  "planting": {
-  "triangles": 684,
-  "vertices": 2052,
+  "triangles": 816,
+  "vertices": 2448,
   "lo": [
    -4.0898,
    0.4941,
@@ -88,5 +88,5 @@
    ]
   ]
  },
- "triangles": 840
+ "triangles": 954
 }

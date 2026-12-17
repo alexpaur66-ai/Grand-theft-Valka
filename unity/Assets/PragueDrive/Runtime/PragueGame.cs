@@ -316,6 +316,7 @@ namespace PragueDrive
                             art.Load("Smichov/Fixtures", transform);
                             art.Load("Smichov/Gardens", transform);
                             art.Load("Smichov/Konvarce", transform);
+                            art.Load("Smichov/GardenWindow", transform);
                             art.Load("Smichov/SouthGardens", transform);
                             art.Load("Smichov/Terminal", transform);
                             Status = "Planting the hillside";

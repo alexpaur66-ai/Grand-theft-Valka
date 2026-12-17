@@ -12,7 +12,7 @@ import numpy as np
 
 import window_box as wb
 from layout import HILL, FRONT, RES as FLATS_RES, turn_vectors
-from world import World, Ground, LIGHTS, light_towards_source
+from world import World, Ground, LIGHTS, PACKS, light_towards_source
 
 ORG = np.array([HILL.door[0], HILL.floor, HILL.door[1]])
 # Eye points inside the room (local frame). Standing 1.62 m, seated 1.18 m.
@@ -21,6 +21,12 @@ EYES = {
     'standing by the turntable': (-1.60, 1.62, 2.60),
     'armchair': (-4.09, 1.18, 1.95),
     'kitchen end': (0.0, 1.62, 4.00),
+}
+SOIL_EYES = {
+    'directly above': (wb.U, 1.56, -.187),
+    'at the window': (wb.U+.17, 1.65, .55),
+    'bedroom doorway': (-2.88, 1.65, 5.66),
+    'entrance landing': (0., HILL.approach+1.65-HILL.floor, -.68),
 }
 GREEN = ('Garden', 'Foliage', 'grass', 'Konvarce', 'Konvářce', 'Bank')
 
@@ -54,6 +60,31 @@ def ray_tris(o, d, tris):
     return float(t[hit].min()) if hit.any() else math.inf
 
 
+def soil_visibility(hard, soft):
+    """Count visible soil samples against the solid shell and planting."""
+    hard_faces = tri_array(hard)
+    soil_rgb = tuple(bytes.fromhex(wb.COLORS['soil'][1:]))
+    soil = np.all((np.asarray(hard.colors) == soil_rgb).all(axis=1)[hard.triangles], axis=1)
+    soil_faces = hard_faces[soil]
+    other_faces = np.concatenate([hard_faces[~soil], tri_array(soft)])
+    x0, x1 = wb.BOX['x']
+    z0, z1 = wb.BOX['z']
+    inset = wb.WALL+.004
+    soil_points = [(x, wb.SOIL_Y, z)
+                   for x in np.linspace(x0+inset, x1-inset, 17)
+                   for z in np.linspace(z0+inset, z1-inset, 9)]
+    out = {}
+    for label, eye in SOIL_EYES.items():
+        shown = 0
+        for point in soil_points:
+            d = np.asarray(point) - eye
+            d /= np.linalg.norm(d)
+            visible = ray_tris(eye, d, soil_faces)
+            shown += int(visible < ray_tris(eye, d, other_faces))
+        out[label] = dict(soil_samples=len(soil_points), visible=shown)
+    return out
+
+
 def measure_opening(W):
     """Recover the stone sill and reveal from Houses.bytes in the local frame."""
     c = world([(wb.U, 0, -.2)])[0]
@@ -71,8 +102,11 @@ def measure_opening(W):
     xs = [round(float(hi[left, 0].max()), 3), round(float(lo[right, 0].min()), 3)]
     glass = (lo[:, 0] > wb.U-wb.WIDTH/2-.01) & (hi[:, 0] < wb.U+wb.WIDTH/2+.01) & np.isclose(lo[:, 2], hi[:, 2], atol=1e-4) \
         & (lo[:, 1] < wb.SILL+.01) & (hi[:, 1] > wb.HEAD-.01)
+    mounts = [round(-.5 + ray_tris(np.array([wb.U+dx, .529, -.5]), (0., 0., 1.), loc), 4)
+              for dx in (-.55, .55)]
     return dict(sill_top=round(top, 4), sill_nose=round(nose, 4), reveal_faces=xs,
-                glass_z=sorted(set(round(float(z), 3) for z in lo[glass, 2])), near_ids=near, near_local=loc)
+                glass_z=sorted(set(round(float(z), 3) for z in lo[glass, 2])),
+                mount_wall_z=mounts, near_ids=near, near_local=loc)
 
 
 def overlaps(near_local, solids, shrink=.001):
@@ -102,7 +136,7 @@ def classify(name, dist):
 
 
 def view(W, hard, soft):
-    new = np.concatenate([tri_array(hard), tri_array(soft)])
+    box, planting = tri_array(hard), tri_array(soft)
     result = {}
     far_hits = []
     for label, eye in EYES.items():
@@ -117,10 +151,11 @@ def view(W, hard, soft):
             dist = t[0]*600 if w[0] >= 0 else math.inf
             k = classify(name, dist)
             before[k] = before.get(k, 0) + 1
-            tn = ray_tris(p, dd, new)
-            if tn < dist:
+            box_distance = ray_tris(p, dd, box)
+            plant_distance = ray_tris(p, dd, planting)
+            if min(box_distance, plant_distance) < dist:
                 blocked += 1
-                k = 'window box (green near)'
+                k = 'planting (green near)' if plant_distance < box_distance else 'box (built near)'
             elif label == 'standing at the window' and math.isfinite(dist):
                 far_hits.append(dist)
             after[k] = after.get(k, 0) + 1
@@ -130,7 +165,7 @@ def view(W, hard, soft):
                              sky_pct_before=share(before, lambda k: k == 'sky'),
                              sky_pct_after=share(after, lambda k: k == 'sky'),
                              near_green_pct_before=share(before, lambda k: k == 'green near'),
-                             near_green_pct_after=share(after, lambda k: k in ('green near', 'window box (green near)')),
+                             near_green_pct_after=share(after, lambda k: k in ('green near', 'planting (green near)')),
                              built_pct_before=share(before, lambda k: k.startswith('built')),
                              before=dict(sorted(before.items())), after=dict(sorted(after.items())))
     return result, (float(np.median(far_hits)) if far_hits else None)
@@ -190,7 +225,8 @@ def room(hard, soft):
     v = np.concatenate([np.asarray(hard.vertices), np.asarray(soft.vertices)])
     nearest = {k: round(float(np.min(np.hypot(v[:, 0]-x, v[:, 2]-z))), 3) for k, x, z in uses}
     return dict(max_local_z=round(float(v[:, 2].max()), 4), room_front_wall_z=FRONT,
-                inside_room_vertices=int((v[:, 2] > wb.CLIP_Z).sum()),
+                inside_room_vertices=int((v[:, 2] > FRONT).sum()),
+                above_sill_in_cutaway_vertices=int(((v[:, 2] > wb.CLIP_Z) & (v[:, 1] >= wb.SILL_TOP)).sum()),
                 nearest_use_point_m=nearest)
 
 
@@ -231,15 +267,17 @@ def street(W, G, hard, soft):
 
 
 def run(hard, soft):
-    W = World()
+    W = World(packs=tuple(pack for pack in PACKS if pack != wb.PACK))
     G = Ground()
     op = measure_opening(W)
     solids = wb.solid_boxes()
     report = dict(opening_measured=dict(sill_top=op['sill_top'], sill_nose=op['sill_nose'],
-                                        reveal_faces=op['reveal_faces'], glass_z=op['glass_z']),
+                                        reveal_faces=op['reveal_faces'], glass_z=op['glass_z'],
+                                        mount_wall_z=op['mount_wall_z']),
                   overlap_triangles=overlaps(op['near_local'], solids))
     vw, median_far = view(W, hard, soft)
     report['view'] = vw
+    report['soil_visibility'] = soil_visibility(hard, soft)
     report['parallax'] = parallax(median_far)
     report['light'] = light(W, hard, soft)
     report['daylight'] = {
