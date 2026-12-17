@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs" />
+    <Compile Include="$(PD)/Crowd/StreetLife.cs" />
+    <Compile Include="$(PD)/Crowd/Umbrellas.cs" />
+    <Compile Include="../DomovyStop.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Crowd/Promenades.csv;../stop.json"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
