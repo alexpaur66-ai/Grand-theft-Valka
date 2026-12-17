@@ -1,6 +1,6 @@
 {
  "name": "PlayerSaloon hardpoint contract",
- "version": 1,
+ "version": 2,
  "status": "provisional design values, not measurements of any real car",
  "source": {"study": "unity/Tools/MotorPool/CitySaloon", "pinned_pr": 280, "pinned_head": "d56b3c59dd77403af996bbe30763d89bf9f9a307"},
  "frame": {"origin": "road surface midway between the axles, static ride height", "axes": "+X right, +Y up, +Z forward", "units": "metres, degrees", "unity": "same handedness as Unity local space; no conversion"},
@@ -24,5 +24,5 @@
  "seat_driver": {"h_point": [-0.38, 0.50, 0.06], "eye": [-0.38, 1.13, -0.02], "cushion_top": 0.52, "rail_travel_z": [-0.08, 0.10]},
  "steering": {"wheel_centre": [-0.38, 0.82, 0.48], "rim_radius": 0.19, "column_deg_from_horizontal": 22, "column_dir_towards_driver": [0.0, 0.3746, -0.9272]},
  "cabin_bounds": {"x": [-0.75, 0.75], "y_floor": 0.30, "y_headliner": 1.35, "z_rear": -1.39, "z_front_dash": 0.62, "z_cowl": 0.95},
- "entry": {"standing_point_left": [-1.30, 0.0, 0.10], "player_half_width_assumed": 0.23}
+ "entry": {"standing_point_left": [-1.30, 0.0, 0.26], "walk_in_line_z": 0.26, "player_half_width_assumed": 0.23}
 }
