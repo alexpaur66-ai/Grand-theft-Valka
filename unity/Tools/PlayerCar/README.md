@@ -11,6 +11,14 @@ The game loads [Crossover.bytes](../../Assets/PragueDrive/Resources/Car/Crossove
 
 All figures come from the game's own generators and resources. The street cars are rebuilt in memory by [MotorPool/bake.py](../MotorPool/bake.py), which uses the [Fleet](../Fleet/README.md) coach generator. The GT figures are read from [DriveModel.cs](../../Assets/PragueDrive/Simulation/DriveModel.cs) (axle, track, tyre radius, contact box, full lock), [GtCabin.cs](../../Assets/PragueDrive/Cabin/GtCabin.cs) (driver's eye) and `Resources/Car/Vltava.bytes` (body). The cars are fictional, so no figure describes a real vehicle. No Unity editor or player ran for this work.
 
+## Recreate the [stereo comparison](../../../docs/unity/Two-cars.mp3)
+
+```sh
+dotnet run -c Release --project unity/Checks/Sound -- --two-cars-wav /tmp/Two-cars.wav
+```
+
+Each run lasts 13 seconds with a half-second gap. The crossover uses two firings per crank revolution, a load-dependent intake and a softer cabin. The tyre wash and final drive follow ground speed even after the driver lifts off. The gearbox and shift points are shared. Both cars use the same volume, surface and camera timing.
+
 ## Run
 
 Run from the repository root with Python 3, NumPy, Shapely, Pillow and .NET 8.
