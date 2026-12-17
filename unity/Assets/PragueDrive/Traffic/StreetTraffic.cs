@@ -187,17 +187,25 @@ namespace PragueDrive
         bool RailTraffic(in DriveObstacle box, float gap)
         {
             foreach (var b in tram)
-                if (Overlap(in box, in b, gap)) return true;
+                if (b.HalfWidth > 0 && Overlap(in box, in b, gap)) return true;
+            return false;
+        }
+
+        bool NearRails(in DriveObstacle box, float range)
+        {
+            foreach (var body in tram)
+                if (body.HalfWidth > 0 && Abs(body.X - box.X) < range && Abs(body.Z - box.Z) < range)
+                    return true;
             return false;
         }
 
         // Keep vehicle resets hidden from the coach as well as the parked
         // car. The passenger has a view but no separate body in traffic.
-        internal bool Passenger { private get; set; }
+        internal DriveObstacle PassengerCoach { private get; set; }
 
         bool Hidden(in DriveObstacle gt, in DriveObstacle box) =>
             foot.Hidden(Occluders, box.X, box.Z, 3) && HiddenFrom(gt, box) &&
-            (!Passenger || HiddenFrom(tram[0], box));
+            (PassengerCoach.HalfWidth <= 0 || HiddenFrom(PassengerCoach, box));
 
         bool HiddenFrom(in DriveObstacle gt, in DriveObstacle box)
         {
@@ -295,8 +303,7 @@ namespace PragueDrive
             float front = dx*current.S + dz*current.C;
             float range = horizon + 8 + Abs(playerSpeed);
             bool nearby = dx*dx + dz*dz < range*range;
-            bool rails = tram.Length > 0 && Abs(tram[0].X-current.X) < horizon + 14
-                                         && Abs(tram[0].Z-current.Z) < horizon + 14;
+            bool rails = NearRails(in current, horizon + 14);
             bool crossing = foot.Ahead(current.X, current.Z, current.S, current.C, horizon);
             if (rails || crossing || (nearby && front > -1))
             {

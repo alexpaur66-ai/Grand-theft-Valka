@@ -31,6 +31,7 @@ static class Program
         names = new StreetNames(File.ReadAllText(Base("Streets.txt"), Encoding.UTF8));
         LoadRaw(File.ReadAllText(Base("roads.json"), Encoding.UTF8), "features");
         LoadRaw(File.ReadAllText(Base("terminal.json"), Encoding.UTF8), "street", "yard", "south");
+        LoadReturn(File.ReadAllLines(Base("link-path.csv")));
         LoadRoute(File.ReadAllText(Base("Route.csv"), Encoding.UTF8));
         Console.WriteLine($"{names.Names.Count - 1} names, {names.SegmentCount} segments, {raw.Count} raw features");
 
@@ -68,6 +69,19 @@ static class Program
                 X = pts.Select(p => p.Item1).ToArray(), Z = pts.Select(p => p.Item2).ToArray(),
             });
         }
+    }
+
+    static void LoadReturn(string[] rows)
+    {
+        var points = rows.Skip(1).Select(r => r.Split(','))
+            .Select(c => (s: float.Parse(c[0]), x: float.Parse(c[1]), z: float.Parse(c[2]))).ToArray();
+        // The 2 m road samples round the junction at the 154 m mark.
+        foreach (var (name, span) in new[] {
+            ("Franty Kocourka", points.Where(p => p.s <= 154)),
+            ("Pod Kesnerkou", points.Where(p => p.s >= 154)),
+        })
+            raw.Add(new Raw { Name = name, Drivable = true,
+                X = span.Select(p => p.x).ToArray(), Z = span.Select(p => p.z).ToArray() });
     }
 
     static void LoadRoute(string csv)
@@ -264,6 +278,14 @@ static class Program
                 Check(match.Name == street && match.Distance < .3f && !match.Pedestrian,
                     $"expected {street} at ({x}, {z}, {heading}), got {match}");
             }
+        foreach (Raw link in raw.Skip(raw.Count - 2))
+        for (int i = 3; i < link.X.Length - 3; ++i)
+        {
+            float yaw = Atan2(link.X[i+1] - link.X[i-1], link.Z[i+1] - link.Z[i-1]) * 180 / PI;
+            foreach (float heading in new[] { yaw, yaw + 180, float.NaN })
+                Check(names.Find(link.X[i], link.Z[i], heading).Name == link.Name,
+                      $"Missing {link.Name} on return sample {i} at {heading} degrees");
+        }
         // An unnamed service lane runs within reach of Ostrovského.
         var yard = names.Find(112, -312.3f, 118, "Ostrovského");
         Check(!yard.Known, $"unnamed service lane picked up {yard}");

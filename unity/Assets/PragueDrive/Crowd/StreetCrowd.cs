@@ -141,17 +141,18 @@ namespace PragueDrive
             var routes = Resources.Load<TextAsset>("Crowd/Promenades");
             var residents = Resources.Load<TextAsset>("Crowd/Residents");
             var track = Resources.Load<TextAsset>("Transit/Track");
+            var returnTrack = Resources.Load<TextAsset>("Transit/ReturnTrack");
             var atlas = Resources.Load<Texture2D>("Crowd/Cloth");
             var surface = Resources.Load<Shader>("Shaders/PragueSurface");
-            if (!routes || !residents || !track || !atlas || !surface) throw new FileNotFoundException("Missing crowd resources.");
+            if (!routes || !residents || !track || !returnTrack || !atlas || !surface) throw new FileNotFoundException("Missing crowd resources.");
             var stop = Resources.Load<TextAsset>("Crowd/DomovyStop");
             if (stop)
             {
-                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text);
+                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text);
                 var exit = waiting.HidePoint;
                 waitingExit = new Vector3(exit.X, ground.Sample(exit.X, exit.Y).Height + 1.05f, exit.Y);
             }
-            street = waiting?.Street ?? new StreetLife(routes.text, ground, track.text);
+            street = waiting?.Street ?? new StreetLife(routes.text, ground, track.text, returnTrack.text);
             gait = new PavementGait(street.Residents.Length);
             attention = new CrowdAttention(street.Residents.Length, sight);
             subjects = new CrowdAttention.Subject[street.Residents.Length];

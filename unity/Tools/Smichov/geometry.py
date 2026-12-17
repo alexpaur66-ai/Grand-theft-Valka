@@ -9,6 +9,7 @@ import struct
 import numpy as np
 import shapely as sh
 from road_grade import adjustment
+from DriveLinks.terrain import reshape as grade_connector
 from konvarce_grade import shape_spur
 
 HERE = Path(__file__).resolve().parent
@@ -136,10 +137,15 @@ def ungraded(x, z):
     return _bilinear(_height_grid(), (np.asarray(x) - X0)/STEP, (np.asarray(z) - Z0)/STEP)
 
 
+def district_elevation(x, z):
+    """Original grade underneath the Franty Kocourka extension."""
+    val = ungraded(x, z) + adjustment(x, z)
+    return shape_spur(x, z, val)
+
+
 def elevation(x, z):
     """Metres above the starting terrain. Add 0.14 m for a raised footway."""
-    val = ungraded(x, z) + adjustment(x, z)
-    val = shape_spur(x, z, val)
+    val = grade_connector(x, z, district_elevation(x, z))
     return val if val.ndim else float(val)
 
 

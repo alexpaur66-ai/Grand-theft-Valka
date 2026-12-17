@@ -22,10 +22,11 @@ namespace PragueDrive
         bool anyYielding;
         internal bool WaitingYielding { private get; set; }
 
-        internal StreetLife(string csv, DistrictGround ground, string tram, Resident[] waiting = null)
+        internal StreetLife(string csv, DistrictGround ground, string tram, string returnTram = null,
+                            Resident[] waiting = null)
         {
             Ground = ground;
-            Track = ReadTrack(tram);
+            Track = ReadTracks(tram, returnTram);
             var rows = new List<Resident>();
             using var input = new StringReader(csv);
             if (input.ReadLine()?.TrimStart('\ufeff') != "style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase")
@@ -86,21 +87,28 @@ namespace PragueDrive
 
         // The mapped track curves away from the asphalt edge at switches.
         // Keep a wider margin there than a regular pavement test provides.
-        static Vector2[] ReadTrack(string csv)
+        static Vector2[] ReadTracks(string outbound, string inbound)
         {
             var rails = new List<Vector2>();
-            using var input = new StringReader(csv);
-            input.ReadLine();
-            string line;
-            while ((line = input.ReadLine()) != null)
-            {
-                if (string.IsNullOrWhiteSpace(line)) continue;
-                string[] row = line.Split(',');
-                rails.Add(new Vector2(float.Parse(row[0], CultureInfo.InvariantCulture),
-                    float.Parse(row[1], CultureInfo.InvariantCulture)));
-            }
-            if (rails.Count < 2) throw new InvalidDataException("Missing tram alignment.");
+            Add(outbound);
+            if (inbound != null) Add(inbound);
             return rails.ToArray();
+
+            void Add(string csv)
+            {
+                int start = rails.Count;
+                using var input = new StringReader(csv);
+                input.ReadLine();
+                string line;
+                while ((line = input.ReadLine()) != null)
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    string[] row = line.Split(',');
+                    rails.Add(new Vector2(float.Parse(row[0], CultureInfo.InvariantCulture),
+                        float.Parse(row[1], CultureInfo.InvariantCulture)));
+                }
+                if (rails.Count - start < 2) throw new InvalidDataException("Missing tram alignment.");
+            }
         }
 
         internal void Reset(DriveModel car)

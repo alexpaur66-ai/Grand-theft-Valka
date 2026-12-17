@@ -23,7 +23,7 @@ namespace PragueDrive
         internal StreetLife Street => street;
         internal Vector2 HidePoint => schedule.People[0].Path[^1];
 
-        internal DomovyWaiting(string data, string routes, DistrictGround ground, string track)
+        internal DomovyWaiting(string data, string routes, DistrictGround ground, string track, string returnTrack = null)
         {
             var homes = new List<DomovyStop.Spot>();
             var paths = new List<Vector2[]>();
@@ -50,7 +50,7 @@ namespace PragueDrive
             if (people.Count != 3) throw new InvalidDataException("Missing Na Knížecí waiting places.");
             People = people.ToArray();
             schedule = new DomovyStop(homes.ToArray(), paths.ToArray(), gates.ToArray(), UpStreet, Mouth, 293);
-            street = new StreetLife(routes, ground, track, People);
+            street = new StreetLife(routes, ground, track, returnTrack, People);
 
             var nearby = new List<int>();
             for (int i = 0; i < street.RouteCount; i++)

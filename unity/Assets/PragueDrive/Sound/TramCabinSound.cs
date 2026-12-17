@@ -18,6 +18,9 @@ namespace PragueDrive
         /// the bake's key coordinates and fails if Track.csv moves.
         /// </summary>
         public static readonly float[] WayJoints = { 511.5f, 902.8f, 940.6f, 1105.2f, 1147.0f };
+        // The mapped way joins on the northbound/westbound return track.
+        public static readonly float[] ReturnWayJoints = { 53.74f, 115.61f, 132.43f, 136.37f, 147.54f,
+                                                          150.58f, 160.95f, 166.81f, 206.63f };
 
         readonly float[] turn;
 
@@ -108,6 +111,7 @@ namespace PragueDrive
     {
         /// <summary>A default input means the listener is outside the tram.</summary>
         public readonly bool Active;
+        public readonly bool Returning;
         /// <summary>StreetTram.Speed, m/s.</summary>
         public readonly float Speed;
         /// <summary>StreetTram.Station, metres along Track.csv. Wheel events follow it.</summary>
@@ -123,9 +127,10 @@ namespace PragueDrive
         internal readonly float RightX, RightZ;
 
         public TramCabinInput(float speed, float station, float turn, float doors, int chimes,
-                              float seat = 0, float rightX = 1, float rightZ = 0)
+                              float seat = 0, float rightX = 1, float rightZ = 0, bool returning = false)
         {
             Active = !float.IsNaN(station) && !float.IsInfinity(station);
+            Returning = returning;
             Speed = speed > 0 && speed < 40 ? speed : 0;
             Station = station;
             Turn = turn > -1 && turn < 1 ? turn : 0;
@@ -137,12 +142,12 @@ namespace PragueDrive
         }
 
         // Project the camera's right axis into the coach's horizontal frame.
-        internal TramCabinInput At(float headingS, float headingC, float rightX, float rightZ) =>
+        internal TramCabinInput At(float headingS, float headingC, float rightX, float rightZ, bool? returning = null) =>
             Active ? new TramCabinInput(Speed, Station, Turn, Doors, Chimes, Seat,
-                rightX * headingC - rightZ * headingS, rightX * headingS + rightZ * headingC) : default;
+                rightX * headingC - rightZ * headingS, rightX * headingS + rightZ * headingC, returning ?? Returning) : default;
 
         internal TramCabinInput WithChimes(int chimes) =>
-            Active ? new TramCabinInput(Speed, Station, Turn, Doors, chimes, Seat, RightX, RightZ) : default;
+            Active ? new TramCabinInput(Speed, Station, Turn, Doors, chimes, Seat, RightX, RightZ, Returning) : default;
     }
 
     /// <summary>
@@ -197,7 +202,7 @@ namespace PragueDrive
         }
 
         readonly float rate, dt, grain, follow, strikeDecay, clatterDecay;
-        readonly float[] joints;
+        readonly float[] outwardJoints, returnJoints;
         readonly float[] strike = new float[4];
         Ring wheelHigh, wheelLow, wheelBody, bodyA, bodyB, bodyC, flangeA, flangeB, groan;
         Tone high, low;
@@ -209,9 +214,9 @@ namespace PragueDrive
         TramCabinInput target;
         int lastChimes;
         uint seed = 0x6C8E9CF5u, strikeSeed = 0x1B873593u;
-        bool primed;
+        bool primed, lastReturning;
 
-        public TramCabinSound(int sampleRate, float[] wayJoints = null)
+        public TramCabinSound(int sampleRate, float[] wayJoints = null, float[] returnWayJoints = null)
         {
             rate = Math.Max(8000, sampleRate);
             dt = 1 / rate;
@@ -219,8 +224,10 @@ namespace PragueDrive
             follow = 1 - MathF.Exp(-dt / .12f);
             strikeDecay = MathF.Exp(-dt / .0016f);
             clatterDecay = MathF.Exp(-dt / .0009f);
-            joints = wayJoints == null ? Array.Empty<float>() : (float[])wayJoints.Clone();
-            Array.Sort(joints);
+            outwardJoints = wayJoints == null ? Array.Empty<float>() : (float[])wayJoints.Clone();
+            returnJoints = returnWayJoints == null ? Array.Empty<float>() : (float[])returnWayJoints.Clone();
+            Array.Sort(outwardJoints);
+            Array.Sort(returnJoints);
             wheelHigh.Tune(1730, .010f, rate);
             wheelLow.Tune(610, .022f, rate);
             wheelBody.Tune(96, .060f, rate);
@@ -287,13 +294,14 @@ namespace PragueDrive
         {
             float jump = input.Station - lastStation;
             bool teleport = !(jump <= MaxStep && jump >= -.5f);
-            if (muted || !input.Active || !primed || teleport)
+            if (muted || !input.Active || !primed || teleport || lastReturning != input.Returning)
             {
                 Silence();
                 lastStation = input.Station;
                 lastSpeed = input.Speed;
                 lastTurn = input.Turn;
                 lastChimes = input.Chimes;
+                lastReturning = input.Returning;
                 seat = input.Seat;
                 rightX = input.RightX;
                 rightZ = input.RightZ;
@@ -400,6 +408,7 @@ namespace PragueDrive
             float pace = Math.Min(speed / 8f, 1);
             if (to != from)
             {
+                var joints = target.Returning ? returnJoints : outwardJoints;
                 for (int a = 0; a < Axles.Length; ++a)
                 {
                     float p0 = from + Axles[a], p1 = to + Axles[a];
