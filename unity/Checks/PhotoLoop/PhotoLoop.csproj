@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Game>../../Assets/PragueDrive</Game>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(Game)/Simulation/*.cs;$(Game)/Geography/*.cs;$(Game)/Walking/*.cs;$(Game)/Wayfinding/*.cs;$(Game)/FootRoute/*.cs"/>
@@ -11,14 +12,19 @@
     <Compile Include="$(Game)/Runtime/FlatView.WallPrint.cs;$(Game)/Runtime/WindowsXboxInput.cs;$(Game)/InputProfile/InputProfile.cs"/>
     <Compile Include="$(Game)/Flats/GardenVent.cs;$(Game)/Sound/MixLevels.cs;$(Game)/Runtime/FlatView.GardenVent.cs"/>
     <Compile Include="$(Game)/Flats/PrintShopDesk.cs;$(Game)/Runtime/FlatView.cs;$(Game)/Runtime/FlatView.PrintShop.cs"/>
+    <Compile Include="$(Game)/Flats/PrintLocker*.cs;$(Game)/Runtime/FlatView.PrintLocker.cs;$(Game)/InputProfile/WalkPad.cs"/>
+    <Compile Include="$(Game)/Traffic/StreetTraffic.cs;$(Game)/Traffic/StreetVehicles.cs;$(Game)/Traffic/JunctionDrive.cs;$(Game)/Transit/StreetTram.cs;$(Game)/Transit/TramVisit.cs"/>
+    <Compile Include="$(Game)/Signals/SignalCycle.cs;$(Game)/Signals/SignalDispatch.cs;$(Game)/Signals/AndelJunction.cs;$(Game)/Signals/AndelHeads.cs;$(Game)/Signals/AndelPlan.cs;$(Game)/Signals/PlayerJunction.cs;$(Game)/Signals/SignalHeadModel.cs"/>
     <None Include="$(Game)/Resources/Flats/*.csv"
           Link="Resources/Flats/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
-    <None Include="$(Game)/Resources/Smichov/Ground.bytes;$(Game)/Resources/Smichov/Route.csv;$(Game)/Resources/Smichov/WalkSteps.csv"
+    <None Include="$(Game)/Resources/Smichov/Ground.bytes;$(Game)/Resources/Smichov/Route.csv;$(Game)/Resources/Smichov/WalkSteps.csv;$(Game)/Resources/Smichov/Benches.csv"
           Link="Resources/Smichov/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="$(Game)/Resources/Names/*.txt"
           Link="Resources/Names/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
-    <None Include="$(Game)/Resources/Transit/Track.csv"
-          Link="Resources/Transit/Track.csv" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="$(Game)/Resources/Transit/Track.csv;$(Game)/Resources/Transit/ReturnTrack.csv"
+          Link="Resources/Transit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="$(Game)/Resources/Traffic/Lanes.csv"
+          Link="Resources/Traffic/Lanes.csv" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../../Tools/Smichov/BankPath/route.csv"
           Link="BankPath/route.csv" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>

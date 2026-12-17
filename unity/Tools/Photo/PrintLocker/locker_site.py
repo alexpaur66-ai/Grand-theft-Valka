@@ -23,7 +23,9 @@ UNITY = HERE.parents[2]
 RADLICKA = UNITY / 'Tools/Smichov/Terminal/radlicka.py'
 PARCEL_ART = UNITY / 'Tools/Smichov/Terminal/parcel_art.py'
 GROUND = UNITY / 'Assets/PragueDrive/Resources/Smichov/Ground.bytes'
+TERMINAL = GROUND.with_name('Terminal.bytes')
 WALK = UNITY / 'Assets/PragueDrive/Walking/WalkContacts.cs'
+SITE = WALK.parents[1] / 'Flats/PrintLockerSite.g.cs'
 
 HALF = .28            # WalkContacts.cs Half
 MARGIN = .05          # design: gap between the square at the use point and any obstacle
@@ -122,6 +124,35 @@ def accepts(site, px, pz, yaw):
     return -(sn * nx + cs * nz) >= math.cos(math.radians(FACING_DEG))
 
 
+def overlay_fit(site, dimensions):
+    """Read the selected cabinet roof and the front within the retrofit area."""
+    with gzip.open(TERMINAL, 'rb') as stream:
+        assert stream.read(4) == b'PD01'
+        batches = json.loads(stream.read(int.from_bytes(stream.read(4), 'little')))['batches']
+        for batch in batches:
+            count = batch['nv']
+            positions = stream.read(12 * count)
+            if batch['name'] == 'Terminal edge Furniture Radlická solid':
+                break
+            stream.seek(12 * count + (8 * count if batch['hasUV'] else 0)
+                        + (4 * count if batch['hasColor'] else 0) + 4 * batch['ni'], 1)
+        else:
+            raise ValueError('Cabinets missing from the baked Terminal pack')
+    x, z = site['centre']
+    half_x, half_z = site['half']
+    sn, cs = polar(site['yaw'])
+    local = []
+    for px, py, pz in struct.iter_unpack('<3f', positions):
+        dx, dz = px - x, pz - z
+        u, v = cs * dx - sn * dz, sn * dx + cs * dz
+        if abs(u) < half_x + .001 and abs(v) < half_z + .001:
+            local.append((u, py, v))
+    base_y = max(y for _, y, _ in local) - dimensions[2]
+    if not math.isclose(min(y for _, y, _ in local), base_y - .080, abs_tol=.001):
+        raise ValueError('The cabinet roof or base moved')
+    return round(base_y, 6)
+
+
 def survey():
     assert abs(walker_half() - HALF) < 1e-6, 'WalkContacts Half changed'
     machines = literal(RADLICKA, 'MACHINES')
@@ -165,9 +196,10 @@ def survey():
         s['facing_yaw_centre_deg'] = round(math.degrees(math.atan2(-s['normal'][0], -s['normal'][1])), 2)
         s['facing_whole_degrees_accepted'] = len(ok)
     best = max(sites, key=lambda s: (s['use_clearance_m'], s['accepted_area_m2']))
+    best['base_y'] = overlay_fit(best, dims[best['variant']])
     return {
         'source': 'Smichov/Terminal/radlicka.py MACHINES + parcel_art.DIMENSIONS; '
-                  'Resources/Smichov/Ground.bytes PG01 obstacle rows; WalkContacts.cs Half',
+                  'Resources/Smichov/Ground.bytes PG01 obstacle rows; Terminal.bytes cabinet roof; WalkContacts.cs Half',
         'walker_half_m': HALF, 'margin_m': MARGIN, 'radius_m': RADIUS, 'facing_deg': FACING_DEG,
         'grid_m': STEP, 'sites': sites, 'chosen_variant': best['variant'],
         'rule': 'largest square clearance at the use point, then largest accepted area',
@@ -182,6 +214,7 @@ def csharp(report):
         'namespace PragueDrive\n{\n'
         '    internal static class PrintLockerSite\n    {\n'
         f'        internal const float PanelX = {f(s["panel"][0])}, PanelZ = {f(s["panel"][1])};\n'
+        f'        internal const float BaseY = {s["base_y"]:.6f}f, Yaw = {f(s["yaw"])};\n'
         f'        internal const float NormalX = {s["normal"][0]:.6f}f, NormalZ = {s["normal"][1]:.6f}f;\n'
         f'        internal const float UseX = {f(s["use"][0])}, UseZ = {f(s["use"][1])};\n'
         f'        internal const float Radius = {f(report["radius_m"])};\n'
@@ -193,7 +226,7 @@ def main(argv):
     report = survey()
     text = json.dumps(report, indent=1, ensure_ascii=False) + '\n'
     code = csharp(report)
-    out_json, out_cs = HERE / 'locker.json', HERE / 'Runtime/PrintLockerSite.g.cs'
+    out_json, out_cs = HERE / 'locker.json', SITE
     if '--write' in argv:
         out_json.write_text(text, encoding='utf-8', newline='\n')
         out_cs.write_text(code, encoding='utf-8', newline='\n')

@@ -1,4 +1,7 @@
-"""Install the print locker into the game. Dry run unless --apply.
+"""Archive installer for the prototype on its pre-integration base.
+
+The game has its own integrated runtime and assets. This installer refuses
+to run there. See README.md for the production bake and checks.
 
 Copies three new C# files and makes six one-line anchored edits to
 Assets/PragueDrive/Runtime/FlatView.cs. Every anchor must match exactly

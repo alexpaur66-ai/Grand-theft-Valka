@@ -74,6 +74,7 @@ static class Program
             WalkTo(-29.409f, -9.120f);
             WalkTo(TramVisit.Pin, stop: true);
             game.Require(TramVisit.AtStop(game.walk), "The Anděl walk missed the platform");
+            game.ProbeLockerPriority = true;
             Ride(game.vehicles.Tram);
             game.Require(CarPose == parked, "The outward ride moved the parked GT");
 
@@ -84,6 +85,8 @@ static class Program
             WalkTo(TramVisit.ReturnPin, stop: true);
             game.Require(TramVisit.AtStop(game.walk, returning: true), "The return walk missed Nádražní's opposite platform");
             Ride(game.vehicles.ReturnTram);
+            game.Require(game.LockerOpens == 0, "A platform or tram action reached the locker");
+            game.ProbeLockerPriority = false;
             Console.WriteLine("PASS A held across the seat fade stays suppressed and a fresh A works after neutral");
 
             Tap(Menu);
@@ -96,6 +99,10 @@ static class Program
             for (int i = 0; i < waypoints.Length; i++)
                 WalkTo(waypoints[i], stop: i == waypoints.Length - 1);
             game.Require(game.walk.CanEnter, "The guide missed the parked door");
+            game.ProbeLockerPriority = true;
+            Tap(A);
+            game.Require(game.LockerOpens == 0, "A parked-car door action reached the locker");
+            game.ProbeLockerPriority = false;
             game.Tick(Y);
             game.Require(!game.OnFoot && CarPose == parked, "Y did not re-enter the original parked GT");
             game.RequireFreshHistory(beforeExit, 0);

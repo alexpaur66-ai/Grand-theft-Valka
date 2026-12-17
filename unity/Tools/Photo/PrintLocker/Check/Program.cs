@@ -59,8 +59,8 @@ static class Program
         Func<Paper, int, int, bool> offer = (p, w, h) => rack.Offer(p, w, h, PrintOrigin.ShopPrint);
 
         // Missing image.
-        Check(locker.Prompt(true, false).Contains("Take a photo"), "prompt without photo");
-        Check(locker.Use(true, false, null, 0, 0, offer) == "U    Take a photo first", "use without photo");
+        Check(locker.Prompt(true, false, pad: true).Contains("View for a photo"), "controller prompt without photo");
+        Check(locker.Use(true, false, null, 0, 0, offer) == "Take a photo first", "use without photo");
         Check(locker.State == PrintLocker<Paper>.Mode.Empty, "still empty");
         // Out of reach does nothing.
         latest = new Paper("photo 1");
@@ -73,11 +73,19 @@ static class Program
         Check(locker.Cancel() && locker.State == PrintLocker<Paper>.Mode.Empty && !latest.Gone, "Esc cancels, photo kept");
         // Cancel by walking away.
         locker.Use(true, false, latest, 960, 540, offer);
-        Check(locker.Prompt(false, true) == "" && locker.State == PrintLocker<Paper>.Mode.Empty, "walking away cancels");
+        locker.Step(false, 1f / 60);
+        Check(locker.Prompt(false, true) == "" && locker.State == PrintLocker<Paper>.Mode.Empty, "walking away cancels with no HUD poll");
         // Print into the compartment.
         locker.Use(true, false, latest, 960, 540, offer);
         string r = locker.Use(true, false, latest, 960, 540, offer);
-        Check(r.StartsWith("Print ready") && locker.Waiting == latest, "print waits");
+        Check(r.StartsWith("Preparing") && locker.Waiting == latest && !locker.Ready, "print waits for the slot");
+        Check(locker.Use(true, false, latest, 960, 540, offer).StartsWith("Preparing") && rack.Offered == 0,
+            "A rapid collect cannot take a print before the slot opens");
+        locker.Step(true, 0);
+        Check(locker.Open == 0 && locker.CoverOffset == 0 && locker.PaperFraction == 0, "pause keeps the slot closed");
+        locker.Step(true, .3f);
+        Check(locker.Ready && locker.CoverOffset == PrintLocker<Paper>.CoverTravel && locker.PaperFraction == 1,
+            "the slot presents the print inside its measured travel");
         // A newer photo must not destroy the waiting print.
         var photo1 = latest;
         latest = new Paper("photo 2");
@@ -97,6 +105,8 @@ static class Program
         r = locker.Use(true, false, latest, 960, 720, offer);
         Check(r.StartsWith("Print collected") && locker.State == PrintLocker<Paper>.Mode.Empty && rack.Offered == 1, "collected to rack");
         var print = latest;
+        locker.Step(true, .3f);
+        Check(locker.Open == 0, "the cover closes after collection");
         latest = new Paper("photo 3");
         release(print);
         Check(!print.Gone, "collected print held by rack");
@@ -110,6 +120,7 @@ static class Program
         // Rack refuses while a home choice is open: print stays in the locker.
         locker.Use(true, false, latest, 960, 720, offer);
         locker.Use(true, false, latest, 960, 720, offer);
+        locker.Step(true, .3f);
         rack.Begin("hill.sofa");
         r = locker.Use(true, false, latest, 960, 720, offer);
         Check(r.Contains("stays in the locker") && locker.Waiting == latest, "refused offer keeps print");
@@ -117,7 +128,8 @@ static class Program
         // Waiting texture lost (e.g. device reset) is forgotten safely.
         var lost = locker.Waiting;
         lost.Gone = true;
-        Check(locker.Prompt(true, true).StartsWith("E    Print locker") && locker.State == PrintLocker<Paper>.Mode.Empty, "lost texture forgotten");
+        locker.Step(true, .3f);
+        Check(locker.State == PrintLocker<Paper>.Mode.Empty && locker.Open == 0, "lost texture clears and closes the slot");
         // End of drive.
         latest = new Paper("photo 4");
         locker.Use(true, false, latest, 960, 720, offer);
@@ -130,6 +142,15 @@ static class Program
         bool unique = true;
         foreach (var p in released) unique &= seen.Add(p);
         Check(unique, "every handle released at most once");
+
+        foreach (int rate in new[] { 8000, 44100, 48000, 96000 })
+        {
+            var click = new float[PrintLocker<Paper>.ClickLength(rate)];
+            PrintLocker<Paper>.RenderClick(click, rate);
+            float peak = 0;
+            foreach (float s in click) peak = Math.Max(peak, Math.Abs(s));
+            Check(click[0] == 0 && click[^1] == 0 && peak > .02f && peak < .05f, $"{rate} Hz quiet click starts and ends smoothly");
+        }
 
         // 3. Allocation: polling the prompt allocates nothing after warm-up.
         locker.Prompt(true, true);

@@ -53,7 +53,9 @@ In the Anděl flat, walk through the opening beside the sofa. Just inside the be
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
-Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
+Order a print at Fotografie or search for **Print locker** on the district map. At the cabinet beside Ženské domovy, press **E / A** to select the latest photo, again to print, and once the cover opens to collect it. **Esc / B** or stepping away cancels an unconfirmed order. [Print locker](Tools/Photo/PrintLocker/README.md)
+
+At either home frame, press **Shift+E / X** for your prints. **T / RB** cycles through them and the original linocut. Press **E / A** to hang the preview, or press **Esc / B** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
 
 ## Try the second car
 

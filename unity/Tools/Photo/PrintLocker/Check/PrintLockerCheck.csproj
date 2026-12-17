@@ -8,8 +8,7 @@
     <PD>../../../../Assets/PragueDrive</PD>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(PD)/Flats/WallPrintRack.cs;$(PD)/Flats/PrintShopDesk.cs" />
-    <Compile Include="../Runtime/PrintLocker.cs;../Runtime/PrintLockerSite.g.cs" />
+    <Compile Include="$(PD)/Flats/WallPrintRack.cs;$(PD)/Flats/PrintShopDesk.cs;$(PD)/Flats/PrintLocker*.cs" />
     <None Include="../locker.json" Link="locker.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

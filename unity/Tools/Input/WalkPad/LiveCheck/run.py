@@ -21,7 +21,7 @@ MEMBERS = {
             ),
             "};": ("static readonly KeyCode[] MapKeys =",),
             ";": (
-                "bool Held(", "internal bool OnFoot =>", "internal bool Indoors =>",
+                "bool Held(", "internal bool OnFoot =>", "internal bool Indoors =>", "internal bool CanEnter =>",
                 "WalkModel Person =>", "readonly System.Collections.Generic.HashSet<KeyCode> heldInMap =",
             ),
         },

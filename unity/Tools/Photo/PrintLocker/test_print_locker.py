@@ -2,18 +2,17 @@
 
     python3 -I -B -m unittest discover -s unity/Tools/Photo/PrintLocker -p 'test_*.py'
 """
+import gzip
 import json
+import math
 import pathlib
-import shutil
-import subprocess
+import re
+import struct
 import sys
-import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
-REPO = HERE.parents[3]
 sys.path.insert(0, str(HERE))
-import install  # noqa: E402
 import locker_site  # noqa: E402
 
 
@@ -25,7 +24,7 @@ class Site(unittest.TestCase):
     def test_current(self):
         self.assertEqual(json.loads((HERE / 'locker.json').read_text(encoding='utf-8')), json.loads(
             json.dumps(self.report)))
-        self.assertEqual((HERE / 'Runtime/PrintLockerSite.g.cs').read_text(encoding='utf-8'),
+        self.assertEqual(locker_site.SITE.read_text(encoding='utf-8'),
                          locker_site.csharp(self.report))
 
     def test_real_walker_square(self):
@@ -50,42 +49,43 @@ class Site(unittest.TestCase):
         self.assertFalse(locker_site.accepts(s, *s['use'], s['yaw']))
 
 
-class Installer(unittest.TestCase):
-    def scratch(self):
-        root = pathlib.Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, root)
-        dest = root / install.TARGET
-        dest.parent.mkdir(parents=True)
-        shutil.copyfile(REPO / install.TARGET, dest)
-        (root / 'unity/Assets/PragueDrive/Flats').mkdir(parents=True)
-        return root
+class Overlay(unittest.TestCase):
+    def test_every_moving_vertex_stays_inside_the_original_collision_box(self):
+        info = json.loads((HERE / 'locker.json').read_text(encoding='utf-8'))
+        site = info['sites'][info['chosen_variant']]
+        pack = locker_site.GROUND.parent.parent / 'Flats/PrintLocker.bytes'
+        px, pz = site['panel']
+        cx, cz = site['centre']
+        yaw = math.radians(site['yaw'])
+        dx, dz = px - cx, pz - cz
+        offset_x = math.cos(yaw) * dx - math.sin(yaw) * dz
+        offset_z = math.sin(yaw) * dx + math.cos(yaw) * dz
+        model = locker_site.SITE.with_name('PrintLocker.cs').read_text(encoding='utf-8')
 
-    def run_install(self, root, *extra):
-        return subprocess.run([sys.executable, '-I', '-B', str(HERE / 'install.py'), '--root', str(root), *extra],
-                              capture_output=True, text=True)
+        def value(name):
+            return float(re.search(rf'{name} = ([0-9.]+)f', model)[1])
 
-    def test_dry_run_on_repo_writes_nothing(self):
-        before = (REPO / install.TARGET).read_bytes()
-        out = self.run_install(REPO)
-        self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertEqual((REPO / install.TARGET).read_bytes(), before)
-
-    def test_apply_once(self):
-        root = self.scratch()
-        self.assertEqual(self.run_install(root, '--apply').returncode, 0)
-        text = (root / install.TARGET).read_text(encoding='utf-8')
-        for _, new in install.EDITS:
-            self.assertEqual(text.count(new), 1)
-        for _, dest in install.COPIES:
-            self.assertTrue((root / dest).exists())
-        self.assertNotEqual(self.run_install(root, '--apply').returncode, 0)
-
-    def test_crlf_refused(self):
-        root = self.scratch()
-        path = root / install.TARGET
-        path.write_bytes(path.read_bytes().replace(b'\n', b'\r\n'))
-        self.assertNotEqual(self.run_install(root, '--apply').returncode, 0)
-        self.assertFalse((root / install.COPIES[0][1]).exists())
+        paper = (value('PaperStartY'), value('PaperStartY') + value('PaperTravel'))
+        covers = {'cover': (0, value('CoverTravel')), 'paper': paper, 'image': paper}
+        parts = set()
+        with gzip.open(pack, 'rb') as source:
+            self.assertEqual(source.read(4), b'PD01')
+            header = json.loads(source.read(int.from_bytes(source.read(4), 'little')))
+            for batch in header['batches']:
+                name, size = batch['part'], batch['nv']
+                parts.add(name)
+                for x, y, z in struct.iter_unpack('<3f', source.read(12 * size)):
+                    self.assertLess(abs(offset_x + x), site['half'][0])
+                    self.assertLess(abs(offset_z + z), site['half'][1])
+                    # The lower lip conceals the paper while it emerges. Even
+                    # the raised shutter stays below the existing terminal.
+                    for travel in covers.get(name, (0,)):
+                        self.assertGreater(y + travel, .77)
+                        self.assertLess(y + travel, 1.105)
+                source.seek(12 * size + (8 * size if batch['hasUV'] else 0)
+                            + (4 * size if batch['hasColor'] else 0) + 4 * batch['ni'], 1)
+            self.assertEqual(source.read(1), b'')
+        self.assertEqual(parts, {'cover', 'housing', 'image', 'paper', 'status'})
 
 
 if __name__ == '__main__':
