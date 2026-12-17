@@ -86,7 +86,7 @@ class Coach {
 
 // The lower skirts stop at each entry. Genuine gaps in the skin make it
 // possible to see through the split windscreens and out the other side.
-function bodyShell(body,trim,glass){
+function bodyShell(body,trim,glass,saloon){
   const sections=[
     [.334,.954,rubber],[.451,.989,apron],[.504,.998,ivory],[.595,1,0x971925],
     [1.029,1,red],[1.292,1,ivory],[1.481,1,null],[2.637,.982,ivory],
@@ -109,14 +109,14 @@ function bodyShell(body,trim,glass){
   }
   body.box(0xb9b5b1,0,3.044,0,2.158,.183,12.05,.08)
   body.box(rubber,0,.492,0,1.853,.302,12.76)
-  body.box(0x473b32,-.152,.794,0,2.095,.079,12.447)
-  body.box(ceiling,0,2.782,0,2.375,.119,12.426)
+  saloon.box(0x473b32,-.152,.794,0,2.095,.079,12.447)
+  saloon.box(ceiling,0,2.782,0,2.375,.119,12.426)
   for(const s of sides){
     // Bridge the rounded end of the ceiling and seal the triangular prow.
     for(let i=1;i<outline.length;i++){
       const cap=(u,y)=>nose(u,y,s)
       const a=cap(i-1,2.715),b=cap(i,2.715)
-      body.quad(ceiling,a,b,[b[0],b[1],5.92*s],[a[0],a[1],5.92*s])
+      saloon.quad(ceiling,a,b,[b[0],b[1],5.92*s],[a[0],a[1],5.92*s])
       const c=cap(i-1,1.465),d=cap(i,1.465)
       body.quad(frame,c,d,[d[0],d[1],6.1*s],[c[0],c[1],6.1*s])
       const e=cross(s,sections.at(-1))
@@ -490,12 +490,13 @@ function distantTram(){
   return mesh
 }
 
-export function line22(){
+export function line22({splitInterior=false}={}){
   const full=new T.Group()
   const tram=vehicleLevels(full,distantTram(),42)
   tram.name='Line 22 · Bílá Hora'
   const body=new Coach(),trim=new Coach(),glass=new Coach(),cabin=new Coach(),light=new Coach()
-  bodyShell(body,trim,glass)
+  const saloon=splitInterior?new Coach():body
+  bodyShell(body,trim,glass,saloon)
   fixtures(trim,light)
   collector(trim)
   carriage(cabin,light)
@@ -520,6 +521,7 @@ export function line22(){
     tram.levels[1].distance=quality==='low'?26:quality==='medium'?34:42
   })
   body.attach(full,paint,'Ivory and red body',true)
+  if(splitInterior)saloon.attach(full,paint,'Saloon floor and ceiling',true)
   trim.attach(full,paint,'Running gear')
   glass.attach(full,glazing,'Saloon windows')
   cabin.attach(full,inside,'Driver and passengers')
