@@ -1,9 +1,9 @@
 """Measure how much of each Anděl frontage the GT driver sees (task 131).
 
-Read-only: imports the Smíchov house generator to get the same footprints,
-base levels, eaves and styles that `buildings.py` bakes into Houses.bytes,
-then integrates the solid angle of every street wall seen from the GT eye
-along the first stretch of the route, in both driving directions.
+Read-only: uses the house generator's baseline footprints, base levels,
+eaves and styles before the surveyed façade replacements. This keeps the
+original ranking reproducible. It integrates the solid angle of each
+street wall from the GT eye in both driving directions.
 
     python3 unity/Tools/Architecture/CornerStudy/visibility.py           # table
     python3 unity/Tools/Architecture/CornerStudy/visibility.py --json    # writes visibility.json
@@ -105,7 +105,8 @@ def houses():
             # Owned by Architecture/Andel; an occluder only.
             found.append((record, shape, None))
             continue
-        house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch), palace_front=False)
+        house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch),
+                           palace_front=False, surveyed_fronts=False)
         found.append((record, shape, house))
     return found
 

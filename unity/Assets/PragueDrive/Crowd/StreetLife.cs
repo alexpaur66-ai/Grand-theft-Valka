@@ -106,15 +106,17 @@ namespace PragueDrive
             Step(car, 0);
         }
 
-        internal void Step(DriveModel car, float dt, DriveObstacle walker = default)
-            => Step(new Vehicle(car.X, car.Z, car.Yaw, car.Speed), dt, walker);
+        internal void Step(DriveModel car, float dt, DriveObstacle walker = default, Vector2? passenger = null)
+            => Step(new Vehicle(car.X, car.Z, car.Yaw, car.Speed), dt, walker, passenger);
 
-        internal void Step(Vehicle car, float dt, DriveObstacle walker = default)
+        internal void Step(Vehicle car, float dt, DriveObstacle walker = default, Vector2? passenger = null)
         {
             dt = Math.Clamp(dt, 0, .25f);
             Clock += dt;
             bool onFoot = walker.HalfWidth > 0 && walker.HalfLength > 0;
-            Vector2 observer = onFoot ? new Vector2(walker.X, walker.Z) : car.Position;
+            // Draw and update the crowd around the passenger, while the car
+            // remains a parked obstacle and no invisible walker occupies the stop.
+            Vector2 observer = passenger ?? (onFoot ? new Vector2(walker.X, walker.Z) : car.Position);
             bool active = false;
             for (int i = 0; i < Residents.Length; i++)
             {

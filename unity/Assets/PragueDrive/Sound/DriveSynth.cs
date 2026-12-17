@@ -13,6 +13,8 @@ namespace PragueDrive
         public uint DistrictEpoch;
         public (float Level, float Pan, float Colour) Murmur;
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
+        public TramCabinInput TramCabin;
+        public uint TramCabinEpoch;
         public TramDoorListener TramDoors { get; set; }
         public GtDoorListener GtDoors { get; set; }
         public CityClockListener Clock { get; set; }
@@ -26,7 +28,7 @@ namespace PragueDrive
         public RailFrame Rails;
         public WalkFrame Walk;
         public int Gear, Tap, RelayClick;
-        public bool Braking, Horn, Cockpit, Paused, IndicatorLit;
+        public bool Braking, Horn, Cockpit, Paused, IndicatorLit, Crossover;
 
         public static DriveFrame FromCar(DriveModel car, float volume, bool cockpit, bool horn, bool paused)
         {
@@ -36,6 +38,7 @@ namespace PragueDrive
                 Slip = car.Slip, Bump = car.Bump, Impact = car.Impact,
                 Gear = car.Gear, Braking = car.Braking, Roll = car.Roll,
                 Volume = volume, Cockpit = cockpit, Horn = horn, Paused = paused,
+                Crossover = car.IsCrossover,
                 Cobbles = car.SurfaceWeight(DriveSurfaceKind.Cobble),
                 Paving = car.SurfaceWeight(DriveSurfaceKind.Sidewalk),
                 Grass = car.SurfaceWeight(DriveSurfaceKind.Grass),
@@ -121,19 +124,22 @@ namespace PragueDrive
         enum LocalSound { None, Bus, Garden }
         LocalSound localSound;
         uint districtEpoch;
+        int lastRequest, cabinChimes;
+        uint tramCabinEpoch;
+        bool cabinAudible;
 
         public void Publish(DriveFrame value, bool advancing = true)
         {
             // A callback may skip every frame while the sound is muted.
             bool audible = !value.Paused && value.Volume > 0 && !float.IsInfinity(value.Volume);
-            if (value.Horn && !lastHorn && audible)
+            if (value.Horn && !lastHorn && audible && !value.TramCabin.Active)
                 taps = unchecked(taps + 1);
             lastHorn = value.Horn;
             value.Tap = taps;
 
             // One flasher serves both sides. Keep its latest stroke across
             // skipped updates, but prime silently on hotplug and zero steps.
-            if (!lastLamp.HasValue || !advancing || !audible || value.Walk.Active
+            if (!lastLamp.HasValue || !advancing || !audible || value.Walk.Active || value.TramCabin.Active
                 || value.Levels[MixBus.Engine] == 0 || value.Levels[MixBus.Master] == 0)
                 relayClick = 0;
             else if (lastLamp != value.IndicatorLit)
@@ -153,6 +159,18 @@ namespace PragueDrive
                 districtEpoch = unchecked(districtEpoch + 1);
             localSound = local;
             value.DistrictEpoch = districtEpoch;
+
+            // A missed boarding or pause still clears the old cabin voices.
+            // Consume presses made while either of the cabin's faders is muted.
+            bool riding = value.TramCabin.Active && audible;
+            if (riding != cabinAudible) tramCabinEpoch = unchecked(tramCabinEpoch + 1);
+            if (riding && cabinAudible && lastRequest != value.TramCabin.Chimes
+                && value.Levels[MixBus.Road] > 0 && value.Levels[MixBus.Master] > 0)
+                cabinChimes = unchecked(cabinChimes + 1);
+            lastRequest = value.TramCabin.Chimes;
+            cabinAudible = riding;
+            value.TramCabinEpoch = tramCabinEpoch;
+            if (value.TramCabin.Active) value.TramCabin = value.TramCabin.WithChimes(cabinChimes);
             frames[writing] = value;
             writing = Interlocked.Exchange(ref ready, writing | Fresh) & ~Fresh;
         }
@@ -195,6 +213,11 @@ namespace PragueDrive
         Conversation murmur;
         ParkedBus parkedBus;
         readonly TramDoorSound tramDoors;
+        readonly TramCabinSound tramCabin;
+        TramCabinInput rider;
+        uint heardCabinEpoch;
+        MixRamp rideMix;
+        bool rideWasMuted;
         readonly GtDoorSound gtDoors;
         readonly CityClockSound clock;
         readonly float[] details = new float[2048 * 2];
@@ -203,13 +226,15 @@ namespace PragueDrive
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
         Filter squeal, rubber, brakes, air, roomHp, roomLp;
         Side left, right;
-        MixRamp master, engine, roadMix, ambience;
+        MixRamp master, engine, roadMix, ambience, crossoverMix;
+        CrossoverVoice crossover;
 
         public DriveSynth(int sampleRate, bool ignition = true)
         {
             this.ignition = ignition;
             this.sampleRate = sampleRate = Math.Min(192000, Math.Max(16000, sampleRate));
             tramDoors = new TramDoorSound(sampleRate);
+            tramCabin = new TramCabinSound(sampleRate, TramCabinTrack.WayJoints);
             gtDoors = new GtDoorSound(sampleRate);
             clock = new CityClockSound(sampleRate);
             dt = 1f / sampleRate;
@@ -238,6 +263,7 @@ namespace PragueDrive
             railHigh.Tune(986, dt, 1.6f);
             left.Init(dt);
             right.Init(dt);
+            crossover.Init(dt, ambienceGain);
             wetLeft.Init(dt);
             wetRight.Init(dt);
             bladeAir.Tune(2850, dt);
@@ -276,6 +302,18 @@ namespace PragueDrive
                 Array.Clear(data, 0, data.Length);
                 return;
             }
+            if (data.Length == 0) return;
+            bool riding = target.TramCabin.Active;
+            if (riding)
+            {
+                // These are the parked GT's controls, not the passenger's.
+                target.Speed = target.Throttle = target.Slip = target.Bump = target.Impact = target.Roll = 0;
+                target.Rpm = 900;
+                target.WiperSpeed = 0;
+                target.Cockpit = target.Braking = target.Horn = false;
+                target.Walk = default;
+                target.Rails = default;
+            }
             target.Sanitize();
             SetLevels(target.Levels);
             blade.Set(target.WiperSpeed, sampleRate, gate == 0);
@@ -297,10 +335,10 @@ namespace PragueDrive
             }
             else
             {
-                if (target.RelayClick == 0 || target.Walk.Active) relay = default;
+                if (target.RelayClick == 0 || target.Walk.Active || riding) relay = default;
                 else if (target.RelayClick != lastRelayClick)
                     relay.Play(target.IndicatorLit ? bank.RelayOn : bank.RelayOff, .092f, 1);
-                clearStreet = target.Walk.Active || target.Murmur.Level > 0;
+                clearStreet = target.Walk.Active || riding || target.Murmur.Level > 0;
                 Begin(in target);
                 Listen(in target);
             }
@@ -316,6 +354,21 @@ namespace PragueDrive
 
             float level = muted ? 0 : target.Volume * MathF.Sqrt(target.Volume);
             bool hearDoors = tramDoors.Listen(target.TramDoors, 1, muted);
+            if (target.Scene != lastScene || (riding && !muted &&
+                (rideWasMuted || target.TramCabinEpoch != heardCabinEpoch))
+                || (rider.Active && !riding && rideMix.Value == 0))
+            {
+                tramCabin.Reset();
+                rider = default;
+            }
+            heardCabinEpoch = target.TramCabinEpoch;
+            rideWasMuted = muted;
+            if (riding && !muted) rider = target.TramCabin;
+            rideMix.Set(riding && !muted ? 1 : 0, sampleRate, gate == 0);
+            crossoverMix.Set(target.Crossover && !riding ? 1 : 0, sampleRate, gate == 0);
+            if (rider.Active && (muted || !riding)) tramCabin.CancelPendingChime();
+            bool hearCabin = rider.Active && tramCabin.Listen(data.Length / channels, rider, false,
+                !muted && riding && target.Levels[MixBus.Road] > 0 && target.Levels[MixBus.Master] > 0);
             int detail = details.Length;
             for (int i = 0; i < data.Length; i += channels)
             {
@@ -349,6 +402,11 @@ namespace PragueDrive
                     }
                     parkedBus.Reset();
                     tramDoors.Silence(target.TramDoors);
+                    if (rider.Active)
+                    {
+                        tramCabin.Reset();
+                        rider = default;
+                    }
                     ClearGardenBirds();
                     Array.Clear(data, i, data.Length - i);
                     return;
@@ -356,7 +414,8 @@ namespace PragueDrive
                 engine.Next();
                 roadMix.Next();
                 ambience.Next();
-                Sample(in target, out float l, out float r);
+                float aboard = rideMix.Next();
+                Sample(in target, aboard, crossoverMix.Next(), out float l, out float r);
                 if (target.Rain > 0 || shower > 0) Rain(target.Rain, ref l, ref r);
                 // Keep time, including one-shots, while the master is down.
                 float output = master.Next();
@@ -369,6 +428,13 @@ namespace PragueDrive
                     hearDoors = tramDoors.Next(cabin, out float dl, out float dr);
                     l += dl * ambience.Value;
                     r += dr * ambience.Value;
+                }
+                if (hearCabin)
+                {
+                    tramCabin.Next(out float cl, out float cr);
+                    float gain = 1.4f * aboard * roadMix.Value;
+                    l += cl * gain;
+                    r += cr * gain;
                 }
                 l += details[detail++] * ambience.Value;
                 r += details[detail++] * ambience.Value;
@@ -421,18 +487,18 @@ namespace PragueDrive
                 hill = frame.Hill;
                 valleyPan = frame.ValleyPan;
                 cabin = frame.Cockpit ? 1 : 0;
-                if (frame.Walk.Active)
+                if (frame.Walk.Active || frame.TramCabin.Active)
                 {
                     motorGain = frame.Walk.Motor;
                     motorPan = frame.Walk.Pan;
                 }
-                if (ignition && !frame.Walk.Active && frame.Speed < .35f)
+                if (ignition && !frame.Walk.Active && !frame.TramCabin.Active && frame.Speed < .35f)
                 {
                     starter.Play(bank.Starter, .099f, 1);
                     clutch = clutchTarget = 0;
                 }
             }
-            if (frame.Walk.Active)
+            if (frame.Walk.Active || frame.TramCabin.Active)
             {
                 gear = frame.Gear;
                 loaded = wasHorn = false;
@@ -479,7 +545,7 @@ namespace PragueDrive
             wasHorn = frame.Horn;
         }
 
-        void Sample(in DriveFrame f, out float l, out float r)
+        void Sample(in DriveFrame f, float aboard, float modern, out float l, out float r)
         {
             rpm += fast * (f.Rpm - rpm);
             throttle += mid * (f.Throttle - throttle);
@@ -509,14 +575,29 @@ namespace PragueDrive
             {
                 control = controlPeriod;
                 Tune(rev, ratio, load, strain, mesh);
+                if (modern > 0) crossover.Tune(dt, rev, throttle, speed);
             }
             samples++;
             float volume = MathF.Sqrt(ratio);
-            float motor = Engine(rev, load, mesh, volume) + starter.PlayNext(oneShotRate);
-            motorGain += mid * ((f.Walk.Active ? f.Walk.Motor : 1) - motorGain);
+            float motor = Engine(rev, load, mesh, volume);
+            float cranking = starter.PlayNext(oneShotRate);
+            motor += cranking;
+            float lever = shift.PlayNext(oneShotRate) * engine.Value;
+            float chassis = 0, sealedCabin = modern * cabin;
+            if (modern > 0)
+            {
+                // Keep the original voice advancing so switching back to it
+                // also preserves the noise stream shared with the road.
+                float alternate = crossover.Next(dt, rpm, rev, throttle, speed, gear, cabin, out chassis);
+                alternate += cranking * (.39f - .14f * cabin);
+                motor += modern * (alternate - motor);
+                lever *= 1 - modern;
+                chassis *= modern * roadMix.Value;
+            }
+            float motorTarget = f.TramCabin.Active ? 0 : f.Walk.Active ? f.Walk.Motor : 1;
+            motorGain += mid * (motorTarget - motorGain);
             motorPan += mid * (f.Walk.Pan - motorPan);
             motor *= motorGain * engine.Value;
-            float lever = shift.PlayNext(oneShotRate) * engine.Value;
             float bump = (bumpA.PlayNext(oneShotRate) + bumpB.PlayNext(oneShotRate)) * roadMix.Value;
             float collision = impact.PlayNext(oneShotRate) * roadMix.Value;
             float signal = Horn(f.Horn && !f.Paused) * engine.Value;
@@ -528,6 +609,8 @@ namespace PragueDrive
             float brake = brakes.Band(noise.Next()) * .228f * braking * (1 - ratio);
             float tire = (brake + strain * skid) * volume * (1 - .93f * grass - .79f * gravel);
             float common = motor + collision + bump + signal + (wind + tire) * (1 - .44f * cabin) * roadMix.Value;
+            if (modern > 0)
+                common += chassis - (wind + tire) * .28f * sealedCabin * roadMix.Value;
             if (--untilBird <= 0)
             {
                 birdPan = .72f * accents.Next();
@@ -536,6 +619,7 @@ namespace PragueDrive
             }
             float song = bird.PlayNext(oneShotRate) * (1 - .79f * cabin) * ambience.Value;
             float surface = volume * (1 - .24f * cabin) * roadMix.Value;
+            if (modern > 0) surface *= 1 - .28f * sealedCabin;
             float lRoad = left.Roll(this, bank.StoneL, bank.TileL, surface, 1 - cityPan, out float lStreet);
             float rRoad = right.Roll(this, bank.StoneR, bank.TileR, surface, 1 + cityPan, out float rStreet);
             // A positive body roll in a right turn loads the left tires.
@@ -543,7 +627,8 @@ namespace PragueDrive
             l = common + lRoad * (1 + transfer) + song * (1 - birdPan) + lever * .67f;
             r = common + rRoad * (1 - transfer) + song * (1 + birdPan) + lever;
             // Give distant sound a shared centre, independent of tyre load.
-            float outside = ambienceGain * (1 - .46f * cabin) * ambience.Value;
+            float outside = ambienceGain * (1 - .46f * cabin) * ambience.Value * (1 - .32f * aboard);
+            if (modern > 0) outside *= 1 - .42f * sealedCabin;
             l += outside * (lStreet + .24f * rStreet);
             r += outside * (rStreet + .24f * lStreet);
             l -= motor * motorPan;
@@ -553,7 +638,7 @@ namespace PragueDrive
             if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r);
             if (rightShoe.Playing) rightShoe.Mix(this, ref l, ref r);
             if (railTail > 0) MixRails(ref l, ref r);
-            float passing = Tram(in f) * ambience.Value;
+            float passing = Tram(in f, aboard) * ambience.Value;
             l += passing * (1 - tramPan);
             r += passing * (1 + tramPan);
             for (int i = 0; i < audible; i++)
@@ -666,7 +751,7 @@ namespace PragueDrive
             }
         }
 
-        float Tram(in DriveFrame f)
+        float Tram(in DriveFrame f, float aboard)
         {
             float ring = bell.PlayNext(oneShotRate);
             tramLevel += mid * (f.TramLevel - tramLevel);
@@ -681,7 +766,10 @@ namespace PragueDrive
             float friction = Tone(ref tramShoe, 1393 + 11 * tramSpeed + 5 * turn);
             float body = (.041f * hum + rail) * (1 + .17f * turn);
             body += .048f * tramBrake * friction * (1 - motion);
-            return tramLevel * (ring + MathF.Sqrt(motion) * body) * (1 - .46f * cabin);
+            // Keep the exterior bell audible from the saloon. The cabin has
+            // its own rolling voice, so quiet the outside motor and wheels.
+            return tramLevel * (ring * (1 - .28f * aboard) + MathF.Sqrt(motion) * body * (1 - .78f * aboard))
+                * (1 - .46f * cabin);
         }
 
         float Tap(int delay)
@@ -735,6 +823,88 @@ namespace PragueDrive
             float whine = Tone(ref gearPhase, 89 + mesh) * (gear < 0 ? .022f : .0025f);
             return (exhaust * push + top * pull) * clutch * (1 - .11f * cabin)
                 + overrun.PlayNext(oneShotRate) + volume * band + Unit(speed / 4) * whine;
+        }
+
+        // An even-firing gasoline four. The firing rate follows the model's
+        // RPM. Intake grows with cylinder filling, while the tyre and final
+        // drive tones follow road speed even with the throttle closed.
+        struct CrossoverVoice
+        {
+            DriveNoise air, tread;
+            Filter exhaust, collector, intake, mount, road;
+            double firingPhase, axlePhase;
+            float charge, shiftDip, takeUp, clearShift, grain, idleTrim;
+            int lastGear;
+
+            public void Init(float dt, float noiseScale)
+            {
+                air = new DriveNoise(38093);
+                tread = new DriveNoise(15317);
+                grain = noiseScale;
+                takeUp = 1 - MathF.Exp(-dt / .072f);
+                clearShift = MathF.Exp(-dt / .065f);
+                collector.Tune(263, dt, 1.05f);
+                mount.Tune(112, dt, 1.08f);
+                Tune(dt, 0, 0, 0);
+            }
+
+            public void Tune(float dt, float rev, float pedal, float speed)
+            {
+                exhaust.Tune(540 + 470 * rev + 680 * pedal, dt, .66f);
+                intake.Tune(620 + 760 * rev + 570 * pedal, dt, .86f);
+                road.Tune(375 + 18 * speed, dt, .87f);
+            }
+
+            public float Next(float dt, float rpm, float rev, float pedal, float speed, int gear,
+                              float cabin, out float roadSound)
+            {
+                if (gear != lastGear && lastGear != 0) shiftDip = 1;
+                lastGear = gear;
+                shiftDip *= clearShift;
+                float fill = pedal * (1 - .48f * shiftDip);
+                charge += takeUp * (fill - charge);
+
+                // Two firings per crank turn. Higher orders come up under load
+                // as the pressure pulse sharpens. A four-pulse cycle allows
+                // small cylinder-to-cylinder differences and mount vibration.
+                float idling = (1 - Unit((rpm - 900) / 550)) * (1 - pedal);
+                firingPhase += rpm / 30 * dt * (1 + .012f * idling * idleTrim);
+                if (firingPhase >= 4)
+                {
+                    firingPhase -= 4;
+                    idleTrim += .36f * (air.Next() - idleTrim);
+                }
+                float cycle = (float)firingPhase * (.25f * Tau);
+                float quarter = MathF.Sin(cycle);
+                float half = 2 * quarter * MathF.Cos(cycle);
+                float s = 2 * half * (1 - 2 * quarter * quarter), c = 1 - 2 * half * half;
+                float square = s * s;
+                float sin2 = 2 * s * c, sin3 = s * (3 - 4 * square);
+                float sin4 = 2 * sin2 * (1 - 2 * square);
+                float sin5 = s * (5 - square * (20 - 16 * square));
+                float pressure = (.038f + .018f * rev + .064f * fill) * s
+                    + (.023f + .048f * fill) * sin2
+                    + (.011f + (.035f + .032f * rev) * fill) * sin3
+                    + (.005f + (.023f + .028f * rev) * fill) * sin4
+                    + (.003f + (.012f + .021f * rev) * fill) * sin5;
+                pressure *= 1 + .054f * quarter + .12f * idling * idleTrim;
+                float flow = grain * air.Next() * (.70f + .30f * c);
+                float pulse = (exhaust.Low(pressure) + .16f * collector.Band(pressure + .023f * flow))
+                    * (1 - .24f * shiftDip);
+                float relief = Math.Max(0, charge - pedal);
+                float breath = intake.Band(flow + fill * (.28f * sin3 + .34f * sin5));
+                float draw = breath * (.022f + charge * (.101f + .18f * rev) + .067f * relief + .027f * shiftDip);
+                float structure = half * (.010f + .011f * fill) + .13f * mount.Band(pressure);
+
+                // Quiet tread wash and a little final-drive mesh. They go
+                // to the road bus with the same speed on and off throttle.
+                axlePhase += dt * (62 + 10.2f * speed);
+                axlePhase -= (int)axlePhase;
+                float pace = Unit(speed / 24.5f);
+                float mesh = MathF.Sin((float)axlePhase * Tau) * (gear < 0 ? .037f : .009f);
+                roadSound = pace * (.10f * pace * road.Band(grain * tread.Next()) + mesh) * (1 - .39f * cabin);
+                return pulse * (1 - .54f * cabin) + draw * (1 - .71f * cabin) + structure * (.46f + .54f * cabin);
+            }
         }
 
         float Horn(bool held)

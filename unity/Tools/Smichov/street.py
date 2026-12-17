@@ -11,6 +11,7 @@ from surfaces import make_layers, OUTER, CURB, layer, STEP
 from markings import add_markings
 from andel_contacts import arcade_outline
 from HillGarage import garage as hill_garage
+from NovySmichov import entrance
 
 # The codes correspond to DriveSurfaceKind.
 PAVING = {
@@ -129,6 +130,20 @@ def kerbs(meshes, road):
                      indices=q, doubleSided=True,smoothness=.23))
 
 
+def wall_boxes(points, *, closed=True):
+    """Thin oriented wall boxes along a building ring or an open wall run."""
+    points = np.asarray(points)
+    ends = np.roll(points, -1, axis=0) if closed else points[1:]
+    result = []
+    for a, b in zip(points, ends):
+        delta = b - a
+        length = np.linalg.norm(delta)
+        if length >= .005:
+            x, z = (a + b) * .5
+            result.append([x, z, .09, length * .5 + .03, np.degrees(np.arctan2(*delta))])
+    return result
+
+
 def obstacles(ceilings=None):
     if ceilings is None:
         ceilings = []
@@ -143,12 +158,9 @@ def obstacles(ceilings=None):
             if building['id'] == hill_garage.TARGET and ring is building['outline']:
                 result.extend(hill_garage.contacts(points, ceilings))
                 continue
-            for a,b in zip(points,np.roll(points, -1, axis=0)):
-                delta = b-a
-                length = np.linalg.norm(delta)
-                if length < .005: continue
-                x,z = (a+b)*.5
-                result.append([x,z,.09,length*.5+.03,np.degrees(np.arctan2(*delta))])
+            if building['id'] == entrance.KEY and ring is building['outline']:
+                points = entrance.contact_outline(list(points))
+            result.extend(wall_boxes(points))
     for name in ['fixture-collisions','foliage-collisions','distance-collisions',
                  'fleet-collisions','garden-collisions','terminal-collisions']:
         if (DATA / (name+'.json')).exists():

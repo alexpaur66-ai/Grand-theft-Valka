@@ -14,7 +14,7 @@ The first two homes are the [Na Konvářce garden flat](unity/Na-Konvarce-flat.j
 
 ## Tram passenger trial
 
-The [boarding study](../unity/Tools/TramRide/README.md) measured the Anděl stop and the southern hold point near Nádražní. [See the possible views](unity/Tram-seats.jpg) from the window and aisle. Boarding should be optional on foot, keep the GT parked and always allow a safe return to the street. Test a missed service, a blocked door and a photo midway through the ride.
+[Walk from the parked GT to Anděl and back from Nádražní](unity/Tram-walk-back.jpg). The [measured boarding points](../unity/Tools/TramRide/README.md) now support a [one-way passenger ride](../unity/README.md#ride-from-anděl-to-nádražní) with three views and a stop chime. C# replays complete the loop on foot, including a missed departure. If every door is blocked, the tram holds the rider safely. On Windows, check the transfer fade, door timing, HUD scale, a photo during the turn, sound over pause and the walk back at street level.
 
 ## After the first drive
 
@@ -23,6 +23,8 @@ The player recognized Anděl but found the stores different from the real corner
 1. Start on Na Konvářce. Compare the [frontage survey](unity/Na-Konvarce-survey.jpg) with the [new gardens](unity/Smichov-gardens.jpg). Keep the 22 openings and check the raised door, service drive and view toward the [railway](unity/Na-Konvarce-south.jpg).
 2. Search for `zenske domy`. Follow Ostrovského to the [north court](unity/Smichov-gardens.jpg) and [Na Knížecí](unity/Smichov-extensions.jpg). The [public edge](../unity/Tools/Smichov/DomovyEdge/README.md) keeps both metro entrances at street level. Verify the walking routes and turning room at the raised gate.
 3. Check both sides of the first tram crossing. Compare [Zlatý Anděl](unity/Smichov-frontages.jpg) with the opposite row on [Plzeňská by day](unity/Plzenska-shops.jpg) and at [blue hour](unity/Plzenska-blue-hour.jpg). Check the [evidence and estimates](../unity/Tools/Smichov/Plzenska/README.md) before changing any shop.
+4. Walk west to the [entrance of Nový Smíchov](unity/Novy-Smichov-entrance.jpg) and the [Smíchov synagogue](unity/Smichov-synagogue.jpg). Check the recessed glazing from both sides, then the skyline from tram height. The [entrance study](../unity/Tools/Architecture/NovySmichov/README.md) uses older photographs. The [synagogue study](../unity/Tools/Architecture/PlzenskaLandmark/README.md) separates measured roof heights from estimated openings and colours.
+5. Walk north from the east end of the tram stop via the Anděl crossing to [Fotografie](unity/Fotografie-dusk.jpg). The [two cameras and five prints](../unity/Tools/Smichov/Houses.md) now fit one display near the gallery. The shop is fictional. Its doorway faces south at X −2.056, Z 35.012, with a pavement landing at X −1.966, Z 34.374. Use that doorway for the planned walk-in shop.
 
 The [three-place film and route guide](unity/Smichov-street-life.md) show this pass with the game’s geometry, shaders and sound in an offline renderer. Test all three places at walking speed in the native build before drawing conclusions about density or frame rate.
 

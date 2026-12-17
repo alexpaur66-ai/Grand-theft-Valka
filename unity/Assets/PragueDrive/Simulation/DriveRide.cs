@@ -24,7 +24,7 @@ namespace PragueDrive
         public float Roll => roll * Degrees;   // Positive raises the right side.
         public float Bump { get; private set; }
         public DriveSurfaceKind Surface { get; private set; }
-        public float WheelHeight(int index) => contact[index] + TyreRadius;
+        public float WheelHeight(int index) => contact[index] + WheelRadius;
 
         /// <summary>Fraction of the four wheel centres over this material.</summary>
         public float SurfaceWeight(DriveSurfaceKind kind)
@@ -85,8 +85,9 @@ namespace PragueDrive
             }
             // Project the rolling arc onto the four corners of the tread.
             // The shoulders pick up shallow approaches. Even a 20 cm step
-            // first touches this tyre less than 29 cm ahead of the hub.
-            const float reach = .29f, shoulder = .08f;
+            // first touches within sqrt(2 * radius * height - height²).
+            float reach = IsCrossover ? .30f : .29f;
+            const float shoulder = .08f;
             float y = centre.Height;
             for (int i = 0; i < 4; i++)
             {
@@ -111,7 +112,7 @@ namespace PragueDrive
                 }
                 if (high - low < .02f || high - low > .20f) continue;
                 float d = (inner + outer) * .5f * reach;
-                y = Max(y, high + Sqrt(TyreRadius * TyreRadius - d * d) - TyreRadius);
+                y = Max(y, high + Sqrt(WheelRadius * WheelRadius - d * d) - WheelRadius);
             }
             return y;
         }
@@ -167,8 +168,8 @@ namespace PragueDrive
             else if (materials[2] == materials[3] && materials[0] != materials[1]) Surface = materials[2];
             roadGrip = .25f * grip;
             rollingResistance = .25f * drag;
-            grade = Clamp((contact[0] + contact[1] - contact[2] - contact[3]) / (4f * Axle), -.3f, .3f);
-            bank = Clamp((contact[1] + contact[3] - contact[0] - contact[2]) / (4f * Track), -.3f, .3f);
+            grade = Clamp((contact[0] + contact[1] - contact[2] - contact[3]) / (4f * HalfWheelbase), -.3f, .3f);
+            bank = Clamp((contact[1] + contact[3] - contact[0] - contact[2]) / (4f * HalfTrack), -.3f, .3f);
             // Limit the extra deceleration to 4 m/s², even when a whole
             // axle meets the lip within one physics tick.
             Speed = Resist(Speed, Min(4f * Dt, Min(.14f * Abs(Speed), .45f * rise)));
@@ -200,7 +201,9 @@ namespace PragueDrive
             float tilt = Sin(pitch), lean = Sin(roll);
             for (int i = 0; i < 4; ++i)
             {
-                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - .058f;
+                // On the crossover leave space for the turned shoulder of
+                // the 324 mm tyre below the 382 mm wheel arch.
+                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f);
                 if (heave >= minHeight) continue;
                 heave = minHeight;
                 heaveRate = Max(0, heaveRate);

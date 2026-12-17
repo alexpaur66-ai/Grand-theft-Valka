@@ -28,6 +28,15 @@ sealed partial class RouteCheck
     readonly List<(float s, float speed)> corners = new List<(float, float)>();
     float Length => path[^1].S;
 
+    static bool crossover;
+
+    static DriveModel NewCar(float wetness = 0)
+    {
+        var car = new DriveModel { Wetness = wetness };
+        if (crossover) Check(car.TrySwitchVehicle() && car.IsCrossover, "Cannot select crossover");
+        return car;
+    }
+
     static int Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -39,14 +48,16 @@ sealed partial class RouteCheck
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--wet" && !wet) wet = true;
+            else if (args[i] == "--crossover" && !crossover) crossover = true;
             else if (args[i] == "--trace" && tracePath == null && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
                 tracePath = args[++i];
             else
             {
-                Console.Error.WriteLine("Usage: Route [--wet] [--trace <output.csv>]");
+                Console.Error.WriteLine("Usage: Route [--crossover] [--wet] [--trace <output.csv>]");
                 return 2;
             }
         }
+        Console.WriteLine(crossover ? "Crossover" : "Vltava GT");
         using var trace = tracePath == null ? null : new StreamWriter(tracePath);
         if (trace != null) trace.WriteLine(TraceHeader);
         foreach (bool reverse in new[] { false, true })
@@ -196,7 +207,7 @@ sealed partial class RouteCheck
 
     DriveModel Spawn(float s, float offset = 0f, float angle = 0f)
     {
-        var car = new DriveModel { Wetness = wetness };
+        var car = NewCar(wetness);
         car.SetEnvironment(district.Sample);
         car.SetObstacles(district.Obstacles);
         var forward = Vector2.Normalize(At(s + 2f) - At(Max(0f, s - 2f)));
@@ -284,7 +295,8 @@ sealed partial class RouteCheck
             for (int i = 0; i < 30; i++) Apply(0f, 0f, steer, true);
             for (int i = 0; i < 800 && angle < goal - 4.5f; i++)
             {
-                float power = Abs(car.Speed) < 1.8f ? 1f : 0f;
+                // Aim for the same yaw rate on a shorter wheelbase.
+                float power = Abs(car.Speed) < 1.8f * (car.HalfWheelbase / DriveModel.Axle) ? 1f : 0f;
                 Apply(backing ? 0f : power, backing ? power : 0f, steer, false);
             }
             for (int i = 0; i < 60; i++) Apply(0f, 0f, steer, true);
@@ -313,15 +325,15 @@ sealed partial class RouteCheck
 
     // Pure pursuit aims a few metres ahead of the rear axle. The shorter
     // sightline at walking pace negotiates both near-right-angle turns.
-    float Steer(Vector2 centre, Vector2 forward, float speed)
+    float Steer(Vector2 centre, Vector2 forward, float speed, float halfWheelbase)
     {
         Vector2 right = new Vector2(forward.Y, -forward.X);
-        Vector2 rear = centre - DriveModel.Axle * forward;
+        Vector2 rear = centre - halfWheelbase * forward;
         float rearS = Locate(rear).s;
         var target = Aim(rearS + 3.5f + .47f * speed) - rear;
         float curvature = 2f * Vector2.Dot(target, right) / Max(.01f, target.LengthSquared());
         float lockAngle = .637f / (1 + .0049f * speed * speed);
-        return Clamp(1.3f * Atan(2f * DriveModel.Axle * curvature) / lockAngle, -1, 1);
+        return Clamp(1.3f * Atan(2f * halfWheelbase * curvature) / lockAngle, -1, 1);
     }
 
     // Carry residual steering between 100 ms pulses of A or D.
@@ -389,7 +401,7 @@ sealed partial class RouteCheck
             Vector2 forward = Forward(car.Yaw);
             clearance = Min(clearance, Clearance(centre, forward));
             if (clearance < .10f) throw new Exception($"Passing clearance {clearance:F3} m at station {s:F1}");
-            float steer = Steer(centre, forward, speed);
+            float steer = Steer(centre, forward, speed, car.HalfWheelbase);
             float desired = Target(s);
             float force = 2.5f * (desired - speed) + .32f + .054f * speed + .0011f * speed * speed;
             float traction = 5.79f * (1f - .66f * speed * speed / (24.5f * 24.5f));

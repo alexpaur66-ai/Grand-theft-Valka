@@ -9,6 +9,8 @@ namespace PragueDrive
     /// <summary>Local search over street centre lines, public stops, junctions and landmark arrivals.</summary>
     internal sealed class DistrictDirectory
     {
+        internal static readonly Vector2 SouthCourtGate = new(-59.35f, -418.78f);
+
         internal readonly struct Spot
         {
             internal readonly string Name, Kind;
@@ -91,7 +93,7 @@ namespace PragueDrive
             // Na Konvářce beyond Pod Děvínem, roads.json way 35184408235286.
             var south = Point("Na Konvářce south", "Road arrival", 26.29f, -2080.08f, "Na Konvářce jih");
             // South drive, raised gate node 338726882 (DomovyEdge/sources.json).
-            var parking = Point("Ženské domovy parking", "Road arrival", -59.35f, -418.78f, "Parkoviště");
+            var parking = Point("Ženské domovy parking", "Road arrival", SouthCourtGate.X, SouthCourtGate.Y, "Parkoviště");
 
             // Keep the search tie-break order. Only blank browsing promotes
             // the four road arrivals to the first page after Anděl and the hill.
@@ -112,12 +114,15 @@ namespace PragueDrive
         static string PointKey(string text) => StreetSearch.Fold(text?.Replace('·', ' '));
 
         internal void AddWalkStop(string name, string kind, Vector2 feet, string alias)
+            => walkingStops.Add(AddSearchPoint(name, kind, feet, alias));
+
+        internal Spot AddSearchPoint(string name, string kind, Vector2 at, string alias)
         {
-            if (!(FreeDriveMap.EdgeDistance(feet.X, feet.Y) >= 0))
-                throw new ArgumentOutOfRangeException(nameof(feet));
-            var p = Point(name, kind, feet.X, feet.Y, alias);
+            if (!(FreeDriveMap.EdgeDistance(at.X, at.Y) >= 0))
+                throw new ArgumentOutOfRangeException(nameof(at));
+            var p = Point(name, kind, at.X, at.Y, alias);
             points.Add(p);
-            walkingStops.Add(p.spot);
+            return p.spot;
         }
 
         // Door points are pedestrian landings from FlatPlan, never a façade or an interior position.
@@ -151,6 +156,19 @@ namespace PragueDrive
             }
             destination = default;
             return false;
+        }
+
+        internal void RetargetWalkStop(DrivePin pin)
+        {
+            const string near = "Near ";
+            if (!pin.Active || !pin.Snapped || !pin.Name.StartsWith(near, StringComparison.Ordinal)) return;
+            string name = pin.Name.Substring(near.Length);
+            foreach (var stop in walkingStops)
+            {
+                if (stop.Name != name) continue;
+                pin.Set(stop.X, stop.Z, stop.Name, false);
+                return;
+            }
         }
 
         internal void RetargetFlat(DrivePin pin, bool onFoot)

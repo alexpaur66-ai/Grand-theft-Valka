@@ -33,8 +33,9 @@ PLAN_SHA = 'b1020b1c6f05f11ed13a1c588b792e064a0851bffdf891d7d14072c418e40e73'
 # South of Pod Děvínem 38 stone and garden boxes share the camera tops.
 # Two tree trunks join the eastern gardens. Every former contact and
 # ground triangle is retained.
-# At the open garage, two piers replace one solid front wall.
-WALLS_SHA = '4904785a4c6c107892b64dc204c9be74702d0facdcaca9b9f82cf0f9b8087384'
+# The Pod Děvínem garage replaces one wall with two piers. Nový Smíchov
+# replaces two facade boxes with four jamb and glazing contacts.
+WALLS_SHA = '21ebe35f9525e1ad82ad41e39cb27998cbf82c5e74465549290327170aa8121b'
 
 
 def rms(values):

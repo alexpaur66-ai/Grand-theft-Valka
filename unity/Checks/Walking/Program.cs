@@ -585,7 +585,9 @@ static class Program
         GardenStairs();
         Doors();
         DoorClearance();
+        DoorClearance(true);
         DistrictDoorClearance();
+        DistrictDoorClearance(true);
         Contacts();
         Terrain();
         EdgeRecovery();
@@ -593,13 +595,14 @@ static class Program
         Tram();
     }
 
-    static void DoorClearance()
+    static void DoorClearance(bool crossover = false)
     {
         foreach (var (x, z) in new[] { (108f, -2090f), (11.98f, -12.02f) })
         foreach (float yaw in new[] { 0f, 37f, -93f, 179f })
         foreach (int side in new[] { -1, 1 })
         {
             var gt = Car(x,z,yaw);
+            if (crossover) Check(gt.TrySwitchVehicle(), "Switch for door check");
             float angle = gt.Yaw * PI / 180;
             Vector2 origin = new(gt.X, gt.Z), forward = new(Sin(angle), Cos(angle));
             Vector2 right = new(forward.Y, -forward.X);
@@ -636,14 +639,16 @@ static class Program
             Check(Query(-1.09f) == 1, "Door did not clear the walker after stepping aft");
 
             // This small post sits behind the full-open door but intersects it partway through the swing.
-            traffic[0] = Box(1.63f, -.34f, .015f, .015f, 18);
+            traffic[0] = crossover ? Box(1.39f, .12f, .015f, .015f, 18)
+                                   : Box(1.63f, -.34f, .015f, .015f, 18);
             float postStop = Query(-1.09f);
             Check(postStop > .4f && postStop < .65f, "Checked only the final door pose");
-            traffic[0] = Box(2.90f, -.10f, .85f, 1.95f);
+            traffic[0] = Box(crossover ? 2.55f : 2.90f, crossover ? 1.70f : -.10f, .85f, 1.95f);
             float trafficStop = Query(-1.09f);
             Check(trafficStop > .55f && trafficStop < 1, "Door ignored the side of another GT");
             traffic[0] = default;
-            residents[0] = Box(2.01f, -.24f, .28f, .28f, -gt.Yaw);
+            residents[0] = crossover ? Box(1.73f, .4f, .28f, .28f, -gt.Yaw)
+                                     : Box(2.01f, -.24f, .28f, .28f, -gt.Yaw);
             float personStop = Query(-1.09f);
             Check(personStop > 0 && personStop < trafficStop, "Door ignored a resident entering its sweep");
             residents[0] = default;
@@ -658,7 +663,7 @@ static class Program
             Check(walk.TryEnter() && !walk.TryGetGtDoor(out _, out _, out _) &&
                 gt.X == origin.X && gt.Z == origin.Y && Abs(gt.Yaw-yaw) < .0001f, "Query changed the parked GT or enter state");
 
-            var mirror = Box(1.04f, .65f, .025f, .020f, 21);
+            var mirror = Box(crossover ? .93f : 1.04f, .65f, .025f, .020f, 21);
             var blocked = new WalkModel(Flat, side > 0 ? new[] { mirror, staticBoxes[0] } : new[] { mirror });
             Check(blocked.TryExit(gt) && blocked.TryGetGtDoor(out bool blockedRight, out float shut, out _) &&
                 blockedRight == (side > 0) && shut == 0 && blocked.TryEnter(),
@@ -668,12 +673,13 @@ static class Program
             gt.Reset(gt.X, gt.Z, yaw+10);
             Check(!walk.TryGetGtDoor(out _, out _, out _) && !walk.TryEnter(), "Turned GT kept its old door");
         }
-        Console.WriteLine("PASS  GT door sweep, mirrors, live obstacles, walker and allocation-free refresh");
+        Console.WriteLine($"PASS  {(crossover ? "Crossover" : "GT")} door sweep, mirrors, live obstacles, walker and allocation-free refresh");
     }
 
-    static void DistrictDoorClearance()
+    static void DistrictDoorClearance(bool crossover = false)
     {
         var gt = new DriveModel();
+        if (crossover) Check(gt.TrySwitchVehicle(), "Select crossover for district exits");
         gt.SetEnvironment(Ground.Sample);
         gt.SetObstacles(Ground.Obstacles);
         var vehicles = new StreetVehicles(new StreetTram(Track), Ground, Lanes);
@@ -686,7 +692,7 @@ static class Program
             Check(walk.TryGetGtDoor(out bool right, out float fraction, out float along) &&
                   Abs(along) < .001f && walk.TryEnter(), $"Door query changed access at {name}");
             Check(fraction >= minimumOpening, $"Pitch reduced {name} to {fraction*60:F0}°");
-            Console.WriteLine($"PASS  {name} GT door {(right ? "right" : "left")}, safe {fraction:F3} ({fraction*60:F0}°)");
+            Console.WriteLine($"PASS  {name} {(crossover ? "crossover" : "GT")} door {(right ? "right" : "left")}, safe {fraction:F3} ({fraction*60:F0}°)");
         }
         foreach (var start in Map.Starts)
         {
