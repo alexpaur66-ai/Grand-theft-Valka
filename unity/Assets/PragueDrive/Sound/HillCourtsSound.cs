@@ -8,16 +8,11 @@ namespace PragueDrive
     /// </summary>
     internal static class HillCourtsPlaces
     {
-        /// <summary>Centre of the W5 log store collision row in
-        /// Tools/Smichov/SouthGardens/proposed-collisions.json (garden row,
-        /// 0.57 × 1.22 m half sizes). Installed geometry, not a real place.</summary>
-        public const float LogStoreX = 18.902f, LogStoreZ = -2100.420f;
+        // Fictional yard work at the garden verge, away from the flat entrance.
+        public const float GardenX = 14f, GardenY = 58.54f, GardenZ = -2092.5f;
 
-        /// <summary>Estimated open window: 4 m west of the mapped main
-        /// entrance of Ženské domovy (OSM node 3808331000 at −76.58, −373.87,
-        /// Tools/Crowd/DomovyLife/domovy_life.py), on the court side. The
-        /// window position is not checked against the baked facade.</summary>
-        public const float WindowX = -80.58f, WindowZ = -373.87f;
+        // Shared service sounds at the south edge of the public north court.
+        public const float CourtX = -86.2f, CourtY = 7.95f, CourtZ = -371.7f;
 
         /// <summary>Audible radius in metres. Beyond it the layer adds exactly zero.</summary>
         public const float GardenReach = 42f, CourtReach = 30f;
@@ -33,11 +28,10 @@ namespace PragueDrive
         public readonly float X, Z;
         public readonly float GardenLevel, GardenPan, GardenCorner;
         public readonly float CourtLevel, CourtPan, CourtCorner;
-        /// <summary>0 dry to 1 heavy rain. Nobody starts garden work in rain.</summary>
-        public readonly float Rain;
+        public readonly bool GardenQuiet;
 
         HillCourtsListener(float x, float z, (float L, float P, float C) garden,
-                           (float L, float P, float C) court, float rain)
+                           (float L, float P, float C) court, bool gardenQuiet)
         {
             X = x;
             Z = z;
@@ -47,7 +41,7 @@ namespace PragueDrive
             CourtLevel = court.L;
             CourtPan = court.P;
             CourtCorner = court.C;
-            Rain = rain;
+            GardenQuiet = gardenQuiet;
         }
 
         public bool Audible => GardenLevel > 0 || CourtLevel > 0;
@@ -55,30 +49,30 @@ namespace PragueDrive
         /// <summary>indoor: 0 outside to 1 inside the GT cabin or a room.
         /// Non-finite input gives a silent listener.</summary>
         public static HillCourtsListener At(float x, float z, float rightX, float rightZ,
-                                            float indoor = 0, float rain = 0)
+                                            float indoor = 0, float rain = 0, float daylight = 1,
+                                            float gardenOpening = 1, float courtOpening = 1)
         {
             if (!(Finite(x) && Finite(z) && Finite(rightX) && Finite(rightZ))) return default;
             indoor = indoor > 0 ? Math.Min(1, indoor) : 0;
-            rain = rain > 0 && Finite(rain) ? Math.Min(1, rain) : 0;
             // The garden is behind pickets and a bank: a little duller with distance.
-            var garden = Place(HillCourtsPlaces.LogStoreX - x, HillCourtsPlaces.LogStoreZ - z,
-                               rightX, rightZ, HillCourtsPlaces.GardenReach, 60, 6500, 70, indoor);
-            // The kitchen is indoors: already muffled by the window and the room.
-            var court = Place(HillCourtsPlaces.WindowX - x, HillCourtsPlaces.WindowZ - z,
-                              rightX, rightZ, HillCourtsPlaces.CourtReach, 40, 1500, 45, indoor);
-            return new HillCourtsListener(x, z, garden, court, rain);
+            var garden = Place(HillCourtsPlaces.GardenX - x, HillCourtsPlaces.GardenZ - z,
+                               rightX, rightZ, HillCourtsPlaces.GardenReach, 60, 6500, 70, indoor, gardenOpening);
+            // The ceramics carry through a service opening and across the court.
+            var court = Place(HillCourtsPlaces.CourtX - x, HillCourtsPlaces.CourtZ - z,
+                              rightX, rightZ, HillCourtsPlaces.CourtReach, 40, 1500, 45, indoor, courtOpening);
+            return new HillCourtsListener(x, z, garden, court, rain > .25f || daylight <= .1f);
         }
 
         static (float, float, float) Place(float dx, float dz, float rightX, float rightZ,
-                                           float reach, float soft, float corner, float dull, float indoor)
+                                           float reach, float soft, float corner, float dull, float indoor, float opening)
         {
             float d2 = dx * dx + dz * dz;
             if (!(d2 < reach * reach)) return default;
             float edge = 1 - d2 / (reach * reach);
-            float level = edge * edge / MathF.Sqrt(1 + d2 / soft) * (1 - .8f * indoor);
+            float level = edge * edge / MathF.Sqrt(1 + d2 / soft) * (1 - .8f * indoor) * (.18f + .82f * opening);
             float side = (dx * rightX + dz * rightZ) / MathF.Sqrt(4 + d2);
             float pan = Math.Clamp(.75f * side * (1 - .5f * indoor), -.75f, .75f);
-            float c = corner / (1 + MathF.Sqrt(d2) / dull) * (1 - .7f * indoor);
+            float c = corner / (1 + MathF.Sqrt(d2) / dull) * (1 - .7f * indoor) * (.32f + .68f * opening);
             return (level, Finite(pan) ? pan : 0, Math.Max(250, c));
         }
 
@@ -86,10 +80,9 @@ namespace PragueDrive
     }
 
     /// <summary>
-    /// Two original procedural layers for quiet corners: logs being stacked
-    /// and the odd rake stroke from the garden with the log store on
-    /// Na Konvářce, and muffled washing-up through a window on the Ženské
-    /// domovy court. Modal synthesis and filtered noise only. No samples,
+    /// Garden tools and stacked wood on Na Konvářce, and ceramics from
+    /// a shared service space on the Ženské domovy court. Modal synthesis
+    /// and filtered noise only. No samples,
     /// voices or loops. Render on the audio thread with <see cref="MixInto"/>.
     /// No allocation after construction; deterministic for a seed.
     /// </summary>
@@ -147,7 +140,7 @@ namespace PragueDrive
             public int Left;           // hits left in the current phrase
             public byte Phrase;        // 0 rest, 1/2 phrase kinds
             public bool Armed, Here;
-            public float Level, Pan, Low, Hush;
+            public float Level, Pan, Low, Coefficient;
             public long Fired;         // events started, for tests
             public long LastOnset;     // sample clock of the last onset
         }
@@ -160,6 +153,7 @@ namespace PragueDrive
         long clock;
         float lastX, lastZ;
         bool hasLast;
+        bool hasVoices;
 
         public HillCourtsSound(int sampleRate, uint seed = 0x6A1D2C3Bu)
         {
@@ -191,6 +185,7 @@ namespace PragueDrive
             Array.Clear(voices, 0, voices.Length);
             for (int p = 0; p < 2; p++) Rearm(p);
             hasLast = false;
+            hasVoices = false;
         }
 
         void Rearm(int p)
@@ -214,8 +209,17 @@ namespace PragueDrive
             if (channels < 1 || data.Length < channels) return;
             if (paused || !(gain > 0) || float.IsInfinity(gain))
             {
-                for (int i = 0; i < voices.Length; i++) voices[i] = default;
-                places[Garden].Low = places[Court].Low = 0;
+                if (hasVoices)
+                {
+                    Array.Clear(voices, 0, voices.Length);
+                    places[Garden].Low = places[Court].Low = 0;
+                    hasVoices = false;
+                }
+                return;
+            }
+            if (!ear.Audible)
+            {
+                if (hasLast) Reset();
                 return;
             }
             if (hasLast)
@@ -231,17 +235,15 @@ namespace PragueDrive
             lastZ = ear.Z;
             hasLast = true;
 
-            Enter(Garden, ear.GardenLevel, ear.GardenPan);
-            Enter(Court, ear.CourtLevel, ear.CourtPan);
-            if (!places[Garden].Here && !places[Court].Here) return;
-
             float gLow = Coefficient(ear.GardenCorner), cLow = Coefficient(ear.CourtCorner);
+            Enter(Garden, ear.GardenLevel, ear.GardenPan, gLow);
+            Enter(Court, ear.CourtLevel, ear.CourtPan, cLow);
             float scale = gain * Loudness;
             int frames = data.Length / channels;
             for (int f = 0, i = 0; f < frames; f++, i += channels)
             {
-                Schedule(Garden, ear.Rain);
-                Schedule(Court, 0);
+                Schedule(Garden, ear.GardenQuiet);
+                Schedule(Court, false);
                 float g = 0, c = 0;
                 for (int v = 0; v < voices.Length; v++)
                 {
@@ -252,7 +254,7 @@ namespace PragueDrive
                 float l = 0, r = 0;
                 Pan(Garden, ear.GardenLevel, ear.GardenPan, gLow, g, ref l, ref r);
                 Pan(Court, ear.CourtLevel, ear.CourtPan, cLow, c, ref l, ref r);
-                data[i] += l * scale;
+                data[i] += (channels == 1 ? (l + r) * .5f : l) * scale;
                 if (channels > 1) data[i + 1] += r * scale;
                 clock++;
             }
@@ -260,7 +262,7 @@ namespace PragueDrive
 
         float Coefficient(float corner) => 1 - MathF.Exp(-2 * MathF.PI * Math.Min(corner, .45f * rate) / rate);
 
-        void Enter(int p, float level, float pan)
+        void Enter(int p, float level, float pan, float low)
         {
             ref var place = ref places[p];
             if (!(level > 0))
@@ -273,6 +275,7 @@ namespace PragueDrive
                 place.Here = true;
                 place.Level = level;
                 place.Pan = pan;
+                place.Coefficient = low;
             }
             if (!place.Armed)
             {
@@ -289,7 +292,8 @@ namespace PragueDrive
             if (!place.Here) return;
             place.Level += ease * (level - place.Level);
             place.Pan += ease * (pan - place.Pan);
-            place.Low += low * (x - place.Low);
+            place.Coefficient += ease * (low - place.Coefficient);
+            place.Low += place.Coefficient * (x - place.Low);
             float v = place.Low * place.Level;
             l += v * (1 - place.Pan);
             r += v * (1 + place.Pan);
@@ -309,37 +313,34 @@ namespace PragueDrive
             return (noise >> 8) * (2f / 16777216f) - 1;
         }
 
-        void Schedule(int p, float rain)
+        void Schedule(int p, bool quiet)
         {
             ref var place = ref places[p];
             if (!place.Armed || --place.Wait > 0) return;
-            if (place.Left > 0)
+            if (place.Left == 0)
             {
-                place.Left--;
-                Start(p, place.Phrase);
-                place.Wait = place.Left > 0 ? HitGap(p) : RestGap(p);
-                if (place.Left == 0) place.Phrase = 0;
-                return;
+                // Finish an ongoing phrase when rain starts, then wait.
+                if (quiet)
+                {
+                    place.Wait = RestGap(p);
+                    return;
+                }
+                float u = Unit(ref place.Rng), count = Unit(ref place.Rng);
+                if (p == Garden)
+                {
+                    place.Phrase = (byte)(u < .62f ? 1 : 2); // stacking or raking
+                    place.Left = place.Phrase == 1 ? 3 + (int)(5 * count) : 4 + (int)(5 * count);
+                }
+                else
+                {
+                    place.Phrase = (byte)(u < .7f ? 1 : 2);  // washing up or a cup set down
+                    place.Left = place.Phrase == 1 ? 4 + (int)(7 * count) : 1 + (int)(2 * count);
+                }
             }
-            // Begin a phrase. In rain the garden stays quiet but keeps time.
-            if (p == Garden && rain > .25f)
-            {
-                place.Wait = RestGap(p);
-                return;
-            }
-            float u = Unit(ref place.Rng);
-            if (p == Garden)
-            {
-                place.Phrase = (byte)(u < .62f ? 1 : 2);             // stacking or raking
-                place.Left = place.Phrase == 1 ? 3 + (int)(5 * Unit(ref place.Rng)) : 4 + (int)(5 * Unit(ref place.Rng));
-            }
-            else
-            {
-                place.Phrase = (byte)(u < .7f ? 1 : 2);              // washing up or a cup set down
-                place.Left = place.Phrase == 1 ? 4 + (int)(7 * Unit(ref place.Rng)) : 1 + (int)(2 * Unit(ref place.Rng));
-            }
-            place.Wait = 1;
-            Schedule(p, rain);
+            place.Left--;
+            Start(p, place.Phrase);
+            place.Wait = place.Left > 0 ? HitGap(p) : RestGap(p);
+            if (place.Left == 0) place.Phrase = 0;
         }
 
         long HitGap(int p)
@@ -362,6 +363,7 @@ namespace PragueDrive
             ref var place = ref places[p];
             place.Fired++;
             place.LastOnset = clock;
+            hasVoices = true;
             float u = Unit(ref place.Rng), w = Unit(ref place.Rng);
             ref var v = ref voices[nextVoice];
             nextVoice = (nextVoice + 1) % voices.Length;

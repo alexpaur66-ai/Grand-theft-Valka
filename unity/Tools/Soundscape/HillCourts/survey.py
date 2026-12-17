@@ -24,8 +24,8 @@ REGIONS = {
     # Court central path box x -84..-74, z -375..-350 (DomovyLife), centre
     'domovy-court': ((-79.0, -362.5), 14.0),
     # The two new sources (HillCourtsSound.cs HillCourtsPlaces)
-    'konvarce-log-store': ((18.902, -2100.420), 10.0),
-    'domovy-window': ((-80.58, -373.87), 10.0),
+    'konvarce-verge': ((14.0, -2092.5), 10.0),
+    'domovy-service-court': ((-86.2, -371.7), 10.0),
 }
 
 

@@ -9,6 +9,6 @@
     <Optimize>true</Optimize>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../HillCourtsSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/HillCourtsSound.cs" />
   </ItemGroup>
 </Project>

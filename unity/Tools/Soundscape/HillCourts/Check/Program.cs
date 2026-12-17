@@ -17,8 +17,8 @@ static class Program
         if (!ok) failures++;
     }
 
-    const float LX = HillCourtsPlaces.LogStoreX, LZ = HillCourtsPlaces.LogStoreZ;
-    const float WX = HillCourtsPlaces.WindowX, WZ = HillCourtsPlaces.WindowZ;
+    const float LX = HillCourtsPlaces.GardenX, LZ = HillCourtsPlaces.GardenZ;
+    const float WX = HillCourtsPlaces.CourtX, WZ = HillCourtsPlaces.CourtZ;
 
     // Listener facing north (right = +X); the source lies `east` m east and
     // `north` m north of the listener.
@@ -283,9 +283,9 @@ static class Program
         return failures == 0 ? 0 : 1;
     }
 
-    // A 70 s walk: start 60 m north of the window, walk south past the
+    // A 70 s walk: start 40 m north of the court source, walk south past the
     // court at 1.4 m/s, then a teleport to the hill and a walk from the
-    // W3 gate towards the log store. Plain 16-bit stereo PCM.
+    // W3 gate towards the verge. Plain 16-bit stereo PCM.
     static int Render(string path, int rate)
     {
         var s = new HillCourtsSound(rate);

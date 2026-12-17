@@ -19,6 +19,7 @@ namespace PragueDrive
         public TramDoorListener TramDoors { get; set; }
         public GtDoorListener GtDoors { get; set; }
         public CityClockListener Clock { get; set; }
+        public HillCourtsListener HillCourts { get; set; }
         public uint Chime { get; set; }
         public uint Scene { get; set; }
         // Copy values into the mailbox. The traffic boxes change in place.
@@ -224,6 +225,7 @@ namespace PragueDrive
         bool rideWasMuted;
         readonly GtDoorSound gtDoors;
         readonly CityClockSound clock;
+        readonly HillCourtsSound hillCourts;
         readonly float[] details = new float[2048 * 2];
         readonly float[] garageDoors;
         readonly GarageRoom garage;
@@ -243,6 +245,7 @@ namespace PragueDrive
             tramCabin = new TramCabinSound(sampleRate, TramCabinTrack.WayJoints);
             gtDoors = new GtDoorSound(sampleRate);
             clock = new CityClockSound(sampleRate);
+            hillCourts = new HillCourtsSound(sampleRate);
             dt = 1f / sampleRate;
             ambienceGain = MathF.Sqrt(sampleRate / 48000f);
             oneShotRate = dt * DriveWaves.SampleRate;
@@ -292,6 +295,7 @@ namespace PragueDrive
             {
                 gtDoors.Reset();
                 clock.Reset();
+                hillCourts.Reset();
                 lastScene = frame.Scene;
                 lastChime = frame.Chime;
             }
@@ -302,6 +306,7 @@ namespace PragueDrive
             if (garage.Active) stereo.CopyTo(garageDoors);
             // At the closest street this is still more than 900 m away.
             clock.MixInto(stereo, 2, frame.Clock, gain * 2, frame.Paused);
+            hillCourts.MixInto(stereo, 2, frame.HillCourts, gain, frame.Paused);
         }
 
         public void Render(float[] data, int channels, DriveFrame target)
