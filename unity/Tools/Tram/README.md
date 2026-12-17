@@ -2,6 +2,17 @@
 
 A cream and red single car runs north on Radlická, turns east along Plzeňská, stops at Anděl and turns south towards Na Knížecí. The opening view catches the coach braking four metres before its halt. Start free drive, look back towards the stop and wait about ten seconds to see the door cycle, warning bell and departure.
 
+## Listen from the platform
+
+The game places three doorway sounds along the right side of the moving car. The motor follows the actual folding motion. The latch releases at the start of opening, a loose step settles as the leaves reach their stops, and three short tones mark closing. Stop in the GT and compare the driver's seat with the chase view. The window glass softens and narrows the outside sound. The **Street** fader in **F2** controls both the tram and doors.
+
+[The 14-second comparison clip](../../../docs/unity/Andel-platform.mp3) uses a stationary listener near the middle doorway. The game synth runs at 48 kHz on a simulated 60 Hz clock. The MP3 adds 8 dB and brief end fades. These commands produce the original stereo WAV and the door mechanism on its own.
+
+```sh
+dotnet run -c Release --project unity/Checks/Sound -- --andel-wav platform.wav
+dotnet run -c Release --project unity/Checks/Sound -- --tram-doors-wav doors.wav
+```
+
 ## Evidence and licence
 
 [Track.csv](../../Assets/PragueDrive/Resources/Transit/Track.csv) is a derived database, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Protomaps, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep the attribution and a link to the machine-readable data with distributed builds. The [district rail data](../Smichov/data/ROADS.md) supplies the centreline. Track heights follow adapted DMR 5G terrain from ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The [district elevation model](../Smichov/data/ELEVATION.md) supplies the estimated grade. The stop uses U1040Z1 in the [December 2016 public transport extract](../Smichov/data/SOURCES.md#independent-transit-check) by Rainer Kujala, Christoffer Weckström and Richard Darst, CC0 1.0.
