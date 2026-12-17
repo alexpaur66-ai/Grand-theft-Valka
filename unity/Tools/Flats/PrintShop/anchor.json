@@ -1,0 +1,8 @@
+{
+  "placed": false,
+  "note": "Placeholder pose. The reachable shopfront is still being chosen; replace door, outward, approach and floor with the transform from the integrator. Only the plan's door row changes.",
+  "door": [0.0, 0.0],
+  "outward": [0.0, -1.0],
+  "approach": 0.0,
+  "floor": 0.0
+}
