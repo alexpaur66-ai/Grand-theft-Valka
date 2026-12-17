@@ -133,11 +133,21 @@ class Repository(unittest.TestCase):
         extra = json.loads(build.TERMINAL.read_text(encoding="utf-8"))
         combined = build.load_roads()
         self.assertEqual(len(corridor["features"]), 984)
-        self.assertEqual(combined["features"], corridor["features"] + extra["street"] + extra["yard"] + extra["south"])
+        first, second = combined["features"][-2:]
+        self.assertEqual(combined["features"][:-2],
+                         corridor["features"] + extra["street"] + extra["yard"] + extra["south"])
+        self.assertEqual((first["name"], second["name"]), ("Franty Kocourka", "Pod Kesnerkou"))
+        self.assertEqual(first["xz"][0], [-9.56, -1357.52])
+        self.assertEqual(second["xz"][-1], [-16.97, -1257.39])
+        self.assertEqual(first["xz"][-1], second["xz"][0])
+        self.assertLess(math.dist(first["xz"][-1], (-154.94, -1331.26)), 2)
+        for part in (first, second):
+            self.assertTrue(part["oneway"])
+            self.assertTrue(all(math.dist(a, b) <= 2.001 for a, b in zip(part["xz"], part["xz"][1:])))
         _, old_names, old_lines = parse(build.build(corridor))
         _, names, lines = parse(build.build(combined))
         self.assertEqual(names, old_names)
-        self.assertEqual(len(lines), len(old_lines) + 23)
+        self.assertEqual(len(lines), len(old_lines) + 25)
         for line in old_lines:
             self.assertIn(line, lines)
 

@@ -7,6 +7,7 @@ Python standard library only. No network access.
 © OpenStreetMap contributors, ODbL 1.0. See README.md in this folder.
 """
 import argparse
+import csv
 import json
 import math
 from pathlib import Path
@@ -16,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 UNITY = HERE.parents[1]
 SOURCE = UNITY / "Tools/Smichov/data/roads.json"
 TERMINAL = SOURCE.with_name("terminal.json")
+LINK = SOURCE.parents[1] / "DriveLinks"
 OUTPUT = UNITY / "Assets/PragueDrive/Resources/Names/Streets.txt"
 
 FORMAT = "streetnames,1"
@@ -118,6 +120,23 @@ def build(data, tolerance=TOLERANCE):
     return "\n".join(header + lines) + "\n"
 
 
+def return_spans():
+    """Two named residential ways on the actual one-way road, clipped out of roads.json."""
+    with (LINK / "link-path.csv").open(encoding="utf-8", newline="") as stream:
+        points = [[float(row["x"]), float(row["z"])] for row in csv.DictReader(stream)]
+    evidence = json.loads((LINK / "link.json").read_text(encoding="utf-8"))
+    # The corner is rounded for driving. Use the closest baked sample to shared node 26781914.
+    node = (-154.94, -1331.26)
+    corner = min(range(len(points)), key=lambda i: math.dist(points[i], node))
+    if not 0 < corner < len(points) - 1 or math.dist(points[corner], node) > 2:
+        raise ValueError("Missing Franty Kocourka junction")
+    if [w["id"] for w in evidence["ways"]] != [4672714, 4672705]:
+        raise ValueError("Unexpected return street order")
+    return [dict(name=way["tags"]["name"], kind="minor_road", detail=way["tags"]["highway"],
+                 oneway=True, tunnel=False, xz=span)
+            for way, span in zip(evidence["ways"], (points[:corner + 1], points[corner:]))]
+
+
 def load_roads(source=SOURCE, terminal=None):
     """Keep the original corridor intact. Its continuations share clipped endpoints and IDs."""
     data = json.loads(source.read_text(encoding="utf-8"))
@@ -132,6 +151,8 @@ def load_roads(source=SOURCE, terminal=None):
                 raise SystemExit(f"Terminal extract has a different {key}")
         for group in ("street", "yard", "south"):
             data["features"].extend(extra[group])
+    if source.resolve() == SOURCE:
+        data["features"].extend(return_spans())
     return data
 
 

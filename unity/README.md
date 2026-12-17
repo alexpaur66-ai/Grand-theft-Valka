@@ -111,6 +111,8 @@ Try these routes in the GT. **Road arrival** marks a point on the road. Find a c
 - Search for `na knizeci`. **Na Knížecí** takes you around the terminal via Ostrovského and Nádražní. Walk past the Anděl metro stairhead toward the buses. Follow the same streets back. **Za Ženskými domovy** has its own street pin.
 - Search for `na konvarce south` or `na konvarce jih`. **Na Konvářce south** takes you to the bend about 128 m beyond the Pod Děvínem junction. Coming uphill, stay on Na Konvářce where the gold line turns right. Turn around before the edge of the district.
 
+For the downhill drive, start at **Dívčí hrady** and search for `hairpin` or `zatacka`. Pin **Kesnerka hairpin**. Follow the mint line and bear right on Pod Děvínem. On Franty Kocourka ease off the accelerator before the [tight right bend](../docs/unity/Kesnerka-bend.jpg). The narrow street is one-way, marked for destination access in the map source. After the pin, follow Pod Kesnerkou and Ke Koulce. Turn right onto Radlická to rejoin the main drive. The [street survey](Tools/Smichov/DriveLinks/README.md) distinguishes mapped features from estimates.
+
 For a short detour at the top, press **M**, **Tab**, then **/** and type `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.
 
 With turn hints on (**J**), a gold **TIGHT LEFT** or **TIGHT RIGHT** warns of a sharp bend on your route. Coming down Pod Děvínem into Kroupova, slow to walking pace before turning. Watch for the van and the parked cars. You can stop and reverse if you need more room.
