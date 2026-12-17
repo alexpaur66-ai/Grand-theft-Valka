@@ -313,13 +313,15 @@ def survey(res=RES):
     station, dist, on_route = nearest_on_route(centre[:, [0, 2]], s, p)
     to_route = on_route[:, [0, 2]] - centre[:, [0, 2]]
     facing = np.sum(nxz*to_route, 1) / np.maximum(np.linalg.norm(to_route, axis=1), 1e-9)
-    # Graded office bays (tint varies over the quad) key on the tile alone.
-    tint8 = np.array([int(q["color"][0, 0]) if np.all(q["color"][:, 0] == q["color"][0, 0]) else 0
-                      for q in panes])
+    # The green-tinted office glass includes all sill-to-head gradients.
+    # Select a room by tile for this group, independent of screen resolution.
+    base = np.array([int(q["color"][0, 0]) if np.ptp(q["color"][:, 0]) == 0 else 0 for q in panes])
+    coloured = np.array([q["uv"][0, 1] < .125 and q["color"][0, 1] > q["color"][0, 0] for q in panes])
+    tint8 = np.where(coloured, 0, base)
     mid_uv = np.array([q["uv"].mean(0) for q in panes])
     tile = tile_index(mid_uv[:, 0], mid_uv[:, 1])
     params = room_params(tint8, tile)
-    old = original_level(tint8, mid_uv[:, 0])
+    old = original_level(base, mid_uv[:, 0])
     rows, windows = [], {}
     for i, q in enumerate(panes):
         eu, ev, office = pane_frame(q["pos"], q["uv"])

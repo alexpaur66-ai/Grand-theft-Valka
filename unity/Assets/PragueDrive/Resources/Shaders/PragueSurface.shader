@@ -334,18 +334,20 @@ Shader "Prague Drive/Surface"
                 return a ^ (a >> 16);
             }
 
-            // dpdx/dpdy, dcx/dcy and tintSlope are taken outside any per-pixel branch.
+            // dpdx/dpdy and dcx/dcy are taken outside any per-pixel branch.
             half3 ApartmentRoom(float2 uv, float3 pos, half3 v, half3 paint, half glass, half tint,
-                                float3 dpdx, float3 dpdy, float2 dcx, float2 dcy, half tintSlope)
+                                float3 dpdx, float3 dpdy, float2 dcx, float2 dcy, half green)
             {
                 // Atlas rows: 32 sashes of 256 x 512 px on top, 8 office bays of 512 x 512 px at the bottom.
                 bool office = uv.y < .125;
                 float2 cell = uv * float2(office ? 8 : 16, 8);
+                // The coloured office glazing includes a sill-to-head gradient.
+                // Green exceeds red at every corner of those panes. A screen
+                // derivative changes with zoom and can split one room into bands.
+                if (office && green > tint + .005) tint = 0;
                 #ifndef UNITY_COLORSPACE_GAMMA
                     tint = LinearToSRGB(tint);
                 #endif
-                // A few office bays shade their tint from sill to head. Key those on the tile alone.
-                if (tintSlope > 1e-4) tint = 0;
                 uint tile = office ? 32 + (uint)cell.x : (uint)cell.x + 16 * (7 - (uint)cell.y);
                 uint key = RoomHash((uint)round(saturate(tint) * 255) * 64 + tile);
                 half occupancy = (key & 1023) / 1024.0;
@@ -655,12 +657,11 @@ Shader "Prague Drive/Surface"
                     // Derivatives stay in uniform control flow.
                     float3 dpdx = ddx(pos), dpdy = ddy(pos);
                     float2 dcx = ddx(input.uv), dcy = ddy(input.uv);
-                    half tintSlope = fwidth(input.color.r);
                     if (_Finish == 10 && (input.uv.y < .125 || input.uv.y >= .75))
                     {
                         float columns = input.uv.y < .125 ? 8 : 16;
                         color += ApartmentRoom(input.uv, pos, v, paint.rgb, glass, input.color.r,
-                                               dpdx, dpdy, dcx * float2(columns, 8), dcy * float2(columns, 8), tintSlope);
+                                               dpdx, dpdy, dcx * float2(columns, 8), dcy * float2(columns, 8), input.color.g);
                     }
                     else
                         color += Interior(input.uv, paint.rgb, glass, input.color.r);

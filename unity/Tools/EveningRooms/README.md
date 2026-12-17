@@ -55,9 +55,11 @@ What is visible through the glass, per window:
 - The painted sash, curtains and glazing-bead shading from the atlas still modulate the result.
 - Beyond 55–110 m the trace fades to the room's mean colour, which avoids shimmer.
 
-Nothing is enterable. The rooms are fictional, have no geometry or collision, and are never seen in daylight or rain. The two walk-in flats belong to Astra's separate apartment work. A window's room never changes while driving: its key comes from attributes that are constant across the quad (the exact atlas tile and the baked 8-bit glass tint, `RoomHash(tint × 64 + tile)`). The tint is converted back to its sRGB byte before hashing, so half-precision interpolation cannot flip it.
+These fictional interiors are a lighting effect for blue hour and moonlight. They have no geometry or collision. The two playable flats use separate geometry. A window keeps the same room while driving because its key comes from attributes that are constant across the quad (the exact atlas tile and the baked 8-bit glass tint, `RoomHash(tint × 64 + tile)`). The tint is converted back to its sRGB byte before hashing, so half-precision interpolation cannot flip it.
 
-Cost: no texture samples, no loops, no new properties, keywords, uniforms or interpolators. It uses `ddx`/`ddy` of the position and UV and `fwidth` of the tint, all taken in uniform control flow before the per-pixel branch, three plane intersections and a few multiply-adds.
+The added lighting uses `ddx`/`ddy` of the position and UV in uniform control flow, three plane intersections and a few multiply-adds. It adds no texture samples, loops, shader properties, keywords, uniforms or interpolators.
+
+The 23 green office panes include 17 with a vertical colour gradient. Green exceeds red by more than 0.005 at all four vertices in both colour spaces. These panes use the tile as their only key. A tint derivative was unreliable in photo mode. At 5120 × 2880 and 135 mm it broke a single window into horizontal bands. The colour rule kept that pane dark at both test distances.
 
 ## 106 · Checks on real samples
 
@@ -65,14 +67,14 @@ Cost: no texture samples, no loops, no new properties, keywords, uniforms or int
 
 - **Interface.** The 14 shader properties are the same, all original includes, pragmas and weather/lamp declarations are present, there are no new `multi_compile` lines, and `ApartmentRoom()` contains no texture sample, loop, derivative, `discard` or lamp array. It is called once, inside the `>= BlueHour` block, after the derivatives. The rain call to `Interior()` is unchanged. The function compiles in glslang when available.
 - **Material.** `MeshLibrary.SurfaceKind` maps only `Smichov/FacadeBays` to finish 10, and only `Houses.bytes` and `Domovy.bytes` use that texture.
-- **UV.** All 30,661 apartment quads keep their four corners inside one tile, clear of the edge. No triangle mixes apartment rows with the shop, sign, accent, garage or door rows (more than 1,000 such vertices exist). The fitted tile frames are horizontal along U and vertical along V, except 14 sloped sashes on tiles 24–27 (which generator places them was not traced). The tint is constant per quad, except 17 graded office bays, which the shader detects and keys on the tile alone.
+- **UV.** All 30,661 apartment quads keep their four corners inside one tile, clear of the edge. No triangle mixes apartment rows with the shop, sign, accent, garage or door rows (more than 1,000 such vertices exist). The fitted tile frames are horizontal along U and vertical along V, except 14 sloped sashes on tiles 24–27 (which generator places them was not traced). The test verifies the colour rule on all 17 graded office bays and the constant tint elsewhere.
 - **Rooms.** The numpy mirror matches the shader's constants and hash. A straight ray reaches the back wall, a steep one the ceiling or floor. Opaque texels give zero. Dark rooms are dim but not black. Far rooms are uniform.
 - **Street.** 25–35 % of street-facing windows are lit. Identical neighbours fall from 11.5 % to 1.9 %. The mean evening light from the glass stays within 0.5–2× an estimate of the original (the original rule with the atlas's median glass luminance, 0.12 linear).
 - **Outputs.** The samples cover both areas, including lit and dark rooms and at least one view into the back wall, and the committed outputs are current.
 
 ## Limits and handoff
 
-- Unity was not available. No Unity import, editor or player render was run. Brightness, the 0.7 gain and the fade distances are tuned offline against the original rule's light budget. They need a look in the lighting presets and camera tests.
+- [Three matched views](../../../docs/unity/Evening-rooms.jpg) compare the actual assets and shaders in an offline Vulkan renderer. Brightness, the 0.7 gain and fade distances are tuned against the original light budget. Confirm the result in Unity on Windows, especially with post-processing enabled.
 - The Domovy sashes all carry tint 255, so their rooms vary only by tile (its 160 street-facing windows still repeat). The 17 graded office bays at Na Konvářce 35184422304438 likewise vary only by tile and all come out dark. A per-window tint byte in those generators (224–255, as `buildings.py` writes for houses) would vary them without touching the shader.
 - The 14 sloped sashes (tiles 24–27) trace their room in the sloped pane's frame.
 - The "before" figures assume Unity linear colour space, as the project uses.

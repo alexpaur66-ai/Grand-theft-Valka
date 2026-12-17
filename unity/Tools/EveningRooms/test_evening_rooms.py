@@ -113,8 +113,7 @@ class ShaderInterface(unittest.TestCase):
                   "    half3 v = normalize(_WorldSpaceCameraPos - pos);\n"
                   "    float3 dpdx = ddx(pos), dpdy = ddy(pos);\n"
                   "    float2 dcx = ddx(uv) * float2(16, 8), dcy = ddy(uv) * float2(16, 8);\n"
-                  "    half slope = fwidth(col.r);\n"
-                  "    return float4(ApartmentRoom(uv, pos, v, col.rgb, col.a, col.r, dpdx, dpdy, dcx, dcy, slope), 1);\n}\n")
+                  "    return float4(ApartmentRoom(uv, pos, v, col.rgb, col.a, col.r, dpdx, dpdy, dcx, dcy, col.g), 1);\n}\n")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "room.hlsl"
             path.write_text(source, encoding="utf-8")
@@ -157,12 +156,21 @@ class RealBakeIsolation(unittest.TestCase):
             self.assertEqual(len({tuple(np.floor(c)) for c in cell}), 1, q["id"] if "id" in q else q["quad"])
             frac = cell - np.floor(cell)
             self.assertTrue(np.all((frac > .01) & (frac < .99)))
-            # The tint the room keys on is constant over the quad, or graded
-            # (a few office bays), in which case the shader ignores it.
+            # The rule must select a single key over the entire facet and
+            # in both colour spaces, independent of distance or photo zoom.
+            if office:
+                rgb = q["color"][:, :3].astype(float)/255
+                delta = rgb[:, 1] - rgb[:, 0]
+                linear = er.srgb_to_linear(rgb)
+                self.assertTrue(np.all(delta == 0) or np.all(delta > .008))
+                self.assertTrue(np.all((linear[:, 1] > linear[:, 0] + .005) == (delta > .005)))
             if not np.all(q["color"][:, 0] == q["color"][0, 0]):
                 graded += 1
                 self.assertLess(uv[0, 1], .125)
+                self.assertTrue(np.all(delta > .005))
         self.assertLess(graded, 40)
+        self.assertIn("office && green > tint + .005", TEXT)
+        self.assertNotIn("fwidth(input.color.r)", TEXT)
 
     def test_tile_frames_are_upright_rectangles(self):
         sloped = 0
