@@ -50,6 +50,48 @@ static class Program
         Console.WriteLine("PASS  GT wheel, km/h, rpm, simulated oil pressure, five gears and four lamps");
     }
 
+    static void RunCrossover()
+    {
+        var car = new DriveModel();
+        car.SetEnvironment((x, z) => new DriveSurface(0));
+        Check(car.TrySwitchVehicle() && car.IsCrossover, "Failed to select the crossover");
+        var idle = new CabinReadings(car, false, false, false);
+        Check(idle.CrossoverSpeed == 132f && idle.Speed == 132f && idle.Gear == 1, "Crossover idle");
+        foreach (var point in new[] { (0f, 132f), (30f, 66f), (50f, 22f), (88.2f, -62.04f),
+                                     (120f, -132f), (131f, -132f) })
+            Check(Math.Abs(CabinReadings.CrossoverSpeedAngle(point.Item1) - point.Item2) < .01f,
+                  $"Crossover scale at {point.Item1} km/h");
+
+        var gears = new HashSet<int>();
+        for (int i = 0; i < 1800; i++)
+        {
+            car.Step(1f / 60, 1, 0, 0, false);
+            var reading = new CabinReadings(car, true, i % 2 == 0, i % 2 != 0);
+            gears.Add(reading.Gear);
+            Check(Math.Abs((132f - reading.CrossoverSpeed) / 2.2f - car.Kph) < .001f, "Crossover reported speed");
+            Check(Math.Abs((132f - reading.Speed) / 1.65f - car.Kph) < .001f, "Shared GT scale changed");
+            Check(reading.Lights && reading.Left != reading.Right && !reading.Brake, "Crossover steady telltales");
+        }
+        Check(car.Kph <= 88.201f && car.Kph > 75f, "Flat-road speed outside the crossover operating range");
+        float flatSpeed = car.Kph;
+        Check(gears.SetEquals(new[] { 1, 2, 3, 4 }), "Crossover forward gears");
+        Check(!car.TrySwitchVehicle() && car.IsCrossover, "Vehicle switched in motion");
+        car.Step(.1f, 0, 1, 0, false);
+        var braking = new CabinReadings(car, false, true, true);
+        Check(braking.Brake && braking.Left && braking.Right && !braking.Lights, "Crossover brake and hazards");
+        car.Park();
+        for (int i = 0; i < 420; ++i) car.Step(1f / 60, 0, 1, 0, false);
+        var reversing = new CabinReadings(car, false, false, false);
+        Check(reversing.Gear == 0 && car.Speed < 0 && Math.Abs(car.Kph - 25.2f) < .02f &&
+              Math.Abs(reversing.CrossoverSpeed - 76.56f) < .05f, "Reverse magnitude and R position");
+        car.Park();
+        Check(car.TrySwitchVehicle() && !car.IsCrossover, "Failed to restore GT");
+        var restored = new CabinReadings(car, false, false, false);
+        Check(restored.Gear == 1 && restored.Speed == 132f && restored.CrossoverSpeed == 132f &&
+              !restored.Brake && !restored.Lights, "Instrument state survived a swap");
+        Console.WriteLine($"PASS  crossover calibration, flat-road speed {flatSpeed:F2} km/h, reverse cap, four gears, lamps and swap");
+    }
+
     static void CheckLook()
     {
         const float wide = 16f / 9;
@@ -203,6 +245,54 @@ static class Program
         }
     }
 
+    static void CheckCrossoverPresentation(string resources, JsonSerializerOptions fields)
+    {
+        var root = new UnityEngine.GameObject("Crossover").transform;
+        MeshPack.Read(File.ReadAllBytes(Path.Combine(resources, "Car", "Crossover.bytes")),
+            json => JsonSerializer.Deserialize<MeshPack.Manifest>(json, fields), mesh =>
+        {
+            var item = mesh.Info;
+            var part = root.Find(item.part);
+            if (part == null)
+            {
+                part = new UnityEngine.GameObject(item.part).transform;
+                part.SetParent(root, false);
+            }
+            var material = new UnityEngine.GameObject(item.name);
+            material.transform.SetParent(part, false);
+            material.AddComponent<UnityEngine.MeshRenderer>();
+        });
+        var body = root.Find("body");
+        var cabin = new CrossoverCabin(root, body);
+        var scale = body.Find("clusterScale").GetComponentInChildren<UnityEngine.MeshRenderer>();
+        int key = UnityEngine.Shader.PropertyToID("_BaseColor");
+        bool Showing(string part) => body.Find(part).gameObject.activeSelf;
+        var car = new DriveModel();
+        Check(car.TrySwitchVehicle(), "Crossover presentation fixture");
+        cabin.Place(new CabinReadings(car, false, false, false));
+        Check(Showing("gear1") && !Showing("gearR") && !Showing("telltaleL") &&
+              !Showing("telltaleLights") && scale.Block.GetVector(key).x == .70f, "Unlit cluster on entry");
+        cabin.Place(new CabinReadings(car, true, true, false));
+        Check(Showing("gear1") && Showing("telltaleL") && !Showing("telltaleR") &&
+              Showing("telltaleLights") && scale.Block.GetVector(key).x == 1f, "Headlights and left signal");
+        car.Step(.1f, 0, 1, 0, false);
+        cabin.Place(new CabinReadings(car, true, true, true));
+        Check(Showing("telltaleL") && Showing("telltaleR") && Showing("telltaleBrake"), "Brake and hazards");
+        for (int i = 0; i < 200; ++i) car.Step(1f / 60, 0, 1, 0, false);
+        cabin.Place(new CabinReadings(car, false, false, false));
+        Check(Showing("gearR") && !Showing("gear1") && !Showing("telltaleL") &&
+              !Showing("telltaleBrake") && !Showing("telltaleLights") &&
+              scale.Block.GetVector(key).x == .70f, "Reverse cluster after releasing lights and brake");
+        cabin.SetSeat(true);
+        cabin.SetRain(1f, 10f, 0f, true);
+        Check(body.Find("wetScreen/Glass").GetComponent<UnityEngine.MeshRenderer>().enabled &&
+              !body.Find("Glass").gameObject.activeSelf && Showing("gearR"), "Rain while seated");
+        cabin.SetSeat(false);
+        Check(!body.Find("wetScreen/Glass").GetComponent<UnityEngine.MeshRenderer>().enabled &&
+              body.Find("Glass").gameObject.activeSelf, "Rain renderer reset on exit");
+        Console.WriteLine("PASS  loaded crossover cluster, dim and lit scale, mutually exclusive gears, rain and exit");
+    }
+
     static void CheckArt()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -211,6 +301,7 @@ static class Program
         if (root == null) throw new DirectoryNotFoundException("Unity project");
         string resources = Path.Combine(root.FullName, "Assets", "PragueDrive", "Resources");
         var fields = new JsonSerializerOptions { IncludeFields = true };
+        CheckCrossoverPresentation(resources, fields);
         var parts = new HashSet<string>();
         var channels = new HashSet<string>();
         MeshPack.Read(File.ReadAllBytes(Path.Combine(resources, "Cabin", "Cockpit.bytes")),
@@ -278,6 +369,7 @@ static class Program
     static void Main()
     {
         RunCar();
+        RunCrossover();
         CheckWipers();
         CheckArt();
         CheckLook();

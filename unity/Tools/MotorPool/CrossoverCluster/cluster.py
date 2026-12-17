@@ -1,18 +1,23 @@
-"""Audit the crossover's instruments and measure the proposed cluster.
+"""Audit the crossover's instruments and measure the installed cluster.
 
-"Before" is the shipped Car/Crossover.bytes and source. "After" is a scratch
-worktree with apply_cluster.py applied and PlayerCar/build.py rerun, so both
-sides come from the production generators. Nothing in the checkout changes.
+Both packs come from the production generator. The baseline comes from a
+scratch copy with cluster.diff reversed. The fitted bake must equal the
+installed pack byte for byte.
 
     python3 -B unity/Tools/MotorPool/CrossoverCluster/cluster.py          # write results.json
     python3 -B unity/Tools/MotorPool/CrossoverCluster/cluster.py --check  # confirm it is current
 """
 import argparse
+from contextlib import contextmanager
+import gzip
+import hashlib
 import importlib.util
 import json
 from math import atan2, degrees, radians
 from pathlib import Path
 import re
+import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -58,7 +63,9 @@ def drive_facts(root):
     eye = [float(v) for v in re.search(r'Eye = new Vector3\((-?[.\d]+)f, (-?[.\d]+)f, (-?[.\d]+)f\)', cabin).groups()]
     uses = 'readings.CrossoverSpeed' if 'readings.CrossoverSpeed' in cabin else 'readings.Speed'
     field = 'CrossoverSpeed' if uses.endswith('CrossoverSpeed') else 'Speed'
-    limit, = floats(readings, field + r' = Dial\(car\.Kph, ([\d.]+)f\)')
+    scale_definition = (r'CrossoverSpeedLimit = ([\d.]+)f' if field == 'CrossoverSpeed'
+                        else r'Speed = Dial\(car\.Kph, ([\d.]+)f\)')
+    limit, = floats(readings, scale_definition)
     tach, = floats(readings, r'Tach = Dial\(car\.Rpm, ([\d.]+)f\)')
     return dict(top_kph=top * 3.6, reverse_limit_kph=reverse * 3.6, rpm_cap=rpm_cap, idle_rpm=idle,
                 eye=eye, speed_full_scale=limit, tach_full_scale=tach,
@@ -86,7 +93,7 @@ def subtended(eye, a, b):
     return degrees(np.arccos(np.clip(u @ v / np.linalg.norm(u) / np.linalg.norm(v), -1, 1))) * 60
 
 
-def side(root, cp, pack, facts):
+def side(cp, pack, facts):
     """Measure one version of the cluster."""
     eye = np.array(facts['eye'])
     pivots = {'cabinWheel': (cp.WHEEL_PIVOT, cp.WHEEL_TILT), 'cabinTach': (cp.TACH_PIVOT, cp.DIAL_TILT),
@@ -97,13 +104,13 @@ def side(root, cp, pack, facts):
                 for k in (0, 1)]
     scale = dict(
         full_scale_kph=speed_limit,
-        top_speed_kph=round(facts['top_kph'], 2),
-        sweep_used_at_top_speed=round(1 - (dial_angle(facts['top_kph'], speed_limit) + 132) / 264, 4),
+        forward_cap_kph=round(facts['top_kph'], 2),
+        sweep_used_at_forward_cap=round(1 - (dial_angle(facts['top_kph'], speed_limit) + 132) / 264, 4),
         degrees_per_kph=round(264 / speed_limit, 4),
         minor_tick_kph=5,
         minor_tick_arcmin_from_eye=round(subtended(eye, *tick_arc), 2),
         needle_degrees={str(v): round(dial_angle(v, speed_limit), 2)
-                        for v in (0, 30, 50, round(facts['top_kph'], 1))},
+                        for v in (0, 30, 50, round(facts['top_kph'], 1), 120, 131)},
         reverse_needle_degrees=round(dial_angle(facts['reverse_limit_kph'], speed_limit), 2),
         tach_idle_degrees=round(dial_angle(facts['idle_rpm'], facts['tach_full_scale']), 2),
         tach_cap_degrees=round(dial_angle(facts['rpm_cap'], facts['tach_full_scale']), 2),
@@ -113,23 +120,28 @@ def side(root, cp, pack, facts):
     items = []
     for part, pivot, majors in (('tach', cp.TACH_PIVOT, 7), ('speed', cp.SPEED_PIVOT, int(speed_limit // 20))):
         for k in range(majors + 1):
-            items.append((f'{part} {k}', to_body([*cp.dial_point(k / majors, 38.6), -1], pivot, cp.DIAL_TILT)))
+            radius = getattr(cp, 'SPEED_NUMERAL_RADIUS', 38.6) if part == 'speed' else 38.6
+            items.append((f'{part} {k}', to_body([*cp.dial_point(k / majors, radius), -1], pivot, cp.DIAL_TILT)))
     tells = getattr(cp, 'TELLTALES', {})
     for speed, entries in tells.items():
         pivot = cp.SPEED_PIVOT if speed else cp.TACH_PIVOT
         for name, centre, _, _ in entries:
             items.append((name, to_body([*centre, cp.LIT_Z], pivot, cp.DIAL_TILT)))
     if tells:
-        items.append(('gear', to_body([*cp.GEAR_CENTRE, cp.LIT_Z], cp.SPEED_PIVOT, cp.DIAL_TILT)))
+        items.extend([
+            ('gear', to_body([*cp.GEAR_CENTRE, cp.GEAR_Z], cp.SPEED_PIVOT, cp.DIAL_TILT)),
+            ('km/h', to_body([*cp.SPEED_UNIT, -1], cp.SPEED_PIVOT, cp.DIAL_TILT)),
+            ('×1000 RPM', to_body([*cp.TACH_UNIT, -1], cp.TACH_PIVOT, cp.DIAL_TILT)),
+        ])
 
     wheel = [b for b in pack if b['part'] == 'cabinWheel']
-    fixed = np.concatenate([pose(b, pivots) for b in pack if b['part'] in ('cabin', 'body')
+    fixed = np.concatenate([pose(b, pivots) for b in pack if b['part'] in ('cabin', 'body', 'clusterScale')
                             and b['mode'] != 'glass'])
     needles = np.concatenate([pose(b, pivots, dial_angle(0, 1)) for b in pack
                               if b['part'] in ('cabinTach', 'cabinSpeed')])
     # Every vertex of every lit telltale and gear letter, not just its centre.
     lit_parts = [b for b in pack if b['part'] in LAMPS + GEARS]
-    vertex_blocked = {}
+    vertex_blocked, vertex_fixed = {}, {}
     vertices = 0
     rims = {angle: np.concatenate([pose(b, pivots, angle) for b in wheel]) for angle in WHEEL_ANGLES}
     for b in lit_parts:
@@ -141,6 +153,8 @@ def side(root, cp, pack, facts):
             hits = sum(pc.first_hit(eye, u, r) < dist for r in rims.values())
             if hits:
                 vertex_blocked[b['part']] = vertex_blocked.get(b['part'], 0) + int(hits)
+            if pc.first_hit(eye, u, fixed) < dist - .00008:
+                vertex_fixed[b['part']] = vertex_fixed.get(b['part'], 0) + 1
     wet = [b for b in pack if b['part'] == 'wetScreen']
     wet_tris = np.concatenate([b['P'][b['I']] for b in wet]) if wet else None
     blocked, fixed_blocked, wet_blocked = {}, [], []
@@ -162,20 +176,25 @@ def side(root, cp, pack, facts):
         blocked_by_rim={k: [v[0], v[-1], len(v)] for k, v in blocked.items()},
         rim_blocked_pairs=sum(len(v) for v in blocked.values()),
         lit_vertices=vertices, lit_vertex_rim_blocked_pairs=vertex_blocked,
+        lit_vertices_blocked_by_fixed_trim=vertex_fixed,
     )
     return scale, visibility
 
 
-def lamp_bounds(cp, pack):
-    """Telltales in the wedge the needle never sweeps, clear of labels and faces."""
+def needle_sweep(pack):
     needle = next(b for b in pack if b['part'] == 'cabinSpeed' and b['mode'] == 'unlit')
     outline = sh.MultiPoint((needle['P'][:, :2] * 1000).tolist()).convex_hull.buffer(.5)
-    swept = sh.unary_union([sh.affinity.rotate(outline, a, origin=(0, 0)) for a in np.arange(-132, 132.5, .5)])
+    return sh.unary_union([sh.affinity.rotate(outline, a, origin=(0, 0))
+                           for a in np.arange(-132, 132.5, .5)])
+
+
+def lamp_bounds(cp, pack, swept):
+    """Telltales in the wedge the needle never sweeps, clear of labels and faces."""
     out = {}
     for speed, entries in cp.TELLTALES.items():
         pivot = np.array(cp.SPEED_PIVOT if speed else cp.TACH_PIVOT)
         to_local = turn(x=cp.DIAL_TILT).T
-        cabin = [b for b in pack if b['part'] == 'cabin']
+        cabin = [b for b in pack if b['part'] in ('cabin', 'clusterScale')]
         cabin_local = np.concatenate([((b['P'] - pivot) @ to_local.T * 1000)[b['I']] for b in cabin])
         markings = [sh.Polygon(t[:, :2]) for t in cabin_local
                     if np.all(np.abs(t[:, 2] + 1) < .01) and np.hypot(*t[:, :2].mean(axis=0)) < 57]
@@ -202,11 +221,41 @@ def lamp_bounds(cp, pack):
     return out
 
 
-def compare(before, after):
+def scale_readability(cp, pack, swept):
+    """Measure actual unit glyphs and their separation from the needle sweep."""
+    face = next(b for b in pack if b['part'] == 'clusterScale')
+    out = {}
+    for name, pivot, centre, size in (
+        ('km/h', cp.SPEED_PIVOT, cp.SPEED_UNIT, 6.2),
+        ('×1000 RPM', cp.TACH_PIVOT, cp.TACH_UNIT, 4.8),
+    ):
+        local = (face['P'] - pivot) @ turn(x=cp.DIAL_TILT) * 1000
+        tris = local[face['I']]
+        extent = [((len(name) - 1) * .81 + .59) * size / 2 + .4, size / 2 + .4]
+        is_legend = (np.abs(tris[:, :, :2] - centre) <= extent).all(axis=(1, 2))
+        marks = sh.unary_union([sh.Polygon(tri[:, :2]) for tri in tris[is_legend]])
+        out[name] = dict(triangles=int(is_legend.sum()),
+                         needle_clearance_mm=round(marks.distance(swept), 2),
+                         needle_overlap_mm2=round(marks.intersection(swept).area, 3))
+    return out
+
+
+def batch_bytes(path):
+    """Read PD01 metadata and buffers for a complete per-batch comparison."""
+    with gzip.open(path) as reader:
+        magic, size = struct.unpack('<4sI', reader.read(8))
+        if magic != b'PD01':
+            raise ValueError(f'Invalid mesh pack {path}')
+        return {(b['part'], b['name']): (b, reader.read(
+                    b['nv'] * (24 + 8 * b['hasUV'] + 4 * b['hasColor']) + 4 * b['ni']))
+                for b in json.loads(reader.read(size))['batches']}
+
+
+def compare(before, after, before_bytes, after_bytes):
     key = lambda b: (b['part'], b['name'])  # noqa: E731
     a = {key(b): b for b in before}
     b = {key(x): x for x in after}
-    same = [k for k in a if k in b and np.array_equal(a[k]['P'], b[k]['P']) and np.array_equal(a[k]['I'], b[k]['I'])]
+    same = [k for k in a if k in b and before_bytes[k] == after_bytes[k]]
     changed = sorted(f'{p}/{n}' for p, n in set(a) & set(b) if (p, n) not in same)
     added = sorted(f'{p}/{n}' for p, n in set(b) - set(a))
     removed = sorted(f'{p}/{n}' for p, n in set(a) - set(b))
@@ -229,35 +278,62 @@ def compare(before, after):
     )
 
 
-def measure():
-    before_cp = load_module(REPO / 'unity/Tools/PlayerCar/cockpit.py', 'cockpit_before')
-    before_pack = pc.read_pack(REPO / PACK)
+@contextmanager
+def paired_packs():
+    """Bake live and pre-cluster sources without a second git checkout."""
     with tempfile.TemporaryDirectory() as folder:
-        scratch = Path(folder) / 'tree'
-        subprocess.run(['git', 'worktree', 'add', '-q', '--detach', str(scratch), 'HEAD'], cwd=REPO, check=True)
-        try:
-            # Carry uncommitted tool files (this folder) so the edits match the working copy.
-            apply_cluster.apply(scratch)
-            subprocess.run([sys.executable, '-B', 'unity/Tools/PlayerCar/build.py'], cwd=scratch, check=True,
-                           capture_output=True)
-            after_pack = pc.read_pack(scratch / PACK)
-            after_cp = load_module(scratch / 'unity/Tools/PlayerCar/cockpit.py', 'cockpit_after')
-            facts_after = drive_facts(scratch)
-        finally:
-            subprocess.run(['git', 'worktree', 'remove', '--force', str(scratch)], cwd=REPO, check=True)
-    facts_before = drive_facts(REPO)
-    scale_b, vis_b = side(REPO, before_cp, before_pack, facts_before)
-    scale_a, vis_a = side(REPO, after_cp, after_pack, facts_after)
+        folder = Path(folder)
+        scratch = folder / 'baseline'
+        player = Path('unity/Tools/PlayerCar')
+        tools = (scratch / player).parent
+        tools.mkdir(parents=True)
+        for source in (REPO / 'unity/Tools').iterdir():
+            if source.name != player.name:
+                (tools / source.name).symlink_to(source)
+        shutil.copytree(REPO / player, scratch / player, ignore=shutil.ignore_patterns('__pycache__'))
+        assets = scratch / 'unity/Assets/PragueDrive'
+        assets.mkdir(parents=True)
+        for source in (REPO / 'unity/Assets/PragueDrive').iterdir():
+            if source.name == 'Cabin':
+                shutil.copytree(source, assets / source.name)
+            else:
+                (assets / source.name).symlink_to(source)
+        apply_cluster.copy_sources(REPO, scratch)
+        apply_cluster.apply(scratch, reverse=True)
+        packs = []
+        for label, root in (('before', scratch), ('after', REPO)):
+            target = folder / f'{label}.bytes'
+            code = ('from pathlib import Path; import sys; import build; '
+                    'build.pc.bake.write_pack(Path(sys.argv[1]), build.generate())')
+            subprocess.run([sys.executable, '-B', '-c', code, str(target)],
+                           cwd=root / player, check=True)
+            packs.append(target)
+        if packs[1].read_bytes() != (REPO / PACK).read_bytes():
+            raise ValueError('Live Crossover.bytes differs from the current generator')
+        yield scratch, *packs
+
+
+def measure():
+    with paired_packs() as (root, before_file, after_file):
+        before_cp = load_module(root / apply_cluster.COCKPIT, 'cockpit_before')
+        after_cp = load_module(REPO / apply_cluster.COCKPIT, 'cockpit_after')
+        before_pack, after_pack = [pc.read_pack(path) for path in (before_file, after_file)]
+        facts_before, facts_after = drive_facts(root), drive_facts(REPO)
+        before_bytes, after_bytes = batch_bytes(before_file), batch_bytes(after_file)
+        hashes = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in (before_file, after_file)}
+    scale_b, vis_b = side(before_cp, before_pack, facts_before)
+    scale_a, vis_a = side(after_cp, after_pack, facts_after)
+    swept = needle_sweep(after_pack)
     return dict(
-        base=subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=REPO, capture_output=True,
-                            text=True).stdout.strip(),
-        drive_model=dict(top_speed_kph=round(facts_before['top_kph'], 2),
+        drive_model=dict(forward_cap_kph=round(facts_before['top_kph'], 2),
                          reverse_limit_kph=round(facts_before['reverse_limit_kph'], 2),
                          idle_rpm=facts_before['idle_rpm'], rpm_cap=facts_before['rpm_cap']),
         before=dict(scale=scale_b, visibility=vis_b, telltales_mounted=facts_before['telltales_mounted']),
         after=dict(scale=scale_a, visibility=vis_a, telltales_mounted=facts_after['telltales_mounted'],
-                   telltales=lamp_bounds(after_cp, after_pack)),
-        pack=compare(before_pack, after_pack),
+                   telltales=lamp_bounds(after_cp, after_pack, swept),
+                   units=scale_readability(after_cp, after_pack, swept)),
+        pack=compare(before_pack, after_pack, before_bytes, after_bytes),
+        pack_sha256=hashes,
     )
 
 
@@ -268,11 +344,7 @@ def main():
     results = json.dumps(measure(), indent=1, ensure_ascii=False) + '\n'
     target = HERE / 'results.json'
     if args.check:
-        stored = json.loads(target.read_text(encoding='utf8'))
-        fresh = json.loads(results)
-        stored.pop('base', None)
-        fresh.pop('base', None)
-        if stored != fresh:
+        if target.read_text(encoding='utf8') != results:
             sys.exit('results.json is stale. Run cluster.py')
         print('results.json is current')
         return

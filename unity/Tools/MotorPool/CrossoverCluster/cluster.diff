@@ -1,24 +1,35 @@
 diff --git a/unity/Assets/PragueDrive/Cabin/CabinReadings.cs b/unity/Assets/PragueDrive/Cabin/CabinReadings.cs
-index de8b89b..e296372 100644
+index de8b89b..9d9281b 100644
 --- a/unity/Assets/PragueDrive/Cabin/CabinReadings.cs
 +++ b/unity/Assets/PragueDrive/Cabin/CabinReadings.cs
 @@ -9,0 +10,2 @@ namespace PragueDrive
-+        // The crossover dial reads 0-120 km/h (Tools/MotorPool/CrossoverCluster).
++        internal const float CrossoverSpeedLimit = 120f;
 +        public readonly float CrossoverSpeed;
-@@ -27,0 +30 @@ namespace PragueDrive
-+            CrossoverSpeed = Dial(car.Kph, 120f);
+@@ -15,0 +18,2 @@ namespace PragueDrive
++        internal static float CrossoverSpeedAngle(float kph) => Dial(kph, CrossoverSpeedLimit);
++
+@@ -27,0 +32 @@ namespace PragueDrive
++            CrossoverSpeed = CrossoverSpeedAngle(car.Kph);
 diff --git a/unity/Assets/PragueDrive/Cabin/CrossoverCabin.cs b/unity/Assets/PragueDrive/Cabin/CrossoverCabin.cs
-index c13ee43..0a314f6 100644
+index c13ee43..120dd1f 100644
 --- a/unity/Assets/PragueDrive/Cabin/CrossoverCabin.cs
 +++ b/unity/Assets/PragueDrive/Cabin/CrossoverCabin.cs
-@@ -14,0 +15,3 @@ namespace PragueDrive
+@@ -14,0 +15,8 @@ namespace PragueDrive
 +        readonly GameObject lampL, lampR, lampBrake, lampLights;
 +        readonly GameObject[] gears = new GameObject[5];
++        readonly MeshRenderer scale;
++        readonly MaterialPropertyBlock scaleLight = new MaterialPropertyBlock();
++        bool? panelLit;
 +        int shownGear = -1;
-@@ -45,0 +49,11 @@ namespace PragueDrive
++        static readonly int PanelColor = Shader.PropertyToID("_BaseColor");
++        const float UnlitScale = .70f;
+@@ -45,0 +54,14 @@ namespace PragueDrive
++            scale = Mount("clusterScale", Vector3.zero).GetComponentInChildren<MeshRenderer>();
++            scale.shadowCastingMode = ShadowCastingMode.Off;
 +            GameObject Lamp(string part)
 +            {
 +                var lamp = Mount(part, Vector3.zero).gameObject;
++                lamp.GetComponentInChildren<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 +                lamp.SetActive(false);
 +                return lamp;
 +            }
@@ -27,13 +38,20 @@ index c13ee43..0a314f6 100644
 +            lampBrake = Lamp("telltaleBrake");
 +            lampLights = Lamp("telltaleLights");
 +            for (int i = 0; i < gears.Length; i++) gears[i] = Lamp(i == 0 ? "gearR" : "gear" + i);
-@@ -111 +125,17 @@ namespace PragueDrive
+@@ -111 +133,24 @@ namespace PragueDrive
 -            speed.localRotation = Dials * Quaternion.AngleAxis(readings.Speed, Vector3.forward);
 +            speed.localRotation = Dials * Quaternion.AngleAxis(readings.CrossoverSpeed, Vector3.forward);
 +            Show(lampL, readings.Left);
 +            Show(lampR, readings.Right);
 +            Show(lampBrake, readings.Brake);
 +            Show(lampLights, readings.Lights);
++            if (panelLit != readings.Lights)
++            {
++                panelLit = readings.Lights;
++                float level = readings.Lights ? 1f : UnlitScale;
++                scaleLight.SetVector(PanelColor, new Vector4(level, level, level, 1));
++                scale.SetPropertyBlock(scaleLight);
++            }
 +            int gear = Math.Clamp(readings.Gear, 0, gears.Length - 1);
 +            if (gear != shownGear)
 +            {
@@ -46,44 +64,242 @@ index c13ee43..0a314f6 100644
 +        static void Show(GameObject lamp, bool on)
 +        {
 +            if (lamp.activeSelf != on) lamp.SetActive(on);
+diff --git a/unity/Checks/Cabin/Cabin.csproj b/unity/Checks/Cabin/Cabin.csproj
+index 7c17470..5ffb803 100644
+--- a/unity/Checks/Cabin/Cabin.csproj
++++ b/unity/Checks/Cabin/Cabin.csproj
+@@ -13,0 +14,2 @@
++    <Compile Include="../../Assets/PragueDrive/Cabin/CrossoverCabin.cs" />
++    <Compile Include="../../Assets/PragueDrive/Cabin/CrossoverWipers.cs" />
+diff --git a/unity/Checks/Cabin/MirrorUnityShim.cs b/unity/Checks/Cabin/MirrorUnityShim.cs
+index 9d2841c..2f6dc58 100644
+--- a/unity/Checks/Cabin/MirrorUnityShim.cs
++++ b/unity/Checks/Cabin/MirrorUnityShim.cs
+@@ -24,0 +25 @@ namespace UnityEngine
++        public T GetComponentInChildren<T>() where T : Component => gameObject.GetComponentInChildren<T>();
+@@ -31,3 +32,9 @@ namespace UnityEngine
+-        public Vector3 position;
+-        public Quaternion rotation;
+-        public void SetParent(Transform parent, bool local) => parent.Children.Add(this);
++        Transform parent;
++        public Vector3 position, localPosition;
++        public Quaternion rotation, localRotation;
++        public void SetParent(Transform target, bool local)
++        {
++            parent?.Children.Remove(this);
++            parent = target;
++            target.Children.Add(this);
++        }
+@@ -54,0 +62 @@ namespace UnityEngine
++        public bool activeSelf { get; private set; } = true;
+@@ -55,0 +64 @@ namespace UnityEngine
++        public void SetActive(bool active) => activeSelf = active;
+@@ -66,0 +76,9 @@ namespace UnityEngine
++
++        public T GetComponentInChildren<T>() where T : Component
++        {
++            var match = GetComponent<T>();
++            if (match != null) return match;
++            foreach (var child in transform.Children)
++                if (child.GetComponentInChildren<T>() is T found) return found;
++            return null;
++        }
+@@ -69 +87,14 @@ namespace UnityEngine
+-    class MeshRenderer : Renderer { public Material sharedMaterial; }
++    class MeshRenderer : Renderer
++    {
++        public Material sharedMaterial;
++        public bool enabled = true;
++        public Rendering.ShadowCastingMode shadowCastingMode;
++        internal MaterialPropertyBlock Block { get; private set; }
++        public void SetPropertyBlock(MaterialPropertyBlock block) => Block = block;
++    }
++    class MaterialPropertyBlock
++    {
++        readonly Dictionary<int, Vector4> vectors = new();
++        public void SetVector(int id, Vector4 vector) => vectors[id] = vector;
++        public Vector4 GetVector(int id) => vectors[id];
++    }
+@@ -71 +102,5 @@ namespace UnityEngine
+-    class Shader : Object { public bool isSupported = true; }
++    class Shader : Object
++    {
++        public bool isSupported = true;
++        public static int PropertyToID(string name) => StringComparer.Ordinal.GetHashCode(name);
++    }
+@@ -106,0 +142,2 @@ namespace UnityEngine
++        public static Vector3 zero => default;
++        public static Vector3 forward => new Vector3(0, 0, 1);
+@@ -110,0 +148,5 @@ namespace UnityEngine
++    readonly struct Vector4
++    {
++        public readonly float x, y, z, w;
++        public Vector4(float x, float y, float z, float w) { this.x=x; this.y=y; this.z=z; this.w=w; }
++    }
+@@ -112,0 +155 @@ namespace UnityEngine
++        public Quaternion(float x, float y, float z, float w) {}
+@@ -114,0 +158,2 @@ namespace UnityEngine
++        public static Quaternion AngleAxis(float angle, Vector3 axis) => default;
++        public static Quaternion operator *(Quaternion a, Quaternion b) => default;
+@@ -120,0 +166 @@ namespace UnityEngine.Rendering
++    enum ShadowCastingMode { Off, On }
+diff --git a/unity/Checks/Cabin/Program.cs b/unity/Checks/Cabin/Program.cs
+index dfbb41b..8b9e66b 100644
+--- a/unity/Checks/Cabin/Program.cs
++++ b/unity/Checks/Cabin/Program.cs
+@@ -52,0 +53,42 @@ static class Program
++    static void RunCrossover()
++    {
++        var car = new DriveModel();
++        car.SetEnvironment((x, z) => new DriveSurface(0));
++        Check(car.TrySwitchVehicle() && car.IsCrossover, "Failed to select the crossover");
++        var idle = new CabinReadings(car, false, false, false);
++        Check(idle.CrossoverSpeed == 132f && idle.Speed == 132f && idle.Gear == 1, "Crossover idle");
++        foreach (var point in new[] { (0f, 132f), (30f, 66f), (50f, 22f), (88.2f, -62.04f),
++                                     (120f, -132f), (131f, -132f) })
++            Check(Math.Abs(CabinReadings.CrossoverSpeedAngle(point.Item1) - point.Item2) < .01f,
++                  $"Crossover scale at {point.Item1} km/h");
++
++        var gears = new HashSet<int>();
++        for (int i = 0; i < 1800; i++)
++        {
++            car.Step(1f / 60, 1, 0, 0, false);
++            var reading = new CabinReadings(car, true, i % 2 == 0, i % 2 != 0);
++            gears.Add(reading.Gear);
++            Check(Math.Abs((132f - reading.CrossoverSpeed) / 2.2f - car.Kph) < .001f, "Crossover reported speed");
++            Check(Math.Abs((132f - reading.Speed) / 1.65f - car.Kph) < .001f, "Shared GT scale changed");
++            Check(reading.Lights && reading.Left != reading.Right && !reading.Brake, "Crossover steady telltales");
++        }
++        Check(car.Kph <= 88.201f && car.Kph > 75f, "Flat-road speed outside the crossover operating range");
++        float flatSpeed = car.Kph;
++        Check(gears.SetEquals(new[] { 1, 2, 3, 4 }), "Crossover forward gears");
++        Check(!car.TrySwitchVehicle() && car.IsCrossover, "Vehicle switched in motion");
++        car.Step(.1f, 0, 1, 0, false);
++        var braking = new CabinReadings(car, false, true, true);
++        Check(braking.Brake && braking.Left && braking.Right && !braking.Lights, "Crossover brake and hazards");
++        car.Park();
++        for (int i = 0; i < 420; ++i) car.Step(1f / 60, 0, 1, 0, false);
++        var reversing = new CabinReadings(car, false, false, false);
++        Check(reversing.Gear == 0 && car.Speed < 0 && Math.Abs(car.Kph - 25.2f) < .02f &&
++              Math.Abs(reversing.CrossoverSpeed - 76.56f) < .05f, "Reverse magnitude and R position");
++        car.Park();
++        Check(car.TrySwitchVehicle() && !car.IsCrossover, "Failed to restore GT");
++        var restored = new CabinReadings(car, false, false, false);
++        Check(restored.Gear == 1 && restored.Speed == 132f && restored.CrossoverSpeed == 132f &&
++              !restored.Brake && !restored.Lights, "Instrument state survived a swap");
++        Console.WriteLine($"PASS  crossover calibration, flat-road speed {flatSpeed:F2} km/h, reverse cap, four gears, lamps and swap");
++    }
++
+@@ -205,0 +248,48 @@ static class Program
++    static void CheckCrossoverPresentation(string resources, JsonSerializerOptions fields)
++    {
++        var root = new UnityEngine.GameObject("Crossover").transform;
++        MeshPack.Read(File.ReadAllBytes(Path.Combine(resources, "Car", "Crossover.bytes")),
++            json => JsonSerializer.Deserialize<MeshPack.Manifest>(json, fields), mesh =>
++        {
++            var item = mesh.Info;
++            var part = root.Find(item.part);
++            if (part == null)
++            {
++                part = new UnityEngine.GameObject(item.part).transform;
++                part.SetParent(root, false);
++            }
++            var material = new UnityEngine.GameObject(item.name);
++            material.transform.SetParent(part, false);
++            material.AddComponent<UnityEngine.MeshRenderer>();
++        });
++        var body = root.Find("body");
++        var cabin = new CrossoverCabin(root, body);
++        var scale = body.Find("clusterScale").GetComponentInChildren<UnityEngine.MeshRenderer>();
++        int key = UnityEngine.Shader.PropertyToID("_BaseColor");
++        bool Showing(string part) => body.Find(part).gameObject.activeSelf;
++        var car = new DriveModel();
++        Check(car.TrySwitchVehicle(), "Crossover presentation fixture");
++        cabin.Place(new CabinReadings(car, false, false, false));
++        Check(Showing("gear1") && !Showing("gearR") && !Showing("telltaleL") &&
++              !Showing("telltaleLights") && scale.Block.GetVector(key).x == .70f, "Unlit cluster on entry");
++        cabin.Place(new CabinReadings(car, true, true, false));
++        Check(Showing("gear1") && Showing("telltaleL") && !Showing("telltaleR") &&
++              Showing("telltaleLights") && scale.Block.GetVector(key).x == 1f, "Headlights and left signal");
++        car.Step(.1f, 0, 1, 0, false);
++        cabin.Place(new CabinReadings(car, true, true, true));
++        Check(Showing("telltaleL") && Showing("telltaleR") && Showing("telltaleBrake"), "Brake and hazards");
++        for (int i = 0; i < 200; ++i) car.Step(1f / 60, 0, 1, 0, false);
++        cabin.Place(new CabinReadings(car, false, false, false));
++        Check(Showing("gearR") && !Showing("gear1") && !Showing("telltaleL") &&
++              !Showing("telltaleBrake") && !Showing("telltaleLights") &&
++              scale.Block.GetVector(key).x == .70f, "Reverse cluster after releasing lights and brake");
++        cabin.SetSeat(true);
++        cabin.SetRain(1f, 10f, 0f, true);
++        Check(body.Find("wetScreen/Glass").GetComponent<UnityEngine.MeshRenderer>().enabled &&
++              !body.Find("Glass").gameObject.activeSelf && Showing("gearR"), "Rain while seated");
++        cabin.SetSeat(false);
++        Check(!body.Find("wetScreen/Glass").GetComponent<UnityEngine.MeshRenderer>().enabled &&
++              body.Find("Glass").gameObject.activeSelf, "Rain renderer reset on exit");
++        Console.WriteLine("PASS  loaded crossover cluster, dim and lit scale, mutually exclusive gears, rain and exit");
++    }
++
+@@ -213,0 +304 @@ static class Program
++        CheckCrossoverPresentation(resources, fields);
+@@ -280,0 +372 @@ static class Program
++        RunCrossover();
 diff --git a/unity/Tools/PlayerCar/cockpit.py b/unity/Tools/PlayerCar/cockpit.py
-index 095c5c9..f1d54a7 100644
+index 029c6cb..1ace289 100644
 --- a/unity/Tools/PlayerCar/cockpit.py
 +++ b/unity/Tools/PlayerCar/cockpit.py
-@@ -131 +131,3 @@ def gauge(frame, speed):
+@@ -102,0 +103,4 @@ GLYPHS = {
++    'k': [[(0, 0), (0, 1)], [(.94, .68), (0, .29), (1, 0)]],
++    'm': [[(0, 0), (0, .69), (.23, .73), (.48, .58), (.5, 0)],
++          [(.48, .58), (.75, .73), (1, .57), (1, 0)]],
++    'h': [[(0, 0), (0, 1)], [(0, .56), (.26, .73), (.76, .73), (1, .57), (1, 0)]],
+@@ -109 +113 @@ GLYPHS = {
+-def label(frame, value, centre, height, swatch=INK):
++def label(frame, value, centre, height, swatch=INK, z=-1):
+@@ -117 +121 @@ def label(frame, value, centre, height, swatch=INK):
+-                line(frame, MARKING, swatch, a, b, height * .13, -1)
++                line(frame, MARKING, swatch, a, b, height * .13, z)
+@@ -125 +129 @@ def dial_point(fraction, radius):
+-def gauge(frame, speed):
++def gauge(frame, scale, speed):
+@@ -132 +136,3 @@ def gauge(frame, speed):
 -    divisions, major = (32, 4) if speed else (35, 5)
 +    # 0-120 km/h in 5 km/h steps (the crossover tops out at 88 km/h), with a
 +    # longer tick every 10 and a number every 20. Tach 0-7 ×1000 as before.
 +    divisions, major = (SPEED_LIMIT // 5, 4) if speed else (35, 5)
-@@ -134,0 +137 @@ def gauge(frame, speed):
+@@ -135,0 +142 @@ def gauge(frame, speed):
 +        medium = speed and not large and k % 2 == 0
-@@ -136,2 +139,3 @@ def gauge(frame, speed):
+@@ -137,2 +144,3 @@ def gauge(frame, speed):
 -        line(frame, MARKING, color, dial_point(f, 53.6), dial_point(f, 47.9 if large else 50.8),
 -             1.35 if large else .64, -1)
-+        line(frame, MARKING, color, dial_point(f, 53.6),
++        line(scale, MARKING, color, dial_point(f, 53.6),
 +             dial_point(f, 47.9 if large else 49.8 if medium else 50.8),
 +             1.35 if large else .9 if medium else .64, -1)
-@@ -141 +145,4 @@ def gauge(frame, speed):
+@@ -141,4 +149,65 @@ def gauge(frame, speed):
+-            label(frame, str(value), dial_point(f, 38.6), 8.6, color)
 -    label(frame, 'KM/H' if speed else 'RPM', (0, -25), 5.0)
-+    # Units move above the hub (the needle passes over them, as over the
-+    # numbers). The wedge the needle never sweeps holds the telltales, in the
-+    # part of it the steering rim leaves visible at any wheel angle.
-+    label(frame, 'KM/H' if speed else 'RPM', (0, 15 if speed else 18), 5.0)
-@@ -143 +150,54 @@ def gauge(frame, speed):
+-    if not speed:
 -        label(frame, '×1000', (0, -34), 4.6)
-+        label(frame, '×1000', (0, 11), 4.6)
++            label(scale, str(value), dial_point(f, SPEED_NUMERAL_RADIUS if speed else 38.6), 8.6, color)
++    if speed:
++        label(scale, 'km/h', SPEED_UNIT, 6.2)
++        chamfer(frame, PLASTIC, '10171b', (*GEAR_CENTRE, -.6), 13.2, 11, .75, 1.8)
++    else:
++        label(scale, '×1000 RPM', TACH_UNIT, 4.8)
 +
 +
 +SPEED_LIMIT = 120
++SPEED_NUMERAL_RADIUS = 35.3
++SPEED_UNIT = (-8, -21.9)
++TACH_UNIT = (-1, -21.7)
 +# Telltales in each dial's lower wedge, in dial millimetres: part, centre,
 +# lit colour and shape. Dim copies stay in the fixed cabin batch.
 +TELLTALES = {
-+    False: (('telltaleL', (-17, -35.5), '5fe07a', 'left'), ('telltaleBrake', (-4, -30), 'ff5a3c', 'brake')),
++    False: (('telltaleL', (-17, -35.5), '5fe07a', 'left'), ('telltaleBrake', (-4, -30.6), 'ff5a3c', 'brake')),
 +    True: (('telltaleLights', (4, -31), '5fe07a', 'lights'), ('telltaleR', (17, -35.5), '5fe07a', 'right')),
 +}
 +GEARS = ('R', '1', '2', '3', '4')
-+GEAR_CENTRE = (0, -22)
-+DIM_Z, LIT_Z = -.6, -1.4
++GEAR_CENTRE = (10, -21)
++DIM_Z, LIT_Z, GEAR_Z = -.6, -1.4, -1.9
 +
 +
 +def fan(frame, swatch, outline, z):
@@ -100,11 +316,14 @@ index 095c5c9..f1d54a7 100644
 +    if shape in ('left', 'right'):
 +        s = -1 if shape == 'left' else 1
 +        fan(frame, swatch, [(x + s * 5.5, y), (x + s * .5, y + 4.5), (x + s * .5, y - 4.5)], z)
-+        fan(frame, swatch, [(x - s * 5, y - 1.7), (x + s * .6, y - 1.7), (x + s * .6, y + 1.7), (x - s * 5, y + 1.7)], z)
++        fan(frame, swatch, [(x - s * 5, y - 1.8), (x + s * .5, y - 1.8),
++                            (x + s * .5, y + 1.8), (x - s * 5, y + 1.8)], z)
 +    elif shape == 'brake':
-+        ring = [np.array([x, y]) + 5 * np.array([cos(a), sin(a)]) for a in np.linspace(0, tau, 19)]
-+        for a, b in zip(ring, ring[1:]):
-+            line(frame, MARKING, swatch, a, b, 1.1, z)
++        angles = np.linspace(0, tau, 19)
++        radial = np.column_stack((np.cos(angles), np.sin(angles)))
++        outer, inner = [np.array([x, y]) + radius * radial for radius in (5.5, 4.2)]
++        for i in range(len(angles) - 1):
++            fan(frame, swatch, (outer[i], outer[i+1], inner[i+1], inner[i]), z)
 +        line(frame, MARKING, swatch, (x, y + 3), (x, y - .4), 1.3, z)
 +        fan(frame, swatch, [(x - .65, y - 1.7), (x + .65, y - 1.7), (x + .65, y - 3), (x - .65, y - 3)], z)
 +    else:
@@ -124,31 +343,41 @@ index 095c5c9..f1d54a7 100644
 +    if speed:
 +        for gear in GEARS:
 +            label(model.frame('gear' + gear).at(np.array(pivot) * 1000, x=DIAL_TILT),
-+                  gear, GEAR_CENTRE, 6.5, 'f2c46a')
-@@ -268,0 +329 @@ def fascia(frame, car):
-+        telltales(frame.model, frame.at(np.array(pivot) * 1000, x=DIAL_TILT), pivot, speed)
++                  gear, GEAR_CENTRE, 8.4, 'f2c46a', GEAR_Z)
+@@ -270 +339,4 @@ def fascia(frame, car):
+-        gauge(frame.at(np.array(pivot) * 1000, x=DIAL_TILT), speed)
++        centre = np.array(pivot) * 1000
++        face = frame.at(centre, x=DIAL_TILT)
++        gauge(face, frame.model.frame('clusterScale').at(centre, x=DIAL_TILT), speed)
++        telltales(frame.model, face, pivot, speed)
 diff --git a/unity/Tools/PlayerCar/test_cockpit.py b/unity/Tools/PlayerCar/test_cockpit.py
-index eb2123d..2cd67d0 100644
+index eb2123d..f58f5f4 100644
 --- a/unity/Tools/PlayerCar/test_cockpit.py
 +++ b/unity/Tools/PlayerCar/test_cockpit.py
-@@ -19,0 +20,2 @@ PIVOTS = {
+@@ -19,0 +20,3 @@ PIVOTS = {
 +LAMPS = {'telltaleL', 'telltaleR', 'telltaleBrake', 'telltaleLights', 'gearR', 'gear1', 'gear2', 'gear3', 'gear4'}
++DASH = {'cabin', 'clusterScale', *PIVOTS, *LAMPS}
 +
-@@ -44 +46 @@ class CockpitTest(unittest.TestCase):
+@@ -44 +47 @@ class CockpitTest(unittest.TestCase):
 -        cls.new = [b for b in cls.finished if b['part'] == 'cabin' or b['part'] in PIVOTS]
-+        cls.new = [b for b in cls.finished if b['part'] in ('cabin', *PIVOTS, *LAMPS)]
-@@ -51 +53 @@ class CockpitTest(unittest.TestCase):
++        cls.new = [b for b in cls.finished if b['part'] in DASH]
+@@ -51 +54 @@ class CockpitTest(unittest.TestCase):
 -        self.assertEqual({b['part'] for b in self.new}, {'cabin', *PIVOTS})
-+        self.assertEqual({b['part'] for b in self.new}, {'cabin', *PIVOTS, *LAMPS})
-@@ -55 +57 @@ class CockpitTest(unittest.TestCase):
++        self.assertEqual({b['part'] for b in self.new}, DASH)
+@@ -55 +58 @@ class CockpitTest(unittest.TestCase):
 -        baked_exterior = [b for b in self.finished if b['part'] != 'cabin' and b['part'] not in PIVOTS]
-+        baked_exterior = [b for b in self.finished if b['part'] not in ('cabin', *PIVOTS, *LAMPS)]
-@@ -91 +93 @@ class CockpitTest(unittest.TestCase):
++        baked_exterior = [b for b in self.finished if b['part'] not in DASH]
+@@ -91 +94 @@ class CockpitTest(unittest.TestCase):
 -        for part, divisions in (('cabinTach', 7), ('cabinSpeed', 8)):
 +        for part, divisions in (('cabinTach', 7), ('cabinSpeed', cp.SPEED_LIMIT // 20)):
+@@ -94 +97,2 @@ class CockpitTest(unittest.TestCase):
+-                local = np.array([*cp.dial_point(f, 38.6), -1]) * .001
++                radius = cp.SPEED_NUMERAL_RADIUS if part == 'cabinSpeed' else 38.6
++                local = np.array([*cp.dial_point(f, radius), -1]) * .001
 diff --git a/unity/Tools/PlayerCar/test_runtime.py b/unity/Tools/PlayerCar/test_runtime.py
-index f4a04ff..29c9514 100644
+index f4a04ff..105c22d 100644
 --- a/unity/Tools/PlayerCar/test_runtime.py
 +++ b/unity/Tools/PlayerCar/test_runtime.py
-@@ -34,0 +35 @@ class PlayerResource(unittest.TestCase):
-+        fixed |= {'telltaleL', 'telltaleR', 'telltaleBrake', 'telltaleLights', 'gearR', 'gear1', 'gear2', 'gear3', 'gear4'}
+@@ -34,0 +35,2 @@ class PlayerResource(unittest.TestCase):
++        fixed |= {'clusterScale', 'telltaleL', 'telltaleR', 'telltaleBrake', 'telltaleLights',
++                  'gearR', 'gear1', 'gear2', 'gear3', 'gear4'}

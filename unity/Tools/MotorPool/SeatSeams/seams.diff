@@ -2,10 +2,10 @@
 +++ b/unity/Tools/PlayerCar/cockpit.py
 @@ -12,0 +13 @@
 +import shapely
-@@ -198 +199 @@
+@@ -267 +268 @@
 -        line(stalk, MARKING, 'c4c8be', (s * 97, 9), (s * 97, 16), .8, -22)
 +        line(stalk, MARKING, 'c4c8be', (s * 97, 9), (s * 97, 16), .8, -23)
-@@ -230 +231,2 @@
+@@ -299 +300,2 @@
 -        frame.at((end[0, 0], 0, 0), y=90).plate(PLASTIC, DARK, end[:, (2, 1)] * [-1, 1], 2)
 +        cap = shapely.Polygon(end[:, (2, 1)] * [-1, 1]).buffer(-.5, join_style='mitre')
 +        frame.at((end[0, 0], 0, 0), y=90).plate(PLASTIC, DARK, cap.exterior.coords[:-1], 2)

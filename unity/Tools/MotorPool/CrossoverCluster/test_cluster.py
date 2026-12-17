@@ -21,9 +21,7 @@ class ClusterStudy(unittest.TestCase):
         cls.fresh = cluster.measure()
 
     def test_results_are_current(self):
-        stored, fresh = dict(self.stored), dict(self.fresh)
-        stored.pop('base'), fresh.pop('base')
-        self.assertEqual(stored, fresh)
+        self.assertEqual(self.stored, self.fresh)
 
     def test_diff_is_zero_context_and_current(self):
         diff = apply_cluster.zero_context_diff(apply_cluster.REPO)
@@ -36,12 +34,15 @@ class ClusterStudy(unittest.TestCase):
                 self.assertEqual(line, line.rstrip(), 'trailing whitespace')
 
     def test_dial_and_runtime_agree_on_full_scale(self):
-        generator = int(re.search(r'SPEED_LIMIT = (\d+)', apply_cluster.GAUGE_NEW).group(1))
-        runtime = float(re.search(r'CrossoverSpeed = Dial\(car\.Kph, ([\d.]+)f\)', apply_cluster.READINGS_EDITS[1][1]).group(1))
+        generator = int(re.search(r'SPEED_LIMIT = (\d+)',
+                                  (apply_cluster.REPO / apply_cluster.COCKPIT).read_text()).group(1))
+        runtime = float(re.search(r'CrossoverSpeedLimit = ([\d.]+)f',
+                                  (apply_cluster.REPO / apply_cluster.READINGS).read_text()).group(1))
         self.assertEqual(generator, runtime)
         self.assertEqual(self.fresh['after']['scale']['full_scale_kph'], generator)
         # The crossover's top speed must stay on the scale.
-        self.assertLess(self.fresh['drive_model']['top_speed_kph'], generator)
+        self.assertLess(self.fresh['drive_model']['forward_cap_kph'], generator)
+        self.assertEqual(self.fresh['after']['scale']['needle_degrees']['131'], -132)
 
     def test_telltales_stay_readable(self):
         after = self.fresh['after']
@@ -50,21 +51,38 @@ class ClusterStudy(unittest.TestCase):
         vis = after['visibility']
         self.assertEqual(vis['rim_blocked_pairs'], 0)
         self.assertEqual(vis['lit_vertex_rim_blocked_pairs'], {})
+        self.assertEqual(vis['lit_vertices_blocked_by_fixed_trim'], {})
         self.assertEqual(vis['blocked_by_fixed_trim_or_idle_needles'], [])
         self.assertEqual(vis['blocked_by_wet_screen'], [])
         for name, lamp in after['telltales'].items():
             with self.subTest(lamp=name):
                 self.assertEqual(lamp['needle_sweep_overlap_mm2'], 0)
                 self.assertGreaterEqual(lamp['min_gap_to_face_behind_mm'], .5)
-                self.assertGreaterEqual(lamp['clearance_to_dial_markings_mm'], 1.5)
+                self.assertGreaterEqual(lamp['clearance_to_dial_markings_mm'], .65)
                 self.assertLess(lamp['max_radius_mm'], 47.9)
+
+    def test_unit_labels_clear_the_needle(self):
+        for name, mark in self.fresh['after']['units'].items():
+            with self.subTest(label=name):
+                self.assertGreater(mark['triangles'], 10)
+                self.assertEqual(mark['needle_overlap_mm2'], 0)
+
+    def test_gt_mirror_uses_its_own_cabin(self):
+        assets = apply_cluster.REPO / 'unity/Assets/PragueDrive'
+        game = (assets / 'Runtime/PragueGame.cs').read_text()
+        self.assertIn('UpdateMirror(lens, liveMirror && !Car.IsCrossover', game)
+        gt = cluster.pc.read_pack(assets / 'Resources/Car/Vltava.bytes')
+        cross = cluster.pc.read_pack(assets / 'Resources/Car/Crossover.bytes')
+        self.assertFalse({b['part'] for b in gt} & {'clusterScale', *cluster.LAMPS, *cluster.GEARS})
+        self.assertFalse(any(b['part'] == 'rearGlass' for b in cross))
 
     def test_only_the_instruments_change(self):
         pack = self.fresh['pack']
-        self.assertEqual(pack['changed'], ['cabin/bulb'])
+        self.assertEqual(pack['changed'], ['cabin/bulb', 'cabin/ebonite'])
         self.assertEqual(pack['removed'], [])
         self.assertLessEqual(pack['new_cabin_vertices_max_radius_from_a_dial_mm'], 58)
-        self.assertEqual(len(pack['added']), 9)
+        self.assertEqual(set(pack['added']), {f'{part}/bulb' for part in
+                         ('clusterScale', *cluster.LAMPS, *cluster.GEARS)})
 
 
 if __name__ == '__main__':

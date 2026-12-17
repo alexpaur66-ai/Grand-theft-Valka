@@ -11,12 +11,10 @@ import gzip
 import json
 from pathlib import Path
 import struct
-import subprocess
 import sys
-import tempfile
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -25,8 +23,7 @@ sys.path.insert(0, str(REPO / 'unity/Tools/Cabin'))
 sys.path.insert(0, str(HERE))
 import cockpit as cp  # noqa: E402
 from forms import turn  # noqa: E402
-import apply_cluster  # noqa: E402
-from cluster import PACK, dial_angle  # noqa: E402
+from cluster import dial_angle, paired_packs  # noqa: E402
 
 EYE = np.array([-.37065, 1.1982, .24705])
 
@@ -112,24 +109,15 @@ def render(pack, kph, rpm, lit, size=(900, 420)):
 
 
 def pack_limit(pack):
-    return 120 if any(b['part'] == 'gear1' for b in pack) else 160
+    return cp.SPEED_LIMIT if any(b['part'] == 'gear1' for b in pack) else 160
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', required=True)
     args = parser.parse_args()
-    before = read_coloured(REPO / PACK)
-    with tempfile.TemporaryDirectory() as folder:
-        scratch = Path(folder) / 'tree'
-        subprocess.run(['git', 'worktree', 'add', '-q', '--detach', str(scratch), 'HEAD'], cwd=REPO, check=True)
-        try:
-            apply_cluster.apply(scratch)
-            subprocess.run([sys.executable, '-B', 'unity/Tools/PlayerCar/build.py'], cwd=scratch, check=True,
-                           capture_output=True)
-            after = read_coloured(scratch / PACK)
-        finally:
-            subprocess.run(['git', 'worktree', 'remove', '--force', str(scratch)], cwd=REPO, check=True)
+    with paired_packs() as (_, before_path, after_path):
+        before, after = read_coloured(before_path), read_coloured(after_path)
     rows = [
         render(before, 50, 2600, ()),
         render(after, 50, 2600, ('gear3', 'telltaleL', 'telltaleLights')),
