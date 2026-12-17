@@ -1,0 +1,80 @@
+{
+ "about": "Morning sound sources. X east, Z north, metres, game frame. Positions come from repository data; calls and shutter sounds are original synthesis.",
+ "inputs": {
+  "unity/Tools/Smichov/data/garden-collisions.json": "e8b4018be36507a6ba8e456c1a4c20c7381edf68456e9083604ff438d5fb4b6a",
+  "unity/Tools/Architecture/andel.json": "16a8d6ae8390af8ed9e7e2c3b0841dc20fd553bb98453bb51e42df92a809f37f",
+  "unity/Tools/Architecture/andel-bays.json": "940a908444ebc637560ea7689bdfec1b0147c61299fb10cfbe6dd9a1173370d9",
+  "unity/Assets/PragueDrive/Sound/GardenBirdSound.cs": "1bd419841b286c5b826f8f088b37902d9e8d602869f99ac9d31a2044041d1249"
+ },
+ "sparrows": [
+  {
+   "name": "bend hedge",
+   "x": 5.45,
+   "z": -2031.2,
+   "source": "unity/Assets/PragueDrive/Sound/GardenBirdSound.cs"
+  },
+  {
+   "name": "gate thicket",
+   "x": 11.6,
+   "z": -2078.0,
+   "source": "unity/Assets/PragueDrive/Sound/GardenBirdSound.cs"
+  },
+  {
+   "name": "garden run 0",
+   "x": -52.61,
+   "z": -1955.352,
+   "halfLength": 6.90688,
+   "source": "unity/Tools/Smichov/data/garden-collisions.json"
+  },
+  {
+   "name": "garden run 1",
+   "x": -90.17,
+   "z": -1940.872,
+   "halfLength": 6.43174,
+   "source": "unity/Tools/Smichov/data/garden-collisions.json"
+  },
+  {
+   "name": "garden run 2",
+   "x": -53.11,
+   "z": -1926.523,
+   "halfLength": 5.96469,
+   "source": "unity/Tools/Smichov/data/garden-collisions.json"
+  },
+  {
+   "name": "garden run 3",
+   "x": -82.965,
+   "z": -1877.957,
+   "halfLength": 3.46,
+   "source": "unity/Tools/Smichov/data/garden-collisions.json"
+  }
+ ],
+ "shops": [
+  {
+   "name": "Plzeňská edge 32",
+   "x": -8.008,
+   "z": -14.457,
+   "bayFrom": 0,
+   "bayTo": 6.5,
+   "status": "estimate",
+   "source": "unity/Tools/Architecture/andel-bays.json"
+  },
+  {
+   "name": "Nádražní edge 21",
+   "x": 3.802,
+   "z": -46.148,
+   "bayFrom": 19.6,
+   "bayTo": 33.6,
+   "status": "estimate",
+   "source": "unity/Tools/Architecture/andel-bays.json"
+  },
+  {
+   "name": "Nádražní edge 16",
+   "x": 19.575,
+   "z": -94.067,
+   "bayFrom": 9.4,
+   "bayTo": 20.78,
+   "status": "estimate",
+   "source": "unity/Tools/Architecture/andel-bays.json"
+  }
+ ]
+}
