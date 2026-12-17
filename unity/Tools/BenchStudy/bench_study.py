@@ -3,8 +3,8 @@
 Tasks 140–142. Reads only committed resources: every PD01 pack under
 Resources, the PG01 ground and obstacle boxes, WalkSteps.csv, Route.csv and
 the crowd layout in Crowd/Promenades.csv. Writes seats.csv (one row per
-detected seat, with its verdict) and summary.json. Changes no generator,
-pack or runtime file.
+detected seat, with its verdict), summary.json and the validated subset
+of usable poses in Resources/Smichov/Benches.csv.
 
     python3 -I unity/Tools/BenchStudy/bench_study.py          # rewrite the tables
     python3 -I unity/Tools/BenchStudy/bench_study.py --check  # fail if stale
@@ -666,13 +666,27 @@ def render(rows):
     return buf.getvalue(), json.dumps(summary, ensure_ascii=False, indent=1) + '\n'
 
 
+def runtime(rows):
+    # Keep measured and rejected alternatives in the offline survey.
+    # Only the seven coordinates and the reference id travel with the game.
+    fields = ('id', 'x', 'y', 'z', 'yaw', 'stand_x', 'stand_y', 'stand_z')
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator='\n')
+    writer.writerow(fields)
+    for r in rows:
+        if r['status'] == 'candidate':
+            writer.writerow([r[k] for k in fields])
+    return buf.getvalue()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--check', action='store_true', help='fail if seats.csv or summary.json is stale')
     args = parser.parse_args()
     rows = number(study())
     table, summary = render(rows)
-    targets = {HERE / 'seats.csv': table, HERE / 'summary.json': summary}
+    targets = {HERE / 'seats.csv': table, HERE / 'summary.json': summary,
+               SMICHOV / 'Benches.csv': runtime(rows)}
     if args.check:
         stale = [p.name for p, text in targets.items() if not p.exists() or p.read_text(encoding='utf-8') != text]
         if stale:

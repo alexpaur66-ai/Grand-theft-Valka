@@ -211,7 +211,8 @@ class BakedWorld(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.world = bs.World()
-        cls.rows = list(csv.DictReader((HERE / 'seats.csv').open(encoding='utf-8', newline='')))
+        with (HERE / 'seats.csv').open(encoding='utf-8', newline='') as source:
+            cls.rows = list(csv.DictReader(source))
         cls.candidates = [r for r in cls.rows if r['status'] == 'candidate']
         cls.boxes = colliders()
         cls.box_tree = sh.STRtree(cls.boxes)
@@ -235,6 +236,10 @@ class BakedWorld(unittest.TestCase):
             self.assertAlmostEqual((float(row['yaw']) - yaw + 180) % 360 - 180, 0, delta=.1)
             # The slat height matches the resident's recorded slat height.
             self.assertAlmostEqual(float(row['slat_above_root']), float(r['start']), delta=.001)
+
+    def test_player_uses_only_candidate_rows(self):
+        target = bs.SMICHOV / 'Benches.csv'
+        self.assertEqual(bs.runtime(self.rows), target.read_text(encoding='utf-8'))
 
     def test_candidates_cover_three_districts(self):
         found = {r['district'] for r in self.candidates}

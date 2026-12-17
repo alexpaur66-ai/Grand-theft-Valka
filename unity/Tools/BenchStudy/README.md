@@ -1,12 +1,12 @@
 # Bench study · a pause on foot (tasks 140–142)
 
-[Tasks 140–142](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7790690962) ask for comfortable public seats where a walking player could sit down: at Ženské domovy, Anděl or Na Knížecí, and Na Konvářce. This folder finds every seat in the baked world, rejects any seat that is occupied, unsafe or out of reach, and lists the rest with the data a sit/stand interaction needs. It changes no generator, pack, scene or runtime file.
+[Tasks 140–142](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7790690962) ask for comfortable public seats where a walking player could sit down: at Ženské domovy, Anděl or Na Knížecí, and Na Konvářce. This folder finds every seat in the baked world, rejects any seat that is occupied, unsafe or out of reach, and lists the rest with the data a sit/stand interaction needs. The study writes approved positions to the small `Resources/Smichov/Benches.csv` table. The player checks the current landing before sitting down or getting up.
 
 ```sh
 python3 -m pip install numpy shapely     # as Tools/Smichov
-python3 -I unity/Tools/BenchStudy/bench_study.py           # rewrite seats.csv and summary.json (about 80 s)
+python3 -I unity/Tools/BenchStudy/bench_study.py           # rewrite both survey files and Benches.csv
 python3 -I unity/Tools/BenchStudy/bench_study.py --check   # fail if either is stale
-python3 -I -m unittest discover -s unity/Tools/BenchStudy -v   # 16 tests, about 80 s
+python3 -I -m unittest discover -s unity/Tools/BenchStudy -v   # 17 tests, about 90 s
 ```
 
 Inputs, all committed: every PD01 pack under `Resources` except the moving models (car, tram, fleet, crowd, cabin), the PG01 ground and obstacle boxes in `Smichov/Ground.bytes`, `Smichov/WalkSteps.csv`, `Smichov/Route.csv` and `Crowd/Promenades.csv`.
