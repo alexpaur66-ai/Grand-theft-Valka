@@ -1,0 +1,34 @@
+{
+ "note": "Proposed obstacles for street.py. Not baked; the integrator adds them to Ground.bytes.",
+ "units": "Each row is [x, z, half width, half length, yaw] as in DomovyEdge/proposed-collisions.json.",
+ "recycling": [
+  [
+   -21.3325,
+   -412.951,
+   0.5975,
+   0.745,
+   -0.0
+  ],
+  [
+   -21.3325,
+   -411.351,
+   0.5975,
+   0.745,
+   -0.0
+  ],
+  [
+   -21.3325,
+   -409.751,
+   0.5975,
+   0.745,
+   -0.0
+  ],
+  [
+   -21.3325,
+   -408.151,
+   0.5975,
+   0.745,
+   -0.0
+  ]
+ ]
+}
