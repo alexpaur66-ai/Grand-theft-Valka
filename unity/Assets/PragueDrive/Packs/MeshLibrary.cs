@@ -25,7 +25,8 @@ namespace PragueDrive
             new Dictionary<(string, string, float, float, bool, int), Material>();
         readonly List<Mesh> movingShadows = new List<Mesh>();
         readonly Shader surface;
-        readonly Texture2D city, street;
+        const int RoadContactFinish = 16;
+        readonly Texture2D city, street, roadContact;
         bool disposed;
         internal MeshPack.Consumer ObserveFixtures { get; set; }
 
@@ -33,6 +34,7 @@ namespace PragueDrive
         {
             city = Resources.Load<Texture2D>("Shaders/Reflections");
             street = Resources.Load<Texture2D>("Shaders/StreetMask");
+            roadContact = Resources.Load<Texture2D>("Smichov/ContactDetail");
             surface = Resources.Load<Shader>("Shaders/PragueSurface");
             if (surface == null) surface = Shader.Find("Prague Drive/Surface");
             if (surface == null) throw new InvalidOperationException("Missing the Prague Drive surface shader.");
@@ -103,7 +105,7 @@ namespace PragueDrive
                     if (MeshPack.IsFixtureBatch(key, item)) ObserveFixtures?.Invoke(geometry);
                     var batch = new Batch
                     {
-                        Material = Finish(item),
+                        Material = Finish(key, item),
                         Part = item.part,
                         Cast = item.mode == "solid" || item.mode == "cutout",
                         Mesh = new Mesh { name = item.name }
@@ -122,9 +124,11 @@ namespace PragueDrive
 
         // Keep the physical finish separate from the tint. Headlights, wheels
         // and body panels can all share the same swatch without reflecting alike.
-        static int SurfaceKind(MeshPack.Entry item) => item.texture switch
+        int SurfaceKind(string pack, MeshPack.Entry item) => item.texture switch
         {
             "Car/Lenses" => 3,
+            "Smichov/Asphalt" when roadContact && pack == "Smichov/Street" && item.name != "asphalt Pod Děvínem garage"
+                => RoadContactFinish,
             "Smichov/Asphalt" or "Smichov/Footway" => 4,
             "Smichov/Setts" => 5,
             "Smichov/Mosaic" => 6,
@@ -139,9 +143,9 @@ namespace PragueDrive
             _ => item.name switch { "paint" => 1, "chrome" => 2, "glass" => 12, "flat" => 14, _ => 0 }
         };
 
-        Material Finish(MeshPack.Entry item)
+        Material Finish(string pack, MeshPack.Entry item)
         {
-            int kind = SurfaceKind(item);
+            int kind = SurfaceKind(pack, item);
             var key = (item.texture, item.mode, item.smoothness, item.metallic, item.doubleSided, kind);
             if (materials.TryGetValue(key, out var existing)) return existing;
             var map = item.texture.Length == 0 ? Texture2D.whiteTexture : Resources.Load<Texture2D>(item.texture);
@@ -154,6 +158,7 @@ namespace PragueDrive
             if (kind == 8) mat.EnableKeyword("PRAGUE_BREEZE");
             if (city) mat.SetTexture("_CityMap", city);
             if (street) mat.SetTexture("_StreetMask", street);
+            if (kind == RoadContactFinish) mat.SetTexture("_ContactDetail", roadContact);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Smoothness", item.smoothness);
             mat.SetFloat("_Metallic", item.metallic);

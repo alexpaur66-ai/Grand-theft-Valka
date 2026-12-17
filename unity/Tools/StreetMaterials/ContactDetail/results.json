@@ -1,0 +1,119 @@
+{
+ "note": "Offline NumPy surface study. Base RGB is decoded from sRGB before filtering. Base alpha and both detail channels remain linear. Original procedural tile.",
+ "detail_tile": {
+  "size_px": 256,
+  "metres": 0.64,
+  "mm_per_px": 2.5,
+  "angle_deg": 23.0,
+  "seed": 4041,
+  "albedo_mean": 128.0,
+  "height_mean": 127.999,
+  "albedo_std": 24.52,
+  "height_std": 48.08,
+  "seam_ratio_albedo": 0.887,
+  "seam_ratio_height": 0.928,
+  "albedo_height_correlation": 0.8948,
+  "mip_levels": 9,
+  "mip_energy_albedo": [
+   1.0,
+   0.8074,
+   0.598,
+   0.4752,
+   0.3827,
+   0.2959,
+   0.1465,
+   0.0787,
+   0.0
+  ],
+  "mip_energy_height": [
+   1.0,
+   0.7205,
+   0.4896,
+   0.3556,
+   0.2666,
+   0.1966,
+   0.1033,
+   0.0557,
+   0.0
+  ],
+  "last_mip_value": [
+   128.0,
+   127.999
+  ],
+  "sha256_albedo": "bacfc050c3fdc6b58f30b3aba936919999d8d2e66f1e1c2ddb2acfd1e99c9f9b",
+  "sha256_height": "16d4d7c425648c101f66f3e9791bf8cf35b4c24a55ef389deed546a08d4906ff"
+ },
+ "base_mip_energy_luminance": [
+  1.0,
+  0.6211,
+  0.3905,
+  0.2393,
+  0.1484,
+  0.087,
+  0.0487,
+  0.0241,
+  0.006,
+  0.0
+ ],
+ "texel_density": {
+  "centre_distance_m": 1.305,
+  "footprint_mm_per_pixel_1920x1200": 1.638,
+  "base_mm_per_texel": 6.12,
+  "detail_mm_per_texel": 2.5
+ },
+ "memory_bytes_full_chain": {
+  "detail_RG16_uncompressed": 174762,
+  "detail_RGBA32_uncompressed": 349524,
+  "detail_BC5": 87408,
+  "base_Asphalt_RGBA32_for_scale": 3145720
+ },
+ "tiling_autocorrelation_at_4_7m": {
+  "base_only": 1.0,
+  "with_detail": 0.9319
+ },
+ "aliasing_oblique_day": {
+  "base_only": {
+   "ground": {
+    "rmse_vs_4x4_reference": 3.171,
+    "shimmer_2cm_step_mean_abs": 1.013,
+    "pixels": 64000
+   },
+   "beyond_15m": {
+    "rmse_vs_4x4_reference": 1.417,
+    "shimmer_2cm_step_mean_abs": 0.114,
+    "pixels": 17688
+   }
+  },
+  "with_detail": {
+   "ground": {
+    "rmse_vs_4x4_reference": 3.231,
+    "shimmer_2cm_step_mean_abs": 1.013,
+    "pixels": 64000
+   },
+   "beyond_15m": {
+    "rmse_vs_4x4_reference": 1.417,
+    "shimmer_2cm_step_mean_abs": 0.114,
+    "pixels": 17688
+   }
+  }
+ },
+ "aliasing_near_day": {
+  "base_only": {
+   "ground": {
+    "rmse_vs_4x4_reference": 0.424,
+    "pixels": 64000
+   }
+  },
+  "with_detail": {
+   "ground": {
+    "rmse_vs_4x4_reference": 2.728,
+    "pixels": 64000
+   }
+  }
+ },
+ "shader_cost": {
+  "max_extra_fetches_per_near_road_pixel": 1,
+  "extra_samplers": 0,
+  "note": "Reuses sampler_BaseMap. The production shader skips the fetch at 12 m or a projected footprint of eight texels and during reflection capture."
+ }
+}
