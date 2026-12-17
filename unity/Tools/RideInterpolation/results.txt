@@ -1,34 +1,38 @@
 Gold line outbound, 49 km/h cap. Jolts and peak vertical on the #195/#200 60 Hz display clock; latency in 240 Hz ticks behind the wall clock
   rate | latest tick (raw)           | presented (interpolated)     | tick clock        | ideal error | mean lag raw → presented
-  GT             30 Hz |   2.1 m/s²,   0 jolts      |   2.1 m/s²,   0 jolts       |  2.1 m/s²,  0 jolts | 0.37 mm 0.368° | 0.00 (max 0.00) → 1.00 ticks
-  GT          59.94 Hz |  17.9 m/s²,  38 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.16 mm 0.189° | 0.50 (max 1.00) → 1.00 ticks
-  GT             60 Hz |   2.4 m/s²,   0 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.21 mm 0.201° | 0.00 (max 0.00) → 1.00 ticks
-  GT             75 Hz |  14.4 m/s², 133 jolts      |   2.5 m/s²,   0 jolts       |  2.6 m/s²,  0 jolts | 0.21 mm 0.201° | 0.40 (max 0.80) → 1.00 ticks
-  GT             90 Hz |  19.1 m/s², 151 jolts      |   2.7 m/s²,   0 jolts       |  2.6 m/s²,  0 jolts | 0.17 mm 0.143° | 0.33 (max 0.67) → 1.00 ticks
-  GT         119.88 Hz |  17.9 m/s²,  38 jolts      |   2.4 m/s²,   0 jolts       |  2.5 m/s²,  0 jolts | 0.12 mm 0.072° | 0.50 (max 1.00) → 1.00 ticks
-  GT            120 Hz |   2.5 m/s²,   0 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.13 mm 0.075° | 0.00 (max 0.00) → 1.00 ticks
-  GT        143.856 Hz |  18.3 m/s², 112 jolts      |   2.5 m/s²,   0 jolts       |  2.5 m/s²,  0 jolts | 0.12 mm 0.055° | 0.50 (max 1.00) → 1.00 ticks
-  GT            144 Hz |  11.7 m/s²,  88 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.058° | 0.33 (max 0.67) → 1.00 ticks
-  GT            165 Hz |   9.9 m/s², 119 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.035° | 0.50 (max 1.00) → 1.00 ticks
-  GT            200 Hz |  19.2 m/s², 113 jolts      |   2.3 m/s²,   0 jolts       |  2.3 m/s²,  0 jolts | 0.12 mm 0.043° | 0.47 (max 1.00) → 1.00 ticks
-  GT            240 Hz |   2.3 m/s²,   0 jolts      |   2.4 m/s²,   0 jolts       |  2.3 m/s²,  0 jolts | 0.00 mm 0.000° | 0.00 (max 0.00) → 1.00 ticks
-  Crossover      30 Hz |   2.1 m/s²,   0 jolts      |   2.1 m/s²,   0 jolts       |  2.1 m/s²,  0 jolts | 0.35 mm 0.357° | 0.00 (max 0.00) → 1.00 ticks
-  Crossover   59.94 Hz |  18.5 m/s²,  40 jolts      |   5.8 m/s²,   1 jolts       |  5.8 m/s²,  1 jolts | 0.19 mm 0.043° | 0.50 (max 1.00) → 1.00 ticks
-  Crossover      60 Hz |   4.6 m/s²,   1 jolts      |   3.6 m/s²,   1 jolts       |  4.6 m/s²,  1 jolts | 0.20 mm 0.191° | 0.00 (max 0.00) → 1.00 ticks
-  Crossover      75 Hz |  14.2 m/s², 141 jolts      |   4.0 m/s²,   1 jolts       |  4.7 m/s²,  1 jolts | 0.18 mm 0.190° | 0.40 (max 0.80) → 1.00 ticks
-  Crossover      90 Hz |  18.8 m/s², 150 jolts      |   4.8 m/s²,   1 jolts       |  5.9 m/s²,  1 jolts | 0.16 mm 0.135° | 0.33 (max 0.67) → 1.00 ticks
-  Crossover  119.88 Hz |  18.6 m/s²,  39 jolts      |   5.3 m/s²,   1 jolts       |  5.2 m/s²,  1 jolts | 0.13 mm 0.017° | 0.50 (max 1.00) → 1.00 ticks
-  Crossover     120 Hz |   5.9 m/s²,   1 jolts      |   4.4 m/s²,   1 jolts       |  5.9 m/s²,  1 jolts | 0.13 mm 0.071° | 0.00 (max 0.00) → 1.00 ticks
-  Crossover 143.856 Hz |  18.8 m/s², 118 jolts      |   6.3 m/s²,   1 jolts       |  6.1 m/s²,  1 jolts | 0.12 mm 0.064° | 0.50 (max 1.00) → 1.00 ticks
-  Crossover     144 Hz |  11.3 m/s²,  96 jolts      |   4.9 m/s²,   1 jolts       |  4.4 m/s²,  1 jolts | 0.13 mm 0.056° | 0.33 (max 0.67) → 1.00 ticks
-  Crossover     165 Hz |   9.7 m/s², 115 jolts      |   5.1 m/s²,   1 jolts       |  4.4 m/s²,  1 jolts | 0.12 mm 0.039° | 0.50 (max 1.00) → 1.00 ticks
-  Crossover     200 Hz |  18.8 m/s², 105 jolts      |   5.9 m/s²,   1 jolts       |  5.0 m/s²,  1 jolts | 0.12 mm 0.053° | 0.47 (max 1.00) → 1.00 ticks
-  Crossover     240 Hz |   6.6 m/s²,   1 jolts      |   4.9 m/s²,   1 jolts       |  6.6 m/s²,  1 jolts | 0.00 mm 0.000° | 0.00 (max 0.00) → 1.00 ticks
-Irregular 3–45 ms frames with stalls (30 Hz clock): latest tick 9.3 m/s², 59 jolts; presented 7.3 m/s², 4 jolts; max error vs ideal 1.12 mm position, 0.62 mm height, 0.208° angle on 12301 blended frames, 0 unblended; backwards 0.00 mm
+  GT             30 Hz |   2.2 m/s²,   0 jolts      |   2.2 m/s²,   0 jolts       |  2.2 m/s²,  0 jolts | 0.38 mm 0.368° | 0.00 (max 0.00) → 1.00 ticks
+  GT          59.94 Hz |  17.9 m/s²,  38 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.18 mm 0.189° | 0.50 (max 1.00) → 1.00 ticks
+  GT             60 Hz |   2.4 m/s²,   0 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.22 mm 0.201° | 0.00 (max 0.00) → 1.00 ticks
+  GT             75 Hz |  14.4 m/s², 136 jolts      |   2.3 m/s²,   0 jolts       |  2.5 m/s²,  0 jolts | 0.19 mm 0.201° | 0.40 (max 0.80) → 1.00 ticks
+  GT             90 Hz |  19.0 m/s², 149 jolts      |   2.6 m/s²,   0 jolts       |  2.5 m/s²,  0 jolts | 0.17 mm 0.093° | 0.33 (max 0.67) → 1.00 ticks
+  GT         119.88 Hz |  17.6 m/s²,  38 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.13 mm 0.071° | 0.50 (max 1.00) → 1.00 ticks
+  GT            120 Hz |   2.5 m/s²,   0 jolts      |   2.4 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.13 mm 0.075° | 0.00 (max 0.00) → 1.00 ticks
+  GT        143.856 Hz |  18.3 m/s², 112 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.055° | 0.50 (max 1.00) → 1.00 ticks
+  GT            144 Hz |  11.7 m/s²,  90 jolts      |   2.4 m/s²,   0 jolts       |  2.3 m/s²,  0 jolts | 0.13 mm 0.058° | 0.33 (max 0.67) → 1.00 ticks
+  GT 144 Hz phase-matched peak 2.321 m/s², presented 2.403 m/s²
+  GT            165 Hz |   9.9 m/s², 117 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.041° | 0.50 (max 1.00) → 1.00 ticks
+  GT            200 Hz |  19.2 m/s², 108 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.043° | 0.47 (max 1.00) → 1.00 ticks
+  GT 200 Hz phase-matched peak 2.486 m/s², presented 2.348 m/s²
+  GT            240 Hz |   2.4 m/s²,   0 jolts      |   2.4 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.00 mm 0.000° | 0.00 (max 0.00) → 1.00 ticks
+  Crossover      30 Hz |   2.2 m/s²,   0 jolts      |   2.2 m/s²,   0 jolts       |  2.3 m/s²,  0 jolts | 0.35 mm 0.357° | 0.00 (max 0.00) → 1.00 ticks
+  Crossover   59.94 Hz |  18.5 m/s²,  40 jolts      |   5.7 m/s²,   1 jolts       |  5.7 m/s²,  1 jolts | 0.24 mm 0.043° | 0.50 (max 1.00) → 1.00 ticks
+  Crossover      60 Hz |   4.9 m/s²,   1 jolts      |   3.8 m/s²,   1 jolts       |  4.8 m/s²,  1 jolts | 0.19 mm 0.191° | 0.00 (max 0.00) → 1.00 ticks
+  Crossover      75 Hz |  14.1 m/s², 143 jolts      |   4.1 m/s²,   1 jolts       |  4.8 m/s²,  1 jolts | 0.18 mm 0.107° | 0.40 (max 0.80) → 1.00 ticks
+  Crossover      90 Hz |  18.7 m/s², 154 jolts      |   4.9 m/s²,   1 jolts       |  6.0 m/s²,  1 jolts | 0.16 mm 0.088° | 0.33 (max 0.67) → 1.00 ticks
+  Crossover  119.88 Hz |  18.6 m/s²,  39 jolts      |   5.2 m/s²,   1 jolts       |  5.3 m/s²,  1 jolts | 0.13 mm 0.017° | 0.50 (max 1.00) → 1.00 ticks
+  Crossover     120 Hz |   5.8 m/s²,   1 jolts      |   4.4 m/s²,   1 jolts       |  5.8 m/s²,  1 jolts | 0.13 mm 0.071° | 0.00 (max 0.00) → 1.00 ticks
+  Crossover 143.856 Hz |  18.8 m/s², 119 jolts      |   6.2 m/s²,   1 jolts       |  6.1 m/s²,  1 jolts | 0.12 mm 0.064° | 0.50 (max 1.00) → 1.00 ticks
+  Crossover     144 Hz |  11.2 m/s²,  96 jolts      |   5.0 m/s²,   1 jolts       |  5.1 m/s²,  1 jolts | 0.13 mm 0.072° | 0.33 (max 0.67) → 1.00 ticks
+  Crossover 144 Hz phase-matched peak 5.026 m/s², presented 4.999 m/s²
+  Crossover     165 Hz |  10.3 m/s², 117 jolts      |   5.4 m/s²,   1 jolts       |  6.1 m/s²,  1 jolts | 0.12 mm 0.046° | 0.50 (max 1.00) → 1.00 ticks
+  Crossover     200 Hz |  18.9 m/s², 104 jolts      |   5.7 m/s²,   1 jolts       |  4.4 m/s²,  1 jolts | 0.12 mm 0.041° | 0.47 (max 1.00) → 1.00 ticks
+  Crossover 200 Hz phase-matched peak 5.740 m/s², presented 5.740 m/s²
+  Crossover     240 Hz |   5.8 m/s²,   1 jolts      |   4.4 m/s²,   1 jolts       |  5.9 m/s²,  1 jolts | 0.00 mm 0.000° | 0.00 (max 0.00) → 1.00 ticks
+Irregular 3–45 ms frames with stalls (30 Hz clock): latest tick 9.3 m/s², 59 jolts; presented 7.3 m/s², 4 jolts; max error vs ideal 1.10 mm position, 0.64 mm height, 0.210° angle on 12301 blended frames, 0 unblended; backwards 0.00 mm
 Physics with and without presentation at 144 Hz: final pose identical True, impacts 0 vs 0
-GT wet route at 144 Hz: identical physics True, 0 impacts, max error vs ideal 0.12 mm position, 0.49 mm height, 0.058° angle
+GT wet route at 144 Hz: identical physics True, 0 impacts, max error vs ideal 0.13 mm position, 0.52 mm height, 0.058° angle
 GT wet replay: 689 poses, 230 sub-tick, 111 sheltered, 186 skid strips, bump 1.00
-Crossover wet route at 144 Hz: identical physics True, 0 impacts, max error vs ideal 0.13 mm position, 0.58 mm height, 0.056° angle
+Crossover wet route at 144 Hz: identical physics True, 0 impacts, max error vs ideal 0.13 mm position, 0.58 mm height, 0.072° angle
 Crossover wet replay: 707 poses, 236 sub-tick, 117 sheltered, 170 skid strips, bump 1.00
 Recovery: snapped exactly True, first frame after moves 0.00 mm
 Pause: pose held True; first resumed frame moves 67.6 mm at 35.0 km/h (one frame is 67.5 mm)
@@ -46,5 +50,5 @@ Crossover exit while settling: without Snap the parked car stays drawn 1.73° pi
 GT slalom at 144 Hz: steering rim from the model would lead the drawn wheels by up to 30.6°; presented max error vs ideal 0.09 mm position, 0.00 mm height, 0.095° angle
 Crossover slalom at 144 Hz: steering rim from the model would lead the drawn wheels by up to 31.7°; presented max error vs ideal 0.09 mm position, 0.03 mm height, 0.095° angle
 Rest: drift over 2 s 0.0000 mm
-Cost: 496 ns per Advance on this machine (.NET 8, not Unity/IL2CPP), 0 bytes allocated over 2,000,000 calls
+Cost: 331 ns per Advance on this machine (.NET 8, not Unity/IL2CPP), 0 bytes allocated over 2,000,000 calls
 PASS  RideInterpolation
