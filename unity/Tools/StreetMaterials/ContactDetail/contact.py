@@ -1,17 +1,15 @@
 """Arm's-length contact detail for the asphalt finish (tasks 404–406).
 
-The hill road and the Na Konvářce footway pilot both draw `Smichov/Asphalt`
-or `Smichov/Footway` with asphalt finish 4 (`PragueSurface.shader`, relief
-1.2 mm in alpha). Asphalt repeats every 4.7 m at 768 px, 6.12 mm per pixel,
-so from a crouch or a step out of the car the chippings are one or two texels.
+The Na Konvářce road draws `Smichov/Asphalt` with 1.2 mm relief in alpha.
+Asphalt repeats every 4.7 m at 768 px, so each texel covers 6.12 mm. The
+footway pilot has a separate base material and keeps its existing finish.
 
 This script builds an original second layer: a 0.64 m tile at 256 px
 (2.5 mm per pixel) holding fine chippings and binder pores. It is sampled in
 world space at an angle and scale that share no period with the 4.7 m base,
-multiplies the albedo around 1.0 and adds height around 0. Its mean is exactly
-neutral, so the full box-filtered mip chain fades it to no change at range by
-construction; no distance fade or extra branch is needed. Geometry, UVs and
-material joins are untouched: only finish 4 pixels change shading.
+multiplies the albedo around 1.0 and adds height around 0. The production
+shader fades coverage with distance and projected footprint. Geometry, UVs
+and material joins stay in the baked packs.
 
 It renders offline comparisons with a small numpy ray caster (ground plane,
 trilinear sampling over full mip chains, simple sun + sky + wet film) and
@@ -46,7 +44,7 @@ ANGLE_DEG = 23.0      # rotation of the detail lattice against the road grid
 BASE_METRES = 4.7     # street.py PAVING['asphalt']
 BASE_RELIEF = .0012   # PragueSurface.shader finish 4
 DETAIL_RELIEF = .0010 # added relief for the detail height, metres for 0..1
-ALBEDO_SWING = .5     # paint *= lerp(1, 2 * detail.r, ALBEDO_SWING)
+ALBEDO_SWING = .5     # maximum factor for the signed albedo modulation
 SEED = 4041
 
 
@@ -139,6 +137,14 @@ def detail_uv(x, z):
     return (c * x - s * z) / METRES, (s * x + c * z) / METRES
 
 
+def linear_rgba(rgba8):
+    """Decode base RGB before filtering. The authored alpha is linear height."""
+    rgba = rgba8.astype(np.float32) / 255.0
+    rgb = rgba[..., :3]
+    rgba[..., :3] = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+    return rgba
+
+
 # ---------------------------------------------------------------- renderer
 
 def camera_rays(w, h, eye_y, pitch_deg, fov_deg=60.0, display_h=None):
@@ -167,17 +173,18 @@ def render(view, tex, with_detail, wet, x0=0.0, z0=0.0):
     foot_m = tt / f / cos_i
     base_rgba, lod_b = trilinear(tex['base'], x / BASE_METRES, z / BASE_METRES,
                                  foot_m / (BASE_METRES / tex['base'][0].shape[0]))
-    albedo = base_rgba[..., :3] / 255.0
-    albedo = albedo ** 2.2
-    hgt = base_rgba[..., 3] / 255.0 * BASE_RELIEF
-    hgt_scale = BASE_RELIEF
+    albedo = base_rgba[..., :3]
+    hgt = base_rgba[..., 3] * BASE_RELIEF
     if with_detail:
         du, dv = detail_uv(x, z)
-        det, _ = trilinear(tex['detail'], du, dv, foot_m / (METRES / SIZE))
-        albedo = albedo * (1 + ALBEDO_SWING * (2 * det[..., 0] / 255.0 - 1))[..., None]
-        hgt = hgt + (det[..., 1] / 255.0 - .5) * DETAIL_RELIEF
+        footprint = foot_m / (METRES / SIZE)
+        det, _ = trilinear(tex['detail'], du, dv, footprint)
+        strength = (1 - study.smoothstep(4, 64, footprint**2)) * (1 - study.smoothstep(5, 12, tt))
+        grain = (det - 128) * (strength / 255.0)[..., None]
+        albedo = albedo * (1 + 2 * ALBEDO_SWING * grain[..., 0:1])
+        hgt = hgt + grain[..., 1] * DETAIL_RELIEF
     # Screen-space height gradient -> normal (as TextureRelief does with ddx/ddy).
-    near = 1 - np.clip((tt - 17) / 15, 0, 1)
+    near = 1 - study.smoothstep(17, 32, tt)
     gx = np.zeros_like(hgt)
     gz = np.zeros_like(hgt)
     dxw = np.gradient(x, axis=1)
@@ -211,7 +218,8 @@ def render(view, tex, with_detail, wet, x0=0.0, z0=0.0):
 def to_srgb8(c):
     c = np.clip(c, 0, None)
     c = c / (1 + c * .35)                      # gentle tone map
-    return np.round(np.clip(c ** (1 / 2.2), 0, 1) * 255).astype(np.uint8)
+    encoded = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+    return np.round(np.clip(encoded, 0, 1) * 255).astype(np.uint8)
 
 
 VIEWS = {
@@ -226,7 +234,8 @@ VIEWS = {
 
 
 def textures():
-    base = np.asarray(Image.open(BASE).convert('RGBA')).astype(np.float32)
+    with Image.open(BASE) as image:
+        base = linear_rgba(np.asarray(image.convert('RGBA')))
     alb, hgt = detail()
     det = np.stack([alb, hgt], -1).astype(np.float32)
     return {'base': mip_chain(base), 'detail': mip_chain(det), 'raw': (alb, hgt)}
@@ -281,7 +290,7 @@ def tiling(tex, with_detail):
     if with_detail:
         du, dv = detail_uv(X, Z)
         det = bilinear(tex['detail'][0], du, dv)
-        lum = lum * (1 + ALBEDO_SWING * (2 * det[..., 0] / 255.0 - 1))
+        lum = lum * (1 + 2 * ALBEDO_SWING * (det[..., 0] - 128) / 255.0)
     half = len(xs) // 2
     a, b = lum[:, :half], lum[:, half:half * 2]
     a, b = a - a.mean(), b - b.mean()
@@ -311,8 +320,8 @@ def compare():
     alb, hgt = tex['raw']
     seam = lambda a: round(study.seam(a.astype(float))[0], 3)
     res = {
-        'note': ('Measured by unity/Tools/StreetMaterials/ContactDetail/contact.py with an offline '
-                 'numpy renderer, not Unity. Original art; no external textures.'),
+        'note': ('Offline NumPy surface study. Base RGB is decoded from sRGB before filtering. '
+                 'Base alpha and both detail channels remain linear. Original procedural tile.'),
         'detail_tile': {
             'size_px': SIZE, 'metres': METRES, 'mm_per_px': round(METRES / SIZE * 1000, 2),
             'angle_deg': ANGLE_DEG, 'seed': SEED,
@@ -345,10 +354,10 @@ def compare():
             'base_only': aliasing(VIEWS['near'], tex, False, shimmer=False),
             'with_detail': aliasing(VIEWS['near'], tex, True, shimmer=False)},
         'shader_cost': {
-            'extra_texture_fetches_per_finish4_pixel': 1,
+            'max_extra_fetches_per_near_road_pixel': 1,
             'extra_samplers': 0,
-            'note': ('Reuses sampler_BaseMap (wrap repeat, trilinear, aniso from the base map import). '
-                     'About eight ALU operations added; instruction counts not compiled here.'),
+            'note': ('Reuses sampler_BaseMap. The production shader skips the fetch at 12 m or '
+                     'a projected footprint of eight texels and during reflection capture.'),
         },
     }
     return res, tex

@@ -1,5 +1,5 @@
 {
- "note": "Measured by unity/Tools/StreetMaterials/ContactDetail/contact.py with an offline numpy renderer, not Unity. Original art; no external textures.",
+ "note": "Offline NumPy surface study. Base RGB is decoded from sRGB before filtering. Base alpha and both detail channels remain linear. Original procedural tile.",
  "detail_tile": {
   "size_px": 256,
   "metres": 0.64,
@@ -45,14 +45,14 @@
  },
  "base_mip_energy_luminance": [
   1.0,
-  0.6242,
-  0.398,
-  0.2497,
-  0.1588,
-  0.0941,
-  0.053,
-  0.0262,
-  0.0067,
+  0.6211,
+  0.3905,
+  0.2393,
+  0.1484,
+  0.087,
+  0.0487,
+  0.0241,
+  0.006,
   0.0
  ],
  "texel_density": {
@@ -69,30 +69,30 @@
  },
  "tiling_autocorrelation_at_4_7m": {
   "base_only": 1.0,
-  "with_detail": 0.7466
+  "with_detail": 0.9319
  },
  "aliasing_oblique_day": {
   "base_only": {
    "ground": {
-    "rmse_vs_4x4_reference": 3.065,
-    "shimmer_2cm_step_mean_abs": 0.961,
+    "rmse_vs_4x4_reference": 3.171,
+    "shimmer_2cm_step_mean_abs": 1.013,
     "pixels": 64000
    },
    "beyond_15m": {
-    "rmse_vs_4x4_reference": 1.378,
-    "shimmer_2cm_step_mean_abs": 0.112,
+    "rmse_vs_4x4_reference": 1.417,
+    "shimmer_2cm_step_mean_abs": 0.114,
     "pixels": 17688
    }
   },
   "with_detail": {
    "ground": {
-    "rmse_vs_4x4_reference": 3.134,
-    "shimmer_2cm_step_mean_abs": 1.008,
+    "rmse_vs_4x4_reference": 3.231,
+    "shimmer_2cm_step_mean_abs": 1.013,
     "pixels": 64000
    },
    "beyond_15m": {
-    "rmse_vs_4x4_reference": 1.444,
-    "shimmer_2cm_step_mean_abs": 0.119,
+    "rmse_vs_4x4_reference": 1.417,
+    "shimmer_2cm_step_mean_abs": 0.114,
     "pixels": 17688
    }
   }
@@ -100,20 +100,20 @@
  "aliasing_near_day": {
   "base_only": {
    "ground": {
-    "rmse_vs_4x4_reference": 0.421,
+    "rmse_vs_4x4_reference": 0.424,
     "pixels": 64000
    }
   },
   "with_detail": {
    "ground": {
-    "rmse_vs_4x4_reference": 2.686,
+    "rmse_vs_4x4_reference": 2.728,
     "pixels": 64000
    }
   }
  },
  "shader_cost": {
-  "extra_texture_fetches_per_finish4_pixel": 1,
+  "max_extra_fetches_per_near_road_pixel": 1,
   "extra_samplers": 0,
-  "note": "Reuses sampler_BaseMap (wrap repeat, trilinear, aniso from the base map import). About eight ALU operations added; instruction counts not compiled here."
+  "note": "Reuses sampler_BaseMap. The production shader skips the fetch at 12 m or a projected footprint of eight texels and during reflection capture."
  }
 }
