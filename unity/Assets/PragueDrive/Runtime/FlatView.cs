@@ -12,12 +12,15 @@ namespace PragueDrive
         static readonly int Lights = Shader.PropertyToID("_PragueRoomLight");
         static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
         static readonly int Mount = Shader.PropertyToID("_BaseMap_ST");
+        static readonly int BedLamp = Shader.PropertyToID("_PragueRoomLamp");
+        static readonly int BedZone = Shader.PropertyToID("_PragueRoomLampZone");
 
         readonly MeshLibrary art;
         readonly Transform parent;
         readonly Camera lens;
         readonly float streetNear;
         readonly FlatVisit visit;
+        readonly CityLamp bedside;
         readonly Home hill = new Home(), city = new Home();
         Home home;
         Texture2D latest;
@@ -45,6 +48,7 @@ namespace PragueDrive
             this.lens = lens;
             streetNear = lens.nearClipPlane;
             visit = new FlatVisit(Plan("Hill"), Plan("City"), Plan(FlatPlan.PrintShop));
+            bedside = new CityLamp(visit.City);
             desk = new PrintShopDesk<Texture2D>(ReleaseUnused, ShowShopPrint);
             rack = new WallPrintRack<Texture2D>(ReleaseUnused);
             ClearWindow();
@@ -80,6 +84,7 @@ namespace PragueDrive
             if (ChoosingWallPrint) return rack.ChoicePrompt;
             if (visit.CanLeave) return "E    Return to the street";
             if (InShop) return ShopPrompt();
+            if (bedside.Owns(Inside)) return bedside.Prompt;
             if (visit.Near("print")) return WallPrintPrompt();
             if (visit.Near("lamp"))
                 return Inside.Lamp ? "E    Switch off the reading lamp" : "E    Switch on the reading lamp";
@@ -98,6 +103,7 @@ namespace PragueDrive
                     return "Back outside    /    F at the car to get in";
                 }
                 if (InShop) return UseShop();
+                if (bedside.Owns(Inside)) return bedside.Toggle();
                 if (visit.Near("print")) return UseHomeFrame(chooseShopPrint);
                 if (visit.Near("lamp"))
                 {
@@ -119,6 +125,7 @@ namespace PragueDrive
                     room.Frame = renderer;
                     renderer.enabled = false;
                 });
+                if (place == visit.City) art.Load("Flats/CityLamp", room.Root.transform, (part, renderer) => { });
                 room.Root.SetActive(false);
             }
             if (!visit.Enter(street, car)) return "";
@@ -174,6 +181,10 @@ namespace PragueDrive
         {
             var p = Inside;
             if (p == null) return;
+            var lamp = bedside.Light(p);
+            var zone = bedside.ZonePlane;
+            Shader.SetGlobalVector(BedLamp, new Vector4(lamp.X, lamp.Y, lamp.Z, lamp.W));
+            Shader.SetGlobalVector(BedZone, new Vector4(zone.X, zone.Y, zone.Z, zone.W));
             float offset = -System.Numerics.Vector2.Dot(p.Door, p.Outward) - .055f;
             Shader.SetGlobalVector(Front, new Vector4(p.Outward.X, p.Outward.Y, offset, 1));
             Shader.SetGlobalVector(Lights, new Vector4(p.Ceiling ? 1 : 0, p.Lamp ? 1 : 0,
@@ -184,6 +195,8 @@ namespace PragueDrive
         {
             Shader.SetGlobalVector(Front, Vector4.zero);
             Shader.SetGlobalVector(Lights, Vector4.zero);
+            Shader.SetGlobalVector(BedLamp, Vector4.zero);
+            Shader.SetGlobalVector(BedZone, Vector4.zero);
         }
 
         internal void Exit()

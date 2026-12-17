@@ -1,0 +1,79 @@
+{
+ "action_point": [
+  -1.32,
+  5.3
+ ],
+ "inscribed": {
+  "living_room_m2_within_1_43_m_blocked": 1.26,
+  "standable_m2": 29.56,
+  "in_reach_m2": 2.41,
+  "lamp_owns_m2": 2.23,
+  "closest_stand_to_switch_m": 0.27,
+  "exit_m2_before_after": [
+   2.01,
+   2.01
+  ],
+  "print_m2_before_after": [
+   2.79,
+   2.56
+  ],
+  "music_m2_before_after": [
+   0.97,
+   0.97
+  ],
+  "lamp_m2_before_after": [
+   1.43,
+   1.43
+  ],
+  "closest_stand": [
+   -1.33,
+   5.57
+  ],
+  "shoulder_to_switch_m": 0.375
+ },
+ "circumscribed": {
+  "living_room_m2_within_1_43_m_blocked": 0.99,
+  "standable_m2": 23.33,
+  "in_reach_m2": 1.86,
+  "lamp_owns_m2": 1.77,
+  "closest_stand_to_switch_m": 0.39,
+  "exit_m2_before_after": [
+   1.55,
+   1.55
+  ],
+  "print_m2_before_after": [
+   2.23,
+   2.04
+  ],
+  "music_m2_before_after": [
+   0.67,
+   0.67
+  ],
+  "lamp_m2_before_after": [
+   0.84,
+   0.84
+  ],
+  "closest_stand": [
+   -1.33,
+   5.69
+  ],
+  "shoulder_to_switch_m": 0.469
+ },
+ "switch_plate_to_partition_end_m": 0.116,
+ "switch_height_m": 1.14,
+ "shade_bottom_above_headboard_m": 0.319,
+ "shade_bottom_above_floor_m": 1.36,
+ "shade_top_below_ceiling_m": 1.77,
+ "shade_projection_from_wall_m": 0.297,
+ "seated_head_estimate": {
+  "head_centre": [
+   -2.28,
+   1.309,
+   8.383
+  ],
+  "plan_gap_to_shade_rim_m": 0.194,
+  "shade_bottom_minus_head_centre_m": 0.051
+ },
+ "triangles": 1188,
+ "vertices": 1432
+}
