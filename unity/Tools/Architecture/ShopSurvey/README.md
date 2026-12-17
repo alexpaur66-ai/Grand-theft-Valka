@@ -1,5 +1,12 @@
 # The visible Anděl shopping street (tasks 263–265)
 
+The production bakery now has one striped canopy over the known Plzeňská
+bay and a continuous dark fascia on the corner. The fascia carries the
+existing PEKÁRNA category sign. The estimates below record the earlier
+survey and prototype. The production bake removes 12 sand panels, as
+counted in the actual prior mesh after the corner joins.
+[Production comparison](../../../../docs/unity/Andel-corner-shop.jpg)
+
 The study covers the first 80 m of Plzeňská east of the Nový Smíchov
 corner: game x −47 to +33 m, both sides. That is what a player sees
 around the start: Plzeňská 232/4 and 23/2 on the north side, and the

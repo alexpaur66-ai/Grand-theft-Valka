@@ -22,6 +22,12 @@
     "vertices": [28],
     "edges": {"21": [2.5, 8.9, 15.3, 21.7, 28.1], "25": [3.6], "32": [4.6]}
   },
+  "bakeryTrim": {
+    "about": "Visible trim and camera clearance. The bay awning flags record the historical ShopSurvey baseline.",
+    "fascia": {"firstEdge": 28, "lastEdge": 32, "end": 4.25, "bottom": 2.98, "top": 3.52},
+    "canopy": {"edge": 32, "from": 4.99, "to": 6.46, "attachment": 0.06, "projection": 0.90,
+               "top": 2.96, "drop": 0.34, "valance": 0.22}
+  },
   "edges": {
     "26": {"street": "Nádražní", "bays": [
       {"kind": "shop", "from": 0, "to": 4.6, "shop": 0, "depth": 2.0, "door": "none", "awning": true, "sign": false, "status": "estimate", "evidence": ["fp", "c11", "c7"]}]},

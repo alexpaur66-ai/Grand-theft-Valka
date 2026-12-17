@@ -12,6 +12,7 @@ def arcade_outline(architecture, points, boxes, ceilings):
     delta = np.roll(p, -1, axis=0) - p
     tangent = delta / np.linalg.norm(delta, axis=1)[:, None]
     normal = tangent[:, ::-1] * [1, -1]
+    canopy = plan['bakeryTrim']['canopy']
     # The renderer joins offset walls on the angle bisector, even where
     # a shallow room meets a deeper one at the corner of the bakery.
     previous = np.roll(normal, 1, axis=0)
@@ -33,8 +34,7 @@ def arcade_outline(architecture, points, boxes, ceilings):
             depth, = {b['depth'] for b in recessed}
             chain.append(p[k] - depth*(normal[k] if k == start else mitre[k]))
             # Cover the full width of the projecting belt and its mitres.
-            # Heights are conservative world Y from andel.mjs: downlights
-            # 4.19 + .17 - .012, fabric 2.52 + .17 before the plaza grade.
+            # Clear the bottom of the soffit downlights (4.19 + .17 - .012).
             length = np.linalg.norm(delta[k]) if len(recessed) == len(bays) else recessed[-1]['to']
             yaw = np.degrees(np.arctan2(*tangent[k]))
 
@@ -45,8 +45,14 @@ def arcade_outline(architecture, points, boxes, ceilings):
                 ceilings.append([*centre, (depth+lip)*.5, (high-low)*.5, yaw, height])
 
             roof(.713, 4.348)
-            if any(b.get('awning') for b in recessed):
-                roof(.86-depth, 2.69)
+            if k == canopy['edge']:
+                front = canopy['projection']
+                back = canopy['attachment']
+                start, end = canopy['from'], canopy['to']
+                centre = p[k] + (start+end)*.5*tangent[k] + ((front+back)*.5-depth)*normal[k]
+                # Use the lowest fabric edge in world Y before the plaza grade.
+                height = canopy['top'] - canopy['drop'] - canopy['valance'] + .17
+                ceilings.append([*centre, (front-back)*.5, (end-start)*.5, yaw, height])
             if len(recessed) == len(bays):
                 chain.append(p[k+1] - depth*mitre[k+1])
             else:
