@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Production GT model, and the #195/#200 bump-rubber prototype with its car adapters, read in place. -->
+    <Compile Include="../../../Assets/PragueDrive/Simulation/*.cs" />
+    <Compile Include="../../../Checks/StreetFeel/Prototype/StreetFeelModel.g.cs" />
+    <Compile Include="../../../Checks/StreetFeel/Cars.cs" />
+    <Compile Include="../../../Checks/StreetFeel/Feel.cs" />
+  </ItemGroup>
+</Project>

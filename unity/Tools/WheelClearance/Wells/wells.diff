@@ -1,0 +1,52 @@
+--- a/src/coupe.js
++++ b/src/coupe.js
+@@ -224,10 +224,11 @@
+         return [x+side*[.008,.011,.007,0][j],y,z]
+       })
+       trim.surface(26,1,(_,v,i)=>{
+-        const [x,y,z]=arc(samples[i],CUTOUT)
+-        return [lerp(x+side*.008,side*.56,v),y,z]
++        const [,y,z]=arc(samples[i],CUTOUT+.02*v)
++        const [lip]=arc(samples[i],CUTOUT)
++        return [lerp(lip+side*.008,side*(axle<0?.455:.56),v),y,z]
+       },black)
+-      trim.box(black,[side*.57,.41,axle*AXLE],[.025,.607,.739])
++      trim.box(black,[side*(axle<0?.467:.57),.41,axle*AXLE],[.025,.607,.739])
+     }
+ 
+     // Sill, mechanical shut lines, door pulls and side air inlets.
+@@ -284,7 +285,7 @@
+     })
+     trim.box(black,[0,.184,end*1.831],[1.315,.096,.409])
+   }
+-  trim.box(black,[0,.198,0],[1.224,.096,3.55])
++  trim.box(black,[0,.198,0],[.96,.096,3.55])
+   trim.box(black,[0,.188,0],[1.577,.093,1.651])
+ }
+ 
+@@ -409,7 +410,7 @@
+   for(const side of sides){
+     const x=side*.361
+     // Upholstered doors shield the stamped panels from the passenger cabin.
+-    trim.box(leather,[side*.728,.566,.24],[.048,.431,1.971],0,[-.031,0,0])
++    trim.box(leather,[side*.728,.5605,.0626],[.048,.431,1.616],0,[-.031,0,0])
+     trim.box(black,[side*.702,.769,.23],[.046,.029,1.952],0,[-.031,0,0])
+     chrome.box(silver,[side*.698,.68,-.19],[.018,.021,.135])
+     trim.box(leather,[x,.798,.298],[.496,.518,.127],.063,[.231,0,0])
+--- a/unity/Tools/Car/door-aperture.mjs
++++ b/unity/Tools/Car/door-aperture.mjs
+@@ -31,8 +31,13 @@
+ 
+   const width = TUB_HIGH[0] - TUB_LOW[0]
+   const floor = .366
++  // Inside the wheel wells (axle +-0.3695 m) stay inboard of the arch liners.
++  const wells = [[-Infinity, -.8705, .452], [-.8705, .8705, width / 2], [.8705, Infinity, .555]]
+   function tubSection(front, rear, bottom, top) {
+-    box(black, [0, (bottom + top) / 2, (front + rear) / 2], [width, top - bottom, rear - front])
++    for (const [from, to, half] of wells) {
++      const a = Math.max(front, from), b = Math.min(rear, to)
++      if (b > a) box(black, [0, (bottom + top) / 2, (a + b) / 2], [2 * half, top - bottom, b - a])
++    }
+   }
+   tubSection(TUB_LOW[2], TUB_HIGH[2], TUB_LOW[1], floor)
+   tubSection(TUB_LOW[2], -.753, floor, TUB_HIGH[1])
