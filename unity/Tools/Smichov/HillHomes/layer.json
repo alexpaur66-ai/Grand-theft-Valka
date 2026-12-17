@@ -1,0 +1,798 @@
+{
+ "note": "Original design choices fitted to OSM footprints, the seeded door layout of buildings.py and the baked ground. Not surveyed. No resident data.",
+ "credits": "Spatial data © OpenStreetMap contributors (ODbL 1.0); ground fitted from ČÚZK DMR 5G (CC BY 4.0).",
+ "palette": {
+  "porch": [
+   "FacadeLime",
+   "b9b2a4"
+  ],
+  "cheek": [
+   "FacadeLime",
+   "9d978b"
+  ],
+  "slot": [
+   "FacadeBays",
+   "b08d45"
+  ],
+  "gate": [
+   "Ironwork",
+   "3c4441"
+  ]
+ },
+ "parameters": {
+  "riser_max": 0.17,
+  "tread": 0.3,
+  "landing": 0.9,
+  "porch_width": 1.4,
+  "walk_riser_limit": 0.225
+ },
+ "houses": [
+  "35184422304212",
+  "35184422304309",
+  "35184422304311",
+  "35184422304434"
+ ],
+ "doors": [
+  {
+   "id": "35184422304434",
+   "way": 50215602,
+   "door": 1,
+   "station": 2250.443,
+   "door_x": -38.757,
+   "door_z": -1864.726,
+   "sill": 41.016,
+   "outward_yaw": -75.546,
+   "ground_at_foot": 40.992,
+   "risers": 0,
+   "riser_m": 0.0,
+   "direction": "down",
+   "items": [
+    {
+     "kind": "sill",
+     "box": [
+      -39.29,
+      -1864.589,
+      0.7,
+      0.45,
+      -75.546
+     ],
+     "top": 41.016
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -39.093,
+      -1863.824,
+      0.09,
+      0.45,
+      -75.546
+     ],
+     "top": 41.066,
+     "bottom": 40.518,
+     "retains_m": 0.198
+    },
+    {
+     "kind": "mail_slot",
+     "x": -38.777,
+     "z": -1864.721,
+     "y": 42.036,
+     "yaw": -75.546,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304434",
+   "way": 50215602,
+   "door": 2,
+   "station": 2250.443,
+   "door_x": -41.519,
+   "door_z": -1867.739,
+   "sill": 41.33,
+   "outward_yaw": -72.424,
+   "ground_at_foot": 41.488,
+   "risers": 1,
+   "riser_m": 0.158,
+   "direction": "up",
+   "items": [
+    {
+     "kind": "landing",
+     "box": [
+      -42.043,
+      -1867.573,
+      0.7,
+      0.45,
+      -72.424
+     ],
+     "top": 41.33
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -42.281,
+      -1868.326,
+      0.09,
+      0.45,
+      -72.424
+     ],
+     "top": 41.668,
+     "bottom": 41.188,
+     "retains_m": 0.288
+    },
+    {
+     "kind": "mail_slot",
+     "x": -41.538,
+     "z": -1867.733,
+     "y": 42.35,
+     "yaw": -72.424,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [
+    [
+     -42.043,
+     -1867.573,
+     0.7,
+     0.45,
+     -72.424,
+     41.33
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304309",
+   "way": 50215477,
+   "door": 0,
+   "station": 2284.041,
+   "door_x": -58.61,
+   "door_z": -1863.164,
+   "sill": 43.633,
+   "outward_yaw": -10.177,
+   "ground_at_foot": 43.328,
+   "risers": 2,
+   "riser_m": 0.153,
+   "direction": "down",
+   "items": [
+    {
+     "kind": "landing",
+     "box": [
+      -58.708,
+      -1862.622,
+      0.7,
+      0.45,
+      -10.177
+     ],
+     "top": 43.633
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -58.814,
+      -1862.032,
+      0.7,
+      0.15,
+      -10.177
+     ],
+     "top": 43.481
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -57.956,
+      -1862.335,
+      0.09,
+      0.6,
+      -10.177
+     ],
+     "top": 43.683,
+     "bottom": 42.921,
+     "retains_m": 0.3
+    },
+    {
+     "kind": "mail_slot",
+     "x": -58.614,
+     "z": -1863.144,
+     "y": 44.653,
+     "yaw": -10.177,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [
+    [
+     -58.708,
+     -1862.622,
+     0.7,
+     0.45,
+     -10.177,
+     43.633
+    ],
+    [
+     -58.814,
+     -1862.032,
+     0.7,
+     0.15,
+     -10.177,
+     43.481
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304309",
+   "way": 50215477,
+   "door": 1,
+   "station": 2284.041,
+   "door_x": -67.257,
+   "door_z": -1865.632,
+   "sill": 44.363,
+   "outward_yaw": -5.708,
+   "ground_at_foot": 44.213,
+   "risers": 1,
+   "riser_m": 0.15,
+   "direction": "down",
+   "items": [
+    {
+     "kind": "landing",
+     "box": [
+      -67.312,
+      -1865.085,
+      0.7,
+      0.45,
+      -5.708
+     ],
+     "top": 44.363
+    },
+    {
+     "kind": "mail_slot",
+     "x": -67.259,
+     "z": -1865.612,
+     "y": 45.383,
+     "yaw": -5.708,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [
+    [
+     -67.312,
+     -1865.085,
+     0.7,
+     0.45,
+     -5.708,
+     44.363
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304309",
+   "way": 50215477,
+   "door": 2,
+   "station": 2284.041,
+   "door_x": -70.043,
+   "door_z": -1867.739,
+   "sill": 44.758,
+   "outward_yaw": -103.025,
+   "ground_at_foot": 44.871,
+   "risers": 1,
+   "riser_m": 0.113,
+   "direction": "up",
+   "items": [
+    {
+     "kind": "landing",
+     "box": [
+      -70.579,
+      -1867.863,
+      0.7,
+      0.45,
+      -103.025
+     ],
+     "top": 44.758
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -70.401,
+      -1868.633,
+      0.09,
+      0.45,
+      -103.025
+     ],
+     "top": 45.074,
+     "bottom": 44.571,
+     "retains_m": 0.266
+    },
+    {
+     "kind": "mail_slot",
+     "x": -70.062,
+     "z": -1867.744,
+     "y": 45.778,
+     "yaw": -103.025,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [
+    [
+     -70.579,
+     -1867.863,
+     0.7,
+     0.45,
+     -103.025,
+     44.758
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304311",
+   "way": 50215479,
+   "door": 1,
+   "station": 2311.578,
+   "door_x": -100.68,
+   "door_z": -1869.845,
+   "sill": 49.664,
+   "outward_yaw": 80.11,
+   "ground_at_foot": 48.695,
+   "risers": 6,
+   "riser_m": 0.162,
+   "direction": "down",
+   "items": [
+    {
+     "kind": "landing",
+     "box": [
+      -100.138,
+      -1869.751,
+      0.7,
+      0.45,
+      80.11
+     ],
+     "top": 49.664
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -99.547,
+      -1869.648,
+      0.7,
+      0.15,
+      80.11
+     ],
+     "top": 49.503
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -99.252,
+      -1869.596,
+      0.7,
+      0.15,
+      80.11
+     ],
+     "top": 49.341
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -98.956,
+      -1869.545,
+      0.7,
+      0.15,
+      80.11
+     ],
+     "top": 49.18
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -98.66,
+      -1869.493,
+      0.7,
+      0.15,
+      80.11
+     ],
+     "top": 49.018
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -98.365,
+      -1869.442,
+      0.7,
+      0.15,
+      80.11
+     ],
+     "top": 48.856
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -99.535,
+      -1868.844,
+      0.09,
+      1.2,
+      80.11
+     ],
+     "top": 49.714,
+     "bottom": 48.395,
+     "retains_m": 0.255
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -99.264,
+      -1870.4,
+      0.09,
+      1.2,
+      80.11
+     ],
+     "top": 49.714,
+     "bottom": 48.395,
+     "retains_m": 0.188
+    },
+    {
+     "kind": "mail_slot",
+     "x": -100.66,
+     "z": -1869.842,
+     "y": 50.684,
+     "yaw": 80.11,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [
+    [
+     -100.138,
+     -1869.751,
+     0.7,
+     0.45,
+     80.11,
+     49.664
+    ],
+    [
+     -99.547,
+     -1869.648,
+     0.7,
+     0.15,
+     80.11,
+     49.503
+    ],
+    [
+     -99.252,
+     -1869.596,
+     0.7,
+     0.15,
+     80.11,
+     49.341
+    ],
+    [
+     -98.956,
+     -1869.545,
+     0.7,
+     0.15,
+     80.11,
+     49.18
+    ],
+    [
+     -98.66,
+     -1869.493,
+     0.7,
+     0.15,
+     80.11,
+     49.018
+    ],
+    [
+     -98.365,
+     -1869.442,
+     0.7,
+     0.15,
+     80.11,
+     48.856
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304311",
+   "way": 50215479,
+   "door": 2,
+   "station": 2311.578,
+   "door_x": -102.409,
+   "door_z": -1865.727,
+   "sill": 50.348,
+   "outward_yaw": 79.658,
+   "ground_at_foot": 49.161,
+   "risers": 7,
+   "riser_m": 0.17,
+   "direction": "down",
+   "items": [
+    {
+     "kind": "landing",
+     "box": [
+      -101.867,
+      -1865.628,
+      0.7,
+      0.45,
+      79.658
+     ],
+     "top": 50.348
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -101.277,
+      -1865.521,
+      0.7,
+      0.15,
+      79.658
+     ],
+     "top": 50.179
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -100.982,
+      -1865.467,
+      0.7,
+      0.15,
+      79.658
+     ],
+     "top": 50.009
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -100.687,
+      -1865.413,
+      0.7,
+      0.15,
+      79.658
+     ],
+     "top": 49.84
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -100.392,
+      -1865.359,
+      0.7,
+      0.15,
+      79.658
+     ],
+     "top": 49.67
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -100.097,
+      -1865.305,
+      0.7,
+      0.15,
+      79.658
+     ],
+     "top": 49.501
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -99.802,
+      -1865.251,
+      0.7,
+      0.15,
+      79.658
+     ],
+     "top": 49.331
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -101.124,
+      -1864.69,
+      0.09,
+      1.35,
+      79.658
+     ],
+     "top": 50.398,
+     "bottom": 48.786,
+     "retains_m": 0.276
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -100.84,
+      -1866.244,
+      0.09,
+      1.35,
+      79.658
+     ],
+     "top": 50.398,
+     "bottom": 48.861,
+     "retains_m": 0.356
+    },
+    {
+     "kind": "mail_slot",
+     "x": -102.389,
+     "z": -1865.723,
+     "y": 51.368,
+     "yaw": 79.658,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [
+    [
+     -101.867,
+     -1865.628,
+     0.7,
+     0.45,
+     79.658,
+     50.348
+    ],
+    [
+     -101.277,
+     -1865.521,
+     0.7,
+     0.15,
+     79.658,
+     50.179
+    ],
+    [
+     -100.982,
+     -1865.467,
+     0.7,
+     0.15,
+     79.658,
+     50.009
+    ],
+    [
+     -100.687,
+     -1865.413,
+     0.7,
+     0.15,
+     79.658,
+     49.84
+    ],
+    [
+     -100.392,
+     -1865.359,
+     0.7,
+     0.15,
+     79.658,
+     49.67
+    ],
+    [
+     -100.097,
+     -1865.305,
+     0.7,
+     0.15,
+     79.658,
+     49.501
+    ],
+    [
+     -99.802,
+     -1865.251,
+     0.7,
+     0.15,
+     79.658,
+     49.331
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304212",
+   "way": 50215380,
+   "door": 1,
+   "station": 2357.021,
+   "door_x": -54.388,
+   "door_z": -1892.162,
+   "sill": 48.413,
+   "outward_yaw": -128.736,
+   "ground_at_foot": 48.475,
+   "risers": 0,
+   "riser_m": 0.0,
+   "direction": "up",
+   "items": [
+    {
+     "kind": "sill",
+     "box": [
+      -54.818,
+      -1892.506,
+      0.7,
+      0.45,
+      -128.736
+     ],
+     "top": 48.413
+    },
+    {
+     "kind": "mail_slot",
+     "x": -54.404,
+     "z": -1892.175,
+     "y": 49.433,
+     "yaw": -128.736,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  }
+ ],
+ "skipped": [
+  {
+   "id": "35184422304311",
+   "door": 0,
+   "reason": "drop over 1.25 m"
+  }
+ ]
+}
