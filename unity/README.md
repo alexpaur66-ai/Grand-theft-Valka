@@ -169,6 +169,10 @@ The preview uses the district meshes and shaders rendered offline and the game s
 
 ### Take the return tram to Anděl
 
+[Hear one tram, then both from the same platform](../docs/unity/nadrazni-platform-ab.mp3) · [Listen aboard the return service](../docs/unity/return-ride.mp3)
+
+These short stereo excerpts use the game mixer with a simulated trip. Listen for the stop request inside the coach and the doors at Anděl. The two trams have separate positions, brakes, bells and door cycles.
+
 At Nádražní, walk north toward Anděl past the ends of both coaches and cross to the east platform when the tracks are clear. Search the map for **tram** or **tramvaj** and pin **Nádražní tram to Anděl** if you want a marker for the platform.
 
 Press **E** by a door to wait or board the tram marked **ANDĚL**. If it is still coming, press **E** again once the doors open. The ride takes about 36 seconds. **C** changes seats, **U** opens photo mode, and **E** requests the stop while moving. Press **E** at Anděl to get off. From the default start, **M** then **Home** gives a roughly 31 m walk to the parked car.
