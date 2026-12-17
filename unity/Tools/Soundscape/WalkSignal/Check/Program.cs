@@ -140,6 +140,27 @@ static class Program
         int wavAt = Array.IndexOf(args, "--wav");
         if (wavAt >= 0) return RenderWav(wavAt + 1 < args.Length ? args[wavAt + 1] : "walk-signal.wav");
 
+        // Lose the ambience bus in the middle of a wait cue. Restart 30 ms
+        // before its next pulse. A frozen or reset oscillator misses that beat.
+        {
+            const int rate = 48000;
+            var cue = new WalkCueTracker();
+            var sound = new WalkSignalSound(rate);
+            cue.Update(WalkCue.Wait, 0, false);
+            WalkSignalListener Ears() => WalkSignalListener.At(cue, ButtonX, ButtonZ, 1, 0);
+            var block = new float[2 * rate / 20];
+            sound.Mix(block, 2, Ears(), 1);
+            int before = sound.Ticks;
+            cue.Update(WalkCue.Wait, .05f, false);
+            Array.Clear(block, 0, block.Length);
+            sound.Mix(block, 2, Ears(), 0);
+            bool silent = true;
+            foreach (var value in block) silent &= value == 0;
+            cue.Update(WalkCue.Wait, .59f, false);
+            sound.Mix(block, 2, Ears(), 1);
+            Check(silent && before > 0 && sound.Ticks > before, "resume on the next live beat after a muted wait");
+        }
+
         // 1. Constants against the decree and the production poles.
         Check(WalkSignalSound.WaitRate == 1.5f && WalkSignalSound.WalkRate == 8f, "cadences 1.5 / 8 ticks per second (294/2015 Sb. § 14 (4), (5))");
         Check(WalkSignalSound.Body >= 450 && WalkSignalSound.Body <= 550, $"lowest mode {WalkSignalSound.Body} Hz inside 450–550 Hz (§ 14 (2))");

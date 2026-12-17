@@ -35,9 +35,9 @@ The repealed predecessor, vyhláška č. 30/2001 Sb., § 25 ([text](https://www.
 
 | Path | What |
 | --- | --- |
-| `WalkSignalSound.cs` | `WalkCue`, `WalkCueTracker` (game thread), `WalkSignalListener` (game → audio thread, by value), `WalkSignalSound` (audio thread, no allocation after construction). Namespace `PragueDrive`, uses `PragueDrive.Signals`. |
+| [WalkSignalSound.cs](../../../Assets/PragueDrive/Sound/WalkSignalSound.cs) | `WalkCue`, `WalkCueTracker` (game thread), `WalkSignalListener` (game → audio thread, by value), `WalkSignalSound` (audio thread, no allocation after construction). Namespace `PragueDrive`, uses `PragueDrive.Signals`. |
 | `Check/` | Headless replay with the production `SignalController`, `AndelJunction` and `AndelPlan`, plus the WAV renderer. |
-| `HOOKS.md` | Four small edits to wire it into `DriveSound` / `DriveSynth`. |
+| `HOOKS.md` | Production wiring and the full mix replay. |
 
 ## Checks
 
@@ -66,9 +66,8 @@ The replay starts the controller, presses the south button at 5 s and listens 1.
 
 The WAV option renders 80 s at 48 kHz: walking 26 m along the Plzeňská pavement at 1.3 m/s to the button, pressing at 20 s, waiting, then crossing at 1.2 m/s on walk (61.3 s). The dominant frequency of a tick in it is 504 Hz (FFT, 5.9 Hz bins); peak −18.3 dBFS.
 
-## Not checked
+## In the game
 
-- Nothing ran in Unity, and nobody has listened on a Windows device.
-- The hook edits to `DriveSynth.cs` compiled in a reverted scratch copy, and `unity/Checks/Sound` still passed. The `DriveSound.cs` and `PragueGame.cs` edits are Unity code and were not compiled.
-- The north and east crossings have no tick, because the brief named the south crossing. Adding them means two more voices per crossing.
-- Buildings and the tram do not block or mask the tick.
+[Listen at the crossing](../../../../docs/unity/Radlicka-walk-signal.mp3). This 15-second production mix replay starts 25 seconds into a fresh signal cycle. The pedestrian presses at 5 seconds on that clock. About 3.7 seconds into the clip the slow tick switches to the faster beat. About 10.7 seconds in, the walk lamp starts clearing and the tick stops. Footsteps and the neighbourhood continue. The sample uses 16 dB of gain and fades at both ends.
+
+The 44 checks include a muted hold followed by the next live beat. The production mixer also checks that the master and Surroundings controls work independently and that a closed cabin attenuates the signal. End-to-end timing and output on a physical Windows audio device still need validation. The north and east crossings are silent. The current model has distance, stereo direction and enclosure filtering. It does not simulate a passing tram or a building screening the speaker.

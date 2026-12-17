@@ -460,6 +460,11 @@ static partial class Program
 
     public static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--crossing-wav")
+        {
+            Save(args[1], CrossingDemo());
+            return;
+        }
         if (args.Length == 2 && args[0] == "--garage-wav")
         {
             Save(args[1], GarageDemo());
@@ -520,6 +525,7 @@ static partial class Program
         BusIdleChecks();
         GardenBirdChecks();
         HillCourtsChecks();
+        CrossingMixChecks();
         WalkChecks();
         if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);
         if (args.Length == 2 && args[0] == "--shoes-wav") Save(args[1], WalkDemo().shoes);

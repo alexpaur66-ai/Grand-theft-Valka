@@ -174,6 +174,7 @@ namespace PragueDrive
         readonly Voice east, west;
         float fader, lowL, lowR;
         uint epoch;
+        bool synchronised;
         WalkCue cue;
         long counter;
         bool cutting;
@@ -232,15 +233,23 @@ namespace PragueDrive
         /// </summary>
         internal void MixInto(Span<float> data, int channels, in WalkSignalListener ears, float gain, bool paused)
         {
-            if (Interlocked.Exchange(ref pending, 0) != 0) Clear();
+            if (Interlocked.Exchange(ref pending, 0) != 0)
+            {
+                Clear();
+                synchronised = false;
+            }
             if (!(gain > 0) || float.IsInfinity(gain))
             {
-                if (Sounding) Clear();
+                // A muted bus can span several beats of an unchanged lamp.
+                // Drop the filter tail, then rejoin on the live controller clock.
+                if (synchronised) Clear();
+                synchronised = false;
                 return;
             }
-            if (ears.Epoch != epoch)
+            if (!synchronised || ears.Epoch != epoch)
             {
                 // A new cue: Walk or Wait start on their own clock; Silent cuts.
+                synchronised = true;
                 epoch = ears.Epoch;
                 cue = ears.Cue;
                 cutting = cue == WalkCue.Silent;
@@ -255,7 +264,7 @@ namespace PragueDrive
                 }
             }
             bool quiet = !Sounding && lowL == 0 && lowR == 0;
-            if (paused && quiet) return;
+            if (quiet && (paused || cue == WalkCue.Silent)) return;
             if (!paused && quiet && !ears.Audible) { if (cue != WalkCue.Silent) Advance(data.Length / channels, ears); return; }
             float volume = Math.Min(gain, 2);
             float pole = 1 - MathF.Exp(-2 * MathF.PI * Math.Min(ears.Corner > 0 ? ears.Corner : 300, .45f * rate) / rate);

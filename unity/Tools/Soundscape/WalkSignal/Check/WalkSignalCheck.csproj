@@ -10,7 +10,7 @@
     <DefineConstants>$(DefineConstants);SIGNAL_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../WalkSignalSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/WalkSignalSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Signals/SignalCycle.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Signals/AndelJunction.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Signals/AndelPlan.cs" />
