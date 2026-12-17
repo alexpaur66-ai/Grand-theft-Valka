@@ -16,7 +16,7 @@ namespace PragueDrive
             "Transit/Tram", "Crowd/Residents", "Smichov/Details", "Smichov/Gardens", "Smichov/Bank",
             "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge",
             "Smichov/Konvarce", "Smichov/SouthCourt", "Smichov/SouthGardens",
-            "Flats/Hill", "Flats/City"
+            "Flats/Hill", "Flats/City", "Flats/PrintShop"
         });
     }
 

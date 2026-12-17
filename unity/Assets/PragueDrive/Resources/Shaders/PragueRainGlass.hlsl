@@ -1,4 +1,4 @@
-// Rain on the GT windscreen, evaluated per pixel on the existing glass.
+// Rain on the GT windscreen and the crossover's seat-view pane.
 // Original math for Prague Drive. No textures, keywords, loops or render
 // targets. Target: shader model 3.5, the same as PragueSurface.shader.
 //
@@ -16,7 +16,9 @@
 //                       creep distance m, integrated on the CPU and wrapped
 //                       to RG_CREEP_WRAP)
 //   _PragueRainWipe  = (current stroke start s, previous stroke start s,
-//                       stroke length s, 0). Use -1000 when no stroke yet.
+//                       stroke length s, crossover pane flag).
+//                       Use -1000 when no stroke yet. The crossover mask
+//                       stores (x, s) metres directly in its mesh UV0.
 // rain == 0 returns the input untouched, so dry days and nights are
 // bit-identical to the current glass.
 
@@ -33,6 +35,10 @@ static const float RG_GATE = .006;          // metres off the glass still treate
 static const float RG_HEIGHT = .082, RG_DRIVER = -.107, RG_PASSENGER = .540;
 static const float RG_INNER = .108, RG_OUTER = .572;
 static const float RG_LIMIT_DRIVER = 1.8325957, RG_LIMIT_PASSENGER = 1.5707963; // 105° and 90°
+// Crossover linkage arc from Tools/PlayerCar/WetCabin/layout.json.
+static const float RG_CROSS_HEIGHT = .045, RG_CROSS_DRIVER = -.050, RG_CROSS_PASSENGER = .575;
+static const float RG_CROSS_INNER = .070, RG_CROSS_OUTER = .590;
+static const float RG_CROSS_LIMIT_DRIVER = 1.9198622, RG_CROSS_LIMIT_PASSENGER = 1.5707963;
 // Droplets: one candidate per cell, drop kept inside its cell.
 static const float RG_CELL = .012;          // metres
 static const float RG_RADIUS_MIN = .0008, RG_RADIUS_RANGE = .0021;  // as WindscreenWater.cs
@@ -76,11 +82,11 @@ float3 RainGlassPane(float3 p)
 }
 
 // Fraction of the blade's travel at which it reaches (x, s); 2 if never.
-float RainGlassContact(float pivot, float limit, float2 q)
+float RainGlassContact(float pivot, float limit, float2 q, float height, float inner, float outer)
 {
-    float across = pivot - q.x, up = q.y - RG_HEIGHT;
+    float across = pivot - q.x, up = q.y - height;
     float r2 = across * across + up * up;
-    bool inside = up >= 0 && r2 >= RG_INNER * RG_INNER && r2 <= RG_OUTER * RG_OUTER;
+    bool inside = up >= 0 && r2 >= inner * inner && r2 <= outer * outer;
     return inside ? atan2(up, across) / limit : 2;
 }
 
@@ -115,17 +121,23 @@ float RainGlassHash(float2 cell, float salt)
     return frac(a * (a * 211.37 + 47.13));
 }
 
-RainGlassSample RainGlassEvaluate(float3 objectPosition)
+RainGlassSample RainGlassEvaluate(float3 pane, bool crossover)
 {
     RainGlassSample o = (RainGlassSample)0;
     float rain = _PragueRainGlass.x;
-    float3 pane = RainGlassPane(objectPosition);
     if (rain <= 0 || pane.z > RG_GATE) return o;
     float2 q = pane.xy;
     float now = _PragueRainGlass.z, speed = _PragueRainGlass.y;
-    float ageD = RainGlassAge(RainGlassContact(RG_DRIVER, RG_LIMIT_DRIVER, q), now,
+    float height = crossover ? RG_CROSS_HEIGHT : RG_HEIGHT;
+    float inner = crossover ? RG_CROSS_INNER : RG_INNER;
+    float outer = crossover ? RG_CROSS_OUTER : RG_OUTER;
+    float driver = crossover ? RG_CROSS_DRIVER : RG_DRIVER;
+    float passenger = crossover ? RG_CROSS_PASSENGER : RG_PASSENGER;
+    float driverLimit = crossover ? RG_CROSS_LIMIT_DRIVER : RG_LIMIT_DRIVER;
+    float passengerLimit = crossover ? RG_CROSS_LIMIT_PASSENGER : RG_LIMIT_PASSENGER;
+    float ageD = RainGlassAge(RainGlassContact(driver, driverLimit, q, height, inner, outer), now,
                               _PragueRainWipe.x, _PragueRainWipe.y, _PragueRainWipe.z);
-    float ageP = RainGlassAge(RainGlassContact(RG_PASSENGER, RG_LIMIT_PASSENGER, q), now,
+    float ageP = RainGlassAge(RainGlassContact(passenger, passengerLimit, q, height, inner, outer), now,
                               _PragueRainWipe.x, _PragueRainWipe.y, _PragueRainWipe.z);
     float age = min(ageD, ageP);
     bool swept = age < RG_NEVER;
@@ -189,11 +201,18 @@ bool RainGlassFacing(float3 objectNormal)
 
 // Splice into the glass branch of PragueSurface (_Mode == 2) just before its
 // return. Leaves window and alpha untouched when rain is zero.
-void RainGlassApply(inout half3 window, inout half alpha, half3 env, float3 objectPosition, float3 objectNormal)
+void RainGlassApply(inout half3 window, inout half alpha, half3 env, float3 objectPosition,
+                    float3 objectNormal, float2 wetCoordinates)
 {
     if (_PragueRainGlass.x <= 0) return;
-    if (!RainGlassFacing(objectNormal)) return;
-    RainGlassSample r = RainGlassEvaluate(objectPosition);
+    bool crossover = _PragueRainWipe.w > .5;
+    float3 pane = float3(wetCoordinates, 0);
+    UNITY_BRANCH if (!crossover)
+    {
+        if (!RainGlassFacing(objectNormal)) return;
+        pane = RainGlassPane(objectPosition);
+    }
+    RainGlassSample r = RainGlassEvaluate(pane, crossover);
     half3 body = half3(.094, .129, .169), bright = half3(.898, .957, .980);  // WindscreenWater colours
     half water = max(r.drop, r.runoff);
     window = lerp(window, body + env * .35, water * .55);
