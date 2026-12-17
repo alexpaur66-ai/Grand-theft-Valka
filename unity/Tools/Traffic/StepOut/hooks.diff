@@ -47,19 +47,19 @@
 @@ -59 +60 @@
 -        float stop, remaining, bellCooldown, retry;
 +        float stop, remaining, bellCooldown, retry, walkerHold;
-@@ -225 +226 @@
+@@ -229 +230 @@
 -            remaining = Doors = Bell = bellCooldown = retry = turnaround = 0;
 +            remaining = Doors = Bell = bellCooldown = retry = turnaround = walkerHold = 0;
-@@ -249 +250 @@
+@@ -253 +254 @@
 -            retry = 0;
 +            retry = walkerHold = 0;
-@@ -362 +363 @@
+@@ -367 +368 @@
 -            Doors = Bell = bellCooldown = retry = 0;
 +            Doors = Bell = bellCooldown = retry = walkerHold = 0;
-@@ -503,0 +505,2 @@
+@@ -509,0 +511,2 @@
 +            float decel = Deceleration;
 +            bool heldByWalker = false;
-@@ -511,7 +514,10 @@
+@@ -517,7 +520,10 @@
 -                    if (!blocked && crossing)
 -                    {
 -                        blocked = probe.Occupied(in foot.Body, .38f)
@@ -77,14 +77,14 @@
 +                        decel = WalkingObserver.CrossingBrake(Speed, gap, Deceleration, WalkerBrake, dt);
 +                    heldByWalker = (walker || approachingWalker) && gap == 0 && Speed < .05f;
 +                    target = Min(target, Sqrt(2 * Deceleration * gap));
-@@ -521,0 +528,3 @@
+@@ -527,0 +534,3 @@
 +            if (heldByWalker) walkerHold = WalkerRelease;
 +            else walkerHold = Max(0, walkerHold - dt);
 +            if (walkerHold > 0 && Speed < .05f) target = 0;
-@@ -526 +535 @@
+@@ -532 +541 @@
 -            float v = Min(Speed + Acceleration*dt, Max(target, Speed - Deceleration*dt));
 +            float v = Min(Speed + Acceleration*dt, Max(target, Speed - decel*dt));
-@@ -550,0 +560 @@
+@@ -559,0 +569 @@
 +            walkerHold = 0;
 --- a/unity/Assets/PragueDrive/Geography/WalkingObserver.cs
 +++ b/unity/Assets/PragueDrive/Geography/WalkingObserver.cs
