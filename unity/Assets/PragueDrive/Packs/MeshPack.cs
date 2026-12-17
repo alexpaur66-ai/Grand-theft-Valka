@@ -97,6 +97,7 @@ namespace PragueDrive
         // compact bay lenses and street lamps, keeping the other strips out.
         internal static bool IsFixtureBatch(string key, Entry item) =>
             key == "Smichov/Fixtures" ||
+            (key == "Smichov/Domovy" && item.mode == "unlit" && item.name == "Domovy · side entry lamp") ||
             (key == "Smichov/Terminal" && item.mode == "unlit" &&
              (item.name.StartsWith("Terminal edge Furniture ", StringComparison.Ordinal) ||
               item.name.StartsWith("South hill Furniture ", StringComparison.Ordinal)));

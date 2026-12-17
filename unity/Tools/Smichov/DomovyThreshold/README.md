@@ -1,17 +1,29 @@
 # Ženské domovy · a door on Stroupežnického (tasks 308–310)
 
-[Tasks 308–310](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7795505823) ask for the weakest public pedestrian approach to the long block beyond the new recycling pad and bus stop, a check of open map and official evidence for a real entrance, change in level or canopy, and one lighting-ready entrance cluster there. This folder is a standalone study. It writes only here; `Domovy.bytes`, `Ground.bytes` and every other shared file are unchanged.
+Walk south on Stroupežnického beside Ženské domovy. Before the recycling point and the E2 metro stairs, look for the double door and the strip of warm light under its lintel. The closed side door is an original interpretation of a plausible entrance at the documented Stroupežnického address. The mapped main entrance is still in the north court off Ostrovského.
+
+[Compare the previous façade with the side entrance](Vulkan-comparison.jpg). The paired offline Vulkan views use the game's assets, shader, ground and resident poses. The driving-height view and the view from stop W show where the façade sits behind the verge. The control pair at the north entrance is pixel-identical in daylight and at night. The renderer freezes the action at eight seconds. Native Unity controls and moving traffic were outside this visual check.
 
 ```sh
-python3 -m pip install numpy==2.3.5 shapely==2.2.0 Pillow==13.0.0 scipy pyproj   # as Tools/Smichov
-python3 -I unity/Tools/Smichov/DomovyThreshold/threshold.py          # pack, cluster.json and read checks (about 40 s)
-python3 -I unity/Tools/Smichov/DomovyThreshold/threshold.py --check  # fail if either is stale (about 5 s)
-python3 -I unity/Tools/Smichov/DomovyThreshold/recipe.py             # measure the Domovy edit in scratch
-python3 -I -m unittest discover -s unity/Tools/Smichov/DomovyThreshold -v   # 14 tests
-python3 -I unity/Tools/Smichov/DomovyThreshold/views.py              # about 45 s, rewrites views/*.jpg
+python3 unity/Tools/Smichov/Domovy/domovy.py            # bake the playable Domovy pack
+python3 unity/Tools/Smichov/Domovy/domovy.py --check    # rebuild and compare byte for byte
+python3 unity/Tools/Smichov/Domovy/tints.py --check
+python3 unity/Tools/Smichov/DomovyThreshold/threshold.py        # update the measured fit and routes
+python3 unity/Tools/Smichov/DomovyThreshold/threshold.py --check
+python3 -m unittest discover -s unity/Tools/Smichov/DomovyThreshold -v
+dotnet run -c Release --project unity/Checks/Atmosphere
+dotnet run -c Release --project unity/Checks/PedestrianAccess
 ```
 
+Install the [Smíchov tool dependencies](../README.md) plus SciPy for the pavement route check. [`cluster.json`](cluster.json) records the results. Refresh it after adding nearby crowd routes so its clearances reflect the current bake. The original flat-shaded study views are retained in [`views/`](views). To repeat that geometry check against the playable bake, run `views.py --out /tmp/domovy-geometry`.
+
 Coordinates are metres from the route origin (`data/projection.py`), +X east, +Z north. **Measured** means read from committed game data or projected from a source. **Estimate** means chosen here.
+
+## Historical comparison
+
+The reviewed #263 proposal is preserved in [`DomovyThreshold.bytes`](DomovyThreshold.bytes) and [`recipe.diff`](recipe.diff). [`recipe.py`](recipe.py) verifies those files and compares the archived geometry with the corresponding pieces of the installed mesh. Run `python3 unity/Tools/Smichov/DomovyThreshold/recipe.py` to see the triangle counts for both versions. In a checkout at `ccaf15d`, the same command reproduces the original scratch comparison using the original wall and placement table.
+
+The playable generator is [`Domovy/domovy.py`](../Domovy/domovy.py) and its output is `Resources/Smichov/Domovy.bytes`. The archival mesh and patch live alongside the original flat-shaded study views.
 
 ## Sources (read 17 December 2026)
 
@@ -51,79 +63,25 @@ So the door's existence on this side is **plausible but unverified**, and its po
 
 ## 309 · The cluster
 
-**Placement.** On wall 1 (the 21.72 m wall directly behind stop W and the recycling point), the cluster replaces one ground-row window. Candidate windows had to keep 3.0 m from the #252 waiting group and their walks (copied in [`stop-group.json`](stop-group.json) from #252 at `d2aee64`). Of the windows that qualify, the generator picks the one that most directly faces the stop: u = 5.612 m, the window centred at (−33.4, −401.0). The one at u = 3.306 m faces it better but is 1.27 m from the group's walk.
+**Placement.** On wall 1 (the 21.72 m wall directly behind stop W and the recycling point), the cluster replaces one ground-row window. Candidate window axes had to keep 3.0 m from the #252 waiting group and their walks (copied in [`stop-group.json`](stop-group.json) from #252 at `d2aee64`). Of the windows that qualify, the generator picks the one that most directly faces the stop: u = 5.612 m, the window centred at (−33.4, −401.0). The one at u = 3.306 m faces it better but is 1.27 m from the group's walk.
 
-**What it draws** (`DomovyThreshold.bytes`, PD01, 5 batches, **236 triangles**, 3.3 KB). All sizes and colours are estimates. The colours are those of the complex's own main portal (`Domovy/portal.py`).
+**Doorway.** Two dark metal leaves, kick plates, pulls, a call button and a three-light transom fit into the old sash opening. Stone jambs and the head band align with the block's existing storey lines. The nominal opening is 1.80 m wide with the door head 2.30 m above the paving. Both are estimates. The old window head is 9.325 m in the game. The sill is 5.478 m and the 3.79 m² sett mat follows the paving at a 6 mm visual lift. The surround projects at most 159 mm. The design has no canopy, rails or tenant sign.
 
-| Batch | Texture | Triangles | Contents |
-| --- | --- | ---: | --- |
-| stone | Smichov/FacadeLime | 60 | Two 0.24 m jambs and a head band up to the old window head (9.325 m), 0.155 m proud; a 0.20 m stone lintel at the door head; darker 0.35 m base course |
-| glazing | Smichov/FacadeBays | 10 | Two door leaves and three transom lights, set back at 0.065 m, so 9 cm behind the stone face (the main portal's door glass uv) |
-| metal | vertex colour | 152 | Anthracite frame, centre stile and transom mullions, steel kick plates, two pull bars, call panel inside the reveal, dark vestibule plane behind the glass |
-| lamp | vertex colour | 10 | 0.72 × 0.05 m warm diffuser on the lintel soffit, the lighting hook |
-| threshold | Smichov/Setts | 4 | 3.79 m² of setts laid 6 mm above the pavement, 0.3 m beyond the stone each side, 1.6 m deep |
+The four solid pieces share the east plaster, glazing, threshold and metalwork batches in `Smichov/Domovy`. The fifth piece is one two-triangle lens registered in the existing `LampField`; it uses the warm tint from the north portal. The lens shares the fixture material and the game retains eight light slots. The pack changes from 367,792 to 369,855 bytes, from 32,183 to 32,397 triangles, and from five to six renderers. The removed sash consumes its original curtain choice. One neighbouring pane's evening tint moves by a few sRGB steps when its tint is recalculated.
 
-Clear opening 1.80 m. The door head is 2.30 m above the threshold, and the glass continues up to the old window head. The level threshold is at pavement height (5.478 m at the door centre). **No rails:** the entrance is level, so the brief's "rails as applicable" does not apply. **No canopy:** no source shows one.
+## 310 · Exterior approach
 
-**Lighting-ready.** `cluster.json` `lamp_anchor` = (−33.256, 7.758, −400.943), the centre of the diffuser underside. At an assumed 800 lm Lambertian downlight (estimate, not a fitting), direct illuminance on the threshold is 36–48 lx at 0.3 m from the door, 28–37 lx at 1 m and 20–24 lx at 1.6 m.
+The solid doorway is 3.03 m from the nearest live `Promenades.csv` span. The saved #252 group and walks are 2.15 m from the solids and 1.67 m from the flush mat. The jambs start below the pavement. The sill line falls 21.2 mm across its width, with a modelled sill rise of at most 3.1 mm above the low point. `PedestrianAccess` walks from both sides along the installed pavement to 70 cm outside the wall plane using the game's walking controller. The closed façade uses the existing building contact.
 
-## 310 · Checks (`cluster.json` `checks`, `access`, `read`, `lamp_lux`)
+The analysis traces paved routes on the current PG01 mesh around static obstacles. Widths are estimates from a 0.25 m grid. The metro routes reach pavement outside the mouths. They do not describe access below street level.
 
-- **Walk clearance:** below 2.5 m nothing stands more than 0.159 m off the wall, inside Domovy's 0.16 m rule. No PG01 obstacle rows are added; the contacts are unchanged.
-- **Retained fabric:**
-  - 0.213 m from the stone to the next ground-row window and 1.23 m from the head band to the sill above.
-  - Upper rows, panels, attic and other walls are untouched (see the recipe below).
-- **Threshold:** 6.0 mm above the baked pavement everywhere, entirely on pavement. The jambs start below the lowest ground. The pavement along the 1.8 m sill line falls 21 mm, so a level sill sits up to 21 mm above the pavement at the low end.
-- **Walkers and the stop group:**
-  - The nearest `Promenades.csv` walk (row 209) passes 3.03 m from the solids.
-  - The #252 group is 2.15 m from the solids. Their walk passes 1.67 m from the flush threshold.
-- **Accessible route on existing pavement:** from the threshold, a 0.25 m grid over baked pavement and setts, minus obstacle boxes and buildings, keeping at least 0.9 m clear.
+| To | Paved route | Estimated clear width | Grade over 2 m | Largest 0.25 m rise |
+| --- | ---: | ---: | ---: | ---: |
+| Stop W kerb strip | 52.8 m | 1.4 m | 4.3 % | 19.2 mm |
+| E2 mouth | 39.5 m | 1.0 m | 3.3 % | 9.3 mm |
+| E1 mouth | 54.5 m | 1.1 m | 3.3 % | 12.4 mm |
+| Main entrance, north court | 130.0 m | 1.0 m | 3.8 % | 10.4 mm |
 
-  | To | Shortest route | Widest clear width that still connects | Steepest grade over 2 m |
-  | --- | ---: | ---: | ---: |
-  | Stop W kerb strip | 52.8 m | 1.4 m | 4.3 % |
-  | E2 mouth | 39.5 m | 1.0 m | 3.3 % |
-  | E1 mouth | 54.5 m | 1.1 m | 3.3 % |
-  | Main entrance, north court | 130.0 m | 1.0 m | 3.8 % |
+The walk from stop W goes around the grass verge. The nearest [baked lowered kerb](../KerbRamps/README.md) is 383.6 m away in plan, near the Anděl crossing. The doorway therefore uses the existing Stroupežnického pavement connection. `Ground.bytes`, `Street.bytes`, the collision rows and the marked routes are identical to the pre-door bake.
 
-  The stop is 9.9 m away in a straight line, but the walk is 52.8 m: the 9.65 m verge between the wall pavement and the kerb strip is grass, and OSM maps no path across it. A paved link would be a shared ground change and is not proposed here.
-- **Day read:** offline renders at 640 × 360 from three walking eyes 14–15 m away. The opening subtends 6.7–7.3°. Weber contrast of the opening against the wall beside it at 0.5–2.0 m height:
-
-  | Eye | Before | After |
-  | --- | ---: | ---: |
-  | Stop W kerb strip | +0.01 | −0.53 |
-  | Stroupežnického, north | −0.02 | −0.36 |
-  | By the recycling point | +0.01 | −0.53 |
-
-- **Night read:** the diffuser is the nearest surface in 15, 5 and 8 pixels from those eyes, so it is not hidden by the lintel or the jambs.
-- [`views/`](views): current main | with the cluster | a dusk placement tile (the image darkened, the lamp batch drawn at full brightness). They are flat-shaded numpy renders, not Unity captures, and the dusk tile is not a lighting preview.
-
-## Integration (not done here)
-
-1. **Open the wall in Domovy.** Apply [`recipe.diff`](recipe.diff) to `Domovy/domovy.py` (two anchored edits, generated by `recipe.py --write-diff`), then rebake with `python3 unity/Tools/Smichov/Domovy/domovy.py`. Without it, the Domovy plaster (0.101 m) hides the glass above 6.91 m.
-
-   Measured in scratch by `recipe.py`:
-
-   | Batch | Triangles | Change |
-   | --- | --- | --- |
-   | plaster east | 11,474 → 11,462 | Changes only in the hole and in the plaster's bottom return along wall 1 |
-   | windows and doors | 2,262 → 2,260 | The replaced window is gone. `tints.assign` gives one neighbouring window (u ≈ 7.6 m) a different tint |
-   | plaster west, thresholds, metalwork | unchanged | Byte-identical triangles |
-
-   The edit still draws the replaced window's curtain tile, so every later curtain keeps its seeded choice.
-2. **Add this pack.**
-   - Copy `DomovyThreshold.bytes` to `Assets/PragueDrive/Resources/Smichov/` with a new `.meta`, then run `python3 unity/Tools/metadata.py`.
-   - Add `"Smichov/DomovyThreshold"` after `"Smichov/Domovy"` in `Packs/MeshPack.cs`.
-   - Load it after Domovy in `Runtime/PragueGame.cs`.
-3. **Lamp.** Route the `DomovyThreshold · lamp` batch to the street-lamp emissive material, as the main entrance diffuser in Fixtures. Optionally add a point or spot light at `lamp_anchor`.
-4. **No collision rows,** no Ground rebake and no walker data change are needed.
-
-Base: main `435c489`. #252 does not need to land first; its group positions are copied with provenance.
-
-## Not checked
-
-- Whether a door really exists on this side, and where. The cluster is a plausible secondary entrance, not a match to the building.
-- Nothing ran in Unity. The views use flat shading with no shadows, reflections or lightmaps. The FacadeBays door tile reflects a street scene that may read oddly in the dark vestibule.
-- The interior floor level. The ground-row windows start 2.26 m above the pavement, which suggests a raised ground floor. A level entrance would then need an internal stair or lift; that is not modelled.
-- No Czech accessibility rule was checked. The 0.9 m route width, the 25 mm sill-fall test limit and the 5 % grade limit are this study's own thresholds.
-- The lamp output is an assumption, and the illuminance is direct light only.
+The terrain and opening checks describe the game model. The real door and its position remain unverified. Interior floor height, step-free access through the building and compliance with Czech accessibility standards were outside the study. No street imagery was imported.

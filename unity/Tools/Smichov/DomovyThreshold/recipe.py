@@ -1,21 +1,14 @@
-"""The Domovy edit that opens the wall for the threshold cluster.
+"""Compare the historical #263 proposal with the installed side entrance.
 
-The cluster's glass sits 0.065 m in front of the shell, behind the Domovy
-plaster (0.101 m). Domovy.bytes therefore needs a hole where the cluster
-replaces one ground-row window. This script applies two anchored edits to
-a scratch copy of Domovy/domovy.py, bakes it in memory and compares it with
-the committed Domovy.bytes. It never writes to Domovy/ or Resources/.
+Use the default command to verify the archived patch and mesh and compare
+their geometry with the installed bake. Use --diff to print the archived
+source changes. On the pre-integration source and placement table, the
+original scratch comparison below measures the two proposed wall edits.
 
-    python3 -I unity/Tools/Smichov/DomovyThreshold/recipe.py           # print the measured delta
-    python3 -I unity/Tools/Smichov/DomovyThreshold/recipe.py --diff    # print the edit as a unified diff
-
-To integrate, apply the same two edits to Domovy/domovy.py (or run with
---write-diff and `git apply` the result), then rebake Domovy.bytes with
-`python3 unity/Tools/Smichov/Domovy/domovy.py` and ship it with
-DomovyThreshold.bytes.
+    python3 -I unity/Tools/Smichov/DomovyThreshold/recipe.py
 """
 import argparse
-import difflib
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -118,22 +111,48 @@ def compare(cfg=None):
     return report
 
 
+def compare_installed():
+    import domovy as D
+
+    archived = HERE / 'DomovyThreshold.bytes'
+    for path, sha in (
+        (archived, 'd65bbb19c28bb58b5ddb06e33bc7d650acb8126c44c0bdd290fb84f16be1cd73'),
+        (HERE / 'recipe.diff', '2186288f9f3ed3ebfcf01a1fe0474d66bf3955dd48b99615364a1ff17db3b48a'),
+    ):
+        if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+            raise ValueError(f'The archived #263 reference changed: {path.name}')
+
+    _, layer = D.generate()
+    door = layer.side_door
+    preview = {b['name'].split(' · ')[-1]: b for b in D.read_pack(archived)}
+    packed = {b['name']: b for b in D.read_pack(D.PACK)}
+    report = {}
+    for old_name, mesh, packed_name in (
+        ('stone', door.stone, layer.lime(door.face).name),
+        ('glazing', door.glass, layer.glazing.name),
+        ('metal', door.metal, layer.metal.name),
+        ('threshold', door.paving, layer.paving.name),
+        ('lamp', door.lamp, door.lamp.name),
+    ):
+        original = preview[old_name]['positions']
+        live = packed[packed_name]['positions'][-len(mesh.points):]
+        np.testing.assert_array_equal(live, np.asarray(mesh.points, dtype=np.float32), err_msg=old_name)
+        np.testing.assert_allclose([live.min(0), live.max(0)], [original.min(0), original.max(0)],
+                                   atol=.025, rtol=0, err_msg=old_name)
+        report[old_name] = dict(proposal=len(preview[old_name]['indices']), installed=mesh.triangles())
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--diff', action='store_true')
-    parser.add_argument('--write-diff', action='store_true', help='write recipe.diff in this folder')
+    parser.add_argument('--diff', action='store_true', help='print the archived source diff')
     args = parser.parse_args()
-    if args.diff or args.write_diff:
-        old, new = patched_source()
-        diff = ''.join(difflib.unified_diff(old.splitlines(True), new.splitlines(True),
-                                            'a/unity/Tools/Smichov/Domovy/domovy.py',
-                                            'b/unity/Tools/Smichov/Domovy/domovy.py'))
-        if args.write_diff:
-            (HERE / 'recipe.diff').write_text(diff, encoding='utf-8')
-        else:
-            print(diff)
+    if args.diff:
+        print((HERE / 'recipe.diff').read_text(encoding='utf-8'), end='')
         return
-    print(json.dumps(compare(), ensure_ascii=False, indent=1))
+    historical_inputs = 'recipe' in json.loads((HERE / 'cluster.json').read_text(encoding='utf-8'))
+    report = compare() if historical_inputs else compare_installed()
+    print(json.dumps(report, ensure_ascii=False, indent=1))
 
 
 if __name__ == '__main__':

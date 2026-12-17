@@ -466,39 +466,40 @@
   "ok": true
  },
  "cluster": {
-  "threshold m²": 3.79,
+  "face": 1,
   "u": 5.612,
   "ground": 5.478,
-  "opening": [
-   4.712,
-   6.512
-  ],
+  "opening_width": 1.8,
   "head": 9.325,
   "door_head": 7.778,
   "lamp_anchor": [
    -33.256,
-   7.758,
-   -400.943
+   7.766,
+   -400.944
   ],
+  "threshold_m2": 3.79,
   "triangles": {
    "DomovyThreshold · stone": 60,
    "DomovyThreshold · glazing": 10,
    "DomovyThreshold · metal": 152,
-   "DomovyThreshold · lamp": 10,
-   "DomovyThreshold · threshold": 4
+   "DomovyThreshold · threshold": 4,
+   "Domovy · side entry lamp": 2
   }
  },
  "checks": {
   "max_depth_below_2_5m": 0.159,
   "min_depth": -0.0,
-  "nearest_pane_gap": 0.213,
+  "nearest_pane_gap": 0.214,
   "gap_to_sill_above": 1.229,
   "threshold_lift_mm": [
    6.0,
    6.0
   ],
   "threshold_on_pavement": true,
+  "sill_on_pavement": true,
   "sill_line_fall_mm": 21.2,
+  "sill_above_paving_mm": 3.1,
+  "threshold_coverage_pct": 100.0,
   "jamb_foot_below_ground": true,
   "promenades_within_6m": [
    [
@@ -514,65 +515,34 @@
   "stop W kerb strip": {
    "length": 52.8,
    "widest_route_clear_width": 1.4,
-   "steepest_grade_pct": 4.3
+   "steepest_grade_pct": 4.3,
+   "max_rise_per_cell_mm": 19.2,
+   "target_snap_m": 0.09
   },
   "E2 mouth": {
    "length": 39.5,
    "widest_route_clear_width": 1.0,
-   "steepest_grade_pct": 3.3
+   "steepest_grade_pct": 3.3,
+   "max_rise_per_cell_mm": 9.3,
+   "target_snap_m": 0.43
   },
   "E1 mouth": {
    "length": 54.5,
    "widest_route_clear_width": 1.1,
-   "steepest_grade_pct": 3.3
+   "steepest_grade_pct": 3.3,
+   "max_rise_per_cell_mm": 12.4,
+   "target_snap_m": 0.24
   },
   "main entrance (north court)": {
    "length": 130.0,
    "widest_route_clear_width": 1.0,
-   "steepest_grade_pct": 3.8
+   "steepest_grade_pct": 3.8,
+   "max_rise_per_cell_mm": 10.4,
+   "target_snap_m": 0.49
   }
  },
- "lamp_lux": {
-  "0.3 m": [
-   36.0,
-   48.4
-  ],
-  "1.0 m": [
-   28.3,
-   36.6
-  ],
-  "1.6 m": [
-   19.5,
-   23.9
-  ]
- },
- "recipe": {
-  "face": 1,
-  "u": 5.612,
-  "half": 0.9,
-  "head": 9.325
- },
- "read": {
-  "stop W kerb strip": {
-   "distance": 15.3,
-   "opening_deg": 6.74,
-   "weber_before": 0.01,
-   "weber_after": -0.53,
-   "lamp_pixels": 15
-  },
-  "Stroupežnického pavement, north": {
-   "distance": 14.1,
-   "opening_deg": 7.28,
-   "weber_before": -0.02,
-   "weber_after": -0.36,
-   "lamp_pixels": 5
-  },
-  "by the recycling point": {
-   "distance": 15.2,
-   "opening_deg": 6.8,
-   "weber_before": 0.01,
-   "weber_after": -0.53,
-   "lamp_pixels": 8
-  }
+ "nearest_lowered_kerb": {
+  "node": 5204179842,
+  "distance_m": 383.6
  }
 }

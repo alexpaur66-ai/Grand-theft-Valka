@@ -1,138 +1,153 @@
-"""Checks for the Ženské domovy threshold study (tasks 308–310).
-
-    python3 -I -m unittest discover -s unity/Tools/Smichov/DomovyThreshold -v
-"""
+"""Checks for the installed Ženské domovy secondary entrance."""
 import json
 from pathlib import Path
-import subprocess
 import sys
 import unittest
 
 import numpy as np
+import shapely as sh
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE.parent / 'Domovy'), str(HERE)]
-import domovy as D  # noqa: E402
-import recipe  # noqa: E402
+sys.path.insert(0, str(HERE))
 import threshold as T  # noqa: E402
+from side_door import GLASS_D, HALF, LAMP_BATCH, WARM  # noqa: E402
 
-RESULT = json.loads(T.CLUSTER.read_text(encoding='utf-8'))
-
-
-class Outputs(unittest.TestCase):
-    def test_pack_and_table_are_current(self):
-        run = subprocess.run([sys.executable, '-I', str(HERE / 'threshold.py'), '--check'],
-                             capture_output=True, text=True)
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-
-    def test_pack_decodes_with_outward_winding_and_budget(self):
-        batches = D.read_pack(T.PACK)
-        self.assertEqual({b['name'] for b in batches},
-                         {f'DomovyThreshold · {n}' for n in ('stone', 'glazing', 'metal', 'lamp', 'threshold')})
-        total = 0
-        for b in batches:
-            tri = b['positions'][b['indices']].astype(float)
-            n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-            stored = b['normals'][b['indices'][:, 0]]
-            self.assertTrue((np.einsum('ij,ij->i', n, stored) > 0).all(), b['name'])
-            total += len(tri)
-            if b['texture']:
-                self.assertTrue((D.RES / (Path(b['texture']).name + '.png')).exists(), b['texture'])
-        self.assertLessEqual(total, 400)
+D = T.D
 
 
-class Survey(unittest.TestCase):
-    def test_game_wall_matches_mapped_outline(self):
-        layer = D.Layer()
-        f = layer.body[RESULT['survey']['face']]
-        nodes = {n['id']: np.array(n['xz']) for n in T.sources()['nodes']}
-        self.assertLess(np.linalg.norm(f.a - nodes[338726937]), .3)
-        self.assertLess(np.linalg.norm(f.b - nodes[338726939]), .3)
+def by_name(batches):
+    return {b['name']: b for b in batches}
 
-    def test_weakest_frontage_is_the_doorless_stroupeznickeho_side(self):
-        weakest = RESULT['survey']['weakest']
-        self.assertFalse(weakest['door'])
-        self.assertEqual(weakest['faces'], [1, 2, 3, 4, 5])
-        self.assertEqual(weakest, max((r for r in RESULT['survey']['runs'] if not r['door']),
-                                      key=lambda r: r['length']))
-        # The mapped complex has one entrance node, on the north court.
+
+def by_triangle(batch, trim=0):
+    """Index by triangle corners, keeping the lighting seed and atlas UVs."""
+    triangles = batch['indices']
+    if trim:
+        triangles = triangles[:-trim]
+    return {tuple(batch['positions'][idx].ravel()):
+            (tuple(batch['colors'][idx].ravel()), tuple(batch['uvs'][idx].ravel()))
+            for idx in triangles}
+
+
+class SideEntry(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report, cls.layer = T.generate()
+        cls.door = cls.layer.side_door
+        cls.installed = by_name(D.read_pack(D.PACK))
+        cls.baseline = by_name(D.generate(side_entry=False)[0])
+
+    def test_fit_report_is_current(self):
+        self.assertEqual(json.dumps(self.report, ensure_ascii=False, indent=1) + '\n',
+                         T.CLUSTER.read_text(encoding='utf-8'))
+
+    def test_street_address_and_selected_bay(self):
+        report = self.report
+        survey = report['survey']
+        self.assertEqual(self.door.face.index, 1)
+        self.assertEqual(survey['weakest']['faces'], [1, 2, 3, 4, 5])
+        self.assertEqual(survey['weakest'], max((r for r in survey['runs'] if not r['door']),
+                                                key=lambda r: r['length']))
         self.assertEqual(T.sources()['complex']['entrances'], [3808331000])
-        address = RESULT['address']
-        self.assertTrue(address['inside_outline'])
-        self.assertEqual(address['street_walls_with_door'], [])
-
-    def test_choice_keeps_clear_of_the_waiting_group(self):
-        pick = RESULT['chosen']
+        nodes = {n['id']: n['xz'] for n in T.sources()['nodes']}
+        self.assertLess(np.linalg.norm(self.door.face.a - nodes[338726937]), .3)
+        self.assertLess(np.linalg.norm(self.door.face.b - nodes[338726939]), .3)
+        self.assertTrue(report['address']['inside_outline'])
+        self.assertEqual(report['address']['street_walls_with_door'], [])
+        pick = report['chosen']
         self.assertGreaterEqual(pick['to_group'], T.GROUP_CLEAR)
-        better = [c for c in RESULT['candidates'] if c['ok'] and c['stop_cos'] > pick['stop_cos']]
-        self.assertEqual(better, [])
+        self.assertEqual([], [r for r in report['candidates'] if r['ok'] and r['stop_cos'] > pick['stop_cos']])
 
-
-class Fit(unittest.TestCase):
-    c = RESULT['checks']
-
-    def test_nothing_below_head_height_projects_past_domovy_limit(self):
-        self.assertLessEqual(self.c['max_depth_below_2_5m'], D.HUG)
-        self.assertGreaterEqual(self.c['min_depth'], -.001)
-
-    def test_retained_windows_stay_clear(self):
-        self.assertGreaterEqual(self.c['nearest_pane_gap'], T.PANE_GAP)
-        self.assertGreater(self.c['gap_to_sill_above'], .5)
-
-    def test_threshold_is_flush_on_pavement(self):
-        lo, hi = self.c['threshold_lift_mm']
+    def test_wall_and_pavement_fit(self):
+        c = self.report['checks']
+        self.assertLessEqual(c['max_depth_below_2_5m'], D.HUG)
+        self.assertGreaterEqual(c['min_depth'], -.001)
+        self.assertGreaterEqual(c['nearest_pane_gap'], T.PANE_GAP)
+        self.assertGreater(c['gap_to_sill_above'], .5)
+        lo, hi = c['threshold_lift_mm']
         self.assertTrue(4 <= lo <= hi <= 12)
-        self.assertTrue(self.c['threshold_on_pavement'])
-        self.assertTrue(self.c['jamb_foot_below_ground'])
-        self.assertLess(self.c['sill_line_fall_mm'], 25)
+        self.assertTrue(c['threshold_on_pavement'] and c['sill_on_pavement'])
+        self.assertEqual(c['threshold_coverage_pct'], 100)
+        self.assertTrue(c['jamb_foot_below_ground'])
+        self.assertLess(c['sill_line_fall_mm'], 25)
+        self.assertLess(c['sill_above_paving_mm'], 12)
 
     def test_walkers_and_group_keep_clear(self):
-        self.assertGreater(self.c['min_walker_clearance'], T.WALK_CLEAR)
-        self.assertGreater(self.c['group_to_solids'], 1.)
+        c = self.report['checks']
+        self.assertGreater(c['min_walker_clearance'], T.WALK_CLEAR)
+        self.assertGreater(c['group_to_solids'], 1.)
+        self.assertGreater(c['group_to_threshold'], 1.)
 
-    def test_pavement_routes_reach_stop_metro_and_main_entrance(self):
-        for name, route in RESULT['access'].items():
+    def test_paved_routes_and_lowered_kerbs(self):
+        for name, route in self.report['access'].items():
             self.assertIsNotNone(route, name)
             self.assertGreaterEqual(route['widest_route_clear_width'], .9, name)
             self.assertLess(route['steepest_grade_pct'], 5., name)
+            self.assertLess(route['max_rise_per_cell_mm'], 25., name)
+            self.assertLess(route['target_snap_m'], .6, name)
+        self.assertGreater(self.report['nearest_lowered_kerb']['distance_m'], 150.)
 
+    def test_plaster_really_clears_the_recessed_glass(self):
+        door = self.door
+        name = self.layer.lime(door.face).name
+        inside = sh.box(door.u - HALF + .02, door.ground + .04,
+                        door.u + HALF - .02, door.head - .02)
+        overlaps = []
+        for batch in (self.baseline[name], self.installed[name]):
+            p = batch['positions'][batch['indices']]
+            u, d = door.face.local(p[:, :, 0], p[:, :, 2])
+            wall = (np.abs(d - D.INFILL) < .001).all(1)
+            rects = sh.polygons(np.stack((u[wall], p[wall, :, 1]), axis=-1))
+            overlaps.append(sh.union_all(rects).intersection(inside).area)
+        self.assertGreater(overlaps[0], 1.)
+        self.assertLess(overlaps[1], 1e-6)
+        self.assertLess(GLASS_D, D.INFILL)
 
-class Read(unittest.TestCase):
-    def test_day_contrast_appears_and_lamp_is_seen(self):
-        for name, row in RESULT['read'].items():
-            self.assertLess(abs(row['weber_before']), .05, name)
-            self.assertGreater(abs(row['weber_after']), .3, name)
-            self.assertGreater(row['lamp_pixels'], 0, name)
+    def test_existing_batches_and_neighbouring_fabric(self):
+        self.assertEqual(set(self.installed) - set(self.baseline), {LAMP_BATCH})
+        for batch in self.baseline.values():
+            live = self.installed[batch['name']]
+            for field in ('texture', 'mode', 'smoothness', 'metallic'):
+                self.assertEqual(live[field], batch[field], (batch['name'], field))
+            self.assertFalse(live['doubleSided'], batch['name'])
+        for name in ('Domovy · plaster west', 'Domovy · thresholds', 'Domovy · metalwork'):
+            old, new = self.baseline[name], self.installed[name]
+            for field in ('positions', 'normals', 'indices', 'uvs', 'colors'):
+                np.testing.assert_array_equal(old[field], new[field][:len(old[field])], err_msg=name)
+        door = self.door
+        for mesh in (door.stone, door.glass):
+            name = self.layer.lime(door.face).name if mesh is door.stone else self.layer.glazing.name
+            old = by_triangle(self.baseline[name])
+            new = by_triangle(self.installed[name], mesh.triangles())
+            changed = old.keys() ^ new.keys()
+            recoloured = [tri for tri in old.keys() & new.keys() if old[tri] != new[tri]]
+            p = np.array(list(changed)).reshape(-1, 3)
+            u, d = door.face.local(p[:, 0], p[:, 2])
+            self.assertTrue(((u >= -.001) & (u <= door.face.length + .001)).all(), name)
+            self.assertTrue(((d >= -.001) & (d <= .16)).all(), name)
+            if mesh is door.glass:
+                self.assertEqual((len(old) - len(new), len(changed)), (2, 2))
+                self.assertLessEqual(len(recoloured), 2)
+                for key in recoloured:
+                    self.assertEqual(old[key][1], new[key][1], 'A curtain tile changed')
+                    p = np.array(key).reshape(-1, 3)
+                    u, _ = door.face.local(p[:, 0], p[:, 2])
+                    self.assertLess(abs(u.mean() - door.u), 3.)
+            else:
+                self.assertEqual(recoloured, [])
 
-    def test_lamp_lights_the_threshold(self):
-        lux = RESULT['lamp_lux']
-        self.assertGreater(min(lux['1.0 m']), 20)
-
-
-class Recipe(unittest.TestCase):
-    def test_edit_is_local(self):
-        report = recipe.compare()
-        self.assertEqual(report['Domovy · plaster west']['removed'] + report['Domovy · plaster west']['added'], 0)
-        self.assertEqual(report['Domovy · metalwork']['removed'] + report['Domovy · metalwork']['added'], 0)
-        glazing = report['Domovy · windows and doors']
-        self.assertEqual((glazing['removed'], glazing['added']), (2, 0))
-        # tints.assign re-pairs one neighbouring window; nothing else moves.
-        self.assertLessEqual(glazing['recoloured'], 2)
-        east = report['Domovy · plaster east']
-        self.assertEqual(east['recoloured'], 0)
-        # Only the plaster's bottom return along this wall is re-split around the doorway.
-        f = D.faces_of(D.outline('buildings.json', D.COMPLEX))[RESULT['recipe']['face']]
-        for c in east['elsewhere_centroids']:
-            _, d = f.local(np.array([c[0]]), np.array([c[2]]))
-            self.assertLess(abs(d[0]), .2)
-
-    def test_committed_diff_matches_recipe(self):
-        old, new = recipe.patched_source()
-        import difflib
-        diff = ''.join(difflib.unified_diff(old.splitlines(True), new.splitlines(True),
-                                            'a/unity/Tools/Smichov/Domovy/domovy.py',
-                                            'b/unity/Tools/Smichov/Domovy/domovy.py'))
-        self.assertEqual(diff, (HERE / 'recipe.diff').read_text(encoding='utf-8'))
+    def test_one_compact_diffuser_and_small_pack(self):
+        lamp = self.installed[LAMP_BATCH]
+        self.assertEqual(lamp['mode'], 'unlit')
+        self.assertEqual(lamp['texture'], '')
+        self.assertEqual(lamp['smoothness'], .4)
+        self.assertEqual(lamp['positions'].shape, (4, 3))
+        np.testing.assert_allclose(lamp['positions'].mean(0), self.door.anchor, atol=1e-4)
+        self.assertLess(np.linalg.norm(np.ptp(lamp['positions'], axis=0)), 1.)
+        np.testing.assert_array_equal(lamp['colors'], np.tile((*D.rgb(WARM), 255), (4, 1)))
+        added = sum(len(b['indices']) for b in self.installed.values()) - sum(
+            len(b['indices']) for b in self.baseline.values())
+        self.assertLessEqual(added, 240)
 
 
 if __name__ == '__main__':
