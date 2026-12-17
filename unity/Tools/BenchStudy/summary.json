@@ -1,0 +1,29 @@
+{
+ "task": "140-142 bench study",
+ "seats_detected": 48,
+ "rows": 78,
+ "candidates": 28,
+ "by_district": {
+  "Anděl": {
+   "detected": 13,
+   "candidates": 12
+  },
+  "Ženské domovy": {
+   "detected": 5,
+   "candidates": 1
+  },
+  "Na Knížecí": {
+   "detected": 12,
+   "candidates": 15
+  },
+  "Na Konvářce": {
+   "detected": 18,
+   "candidates": 0
+  }
+ },
+ "rejected": {
+  "a resident is already here": 3,
+  "a walking resident passes N m from the sitter": 10,
+  "no clear sitting position": 37
+ }
+}

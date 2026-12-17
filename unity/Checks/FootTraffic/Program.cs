@@ -591,8 +591,67 @@ static class Program
         Console.WriteLine($"PASS  Recovery at {hz} Hz");
     }
 
+    static void Benches()
+    {
+        var seats = new StreetSeats(File.ReadAllText(Data("Benches.csv")));
+        Check(seats.All.Length >= 20, "Lost the public seats");
+        foreach (int hz in new[] { 10, 60, 144 })
+        {
+            var street = new Street(hz);
+            street.Reset(Map.Starts[0]);
+            var p = street.Walk;
+            Check(!seats.Sit(p) && p.TryExit(street.Car), "Sitting while driving");
+            int tested = 0;
+            foreach (var spot in seats.All)
+            {
+                string name = spot.Id + " at " + hz + " Hz";
+                Check(p.TryLanding(spot.Feet, spot.Ground, spot.Facing - 105), "Blocked stand point " + name);
+                Check(seats.Near(p).Id == spot.Id && seats.Sit(p), "Unreachable bench " + name);
+                var parked = street.At;
+                var first = seats.Eye;
+                seats.Step(p, 0, 100, -20);
+                Check(seats.Eye == first && seats.Resting, "Seat shifted in pause");
+                for (int i = 0; i < hz; i++)
+                {
+                    float dt = 1f / hz;
+                    street.Vehicles.Step(street.Car, dt, p.Body);
+                    street.Crowd.Step(street.Car, dt, p.Body);
+                    seats.Step(p, dt, 0, 0);
+                    Check(street.At == parked && p.Speed == 0, "Seat slid " + name);
+                }
+                Check(Abs(seats.Eye.Y - spot.Slat - .81f) < .001f && seats.Id == spot.Id &&
+                    Abs(IEEERemainder(p.Yaw - spot.Facing, 360)) < .003f, "Bench pose " + name);
+                seats.Step(p, .1f, 27, -10);
+                Check(Abs(IEEERemainder(p.Yaw - spot.Facing - 27, 360)) < .003f && Abs(p.Pitch + 10) < .01f,
+                    "Unable to look while seated");
+                foreach (var pin in seats.Featured)
+                    Check(seats.Reached(pin.name, p) == (pin.id == spot.Id), "Wrong bench arrival " + name);
+                var tramBox = street.Vehicles.Boxes[0];
+                street.Vehicles.Boxes[0] = p.Body;
+                Check(!seats.Rise(p) && seats.Resting && street.At == parked, "Rose into traffic " + name);
+                street.Vehicles.Boxes[0] = tramBox;
+                Check(!seats.Sit(p) && seats.Rise(p) && Abs(p.Pitch + 10) < .01f, "No way up " + name);
+                for (int i = 0; i < hz; i++) seats.Step(p, 1f / hz, 0, 0);
+                Check(!seats.Active && street.At == parked && p.Active && Abs(p.EyeY - seats.Eye.Y) < .001f,
+                    "Bad landing " + name);
+                tested++;
+            }
+            var block = street.Vehicles.Boxes[0];
+            street.Vehicles.Boxes[0] = p.Body;
+            Check(seats.Near(p).Id == null && !seats.Sit(p), "Sat through a live obstacle");
+            street.Vehicles.Boxes[0] = block;
+            Check(!p.TryLanding(new Vector2(street.Car.X, street.Car.Z), street.Car.BodyHeight, 0),
+                "Landed in parked GT");
+            Check(!p.TryLanding(new Vector2(float.NaN, 0), 0, 0) && !p.TryLanding(Vector2.Zero, float.NaN, 0),
+                "Invalid transfer accepted");
+            Check(p.Active && !p.TryExit(street.Car), "Stale actor");
+            Console.WriteLine($"PASS  {tested} public seats, blocked transfer, paused eye, view and stand at {hz} Hz");
+        }
+    }
+
     static void Main()
     {
+        Benches();
         foreach (int hz in new[] { 10, 60 })
         {
             Starts(hz);

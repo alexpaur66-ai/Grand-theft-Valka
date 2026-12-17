@@ -66,7 +66,7 @@ namespace PragueDrive
         {
             CancelMapInput();
             Drop(game, p.X, p.Z, p.Name, false);
-            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street") &&
+            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street" || p.Kind == "Bench") &&
                 game.Pin.TryRoadAlternative(out float metres))
                 roadOption = $"PIN NEARBY ROAD   ·   {Mathf.RoundToInt(metres)} M";
             view.CenterOnPlayer(p.X, p.Z, 1.8f);

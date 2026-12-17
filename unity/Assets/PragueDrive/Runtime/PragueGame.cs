@@ -28,7 +28,7 @@ namespace PragueDrive
         internal bool InSeat => !OnFoot && rig.Seat;
         internal bool OnFoot => walk != null && walk.Active;
         internal bool Exploring => State == Mode.Map && dashboard.Exploring;
-        internal bool CanEnter => OnFoot && !Indoors && walk.CanEnter;
+        internal bool CanEnter => OnFoot && !Indoors && !seats.Active && walk.CanEnter;
         internal bool Indoors => flats?.Inside != null;
         internal string AtHome => flats.Inside.Title;
         const string DoorBlocked = "Door blocked    /    Step towards the rear of the GT";
@@ -37,8 +37,12 @@ namespace PragueDrive
             get
             {
                 if (!OnFoot) return "";
+                if (seats.Active) return !seats.Resting ? "" : Notice == BlockedBench ? BlockedBench
+                    : "E    Stand up      /      Drag to look      /      U    Photo";
                 string prompt = flats.Prompt(walk);
-                if (prompt.Length > 0 || !gt.HasDoors || !CanEnter) return prompt;
+                if (prompt.Length > 0 || Indoors) return prompt;
+                if (!gt.HasDoors || !CanEnter)
+                    return seats.Near(walk).Id != null ? "E    Sit on the bench" : "";
                 if (!door.Held && Notice == DoorBlocked) return DoorBlocked;
                 if (door.Held) return door.Open < .9f
                     ? "E    Close door     /    Step back along the car to open wider"
@@ -87,6 +91,8 @@ namespace PragueDrive
         TrafficView trafficView;
         StreetCrowd crowd;
         WalkModel walk;
+        StreetSeats seats;
+        const string BlockedBench = "Wait for a clear space in front of the bench";
         FlatView flats;
         bool walkingDrag, waitForRelease;
         // A letter, space or arrow used in the atlas must be released before
@@ -294,6 +300,10 @@ namespace PragueDrive
                         case 9:
                             crowd = new StreetCrowd(art, transform, ground);
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
+                            seats = new StreetSeats(Data("Benches").text);
+                            foreach (var stop in seats.Featured)
+                                Places.AddWalkStop(stop.name, "Bench", stop.feet, "lavička");
+                            Places.Find("");
                             Status = "Preparing the Vltava GT";
                             break;
                         case 10:
@@ -326,6 +336,7 @@ namespace PragueDrive
         {
             flats.Exit();
             CloseGt();
+            seats.Reset();
             if (sound) sound.ResetListener();
             walk.Reset();
             walkingDrag = waitForRelease = false;
@@ -355,6 +366,8 @@ namespace PragueDrive
             bool? atEntrance = null;
             if (OnFoot && Pin.Active && Places.TryFlat(Pin.Name, out var flat))
                 atEntrance = flats.AtLanding(walk, flat.Door);
+            if (OnFoot && Pin.Active && !Indoors && !atEntrance.HasValue)
+                atEntrance = seats.Reached(Pin.Name, walk);
             Pin.Update(PlayerX, PlayerZ, OnFoot, atEntrance);
         }
 
@@ -364,7 +377,9 @@ namespace PragueDrive
             {
                 gt.SetSeat(false);
                 var p = Person;
-                lens.transform.SetPositionAndRotation(new Vector3(p.X, p.EyeY, p.Z),
+                var eye = seats.Active ? new Vector3(seats.Eye.X, seats.Eye.Y, seats.Eye.Z)
+                    : new Vector3(p.X, p.EyeY, p.Z);
+                lens.transform.SetPositionAndRotation(eye,
                     Quaternion.Euler(p.Pitch, p.Yaw, 0));
                 lens.fieldOfView = 67;
                 return;
@@ -453,6 +468,11 @@ namespace PragueDrive
             }
             walkMouse = pointer;
             walkingDrag = drag;
+            if (seats.Active)
+            {
+                seats.Step(walk, dt, yaw, pitch);
+                return;
+            }
             int strafe = (Held(KeyCode.D) ? 1 : 0) - (Held(KeyCode.A) ? 1 : 0);
             bool run = Held(KeyCode.LeftShift) || Held(KeyCode.RightShift);
             Person.Step(dt, (forward ? 1 : 0) - (back ? 1 : 0), strafe, run, yaw, pitch);
@@ -727,6 +747,13 @@ namespace PragueDrive
             if (recover) { Recover(); return; }
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (Pressed(KeyCode.Tab)) HideHud = !HideHud;
+            if (seats.Active && (changeSeat || Pressed(KeyCode.E) || Pressed(KeyCode.W) ||
+                Pressed(KeyCode.S) || Pressed(KeyCode.A) || Pressed(KeyCode.D) ||
+                Pressed(KeyCode.UpArrow) || Pressed(KeyCode.DownArrow)))
+            {
+                if (seats.Resting && !seats.Rise(walk)) Show(BlockedBench);
+                return;
+            }
             if (OnFoot && Pressed(KeyCode.E))
             {
                 string result = flats.Use(walk, Car, sound);
@@ -743,6 +770,12 @@ namespace PragueDrive
                 {
                     if (!door.Toggle(right, room)) Show(DoorBlocked);
                     else gt.SetDoor(!right, 0);
+                }
+                else if (seats.Sit(walk))
+                {
+                    CloseGt();
+                    walkingDrag = false;
+                    messageLeft = 0;
                 }
             }
             if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
