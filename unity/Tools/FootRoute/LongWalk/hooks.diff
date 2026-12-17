@@ -1,0 +1,74 @@
+diff --git a/unity/Assets/PragueDrive/FootRoute/WalkBackGuide.cs b/unity/Assets/PragueDrive/FootRoute/WalkBackGuide.cs
+index 150222d..73b14ee 100644
+--- a/unity/Assets/PragueDrive/FootRoute/WalkBackGuide.cs
++++ b/unity/Assets/PragueDrive/FootRoute/WalkBackGuide.cs
+@@ -12,0 +13 @@ namespace PragueDrive
++        readonly LongWalk far = new LongWalk();
+@@ -16,0 +18,2 @@ namespace PragueDrive
++        internal LongWalk Far => far;
++        internal bool Distant => route.Result == FootRouteResult.TooFar;
+@@ -18 +21,2 @@ namespace PragueDrive
+-        internal bool Planning => Requested && (route.Planning || route.Result == FootRouteResult.NotWalking);
++        internal bool Planning => Requested && (route.Planning || route.Result == FootRouteResult.NotWalking ||
++                                                Distant && (far.Planning || far.Result == LongWalkResult.NotWalking));
+@@ -26,0 +31 @@ namespace PragueDrive
++                far.Clear();
+@@ -36,0 +42 @@ namespace PragueDrive
++            far.Cancel();
+@@ -57,0 +64,13 @@ namespace PragueDrive
++            if (Distant)
++            {
++                changed |= far.Update(walker, LegSlice);
++                while (--remaining > 0 && far.Planning && Stopwatch.GetTimestamp() < deadline)
++                {
++                    far.Step(LegSlice);
++                    changed |= !far.Planning;
++                }
++                if (far.Count > 0) far.Track(walker.Position);
++                Blocked = false;
++                return;
++            }
++            if (far.Result != LongWalkResult.NotWalking) far.Clear();
+diff --git a/unity/Assets/PragueDrive/Runtime/DrivePanel.WalkBack.cs b/unity/Assets/PragueDrive/Runtime/DrivePanel.WalkBack.cs
+index 13a233b..4bf6790 100644
+--- a/unity/Assets/PragueDrive/Runtime/DrivePanel.WalkBack.cs
++++ b/unity/Assets/PragueDrive/Runtime/DrivePanel.WalkBack.cs
+@@ -22,0 +23,8 @@ namespace PragueDrive
++            if (guide.Distant)
++                return guide.Far.Result switch
++                {
++                    LongWalkResult.Staged => "Long walk. Follow the mint line.",
++                    LongWalkResult.Partial => "Head along the line, then ask again.",
++                    LongWalkResult.Exhausted => "No walking link found. Follow P.",
++                    _ => "Too far to route. Follow P."
++                };
+@@ -51 +59,3 @@ namespace PragueDrive
+-            var route = game.ReturnWalk?.Route;
++            var guide = game.ReturnWalk;
++            if (guide != null && guide.Distant) { LongWalkPath(game, guide.Far, area, west, north, scale); return; }
++            var route = guide?.Route;
+@@ -80,0 +91,24 @@ namespace PragueDrive
++
++        static void LongWalkPath(PragueGame game, LongWalk route, Rect area, float west, float north, float scale)
++        {
++            if (route.Count < 2 || Event.current.type != EventType.Repaint) return;
++            var original = GUI.matrix;
++            try
++            {
++                for (int i = Mathf.Max(1, route.Next); i < route.Count; ++i)
++                {
++                    var a = route[i - 1];
++                    var b = route[i];
++                    float x = (a.X - west) * scale, y = (north - a.Y) * scale;
++                    float u = (b.X - west) * scale, v = (north - b.Y) * scale;
++                    if (!MapStroke.Clip(area.width, area.height, ref x, ref y, ref u, ref v)) continue;
++                    float dx = u - x, dy = v - y;
++                    var p = new Vector2(area.x + x, area.y + y);
++                    GUI.matrix = original;
++                    GUIUtility.RotateAroundPivot(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg, p);
++                    Box(p.x - .5f, p.y - 1.25f, Mathf.Sqrt(dx * dx + dy * dy) + 1, 2.5f, Mint);
++                }
++            }
++            finally { GUI.matrix = original; }
++        }
++    }

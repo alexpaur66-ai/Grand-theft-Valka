@@ -16,6 +16,7 @@
     <Compile Include="../../Assets/PragueDrive/FootRoute/*.cs" />
     <Compile Include="$(PragueAssets)/Flats/FlatPlan.cs" />
     <Compile Include="$(PragueAssets)/Crowd/StreetLife.cs" />
+    <Compile Include="$(PragueAssets)/InputProfile/WalkPad.cs" />
     <Compile Include="$(PragueAssets)/Geography/*.cs" />
     <Compile Include="$(PragueAssets)/DistrictMap/HillGarage.cs" />
     <Compile Include="$(PragueAssets)/Transit/StreetTram.cs" />
@@ -26,6 +27,10 @@
     <Compile Include="$(PragueAssets)/Signals/SignalCycle.cs" />
     <Compile Include="$(PragueAssets)/Signals/SignalDispatch.cs" />
     <Compile Include="$(PragueAssets)/Signals/AndelJunction.cs" />
+    <Compile Include="$(PragueAssets)/Signals/AndelPlan.cs" />
+    <Compile Include="$(PragueAssets)/Signals/AndelHeads.cs" />
+    <Compile Include="$(PragueAssets)/Signals/PlayerJunction.cs" />
+    <Compile Include="$(PragueAssets)/Signals/SignalHeadModel.cs" />
     <None Include="$(PragueFootData)/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PragueFootData)/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PragueFootData)/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
@@ -34,6 +39,7 @@
     <None Include="$(PragueFootData)/Flats/PrintShopPlan.csv" Link="PrintShopPlan.csv" CopyToOutputDirectory="PreserveNewest"
           Condition="Exists('$(PragueFootData)/Flats/PrintShopPlan.csv')" />
     <None Include="$(PragueFootData)/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueFootData)/Transit/ReturnTrack.csv" Link="ReturnTrack.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PragueFootData)/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PragueFootData)/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
