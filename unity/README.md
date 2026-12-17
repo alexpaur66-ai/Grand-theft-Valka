@@ -55,6 +55,8 @@ Order a print at the Fotografie counter, then press **Shift+E** at either home f
 
 Stop at Anděl with **Space**. Press **F5** in the driver’s seat, release the pedals, then drive the same corner in the River blue crossover. Its shorter wheelbase, suspension and gentler acceleration change the feel of that turn. Press **C** for the higher driving position and working gauges. Hold **B** to check behind you.
 
+Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/README.md) in both directions. Progressive stops soften the last 15 mm of the crossover’s suspension travel while retaining the original tyre clearance.
+
 [View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
 
 You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers and rain on the windscreen. The live mirror and gloves are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
@@ -293,7 +295,7 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 
 The clips use the game's C# synthesizer with scripted listeners. They have short fades and extra gain for listening away from the game. Use **F2** to adjust the surroundings volume in the game. Run `dotnet run -c Release --project unity/Checks/Sound -- --bus-wav bus.wav` or replace the last two arguments with `--garden-bird-wav garden.wav` for the unadjusted stereo mixes.
 
-Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for quieter heel and toe sounds on stone, then step onto the grass. From late afternoon, press **Y** twice to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
+Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for the heel settling on stone and the softer roll of the same step onto grass. Slowing down softens the landing, and wet paving dulls some of the grit. [Compare both versions of the same courtyard walk](../docs/unity/footsteps-court-ab.mp3). The revised footsteps start at 6.45 s. Both offline clips have the same 15.6 dB listening boost. Indoors, the shoe sounds change as you cross from wood to a rug. From late afternoon, press **Y** twice to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
 
 Stop near [the benches on Radlická, at Anděl and at Na Knížecí](../docs/unity/Smichov-benches.jpg). On the north bus island one seated passenger checks the time. Walk past the shelter and listen for [quiet conversations](Tools/Crowd/README.md#conversations). Turn toward the people or back away to hear the sound move and fade. Press **F2** and adjust **Surroundings** to change the volume of street sounds. The **Street** button applies a mix preset.
 

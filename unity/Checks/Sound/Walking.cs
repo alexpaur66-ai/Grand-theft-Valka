@@ -19,6 +19,7 @@ static partial class Program
             Check(pass.Level > .8f && pass.Pan * right > .5, "Traffic stays with the walker");
             return f;
         }
+
         var far = Read(new DriveSynth(hz), At(70), hz/2);
         foreach (int direction in new[] { 1, -1 })
         {
@@ -58,6 +59,30 @@ static partial class Program
             Advance(.3f, 0);
             Check(frame.Walk.Step == count && frame.Walk.Force == 0, "Pause and resume");
         }
+
+        // Quiet approaches ease the landing without changing the distance
+        // trigger. A roof cuts wetness, and an indoor floor stays dry.
+        WalkFrame Approach(WalkFloor floor, float cover)
+        {
+            var walk = new WalkAcoustics();
+            var frame = Drive;
+            frame.Rain = .8f;
+            frame.RainCover = cover;
+            const float pace = .72f, step = 1f / 60;
+            walk.Update(ref frame, car, new WalkListener(0, 1, 0, 0, DriveSurfaceKind.Sidewalk, floor), 1, 0, 0);
+            for (int i = 1; i <= 60 && frame.Walk.Step == 0; i++)
+            {
+                float d = pace * i * step;
+                walk.Update(ref frame, car, new WalkListener(d, 1, pace, d, DriveSurfaceKind.Sidewalk, floor), 1, 0, step);
+            }
+            return frame.Walk;
+        }
+        var exposed = Approach(WalkFloor.Street, 0);
+        var covered = Approach(WalkFloor.Street, 1);
+        var indoors = Approach(WalkFloor.Oak, 0);
+        Check(exposed.Step == 1 && exposed.Force > .4f && exposed.Force < .5f, "Slow walking lost its quiet contact cue");
+        Check(covered.Step == exposed.Step && covered.Force == exposed.Force && exposed.Damp > 2 * covered.Damp && indoors.Damp == 0,
+            "Rain or a shelter changed cadence, or wetness reached an indoor floor");
 
         // Matched random streams isolate the shoe, including its reflection.
         // Changing only the surface must change more than the overall level.
@@ -112,14 +137,28 @@ static partial class Program
         stride.Walk.Surface = DriveSurfaceKind.Sidewalk;
         stride.Walk.Force = .55f;
         double quietest = 1, loudest = 0;
+        double leastLate = 1, mostLate = 0;
         for (int step = 1; step <= 15; step += 2)
         {
             stride.Walk.Step = step;
-            double level = Rms(Read(repeat, stride, hz/2), Read(control, street, hz/2));
+            var struck = Read(repeat, stride, hz/2);
+            var plain = Read(control, street, hz/2);
+            double energy = 0, late = 0;
+            for (int i = 0; i < struck.Length; i++)
+            {
+                double sample = struck[i] - plain[i];
+                double power = sample * sample;
+                energy += power;
+                if (i >= 2 * hz * .075 && i < 2 * hz * .16) late += power;
+            }
+            double level = Math.Sqrt(energy / struck.Length);
             quietest = Math.Min(quietest, level);
             loudest = Math.Max(loudest, level);
+            leastLate = Math.Min(leastLate, late / energy);
+            mostLate = Math.Max(mostLate, late / energy);
         }
         Check(loudest > 1.12 * quietest && loudest < 1.9 * quietest, "Repeated shoe contact variation");
+        Check(mostLate - leastLate > .15, "Same-foot steps need different heel-to-forefoot pressure, even at a fixed pace");
 
         foreach (int rate in new[] { 22050, 96000 })
         {

@@ -39,6 +39,8 @@ namespace PragueDrive
         readonly DriveSurfaceKind[] materials = new DriveSurfaceKind[4];
         readonly float[] ground = new float[4], contact = new float[4], droop = new float[4];
         float grade, bank, roadGrip, rollingResistance;
+        readonly float[] lastStop = new float[4];
+        bool sampledStops;
         float pitch, roll, pitchRate, rollRate, heaveRate, acceleration;
         double heave;
 
@@ -65,6 +67,7 @@ namespace PragueDrive
         void ResetRide()
         {
             Bump = heaveRate = pitchRate = rollRate = acceleration = 0f;
+            sampledStops = false;
             ReadRoad(Sin(yaw), Cos(yaw), true);
             heave = MeanContact();
             pitch = -Atan(grade);
@@ -175,6 +178,42 @@ namespace PragueDrive
             Speed = Resist(Speed, Min(4f * Dt, Min(.14f * Abs(Speed), .45f * rise)));
         }
 
+        // The crossover has a shorter arch than the GT. The final 15 mm compress a
+        // progressive rubber stop before the rigid limit protects the tyre shoulder.
+        void CrossoverStops(float tilt, float lean, float maxSlopeRate)
+        {
+            const float travel = .015f, limit = .032f, fullPush = 4.5f; // metres, metres, m/s²
+            float floor = float.NegativeInfinity, rate = 0, push = 0;
+            for (int i = 0; i < 4; ++i)
+            {
+                // Use the same predicted body position for all four springs. Applying
+                // a hard correction inside this loop would unload the later wheels.
+                float stop = contact[i] + tilt * End(i) - lean * Side(i) - limit;
+                float compression = (float)(stop - heave) + travel;
+                if (compression > 0)
+                {
+                    float ratio = Min(1, compression / travel);
+                    push += fullPush * ratio * ratio;
+                }
+                // At a tie the faster rising corner sets the next limit,
+                // regardless of the order in which the wheels are sampled.
+                if (stop >= floor)
+                {
+                    float velocity = sampledStops ? (stop - lastStop[i]) / Dt : 0;
+                    rate = stop == floor ? Max(rate, velocity) : velocity;
+                    floor = stop;
+                }
+                lastStop[i] = stop;
+            }
+            sampledStops = true;
+            heaveRate += push * Dt;
+            if (heave >= floor) return;
+            heave = floor;
+            // Leave the hard stop at the road's velocity. A kerb step cannot
+            // inject more velocity than a steep continuous grade at this speed.
+            heaveRate = Max(heaveRate, Clamp(rate, -maxSlopeRate, maxSlopeRate));
+        }
+
         float MeanContact() => (contact[0] + contact[1] + contact[2] + contact[3]) * .25f;
 
         void UpdateRide(float s, float c, float previous, float lateral)
@@ -198,12 +237,16 @@ namespace PragueDrive
             roll += rollRate * Dt;
             heave += heaveRate * Dt;
 
+            if (IsCrossover)
+            {
+                CrossoverStops(Sin(pitch), Sin(roll), maxSlopeRate);
+                return;
+            }
+
             float tilt = Sin(pitch), lean = Sin(roll);
             for (int i = 0; i < 4; ++i)
             {
-                // On the crossover leave space for the turned shoulder of
-                // the 324 mm tyre below the 382 mm wheel arch.
-                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f);
+                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - .058f;
                 if (heave >= minHeight) continue;
                 heave = minHeight;
                 heaveRate = Max(0, heaveRate);

@@ -84,7 +84,14 @@ sealed partial class RouteCheck
             }
         }
         DriveToPin(district, wet, viaKroupova: false);
-        DriveToPin(district, wet, viaKroupova: true);
+        float branchTraffic = DriveToPin(district, wet, viaKroupova: true);
+        if (branchTraffic >= 20)
+        {
+            // A lane car can be offstage during the turn. Give it a second
+            // departure phase and repeat the full drive and safety checks.
+            float secondPass = DriveToPin(district, wet, viaKroupova: true, departureHold: 9);
+            Check(secondPass < 20, $"Kroupova traffic stayed beyond 20 m on both drives ({branchTraffic:F1}, {secondPass:F1})");
+        }
         if (wet) Console.WriteLine("PASS  Full shower, route both ways with analogue and keyboard inputs, turns and pavement");
         return 0;
     }

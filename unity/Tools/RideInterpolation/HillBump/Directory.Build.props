@@ -1,0 +1,8 @@
+<Project>
+  <!-- Keep the probe and copied game data local to each checkout. The
+       parent project excludes this folder from its recursive compile. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/</BaseOutputPath>
+  </PropertyGroup>
+</Project>

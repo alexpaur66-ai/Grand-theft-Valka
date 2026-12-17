@@ -1,0 +1,56 @@
+--- a/unity/Assets/PragueDrive/Simulation/DriveRide.cs
++++ b/unity/Assets/PragueDrive/Simulation/DriveRide.cs
+@@ -41,0 +42,2 @@
++        readonly float[] lastStop = new float[4];
++        bool sampledStops;
+@@ -67,0 +70 @@
++            sampledStops = false;
+@@ -175,0 +179,36 @@
++        }
++
++        // The crossover has a shorter arch than the GT. The final 15 mm compress a
++        // progressive rubber stop before the rigid limit protects the tyre shoulder.
++        void CrossoverStops(float tilt, float lean, float maxSlopeRate)
++        {
++            const float travel = .015f, limit = .032f, fullPush = 4.5f; // metres, metres, m/s²
++            float floor = float.NegativeInfinity, rate = 0, push = 0;
++            for (int i = 0; i < 4; ++i)
++            {
++                // Use the same predicted body position for all four springs. Applying
++                // a hard correction inside this loop would unload the later wheels.
++                float stop = contact[i] + tilt * End(i) - lean * Side(i) - limit;
++                float compression = (float)(stop - heave) + travel;
++                if (compression > 0)
++                {
++                    float ratio = Min(1, compression / travel);
++                    push += fullPush * ratio * ratio;
++                }
++                // At a tie the faster rising corner sets the next limit,
++                // regardless of the order in which the wheels are sampled.
++                if (stop >= floor)
++                {
++                    float velocity = sampledStops ? (stop - lastStop[i]) / Dt : 0;
++                    rate = stop == floor ? Max(rate, velocity) : velocity;
++                    floor = stop;
++                }
++                lastStop[i] = stop;
++            }
++            sampledStops = true;
++            heaveRate += push * Dt;
++            if (heave >= floor) return;
++            heave = floor;
++            // Leave the hard stop at the road's velocity. A kerb step cannot
++            // inject more velocity than a steep continuous grade at this speed.
++            heaveRate = Max(heaveRate, Clamp(rate, -maxSlopeRate, maxSlopeRate));
+@@ -200,0 +240,6 @@
++            if (IsCrossover)
++            {
++                CrossoverStops(Sin(pitch), Sin(roll), maxSlopeRate);
++                return;
++            }
++
+@@ -204,3 +249 @@
+-                // On the crossover leave space for the turned shoulder of
+-                // the 324 mm tyre below the 382 mm wheel arch.
+-                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f);
++                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - .058f;
