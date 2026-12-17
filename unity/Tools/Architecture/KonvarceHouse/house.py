@@ -75,6 +75,17 @@ class Mesh:
         self.tri(part, a, b, c)
         self.tri(part, a, c, d)
 
+    def wall(self, part, a, b, low, high, outward):
+        points = ((a[0], low[0], a[1]), (a[0], high[0], a[1]),
+                  (b[0], high[1], b[1]), (b[0], low[1], b[1]))
+        if (b[1]-a[1])*outward[0] - (b[0]-a[0])*outward[1] < 0:
+            points = points[::-1]
+        points = tuple(dict.fromkeys(points))
+        if len(points) == 4:
+            self.quad(part, *points)
+        elif len(points) == 3:
+            self.tri(part, *points)
+
     def count(self):
         return {k: len(v[1]) for k, v in self.parts.items() if v[1]}
 
@@ -173,8 +184,8 @@ def build(ground=None):
             h0 = roof_height(rtris, *inside0) or eave
             h1 = roof_height(rtris, *inside1) or eave
             g0, g1 = float(ground(*p0)) - 0.3, float(ground(*p1)) - 0.3
-            mesh.quad('plinth', (p0[0], g0, p0[1]), (p1[0], g1, p1[1]), (p1[0], floor0, p1[1]), (p0[0], floor0, p0[1]))
-            mesh.quad('render', (p0[0], floor0, p0[1]), (p1[0], floor0, p1[1]), (p1[0], h1, p1[1]), (p0[0], h0, p0[1]))
+            mesh.wall('plinth', p0, p1, (min(g0, floor0), min(g1, floor0)), (floor0, floor0), n)
+            mesh.wall('render', p0, p1, (floor0, floor0), (h0, h1), n)
         if L < 4.0:
             continue
         nb = max(1, int(round(L / BAY)))
@@ -191,12 +202,12 @@ def build(ground=None):
                 p0, p1 = a + t*(c-w/2) + n*0.02, a + t*(c+w/2) + n*0.02
                 q0, q1 = p0 + n*0.01, p1 + n*0.01      # pane drawn just proud of the render (no wall cut)
                 part = 'door' if door else 'glass'
-                mesh.quad(part, (q0[0], y0, q0[1]), (q1[0], y0, q1[1]), (q1[0], y0+h, q1[1]), (q0[0], y0+h, q0[1]))
+                mesh.wall(part, q0, q1, (y0, y0), (y0+h, y0+h), n)
                 # frame band
                 f = 0.09
                 for (u, v, y1, y2) in ((c-w/2-f, c-w/2, y0, y0+h+f), (c+w/2, c+w/2+f, y0, y0+h+f), (c-w/2, c+w/2, y0+h, y0+h+f)):
                     s0, s1 = a + t*u + n*0.05, a + t*v + n*0.05
-                    mesh.quad('frame', (s0[0], y1, s0[1]), (s1[0], y1, s1[1]), (s1[0], y2, s1[1]), (s0[0], y2, s0[1]))
+                    mesh.wall('frame', s0, s1, (y1, y1), (y2, y2), n)
                 if not door:
                     s0, s1 = a + t*(c-w/2-.06), a + t*(c+w/2+.06)
                     o0, o1 = s0 + n*0.08, s1 + n*0.08
@@ -224,7 +235,7 @@ def build(ground=None):
             g0, g1 = float(ground(*s0)), float(ground(*s1))
             for side in (+1, -1):
                 o0, o1 = s0 + n*side*GARDEN_T/2, s1 + n*side*GARDEN_T/2
-                mesh.quad('plinth', (o0[0], g0-0.2, o0[1]), (o1[0], g1-0.2, o1[1]), (o1[0], g1+GARDEN_H, o1[1]), (o0[0], g0+GARDEN_H, o0[1]))
+                mesh.wall('plinth', o0, o1, (g0-.2, g1-.2), (g0+GARDEN_H, g1+GARDEN_H), n*side)
             i0, i1, e0, e1 = s0 - n*(GARDEN_T/2+.03), s1 - n*(GARDEN_T/2+.03), s0 + n*(GARDEN_T/2+.03), s1 + n*(GARDEN_T/2+.03)
             mesh.quad('coping', (i0[0], g0+GARDEN_H+.06, i0[1]), (i1[0], g1+GARDEN_H+.06, i1[1]), (e1[0], g1+GARDEN_H+.06, e1[1]), (e0[0], g0+GARDEN_H+.06, e0[1]))
     return {'mesh': mesh, 'base': base, 'low': low, 'eave': eave, 'roof': roof, 'edges': edges, 'street': street,

@@ -46,6 +46,20 @@ class Shell(unittest.TestCase):
         self.assertAlmostEqual(max(ys) - self.h['base'], roof['top_m'], places=2)
         self.assertAlmostEqual(min(ys) - self.h['base'], roof['eave_m'], places=2)
 
+    def test_archived_elevations_wind_outward(self):
+        import numpy as np
+        from shapely import LineString, Point
+
+        edges = [(LineString((e['a'], e['b'])), e['n']) for e in self.h['edges']]
+        arrays = self.h['mesh'].arrays()
+        for part in ('render', 'glass', 'frame', 'door'):
+            vertices, indices = arrays[part]
+            for tri in vertices[indices]:
+                center = Point(tri[:, [0, 2]].mean(axis=0))
+                _, outward = min(edges, key=lambda e: e[0].distance(center))
+                normal = np.cross(tri[1]-tri[0], tri[2]-tri[0])
+                self.assertGreater(normal[[0, 2]] @ outward, 0, part)
+
     def test_budget(self):
         self.assertLess(self.summary['triangles_total'], 4000)
 

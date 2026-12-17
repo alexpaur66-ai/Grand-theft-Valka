@@ -44,7 +44,7 @@ class ShaderInterface(unittest.TestCase):
 
     def test_surface_properties(self):
         props = re.findall(r"^\s*(?:\[[^\]]*\]\s*)*(_\w+)\(", TEXT[TEXT.index("Properties"):TEXT.index("SubShader")], re.M)
-        self.assertEqual(props, ["_BaseMap", "_BaseColor", "_CityMap", "_StreetMask",
+        self.assertEqual(props, ["_BaseMap", "_BaseColor", "_CityMap", "_StreetMask", "_ContactDetail",
                                  "_PragueRainGlass", "_PragueRainWipe", "_ProbePass", "_Finish", "_PragueTramEnd",
                                  "_Smoothness", "_Metallic", "_Mode", "_Contact", "_Cull", "_SrcBlend",
                                  "_DstBlend", "_ZWrite"])

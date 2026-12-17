@@ -30,6 +30,7 @@ from RadlickaCorner import corner
 from NovySmichov import entrance
 from PlzenskaLandmark import synagogue
 from AndelFronts import streetfront
+from KonvarceHouse import frontage as hill_frontage
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
@@ -2661,6 +2662,7 @@ class Building:
         self.decor = random.Random(int(record['id'])+404)
         self.corner = record['id'] == CORNER
         self.stroupeznickeho = record['id'] == streetfront.KEY
+        self.konvarce_terrace = record['id'] == hill_frontage.KEY
         self.parts = parts
         self.rng = rng = random.Random(int(record['id']))
         # A separate stream keeps entries and their paths fixed if the
@@ -3412,6 +3414,9 @@ class Building:
             yield face, grade, direction
 
     def bake(self, *, dining=True):
+        if self.konvarce_terrace:
+            hill_frontage.build(self, sys.modules[__name__])
+            return
         frontage = streetfront.fit(self, sys.modules[__name__]) if self.stroupeznickeho else {}
         if self.stefanikova and self.eatery and self.stefanikova.get('render'):
             # Both photographs show a warmer beige render than the seeded

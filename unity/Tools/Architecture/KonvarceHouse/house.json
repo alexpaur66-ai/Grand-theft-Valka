@@ -12,7 +12,7 @@
  },
  "triangles": {
   "render": 370,
-  "plinth": 610,
+  "plinth": 584,
   "roof": 45,
   "glass": 130,
   "frame": 396,
@@ -20,8 +20,8 @@
   "coping": 250,
   "canopy": 2
  },
- "triangles_total": 1805,
- "mesh_sha256": "1fb2898017751660454cd3834944fa317c47b3e031abea9b939e627e215f79ec",
+ "triangles_total": 1779,
+ "mesh_sha256": "026f575d705c471c3edde3397e54d3a9cafe842b86f7159c3703a42a32626f47",
  "entrance": {
   "kind": "entrance",
   "u_m": 15.585,

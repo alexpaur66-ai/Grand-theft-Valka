@@ -1,5 +1,36 @@
 # KonvarceHouse: the Na Konvářce block at station 2,332 (tasks 419–421)
 
+## In the game
+
+Coming uphill around the bend on Na Konvářce, look right for the long block
+with a clay-tiled hip roof and dark stone base. The existing mosaic path
+from the west pavement climbs 3.87 m over about 13 m to the recessed door.
+The door stays closed.
+
+The [shipping mesh](frontage.py) keeps the current building base and
+fits the clipped 2009 roof surfaces above it. The highest tile sits at
+about Y 68.06 m, 3.6 m below the former procedural ridge. The bake closes
+the narrow unmeasured strips with extensions of the adjacent roof planes
+and keeps the low roof steps. Clay tiles, gutters, pale plaster, stone
+window surrounds and two stacks of shallow rails are original design
+choices. Windows reuse the existing FacadeBays atlas and its blue-hour
+room lighting.
+
+The mapped walls and the existing door approach keep their original
+ground and camera contacts. The façade fits the door to the published
+terrain at the existing path. The garden wall remains part of the
+archived sketch. The bake updates one footprint in three existing
+material batches and removes 1,567 triangles overall.
+
+```sh
+python3 unity/Tools/Smichov/buildings.py --mesh-only
+python3 unity/Tools/Smichov/buildings.py --mesh-only --check
+python3 -B -m unittest discover -s unity/Tools/Architecture/KonvarceHouse -p 'test_*.py'
+python3 -I unity/Tools/EveningRooms/evening_rooms.py --check
+```
+
+## Archived study
+
 [Tasks 419–421](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7798382141) ask for one plain, public-facing building on the Na Konvářce climb that stays in view for a long stretch, rebuilt from reusable evidence as an original, installable layer. This folder picks it, measures its roof, builds the shell and an estimated garden wall, checks clearances, and renders offline views from uphill and downhill. Nothing is applied to shared files, and nothing ran in Unity.
 
 ![Uphill and downhill, sun and wet dusk](views.jpg)
@@ -59,16 +90,19 @@ Result in [selection.json](selection.json): **OSM way 50215443, game id `3518442
 
 The base level is the median of the game's ground (`Smichov/geometry.elevation`) every 2.5 m on the outline, which is the generator's pad rule. Base y 54.09, eave y 64.03, top y 68.02.
 
-**Cost:** 1,805 triangles in 8 batches (render 370, plinth 610, roof 45, glass 130, frame 396, door 2, coping 250, canopy 2), and a 28,955-byte PD01 pack. Colours are vertex colours, so no texture or atlas changes.
+The archived shell has 1,779 triangles in eight vertex-coloured batches.
+The façade winding faces outward and the plinth omits faces where the
+terrain already meets its cap. The double-sided study preview
+regenerates to the same image.
 
-`install.py` (dry run by default, `--apply` to write) makes two one-line edits. Each must match exactly once, CRLF is refused and a second run is refused:
+`install.py` reproduces the read-only anchor check for two proposed edits:
 
 1. `Smichov/buildings.py`: add `35184422304275` to the `ANDEL` skip set, so the generator stops drawing its generic shell, raised parts and seeded entrance paths.
 2. `MeshPack.cs`: add `"Smichov/KonvarceHouse"` to `MeshCatalog.Required`.
 
-It then writes `Resources/Smichov/KonvarceHouse.bytes`.
-
-I tried it on a scratch worktree of `73f4963`: both anchors matched once, `git diff --check` was clean, a second run refused, and `buildings.py --mesh-only` rebaked with 630 footprints (633 − 3). After applying, run `metadata.py --write` and the street and house checks.
+The old proposal produced a separate `KonvarceHouse.bytes` in a scratch
+worktree of `73f4963`. The shipped generator instead draws the house in
+`Houses.bytes`, retaining the original entrance-path generation.
 
 ## Checks (421)
 
@@ -83,17 +117,17 @@ From [house.json](house.json):
 | Player square (0.28 m half-size, world-aligned) clear of the walls in the front garden / gate / landing | 0.668 / 0.318 / 0.218 m |
 | Player square walked from the landing through the gate, every 5 cm | ≥ 0.218 m |
 
-The 12 tests check that `selection.json` and `house.json` are current, that the chosen outline is not one already detailed, that the roof top and eave equal the measurement, the triangle budget, the clearances above, the collision rows, and the installer's exact counts, duplicate refusal, CRLF refusal and second-run refusal.
+The study tests cover the archived inputs, shell and wall winding, bounds,
+clearances and proposed collision rows. The production tests cover the
+complete roof footprint, street wall winding, continuity around the
+openings and alignment with the actual approach and collision rows.
 
 The renders give 48% of the render triangles in sun shadow from the design sun (south-west, 38° up).
 
-## Still needed
+## Remaining verification
 
 - **A real view.** Compare against a dated, reusable photograph before anyone calls this house recognizable. Every façade item above is design.
-- **Collisions.** The house walls keep whatever collision the street baker derives from the footprint; check this after removing the generic shell. The garden wall's two collision rows are in `house.json` (`proposed_collisions`) but are not wired into `street.py`.
-- **The approach.** The gate opens into the existing Konvarce front-garden planting, not onto a mapped path. A walk link from the road is not modelled.
-- **Lighting.** The panes use the pack's `solid` mode. The `EveningRooms` lit-room effect and `FacadeBays` atlas do not apply, so the wet-dusk renders' warm windows are an offline stand-in. Integration should decide whether to move the panes onto the atlas.
-- **Not run:** a Unity editor or player check, a WalkModel run at the gate, and the camera-top bounds used by `Konvarce/CameraTops.csv`.
+- **Windows player.** Compare the same uphill, downhill and foot approaches in Unity.
 
 ## Sources and licences
 

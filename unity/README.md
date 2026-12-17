@@ -33,6 +33,8 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). Press **E** at the red door to enter the garden flat. The garden layouts, door positions and private rooms are artistic estimates.
 
+Before the garden gates on the uphill drive, look right for the long block above the mosaic path. You can follow the mosaic up from the pavement to its closed door. [Measured roof and fitted frontage](Tools/Architecture/KonvarceHouse/README.md)
+
 [Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). From start **2**, head south on Radlická. The long west wing with the blue panels is on the left beyond Ostrovského. To reach the [stone entrance](../docs/unity/Domovy-doorway.jpg), turn left onto Ostrovského. Park clear of the path on the right. Follow it about 30 metres south across the court. To try the [parking manoeuvres](../docs/unity/Domovy-parking.md), pin **Ženské domovy parking** at the south gate.
 
 Continue on foot along Stroupežnického to the [side entrance](Tools/Smichov/DomovyThreshold/README.md). Look for the warm lintel light on the west pavement, across the grass from stop W and just north of the recycling containers. The entrance position is an estimate and the doors stay closed.
