@@ -1287,7 +1287,12 @@ def meshes(plants, *, clip_sprays=None, hill_crowns=False):
         wood = Mesh(station, 'LeafBark')
         leaves = Mesh(station, 'LeafCanopy', clip_sprays=clip_sprays)
         for plant in bands[station]:
-            Tree(plant, wood, leaves, hill_crown=hill_crowns)
+            # CanopyDetail walk crowns: street lindens beside the Stroupežnického footway.
+            grower = Tree
+            if plant.zone == 'mapped':
+                from CanopyDetail.canopy import WalkTree, walk_tree
+                grower = WalkTree if walk_tree(plant) else Tree
+            grower(plant, wood, leaves, hill_crown=hill_crowns)
             if plant.grate:
                 key = station//400*400
                 if key not in grates:
