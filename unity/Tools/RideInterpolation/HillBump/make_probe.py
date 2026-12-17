@@ -17,7 +17,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 SIM = ROOT / "unity" / "Assets" / "PragueDrive" / "Simulation"
-FILES = ["DriveModel.cs", "DriveRide.cs", "DriveContacts.cs"]
+FILES = ["DriveModel.cs", "DriveRide.cs", "DriveContacts.cs", "DriveModel.Saloon.cs"]
 
 LOOP = "            for (int i = 0; i < count; ++i) Tick(gas, stop, turn, handbrake, manoeuvre);\n"
 HOOKED = ("            // HILLBUMP TRACE: report every tick, physics untouched.\n"

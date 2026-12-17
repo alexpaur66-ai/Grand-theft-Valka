@@ -202,7 +202,7 @@ namespace PragueDrive
         {
             var rotation = Quaternion.Euler(pose.Pitch, pose.Yaw, pose.Roll);
             var centre = new Vector3((float)pose.X, pose.BodyHeight, (float)pose.Z) + Pivot;
-            var eye = pose.Crossover ? CrossoverCabin.Eye : Eye;
+            var eye = pose.Crossover ? CrossoverCabin.Eye : pose.Body == VehicleBody.Saloon ? SaloonCabin.Eye : Eye;
             camera.transform.SetPositionAndRotation(centre + rotation * (eye - Pivot),
                                                      rotation * Quaternion.Euler((pose.Crossover ? 13f : 8f) + look.Pitch, look.Yaw, 0));
             camera.fieldOfView = CabinLook.FieldOfView;

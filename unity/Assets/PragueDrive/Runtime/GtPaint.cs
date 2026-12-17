@@ -23,7 +23,14 @@ namespace PragueDrive
             ("Chilli red", new Vector4(.69f, .055f, .038f, 1)),
             ("Forest green", new Vector4(.028f, .194f, .114f, 1))
         };
+        // The saloon's two painted parts use neutral vertex colours.
+        static readonly (string Name, Vector4 Tint)[] Saloon =
+        {
+            ("Pine", new Vector4(.04666509f, .10702310f, .06662594f, 1)),
+            ("Cream", new Vector4(.75294222f, .70110189f, .57758044f, 1))
+        };
         readonly (string Name, Vector4 Tint)[] palette;
+        internal bool Tinted => Index != 0 || palette == Saloon;
 
         static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
         readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
@@ -38,10 +45,15 @@ namespace PragueDrive
             this.bonnet = bonnet;
         }
 
-        public GtPaint(MeshRenderer body)
+        public GtPaint(MeshRenderer body, bool saloon = false)
         {
-            palette = Crossover;
+            palette = saloon ? Saloon : Crossover;
             this.body = body;
+            if (saloon)
+            {
+                Index = -1;
+                Select(0);
+            }
         }
 
         public string Cycle() => Select((Index + 1) % palette.Length);
@@ -50,12 +62,12 @@ namespace PragueDrive
         {
             if (index == Index) return palette[index].Name;
             Index = index;
-            // SetVector avoids a second sRGB conversion. Remove the override
-            // entirely for the original finish, including on the hidden mesh.
+            // SetVector avoids a second sRGB conversion. The original GT and
+            // crossover finishes use the baked colours without an override.
             var finish = palette[index];
-            if (index != 0) tint.SetVector(ColorKey, finish.Tint);
-            body.SetPropertyBlock(index == 0 ? null : tint);
-            bonnet?.SetPropertyBlock(index == 0 ? null : tint);
+            if (Tinted) tint.SetVector(ColorKey, finish.Tint);
+            body.SetPropertyBlock(Tinted ? tint : null);
+            bonnet?.SetPropertyBlock(Tinted ? tint : null);
             return finish.Name;
         }
     }

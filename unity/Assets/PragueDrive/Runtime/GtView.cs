@@ -13,6 +13,7 @@ namespace PragueDrive
         readonly Transform root;
         readonly GtCabin cabin;
         readonly CrossoverCabin crossover;
+        readonly SaloonCabin saloon;
         readonly MeshRenderer repeatLeft, repeatRight;
         readonly ExteriorDriver driver;
         readonly GtPaint paint;
@@ -33,31 +34,38 @@ namespace PragueDrive
         static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
         static readonly Vector3 Pivot = Vector3.up * .508f;
 
-        public GtView(MeshLibrary library, Transform parent, bool cross = false)
+        public GtView(MeshLibrary library, Transform parent, VehicleBody model = VehicleBody.Gt)
         {
-            string pack = cross ? "Car/Crossover" : "Car/Vltava";
+            bool cross = model == VehicleBody.Crossover, small = model == VehicleBody.Saloon;
+            bool gt = model == VehicleBody.Gt;
+            string pack = small ? "Car/Saloon" : cross ? "Car/Crossover" : "Car/Vltava";
             root = library.Load(pack, parent).transform;
             Transform Need(string name) => root.Find(name) ?? throw new InvalidOperationException("Missing " + pack + " part " + name);
-            shell = cross
+            shell = !gt
                 ? new[] { Need("body"), Need("stop"), Need("reverse"), Need("turnL"), Need("turnR"), Need("front") }
                 : new[] { Need("body"), Need("brakes"), Need("reverse"), Need("signalL"), Need("signalR") };
             brake = shell[1].GetComponentInChildren<MeshRenderer>();
             reverse = shell[2].GetComponentInChildren<MeshRenderer>();
             left = shell[3].GetComponentInChildren<MeshRenderer>();
             right = shell[4].GetComponentInChildren<MeshRenderer>();
-            var previousDriver = Need(cross ? "driver/driver" : "body/Driver").GetComponent<MeshRenderer>();
-            headlamps = Need(cross ? "front/front" : "body/Headlamps").GetComponent<MeshRenderer>();
+            var previousDriver = small ? null : Need(cross ? "driver/driver" : "body/Driver").GetComponent<MeshRenderer>();
+            headlamps = Need(!gt ? "front/front" : "body/Headlamps").GetComponent<MeshRenderer>();
             string[] names = { "FL", "FR", "RL", "RR" };
             for (int i = 0; i < names.Length; i++)
             {
                 wheel[i] = Need("wheel" + names[i]);
-                if (!cross) caliper[i] = Need("caliper" + names[i]);
+                if (gt) caliper[i] = Need("caliper" + names[i]);
             }
             contact = Need("shadow").GetComponentInChildren<MeshFilter>().sharedMesh;
             patch = contact.vertices;
-            string finish = cross ? "/Paint" : "/paint";
+            string finish = !gt ? "/Paint" : "/paint";
             enamel = Need("body" + finish).GetComponent<MeshRenderer>();
-            if (cross)
+            if (small)
+            {
+                saloon = new SaloonCabin(library, shell[0]);
+                paint = new GtPaint(enamel, saloon: true);
+            }
+            else if (cross)
             {
                 crossover = new CrossoverCabin(root, shell[0]);
                 repeatLeft = Need("doorL/Repeater").GetComponent<MeshRenderer>();
@@ -71,10 +79,11 @@ namespace PragueDrive
             }
             // Mount after the cockpit collects its body renderers, so the
             // occupant is hidden outright rather than drawn as a seat shadow.
-            driver = new ExteriorDriver(library, shell[0], cross, previousDriver);
+            driver = new ExteriorDriver(library, shell[0], model, previousDriver);
             door[0] = root.Find("doorL");
             door[1] = root.Find("doorR");
-            if ((door[0] == null) != (door[1] == null)) throw new InvalidOperationException("GT needs both doors or neither");
+            if (small ? door[0] == null || door[1] != null : (door[0] == null) != (door[1] == null))
+                throw new InvalidOperationException("Unexpected door layout in " + pack);
             if (HasDoors)
             {
                 // Sample light and reflection probes where the body enamel does,
@@ -82,22 +91,26 @@ namespace PragueDrive
                 var anchor = new GameObject("Door probe anchor").transform;
                 anchor.SetParent(enamel.transform, false);
                 anchor.localPosition = enamel.GetComponent<MeshFilter>().sharedMesh.bounds.center;
-                for (int i = 0; i < 2; i++)
+                for (int i = 0; i < (small ? 1 : 2); i++)
                 {
                     doorPaint[i] = Need((i == 0 ? "doorL" : "doorR") + finish).GetComponent<MeshRenderer>();
                     foreach (var part in door[i].GetComponentsInChildren<MeshRenderer>())
                     {
                         part.probeAnchor = anchor;
-                        if (cross && part.name != "Glass") continue;
+                        if (!gt)
+                        {
+                            if (part.name == "Glass") doorGlass.Add(part);
+                            continue;
+                        }
                         // Sorted like GtCabin sorts the body for the seat view.
                         (part.shadowCastingMode == ShadowCastingMode.Off ? doorGlass : doorSkin).Add(part);
                     }
                 }
             }
             PlaceDoors();
-            if (cross)
+            if (!gt)
             {
-                SetPaint(1);
+                SetPaint(small ? 0 : 1);
                 SetActive(false);
             }
         }
@@ -118,6 +131,7 @@ namespace PragueDrive
 
         public void SetDoor(bool right, float open)
         {
+            if (door[right ? 1 : 0] == null) return;
             doorOpen[right ? 1 : 0] = GtDoorSwing.Clamp(open);
             PlaceDoors();
         }
@@ -125,6 +139,12 @@ namespace PragueDrive
         void PlaceDoors()
         {
             if (!HasDoors) return;
+            if (saloon != null)
+            {
+                door[0].SetLocalPositionAndRotation(shellOffset + shellLean * SaloonCabin.Hinge,
+                    shellLean * Quaternion.AngleAxis(DriveModel.Saloon.OpenDegrees * doorOpen[0], SaloonCabin.Axis));
+                return;
+            }
             for (int i = 0; i < 2; i++)
             {
                 bool right = i == 1;
@@ -141,7 +161,7 @@ namespace PragueDrive
         {
             if (!HasDoors) return;
             enamel.GetPropertyBlock(doorTint);
-            foreach (var part in doorPaint) part.SetPropertyBlock(paint.Index == 0 ? null : doorTint);
+            foreach (var part in doorPaint) if (part != null) part.SetPropertyBlock(paint.Tinted ? doorTint : null);
         }
 
         public float WiperSpeed => crossover?.WiperSpeed ?? cabin?.WiperSpeed ?? 0;
@@ -152,6 +172,7 @@ namespace PragueDrive
             bool restart = !rainPrimed;
             rainPrimed = true;
             if (crossover != null) crossover.SetRain(intensity, driveTime, speed, restart);
+            else if (saloon != null) saloon.AdvanceClock(driveTime, restart);
             else cabin.SetRain(intensity, driveTime, speed, restart);
         }
 
@@ -180,13 +201,14 @@ namespace PragueDrive
         {
             if (!driver.SetSeat(active)) return;
             if (crossover != null) crossover.SetSeat(active);
+            else if (saloon != null) saloon.SetSeat(active);
             else cabin.SetSeat(active);
             foreach (var part in doorSkin) part.shadowCastingMode = active ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
             foreach (var part in doorGlass) part.enabled = !active;
         }
 
         public bool UpdateMirror(Camera main, bool enabled) => crossover != null
-            ? crossover.UpdateMirror(main, enabled, root) : cabin.UpdateMirror(main, enabled, root);
+            ? crossover.UpdateMirror(main, enabled, root) : cabin?.UpdateMirror(main, enabled, root) ?? !enabled;
 
         void Brightness(MeshRenderer part, float level)
         {
@@ -203,6 +225,7 @@ namespace PragueDrive
             PlaceLamps(headlight, blinkLeft, blinkRight, car.Braking, car.Reversing);
             if (crossover != null)
                 crossover.Place(new CabinReadings(car, pose.SteerAngle, headlight, blinkLeft, blinkRight));
+            else if (saloon != null) saloon.Place(car, pose.SteerAngle, headlight);
             else cabin.Place(car, pose.SteerAngle, headlight, blinkLeft, blinkRight);
         }
 
@@ -210,6 +233,8 @@ namespace PragueDrive
         {
             PlaceGeometry(car, replay.Pose, ground);
             var lamps = replay.Lamps;
+            saloon?.ShowReplay(replay.Speed, replay.Pose.SteerAngle, On(LookBack.LookBackLamps.Headlights),
+                On(LookBack.LookBackLamps.Brake));
             PlaceLamps(On(LookBack.LookBackLamps.Headlights), On(LookBack.LookBackLamps.Left), On(LookBack.LookBackLamps.Right),
                 On(LookBack.LookBackLamps.Brake), On(LookBack.LookBackLamps.Reverse));
 

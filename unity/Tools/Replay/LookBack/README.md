@@ -67,7 +67,7 @@ Cost: tape 2163 slots, 355 KiB allocated once; 3 million record/step/camera/samp
 
 - **At frames** compares the replay with the pose the view drew at that frame. It is exact up to 144 Hz. At 240 Hz and with frames shorter than 1/180 s the tape thins by design, which leaves 0.02 mm.
 - **Between frames** compares random replay instants with RideInterpolation's per-tick trace, one tick behind the wall clock, which is what the view would have drawn then. Hub heights are the four wheel centres.
-- **Wheel roll.** At 84 km/h drawn at 20 Hz a wheel turns about 210° per frame. `RidePose.Lerp`'s short way turns it backwards in 1,063 of 2,000 samples; the unwrapped tape never strays more than 0.3°. The GT needs about 29 m/s at 30 Hz before this matters, so it only affects very low frame rates. A wheel locked by the handbrake departs from the speed prediction; below about 25 Hz its replayed roll can then be off by whole half-turns.
+- **Wheel roll** now uses the selected body's tyre radius. After a 24-second flat run at 20 Hz, all three cars turn each wheel more than half a revolution between samples. In 2,000 random seeks per car, none of the unwrapped poses differed from the 240 Hz trace by over 30°. A shortest-arc blend did so in 1,647 samples per car. The observed speeds were 85 km/h in the GT, 83 in the crossover and 71 in the saloon. The original output above used a shorter run in the GT alone.
 - **Freeze.** The same seeded drive with and without a 30 s replay (seek, ½×, ¼×, pause, loop off) ends bit-identical after 20 more seconds of driving. The car fingerprint (pose, wheels, speed, rpm, gear, impact, bump, wetness, presentation fraction) is unchanged during playback, and exit returns the pose that was on screen.
 - **Events.** On flat test ground: a crash into a wall (no cut, impact shown), a respawn 140 m away with the hook's cut, a stopped change to the crossover (cut by the body flag alone) and a teleport the hook forgot to mark (cut by the travel guard). Played back at 240 Hz, no frame blends across a cut and both bodies appear.
 - **Interruptions.** Recording during playback ends it with `TapeChanged`. Entry on foot or in a menu, with an empty tape and twice in a row is refused. Non-finite input, negative and infinite steps change nothing.
@@ -77,6 +77,7 @@ Cost: tape 2163 slots, 355 KiB allocated once; 3 million record/step/camera/samp
 ## Playback limits
 
 - Audio pauses during replay. The replay cameras are exterior views. Cabin instruments and wipers retain their live state.
+- Replay draws up to 64 residents around the recorded car, with their recorded gait, wardrobe and umbrellas. The render-only pool leaves the live crowd and its collision boxes alone. Live footfall contact patches stay hidden during replay. [Resident replay and checks](../StreetLife/README.md)
 - Skid strips that expired or were overwritten before entry are unavailable. Tree branches and render-only details outside the district's obstacle data are outside the camera sweep.
 - A fixed trackside camera was studied in the offline replay. The in-game cameras are chase and high chase.
 - The DriveRecorder comparison measures the GT body position. Native Unity playback is still pending.

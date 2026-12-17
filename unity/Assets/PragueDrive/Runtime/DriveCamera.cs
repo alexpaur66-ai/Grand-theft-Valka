@@ -90,7 +90,7 @@ namespace PragueDrive
                 var lean = Quaternion.Euler(pitch, pose.Yaw, pose.Roll * .48f);
                 var eye = p + lean * (car.IsCrossover
                     ? new Vector3(-.371f, 1.30f, 1.14f)
-                    : new Vector3(-.32f, 1.19f, .67f));
+                    : car.IsSaloon ? new Vector3(-.34f, 1.17f, 1.02f) : new Vector3(-.32f, 1.19f, .67f));
                 Point(eye, eye + lean * new Vector3(0, -.45f, 12), 68);
                 return;
             }

@@ -104,9 +104,9 @@ namespace PragueDrive
             if (Current == Look.Afternoon) return;
             // Follow the actual shell, including pitch on the hillside.
             var forward = Quaternion.Euler(pose.Pitch, pose.Yaw, 0) * Vector3.forward;
-            var head = new Vector3((float)pose.X, pose.BodyHeight + .508f, (float)pose.Z) + forward * (pose.Crossover ? 1.95f : 2.12f);
-            if (pose.Crossover)
-                head += Quaternion.Euler(pose.Pitch, pose.Yaw, pose.Roll) * Vector3.up * (.592f - .508f);
+            var head = new Vector3((float)pose.X, pose.BodyHeight + .508f, (float)pose.Z) + forward * (pose.Crossover ? 1.95f : pose.Body == VehicleBody.Saloon ? 2.085f : 2.12f);
+            if (pose.Body != VehicleBody.Gt)
+                head += Quaternion.Euler(pose.Pitch, pose.Yaw, pose.Roll) * Vector3.up * ((pose.Crossover ? .592f : .640f) - .508f);
             Shader.SetGlobalVector(Head, new Vector4(head.x, head.y, head.z, headlights ? 1 : 0));
             Shader.SetGlobalVector(Forward, forward);
 

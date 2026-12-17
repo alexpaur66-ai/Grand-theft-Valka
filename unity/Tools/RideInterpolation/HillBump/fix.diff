@@ -1,11 +1,11 @@
 --- a/unity/Assets/PragueDrive/Simulation/DriveRide.cs
 +++ b/unity/Assets/PragueDrive/Simulation/DriveRide.cs
-@@ -41,0 +42,2 @@
+@@ -47,0 +48,2 @@
 +        readonly float[] lastStop = new float[4];
 +        bool sampledStops;
-@@ -67,0 +70 @@
+@@ -73,0 +76 @@
 +            sampledStops = false;
-@@ -175,0 +179,36 @@
+@@ -205,0 +209,36 @@
 +        }
 +
 +        // The crossover has a shorter arch than the GT. The final 15 mm compress a
@@ -42,14 +42,14 @@
 +            // Leave the hard stop at the road's velocity. A kerb step cannot
 +            // inject more velocity than a steep continuous grade at this speed.
 +            heaveRate = Max(heaveRate, Clamp(rate, -maxSlopeRate, maxSlopeRate));
-@@ -200,0 +240,6 @@
+@@ -241,0 +281,6 @@
 +            if (IsCrossover)
 +            {
 +                CrossoverStops(Sin(pitch), Sin(roll), maxSlopeRate);
 +                return;
 +            }
 +
-@@ -204,3 +249 @@
+@@ -245,3 +290 @@
 -                // On the crossover leave space for the turned shoulder of
 -                // the 324 mm tyre below the 382 mm wheel arch.
 -                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f);

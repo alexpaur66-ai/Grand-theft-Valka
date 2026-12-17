@@ -11,7 +11,7 @@
   <ItemGroup>
     <!-- Same simulation, coordinator and pace class as the player. -->
     <Compile Include="$(PD)/HillRun/*.cs" />
-    <Compile Include="$(PD)/Parking/*.cs" />
+    <Compile Include="$(PD)/Parking/ParkingPlaces.cs" />
     <Compile Include="$(PD)/Runtime/DriveChallenges.cs" />
     <Compile Include="$(PD)/DistrictMap/*.cs" />
     <Compile Include="$(PD)/StreetSearch/StreetSearch.cs" />

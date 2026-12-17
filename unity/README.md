@@ -57,17 +57,21 @@ In the Anděl flat, walk through the opening beside the sofa. Just inside the be
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
-Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
+Order a print at Fotografie or search for **Print locker** on the district map. At the cabinet beside Ženské domovy, press **E / A** to select the latest photo, again to print, and once the cover opens to collect it. **Esc / B** or stepping away cancels an unconfirmed order. [Print locker](Tools/Photo/PrintLocker/README.md)
 
-## Try the second car
+At either home frame, press **Shift+E / X** for your prints. **T / RB** cycles through them and the original linocut. Press **E / A** to hang the preview, or press **Esc / B** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
 
-Stop at Anděl with **Space**. Press **F5** in the driver’s seat, release the pedals, then drive the same corner in the River blue crossover. Its shorter wheelbase, suspension and gentler acceleration change the feel of that turn. Press **C** for the higher driving position and working gauges. Hold **B** to check behind you.
+## Drive the three cars
 
-Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/README.md) in both directions. Progressive stops soften the last 15 mm of the crossover’s suspension travel while retaining the original tyre clearance.
+Stop with **Space** at Anděl. Tap **F5** to go from the Vltava GT to the crossover, then to the City Saloon and back to the GT. Release the pedals after a change. Each car keeps its paint during the session. **Z** cycles the colours. **C** changes views and holding **B** looks back.
 
-[View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
+- **Vltava GT** starts the drive. Try the hill run and parking challenges in this car. Changing cars ends a GT challenge. The GT also has optional driving gloves.
+- **Crossover** has a higher seat and a shorter wheelbase. Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/README.md), then drive back down the hill. Compare the [doors](../docs/unity/Crossover-doors.jpg) and [dashboard](../docs/unity/Crossover-seat.jpg).
+- **City Saloon** has a rear-mounted four-cylinder engine and four gears. Let off the throttle on a hill to feel its engine braking. The speedometer shows your road speed. The fuel and coolant dials are cosmetic. Try Pine and Cream beside the shops on Plzeňská. Leave enough clearance at the bumpers for the longer body. If it won't fit, the selector skips that car.
 
-You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers, rain on the windscreen and a live centre mirror. Driving gloves are available in the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
+Stop the saloon and press **F** to get out. At the driver's door, back up along the car and tap **E** for room to swing the door wide. If the left side is blocked, the right side can still let you out. Press **F** near either side to get back in. On the controller, use **D-pad Down** to get out and **Y** to get in.
+
+[The saloon in Smíchov](../docs/unity/Saloon-in-Smichov.jpg) · [Body and cabin](Tools/PlayerSaloon/Assembled/README.md) · [Drive checks](Tools/PlayerSaloon/Dynamics/README.md) · [Listen to the saloon, then the crossover](../docs/unity/Saloon-versus-crossover.mp3)
 
 ## Controls
 
@@ -107,7 +111,7 @@ Press **F9** while driving to watch up to the last ten seconds. Once you have tw
 
 With Xbox controls enabled, **LB** starts or leaves the replay. **A** pauses or plays, the **D-pad** seeks left or right, **RB** changes speed, and **Y** changes camera. **B** resumes the drive and **Menu** returns to the map.
 
-The replay shows the recorded car, street traffic, both trams, weather, lights and road signals. Pedestrians are hidden, and audio pauses. When you resume, the vehicles and camera return to their live positions. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
+The replay shows the recorded car, street traffic, residents and their umbrellas, both trams and platform displays, weather, lights and road signals. Audio pauses. When you resume, the street and camera return to their live positions. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
 
 ## Pick a destination
 
@@ -170,6 +174,8 @@ Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button
 The green **P** marks the parked car. On foot outdoors, press **M** then **Home**, or open the controller map and press **Y**. In **Explore**, select **Walk Back to Car** or click **P**. The mint line can guide you across the district. For a long return, you can wait on the map or resume walking while the guide searches. Follow the line and wait for traffic or the green walker when prompted. Press **F** at a clear door. If the guide finds no route, follow **P** at the edge of the local map.
 
 **Home** on the map also clears the walking route. Setting another destination replaces it. **X** recovers the parked car to the road and **1–6** start you at a different stop. Release any held walking key before driving.
+
+To keep a parking spot for your next launch, stop clear of the rails for one second and get out. Stay near the car and open the pause map. Choose **Remember parking** or press **T / RB**. The title offers **Enter / A** to continue when the spot is clear, or **R / X** to start at Anděl. Use **Delete / LB** or **Forget** to clear the bookmark. [Parking checks](Tools/ParkingMemory/PRODUCTION.md)
 
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
 

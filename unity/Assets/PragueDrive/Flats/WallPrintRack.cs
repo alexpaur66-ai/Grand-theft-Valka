@@ -84,6 +84,7 @@ namespace PragueDrive
         internal int Offered => offers.Count;
         internal bool Choosing => choosingSlot >= 0;
         internal string ChoicePrompt { get; private set; } = "";
+        internal string PadChoicePrompt { get; private set; } = "";
         internal long BytesHeld
         {
             get
@@ -141,7 +142,7 @@ namespace PragueDrive
         {
             int s = SlotIndex(slotId);
             if (s < 0) return "Picture frame unavailable";
-            if (offers.Count == 0) return "Order a print at Fotografie first";
+            if (offers.Count == 0) return "Collect a print at Fotografie or the locker";
             choosingSlot = s;
             choice = 0;
             UpdatePrompt();
@@ -156,9 +157,12 @@ namespace PragueDrive
             UpdatePrompt();
         }
 
-        void UpdatePrompt() => ChoicePrompt = (choice < offers.Count
-            ? "E  Hang print " + (choice + 1) + " of " + offers.Count : "E  Restore linocut")
-            + "    T  Next    Esc or walk away to cancel";
+        void UpdatePrompt()
+        {
+            string action = choice < offers.Count ? "Hang print " + (choice + 1) + " of " + offers.Count : "Restore linocut";
+            ChoicePrompt = "E  " + action + "    T  Next    Esc or walk away to cancel";
+            PadChoicePrompt = "A  " + action + "    RB  Next    B  Cancel";
+        }
 
         // Candidate shown on the mount while choosing (null = linocut).
         internal T Candidate => Choosing && choice < offers.Count ? offers[choice].Handle : null;
@@ -197,6 +201,7 @@ namespace PragueDrive
             if (!Choosing) return false;
             choosingSlot = -1;
             ChoicePrompt = "";
+            PadChoicePrompt = "";
             return true;
         }
 

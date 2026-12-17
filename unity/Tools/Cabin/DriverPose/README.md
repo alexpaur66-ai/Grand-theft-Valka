@@ -27,6 +27,21 @@ dotnet run -c Release --project unity/Checks/Cabin
 
 `fitted.py --check` also accepts the installed pack path and compares the decoded result. The geometry checks cover both detail levels, authored cushion and backrest contact, floor and roof clearance, a view through the closed windows and both grips against the real rims. The Cabin check verifies the exterior visibility and LOD wiring through re-entry, parking and the replay exterior view. In the player, orbit close to the side glass of each car, change to seat view, start and end a replay, then get out and look back at the parked car.
 
+## Optional player saloon study
+
+Pass `--saloon-contract` to append the two `saloon/Driver near` and `saloon/Driver far` batches. The default bake still emits the original four batches. The optional figure uses the original olive-grey, bag-free crowd style 4 at 77.7% bind scale. Contract versions 1–3 use the same driver hardpoints and produce identical geometry. Use the [assembled installer](../../PlayerSaloon/Assembled/README.md) for the Unity resources. The following commands also accept scratch copies of the coachwork and cabin packs.
+
+```sh
+python3 -IB unity/Tools/Cabin/DriverPose/fitted.py --out /tmp/Drivers-saloon.bytes \
+    --saloon-contract unity/Tools/PlayerSaloon/Coachwork/contract.json
+python3 -IB unity/Tools/Cabin/DriverPose/check_saloon_fit.py \
+    --coachwork /tmp/Saloon.bytes --cabin /tmp/SaloonCabin.bytes
+```
+
+`check_saloon_fit.py --baseline` accepts the original two-car `Drivers.bytes` for a byte comparison of the default gzip. The study verifies the face through the coachwork's front and side glass, road sightlines near the seat-camera horizon, and the occupied pose through the real 0–68° door sweep. The cabin check verifies the sculpted cushion, the back and head restraints, and the hands against the 11.5 mm wheel section through the cabin's steering range.
+
+The wardrobe pelvis sits at Y 0.650 m and 34 mm forward of the nominal rail anchor. The exterior eyes sit 17 mm ahead of the camera eye at the same height. The figure clears the detailed headliner by 111.5 mm and stays at least 93.8 mm inboard of the swinging door. The #311 seat back and head restraint clear both detail levels. The assembled player shell omits the #280 seats and dashboard blocks. The outside figure has static hands and feet and is intended for occupied exterior cameras.
+
 ## Prototype audit
 
 The original study below used crowd style 4 at size 1.012 with the eye matching the first-person camera. Its pose and legacy fixture files remain available for comparison.

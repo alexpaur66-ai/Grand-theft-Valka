@@ -23,6 +23,7 @@
     <Compile Include="$(Root)/Atmosphere/ShowerField.cs" />
     <Compile Include="$(Root)/Sound/MixLevels.cs" />
     <Compile Include="$(Root)/Sound/DriveSynth.cs" />
+    <Compile Include="$(Root)/Sound/SaloonEngineVoice.cs" Condition="Exists('$(Root)/Sound/SaloonEngineVoice.cs')" />
     <Compile Include="../TramTraction.cs" Condition="'$(Patched)' != 'true'" />
     <Compile Include="$(Root)/Sound/TramTraction.cs" Condition="'$(Patched)' == 'true'" />
     <Compile Include="$(Root)/Sound/TramMotor.cs" Condition="'$(LiveMotor)' == 'true'" />

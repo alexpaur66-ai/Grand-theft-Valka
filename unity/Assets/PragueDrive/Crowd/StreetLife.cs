@@ -120,7 +120,7 @@ namespace PragueDrive
         }
 
         internal void Step(DriveModel car, float dt, DriveObstacle walker = default, Vector2? passenger = null)
-            => Step(new Vehicle(car.X, car.Z, car.Yaw, car.Speed), dt, walker, passenger);
+            => Step(new Vehicle(car), dt, walker, passenger);
 
         internal void Step(Vehicle car, float dt, DriveObstacle walker = default, Vector2? passenger = null)
         {
@@ -166,12 +166,18 @@ namespace PragueDrive
         {
             internal readonly Vector2 Position, Forward, Right;
             internal readonly float Speed;
+            readonly float halfLength;
+
+            internal Vehicle(DriveModel car) : this(car.ContactBox, car.Speed) { }
 
             internal Vehicle(float x, float z, float degrees, float speed)
+                : this(new DriveObstacle(x, z, DriveModel.HalfWidth, DriveModel.HalfLength, degrees), speed) { }
+
+            Vehicle(DriveObstacle box, float speed)
             {
-                Position = new Vector2(x, z);
-                float angle = degrees * (PI/180);
-                Forward = new Vector2(Sin(angle), Cos(angle));
+                halfLength = box.HalfLength;
+                Position = new Vector2(box.X, box.Z);
+                Forward = new Vector2(box.S, box.C);
                 Right = new Vector2(Forward.Y, -Forward.X);
                 Speed = speed;
             }
@@ -181,22 +187,22 @@ namespace PragueDrive
                 Vector2 delta = at - Position;
                 float along = Vector2.Dot(Forward, delta);
                 return Abs(Vector2.Dot(Right, delta)) < DriveModel.HalfWidth + .94f &&
-                    along > -DriveModel.HalfLength - 1.4f + Min(0, Speed * 1.48f) &&
-                    along < DriveModel.HalfLength + 1.4f + Max(0, Speed * 1.48f);
+                    along > -halfLength - 1.4f + Min(0, Speed * 1.48f) &&
+                    along < halfLength + 1.4f + Max(0, Speed * 1.48f);
             }
 
             internal bool Overlap(Vector2 at, float margin)
             {
                 Vector2 delta = at - Position;
                 return Abs(Vector2.Dot(Right, delta)) < DriveModel.HalfWidth + margin &&
-                    Abs(Vector2.Dot(Forward, delta)) < DriveModel.HalfLength + margin;
+                    Abs(Vector2.Dot(Forward, delta)) < halfLength + margin;
             }
 
             internal float Clearance(Vector2 at)
             {
                 Vector2 delta = at - Position;
                 return Max(Abs(Vector2.Dot(Right, delta)) - DriveModel.HalfWidth,
-                    Abs(Vector2.Dot(Forward, delta)) - DriveModel.HalfLength);
+                    Abs(Vector2.Dot(Forward, delta)) - halfLength);
             }
         }
 

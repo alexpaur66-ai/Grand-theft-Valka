@@ -13,7 +13,8 @@ namespace PragueDrive
         public float Yaw, BodyHeight, Pitch, Roll, SteerAngle, SteerFL, SteerFR;
         public float Height0, Height1, Height2, Height3; // wheel hub heights, FL FR RL RR
         public float Spin0, Spin1, Spin2, Spin3;         // wheel roll angles, degrees
-        public bool Crossover;                           // body the pose belongs to
+        public VehicleBody Body;
+        public bool Crossover => Body == VehicleBody.Crossover;
 
         public float WheelHeight(int i) => i == 0 ? Height0 : i == 1 ? Height1 : i == 2 ? Height2 : Height3;
         public float WheelRollAngle(int i) => i == 0 ? Spin0 : i == 1 ? Spin1 : i == 2 ? Spin2 : Spin3;
@@ -25,13 +26,14 @@ namespace PragueDrive
             SteerAngle = car.SteerAngle, SteerFL = car.WheelSteerAngle(0), SteerFR = car.WheelSteerAngle(1),
             Height0 = car.WheelHeight(0), Height1 = car.WheelHeight(1), Height2 = car.WheelHeight(2), Height3 = car.WheelHeight(3),
             Spin0 = car.WheelRollAngle(0), Spin1 = car.WheelRollAngle(1), Spin2 = car.WheelRollAngle(2), Spin3 = car.WheelRollAngle(3),
-            Crossover = car.IsCrossover,
+            Body = car.Body,
         };
 
         // Angles take the shorter way round. Yaw is wrapped to ±180°; wheel
         // spin stays in DriveModel's (−360°, 360°) convention.
         public static RidePose Lerp(in RidePose a, in RidePose b, float u)
         {
+            if (a.Body != b.Body) return b;
             static float L(float x, float y, float u) => x + (y - x) * u;
             static float A(float x, float y, float u)
             {
@@ -48,7 +50,7 @@ namespace PragueDrive
                 Height0 = L(a.Height0, b.Height0, u), Height1 = L(a.Height1, b.Height1, u),
                 Height2 = L(a.Height2, b.Height2, u), Height3 = L(a.Height3, b.Height3, u),
                 Spin0 = S(a.Spin0, b.Spin0, u), Spin1 = S(a.Spin1, b.Spin1, u), Spin2 = S(a.Spin2, b.Spin2, u), Spin3 = S(a.Spin3, b.Spin3, u),
-                Crossover = b.Crossover,
+                Body = b.Body,
             };
         }
     }
@@ -103,18 +105,27 @@ namespace PragueDrive
         /// </summary>
         public void Advance(DriveModel car, float seconds)
         {
-            Snapped = false;
+            // A switch also cleared the model's fractional tick. Catch
+            // missed Snap calls even on a paused or sub-tick frame.
+            bool changed = car.Body != latest.Body;
+            if (changed)
+            {
+                GuardSnaps++;
+                Snap(car);
+            }
+            Snapped = changed;
             if (!(seconds > 0) || float.IsInfinity(seconds)) { LastTicks = 0; return; }
             ticks += Math.Min((double)seconds, .25) * TickRate;
             int count = (int)(ticks + .001);
             ticks -= count;
             LastTicks = count;
+            if (changed) return;
             if (count > 0)
             {
                 var now = RidePose.Of(car);
                 // Do not blend across a contact or a restored pose: draw what
                 // the simulation resolved, including the impact itself.
-                bool guard = now.Crossover != latest.Crossover || Travel(latest, now) > MaxTickTravel * count + .05;
+                bool guard = Travel(latest, now) > MaxTickTravel * count + .05;
                 if (guard) GuardSnaps++;
                 if (guard || car.TouchedObstacle || car.RestoredSafePose)
                 {

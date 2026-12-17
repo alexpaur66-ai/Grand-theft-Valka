@@ -460,6 +460,12 @@ static partial class Program
 
     public static void Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--saloon-wav")
+        {
+            Save(args[1], SaloonRollingDemo(true));
+            Save(args[2], SaloonRollingDemo(false));
+            return;
+        }
         if (args.Length == 2 && args[0] == "--crossing-wav")
         {
             Save(args[1], CrossingDemo());
@@ -540,6 +546,7 @@ static partial class Program
         CheckDoorFaders();
         TramCabinChecks();
         CrossoverChecks();
+        SaloonChecks();
         Passing();
         RailTiming();
         RailTyreAngles();

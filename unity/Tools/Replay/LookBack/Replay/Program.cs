@@ -28,7 +28,7 @@ sealed class Rig : ICar
         SteerAngle = c.SteerAngle, SteerFL = c.WheelSteerAngle(0), SteerFR = c.WheelSteerAngle(1),
         Height0 = c.WheelHeight(0), Height1 = c.WheelHeight(1), Height2 = c.WheelHeight(2), Height3 = c.WheelHeight(3),
         Spin0 = c.WheelRollAngle(0), Spin1 = c.WheelRollAngle(1), Spin2 = c.WheelRollAngle(2), Spin3 = c.WheelRollAngle(3),
-        Crossover = c.IsCrossover,
+        Body = c.Body,
     };
 
     public float X => Car.X; public float Z => Car.Z; public float Yaw => Car.Yaw; public float Speed => Car.Speed;
@@ -46,9 +46,9 @@ sealed class Rig : ICar
         Car.Step(s, g, b, st, h); Copy.Step(s, g, b, st, h);
         View.Advance(Car, s);
     }
-    public bool Switch(double tapeTime)
+    public bool Switch(double tapeTime, VehicleBody next = VehicleBody.Crossover)
     {
-        bool a = Car.TrySwitchVehicle(), b = Copy.TrySwitchVehicle();
+        bool a = Car.TrySwitchVehicle(next), b = Copy.TrySwitchVehicle(next);
         if (a != b) throw new InvalidOperationException("switch diverged");
         if (a) Restart(tapeTime);
         return a;
@@ -258,14 +258,41 @@ static class Program
             Check(first.Rain < last.Rain, $"{tag} replay does not keep the recorded rain");
         }
 
-        // 2. Fast wheels at a low frame rate: unwrapped roll vs RidePose's short-way lerp.
+        // A stopped body swap with identical coordinates never interpolates
+        // between bodies. The two older bool flags were equal on GT and saloon.
+        {
+            var rig = new Rig();
+            rig.SetEnvironment((_, _) => new DriveSurface(0));
+            rig.SetObstacles(Array.Empty<DriveObstacle>());
+            rig.Reset(0, 0, 0);
+            var tape = new LookBackTape();
+            tape.Record(0, rig.Frame());
+            foreach (var model in new[] { VehicleBody.Saloon, VehicleBody.Gt, VehicleBody.Crossover, VehicleBody.Saloon })
+            {
+                var previous = rig.Car.Body;
+                int before = tape.Segment;
+                tape.Record(.05f, rig.Frame());
+                double instant = tape.Newest;
+                Check(rig.Switch(instant, model) && tape.Record(0, rig.Frame()), "stationary swap rejected");
+                Check(tape.Segment == before + 1 &&
+                      tape.TrySample(instant - .0001, out var a, out _) && a.Pose.Body == previous &&
+                      tape.TrySample(instant, out var b, out _) && b.Pose.Body == model,
+                      $"same-time cut smeared {previous} into {model}");
+            }
+            Console.WriteLine("PASS four same-time vehicle cuts with identical poses");
+        }
+
+        // 2. Fast wheels at a low frame rate against the unwrapped tick trace.
+        foreach (var model in Enum.GetValues<VehicleBody>())
         {
             var car = new Rig(); car.SetEnvironment((_, _) => new DriveSurface(0)); car.SetObstacles(Array.Empty<DriveObstacle>()); car.Reset(0, 0, 0);
             var tape = new LookBackTape(12, 144);
             const float dt = 1f / 20;
             double t = -dt;
+            if (model != VehicleBody.Gt) Check(car.Switch(0, model), "wheel test selection");
             car.TickBase = -dt;
-            for (int i = 0; i < 240; ++i) { car.Step(dt, 1, 0, 0, false); t += dt; tape.Record(dt, car.Frame()); }
+            // The rear-engined four needs a longer approach to exceed 80 km/h.
+            for (int i = 0; i < 480; ++i) { car.Step(dt, 1, 0, 0, false); t += dt; tape.Record(dt, car.Frame()); }
             int ours = 0, naive = 0, samples = 0;
             var rng = new Random(7);
             double worst = 0;
@@ -281,8 +308,12 @@ static class Program
                 if (tape.TrySample(a, out var fa, out _) && tape.TrySample(b, out var fb, out _))
                     if (SpinErr(RidePose.Lerp(fa.Pose, fb.Pose, (float)((s - a) / dt)), truth) > 30) naive++;
             }
-            Console.WriteLine($"Straight at {car.Kph:F0} km/h drawn at 20 Hz: wheel roll more than 30° off truth in {ours} of {samples} replay samples (worst {worst:F1}°); short-way lerp {naive} of {samples}");
-            Check(car.Kph > 80 && ours == 0 && naive > samples / 4, "fast wheel roll is not unwrapped");
+            Console.WriteLine($"{model} straight at {car.Kph:F0} km/h drawn at 20 Hz: wheel roll more than 30° off truth in {ours} of {samples} replay samples (worst {worst:F1}°); short-way lerp {naive} of {samples}");
+            // Check actual rotation per frame. The saloon tops out around 71 km/h
+            // but its smaller tyre still turns more than half a revolution.
+            double turns = car.Speed * dt / (2 * PI * car.Car.WheelRadius);
+            Check(turns > .5 && car.Kph > (model == VehicleBody.Saloon ? 70 : 80) &&
+                samples > 1990 && ours == 0 && naive > samples / 4, "fast wheel roll is not unwrapped");
         }
 
         // 3. Freeze and exact return: the same drive with and without a 30 s replay in the middle.
@@ -469,5 +500,5 @@ static class Program
     static bool Pair(in RidePose a, in RidePose b) =>
         a.X == b.X && a.Z == b.Z && a.Yaw == b.Yaw && a.BodyHeight == b.BodyHeight && a.Pitch == b.Pitch && a.Roll == b.Roll &&
         a.SteerFL == b.SteerFL && a.SteerFR == b.SteerFR && a.Height0 == b.Height0 && a.Height3 == b.Height3 &&
-        a.Spin0 == b.Spin0 && a.Spin3 == b.Spin3 && a.Crossover == b.Crossover;
+        a.Spin0 == b.Spin0 && a.Spin3 == b.Spin3 && a.Body == b.Body;
 }

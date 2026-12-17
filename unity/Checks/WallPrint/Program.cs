@@ -109,7 +109,9 @@ static class Program
     {
         var drive = new Drive();
         var rack = drive.Rack;
-        Check(rack.Begin(Hill).Contains("Fotografie") && !rack.Choosing, "empty chooser directs player to shop");
+        var sources = rack.Begin(Hill);
+        Check(sources.Contains("Fotografie") && sources.Contains("locker") && !rack.Choosing,
+            "empty chooser directs the player to both print pickup points");
         var first = drive.Capture();
         Check(rack.FrameLatest(Hill, first, first.Width, first.Height), "plain E frames latest at first flat");
         Check(rack.FrameLatest(City, first, first.Width, first.Height), "plain E frames latest at second flat");

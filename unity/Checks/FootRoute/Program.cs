@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Numerics;
-using System.Reflection;
 using PragueDrive;
 using static System.MathF;
 
@@ -47,11 +46,12 @@ static partial class Program
             Walk = new WalkModel(Ground, Vehicles.Boxes, Crowd.Boxes, walkSteps: Steps);
         }
 
-        public void Park(float x, float z, float yaw, bool crossover = false)
+        public void Park(float x, float z, float yaw, VehicleBody vehicle = VehicleBody.Gt)
         {
             Walk.Reset();
             Car.Reset(x, z, yaw);
-            UseCrossover(Car, crossover);
+            if (Car.Body != vehicle && !Car.TrySwitchVehicle(vehicle))
+                throw new Exception($"Could not select {vehicle} at {x}, {z}");
             Vehicles.MakeRoom(Car);
             Crowd.Reset(Car);
             if (!Walk.TryExit(Car)) throw new Exception($"Cannot leave GT at {x}, {z}");
@@ -60,19 +60,7 @@ static partial class Program
         public Vector2 At => new Vector2(Walk.X, Walk.Z);
     }
 
-    // The second player car is on main from f344506. Reach it by reflection
-    // so this check also builds on an older base, where it reports a skip.
-    static readonly PropertyInfo IsCrossover = typeof(DriveModel).GetProperty("IsCrossover");
-    static readonly MethodInfo SwitchVehicle = typeof(DriveModel).GetMethod("TrySwitchVehicle",
-        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-    static bool HasCrossover => IsCrossover != null && SwitchVehicle != null;
-
-    static void UseCrossover(DriveModel car, bool crossover)
-    {
-        if (!HasCrossover) { if (crossover) throw new Exception("No crossover on this base"); return; }
-        if ((bool)IsCrossover.GetValue(car) == crossover) return;
-        if (!(bool)SwitchVehicle.Invoke(car, null)) throw new Exception("Vehicle switch refused");
-    }
+    static readonly VehicleBody[] Bodies = { VehicleBody.Gt, VehicleBody.Crossover, VehicleBody.Saloon };
 
     static void Main(string[] args)
     {
@@ -96,7 +84,7 @@ static partial class Program
             return;
         }
         var andel = Map.Starts[0];
-        Console.WriteLine($"GT start 1 at ({andel.X:F3}, {andel.Z:F3}) yaw {andel.Yaw:F1}");
+        Console.WriteLine($"Car start 1 at ({andel.X:F3}, {andel.Z:F3}) yaw {andel.Yaw:F1}");
         var hill = new FlatPlan("Hill", File.ReadAllText(Data("HillPlan.csv")));
         var city = new FlatPlan("City", File.ReadAllText(Data("CityPlan.csv")));
 
@@ -110,20 +98,25 @@ static partial class Program
         var reference = new[] { new Vector2(1.867f, -35.798f), new Vector2(1.867f, -27.298f),
             new Vector2(-.133f, -18.298f), new Vector2(-2.133f, -16.298f), new Vector2(-16.133f, -10.298f),
             new Vector2(-18.133f, -8.298f), new Vector2(-36.133f, -1.298f) };
-        Console.WriteLine(HasCrossover ? "Second car: crossover present, both cars tested"
-                                       : "Second car: not on this base, GT only (SKIP crossover)");
-        foreach (bool crossover in HasCrossover ? new[] { false, true } : new[] { false })
+        SaloonBodyChanged();
+        // The saloon's landing moves the end of the A* search by 30 cm.
+        // Its shorter diagonal crosses z=-35.8 at x=5.5, then rejoins the
+        // existing approach. Keep the GT and crossover reference unchanged.
+        var saloonReference = (Vector2[])reference.Clone();
+        saloonReference[0] = new Vector2(5.5f, -35.798f);
+        foreach (var vehicle in Bodies)
         {
-            string car = crossover ? "crossover" : "GT";
-            var tramRoute = Case(scene, $"Tram end → {car} at Anděl", andel, tramEnd, 0, 330, crossover, From.Tram);
+            string car = vehicle == VehicleBody.Gt ? "GT" : vehicle.ToString().ToLowerInvariant();
+            bool saloon = vehicle == VehicleBody.Saloon;
+            var tramRoute = Case(scene, $"Tram end → {car} at Anděl", andel, tramEnd, 0, saloon ? 165 : 330, vehicle, From.Tram);
             float worst = 0;
-            foreach (var r in reference) worst = Max(worst, ToPolyline(r, tramRoute));
-            Console.WriteLine($"  TramRoundTrip reference points within {worst:F2} m of the route");
+            foreach (var r in saloon ? saloonReference : reference) worst = Max(worst, ToPolyline(r, tramRoute));
+            Console.WriteLine($"  Tram return reference points within {worst:F2} m of the route");
             Check(worst < 3, "Tram route strays from the known-good walk back");
-            Case(scene, $"Anděl flat door → {car} at Anděl", andel, city.Door + city.Outward*.6f, 0, 120, crossover, From.CityFlat);
-            Case(scene, $"Garden flat door → {car} on Na Konvářce", konvarce, hill.Door + hill.Outward*.6f, 0, 300, crossover, From.HillFlat);
-            Case(scene, $"North court → {car} on Radlická", radlicka, new Vector2(-77, -372), 0, 300, crossover);
-            Case(scene, $"Fotografie landing → {car} at Anděl", andel, fotografie, 180, 120, crossover, From.Fotografie);
+            Case(scene, $"Anděl flat door → {car} at Anděl", andel, city.Door + city.Outward*.6f, 0, 120, vehicle, From.CityFlat);
+            Case(scene, $"Garden flat door → {car} on Na Konvářce", konvarce, hill.Door + hill.Outward*.6f, 0, 300, vehicle, From.HillFlat);
+            Case(scene, $"North court → {car} on Radlická", radlicka, new Vector2(-77, -372), 0, 300, vehicle);
+            Case(scene, $"Fotografie landing → {car} at Anděl", andel, fotografie, 180, 120, vehicle, From.Fotografie);
         }
 
         Failures(scene, andel, tramEnd);
@@ -138,9 +131,9 @@ static partial class Program
     }
 
     static Vector2[] Case(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, float limit,
-                          bool crossover, From origin = From.Street)
+                          VehicleBody vehicle, From origin = From.Street)
     {
-        scene.Park(gt.X, gt.Z, gt.Yaw, crossover);
+        scene.Park(gt.X, gt.Z, gt.Yaw, vehicle);
         scene.Walk.Arrive(scene.Car, start, facing);
         Route.Plan(scene.Walk); // warm the JIT
         var clock = Stopwatch.StartNew();
@@ -172,7 +165,7 @@ static partial class Program
         Check(equal, name + " incremental plan differs from the full plan");
         Check(sliceBytes == 0, name + " incremental plan allocated");
         Console.WriteLine($"  incremental, 48 leg tests a step: {steps} steps, slowest {worstMs:F2} ms, {SlowSteps} over 2 ms, {sliceBytes} B allocated");
-        foreach (int hz in new[] { 24, 30, 60, 144 }) Replay(scene, name, gt, start, facing, hz, crossover, origin);
+        foreach (int hz in new[] { 24, 30, 60, 144 }) Replay(scene, name, gt, start, facing, hz, vehicle, origin);
         return first;
     }
 
@@ -191,9 +184,9 @@ static partial class Program
     // Follow the points with the real WalkModel at a jittered frame rate,
     // traffic and residents running, then get in through the planned door.
     static void Replay(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, int hz,
-                       bool crossover, From origin)
+                       VehicleBody vehicle, From origin)
     {
-        scene.Park(gt.X, gt.Z, gt.Yaw, crossover);
+        scene.Park(gt.X, gt.Z, gt.Yaw, vehicle);
         LeaveLocation(scene, origin, start, facing, hz);
         var rng = new Random(hz);
         var parked = (scene.Car.X, scene.Car.Z, scene.Car.Yaw);
@@ -232,6 +225,28 @@ static partial class Program
         Check(!Guide.Requested && route.Count == 0, "Seat entry left the return guide on-screen");
         Check(inCar, $"{name} at {hz} Hz could not enter from {scene.At} after {time:F1} s");
         Console.WriteLine($"  {hz} Hz guide: {planningFrames} map frames, {time:F1} s, {walked:F1} m walked, {frames} frames, {route.Version - version} replans, entered={inCar}");
+    }
+
+    static void SaloonBodyChanged()
+    {
+        var car = new DriveModel();
+        car.Reset(0, 0, 45);
+        var guide = new WalkBackGuide();
+        var walk = new WalkModel((x,z) => new DriveSurface(0), Array.Empty<DriveObstacle>());
+        foreach (var type in Bodies)
+        {
+            if (car.Body != type) Check(car.TrySwitchVehicle(type), "Select body for resident tests");
+            var body = new StreetLife.Vehicle(car);
+            var nose = body.Forward * 2.135f;
+            bool longer = type == VehicleBody.Saloon;
+            Check(body.Overlap(nose, 0) == longer && (body.Clearance(-nose) < 0) == longer &&
+                body.Approaching(nose + body.Forward * 1.4f) == longer, "Resident used wrong bumper for " + type);
+        }
+        Check(walk.TryExit(car) && walk.Position == walk.DoorLanding(-1) &&
+            walk.DoorPassage(-1) && walk.DoorPassage(1) && guide.Request(walk, car), "Saloon guidance setup");
+        Check(car.TrySwitchVehicle(VehicleBody.Gt), "Simulate replacement of parked saloon");
+        guide.Step(walk, car, true, false, 1f/60);
+        Check(!guide.Requested && !walk.CanEnter, "Replaced saloon retained a stale landing");
     }
 
     static void Failures(Scene scene, FreeDriveMap.Place gt, Vector2 tramEnd)

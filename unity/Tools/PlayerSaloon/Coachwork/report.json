@@ -1,0 +1,80 @@
+{
+ "study_sha256_oat": "be67e1f74bc54c402db67f5ac027c72ce6e778115b64f7d2225cdef46aa47aa6",
+ "study_identity_ok": true,
+ "triangles": 9310,
+ "triangles_per_batch": {
+  "Paint": 3669,
+  "Inserts": 2713,
+  "Glass": 494,
+  "front": 32,
+  "stop": 16,
+  "turnL": 6,
+  "turnR": 6,
+  "wheelFL": 480,
+  "wheelFR": 480,
+  "wheelRL": 480,
+  "wheelRR": 480,
+  "doorFL": 197,
+  "doorFLTrim": 221,
+  "doorFLGlass": 36
+ },
+ "vertices": 7185,
+ "reversed_triangles": 0,
+ "min_normal_length": 1.0,
+ "door": {
+  "hinge_point": [
+   -0.81,
+   0.24,
+   0.8
+  ],
+  "hinge_axis": [
+   0.0,
+   0.99364,
+   0.11261
+  ],
+  "open_deg": 68.0,
+  "triangles": 454,
+  "aperture_rays": 261,
+  "aperture_rays_blocked": 0,
+  "sweep_intrusion_m": 0.0,
+  "sweep_min_outboard_margin_m": 0.0888,
+  "front_tyre_min_distance_m": 0.1073,
+  "swept_min_x": -1.7897,
+  "swept_z": [
+   -0.203,
+   0.9045
+  ]
+ },
+ "door_hardware": {
+  "proud_of_card_triangles": 102,
+  "max_proud_m": 0.038
+ },
+ "length": 4.262,
+ "width_with_mirrors": 1.7182,
+ "height": 1.405,
+ "ground_clearance_static": 0.18,
+ "arch_ceiling_gap_min": 0.0222,
+ "inner_liner_gap_min": 0.0468,
+ "steered_tyre_max_half_width": 0.8632,
+ "steered_tyre_max_half_length": 1.5037,
+ "fits_traffic_box_door_closed": true,
+ "paints": [
+  "cream",
+  "pine"
+ ],
+ "paints_change_only_colour": true,
+ "tyre_contact": {
+  "static_lowest_wheel_y": 0.0,
+  "full_bump": [
+   -0.68,
+   0.075,
+   1.21
+  ],
+  "full_droop": [
+   -0.68,
+   -0.09,
+   1.21
+  ]
+ },
+ "sha256": "b5cc18e10cdf3e249aaf652abe164f6204d1e6227b08fa723456179c6b4d8da8"
+}

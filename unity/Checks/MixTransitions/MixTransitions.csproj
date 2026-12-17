@@ -12,6 +12,7 @@
     <Compile Include="../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/MixLevels.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/DriveSynth.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/SaloonEngineVoice.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramMotor.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GarageReflection.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramDoorSound.cs" />

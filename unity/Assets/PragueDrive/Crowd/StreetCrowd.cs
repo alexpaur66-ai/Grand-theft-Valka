@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using PragueDrive.LookBack;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -61,22 +62,41 @@ namespace PragueDrive
 
             internal void Present(Stride pose, Mesh clothing, Mesh frame, Mesh cover)
             {
-                bool carry = Umbrellas.Visible(pose.UmbrellaArm) && frame && cover;
-                frameRenderer.enabled = canopyRenderer.enabled = carry;
-                if (carry)
-                {
-                    umbrella.SetLocalPositionAndRotation(Vector(pose.UmbrellaWorld), Rotation(pose.UmbrellaWorldRotation));
-                    canopy.localScale = Vector(Umbrellas.CanopyScale(pose.UmbrellaOpen));
-                    if (frameMesh.sharedMesh != frame) frameMesh.sharedMesh = frame;
-                    if (canopyMesh.sharedMesh != cover) canopyMesh.sharedMesh = cover;
-                }
-                body.SetLocalPositionAndRotation(Vector(pose.Origin), Rotation(pose.Rotation));
-                body.localScale = Vector(pose.Scale);
+                PlaceUmbrella(Umbrellas.Visible(pose.UmbrellaArm), pose.UmbrellaWorld, pose.UmbrellaWorldRotation,
+                    pose.UmbrellaOpen, frame, cover);
+                PlaceBody(pose.Origin, pose.Rotation, pose.Scale, clothing);
                 for (int i=0; i<joints.Length; i++)
                 {
                     var bone = pose.Joints[i];
                     joints[i].SetLocalPositionAndRotation(Vector(bone.Point), Rotation(bone.Rotation));
                 }
+            }
+
+            internal void Present(ResidentFrame pose, Mesh clothing, Mesh frame, Mesh cover)
+            {
+                PlaceUmbrella(pose.CarryUmbrella, pose.UmbrellaWorld, pose.UmbrellaWorldRotation, pose.Open, frame, cover);
+                PlaceBody(pose.Origin, pose.Rotation, pose.Scale, clothing);
+                for (int i=0; i<joints.Length; i++)
+                    joints[i].SetLocalPositionAndRotation(Vector(pose.Points[i]), Rotation(pose.Rotations[i]));
+            }
+
+            void PlaceUmbrella(bool visible, System.Numerics.Vector3 position, System.Numerics.Quaternion rotation,
+                               float open, Mesh frame, Mesh cover)
+            {
+                bool carry = visible && frame && cover;
+                frameRenderer.enabled = canopyRenderer.enabled = carry;
+                if (!carry) return;
+                umbrella.SetLocalPositionAndRotation(Vector(position), Rotation(rotation));
+                canopy.localScale = Vector(Umbrellas.CanopyScale(open));
+                if (frameMesh.sharedMesh != frame) frameMesh.sharedMesh = frame;
+                if (canopyMesh.sharedMesh != cover) canopyMesh.sharedMesh = cover;
+            }
+
+            void PlaceBody(System.Numerics.Vector3 position, System.Numerics.Quaternion rotation,
+                           System.Numerics.Vector3 scale, Mesh clothing)
+            {
+                body.SetLocalPositionAndRotation(Vector(position), Rotation(rotation));
+                body.localScale = Vector(scale);
                 if (renderer.sharedMesh != clothing)
                 {
                     renderer.sharedMesh = clothing;
@@ -120,6 +140,12 @@ namespace PragueDrive
         internal float Wetness { get; private set; }
         readonly Rig[] rigs;
         int used;
+        readonly StreetLifeTape replayTape;
+        readonly ResidentFrame[] replayFrames;
+        readonly Rig[] replayRigs;
+        readonly Transform replayRoot;
+        int replayUsed;
+        double replayTime = double.NaN;
 
         [StructLayout(LayoutKind.Sequential)]
         struct ContactVertex
@@ -135,7 +161,38 @@ namespace PragueDrive
         readonly ContactVertex[] contactVertices;
         bool disposed;
 
-        internal void SetReplayHidden(bool hidden) => root.gameObject.SetActive(!hidden);
+        internal void ClearReplay() => replayTape.Clear();
+
+        internal void RecordReplay(double time, bool discontinuity) => replayTape.Commit(time, discontinuity);
+
+        internal void SetReplayHidden(bool hidden)
+        {
+            replayTime = double.NaN;
+            if (!hidden)
+            {
+                for (int i = 0; i < replayUsed; i++) replayRigs[i].Hide();
+                replayUsed = 0;
+            }
+            root.gameObject.SetActive(!hidden);
+            replayRoot.gameObject.SetActive(hidden);
+        }
+
+        internal void ShowReplay(double time)
+        {
+            if (time == replayTime) return;
+            replayTime = time;
+            int n = 0;
+            if (replayTape.TrySample(time, replayFrames))
+                foreach (var person in replayFrames)
+                {
+                    if (!person.Visible || person.Batch >= wardrobe.Length || !wardrobe[person.Batch]) continue;
+                    int style = person.UmbrellaStyle;
+                    replayRigs[n++].Present(person, wardrobe[person.Batch],
+                        style < frames.Length ? frames[style] : null, style < canopies.Length ? canopies[style] : null);
+                }
+            for (int i = n; i < replayUsed; i++) replayRigs[i].Hide();
+            replayUsed = n;
+        }
 
         internal StreetCrowd(MeshLibrary art, Transform parent, DistrictGround ground, SightLine sight)
         {
@@ -159,9 +216,15 @@ namespace PragueDrive
             attention = new CrowdAttention(street.Residents.Length, sight);
             subjects = new CrowdAttention.Subject[street.Residents.Length];
             rigs = new Rig[street.Residents.Length];
+            replayTape = StreetLifeCapture.Tape(street.Residents.Length);
+            replayFrames = new ResidentFrame[replayTape.Slots];
+            replayRigs = new Rig[replayTape.Slots];
+            for (int i = 0; i < replayFrames.Length; i++) replayFrames[i] = new ResidentFrame(replayTape.JointCount);
             patches = new Footprints(rigs.Length);
             contactVertices = new ContactVertex[patches.Points.Length];
             root = Child("Pavements", parent);
+            replayRoot = Child("Pavements replay", parent);
+            replayRoot.gameObject.SetActive(false);
             try
             {
                 ReadClothing(residents.bytes);
@@ -174,6 +237,13 @@ namespace PragueDrive
                 fabric.SetTexture("_BaseMap", Texture2D.whiteTexture);
                 fabric.SetFloat("_Smoothness", .32f);
                 fabric.SetFloat("_Cull", (int)CullMode.Back);
+                // Allocate these while loading the district. The first F9
+                // press and every seek can reuse the same render-only rigs.
+                for (int i = 0; i < replayRigs.Length; i++)
+                {
+                    replayRigs[i] = new Rig(replayRoot, cloth, fabric);
+                    replayRigs[i].Hide();
+                }
                 for (int i=0; i<Umbrellas.Colours.Length; i++)
                     for (int level=0; level<2; level++)
                     {
@@ -297,19 +367,19 @@ namespace PragueDrive
             gait.Reset();
             attention.Reset();
             Wetness = Mathf.Clamp01(Rain);
-            Draw(0);
+            Draw(0, captureReplay: true);
         }
 
         internal void Step(DriveModel car, float dt, DriveObstacle walker = default,
                            System.Numerics.Vector2? passenger = null, in CrowdAttention.Stimulus player = default,
-                           Camera viewer = null)
+                           Camera viewer = null, bool captureReplay = false)
         {
             street.Step(car, dt, walker, passenger);
             if (waiting != null) waiting.Step(car, dt, walker, passenger, WaitingExitInView(viewer));
             Wetness = Umbrellas.Advance(Wetness, Rain, dt);
             CrowdAttention.Capture(street, subjects);
             attention.Observe(subjects, player, dt);
-            Draw(dt);
+            Draw(dt, captureReplay);
         }
 
         bool WaitingExitInView(Camera viewer)
@@ -327,9 +397,10 @@ namespace PragueDrive
             return centre.x >= -width && centre.x <= 1+width && centre.y >= -height && centre.y <= 1+height;
         }
 
-        void Draw(float dt)
+        void Draw(float dt, bool captureReplay)
         {
             patches.Clear();
+            if (captureReplay) replayTape.BeginStage();
             int n = 0;
             for (int i=0; i<street.Residents.Length; i++)
             {
@@ -346,6 +417,7 @@ namespace PragueDrive
                 patches.Add(pose, street, person);
                 var rig = rigs[n] ??= new Rig(root, cloth, fabric);
                 int style = 2*Umbrellas.Palette(person) + (person.Batch & 1);
+                if (captureReplay) StreetLifeCapture.Stage(replayTape, i, person, pose, style);
                 rig.Present(pose, wardrobe[person.Batch], frames[style], canopies[style]);
                 n++;
             }
@@ -382,6 +454,7 @@ namespace PragueDrive
             if (disposed) return;
             disposed = true;
             Object.Destroy(root.gameObject);
+            Object.Destroy(replayRoot.gameObject);
             foreach (var mesh in wardrobe) if (mesh) Object.Destroy(mesh);
             foreach (var mesh in frames) if (mesh) Object.Destroy(mesh);
             foreach (var mesh in canopies) if (mesh) Object.Destroy(mesh);

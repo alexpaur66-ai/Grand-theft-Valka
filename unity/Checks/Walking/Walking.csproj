@@ -5,10 +5,14 @@
     <LangVersion>9.0</LangVersion>
     <DefineConstants>TRAM_CHECK</DefineConstants>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SaloonPack Condition="'$(SaloonPack)' == ''">../../Assets/PragueDrive/Resources/Car/Saloon.bytes</SaloonPack>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Walking/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Runtime/GtDoorSwing.cs" />
+    <Compile Include="../../Assets/PragueDrive/Packs/MeshPack.cs" />
+    <None Include="$(SaloonPack)" Link="Saloon.bytes" CopyToOutputDirectory="Always" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
