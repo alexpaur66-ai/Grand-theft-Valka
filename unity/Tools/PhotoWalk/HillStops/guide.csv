@@ -1,0 +1,5 @@
+index,title,light,x,y,z,tx,ty,tz,radius,focal,tolerance
+8,Na Konvářce houses,blue_hour,-43.0,43.016,-1865.0,-73.885,59.63,-1903.387,2.0,21.1,6.35
+9,Konvářce stone wall,afternoon,23.0,35.539,-1879.0,34.177,33.441,-1874.666,3.0,135.0,2.7
+10,Pod Děvínem garden,afternoon,-132.0,66.184,-1946.0,-113.704,63.912,-1942.291,1.5,31.3,5.68
+11,Hill overlook,blue_hour,-94.0,62.708,-1941.0,2020.0,109.65,-1027.0,3.0,135.0,4.72

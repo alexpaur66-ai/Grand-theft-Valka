@@ -1,0 +1,17 @@
+{
+ "views": 4,
+ "first_index": 8,
+ "min_visible_fraction": 0.242,
+ "looks": {
+  "konvarce-house-row": "blue_hour",
+  "konvarce-stone-wall": "afternoon",
+  "devinem-garden": "afternoon",
+  "devinem-hotel-towers": "blue_hour"
+ },
+ "light_offset_deg": {
+  "konvarce-house-row": 50.2,
+  "konvarce-stone-wall": 166.2,
+  "devinem-garden": 156.5,
+  "devinem-hotel-towers": 157.6
+ }
+}
