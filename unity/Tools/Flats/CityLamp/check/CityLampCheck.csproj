@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../Assets/PragueDrive/Geography/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Simulation/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Walking/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Flats/FlatPlan.cs" />
+    <Compile Include="../Runtime/CityLamp.cs" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Flats/CityPlan.csv" Link="CityPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Flats/HillPlan.csv" Link="HillPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
