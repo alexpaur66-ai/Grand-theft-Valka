@@ -70,6 +70,10 @@ Pass the current body to `StreetVehicles.Step(car, dt, walk.Body)` before advanc
 
 The walker occupies an axis-aligned 0.56 m square. Approaching vehicles look for the actual body and estimate up to 1.25 seconds of movement from consecutive frames. Prediction only affects braking. Every proposed 120 Hz move checks the current body, even when the vehicle is turning away or almost stationary. A very late cut-in can cause an abrupt stop.
 
+## Hear the passing cars
+
+The eleven lane headers in `Lanes.csv` each have an independent voice in the sound mixer. This keeps the direction and pitch with the correct vehicle as others enter and leave. In the Sound checks, removing each of the three new voices isolates the missing pass on the expected side. The same checks compare the number of headers with the voice count. When extending the street network, update `DriveFrame`, `DriveSound.UpdateDrive`, `DriveSynth.Listen` and the test fleet in `Checks/Sound/Passing.cs` together.
+
 ## Sources and limits
 
 [The street and crossing data](../Smichov/data/ROADS.md) and [Lanes.csv](../../Assets/PragueDrive/Resources/Traffic/Lanes.csv) are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Protomaps, available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep this credit and access to the derived data with distributed builds. See the [terrain notes](../Smichov/data/ELEVATION.md) for elevation sources. The lane positions, speeds, parking behavior and routes are game design choices. This small traffic system does not model real signal timings, traffic volumes, road permissions or pedestrian behavior.

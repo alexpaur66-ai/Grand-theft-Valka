@@ -77,6 +77,10 @@ namespace PragueDrive
         internal static float Arm(float deploy) => Clamp01(deploy);
         internal static float Open(float deploy) => Smooth((deploy-.52f)/.2f);
 
+        // Start moving the arm before showing the furled umbrella. At the
+        // endpoints the hand still follows the stride beside the thigh.
+        internal static bool Visible(float arm) => arm >= .125f;
+
         // Canopy scale about the apex while opening: furled along the shaft
         // when closed (6 cm radius, 0.51 m long) and the full dome when open.
         internal static Vector3 CanopyScale(float open) =>

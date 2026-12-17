@@ -61,7 +61,7 @@ namespace PragueDrive
 
             internal void Present(Stride pose, Mesh clothing, Mesh frame, Mesh cover)
             {
-                bool carry = pose.UmbrellaArm > 0 && frame && cover;
+                bool carry = Umbrellas.Visible(pose.UmbrellaArm) && frame && cover;
                 frameRenderer.enabled = canopyRenderer.enabled = carry;
                 if (carry)
                 {

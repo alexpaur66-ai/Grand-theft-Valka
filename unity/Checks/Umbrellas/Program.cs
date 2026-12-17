@@ -176,6 +176,9 @@ internal static class Program
             Check(Umbrellas.Deploy(a, 0) == 0, "Umbrella out while dry");
             if (Umbrellas.Eligible(a)) Check(Umbrellas.Deploy(a, 1) == 1, "Umbrella not fully open in full rain");
         }
+        Check(!Umbrellas.Visible(0) && !Umbrellas.Visible(.1f) &&
+              Umbrellas.Visible(.15f) && Umbrellas.Open(.15f) == 0 && Umbrellas.Visible(1),
+              "Furled mesh appears before the arm clears the legs or disappears while held");
         var palettes = candidates.Where(Umbrellas.Eligible).Select(Umbrellas.Palette).Distinct().Count();
         Check(palettes == Umbrellas.Colours.Length, "Unused colourways");
 

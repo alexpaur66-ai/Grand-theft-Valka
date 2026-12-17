@@ -309,6 +309,7 @@ namespace PragueDrive
             skids.Reset();
             vehicles.MakeRoom(Car);
             trafficView.Sync(DriveTime);
+            crowd.Rain = rain;
             crowd.Reset(Car);
             Street = Map.Closest(Car.X, Car.Z);
             Guide.Update(Car.X, Car.Z, Car.Yaw, Car.Speed, Street);
@@ -750,6 +751,7 @@ namespace PragueDrive
                 Trip += Mathf.Abs(Car.Speed) * dt;
             }
             trafficView.Sync(DriveTime);
+            crowd.Rain = rain;
             crowd.Step(Car, dt, walk.Body);
             if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {
