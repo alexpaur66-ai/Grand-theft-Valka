@@ -48,7 +48,9 @@ PRE_PORCH_WALLS_SHA = '881ead1e38ac325d9726ecaa42b1d28315bcc73f94b037a9819539ba6
 PRE_CONNECTOR_WALLS_SHA = 'c761a14ee25d7b82cfdb8a9ccd0ab78bca0ef0e7f5d43ead61067dfbe6a71208'
 # Keep the two masonry runs before the nine estimated lamps and one stop bin.
 PRE_LINK_FURNITURE_SHA = 'a4e6fd3d7374e51f35f8724635b26c069cfa2a7606c06d11b95476d3ebd767da'
-WALLS_SHA = 'eb56620c356092d18c073c7950c5252aeb28edbab1f4a0452c6e58c14bcd7024'
+# The five wall lengths, three piers and open leaf follow all 12,965 earlier rows.
+PRE_GATE_WALLS_SHA = 'eb56620c356092d18c073c7950c5252aeb28edbab1f4a0452c6e58c14bcd7024'
+WALLS_SHA = '6d1a61c2e74c2660be1597a3b894a5d3d9fb88ab651db9af0ff69a4f05a0dc49'
 
 
 def rms(values):
@@ -155,6 +157,7 @@ class MeshTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(obstacles[:12930*20]).hexdigest(), PRE_PORCH_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles[:12931*20]).hexdigest(), PRE_CONNECTOR_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles[:12955*20]).hexdigest(), PRE_LINK_FURNITURE_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12965*20]).hexdigest(), PRE_GATE_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
         # A shop recess changes both the car contact and the camera ceiling.
         # Catch stale generated data even if the old pair of files still agree.

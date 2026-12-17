@@ -28,10 +28,10 @@
   ],
   "gate_station_m": 2372.84,
   "triangles": {
-   "Konvářce gated frontage": 606,
-   "HillGates hedge": 608
+   "Konvářce gated frontage": 880,
+   "HillGates hedge": 864
   },
-  "triangles_total": 1214,
+  "triangles_total": 1744,
   "solid_boxes": 9,
   "dropped_boxes": 0,
   "hedge_m2": 7.42,
@@ -48,7 +48,7 @@
    "footway_return_wall_m": 0.0,
    "walk_line_through_gate_clearance_m": 0.436,
    "door_and_garage_approaches_gap_m": 2.811,
-   "parked_pick_2363_gap_m": 2.889,
+   "parked_pick_2363_gap_m": 2.956,
    "porch_209_gap_m": 18.035,
    "drive_line_gap_m": 5.551,
    "view_218_house_row_crosses_cluster": false,
@@ -67,10 +67,10 @@
    147.6457
   ],
   [
-   -48.603,
-   -1913.3768,
+   -48.5977,
+   -1913.3853,
    0.23,
-   1.3916,
+   1.3816,
    147.6457
   ],
   [
@@ -81,17 +81,17 @@
    147.6457
   ],
   [
-   -45.0136,
-   -1919.0429,
+   -45.0082,
+   -1919.0513,
    0.23,
-   1.1386,
+   1.1286,
    147.6457
   ],
   [
-   -43.8271,
-   -1920.9158,
+   -43.8217,
+   -1920.9243,
    0.23,
-   1.1386,
+   1.1286,
    147.6457
   ],
   [
@@ -123,9 +123,26 @@
    -122.3542
   ]
  ],
+ "camera_tops_m": [
+  51.141,
+  51.441,
+  51.847,
+  52.094,
+  52.317,
+  52.04,
+  52.186,
+  52.921,
+  51.854
+ ],
  "soft": [
   {
    "kind": "hedge",
+   "side": "left",
+   "plot": "HillGates",
+   "stations": [
+    2366.66,
+    2371.52
+   ],
    "corners_xz": [
     [
      -50.394,
@@ -147,6 +164,12 @@
   },
   {
    "kind": "hedge",
+   "side": "left",
+   "plot": "HillGates",
+   "stations": [
+    2374.17,
+    2380.39
+   ],
    "corners_xz": [
     [
      -46.372,

@@ -248,6 +248,9 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
         # not let the previous bake block the posts' own locations.
         from LinkFurniture.link_furniture import contacts
         result.extend(contacts())
+    # Keep the stepped wall, three piers and open gate after all older contacts.
+    source = Path(__file__).parent / 'HillGates/cluster.json'
+    result.extend(json.loads(source.read_text(encoding='utf-8'))['solid'])
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 
