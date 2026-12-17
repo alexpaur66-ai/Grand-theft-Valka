@@ -157,8 +157,8 @@ class Site:
 
     @cached_property
     def foreign(self):
-        """Keep height and source for checking the two intentional sill joints."""
-        pts, facade = [], []
+        """Keep height and source for checking sill joints and overhead canopy."""
+        pts, facade, canopy = [], [], []
         x0, z0, x1, z1 = AREA.buffer(5).bounds
         for name in OTHER_PACKS:
             for m in read_pack(RES.parent/f'{name}.bytes'):
@@ -170,17 +170,21 @@ class Site:
                     pts.append(v[sel].astype(float))
                     trim = name == 'Smichov/Houses' and m['name'].endswith(' FacadeLime')
                     facade.append(np.full(len(pts[-1]), trim))
-        return np.concatenate(pts), np.concatenate(facade)
+                    leaves = name == 'Smichov/Foliage' and m['name'].startswith('LeafCanopy_')
+                    canopy.append(np.full(len(pts[-1]), leaves))
+        return np.concatenate(pts), np.concatenate(facade), np.concatenate(canopy)
 
     @cached_property
     def foreign_tree(self):
         return sh.STRtree(sh.points(self.foreign[0][:, [0, 2]]))
 
-    def foreign_inside(self, shape, gap=FOREIGN_GAP, *, doors=()):
+    def foreign_inside(self, shape, gap=FOREIGN_GAP, *, doors=(), canopy_limit=None):
         ids = self.foreign_tree.query(shape, predicate='dwithin', distance=gap)
-        pts, facade = self.foreign
+        pts, facade, canopy = self.foreign
         v = pts[ids]
         allowed = np.zeros(len(ids), bool)
+        if canopy_limit is not None:
+            allowed |= canopy[ids] & (v[:, 1] >= canopy_limit)
         for wall, normal, level in doors:
             delta = v[:, [0, 2]] - wall
             depth = delta @ normal

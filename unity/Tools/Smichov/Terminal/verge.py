@@ -62,14 +62,13 @@ def south_skirt():
     raise ValueError('Missing southern skyline')
 
 
-def clearances(extra_keepouts):
+def clearances():
     paving, _, _, grass = banks.read_ground()
     # Read the base rows rather than blocking a rebake with our own trunks.
     plots = [polygon(b) for b in layer('buildings') + layer('parts')
              + json.loads(banks.SITES.read_text())]
     for key in ('fixture', 'fleet', 'garden', 'foliage'):
         plots.extend(banks.boxes(layer(key+'-collisions')))
-    plots.extend(extra_keepouts)
     # Reserve the mapped railway (35184376412150) and Nový Zlíchov roads
     # (35184394180290, 35184398371630) beyond the end of the asphalt.
     plots.extend((sh.LineString([(-27,-2098), (29,-2207), (54,-2255)]).buffer(4),
@@ -106,9 +105,13 @@ def candidates():
             yield px, pz, 'sucker', rng.uniform(.47,.85)
 
 
-def build(extra_keepouts=()):
-    """Return PD01 batches and PG01 trunk rows. Extra exclusions are XZ polygons."""
-    terrain, obstacles = clearances(extra_keepouts)
+def build(extra_keepouts=None):
+    """Return PD01 batches and PG01 trunks, leaving stairs and other XZ exclusions clear."""
+    if extra_keepouts is None:
+        from BankPath.bank_path import keepout
+        extra_keepouts = (keepout(),)
+    exclusions = sh.union_all(tuple(extra_keepouts))
+    terrain, obstacles = clearances()
     rng = random.Random(391291)
     # Broad crowns on the high side, narrower accents on the opposite bank.
     stock = [(23.4,-2096.6,'linden',10.8), (30.4,-2111.6,'acacia',8.4),
@@ -136,7 +139,12 @@ def build(extra_keepouts=()):
             tuft = kind == 'tuft' or room < .86 or size < .39
             h = rng.uniform(.14,.43) if tuft else min(room, rng.uniform(.9,1.65 if kind == 'sucker' else 2.7)*size)
             w = min(.66*room, h*rng.uniform(.66,1.21))
+            start = len(leaves.positions), len(leaves.indices)
             radius = banks.thicket(leaves, rng, (x,y,z), gx,gz,h,w,tuft)
+            # Consume the original draws and test the full clump radius, so
+            # one removed tuft never reshuffles the meadow around the stairs.
+            if sh.dwithin(exclusions, points[i], radius):
+                leaves.truncate(*start)
             if radius > room:
                 raise ValueError('Understorey crosses clearance')
         elif room > 3.2 and abs(z+2160) > .75 and all((x-u)**2+(z-v)**2 > 5.3**2 for u,v in planted):
@@ -145,13 +153,17 @@ def build(extra_keepouts=()):
             width = min(room*.41, size*(.17 if kind=='spruce' else .30))
             plant = foliage.Plant(x,z,distance,0,kind,'scrub',size,width,radius,
                                   tier,rng.getrandbits(32),y,gx,gz)
-            start = len(leaves.positions)
+            start = len(leaves.positions), len(leaves.indices)
+            stem = len(wood.positions), len(wood.indices)
             foliage.Tree(plant, wood, leaves)
-            crown = np.asarray(leaves.positions[start:])[:,[0,2]]
+            crown = np.asarray(leaves.positions[start[0]:])[:,[0,2]]
             if np.linalg.norm(crown-[x,z],axis=1).max() > room:
                 raise ValueError('Crown crosses clearance')
             planted.append((x,z))
-            if z >= -2160:
+            if sh.dwithin(exclusions, points[i], radius):
+                leaves.truncate(*start)
+                wood.truncate(*stem)
+            elif z >= -2160:
                 trunks.append([round(float(x),3),round(float(z),3),round(radius,4),round(radius,4),0])
     # Append only after the seeded verge pass. Neither its planting order
     # nor its exclusion distances should depend on these two neighbours.
@@ -168,9 +180,10 @@ def build(extra_keepouts=()):
             raise ValueError(f'Obstructed garden tree at {x}, {z}')
         plant = foliage.Plant(x, z, line.distance(p), line.project(p), kind, 'garden',
                               height, width, radius, 2, seed, y, gx, gz)
-        foliage.Tree(plant, wood, leaves)
+        if not sh.dwithin(exclusions, p, radius):
+            foliage.Tree(plant, wood, leaves)
+            trunks.append([x, z, radius, radius, 0])
         planted.append((x, z))
-        trunks.append([x, z, radius, radius, 0])
 
     wood.info['name'] = 'Na Konvářce · trunks'
     leaves.info['name'] = 'Na Konvářce · scrub and meadow'

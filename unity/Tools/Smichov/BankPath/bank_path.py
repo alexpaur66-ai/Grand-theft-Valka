@@ -37,17 +37,16 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 SOUTH = HERE.parent / 'SouthGardens'
-sys.path.insert(0, str(SOUTH))
+sys.path.insert(0, str(HERE.parent))
 
 import numpy as np  # noqa: E402
 import shapely as sh  # noqa: E402
 
-import build as SG  # noqa: E402  SouthGardens/build.py
-import context as C  # noqa: E402
-from context import Site  # noqa: E402
+from SouthGardens import build as SG, context as C  # noqa: E402
+from SouthGardens.context import Site  # noqa: E402
 from Konvarce.layer import read_pack, rectangles  # noqa: E402
 from buildings import tint  # noqa: E402
-from shapes import Frame  # noqa: E402
+from SouthGardens.shapes import Frame  # noqa: E402
 
 REPORT = HERE / 'report.json'
 STEPS = HERE / 'steps.csv'
@@ -88,18 +87,20 @@ def w3(site):
     """W3 as the south-gardens generator builds it, with its walking supports."""
     part = SG.picket_fence(site, **SG.PLACEMENT['W3'])
     SG.front_walk(site, part)
-    d = np.radians(226.82)  # SouthGardens front_walk: the flight through the arch
+    axis, foot = junction(part.steps[0])
+    return part, axis, foot, float(part.steps[0][5])
+
+
+def junction(first):
+    d = math.radians(first[4])
     axis = np.array([math.sin(d), math.cos(d)])
-    first = part.steps[0]
-    centre = np.array(first[:2])
-    foot = centre - axis*first[3]      # middle of the lower edge of W3's first tread
-    return part, axis, foot, float(first[5])
+    return axis, np.array(first[:2]) - axis*first[3]
 
 
-def runs(site):
+def runs(site, first_w3):
     """Two plan frames, uphill along u: the lower run from the pavement and
     the upper run on W3's axis, with their tread edges in local u."""
-    _, axis, foot, _ = w3(site)
+    axis, foot = junction(first_w3)
     bend = foot - axis*LEAD
     up = bend - np.asarray(AIM, float)
     up /= np.linalg.norm(up)
@@ -121,13 +122,15 @@ def ridge(site, f, u, r=WIDTH/2):
     return float(site.ground(np.array([f.xz(u, w) for w in np.linspace(-r, r, 9)])).max())
 
 
-def layout(site):
+def layout(site, *, first_w3=None):
     """Tread list (frame, u0, u1, top) uphill. Risers are equal from the
     pavement to W3's first tread. The last tread is a short landing level
     with that tread. Each tread ends where the grass under its far edge
     comes within CLEAR of its top, so the going follows the grade."""
-    lower, le, upper, ue = runs(site)
-    _, _, _, w3_top = w3(site)
+    if first_w3 is None:
+        first_w3 = w3(site)[0].steps[0]
+    lower, le, upper, ue = runs(site, first_w3)
+    w3_top = float(first_w3[5])
     start = float(site.ground(np.array([lower.xz(le[0]-.05, 0)]))[0])
     rise = (w3_top - start)/TREADS
     lo, bend, end = le[0], 0., LEAD
@@ -157,9 +160,9 @@ def layout(site):
     return treads, start, w3_top
 
 
-def piece(site=None):
-    """The bank path as a SouthGardens Piece. No hard rows. The lowest stone
-    is a 'pavement steps' extent, the rest are 'garden steps'."""
+def piece(site=None, *, first_w3=None):
+    """The bank path as a SouthGardens Piece with only walk supports.
+    The two lowest treads may approach the paving; the rest are garden steps."""
     site = site or Site()
     part = SG.Piece('BP', 'west', 'Stone steps up the bank from the pavement to the arched gate',
                     'Links the west pavement to the lowest W3 tread (SouthGardens) across the grass '
@@ -168,7 +171,7 @@ def piece(site=None):
     rng = random.Random(SEED)
     r = WIDTH/2
     m = part.mesh
-    treads = layout(site)[0]
+    treads = layout(site, first_w3=first_w3)[0]
     for i, (f, a, b, top) in enumerate(treads):
         low = SG.lows(site, f, a, b, -r, r)
         m.block(f, a, b, -r, r, low, top - CAP, BED)
@@ -186,11 +189,16 @@ def piece(site=None):
     return part
 
 
+def planting_clearance(site=None, margin=.25):
+    """The doorstep flight's plan footprint plus margin and canopy clearance."""
+    treads = layout(site or Site())[0]
+    r = WIDTH/2
+    footprint = sh.union_all([sh.Polygon(f.corners(a, b, -r, r)) for f, a, b, _ in treads])
+    return footprint.buffer(margin, join_style='mitre'), max(t[3] for t in treads) + HEAD
+
+
 def keepout(site=None, margin=.25):
-    """Plan polygon around the stones, for the planting passes that place
-    meadow tufts here (Terminal/verge.py build(extra_keepouts=...))."""
-    part = piece(site)
-    return sh.union_all([shape for _, shape in part.soft]).buffer(margin, join_style='mitre')
+    return planting_clearance(site, margin)[0]
 
 
 # --------------------------------------------------------------------------
@@ -203,6 +211,8 @@ def others(site, box):
     x0, z0, x1, z1 = box.bounds
     for name in C.OTHER_PACKS + ('Smichov/SouthGardens',):
         for mesh in read_pack(SG.RES.parent/f'{name}.bytes'):
+            if name == 'Smichov/SouthGardens' and mesh['name'].endswith(' · BP'):
+                continue
             if name == 'Smichov/Street' and mesh['name'].split()[0] in C.GROUND_BATCHES:
                 continue
             v = mesh['positions'].astype(float)
@@ -329,8 +339,7 @@ def audit(site, part=None):
     leaves = low & (np.char.find(names.astype(str), 'Canopy') >= 0)
     out['low_leaves_m'] = sorted(round(float(x), 2) for x in lift[leaves])
     # Walking replay from the pavement to the red-door landing.
-    existing = np.loadtxt(SG.WALK_STEPS, delimiter=',', skiprows=1)
-    rows = [list(x) for x in existing] + part.steps
+    rows = part.steps + w3_part.steps
     tread_line = [treads[0][0].xz(treads[0][1] - .35, 0)]
     tread_line += [f.xz((a + b)/2, 0) for f, a, b, _ in treads]
     tread_line += [np.array(s[:2]) for s in w3_part.steps]
@@ -379,20 +388,19 @@ def southgardens_rules(site, part):
 
 def keepout_effect(site=None):
     """Rerun the Terminal verge pass with and without the keep-out (read only).
-    Returns tuft vertices over the stones before/after and how many meadow
-    vertices anywhere move because the seeded draws shift."""
-    sys.path.insert(0, str(HERE.parent))
+    Report the clumps removed while keeping the other seeded geometry."""
     from Terminal import verge
     site = site or Site()
     zone = keepout(site)
     whole = sh.union_all([shape for _, shape in piece(site).soft]).buffer(C.FOREIGN_GAP)
-    base, trunks0 = verge.build()
+    base, trunks0 = verge.build(extra_keepouts=())
     new, trunks1 = verge.build(extra_keepouts=[zone])
     a, b = base[1]['positions'], new[1]['positions']
     before, after = set(map(tuple, np.round(a, 4))), set(map(tuple, np.round(b, 4)))
     return {'tuft_vertices_over_stones': [int(sh.contains_xy(whole, a[:, 0], a[:, 2]).sum()),
                                           int(sh.contains_xy(whole, b[:, 0], b[:, 2]).sum())],
-            'meadow_vertices': [len(a), len(b)], 'meadow_vertices_moved': len(before - after),
+            'meadow_vertices': [len(a), len(b)], 'meadow_vertices_removed': len(before - after),
+            'meadow_vertices_added': len(after - before),
             'trunks_unchanged': trunks0 == trunks1}
 
 

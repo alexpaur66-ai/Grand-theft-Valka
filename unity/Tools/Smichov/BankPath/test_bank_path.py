@@ -154,22 +154,35 @@ class Clearances(unittest.TestCase):
         self.assertGreater(a['kept_clear_m'], 0)
         self.assertTrue(a['osm_residential'])
 
-    def test_only_tufts_and_two_leaves_over_the_stones(self):
+    def test_installed_foreign_geometry_leaves_the_treads_clear(self):
         a = STATE['audit']
-        self.assertEqual(set(a['foreign_below_head_by_batch']),
-                         {'Smichov/Terminal · Na Konvářce · scrub and meadow',
-                          'Smichov/Foliage · LeafCanopy_2400'})
-        self.assertEqual(a['foreign_below_head_by_batch']['Smichov/Foliage · LeafCanopy_2400'], 2)
-        self.assertGreater(min(a['low_leaves_m']), 1.0)
+        self.assertEqual(a['foreign_below_head_by_batch'], {})
+        self.assertEqual(a['low_leaves_m'], [])
+        self.assertEqual(B.southgardens_rules(STATE['site'], STATE['part']), 'pass')
 
-    def test_keepout_covers_every_tuft_vertex_over_the_stones(self):
+    def test_shared_keepout_follows_the_tread_footprint(self):
         site = STATE['site']
-        whole = sh.union_all(stones())
-        pts, names = B.others(site, whole.buffer(1))
-        tufts = (np.char.find(names.astype(str), 'scrub and meadow') >= 0) & sh.contains_xy(
-            whole.buffer(.1), pts[:, 0], pts[:, 2])
-        self.assertGreater(tufts.sum(), 0)
-        self.assertTrue(sh.contains_xy(B.keepout(site), pts[tufts, 0], pts[tufts, 2]).all())
+        expected = sh.union_all(stones()).buffer(.25, join_style='mitre')
+        shape, ceiling = B.planting_clearance(site)
+        self.assertTrue(shape.equals(expected))
+        self.assertAlmostEqual(ceiling, STATE['part'].steps[-1][5] + B.HEAD)
+
+    def test_verge_keeps_existing_plants_and_trunk_rows(self):
+        result = B.keepout_effect(STATE['site'])
+        self.assertEqual(result['tuft_vertices_over_stones'][1], 0)
+        self.assertGreater(result['tuft_vertices_over_stones'][0], 0)
+        self.assertGreater(result['meadow_vertices_removed'], 0)
+        self.assertEqual(result['meadow_vertices_added'], 0)
+        self.assertTrue(result['trunks_unchanged'])
+
+    def test_prune_a_low_leaf_card_that_crosses_the_keepout(self):
+        from foliage import spray_clip
+
+        clip = spray_clip(sh.box(0, 0, 1, 1), 2.)
+        low = [(-1, 1, .2), (2, 1.5, .2), (-1, 1, .8), (2, 1.5, .8)]
+        self.assertTrue(clip(low))
+        self.assertFalse(clip([(x, y+1, z) for x, y, z in low]))
+        self.assertFalse(clip([(x, y, z+1) for x, y, z in low]))
 
 
 class Walking(unittest.TestCase):
@@ -189,8 +202,10 @@ class Walking(unittest.TestCase):
 
     def test_rows_change_nothing_off_the_stones(self):
         site = STATE['site']
-        installed = np.loadtxt(B.SG.WALK_STEPS, delimiter=',', skiprows=1).tolist()
-        both = installed + STATE['part'].steps
+        both = np.loadtxt(B.SG.WALK_STEPS, delimiter=',', skiprows=1).tolist()
+        bank_rows = {tuple(row) for row in STATE['part'].steps}
+        installed = [row for row in both if tuple(row) not in bank_rows]
+        self.assertEqual(len(both) - len(installed), B.TREADS)
         whole = sh.union_all(stones()).buffer(.01)
         xs, zs = np.meshgrid(np.arange(6, 17, .25), np.arange(-2078, -2066, .25))
         pts = np.c_[xs.ravel(), zs.ravel()]

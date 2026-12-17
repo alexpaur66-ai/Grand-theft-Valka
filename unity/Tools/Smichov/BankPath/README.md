@@ -2,11 +2,11 @@
 
 A short flight of worn stone steps from the west pavement of Na Konvářce up the grass bank to the lowest tread of the existing W3 steps, which already run through the white arched gate to the red door. Everything else on the way to the door was already built, so this folder adds only that missing link. It is a fictional game detail: no photograph, survey or property record was used, and OSM maps no path, wall or gate here.
 
-Nothing here writes into a pack, the ground or a shared file. `bank_path.piece(site)` returns the geometry and walking supports for the pack that will carry it.
+[The street view](../../../../docs/unity/Na-Konvarce-bank.jpg) compares the garden and pavement in offline Vulkan. The production bake calls `bank_path.piece(site)` from `SouthGardens/build.py` and places every support in the district's walking data.
 
-## 137 · What is there now
+## 137 · The original approach
 
-Measured on the installed `Ground.bytes`, `WalkSteps.csv` and packs. X/Z metres, +X east, +Z north. Stations and offsets as in [SouthGardens](../SouthGardens/README.md).
+Measurements use the ground and existing garden before adding the steps. X and Z are in metres, with positive X east and positive Z north. Stations and offsets follow [SouthGardens](../SouthGardens/README.md).
 
 | Point from the task | X, Z | What is there | Ground or support |
 | --- | --- | --- | --- |
@@ -50,16 +50,24 @@ part.soft                           # plan extents: 2 'pavement steps' + 19 'gar
 bank_path.keepout(site)             # shapely polygon: the stones plus 0.25 m
 ```
 
-- `part` is a `SouthGardens/build.py` `Piece` (key `BP`, side west) with no hard rows. It can be added to `pieces()` there, or its mesh and steps can be put in any other context pack.
+- `part` is a `SouthGardens/build.py` `Piece` (key `BP`, side west) with no hard rows. It is part of the production `SouthGardens.bytes` mesh.
 - The supports must go in `Resources/Smichov/WalkSteps.csv` **before** the W3 rows, in this order, uphill. `steps.csv` holds them.
 - `route.csv` holds a park point on the road centre line and every tread centre uphill, ours followed by W3's. `Check/` walks it.
 - `keepout.json` is the same polygon as `keepout()`.
 
 ### Tufts and the keep-out
 
-Tufts of "scrub and meadow" lie on the stones: 12 vertices within 0.1 m in the installed `Terminal.bytes`, and 20 in a fresh run of `Terminal/verge.py` at the base commit. That pass already accepts `build(extra_keepouts=[...])`. With the keep-out the fresh run has 0 on the stones. The verge pass draws its random sizes in planting order, so dropping these tufts also moves 7,596 of the 33,318 meadow vertices elsewhere on the bank. Trunks don't change. Reproduce with `bank_path.py --keepout-effect`. To keep the rest identical, the verge pass would have to make its draws and then skip plants inside the keep-out. That is a change to the shared generator and is left to whoever bakes `Terminal.bytes`.
+The first fit intersected meadow tufts and two low cards in the tree canopy, directly at walking eye height. The verge and foliage generators now exclude only the obstructing plants after the seeded placement pass. This keeps the rest of the vegetation in place. The trunk, existing collision boxes and the ground are unchanged. Walk straight onto the lower tread from the pavement. An approach across the higher edges from the side can exceed the normal step limit.
 
-Until then, `SouthGardens/build.py check()` rejects the piece: `BP: 24 vertices of other packs`. Its rule is plan-only, so the tree's crown also counts. Two of its leaf cards hang 1.12 and 1.70 m above treads near the trunk, and the walker's eye (1.65 m) passes through them. The rest of the crown is at least 5.2 m above the stones.
+Rebuild in order from the repository root with the dependencies below.
+
+```sh
+python3 unity/Tools/Smichov/foliage.py --geometry-only
+python3 unity/Tools/Smichov/Terminal/build.py
+python3 unity/Tools/Smichov/SouthGardens/build.py
+python3 unity/Tools/Smichov/SouthGardens/evidence.py
+python3 unity/Tools/Smichov/BankPath/bank_path.py
+```
 
 ## Checks
 
@@ -91,9 +99,9 @@ python3 -I unity/Tools/Smichov/BankPath/views.py --out /tmp/bank-path   # offlin
 ## Limits
 
 - The path is an estimate on an estimated garden. Its line, stone, colour and the bend are original choices.
-- It was checked against the packs installed at the base commit. A rebake of `Ground.bytes`, W3 or the trunk needs `bank_path.py` rerun. The generator then fits the treads again.
+- It was checked against the packs installed after integration. A rebake of `Ground.bytes`, W3 or the trunk needs `bank_path.py` rerun. The generator then fits the treads again.
 - At 10 Hz running, frames are 0.46 m long, so the C# check samples 17 of the 21 treads on the way down. At walking pace and at 60 Hz it samples every tread.
-- Nothing was run in Unity. The views are offline painter's renders without textures or shadows.
+- The simple views from `views.py` omit textures and shadows. The matched Vulkan comparison uses the game's assets and materials. Verify in a native player separately.
 - The pack that carries the mesh needs its own camera and contact rows only if it adds solids. This piece adds none.
 
 ## Sources and licence

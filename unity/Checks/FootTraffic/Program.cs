@@ -521,6 +521,22 @@ static class Program
         Console.WriteLine($"PASS  {plan.Name} apartment enter, walk, exit and reset at {scene.Hz} Hz");
     }
 
+    static Vector2[] HillApproach()
+    {
+        var route = File.ReadAllLines(Data("BankRoute.csv"));
+        var points = new Vector2[route.Length - 1];
+        points[0] = new(14.60f, -2069.40f);
+        // Keep the kerb crossing. Join the bank stairs at the foot and aim
+        // along their centres through W3's arch to the existing red door.
+        for (int i = 2; i < route.Length; ++i)
+        {
+            var fields = route[i].Split(',');
+            points[i-1] = new(float.Parse(fields[1], CultureInfo.InvariantCulture),
+                              float.Parse(fields[2], CultureInfo.InvariantCulture));
+        }
+        return points;
+    }
+
     static void FlatApproach(int hz, bool hillside)
     {
         var scene = new Street(hz);
@@ -531,11 +547,8 @@ static class Program
         Check(!visit.Enter(scene.Walk, scene.Car), "Entered a flat while still driving");
         scene.Exit();
         Check(!visit.Enter(scene.Walk, scene.Car), "Entered a flat from the kerb");
-        // Cross Na Konvářce to the uphill pavement, then take the diagonal to the white arch.
         // At Anděl the GT's left door already opens onto the north pavement.
-        Vector2[] approach = hillside
-            ? new Vector2[] { new(14.60f,-2069.40f), new(9.412f,-2074.662f), new(5.357f,-2078.466f) }
-            : new Vector2[] { new(-18.10f,9.20f), new(-16.75f,13.50f) };
+        Vector2[] approach = hillside ? HillApproach() : new Vector2[] { new(-18.10f,9.20f), new(-16.75f,13.50f) };
         foreach (var target in approach) scene.Go(target);
         scene.Go(plan.At(0, hillside ? -.68f : -.65f), name: plan.Name + " street door");
         WalkThroughFlat(scene, visit, hillside);

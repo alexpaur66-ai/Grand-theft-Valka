@@ -841,8 +841,9 @@ def basis(t):
 
 
 class Mesh:
-    def __init__(self, station, label):
+    def __init__(self, station, label, *, clip_sprays=None):
         self.positions, self.normals, self.uvs, self.colors, self.indices = [], [], [], [], []
+        self.clip_sprays = clip_sprays
         leaves = label == 'LeafCanopy'
         self.info = dict(name=f'{label}_{station:04d}', texture=f'Smichov/{label}',
                          mode='cutout' if leaves else 'solid', doubleSided=leaves,
@@ -858,6 +859,11 @@ class Mesh:
 
     def quad(self, k, stride):
         self.indices.extend((k, k+1, k+stride, k+1, k+stride+1, k+stride))
+
+    def truncate(self, vertices, indices):
+        for stream in (self.positions, self.normals, self.uvs, self.colors):
+            del stream[vertices:]
+        del self.indices[indices:]
 
     def checked(self):
         # Check the final single-precision positions. A valid twig in double
@@ -931,6 +937,9 @@ def spray(mesh, tile, anchor, rise, width, twist, pigment, curved=False):
             normal = unit(add(add(out,right,x*2.25),t,row*1.46-.51))
             uv = ((tile % 4 + .018 + .964*a)*.25, 1-(tile//4 + .982 - .964*row)*.25)
             mesh.vertex(point, normal, uv, shade(pigment, .76 + .26*row))
+    if mesh.clip_sprays is not None and mesh.clip_sprays(mesh.positions[start:]):
+        mesh.truncate(start, len(mesh.indices))
+        return
     for j in range(stride-1):
         mesh.quad(start+j, stride)
 
@@ -1206,7 +1215,21 @@ def grate(mesh,p):
             mesh.quad(up,2)
 
 
-def meshes(plants):
+def spray_clip(zone, ceiling):
+    """Cull a whole leaf card when its low edge crosses the vision corridor."""
+    west, south, east, north = zone.bounds
+    sh.prepare(zone)
+
+    def clip(vertices):
+        x, y, z = zip(*vertices)
+        if min(y) >= ceiling or max(x) < west or min(x) > east or max(z) < south or min(z) > north:
+            return False
+        return zone.intersects(sh.MultiPoint(list(zip(x, z))).convex_hull)
+
+    return clip
+
+
+def meshes(plants, *, clip_sprays=None):
     # Bound the individual draw calls in space so the trees far behind the car
     # are not sent to the GPU along with the street ahead.
     bands = defaultdict(list)
@@ -1215,7 +1238,8 @@ def meshes(plants):
     grates = {}
     batches = []
     for station in sorted(bands):
-        wood, leaves = Mesh(station,'LeafBark'), Mesh(station,'LeafCanopy')
+        wood = Mesh(station, 'LeafBark')
+        leaves = Mesh(station, 'LeafCanopy', clip_sprays=clip_sprays)
         for plant in bands[station]:
             Tree(plant,wood,leaves)
             if plant.grate:
@@ -1231,7 +1255,9 @@ def meshes(plants):
 
 
 def bake(plants):
-    batches = meshes(plants)
+    from BankPath.bank_path import planting_clearance
+
+    batches = meshes(plants, clip_sprays=spray_clip(*planting_clearance()))
     count = sum(len(mesh['indices'])//3 for mesh in batches)
     largest = max(len(mesh['positions']) for mesh in batches)
     if count > 450000 or largest > 65535:

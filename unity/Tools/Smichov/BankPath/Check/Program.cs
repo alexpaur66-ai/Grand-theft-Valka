@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using PragueDrive;
 using static System.MathF;
@@ -62,7 +63,27 @@ static class Program
         return Abs(dx*b.C - dz*b.S) <= b.HalfWidth - margin && Abs(dx*b.S + dz*b.C) <= b.HalfLength - margin;
     }
 
-    static string Combined() => Installed.TrimEnd('\n') + "\n" + string.Join('\n', Bank.Split('\n')[1..]);
+    static string[] Rows(string source) => source.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+        .Skip(1).Select(line => line.TrimEnd('\r')).ToArray();
+
+    static string WithoutBank()
+    {
+        var installedRows = Rows(Installed);
+        var bankRows = Rows(Bank);
+        int start = Array.IndexOf(installedRows, bankRows[0]);
+        Check(start >= 0 && start + bankRows.Length < installedRows.Length,
+              "Bank supports missing from the installed WalkSteps.csv");
+        Check(installedRows.Skip(start).Take(bankRows.Length).SequenceEqual(bankRows),
+              "Bank supports must be contiguous and in uphill order");
+        var unique = new HashSet<string>(bankRows);
+        Check(installedRows.Count(unique.Contains) == bankRows.Length,
+              "Bank supports are duplicated in WalkSteps.csv");
+        var w3 = Route().First(p => p.Kind == "w3");
+        var row = installedRows[start + bankRows.Length].Split(',').Select(Parse).ToArray();
+        Check(Vector2.Distance(w3.At, new Vector2(row[0], row[1])) < .001f && Abs(w3.Height - row[5]) < .001f,
+              "The installed bank supports must join the first W3 tread");
+        return Installed.Split('\n')[0] + "\n" + string.Join('\n', installedRows.Where(p => !unique.Contains(p)));
+    }
 
     static Vector2 Position(WalkModel walk) => new Vector2(walk.X, walk.Z);
 
@@ -86,7 +107,7 @@ static class Program
     {
         var route = Route();
         var treads = Treads();
-        var walk = new WalkModel(Ground, walkSteps: Combined());
+        var walk = new WalkModel(Ground, walkSteps: Installed);
         var gt = new DriveModel();
         gt.SetEnvironment(Ground.Sample);
         gt.SetObstacles(Ground.Obstacles);
@@ -138,7 +159,7 @@ static class Program
     static void Lawn()
     {
         var route = Route();
-        foreach (var steps in new[] { Installed, Combined() })
+        foreach (var steps in new[] { WithoutBank(), Installed })
         {
             var walk = new WalkModel(Ground, walkSteps: steps);
             var gt = new DriveModel();

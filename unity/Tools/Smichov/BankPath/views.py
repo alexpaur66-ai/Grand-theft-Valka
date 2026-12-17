@@ -2,7 +2,7 @@
 """Offline before/after renders of the bank path (not Unity captures).
 
 Uses the painter's renderer of Konvarce/views.py through SouthGardens/views.py
-on the installed packs, plus the path mesh from bank_path.piece(). No
+on the installed packs, omitting the bank path batch in the before view. No
 textures, shadows, sky or post-processing. The pictures are for review only
 and are not committed.
 
@@ -46,17 +46,14 @@ def main():
     args = cli.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     site = B.Site()
-    mesh = B.piece(site).mesh.export('BP')
-    tri = mesh['positions'][mesh['indices'].reshape(-1, 3)].astype(float)
-    col = mesh['colors'][mesh['indices'].reshape(-1, 3), :3].astype(float).mean(1)*.93
-    extra = (tri, col, True)
+    bank = "Na Konvářce south gardens · BP"
     for with_path in (False, True):
         tiles = []
         views = [sv.camera(site, s, d, look, lane, h, p) + (label,)
                  for label, s, d, look, lane, h, p in SHOTS]
         views.append(looking_down(site) + ('landing below the arch, looking down',))
         for eye, yaw, pitch, label in views:
-            parts = sv.scene(site, eye, True) + ([extra] if with_path else [])
+            parts = sv.scene(site, eye, True, skip_gardens=() if with_path else (bank,))
             tag = '' if with_path else 'before · '
             tiles.append(sv.kv.render(parts, eye, yaw, pitch, tag + label))
         name = 'bank-path.jpg' if with_path else 'bank-path-before.jpg'
