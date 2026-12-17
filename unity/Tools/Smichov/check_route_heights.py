@@ -29,7 +29,8 @@ from geometry import HERE, RES, samples, table
 # asphalt adds about 529 m² and six parked cars are the only new boxes.
 # Inside way 50215454 on Pod Děvínem, 21.37 m² switch from verge and
 # pavement to asphalt. The existing carriageway triangles remain unchanged.
-PLAN_SHA = 'b1020b1c6f05f11ed13a1c588b792e064a0851bffdf891d7d14072c418e40e73'
+# Four mapped kerb openings split only the original sidewalk triangles.
+PLAN_SHA = 'c63177dff7d1a9cb5b0c76bd201a9307e9a0aa03094f94c16656929cd87dd66e'
 # South of Pod Děvínem 38 stone and garden boxes share the camera tops.
 # Two tree trunks join the eastern gardens. Every former contact and
 # ground triangle is retained.
@@ -94,8 +95,8 @@ class MeshTest(unittest.TestCase):
     def test_no_horizontal_drift_or_render_gap(self):
         g = self.ground
         names = ('asphalt', 'stone', 'sidewalk', 'grass', 'gravel')
-        digest = hashlib.sha256()
-        first = 0
+        rendered = []
+        footways = {}
         with gzip.open(RES / 'Street.bytes', 'rb') as stream:
             magic, length = struct.unpack('<4sI', stream.read(8))
             self.assertEqual(magic, b'PD01')
@@ -104,25 +105,40 @@ class MeshTest(unittest.TestCase):
                 points = np.frombuffer(stream.read(count*12), '<f4').reshape(-1, 3)
                 stream.read((12+8*item['hasUV']+4*item['hasColor'])*count)
                 indices = np.frombuffer(stream.read(item['ni']*4), '<u4').reshape(-1, 3)
-                name = item['name'].split()[0]
-                if name not in names:
-                    continue  # decorative granite, paint and rails
-                tri = points[indices]
-                span = slice(first, first+len(tri))
-                code = names.index(name)
-                xz = tri[:, :, [0, 2]]
-                self.assertTrue(np.all(g.kind[span] == code))
-                np.testing.assert_array_equal(xz, g.xz[span])
-                np.testing.assert_array_equal(tri[:, :, 1], g.built[span])
-                digest.update(struct.pack('<BI', code, len(tri)))
-                digest.update(xz.tobytes())
-                first += len(tri)
+                name = item['name']
+                if name.startswith('hill footway '):
+                    footways[name.split(' ', 2)[2]] = points[indices]
+                elif name.split()[0] in names:
+                    rendered.append((name, points[indices]))
+        digest = hashlib.sha256()
+        first = 0
+        with gzip.open(RES / 'Ground.bytes', 'rb') as stream:
+            magic, groups, count = struct.unpack('<4sII', stream.read(12))
+            self.assertEqual(magic, b'PG01')
+            self.assertEqual(groups, len(rendered))
+            for name, draw in rendered:
+                header = stream.read(5)
+                kind, faces = struct.unpack('<BI', header)
+                self.assertEqual(kind, names.index(name.split()[0]))
+                contact = np.frombuffer(stream.read(36*faces), '<f4').reshape(-1, 3, 3)
+                # A hillside material split partitions the same sidewalk face set.
+                hill = footways.pop(name.removeprefix('sidewalk '), None) if kind == 2 else None
+                if hill is None:
+                    np.testing.assert_array_equal(draw, contact)
+                else:
+                    triangles = np.concatenate((draw, hill))
+                    self.assertEqual(triangles.shape, contact.shape)
+                    key = np.dtype('V36')
+                    drawn = np.ascontiguousarray(triangles).reshape(-1, 9).view(key).ravel()
+                    wheels = np.ascontiguousarray(contact).reshape(-1, 9).view(key).ravel()
+                    np.testing.assert_array_equal(np.sort(drawn), np.sort(wheels))
+                digest.update(header)
+                digest.update(contact[:, :, [0, 2]].tobytes())
+                first += faces
+            obstacles = stream.read()
+        self.assertFalse(footways)
         self.assertEqual(first, len(g.kind))
         self.assertEqual(digest.hexdigest(), PLAN_SHA)
-        with gzip.open(RES / 'Ground.bytes', 'rb') as stream:
-            _, groups, count = struct.unpack('<4sII', stream.read(12))
-            stream.seek(5*groups+36*first, 1)
-            obstacles = stream.read()
         self.assertEqual(len(obstacles), count*20)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
         # A shop recess changes both the car contact and the camera ceiling.

@@ -3,7 +3,7 @@
 Water on the GT's own windscreen, seen from the driver's seat. The shader include is [PragueRainGlass.hlsl](../../Assets/PragueDrive/Resources/Shaders/PragueRainGlass.hlsl), original code, spliced into the glass branch of `PragueSurface.shader` (tasks 218–220). The GT's cabin sends two vectors to its own lens while the driver's seat is wet. [rainglass.py](rainglass.py) mirrors the include in float32 and reads its constants from that file, so there is one source of numbers. [test_rainglass.py](test_rainglass.py) holds the checks.
 
 ```sh
-python3 -I -m unittest discover -s unity/Tools/RainGlass -p 'test_*.py'   # 26 tests
+python3 -I -m unittest discover -s unity/Tools/RainGlass -p 'test_*.py'   # 27 tests
 python3 -I unity/Tools/RainGlass/rainglass.py --check
 python3 -I unity/Tools/RainGlass/rainglass.py --preview /tmp/rain.png     # flat coverage map, do not commit
 ```
@@ -50,7 +50,8 @@ B, C and D run together by default. Use A to compare visibility and frame times 
 - In the `_Mode == 2` branch, after `alpha` and before the `return`:
   ```hlsl
   UNITY_BRANCH if (_PragueRainGlass.x > 0 && _Finish == 0)
-      RainGlassApply(window, alpha, env, TransformWorldToObject(pos), TransformWorldToObjectNormal(input.normalWS));
+      RainGlassApply(window, alpha, env, TransformWorldToObject(pos),
+                     TransformWorldToObjectNormal(input.normalWS), input.uv);
   ```
   Both hidden properties default to zero. The shader uses the existing variants. The cabin lens is plain glass (`_Finish` 0, item `lens` in `Tools/Cabin/forms.py`); traffic and GT body glass is 12 and never enters. Other packs may share the plain-glass material, so the include also requires the object-space point within 6 mm of the windscreen surface and a normal within about 25° of its rake (`RainGlassFacing`). Dials and the radio lens fail the first test.
 - Coordinate frame: `MeshLibrary` loads the cockpit with every child at the identity, and `Tools/Cabin/forms.py` writes positions in metres (`* .001`). So object space is the bake frame of `WiperDrive.Pane`, the frame the current water mesh uses when it parents to the cabin with no offset.
@@ -69,11 +70,11 @@ Outside both blades the wipe age is always 1000, so the old drop lifecycle and c
 
 [WiperDrive](../../Assets/PragueDrive/Cabin/WiperDrive.cs) integrates forward and reverse speed and remembers both stroke starts. Rewinding the drive clock resets the stroke and drift history. A missing stroke is rejected before adding the contact offset. This removed 68 false hits in 100 Vulkan probes at the first sweep.
 
-[GtCabin](../../Assets/PragueDrive/Cabin/GtCabin.cs) keeps a single material property block for the GT lens. The first vector holds rain, absolute speed, time and vertical drift. The second holds the current and previous start times and stroke duration. The block is removed when the seat is hidden or dry. The numbers stay local to this renderer. Other glass and the crossover receive their ordinary defaults. The 32 bytes of vector data replace the droplet geometry and the per-frame colour update. Unity may change batching for this lens.
+[GtCabin](../../Assets/PragueDrive/Cabin/GtCabin.cs) keeps a single material property block for the GT lens. The first vector holds rain, absolute speed, time and vertical drift. The second holds the current and previous start times and stroke duration. The block is removed when the seat is hidden or dry. The numbers stay local to this renderer. The crossover sends the same two vectors only to its [seat-view wet screen](../PlayerCar/WetCabin/README.md), with the final lane of the second vector set to one. That lane selects the crossover’s own blade arcs and reads metre coordinates from the screen mesh’s UVs. Its dry screen is disabled. The GT’s 32 bytes of vector data replace the droplet geometry and the per-frame colour update. Unity may change batching on a renderer with a property block.
 
 [Overcast](../../../docs/unity/GT-windscreen-day.jpg) · [Rainy night](../../../docs/unity/GT-windscreen-night.jpg) · [2.67 s comparison](../../../docs/unity/GT-windscreen-compare.mp4)
 
-The stills show mesh drops on the left and the current pane on the right, stationary and at 48 km/h. The 720p crop shows the mesh above the new pane. These are matched offscreen views with the baked cockpit, actual shader and C# wiper poses. The GT dry view and two wet crossover views were byte-identical with the pane branch removed. The lens gate accepted all 80,784 windscreen samples and rejected all 134,028 instrument and radio lens samples. Tests covered 32 DXC builds and 4,300 Vulkan inputs per compute variant.
+The stills show mesh drops on the left and the current pane on the right, stationary and at 48 km/h. The 720p crop shows the mesh above the new pane. These are matched offscreen views with the baked cockpit, actual shader and C# wiper poses. The GT dry view was byte-identical with the pane branch removed. The archived crossover controls were captured before its wet screen was fitted. The lens gate accepted all 80,784 windscreen samples and rejected all 134,028 instrument and radio lens samples. Tests covered 32 DXC builds and 4,300 Vulkan inputs per compute variant.
 
 ## Source review
 

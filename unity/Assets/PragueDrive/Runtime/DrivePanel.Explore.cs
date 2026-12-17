@@ -182,7 +182,7 @@ namespace PragueDrive
 
         bool SelectFlatMarker(PragueGame game, float x, float y)
         {
-            foreach (var flat in game.Places.Flats)
+            foreach (var flat in game.Places.Entrances)
             {
                 if (!FlatMarker(flat, out float px, out float py) ||
                     Mathf.Abs(x - px) > 9 || Mathf.Abs(y - py) > 9) continue;
@@ -391,7 +391,7 @@ namespace PragueDrive
             if (!pin.Active)
             {
                 Text(x, y + 506, 322, 32, "SET A DESTINATION", 18, Aqua, compact);
-                Text(x, y + 538, 322, 25, "Try tram, garage, bench, photo or flat.", 16, Cream);
+                Text(x, y + 538, 322, 25, "Try tram, garage, bench or Fotografie.", 16, Cream);
                 Text(x, y + 570, 322, 25, "Try park challenge or hill run.", 16, Steel);
                 Text(x, y + 595, 322, 25, "Mint follows supported roads.", 16, Steel);
                 Text(x, y + 620, 322, 25, "Elsewhere you get a direct distance.", 16, Steel);
@@ -403,7 +403,7 @@ namespace PragueDrive
             string note = pin.Arrived ? "You're close to the destination." :
                 !pin.Routed ? "Straight-line distance only." :
                 pin.Snapped ? "Pin placed on the nearby drive." : "Follow the mint line.";
-            if (game.Places.TryFlat(pin.Name, out var flat))
+            if (game.Places.TryEntrance(pin.Name, out var flat))
                 note = game.OnFoot ? flat.WalkNote : flat.DriveNote;
             if (pin.Name == TramVisit.Stop)
                 note = game.OnFoot ? "E   Wait or board at a door." : "Park nearby and walk to the stop.";
@@ -487,7 +487,7 @@ namespace PragueDrive
                 Box(left, p.y - 13, 133, 26, Dim, 5);
                 Text(left, p.y - 14, 133, 26, PragueGame.Destinations[i], 16, Cream, compact, TextAnchor.MiddleCenter);
             }
-            foreach (var flat in game.Places.Flats)
+            foreach (var flat in game.Places.Entrances)
             {
                 if (!FlatMarker(flat, out float px, out float py)) continue;
                 px += area.x;

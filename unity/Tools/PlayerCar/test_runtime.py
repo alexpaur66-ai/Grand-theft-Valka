@@ -33,7 +33,11 @@ class PlayerResource(unittest.TestCase):
         parts = {part for part, _ in meshes}
         fixed = {'body', 'driver', 'shadow', 'cabin', 'cabinWheel', 'cabinSpeed', 'cabinTach'}
         lights = {'front', 'stop', 'turnL', 'turnR', 'reverse'}
-        self.assertEqual(parts, fixed | lights | {'doorL', 'doorR'} | set(pc.bake.WHEELS))
+        windscreen = {'spindleL', 'spindleR', 'bladeL', 'bladeR', 'wetScreen'}
+        self.assertEqual(parts, fixed | lights | windscreen | {'doorL', 'doorR'} | set(pc.bake.WHEELS))
+        self.assertEqual(meshes['wetScreen', 'Glass'], 'glass')
+        for arm in sorted(windscreen - {'wetScreen'}):
+            self.assertEqual(meshes[arm, 'ebonite'], 'solid')
         for lamp in lights:
             self.assertEqual(meshes[lamp, lamp], 'unlit')
         self.assertEqual(meshes['driver', 'driver'], 'solid')

@@ -11,6 +11,7 @@ namespace PragueDrive
     // The local Z axis leads into the house. Distances are in metres.
     internal sealed class FlatPlan
     {
+        internal const string PrintShop = "PrintShop";
         internal readonly string Key;
         internal readonly Vector2 Door, Outward, Arrival;
         internal readonly float ApproachY, FloorY, Yaw, ArrivalYaw;
@@ -20,11 +21,16 @@ namespace PragueDrive
         readonly List<DriveObstacle> rugs = new List<DriveObstacle>();
         internal bool Ceiling = true, Lamp = true;
         internal string Name => Key == "Hill" ? "Na Konvářce" : "Anděl";
-        internal string Title => Key == "Hill" ? "The garden flat" : "The photographer’s flat";
+        internal string Title => Key switch
+        {
+            "Hill" => "The garden flat",
+            PrintShop => "Fotografie",
+            _ => "The photographer’s flat"
+        };
 
         public FlatPlan(string key, string plan)
         {
-            if (key != "Hill" && key != "City") throw new ArgumentException(nameof(key));
+            if (key != "Hill" && key != "City" && key != PrintShop) throw new ArgumentException(nameof(key));
             Key = key;
             var rows = plan.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
             if (rows.Length == 0) throw new InvalidDataException("Missing apartment layout");
@@ -67,6 +73,9 @@ namespace PragueDrive
             }
             if (!Places.ContainsKey("exit") || Walls.Count < 4)
                 throw new InvalidDataException("Missing apartment walls or exit");
+            if (Key == PrintShop && (!Places.ContainsKey("counter") || !Places.ContainsKey("print") ||
+                                    !Places.ContainsKey("lamp") || !Places.ContainsKey("cameras")))
+                throw new InvalidDataException("Missing Fotografie interaction point");
             Walker = new WalkModel(low, Walls.ToArray(), levels.ToArray());
         }
 
@@ -118,13 +127,14 @@ namespace PragueDrive
 
     internal sealed class FlatVisit
     {
-        internal readonly FlatPlan Hill, City;
+        internal readonly FlatPlan Hill, City, Shop;
         internal FlatPlan Inside { get; private set; }
 
-        internal FlatVisit(string hill, string city)
+        internal FlatVisit(string hill, string city, string shop = null)
         {
             Hill = new FlatPlan("Hill", hill);
             City = new FlatPlan("City", city);
+            if (shop != null) Shop = new FlatPlan(FlatPlan.PrintShop, shop);
         }
 
         internal FlatPlan AtDoor(WalkModel walker)
@@ -132,6 +142,7 @@ namespace PragueDrive
             if (Inside != null || !walker.Active) return null;
             if (Hill.AtDoor(walker.X, walker.GroundY, walker.Z)) return Hill;
             if (City.AtDoor(walker.X, walker.GroundY, walker.Z)) return City;
+            if (Shop != null && Shop.AtDoor(walker.X, walker.GroundY, walker.Z)) return Shop;
             return null;
         }
 

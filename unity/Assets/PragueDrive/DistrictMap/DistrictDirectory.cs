@@ -28,16 +28,16 @@ namespace PragueDrive
             readonly string key, alias;
 
             internal FlatDestination(string area, string label, Vector2 entrance, Vector2 parking,
-                string walkNote, string driveNote)
+                string walkNote, string driveNote, string kind = "Flat", string searchAlias = null)
             {
                 string name = area + " · " + label;
-                Door = new Spot(name, "Flat", entrance.X, entrance.Y);
-                Road = new Spot(name, "Flat", parking.X, parking.Y);
+                Door = new Spot(name, kind, entrance.X, entrance.Y);
+                Road = new Spot(name, kind, parking.X, parking.Y);
                 Label = label;
                 WalkNote = walkNote;
                 DriveNote = driveNote;
                 key = FlatKey(name);
-                alias = FlatKey(area + " byt");
+                alias = FlatKey(searchAlias ?? area + " byt");
             }
 
             internal Spot Target(bool onFoot) => onFoot ? Door : Road;
@@ -55,6 +55,7 @@ namespace PragueDrive
         readonly List<Spot> results = new();
         internal IReadOnlyList<Spot> Results { get; }
         internal IReadOnlyList<FlatDestination> Flats { get; private set; } = Array.Empty<FlatDestination>();
+        internal IReadOnlyList<FlatDestination> Entrances { get; private set; } = Array.Empty<FlatDestination>();
         internal int StreetCount => streets.Count;
 
         internal DistrictDirectory(FreeDriveMap map, string streetTable, string places)
@@ -140,6 +141,19 @@ namespace PragueDrive
                 new FlatDestination("Anděl", "Photographer’s flat", city, new Vector2(-18.70f, 5.75f),
                     "Find the arched door on the north pavement.", "Stop by the north kerb and walk to the arch.")
             });
+            Entrances = Flats;
+            Find("");
+        }
+
+        internal void SetPrintShopApproach(Vector2 landing)
+        {
+            if (!(FreeDriveMap.EdgeDistance(landing.X, landing.Y) >= 0) || Flats.Count != 2)
+                throw new ArgumentException("Register the Anděl parking approach before Fotografie.", nameof(landing));
+            var parking = Flats[1].Road;
+            var shop = new FlatDestination("Anděl", "Fotografie", landing, new Vector2(parking.X, parking.Z),
+                "Find the black Fotografie sign and press E at the door.",
+                "Stop by the north kerb and walk around the corner to Fotografie.", "Shop", "print shop");
+            Entrances = Array.AsReadOnly(new[] { Flats[0], Flats[1], shop });
             Find("");
         }
 
@@ -147,12 +161,12 @@ namespace PragueDrive
         static string FlatKey(string text) => StreetSearch.Fold(
             (text ?? "").Replace('·', ' ').Replace("’", "").Replace("'", ""));
 
-        internal bool TryFlat(string name, out FlatDestination destination)
+        internal bool TryEntrance(string name, out FlatDestination destination)
         {
-            for (int i = 0; i < Flats.Count; ++i)
+            for (int i = 0; i < Entrances.Count; ++i)
             {
-                if (Flats[i].Door.Name != name) continue;
-                destination = Flats[i];
+                if (Entrances[i].Door.Name != name) continue;
+                destination = Entrances[i];
                 return true;
             }
             destination = default;
@@ -174,7 +188,7 @@ namespace PragueDrive
 
         internal void RetargetFlat(DrivePin pin, bool onFoot)
         {
-            if (!pin.Active || !TryFlat(pin.Name, out var flat)) return;
+            if (!pin.Active || !TryEntrance(pin.Name, out var flat)) return;
             var point = flat.Target(onFoot);
             if (point.X != pin.X || point.Z != pin.Z) pin.Set(point.X, point.Z, point.Name, false);
         }
@@ -206,7 +220,7 @@ namespace PragueDrive
             if (key.Length == 0)
             {
                 results.AddRange(suggestions);
-                foreach (var flat in Flats) results.Add(flat.Target(onFoot));
+                foreach (var place in Entrances) results.Add(place.Target(onFoot));
                 results.AddRange(walkingStops);
                 return;
             }
@@ -227,8 +241,8 @@ namespace PragueDrive
                     if ((int)match == priority) results.Add(p.spot);
                 }
                 if (flatKey.Length != 0)
-                    foreach (var flat in Flats)
-                        if (flat.Match(flatKey) == priority) results.Add(flat.Target(onFoot));
+                    foreach (var place in Entrances)
+                        if (place.Match(flatKey) == priority) results.Add(place.Target(onFoot));
             }
         }
     }
