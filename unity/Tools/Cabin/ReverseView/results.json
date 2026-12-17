@@ -1,0 +1,115 @@
+{
+ "mount_glass_face_to_wet_pane_m": [
+  -0.0002,
+  0.0018
+ ],
+ "glass_and_housing_to_wet_pane_min_m": 0.0059,
+ "wet_pane_in_front_of_mirror": 0,
+ "eye_to_glass_m": 0.3661,
+ "seat_view_blocked_by_mirror_pct": 6.94,
+ "outside_view_blocked_by_mirror_pct": 14.05,
+ "mirror_from_eye_deg": {
+  "yaw": [
+   17.0,
+   48.1
+  ],
+  "elevation": [
+   3.5,
+   18.9
+  ]
+ },
+ "cluster_points_hidden_by_mirror": 0,
+ "cluster_points_checked": 1298,
+ "glass_on_screen_pct_by_look_yaw": {
+  "0": 100.0,
+  "10": 100.0,
+  "20": 100.0,
+  "30": 100.0,
+  "40": 100.0
+ },
+ "reflected_rays": 576,
+ "physical_through_rear_window_pct": 81.1,
+ "physical_blocked_by_interior_pct": 18.9,
+ "physical_other_glass_pct": 0.0,
+ "car_rear_z_m": -1.976,
+ "unmasked_ground_nearest_behind_bumper_m": 10.76,
+ "physical_ground_nearest_behind_bumper_m": 11.41,
+ "rays_above_horizon_pct": 33.3,
+ "reflected_yaw_span_deg": [
+  -12.5,
+  15.3
+ ],
+ "width_seen_10m_behind_m": 6.38,
+ "unobstructed_width_10m_behind_m": 5.91,
+ "before_rear_view": "none from the seat: no interior mirror; look-around is clamped to +-40 deg yaw; B is an exterior chase view; wing mirrors use a static reflective material",
+ "bays": [
+  {
+   "id": "radlicka-kerb",
+   "width": 2.2,
+   "length": 6.0,
+   "rear_edge_in_mirror_pct_at_0m": 0.0,
+   "rear_edge_physically_clear_pct_at_0m": 0.0,
+   "rear_edge_behind_bumper_m_at_0m": 1.02,
+   "rear_edge_in_mirror_pct_at_2m": 0.0,
+   "rear_edge_physically_clear_pct_at_2m": 0.0,
+   "rear_edge_behind_bumper_m_at_2m": 3.02,
+   "rear_edge_in_mirror_pct_at_4m": 0.0,
+   "rear_edge_physically_clear_pct_at_4m": 0.0,
+   "rear_edge_behind_bumper_m_at_4m": 5.02
+  },
+  {
+   "id": "pod-devinem-kerb",
+   "width": 2.2,
+   "length": 6.0,
+   "rear_edge_in_mirror_pct_at_0m": 0.0,
+   "rear_edge_physically_clear_pct_at_0m": 0.0,
+   "rear_edge_behind_bumper_m_at_0m": 1.02,
+   "rear_edge_in_mirror_pct_at_2m": 0.0,
+   "rear_edge_physically_clear_pct_at_2m": 0.0,
+   "rear_edge_behind_bumper_m_at_2m": 3.02,
+   "rear_edge_in_mirror_pct_at_4m": 0.0,
+   "rear_edge_physically_clear_pct_at_4m": 0.0,
+   "rear_edge_behind_bumper_m_at_4m": 5.02
+  },
+  {
+   "id": "domovy-sc03",
+   "width": 2.5,
+   "length": 5.0,
+   "rear_edge_in_mirror_pct_at_0m": 0.0,
+   "rear_edge_physically_clear_pct_at_0m": 0.0,
+   "rear_edge_behind_bumper_m_at_0m": 0.52,
+   "rear_edge_in_mirror_pct_at_2m": 0.0,
+   "rear_edge_physically_clear_pct_at_2m": 0.0,
+   "rear_edge_behind_bumper_m_at_2m": 2.52,
+   "rear_edge_in_mirror_pct_at_4m": 0.0,
+   "rear_edge_physically_clear_pct_at_4m": 0.0,
+   "rear_edge_behind_bumper_m_at_4m": 4.52
+  }
+ ],
+ "uv_mapping_worst_px": 0.123,
+ "lens": {
+  "hfov_deg": 28.91,
+  "vfov_deg": 8.29,
+  "near_m": 0.3267,
+  "image": [
+   384,
+   108
+  ],
+  "virtual_eye": [
+   -0.1855,
+   1.2645,
+   0.9137
+  ]
+ },
+ "cost": {
+  "triangles": {
+   "glass": 96,
+   "housing": 66
+  },
+  "colour_bytes": 165888,
+  "depth_bytes": 82944,
+  "gt_colour_bytes": 156672,
+  "renders_per_second": 15,
+  "note": "one 15 Hz request while seated with the mirror in view and enabled"
+ }
+}

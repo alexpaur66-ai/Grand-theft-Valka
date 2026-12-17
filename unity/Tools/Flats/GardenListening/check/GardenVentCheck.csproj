@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <DefineConstants>$(DefineConstants);TRAM_CHECK</DefineConstants>
+    <!-- The quiet room take leaves optional vehicle channels in DriveFrame empty. -->
+    <NoWarn>$(NoWarn);CS0649</NoWarn>
+    <Game>../../../../Assets/PragueDrive</Game>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../Assets/PragueDrive/Geography/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Simulation/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Walking/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Flats/FlatPlan.cs" />
+    <Compile Include="$(Game)/Sound/*.cs" Exclude="$(Game)/Sound/DriveSound.cs" />
+    <Compile Include="$(Game)/Crowd/StreetLife.cs" />
+    <Compile Include="$(Game)/Cabin/WiperDrive.cs" />
+    <Compile Include="$(Game)/Atmosphere/ShowerField.cs" />
+    <Compile Include="$(Game)/Transit/StreetTram.cs" />
+    <Compile Include="$(Game)/Traffic/JunctionDrive.cs" />
+    <Compile Include="$(Game)/Signals/SignalCycle.cs" />
+    <Compile Include="$(Game)/Signals/SignalDispatch.cs" />
+    <Compile Include="$(Game)/Signals/AndelJunction.cs" />
+    <Compile Include="$(Game)/Signals/AndelPlan.cs" />
+    <Compile Include="$(Game)/Traffic/StreetTraffic.cs" />
+    <Compile Include="$(Game)/RailContact/RailCrossings.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Flats/GardenVent.cs" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Flats/HillPlan.csv" Link="HillPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Flats/CityPlan.csv" Link="CityPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="pose_samples.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

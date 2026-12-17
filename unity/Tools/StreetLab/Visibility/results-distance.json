@@ -1,0 +1,55 @@
+[
+ {
+  "cell_m": 256.0,
+  "limit_m": 160.0,
+  "packs": [
+   "Architecture/Distance"
+  ],
+  "renderers": [
+   753,
+   1053
+  ],
+  "gpu_bytes": [
+   152706648,
+   152962860
+  ],
+  "split_seconds_python": 0.12,
+  "missed_visible_triangles": 0,
+  "drive": {
+   "poses": 243,
+   "submitted_mean": [
+    793626,
+    744260
+   ],
+   "submitted_max": [
+    1235495,
+    1156328
+   ],
+   "needed_mean": 527934,
+   "renderers_drawn_mean": [
+    214.8,
+    245.2
+   ],
+   "worst_pose_saving": 81519,
+   "poses_worse": 0
+  },
+  "foot": {
+   "poses": 308,
+   "submitted_mean": [
+    572074,
+    527047
+   ],
+   "submitted_max": [
+    1305809,
+    1235328
+   ],
+   "needed_mean": 301871,
+   "renderers_drawn_mean": [
+    140.4,
+    173.3
+   ],
+   "worst_pose_saving": 88251,
+   "poses_worse": 0
+  }
+ }
+]

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Source>../../Assets/PragueDrive</Source>
+    <Data>$(Source)/Resources</Data>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Source)/Simulation/*.cs;$(Source)/Geography/*.cs;$(Source)/Walking/*.cs" />
+    <Compile Include="$(Source)/Transit/StreetTram.cs;$(Source)/Transit/StreetTram.Platform.cs;$(Source)/Transit/PlatformBoard.cs;$(Source)/Transit/TramVisit.cs" />
+    <Compile Include="$(Source)/Traffic/*.cs" Exclude="$(Source)/Traffic/TrafficView.cs" />
+    <Compile Include="$(Source)/Signals/AndelJunction.cs;$(Source)/Signals/AndelPlan.cs;$(Source)/Signals/AndelHeads.cs;$(Source)/Signals/PlayerJunction.cs;$(Source)/Signals/SignalCycle.cs;$(Source)/Signals/SignalDispatch.cs;$(Source)/Signals/SignalHeadModel.cs" />
+    <Compile Include="$(Source)/Packs/MeshPack.cs" />
+    <None Include="$(Data)/Smichov/Ground.bytes;$(Data)/Smichov/Route.csv;$(Data)/Smichov/WalkSteps.csv;$(Data)/Smichov/Fixtures.bytes;$(Data)/Transit/Track.csv;$(Data)/Transit/ReturnTrack.csv;$(Data)/Transit/PlatformBoard.bytes;$(Data)/Traffic/Lanes.csv" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

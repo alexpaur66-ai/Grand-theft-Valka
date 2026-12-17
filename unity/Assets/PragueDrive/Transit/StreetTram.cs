@@ -39,7 +39,7 @@ namespace PragueDrive
 
     // A right-hand service on the mapped rails. Distances are in metres from
     // the southern end. Motion uses simulation time, including door dwell.
-    sealed class StreetTram
+    sealed partial class StreetTram
     {
         const float Bogie = 3.35f, Start = 10, Dwell = 7.8f;
         const float ReverseLimit = 6, Turnaround = 3;

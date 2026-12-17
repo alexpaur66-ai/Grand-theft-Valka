@@ -18,7 +18,7 @@ namespace PragueDrive.LookBack
         public float Speed;
         public float Kph => Math.Abs(Speed) * 3.6f;
         public float WorldTime;
-        public byte Weather;
+        public byte Weather, Platforms;
         public ulong Signals;
         public LookBackLamps Lamps;
         /// <summary>True on a frame where the model reported a contact.</summary>
@@ -191,7 +191,7 @@ namespace PragueDrive.LookBack
                 Wetness = a.Frame.Wetness + (b.Frame.Wetness - a.Frame.Wetness) * u,
                 Speed = a.Frame.Speed + (b.Frame.Speed - a.Frame.Speed) * u,
                 WorldTime = a.Frame.WorldTime + (b.Frame.WorldTime - a.Frame.WorldTime) * u,
-                Weather = a.Frame.Weather, Signals = a.Frame.Signals, Lamps = a.Frame.Lamps,
+                Weather = a.Frame.Weather, Platforms = a.Frame.Platforms, Signals = a.Frame.Signals, Lamps = a.Frame.Lamps,
                 Impact = u < .5f ? a.Frame.Impact : b.Frame.Impact,
             };
         }

@@ -1,0 +1,156 @@
+{
+ "building": "35184402724390",
+ "way": 30635558,
+ "measured": {
+  "top_m": 21.4,
+  "levels": 6,
+  "roof": "flat",
+  "walls": [
+   {
+    "edge": 19,
+    "length": 4.66,
+    "a": [
+     -91.429,
+     -65.263
+    ],
+    "b": [
+     -92.197,
+     -60.667
+    ]
+   },
+   {
+    "edge": 15,
+    "length": 19.77,
+    "a": [
+     -87.397,
+     -86.327
+    ],
+    "b": [
+     -90.469,
+     -66.795
+    ]
+   },
+   {
+    "edge": 11,
+    "length": 12.03,
+    "a": [
+     -85.093,
+     -101.071
+    ],
+    "b": [
+     -87.013,
+     -89.199
+    ]
+   },
+   {
+    "edge": 9,
+    "length": 7.56,
+    "a": [
+     -84.901,
+     -108.731
+    ],
+    "b": [
+     -86.053,
+     -101.263
+    ]
+   },
+   {
+    "edge": 7,
+    "length": 38.16,
+    "a": [
+     -72.42,
+     -145.305
+    ],
+    "b": [
+     -78.18,
+     -107.582
+    ]
+   }
+  ],
+  "frontage_m": 82.18
+ },
+ "approximate": {
+  "doors": [
+   {
+    "edge": 15,
+    "u": 16.16,
+    "width": 1.8,
+    "kind": "shop",
+    "use": "shop=books",
+    "basis": "osm point projected",
+    "node": 8869309548,
+    "projection_gap": 3.56
+   },
+   {
+    "edge": 15,
+    "u": 11.25,
+    "width": 1.8,
+    "kind": "shop",
+    "use": "tourism=museum",
+    "basis": "osm point projected",
+    "node": 995953368,
+    "projection_gap": 4.44
+   },
+   {
+    "edge": 11,
+    "u": 10.83,
+    "width": 1.6,
+    "kind": "shop",
+    "use": "leisure=fitness_centre",
+    "basis": "osm point projected",
+    "node": 2822797860,
+    "projection_gap": 3.51
+   }
+  ]
+ },
+ "design": {
+  "ground_floor_m": 4.6,
+  "storey_m": 3.18,
+  "parapet_m": 0.9,
+  "pitch_m": 3.0,
+  "reveal_m": 0.18,
+  "fascia_m": [
+   3.55,
+   4.35
+  ],
+  "canopy": {
+   "depth": 1.4,
+   "low": 3.25,
+   "high": 3.45
+  },
+  "doors": [
+   {
+    "edge": 9,
+    "u": 3.78,
+    "width": 2.4,
+    "kind": "hotel",
+    "use": "tourism=hotel (design position, unverified)",
+    "basis": "design",
+    "node": null,
+    "projection_gap": null
+   }
+  ]
+ },
+ "counts": {
+  "vertices": 26522,
+  "triangles": 13250,
+  "per_material": {
+   "Render": 4678,
+   "Stone": 1822,
+   "Frame": 4260,
+   "Glass": 1210,
+   "ShopGlass": 630,
+   "LitGlass": 240,
+   "Fascia": 50,
+   "Lamp": 350,
+   "Canopy": 10
+  },
+  "lit_upper_windows": 24,
+  "obj_bytes": 914329,
+  "obj_sha256": "320baf47669dc346b806fc86d9b32ef6c952c99c2599999056be7d791fb8133f"
+ },
+ "height_range": [
+  0,
+  21.44
+ ]
+}

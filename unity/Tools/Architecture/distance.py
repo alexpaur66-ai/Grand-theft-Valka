@@ -14,6 +14,7 @@ import shapely as sh
 
 from distance_map import Clearance, verified, OUTER, RES
 from distance_art import ART, REGIONS, SIZE, paint
+import distance_batches
 import distance_return
 from geometry import elevation, write_pack
 from Horizon import south
@@ -133,6 +134,7 @@ class Batch:
     def __init__(self, name, texture):
         self.name, self.texture = name, texture
         self.xyz, self.uv, self.n, self.rgb, self.index = [], [], [], [], []
+        self.plot_starts = []
 
     def wall(self, a, b, y0, y1, region, color, u0, u1, floors=1, row=None):
         start, end = REGIONS['flats' if region == 'plaster' else region]
@@ -181,10 +183,15 @@ class Batch:
         if fill.any():
             normals[index[fill]] = normalize(cross[fill])[:, None, :]
         keep, inv = np.unique(index.ravel(), return_inverse=True)
-        return dict(name=self.name, part='static', texture=self.texture,
-                    positions=points[keep], normals=normals[keep],
-                    uvs=np.asarray(self.uv)[keep], colors=np.asarray(self.rgb)[keep],
-                    indices=inv, smoothness=.19)
+        mesh = dict(name=self.name, part='static', texture=self.texture,
+                    positions=points[keep], normals=normals[keep], uvs=np.asarray(self.uv)[keep],
+                    colors=np.asarray(self.rgb)[keep], indices=inv, smoothness=.19)
+        if self.texture == WALL and len(index) >= distance_batches.LARGE_BLOCK:
+            # Find the original building even when a degenerate face was discarded.
+            starts = np.asarray(self.plot_starts)
+            owners = np.searchsorted(starts[:, 0], np.flatnonzero(good), side='right') - 1
+            mesh['plots'] = (starts[:, 1:], owners)
+        return mesh
 
 
 def garage_on_bank(tile, a, b, low, high, ground, top, color, u0, u1):
@@ -249,7 +256,10 @@ class District:
         if not choices or len(choices[-1].xyz) > 54800:
             name = ('Roof' if tile else 'Block') + f' {sector[0]} {sector[1]} {len(choices)}'
             choices.append(Batch(name, TILE if tile else WALL))
-        return choices[-1]
+        batch = choices[-1]
+        if not tile:
+            batch.plot_starts.append((len(batch.index)//3, point.x, point.y))
+        return batch
 
     def height(self, record, site):
         if record['height'] > 0:
@@ -478,6 +488,7 @@ def main():
     terrain = Ground(np.concatenate([*sides, cut, state.terrain]))
     meshes.extend(scenery)
     meshes.extend(District(plots, terrain).build())
+    meshes = list(distance_batches.batch(meshes))
     validate(meshes)
     if not args.check:
         paint()

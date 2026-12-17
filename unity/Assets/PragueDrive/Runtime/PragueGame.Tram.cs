@@ -6,6 +6,7 @@ namespace PragueDrive
     public sealed partial class PragueGame
     {
         readonly TramVisit visit = new TramVisit();
+        PlatformDisplays platformDisplays;
         TramStopRequest stopRequest;
         TramCabinTrack cabinTrack, returnCabinTrack;
         StreetTram PassengerTram => vehicles?.PassengerTram;

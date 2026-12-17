@@ -1,7 +1,7 @@
 """Audit the crossover's instruments and measure the installed cluster.
 
-Both packs come from the production generator. The baseline comes from a
-scratch copy with cluster.diff reversed. The fitted bake must equal the
+Both packs come from the production generator. The baseline uses the
+archived pre-cluster cockpit sources. The fitted bake must equal the
 installed pack byte for byte.
 
     python3 -B unity/Tools/MotorPool/CrossoverCluster/cluster.py          # write results.json
@@ -280,7 +280,8 @@ def compare(before, after, before_bytes, after_bytes):
 
 @contextmanager
 def paired_packs():
-    """Bake live and pre-cluster sources without a second git checkout."""
+    """Bake the current and archived pre-cluster sources."""
+    apply_cluster.check_archive()
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         scratch = folder / 'baseline'
@@ -298,8 +299,8 @@ def paired_packs():
                 shutil.copytree(source, assets / source.name)
             else:
                 (assets / source.name).symlink_to(source)
-        apply_cluster.copy_sources(REPO, scratch)
-        apply_cluster.apply(scratch, reverse=True)
+        apply_cluster.copy_sources(scratch, apply_cluster.BASE,
+                                   (apply_cluster.COCKPIT, apply_cluster.READINGS, apply_cluster.CABIN))
         packs = []
         for label, root in (('before', scratch), ('after', REPO)):
             target = folder / f'{label}.bytes'

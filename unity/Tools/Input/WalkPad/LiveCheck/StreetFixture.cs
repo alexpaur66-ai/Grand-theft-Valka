@@ -29,6 +29,7 @@ namespace PragueDrive
         internal readonly WalkModel walk;
         internal readonly StreetVehicles vehicles;
         readonly StreetCrowd crowd;
+        readonly StopFixture platformDisplays;
         readonly CameraRig rig = new();
         readonly GtView vltava = new();
         GtView crossover = new();
@@ -102,6 +103,7 @@ namespace PragueDrive
             var returning = Read("Transit/ReturnTrack.csv");
             vehicles = new StreetVehicles(new StreetTram(track), ground, Read("Traffic/Lanes.csv"),
                 new StreetTram(returning, returnService: true));
+            platformDisplays = new StopFixture(vehicles);
             crowd = new StreetCrowd(new StreetLife(Read("Crowd/Promenades.csv"), ground, track, returning));
             seats = new StreetSeats(Read("Smichov/Benches.csv"));
             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, walkSteps: Read("Smichov/WalkSteps.csv"));
@@ -188,6 +190,9 @@ namespace PragueDrive
 
         internal void RequireCurrentCapture()
         {
+            Require(replayTape.TrySample(replayTape.Newest, out var current, out _) &&
+                current.Platforms == platformDisplays.Live && platformDisplays.Displayed == platformDisplays.Live,
+                "Platform screens did not follow live tram service");
             Require(streetTape != null && streetTape.Newest == replayTape.Newest &&
                 streetTape.TrySample(replayTape.Newest, replayCars, replayTrams), "Player and actor capture clocks differ");
             var lane = vehicles.Traffic;
@@ -202,6 +207,7 @@ namespace PragueDrive
 
         internal void RequirePresentedHistory()
         {
+            Require(platformDisplays.Displayed == replay.Frame.Platforms, "Platform information did not follow replay");
             Require(trafficView.ShowingReplay && streetTape.TrySample(replay.TapeTime, replayCars, replayTrams) &&
                 trafficView.Saloon.Equals(replayCars[6]) && vehicles.Tram.ReplayPose().Equals(replayTrams[0]) &&
                 vehicles.ReturnTram.ReplayPose().Equals(replayTrams[1]),
@@ -282,6 +288,22 @@ namespace PragueDrive
             internal ulong Displayed { get; private set; }
             internal void Display(ulong signals, float daylight) => Displayed = signals;
             internal void Reset() => Controller.Reset();
+        }
+
+        sealed class StopFixture
+        {
+            readonly PlatformBoard andel, nadrazni;
+            internal StopFixture(StreetVehicles vehicles)
+            {
+                andel = new PlatformBoard(vehicles.Tram);
+                nadrazni = new PlatformBoard(vehicles.ReturnTram);
+                Reset();
+            }
+            internal byte Live => PlatformSites.Capture(andel.Screen, nadrazni.Screen);
+            internal byte Displayed { get; private set; }
+            internal void Show(byte screens) => Displayed = screens;
+            internal void Step(float dt) { andel.Step(dt); nadrazni.Step(dt); Show(Live); }
+            internal void Reset() { andel.Reset(); nadrazni.Reset(); Show(Live); }
         }
 
         sealed class StreetCrowd

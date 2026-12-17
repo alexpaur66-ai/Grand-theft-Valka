@@ -1,0 +1,61 @@
+diff --git a/unity/Assets/PragueDrive/Packs/MeshPack.cs b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+index ed49be5..eb16021 100644
+--- a/unity/Assets/PragueDrive/Packs/MeshPack.cs
++++ b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+@@ -19 +19 @@ namespace PragueDrive
+-            "Flats/Hill", "Flats/City", "Flats/PrintShop"
++            "Flats/Hill", "Flats/City", "Flats/PrintShop", "Flats/GardenListening"
+diff --git a/unity/Assets/PragueDrive/Runtime/FlatView.cs b/unity/Assets/PragueDrive/Runtime/FlatView.cs
+index b85a141..422a5a1 100644
+--- a/unity/Assets/PragueDrive/Runtime/FlatView.cs
++++ b/unity/Assets/PragueDrive/Runtime/FlatView.cs
+@@ -21,0 +22 @@ namespace PragueDrive
++        readonly GardenVent vent = new GardenVent();
+@@ -34,0 +36 @@ namespace PragueDrive
++        internal float RoomEnclosure => vent.Enclosure(Inside);
+@@ -82,0 +85 @@ namespace PragueDrive
++            if (vent.Owns(Inside)) return vent.Prompt;
+@@ -100,0 +104 @@ namespace PragueDrive
++                if (vent.Owns(Inside)) return vent.Toggle();
+@@ -122,0 +127 @@ namespace PragueDrive
++                if (place == visit.Hill) LoadVent(room.Root);
+@@ -130 +135,2 @@ namespace PragueDrive
+-            wall.cutoffFrequency = 2150;
++            wall.cutoffFrequency = vent.WallCutoff(Inside);
++            EnterVent(sound);
+@@ -159,0 +166,3 @@ namespace PragueDrive
++            var cue = vent.Step(dt);
++            if (wall) wall.cutoffFrequency = vent.WallCutoff(Inside);
++            ShowVent(cue);
+@@ -175,0 +185,4 @@ namespace PragueDrive
++        partial void LoadVent(GameObject room);
++        partial void EnterVent(DriveSound sound);
++        partial void ShowVent(GardenVent.Cue cue);
++
+@@ -189,0 +203,2 @@ namespace PragueDrive
++            vent.Settle();
++            ShowVent(GardenVent.Cue.None);
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+index 6a00b3c..d1f371e 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+@@ -831 +831 @@ namespace PragueDrive
+-                              returnTram: vehicles.ReturnTram, passengerTram: PassengerTram);
++                              returnTram: vehicles.ReturnTram, passengerTram: PassengerTram, roomEnclosure: flats.RoomEnclosure);
+diff --git a/unity/Assets/PragueDrive/Sound/DriveSound.cs b/unity/Assets/PragueDrive/Sound/DriveSound.cs
+index 737a56d..35d2a09 100644
+--- a/unity/Assets/PragueDrive/Sound/DriveSound.cs
++++ b/unity/Assets/PragueDrive/Sound/DriveSound.cs
+@@ -121 +121 @@ namespace PragueDrive
+-                                  StreetTram returnTram = null, StreetTram passengerTram = null)
++                                  StreetTram returnTram = null, StreetTram passengerTram = null, float roomEnclosure = 1)
+@@ -171 +171 @@ namespace PragueDrive
+-            float closed = HillCourtsAcoustics.Enclosure(indoor || riding, Cockpit, leftDoor, rightDoor);
++            float closed = HillCourtsAcoustics.Enclosure(indoor || riding, Cockpit, leftDoor, rightDoor) * (indoor && !riding ? roomEnclosure : 1);
+diff --git a/unity/Checks/PhotoLoop/PhotoLoop.csproj b/unity/Checks/PhotoLoop/PhotoLoop.csproj
+index 95e5892..12c3faf 100644
+--- a/unity/Checks/PhotoLoop/PhotoLoop.csproj
++++ b/unity/Checks/PhotoLoop/PhotoLoop.csproj
+@@ -12 +12 @@
+-    <Compile Include="$(Game)/Flats/PrintShopDesk.cs;$(Game)/Runtime/FlatView.cs;$(Game)/Runtime/FlatView.PrintShop.cs"/>
++    <Compile Include="$(Game)/Flats/PrintShopDesk.cs;$(Game)/Flats/GardenVent.cs;$(Game)/Runtime/FlatView.cs;$(Game)/Runtime/FlatView.PrintShop.cs"/>
