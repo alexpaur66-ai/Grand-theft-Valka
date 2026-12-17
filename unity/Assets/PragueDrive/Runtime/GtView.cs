@@ -137,7 +137,7 @@ namespace PragueDrive
 
         public float WiperSpeed => cabin?.WiperSpeed ?? 0;
 
-        public void SetRain(float intensity, float driveTime) => cabin?.SetRain(intensity, driveTime);
+        public void SetRain(float intensity, float driveTime, float speed) => cabin?.SetRain(intensity, driveTime, speed);
 
         public bool Gloves { get; private set; }
         public bool ToggleGloves() => Gloves = cabin.ToggleGloves();

@@ -22,6 +22,12 @@ namespace PragueDrive
         readonly MeshLibrary meshes;
         readonly Transform spindleL, bladeL, spindleR, bladeR;
         readonly WiperDrive wipers = new WiperDrive();
+        static readonly int GlassInput = Shader.PropertyToID("_PragueRainGlass");
+        static readonly int WipeInput = Shader.PropertyToID("_PragueRainWipe");
+        readonly bool meshDrops = Array.IndexOf(Environment.GetCommandLineArgs(), "--prague-mesh-drops") >= 0;
+        MeshRenderer lensGlass;
+        MaterialPropertyBlock rainBlock;
+        bool rainApplied;
         WindscreenWater water;
         float displayedSweep = -1;
         DrivingGloves gloves;
@@ -82,9 +88,9 @@ namespace PragueDrive
 
         public float WiperSpeed => wipers.SignedSpeed;
 
-        public void SetRain(float intensity, float driveTime)
+        public void SetRain(float intensity, float driveTime, float speed)
         {
-            wipers.Step(intensity, driveTime);
+            wipers.Step(intensity, driveTime, speed);
             if (cabin.activeSelf) Wipe();
         }
 
@@ -109,18 +115,38 @@ namespace PragueDrive
             if (wipers.Rain < .02f)
             {
                 if (water && water.gameObject.activeSelf) water.gameObject.SetActive(false);
+                ClearPane();
+                return;
+            }
+            if (!lensGlass) lensGlass = cabin.transform.Find("fixed/lens").GetComponent<MeshRenderer>();
+            if (!meshDrops)
+            {
+                // Only this renderer gets the wet-pane inputs. Other windows,
+                // including traffic, never evaluate the two wiper arcs.
+                rainBlock ??= new MaterialPropertyBlock();
+                rainBlock.SetVector(GlassInput, new Vector4(wipers.Rain, wipers.AirSpeed, wipers.Time, wipers.Creep));
+                rainBlock.SetVector(WipeInput, new Vector4(wipers.StrokeStart, wipers.PreviousStroke, WiperDrive.Stroke, 0));
+                lensGlass.SetPropertyBlock(rainBlock);
+                rainApplied = true;
+                wipers.Presented();
                 return;
             }
             if (!water)
             {
-                var glass = cabin.transform.Find("fixed/lens").GetComponent<MeshRenderer>();
                 var drops = new GameObject("Windscreen water");
                 drops.transform.SetParent(cabin.transform, false);
                 water = drops.AddComponent<WindscreenWater>();
-                water.Build(glass.sharedMaterial, wipers.Time);
+                water.Build(lensGlass.sharedMaterial, wipers.Time);
             }
             if (!water.gameObject.activeSelf) water.gameObject.SetActive(true);
             water.Present(wipers);
+        }
+
+        void ClearPane()
+        {
+            if (!rainApplied) return;
+            lensGlass.SetPropertyBlock(null);
+            rainApplied = false;
         }
 
         public bool ToggleGloves()
@@ -140,6 +166,7 @@ namespace PragueDrive
                 Apply();
                 Wipe();
             }
+            else ClearPane();
             cabin.SetActive(active);
         }
 
