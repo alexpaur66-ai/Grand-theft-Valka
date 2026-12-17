@@ -22,17 +22,25 @@ from geometry import RES, elevation, samples, write_pack
 from survey import garages, style_for
 from massing import Massing, load as hillside_massing
 from Plzenska import upper_shell
+from HillGarage import garage as hill_garage
 
 sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "Architecture"))
 from CornerStudy import palace
+from NovySmichov import entrance
+from PlzenskaLandmark import synagogue
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
 ANDEL = {'35184402725535', '35184402725536'}  # owned by Architecture/Andel
-MALL = '35184754932174'
-# Individual art direction around the tram stop, independent of the survey.
-ARCADE = '35184380200009'
+MALL = entrance.KEY
+# The original arcade treatment is retained for the before/after survey.
+ARCADE = synagogue.KEY
 CORNER = '35184402746001'
+# Reuse the existing fictional Fotografie on the south face of way 28911641.
+# The three original synagogue displays fit this single window as one case.
+FOTOGRAFIE = '35184401000473'
+FOTOGRAFIE_BAY = 9
+FOTOGRAFIE_CASE = -1
 # Plzeňská 232/4 and 23/2 (OSM ways 28911639 and 28911640) face the tram
 # stop. OSM maps only food service in them, so their ground floors carry
 # original eatery displays. Per primary-face bay index: (glazing tile, sign).
@@ -1277,7 +1285,8 @@ def attic_openings(batches, polygon, frame, hip, eaves, rise, mansard, levels, s
     return dormer_count, light_count
 
 
-def roof(batches, polygon, eaves, rise, shape, plaster, finish, chimney, attic=None):
+def roof(batches, polygon, eaves, rise, shape, plaster, finish, chimney, attic=None,
+         *, gable_overlap=0):
     """Clip each pitched plane against the actual footprint including courtyards."""
     frame = roof_frame(polygon)
     a, b, local, world = frame
@@ -1372,6 +1381,11 @@ def roof(batches, polygon, eaves, rise, shape, plaster, finish, chimney, attic=N
                     pts.append(wall.at(wall.length, yb))
                 pts.append(wall.at(wall.length, eaves))
                 batches[LIME].face(pts, plaster)
+                if gable_overlap:
+                    # Back the butt joint without leaving coplanar plaster.
+                    # Independently mapped walls can differ by a few mm.
+                    wall.panel(0, wall.length, eaves - gable_overlap, eaves + gable_overlap / 2,
+                               -gable_overlap / 2, plaster)
     if rise and (shape == 'pyramidal' or (shape == 'hip' and attic)):
         hip_caps(batches, polygon, frame, hip, height, finish)
     if chimney and hip < a:
@@ -1604,6 +1618,9 @@ class Showcase:
                    uv=uv_box(.34, .513, .66, .985))
 
     def gallery(self):
+        if self.index == FOTOGRAFIE_CASE:
+            self.compact_gallery()
+            return
         # Vary the hang across the three camera windows. The single print in
         # the gallery opposite has its own wall and broader mat.
         layouts = (
@@ -1623,19 +1640,40 @@ class Showcase:
             self.albums(-.16, 0, 4)
             return
         x, lift = (0, .77) if self.index == 1 else (-.78, .48)
+        self.camera_pedestal(x, lift)
+        if self.index == 2:
+            self.reflex_camera(x, lift)
+        else:
+            self.folding_camera(x, lift)
+
+    def compact_gallery(self):
+        # Hang the same five Prague prints above both models in one window.
+        for number, x, y, width, setback in (
+            (1, -.29, 1.32, .42, -.63), (3, .29, 1.49, .37, -.58),
+            (4, -.425, .91, .232, -.63), (5, .02, .895, .26, -.61),
+            (6, .405, 1.015, .245, -.58),
+        ):
+            self.framed(number, x, y, width, setback)
+        self.camera_pedestal(-.30, .35)
+        self.folding_camera(-.30, .35)
+        self.camera_pedestal(.31, .48)
+        self.reflex_camera(.31, .48)
+
+    def camera_pedestal(self, x, lift):
         self.box(x-.25, x+.25, 0, lift, -.53, -.094, '4b3730')
         self.panel(x-.225, x+.225, .023, lift-.018, -.09, '674833', '392b25')
         self.panel(x-.08, x+.08, lift-.082, lift-.038, -.085, 'b18d58')
-        if self.index == 2:
-            # A black twin-lens reflex beside the sunset print.
-            self.box(x-.095, x+.095, lift, lift+.312, -.41, -.215, '16161a')
-            for dy in (.04, .29):
-                self.panel(x-.088, x+.088, lift+dy, lift+dy+.007, -.213, 'cbac7c')
-            for dy in (.092, .216):
-                self.turned(x, lift+dy, -.213,
-                            ((0, .06, '82817b'), (.039, .06, 'f2d4ad'), (.047, .046, '253143'),
-                             (.041, .028, '223c4d')), 12, lens=True)
-            return
+
+    def reflex_camera(self, x, lift):
+        self.box(x-.095, x+.095, lift, lift+.312, -.41, -.215, '16161a')
+        for dy in (.04, .29):
+            self.panel(x-.088, x+.088, lift+dy, lift+dy+.007, -.213, 'cbac7c')
+        for dy in (.092, .216):
+            self.turned(x, lift+dy, -.213,
+                        ((0, .06, '82817b'), (.039, .06, 'f2d4ad'), (.047, .046, '253143'),
+                         (.041, .028, '223c4d')), 12, lens=True)
+
+    def folding_camera(self, x, lift):
         # A tabletop folding camera with a brass barrel, bellows and ground glass.
         self.box(x-.19, x+.19, lift, lift+.034, -.49, -.11, 'b78b5f')
         self.box(x-.174, x+.174, lift+.034, lift+.34, -.48, -.42, '926443')
@@ -2589,7 +2627,8 @@ class Bay:
 
 
 class Building:
-    def __init__(self, record, shape, parts, city, batches, *, palace_front=True):
+    def __init__(self, record, shape, parts, city, batches, *, palace_front=True,
+                 surveyed_fronts=True):
         self.city, self.batches = city, batches
         self.shape = shape
         # Way 1375645462 records only a building outline. The small-volume
@@ -2598,6 +2637,7 @@ class Building:
         self.bank_sills = BANK_SILLS.get(record['id'])
         self.domovy = record['id'] == DOMOVY
         self.arcade = record['id'] == ARCADE
+        self.fotografie = record['id'] == FOTOGRAFIE
         self.eatery = EATERIES.get(record['id'], {})
         self.cases = record['id'] == EATERY_CASES
         self.stefanikova = RETURN.get(record['id'])
@@ -2614,6 +2654,7 @@ class Building:
         # Survey/garages.csv confirms use only. Keep the existing site plan
         # (garage flag, heights, entrance_paths and garden clearances) intact.
         self.mapped_garage = record['id'] in garages()
+        self.open_bay = self.mapped_garage and record['id'] == hill_garage.TARGET
         self.garage_roof = GARAGE_ROOFS.get(record['id']) if self.mapped_garage else None
         self.survey = style_for(record['id'])
         if self.survey:
@@ -2715,6 +2756,8 @@ class Building:
         # a fifth upper row. No random draw, level or bay changes.
         self.shell = upper_shell.fit(self, record['id'])
         self.palace = palace.fit(self, record['id']) if palace_front else None
+        self.landmark = synagogue.fit(self, record['id']) if surveyed_fronts else None
+        self.entrance = entrance.fit(self, record['id']) if surveyed_fronts else None
 
     def level(self, floor):
         return (self.base+self.pitch*floor if floor <= 0 else
@@ -2804,7 +2847,10 @@ class Building:
         """Steel coping and a side vent break up the exposed garage walls uphill."""
         top, w = self.eaves, face.length
         zinc = tint(self.steel, 1.24)
-        shade_line(face, 0, w, top-.068, .36, self.walls)
+        # The coping's shade normally lies against a solid wall. Stop it
+        # at the lintel on the open front so it never hangs in the doorway.
+        fall = .19 if self.open_bay and face is self.primary else .36
+        shade_line(face, 0, w, top-.068, fall, self.walls)
         face.ledge(0, w, top-.112, top+.012, .098, zinc)
         face.panel(0, w, top-.044, top-.018, .101, tint(zinc, 1.38))
         # Perpendicular walls are often the first surface visible as the car
@@ -3068,12 +3114,19 @@ class Building:
                 # its random draws stay exactly as before.
                 eatery = self.eatery.get(i) if face is self.primary else None
                 style, lettering = eatery or (bay.shop, None)
+                display = None
+                if face is self.primary:
+                    if self.cases and (i, bay.shop) in ((3, 6), (4, 5), (5, 5)):
+                        display = i
+                    if self.fotografie and i == FOTOGRAFIE_BAY and not extra:
+                        if bay.shop != 4 or bay.entry != 'shop':
+                            raise ValueError('Recheck the Fotografie display and door against the seeded bay')
+                        display = FOTOGRAFIE_CASE
                 shopfront(face, middle-pitch/2, middle+pitch/2, ground, top, style,
                           bay.entry == 'shop',
                           not eatery and (bay.shop % 3 == 0 or bay.shop == 1 and i % 2 == 1), rng,
                           secondary=bool(i % 2),
-                          display_case=i if (self.cases and face is self.primary and
-                                             (i, bay.shop) in ((3, 6), (4, 5), (5, 5))) else None,
+                          display_case=display,
                           eatery=bool(eatery), lettering=lettering)
                 if eatery and i == count-1 and self.returning(self.turn):
                     self.fascia_corner(face, middle+pitch/2+.04, face.length, ground, top)
@@ -3244,7 +3297,15 @@ class Building:
                         at(right, y1+.028, .037), at(right, y1, .037)), tint(self.steel, .57))
 
     def mapped_door(self, face, bay, style):
-        """Illustrative closed steel doors. All relief stays within the old 225 mm sill."""
+        """Illustrative steel doors. All relief stays within the old 225 mm sill."""
+        paint = ('b5dbcd', 'fcf3ee', 'effbfe', 'fef1ed', 'ebf3ff', 'bcd4df', 'f0c1ae', 'f0f4ff')[style]
+        if self.open_bay and face is self.primary:
+            from HillGarage.bay import draw
+            draw(self, face, bay, paint)
+            self.city.stats['garage doors'] += 1
+            self.city.stats['mapped garage doors'] += 1
+            self.city.stats['open garage bays'] += 1
+            return
         ends = self.bank_sills[bay.index] if self.bank_sills and face is self.primary else None
         low = max(ends)+.045 if ends else bay.ground
         high = min(low+2.42, self.eaves-.27)
@@ -3255,7 +3316,6 @@ class Building:
         # Painted channels in a dark reveal, with separate cast jambs,
         # a lintel and a folded drip cap. Leave clearance between neighbours.
         face.panel(left-.066, right+.066, low, high+.06, .018, tint(self.steel, .49))
-        paint = ('b5dbcd', 'fcf3ee', 'effbfe', 'fef1ed', 'ebf3ff', 'bcd4df', 'f0c1ae', 'f0f4ff')[style]
         face.panel(left, right, low, high, .033, paint, ('garage', style), bottom=tint(paint, .75))
         for x in (left-.073, right+.073):
             face.ledge(x-.043, x+.043, low+.36, high, .145, frame)
@@ -3313,11 +3373,14 @@ class Building:
         return descriptors
 
     def regular_walls(self):
-        # Keep the actual exterior for layout queries. Only the standard
-        # cladding pass should skip the two measured commercial façades.
-        for wall in self.descriptors():
-            if not self.palace or not palace.owns(self.palace, wall[0]):
-                yield wall
+        # Keep the actual exterior for layout queries, including the walls
+        # drawn by the palace and synagogue models.
+        for face, grade, direction in self.descriptors():
+            if self.palace and palace.owns(self.palace, face):
+                continue
+            if self.landmark and synagogue.owns(self.landmark, face):
+                continue
+            yield face, grade, direction
 
     def bake(self, *, dining=True):
         if self.stefanikova and self.eatery and self.stefanikova.get('render'):
@@ -3325,6 +3388,10 @@ class Building:
             # tint. Set after every draw, so no random stream moves.
             self.walls = self.stefanikova['render']
         for face, grade, direction in self.regular_walls():
+            if self.entrance and entrance.owns(self.entrance, face):
+                # Consume the same layout and detail draws so the other
+                # 38 mall walls retain their existing bays and finishes.
+                face = entrance.scratch(face)
             if self.garden_frontage:
                 center = self.garden_frontage.along(face)
                 if center is not None:
@@ -3333,13 +3400,13 @@ class Building:
                     continue
             # On the two display walls, gather the openings in the regular bay
             # pass before drawing the plaster. Never sample the seeded layout twice.
-            displays = (self.arcade or self.cases) and face is self.primary
+            displays = (self.arcade or self.cases or self.fotografie) and face is self.primary
             finish = self.finish_grade(face, grade, direction)
             if self.returning(face):
                 # Continue the front's profile. windows() keeps the seeded grade.
                 finish = 3
                 self.stefanikova_return(face, dining)
-            if not displays:
+            if not displays and not (self.open_bay and face is self.primary):
                 self.exterior(face, finish)
             self.windows(face, grade, direction, self.base, self.eaves)
             if displays:
@@ -3367,6 +3434,10 @@ class Building:
             self.upper_storeys()
         if self.palace:
             palace.build(self, sys.modules[__name__])
+        if self.landmark:
+            synagogue.build(self, sys.modules[__name__])
+        if self.entrance:
+            entrance.build(self, sys.modules[__name__])
 
     def upper_storeys(self):
         """Draw rising mapped parts as nested steps, never add their heights."""
@@ -3430,7 +3501,7 @@ class City:
             raise ValueError('Missing or duplicated landmark')
         meshes = [batch.export(key, material)
                   for key, group in sorted(zones.items())
-                  for material, batch in sorted(group.items())]
+                  for material, batch in sorted(group.items()) if batch.indices]
         print(dict(sorted(self.stats.items())))
         write_pack(output/'Houses.bytes', meshes)
 

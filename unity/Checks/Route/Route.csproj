@@ -10,6 +10,7 @@
     <Compile Include="../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
     <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
     <Compile Include="../../Assets/PragueDrive/DistrictMap/DistrictDirectory.cs" />
+    <Compile Include="../../Assets/PragueDrive/DistrictMap/HillGarage.cs" />
     <Compile Include="../../Assets/PragueDrive/InputProfile/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Navigation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Runtime/WindowsXboxInput.cs" />

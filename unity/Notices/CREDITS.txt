@@ -45,8 +45,12 @@ Street sign artwork includes lettering rasterized from DejaVu Sans
 Condensed Bold. The DejaVu font itself is not distributed here.
 https://dejavu-fonts.github.io/License.html
 
-Valka Radio features four original Prague Drive instrumentals.
-Blue Hour on Kampa • Last Tram Home • Silver on the Vltava • Radlice Redline
+Valka Radio features five original Prague Drive instrumentals.
+Blue Hour on Kampa • Last Tram Home • Silver on the Vltava
+Radlice Redline • Night on the Valley
+Night on the Valley is an original composition for synthesized chamber
+piano and plucked double bass. The score and instruments are in the
+Prague Drive radio source.
 https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools/Radio
 
 The GT, generated building details, vehicle designs, pedestrians and

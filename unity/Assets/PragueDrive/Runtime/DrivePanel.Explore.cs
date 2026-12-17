@@ -75,7 +75,7 @@ namespace PragueDrive
         void Drop(PragueGame game, float x, float z, string name, bool snap)
         {
             roadOption = null;
-            if (game.Pin.Set(x, z, name, snap, DriveChallenges.ApproachFor(name)))
+            if (game.Pin.Set(x, z, name, snap, HillGarage.ApproachFor(name) ?? DriveChallenges.ApproachFor(name)))
                 game.UpdatePin();
         }
 
@@ -378,7 +378,7 @@ namespace PragueDrive
             if (!pin.Active)
             {
                 Text(x, y + 506, 322, 32, "SET A DESTINATION", 18, Aqua, compact);
-                Text(x, y + 538, 322, 25, "Try tram, bench, photo or flat.", 16, Cream);
+                Text(x, y + 538, 322, 25, "Try tram, garage, bench, photo or flat.", 16, Cream);
                 Text(x, y + 570, 322, 25, "Try park challenge or hill run.", 16, Steel);
                 Text(x, y + 595, 322, 25, "Mint follows supported roads.", 16, Steel);
                 Text(x, y + 620, 322, 25, "Elsewhere you get a direct distance.", 16, Steel);
@@ -394,6 +394,8 @@ namespace PragueDrive
                 note = game.OnFoot ? flat.WalkNote : flat.DriveNote;
             if (pin.Name == TramVisit.Stop)
                 note = game.OnFoot ? "E   Wait or board at a door." : "Park nearby and walk to the stop.";
+            if (pin.Name == HillGarage.Name)
+                note = game.OnFoot ? "Walk to the garage opening." : "Pull in or back in. Leave room for a door.";
             if (game.PhotoGuide.Find(pin.Name) is PhotoWalk.Stop mark)
                 note = game.PhotoGuide.Collected(mark) ? "Saved    /    " + mark.Light
                     : game.OnFoot ? "U   Photo mode    /    " + mark.Light : "Park nearby and walk to the pin.";
