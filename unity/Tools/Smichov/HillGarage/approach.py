@@ -42,10 +42,11 @@ REACH = 20.0
 
 def outlines():
     sites = {s['id']: s for s in json.loads(SITES.read_text(encoding='utf-8'))}
-    targets = {r['id']: r for r in csv.DictReader(TARGETS.open(encoding='utf-8'))}
-    for row in csv.DictReader(GARAGES.open(encoding='utf-8')):
-        site = sites.get(row['id'])
-        yield row, targets.get(row['id'], {}), site
+    with TARGETS.open(encoding='utf-8', newline='') as source:
+        targets = {r['id']: r for r in csv.DictReader(source)}
+    with GARAGES.open(encoding='utf-8', newline='') as source:
+        for row in csv.DictReader(source):
+            yield row, targets.get(row['id'], {}), sites.get(row['id'])
 
 
 def own_boxes(ground, poly):
