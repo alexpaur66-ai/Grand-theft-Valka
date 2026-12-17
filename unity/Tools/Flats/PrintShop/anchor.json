@@ -1,0 +1,8 @@
+{
+  "placed": true,
+  "source": "Integrator's confirmed Fotografie shopfront north of the main Anděl crossing, game building 35184401000473: door plane (-2.056, 0.690, 35.012), street landing (-1.966, 0.676, 34.374), sill Y 0.715, clear doorway about 1.13 m, inward Unity yaw -8.053 degrees. outward = (-sin(yaw), -cos(yaw)).",
+  "door": [-2.056, 35.012],
+  "outward": [0.140089, -0.990139],
+  "approach": 0.676,
+  "floor": 0.715
+}

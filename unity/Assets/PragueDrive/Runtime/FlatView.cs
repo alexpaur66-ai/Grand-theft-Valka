@@ -6,7 +6,7 @@ namespace PragueDrive
 {
     // One resident at a time. Exterior geometry and street simulation stay
     // in the same scene, so the view from each casement follows the player.
-    internal sealed class FlatView : IDisposable
+    internal sealed partial class FlatView : IDisposable
     {
         static readonly int Front = Shader.PropertyToID("_PragueRoomFront");
         static readonly int Lights = Shader.PropertyToID("_PragueRoomLight");
@@ -36,7 +36,7 @@ namespace PragueDrive
         internal WalkModel Person => Inside?.Walker;
         internal WalkFloor Surface => Inside == null ? WalkFloor.Street :
             Inside.OnRug(Person.X, Person.Z) ? WalkFloor.Rug :
-            Inside == visit.Hill ? WalkFloor.Oak : WalkFloor.Parquet;
+            Inside == visit.Hill ? WalkFloor.Oak : InShop ? WalkFloor.Terrazzo : WalkFloor.Parquet;
 
         internal FlatView(MeshLibrary art, Camera lens, Transform parent)
         {
@@ -44,12 +44,16 @@ namespace PragueDrive
             this.parent = parent;
             this.lens = lens;
             streetNear = lens.nearClipPlane;
-            visit = new FlatVisit(Plan("Hill"), Plan("City"));
+            visit = new FlatVisit(Plan("Hill"), Plan("City"), Plan(FlatPlan.PrintShop));
+            desk = new PrintShopDesk<Texture2D>(ReleaseUnused);
             ClearWindow();
         }
 
-        internal void RegisterMap(DistrictDirectory places) =>
+        internal void RegisterMap(DistrictDirectory places)
+        {
             places.SetFlatApproaches(visit.Hill.At(0, -.68f), visit.City.At(0, -.65f));
+            places.SetPrintShopApproach(visit.Shop.At(0, -.644f));
+        }
 
         static string Plan(string key)
         {
@@ -69,10 +73,11 @@ namespace PragueDrive
             if (Inside == null)
             {
                 var place = visit.AtDoor(street);
-                return place == null ? "" : place == visit.Hill
-                    ? "E    Enter the garden flat" : "E    Go upstairs to the photographer’s flat";
+                return place == null ? "" : place == visit.Shop ? "E    Enter Fotografie"
+                    : place == visit.Hill ? "E    Enter the garden flat" : "E    Go upstairs to the photographer’s flat";
             }
             if (visit.CanLeave) return "E    Return to the street";
+            if (InShop) return ShopPrompt();
             if (visit.Near("print"))
                 return latest ? "E    Frame your latest photo" : "U    Take a photo for this frame";
             if (visit.Near("lamp"))
@@ -91,6 +96,7 @@ namespace PragueDrive
                     Exit();
                     return "Back outside    /    F at the car to get in";
                 }
+                if (InShop) return UseShop();
                 if (visit.Near("print")) return FramePhoto();
                 if (visit.Near("lamp"))
                 {
@@ -103,7 +109,7 @@ namespace PragueDrive
 
             var place = visit.AtDoor(street);
             if (place == null) return "";
-            var room = place == visit.Hill ? hill : city;
+            var room = place == visit.Shop ? shop : place == visit.Hill ? hill : city;
             if (!room.Root)
             {
                 room.Root = art.Load("Flats/" + place.Key, parent, (part, renderer) =>
@@ -117,6 +123,7 @@ namespace PragueDrive
             if (!visit.Enter(street, car)) return "";
             home = room;
             home.Root.SetActive(true);
+            if (InShop) ShowShopPrint();
             lens.nearClipPlane = .045f;
             if (!wall) wall = sound.gameObject.AddComponent<AudioLowPassFilter>();
             wall.cutoffFrequency = 2150;
@@ -133,6 +140,7 @@ namespace PragueDrive
 
         internal string Music(bool next)
         {
+            if (InShop) return "E    Use the counter to choose a print";
             if (next && (!Stereo || !Stereo.Powered)) return "T    Turn on the stereo";
             if (!Stereo)
             {
@@ -145,6 +153,7 @@ namespace PragueDrive
 
         internal void Step(float dt)
         {
+            if (InShop) UpdateShop();
             if (Inside != visit.Hill) return;
             float target = Stereo && Stereo.TrackNumber > 0 ? 1 : 0;
             spin = Mathf.MoveTowards(spin, target, dt * 2.4f);
@@ -171,6 +180,7 @@ namespace PragueDrive
         internal void Exit()
         {
             if (Inside == null) return;
+            if (InShop) LeaveShop();
             ClearWindow();
             if (Stereo && Stereo.Powered) Stereo.Toggle();
             spin = 0;
@@ -207,6 +217,7 @@ namespace PragueDrive
                 var former = latest;
                 latest = paper;
                 paper = null;
+                desk.Keep(latest);
                 ReleaseUnused(former);
             }
             finally
@@ -223,23 +234,35 @@ namespace PragueDrive
             if (!latest) return "U    Take a photograph first";
             if (!home.Frame) return "Picture frame unavailable";
 
-            // Fit the whole exposure, including its credit, inside the mount.
-            float aspect = (float)latest.width / latest.height;
-            float u = Mathf.Max(1, 1.5f / aspect), v = Mathf.Max(1, aspect / 1.5f);
-            var props = new MaterialPropertyBlock();
-            props.SetTexture(BaseMap, latest);
-            props.SetVector(Mount, new Vector4(u, v, (1-u)*.5f, (1-v)*.5f));
-            home.Frame.SetPropertyBlock(props);
-            home.Frame.enabled = true;
+            MountPrint(home.Frame, latest);
             var previous = home.Print;
             home.Print = latest;
             ReleaseUnused(previous);
             return "Your photograph is on the wall for this drive";
         }
 
+        static void MountPrint(MeshRenderer frame, Texture2D paper)
+        {
+            if (!paper)
+            {
+                frame.SetPropertyBlock(null);
+                frame.enabled = false;
+                return;
+            }
+
+            // Fit the whole exposure, including its credit, inside the mount.
+            float aspect = (float)paper.width / paper.height;
+            float u = Mathf.Max(1, 1.5f / aspect), v = Mathf.Max(1, aspect / 1.5f);
+            var props = new MaterialPropertyBlock();
+            props.SetTexture(BaseMap, paper);
+            props.SetVector(Mount, new Vector4(u, v, (1-u)*.5f, (1-v)*.5f));
+            frame.SetPropertyBlock(props);
+            frame.enabled = true;
+        }
+
         void ReleaseUnused(Texture2D paper)
         {
-            if (paper && paper != latest && paper != hill.Print && paper != city.Print)
+            if (paper && paper != latest && paper != hill.Print && paper != city.Print && !desk.Holds(paper))
                 Object.Destroy(paper);
         }
 
@@ -247,6 +270,8 @@ namespace PragueDrive
         {
             Exit();
             ClearWindow();
+            desk.Clear();
+            if (sample) Object.Destroy(sample);
             if (hill.Print && hill.Print != latest) Object.Destroy(hill.Print);
             if (city.Print && city.Print != latest && city.Print != hill.Print) Object.Destroy(city.Print);
             if (latest) Object.Destroy(latest);
