@@ -1,16 +1,16 @@
 diff --git a/unity/Assets/PragueDrive/Sound/DriveSynth.cs b/unity/Assets/PragueDrive/Sound/DriveSynth.cs
-index f1922b4..0bc8a62 100644
+index bbe5b96..15e4a40 100644
 --- a/unity/Assets/PragueDrive/Sound/DriveSynth.cs
 +++ b/unity/Assets/PragueDrive/Sound/DriveSynth.cs
-@@ -229,0 +230 @@ namespace PragueDrive
+@@ -254,0 +255 @@ namespace PragueDrive
 +        readonly CourtCrockery courtCrockery;
-@@ -250 +251,2 @@ namespace PragueDrive
+@@ -276 +277,2 @@ namespace PragueDrive
 -            hillCourts = new HillCourtsSound(sampleRate);
 +            hillCourts = new HillCourtsSound(sampleRate) { CourtMuted = true };
 +            courtCrockery = new CourtCrockery(sampleRate);
-@@ -301,0 +304 @@ namespace PragueDrive
+@@ -325,0 +328 @@ namespace PragueDrive
 +                courtCrockery.Reset();
-@@ -313,0 +317 @@ namespace PragueDrive
+@@ -337,0 +341 @@ namespace PragueDrive
 +            courtCrockery.MixInto(stereo, 2, frame.HillCourts, gain, frame.Paused);
 diff --git a/unity/Assets/PragueDrive/Sound/HillCourtsSound.cs b/unity/Assets/PragueDrive/Sound/HillCourtsSound.cs
 index 5038ace..605d32b 100644
