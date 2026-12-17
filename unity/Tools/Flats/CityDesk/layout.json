@@ -1,0 +1,89 @@
+{
+ "source": {
+  "desk_call": "desk = item(room, city, \"desk\", -2.74, .884, 180)",
+  "plan": "unity/Assets/PragueDrive/Resources/Flats/CityPlan.csv",
+  "desk_vertices": 4398
+ },
+ "design_values": {
+  "sheet_centre": [
+   -3.33,
+   0.7615,
+   1.0
+  ],
+  "sheet_size": [
+   0.22,
+   0.28
+  ],
+  "slot": 0.09,
+  "stand": [
+   -3.2,
+   1.62
+  ],
+  "eye_above_sheet": 0.47,
+  "image_up": [
+   0,
+   0,
+   -1
+  ],
+  "image_right": [
+   -1,
+   0,
+   0
+  ]
+ },
+ "slots": [
+  {
+   "index": 0,
+   "x": -3.28,
+   "z": 0.905
+  },
+  {
+   "index": 1,
+   "x": -3.38,
+   "z": 0.905
+  },
+  {
+   "index": 2,
+   "x": -3.28,
+   "z": 1.0
+  },
+  {
+   "index": 3,
+   "x": -3.38,
+   "z": 1.0
+  },
+  {
+   "index": 4,
+   "x": -3.28,
+   "z": 1.095
+  },
+  {
+   "index": 5,
+   "x": -3.38,
+   "z": 1.095
+  }
+ ],
+ "measured": {
+  "desk_top_y": 0.76,
+  "objects_on_sheet_area": 0,
+  "nearest_desk_object_m": 0.1015,
+  "sheet_inside_desk_margin_x_m": 0.075,
+  "sheet_inside_desk_margin_z_m": 0.099,
+  "stand_clearance_m": 0.101,
+  "stand_nearest_block": "desk",
+  "sheet_to_use_points_m": {
+   "exit": 9.769,
+   "lamp": 0.8,
+   "music": 7.617,
+   "print": 6.967
+  },
+  "stand_to_use_points_m": {
+   "exit": 9.204,
+   "lamp": 0.949,
+   "music": 6.987,
+   "print": 6.386,
+   "desk": 0.633
+  },
+  "lamp_desk_bisector_x": -2.9312
+ }
+}
