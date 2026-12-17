@@ -1,0 +1,211 @@
+{
+ "triangles_added": 500,
+ "generic_triangles_unchanged": 20970,
+ "generic_triangles_moved_to_scratch": 716,
+ "generic_openings_replaced": {
+  "door": 2,
+  "office": 8,
+  "shop": 2,
+  "sign": 2
+ },
+ "bounds": {
+  "x": [
+   -98.409,
+   -88.087
+  ],
+  "y": [
+   0.983,
+   17.862
+  ],
+  "z": [
+   11.937,
+   17.119
+  ]
+ },
+ "outward_panels": {
+  "west_upper": 24,
+  "west_vestibule": 8,
+  "east_upper": 32,
+  "east_vestibule": 10
+ },
+ "max_outside_below_canopy_m": 0.12,
+ "max_outside_canopy_m": 2.465,
+ "max_inside_neighbour_m": 0.0,
+ "leaf_meeting_gap_m": 0.0,
+ "leaves_meet_behind_node_m": 1.647,
+ "collision_clearance_m": [],
+ "nearest_furniture_m": [
+  [
+   13.208,
+   "waste_basket",
+   "17605084852875"
+  ],
+  [
+   13.668,
+   "tree",
+   "17600685435087"
+  ],
+  [
+   14.076,
+   "tree",
+   "17600685435088"
+  ],
+  [
+   14.97,
+   "tree",
+   "17600685435086"
+  ],
+  [
+   15.421,
+   "tree",
+   "17600685435089"
+  ],
+  [
+   17.289,
+   "tree",
+   "17600685435085"
+  ]
+ ],
+ "nearest_sidewalk_m": [
+  [
+   15.23,
+   12.954,
+   "roads",
+   "path",
+   "sidewalk",
+   ""
+  ],
+  [
+   15.48,
+   13.2,
+   "roads",
+   "path",
+   "sidewalk",
+   ""
+  ]
+ ],
+ "nearest_track_or_carriageway_m": [
+  [
+   21.537,
+   19.257,
+   "roads",
+   "minor_road",
+   "residential",
+   "Plzeňská"
+  ],
+  [
+   21.537,
+   19.257,
+   "roads",
+   "minor_road",
+   "residential",
+   "Plzeňská"
+  ],
+  [
+   25.783,
+   23.507,
+   "tram",
+   "rail",
+   "tram",
+   ""
+  ]
+ ],
+ "route_centreline_m": 20.53,
+ "views": [
+  {
+   "viewer": "pedestrian",
+   "at": [
+    -92.16,
+    -0.66
+   ],
+   "eye_y": 3.399,
+   "distance_m": 15.31,
+   "soffit_deg": 8.56,
+   "fascia_top_deg": 14.48,
+   "canopy_lip_deg": 48.13,
+   "bay_width_deg": 35.78
+  },
+  {
+   "viewer": "tram_standing",
+   "at": [
+    -91.07,
+    -11.16
+   ],
+   "eye_y": 4.156,
+   "distance_m": 25.86,
+   "soffit_deg": 3.42,
+   "fascia_top_deg": 7.04,
+   "canopy_lip_deg": 30.19,
+   "bay_width_deg": 21.63
+  },
+  {
+   "viewer": "gt_driver",
+   "at": [
+    -88.89,
+    -6.13
+   ],
+   "eye_y": 2.727,
+   "distance_m": 21.28,
+   "soffit_deg": 7.96,
+   "fascia_top_deg": 12.26,
+   "canopy_lip_deg": 38.6,
+   "bay_width_deg": 26.14
+  }
+ ],
+ "anchors": {
+  "west": {
+   "start": [
+    -98.34,
+    2.352,
+    14.395
+   ],
+   "end": [
+    -93.924,
+    2.352,
+    14.586
+   ],
+   "outward": [
+    0.0432,
+    0.0,
+    -0.9991
+   ],
+   "length_m": 4.42,
+   "leaf_centre": [
+    -94.649,
+    16.156
+   ],
+   "fascia_top_y": 7.352,
+   "canopy_edge_y": 17.802,
+   "canopy_reach_m": 2.4
+  },
+  "east": {
+   "start": [
+    -93.924,
+    2.352,
+    14.586
+   ],
+   "end": [
+    -88.547,
+    2.352,
+    15.544
+   ],
+   "outward": [
+    0.1754,
+    0.0,
+    -0.9845
+   ],
+   "length_m": 5.462,
+   "leaf_centre": [
+    -93.558,
+    16.276
+   ],
+   "fascia_top_y": 7.352,
+   "canopy_edge_y": 17.802,
+   "canopy_reach_m": 2.4
+  }
+ },
+ "base_m": 2.352,
+ "ground_m": 2.303,
+ "top_m": 17.352,
+ "corner_half_turn_tan": 0.06664
+}
