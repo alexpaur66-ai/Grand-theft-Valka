@@ -1,0 +1,96 @@
+{
+ "about": "Offline geometry checks of corner.py output against the pinned #324 route prototype.",
+ "route_pin": "9ee85cdb84f1da1e83e0dce709e3aa67d7d9913d",
+ "route_sha256": "5f1cb1937ae5805ad49d88df70df2f6b09367f264fb024d97ae0cfc86d5320e7",
+ "triangles": 2896,
+ "reversed_wall_triangles": 0,
+ "downward_roof_triangles": 0,
+ "max_projection_below_2_5m": 0.06,
+ "street_walls": {
+  "shops": {
+   "edge": 1,
+   "length_m": 19.824,
+   "coverage": 1.0,
+   "empty_cells": 0
+  },
+  "house": {
+   "edge": 2,
+   "length_m": 21.528,
+   "coverage": 1.0,
+   "empty_cells": 0
+  }
+ },
+ "doors": [
+  {
+   "wall": 1,
+   "kind": "shop",
+   "u": 16.961,
+   "landing": [
+    343.639,
+    -139.741
+   ],
+   "clear_of_building_m": 0.02,
+   "on_paving_share": 1.0,
+   "door_width_m": 1.2,
+   "fits_player": true
+  },
+  {
+   "wall": 2,
+   "kind": "house",
+   "u": 10.764,
+   "landing": [
+    344.998,
+    -128.363
+   ],
+   "clear_of_building_m": 0.02,
+   "on_paving_share": 1.0,
+   "door_width_m": 1.4,
+   "fits_player": true
+  }
+ ],
+ "building_to_footway_m": 1.645,
+ "forecourt_m2": 71.35,
+ "forecourt": [
+  [
+   340.895,
+   -141.366
+  ],
+  [
+   326.921,
+   -142.865
+  ],
+  [
+   326.739,
+   -141.23
+  ],
+  [
+   346.441,
+   -139.038
+  ],
+  [
+   342.76,
+   -117.827
+  ],
+  [
+   344.435,
+   -117.536
+  ],
+  [
+   348.116,
+   -138.747
+  ],
+  [
+   346.629,
+   -140.728
+  ],
+  [
+   340.895,
+   -141.366
+  ]
+ ],
+ "building_to_road_m": 2.968,
+ "building_overlaps_road_m2": 0.0,
+ "building_overlaps_footway_m2": 0.0,
+ "building_to_route_centreline_m": 5.865,
+ "car_body_to_building_on_centreline_m": 4.965
+}
