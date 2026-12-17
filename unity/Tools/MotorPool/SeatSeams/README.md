@@ -28,7 +28,7 @@ At 0°, 30° and 60°, no qualifying pair straddles a moving door and the fixed 
 | Hidden from every eye | 7 (242 mm²) | 0 |
 | Visible, identical (false positive) | 15 (3,297 mm²) | 15 (3,297 mm²) |
 | **Visible and alternating** | **39 (278 mm²)** | **28 (103 mm²)** |
-| Triangles in the pack | 26,494 | 26,494 |
+| Triangles in the pack with the analogue cluster | 26,650 | 26,650 |
 
 The visible alternating pairs before the patch:
 
@@ -47,7 +47,7 @@ Results for every pose and pair, with eye names, are in [`results.json`](results
 - **15 identical pairs** are one Inserts batch overlapping itself (3,297 mm², gap ≤ 0.08 mm) with the same colour and material. They can only swap with themselves.
 - **All 52 back-to-back pairs** (the shell's Fittings, the cockpit's ebonite and alloy, the seated driver; gap 0–0.3 mm) are culled and cannot flicker.
 - **The 28 remaining alternating pairs are in the shared street-car shell**, from `Fleet/coach.py` through `MotorPool/bake.py`. Its roof rails, roof edges and A-pillar feet account for the remaining 102.6 mm² and are visible from the exterior probes.
-- **At 1 mm** with both doors closed, there are 194 alternating pairs before and 100 after. They include the deliberately stepped cockpit chamfers (cabin ebonite, 30 pairs, and alloy on ebonite, seven), the door's paint and trim 0.35–0.92 mm apart (three a side), the body paint 0.61–0.96 mm from the cockpit (three), and the shell pairs above. A qualifying gap describes geometry. Apparent flicker also depends on the camera distance and depth buffer.
+- **At 1 mm** with both doors closed, there are 217 alternating pairs before and 123 after. This includes 23 pairs from the analogue cluster's dim and lit telltale layers, intentionally 0.8 mm apart. The other pairs include the stepped cockpit chamfers (cabin ebonite, 30 pairs, and alloy on ebonite, seven), the door's paint and trim 0.35–0.92 mm apart (three a side), the body paint 0.61–0.96 mm from the cockpit (three), and the shell pairs above. A qualifying gap describes geometry. Apparent flicker also depends on the camera distance and depth buffer.
 
 ## The patch
 
@@ -57,7 +57,7 @@ Results for every pose and pair, with eye names, are in [`results.json`](results
 2. `cockpit.py` moves the indicator-stalk tick 1 mm proud of the knob's rear face.
 3. `cockpit.py` insets the fascia end-cap outline 0.5 mm so the 2 mm side walls sit under the padded skin. The inset leaves a 0.5 mm lip at the edge of the skin.
 
-The two mirrors move 68 vertices each along door-local Z by up to 13.26 mm. The fascia adjustment moves 196 cabin ebonite vertices by up to 0.71 mm and the stalk adjustment moves eight bulb vertices by 1 mm. The 44 batch headers, indices, normals, UVs, colours and all other positions match the baseline, including windscreen and door glass, tyres and the wet screen and wiper parts. Driver eye, door pivots, steering and wiper controls continue to use the same runtime definitions.
+The two mirrors move 68 vertices each along door-local Z by up to 13.26 mm. The fascia adjustment moves 196 cabin ebonite vertices by up to 0.71 mm and the stalk adjustment moves eight bulb vertices by 1 mm. The batch headers, indices, normals, UVs, colours and all other positions match the baseline, including the analogue cluster, windscreen and door glass, tyres and the wet screen and wiper parts. Driver eye, door pivots, steering and wiper controls continue to use the same runtime definitions.
 
 From directly behind each mirror, housing blocked rays to 39 of 96 triangle centres in the baseline and 27 after the vertex-only fit. It blocks none after the continuous clearance pass. From the driver eye, the corresponding counts are 41, 33 and 11. At this oblique angle the mount and cap still cover part of the mirror edge.
 

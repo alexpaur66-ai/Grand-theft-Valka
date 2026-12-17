@@ -32,6 +32,8 @@ class PlayerResource(unittest.TestCase):
         self.assertEqual(len(meshes), len(self.pack))
         parts = {part for part, _ in meshes}
         fixed = {'body', 'driver', 'shadow', 'cabin', 'cabinWheel', 'cabinSpeed', 'cabinTach'}
+        fixed |= {'clusterScale', 'telltaleL', 'telltaleR', 'telltaleBrake', 'telltaleLights',
+                  'gearR', 'gear1', 'gear2', 'gear3', 'gear4'}
         lights = {'front', 'stop', 'turnL', 'turnR', 'reverse'}
         windscreen = {'spindleL', 'spindleR', 'bladeL', 'bladeR', 'wetScreen'}
         self.assertEqual(parts, fixed | lights | windscreen | {'doorL', 'doorR'} | set(pc.bake.WHEELS))
