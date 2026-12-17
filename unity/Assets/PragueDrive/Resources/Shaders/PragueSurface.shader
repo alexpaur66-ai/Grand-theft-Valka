@@ -495,6 +495,35 @@ Shader "Prague Drive/Surface"
 
             // Twin dipped beams stay on the paving and follow the car over
             // crests. A soft vertical cutoff limits light above the lenses.
+            half SaloonStrip(float2 toStrip, float gap, half3 normal)
+            {
+                float distance2 = dot(toStrip, toStrip) + gap * gap;
+                half invLength = rsqrt(max(.01, distance2));
+                half emit = toStrip.y * invLength;
+                half facing = saturate(dot(normal.xy, toStrip) * invLength);
+                return emit * (.28 + .72 * facing) / (.78 + distance2);
+            }
+
+            half3 TramSaloonLight(float3 pos, half3 worldNormal, half3 diffuse)
+            {
+                // Two rows of five 1.43 m lamps, measured in coach space.
+                // The strip distance is continuous between consecutive lamps.
+                float3 local = TransformWorldToObject(pos);
+                if (abs(local.x) >= 1.18 || abs(local.z) >= 5.94 || local.y <= .81 || local.y >= 2.64)
+                    return 0;
+                half3 normal = TransformWorldToObjectNormal(worldNormal);
+                float center = clamp(round(local.z / 2.35), -2, 2) * 2.35;
+                float gap = max(0, abs(local.z - center) - .7145);
+                float height = 2.651 - local.y;
+                half pool = SaloonStrip(float2(-.612 - local.x, height), gap, normal)
+                          + SaloonStrip(float2( .612 - local.x, height), gap, normal);
+                half inside = (1 - smoothstep(1.00, 1.18, abs(local.x)))
+                            * (1 - smoothstep(5.32, 5.94, abs(local.z)))
+                            * smoothstep(.011, .10, height);
+                half level = _PragueWeather == Night ? .79 : .57;
+                return diffuse * half3(1, .81, .59) * (level * pool * inside);
+            }
+
             half3 Beams(float3 pos, half3 paint, float3 ray, half wet, float4 lamp, float3 f)
             {
                 float3 p = pos - lamp.xyz;
@@ -814,6 +843,8 @@ Shader "Prague Drive/Surface"
                 if (cover.y < 1) ambient *= cover.y;
                 half3 indirect = EnvironmentBRDF(brdf, ambient, env * ao * (.27 + .74 * gloss), grazing);
                 half3 color = direct + indirect;
+                UNITY_BRANCH if (_Finish == 17 && (_PragueWeather == BlueHour || _PragueWeather == Night))
+                    color += TramSaloonLight(pos, n, brdf.diffuse);
                 if (_Finish == 1)
                 {
                     half fresnel = .072 + .41 * grazing;

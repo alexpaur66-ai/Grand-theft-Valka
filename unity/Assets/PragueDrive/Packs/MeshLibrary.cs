@@ -25,7 +25,7 @@ namespace PragueDrive
             new Dictionary<(string, string, float, float, bool, int), Material>();
         readonly List<Mesh> movingShadows = new List<Mesh>();
         readonly Shader surface;
-        const int RoadContactFinish = 16;
+        const int RoadContactFinish = 16, TramSaloonFinish = 17;
         readonly Texture2D city, street, roadContact;
         bool disposed;
         internal MeshPack.Consumer ObserveFixtures { get; set; }
@@ -140,6 +140,9 @@ namespace PragueDrive
             "Smichov/FacadeLime" => 11,
             "Architecture/AndelShops" => 13,
             "Smichov/Paint" when item.name == "Andel zebra" => 15,
+            _ when pack == "Transit/Tram" && item.mode == "solid" &&
+                item.name is "Saloon floor and ceiling" or "Driver and passengers" or "Seated riders"
+                => TramSaloonFinish,
             _ => item.name switch { "paint" => 1, "chrome" => 2, "glass" => 12, "flat" => 14, _ => 0 }
         };
 

@@ -10,6 +10,10 @@ Active play advances the riders’ clock and filtered accelerations at 120 Hz. P
 
 One shared skin adds one draw per coach. Its four bodies, necks and forearms fade into the static pose over 16–28 m from the occupied cabin. Far views skip pose evaluation after the fade. The two tram channels add 24,192 bytes to the fleet tape at its usual capacity. Warm capture and sampling allocate zero managed bytes.
 
+## Cabin lighting
+
+At blue hour and night, the tram’s two ceiling-light rows add warm diffuse light to the deck, seats, grab rails and people. The light falls off with distance from the measured fixtures and near the edge of the cabin. Both coaches use the same local finish and F9 selects the recorded time-of-day preset. Daylight and overcast keep the original shading. The finish uses the existing shader and draw calls, with no additional textures, lamps or shadow passes.
+
 ## Verification
 
 From the repository root, with the existing tram bake dependencies:
