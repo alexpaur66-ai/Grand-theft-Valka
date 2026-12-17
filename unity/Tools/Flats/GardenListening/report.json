@@ -1,0 +1,96 @@
+{
+ "opening": {
+  "light_x": [
+   -3.3474,
+   -2.6159
+  ],
+  "light_y": [
+   2.4588,
+   2.7578
+  ],
+  "sash_x": [
+   -3.3434,
+   -2.6199
+  ],
+  "sash_y": [
+   2.4628,
+   2.7498
+  ],
+  "sash_z": [
+   0.1,
+   0.145
+  ],
+  "hinge_yz": [
+   2.4628,
+   0.145
+  ],
+  "open_deg": 22.0,
+  "top_inward_m": 0.1075,
+  "cord_travel_m": 0.1075
+ },
+ "sash_sweep_min_clearance_m": 0.004,
+ "sash_sweep_worst_deg": 0.0,
+ "sash_sweep_worst_material": "wood",
+ "sash_sweep_every_5deg": [
+  [
+   0.0,
+   0.004,
+   "wood"
+  ],
+  [
+   5.0,
+   0.004,
+   "wood"
+  ],
+  [
+   10.0,
+   0.004,
+   "wood"
+  ],
+  [
+   15.0,
+   0.004,
+   "wood"
+  ],
+  [
+   20.0,
+   0.004,
+   "wood"
+  ]
+ ],
+ "sash_to_curtain_min_m": 0.1471,
+ "cord_box_to_room_m": {
+  "fraction_0": 0.007,
+  "fraction_1": 0.007
+ },
+ "interior_parts_to_window_box_m": 0.6115,
+ "use_point_local": [
+  -3.3303800000000003,
+  0.248
+ ],
+ "distance_to_other_use_points_m": {
+  "exit": 3.331,
+  "print": 3.7,
+  "lamp": 1.355,
+  "music": 2.393
+ },
+ "reach": {
+  "radiator_front_z": 0.424,
+  "nearest_stand_z": 0.704,
+  "horizontal_to_cord_m": 0.456,
+  "shoulder_to_grip_closed_m": 0.474,
+  "shoulder_to_grip_open_m": 0.457,
+  "assumed_shoulder_m": 1.43,
+  "assumed_reach_m": 0.7
+ },
+ "triangles": {
+  "vent": 764,
+  "cord": 64,
+  "fixed": 84
+ },
+ "light_borrow_max_m": {
+  "vent": 0.354,
+  "cord": 0.468,
+  "fixed": 0.286
+ }
+}
