@@ -62,7 +62,7 @@ No shared DSP is changed: with the layer absent the existing mix is untouched (s
   - Pause: silent after the fade (last 0.25 s RMS exactly 0). Off the route (Anděl), NaN position, indoor/riding: layer absent. Joins: 0.000 at the Na Bělidle end, 0.020 at the Nádražní end.
   - Sample rates 22.05/44.1/48/96/192 kHz: added level −42.7 to −42.9 dBFS; mix peak −9.6 to −10.0 dBFS.
   - 0 B allocated over 2,000 callbacks with the layer active.
-  - Cost: 100 s of audio rendered in 578 ms without and 663 ms with the layer (+15 %, single run in a noisy shared container, not a profile).
+  - Cost: 100 s of audio rendered in 371 ms without and 505 ms with the layer in the committed run (+36 %); an earlier run gave 578 vs 663 ms (+15 %). Noisy shared container, not a profile.
 - Python: 4 tests (table current, table shape, installer dry run/apply/second run, CRLF refusal). `metadata.py` adds 0 GUIDs in the repository (2 on install).
 
 ## Not done or not verified
