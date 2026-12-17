@@ -6,6 +6,7 @@ Press **U** while driving or walking. The street freezes. Drag with either mouse
 | --- | --- |
 | W / S | Lengthen / shorten the lens, 18–135 mm |
 | Q / E | Tilt the horizon up to 30° either way |
+| F | Frame a [photo walk](../PhotoWalk/README.md) subject when standing at its mark |
 | R | Reset the composition |
 | Tab | Hide or show controls |
 | Space | Save one PNG in a desktop player |

@@ -11,6 +11,9 @@
     <Compile Include="../../Assets/PragueDrive/Wayfinding/*.cs" />
     <Compile Include="../../Assets/PragueDrive/StreetNames/StreetNames.cs" />
     <Compile Include="../../Assets/PragueDrive/DistrictMap/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Photo/PhotoWalk.cs" />
+    <Compile Include="../../Assets/PragueDrive/Photo/PhotoCamera.cs" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/PhotoStops.csv" Link="PhotoStops.csv" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/PragueDrive/Flats/FlatPlan.cs" />
     <Compile Include="../../Assets/PragueDrive/Walking/*.cs" />
     <Compile Include="../../Assets/PragueDrive/MapView/MapCamera.cs" />

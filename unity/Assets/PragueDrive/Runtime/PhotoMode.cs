@@ -12,6 +12,10 @@ namespace PragueDrive
         readonly DistrictGround ground;
         readonly PhotoCamera orbit;
         readonly Action<Texture2D> printed;
+        readonly PhotoWalk guide;
+        PhotoWalk.Stop mark;
+        System.Numerics.Vector3 Eye => new System.Numerics.Vector3(origin.x, origin.y, origin.z);
+        bool Framed => mark != null && mark.Framed(Eye, yaw, pitch, focal, lens.aspect);
         readonly Font font = Resources.Load<Font>("Hud/BarlowCondensed-SemiBold");
         readonly GUIStyle type = new GUIStyle { clipping = TextClipping.Clip, richText = false };
         static readonly Color Ink = new Color32(13, 24, 31, 232);
@@ -28,19 +32,21 @@ namespace PragueDrive
         string notice;
         float noticeUntil;
 
-        public PhotoMode(MonoBehaviour host, Camera lens, DistrictGround ground, SightLine sight, Action<Texture2D> printed)
+        public PhotoMode(MonoBehaviour host, Camera lens, DistrictGround ground, SightLine sight, Action<Texture2D> printed, PhotoWalk guide)
         {
             this.printed = printed;
+            this.guide = guide;
             this.host = host;
             this.lens = lens;
             this.ground = ground;
             orbit = new PhotoCamera(ground, sight);
         }
 
-        public void Begin(DriveModel car, bool onFoot)
+        public void Begin(DriveModel car, bool onFoot, PhotoWalk.Stop mark)
         {
             if (active) return;
             this.onFoot = onFoot;
+            this.mark = onFoot ? mark : null;
             origin = lens.transform.position;
             rotation = lens.transform.rotation;
             fov = lens.fieldOfView;
@@ -81,6 +87,12 @@ namespace PragueDrive
                 FocalChange = dt * 40 * zoom + (onFoot ? wheel * 4 : 0),
                 RollChange = dt * 30 * roll
             });
+            if (mark != null && Input.GetKeyDown(KeyCode.F))
+            {
+                (yaw, pitch, focal) = mark.Compose(Eye, lens.aspect);
+                roll = 0;
+                Compose(default);
+            }
             if (Input.GetKeyDown(KeyCode.Space) && pending < 0)
             {
                 if (!DesktopPlayer) Show("Saving requires a desktop build");
@@ -163,6 +175,12 @@ namespace PragueDrive
                     byte[] png = shot.EncodeToPNG();
                     string name = PhotoAlbum.Save(Application.persistentDataPath, utc, png);
                     Show("Saved   /   " + PhotoAlbum.Folder + "   /   " + name);
+                    if (Framed && guide.Add(mark))
+                    {
+                        Show($"{mark.Title}    /    {guide.Total} of {guide.Stops.Length} views saved");
+                        try { PlayerPrefs.SetInt(PhotoWalk.Key, guide.Saved); }
+                        catch (PlayerPrefsException) { Show("Saved PNG    /    Photo progress is temporary"); }
+                    }
                     try { printed(shot); }
                     catch (Exception) { Show("Saved the PNG    /    Frame preview unavailable"); }
                 }
@@ -214,6 +232,15 @@ namespace PragueDrive
             float x = w / scale * .5f - 540, y = h / scale - 106;
             if (!hidden)
             {
+                if (mark != null)
+                {
+                    string status = guide.Collected(mark) ? "SAVED" : "IN FRAME";
+                    float top = 24;
+                    Panel(new Rect(x + 210, top, 660, 52));
+                    Label(new Rect(x + 230, top, 295, 52), mark.Title + "   /   " + mark.Light, 20, Cream);
+                    Label(new Rect(x + 531, top, 225, 52), Framed ? status : "F    FRAME", 20, Framed ? Mint : Gold, TextAnchor.MiddleCenter);
+                    Label(new Rect(x + 756, top, 94, 52), $"{guide.Total} / {guide.Stops.Length}", 21, Mint, TextAnchor.MiddleRight);
+                }
                 Panel(new Rect(x, y, 1080, 80));
                 Label(new Rect(x + 22, y + 6, 180, 32), onFoot ? "PHOTO   /   ON FOOT" : "PHOTO   /   VLTAVA GT", 22, Gold);
                 string reach = onFoot ? "Eye level" : $"{view.FocusDistance:0.0} m" + (view.Constrained ? "   ·   Limited" : "");

@@ -17,6 +17,10 @@ namespace PragueDrive
         internal DrivePin Pin { get; private set; }
         internal DistrictDirectory Places { get; private set; }
         internal FreeDriveMap.Place Street { get; private set; }
+        internal PhotoWalk PhotoGuide { get; private set; }
+        PhotoWalk.Stop Picture => OnFoot && !Indoors && !seats.Active
+            ? PhotoGuide.At(new System.Numerics.Vector3(walk.X, walk.EyeY, walk.Z), Pin.Active ? Pin.Name : null)
+            : null;
         internal int Progress { get; private set; }
         internal string Status { get; private set; }
         internal bool LeftBlink => signals.Left;
@@ -42,7 +46,11 @@ namespace PragueDrive
                 string prompt = flats.Prompt(walk);
                 if (prompt.Length > 0 || Indoors) return prompt;
                 if (!gt.HasDoors || !CanEnter)
-                    return seats.Near(walk).Id != null ? "E    Sit on the bench" : "";
+                {
+                    if (seats.Near(walk).Id != null) return "E    Sit on the bench";
+                    var mark = Picture;
+                    return mark != null ? "U    " + mark.Title + "     /     F    Frame in photo mode" : "";
+                }
                 if (!door.Held && Notice == DoorBlocked) return DoorBlocked;
                 if (door.Held) return door.Open < .9f
                     ? "E    Close door     /    Step back along the car to open wider"
@@ -294,7 +302,10 @@ namespace PragueDrive
                             rig = new DriveCamera(lens, ground, sight);
                             flats = new FlatView(art, lens, transform);
                             flats.RegisterMap(Places);
-                            photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto);
+                            PhotoGuide = new PhotoWalk(Data("PhotoStops").text);
+                            foreach (var mark in PhotoGuide.Stops)
+                                Places.AddWalkStop(mark.Name, "Photo", new System.Numerics.Vector2(mark.Eye.X, mark.Eye.Z), "foto");
+                            photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto, PhotoGuide);
                             Status = "Opening the tram stop";
                             break;
                         case 9:
@@ -368,6 +379,8 @@ namespace PragueDrive
                 atEntrance = flats.AtLanding(walk, flat.Door);
             if (OnFoot && Pin.Active && !Indoors && !atEntrance.HasValue)
                 atEntrance = seats.Reached(Pin.Name, walk);
+            if (OnFoot && Pin.Active && PhotoGuide.Find(Pin.Name) is PhotoWalk.Stop mark)
+                atEntrance = Picture == mark;
             Pin.Update(PlayerX, PlayerZ, OnFoot, atEntrance);
         }
 
@@ -546,6 +559,7 @@ namespace PragueDrive
                 return;
             try
             {
+                PhotoGuide.Restore(PlayerPrefs.GetInt(PhotoWalk.Key, 0));
                 var prefs = DrivePreferences.Decode(PlayerPrefs.GetString(DrivePreferences.Key), GtPaint.Count);
                 Levels = prefs.Levels;
                 Muted = prefs.Muted;
@@ -701,7 +715,7 @@ namespace PragueDrive
             if (State == Mode.Driving && Pressed(KeyCode.U))
             {
                 controller.Reset();
-                photo.Begin(Car, OnFoot);
+                photo.Begin(Car, OnFoot, Picture);
                 gt.SetSeat(false);
                 skids.Break();
                 rig.CancelDrag();
