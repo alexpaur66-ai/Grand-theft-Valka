@@ -220,6 +220,58 @@ static class Check
         Console.WriteLine("PASS  Both approaches to Ostrovského, Na Knížecí and southern Na Konvářce");
     }
 
+    static void Kesnerka()
+    {
+        Vector2 entry = At(2971.726f), exit = At(1271.327f);
+        Vector2 start = At(2938.075f), bend = new(-153.997f, -1332.475f);
+        Vector2 east = new(-19.648f, -1258.127f);
+        List<Vector2> Route(Vector2 from, Vector2 to)
+        {
+            Require(routes.TryRoute(from.X, from.Y, to.X, to.Y, line, out float length),
+                    $"Lost the downhill line from {from} to {to}");
+            Require(line.Count <= 384, $"Exceeded the drive pin buffer with {line.Count} points");
+            var path = line.ConvertAll(p => new Vector2(p.X, p.Z));
+            float sum = 0;
+            for (int i = 1; i < path.Count; i++)
+            {
+                float leg = Distance(path[i - 1], path[i]);
+                Require(leg >= .001f, "Repeated point on the downhill line");
+                sum += leg;
+            }
+            Require(Abs(sum - length) < .02f, "Wrong downhill pin length");
+            return path;
+        }
+
+        // Gold never takes the destination-only street as a shortcut.
+        Require(!Route(entry, exit).Contains(bend), "Routed through a destination street");
+        var descent = Route(start, east);
+        var finish = Route(east, exit);
+        Require(descent.Contains(entry) && descent.Contains(bend) && !descent.Contains(exit),
+                "Wrong entry to Kesnerka");
+        Require(!finish.Contains(entry) && !finish.Contains(bend) && finish.Count > 6,
+                "Failed to follow Ke Koulce out");
+        var combined = new List<Vector2>(descent);
+        combined.AddRange(finish.GetRange(1, finish.Count - 1));
+        Clear(combined);
+        Drive(descent, true);
+        Drive(finish, true);
+        var behind = Route(east, bend);
+        Require(behind.IndexOf(exit) > 0 && behind.IndexOf(exit) < behind.IndexOf(entry),
+                "Map sent the player against the one-way direction");
+        Require(Route(bend, bend).Count == 1, "Coincident points took a lap");
+        Require(Route(bend, east).Count < behind.Count, "Unexpected detour downhill");
+        var fork = PinTurns.Next(Route(start, east).ConvertAll(p => (p.X, p.Y)), map.At(2938.075f).Yaw);
+        Require(fork.Action == "RIGHT" && Abs(fork.Metres - 33.65f) < 1,
+                $"Missing split toward Pod Kesnerkou, got {fork.Label} at {fork.Metres}");
+        foreach (var spawn in map.Starts)
+        {
+            var from = Position(spawn);
+            Require(Route(from, east).Contains(entry), $"No approach from {spawn.Name}");
+            Require(Route(east, from).Contains(exit), $"No return to {spawn.Name}");
+        }
+        Console.WriteLine("PASS  Kesnerka downhill, on-road pins, signed fork, one-way loop and six starts");
+    }
+
     static void Main()
     {
         foreach (var a in map.Starts)
@@ -242,6 +294,7 @@ static class Check
         Detour(2436, new(25, -1791.25f), 0, "Pod Děvínem", "Pod Závěrkou");
         WestOfTheHill();
         TerminalAndSouth();
+        Kesnerka();
         var across = BothWays(new(-146, -222.6f), new(-132, -1611));
         Require(across.Contains(At(455)) && across.Contains(At(2644.123f)), "Wrong junctions");
 

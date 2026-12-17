@@ -276,8 +276,8 @@ def triangles(batches, skip=('driver', 'innerShell'), skip_modes=('glass',)):
     return np.concatenate(out)
 
 
-def first_hit(origin, direction, tris):
-    """Distance along a ray to the nearest triangle (Moller-Trumbore), or inf."""
+def ray_distances(origin, direction, tris):
+    """Ray distance per triangle, with infinity for a miss (Möller–Trumbore)."""
     a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
     e1, e2 = b - a, c - a
     h = np.cross(direction, e2)
@@ -290,7 +290,12 @@ def first_hit(origin, direction, tris):
     v = (q @ direction) * inv
     t = np.einsum('ij,ij->i', e2, q) * inv
     hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-4)
-    return float(t[hit].min()) if hit.any() else math.inf
+    return np.where(hit, t, math.inf)
+
+
+def first_hit(origin, direction, tris):
+    """Distance along a ray to the nearest triangle, or infinity."""
+    return float(ray_distances(origin, direction, tris).min(initial=math.inf))
 
 
 def road_visible_from(eye, tris, step=.05):

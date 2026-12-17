@@ -1,8 +1,8 @@
 # Side street names
 
-**Street names and geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).** The index uses `roads.json` and `terminal.json` in `unity/Tools/Smichov/data/`. See [ROADS.md](../Smichov/data/ROADS.md) for provenance and [terminal.py](../Smichov/data/terminal.py) for the selection of extensions from the same extract. Keep this credit wherever names from the index are shown or redistributed.
+**Street names and geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).** The index uses `roads.json` and `terminal.json` in `unity/Tools/Smichov/data/` and the [two additional ways](../Smichov/DriveLinks/README.md) in the downhill street survey. See [ROADS.md](../Smichov/data/ROADS.md) for provenance and [terminal.py](../Smichov/data/terminal.py) for the selection of extensions from the same extract. Keep this credit wherever names from the index are shown or redistributed.
 
-`build.py` turns the road extracts into `unity/Assets/PragueDrive/Resources/Names/Streets.txt` (about 13 KB, UTF-8 without a byte order mark). It uses the Python standard library only and makes no network calls. `StreetNames.cs` in `unity/Assets/PragueDrive/StreetNames/` loads the text and returns the street at a project position and heading. It has no Unity dependency.
+`build.py` turns the road extracts into `unity/Assets/PragueDrive/Resources/Names/Streets.txt` (about 14 KB, UTF-8 without a byte order mark). It uses the Python standard library only and makes no network calls. `StreetNames.cs` in `unity/Assets/PragueDrive/StreetNames/` loads the text and returns the street at a project position and heading. It has no Unity dependency.
 
 ```sh
 python3 unity/Tools/StreetNames/build.py           # rewrite Streets.txt
@@ -13,7 +13,7 @@ dotnet run -c Release --project unity/Checks/StreetNames
 
 ## What is included
 
-The original 984 features cover a 150 m corridor. The index also reads 7 street sections and 15 yard sections at Na Knížecí, plus the southern continuation of Na Konvářce. The continuations can share IDs with the original clipped roads. Together they extend the geometry of four existing streets and keep the directory at 47 names.
+The original 984 features cover a 150 m corridor. The index also reads 7 street sections and 15 yard sections at Na Knížecí, the southern continuation of Na Konvářce and two sections of [the downhill link](../Smichov/DriveLinks/README.md) on Franty Kocourka and Pod Kesnerkou. Use the baked centreline near OSM node 26781914 for the name change. The continuations can share IDs with the original clipped roads. Together they extend the geometry of six existing streets and keep the directory at 47 names.
 
 Street search uses the midpoint of the longest continuous stretch. The extensions move the [directory pins](../../Checks/DestinationReach/REPORT.md) for Na Konvářce and Za Ženskými domovy. The street index supplies labels and search points only. Private lanes do not become supported routes through this index.
 

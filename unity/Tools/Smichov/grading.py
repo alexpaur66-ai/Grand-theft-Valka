@@ -1,7 +1,7 @@
 """Fit or verify Smíchov side-road grades against the actual PG01 wheel mesh.
 
-The fit reads XZ triangulation and surface classes only. Every solve starts
-from the original ungraded hill, so successive rebuilds cannot add drift.
+The district controls fit the original corridor. Its extensions have local
+grading. Verify the complete installed wheel mesh after applying both layers.
 """
 import argparse
 import gzip
@@ -47,7 +47,31 @@ def read_ground():
             chunks.append(np.frombuffer(stream.read(n*36), '<f4').reshape(n, 3, 3))
             kinds.append(np.full(n, surface, np.uint8))
     xyz, kind = np.vstack(chunks).astype(float), np.concatenate(kinds)
-    xz = xyz[:, :, [0, 2]]
+    return mesh(xyz[:, :, [0, 2]], kind, xyz[:, :, 1])
+
+
+def control_mesh():
+    """Reproduce the 3 m spline's input before cutting local streets or aprons.
+
+    Refining the terrain beneath the connector must not change the source
+    for the entire district on a later fit. All inputs are regenerated from
+    the original polygons. No stored, already fitted heights enter the solve.
+    """
+    from street import PAVING, tiles, triangles
+    layers = make_layers(include_extensions=False)
+    path = sh.LineString(samples()[:, [1, 3]])
+    chunks, kinds = [], []
+    for tile in tiles():
+        near = sh.distance(path, sh.box(*tile)) < 170
+        for name, (code, *_) in PAVING.items():
+            faces = triangles(layers[name], tile, near, refine=False)
+            if faces is not None:
+                chunks.append(faces)
+                kinds.append(np.full(len(faces), code, np.uint8))
+    return mesh(np.vstack(chunks).astype(float), np.concatenate(kinds))
+
+
+def mesh(xz, kind, built=None):
     vertices, faces = np.unique(xz.reshape(-1, 2), axis=0, return_inverse=True)
     faces = faces.reshape(-1, 3)
     raised = kind >= 2
@@ -58,7 +82,7 @@ def read_ground():
     tree = sh.STRtree(sh.polygons(xz))
     locked = tree.query(route_buffer(), predicate='intersects')
     return SimpleNamespace(xz=xz, vertices=vertices, faces=faces, kind=kind, curb=curb,
-                           base=base, built=xyz[:, :, 1], tree=tree, locked=locked)
+                           base=base, built=base if built is None else built, tree=tree, locked=locked)
 
 
 def locate(g, points):
@@ -370,14 +394,16 @@ if __name__ == '__main__':
     mode.add_argument('--check', action='store_true', help='verify the baked PG01 without solving')
     mode.add_argument('--check-fit', action='store_true', help='also regenerate and compare the corrections')
     args = parser.parse_args()
-    ground = read_ground()
-    centre = strips(ground)
+    if args.write or args.check_fit:
+        original = control_mesh()
+        controls = fit(original, strips(original))
     if args.write:
-        FILE.write_text(fit(ground, centre), encoding='ascii', newline='\n')
+        FILE.write_text(controls, encoding='ascii', newline='\n')
         print(f'Wrote {FILE.name}. Rebuild street heights and adjacent scenery.')
     else:
-        verify(ground, centre)
+        ground = read_ground()
+        verify(ground, strips(ground))
         if args.check_fit:
-            if FILE.read_text(encoding='ascii') != fit(ground, centre):
+            if FILE.read_text(encoding='ascii') != controls:
                 raise ValueError('road-grade.csv is stale for this district')
             print('Regenerated a matching spline')

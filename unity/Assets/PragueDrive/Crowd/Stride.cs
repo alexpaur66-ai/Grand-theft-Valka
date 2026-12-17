@@ -245,6 +245,7 @@ namespace PragueDrive
             float swing = walk*Cos(beat-.14f) + (1-walk)*.034f*Sin(tick);
             float air = .003f*Sin(1.81f*tick);
             float lean = walk*.019f*Sin(beat) + (1-walk)*.016f*Sin(.68f*tick);
+            lean += .047f*person.WaitingWeight*(1-walk);
             bool seated = person.Seated;
             // The pelvic mesh extends 109 mm below its joint in the bind pose.
             float height = seated ? person.SeatHeight/Scale.Y+.108f :
@@ -302,6 +303,7 @@ namespace PragueDrive
                 tilt += Atan2(1.60f*(person.Size-person.Partner.Size), separation);
                 tilt += .072f*Sin(4*tick)*(1-gesture);
             }
+            else if (person.UsesWaitingRoute) look = Math.Clamp(look + person.WaitingLook, -1.02f, 1.02f);
             else if (person.Role == 1) look += .39f*Sin(.926f*tick);
             else if (seated)
             {

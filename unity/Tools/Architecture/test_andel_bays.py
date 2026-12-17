@@ -173,7 +173,7 @@ class BayPlan(unittest.TestCase):
                     uv = np.frombuffer(stream.read(8*n), '<f4').reshape(n, 2) if batch['hasUV'] else None
                     rgb = np.frombuffer(stream.read(4*n), 'u1').reshape(n, 4)[:, :3] if batch['hasColor'] else None
                     indices = np.frombuffer(stream.read(4*batch['ni']), '<u4').reshape(-1, 3)
-                    return positions, uv, rgb, indices
+                    return positions, uv, rgb, indices, batch
                 stride = 24 + 8*batch['hasUV'] + 4*batch['hasColor']
                 stream.seek(stride*n + 4*batch['ni'], 1)
             else:
@@ -181,8 +181,33 @@ class BayPlan(unittest.TestCase):
 
     def retail_quads(self):
         # The retail batch emits independent quads in face() order.
-        positions, uv, _, _ = self.baked_batch('Retail displays')
+        positions, uv, _, _, _ = self.baked_batch('Retail displays')
         return positions.reshape(-1, 4, 3), uv.reshape(-1, 4, 2)
+
+    def test_baked_shop_fitting_materials(self):
+        for name, triangles, rgb, smoothness, metallic in (
+                ('Shop aluminium', 3170, (226, 230, 228), .655, .82),
+                ('Shop painted steel', 420, (43, 49, 52), .595, 0)):
+            positions, uv, colors, indices, batch = self.baked_batch(name)
+            self.assertEqual(len(indices), triangles, name)
+            self.assertEqual(batch['part'], 'static', name)
+            self.assertEqual(batch['mode'], 'solid', name)
+            self.assertFalse(batch['doubleSided'], name)
+            self.assertEqual(batch['texture'], '', name)
+            self.assertIsNone(uv, name)
+            self.assertEqual(batch['smoothness'], smoothness, name)
+            self.assertEqual(batch['metallic'], metallic, name)
+            self.assertTrue(np.all(colors == rgb), name)
+            self.assertLess(float(positions[:, 1].max()), 4.37, name)
+
+        bronze = self.baked_batch('Bronze and steel')[-1]
+        glazing = self.baked_batch('Shop glass')[-1]
+        signage = self.baked_batch('Enamel and shop signs')[-1]
+        lights = self.baked_batch('Soffit lights')[-1]
+        self.assertEqual((bronze['smoothness'], bronze['metallic']), (.56, .24))
+        self.assertEqual((glazing['texture'], glazing['mode']), ('Architecture/AndelGlass', 'glass'))
+        self.assertEqual((signage['texture'], signage['mode']), ('Architecture/AndelShops', 'solid'))
+        self.assertEqual(lights['mode'], 'unlit')
 
     def test_baked_retail_art(self):
         faces, uv = self.retail_quads()
@@ -225,7 +250,7 @@ class BayPlan(unittest.TestCase):
         spec = trim['canopy']
         fascia = trim['fascia']
         bay = PLAN['edges'][str(spec['edge'])]['bays'][0]
-        positions, _, colours, indices = self.baked_batch('Spandrels and reveals')
+        positions, _, colours, indices, _ = self.baked_batch('Spandrels and reveals')
 
         def colour(value):
             return np.all(colours[indices] == tuple(bytes.fromhex(value)), axis=(1, 2))
