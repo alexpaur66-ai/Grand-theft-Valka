@@ -89,6 +89,23 @@ class SilhouetteTest(unittest.TestCase):
                         self.assertGreater((crest-low)/math.sqrt(1+q*q+low*low), .008,
                                            (site['name'], eye))
 
+    def test_landmarks_stay_in_their_shader_sector(self):
+        # Include a margin around the walk boundary and beyond the east-bank
+        # camera gate. For each slab corner, its ratio is extremal at one of
+        # these eye corners because all towers are east of the camera.
+        eyes = product((-450., 360.), (54.,), (-2180., -630.))
+        for eye in eyes:
+            for (site, _), slab in self.items:
+                for ratio in interval(eye, slab):
+                    pankrac = eye[2] + (2340-eye[0])*ratio + 2480
+                    hotel = eye[2] + (2020-eye[0])*ratio + 1030
+                    # Reserve 32 m beyond the plan edge for soft coverage.
+                    if site['id'] == 'grand-hotel-prague-towers':
+                        self.assertLess(abs(hotel) + 32, 130, (site['name'], eye))
+                        self.assertGreater(abs(pankrac) - 32, 390, (site['name'], eye))
+                    else:
+                        self.assertLess(abs(pankrac) + 32, 390, (site['name'], eye))
+
     def test_upper_bands_have_support(self):
         for (site, part), slab in self.items:
             if part['bottom_y'] == site['base_y']:
