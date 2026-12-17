@@ -373,7 +373,9 @@ function shopfront(f,bay,uA,uB,D,left,right,id){
   const spans=d0==null?[[uA,uB]]:[[uA,d0],[d1,uB]]
   for(const [a,b] of spans)if(b-a>.75)windowDisplay(g,a,b,index,a===uA)
   // Glass with mullions, transom and kick plate.
-  g.front(shade,0xc8dde6,uA,uB,.02,H-.02,.0,glassUV(g,uA,uB,.02,H-.02),54)
+  // PragueSurface uses alpha 55 to select clear glazing for this bakery.
+  const glassAlpha=index===0?55:54
+  g.front(shade,0xc8dde6,uA,uB,.02,H-.02,.0,glassUV(g,uA,uB,.02,H-.02),glassAlpha)
   for(const [a,b] of spans)if(b-a>.02)g.bar(paintedSteel,ink,a,b,.02,.3,-.04,.04)
   const modules=[]
   for(const [a,b] of spans){

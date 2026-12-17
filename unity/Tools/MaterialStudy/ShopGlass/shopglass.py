@@ -170,7 +170,10 @@ def study():
     target = int(np.flatnonzero(hit)[0])
     uv = glass['uv'].reshape(-1, 4, 2)[target]
     paint = col[target, :3] / 255.0 * atlas_mean(uv[:, 1].min(), uv[:, 1].max())
-    opacity = col[target, 3] / 255.0
+    # Production tags these vertices with 55. Recreate the original opacity
+    # for the study comparison while still reading the current pane geometry.
+    alpha = col[target, 3]
+    opacity = (54 if alpha == 55 else alpha) / 255.0
 
     # Frame bars actually baked in front of this pane.
     alu = b['Shop aluminium']['pos']
