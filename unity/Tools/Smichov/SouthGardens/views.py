@@ -33,10 +33,10 @@ LANE = 1.6
 LEAF = np.array([.42, .55, .30])
 
 
-def pack(name, centre, radius):
+def pack(name, centre, radius, *, skip=()):
     out = []
     for m in read_pack(RES/name):
-        if m['colors'] is None:
+        if m['colors'] is None or m['name'] in skip:
             continue
         tri = m['positions'][m['indices'].reshape(-1, 3)].astype(float)
         col = m['colors'][m['indices'].reshape(-1, 3), :3].astype(float).mean(1)
@@ -79,14 +79,14 @@ DETAILS = [('east pavement, gate pier and letterbox', 74.5, 1, -62, -4.6, 1.74, 
            ('west road edge, summerhouse on the bank', 130, 1, 52, 4.0, 1.74, .22)]
 
 
-def scene(site, eye, with_layer):
+def scene(site, eye, with_layer, *, skip_gardens=()):
     centre = (eye[0], eye[2])
     parts = kv.ground(centre, 170)
     for name, r in (('Houses.bytes', 170), ('Gardens.bytes', 120), ('Terminal.bytes', 120),
                     ('Foliage.bytes', 120), ('Fixtures.bytes', 120), ('Konvarce.bytes', 120)):
         parts += pack(name, centre, r)
     if with_layer:
-        parts += pack('SouthGardens.bytes', centre, 140)
+        parts += pack('SouthGardens.bytes', centre, 140, skip=skip_gardens)
     return parts
 
 

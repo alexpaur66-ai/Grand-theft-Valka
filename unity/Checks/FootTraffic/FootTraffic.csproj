@@ -9,13 +9,17 @@
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Walking/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Flats/FlatPlan.cs" />
     <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetVehicles.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Flats/HillPlan.csv" Link="HillPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Flats/CityPlan.csv" Link="CityPlan.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/BankPath/route.csv" Link="BankRoute.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />

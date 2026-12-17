@@ -8,6 +8,14 @@
 
 ![Anděl to Pod Děvínem route and estimated elevation profile](maps/Smichov-drive.png)
 
+## First two walk-in interiors
+
+The first two homes are the [Na Konvářce garden flat](unity/Na-Konvarce-flat.jpg) and the [Anděl photographer’s flat](unity/Andel-flat.jpg). Follow the [walkthrough](../unity/Tools/Flats/README.md) in both directions. Check the five hillside steps, footsteps over both rugs, music, lamps, the return to the parked GT and [a framed street photo](unity/Smichov-prints.jpg). Confirm these in the Windows player before repeating the pattern elsewhere. Keep real street registration separate from invented domestic layouts.
+
+## Tram passenger trial
+
+The [boarding study](../unity/Tools/TramRide/README.md) measured the Anděl stop and the southern hold point near Nádražní. [See the possible views](unity/Tram-seats.jpg) from the window and aisle. Boarding should be optional on foot, keep the GT parked and always allow a safe return to the street. Test a missed service, a blocked door and a photo midway through the ride.
+
 ## After the first drive
 
 The player recognized Anděl but found the stores different from the real corner. Na Konvářce and the area by Ženské domovy felt empty. Keep the route recognizable while filling in these specific places.
@@ -85,7 +93,7 @@ Use a linked issue for each independent change. Record the branch, owner, files,
 
 **Verified baseline** — The browser game at [f26028b](https://github.com/alexpaur66-ai/Grand-theft-Valka/commit/f26028bcf6246dcc6cc75c0b5717b24f80f81192) passed 140 tests from a clean GitHub clone. Its rebuilt HTML matched the tested download. A controlled browser playtest drove to Kampa, entered the park and took a photograph.
 
-**Unity trial** — [The project](../unity/README.md) has a continuous district, free steering, curb contacts, four camera positions including the [driver’s seat](../unity/Tools/Cabin/README.md), [a searchable district map](../unity/README.md#pick-a-destination), six starts, stereo engine and tram sound, a working tram, parked vehicles, [eight moving cars](../unity/Tools/Traffic/README.md) and animated residents. Pause to inspect frame times from that drive. The simulation exercises the complete drive both ways, with keyboard and analog inputs. [Four matched views](unity/Smichov-comparison.jpg) show the first art revision using the project shaders in an external renderer.
+**Unity trial** — [The project](../unity/README.md) has a continuous district, free steering, curb contacts, four camera positions including the [driver’s seat](../unity/Tools/Cabin/README.md), [a searchable district map](../unity/README.md#pick-a-destination), six starts, stereo engine and tram sound, a working tram, parked vehicles, [eleven moving cars](../unity/Tools/Traffic/README.md) and animated residents. Pause to inspect frame times from that drive. The simulation exercises the complete drive both ways, with keyboard and analog inputs. [Four matched views](unity/Smichov-comparison.jpg) show the first art revision using the project shaders in an external renderer.
 
 **What to compare** — Start a drive and search for `radlicka`. Then use the [district directory](../unity/Checks/DestinationReach/REPORT.md) to try a side street, a precise stop and a position without a supported route. Check the [headlamp reflections](unity/Smichov-lamps.png) and [turn signal sound](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3) in the player. The [audio report](../unity/Checks/MixTransitions/REPORT.md) covers transitions in the synthesizer. Keep the [roof shortlist](../unity/Tools/RoofCoverage/README.md) separate from confirmed architectural details.
 

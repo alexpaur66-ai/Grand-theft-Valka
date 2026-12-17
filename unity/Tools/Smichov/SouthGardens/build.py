@@ -37,17 +37,17 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 
 import numpy as np  # noqa: E402
 import shapely as sh  # noqa: E402
 
-import context as C  # noqa: E402
-from context import Site  # noqa: E402
+from SouthGardens import context as C  # noqa: E402
+from SouthGardens.context import Site  # noqa: E402
 from geometry import RES, write_pack  # noqa: E402
 from Konvarce.layer import read_pack, rectangles  # noqa: E402
 from buildings import GARDEN_FRONTAGES, tint  # noqa: E402
-from shapes import Frame, Mesh  # noqa: E402
+from SouthGardens.shapes import Frame, Mesh  # noqa: E402
 
 PACK = RES / 'SouthGardens.bytes'
 PROPOSED = HERE / 'proposed-collisions.json'
@@ -728,6 +728,8 @@ def front_walk(site, piece):
 
 
 def pieces(site):
+    from BankPath import bank_path
+
     out = []
     for key in ('E1', 'E2'):
         p = PLACEMENT[key]
@@ -735,12 +737,15 @@ def pieces(site):
     out.append(front_fence(site, **PLACEMENT['E3']))
     out.append(bank_stair(site, **PLACEMENT['W1']))
     out.append(summerhouse(site, **PLACEMENT['W2']))
-    out.append(picket_fence(site, **PLACEMENT['W3']))
+    arch = picket_fence(site, **PLACEMENT['W3'])
+    out.append(arch)
     out.append(washing_line(site, **PLACEMENT['W4']))
     out.append(log_store(site, **PLACEMENT['W5']))
     for piece in out:
         if piece.key in DOORS:
             front_walk(site, piece)
+    # The output walks uphill from the bank path onto the existing W3 flight.
+    out.insert(out.index(arch), bank_path.piece(site, first_w3=arch.steps[0]))
     return out
 
 
@@ -789,13 +794,15 @@ def footprint(piece):
 
 def check(site, parts, meshes):
     """Raise on any violated clearance; return the measured values."""
+    from BankPath import bank_path
+
     report = {}
-    walls, rows = site.walls
     cars, walkers, _ = site.movement
     solids_all = []
     for piece, mesh in zip(parts, meshes):
         solid = sh.union_all(rectangles(piece.rows['stone'] + piece.rows['garden']))
-        solids_all.append(solid)
+        if not solid.is_empty:
+            solids_all.append(solid)
         whole = footprint(piece)
         v = mesh['positions'].astype(float)
         r = {}
@@ -807,7 +814,7 @@ def check(site, parts, meshes):
         r['paving_m'] = float(whole.distance(site.paving))
         r['buildings_m'] = float(whole.distance(site.buildings))
         r['installed_any_m'] = float(whole.distance(site.installed))
-        r['installed_solid_m'] = float(solid.distance(site.installed))
+        r['installed_solid_m'] = None if solid.is_empty else float(solid.distance(site.installed))
         r['walkers_m'] = float(whole.distance(walkers))
         r['car_lanes_m'] = float(whole.distance(cars))
         r['links_111_m'] = float(whole.distance(site.links))
@@ -816,7 +823,8 @@ def check(site, parts, meshes):
         r['kept_clear_m'] = float(whole.distance(site.keep_clear))
         r['scrub_m'] = float(whole.distance(site.scrub)) if not site.scrub.is_empty else None
         doors = [DOORS[piece.key]] if piece.key in DOORS else []
-        r['foreign_vertices'] = site.foreign_inside(whole, doors=doors)
+        canopy_limit = max(step[5] for step in piece.steps) + bank_path.HEAD if piece.key == 'BP' else None
+        r['foreign_vertices'] = site.foreign_inside(whole, doors=doors, canopy_limit=canopy_limit)
         residential, osm_scrub = site.osm
         r['osm_residential'] = bool(residential.contains(whole))
         r['osm_scrub_m'] = float(whole.distance(osm_scrub))
@@ -836,7 +844,7 @@ def check(site, parts, meshes):
             fails.append('building')
         if garden.distance(site.installed) < C.OBSTACLE_GAP or r['installed_any_m'] < .045:
             fails.append('installed box (any)')
-        if r['installed_solid_m'] < C.PASSAGE:
+        if r['installed_solid_m'] is not None and r['installed_solid_m'] < C.PASSAGE:
             fails.append('installed box (solid)')
         if r['walkers_m'] < C.WALKER_GAP:
             fails.append('walker line')
@@ -858,9 +866,9 @@ def check(site, parts, meshes):
             raise ValueError(f'{piece.key}: ' + ', '.join(fails) + f' {r}')
         report[piece.key] = {k: (round(x, 3) if isinstance(x, float) else x) for k, x in r.items()}
     between = []
-    for i in range(len(parts)):
-        for j in range(i+1, len(parts)):
-            between.append(float(solids_all[i].distance(solids_all[j])))
+    for i, a in enumerate(solids_all):
+        for b in solids_all[i+1:]:
+            between.append(float(a.distance(b)))
     report['solid_between_pieces_min_m'] = round(min(between), 3) if between else None
     if between and min(between) < C.PASSAGE:
         raise ValueError('Two pieces leave less than a walking passage')

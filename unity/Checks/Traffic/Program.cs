@@ -42,7 +42,7 @@ static partial class Program
         return Sqrt(x*x + z*z);
     }
 
-    const int PassingCars = 8;
+    const int PassingCars = 11;
 
     static void Sweep()
     {
@@ -375,6 +375,7 @@ static partial class Program
         Terminal();
         KroupovaTurn();
         StationAndHill();
+        PassingLanes();
         Sweep();
     }
 }
