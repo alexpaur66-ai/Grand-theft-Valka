@@ -15,5 +15,6 @@
     <Compile Include="../../../../Assets/PragueDrive/Cabin/CabinMirror.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Cabin/CrossoverRearMirror.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Cabin/ReverseMirrorShape.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Cabin/PlanarMirrorLens.cs" />
   </ItemGroup>
 </Project>

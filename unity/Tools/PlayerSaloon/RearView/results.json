@@ -1,0 +1,242 @@
+{
+ "pinned": {
+  "cabin_pr": 311,
+  "cabin_head": "4001b7a",
+  "body_sha256": "be67e1f74bc54c402db67f5ac027c72ce6e778115b64f7d2225cdef46aa47aa6",
+  "eye": [
+   -0.38,
+   1.13,
+   -0.02
+  ],
+  "mirror_centre": [
+   0.0,
+   1.27,
+   0.365
+  ]
+ },
+ "rear_bumper_z": -2.131,
+ "aim": [
+  0.0,
+  1.23,
+  -1.18
+ ],
+ "as_built": {
+  "lens": {
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "centre": [
+    0.0,
+    1.27,
+    0.367
+   ],
+   "virtual_eye": [
+    -0.38,
+    1.13,
+    0.754
+   ],
+   "forward": [
+    0.663709,
+    0.25885,
+    -0.701774
+   ],
+   "horizontal_fov": 16.4614,
+   "vertical_fov": 9.2175,
+   "pixels": [
+    384,
+    214
+   ],
+   "near": 0.47162,
+   "clip_plane": [
+    0.687128,
+    -0.188064,
+    -0.701774,
+    -0.384
+   ]
+  },
+  "image": {
+   "rays": 1280,
+   "car": 1.0,
+   "outside": 0.0,
+   "outside_back_glass": 0.0,
+   "outside_side_glass": 0.0,
+   "sky": 0.0,
+   "nearest_road_behind_bumper_m": null
+  },
+  "seat": {
+   "unoccluded": 1.0,
+   "4:3": {
+    "0": 0.277,
+    "10": 0.877,
+    "20": 1.0,
+    "30": 1.0,
+    "40": 1.0
+   },
+   "16:9": {
+    "0": 0.754,
+    "10": 1.0,
+    "20": 1.0,
+    "30": 1.0,
+    "40": 1.0
+   },
+   "21:9": {
+    "0": 1.0,
+    "10": 1.0,
+    "20": 1.0,
+    "30": 1.0,
+    "40": 1.0
+   }
+  },
+  "uv_error_px": 0.244
+ },
+ "aimed": {
+  "lens": {
+   "normal": [
+    -0.379545,
+    -0.154127,
+    -0.912245
+   ],
+   "centre": [
+    0.0,
+    1.27,
+    0.347
+   ],
+   "virtual_eye": [
+    0.0,
+    1.284311,
+    0.893337
+   ],
+   "forward": [
+    -0.012676,
+    -0.028568,
+    -0.999511
+   ],
+   "horizontal_fov": 21.5013,
+   "vertical_fov": 6.0004,
+   "pixels": [
+    384,
+    106
+   ],
+   "near": 0.49329,
+   "clip_plane": [
+    0.367947,
+    -0.127868,
+    -0.921013,
+    -0.497599
+   ]
+  },
+  "image": {
+   "rays": 1280,
+   "car": 0.0,
+   "outside": 1.0,
+   "outside_back_glass": 1.0,
+   "outside_side_glass": 0.0,
+   "sky": 0.25,
+   "nearest_road_behind_bumper_m": 13.3
+  },
+  "seat": {
+   "unoccluded": 1.0,
+   "4:3": {
+    "0": 0.262,
+    "10": 0.692,
+    "20": 1.0,
+    "30": 1.0,
+    "40": 1.0
+   },
+   "16:9": {
+    "0": 0.615,
+    "10": 1.0,
+    "20": 1.0,
+    "30": 1.0,
+    "40": 1.0
+   },
+   "21:9": {
+    "0": 0.923,
+    "10": 1.0,
+    "20": 1.0,
+    "30": 1.0,
+    "40": 1.0
+   }
+  },
+  "uv_error_px": 0.116,
+  "head_clearance": {
+   "case_to_body_m": 0.011,
+   "case_to_cabin_m": 0.0675,
+   "stalk_end_to_case_back_m": 0.0227
+  },
+  "orientation": {
+   "object": [
+    -1.5,
+    0.9,
+    -12.0
+   ],
+   "image_u": 0.7724,
+   "glass_point_x": -0.0665,
+   "appears_on_left_of_glass": true,
+   "reflected_ray_miss_m": 0.154,
+   "glass_cell_m": 0.0169,
+   "eye_side_ok": true
+  },
+  "car_behind": {
+   "2.0": {
+    "same_lane": {
+     "image_share": 0.891,
+     "mean_image_u": 0.461
+    },
+    "left_lane": {
+     "image_share": 0.0,
+     "mean_image_u": null
+    }
+   },
+   "5.0": {
+    "same_lane": {
+     "image_share": 0.534,
+     "mean_image_u": 0.469
+    },
+    "left_lane": {
+     "image_share": 0.07,
+     "mean_image_u": 0.961
+    }
+   },
+   "10.0": {
+    "same_lane": {
+     "image_share": 0.309,
+     "mean_image_u": 0.469
+    },
+    "left_lane": {
+     "image_share": 0.18,
+     "mean_image_u": 0.9
+    }
+   },
+   "20.0": {
+    "same_lane": {
+     "image_share": 0.113,
+     "mean_image_u": 0.469
+    },
+    "left_lane": {
+     "image_share": 0.139,
+     "mean_image_u": 0.79
+    }
+   },
+   "40.0": {
+    "same_lane": {
+     "image_share": 0.028,
+     "mean_image_u": 0.469
+    },
+    "left_lane": {
+     "image_share": 0.033,
+     "mean_image_u": 0.648
+    }
+   }
+  },
+  "garage_wall": {
+   "gap_m": 0.3,
+   "image_share": 1.0,
+   "camera_depth_m": 3.331,
+   "near_m": 0.4933,
+   "beyond_near": true
+  }
+ }
+}

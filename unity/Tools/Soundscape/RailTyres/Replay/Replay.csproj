@@ -39,6 +39,7 @@
     <Compile Include="../../../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Sound/GtDoorSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/CarDoorSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Sound/CityClockSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Transit/StreetTram.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />

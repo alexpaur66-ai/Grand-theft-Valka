@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build against a checkout where install.py has been applied:
+       dotnet run -c Release -p:Root=/path/to/scratch/unity -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+    <Root Condition="'$(Root)' == ''">../../../..</Root>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Root)/Assets/PragueDrive/Simulation/*.cs" />
+    <Compile Include="$(Root)/Assets/PragueDrive/Sound/GtDoorSound.cs" />
+    <Compile Include="$(Root)/Assets/PragueDrive/Sound/CarDoorSound.cs" />
+    <Compile Include="$(Root)/Assets/PragueDrive/Runtime/GtDoorSwing.cs" />
+  </ItemGroup>
+</Project>

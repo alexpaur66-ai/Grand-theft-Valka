@@ -33,6 +33,15 @@ namespace PragueDrive
             showFrustum = new Plane[6];
         }
 
+        // Saloon and any later flat interior mirror: same pass, own lens.
+        PlanarMirrorLens lens;
+
+        internal void ConfigureLens(MeshRenderer face, MeshRenderer bezel, MeshRenderer bodyWindows, PlanarMirrorLens mirrorLens)
+        {
+            ConfigureCrossover(face, bezel, bodyWindows);
+            lens = mirrorLens;
+        }
+
         static Vector3 Point(System.Numerics.Vector3 p) => new Vector3(p.X, p.Y, p.Z);
 
         void Prepare()
@@ -54,11 +63,20 @@ namespace PragueDrive
             rear.enabled = false;
             rear.allowHDR = rear.allowMSAA = rear.allowDynamicResolution = false;
             rear.clearFlags = CameraClearFlags.Skybox;
-            int width = Crossover ? ReverseMirrorShape.Width : Width;
-            int height = Crossover ? ReverseMirrorShape.Height : Height;
+            int width = lens != null ? lens.Width : Crossover ? ReverseMirrorShape.Width : Width;
+            int height = lens != null ? lens.Height : Crossover ? ReverseMirrorShape.Height : Height;
             rear.aspect = (float)width / height;
             rear.farClipPlane = 110f;
-            if (Crossover)
+            if (lens != null)
+            {
+                rear.fieldOfView = lens.VerticalFov;
+                rear.nearClipPlane = lens.Near;
+                mount.transform.SetLocalPositionAndRotation(Point(lens.VirtualEye),
+                                                             Quaternion.LookRotation(Point(lens.Forward), Point(lens.Up)));
+                var plane = lens.CameraClipPlane;
+                rear.projectionMatrix = rear.CalculateObliqueMatrix(new Vector4(plane.X, plane.Y, plane.Z, plane.W));
+            }
+            else if (Crossover)
             {
                 ReverseMirrorShape.LensBasis(out var ahead, out _, out var up);
                 rear.fieldOfView = ReverseMirrorShape.VerticalFov;

@@ -1,0 +1,83 @@
+PASS GT voicing bit-identical to production GtDoorSound: 41,997,600 samples, 6 swing histories x 30/60/144 Hz x 44.1/48 kHz x 256/1024 blocks x outside/inside, with mute and pause
+PASS GT and crossover listeners identical to GtDoorListener.At over 2,000 random poses
+     Gt.shut_onsets = 3
+     Gt.catch_gap_ms = 34
+     Gt.shut_decay40_ms = 185
+     Gt.shut_brightness_hz = 236.37
+     Gt.open_rms_db = -42.3725
+     Gt.shut_peak_dbfs_gain1.65 = -6.18052
+     Crossover.shut_onsets = 3
+     Crossover.catch_gap_ms = 26
+     Crossover.shut_decay40_ms = 215
+     Crossover.shut_brightness_hz = 101.105
+     Crossover.open_rms_db = -51.9649
+     Crossover.shut_peak_dbfs_gain1.65 = -5.56395
+     Saloon.shut_onsets = 3
+     Saloon.catch_gap_ms = 62
+     Saloon.shut_decay40_ms = 185
+     Saloon.shut_brightness_hz = 523.141
+     Saloon.open_rms_db = -36.1567
+     Saloon.shut_peak_dbfs_gain1.65 = -7.9834
+PASS two-stage latch spacing differs: saloon 62 ms, GT 34 ms, crossover 26 ms
+     Gt.slow_swing_hinge_rms_db = -55.0658
+     Crossover.slow_swing_hinge_rms_db = -60.88
+     Saloon.slow_swing_hinge_rms_db = -40.1874
+PASS slow-swing hinge: saloon 14.9 dB over GT
+PASS Gt stepout: deterministic and finite, peak -6.9 dBFS at mixer gain 1.65
+PASS Gt hold: deterministic and finite, peak -6.2 dBFS at mixer gain 1.65
+PASS Gt obstructed: deterministic and finite, peak -6.7 dBFS at mixer gain 1.65
+PASS Gt passerby: deterministic and finite, peak -7.0 dBFS at mixer gain 1.65
+PASS Gt reverse: deterministic and finite, peak -6.0 dBFS at mixer gain 1.65
+PASS Gt reentry: deterministic and finite, peak -6.2 dBFS at mixer gain 1.65
+PASS Crossover stepout: deterministic and finite, peak -5.5 dBFS at mixer gain 1.65
+PASS Crossover hold: deterministic and finite, peak -5.6 dBFS at mixer gain 1.65
+PASS Crossover obstructed: deterministic and finite, peak -4.4 dBFS at mixer gain 1.65
+PASS Crossover passerby: deterministic and finite, peak -5.4 dBFS at mixer gain 1.65
+PASS Crossover reverse: deterministic and finite, peak -4.4 dBFS at mixer gain 1.65
+PASS Crossover reentry: deterministic and finite, peak -3.9 dBFS at mixer gain 1.65
+PASS Saloon stepout: deterministic and finite, peak -8.8 dBFS at mixer gain 1.65
+PASS Saloon hold: deterministic and finite, peak -8.0 dBFS at mixer gain 1.65
+PASS Saloon obstructed: deterministic and finite, peak -6.4 dBFS at mixer gain 1.65
+PASS Saloon passerby: deterministic and finite, peak -5.4 dBFS at mixer gain 1.65
+PASS Saloon reverse: deterministic and finite, peak -5.3 dBFS at mixer gain 1.65
+PASS Saloon reentry: deterministic and finite, peak -3.7 dBFS at mixer gain 1.65
+PASS Gt: door held open 1.45-1.78 s stays silent (RMS 0.0E+000)
+PASS Gt: re-entry unlatches again (2 openings in the history, second-opening RMS -41.9 dB)
+     Gt.obstructed_open_onsets = 1
+PASS Crossover: door held open 1.45-1.78 s stays silent (RMS 0.0E+000)
+PASS Crossover: re-entry unlatches again (2 openings in the history, second-opening RMS -49.2 dB)
+     Crossover.obstructed_open_onsets = 6
+PASS Saloon: door held open 1.45-1.78 s stays silent (RMS 0.0E+000)
+PASS Saloon: re-entry unlatches again (2 openings in the history, second-opening RMS -32.0 dB)
+     Saloon.obstructed_open_onsets = 4
+PASS Gt: silent while muted and paused; largest step at resume 5.39E-004 vs 1.94E-002 in an uninterrupted render
+PASS Crossover: silent while muted and paused; largest step at resume 2.99E-004 vs 1.32E-002 in an uninterrupted render
+PASS Saloon: silent while muted and paused; largest step at resume 4.93E-004 vs 3.23E-002 in an uninterrupted render
+PASS swap saloon->GT during the latch ring: no new step (max 2.92E-003), ring kept (largest difference from the unswapped ring in 50 ms 8.02E-004), GT voicing active once quiet
+PASS swap at rest applies at once
+     Gt.shut_brightness_outside_hz = 236.37
+     Gt.shut_brightness_inside_hz = 101.532
+PASS Gt: shut heard from the seat is duller (102 Hz vs 236 Hz outside)
+PASS Gt: 44.1 vs 48 kHz level over 12 renders -0.13 dB
+     Crossover.shut_brightness_outside_hz = 101.105
+     Crossover.shut_brightness_inside_hz = 69.8765
+PASS Crossover: shut heard from the seat is duller (70 Hz vs 101 Hz outside)
+PASS Crossover: 44.1 vs 48 kHz level over 12 renders +0.04 dB
+     Saloon.shut_brightness_outside_hz = 523.141
+     Saloon.shut_brightness_inside_hz = 290.175
+PASS Saloon: shut heard from the seat is duller (290 Hz vs 523 Hz outside)
+PASS Saloon: 44.1 vs 48 kHz level over 12 renders +0.33 dB
+PASS 0 B allocated over 937 blocks (10 s) with swings and car swaps (0 B)
+     Gt.clip_44100_scale_db = -1.25508E-07
+     Gt.clip_44100_peak_dbfs = -6.22179
+     Crossover.clip_44100_scale_db = -2.18292
+     Crossover.clip_44100_peak_dbfs = -7.20287
+     Saloon.clip_44100_scale_db = 1.50026
+     Saloon.clip_44100_peak_dbfs = -2.07248
+     Gt.clip_48000_scale_db = -1.25508E-07
+     Gt.clip_48000_peak_dbfs = -6.01097
+     Crossover.clip_48000_scale_db = -2.249
+     Crossover.clip_48000_peak_dbfs = -6.65147
+     Saloon.clip_48000_scale_db = 3.26396
+     Saloon.clip_48000_peak_dbfs = -4.71944
+40 passed, 0 failed

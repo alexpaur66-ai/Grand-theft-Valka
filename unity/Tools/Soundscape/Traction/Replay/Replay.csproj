@@ -46,6 +46,7 @@
     <Compile Include="$(Root)/Sound/TramDoorSound.cs" />
     <Compile Include="$(Root)/Sound/TramCabinSound.cs" />
     <Compile Include="$(Root)/Sound/GtDoorSound.cs" />
+    <Compile Include="$(Root)/Sound/CarDoorSound.cs" />
     <Compile Include="$(Root)/Sound/CityClockSound.cs" />
     <Compile Include="$(Root)/Transit/StreetTram.cs" />
     <Compile Include="$(Root)/Traffic/JunctionDrive.cs" />

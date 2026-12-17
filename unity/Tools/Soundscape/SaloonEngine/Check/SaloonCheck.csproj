@@ -46,6 +46,7 @@
     <Compile Include="$(Assets)/Sound/TramDoorSound.cs" />
     <Compile Include="$(Assets)/Sound/TramCabinSound.cs" />
     <Compile Include="$(Assets)/Sound/GtDoorSound.cs" />
+    <Compile Include="$(Assets)/Sound/CarDoorSound.cs" />
     <Compile Include="$(Assets)/Sound/HillCourtsSound.cs" />
     <Compile Include="$(Assets)/Sound/CourtCrockery.cs" />
     <Compile Include="$(Assets)/Sound/WalkSignalSound.cs" />
