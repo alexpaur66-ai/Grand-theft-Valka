@@ -11,7 +11,7 @@ Nineteen district street lamps along the 652 m public return (Na Bělidle → St
 [`osm-evidence.json`](osm-evidence.json) keeps, within 40 m of the pinned route centreline, every `highway=street_lamp` node, every `entrance` node and the `lit` tag of each highway way ([`fetch_osm.py`](fetch_osm.py)). Addresses, user names and changeset ids are dropped.
 
 - **Mapped lamps:** one, node 12898793770, 29.3 m off the route near station 609. It is not on a route leg, so it is recorded and not built.
-- **`lit=yes`:** Na Bělidle, Staropramenná (two of its ways), Svornosti, Jindřicha Plachty, Nádražní, Bozděchova. `lit` untagged: Vrázova and Staropramenná way 106483723.
+- **`lit=yes`:** Na Bělidle, Staropramenná (two of its ways), Svornosti, Jindřicha Plachty, Nádražní, Bozděchova. `lit` untagged: Vrázova (27112458) and Staropramenná ways 27889956 and 106483723.
 - **Entrances:** none mapped within 40 m. The two door lenses use the #337 door positions.
 
 So lighting exists on most legs, but no post position is mapped. Every post here is a design placement at the district spacing.
