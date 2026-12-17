@@ -451,7 +451,9 @@ class DomovyLayer(unittest.TestCase):
                 c = np.concatenate((c[:start], c[end:]))
             light = c.min(1) > 150
             self.assertTrue((c[light, 0]-c[light, 2] <= 2).all(), batch['name'])
-        # Below the main roof every window shows one of the six-pane white sashes.
+        # Below the main roof the remaining windows use the original light sashes.
+        from street_sashes import INTERIOR_TILES
+
         glazing, = [b for b in self.batches if b['texture'] == 'Smichov/FacadeBays']
         p = glazing['positions'].reshape(-1, 4, 3)
         uv = glazing['uvs'].reshape(-1, 4, 2)
@@ -462,7 +464,56 @@ class DomovyLayer(unittest.TestCase):
                 for q, pts in zip(uv.astype(float), p.astype(float))]
         body = [tiles[k] for k, top in keys if k in tiles and top < 25.6]
         self.assertEqual(len(body), self.layer.report['punched windows'])
-        self.assertEqual(set(body), set(domovy.SASH_TILES))
+        self.assertEqual(set(body), set(domovy.SASH_TILES + INTERIOR_TILES))
+
+    def test_street_sashes_keep_the_shell_and_lighting(self):
+        from street_sashes import FACES, INTERIOR_TILES, room_params
+        from EveningRooms.evening_rooms import tile_index
+
+        previous = {b['name']: b for b in domovy.generate(fit_street_sashes=False)[0]}
+        current = {b['name']: b for b in self.batches}
+        self.assertEqual(previous.keys(), current.keys())
+        east, glass = self.layer.plaster['east'].name, self.layer.glazing.name
+        for name, batch in previous.items():
+            if name == east:
+                continue
+            fields = ('positions', 'colors', 'normals', 'indices') if name == glass else (
+                'positions', 'colors', 'normals', 'indices', 'uvs')
+            for field in fields:
+                np.testing.assert_array_equal(batch[field], current[name][field], err_msg=name)
+
+        # Only the fitted sashes may change their atlas tile. Both emissive
+        # occupancy and the screen state are the same after each tile swap.
+        uv0, uv1 = previous[glass]['uvs'], current[glass]['uvs']
+        changed = set(np.flatnonzero((uv0 != uv1).any(1)))
+        self.assertGreaterEqual(len(changed), 80)
+        fitted = set()
+        for opening, tile, face, *_ in self.layer.street_windows:
+            self.assertIn(face.index, FACES)
+            pane = np.s_[opening.start:opening.end]
+            if not np.array_equal(uv0[pane], uv1[pane]):
+                fitted.update(range(opening.start, opening.end))
+                used = int(tile_index(*uv1[pane].mean(0)))
+                self.assertIn(used, INTERIOR_TILES)
+                p = room_params(opening.tint, [tile, used])
+                self.assertEqual(p['level'][0], p['level'][1])
+                self.assertEqual(p['screen'][0], p['screen'][1])
+        self.assertEqual(changed, fitted)
+
+        def keys(b):
+            i = b['indices']
+            return set(zip(map(tuple, b['positions'][i].reshape(-1, 9)),
+                           map(tuple, b['colors'][i].reshape(-1, 12))))
+
+        old, new = previous[east], current[east]
+        p = np.array([corners for corners, _ in keys(old) ^ keys(new)]).reshape(-1, 3)
+        self.assertTrue(((p[:, 1] > 7.6) & (p[:, 1] < 12.6)).all())
+        local = np.zeros(len(p), dtype=bool)
+        for face in (self.layer.body[i] for i in FACES):
+            u, d = face.local(p[:, 0], p[:, 2])
+            local |= (u >= -.001) & (u <= face.length + .001) & (d >= .074) & (d <= .172)
+        self.assertTrue(local.all())
+        self.assertLessEqual(len(new['indices']) - len(old['indices']), 1800)
 
     def test_shell_render_has_no_warm_leak(self):
         """#127: the shell colour in buildings.py must match the cool infill."""
