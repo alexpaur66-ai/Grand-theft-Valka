@@ -1,0 +1,165 @@
+{
+ "base": "64232c9",
+ "drive_model": {
+  "top_speed_kph": 88.2,
+  "reverse_limit_kph": 25.2,
+  "idle_rpm": 900.0,
+  "rpm_cap": 6800.0
+ },
+ "before": {
+  "scale": {
+   "full_scale_kph": 160.0,
+   "top_speed_kph": 88.2,
+   "sweep_used_at_top_speed": 0.5513,
+   "degrees_per_kph": 1.65,
+   "minor_tick_kph": 5,
+   "minor_tick_arcmin_from_eye": 41.27,
+   "needle_degrees": {
+    "0": 132,
+    "30": 82.5,
+    "50": 49.5,
+    "88.2": -13.53
+   },
+   "reverse_needle_degrees": 90.42,
+   "tach_idle_degrees": 98.06,
+   "tach_cap_degrees": -124.46
+  },
+  "visibility": {
+   "items": 17,
+   "wheel_angles": 61,
+   "blocked_by_fixed_trim_or_idle_needles": [],
+   "blocked_by_wet_screen": [],
+   "blocked_by_rim": {},
+   "rim_blocked_pairs": 0,
+   "lit_vertices": 0,
+   "lit_vertex_rim_blocked_pairs": {}
+  },
+  "telltales_mounted": false
+ },
+ "after": {
+  "scale": {
+   "full_scale_kph": 120.0,
+   "top_speed_kph": 88.2,
+   "sweep_used_at_top_speed": 0.735,
+   "degrees_per_kph": 2.2,
+   "minor_tick_kph": 5,
+   "minor_tick_arcmin_from_eye": 55.0,
+   "needle_degrees": {
+    "0": 132,
+    "30": 66.0,
+    "50": 22.0,
+    "88.2": -62.04
+   },
+   "reverse_needle_degrees": 76.56,
+   "tach_idle_degrees": 98.06,
+   "tach_cap_degrees": -124.46
+  },
+  "visibility": {
+   "items": 20,
+   "wheel_angles": 61,
+   "blocked_by_fixed_trim_or_idle_needles": [],
+   "blocked_by_wet_screen": [],
+   "blocked_by_rim": {},
+   "rim_blocked_pairs": 0,
+   "lit_vertices": 270,
+   "lit_vertex_rim_blocked_pairs": {}
+  },
+  "telltales_mounted": true,
+  "telltales": {
+   "telltaleL": {
+    "max_radius_mm": 43.66,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.4,
+    "min_gap_to_face_behind_mm": 0.8,
+    "clearance_to_dial_markings_mm": 6.51,
+    "triangles": 3
+   },
+   "telltaleBrake": {
+    "max_radius_mm": 35.81,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.4,
+    "min_gap_to_face_behind_mm": 0.8,
+    "clearance_to_dial_markings_mm": 16.1,
+    "triangles": 40
+   },
+   "telltaleLights": {
+    "max_radius_mm": 35.51,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.4,
+    "min_gap_to_face_behind_mm": 0.8,
+    "clearance_to_dial_markings_mm": 10.7,
+    "triangles": 26
+   },
+   "telltaleR": {
+    "max_radius_mm": 43.66,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.4,
+    "min_gap_to_face_behind_mm": 0.8,
+    "clearance_to_dial_markings_mm": 1.77,
+    "triangles": 3
+   },
+   "gearR": {
+    "max_radius_mm": 25.53,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.0,
+    "min_gap_to_face_behind_mm": 2.3,
+    "clearance_to_dial_markings_mm": 17.27,
+    "triangles": 14
+   },
+   "gear1": {
+    "max_radius_mm": 25.71,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.0,
+    "min_gap_to_face_behind_mm": 2.3,
+    "clearance_to_dial_markings_mm": 18.17,
+    "triangles": 6
+   },
+   "gear2": {
+    "max_radius_mm": 25.74,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.0,
+    "min_gap_to_face_behind_mm": 2.3,
+    "clearance_to_dial_markings_mm": 17.35,
+    "triangles": 14
+   },
+   "gear3": {
+    "max_radius_mm": 25.7,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.0,
+    "min_gap_to_face_behind_mm": 2.3,
+    "clearance_to_dial_markings_mm": 17.23,
+    "triangles": 22
+   },
+   "gear4": {
+    "max_radius_mm": 25.29,
+    "needle_sweep_overlap_mm2": 0.0,
+    "z_mm": -1.0,
+    "min_gap_to_face_behind_mm": 2.3,
+    "clearance_to_dial_markings_mm": 17.65,
+    "triangles": 6
+   }
+  }
+ },
+ "pack": {
+  "unchanged_batches": 43,
+  "changed": [
+   "cabin/bulb"
+  ],
+  "added": [
+   "gear1/bulb",
+   "gear2/bulb",
+   "gear3/bulb",
+   "gear4/bulb",
+   "gearR/bulb",
+   "telltaleBrake/bulb",
+   "telltaleL/bulb",
+   "telltaleLights/bulb",
+   "telltaleR/bulb"
+  ],
+  "removed": [],
+  "new_cabin_vertices": 790,
+  "new_cabin_vertices_max_radius_from_a_dial_mm": 53.6,
+  "triangles_before": 26494,
+  "triangles_after": 26612
+ }
+}

@@ -1,0 +1,71 @@
+"""Offline checks for the crossover cluster study.
+
+    python3 -B -m unittest discover -s unity/Tools/MotorPool/CrossoverCluster -p 'test_*.py'
+"""
+import json
+from pathlib import Path
+import re
+import sys
+import unittest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import apply_cluster  # noqa: E402
+import cluster  # noqa: E402
+
+
+class ClusterStudy(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.stored = json.loads((HERE / 'results.json').read_text(encoding='utf8'))
+        cls.fresh = cluster.measure()
+
+    def test_results_are_current(self):
+        stored, fresh = dict(self.stored), dict(self.fresh)
+        stored.pop('base'), fresh.pop('base')
+        self.assertEqual(stored, fresh)
+
+    def test_diff_is_zero_context_and_current(self):
+        diff = apply_cluster.zero_context_diff(apply_cluster.REPO)
+        self.assertEqual((HERE / 'cluster.diff').read_text(encoding='utf8'), diff)
+        hunks = re.findall(r'^@@ -\d+(?:,(\d+))? \+\d+(?:,\d+)? @@', diff, re.M)
+        self.assertTrue(hunks)
+        for line in diff.splitlines():
+            self.assertFalse(line.startswith(' '), 'context line in stored patch')
+            if line.startswith('+') and not line.startswith('+++'):
+                self.assertEqual(line, line.rstrip(), 'trailing whitespace')
+
+    def test_dial_and_runtime_agree_on_full_scale(self):
+        generator = int(re.search(r'SPEED_LIMIT = (\d+)', apply_cluster.GAUGE_NEW).group(1))
+        runtime = float(re.search(r'CrossoverSpeed = Dial\(car\.Kph, ([\d.]+)f\)', apply_cluster.READINGS_EDITS[1][1]).group(1))
+        self.assertEqual(generator, runtime)
+        self.assertEqual(self.fresh['after']['scale']['full_scale_kph'], generator)
+        # The crossover's top speed must stay on the scale.
+        self.assertLess(self.fresh['drive_model']['top_speed_kph'], generator)
+
+    def test_telltales_stay_readable(self):
+        after = self.fresh['after']
+        self.assertTrue(after['telltales_mounted'])
+        self.assertFalse(self.fresh['before']['telltales_mounted'])
+        vis = after['visibility']
+        self.assertEqual(vis['rim_blocked_pairs'], 0)
+        self.assertEqual(vis['lit_vertex_rim_blocked_pairs'], {})
+        self.assertEqual(vis['blocked_by_fixed_trim_or_idle_needles'], [])
+        self.assertEqual(vis['blocked_by_wet_screen'], [])
+        for name, lamp in after['telltales'].items():
+            with self.subTest(lamp=name):
+                self.assertEqual(lamp['needle_sweep_overlap_mm2'], 0)
+                self.assertGreaterEqual(lamp['min_gap_to_face_behind_mm'], .5)
+                self.assertGreaterEqual(lamp['clearance_to_dial_markings_mm'], 1.5)
+                self.assertLess(lamp['max_radius_mm'], 47.9)
+
+    def test_only_the_instruments_change(self):
+        pack = self.fresh['pack']
+        self.assertEqual(pack['changed'], ['cabin/bulb'])
+        self.assertEqual(pack['removed'], [])
+        self.assertLessEqual(pack['new_cabin_vertices_max_radius_from_a_dial_mm'], 58)
+        self.assertEqual(len(pack['added']), 9)
+
+
+if __name__ == '__main__':
+    unittest.main()
