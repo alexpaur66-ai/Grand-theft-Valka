@@ -13,7 +13,8 @@ static class Program
     {
         try
         {
-            new RoundTrip(new PragueGame(args[0])).Play();
+            ParkingSessions.Check(args[0]);
+            new RoundTrip(ParkingSessions.RestoreAtAndel(args[0])).Play();
             return 0;
         }
         catch (Exception error)

@@ -1,0 +1,1579 @@
+{
+ "about": "Street walls that face the Anděl to Ženské domovy walk. score = facing wall length × number of public ground-floor categories (OSM points within 4 m of those walls). Owned buildings score 0.",
+ "walk": {
+  "vertices": [
+   [
+    -0.03,
+    0.03
+   ],
+   [
+    -1.76,
+    1.37
+   ],
+   [
+    -7.33,
+    4.05
+   ],
+   [
+    -11.93,
+    4.82
+   ],
+   [
+    -54.75,
+    -0.54
+   ],
+   [
+    -81.83,
+    -3.99
+   ],
+   [
+    -85.86,
+    -12.41
+   ],
+   [
+    -83.94,
+    -20.84
+   ],
+   [
+    -72.82,
+    -84.79
+   ],
+   [
+    -54.75,
+    -187.64
+   ],
+   [
+    -41.12,
+    -265.37
+   ],
+   [
+    -33.25,
+    -314.39
+   ],
+   [
+    -32.1,
+    -320.33
+   ],
+   [
+    -28.64,
+    -332.78
+   ],
+   [
+    -46.5,
+    -335.46
+   ],
+   [
+    -54.76,
+    -337.37
+   ],
+   [
+    -76.58,
+    -341.77
+   ],
+   [
+    -76.58,
+    -373.87
+   ]
+  ],
+  "length": 499.2,
+  "source": "Smichov/data/roads.json centre lines; not a LongWalk planner run"
+ },
+ "totals": {
+  "buildings": 34,
+  "generic": 26,
+  "generic_facing_m": 564.0,
+  "owned_facing_m": 276.8
+ },
+ "chosen": "35184402724390",
+ "rows": [
+  {
+   "id": "35184401000473",
+   "way": 28911641,
+   "game_height": 11.0,
+   "owner": "Flats/PrintShop (Fotografie, buildings.py FOTOGRAFIE)",
+   "osm": {},
+   "addresses": [],
+   "facing_length": 28.7,
+   "walk_s": 13.0,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 10,
+     "a": [
+      -27.871,
+      31.436
+     ],
+     "b": [
+      0.548,
+      35.457
+     ],
+     "length": 28.7,
+     "distance": 28.68,
+     "facing": 0.997,
+     "walk_s": 13.0
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184401000472",
+   "way": 28911640,
+   "game_height": 20.0,
+   "owner": "Smichov/Plzenska (eatery front, buildings.py EATERIES)",
+   "osm": {},
+   "addresses": [],
+   "facing_length": 20.1,
+   "walk_s": 13.4,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 7,
+     "a": [
+      -23.838,
+      15.734
+     ],
+     "b": [
+      -3.869,
+      18.032
+     ],
+     "length": 20.1,
+     "distance": 12.21,
+     "facing": 1.0,
+     "walk_s": 13.4
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725535",
+   "way": 30636703,
+   "game_height": 11.0,
+   "owner": "Architecture/Andel (andel.json)",
+   "osm": {},
+   "addresses": [
+    "Nádražní 25",
+    "Nádražní 344/25",
+    "Nádražní 344/27",
+    "Plzeňská 1",
+    "Plzeňská 344/1",
+    "Stroupežnického 344/30a"
+   ],
+   "facing_length": 27.65,
+   "walk_s": 22.1,
+   "ground_floor": [
+    "shop=newsagent"
+   ],
+   "walls": [
+    {
+     "edge": 27,
+     "a": [
+      -4.637,
+      -14.903
+     ],
+     "b": [
+      -31.903,
+      -19.499
+     ],
+     "length": 27.65,
+     "distance": 21.06,
+     "facing": 0.999,
+     "walk_s": 22.1
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184401000471",
+   "way": 28911639,
+   "game_height": 20.0,
+   "owner": "Smichov/Plzenska (eatery front, buildings.py EATERIES)",
+   "osm": {},
+   "addresses": [],
+   "facing_length": 21.06,
+   "walk_s": 34.0,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 1,
+     "a": [
+      -44.768,
+      13.437
+     ],
+     "b": [
+      -23.838,
+      15.734
+     ],
+     "length": 21.06,
+     "distance": 12.47,
+     "facing": 1.0,
+     "walk_s": 34.0
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184754932191",
+   "way": 382843359,
+   "game_height": 0,
+   "owner": "generic",
+   "osm": {},
+   "addresses": [],
+   "facing_length": 4.05,
+   "walk_s": 42.7,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 1,
+     "a": [
+      -47.072,
+      30.287
+     ],
+     "b": [
+      -43.04,
+      30.67
+     ],
+     "length": 4.05,
+     "distance": 29.57,
+     "facing": 1.0,
+     "walk_s": 42.7
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184754932174",
+   "way": 382843342,
+   "game_height": 15.0,
+   "owner": "Architecture/NovySmichov (entrance.py)",
+   "osm": {},
+   "addresses": [],
+   "facing_length": 53.23,
+   "walk_s": 47.4,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 28,
+     "a": [
+      -98.34,
+      14.395
+     ],
+     "b": [
+      -93.924,
+      14.586
+     ],
+     "length": 4.42,
+     "distance": 23.37,
+     "facing": 0.817,
+     "walk_s": 83.5
+    },
+    {
+     "edge": 29,
+     "a": [
+      -93.924,
+      14.586
+     ],
+     "b": [
+      -88.547,
+      15.544
+     ],
+     "length": 5.46,
+     "distance": 21.25,
+     "facing": 0.96,
+     "walk_s": 83.5
+    },
+    {
+     "edge": 30,
+     "a": [
+      -88.547,
+      15.544
+     ],
+     "b": [
+      -76.451,
+      16.884
+     ],
+     "length": 12.17,
+     "distance": 20.13,
+     "facing": 1.0,
+     "walk_s": 81.6
+    },
+    {
+     "edge": 32,
+     "a": [
+      -75.875,
+      11.522
+     ],
+     "b": [
+      -50.337,
+      12.671
+     ],
+     "length": 25.56,
+     "distance": 13.59,
+     "facing": 0.997,
+     "walk_s": 62.9
+    },
+    {
+     "edge": 33,
+     "a": [
+      -50.337,
+      12.671
+     ],
+     "b": [
+      -44.768,
+      13.437
+     ],
+     "length": 5.62,
+     "distance": 12.59,
+     "facing": 1.0,
+     "walk_s": 47.4
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184380200009",
+   "way": 8111177,
+   "game_height": 8.0,
+   "owner": "Architecture/CornerStudy",
+   "osm": {},
+   "addresses": [
+    "Plzeňská 290/3",
+    "Stroupežnického 290/32"
+   ],
+   "facing_length": 48.76,
+   "walk_s": 57.3,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 5,
+     "a": [
+      -58.978,
+      -37.881
+     ],
+     "b": [
+      -58.402,
+      -43.051
+     ],
+     "length": 5.2,
+     "distance": 21.51,
+     "facing": 0.998,
+     "walk_s": 125.1
+    },
+    {
+     "edge": 8,
+     "a": [
+      -40.352,
+      -16.243
+     ],
+     "b": [
+      -67.042,
+      -19.115
+     ],
+     "length": 26.84,
+     "distance": 17.13,
+     "facing": 1.0,
+     "walk_s": 57.3
+    },
+    {
+     "edge": 11,
+     "a": [
+      -67.426,
+      -19.307
+     ],
+     "b": [
+      -64.546,
+      -35.775
+     ],
+     "length": 16.72,
+     "distance": 16.54,
+     "facing": 1.0,
+     "walk_s": 111.1
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184935416049",
+   "way": 563327217,
+   "game_height": 0,
+   "owner": "generic",
+   "osm": {},
+   "addresses": [],
+   "facing_length": 10.89,
+   "walk_s": 108.1,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 2,
+     "a": [
+      -74.723,
+      -20.456
+     ],
+     "b": [
+      -72.803,
+      -31.179
+     ],
+     "length": 10.89,
+     "distance": 9.17,
+     "facing": 1.0,
+     "walk_s": 108.1
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402724387",
+   "way": 30635555,
+   "game_height": 20.0,
+   "owner": "Architecture/CornerStudy (palace.py)",
+   "osm": {},
+   "addresses": [
+    "Plzeňská 345/5",
+    "Stroupežnického 345/25"
+   ],
+   "facing_length": 16.34,
+   "walk_s": 109.2,
+   "ground_floor": [
+    "shop=clothes"
+   ],
+   "walls": [
+    {
+     "edge": 3,
+     "a": [
+      -90.469,
+      -38.072
+     ],
+     "b": [
+      -93.349,
+      -21.987
+     ],
+     "length": 16.34,
+     "distance": 9.43,
+     "facing": 1.0,
+     "walk_s": 109.2
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402724390",
+   "way": 30635558,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "addr:housenumber": "3181/21",
+    "addr:street": "Stroupežnického",
+    "building": "hotel",
+    "building:levels": "6",
+    "roof:levels": "0",
+    "roof:shape": "flat",
+    "start_date": "2002-10-16"
+   },
+   "addresses": [
+    "Stroupežnického 3181/21",
+    "Stroupežnického 3181/23"
+   ],
+   "facing_length": 82.18,
+   "walk_s": 141.6,
+   "ground_floor": [
+    "leisure=fitness_centre",
+    "shop=books"
+   ],
+   "walls": [
+    {
+     "edge": 7,
+     "a": [
+      -72.42,
+      -145.305
+     ],
+     "b": [
+      -78.18,
+      -107.582
+     ],
+     "length": 38.16,
+     "distance": 9.65,
+     "facing": 1.0,
+     "walk_s": 207.0
+    },
+    {
+     "edge": 9,
+     "a": [
+      -84.901,
+      -108.731
+     ],
+     "b": [
+      -86.053,
+      -101.263
+     ],
+     "length": 7.56,
+     "distance": 15.96,
+     "facing": 1.0,
+     "walk_s": 184.1
+    },
+    {
+     "edge": 11,
+     "a": [
+      -85.093,
+      -101.071
+     ],
+     "b": [
+      -87.013,
+      -89.199
+     ],
+     "length": 12.03,
+     "distance": 14.82,
+     "facing": 1.0,
+     "walk_s": 174.3
+    },
+    {
+     "edge": 15,
+     "a": [
+      -87.397,
+      -86.327
+     ],
+     "b": [
+      -90.469,
+      -66.795
+     ],
+     "length": 19.77,
+     "distance": 14.47,
+     "facing": 1.0,
+     "walk_s": 155.5
+    },
+    {
+     "edge": 19,
+     "a": [
+      -91.429,
+      -65.263
+     ],
+     "b": [
+      -92.197,
+      -60.667
+     ],
+     "length": 4.66,
+     "distance": 14.97,
+     "facing": 1.0,
+     "walk_s": 141.6
+    }
+   ],
+   "score": 164.4
+  },
+  {
+   "id": "35184402725537",
+   "way": 30636705,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "22",
+    "building:levels": "6",
+    "roof:shape": "flat"
+   },
+   "addresses": [
+    "Stroupežnického 2328/30"
+   ],
+   "facing_length": 18.26,
+   "walk_s": 142.9,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 0,
+     "a": [
+      -61.858,
+      -49.753
+     ],
+     "b": [
+      -58.786,
+      -67.753
+     ],
+     "length": 18.26,
+     "distance": 16.77,
+     "facing": 1.0,
+     "walk_s": 142.9
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725538",
+   "way": 30636706,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "13",
+    "building:levels": "6",
+    "roof:shape": "flat"
+   },
+   "addresses": [
+    "Stroupežnického 2327/28"
+   ],
+   "facing_length": 13.79,
+   "walk_s": 158.9,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 3,
+     "a": [
+      -58.786,
+      -67.753
+     ],
+     "b": [
+      -56.482,
+      -81.348
+     ],
+     "length": 13.79,
+     "distance": 16.72,
+     "facing": 1.0,
+     "walk_s": 158.9
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725539",
+   "way": 30636707,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "21",
+    "building:levels": "6",
+    "roof:shape": "flat"
+   },
+   "addresses": [
+    "Stroupežnického 2324/26"
+   ],
+   "facing_length": 17.54,
+   "walk_s": 174.6,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 7,
+     "a": [
+      -56.482,
+      -81.348
+     ],
+     "b": [
+      -53.218,
+      -98.582
+     ],
+     "length": 17.54,
+     "distance": 16.8,
+     "facing": 1.0,
+     "walk_s": 174.6
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725540",
+   "way": 30636708,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "16",
+    "building:levels": "6",
+    "roof:shape": "flat"
+   },
+   "addresses": [
+    "Stroupežnického 2326/24"
+   ],
+   "facing_length": 15.55,
+   "walk_s": 191.1,
+   "ground_floor": [
+    "amenity=fast_food",
+    "shop=electronics"
+   ],
+   "walls": [
+    {
+     "edge": 2,
+     "a": [
+      -53.218,
+      -98.582
+     ],
+     "b": [
+      -50.53,
+      -113.901
+     ],
+     "length": 15.55,
+     "distance": 16.92,
+     "facing": 1.0,
+     "walk_s": 191.1
+    }
+   ],
+   "score": 31.1
+  },
+  {
+   "id": "35184402725541",
+   "way": 30636709,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "19",
+    "building:levels": "6"
+   },
+   "addresses": [
+    "Stroupežnického 590/22"
+   ],
+   "facing_length": 17.51,
+   "walk_s": 207.7,
+   "ground_floor": [
+    "tourism=artwork"
+   ],
+   "walls": [
+    {
+     "edge": 3,
+     "a": [
+      -50.53,
+      -113.901
+     ],
+     "b": [
+      -47.458,
+      -131.135
+     ],
+     "length": 17.51,
+     "distance": 16.94,
+     "facing": 1.0,
+     "walk_s": 207.7
+    }
+   ],
+   "score": 17.5
+  },
+  {
+   "id": "35184402725542",
+   "way": 30636710,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "12",
+    "building:levels": "6"
+   },
+   "addresses": [
+    "Stroupežnického 525/20"
+   ],
+   "facing_length": 24.24,
+   "walk_s": 225.5,
+   "ground_floor": [
+    "amenity=cafe",
+    "amenity=restaurant",
+    "tourism=artwork"
+   ],
+   "walls": [
+    {
+     "edge": 13,
+     "a": [
+      -34.784,
+      -140.901
+     ],
+     "b": [
+      -33.824,
+      -147.029
+     ],
+     "length": 6.2,
+     "distance": 27.7,
+     "facing": 1.0,
+     "walk_s": 231.3
+    },
+    {
+     "edge": 17,
+     "a": [
+      -54.946,
+      -132.476
+     ],
+     "b": [
+      -52.066,
+      -150.284
+     ],
+     "length": 18.04,
+     "distance": 9.23,
+     "facing": 1.0,
+     "walk_s": 225.5
+    }
+   ],
+   "score": 72.7
+  },
+  {
+   "id": "35184402724392",
+   "way": 30635560,
+   "game_height": 23.0,
+   "owner": "generic",
+   "osm": {
+    "building": "hotel",
+    "building:levels": "7",
+    "start_date": "2004-10-07"
+   },
+   "addresses": [
+    "Stroupežnického 3195/19"
+   ],
+   "facing_length": 30.84,
+   "walk_s": 241.5,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 0,
+     "a": [
+      -66.276,
+      -175.561
+     ],
+     "b": [
+      -72.228,
+      -145.305
+     ],
+     "length": 30.84,
+     "distance": 9.58,
+     "facing": 1.0,
+     "walk_s": 241.5
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725543",
+   "way": 30636711,
+   "game_height": 17.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "5",
+    "building:levels": "5",
+    "start_date": "1945-12-31"
+   },
+   "addresses": [
+    "Stroupežnického 522/18"
+   ],
+   "facing_length": 23.9,
+   "walk_s": 246.4,
+   "ground_floor": [
+    "amenity=dentist",
+    "amenity=pharmacy"
+   ],
+   "walls": [
+    {
+     "edge": 10,
+     "a": [
+      -52.066,
+      -150.284
+     ],
+     "b": [
+      -48.034,
+      -173.837
+     ],
+     "length": 23.9,
+     "distance": 9.06,
+     "facing": 1.0,
+     "walk_s": 246.4
+    }
+   ],
+   "score": 47.8
+  },
+  {
+   "id": "35184402725545",
+   "way": 30636713,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "17",
+    "building:levels": "6"
+   },
+   "addresses": [
+    "Bozděchova 758/8",
+    "Stroupežnického 570/9",
+    "Stroupežnického 758/16"
+   ],
+   "facing_length": 22.36,
+   "walk_s": 263.1,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 3,
+     "a": [
+      -27.296,
+      -173.455
+     ],
+     "b": [
+      -26.72,
+      -176.518
+     ],
+     "length": 3.12,
+     "distance": 29.51,
+     "facing": 1.0,
+     "walk_s": 263.1
+    },
+    {
+     "edge": 9,
+     "a": [
+      -48.034,
+      -173.837
+     ],
+     "b": [
+      -44.77,
+      -192.795
+     ],
+     "length": 19.24,
+     "distance": 8.97,
+     "facing": 1.0,
+     "walk_s": 268.0
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402724399",
+   "way": 30635567,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "commercial",
+    "building:levels": "6",
+    "start_date": "2004-06-15"
+   },
+   "addresses": [
+    "Stroupežnického 3191/17"
+   ],
+   "facing_length": 18.58,
+   "walk_s": 263.9,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 9,
+     "a": [
+      -63.204,
+      -196.05
+     ],
+     "b": [
+      -64.356,
+      -186.859
+     ],
+     "length": 9.26,
+     "distance": 9.55,
+     "facing": 0.999,
+     "walk_s": 273.0
+    },
+    {
+     "edge": 11,
+     "a": [
+      -64.548,
+      -187.05
+     ],
+     "b": [
+      -66.084,
+      -177.858
+     ],
+     "length": 9.32,
+     "distance": 9.51,
+     "facing": 1.0,
+     "walk_s": 263.9
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725500",
+   "way": 30636668,
+   "game_height": 14.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "10",
+    "building:levels": "4"
+   },
+   "addresses": [
+    "Bozděchova 970/11",
+    "Stroupežnického 14",
+    "Stroupežnického 970/14"
+   ],
+   "facing_length": 16.69,
+   "walk_s": 302.7,
+   "ground_floor": [
+    "amenity=restaurant"
+   ],
+   "walls": [
+    {
+     "edge": 5,
+     "a": [
+      -41.698,
+      -209.263
+     ],
+     "b": [
+      -39.009,
+      -225.732
+     ],
+     "length": 16.69,
+     "distance": 9.02,
+     "facing": 1.0,
+     "walk_s": 302.7
+    }
+   ],
+   "score": 16.7
+  },
+  {
+   "id": "35184402725317",
+   "way": 30636485,
+   "game_height": 20.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "91",
+    "building:levels": "6",
+    "start_date": "2005-12-22"
+   },
+   "addresses": [
+    "Karla Engliše 1",
+    "Karla Engliše 3211/1",
+    "Karla Engliše 3211/3"
+   ],
+   "facing_length": 20.88,
+   "walk_s": 305.2,
+   "ground_floor": [
+    "amenity=bank"
+   ],
+   "walls": [
+    {
+     "edge": 0,
+     "a": [
+      -57.06,
+      -233.583
+     ],
+     "b": [
+      -61.092,
+      -213.093
+     ],
+     "length": 20.88,
+     "distance": 10.43,
+     "facing": 1.0,
+     "walk_s": 305.2
+    }
+   ],
+   "score": 20.9
+  },
+  {
+   "id": "35184402725501",
+   "way": 30636669,
+   "game_height": 14.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "6",
+    "building:levels": "4",
+    "roof:shape": "gabled"
+   },
+   "addresses": [
+    "Stroupežnického 706/12"
+   ],
+   "facing_length": 15.96,
+   "walk_s": 319.0,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 2,
+     "a": [
+      -39.009,
+      -225.732
+     ],
+     "b": [
+      -36.129,
+      -241.434
+     ],
+     "length": 15.96,
+     "distance": 8.99,
+     "facing": 1.0,
+     "walk_s": 319.0
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725321",
+   "way": 30636489,
+   "game_height": 11.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "5",
+    "building:levels": "3"
+   },
+   "addresses": [
+    "Stroupežnického 122/11"
+   ],
+   "facing_length": 12.03,
+   "walk_s": 321.7,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 8,
+     "a": [
+      -54.948,
+      -245.455
+     ],
+     "b": [
+      -56.868,
+      -233.583
+     ],
+     "length": 12.03,
+     "distance": 10.1,
+     "facing": 1.0,
+     "walk_s": 321.7
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725322",
+   "way": 30636490,
+   "game_height": 11.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "9",
+    "building:levels": "3"
+   },
+   "addresses": [
+    "Klicperova 570/2",
+    "Stroupežnického 570/9"
+   ],
+   "facing_length": 14.46,
+   "walk_s": 331.9,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 1,
+     "a": [
+      -53.219,
+      -253.689
+     ],
+     "b": [
+      -54.948,
+      -245.455
+     ],
+     "length": 8.41,
+     "distance": 10.04,
+     "facing": 0.999,
+     "walk_s": 331.9
+    },
+    {
+     "edge": 7,
+     "a": [
+      -51.875,
+      -259.434
+     ],
+     "b": [
+      -53.027,
+      -253.498
+     ],
+     "length": 6.05,
+     "distance": 9.62,
+     "facing": 1.0,
+     "walk_s": 339.0
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402725502",
+   "way": 30636670,
+   "game_height": 11.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "10",
+    "building:levels": "3"
+   },
+   "addresses": [
+    "Stroupežnického 493/10"
+   ],
+   "facing_length": 25.25,
+   "walk_s": 339.6,
+   "ground_floor": [
+    "shop=hairdresser"
+   ],
+   "walls": [
+    {
+     "edge": 12,
+     "a": [
+      -36.129,
+      -241.434
+     ],
+     "b": [
+      -31.905,
+      -266.328
+     ],
+     "length": 25.25,
+     "distance": 8.98,
+     "facing": 1.0,
+     "walk_s": 339.6
+    }
+   ],
+   "score": 25.2
+  },
+  {
+   "id": "35184402714642",
+   "way": 30625810,
+   "game_height": 14.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "14",
+    "building:levels": "4"
+   },
+   "addresses": [
+    "Klicperova 516/1",
+    "Stroupežnického 516/7"
+   ],
+   "facing_length": 16.91,
+   "walk_s": 367.6,
+   "ground_floor": [
+    "amenity=restaurant"
+   ],
+   "walls": [
+    {
+     "edge": 1,
+     "a": [
+      -46.691,
+      -292.946
+     ],
+     "b": [
+      -49.571,
+      -276.286
+     ],
+     "length": 16.91,
+     "distance": 9.97,
+     "facing": 1.0,
+     "walk_s": 367.6
+    }
+   ],
+   "score": 16.9
+  },
+  {
+   "id": "35184402725482",
+   "way": 30636650,
+   "game_height": 14.0,
+   "owner": "generic",
+   "osm": {
+    "amenity": "doctors;pharmacy",
+    "building": "yes",
+    "building:levels": "4"
+   },
+   "addresses": [
+    "Stroupežnického 529/6"
+   ],
+   "facing_length": 16.91,
+   "walk_s": 378.5,
+   "ground_floor": [
+    "amenity=doctors",
+    "amenity=driving_school",
+    "healthcare=alternative"
+   ],
+   "walls": [
+    {
+     "edge": 4,
+     "a": [
+      -28.832,
+      -283.945
+     ],
+     "b": [
+      -25.952,
+      -300.606
+     ],
+     "length": 16.91,
+     "distance": 9.29,
+     "facing": 1.0,
+     "walk_s": 378.5
+    }
+   ],
+   "score": 50.7
+  },
+  {
+   "id": "35184402714641",
+   "way": 30625809,
+   "game_height": 14.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "5",
+    "building:levels": "4"
+   },
+   "addresses": [
+    "Stroupežnického 591/5"
+   ],
+   "facing_length": 11.08,
+   "walk_s": 381.6,
+   "ground_floor": [
+    "shop=hairdresser"
+   ],
+   "walls": [
+    {
+     "edge": 3,
+     "a": [
+      -44.771,
+      -303.861
+     ],
+     "b": [
+      -46.691,
+      -292.946
+     ],
+     "length": 11.08,
+     "distance": 9.79,
+     "facing": 1.0,
+     "walk_s": 381.6
+    }
+   ],
+   "score": 11.1
+  },
+  {
+   "id": "35184402714640",
+   "way": 30625808,
+   "game_height": 14.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "18",
+    "building:levels": "4"
+   },
+   "addresses": [
+    "Ostrovského 1720/10",
+    "Stroupežnického 1720/3"
+   ],
+   "facing_length": 33.89,
+   "walk_s": 389.3,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 1,
+     "a": [
+      -55.332,
+      -327.223
+     ],
+     "b": [
+      -41.122,
+      -324.542
+     ],
+     "length": 14.46,
+     "distance": 9.73,
+     "facing": 1.0,
+     "walk_s": 436.4
+    },
+    {
+     "edge": 2,
+     "a": [
+      -41.122,
+      -324.542
+     ],
+     "b": [
+      -42.082,
+      -318.414
+     ],
+     "length": 6.2,
+     "distance": 9.55,
+     "facing": 0.999,
+     "walk_s": 404.7
+    },
+    {
+     "edge": 5,
+     "a": [
+      -42.274,
+      -316.882
+     ],
+     "b": [
+      -43.619,
+      -308.074
+     ],
+     "length": 8.91,
+     "distance": 9.27,
+     "facing": 1.0,
+     "walk_s": 395.9
+    },
+    {
+     "edge": 7,
+     "a": [
+      -43.811,
+      -308.074
+     ],
+     "b": [
+      -44.771,
+      -303.861
+     ],
+     "length": 4.32,
+     "distance": 9.57,
+     "facing": 0.998,
+     "walk_s": 389.3
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402714333",
+   "way": 30625501,
+   "game_height": 20.0,
+   "owner": "Smichov/Domovy",
+   "osm": {},
+   "addresses": [],
+   "facing_length": 60.93,
+   "walk_s": 442.7,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 6,
+     "a": [
+      -42.659,
+      -345.607
+     ],
+     "b": [
+      -58.021,
+      -348.096
+     ],
+     "length": 15.56,
+     "distance": 10.23,
+     "facing": 0.998,
+     "walk_s": 442.7
+    },
+    {
+     "edge": 7,
+     "a": [
+      -58.021,
+      -348.096
+     ],
+     "b": [
+      -54.181,
+      -372.225
+     ],
+     "length": 24.43,
+     "distance": 20.48,
+     "facing": 0.988,
+     "walk_s": 485.5
+    },
+    {
+     "edge": 15,
+     "a": [
+      -99.692,
+      -377.778
+     ],
+     "b": [
+      -102.956,
+      -357.096
+     ],
+     "length": 20.94,
+     "distance": 24.74,
+     "facing": 0.988,
+     "walk_s": 492.8
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402714639",
+   "way": 30625807,
+   "game_height": 17.0,
+   "owner": "generic",
+   "osm": {
+    "building": "residential",
+    "building:flats": "18",
+    "building:levels": "5"
+   },
+   "addresses": [
+    "Ostrovského 1721/12"
+   ],
+   "facing_length": 18.19,
+   "walk_s": 452.5,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 5,
+     "a": [
+      -73.191,
+      -330.67
+     ],
+     "b": [
+      -55.332,
+      -327.223
+     ],
+     "length": 18.19,
+     "distance": 10.14,
+     "facing": 1.0,
+     "walk_s": 452.5
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402714637",
+   "way": 30625805,
+   "game_height": 17.0,
+   "owner": "generic",
+   "osm": {},
+   "addresses": [
+    "Ostrovského 11/16"
+   ],
+   "facing_length": 44.58,
+   "walk_s": 467.1,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 2,
+     "a": [
+      -119.086,
+      -339.861
+     ],
+     "b": [
+      -90.282,
+      -334.117
+     ],
+     "length": 29.37,
+     "distance": 28.51,
+     "facing": 0.357,
+     "walk_s": 467.1
+    },
+    {
+     "edge": 3,
+     "a": [
+      -90.282,
+      -334.117
+     ],
+     "b": [
+      -93.162,
+      -319.18
+     ],
+     "length": 15.21,
+     "distance": 21.4,
+     "facing": 0.561,
+     "walk_s": 467.1
+    }
+   ],
+   "score": 0.0
+  },
+  {
+   "id": "35184402714638",
+   "way": 30625806,
+   "game_height": 17.0,
+   "owner": "generic",
+   "osm": {},
+   "addresses": [
+    "Ostrovského 1722/14"
+   ],
+   "facing_length": 17.44,
+   "walk_s": 467.1,
+   "ground_floor": [],
+   "walls": [
+    {
+     "edge": 7,
+     "a": [
+      -90.282,
+      -334.117
+     ],
+     "b": [
+      -73.191,
+      -330.67
+     ],
+     "length": 17.44,
+     "distance": 10.7,
+     "facing": 0.954,
+     "walk_s": 467.1
+    }
+   ],
+   "score": 0.0
+  }
+ ]
+}

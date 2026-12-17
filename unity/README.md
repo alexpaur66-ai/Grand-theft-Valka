@@ -37,6 +37,8 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 Continue on foot along Stroupežnického to the [side entrance](Tools/Smichov/DomovyThreshold/README.md). Look for the warm lintel light on the west pavement, across the grass from stop W and just north of the recycling containers. The entrance position is an estimate and the doors stay closed.
 
+On the way south from Anděl, look for the **KNIHY** and **GALERIE** plaques behind the trees on Stroupežnického. The recessed hotel door is farther down the same frontage. [Footprint, roof height and façade estimates](Tools/Architecture/AndelFronts/README.md)
+
 For the skyline, walk about 25 m beyond the Na Konvářce south pin. Face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
 
 At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg) and follow the benches toward the metro. Press **Y** twice from the afternoon setting to see the [platform lights](../docs/unity/Na-Knizeci-night.jpg).
@@ -168,6 +170,8 @@ Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button
 The green **P** marks the parked car. On foot outdoors, press **M** then **Home**, or open the controller map and press **Y**. In **Explore**, select **Walk Back to Car** or click **P**. The mint line can guide you across the district. For a long return, you can wait on the map or resume walking while the guide searches. Follow the line and wait for traffic or the green walker when prompted. Press **F** at a clear door. If the guide finds no route, follow **P** at the edge of the local map.
 
 **Home** on the map also clears the walking route. Setting another destination replaces it. **X** recovers the parked car to the road and **1–6** start you at a different stop. Release any held walking key before driving.
+
+To keep a parking spot for your next launch, stop clear of the rails for one second and get out. Stay near the car and open the pause map. Choose **Remember parking** or press **T / RB**. The title offers **Enter / A** to continue when the spot is clear, or **R / X** to start at Anděl. Use **Delete / LB** or **Forget** to clear the bookmark. [Parking checks](Tools/ParkingMemory/PRODUCTION.md)
 
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
 
