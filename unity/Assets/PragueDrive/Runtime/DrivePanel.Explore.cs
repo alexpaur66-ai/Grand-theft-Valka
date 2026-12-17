@@ -57,9 +57,13 @@ namespace PragueDrive
         {
             var rows = game.Places.Results;
             if (index < 0 || index >= rows.Count) return;
-            var p = rows[index];
             selected = index;
             page = index / Rows;
+            SelectSpot(game, rows[index]);
+        }
+
+        void SelectSpot(PragueGame game, DistrictDirectory.Spot p)
+        {
             CancelMapInput();
             Drop(game, p.X, p.Z, p.Name, false);
             if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street") &&
@@ -72,7 +76,7 @@ namespace PragueDrive
         {
             roadOption = null;
             if (game.Pin.Set(x, z, name, snap))
-                game.Pin.Update(game.PlayerX, game.PlayerZ, game.OnFoot);
+                game.UpdatePin();
         }
 
         internal bool ExploreKeys(PragueGame game, bool menu, bool padMenu, bool padAccept)
@@ -115,7 +119,8 @@ namespace PragueDrive
                         if (next.Length > 0) next = next.Substring(0, next.Length - 1);
                     }
                     else if (next.Length < 40 && (char.IsLetterOrDigit(c) || c == ' ' || c == '.' ||
-                             c == '-' || c == '/' || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark))
+                             c == '-' || c == '/' || c == '\'' || c == '’' ||
+                             char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark))
                         next += c;
                 }
                 if (next != query) Find(game, next);
@@ -162,12 +167,29 @@ namespace PragueDrive
                     if (!dragged && inside && view.ScreenToWorld(x, y, out float east, out float north))
                     {
                         bool exact = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-                        Drop(game, east, north, "Map pin", !exact);
                         selected = -1;
+                        if (exact || !SelectFlatMarker(game, x, y))
+                            Drop(game, east, north, "Map pin", !exact);
                     }
                 }
                 e.Use();
             }
+        }
+
+        bool FlatMarker(DistrictDirectory.FlatDestination flat, out float x, out float y) =>
+            view.WorldToScreen(flat.Door.X, flat.Door.Z, out x, out y) &&
+            x >= 9 && x <= ViewW - 9 && y >= 9 && y <= ViewH - 9;
+
+        bool SelectFlatMarker(PragueGame game, float x, float y)
+        {
+            foreach (var flat in game.Places.Flats)
+            {
+                if (!FlatMarker(flat, out float px, out float py) ||
+                    Mathf.Abs(x - px) > 9 || Mathf.Abs(y - py) > 9) continue;
+                SelectSpot(game, flat.Target(game.OnFoot));
+                return true;
+            }
+            return false;
         }
 
         static void PinPath(DrivePin pin, Rect rect, float west, float north, float scale)
@@ -354,7 +376,7 @@ namespace PragueDrive
             if (!pin.Active)
             {
                 Text(x, y + 506, 322, 32, "SET A DESTINATION", 18, Aqua, compact);
-                Text(x, y + 538, 322, 25, "Pick a place or click on the map.", 16, Cream);
+                Text(x, y + 538, 322, 25, "Pick a place or search for flat or byt.", 16, Cream);
                 Text(x, y + 570, 322, 25, "Gold marks the main drive.", 16, Steel);
                 Text(x, y + 595, 322, 25, "Mint follows supported roads.", 16, Steel);
                 Text(x, y + 620, 322, 25, "Elsewhere you get a direct distance.", 16, Steel);
@@ -366,6 +388,8 @@ namespace PragueDrive
             string note = pin.Arrived ? "You're close to the destination." :
                 !pin.Routed ? "Straight-line distance only." :
                 pin.Snapped ? "Pin placed on the nearby drive." : "Follow the mint line.";
+            if (game.Places.TryFlat(pin.Name, out var flat))
+                note = game.OnFoot ? flat.WalkNote : flat.DriveNote;
             if (roadOption != null && !pin.Arrived)
             {
                 if (Action(x, y + 566, 322, 32, roadOption))
@@ -436,6 +460,21 @@ namespace PragueDrive
                 Box(p.x - 4, p.y - 4, 8, 8, Gold, 4);
                 Box(left, p.y - 13, 133, 26, Dim, 5);
                 Text(left, p.y - 14, 133, 26, PragueGame.Destinations[i], 16, Cream, compact, TextAnchor.MiddleCenter);
+            }
+            foreach (var flat in game.Places.Flats)
+            {
+                if (!FlatMarker(flat, out float px, out float py)) continue;
+                px += area.x;
+                py += area.y;
+                if (game.Pin.Active && (new Vector2(px, py) - destination).sqrMagnitude < 81) continue;
+                Box(px - 6, py - 6, 12, 12, Aqua, 2);
+                Box(px - 3, py - 3, 6, 6, Sea);
+                if (scale <= .65f && (Event.current.mousePosition - new Vector2(px, py)).sqrMagnitude > 81)
+                    continue;
+                float left = px + 144 < area.xMax ? px + 10 : px - 144;
+                float top = Mathf.Clamp(py - 12, area.y, area.yMax - 24);
+                Box(left, top, 134, 24, Dim, 5);
+                Text(left, top, 134, 24, flat.Label, 15, Cream, compact, TextAnchor.MiddleCenter);
             }
             if (game.OnFoot && area.Contains(parked))
             {

@@ -8,6 +8,10 @@
 
 ![Anděl to Pod Děvínem route and estimated elevation profile](maps/Smichov-drive.png)
 
+## First two walk-in interiors
+
+The first two homes are the [Na Konvářce garden flat](unity/Na-Konvarce-flat.jpg) and the [Anděl photographer’s flat](unity/Andel-flat.jpg). Follow the [walkthrough](../unity/Tools/Flats/README.md) in both directions. Check the five hillside steps, footsteps over both rugs, music, lamps, the return to the parked GT and [a framed street photo](unity/Smichov-prints.jpg). Confirm these in the Windows player before repeating the pattern elsewhere. Keep real street registration separate from invented domestic layouts.
+
 ## After the first drive
 
 The player recognized Anděl but found the stores different from the real corner. Na Konvářce and the area by Ženské domovy felt empty. Keep the route recognizable while filling in these specific places.

@@ -135,7 +135,7 @@ namespace PragueDrive
             "Smichov/FacadeBays" => 10,
             "Smichov/FacadeLime" => 11,
             "Architecture/AndelShops" => 13,
-            _ => item.name switch { "paint" => 1, "chrome" => 2, "glass" => 12, _ => 0 }
+            _ => item.name switch { "paint" => 1, "chrome" => 2, "glass" => 12, "flat" => 14, _ => 0 }
         };
 
         Material Finish(MeshPack.Entry item)

@@ -31,13 +31,21 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 2. Walk about 13 m farther south. When the road is clear, cross to the letterbox on the uphill side. Climb the stone steps between the low walls to the first house.
 3. Come back down to the landing above the low walls. Face uphill and turn left. Walk about 25 m south past the washing line. Follow the white fence to the steps, approaching the arch at an angle from downhill. Walk up to the red door and look back down the bank.
 
-[Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). The doors stay closed. The garden layouts and door positions are artistic estimates.
+[Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). Press **E** at the red door to enter the garden flat. The garden layouts, door positions and private rooms are artistic estimates.
 
 [Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). From start **2**, head south on Radlická. The long west wing with the blue panels is on the left beyond Ostrovského. To reach the [stone entrance](../docs/unity/Domovy-doorway.jpg), turn left onto Ostrovského. Park clear of the path on the right. Follow it about 30 metres south across the court. To try the [parking manoeuvres](../docs/unity/Domovy-parking.md), pin **Ženské domovy parking** at the south gate.
 
 For the skyline, walk about 25 m beyond the Na Konvářce south pin. Face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
 
 At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg) and follow the benches toward the metro. Press **Y** twice from the afternoon setting to see the [platform lights](../docs/unity/Na-Knizeci-night.jpg).
+
+## Visit the flats
+
+[Na Konvářce garden flat](../docs/unity/Na-Konvarce-flat.jpg) · [Anděl photographer’s flat](../docs/unity/Andel-flat.jpg) · [Frame a photograph](../docs/unity/Smichov-prints.jpg) · [Listen to the floors](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Footsteps.mp3)
+
+Press **M**, then **Tab** and search for `flat` or `byt`. In the GT, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the bank, walk through the white arch and go to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
+
+Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
 ## Controls
 
@@ -62,6 +70,7 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped GT or get back in through either clear door |
+| E on foot | Use a flat entrance, lamp, stereo or picture frame |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
@@ -272,6 +281,7 @@ The route, mapped content and derived databases are © [OpenStreetMap contributo
 | --- | --- |
 | Car handling, tyre contact and body motion | [Simulation](Assets/PragueDrive/Simulation), [district queries](Assets/PragueDrive/Geography) |
 | Game loop, camera, dashboard and audio | [Runtime](Assets/PragueDrive/Runtime), [sound synthesis](Assets/PragueDrive/Sound) |
+| Flats and furniture | [Room generation](Tools/Flats/README.md), [walking plans](Assets/PragueDrive/Flats/FlatPlan.cs), [interactions](Assets/PragueDrive/Runtime/FlatView.cs) |
 | Road geometry, inlays, signs and collision boxes | [Street tools](Tools/Smichov/README.md) |
 | Landmarks, skyline and neighbourhood | [Architecture](Tools/Architecture/README.md), [houses](Tools/Smichov/Houses.md) |
 | Residents, tram and parked cars | [Crowd](Tools/Crowd/README.md), [tram](Tools/Tram/README.md), [fleet](Tools/Fleet/README.md) |
