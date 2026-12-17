@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>FootRouteCheck</AssemblyName>
+    <!-- Game sources and data. Point at another checkout, e.g. current main, with -p:PragueAssets=... -->
+    <PragueAssets Condition="'$(PragueAssets)' == ''">../../Assets/PragueDrive</PragueAssets>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(PragueAssets)/Simulation/*.cs" />
+    <Compile Include="$(PragueAssets)/Walking/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/FootRoute/*.cs" />
+    <Compile Include="$(PragueAssets)/Flats/FlatPlan.cs" />
+    <Compile Include="$(PragueAssets)/Crowd/StreetLife.cs" />
+    <Compile Include="$(PragueAssets)/Geography/*.cs" />
+    <Compile Include="$(PragueAssets)/Transit/StreetTram.cs" />
+    <Compile Include="$(PragueAssets)/Traffic/StreetTraffic.cs" />
+    <Compile Include="$(PragueAssets)/Traffic/StreetVehicles.cs" />
+    <None Include="$(PragueAssets)/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueAssets)/Resources/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueAssets)/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueAssets)/Resources/Flats/HillPlan.csv" Link="HillPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueAssets)/Resources/Flats/CityPlan.csv" Link="CityPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueAssets)/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueAssets)/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueAssets)/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
