@@ -150,14 +150,18 @@ def canopy(mesh, g, u0, u1, stripes=False):
     p = g['p']
     mesh.quad(p(u1, TOP, .06), p(u0, TOP, .06), p(u0, y1, DEPTH), p(u1, y1, DEPTH), 0x1f2325)  # underside
     for u in (u0, u1):
-        mesh.tri(p(u, TOP, .06), p(u, y1, DEPTH), p(u, y1, .06), CANVAS)
-        mesh.quad(p(u, y1, .06), p(u, y1, DEPTH), p(u, y1 - VALANCE, DEPTH), p(u, y1 - VALANCE, .06), CANVAS)
+        # Opposite ends must both face away from the canvas.
+        direction = 1 if u == u0 else -1
+        tip = [p(u, TOP, .06), p(u, y1, DEPTH), p(u, y1, .06)]
+        side = [p(u, y1, .06), p(u, y1, DEPTH), p(u, y1 - VALANCE, DEPTH), p(u, y1 - VALANCE, .06)]
+        mesh.tri(*tip[::direction], CANVAS)
+        mesh.quad(*side[::direction], CANVAS)
 
 
 def fascia(mesh, g, u0, u1):
     p = g['p']
     # d 0.005: in front of the glass (d 0), behind signBoard() (d 0.01–0.075).
-    mesh.quad(p(u0, FASCIA[0], .005), p(u1, FASCIA[0], .005), p(u1, FASCIA[1], .005), p(u0, FASCIA[1], .005),
+    mesh.quad(p(u0, FASCIA[0], .005), p(u0, FASCIA[1], .005), p(u1, FASCIA[1], .005), p(u1, FASCIA[0], .005),
               FASCIA_RGB)
 
 
@@ -361,6 +365,8 @@ def main(argv=None):
     if args.check:
         if (HERE / f'canopy{suffix}.json').read_text(encoding='utf-8') != text:
             errs.append(f'canopy{suffix}.json is stale')
+        if (HERE / f'canopy{suffix}.obj').read_text(encoding='utf-8') != obj(mesh):
+            errs.append(f'canopy{suffix}.obj is stale')
     else:
         (HERE / f'canopy{suffix}.json').write_text(text, encoding='utf-8')
         (HERE / f'canopy{suffix}.obj').write_text(obj(mesh), encoding='utf-8')
