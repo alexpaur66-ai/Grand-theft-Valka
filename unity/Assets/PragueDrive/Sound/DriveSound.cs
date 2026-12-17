@@ -114,6 +114,9 @@ namespace PragueDrive
                 frame.Murmur = crowd.Conversations(at.x, at.z, right.x, right.z);
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
                           tram.Speed, tram.Bell, tram.Braking);
+            var coach = tram.Boxes[0];
+            frame.TramDoors = TramDoorListener.At(tram.Doors, tram.X, tram.Z, coach.S, coach.C,
+                                                  at.x, at.z, right.x, right.z);
             if (traffic != null && car != null)
             {
                 if (!walk.Active) ears = new TrafficListener(at.x, at.z, right.x, right.z, car.Yaw, car.Speed);
