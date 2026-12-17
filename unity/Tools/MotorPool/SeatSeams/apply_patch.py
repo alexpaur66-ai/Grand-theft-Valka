@@ -1,15 +1,9 @@
-"""Three anchored edits to the crossover generator, tried only in scratch copies.
+"""Reproduce or recover the crossover seam fit using exact source anchors.
 
-The edits touch `unity/Tools/PlayerCar/exterior.py` and `cockpit.py` and
-nothing else. Each anchor must occur exactly once, so a moved or already
-patched generator fails loudly instead of being edited twice.
-
-    python3 -B unity/Tools/MotorPool/SeatSeams/apply_patch.py --diff   # print the patch
-    python3 -B unity/Tools/MotorPool/SeatSeams/apply_patch.py --write-diff
-    python3 -B unity/Tools/MotorPool/SeatSeams/apply_patch.py --apply  # edit the real tree (integrator only)
-
-After `--apply`, rebuild with `python3 -B unity/Tools/PlayerCar/build.py` and
-`python3 -B unity/Tools/PlayerCar/WetCabin/wetcabin.py --check`.
+The production tree already contains the fit. Run --check to confirm that
+seams.diff matches it, or --reverse --apply in a scratch tree to recover
+the baseline for comparison. Rebuild with unity/Tools/PlayerCar/build.py
+if you apply the fit to a pre-integration tree.
 """
 import argparse
 import difflib
@@ -22,37 +16,87 @@ REPO = HERE.parents[3]
 PLAYER = 'unity/Tools/PlayerCar'
 DIFF = HERE / 'seams.diff'
 
-HELPER = '''def housing_slope(point, housing, hit):
-    """|n_z| of the housing face that a +Z ray from `point` meets at `hit`.
+HELPER = '''def mirror_depth(point, housing):
+    distances = pc.ray_distances(point, [0., 0., 1.], housing)
+    hit = distances.min(initial=math.inf)
+    if not math.isfinite(hit):
+        raise ValueError('Mirror glass exceeds its housing')
+    faces = housing[np.abs(distances - hit) < 1e-7]
+    normals = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    slopes = np.abs(normals[:, 2]) / np.linalg.norm(normals, axis=1)
+    # Set the glass 1.5 mm off the nearest face along its normal. Limit the
+    # depth change to 10 mm at the shallow underside of the mount.
+    return hit - .0015 / max(float(slopes.max()), .15)
 
-    Clamped at 0.15 so a near-horizontal face lifts the glass at most 10 mm.
-    """
-    a, b, c = housing[:, 0], housing[:, 1], housing[:, 2]
-    e1, e2 = b - a, c - a
-    h = np.cross([0., 0., 1.], e2)
-    det = np.einsum('ij,ij->i', e1, h)
-    ok = np.abs(det) > 1e-12
-    inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
-    s = point - a
-    u = np.einsum('ij,ij->i', s, h) * inv
-    q = np.cross(s, e1)
-    v = q[:, 2] * inv
-    t = np.einsum('ij,ij->i', e2, q) * inv
-    on = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (np.abs(t - hit) < 1e-7)
-    n = np.cross(e1[on], e2[on])
-    slope = np.abs(n[:, 2]) / np.linalg.norm(n, axis=1)
-    return max(float(slope.max()), .15)
+
+def mirror_setback(points, indices, housing, clearance=.0005):
+    """Extra depth needed to clear each housing facet across a whole mirror triangle."""
+    normals = np.cross(housing[:, 1] - housing[:, 0], housing[:, 2] - housing[:, 0])
+    rear = normals[:, 2] < -1e-10
+    housing, normals = housing[rear], normals[rear]
+    corners = housing[:, 0]
+    slopes = normals[:, :2] / normals[:, 2, None]
+    margin = clearance * np.linalg.norm(normals, axis=1) / -normals[:, 2]
+    outlines = [Polygon(tri[:, :2]) for tri in housing]
+    low, high = housing[:, :, :2].min(axis=1), housing[:, :, :2].max(axis=1)
+    setback = np.zeros(len(points))
+    for face in indices:
+        tri = points[face]
+        xy = tri[:, :2]
+        near = ((low <= xy.max(axis=0)) & (high >= xy.min(axis=0))).all(axis=1)
+        mirror = Polygon(xy)
+        normal = np.cross(tri[1] - tri[0], tri[2] - tri[0])
+        slope = normal[:2] / normal[2]
+        for j in np.flatnonzero(near):
+            overlap = mirror.intersection(outlines[j])
+            if overlap.is_empty:
+                continue
+            # The depth difference is linear over the shared projection, so
+            # its maximum is at an overlap corner, including the edges.
+            samples = get_coordinates(overlap)
+            mirror_z = tri[0, 2] - (samples - xy[0]) @ slope
+            housing_z = corners[j, 2] - (samples - corners[j, :2]) @ slopes[j]
+            needed = (mirror_z - housing_z).max() + margin[j]
+            setback[face] = np.maximum(setback[face], needed)
+    return setback
 
 
 def mirror_face(car, wrapped, template, tag, side):'''
 
 EDITS = [
-    # 1. Mirror glass: the lower rim met the sloping mount underside 0.03-0.30 mm
-    # off, because the 1.5 mm setback was taken along +Z, not the face normal.
+    ('playercar.py',
+     'def first_hit(origin, direction, tris):\n'
+     '    """Distance along a ray to the nearest triangle (Moller-Trumbore), or inf."""\n',
+     'def ray_distances(origin, direction, tris):\n'
+     '    """Ray distance per triangle, with infinity for a miss (Möller–Trumbore)."""\n'),
+    ('playercar.py',
+     '    return float(t[hit].min()) if hit.any() else math.inf\n',
+     '    return np.where(hit, t, math.inf)\n'
+     '\n'
+     '\n'
+     'def first_hit(origin, direction, tris):\n'
+     '    """Distance along a ray to the nearest triangle, or infinity."""\n'
+     '    return float(ray_distances(origin, direction, tris).min(initial=math.inf))\n'),
+    # 1. Mirror glass: preserve the outline in X and Y while clearing the sloping housing.
+    ('exterior.py', 'from shapely.geometry import MultiPoint\n',
+     'from shapely import get_coordinates\nfrom shapely.geometry import MultiPoint, Polygon\n'),
     ('exterior.py', 'def mirror_face(car, wrapped, template, tag, side):', HELPER),
-    ('exterior.py', '            point[2] += hit - .0015\n',
-     '            # 1.5 mm off the housing along the face normal, not along +Z.\n'
-     '            point[2] += hit - .0015 / housing_slope(point, housing, hit)\n'),
+    ('exterior.py',
+     '            hit = pc.first_hit(point, np.array([0., 0., 1.]), housing)\n'
+     '            if not math.isfinite(hit):\n'
+     "                raise ValueError('Mirror glass exceeds its housing')\n"
+     '            point[2] += hit - .0015\n',
+     '            point[2] += mirror_depth(point, housing)\n'),
+    ('exterior.py', "    mirror = pack_detail(mesh, template, 'Mirror', tag)\n",
+     "    mirror = pack_detail(mesh, template, 'Mirror', tag)\n"
+     "    points = mirror['positions']\n"
+     "    setback = mirror_setback(points.astype(float), mirror['indices'], housing)\n"
+     '    # The first ring is effectively the centre. Keep it level and join the\n'
+     '    # coincident ends of each ring before applying the interpolated depth.\n'
+     '    setback = setback.reshape(len(radii), len(angle))\n'
+     '    setback[0] = setback[0].max()\n'
+     '    setback[:, [0, -1]] = np.maximum(setback[:, 0], setback[:, -1])[:, None]\n'
+     '    points[:, 2] -= setback.ravel()\n'),
     # 2. Indicator-stalk tick: drawn exactly on the knob's rear face (z -22).
     ('cockpit.py', "line(stalk, MARKING, 'c4c8be', (s * 97, 9), (s * 97, 16), .8, -22)",
      "line(stalk, MARKING, 'c4c8be', (s * 97, 9), (s * 97, 16), .8, -23)"),
@@ -66,15 +110,17 @@ EDITS = [
 ]
 
 
-def patched(root):
-    """{relative path: (old text, new text)} for the PlayerCar tree at `root`."""
+def patched(root, *, reverse=False):
+    """Return {filename: (source text, transformed text)} without writing."""
     out = {}
-    for name, old, new in EDITS:
+    for name, old, new in reversed(EDITS) if reverse else EDITS:
+        if reverse:
+            old, new = new, old
         path = Path(root) / PLAYER / name
         before = out[name][1] if name in out else path.read_text(encoding='utf8')
         count = before.count(old)
         if count != 1:
-            raise SystemExit(f'{name}: anchor found {count} times: {old.strip()[:60]!r}')
+            raise ValueError(f'{name}: anchor found {count} times: {old.strip()[:60]!r}')
         original = out[name][0] if name in out else before
         out[name] = (original, before.replace(old, new))
     return out
@@ -82,14 +128,21 @@ def patched(root):
 
 def diff(root=REPO):
     lines = []
-    for name, (old, new) in patched(root).items():
+    for name, (new, old) in sorted(patched(root, reverse=True).items()):
         rel = f'{PLAYER}/{name}'
-        lines += difflib.unified_diff(old.splitlines(True), new.splitlines(True), 'a/' + rel, 'b/' + rel)
+        lines.extend(difflib.unified_diff(old.splitlines(keepends=True),
+                                          new.splitlines(keepends=True),
+                                          'a/' + rel, 'b/' + rel, n=0))
     return ''.join(lines)
 
 
+def write(root, *, reverse=False):
+    for name, (_, result) in patched(root, reverse=reverse).items():
+        (Path(root) / PLAYER / name).write_text(result, encoding='utf8')
+
+
 def scratch(folder):
-    """Copy PlayerCar into `folder` beside links to the rest of unity/, then patch the copy."""
+    """Restore the pre-fit generator in a scratch copy beside read-only input links."""
     folder = Path(folder)
     tools = folder / 'unity/Tools'
     tools.mkdir(parents=True)
@@ -101,8 +154,7 @@ def scratch(folder):
             (tools / entry.name).symlink_to(entry)
     shutil.copytree(REPO / PLAYER, tools / 'PlayerCar',
                     ignore=shutil.ignore_patterns('__pycache__'))
-    for name, (_, new) in patched(REPO).items():
-        (tools / 'PlayerCar' / name).write_text(new, encoding='utf8')
+    write(folder, reverse=True)
     return folder
 
 
@@ -111,21 +163,26 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--diff', action='store_true')
     group.add_argument('--write-diff', action='store_true')
-    group.add_argument('--check', action='store_true', help='seams.diff matches the edits')
-    group.add_argument('--apply', action='store_true')
+    group.add_argument('--check', action='store_true', help='seams.diff matches the live fit')
+    group.add_argument('--apply', action='store_true', help='apply the fit to the baseline')
+    parser.add_argument('--reverse', action='store_true', help='restore the baseline with --apply')
     args = parser.parse_args()
-    if args.diff:
-        sys.stdout.write(diff())
-    elif args.write_diff:
-        DIFF.write_text(diff(), encoding='utf8')
-    elif args.check:
-        if not DIFF.is_file() or DIFF.read_text(encoding='utf8') != diff():
-            sys.exit('seams.diff is stale. Run apply_patch.py --write-diff')
-        print('seams.diff is current')
-    else:
-        for name, (_, new) in patched(REPO).items():
-            (REPO / PLAYER / name).write_text(new, encoding='utf8')
-        print('Patched; now rebuild with unity/Tools/PlayerCar/build.py')
+    if args.reverse and not args.apply:
+        parser.error('--reverse requires --apply')
+    try:
+        if args.diff:
+            sys.stdout.write(diff())
+        elif args.write_diff:
+            DIFF.write_text(diff(), encoding='utf8')
+        elif args.check:
+            if not DIFF.is_file() or DIFF.read_text(encoding='utf8') != diff():
+                sys.exit('seams.diff is stale. Run apply_patch.py --write-diff')
+            print('seams.diff is current')
+        else:
+            write(REPO, reverse=args.reverse)
+            print('Generator updated. Rebuild with unity/Tools/PlayerCar/build.py.')
+    except ValueError as err:
+        sys.exit(str(err))
 
 
 if __name__ == '__main__':

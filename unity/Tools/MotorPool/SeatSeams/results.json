@@ -1613,8 +1613,7 @@
       ],
       "probes": [
        "chase",
-       "driver seat",
-       "left kerb abeam"
+       "driver seat"
       ]
      },
      "body/Fittings + body/Fittings": {
@@ -2820,12 +2819,10 @@
       ],
       "visible_from": [
        "driver seat",
-       "left kerb abeam",
        "chase"
       ],
       "alternates_from": [
        "driver seat",
-       "left kerb abeam",
        "chase"
       ]
      },
@@ -7547,5 +7544,9 @@
  "triangles": {
   "before": 26494,
   "after": 26494
+ },
+ "pack_sha256": {
+  "before": "07ea158870cf95aaa10adba7c32d2f8edb438bda79e8427ff68cfa7e471b1630",
+  "after": "b941959d9acaa061f21c0f653fd4a03eef31be622ca57867c94ba43c3e336681"
  }
 }

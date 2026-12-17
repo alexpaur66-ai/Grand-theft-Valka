@@ -10,18 +10,18 @@ within `--gap` metres of each other over that overlap. Pairs that face
 opposite ways are back to back: back-face culling draws only one of them,
 so they cannot alternate. Pairs that face the same way are probed with depth
 rays from fixed eye points to sample points in the overlap. A sample is
-*visible* when nothing else is in front of it. A visible sample *alternates*
+*visible* when both faces draw toward the eye and nothing else is in front
+of it. A visible sample *alternates*
 when the two faces would put a different material or colour on that pixel.
 Anything else is a hidden seam or a visible but identical overlap (a false
 positive for flicker).
 
 Run from the repository root:
-    python3 -B unity/Tools/MotorPool/SeatSeams/seams.py              # production pack
-    python3 -B unity/Tools/MotorPool/SeatSeams/seams.py --patched    # scratch patch
+    python3 -B unity/Tools/MotorPool/SeatSeams/seams.py              # baseline and fitted pack
     python3 -B unity/Tools/MotorPool/SeatSeams/seams.py --check      # results.json is current
 """
 import argparse
-import contextlib
+import hashlib
 import importlib
 import json
 import math
@@ -31,6 +31,8 @@ import tempfile
 
 import numpy as np
 from shapely.geometry import Polygon
+
+import apply_patch
 
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1]
@@ -79,7 +81,7 @@ def material(batch):
 
 def scene(batches, exterior, angle):
     """Opaque triangles with the doors swung `angle` degrees."""
-    keys, P, C, owner, double = [], [], [], [], []
+    P, C, owner, double = [], [], [], []
     for number, b in enumerate(batches):
         mode = b.get('mode') or 'solid'
         if mode == 'glass' or b['part'].startswith(('spindle', 'blade')):
@@ -94,15 +96,16 @@ def scene(batches, exterior, angle):
         P.append(tri)
         C.append(colour)
         owner.append(np.full(len(tri), number))
-        keys.append(material(b))
         double.append(np.full(len(tri), bool(b.get('doubleSided'))))
     P = np.concatenate(P)
     n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
     area = np.linalg.norm(n, axis=1) / 2
     ok = area > 1e-10
     n[ok] /= (2 * area[ok])[:, None]
-    return dict(P=P, n=n, area=area, colour=np.concatenate(C), owner=np.concatenate(owner),
-                double=np.concatenate(double), batches=batches)
+    centre = P.mean(1)
+    radius = np.max(np.linalg.norm(P - centre[:, None], axis=2), 1)
+    return dict(P=P, n=n, area=area, centre=centre, radius=radius, colour=np.concatenate(C),
+                owner=np.concatenate(owner), double=np.concatenate(double), batches=batches)
 
 
 def in_roi(P):
@@ -188,21 +191,19 @@ def samples(o):
     return np.vstack([o['centre'], o['centre'] + .7 * (corners - o['centre'])])
 
 
-def first_hits(S, eye, targets, skip=None):
+def first_hits(S, eye, targets):
     """Nearest front-facing (or double-sided) hit distance and triangle per target ray."""
     P, n, double = S['P'], S['n'], S['double']
     eye = np.asarray(eye, float)
-    centre = P.mean(1)
-    radius = np.max(np.linalg.norm(P - centre[:, None], axis=2), 1)
+    w = S['centre'] - eye
     out_t = np.full(len(targets), np.inf)
     out_k = np.full(len(targets), -1)
     for r, target in enumerate(targets):
         d = target - eye
         length = np.linalg.norm(d)
         d = d / length
-        w = centre - eye
         s = np.clip(w @ d, 0, length + .01)
-        near = np.linalg.norm(w - s[:, None] * d, axis=1) <= radius + 1e-4
+        near = np.linalg.norm(w - s[:, None] * d, axis=1) <= S['radius'] + 1e-4
         k = np.flatnonzero(near)
         if not len(k):
             continue
@@ -263,16 +264,23 @@ def analyse(batches, exterior, gap=GAP, poses=POSES):
             if same:
                 pts = samples(o)
                 ka, kb = material(S['batches'][S['owner'][i]]), material(S['batches'][S['owner'][j]])
+                pair_normals = S['n'][[i, j]]
+                pair_double = S['double'][[i, j]]
                 for name, eye in PROBES.items():
-                    t, k = first_hits(S, eye, pts)
-                    dist = np.linalg.norm(pts - np.asarray(eye), axis=1)
+                    to_eye = np.asarray(eye) - pts
+                    facing = ((to_eye @ pair_normals.T > 0) | pair_double).all(axis=1)
+                    if not facing.any():
+                        continue
+                    visible_pts = pts[facing]
+                    t, k = first_hits(S, eye, visible_pts)
+                    dist = np.linalg.norm(to_eye[facing], axis=1)
                     seen = (k >= 0) & (t >= dist - gap - 2e-4)
                     if not seen.any():
                         continue
                     row['visible_from'].append(name)
                     differ = ka != kb
                     if not differ:
-                        for p in pts[seen]:
+                        for p in visible_pts[seen]:
                             if np.max(np.abs(colour_at(S, i, p) - colour_at(S, j, p))) > 2:
                                 differ = True
                                 break
@@ -314,24 +322,13 @@ def summarise(rows):
         alternating=[r for r in alt])
 
 
-@contextlib.contextmanager
-def patched_tree():
-    """A scratch copy of PlayerCar (plus its Cabin/Car/Fleet/MotorPool imports) with the patch applied."""
-    sys.path.insert(0, str(HERE))
-    import apply_patch
-    with tempfile.TemporaryDirectory() as folder:
-        root = apply_patch.scratch(Path(folder))
-        yield root
-
-
-def run(patched=False, poses=POSES, gap=GAP):
-    if patched:
-        with patched_tree() as root:
-            build, exterior = load_generator(root / 'unity/Tools/PlayerCar')
-            batches = build.generate()
-            return analyse(batches, exterior, gap, poses), batches
-    build, exterior = load_generator()
+def run(player, output, poses=POSES, gap=GAP):
+    """Measure a generator and bake its pack independently into scratch."""
+    build, exterior = load_generator(player)
     batches = build.generate()
+    build.pc.bake.write_pack(output, batches)
+    if player == PLAYER and output.read_bytes() != build.OUTPUT.read_bytes():
+        sys.exit('Crossover.bytes differs from the fitted bake. Run unity/Tools/PlayerCar/build.py')
     return analyse(batches, exterior, gap, poses), batches
 
 
@@ -341,33 +338,44 @@ def triangles(batches):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--patched', action='store_true', help='measure the scratch-patched generator')
+    parser.add_argument('--patched', action='store_true', help='measure only the live fitted generator')
     parser.add_argument('--check', action='store_true', help='fail if results.json is stale')
     parser.add_argument('--gap', type=float, default=GAP)
+    parser.add_argument('--closed', action='store_true', help='measure only the closed doors')
     args = parser.parse_args()
-    if args.check or not args.patched:
-        before, b0 = run(False, gap=args.gap)
-        after, b1 = run(True, gap=args.gap)
-        data = json.loads(json.dumps(dict(before=before, after=after,
-                                          triangles=dict(before=triangles(b0), after=triangles(b1))),
-                                     default=list))
-        text = json.dumps(data, indent=1, ensure_ascii=False) + '\n'
-        if args.check:
-            if not RESULTS.is_file() or RESULTS.read_text(encoding='utf8') != text:
-                sys.exit('results.json is stale. Run unity/Tools/MotorPool/SeatSeams/seams.py')
-            print('results.json is current')
-            return
-        RESULTS.write_text(text, encoding='utf8')
-        report(data)
+    default = not args.patched and not args.closed and args.gap == GAP
+    if args.check and not default:
+        parser.error('--check requires the default poses, gap and both generators')
+    poses = (0,) if args.closed else POSES
+    with tempfile.TemporaryDirectory() as folder:
+        folder = Path(folder)
+        sources = {}
+        if not args.patched:
+            sources['before'] = apply_patch.scratch(folder / 'baseline') / apply_patch.PLAYER
+        sources['after'] = PLAYER
+        data = {}
+        counts, hashes = {}, {}
+        for phase, source in sources.items():
+            pack = folder / f'{phase}.bytes'
+            data[phase], batches = run(source, pack, poses, args.gap)
+            counts[phase] = triangles(batches)
+            hashes[phase] = hashlib.sha256(pack.read_bytes()).hexdigest()
+        data.update(triangles=counts, pack_sha256=hashes)
+    text = json.dumps(data, indent=1, ensure_ascii=False) + '\n'
+    if args.check:
+        if not RESULTS.is_file() or RESULTS.read_text(encoding='utf8') != text:
+            sys.exit('results.json is stale. Run unity/Tools/MotorPool/SeatSeams/seams.py')
+        print('results.json and Crossover.bytes are current')
         return
-    after, _ = run(True, gap=args.gap)
-    report(dict(after=after))
+    if default:
+        RESULTS.write_text(text, encoding='utf8')
+    report(data)
 
 
 def report(data):
     for phase, rep in data.items():
-        if phase == 'triangles':
-            print('triangles', rep)
+        if phase in ('triangles', 'pack_sha256'):
+            print(phase, rep)
             continue
         for angle, s in rep['poses'].items():
             print(f"{phase} {angle:>2}°: pairs {s['pairs']}, back-to-back {s['back_to_back']}, "

@@ -1,6 +1,7 @@
-"""Synthetic checks for the seam finder and the patch anchors (no generator run)."""
+"""Check seam geometry, patch round-tripping and the fitted production batches."""
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -98,16 +99,120 @@ class Finder(unittest.TestCase):
         self.assertEqual(s['visible_alternating'][0], 0)
         self.assertGreater(s['visible_identical'][0], 0)
 
+    def test_farther_front_face_cannot_show_a_back_facing_pair(self):
+        batches = [batch('Paint', square(-.85)),
+                   batch('Inserts', square(-.8501), (30, 30, 30)),
+                   batch('Backstop', square(-.86, flip=True))]
+        inside = (-.2, .65, .35)
+        target = np.array([[-.85, .65, .35]])
+        distance, index = seams.first_hits(scene(*batches), inside, target)
+        self.assertAlmostEqual(distance[0], .66)
+        self.assertIn(index[0], (4, 5))
+        result = seams.analyse(batches, Flat, poses=(0,))['poses']['0']
+        self.assertEqual(result['visible_alternating'][0], 2)
+        for pair in result['alternating']:
+            self.assertIn('left kerb abeam', pair['visible_from'])
+            self.assertNotIn('driver seat', pair['visible_from'])
+            self.assertNotIn('passenger seat', pair['alternates_from'])
+
 
 class Patch(unittest.TestCase):
-    def test_each_anchor_once(self):
-        changed = apply_patch.patched(apply_patch.REPO)
-        self.assertEqual(sorted(changed), ['cockpit.py', 'exterior.py'])
-        for old, new in changed.values():
-            self.assertNotEqual(old, new)
+    def test_patch_round_trip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            changed = apply_patch.patched(apply_patch.REPO, reverse=True)
+            self.assertEqual(sorted(changed), ['cockpit.py', 'exterior.py', 'playercar.py'])
+            folder = Path(folder)
+            player = folder / apply_patch.PLAYER
+            player.mkdir(parents=True)
+            for name, (fitted, original) in changed.items():
+                self.assertNotEqual(fitted, original)
+                (player / name).write_text(original, encoding='utf8')
+            apply_patch.write(folder)
+            for name, (fitted, _) in changed.items():
+                self.assertEqual((player / name).read_text(encoding='utf8'), fitted)
+            with self.assertRaisesRegex(ValueError, 'anchor found'):
+                apply_patch.write(folder)
 
     def test_diff_current(self):
-        self.assertEqual(apply_patch.DIFF.read_text(encoding='utf8'), apply_patch.diff())
+        diff = apply_patch.DIFF.read_text(encoding='utf8')
+        self.assertEqual(diff, apply_patch.diff())
+        self.assertFalse(any(row.startswith(' ') or row != row.rstrip() for row in diff.splitlines()))
+
+
+class Fit(unittest.TestCase):
+    def test_mirror_clears_flat_and_sloped_housing(self):
+        build, exterior = seams.load_generator()
+        point = np.array([0., 0., 0.])
+        plane = np.array([[[-1., -1., 1.], [1., -1., 1.], [0., 1., 1.]]])
+        tilted = plane.copy()
+        tilted[:, :, 2] += 3 * tilted[:, :, 1]
+        steep = plane.copy()
+        steep[:, :, 2] += 20 * steep[:, :, 1]
+        behind = plane - [0, 0, 2]
+        faces = np.concatenate([tilted, plane + [0, 0, 1], behind])
+        distances = build.pc.ray_distances(point, [0, 0, 1], faces)
+        np.testing.assert_allclose(distances, [1., 2., np.inf])
+        self.assertAlmostEqual(build.pc.first_hit(point, [0, 0, 1], faces), 1.)
+        self.assertAlmostEqual(exterior.mirror_depth(point, plane), 1. - .0015)
+        self.assertAlmostEqual(exterior.mirror_depth(point, tilted), 1. - .0015 * np.sqrt(10))
+        self.assertAlmostEqual(exterior.mirror_depth(point, steep), .99)
+        with self.assertRaisesRegex(ValueError, 'exceeds its housing'):
+            exterior.mirror_depth(point, behind)
+
+    def test_mirror_clears_a_housing_facet_between_its_vertices(self):
+        _, exterior = seams.load_generator()
+        points = np.array([[-1., -1., 1.], [0., 1., 1.], [1., -1., 1.]])
+        indices = np.array([[0, 1, 2]])
+        housing = np.array([[[-.3, -.2, .993], [0., .3, .993], [.3, -.2, .993]]])
+        setback = exterior.mirror_setback(points, indices, housing)
+        np.testing.assert_allclose(setback, .0075)
+        points[:, 2] -= setback
+        np.testing.assert_allclose(exterior.mirror_setback(points, indices, housing), 0., atol=1e-12)
+
+    def test_only_target_positions_change(self):
+        with tempfile.TemporaryDirectory() as folder:
+            baseline = apply_patch.scratch(folder) / apply_patch.PLAYER
+            before, _ = seams.load_generator(baseline)
+            stock = before.generate()
+        after, exterior = seams.load_generator()
+        fitted = after.generate()
+        self.assertEqual(len(stock), len(fitted))
+        changed = {}
+        for old, new in zip(stock, fitted):
+            key = (old['part'], old['name'])
+            with self.subTest(batch=key):
+                self.assertEqual(old.keys(), new.keys())
+                for field in old.keys() - {'positions'}:
+                    np.testing.assert_array_equal(old[field], new[field], err_msg=field)
+                source = np.asarray(old['positions'], dtype='f4')
+                result = np.asarray(new['positions'], dtype='f4')
+                self.assertEqual(source.shape, result.shape)
+                delta = result - source
+                moved = np.any(delta != 0, axis=1)
+                if moved.any():
+                    changed[key] = np.count_nonzero(moved)
+                if key in {('doorL', 'Mirror'), ('doorR', 'Mirror')}:
+                    np.testing.assert_array_equal(delta[:, :2], 0)
+                    self.assertGreaterEqual(delta[:, 2].min(), -.014)
+                    self.assertLessEqual(delta[:, 2].max(), 0)
+                    housing = np.concatenate([
+                        b['positions'][b['indices'].reshape(-1, 3)] for b in fitted
+                        if b['part'] == key[0] and b['name'] in {'Trim', 'Paint', 'Fittings'}
+                    ]).astype(float)
+                    np.testing.assert_allclose(
+                        exterior.mirror_setback(result.astype(float), new['indices'], housing,
+                                                clearance=.00049), 0., atol=1e-7)
+                    normals = np.cross(housing[:, 1] - housing[:, 0], housing[:, 2] - housing[:, 0])
+                    rear = housing[normals[:, 2] < -1e-10]
+                    for centre in result[new['indices']].mean(axis=1):
+                        start = centre - [0, 0, .15]
+                        depth = after.pc.first_hit(start, [0, 0, 1], rear)
+                        self.assertTrue(np.isfinite(depth))
+                        self.assertGreater(depth - .15, .00049)
+        self.assertEqual(changed, {
+            ('doorL', 'Mirror'): 68, ('doorR', 'Mirror'): 68,
+            ('cabin', 'ebonite'): 196, ('cabin', 'bulb'): 8,
+        })
 
 
 if __name__ == '__main__':
