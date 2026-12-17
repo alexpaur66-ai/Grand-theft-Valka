@@ -45,7 +45,7 @@ namespace PragueDrive
             bool recorded = replayTape.Record(seconds, new LookBackFrame {
                 Pose = Ride, Speed = Car.Speed, Rain = rain, Wetness = Car.Wetness,
                 WorldTime = DriveTime, Weather = (byte)LightPreset, Signals = junction.Displayed,
-                Lamps = flags, Impact = Car.TouchedObstacle
+                Platforms = platformDisplays.Live, Lamps = flags, Impact = Car.TouchedObstacle
             });
             if (!recorded || vehicles == null) return;
             if (streetTape == null)
@@ -114,6 +114,7 @@ namespace PragueDrive
         {
             crowd.SetReplayHidden(hidden);
             if (hidden) return;
+            platformDisplays.Show(platformDisplays.Live);
             trafficView.SetReplayHidden(false);
             trafficView.Sync(DriveTime);
             vehicles.Tram.PlaceLive();
@@ -126,6 +127,7 @@ namespace PragueDrive
             var look = (PragueAtmosphere.Look)frame.Weather;
             if (LightPreset != look) atmosphere.Apply(look);
             junction.Display(frame.Signals, SignalDaylight);
+            platformDisplays.Show(frame.Platforms);
             Shader.SetGlobalFloat(BreezeTime, frame.WorldTime);
             skids.ShowEarlier(DriveTime - frame.WorldTime);
             gt.PlaceReplay(Car, frame, ground);

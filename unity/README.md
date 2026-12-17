@@ -200,6 +200,8 @@ Press **E** by a door to wait or board the tram marked **ANDĚL**. If it is stil
 
 The two coaches run independently. After dropping off at Anděl, the empty return coach waits briefly, changes its display to **MIMO PROVOZ**, then backs along the rails to Nádražní as a game turnaround. The [return track and stop survey](Tools/TramRide/ReturnTrip/README.md) credits the mapped rail centreline and the Anděl U1040Z2 stop. The east platform at Nádražní is a game stop.
 
+Look for **NÁSTUP** on the platform display when it's time to board. Approximate minutes can give way to **ZDRŽENÍ** when traffic or a signal holds the tram. In an **F9** replay, each sign follows its recorded coach as you scrub. [See both platform displays](Tools/TramRide/ArrivalBoard/Platform-displays.jpg) · [Display behaviour and checks](Tools/TramRide/ArrivalBoard/PRODUCTION.md)
+
 ## Take a seat
 
 [Find a bench at Anděl, Ženské domovy or Na Knížecí](../docs/unity/Smichov-seats.jpg). Search the map for **bench** or **lavička**. The three pins mark the standing space in front of each seat. Walk to a free spot, press **E** and drag to look. Press **U** to frame a photo, **Space** to save it and **U** again to return. Press **E** or start walking to stand. At Ženské domovy, turn to look along the building above the hedge.
@@ -442,7 +444,7 @@ done
 python3 -IB unity/Tools/Survey/Views/views.py --check
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles; do
+for suite in Packs Driving SideStreets Route Tram TramCabinSound PlatformBoards Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do
