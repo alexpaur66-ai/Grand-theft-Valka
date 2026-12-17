@@ -165,7 +165,7 @@ def _bench_grid():
     xs, zs = np.arange(X0, 526, STEP), np.arange(Z0, 316, STEP)
     gx, gz = np.meshgrid(xs, zs)
     weight, level = np.zeros(gx.shape), np.zeros(gx.shape)
-    for _, footprint, height in bench_sites():
+    for _, footprint, height in bench_sites() + level_aprons():
         x0,z0,x1,z1 = footprint.bounds
         ix = slice(*xs.searchsorted([x0-4,x1+4]))
         iz = slice(*zs.searchsorted([z0-4,z1+4]))
@@ -176,6 +176,22 @@ def _bench_grid():
         weight[iz,ix] = np.where(take, cut, weight[iz,ix])
         level[iz,ix] = np.where(take, height, level[iz,ix])
     return weight, level
+
+
+@lru_cache(maxsize=1)
+def level_aprons():
+    """(name, polygon, level) for estimated paved aprons that carry fixtures
+    needing a level base. Level is the median DMR 5G ground inside."""
+    from surfaces import radlicka_apron
+    lidar = lidar_grid()
+    result = []
+    for name, shape in (('Radlická service apron', radlicka_apron()),):
+        x0, z0, x1, z1 = shape.bounds
+        gx, gz = np.meshgrid(np.arange(x0, x1, .5), np.arange(z0, z1, .5))
+        inside = sh.contains_xy(shape, gx, gz)
+        level = float(np.median(_bilinear(lidar, (gx[inside]-X0)/STEP, (gz[inside]-Z0)/STEP)))
+        result.append((name, shape, level))
+    return tuple(result)
 
 
 @lru_cache(maxsize=1)
