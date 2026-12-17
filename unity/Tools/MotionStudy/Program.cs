@@ -53,10 +53,9 @@ internal static class Program
     sealed class Track
     {
         internal readonly FootPlant.Memory Memory = new FootPlant.Memory();
-        internal readonly bool[] WasPlanted = new bool[2];
+        internal readonly bool[] WasPlanted = new bool[2], Yielded = new bool[2];
         internal readonly Vector3[] Heel = new Vector3[2], Toe = new Vector3[2];
         internal readonly float[] Slide = new float[2];
-        internal bool Yielded;
     }
 
     // Run the district from each of the six starts and collect metrics per
@@ -85,11 +84,10 @@ internal static class Program
                 {
                     if (person.Role != 0 || !person.Visible) continue;
                     var t = tracks[person];
-                    t.Yielded = person.Yielding || person.Walk < .99f;
                     pose.Solve(street, person);
                     var joints = plant.Apply(pose, Ground, t.Memory, mode, step);
                     var stats = person.DistanceSquared <= 20*20 ? detail : far;
-                    Measure(pose, joints, plant.Drop, t, stats);
+                    Measure(pose, joints, plant.Drop, t, stats, person.Yielding || person.Walk < .99f);
                     foreach (var j in joints)
                     {
                         hash = (hash ^ (ulong)BitConverter.SingleToInt32Bits(j.Point.X)) * 1099511628211;
@@ -101,7 +99,7 @@ internal static class Program
         return (detail, far, hash);
     }
 
-    static void Measure(Stride pose, Stride.Joint[] joints, float drop, Track t, Stats s)
+    static void Measure(Stride pose, Stride.Joint[] joints, float drop, Track t, Stats s, bool yielding)
     {
         s.Frames++;
         s.DropSum += drop;
@@ -129,32 +127,54 @@ internal static class Program
                 if (uneven) s.Uneven++;
                 if (gap < -.01f) s.Sink++;
                 if (gap > .02f) s.Float++;
-                if (t.WasPlanted[k])
-                {
-                    // Track the lower end of the sole between frames.
-                    bool toe = wt.Y < wh.Y;
-                    var d = toe ? wt - t.Toe[k] : wh - t.Heel[k];
-                    t.Slide[k] += Sqrt(d.X*d.X + d.Z*d.Z);
-                }
             }
-            else
+            else if (pose.Contact(k) < .5f)
             {
-                if (t.WasPlanted[k])
-                {
-                    s.Slide.Add(t.Slide[k]);
-                    if (t.Slide[k] > .05f && t.Yielded) s.YieldSlides++;
-                }
-                t.Slide[k] = 0;
-                if (pose.Contact(k) < .5f)
-                {
-                    s.Swing++;
-                    if (gap < -.01f) s.Scuff++;
-                }
+                s.Swing++;
+                if (gap < -.01f) s.Scuff++;
             }
-            t.WasPlanted[k] = planted;
-            t.Heel[k] = wh;
-            t.Toe[k] = wt;
+            RecordStance(t, s, k, wh, wt, planted, yielding);
         }
+    }
+
+    static void RecordStance(Track track, Stats stats, int foot, Vector3 heel, Vector3 toe, bool planted, bool yielding)
+    {
+        if (planted)
+        {
+            track.Yielded[foot] |= yielding;
+            if (track.WasPlanted[foot])
+            {
+                // Track the lower end of the sole between frames.
+                var d = toe.Y < heel.Y ? toe-track.Toe[foot] : heel-track.Heel[foot];
+                track.Slide[foot] += Sqrt(d.X*d.X + d.Z*d.Z);
+            }
+        }
+        else if (track.WasPlanted[foot])
+        {
+            float slide = track.Slide[foot];
+            stats.Slide.Add(slide);
+            if (slide > .05f && track.Yielded[foot]) stats.YieldSlides++;
+            track.Slide[foot] = 0;
+            track.Yielded[foot] = false;
+        }
+        track.WasPlanted[foot] = planted;
+        track.Heel[foot] = heel;
+        track.Toe[foot] = toe;
+    }
+
+    static void YieldingDuringStance()
+    {
+        var track = new Track();
+        var stats = new Stats();
+        var moved = new Vector3(.06f, 0, 0);
+        RecordStance(track, stats, 0, default, default, true, false);
+        RecordStance(track, stats, 0, moved, moved, true, true);
+        RecordStance(track, stats, 1, default, default, true, false);
+        RecordStance(track, stats, 0, moved, moved, false, false);
+        Check(stats.YieldSlides == 1, "Lost yielding before the left foot lifted");
+        RecordStance(track, stats, 1, moved, moved, true, false);
+        RecordStance(track, stats, 1, moved, moved, false, true);
+        Check(stats.Slide.Count == 2 && stats.YieldSlides == 1, "Counted yielding after the right foot lifted");
     }
 
     static void Main(string[] args)
@@ -190,6 +210,7 @@ internal static class Program
         Check(results[(FootPlant.Mode.Both, 60f)].Hash == Run(FootPlant.Mode.Both, 60, seconds).Hash, "Both is not reproducible");
         Identity();
         Pause();
+        YieldingDuringStance();
         Cost();
         Console.WriteLine("PASS  bones intact, slide and sinking no worse than now, knees bent, reproducible, None is bit-identical, pause holds");
     }

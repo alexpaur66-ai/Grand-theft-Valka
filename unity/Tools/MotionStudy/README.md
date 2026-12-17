@@ -2,7 +2,7 @@
 
 Can open animation tools improve how our pedestrians plant their feet? This folder holds a review of four open repositories, an offline measurement of the game's own crowd rig on the real Smíchov ground, and a small original post-pass, `FootPlant.cs`, that fixes the measured cases without touching `Crowd/Stride.cs`.
 
-**Decision:** don't adopt an external tool. `FootPlant` (Lock + Ground, called `Both` below) cuts planted-foot slide by about 4–6× at 60 and 144 Hz and removes every sunk planted foot, at 0.7 µs per resident and no allocation. Integration is a runtime change for Astra to decide on; nothing here is wired into the game.
+The offline `FootPlant` experiment combines Lock and Ground, called `Both` below. In this study it cuts planted-foot slide by about 4–6× at 60 and 144 Hz and removes the measured instances of sunk planted feet. The game uses a smaller [pavement correction](#production-pavement-correction).
 
 ```sh
 dotnet run -c Release --project unity/Tools/MotionStudy -- 10   # seconds per start; prints the tables, then PASS
@@ -31,8 +31,8 @@ Each run resets the district at all six `FreeDriveMap.Starts`, steps `StreetLife
 
 | Pass | Band | Stances | Slide p95 / max (cm) | Sunk >1 cm | Floating >2 cm | Straight knee | Pelvis drop mean / max (cm) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Current | detail | 249 | 27.8 / 46.7 | 0.00% | 0.00% | 6.30% | 0 / 0 |
-| Current | far | 869 | 23.5 / 48.7 | 10.54% | 0.99% | 6.91% | 0 / 0 |
+| Stride | detail | 249 | 27.8 / 46.7 | 0.00% | 0.00% | 6.30% | 0 / 0 |
+| Stride | far | 869 | 23.5 / 48.7 | 10.54% | 0.99% | 6.91% | 0 / 0 |
 | Lock | detail | 249 | 4.3 / 20.5 | 0.23% | 0.00% | 0.76% | 0.1 / 2.2 |
 | Ground | far | 869 | 23.5 / 48.7 | 0.00% | 0.00% | 0.53% | 0.3 / 6.0 |
 | **Both** | detail | 249 | **4.3** / 20.5 | **0.00%** | 0.00% | 0.61% | 0.3 / 3.5 |
@@ -40,10 +40,9 @@ Each run resets the district at all six `FreeDriveMap.Starts`, steps `StreetLife
 
 At 144 Hz the current slide p95 is 28.5 cm (detail) and 24.6 cm (far); Both gives 5.4 and 3.5 cm. At 10 Hz contact sampling is coarse and Both only reaches 14.1 / 10.8 cm. Every pass keeps both leg bones at exactly 0.432 m (error < 0.0001 m). No swinging sole went below the pavement in any run.
 
-What the numbers say:
-- **Slide comes mostly from giving way and speed blending, not straight walking.** At 60 Hz, 25 of 31 near stances that slid more than 5 cm happened while the walker was yielding or not at full `Walk`. The stride maths in `Stride.Foot` already moves the stance foot back at the walking speed.
-- **Sinking is a far-band problem.** Beyond 48 m `FitShoe` is skipped, so the shoe sits at the root's pavement height; 10.5% of far planted frames are more than 1 cm into the pavement. In the near band, where `FitShoe` always runs, no planted foot sank more than 1 cm.
-- **The current leg reaches full extension** in about 6–7% of leg samples, by design (`height = Min(height, foot.Height + Sqrt(reach²-dz²))`). `FootPlant` lowers the pelvis by a few millimetres on those frames to keep about 7° of knee bend. That changes the walk silhouette slightly; judge it in the player.
+- All 31 near stances that slid more than 5 cm at 60 Hz contained a planted sample while the resident was yielding or had a `Walk` weight below 0.99. At 144 Hz, 34 of 57 did. The counter tracks each foot separately from touchdown to lift-off. `Stride.Foot` already moves the stance foot backwards at the walking speed.
+- Beyond 48 m, where `FitShoe` is skipped, a shoe uses the root's pavement height. In the full far band, 10.5% of planted samples sank more than 1 cm. In the near band, where each shoe is fitted, the parked-route test had zero instances.
+- The original leg reaches full extension in about 6–7% of leg samples. In the prototype, the pelvis drops a few millimetres on most corrected frames to keep some knee bend. The largest measured drops were 3.5 cm nearby and 6 cm in the far band.
 
 ## 175 · `FootPlant.cs`
 
@@ -52,18 +51,16 @@ An original, Unity-independent post-pass (about 170 lines) over `Stride.Joints`:
 2. **Ground:** sample the pavement under heel and toe; a planted sole's lower end goes onto it, a swinging sole is lifted to clear the higher end by 3 cm. Corrections are clamped to ±0.22 m.
 3. **Re-solve:** if an ankle is now out of reach the whole body above the ankles drops (max 0.25 m), then each leg is solved as two 0.432 m bones in its original bend plane, rotating the thigh and shin by the shortest arc so their twist is kept.
 
-`Mode.None` returns the pose bit for bit, a paused frame (dt = 0) holds the corrected pose exactly, and two runs give the same hash. Cost on this container: 0.69 µs per resident pose, 0 bytes allocated after warm-up.
+`Mode.None` returns the pose bit for bit, a paused frame (dt = 0) holds the corrected pose exactly, and two runs give the same hash. The timed pass allocates zero bytes per pose after warm-up. See the COST line in [the results](results.txt).
 
-### Integration, if accepted (runtime, Astra's side)
+## Production pavement correction
 
-- Move `FootPlant.cs` to `Assets/PragueDrive/Crowd/` (new `.meta`, run `python3 unity/Tools/metadata.py`).
-- `StreetCrowd`: add `readonly FootPlant plant = new FootPlant();` and one `FootPlant.Memory` per resident, keyed by the resident (array parallel to `street.Residents`), not per `Rig`, because rigs are reassigned by visibility order. Reset all memories wherever `street.Reset` is called.
-- `Draw()` needs the frame's `dt`: pass it from `Step`. After `pose.Solve(...)` call `var joints = plant.Apply(pose, street.Ground, memory[index], FootPlant.Mode.Both, dt);`.
-- `Rig.Present` reads `pose.Joints[i]` (StreetCrowd.cs line 77): pass `joints` in instead. `Footprints.Add` reads `pose.Joints[11+6*i]`: pass the same array so the contact patches follow the locked feet.
-- The umbrella grip is computed inside `Stride.Solve`; when `plant.Drop > 0` lower `pose.UmbrellaWorld` by `Drop × pose.Scale.Y` too.
-- Seated people and the parcel customer: skip the pass (`person.Seated || person.AtLocker`), as `Contact` there doesn't describe stepping. The study only ran role-0 walkers.
-- Rerun `Checks/Crowd`, `Checks/Umbrellas` and `Checks/FootTraffic` afterwards; the umbrella check compares a dry pose bit for bit with Stride, which still holds because the pass doesn't change `Stride`.
+[See both stances](../../../docs/unity/gait-detail.jpg) · [Anděl walk-by](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/gait-yield-ab.mp4) · [Plzeňská turn](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/gait-turn-ab.mp4)
 
-### Not tested
+The split-screen videos compare the same people, clock and camera using the actual skinned meshes, shader and street packs in offline Vulkan. In the 60 Hz test across six starts, the 95th percentile of ground travel during a planted step fell from 27.8 cm to 10.8 cm. The unconstrained experiment reached 4.3 cm but moved the ankle abruptly by as much as 10.5 cm between frames in a separate stress test. The integrated version reduced that sudden change to 3.8 cm while preserving the walker's reach. Some slide remains, especially when a resident yields and turns around.
 
-The renderer, skinning deformation and visual judgement; conversation partners, seated people and the locker pose; the walking player's own rig (`Walking/WalkModel.cs`); traffic giving-way at the exact moments a car passes beyond the parked GT at each start.
+[StreetCrowd](../../Assets/PragueDrive/Crowd/StreetCrowd.cs) applies [PavementGait](../../Assets/PragueDrive/Crowd/PavementGait.cs) to the freshly solved pose, before drawing the resident and its shoe shadows. The correction follows walkers within 20 m and fades from 15 to 20 m. It holds the planted sole with a bounded horizontal offset and releases that offset during swing. Seated, standing and locker poses continue to use `Stride` directly.
+
+The full experiment can abruptly change ankle position after a turn, when the anchor relocks, or when a foot crosses a ground discontinuity. The production pass limits lateral correction to 18 cm and checks the pavement under both sole ends. It limits how fast the offset changes, carries the reachable offset into the next frame, and lowers the body by up to 2.6 cm in the rig frame when the legs need more reach. The hands and umbrella follow the same body translation. A resident's correction is cleared when they leave the near band, become invisible or reset. It uses the existing ground and clothing data. The study references above supplied ideas and no imported motion data or code.
+
+The [Crowd checks](../../Checks/Crowd/GaitChecks.cs) cover stance travel, bone lengths, shoe grade and kerb crossing at 10 and 60 Hz. They also check umbrella grip alignment, pause, culling, reset and per-frame allocation. The offline study remains available for comparing the original four modes and their full-body effects.
