@@ -124,6 +124,12 @@ Open the map with **M**, press **Tab**, then **/**. Both challenges are optional
 
 The pictures are offline layouts of the HUD over district views. See the [hill scoring](Checks/HillRun/README.md) and [parking tests](Checks/ParkingPlaces/README.md).
 
+## Pull into the garage on Pod Děvínem
+
+Open **M → Tab → /**, search for `garage` or `garáž`, select [Pod Děvínem · Garage](../docs/unity/Pod-Devinem-garage-map.jpg) and press **Enter**. The route ends on the road beside the [raised shutter](../docs/unity/Pod-Devinem-garage.jpg), on your right going uphill. You can also start nearby at **5**. Both cars fit.
+
+Hold **Shift** and tap **W** or **S** to ease through the middle of the opening. Hold **B** to look back if reversing. After the mirrors pass the pillars, steer about 35 cm toward the passenger wall. Stop with **Space** about 3.5 m [inside the bay](../docs/unity/Pod-Devinem-garage-inside.jpg). Watch for the **F** prompt. It checks where you can actually stand. If both doors are blocked, pull out and adjust. Try the [two parking lines](Tools/Smichov/HillGarage/README.md) from the driver's seat with **C**.
+
 ## Park and explore
 
 Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
@@ -191,9 +197,9 @@ Press **F2** to pause and [balance the sounds](../docs/unity/GT-mixer.jpg). Drag
 
 The standalone game remembers changes to the five volume levels, mute, GT paint and driving gloves on this computer when you quit normally. Every launch starts at Anděl. The Unity editor and automated smoke runs always use the defaults.
 
-The radio starts off. Press **T** inside the GT to hear one of four instrumental tracks. **N** advances to the next track. Watch the title and progress bar at the top left. **V** mutes everything while the station keeps playing. **M** pauses playback with the game. Choose **More keys** on the map for extra controls.
+The radio starts off at Anděl. Press **T** from either car to switch it on or off and **N** to skip. The five original instrumentals play in order over about 8 minutes 8 seconds. The chamber-piano and double-bass track **[Night on the Valley](../docs/unity/Night-on-the-Valley.mp3)** plays fifth and lasts 1 minute 52 seconds. The title and progress bar appear at the top left. **V** mutes the game while the station keeps playing. **M** pauses playback with the game. [Full track list and sources](Tools/Radio/README.md)
 
-Try parking with the radio on. Step out with **F**, listen by a window and walk down the pavement. The music becomes muffled and fades out within 16 metres of the car. Walk back to hear the same song further along. The tracks stream from the installed game and need no internet connection.
+Park with the radio on and step out with **F**. The music becomes muffled and fades out within 16 metres of the car. **F5** switches cars at rest and keeps the current song playing. The car radio continues silently while you ride the tram or visit a flat. In either flat, **T** and **N** control a separate stereo with the same playlist. The tracks stream from the installed game.
 
 ## How to read the road
 

@@ -32,6 +32,8 @@ namespace PragueDrive
         internal bool InSeat => !OnFoot && rig.Seat;
         internal bool OnFoot => walk != null && walk.Active;
         internal bool Exploring => State == Mode.Map && dashboard.Exploring;
+        internal string GarageHint => HillGarage.DriveHint(Car,
+            HillGarage.AtEntrance(Car.X, Car.Z) && walk.HasExit(Car));
         internal bool CanEnter => OnFoot && !InTransit && !Indoors && !seats.Active && walk.CanEnter;
         internal bool Indoors => flats?.Inside != null;
         internal string AtHome => flats.Inside.Title;
@@ -85,6 +87,7 @@ namespace PragueDrive
         Material sky;
         VolumeProfile film;
         PragueAtmosphere atmosphere;
+        ShelterLight shelterLight;
         StreetShower shower;
         float rain;
         internal bool Raining { get; private set; }
@@ -307,6 +310,7 @@ namespace PragueDrive
                             var sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
                                                       Data("CameraTops").text);
                             rig = new DriveCamera(lens, ground, sight);
+                            shelterLight = new ShelterLight(Data("CoveredLighting"));
                             flats = new FlatView(art, lens, transform);
                             flats.RegisterMap(Places);
                             PhotoGuide = new PhotoWalk(Data("PhotoStops").text);
@@ -395,6 +399,8 @@ namespace PragueDrive
             }
             if (OnFoot && Pin.Active && Pin.Name == TramVisit.Stop)
                 atEntrance = !Indoors && TramVisit.AtStop(walk);
+            if (OnFoot && Pin.Active && Pin.Name == HillGarage.Name)
+                atEntrance = !Indoors && HillGarage.AtEntrance(PlayerX, PlayerZ);
             if (OnFoot && Pin.Active && Places.TryFlat(Pin.Name, out var flat))
                 atEntrance = flats.AtLanding(walk, flat.Door);
             if (OnFoot && Pin.Active && !Indoors && !atEntrance.HasValue)
@@ -469,7 +475,8 @@ namespace PragueDrive
                 }
                 if (!walk.TryExit(Car))
                 {
-                    Show("Doors blocked    /    Park in a clearer spot");
+                    Show(Pin.Name == HillGarage.Name && HillGarage.AtEntrance(Car.X, Car.Z)
+                        ? HillGarage.DoorRoom : "Doors blocked    /    Park in a clearer spot");
                     return;
                 }
                 signals = default;
@@ -1020,7 +1027,11 @@ namespace PragueDrive
         void LateUpdate()
         {
             flats?.Sync();
-            if (lens) atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
+            if (lens)
+            {
+                shelterLight?.Update(lens.transform.position);
+                atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
+            }
             if (sky && atmosphere != null) sky.SetFloat(CloudCoverage, atmosphere.Coverage(rain));
             shower?.Sync(lens, Car, DriveTime, rain, vehicles?.Tram.Saloon,
                          vehicles?.Tram.Speed ?? 0, OnTram);
@@ -1040,6 +1051,7 @@ namespace PragueDrive
 
         void OnDisable()
         {
+            shelterLight?.Suspend();
             if (State == Mode.Photo) LeavePhoto(true);
             if (Indoors)
             {
@@ -1054,6 +1066,7 @@ namespace PragueDrive
             Shader.SetGlobalFloat(BreezeTime, 0);
             shower?.Dispose();
             skids?.Dispose();
+            shelterLight?.Dispose();
             atmosphere?.Dispose();
             flats?.Dispose();
             crowd?.Dispose();

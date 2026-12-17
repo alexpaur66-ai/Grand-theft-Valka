@@ -16,6 +16,10 @@ The first two homes are the [Na Konvářce garden flat](unity/Na-Konvarce-flat.j
 
 [Walk from the parked GT to Anděl and back from Nádražní](unity/Tram-walk-back.jpg). The [measured boarding points](../unity/Tools/TramRide/README.md) now support a [one-way passenger ride](../unity/README.md#ride-from-anděl-to-nádražní) with three views and a stop chime. C# replays complete the loop on foot, including a missed departure. If every door is blocked, the tram holds the rider safely. On Windows, check the transfer fade, door timing, HUD scale, a photo during the turn, sound over pause and the walk back at street level.
 
+## Covered parking on the hill
+
+Search for [the garage](unity/Pod-Devinem-garage-map.jpg) on Pod Děvínem, reverse [under the raised shutter](unity/Pod-Devinem-garage.jpg), get out, walk to the street and return to the car. Both vehicles completed [384 scripted visits in total](../unity/Tools/Smichov/HillGarage/README.md). Try the [interior](unity/Pod-Devinem-garage-inside.jpg) with a controller and check camera clearance, traffic and the exit prompt in a Windows player. The footprint is mapped. The workshop finish and open door are fictional.
+
 ## After the first drive
 
 The player recognized Anděl but found the stores different from the real corner. Na Konvářce and the area by Ženské domovy felt empty. Keep the route recognizable while filling in these specific places.

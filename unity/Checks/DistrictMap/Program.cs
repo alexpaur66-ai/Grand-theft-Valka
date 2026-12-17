@@ -10,8 +10,10 @@ static class Program
     {
         if (!ok) throw new Exception(label);
     }
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args.Length != 0 && (args.Length != 2 || args[0] != "--garage-ground"))
+            throw new ArgumentException("Usage: DistrictMap [--garage-ground PATH]");
         var map = new FreeDriveMap(Data("Route.csv"));
         var directory = new DistrictDirectory(map, Data("Streets.txt"), Data("Places.txt"));
         Check(directory.StreetCount == 47 && directory.Results.Count == 16, "District coverage");
@@ -103,6 +105,7 @@ static class Program
         Console.WriteLine("PASS  All eight photo marks searchable by English and Czech labels");
         WalkPins(map, directory);
         Strokes();
+        HillGarageChecks.Run(map, directory, args.Length == 0 ? Path.Combine(AppContext.BaseDirectory, "Ground.bytes") : args[1]);
     }
 
     static void WalkPins(FreeDriveMap map, DistrictDirectory directory)

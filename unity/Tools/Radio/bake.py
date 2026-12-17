@@ -1,4 +1,9 @@
-"""Bake the four original Valka Radio masters or audit the checked-in clips."""
+"""Bake the Valka Radio clips or audit the checked-in clips.
+
+Tracks 1-4 come from the album masters (--masters). Track 5, Night on the
+Valley, comes from the radio cut rendered by Valley/valley.py (--valley).
+Each option encodes and replaces only its own tracks.
+"""
 import argparse
 import hashlib
 import json
@@ -19,6 +24,9 @@ SONGS = (
     ("03-silver-on-the-vltava", 5952000, "bdcc88655bd12218223e69afc955ccc2cfa329d8b1ca3bce25f49c423c25afd0"),
     ("04-radlice-redline", 4704000, "cfeb61220e1b2cc79be13ff7a68712b67e858f891a3bef6b37f35862aefd6826"),
 )
+# Not on the album: rendered from source by Valley/valley.py (radio cut).
+VALLEY = ("05-night-on-the-valley", 5376000, "4dff5d354afa8b5debc54ae4669ca30474ac9d695ce18cbfab8a9be092fc539d")
+TRACKS = SONGS + (VALLEY,)
 IMPORTER = """AudioImporter:
   externalObjects: {}
   serializedVersion: 8
@@ -57,7 +65,10 @@ def ffmpeg(args, data=None):
 
 
 def encode(source, name, frames, digest, path):
-    if source.is_dir():
+    if source.suffix.lower() == ".wav":
+        recording = source.read_bytes()
+        codec = "pcm_s16le"
+    elif source.is_dir():
         recording = (source / (name + ".wav")).read_bytes()
         codec = "pcm_s16le"
     else:
@@ -76,9 +87,9 @@ def encode(source, name, frames, digest, path):
         raise ValueError(f"Unexpected master length for {name}")
     actual = hashlib.sha256(pcm).hexdigest()
     if actual != digest:
-        if not source.is_dir():
+        if source.suffix.lower() == ".zip":
             raise ValueError(f"Album master mismatch for {name}: {actual}")
-        print(f"Fresh WAV differs from album PCM for {name}: {actual}")
+        print(f"Fresh WAV differs from reference PCM for {name}: {actual}")
     ffmpeg(["-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "pipe:0",
             "-bitexact", "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "8", str(path)], pcm)
 
@@ -109,16 +120,22 @@ def audit(path, frames):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--masters", type=Path, help="WAV masters directory or Valka-Radio-FLAC.zip")
+    parser.add_argument("--masters", type=Path, help="WAV masters directory or Valka-Radio-FLAC.zip (tracks 1-4)")
+    parser.add_argument("--valley", type=Path, help="radio-cut WAV from Valley/valley.py --wav (track 5)")
     args = parser.parse_args()
-    if not args.masters:
-        for name, frames, _ in SONGS:
+    jobs = []
+    if args.masters:
+        jobs += [(args.masters, song) for song in SONGS]
+    if args.valley:
+        jobs.append((args.valley, VALLEY))
+    if not jobs:
+        for name, frames, _ in TRACKS:
             audit(RADIO / (name + ".ogg"), frames)
         return
     with tempfile.TemporaryDirectory() as work:
-        for name, frames, digest in SONGS:
+        for source, (name, frames, digest) in jobs:
             path = Path(work) / (name + ".ogg")
-            encode(args.masters, name, frames, digest, path)
+            encode(source, name, frames, digest, path)
             audit(path, frames)
         RADIO.mkdir(exist_ok=True, parents=True)
         metadata(RADIO, "folderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n")
