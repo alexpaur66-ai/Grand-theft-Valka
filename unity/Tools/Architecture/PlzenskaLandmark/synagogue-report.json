@@ -1,0 +1,348 @@
+{
+ "before": {
+  "triangles": 22096,
+  "display_triangles": 1492,
+  "top_above_base_m": 23.0,
+  "front_reach_outside_footprint_m": 0.93,
+  "batches": [
+   "FacadeBays",
+   "FacadeLime",
+   "Prints",
+   "ShopGlass",
+   "Showcase"
+  ],
+  "style": "villa",
+  "storeys": 3,
+  "walls": "d3bd99",
+  "mapped_parts_drawn_m": [
+   18.0,
+   20.0,
+   23.0
+  ]
+ },
+ "after": {
+  "triangles": 1642,
+  "display_triangles": 0,
+  "top_above_base_m": 16.97,
+  "front_reach_outside_footprint_m": 0.08,
+  "batches": [
+   "FacadeBays",
+   "FacadeLime",
+   "RoofTile"
+  ],
+  "triangles_added_by_module": 1626,
+  "generator_triangles_kept": 16
+ },
+ "max_outside_footprint_m": 0.145,
+ "max_inside_neighbour_m": 0.001,
+ "front_glass_triangles": 100,
+ "collision_clearance_m": [
+  [
+   2.477,
+   "fixture",
+   -55.329,
+   -15.094
+  ],
+  [
+   4.53,
+   "fixture",
+   -60.062,
+   -13.57
+  ]
+ ],
+ "nearest_sidewalk_line_m": [
+  [
+   1.722,
+   "roads",
+   "path",
+   "sidewalk",
+   ""
+  ],
+  [
+   1.756,
+   "roads",
+   "path",
+   "sidewalk",
+   ""
+  ]
+ ],
+ "nearest_carriageway_or_track_m": [
+  [
+   7.29,
+   "tram",
+   "rail",
+   "tram",
+   ""
+  ],
+  [
+   7.382,
+   "tram",
+   "rail",
+   "tram",
+   ""
+  ]
+ ],
+ "views": [
+  {
+   "route_s_m": -2.6,
+   "eye": "before the front along the route",
+   "distance_m": 56.5,
+   "front_facing_cos": 0.209,
+   "old_top_deg": 21.53,
+   "new_top_deg": 16.06
+  },
+  {
+   "route_s_m": 27.4,
+   "eye": "before the front along the route",
+   "distance_m": 34.5,
+   "front_facing_cos": 0.512,
+   "old_top_deg": 32.27,
+   "new_top_deg": 24.55
+  },
+  {
+   "route_s_m": 87.4,
+   "eye": "past the front along the route",
+   "distance_m": 34.1,
+   "front_facing_cos": 0.461,
+   "old_top_deg": 31.29,
+   "new_top_deg": 23.31
+  },
+  {
+   "route_s_m": 117.4,
+   "eye": "past the front along the route",
+   "distance_m": 61.9,
+   "front_facing_cos": 0.238,
+   "old_top_deg": 18.28,
+   "new_top_deg": 13.11
+  }
+ ],
+ "doors": [
+  {
+   "u_m": 10.4816,
+   "width_m": 1.6,
+   "xz": [
+    -50.795,
+    -17.166
+   ]
+  }
+ ],
+ "smallest_gap_between_openings_m": 0.223,
+ "layout": [
+  [
+   "wall",
+   "hall",
+   0.0,
+   17.614,
+   0.0,
+   10.0
+  ],
+  [
+   "wall",
+   "block",
+   17.542,
+   26.844,
+   0.0,
+   14.16
+  ],
+  [
+   "window",
+   "hall",
+   1.236,
+   2.286,
+   3.1,
+   9.1
+  ],
+  [
+   "window",
+   "hall",
+   4.759,
+   5.809,
+   3.1,
+   9.1
+  ],
+  [
+   "window",
+   "hall",
+   8.282,
+   9.332,
+   3.9,
+   9.1
+  ],
+  [
+   "window",
+   "hall",
+   11.805,
+   12.855,
+   3.1,
+   9.1
+  ],
+  [
+   "window",
+   "hall",
+   15.327,
+   16.377,
+   3.1,
+   9.1
+  ],
+  [
+   "window",
+   "block",
+   19.342,
+   20.392,
+   3.1,
+   9.1
+  ],
+  [
+   "window",
+   "block",
+   23.994,
+   25.043,
+   3.1,
+   9.1
+  ],
+  [
+   "tooth",
+   "hall",
+   0.0,
+   1.101,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   1.101,
+   2.202,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   2.202,
+   3.303,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   3.303,
+   4.403,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   4.403,
+   5.504,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   5.504,
+   6.605,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   6.605,
+   7.706,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   7.706,
+   8.807,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   8.807,
+   9.908,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   9.908,
+   11.009,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   11.009,
+   12.109,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   12.109,
+   13.21,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   13.21,
+   14.311,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   14.311,
+   15.412,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   15.412,
+   16.513,
+   10.0,
+   10.55
+  ],
+  [
+   "tooth",
+   "hall",
+   16.513,
+   17.614,
+   10.0,
+   10.55
+  ],
+  [
+   "portal",
+   "front",
+   9.682,
+   11.282,
+   0.0,
+   3.1
+  ]
+ ],
+ "base_m": 0.386,
+ "heights_m": {
+  "wings": 8.0,
+  "hall_eave": 10.0,
+  "hall_ridge": 13.57,
+  "block_eave": 14.16,
+  "block_top": 16.88
+ }
+}
