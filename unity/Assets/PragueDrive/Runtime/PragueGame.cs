@@ -384,6 +384,7 @@ namespace PragueDrive
 
         internal void UpdatePin()
         {
+            Challenges.Select(Pin.Active ? Pin.Name : null);
             bool? atEntrance = null;
             if (OnTram)
             {
@@ -399,7 +400,6 @@ namespace PragueDrive
             if (OnFoot && Pin.Active && PhotoGuide.Find(Pin.Name) is PhotoWalk.Stop mark)
                 atEntrance = Picture == mark;
             Pin.Update(PlayerX, PlayerZ, OnFoot, atEntrance);
-            Challenges.Select(Pin.Active ? Pin.Name : null);
         }
 
         void Follow(float dt)

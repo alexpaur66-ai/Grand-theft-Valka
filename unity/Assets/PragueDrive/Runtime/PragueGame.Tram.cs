@@ -108,7 +108,7 @@ namespace PragueDrive
             if (action == Transfer.Board || action == Transfer.Leave)
             {
                 stopRequest.Clear();
-                if (action == Transfer.Board && Pin.Name == TramVisit.Stop) Pin.Clear();
+                if (action == Transfer.Board && Pin.Name == TramVisit.Stop) ClearDestination();
                 if (action == Transfer.Leave) Show("Nádražní     /     Follow the parked car marker back");
             }
         }
