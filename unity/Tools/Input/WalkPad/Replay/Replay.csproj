@@ -7,13 +7,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DefineConstants>$(DefineConstants);UNITY_INCLUDE_TESTS</DefineConstants>
     <Assets>../../../../Assets/PragueDrive</Assets>
-    <!-- run_checks.sh points this at a scratch copy with hooks/WindowsXboxInput.diff applied. -->
-    <Adapter Condition="'$(Adapter)' == ''">$(Assets)/Runtime/WindowsXboxInput.cs</Adapter>
-    <DefineConstants Condition="'$(AdapterPatched)' == 'true'">$(DefineConstants);ADAPTER_PATCHED</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../WalkPad.cs" />
-    <Compile Include="$(Adapter)" />
+    <Compile Include="$(Assets)/InputProfile/WalkPad.cs" />
+    <Compile Include="$(Assets)/Runtime/WindowsXboxInput.cs" />
     <Compile Include="$(Assets)/InputProfile/InputProfile.cs" />
     <Compile Include="$(Assets)/Simulation/*.cs" />
     <Compile Include="$(Assets)/Walking/*.cs" />

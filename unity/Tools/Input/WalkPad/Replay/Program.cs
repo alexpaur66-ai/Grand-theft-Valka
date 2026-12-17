@@ -48,10 +48,14 @@ static class Program
             (X.Indoors, B.A, C.Interact), (X.Indoors, B.X, C.ChooseShopPrint), (X.Indoors, B.RightShoulder, C.Next),
             (X.Indoors, B.LeftShoulder, C.Music), (X.Indoors, B.Y, C.ChangeSeat), (X.Indoors, B.B, C.Cancel),
             (X.Seated, B.A, C.Rise), (X.Seated, B.B, C.Rise), (X.Seated, B.Y, C.Rise), (X.Seated, B.X, C.None),
+            (X.Seated, B.View, C.Photo),
             (X.OnTram, B.A, C.Interact), (X.OnTram, B.RightShoulder, C.TramView), (X.OnTram, B.View, C.Photo),
             (X.OnTram, B.Y, C.None), (X.OnTram, B.B, C.None),
-            (X.Photo, B.A, C.Shutter), (X.Photo, B.B, C.LeavePhoto), (X.Photo, B.View, C.LeavePhoto), (X.Photo, B.Y, C.None),
+            (X.Photo, B.A, C.Shutter), (X.Photo, B.B, C.LeavePhoto), (X.Photo, B.View, C.LeavePhoto),
+            (X.Photo, B.Y, C.FramePhoto), (X.Photo, B.X, C.ResetPhoto),
             (X.Map, B.Y, C.WalkBack), (X.Map, B.A, C.None), (X.Map, B.B, C.None),
+            (X.Photo, B.A | B.B, C.LeavePhoto), (X.OnFoot, B.A | B.Y, C.ChangeSeat),
+            (X.OnTram, B.A | B.RightShoulder, C.Interact), (X.Off, B.LeftShoulder | B.A, C.None),
         };
         int ok = 0;
         foreach (var e in expected)
@@ -201,6 +205,12 @@ static class Program
         Check(f.Forward == 1 && f.Right < 0, "W overrides the stick's forward, stick keeps strafe");
         f = pad.Step(X.OnFoot, true, S(B.None, -1, .5f), 1 / 60f, new WalkKeys(0, 1, true));
         Check(f.Right == 1 && f.Forward > 0 && f.Sprint, "D overrides strafe, Shift sprints");
+        f = pad.Step(X.OnFoot, true, S(B.None, -1, .5f), 1 / 60f,
+            WalkKeys.FromDigital(go: true, stop: true, left: true, right: true, sprint: false));
+        Check(f.Forward == 0 && f.Right == 0, "opposing keyboard inputs cancel both axes over a held stick");
+        f = pad.Step(X.OnFoot, true, S(B.None, 0, .5f), 1 / 60f,
+            WalkKeys.FromDigital(go: false, stop: true, left: false, right: false, sprint: false));
+        Check(f.Forward == -1, "the normalized keyboard back command overrides forward stick travel");
         f = pad.Step(X.OnFoot, false, S(B.A, 1, 1, 1, 1), 1 / 60f, new WalkKeys(-1, 0, false));
         Check(f.Forward == -1 && f.Right == 0 && f.Yaw == 0 && f.Commands == C.None, "disconnected: keyboard only");
         f = pad.Step(X.Off, true, S(B.A, 1, 1), 1 / 60f, new WalkKeys(1, 1, true));
@@ -268,8 +278,8 @@ static class Program
         // Photo: zoom and roll.
         pad = new WalkPad();
         pad.Step(X.Photo, true, S(), 1 / 60f, NoKeys);
-        f = pad.Step(X.Photo, true, S(B.RightShoulder, 0, -1), 1 / 60f, NoKeys);
-        Check(f.Zoom == -1 && f.Roll == 1 && f.Forward == 0, "photo zoom and roll");
+        f = pad.Step(X.Photo, true, S(B.RightShoulder, 0, -1, 1, 1), 1 / 60f, NoKeys);
+        Check(f.Zoom == -1 && f.Roll == 1 && f.Forward == 0 && f.Yaw > 0 && f.Pitch < 0, "photo aim, zoom and roll");
     }
 
     static void Taps()
@@ -313,27 +323,48 @@ static class Program
         Console.WriteLine($"cost         1,000,000 steps {bytes} B allocated, {sw.Elapsed.TotalMilliseconds * 1000 / 1e6:F3} us/step");
     }
 
-#if ADAPTER_PATCHED
     static void Adapter()
     {
         var state = new WindowsXboxInput.State();
-        var reader = new WindowsXboxInput((uint slot, out WindowsXboxInput.State v) => { v = state; return 0u; });
+        bool connected = true;
+        int polls = 0;
+        var reader = new WindowsXboxInput((uint slot, out WindowsXboxInput.State v) => {
+            polls++;
+            v = state;
+            return connected ? 0u : 1167u;
+        });
         reader.Read(true, true, 0);
         state.Buttons = (XboxDriveButtons)(ushort)(B.View | B.DPadDown | B.A | B.Menu);
         state.LeftY = 20000; state.RightX = -15000;
         var drive = reader.Read(true, true, .016);
         reader.Raw(out ushort buttons, out short lx, out short ly, out short rx, out short ry);
         Check(buttons == (ushort)(B.View | B.DPadDown | B.A | B.Menu) && ly == 20000 && rx == -15000 && lx == 0,
-            "patched adapter exposes the full reading");
+            "adapter exposes the full reading");
+        Check(polls == 2, "walking and driving read the device only once per update");
         var paused = drive.PauseOnly();
         Check(paused.WasPressed(XboxDriveButtons.Pause) && !paused.WasPressed(XboxDriveButtons.Accept) &&
               paused.Throttle == 0 && paused.Steer == 0, "PauseOnly keeps only the menu edge");
         reader.Read(false, true, .032);
         reader.Raw(out buttons, out lx, out ly, out rx, out ry);
         Check(buttons == 0 && ly == 0 && rx == 0, "opt-out clears the raw reading");
-        Console.WriteLine("adapter      patched WindowsXboxInput: Raw() and PauseOnly() checked");
+        reader.Read(true, true, .048);
+        reader.Raw(out buttons, out lx, out ly, out rx, out ry);
+        Check(reader.Status == XboxInputStatus.WaitingForNeutral && buttons == 0 && ly == 0 && rx == 0,
+            "reconnecting requires both sticks and context buttons to return to rest");
+        state = new WindowsXboxInput.State { RightY = 18000 };
+        reader.Read(true, true, .064);
+        Check(reader.Status == XboxInputStatus.WaitingForNeutral, "right stick alone blocks reconnection");
+        state = default;
+        reader.Read(true, true, .08);
+        Check(reader.Status == XboxInputStatus.Connected, "centred sticks enable the pending connection");
+        state.Buttons = XboxDriveButtons.View;
+        reader.Read(true, true, .096);
+        connected = false;
+        reader.Read(true, true, .112);
+        reader.Raw(out buttons, out lx, out ly, out rx, out ry);
+        Check(reader.Status == XboxInputStatus.Searching && buttons == 0, "disconnect invalidates the same raw poll");
+        Console.WriteLine("adapter      one poll, raw and pause-only views, neutral latch and disconnect");
     }
-#endif
 
     static int Main()
     {
@@ -345,11 +376,7 @@ static class Program
         Latches();
         Taps();
         Allocations();
-#if ADAPTER_PATCHED
         Adapter();
-#else
-        Console.WriteLine("adapter      skipped (run run_checks.sh to apply hooks/WindowsXboxInput.diff in scratch)");
-#endif
         foreach (var f in failures) Console.WriteLine("FAIL  " + f);
         Console.WriteLine(failures.Count == 0 ? $"PASS  {passed} checks" : $"FAILED {failures.Count}, passed {passed}");
         return failures.Count == 0 ? 0 : 1;

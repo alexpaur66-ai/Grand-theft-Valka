@@ -1,21 +1,42 @@
 diff --git a/unity/Assets/PragueDrive/Runtime/WindowsXboxInput.cs b/unity/Assets/PragueDrive/Runtime/WindowsXboxInput.cs
-index 8e42901..39ed122 100644
+index d7d218a..049f05f 100644
 --- a/unity/Assets/PragueDrive/Runtime/WindowsXboxInput.cs
 +++ b/unity/Assets/PragueDrive/Runtime/WindowsXboxInput.cs
-@@ -33,0 +34 @@ namespace PragueDrive
-+        public XboxDriveInput PauseOnly() => new XboxDriveInput(0, 0, 0, Held & XboxDriveButtons.Pause, Pressed & XboxDriveButtons.Pause);
-@@ -71,0 +73 @@ namespace PragueDrive
+@@ -16 +16 @@ namespace PragueDrive
+-        None = 0, DpadLeft = 0x4, DpadRight = 0x8, Pause = 0x10,
++        None = 0, DpadDown = 0x2, DpadLeft = 0x4, DpadRight = 0x8, Pause = 0x10, View = 0x20, LeftStick = 0x40,
+@@ -36,0 +37,2 @@ namespace PragueDrive
++        internal XboxDriveInput PauseOnly() =>
++            new XboxDriveInput(0, 0, 0, Held & XboxDriveButtons.Pause, Pressed & XboxDriveButtons.Pause);
+@@ -68,0 +71 @@ namespace PragueDrive
++        const XboxDriveButtons WalkButtons = XboxDriveButtons.DpadDown | XboxDriveButtons.View | XboxDriveButtons.LeftStick;
+@@ -75,0 +79 @@ namespace PragueDrive
 +        State raw;
-@@ -81,0 +84,8 @@ namespace PragueDrive
+@@ -84,0 +89 @@ namespace PragueDrive
 +            raw = default;
+@@ -87,0 +93,15 @@ namespace PragueDrive
++        // Walking consumes the same poll as driving, after the neutral gate.
++        internal void Raw(out ushort buttons, out short leftX, out short leftY, out short rightX, out short rightY)
++        {
++            var state = Status == XboxInputStatus.Connected ? raw : default;
++            buttons = (ushort)state.Buttons;
++            leftX = state.LeftX; leftY = state.LeftY;
++            rightX = state.RightX; rightY = state.RightY;
 +        }
 +
-+        // Full last reading for WalkPad. Zero unless the last poll succeeded.
-+        public void Raw(out ushort buttons, out short leftX, out short leftY, out short rightX, out short rightY)
++        static bool StickNeutral(short rawX, short rawY)
 +        {
-+            buttons = (ushort)raw.Buttons;
-+            leftX = raw.LeftX; leftY = raw.LeftY; rightX = raw.RightX; rightY = raw.RightY;
-@@ -104,0 +115 @@ namespace PragueDrive
++            float x = rawX / (rawX < 0 ? 32768f : 32767f), y = rawY / (rawY < 0 ? 32768f : 32767f);
++            return x*x + y*y <= .15f*.15f;
++        }
++
+@@ -98,0 +119 @@ namespace PragueDrive
 +                raw = default;
-@@ -109,0 +121 @@ namespace PragueDrive
+@@ -108,0 +130 @@ namespace PragueDrive
++                raw = default;
+@@ -120 +142,2 @@ namespace PragueDrive
+-                Status = steer == 0f && brake == 0f && throttle == 0f && held == XboxDriveButtons.None
++                Status = (state.Buttons & (Mapped | WalkButtons)) == XboxDriveButtons.None &&
++                    brake == 0f && throttle == 0f && StickNeutral(state.LeftX, state.LeftY) && StickNeutral(state.RightX, state.RightY)
+@@ -124,0 +148 @@ namespace PragueDrive
 +            raw = state;

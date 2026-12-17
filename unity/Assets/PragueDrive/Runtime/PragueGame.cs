@@ -56,24 +56,27 @@ namespace PragueDrive
                 if (!OnFoot) return "";
                 if (InTransit) return TramHint;
                 if (seats.Active) return !seats.Resting ? "" : Notice == BlockedBench ? BlockedBench
-                    : "E    Stand up      /      Drag to look      /      U    Photo";
+                    : InteractKey + "    Stand up      /      " + (PadReady ? "Right stick or drag" : "Drag to look") +
+                      "      /      " + PhotoKey + "    Photo";
                 string prompt = flats.Prompt(walk);
                 if (prompt.Length > 0 || Indoors) return prompt;
                 if (PlatformTram != null) return TramHint;
-                if (!gt.HasDoors || !CanEnter)
+                if (!CanEnter)
                 {
-                    if (seats.Near(walk).Id != null) return "E    Sit on the bench";
+                    if (seats.Near(walk).Id != null) return InteractKey + "    Sit on the bench";
                     string crossing = junctionPlayer.FootHint(walk.X, walk.Z);
                     if (crossing.Length > 0) return crossing;
                     if (TramVisit.NearReturn(walk)) return TramHint;
                     var mark = Picture;
-                    return mark != null ? "U    " + mark.Title + "     /     F    Frame in photo mode" : "";
+                    return mark != null ? PhotoKey + "    " + mark.Title + "     /     " +
+                        (PadReady ? "Y / F" : "F") + "    Frame in photo mode" : "";
                 }
+                if (!gt.HasDoors) return EnterKey + "    Get in";
                 if (!door.Held && Notice == DoorBlocked) return DoorBlocked;
                 if (door.Held) return door.Open < .9f
-                    ? "E    Close door     /    Step back along the car to open wider"
-                    : "E    Close the door";
-                return "E    Open the door     /    F    Get in";
+                    ? InteractKey + "    Close door     /    Step back along the car to open wider"
+                    : InteractKey + "    Close the door";
+                return InteractKey + "    Open the door     /     " + EnterKey + "    Get in";
             }
         }
         internal CarRadio Receiver => InPrintShop ? null : Indoors ? flats.Stereo : Radio;
@@ -90,8 +93,8 @@ namespace PragueDrive
         internal float DriveTime { get; private set; }
         static readonly int BreezeTime = Shader.PropertyToID("_PragueBreezeTime");
         static readonly int CloudCoverage = Shader.PropertyToID("_CloudCoverage");
-        internal string Notice => !OnFoot && useController && controller.Status == XboxInputStatus.WaitingForNeutral
-            ? "Release Xbox controls to drive" : messageLeft > 0 ? message : "";
+        internal string Notice => useController && controller.Status == XboxInputStatus.WaitingForNeutral
+            ? "Release Xbox controls" : messageLeft > 0 ? message : "";
         internal const int Steps = 12;
         internal static readonly string[] Destinations = {
             "Anděl", "Radlická", "Křížová", "Na Konvářce", "Pod Děvínem", "K Závěrce"
@@ -545,7 +548,7 @@ namespace PragueDrive
                 ChallengeExit();
             }
             replayTape.Clear();
-            controller.Reset();
+            ResetControllerInput();
             Guide.Reset();
             Street = Map.Closest(PlayerX, PlayerZ);
             Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
@@ -593,7 +596,7 @@ namespace PragueDrive
             gt.SetActive(true);
             gt.SetOccupied(true);
             signals = default;
-            controller.Reset();
+            ResetControllerInput();
             waitForRelease = movingKeyHeld;
             skids.Break();
             rig.Snap(Ride);
@@ -604,40 +607,11 @@ namespace PragueDrive
             return true;
         }
 
-        void Walk(float dt, bool forward, bool back)
-        {
-            float turn = (Held(KeyCode.RightArrow) ? 1 : 0) - (Held(KeyCode.LeftArrow) ? 1 : 0);
-            float yaw = turn * 105 * dt, pitch = 0;
-            bool drag = Input.GetMouseButton(0) || Input.GetMouseButton(1);
-            var pointer = Input.mousePosition;
-            if (drag && walkingDrag)
-            {
-                float scale = 255f / Mathf.Max(Screen.width, 320);
-                yaw += (pointer.x - walkMouse.x) * scale;
-                pitch -= (pointer.y - walkMouse.y) * scale;
-            }
-            walkMouse = pointer;
-            walkingDrag = drag;
-            if (InTransit)
-            {
-                if (OnTram) visit.Look(yaw, pitch);
-                return;
-            }
-            if (seats.Active)
-            {
-                seats.Step(walk, dt, yaw, pitch);
-                return;
-            }
-            int strafe = (Held(KeyCode.D) ? 1 : 0) - (Held(KeyCode.A) ? 1 : 0);
-            bool run = Held(KeyCode.LeftShift) || Held(KeyCode.RightShift);
-            Person.Step(dt, (forward ? 1 : 0) - (back ? 1 : 0), strafe, run, yaw, pitch);
-        }
-
         internal void Drive()
         {
             if (State == Mode.Map) ReturnWalk?.Inspect(walk);
             dashboard.CloseExplorer();
-            controller.Reset();
+            ResetControllerInput();
             State = Mode.Driving;
             skipFrame = true;
             if (sound == null)
@@ -667,7 +641,7 @@ namespace PragueDrive
         internal void ToggleMap()
         {
             dashboard.CloseExplorer();
-            controller.Reset();
+            ResetControllerInput();
             if (State == Mode.Map)
             {
                 if (pausedFromTitle) State = Mode.Ready;
@@ -690,7 +664,7 @@ namespace PragueDrive
         {
             if (!WindowsXboxInput.Supported) return;
             useController = !useController;
-            controller.Reset();
+            ResetControllerInput();
             Show(useController ? "Xbox controls on    /    Release sticks and triggers" : "Xbox controls off");
         }
 
@@ -763,7 +737,7 @@ namespace PragueDrive
 
         void OnApplicationFocus(bool focus)
         {
-            controller.Reset();
+            ResetControllerInput();
             dashboard?.CancelMapInput();
             lostFocus = !focus;
             if (!focus) PausePlay();
@@ -771,7 +745,7 @@ namespace PragueDrive
 
         void OnApplicationPause(bool pause)
         {
-            controller.Reset();
+            ResetControllerInput();
             dashboard?.CancelMapInput();
             if (pause) PausePlay();
         }
@@ -785,7 +759,7 @@ namespace PragueDrive
 
         void LeavePhoto(bool pause)
         {
-            controller.Reset();
+            ResetControllerInput();
             photo.End();
             gt.SetSeat(InSeat);
             // A lens adjustment or the shutter should never move the GT.
@@ -848,13 +822,19 @@ namespace PragueDrive
                 ? controller.Read(true, Application.isFocused, Time.realtimeSinceStartupAsDouble) : default;
             bool menu = pad.WasPressed(XboxDriveButtons.Pause) || Input.GetKeyDown(KeyCode.P) || Pressed(KeyCode.M);
             if (ReplayInput(pad, menu)) return;
+            ReadKeyboardPedals(out bool go, out bool stop);
+            float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
+            var foot = ReadWalkInput(dt, go, stop, menu);
+            // Let the walking translator see neutral while replay skips the first live step.
             if (State == Mode.Driving && replay != null && replay.LiveSeconds(1) == 0) return;
             UpdateHorn();
             StepWalkBack();
             if (State == Mode.Map && dashboard.ExploreKeys(this, menu,
-                pad.WasPressed(XboxDriveButtons.Pause), pad.WasPressed(XboxDriveButtons.Accept))) return;
+                pad.WasPressed(XboxDriveButtons.Pause), pad.WasPressed(XboxDriveButtons.Accept),
+                foot.Has(WalkCommand.WalkBack))) return;
             if (State == Mode.Map && dashboard.MixKeys(this)) return;
-            if (State == Mode.Map && !dashboard.Mixing && WalkBackAvailable && Input.GetKeyDown(KeyCode.Home))
+            if (State == Mode.Map && !dashboard.Mixing && WalkBackAvailable &&
+                (Input.GetKeyDown(KeyCode.Home) || foot.Has(WalkCommand.WalkBack)))
             {
                 ToggleWalkBack();
                 return;
@@ -862,12 +842,12 @@ namespace PragueDrive
             if (State == Mode.Photo)
             {
                 if (menu) LeavePhoto(true);
-                else if (Input.GetKeyDown(KeyCode.Escape) || Pressed(KeyCode.U)) LeavePhoto(false);
+                else if (Pressed(KeyCode.Escape) || Pressed(KeyCode.U) || foot.Has(WalkCommand.LeavePhoto)) LeavePhoto(false);
                 else photo.Tick((Held(KeyCode.W) ? 1 : 0) - (Held(KeyCode.S) ? 1 : 0),
-                                (Held(KeyCode.E) ? 1 : 0) - (Held(KeyCode.Q) ? 1 : 0));
+                                (Held(KeyCode.E) ? 1 : 0) - (Held(KeyCode.Q) ? 1 : 0), foot, PadReady);
                 return;
             }
-            if (State == Mode.Driving && Input.GetKeyDown(KeyCode.Escape))
+            if (State == Mode.Driving && (Pressed(KeyCode.Escape) || foot.Has(WalkCommand.Cancel)))
             {
                 if (flats.CloseShopInspection())
                 {
@@ -891,11 +871,11 @@ namespace PragueDrive
                 dashboard.OpenMix(true);
                 return;
             }
-            if (State == Mode.Driving && !visit.Busy && Pressed(KeyCode.U))
+            if (State == Mode.Driving && !visit.Busy && (Pressed(KeyCode.U) || foot.Has(WalkCommand.Photo)))
             {
                 if (flats.ClosePrintInteraction()) messageLeft = 0;
                 CancelWalkBack();
-                controller.Reset();
+                ResetControllerInput();
                 photo.Begin(Ride, OnFoot, Picture, OnTram);
                 gt.SetSeat(false);
                 skids.Break();
@@ -919,18 +899,13 @@ namespace PragueDrive
                 Travel(i);
                 return;
             }
-            bool w = Held(KeyCode.W), s = Held(KeyCode.S);
-            holdLensKeys &= w || s;
-            holdShutter &= Held(KeyCode.Space);
-            bool go = (w && !holdLensKeys) || Held(KeyCode.UpArrow);
-#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-            go |= PragueSmokeRun.Accelerating;
-#endif
-            bool stop = (s && !holdLensKeys) || Held(KeyCode.DownArrow);
+            // While the live scene is on foot, A and X belong to that
+            // context. A still resumes, and X can still recover, from the map.
+            if (State == Mode.Driving && OnFoot) pad = pad.PauseOnly();
             bool accept = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)
                 || pad.WasPressed(XboxDriveButtons.Accept);
             bool recover = Pressed(KeyCode.X) || pad.WasPressed(XboxDriveButtons.Recover);
-            bool changeSeat = Pressed(KeyCode.F);
+            bool changeSeat = Pressed(KeyCode.F) || foot.Has(WalkCommand.ChangeSeat);
             if (State == Mode.Ready && (go || stop || accept || changeSeat))
             {
                 Drive();
@@ -944,19 +919,21 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (accept && AcceptChallenge()) return;
             if (Pressed(KeyCode.Tab)) HideHud = !HideHud;
-            if (seats.Active && (changeSeat || Pressed(KeyCode.E) || Pressed(KeyCode.W) ||
+            if (seats.Active && (foot.Has(WalkCommand.Rise) || changeSeat || Pressed(KeyCode.E) || Pressed(KeyCode.W) ||
                 Pressed(KeyCode.S) || Pressed(KeyCode.A) || Pressed(KeyCode.D) ||
                 Pressed(KeyCode.UpArrow) || Pressed(KeyCode.DownArrow)))
             {
                 if (seats.Resting && !seats.Rise(walk)) Show(BlockedBench);
                 return;
             }
-            if (OnFoot && !Indoors && !seats.Active) TramInput();
+            bool interact = Pressed(KeyCode.E) || foot.Has(WalkCommand.Interact);
+            bool choosePrint = Indoors && foot.Has(WalkCommand.ChooseShopPrint);
+            if (OnFoot && !Indoors && !seats.Active) TramInput(interact, Pressed(KeyCode.C) || foot.Has(WalkCommand.TramView));
             if (InTransit) changeSeat = false;
-            if (OnFoot && !InTransit && Pressed(KeyCode.E) && (Indoors || PlatformTram == null))
+            if (OnFoot && !InTransit && (interact || choosePrint) && (Indoors || PlatformTram == null))
             {
                 bool chooseShopPrint = Held(KeyCode.LeftShift) || Held(KeyCode.RightShift);
-                string result = flats.Use(walk, Car, sound, chooseShopPrint);
+                string result = choosePrint ? flats.UseControllerPrint() : flats.Use(walk, Car, sound, chooseShopPrint);
                 if (result.Length > 0)
                 {
                     if (Indoors)
@@ -971,6 +948,7 @@ namespace PragueDrive
                     Mix();
                     return;
                 }
+                if (choosePrint) return;
                 if (gt.HasDoors && walk.TryGetGtDoor(out bool right, out float room, out _))
                 {
                     if (!door.Toggle(right, room)) Show(DoorBlocked);
@@ -987,10 +965,10 @@ namespace PragueDrive
                     Show(junctionPlayer.FootHint(walk.X, walk.Z));
                 }
             }
-            if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
+            if (Indoors && changeSeat) { Show("Return to the entrance and press " + InteractKey + " to leave"); return; }
             if (changeSeat) { ChangeSeat(go || stop); return; }
             if (!OnFoot && Pressed(KeyCode.F5) && SwitchVehicle(go || stop)) return;
-            if (Indoors && Input.GetKeyDown(KeyCode.T))
+            if (Indoors && (Pressed(KeyCode.T) || foot.Has(WalkCommand.Next)))
             {
                 if (ChoosingWallPrint) flats.NextWallPrint();
                 else if (InPrintShop)
@@ -1000,7 +978,7 @@ namespace PragueDrive
                 }
                 else Show(flats.Music(false));
             }
-            else if (Indoors && !InPrintShop && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
+            else if (Indoors && !InPrintShop && (Pressed(KeyCode.N) || foot.Has(WalkCommand.Music))) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
             {
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
@@ -1046,7 +1024,6 @@ namespace PragueDrive
                 else { Lights = !Lights; Show(Lights ? "Lights on" : "Lights off"); }
             }
 
-            float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
             // Keep the real frame interval separate from the simulation cap.
             // On resume the previous frame belonged to the map or title.
             if (!skipFrame && frames.AddSeconds(Time.unscaledDeltaTime))
@@ -1079,7 +1056,7 @@ namespace PragueDrive
             float throttle = 0, brake = 0;
             if (OnFoot)
             {
-                Walk(dt, go, stop);
+                Walk(dt, foot);
                 if (Indoors) flats.Step(dt);
             }
             else

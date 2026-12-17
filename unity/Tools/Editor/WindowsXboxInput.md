@@ -1,4 +1,4 @@
-# Optional Xbox driving in the Windows player
+# Optional Xbox controls in the Windows player
 
 This trial targets Windows 10 or later, Unity 6000.3.30f1 and the x64 Mono player. It needs no project settings, custom axes, native plug-in or extra package. An XInput-compatible controller can supply left-stick steering, RT to accelerate, LT to brake and hold for reverse, A to accept, B to hold the handbrake, X to recover, Y to cycle the camera and Menu to pause.
 
@@ -6,7 +6,7 @@ This trial targets Windows 10 or later, Unity 6000.3.30f1 and the x64 Mono playe
 
 The Windows player starts with the controller option off. Press **F8** or open **M → More Keys → Xbox** to opt in for this session. Press **F8** again to disable it. The option appears only on supported builds. The map shows the status. If it says RELEASE INPUTS, centre the stick and release the mapped buttons and triggers.
 
-`PragueGame` owns one reader and samples once per opted-in update. Losing focus, pausing, resuming, changing seats, leaving a photo or opting out resets the reader. On reconnect the controls stay at zero until a neutral reading. Keyboard input remains usable while searching. Walking and camera composition still use keyboard and mouse.
+`PragueGame` owns one reader and samples once per opted-in update. The input profile and the walking, tram and photo contexts consume the same sample. Losing focus, pausing, resuming, changing seats, leaving a photo or opting out resets the reader. On reconnect, centre both sticks and release the triggers and buttons. Keyboard and mouse remain usable. See the [button chart](../Input/WalkPad/README.md).
 
 ## Design and limits
 
@@ -18,6 +18,8 @@ The Windows player starts with the controller option off. Press **F8** or open *
 
 ## Validation
 
-Run `dotnet run -c Release --project unity/Checks/WindowsXboxInput` and the existing InputProfile and Driving checks. Run the Unity metadata and reference compilation checks described in the project guide.
+Run `unity/Tools/Input/WalkPad/run_checks.sh` and the existing InputProfile, Driving, Walking, FootTraffic, Photo and Replay checks. Run the Unity metadata and reference compilation checks described in the project guide.
 
 In a Windows player, test keyboard and mouse with the option off, then opt in with no pad and check frame times. Connect a pad while holding a trigger. Release all controls and try the next deliberate input. Check proportional steering and both triggers individually and together. Test braking into reverse, each command, mixed keyboard controls and map resume. Unplug under throttle, reconnect with a held button, switch focus, try two controllers and disable the option. Check neutral gating, the selected slot, frame times and sample allocations. Record the controller type and connection mode privately if needed. Keep device identifiers out of logs.
+
+At a clear parking spot, hold the left stick forward as you get out and verify that walking waits for a fresh deflection. Check both trams, a bench, the print shop, photo mode and walking back to the car. Try **LB** during a drive, on foot and while composing a photo. Use **W/S** and **Up/Down** separately with the controller connected, including after leaving photo mode with a zoom key held.

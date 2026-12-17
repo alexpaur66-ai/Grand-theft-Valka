@@ -5,7 +5,7 @@ namespace PragueDrive
     /// <summary>Where the player is this frame. The game decides; WalkPad only reads it.</summary>
     public enum WalkPadContext : byte { Off, InCar, OnFoot, Indoors, Seated, OnTram, Photo, Map }
 
-    /// <summary>XINPUT_GAMEPAD.wButtons masks, the full set (the drive adapter keeps only five).</summary>
+    /// <summary>XINPUT_GAMEPAD.wButtons masks for walking and contextual commands.</summary>
     [Flags]
     public enum PadButtons : ushort
     {
@@ -14,40 +14,49 @@ namespace PragueDrive
         LeftShoulder = 0x100, RightShoulder = 0x200, A = 0x1000, B = 0x2000, X = 0x4000, Y = 0x8000
     }
 
-    /// <summary>One raw controller reading, field for field the XINPUT_GAMEPAD payload.</summary>
+    /// <summary>The buttons and sticks from one raw controller reading.</summary>
     public readonly struct WalkPadSample
     {
         public readonly PadButtons Buttons;
-        public readonly byte LeftTrigger, RightTrigger;
         public readonly short LeftX, LeftY, RightX, RightY;
 
-        public WalkPadSample(PadButtons buttons, short leftX, short leftY, short rightX, short rightY,
-            byte leftTrigger = 0, byte rightTrigger = 0)
+        public WalkPadSample(PadButtons buttons, short leftX, short leftY, short rightX, short rightY)
         {
             Buttons = buttons;
             LeftX = leftX; LeftY = leftY; RightX = rightX; RightY = rightY;
-            LeftTrigger = leftTrigger; RightTrigger = rightTrigger;
         }
     }
 
     /// <summary>
-    /// Game actions, named after the key that does the same thing today so a hook can OR them
-    /// into the existing checks. E, Shift+E, F, Esc (cancel only, never the map), T, N, U, C,
-    /// a bench rise (any move key), Space in photo mode, Esc/U leaving photo mode, Home on the map.
+    /// Game actions dispatched alongside the corresponding keyboard commands.
     /// </summary>
     [Flags]
     public enum WalkCommand : ushort
     {
         None = 0, Interact = 1, ChooseShopPrint = 2, ChangeSeat = 4, Cancel = 8, Next = 16,
-        Music = 32, Photo = 64, TramView = 128, Rise = 256, Shutter = 512, LeavePhoto = 1024, WalkBack = 2048
+        Music = 32, Photo = 64, TramView = 128, Rise = 256, Shutter = 512, LeavePhoto = 1024, WalkBack = 2048,
+        FramePhoto = 4096, ResetPhoto = 8192
     }
 
     /// <summary>Keyboard and mouse state the game already reads. Keys win per axis.</summary>
     public readonly struct WalkKeys
     {
         public readonly int Forward, Strafe;
-        public readonly bool Sprint;
-        public WalkKeys(int forward, int strafe, bool sprint) { Forward = forward; Strafe = strafe; Sprint = sprint; }
+        public readonly bool Sprint, ForwardHeld, StrafeHeld;
+        public WalkKeys(int forward, int strafe, bool sprint, bool forwardHeld = false, bool strafeHeld = false)
+        {
+            Forward = forward;
+            Strafe = strafe;
+            Sprint = sprint;
+            ForwardHeld = forwardHeld || forward != 0;
+            StrafeHeld = strafeHeld || strafe != 0;
+        }
+
+        // The caller already applies its zoom release latch and both
+        // keyboard layouts. Opposite held keys deliberately cancel an axis.
+        internal static WalkKeys FromDigital(bool go, bool stop, bool left, bool right, bool sprint) =>
+            new WalkKeys((go ? 1 : 0) - (stop ? 1 : 0), (right ? 1 : 0) - (left ? 1 : 0),
+                sprint, go || stop, left || right);
     }
 
     /// <summary>Everything the game needs from the pad for one frame.</summary>
@@ -159,28 +168,26 @@ namespace PragueDrive
             {
                 case WalkPadContext.InCar:
                     // Driving stays with WindowsXboxInput. Only two free buttons are used here.
-                    if ((pressed & PadButtons.DPadDown) != 0) c |= WalkCommand.ChangeSeat;
-                    if ((pressed & PadButtons.View) != 0) c |= WalkCommand.Photo;
+                    if ((pressed & PadButtons.View) != 0) c = WalkCommand.Photo;
+                    else if ((pressed & PadButtons.DPadDown) != 0) c = WalkCommand.ChangeSeat;
                     break;
                 case WalkPadContext.OnFoot:
                 case WalkPadContext.Indoors:
                     move = look = true;
-                    if ((pressed & PadButtons.A) != 0) c |= WalkCommand.Interact;
-                    if ((pressed & PadButtons.Y) != 0) c |= WalkCommand.ChangeSeat;
-                    if ((pressed & PadButtons.B) != 0) c |= WalkCommand.Cancel;
-                    if ((pressed & PadButtons.View) != 0) c |= WalkCommand.Photo;
-                    if (now == WalkPadContext.Indoors)
-                    {
-                        if ((pressed & PadButtons.X) != 0) c |= WalkCommand.ChooseShopPrint;
-                        if ((pressed & PadButtons.RightShoulder) != 0) c |= WalkCommand.Next;
-                        if ((pressed & PadButtons.LeftShoulder) != 0) c |= WalkCommand.Music;
-                    }
+                    if ((pressed & PadButtons.B) != 0) c = WalkCommand.Cancel;
+                    else if ((pressed & PadButtons.View) != 0) c = WalkCommand.Photo;
+                    else if ((pressed & PadButtons.Y) != 0) c = WalkCommand.ChangeSeat;
+                    else if (now == WalkPadContext.Indoors && (pressed & PadButtons.X) != 0) c = WalkCommand.ChooseShopPrint;
+                    else if ((pressed & PadButtons.A) != 0) c = WalkCommand.Interact;
+                    else if (now == WalkPadContext.Indoors && (pressed & PadButtons.RightShoulder) != 0) c = WalkCommand.Next;
+                    else if (now == WalkPadContext.Indoors && (pressed & PadButtons.LeftShoulder) != 0) c = WalkCommand.Music;
                     if ((pressed & PadButtons.LeftStick) != 0) sprinting = !sprinting && moveMag > SprintRelease;
                     break;
                 case WalkPadContext.Seated:
                     look = true;
                     if (moveMag < RiseTilt * .5f) riseArmed = true;
-                    if ((pressed & (PadButtons.A | PadButtons.B | PadButtons.Y)) != 0 ||
+                    if ((pressed & PadButtons.View) != 0) c = WalkCommand.Photo;
+                    else if ((pressed & (PadButtons.A | PadButtons.B | PadButtons.Y)) != 0 ||
                         (riseArmed && moveMag >= RiseTilt))
                     {
                         c |= WalkCommand.Rise;
@@ -189,15 +196,18 @@ namespace PragueDrive
                     break;
                 case WalkPadContext.OnTram:
                     look = true;
-                    if ((pressed & PadButtons.A) != 0) c |= WalkCommand.Interact;
-                    if ((pressed & PadButtons.RightShoulder) != 0) c |= WalkCommand.TramView;
-                    if ((pressed & PadButtons.View) != 0) c |= WalkCommand.Photo;
+                    if ((pressed & PadButtons.View) != 0) c = WalkCommand.Photo;
+                    else if ((pressed & PadButtons.A) != 0) c = WalkCommand.Interact;
+                    else if ((pressed & PadButtons.RightShoulder) != 0) c = WalkCommand.TramView;
                     break;
                 case WalkPadContext.Photo:
+                    look = true;
                     zoom = my;
                     roll = ((live & PadButtons.RightShoulder) != 0 ? 1 : 0) - ((live & PadButtons.LeftShoulder) != 0 ? 1 : 0);
-                    if ((pressed & PadButtons.A) != 0) c |= WalkCommand.Shutter;
-                    if ((pressed & (PadButtons.B | PadButtons.View)) != 0) c |= WalkCommand.LeavePhoto;
+                    if ((pressed & (PadButtons.B | PadButtons.View)) != 0) c = WalkCommand.LeavePhoto;
+                    else if ((pressed & PadButtons.X) != 0) c = WalkCommand.ResetPhoto;
+                    else if ((pressed & PadButtons.Y) != 0) c = WalkCommand.FramePhoto;
+                    else if ((pressed & PadButtons.A) != 0) c = WalkCommand.Shutter;
                     break;
                 case WalkPadContext.Map:
                     if ((pressed & PadButtons.Y) != 0) c |= WalkCommand.WalkBack;
@@ -218,8 +228,8 @@ namespace PragueDrive
             }
 
             // Keyboard keeps priority per axis, as WithKeyboard does for driving.
-            if (keys.Forward != 0) forward = Math.Sign(keys.Forward);
-            if (keys.Strafe != 0) right = Math.Sign(keys.Strafe);
+            if (keys.ForwardHeld) forward = Math.Sign(keys.Forward);
+            if (keys.StrafeHeld) right = Math.Sign(keys.Strafe);
             bool sprint = keys.Sprint || (move && sprinting);
             return new WalkPadFrame(forward, right, sprint, yaw, pitch, zoom, roll, c);
         }

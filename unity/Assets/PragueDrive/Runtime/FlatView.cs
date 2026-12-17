@@ -133,6 +133,13 @@ namespace PragueDrive
             return place.Title + "    /    L lights    ·    E interact";
         }
 
+        internal string UseControllerPrint()
+        {
+            if (Inside == null || visit.CanLeave) return "";
+            if (InShop) return ShopTarget() == Counter && !inspecting ? UseShop() : "";
+            return visit.Near("print") ? UseHomeFrame(true) : "";
+        }
+
         internal string ChangeCeiling()
         {
             Inside.Ceiling = !Inside.Ceiling;
