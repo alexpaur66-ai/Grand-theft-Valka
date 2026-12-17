@@ -1,0 +1,992 @@
+{
+ "source_routes": "routes.json",
+ "licence": "Map data (c) OpenStreetMap contributors, ODbL 1.0",
+ "lidar": "ČÚZK DMR 5G, sheet PRAH72 (profile.csv)",
+ "routes": [
+  {
+   "rank": 1,
+   "length_new_m": 652.32,
+   "graph_length_new_m": 652.33,
+   "join_xz": [
+    72.68,
+    -131.81
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "length_m": 79.67
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "length_m": 270.39
+    },
+    {
+     "way": 1122408692,
+     "name": "Nádražní",
+     "length_m": 6.74
+    },
+    {
+     "way": 57403672,
+     "name": "Nádražní",
+     "length_m": 45.33
+    }
+   ],
+   "profile": {
+    "start_m": 191.92,
+    "end_m": 194.16,
+    "min_m": 190.59,
+    "max_m": 194.62,
+    "max_grade_pct": 3.22,
+    "smoothing_m": 15.0
+   },
+   "road_m2": 3850.5,
+   "footway_m2": 1797.3,
+   "stone_m2": 461.9,
+   "new_junctions": [
+    {
+     "osm_node": 25675223,
+     "xz": [
+      223.665,
+      -25.389
+     ],
+     "ways": [
+      4415017,
+      92678414,
+      106483723,
+      608944896
+     ],
+     "names": [
+      "Na Bělidle",
+      "Staropramenná"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 297472917,
+     "xz": [
+      232.159,
+      -94.352
+     ],
+     "ways": [
+      27112458,
+      27889956,
+      106483723
+     ],
+     "names": [
+      "Staropramenná",
+      "Vrázova"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 297472918,
+     "xz": [
+      344.747,
+      -78.696
+     ],
+     "ways": [
+      27112458,
+      27889955
+     ],
+     "names": [
+      "Svornosti",
+      "Vrázova"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 25675241,
+     "xz": [
+      355.648,
+      -144.666
+     ],
+     "ways": [
+      25919746,
+      27889955,
+      27889958,
+      547932169
+     ],
+     "names": [
+      "Jindřicha Plachty",
+      "Svornosti"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 25675227,
+     "xz": [
+      240.23,
+      -156.785
+     ],
+     "ways": [
+      25919746,
+      27889956,
+      27889957
+     ],
+     "names": [
+      "Jindřicha Plachty",
+      "Staropramenná"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 5216366050,
+     "xz": [
+      88.522,
+      -181.027
+     ],
+     "ways": [
+      25919746,
+      39534341,
+      92678455,
+      914807291,
+      1122408692
+     ],
+     "names": [
+      "Bozděchova",
+      "Jindřicha Plachty",
+      "Nádražní",
+      "busway"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 7806115605,
+     "xz": [
+      87.362,
+      -174.386
+     ],
+     "ways": [
+      57403672,
+      1122408692,
+      1178768910
+     ],
+     "names": [
+      "Nádražní",
+      "busway"
+     ],
+     "on_shipped_network": false
+    }
+   ],
+   "joins": [
+    {
+     "end": "start",
+     "xz": [
+      145.03,
+      -38.07
+     ],
+     "shipped_feature": "35184464767240",
+     "shipped_name": "Na Bělidle",
+     "gap_m": 0.055,
+     "axis_angle_deg": 0.0,
+     "shipped_overlap_m2": 6.3
+    },
+    {
+     "end": "end",
+     "xz": [
+      72.68,
+      -131.81
+     ],
+     "shipped_feature": "35184429492500",
+     "shipped_name": "Nádražní",
+     "gap_m": 0.608,
+     "axis_angle_deg": 0.1,
+     "shipped_overlap_m2": 3.9
+    }
+   ],
+   "houses": [],
+   "shipped_buildings_within_15m": 3,
+   "share_within_150m_corridor": 0.0,
+   "street_samples": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "surface": "sett",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 39.8
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 85.0
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 151.4
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "surface": "asphalt",
+     "sample_feature": "35184466927010",
+     "sample_name": "Ostrovského",
+     "sample_distance_m": 417.4
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 143.7
+    },
+    {
+     "way": 1122408692,
+     "name": "Nádražní",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184429492500",
+     "sample_name": "Nádražní",
+     "sample_distance_m": 49.0
+    },
+    {
+     "way": 57403672,
+     "name": "Nádražní",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184429492500",
+     "sample_name": "Nádražní",
+     "sample_distance_m": 23.3
+    }
+   ]
+  },
+  {
+   "rank": 2,
+   "length_new_m": 720.84,
+   "graph_length_new_m": 720.85,
+   "join_xz": [
+    -29.79,
+    -198.98
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "length_m": 79.67
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "length_m": 270.39
+    },
+    {
+     "way": 92678455,
+     "name": "Bozděchova",
+     "length_m": 120.59
+    }
+   ],
+   "profile": {
+    "start_m": 191.92,
+    "end_m": 196.93,
+    "min_m": 190.6,
+    "max_m": 196.93,
+    "max_grade_pct": 3.2,
+    "smoothing_m": 15.0
+   },
+   "road_m2": 4248.0,
+   "footway_m2": 1988.0,
+   "stone_m2": 461.9,
+   "new_junctions": [
+    {
+     "osm_node": 25675223,
+     "xz": [
+      223.665,
+      -25.389
+     ],
+     "ways": [
+      4415017,
+      92678414,
+      106483723,
+      608944896
+     ],
+     "names": [
+      "Na Bělidle",
+      "Staropramenná"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 297472917,
+     "xz": [
+      232.159,
+      -94.352
+     ],
+     "ways": [
+      27112458,
+      27889956,
+      106483723
+     ],
+     "names": [
+      "Staropramenná",
+      "Vrázova"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 297472918,
+     "xz": [
+      344.747,
+      -78.696
+     ],
+     "ways": [
+      27112458,
+      27889955
+     ],
+     "names": [
+      "Svornosti",
+      "Vrázova"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 25675241,
+     "xz": [
+      355.648,
+      -144.666
+     ],
+     "ways": [
+      25919746,
+      27889955,
+      27889958,
+      547932169
+     ],
+     "names": [
+      "Jindřicha Plachty",
+      "Svornosti"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 25675227,
+     "xz": [
+      240.23,
+      -156.785
+     ],
+     "ways": [
+      25919746,
+      27889956,
+      27889957
+     ],
+     "names": [
+      "Jindřicha Plachty",
+      "Staropramenná"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 5216366050,
+     "xz": [
+      88.522,
+      -181.027
+     ],
+     "ways": [
+      25919746,
+      39534341,
+      92678455,
+      914807291,
+      1122408692
+     ],
+     "names": [
+      "Bozděchova",
+      "Jindřicha Plachty",
+      "Nádražní",
+      "busway"
+     ],
+     "on_shipped_network": false
+    }
+   ],
+   "joins": [
+    {
+     "end": "start",
+     "xz": [
+      145.03,
+      -38.07
+     ],
+     "shipped_feature": "35184464767240",
+     "shipped_name": "Na Bělidle",
+     "gap_m": 0.055,
+     "axis_angle_deg": 0.0,
+     "shipped_overlap_m2": 6.3
+    },
+    {
+     "end": "end",
+     "xz": [
+      -29.79,
+      -198.98
+     ],
+     "shipped_feature": "35184376719770",
+     "shipped_name": "Bozděchova",
+     "gap_m": 0.814,
+     "axis_angle_deg": 0.0,
+     "shipped_overlap_m2": 3.1
+    }
+   ],
+   "houses": [],
+   "shipped_buildings_within_15m": 5,
+   "share_within_150m_corridor": 0.0,
+   "street_samples": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "surface": "sett",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 39.8
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 85.0
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 151.4
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "surface": "asphalt",
+     "sample_feature": "35184466927010",
+     "sample_name": "Ostrovského",
+     "sample_distance_m": 417.4
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 143.7
+    },
+    {
+     "way": 92678455,
+     "name": "Bozděchova",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184376719770",
+     "sample_name": "Bozděchova",
+     "sample_distance_m": 61.1
+    }
+   ]
+  },
+  {
+   "rank": 3,
+   "length_new_m": 985.19,
+   "graph_length_new_m": 985.19,
+   "join_xz": [
+    22.13,
+    -413.47
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "length_m": 79.67
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "length_m": 270.39
+    },
+    {
+     "way": 39534341,
+     "name": "Nádražní",
+     "length_m": 113.87
+    },
+    {
+     "way": 39548686,
+     "name": "Nádražní",
+     "length_m": 73.28
+    },
+    {
+     "way": 231190930,
+     "name": "Nádražní",
+     "length_m": 36.41
+    },
+    {
+     "way": 183414342,
+     "name": "Za Ženskými domovy",
+     "length_m": 54.9
+    },
+    {
+     "way": 464938188,
+     "name": "Za Ženskými domovy",
+     "length_m": 85.54
+    },
+    {
+     "way": 914988490,
+     "name": "Za Ženskými domovy",
+     "length_m": 20.94
+    }
+   ],
+   "profile": {
+    "start_m": 191.92,
+    "end_m": 196.54,
+    "min_m": 190.6,
+    "max_m": 196.54,
+    "max_grade_pct": 3.21,
+    "smoothing_m": 15.0
+   },
+   "road_m2": 6009.3,
+   "footway_m2": 2696.9,
+   "stone_m2": 726.9,
+   "new_junctions": [
+    {
+     "osm_node": 25675223,
+     "xz": [
+      223.665,
+      -25.389
+     ],
+     "ways": [
+      4415017,
+      92678414,
+      106483723,
+      608944896
+     ],
+     "names": [
+      "Na Bělidle",
+      "Staropramenná"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 297472917,
+     "xz": [
+      232.159,
+      -94.352
+     ],
+     "ways": [
+      27112458,
+      27889956,
+      106483723
+     ],
+     "names": [
+      "Staropramenná",
+      "Vrázova"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 297472918,
+     "xz": [
+      344.747,
+      -78.696
+     ],
+     "ways": [
+      27112458,
+      27889955
+     ],
+     "names": [
+      "Svornosti",
+      "Vrázova"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 25675241,
+     "xz": [
+      355.648,
+      -144.666
+     ],
+     "ways": [
+      25919746,
+      27889955,
+      27889958,
+      547932169
+     ],
+     "names": [
+      "Jindřicha Plachty",
+      "Svornosti"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 25675227,
+     "xz": [
+      240.23,
+      -156.785
+     ],
+     "ways": [
+      25919746,
+      27889956,
+      27889957
+     ],
+     "names": [
+      "Jindřicha Plachty",
+      "Staropramenná"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 5216366050,
+     "xz": [
+      88.522,
+      -181.027
+     ],
+     "ways": [
+      25919746,
+      39534341,
+      92678455,
+      914807291,
+      1122408692
+     ],
+     "names": [
+      "Bozděchova",
+      "Jindřicha Plachty",
+      "Nádražní",
+      "busway"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 11627996839,
+     "xz": [
+      122.287,
+      -263.459
+     ],
+     "ways": [
+      39534341,
+      1250928015
+     ],
+     "names": [
+      "Nádražní",
+      "Vltavská"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 21896506,
+     "xz": [
+      132.682,
+      -285.961
+     ],
+     "ways": [
+      30624898,
+      39534341,
+      39548686,
+      204833405
+     ],
+     "names": [
+      "Nádražní",
+      "Ostrovského",
+      "Vltavská"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 2148071938,
+     "xz": [
+      148.383,
+      -319.808
+     ],
+     "ways": [
+      39548686,
+      204833418
+     ],
+     "names": [
+      "Nádražní",
+      "Ostrovského"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 2395977988,
+     "xz": [
+      163.863,
+      -352.275
+     ],
+     "ways": [
+      39548686,
+      231190930
+     ],
+     "names": [
+      "Nádražní"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 25675299,
+     "xz": [
+      179.564,
+      -385.121
+     ],
+     "ways": [
+      32548355,
+      183414342,
+      231190930
+     ],
+     "names": [
+      "Nádražní",
+      "Za Ženskými domovy"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 8499521670,
+     "xz": [
+      126.199,
+      -397.97
+     ],
+     "ways": [
+      183414342,
+      464938188
+     ],
+     "names": [
+      "Za Ženskými domovy"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 8499521673,
+     "xz": [
+      42.634,
+      -416.235
+     ],
+     "ways": [
+      464938188,
+      705815500,
+      914988490
+     ],
+     "names": [
+      "Za Ženskými domovy"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 8499893470,
+     "xz": [
+      29.325,
+      -415.323
+     ],
+     "ways": [
+      629284575,
+      914988490
+     ],
+     "names": [
+      "Za Ženskými domovy",
+      "service"
+     ],
+     "on_shipped_network": false
+    },
+    {
+     "osm_node": 4599701622,
+     "xz": [
+      19.302,
+      -413.499
+     ],
+     "ways": [
+      914988490,
+      915030863,
+      915030864
+     ],
+     "names": [
+      "Za Ženskými domovy"
+     ],
+     "on_shipped_network": true
+    }
+   ],
+   "joins": [
+    {
+     "end": "start",
+     "xz": [
+      145.03,
+      -38.07
+     ],
+     "shipped_feature": "35184464767240",
+     "shipped_name": "Na Bělidle",
+     "gap_m": 0.055,
+     "axis_angle_deg": 0.0,
+     "shipped_overlap_m2": 6.3
+    },
+    {
+     "end": "end",
+     "xz": [
+      22.13,
+      -413.47
+     ],
+     "shipped_feature": "35184837027030",
+     "shipped_name": "Za Ženskými domovy",
+     "gap_m": 0.199,
+     "axis_angle_deg": 15.9,
+     "shipped_overlap_m2": 5.5
+    }
+   ],
+   "houses": [],
+   "shipped_buildings_within_15m": 2,
+   "share_within_150m_corridor": 0.001,
+   "street_samples": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "surface": "sett",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 39.8
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 85.0
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 151.4
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "surface": "asphalt",
+     "sample_feature": "35184466927010",
+     "sample_name": "Ostrovského",
+     "sample_distance_m": 417.4
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184464767240",
+     "sample_name": "Na Bělidle",
+     "sample_distance_m": 143.7
+    },
+    {
+     "way": 39534341,
+     "name": "Nádražní",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184429492500",
+     "sample_name": "Nádražní",
+     "sample_distance_m": 109.2
+    },
+    {
+     "way": 39548686,
+     "name": "Nádražní",
+     "highway": "tertiary",
+     "surface": "asphalt",
+     "sample_feature": "35184380199920",
+     "sample_name": "Ostrovského",
+     "sample_distance_m": 306.0
+    },
+    {
+     "way": 231190930,
+     "name": "Nádražní",
+     "highway": "tertiary",
+     "surface": "sett",
+     "sample_feature": "35184380199920",
+     "sample_name": "Ostrovského",
+     "sample_distance_m": 327.3
+    },
+    {
+     "way": 183414342,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184837027020",
+     "sample_name": "Za Ženskými domovy",
+     "sample_distance_m": 131.9
+    },
+    {
+     "way": 464938188,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184837027020",
+     "sample_name": "Za Ženskými domovy",
+     "sample_distance_m": 61.7
+    },
+    {
+     "way": 914988490,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "surface": "asphalt",
+     "sample_feature": "35184837027020",
+     "sample_name": "Za Ženskými domovy",
+     "sample_distance_m": 9.6
+    }
+   ]
+  }
+ ]
+}

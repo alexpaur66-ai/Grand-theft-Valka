@@ -1,0 +1,10 @@
+kind,osm_way,name,x,z,note
+one_way_entry,608944896,Na Bělidle,145.02,-38.02,one-way sign facing traffic at the entry; no-entry sign at the far end
+one_way_entry,106483723,Staropramenná,223.66,-25.39,one-way sign facing traffic at the entry; no-entry sign at the far end
+one_way_entry,27112458,Vrázova,232.16,-94.35,one-way sign facing traffic at the entry; no-entry sign at the far end
+one_way_entry,27889955,Svornosti,344.75,-78.70,one-way sign facing traffic at the entry; no-entry sign at the far end
+one_way_entry,25919746,Jindřicha Plachty,355.65,-144.67,one-way sign facing traffic at the entry; no-entry sign at the far end
+one_way_entry,1122408692,Nádražní,88.52,-181.03,one-way sign facing traffic at the entry; no-entry sign at the far end
+one_way_entry,57403672,Nádražní,87.36,-174.39,one-way sign facing traffic at the entry; no-entry sign at the far end
+busway_no_cars,992638337,Lidická,217.50,36.37,highway=busway access=no; mark where Staropramenná meets Lidická
+destination_only,992638336,Lidická,217.50,36.37,highway=service access=destination; mark where Staropramenná meets Lidická
