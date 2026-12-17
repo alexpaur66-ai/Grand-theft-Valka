@@ -33,6 +33,8 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 from geometry import DATA, RES, write_pack  # noqa: E402
 from buildings import Batch, Building, City, DOMOVY, DOMOVY_RENDER, rgb, tile_uv, tint  # noqa: E402
+import tints  # noqa: E402
+from tints import Opening  # noqa: E402
 
 PACK = RES / 'Domovy.bytes'
 SOURCES = HERE / 'sources.json'
@@ -419,6 +421,7 @@ class Layer:
         self.paving = Mesh('Domovy · thresholds', 'Smichov/Setts', .1)
         self.metal = Mesh('Domovy · metalwork', '', .42, .55)
         self.rng = random.Random(39_42)
+        self.openings = []      # glass openings that take a per-window tint (tints.py)
         self.report = {}
 
     def lime(self, face):
@@ -494,8 +497,10 @@ class Layer:
                     rect(mesh, face, a, b, low, high, PANE, PANEL)
                 else:
                     windows += 1
+                    start = len(self.glazing.points)
                     rect(self.glazing, face, a, b, low, high, PANE, 'ffffff',
                          list(tile_uv('window', tile)))
+                    self.openings.append(Opening(start, len(self.glazing.points), 'sash'))
                 reveal(mesh, face, a, b, low, high, PANE, INFILL, REVEAL)
                 reach = INFILL + (.035 if first else .07)
                 if not end:
@@ -594,12 +599,17 @@ class Layer:
                 for left, right in ((a-.07, a), (b, b+.07)):
                     box(mesh, face, left, right, sill, head, 0., PANE, REVEAL)
                 box(mesh, face, a-.07, b+.07, head, head+.07, 0., PANE, REVEAL)
+                start = len(self.glazing.points)
                 rect(self.glazing, face, a, b, sill, head, GLASS, 'ffffff', list(tile_uv('window', tile)))
+                self.openings.append(Opening(start, len(self.glazing.points), 'attic'))
                 box(mesh, face, a-.1, b+.1, sill-.06, sill, 0., .09, SILL)
                 count += 1
         self.report['attic windows'] = count
         glass, self.mullions = upper.ribbon(self)
+        offset = len(self.glazing.points)
         self.glazing.append(glass)
+        # Each ribbon pane between two mullions is its own opening.
+        self.openings.extend(Opening(offset+i, offset+i+4, 'ribbon') for i in range(0, len(glass.points), 4))
         self.report['ribbon panes'] = len(glass.points)//4
 
     # -- public edge
@@ -644,6 +654,8 @@ class Layer:
 
     def build(self):
         self.facades()
+        pairs = tints.assign(self.glazing, self.openings)
+        self.report['window tints'] = tints.stats(self.openings, pairs)
         self.portal_vertices = len(self.metal.points)
         self.bollards()
         self.upper_start = len(self.metal.points)
