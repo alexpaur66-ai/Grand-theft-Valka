@@ -26,6 +26,7 @@ from HillGarage import garage as hill_garage
 
 sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "Architecture"))
 from CornerStudy import palace
+from RadlickaCorner import corner
 from NovySmichov import entrance
 from PlzenskaLandmark import synagogue
 
@@ -2638,7 +2639,7 @@ class Bay:
 
 class Building:
     def __init__(self, record, shape, parts, city, batches, *, palace_front=True,
-                 surveyed_fronts=True):
+                 surveyed_fronts=True, radlicka_front=True):
         self.city, self.batches = city, batches
         self.shape = shape
         # Way 1375645462 records only a building outline. The small-volume
@@ -2766,6 +2767,7 @@ class Building:
         # a fifth upper row. No random draw, level or bay changes.
         self.shell = upper_shell.fit(self, record['id'])
         self.palace = palace.fit(self, record['id']) if palace_front else None
+        self.radlicka = corner.fit(self, record['id']) if radlicka_front else None
         self.landmark = synagogue.fit(self, record['id']) if surveyed_fronts else None
         self.entrance = entrance.fit(self, record['id']) if surveyed_fronts else None
 
@@ -3384,9 +3386,11 @@ class Building:
 
     def regular_walls(self):
         # Keep the actual exterior for layout queries, including the walls
-        # drawn by the palace and synagogue models.
+        # drawn by the palace, the Radlická corner and the synagogue.
         for face, grade, direction in self.descriptors():
             if self.palace and palace.owns(self.palace, face):
+                continue
+            if self.radlicka and corner.owns(self.radlicka, face):
                 continue
             if self.landmark and synagogue.owns(self.landmark, face):
                 continue
@@ -3444,6 +3448,8 @@ class Building:
             self.upper_storeys()
         if self.palace:
             palace.build(self, sys.modules[__name__])
+        if self.radlicka:
+            corner.build(self, sys.modules[__name__])
         if self.landmark:
             synagogue.build(self, sys.modules[__name__])
         if self.entrance:

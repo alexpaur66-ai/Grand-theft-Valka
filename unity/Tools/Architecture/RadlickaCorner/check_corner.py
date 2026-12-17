@@ -4,9 +4,8 @@
     python3 unity/Tools/Architecture/RadlickaCorner/check_corner.py --json    # rewrite corner-anchors.json
     python3 unity/Tools/Architecture/RadlickaCorner/check_corner.py --check   # fail if the JSON is stale
 
-Read-only: buildings.py and Resources are not changed. The three dispatch
-hooks from corner.py are applied to one Building instance only, by wrapping
-its methods, and the whole building is baked into fresh batches.
+A single building is baked into fresh batches through the production dispatch.
+For the comparison, the same generator can disable the fitted shell.
 Batch.export() runs on every batch and rejects inverted or non-planar faces
 as the bake does.
 """
@@ -18,6 +17,7 @@ import math
 import sys
 from collections import defaultdict
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 SMICHOV = HERE.parents[1] / 'Smichov'
@@ -28,7 +28,7 @@ import numpy as np  # noqa: E402
 from shapely import LineString, Point  # noqa: E402
 
 import buildings as B  # noqa: E402
-import corner  # noqa: E402
+from RadlickaCorner import corner  # noqa: E402
 
 DATA = SMICHOV / 'data'
 COLLISIONS = ('fixture', 'foliage', 'fleet', 'garden', 'terminal', 'distance')
@@ -39,13 +39,8 @@ def city_house(fitted=True):
     city = B.City()
     for index, (record, shape) in enumerate(city.parcels):
         if record['id'] == corner.KEY:
-            house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch))
-            if fitted:
-                # Hook 1 and hook 2, on this instance only.
-                house.radlicka = corner.fit(house, record['id'])
-                generic = house.regular_walls
-                house.regular_walls = lambda: ((f, g, d) for f, g, d in generic()
-                                               if not corner.owns(house.radlicka, f))
+            house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch),
+                               radlicka_front=fitted)
             return city, house, shape
     raise SystemExit('Corner outline is missing from buildings.json')
 
@@ -66,10 +61,18 @@ def triangles(batch):
 
 def drawn():
     city, house, shape = city_house()
-    house.bake()
-    generic = sum(len(b.indices) for b in house.batches.values())
-    marks = {m: len(b.indices) for m, b in house.batches.items()}
-    added = corner.build(house, B)   # hook 3
+    marks = {}
+    build = corner.build
+
+    def observe(target, art):
+        marks.update({m: len(b.indices) for m, b in target.batches.items()})
+        return build(target, art)
+
+    with patch.object(corner, 'build', side_effect=observe) as observed:
+        house.bake()
+        observed.assert_called_once_with(house, B)
+    generic = sum(marks.values())
+    added = city.stats['radlicka triangles']
     for material, batch in house.batches.items():
         batch.export(('radlicka', 0), material)
     house.corner_marks = marks
@@ -136,6 +139,15 @@ def measure():
     tris = np.concatenate([triangles(b) for b in house.batches.values()])
     pts = new_triangles(house).reshape(-1, 3)
     report = {'triangles_added': int(added), 'triangles_whole_building': int(generic + added)}
+    # The three elevations use a shared grid, with only the last low pane shortened.
+    rows = [corner.rows(t) for t in [spec['low']] + sorted(y for y, _ in spec['raised'])]
+    assert [len(band) for band in rows] == [5, 6, 7]
+    for low, high in zip(rows, rows[1:]):
+        assert [a for a, _ in low] == [a for a, _ in high[:len(low)]]
+    assert min(b-a for band in rows for a, b in band) >= 3
+    report['entrance_pairs'] = spec['entries']
+    assert spec['entries'] >= 3, 'street doors lost'
+    assert generic + added < 13_000, 'more than half the old corner triangle count'
     lo, hi = pts.min(0), pts.max(0)   # the new geometry only
     report['bounds'] = {'x': [round(lo[0], 3), round(hi[0], 3)], 'y': [round(lo[1], 3), round(hi[1], 3)],
                         'z': [round(lo[2], 3), round(hi[2], 3)]}

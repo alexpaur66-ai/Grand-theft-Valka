@@ -1,6 +1,6 @@
 """Fitted shell for the Plzeňská / Radlická corner block (tasks 203–205).
 
-The Smíchov house generator (`unity/Tools/Smichov/buildings.py`) draws OSM way
+The previous Smíchov house generator drew OpenStreetMap way
 30635554 as a 23 m period townhouse with a 3.75 m tiled roof. OSM maps it as a
 7-level commercial building begun in 2003, and the IPR Praha *Budovy 3D* model
 measures three flat roof levels over this outline (roof-levels.json, written by
@@ -175,8 +175,11 @@ def rows(top):
     S = SPEC
     out = []
     k = 0
-    while S['shop'] + (k+1)*S['storey'] <= top - S['parapet_min'] + 1e-9:
-        out.append((S['shop'] + k*S['storey'], S['shop'] + (k+1)*S['storey']))
+    # Keep the window sills level across the setbacks. The top ribbon
+    # under the 21.27 m roof fits with a 180 mm shorter pane.
+    ceiling = top - S['parapet_min']
+    while S['shop'] + k*S['storey'] + 3.0 <= ceiling + 1e-9:
+        out.append((S['shop'] + k*S['storey'], min(S['shop'] + (k+1)*S['storey'], ceiling)))
         k += 1
     return out
 
@@ -206,9 +209,59 @@ def ribbon(face, u0, u1, y0, y1, key, art):
                    inset=-S['glass_in'])
 
 
+def storefront(face, left, right, ground, bottom, head, display, entry):
+    """Inset display bay or street entrance. All fittings stay behind the wall."""
+    width = right - left
+    z = -SPEC['recess']
+    dark = SPEC['dark']
+    # On the short facets of the rounded corner there is room for glass only.
+    if width < 1.10:
+        entry = False
+    sill = ground + (.045 if entry else .24)
+    transom = min(head - .25, ground + 2.58)
+    face.panel(left, right, bottom, sill, z, '494948')
+    face.panel(left, right, sill, transom, z, 'e2e0d9', ('shop', display))
+    # Keep the clerestory panes at the scale of the upper ribbons. A single
+    # office tile across a broad span would stretch both the glass and light.
+    rails = mullions(left, right)
+    for a, b in zip(rails, rails[1:]):
+        face.panel(a, b, transom, head, z, '526067', ('office', 1))
+    for u in rails[1:-1]:
+        face.ledge(u-.019, u+.019, transom+.035, head-.022, z+.038, dark, inset=z)
+    face.ledge(left, right, head - .022, head, .0, SPEC['soffit'], inset=z)
+    face.ledge(left, right, transom - .026, transom + .035, z+.055, dark, inset=z)
+    face.ledge(left, right, sill - .045, sill+.012, z+.07, '929083', inset=z)
+    # A thin polished cap catches the sun at the top of the otherwise dark rail.
+    face.panel(left, right, transom+.018, transom+.03, z+.058, 'a9afad')
+    mid = (left + right) / 2
+    for u in (left + .03, right - .03):
+        face.ledge(u-.025, u+.025, sill+.012, head-.022, z+.052, dark, inset=z)
+    if entry:
+        # Pair of 920 mm leaves, a kickplate and two offset rails with stand-offs.
+        for u in (mid-.92, mid, mid+.92):
+            face.ledge(u-.025, u+.025, sill+.012, transom-.026, z+.049, dark, inset=z)
+        for direction in (-1, 1):
+            u = mid + direction*.108
+            l, r = sorted((mid+.03*direction, mid+.89*direction))
+            face.ledge(l, r, sill+.012, sill+.135, z+.028, '969994', inset=z)
+            face.panel(l, r, ground+1.44, ground+1.47, z+.004, 'c6c8c1')
+            # Rear faces of the pull are visible from across the doorway.
+            face.ledge(u-.017, u+.017, ground+.79, ground+1.41, z+.125,
+                       'c9c0a9', inset=z+.089, back=True)
+            for y in (ground+.85, ground+1.35):
+                face.ledge(u-.014, u+.014, y-.014, y+.014, z+.089,
+                           '888375', inset=z)
+    elif width >= 2.8:
+        for u in (left+width*.33, right-width*.33):
+            face.ledge(u-.019, u+.019, sill+.012, transom-.026, z+.034,
+                       '565855', inset=z)
+    return int(entry)
+
+
 def street_wall(face, spec, art, index):
     """Shop floor, ribbon storeys and coping on one street edge. Returns nothing."""
     S = SPEC
+    spec.setdefault('entries', 0)
     base, bottom = spec['base'], spec['bottom']
     c0, c1 = spec['clear'].get(index, (0, 0))
     for r, (u0, u1, level) in enumerate(runs(spec, face)):
@@ -229,11 +282,10 @@ def street_wall(face, spec, art, index):
             p1 = e1 - (S['pier_width']/2 if b < bays-1 else 0)
             mid = (e0 + e1) / 2
             ground = float(art.elevation(*face.xz(mid, -S['recess'])))
-            sill = ground + .04
             if p1 - p0 > .3:
-                face.panel(p0, p1, bottom, sill, -S['recess'], S['dark'])
-                face.panel(p0, p1, sill, base + f0, -S['recess'], 'e2e0d9', ('shop', (key*7 + b) % 32))
-                face.ledge(p0, p1, base + f0 - .02, base + f0, 0, S['soffit'], inset=-S['recess'])
+                entry = p1 - p0 > 2.32 and (b + index) % 3 == 1
+                spec['entries'] += storefront(face, p0, p1, ground, bottom, base + f0,
+                                              (key*7 + b) % 32, entry)
         for e in edges:
             a0, a1 = max(u0, e - S['pier_width']/2), min(u1, e + S['pier_width']/2)
             if a1 - a0 > .05:
