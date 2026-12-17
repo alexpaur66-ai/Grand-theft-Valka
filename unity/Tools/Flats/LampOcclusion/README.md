@@ -1,6 +1,35 @@
-# Bedside lamp furniture shadows (tasks 416–418)
+# Anděl bedside lamp shadows
 
-The bedside lamp in the Anděl flat ([CityLamp](../CityLamp/README.md), #299) lights the bedroom with a shader term that has no shadows. Its own traced comparison found 14% of bedroom vertices too bright by more than 0.05, worst around the radio and console. This folder prototypes a cheap fix: six analytic box occluders tested once per lit pixel. Nothing is installed; [install.py](install.py) is the integration change.
+Switch on the bedside sconce with **E**. The headboard and bedding block light near the pillows, and the radio and console cast separate shadows across the parquet and wardrobe.
+
+![Three matched views from the Anděl bedroom at night](Bedside-shadows.jpg)
+
+## Production bake
+
+[bedside_shadow.py](bedside_shadow.py) traces the installed City room mesh from 24 points inside the frosted bulb. It stores the visible fraction on a 112 × 80 × 64 grid in the flat's local frame. Each RGBA tile carries four consecutive slices, with a shared endpoint between tiles. The shader's existing texture slot supplies one bilinear sample, which it interpolates between channels along the third axis. The linear 784 × 240 RGBA8 mask has no mipmaps and occupies 735 KiB at RGBA32. Its PNG is under 15 KiB.
+
+The main City room draw carries the mask. The adjacent print mount and the separate lamp draw keep their existing bindings. The shader samples the mask only when the switch and the direct bedside term are active. It preserves the lamp's existing shade, reach, partition fade and ambient fill. The City pack's geometry and light transfer data match the original payload byte for byte.
+
+The Vulkan comparison uses the production packs and HLSL from walking height. All 518,400 pixels matched in each switch-off, living-room doorway, Hill flat, Fotografie and exterior control. Afternoon and night were tested. DXIL and SPIR-V both gained one guarded texture sample with the existing sampler and bindings. Native Unity playback and hardware GPU frame time remain unverified.
+
+Across 9,500 lit surface probes on the installed mesh, mean absolute direct-light error against 64 traced bulb samples was 0.0294 for the original light, 0.0083 for the six-box study and 0.0042 for the installed mask. The sets equally weight vertices, sampled faces and faces weighted by area. The grid softens sub-cell detail and represents static furniture.
+
+## Reproduce
+
+Use Python with NumPy and Pillow, and Blender 4.3.2 for regeneration. `BLENDER` can point to the local Blender executable. The City flat build also uses Shapely and regenerates the mask against the same geometry it writes.
+
+```sh
+python3 -B -m unittest discover -s unity/Tools/Flats/LampOcclusion
+python3 -B unity/Tools/Flats/LampOcclusion/bedside_shadow.py --check
+python3 -B unity/Tools/Flats/build.py --flat City --check
+python3 -B unity/Tools/metadata.py
+```
+
+Use `bedside_shadow.py --write` to refresh just the mask from the existing City pack. The mask uses the project's fictional room, furniture and lamp geometry.
+
+## Archived six-box study
+
+Tasks 416–418 proposed six analytic box occluders for the original [CityLamp](../CityLamp/README.md) shader. The original lamp study found 14% of bedroom vertices too bright by more than 0.05, worst around the radio and console. The original study and its results follow.
 
 ![Two close views at night: installed term, with boxes, traced reference](views.jpg)
 
@@ -42,22 +71,18 @@ Left to right in each row: installed term, with the six boxes, 16-sample traced 
 - The console top right of the radio (−0.66, 0.654, 8.40) is in shadow (< 0.05); the radio top itself is fully lit.
 - The installer finds both anchors once, refuses a second run and CRLF files, and its dry run writes nothing.
 
-## Run
+### Reproduce the box study
 
 Python 3 with NumPy (Pillow for the views). From the repository root:
 
 ```sh
-python3 -B -m unittest discover -s unity/Tools/Flats/LampOcclusion -p 'test_*.py'
 python3 -B unity/Tools/Flats/LampOcclusion/occlusion.py --check      # about 30 s; --write refreshes results.json and occlusion.hlsl
 python3 -B unity/Tools/Flats/LampOcclusion/views.py                  # about 2.5 min, writes views.jpg
-python3 -B unity/Tools/Flats/LampOcclusion/install.py                # dry run; --apply edits PragueRoom.hlsl
 ```
 
-## Integration
+The archived [installer](install.py) was tested on `73f4963` and rejects the current shader.
 
-`install.py --apply` inserts `BedsideShadow` above the `BedsideLamp` comment in `Resources/Shaders/PragueRoom.hlsl` and adds one line, `light *= light > 0 ? BedsideShadow(p, n) : 1;`, before its `return`. Anchors are the full comment line and the return line, each required exactly once. Tried on a scratch copy of `73f4963`: 29 lines added, second run refused. `metadata.py`: 0 GUIDs added.
-
-## Still needed
+### Original study limits
 
 - Unity editor or player: not run. The HLSL is not compiled here. It uses a component-wise vector `?:`, which older HLSL accepts; under HLSL 2021 rules it would need `select()`.
 - Visual check of the pillow and console in the real shader with the `Expose` curve and the baked daylight.

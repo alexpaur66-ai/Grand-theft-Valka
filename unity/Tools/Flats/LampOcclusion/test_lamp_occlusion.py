@@ -85,7 +85,7 @@ class Files(unittest.TestCase):
         self.assertEqual((HERE / "occlusion.hlsl").read_text(), occ.hlsl())
 
     def test_installer_anchors_once_and_refuses_twice(self):
-        src = (HERE.parents[3] / install.SHADER).read_text()
+        src = install.BEFORE + "half2 BedsideLamp(float3 p, half3 n)\n{\n" + install.RETURN + "}\n"
         out = install.patched(src, occ.hlsl())
         self.assertEqual(out.count("half BedsideShadow("), 1)
         self.assertEqual(out.count(install.SHADE), 1)
@@ -100,6 +100,11 @@ class Files(unittest.TestCase):
             path.write_text(src)
             install.main(["--root", tmp])          # dry run writes nothing
             self.assertEqual(path.read_text(), src)
+
+    def test_installer_refuses_the_current_shader(self):
+        src = (HERE.parents[3] / install.SHADER).read_text()
+        with self.assertRaisesRegex(SystemExit, "uses the baked bedside shadow mask"):
+            install.patched(src, occ.hlsl())
 
 
 if __name__ == "__main__":

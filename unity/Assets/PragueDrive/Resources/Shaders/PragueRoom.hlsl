@@ -47,8 +47,29 @@ half Boards(float2 p, bool herringbone, float pixel)
     return (.63 + .37 * joint) * (.79 + .38 * seed) * Timber(local, seed, pixel);
 }
 
-// Bedside lamp of the Anděl flat (Tools/Flats/CityLamp/light.py). Same
-// diffuse falloff as the baked reading lamp, an open cone shade, no shadows.
+// The Anděl room's _BaseMap stores bulb visibility traced against its mesh.
+// Each tile holds four consecutive slices. Adjacent tiles share an endpoint
+// so the hardware filters XY and interpolation along Z uses the same sample.
+half BedsideVisibility(float3 fromBulb, half3 n)
+{
+    float2 outward = _PragueRoomLampZone.xy;
+    // Lift the receiver off the furniture so nearby interior voxels do not
+    // dim the lit face. The separate lamp draw binds white and stays clear.
+    float3 ray = fromBulb + .035 * n;
+    float3 local = float3(dot(ray.xz, float2(-outward.y, outward.x)), ray.y, -dot(ray.xz, outward));
+    float3 voxel = saturate((local + float3(2.08, 1.44, 3.445)) / float3(4.55, 3.31, 3.67))
+                 * float3(111, 79, 63);
+    voxel.z = min(voxel.z, 62.9999);
+    float slice = floor(voxel.z);
+    float group = floor(slice / 3);
+    float row = floor(group / 7);
+    float2 pixel = voxel.xy + .5 + float2(group - 7 * row, row) * float2(112, 80);
+    half4 visibility = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, pixel / float2(784, 240), 0);
+    int channel = (int)(slice - 3 * group);
+    return lerp(visibility[channel], visibility[channel + 1], voxel.z - slice);
+}
+
+// The bedside shade keeps the original diffuse falloff and open cone.
 half2 BedsideLamp(float3 p, half3 n)
 {
     float3 d = _PragueRoomLamp.xyz - p;
@@ -63,6 +84,8 @@ half2 BedsideLamp(float3 p, half3 n)
     half zone = smoothstep(.01, .14, depth - _PragueRoomLampZone.w)
               * (1 - smoothstep(2.33, 2.45, lateral)) * (1 - smoothstep(2.9, 3.6, r));
     half light = saturate(dot(n, l)) * (.22 + .78 * open) * .7225 / (.7225 + d2);
+    UNITY_BRANCH if (light * zone > 0)
+        light *= BedsideVisibility(-d, n);
     return half2(light * zone, zone);
 }
 

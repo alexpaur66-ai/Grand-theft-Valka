@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the bedside-lamp box shadows into PragueRoom.hlsl (not applied here).
+"""Apply the archived box study to a checkout of the original lamp shader.
 
 Two text anchors, each must match exactly once, or nothing is written:
 the comment line above ``BedsideLamp`` (the shadow function goes before
@@ -20,6 +20,8 @@ SHADE = "    light *= light > 0 ? BedsideShadow(p, n) : 1;\n"
 
 
 def patched(text, block):
+    if "BedsideVisibility" in text:
+        raise SystemExit("refused: this checkout uses the baked bedside shadow mask")
     if "BedsideShadow" in text:
         raise SystemExit("already installed: BedsideShadow is present")
     if "\r\n" in text:

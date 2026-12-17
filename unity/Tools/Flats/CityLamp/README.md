@@ -40,7 +40,7 @@ The frame loses only positions on the bedroom side that are nearer the switch. T
 
 **Runtime check** (`check/`): owns E at the closest bedroom point, refuses through the partition, leaves the frame and radio their E, refuses at the foot of the bed and in the garden flat. State starts off, stays on after leaving and coming back, and the shader vector is zero outside the Anděl flat. 100,000 calls of `Owns` and `Light` allocate 0 bytes.
 
-The [24-ray Blender reference](light_report.json) covers 19,594 bedroom vertices. Mean absolute error is 0.025 overall and 0.040 within 2.5 m of the bulb. The 99th percentile reaches 0.301. A total of 2,752 bedroom vertices (14%) are too bright by more than 0.05, especially near the radio and console. The runtime lighting model omits furniture shadows. Across the living room the added lamp term reaches zero everywhere.
+The [original 24-ray Blender reference](light_report.json) covers 19,594 bedroom vertices. Mean absolute error for the original unshadowed lamp was 0.025 overall and 0.040 within 2.5 m of the bulb. The 99th percentile reached 0.301. A total of 2,752 bedroom vertices (14%) were too bright by more than 0.05, especially near the radio and console. The current lamp uses a [baked furniture visibility mask](../LampOcclusion/README.md). Across the living room the added lamp term reaches zero everywhere.
 
 **On/off contrast** (luminance ratio, ceiling pendants off, using the committed bake for daylight):
 
