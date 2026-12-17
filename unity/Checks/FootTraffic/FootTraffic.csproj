@@ -19,6 +19,7 @@
     <None Include="../../Assets/PragueDrive/Resources/Flats/HillPlan.csv" Link="HillPlan.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Flats/CityPlan.csv" Link="CityPlan.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/BankPath/route.csv" Link="BankRoute.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />

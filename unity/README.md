@@ -43,7 +43,7 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 
 [Na Konvářce garden flat](../docs/unity/Na-Konvarce-flat.jpg) · [Anděl photographer’s flat](../docs/unity/Andel-flat.jpg) · [Frame a photograph](../docs/unity/Smichov-prints.jpg) · [Listen to the floors](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Footsteps.mp3)
 
-Press **M**, then **Tab** and search for `flat` or `byt`. In the GT, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the bank, walk through the white arch and go to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
+Press **M**, then **Tab** and search for `flat` or `byt`. In the GT, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the pavement and turn to face the [stone steps on the bank](../docs/unity/Na-Konvarce-bank.jpg). Start at the lowest tread and climb through the white arch to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
@@ -234,6 +234,8 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 **[Watch the 5.8-second drive in the rain](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)** · 720p, stereo. Listen for the quieter sound of rain as the camera moves inside. The preview uses the district meshes, game shaders and simulated driving in an offscreen Vulkan renderer. The audio follows the same car and tram positions in the C# synthesizer. The [capture notes](Tools/Shower/README.md#preview) explain the mix and what remains to check in Unity.
 
 ## Compare the light
+
+At Anděl, follow Plzeňská past the [glass offices and shop arcade of Palác Anděl](../docs/unity/Palac-Andel.jpg). Compare the bands of blinds above the colonnade by day and at blue hour. The [corner study](Tools/Architecture/CornerStudy/README.md) distinguishes mapped geometry from design estimates. Farther up Radlická, look across the long front of Ženské domovy. [Compare its 1,120 upper windows](../docs/unity/Zenske-domovy-windows.jpg) in daylight and at blue hour. These paired pictures use the game assets and shaders in an offline Vulkan renderer. Map data © OpenStreetMap contributors, adapted terrain © ČÚZK, 2026.
 
 Press Y or click the weather label on the title screen. You can also press Y mid-drive. Press **Y** three times from late afternoon to drive by moonlight. At Anděl, compare the light spilling onto the pavement and the reflections on the GT. On Na Konvářce, step out and look northeast over the river to see the moon and the lit bank. Try **L** on the hill to see where the headlamps reach. Selecting After rain alone keeps normal grip.
 

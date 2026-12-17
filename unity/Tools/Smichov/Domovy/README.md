@@ -10,6 +10,7 @@ python3 unity/Tools/Smichov/buildings.py --mesh-only  # rebuild the shared shell
 python3 unity/Tools/Smichov/Domovy/domovy.py            # write Resources/Smichov/Domovy.bytes
 python3 unity/Tools/Smichov/Domovy/domovy.py --check    # rebuild and compare byte for byte
 python3 unity/Tools/Smichov/Domovy/visibility.py --check
+python3 unity/Tools/Smichov/Domovy/tints.py --check     # per-window glass tints, tints.csv
 python3 unity/Tools/Smichov/DomovyStudy/study.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/DomovyStudy -v
 python3 -m unittest discover -s unity/Tools/Smichov/Domovy -v
@@ -131,3 +132,27 @@ The `views/*.jpg` images are offline numpy renders, not Unity captures. Each pai
 The runtime and mesh checks load `Smichov/Domovy` with the other street packs. It uses existing textures. The [terminal](../Terminal/README.md) covers the bus platforms and stairheads east of the complex. The two retaining walls and lift gate remain outside this layer.
 
 The visible panes use the `FacadeBays` material. At blue hour the street shader lights each pane using its atlas position and tint. Check the window reveals at a distance and the three retained doors from oblique views in the Unity player. Native playback remains unverified.
+
+## 134–136 · Window tints for the evening rooms
+
+The evening rooms in `PragueSurface.shader` ([EveningRooms](../../EveningRooms/README.md)) pick each room from the window's atlas tile and the red byte of its vertex colour. Every Domovy sash used to be white (255), and the layer uses only three sash tiles, so the 160 street-facing windows on Radlická showed 11 different rooms. 37 of 153 neighbouring pairs were identical and the most common room appeared 40 times.
+
+[`tints.py`](tints.py) gives every glass opening one neutral tint `(t, t, min(255, t+4))`, with t in 224–255. This is the same form and range that `buildings.py` uses for house windows. The tint is fictional and only seeds the lighting effect.
+
+- **Coverage.** There are 1,120 openings: 926 sashes below the main roof, 137 punched attic windows and 57 attic ribbon panes. The door glass, the stair-bay glazing and every vertex in other batches keep their colour.
+- **One seed per opening.** All four vertices of a pane carry the same value. The value comes from a keyed hash of the pane centre, rounded to 5 cm. It uses no draws from the layer's seeded generator, so tiles, bays and every position stay byte-identical.
+- **Beside and above.** Each tint differs by at least 3 steps from the pane beside it on the same storey (within 4.5 m, the EveningRooms neighbour rule) and from the panes directly above and below it. There are 2,590 such pairs and none share a value.
+- **Daylight.** Values are spread evenly over all 32 steps. On storeys of eight or more panes and columns of five or more, the mean stays within 3.5 standard errors of 239.5. On those storeys, values never rise or fall for more than five panes in a row, and the storeys show no shared trend. The glass vertex colour falls on average to 0.940 of white in sRGB, or 0.871 in linear terms. House windows already have this shift.
+- **Evening rooms.** Measured with `evening_rooms.survey` on [the integrated pack](../../../../docs/unity/Zenske-domovy-windows.jpg), the same 160 windows now show 112 different rooms. No neighbouring pair is identical, and the most common room appears 4 times. In this sample, 52 windows are lit, 11 dim and 15 show a screen, against 40 lit, 0 dim and 4 screens before.
+- **Table.** [`tints.csv`](tints.csv) lists each opening with its kind, first glazing vertex, centre, wall normal (X/Z metres) and tint.
+
+To bake and check, run these after any change to Houses or Ground:
+
+```sh
+python3 unity/Tools/Smichov/Domovy/domovy.py            # write Domovy.bytes with the tints
+python3 unity/Tools/Smichov/Domovy/tints.py             # refresh tints.csv
+python3 -I -B -m unittest discover -s unity/Tools/Smichov/Domovy -p 'test_*.py'
+python3 unity/Tools/EveningRooms/evening_rooms.py       # refresh the evening-room outputs
+```
+
+`test_tints.py` compares the generated layer with the committed pack and ignores only the colours of tinted openings. It passes both before and after the rebake. Until the pack is rebaked, `test_committed_pack_is_current_and_deterministic` reports a stale `Domovy.bytes`.
