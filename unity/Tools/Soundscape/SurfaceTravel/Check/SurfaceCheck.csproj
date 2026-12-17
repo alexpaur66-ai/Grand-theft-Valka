@@ -25,6 +25,7 @@
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/PassingCar.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/RailSound.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/RailTyreSound.cs" />
+    <Compile Include="$(Root)/Assets/PragueDrive/Sound/SaloonEngineVoice.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/WalkSound.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/TramCabinSound.cs" />
