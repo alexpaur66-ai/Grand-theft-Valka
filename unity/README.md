@@ -152,6 +152,8 @@ Drive along Plzeňská toward the first big left turn. The [four traffic signals
 
 To try the button, park clear of the tracks. Leave the car with **F** and search the map for `crossing` or `tlačítko`. The pin is on the eastern pavement of the [south crossing](../docs/unity/Andel-signals-walk.jpg). Stand beside the [yellow box](../docs/unity/Andel-walk-button-queued.jpg) at either end and press **E**. Both indicators light. Wait for a steady green walker and check the traffic. Flashing green gives people already crossing time to finish. The other two crossings run automatically.
 
+[Listen to the crossing](../docs/unity/Radlicka-walk-signal.mp3). The two posts tick slowly while you wait, faster on green and fall quiet when the walk lamp flashes. **Surroundings** sets the volume. Check the lamp and moving traffic before crossing. This follows the game's own signal timing.
+
 [Compare all ten signal heads](../docs/unity/Andel-ten-signal-heads.jpg) · [See the buttons](../docs/unity/Andel-walk-request-buttons.jpg) · [Signal timing, map evidence and checks](Checks/SignalCycles/README.md)
 
 ## Ride from Anděl to Nádražní

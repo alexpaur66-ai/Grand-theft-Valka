@@ -634,6 +634,7 @@ namespace PragueDrive
             if (sound == null)
             {
                 sound = Child("Vltava GT stereo").AddComponent<DriveSound>();
+                sound.BindCrossing(junction.Controller);
                 rig.Snap(Ride);
             }
             Follow(0);

@@ -25,6 +25,8 @@ RAIL_OUT = RAIL_IN + RAIL_WIDTH
 ZEBRA_LENGTH = 3.60
 DASH_WIDTH = .135
 DASH_LENGTH = 3.00
+ANDEL_ZEBRA = 'route crossing 8'
+ANDEL_PAINT = 'Andel zebra'
 
 
 class Strips:
@@ -197,6 +199,31 @@ def lane_stripes(paint,roads,tracks,crossings):
                          (distance*.163+a[0]*.05)%1)
 
 
+def andel_zebra(paint):
+    """The Plzeňská zebra beside platforms A and B, at route metre 97.96."""
+    bars = [shape for label,shape in zip(paint.labels,paint.shapes) if label==ANDEL_ZEBRA]
+    zebra = sh.union_all(bars)
+    if len(bars)!=16 or zebra.is_empty or zebra.distance(Point(-95.76,-7.449))>.65:
+        raise ValueError('The Anděl paint finish needs the surveyed Plzeňská crossing')
+    return zebra
+
+
+def split_andel_paint(mesh,zebra):
+    """Give the clipped crossing a separate finish without changing its mesh attributes."""
+    points = mesh['positions']
+    triangles = mesh['indices'].reshape(-1,3)
+    centre = points[triangles][:,:,[0,2]].astype(float).mean(axis=1)
+    on_zebra = sh.contains_xy(zebra,centre[:,0],centre[:,1])
+    if not on_zebra.any() or on_zebra.all():
+        raise ValueError('Expected the zebra and other street paint in the Anděl tile')
+    parts = []
+    for use,name in ((~on_zebra,mesh['name']),(on_zebra,ANDEL_PAINT)):
+        vertices,indices = np.unique(triangles[use].ravel(),return_inverse=True)
+        geometry = {key: mesh[key][vertices] for key in ('positions','normals','uvs','colors')}
+        parts.append(dict(mesh,**geometry,name=name,indices=indices))
+    return parts
+
+
 def markings(road):
     path = LineString(samples()[:,[1,3]])
     tracks = tram_lines()
@@ -288,9 +315,13 @@ def add_markings(meshes,ground,layers):
             v = np.repeat(normals[select],3,axis=0)
             attrs = np.column_stack((xyz,v,uv)).astype('<f4')
             vertices,idx = np.unique(attrs,axis=0,return_inverse=True)
-            meshes.append(dict(name=f'{name} {key}',positions=vertices[:,:3],
-                               normals=vertices[:,3:6],uvs=vertices[:,6:],indices=idx.ravel(),
-                               colors=np.full((len(vertices),4),255,dtype=np.uint8),
-                               texture='Smichov/'+name,mode='solid' if steel else 'cutout',
-                               smoothness=.60 if steel else .22,metallic=.42 if steel else 0))
+            mesh = dict(name=f'{name} {key}',positions=vertices[:,:3],
+                        normals=vertices[:,3:6],uvs=vertices[:,6:],indices=idx.ravel(),
+                        colors=np.full((len(vertices),4),255,dtype=np.uint8),
+                        texture='Smichov/'+name,mode='solid' if steel else 'cutout',
+                        smoothness=.60 if steel else .22,metallic=.42 if steel else 0)
+            if mesh['name']=='Paint -101':
+                meshes.extend(split_andel_paint(mesh,andel_zebra(paint)))
+            else:
+                meshes.append(mesh)
         print(f'{name}: {len(pos):,} triangles in {len(np.unique(keys))} batches')

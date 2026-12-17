@@ -1,4 +1,5 @@
 using System;
+using PragueDrive.Signals;
 using UnityEngine;
 
 namespace PragueDrive
@@ -14,11 +15,22 @@ namespace PragueDrive
         [Range(0, 1)] public float Volume = .8f;
         public bool Cockpit;
         CityClockScore clock;
+        SignalController junction;
+        int walkSouth = -1;
+        WalkCueTracker walkCue;
+
+        internal void BindCrossing(SignalController controller)
+        {
+            junction = controller;
+            walkSouth = controller?.Plan.Index("WalkSouth") ?? -1;
+            walkCue.Reset();
+        }
         uint scene;
 
         internal void ResetListener()
         {
             clock = default;
+            walkCue.Reset();
             scene = unchecked(scene + 1);
         }
 
@@ -149,9 +161,13 @@ namespace PragueDrive
             frame.Clock = CityClockListener.At(CityClockListener.VysehradX, CityClockListener.VysehradY,
                 CityClockListener.VysehradZ, at.x, at.y, at.z, right.x, right.z, indoor || Cockpit || riding ? 1 : 0);
             frame.Chime = clock.Step(paused ? 0 : stepSeconds, frame.Clock.Delay);
+            // PragueGame advances the junction before publishing the audio frame.
+            // Read its live lamp even while the ambience fader is down.
+            walkCue.Update(WalkCueTracker.From(junction, walkSouth), stepSeconds, paused);
+            float closed = HillCourtsAcoustics.Enclosure(indoor || riding, Cockpit, leftDoor, rightDoor);
+            frame.WalkSignal = WalkSignalListener.At(walkCue, at.x, at.z, right.x, right.z, closed);
             if (!paused && Volume > 0 && levels[MixBus.Ambience] > 0 && levels[MixBus.Master] > 0)
             {
-                float closed = HillCourtsAcoustics.Enclosure(indoor || riding, Cockpit, leftDoor, rightDoor);
                 frame.HillCourts = HillCourtsAcoustics.At(at.x, at.y, at.z, right.x, right.z, closed, rain, daylight, sight);
             }
             if (car != null)

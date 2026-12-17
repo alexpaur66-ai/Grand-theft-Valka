@@ -135,6 +135,7 @@ namespace PragueDrive
             "Smichov/FacadeBays" => 10,
             "Smichov/FacadeLime" => 11,
             "Architecture/AndelShops" => 13,
+            "Smichov/Paint" when item.name == "Andel zebra" => 15,
             _ => item.name switch { "paint" => 1, "chrome" => 2, "glass" => 12, "flat" => 14, _ => 0 }
         };
 
