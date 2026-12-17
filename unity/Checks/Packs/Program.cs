@@ -166,7 +166,7 @@ static class Program
             int batches = 0, vertices = 0, triangles = 0;
             var parts = new HashSet<string>();
             int drivers = 0;
-            bool headlamps = false;
+            bool headlamps = false, saloon = false;
             MeshPack.Read(File.ReadAllBytes(Path.Combine(art, file)), Parse, batch =>
             {
                 CheckWinding(file, batch);
@@ -186,6 +186,21 @@ static class Program
                     }
                     headlamps |= item.part == "body" && item.name == "Headlamps";
                 }
+                if (file == "Transit/Tram.bytes" && item.name == "Saloon floor and ceiling")
+                {
+                    Check(!saloon && item.part == "coach" && item.mode == "solid" && item.hasUV &&
+                        item.metallic == 0 && item.smoothness <= .35f, "Tram floor and ceiling need a single matte finish");
+                    var floor = new HashSet<Vector2>();
+                    bool roof = false;
+                    for (int i = 0; i < item.nv; i++)
+                    {
+                        float y = batch.Positions[i * 3 + 1], up = batch.Normals[i * 3 + 1];
+                        if (y < 1f && up > .9f) floor.Add(new Vector2(batch.UVs[i * 2], batch.UVs[i * 2 + 1]));
+                        if (y > 2.6f && up < -.9f) roof = true;
+                    }
+                    Check(roof && floor.Count >= 4, "The saloon needs a ceiling and a textured walking surface");
+                    saloon = true;
+                }
                 parts.Add(item.part);
                 batches++;
                 vertices += item.nv;
@@ -198,6 +213,7 @@ static class Program
                     "wheelRL", "wheelRR", "caliperFL", "caliperFR", "caliperRL", "caliperRR" }), "GT rig incomplete");
                 Check(headlamps && drivers == 1, "GT body needs headlamps and one removable driver");
             }
+            if (file == "Transit/Tram.bytes") Check(saloon, "Tram floor and ceiling inherited the enamel shell");
             Console.WriteLine($"PASS  decoded and checked winding in {file}  {batches} batches, {vertices} vertices, {triangles} triangles");
         }
         Check(missing.Count == 0, "Missing resources or case mismatch: " + string.Join(", ", missing));

@@ -76,7 +76,7 @@ def source(chromium):
         page.route('**/*', lambda route: route.abort())
         page.add_script_tag(content=bundle)
         raw = page.evaluate("""() => {
-          const {tram}=Transit.line22()
+          const {tram}=Transit.line22({splitInterior:true})
           const pieces={}
           tram.traverseVisible(m=>{
             if(!m.isMesh)return
@@ -149,6 +149,14 @@ def coach(pieces):
     add('Ivory and red body', name='Coach enamel', metallic=.085, smoothness=.69)
     panels(result[-1])
     curvature(result[-1])
+    add('Saloon floor and ceiling', metallic=0, smoothness=.26)
+    saloon = result[-1]
+    panels(saloon)
+    curvature(saloon)
+    # Project the atlas across the floor, sampling above its sill grime.
+    x, y, z = saloon['positions'].T
+    floor_top = (y < 1) & (saloon['normals'][:, 1] > .9)
+    saloon['uvs'][floor_top] = np.column_stack((.5 + z[floor_top]/16.8, (2.2 + .33*x[floor_top])/3.4))
     add('Saloon windows', name='glass', mode='glass', alpha=94, smoothness=.87)
     curvature(result[-1])
     add('Driver and passengers', smoothness=.21)

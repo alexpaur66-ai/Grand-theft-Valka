@@ -21,6 +21,10 @@ The 1,265 m track follows the same welded branches as the painted rails. Samples
 
 The artwork comes from this project's [original tram](../../../src/tram.js) and riders. The baker supplies new destination boards, enamel shading, pressed glass lenses and curved normals. It uses the existing Barlow Condensed SemiBold font and the GT's contact texture. An open door reveals the entry steps. Boarding is outside the scope of free driving.
 
+## Saloon finish
+
+[See the same view through the carriage before and after the change](../../../docs/unity/Tram-saloon.jpg). These are offline Vulkan renders of the game meshes and materials. The coach finish reflected the outdoor sky across the entire ceiling. For the Unity bake, `line22({splitInterior:true})` gives the ceiling and the floor a separate matte material. It reuses the enamel texture with a top projection across the floor. The web game keeps its existing draw calls. The pack check guards the new finish and the UVs.
+
 ## Rebuild and check
 
 Use Node 24 with the repository dependencies installed by `npm ci`, Python 3 with NumPy, Pillow, Shapely 2.1 or later and Playwright, and a local Chromium. Run from the repository root.
