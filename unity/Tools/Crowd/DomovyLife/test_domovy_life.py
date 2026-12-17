@@ -31,8 +31,10 @@ class Rows(unittest.TestCase):
     def test_production_untouched_and_rows_current(self):
         self.assertEqual(len(self.rows), dl.BASE)
         production = dl.PRODUCTION.read_text(encoding='ascii').splitlines()
-        self.assertEqual(len(production), 1 + dl.BASE + 3)
-        self.assertEqual(production[1 + dl.BASE:], [dl.fmt(r) for r in self.extra])
+        start = 1 + dl.BASE
+        self.assertEqual(production[start:start + dl.COUNT], [dl.fmt(r) for r in self.extra])
+        for row in self.extra:
+            self.assertEqual(production.count(dl.fmt(row)), 1)
         self.assertEqual((dl.HERE / 'rows.csv').read_text(encoding='ascii'), dl.render(self.extra))
 
     def test_roles_and_entrance_walk(self):

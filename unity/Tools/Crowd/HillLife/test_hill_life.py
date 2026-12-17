@@ -7,6 +7,8 @@ from pathlib import Path
 import sys
 import unittest
 
+from shapely import LineString, Point
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import hill_life as H  # noqa: E402
@@ -29,14 +31,38 @@ class HillLife(unittest.TestCase):
         for name, text in self.out.items():
             self.assertEqual((HERE / name).read_text(), text, name)
 
-    def test_shared_crowd_untouched_and_indices_stable(self):
-        head, base = rows(H.CROWD / 'Promenades.csv')
+    def test_installed_once_at_production_indices(self):
+        head, production = rows(H.CROWD / 'Promenades.csv')
         self.assertEqual(','.join(head), H.HEADER)
-        self.assertEqual(self.report['base_rows'], len(base))
-        self.assertEqual(self.report['first_new_index'], len(base))
+        self.assertEqual(self.report['base_rows'], 216)
+        self.assertEqual(self.report['first_new_index'], 216)
         _, new = rows(HERE / 'HillLife.csv')
         self.assertEqual(len(new), self.report['added'])
-        self.assertTrue(3 <= len(new) <= 6, 'a small set')
+        self.assertEqual(len(production), 221)
+        self.assertEqual(production[216:], new)
+        for row in new:
+            self.assertEqual(production.count(row), 1)
+
+    def test_opening_is_on_the_chatters_side_of_the_road(self):
+        road = LineString(H.routes.samples()[:, [1, 3]])
+        opening = self.report['garden_opening']
+        survey = json.loads(H.OPENINGS.read_text(encoding='utf-8'))['openings']
+        source = {k: opening[k] for k in ('side', 'window', 'stations', 'clear_m')}
+        self.assertIn(source, survey)
+        self.assertGreaterEqual(opening['clear_aisle_m'], .9)
+        pair = [Point(r[6:8]) for r in rows(HERE / 'HillLife.csv')[1] if r[1] in (2, 3)]
+        self.assertEqual(len(pair), 2)
+        for point in pair:
+            station = road.project(point)
+            self.assertGreater(station, source['stations'][0])
+            self.assertLess(station, source['stations'][1])
+            centre = road.interpolate(station)
+            ahead = road.interpolate(station + .25)
+            cross = ((ahead.x - centre.x) * (point.y - centre.y)
+                     - (ahead.y - centre.y) * (point.x - centre.x))
+            self.assertGreater(cross if source['side'] == 'left' else -cross, 0)
+            opposite = Point(2 * centre.x - point.x, 2 * centre.y - point.y)
+            self.assertFalse(H.beside_opening(road, source, opposite))
 
     def test_rows_pass_streetlife_validation(self):
         # Mirrors StreetLife.Resident's constructor checks.

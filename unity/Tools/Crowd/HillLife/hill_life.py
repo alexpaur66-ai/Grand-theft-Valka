@@ -3,14 +3,16 @@
 Reads the baked district and the shipped Promenades.csv without changing them.
 Writes, in this folder:
   gaps.csv      empty walks on the hill, measured on the clear pavement
-  HillLife.csv  stable rows in the Promenades.csv format, to append at the end
-  report.json   placement evidence, scratch replay and draw cost
+  HillLife.csv  the five rows appended by the production crowd generator
+  report.json   placement evidence and scratch replay
 Run with --check to rebuild in memory and compare all three byte for byte.
+Run with --cost [Residents.bytes] to measure the current wardrobe pack.
 
 Coordinates are metres, +X east, +Z north, as Promenades.csv. Map sources and
 attribution follow Tools/Smichov/data/SOURCES.md (OpenStreetMap contributors,
 ODbL 1.0). The routines, poses and groupings are artistic choices.
 """
+import argparse
 import csv
 import io
 import json
@@ -40,6 +42,10 @@ CANOPY = .50                               # Umbrellas.Radius
 SPACING = .98                              # routes.add: gap to every other resident span
 EMPTY = 15.0                               # a pavement cell this far from anyone is empty
 HILL_FROM = 2075.0                         # route metres: foot of the Na Konvářce climb
+CHAT_STATION = 2201.0                      # left garden opening in the original study
+FIRST_HILL = 216                            # 213 original residents and 3 Ženské domovy rows
+HILL_COUNT = 5
+OPENINGS = HERE.parents[1] / 'Smichov/Konvarce/passable.json'
 
 
 def hill_area():
@@ -80,7 +86,7 @@ def walk_steps():
     return np.array(out)
 
 
-def gaps(clear, people):
+def gaps(road, clear, people):
     """Grid the clear hill pavement at 2 m and group cells far from every resident."""
     area = clear.intersection(HILL)
     x0, z0, x1, z1 = HILL.bounds
@@ -91,7 +97,6 @@ def gaps(clear, people):
     d = np.min([sh.distance(pts, l) for l in lines], axis=0)
     empty = pts[d >= EMPTY]
     blobs = sh.get_parts(sh.union_all(sh.buffer(empty, 1.5, quad_segs=2)))
-    road = LineString(routes.samples()[:, [1, 3]]) if hasattr(routes, 'samples') else None
     out = []
     for g in blobs:
         inside = empty[sh.covers(g, empty)]
@@ -107,9 +112,8 @@ def gaps(clear, people):
     return out
 
 
-def candidates(base, clear):
+def candidates(road, clear):
     """Straight spans on mapped footways and road-parallel pavement, as routes.py."""
-    road = LineString(routes.samples()[:, [1, 3]])
     proposals = [LineString(o['xz']) for o in layer('roads')['features']
                  if not o['tunnel'] and o['detail'] in ('footway', 'sidewalk', 'pedestrian')]
     for side in (-1, 1):
@@ -126,7 +130,7 @@ def candidates(base, clear):
                 line = LineString([a, b])
                 if line.length >= 6 and clear.covers(line):
                     out.append(line)
-    return road, out
+    return out
 
 
 def profile(ground, line, step=.25):
@@ -140,20 +144,85 @@ def near_gap(geom, holes, reach=12.0):
     return any(h['shape'].distance(geom) < reach for h in holes)
 
 
-def place(base, clear):
+def route_frame(road, station):
+    mid = np.array(road.interpolate(station).coords[0])
+    a = np.array(road.interpolate(station - .25).coords[0])
+    b = np.array(road.interpolate(station + .25).coords[0])
+    return mid, (b - a) / np.linalg.norm(b - a)
+
+
+def beside_opening(road, opening, point):
+    station = road.project(point)
+    start, end = opening['stations']
+    if not start <= station <= end:
+        return False
+    origin, tangent = route_frame(road, station)
+    dx, dz = np.array(point.coords[0]) - origin
+    signed = tangent[0] * dz - tangent[1] * dx
+    return signed > 0 if opening['side'] == 'left' else signed < 0
+
+
+def opening_pair(road, clear, free):
+    openings = json.loads(OPENINGS.read_text(encoding='utf-8'))['openings']
+    best = None
+    for opening in openings:
+        if opening['clear_m'] is None or opening['clear_m'] < 1.4:
+            continue
+        mid, tangent = route_frame(road, sum(opening['stations']) / 2)
+        normal = np.array([-tangent[1], tangent[0]])
+        if opening['side'] == 'right':
+            normal = -normal
+        for offset in (i / 10 for i in range(30, 55)):
+            centre = mid + normal * offset
+            pair = [Point(np.round(centre + tangent * along, 2)) for along in (-.62, .62)]
+            if not all(clear.covers(point) and free(point) and beside_opening(road, opening, point)
+                       for point in pair):
+                continue
+            # Measure the connected pavement through each person. A separate
+            # strip across a verge does not give the player room to pass.
+            limits = []
+            for point in pair:
+                p = np.array(point.coords[0])
+                cut = clear.intersection(LineString([p - normal * 3, p + normal * 3]))
+                piece = next((s for s in sh.get_parts(cut)
+                              if isinstance(s, LineString) and s.distance(point) < .005), None)
+                if piece is None:
+                    break
+                lo, hi = sorted((np.array(piece.coords)[[0, -1]] - p) @ normal)
+                limits.append((-lo, hi))
+            if len(limits) != len(pair):
+                continue
+            width = min(a + b for a, b in limits)
+            rooms = min(a for a, _ in limits), min(b for _, b in limits)
+            aisle = max(rooms) - BODY
+            away = normal if rooms[1] >= rooms[0] else -normal
+            lane = LineString([np.array(p.coords[0]) + away * (BODY + .45) for p in pair])
+            if aisle < .9 or not clear.covers(lane.buffer(.45, cap_style='flat')):
+                continue
+            start, end = opening['stations']
+            preferred = opening['side'] == 'left' and start <= CHAT_STATION <= end
+            score = preferred, opening['clear_m'], aisle
+            if best is None or score > best[0]:
+                best = score, pair, opening, width, aisle
+    assert best is not None, 'no garden opening pair with a clear same-side passage'
+    _, pair, opening, width, aisle = best
+    evidence = dict(opening, pavement_width_m=round(width, 2), clear_aisle_m=round(aisle, 2))
+    return tuple(point.coords[0] for point in pair), evidence
+
+
+def place(road, clear, people):
     ground = Ground()
-    people = load_rows()
     taken = [span(r) for r in people]
     steps = walk_steps()
     blocks = routes.colliders()
-    road, spans = candidates(base, clear)
+    spans = candidates(road, clear)
     gt = road.interpolate(GT_STATION)
     door = Point(FLAT_DOOR)
-    holes = gaps(clear, people)
+    holes = gaps(road, clear, people)
     rows, notes = [], []
 
-    def free(line, extra=()):
-        return (all(l.distance(line) > SPACING for l in taken + list(extra))
+    def free(line):
+        return (all(l.distance(line) > SPACING for l in taken)
                 and line.distance(door) >= 4 and line.distance(gt) >= 6
                 and not any(sh.intersects(steps, line.buffer(BODY))))
 
@@ -198,7 +267,7 @@ def place(base, clear):
     for line in spans:
         for t in np.linspace(.15, .85, 8):
             p = line.interpolate(t, normalized=True)
-            if not near_gap(p, holes[:6]) or not free(p, ()):
+            if not near_gap(p, holes[:6]) or not free(p):
                 continue
             y0 = ground.height([p.x], [p.y])[0][0]
             for hd in range(0, 360, 10):
@@ -219,41 +288,12 @@ def place(base, clear):
         f'overlook pause, ground falls {drop:.1f} m over 25 m ahead, plan ray clear for 30 m')
 
     # 3. A pair at a garden opening from the Konvářce planting survey.
-    pas = json.loads((HERE.parents[1] / 'Smichov/Konvarce/passable.json').read_text())
-    best = None
-    for o in pas['openings']:
-        if o['clear_m'] is None or o['clear_m'] < 1.4:
-            continue
-        mid = road.interpolate(sum(o['stations'])/2)
-        for side in (-1, 1):
-            for off in (3.0, 3.6, 4.2, 4.8, 5.4):
-                q = road.interpolate(road.project(mid))
-                tan = road.interpolate(road.project(mid)+.5)
-                dx, dz = tan.x-q.x, tan.y-q.y
-                L = math.hypot(dx, dz)
-                nx, nz = -dz/L*side, dx/L*side
-                c = (q.x+nx*off, q.y+nz*off)
-                u = (c[0]-dx/L*.62, c[1]-dz/L*.62)
-                v = (c[0]+dx/L*.62, c[1]+dz/L*.62)
-                pair = [Point(u), Point(v)]
-                if not all(clear.covers(x) and free(x) for x in pair):
-                    continue
-                # Leave a 0.9 m passage for the player beside the pair.
-                width = clear.intersection(LineString([(c[0]-nx*3, c[1]-nz*3), (c[0]+nx*3, c[1]+nz*3)])).length
-                if width < 2*BODY + .9 + .5:
-                    continue
-                score = o['clear_m'] - abs(off-4.2)
-                if best is None or score > best[0]:
-                    best = (score, u, v, o, width)
-    assert best, 'no garden opening pair'
-    _, u, v, o, width = best
-    u = tuple(round(t, 2) for t in u)
-    v = tuple(round(t, 2) for t in v)
+    (u, v), opening = opening_pair(road, clear, free)
     hd = math.degrees(math.atan2(v[0]-u[0], v[1]-u[1]))
-    why = (f"pair by the {o['side']} garden opening at route {o['stations'][0]:.1f}-{o['stations'][1]:.1f} m "
-           f"({o['clear_m']} m clear), pavement {width:.1f} m wide across the pair")
+    start, end = opening['stations']
+    why = (f"pair beside the {opening['side']} garden opening at route {start:.2f}-{end:.2f} m "
+           f"with {opening['clear_aisle_m']:.2f} m of clear aisle beside them")
     add(2, 2, u, u, round(hd+7, 2), 0, 0, .227, why)
-    taken.pop()
     add(10, 3, v, v, round(hd+173, 2), 0, 0, .771, why)
 
     # 4. A second climber towards Pod Děvínem in the next gap, on another span.
@@ -278,7 +318,7 @@ def place(base, clear):
     add(7, 0, a, b, 0, .66, 1.26, .058,
         f'second climb {line.length:.1f} m, {rise:.2f} m height, grade {grade*100:.1f}%, '
         f'largest 25 cm step {jump*100:.1f} cm')
-    return rows, notes, holes, ground, people, blocks
+    return rows, notes, holes, ground, blocks, opening
 
 
 def replay(rows, people, ground, seconds=240.0, hz=30):
@@ -296,7 +336,7 @@ def replay(rows, people, ground, seconds=240.0, hz=30):
         s = (r[5]*L + r[4]*t) % (2*L)
         s = s if s <= L else 2*L - s
         return a + (b-a)/L*s
-    minpair, rise, sink = 99.0, 0.0, 0.0
+    minpair, rise = 99.0, 0.0
     prev = {}
     for k in range(int(seconds*hz)):
         t = k/hz
@@ -317,25 +357,27 @@ def replay(rows, people, ground, seconds=240.0, hz=30):
                 min_body_gap_m=round(minpair - 2*BODY, 3), max_ground_change_per_0_1s_m=round(rise, 3))
 
 
-def draw_cost(rows):
-    pack = read_pack(CROWD / 'Residents.bytes')
+def draw_cost(rows, pack_path):
+    pack = read_pack(pack_path)
     tris = {}
     for m in pack:
         _, style, lod = m['name'].split()
         tris.setdefault(int(style), {})[lod] = m['ni']//3
-    near = sum(max(tris[int(r[0])].values()) for r in rows)
-    far = sum(min(tris[int(r[0])].values()) for r in rows)
-    return dict(skinned_renderers=len(rows), umbrellas_when_wet=sum(r[1] in (0, 1) for r in rows),
-                triangles_all_near=near, triangles_all_far=far,
-                umbrella_triangles_near_far=[2550, 136],
-                note='one SkinnedMeshRenderer per resident (StreetCrowd); umbrella counts from Crowd/README.md')
+    assert set(tris) == set(range(12)) and all(set(lods) == {'3', '2'} for lods in tris.values())
+    near = sum(tris[int(r[0])]['3'] for r in rows)
+    far = sum(tris[int(r[0])]['2'] for r in rows)
+    return dict(skinned_renderers=len(rows), umbrella_candidates=sum(r[1] in (0, 1) for r in rows),
+                triangles_all_near=near, triangles_all_far=far)
 
 
 def build():
     global HILL
     HILL = hill_area()
-    road, base, clear = routes.surroundings()
-    rows, notes, holes, ground, people, blocks = place(base, clear)
+    installed = load_rows()
+    assert len(installed) in (FIRST_HILL, FIRST_HILL + HILL_COUNT), 'expected the combined crowd in production index order'
+    people = installed[:FIRST_HILL]
+    road, _, clear = routes.surroundings()
+    rows, notes, holes, ground, blocks, opening = place(road, clear, people)
     canopy = [round(float(sh.distance(blocks, span(r)).min()), 3) for r in rows]
     for r, c in zip(rows, canopy):
         if r[1] in (0, 1):
@@ -344,7 +386,7 @@ def build():
     door = Point(FLAT_DOOR)
     gt = road.interpolate(GT_STATION)
     others = [span(r) for r in people]
-    rep = dict(base_rows=len(people), added=len(rows), first_new_index=len(people),
+    rep = dict(base_rows=len(people), added=len(rows), first_new_index=len(people), garden_opening=opening,
                rows=[dict(index=len(people)+i, why=n, nearest_box_m=c,
                           route_m=round(road.project(span(r).centroid), 1),
                           from_route_centre_m=round(road.distance(span(r)), 2),
@@ -354,7 +396,7 @@ def build():
                           from_parked_gt_m=round(gt.distance(span(r)), 1))
                      for i, (r, n, c) in enumerate(zip(rows, notes, canopy))],
                flat_door=FLAT_DOOR, gt_station_m=GT_STATION,
-               replay=replay(rows, people, ground), draw=draw_cost(rows))
+               replay=replay(rows, people, ground))
     g = io.StringIO()
     g.write('rank,cells,area_m2,x,z,route_m,farthest_resident_m,nearest_new_row_m\n')
     for h in holes:
@@ -369,13 +411,29 @@ def build():
             'report.json': json.dumps(rep, indent=1, ensure_ascii=False) + '\n'}
 
 
-if __name__ == '__main__':
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--check', action='store_true')
+    action.add_argument('--cost', nargs='?', type=Path, const=CROWD / 'Residents.bytes')
+    args = parser.parse_args()
+    if args.cost is not None:
+        hill = load_rows(HERE / 'HillLife.csv')
+        before = load_rows()[:FIRST_HILL]
+        print(json.dumps(dict(pack=str(args.cost), base=draw_cost(before, args.cost),
+                              added=draw_cost(hill, args.cost), combined=draw_cost(before + hill, args.cost)), indent=1))
+        return
     out = build()
-    if '--check' in sys.argv:
+    if args.check:
         stale = [n for n, t in out.items() if (HERE/n).read_text() != t]
         assert not stale, f'stale: {stale}'
+        assert load_rows()[FIRST_HILL:] == load_rows(HERE / 'HillLife.csv'), 'production HillLife rows are stale'
         print('HillLife outputs are current')
     else:
         for n, t in out.items():
             (HERE/n).write_text(t)
         print(out['HillLife.csv'])
+
+
+if __name__ == '__main__':
+    main()

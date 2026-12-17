@@ -11,7 +11,7 @@ dotnet run -c Release --project unity/Tools/Crowd/DomovyLife/Replay
 sh unity/Tools/Crowd/DomovyLife/scratch_checks.sh /tmp/domovylife   # Crowd, FootTraffic, Umbrellas on the merged table
 ```
 
-The generator first rebuilds the 213 production rows with `Tools/Crowd/routes.py` and stops if they differ from the committed `Promenades.csv`. All spacing checks therefore run against current data.
+The generator verifies the entire installed table against `Tools/Crowd/routes.py`. It re-derives its own three rows at indices 213–215 and checks spacing against the rest of the crowd, including the five [HillLife](../HillLife/README.md) residents.
 
 ## 185 · Measured coverage
 
@@ -53,13 +53,13 @@ Each row must pass, against the current data:
 
 ## 187 · Scratch replay
 
-`Replay/` builds `StreetLife` with the production table plus `rows.csv`. With the GT left at Anděl:
+`Replay/` runs `StreetLife` on the installed crowd. The comparison removes just residents 213–215 so later groups are present in both runs. With the GT left at Anděl:
 
-- All 3 rows parse (216 residents). Every new span is on pavement and at least 0.96 m from any obstacle box (the Crowd check needs 0.43 m).
+- All three rows parse in the 221-resident table. Every new span is on pavement and at least 0.96 m from any obstacle box (the Crowd check needs 0.43 m).
 - An observer stands at (−62, −395) for 150 s at 10, 60 and 144 Hz. Both walkers cover their whole span, all three stay visible, and the closest other person is 2.17 m away. Two of the three carry an umbrella in rain (`Umbrellas.Eligible`). The closest other umbrella carrier is 5.29 m away, well over the 1.0 m canopy width.
 - A player on foot walks both mapped approaches at 1.4 m/s at 10, 60 and 144 Hz: Ostrovského along footway 377460101 to the main door, and the Stroupežnického sidewalk 141693320 round the west end of E2 and into the stair mouth. No visible person comes within 0.10 m of the player square. The new residents give way when the player is close (185 and 290 frames at 60 Hz).
 
-`scratch_checks.sh` runs the existing Crowd, FootTraffic and Umbrellas checks with the merged 216-row table in a scratch folder. All pass. The Crowd pavement check reports 15,593 clear points (15,425 before). FootTraffic's bench test still finds 28 public seats at 10, 60 and 144 Hz, and Crowd still reports the three seated residents. The Umbrellas check samples the six drive starts, which are far from Ženské domovy. It reports the same 39 carriers and 3.27 m canopy spacing, so the replay's own carrier spacing above is the test for the new rows.
+`scratch_checks.sh` runs Crowd, FootTraffic and Umbrellas against the combined production table with build output in a scratch folder. FootTraffic checks all 28 public seats at 10, 60 and 144 Hz. The two court approaches and canopy spacing around the three added residents are checked in the replay above.
 
 No Unity editor or player ran. The renderer, animation, the real camera and sound were not checked.
 
@@ -68,8 +68,7 @@ No Unity editor or player ran. The renderer, animation, the real camera and soun
 The rows are now in the game. `Tools/Crowd/routes.py` appends them as literal rows after the locker customer, so the random sequence and the first 213 rows are unchanged and `Promenades.csv` gains lines 215–217. Existing residents keep their indices (0–212), including the locker customer (212, role 5) and the three seated residents, so the walking measurements keep their baseline.
 
 - `Checks/Crowd` (`DomovyRows`) fails if the header plus first 213 rows no longer hash to the pre-integration SHA-256 `ec4ad0a6…705b251`, if rows 213–215 move or change style or role, if resident 212 is not the locker customer, or if any span comes within 1.0 m of the main door node 3808331000 (currently 1.04 m).
-- `domovy_life.py` and its tests now treat the first 213 routes.py rows as the baseline and fail if the appended rows differ from the ones derived here. The replay and `scratch_checks.sh` append `rows.csv` only when the production table does not already end with it.
-- With the integrated table: Crowd (216 residents, 15,593 clear points, 3 seated), FootTraffic (28 public seats at 10/60/144 Hz, both flats' doors, enter/exit and return to the GT), SideStreets (both walks from Ostrovského to the main entrance), Umbrellas (94 carriers in the pause test, 92 before; the six drive starts still see 39), Sound, Packs and this replay all pass. `python3 unity/Tools/metadata.py` reports no new assets.
+- `domovy_life.py` checks the fixed three-row slice even after other residents are appended. The combined Crowd check verifies all groups and the original SHA-256.
 
 To change a row, edit it in `routes.py`, rerun `routes.py`, then `domovy_life.py` (it rewrites `rows.csv` and the coverage table) and update the hash in `Checks/Crowd` only if the original rows were meant to change.
 

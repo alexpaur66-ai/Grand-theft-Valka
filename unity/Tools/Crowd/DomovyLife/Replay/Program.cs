@@ -15,14 +15,12 @@ internal static class Program
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Root+"Ground.bytes"));
     static readonly FreeDriveMap Map = new FreeDriveMap(File.ReadAllText(Root+"Route.csv"));
     static readonly string Track = File.ReadAllText(Root+"Track.csv");
-    static readonly string Production = File.ReadAllText(Root+"Promenades.csv");
+    const int First = 213;
+    static readonly string[] Production = File.ReadAllLines(Root+"Promenades.csv");
     static readonly string[] Extra = File.ReadAllLines(Root+"rows.csv").Skip(1).Where(l => l.Length > 0).ToArray();
-    // Since tasks 224–226 the production table already ends with these rows;
-    // append them only when replaying against an older table.
-    static readonly bool Integrated = Production.TrimEnd('\n').Split('\n').TakeLast(Extra.Length).SequenceEqual(Extra);
-    static readonly string Original = Integrated
-        ? string.Join("\n", Production.TrimEnd('\n').Split('\n').SkipLast(Extra.Length)) + "\n" : Production;
-    static readonly string Merged = Integrated ? Production : Production.TrimEnd('\n') + "\n" + string.Join("\n", Extra) + "\n";
+    // The stable slice sits before HillLife. Remove only this group from the
+    // comparison, so the merged replay uses the installed crowd exactly once.
+    static readonly bool Integrated = Production.Skip(First+1).Take(Extra.Length).SequenceEqual(Extra);
     static int failures;
 
     static void Check(bool ok, string message)
@@ -45,12 +43,15 @@ internal static class Program
 
     static void Main()
     {
-        var baseline = new StreetLife(Original, Ground, Track);
-        var street = new StreetLife(Merged, Ground, Track);
-        int first = baseline.Residents.Length;
-        Check(street.Residents.Length == first + Extra.Length && Extra.Length == 3,
-            $"{first} production residents plus {Extra.Length} DomovyLife rows parse");
-        var added = street.Residents.Skip(first).ToArray();
+        if (Production.Length < First+1 || Extra.Length != 3 || !Integrated && Production.Length != First+1)
+            throw new InvalidDataException("Expected the original table or DomovyLife at resident indices 213–215");
+        var original = Integrated ? Production.Take(First+1).Concat(Production.Skip(First+1+Extra.Length)) : Production;
+        var merged = Integrated ? Production : Production.Concat(Extra);
+        var baseline = new StreetLife(string.Join("\n", original), Ground, Track);
+        var street = new StreetLife(string.Join("\n", merged), Ground, Track);
+        Check(street.Residents.Length == baseline.Residents.Length + Extra.Length,
+            $"{street.Residents.Length} combined residents with {Extra.Length} DomovyLife rows at {First}–{First+Extra.Length-1}");
+        var added = street.Residents.Skip(First).Take(Extra.Length).ToArray();
 
         // Static placement, as in Checks/Crowd: pavement and 0.43 m from every obstacle box.
         foreach (var r in added)

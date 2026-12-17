@@ -4,13 +4,23 @@ The figures adapt Prague Drive’s original [citizen models](../../../src/citize
 
 The [map sources](../Smichov/data/SOURCES.md) and attribution apply to pedestrian routes. The layout uses OpenStreetMap contributors’ data via Protomaps under ODbL 1.0. The people, routines, positions on the pavement and groupings are artistic choices.
 
+## Faces at walking distance
+
+The near meshes for the cap, auburn bob, long waves and silver crop now have separate hairlines, ears, eyelids and mouth contours. [portrait.mjs](portrait.mjs) shapes the existing head, jaw and eyelid joints. It keeps both blink poses and the same draw count. The wardrobe changes from 244,770 triangles to 241,422 across the 24 stored near and far batches. The number drawn on a frame depends on distance, visibility and outfits.
+
+[Daylight](../../../docs/unity/Resident-close-day.jpg) · [Blue hour](../../../docs/unity/Resident-close-blue.jpg) · [Walk at 4 m](../../../docs/unity/Resident-walk-waves-4m.webp) · [Walk at 8 m](../../../docs/unity/Resident-walk-silver-8m.webp)
+
+The left side of each pair shows the original. The right uses the new mesh with the same camera and animation pose. These are offline Vulkan views of the game art. Check eyelids, neck seams and the transition to the simpler distant meshes in the player. Map data © OpenStreetMap contributors (ODbL 1.0), adapted terrain © ČÚZK, 2026 (CC BY 4.0).
+
 ## Walks beyond the gold line
 
-The district has 216 residents, including 140 walkers and three seated people. Twelve of the walking routes follow the streets around Ženské domovy. One passes the first two benches on Radlická, keeping clear of the occupied third bench. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Two more walkers use the climb on Na Konvářce. Continue south past the Pod Děvínem junction to see another four. The placement is illustrative.
+The district has 221 residents, including 142 walkers and three seated people. Twelve of the walking routes follow the streets around Ženské domovy. One passes the first two benches on Radlická, keeping clear of the occupied third bench. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Continue uphill on Na Konvářce or south past the Pod Děvínem junction to find other walking routes.
 
 Nine additional residents bring activity closer to the entrances. Four walk along the sides and front of the north court. One pauses beside the bicycle and two chat near the east wing. Two walkers use the pavement near the Anděl E1 and E2 metro signs.
 
 Three more, from [DomovyLife](DomovyLife/README.md), are appended as rows 213–215 so every earlier index stays the same. One walks the central court path from Ostrovského and turns back 1.04 m short of the main door. One walks past the north wall of the E2 stairhead and one waits south-west of the E2 mouth, facing the opening. The Crowd check fails if the original 213 rows change or a span comes within 1.0 m of the main door.
+
+The five [HillLife](HillLife/README.md) routines occupy rows 216–220. Two residents walk the grades, one waits at an overlook and two talk beside the left garden opening on Na Konvářce at route 2,198–2,204 m. The hill study checks the pair's side of the road and the passage alongside them. `routes.py` reads the hill rows from `HillLife.csv` when generating the production crowd.
 
 The Crowd check looks for nearby movement from the GT and on foot at eight points away from the original starts. A route reaches an endpoint and reverses on its own pavement. Regenerate the paths after changes to the pavements or collision data, then run both Crowd and FootTraffic.
 
@@ -40,7 +50,7 @@ Run `dotnet run -c Release --project unity/Checks/Sound -- --murmur-wav preview.
 
 [Street and pose comparisons](../../../docs/unity/Smichov-umbrellas.jpg) · [Watch the lift](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Plzenska-umbrella.mp4)
 
-Of 180 walkers and people waiting, 94 carry an umbrella once it rains. The umbrellas are original geometry written in [Umbrellas.cs](../../Assets/PragueDrive/Crowd/Umbrellas.cs): eight curved panels with a taut scallop at the hem, ribs and tip ferrules under the fabric, a darker underside, a top notch, a runner and a J-handle. Six colourways are chosen per resident. The far version keeps the same outline in 136 triangles, while the detailed one uses about 2,550. The meshes are built when the crowd loads, so there is nothing to bake.
+Of 183 walkers and people waiting, 95 carry an umbrella once it rains. The umbrellas are original geometry written in [Umbrellas.cs](../../Assets/PragueDrive/Crowd/Umbrellas.cs). Six colourways share eight curved panels with a scalloped hem, ribs, ferrules, a darker underside, a runner and a J-handle. The far version uses 136 triangles, and the detailed one uses about 2,550. The game builds the meshes when the crowd loads.
 
 **Which hand.** Both detail levels use one rig. Styles 1, 5 and 9 carry the tote from joint 5 in the left fist. The other nine styles have both hands free. The right hand is therefore free for every style, and the umbrella always goes there. Conversation partners gesture with either hand, and the seated people and the parcel customer use both arms, so only roles 0 and 1 carry one. The far mesh has no separate fingers and its mitten follows joint 14.
 

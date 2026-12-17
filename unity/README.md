@@ -126,6 +126,8 @@ The pictures are offline layouts of the HUD over district views. See the [hill s
 
 ## Park and explore
 
+Take a walk from the Ženské domovy court to the E2 steps. On Na Konvářce look for two neighbours by the left garden opening going uphill, then follow the walkers to the overlook. The [221 residents](Tools/Crowd/README.md) include eight new routines on these streets. Compare the new [daylight](../docs/unity/Resident-close-day.jpg) and [dusk](../docs/unity/Resident-close-blue.jpg) portraits or [watch a walking pose](../docs/unity/Resident-walk-waves-4m.webp).
+
 Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
 
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
