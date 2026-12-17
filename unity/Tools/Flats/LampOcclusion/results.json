@@ -1,0 +1,193 @@
+{
+ "bulb_samples": 64,
+ "vertices_compared": 2652,
+ "soft_m": 0.06,
+ "mean_abs_error_by_soft_width": {
+  "0.02": 0.00629,
+  "0.04": 0.00611,
+  "0.06": 0.0062,
+  "0.1": 0.00645
+ },
+ "pillow": {
+  "vertices": 16,
+  "installed": {
+   "mean_abs_error": 0.0,
+   "p99_abs_error": 0.0,
+   "too_bright_over_0_05": 0,
+   "too_dark_over_0_05": 0
+  },
+  "with_boxes": {
+   "mean_abs_error": 0.0022,
+   "p99_abs_error": 0.0295,
+   "too_bright_over_0_05": 0,
+   "too_dark_over_0_05": 0
+  },
+  "traced_mean": 0.2805
+ },
+ "threshold": {
+  "vertices": 1262,
+  "installed": {
+   "mean_abs_error": 0.0,
+   "p99_abs_error": 0.0,
+   "too_bright_over_0_05": 0,
+   "too_dark_over_0_05": 0
+  },
+  "with_boxes": {
+   "mean_abs_error": 0.0,
+   "p99_abs_error": 0.0,
+   "too_bright_over_0_05": 0,
+   "too_dark_over_0_05": 0
+  },
+  "traced_mean": 0.0014
+ },
+ "living": {
+  "vertices": 159,
+  "installed": {
+   "mean_abs_error": 0.0,
+   "p99_abs_error": 0.0,
+   "too_bright_over_0_05": 0,
+   "too_dark_over_0_05": 0
+  },
+  "with_boxes": {
+   "mean_abs_error": 0.0,
+   "p99_abs_error": 0.0,
+   "too_bright_over_0_05": 0,
+   "too_dark_over_0_05": 0
+  },
+  "traced_mean": 0.0
+ },
+ "bedroom": {
+  "vertices": 2493,
+  "installed": {
+   "mean_abs_error": 0.0272,
+   "p99_abs_error": 0.3075,
+   "too_bright_over_0_05": 402,
+   "too_dark_over_0_05": 0
+  },
+  "with_boxes": {
+   "mean_abs_error": 0.0066,
+   "p99_abs_error": 0.2208,
+   "too_bright_over_0_05": 65,
+   "too_dark_over_0_05": 9
+  },
+  "traced_mean": 0.0186
+ },
+ "largest_remaining_overestimates": [
+  {
+   "x": -1.44,
+   "y": 1.04,
+   "z": 8.35,
+   "with_boxes": 0.6,
+   "traced": 0.0
+  },
+  {
+   "x": -1.4,
+   "y": 0.7,
+   "z": 8.56,
+   "with_boxes": 0.47,
+   "traced": 0.0
+  },
+  {
+   "x": -1.38,
+   "y": 0.8,
+   "z": 8.28,
+   "with_boxes": 0.46,
+   "traced": 0.0
+  },
+  {
+   "x": -1.59,
+   "y": 0.63,
+   "z": 8.66,
+   "with_boxes": 0.444,
+   "traced": 0.0
+  },
+  {
+   "x": -1.58,
+   "y": 0.6,
+   "z": 8.25,
+   "with_boxes": 0.427,
+   "traced": 0.0
+  }
+ ],
+ "living_room_max_change": 0.0,
+ "boxes": [
+  {
+   "name": "headboard",
+   "centre": [
+    -2.689,
+    0.674,
+    8.57
+   ],
+   "size": [
+    1.78,
+    0.734,
+    0.126
+   ]
+  },
+  {
+   "name": "bed and mattress",
+   "centre": [
+    -2.689,
+    0.3425,
+    7.593
+   ],
+   "size": [
+    1.78,
+    0.433,
+    2.067
+   ]
+  },
+  {
+   "name": "right pillow",
+   "centre": [
+    -2.2796,
+    0.641,
+    8.213
+   ],
+   "size": [
+    0.7209,
+    0.187,
+    0.412
+   ]
+  },
+  {
+   "name": "radio",
+   "centre": [
+    -1.104,
+    0.883,
+    8.462
+   ],
+   "size": [
+    0.734,
+    0.381,
+    0.264
+   ]
+  },
+  {
+   "name": "radio console",
+   "centre": [
+    -1.104,
+    0.4075,
+    8.462
+   ],
+   "size": [
+    1.014,
+    0.491,
+    0.442
+   ]
+  },
+  {
+   "name": "wardrobe",
+   "centre": [
+    0.003,
+    1.0562,
+    7.32
+   ],
+   "size": [
+    0.57,
+    2.1125,
+    1.76
+   ]
+  }
+ ]
+}

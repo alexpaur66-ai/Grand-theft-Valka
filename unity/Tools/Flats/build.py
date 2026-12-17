@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(1, str(HERE.parent / "Smichov"))
 from geometry import write_pack
+from LampOcclusion import bedside_shadow
 from layout import HILL, CITY, RES, Room, turn_vectors
 from light_bake import bake
 from shell import walls
@@ -56,6 +57,10 @@ def generate(folder, flat, quick=False):
                  normals=turn_vectors([room.print_normal]*4, flat.yaw),
                  colors=[[255,255,255,15]]*4, uvs=[(0,0),(0,1),(1,1),(1,0)],
                  indices=[0,1,2,0,2,3])
+    if flat == CITY:
+        art["texture"] = bedside_shadow.RESOURCE
+        mask = bedside_shadow.bake(art["positions"], art["indices"])
+        (folder / bedside_shadow.FILE).write_bytes(mask)
     write_pack(folder / (flat.name+".bytes"), [art, mount])
     (folder / (flat.name+"Plan.csv")).write_bytes(room.plan().encode("ascii"))
 
