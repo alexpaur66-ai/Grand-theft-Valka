@@ -20,8 +20,8 @@
     128,
     1024
    ],
-   "levels": 8,
-   "bytes_rgba_with_mips": 699040,
+   "levels": 11,
+   "bytes_rgba_with_mips": 699068,
    "paint_luminance": 0.6605,
    "asphalt_luminance": 0.1002
   },
@@ -34,6 +34,9 @@
     0.9609,
     1.0,
     1.0,
+    1.0,
+    1.0,
+    1.0,
     1.0
    ],
    "preserved": [
@@ -44,7 +47,10 @@
     0.832,
     0.8359,
     0.8438,
-    0.875
+    0.875,
+    1.0,
+    1.0,
+    1.0
    ],
    "alpha_scale": [
     1.0,
@@ -54,7 +60,10 @@
     0.748,
     0.6913,
     0.6494,
-    0.6212
+    0.6212,
+    0.6274,
+    0.6067,
+    0.5881
    ]
   },
   "legibility": {
@@ -63,56 +72,56 @@
      "d": 5,
      "mip": 0.65,
      "current": {
-      "coverage_vs_mip0": 1.0128,
-      "core": 0.898,
-      "contrast": 5.023
+      "coverage_vs_mip0": 1.0261,
+      "core": 0.9097,
+      "contrast": 5.088
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0035,
-      "core": 0.8925,
-      "contrast": 4.992
+      "coverage_vs_mip0": 1.0072,
+      "core": 0.8963,
+      "contrast": 5.013
      }
     },
     {
      "d": 10,
      "mip": 1.83,
      "current": {
-      "coverage_vs_mip0": 1.0582,
-      "core": 0.9368,
-      "contrast": 5.24
+      "coverage_vs_mip0": 1.0734,
+      "core": 0.9481,
+      "contrast": 5.303
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0049,
-      "core": 0.9014,
-      "contrast": 5.042
+      "coverage_vs_mip0": 1.0158,
+      "core": 0.9119,
+      "contrast": 5.101
      }
     },
     {
      "d": 15,
      "mip": 3.0,
      "current": {
-      "coverage_vs_mip0": 1.0819,
-      "core": 0.958,
-      "contrast": 5.358
+      "coverage_vs_mip0": 1.1094,
+      "core": 0.9727,
+      "contrast": 5.441
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0003,
-      "core": 0.915,
-      "contrast": 5.118
+      "coverage_vs_mip0": 1.0218,
+      "core": 0.9279,
+      "contrast": 5.19
      }
     },
     {
      "d": 20,
      "mip": 3.83,
      "current": {
-      "coverage_vs_mip0": 1.1494,
-      "core": 0.9814,
-      "contrast": 5.49
+      "coverage_vs_mip0": 1.1713,
+      "core": 0.9946,
+      "contrast": 5.563
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0097,
-      "core": 0.9287,
-      "contrast": 5.195
+      "coverage_vs_mip0": 1.0414,
+      "core": 0.952,
+      "contrast": 5.325
      }
     },
     {
@@ -124,9 +133,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.005,
-      "core": 0.9219,
-      "contrast": 5.156
+      "coverage_vs_mip0": 1.0738,
+      "core": 0.9692,
+      "contrast": 5.421
      }
     },
     {
@@ -138,9 +147,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.005,
-      "core": 0.8594,
-      "contrast": 4.807
+      "coverage_vs_mip0": 1.1361,
+      "core": 0.9734,
+      "contrast": 5.445
      }
     },
     {
@@ -152,9 +161,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0519,
-      "core": 0.875,
-      "contrast": 4.894
+      "coverage_vs_mip0": 0.985,
+      "core": 0.8193,
+      "contrast": 4.583
      }
     }
    ],
@@ -163,70 +172,70 @@
      "d": 5,
      "mip": 0.65,
      "current": {
-      "coverage_vs_mip0": 1.0128,
-      "core": 0.898,
-      "contrast": 5.023
+      "coverage_vs_mip0": 1.0261,
+      "core": 0.9097,
+      "contrast": 5.088
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0035,
-      "core": 0.8925,
-      "contrast": 4.992
+      "coverage_vs_mip0": 1.0072,
+      "core": 0.8963,
+      "contrast": 5.013
      }
     },
     {
      "d": 10,
      "mip": 1.65,
      "current": {
-      "coverage_vs_mip0": 1.0555,
-      "core": 0.9356,
-      "contrast": 5.233
+      "coverage_vs_mip0": 1.0699,
+      "core": 0.9456,
+      "contrast": 5.289
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0074,
-      "core": 0.9017,
-      "contrast": 5.043
+      "coverage_vs_mip0": 1.0186,
+      "core": 0.9128,
+      "contrast": 5.105
      }
     },
     {
      "d": 15,
      "mip": 2.42,
      "current": {
-      "coverage_vs_mip0": 1.0737,
-      "core": 0.9504,
-      "contrast": 5.316
+      "coverage_vs_mip0": 1.0918,
+      "core": 0.962,
+      "contrast": 5.381
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0037,
-      "core": 0.908,
-      "contrast": 5.079
+      "coverage_vs_mip0": 1.0168,
+      "core": 0.9174,
+      "contrast": 5.131
      }
     },
     {
      "d": 20,
      "mip": 3.25,
      "current": {
-      "coverage_vs_mip0": 1.1018,
-      "core": 0.9648,
-      "contrast": 5.397
+      "coverage_vs_mip0": 1.127,
+      "core": 0.9813,
+      "contrast": 5.489
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0032,
-      "core": 0.9209,
-      "contrast": 5.151
+      "coverage_vs_mip0": 1.0284,
+      "core": 0.9343,
+      "contrast": 5.226
      }
     },
     {
      "d": 30,
      "mip": 4.42,
      "current": {
-      "coverage_vs_mip0": 1.1787,
-      "core": 0.9922,
-      "contrast": 5.55
+      "coverage_vs_mip0": 1.1972,
+      "core": 1.0,
+      "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0144,
-      "core": 0.9297,
-      "contrast": 5.2
+      "coverage_vs_mip0": 1.0567,
+      "core": 0.9643,
+      "contrast": 5.394
      }
     },
     {
@@ -238,9 +247,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0144,
-      "core": 0.9375,
-      "contrast": 5.244
+      "coverage_vs_mip0": 1.0907,
+      "core": 0.9734,
+      "contrast": 5.444
      }
     },
     {
@@ -252,9 +261,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0519,
-      "core": 0.875,
-      "contrast": 4.894
+      "coverage_vs_mip0": 1.1098,
+      "core": 0.9232,
+      "contrast": 5.164
      }
     }
    ],
@@ -263,28 +272,28 @@
      "d": 5,
      "mip": 2.57,
      "current": {
-      "coverage_vs_mip0": 1.0772,
-      "core": 0.9543,
-      "contrast": 5.338
+      "coverage_vs_mip0": 1.0972,
+      "core": 0.965,
+      "contrast": 5.398
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0034,
-      "core": 0.9106,
-      "contrast": 5.094
+      "coverage_vs_mip0": 1.0182,
+      "core": 0.9202,
+      "contrast": 5.147
      }
     },
     {
      "d": 10,
      "mip": 3.75,
      "current": {
-      "coverage_vs_mip0": 1.1435,
-      "core": 0.9814,
-      "contrast": 5.49
+      "coverage_vs_mip0": 1.1645,
+      "core": 0.9932,
+      "contrast": 5.555
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0085,
-      "core": 0.9248,
-      "contrast": 5.173
+      "coverage_vs_mip0": 1.0405,
+      "core": 0.9499,
+      "contrast": 5.313
      }
     },
     {
@@ -296,9 +305,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0026,
-      "core": 0.9258,
-      "contrast": 5.178
+      "coverage_vs_mip0": 1.0745,
+      "core": 0.9695,
+      "contrast": 5.422
      }
     },
     {
@@ -310,9 +319,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0331,
-      "core": 0.8906,
-      "contrast": 4.982
+      "coverage_vs_mip0": 1.1307,
+      "core": 0.9782,
+      "contrast": 5.471
      }
     },
     {
@@ -324,9 +333,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0144,
-      "core": 0.8438,
-      "contrast": 4.719
+      "coverage_vs_mip0": 1.0196,
+      "core": 0.8481,
+      "contrast": 4.744
      }
     },
     {
@@ -338,9 +347,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0519,
-      "core": 0.875,
-      "contrast": 4.894
+      "coverage_vs_mip0": 1.1787,
+      "core": 0.9805,
+      "contrast": 5.484
      }
     },
     {
@@ -352,9 +361,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0519,
-      "core": 0.875,
-      "contrast": 4.894
+      "coverage_vs_mip0": 1.2022,
+      "core": 1.0,
+      "contrast": 5.593
      }
     }
    ],
@@ -363,42 +372,42 @@
      "d": 5,
      "mip": 2.57,
      "current": {
-      "coverage_vs_mip0": 1.0772,
-      "core": 0.9543,
-      "contrast": 5.338
+      "coverage_vs_mip0": 1.0972,
+      "core": 0.965,
+      "contrast": 5.398
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0034,
-      "core": 0.9106,
-      "contrast": 5.094
+      "coverage_vs_mip0": 1.0182,
+      "core": 0.9202,
+      "contrast": 5.147
      }
     },
     {
      "d": 10,
      "mip": 3.57,
      "current": {
-      "coverage_vs_mip0": 1.1282,
-      "core": 0.9766,
-      "contrast": 5.462
+      "coverage_vs_mip0": 1.1515,
+      "core": 0.9904,
+      "contrast": 5.539
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0073,
-      "core": 0.9277,
-      "contrast": 5.189
+      "coverage_vs_mip0": 1.0365,
+      "core": 0.9442,
+      "contrast": 5.281
      }
     },
     {
      "d": 15,
      "mip": 4.34,
      "current": {
-      "coverage_vs_mip0": 1.1764,
-      "core": 0.9922,
-      "contrast": 5.55
+      "coverage_vs_mip0": 1.1937,
+      "core": 1.0,
+      "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0144,
-      "core": 0.9219,
-      "contrast": 5.156
+      "coverage_vs_mip0": 1.0538,
+      "core": 0.9632,
+      "contrast": 5.387
      }
     },
     {
@@ -410,9 +419,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0144,
-      "core": 0.9375,
-      "contrast": 5.244
+      "coverage_vs_mip0": 1.0848,
+      "core": 0.972,
+      "contrast": 5.437
      }
     },
     {
@@ -424,9 +433,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0519,
-      "core": 0.875,
-      "contrast": 4.894
+      "coverage_vs_mip0": 1.1146,
+      "core": 0.9271,
+      "contrast": 5.186
      }
     },
     {
@@ -438,9 +447,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0519,
-      "core": 0.875,
-      "contrast": 4.894
+      "coverage_vs_mip0": 1.0285,
+      "core": 0.8555,
+      "contrast": 4.785
      }
     },
     {
@@ -452,9 +461,9 @@
       "contrast": 5.593
      },
      "preserved": {
-      "coverage_vs_mip0": 1.0519,
-      "core": 0.875,
-      "contrast": 4.894
+      "coverage_vs_mip0": 1.2022,
+      "core": 1.0,
+      "contrast": 5.593
      }
     }
    ]
@@ -471,7 +480,7 @@
    800
   ],
   "metres_per_pixel": 0.02,
-  "bytes_r8_with_mips": 307188,
+  "bytes_r8_with_mips": 307189,
   "sha256": "76748e88340ad122763cf40c723cf0c86d6f247f7abca64aa2bdec5edc87ea51",
   "drawn_share_of_fresh": 0.9643,
   "weber_contrast": {

@@ -27,29 +27,25 @@ Read on 2026-12-17 at the pinned commit (`git clone --depth 1 --filter=blob:none
 
 ## 300 · What the shipped paint does at a distance (measured offline)
 
-`Paint.png` is 128 × 1024 RGBA, uncompressed, trilinear, aniso 8, `mipMapsPreserveCoverage: 0`, `alphaTestReferenceValue: 0.5`. The shader cuts at `clip(paint.a - 0.47)`. A zebra bar maps 0.51 m to 128 px (4 mm/texel); a lane dash maps 0.135 m to 128 px (1.05 mm/texel).
+The 128 × 1,024 RGBA texture uses trilinear filtering, repeat wrap and anisotropy 8. The shader clips below 0.47. A zebra bar spans 0.51 m over 128 pixels, a lane dash 0.135 m. The complete box chain occupies 699,068 bytes, including the 1 × 4, 1 × 2 and 1 × 1 tail. For non-power-of-two masks, the filter includes partial edge texels.
 
-Alpha-test coverage by mip level (2×2 box chain, `results.json`):
+At texel centres the alpha-test coverage is as follows. "Scale to target" uses the smallest multiplier that reaches the base coverage, subject to the available texel count.
 
-| Level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Current | 0.832 | 0.873 | 0.880 | 0.900 | 0.961 | 1.000 | 1.000 | 1.000 |
-| Coverage preserved | 0.832 | 0.832 | 0.832 | 0.832 | 0.832 | 0.836 | 0.844 | 0.875 |
+| Mip level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Current | 0.832 | 0.873 | 0.880 | 0.900 | 0.961 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| Scale to target | 0.832 | 0.832 | 0.832 | 0.832 | 0.832 | 0.836 | 0.844 | 0.875 | 1.000 | 1.000 | 1.000 |
 
-So, unlike the usual alpha-test problem, the flaked paint **fills in** with distance: from mip 5 every texel passes, the bar is drawn solid across its whole strip (20 % more paint than close up) and the wear disappears.
+For each distance, the experiment samples both neighbouring levels **bilinearly at the same normalised UV**, blends the two alphas and then applies the cutout. The sample grid uses the level-zero texel centres. The 68° vertical field of view, 1080 px height, estimated 1.1 m driver eye and 1.65 m walking eye set the footprint. Anisotropy limits the level estimate. This is a software comparison, with no claim of matching a particular GPU’s choice of taps.
 
-Which level a viewer sees, for a stripe running away from them (vertical FOV 68° from `CabinLook`, 1080 px screen, aniso 8; driver eye 1.1 m is an estimate, walker 1.65 m from `WalkModel`):
+| Driver | 5 m | 10 m | 15 m | 20 m | 30 m | 40 m | 60 m |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Zebra bar mip | 0.65 | 1.83 | 3.00 | 3.83 | 5.00 | 5.83 | 7.00 |
+| Coverage relative to mip 0, current → scaled | 1.03 → 1.01 | 1.07 → 1.02 | 1.11 → 1.02 | 1.17 → 1.04 | 1.20 → 1.07 | 1.20 → 1.14 | 1.20 → 0.98 |
+| Lane dash mip | 2.57 | 3.75 | 4.92 | 5.75 | 6.92 | 7.75 | 8.92 |
+| Coverage relative to mip 0, current → scaled | 1.10 → 1.02 | 1.16 → 1.04 | 1.20 → 1.07 | 1.20 → 1.13 | 1.20 → 1.02 | 1.20 → 1.18 | 1.20 → 1.20 |
 
-| | 5 m | 10 m | 15 m | 20 m | 30 m | 60 m |
-| --- | --- | --- | --- | --- | --- | --- |
-| Zebra bar, driver: mip | 0.65 | 1.83 | 3.0 | 3.83 | 5.0 | 7.0 |
-| coverage vs mip 0, current → preserved | 1.01 → 1.00 | 1.06 → 1.00 | 1.08 → 1.00 | 1.15 → 1.01 | 1.20 → 1.01 | 1.20 → 1.05 |
-| Lane dash, driver: mip | 2.57 | 3.75 | 4.92 | 5.75 | 6.92 | 8.92 |
-| coverage vs mip 0, current → preserved | 1.08 → 1.00 | 1.14 → 1.01 | 1.20 → 1.00 | 1.20 → 1.03 | 1.20 → 1.01 | 1.20 → 1.05 |
-
-Contrast (Weber, paint vs mean asphalt luminance, coverage-weighted): close up 5.02; current rises to 5.59 at a distance; preserved stays 4.72–5.24 (lowest: lane dash at 30 m, 94 % of the close-up value). Crossing contrast is kept at the close-up level rather than boosted. Tactile tiles and geometry are untouched by this change.
-
-The shared-import experiment models `mipMapsPreserveCoverage: 1` with the shader's 0.47 cutoff. The table uses this folder's bisection and box mips. It would apply to lane dashes and other crossings that share the texture, so the production wear pass keeps the existing importer and uses the installed paint coverage.
+The original texture fills in with distance. The scaled texture can overfill too. At 60 m, a lane dash uses levels 8 and 9 and both versions cover 1.20 times their base area. In the scaled series, the lowest driver Weber contrast is 4.58 for a zebra at 60 m. The highest is 5.59 for a dash at 60 m. Scaling texel-centre coverage alone cannot guarantee equivalent results after filtering. The game keeps the shared texture importer unchanged and varies only the close-up pigment at this crossing.
 
 ## 301 · Prototype raster before street clipping
 
@@ -65,7 +61,7 @@ The shared-import experiment models `mipMapsPreserveCoverage: 1` with the shader
 | Paint left vs fresh | 96.4 % of fresh pixels still pass the clip |
 | Contrast in the wheel paths | 3.26 vs 5.59 fresh (58 %, floor 50 %) |
 | Coverage, level 0 → level 5 | current 0.308 → 0.280 (thin bars erode); preserved 0.308 → 0.311 |
-| Storage | 307,188 bytes R8 with mips for this one crossing |
+| Storage | 307,189 bytes R8 with mips for this one crossing |
 
 Shipping similar raster masks for all 13 route crossings would take about 4 MB. The production finish below uses the same four path estimates with the installed mesh and a shader pigment blend.
 

@@ -15,12 +15,40 @@ class Markings(unittest.TestCase):
         rng = np.random.default_rng(1)
         a = rng.random((64, 32))
         chain = study.mips(a)
-        self.assertEqual(min(chain[-1].shape), 1)
+        self.assertEqual(chain[-1].shape, (1, 1))
         self.assertAlmostEqual(chain[1].mean(), a.mean(), places=12)
         kept, scales = study.preserve(chain)
         target = study.coverage(chain[0])
         for k in kept[1:4]:
             self.assertLess(abs(study.coverage(k) - target), .02)
+
+    def test_long_axis_and_non_power_of_two(self):
+        for shape in ((1024, 128), (8, 1), (1, 16), (1, 1), (27, 13)):
+            grid = np.arange(np.prod(shape), dtype=float).reshape(shape)
+            levels = study.mips(grid)
+            self.assertEqual(levels[-1].shape, (1, 1))
+            self.assertEqual(len(levels), max(shape).bit_length())
+            for level in levels:
+                self.assertAlmostEqual(float(level.mean()), float(grid.mean()), places=10)
+        self.assertEqual(RESULTS['texture']['texture']['levels'], 11)
+        self.assertEqual(RESULTS['texture']['texture']['bytes_rgba_with_mips'], 699068)
+
+    def test_repeat_and_bilinear_blend_at_shared_uv(self):
+        # In a 4×4 grid the first sample sits 1/4 texel before the first
+        # 2×2 centre on each axis. Repeat wrap includes the opposite corner.
+        base = np.zeros((4, 4))
+        coarse = np.array([[1., 0.], [0., 0.]])
+        chain = [base, coarse, np.array([[.25]])]
+        expected = np.outer([.75, .75, .25, .25], [.75, .75, .25, .25])
+        np.testing.assert_allclose(study.sample(chain, 1), expected)
+        np.testing.assert_allclose(study.sample(chain, 1.75), expected*.25 + .25*.75)
+        np.testing.assert_array_equal(study.sample(chain, -1), base)
+        np.testing.assert_array_equal(study.sample(chain, 9), .25)
+        long_chain = [np.zeros((1024,128))] * 8 + [np.array([[0.], [1.], [0.], [1.]]),
+                                                       np.ones((2,1)), np.ones((1,1))]
+        distant = study.sample(long_chain, 8.92)
+        self.assertGreaterEqual(distant.min(), .92)
+        self.assertGreater(distant.max() - distant.min(), .07)
 
     def test_mip_level_grows_with_distance(self):
         levels = [study.level(d, 1.1, .004) for d in study.DISTANCES]
