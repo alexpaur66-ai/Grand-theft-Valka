@@ -16,6 +16,9 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / 'data'
 RES = HERE.parents[1] / 'Assets/PragueDrive/Resources/Smichov'
 X0, Z0, STEP = -560, -2280, 2
+# Reach of the level building pads beyond each footprint, in metres. The
+# radar hill used 19 m; bare lidar ground keeps its own banks beyond 6 m.
+PAD = 6
 
 
 def table(name='route-elevated.csv'):
@@ -48,48 +51,62 @@ def _blur(array, radius):
     return np.apply_along_axis(one, 0, np.apply_along_axis(one, 1, array))
 
 
+def _arc(path):
+    """Plan length along the Route.csv polyline at each sample."""
+    return np.concatenate([[0], np.cumsum(np.hypot(*np.diff(path[:, [1,3]], axis=0).T))])
+
+
+@lru_cache(maxsize=1)
+def lidar_grid():
+    """ČÚZK DMR 5G ground on the district grid, metres above the route start."""
+    with gzip.open(DATA / 'ground-dmr5g.csv.gz', 'rt', encoding='utf-8') as f:
+        grid = np.loadtxt(f, delimiter=',', comments='#') / 100
+    if grid.shape != (len(range(Z0, 316, STEP)), len(range(X0, 526, STEP))):
+        raise ValueError('ground-dmr5g.csv.gz does not match the district grid')
+    return grid
+
+
 @lru_cache(maxsize=1)
 def _height_grid():
-    # Match the smoothed profile on the carriageway. Blend equally spaced
-    # stations across bends to avoid discontinuities at a change of segment.
-    # Fade into the broad radar hill away from the mapped route.
     xs, zs = np.arange(X0, 526, STEP), np.arange(Z0, 316, STEP)
-    grid = np.loadtxt(DATA / 'n50e014-smichov.csv', delimiter=',')
-    # Replace isolated SRTM voids with the nearest valid measurement.
-    valid = np.argwhere(grid > -32000)
-    for row, col in np.argwhere(grid <= -32000):
-        r,c = valid[((valid - (row,col))**2).sum(axis=1).argmin()]
-        grid[row,col] = grid[r,c]
-    base = _bilinear(grid, (14.403841 - 14 + xs[None,:]/71590)*1200 - 450,
-                     (51 - 50.072006 - zs[:,None]/111230)*1200 - 1098)
-    base = _blur(base, 12) - 195.6539727  # SRTM smoothed Anděl datum in elevation.py
     path = samples()
     chain = np.linspace(0, path[-1,0], 1601)
     x, y, z = [np.interp(chain, path[:,0], path[:,i]) for i in [1,2,3]]
-    # Remove the urban rooftop bias in the low end of the source terrain.
-    old = np.array([[float(r['s_m']), float(r['y'])] for r in table()])
-    offset = _bilinear(base, (x-X0)/STEP, (z-Z0)/STEP) - np.interp(chain, *old.T)
-    base -= np.clip(np.median(offset[:110]), 0, 12)
-    for radius, span in [(82, 278), (31, 99), (12, 39), (4, 14)]:
-        # Continue the final grade past the last station over the short
-        # kernel so the turn-around does not flatten or dip into the verge.
-        if radius == 12:
-            tail = np.arange(2, 22, 2)[:, None]
-            direction = (path[-1]-path[-3])/(path[-1,0]-path[-3,0])
-            x, y, z = np.vstack([np.stack([x,y,z],axis=-1),
-                                 path[-1,1:]+direction[1:]*tail]).T
-        total, weight = np.zeros_like(base), np.zeros_like(base)
-        for cx,cy,cz in zip(x,y,z):
-            ix = slice(*xs.searchsorted([cx-span,cx+span]))
-            iz = slice(*zs.searchsorted([cz-span,cz+span]))
-            u = (xs[ix]-cx)[None,:]
-            v = (zs[iz]-cz)[:,None]
-            w = np.exp((u*u+v*v) * (-.5/(radius*radius)))
-            total[iz,ix] += w * cy
-            weight[iz,ix] += w
-        mix = np.clip(weight * (1.04 / radius), 0, 1)
-        mix = mix*mix*(3-2*mix)
-        base = _blend(base, total/np.maximum(weight,1e-8), mix)
+    # Bare-earth DMR 5G ground (data/ELEVATION.md) replaces the old radar
+    # hill. The two sheets cover all of OUTER; the grid file fills the
+    # few nodes west of them with the nearest point. Keep the fitted road
+    # profile: a smooth offset field moves the lidar onto Route.csv along
+    # the line, and the carriageway is level across within 5 m of the
+    # centre, easing into the lidar cross slope by 12 m.
+    lidar = lidar_grid()
+    line = sh.LineString(path[:, [1,3]])
+    # Continue the final grade 20 m past the turn-around so the level strip
+    # does not flatten at the end of the line.
+    direction = (path[-1]-path[-3])/(path[-1,0]-path[-3,0])
+    tail = path[-1] + direction*20
+    reach = sh.LineString(np.vstack([path[:, [1,3]], tail[[1,3]]]))
+    gx, gz = np.meshgrid(xs, zs)
+    nodes = sh.points(gx, gz)
+    dist = sh.distance(nodes, line)
+    profile = np.interp(sh.line_locate_point(reach, nodes),
+                        np.append(_arc(path), _arc(path)[-1]+np.hypot(*(direction[[1,3]]*20))),
+                        np.append(path[:,2], tail[2]))
+    stations = np.stack([x, y, z], axis=-1)
+    offset = y - _bilinear(lidar, (x-X0)/STEP, (z-Z0)/STEP)
+    total, weight = np.zeros_like(lidar), np.zeros_like(lidar)
+    for (cx, _, cz), dy in zip(stations, offset):
+        ix = slice(*xs.searchsorted([cx-60, cx+60]))
+        iz = slice(*zs.searchsorted([cz-60, cz+60]))
+        u = (xs[ix]-cx)[None,:]
+        v = (zs[iz]-cz)[:,None]
+        w = np.exp((u*u+v*v) * (-.5/(20*20)))
+        total[iz,ix] += w * dy
+        weight[iz,ix] += w
+    fade = np.clip(weight * (1.04/20), 0, 1)
+    covered = lidar + total/np.maximum(weight, 1e-8) * fade*fade*(3-2*fade)
+    level = np.clip((dist-5)/7, 0, 1)
+    level = level*level*(3-2*level)
+    base = _blend(profile, covered, level)
     # Level the pedestrian plaza and metro concourse with the starting road.
     # This is an urban grading estimate, not the height of the office rooftops.
     reach = np.hypot(np.maximum(0, abs(xs[None,:]-10)-48),
@@ -106,22 +123,22 @@ def _height_grid():
     west = west*blend*blend*(3-2*blend)
     weight = np.clip((zs[:,None]+95)/72, 0, 1)
     base = _blend(plaza+west*weight*weight*(3-2*weight),base,taper*taper*(3-2*taper))
-    # Smooth building pads on the hillside. SRTM interpolates over roofs
-    # and retaining walls. Limit that effect far from the reference lane
+    # Level building pads on the hillside: the art has one base height per
+    # building, so ease the bare ground towards it around each footprint.
+    # Retaining walls are not modelled. Limit that effect far from the lane
     # without editing the mapped footprint or the loaded height profile.
     weighted, influence = np.zeros_like(base), np.zeros_like(base)
-    line = sh.LineString(path[:, [1,3]])
     for site in json.loads((DATA / 'buildings.json').read_text(encoding='utf-8')):
         pts = np.reshape(site['outline'], (-1, 2))
         ground = _bilinear(base, (pts[:,0]-X0)/STEP, (pts[:,1]-Z0)/STEP)
         if np.ptp(ground) < 1.8: continue
         footprint = sh.Polygon(pts)
         x0,z0,x1,z1 = footprint.bounds
-        ix = slice(*xs.searchsorted([x0-20,x1+20]))
-        iz = slice(*zs.searchsorted([z0-20,z1+20]))
+        ix = slice(*xs.searchsorted([x0-PAD,x1+PAD]))
+        iz = slice(*zs.searchsorted([z0-PAD,z1+PAD]))
         points = sh.points(*np.meshgrid(xs[ix],zs[iz]))
         dist = sh.distance(points,footprint)
-        factor = np.clip(1-dist/19, 0, 1)
+        factor = np.clip(1-dist/PAD, 0, 1)
         w = (factor*factor*(3-2*factor))**2
         w *= np.clip((sh.distance(points, line)-7.5)/9, 0,1)
         # Very long blocks can span a grade and are stepped in the art.
@@ -133,7 +150,7 @@ def _height_grid():
 
 
 def ungraded(x, z):
-    """Smoothed radar hill, historic route and building pads before side-road shaping."""
+    """DMR 5G ground, fitted route and building pads before side-road shaping."""
     return _bilinear(_height_grid(), (np.asarray(x) - X0)/STEP, (np.asarray(z) - Z0)/STEP)
 
 

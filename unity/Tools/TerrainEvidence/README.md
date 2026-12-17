@@ -77,6 +77,14 @@ Pipeline:
 
 Versions used for the committed CSV: Python 3 with numpy 2.5.3, scipy 1.18.1, pyproj 3.8.0 (PROJ 9.8.1), laspy 2.7.0, lazrs 0.9.0. Before this commit, the CSV from the first run of this PR differed from this script's output at 2 of 800 stations (s 904 m by 0.048 m, s 1120 m by 0.021 m); every other station matched to 1 mm. The cause was not traced (the first run's point selection was not recorded). The CSV is now the script's output.
 
+## District ground grid
+`derive_ground.py` turns the same two sheets into `../Smichov/data/ground-dmr5g.csv.gz`: a linear TIN height at every node of the 2 m district grid (X -560 to 524 m, Z -2280 to 314 m), in centimetres above the TIN height at the route start (194.45 m Bpv). Grid nodes go from the repo tangent frame (`../Smichov/data/projection.py`) to WGS 84 and then to S-JTSK with pyproj, without an extra shift. 19,695 nodes west of the sheets take the nearest point. Seven of them are inside the playable bounds, on the west edge at X -432 m between Z -2160 and -2148 m, within 2 m of the sheet edge. Modification statement: bare-earth TIN points interpolated linearly on the district grid and expressed relative to the route start; no raw points are included.
+
+```sh
+python3 -I unity/Tools/TerrainEvidence/derive_ground.py --laz /path/PRAH72.laz /path/PRAH73.laz \
+    --out unity/Tools/Smichov/data/ground-dmr5g.csv.gz
+```
+
 ## Road surfaces near Radlická and Kroupova
 Question from review: do road surfaces above the terrain need separate treatment there? Evidence-based answer: **no raised road surface is indicated; unknowns remain.**
 - OSM API map reads on 2026-12-16 03:11 UTC around Radlická (bbox 14.39967,50.06224,14.40650,50.07268) and around Kroupova, s 2544-2744 (bbox 14.39946,50.05397,14.40276,50.05665): no way within 60 m of the route has `bridge=*` or a positive `layer` for a road. Everything layered there is below ground: Mrázovka tunnel and its links (ways 863265332, 863265334, 863265331, 527062816; layers -1/-2), service and foot tunnels near Anděl, and Metro B (ways 654603350, 654603352, layer -3). The only raised items within 60 m are a footway (way 1590364210, layer 1, 55 m away near s 2688) and a roof (way 899868186, layer 1, 32 m away near s 435).

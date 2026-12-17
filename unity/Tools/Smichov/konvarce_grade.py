@@ -2,7 +2,8 @@
 
 The road centre is derived from © OpenStreetMap contributors via Protomaps
 (ODbL 1.0, data/ROADS.md, feature 35184408235286). The vertical curve is
-a game estimate based on the existing terrain (data/ELEVATION.md).
+a game estimate: a cubic fitted to the ČÚZK DMR 5G ground on the centre
+line from 2090 to 2172 m south (data/ELEVATION.md), residual under 0.36 m.
 """
 import numpy as np
 
@@ -38,9 +39,10 @@ def shape_spur(x, z, terrain):
     outside = 6.7 + 1.8*_smooth((south-2102)/10)
     across = _smooth((outside-abs(dx))/(outside-4.95))
     along = _smooth((south-2090)/10) * _smooth((2172-south)/12)
-    # Fit the low point at the old end of the asphalt and the rise at
-    # the terrain seam. Retain a mild eastward fall for drainage.
-    profile = 52.25 + .001*(south-2103)**2 - .02*dx
+    # Follow the bare ground along the centre line through the terrain
+    # seam. Retain a mild eastward fall for drainage.
+    t = south - 2090
+    profile = 54.43 + t*(.0746 + t*(-.001706 + t*.000015)) - .02*dx
     if np.ndim(terrain) == 0:
         return terrain + (profile-terrain)*(along*across)
     result = terrain.copy()
