@@ -479,6 +479,7 @@ namespace PragueDrive
             Street = Map.Closest(PlayerX, PlayerZ);
             Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
             Places.RetargetFlat(Pin, OnFoot);
+            if (OnFoot) Places.RetargetWalkStop(Pin);
             UpdatePin();
             skids.Break();
             walkingDrag = false;
