@@ -52,14 +52,30 @@ def luminance(rgb):
     return .2126 * r + .7152 * g + .0722 * b
 
 
+def _halve(a, axis):
+    """Box filter one axis. A single texel is already at the minimum."""
+    x = np.moveaxis(a, axis, 0)
+    n = x.shape[0]
+    if n == 1:
+        return a
+    if n % 2 == 0:
+        y = (x[::2] + x[1::2]) * .5
+    else:
+        # Integrate fractional end texels instead of discarding the last
+        # row or column of the non-power-of-two prototype mask.
+        ends = np.linspace(0, n, n // 2 + 1)
+        j = np.minimum(ends.astype(int), n-1)
+        area = np.vstack((np.zeros_like(x[0]), np.cumsum(x, axis=0)))
+        edge = area[j] + (ends-j)[:, None] * x[j]
+        y = np.diff(edge, axis=0) / (n / (n // 2))
+    return np.moveaxis(y, 0, axis)
+
+
 def mips(alpha):
-    """2x2 box chain down to 1 px on the short side, as floats in 0..1."""
+    """Full box-filtered chain down to 1 × 1, as floats in 0..1."""
     chain = [alpha.astype(np.float64)]
-    while min(chain[-1].shape) > 1:
-        a = chain[-1]
-        h, w = a.shape
-        a = a[:h - h % 2, :w - w % 2]
-        chain.append(a.reshape(h // 2, 2, w // 2, 2).mean(axis=(1, 3)))
+    while chain[-1].size > 1:
+        chain.append(_halve(_halve(chain[-1], 1), 0))
     return chain
 
 
@@ -100,14 +116,26 @@ def level(d, eye, metres_per_texel):
 
 
 def sample(chain, lam):
-    """Trilinear blend of two levels, upsampled to the level-0 grid."""
-    a, b = int(math.floor(lam)), int(math.floor(lam)) + 1
-    t = lam - a
-    a, b = min(a, len(chain) - 1), min(b, len(chain) - 1)
-    def up(x):
-        ky, kx = chain[0].shape[0] // x.shape[0], chain[0].shape[1] // x.shape[1]
-        return np.repeat(np.repeat(x, ky, 0), kx, 1)
-    return (1 - t) * up(chain[a]) + t * up(chain[b])
+    """Trilinear filtering at level-zero texel centres, repeat in U and V."""
+    height, width = chain[0].shape
+
+    def axis(count, size):
+        xy = (np.arange(count) + .5) * (size/count) - .5
+        base = np.floor(xy).astype(int)
+        return base % size, (base+1) % size, xy - base
+
+    def bilinear(image):
+        h, w = image.shape
+        x, x1, tx = axis(width, w)
+        y, y1, ty = axis(height, h)
+        rows = image[:, x] * (1 - tx) + image[:, x1] * tx
+        return rows[y] * (1 - ty[:, None]) + rows[y1] * ty[:, None]
+
+    lod = min(max(lam, 0.), len(chain)-1)
+    lower = int(lod)
+    blend = lod - lower
+    a = bilinear(chain[lower])
+    return a if blend == 0 else a * (1 - blend) + bilinear(chain[lower+1]) * blend
 
 
 def legibility(chain, lam, paint, road, fresh):
