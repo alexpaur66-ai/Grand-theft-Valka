@@ -72,6 +72,23 @@ namespace PragueDrive.Signals
         public float Startup = 3f;      // all red after Start(); assumption
         public float WalkSpeed = 1.2f;  // m/s used to size walking clearance; assumption
         public float MinWalkClear = 4f; // assumption
+        /// <summary>Task 227: a held green ends at most this long after its scheduled end.</summary>
+        public float MaxHold = 20f;     // assumption
+        /// <summary>Task 227: while the junction is not clear for the next stage, all red (or
+        /// red-amber) is re-checked on this fixed grid of clock values.</summary>
+        public float ClearanceRetry = .25f;
+        /// <summary>Task 227: speed (m/s) at which a vehicle that entered at the end of amber
+        /// is assumed to clear the junction when sizing the all-red per stage change.</summary>
+        public float ClearSpeed = 8f;   // assumption, the turn speed of the route check
+        public float VehicleLength = 5f; // assumption
+    }
+
+    /// <summary>Task 227: asked before any stage shows red-amber and again before green.
+    /// Return false while a vehicle or walker of a conflicting group is still inside the
+    /// junction; the controller then keeps every conflicting light red.</summary>
+    public interface IJunctionClearance
+    {
+        bool ClearFor(int stage);
     }
 
     public sealed class Stage
@@ -118,6 +135,46 @@ namespace PragueDrive.Signals
             return false;
         }
 
+        /// <summary>Task 227: metres along group g's movements from its head to the last point
+        /// within <paramref name="radius"/> of, or crossing, any path of group h.</summary>
+        public static float[,] Reach(string[] groups, Movement[] moves, Crossing[] crossings, float radius)
+        {
+            int n = groups.Length;
+            var reach = new float[n, n];
+            foreach (var m in moves)
+            {
+                int g = Array.IndexOf(groups, m.Group);
+                for (int h = 0; h < n; ++h)
+                {
+                    if (h == g) continue;
+                    var others = new List<float[]>();
+                    foreach (var o in moves) if (o.Group == groups[h]) others.Add(o.Points);
+                    foreach (var c in crossings) if (c.Id == groups[h]) others.Add(c.Points);
+                    float run = 0, last = 0;
+                    for (int i = 0; i + 3 < m.Points.Length; i += 2)
+                    {
+                        float ax = m.Points[i], az = m.Points[i + 1], bx = m.Points[i + 2], bz = m.Points[i + 3];
+                        float l = MathF.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+                        foreach (var q in others)
+                        {
+                            for (int j = 0; j + 3 < q.Length; j += 2)
+                                if (Cross(ax, az, bx, bz, q[j], q[j + 1], q[j + 2], q[j + 3])) last = MathF.Max(last, run + l);
+                            for (int j = 0; j + 1 < q.Length; j += 2)
+                            {
+                                float vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz;
+                                float t = l2 > 0 ? Math.Clamp(((q[j] - ax) * vx + (q[j + 1] - az) * vz) / l2, 0, 1) : 0;
+                                float dx = ax + t * vx - q[j], dz = az + t * vz - q[j + 1];
+                                if (dx * dx + dz * dz <= radius * radius) last = MathF.Max(last, run + t * l);
+                            }
+                        }
+                        run += l;
+                    }
+                    reach[g, h] = MathF.Max(reach[g, h], last);
+                }
+            }
+            return reach;
+        }
+
         public static bool Cross(float ax, float az, float bx, float bz, float cx, float cz, float dx, float dz)
         {
             float d1 = Side(cx, cz, dx, dz, ax, az), d2 = Side(cx, cz, dx, dz, bx, bz);
@@ -139,12 +196,16 @@ namespace PragueDrive.Signals
         /// <summary>Seconds a group needs from the end of its go to red: amber for
         /// vehicles, walking clearance for crossings.</summary>
         public readonly float[] Clear;
+        /// <summary>Task 227: seconds a vehicle of group g that entered at the last moment of
+        /// amber needs to pass the last point it shares with group h. Zero when unknown.</summary>
+        public readonly float[,] Evacuate;
 
         public SignalPlan(string[] groups, bool[] isWalk, float[] walkLength, bool[,] conflict,
             Stage[] stages, SignalTimings timings)
         {
             Groups = groups; IsWalk = isWalk; Conflict = conflict; Stages = stages; Timings = timings;
             Clear = new float[groups.Length];
+            Evacuate = new float[groups.Length, groups.Length];
             for (int g = 0; g < groups.Length; ++g)
                 Clear[g] = isWalk[g] ? MathF.Max(timings.MinWalkClear, walkLength[g] / timings.WalkSpeed)
                                      : timings.Amber;
@@ -180,7 +241,26 @@ namespace PragueDrive.Signals
             float clear = 0;
             foreach (var g in Stages[from].Go)
                 if (!InStage(to, g)) clear = MathF.Max(clear, Clear[g]);
-            return clear + Timings.AllRed + Timings.RedAmber;
+            return clear + AllRedSeconds(from, to) + Timings.RedAmber;
+        }
+
+        /// <summary>All red between two stages: at least <see cref="SignalTimings.AllRed"/>, and
+        /// long enough for a vehicle that entered at the end of its amber to pass every point
+        /// it shares with a group the next stage releases.</summary>
+        public float AllRedSeconds(int from, int to)
+        {
+            float clear = 0;
+            foreach (var g in Stages[from].Go) if (!InStage(to, g)) clear = MathF.Max(clear, Clear[g]);
+            float allRed = Timings.AllRed;
+            foreach (var g in Stages[from].Go)
+            {
+                if (IsWalk[g] || InStage(to, g)) continue;
+                float sinceAmberEnd = clear - Clear[g];
+                foreach (var h in Stages[to].Go)
+                    if (!InStage(from, h) && Conflict[g, h])
+                        allRed = MathF.Max(allRed, Evacuate[g, h] - sinceAmberEnd);
+            }
+            return allRed;
         }
 
         /// <summary>Cycle length with every stage served, or with on-demand stages skipped.</summary>
@@ -207,11 +287,17 @@ namespace PragueDrive.Signals
         /// <summary>Stage being entered during Clear/AllRed/Prepare, otherwise Stage.</summary>
         public int Next { get; private set; } = -1;
         public bool Paused { get; set; }
-        /// <summary>While set, the current (or next) green does not end.</summary>
+        /// <summary>While set, the current (or next) green does not end, for at most
+        /// <see cref="SignalTimings.MaxHold"/> past its scheduled end.</summary>
         public bool Holding { get; private set; }
         public int Changes { get; private set; }
+        /// <summary>Optional. Checked before red-amber and before green.</summary>
+        public IJunctionClearance Clearance;
+        /// <summary>Retries spent waiting for a clear junction, and holds cut by MaxHold.</summary>
+        public int ClearanceWaits { get; private set; }
+        public int HoldsExpired { get; private set; }
 
-        double segmentStart, segmentEnd;
+        double segmentStart, segmentEnd, greenEnd = double.NaN;
         bool[] requests;
 
         public SignalController(SignalPlan plan)
@@ -237,12 +323,16 @@ namespace PragueDrive.Signals
         public void Reset()
         {
             Clock = 0; Phase = CyclePhase.Off; Stage = Next = -1;
-            Holding = false; Paused = false; Changes = 0;
+            Holding = false; Paused = false; Changes = ClearanceWaits = HoldsExpired = 0;
+            greenEnd = double.NaN;
             Array.Clear(requests, 0, requests.Length);
             segmentStart = segmentEnd = 0;
         }
 
         public void Hold() => Holding = true;
+
+        /// <summary>Clock value at which a hold is cut, NaN outside a green.</summary>
+        double HoldLimit => double.IsNaN(greenEnd) ? double.NaN : greenEnd + Plan.Timings.MaxHold;
 
         /// <summary>Push button: serve the group's on-demand stage in the next cycle.
         /// Cleared when that group next goes.</summary>
@@ -272,16 +362,24 @@ namespace PragueDrive.Signals
 
         /// <summary>Seconds to the next scheduled change; infinity while off or holding a green.</summary>
         public float SecondsToChange
-            => Phase == CyclePhase.Off || (Holding && Phase == CyclePhase.Green)
-                ? float.PositiveInfinity : (float)Math.Max(0, segmentEnd - Clock);
+            => Phase == CyclePhase.Off ? float.PositiveInfinity
+             : Holding && Phase == CyclePhase.Green ? (float)Math.Max(0, HoldLimit - Clock)
+             : (float)Math.Max(0, segmentEnd - Clock);
 
         public void Step(float dt)
         {
             if (Paused || Phase == CyclePhase.Off || !(dt > 0)) return;
             Clock += dt;
-            for (int guard = 0; guard < 64 && Clock >= segmentEnd; ++guard)
+            for (int guard = 0; guard < 4096 && Clock >= segmentEnd; ++guard)
             {
-                if (Phase == CyclePhase.Green && Holding) break;
+                if (Phase == CyclePhase.Green && Holding)
+                {
+                    // No green is held for ever: cut it at a fixed clock value.
+                    double limit = HoldLimit;
+                    if (Clock < limit) break;
+                    Holding = false; ++HoldsExpired;
+                    if (segmentEnd < limit) { segmentEnd = limit; continue; }
+                }
                 Advance();
             }
         }
@@ -293,21 +391,37 @@ namespace PragueDrive.Signals
             switch (Phase)
             {
                 case CyclePhase.Startup:
+                    if (Blocked(start)) return;
                     Phase = CyclePhase.Prepare; segmentEnd = start + t.RedAmber; break;
                 case CyclePhase.Prepare:
+                    if (Blocked(start)) return;
                     Phase = CyclePhase.Green; Stage = Next; segmentEnd = start + Plan.Stages[Stage].Green;
+                    greenEnd = segmentEnd;
                     foreach (var g in Plan.Stages[Stage].Go) requests[g] = false;
                     break;
                 case CyclePhase.Green:
+                    greenEnd = double.NaN;
                     Next = Following(Stage);
                     Phase = CyclePhase.Clear; segmentEnd = start + ClearSeconds(Stage, Next); break;
                 case CyclePhase.Clear:
-                    Phase = CyclePhase.AllRed; segmentEnd = start + t.AllRed; break;
+                    Phase = CyclePhase.AllRed; segmentEnd = start + Plan.AllRedSeconds(Stage, Next); break;
                 case CyclePhase.AllRed:
+                    if (Blocked(start)) return;
                     Phase = CyclePhase.Prepare; segmentEnd = start + t.RedAmber; break;
             }
             segmentStart = start;
             ++Changes;
+        }
+
+        /// <summary>Task 227: keep the current phase, every conflicting light red, while the
+        /// junction is not clear for the next stage. Groups that keep going through the
+        /// change are unaffected. Retries land on a fixed grid of clock values.</summary>
+        bool Blocked(double start)
+        {
+            if (Clearance == null || Next < 0 || Clearance.ClearFor(Next)) return false;
+            segmentEnd = start + Plan.Timings.ClearanceRetry;
+            ++ClearanceWaits;
+            return true;
         }
 
         float ClearSeconds(int from, int to)

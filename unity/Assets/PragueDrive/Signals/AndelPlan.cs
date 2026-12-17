@@ -30,14 +30,25 @@ namespace PragueDrive.Signals
             // Green seconds per stage are assumptions.
             var stages = new[]
             {
-                new Stage("Radlická from the north", 18f, I("RadlickaSouthbound"), I("WalkEast")),
+                new Stage("Radlická from the north", 14f, I("RadlickaSouthbound"), I("WalkEast")),
                 new Stage("Plzeňská from the east (the drive's turn)", 12f, I("PlzenskaWestbound"), I("WalkNorth")),
-                new Stage("Radlická from the south, with the tram's turn", 18f, I("RadlickaNorthbound")),
-                new Stage("Plzeňská from the west", 14f, I("PlzenskaEastbound")),
+                // Task 227: called by a detector (the tram adapter or a vehicle on the
+                // approach) instead of every cycle. No game lane uses these two heads
+                // today, so the everyday cycle is stages 0 and 1 plus any walk press.
+                new Stage("Radlická from the south, with the tram's turn", 12f, I("RadlickaNorthbound")) { OnDemand = true },
+                new Stage("Plzeňská from the west", 10f, I("PlzenskaEastbound")) { OnDemand = true },
                 // Both nodes of the south crossing are tagged button_operated=yes.
-                new Stage("Walking across Radlická south", 8f, I("WalkSouth"), I("WalkNorth"), I("WalkEast")) { OnDemand = true },
+                new Stage("Walking across Radlická south", 7f, I("WalkSouth"), I("WalkNorth"), I("WalkEast")) { OnDemand = true },
             };
-            return new SignalPlan(ids, walk, length, conflict, stages, timings);
+            var plan = new SignalPlan(ids, walk, length, conflict, stages, timings);
+            // Task 227: size each all red from the mapped paths, so a vehicle that entered on
+            // the last of its amber has passed every shared point before the next stage goes.
+            var reach = Conflicts.Reach(ids, Moves, Crossings, 1.5f);
+            for (int g = 0; g < ids.Length; ++g)
+                for (int h = 0; h < ids.Length; ++h)
+                    if (!walk[g] && conflict[g, h] && reach[g, h] > 0)
+                        plan.Evacuate[g, h] = (reach[g, h] + timings.VehicleLength) / timings.ClearSpeed;
+            return plan;
         }
     }
 }

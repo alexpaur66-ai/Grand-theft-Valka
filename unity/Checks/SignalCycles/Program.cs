@@ -9,7 +9,7 @@ using PragueDrive.Signals;
 // tests, then the real GT route, traffic lane, residents' walks and tram
 // track read from the game's own resource files. Nothing here changes the
 // traffic, tram or crowd code.
-static class SignalCycles
+static partial class SignalCycles
 {
     static string Data(string file) => Path.Combine(AppContext.BaseDirectory, file);
     static int passed, failed;
@@ -37,6 +37,11 @@ static class SignalCycles
         Residents();
         Tram();
         Heads();
+        HeadView();
+        Occupancy();
+        LateObstacles();
+        TramApproach();
+        EverydayWaits();
         Console.WriteLine($"{passed} PASS, {failed} FAIL");
         return failed == 0 ? 0 : 1;
     }
@@ -102,6 +107,8 @@ static class SignalCycles
         for (double t = 0; t < seconds; t += dt)
         {
             if (demand && c.Phase == CyclePhase.Green && !c.Requested(walkSouth)) c.Request(walkSouth);
+            // Task 227: stages 2 and 3 are detector-called; call them every cycle here.
+            if (demand && c.Phase == CyclePhase.Green) { c.Request(c.Plan.Index("RadlickaNorthbound")); c.Request(c.Plan.Index("PlzenskaEastbound")); }
             c.Step(dt);
             each(c);
         }
@@ -178,7 +185,7 @@ static class SignalCycles
         Check(badCar == 0, "vehicle heads only run red > red-amber > green > amber > red");
         Check(badWalk == 0, "walk lights only run don't walk > walk > clearing > don't walk");
         Check(minAmber >= 3 - 1.0 / 60, "every amber lasts the full 3 s", $"min {minAmber:F3} s");
-        Check(minGreen >= 12 - 1.0 / 60 && minWalk >= 8 - 1.0 / 60, "no green or walk cut short",
+        Check(minGreen >= 10 - 1.0 / 60 && minWalk >= 7 - 1.0 / 60, "no green or walk cut short (shortest stage 10 s, walk 7 s)",
             $"min green {minGreen:F2} s, min walk {minWalk:F2} s");
     }
 
@@ -247,15 +254,29 @@ static class SignalCycles
 
         while (!(c.Phase == CyclePhase.Green && c.Stage == 1)) c.Step(1f / 60);
         c.Hold();
-        for (int i = 0; i < 60 * 90; ++i) c.Step(1f / 60);
-        Check(c.Vehicle(gt) == Aspect.Green && float.IsPositiveInfinity(c.SecondsToChange), "hold keeps the drive's green 90 s");
+        double greenFrom = c.Clock - c.SecondsInPhase, scheduled = greenFrom + c.Plan.Stages[1].Green;
+        for (int i = 0; i < 60 * 25; ++i) c.Step(1f / 60);
+        Check(c.Vehicle(gt) == Aspect.Green && c.SecondsToChange > 0 && c.SecondsToChange < 20,
+            "hold keeps the drive's green past its end, counting down to the cap", $"{c.SecondsToChange:F2} s left");
         c.Release(); c.Step(1f / 60);
         Check(c.Vehicle(gt) == Aspect.Amber, "release starts the amber at once after an overrun hold");
+        // Task 227: no green is held for ever. The cap lands on a fixed clock value.
+        foreach (var rate in new[] { 30f, 60f, 144f })
+        {
+            var h = new SignalController(AndelJunction.Plan()); h.Start();
+            while (!(h.Phase == CyclePhase.Green && h.Stage == 1)) h.Step(1f / rate);
+            double end = h.Clock - h.SecondsInPhase + h.Plan.Stages[1].Green;
+            h.Hold();
+            while (h.Phase == CyclePhase.Green) h.Step(1f / rate);
+            double cut = h.Clock - h.SecondsInPhase;
+            Check(Math.Abs(cut - (end + h.Plan.Timings.MaxHold)) < 1e-6 && h.HoldsExpired == 1 && !h.Holding,
+                $"a hold that is never released ends {h.Plan.Timings.MaxHold} s after the scheduled green, {rate} Hz", $"amber at +{cut - end:F6} s");
+        }
 
         c.Hold();
         while (c.Phase != CyclePhase.Green) c.Step(1f / 60);
         int held = c.Stage;
-        for (int i = 0; i < 60 * 60; ++i) c.Step(1f / 60);
+        for (int i = 0; i < 60 * 25; ++i) c.Step(1f / 60);
         Check(c.Stage == held && c.Phase == CyclePhase.Green, "hold set during a change holds the next green");
         c.Paused = true; c.Release();
         Check(c.Phase == CyclePhase.Green, "release while paused changes nothing until time runs");
