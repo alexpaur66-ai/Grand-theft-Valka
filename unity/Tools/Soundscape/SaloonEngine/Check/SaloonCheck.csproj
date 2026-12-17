@@ -33,12 +33,15 @@
     <Compile Include="$(Assets)/Sound/TramMotor.cs" />
     <Compile Include="$(Assets)/Sound/GarageReflection.cs" />
     <Compile Include="$(Assets)/Sound/GardenBirdSound.cs" />
+    <Compile Include="$(Assets)/Sound/MorningWakeSound.cs" />
+    <Compile Include="$(Assets)/Sound/MorningSites.g.cs" />
     <Compile Include="$(Assets)/Sound/ParkedBusSound.cs" />
     <Compile Include="$(Assets)/Sound/RainSound.cs" />
     <Compile Include="$(Assets)/Sound/DriveWaves.cs" />
     <Compile Include="$(Assets)/Sound/PassingCar.cs" />
     <Compile Include="$(Assets)/Sound/RailSound.cs" />
     <Compile Include="$(Assets)/Sound/RailTyreSound.cs" />
+    <Compile Include="$(Assets)/Sound/SurfaceTravel.cs" />
     <Compile Include="$(Assets)/Sound/WalkSound.cs" />
     <Compile Include="$(Assets)/Sound/TramDoorSound.cs" />
     <Compile Include="$(Assets)/Sound/TramCabinSound.cs" />

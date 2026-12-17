@@ -29,12 +29,15 @@
     <Compile Include="$(Root)/Sound/TramMotor.cs" Condition="'$(LiveMotor)' == 'true'" />
     <Compile Include="$(Root)/Sound/GarageReflection.cs" />
     <Compile Include="$(Root)/Sound/GardenBirdSound.cs" />
+    <Compile Include="$(Root)/Sound/MorningWakeSound.cs" />
+    <Compile Include="$(Root)/Sound/MorningSites.g.cs" />
     <Compile Include="$(Root)/Sound/ParkedBusSound.cs" />
     <Compile Include="$(Root)/Sound/RainSound.cs" />
     <Compile Include="$(Root)/Sound/DriveWaves.cs" />
     <Compile Include="$(Root)/Sound/PassingCar.cs" />
     <Compile Include="$(Root)/Sound/RailSound.cs" />
     <Compile Include="$(Root)/Sound/RailTyreSound.cs" />
+    <Compile Include="$(Root)/Sound/SurfaceTravel.cs" />
     <Compile Include="$(Root)/Sound/WalkSignalSound.cs" />
     <Compile Include="$(Root)/Sound/HillCourtsAcoustics.cs" />
     <Compile Include="$(Root)/Sound/HillCourtsSound.cs" />

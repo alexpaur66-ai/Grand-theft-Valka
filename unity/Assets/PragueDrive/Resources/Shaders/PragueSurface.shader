@@ -12,6 +12,7 @@ Shader "Prague Drive/Surface"
         [HideInInspector] _ProbePass("Capture static geometry", Float) = 0
         [HideInInspector] _Finish("Material group", Float) = 0
         [HideInInspector] _PragueTramEnd("Reversed tram lamp atlas", Float) = 0
+        [HideInInspector] _WindowLife("Animated evening windows", Float) = 0
         _Smoothness("Smoothness", Range(0, 1)) = 0.24
         _Metallic("Metallic", Range(0, 1)) = 0
         [Enum(Solid,0,Cutout,1,Glass,2,Unlit,3)] _Mode("Finish", Float) = 0
@@ -43,7 +44,7 @@ Shader "Prague Drive/Surface"
             float4 _BaseColor;
             float _Metallic, _Smoothness, _Mode, _Contact;
             float _Cull, _SrcBlend, _DstBlend, _ZWrite;
-            float _Finish, _ProbePass, _PragueTramEnd;
+            float _Finish, _ProbePass, _PragueTramEnd, _WindowLife;
             float4 _PragueRainGlass, _PragueRainWipe;
         CBUFFER_END
 
@@ -360,6 +361,71 @@ Shader "Prague Drive/Surface"
                 return a ^ (a >> 16);
             }
 
+            // Windows in motion (Tools/Architecture/WindowLife). Only the Ženské
+            // domovy sash material sets _WindowLife, so every other façade keeps
+            // the rooms above exactly. The clock is the drive clock, which is
+            // frozen in photo mode and restored from the frame during replay.
+            #if !defined(PRAGUE_BREEZE)
+                float _PragueBreezeTime;
+            #endif
+
+            // x: light level, y: share of the sash width a side curtain closes,
+            // z: walker across the room (-1..1, 9 = nobody), w: sheer sway phase.
+            half4 WindowLife(uint key, half level, bool screen)
+            {
+                half4 life = half4(level, 0, 9, 0);
+                if (_WindowLife < .5 || _ProbePass > .5) return life;
+                uint k = RoomHash(key ^ 0x5bd1e995u);
+                uint pick = k & 15;
+                float period = 120 + ((k >> 4) & 63);
+                float t = max(_PragueBreezeTime, 0);
+                float s = frac(t / period + ((k >> 10) & 1023) / 1024.0) * period;
+                uint drape = (key >> 15) & 3;
+                if (pick < 2)
+                {
+                    // Lights: a lit room goes dark for half a minute or so, a dark one comes on.
+                    if (level > 0)
+                    {
+                        float off = 20 + ((k >> 20) & 31);
+                        life.x = level * (1 - smoothstep(40, 40.3, s) * (1 - smoothstep(40 + off, 40.3 + off, s)));
+                    }
+                    else if (!screen)
+                    {
+                        float on = 25 + ((k >> 20) & 31);
+                        half bright = ((k >> 25) & 1) ? 1 : .32;
+                        life.x = bright * smoothstep(30, 30.3, s) * (1 - smoothstep(30 + on, 30.3 + on, s));
+                    }
+                }
+                else if (pick < 4 && level > 0)
+                {
+                    // Somebody crosses the lit room once per cycle in about six seconds.
+                    float u = (s - 60) / 6;
+                    if (u > 0 && u < 1) life.z = ((k >> 20) & 1) ? 2.4 * u - 1.2 : 1.2 - 2.4 * u;
+                }
+                else if (pick == 4 && level > 0)
+                {
+                    if (drape == 1)
+                    {
+                        // Side curtains are drawn over four seconds and later opened again.
+                        float hold = 30 + ((k >> 20) & 31);
+                        life.y = .30 * smoothstep(50, 54, s) * (1 - smoothstep(54 + hold, 58 + hold, s));
+                    }
+                    else if (drape == 2)
+                        life.w = .9 * sin(.8 * t + 6.2831853 * ((k >> 20) & 255) / 256.0);
+                }
+                return life;
+            }
+
+            // A soft silhouette at the walker, up to head height, on every room surface.
+            half WindowShadow(half4 life, float3 h, float left, float right, float floorY)
+            {
+                if (life.z > 8) return 1;
+                float x = lerp(left, right, .5 + .5 * life.z);
+                float a = (h.x - x) / .28;
+                half body = 1 - smoothstep(floorY + 1.55, floorY + 1.80, h.y);
+                return 1 - .55 * exp(-a * a) * body;
+            }
+
             // dpdx/dpdy and dcx/dcy are taken outside any per-pixel branch.
             half3 ApartmentRoom(float2 uv, float3 pos, half3 v, half3 paint, half glass, half tint,
                                 float3 dpdx, float3 dpdy, float2 dcx, float2 dcy, half green)
@@ -389,6 +455,8 @@ Shader "Prague Drive/Surface"
                 // keep faint depth from the street.
                 half level = occupancy < .30 ? 1 : occupancy < .40 ? .32 : 0;
                 bool screen = occupancy >= .40 && occupancy < .48;
+                half4 life = WindowLife(key, level, screen);
+                level = life.x;
 
                 // Tile frame from screen derivatives: metres per cell along U and V.
                 float3 ng = cross(dpdx, dpdy);
@@ -440,6 +508,7 @@ Shader "Prague Drive/Surface"
                 float3 toBulb = bulb - h;
                 half glow = .15 + 1.2 / (1 + .32 * dot(toBulb, toBulb));
                 half3 room = surface * lamp * glow * level;
+                room *= WindowShadow(life, h, left, right, floorY);
                 if (screen) room += surface * half3(.20, .30, .62) * (.55 + .45 * saturate(1 - abs(h.x - bulb.x) * .5));
                 room += surface * half3(.020, .026, .038); // street spill
                 // Far away, settle on the room's mean light to avoid shimmer.
@@ -449,10 +518,11 @@ Shader "Prague Drive/Surface"
                 // Curtains hang 12 cm inside the glass. Lit cloth glows through.
                 float2 c = o.xy + d.xy * (.12 * inv.z);
                 half3 lit = lamp * (.15 + .85 * level) + (screen ? half3(.12, .18, .38) : 0);
-                half fold = .72 + .28 * sin(c.x * 57.1);
+                half fold = .72 + .28 * sin(c.x * 57.1 + life.w);
                 if (drape == 1)
                 {
                     half reach = .5 * width - (.10 + .22 * g2) * width;
+                    reach -= life.y * width;
                     half cover = smoothstep(reach - .02, reach + .02, abs(c.x));
                     room = lerp(room, cloth * lit * fold * .45, cover * (1 - .5 * far));
                 }

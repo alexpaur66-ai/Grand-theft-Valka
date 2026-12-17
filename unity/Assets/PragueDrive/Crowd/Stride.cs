@@ -250,6 +250,7 @@ namespace PragueDrive
             // The pelvic mesh extends 109 mm below its joint in the bind pose.
             float height = seated ? person.SeatHeight/Scale.Y+.108f :
                 walk*(.912f-.023f*Cos(2*beat-.28f)) + (1-walk)*(.943f+air);
+            float knees = seated ? BenchConversation.KneeYaw(street, person, time) : 0;
             for (int k=0; k<2; k++)
             {
                 if (seated)
@@ -258,7 +259,7 @@ namespace PragueDrive
                     // and solve the same two rigid leg segments as for walking.
                     int side = k*2-1;
                     float stagger = person.Phase < .5f ? .043f : -.043f;
-                    feet[k] = new Shoe { Height=Sole, Forward=.428f+stagger*side, Yaw=.15f*side };
+                    feet[k] = new Shoe { Height=Sole, Forward=.428f+stagger*side, Yaw=.15f*side + knees };
                     FitShoe(street.Ground, side, ref feet[k]);
                     continue;
                 }
@@ -309,6 +310,7 @@ namespace PragueDrive
             {
                 // Look across the pavement, occasionally lowering the gaze.
                 look += .21f*Sin(.39f*tick);
+                look = BenchConversation.Blend(street, person, time, look);
                 tilt += .19f*Smooth(3*Sin(.51f*tick)-1.9f)-pitchSpine;
                 if (person.Style == 10)
                 {

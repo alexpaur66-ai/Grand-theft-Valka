@@ -1,0 +1,58 @@
+{
+  "domovy_sash_panes": 1119,
+  "lit_or_dim_rooms": 412,
+  "behaviour_counts": {
+    "curtain": 3,
+    "lights-off": 53,
+    "lights-on": 56,
+    "none": 950,
+    "sway": 4,
+    "walker": 53
+  },
+  "animated_rooms": 169,
+  "share_animated": 0.151,
+  "survey_seconds": 600.0,
+  "survey_step_s": 0.5,
+  "panes_changed_at_some_time": 112,
+  "panes_changed_at_once": {
+    "min": 5,
+    "mean": 30.63,
+    "max": 77
+  },
+  "largest_luminance_step_per_half_second": 0.2753,
+  "disabled_equals_evening_rooms": {
+    "panes_compared": 400,
+    "max_abs_difference": 0.0
+  },
+  "note": "Offline numpy mirror at a street-level look (12 m out, 3 m below the pane centre). Paint value 0.2 and full pane glass; no atlas sampling, fog or exposure. Not a Unity frame.",
+  "views": {
+    "facade_heading_deg": -99.0,
+    "panes_in_view_group": 103,
+    "eye": [
+      -128.58,
+      8.51,
+      -396.57
+    ],
+    "target": [
+      -112.78,
+      14.91,
+      -394.02
+    ],
+    "image_px": [
+      360,
+      240
+    ],
+    "times_s": [
+      30.0,
+      70.0,
+      110.0,
+      150.0
+    ],
+    "share_of_window_pixels_changed_vs_static": [
+      0.0108,
+      0.0,
+      0.0,
+      0.0152
+    ]
+  }
+}

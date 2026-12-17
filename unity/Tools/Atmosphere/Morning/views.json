@@ -1,0 +1,58 @@
+{
+ "note": "Offline Lambert + fog approximation from PhotoWalk anchors; not Unity.",
+ "size": [
+  128,
+  80
+ ],
+ "vfov": 50.0,
+ "anchors": {
+  "andel-golden-corner": {
+   "afternoon": {
+    "geometry_pixels": 6193,
+    "facing_sun_fraction": 0.4323,
+    "shadow_samples": 150,
+    "sunlit_fraction_of_samples": 0.1933,
+    "mean_luma": 0.5368
+   },
+   "morning": {
+    "geometry_pixels": 6193,
+    "facing_sun_fraction": 0.4261,
+    "shadow_samples": 150,
+    "sunlit_fraction_of_samples": 0.2467,
+    "mean_luma": 0.4771
+   }
+  },
+  "konvarce-vysehrad": {
+   "afternoon": {
+    "geometry_pixels": 5076,
+    "facing_sun_fraction": 0.9882,
+    "shadow_samples": 150,
+    "sunlit_fraction_of_samples": 0.9867,
+    "mean_luma": 0.6719
+   },
+   "morning": {
+    "geometry_pixels": 5076,
+    "facing_sun_fraction": 0.6338,
+    "shadow_samples": 150,
+    "sunlit_fraction_of_samples": 0.2333,
+    "mean_luma": 0.5403
+   }
+  },
+  "konvarce-pankrac-dusk": {
+   "afternoon": {
+    "geometry_pixels": 4273,
+    "facing_sun_fraction": 0.9429,
+    "shadow_samples": 150,
+    "sunlit_fraction_of_samples": 0.7267,
+    "mean_luma": 0.6708
+   },
+   "morning": {
+    "geometry_pixels": 4273,
+    "facing_sun_fraction": 0.6993,
+    "shadow_samples": 150,
+    "sunlit_fraction_of_samples": 0.5533,
+    "mean_luma": 0.5923
+   }
+  }
+ }
+}

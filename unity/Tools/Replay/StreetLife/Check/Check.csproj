@@ -24,6 +24,7 @@
     <Compile Include="$(PD)/Replay/StreetMotionCapture.cs" />
     <Compile Include="$(PD)/Crowd/StreetLife.cs" />
     <Compile Include="$(PD)/Crowd/Stride.cs" />
+    <Compile Include="$(PD)/Crowd/BenchConversation.cs" />
     <Compile Include="$(PD)/Crowd/PavementGait.cs" />
     <Compile Include="$(PD)/Crowd/Umbrellas.cs" />
     <Compile Include="../StreetLifeTape.cs" />

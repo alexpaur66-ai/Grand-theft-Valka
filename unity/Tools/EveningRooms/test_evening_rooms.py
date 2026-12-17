@@ -45,7 +45,7 @@ class ShaderInterface(unittest.TestCase):
     def test_surface_properties(self):
         props = re.findall(r"^\s*(?:\[[^\]]*\]\s*)*(_\w+)\(", TEXT[TEXT.index("Properties"):TEXT.index("SubShader")], re.M)
         self.assertEqual(props, ["_BaseMap", "_BaseColor", "_CityMap", "_StreetMask", "_ContactDetail",
-                                 "_PragueRainGlass", "_PragueRainWipe", "_ProbePass", "_Finish", "_PragueTramEnd",
+                                 "_PragueRainGlass", "_PragueRainWipe", "_ProbePass", "_Finish", "_PragueTramEnd", "_WindowLife",
                                  "_Smoothness", "_Metallic", "_Mode", "_Contact", "_Cull", "_SrcBlend",
                                  "_DstBlend", "_ZWrite"])
 
@@ -105,7 +105,7 @@ class ShaderInterface(unittest.TestCase):
         """Compile ApartmentRoom() with the glslang HLSL front end and stub URP helpers."""
         start = TEXT.index("            // Evening rooms behind")
         end = TEXT.index("            // Approximate area lighting")
-        source = ("#define real half\nfloat3 _WorldSpaceCameraPos;\n"
+        source = ("#define real half\nfloat3 _WorldSpaceCameraPos;\nfloat _WindowLife, _ProbePass;\n"
                   "float3 GetCameraPositionWS() { return _WorldSpaceCameraPos; }\n"
                   "half LinearToSRGB(half c) { return c <= .0031308 ? c * 12.92 : 1.055 * pow(abs(c), 1 / 2.4) - .055; }\n"
                   + TEXT[start:end] +

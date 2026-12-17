@@ -1,0 +1,84 @@
+{
+ "pattern": "_PragueWeather|PragueAtmosphere\\.Look|LightPreset|atmosphere[?]?\\.(Apply|Cycle|Current|Name|RainName|Coverage|UpdateLights)|\\.Weather\\b",
+ "scope": "unity/Assets/**/*.cs, *.shader, *.hlsl, excluding Atmosphere/PragueAtmosphere.cs itself",
+ "note": "Every file that reads or writes the light preset, with its exact regex match count at main bc47eca. test_morning.py fails if a file gains, loses or adds a match, so a new site cannot be missed.",
+ "sites": [
+  {
+   "file": "unity/Assets/PragueDrive/Runtime/PragueGame.cs",
+   "count": 18,
+   "area": "Y / weather button cycle, rain toggle, traffic-light daylight (SignalDaylight), HUD name, per-frame lights and cloud cover",
+   "morning": "EDITED by install.py: cycle Night > Morning > Afternoon stops rain like Afternoon; rain toggle from Morning goes to Overcast like Afternoon. SignalDaylight falls to its default 1 (full daylight signals), no edit."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs",
+   "count": 11,
+   "area": "F9 replay: records (byte)LightPreset per frame, re-applies it on playback and restores the live look on exit",
+   "morning": "No edit: byte 4 round-trips through the existing cast; older tapes only hold 0-3."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Replay/LookBack.cs",
+   "count": 1,
+   "area": "Replay frame interpolation copies Weather byte",
+   "morning": "No edit: copies the byte."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Runtime/DrivePanel.cs",
+   "count": 1,
+   "area": "On-screen weather button label (game.Weather)",
+   "morning": "No edit: shows 'Clear morning'."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Runtime/PragueSmokeRun.cs",
+   "count": 8,
+   "area": "Smoke run asserts Overcast, BlueHour, Night and Afternoon at its views",
+   "morning": "No edit: it applies looks by name; Morning is not visited."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Resources/Shaders/PragueSky.shader",
+   "count": 12,
+   "area": "Sky, clouds, valley haze, east bank, photo sky (RenderSettings.skybox is the same material)",
+   "morning": "No edit: receives weather 0 and draws the dry daylight sky; sun glow, disc and valley haze follow _MainLightPosition, so they move east with the morning sun. Rechecked at main d314c1a (12 matches): the valley evening and fade-band tests added since compare with 2 and 3 only, so weather 0 keeps the daylight valley."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Resources/Shaders/PragueSurface.shader",
+   "count": 28,
+   "area": "Street lighting, ambient fill, road wetness film and gloss, lamp pools, headlight beams, lit windows from outside",
+   "morning": "No edit: weather 0 means dry road (no film, gloss or beams) and no lamp pools. Rechecked at main d314c1a (28 matches): the new coach-strip level and finish 17 tests ask for Night or BlueHour only, so weather 0 stays on the daylight branch."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Resources/Shaders/PragueRoom.hlsl",
+   "count": 6,
+   "area": "Lit rooms: interior daylight level and evening tints",
+   "morning": "No edit: weather 0 gives the afternoon daylight level .50."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Resources/Shaders/PragueShower.shader",
+   "count": 4,
+   "area": "Rain streak sky colour",
+   "morning": "Not reached: rain is switched off or moved to Overcast in Morning."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Resources/Shaders/PragueSkids.shader",
+   "count": 3,
+   "area": "Skid mark contrast",
+   "morning": "No edit: weather 0, afternoon contrast."
+  }
+ ],
+ "related": [
+  {
+   "file": "unity/Assets/PragueDrive/Atmosphere/PragueAtmosphere.cs",
+   "area": "Preset table, names, cycle, shader value, light updates",
+   "morning": "EDITED by install.py (6 anchors)."
+  },
+  {
+   "file": "unity/Assets/PragueDrive/Photo/PhotoWalk.cs",
+   "area": "Photo marks name a suggested light (afternoon, blue_hour, night)",
+   "morning": "No edit: no mark asks for morning. A future morning mark needs a 'morning' case."
+  },
+  {
+   "file": "unity/Tools/PhotoWalk/world.py",
+   "area": "Offline LIGHTS table mirrors the presets",
+   "morning": "Not edited (shared tool); add ('morning': (8.69, -97.71)) if PhotoWalk should study it."
+  }
+ ]
+}

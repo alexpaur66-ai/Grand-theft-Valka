@@ -1,0 +1,68 @@
+== MorningWake check, pristine (exit 0)
+HASH garden-walk rain0.0 44100 88fe363b9a2b7262
+HASH andel-walk rain0.0 44100 93b06b5450c79800
+HASH andel-car rain0.0 44100 11fb8808aa48f648
+HASH garden-walk rain0.6 44100 953bce6e49cb81cb
+HASH andel-walk rain0.6 44100 51d6caed60ac84e6
+HASH andel-car rain0.6 44100 a9b2ec4b42fb050e
+HASH garden-walk rain0.0 48000 bab02bfdb7e6de68
+HASH andel-walk rain0.0 48000 369263577e57fa43
+HASH andel-car rain0.0 48000 b1b919a78f741f42
+HASH garden-walk rain0.6 48000 a9b70d314933e391
+HASH andel-walk rain0.6 48000 391d542cb6554b6d
+HASH andel-car rain0.6 48000 767eb4ff0d310066
+== MorningWake check, installed (exit 0)
+HASH garden-walk rain0.0 44100 88fe363b9a2b7262
+HASH andel-walk rain0.0 44100 93b06b5450c79800
+HASH andel-car rain0.0 44100 11fb8808aa48f648
+HASH garden-walk rain0.6 44100 953bce6e49cb81cb
+HASH andel-walk rain0.6 44100 51d6caed60ac84e6
+HASH andel-car rain0.6 44100 a9b2ec4b42fb050e
+HASH garden-walk rain0.0 48000 bab02bfdb7e6de68
+HASH andel-walk rain0.0 48000 369263577e57fa43
+HASH andel-car rain0.0 48000 b1b919a78f741f42
+HASH garden-walk rain0.6 48000 a9b70d314933e391
+HASH andel-walk rain0.6 48000 391d542cb6554b6d
+HASH andel-car rain0.6 48000 767eb4ff0d310066
+PASS Flat garden hears two perches (0.53, 0.50)
+PASS Other looks: no morning sources
+PASS Wet morning: no morning sources
+PASS Invalid or distant listener is silent
+Garden sparrows: layer RMS -63.6 dBFS, peak -39.0 dBFS; existing mix at the same spot RMS -51.4 dBFS
+PASS Garden chirps audible and restrained
+Stereo side facing / turned: -0.520 / +0.520
+PASS Turning around mirrors the chirps
+PASS Deterministic: identical renders
+PASS Anděl pavement hears the shopfront only (0.99)
+Anděl existing mix RMS -52.8 dBFS
+Anděl shopfront: before first event -240.0 dBFS, during -57.3 dBFS, peak -32.6 dBFS
+PASS Shutter or trolley after the first wait, restrained
+Closed window / cabin: -23.8 dB vs open
+PASS Enclosure muffles but keeps the chirps
+PASS Surroundings fader at zero removes the layer
+PASS Master fader at zero is silent
+PASS Pause reaches digital silence
+Resume vs fresh start, largest difference 3.73E-009
+PASS After a pause the layer resumes exactly like a fresh start (no stale event)
+Rain mid-call: largest step 0.00E+000, layer after 2 s 0.00E+000
+PASS Rain removes the layer completely
+22050 Hz vs 48 kHz: +0.26 dB
+PASS Level holds at 22050 Hz
+44100 Hz vs 48 kHz: +0.02 dB
+PASS Level holds at 44100 Hz
+96000 Hz vs 48 kHz: +0.28 dB
+PASS Level holds at 96000 Hz
+Car outside: full mix peak -10.7 dBFS, 0 B allocated over 600 callbacks
+PASS No clipping and no allocation (outside)
+Car cabin: full mix peak -11.3 dBFS, 0 B allocated over 600 callbacks
+PASS No clipping and no allocation (cabin)
+PASS Mono output is the exact fold-down
+PASS Mailbox delivers the morning listener
+ALL PASS
+PASS existing looks bit-identical: 12 hashes, 12 equal
+PASS unity/Checks/Sound: exit 0 / 0, 67 non-timing lines, identical: True
+PASS unity/Checks/MixTransitions: exit 0 / 0, 71 non-timing lines, identical: True
+clip andel-car-moving-ab.mp3: 192404 B (first half layer off, second half on, same inputs)
+clip andel-walk-ab.mp3: 224468 B (first half layer off, second half on, same inputs)
+clip garden-car-idle-ab.mp3: 160532 B (first half layer off, second half on, same inputs)
+clip garden-walk-ab.mp3: 160532 B (first half layer off, second half on, same inputs)

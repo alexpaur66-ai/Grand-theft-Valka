@@ -24,6 +24,8 @@ namespace PragueDrive
         public CityClockListener Clock { get; set; }
         public HillCourtsListener HillCourts { get; set; }
         public WalkSignalListener WalkSignal { get; set; }
+        // Dry Morning only; default (absent) in every other look.
+        public MorningListener Morning { get; set; }
         public uint Chime { get; set; }
         public uint Scene { get; set; }
         // Filled by the active vehicle or telemetry replay. A saloon with
@@ -35,6 +37,7 @@ namespace PragueDrive
         public MixLevels Levels;
         public float Rain, WiperSpeed, RainCover, RainRoadCover;
         public RailFrame Rails;
+        public SurfaceContact Travel;
         public WalkFrame Walk;
         public GarageFrame Garage;
         public int Gear, Tap, RelayClick;
@@ -52,7 +55,8 @@ namespace PragueDrive
                 Cobbles = car.SurfaceWeight(DriveSurfaceKind.Cobble),
                 Paving = car.SurfaceWeight(DriveSurfaceKind.Sidewalk),
                 Grass = car.SurfaceWeight(DriveSurfaceKind.Grass),
-                Gravel = car.SurfaceWeight(DriveSurfaceKind.Gravel)
+                Gravel = car.SurfaceWeight(DriveSurfaceKind.Gravel),
+                Travel = SurfaceContact.From(car)
             };
         }
 
@@ -251,6 +255,7 @@ namespace PragueDrive
         ParkedBus parkedBus;
         readonly TramVoice outwardTram, returnTram;
         readonly RailTyreSound railTyres;
+        readonly SurfaceTravel travel;
         uint heardExteriorEpoch;
         readonly TramCabinSound tramCabin;
         TramCabinInput rider;
@@ -282,6 +287,7 @@ namespace PragueDrive
             outwardTram = new TramVoice(sampleRate, 615, 0x9E3779B9u, 1);
             returnTram = new TramVoice(sampleRate, 2479, 0x85EBCA6Bu, .97f, returning: true);
             railTyres = new RailTyreSound(sampleRate);
+            travel = new SurfaceTravel(sampleRate);
             tramCabin = new TramCabinSound(sampleRate, TramCabinTrack.WayJoints, TramCabinTrack.ReturnWayJoints);
             gtDoors = new CarDoorSound(sampleRate);
             clock = new CityClockSound(sampleRate);
@@ -395,6 +401,8 @@ namespace PragueDrive
             bool muted = target.Paused || target.Volume <= 0;
             railTyres.Prepare(in target.Rails, MathF.Abs(target.Speed),
                 ShowerField.RoadWetness(target.Rain, target.RainRoadCover), target.Crossover, muted);
+            travel.Prepare(in target.Travel, in target.Rails, target.Speed,
+                ShowerField.RoadWetness(target.Rain, target.RainRoadCover), muted);
             Footfalls(in target.Walk, muted);
             if (muted)
             {
@@ -418,6 +426,7 @@ namespace PragueDrive
             if (localEnabled && target.DistrictEpoch != heardDistrictEpoch)
             {
                 ClearGardenBirds();
+                ClearMorning();
                 heardDistrictEpoch = target.DistrictEpoch;
             }
             if (!muted || target.RestingBus.Level == 0)
@@ -494,6 +503,7 @@ namespace PragueDrive
                         rider = default;
                     }
                     ClearGardenBirds();
+                    ClearMorning();
                     Array.Clear(data, i, data.Length - i);
                     return;
                 }
@@ -516,6 +526,7 @@ namespace PragueDrive
                 // Keep these sounds out of the street echo and cabin filters
                 // so no call or motor carries across a district change.
                 GardenBirds(in target, ref l, ref r);
+                MixMorning(in target, ref l, ref r);
                 if (parkedBus.Playing) parkedBus.Mix(this, output, ref l, ref r);
                 float otherCoach = .44f * aboard * (1 - .55f * rider.Doors);
                 outwardTram.MixDoors(rider.Returning ? Math.Max(cabin, otherCoach) : cabin, ambience.Value, ref l, ref r);
@@ -745,6 +756,7 @@ namespace PragueDrive
             if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r, reflect, ref shoeSend);
             if (rightShoe.Playing) rightShoe.Mix(this, ref l, ref r, reflect, ref shoeSend);
             if (railTyres.Active) railTyres.Mix(cabin, roadMix.Value, ref l, ref r);
+            travel.Mix(roadMix.Value, cabin, sealedCabin, ref l, ref r);
             outwardTram.MixBody(this, aboard, !rider.Returning, ref l, ref r);
             returnTram.MixBody(this, aboard, rider.Returning, ref l, ref r);
             // Keep the mono street reflection send independent of direct traffic panning.
@@ -1183,7 +1195,7 @@ namespace PragueDrive
                 if (s.noise.Next() > 1 - s.speed * s.dt * 31) stone = b;
                 stone *= 1 - s.mid * 29;
                 float grit = gravelRattle.Band(stone * a) * .47f * s.gravel;
-                return dc.High(tire + hiss + grit + joints) * volume;
+                return dc.High(tire + hiss + grit + s.travel.Legacy * joints) * volume;
             }
         }
 

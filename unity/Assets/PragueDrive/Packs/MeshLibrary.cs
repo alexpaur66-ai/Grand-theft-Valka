@@ -149,7 +149,9 @@ namespace PragueDrive
         Material Finish(string pack, MeshPack.Entry item)
         {
             int kind = SurfaceKind(pack, item);
-            var key = (item.texture, item.mode, item.smoothness, item.metallic, item.doubleSided, kind);
+            // Tools/Architecture/WindowLife: the Ženské domovy sashes get their own material.
+            bool life = kind == 10 && pack == "Smichov/Domovy";
+            var key = (item.texture, item.mode, item.smoothness, item.metallic, item.doubleSided, life ? -10 : kind);
             if (materials.TryGetValue(key, out var existing)) return existing;
             var map = item.texture.Length == 0 ? Texture2D.whiteTexture : Resources.Load<Texture2D>(item.texture);
             if (map == null) throw new FileNotFoundException($"Missing texture Resources/{item.texture} for {item.name}.");
@@ -158,6 +160,7 @@ namespace PragueDrive
             materials.Add(key, mat);
             mat.SetTexture("_BaseMap", map);
             mat.SetFloat("_Finish", kind);
+            if (life) mat.SetFloat("_WindowLife", 1);
             if (kind == 8) mat.EnableKeyword("PRAGUE_BREEZE");
             if (city) mat.SetTexture("_CityMap", city);
             if (street) mat.SetTexture("_StreetMask", street);
