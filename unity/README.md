@@ -268,6 +268,10 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 
 ## Drive in the rain
 
+Press **F3** and cycle **C** to the GT driver's seat. Look past the tips of the blades. Droplets outside the sweep creep upwards at speed. Stop by the shops and watch thin streams form and the last hint of the wipe fade. Compare [overcast](../docs/unity/GT-windscreen-day.jpg), [night](../docs/unity/GT-windscreen-night.jpg) or [both droplet methods in motion](../docs/unity/GT-windscreen-compare.mp4). In the short split-screen clip the original mesh is above the [new glass](Tools/RainGlass/README.md). These previews use an offline Vulkan replay.
+
+The longer street drive below shows the earlier drops and the stereo mix.
+
 [![Wipers clearing rain from the driver’s side on Radlická](../docs/unity/GT-windscreen.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)
 
 **[Watch the 5.8-second drive in the rain](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)** · 720p, stereo. Listen for the quieter sound of rain as the camera moves inside. The preview uses the district meshes, game shaders and simulated driving in an offscreen Vulkan renderer. The audio follows the same car and tram positions in the C# synthesizer. The [capture notes](Tools/Shower/README.md#preview) explain the mix and what remains to check in Unity.

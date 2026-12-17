@@ -6,6 +6,8 @@ Shader "Prague Drive/Surface"
         [MainColor][HDR] _BaseColor("Linear tint", Color) = (1, 1, 1, 1)
         [NoScaleOffset] _CityMap("District reflections", 2D) = "grey" {}
         [NoScaleOffset] _StreetMask("Ground occlusion, wear, wetness", 2D) = "white" {}
+        [PerRendererData][HideInInspector] _PragueRainGlass("GT pane rain, speed, time, drift", Vector) = (0,0,0,0)
+        [PerRendererData][HideInInspector] _PragueRainWipe("GT stroke start, previous, duration", Vector) = (0,0,0,0)
         [HideInInspector] _ProbePass("Capture static geometry", Float) = 0
         [HideInInspector] _Finish("Material group", Float) = 0
         _Smoothness("Smoothness", Range(0, 1)) = 0.24
@@ -39,6 +41,7 @@ Shader "Prague Drive/Surface"
             float _Metallic, _Smoothness, _Mode, _Contact;
             float _Cull, _SrcBlend, _DstBlend, _ZWrite;
             float _Finish, _ProbePass;
+            float4 _PragueRainGlass, _PragueRainWipe;
         CBUFFER_END
 
         struct Attributes

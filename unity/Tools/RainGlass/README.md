@@ -1,31 +1,31 @@
 # Rain on the GT windscreen (tasks 191–193)
 
-Water on the GT's own windscreen, seen from the driver's seat. The shader include is [PragueRainGlass.hlsl](../../Assets/PragueDrive/Resources/Shaders/PragueRainGlass.hlsl), original code, spliced into the glass branch of `PragueSurface.shader` (tasks 218–220). It stays dark until the cabin publishes two global vectors, so the game looks the same until the C# hooks below land. [rainglass.py](rainglass.py) mirrors the include in float32 and reads its constants from that file, so there is one source of numbers. [test_rainglass.py](test_rainglass.py) holds the checks.
+Water on the GT's own windscreen, seen from the driver's seat. The shader include is [PragueRainGlass.hlsl](../../Assets/PragueDrive/Resources/Shaders/PragueRainGlass.hlsl), original code, spliced into the glass branch of `PragueSurface.shader` (tasks 218–220). The GT's cabin sends two vectors to its own lens while the driver's seat is wet. [rainglass.py](rainglass.py) mirrors the include in float32 and reads its constants from that file, so there is one source of numbers. [test_rainglass.py](test_rainglass.py) holds the checks.
 
 ```sh
-python3 -I -m unittest discover -s unity/Tools/RainGlass -p 'test_*.py'   # 24 tests
+python3 -I -m unittest discover -s unity/Tools/RainGlass -p 'test_*.py'   # 26 tests
 python3 -I unity/Tools/RainGlass/rainglass.py --check
 python3 -I unity/Tools/RainGlass/rainglass.py --preview /tmp/rain.png     # flat coverage map, do not commit
 ```
 
-Needs Python 3 and NumPy (Pillow only for `--preview`). Tested with NumPy 2.5.3. No Unity editor, player or shader compiler was available, so neither the include nor the edited `PragueSurface.shader` has been compiled. Treat the first Unity import as the compile check.
+Needs Python 3 and NumPy (Pillow only for `--preview`). Tested with NumPy 2.5.3. Validation includes the C# model, DXC shader builds and an offscreen Vulkan replay. Native Unity import, the live mirror and timing on the target GPU still need a player check.
 
-## What is there today
+## Pane and baseline
 
 - The glass is the `lens` grid in [Tools/Cabin/bake.py](../Cabin/bake.py), drawn by `PragueSurface.shader` in its glass branch (`_Mode == 2`). The lens batch also holds the dial and radio lenses, so they share one renderer and material.
 - The baked grid lies exactly on `WiperDrive.Pane`: the check finds the 299 grid points at most 0.0006 mm off it in float32. So pane coordinates (X across, S up the rake, metres) can be recovered from the object-space position. The shader does that and ignores any pixel more than 6 mm off the windscreen, which keeps the dials dry.
-- [WindscreenWater.cs](../../Assets/PragueDrive/Cabin/WindscreenWater.cs) draws 1,900 small domes as one mesh: 17,100 vertices and 15,200 triangles. Every seat frame in rain, the CPU walks all 1,900 sites and uploads 68,400 bytes of vertex colour. Drops do not move, and there is no runoff or film.
+- With the optional `--prague-mesh-drops` flag, [WindscreenWater.cs](../../Assets/PragueDrive/Cabin/WindscreenWater.cs) draws 1,900 small domes as one mesh: 17,100 vertices and 15,200 triangles. Every seat frame in rain, the CPU walks all 1,900 sites and uploads 68,400 bytes of vertex colour. Drops do not move, and there is no runoff or film.
 
 ## Four options on this glass
 
 | Option | Where | Cost per frame | Behaviour |
 |---|---|---|---|
-| A. Current mesh (control) | `WindscreenWater.cs` | 1,900-site CPU loop, 68,400 B colour upload, 15,200 extra transparent triangles | Static drops, cleared by the blade's swept interval. Upper-bound coverage 1.22 % of the pane |
-| B. Moving droplets | `RainGlassEvaluate`, drop block | No CPU work beyond one float, no vertices. Per windscreen pixel: 5 arithmetic hashes, 2 `atan2`, 2 `acos` (shared with C and D) | 1.22 % coverage at rain 0.8 in the mirror, close to A. Above 8 m/s drops creep up the rake |
+| A. Optional mesh (control) | `WindscreenWater.cs` | 1,900-site CPU loop, 68,400 B colour upload, 15,200 extra transparent triangles | Static drops, cleared by the blade's swept interval. Upper-bound coverage 1.22 % of the pane |
+| B. Moving droplets | `RainGlassEvaluate`, drop block | Two lens vectors, no vertices. Per windscreen pixel: 5 arithmetic hashes, 2 `atan2`, 2 `acos` (shared with C and D) | 1.22 % coverage at rain 0.8 in the mirror, close to A. Above 8 m/s drops creep up the rake |
 | C. Thin runoff | runoff block | 1 hash, 1 `sin` | Rivulets 2.2 mm wide down the rake below 3 m/s, about four in ten 43 mm columns. Off when driving |
 | D. Damp trailing wipe | film term | 1 `exp` | A film right behind each blade pass, fading with a 0.45 s time constant |
 
-Suggestion: try B and D in place of A on the target machine, with C on. A's frame time is known. Compare it with B to D in the player before removing A. Nothing in the include needs a new keyword, so it adds **zero shader variants**. It uses no textures, no loops, no derivatives and no render targets. Target shader model 3.5, the same as `PragueSurface.shader`.
+B, C and D run together by default. Use A to compare visibility and frame times on the same hardware. The extra per-pixel arithmetic needs measuring at 1080p and 4K.
 
 ### What is measured and what is assumed
 
@@ -42,9 +42,9 @@ Suggestion: try B and D in place of A on the target machine, with C on. A's fram
 - Each drop stays inside its 12 mm cell, so one cell lookup per pixel is enough.
 - Creep is a pure shift up the rake on unswept glass.
 - Runoff appears when stopped and not at 5 m/s.
-- Budget: no texture sample, keyword, loop or derivative. Two blade tests, one `sin` and one `exp` per pixel. Two global `float4` uniforms.
+- Budget: no texture sample, keyword, loop or derivative. Two blade tests, one `sin` and one `exp` per pixel. Two per-renderer `float4` uniforms.
 
-## In the shader (done in tasks 218–220)
+## In the shader
 
 - `Resources/Shaders/PragueRainGlass.hlsl` (with its `.meta`) is the only copy. It is included once in the Forward pass, after `PragueRoom.hlsl`.
 - In the `_Mode == 2` branch, after `alpha` and before the `return`:
@@ -52,11 +52,11 @@ Suggestion: try B and D in place of A on the target machine, with C on. A's fram
   UNITY_BRANCH if (_PragueRainGlass.x > 0 && _Finish == 0)
       RainGlassApply(window, alpha, env, TransformWorldToObject(pos), TransformWorldToObjectNormal(input.normalWS));
   ```
-  No new material property, keyword or variant. The cabin lens is plain glass (`_Finish` 0, item `lens` in `Tools/Cabin/forms.py`); traffic and GT body glass is 12 and never enters. Other packs may share the plain-glass material, so the include also requires the object-space point within 6 mm of the windscreen surface and a normal within about 25° of its rake (`RainGlassFacing`). Dials and the radio lens fail the first test.
+  Both hidden properties default to zero. The shader uses the existing variants. The cabin lens is plain glass (`_Finish` 0, item `lens` in `Tools/Cabin/forms.py`); traffic and GT body glass is 12 and never enters. Other packs may share the plain-glass material, so the include also requires the object-space point within 6 mm of the windscreen surface and a normal within about 25° of its rake (`RainGlassFacing`). Dials and the radio lens fail the first test.
 - Coordinate frame: `MeshLibrary` loads the cockpit with every child at the identity, and `Tools/Cabin/forms.py` writes positions in metres (`* .001`). So object space is the bake frame of `WiperDrive.Pane`, the frame the current water mesh uses when it parents to the cabin with no offset.
 - Shader target 3.5 is unchanged. Wet cost is gated by one uniform branch, so dry frames skip the whole block.
 
-### Codex finding: unswept glass froze
+### Keeping drops in motion beyond the blades
 
 Outside both blades the wipe age is always 1000, so the old drop lifecycle and creep never changed. Now:
 
@@ -65,23 +65,15 @@ Outside both blades the wipe age is always 1000, so the old drop lifecycle and c
 - Creep is a distance integrated on the CPU and passed in `_PragueRainGlass.w`. The old `speed × min(age, 8)` jumped whenever speed changed and stopped after 8 s. Hash rows repeat every 128 cells (1.536 m, taller than the pane), so wrapping the distance by 1.536 m moves no drop.
 - Tests: `test_unswept_glass_changes_at_same_speed` (two times at 0 and 12 m/s), `test_drop_cycles_reshuffle`, `test_speed_change_does_not_jump`, `test_creep_wrap_is_seamless`, `test_long_drive_time` (a day of drive time in float32), `test_wired_into_glass_branch`, `test_facing_matches_baked_lens`.
 
-## Hooks for the integrator (C#, not done here)
+## Driver’s seat
 
-GT scripts are outside this task. Until these land, both vectors are zero and the glass renders exactly as before.
+[WiperDrive](../../Assets/PragueDrive/Cabin/WiperDrive.cs) integrates forward and reverse speed and remembers both stroke starts. Rewinding the drive clock resets the stroke and drift history. A missing stroke is rejected before adding the contact offset. This removed 68 false hits in 100 Vulkan probes at the first sweep.
 
-1. `WiperDrive` needs the start times of the current and previous strokes. When `moving` becomes true, record `start = Time - elapsed` and keep the previous one. Then each seat frame:
-   ```csharp
-   Shader.SetGlobalVector("_PragueRainWipe", new Vector4(start, previousStart, WiperDrive.Stroke, 0));
-   ```
-   Use −1000 for a start that has not happened. On reset, set both to −1000.
-2. In `PragueGame`, next to `gt.SetRain(rain, DriveTime);`, integrate the creep distance and publish:
-   ```csharp
-   creep = (creep + .0022f * Mathf.Max(0, Mathf.Abs(Car.Speed) - 8) * dt) % 1.536f;
-   Shader.SetGlobalVector("_PragueRainGlass", new Vector4(InSeat ? rain : 0, Mathf.Abs(Car.Speed), DriveTime, creep));
-   ```
-   `dt` is the drive-time step of that frame (zero when paused). `Car.Speed` is ground speed; wind is ignored. Pausing stops `DriveTime` and the creep, so drops, rivulets and film freeze with the wipers. The constants match `RG_CREEP_RATE`, `RG_CREEP_START` and `RG_CREEP_WRAP`; `creep_step` in the mirror is the same accumulator.
-3. Leaving the seat or a dry day: publish rain 0. That returns before any work.
-4. To compare with the current mesh (option A), keep `WindscreenWater` and publish rain 0 to the shader, then hide the mesh and publish the real rain.
+[GtCabin](../../Assets/PragueDrive/Cabin/GtCabin.cs) keeps a single material property block for the GT lens. The first vector holds rain, absolute speed, time and vertical drift. The second holds the current and previous start times and stroke duration. The block is removed when the seat is hidden or dry. The numbers stay local to this renderer. Other glass and the crossover receive their ordinary defaults. The 32 bytes of vector data replace the droplet geometry and the per-frame colour update. Unity may change batching for this lens.
+
+[Overcast](../../../docs/unity/GT-windscreen-day.jpg) · [Rainy night](../../../docs/unity/GT-windscreen-night.jpg) · [2.67 s comparison](../../../docs/unity/GT-windscreen-compare.mp4)
+
+The stills show mesh drops on the left and the current pane on the right, stationary and at 48 km/h. The 720p crop shows the mesh above the new pane. These are matched offscreen views with the baked cockpit, actual shader and C# wiper poses. The GT dry view and two wet crossover views were byte-identical with the pane branch removed. The lens gate accepted all 80,784 windscreen samples and rejected all 134,028 instrument and radio lens samples. Tests covered 32 DXC builds and 4,300 Vulkan inputs per compute variant.
 
 ## Source review
 
@@ -94,7 +86,6 @@ Neither fits better than per-pixel math on the existing glass, so neither is use
 
 ## Open limits
 
-- Neither file has been compiled by Unity or by any shader compiler. A typo would show on first import.
 - Drive time is a float: at a day of driving its step is about 8 ms. Drops still form and change (tested), but the integrator may prefer to wrap `DriveTime` for the shader.
 - Nothing was rendered in Unity, so the look, the colour weights and the cost on the target GPU are unverified. The mirror only shows coverage.
 - Drops have no refraction of the street behind them. They tint towards the existing reflection, like option A.

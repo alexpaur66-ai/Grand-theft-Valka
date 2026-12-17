@@ -88,8 +88,11 @@ def age(c, now, start, previous, stroke):
     t1 = F(stroke) * np.arccos(np.clip(1 - 2 * c, -1, 1)).astype(F) * F(.15915494)
     never = F(C['RG_NEVER'])
     best = np.full(c.shape, -never, F)
-    for t in (previous + t1, previous + stroke - t1, start + t1, start + stroke - t1):
-        best = np.where(t <= now, np.maximum(best, t), best)
+    for origin in (previous, start):
+        if origin <= -never:
+            continue
+        for t in (origin + t1, origin + stroke - t1):
+            best = np.where(t <= now, np.maximum(best, t), best)
     out = np.minimum(F(now) - best, never)
     return np.where(c > 1, never, out).astype(F)
 
@@ -257,7 +260,9 @@ def budget(text=None):
         'derivatives': count(r'\b(ddx|ddy|fwidth)\w*\s*\('),
         'transcendentals': count(r'\b(acos|atan2|sin|cos|exp|sqrt|pow)\s*\('),
         'hashes': count(r'RainGlassHash\s*\(') - 1,  # minus the definition
-        'uniform_vectors': len(re.findall(r'(?m)^float4 _Prague\w+;', code)),
+        'uniform_vectors': len(re.findall(r'\b_PragueRain(?:Glass|Wipe)\b',
+                                          SURFACE.read_text().split('CBUFFER_START(UnityPerMaterial)')[1]
+                                          .split('CBUFFER_END')[0])),
     }
 
 

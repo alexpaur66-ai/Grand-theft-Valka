@@ -939,7 +939,7 @@ namespace PragueDrive
             if (Indoors) flats.Step(dt);
             rain = ShowerField.Ramp(rain, Raining, dt);
             Car.Wetness = rain;
-            vltava.SetRain(rain, DriveTime);
+            vltava.SetRain(rain, DriveTime, Car.Speed);
             Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             AdvanceTram(dt);

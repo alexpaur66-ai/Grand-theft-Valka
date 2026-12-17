@@ -71,6 +71,16 @@ class Geometry(unittest.TestCase):
 
 
 class Wipe(unittest.TestCase):
+    def test_missing_strokes_do_not_seed_a_wipe_epoch_at_startup(self):
+        never = rg.C['RG_NEVER']
+        fraction = np.array([.0, .5, 1.0, 2.0])
+        for now in (0., .2, 1., 60.):
+            np.testing.assert_array_equal(rg.age(fraction, now, -never, -never, 1.18), never)
+        age = rg.age(fraction, .2, 0, -never, 1.18)
+        np.testing.assert_allclose(age, [.2, never, never, never], atol=1e-6)
+        age = rg.age(np.array([.5]), .4, 0, -never, 1.18)
+        np.testing.assert_allclose(age, [.105], atol=1e-6)
+
     def test_age_matches_stepped_wipers(self):
         rng = np.random.default_rng(7)
         x = rng.uniform(-.68, .68, 400)
@@ -258,6 +268,23 @@ class Controls(unittest.TestCase):
         self.assertIn('#pragma target 3.5', surface)
         self.assertIn('Target: shader model 3.5', rg.HLSL.read_text())
 
+    def test_steering_and_traffic_glass_do_not_receive_rain_uniforms(self):
+        path = ROOT / 'unity/Assets/PragueDrive/Cabin'
+        cabin = (path / 'GtCabin.cs').read_text()
+        surface = rg.SURFACE.read_text()
+        self.assertIn('cabin.transform.Find("fixed/lens").GetComponent<MeshRenderer>()', cabin)
+        self.assertIn('lensGlass.SetPropertyBlock(rainBlock)', cabin)
+        self.assertIn('lensGlass.SetPropertyBlock(null)', cabin)
+        self.assertNotIn('Shader.SetGlobal', cabin)
+        for field in ('_PragueRainGlass', '_PragueRainWipe'):
+            line = next(row for row in surface.splitlines() if field + '(' in row)
+            self.assertIn('[PerRendererData]', line)
+            self.assertTrue(line.endswith('= (0,0,0,0)'))
+        wiper = (path / 'WiperDrive.cs').read_text()
+        for name in ('Start', 'Rate', 'Wrap'):
+            match = re.search(r'Creep' + name + r' = ([.0-9]+)f', wiper)
+            self.assertEqual(float(match[1]), rg.C['RG_CREEP_' + name.upper()])
+
     def test_facing_matches_baked_lens(self):
         grid, _, _ = rg.bake_grid()
         n = np.cross(np.gradient(grid, axis=0), np.gradient(grid, axis=1))
@@ -296,7 +323,7 @@ class Controls(unittest.TestCase):
         self.assertEqual(b['loops'], 0)
         self.assertEqual(b['derivatives'], 0)
         self.assertLessEqual(b['hashes'], 5)
-        self.assertLessEqual(b['uniform_vectors'], 2)
+        self.assertEqual(b['uniform_vectors'], 2)
         text = re.sub(r'//.*', '', rg.HLSL.read_text())
         # Per pixel: two atan2 and two acos (one per blade), one sin, one exp.
         evaluate = text[text.index('RainGlassSample RainGlassEvaluate'):text.index('void RainGlassApply')]

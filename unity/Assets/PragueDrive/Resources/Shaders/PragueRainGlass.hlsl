@@ -7,10 +7,9 @@
 // Tools/Cabin/bake.py lies exactly on WiperDrive.Pane, so the pane
 // coordinates are recovered from the object-space position.
 //
-// Spliced into the glass branch of PragueSurface.shader. The game does not
-// set the uniforms yet, so they stay zero and the glass is unchanged until
-// the cabin publishes them (Tools/RainGlass/README.md). The offline mirror
-// and its tests live in Tools/RainGlass and read their constants from here.
+// GtCabin applies a property block to the lens renderer only. Both
+// UnityPerMaterial vectors default to zero for the rest of the city.
+// Tools/RainGlass and its tests read their constants from this include.
 //
 // Uniforms, set once per frame from the cabin (see README.md):
 //   _PragueRainGlass = (rain 0..1, airspeed m/s, drive time s,
@@ -23,9 +22,6 @@
 
 #ifndef PRAGUE_RAIN_GLASS
 #define PRAGUE_RAIN_GLASS
-
-float4 _PragueRainGlass;
-float4 _PragueRainWipe;
 
 // Windscreen profile, from WiperDrive.Pane and Tools/Cabin/bake.py.
 static const float RG_PANE_Y0 = .801, RG_PANE_YV = .507, RG_PANE_YU = .008;
@@ -97,10 +93,18 @@ float RainGlassAge(float c, float now, float start, float previous, float stroke
     float best = -RG_NEVER;
     float a = start + t1, b = start + stroke - t1;
     float d = previous + t1, e = previous + stroke - t1;
-    best = d <= now ? max(best, d) : best;
-    best = e <= now ? max(best, e) : best;
-    best = a <= now ? max(best, a) : best;
-    best = b <= now ? max(best, b) : best;
+    // The absent-stroke sentinel must be tested before adding the crossing
+    // time. Otherwise it can masquerade as a wipe near startup.
+    if (previous > -RG_NEVER)
+    {
+        best = d <= now ? max(best, d) : best;
+        best = e <= now ? max(best, e) : best;
+    }
+    if (start > -RG_NEVER)
+    {
+        best = a <= now ? max(best, a) : best;
+        best = b <= now ? max(best, b) : best;
+    }
     return min(now - best, RG_NEVER);
 }
 
