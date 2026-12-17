@@ -68,7 +68,7 @@ dotnet run -c Release --project unity/Tools/PlayerSaloon/RearView/Check -p:Unity
 
 - 9 Python tests pass (C# and NumPy lens agree within 2e-6 on normal, virtual eye, forward, clip plane and all 65 glass UVs; FOV within 0.001°).
 - Saloon check on a scratch copy with the installer applied: all assertions pass (229 counted, including those inside the render callbacks): lens position, aim, FOV, near and clip; orientation; static finish when off with no camera component; off-screen glass allocates nothing; 15 Hz throttle; 0 B over 100 warm captures; inactive (replay, chase, pause, swap) restores the static glass and releases the target; an interrupted capture restores, then releases; a failed capture falls back.
-- Same scratch copy: `unity/Checks/Cabin` (5 PASS lines) and `Tools/Cabin/ReverseView/fixture` (crossover lens, clip, lifecycle, allocations) still pass, so the GT and crossover paths are unchanged.
+- Same scratch copy: `unity/Checks/Cabin` (9 PASS lines, as on unpatched main) and `Tools/Cabin/ReverseView/fixture` (crossover lens, clip, lifecycle, allocations) still pass, so the GT and crossover paths are unchanged.
 - Installer on the scratch copy: `git diff --check` clean; 3 files changed, 23 insertions, 3 deletions; second run refused. `metadata.py`: 0 GUIDs added on this branch.
 
 ## Not done / still needed
