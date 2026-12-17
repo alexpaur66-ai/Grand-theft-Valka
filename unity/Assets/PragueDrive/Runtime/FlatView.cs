@@ -34,6 +34,9 @@ namespace PragueDrive
         internal CarRadio Stereo { get; private set; }
         internal FlatPlan Inside => visit.Inside;
         internal WalkModel Person => Inside?.Walker;
+        internal WalkFloor Surface => Inside == null ? WalkFloor.Street :
+            Inside.OnRug(Person.X, Person.Z) ? WalkFloor.Rug :
+            Inside == visit.Hill ? WalkFloor.Oak : WalkFloor.Parquet;
 
         internal FlatView(MeshLibrary art, Camera lens, Transform parent)
         {

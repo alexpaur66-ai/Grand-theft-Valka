@@ -17,6 +17,7 @@ namespace PragueDrive
         internal readonly WalkModel Walker;
         internal readonly List<DriveObstacle> Walls = new List<DriveObstacle>();
         internal readonly Dictionary<string, Vector2> Places = new Dictionary<string, Vector2>();
+        readonly List<DriveObstacle> rugs = new List<DriveObstacle>();
         internal bool Ceiling = true, Lamp = true;
         internal string Name => Key == "Hill" ? "Na Konvářce" : "Anděl";
         internal string Title => Key == "Hill" ? "The garden flat" : "The photographer’s flat";
@@ -47,6 +48,9 @@ namespace PragueDrive
                 var f = rows[i].Split(',');
                 switch (f[0])
                 {
+                    case "rug" when f.Length == 5:
+                        rugs.Add(Box(f, 1, 0));
+                        break;
                     case "block" when f.Length == 7:
                         Walls.Add(Box(f, 2, Read(f[6])));
                         break;
@@ -83,6 +87,19 @@ namespace PragueDrive
 
         internal Vector2 At(float x, float z)
             => Door + x * new Vector2(-Outward.Y, Outward.X) - z * Outward;
+
+        // Use the woven footprint from the mesh generator. A rug changes
+        // contact sound without adding a wall or a step to the walking model.
+        internal bool OnRug(float x, float z)
+        {
+            foreach (var rug in rugs)
+            {
+                float dx = x - rug.X, dz = z - rug.Z;
+                if (Abs(dx*rug.C - dz*rug.S) <= rug.HalfWidth &&
+                    Abs(dx*rug.S + dz*rug.C) <= rug.HalfLength) return true;
+            }
+            return false;
+        }
 
         internal bool AtDoor(float x, float height, float z)
         {

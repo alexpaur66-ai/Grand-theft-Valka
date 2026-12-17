@@ -597,7 +597,7 @@ namespace PragueDrive
             sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
             sound.UpdateDrive(Car, !Indoors && Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
-                              OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface) : default,
+                              OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
                               Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd);
         }
 

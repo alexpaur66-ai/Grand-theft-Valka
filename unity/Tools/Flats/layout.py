@@ -69,6 +69,7 @@ class Room:
         self.mesh = Mesh()
         self.blocks = []
         self.actions = []
+        self.rugs = []
         self.steps = []
         self.ceiling = []
         self.task = []
@@ -128,5 +129,6 @@ class Room:
         rows += [("block", *row) for row in self.blocks]
         rows += [("tread", *row) for row in self.steps]
         rows += [("use", *row) for row in self.actions]
+        rows += [("rug", *row) for row in self.rugs]
         return "".join(",".join(str(x) if isinstance(x, str) else f"{x:.6f}" for x in row) + "\n"
                        for row in rows)

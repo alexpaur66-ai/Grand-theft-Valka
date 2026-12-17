@@ -65,6 +65,7 @@ def pot(room, x, z, scale=1, y=0, tint="#b66446", seed=0):
 
 
 def kilim(room, x, z, w, d):
+    room.rugs.append((x, z, w, d))
     hill = room.flat == HILL
     red, cream, blue = ("#923f31", "#d0a36d", "#39565a") if hill else ("#315b62", "#dec99d", "#af5b3e")
     m = room.mesh

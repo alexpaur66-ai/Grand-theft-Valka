@@ -440,6 +440,7 @@ static class Program
             "Turning in an apartment moved the walker or lost look input");
 
         Height(hillside ? 59.720f : 4.427961f);
+        Check(!plan.OnRug(inside.X, inside.Z), "The foyer is not carpeted");
         if (hillside)
         {
             for (int i = 0; i < 4; ++i)
@@ -464,6 +465,7 @@ static class Program
             Go(-2.572f, 4.441f, plan.FloorY);
             Go(-3.401f, 4.44f, plan.FloorY);
             Go(-3.401f, 3.732f, plan.FloorY);
+            Check(plan.OnRug(inside.X, inside.Z), "No rug by the garden sofa");
             Check(visit.Near("print"), "Garden photo is out of reach");
             Go(-3.401f, 4.44f, plan.FloorY);
             Go(-1.558f, 4.441f, plan.FloorY);
@@ -481,6 +483,9 @@ static class Program
             Check(visit.Near("print"), "Hall photo is out of reach");
             Go(1.373f, 4.4f, plan.FloorY);
             Go(-.524f, 4.416f, plan.FloorY);
+            Check(!plan.OnRug(inside.X, inside.Z), "The city rug covers the hall");
+            var carpet = plan.At(-1.61f, 3.73f);
+            Check(plan.OnRug(carpet.X, carpet.Y), "No rug by the city sofa");
             Go(-.53f, 5.997f, plan.FloorY);
             Go(-.964f, 7.318f, plan.FloorY);
             Check(visit.Near("music"), "Bedroom radio is out of reach");
