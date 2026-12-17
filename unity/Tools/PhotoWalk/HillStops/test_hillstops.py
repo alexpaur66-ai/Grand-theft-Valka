@@ -29,19 +29,21 @@ class HillStops(unittest.TestCase):
 
     def test_count_and_ids(self):
         import hillstops
-        self.assertTrue(3 <= len(self.views) <= 4)
+        self.assertEqual(len(self.views), 4)
         self.assertEqual([v['id'] for v in self.views], [v['id'] for v in hillstops.VIEWS])
         self.assertEqual({r['id'] for r in self.reach}, {v['id'] for v in self.views})
 
-    def test_existing_marks_untouched(self):
-        # Saved progress is a bit per index; new stops must not reuse 0-7 or a title.
-        old_idx = {int(r['index']) for r in self.existing}
-        old_titles = {r['title'] for r in self.existing}
-        for g in self.guide:
-            self.assertNotIn(int(g['index']), old_idx)
-            self.assertNotIn(g['title'], old_titles)
-        self.assertEqual(sorted(int(g['index']) for g in self.guide), list(range(8, 8 + len(self.guide))))
-        self.assertLess(max(int(g['index']) for g in self.guide), 31, 'bit must fit the int album mask')
+    def test_hill_marks_follow_the_original_album(self):
+        self.assertEqual([int(r['index']) for r in self.existing], list(range(12)))
+        self.assertEqual(self.existing[8:], self.guide)
+        self.assertEqual(len({r['title'] for r in self.existing}), 12)
+
+    def test_guide_matches_the_survey(self):
+        import hillstops
+        self.assertEqual(hillstops.guide(self.views), (HERE / 'guide.csv').read_text(encoding='utf-8'))
+        for view, spec in zip(self.views, hillstops.VIEWS):
+            self.assertEqual(view['brief'], spec['brief'])
+            self.assertEqual(view['detail'], spec['detail'])
 
     def test_guide_matches_game_validation(self):
         # Mirrors PhotoWalk.Stop's constructor checks.

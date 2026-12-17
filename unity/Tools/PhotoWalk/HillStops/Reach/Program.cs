@@ -267,9 +267,8 @@ static class Program
     {
         bool write = args.Contains("--write");
         var views = ReadCsv(Data("views.csv"));
-        Check(views.Count >= 3 && views.Count <= 4, $"Expected 3-4 hill views, found {views.Count}");
+        Check(views.Count == 4, $"Expected four hill views, found {views.Count}");
         var lines = new List<string> { "id,place,gt_x,gt_z,gt_yaw,walk_m,end_x,end_z,end_eye_y" };
-        var clock = System.Diagnostics.Stopwatch.StartNew();
         foreach (var v in views)
         {
             string row = Reach(v);

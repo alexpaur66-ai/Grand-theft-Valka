@@ -1,11 +1,11 @@
-"""Hill photo stops: three or four extra compositions on the climb (tasks 236–238).
+"""Hill photo stops: four compositions on the climb (tasks 236–238).
 
     python3 -I unity/Tools/PhotoWalk/HillStops/hillstops.py           # rewrite views.csv, guide.csv, summary.json
     python3 -I unity/Tools/PhotoWalk/HillStops/hillstops.py --check   # fail if any is stale
 
 Reuses the PhotoWalk survey unchanged (photowalk.build: the same 17 packs,
 eye search, occlusion rays, framing and tolerances) on a separate list of
-views. Nothing here edits PhotoWalk/views.csv, PhotoStops.csv or the game.
+views. The game table is exported separately by bake_guide.py.
 """
 import argparse
 import csv
@@ -24,7 +24,7 @@ VIEWS_CSV = HERE / 'views.csv'
 GUIDE_CSV = HERE / 'guide.csv'
 SUMMARY = HERE / 'summary.json'
 
-# Proposed album indices continue after the eight existing stops (0-7),
+# These album indices continue after the eight existing stops (0-7),
 # so the bits already saved by players keep their meaning.
 GUIDE = {
     'konvarce-house-row': (8, 'Na Konvářce houses'),
@@ -35,20 +35,20 @@ GUIDE = {
 
 VIEWS = [
     dict(id='konvarce-house-row', district='Na Konvářce', look='blue_hour',
-         landmark='Na Konvářce houses', detail='the stepped row of houses above the climb',
-         brief='At blue hour, from the verge below, let the house fronts step up the slope one behind another.',
+         landmark='Na Konvářce houses', detail='lit apartment windows on the slope',
+         brief='From the grass below the apartments, frame the lit windows and the wedge of blue sky between the buildings.',
          target=dict(kind='mesh', batches=('Smichov/Houses:Smíchov 0 -12', 'Smichov/Houses:Smíchov 0 -11'),
                      box=((-95, 38, -1945), (-40, 80, -1870))),
          seed=(-30, -1868), radius=14, distance=(20, 80)),
     dict(id='konvarce-stone-wall', district='Na Konvářce', look='afternoon',
          landmark='Na Konvářce stone frontage', detail='the stone garden frontage along the street',
-         brief='Close in on the stone frontage so its courses run across the frame.',
+         brief='Use the long lens to pick out the red coping and the piers along the garden wall.',
          target=dict(kind='mesh', batches=('Smichov/Konvarce:Konvářce stone frontage',),
                      box=((5, 28, -1876), (35, 42, -1856))),
          seed=(20, -1872), radius=8, distance=(4, 25)),
     dict(id='devinem-garden', district='Pod Děvínem', look='afternoon',
-         landmark='Pod Děvínem gardens', detail='terraced garden plots below the hill kerb',
-         brief='A short walk from the hill kerb parking, look across the terraced garden plots.',
+         landmark='Pod Děvínem gardens', detail='planted front gardens and roofs above the valley',
+         brief='From the verge near the hill kerb, frame the low garden walls and red roofs as the street drops toward Pankrác.',
          target=dict(kind='mesh', batches=('Smichov/Gardens:Pod Děvínem garden 26',),
                      box=((-124, 58, -1946), (-112, 70, -1934))),
          seed=(-140, -1950), radius=12, distance=(6, 30)),
@@ -81,8 +81,7 @@ def summary(rows):
 
 
 def build(only=None):
-    photowalk.VIEWS = [v for v in VIEWS if not only or v['id'] in only]
-    return photowalk.build()
+    return photowalk.build(only=only, views=VIEWS)
 
 
 def main(argv=None):

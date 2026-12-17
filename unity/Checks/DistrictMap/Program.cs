@@ -88,8 +88,8 @@ static class Program
             directory.Find(key, onFoot);
             // "Photo" also matches the photographer's flat. Keep it available
             // after the marks, which match the beginning of the search term.
-            Check(directory.Results.Count(r => r.Kind == "Photo") == 8, "Eight photo marks for " + key);
-            foreach (var row in directory.Results.Take(8))
+            Check(directory.Results.Count(r => r.Kind == "Photo") == 12, "Twelve photo marks for " + key);
+            foreach (var row in directory.Results.Take(12))
             {
                 var mark = guide.Find(row.Name);
                 Check(row.Kind == "Photo" && mark.Eye.X == row.X && mark.Eye.Z == row.Z,
@@ -102,7 +102,16 @@ static class Program
         Check(directory.Results.Any(r => r.Name == guide.Stops[6].Name), "Search photo by subject");
         directory.Find("andel");
         Check(directory.Results[0].Name == "Anděl", "The main drive has priority over photo stops");
-        Console.WriteLine("PASS  All eight photo marks searchable by English and Czech labels");
+        foreach (var (query, index) in new[] {
+            ("Na Konvářce houses", 8), ("na konvarce houses", 8),
+            ("Konvářce stone wall", 9), ("konvarce stone wall", 9),
+            ("Pod Děvínem garden", 10), ("pod devinem garden", 10), ("hill overlook", 11) })
+        {
+            directory.Find(query);
+            Check(directory.Results.Count == 1 && directory.Results[0].Name == guide.Stops[index].Name,
+                "Uphill view search: " + query);
+        }
+        Console.WriteLine("PASS  All twelve photo marks searchable by title and the English and Czech guide labels");
         WalkPins(map, directory);
         Strokes();
         HillGarageChecks.Run(map, directory, args.Length == 0 ? Path.Combine(AppContext.BaseDirectory, "Ground.bytes") : args[1]);
@@ -121,16 +130,26 @@ static class Program
         Check(pin.TryRoadAlternative(out float d) && d > 8 && d <= 15, "Expected Anděl road approach");
         directory.Find("");
         int retargeted = 0;
+        var hillApproaches = new[] { "Photo · Konvářce stone wall", "Photo · Pod Děvínem garden", "Photo · Hill overlook" };
+        var reachedApproaches = new System.Collections.Generic.HashSet<string>();
         foreach (var spot in directory.Results.Where(r => r.Kind is "Tram" or "Photo" or "Bench"))
         {
             pin.Set(spot.X, spot.Z, spot.Name, false);
             if (!pin.TryRoadAlternative(out _)) continue;
             Check(pin.Set(spot.X, spot.Z, "Near " + spot.Name, true) && pin.Snapped, "Missing road pin");
+            if (hillApproaches.Contains(spot.Name))
+            {
+                var start = map.Starts[0];
+                pin.Update(start.X, start.Z, false);
+                Check(pin.Routed, "No road directions to " + spot.Name);
+                reachedApproaches.Add(spot.Name);
+            }
             directory.RetargetWalkStop(pin);
             Check(!pin.Snapped && pin.Name == spot.Name && pin.X == spot.X && pin.Z == spot.Z,
                   "Road pin missed the walking target " + spot.Name);
             ++retargeted;
         }
+        Check(reachedApproaches.SetEquals(hillApproaches), "Missing uphill nearby-road option");
         Check(retargeted > 0, "No walking target with a road approach");
         pin.Set(platform.X, platform.Y, "Near Plzeňská", true);
         var previous = (pin.Name, pin.X, pin.Z);
