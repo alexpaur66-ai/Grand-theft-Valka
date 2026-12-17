@@ -197,9 +197,9 @@ Press **F2** to pause and [balance the sounds](../docs/unity/GT-mixer.jpg). Drag
 
 The standalone game remembers changes to the five volume levels, mute, GT paint and driving gloves on this computer when you quit normally. Every launch starts at Anděl. The Unity editor and automated smoke runs always use the defaults.
 
-The radio starts off. Press **T** inside the GT to hear one of four instrumental tracks. **N** advances to the next track. Watch the title and progress bar at the top left. **V** mutes everything while the station keeps playing. **M** pauses playback with the game. Choose **More keys** on the map for extra controls.
+The radio starts off at Anděl. Press **T** from either car to switch it on or off and **N** to skip. The five original instrumentals play in order over about 8 minutes 8 seconds. The chamber-piano and double-bass track **[Night on the Valley](../docs/unity/Night-on-the-Valley.mp3)** plays fifth and lasts 1 minute 52 seconds. The title and progress bar appear at the top left. **V** mutes the game while the station keeps playing. **M** pauses playback with the game. [Full track list and sources](Tools/Radio/README.md)
 
-Try parking with the radio on. Step out with **F**, listen by a window and walk down the pavement. The music becomes muffled and fades out within 16 metres of the car. Walk back to hear the same song further along. The tracks stream from the installed game and need no internet connection.
+Park with the radio on and step out with **F**. The music becomes muffled and fades out within 16 metres of the car. **F5** switches cars at rest and keeps the current song playing. The car radio continues silently while you ride the tram or visit a flat. In either flat, **T** and **N** control a separate stereo with the same playlist. The tracks stream from the installed game.
 
 ## How to read the road
 
@@ -283,6 +283,10 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 6. Compare the opening and driving views to the art references. Press M after driving for a few seconds. The pause screen shows recent fps and the last 600 driving frames at most. P95 means 95% of these frames were that fast or faster. The window resets on travel and recovery. It stays in memory. Keep personal logs and machine identifiers out of GitHub.
 
 ## Drive in the rain
+
+Press **F3** and cycle **C** to the GT driver's seat. Look past the tips of the blades. Droplets outside the sweep creep upwards at speed. Stop by the shops and watch thin streams form and the last hint of the wipe fade. Compare [overcast](../docs/unity/GT-windscreen-day.jpg), [night](../docs/unity/GT-windscreen-night.jpg) or [both droplet methods in motion](../docs/unity/GT-windscreen-compare.mp4). In the short split-screen clip the original mesh is above the [new glass](Tools/RainGlass/README.md). These previews use an offline Vulkan replay.
+
+The longer street drive below shows the earlier drops and the stereo mix.
 
 [![Wipers clearing rain from the driver’s side on Radlická](../docs/unity/GT-windscreen.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)
 

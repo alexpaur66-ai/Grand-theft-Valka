@@ -955,7 +955,7 @@ namespace PragueDrive
             rain = ShowerField.Ramp(rain, Raining, dt);
             Car.Wetness = rain > 0 ? ShowerField.RoadWetness(rain, ShowerField.WheelCover(sight.Overhangs, Car)) : 0;
             float glassRain = ShowerField.GlassRain(rain, sight.Overhangs, Car);
-            vltava.SetRain(glassRain, DriveTime);
+            vltava.SetRain(glassRain, DriveTime, Car.Speed);
             Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             AdvanceTram(dt);

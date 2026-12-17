@@ -10,7 +10,7 @@ namespace PragueDrive
         static readonly string[] Channels = { "MASTER", "ENGINE", "ROAD", "SURROUNDINGS", "VALKA RADIO" };
         static readonly string[] Sources = {
             "All sound", "Motor, gears and horn", "Tyres, wind and bumps",
-            "Tram, traffic, rain and steps", "T in the car to switch on"
+            "Tram, traffic, rain and steps"
         };
 
         internal void OpenMix(bool quick)
@@ -80,6 +80,7 @@ namespace PragueDrive
         void Mixer(PragueGame game, float b, float y)
         {
             const float w = 369;
+            string radioSource = RadioSource(game);
             Text(b, y + 30, 175, 32, "SOUND MIX", 21, Mint, compact);
             if (Action(b + 218, y + 27, 151, 38, quickMix ? "F2    RETURN" : "F2    BACK")) LeaveMix(game);
             Text(b, y + 68, w, 26, "Drag a level    /    Up, Down select    /    Left, Right adjust", 15, Steel, compact);
@@ -92,7 +93,7 @@ namespace PragueDrive
                 bool active = selectedBus == i;
                 var colour = active ? Gold : Mint;
                 Text(b, top, 109, 24, Channels[i], 16, active ? Gold : Cream, compact);
-                string source = bus == MixBus.Radio && game.Radio && game.Radio.Powered ? game.Radio.Title : Sources[i];
+                string source = bus == MixBus.Radio ? radioSource : Sources[i];
                 Text(b + 115, top, 196, 24, source, 15, Steel, compact);
                 Text(b + 312, top, 57, 24, level + "%", 16, colour, compact, TextAnchor.MiddleRight);
                 float filled = (w - 14) * level / 100;
@@ -113,6 +114,15 @@ namespace PragueDrive
                 game.Levels[MixBus.Master] == 0 ? "Master is silent    /    Raise it to hear the mix" :
                 "Presets keep your master volume. Listen when you resume.";
             Text(b, y + 395, w, 25, note, 15, Steel, compact);
+        }
+
+        static string RadioSource(PragueGame game)
+        {
+            if (game.OnTram) return "Car radio muted on board";
+            if (!game.Indoors && game.OnFoot && game.CarDistance >= 16) return "Away from the car";
+            var receiver = game.Receiver;
+            if (receiver && receiver.Powered) return receiver.Title;
+            return game.Indoors ? "T to switch on the stereo" : "T in the car to switch on";
         }
     }
 }
