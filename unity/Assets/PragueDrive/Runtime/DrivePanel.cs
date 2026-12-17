@@ -102,7 +102,7 @@ namespace PragueDrive
             "K    Y", "Cinematic lens or cycle weather",
             "TAB    V", "Hide instruments or mute",
             "T    N", "Radio on or off, next track",
-            "I    O", "GT only   /   Live mirror or gloves",
+            "I    O", "Live mirror   /   GT gloves",
             "Z", "Change paint while stopped",
             "F5", "Swap GT and crossover while stopped",
             "P    M    ESC", "Open or close the map"

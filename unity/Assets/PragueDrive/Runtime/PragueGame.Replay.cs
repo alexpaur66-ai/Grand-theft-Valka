@@ -162,7 +162,6 @@ namespace PragueDrive
             }
             if (sky) sky.SetFloat(CloudCoverage, atmosphere.Coverage(frame.Rain));
             shower?.Sync(lens, Car, frame.Pose, frame.WorldTime, frame.Rain, replaySpeed: frame.Speed);
-            vltava?.UpdateMirror(lens, false);
         }
     }
 }

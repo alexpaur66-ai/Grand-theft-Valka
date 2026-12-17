@@ -1,5 +1,7 @@
 # Integrating ReverseView
 
+These instructions describe the original proposal on its historical base. The current crossover uses the integrated path documented in [README](README.md).
+
 `hooks.diff` is a zero-context diff against main `5c8d8d5`, made with `git diff -U0`:
 
 - adds `Assets/PragueDrive/Cabin/ReverseMirrorShape.cs` and `CrossoverRearMirror.cs` (copies of

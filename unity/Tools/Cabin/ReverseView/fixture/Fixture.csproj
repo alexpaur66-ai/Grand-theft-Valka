@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Run after hooks.diff is applied: it compiles the patched game files. -->
+  <!-- Uses the same camera stand-in as the existing GT checks. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -10,6 +10,8 @@
     <NoWarn>CS0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="UnityShim.cs" />
+    <Compile Include="../../../../Checks/Cabin/MirrorUnityShim.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Cabin/CabinMirror.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Cabin/CrossoverRearMirror.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Cabin/ReverseMirrorShape.cs" />

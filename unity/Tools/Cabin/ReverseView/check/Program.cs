@@ -57,11 +57,11 @@ static class Program
         float minU = glass.Uvs.Min(q => q.X), maxU = glass.Uvs.Max(q => q.X);
         float minV = glass.Uvs.Min(q => q.Y), maxV = glass.Uvs.Max(q => q.Y);
         Check(maxU - minU > .9f && maxV - minV > .75f, "glass uses most of the texture");
-        // A flat mirror swaps left and right: the glass's right edge (seen by the
-        // driver) must show the image's left side.
+        // Both calibrations use the same reflected view basis.
         ReverseMirrorShape.Axes(out var n, out var u, out _);
-        var right = ReverseMirrorShape.Uv(ReverseMirrorShape.Centre + u * .1f);
-        var left = ReverseMirrorShape.Uv(ReverseMirrorShape.Centre - u * .1f);
+        var right = ReverseMirrorShape.Uv(ReverseMirrorShape.Centre + u * .08f);
+        var left = ReverseMirrorShape.Uv(ReverseMirrorShape.Centre - u * .08f);
+        Check(right.X > left.X, "UV direction follows the reflected camera");
         Console.WriteLine($"u axis {V(u)}; uv at +u {right.X:F3}, at -u {left.X:F3}");
         // Reflection law at the centre.
         var e = Vector3.Normalize(ReverseMirrorShape.Eye - ReverseMirrorShape.Centre);
@@ -77,6 +77,19 @@ static class Program
         }
         Check(worst < 1e-5f, "virtual eye reproduces the driver's reflected sightlines");
         Check(Vector3.Dot(n, e) > 0, "glass faces the driver");
+        ReverseMirrorShape.LensBasis(out var forward, out var across, out var above);
+        float Clip(Vector3 p)
+        {
+            var q = p - ReverseMirrorShape.VirtualEye;
+            return Vector4.Dot(ReverseMirrorShape.CameraClipPlane,
+                new Vector4(Vector3.Dot(q, across), Vector3.Dot(q, above), -Vector3.Dot(q, forward), 1));
+        }
+        Check(glass.Positions.All(p => Math.Abs(Clip(p) - .003f) < 1e-6f),
+              "clip plane coincides with the mirror across every vertex");
+        Check(Clip(ReverseMirrorShape.VirtualEye) < 0 &&
+              Clip(ReverseMirrorShape.Centre - Vector3.UnitZ) > 0 &&
+              Clip(ReverseMirrorShape.Centre + Vector3.UnitZ) < 0,
+              "oblique plane keeps the saloon and excludes the bonnet");
         int tris = (glass.Indices.Count + housing.Indices.Count) / 3;
         Console.WriteLine($"triangles {tris} (glass {glass.Indices.Count / 3})");
         Console.WriteLine($"virtual eye {V(ReverseMirrorShape.VirtualEye)} forward {V(f)}");
@@ -92,6 +105,9 @@ static class Program
                        ",\"hfov\":" + F(ReverseMirrorShape.HorizontalFov) + ",\"vfov\":" + F(ReverseMirrorShape.VerticalFov) +
                        ",\"near\":" + F(ReverseMirrorShape.Near) + ",\"width\":" + ReverseMirrorShape.Width +
                        ",\"height\":" + ReverseMirrorShape.Height + ",\"mount\":" + V(ReverseMirrorShape.Mount) +
+                       ",\"clip\":[" + F(ReverseMirrorShape.CameraClipPlane.X) + "," +
+                       F(ReverseMirrorShape.CameraClipPlane.Y) + "," + F(ReverseMirrorShape.CameraClipPlane.Z) + "," +
+                       F(ReverseMirrorShape.CameraClipPlane.W) + "]" +
                        ",\"glass\":" + Part(glass) + ",\"housing\":" + Part(housing) + "}";
             File.WriteAllText(args[dump + 1], json);
         }

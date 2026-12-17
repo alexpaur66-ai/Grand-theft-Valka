@@ -1,9 +1,9 @@
-"""Audit the crossover's rear sightline and the proposed interior mirror.
+"""Audit the crossover's rear sightline and interior mirror.
 
 Reads the game's own crossover pack (Resources/Car/Crossover.bytes), the
 parking places in Parking/ParkingPlaces.cs and the mirror geometry and lens
-written by the .NET check (which compiles Runtime/ReverseMirrorShape.cs, the
-file the game would use). Units: metres, crossover body frame, +X right,
+written by the .NET check from the production ReverseMirrorShape.cs. Units:
+metres, crossover body frame, +X right,
 +Y up, +Z forward, road at y = 0.
 
     dotnet run -c Release --project unity/Tools/Cabin/ReverseView/check -- --dump /tmp/reverse-view.json
@@ -32,6 +32,15 @@ GT_IMAGE = (384, 102)   # CabinMirror today
 
 def car():
     batches = pc.read_pack(PACK)
+    # The shut doors' vertices are stored relative to their pivots. The
+    # cabin wheel also carries its own rotation and origin in CrossoverCabin.
+    for b in batches:
+        if b['part'] in ('doorL', 'doorR'):
+            b['P'] += [-.845 if b['part'] == 'doorL' else .845, 0, .765]
+        elif b['part'] == 'cabinWheel':
+            tilt = math.radians(34)
+            m = np.array([[1., 0, 0], [0, math.cos(tilt), -math.sin(tilt)], [0, math.sin(tilt), math.cos(tilt)]])
+            b['P'] = b['P'] @ m.T + [-.37065, .833, .599]
     def tris(keep):
         return np.concatenate([b['P'][b['I']] for b in batches if keep(b)])
     body = ('body', 'cabin', 'doorL', 'doorR', 'clusterScale', 'cabinWheel')
@@ -111,7 +120,7 @@ def audit(shape):
     gap = np.sort(hits(plate - [0, 0, .02], np.tile([0, 0, 1.], (len(plate), 1)), c['wet']) - .02)[:8]
     out['mount_glass_face_to_wet_pane_m'] = [round(float(gap.min()), 4), round(float(gap.max()), 4)]
     body = np.concatenate([np.asarray(shape['glass']['positions']), np.asarray(shape['housing']['positions'])[:-20]])
-    wgap = hits(body, np.tile([0, 0, 1.], (len(body), 1)), c['wet'])
+    wgap = hits(body - [0, 0, .2], np.tile([0, 0, 1.], (len(body), 1)), c['wet']) - .2
     out['glass_and_housing_to_wet_pane_min_m'] = round(float(wgap.min()), 4)
     # The mirror is drawn in front of the wet pane from the driver's eye.
     to_mirror = unit(body - eye)
@@ -178,8 +187,7 @@ def audit(shape):
     out['car_rear_z_m'] = round(behind, 3)
     gd = behind - G[:, 2]
     down = np.isfinite(t)
-    # Game image: the whole car is hidden during capture, so every ray reaches the world.
-    out['game_ground_nearest_behind_bumper_m'] = round(float(gd[down].min()), 2) if down.any() else None
+    out['unmasked_ground_nearest_behind_bumper_m'] = round(float(gd[down].min()), 2) if down.any() else None
     phys = down & rear_window & (t < d_op)
     out['physical_ground_nearest_behind_bumper_m'] = round(float(gd[phys].min()), 2) if phys.any() else None
     out['rays_above_horizon_pct'] = round(100 * float((R[:, 1] >= 0).mean()), 1)
@@ -189,7 +197,8 @@ def audit(shape):
     dist = (S[:, 2] - (behind - 10)) / -R[:, 2]
     xs = S[:, 0] + R[:, 0] * dist
     out['width_seen_10m_behind_m'] = round(float(xs.max() - xs.min()), 2)
-    out['eye_width_seen_10m_behind_note'] = 'lateral span of the mirror image on a plane 10 m behind the rear bumper'
+    visible = d_op > dist
+    out['unobstructed_width_10m_behind_m'] = round(float(np.ptp(xs[visible])), 2)
 
     # --- Before: no interior mirror. Turning the head at most 40 deg each way.
     out['before_rear_view'] = ('none from the seat: no interior mirror; look-around is clamped to +-40 deg yaw; '
@@ -220,6 +229,12 @@ def audit(shape):
             c0 = np.array(shape['centre'])
             tt = ((c0 - V) @ n) / (dirs_ @ n)
             on_glass = V + dirs_ * tt[:, None]
+            ux = unit(np.cross([0, 1, 0], n))
+            vy = np.cross(n, ux)
+            extents = np.asarray(shape['glass']['positions']) - c0
+            rel_ = on_glass - c0
+            seen &= (np.abs(rel_ @ ux) <= np.max(np.abs(extents @ ux))) & (
+                     np.abs(rel_ @ vy) <= np.max(np.abs(extents @ vy)))
             Rr = unit(pts - on_glass)
             dop = hits(on_glass + Rr * 1e-3, Rr, c['opaque'])
             clear = dop > np.linalg.norm(pts - on_glass, axis=1)
@@ -250,7 +265,7 @@ def audit(shape):
     out['cost'] = dict(
         triangles=dict(glass=len(I), housing=len(shape['housing']['indices']) // 3),
         colour_bytes=W * H * 4, depth_bytes=W * H * 2, gt_colour_bytes=GT_IMAGE[0] * GT_IMAGE[1] * 4,
-        renders_per_second=15, note='same CabinMirror camera request as the GT: one 15 Hz render while seated with the live mirror on; nothing otherwise')
+        renders_per_second=15, note='one 15 Hz request while seated with the mirror in view and enabled')
     return out
 
 

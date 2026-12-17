@@ -47,8 +47,8 @@ class WetCabin(unittest.TestCase):
         self.assertLess(np.abs(back - self.front.reshape(-1, 3)).max(), 1e-3)
         # The seat view hides body/Glass, which is why the wet screen is separate.
         cabin = (pc.ASSETS / 'Cabin/CrossoverCabin.cs').read_text(encoding='utf8')
-        self.assertIn('glass = body.Find("Glass").gameObject;', cabin)
-        self.assertIn('glass.SetActive(!active)', cabin)
+        self.assertIn('glass = body.Find("Glass").GetComponent<MeshRenderer>();', cabin)
+        self.assertIn('glass.enabled = !active', cabin)
 
     def test_blade_lip_rides_the_glass(self):
         """Lip within -3.5 to +28 mm of the triangles at every sample, as the GT check allows."""

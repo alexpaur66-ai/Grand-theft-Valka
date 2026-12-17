@@ -1006,8 +1006,8 @@ namespace PragueDrive
                 rig.Cycle(Ride);
                 Show(rig.Name);
             }
-            if (!OnFoot && Car.IsCrossover && (Input.GetKeyDown(KeyCode.O) || Input.GetKeyDown(KeyCode.I)))
-                Show("Gloves and live mirror are available in the GT");
+            if (!OnFoot && Car.IsCrossover && Input.GetKeyDown(KeyCode.O))
+                Show("Gloves are available in the GT");
             else if (!OnFoot && Input.GetKeyDown(KeyCode.O))
             {
                 Show(vltava.ToggleGloves() ? "Gloves on    /    Driver’s seat" : "Gloves off");
@@ -1131,6 +1131,7 @@ namespace PragueDrive
             if (State == Mode.Replay)
             {
                 ReplayLighting(replay.Frame);
+                UpdateMirrors();
                 return;
             }
             flats?.Sync();
@@ -1143,7 +1144,15 @@ namespace PragueDrive
             var coach = PassengerTram;
             shower?.Sync(lens, Car, Ride, DriveTime, InPrintShop ? 0 : rain, coach?.Saloon,
                          coach?.Speed ?? 0, coach != null);
-            if (vltava != null && !vltava.UpdateMirror(lens, liveMirror && !Car.IsCrossover && State == Mode.Driving && InSeat) && liveMirror)
+            UpdateMirrors();
+        }
+
+        void UpdateMirrors()
+        {
+            bool capture = liveMirror && State == Mode.Driving && InSeat;
+            bool gtReady = vltava?.UpdateMirror(lens, capture && !Car.IsCrossover) ?? true;
+            bool crossReady = crossover?.UpdateMirror(lens, capture && Car.IsCrossover) ?? true;
+            if (capture && !(Car.IsCrossover ? crossReady : gtReady))
             {
                 liveMirror = false;
                 Show("Live mirror unavailable    /    Using street reflections");
@@ -1159,6 +1168,8 @@ namespace PragueDrive
 
         void OnDisable()
         {
+            vltava?.UpdateMirror(lens, false);
+            crossover?.UpdateMirror(lens, false);
             EndReplay(interrupted: true, resumeAudio: false);
             CancelWalkBack();
             shelterLight?.Suspend();

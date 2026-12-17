@@ -23,8 +23,10 @@ class ReverseViewTest(unittest.TestCase):
     def setUpClass(cls):
         tmp = Path(tempfile.mkdtemp())
         dump = tmp / 'shape.json'
-        subprocess.run(['dotnet', 'run', '-c', 'Release', '--project', str(HERE / 'check'), '--', '--dump', str(dump)],
+        subprocess.run(['dotnet', 'build', '-c', 'Release', '--artifacts-path', str(tmp), str(HERE / 'check')],
                        check=True, capture_output=True, env=dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT='1'))
+        with_dotnet = tmp / 'bin/ReverseViewCheck/release/ReverseViewCheck.dll'
+        subprocess.run(['dotnet', str(with_dotnet), '--dump', str(dump)], check=True, capture_output=True)
         cls.shape = json.loads(dump.read_text())
         cls.result = rv.audit(cls.shape)
         cls.stored = json.loads((HERE / 'results.json').read_text())
@@ -44,13 +46,15 @@ class ReverseViewTest(unittest.TestCase):
         r = self.result
         self.assertEqual(r['cluster_points_hidden_by_mirror'], 0)
         self.assertLess(r['seat_view_blocked_by_mirror_pct'], 8)
-        self.assertEqual(r['glass_on_screen_pct_by_look_yaw']['20'], 100.0)
+        self.assertEqual(r['glass_on_screen_pct_by_look_yaw']['0'], 100.0)
+        self.assertGreater(r['physical_through_rear_window_pct'], 40)
 
     def test_image(self):
         r = self.result
         self.assertLess(r['uv_mapping_worst_px'], .5)
         self.assertGreater(r['width_seen_10m_behind_m'], 5)
-        self.assertLess(r['rays_above_horizon_pct'], 15)
+        self.assertGreater(r['unobstructed_width_10m_behind_m'], 3)
+        self.assertTrue(10 < r['rays_above_horizon_pct'] < 65)
         self.assertLessEqual(self.shape['width'] * self.shape['height'], 384 * 140)
 
 

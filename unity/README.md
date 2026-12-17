@@ -59,7 +59,7 @@ Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/READ
 
 [View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
 
-You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers and rain on the windscreen. The live mirror and gloves are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
+You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers, rain on the windscreen and a live centre mirror. Driving gloves are available in the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
 
 ## Controls
 
@@ -71,7 +71,7 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | Shift + W or S | Manoeuvre slowly, aiming for 15 km/h forward or 8 km/h in reverse |
 | Space | Handbrake |
 | C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
-| I | Toggle the live centre mirror in the GT |
+| I | Toggle the live centre mirror in the driver's seat |
 | O | Show or hide driving gloves in the GT |
 | Drag with the left mouse button, scroll | Look around from the seat or orbit and zoom in chase views |
 | Q, E, H | Signal left or right, or switch on hazards. Tap again to cancel. After a full turn, straightening the wheel cancels the indicator. |

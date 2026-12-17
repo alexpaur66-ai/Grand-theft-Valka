@@ -7,6 +7,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Runtime/ReverseMirrorShape.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Cabin/ReverseMirrorShape.cs" />
   </ItemGroup>
 </Project>

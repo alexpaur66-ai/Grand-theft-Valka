@@ -1,6 +1,6 @@
-"""Draw sightline.png: side and plan views of the crossover with the mirror's
-reflected rays (game image: the car is hidden during capture, so rays continue
-through it; physically blocked rays are drawn grey).
+"""Draw the crossover's side and plan views with its reflected rays.
+
+Rays stop at the first opaque surface, the road or the plotted distance.
 
     python3 -I unity/Tools/Cabin/ReverseView/sightline.py /tmp/reverse-view.json
 """
@@ -44,7 +44,7 @@ def main():
         for s, r, blocked in zip(samples, R, d_op):
             t = -s[1] / r[1] if r[1] < 0 else 15
             t = min(t, 15 / max(-r[2], 1e-3))
-            e = s + r * t
+            e = s + r * min(t, blocked)
             d.line([xy(s), xy(e)], fill=(190, 190, 190) if np.isfinite(blocked) else (200, 60, 40))
         ex, ey = xy(shape['eye'])
         d.ellipse([ex - 3, ey - 3, ex + 3, ey + 3], fill='black')
@@ -57,8 +57,7 @@ def main():
         for m in (5, 10):
             x, _ = xy([0, 0, c['rear'] - m])
             d.text((x - 8, (oy + 8) if k == 0 else (oy + 60)), f'{m} m', fill='black')
-    d.text((10, H - 40), 'red: reflected sightlines reaching the street; grey: a real mirror would show the cabin there '
-           '(game image shows the street)', fill='black')
+    d.text((10, H - 40), 'Red rays reach the street. Grey rays end at the cabin or body.', fill='black')
     d.text((10, H - 24), 'black dot: driver eye; green: mirror; blue ticks: bay rear edges at the final pose', fill='black')
     img.save(HERE / 'sightline.png')
 
