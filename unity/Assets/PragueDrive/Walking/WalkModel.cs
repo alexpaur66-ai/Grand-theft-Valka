@@ -52,6 +52,33 @@ namespace PragueDrive
             Index(obstacles);
         }
 
+        // A flat has a separate contact set above the street. Keep the same
+        // body, fixed step, swept collision and stair response as the walk in.
+        internal WalkModel(float low, DriveObstacle[] walls, (DriveObstacle area, float height)[] floors)
+            : this((x, z) => new DriveSurface(low, DriveSurfaceKind.Sidewalk), walls)
+        {
+            steps = floors;
+        }
+
+        internal void Arrive(DriveModel gt, Vector2 position, float facing)
+        {
+            Reset();
+            car = gt;
+            point = position;
+            var support = Support(point, sample(point.X, point.Y));
+            GroundY = support.Height;
+            Surface = support.Kind;
+            StopAndFace(facing);
+        }
+
+        internal void StopAndFace(float facing)
+        {
+            velocity = residual = default;
+            Speed = eyeRate = eyeOffset = Pitch = 0;
+            ticks = 0;
+            Yaw = facing;
+        }
+
         float Height(Vector2 p) => sample(p.X, p.Y).Height;
 
         // One curb is a step. A ramp too steep to stand on must remain

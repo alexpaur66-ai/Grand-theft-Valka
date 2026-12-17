@@ -31,13 +31,21 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 2. Walk about 13 m farther south. When the road is clear, cross to the letterbox on the uphill side. Climb the stone steps between the low walls to the first house.
 3. Come back down to the landing above the low walls. Face uphill and turn left. Walk about 25 m south past the washing line. Follow the white fence to the steps, approaching the arch at an angle from downhill. Walk up to the red door and look back down the bank.
 
-[Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). The doors stay closed. The garden layouts and door positions are artistic estimates.
+[Both houses have a walkable approach](../docs/unity/Na-Konvarce-doors.jpg). Press **E** at the red door to enter the garden flat. The garden layouts, door positions and private rooms are artistic estimates.
 
 [Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). From start **2**, head south on Radlická. The long west wing with the blue panels is on the left beyond Ostrovského. To reach the [stone entrance](../docs/unity/Domovy-doorway.jpg), turn left onto Ostrovského. Park clear of the path on the right. Follow it about 30 metres south across the court. To try the [parking manoeuvres](../docs/unity/Domovy-parking.md), pin **Ženské domovy parking** at the south gate.
 
 For the skyline, walk about 25 m beyond the Na Konvářce south pin. Face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
 
 At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg) and follow the benches toward the metro. Press **Y** twice from the afternoon setting to see the [platform lights](../docs/unity/Na-Knizeci-night.jpg).
+
+## Visit the flats
+
+[Na Konvářce garden flat](../docs/unity/Na-Konvarce-flat.jpg) · [Anděl photographer’s flat](../docs/unity/Andel-flat.jpg) · [Frame a photograph](../docs/unity/Smichov-prints.jpg) · [Listen to the floors](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Footsteps.mp3)
+
+Press **M**, then **Tab** and search for `flat` or `byt`. In the GT, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the bank, walk through the white arch and go to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
+
+Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
 ## Controls
 
@@ -62,6 +70,7 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped GT or get back in through either clear door |
+| E on foot | Use a flat entrance, lamp, stereo or picture frame |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
@@ -163,6 +172,7 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 
 ## Listen to the city
 
+- At Anděl, watch the tram pull in. [Hear the stop from the platform](../docs/unity/Andel-platform.mp3). The doors unlatch, the steps rattle, then a short three-note warning follows the bell. Turn around and listen for the sound to move to the other ear. The [tram guide](Tools/Tram/README.md) includes the stereo render command.
 - At Na Knížecí, walk around the parked bus marked **PŘESTÁVKA**. [Listen for the idle](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Knizeci-idle.mp3) near the rear grille and a short rush of air near the end. The other bus is quiet. Both stay parked.
 - Continue along Na Konvářce beyond the Pod Děvínem turn. [Two blackbirds call from the hedges](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Konvarce-gardens.mp3) near the bend and garden gate. Stand between them for half a minute, then turn around. The reply should come from the other side. Heavy rain and the closed GT cabin soften the calls.
 
@@ -223,6 +233,8 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 
 Press Y or click the weather label on the title screen. You can also press Y mid-drive. Press **Y** three times from late afternoon to drive by moonlight. At Anděl, compare the light spilling onto the pavement and the reflections on the GT. On Na Konvářce, step out and look northeast over the river to see the moon and the lit bank. Try **L** on the hill to see where the headlamps reach. Selecting After rain alone keeps normal grip.
 
+[Compare three streets after dark](../docs/unity/Evening-rooms.jpg). At blue hour and in moonlight, look at the upstairs windows along Plzeňská and Na Konvářce as you walk past. Watch the curtains move across your view of the room behind them. The [lighting study](Tools/EveningRooms/README.md) includes the method and limitations of this offline comparison.
+
 Press **F3** for an active [street shower](Tools/Shower/README.md). In sunlight this brings in overcast skies. Use **Y** once for rain at dusk, again for a night shower and once more to return to dry afternoon. **F3** stops the shower in place. Rain builds over a second and freezes with the street during photo mode and pause. In the driver’s seat, look for water on the glass. The wipers change their timing with the shower and return to rest when it stops. The GT takes a little longer to stop at speed, especially on stone. At walking pace you still have the same control when parking or climbing a curb. The grip change is a game tuning choice. It does not model stopping distances for real roads.
 
 [Listen to rain on the street and inside the GT](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-shower.mp3) · 16 seconds of the C# synthesizer. Listen on foot, then from the seat at 5 seconds, under acceleration at 8 and in chase view at 12. Adjust rain and street sounds together with **F2 → Surroundings**.
@@ -267,6 +279,7 @@ The route, mapped content and derived databases are © [OpenStreetMap contributo
 | --- | --- |
 | Car handling, tyre contact and body motion | [Simulation](Assets/PragueDrive/Simulation), [district queries](Assets/PragueDrive/Geography) |
 | Game loop, camera, dashboard and audio | [Runtime](Assets/PragueDrive/Runtime), [sound synthesis](Assets/PragueDrive/Sound) |
+| Flats and furniture | [Room generation](Tools/Flats/README.md), [walking plans](Assets/PragueDrive/Flats/FlatPlan.cs), [interactions](Assets/PragueDrive/Runtime/FlatView.cs) |
 | Road geometry, inlays, signs and collision boxes | [Street tools](Tools/Smichov/README.md) |
 | Landmarks, skyline and neighbourhood | [Architecture](Tools/Architecture/README.md), [houses](Tools/Smichov/Houses.md) |
 | Residents, tram and parked cars | [Crowd](Tools/Crowd/README.md), [tram](Tools/Tram/README.md), [fleet](Tools/Fleet/README.md) |

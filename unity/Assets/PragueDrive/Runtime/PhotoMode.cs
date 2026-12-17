@@ -11,6 +11,7 @@ namespace PragueDrive
         readonly Camera lens;
         readonly DistrictGround ground;
         readonly PhotoCamera orbit;
+        readonly Action<Texture2D> printed;
         readonly Font font = Resources.Load<Font>("Hud/BarlowCondensed-SemiBold");
         readonly GUIStyle type = new GUIStyle { clipping = TextClipping.Clip, richText = false };
         static readonly Color Ink = new Color32(13, 24, 31, 232);
@@ -27,8 +28,9 @@ namespace PragueDrive
         string notice;
         float noticeUntil;
 
-        public PhotoMode(MonoBehaviour host, Camera lens, DistrictGround ground, SightLine sight)
+        public PhotoMode(MonoBehaviour host, Camera lens, DistrictGround ground, SightLine sight, Action<Texture2D> printed)
         {
+            this.printed = printed;
             this.host = host;
             this.lens = lens;
             this.ground = ground;
@@ -161,6 +163,8 @@ namespace PragueDrive
                     byte[] png = shot.EncodeToPNG();
                     string name = PhotoAlbum.Save(Application.persistentDataPath, utc, png);
                     Show("Saved   /   " + PhotoAlbum.Folder + "   /   " + name);
+                    try { printed(shot); }
+                    catch (Exception) { Show("Saved the PNG    /    Frame preview unavailable"); }
                 }
             }
             catch (Exception)

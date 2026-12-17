@@ -81,6 +81,7 @@ Shader "Prague Drive/Surface"
             float4 positionCS : SV_POSITION;
             float2 uv : TEXCOORD0;
             half alpha : TEXCOORD1;
+            float2 plan : TEXCOORD2;
             UNITY_VERTEX_OUTPUT_STEREO
         };
 
@@ -90,6 +91,7 @@ Shader "Prague Drive/Surface"
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
             o.positionCS = TransformObjectToHClip(SurfacePosition(input));
+            o.plan = TransformObjectToWorld(SurfacePosition(input)).xz;
             o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
             o.alpha = input.color.a * _BaseColor.a;
             return o;
@@ -128,6 +130,7 @@ Shader "Prague Drive/Surface"
             float4 _PragueLamps[8];
             float4 _PragueHead, _PragueForward;
             float4 _PragueTramHead, _PragueTramForward;
+            float4 _PragueRoomFront, _PragueRoomLight;
 
             struct SurfaceDataPD
             {
@@ -136,6 +139,7 @@ Shader "Prague Drive/Surface"
                 half3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 half4 color : TEXCOORD3;
+                half4 transfer : TEXCOORD4;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -156,6 +160,19 @@ Shader "Prague Drive/Surface"
                     o.color.rgb = SRGBToLinear(input.color.rgb);
                 #endif
                 o.color *= _BaseColor;
+                o.transfer = 0;
+                if (_Finish == 14)
+                {
+                    // The indoor pack carries two exact 16-bit integers per
+                    // vertex. Separate their low and high bytes before the
+                    // rasterizer interpolates irradiance across each face.
+                    float2 hi = floor(input.uv / 256);
+                    float2 lo = input.uv - 256 * hi;
+                    o.transfer = half4(lo.x, hi.x, lo.y, hi.y) / 255;
+                    // Vinyl stores two coordinates in the colour bytes.
+                    if (round(input.color.a * 255) == 16)
+                        o.uv = (input.color.rg * 255 - 128) / 840;
+                }
                 return o;
             }
 
@@ -310,6 +327,138 @@ Shader "Prague Drive/Surface"
                 return 0;
             }
 
+            // Evening rooms behind apartment sashes (Tools/EveningRooms).
+            // A box room is traced from the pane in metres, so floors, walls
+            // and ceilings keep their depth as the camera passes. Each sash
+            // keys on its exact tile and its baked glass tint, both constant
+            // across the quad, so rooms never flicker or swap while driving.
+            // The tool mirrors these constants and checks them against this file.
+            static const half3 RoomWalls[6] = {
+                half3(.74, .66, .55), half3(.62, .66, .58), half3(.71, .58, .47),
+                half3(.56, .62, .68), half3(.78, .74, .68), half3(.64, .50, .45)
+            };
+            static const half3 RoomLamps[3] = {
+                half3(1, .62, .32), half3(1, .78, .55), half3(.80, .87, 1)
+            };
+            static const half3 RoomCloth[4] = {
+                half3(.83, .36, .25), half3(.86, .78, .60), half3(.40, .55, .50), half3(.93, .90, .84)
+            };
+
+            uint RoomHash(uint a)
+            {
+                a ^= a >> 16; a *= 0x7feb352du;
+                a ^= a >> 15; a *= 0x846ca68bu;
+                return a ^ (a >> 16);
+            }
+
+            // dpdx/dpdy and dcx/dcy are taken outside any per-pixel branch.
+            half3 ApartmentRoom(float2 uv, float3 pos, half3 v, half3 paint, half glass, half tint,
+                                float3 dpdx, float3 dpdy, float2 dcx, float2 dcy, half green)
+            {
+                // Atlas rows: 32 sashes of 256 x 512 px on top, 8 office bays of 512 x 512 px at the bottom.
+                bool office = uv.y < .125;
+                float2 cell = uv * float2(office ? 8 : 16, 8);
+                // The coloured office glazing includes a sill-to-head gradient.
+                // Green exceeds red at every corner of those panes. A screen
+                // derivative changes with zoom and can split one room into bands.
+                if (office && green > tint + .005) tint = 0;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    tint = LinearToSRGB(tint);
+                #endif
+                uint tile = office ? 32 + (uint)cell.x : (uint)cell.x + 16 * (7 - (uint)cell.y);
+                uint key = RoomHash((uint)round(saturate(tint) * 255) * 64 + tile);
+                half occupancy = (key & 1023) / 1024.0;
+                half3 lamp = RoomLamps[max((key >> 10) & 3, 1) - 1]; // warm 1/2, neutral 1/4, cool 1/4
+                half3 wall = RoomWalls[((key >> 12) & 7) % 6];
+                uint drape = (key >> 15) & 3;
+                half3 cloth = RoomCloth[(key >> 17) & 3];
+                half g0 = ((key >> 19) & 31) / 31.0, g1 = ((key >> 24) & 31) / 31.0;
+                half g2 = (key >> 29) / 7.0;
+
+                // About three in ten rooms are lit, one in ten dimly from a
+                // hallway, one in twelve by a screen. The rest stay dark but
+                // keep faint depth from the street.
+                half level = occupancy < .30 ? 1 : occupancy < .40 ? .32 : 0;
+                bool screen = occupancy >= .40 && occupancy < .48;
+
+                // Tile frame from screen derivatives: metres per cell along U and V.
+                float3 ng = cross(dpdx, dpdy);
+                float area = length(ng);
+                float dist = distance(pos, GetCameraPositionWS());
+                half far = smoothstep(55, 110, dist);
+                if (area < 1e-9) far = 1;
+                ng = area > 0 ? ng / area : float3(0, 0, 1);
+                if (dot(ng, v) < 0) ng = -ng;
+                float3 r = cross(dpdy, ng), s = cross(ng, dpdx);
+                float det = dot(dpdx, r);
+                det = abs(det) < 1e-12 ? 1e-12 : det;
+                float3 gu = (dcx.x * r + dcy.x * s) / det;
+                float3 gv = (dcx.y * r + dcy.y * s) / det;
+                float width = clamp(rsqrt(max(dot(gu, gu), 1e-6)), .4, 6);
+                float height = clamp(rsqrt(max(dot(gv, gv), 1e-6)), .4, 6);
+                float3 eu = gu * width, ev = gv * height;
+                float up = ev.y < 0 ? -1 : 1;
+
+                float3 ray = -v;
+                float3 d = float3(dot(ray, eu), up * dot(ray, ev), max(-dot(ray, ng), .03));
+                float3 o = float3((frac(cell.x) - .5) * width, up * (frac(cell.y) - .5) * height, 0);
+                float floorY = -.47 * height - (office ? .40 : .85);
+                float ceilY = max(floorY + 3.05, .47 * height + .25);
+                float left = -.5 * width - .6 - 1.6 * g0, right = .5 * width + .6 + 1.6 * g1;
+                float depth = 3.2 + 2.6 * g2;
+                // Nudge rays parallel to a wall off zero, keeping the chosen wall ahead.
+                d.xy = float2(abs(d.x) < 1e-4 ? 1e-4 : d.x, abs(d.y) < 1e-4 ? 1e-4 : d.y);
+                float3 inv = 1 / d;
+                float tx = ((d.x > 0 ? right : left) - o.x) * inv.x;
+                float ty = ((d.y > 0 ? ceilY : floorY) - o.y) * inv.y;
+                float tz = depth * inv.z;
+                float t = min(tz, min(tx, ty));
+                float3 h = o + d * t;
+
+                // Back wall with one tall cupboard, side walls, a plank floor and the ceiling.
+                half3 surface = wall;
+                if (t == ty)
+                    surface = d.y > 0 ? wall * 1.12 : half3(.30, .20, .12) * (.86 + .14 * step(.5, frac(h.x * 5.5)));
+                else if (t == tx)
+                    surface = wall * .78;
+                else
+                {
+                    float cupboard = left + .35 + (right - left - 1.6) * g1;
+                    if (h.x > cupboard && h.x < cupboard + 1.1 && h.y < floorY + 2.05)
+                        surface = half3(.24, .17, .12);
+                }
+                float3 bulb = float3(.5 * (left + right) + (g0 - .5), ceilY - .55, .45 * depth);
+                float3 toBulb = bulb - h;
+                half glow = .15 + 1.2 / (1 + .32 * dot(toBulb, toBulb));
+                half3 room = surface * lamp * glow * level;
+                if (screen) room += surface * half3(.20, .30, .62) * (.55 + .45 * saturate(1 - abs(h.x - bulb.x) * .5));
+                room += surface * half3(.020, .026, .038); // street spill
+                // Far away, settle on the room's mean light to avoid shimmer.
+                half3 mean = wall * (lamp * (.45 * level) + (screen ? half3(.13, .20, .41) : 0) + half3(.020, .026, .038));
+                room = lerp(room, mean, far);
+
+                // Curtains hang 12 cm inside the glass. Lit cloth glows through.
+                float2 c = o.xy + d.xy * (.12 * inv.z);
+                half3 lit = lamp * (.15 + .85 * level) + (screen ? half3(.12, .18, .38) : 0);
+                half fold = .72 + .28 * sin(c.x * 57.1);
+                if (drape == 1)
+                {
+                    half reach = .5 * width - (.10 + .22 * g2) * width;
+                    half cover = smoothstep(reach - .02, reach + .02, abs(c.x));
+                    room = lerp(room, cloth * lit * fold * .45, cover * (1 - .5 * far));
+                }
+                else if (drape == 2)
+                    room = lerp(room, cloth * lit * .38, .48 * (1 - .4 * far));
+                else if (drape == 3)
+                {
+                    half blind = smoothstep(-.02, .02, c.y - (.47 - .55 * g0) * height);
+                    room = lerp(room, half3(.86, .80, .68) * lit * .40, blind * (1 - .5 * far));
+                }
+                // Keep the painted sash, curtains and bead shading in the atlas.
+                half value = dot(paint, half3(.29, .62, .09));
+                return room * glass * saturate(.55 + 2.2 * value) * .7;
+            }
+
             // Approximate area lighting around the closest street lamps.
             // A broader specular lobe on wet stones breaks up the reflection
             // with the existing height field, without an extra render pass.
@@ -362,10 +511,16 @@ Shader "Prague Drive/Surface"
                 return lamp.w * half3(1, .67, .35) * beam * (paint + .58 * glint);
             }
 
+            #include "PragueRoom.hlsl"
+
             half4 SurfaceFragment(SurfaceDataPD input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float3 pos = input.positionWS;
+                UNITY_BRANCH if (_Finish == 14) return RoomSurface(input);
+                // Show the real street beyond the windows. The old exterior
+                // wall still casts its shadow. No second camera is needed.
+                if (_PragueRoomFront.w > 0) clip(dot(pos.xz, _PragueRoomFront.xy) + _PragueRoomFront.z);
                 half4 texel = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half4 paint = input.color * texel;
                 if (_Mode == 1) clip(paint.a - 0.47);
@@ -522,7 +677,17 @@ Shader "Prague Drive/Surface"
                     color += .22 * Interior(input.uv, paint.rgb, glass, input.color.r);
                 if (_PragueWeather >= BlueHour)
                 {
-                    color += Interior(input.uv, paint.rgb, glass, input.color.r);
+                    // Derivatives stay in uniform control flow.
+                    float3 dpdx = ddx(pos), dpdy = ddy(pos);
+                    float2 dcx = ddx(input.uv), dcy = ddy(input.uv);
+                    if (_Finish == 10 && (input.uv.y < .125 || input.uv.y >= .75))
+                    {
+                        float columns = input.uv.y < .125 ? 8 : 16;
+                        color += ApartmentRoom(input.uv, pos, v, paint.rgb, glass, input.color.r,
+                                               dpdx, dpdy, dcx * float2(columns, 8), dcy * float2(columns, 8), input.color.g);
+                    }
+                    else
+                        color += Interior(input.uv, paint.rgb, glass, input.color.r);
                     // Warm bounce from street level on the GT's vertical panels.
                     if (_Finish == 1)
                         color += paint.rgb * half3(.062, .079, .067) * (1 - .66 * abs(n.y));
@@ -584,9 +749,16 @@ Shader "Prague Drive/Surface"
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex DepthVertex
-            #pragma fragment DepthFragment
+            #pragma fragment StreetDepth
             #pragma multi_compile_instancing
             #pragma multi_compile_local_vertex _ PRAGUE_BREEZE
+            float4 _PragueRoomFront;
+            half4 StreetDepth(DepthData input) : SV_Target
+            {
+                if (_PragueRoomFront.w > 0 && _Finish != 14)
+                    clip(dot(input.plan, _PragueRoomFront.xy) + _PragueRoomFront.z);
+                return DepthFragment(input);
+            }
             ENDHLSL
         }
     }
