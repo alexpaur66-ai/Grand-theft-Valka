@@ -1,0 +1,36 @@
+narrow st 30: depth 1.00 walls 6.8/6.6 m openness 0.125
+corner st 330: depth 1.00 walls 40.0/40.0 m openness 0.344
+Plachty st 450: depth 1.00 walls 40.0/40.0 m openness 0.281
+PASS  on the route the layer is fully present
+PASS  the corner is more open and its walls are farther than in the narrow block
+PASS  off the route (Anděl origin) the layer is absent
+PASS  NaN position is blocked
+PASS  indoor or riding is blocked
+PASS  both joins to shipped streets fade to zero (0.000 / 0.020)
+PASS  stepping 3 m left brings the left wall to 3.8 m and pans it to the left ear (-1.00)
+car outside, 8 m/s: dry -21.0 dBFS, added narrow -42.8 dBFS, corner -56.5 dBFS
+PASS  narrow block returns more motor echo than the broad corner
+PASS  restrained: narrow echo is -21.7 dB under the dry mix
+3 m left of centre: echo left/right energy 4.61
+PASS  the nearer wall is heard on its own side
+in the cabin: added -51.7 dBFS (-8.9 dB vs outside)
+PASS  closed cabin reduces the street echo
+passing car beside the parked player: added -49.3 dBFS, reflection L/R energy 0.98
+PASS  the passing-car street send reaches the wall reflections
+PASS  pause is silent after the fade (last 0.25 s RMS 0)
+PASS  travel to Anděl releases the layer without overload
+ 22050 Hz  added -42.9 dBFS  mix peak -9.7 dBFS
+PASS  22050 Hz within 3 dB of 48 kHz and no clipping
+ 44100 Hz  added -42.8 dBFS  mix peak -9.6 dBFS
+PASS  44100 Hz within 3 dB of 48 kHz and no clipping
+ 48000 Hz  added -42.8 dBFS  mix peak -9.6 dBFS
+PASS  48000 Hz within 3 dB of 48 kHz and no clipping
+ 96000 Hz  added -42.8 dBFS  mix peak -9.8 dBFS
+PASS  96000 Hz within 3 dB of 48 kHz and no clipping
+192000 Hz  added -42.7 dBFS  mix peak -9.9 dBFS
+PASS  192000 Hz within 3 dB of 48 kHz and no clipping
+PASS  0 B allocated over 2,000 callbacks with the layer active (got 0)
+100 s of audio: 371 ms without, 505 ms with the layer (+36 %, noisy shared container)
+car-narrow-AB: A -21.1 dBFS, B -20.9 dBFS, same gain
+car-corner-AB: A -21.1 dBFS, B -21.1 dBFS, same gain
+passing-car-narrow-AB: A -25.2 dBFS, B -25.3 dBFS, same gain
