@@ -1,0 +1,22 @@
+--- a/unity/Tools/Smichov/Domovy/domovy.py
++++ b/unity/Tools/Smichov/Domovy/domovy.py
+@@ -487,6 +487,11 @@
+                 hole = (c-ww/2, c+ww/2, sill, head)
+                 if face is main_face and first and abs(c-main_u) < 1.4+ww/2:
+                     continue
++                # DomovyThreshold: this window becomes the Stroupežnického entrance.
++                # Draw its tile anyway so every later curtain keeps its choice.
++                if face.index == 1 and first and abs(c-5.612) < .01:
++                    self.rng.choice(SASH_TILES)
++                    continue
+                 holes.append((hole, panel))
+             openings[face.index].extend(hole for hole, _ in holes)
+             for (a, b, low, high), panel in holes:
+@@ -508,6 +513,7 @@
+         # One continuous rendered surface per elevation. End the plaster
+         # inside each stone door surround, leaving the fittings exposed.
+         openings[main_face.index].append((main_u-1.15, main_u+1.15, 0., ground+3.1))
++        openings[1].append((5.612-0.9, 5.612+0.9, 0., 9.325))  # DomovyThreshold
+         for bay in self.bays:
+             if bay.kind == 'door' and bay.face in openings:
+                 margin = .47 if bay.face in self.prominent() else .33
