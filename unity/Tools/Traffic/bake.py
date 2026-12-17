@@ -1,4 +1,4 @@
-"""Create eight independent lanes from the district's street extract.
+"""Create eleven independent lanes from the district's street extract.
 © OpenStreetMap contributors, ODbL 1.0. See README.md for assumptions.
 """
 from pathlib import Path
@@ -106,13 +106,44 @@ def lanes():
     yield 'Na Konvářce', 3, 18, 7.25, [], fit(
         chain(0, start=12, end=210, right=1.54, roads=[south]), radius=5)
 
+    # Passing traffic on two stretches of the main drive that had none.
+    # README.md records the source checks and measured clearances.
+    # Radlická northbound towards Anděl, beyond the Ostrovského turn of the
+    # first lane. Between the kerb-side fleet cars at 326 m and 371-384 m and
+    # the street-running tram there is no room for a car, so start after the
+    # last of them. Stop before the parked pair on the final section.
+    yield 'Radlická to Anděl', 4, 20, 9.7, [], fit(
+        chain(442, start=392, end=564, right=2.3), radius=8)
+
+    # Křížová in both directions on its two-way section. Fleet cars are
+    # parked on both kerbs, so each car runs only between two of them and
+    # stops behind the next one as if giving way. The GT line runs on the
+    # centre of this 7 m street, so both cars keep hard right and pass the
+    # line with less than the usual margin (NARROW_ROUTE_GAP).
+    yield 'Křížová downhill', 1, 30, 9.7, [], fit(
+        chain(182, start=318, right=2.25), chain(854, end=264, right=2.25), radius=5)
+    yield 'Křížová uphill', 0, 40, 9.7, [], fit(
+        chain(-854, start=206, right=2.25), chain(-182, end=14, right=2.25), radius=5)
+
+# Minimum gap between a padded traffic box and the GT line. A GT exactly on
+# the line keeps 1.85 - 0.915 m clear of the padded box by default. Two-way
+# streets where the line follows the centre allow a smaller, exact gap:
+# padded 0.95 m leaves 0.95 + 0.14 - 0.915 = 0.175 m to the real bodies.
+ROUTE_GAP = 1.85
+NARROW_ROUTE_GAP = .95
+NARROW = {'Křížová downhill', 'Křížová uphill'}
+# Opposite lanes on one street may run closer than 6 m when the padded
+# bodies stay apart. Neither car has to react to the other.
+ONCOMING = {frozenset(NARROW)}
+
 
 def clearance(name, points, asphalt, track, route, peers):
     lane = sh.LineString(points)
-    for peer in peers:
-        if lane.distance(peer) < 6:
+    for other, peer in peers:
+        oncoming = frozenset((name, other)) in ONCOMING
+        if lane.distance(peer) < (2*1.04 + .4 if oncoming else 6):
             raise ValueError(f'Conflicting traffic paths near {name}')
-    peers.append(lane)
+    peers.append((name, lane))
     # Check a larger body than any actual traffic model, including the swing
     # of its overhangs. Ground.bytes and placed obstacles are checked in C#.
     s = np.arange(0, len(points)-1, .25)
@@ -127,7 +158,7 @@ def clearance(name, points, asphalt, track, route, peers):
         raise ValueError(f'{name} leaves the carriageway')
     gap = sh.distance(boxes, track).min()
     road = sh.distance(boxes, route).min()
-    if gap < 1.78 or road < 1.85:
+    if gap < 1.78 or road < (NARROW_ROUTE_GAP if name in NARROW else ROUTE_GAP):
         raise ValueError(f'{name} encroaches on tram or player clearance')
     print(f'{name}: {len(points)-1} m, nearest GT line {road:.2f} m, nearest tram line {gap:.2f} m')
 
@@ -163,8 +194,14 @@ def main():
         rows.append(f'@{name},{model},{start}')
         rows.extend(f'{x:.4f},{z:.4f},{v:.3f},{turn},{cross}' for (x,z),v,turn,cross
                     in zip(points, limit, signal, crosses))
+    data = ('\n'.join(rows)+'\n').encode('utf8')
+    if '--check' in sys.argv[1:]:
+        if (OUTPUT/'Lanes.csv').read_bytes() != data:
+            sys.exit('Lanes.csv differs from the baker output')
+        print('Lanes.csv matches the baker output')
+        return
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    (OUTPUT/'Lanes.csv').write_bytes(('\n'.join(rows)+'\n').encode('utf8'))
+    (OUTPUT/'Lanes.csv').write_bytes(data)
 
 
 if __name__ == '__main__':
