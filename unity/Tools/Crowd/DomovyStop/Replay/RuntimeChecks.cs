@@ -11,6 +11,7 @@ static class RuntimeChecks
     static readonly string Root = AppContext.BaseDirectory;
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Root+"Ground.bytes"));
     static readonly string Track = File.ReadAllText(Root+"Track.csv");
+    static readonly string ReturnTrack = File.ReadAllText(Root+"ReturnTrack.csv");
     static readonly string Routes = File.ReadAllText(Root+"Promenades.csv");
     static readonly string Waiting = File.ReadAllText(Root+"DomovyStop.csv");
     static readonly Vector2 LaneA = new Vector2(-31.2f, -393.5f), LaneB = new Vector2(-28.6f, -411.5f);
@@ -30,7 +31,7 @@ static class RuntimeChecks
         car.SetObstacles(Ground.Obstacles);
         car.Reset(Camera.X, Camera.Y, 0);
         if (crossover) Expect(car.TrySwitchVehicle(), "Cannot load crossover");
-        var waiting = new DomovyWaiting(Waiting, Routes, Ground, Track);
+        var waiting = new DomovyWaiting(Waiting, Routes, Ground, Track, ReturnTrack);
         waiting.Street.Reset(car);
         waiting.Reset(car);
         return (waiting,car);
@@ -47,7 +48,7 @@ static class RuntimeChecks
     {
         var (group, car) = Start();
         car.Reset(0, 400, 0);
-        var original = new StreetLife(Routes, Ground, Track);
+        var original = new StreetLife(Routes, Ground, Track, ReturnTrack);
         original.Reset(car);
         group.Street.Reset(car);
         group.Reset(car);
