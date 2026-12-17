@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The production coach, exactly as unity/Checks/Tram compiles it. -->
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs" />
+    <Compile Include="$(PD)/Transit/StreetTram.cs" />
+    <Compile Include="$(PD)/Traffic/JunctionDrive.cs" />
+    <Compile Include="$(PD)/Signals/SignalCycle.cs" />
+    <Compile Include="$(PD)/Signals/SignalDispatch.cs" />
+    <Compile Include="$(PD)/Signals/AndelJunction.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Transit/ReturnTrack.csv;../return.json"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

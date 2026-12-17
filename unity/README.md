@@ -81,7 +81,7 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped car or get back in through either clear door |
 | E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
-| C, E aboard the tram | Switch seats, request a stop or step off at Nádražní |
+| C, E aboard the tram | Switch seats, request a stop or step off at the destination |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
@@ -163,9 +163,21 @@ To try the button, park clear of the tracks. Leave the car with **F** and search
 1. Press **F** at the opening start to park. Press **M**, **Tab**, then **/** and search for `tramvaj`. Pin **Anděl tram**. Walk around the rear of the carriage onto the patterned platform.
 2. At any of the three doors press **E**. If the tram has left, wait for the next one and press **E** again when the doors open. If you parked on the rails, move the car first.
 3. Try **C** as you pull away. Look through the left window at the curve into Nádražní. Press **C** again for the aisle. Drag to look, press **U** for a picture, or press **E** in motion to ring the stop chime. The service always stops at the end.
-4. Press **E** when the doors are fully open. Press **M** then **Home** for the walking route to the parked car, about 165 m from Nádražní. Follow the mint line and press **F** at the clear door. The tram run is one way.
+4. Press **E** when the doors are fully open. At Nádražní, take the next tram back or press **M** then **Home** for the roughly 165 m walk back. Follow the mint line and press **F** at a clear door of the parked car.
 
 The preview uses the district meshes and shaders rendered offline and the game sound mixer. It cuts once between the two window seats. See [the passenger checks](Tools/Tram/README.md) for the simulated runs and what still needs a Windows playtest.
+
+### Take the return tram to Anděl
+
+[Hear one tram, then both from the same platform](../docs/unity/nadrazni-platform-ab.mp3) · [Listen aboard the return service](../docs/unity/return-ride.mp3)
+
+These short stereo excerpts use the game mixer with a simulated trip. Listen for the stop request inside the coach and the doors at Anděl. The two trams have separate positions, brakes, bells and door cycles.
+
+At Nádražní, walk north toward Anděl past the ends of both coaches and cross to the east platform when the tracks are clear. Search the map for **tram** or **tramvaj** and pin **Nádražní tram to Anděl** if you want a marker for the platform.
+
+Press **E** by a door to wait or board the tram marked **ANDĚL**. If it is still coming, press **E** again once the doors open. The ride takes about 36 seconds. **C** changes seats, **U** opens photo mode, and **E** requests the stop while moving. Press **E** at Anděl to get off. From the default start, **M** then **Home** gives a roughly 31 m walk to the parked car.
+
+The two coaches run independently. After dropping off at Anděl, the empty return coach waits briefly, changes its display to **MIMO PROVOZ**, then backs along the rails to Nádražní as a game turnaround. The [return track and stop survey](Tools/TramRide/ReturnTrip/README.md) credits the mapped rail centreline and the Anděl U1040Z2 stop. The east platform at Nádražní is a game stop.
 
 ## Take a seat
 

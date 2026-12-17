@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Cabin'))
 from forms import Model, unit  # noqa: E402
@@ -195,7 +196,7 @@ def wheel(model, frame):
         stalk = column.at((s * 46, -16, 54), z=s * 8)
         stalk.pipe(PLASTIC, '414a53', [(0, 0, 0), (s * 42, 1, -1), (s * 97, 12, -15)], 5.5, 8)
         stalk.at((s * 94, 12, -14), z=s * 13).box(PLASTIC, CHARCOAL, (0, 0, 0), (35, 15, 16), 5)
-        line(stalk, MARKING, 'c4c8be', (s * 97, 9), (s * 97, 16), .8, -22)
+        line(stalk, MARKING, 'c4c8be', (s * 97, 9), (s * 97, 16), .8, -23)
 
 
 def fascia(frame, car):
@@ -227,7 +228,8 @@ def fascia(frame, car):
     surface(frame, DARK, profiles[[0, -1]], [0, -1, 0])
     for edge in (0, -1):
         end = profiles[:, edge]
-        frame.at((end[0, 0], 0, 0), y=90).plate(PLASTIC, DARK, end[:, (2, 1)] * [-1, 1], 2)
+        cap = shapely.Polygon(end[:, (2, 1)] * [-1, 1]).buffer(-.5, join_style='mitre')
+        frame.at((end[0, 0], 0, 0), y=90).plate(PLASTIC, DARK, cap.exterior.coords[:-1], 2)
 
     # Demister grilles follow the crown at the foot of the windscreen.
     for centre in (-400, 380):

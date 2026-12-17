@@ -31,8 +31,13 @@ export function cabinInterior() {
 
   const width = TUB_HIGH[0] - TUB_LOW[0]
   const floor = .366
+  // Inside the wheel wells (axle +-0.3695 m) stay inboard of the arch liners.
+  const wells = [[-Infinity, -.8705, .452], [-.8705, .8705, width / 2], [.8705, Infinity, .555]]
   function tubSection(front, rear, bottom, top) {
-    box(black, [0, (bottom + top) / 2, (front + rear) / 2], [width, top - bottom, rear - front])
+    for (const [from, to, half] of wells) {
+      const a = Math.max(front, from), b = Math.min(rear, to)
+      if (b > a) box(black, [0, (bottom + top) / 2, (a + b) / 2], [2 * half, top - bottom, b - a])
+    }
   }
   tubSection(TUB_LOW[2], TUB_HIGH[2], TUB_LOW[1], floor)
   tubSection(TUB_LOW[2], -.753, floor, TUB_HIGH[1])

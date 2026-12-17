@@ -1,0 +1,366 @@
+{
+ "sources": [
+  "Transit/Track.csv",
+  "Transit/Tram.bytes",
+  "Smichov/Ground.bytes",
+  "Smichov/WalkSteps.csv",
+  "Traffic/Lanes.csv",
+  "Crowd/Promenades.csv",
+  "Tools/Smichov/data/tram.json",
+  "Tools/Smichov/data/transit.json"
+ ],
+ "current_service": {
+  "samples": 1266,
+  "start": 10,
+  "andel": 1096,
+  "terminus": 1255,
+  "heading_at_andel_deg": 83.4,
+  "heading_at_terminus_deg": 159.0,
+  "start_xz": [
+   52.66,
+   -893.21
+  ],
+  "terminus_xz": [
+   58.11,
+   -126.95
+  ],
+  "behaviour": "one direction only: Start -> Anděl -> terminus. With a rider aboard the coach holds at the terminus indefinitely; without one it restarts at Start, 1086 m before Anděl on south Radlická."
+ },
+ "return_track": {
+  "sections": [
+   67,
+   42,
+   41,
+   27,
+   24,
+   13,
+   11,
+   2,
+   1,
+   62
+  ],
+  "length_m": 335.0,
+  "fixture_samples": 237,
+  "min_radius_m": 13.0,
+  "min_radius_station": 150,
+  "borrowed_from_main_max_m": 4.43,
+  "clearance": {
+   "min_static_gap": 1.109,
+   "at_station": 5,
+   "lanes_crossed": []
+  },
+  "versus_current_service": {
+   "min_envelope_gap_m": 0.188,
+   "return_station": 159,
+   "main_station": 1119
+  }
+ },
+ "boarding": {
+  "station": 20,
+  "label": "opposite the Nádražní game terminus (not a mapped stop)",
+  "centre": [
+   57.727,
+   -116.389
+  ],
+  "yaw": -20.589,
+  "from_current_terminus_m": 10.57,
+  "doors": [
+   {
+    "door": -5.4,
+    "landing": [
+     61.948,
+     0.647,
+     -120.572
+    ],
+    "kerb_offset": 0.89,
+    "first_rise": 0.333,
+    "static_gap": 1.657,
+    "escapes": [
+     "forward",
+     "back",
+     "outward"
+    ],
+    "traffic_gap": 171.63,
+    "crowd_gap": 119.43,
+    "runtime_landing": {
+     "x": 61.873,
+     "z": -120.6,
+     "kind": 2,
+     "footing": true,
+     "static_gap": 1.685,
+     "coach_gap": 0.769,
+     "ok": true
+    }
+   },
+   {
+    "door": 0.0,
+    "landing": [
+     60.049,
+     0.602,
+     -115.517
+    ],
+    "kerb_offset": 0.89,
+    "first_rise": 0.378,
+    "static_gap": 3.247,
+    "escapes": [
+     "forward",
+     "back",
+     "outward"
+    ],
+    "traffic_gap": 174.63,
+    "crowd_gap": 114.1,
+    "runtime_landing": {
+     "x": 59.974,
+     "z": -115.545,
+     "kind": 2,
+     "footing": true,
+     "static_gap": 3.322,
+     "coach_gap": 0.769,
+     "ok": true
+    }
+   },
+   {
+    "door": 5.4,
+    "landing": [
+     58.15,
+     0.565,
+     -110.462
+    ],
+    "kerb_offset": 0.89,
+    "first_rise": 0.415,
+    "static_gap": 1.421,
+    "escapes": [
+     "forward",
+     "back",
+     "outward"
+    ],
+    "traffic_gap": 177.73,
+    "crowd_gap": 108.79,
+    "runtime_landing": {
+     "x": 58.075,
+     "z": -110.49,
+     "kind": 2,
+     "footing": true,
+     "static_gap": 1.45,
+     "coach_gap": 0.769,
+     "ok": true
+    }
+   }
+  ],
+  "scanned": 81,
+  "usable_stations": [
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   30,
+   31,
+   32,
+   33,
+   35,
+   36,
+   37,
+   38,
+   39,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55,
+   57,
+   58,
+   59,
+   60,
+   62,
+   63,
+   64,
+   65,
+   66,
+   68,
+   69,
+   70,
+   71,
+   72,
+   73,
+   74,
+   75,
+   76,
+   77,
+   78,
+   79,
+   80,
+   82,
+   83,
+   84,
+   85,
+   86,
+   88,
+   89,
+   90,
+   91,
+   93,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99,
+   100
+  ]
+ },
+ "alighting": {
+  "station": 226,
+  "stop_id": "U1040Z2",
+  "stop": "Anděl",
+  "stop_marker": [
+   -74.023,
+   -5.895
+  ],
+  "centre": [
+   -74.0,
+   -9.277
+  ],
+  "yaw": -96.366,
+  "centre_to_marker_m": 3.38,
+  "doors": [
+   {
+    "door": -5.4,
+    "landing": [
+     -68.899,
+     1.429,
+     -6.314
+    ],
+    "kerb_offset": 0.79,
+    "first_rise": 0.504,
+    "static_gap": 7.483,
+    "escapes": [
+     "forward",
+     "back",
+     "outward"
+    ],
+    "traffic_gap": 143.49,
+    "crowd_gap": 9.66,
+    "runtime_landing": {
+     "x": -68.899,
+     "z": -6.294,
+     "kind": 2,
+     "footing": true,
+     "static_gap": 7.483,
+     "coach_gap": 0.821,
+     "ok": true
+    }
+   },
+   {
+    "door": 0.0,
+    "landing": [
+     -74.26,
+     1.555,
+     -6.952
+    ],
+    "kerb_offset": 0.75,
+    "first_rise": 0.378,
+    "static_gap": 8.037,
+    "escapes": [
+     "forward",
+     "back",
+     "outward"
+    ],
+    "traffic_gap": 138.15,
+    "crowd_gap": 8.69,
+    "runtime_landing": {
+     "x": -74.266,
+     "z": -6.892,
+     "kind": 2,
+     "footing": true,
+     "static_gap": 7.978,
+     "coach_gap": 0.821,
+     "ok": true
+    }
+   },
+   {
+    "door": 5.4,
+    "landing": [
+     -79.621,
+     1.66,
+     -7.58
+    ],
+    "kerb_offset": 0.72,
+    "first_rise": 0.274,
+    "static_gap": 8.156,
+    "escapes": [
+     "forward",
+     "back",
+     "outward"
+    ],
+    "traffic_gap": 132.8,
+    "crowd_gap": 7.87,
+    "runtime_landing": {
+     "x": -79.633,
+     "z": -7.491,
+     "kind": 2,
+     "footing": true,
+     "static_gap": 8.246,
+     "coach_gap": 0.821,
+     "ok": true
+    }
+   }
+  ],
+  "scanned": 81,
+  "usable_stations": [
+   186,
+   188,
+   189,
+   191,
+   192,
+   193,
+   194,
+   195,
+   196,
+   197,
+   198,
+   199,
+   200,
+   201,
+   202,
+   203,
+   204,
+   205,
+   206,
+   208,
+   209,
+   210,
+   211,
+   212,
+   214,
+   215,
+   216,
+   217,
+   219,
+   220,
+   221,
+   222,
+   223,
+   224,
+   225,
+   226,
+   227,
+   228,
+   229
+  ]
+ }
+}
