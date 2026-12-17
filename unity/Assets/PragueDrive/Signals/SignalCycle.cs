@@ -1,0 +1,365 @@
+using System;
+using System.Collections.Generic;
+
+// Task 188: a small Unity-independent, deterministic controller for one
+// signalled junction. It knows signal groups (vehicle heads and walking
+// crossings), the pairs that may never show go at the same time, and a fixed
+// list of stages. Times run on an exact timeline: every change happens at
+// a scheduled clock value that does not depend on the frame rate.
+//
+// Not wired into traffic, tram, crowd or rendering. See
+// unity/Checks/SignalCycles/README.md for the draw and update plan.
+namespace PragueDrive.Signals
+{
+    public enum Aspect { Red, RedAmber, Green, Amber }
+    public enum WalkAspect { DontWalk, Walk, Clearing }
+    public enum CyclePhase { Off, Startup, Green, Clear, AllRed, Prepare }
+
+    /// <summary>A mapped highway=traffic_signals node, read as one vehicle head.</summary>
+    public sealed class SignalHead
+    {
+        public readonly string Id, Name, Lanes;
+        public readonly long OsmNode, OsmWay;
+        /// <summary>Node position, metres from Anděl, +X east, +Z north. OSM puts the node on the
+        /// carriageway near the stop line; it is not a measured pole position.</summary>
+        public readonly float X, Z;
+        /// <summary>Direction of travel of the controlled traffic and the direction the lamps
+        /// face, degrees clockwise from north.</summary>
+        public readonly float TravelDeg, FacesDeg;
+
+        public SignalHead(string id, long node, long way, string name, string lanes, float x, float z,
+            float travel, float faces)
+        {
+            Id = id; OsmNode = node; OsmWay = way; Name = name; Lanes = lanes;
+            X = x; Z = z; TravelDeg = travel; FacesDeg = faces;
+        }
+    }
+
+    /// <summary>One mapped path a vehicle can take from a head through the junction.</summary>
+    public sealed class Movement
+    {
+        public readonly string Group, Kind;
+        public readonly long[] Nodes;
+        /// <summary>x0, z0, x1, z1, ...</summary>
+        public readonly float[] Points;
+        public Movement(string group, string kind, long[] nodes, float[] points)
+        { Group = group; Kind = kind; Nodes = nodes; Points = points; }
+    }
+
+    /// <summary>A signalled pedestrian crossing as a mapped footway line.</summary>
+    public sealed class Crossing
+    {
+        public readonly string Id, Name;
+        public readonly long[] Nodes;
+        public readonly float[] Points;
+        public readonly float Length;
+        public Crossing(string id, string name, long[] nodes, float[] points)
+        {
+            Id = id; Name = name; Nodes = nodes; Points = points;
+            for (int i = 2; i + 1 < points.Length; i += 2)
+                Length += MathF.Sqrt(Sq(points[i] - points[i - 2]) + Sq(points[i + 1] - points[i - 1]));
+        }
+        static float Sq(float v) => v * v;
+    }
+
+    /// <summary>Timing values. All defaults are assumptions for a playable cycle, not the
+    /// real Anděl signal programme, which is unknown.</summary>
+    public sealed class SignalTimings
+    {
+        public float Amber = 3f;        // assumption
+        public float RedAmber = 1.5f;   // assumption
+        public float AllRed = 2f;       // assumption
+        public float Startup = 3f;      // all red after Start(); assumption
+        public float WalkSpeed = 1.2f;  // m/s used to size walking clearance; assumption
+        public float MinWalkClear = 4f; // assumption
+    }
+
+    public sealed class Stage
+    {
+        public readonly string Name;
+        public readonly int[] Go;
+        public readonly float Green;
+        /// <summary>Skipped unless one of its groups has a pending request (push button).</summary>
+        public bool OnDemand;
+        public Stage(string name, float green, params int[] go) { Name = name; Green = green; Go = go; }
+    }
+
+    public static class Conflicts
+    {
+        /// <summary>Group pairs whose mapped paths share a node or cross. Paths of the same
+        /// group never conflict with each other; two crossings never conflict.</summary>
+        public static bool[,] Compute(string[] groups, Movement[] moves, Crossing[] crossings)
+        {
+            int n = groups.Length;
+            var conflict = new bool[n, n];
+            var paths = new List<(int group, long[] nodes, float[] pts, bool walk)>();
+            foreach (var m in moves) paths.Add((Array.IndexOf(groups, m.Group), m.Nodes, m.Points, false));
+            foreach (var c in crossings) paths.Add((Array.IndexOf(groups, c.Id), c.Nodes, c.Points, true));
+            foreach (var p in paths)
+                if (p.group < 0) throw new ArgumentException("path without a group");
+            for (int a = 0; a < paths.Count; ++a)
+                for (int b = a + 1; b < paths.Count; ++b)
+                {
+                    var p = paths[a]; var q = paths[b];
+                    if (p.group == q.group || (p.walk && q.walk)) continue;
+                    if (Touch(p.nodes, p.pts, q.nodes, q.pts))
+                        conflict[p.group, q.group] = conflict[q.group, p.group] = true;
+                }
+            return conflict;
+        }
+
+        static bool Touch(long[] an, float[] ap, long[] bn, float[] bp)
+        {
+            foreach (var x in an) if (Array.IndexOf(bn, x) >= 0) return true;
+            for (int i = 0; i + 3 < ap.Length; i += 2)
+                for (int j = 0; j + 3 < bp.Length; j += 2)
+                    if (Cross(ap[i], ap[i + 1], ap[i + 2], ap[i + 3], bp[j], bp[j + 1], bp[j + 2], bp[j + 3]))
+                        return true;
+            return false;
+        }
+
+        public static bool Cross(float ax, float az, float bx, float bz, float cx, float cz, float dx, float dz)
+        {
+            float d1 = Side(cx, cz, dx, dz, ax, az), d2 = Side(cx, cz, dx, dz, bx, bz);
+            float d3 = Side(ax, az, bx, bz, cx, cz), d4 = Side(ax, az, bx, bz, dx, dz);
+            return d1 * d2 < 0 && d3 * d4 < 0;
+        }
+
+        static float Side(float ax, float az, float bx, float bz, float px, float pz)
+            => (bx - ax) * (pz - az) - (bz - az) * (px - ax);
+    }
+
+    public sealed class SignalPlan
+    {
+        public readonly string[] Groups;
+        public readonly bool[] IsWalk;
+        public readonly bool[,] Conflict;
+        public readonly Stage[] Stages;
+        public readonly SignalTimings Timings;
+        /// <summary>Seconds a group needs from the end of its go to red: amber for
+        /// vehicles, walking clearance for crossings.</summary>
+        public readonly float[] Clear;
+
+        public SignalPlan(string[] groups, bool[] isWalk, float[] walkLength, bool[,] conflict,
+            Stage[] stages, SignalTimings timings)
+        {
+            Groups = groups; IsWalk = isWalk; Conflict = conflict; Stages = stages; Timings = timings;
+            Clear = new float[groups.Length];
+            for (int g = 0; g < groups.Length; ++g)
+                Clear[g] = isWalk[g] ? MathF.Max(timings.MinWalkClear, walkLength[g] / timings.WalkSpeed)
+                                     : timings.Amber;
+        }
+
+        public int Index(string id) => Array.IndexOf(Groups, id);
+
+        public bool InStage(int stage, int group) => Array.IndexOf(Stages[stage].Go, group) >= 0;
+
+        /// <summary>Problems with the plan: conflicting go in one stage, or a group that never goes.</summary>
+        public List<string> Validate()
+        {
+            var errors = new List<string>();
+            var served = new bool[Groups.Length];
+            foreach (var s in Stages)
+            {
+                if (s.Green <= 0) errors.Add($"{s.Name}: green must be positive");
+                foreach (var a in s.Go)
+                {
+                    served[a] = true;
+                    foreach (var b in s.Go)
+                        if (a < b && Conflict[a, b]) errors.Add($"{s.Name}: {Groups[a]} conflicts with {Groups[b]}");
+                }
+            }
+            for (int g = 0; g < Groups.Length; ++g)
+                if (!served[g]) errors.Add($"{Groups[g]} never goes");
+            return errors;
+        }
+
+        /// <summary>Seconds from one stage's go ending to the next stage's green.</summary>
+        public float Intergreen(int from, int to)
+        {
+            float clear = 0;
+            foreach (var g in Stages[from].Go)
+                if (!InStage(to, g)) clear = MathF.Max(clear, Clear[g]);
+            return clear + Timings.AllRed + Timings.RedAmber;
+        }
+
+        /// <summary>Cycle length with every stage served, or with on-demand stages skipped.</summary>
+        public float CycleSeconds(bool withDemand)
+        {
+            var order = new List<int>();
+            for (int i = 0; i < Stages.Length; ++i) if (withDemand || !Stages[i].OnDemand) order.Add(i);
+            float t = 0;
+            for (int k = 0; k < order.Count; ++k) t += Stages[order[k]].Green + Intergreen(order[k], order[(k + 1) % order.Count]);
+            return t;
+        }
+    }
+
+    /// <summary>Runs a plan. Step with the frame's unscaled delta; nothing happens while
+    /// paused. Every change is scheduled at an absolute clock value, so the
+    /// sequence is the same at any frame rate.</summary>
+    public sealed class SignalController
+    {
+        public readonly SignalPlan Plan;
+        public double Clock { get; private set; }
+        public CyclePhase Phase { get; private set; }
+        /// <summary>Stage that is green, or the stage being left during Clear/AllRed/Prepare.</summary>
+        public int Stage { get; private set; } = -1;
+        /// <summary>Stage being entered during Clear/AllRed/Prepare, otherwise Stage.</summary>
+        public int Next { get; private set; } = -1;
+        public bool Paused { get; set; }
+        /// <summary>While set, the current (or next) green does not end.</summary>
+        public bool Holding { get; private set; }
+        public int Changes { get; private set; }
+
+        double segmentStart, segmentEnd;
+        bool[] requests;
+
+        public SignalController(SignalPlan plan)
+        {
+            var errors = plan.Validate();
+            if (errors.Count > 0) throw new ArgumentException(string.Join("; ", errors));
+            Plan = plan;
+            Phase = CyclePhase.Off;
+            requests = new bool[plan.Groups.Length];
+        }
+
+        /// <summary>Dark to all red, then the first stage.</summary>
+        public void Start(int firstStage = 0)
+        {
+            if (firstStage < 0 || firstStage >= Plan.Stages.Length) throw new ArgumentOutOfRangeException(nameof(firstStage));
+            Phase = CyclePhase.Startup;
+            Stage = -1; Next = firstStage;
+            segmentStart = Clock; segmentEnd = Clock + Plan.Timings.Startup;
+            ++Changes;
+        }
+
+        /// <summary>Back to Off with the clock at zero. Hold and pause are cleared.</summary>
+        public void Reset()
+        {
+            Clock = 0; Phase = CyclePhase.Off; Stage = Next = -1;
+            Holding = false; Paused = false; Changes = 0;
+            Array.Clear(requests, 0, requests.Length);
+            segmentStart = segmentEnd = 0;
+        }
+
+        public void Hold() => Holding = true;
+
+        /// <summary>Push button: serve the group's on-demand stage in the next cycle.
+        /// Cleared when that group next goes.</summary>
+        public void Request(int group) => requests[group] = true;
+        public bool Requested(int group) => requests[group];
+
+        int Following(int stage)
+        {
+            for (int k = 1; k <= Plan.Stages.Length; ++k)
+            {
+                int s = (stage + k) % Plan.Stages.Length;
+                if (!Plan.Stages[s].OnDemand) return s;
+                foreach (var g in Plan.Stages[s].Go) if (requests[g]) return s;
+            }
+            return stage;
+        }
+
+        /// <summary>Lets a held green run out. It ends at its scheduled time, or now if that has passed.</summary>
+        public void Release()
+        {
+            if (!Holding) return;
+            Holding = false;
+            if (Phase == CyclePhase.Green && segmentEnd < Clock) segmentEnd = Clock;
+        }
+
+        public float SecondsInPhase => (float)(Clock - segmentStart);
+
+        /// <summary>Seconds to the next scheduled change; infinity while off or holding a green.</summary>
+        public float SecondsToChange
+            => Phase == CyclePhase.Off || (Holding && Phase == CyclePhase.Green)
+                ? float.PositiveInfinity : (float)Math.Max(0, segmentEnd - Clock);
+
+        public void Step(float dt)
+        {
+            if (Paused || Phase == CyclePhase.Off || !(dt > 0)) return;
+            Clock += dt;
+            for (int guard = 0; guard < 64 && Clock >= segmentEnd; ++guard)
+            {
+                if (Phase == CyclePhase.Green && Holding) break;
+                Advance();
+            }
+        }
+
+        void Advance()
+        {
+            var t = Plan.Timings;
+            double start = segmentEnd;
+            switch (Phase)
+            {
+                case CyclePhase.Startup:
+                    Phase = CyclePhase.Prepare; segmentEnd = start + t.RedAmber; break;
+                case CyclePhase.Prepare:
+                    Phase = CyclePhase.Green; Stage = Next; segmentEnd = start + Plan.Stages[Stage].Green;
+                    foreach (var g in Plan.Stages[Stage].Go) requests[g] = false;
+                    break;
+                case CyclePhase.Green:
+                    Next = Following(Stage);
+                    Phase = CyclePhase.Clear; segmentEnd = start + ClearSeconds(Stage, Next); break;
+                case CyclePhase.Clear:
+                    Phase = CyclePhase.AllRed; segmentEnd = start + t.AllRed; break;
+                case CyclePhase.AllRed:
+                    Phase = CyclePhase.Prepare; segmentEnd = start + t.RedAmber; break;
+            }
+            segmentStart = start;
+            ++Changes;
+        }
+
+        float ClearSeconds(int from, int to)
+        {
+            float clear = 0;
+            foreach (var g in Plan.Stages[from].Go)
+                if (!Plan.InStage(to, g)) clear = MathF.Max(clear, Plan.Clear[g]);
+            return clear;
+        }
+
+        bool Was(int group) => Stage >= 0 && Plan.InStage(Stage, group);
+        bool Will(int group) => Next >= 0 && Plan.InStage(Next, group);
+
+        public Aspect Vehicle(int group)
+        {
+            switch (Phase)
+            {
+                case CyclePhase.Green: return Was(group) ? Aspect.Green : Aspect.Red;
+                case CyclePhase.Clear:
+                    if (Was(group) && Will(group)) return Aspect.Green;
+                    if (Was(group) && Clock - segmentStart < Plan.Clear[group]) return Aspect.Amber;
+                    return Aspect.Red;
+                case CyclePhase.AllRed: return Was(group) && Will(group) ? Aspect.Green : Aspect.Red;
+                case CyclePhase.Prepare:
+                    if (Was(group) && Will(group)) return Aspect.Green;
+                    return Will(group) ? Aspect.RedAmber : Aspect.Red;
+                default: return Aspect.Red;
+            }
+        }
+
+        public WalkAspect Walk(int group)
+        {
+            switch (Phase)
+            {
+                case CyclePhase.Green: return Was(group) ? WalkAspect.Walk : WalkAspect.DontWalk;
+                case CyclePhase.Clear:
+                    if (Was(group) && Will(group)) return WalkAspect.Walk;
+                    if (Was(group) && Clock - segmentStart < Plan.Clear[group]) return WalkAspect.Clearing;
+                    return WalkAspect.DontWalk;
+                case CyclePhase.AllRed:
+                case CyclePhase.Prepare:
+                    return Was(group) && Will(group) ? WalkAspect.Walk : WalkAspect.DontWalk;
+                default: return WalkAspect.DontWalk;
+            }
+        }
+
+        /// <summary>True when the group's light is anything other than red / don't walk.</summary>
+        public bool Live(int group)
+            => Plan.IsWalk[group] ? Walk(group) != WalkAspect.DontWalk : Vehicle(group) != Aspect.Red;
+
+        /// <summary>May a vehicle (green) or walker (walk) start into the junction now.</summary>
+        public bool MayStart(int group)
+            => Plan.IsWalk[group] ? Walk(group) == WalkAspect.Walk : Vehicle(group) == Aspect.Green;
+    }
+}
