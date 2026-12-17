@@ -1,0 +1,242 @@
+{
+ "window_stations": [
+  2068.0,
+  2430.0
+ ],
+ "lens": {
+  "vertical_fov_deg": 67.0,
+  "rows": 1080,
+  "pixel_m": {
+   "25": 0.0306,
+   "60": 0.0735
+  }
+ },
+ "repeat_iou": 0.75,
+ "outline_grid": 24,
+ "trees_in_window": {
+  "total": 135,
+  "by_tier": {
+   "0": 28,
+   "1": 80,
+   "2": 27
+  }
+ },
+ "survey": {
+  "current_25m": {
+   "trees": 135,
+   "repeated": 131,
+   "mean_twin_iou": 0.807,
+   "mean_gap": 0.29,
+   "mean_area_m2": 27.61,
+   "by_tier": {
+    "0": {
+     "trees": 28,
+     "repeated": 28,
+     "closest_offset_m": 53.39,
+     "closest_index": 95
+    },
+    "1": {
+     "trees": 80,
+     "repeated": 79,
+     "closest_offset_m": 20.8,
+     "closest_index": 108
+    },
+    "2": {
+     "trees": 27,
+     "repeated": 24,
+     "closest_offset_m": 6.48,
+     "closest_index": 62
+    }
+   },
+   "closest_repeated": {
+    "index": 62,
+    "station": 2365.3,
+    "x": -51.1,
+    "z": -1908.81,
+    "offset_m": 6.48,
+    "species": "acacia",
+    "tier": 2,
+    "height_m": 6.32,
+    "twin_iou": 0.791,
+    "twin_index": 37
+   }
+  },
+  "current_60m": {
+   "trees": 135,
+   "repeated": 129,
+   "mean_twin_iou": 0.795,
+   "mean_gap": 0.276,
+   "mean_area_m2": 27.36,
+   "by_tier": {
+    "0": {
+     "trees": 28,
+     "repeated": 28,
+     "closest_offset_m": 53.39,
+     "closest_index": 95
+    },
+    "1": {
+     "trees": 80,
+     "repeated": 79,
+     "closest_offset_m": 20.8,
+     "closest_index": 108
+    },
+    "2": {
+     "trees": 27,
+     "repeated": 22,
+     "closest_offset_m": 6.48,
+     "closest_index": 62
+    }
+   },
+   "closest_repeated": {
+    "index": 62,
+    "station": 2365.3,
+    "x": -51.1,
+    "z": -1908.81,
+    "offset_m": 6.48,
+    "species": "acacia",
+    "tier": 2,
+    "height_m": 6.32,
+    "twin_iou": 0.78,
+    "twin_index": 26
+   }
+  },
+  "prototype_25m": {
+   "trees": 135,
+   "repeated": 31,
+   "mean_twin_iou": 0.696,
+   "mean_gap": 0.391,
+   "mean_area_m2": 32.59,
+   "by_tier": {
+    "0": {
+     "trees": 28,
+     "repeated": 5,
+     "closest_offset_m": 53.39,
+     "closest_index": 95
+    },
+    "1": {
+     "trees": 80,
+     "repeated": 2,
+     "closest_offset_m": 22.75,
+     "closest_index": 92
+    },
+    "2": {
+     "trees": 27,
+     "repeated": 24,
+     "closest_offset_m": 6.48,
+     "closest_index": 62
+    }
+   },
+   "closest_repeated": {
+    "index": 62,
+    "station": 2365.3,
+    "x": -51.1,
+    "z": -1908.81,
+    "offset_m": 6.48,
+    "species": "acacia",
+    "tier": 2,
+    "height_m": 6.32,
+    "twin_iou": 0.791,
+    "twin_index": 37
+   }
+  },
+  "prototype_60m": {
+   "trees": 135,
+   "repeated": 27,
+   "mean_twin_iou": 0.691,
+   "mean_gap": 0.374,
+   "mean_area_m2": 32.46,
+   "by_tier": {
+    "0": {
+     "trees": 28,
+     "repeated": 5,
+     "closest_offset_m": 53.39,
+     "closest_index": 95
+    },
+    "1": {
+     "trees": 80,
+     "repeated": 0,
+     "closest_offset_m": null,
+     "closest_index": null
+    },
+    "2": {
+     "trees": 27,
+     "repeated": 22,
+     "closest_offset_m": 6.48,
+     "closest_index": 62
+    }
+   },
+   "closest_repeated": {
+    "index": 62,
+    "station": 2365.3,
+    "x": -51.1,
+    "z": -1908.81,
+    "offset_m": 6.48,
+    "species": "acacia",
+    "tier": 2,
+    "height_m": 6.32,
+    "twin_iou": 0.78,
+    "twin_index": 26
+   }
+  }
+ },
+ "seeds": {
+  "tier0_current_25m": {
+   "mean_iou": 0.746,
+   "max_iou": 0.879,
+   "share_repeated": 0.424
+  },
+  "tier0_current_60m": {
+   "mean_iou": 0.735,
+   "max_iou": 0.884,
+   "share_repeated": 0.341
+  },
+  "tier0_prototype_25m": {
+   "mean_iou": 0.632,
+   "max_iou": 0.783,
+   "share_repeated": 0.018
+  },
+  "tier0_prototype_60m": {
+   "mean_iou": 0.634,
+   "max_iou": 0.794,
+   "share_repeated": 0.011
+  },
+  "tier1_current_25m": {
+   "mean_iou": 0.692,
+   "max_iou": 0.818,
+   "share_repeated": 0.127
+  },
+  "tier1_current_60m": {
+   "mean_iou": 0.676,
+   "max_iou": 0.799,
+   "share_repeated": 0.062
+  },
+  "tier1_prototype_25m": {
+   "mean_iou": 0.518,
+   "max_iou": 0.739,
+   "share_repeated": 0.0
+  },
+  "tier1_prototype_60m": {
+   "mean_iou": 0.511,
+   "max_iou": 0.718,
+   "share_repeated": 0.0
+  }
+ },
+ "district": {
+  "current": {
+   "bark_tris": 85580,
+   "leaf_tris": 34936,
+   "bark_verts": 83061,
+   "leaf_verts": 69872,
+   "card_m2": 432469.8
+  },
+  "prototype": {
+   "bark_tris": 85580,
+   "leaf_tris": 34936,
+   "bark_verts": 83061,
+   "leaf_verts": 69872,
+   "card_m2": 432469.8
+  },
+  "worst_card_area_change": 0.0
+ },
+ "trunk_boxes_sha256": "83ebaa0f0e5daf15f3b2236122d2032468b3bf6eca4b1048d2b1846e33525140"
+}

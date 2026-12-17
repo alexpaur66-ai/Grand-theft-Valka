@@ -23,7 +23,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Seven before and after views](../docs/unity/Smichov-extensions.jpg) compare the game meshes and shaders from matched cameras in an offline Vulkan renderer. The [station and hill notes](Tools/Smichov/Terminal/README.md) identify the mapped features and the artistic estimates.
 
-[Compare the hillside gardens and the Ženské domovy courtyard](../docs/unity/Smichov-gardens.jpg). From the fourth start, look for the open drives and foot gates between the short walls and flower beds. On foot at Ženské domovy, walk past the cycle stands to the front entrance or head down Stroupežnického to the two metro signs. The stairheads are street scenery. Both end at ground level.
+[Compare the hillside gardens and the Ženské domovy courtyard](../docs/unity/Smichov-gardens.jpg). From the fourth start, look for the open drives and foot gates between the short walls and flower beds. On foot at Ženské domovy, walk past the cycle stands to the front entrance or head down Stroupežnického to the two metro signs. Near Za Ženskými domovy, four recycling containers sit on a sett pad off the west pavement. The mapped location and the estimated container design are recorded in the [recycling point notes](Tools/Smichov/DomovyLife/README.md). The stairheads are street scenery. Both end at ground level.
 
 [Walk through both garden gates on Na Konvářce](../docs/unity/Na-Konvarce-gates.jpg). From start **4**, press **M**, **Tab**, then **/**. Search for `na konvarce jih` and press **Enter** twice. Drive straight past the Pod Děvínem turn toward the south pin.
 
@@ -47,13 +47,15 @@ Press **M**, then **Tab** and search for `flat` or `byt`. In the car, the pin le
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
+Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
+
 ## Try the second car
 
 Stop at Anděl with **Space**. Press **F5** in the driver’s seat, release the pedals, then drive the same corner in the River blue crossover. Its shorter wheelbase, suspension and gentler acceleration change the feel of that turn. Press **C** for the higher driving position and working gauges. Hold **B** to check behind you.
 
 [View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
 
-You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. The live mirror, gloves, glass droplets and wipers are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
+You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers and rain on the windscreen. The live mirror and gloves are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
 
 ## Controls
 
@@ -185,7 +187,7 @@ Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the 
 
 At Anděl, step out with **F**. Use the marked crossing when the road and tram tracks are clear. Continue about 29 metres north from the far kerb to the black [Fotografie sign](../docs/unity/Fotografie-front.jpg) beside the gallery. Look through the glass for two vintage cameras and five prints. Press **Y** to see [the display at blue hour](../docs/unity/Fotografie-dusk.jpg).
 
-Press **E** at Fotografie's door to enter. At the counter press **E** to preview your latest photo, or the shop's sample if you have yet to save one. **T** cycles through your recent photos and the sample. **E** hangs the preview, and stepping away cancels. Press **E** by the wall print for a close look, or use it at the light table to switch the diffuser. **L** controls the ceiling lights. Return to the door and press **E** to leave. You can also find **Fotografie** from the map search. [Shop notes](Tools/Flats/PrintShop/README.md)
+Press **E** at Fotografie's door to enter. At the counter press **E** to preview your latest photo, or the shop's sample if you have yet to save one. **T** cycles through your recent photos and the sample. **E** hangs the preview and makes it available in both flats. Stepping away cancels an order. Press **E** by the wall print for a close look, or use it at the light table to switch the diffuser. **L** controls the ceiling lights. Return to the door and press **E** to leave. You can also find **Fotografie** from the map search. [Shop notes](Tools/Flats/PrintShop/README.md)
 
 Return to Plzeňská and follow the north pavement east toward Štefánikova. Look through the windows below **RESTAURACE** and **BISTRO** for the window bar, the espresso machine and the tables under pendant lamps. The restaurants are closed to visitors.
 

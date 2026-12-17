@@ -61,6 +61,27 @@ static class Desk {
       noHeldRelease &= !desk.Holds(s);
       released[s] = (released.TryGetValue(s, out int n) ? n : 0) + 1;
     });
+    // Take a fifth picture in photo mode while previewing the oldest of four.
+    var selected = new Shot("oldest");
+    Shot frame = selected;
+    bool framedSample = false, releasedAfterRefresh = false;
+    PrintShopDesk<Shot> full = null;
+    full = new PrintShopDesk<Shot>(photo =>
+    {
+      if (photo == selected) releasedAfterRefresh = frame == null && framedSample && !full.Holds(photo);
+    }, () => { frame = full.Showing; framedSample = full.ShowingSample; });
+    full.Keep(selected);
+    for (int i = 1; i < PrintShopDesk<Shot>.Capacity; i++) full.Keep(new Shot("photo" + i));
+    full.Use();
+    for (int i = 1; i < PrintShopDesk<Shot>.Capacity; i++) full.Next();
+    Check(full.Showing == selected, "oldest photo is on the wall before the fifth shot");
+    full.Keep(new Shot("fifth"));
+    Check(releasedAfterRefresh && full.ShowingSample && full.Prompt(true, false).Contains("sample"),
+          "evicting the preview mounts the sample before releasing the texture");
+    full.Use();
+    Check(full.SampleHung && full.ShowingSample, "confirming after eviction prints what the frame shows");
+    full.Clear();
+
     // Walk to the counter on the real plan.
     plan.Walker.Arrive(new DriveModel(), plan.Arrival, plan.ArrivalYaw);
     P.Go(plan, plan.At(0, 3.6f)); P.Go(plan, plan.At(1f, 3.95f));

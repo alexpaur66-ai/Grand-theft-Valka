@@ -65,15 +65,17 @@ namespace PragueDrive
             "MOUSE", "Drag to look around",
             "ARROWS", "Walk and turn",
             "E", "Use a lamp, picture frame or door",
+            "SHIFT+E", "Choose a Fotografie print at the frame",
             "L", "Switch ceiling lights",
-            "T    N", "Stereo on or off, next track",
+            "T", "Cycle print choices or toggle the stereo",
+            "N", "Next stereo track",
             "U", "Compose a photo and freeze time",
             "SPACE", "Save a photo in a desktop build",
             "TAB    V", "Hide instruments or mute",
             "K    Y", "Cinematic lens or cycle weather",
             "X    R", "Recover the car or restart at Anděl",
             "1  –  6", "Drive from a different start",
-            "P    M    ESC", "Open or close the map"
+            "P    M    ESC", "Map, or Esc to cancel a print choice"
         };
 
         static readonly string[] PrintShopKeys = {
@@ -442,13 +444,14 @@ namespace PragueDrive
             Box(left, y + 9, 3, 53, Mint);
             Text(left + 15, y + 5, 226, 31, game.AtHome, 22, Cream, compact);
             Text(left + 15, y + 34, 226, 28, game.InPrintShop ? "L   Lights     E   Interact     U   Photo"
+                : game.ChoosingWallPrint ? "T   Next print     Esc   Cancel"
                 : "L   Lights     T   Stereo     U   Photo", 15, Steel, regular);
             if (game.Receiver && game.Receiver.Powered && !game.Muted)
             {
                 Box(left, y - 43, 254, 36, Dim, 6);
                 Text(left + 14, y - 43, 228, 36, game.Receiver.Title, 17, Gold, compact);
             }
-            string hint = game.Notice.Length > 0 ? game.Notice : game.Interaction;
+            string hint = !game.ChoosingWallPrint && game.Notice.Length > 0 ? game.Notice : game.Interaction;
             if (hint.Length == 0) return;
             Box(width / 2 - 245, 28, 490, 40, Dim, 6);
             Text(width / 2 - 245, 27, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);

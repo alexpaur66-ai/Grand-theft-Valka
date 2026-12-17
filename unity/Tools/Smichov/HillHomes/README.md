@@ -8,9 +8,11 @@ python3 -I unity/Tools/Smichov/HillHomes/hillhomes.py           # rewrite survey
 python3 -I unity/Tools/Smichov/HillHomes/hillhomes.py --check   # fail if either is stale
 python3 -I unity/Tools/Smichov/HillHomes/draw.py                # rewrite draw-report.json and proposed-collisions.json
 python3 -I unity/Tools/Smichov/HillHomes/draw.py --check        # fail if either is stale (add --pack PATH for a scratch PD01)
-python3 -I -B -m unittest discover -s unity/Tools/Smichov/HillHomes   # 21 tests, about 5 s
+python3 -I -B -m unittest discover -s unity/Tools/Smichov/HillHomes   # includes two terrain overlap regressions
 dotnet run -c Release --project unity/Tools/Smichov/HillHomes/Check  # WalkModel up and down every door
 ```
+
+The final check clips every supporting tread and landing against each overlapping PG01 triangle. This catches ridges between the 5 × 5 fitting probes. The smallest measured clearances are 9.5 mm at the landing and 19.9 mm under the tread. Two rejected doors would leave part of the landing inside the ground by 195 and 159 mm respectively.
 
 ## Revision for tasks 242-244 and the review on #209
 

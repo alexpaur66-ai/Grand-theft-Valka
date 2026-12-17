@@ -28,6 +28,8 @@ dotnet run -c Release --project unity/Checks/SideStreets
 dotnet run -c Release --project unity/Checks/SideStreets -- --wet
 ```
 
+The line painter uses the public asphalt groups in street order. It excludes the Pod Děvínem garage floor by its [mapped outline](../HillGarage/site.json) and ignores non-asphalt groups such as the recycling pad. This keeps the spatial index and paint triangle order stable when those surfaces are present.
+
 The generator reads `sources.json`, `Ground.bytes` (obstacle rows), `data/foliage-collisions.json`, the `lift_gate` row in `DomovyEdge/proposed-collisions.json`, `Crowd/Promenades.csv` and the Fleet's `parking.SHAPES`. Rerun it after any change to those files. The `--check` and the tests catch stale output.
 
 ![Top view of the proposed apron, keep-clear aisle and candidate bays](plan.png)

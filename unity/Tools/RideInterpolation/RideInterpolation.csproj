@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../Assets/PragueDrive</PD>
+    <SF>../../Checks/StreetFeel</SF>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Production simulation and presentation, plus the StreetFeel driver and metrics. -->
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs;$(PD)/Walking/Walk*.cs" />
+    <Compile Include="$(PD)/Atmosphere/ShowerField.cs;$(PD)/Cabin/CabinReadings.cs;$(PD)/Cabin/WiperDrive.cs" />
+    <Compile Include="$(PD)/Replay/DriveRecorder.cs;$(PD)/Skids/SkidTrail.cs;$(PD)/Skids/View/GtSkids.cs" />
+    <Compile Include="$(SF)/Feel.cs;$(SF)/RouteDriver.cs;$(SF)/Cars.cs;$(SF)/Prototype/StreetFeelModel.g.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Smichov/Overhangs.csv"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

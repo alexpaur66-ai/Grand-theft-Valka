@@ -76,10 +76,10 @@ def pane(p):
     return x, s, off
 
 
-def contact(pivot, limit, x, s):
-    across, up = F(pivot) - x, s - F(C['RG_HEIGHT'])
+def contact(pivot, limit, x, s, prefix='RG_'):
+    across, up = F(pivot) - x, s - F(C[prefix + 'HEIGHT'])
     r2 = across * across + up * up
-    inside = (up >= 0) & (r2 >= F(C['RG_INNER'] ** 2)) & (r2 <= F(C['RG_OUTER'] ** 2))
+    inside = (up >= 0) & (r2 >= F(C[prefix + 'INNER'] ** 2)) & (r2 <= F(C[prefix + 'OUTER'] ** 2))
     return np.where(inside, np.arctan2(up, across).astype(F) / F(limit), F(2))
 
 
@@ -119,17 +119,24 @@ def facing(n):
     return np.abs(n[..., 1] * F(C['RG_RAKE_NY']) + n[..., 2] * F(C['RG_RAKE_NZ'])) >= F(C['RG_FACING'])
 
 
-def evaluate(p, rain, speed, now, start, previous, stroke=1.18, creep=0.):
+def evaluate(p, rain, speed, now, start, previous, stroke=1.18, creep=0., crossover=False):
     """Returns drop, rim, runoff, film arrays, as RainGlassEvaluate.
 
-    creep is _PragueRainGlass.w, the distance from creep_step."""
-    x, s, off = pane(p)
+    For the GT, p is object-space XYZ. For the crossover, p is the screen's
+    (x, s) UV in metres. creep is _PragueRainGlass.w from creep_step."""
+    if crossover:
+        p = f32(p)
+        x, s = p[..., 0], p[..., 1]
+        off = np.zeros_like(x)
+    else:
+        x, s, off = pane(p)
     zero = np.zeros(x.shape, F)
     if rain <= 0:
         return zero, zero, zero, zero
     gate = off <= F(C['RG_GATE'])
-    aD = age(contact(C['RG_DRIVER'], C['RG_LIMIT_DRIVER'], x, s), now, start, previous, stroke)
-    aP = age(contact(C['RG_PASSENGER'], C['RG_LIMIT_PASSENGER'], x, s), now, start, previous, stroke)
+    prefix = 'RG_CROSS_' if crossover else 'RG_'
+    aD = age(contact(C[prefix + 'DRIVER'], C[prefix + 'LIMIT_DRIVER'], x, s, prefix), now, start, previous, stroke)
+    aP = age(contact(C[prefix + 'PASSENGER'], C[prefix + 'LIMIT_PASSENGER'], x, s, prefix), now, start, previous, stroke)
     a = np.minimum(aD, aP)
     never = F(C['RG_NEVER'])
     swept = a < never
@@ -180,7 +187,7 @@ def apply(window, alpha, env, p, rain, normal=None, **kw):
     if rain <= 0:
         return window, alpha
     drop, rim, runoff, film = evaluate(p, rain, **kw)
-    if normal is not None:
+    if normal is not None and not kw.get('crossover', False):
         face = facing(normal)
         drop, rim, runoff, film = (np.where(face, v, 0).astype(F) for v in (drop, rim, runoff, film))
     body, bright = f32([.094, .129, .169]), f32([.898, .957, .980])

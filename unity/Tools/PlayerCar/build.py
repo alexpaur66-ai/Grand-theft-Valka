@@ -10,17 +10,23 @@ import adapter  # noqa: E402
 import cockpit  # noqa: E402
 import exterior  # noqa: E402
 import playercar as pc  # noqa: E402
+from WetCabin import wetcabin  # noqa: E402
 
 
 OUTPUT = pc.ASSETS / 'Resources/Car/Crossover.bytes'
 
 
-def generate():
+def generate_body():
     car, batches, _ = adapter.adapt()
     # The full interior supplies the far side of the car through each pane.
     # Retaining the street-car backing would black out an open door view.
     complete = cockpit.finish(car, exterior.finish(car, batches))
     return [batch for batch in complete if batch['part'] != 'innerShell']
+
+
+def generate():
+    body = generate_body()
+    return body + wetcabin.production_batches(body)
 
 
 def main():

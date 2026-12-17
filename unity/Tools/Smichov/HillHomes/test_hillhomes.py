@@ -132,6 +132,45 @@ class Baked(unittest.TestCase):
                     self.assertGreaterEqual(H.terrain_clearance(self.world, it), -H.BURIED, (f['id'], it))
                     self.assertLessEqual(it.get('threshold_lift_m', 0), H.MAX_LIFT + 1e-9)
 
+    def terrain_peak(self, box):
+        # A crest between grid samples can hide part of a step. Each PG01
+        # triangle is planar, so its clipped maximum occurs at a vertex.
+        area = H.box_polygons(box)[0]
+        ground = self.world.ground
+        patches, heights = [], []
+        for i in ground.tree.query(area, predicate='intersects'):
+            tri = ground.tris[i]
+            xz = tri[:, [0, 2]]
+            patch = area.intersection(sh.Polygon(xz))
+            if patch.area == 0:
+                continue
+            patches.append(patch)
+            slope = np.linalg.solve(xz[1:] - xz[0], tri[1:, 1] - tri[0, 1])
+            heights.extend(tri[0, 1] + (sh.get_coordinates(patch) - xz[0]) @ slope)
+        self.assertLess(area.difference(sh.union_all(patches)).area, 1e-8, box)
+        return max(heights)
+
+    def test_entire_walk_step_clears_the_ground(self):
+        steps = [row for door in self.layer['doors'] for row in door['walk_steps']]
+        self.assertTrue(steps)
+        for row in steps:
+            self.assertGreater(row[-1], self.terrain_peak(row[:5]), row)
+
+    def test_buried_landings_require_excavation(self):
+        # These two doors originally received steps below the hillside.
+        skipped = {(r['way'], r['door']): r['reason'] for r in self.layer['skipped']}
+        fitted = {(r['way'], r['door']) for r in self.layer['doors']}
+        distance = H.WALL + H.LANDING/2
+        for way in (50215602, 50215477):
+            key = (way, 2)
+            door = next(r['_door'] for r in self.rows if (r['way'], r['door']) == key)
+            nx, nz = door['nx'], door['nz']
+            box = H.oriented(door['x'] + nx*distance, door['z'] + nz*distance,
+                             H.PORCH_HALF, H.LANDING/2, math.degrees(math.atan2(nx, nz)))
+            self.assertGreater(self.terrain_peak(box), door['sill'] + H.MAX_LIFT, key)
+            self.assertNotIn(key, fitted)
+            self.assertIn('excavation', skipped[key])
+
     def test_skips_are_explained(self):
         for s in self.layer['skipped']:
             self.assertTrue(s['reason'])

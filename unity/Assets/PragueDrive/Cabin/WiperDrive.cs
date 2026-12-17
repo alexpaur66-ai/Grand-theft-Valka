@@ -13,7 +13,7 @@ namespace PragueDrive
         public float Sweep { get; private set; }
 
         // The glass fragment reconstructs the last blade contact from the two
-        // most recent strokes, even if the camera was outside the GT.
+        // most recent strokes, even if the camera was outside the car.
         const float NoStroke = -1000f;
         public float StrokeStart { get; private set; } = NoStroke;
         public float PreviousStroke { get; private set; } = NoStroke;
@@ -34,9 +34,9 @@ namespace PragueDrive
         float elapsed, dwell;
         bool moving;
 
-        public void Step(float intensity, float driveTime, float speed = 0)
+        public void Step(float intensity, float driveTime, float speed = 0, bool restart = false)
         {
-            if (driveTime < Time)
+            if (restart || driveTime < Time)
             {
                 moving = false;
                 StrokeStart = PreviousStroke = NoStroke;
