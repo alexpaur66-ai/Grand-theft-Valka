@@ -306,6 +306,7 @@ static class Program
         string resources = Path.Combine(root.FullName, "Assets", "PragueDrive", "Resources");
         var fields = new JsonSerializerOptions { IncludeFields = true };
         CheckCrossoverPresentation(resources, fields);
+        ExteriorDriverFixture.Run(resources, fields);
         var parts = new HashSet<string>();
         var channels = new HashSet<string>();
         MeshPack.Read(File.ReadAllBytes(Path.Combine(resources, "Cabin", "Cockpit.bytes")),

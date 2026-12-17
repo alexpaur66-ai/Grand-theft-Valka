@@ -2,7 +2,7 @@
 
 The cockpit uses the GT's suspended body frame, in metres with +Z forward. The camera sits 361 mm left of centre, 1,085 mm above the road datum and 90 mm behind the axle midpoint. Its 8° downward pitch and 68° vertical field of view leave the horizon above the hood. It inherits the same pitch and roll about the 508 mm pivot as the body. Existing near and far planes are unchanged.
 
-During the seat view, opaque body meshes cast shadows and the exterior glass is hidden. The cockpit supplies its own trim and a copy of the original bonnet surface. The driver occupies a separate batch that disappears when you get out. Changing to an outside view, including holding B, hides the cockpit and restores the car. The front wheels and under-car contact patch stay on their original rig.
+During the seat view, opaque body meshes cast shadows and the exterior glass is hidden. The cockpit supplies its own trim and a copy of the original bonnet surface. The [fitted exterior driver](DriverPose/README.md) appears through the glass while the car is occupied. Changing to an outside view, including holding B, hides the cockpit and restores the car. The front wheels and under-car contact patch stay on their original rig.
 
 ## Art and controls
 

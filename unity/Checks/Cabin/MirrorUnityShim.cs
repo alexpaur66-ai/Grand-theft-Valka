@@ -30,7 +30,7 @@ namespace UnityEngine
     {
         internal readonly List<Transform> Children = new();
         Transform parent;
-        internal bool ActiveParent => parent == null || parent.gameObject.activeInHierarchy;
+        internal Transform Parent => parent;
         public Vector3 position, localPosition;
         public Quaternion rotation, localRotation;
         public void SetParent(Transform target, bool local)
@@ -62,7 +62,7 @@ namespace UnityEngine
         public Transform transform;
         public int layer = 0;
         public bool activeSelf { get; private set; } = true;
-        public bool activeInHierarchy => activeSelf && transform.ActiveParent;
+        public bool activeInHierarchy => activeSelf && (transform.Parent?.gameObject.activeInHierarchy ?? true);
         public GameObject(string name) { this.name = name; transform = AddComponent<Transform>(); }
         public void SetActive(bool active) => activeSelf = active;
         public T AddComponent<T>() where T : Component, new()
@@ -87,6 +87,22 @@ namespace UnityEngine
         }
     }
     class Renderer : Component { public bool forceRenderingOff; public Bounds bounds => default; }
+    readonly struct LOD
+    {
+        public readonly float screenRelativeTransitionHeight;
+        public readonly Renderer[] renderers;
+        public LOD(float height, Renderer[] renderers)
+        {
+            screenRelativeTransitionHeight = height;
+            this.renderers = renderers;
+        }
+    }
+    class LODGroup : Component
+    {
+        public LOD[] Levels { get; private set; }
+        public void SetLODs(LOD[] levels) => Levels = levels;
+        public void RecalculateBounds() {}
+    }
     class MeshRenderer : Renderer
     {
         public Material sharedMaterial;
