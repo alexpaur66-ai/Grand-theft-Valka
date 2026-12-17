@@ -1,0 +1,293 @@
+{
+ "sources": {
+  "tram_js": "src/tram.js carriage()",
+  "eyes": "Transit/TramVisit.cs Views",
+  "pack": "Resources/Transit/Tram.bytes batch \"Driver and passengers\""
+ },
+ "seats": {
+  "total": 22,
+  "occupied_baked": 9,
+  "free": 13,
+  "free_after": 13,
+  "note": "Moving riders keep their own seats; no free seat is used."
+ },
+ "seat_colours": [
+  "87372b",
+  "91703f",
+  "b04831",
+  "cc6144"
+ ],
+ "eyes": [
+  {
+   "name": "Right window",
+   "eye": [
+    0.834,
+    1.985,
+    3.882
+   ],
+   "yaw": 78.0,
+   "pitch": 7.0
+  },
+  {
+   "name": "Left window",
+   "eye": [
+    -0.834,
+    1.985,
+    -4.93
+   ],
+   "yaw": -83.0,
+   "pitch": 9.0
+  },
+  {
+   "name": "Aisle",
+   "eye": [
+    -0.3,
+    2.484,
+    1.6
+   ],
+   "yaw": 8.0,
+   "pitch": 11.0
+  }
+ ],
+ "limits": {
+  "MaxGazeYaw": 0.44,
+  "MaxGazePitch": 0.17,
+  "MaxLeanRoll": 0.07,
+  "MaxLeanPitch": 0.05,
+  "MaxBreath": 0.012,
+  "MaxHandLift": 0.05,
+  "GazeBlend": 1.2,
+  "LeanPerAccel": 0.018,
+  "DoorPull": 0.6,
+  "SwayLag": 0.35
+ },
+ "riders": [
+  {
+   "id": 0,
+   "seed": 1091,
+   "style": 6,
+   "side": -1,
+   "seat_z": -4.208,
+   "baked_yaw": -0.213,
+   "coat": "85563f",
+   "door_yaw": 2.093,
+   "head": [
+    -0.834,
+    1.963,
+    -4.208
+   ],
+   "pick_box": {
+    "x": [
+     -1.154,
+     -0.514
+    ],
+    "y": [
+     1.25,
+     2.2
+    ],
+    "z": [
+     -4.508,
+     -3.758
+    ]
+   },
+   "triangles_removed": 902,
+   "coat_triangles": 120,
+   "coat_in_pick": 120,
+   "overlap_with_other_picks": 0,
+   "head_to_grip_min": 0.2023,
+   "head_to_rail_min": 0.312,
+   "head_aisle_edge_static": 0.719,
+   "head_aisle_edge_moving": 0.6726
+  },
+  {
+   "id": 1,
+   "seed": 1092,
+   "style": 3,
+   "side": 1,
+   "seat_z": -3.414,
+   "baked_yaw": 0.102,
+   "coat": "9c4844",
+   "door_yaw": 2.9411,
+   "head": [
+    0.834,
+    1.963,
+    -3.414
+   ],
+   "pick_box": {
+    "x": [
+     0.514,
+     1.154
+    ],
+    "y": [
+     1.25,
+     2.2
+    ],
+    "z": [
+     -3.714,
+     -2.964
+    ]
+   },
+   "triangles_removed": 1130,
+   "coat_triangles": 120,
+   "coat_in_pick": 120,
+   "overlap_with_other_picks": 0,
+   "head_to_grip_min": 0.245,
+   "head_to_rail_min": 0.312,
+   "head_aisle_edge_static": 0.719,
+   "head_aisle_edge_moving": 0.6726
+  },
+  {
+   "id": 2,
+   "seed": 1093,
+   "style": 2,
+   "side": 1,
+   "seat_z": 2.938,
+   "baked_yaw": -0.176,
+   "coat": "52565f",
+   "door_yaw": 0.1624,
+   "head": [
+    0.834,
+    1.963,
+    2.938
+   ],
+   "pick_box": {
+    "x": [
+     0.514,
+     1.154
+    ],
+    "y": [
+     1.25,
+     2.2
+    ],
+    "z": [
+     2.6380000000000003,
+     3.3880000000000003
+    ]
+   },
+   "triangles_removed": 902,
+   "coat_triangles": 120,
+   "coat_in_pick": 120,
+   "overlap_with_other_picks": 0,
+   "head_to_grip_min": 0.3012,
+   "head_to_rail_min": 0.312,
+   "head_aisle_edge_static": 0.719,
+   "head_aisle_edge_moving": 0.6726
+  },
+  {
+   "id": 3,
+   "seed": 1094,
+   "style": 1,
+   "side": -1,
+   "seat_z": 4.526,
+   "baked_yaw": 0.427,
+   "coat": "876037",
+   "door_yaw": 1.1715,
+   "head": [
+    -0.834,
+    1.963,
+    4.526
+   ],
+   "pick_box": {
+    "x": [
+     -1.154,
+     -0.514
+    ],
+    "y": [
+     1.25,
+     2.2
+    ],
+    "z": [
+     4.226,
+     4.976
+    ]
+   },
+   "triangles_removed": 966,
+   "coat_triangles": 120,
+   "coat_in_pick": 120,
+   "overlap_with_other_picks": 0,
+   "head_to_grip_min": 0.2761,
+   "head_to_rail_min": 0.312,
+   "head_aisle_edge_static": 0.719,
+   "head_aisle_edge_moving": 0.6726
+  }
+ ],
+ "pick": {
+  "batch_triangles": 15678,
+  "removed": 3900,
+  "seat_colour_triangles_removed": 0
+ },
+ "door_sightlines": [
+  {
+   "eye": "Right window",
+   "door": -5.4,
+   "nearest_door": false,
+   "rays": 35,
+   "static": 26,
+   "moving_worst": 30
+  },
+  {
+   "eye": "Right window",
+   "door": 0.0,
+   "nearest_door": false,
+   "rays": 35,
+   "static": 11,
+   "moving_worst": 15
+  },
+  {
+   "eye": "Right window",
+   "door": 5.4,
+   "nearest_door": true,
+   "rays": 35,
+   "static": 0,
+   "moving_worst": 0
+  },
+  {
+   "eye": "Left window",
+   "door": -5.4,
+   "nearest_door": true,
+   "rays": 35,
+   "static": 0,
+   "moving_worst": 0
+  },
+  {
+   "eye": "Left window",
+   "door": 0.0,
+   "nearest_door": false,
+   "rays": 35,
+   "static": 0,
+   "moving_worst": 0
+  },
+  {
+   "eye": "Left window",
+   "door": 5.4,
+   "nearest_door": false,
+   "rays": 35,
+   "static": 3,
+   "moving_worst": 25
+  },
+  {
+   "eye": "Aisle",
+   "door": -5.4,
+   "nearest_door": false,
+   "rays": 35,
+   "static": 5,
+   "moving_worst": 5
+  },
+  {
+   "eye": "Aisle",
+   "door": 0.0,
+   "nearest_door": true,
+   "rays": 35,
+   "static": 0,
+   "moving_worst": 0
+  },
+  {
+   "eye": "Aisle",
+   "door": 5.4,
+   "nearest_door": false,
+   "rays": 35,
+   "static": 0,
+   "moving_worst": 0
+  }
+ ]
+}
