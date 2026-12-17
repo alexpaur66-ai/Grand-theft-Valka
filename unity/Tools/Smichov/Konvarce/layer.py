@@ -225,7 +225,7 @@ def windows(route):
 
 
 class Context:
-    def __init__(self):
+    def __init__(self, *, window_override=None, keep=neighbours):
         self.layers = make_layers()
         self.route = sh.LineString(samples()[:, [1, 3]])
         self.paving, grass, self.walls = read_pg01()
@@ -238,12 +238,12 @@ class Context:
         self.buildings = sh.union_all([polygon(r) for r in layer('buildings')+layer('parts')])
         rows = [b for n in COLLISION_SOURCES for b in layer(n+'-collisions')]
         self.obstacles = sh.union_all(rectangles(rows))
-        self.windows = windows(self.route)
+        self.windows = windows(self.route) if window_override is None else window_override
         area = sh.union_all([substring(self.route, s0, s1) for _, _, s0, s1 in self.windows]).buffer(25)
         self.ground = Surface(grass, area)
         # Every installed solid box near the layer (PG01 obstacle rows and the
         # collision sources): new solids keep PASSAGE from these.
-        walls = rectangles(neighbours(self.walls).tolist())
+        walls = rectangles(keep(self.walls).tolist())
         self.hard = sh.union_all([self.obstacles, *walls[sh.intersects(walls, area)]])
         sh.prepare(self.hard)
         # The two trunks that split the left gaps: open bands either side.
@@ -1251,14 +1251,17 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
     from DriveLinks.Verge import build as verge
     from HillGarage.ground import Ground
     from SouthGardens.build import contacts
-    district = [*meshes, *hillhomes.meshes()]
+    from HillGates import gates
+    frontage, gate_rows = gates.fitted()
+    district = [*meshes, *hillhomes.meshes(), *frontage]
     count = sum(len(mesh['indices'])//3 for mesh in district)
     if count > BUDGET:
         raise ValueError(f'Konvářce layer over budget: {count} triangles')
     write_pack(pack, district)
     _, south_tops = contacts()
     tops = [*camera_tops(pack, boxes), *south_tops, *hillhomes.camera_rows(),
-            *verge.camera_tops(Ground(RES/'Ground.bytes'))]
+            *verge.camera_tops(Ground(RES/'Ground.bytes')),
+            *([*row, top] for row, top in zip(gate_rows['solid'], gate_rows['camera_tops_m'], strict=True))]
     np.savetxt(pack.with_name('CameraTops.csv'), tops,
                delimiter=',', fmt='%.5f', header='x,z,halfWidth,halfLength,yaw,top', comments='')
     rows = {'note': 'Read by street.py for the shared Ground.bytes. Same convention as '
@@ -1274,7 +1277,7 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
                         'geometry; clear_m is the plan distance between the geometry either side '
                         '(null where the opening runs to a window end).',
                 'body_m': BODY, 'passage_m': round(PASSAGE, 2),
-                'soft': passable_rows(ctx, runs), 'openings': openings(ctx, runs)}
+                'soft': passable_rows(ctx, runs) + gate_rows['soft'], 'openings': openings(ctx, runs)}
         passable.write_text(json.dumps(data, ensure_ascii=False, indent=1)+'\n', encoding='utf-8')
 
 

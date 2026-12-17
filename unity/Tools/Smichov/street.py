@@ -16,6 +16,7 @@ from andel_contacts import arcade_outline
 from DomovyLife import placement as recycling
 from HillGarage import garage as hill_garage
 from NovySmichov import entrance
+from RadlickaShop import shop as radlicka_shop
 from hill_footway import assign as assign_hill_footways
 from KerbRamps.integration import Openings
 
@@ -188,6 +189,7 @@ def fleet_groups():
 
 
 def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
+    collect_ceilings = ceilings is not None
     if ceilings is None:
         ceilings = []
     result = []
@@ -248,6 +250,11 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
         # not let the previous bake block the posts' own locations.
         from LinkFurniture.link_furniture import contacts
         result.extend(contacts())
+    if collect_ceilings:
+        ceilings.extend(radlicka_shop.roofs())
+    # Keep the stepped wall, three piers and open gate after all older contacts.
+    source = Path(__file__).parent / 'HillGates/cluster.json'
+    result.extend(json.loads(source.read_text(encoding='utf-8'))['solid'])
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 

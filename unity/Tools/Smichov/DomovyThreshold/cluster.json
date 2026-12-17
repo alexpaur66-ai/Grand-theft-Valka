@@ -1,0 +1,548 @@
+{
+ "survey": {
+  "faces": [
+   {
+    "face": 0,
+    "length": 15.75,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.158,
+     -0.987
+    ]
+   },
+   {
+    "face": 1,
+    "length": 21.72,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.987,
+     0.159
+    ]
+   },
+   {
+    "face": 2,
+    "length": 1.36,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.141,
+     -0.99
+    ]
+   },
+   {
+    "face": 3,
+    "length": 15.71,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.987,
+     0.159
+    ]
+   },
+   {
+    "face": 4,
+    "length": 1.55,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     -0.123,
+     0.992
+    ]
+   },
+   {
+    "face": 5,
+    "length": 24.27,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.986,
+     0.166
+    ]
+   },
+   {
+    "face": 6,
+    "length": 15.56,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     -0.16,
+     0.987
+    ]
+   },
+   {
+    "face": 7,
+    "length": 24.43,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     -0.988,
+     -0.157
+    ]
+   },
+   {
+    "face": 8,
+    "length": 15.37,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     -0.162,
+     0.987
+    ]
+   },
+   {
+    "face": 9,
+    "length": 1.92,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.995,
+     0.1
+    ]
+   },
+   {
+    "face": 10,
+    "length": 15.15,
+    "public": 1.0,
+    "door": true,
+    "normal": [
+     -0.152,
+     0.988
+    ]
+   },
+   {
+    "face": 11,
+    "length": 2.14,
+    "public": 1.0,
+    "door": true,
+    "normal": [
+     -0.984,
+     -0.179
+    ]
+   },
+   {
+    "face": 12,
+    "length": 20.77,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     -0.147,
+     0.989
+    ]
+   },
+   {
+    "face": 13,
+    "length": 1.77,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.976,
+     0.218
+    ]
+   },
+   {
+    "face": 14,
+    "length": 5.43,
+    "public": 1.0,
+    "door": true,
+    "normal": [
+     0.141,
+     -0.99
+    ]
+   },
+   {
+    "face": 15,
+    "length": 20.94,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.988,
+     0.156
+    ]
+   },
+   {
+    "face": 16,
+    "length": 15.53,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     -0.148,
+     0.989
+    ]
+   },
+   {
+    "face": 17,
+    "length": 63.63,
+    "public": 1.0,
+    "door": true,
+    "normal": [
+     -0.987,
+     -0.16
+    ]
+   },
+   {
+    "face": 18,
+    "length": 15.56,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.16,
+     -0.987
+    ]
+   },
+   {
+    "face": 19,
+    "length": 25.22,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.987,
+     0.16
+    ]
+   },
+   {
+    "face": 20,
+    "length": 15.37,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.162,
+     -0.987
+    ]
+   },
+   {
+    "face": 21,
+    "length": 1.16,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     -0.986,
+     -0.165
+    ]
+   },
+   {
+    "face": 22,
+    "length": 15.15,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.152,
+     -0.988
+    ]
+   },
+   {
+    "face": 23,
+    "length": 1.16,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.986,
+     0.165
+    ]
+   },
+   {
+    "face": 24,
+    "length": 15.37,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     0.162,
+     -0.987
+    ]
+   },
+   {
+    "face": 25,
+    "length": 21.72,
+    "public": 1.0,
+    "door": false,
+    "normal": [
+     -0.987,
+     -0.159
+    ]
+   }
+  ],
+  "runs": [
+   {
+    "faces": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "length": 64.61,
+    "door": false
+   },
+   {
+    "faces": [
+     17
+    ],
+    "length": 63.63,
+    "door": true
+   },
+   {
+    "faces": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "length": 55.37,
+    "door": true
+   },
+   {
+    "faces": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ],
+    "length": 48.23,
+    "door": false
+   },
+   {
+    "faces": [
+     19
+    ],
+    "length": 25.22,
+    "door": false
+   },
+   {
+    "faces": [
+     7
+    ],
+    "length": 24.43,
+    "door": false
+   },
+   {
+    "faces": [
+     25
+    ],
+    "length": 21.72,
+    "door": false
+   },
+   {
+    "faces": [
+     15
+    ],
+    "length": 20.94,
+    "door": false
+   },
+   {
+    "faces": [
+     0
+    ],
+    "length": 15.75,
+    "door": false
+   },
+   {
+    "faces": [
+     6
+    ],
+    "length": 15.56,
+    "door": false
+   },
+   {
+    "faces": [
+     18
+    ],
+    "length": 15.56,
+    "door": false
+   },
+   {
+    "faces": [
+     16
+    ],
+    "length": 15.53,
+    "door": false
+   },
+   {
+    "faces": [
+     14
+    ],
+    "length": 5.43,
+    "door": true
+   }
+  ],
+  "weakest": {
+   "faces": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "length": 64.61,
+   "door": false
+  },
+  "face": 1
+ },
+ "address": {
+  "node": 296780035,
+  "ruian": "22076999",
+  "inside_outline": true,
+  "nearest_walls": [
+   {
+    "face": 7,
+    "distance": 8.65
+   },
+   {
+    "face": 8,
+    "distance": 8.65
+   },
+   {
+    "face": 24,
+    "distance": 8.95
+   }
+  ],
+  "street_walls_with_door": []
+ },
+ "candidates": [
+  {
+   "u": 3.306,
+   "to_group": 1.27,
+   "to_stop": 9.26,
+   "stop_cos": 0.986,
+   "ok": false
+  },
+  {
+   "u": 5.612,
+   "to_group": 3.09,
+   "to_stop": 9.91,
+   "stop_cos": 0.921,
+   "ok": true
+  },
+  {
+   "u": 7.575,
+   "to_group": 4.97,
+   "to_stop": 10.83,
+   "stop_cos": 0.843,
+   "ok": true
+  },
+  {
+   "u": 9.881,
+   "to_group": 7.23,
+   "to_stop": 12.22,
+   "stop_cos": 0.747,
+   "ok": true
+  },
+  {
+   "u": 11.844,
+   "to_group": 9.18,
+   "to_stop": 13.61,
+   "stop_cos": 0.671,
+   "ok": true
+  },
+  {
+   "u": 14.15,
+   "to_group": 11.47,
+   "to_stop": 15.4,
+   "stop_cos": 0.593,
+   "ok": true
+  },
+  {
+   "u": 16.113,
+   "to_group": 13.42,
+   "to_stop": 17.02,
+   "stop_cos": 0.536,
+   "ok": true
+  },
+  {
+   "u": 18.418,
+   "to_group": 15.72,
+   "to_stop": 19.0,
+   "stop_cos": 0.48,
+   "ok": true
+  }
+ ],
+ "chosen": {
+  "u": 5.612,
+  "to_group": 3.09,
+  "to_stop": 9.91,
+  "stop_cos": 0.921,
+  "ok": true
+ },
+ "cluster": {
+  "face": 1,
+  "u": 5.612,
+  "ground": 5.478,
+  "opening_width": 1.8,
+  "head": 9.325,
+  "door_head": 7.778,
+  "lamp_anchor": [
+   -33.256,
+   7.766,
+   -400.944
+  ],
+  "threshold_m2": 3.79,
+  "triangles": {
+   "DomovyThreshold · stone": 60,
+   "DomovyThreshold · glazing": 10,
+   "DomovyThreshold · metal": 152,
+   "DomovyThreshold · threshold": 4,
+   "Domovy · side entry lamp": 2
+  }
+ },
+ "checks": {
+  "max_depth_below_2_5m": 0.159,
+  "min_depth": -0.0,
+  "nearest_pane_gap": 0.214,
+  "gap_to_sill_above": 1.229,
+  "threshold_lift_mm": [
+   6.0,
+   6.0
+  ],
+  "threshold_on_pavement": true,
+  "sill_on_pavement": true,
+  "sill_line_fall_mm": 21.2,
+  "sill_above_paving_mm": 3.1,
+  "threshold_coverage_pct": 100.0,
+  "jamb_foot_below_ground": true,
+  "promenades_within_6m": [
+   [
+    3.029,
+    209
+   ]
+  ],
+  "min_walker_clearance": 3.029,
+  "group_to_threshold": 1.67,
+  "group_to_solids": 2.15
+ },
+ "access": {
+  "stop W kerb strip": {
+   "length": 52.8,
+   "widest_route_clear_width": 1.4,
+   "steepest_grade_pct": 4.3,
+   "max_rise_per_cell_mm": 19.2,
+   "target_snap_m": 0.09
+  },
+  "E2 mouth": {
+   "length": 39.5,
+   "widest_route_clear_width": 1.0,
+   "steepest_grade_pct": 3.3,
+   "max_rise_per_cell_mm": 9.3,
+   "target_snap_m": 0.43
+  },
+  "E1 mouth": {
+   "length": 54.5,
+   "widest_route_clear_width": 1.1,
+   "steepest_grade_pct": 3.3,
+   "max_rise_per_cell_mm": 12.4,
+   "target_snap_m": 0.24
+  },
+  "main entrance (north court)": {
+   "length": 130.0,
+   "widest_route_clear_width": 1.0,
+   "steepest_grade_pct": 3.8,
+   "max_rise_per_cell_mm": 10.4,
+   "target_snap_m": 0.49
+  }
+ },
+ "nearest_lowered_kerb": {
+  "node": 5204179842,
+  "distance_m": 383.6
+ }
+}

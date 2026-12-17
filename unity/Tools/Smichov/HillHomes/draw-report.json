@@ -19,8 +19,8 @@
    "vertices": 60
   }
  ],
- "konvarce_triangles_before": 14434,
- "konvarce_triangles_after": 14524,
+ "konvarce_triangles_before": 16178,
+ "konvarce_triangles_after": 16268,
  "added_triangles": 90,
  "walk_rows": 2,
  "pack_sha256": "d2881301d51d49a6a70d52a851c7d52295a16343a53889977a047f7e616a8c4c"

@@ -27,6 +27,8 @@ import json
 import math
 from pathlib import Path
 
+from RadlickaShop import shop
+
 HERE = Path(__file__).resolve().parent
 
 # Game id = 2**45 + OSM way 30635554 (building=commercial, building:levels=7,
@@ -209,7 +211,7 @@ def ribbon(face, u0, u1, y0, y1, key, art):
                    inset=-S['glass_in'])
 
 
-def storefront(face, left, right, ground, bottom, head, display, entry):
+def storefront(face, left, right, ground, bottom, head, display, entry, display_roofs):
     """Inset display bay or street entrance. All fittings stay behind the wall."""
     width = right - left
     z = -SPEC['recess']
@@ -220,7 +222,10 @@ def storefront(face, left, right, ground, bottom, head, display, entry):
     sill = ground + (.045 if entry else .24)
     transom = min(head - .25, ground + 2.58)
     face.panel(left, right, bottom, sill, z, '494948')
-    face.panel(left, right, sill, transom, z, 'e2e0d9', ('shop', display))
+    if entry or not shop.build(face, left, right, sill, transom, z):
+        face.panel(left, right, sill, transom, z, 'e2e0d9', ('shop', display))
+    else:
+        display_roofs.append(shop.roof(face, left, right, transom, z))
     # Keep the clerestory panes at the scale of the upper ribbons. A single
     # office tile across a broad span would stretch both the glass and light.
     rails = mullions(left, right)
@@ -285,7 +290,7 @@ def street_wall(face, spec, art, index):
             if p1 - p0 > .3:
                 entry = p1 - p0 > 2.32 and (b + index) % 3 == 1
                 spec['entries'] += storefront(face, p0, p1, ground, bottom, base + f0,
-                                              (key*7 + b) % 32, entry)
+                                              (key*7 + b) % 32, entry, spec['display_roofs'])
         for e in edges:
             a0, a1 = max(u0, e - S['pier_width']/2), min(u1, e + S['pier_width']/2)
             if a1 - a0 > .05:
@@ -358,6 +363,7 @@ def build(building, art):
     """Draw the street walls, top-ups, steps and raised roofs. Returns triangles added."""
     spec = building.radlicka
     spec['outline'] = building.shape
+    spec['display_roofs'] = []
     batches = building.batches
     before = sum(len(b.indices) for b in batches.values())
     others = [shape for record, shape in building.city.parcels

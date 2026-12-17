@@ -1,0 +1,188 @@
+{
+ "source": "© OpenStreetMap contributors, api.openstreetmap.org/api/0.6/map",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "attribution": "https://www.openstreetmap.org/copyright",
+ "retrieved": "2026-12-17",
+ "bbox": [
+  14.402162,
+  50.067779,
+  14.404261,
+  50.069038
+ ],
+ "convention": "[east, north] metres from the route origin, data/projection.py",
+ "complex": {
+  "id": 30625501,
+  "version": 11,
+  "edited": "2026-07-07",
+  "tags": {
+   "building": "residential",
+   "building:levels": "6",
+   "roof:shape": "flat",
+   "name": "Ženské domovy",
+   "ref:ruian:building": "21913331",
+   "wikidata": "Q10282901",
+   "source": "cuzk:ruian"
+  },
+  "entrances": [
+   3808331000
+  ]
+ },
+ "nodes": [
+  {
+   "id": 3808331000,
+   "version": 3,
+   "edited": "2024-07-28",
+   "role": "main entrance",
+   "tags": {
+    "entrance": "main"
+   },
+   "xz": [
+    -76.584,
+    -373.867
+   ]
+  },
+  {
+   "id": 296780035,
+   "version": 3,
+   "edited": "2024-03-30",
+   "role": "Stroupežnického address point",
+   "tags": {
+    "addr:street": "Stroupežnického",
+    "ref:ruian:addr": "22076999",
+    "source:addr": "cuzk:ruian"
+   },
+   "xz": [
+    -48.813,
+    -379.006
+   ]
+  },
+  {
+   "id": 296821454,
+   "version": 3,
+   "edited": "2024-03-30",
+   "role": "Za Ženskými domovy address point",
+   "tags": {
+    "addr:street": "Za Ženskými domovy",
+    "ref:ruian:addr": "22077006",
+    "source:addr": "cuzk:ruian"
+   },
+   "xz": [
+    -73.477,
+    -390.485
+   ]
+  },
+  {
+   "id": 296720172,
+   "version": 4,
+   "edited": "2024-03-30",
+   "role": "Ostrovského address point",
+   "tags": {
+    "addr:street": "Ostrovského",
+    "ref:ruian:addr": "22076972",
+    "source:addr": "cuzk:ruian"
+   },
+   "xz": [
+    -77.042,
+    -379.362
+   ]
+  },
+  {
+   "id": 296799176,
+   "version": 3,
+   "edited": "2024-03-30",
+   "role": "Radlická address point",
+   "tags": {
+    "addr:street": "Radlická",
+    "ref:ruian:addr": "22076981",
+    "source:addr": "cuzk:ruian"
+   },
+   "xz": [
+    -110.677,
+    -391.574
+   ]
+  },
+  {
+   "id": 25675275,
+   "version": 16,
+   "edited": "2026-10-07",
+   "role": "bus stop W",
+   "tags": {
+    "highway": "bus_stop",
+    "public_transport": "platform",
+    "local_ref": "W",
+    "kerb": "raised",
+    "lit": "yes"
+   },
+   "xz": [
+    -23.748,
+    -403.321
+   ]
+  },
+  {
+   "id": 938281565,
+   "version": 7,
+   "edited": "2026-08-18",
+   "role": "recycling point",
+   "tags": {
+    "amenity": "recycling",
+    "recycling_type": "container"
+   },
+   "xz": [
+    -21.335,
+    -410.551
+   ]
+  },
+  {
+   "id": 1119424644,
+   "version": 6,
+   "edited": "2024-01-15",
+   "role": "E1 subway entrance",
+   "tags": {
+    "railway": "subway_entrance",
+    "name": "E1",
+    "wheelchair": "yes"
+   },
+   "xz": [
+    -34.257,
+    -361.832
+   ]
+  },
+  {
+   "id": 1119424623,
+   "version": 5,
+   "edited": "2022-07-18",
+   "role": "E2 subway entrance",
+   "tags": {
+    "railway": "subway_entrance",
+    "name": "E2",
+    "wheelchair": "no"
+   },
+   "xz": [
+    -38.554,
+    -420.951
+   ]
+  },
+  {
+   "id": 338726937,
+   "version": 5,
+   "edited": "2024-07-28",
+   "role": "east face, south corner",
+   "tags": {},
+   "xz": [
+    -32.561,
+    -406.558
+   ]
+  },
+  {
+   "id": 338726939,
+   "version": 5,
+   "edited": "2024-07-28",
+   "role": "east face, north corner",
+   "tags": {},
+   "xz": [
+    -36.019,
+    -385.057
+   ]
+  }
+ ]
+}
