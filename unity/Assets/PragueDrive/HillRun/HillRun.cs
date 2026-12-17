@@ -206,7 +206,7 @@ namespace PragueDrive
         public bool NewBest { get; private set; }
 
         bool havePrevious, wasInContact;
-        float prevX, prevZ, prevSpeed, prevYaw, prevStation, maxStation;
+        float prevX, prevZ, prevSpeed, prevYaw, prevPavement, prevImpact, prevStation, maxStation;
         float longAccel, latAccel;
 
         public HillRun(HillRunCourse course) { Course = course; }
@@ -221,15 +221,26 @@ namespace PragueDrive
         /// <summary>Player asks to arm. Needs a stopped GT, driver aboard, on the route just before the start.</summary>
         public HillRunRefusal Arm(in HillRunSample now)
         {
-            if (State == HillRunState.Running) return HillRunRefusal.AlreadyRunning;
-            if (!now.InCar) return HillRunRefusal.NotInCar;
-            if (Abs(now.Speed) > ArmMaxSpeed) return HillRunRefusal.Moving;
-            var (station, offset) = Course.Locate(now.X, now.Z);
-            if (offset > HillRunCourse.CorridorHalfWidth || station > Course.Start - 1f || station < Course.Start - ArmBehindStart)
-                return HillRunRefusal.NotAtStart;
+            var refusal = CanArm(now, out float station);
+            if (refusal != HillRunRefusal.None) return refusal;
             ResetRun();
             State = HillRunState.Armed;
             Remember(now, station);
+            return HillRunRefusal.None;
+        }
+
+        internal HillRunRefusal CanArm(in HillRunSample now) => CanArm(now, out _);
+
+        HillRunRefusal CanArm(in HillRunSample now, out float station)
+        {
+            station = 0;
+            if (State == HillRunState.Running) return HillRunRefusal.AlreadyRunning;
+            if (!now.InCar) return HillRunRefusal.NotInCar;
+            if (Abs(now.Speed) > ArmMaxSpeed) return HillRunRefusal.Moving;
+            var location = Course.Locate(now.X, now.Z);
+            station = location.station;
+            if (location.offset > HillRunCourse.CorridorHalfWidth || station > Course.Start - 1f || station < Course.Start - ArmBehindStart)
+                return HillRunRefusal.NotAtStart;
             return HillRunRefusal.None;
         }
 
@@ -252,12 +263,14 @@ namespace PragueDrive
         public void Update(in HillRunSample now)
         {
             if (State == HillRunState.Idle || State == HillRunState.Finished || State == HillRunState.Void) return;
-            if (now.Paused || !(now.Seconds > 0) || float.IsInfinity(now.Seconds))
+            // An explicit change of player or pose is an event, even when the clock is frozen.
+            if (!now.InCar || now.Teleported)
             {
-                // Pausing freezes the clock. A pose change while paused is a
-                // discontinuity and is judged on the next running frame.
+                if (State == HillRunState.Armed) Dismiss();
+                else Void(now.Teleported ? HillRunVoid.Discontinuity : HillRunVoid.LeftCar);
                 return;
             }
+            if (now.Paused || !(now.Seconds > 0) || float.IsInfinity(now.Seconds)) return;
             float dt = Min(now.Seconds, .25f);
             curX = now.X;
             curZ = now.Z;
@@ -266,9 +279,8 @@ namespace PragueDrive
                 UpdateArmed(now, dt);
                 return;
             }
-            if (!now.InCar) { Void(HillRunVoid.LeftCar); return; }
             if (now.Airborne) { Void(HillRunVoid.Jump); return; }
-            if (now.Teleported || Moved(now, dt)) { Void(HillRunVoid.Discontinuity); return; }
+            if (Moved(now, dt)) { Void(HillRunVoid.Discontinuity); return; }
             var (station, offset) = Course.Locate(now.X, now.Z);
             if (offset > HillRunCourse.CorridorHalfWidth) { Void(HillRunVoid.LeftCourse); return; }
             if (station < maxStation - MaxBacktrack) { Void(HillRunVoid.WrongWay); return; }
@@ -281,19 +293,19 @@ namespace PragueDrive
 
             bool crossed = Cross(Course.Gates[NextGate], out float t, out bool forward);
             if (crossed && !forward) { Void(HillRunVoid.WrongWay); return; }
-            Accumulate(now, dt, 1f);
             if (crossed)
             {
-                float at = (float)(elapsed - (double)dt * (1f - t));
-                RecordSplit(at);
-                if (NextGate == Course.Gates.Length) Finish(at);
+                Accumulate(now, dt, 0, t);
+                RecordSplit(Elapsed);
+                if (NextGate == Course.Gates.Length) Finish(Elapsed);
+                else Accumulate(now, dt, t, 1);
             }
+            else Accumulate(now, dt, 0, 1);
             Remember(now, station);
         }
 
         void UpdateArmed(in HillRunSample now, float dt)
         {
-            if (!now.InCar || now.Teleported) { State = HillRunState.Idle; havePrevious = false; return; }
             var (station, offset) = Course.Locate(now.X, now.Z);
             float dx = now.X - Course.Gates[0].X, dz = now.Z - Course.Gates[0].Z;
             if (dx * dx + dz * dz > DisarmDistance * DisarmDistance) { State = HillRunState.Idle; havePrevious = false; return; }
@@ -305,7 +317,8 @@ namespace PragueDrive
                 elapsed = 0;
                 maxStation = station;
                 // Score and clock only the part of the frame after the line.
-                Accumulate(now, dt, 1f - t);
+                wasInContact = prevImpact > .02f;
+                Accumulate(now, dt, t, 1);
                 Remember(now, station);
                 return;
             }
@@ -341,18 +354,22 @@ namespace PragueDrive
 
         float curX, curZ;
 
-        void Accumulate(in HillRunSample now, float dt, float share)
+        void Accumulate(in HillRunSample now, float dt, float from, float to)
         {
+            float share = to - from;
+            if (!(share > 0)) return;
             elapsed += (double)dt * share;
             float span = dt * share;
             // Accelerations from real deltas, smoothed with a frame-rate independent filter.
             {
-                float alpha = 1f - Exp(-dt / SmoothingSeconds);
+                float alpha = 1f - Exp(-span / SmoothingSeconds);
                 float yawRate = (float)Math.IEEERemainder(now.Yaw - prevYaw, 360) * PI / 180f / dt;
                 longAccel += alpha * ((now.Speed - prevSpeed) / dt - longAccel);
-                latAccel += alpha * (Abs(now.Speed * yawRate) - latAccel);
+                float meanSpeed = prevSpeed + (.5f * (from + to)) * (now.Speed - prevSpeed);
+                latAccel += alpha * (Abs(meanSpeed * yawRate) - latAccel);
             }
-            float kph = Abs(now.Speed) * 3.6f;
+            float speed = prevSpeed + to * (now.Speed - prevSpeed);
+            float kph = Abs(speed) * 3.6f;
             PeakKph = Max(PeakKph, kph);
             float penalty = 0;
             if (kph > SpeedLimitKph)
@@ -360,7 +377,7 @@ namespace PragueDrive
                 SpeedingSeconds += span;
                 penalty += span * (SpeedingPerSecond + kph - SpeedLimitKph);
             }
-            float sign = now.Speed >= 0 ? 1 : -1;
+            float sign = speed >= 0 ? 1 : -1;
             float braking = Max(0, -sign * longAccel), accel = Max(0, sign * longAccel);
             float overLat = Max(0, latAccel - LateralLimit) / LateralLimit;
             float overBrake = Max(0, braking - BrakeLimit) / BrakeLimit;
@@ -374,11 +391,14 @@ namespace PragueDrive
                 HarshSeconds += span;
                 penalty += span * HarshPerSecond * (1 + over);
             }
-            if (now.Pavement > .5f)
+            if ((to == 1 ? now.Pavement : prevPavement) > .5f)
             {
                 PavementSeconds += span;
                 penalty += span * PavementPerSecond;
             }
+            // A contact seen only in the final sample has no known time before a split.
+            // Charge it at that endpoint, if that endpoint is still part of the run.
+            if (to == 1)
             {
                 bool contact = now.Impact > .02f;
                 if (contact && !wasInContact) { Contacts++; penalty += ContactPenalty; }
@@ -444,6 +464,8 @@ namespace PragueDrive
             prevZ = curZ = now.Z;
             prevSpeed = now.Speed;
             prevYaw = now.Yaw;
+            prevPavement = now.Pavement;
+            prevImpact = now.Impact;
             prevStation = station;
             maxStation = Max(maxStation, station);
             havePrevious = true;
@@ -473,12 +495,19 @@ namespace PragueDrive
             var style = NumberStyles.Float;
             var c = CultureInfo.InvariantCulture;
             if (!float.TryParse(parts[0], style, c, out float score) || !float.TryParse(parts[1], style, c, out float time)) return false;
+            if (!(score >= 0 && score <= FullScore && time > 0 && !float.IsInfinity(time))) return false;
+            float lastTime = 0, lastScore = FullScore;
             for (int i = 0; i < times.Length; ++i)
             {
                 var pair = parts[i + 2].Split(',');
                 if (pair.Length != 2 || !float.TryParse(pair[0], style, c, out times[i]) || !float.TryParse(pair[1], style, c, out scores[i]))
                     return false;
+                if (!(times[i] > lastTime && times[i] <= time && scores[i] >= score && scores[i] <= lastScore))
+                    return false;
+                lastTime = times[i];
+                lastScore = scores[i];
             }
+            if (lastTime != time || lastScore != score) return false;
             BestScore = score;
             BestTime = time;
             BestTimes = times;

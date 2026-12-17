@@ -9,6 +9,11 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/HillRun/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Parking/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Runtime/DriveChallenges.cs" />
+    <Compile Include="../../Assets/PragueDrive/DistrictMap/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/StreetSearch/StreetSearch.cs" />
+    <Compile Include="../../Assets/PragueDrive/Wayfinding/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
@@ -18,5 +23,7 @@
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Names/Places.txt" Link="Places.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Names/Streets.txt" Link="Streets.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

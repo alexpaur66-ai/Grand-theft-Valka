@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 namespace PragueDrive
 {
     /// <summary>Single local player. The district is generated entirely from versioned resources.</summary>
-    public sealed class PragueGame : MonoBehaviour
+    public sealed partial class PragueGame : MonoBehaviour
     {
         internal enum Mode { Loading, Ready, Driving, Photo, Map, Error }
         internal Mode State { get; private set; }
@@ -240,13 +240,15 @@ namespace PragueDrive
                             Shader.SetGlobalFloat(BreezeTime, 0);
                             SetScene();
                             art = new MeshLibrary { ObserveFixtures = atmosphere.Collect };
-                            Map = new FreeDriveMap(Data("Route").text);
+                            string route = Data("Route").text;
+                            Map = new FreeDriveMap(route);
                             var streets = Resources.Load<TextAsset>("Names/Streets");
                             if (!streets) throw new InvalidOperationException("Missing street names.");
                             Guide = new RoadGuide(Map, streets.text);
                             var places = Resources.Load<TextAsset>("Names/Places");
                             if (!places) throw new InvalidOperationException("Missing district directory.");
                             Places = new DistrictDirectory(Map, streets.text, places.text);
+                            InitChallenges(route);
                             Status = "Following the terrain";
                             break;
                         case 1:
@@ -345,6 +347,7 @@ namespace PragueDrive
 
         void ResetTo(FreeDriveMap.Place p)
         {
+            Challenges.Invalidate(Car, teleported: true);
             flats.Exit();
             CloseGt();
             seats.Reset();
@@ -382,6 +385,7 @@ namespace PragueDrive
             if (OnFoot && Pin.Active && PhotoGuide.Find(Pin.Name) is PhotoWalk.Stop mark)
                 atEntrance = Picture == mark;
             Pin.Update(PlayerX, PlayerZ, OnFoot, atEntrance);
+            Challenges.Select(Pin.Active ? Pin.Name : null);
         }
 
         void Follow(float dt)
@@ -453,7 +457,7 @@ namespace PragueDrive
                 if (gt.HasDoors && walk.TryGetGtDoor(out bool right, out float room, out _))
                     door.StepOut(right, room);
                 gt.Place(Car, ground, Lights, false, false);
-                Show("On foot    /    Shift to run    /    Drag to look");
+                ChallengeExit();
             }
             controller.Reset();
             Guide.Reset();
@@ -754,12 +758,14 @@ namespace PragueDrive
             {
                 Drive();
                 pad = default;
+                accept = false;
             }
             if (State == Mode.Map && accept) { Drive(); return; }
             if (State == Mode.Map && recover) { Recover(); return; }
             if (State != Mode.Driving) return;
             if (recover) { Recover(); return; }
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
+            if (accept && AcceptChallenge()) return;
             if (Pressed(KeyCode.Tab)) HideHud = !HideHud;
             if (seats.Active && (changeSeat || Pressed(KeyCode.E) || Pressed(KeyCode.W) ||
                 Pressed(KeyCode.S) || Pressed(KeyCode.A) || Pressed(KeyCode.D) ||
@@ -883,6 +889,7 @@ namespace PragueDrive
                                Input.GetKeyDown(KeyCode.H));
                 Trip += Mathf.Abs(Car.Speed) * dt;
             }
+            ScoreChallenges(dt);
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
             crowd.Step(Car, dt, walk.Body);

@@ -38,6 +38,8 @@ static class Program
         Check(eager.State == HillRunState.Finished && eager.Score < careful.Score && eager.Elapsed < careful.Elapsed,
             $"same route with Checks/Route's full-throttle law: {eager.Elapsed:F1} s (careful {careful.Elapsed:F1} s), score {eager.Score:F1} (careful {careful.Score:F1})");
         Synthetic();
+        FractionalFinish();
+        ChallengeLifecycle(district);
         Console.WriteLine(failures == 0 ? "PASS  HillRun" : $"FAIL  HillRun ({failures} failures)");
         return failures == 0 ? 0 : 1;
     }
@@ -268,12 +270,190 @@ static class Program
             Check(restored.ImportBest(stored) && restored.BestScore == run.BestScore && restored.BestTime == run.BestTime,
                 $"best survives export/import: \"{stored.Substring(0, Math.Min(40, stored.Length))}…\"");
             Check(!restored.ImportBest("1000;12"), "a best stored for another course is rejected");
+            Check(!restored.ImportBest("NaN" + stored.Substring(stored.IndexOf(';'))) && restored.BestScore == run.BestScore,
+                "non-finite best records are rejected without erasing the genuine record");
             run.Dismiss();
             Check(run.State == HillRunState.Idle && run.BestTimes != null, "dismiss keeps the local best");
             var d = ArmedWalker(60, run); d.DriveTo(c.Gates[3].Station, 60); run.Cancel();
             Check(run.State == HillRunState.Void && run.VoidReason == HillRunVoid.Cancelled, "cancel voids a running attempt");
             Check(run.NextGateName != null, $"next cue exposed: {run.NextGateName}");
         }
+    }
+
+    static void FractionalFinish()
+    {
+        var straight = new HillRunCourse("s,x,y,z,street\n0,0,0,0,Road\n50,0,0,50,Road\n100,0,0,100,Road",
+            new[] { ("Start", 10f), ("Finish", 30f) });
+        const float speed = 18;
+        HillRun ApproachFinish()
+        {
+            var attempt = new HillRun(straight);
+            if (attempt.Arm(new HillRunSample { InCar = true, Z = 8 }) != HillRunRefusal.None)
+                throw new InvalidOperationException("Short finish test could not arm");
+            for (float z = 8; z < 29.5f;)
+            {
+                float next = Min(29.5f, z + 1.8f);
+                attempt.Update(new HillRunSample { InCar = true, Z = next, Speed = speed, Pavement = 1, Seconds = (next - z) / speed });
+                z = next;
+            }
+            return attempt;
+        }
+
+        var run = ApproachFinish();
+        float elapsed = run.Elapsed, score = run.Score, speeding = run.SpeedingSeconds, pavement = run.PavementSeconds;
+        // The finish is 0.5 m into a 1.8 m segment. The collision is known only at the endpoint.
+        run.Update(new HillRunSample { InCar = true, Z = 31.3f, Seconds = .1f, Speed = speed, Impact = .6f, Pavement = 1 });
+        float scoredSeconds = .5f / speed;
+        float penalty = scoredSeconds * (HillRun.SpeedingPerSecond + speed * 3.6f - HillRun.SpeedLimitKph + HillRun.PavementPerSecond);
+        Check(run.State == HillRunState.Finished && Abs(run.Elapsed - elapsed - scoredSeconds) < .00001f,
+            "finish clocks only the portion before the line");
+        Check(Abs(run.SpeedingSeconds - speeding - scoredSeconds) < .00001f &&
+              Abs(run.PavementSeconds - pavement - scoredSeconds) < .00001f &&
+              Abs(run.Score - (score - penalty)) < .001f && run.Splits[0].Score == run.Score,
+            "finish and final split score only pre-line speeding and pavement time");
+        Check(run.Contacts == 0, "a contact sampled past the finish is not charged");
+        run = ApproachFinish();
+        float finish = straight.Gates[^1].Z;
+        run.Update(new HillRunSample { InCar = true, Z = finish, Seconds = (finish - 29.5f) / speed, Speed = speed, Impact = .6f, Pavement = 1 });
+        Check(run.State == HillRunState.Finished && run.Contacts == 1, "a contact sampled on the finish line is charged");
+
+        var running = ArmedWalker();
+        running.DriveTo(course.Start + 3, 60);
+        float before = running.Run.Elapsed;
+        var teleport = running.Sample(0);
+        teleport.Paused = true;
+        teleport.Teleported = true;
+        running.Run.Update(teleport);
+        Check(running.Run.State == HillRunState.Void && running.Run.VoidReason == HillRunVoid.Discontinuity &&
+              running.Run.Elapsed == before, "a teleport during pause voids immediately at zero elapsed time");
+        var armed = ArmedWalker();
+        teleport = armed.Sample(0);
+        teleport.Teleported = true;
+        armed.Run.Update(teleport);
+        Check(armed.Run.State == HillRunState.Idle, "a zero-duration teleport disarms before the start line");
+    }
+
+    static void ChallengeLifecycle(DistrictGround ground)
+    {
+        var map = new FreeDriveMap(routeCsv);
+        var directory = new DistrictDirectory(map,
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Streets.txt")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Places.txt")));
+        var challenges = new DriveChallenges(routeCsv);
+        challenges.Register(directory);
+        var pin = new DrivePin(map, ground);
+        var car = new DriveModel();
+        car.SetEnvironment(ground.Sample);
+        var spawn = map.Starts[0];
+        car.Reset(spawn.X, spawn.Z, spawn.Yaw);
+        challenges.Step(car, .1f, onFoot: false);
+        Check(challenges.Hill.State == HillRunState.Idle && challenges.Parking == null, "free drive has no default attempt");
+
+        directory.Find("park challenge");
+        Check(directory.Results.Count == 3, "park challenge search offers exactly three bays");
+        foreach (var entry in directory.Results)
+        {
+            var place = Array.Find(ParkingPlaces.All, x => x.Name == entry.Name);
+            if (place == null) { Check(false, $"unexpected parking search result {entry.Name}"); continue; }
+            Check(entry.Kind == "Parking" && pin.Set(entry.X, entry.Z, entry.Name, false, DriveChallenges.ApproachFor(entry.Name)),
+                $"park pin {place.Id}");
+            pin.Update(car.X, car.Z, false);
+            challenges.Select(pin.Name);
+            Check(challenges.Parking?.Place == place && pin.X == place.X && pin.Z == place.Z &&
+                  car.X == spawn.X && car.Z == spawn.Z && car.Yaw == spawn.Yaw,
+                $"selecting {place.Id} keeps the GT in place and pins the exact bay");
+            Console.WriteLine($"      route to {place.Id}: {(pin.Routed ? "by road" : "direct")}, {pin.Metres:F1} m");
+            if (place.Id == "domovy-sc03")
+            {
+                var gate = DistrictDirectory.SouthCourtGate;
+                Check(pin.Routed && pin.Line[^1] == (gate.X, gate.Y), "court bay road routing ends at the raised south gate");
+                pin.Update(gate.X, gate.Y, false);
+                Check(!pin.Routed && !pin.Arrived && pin.X == place.X && pin.Z == place.Z,
+                    "inside the gate, short-range guidance points to the actual bay");
+            }
+        }
+
+        var bay = ParkingPlaces.All[2];
+        car.Reset(bay.X, bay.Z, bay.Yaw);
+        challenges.Select(bay.Name);
+        challenges.Step(car, .1f, onFoot: true);
+        Check(challenges.Parking.Stage == ParkingStage.Ready, "walking cannot start a parking attempt");
+        challenges.Step(car, .1f, onFoot: false);
+        var park = challenges.Parking;
+        float hold = park.Hold;
+        for (int i = 0; i < 30; i++) challenges.Step(car, .1f, onFoot: false, paused: true);
+        Check(park.Stage == ParkingStage.Holding && park.Hold == hold, "parking hold freezes under pause");
+        challenges.Invalidate(car, teleported: false);
+        Check(park.Stage == ParkingStage.Ready && park.Hold == 0, "stepping out abandons an unfinished park");
+        int records = 0;
+        for (int i = 0; i < 30; i++) if (challenges.Step(car, .1f, onFoot: false)) ++records;
+        Check(park.Stage == ParkingStage.Complete && park.Best == 100 && records == 1, "centred park records a best once");
+        car.Reset(bay.X + 5, bay.Z, bay.Yaw);
+        challenges.Step(car, .1f, onFoot: false);
+        Check(park.Stage == ParkingStage.Departed && challenges.RetryParking(car) &&
+              park.Stage == ParkingStage.Ready && park.Best == 100, "stopped outside the bay, manual retry preserves the best");
+        challenges.Select(null);
+        Check(challenges.Parking == null, "clearing a parking pin turns scoring off");
+        challenges.Select(bay.Name);
+        Check(challenges.Parking.Stage == ParkingStage.Ready && challenges.Parking.Best == 100,
+            "choosing the bay again keeps the previous best and starts a fresh attempt");
+        var restored = new DriveChallenges(routeCsv);
+        restored.RestoreParking(bay.Id, 91);
+        restored.RestoreParking(bay.Id, 150);
+        restored.Select(bay.Name);
+        Check(restored.Parking.Best == 91 && restored.Parking.Stage == ParkingStage.Ready,
+            "the saved bay best restores without restoring transient state or accepting an impossible score");
+
+        directory.Find("hill run");
+        var start = directory.Results[0];
+        Check(directory.Results.Count == 1 && start.Name == DriveChallenges.HillName &&
+              course.Locate(start.X, start.Z).station < course.Start, "hill search pins the approach behind the line");
+        car.Reset(spawn.X, spawn.Z, spawn.Yaw);
+        challenges.Select(start.Name);
+        Check(challenges.Parking == null && challenges.CanArm(car, onFoot: false) &&
+              challenges.Hill.State == HillRunState.Idle, "selected hill run waits for opt-in at the default GT");
+        Check(challenges.Arm(car, onFoot: false) == HillRunRefusal.None, "explicit arm from the default GT");
+        // Choosing a different destination disarms the pending trial.
+        challenges.Select(bay.Name);
+        Check(!challenges.HillSelected && challenges.Hill.State == HillRunState.Idle, "switching a pin abandons the hill run");
+
+        car.Reset(spawn.X, spawn.Z, spawn.Yaw);
+        challenges.Select(start.Name);
+        challenges.Arm(car, onFoot: false);
+        challenges.SetVehicle(car, isGt: false);
+        Check(!challenges.Available && challenges.Hill.State == HillRunState.Idle &&
+              challenges.Arm(car, onFoot: false) != HillRunRefusal.None, "vehicle switch disarms and disables the GT-only trial");
+        challenges.SetVehicle(car, isGt: true);
+        Check(challenges.CanArm(car, onFoot: false), "the same pin can arm after returning to the GT");
+
+        // Start a real rolling crossing close enough to the first line to exercise the
+        // game-side exit and reset hooks without needing the full autopilot run.
+        var preLine = map.At(course.Start - 3);
+        void StartRunning()
+        {
+            car.Reset(preLine.X, preLine.Z, preLine.Yaw);
+            if (challenges.Arm(car, onFoot: false) != HillRunRefusal.None)
+                throw new InvalidOperationException("Parking behind the line could not arm the trial");
+            for (int i = 0; i < 300 && challenges.Hill.State == HillRunState.Armed; ++i)
+            {
+                car.Step(1f / 60, .25f, 0, 0, false);
+                challenges.Step(car, 1f / 60, onFoot: false);
+            }
+            Check(challenges.Hill.State == HillRunState.Running, "rolling across the real Anděl line starts the clock");
+        }
+        StartRunning();
+        float liveTime = challenges.Hill.Elapsed;
+        challenges.Step(car, 30, onFoot: false, paused: true);
+        Check(challenges.Hill.State == HillRunState.Running && challenges.Hill.Elapsed == liveTime,
+            "a paused game leaves a live run and its clock intact");
+        challenges.Invalidate(car, teleported: false);
+        Check(challenges.Hill.VoidReason == HillRunVoid.LeftCar && challenges.Hill.Elapsed == liveTime,
+            "a successful car exit ends a run without adding time");
+        StartRunning();
+        liveTime = challenges.Hill.Elapsed;
+        challenges.Invalidate(car, teleported: true);
+        Check(challenges.Hill.VoidReason == HillRunVoid.Discontinuity && challenges.Hill.Elapsed == liveTime &&
+              challenges.HillSelected, "recovery voids immediately and keeps the start selected for retry");
     }
 
     static bool SkipGate(Vector2 p0, Vector2 p1)
@@ -398,10 +578,12 @@ static class Program
             car.SetMovingObstacles(vehicles.Boxes);
             vehicles.MakeRoom(car);
             for (int i = 0; i < hz * 4; ++i) vehicles.Step(car, .25f);
-            var run = new HillRun(course);
+            var challenges = new DriveChallenges(routeCsv);
+            challenges.Select(DriveChallenges.HillName);
+            var run = challenges.Hill;
             // Settle a second, then arm from rest.
             for (int i = 0; i < hz; ++i) { vehicles.Step(car, dt); car.Step(dt, 0, 0, 0, true); }
-            var refusal = run.Arm(HillRunSample.Of(car, dt));
+            var refusal = challenges.Arm(car, onFoot: false);
             if (refusal != HillRunRefusal.None) throw new Exception($"Arm refused from rest: {refusal}");
             float stopAt = course.Finish + 25f, peakBump = 0;
             int n = 0;
@@ -425,7 +607,7 @@ static class Program
                 vehicles.Step(car, dt);
                 car.Step(dt, gas, brake, steer, stopAt - s < 1.8f);
                 peakBump = Max(peakBump, car.Bump);
-                run.Update(HillRunSample.Of(car, dt));
+                challenges.Step(car, dt, onFoot: false);
             }
             string label = $"{hz,3} Hz {(wet ? "wet" : "dry")}{(fullThrottle ? " Route law" : "")}";
             Console.WriteLine($"GT {label}: {run.State} {run.VoidReason} in {run.Elapsed:F2} s, score {run.Score:F1}, contacts {run.Contacts}, " +

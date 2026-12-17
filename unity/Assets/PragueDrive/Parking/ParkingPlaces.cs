@@ -115,6 +115,11 @@ namespace PragueDrive
         /// <summary>Clear the best score as well, e.g. for a new session.</summary>
         public void ClearBest() { Reset(); Best = 0; Completions = 0; }
 
+        internal void RestoreBest(int score)
+        {
+            if (score > Best && score <= 100) Best = score;
+        }
+
         /// <param name="seconds">Real frame delta. Zero or paused frames only refresh the feedback.</param>
         /// <param name="speed">Signed GT speed in m/s.</param>
         /// <param name="contact">The GT touches scenery, traffic or a kerb this frame.</param>

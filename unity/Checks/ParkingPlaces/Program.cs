@@ -11,12 +11,13 @@ using static System.MathF;
 // DistrictGround, FreeDriveMap, StreetTram and StreetTraffic sources and the
 // new Parking/ParkingPlaces.cs are compiled unchanged with the baked ground,
 // route, lanes and track. Each frame steps traffic, then DriveModel.Step with
-// analogue pedal and steering values, then ParkingAttempt.Update.
+// analogue pedal and steering values, then the selected challenge.
 static class ParkingPlacesCheck
 {
     static string Data(string file) => Path.Combine(AppContext.BaseDirectory, file);
     static readonly DistrictGround Ground = new(File.ReadAllBytes(Data("Ground.bytes")));
-    static readonly FreeDriveMap Map = new(File.ReadAllText(Data("Route.csv")));
+    static readonly string Route = File.ReadAllText(Data("Route.csv"));
+    static readonly FreeDriveMap Map = new(Route);
     static readonly string Lanes = File.ReadAllText(Data("Lanes.csv"));
     static readonly string Rail = File.ReadAllText(Data("Track.csv"));
     static readonly float[][] Fleet = JsonSerializer.Deserialize<float[][]>(File.ReadAllText(Data("fleet-collisions.json")));
@@ -263,6 +264,7 @@ static class ParkingPlacesCheck
         public bool Paused;
         public static bool Trace = Environment.GetEnvironmentVariable("PARK_TRACE") != null;
         readonly WalkModel walk;
+        readonly DriveChallenges challenges = new(Route);
 
         public Run(ParkingPlace place, int hz, bool wet)
         {
@@ -273,7 +275,8 @@ static class ParkingPlacesCheck
             Vehicles = new StreetVehicles(new StreetTram(Rail), Ground, Lanes);
             Car.SetMovingObstacles(Vehicles.Boxes);
             walk = new WalkModel(Ground, Vehicles.Boxes);
-            Attempt = new ParkingAttempt(place);
+            challenges.Select(place.Name);
+            Attempt = challenges.Parking;
             Kerb = !place.EitherDirection;
             // As PragueGame.ResetTo: walk.Reset, car.Reset, vehicles.MakeRoom.
             walk.Reset();
@@ -288,7 +291,7 @@ static class ParkingPlacesCheck
             if (Paused)
             {
                 // Paused: the game skips physics; the attempt sees zero time.
-                Attempt.Update(Dt, Car.X, Car.Z, Car.Yaw, Car.Speed, false, paused: true);
+                challenges.Step(Car, Dt, onFoot: false, paused: true);
                 return;
             }
             Vehicles.Step(Car, Dt, walk.Body);
@@ -300,13 +303,13 @@ static class ParkingPlacesCheck
             bool off = Kerb && !WheelsOnRoad(Car.X, Car.Z, Car.Yaw);
             if (off) ++OffRoad;
             bool was = Contact;
-            Contact = Car.Impact > .01f || off;
+            Contact = DriveChallenges.ParkingContact(Car, Place);
             if (Trace && Contact && !was)
             {
                 var (lon, lat) = Frame.Of(Place).Local(Car.X, Car.Z);
-                Console.WriteLine($"      contact at t {Seconds:F2}: lon {lon:F2} lat {lat:F2} yaw {Wrap(Car.Yaw - Place.Yaw):F1} v {Car.Speed:F2} impact {Car.Impact:F3} off {off} rev {Car.Reversing}");
+                Console.WriteLine($"      contact at t {Seconds:F2}: lon {lon:F2} lat {lat:F2} yaw {Wrap(Car.Yaw - Place.Yaw):F1} v {Car.Speed:F2} impact {Car.Impact:F3} solid {Car.TouchedObstacle} pavement {Car.SurfaceWeight(DriveSurfaceKind.Sidewalk):F2} rev {Car.Reversing}");
             }
-            Attempt.Update(Dt, Car.X, Car.Z, Car.Yaw, Car.Speed, Contact);
+            challenges.Step(Car, Dt, onFoot: false);
             Seconds += Dt;
             if (Trace && (int)(Seconds * 2) != (int)((Seconds - Dt) * 2))
             {

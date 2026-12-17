@@ -1,12 +1,12 @@
 # Hill run: an optional, smooth point-to-point drive
 
-Tasks 167–169 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7791220385). A pure C# model in [`Assets/PragueDrive/HillRun/HillRun.cs`](../../Assets/PragueDrive/HillRun/HillRun.cs) and this standalone check. No game hooks, HUD, scene, bake or route changes.
+Tasks 167–169 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7791220385). A pure C# model in [`Assets/PragueDrive/HillRun/HillRun.cs`](../../Assets/PragueDrive/HillRun/HillRun.cs) and this standalone check. See the [driver controls](../../README.md#try-the-gt-challenges) and [HUD](../../Assets/PragueDrive/Runtime/DrivePanel.Challenges.cs).
 
 ```sh
 dotnet run -c Release --project unity/Checks/HillRun
 ```
 
-.NET 8, about four seconds. Exit status 1 if any check fails. No randomness or wall clock. Not yet in the CI suite list in `.github/workflows/prague-drive.yml`; add `HillRun` there when integrating.
+.NET 8, about four seconds. Exit status 1 if any check fails. No randomness or wall clock. The regular CI list includes this suite.
 
 ## Course (167)
 
@@ -39,23 +39,11 @@ Each line is 24 m long (±12 m), square to the route tangent over ±3 m. The cor
 
 `State` (Idle, Armed, Running, Finished, Void), `VoidReason`, `NextGate`, `NextGateName`, `NextGateDistance` (route metres), `Elapsed`, `Score`, `Contacts`, `SpeedingSeconds`, `HarshSeconds` with lateral/braking/acceleration parts, `PavementSeconds`, `PeakKph`, `LongitudinalAccel`, `LateralAccel`, `Splits` (gate, time, score, delta time, delta score; NaN deltas without a best), `BestScore`, `BestTime`, `NewBest`.
 
-## Integration sketch (not wired)
+## Integration
 
-```csharp
-// Once: course from the same Route.csv the game loads.
-hillRun = new HillRun(new HillRunCourse(routeText));
-hillRun.ImportBest(PlayerPrefs.GetString("HillRun.AndelKesnerka", ""));
+[DriveChallenges](../../Assets/PragueDrive/Runtime/DriveChallenges.cs) selects the course by the map pin. [PragueGame](../../Assets/PragueDrive/Runtime/PragueGame.Challenges.cs) arms it on Enter or controller A and records a local best on desktop. A suspended game freezes the attempt. Travelling, restoring a safe pose or leaving the car invalidates an active run. Changing a pin ends the current challenge and preserves the best.
 
-// On the player's explicit request (menu or key), with the GT stopped:
-var refusal = hillRun.Arm(HillRunSample.Of(car, Time.deltaTime, inCar: driving));
-
-// Every frame after DriveModel.Step:
-var sample = HillRunSample.Of(car, Time.deltaTime, inCar: driving, paused: paused);
-sample.Teleported = resetThisFrame;   // ResetTo, rollback, recovery
-hillRun.Update(sample);
-if (hillRun.State == HillRunState.Finished && hillRun.NewBest)
-    PlayerPrefs.SetString("HillRun.AndelKesnerka", hillRun.ExportBest());
-```
+The start and finish interpolate the gate crossing within a frame. Continuous penalties cover only the interval on the course. An impact reported at the end of a frame after the finish is excluded. The check also exercises a reset during a paused or zero-duration frame.
 
 ## What the check runs (169)
 

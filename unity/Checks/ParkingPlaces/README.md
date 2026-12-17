@@ -1,12 +1,12 @@
 # Optional precision parking
 
-Tasks 155–157 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7791220385). A pure C# model, [`Parking/ParkingPlaces.cs`](../../Assets/PragueDrive/Parking/ParkingPlaces.cs), offers three places and scores a park in any of them. Nothing in the game calls it yet.
+Tasks 155–157 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7791220385). A pure C# model, [`Parking/ParkingPlaces.cs`](../../Assets/PragueDrive/Parking/ParkingPlaces.cs), offers three places and scores a park in any of them. The [challenge coordinator](../../Assets/PragueDrive/Runtime/DriveChallenges.cs) starts it when the driver pins a bay and gets within 25 m.
 
 ```sh
 dotnet run -c Release --project unity/Checks/ParkingPlaces
 ```
 
-.NET 8, about five seconds. Exit status 1 if any check fails. Output is identical between runs. `PARK_TRACE=1` prints the pose every half second and each contact. This suite is not yet in the CI list in `.github/workflows/prague-drive.yml`.
+.NET 8, about five seconds. Exit status 1 if any check fails. Output is identical between runs. `PARK_TRACE=1` prints the pose every half second and each contact. The regular CI list includes this suite.
 
 ## The places
 
@@ -30,16 +30,7 @@ Each rectangle is checked empty: 0.62 m (kerb places) and 6.59 m (SC03) from the
 - **Time.** Paused or zero-delta frames refresh the feedback only. A frame longer than 0.1 s counts as 0.1 s of hold.
 - **Retry and reset.** `Reset()` clears the attempt and keeps `Best`; `ClearBest()` clears both. Departing keeps the last score on screen until the GT is 30 m away, then a new attempt arms on return.
 
-Integration sketch for the owner of `PragueGame` (not done here):
-
-```csharp
-var parking = new ParkingAttempt(ParkingPlaces.Find("domovy-sc03"));
-// each frame, after car.Step:
-parking.Update(Time.deltaTime, car.X, car.Z, car.Yaw, car.Speed, car.Impact > .01f, paused);
-hud.Text = parking.Cue();
-```
-
-Contact here is `Impact > 0.01`; the check also counts a kerb-place wheel centre off asphalt or setts. Kerb mounting in the game would need the same wheel test or a flag from the drive model.
+The [HUD](../../Assets/PragueDrive/Runtime/DrivePanel.Challenges.cs) reads the selected bay only. A contact counts for touching an obstacle, a residual impact above 0.01 or leaving the roadway at either kerb place. The test uses wheel centres. SC03 allows its paved entrance apron. The parked score is stored locally on desktop and survives a switch to another pin.
 
 ## What runs
 
@@ -66,7 +57,7 @@ All 29 driven runs pass. Clean parks score 97–100 at the kerb places and 97 at
 
 ## Limits
 
-- No Unity editor or player ran. HUD, camera, input and sound hooks are not written.
+- The [HUD layout](../../../docs/unity/Gt-park.png) was checked offline. Native camera, player input and persistence still need a Windows test.
 - SC03 nose-in was tested only in the synthetic case, not driven.
 - The drivers are scripted and tuned; a person taps keys less precisely.
 - The kerb test uses wheel centres and the surface kind, not tyre width or kerb height.
