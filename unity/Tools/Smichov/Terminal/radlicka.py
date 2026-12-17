@@ -22,6 +22,7 @@ MACHINES = (
     (-129.840, -374.138, -109.016),
 )
 LAMP = (-55.525, -344.075, .173, .173, -11.44)
+SCREEN_SINK = .0173
 
 
 def build():
@@ -49,7 +50,11 @@ def build():
         _, heights, *_ = foliage.surface_samples(boundary, xz, ys)
         if np.ptp(heights) > .07:
             raise ValueError(f'Check base on sloping pavement at {row}')
-        scene.origin(x, float(np.median(heights)), z, yaw, 0)
+        # The locker the Crowd customer faces (Crowd/routes.py) sits 17 mm into
+        # the paving, as it did on the earlier sloping pavement, so the
+        # animated fingertips still meet its screen at 1.212 m on the level apron.
+        sink = SCREEN_SINK if i == 2 else 0.
+        scene.origin(x, float(np.median(heights)) - sink, z, yaw, 0)
         if row == LAMP:
             scene.lamp()
             continue

@@ -14,8 +14,8 @@
   "foreign_vertices": 0,
   "osm_residential": true,
   "osm_scrub_m": 51.148,
-  "lowest_below_grass_m": 0.108,
-  "highest_above_grass_m": 1.31,
+  "lowest_below_grass_m": 0.21,
+  "highest_above_grass_m": 1.389,
   "triangles": 50,
   "stations": [
    52.6,
@@ -41,8 +41,8 @@
   "foreign_vertices": 0,
   "osm_residential": true,
   "osm_scrub_m": 49.488,
-  "lowest_below_grass_m": 0.124,
-  "highest_above_grass_m": 1.297,
+  "lowest_below_grass_m": 0.256,
+  "highest_above_grass_m": 1.391,
   "triangles": 64,
   "stations": [
    63.3,
@@ -68,8 +68,8 @@
   "foreign_vertices": 0,
   "osm_residential": true,
   "osm_scrub_m": 48.618,
-  "lowest_below_grass_m": 0.092,
-  "highest_above_grass_m": 1.689,
+  "lowest_below_grass_m": 0.107,
+  "highest_above_grass_m": 2.013,
   "triangles": 2034,
   "stations": [
    72.6,
@@ -95,9 +95,9 @@
   "foreign_vertices": 0,
   "osm_residential": true,
   "osm_scrub_m": 24.46,
-  "lowest_below_grass_m": 0.156,
-  "highest_above_grass_m": 1.441,
-  "triangles": 910,
+  "lowest_below_grass_m": 0.125,
+  "highest_above_grass_m": 1.39,
+  "triangles": 850,
   "stations": [
    88.0,
    91.4
@@ -150,8 +150,8 @@
   "osm_residential": true,
   "osm_scrub_m": 30.619,
   "lowest_below_grass_m": 0.08,
-  "highest_above_grass_m": 0.333,
-  "triangles": 630,
+  "highest_above_grass_m": 0.334,
+  "triangles": 540,
   "stations": [
    112.2,
    115.5
@@ -231,7 +231,7 @@
   "osm_residential": true,
   "osm_scrub_m": 30.032,
   "lowest_below_grass_m": 0.1,
-  "highest_above_grass_m": 2.254,
+  "highest_above_grass_m": 2.39,
   "triangles": 2535,
   "stations": [
    142.8,
@@ -262,7 +262,7 @@
   "west": {
    "stations": 57,
    "planted_eye": [
-    45,
+    44,
     48
    ],
    "built_eye": [
@@ -275,11 +275,11 @@
    ]
   }
  },
- "triangles": 8229,
+ "triangles": 8079,
  "budget": 30000,
  "solid_rows": {
   "stone": 17,
   "garden": 21
  },
- "soft_extents": 35
+ "soft_extents": 32
 }

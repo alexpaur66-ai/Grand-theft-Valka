@@ -118,6 +118,11 @@ class GardenFrontage:
             return along
 
 
+# Base heights pinned where a walk-in interior is built against the facade:
+# the City flat (Flats/layout.py, floor 0.456 m) at Anděl was fitted to this
+# building's median ground before the lidar ground (0.448 m; now 0.331 m).
+FIXED_BASES = {'35184401000472': .448}
+
 # Original entrances on the walls facing SouthGardens W1 and W3. The mapped
 # outlines give no door locations. Sills fit the installed PG01 and the
 # exterior landings in SouthGardens. Keep the 0.18 m stone projection shared.
@@ -2711,7 +2716,7 @@ class Building:
         boundary = segmentize(shape.boundary, 2.5)
         ground = np.array([p for ring in get_parts(boundary) for p in ring.coords])
         heights = elevation(*ground.T)
-        self.base = float(np.median(heights))
+        self.base = FIXED_BASES.get(record['id'], float(np.median(heights)))
         self.bottom = min(heights)-.61
         self.top = self.base+self.height
         if self.top < max(heights)+2.35:

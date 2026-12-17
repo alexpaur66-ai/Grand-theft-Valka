@@ -23,7 +23,7 @@ class Cluster(unittest.TestCase):
         s0, s1 = R['stations_m']
         hatch, _, _ = G.neighbours_on_climb()
         self.assertEqual(hatch['station'], 2363.67)
-        np.testing.assert_array_equal(CTX.walls[12929], np.array(hatch['fleet_box'], '<f4'))
+        np.testing.assert_array_equal(CTX.walls[-45], np.array(hatch['fleet_box'], '<f4'))
         self.assertGreaterEqual(s0, hatch['station'] + 2.5)
         self.assertLessEqual(s1, G.WINDOW[1])
         self.assertGreaterEqual(C['parked_pick_2363_gap_m'], .6)
@@ -59,7 +59,7 @@ class Cluster(unittest.TestCase):
     def test_installed_meshes_and_contacts(self):
         rows = np.asarray(DATA['solid'], '<f4')
         self.assertEqual(len(rows), 9)
-        np.testing.assert_array_equal(CTX.walls[12965:12974], rows)
+        np.testing.assert_array_equal(CTX.walls[-9:], rows)
         self.assertEqual(len(G.neighbours(CTX.walls)), len(CTX.walls) - 9)
         tops = np.loadtxt(G.K.RES/'CameraTops.csv', delimiter=',', skiprows=1, dtype='<f4')
         np.testing.assert_array_equal(tops[137:146, :5], rows)
@@ -78,7 +78,7 @@ class Cluster(unittest.TestCase):
         mesh = OUT['meshes'][0]
         p = mesh['positions'][:OUT['slab_first']]
         covered = np.zeros(len(p), bool)
-        for i, rect in enumerate(G.K.rectangles(CTX.walls[12965:12974])):
+        for i, rect in enumerate(G.K.rectangles(CTX.walls[-9:])):
             # Positions and oriented PG01 contacts are independently rounded.
             inside = G.sh.contains_xy(rect.buffer(.0003), p[:, 0], p[:, 2])
             top = DATA['camera_tops_m'][i]
@@ -171,7 +171,9 @@ class Cluster(unittest.TestCase):
         exclusion = solids.union(path).union(walk)
         for mesh in G.K.read_pack(G.K.RES/'Foliage.bytes') + G.K.read_pack(G.K.PACK)[6:7]:
             tri = mesh['positions'][mesh['indices'].reshape(-1, 3)]
-            low = tri[(tri[:, :, 1].min(1) < 53) & (tri[:, :, 1].max(1) > 49)]
+            # The 49-53 m band of the earlier ground, relative to the gate path.
+            y = OUT['y_path']
+            low = tri[(tri[:, :, 1].min(1) < y+2.126) & (tri[:, :, 1].max(1) > y-1.874)]
             if len(low):
                 hits = G.sh.intersects(G.sh.polygons(low[:, :, [0, 2]]), exclusion)
                 self.assertFalse(hits.any(), (mesh['name'], low[hits][:2]))

@@ -13,8 +13,8 @@ static class Program
     static readonly DistrictGround Ground = new(File.ReadAllBytes(Data("Ground.bytes")));
     static readonly WalkModel Walk = new(Ground, walkSteps: File.ReadAllText(Data("WalkSteps.csv")));
     static readonly DriveModel Car = new();
-    const int Start = 12965;
-    static readonly DriveObstacle[] Walls = Ground.Obstacles[Start..(Start + 9)];
+    // The nine gate contacts are the last obstacle rows; earlier rows move with the terrain.
+    static readonly DriveObstacle[] Walls = Ground.Obstacles[^9..];
     static Vector2 Centre(DriveObstacle b) => new(b.X, b.Z);
     static readonly Vector2 Gate = .5f * (Centre(Walls[5]) + Centre(Walls[6]));
     static readonly Vector2 Uphill = new(Walls[0].S, Walls[0].C);

@@ -49,7 +49,7 @@ def verify(ground, top_path=None, street_path=None):
         np.testing.assert_array_equal(installed[start:start+len(rows), :5], rows)
         np.testing.assert_array_equal(installed[start:start+len(rows), 5], tops[:, 5])
         # The street lamps and stop bin follow these wall contacts.
-        np.testing.assert_array_equal(ground.obstacles[12931:12931+len(rows)].astype('<f4'), rows)
+        np.testing.assert_array_equal(ground.obstacles[-19-len(rows):-19].astype('<f4'), rows)
         print(f'PASS {start} earlier camera tops and {len(rows)} new tops match the wall contacts')
     if street_path:
         names = {batch['name'] for batch in meshes}

@@ -175,7 +175,37 @@ def _bench_grid():
         take = cut > weight[iz,ix]
         weight[iz,ix] = np.where(take, cut, weight[iz,ix])
         level[iz,ix] = np.where(take, height, level[iz,ix])
+    for zone in kept_zones():
+        ox, oz = zone['origin']
+        rows, cols = zone['shape']
+        ix = slice(*xs.searchsorted([ox, ox + (cols-1)*STEP + .5]))
+        iz = slice(*zs.searchsorted([oz, oz + (rows-1)*STEP + .5]))
+        keep, height = kept_weight(zone, gx[iz,ix], gz[iz,ix]), np.asarray(zone['height_cm'])/100
+        take = keep > weight[iz,ix]
+        weight[iz,ix] = np.where(take, keep, weight[iz,ix])
+        level[iz,ix] = np.where(take, height, level[iz,ix])
     return weight, level
+
+
+@lru_cache(maxsize=1)
+def kept_zones():
+    """Stopgap zones that keep the earlier game ground (data/kept-ground.json)."""
+    return tuple(json.loads((DATA / 'kept-ground.json').read_text(encoding='utf-8'))['zones'])
+
+
+def kept_weight(zone, x, z):
+    """1 inside the zone, easing to 0 over blend_m outside it. Within
+    street_clear_m of a carriageway centre line (street and pavement) it is 0,
+    easing back over street_blend_m, so streets stay on the lidar grade."""
+    x0, z0, x1, z1 = zone['bounds']
+    out = np.hypot(np.maximum(0, np.maximum(x0-x, x-x1)), np.maximum(0, np.maximum(z0-z, z-z1)))
+    w = np.clip(1 - out/zone['blend_m'], 0, 1)
+    roads = [sh.LineString(r['xz']) for r in json.loads((DATA / 'roads.json').read_text(encoding='utf-8'))['features']
+             if r['kind'] in ('major_road', 'minor_road') and not (r['tunnel'] or r['bridge'])]
+    street = sh.distance(sh.points(x, z), sh.union_all(roads))
+    s = np.clip((street - zone['street_clear_m'])/zone['street_blend_m'], 0, 1)
+    w, s = w*w*(3-2*w), s*s*(3-2*s)
+    return w*s
 
 
 @lru_cache(maxsize=1)

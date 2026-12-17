@@ -697,7 +697,14 @@ def front_walk(site, piece):
         f = Frame(piece.frame.o, piece.frame.w, piece.frame.a)
         main = piece.steps
         piece.steps = []
-        flight(site, piece, f, [-.8, -.4, 0], [53.842, 54.009], 1., 'pavement steps')
+        # From the pavement up to the stair foot in equal risers of at most
+        # 0.17 m (two on the earlier ground: 53.842 and 54.009 m).
+        t0, t1 = main[0][5], main[1][5]
+        foot = t0 - (t1 - t0)
+        pave = float(ground(site, [f.xz(-.8, 0)])[0])
+        n = max(2, math.ceil((foot - pave)/.17 - 1e-9))
+        flight(site, piece, f, list(np.linspace(-.4*n, 0, n+1)),
+               [round(pave + (foot-pave)*(k+1)/n, 3) for k in range(n)], 1., 'pavement steps')
         piece.steps.extend(main)
         flight(site, piece, f, [5.9, 6.25], [56.66], 1.)
         start = f.xz(6.25, 0)

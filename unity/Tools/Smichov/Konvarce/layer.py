@@ -733,7 +733,10 @@ def garden_run(ctx, face, run, out, soft, plants):
         v = min(right, u+w)
         g = ground_line(ctx, face, (u, v), .05)
         g2 = ground_line(ctx, face, (u, v), -.12)
-        lo = float(min(g.min(), g2.min()))-.08
+        # Seat the foot on the lowest grass within 0.35 m of the piece too, so
+        # a bed on a steep bank does not float at its shortened ends.
+        g3 = np.r_[ground_line(ctx, face, (u-.35, v+.35), .13), ground_line(ctx, face, (u-.35, v+.35), -.13)]
+        lo = float(min(g.min(), g2.min(), g3.min()))-.08
         hi = float(max(g.max(), g2.max()))+kerb*(rng.uniform(.75, 1.05) if style == 2 else 1)
         if style == 0:
             c = aged(EDGINGS[0], age, rng)

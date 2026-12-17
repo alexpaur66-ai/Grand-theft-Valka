@@ -38,19 +38,21 @@ PLAN_SHA = 'fed48f207c4340ad30ff6988e45b3aca38e952e410cfb79ce12477e95de1a69b'
 # ground triangle is retained.
 # The Pod Děvínem garage replaces one wall with two piers. Nový Smíchov
 # replaces two facade boxes with four jamb and glazing contacts.
-# Four recycling contacts follow the 12,922-row prefix through the six Anděl posts.
-PRE_RECYCLING_WALLS_SHA = '02753ec5e19ac13e47654ae56c52cc5896ebea62d53fb66d97dce410837bee1d'
+# The lidar ground (data/ELEVATION.md) removed 11 and added 7 earlier rows,
+# listed in the PR (fixtures, fleet re-plan, foliage on banks over 2:1).
+# Four recycling contacts follow the 12,918-row prefix through the six Anděl posts.
+PRE_RECYCLING_WALLS_SHA = '795485bdd484b17a3900ecc3e0316c260f9513d7ea14d9c8e8c94a83a5b99539'
 # The four Na Konvářce hatchbacks follow those contacts in fleet order.
-PRE_HILL_PARKING_WALLS_SHA = 'ac475bf21c1679cfdd825dde38f4eabb97005445c376b8ff0c94f96aa328b05c'
+PRE_HILL_PARKING_WALLS_SHA = '7a8099a44c0a75d95cec85aac5e705580e4b8a5821cf879dfc0c6abd972e104b'
 # The Na Konvářce porch adds one retaining cheek after the existing rows.
-PRE_PORCH_WALLS_SHA = '881ead1e38ac325d9726ecaa42b1d28315bcc73f94b037a9819539ba6f8430ee'
+PRE_PORCH_WALLS_SHA = '557ca3cf3410c215477d416f8cb80bc3d33ecf9899d0a979617ee0f5896b5aca'
 # The bend adds two low retaining walls after the porch contact.
-PRE_CONNECTOR_WALLS_SHA = 'c761a14ee25d7b82cfdb8a9ccd0ab78bca0ef0e7f5d43ead61067dfbe6a71208'
+PRE_CONNECTOR_WALLS_SHA = '0f72e4964f9a450f34f5c063e2525e513d2656041b5fceed1b4a260c4e859dd4'
 # Keep the two masonry runs before the nine estimated lamps and one stop bin.
-PRE_LINK_FURNITURE_SHA = 'a4e6fd3d7374e51f35f8724635b26c069cfa2a7606c06d11b95476d3ebd767da'
-# The five wall lengths, three piers and open leaf follow all 12,965 earlier rows.
-PRE_GATE_WALLS_SHA = 'eb56620c356092d18c073c7950c5252aeb28edbab1f4a0452c6e58c14bcd7024'
-WALLS_SHA = '6d1a61c2e74c2660be1597a3b894a5d3d9fb88ab651db9af0ff69a4f05a0dc49'
+PRE_LINK_FURNITURE_SHA = '344fd4f5e587c7e945a89c6ba6fcbd0f68a5861ea9f71dfd88a113914f9e6063'
+# The five wall lengths, three piers and open leaf follow all 12,961 earlier rows.
+PRE_GATE_WALLS_SHA = 'c58c2eeecb8794a7a38671804698ddecb34e58066fad53d86f49895a011b4ab4'
+WALLS_SHA = '933e617a48640f7fe54a8b1ad3b3e4cf29c9207974f83cfb41b4221932e87033'
 
 
 def rms(values):
@@ -152,12 +154,12 @@ class MeshTest(unittest.TestCase):
         self.assertEqual(first, len(g.kind))
         self.assertEqual(digest.hexdigest(), PLAN_SHA)
         self.assertEqual(len(obstacles), count*20)
-        self.assertEqual(hashlib.sha256(obstacles[:12922*20]).hexdigest(), PRE_RECYCLING_WALLS_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12926*20]).hexdigest(), PRE_HILL_PARKING_WALLS_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12930*20]).hexdigest(), PRE_PORCH_WALLS_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12931*20]).hexdigest(), PRE_CONNECTOR_WALLS_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12955*20]).hexdigest(), PRE_LINK_FURNITURE_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12965*20]).hexdigest(), PRE_GATE_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12918*20]).hexdigest(), PRE_RECYCLING_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12922*20]).hexdigest(), PRE_HILL_PARKING_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12926*20]).hexdigest(), PRE_PORCH_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12927*20]).hexdigest(), PRE_CONNECTOR_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12951*20]).hexdigest(), PRE_LINK_FURNITURE_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12961*20]).hexdigest(), PRE_GATE_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
         # A shop recess changes both the car contact and the camera ceiling.
         # Catch stale generated data even if the old pair of files still agree.

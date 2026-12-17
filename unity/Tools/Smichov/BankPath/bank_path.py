@@ -64,7 +64,7 @@ WAYPOINTS = {'west pavement': (14.60, -2069.40), 'white arch': (9.412, -2074.662
 LEAD = 1.0             # metres of the upper run, on W3's axis
 AIM = (15.6, -2067.4)  # the lower run heads for this pavement point
 WIDTH = .90            # as W3's garden steps
-TREADS = 21            # including the landing below W3's first tread
+RISE = .157            # target riser; the tread count follows the bank height
 CLEAR = .025           # least height of a tread over the grass at its far edge
 GAP = .004             # the lowest stone stops this far short of the paving
 OVERLAP = .10          # the lower stone runs on under the higher one at the bend
@@ -132,13 +132,16 @@ def layout(site, *, first_w3=None):
     lower, le, upper, ue = runs(site, first_w3)
     w3_top = float(first_w3[5])
     start = float(site.ground(np.array([lower.xz(le[0]-.05, 0)]))[0])
-    rise = (w3_top - start)/TREADS
+    # The count follows the bank, so the treads keep one riser height when the
+    # pavement moves (21 on the earlier ground, fewer on the lidar-fitted one).
+    treads_n = max(2, round((w3_top - start)/RISE))
+    rise = (w3_top - start)/treads_n
     lo, bend, end = le[0], 0., LEAD
 
     def at(s):           # path length from the bend, negative below it
         return (lower, s) if s < 0 else (upper, s)
     edges = [lo]
-    for k in range(1, TREADS):
+    for k in range(1, treads_n):
         target = start + rise*k - CLEAR
         s = edges[-1] + .05
         while s < end and ridge(site, *at(s)) < target:

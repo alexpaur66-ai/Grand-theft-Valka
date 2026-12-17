@@ -57,7 +57,34 @@ class Run:
                 round(self.length*.5, 5), round(math.degrees(math.atan2(dx, dz)), 5)]
 
 
+PINNED = DATA / 'garden-approaches.json'
+
+
 def plots(city, road):
+    """Front-garden homes, detached garages and the openings at their doors.
+
+    Pinned in data/garden-approaches.json so a terrain change cannot move the
+    inferred door bays and with them the garden walls. Refresh deliberately
+    with --pin-approaches (it writes inferred_plots() at the current terrain).
+    """
+    pinned = json.loads(PINNED.read_text(encoding='utf-8'))
+    shapes = {int(record['id']): shape for record, shape in city.parcels}
+    homes = [(shapes[i], i) for i in pinned['homes']]
+    garages = [(shapes[i], i) for i in pinned['garages']]
+    return homes, garages, sh.union_all([sh.Polygon(ring) for ring in pinned['approaches']])
+
+
+def pin_plots():
+    from surfaces import make_layers as layers
+    city = City()
+    homes, garages, approaches = inferred_plots(city, layers()['road'], parts=True)
+    rows = {'homes': [i for _, i in homes], 'garages': [i for _, i in garages],
+            'approaches': [np.asarray(p.exterior.coords).tolist() for p in approaches]}
+    PINNED.write_text(json.dumps(rows, separators=(',', ':')) + '\n', encoding='utf-8')
+    print(f'Pinned {len(homes)} homes, {len(garages)} garages, {len(approaches)} door approaches')
+
+
+def inferred_plots(city, road, parts=False):
     """Find plausible front gardens and leave generous openings at doors.
 
     The exact paths from buildings.entrance_paths are already cut from grass.
@@ -84,7 +111,7 @@ def plots(city, road):
                 if access.length < 19:
                     width = 2.05 if bay.entry == 'garage' else 1.08
                     approaches.append(access.buffer(width, quad_segs=4))
-    return homes, garages, sh.union_all(approaches)
+    return homes, garages, approaches if parts else sh.union_all(approaches)
 
 
 def layout():
@@ -452,8 +479,12 @@ if __name__ == '__main__':
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument('--check', action='store_true', help='Compare the installed mesh and box file')
     mode.add_argument('--check-ground', action='store_true', help='Check PG01 after building the street')
+    mode.add_argument('--pin-approaches', action='store_true',
+                      help='Rewrite data/garden-approaches.json from the door bays at the current terrain')
     args = cli.parse_args()
-    if args.check:
+    if args.pin_approaches:
+        pin_plots()
+    elif args.check:
         with TemporaryDirectory() as folder:
             path = Path(folder)
             build(path, path)

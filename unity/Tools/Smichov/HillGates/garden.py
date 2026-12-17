@@ -96,7 +96,9 @@ def saucer(ctx, batch, xz):
     # Set the rim level. One edge is banked into the soil on this crossfall.
     unit = [(math.cos(i*math.pi/8), math.sin(i*math.pi/8)) for i in range(16)]
     surface = ctx.ground([(x+.20*c, z+.20*s) for c, s in unit])
-    top = float(max(surface)) + .025
+    # On a steep bank the rim stays at most 0.07 m over the low side and the
+    # uphill edge is banked into the soil instead.
+    top = min(float(max(surface)) + .025, float(min(surface)) + .07)
     def ring(r, drop):
         return [(x+r*c, top-drop, z+r*s) for c, s in unit]
     last = ring(.132, top-min(surface)+.04)
@@ -137,6 +139,16 @@ def border(ctx, face, gate, xz, plants, bed, rng):
         tile = sh.MultiPoint([xz(*local(t+v, r)) for v in (.017, .329) for r in (.89, 1.02)]).convex_hull
         skin(ctx, face.lime, tile, tint('9d6951', rng.uniform(.82, 1.12)), .016)
 
+    # Root the plants 4 cm into the soil so leaf tips stay low over the
+    # falling side of the lidar bank.
+    class Sunk:
+        def __call__(self, points):
+            return ctx.ground(points) - .04
+
+        def at(self, x, z):
+            return ctx.ground.at(x, z) - .04
+    sunk = Sunk()
+
     # Irregular rosettes with a few warm flowers. The sprays use the same
     # breeze and clip texture as the existing hedges, with a lower profile.
     for i in range(count):
@@ -144,12 +156,12 @@ def border(ctx, face, gate, xz, plants, bed, rng):
         if math.dist((du, dd), BOWL) < .39:
             continue
         room = sh.Point(xz(du, dd)).distance(shape.boundary) - .018
-        K.clump(plants, ctx.ground, face, gate+du, -dd, min(room, .32), rng, K.LEAVES, BLOSSOM)
+        K.clump(plants, sunk, face, gate+du, -dd, min(room, .32), rng, K.LEAVES, BLOSSOM)
     # Larger foliage toward the back of each bed, well below the eye line.
     for a in (1.4, 2.6, 3.65):
         du, dd = local(a, .49)
         if math.dist((du, dd), BOWL) > .43:
-            K.shrub(plants, ctx.ground, face, gate+du, -dd, .41, .32, rng, K.LEAVES)
+            K.shrub(plants, sunk, face, gate+du, -dd, .41, .32, rng, K.LEAVES)
     return shape
 
 

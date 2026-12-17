@@ -278,6 +278,13 @@ def build(ctx=None):
     inward = face.xz(p1+PIER+.03, -HALF-.03-LEAF)
     leaf = Wall(inward, hinge, batches)
     y_path = float(K.ground_line(ctx, face, (gate,), -HALF-.3)[0])
+    # On a bank the lawn can rise across the swing: hang the leaf so its
+    # bottom rail (0.08 m up) clears the highest swing ground by 0.02 m.
+    hx, hz = hinge
+    swing = [(hx+r*math.cos(t), hz+r*math.sin(t)) for r in (.3, .6, LEAF)
+             for t in np.linspace(math.atan2(*(np.subtract(face.xz(p1+PIER+.03+LEAF, -HALF-.03), (hx, hz))[::-1])),
+                                  math.atan2(*(np.subtract(inward, (hx, hz))[::-1])), 9)]
+    y_path = max(y_path, float(np.max(ctx.ground(swing))) - .06)
     leaf_first = len(face.lime.points)
     gate_leaf(leaf, 0, LEAF, y_path, solid, rng)
     camera_tops = [*tops, *pier_tops, y_path+LEAF_H+.06]

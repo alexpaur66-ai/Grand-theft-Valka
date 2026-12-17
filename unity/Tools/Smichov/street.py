@@ -360,6 +360,20 @@ def write_ground(parts):
     print('Ground',sum(len(p[1]) for p in parts),'surface triangles,',len(walls),'obstacles',flush=True)
 
 
+def ground_seams():
+    """seam_heights() for the same tile pieces build() triangulates, so bakes
+    that sample the ground before Ground.bytes exists (foliage) match it."""
+    layers, original = make_layers(), district()
+    path = LineString(samples()[:,[1,3]])
+    pieces = []
+    for tile in tiles():
+        near = sh.distance(path,sh.box(*tile))<170
+        local = layers if corridor.active(tile) else original
+        for name, (code, *_) in PAVING.items():
+            pieces.append((tile, code, triangles(local[name], tile, near)))
+    return seam_heights([p for p in pieces if p[2] is not None])
+
+
 def build():
     layers = make_layers()
     original = district()

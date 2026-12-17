@@ -15,7 +15,7 @@ import shapely as sh
 
 from geometry import DATA, RES, elevation, samples, write_pack
 from surfaces import make_layers, CURB, layer, polygon, radlicka_apron, south_court_apron
-from street import tiles, triangles
+from street import ground_seams, hill_garage, terrain, tiles, triangles
 
 
 GRATE_HEIGHT = .012
@@ -325,17 +325,21 @@ def ground_roots(plants, layers, path):
         for key in ('sidewalk', 'grass'):
             xz = triangles(layers[key], tile, near)
             if xz is not None:
-                faces.append(xz)
+                # street.py re-triangulates the verge cells around the hill garage.
+                faces.append(hill_garage.floor_cut(xz, []))
     xz = np.vstack(faces).astype(float)
-    i, y, slope_x, slope_z = surface_samples([(p.x,p.z) for p in plants], xz)
+    # Include street.py's tile seam corrections (seam_heights) in the heights.
+    seams = ground_seams()
+    heights = (terrain(xz[:,:,0], xz[:,:,1], seams)+CURB).astype('<f4').astype(float)
+    i, y, slope_x, slope_z = surface_samples([(p.x,p.z) for p in plants], xz, heights)
     for k, height, gx, gz in zip(i, y, slope_x, slope_z):
         plants[k].y = float(height)
         plants[k].slope_x = float(gx)
         plants[k].slope_z = float(gz)
-    tree_pits(plants,layers,xz)
+    tree_pits(plants,layers,xz,heights)
 
 
-def tree_pits(plants, layers, xz):
+def tree_pits(plants, layers, xz, heights):
     """Only fit grates where the swept rim stays fully on the pavement.
 
     Clip each one to the grade triangles so the iron does not float on the
@@ -359,7 +363,7 @@ def tree_pits(plants, layers, xz):
     terrain = sh.STRtree(sh.polygons(xz))
     i, j = terrain.query(disks, predicate='intersects')
     pieces = sh.intersection(np.asarray(disks)[i], terrain.geometries[j])
-    y = (elevation(xz[j,:,0],xz[j,:,1])+CURB).astype('<f4').astype(float)
+    y = heights[j]
     for k, tri, h, face in zip(i,xz[j],y,pieces):
         if face.area < 1e-7:
             continue

@@ -58,7 +58,7 @@ class Production(unittest.TestCase):
         ground = Ground()
         rows = np.asarray(lf.contacts(), '<f4')
         self.assertEqual(len(rows), 10)
-        np.testing.assert_array_equal(ground.obstacles[12955:12965].astype('<f4'), rows)
+        np.testing.assert_array_equal(ground.obstacles[-19:-9].astype('<f4'), rows)
         for row in rows:
             self.assertEqual(np.all(ground.obstacles == row, axis=1).sum(), 1)
         packed = [m for m in read_pack(RES/'Fixtures.bytes') if m['name'].startswith('Kesnerkou ')]

@@ -48,7 +48,7 @@
    "min_gap_to_paving_m": 0.401,
    "footway_paving_overlap_m2": 0.0,
    "gate_clear_width_m": 0.99,
-   "leaf_bottom_rail_over_swing_ground_m": 0.028,
+   "leaf_bottom_rail_over_swing_ground_m": 0.02,
    "footway_return_wall_m": 0.0,
    "walk_line_through_gate_clearance_m": 0.436,
    "door_and_garage_approaches_gap_m": 2.811,
@@ -202,15 +202,15 @@
   ]
  ],
  "camera_tops_m": [
-  51.141,
-  51.441,
-  51.847,
-  52.094,
-  52.317,
-  52.04,
-  52.186,
-  52.921,
-  51.854
+  50.855,
+  51.189,
+  51.533,
+  51.807,
+  52.034,
+  51.77,
+  51.876,
+  52.643,
+  51.425
  ],
  "soft": [
   {

@@ -216,17 +216,21 @@ class Passability(unittest.TestCase):
         entries = house_entries.walk_rows()
         porch = homes.walk_rows()
         self.assertEqual((len(porch), len(entries)), (2, 18))
-        porch_start = 51 + len(bank)
+        # Porch and house-entry rows close the file (51 + bank rows on the earlier ground).
+        porch_start = len(rows) - len(entries) - len(porch)
         entry_start = porch_start + len(porch)
         np.testing.assert_array_equal(rows[porch_start:entry_start], porch)
         np.testing.assert_array_equal(rows[entry_start:entry_start+len(entries)], entries)
         for expected in (*porch, *entries):
             self.assertEqual(np.count_nonzero((rows == expected).all(axis=1)), 1)
         rows = rows[:porch_start]
-        np.testing.assert_array_equal(rows[31:31+len(bank)], bank)
-        self.assertEqual(rows[30+len(bank), 5], rows[31+len(bank), 5])
+        # W1 rows lead (31 on the earlier ground; its pavement steps follow the
+        # pavement height), then the bank path, then W3's 20 rows.
+        w1 = len(rows) - len(bank) - 20
+        np.testing.assert_array_equal(rows[w1:w1+len(bank)], bank)
+        self.assertEqual(rows[w1-1+len(bank), 5], rows[w1+len(bank), 5])
         self.assertEqual(sum(m['name'].endswith(' · BP') for m in meshes), 1)
-        for key, path in [('W1', rows[:31]), ('W3', rows[31+len(bank):])]:
+        for key, path in [('W1', rows[:w1]), ('W3', rows[w1+len(bank):])]:
             tops = path[:, 5]
             self.assertTrue(np.all((np.diff(tops) > 0) & (np.diff(tops) <= .18)), key)
             mesh = next(m for m in meshes if m['name'].endswith(key))

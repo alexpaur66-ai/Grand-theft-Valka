@@ -203,13 +203,20 @@ def plan(check=False):
     return rows, picks, reasons
 
 
+INSTALLED = (2211.17, 2225.67, 2346.17, 2363.67)   # left-kerb hatchbacks, README table
+
+
 def choose(kept):
     """Largest GT room first. Picks stand at least 10 m apart along the climb so
     each fills a different gap, and opposite-side picks at least 15 m apart so the
     GT never threads between two parked cars. Only the hatchback body fits the
     6.2 m street, so variety comes from the Fleet hatch finishes."""
     chosen = []
-    for rec, bay in sorted(kept, key=lambda t: (-t[0]["gt_room"], -t[0]["bumper_min"], t[0]["station"])):
+    # The installed spaces are places the game refers to: they stay first while
+    # they still fit, so a terrain refresh cannot reshuffle near-equal ties.
+    def rank(t):
+        return (t[0]["station"] not in INSTALLED, -t[0]["gt_room"], -t[0]["bumper_min"], t[0]["station"])
+    for rec, bay in sorted(kept, key=rank):
         if len(chosen) == MAX_PICKS:
             break
         if any(abs(rec["station"] - r["station"]) < (10 if r["side"] == rec["side"] else 15) for r, _ in chosen):
