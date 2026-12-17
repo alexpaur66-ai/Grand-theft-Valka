@@ -1,0 +1,55 @@
+{
+ "house": "35184402724390",
+ "before": {
+  "FacadeBays": 1166,
+  "FacadeLime": 6800
+ },
+ "after": {
+  "FacadeBays": 1162,
+  "FacadeLime": 6844,
+  "ShopGlass": 4,
+  "Showcase": 1268
+ },
+ "delta": {
+  "FacadeBays": -4,
+  "FacadeLime": 44,
+  "ShopGlass": 4,
+  "Showcase": 1268
+ },
+ "window": {
+  "section": 15,
+  "module_u": [
+   17.4,
+   19.77210681743349
+  ],
+  "glass_u": [
+   17.645,
+   19.527106817433488
+  ],
+  "sill_y": 2.1795940182865947,
+  "head_y": 4.319594018286595,
+  "glass_d": -0.28,
+  "u_range": [
+   17.64499999999999,
+   19.527106817433488
+  ],
+  "d_range": [
+   -1.2300000000000004,
+   -0.2759999999999856
+  ],
+  "y_range": [
+   2.1795940182865947,
+   4.319594018286595
+  ],
+  "vertices_inside_footprint": 2632,
+  "vertices": 2632,
+  "triangles": {
+   "FacadeLime": 44,
+   "ShopGlass": 4,
+   "Showcase": 1268
+  },
+  "spines": 111,
+  "table_books": 12,
+  "lettering_strokes": 22
+ }
+}
