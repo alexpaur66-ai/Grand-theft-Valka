@@ -34,6 +34,10 @@ Shader "Prague Drive/Street Shower"
                 float4 _ShowerLeft, _ShowerRight;
                 float4 _ShowerDropTravel;
                 float4x4 _ShowerCoach;
+                float _ShowerRoofCount;
+                // ShowerField.MaxVisibleRoofs. Positions are packed as X, ceiling Y, Z.
+                float4 _ShowerRoofCentres[24];
+                float4 _ShowerRoofAxes[24];
             CBUFFER_END
 
             float _PragueWeather;
@@ -52,6 +56,25 @@ Shader "Prague Drive/Street Shower"
                 float2 corner : TEXCOORD0;
                 half4 tint : COLOR;
             };
+
+            float RoofClearance(float3 p, float3 halfTrail)
+            {
+                float clearance = 1;
+                [loop]
+                for (int i = 0; i < (int)_ShowerRoofCount; ++i)
+                {
+                    float4 roof = _ShowerRoofAxes[i];
+                    float3 delta = p - _ShowerRoofCentres[i].xyz;
+                    float2 localX = float2(roof.x, -roof.y);
+                    float2 localZ = float2(roof.y, roof.x);
+                    float2 centre = float2(dot(delta.xz, localX), dot(delta.xz, localZ));
+                    float2 reach = abs(float2(dot(halfTrail.xz, localX), dot(halfTrail.xz, localZ)));
+                    float2 edge = abs(centre) - roof.zw - reach - .032;
+                    float outside = max(max(edge.x, edge.y), delta.y - abs(halfTrail.y));
+                    clearance = min(clearance, smoothstep(0, .13, outside));
+                }
+                return clearance;
+            }
 
             // A short wake relative to the current patch. Its absolute clock
             // freezes with photos and no history survives a reset or teleport.
@@ -93,6 +116,8 @@ Shader "Prague Drive/Street Shower"
                 o.corner = input.corner;
                 float fade = smoothstep(.06, .23, u) * (1 - smoothstep(.4, 1, u));
                 fade *= smoothstep(1.2, 2.4, o.positionCS.w);
+                UNITY_BRANCH
+                if (_ShowerRoofCount > 0) fade *= RoofClearance(p, float3(.06, .02, .06));
                 o.tint = half4(sky, (mist ? .034 : .285) * fade * size * tyre.w * _ShowerState.y);
                 return o;
             }
@@ -160,6 +185,14 @@ Shader "Prague Drive/Street Shower"
                 opacity *= smoothstep(0, .44, edge) * (1 - smoothstep(radius * .67, radius, distanceToEye));
                 float4 centre = TransformWorldToHClip(p);
                 opacity *= smoothstep(1.35, 3.1, centre.w) * _ShowerState.y;
+                UNITY_BRANCH
+                if (_ShowerRoofCount > 0 && opacity > 0)
+                {
+                    // A streak cannot protrude through the eave. Also test
+                    // the pavement seed so a rebound cannot start in shelter.
+                    opacity *= RoofClearance(p, halfTrail);
+                    if (bead) opacity *= RoofClearance(input.origin, float3(0, 0, 0));
+                }
                 o.corner = input.corner;
                 if (opacity <= 0)
                 {

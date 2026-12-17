@@ -125,7 +125,7 @@ namespace PragueDrive
         static int SurfaceKind(MeshPack.Entry item) => item.texture switch
         {
             "Car/Lenses" => 3,
-            "Smichov/Asphalt" => 4,
+            "Smichov/Asphalt" or "Smichov/Footway" => 4,
             "Smichov/Setts" => 5,
             "Smichov/Mosaic" => 6,
             "Smichov/TactilePaving" => 6,

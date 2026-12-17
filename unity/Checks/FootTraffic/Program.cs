@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Numerics;
 using PragueDrive;
+using PragueDrive.Signals;
 using static System.MathF;
 
 // End-to-end actor checks on the actual district. No renderer or test-only
@@ -63,6 +64,8 @@ static partial class Program
         public readonly int Hz;
         public readonly DriveModel Car = new DriveModel();
         public readonly StreetVehicles Vehicles = new StreetVehicles(new StreetTram(Track), Ground, Lanes);
+        readonly SignalController signals = new SignalController(AndelJunction.Plan());
+        readonly JunctionOccupancy occupancy;
         public readonly StreetLife Crowd = new StreetLife(People, Ground, Track);
         public readonly WalkModel Walk;
         public readonly bool[] Yielded;
@@ -76,6 +79,10 @@ static partial class Program
         public Street(int hz)
         {
             Hz = hz;
+            occupancy = new JunctionOccupancy(signals.Plan, 2);
+            signals.Clearance = occupancy;
+            signals.Start();
+            Vehicles.Signals(signals, occupancy);
             Car.SetEnvironment(Ground.Sample);
             Car.SetObstacles(Ground.Obstacles);
             Car.SetMovingObstacles(Vehicles.Boxes);
@@ -91,6 +98,9 @@ static partial class Program
         {
             Walk.Reset();
             Car.Reset(p.X, p.Y, yaw);
+            signals.Reset();
+            occupancy.Clear();
+            signals.Start();
             Vehicles.MakeRoom(Car);
             Crowd.Reset(Car);
             parked = new DriveObstacle(Car.X, Car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, Car.Yaw);
@@ -144,13 +154,19 @@ static partial class Program
             }
         }
 
+        public void StepVehicles(float dt, DriveObstacle walker)
+        {
+            signals.Step(dt);
+            Vehicles.Step(Car, dt, walker);
+        }
+
         // Observe the previous body, advance the walker against refreshed
         // vehicle boxes, then let residents react. Check each contact boundary.
         public void Tick(float axis, float yaw, bool sprint = false)
         {
             float dt = 1f/Hz;
             var old = Walk.Body;
-            Vehicles.Step(Car, dt, old);
+            StepVehicles(dt, old);
             foreach (var b in Vehicles.Boxes)
                 Check(!Overlap(in old, in b) && !Overlap(in parked, in b), "Vehicle entered walker or GT");
             Walk.Step(dt, axis, 0, sprint, yaw-Walk.Yaw, 0);
@@ -189,7 +205,7 @@ static partial class Program
         void DriveFrame(float gas, float brake, bool hold = false, bool manoeuvre = false)
         {
             float dt = 1f/Hz;
-            Vehicles.Step(Car, dt, Walk.Body);
+            StepVehicles(dt, Walk.Body);
             Car.Step(dt, gas, brake, 0, hold, manoeuvre);
             Crowd.Step(Car, dt, Walk.Body);
         }
@@ -614,7 +630,7 @@ static partial class Program
                 for (int i = 0; i < hz; i++)
                 {
                     float dt = 1f / hz;
-                    street.Vehicles.Step(street.Car, dt, p.Body);
+                    street.StepVehicles(dt, p.Body);
                     street.Crowd.Step(street.Car, dt, p.Body);
                     seats.Step(p, dt, 0, 0);
                     Check(street.At == parked && p.Speed == 0, "Seat slid " + name);

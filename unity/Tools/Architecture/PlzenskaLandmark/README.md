@@ -37,7 +37,8 @@ Photographs: the two Commons files of 7 September 2015 listed as `c-syn1` and `c
 | Grey render, no shopfronts | photographed 2015 (earlier review) | colour `a4a6a2` read by eye: **estimate** |
 | Sawtooth parapet on the hall | photographed 2015 (earlier review) | drawn as stepped teeth 1.10 m pitch, 0.55 m high, 0.30 m thick: **form and size estimated** |
 | Round-arched windows | photographed 2015 (earlier review) | 5 on the hall, 2 on the block, 1.05 m wide, sill 3.10 m, crown 9.10 m: **count and size estimated** |
-| Window over the portal | **estimate** | sill raised to 3.90 m so it clears the portal's head band |
+| Two windows over the portal | **estimate** | sills raised to 3.90 m so they clear the portal's head band |
+| Glazing | **estimate** | one frosted grille treatment across all seven arches, sampled from the glazed upper panel of the existing façade atlas. This keeps the glass reflective without showing apartments inside the synagogue. |
 | Portal | position from the generator's own seeded door bay (u 10.48 m), 1.60 × 3.10 m plain dark door: **estimate** | no door is documented in the evidence |
 | Roof colour | OSM `roof:colour=copper` | tone `7a6a5c` is a guess; patina is not known |
 | Side and rear walls | no view | plain render to the height of the volume behind them |

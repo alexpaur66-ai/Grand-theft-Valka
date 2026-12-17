@@ -1,3 +1,4 @@
+using System.Numerics;
 using static System.MathF;
 
 namespace PragueDrive
@@ -261,7 +262,7 @@ namespace PragueDrive
                 board.Tune(f.BoardHz * pitch, s.dt, f.BoardQ);
             }
 
-            public void Mix(DriveSynth s, ref float l, ref float r)
+            public void Mix(DriveSynth s, ref float l, ref float r, bool reflect, ref Vector2 send)
             {
                 remaining--;
                 if (releasing)
@@ -283,8 +284,11 @@ namespace PragueDrive
                 float brush = clothLevel * cloth.Band(texture.Next() * (.35f * heel + toe));
                 float ground = air.Low(thud + scuff + scrape);
                 float level = gain * s.ambience.Value;
-                l += level * ((1 - pan) * ground + (1 - .45f * pan) * brush);
-                r += level * ((1 + pan) * ground + (1 + .45f * pan) * brush);
+                float left = (1 - pan) * ground + (1 - .45f * pan) * brush;
+                float right = (1 + pan) * ground + (1 + .45f * pan) * brush;
+                l += level * left;
+                r += level * right;
+                if (reflect) send += gain * new Vector2(left, right);
                 heelTail *= heelDecay;
                 heelRise *= heelAttack;
                 toeTail *= toeDecay;

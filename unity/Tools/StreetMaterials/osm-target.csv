@@ -1,0 +1,11 @@
+osm_way,version,timestamp,centroid_lat,centroid_lon,highway,footway,name,surface,smoothness,barrier,material
+36146454,10,2025-10-05T22:02:30Z,50.05333,14.40410,residential,,Na Konvářce,asphalt,,,
+141708285,5,2026-04-25T16:45:58Z,50.05426,14.40467,footway,sidewalk,,asphalt,,,
+542664294,2,2026-04-25T16:40:50Z,50.05274,14.40632,,,,,,retaining_wall,
+542664297,2,2019-02-23T19:37:43Z,50.05524,14.40527,,,,,,retaining_wall,
+743436349,4,2026-11-04T10:15:59Z,50.05531,14.40382,footway,sidewalk,,asphalt,,,
+909102634,1,2021-02-20T16:31:02Z,50.05373,14.40198,footway,sidewalk,,,,,
+1418295987,6,2026-04-14T08:57:46Z,50.05416,14.40513,footway,,,asphalt,bad,,
+1418295989,1,2025-07-29T10:38:06Z,50.05320,14.40587,footway,crossing,,asphalt,,,
+1475113265,2,2026-02-07T20:54:11Z,50.05489,14.40303,residential,,Na Konvářce,asphalt,,,
+1499269528,1,2026-04-14T08:57:46Z,50.05185,14.40657,footway,sidewalk,,asphalt,bad,,

@@ -132,13 +132,25 @@ Hold **Shift** and tap **W** or **S** to ease through the middle of the opening.
 
 ## Park and explore
 
+Take a walk from the Ženské domovy court to the E2 steps. On Na Konvářce look for two neighbours by the left garden opening going uphill, then follow the walkers to the overlook. The [221 residents](Tools/Crowd/README.md) include eight new routines on these streets. Compare the new [daylight](../docs/unity/Resident-close-day.jpg) and [dusk](../docs/unity/Resident-close-blue.jpg) portraits or [watch a walking pose](../docs/unity/Resident-walk-waves-4m.webp).
+
 Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
 
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
 
-The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. At the walking boundary turn back. The parked car stays where you left it. Buildings remain exterior scenery.
+The green **P** marks the parked car. On foot outdoors, press **M** then **Home** for a walking route, or open **M → Tab** and select **Walk Back to Car** or click the green **P**. When the mint line appears, resume with **Enter** and follow it to a clear door. When traffic crosses the next leg, wait for space. Press **F** when the door prompt appears. If the car is too far away or the planner finds no route, follow **P** at the edge of the local map.
+
+**Home** on the map also clears the walking route. Setting another destination replaces it. **X** recovers the parked car to the road and **1–6** start you at a different stop. Release any held walking key before driving.
 
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
+
+## Cross Radlická at Anděl
+
+Drive along Plzeňská toward the first big left turn. The [four traffic signals](../docs/unity/Andel-signals-driver.jpg) now follow the same clock as the tram and cars. With **J** route hints enabled you also get the signal in words. Both cars stay under your control. This is a game route, with a turn that is restricted to public service vehicles on the current street map.
+
+To try the button, park clear of the tracks. Leave the car with **F** and search the map for `crossing` or `tlačítko`. The pin is on the eastern pavement of the [south crossing](../docs/unity/Andel-signals-walk.jpg). Stand beside the [yellow box](../docs/unity/Andel-walk-button-queued.jpg) at either end and press **E**. Both indicators light. Wait for a steady green walker and check the traffic. Flashing green gives people already crossing time to finish. The other two crossings run automatically.
+
+[Compare all ten signal heads](../docs/unity/Andel-ten-signal-heads.jpg) · [See the buttons](../docs/unity/Andel-walk-request-buttons.jpg) · [Signal timing, map evidence and checks](Checks/SignalCycles/README.md)
 
 ## Ride from Anděl to Nádražní
 
@@ -147,7 +159,7 @@ The green **P** marks the parked car. When it leaves the local map, the marker f
 1. Press **F** at the opening start to park. Press **M**, **Tab**, then **/** and search for `tramvaj`. Pin **Anděl tram**. Walk around the rear of the carriage onto the patterned platform.
 2. At any of the three doors press **E**. If the tram has left, wait for the next one and press **E** again when the doors open. If you parked on the rails, move the car first.
 3. Try **C** as you pull away. Look through the left window at the curve into Nádražní. Press **C** again for the aisle. Drag to look, press **U** for a picture, or press **E** in motion to ring the stop chime. The service always stops at the end.
-4. Press **E** when the doors are fully open. Follow the parked car marker north, turn left around the corner, then walk back to either front door and press **F**. The return is about 165 m on foot. The tram run is one way.
+4. Press **E** when the doors are fully open. Press **M** then **Home** for the walking route to the parked car, about 165 m from Nádražní. Follow the mint line and press **F** at the clear door. The tram run is one way.
 
 The preview uses the district meshes and shaders rendered offline and the game sound mixer. It cuts once between the two window seats. See [the passenger checks](Tools/Tram/README.md) for the simulated runs and what still needs a Windows playtest.
 
@@ -189,7 +201,7 @@ Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier
 
 Press **U** during a drive to orbit the GT, or step out with **F** first for an eye-level view. Drag to compose. Use the wheel to move, **W/S** to zoom and **Q/E** to roll. Press **Space** in a desktop build to save a local PNG. The Editor supports composition only. **U** or **Esc** returns to your previous view. See [photo controls and save locations](Tools/Photo/README.md).
 
-[Preview all eight views](../docs/unity/Smichov-photo-walk.jpg) and [take the Smíchov photo walk](Tools/PhotoWalk/README.md). Open **M → Tab**, use **/** to search for **photo** or **foto**, and pick a view. Park clear of the rails and walk to the pin. Press **U** for photo mode, then **F** to frame the landmark or aim by hand. Try **Y** before entering photo mode to match the suggested light. In a desktop build, **Space** saves your PNG and adds a well-framed view to the collection. The map remembers all eight across normal restarts.
+[Preview the original eight views](../docs/unity/Smichov-photo-walk.jpg) or walk to [four more stops on Na Konvářce and Pod Děvínem](../docs/unity/Smichov-hill-views.jpg) ([walking directions](Tools/PhotoWalk/HillStops/README.md)). Open **M → Tab**, use **/** to search for **photo** or **foto**, and pick a view. Park clear of the rails and walk to the pin. Press **U** for photo mode, then **F** to frame the landmark or aim by hand. Try **Y** before entering photo mode to match the suggested light. In a desktop build, **Space** saves your PNG and adds a well-framed view to the local collection. The guide holds twelve views and carries over progress from the eight-stop version.
 
 The [Ženské domovy viewfinder](../docs/unity/Domovy-viewfinder.png) combines the game’s camera overlay with an offline Vulkan render. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Protomaps, ODbL 1.0. Adapted terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -286,6 +298,12 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 
 ## Drive in the rain
 
+Try the [garage at night](../docs/unity/Pod-Devinem-night-rain-pair.jpg). Turn on **F3**, then press **Y** twice from overcast. Back the GT through the shutter. Watch [the wipers at the eave](../docs/unity/GT-from-cover-to-storm.mp4) and try **I** for the live rear mirror in the driver's seat. Get out with **F** and walk under the roof. Listen for [rain softening](../docs/unity/Pod-Devinem-rain.mp3) and the [short reflection of the door and your steps](../docs/unity/Pod-Devinem-garage-sound.mp3) inside. Each audio clip repeats the action with the new sound in the second take. See the [comparison notes](Tools/Shower/README.md#rain-under-cover).
+
+Press **F3** and cycle **C** to the GT driver's seat. Look past the tips of the blades. Droplets outside the sweep creep upwards at speed. Stop by the shops and watch thin streams form and the last hint of the wipe fade. Compare [overcast](../docs/unity/GT-windscreen-day.jpg), [night](../docs/unity/GT-windscreen-night.jpg) or [both droplet methods in motion](../docs/unity/GT-windscreen-compare.mp4). In the short split-screen clip the original mesh is above the [new glass](Tools/RainGlass/README.md). These previews use an offline Vulkan replay.
+
+The longer street drive below shows the earlier drops and the stereo mix.
+
 [![Wipers clearing rain from the driver’s side on Radlická](../docs/unity/GT-windscreen.jpg)](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)
 
 **[Watch the 5.8-second drive in the rain](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-shower.mp4)** · 720p, stereo. Listen for the quieter sound of rain as the camera moves inside. The preview uses the district meshes, game shaders and simulated driving in an offscreen Vulkan renderer. The audio follows the same car and tram positions in the C# synthesizer. The [capture notes](Tools/Shower/README.md#preview) explain the mix and what remains to check in Unity.
@@ -376,7 +394,7 @@ done
 python3 -IB unity/Tools/Survey/Views/views.py --check
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel; do
+for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do

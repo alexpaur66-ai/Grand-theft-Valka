@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using PragueDrive.Signals;
 using static System.MathF;
 #if !TRAM_CHECK
 using UnityEngine;
@@ -41,6 +42,8 @@ namespace PragueDrive
     sealed class StreetTram
     {
         const float Bogie = 3.35f, Start = 10, Dwell = 7.8f;
+        const float HalfLength = 7.23f;
+        JunctionDrive junction;
         const int TickRate = 120;
         const float Acceleration = 1.18f, Deceleration = 1.5f;
         // Remaining dwell at which a held stop freezes. The doors are fully
@@ -130,7 +133,7 @@ namespace PragueDrive
             {
                 float dx = gt.X - X, dz = gt.Z - Z;
                 float parallel = Abs(C * gt.C + S * gt.S), across = Abs(S * gt.C - C * gt.S);
-                float w = 1.27f + margin, l = 7.23f + margin;
+                float w = 1.27f + margin, l = HalfLength + margin;
                 return Abs(dx*C - dz*S) < w + gt.HalfWidth*parallel + gt.HalfLength*across
                     && Abs(dx*S + dz*C) < l + gt.HalfLength*parallel + gt.HalfWidth*across
                     && Abs(dx*gt.C - dz*gt.S) < gt.HalfWidth + w*parallel + l*across
@@ -172,6 +175,24 @@ namespace PragueDrive
             Depart(andel - 4, 3.4f);
         }
 
+        internal void Signals(SignalController controller, JunctionOccupancy occupancy, int slot)
+        {
+            var path = new float[rail.Length * 2];
+            for (int i = 0; i < rail.Length; ++i)
+            {
+                path[2*i] = rail[i].X;
+                path[2*i+1] = rail[i].Z;
+            }
+            DriveObstacle Envelope(float s)
+            {
+                var p = AtBogieCenters(s);
+                return new DriveObstacle(p.X, p.Z, 1.27f, HalfLength, p.Yaw);
+            }
+            junction = new JunctionDrive(controller, occupancy, slot, "RadlickaNorthbound",
+                path, Envelope, 2 * HalfLength, Deceleration, 1, 80, .16f);
+            junction.Publish(station, Speed);
+        }
+
         Rail At(float s)
         {
             int i = (int)s;
@@ -185,6 +206,7 @@ namespace PragueDrive
 
         void Depart(float s, float speed)
         {
+            junction?.Reset();
             station = s;
             stop = s < andel ? andel : end;
             Speed = speed;
@@ -196,6 +218,7 @@ namespace PragueDrive
 
         void Refresh()
         {
+            junction?.Publish(station, Speed);
             float yaw = pose.Yaw;
             Boxes[0] = new DriveObstacle(X, Z, 1.27f, 6.32f, yaw);
             Boxes[1] = new DriveObstacle(X + pose.S*6.765f, Z + pose.C*6.765f, .98f, .465f, yaw);
@@ -214,8 +237,9 @@ namespace PragueDrive
             foot = default;
             retry = 0;
             Aboard = waiting = false;
-            if (!pose.Occupied(Player(car), .15f)) return;
-            Depart(Station > end * .5f ? Start : andel - 4, 3.4f);
+            if (pose.Occupied(Player(car), .15f))
+                Depart(Station > end * .5f ? Start : andel - 4, 3.4f);
+            else junction?.Publish(station, Speed);
         }
 
         public void Step(DriveModel car, float seconds, DriveObstacle walker = default)
@@ -296,6 +320,7 @@ namespace PragueDrive
                 remaining = aperture >= 1 ? HoldAt : Dwell - .35f - 1.05f * aperture;
             }
             if (answer != TramWait.Moved) return answer;
+            junction?.Reset();
             station = andel;
             stop = end;
             Speed = 0;
@@ -424,10 +449,15 @@ namespace PragueDrive
                     break;
                 }
             }
+            double boundary = double.PositiveInfinity;
+            if (junction != null)
+                target = Min(target, junction.Limit(station, Speed, dt, target, in gt, in foot.Body, out boundary));
             Braking = target < Speed || target == 0;
             float v = Min(Speed + Acceleration*dt, Max(target, Speed - Deceleration*dt));
             double next = Math.Min(stop, station + .5 * (Speed + v) * dt);
             if (stop - next < .006) next = stop;
+            // A signal halt never enters station dwell or cycles the doors.
+            if (next >= boundary) { next = boundary; v = 0; Braking = true; }
             var candidate = AtBogieCenters((float)next);
             // Catch a last-instant cut-in, including the swing of the rear.
             if ((nearby && candidate.Occupied(in gt, 0))

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using PragueDrive.Signals;
 
 namespace PragueDrive
 {
@@ -32,6 +33,7 @@ namespace PragueDrive
         internal bool InSeat => !OnFoot && rig.Seat;
         internal bool OnFoot => walk != null && walk.Active;
         internal bool Exploring => State == Mode.Map && dashboard.Exploring;
+        internal string SignalHint => Guide.Enabled ? junctionPlayer?.DriverHint : null;
         internal string GarageHint => HillGarage.DriveHint(Car,
             HillGarage.AtEntrance(Car.X, Car.Z) && walk.HasExit(Car));
         internal bool CanEnter => OnFoot && !InTransit && !Indoors && !seats.Active && walk.CanEnter;
@@ -54,6 +56,8 @@ namespace PragueDrive
                 if (!gt.HasDoors || !CanEnter)
                 {
                     if (seats.Near(walk).Id != null) return "E    Sit on the bench";
+                    string crossing = junctionPlayer.FootHint(walk.X, walk.Z);
+                    if (crossing.Length > 0) return crossing;
                     var mark = Picture;
                     return mark != null ? "U    " + mark.Title + "     /     F    Frame in photo mode" : "";
                 }
@@ -90,6 +94,7 @@ namespace PragueDrive
         VolumeProfile film;
         PragueAtmosphere atmosphere;
         ShelterLight shelterLight;
+        CoveredBay garageBay;
         StreetShower shower;
         float rain;
         internal bool Raining { get; private set; }
@@ -99,6 +104,7 @@ namespace PragueDrive
         UniversalAdditionalCameraData cameraData;
         MeshLibrary art;
         DistrictGround ground;
+        SightLine sight;
         GtView vltava, crossover;
         GtView gt => Car.IsCrossover ? crossover : vltava;
         bool crossoverUnavailable;
@@ -106,6 +112,15 @@ namespace PragueDrive
         GtSkidView skids;
         internal RoadGuide Guide { get; private set; }
         StreetVehicles vehicles;
+        AndelSignals junction;
+        PlayerJunction junctionPlayer;
+        float SignalDaylight => LightPreset switch
+        {
+            PragueAtmosphere.Look.Night => 0,
+            PragueAtmosphere.Look.BlueHour => .26f,
+            PragueAtmosphere.Look.Overcast => .73f,
+            _ => 1
+        };
         TrafficView trafficView;
         StreetCrowd crowd;
         WalkModel walk;
@@ -307,12 +322,18 @@ namespace PragueDrive
                             var lanes = Resources.Load<TextAsset>("Traffic/Lanes");
                             if (!lanes) throw new InvalidOperationException("Missing passing-car data.");
                             vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text);
+                            junction = new AndelSignals(transform, Resources.Load<Shader>("Shaders/PragueSurface"),
+                                                            (x, z) => ground.Sample(x, z).Height);
+                            vehicles.Signals(junction.Controller, junction.Occupancy);
+                            junctionPlayer = new PlayerJunction(junction.Controller, junction.Occupancy);
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
                             Car.SetMovingObstacles(vehicles.Boxes);
-                            var sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
-                                                      Data("CameraTops").text);
+                            sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
+                                                  Data("CameraTops").text);
                             rig = new DriveCamera(lens, ground, sight);
-                            shelterLight = new ShelterLight(Data("CoveredLighting"));
+                            var covered = Resources.Load<TextAsset>("Smichov/CoveredLighting");
+                            garageBay = CoveredBay.Read(covered ? covered.text : null);
+                            shelterLight = new ShelterLight(garageBay);
                             flats = new FlatView(art, lens, transform);
                             flats.RegisterMap(Places);
                             PhotoGuide = new PhotoWalk(Data("PhotoStops").text);
@@ -328,6 +349,7 @@ namespace PragueDrive
                             foreach (var stop in seats.Featured)
                                 Places.AddWalkStop(stop.name, "Bench", stop.feet, "lavička");
                             Places.AddWalkStop(TramVisit.Stop, "Tram", TramVisit.Pin, "tramvaj");
+                            Places.AddWalkStop(PlayerJunction.SouthStop, "Crossing", junctionPlayer.Pin, "tlačítko");
                             cabinTrack = new TramCabinTrack(Resources.Load<TextAsset>("Transit/Track").text);
                             Places.Find("");
                             Status = "Preparing the Vltava GT";
@@ -360,6 +382,7 @@ namespace PragueDrive
 
         void ResetTo(FreeDriveMap.Place p)
         {
+            CancelWalkBack();
             Challenges.Invalidate(Car, teleported: true);
             flats.Exit();
             CloseGt();
@@ -373,6 +396,9 @@ namespace PragueDrive
             Car.Reset(p.X, p.Z, p.Yaw);
             Guide.Reset();
             skids.Reset();
+            junction.Reset();
+            junctionPlayer.Reset();
+            junction.Tick(0, false, SignalDaylight);
             vehicles.MakeRoom(Car);
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
@@ -462,6 +488,7 @@ namespace PragueDrive
                     Show("Move closer to either door of the car");
                     return;
                 }
+                CancelWalkBack();
                 CloseGt();
                 gt.SetOccupied(true);
                 rig.Snap(Car);
@@ -527,6 +554,7 @@ namespace PragueDrive
 
             var previous = gt;
             if (!Car.TrySwitchVehicle()) return false;
+            CancelWalkBack();
             ChallengeVehicleChanged(!Car.IsCrossover);
             previous.SetSeat(false);
             previous.SetActive(false);
@@ -576,6 +604,7 @@ namespace PragueDrive
 
         internal void Drive()
         {
+            if (State == Mode.Map) ReturnWalk?.Inspect(walk);
             dashboard.CloseExplorer();
             controller.Reset();
             State = Mode.Driving;
@@ -750,13 +779,20 @@ namespace PragueDrive
             sound.Cockpit = !OnFoot && rig.InteriorSound;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             var p = Person;
+            float rainCover = 0, roadCover = 0;
+            if (rain > 0)
+            {
+                var listener = lens.transform.position;
+                if (!Indoors) rainCover = ShowerField.CoverAt(sight.Overhangs, listener.x, listener.y, listener.z);
+                if (!OnFoot) roadCover = ShowerField.WheelCover(sight.Overhangs, Car);
+            }
             sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
             sound.UpdateDrive(Car, !Indoors && !OnTram && Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
                               OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
                               Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd,
-                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound);
+                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover, garageBay);
         }
 
         internal static bool Pressed(KeyCode key)
@@ -771,6 +807,7 @@ namespace PragueDrive
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
             CheckMapKeys();
+            StepWalkBack();
             if (State != Mode.Photo && Input.GetKeyDown(KeyCode.F8)) ToggleController();
             XboxDriveInput pad = useController
                 ? controller.Read(true, Application.isFocused, Time.realtimeSinceStartupAsDouble) : default;
@@ -778,6 +815,11 @@ namespace PragueDrive
             if (State == Mode.Map && dashboard.ExploreKeys(this, menu,
                 pad.WasPressed(XboxDriveButtons.Pause), pad.WasPressed(XboxDriveButtons.Accept))) return;
             if (State == Mode.Map && dashboard.MixKeys(this)) return;
+            if (State == Mode.Map && !dashboard.Mixing && WalkBackAvailable && Input.GetKeyDown(KeyCode.Home))
+            {
+                ToggleWalkBack();
+                return;
+            }
             if (State == Mode.Photo)
             {
                 if (menu) LeavePhoto(true);
@@ -801,6 +843,7 @@ namespace PragueDrive
             if (State == Mode.Driving && !visit.Busy && Pressed(KeyCode.U))
             {
                 flats.CloseShopInspection();
+                CancelWalkBack();
                 controller.Reset();
                 photo.Begin(Car, OnFoot, Picture, OnTram);
                 gt.SetSeat(false);
@@ -864,7 +907,11 @@ namespace PragueDrive
                 string result = flats.Use(walk, Car, sound);
                 if (result.Length > 0)
                 {
-                    if (Indoors) CloseGt();
+                    if (Indoors)
+                    {
+                        CancelWalkBack();
+                        CloseGt();
+                    }
                     walkingDrag = false;
                     Show(result);
                     Follow(0);
@@ -881,6 +928,10 @@ namespace PragueDrive
                     CloseGt();
                     walkingDrag = false;
                     messageLeft = 0;
+                }
+                else if (junctionPlayer.Press(walk.X, walk.Z))
+                {
+                    Show(junctionPlayer.FootHint(walk.X, walk.Z));
                 }
             }
             if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
@@ -949,12 +1000,18 @@ namespace PragueDrive
             }
             DriveTime += dt;
             rain = ShowerField.Ramp(rain, Raining, dt);
-            Car.Wetness = rain;
-            vltava.SetRain(rain, DriveTime);
+            Car.Wetness = rain > 0 ? ShowerField.RoadWetness(rain, ShowerField.WheelCover(sight.Overhangs, Car)) : 0;
+            float glassRain = ShowerField.GlassRain(rain, sight.Overhangs, Car);
+            vltava.SetRain(glassRain, DriveTime, Car.Speed);
             Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             AdvanceTram(dt);
             var body = OnTram ? default : walk.Body;
+            // The clock is advanced only in active play, never on the map or in photo mode.
+            if (!OnFoot) junctionPlayer.DriveAt(Car.X, Car.Z, Car.Yaw);
+            else if (!Indoors && !InTransit && !seats.Active) junctionPlayer.WalkAt(walk.X, walk.Z);
+            else junctionPlayer.Reset();
+            junction.Tick(dt, false, SignalDaylight);
             vehicles.Step(Car, dt, body);
             if (OnTram) stopRequest.Update(vehicles.Tram.Doors);
             bool handbrake = false;
@@ -1014,7 +1071,7 @@ namespace PragueDrive
             // change the sound if this optional shader cannot run.
             if (shower == null)
             {
-                try { shower = new StreetShower(transform, ground); }
+                try { shower = new StreetShower(transform, ground, sight); }
                 catch (InvalidOperationException)
                 {
                     RainUnavailable = true;
@@ -1056,6 +1113,7 @@ namespace PragueDrive
 
         void OnDisable()
         {
+            CancelWalkBack();
             shelterLight?.Suspend();
             if (State == Mode.Photo) LeavePhoto(true);
             if (Indoors)
@@ -1075,6 +1133,7 @@ namespace PragueDrive
             atmosphere?.Dispose();
             flats?.Dispose();
             crowd?.Dispose();
+            junction?.Dispose();
             trafficView?.Dispose();
             art?.Dispose();
             if (film)
