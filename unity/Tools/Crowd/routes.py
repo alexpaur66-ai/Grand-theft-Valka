@@ -327,6 +327,13 @@ def place(road, base, clear):
             corner = [-.156+dx, 1.212+dy, .710]
             assert np.count_nonzero(np.all(np.abs(local - corner) < .001, axis=1)) == 1, corner
     rows.append([6, 5, 1, 1, 0, 0, x, z, x, z, heading, .16])
+    # Ženské domovy, Tools/Crowd/DomovyLife (tasks 185–187, 224–226): the
+    # central court path to the main door and the E2 stair mouth. Appended
+    # as literal rows so the 213 rows above keep their indices and the
+    # random sequence that produced them.
+    rows.append([9, 0, .9892, .9527, 1.24, .35, -80.2623, -353.4084, -76.7587, -372.8479, 0, .1517])
+    rows.append([10, 0, 1.0094, 1.0363, 1.31, .6, -28.3878, -414.6797, -40.9983, -417.5155, 0, .4761])
+    rows.append([7, 1, .9983, .8981, 0, 0, -41.3, -422.8, -41.3, -422.8, 53.3344, .5815])
     return rows
 
 

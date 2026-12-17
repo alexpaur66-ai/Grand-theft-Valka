@@ -6,9 +6,11 @@ The [map sources](../Smichov/data/SOURCES.md) and attribution apply to pedestria
 
 ## Walks beyond the gold line
 
-The district has 213 residents, including 138 walkers and three seated people. Ten of the walking routes follow the streets around Ženské domovy. One passes the first two benches on Radlická, keeping clear of the occupied third bench. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Two more walkers use the climb on Na Konvářce. Continue south past the Pod Děvínem junction to see another four. The placement is illustrative.
+The district has 216 residents, including 140 walkers and three seated people. Twelve of the walking routes follow the streets around Ženské domovy. One passes the first two benches on Radlická, keeping clear of the occupied third bench. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Two more walkers use the climb on Na Konvářce. Continue south past the Pod Děvínem junction to see another four. The placement is illustrative.
 
-Nine additional residents bring activity closer to the entrances. Four walk along the sides and front of the north court, leaving the central path to the main door open. One pauses beside the bicycle and two chat near the east wing. Two walkers use the pavement near the Anděl E1 and E2 metro signs.
+Nine additional residents bring activity closer to the entrances. Four walk along the sides and front of the north court. One pauses beside the bicycle and two chat near the east wing. Two walkers use the pavement near the Anděl E1 and E2 metro signs.
+
+Three more, from [DomovyLife](DomovyLife/README.md), are appended as rows 213–215 so every earlier index stays the same. One walks the central court path from Ostrovského and turns back 1.04 m short of the main door. One walks past the north wall of the E2 stairhead and one waits south-west of the E2 mouth, facing the opening. The Crowd check fails if the original 213 rows change or a span comes within 1.0 m of the main door.
 
 The Crowd check looks for nearby movement from the GT and on foot at eight points away from the original starts. A route reaches an endpoint and reverses on its own pavement. Regenerate the paths after changes to the pavements or collision data, then run both Crowd and FootTraffic.
 
@@ -38,7 +40,7 @@ Run `dotnet run -c Release --project unity/Checks/Sound -- --murmur-wav preview.
 
 [Street and pose comparisons](../../../docs/unity/Smichov-umbrellas.jpg) · [Watch the lift](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Plzenska-umbrella.mp4)
 
-Of 177 walkers and people waiting, 92 carry an umbrella once it rains. The umbrellas are original geometry written in [Umbrellas.cs](../../Assets/PragueDrive/Crowd/Umbrellas.cs): eight curved panels with a taut scallop at the hem, ribs and tip ferrules under the fabric, a darker underside, a top notch, a runner and a J-handle. Six colourways are chosen per resident. The far version keeps the same outline in 136 triangles, while the detailed one uses about 2,550. The meshes are built when the crowd loads, so there is nothing to bake.
+Of 180 walkers and people waiting, 94 carry an umbrella once it rains. The umbrellas are original geometry written in [Umbrellas.cs](../../Assets/PragueDrive/Crowd/Umbrellas.cs): eight curved panels with a taut scallop at the hem, ribs and tip ferrules under the fabric, a darker underside, a top notch, a runner and a J-handle. Six colourways are chosen per resident. The far version keeps the same outline in 136 triangles, while the detailed one uses about 2,550. The meshes are built when the crowd loads, so there is nothing to bake.
 
 **Which hand.** Both detail levels use one rig. Styles 1, 5 and 9 carry the tote from joint 5 in the left fist. The other nine styles have both hands free. The right hand is therefore free for every style, and the umbrella always goes there. Conversation partners gesture with either hand, and the seated people and the parcel customer use both arms, so only roles 0 and 1 carry one. The far mesh has no separate fingers and its mitten follows joint 14.
 
