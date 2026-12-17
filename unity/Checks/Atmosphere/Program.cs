@@ -79,6 +79,36 @@ static class Program
         }
     }
 
+    static void CheckReturnLamps(LampField field, int first)
+    {
+        // Nine estimated hill lights, in order along the fitted one-way link.
+        var expected = new Vector3[]
+        {
+            new Vector3(-27.635f, 51.820f, -1354.835f),
+            new Vector3(-54.615f, 49.684f, -1340.492f),
+            new Vector3(-89.973f, 47.201f, -1331.514f),
+            new Vector3(-118.723f, 45.372f, -1332.956f),
+            new Vector3(-150.784f, 42.966f, -1343.345f),
+            new Vector3(-134.628f, 40.545f, -1324.784f),
+            new Vector3(-102.230f, 38.066f, -1306.789f),
+            new Vector3(-76.976f, 36.232f, -1292.533f),
+            new Vector3(-21.894f, 32.327f, -1262.582f)
+        };
+        Check(field.Lights.Count == first + expected.Length, "Check fixture lamp count and lens colours");
+        for (int i = 0; i < expected.Length; ++i)
+        {
+            var light = field.Lights[first + i];
+            Check(Vector3.Distance(light, expected[i]) < .005f, $"Shifted return lamp {i}");
+            Check(field.Select(light - new Vector3(0, 5, 0))[0] == new Vector4(light, 1),
+                $"Return lamp {i} does not light the verge");
+        }
+        // The mapped stop is unlit. Even on level ground, no street lamp
+        // can contribute within the shader's squared-distance cutoff.
+        var stop = new Vector2(-55.48f, -1280.239f);
+        foreach (var light in field.Lights)
+            Check(Vector2.DistanceSquared(stop, new Vector2(light.X, light.Z)) > 380, "Lamp spills onto the stop");
+    }
+
     static void Main()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -96,9 +126,10 @@ static class Program
         }
         ReadFixtures("Smichov/Domovy");
         Check(field.Lights.Count == 1, "Domovy must contribute just the side-entry lens");
+        int firstFixture = field.Lights.Count;
         ReadFixtures("Smichov/Fixtures");
         int fixtureCount = field.Lights.Count;
-        Check(fixtureCount == 115 + 2, "Verify lamp geometry and unlit fixture colours");
+        CheckReturnLamps(field, firstFixture + 116);
         var excluded = new LampField();
         ReadFixtures("Smichov/Terminal", excluded.Collect);
         CheckTerminal(field, fixtureCount);

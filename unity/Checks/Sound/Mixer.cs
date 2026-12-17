@@ -22,7 +22,7 @@ static partial class Program
         frame.Slip = frame.Cobbles = frame.Bump = frame.Impact = 1;
         frame.SetTram(2, 1, 1, 0, 12, 1, true);
         frame.Rails.Time = .04;
-        frame.Rails.FrontRightA = new RailFrame.Hit { Time = .015, Strength = 1 };
+        frame.Rails.Outward.FrontRightA = new RailFrame.Hit { Time = .015, Confirmed = .04, CrossSpeed = 8 };
         Fleet(ref frame);
         var off = full.With(MixBus.Engine, 0).With(MixBus.Road, 0).With(MixBus.Ambience, 0);
         float[] Render(DriveFrame scene, MixLevels levels)

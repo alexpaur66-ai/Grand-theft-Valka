@@ -109,6 +109,11 @@ namespace PragueDrive
 
         internal void Break() => skids.Break();
 
+        // The shader's cyclic age rejects a strip from the future. Strips
+        // that have already expired from the ring cannot be recovered.
+        internal void ShowEarlier(float age) =>
+            material.SetFloat(Clock, Mathf.Repeat(skids.Clock - age, GtSkids.ClockPeriod));
+
         internal void Reset()
         {
             skids.Reset();

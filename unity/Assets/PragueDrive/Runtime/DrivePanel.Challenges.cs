@@ -129,7 +129,8 @@ namespace PragueDrive
             {
                 bool armed = run.State == HillRunState.Armed;
                 int count = run.Course.Gates.Length - 1;
-                ChallengeFrame(x, y, 151, "HILL RUN", armed ? "ARMED" : $"GATE {run.NextGate} / {count}");
+                bool compare = !armed && challenges.Pace.Active;
+                ChallengeFrame(x, y, compare ? 180 : 151, "HILL RUN", armed ? "ARMED" : $"GATE {run.NextGate} / {count}");
                 ChallengeText(x, y + 29, armed ? "Cross the Anděl start line" : run.NextGateName, 23, Cream);
                 HillMetric(x + 14, y + 62, "TO LINE", $"{Mathf.CeilToInt(Mathf.Max(0, run.NextGateDistance))} m");
                 HillMetric(x + 112, y + 62, "TIME", RunTime(run.Elapsed));
@@ -146,7 +147,8 @@ namespace PragueDrive
                     game.Car.Kph > HillRun.SpeedLimitKph ? "Ease off · 50 km/h scoring limit" :
                     game.Car.SurfaceWeight(DriveSurfaceKind.Sidewalk) > .5f ? "Keep the wheels on the road" :
                     run.LateralAccel > HillRun.LateralLimit ? "Take the bend more gently" : "Follow the gold route";
-                ChallengeText(x, y + 119, cue, 16, Steel);
+                if (compare) HillPace(challenges.Pace, x, y + 120);
+                ChallengeText(x, y + (compare ? 148 : 119), cue, 16, Steel);
                 return;
             }
 
@@ -177,6 +179,24 @@ namespace PragueDrive
                 ChallengeText(x, y + 81, challenges.CanArm(game.Car, game.OnFoot) ? "ENTER / A   Arm the run" :
                     "Stop before the Anděl start line", 18, Gold);
             }
+        }
+
+        void HillPace(PaceLine pace, float x, float y)
+        {
+            bool split = pace.FlashRemaining > 0;
+            float gap = split ? pace.FlashDelta : pace.LiveDelta;
+            string label = split ? $"LINE {pace.FlashGate}" :
+                pace.Mode == PaceMode.Gates ? "EST. GAP" : "VS BEST";
+            string sign = Mathf.Abs(gap) < .05f ? "" : gap < 0 ? "−" : "+";
+            Color ink = gap < -.049f ? Mint : gap > .049f ? Gold : Cream;
+            Text(x + 14, y, 70, 24, label, 15, Steel, compact);
+            Text(x + 83, y, 96, 24, $"{sign}{Mathf.Abs(gap):0.0} s", 19, ink, compact);
+            // Compare progress within the current gate. Keep both ticks visible at a tie.
+            const float track = 131;
+            float left = x + 177;
+            Box(left, y + 11, track + 4, 3, Border, 1);
+            Box(left + track * pace.BestProgress, y + 4, 4, 8, Mint, 1);
+            Box(left + track * pace.YouProgress, y + 13, 4, 8, Cream, 1);
         }
 
         void HillMetric(float x, float y, string label, string value)

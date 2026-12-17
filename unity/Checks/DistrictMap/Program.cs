@@ -62,6 +62,12 @@ static class Program
         }
         Console.WriteLine("PASS  Local search across 47 streets and 16 starting suggestions");
         StreetTargets(map, directory);
+        foreach (var word in new[] { "hairpin", "zatacka" })
+        {
+            directory.Find(word);
+            Check(directory.Results.Count == 1 && directory.Results[0].Name == "Kesnerka hairpin",
+                  $"Lost scenic drive for {word}");
+        }
         FlatTargets(map, directory, opening);
         var seats = new StreetSeats(Data("Benches.csv"));
         Check(seats.Featured.Length == 3, "Missing a pictured bench");

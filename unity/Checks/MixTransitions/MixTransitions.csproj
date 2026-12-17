@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
+    <Compile Include="../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/MixLevels.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/DriveSynth.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GarageReflection.cs" />
@@ -16,6 +17,7 @@
     <Compile Include="../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GtDoorSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/HillCourtsSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/CourtCrockery.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/WalkSignalSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Signals/SignalCycle.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/CityClockSound.cs" />
@@ -25,6 +27,7 @@
     <Compile Include="../../Assets/PragueDrive/Sound/DriveWaves.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/PassingCar.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RailSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/RailTyreSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/WalkSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/DistrictGround.cs" />

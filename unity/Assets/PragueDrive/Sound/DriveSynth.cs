@@ -148,7 +148,7 @@ namespace PragueDrive
         bool lastHorn;
         bool? lastLamp;
         int relaySerial, relayClick;
-        enum LocalSound { None, Bus, Garden }
+        enum LocalSound { None, Bus, Garden, Court }
         LocalSound localSound;
         uint districtEpoch;
         int lastRequest, cabinChimes;
@@ -181,6 +181,7 @@ namespace PragueDrive
             {
                 if (value.RestingBus.Level > 0) local = LocalSound.Bus;
                 else if (value.BendBird.Level > 0 || value.GateBird.Level > 0) local = LocalSound.Garden;
+                else if (value.HillCourts.CourtLevel > 0) local = LocalSound.Court;
             }
             if (localSound != LocalSound.None && (!advancing || localSound != local))
                 districtEpoch = unchecked(districtEpoch + 1);
@@ -243,6 +244,7 @@ namespace PragueDrive
         Conversation murmur;
         ParkedBus parkedBus;
         readonly TramVoice outwardTram, returnTram;
+        readonly RailTyreSound railTyres;
         uint heardExteriorEpoch;
         readonly TramCabinSound tramCabin;
         TramCabinInput rider;
@@ -252,6 +254,8 @@ namespace PragueDrive
         readonly GtDoorSound gtDoors;
         readonly CityClockSound clock;
         readonly HillCourtsSound hillCourts;
+        readonly CourtCrockery crockery;
+        uint heardCourtEpoch;
         readonly WalkSignalSound walkSignal;
         readonly float[] details = new float[2048 * 2];
         readonly float[] garageDoors;
@@ -270,10 +274,12 @@ namespace PragueDrive
             this.sampleRate = sampleRate = Math.Min(192000, Math.Max(16000, sampleRate));
             outwardTram = new TramVoice(sampleRate, 615, 0x9E3779B9u, 1);
             returnTram = new TramVoice(sampleRate, 2479, 0x85EBCA6Bu, .97f);
+            railTyres = new RailTyreSound(sampleRate);
             tramCabin = new TramCabinSound(sampleRate, TramCabinTrack.WayJoints, TramCabinTrack.ReturnWayJoints);
             gtDoors = new GtDoorSound(sampleRate);
             clock = new CityClockSound(sampleRate);
-            hillCourts = new HillCourtsSound(sampleRate);
+            hillCourts = new HillCourtsSound(sampleRate, includeCourt: false);
+            crockery = new CourtCrockery(sampleRate);
             walkSignal = new WalkSignalSound(sampleRate);
             dt = 1f / sampleRate;
             ambienceGain = MathF.Sqrt(sampleRate / 48000f);
@@ -323,6 +329,7 @@ namespace PragueDrive
                 gtDoors.Reset();
                 clock.Reset();
                 hillCourts.Reset();
+                crockery.Reset();
                 walkSignal.Reset();
                 lastScene = frame.Scene;
                 lastChime = frame.Chime;
@@ -335,6 +342,12 @@ namespace PragueDrive
             // At the closest street this is still more than 900 m away.
             clock.MixInto(stereo, 2, frame.Clock, gain * 2, frame.Paused);
             hillCourts.MixInto(stereo, 2, frame.HillCourts, gain, frame.Paused);
+            if (frame.DistrictEpoch != heardCourtEpoch)
+            {
+                crockery.Interrupt();
+                heardCourtEpoch = frame.DistrictEpoch;
+            }
+            crockery.MixInto(stereo, 2, frame.HillCourts, gain, frame.Paused);
             walkSignal.MixInto(stereo, 2, frame.WalkSignal, gain, frame.Paused);
         }
 
@@ -371,7 +384,8 @@ namespace PragueDrive
                 ringing = 0;
             }
             bool muted = target.Paused || target.Volume <= 0;
-            Crossings(in target.Rails, muted);
+            railTyres.Prepare(in target.Rails, MathF.Abs(target.Speed),
+                ShowerField.RoadWetness(target.Rain, target.RainRoadCover), target.Crossover, muted);
             Footfalls(in target.Walk, muted);
             if (muted)
             {
@@ -386,7 +400,7 @@ namespace PragueDrive
                 else if (target.RelayClick != lastRelayClick)
                     relay.Play(target.IndicatorLit ? bank.RelayOn : bank.RelayOff, .092f, 1);
                 clearStreet = target.Walk.Active || riding || target.Murmur.Level > 0
-                    || outwardTram.SoundInStreet || returnTram.SoundInStreet;
+                    || railTyres.Active || outwardTram.SoundInStreet || returnTram.SoundInStreet;
                 Begin(in target);
                 Listen(in target);
             }
@@ -448,11 +462,7 @@ namespace PragueDrive
                         clearStreet = false;
                         Array.Clear(reflections, 0, reflections.Length);
                     }
-                    if (railTail > 0)
-                    {
-                        Array.Clear(railVoices, 0, railVoices.Length);
-                        railTail = 0;
-                    }
+                    if (railTyres.Active) railTyres.Silence();
                     parkedBus.Reset();
                     outwardTram.Silence(target.TramDoors);
                     returnTram.Silence(target.ReturnTramDoors);
@@ -694,7 +704,7 @@ namespace PragueDrive
                 murmur.Mix(this, f.Murmur, ref l, ref r);
             if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r, reflect, ref shoeSend);
             if (rightShoe.Playing) rightShoe.Mix(this, ref l, ref r, reflect, ref shoeSend);
-            if (railTail > 0) MixRails(ref l, ref r);
+            if (railTyres.Active) railTyres.Mix(cabin, roadMix.Value, ref l, ref r);
             outwardTram.MixBody(this, aboard, !rider.Returning, ref l, ref r);
             returnTram.MixBody(this, aboard, rider.Returning, ref l, ref r);
             // Keep the mono street reflection send independent of direct traffic panning.

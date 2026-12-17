@@ -6,6 +6,7 @@ namespace PragueDrive
     public sealed partial class PragueGame
     {
         const string HillBestKey = "PragueDrive.HillRun.AndelKesnerka.v1";
+        const string HillPaceKey = "PragueDrive.HillRun.AndelKesnerka.Pace.v1";
         const string ParkingBestPrefix = "PragueDrive.Parking.v1.";
         bool challengeStorage;
         internal DriveChallenges Challenges { get; private set; }
@@ -20,6 +21,7 @@ namespace PragueDrive
             try
             {
                 Challenges.Hill.ImportBest(PlayerPrefs.GetString(HillBestKey));
+                Challenges.Pace.Import(PlayerPrefs.GetString(HillPaceKey), Challenges.Hill);
                 foreach (var place in ParkingPlaces.All)
                     Challenges.RestoreParking(place.Id, PlayerPrefs.GetInt(ParkingBestPrefix + place.Id));
                 challengeStorage = true;
@@ -37,7 +39,10 @@ namespace PragueDrive
             try
             {
                 if (Challenges.HillSelected)
+                {
                     PlayerPrefs.SetString(HillBestKey, Challenges.Hill.ExportBest());
+                    PlayerPrefs.SetString(HillPaceKey, Challenges.Pace.Export());
+                }
                 else
                 {
                     var park = Challenges.Parking;

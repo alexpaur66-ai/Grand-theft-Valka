@@ -15,12 +15,15 @@ namespace PragueDrive
         readonly Dictionary<(int, int), List<int>> refugeObstacles = new Dictionary<(int, int), List<int>>();
         internal readonly Resident[] Residents;
         internal readonly DriveObstacle[] Boxes;
+        internal readonly int RouteCount;
         internal readonly DistrictGround Ground;
         internal readonly Vector2[] Track;
         internal float Clock { get; private set; }
         bool anyYielding;
+        internal bool WaitingYielding { private get; set; }
 
-        internal StreetLife(string csv, DistrictGround ground, string tram, string returnTram = null)
+        internal StreetLife(string csv, DistrictGround ground, string tram, string returnTram = null,
+                            Resident[] waiting = null)
         {
             Ground = ground;
             Track = ReadTracks(tram, returnTram);
@@ -44,14 +47,16 @@ namespace PragueDrive
                     int.Parse(fields[1], CultureInfo.InvariantCulture), F(2), F(3), F(4), F(5),
                     new Vector2(F(6), F(7)), new Vector2(F(8), F(9)), F(10), F(11)));
             }
+            RouteCount = rows.Count;
+            if (waiting != null) rows.AddRange(waiting);
             Residents = rows.ToArray();
             Boxes = new DriveObstacle[Residents.Length];
-            for (int i=0; i<Residents.Length; i++)
+            for (int i=0; i<RouteCount; i++)
             {
                 Resident person = Residents[i];
                 if (person.Conversation == 0) continue;
                 int partner = i-person.Conversation;
-                if ((uint)partner >= Residents.Length || Residents[partner].Conversation != -person.Conversation)
+                if ((uint)partner >= RouteCount || Residents[partner].Conversation != -person.Conversation)
                     throw new InvalidDataException("A conversation needs two residents.");
                 person.Partner = Residents[partner];
             }
@@ -109,6 +114,7 @@ namespace PragueDrive
         internal void Reset(DriveModel car)
         {
             Clock = 0;
+            WaitingYielding = false;
             foreach (var resident in Residents) resident.Reset();
             Step(car, 0);
         }
@@ -125,7 +131,7 @@ namespace PragueDrive
             // remains a parked obstacle and no invisible walker occupies the stop.
             Vector2 observer = passenger ?? (onFoot ? new Vector2(walker.X, walker.Z) : car.Position);
             bool active = false;
-            for (int i = 0; i < Residents.Length; i++)
+            for (int i = 0; i < RouteCount; i++)
             {
                 Resident resident = Residents[i];
                 resident.Step(this, car, walker, onFoot, observer, dt);
@@ -194,6 +200,22 @@ namespace PragueDrive
             }
         }
 
+        internal readonly struct WaitingPose
+        {
+            internal readonly Vector2 Position;
+            internal readonly float Facing, Weight, Look;
+            internal readonly bool Visible;
+
+            internal WaitingPose(Vector2 position, float heading, float weight, float look, bool visible)
+            {
+                Position = position;
+                Facing = heading * (PI/180);
+                Weight = weight;
+                Look = look;
+                Visible = visible;
+            }
+        }
+
         internal sealed class Resident
         {
             static readonly int[] RefugeTurns = { 2, -2, 1, -1, 0, 3, -3, 4 };
@@ -201,6 +223,7 @@ namespace PragueDrive
             internal readonly float Size, Build, Pace, Phase;
             internal readonly Vector2 Start, End;
             internal readonly float SeatHeight;
+            internal readonly bool UsesWaitingRoute;
             readonly DriveObstacle legs;
             internal bool Seated => Role == 4;
             internal bool AtLocker => Role == 5 && !Yielding;
@@ -211,7 +234,7 @@ namespace PragueDrive
             readonly float length, initial, heading;
             float distance, sign, pause, caution, reconsider, acceleration;
             Vector2 home, refuge;
-            bool obscured, obscuredByWalker;
+            bool obscured, obscuredByWalker, waitingBelow;
 
             internal Vector2 Position { get; private set; }
             internal float Facing { get; private set; }
@@ -220,8 +243,10 @@ namespace PragueDrive
             internal float Pivot { get; private set; }
             internal float DistanceSquared { get; private set; }
             internal bool Yielding { get; private set; }
+            internal float WaitingWeight { get; private set; }
+            internal float WaitingLook { get; private set; }
             internal int Batch => 2*Style + (DistanceSquared <= 20*20 ? 0 : 1);
-            internal bool Visible => !obscured && !obscuredByWalker && DistanceSquared <= 120*120;
+            internal bool Visible => !waitingBelow && !obscured && !obscuredByWalker && DistanceSquared <= 120*120;
             internal Resident Partner { get; set; }
             internal int Conversation => Yielding || (Partner?.Yielding ?? false) ? 0 :
                 Role == 2 ? -1 : Role == 3 ? 1 : 0;
@@ -230,7 +255,7 @@ namespace PragueDrive
             internal bool Tote => Style == 1 || Style == 5 || Style == 9;
 
             internal Resident(int style, int role, float size, float build, float speed, float start,
-                Vector2 a, Vector2 b, float degrees, float phase)
+                Vector2 a, Vector2 b, float degrees, float phase, bool waitingRoute = false)
             {
                 Style = style;
                 Role = role;
@@ -238,6 +263,7 @@ namespace PragueDrive
                 Build = build;
                 Pace = speed;
                 Phase = phase;
+                UsesWaitingRoute = waitingRoute;
                 Start = a;
                 End = b;
                 length = Vector2.Distance(a, b);
@@ -276,6 +302,8 @@ namespace PragueDrive
                 LockerTime = Phase*8;
                 Walk = Role == 0 ? 1 : 0;
                 Yielding = obscured = obscuredByWalker = false;
+                waitingBelow = UsesWaitingRoute;
+                WaitingWeight = WaitingLook = 0;
             }
 
             static float Turn(float from, float to, float amount)
@@ -301,9 +329,9 @@ namespace PragueDrive
                 Vector2 future = Start + direction*next;
                 // A person giving way on a wide plaza can temporarily cross
                 // an empty walking lane. Keep their path back open.
-                if (street.anyYielding)
+                if (street.anyYielding || street.WaitingYielding)
                     foreach (var other in street.Residents)
-                        if (other.Yielding && other.Occupies(future))
+                        if (other.Yielding && !other.waitingBelow && other.Occupies(future))
                         {
                             acceleration = 0;
                             return;
@@ -350,7 +378,7 @@ namespace PragueDrive
                         ground.Sample(p.X, p.Y-margin).Kind != DriveSurfaceKind.Sidewalk ||
                         ground.Sample(p.X, p.Y+margin).Kind != DriveSurfaceKind.Sidewalk) return false;
                     foreach (var other in street.Residents)
-                        if (other != this && Vector2.DistanceSquared(p,other.home) < 7*7 && other.Occupies(p))
+                        if (other != this && !other.waitingBelow && Vector2.DistanceSquared(p,other.home) < 7*7 && other.Occupies(p))
                             return false;
                 }
                 if (!street.refugeObstacles.TryGetValue((RefugeCell(start.X), RefugeCell(start.Y)), out var entries))
@@ -529,6 +557,49 @@ namespace PragueDrive
                 }
                 // If the driver teleports or corners someone against a wall,
                 // suppress the model until clear. There is no impact sequence.
+                UpdateContactAndMotion(car, walker, onFoot, previous, yaw, dt);
+            }
+
+            internal void StepWaiting(StreetLife street, in WaitingPose route, Vehicle car,
+                                      DriveObstacle walker, Vector2 observer, float dt)
+            {
+                if (!route.Visible)
+                {
+                    waitingBelow = true;
+                    Yielding = false;
+                    return;
+                }
+                if (waitingBelow)
+                {
+                    Position = refuge = route.Position;
+                    Facing = route.Facing;
+                    Walk = Pivot = reconsider = caution = 0;
+                    Yielding = obscured = obscuredByWalker = false;
+                    waitingBelow = false;
+                }
+                home = route.Position;
+                DistanceSquared = Vector2.DistanceSquared(observer, Position);
+                Vector2 previous = Position;
+                float yaw = Facing;
+                bool onFoot = walker.HalfWidth > 0 && walker.HalfLength > 0;
+                if (Yielding || car.Approaching(home) ||
+                    (onFoot && (WalkerClearance(walker, home) < .78f || WalkerClearance(walker, Position) < .60f)))
+                    GiveWay(street, car, walker, onFoot, dt);
+                else
+                {
+                    Vector2 travel = home - Position;
+                    float gap = travel.Length();
+                    Position += gap <= 1.65f*dt ? travel : travel * (1.65f*dt/gap);
+                    Facing = Turn(Facing, route.Facing, 4.5f*dt);
+                    refuge = home;
+                }
+                WaitingWeight = Yielding ? 0 : route.Weight;
+                WaitingLook = Yielding ? 0 : route.Look;
+                UpdateContactAndMotion(car, walker, onFoot, previous, yaw, dt);
+            }
+
+            void UpdateContactAndMotion(Vehicle car, DriveObstacle walker, bool onFoot, Vector2 previous, float yaw, float dt)
+            {
                 obscured = car.Overlap(Position, obscured ? .88f : .45f);
                 obscuredByWalker = onFoot && WalkerClearance(walker, Position) <
                     (obscuredByWalker ? .27f : BodyHalfSize);

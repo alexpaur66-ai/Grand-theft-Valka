@@ -17,7 +17,7 @@ namespace PragueDrive
         public readonly float[] Intake = new float[Cycle];
         public readonly float[] StoneL = new float[Street], StoneR = new float[Street];
         public readonly float[] TileL = new float[Street], TileR = new float[Street];
-        public readonly float[] Starter, Shift, Overrun, Curb, Impact, Bird, Bell, Rail;
+        public readonly float[] Starter, Shift, Overrun, Curb, Impact, Bird, Bell;
         public readonly float[] RelayOn, RelayOff;
 
         public DriveWaves()
@@ -87,8 +87,7 @@ namespace PragueDrive
             Impact = Record(.53, t => Math.Sin(Tau * 58 * t + 14 * (1 - Math.Exp(-38 * t))) * Math.Exp(-15 * t)
                 + .31 * Ring(t, 182, 24) + .29 * Ring(t - .074, 71, 23)
                 + random.Next() * (.18 + .11 * Math.Sin(Tau * 33 * t)) * Math.Exp(-14 * t));
-            // Two short, breathy cheeps. Use a separate noise stream so the
-            // calls do not change the rail impacts recorded below.
+            // Two short, breathy cheeps on their own noise stream.
             var air = new DriveNoise(487);
             double phase = 0, flutter = 0;
             Bird = Record(.46, t => {
@@ -105,11 +104,9 @@ namespace PragueDrive
             // A pair of impacts excites the same casting. Slightly split
             // partials beat against each other as the upper modes decay.
             Bell = Record(1.93, t => Strike(t) + .79 * Strike(t - .217));
-            // A short rubber knock, then the bright, damped rail head.
-            Rail = Record(.078, t => .56 * Ring(t, 182, 76)
-                + .47 * Ring(t, 913, 143) + .34 * Ring(t, 2153, 184)
-                + .29 * Ring(t, 3271, 287) + .28 * Ring(t - .0041, 321, 128)
-                + .43 * random.Next() * Math.Exp(-393 * t));
+            // Skip the former rail tick's noise samples to keep both relay
+            // recordings the same after moving rail contacts to their own synth.
+            for (int i = 0; i < (int)(SampleRate * .078); i++) random.Next();
 
             // The flasher closes against a metal contact, bounces once,
             // then springs back to a duller stop in the same dash housing.

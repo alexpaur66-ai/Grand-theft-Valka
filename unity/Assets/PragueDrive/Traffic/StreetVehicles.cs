@@ -74,5 +74,13 @@ namespace PragueDrive
             Traffic.Step(car, dt, walker);
             RefreshBoxes();
         }
+
+#if !TRAM_CHECK
+        internal void SetReplayHidden(bool hidden)
+        {
+            Tram.SetReplayHidden(hidden);
+            ReturnTram?.SetReplayHidden(hidden);
+        }
+#endif
     }
 }

@@ -1,6 +1,6 @@
 # Sounds along the garden verge and north court
 
-Two original procedural layers give quiet walks a sound of their own. Along Na Konvářce, short woody knocks and dry rake strokes carry from the garden verge. In the Ženské domovy north court, several clinks and the occasional cup tap suggest a shared service room. The sounds and their placement are fictional.
+Two original procedural layers give quiet walks a sound of their own. Along Na Konvářce, short woody knocks and dry rake strokes carry from the garden verge. In the Ženské domovy north court, short groups of plate bounces, cup taps and a wire-drainer rattle suggest a shared service area. The sounds and their placement are fictional.
 
 [Hear the two sounds in isolation](../../../../docs/unity/Hill-courts-digest.mp3) · [Garden path before and after](../../../../docs/unity/Garden-path-AB.mp3) · [North court after dusk, before and after](../../../../docs/unity/North-court-after-dusk-AB.mp3)
 
@@ -30,7 +30,7 @@ The garden birds close to the gate sing in bursts. The yard work starts farther 
 
 [HillCourtsAcoustics](../../../Assets/PragueDrive/Sound/HillCourtsAcoustics.cs) resolves the listener on the game thread. Three lines across each source estimate how much it is screened by fixed walls. Surveyed fence tops allow sound over a low wall. An obstructed source retains some quieter, darker sound. The listener's view sets stereo bearing. A closed car cabin or a flat reduces the exterior sound, and an open car door partly restores high frequencies and level. The flats have fixed windows.
 
-[HillCourtsSound](../../../Assets/PragueDrive/Sound/HillCourtsSound.cs) mixes into the game's Surroundings bus. Events are built from damped oscillator modes and filtered noise. The two schedules follow separate random streams. An arrival gives them 2.5–6.5 seconds of quiet before the first phrase. Pausing freezes the timing and releases sounding voices. Map travel clears pending sound, and the synth sleeps outside the 42 m garden or 30 m court reach.
+[HillCourtsSound](../../../Assets/PragueDrive/Sound/HillCourtsSound.cs) and [CourtCrockery](../../../Assets/PragueDrive/Sound/CourtCrockery.cs) mix into the game’s Surroundings bus. Events are built from damped oscillator modes and filtered noise. The two schedules follow separate random streams. An arrival gives them 2.5–6.5 seconds of quiet before the first phrase. Pausing freezes the timing and releases sounding voices. Map travel clears pending sound, and the synth sleeps outside the 42 m garden or 30 m court reach.
 
 ## Checks and audition
 

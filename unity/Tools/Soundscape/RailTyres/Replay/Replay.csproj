@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Optimize>true</Optimize>
+    <!-- The replay leaves some shared frame fields at their defaults. -->
+    <NoWarn>CS0649</NoWarn>
+    <!-- Same shared sources and define as unity/Checks/Sound, read only. -->
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../Assets/PragueDrive/Crowd/StreetLife.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/MixLevels.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/DriveSynth.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/GarageReflection.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/ParkedBusSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/RainSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/DriveWaves.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/PassingCar.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/RailSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/RailTyreSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/WalkSignalSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/HillCourtsAcoustics.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/HillCourtsSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/CourtCrockery.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/WalkSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/GtDoorSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/CityClockSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Transit/StreetTram.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/SignalCycle.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/SignalDispatch.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/AndelJunction.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/AndelPlan.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Geography/WalkingObserver.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Geography/SightLine.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Simulation/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Geography/DistrictGround.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Geography/CoveredBay.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/RailContact/RailCrossings.cs" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Smichov/Overhangs.csv" Link="Overhangs.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Smichov/CoveredLighting.csv" Link="CoveredLighting.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Transit/ReturnTrack.csv" Link="ReturnTrack.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

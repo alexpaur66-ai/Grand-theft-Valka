@@ -31,7 +31,8 @@ from geometry import HERE, RES, samples, table
 # pavement to asphalt. The existing carriageway triangles remain unchanged.
 # At Ženské domovy, 31.69 m² of verge become setts at the same grade.
 # Four mapped kerb openings split only the original sidewalk triangles.
-PLAN_SHA = 'a15cd4b49d35747597947175c944b00c10d1a018552f203d49ebcde1c199a54d'
+# Two tiles carry the Franty Kocourka to Pod Kesnerkou connector.
+PLAN_SHA = 'fed48f207c4340ad30ff6988e45b3aca38e952e410cfb79ce12477e95de1a69b'
 # South of Pod Děvínem 38 stone and garden boxes share the camera tops.
 # Two tree trunks join the eastern gardens. Every former contact and
 # ground triangle is retained.
@@ -43,7 +44,11 @@ PRE_RECYCLING_WALLS_SHA = '02753ec5e19ac13e47654ae56c52cc5896ebea62d53fb66d97dce
 PRE_HILL_PARKING_WALLS_SHA = 'ac475bf21c1679cfdd825dde38f4eabb97005445c376b8ff0c94f96aa328b05c'
 # The Na Konvářce porch adds one retaining cheek after the existing rows.
 PRE_PORCH_WALLS_SHA = '881ead1e38ac325d9726ecaa42b1d28315bcc73f94b037a9819539ba6f8430ee'
-WALLS_SHA = 'c761a14ee25d7b82cfdb8a9ccd0ab78bca0ef0e7f5d43ead61067dfbe6a71208'
+# The bend adds two low retaining walls after the porch contact.
+PRE_CONNECTOR_WALLS_SHA = 'c761a14ee25d7b82cfdb8a9ccd0ab78bca0ef0e7f5d43ead61067dfbe6a71208'
+# Keep the two masonry runs before the nine estimated lamps and one stop bin.
+PRE_LINK_FURNITURE_SHA = 'a4e6fd3d7374e51f35f8724635b26c069cfa2a7606c06d11b95476d3ebd767da'
+WALLS_SHA = 'eb56620c356092d18c073c7950c5252aeb28edbab1f4a0452c6e58c14bcd7024'
 
 
 def rms(values):
@@ -148,6 +153,8 @@ class MeshTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(obstacles[:12922*20]).hexdigest(), PRE_RECYCLING_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles[:12926*20]).hexdigest(), PRE_HILL_PARKING_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles[:12930*20]).hexdigest(), PRE_PORCH_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12931*20]).hexdigest(), PRE_CONNECTOR_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12955*20]).hexdigest(), PRE_LINK_FURNITURE_SHA)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
         # A shop recess changes both the car contact and the camera ceiling.
         # Catch stale generated data even if the old pair of files still agree.

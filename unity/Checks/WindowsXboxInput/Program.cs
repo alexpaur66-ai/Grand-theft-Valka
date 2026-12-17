@@ -135,8 +135,9 @@ static class Program
     {
         var src = new Source();
         Neutral(src.Read());
-        var controls = new[] { Buttons.Accept, Buttons.Handbrake, Buttons.Recover, Buttons.Camera, Buttons.Pause };
-        ushort[] masks = { 0x1000, 0x2000, 0x4000, 0x8000, 0x0010 };
+        var controls = new[] { Buttons.Accept, Buttons.Handbrake, Buttons.Recover, Buttons.Camera, Buttons.Pause,
+            Buttons.LeftShoulder, Buttons.RightShoulder, Buttons.DpadLeft, Buttons.DpadRight };
+        ushort[] masks = { 0x1000, 0x2000, 0x4000, 0x8000, 0x0010, 0x0100, 0x0200, 0x0004, 0x0008 };
         for (int i = 0; i < masks.Length; ++i)
         {
             src.Values[0].Buttons = (Buttons)masks[i];
@@ -144,7 +145,7 @@ static class Program
             Check(press.Held == controls[i] && press.Pressed == controls[i], "Mapped edge");
             var hold = src.Read();
             Check(hold.Held == controls[i] && hold.Pressed == Buttons.None, "No repeat");
-            src.Values[0].Buttons = (Buttons)0x0fef;
+            src.Values[0].Buttons = (Buttons)0x0ce3;
             Neutral(src.Read());
         }
         src.Values[0].Buttons = Buttons.Handbrake;

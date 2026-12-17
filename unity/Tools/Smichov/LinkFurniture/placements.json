@@ -1,0 +1,266 @@
+{
+ "attribution": "© OpenStreetMap contributors (ODbL 1.0); DMR 5G © ČÚZK",
+ "fixture": "DriveLinks/link-path.csv, DriveLinks/link.json and the installed PG01 terrain",
+ "evidence_accessed": "2026-12-17",
+ "parameters": {
+  "HALF_WIDTH": 2.45,
+  "ROAD_CLEAR": 0.3,
+  "WALK": 1.3,
+  "STRIP": 1.1,
+  "HOUSE_RESERVE": 1.0,
+  "DOOR_WIDTH": 1.5,
+  "DRIVE_WIDTH": 3.0,
+  "JUNCTION_SIGHT": 10.0,
+  "OBSTACLE_PAD": 0.5,
+  "PAVING_PAD": 0.21,
+  "LAMP_SPACING": 32.0,
+  "LAMP_MIN_GAP": 16.0,
+  "UNLIT_GAP": 15.0,
+  "FOOTING": 0.18
+ },
+ "exclusion_counts": {
+  "carriageway": 1,
+  "crossing": 1,
+  "cycleway_access": 1,
+  "door_inferred": 19,
+  "drive_inferred": 7,
+  "fitted_house": 12,
+  "footway_access": 3,
+  "gate_access": 2,
+  "ground_obstacle": 50,
+  "house_reserve": 28,
+  "junction_sight": 1,
+  "mapped_barrier": 1,
+  "paving": 1,
+  "planting": 115,
+  "steps_access": 5,
+  "stop_pole": 1,
+  "walking_line": 1
+ },
+ "existing_lamps_within_60m": 0,
+ "placed": [
+  {
+   "id": "hill_lamp_01",
+   "kind": "hill_lamp",
+   "x": -28.013,
+   "z": -1355.974,
+   "y": 45.999,
+   "yaw": 18.372,
+   "s": 18.0,
+   "side": "left",
+   "collision": [
+    -28.013,
+    -1355.974,
+    0.182,
+    0.182,
+    18.372
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.717
+  },
+  {
+   "id": "hill_lamp_02",
+   "kind": "hill_lamp",
+   "x": -54.293,
+   "z": -1339.336,
+   "y": 43.863,
+   "yaw": -164.438,
+   "s": 48.0,
+   "side": "right",
+   "collision": [
+    -54.293,
+    -1339.336,
+    0.182,
+    0.182,
+    -164.438
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.718
+  },
+  {
+   "id": "hill_lamp_03",
+   "kind": "hill_lamp",
+   "x": -89.842,
+   "z": -1330.321,
+   "y": 41.38,
+   "yaw": -173.739,
+   "s": 84.0,
+   "side": "right",
+   "collision": [
+    -89.842,
+    -1330.321,
+    0.182,
+    0.182,
+    -173.739
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.715
+  },
+  {
+   "id": "hill_lamp_04",
+   "kind": "hill_lamp",
+   "x": -118.933,
+   "z": -1331.774,
+   "y": 39.551,
+   "yaw": 169.929,
+   "s": 112.0,
+   "side": "right",
+   "collision": [
+    -118.933,
+    -1331.774,
+    0.182,
+    0.182,
+    169.929
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.704
+  },
+  {
+   "id": "hill_lamp_05",
+   "kind": "hill_lamp",
+   "x": -151.449,
+   "z": -1344.344,
+   "y": 37.145,
+   "yaw": 33.652,
+   "s": 144.0,
+   "side": "left",
+   "collision": [
+    -151.449,
+    -1344.344,
+    0.182,
+    0.182,
+    33.652
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.714
+  },
+  {
+   "id": "hill_lamp_06",
+   "kind": "hill_lamp",
+   "x": -134.059,
+   "z": -1325.84,
+   "y": 34.724,
+   "yaw": -28.316,
+   "s": 175.0,
+   "side": "right",
+   "collision": [
+    -134.059,
+    -1325.84,
+    0.182,
+    0.182,
+    -28.316
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.721
+  },
+  {
+   "id": "hill_lamp_07",
+   "kind": "hill_lamp",
+   "x": -101.64,
+   "z": -1307.834,
+   "y": 32.245,
+   "yaw": -29.443,
+   "s": 212.0,
+   "side": "right",
+   "collision": [
+    -101.64,
+    -1307.834,
+    0.182,
+    0.182,
+    -29.443
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.719
+  },
+  {
+   "id": "hill_lamp_08",
+   "kind": "hill_lamp",
+   "x": -76.386,
+   "z": -1293.578,
+   "y": 30.411,
+   "yaw": -29.438,
+   "s": 241.0,
+   "side": "right",
+   "collision": [
+    -76.386,
+    -1293.578,
+    0.182,
+    0.182,
+    -29.438
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.716
+  },
+  {
+   "id": "hill_lamp_09",
+   "kind": "hill_lamp",
+   "x": -21.404,
+   "z": -1263.677,
+   "y": 26.506,
+   "yaw": -24.11,
+   "s": 304.0,
+   "side": "right",
+   "collision": [
+    -21.404,
+    -1263.677,
+    0.182,
+    0.182,
+    -24.11
+   ],
+   "evidence": "design infill (fixtures.lighting rhythm); adjacent mapped footway 1000785344 and steps 1000785340 carry lit=yes; no street_lamp node mapped on the link",
+   "road_edge_gap_m": 1.625
+  },
+  {
+   "id": "stop_bin_10",
+   "kind": "stop_bin",
+   "x": -55.772,
+   "z": -1282.216,
+   "y": 28.915,
+   "yaw": -28.518,
+   "s": 264.61,
+   "side": "right",
+   "collision": [
+    -55.772,
+    -1282.216,
+    0.252,
+    0.252,
+    -28.518
+   ],
+   "evidence": "node 2048043643 v11: highway=bus_stop, bin=yes, bench=no, shelter=no",
+   "road_edge_gap_m": 1.745
+  }
+ ],
+ "rejected": [
+  {
+   "kind": "hill_lamp",
+   "station": 272.0,
+   "side": 1,
+   "reasons": [
+    "cycleway_access:1361268398",
+    "door_inferred:50210218",
+    "footway_access:1000785344",
+    "mapped_lit_no",
+    "paving"
+   ]
+  }
+ ],
+ "candidate_poses_rejected_by_reason": {
+  "cycleway_access": 18,
+  "door_inferred": 11,
+  "fitted_house": 32,
+  "footway_access": 74,
+  "ground_obstacle": 14,
+  "house_reserve": 32,
+  "lamp": 6,
+  "mapped_lit_no": 76,
+  "no_ground": 1,
+  "paving": 51
+ },
+ "counts": {
+  "hill_lamp": 9,
+  "stop_bin": 1,
+  "triangles": 3392,
+  "batches": 4,
+  "min_road_edge_gap_m": 1.625
+ }
+}

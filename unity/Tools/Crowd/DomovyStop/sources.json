@@ -1,0 +1,27 @@
+{
+ "licence": "© OpenStreetMap contributors, ODbL 1.0",
+ "accessed": "2026-12-17",
+ "query": "https://api.openstreetmap.org/api/0.6/map?bbox=14.4008,50.0672,14.4050,50.0700",
+ "note": "Only node 25675275 is kept, with the tags read here. Projected with Tools/Smichov/data/projection.py. It is the only bus or tram platform in the query near Ženské domovy; the next, Na Knížecí O (node 385367072), is 60.7 m away at the terminal.",
+ "stop": {
+  "id": 25675275,
+  "version": 16,
+  "timestamp": "2026-10-07",
+  "xz": [
+   -23.748,
+   -403.321
+  ],
+  "tags": {
+   "highway": "bus_stop",
+   "public_transport": "platform",
+   "name": "Na Knížecí",
+   "local_ref": "W",
+   "bench": "yes",
+   "shelter": "no",
+   "bin": "no",
+   "kerb": "raised",
+   "tactile_paving": "no",
+   "lit": "yes"
+  }
+ }
+}

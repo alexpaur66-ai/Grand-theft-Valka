@@ -204,6 +204,25 @@ namespace PragueDrive
         // doors, cockpit, mirrors and wheels. Lamps and instruments read the model.
         public void Place(DriveModel car, in RidePose pose, DistrictGround ground, bool headlight, bool blinkLeft, bool blinkRight)
         {
+            PlaceGeometry(car, pose, ground);
+            PlaceLamps(headlight, blinkLeft, blinkRight, car.Braking, car.Reversing);
+            if (crossover != null)
+                crossover.Place(new CabinReadings(car, pose.SteerAngle, headlight, blinkLeft, blinkRight));
+            else cabin.Place(car, pose.SteerAngle, headlight, blinkLeft, blinkRight);
+        }
+
+        internal void PlaceReplay(DriveModel car, in LookBack.LookBackFrame replay, DistrictGround ground)
+        {
+            PlaceGeometry(car, replay.Pose, ground);
+            var lamps = replay.Lamps;
+            PlaceLamps(On(LookBack.LookBackLamps.Headlights), On(LookBack.LookBackLamps.Left), On(LookBack.LookBackLamps.Right),
+                On(LookBack.LookBackLamps.Brake), On(LookBack.LookBackLamps.Reverse));
+
+            bool On(LookBack.LookBackLamps flag) => (lamps & flag) != 0;
+        }
+
+        void PlaceGeometry(DriveModel car, in RidePose pose, DistrictGround ground)
+        {
             float carX = (float)pose.X, carZ = (float)pose.Z;
             Quaternion yaw = Quaternion.Euler(0, pose.Yaw, 0);
             root.SetPositionAndRotation(new Vector3(carX, 0, carZ), yaw);
@@ -229,8 +248,12 @@ namespace PragueDrive
             }
             contact.vertices = patch;
             contact.RecalculateBounds();
-            Brightness(brake, car.Braking ? 4.65f : headlight ? 1.3f : .65f);
-            Brightness(reverse, car.Reversing ? 5.5f : .45f);
+        }
+
+        void PlaceLamps(bool headlight, bool blinkLeft, bool blinkRight, bool braking, bool reversing)
+        {
+            Brightness(brake, braking ? 4.65f : headlight ? 1.3f : .65f);
+            Brightness(reverse, reversing ? 5.5f : .45f);
             float leftLevel = blinkLeft ? 6.5f : .4f, rightLevel = blinkRight ? 6.5f : .4f;
             Brightness(left, leftLevel);
             Brightness(right, rightLevel);
@@ -239,9 +262,7 @@ namespace PragueDrive
             {
                 Brightness(repeatLeft, leftLevel);
                 Brightness(repeatRight, rightLevel);
-                crossover.Place(new CabinReadings(car, pose.SteerAngle, headlight, blinkLeft, blinkRight));
             }
-            else cabin.Place(car, pose.SteerAngle, headlight, blinkLeft, blinkRight);
         }
     }
 }
