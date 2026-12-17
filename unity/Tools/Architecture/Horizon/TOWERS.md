@@ -12,6 +12,16 @@ Five public landmarks use 15 simple extrusion bands. The data are intended for a
 
 From the Na Konvářce viewpoint near X 32, Z −2095, the Pankrác cluster lies around 97–102° clockwise from +Z, about 2.25–2.53 km away. Grand Hotel Prague Towers lies near 62°, about 2.25 km away. A pan that shows the Pankrác cluster can miss the hotel.
 
+## A view through the long lens
+
+[Compare the glass at dusk, at night and in daylight](../../../../docs/unity/Pankrac-glass.jpg) in matched crops of the 135 mm camera. These are offline Vulkan views from the game. The old regular pattern made distant buildings appear perforated. The sky shader now shades the face on each side of the projected corner. A few fixed office bays light up as dusk falls. The panes, lights and reflections are illustrative.
+
+From the [photo walk](../../../../docs/unity/Smichov-photo-walk.jpg) at Na Konvářce, City Empiria falls behind City Tower. The building on the right is the paired wings at Pankrác. Move towards Křížová to see City Empiria emerge on the left. In both places the 15 measured bands, coverage envelope, terrain and atlas remain unchanged. The two viewing sectors let the sky pass test the 12 southern bands or the three northern bands. `test_silhouette.py` verifies their separation at the limits of the playable area.
+
+We compared 22 matched views at 1280 × 720 under four lighting presets. Changed pixels stayed within the projected skyline and the four Anděl control frames matched byte for byte. The Windows player still needs a native check for shimmer in motion.
+
+Map and terrain sources are listed below. Adapted near terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Data fields
 
 Each part's `outline` is an unclosed counterclockwise ring of `[x, z]` pairs in the game's WGS 84 tangent frame. `bottom_y` and `top_y` are absolute Unity heights in metres. `width_m`, `depth_m`, and `yaw_deg` describe its minimum-area rectangle for callers that prefer boxes. Depth follows `yaw_deg`, clockwise from +Z. The higher-resolution outline contains the stepped plan. `sources` lists the original Protomaps IDs and unmodified tile heights for the selected outlines. `parts` lists the derived heights used for massing.

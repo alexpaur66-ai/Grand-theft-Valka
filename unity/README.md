@@ -70,7 +70,8 @@ Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for m
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped GT or get back in through either clear door |
-| E on foot | Open the GT door, use a bench, enter a flat or use an object |
+| E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
+| C, E aboard the tram | Switch seats, request a stop or step off at Nádražní |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
@@ -106,6 +107,15 @@ With turn hints on (**J**), a gold **TIGHT LEFT** or **TIGHT RIGHT** warns of a 
 
 **Esc** leaves the search field. **Tab** goes back to the six starts. Typing letters or numbers in the search field won't switch modes or send you to a start.
 
+## Try the GT challenges
+
+Open the map with **M**, press **Tab**, then **/**. Both challenges are optional. Change or clear the pin to return to exploring. The desktop player keeps your best results locally.
+
+* **[Hill run](../docs/unity/Gt-hill-run.png)**. Search for `hill run`. Start in the parked GT at Anděl, resume and press **Enter** or controller **A** to arm the course. The clock starts as you cross the line. Follow the gold route to Kesnerka and pass all eight gates in order. Try to keep the full 1,000 points with clean corners, gentle braking and a speed below 50 km/h. Time breaks a tie.
+* **[Precision parking](../docs/unity/Gt-park.png)**. Search for `park challenge`. Start in the south court at Ženské domovy for a straight bay, or choose Radlická or Pod Děvínem for a kerbside challenge. Within 25 m the diagram shows your position and heading. Hold **Shift** for slow manoeuvres. Get the whole car inside the markings, straighten up, and keep still for 1.5 seconds. Pull out and stop nearby to retry with **Enter** or **A**.
+
+The pictures are offline layouts of the HUD over district views. See the [hill scoring](Checks/HillRun/README.md) and [parking tests](Checks/ParkingPlaces/README.md).
+
 ## Park and explore
 
 Hold **Space** until the GT stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
@@ -115,6 +125,17 @@ Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button
 The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. At the walking boundary turn back. The parked car stays where you left it. Buildings remain exterior scenery.
 
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
+
+## Ride from Anděl to Nádražní
+
+[See the route on the map](../docs/unity/Tram-walk-back.jpg) · [Watch the 30-second ride with sound](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Andel-tram-ride.mp4)
+
+1. Press **F** at the opening start to park. Press **M**, **Tab**, then **/** and search for `tramvaj`. Pin **Anděl tram**. Walk around the rear of the carriage onto the patterned platform.
+2. At any of the three doors press **E**. If the tram has left, wait for the next one and press **E** again when the doors open. If you parked on the rails, move the car first.
+3. Try **C** as you pull away. Look through the left window at the curve into Nádražní. Press **C** again for the aisle. Drag to look, press **U** for a picture, or press **E** in motion to ring the stop chime. The service always stops at the end.
+4. Press **E** when the doors are fully open. Follow the parked car marker north, turn left around the corner, then walk back to either front door and press **F**. The return is about 165 m on foot. The tram run is one way.
+
+The preview uses the district meshes and shaders rendered offline and the game sound mixer. It cuts once between the two window seats. See [the passenger checks](Tools/Tram/README.md) for the simulated runs and what still needs a Windows playtest.
 
 ## Take a seat
 
@@ -148,7 +169,7 @@ Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier
 
 Press **U** during a drive to orbit the GT, or step out with **F** first for an eye-level view. Drag to compose. Use the wheel to move, **W/S** to zoom and **Q/E** to roll. Press **Space** in a desktop build to save a local PNG. The Editor supports composition only. **U** or **Esc** returns to your previous view. See [photo controls and save locations](Tools/Photo/README.md).
 
-[Take the Smíchov photo walk](Tools/PhotoWalk/README.md). Open **M → Tab**, use **/** to search for **photo** or **foto**, and pick a view. Park clear of the rails and walk to the pin. Press **U** for photo mode, then **F** to frame the landmark or aim by hand. Try **Y** before entering photo mode to match the suggested light. In a desktop build, **Space** saves your PNG and adds a well-framed view to the collection. The map remembers all eight across normal restarts.
+[Preview all eight views](../docs/unity/Smichov-photo-walk.jpg) and [take the Smíchov photo walk](Tools/PhotoWalk/README.md). Open **M → Tab**, use **/** to search for **photo** or **foto**, and pick a view. Park clear of the rails and walk to the pin. Press **U** for photo mode, then **F** to frame the landmark or aim by hand. Try **Y** before entering photo mode to match the suggested light. In a desktop build, **Space** saves your PNG and adds a well-framed view to the collection. The map remembers all eight across normal restarts.
 
 The [Ženské domovy viewfinder](../docs/unity/Domovy-viewfinder.png) combines the game’s camera overlay with an offline Vulkan render. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Protomaps, ODbL 1.0. Adapted terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -329,7 +350,7 @@ done
 python3 -IB unity/Tools/Survey/Views/views.py --check
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking; do
+for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do

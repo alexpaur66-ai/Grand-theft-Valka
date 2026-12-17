@@ -279,9 +279,10 @@ namespace PragueDrive
             Draw();
         }
 
-        internal void Step(DriveModel car, float dt, DriveObstacle walker = default)
+        internal void Step(DriveModel car, float dt, DriveObstacle walker = default,
+                           System.Numerics.Vector2? passenger = null)
         {
-            street.Step(car, dt, walker);
+            street.Step(car, dt, walker, passenger);
             Wetness = Umbrellas.Advance(Wetness, Rain, dt);
             Draw();
         }

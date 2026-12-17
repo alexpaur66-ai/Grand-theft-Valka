@@ -2,8 +2,9 @@ Shader "Prague Drive/Street Shower"
 {
     Properties
     {
-        [HideInInspector] _ShowerState("Clock, intensity, span", Vector) = (0, 0, 32, 0)
-        [HideInInspector] _ShowerTravel("Velocity", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ShowerState("Clock, intensity, span, coach present", Vector) = (0, 0, 32, 0)
+        [HideInInspector] _ShowerTravel("GT velocity", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ShowerDropTravel("Streak reference velocity", Vector) = (0, 0, 0, 0)
         [HideInInspector] _ShowerLeft("Left tyre", Vector) = (0, 0, 0, 0)
         [HideInInspector] _ShowerRight("Right tyre", Vector) = (0, 0, 0, 0)
     }
@@ -31,6 +32,8 @@ Shader "Prague Drive/Street Shower"
                 float4 _ShowerTravel;
                 float4x4 _ShowerBody;
                 float4 _ShowerLeft, _ShowerRight;
+                float4 _ShowerDropTravel;
+                float4x4 _ShowerCoach;
             CBUFFER_END
 
             float _PragueWeather;
@@ -94,6 +97,21 @@ Shader "Prague Drive/Street Shower"
                 return o;
             }
 
+            float CoachClearance(float3 p, float3 halfTrail, float3 seed, bool bead)
+            {
+                float3 local = mul(_ShowerCoach, float4(p, 1)).xyz;
+                float3 reach = abs(mul((float3x3)_ShowerCoach, halfTrail));
+                if (bead) reach += abs(mul((float3x3)_ShowerCoach, p - seed));
+
+                // Pad the coach shell and bevel its ends. Fade only when the
+                // whole streak and, for rebounds, the pavement seed clear it.
+                float2 plan = abs(local.xz) - reach.xz;
+                float2 side = plan - float2(1.32, 7.06);
+                float edge = max(max(side.x, side.y), local.y - reach.y - 3.20);
+                edge = max(edge, plan.x + plan.y - 7.77);
+                return smoothstep(0, .22, edge);
+            }
+
             Varyings ShowerVertex(Attributes input)
             {
                 Varyings o;
@@ -127,13 +145,15 @@ Shader "Prague Drive/Street Shower"
                     float span = _ShowerState.z * (input.motion.w < 0 ? .5 : 1);
                     p += input.motion.xyz * time;
                     p -= span * floor((p - eye) / span + .5);
-                    halfTrail = (input.motion.xyz - _ShowerTravel.xyz) * (.006 + .005 * size);
+                    halfTrail = (input.motion.xyz - _ShowerDropTravel.xyz) * (.006 + .005 * size);
                     opacity = .36 * size;
                     radius = span * .5;
                 }
                 float3 local = mul(_ShowerBody, float4(p, 1)).xyz;
                 if (_PragueRoomFront.w > 0 && dot(p.xz, _PragueRoomFront.xy) + _PragueRoomFront.z < 0)
                     opacity = 0;
+                UNITY_BRANCH
+                if (_ShowerState.w > 0) opacity *= CoachClearance(p, halfTrail, input.origin, bead);
                 // Leave clearance for both ends of the trail even at top speed.
                 float edge = max(max(abs(local.x) - 1.35, abs(local.z) - 2.55), local.y - 1.28);
                 float distanceToEye = length(p - eye);

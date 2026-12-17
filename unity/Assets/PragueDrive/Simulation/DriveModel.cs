@@ -44,6 +44,8 @@ namespace PragueDrive
         public bool Reversing => Gear < 0;
         public float Slip { get; private set; }   // Normalized tyre scrub for sound and effects.
         public float Impact { get; private set; } // Normalized contact impulse, with decay.
+        internal bool TouchedObstacle { get; private set; }
+        internal bool RestoredSafePose { get; private set; }
 
         // Independent of lighting. The caller fades this value with a shower.
         // Like the ground sampler, it survives parking and route recovery.
@@ -77,6 +79,7 @@ namespace PragueDrive
             ticks = 0;
             Speed = sideSpeed = yawRate = steer = reverseHold = shift = hand = 0f;
             Throttle = Impact = Slip = WheelAngle = 0f;
+            TouchedObstacle = RestoredSafePose = false;
             Gear = 1;
             Braking = false;
             Rpm = 900f;
@@ -103,6 +106,7 @@ namespace PragueDrive
             ticks = 0;
             Speed = sideSpeed = yawRate = reverseHold = shift = hand = 0;
             Throttle = Impact = Slip = 0;
+            TouchedObstacle = RestoredSafePose = false;
             Gear = 1;
             Braking = false;
             Rpm = 900;
@@ -121,6 +125,8 @@ namespace PragueDrive
             ticks += Math.Min((double)seconds, .25) * TickRate;
             int count = (int)(ticks + .001);
             ticks -= count;
+            TouchedObstacle = RestoredSafePose = false;
+            if (count == 0) return;
             float gas = Clamp(throttle, 0, 1);
             float stop = Clamp(brake, 0, 1);
             float turn = Clamp(steer, -1, 1);
@@ -211,6 +217,7 @@ namespace PragueDrive
             if (!ResolveContacts(s, c, ref vx, ref vz))
             {
                 // Wedged between two obstacles. Restore the last safe pose.
+                RestoredSafePose = true;
                 worldX = oldX;
                 worldZ = oldZ;
                 yaw = oldYaw;

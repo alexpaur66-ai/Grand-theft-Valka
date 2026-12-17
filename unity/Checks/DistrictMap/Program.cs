@@ -101,7 +101,39 @@ static class Program
         directory.Find("andel");
         Check(directory.Results[0].Name == "Anděl", "The main drive has priority over photo stops");
         Console.WriteLine("PASS  All eight photo marks searchable by English and Czech labels");
+        WalkPins(map, directory);
         Strokes();
+    }
+
+    static void WalkPins(FreeDriveMap map, DistrictDirectory directory)
+    {
+        const string name = "Anděl tram";
+        var platform = new System.Numerics.Vector2(-27.277f, -9.551f);
+        directory.AddWalkStop(name, "Tram", platform, "tramvaj");
+        directory.Find("tramvaj");
+        Check(directory.Results.Any(r => r.Kind == "Tram" && r.Name == name), "Czech tram alias");
+        var ground = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
+        var pin = new DrivePin(map, ground);
+        pin.Set(platform.X, platform.Y, name, false);
+        Check(pin.TryRoadAlternative(out float d) && d > 8 && d <= 15, "Expected Anděl road approach");
+        directory.Find("");
+        int retargeted = 0;
+        foreach (var spot in directory.Results.Where(r => r.Kind is "Tram" or "Photo" or "Bench"))
+        {
+            pin.Set(spot.X, spot.Z, spot.Name, false);
+            if (!pin.TryRoadAlternative(out _)) continue;
+            Check(pin.Set(spot.X, spot.Z, "Near " + spot.Name, true) && pin.Snapped, "Missing road pin");
+            directory.RetargetWalkStop(pin);
+            Check(!pin.Snapped && pin.Name == spot.Name && pin.X == spot.X && pin.Z == spot.Z,
+                  "Road pin missed the walking target " + spot.Name);
+            ++retargeted;
+        }
+        Check(retargeted > 0, "No walking target with a road approach");
+        pin.Set(platform.X, platform.Y, "Near Plzeňská", true);
+        var previous = (pin.Name, pin.X, pin.Z);
+        directory.RetargetWalkStop(pin);
+        Check(previous == (pin.Name, pin.X, pin.Z) && pin.Snapped, "Moved a street pin");
+        Console.WriteLine($"PASS  restore {retargeted} destinations when leaving the nearby road on foot");
     }
 
     static void Landmarks(DistrictDirectory directory)
