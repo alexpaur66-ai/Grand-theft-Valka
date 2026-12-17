@@ -1,0 +1,18 @@
+PASS 4 riders read from seats.csv
+PASS 200,000 random coach states (clock −10…3990 s, |accel| ≤ 20) stay within every limit
+PASS 1084 shared frame times at 30/60/144 Hz give bit-identical poses
+PASS head yaw rate ≤ 0.7296 rad/s over the 45 s run (limit 1.5)
+PASS head pitch rate ≤ 0.1755 rad/s (limit 1.0)
+PASS lean roll rate ≤ 0.0686 rad/s with stepped coach acceleration through Sway (limit 0.2)
+PASS pause: 1,000 frames at a held clock give one pose
+PASS reset/return: a fresh service from clock zero and a backwards pass repeat all 5400 poses
+PASS F9: 5,000 random seeks from recorded coach ticks match the live pose
+PASS doors open: gaze moves 60 % of the way towards the door, every rider, 0–300 s
+PASS balance: brake pitch 0.0234, pull-away -0.0216, curve roll 0.0243 rad, hand 0.05 m
+PASS 0 B allocated over 1,000,000 evaluations (measured 0 B, sink 67794.5234)
+INFO 0.061 µs per rider per frame on this container (shared CPU, indicative only)
+RANGE seat,gaze_yaw_min,gaze_yaw_max,gaze_pitch_min,lean_roll_max,lean_pitch_min,lean_pitch_max,breath_max,hand_max
+RANGE 0,-0.2699,0.3033,-0.1636,0.0243,-0.0216,0.0234,0.012,0.05
+RANGE 1,-0.3394,0.4005,-0.146,0.0243,-0.0216,0.0234,0.012,0.05
+RANGE 2,-0.1254,0.3422,-0.1516,0.0243,-0.0216,0.0234,0.012,0.05
+RANGE 3,-0.2467,0.3432,-0.1657,0.0243,-0.0216,0.0234,0.012,0.05
