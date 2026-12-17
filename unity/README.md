@@ -111,6 +111,8 @@ Try these routes in the GT. **Road arrival** marks a point on the road. Find a c
 - Search for `na knizeci`. **Na Knížecí** takes you around the terminal via Ostrovského and Nádražní. Walk past the Anděl metro stairhead toward the buses. Follow the same streets back. **Za Ženskými domovy** has its own street pin.
 - Search for `na konvarce south` or `na konvarce jih`. **Na Konvářce south** takes you to the bend about 128 m beyond the Pod Děvínem junction. Coming uphill, stay on Na Konvářce where the gold line turns right. Turn around before the edge of the district.
 
+For the downhill drive, start at **Dívčí hrady** and search for `hairpin` or `zatacka`. Pin **Kesnerka hairpin**. Follow the mint line and bear right on Pod Děvínem. On Franty Kocourka ease off the accelerator before the [tight right bend](../docs/unity/Kesnerka-bend.jpg). The narrow street is one-way, marked for destination access in the map source. After the pin, follow Pod Kesnerkou and Ke Koulce. Turn right onto Radlická to rejoin the main drive. The [street survey](Tools/Smichov/DriveLinks/README.md) distinguishes mapped features from estimates.
+
 For a short detour at the top, press **M**, **Tab**, then **/** and type `u stareho`. Select **U Starého židovského hřbitova**. The pin sits about 76 metres past the turn at the end of Pod Děvínem. You can continue west on the mapped street for another 63 metres.
 
 With turn hints on (**J**), a gold **TIGHT LEFT** or **TIGHT RIGHT** warns of a sharp bend on your route. Coming down Pod Děvínem into Kroupova, slow to walking pace before turning. Watch for the van and the parked cars. You can stop and reverse if you need more room.
@@ -134,7 +136,9 @@ Hold **Shift** and tap **W** or **S** to ease through the middle of the opening.
 
 ## Park and explore
 
-Take a walk from the Ženské domovy court to the E2 steps. On Na Konvářce look for two neighbours by the left garden opening going uphill, then follow the walkers to the overlook. The [221 residents](Tools/Crowd/README.md) include eight new routines on these streets. Compare the new [daylight](../docs/unity/Resident-close-day.jpg) and [dusk](../docs/unity/Resident-close-blue.jpg) portraits or [watch a walking pose](../docs/unity/Resident-walk-waves-4m.webp).
+Take a walk from the Ženské domovy court to the E2 steps. On the wide pavement across the grass from the Na Knížecí W stop, three people watch the road and sometimes walk toward E2. Press **F3** and give the two umbrella carriers a few seconds to react. [Na Knížecí W placement and replay](Tools/Crowd/DomovyStop/README.md)
+
+On Na Konvářce look for two neighbours by the left garden opening going uphill, then follow the walkers to the overlook. The [221 promenade residents](Tools/Crowd/README.md) include eight routines on these streets. Compare the [daylight](../docs/unity/Resident-close-day.jpg) and [dusk](../docs/unity/Resident-close-blue.jpg) portraits or [watch a walking pose](../docs/unity/Resident-walk-waves-4m.webp).
 
 Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
 
@@ -235,7 +239,7 @@ Park with the radio on and step out with **F**. The music becomes muffled and fa
 
 Follow the gold line uphill or turn around and drive back. The panel above the local map names the next turn within 250 m. The first left at Anděl is onto Radlická. Hints hide when you reverse, turn away, or leave the line. **J** switches them off. There is no steering assist. The [street index](Tools/StreetNames/README.md) still identifies side streets. It shows Smíchov if the nearest street is unnamed or too far away. Bridges and crossings can make a name ambiguous. The hints are for the game and do not establish real traffic permissions.
 
-On the tram street, cross the rails at an angle to hear the tyres pass over the metal in pairs. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
+On the tram street, cross the rails at an angle to hear the paired [tyre contacts](Tools/Soundscape/RailTyres/README.md). A shallow turn along the track produces a softer scrub. Both tracks at Anděl respond to the tyres, with a short splash in the rain. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
 
 ## Try a detour
 

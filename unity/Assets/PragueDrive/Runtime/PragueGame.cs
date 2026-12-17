@@ -317,6 +317,7 @@ namespace PragueDrive
                             art.Load("Smichov/Fixtures", transform);
                             art.Load("Smichov/Gardens", transform);
                             art.Load("Smichov/Konvarce", transform);
+                            art.Load("Smichov/GardenWindow", transform);
                             art.Load("Smichov/SouthGardens", transform);
                             art.Load("Smichov/Terminal", transform);
                             Status = "Planting the hillside";
@@ -1094,7 +1095,7 @@ namespace PragueDrive
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
             crowd.Step(Car, dt, OnTram ? default : walk.Body,
-                OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null, AttentionPlayer);
+                OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null, AttentionPlayer, lens);
             MoveDoor(dt);
             if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {

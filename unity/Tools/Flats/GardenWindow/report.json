@@ -1,0 +1,315 @@
+{
+ "opening_measured": {
+  "sill_top": 0.7168,
+  "sill_nose": -0.194,
+  "reveal_faces": [
+   -4.236,
+   -2.548
+  ],
+  "glass_z": [
+   -0.039
+  ],
+  "mount_wall_z": [
+   -0.009,
+   -0.009
+  ]
+ },
+ "overlap_triangles": {
+  "tray": 0,
+  "box": 0
+ },
+ "view": {
+  "standing at the window": {
+   "eye_local": [
+    -3.39238,
+    1.62,
+    1.2
+   ],
+   "rays": 357,
+   "masked_pct": 12.6,
+   "sky_pct_before": 58.0,
+   "sky_pct_after": 58.0,
+   "near_green_pct_before": 0.0,
+   "near_green_pct_after": 2.5,
+   "built_pct_before": 27.5,
+   "before": {
+    "built far": 39,
+    "built mid": 25,
+    "built near": 34,
+    "green far": 4,
+    "green mid": 48,
+    "sky": 207
+   },
+   "after": {
+    "box (built near)": 36,
+    "built far": 39,
+    "built mid": 25,
+    "built near": 19,
+    "green far": 4,
+    "green mid": 18,
+    "planting (green near)": 9,
+    "sky": 207
+   }
+  },
+  "standing by the turntable": {
+   "eye_local": [
+    -1.6,
+    1.62,
+    2.6
+   ],
+   "rays": 357,
+   "masked_pct": 13.2,
+   "sky_pct_before": 66.7,
+   "sky_pct_after": 66.7,
+   "near_green_pct_before": 0.0,
+   "near_green_pct_after": 2.8,
+   "built_pct_before": 32.2,
+   "before": {
+    "built far": 80,
+    "built mid": 1,
+    "built near": 34,
+    "green far": 4,
+    "sky": 238
+   },
+   "after": {
+    "box (built near)": 37,
+    "built far": 53,
+    "built mid": 1,
+    "built near": 18,
+    "planting (green near)": 10,
+    "sky": 238
+   }
+  },
+  "armchair": {
+   "eye_local": [
+    -4.09,
+    1.18,
+    1.95
+   ],
+   "rays": 357,
+   "masked_pct": 10.4,
+   "sky_pct_before": 81.0,
+   "sky_pct_after": 81.0,
+   "near_green_pct_before": 0.0,
+   "near_green_pct_after": 1.7,
+   "built_pct_before": 18.8,
+   "before": {
+    "built far": 32,
+    "built mid": 1,
+    "built near": 34,
+    "green far": 1,
+    "sky": 289
+   },
+   "after": {
+    "box (built near)": 31,
+    "built far": 12,
+    "built near": 18,
+    "green far": 1,
+    "planting (green near)": 6,
+    "sky": 289
+   }
+  },
+  "kitchen end": {
+   "eye_local": [
+    0.0,
+    1.62,
+    4.0
+   ],
+   "rays": 357,
+   "masked_pct": 11.5,
+   "sky_pct_before": 79.8,
+   "sky_pct_after": 79.8,
+   "near_green_pct_before": 0.0,
+   "near_green_pct_after": 2.5,
+   "built_pct_before": 20.2,
+   "before": {
+    "built far": 55,
+    "built near": 17,
+    "sky": 285
+   },
+   "after": {
+    "box (built near)": 32,
+    "built far": 30,
+    "built near": 1,
+    "planting (green near)": 9,
+    "sky": 285
+   }
+  }
+ },
+ "soil_visibility": {
+  "directly above": {
+   "soil_samples": 153,
+   "visible": 83
+  },
+  "at the window": {
+   "soil_samples": 153,
+   "visible": 73
+  },
+  "bedroom doorway": {
+   "soil_samples": 153,
+   "visible": 33
+  },
+  "entrance landing": {
+   "soil_samples": 153,
+   "visible": 0
+  }
+ },
+ "parallax": {
+  "head_step_m": 0.3,
+  "box_distance_m": 1.556,
+  "median_background_m": 27.0,
+  "relative_shift_deg": 10.27
+ },
+ "light": {
+  "afternoon": {
+   "front_n_dot_l": -0.853,
+   "top_n_dot_l": 0.515,
+   "direct": false,
+   "shadow_from": "Smichov/Houses:Sm\u00edchov 0 -13 FacadeBays"
+  },
+  "overcast": {
+   "front_n_dot_l": -0.601,
+   "top_n_dot_l": 0.799,
+   "direct": false,
+   "shadow_from": "Smichov/Houses:Sm\u00edchov 0 -13 FacadeBays"
+  },
+  "blue_hour": {
+   "front_n_dot_l": -0.836,
+   "top_n_dot_l": 0.309,
+   "direct": false,
+   "shadow_from": "Smichov/Houses:Sm\u00edchov 0 -13 FacadeBays"
+  },
+  "night": {
+   "front_n_dot_l": 0.847,
+   "top_n_dot_l": 0.53,
+   "direct": true,
+   "shadow_from": null
+  },
+  "facing_bearing_deg": 60.6
+ },
+ "daylight": {
+  "interior sill": {
+   "point_local": [
+    -3.39238,
+    0.8,
+    0.4
+   ],
+   "sky_rays_through_window": 2924,
+   "hidden_by_box_pct": 18.09
+  },
+  "room floor 1 m in": {
+   "point_local": [
+    -3.39238,
+    0.05,
+    1.0
+   ],
+   "sky_rays_through_window": 784,
+   "hidden_by_box_pct": 15.82
+  },
+  "armchair seat": {
+   "point_local": [
+    -4.09,
+    0.45,
+    1.95
+   ],
+   "sky_rays_through_window": 644,
+   "hidden_by_box_pct": 12.73
+  }
+ },
+ "print_slot": {
+  "point_local": [
+   -4.707,
+   1.694,
+   3.6469
+  ],
+  "sky_rays_through_window": 108,
+  "hidden_by_box_pct": 0.0,
+  "slot": "hill.sofa",
+  "slot_on_window_wall": false
+ },
+ "room": {
+  "max_local_z": -0.0085,
+  "room_front_wall_z": 0.25,
+  "inside_room_vertices": 0,
+  "above_sill_in_cutaway_vertices": 0,
+  "nearest_use_point_m": {
+   "exit": 2.619,
+   "print": 3.751,
+   "lamp": 1.084,
+   "music": 1.907
+  }
+ },
+ "street": {
+  "lowest_part_local_y": 0.47,
+  "ground_below_local_y": [
+   -0.81,
+   -0.823,
+   -0.842,
+   -0.85,
+   -0.863,
+   -0.883,
+   -0.89,
+   -0.903,
+   -0.923
+  ],
+  "ground_kinds": [
+   3
+  ],
+  "walker_box_blocked_below": [
+   false,
+   true
+  ],
+  "min_clearance_above_ground_m": 1.28,
+  "seen_from_entrance_landing": true,
+  "entrance_view_blocked_by": null
+ },
+ "triangles": {
+  "box": 138,
+  "planting": 816,
+  "total": 954
+ },
+ "summary": {
+  "masked_pct": {
+   "standing at the window": 12.6,
+   "standing by the turntable": 13.2,
+   "armchair": 10.4,
+   "kitchen end": 11.5
+  },
+  "near_green_pct_before_after": {
+   "standing at the window": [
+    0.0,
+    2.5
+   ],
+   "standing by the turntable": [
+    0.0,
+    2.8
+   ],
+   "armchair": [
+    0.0,
+    1.7
+   ],
+   "kitchen end": [
+    0.0,
+    2.5
+   ]
+  },
+  "sky_pct_before": {
+   "standing at the window": 58.0,
+   "standing by the turntable": 66.7,
+   "armchair": 81.0,
+   "kitchen end": 79.8
+  },
+  "overlap_triangles": {
+   "tray": 0,
+   "box": 0
+  },
+  "triangles": 954,
+  "parallax_deg": 10.27,
+  "daylight_hidden_pct": {
+   "interior sill": 18.09,
+   "room floor 1 m in": 15.82,
+   "armchair seat": 12.73
+  },
+  "seen_from_entrance": true
+ }
+}

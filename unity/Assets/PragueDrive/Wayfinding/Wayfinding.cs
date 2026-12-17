@@ -6,10 +6,10 @@ using static System.MathF;
 namespace PragueDrive
 {
     /// <summary>
-    /// Offline map lines for the GT. Only the highlighted drive, two tested detours
-    /// and five spurs are connected. Crossings and proximity never create junctions.
+    /// Offline map lines for the two cars. Only the highlighted drive and tested
+    /// side streets are connected. Crossings and proximity never create junctions.
     /// Coordinates are game metres, east X and north Z. Static scenery only.
-    /// This is a map overlay for free play, with no traffic rules or vehicle control.
+    /// This is a map overlay for free play. The player retains control.
     /// </summary>
     public sealed class Wayfinding
     {
@@ -17,15 +17,19 @@ namespace PragueDrive
         readonly SightLine walls;
         readonly Road[] roads;
         const float Plaza = 87.144f, Avenue = 455, Ostrovskeho = 565.637f,
-                    Konvarce = 2427.234f, Spur = 2474.636f, Hill = 2644.123f;
+                    KesnerkaExit = 1271.327f, Konvarce = 2427.234f, Spur = 2474.636f,
+                    Hill = 2644.123f, KesnerkaEntry = 2971.726f;
 
         // Both ends of the curved link are forks. In the opposite direction
         // the driver is merging onto the through road, with no choice to make.
         static readonly Vector2 OstrovskehoFork = new(126.13f, -304.43f);
         static readonly Vector2 NadrazniFork = new(148.41f, -319.75f);
 
-        internal static bool EntersTerminalLink(Vector2 at, Vector2 next) =>
-            at == OstrovskehoFork && next.X > at.X || at == NadrazniFork && next.X < at.X;
+        static readonly Vector2 KesnerkouFork = new(-12.532f, -1691.257f);
+
+        internal static bool EntersFork(Vector2 at, Vector2 next) =>
+            at == OstrovskehoFork && next.X > at.X || at == NadrazniFork && next.X < at.X ||
+            at == KesnerkouFork && next.X > at.X && next.Y > at.Y;
 
         // A road is an ordered polyline. Branches have one or two explicit exits
         // onto the gold line, expressed in the latter's station coordinates.
@@ -33,13 +37,14 @@ namespace PragueDrive
         {
             public readonly List<(Vector2 point, float s)> Line = new();
             readonly float first, last;
-            public int Choices => last > first ? 2 : 1;
+            public readonly bool ForwardOnly;
+            public int Choices => last > 0 ? 2 : 1;
 
             public Road(FreeDriveMap map)
             {
                 // Keep each junction and bend, omit collinear samples on long straights.
                 Line.Add((At(map, 0), 0));
-                foreach (float end in new[] { Plaza, Avenue, Ostrovskeho, Konvarce, Spur, Hill, map.Length })
+                foreach (float end in new[] { Plaza, Avenue, Ostrovskeho, KesnerkaExit, Konvarce, Spur, Hill, KesnerkaEntry, map.Length })
                 {
                     int start = Line.Count - 1;
                     for (float s = Line[start].s + 2; ; s += 2)
@@ -63,7 +68,11 @@ namespace PragueDrive
             }
 
             public Road(float first, float last, params Vector2[] points)
+                : this(first, last, false, points) { }
+
+            public Road(float first, float last, bool forwardOnly, params Vector2[] points)
             {
+                ForwardOnly = forwardOnly;
                 this.first = first;
                 this.last = last;
                 float s = 0;
@@ -104,7 +113,7 @@ namespace PragueDrive
             walls = new SightLine(ground.Obstacles);
 
             // Adapted from Checks/SideStreets and Tools/Smichov/data/{roads,terminal}.json
-            // (© OpenStreetMap contributors, ODbL 1.0). Game access in both directions.
+            // and DriveLinks/link-path.csv (© OpenStreetMap contributors, ODbL 1.0).
             roads = new[]
             {
                 new Road(map),
@@ -132,6 +141,28 @@ namespace PragueDrive
                     // (way 30625498). Stop at the raised gate, before the parking aisle.
                     new(-12.13f, -420.29f), new(-26.72f, -424.31f), new(-41.32f, -426.8f),
                     new(-57.71f, -430.31f), new(-59.35f, -418.78f)),
+                // Via Pod Kesnerkou, Franty Kocourka and Ke Koulce. These are destination
+                // streets. A line may start or end here, never take this as a shortcut.
+                // Follow the mapped direction downhill to the eastbound side of Radlická.
+                new Road(KesnerkaEntry, KesnerkaExit, true, At(map, KesnerkaEntry),
+                    new(7.99f, -1653.69f), new(23.4f, -1618.63f), new(38.39f, -1582.05f),
+                    new(42.61f, -1569.79f), new(43.38f, -1559.64f), new(42.04f, -1546.04f),
+                    new(37.04f, -1508.69f), new(47.22f, -1459.85f), new(47.8f, -1451.99f),
+                    new(47.8f, -1440.5f), new(47.22f, -1434.18f), new(45.88f, -1426.71f),
+                    new(42.8f, -1415.79f), new(39.35f, -1406.22f), new(29.36f, -1389.75f),
+                    new(13.03f, -1371.17f), new(-7.13f, -1358.33f), new(-9.56f, -1357.52f),
+                    new(-32.339f, -1349.962f), new(-80.506f, -1336.55f), new(-88.331f, -1334.899f),
+                    new(-98.279f, -1333.941f), new(-118.167f, -1336.056f), new(-139.387f, -1341.846f),
+                    new(-141.33f, -1342.281f), new(-143.329f, -1342.338f), new(-145.321f, -1342.244f),
+                    new(-147.208f, -1341.593f), new(-149.015f, -1340.744f), new(-150.5f, -1339.416f),
+                    new(-152.955f, -1336.28f), new(-153.698f, -1334.423f), new(-153.997f, -1332.475f),
+                    new(-153.121f, -1330.716f), new(-151.4f, -1329.726f), new(-145.921f, -1327.286f),
+                    new(-124.791f, -1315.905f), new(-65.573f, -1282.48f), new(-26.91f, -1261.476f),
+                    new(-19.648f, -1258.127f), new(-16.97f, -1257.39f), new(45.49f, -1245.71f),
+                    new(50.87f, -1243.8f), new(55.09f, -1241.31f), new(61.24f, -1235.18f),
+                    new(64.5f, -1229.24f), new(65.46f, -1225.6f), new(68.15f, -1207.98f),
+                    new(67.96f, -1199.56f), new(65.66f, -1193.43f), new(0.36f, -1079.09f),
+                    new(44.24f, -1052.18f), new(88.12f, -1025.27f), At(map, KesnerkaExit)),
                 // West arm of Ostrovského includes the street search pin.
                 new Road(Ostrovskeho, 0, At(map, Ostrovskeho), new(-189.37f, -362.84f)),
                 // Na Konvářce continues south beyond Pod Děvínem. Stop short of the recovery zone.
@@ -211,7 +242,8 @@ namespace PragueDrive
             metres = 0;
             if (!OnRoad(fromX, fromZ, out var a) || !OnRoad(toX, toZ, out var b)) return false;
             output.Add((a.point.X, a.point.Y));
-            if (a.road == b.road) a.road.Between(a.s, b.s, output);
+            if (a.road == b.road && (!a.road.ForwardOnly || b.s >= a.s))
+                a.road.Between(a.s, b.s, output);
             else
             {
                 // Stay on the highlighted line for through trips. For a trip onto or
@@ -221,6 +253,9 @@ namespace PragueDrive
                 for (int i = 0; i < a.road.Choices; i++)
                 for (int j = 0; j < b.road.Choices; j++)
                 {
+                    // On a directed street leave at its end and enter at its start.
+                    // A pin behind you needs a loop back along the main road.
+                    if (a.road.ForwardOnly && i == 0 || b.road.ForwardOnly && j != 0) continue;
                     var p = a.road.Exit(i, a.s);
                     var q = b.road.Exit(j, b.s);
                     float distance = Abs(a.s - p.local) + Abs(p.gold - q.gold) + Abs(q.local - b.s);

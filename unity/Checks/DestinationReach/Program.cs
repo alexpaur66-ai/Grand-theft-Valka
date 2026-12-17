@@ -67,6 +67,10 @@ static class Program
         }
         directory.Find("");
         foreach (var s in directory.Results) Add(s);
+        directory.Find("hairpin");
+        if (directory.Results.Count != 1 || directory.Results[0].Name != "Kesnerka hairpin")
+            Fail("Missing downhill drive");
+        foreach (var s in directory.Results) Add(s);
         // Each street in the table, as the row a player selects after typing its name.
         foreach (var row in streets.Split('\n'))
         {
@@ -207,7 +211,7 @@ static class Program
                                    File.ReadAllText(Data("Places.txt"), Encoding.UTF8));
         int starts = map.Starts.Count;
         if (starts != 6) Fail($"expected six starts, found {starts}");
-        if (destinations.Count != 63) Fail($"expected 63 directory rows, found {destinations.Count}");
+        if (destinations.Count != 64) Fail($"expected 64 directory rows, found {destinations.Count}");
         if (destinations.Count(d => d.Kind == "Road arrival") != 4) Fail("expected four road arrivals");
 
         Console.WriteLine($"{destinations.Count} directory rows × {starts} starts");
