@@ -85,8 +85,10 @@ def corrections(gt, poses):
     )
 
 
-def lock_clear(gt, rise, skip=('undertray',)):
-    """Largest drawn front wheel angle (deg) with no overlap, either direction."""
+def lock_clear(gt, rise, skip=()):
+    """Largest drawn front wheel angle (deg) with no overlap, either direction.
+    By default every shell part counts, the undertray included; pass skip only
+    for a scenario where those parts are changed."""
     lo, hi = 0.0, 45.0
     for _ in range(14):
         mid = (lo + hi) / 2
@@ -142,6 +144,9 @@ def build():
                        box_min=[round(v, 3) for v in box[0]], box_max=[round(v, 3) for v in box[1]])
     fix = corrections(gt, poses)
     fix['drawn_lock_clear_today_deg'] = {f'{r * 100:.1f}': lock_clear(gt, r) for r in (0, gt.c['stop'])}
+    # Only valid once the undertray is narrowed: the inner liner is then the limit.
+    fix['drawn_lock_clear_if_undertray_narrowed_deg'] = {f'{r * 100:.1f}': lock_clear(gt, r, skip=('undertray',))
+                                                         for r in (0, gt.c['stop'])}
     result = dict(constants={k: round(v, 4) for k, v in gt.c.items()}, rest_overlap=rest,
                   dynamic=dynamic(gt, poses), corrections=fix,
                   demonstration=demonstrate(gt, fix['undertray_suggested_half_width_m'], fix['front_liner_suggested_face_m'], poses))

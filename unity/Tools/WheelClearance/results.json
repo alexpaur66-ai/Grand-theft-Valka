@@ -131,6 +131,10 @@
   "prototype_squeeze_cm": 9.3,
   "arch_raise_for_prototype_cm": 4.4,
   "drawn_lock_clear_today_deg": {
+   "0.0": 10.9,
+   "5.8": 12.5
+  },
+  "drawn_lock_clear_if_undertray_narrowed_deg": {
    "0.0": 18.1,
    "5.8": 18.1
   }

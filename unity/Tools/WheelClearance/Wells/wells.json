@@ -1,0 +1,187 @@
+{
+ "note": "before = shipped pack (byte-identical to an unedited scratch bake); after = scratch bake with apply_wells.py. Gaps include every opaque shell triangle; nothing is skipped and no at-rest triangles are excluded after the edit.",
+ "edits": [
+  "Front liner",
+  "Arch roof liner",
+  "Undertray",
+  "Cabin side panel",
+  "Cabin tub"
+ ],
+ "before": {
+  "rest_overlap": {
+   "FL": {
+    "samples": 2502,
+    "depth_cm": 3.7
+   },
+   "FR": {
+    "samples": 2493,
+    "depth_cm": 3.7
+   },
+   "RL": {
+    "samples": 18709,
+    "depth_cm": 8.9
+   },
+   "RR": {
+    "samples": 18733,
+    "depth_cm": 8.9
+   }
+  },
+  "grid_worst_gap_cm": -5.7,
+  "grid_worst": {
+   "wheel": "FR",
+   "steer_deg": -36.5,
+   "rise_cm": -6.0,
+   "at": [
+    0.612,
+    0.246,
+    1.355
+   ]
+  },
+  "grid_overlapping_poses": 120,
+  "grid_poses": 180,
+  "production_poses": 1455,
+  "production_worst_gap_cm": -6.0,
+  "production_worst": {
+   "run": "15cm down 20deg 5kph steer-1",
+   "wheel": "FL"
+  },
+  "production_overlapping_poses": 202,
+  "drawn_lock_clear_deg": {
+   "0.0": 10.9,
+   "5.8": 12.5
+  },
+  "tread_under_bodywork_pct": {
+   "front straight, rest": 100.0,
+   "front straight, 5.8 cm": 100.0,
+   "front full lock outer, 5.8 cm": 87.1,
+   "front full lock inner, 5.8 cm": 83.1,
+   "rear, 5.8 cm": 100.0
+  }
+ },
+ "after": {
+  "rest_overlap": {
+   "FL": {
+    "samples": 0,
+    "depth_cm": 0.0
+   },
+   "FR": {
+    "samples": 0,
+    "depth_cm": 0.0
+   },
+   "RL": {
+    "samples": 0,
+    "depth_cm": 0.0
+   },
+   "RR": {
+    "samples": 0,
+    "depth_cm": 0.0
+   }
+  },
+  "grid_worst_gap_cm": 0.2,
+  "grid_worst": {
+   "wheel": "FL",
+   "steer_deg": -43.5,
+   "rise_cm": 5.8,
+   "at": [
+    -0.797,
+    0.673,
+    1.16
+   ]
+  },
+  "grid_overlapping_poses": 0,
+  "grid_poses": 180,
+  "production_poses": 1455,
+  "production_worst_gap_cm": -0.0,
+  "production_worst": {
+   "run": "15cm down 20deg 5kph steer-1",
+   "wheel": "FR"
+  },
+  "production_overlapping_poses": 1,
+  "drawn_lock_clear_deg": {
+   "0.0": 45.0,
+   "5.8": 45.0
+  },
+  "tread_under_bodywork_pct": {
+   "front straight, rest": 100.0,
+   "front straight, 5.8 cm": 100.0,
+   "front full lock outer, 5.8 cm": 87.1,
+   "front full lock inner, 5.8 cm": 83.1,
+   "rear, 5.8 cm": 100.0
+  }
+ },
+ "triangles": {
+  "before": 77497,
+  "after": 77541
+ },
+ "batches": {
+  "body/trim": {
+   "triangles_before": 14071,
+   "triangles_after": 14123,
+   "new_vertices": 365,
+   "new_vertex_box": [
+    [
+     -0.752,
+     0.106,
+     -1.775
+    ],
+    [
+     0.752,
+     0.801,
+     1.775
+    ]
+   ]
+  },
+  "doorL/trim": {
+   "triangles_before": 1336,
+   "triangles_after": 1332,
+   "new_vertices": 21,
+   "new_vertex_box": [
+    [
+     0.118,
+     0.32,
+     -1.436
+    ],
+    [
+     0.166,
+     0.791,
+     -0.142
+    ]
+   ]
+  },
+  "doorR/trim": {
+   "triangles_before": 1328,
+   "triangles_after": 1324,
+   "new_vertices": 21,
+   "new_vertex_box": [
+    [
+     -0.166,
+     0.32,
+     -1.433
+    ],
+    [
+     -0.118,
+     0.791,
+     -0.142
+    ]
+   ]
+  }
+ },
+ "doors_json_changes": {
+  "area/trim/body": [
+   4.1988,
+   3.4079
+  ],
+  "area/trim/closed": [
+   7.6965,
+   6.9056
+  ],
+  "intrusion/doorL/vertices": [
+   2256,
+   2248
+  ],
+  "intrusion/doorR/vertices": [
+   2254,
+   2246
+  ]
+ }
+}

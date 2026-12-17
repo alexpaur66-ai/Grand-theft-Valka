@@ -38,7 +38,49 @@ Offline demonstration in `report.demonstrate`: in a copy of the body samples, **
 - Grid (front ±43.5°, rear straight, −12…+5.8 cm): worst **−0.3 cm**, only at full lock and full compression together (front arch roof).
 - The 48 most squeezed or steered production poses: worst **+0.1 cm**.
 
-For the integrator, in the GT generator (`src/coupe.js`, then the existing `Tools/Car/bake.py` re-bake, which is a shared asset and was not run here): the inner liner `trim.box` x from `side*.57` to about `side*.467` for the front axle, and the underbody box narrowed to 0.48 m or notched at the wheel wells. Alternatives if the body must not change: clamp the **drawn** front wheel angle in `GtView.Place` to 18° (visual only, physics untouched, but the wheels would visibly lag the steering), or keep the prototype bump rubber out of the GT until the arch is raised 4.4 cm.
+For the integrator, in the GT generator (`src/coupe.js`, then the existing `Tools/Car/bake.py` re-bake, which is a shared asset and was not run here): the inner liner `trim.box` x from `side*.57` to about `side*.467` for the front axle, and the underbody box narrowed to 0.48 m or notched at the wheel wells. Alternatives if the body must not change: clamp the **drawn** front wheel angle in `GtView.Place` to 10.9° (12.5° at full compression; `drawn_lock_clear_today_deg`, undertray included; visual only, physics untouched, but the wheels would visibly lag the steering), or keep the prototype bump rubber out of the GT until the arch is raised 4.4 cm. The 18.1° figure (`drawn_lock_clear_if_undertray_narrowed_deg`) holds only once the undertray is narrowed.
+
+## Finished wheel wells (tasks 260–262)
+
+`Wells/` turns the correction into an exact, anchored edit of the shared generator and measures it on a scratch re-bake. Nothing shared is changed here: `src/coupe.js`, `Tools/Car/door-aperture.mjs`, `Vltava.bytes`, `doors.json` and physics stay as on main.
+
+```sh
+npm ci                                                                   # once, for the scratch bake
+python3 -I unity/Tools/WheelClearance/Wells/apply_wells.py . --check     # anchors still match
+python3 -I unity/Tools/WheelClearance/Wells/wells.py --check             # two scratch bakes + measure, about 6 min on 4 cores
+python3 -I -m unittest discover -s unity/Tools/WheelClearance/Wells -p 'test_*.py'
+```
+
+`wells.py` exports HEAD to a temporary directory twice. The unedited copy must re-bake **byte-identical** to the shipped pack (it does), so the comparison is against the real asset. The edited copy gets `apply_wells.py`, then the existing `Tools/Car/bake.py`. `wells.diff` is the same edit as a patch.
+
+The edit, in browser coordinates (front axle at z −1.24):
+
+1. **Front inner liner** 10.3 cm inboard: `trim.box` x `side*.57` → `side*.467` (face 0.4795 m). Rear liner unchanged.
+2. **Arch roof liner** meets the moved front liner (`side*.56` → `side*.455` at the front) and rises 2 cm towards its inner edge (`CUTOUT` → `CUTOUT+.02*v`), so the well is slightly larger than the lip. The lip vertex, fender roll and side panels are untouched.
+3. **Undertray** 1.224 → 0.96 m wide (|x| 0.48 m). The 1.577 m sill floor and both end pans are unchanged.
+4. **Rear at-rest intrusion, cabin side panel:** the upholstered panel ran to z 1.226 through the rear well. It now ends at the rear liner (z 0.8705), with its front end and −0.031 rad lean kept (centre and length rounded to 0.1 mm).
+5. **Front and rear at-rest intrusions, cabin tub:** the baked tub (floor plate and both end blocks, |x| 0.6905) reached into both wells. Inside each liner's z range it now stays inboard of that liner (0.452 m front, 0.555 m rear).
+
+Measured on the same grid (180 poses: front ±43.5°, rear straight, −12…+5.8 cm) and all 1,455 recorded production ticks in `poses.csv`, with every opaque shell triangle counted (`wells.json`):
+
+| | shipped | edited |
+|---|---|---|
+| At-rest overlap FL/FR, RL/RR | 3.7 cm, 8.9 cm deep | none |
+| Grid worst gap / poses overlapping | −5.7 cm / 120 of 180 | +0.2 cm / 0 |
+| Recorded ticks worst gap / overlapping | −6.0 cm / 202 of 1,455 | −0.0 cm (under 0.5 mm) / 1 |
+| Largest clean drawn front angle, rest / 5.8 cm | 10.9° / 12.5° | ≥ 45° (search limit) / ≥ 45° |
+| Upper tread under bodywork, full lock, 5.8 cm (outer / inner wheel) | 87.1 % / 83.1 % | 87.1 % / 83.1 % |
+| Triangles | 77,497 | 77,541 (+44, all `trim`) |
+
+The new worst grid point is the outer arch lip at 43.5°, 5.8 cm (+0.2 cm). The single recorded tick still touching is the right front wheel in `15cm down 20deg 5kph steer-1`.
+
+Residuals, explained rather than fixed:
+
+- **Full-lock tread outside the body.** About 13–17 % of the upper tread has no bodywork above it at full lock, before and after: it is the part of the tyre that swings out past the 0.909 m body side (`lock_reach_x` 1.053 m). Covering it means a wider wing, which changes the outer silhouette; left as is.
+- **Door cards.** `doors.json` changes only in body-side trim area (4.1988 → 3.4079 m², the shortened panel) and in the door intrusion vertex counts (2256/2254 → 2248/2246). Door trim area (3.4977 m²), every door intrusion depth and the hinge are unchanged. The door trim batches gain 21 new vertices and lose 4 triangles each because the shortened panel's long faces are split along different diagonals; the covered surface is the same.
+- **Not checked:** any render, the Unity player, how the narrower footwell ends look from the seat, and the prototype's 9.3 cm travel (the arch still needs about 4.4 cm more for that, finding 1).
+
+For the integrator: apply `wells.diff` (or `apply_wells.py <checkout>`), re-bake with `Tools/Car/bake.py`, then rerun `report.py` and the Car/PlayerCar checks. `report.py` measures the shipped pack, so after a re-bake its rest-overlap and correction tables will change.
 
 ## Assumptions and limits
 
