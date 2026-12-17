@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- dotnet run -c Release -p:Repo=<checkout>  (defaults to this checkout) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Repo Condition="'$(Repo)' == ''">$(MSBuildThisFileDirectory)../../../../..</Repo>
+    <Source>$(Repo)/unity/Assets/PragueDrive</Source>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Source)/Geography/*.cs;$(Source)/Simulation/*.cs;$(Source)/Walking/*.cs;$(Source)/MapView/*.cs;$(Source)/Wayfinding/*.cs;$(Source)/Parking/ParkingMemory.cs;$(Source)/Parking/ParkingRecord.cs;$(Source)/Parking/ParkingSafety.cs" />
+    <None Include="$(Source)/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Source)/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
