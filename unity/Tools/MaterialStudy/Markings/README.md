@@ -2,7 +2,9 @@
 
 Can a free open-source tool make Anděl's road paint read better at a distance, wear believably and stay cheap? This folder holds a source-only review of three projects, an original measurement of the shipped paint texture, and an original deterministic bake of a worn zebra from the real Plzeňská crossing next to the tram platforms.
 
-**Decision:** adopt no third-party code. Turn on Unity's own coverage-preserving mipmaps for `Smichov/Paint.png` (two import settings, below). The worn-zebra bake is a working prototype, not a proposal to ship a new texture yet.
+[Compare the paint from a walking eye and at 31 m](../../../../docs/unity/Plzenska-crossing-wear.jpg). The offline Vulkan views use identical cameras, trilinear sampling and anisotropy 8. In this comparison all 788,544 distant RGB pixels match. The local change adds one draw and 421 compressed bytes to the street pack.
+
+The production pass adds local pigment wear to the Plzeňská zebra beside tram platforms A and B. It uses the existing texture and cutout, with one dedicated mesh batch. The source-only review and mip study below document the alternatives.
 
 ```sh
 python3 -I unity/Tools/MaterialStudy/Markings/study.py            # rewrite results.json (under 1 s)
@@ -47,9 +49,9 @@ Which level a viewer sees, for a stripe running away from them (vertical FOV 68�
 
 Contrast (Weber, paint vs mean asphalt luminance, coverage-weighted): close up 5.02; current rises to 5.59 at a distance; preserved stays 4.72–5.24 (lowest: lane dash at 30 m, 94 % of the close-up value). Crossing contrast is kept at the close-up level rather than boosted. Tactile tiles and geometry are untouched by this change.
 
-**Proposed integration (shared resource, for the integrator):** in `unity/Assets/PragueDrive/Resources/Smichov/Paint.png.meta` set `mipMapsPreserveCoverage: 1` and `alphaTestReferenceValue: 0.47` (to match the shader's clip). No storage change (699,040 bytes with mips either way). Not applied here. The table above uses this folder's own bisection, not Unity's importer code, so the Unity result should be checked on the moving-camera view.
+The shared-import experiment models `mipMapsPreserveCoverage: 1` with the shader's 0.47 cutoff. The table uses this folder's bisection and box mips. It would apply to lane dashes and other crossings that share the texture, so the production wear pass keeps the existing importer and uses the installed paint coverage.
 
-## 301 · A worn zebra baked from the real crossing
+## 301 · Prototype raster before street clipping
 
 `bake_part()` takes the production layout of route crossing 8 (Plzeňská at route metre ≈98, beside tram platforms A and B): 16 bars, 29.376 m² of paint. It finds the 2 carriageways under it, places 4 estimated wheel paths (lane centre ± 0.78 m half track), and bakes an R8 mask at 2 cm/px (288 × 800):
 
@@ -65,11 +67,18 @@ Contrast (Weber, paint vs mean asphalt luminance, coverage-weighted): close up 5
 | Coverage, level 0 → level 5 | current 0.308 → 0.280 (thin bars erode); preserved 0.308 → 0.311 |
 | Storage | 307,188 bytes R8 with mips for this one crossing |
 
-Storage is the reason not to ship per-crossing masks as they are: 13 route crossings would cost about 4 MB. A cheaper route, if wanted, is to keep `Paint.png` and fade alpha per vertex in the wheel paths when `markings.py` cuts the bars (no new texture). That would be a shared-generator change.
+Shipping similar raster masks for all 13 route crossings would take about 4 MB. The production finish below uses the same four path estimates with the installed mesh and a shader pigment blend.
 
-## Unknowns
+## Installed Plzeňská crossing
 
-- Nothing ran in Unity. Unity's own coverage-preserving algorithm and its mip filter were not read; the box chain here is an approximation.
-- Driver eye height above the road is estimated (seat eye y = 1.085 m above the car origin).
-- Wheel-path positions and wear amounts are estimates; no photo of this crossing's wear was used.
-- Repository issue trackers, advisories and release binaries were not audited.
+The zebra follows the crossing at route metre 97.96. Clipping to the road and clearing the rails produces 15 visible bars and 25.805 m² of paint. Two bars split around the rails. The sixteenth nominal rectangle lies almost entirely on the north sidewalk, and its remaining 0.015 m² of asphalt lies within the existing kerb setback. This was the case before applying wear.
+
+`Smichov/markings.py` puts the zebra's 183 existing triangles in a single `Andel zebra` batch. The original positions, normals, UVs and colours go into that batch. `MeshLibrary` applies the local paint finish, and `PragueSurface` shades four estimated tyre paths between the two carriageways. The path edges fall off smoothly over about 0.3 m. A shallow irregular edge and the original paint grain vary the pigment. The effect begins to fade at 6 m and reaches zero at 18 m. The original alpha feeds the same 0.47 cutout in the visible, depth and shadow passes.
+
+The installed patch adds one draw and 421 compressed bytes using the existing paint texture. The test checks the clipped footprint, all 15 bars and clearance from the platform and tactile polygons. A PD01 audit compared the selected and remaining paint triangles to the original batch and checked all 229 unrelated batches byte-for-byte. The PG01 contact map stayed byte-identical.
+
+## Verification limits
+
+- The paint wear shape and track widths are artistic estimates from the mapped carriageways.
+- Matched frames use the shipped surface shader in an offline Vulkan harness. Unity importer and live Windows player behaviour remain unverified.
+- Repository issue trackers, advisories and release binaries were outside the source-only review.

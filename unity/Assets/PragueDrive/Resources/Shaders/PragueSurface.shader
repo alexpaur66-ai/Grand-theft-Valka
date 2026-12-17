@@ -581,6 +581,20 @@ Shader "Prague Drive/Surface"
             #include "PragueRoom.hlsl"
             #include "PragueRainGlass.hlsl"
 
+            half3 AndelCrossingPaint(half3 pigment, half grain, float3 pos)
+            {
+                float fade = 1 - smoothstep(6, 18, distance(GetCameraPositionWS().xz, pos.xz));
+                // Metre coordinates of the two carriageways at the Plzeňská
+                // zebra. The four paths use an estimated 1.56 m tyre track.
+                float2 q = pos.xz - float2(-95.27, -11.455);
+                float2 centre = float2(-5.791, 4.165) + float2(.0988, .10385) * q.x;
+                float2 tyre = abs(abs(q.y - centre) - .784);
+                float pattern = sin(31 * q.x + 9 * q.y) * sin(21 * q.y - 7 * q.x);
+                float track = 1 - smoothstep(.066, .32, min(tyre.x, tyre.y) + .032 * pattern);
+                half abrasion = .58h * track * fade * lerp(1, .59h, smoothstep(.48h, .99h, grain));
+                return lerp(pigment, half3(.108h, .090h, .070h), abrasion);
+            }
+
             half4 SurfaceFragment(SurfaceDataPD input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -592,6 +606,7 @@ Shader "Prague Drive/Surface"
                 half4 texel = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half4 paint = input.color * texel;
                 if (_Mode == 1) clip(paint.a - 0.47);
+                UNITY_BRANCH if (_Finish == 15) paint.rgb = AndelCrossingPaint(paint.rgb, texel.a, pos);
                 half fog = InitializeInputDataFog(float4(pos, 1), 0);
                 if (_Contact > 0.5)
                 {

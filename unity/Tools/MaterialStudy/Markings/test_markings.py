@@ -1,4 +1,5 @@
 import json
+import sys
 import unittest
 from pathlib import Path
 
@@ -40,6 +41,32 @@ class Markings(unittest.TestCase):
         self.assertEqual(b['platform_overlap_m2'], 0)
         self.assertGreaterEqual(b['weber_contrast']['share'], study.MIN_CONTRAST_SHARE)
         self.assertGreater(b['wheel_paths'], 0)
+
+    def test_installed_wear_keeps_all_paved_bars(self):
+        sys.path.insert(0, str(study.SMICHOV))
+        sys.path.insert(0, str(study.SMICHOV.parent / 'EveningRooms'))
+        import shapely as sh
+        from evening_rooms import read_pack
+        from markings import ANDEL_PAINT, ANDEL_ZEBRA, andel_zebra, markings
+        from surfaces import make_layers
+        from tactile import SETBACK, platforms, strip
+
+        paint = [mesh for mesh in read_pack(study.RES / 'Street.bytes') if mesh['texture'] == 'Smichov/Paint']
+        [worn] = [mesh for mesh in paint if mesh['name'] == ANDEL_PAINT]
+        self.assertEqual(worn['mode'], 'cutout')
+        self.assertTrue(np.all(worn['colors'] == 255))
+        xyz = worn['positions'][worn['indices']]
+        footprint = sh.union_all(sh.polygons(xyz[:, :, [0, 2]]))
+        _, strips = markings(make_layers()['road'])
+        expected = andel_zebra(strips)
+        self.assertLess(footprint.symmetric_difference(expected).area, .0002)
+        bars = [shape for label, shape in zip(strips.labels, strips.shapes) if label == ANDEL_ZEBRA]
+        self.assertEqual(sum(footprint.intersection(bar).area > .9 for bar in bars), 15)
+        decks = platforms()
+        for deck in decks.values():
+            self.assertLess(footprint.intersection(deck).area, .000001)
+        for key, setback in SETBACK.items():
+            self.assertLess(footprint.intersection(strip(decks[key], setback)[0]).area, .000001)
 
 
 if __name__ == '__main__':
