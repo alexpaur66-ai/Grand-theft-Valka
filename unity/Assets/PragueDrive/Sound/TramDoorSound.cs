@@ -105,7 +105,7 @@ namespace PragueDrive
             public void Reset() { y1 = y2 = 0; }
         }
 
-        readonly float rate, dt, follow, glide, fade, hush, clickDecay, tickDecay, grain;
+        readonly float rate, dt, follow, glide, fade, hush, clickDecay, tickDecay, motorFade, grain;
         uint seed = 0x9E3779B9u;
         Phase phase;
         bool primed, active;
@@ -118,7 +118,7 @@ namespace PragueDrive
         float rattleStrength;
         int signalSample;
         readonly int signalLength, pulse, gap;
-        Ring latchHigh, latchLow, latchBody, tickHigh, tickLow, motorCase;
+        Ring latchHigh, latchLow, latchBody, tickHigh, tickLow, motorCase, guide, step;
 
         public TramDoorSound(int sampleRate)
         {
@@ -131,6 +131,7 @@ namespace PragueDrive
             clickDecay = MathF.Exp(-dt / .002f);
             tickDecay = MathF.Exp(-dt / .0015f);
             // Noise into a resonator gains energy with the sample count.
+            motorFade = 1 - MathF.Exp(-dt / .0052f);
             grain = MathF.Sqrt(48000 / rate);
             pulse = (int)(.14f * rate);
             gap = (int)(.09f * rate);
@@ -142,6 +143,8 @@ namespace PragueDrive
             tickHigh.Tune(3100, .012f, rate);
             tickLow.Tune(1880, .018f, rate);
             motorCase.Tune(880, .006f, rate);
+            guide.Tune(428, .0045f, rate);
+            step.Tune(196, .044f, rate);
         }
 
         /// <summary>True while any voice is sounding.</summary>
@@ -156,52 +159,11 @@ namespace PragueDrive
         public void Mix(float[] data, int channels, in TramDoorListener ears, float gain,
                         float cabin = 0, bool paused = false)
         {
-            if (data == null || channels < 1) return;
-            int frames = data.Length / channels;
-            if (!(gain > 0) || float.IsInfinity(gain) || float.IsNaN(ears.Doors))
-            {
-                // Muted: keep following the doors so unmuting replays nothing.
-                Silence(ears);
-                return;
-            }
-            gain = Math.Min(gain, 2);
+            if (data == null || channels < 1 || !Listen(ears, gain, paused)) return;
             if (!(cabin >= 0)) cabin = 0;
-            cabin = Math.Min(1, cabin);
-            if (!primed || Travelled(ears))
+            for (int k = 0; k <= data.Length - channels; k += channels)
             {
-                Silence(ears);
-                level = ears.Level;
-                pan = ears.Pan;
-                primed = true;
-            }
-            lastX = ears.X;
-            lastZ = ears.Z;
-            float targetGain = paused ? 0 : gain * (1 - .78f * cabin);
-            if (!active && (paused || ears.Level == 0))
-            {
-                // Nothing audible: track the doors silently instead of rendering.
-                Silence(ears);
-                return;
-            }
-            float spread = 1 - .22f * cabin;
-            for (int i = 0; i < frames; ++i)
-            {
-                if (!paused) Advance(ears.Doors);
-                level += glide * (ears.Level - level);
-                pan += glide * (ears.Pan - pan);
-                this.gain += (paused ? hush : fade) * (targetGain - this.gain);
-                float sound = Voices();
-                sound *= level * this.gain;
-                if (paused && this.gain < 1e-3f)
-                {
-                    // Reach digital silence and drop tails, so resume is clean.
-                    ClearVoices();
-                    this.gain = 0;
-                    break;
-                }
-                float p = pan * spread;
-                float l = sound * (1 - p), r = sound * (1 + p);
-                int k = i * channels;
+                if (!Next(Math.Min(1, cabin), out float l, out float r)) break;
                 if (channels == 1) data[k] += .5f * (l + r);
                 else
                 {
@@ -209,7 +171,62 @@ namespace PragueDrive
                     data[k + 1] += r;
                 }
             }
-            if (!paused) active = Busy();
+            EndBlock();
+        }
+
+        // DriveSynth calls this path directly, before the ambience fader,
+        // limiter and master. No second output buffer is needed.
+        TramDoorListener listener;
+        bool held;
+        float volume;
+
+        internal bool Listen(in TramDoorListener ears, float gain, bool paused)
+        {
+            if (!(gain > 0) || float.IsInfinity(gain) || float.IsNaN(ears.Doors))
+            {
+                // Muted: keep following the doors so unmuting replays nothing.
+                Silence(ears);
+                return false;
+            }
+            if (!primed || Travelled(ears))
+                Silence(ears);
+            lastX = ears.X;
+            lastZ = ears.Z;
+            if (!active && (paused || ears.Level == 0 || (doors < 1e-6f && ears.Doors == 0)))
+            {
+                // Nothing audible: track the doors silently instead of rendering.
+                Silence(ears);
+                return false;
+            }
+            listener = ears;
+            volume = Math.Min(gain, 2);
+            held = paused;
+            return true;
+        }
+
+        internal bool Next(float cabin, out float left, out float right)
+        {
+            float targetGain = held ? 0 : volume * (1 - .78f * cabin);
+            if (!held) Advance(listener.Doors);
+            level += glide * (listener.Level - level);
+            pan += glide * (listener.Pan - pan);
+            gain += (held ? hush : fade) * (targetGain - gain);
+            float sound = Voices() * (level * gain);
+            if (held && gain < 1e-3f)
+            {
+                ClearVoices();
+                gain = left = right = 0;
+                return false;
+            }
+            float p = pan * (1 - .22f * cabin);
+            left = sound * (1 - p);
+            right = sound * (1 + p);
+            return true;
+        }
+
+        internal void EndBlock()
+        {
+            if (!held) active = Busy();
         }
 
         bool Travelled(in TramDoorListener ears)
@@ -220,7 +237,7 @@ namespace PragueDrive
         }
 
         // Follow the published door position without inventing events.
-        void Silence(in TramDoorListener ears)
+        internal void Silence(in TramDoorListener ears)
         {
             ClearVoices();
             doors = float.IsNaN(ears.Doors) ? 0 : ears.Doors;
@@ -244,6 +261,7 @@ namespace PragueDrive
             signalSample = signalLength;
             latchHigh.Reset(); latchLow.Reset(); latchBody.Reset();
             tickHigh.Reset(); tickLow.Reset(); motorCase.Reset();
+            guide.Reset(); step.Reset();
             active = false;
         }
 
@@ -268,7 +286,7 @@ namespace PragueDrive
             float previous = doors;
             doors += follow * (target - doors);
             float speed = (doors - previous) * rate;
-            motor += .004f * (Math.Min(1, Math.Abs(speed) / 1.1f) - motor);
+            motor += motorFade * (Math.Min(1, Math.Abs(speed) / 1.1f) - motor);
             if (Math.Abs(speed) > .02f) motorDirection = speed > 0 ? 1 : -1;
             if (motor < 1e-5f && Math.Abs(speed) < .002f) motor = 0;
             switch (phase)
@@ -321,7 +339,12 @@ namespace PragueDrive
                 float wobble = 1 + .12f * MathF.Sin((float)wobblePhase * 2 * MathF.PI);
                 float hum = .55f * MathF.Sin(a) + .3f * MathF.Sin(2 * a) + .18f * MathF.Sin(5 * a);
                 float brush = motorCase.Next(Grain() * .9f);
-                output += .0035f * motor * wobble * (hum + .12f * brush);
+                // The lower roller and the gear case shake at different
+                // frequencies. Friction builds near the ends of the run.
+                float friction = guide.Next(Grain());
+                float pressure = MathF.Abs(2 * doors - 1);
+                output += .0052f * motor * wobble * (hum + .11f * brush)
+                          + .00082f * motor * (.45f + pressure) * friction;
             }
 
             // Latch: short noise click into two metal modes and a body thump.
@@ -343,12 +366,14 @@ namespace PragueDrive
                 rattleWait = (int)(rate * (.022f + .013f * (1 + Noise())));
                 --rattleLeft;
             }
-            if (rattleBurst > 1e-4f || !tickHigh.Quiet || !tickLow.Quiet)
+            if (rattleBurst > 1e-4f || !tickHigh.Quiet || !tickLow.Quiet || !step.Quiet)
             {
                 float x = Grain() * rattleBurst;
                 rattleBurst *= tickDecay;
                 if (rattleBurst < 1e-4f) rattleBurst = 0;
-                output += .0018f * (tickHigh.Next(x) + .8f * tickLow.Next(x));
+                // A hollow metal step under the two lighter contacts.
+                output += .0018f * (tickHigh.Next(x) + .8f * tickLow.Next(x))
+                          + .0021f * step.Next(x);
             }
 
             // Departure signal: three 140 ms pulses with 90 ms gaps.
@@ -373,6 +398,6 @@ namespace PragueDrive
 
         bool Busy() => motor > 0 || latchBurst > 0 || rattleBurst > 0 || rattleLeft > 0
             || signalSample < signalLength || !latchHigh.Quiet || !latchLow.Quiet
-            || !latchBody.Quiet || !tickHigh.Quiet || !tickLow.Quiet;
+            || !latchBody.Quiet || !tickHigh.Quiet || !tickLow.Quiet || !step.Quiet;
     }
 }

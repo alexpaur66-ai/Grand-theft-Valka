@@ -13,6 +13,7 @@ namespace PragueDrive
         public uint DistrictEpoch;
         public (float Level, float Pan, float Colour) Murmur;
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
+        public TramDoorListener TramDoors { get; set; }
         // Copy values into the mailbox. The traffic boxes change in place.
         public const int TrafficVoices = 8;
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5, Car6, Car7;
@@ -189,6 +190,7 @@ namespace PragueDrive
         Filter railLow, railHigh;
         Conversation murmur;
         ParkedBus parkedBus;
+        readonly TramDoorSound tramDoors;
         uint heardDistrictEpoch;
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
         Filter squeal, rubber, brakes, air, roomHp, roomLp;
@@ -199,6 +201,7 @@ namespace PragueDrive
         {
             this.ignition = ignition;
             this.sampleRate = sampleRate = Math.Min(192000, Math.Max(16000, sampleRate));
+            tramDoors = new TramDoorSound(sampleRate);
             dt = 1f / sampleRate;
             ambienceGain = MathF.Sqrt(sampleRate / 48000f);
             oneShotRate = dt * DriveWaves.SampleRate;
@@ -281,6 +284,7 @@ namespace PragueDrive
                 parkedBus.Listen(this, target.RestingBus, target.DistrictEpoch, localEnabled);
 
             float level = muted ? 0 : target.Volume * MathF.Sqrt(target.Volume);
+            bool hearDoors = tramDoors.Listen(target.TramDoors, 1, muted);
             for (int i = 0; i < data.Length; i += channels)
             {
                 if (gate < level) gate = Math.Min(level, gate + gateStep);
@@ -307,6 +311,7 @@ namespace PragueDrive
                         railTail = 0;
                     }
                     parkedBus.Reset();
+                    tramDoors.Silence(target.TramDoors);
                     ClearGardenBirds();
                     Array.Clear(data, i, data.Length - i);
                     return;
@@ -322,6 +327,12 @@ namespace PragueDrive
                 // so no call or motor carries across a district change.
                 GardenBirds(in target, ref l, ref r);
                 if (parkedBus.Playing) parkedBus.Mix(this, output, ref l, ref r);
+                if (hearDoors)
+                {
+                    hearDoors = tramDoors.Next(cabin, out float dl, out float dr);
+                    l += dl * ambience.Value;
+                    r += dr * ambience.Value;
+                }
                 l = Limit(l * gate) * output;
                 r = Limit(r * gate) * output;
                 if (channels == 1) data[i] = .5f * (l + r);
@@ -333,6 +344,7 @@ namespace PragueDrive
                     for (int c = 2; c < channels; c++) data[i+c] = 0;
                 }
             }
+            if (hearDoors) tramDoors.EndBlock();
         }
 
         void SetLevels(MixLevels levels)
