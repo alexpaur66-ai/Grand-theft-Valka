@@ -76,7 +76,8 @@ Shader "Prague Drive/Sky"
 
             // Orthogonal half-axes in XZ give each slab its apparent width
             // at this bearing. Project in metres on its east-facing plane.
-            float Slab(float3 eye, float2 slope, float pixel, float4 bounds, float4 axes)
+            float2 Slab(float3 eye, float2 slope, float pixel, float panelContrast,
+                        float4 bounds, float4 axes, float4 finish)
             {
                 float t = bounds.x - eye.x;
                 float2 yz = eye.yz + slope*t;
@@ -85,58 +86,107 @@ Shader "Prague Drive/Sky"
                 float side = abs(extent.x) + abs(extent.y) - abs(offset);
                 float span = pixel*t;
                 float vertical = min(yz.x-bounds.z + .55*span, bounds.w-yz.x);
-                float coverage = saturate(.5 + min(side, vertical)/span);
+                float inverseSpan = rcp(span);
+                float coverage = saturate(.5 + min(side, vertical)*inverseSpan);
                 float corner = -dot(sign(axes.xz), extent);
-                float face = smoothstep(-span, span, offset-corner);
-                float lit = lerp(.58, 1, face);
-                // Fade the hints of horizontal spandrels before they alias.
-                lit *= .94 + .118*cos(.91*yz.x)*saturate(2.6-span*.56);
-                lit *= .97 + .08*cos(.24*offset);
-                return coverage*lit;
+                float face = saturate(.5 + .5*(offset-corner)*inverseSpan);
+                // Shade each facade around its projected corner. Filter the
+                // repeating mullions and spandrels as they become unresolved.
+                float panel = abs(frac(dot(float2(offset-corner, yz.x), finish.zw))-.5);
+                float frame = saturate(6*panel-1.86);
+                float shade = lerp(finish.x, finish.y, face) + panelContrast*frame;
+                return coverage*float2(1, shade);
             }
 
-            float EasternSkyline(float3 eye, float2 slope, float pixel)
+            // Composite a nearer facade across a farther one while retaining
+            // the same envelope as the union of their projected footprints.
+            float2 SkylineOver(float2 front, float2 back)
             {
-                float shape = 0;
+                float extra = max(0, back.x-front.x);
+                return float2(max(front.x, back.x), front.y + extra*back.y/max(.001, back.x));
+            }
+
+            float2 PankracLayers(float2 cityTower, float2 cityEmpiria, float2 pankracV, float2 panorama)
+            {
+                float2 background = SkylineOver(panorama, cityEmpiria);
+                return SkylineOver(pankracV, SkylineOver(cityTower, background));
+            }
+
+            float2 EasternSkyline(float3 eye, float2 slope, float pixel, bool showPankrac)
+            {
+                // Side and front reflectance, followed by the horizontal
+                // and vertical frequency of the facade divisions per metre.
+                const float4 cityTowerFinish = float4(.25, .66, .105, 0);
+                const float4 cityEmpiriaFinish = float4(.38, .68, 0, .24);
+                const float4 pankracVFinish = float4(.28, .70, .16, 0);
+                const float4 panoramaFinish = float4(.35, .59, 0, .19);
+                const float4 grandHotelFinish = float4(.33, .64, 0, .17);
+                const float4 roofFinish = float4(.32, .72, 0, 0);
+                float finishEast = showPankrac ? 2340 : 2020;
+                float panelContrast = .16*saturate(2.4-.54*pixel*(finishEast-eye.x));
                 // Begin eastern skyline
                 // © OpenStreetMap contributors via Protomaps, ODbL 1.0. See Horizon/towers.json.
-                // City Tower
-                shape = max(shape, Slab(eye, slope, pixel, float4(2315.4, -2405.6, 43.3, 177.3),
-                                        float4(8.79, -36.05, -13.75, -3.35)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2312.4, -2404.4, 177.3, 182.3),
-                                        float4(8.30, -32.09, -8.83, -2.28)));
-                // City Empiria
-                shape = max(shape, Slab(eye, slope, pixel, float4(2532.7, -2419.4, 42.3, 176.3),
-                                        float4(23.72, 4.48, 2.73, -14.47)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2554.4, -2427.1, 176.3, 178.3),
-                                        float4(3.65, 0.29, 0.17, -2.14)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2515.4, -2434.2, 176.3, 178.3),
-                                        float4(3.57, 1.15, 0.68, -2.11)));
-                // Pankrác V-shaped tower
-                shape = max(shape, Slab(eye, slope, pixel, float4(2282.9, -2547.3, 43.8, 103.8),
-                                        float4(14.60, 8.81, 8.48, -14.06)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2280.9, -2548.6, 103.8, 148.8),
-                                        float4(16.60, 10.05, 8.51, -14.05)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2277.7, -2550.5, 148.8, 178.8),
-                                        float4(19.84, 11.97, 8.48, -14.06)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2311.6, -2525.8, 43.8, 103.8),
-                                        float4(8.49, -13.49, -12.61, -7.94)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2318.0, -2521.8, 103.8, 148.8),
-                                        float4(8.42, -13.47, -12.81, -8.01)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2327.0, -2516.1, 148.8, 178.8),
-                                        float4(8.47, -13.50, -12.69, -7.96)));
-                // Panorama Hotel
-                shape = max(shape, Slab(eye, slope, pixel, float4(2457.1, -2536.9, 44.3, 153.3),
-                                        float4(15.40, 2.91, 2.80, -14.80)));
+                UNITY_BRANCH if (showPankrac)
+                {
+                    // City Tower
+                    float2 cityTower = 0;
+                    cityTower = max(cityTower, Slab(eye, slope, pixel, panelContrast,
+                                                   float4(2315.4, -2405.6, 43.3, 177.3),
+                                                   float4(8.79, -36.05, -13.75, -3.35), cityTowerFinish));
+                    cityTower = max(cityTower, Slab(eye, slope, pixel, panelContrast,
+                                                   float4(2312.4, -2404.4, 177.3, 182.3),
+                                                   float4(8.30, -32.09, -8.83, -2.28), roofFinish));
+                    // City Empiria
+                    float2 cityEmpiria = 0;
+                    cityEmpiria = max(cityEmpiria, Slab(eye, slope, pixel, panelContrast,
+                                                       float4(2532.7, -2419.4, 42.3, 176.3),
+                                                       float4(23.72, 4.48, 2.73, -14.47), cityEmpiriaFinish));
+                    cityEmpiria = max(cityEmpiria, Slab(eye, slope, pixel, panelContrast,
+                                                       float4(2554.4, -2427.1, 176.3, 178.3),
+                                                       float4(3.65, 0.29, 0.17, -2.14), roofFinish));
+                    cityEmpiria = max(cityEmpiria, Slab(eye, slope, pixel, panelContrast,
+                                                       float4(2515.4, -2434.2, 176.3, 178.3),
+                                                       float4(3.57, 1.15, 0.68, -2.11), roofFinish));
+                    // Pankrác V-shaped tower
+                    float2 pankracV = 0;
+                    pankracV = max(pankracV, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2282.9, -2547.3, 43.8, 103.8),
+                                                 float4(14.60, 8.81, 8.48, -14.06), pankracVFinish));
+                    pankracV = max(pankracV, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2280.9, -2548.6, 103.8, 148.8),
+                                                 float4(16.60, 10.05, 8.51, -14.05), pankracVFinish));
+                    pankracV = max(pankracV, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2277.7, -2550.5, 148.8, 178.8),
+                                                 float4(19.84, 11.97, 8.48, -14.06), pankracVFinish));
+                    pankracV = max(pankracV, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2311.6, -2525.8, 43.8, 103.8),
+                                                 float4(8.49, -13.49, -12.61, -7.94), pankracVFinish));
+                    pankracV = max(pankracV, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2318.0, -2521.8, 103.8, 148.8),
+                                                 float4(8.42, -13.47, -12.81, -8.01), pankracVFinish));
+                    pankracV = max(pankracV, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2327.0, -2516.1, 148.8, 178.8),
+                                                 float4(8.47, -13.50, -12.69, -7.96), pankracVFinish));
+                    // Panorama Hotel
+                    float2 panorama = 0;
+                    panorama = max(panorama, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2457.1, -2536.9, 44.3, 153.3),
+                                                 float4(15.40, 2.91, 2.80, -14.80), panoramaFinish));
+                    return PankracLayers(cityTower, cityEmpiria, pankracV, panorama);
+                }
                 // Grand Hotel Prague Towers
-                shape = max(shape, Slab(eye, slope, pixel, float4(2008.7, -1013.4, 11.3, 116.3),
-                                        float4(0.61, -17.33, -13.52, -0.47)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2018.7, -1041.5, 11.3, 124.3),
-                                        float4(0.67, -15.90, -7.98, -0.33)));
-                shape = max(shape, Slab(eye, slope, pixel, float4(2032.0, -1037.8, 11.3, 121.3),
-                                        float4(0.58, -12.71, -5.48, -0.25)));
+                float2 grandHotel = 0;
+                grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2008.7, -1013.4, 11.3, 116.3),
+                                                 float4(0.61, -17.33, -13.52, -0.47), grandHotelFinish));
+                grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2018.7, -1041.5, 11.3, 124.3),
+                                                 float4(0.67, -15.90, -7.98, -0.33), grandHotelFinish));
+                grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
+                                                 float4(2032.0, -1037.8, 11.3, 121.3),
+                                                 float4(0.58, -12.71, -5.48, -0.25), grandHotelFinish));
+                return grandHotel;
                 // End eastern skyline
-                return shape;
             }
 
             // R, G and B carry luminance, warm tint and lit windows. The
@@ -192,7 +242,8 @@ Shader "Prague Drive/Sky"
             half3 EastBank(half3 sky, float3 ray, float3 sun)
             {
                 float3 eye = GetCameraPositionWS();
-                float soft = max(.00085, .75*fwidth(ray.y));
+                float rayPixel = fwidth(ray.y);
+                float soft = max(.00085, .75*rayPixel);
                 float ratio = ray.z / max(.36, ray.x);
                 float weight = smoothstep(650, 1050, -eye.z) * smoothstep(.37, .57, ray.x)
                              * smoothstep(-1.04, -.61, ratio) * (1-smoothstep(1.4, 2.13, ratio));
@@ -220,19 +271,35 @@ Shader "Prague Drive/Sky"
                 float againstSky = smoothstep(-.008, soft, ray.y-crest);
                 float cluster = eye.z + (2340-eye.x)*ratio;
                 float hotel = eye.z + (2020-eye.x)*ratio;
-                UNITY_BRANCH if (againstSky > 0 && (abs(cluster+2480) < 390 || abs(hotel+1030) < 130))
-                {
-                    float shape = EasternSkyline(eye, ray.yz/ray.x, soft*1.5/ray.x);
-                    half3 pigment = haze*half3(.21, .29, .41);
-                    if (_PragueWeather >= 2)
-                    {
-                        float y = eye.y + (2340-eye.x)*ray.y/ray.x;
-                        float light = sin(.91*y) * sin(.54*cluster+.5*sin(.41*y));
-                        pigment += half3(.25, .102, .034)*smoothstep(.42,.99,light)*saturate(2.4-soft*1350);
-                    }
-                    terrain = lerp(terrain, pigment, shape*againstSky*visibility*.93);
-                }
                 float2 slope = ray.yz/ray.x;
+                bool showPankrac = abs(cluster+2480) < 390;
+                UNITY_BRANCH if (againstSky > 0 && (showPankrac || abs(hotel+1030) < 130))
+                {
+                    float2 shape = EasternSkyline(eye, slope, soft*1.5/ray.x, showPankrac);
+                    half3 body = haze*half3(.24, .33, .45);
+                    half skyReflection = .76 + .24*saturate(33*(ray.y-crest));
+                    half3 reflection = haze*half3(.22, .24, .29) * skyReflection;
+                    UNITY_BRANCH if (_PragueWeather >= 2 && shape.x > 0)
+                    {
+                        float finishEast = showPankrac ? 2340 : 2020;
+                        float y = eye.y + (finishEast-eye.x)*slope.x;
+                        float z = showPankrac ? cluster : hotel;
+                        // Fixed eight by four metre office bays. Only a few
+                        // groups are occupied and they fade as pixels widen.
+                        float2 office = float2(z*.125, y*.25);
+                        int2 cell = int2(floor(office));
+                        uint room = (asuint(cell.x)*0x8da6b343u) ^ (asuint(cell.y)*0xd8163841u);
+                        room = (room ^ (room >> 15)) * 0x846ca68bu;
+                        float2 edge = .5-abs(frac(office)-.5);
+                        float window = saturate((edge.x-.07)*6) * saturate((edge.y-.28)*7);
+                        float resolved = saturate((2.15-finishEast*rayPixel)*.73);
+                        body += half3(.106, .048, .017) * window * resolved * ((room >> 27) >= 29u);
+                    }
+                    // At the crest the bank absorbs the lower floors into haze.
+                    half contact = .52 + .48*saturate(53*(ray.y-crest));
+                    half3 mass = shape.x*(body-terrain) + shape.y*reflection;
+                    terrain += mass * againstSky * visibility * .93 * contact;
+                }
                 float above = eye.y + 6.5;
                 half3 valley = Terrace(terrain, haze, eye, slope, 1850, 392, .47, false);
                 valley = Terrace(valley, haze, eye, slope, 1620, 272, .57, false);
