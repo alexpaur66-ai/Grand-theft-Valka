@@ -1,0 +1,1481 @@
+{
+ "source": "OpenStreetMap API 0.6, api.openstreetmap.org, map call bbox 14.40195,50.06890,14.40391,50.07187 and ways call, read 2026-12-17 07:11 UTC",
+ "licence": "© OpenStreetMap contributors, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+ "kept": "Category, entrance, level and street address tags only. Names, brands, operators, contacts and opening hours dropped.",
+ "frame": "Game metres, X east, Z north, origin 14.403841 E 50.072006 N (Smichov/data/projection.py)",
+ "points": [
+  {
+   "node": 296633565,
+   "version": 3,
+   "x": -56.62,
+   "z": -241.77,
+   "tags": {
+    "addr:housenumber": "122/11",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296633705,
+   "version": 3,
+   "x": -65.2,
+   "z": -260.12,
+   "tags": {
+    "addr:housenumber": "570/2",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 296634907,
+   "version": 3,
+   "x": -30.76,
+   "z": -187.73,
+   "tags": {
+    "addr:housenumber": "758/8",
+    "addr:street": "Bozděchova"
+   }
+  },
+  {
+   "node": 296674589,
+   "version": 3,
+   "x": -60.8,
+   "z": -284.75,
+   "tags": {
+    "addr:housenumber": "516/7",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296675026,
+   "version": 3,
+   "x": -43.95,
+   "z": -311.71,
+   "tags": {
+    "addr:housenumber": "1720/3",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296679487,
+   "version": 3,
+   "x": -52.04,
+   "z": -143.22,
+   "tags": {
+    "addr:housenumber": "525/20",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296709923,
+   "version": 3,
+   "x": -46.99,
+   "z": -296.99,
+   "tags": {
+    "addr:housenumber": "591/5",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296711015,
+   "version": 3,
+   "x": -47.77,
+   "z": -166.86,
+   "tags": {
+    "addr:housenumber": "522/18",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296723727,
+   "version": 3,
+   "x": -26.6,
+   "z": -291.15,
+   "tags": {
+    "addr:housenumber": "529/6",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296725344,
+   "version": 3,
+   "x": -15.56,
+   "z": -18.4,
+   "tags": {
+    "addr:housenumber": "344/1",
+    "addr:street": "Plzeňská"
+   }
+  },
+  {
+   "node": 296729990,
+   "version": 3,
+   "x": -50.29,
+   "z": -104.61,
+   "tags": {
+    "addr:housenumber": "2326/24",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296738314,
+   "version": 3,
+   "x": -29.73,
+   "z": -209.8,
+   "tags": {
+    "addr:housenumber": "970/11",
+    "addr:street": "Bozděchova"
+   }
+  },
+  {
+   "node": 296749967,
+   "version": 3,
+   "x": -105.31,
+   "z": -335.3,
+   "tags": {
+    "addr:housenumber": "11/16",
+    "addr:street": "Ostrovského"
+   }
+  },
+  {
+   "node": 296754298,
+   "version": 3,
+   "x": -53.61,
+   "z": -87.91,
+   "tags": {
+    "addr:housenumber": "2324/26",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296762480,
+   "version": 3,
+   "x": -111.73,
+   "z": -288.74,
+   "tags": {
+    "addr:housenumber": "581/7",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 296770167,
+   "version": 3,
+   "x": -82.66,
+   "z": -331.18,
+   "tags": {
+    "addr:housenumber": "1722/14",
+    "addr:street": "Ostrovského"
+   }
+  },
+  {
+   "node": 296771044,
+   "version": 3,
+   "x": -127.96,
+   "z": -339.44,
+   "tags": {
+    "addr:housenumber": "2000/18",
+    "addr:street": "Ostrovského"
+   }
+  },
+  {
+   "node": 296771761,
+   "version": 3,
+   "x": -78.18,
+   "z": -283.11,
+   "tags": {
+    "addr:housenumber": "556/3",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 296781323,
+   "version": 3,
+   "x": -44.32,
+   "z": -184.55,
+   "tags": {
+    "addr:housenumber": "758/16",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296785613,
+   "version": 3,
+   "x": -92.05,
+   "z": -285.03,
+   "tags": {
+    "addr:housenumber": "550/5",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 296795265,
+   "version": 3,
+   "x": -64.96,
+   "z": -327.73,
+   "tags": {
+    "addr:housenumber": "1721/12",
+    "addr:street": "Ostrovského"
+   }
+  },
+  {
+   "node": 296796165,
+   "version": 3,
+   "x": -55.25,
+   "z": -251.68,
+   "tags": {
+    "addr:housenumber": "570/9",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296796787,
+   "version": 3,
+   "x": -66.43,
+   "z": -280.48,
+   "tags": {
+    "addr:housenumber": "516/1",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 296797139,
+   "version": 3,
+   "x": -77.94,
+   "z": -262.88,
+   "tags": {
+    "addr:housenumber": "603/4",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 296798991,
+   "version": 3,
+   "x": -47.83,
+   "z": -122.44,
+   "tags": {
+    "addr:housenumber": "590/22",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296803053,
+   "version": 3,
+   "x": -63.23,
+   "z": -32.7,
+   "tags": {
+    "addr:housenumber": "290/32",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296807041,
+   "version": 3,
+   "x": -56.1,
+   "z": -77.15,
+   "tags": {
+    "addr:housenumber": "2327/28",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 296808779,
+   "version": 3,
+   "x": -49.38,
+   "z": -323.56,
+   "tags": {
+    "addr:housenumber": "1720/10",
+    "addr:street": "Ostrovského"
+   }
+  },
+  {
+   "node": 296811069,
+   "version": 3,
+   "x": -91.81,
+   "z": -264.79,
+   "tags": {
+    "addr:housenumber": "228/6",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 296824336,
+   "version": 3,
+   "x": -102.57,
+   "z": -267.29,
+   "tags": {
+    "addr:housenumber": "604/8",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 296842873,
+   "version": 3,
+   "x": 2.96,
+   "z": -56.29,
+   "tags": {
+    "addr:housenumber": "344/25",
+    "addr:street": "Nádražní"
+   }
+  },
+  {
+   "node": 296861043,
+   "version": 3,
+   "x": -37.28,
+   "z": -220.94,
+   "tags": {
+    "addr:housenumber": "970/14",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 338836219,
+   "version": 9,
+   "x": -0.57,
+   "z": -45.84,
+   "tags": {
+    "addr:housenumber": "344/25",
+    "addr:street": "Nádražní",
+    "shop": "chemist"
+   }
+  },
+  {
+   "node": 449729146,
+   "version": 2,
+   "x": -58.96,
+   "z": -56.34,
+   "tags": {
+    "addr:housenumber": "2328/30",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 449768642,
+   "version": 2,
+   "x": -36.63,
+   "z": -232.96,
+   "tags": {
+    "addr:housenumber": "706/12",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 449839417,
+   "version": 2,
+   "x": -2.41,
+   "z": -203.01,
+   "tags": {
+    "addr:housenumber": "637/9",
+    "addr:street": "Bozděchova"
+   }
+  },
+  {
+   "node": 653876864,
+   "version": 9,
+   "x": -88.76,
+   "z": -117.64,
+   "tags": {
+    "tourism": "hotel"
+   }
+  },
+  {
+   "node": 995953368,
+   "version": 15,
+   "x": -93.53,
+   "z": -75.9,
+   "tags": {
+    "addr:housenumber": "3181/23",
+    "addr:street": "Stroupežnického",
+    "tourism": "museum"
+   }
+  },
+  {
+   "node": 995953376,
+   "version": 3,
+   "x": -60.23,
+   "z": -225.62,
+   "tags": {
+    "amenity": "bank",
+    "level": "0"
+   }
+  },
+  {
+   "node": 995953387,
+   "version": 7,
+   "x": -47.8,
+   "z": -299.22,
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "node": 995953390,
+   "version": 7,
+   "x": -1.17,
+   "z": -88.44,
+   "tags": {
+    "addr:street": "Nádražní",
+    "amenity": "restaurant",
+    "level": "1"
+   }
+  },
+  {
+   "node": 995953393,
+   "version": 10,
+   "x": -41.12,
+   "z": -187.37,
+   "tags": {
+    "addr:housenumber": "570/9",
+    "addr:street": "Stroupežnického",
+    "amenity": "pub"
+   }
+  },
+  {
+   "node": 995953415,
+   "version": 10,
+   "x": 2.13,
+   "z": -69.01,
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "node": 995953416,
+   "version": 11,
+   "x": -64.45,
+   "z": -219.72,
+   "tags": {
+    "addr:housenumber": "1",
+    "addr:street": "Karla Engliše",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "node": 1120340062,
+   "version": 3,
+   "x": 18.79,
+   "z": -109.53,
+   "tags": {
+    "amenity": "clock"
+   }
+  },
+  {
+   "node": 2072500141,
+   "version": 5,
+   "x": -51.4,
+   "z": -135.95,
+   "tags": {
+    "addr:housenumber": "525/20",
+    "addr:street": "Stroupežnického",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "node": 2499136004,
+   "version": 4,
+   "x": -79.8,
+   "z": -75.45,
+   "tags": {
+    "amenity": "bicycle_parking"
+   }
+  },
+  {
+   "node": 2699710918,
+   "version": 3,
+   "x": -124.53,
+   "z": -193.17,
+   "tags": {
+    "addr:housenumber": "2",
+    "addr:street": "Karla Engliše",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "node": 2822797817,
+   "version": 1,
+   "x": -52.63,
+   "z": -26.28,
+   "tags": {
+    "addr:housenumber": "290/3",
+    "addr:street": "Plzeňská"
+   }
+  },
+  {
+   "node": 2822797860,
+   "version": 4,
+   "x": -90.45,
+   "z": -88.49,
+   "tags": {
+    "addr:housenumber": "3181/21",
+    "addr:street": "Stroupežnického",
+    "leisure": "fitness_centre"
+   }
+  },
+  {
+   "node": 2822797861,
+   "version": 1,
+   "x": -94.64,
+   "z": -71.24,
+   "tags": {
+    "addr:housenumber": "3181/23",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 2822797873,
+   "version": 1,
+   "x": -70.37,
+   "z": -187.47,
+   "tags": {
+    "addr:housenumber": "3191/17",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 2822797877,
+   "version": 1,
+   "x": -71.74,
+   "z": -160.87,
+   "tags": {
+    "addr:housenumber": "3195/19",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 2822797900,
+   "version": 1,
+   "x": -96.17,
+   "z": -222.07,
+   "tags": {
+    "addr:housenumber": "3211/1",
+    "addr:street": "Karla Engliše"
+   }
+  },
+  {
+   "node": 2822798201,
+   "version": 1,
+   "x": -119.46,
+   "z": -269.75,
+   "tags": {
+    "addr:housenumber": "3211/10",
+    "addr:street": "Klicperova"
+   }
+  },
+  {
+   "node": 2822798202,
+   "version": 1,
+   "x": -118.43,
+   "z": -225.75,
+   "tags": {
+    "addr:housenumber": "3211/3",
+    "addr:street": "Karla Engliše"
+   }
+  },
+  {
+   "node": 2822798213,
+   "version": 1,
+   "x": -122.44,
+   "z": -202.68,
+   "tags": {
+    "addr:housenumber": "3221/2",
+    "addr:street": "Karla Engliše"
+   }
+  },
+  {
+   "node": 2822798318,
+   "version": 1,
+   "x": -1.3,
+   "z": -36.24,
+   "tags": {
+    "addr:housenumber": "344/27",
+    "addr:street": "Nádražní"
+   }
+  },
+  {
+   "node": 2822798319,
+   "version": 1,
+   "x": -23.84,
+   "z": -51.6,
+   "tags": {
+    "addr:housenumber": "344/30a",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 2822798321,
+   "version": 1,
+   "x": -97.73,
+   "z": -30.01,
+   "tags": {
+    "addr:housenumber": "345/25",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 2822798322,
+   "version": 1,
+   "x": -124.62,
+   "z": -27.31,
+   "tags": {
+    "addr:housenumber": "345/5",
+    "addr:street": "Plzeňská"
+   }
+  },
+  {
+   "node": 3200653306,
+   "version": 5,
+   "x": -96.14,
+   "z": -25.48,
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "node": 3602354367,
+   "version": 6,
+   "x": -58.01,
+   "z": -253.52,
+   "tags": {
+    "addr:housenumber": "570/9",
+    "addr:street": "Stroupežnického",
+    "amenity": "pub"
+   }
+  },
+  {
+   "node": 3722714297,
+   "version": 7,
+   "x": -115.16,
+   "z": -230.26,
+   "tags": {
+    "addr:housenumber": "3211/3",
+    "addr:street": "Karla Engliše",
+    "shop": "wine"
+   }
+  },
+  {
+   "node": 3779187893,
+   "version": 5,
+   "x": 3.74,
+   "z": -210.68,
+   "tags": {
+    "level": "-1;-2"
+   }
+  },
+  {
+   "node": 3779187895,
+   "version": 3,
+   "x": 59.37,
+   "z": -170.56,
+   "tags": {
+    "level": "0;-1"
+   }
+  },
+  {
+   "node": 4025806197,
+   "version": 4,
+   "x": -30.17,
+   "z": -263.46,
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "node": 4125791397,
+   "version": 5,
+   "x": -56.33,
+   "z": -121.84,
+   "tags": {
+    "amenity": "recycling"
+   }
+  },
+  {
+   "node": 4739515581,
+   "version": 5,
+   "x": -93.95,
+   "z": 14.54,
+   "tags": {
+    "door": "sliding",
+    "entrance": "main",
+    "level": "0"
+   }
+  },
+  {
+   "node": 4789030224,
+   "version": 1,
+   "x": -1.58,
+   "z": -84.11,
+   "tags": {
+    "level": "1",
+    "tourism": "artwork"
+   }
+  },
+  {
+   "node": 4789030225,
+   "version": 1,
+   "x": -0.05,
+   "z": -86.79,
+   "tags": {
+    "entrance": "yes"
+   }
+  },
+  {
+   "node": 4807283836,
+   "version": 4,
+   "x": -1.18,
+   "z": -92.79,
+   "tags": {
+    "tourism": "information"
+   }
+  },
+  {
+   "node": 4851137143,
+   "version": 6,
+   "x": -51.11,
+   "z": -278.51,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "node": 4878888823,
+   "version": 1,
+   "x": -6.21,
+   "z": -38.12,
+   "tags": {
+    "amenity": "community_centre"
+   }
+  },
+  {
+   "node": 4945947402,
+   "version": 1,
+   "x": -33.7,
+   "z": -248.23,
+   "tags": {
+    "addr:housenumber": "493/10",
+    "addr:street": "Stroupežnického"
+   }
+  },
+  {
+   "node": 4988974321,
+   "version": 23,
+   "x": 1.05,
+   "z": -58.57,
+   "tags": {
+    "addr:housenumber": "25",
+    "addr:street": "Nádražní",
+    "shop": "clothes"
+   }
+  },
+  {
+   "node": 5259342940,
+   "version": 7,
+   "x": -71.78,
+   "z": -132.61,
+   "tags": {
+    "amenity": "parking_entrance"
+   }
+  },
+  {
+   "node": 5372603931,
+   "version": 1,
+   "x": -51.32,
+   "z": -131.8,
+   "tags": {
+    "tourism": "artwork"
+   }
+  },
+  {
+   "node": 5372603955,
+   "version": 1,
+   "x": -122.68,
+   "z": -25.15,
+   "tags": {
+    "entrance": "main"
+   }
+  },
+  {
+   "node": 7761507989,
+   "version": 9,
+   "x": -37.47,
+   "z": -213.53,
+   "tags": {
+    "addr:housenumber": "14",
+    "addr:street": "Stroupežnického",
+    "amenity": "restaurant",
+    "level": "0"
+   }
+  },
+  {
+   "node": 7770679244,
+   "version": 3,
+   "x": -43.7,
+   "z": -210.94,
+   "tags": {
+    "amenity": "vending_machine"
+   }
+  },
+  {
+   "node": 7770679247,
+   "version": 2,
+   "x": -108.28,
+   "z": -286.95,
+   "tags": {
+    "amenity": "vending_machine"
+   }
+  },
+  {
+   "node": 8499390628,
+   "version": 7,
+   "x": 22.78,
+   "z": 27.01,
+   "tags": {
+    "amenity": "atm"
+   }
+  },
+  {
+   "node": 8869309548,
+   "version": 7,
+   "x": -93.42,
+   "z": -70.92,
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "node": 9554830244,
+   "version": 1,
+   "x": -14.23,
+   "z": -299.78,
+   "tags": {
+    "amenity": "bicycle_parking"
+   }
+  },
+  {
+   "node": 9958945980,
+   "version": 2,
+   "x": -24.61,
+   "z": -281.9,
+   "tags": {
+    "amenity": "vending_machine"
+   }
+  },
+  {
+   "node": 10162084948,
+   "version": 6,
+   "x": -25.94,
+   "z": -21.32,
+   "tags": {
+    "shop": "newsagent"
+   }
+  },
+  {
+   "node": 11247502345,
+   "version": 2,
+   "x": -46.64,
+   "z": -162.02,
+   "tags": {
+    "amenity": "pharmacy",
+    "healthcare": "pharmacy"
+   }
+  },
+  {
+   "node": 11417722434,
+   "version": 4,
+   "x": -94.11,
+   "z": -224.08,
+   "tags": {
+    "shop": "sewing"
+   }
+  },
+  {
+   "node": 11670081653,
+   "version": 3,
+   "x": -133.15,
+   "z": -208.22,
+   "tags": {
+    "addr:housenumber": "3221/2",
+    "addr:street": "Karla Engliše",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "node": 11953359165,
+   "version": 4,
+   "x": -7.66,
+   "z": -185.67,
+   "tags": {
+    "amenity": "parking_entrance"
+   }
+  },
+  {
+   "node": 12041143645,
+   "version": 4,
+   "x": -9.41,
+   "z": -177.13,
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "node": 12053113534,
+   "version": 8,
+   "x": -5.47,
+   "z": -21.8,
+   "tags": {
+    "addr:housenumber": "1",
+    "addr:street": "Plzeňská",
+    "shop": "bakery"
+   }
+  },
+  {
+   "node": 12053169643,
+   "version": 6,
+   "x": -32.72,
+   "z": -25.07,
+   "tags": {
+    "shop": "optician"
+   }
+  },
+  {
+   "node": 12331321619,
+   "version": 2,
+   "x": 85.24,
+   "z": -141.67,
+   "tags": {
+    "amenity": "atm"
+   }
+  },
+  {
+   "node": 12497630730,
+   "version": 1,
+   "x": -25.82,
+   "z": -265.31,
+   "tags": {
+    "tourism": "artwork"
+   }
+  },
+  {
+   "node": 12516792356,
+   "version": 2,
+   "x": -6.59,
+   "z": -34.15,
+   "tags": {
+    "addr:housenumber": "344/25",
+    "addr:street": "Nádražní",
+    "office": "insurance"
+   }
+  },
+  {
+   "node": 12526966141,
+   "version": 1,
+   "x": -79.33,
+   "z": -21.32,
+   "tags": {
+    "amenity": "waste_basket"
+   }
+  },
+  {
+   "node": 12898734541,
+   "version": 1,
+   "x": -86.19,
+   "z": -34.88,
+   "tags": {
+    "amenity": "waste_basket"
+   }
+  },
+  {
+   "node": 12898761476,
+   "version": 1,
+   "x": -67.55,
+   "z": -61.78,
+   "tags": {
+    "amenity": "waste_basket"
+   }
+  },
+  {
+   "node": 12898786195,
+   "version": 2,
+   "x": -66.77,
+   "z": -66.34,
+   "tags": {
+    "amenity": "clock"
+   }
+  },
+  {
+   "node": 12898790521,
+   "version": 1,
+   "x": -81.39,
+   "z": -68.7,
+   "tags": {
+    "amenity": "waste_basket"
+   }
+  },
+  {
+   "node": 12898798869,
+   "version": 2,
+   "x": -65.3,
+   "z": -71.51,
+   "tags": {
+    "amenity": "bench"
+   }
+  },
+  {
+   "node": 12898808638,
+   "version": 2,
+   "x": -83.95,
+   "z": -50.15,
+   "tags": {
+    "amenity": "bench"
+   }
+  },
+  {
+   "node": 12898808895,
+   "version": 2,
+   "x": -85.08,
+   "z": -44.67,
+   "tags": {
+    "amenity": "bench"
+   }
+  },
+  {
+   "node": 12898808896,
+   "version": 2,
+   "x": -64.42,
+   "z": -75.6,
+   "tags": {
+    "amenity": "bench"
+   }
+  },
+  {
+   "node": 13087221079,
+   "version": 3,
+   "x": -127.53,
+   "z": -231.3,
+   "tags": {
+    "addr:housenumber": "3211/3",
+    "addr:street": "Karla Engliše",
+    "shop": "frame"
+   }
+  },
+  {
+   "node": 13087247188,
+   "version": 5,
+   "x": -101.68,
+   "z": -225.42,
+   "tags": {
+    "office": "insurance"
+   }
+  },
+  {
+   "node": 13087248843,
+   "version": 2,
+   "x": -108.13,
+   "z": -226.9,
+   "tags": {
+    "shop": "wine"
+   }
+  },
+  {
+   "node": 13301771536,
+   "version": 2,
+   "x": -49.5,
+   "z": -103.29,
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "node": 13435950416,
+   "version": 1,
+   "x": -50.66,
+   "z": -139.86,
+   "tags": {
+    "addr:housenumber": "525/20",
+    "addr:street": "Stroupežnického",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "node": 13435950417,
+   "version": 1,
+   "x": -48.35,
+   "z": -109.54,
+   "tags": {
+    "addr:housenumber": "2326/24",
+    "addr:street": "Stroupežnického",
+    "amenity": "fast_food"
+   }
+  },
+  {
+   "node": 14017328353,
+   "version": 1,
+   "x": 10.16,
+   "z": -247.69,
+   "tags": {
+    "entrance": "yes"
+   }
+  },
+  {
+   "node": 14070833401,
+   "version": 2,
+   "x": -48.41,
+   "z": -167.0,
+   "tags": {
+    "addr:housenumber": "522/18",
+    "addr:street": "Stroupežnického",
+    "amenity": "dentist",
+    "healthcare": "dentist"
+   }
+  },
+  {
+   "node": 14074268442,
+   "version": 1,
+   "x": -0.18,
+   "z": -303.2,
+   "tags": {
+    "amenity": "fast_food"
+   }
+  },
+  {
+   "node": 14224758447,
+   "version": 1,
+   "x": -103.38,
+   "z": -260.2,
+   "tags": {
+    "office": "diplomatic"
+   }
+  },
+  {
+   "node": 14232202046,
+   "version": 1,
+   "x": -22.54,
+   "z": -317.92,
+   "tags": {
+    "amenity": "vending_machine"
+   }
+  },
+  {
+   "node": 14232202047,
+   "version": 2,
+   "x": -18.21,
+   "z": -309.9,
+   "tags": {
+    "amenity": "fast_food"
+   }
+  },
+  {
+   "node": 14232202048,
+   "version": 4,
+   "x": -10.47,
+   "z": -315.55,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "node": 14232221259,
+   "version": 4,
+   "x": -125.96,
+   "z": -89.89,
+   "tags": {
+    "addr:housenumber": "3181/21",
+    "addr:street": "Stroupežnického",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "node": 14232223555,
+   "version": 5,
+   "x": -24.9,
+   "z": -293.94,
+   "tags": {
+    "addr:housenumber": "529/6",
+    "addr:street": "Stroupežnického",
+    "amenity": "doctors",
+    "healthcare": "doctor",
+    "level": "1"
+   }
+  },
+  {
+   "node": 14232224409,
+   "version": 4,
+   "x": -26.25,
+   "z": -289.33,
+   "tags": {
+    "addr:housenumber": "529/6",
+    "addr:street": "Stroupežnického",
+    "amenity": "driving_school",
+    "level": "1"
+   }
+  },
+  {
+   "node": 14232226043,
+   "version": 3,
+   "x": -97.69,
+   "z": -92.84,
+   "tags": {
+    "amenity": "bar"
+   }
+  },
+  {
+   "node": 14232226044,
+   "version": 3,
+   "x": -24.31,
+   "z": -297.1,
+   "tags": {
+    "healthcare": "alternative",
+    "level": "1"
+   }
+  },
+  {
+   "node": 14232227524,
+   "version": 4,
+   "x": -41.14,
+   "z": -163.62,
+   "tags": {
+    "addr:housenumber": "522/18",
+    "addr:street": "Stroupežnického",
+    "amenity": "clinic",
+    "healthcare": "clinic"
+   }
+  },
+  {
+   "node": 14232227730,
+   "version": 1,
+   "x": -23.32,
+   "z": -314.92,
+   "tags": {
+    "amenity": "waste_basket"
+   }
+  }
+ ],
+ "ways": [
+  {
+   "way": 30625807,
+   "version": 3,
+   "timestamp": "2018-10-30T09:28:31Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "18",
+    "building:levels": "5"
+   }
+  },
+  {
+   "way": 30625808,
+   "version": 3,
+   "timestamp": "2018-10-30T09:28:31Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "18",
+    "building:levels": "4"
+   }
+  },
+  {
+   "way": 30625809,
+   "version": 4,
+   "timestamp": "2018-10-30T09:28:31Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "5",
+    "building:levels": "4"
+   }
+  },
+  {
+   "way": 30625810,
+   "version": 3,
+   "timestamp": "2018-10-30T09:28:31Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "14",
+    "building:levels": "4"
+   }
+  },
+  {
+   "way": 30635558,
+   "version": 12,
+   "timestamp": "2026-02-12T18:36:52Z",
+   "tags": {
+    "addr:housenumber": "3181/21",
+    "addr:street": "Stroupežnického",
+    "building": "hotel",
+    "building:levels": "6",
+    "roof:levels": "0",
+    "roof:shape": "flat",
+    "start_date": "2002-10-16"
+   }
+  },
+  {
+   "way": 30635560,
+   "version": 4,
+   "timestamp": "2026-02-12T18:36:52Z",
+   "tags": {
+    "building": "hotel",
+    "building:levels": "7",
+    "start_date": "2004-10-07"
+   }
+  },
+  {
+   "way": 30635567,
+   "version": 4,
+   "timestamp": "2023-12-22T19:14:08Z",
+   "tags": {
+    "building": "commercial",
+    "building:levels": "6",
+    "start_date": "2004-06-15"
+   }
+  },
+  {
+   "way": 30636485,
+   "version": 3,
+   "timestamp": "2018-10-30T09:28:35Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "91",
+    "building:levels": "6",
+    "start_date": "2005-12-22"
+   }
+  },
+  {
+   "way": 30636489,
+   "version": 4,
+   "timestamp": "2018-10-30T09:28:36Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "5",
+    "building:levels": "3"
+   }
+  },
+  {
+   "way": 30636490,
+   "version": 4,
+   "timestamp": "2021-11-07T17:20:42Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "9",
+    "building:levels": "3"
+   }
+  },
+  {
+   "way": 30636650,
+   "version": 7,
+   "timestamp": "2023-06-21T11:58:00Z",
+   "tags": {
+    "amenity": "doctors;pharmacy",
+    "building": "yes",
+    "building:levels": "4"
+   }
+  },
+  {
+   "way": 30636668,
+   "version": 5,
+   "timestamp": "2018-10-30T09:28:36Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "10",
+    "building:levels": "4"
+   }
+  },
+  {
+   "way": 30636669,
+   "version": 4,
+   "timestamp": "2017-08-16T12:52:56Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "6",
+    "building:levels": "4",
+    "roof:shape": "gabled"
+   }
+  },
+  {
+   "way": 30636670,
+   "version": 9,
+   "timestamp": "2026-07-15T11:10:19Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "10",
+    "building:levels": "3"
+   }
+  },
+  {
+   "way": 30636705,
+   "version": 4,
+   "timestamp": "2025-06-06T06:44:15Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "22",
+    "building:levels": "6",
+    "roof:shape": "flat"
+   }
+  },
+  {
+   "way": 30636706,
+   "version": 4,
+   "timestamp": "2025-06-06T06:44:12Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "13",
+    "building:levels": "6",
+    "roof:shape": "flat"
+   }
+  },
+  {
+   "way": 30636707,
+   "version": 4,
+   "timestamp": "2025-06-06T06:44:06Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "21",
+    "building:levels": "6",
+    "roof:shape": "flat"
+   }
+  },
+  {
+   "way": 30636708,
+   "version": 4,
+   "timestamp": "2025-06-06T06:44:01Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "16",
+    "building:levels": "6",
+    "roof:shape": "flat"
+   }
+  },
+  {
+   "way": 30636709,
+   "version": 3,
+   "timestamp": "2016-12-29T12:19:22Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "19",
+    "building:levels": "6"
+   }
+  },
+  {
+   "way": 30636710,
+   "version": 6,
+   "timestamp": "2026-02-12T18:36:52Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "12",
+    "building:levels": "6"
+   }
+  },
+  {
+   "way": 30636711,
+   "version": 5,
+   "timestamp": "2026-02-12T18:36:52Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "5",
+    "building:levels": "5",
+    "start_date": "1945-12-31"
+   }
+  },
+  {
+   "way": 30636713,
+   "version": 3,
+   "timestamp": "2016-12-29T12:19:23Z",
+   "tags": {
+    "building": "residential",
+    "building:flats": "17",
+    "building:levels": "6"
+   }
+  }
+ ]
+}
