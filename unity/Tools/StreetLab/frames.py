@@ -161,9 +161,11 @@ def inside_any(x, z, edges):
 def analyse(pic, ids, edges, grid, reach=RANGE_M):
     """Rays across one picture's FOV. Returns per-building hits, nearest first."""
     x, z = pic['x'], pic['z']
-    fov = pic['fov'] if pic['fov'] else DEFAULT_FOV
+    fov = pic['fov'] if pic['fov'] is not None else DEFAULT_FOV
+    if not 0 < fov <= 360 or not all(math.isfinite(v) for v in (x, z, pic['heading'])):
+        raise ValueError(f"Invalid position, heading or horizontal field of view for {pic['id']}")
     cand = grid.near(x, z, reach)
-    n = int(round(fov / RAY_STEP_DEG))
+    n = max(1, round(fov / RAY_STEP_DEG))
     hits = {}
     for r in range(n + 1):
         off = -fov / 2 + fov * r / n
@@ -224,7 +226,7 @@ def pictures_from_geojson(doc):
         pics.append({
             'id': str(f['id']), 'collection': str(f.get('collection') or ''),
             'x': x, 'z': z, 'heading': float(p['view:azimuth']) % 360,
-            'fov': float(fov) if fov else None,
+            'fov': float(fov) if fov is not None else None,
             'date': str(p.get('datetime') or '')[:10],
             'licence': str(p.get('license') or ''),
             'link': 'https://api.panoramax.xyz/api/collections/%s/items/%s' % (f.get('collection'), f['id']),
@@ -296,14 +298,14 @@ def build(pics, ids, edges, targets, route):
     grid = Grid(edges)
     by_building = {}
     inside = 0
-    no_fov = 0
+    # Count missing metadata across the full catalogue, including cameras
+    # excluded from matching because their recorded positions are inside.
+    no_fov = sum(p['fov'] is None for p in pics)
     for p in pics:
         hits, ins = analyse(p, ids, edges, grid)
         if ins:
             inside += 1     # recorded inside a footprint: rays would start indoors
             continue
-        if p['fov'] is None:
-            no_fov += 1
         for h in hits:
             if seen(h):
                 by_building.setdefault(h['building'], []).append((p, h))
@@ -373,7 +375,13 @@ def write_csv(rows, header_lines):
     w = csv.DictWriter(out, fieldnames=FIELDS, lineterminator='\n')
     w.writeheader()
     for r in rows:
-        w.writerow({k: r.get(k, '') for k in FIELDS})
+        row = {k: r.get(k, '') for k in FIELDS}
+        # Only the following text reaches a spreadsheet from external metadata.
+        # Reject formula prefixes without altering numeric signed coordinates.
+        for key in ('best_frame', 'date', 'licence', 'link'):
+            if str(row[key]).lstrip().startswith(('=', '+', '-', '@')):
+                raise ValueError('Unsafe CSV text in ' + key)
+        w.writerow(row)
     return out.getvalue()
 
 

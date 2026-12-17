@@ -126,6 +126,19 @@ class Inputs(unittest.TestCase):
         self.assertEqual(pics[1]['date'], '2026-03-20')
         self.assertTrue(pics[1]['link'].endswith('/collections/c/items/b'))
 
+    def test_projection_limits(self):
+        ids, walls = F.load_buildings()
+        grid = F.Grid(walls)
+        for fov in (0, -20, 361, math.inf, math.nan):
+            with self.assertRaises(ValueError):
+                F.analyse(pic(0, 0, 0, fov=fov), ids, walls, grid)
+        F.analyse(pic(0, 0, 0, fov=.25), ids, walls, grid)
+
+    def test_csv_external_text(self):
+        with self.assertRaises(ValueError):
+            F.write_csv([{'licence': '  =1+1'}], [])
+        self.assertIn('-1.5', F.write_csv([{'camera_x': -1.5}], []))
+
     def test_build_is_deterministic(self):
         doc = {'features': [
             {'id': 'p%d' % i, 'collection': 'c',
@@ -138,6 +151,7 @@ class Inputs(unittest.TestCase):
         self.assertEqual(F.write_csv(a[0], []), F.write_csv(b[0], []))
         self.assertEqual(a[1], b[1])
         self.assertEqual(a[1]['targets'], 104)
+        self.assertEqual(a[1]['pictures_without_recorded_fov'], 12)
         self.assertEqual(len(a[0]), 104 + sum(1 for r in a[0] if r['set'] == 'frontage'))
 
 
@@ -174,6 +188,13 @@ class DomovyStudy(unittest.TestCase):
         dom = [h for h in hits if h['building'] == DOMOVY_ID]
         self.assertEqual(dom[0]['walls'], [17])
         self.assertGreater(dom[0]['incidence_deg'], F.FACING_DEG)
+
+    def test_missing_fov_covers_all_five_cameras(self):
+        pictures, _ = F.load_pictures(DOMOVY / 'references.json')
+        ids, edges = F.load_buildings()
+        _, summary = F.build(pictures, ids, edges, F.load_targets(), F.load_route())
+        self.assertEqual(summary['pictures_inside_a_footprint'], 2)
+        self.assertEqual(summary['pictures_without_recorded_fov'], 5)
 
     def test_inside_flags_match_cameras_the_study_moved(self):
         moved = {v['ref'] for v in self.views if float(v['moved_m']) > 0}
