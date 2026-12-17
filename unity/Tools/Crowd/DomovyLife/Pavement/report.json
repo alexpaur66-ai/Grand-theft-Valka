@@ -1,0 +1,37 @@
+{
+ "listener_row": 209,
+ "listener_bench_osm_node": 13994533907,
+ "listener_root": [
+  -126.523,
+  -385.607
+ ],
+ "pair_frame_m": [
+  [
+   2.6,
+   -0.6
+  ],
+  [
+   2.6,
+   0.6
+  ]
+ ],
+ "nearest_other_resident_m": 1.805,
+ "pair_separation_m": 1.2,
+ "pair_to_listener_m": [
+  2.669,
+  2.668
+ ],
+ "pair_to_leg_space_m": [
+  1.964,
+  1.964
+ ],
+ "within_reach": true,
+ "other_seated_to_pair_m": [
+  427.51,
+  174.15
+ ],
+ "nearest_player_seat_m": 46.23,
+ "locker_m": 24.01,
+ "pair_to_obstacle_m": 2.288,
+ "road_m": 14.98
+}
