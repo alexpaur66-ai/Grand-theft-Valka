@@ -111,9 +111,9 @@ namespace PragueDrive
     internal readonly struct TramExterior
     {
         public readonly bool Present;
-        public readonly float X, Z, Level, Pan, Speed, Bell, Brake;
+        public readonly float X, Z, Level, Pan, Speed, Bell, Brake, Effort;
 
-        TramExterior(float x, float z, float level, float pan, float speed, float bell, bool braking)
+        TramExterior(float x, float z, float level, float pan, float speed, float bell, bool braking, float effort)
         {
             Present = true;
             X = x;
@@ -123,16 +123,17 @@ namespace PragueDrive
             Speed = Math.Clamp(Finite(speed), 0, 18);
             Bell = Math.Clamp(Finite(bell), 0, 1);
             Brake = braking ? 1 : 0;
+            Effort = Math.Clamp(Finite(effort), -1, 1);
         }
 
         public static TramExterior At(float dx, float dz, float rightX, float rightZ,
-                                      float speed, float bell, bool braking, float x = 0, float z = 0)
+                                      float speed, float bell, bool braking, float x = 0, float z = 0, float effort = 0)
         {
             float distance = MathF.Sqrt(dx * dx + dz * dz);
             if (!(distance < float.PositiveInfinity) || x != Finite(x) || z != Finite(z)) return default;
             float level = Math.Clamp(1.08f - distance / 125, 0, 1) / MathF.Sqrt(1 + distance * distance / 84);
             float pan = Math.Clamp(Finite((dx * rightX + dz * rightZ) / Math.Max(3, distance)), -1, 1);
-            return new TramExterior(x, z, level, pan, speed, bell, braking);
+            return new TramExterior(x, z, level, pan, speed, bell, braking, effort);
         }
 
         static float Finite(float v) => float.IsNaN(v) || float.IsInfinity(v) ? 0 : v;
@@ -273,7 +274,7 @@ namespace PragueDrive
             this.ignition = ignition;
             this.sampleRate = sampleRate = Math.Min(192000, Math.Max(16000, sampleRate));
             outwardTram = new TramVoice(sampleRate, 615, 0x9E3779B9u, 1);
-            returnTram = new TramVoice(sampleRate, 2479, 0x85EBCA6Bu, .97f);
+            returnTram = new TramVoice(sampleRate, 2479, 0x85EBCA6Bu, .97f, returning: true);
             railTyres = new RailTyreSound(sampleRate);
             tramCabin = new TramCabinSound(sampleRate, TramCabinTrack.WayJoints, TramCabinTrack.ReturnWayJoints);
             gtDoors = new GtDoorSound(sampleRate);
@@ -494,7 +495,8 @@ namespace PragueDrive
                 returnTram.MixDoors(rider.Returning ? cabin : Math.Max(cabin, otherCoach), ambience.Value, ref l, ref r);
                 if (hearCabin)
                 {
-                    tramCabin.Next(out float cl, out float cr);
+                    float floor = (rider.Returning ? returnTram : outwardTram).CabinMotor;
+                    tramCabin.Next(out float cl, out float cr, floor);
                     float gain = 1.4f * aboard * roadMix.Value;
                     l += cl * gain;
                     r += cr * gain;
@@ -824,20 +826,23 @@ namespace PragueDrive
         {
             readonly TramDoorSound doors;
             readonly float bellPitch;
+            TramMotor motor;
             DriveNoise rolling;
             Shot bell;
             Filter railLow, railHigh;
-            double drive, wheel, shoe;
+            double wheel, shoe;
             float level, speed, pan, brake, lastBell, x, z;
             bool placed, hearDoors;
             TramExterior source;
 
             public bool SoundInStreet => level > .0001f && (speed > .0001f || bell.Playing);
+            public float CabinMotor => source.Level > 0 || level >= .0001f ? motor.Floor : 0;
 
-            public TramVoice(int rate, uint railSeed, uint doorSeed, float bellPitch)
+            public TramVoice(int rate, uint railSeed, uint doorSeed, float bellPitch, bool returning = false)
             {
                 doors = new TramDoorSound(rate, doorSeed);
                 this.bellPitch = bellPitch;
+                motor = new TramMotor(rate, returning);
                 rolling = new DriveNoise(railSeed);
                 railLow.Tune(151, 1f / rate, 1.47f);
                 railHigh.Tune(986, 1f / rate, 1.6f);
@@ -857,6 +862,7 @@ namespace PragueDrive
                 x = next.X;
                 z = next.Z;
                 source = next;
+                if (level < .0001f && next.Level > 0) speed = next.Speed;
                 if (!paused && next.Level > 0 && next.Bell > .33f && lastBell <= .33f)
                     bell.Play(synth.bank.Bell, .182f, bellPitch);
                 lastBell = next.Bell;
@@ -872,6 +878,7 @@ namespace PragueDrive
                     level = speed = pan = brake = 0;
                     railLow.Reset();
                     railHigh.Reset();
+                    motor.Reset();
                 }
                 if (placed || hearDoors || ears.Level > 0 || ears.Doors > 0)
                     doors.Silence(ears);
@@ -888,16 +895,16 @@ namespace PragueDrive
                 brake += s.slow * (source.Brake - brake);
                 float motion = Unit(speed / 12);
                 float turn = s.Tone(ref wheel, speed / 2.15f);
-                float hum = s.Tone(ref drive, 67 + 32 * speed + .6f * turn);
+                float traction = motor.Next(speed, source.Effort, source.Brake > 0);
                 float rail = .31f * railLow.Band(rolling.Next()) + .105f * railHigh.Band(rolling.Next());
                 float friction = s.Tone(ref shoe, 1393 + 11 * speed + 5 * turn);
-                float body = (.041f * hum + rail) * (1 + .17f * turn);
+                float body = rail * (1 + .17f * turn);
                 body += .048f * brake * friction * (1 - motion);
-                // Inside, the occupied coach's rolling is already heard from
-                // the saloon. Keep the other coach as a distinct street sound.
+                // The saloon adds close rolling and a filtered motor tap.
+                // Keep some sound through the shell and the other coach distinct.
                 float bodyGain = 1 - (own ? .78f : .38f) * aboard;
                 float bellGain = 1 - (own ? .28f : .48f) * aboard;
-                float voice = level * (ring * bellGain + MathF.Sqrt(motion) * body * bodyGain)
+                float voice = level * (ring * bellGain + (MathF.Sqrt(motion) * body + traction) * bodyGain)
                     * (1 - .46f * s.cabin) * s.ambience.Value;
                 l += voice * (1 - pan);
                 r += voice * (1 + pan);
@@ -975,19 +982,22 @@ namespace PragueDrive
         // drive tones follow road speed even with the throttle closed.
         struct CrossoverVoice
         {
-            DriveNoise air, tread;
+            DriveNoise air, tread, firingNoise;
             Filter exhaust, collector, intake, mount, road;
             double firingPhase, axlePhase;
             float charge, shiftDip, takeUp, clearShift, grain, idleTrim;
+            float firingEase, pressureOffset, nextPressure, edgeOffset, nextEdge;
             int lastGear;
 
             public void Init(float dt, float noiseScale)
             {
                 air = new DriveNoise(38093);
                 tread = new DriveNoise(15317);
+                firingNoise = new DriveNoise(7441);
                 grain = noiseScale;
                 takeUp = 1 - MathF.Exp(-dt / .072f);
                 clearShift = MathF.Exp(-dt / .065f);
+                firingEase = 1 - MathF.Exp(-dt / .0017f);
                 collector.Tune(263, dt, 1.05f);
                 mount.Tune(112, dt, 1.08f);
                 Tune(dt, 0, 0, 0);
@@ -1013,12 +1023,22 @@ namespace PragueDrive
                 // as the pressure pulse sharpens. A four-pulse cycle allows
                 // small cylinder-to-cylinder differences and mount vibration.
                 float idling = (1 - Unit((rpm - 900) / 550)) * (1 - pedal);
+                int previousFiring = (int)firingPhase;
                 firingPhase += rpm / 30 * dt * (1 + .012f * idling * idleTrim);
                 if (firingPhase >= 4)
                 {
                     firingPhase -= 4;
                     idleTrim += .36f * (air.Next() - idleTrim);
                 }
+                if ((int)firingPhase != previousFiring)
+                {
+                    // Cylinder filling varies slightly per firing, most at
+                    // part throttle. Keep the firing time tied to the RPM.
+                    nextPressure = (.088f - .022f * fill) * firingNoise.Next();
+                    nextEdge = (.14f - .038f * fill) * firingNoise.Next();
+                }
+                pressureOffset += firingEase * (nextPressure - pressureOffset);
+                edgeOffset += firingEase * (nextEdge - edgeOffset);
                 float cycle = (float)firingPhase * (.25f * Tau);
                 float quarter = MathF.Sin(cycle);
                 float half = 2 * quarter * MathF.Cos(cycle);
@@ -1027,11 +1047,11 @@ namespace PragueDrive
                 float sin2 = 2 * s * c, sin3 = s * (3 - 4 * square);
                 float sin4 = 2 * sin2 * (1 - 2 * square);
                 float sin5 = s * (5 - square * (20 - 16 * square));
-                float pressure = (.038f + .018f * rev + .064f * fill) * s
-                    + (.023f + .048f * fill) * sin2
-                    + (.011f + (.035f + .032f * rev) * fill) * sin3
+                float pressure = ((.038f + .018f * rev + .064f * fill) * s
+                    + (.023f + .048f * fill) * sin2) * (1 + pressureOffset);
+                pressure += ((.011f + (.035f + .032f * rev) * fill) * sin3
                     + (.005f + (.023f + .028f * rev) * fill) * sin4
-                    + (.003f + (.012f + .021f * rev) * fill) * sin5;
+                    + (.003f + (.012f + .021f * rev) * fill) * sin5) * (.93f + pressureOffset + edgeOffset);
                 pressure *= 1 + .054f * quarter + .12f * idling * idleTrim;
                 float flow = grain * air.Next() * (.70f + .30f * c);
                 float pulse = (exhaust.Low(pressure) + .16f * collector.Band(pressure + .023f * flow))

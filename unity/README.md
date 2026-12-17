@@ -47,6 +47,8 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 
 Press **M**, then **Tab** and search for `flat` or `byt`. In the car, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the pavement and turn to face the [stone steps on the bank](../docs/unity/Na-Konvarce-bank.jpg). Start at the lowest tread and climb through the white arch to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
 
+In the Anděl flat, walk through the opening beside the sofa. Just inside the bedroom, press **E** or the controller’s **A** at the wall switch. The [bedside light](../docs/unity/Andel-bedside.jpg) stays as you left it for the rest of the session.
+
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
 Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
@@ -159,7 +161,7 @@ Hold **Space** until the car stops. Press **F** to step out, or press F on the o
 
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing. People may glance up as you approach or idle nearby. A short **G** horn tap from the driver’s seat can startle someone close by. [Crowd attention](Tools/Crowd/Attention/README.md).
 
-The green **P** marks the parked car. On foot outdoors, press **M** then **Home** for a walking route, or open **M → Tab** and select **Walk Back to Car** or click the green **P**. When the mint line appears, resume with **Enter** and follow it to a clear door. When traffic crosses the next leg, wait for space. Press **F** when the door prompt appears. If the car is too far away or the planner finds no route, follow **P** at the edge of the local map.
+The green **P** marks the parked car. On foot outdoors, press **M** then **Home**, or open the controller map and press **Y**. In **Explore**, select **Walk Back to Car** or click **P**. The mint line can guide you across the district. For a long return, you can wait on the map or resume walking while the guide searches. Follow the line and wait for traffic or the green walker when prompted. Press **F** at a clear door. If the guide finds no route, follow **P** at the edge of the local map.
 
 **Home** on the map also clears the walking route. Setting another destination replaces it. **X** recovers the parked car to the road and **1–6** start you at a different stop. Release any held walking key before driving.
 
@@ -398,7 +400,7 @@ The [street line](Tools/Smichov/data/SOURCES.md) is 3,199 m long and the [estima
 
 The [survey](Tools/Survey/NOTES.md) distinguishes confirmed roof geometry from estimated appearance. Facades, shop signs, people, trees, furniture placement, parked vehicles, lane widths and local curb heights include artistic choices. The 1,265 m tram service follows mapped track. The schedule and line number are fictional. Pedestrians use local paths. When the GT teleports into a crowd or leaves no escape, a pedestrian can disappear until there is room.
 
-Eleven cars follow routes with a combined length of 3.84 km. Watch for the delivery van heading north on Radlická and a saloon and hatchback passing in opposite directions on Křížová. They signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
+Eleven cars follow routes with a combined length of 3.84 km. The oat-coloured [city saloon](../docs/unity/city-saloon-comparison.jpg) passes Na Knížecí on Ostrovského and turns south onto Nádražní. Watch for the delivery van heading north on Radlická and a saloon and hatchback passing in opposite directions on Křížová. The cars signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
 
 The route, mapped content and derived databases are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [Notices](Notices/CREDITS.txt) for all data sources and fonts.
 

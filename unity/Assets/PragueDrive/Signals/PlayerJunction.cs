@@ -115,6 +115,23 @@ namespace PragueDrive.Signals
             return lights.Walk(group) == WalkAspect.Walk ? Walk : Clearing;
         }
 
+        internal bool RedCrossingAhead(Vector2 from, Vector2 to)
+        {
+            // A player already on the stripes needs room to finish crossing.
+            if (!Nearby(from.X, from.Y) || OnStripes(from.X, from.Y) >= 0) return false;
+            Vector2 leg = to - from;
+            float length = leg.Length();
+            if (length > 2.4f) to = from + leg * (2.4f / length);
+            int steps = Math.Max(1, (int)MathF.Ceiling(MathF.Min(length, 2.4f) / .6f));
+            for (int i = 1; i <= steps; ++i)
+            {
+                Vector2 p = Vector2.Lerp(from, to, i / (float)steps);
+                int group = OnStripes(p.X, p.Y);
+                if (group >= 0) return lights.Walk(group) != WalkAspect.Walk;
+            }
+            return false;
+        }
+
         internal string DriverHint => approach < 0 ? null : lights.Vehicle(approach) switch
         {
             Aspect.Red => "Red    /    Stop before the crossing",

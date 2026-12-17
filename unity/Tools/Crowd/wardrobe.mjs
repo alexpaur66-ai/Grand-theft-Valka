@@ -9,6 +9,7 @@ import { styles, dress } from '../../../src/citizens/profiles.js'
 import { Tailor, coat, grain, leather, lips, pores, skin, swatches, wool } from '../../../src/citizens/tailor.js'
 import { writePack } from '../shared/pack.mjs'
 import { faceFinish, neckFinish, portraitDyes, refinePortrait, sculptPortrait } from './portrait.mjs'
+import { NEAR_STYLE, refine } from './NearWardrobe/near.mjs'
 
 const folder = new URL('../../Assets/PragueDrive/Resources/Crowd/', import.meta.url)
 mkdirSync(folder, {recursive:true})
@@ -236,6 +237,12 @@ function resident(outfit,style,level) {
   return {name:'Passerby '+style+' '+level,part:'resident'+style,texture:'Crowd/Cloth',
     smoothness:.14,doubleSided:true,positions,normals,colors,uvs,indices}
 }
+function fittedResident(outfit, style, level) {
+  if (style !== NEAR_STYLE) return resident(outfit, style, level)
+  // Use the same slate wool dye at both distances.
+  const fitted = {...outfit, coat:0x4e5e66}
+  return refine(resident(fitted, style, level), style, level, dress({...fitted, style}), true)
+}
 atlas(swatches().image)
 writePack(fileURLToPath(new URL('Residents.bytes',folder)),
-  outfits.flatMap((p,i)=>[resident(p,i,3),resident(p,i,2)]))
+  outfits.flatMap((outfit, style) => [3, 2].map(level => fittedResident(outfit, style, level))))

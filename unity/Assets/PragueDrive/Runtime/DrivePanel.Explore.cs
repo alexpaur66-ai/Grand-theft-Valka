@@ -302,9 +302,10 @@ namespace PragueDrive
             }
             Gesture(game, area);
             DirectoryPanel(game, x + 22, y);
-            string walkBackKey = game.PadEnabled ? "Y / HOME    " : "HOME    ";
-            if (game.WalkBackAvailable && Action(area.x + 548, y + 596, 226, 29,
-                walkBackKey + (game.ReturnWalk != null ? "CLEAR WALK ROUTE" : "WALK BACK TO CAR")))
+            string walkBackAction = game.ReturnWalk != null
+                ? game.PadEnabled ? "Y / HOME    CLEAR WALK ROUTE" : "HOME    CLEAR WALK ROUTE"
+                : game.PadEnabled ? "Y / HOME    WALK BACK TO CAR" : "HOME    WALK BACK TO CAR";
+            if (game.WalkBackAvailable && Action(area.x + 548, y + 596, 226, 29, walkBackAction))
             {
                 CancelMapInput();
                 game.ToggleWalkBack();

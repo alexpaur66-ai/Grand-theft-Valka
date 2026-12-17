@@ -47,6 +47,25 @@ half Boards(float2 p, bool herringbone, float pixel)
     return (.63 + .37 * joint) * (.79 + .38 * seed) * Timber(local, seed, pixel);
 }
 
+// Bedside lamp of the Anděl flat (Tools/Flats/CityLamp/light.py). Same
+// diffuse falloff as the baked reading lamp, an open cone shade, no shadows.
+half2 BedsideLamp(float3 p, half3 n)
+{
+    float3 d = _PragueRoomLamp.xyz - p;
+    float d2 = dot(d, d);
+    float r = sqrt(max(d2, 1e-8));
+    float3 l = d / r;
+    half open = max(smoothstep(.466, .586, l.y), smoothstep(.71, .83, -l.y));
+    float depth = _PragueRoomLampZone.z - dot(p.xz, _PragueRoomLampZone.xy);
+    // Fade within the actual 16 cm bedroom partition and 13.7 cm hall
+    // wall. The left face of the hall is 2.325 m right of the bulb.
+    float lateral = dot(-d.xz, float2(-_PragueRoomLampZone.y, _PragueRoomLampZone.x));
+    half zone = smoothstep(.01, .14, depth - _PragueRoomLampZone.w)
+              * (1 - smoothstep(2.33, 2.45, lateral)) * (1 - smoothstep(2.9, 3.6, r));
+    half light = saturate(dot(n, l)) * (.22 + .78 * open) * .7225 / (.7225 + d2);
+    return half2(light * zone, zone);
+}
+
 half4 RoomSurface(SurfaceDataPD input)
 {
     float3 p = input.positionWS;
@@ -117,6 +136,8 @@ half4 RoomSurface(SurfaceDataPD input)
     half4 light = input.transfer;
     half ceiling = _PragueRoomLight.x;
     half reading = _PragueRoomLight.y;
+    half bedside = _PragueRoomLamp.w;
+    half2 bedLight = bedside > 0 ? BedsideLamp(p, n) : half2(0, 0);
     half3 daylight = half3(3.3, 3.27, 3.15);
     half3 bounce = half3(.43, .397, .358);
     if (_PragueWeather == Overcast)
@@ -135,11 +156,11 @@ half4 RoomSurface(SurfaceDataPD input)
         bounce = half3(.022, .032, .074);
     }
     half3 tungsten = half3(1, .697, .399);
-    half3 fill = bounce + tungsten * (.155 * ceiling + .043 * reading);
+    half3 fill = bounce + tungsten * (.155 * ceiling + .043 * reading + .03 * bedLight.y);
     half ao = light.r * (.68 + .32 * light.r);
     half3 incident = daylight * light.g
         + tungsten * (1.84 * ceiling * light.b)
-        + half3(1, .56, .215) * (1.58 * reading * light.a);
+        + half3(1, .56, .215) * (1.58 * (reading * light.a + bedLight.x));
     half3 rgb = paint * (fill * (.075 + .925 * ao) + incident * (.56 + .44 * ao));
     half edge = Pow4(1 - saturate(dot(n,v)));
     if (kind == 2 || kind == 4 || kind == 6 || kind == 8 || kind == 9)
@@ -151,9 +172,9 @@ half4 RoomSurface(SurfaceDataPD input)
             + daylight * (.3 * window * (.36 + .64 * edge)));
     }
     if (kind == 3) rgb += paint * edge * fill * .19;
-    if (kind == 7 || kind == 13)
+    if (kind == 7 || kind == 13 || kind == 17)
     {
-        half on = kind == 7 ? ceiling : reading;
+        half on = kind == 7 ? ceiling : kind == 17 ? bedside : reading;
         rgb += paint * tungsten * (2.27 * on);
         return half4(Expose(rgb) + paint * tungsten * (.56 * on), 1);
     }

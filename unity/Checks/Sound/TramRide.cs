@@ -110,7 +110,8 @@ static partial class Program
             var frame = DriveFrame.FromCar(car, .8f, false, false, false);
             frame.TramCabin = input;
             frame.SetDistrict(at.Y, at.X, at.Z, across.X, across.Z);
-            frame.SetTram(tram.X - at.X, tram.Z - at.Z, across.X, across.Z, tram.Speed, tram.Bell, tram.Braking);
+            frame.Tram = TramExterior.At(tram.X - at.X, tram.Z - at.Z, across.X, across.Z,
+                                        tram.Speed, tram.Bell, tram.Braking, tram.X, tram.Z, tram.DriveEffort);
             frame.TramDoors = TramDoorListener.At(tram.Doors, tram.X, tram.Z, coach.S, coach.C,
                 at.X, at.Z, across.X, across.Z);
             frame.Murmur = crowd.Conversations(at.X, at.Z, across.X, across.Z);

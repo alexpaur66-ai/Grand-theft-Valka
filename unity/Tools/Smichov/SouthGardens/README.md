@@ -23,7 +23,7 @@ The task-35 survey counts only footprints and collision boxes. Since then, `Term
 | --- | ---: | ---: |
 | East, 66 stations | 15 | 27 |
 | West, 57 stations | 1 | 19 |
-| Any geometry including planting ≥ 0.9 m (east / west) | 51 / 45 | 54 / 48 |
+| Any geometry including planting ≥ 0.9 m (east / west) | 50 / 45 | 54 / 48 |
 
 The game footprints overlap OSM building ways with IoU 0.95–0.99 (printed by `evidence.py`). That only confirms the outline. It does **not** match any real house appearance, garden or boundary.
 

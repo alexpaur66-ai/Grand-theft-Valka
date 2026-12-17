@@ -25,7 +25,7 @@
   <Target Name="ScratchPatch" BeforeTargets="CoreCompile">
     <Exec Command="python3 -I ../apply_patch.py --scratch &quot;$(BaseIntermediateOutputPath)scratch&quot;" />
     <ItemGroup>
-      <Compile Include="$(BaseIntermediateOutputPath)scratch/StreetTrafficBaseline.cs" />
+      <Compile Include="$(BaseIntermediateOutputPath)scratch/*.cs" />
     </ItemGroup>
   </Target>
 </Project>

@@ -137,6 +137,7 @@ Shader "Prague Drive/Surface"
             float4 _PragueRoomFront, _PragueRoomLight;
             float4 _PragueCoverPose, _PragueCoverBox, _PragueCoverPortal, _PragueCoverBack;
             float4 _PragueReturnTramHead, _PragueReturnTramForward;
+            float4 _PragueRoomLamp, _PragueRoomLampZone;
 
             struct SurfaceDataPD
             {

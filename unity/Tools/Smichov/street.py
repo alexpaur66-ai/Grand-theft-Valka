@@ -251,7 +251,9 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
         from LinkFurniture.link_furniture import contacts
         result.extend(contacts())
     if collect_ceilings:
+        from HouseEntries import house_entries
         ceilings.extend(radlicka_shop.roofs())
+        ceilings.extend(house_entries.roofs())
     # Keep the stepped wall, three piers and open gate after all older contacts.
     source = Path(__file__).parent / 'HillGates/cluster.json'
     result.extend(json.loads(source.read_text(encoding='utf-8'))['solid'])
