@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Numerics;
 
 namespace PragueDrive
 {
@@ -18,6 +19,31 @@ namespace PragueDrive
             }
         }
 
+        internal readonly struct FlatDestination
+        {
+            internal readonly Spot Door, Road;
+            internal readonly string Label, WalkNote, DriveNote;
+            readonly string key, alias;
+
+            internal FlatDestination(string area, string label, Vector2 entrance, Vector2 parking,
+                string walkNote, string driveNote)
+            {
+                string name = area + " · " + label;
+                Door = new Spot(name, "Flat", entrance.X, entrance.Y);
+                Road = new Spot(name, "Flat", parking.X, parking.Y);
+                Label = label;
+                WalkNote = walkNote;
+                DriveNote = driveNote;
+                key = FlatKey(name);
+                alias = FlatKey(area + " byt");
+            }
+
+            internal Spot Target(bool onFoot) => onFoot ? Door : Road;
+
+            internal int Match(string query) => Math.Min((int)StreetSearch.Classify(key, query),
+                (int)StreetSearch.Classify(alias, query));
+        }
+
         readonly FreeDriveMap map;
         readonly StreetSearch streets;
         readonly StreetSearch.Result[] matches = new StreetSearch.Result[StreetSearch.MaxLimit];
@@ -25,6 +51,7 @@ namespace PragueDrive
         readonly List<Spot> suggestions = new();
         readonly List<Spot> results = new();
         internal IReadOnlyList<Spot> Results { get; }
+        internal IReadOnlyList<FlatDestination> Flats { get; private set; } = Array.Empty<FlatDestination>();
         internal int StreetCount => streets.Count;
 
         internal DistrictDirectory(FreeDriveMap map, string streetTable, string places)
@@ -79,6 +106,46 @@ namespace PragueDrive
         static (Spot spot, string key, string alias) Point(string name, string kind, float x, float z, string alias = null) =>
             (new Spot(name, kind, x, z), StreetSearch.Fold(name), alias == null ? null : StreetSearch.Fold(alias));
 
+        // Door points are pedestrian landings from FlatPlan, never a façade or an interior position.
+        internal void SetFlatApproaches(Vector2 hill, Vector2 city)
+        {
+            if (!(FreeDriveMap.EdgeDistance(hill.X, hill.Y) >= 0) ||
+                !(FreeDriveMap.EdgeDistance(city.X, city.Y) >= 0))
+                throw new ArgumentOutOfRangeException(nameof(hill), "Apartment entrances must be inside the district.");
+            // These are the parked poses used by the FootTraffic approach checks.
+            Flats = Array.AsReadOnly(new[]
+            {
+                new FlatDestination("Na Konvářce", "Garden flat", hill, new Vector2(21.80f, -2068.60f),
+                    "Walk through the white arch to the red door.", "Stop by the east kerb and cross to the bank."),
+                new FlatDestination("Anděl", "Photographer’s flat", city, new Vector2(-18.70f, 5.75f),
+                    "Find the arched door on the north pavement.", "Stop by the north kerb and walk to the arch.")
+            });
+            Find("");
+        }
+
+        // Flat names have punctuation in the label that the search field need not require.
+        static string FlatKey(string text) => StreetSearch.Fold(
+            (text ?? "").Replace('·', ' ').Replace("’", "").Replace("'", ""));
+
+        internal bool TryFlat(string name, out FlatDestination destination)
+        {
+            for (int i = 0; i < Flats.Count; ++i)
+            {
+                if (Flats[i].Door.Name != name) continue;
+                destination = Flats[i];
+                return true;
+            }
+            destination = default;
+            return false;
+        }
+
+        internal void RetargetFlat(DrivePin pin, bool onFoot)
+        {
+            if (!pin.Active || !TryFlat(pin.Name, out var flat)) return;
+            var point = flat.Target(onFoot);
+            if (point.X != pin.X || point.Z != pin.Z) pin.Set(point.X, point.Z, point.Name, false);
+        }
+
         Spot StreetPoint(StreetSearch.Result street, bool onFoot)
         {
             string name = street.Name;
@@ -106,9 +173,11 @@ namespace PragueDrive
             if (key.Length == 0)
             {
                 results.AddRange(suggestions);
+                foreach (var flat in Flats) results.Add(flat.Target(onFoot));
                 return;
             }
             int count = streets.Search(text, matches);
+            string flatKey = FlatKey(text);
             // Show exact matches ahead of partial names across both sources.
             for (int priority = 0; priority <= 3; ++priority)
             {
@@ -123,6 +192,9 @@ namespace PragueDrive
                     var match = p.alias == key ? StreetSearch.MatchKind.Exact : StreetSearch.Classify(p.key, key);
                     if ((int)match == priority) results.Add(p.spot);
                 }
+                if (flatKey.Length != 0)
+                    foreach (var flat in Flats)
+                        if (flat.Match(flatKey) == priority) results.Add(flat.Target(onFoot));
             }
         }
     }

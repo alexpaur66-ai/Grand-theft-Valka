@@ -28,12 +28,17 @@ namespace PragueDrive
         internal bool InSeat => !OnFoot && rig.Seat;
         internal bool OnFoot => walk != null && walk.Active;
         internal bool Exploring => State == Mode.Map && dashboard.Exploring;
-        internal bool CanEnter => OnFoot && walk.CanEnter;
+        internal bool CanEnter => OnFoot && !Indoors && walk.CanEnter;
+        internal bool Indoors => flats?.Inside != null;
+        internal string AtHome => flats.Inside.Title;
+        internal string Interaction => OnFoot ? flats.Prompt(walk) : "";
+        internal CarRadio Receiver => Indoors ? flats.Stereo : Radio;
+        WalkModel Person => flats?.Person ?? walk;
         internal bool Manoeuvring => !OnFoot && (Held(KeyCode.LeftShift) || Held(KeyCode.RightShift));
         internal float CarDistance => OnFoot ? walk.CarDistance : 0;
-        internal float PlayerX => OnFoot ? walk.X : Car.X;
-        internal float PlayerZ => OnFoot ? walk.Z : Car.Z;
-        internal float PlayerYaw => OnFoot ? walk.Yaw : Car.Yaw;
+        internal float PlayerX => OnFoot ? Person.X : Car.X;
+        internal float PlayerZ => OnFoot ? Person.Z : Car.Z;
+        internal float PlayerYaw => OnFoot ? Person.Yaw : Car.Yaw;
         internal float SpeedFps { get; private set; }
         internal FramePacingStats FrameTimes { get; private set; }
         internal float Trip { get; private set; }
@@ -67,6 +72,7 @@ namespace PragueDrive
         TrafficView trafficView;
         StreetCrowd crowd;
         WalkModel walk;
+        FlatView flats;
         bool walkingDrag, waitForRelease;
         // A letter, space or arrow used in the atlas must be released before
         // it can act as a continuous driving, walking or camera command.
@@ -265,7 +271,9 @@ namespace PragueDrive
                             var sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
                                                       Data("CameraTops").text);
                             rig = new DriveCamera(lens, ground, sight);
-                            photo = new PhotoMode(this, lens, ground, sight);
+                            flats = new FlatView(art, lens, transform);
+                            flats.RegisterMap(Places);
+                            photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto);
                             Status = "Opening the tram stop";
                             break;
                         case 9:
@@ -301,6 +309,7 @@ namespace PragueDrive
 
         void ResetTo(FreeDriveMap.Place p)
         {
+            flats.Exit();
             walk.Reset();
             walkingDrag = waitForRelease = false;
             gt.SetOccupied(true);
@@ -312,6 +321,7 @@ namespace PragueDrive
             crowd.Reset(Car);
             Street = Map.Closest(Car.X, Car.Z);
             Guide.Update(Car.X, Car.Z, Car.Yaw, Car.Speed, Street);
+            Places.RetargetFlat(Pin, false);
             Pin.Update(Car.X, Car.Z, false);
             frames.Reset();
             FrameTimes = default;
@@ -322,13 +332,22 @@ namespace PragueDrive
             gt.Place(Car, ground, Lights, false, false);
         }
 
+        internal void UpdatePin()
+        {
+            bool? atEntrance = null;
+            if (OnFoot && Pin.Active && Places.TryFlat(Pin.Name, out var flat))
+                atEntrance = flats.AtLanding(walk, flat.Door);
+            Pin.Update(PlayerX, PlayerZ, OnFoot, atEntrance);
+        }
+
         void Follow(float dt)
         {
             if (OnFoot)
             {
                 gt.SetSeat(false);
-                lens.transform.SetPositionAndRotation(new Vector3(walk.X, walk.EyeY, walk.Z),
-                    Quaternion.Euler(walk.Pitch, walk.Yaw, 0));
+                var p = Person;
+                lens.transform.SetPositionAndRotation(new Vector3(p.X, p.EyeY, p.Z),
+                    Quaternion.Euler(p.Pitch, p.Yaw, 0));
                 lens.fieldOfView = 67;
                 return;
             }
@@ -374,7 +393,8 @@ namespace PragueDrive
             Guide.Reset();
             Street = Map.Closest(PlayerX, PlayerZ);
             Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
-            Pin.Update(PlayerX, PlayerZ, OnFoot);
+            Places.RetargetFlat(Pin, OnFoot);
+            UpdatePin();
             skids.Break();
             walkingDrag = false;
             Follow(0);
@@ -397,7 +417,7 @@ namespace PragueDrive
             walkingDrag = drag;
             int strafe = (Held(KeyCode.D) ? 1 : 0) - (Held(KeyCode.A) ? 1 : 0);
             bool run = Held(KeyCode.LeftShift) || Held(KeyCode.RightShift);
-            walk.Step(dt, (forward ? 1 : 0) - (back ? 1 : 0), strafe, run, yaw, pitch);
+            Person.Step(dt, (forward ? 1 : 0) - (back ? 1 : 0), strafe, run, yaw, pitch);
         }
 
         internal void Drive()
@@ -569,13 +589,15 @@ namespace PragueDrive
         {
             if (!sound) return;
             bool paused = lostFocus || State != Mode.Driving;
-            if (Radio) Radio.Mix(Muted, paused, OnFoot, CarDistance, Levels);
+            if (Radio) Radio.Mix(Muted || Indoors, paused, OnFoot, CarDistance, Levels);
+            if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors, paused, false, 0, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
             // DriveSynth converts the master fader to linear gain with v^1.5.
-            sound.Volume = Muted ? 0 : .80f * (Radio ? Mathf.Pow(Radio.DriveGain, 2f / 3f) : 1);
-            sound.UpdateDrive(Car, Held(KeyCode.G), paused, vehicles.Tram,
+            var p = Person;
+            sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
+            sound.UpdateDrive(Car, !Indoors && Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
-                              OnFoot ? new WalkListener(walk.X, walk.Z, walk.Speed, walk.Distance, walk.Surface) : default,
+                              OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
                               Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd);
         }
 
@@ -666,7 +688,22 @@ namespace PragueDrive
             if (recover) { Recover(); return; }
             if (Input.GetKeyDown(KeyCode.R)) { Travel(0); return; }
             if (Pressed(KeyCode.Tab)) HideHud = !HideHud;
+            if (OnFoot && Pressed(KeyCode.E))
+            {
+                string result = flats.Use(walk, Car, sound);
+                if (result.Length > 0)
+                {
+                    walkingDrag = false;
+                    Show(result);
+                    Follow(0);
+                    Mix();
+                    return;
+                }
+            }
+            if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
             if (changeSeat) { ChangeSeat(go || stop); return; }
+            if (Indoors && Input.GetKeyDown(KeyCode.T)) Show(flats.Music(false));
+            else if (Indoors && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
             {
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
@@ -703,7 +740,11 @@ namespace PragueDrive
                 liveMirror = !liveMirror;
                 Show(liveMirror ? "Live mirror on    /    Driver’s seat" : "Live mirror off");
             }
-            if (Input.GetKeyDown(KeyCode.L)) { Lights = !Lights; Show(Lights ? "Lights on" : "Lights off"); }
+            if (Input.GetKeyDown(KeyCode.L))
+            {
+                if (Indoors) Show(flats.ChangeCeiling());
+                else { Lights = !Lights; Show(Lights ? "Lights on" : "Lights off"); }
+            }
 
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
             // Keep the real frame interval separate from the simulation cap.
@@ -721,6 +762,7 @@ namespace PragueDrive
                 fpsTime = 0;
             }
             DriveTime += dt;
+            if (Indoors) flats.Step(dt);
             rain = ShowerField.Ramp(rain, Raining, dt);
             Car.Wetness = rain;
             gt.SetRain(rain, DriveTime);
@@ -759,7 +801,7 @@ namespace PragueDrive
             }
             Street = Map.Closest(PlayerX, PlayerZ);
             Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
-            Pin.Update(PlayerX, PlayerZ, OnFoot);
+            UpdatePin();
             skids.Step(Car, dt, Time.unscaledDeltaTime, throttle, brake, handbrake);
             gt.Place(Car, ground, Lights, LeftBlink, RightBlink);
             Follow(dt);
@@ -796,6 +838,7 @@ namespace PragueDrive
 
         void LateUpdate()
         {
+            flats?.Sync();
             if (lens) atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
             if (sky && atmosphere != null) sky.SetFloat(CloudCoverage, atmosphere.Coverage(rain));
             shower?.Sync(lens, Car, DriveTime, rain);
@@ -815,6 +858,12 @@ namespace PragueDrive
         void OnDisable()
         {
             if (State == Mode.Photo) LeavePhoto(true);
+            if (Indoors)
+            {
+                flats.Exit();
+                if (lens) Follow(0);
+            }
+            FlatView.ClearWindow();
         }
 
         void OnDestroy()
@@ -823,6 +872,7 @@ namespace PragueDrive
             shower?.Dispose();
             skids?.Dispose();
             atmosphere?.Dispose();
+            flats?.Dispose();
             crowd?.Dispose();
             trafficView?.Dispose();
             art?.Dispose();

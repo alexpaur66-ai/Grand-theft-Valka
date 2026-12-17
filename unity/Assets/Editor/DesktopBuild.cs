@@ -89,6 +89,8 @@ namespace PragueDrive.Editor
             CheckShader("RearGlass", "Cabin");
             CheckData("Names/Streets.txt");
             CheckData("Names/Places.txt");
+            CheckData("Flats/HillPlan.csv");
+            CheckData("Flats/CityPlan.csv");
             for (int i = 0; i < CarRadio.TrackCount; ++i)
             {
                 string path = Art + CarRadio.ResourcePath(i) + ".ogg";
