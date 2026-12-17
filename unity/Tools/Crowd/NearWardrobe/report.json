@@ -1,0 +1,98 @@
+{
+ "style": 2,
+ "generator": "unity/Tools/Crowd/NearWardrobe/near.mjs",
+ "triangles": {
+  "nearOld": 17436,
+  "nearNew": 21044,
+  "farOld": 1576,
+  "farNew": 1576
+ },
+ "vertices": {
+  "nearOld": 10190,
+  "nearNew": 13289
+ },
+ "packBytes": {
+  "nearOld": 244057,
+  "nearNew": 297552,
+  "farOld": 23031,
+  "farNew": 23065
+ },
+ "gpuBytesNearNew": 730932,
+ "handsUnchanged": true,
+ "seamNormals": {
+  "existingMesh": {
+   "pairs": 979,
+   "worstDeg": 137
+  },
+  "newPieces": {
+   "pairs": 604,
+   "worstDeg": 100.1
+  }
+ },
+ "walk": {
+  "label": "walk, 48 phases of one stride cycle",
+  "frames": 48,
+  "soleOld": [
+   0,
+   0
+  ],
+  "soleNew": [
+   -0.4,
+   0
+  ],
+  "soleDeltaMax": 0.4,
+  "hemGapOld": 39.4,
+  "hemGapNew": 39.4
+ },
+ "seat": {
+  "label": "seated (bench seat 0.45 m)",
+  "frames": 8,
+  "soleOld": [
+   0,
+   0
+  ],
+  "soleNew": [
+   0,
+   0
+  ],
+  "soleDeltaMax": 0,
+  "hemGapOld": 23,
+  "hemGapNew": 19.2
+ },
+ "collarToHeadMm": 66.2,
+ "umbrella": {
+  "lanes": {
+   "right hand": {
+    "cuffToUmbrellaMm": 69.5,
+    "collarToUmbrellaMm": 232.5
+   },
+   "left hand": {
+    "cuffToUmbrellaMm": 64,
+    "collarToUmbrellaMm": 233.5
+   }
+  }
+ },
+ "farSwitch": {
+  "before": {
+   "near": {
+    "topAt17cm": 0.494,
+    "halfWidth": 0.249
+   },
+   "far": {
+    "topAt17cm": 0.494,
+    "halfWidth": 0.235
+   }
+  },
+  "after": {
+   "near": {
+    "topAt17cm": 0.489,
+    "halfWidth": 0.245
+   },
+   "far": {
+    "topAt17cm": 0.489,
+    "halfWidth": 0.23
+   }
+  }
+ },
+ "fails": []
+}
