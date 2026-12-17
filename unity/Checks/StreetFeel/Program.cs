@@ -34,7 +34,9 @@ static class StreetFeel
                 var r = Drive.Run(route, district.Sample, district.Obstacles, hz, cap, wet ? 1 : 0, make);
                 var samples = r.Trace.Resample();
                 var jolts = Jolts.Find(samples, run, .25f);
-                if (model == "production") all.AddRange(jolts);
+                // Drop display-clock artifacts before a stronger 144 Hz peak can
+                // hide a neighbouring contact in the five-metre clustering.
+                if (model == "production" && hz != 144) all.AddRange(jolts);
                 float pv = samples.Max(p => Abs(p.Vertical)), pp = samples.Max(p => Abs(p.PitchRate));
                 float pr = samples.Max(p => Abs(p.RollRate)), py = samples.Max(p => Abs(p.YawAccel));
                 Console.WriteLine($"{run,-26} {(r.Arrived ? "arrived" : "STOPPED " + r.Failure)} {r.Seconds:F1}s {r.Distance:F0}m peak {r.PeakKph:F1}km/h " +
@@ -70,14 +72,14 @@ static class StreetFeel
             if (home == null) places.Add(new List<Jolt> { j }); else home.Add(j);
         }
         int rank = 0;
-        foreach (var p in places.Where(p => !p[0].Run.Contains("144Hz")).Take(10))
+        foreach (var p in places.Take(10))
         {
             var j = p[0];
             var step = evidence.Under(j.X, j.Z, j.Yaw);
             int runs = p.Select(x => x.Run).Distinct().Count();
             Console.WriteLine($"{++rank,2}. {j.Run.Split(' ')[0]} s {j.S:F1} m {j.Street} ({j.X:F1}, {j.Z:F1}) at {j.Speed:F0} km/h: " +
                 $"vertical {j.Vertical:F1} m/s², pitch {j.PitchRate:F0}°/s, roll {j.RollRate:F0}°/s, yaw {j.YawAccel:F0}°/s² " +
-                $"[score {j.Score:F1}, {runs} of {(quick ? 2 : 8)} production runs, worst {j.Run}] ground: {step}; mapped: {evidence.Mapped(j.X, j.Z)}");
+                $"[score {j.Score:F1}, {runs} of {(quick ? 2 : 6)} production runs, worst {j.Run}] ground: {step}; mapped: {evidence.Mapped(j.X, j.Z)}");
         }
 
         Console.WriteLine();
