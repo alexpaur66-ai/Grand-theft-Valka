@@ -1,0 +1,70 @@
+--- a/unity/Tools/PlayerCar/exterior.py
++++ b/unity/Tools/PlayerCar/exterior.py
+@@ -315,6 +315,28 @@
+         outer = [[side * .774, .888 - .028 * z, z] for z in (z0, z1)]
+         inner = [[side * .747, .869 - .028 * z, z] for z in (z0, z1)]
+         patch(mesh, [outer, inner], [0, 1, 0], pc.color('232a2e'))
++
++
++def housing_slope(point, housing, hit):
++    """|n_z| of the housing face that a +Z ray from `point` meets at `hit`.
++
++    Clamped at 0.15 so a near-horizontal face lifts the glass at most 10 mm.
++    """
++    a, b, c = housing[:, 0], housing[:, 1], housing[:, 2]
++    e1, e2 = b - a, c - a
++    h = np.cross([0., 0., 1.], e2)
++    det = np.einsum('ij,ij->i', e1, h)
++    ok = np.abs(det) > 1e-12
++    inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
++    s = point - a
++    u = np.einsum('ij,ij->i', s, h) * inv
++    q = np.cross(s, e1)
++    v = q[:, 2] * inv
++    t = np.einsum('ij,ij->i', e2, q) * inv
++    on = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (np.abs(t - hit) < 1e-7)
++    n = np.cross(e1[on], e2[on])
++    slope = np.abs(n[:, 2]) / np.linalg.norm(n, axis=1)
++    return max(float(slope.max()), .15)
+ 
+ 
+ def mirror_face(car, wrapped, template, tag, side):
+@@ -335,7 +357,8 @@
+             hit = pc.first_hit(point, np.array([0., 0., 1.]), housing)
+             if not math.isfinite(hit):
+                 raise ValueError('Mirror glass exceeds its housing')
+-            point[2] += hit - .0015
++            # 1.5 mm off the housing along the face normal, not along +Z.
++            point[2] += hit - .0015 / housing_slope(point, housing, hit)
+             row.append(point)
+         profile.append(row)
+     colors = np.array([pc.color(c) for c in ('a3b5bd', '98aab3', '82949e', '1a2024')])[:, None]
+--- a/unity/Tools/PlayerCar/cockpit.py
++++ b/unity/Tools/PlayerCar/cockpit.py
+@@ -10,6 +10,7 @@
+ import sys
+ 
+ import numpy as np
++import shapely
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Cabin'))
+ from forms import Model, unit  # noqa: E402
+@@ -195,7 +196,7 @@
+         stalk = column.at((s * 46, -16, 54), z=s * 8)
+         stalk.pipe(PLASTIC, '414a53', [(0, 0, 0), (s * 42, 1, -1), (s * 97, 12, -15)], 5.5, 8)
+         stalk.at((s * 94, 12, -14), z=s * 13).box(PLASTIC, CHARCOAL, (0, 0, 0), (35, 15, 16), 5)
+-        line(stalk, MARKING, 'c4c8be', (s * 97, 9), (s * 97, 16), .8, -22)
++        line(stalk, MARKING, 'c4c8be', (s * 97, 9), (s * 97, 16), .8, -23)
+ 
+ 
+ def fascia(frame, car):
+@@ -227,7 +228,8 @@
+     surface(frame, DARK, profiles[[0, -1]], [0, -1, 0])
+     for edge in (0, -1):
+         end = profiles[:, edge]
+-        frame.at((end[0, 0], 0, 0), y=90).plate(PLASTIC, DARK, end[:, (2, 1)] * [-1, 1], 2)
++        cap = shapely.Polygon(end[:, (2, 1)] * [-1, 1]).buffer(-.5, join_style='mitre')
++        frame.at((end[0, 0], 0, 0), y=90).plate(PLASTIC, DARK, cap.exterior.coords[:-1], 2)
+ 
+     # Demister grilles follow the crown at the foot of the windscreen.
+     for centre in (-400, 380):
