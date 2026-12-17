@@ -13,7 +13,7 @@ namespace PragueDrive
         {
             "Car/Vltava", "Car/Crossover", "Cabin/Cockpit", "Cabin/Glove", "Architecture/Street", "Architecture/Andel", "Architecture/Distance", "Smichov/Street",
             "Smichov/Houses", "Smichov/Foliage", "Smichov/Fixtures", "Fleet/Parked", "Traffic/Motors",
-            "Transit/Tram", "Crowd/Residents", "Smichov/Details", "Smichov/Gardens", "Smichov/Bank",
+            "Transit/Tram", "Transit/PlatformBoard", "Crowd/Residents", "Smichov/Details", "Smichov/Gardens", "Smichov/Bank",
             "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge", "Smichov/DomovyLife", "Smichov/RadlickaEdge",
             "Smichov/Konvarce", "Smichov/GardenWindow", "Smichov/SouthCourt", "Smichov/SouthGardens",
             "Flats/Hill", "Flats/City", "Flats/CityLamp", "Flats/PrintShop"

@@ -200,6 +200,8 @@ Press **E** by a door to wait or board the tram marked **ANDĚL**. If it is stil
 
 The two coaches run independently. After dropping off at Anděl, the empty return coach waits briefly, changes its display to **MIMO PROVOZ**, then backs along the rails to Nádražní as a game turnaround. The [return track and stop survey](Tools/TramRide/ReturnTrip/README.md) credits the mapped rail centreline and the Anděl U1040Z2 stop. The east platform at Nádražní is a game stop.
 
+Look for **NÁSTUP** on the platform display when it's time to board. Approximate minutes can give way to **ZDRŽENÍ** when traffic or a signal holds the tram. [See both platform displays](Tools/TramRide/ArrivalBoard/Platform-displays.jpg) · [Display behaviour and checks](Tools/TramRide/ArrivalBoard/PRODUCTION.md)
+
 ## Take a seat
 
 [Find a bench at Anděl, Ženské domovy or Na Knížecí](../docs/unity/Smichov-seats.jpg). Search the map for **bench** or **lavička**. The three pins mark the standing space in front of each seat. Walk to a free spot, press **E** and drag to look. Press **U** to frame a photo, **Space** to save it and **U** again to return. Press **E** or start walking to stand. At Ženské domovy, turn to look along the building above the hedge.

@@ -112,6 +112,7 @@ namespace PragueDrive
 
         void SetReplayActors(bool hidden)
         {
+            platformDisplays.SetReplay(hidden);
             crowd.SetReplayHidden(hidden);
             if (hidden) return;
             trafficView.SetReplayHidden(false);
