@@ -14,7 +14,8 @@ The correction is a smooth field on a 1.5 m grid:
 * inside CORE metres of the centreline the ground takes the target height
   of the nearest station (flat crossfall, as on the shipped side streets);
 * it fades out with a smoothstep to zero at CORE + FADE metres;
-* it is held at zero on and within HOLD metres of the shipped paving
+* it is held at zero on and within 2.25 m of the shipped paving, fading in
+  over a further HOLD metres; that is zero for the shipped paving
   (roads, tram tracks, footways and tactile paths of `surfaces.district()`
   before #324), so existing streets, tracks and kerbs keep their heights;
 * at both ends the target equals the shipped road height exactly (the
@@ -34,6 +35,7 @@ PITCH = 1.5
 CORE = 8.5      # half road (≤3.5 m) + 1.38 m shoulder + footway + bench, design value
 FADE = 25.0     # design value
 HOLD = 3.0      # design value
+JOIN = 60.0     # design value
 SMOOTH = 8.0    # lidar profile smoothing (Gaussian sigma, m), design value
 # Grid covers the route bounds (x 72.7…355.5, z −182.5…−25.5) plus CORE+FADE.
 WEST, SOUTH, EAST, NORTH = 30.0, -228.0, 399.0, 12.0
@@ -74,9 +76,13 @@ def target():
     game = _district_height(x, z)
     off0, off1 = game[0] - lidar[0], game[-1] - lidar[-1]
     tgt = lidar + off0 + (off1 - off0) * s / s[-1]
-    # Both ends equal the shipped height by construction. A blend of
-    # heights towards the shipped radar ground would add 8 % pitches here,
-    # because that ground rises east of the cut while the lidar falls.
+    # Both ends equal the shipped height by construction, but east of the
+    # Na Bělidle cut the shipped radar ground rises 0.8 m in 20 m while the
+    # lidar falls, and the held strip beside the shipped paving keeps that
+    # ground. Blend from the shipped ground into the target over JOIN m at
+    # both ends so the new road leaves each cut without a step.
+    t = _smooth(np.minimum(s, s[-1] - s) / JOIN)
+    tgt = game + (tgt - game) * t
     return np.column_stack([s, x, z, tgt, game])
 
 
@@ -109,15 +115,17 @@ def fields():
     hold = held()
     sh.prepare(hold)
     dhold = sh.distance(pts, hold)
-    weight = (1 - _smooth((dist - CORE) / FADE)) * _smooth(dhold / HOLD)
+    # Nodes within one cell diagonal of shipped paving stay at zero, so a
+    # bilinear lookup anywhere on that paving reads exactly zero.
+    keep = _smooth((dhold - PITCH * 1.5) / HOLD)
+    weight = (1 - _smooth((dist - CORE) / FADE)) * keep
     # Cumulative length of the polyline matches the profile stations to 2 cm.
     height = np.interp(along, np.r_[0, np.cumsum(np.hypot(np.diff(px), np.diff(pz)))], tgt)
     base = _district_height(x, z)
     corr = weight * (height - base)
     # Light smoothing removes the kink where the nearest station jumps at
     # inside corners; re-pin the held paving afterwards.
-    corr = gaussian_filter(corr, 1.0, mode='nearest') * (dhold > 0)
-    corr *= _smooth(dhold / HOLD)
+    corr = gaussian_filter(corr, 1.0, mode='nearest') * keep
     return x, z, weight, corr
 
 
@@ -145,7 +153,7 @@ def mask_geojson():
     area = sh.union_all(cells).simplify(.5)
     s, px, pz, tgt, game = target().T
     feats = [dict(type='Feature', properties=dict(kind='influence', pitch_m=PITCH, core_m=CORE,
-                  fade_m=FADE, hold_m=HOLD, frame='game metres, +X east, +Z north'),
+                  fade_m=FADE, join_m=JOIN, hold_m=HOLD, frame='game metres, +X east, +Z north'),
                   geometry=json.loads(sh.to_geojson(sh.set_precision(area, .01))))]
     feats.append(dict(type='Feature', properties=dict(kind='beyond_ground_east', x_min=OUTER_EAST),
                       geometry=json.loads(sh.to_geojson(sh.set_precision(
