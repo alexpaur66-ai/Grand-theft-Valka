@@ -30,7 +30,8 @@ from geometry import HERE, RES, samples, table
 # Inside way 50215454 on Pod Děvínem, 21.37 m² switch from verge and
 # pavement to asphalt. The existing carriageway triangles remain unchanged.
 # At Ženské domovy, 31.69 m² of verge become setts at the same grade.
-PLAN_SHA = '597dabd1e715b759e216e8051569056071bd76cc6193f570ccfd7fdb129d5aa0'
+# Four mapped kerb openings split only the original sidewalk triangles.
+PLAN_SHA = 'a15cd4b49d35747597947175c944b00c10d1a018552f203d49ebcde1c199a54d'
 # South of Pod Děvínem 38 stone and garden boxes share the camera tops.
 # Two tree trunks join the eastern gardens. Every former contact and
 # ground triangle is retained.

@@ -303,28 +303,45 @@ def verify(g, centre):
     controls = np.column_stack((x*PITCH+X0, z*PITCH+Z0))
     if np.any(on_route(controls)):
         raise ValueError('A grade correction overlaps the protected route')
-    if not np.array_equal(g.built[g.locked], g.base[g.locked]):
-        raise ValueError('Grade changed a triangle touching the protected 3.1 m corridor')
     expected = (elevation(*g.vertices.T)[g.faces]+g.curb).astype('<f4')
+    ramp_faces = np.zeros(len(g.faces), dtype=bool)
     if not np.array_equal(g.built, expected):
-        # The pad inherits the old grass planes at its new split points.
-        # Rebuild just that local split to check their exact heights.
-        from street import tiles, triangles
+        # Rebuild the local cuts. Their new points use the original triangle
+        # planes, with an additional height profile at the four dropped kerbs.
+        from street import Openings, tiles, triangles
+        layers = make_layers()
+        openings = Openings(layers['road'])
         pad = recycling.strip()
         route = sh.LineString(samples()[:, [1, 3]])
-        grass = make_layers()['grass']
         levels = {}
+        ramp_heights = {}
         for tile in tiles():
             rect = sh.box(*tile)
+            near = sh.distance(route, rect) < 170
             if sh.intersects(rect, pad):
-                faces = triangles(grass, tile, sh.distance(route, rect) < 170)
+                faces = triangles(layers['grass'], tile, near)
                 recycling.cut_grass(faces, pad, [], levels, lambda x, z: elevation(x,z) + CURB)
-        for face, corner in np.argwhere(g.built != expected):
-            point = tuple(g.xz[face, corner])
-            if point in levels:
-                expected[face, corner] = levels[point]
+            if sh.intersects(rect, openings.footprint):
+                faces = triangles(layers['sidewalk'], tile, near)
+                xy = faces.astype(float)
+                altered = openings.grade(faces, elevation(xy[:, :, 0], xy[:, :, 1]))
+                if altered is not None:
+                    xy, y = altered
+                    ramp_heights.update((face.tobytes(), height) for face, height in zip(xy.astype('<f4'), y.astype('<f4')))
+        for face in np.flatnonzero(np.any(g.built != expected, axis=1)):
+            if g.kind[face] == 2:
+                height = ramp_heights.get(g.xz[face].astype('<f4').tobytes())
+                if height is not None:
+                    expected[face] = height
+                    ramp_faces[face] = True
+            elif g.kind[face] in (1, 3):
+                for corner, point in enumerate(g.xz[face]):
+                    expected[face, corner] = levels.get(tuple(point), expected[face, corner])
     if not np.array_equal(g.built, expected):
         raise ValueError('Ground.bytes and the current height source differ. Rebuild street.py')
+    locked = g.locked[~ramp_faces[g.locked]]
+    if not np.array_equal(g.built[locked], g.base[locked]):
+        raise ValueError('Grade changed a triangle touching the protected 3.1 m corridor')
     lines, edges, parcel = boundaries()
     y = elevation(*edges.T)
     lo, hi = np.full(len(lines), np.inf), np.full(len(lines), -np.inf)
@@ -333,7 +350,8 @@ def verify(g, centre):
     if (hi-lo).max() > 6:
         raise ValueError('Review steep foundations on the hillside')
     print(f'{len(lines)} footprints, largest ground height range {(hi-lo).max():.2f} m')
-    print(f'{len(g.locked)} protected faces unchanged, heights and curbs verified on {len(g.faces)} faces')
+    print(f'{len(locked)} protected faces unchanged, {len(g.locked)-len(locked)} sidewalk faces fit the mapped kerbs')
+    print(f'Heights and curbs verified on {len(g.faces)} faces')
     for name, s in [('Centre', centre), ('Offsets', strips(g, offset=True))]:
         if np.sum(s.ds[s.motor & ~s.road]) > (0 if name == 'Centre' else 12):
             raise ValueError(f'{name} road shoulders no longer match the wheel strips')

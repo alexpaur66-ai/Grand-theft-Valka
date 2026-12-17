@@ -260,8 +260,8 @@ class Controls(unittest.TestCase):
         branch = surface[surface.index('if (_Mode == 2)\n'):]
         branch = branch[:branch.index('return half4(Atmosphere(window')]
         self.assertIn('UNITY_BRANCH if (_PragueRainGlass.x > 0 && _Finish == 0)', branch)
-        self.assertIn('RainGlassApply(window, alpha, env, TransformWorldToObject(pos), '
-                      'TransformWorldToObjectNormal(input.normalWS));', branch)
+        self.assertIn('RainGlassApply(window, alpha, env, TransformWorldToObject(pos),', branch)
+        self.assertIn('TransformWorldToObjectNormal(input.normalWS), input.uv);', branch)
         # One source of truth: the mirror reads the shipped include.
         self.assertEqual(list(Path(rg.HERE).glob('*.hlsl')), [])
         self.assertTrue(rg.HLSL.with_suffix('.hlsl.meta').exists())
@@ -284,6 +284,36 @@ class Controls(unittest.TestCase):
         for name in ('Start', 'Rate', 'Wrap'):
             match = re.search(r'Creep' + name + r' = ([.0-9]+)f', wiper)
             self.assertEqual(float(match[1]), rg.C['RG_CREEP_' + name.upper()])
+
+    def test_crossover_selects_its_screen_and_linkage_oracle(self):
+        import json
+        layout = json.loads((ROOT / 'unity/Tools/PlayerCar/WetCabin/layout.json').read_text())
+        fit = layout['layout']
+        for field, value in {
+            'HEIGHT': layout['pivotS'],
+            'DRIVER': fit['driver'],
+            'PASSENGER': fit['passenger'],
+            'LIMIT_DRIVER': np.deg2rad(fit['driverLimit']),
+            'LIMIT_PASSENGER': np.deg2rad(fit['passengerLimit']),
+            'INNER': fit['hinge'] - fit['half'],
+            'OUTER': fit['hinge'] + fit['half'],
+        }.items():
+            self.assertAlmostEqual(rg.C['RG_CROSS_' + field], value, places=6)
+        # The straight-ahead crossover ray stays under the driver's blade.
+        q = np.array([layout['sightline']], np.float32)
+        f = rg.contact(fit['driver'], rg.C['RG_CROSS_LIMIT_DRIVER'], q[:, 0], q[:, 1], 'RG_CROSS_')[0]
+        crossed = .8 + 1.18 * np.arccos(1 - 2 * f) / (2 * np.pi)
+        values = dict(start=.8, previous=-1000, speed=0, crossover=True)
+        before = rg.evaluate(q, 1, now=crossed - .005, **values)[3]
+        at = rg.evaluate(q, 1, now=crossed + .005, **values)[3]
+        self.assertEqual(float(before[0]), 0)
+        self.assertGreater(float(at[0]), .98)
+        cabin = (ROOT / 'unity/Assets/PragueDrive/Cabin/CrossoverCabin.cs').read_text()
+        self.assertIn('Mount("wetScreen", Vector3.zero)', cabin)
+        self.assertIn('wetScreen.SetPropertyBlock(rainBlock)', cabin)
+        self.assertIn('wetScreen.SetPropertyBlock(null)', cabin)
+        self.assertIn('if (!seated || wipers.Rain < .02f)', cabin)
+        self.assertNotIn('Shader.SetGlobal', cabin)
 
     def test_facing_matches_baked_lens(self):
         grid, _, _ = rg.bake_grid()

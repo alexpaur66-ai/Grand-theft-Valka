@@ -75,8 +75,7 @@ namespace PragueDrive
         void Drop(PragueGame game, float x, float z, string name, bool snap)
         {
             roadOption = null;
-            if (game.Pin.Set(x, z, name, snap, HillGarage.ApproachFor(name) ?? DriveChallenges.ApproachFor(name)))
-                game.UpdatePin();
+            game.SelectDestination(x, z, name, snap);
         }
 
         internal bool ExploreKeys(PragueGame game, bool menu, bool padMenu, bool padAccept)
@@ -129,6 +128,7 @@ namespace PragueDrive
             else if (enter) game.Drive();
             else if (Input.GetKeyDown(KeyCode.Slash)) searching = true;
             else if (Input.GetKeyDown(KeyCode.Delete)) game.ClearDestination();
+            else if (game.WalkBackAvailable && Input.GetKeyDown(KeyCode.Home)) game.ToggleWalkBack();
             return true;
         }
 
@@ -168,7 +168,7 @@ namespace PragueDrive
                     {
                         bool exact = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
                         selected = -1;
-                        if (exact || !SelectFlatMarker(game, x, y))
+                        if (exact || !PickParkedCar(game, x, y) && !SelectFlatMarker(game, x, y))
                             Drop(game, east, north, "Map pin", !exact);
                     }
                 }
@@ -182,7 +182,7 @@ namespace PragueDrive
 
         bool SelectFlatMarker(PragueGame game, float x, float y)
         {
-            foreach (var flat in game.Places.Flats)
+            foreach (var flat in game.Places.Entrances)
             {
                 if (!FlatMarker(flat, out float px, out float py) ||
                     Mathf.Abs(x - px) > 9 || Mathf.Abs(y - py) > 9) continue;
@@ -302,10 +302,18 @@ namespace PragueDrive
             }
             Gesture(game, area);
             DirectoryPanel(game, x + 22, y);
+            if (game.WalkBackAvailable && Action(area.x + 548, y + 596, 226, 29,
+                game.ReturnWalk != null ? "HOME    CLEAR WALK ROUTE" : "HOME    WALK BACK TO CAR"))
+            {
+                CancelMapInput();
+                game.ToggleWalkBack();
+            }
             if (Event.current.type != EventType.Repaint) return;
             DistrictPicture(game, area);
-            Text(area.x, y + 597, ViewW, 26,
-                "Click to set a pin near the road     /     Shift + click for exact position     /     Right-click to clear", 16, Cream, compact);
+            string mapInput = game.WalkBackAvailable
+                ? "Click the green P to walk back    /    Right-click to clear"
+                : "Click to set a pin near the road     /     Shift + click for exact position     /     Right-click to clear";
+            Text(area.x, y + 597, game.WalkBackAvailable ? 538 : ViewW, 26, mapInput, 16, Cream, compact);
             Text(area.x, y + 625, ViewW, 24,
                 "Drag to pan    ·    Scroll to zoom    ·    " + Attribution + "  /  ODbL    ·    " + TerrainCredit, 15, Steel, compact);
         }
@@ -374,11 +382,16 @@ namespace PragueDrive
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) Select(game, i);
             }
             Box(x, y + 496, 322, 1, Border);
+            if (game.ReturnWalk is WalkBackGuide guide)
+            {
+                WalkBackDirectory(guide, x, y);
+                return;
+            }
             var pin = game.Pin;
             if (!pin.Active)
             {
                 Text(x, y + 506, 322, 32, "SET A DESTINATION", 18, Aqua, compact);
-                Text(x, y + 538, 322, 25, "Try tram, garage, bench, photo or flat.", 16, Cream);
+                Text(x, y + 538, 322, 25, "Try tram, garage, bench or Fotografie.", 16, Cream);
                 Text(x, y + 570, 322, 25, "Try park challenge or hill run.", 16, Steel);
                 Text(x, y + 595, 322, 25, "Mint follows supported roads.", 16, Steel);
                 Text(x, y + 620, 322, 25, "Elsewhere you get a direct distance.", 16, Steel);
@@ -390,7 +403,7 @@ namespace PragueDrive
             string note = pin.Arrived ? "You're close to the destination." :
                 !pin.Routed ? "Straight-line distance only." :
                 pin.Snapped ? "Pin placed on the nearby drive." : "Follow the mint line.";
-            if (game.Places.TryFlat(pin.Name, out var flat))
+            if (game.Places.TryEntrance(pin.Name, out var flat))
                 note = game.OnFoot ? flat.WalkNote : flat.DriveNote;
             if (pin.Name == TramVisit.Stop)
                 note = game.OnFoot ? "E   Wait or board at a door." : "Park nearby and walk to the stop.";
@@ -439,6 +452,7 @@ namespace PragueDrive
             GUI.DrawTextureWithTexCoords(visible, map, sample, false);
             bool showPin = game.Pin.Active && !game.Challenges.HillDriving;
             if (showPin) PinPath(game.Pin, area, view.VisibleWest, view.VisibleNorth, scale);
+            WalkBackPath(game, area, view.VisibleWest, view.VisibleNorth, scale);
             ChallengeGates(game, area, view.VisibleWest, view.VisibleNorth, scale, true);
             var player = Project(game.PlayerX, game.PlayerZ);
             var parked = Project(game.Car.X, game.Car.Z);
@@ -473,7 +487,7 @@ namespace PragueDrive
                 Box(left, p.y - 13, 133, 26, Dim, 5);
                 Text(left, p.y - 14, 133, 26, PragueGame.Destinations[i], 16, Cream, compact, TextAnchor.MiddleCenter);
             }
-            foreach (var flat in game.Places.Flats)
+            foreach (var flat in game.Places.Entrances)
             {
                 if (!FlatMarker(flat, out float px, out float py)) continue;
                 px += area.x;

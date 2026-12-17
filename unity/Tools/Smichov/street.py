@@ -14,6 +14,7 @@ from DomovyLife import placement as recycling
 from HillGarage import garage as hill_garage
 from NovySmichov import entrance
 from hill_footway import assign as assign_hill_footways
+from KerbRamps.integration import Openings
 
 # The codes correspond to DriveSurfaceKind.
 PAVING = {
@@ -61,15 +62,25 @@ def triangles(shape, tile, near):
     return xy if len(xy) else None
 
 
-def build_ground(tiles_out, collision, tri, name, key, *, levels=None):
+def build_ground(tiles_out, collision, tri, name, key, openings=None, *, levels=None):
     code, tex, scale, rgb = PAVING[name]
-    xz, indices = np.unique(tri.reshape(-1,2),axis=0,return_inverse=True)
-    x,z = xz.astype(float).T
-    h = elevation(x,z) + (CURB if code>=2 else 0)
-    if levels:
-        for i, xy in enumerate(xz):
-            h[i] = levels.get(tuple(xy), h[i])
-    pos = np.column_stack((x,h,z)).astype('<f4')
+    changed = None
+    if name == 'sidewalk' and openings is not None:
+        xz = tri.astype(float)
+        changed = openings.grade(tri, elevation(xz[:, :, 0], xz[:, :, 1]))
+    if changed is not None:
+        xy,y = changed
+        pos = np.stack((xy[:,:,0],y,xy[:,:,1]),axis=-1).astype('<f4')
+        pos, indices = np.unique(pos.reshape(-1,3),axis=0,return_inverse=True)
+        x,z = pos[:,[0,2]].astype(float).T
+    else:
+        xz, indices = np.unique(tri.reshape(-1,2),axis=0,return_inverse=True)
+        x,z = xz.astype(float).T
+        h = elevation(x,z) + (CURB if code>=2 else 0)
+        if levels:
+            for i, xy in enumerate(xz):
+                h[i] = levels.get(tuple(xy), h[i])
+        pos = np.column_stack((x,h,z)).astype('<f4')
     # Analytic gradients make the surface smooth across adjacent tile splits.
     norm = np.column_stack((elevation(x-.5,z)-elevation(x+.5,z),np.ones_like(x),elevation(x,z-.5)-elevation(x,z+.5)))
     norm /= np.linalg.norm(norm,axis=1)[:,None]
@@ -82,7 +93,7 @@ def build_ground(tiles_out, collision, tri, name, key, *, levels=None):
     collision.append((code,coords))
 
 
-def kerbs(meshes, road):
+def kerbs(meshes, road, openings=None):
     # The border is raised, but it is never registered as a solid obstacle.
     # Both the near-vertical fascia and the granite cap follow every curve.
     polys = sh.get_parts(sh.orient_polygons(road,exterior_cw=True))
@@ -97,6 +108,8 @@ def kerbs(meshes, road):
     groups = np.floor(t[:,0]/192).astype(int)*100+np.floor(t[:,1]/192).astype(int)
     for group in np.unique(groups):
         visible, order = hill_garage.open_kerb(edges[groups==group])
+        if openings is not None:
+            visible, order, lo, hi, lengths = openings.unchanged_kerbs(visible, order)
         a,b = visible.transpose(1,0,2)
         d = b-a
         d /= np.linalg.norm(d,axis=1)[:,None]
@@ -119,9 +132,12 @@ def kerbs(meshes, road):
         q += np.arange(n)[:,None]*4
         # Variation runs around the kerb in real metre intervals. The
         # underside, weathered bevel and pale top have separate UV strips.
-        lengths = np.linalg.norm(b-a,axis=1)
         start = (order % 5) * .2
-        end = start + lengths / 5.05
+        if openings is None:
+            end = start + np.linalg.norm(b-a,axis=1) / 5.05
+        else:
+            end = start + lengths * hi / 5.05
+            start += lengths * lo / 5.05
         uv = np.zeros((len(a),3,4,2))
         for i,(lo,hi) in enumerate(((.015,.96),(.78,.94),(.01,.99))):
             uv[:,i,:,0] = [lo,lo,hi,hi]
@@ -218,6 +234,7 @@ def write_ground(parts):
 
 def build():
     layers = make_layers()
+    openings = Openings(layers['road'])
     meshes, ground, floor, pad = [], [], [], []
     pad_levels = {}
     recycling_pad = recycling.strip()
@@ -239,7 +256,7 @@ def build():
             if name == 'grass' and sh.intersects(sh.box(*tile), recycling_pad):
                 levels = pad_levels
                 tri = recycling.cut_grass(tri, recycling_pad, pad, levels, lambda x, z: elevation(x,z) + CURB)
-            build_ground(meshes, ground, tri, name, key, levels=levels)
+            build_ground(meshes, ground, tri, name, key, openings, levels=levels)
     for (name,(code,*_)) in PAVING.items():
         err = area[code]-layers[name].area
         print(name,round(area[code]),'m2, area discrepancy',round(err,4),flush=True)
@@ -249,7 +266,8 @@ def build():
     build_ground(meshes, ground, np.concatenate(floor), 'asphalt', 'Pod Děvínem garage')
     build_ground(meshes, ground, np.concatenate(pad), 'stone', 'Domovy recycling pad', levels=pad_levels)
     write_ground(ground)
-    kerbs(meshes,layers['road'])
+    kerbs(meshes,layers['road'],openings)
+    openings.finish(meshes)
     add_markings(meshes,ground[:street_groups],layers)
     write_pack(RES / 'Street.bytes', assign_hill_footways(meshes))
 
