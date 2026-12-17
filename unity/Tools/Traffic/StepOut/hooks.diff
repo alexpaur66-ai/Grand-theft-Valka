@@ -1,26 +1,26 @@
 --- a/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
 +++ b/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
-@@ -16,0 +17 @@
+@@ -18,0 +19 @@
 +        const float WalkerBrake = 6f;
-@@ -313,3 +314,3 @@
+@@ -321,3 +322,3 @@
 -        static float SpeedForTick(int lane, Driver driver, float speed, float target)
 -        {
 -            float serviceBrake = Max(0, speed - Brake * Dt);
 +        static float SpeedForTick(int lane, Driver driver, float speed, float target, float brake)
 +        {
 +            float braking = Max(0, speed - brake * Dt);
-@@ -322 +323 @@
+@@ -330 +331 @@
 -                return serviceBrake;
 +                return braking;
-@@ -330 +331 @@
+@@ -338 +339 @@
 -                    return Min(speed, Max(target, serviceBrake));
 +                    return Min(speed, Max(target, braking));
-@@ -334 +335 @@
+@@ -342 +343 @@
 -            return Min(speed + pull * Dt, Max(target, serviceBrake));
 +            return Min(speed + pull * Dt, Max(target, braking));
-@@ -350,0 +352 @@
+@@ -358,0 +360 @@
 +            float decel = Brake;
-@@ -370,7 +372,9 @@
+@@ -378,7 +380,9 @@
 -                    if (!blocked && crossing)
 -                    {
 -                        blocked = Overlap(in probe, in foot.Body, .42f)
@@ -37,7 +37,7 @@
 +                    if (walker || approaching)
 +                        decel = WalkingObserver.CrossingBrake(v, room, Brake, WalkerBrake, Dt);
 +                    gap = d.KeepClear(room);
-@@ -387 +391 @@
+@@ -395 +399 @@
 -            float next = SpeedForTick(i, d, v, target);
 +            float next = SpeedForTick(i, d, v, target, decel);
 --- a/unity/Assets/PragueDrive/Transit/StreetTram.cs
