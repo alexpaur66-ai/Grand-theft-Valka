@@ -55,6 +55,8 @@ jobs:
             cat "$log"
             echo "::endgroup::"
           done
+      - name: Walk from the hill parking bay to the four uphill photo stops
+        run: dotnet run --configuration Release --project unity/Tools/PhotoWalk/HillStops/Reach
       - name: Check the climb, return, side streets and braking in a shower
         run: |
           for wetSuite in Route SideStreets BrakeDistance; do

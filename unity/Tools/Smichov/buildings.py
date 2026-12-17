@@ -178,6 +178,16 @@ def tile_uv(kind, index):
     return uv_box((x+PAD)/SIZE, 1-(y+h-PAD)/SIZE, (x+w-PAD)/SIZE, 1-(y+PAD)/SIZE)
 
 
+def tile_region(kind, index, left, top, right, bottom):
+    """A detail in the packed artwork, in pixels from inside the top-left gutter."""
+    x, y, w, h = tile_box(kind, index)
+    if not (0 <= left < right <= w-2*PAD and 0 <= top < bottom <= h-2*PAD):
+        raise ValueError(f'Detail outside {kind} tile {index}')
+    x += PAD
+    y += PAD
+    return uv_box((x+left)/SIZE, 1-(y+bottom)/SIZE, (x+right)/SIZE, 1-(y+top)/SIZE)
+
+
 def uv_box(x0, y0, x1, y1):
     return (x0, y0), (x0, y1), (x1, y1), (x1, y0)
 

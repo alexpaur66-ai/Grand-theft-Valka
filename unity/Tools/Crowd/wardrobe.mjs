@@ -8,6 +8,7 @@ import { costume, equipment } from '../../../src/citizens/figure.js'
 import { styles, dress } from '../../../src/citizens/profiles.js'
 import { Tailor, coat, grain, leather, lips, pores, skin, swatches, wool } from '../../../src/citizens/tailor.js'
 import { writePack } from '../shared/pack.mjs'
+import { faceFinish, neckFinish, portraitDyes, refinePortrait, sculptPortrait } from './portrait.mjs'
 
 const folder = new URL('../../Assets/PragueDrive/Resources/Crowd/', import.meta.url)
 mkdirSync(folder, {recursive:true})
@@ -175,11 +176,17 @@ function resident(outfit,style,level) {
   const shade=new Color(), point=new Vector3(), edge=new Vector3(), area=new Vector3(), normal=new Vector3()
   const body=costume(p,level), rolled=style===7||style===10
   const accessory=p.bag==='satchel'?satchel(level):equipment(p,level)
+  const face=level===3 && refinePortrait(body,style)
+  if(face)portraitDyes(p.colors,face.profile)
   const uv=new Vector2()
-  for(const g of [body,accessory,rolled&&overshirt(level)]) {
+  for(const g of [body,face&&face.geometry,accessory,rolled&&overshirt(level)]) {
     if(!g)continue
     const base=positions.length/3, a=g.attributes
+    const omit=g===body&&face&&face.omit
+    const remap=omit&&new Int32Array(a.position.count)
     for(let i=0;i<a.position.count;i++) {
+      if(omit&&omit[i])continue
+      if(remap)remap[i]=positions.length/3
       const bone=a.cut.getX(i), other=a.cut.getY(i), weight=a.cut.getZ(i), dye=a.cut.getW(i)
       uv.fromBufferAttribute(a.uv,i)
       shade.fromBufferAttribute(a.color,i).multiply(p.colors[dye])
@@ -187,10 +194,16 @@ function resident(outfit,style,level) {
       if(rolled&&g===body&&(bone===6||bone===12)&&point.y<.144)
         point.y=.144+.27*(point.y-.144)
       fit(point,bone,style)
-      if(bone===1&&level===3)portrait(point,shade,dye,uv,style)
-      point.toArray(positions,positions.length)
+      if(bone===1&&level===3) {
+        if(face)faceFinish(point,shade,dye,uv,face.profile)
+        else portrait(point,shade,dye,uv,style)
+      }
+      const neck=face&&bone===0&&dye===skin&&point.y>.49
+      if(neck)neckFinish(point,shade)
       normal.fromBufferAttribute(a.normal,i)
       if(normal.lengthSq()<1e-8)normal.set(0,1,0)
+      if(face&&(bone===1||neck))sculptPortrait(point,normal,face.profile,neck,dye)
+      point.toArray(positions,positions.length)
       normal.toArray(normals,normals.length)
       shade.convertLinearToSRGB()
       const u=uv.x, v=uv.y
@@ -207,7 +220,12 @@ function resident(outfit,style,level) {
         const joint=g.attributes.cut.getX(g.index.getX(i))
         if(joint===7||joint===13)continue
       }
-      const a=base+g.index.getX(i), b=base+g.index.getX(i+1), c=base+g.index.getX(i+2)
+      const ia=g.index.getX(i), ib=g.index.getX(i+1), ic=g.index.getX(i+2)
+      if(omit) {
+        if(omit[ia]!==omit[ib]||omit[ia]!==omit[ic])throw Error('Portrait cuts must retain whole panels')
+        if(omit[ia])continue
+      }
+      const a=remap?remap[ia]:base+ia, b=remap?remap[ib]:base+ib, c=remap?remap[ic]:base+ic
       point.fromArray(positions,3*a)
       area.fromArray(positions,3*b).sub(point).cross(edge.fromArray(positions,3*c).sub(point))
       normal.fromArray(normals,3*a).add(point.fromArray(normals,3*b)).add(edge.fromArray(normals,3*c))

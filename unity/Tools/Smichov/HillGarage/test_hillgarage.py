@@ -145,6 +145,25 @@ class Geometry(unittest.TestCase):
     def test_existing_materials_only(self):
         self.assertEqual({m['texture'] for m in self.meshes}, {'Smichov/FacadeLime', 'Smichov/FacadeBays'})
 
+    def test_lamp_samples_lit_glass_without_a_room(self):
+        from PIL import Image
+
+        pane = next(m for m in self.meshes if m['texture'] == 'Smichov/FacadeBays')
+        lens = np.all(pane['colors'][:, :3] == (243, 229, 196), axis=1)
+        self.assertEqual(lens.sum(), 4)
+        points = pane['positions'][lens]
+        self.assertAlmostEqual(np.ptp(points[:, 1]), .16, places=4)
+        self.assertAlmostEqual(np.linalg.norm(points[0] - points[3]), .07, places=4)
+        uv = pane['uvs'][lens]
+        # Interior() warms glass in this band on every evening, independent
+        # of the random occupancy assigned to apartment and office tiles.
+        self.assertTrue(np.all((.5 < uv[:, 1]) & (uv[:, 1] < .75)))
+        with Image.open(RES/'FacadeBays.png') as atlas:
+            xy = np.floor(uv * (atlas.width, -atlas.height) + (0, atlas.height)).astype(int)
+            patch = np.asarray(atlas.crop((*xy.min(0), *(xy.max(0) + 1))))
+        self.assertTrue(np.all(patch[:, :, 3] == 38))  # glass mask
+        self.assertGreater(patch[:, :, :3].mean(), 185)
+
     def test_winding_floor_up_ceiling_down_walls_into_the_room(self):
         s = self.site
         inner = shapely.Polygon(garage.inner_ring(np.asarray(s['outline']), bay.WALL))

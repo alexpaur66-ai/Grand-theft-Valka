@@ -1,10 +1,10 @@
 # Photo walks
 
-Eight photographic views that a player can reach on foot in Anděl, Ženské domovy, Na Knížecí and Na Konvářce ([tasks 143–145](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7790690962)). Use **M**, **Tab** and **/** to search for `photo` or `foto`. The pin is where you can stand. Park clear of tracks and traffic, leave the GT and follow the last metres on foot. The camera prompt appears within 1–3 m of the intended view.
+Twelve photographic views you can reach on foot in Anděl, Ženské domovy, Na Knížecí, Na Konvářce and Pod Děvínem. Use **M**, **Tab** and **/** to search for `photo` or `foto`. The pin is where you can stand. Park clear of tracks and traffic, leave the car and follow the last metres on foot. The camera prompt appears within 1–3 m of the intended view. See the [four uphill stops](HillStops/README.md) for their locations and walks from Pod Děvínem.
 
 Press **U**. Aim by hand or use **F** to frame the subject from your actual eye position. Adjust the lens and roll if you wish. The light is a suggestion. Cycle **Y** before entering photo mode to match it, or make your own version in rain. Time stops while composing.
 
-Press **Space** to save a PNG in the [desktop player](../Photo/README.md). A view counts once when a save succeeds from the marked area with the subject framed. The camera checks the aim and focal length. It never reads the image back to identify people or buildings. The atlas marks each collected view as **Saved**. The PNG stays in the local screenshots folder and the collection uses eight bits in the local Unity preferences. No automatic shots or uploads.
+Press **Space** to save a PNG in the [desktop player](../Photo/README.md). A view counts once when a save succeeds from the marked area with the subject framed. The camera checks the aim and focal length. The atlas marks each collected view as **Saved**. The PNG stays in the local screenshots folder. The collection uses one bit per mark in Unity's local preferences and keeps progress from the eight-stop guide.
 
 ## Reproduce the survey
 
@@ -18,9 +18,9 @@ dotnet run -c Release --project unity/Checks/PhotoWalk         # reach with Walk
 dotnet run -c Release --project unity/Checks/PhotoWalk -- --write   # rewrite reach.csv
 ```
 
-The visibility survey needs Python 3 and NumPy. The game export only needs Python 3. All geometry comes from the repository. Keep the row indices in `bake_guide.py` stable for existing photo collections. Run the [Photo](../../Checks/Photo/Postcards.cs) and [DistrictMap](../../Checks/DistrictMap/Program.cs) checks for the camera, progress, and map integration.
+The visibility surveys need Python 3 and NumPy. The game export only needs Python 3 and joins this survey with [the uphill guide](HillStops/guide.csv). All geometry comes from the repository. Keep the indices in `bake_guide.py` and the uphill guide stable for existing photo collections. Run the [Photo](../../Checks/Photo/Postcards.cs) and [DistrictMap](../../Checks/DistrictMap/Program.cs) checks for the camera, progress and map integration.
 
-## The views
+## The original eight views
 
 [Open the eight-camera contact sheet](../../../docs/unity/Smichov-photo-walk.jpg). It pairs the same places in different light and shows the two long-lens compositions from Na Konvářce. Rendered offline in Vulkan at the surveyed positions. Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Adapted local terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Distant terrain uses NASA/NGA SRTM.
 
@@ -69,7 +69,7 @@ The briefs, details, surfaces and lit fractions are in the CSV. [reach.csv](reac
 - "Visible" is the share of all 256 points. A building's back and roof can never be seen, so 0.2–0.8 is a good view of a large landmark.
 - The parked GT positions in reach.csv are clear baked asphalt. The check does not drive the car there.
 - Briefs and details describe the game's geometry. They do not claim anything about the real buildings beyond what their source notes say.
-- CI checks the exported map table and the eight walks. The slower visibility search runs locally when geometry or lighting changes.
+- CI checks the production guide, progress and search for all twelve marks, and replays the original eight walks. The [uphill replay](HillStops/README.md#method) checks the four additional approaches from the kerb bay. Re-run the visibility surveys locally when geometry or lighting changes.
 
 ## Sources
 
