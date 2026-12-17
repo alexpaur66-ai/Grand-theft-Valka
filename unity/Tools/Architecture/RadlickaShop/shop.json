@@ -1,0 +1,160 @@
+{
+ "base": "main 64232c9",
+ "bay": {
+  "street": "radlicka",
+  "osm_way": 30635554,
+  "game_id": "35184402724386",
+  "u_m": [
+   22.713,
+   27.221
+  ],
+  "ends_xz": [
+   [
+    -190.483,
+    -60.705
+   ],
+   [
+    -189.792,
+    -65.161
+   ]
+  ],
+  "pavement_y": 3.339,
+  "sill_y": 3.579,
+  "transom_y": 5.919,
+  "fascia_bottom_y": 6.533,
+  "glass_d": -0.45,
+  "clear_glass_m": [
+   4.509,
+   2.34
+  ],
+  "display_inside_m": [
+   4.399,
+   2.34,
+   1.2
+  ]
+ },
+ "triangles": {
+  "scene": 686,
+  "Showcase": 684,
+  "ShopGlass": 2,
+  "shop tile removed": 2,
+  "building before": 11406,
+  "building after": 12090,
+  "scene vertices": 651,
+  "pack bytes added (approx.)": 31668,
+  "new materials on this building": [
+   "ShopGlass",
+   "Showcase"
+  ]
+ },
+ "bounds_local": {
+  "u": [
+   22.713,
+   27.221
+  ],
+  "y": [
+   3.579,
+   5.919
+  ],
+  "d": [
+   -1.65,
+   -0.45
+  ]
+ },
+ "checks": {
+  "existing faces inside the display": 0,
+  "same-facing coincident pairs, scene": 0,
+  "same-facing coincident pairs, scene vs building": 0,
+  "opposite-facing coincident pairs, scene (hidden)": 26,
+  "protrusion beyond the glass line m": 0.0,
+  "nearest pull of the next entrance m": 2.696,
+  "nearest collision box to the bay wall line m": [
+   3.362,
+   "fleet"
+  ]
+ },
+ "sign": {
+  "text": "HI-FI",
+  "letter_m": 0.24,
+  "angle_deg_from_eye": {
+   "3 m": 4.58,
+   "6 m": 2.29,
+   "10 m": 1.38
+  },
+  "weber_contrast": {
+   "letters_vs_band": 11.408,
+   "band_vs_lining": -0.891
+  }
+ },
+ "pack_zone": {
+  "key": [
+   -1,
+   0
+  ],
+  "materials_before": [
+   "FacadeBays",
+   "FacadeLime",
+   "RoofTile"
+  ]
+ },
+ "views": {
+  "front 1.5 m": {
+   "display": 0.704,
+   "lining": 0.296,
+   "eye": [
+    -191.62,
+    5.1,
+    -63.16
+   ]
+  },
+  "front 3 m": {
+   "display": 0.644,
+   "lining": 0.356,
+   "eye": [
+    -193.1,
+    5.11,
+    -63.39
+   ]
+  },
+  "north 4 m": {
+   "display": 0.733,
+   "frame or rail in front": 0.133,
+   "lining": 0.267,
+   "eye": [
+    -192.73,
+    5.05,
+    -59.29
+   ]
+  },
+  "south 4 m": {
+   "display": 0.733,
+   "frame or rail in front": 0.133,
+   "lining": 0.267,
+   "eye": [
+    -191.5,
+    5.16,
+    -67.19
+   ]
+  },
+  "north 8 m": {
+   "display": 0.83,
+   "frame or rail in front": 0.267,
+   "lining": 0.17,
+   "eye": [
+    -193.83,
+    5.01,
+    -55.41
+   ]
+  },
+  "south 8 m": {
+   "display": 0.83,
+   "frame or rail in front": 0.267,
+   "lining": 0.17,
+   "eye": [
+    -191.38,
+    5.21,
+    -71.22
+   ]
+  }
+ }
+}
