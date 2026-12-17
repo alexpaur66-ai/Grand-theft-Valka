@@ -34,6 +34,18 @@ The arm and head gestures also control a quiet layer of wordless sound. Each nea
 
 Run `dotnet run -c Release --project unity/Checks/Sound -- --murmur-wav preview.wav` for six seconds at a real pair of game coordinates on the bus island. The listener turns in place. The command also saves `preview.isolated.wav`, the sample difference against an otherwise identical mix with the conversation input disabled. The sound is synthesized, with no words or recordings.
 
+## Umbrellas in the rain
+
+About half of the walkers and waiting people carry an umbrella once it rains. The umbrellas are original geometry written in [Umbrellas.cs](../../Assets/PragueDrive/Crowd/Umbrellas.cs): eight curved panels with a taut scallop at the hem, ribs and tip ferrules under the fabric, a darker underside, a top notch, a runner and a J-handle. Six colourways are chosen per resident. The far version keeps the same outline in 136 triangles, while the detailed one uses about 2,550. The meshes are built when the crowd loads, so there is nothing to bake.
+
+**Which hand.** Both detail levels use one rig. Styles 1, 5 and 9 carry the tote from joint 5 in the left fist. The other nine styles have both hands free. The right hand is therefore free for every style, and the umbrella always goes there. Conversation partners gesture with either hand, and the seated people and the parcel customer use both arms, so only roles 0 and 1 carry one. The far mesh has no separate fingers and its mitten follows joint 14.
+
+**Pose.** `Stride.Solve` takes the arm progress and opening from `Umbrellas.Arm` and `Umbrellas.Open`. The arm comes forward and opens the umbrella in front, tilted away from the face. It lifts it over the head and settles into the carry with the wrist in front of the chest and the shaft leaning about 7° back. The two satchel styles (3 and 8) swing the hand out past the bag on the right hip first. The fist closes around a 19 mm grip at the gap between the palm and the curled fingers, as measured in `Residents.bytes`. A deploy value of zero leaves every joint exactly as before.
+
+**Rain hook.** Set `StreetCrowd.Rain` to the shower level from 0 to 1 before each `Step`, for example the value from `ShowerField.Ramp`. The crowd keeps its own `Wetness`. It rises over 10 simulated seconds and falls over 20, so people open umbrellas one after another and keep them up briefly after the rain stops. Each person opens theirs in about 1.2 seconds. With no time step, nothing moves.
+
+Run `dotnet run --project unity/Checks/Umbrellas -c Release` to print the hand survey and check the umbrellas. The check covers the canopy and frame geometry at both levels, the deterministic selection and a dry pose that matches the original bit for bit. It also covers the grip, head and chest clearance through every stage of opening, stability over the stride, and pausing mid-opening. It does not test the canopies against shop awnings, trees or other people, and it does not use the Unity renderer.
+
 ## Rebuilding
 
 From the repository root with the project’s Node dependencies and the [Smíchov Python environment](../Smichov/Houses.md) installed, run the following after baking the district. Regenerate routes when the pavement polygons or obstacles change.
@@ -44,6 +56,7 @@ python3 unity/Tools/Crowd/routes.py
 dotnet run --project unity/Checks/Packs -c Release
 dotnet run --project unity/Checks/Crowd -c Release
 dotnet run --project unity/Checks/FootTraffic -c Release
+dotnet run --project unity/Checks/Umbrellas -c Release
 ```
 
 The results live in `Assets/PragueDrive/Resources/Crowd` under the Unity project. Commit generated files alongside source edits. The tests sample the actual district ground and tram alignment. They check joint transforms across all six starts and simulate a driver approaching a conversation from both directions. A second pass exercises five headings at each resident, including paths that would ordinarily be blocked by buildings.

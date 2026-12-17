@@ -15,9 +15,12 @@ namespace PragueDrive
             readonly Transform body;
             readonly Transform[] joints = new Transform[Stride.Bind.Length];
             readonly SkinnedMeshRenderer renderer;
+            readonly Transform umbrella, canopy;
+            readonly MeshFilter frameMesh, canopyMesh;
+            readonly MeshRenderer frameRenderer, canopyRenderer;
             static readonly Bounds WalkBounds = new Bounds(new Vector3(0,.94f,0), new Vector3(1.6f,2.2f,1.9f));
 
-            internal Rig(Transform parent, Material cloth)
+            internal Rig(Transform parent, Material cloth, Material fabric)
             {
                 body = Child("Resident", parent);
                 for (int i=0; i<joints.Length; i++) joints[i] = Child("Joint "+i, body);
@@ -29,12 +32,44 @@ namespace PragueDrive
                 renderer.shadowCastingMode = ShadowCastingMode.On;
                 renderer.receiveShadows = true;
                 renderer.updateWhenOffscreen = false;
+
+                // The umbrella is a separate rigid pair under the pavement root,
+                // so the body's non-uniform build never skews the canopy.
+                umbrella = Child("Umbrella", parent);
+                canopy = Child("Canopy", umbrella);
+                canopy.localPosition = new Vector3(0, Umbrellas.Apex, 0);
+                (frameMesh, frameRenderer) = Part(umbrella, fabric);
+                (canopyMesh, canopyRenderer) = Part(canopy, fabric);
             }
 
-            internal void Hide() => renderer.enabled = false;
-
-            internal void Present(Stride pose, Mesh clothing)
+            static (MeshFilter, MeshRenderer) Part(Transform node, Material material)
             {
+                var filter = node.gameObject.AddComponent<MeshFilter>();
+                var part = node.gameObject.AddComponent<MeshRenderer>();
+                part.sharedMaterial = material;
+                part.shadowCastingMode = ShadowCastingMode.On;
+                part.receiveShadows = true;
+                part.enabled = false;
+                return (filter, part);
+            }
+
+            internal void Hide()
+            {
+                renderer.enabled = false;
+                frameRenderer.enabled = canopyRenderer.enabled = false;
+            }
+
+            internal void Present(Stride pose, Mesh clothing, Mesh frame, Mesh cover)
+            {
+                bool carry = pose.UmbrellaArm > 0 && frame && cover;
+                frameRenderer.enabled = canopyRenderer.enabled = carry;
+                if (carry)
+                {
+                    umbrella.SetLocalPositionAndRotation(Vector(pose.UmbrellaWorld), Rotation(pose.UmbrellaWorldRotation));
+                    canopy.localScale = Vector(Umbrellas.CanopyScale(pose.UmbrellaOpen));
+                    if (frameMesh.sharedMesh != frame) frameMesh.sharedMesh = frame;
+                    if (canopyMesh.sharedMesh != cover) canopyMesh.sharedMesh = cover;
+                }
                 body.SetLocalPositionAndRotation(Vector(pose.Origin), Rotation(pose.Rotation));
                 body.localScale = Vector(pose.Scale);
                 for (int i=0; i<joints.Length; i++)
@@ -67,8 +102,17 @@ namespace PragueDrive
             street.Conversations(x, z, rightX, rightZ);
         readonly Stride pose = new Stride();
         readonly Transform root;
-        readonly Material cloth, contact;
+        readonly Material cloth, contact, fabric;
         readonly Mesh[] wardrobe = new Mesh[24];
+        // Frame and canopy per colourway, detailed first then the far version.
+        readonly Mesh[] frames = new Mesh[2*Umbrellas.Colours.Length];
+        readonly Mesh[] canopies = new Mesh[2*Umbrellas.Colours.Length];
+
+        /// <summary>Rain hook, 0 dry to 1 full shower. Set before Step. The
+        /// crowd reacts over simulated seconds and holds still while paused.</summary>
+        internal float Rain { get; set; }
+        /// <summary>Crowd's own lagged response to Rain, 0 to 1.</summary>
+        internal float Wetness { get; private set; }
         readonly Rig[] rigs;
         int used;
 
@@ -107,6 +151,17 @@ namespace PragueDrive
                 cloth.SetTexture("_BaseMap", atlas);
                 cloth.SetFloat("_Smoothness", .14f);
                 cloth.SetFloat("_Cull", (int)CullMode.Off);
+
+                fabric = new Material(surface) { name = "Umbrella nylon" };
+                fabric.SetTexture("_BaseMap", Texture2D.whiteTexture);
+                fabric.SetFloat("_Smoothness", .32f);
+                fabric.SetFloat("_Cull", (int)CullMode.Back);
+                for (int i=0; i<Umbrellas.Colours.Length; i++)
+                    for (int level=0; level<2; level++)
+                    {
+                        frames[2*i+level] = Upload(Umbrellas.Frame(i, level == 0), "Umbrella frame "+i+" "+level);
+                        canopies[2*i+level] = Upload(Umbrellas.Canopy(i, level == 0), "Umbrella canopy "+i+" "+level);
+                    }
 
                 contact = new Material(surface) { name = "Pavement contact" };
                 contact.SetTexture("_BaseMap", Texture2D.whiteTexture);
@@ -194,15 +249,40 @@ namespace PragueDrive
             if (count != wardrobe.Length) throw new InvalidDataException("Incomplete crowd wardrobe.");
         }
 
+        static Mesh Upload(Umbrellas.Model model, string name)
+        {
+            var mesh = new Mesh { name = name };
+            var positions = new Vector3[model.Positions.Count];
+            var normals = new Vector3[positions.Length];
+            var colors = new Color32[positions.Length];
+            for (int i=0; i<positions.Length; i++)
+            {
+                positions[i] = Vector(model.Positions[i]);
+                normals[i] = Vector(model.Normals[i]);
+                uint c = model.Colors[i];
+                colors[i] = new Color32((byte)(c>>16), (byte)(c>>8), (byte)c, 255);
+            }
+            mesh.vertices = positions;
+            mesh.normals = normals;
+            mesh.colors32 = colors;
+            mesh.uv = new Vector2[positions.Length];
+            mesh.triangles = model.Indices.ToArray();
+            mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
         internal void Reset(DriveModel car)
         {
             street.Reset(car);
+            Wetness = Mathf.Clamp01(Rain);
             Draw();
         }
 
         internal void Step(DriveModel car, float dt, DriveObstacle walker = default)
         {
             street.Step(car, dt, walker);
+            Wetness = Umbrellas.Advance(Wetness, Rain, dt);
             Draw();
         }
 
@@ -213,10 +293,12 @@ namespace PragueDrive
             foreach (var person in street.Residents)
             {
                 if (!person.Visible) continue;
-                pose.Solve(street, person);
+                float umbrella = Umbrellas.Deploy(person, Wetness);
+                pose.Solve(street, person, Umbrellas.Arm(umbrella), Umbrellas.Open(umbrella));
                 patches.Add(pose, street, person);
-                var rig = rigs[n] ??= new Rig(root, cloth);
-                rig.Present(pose, wardrobe[person.Batch]);
+                var rig = rigs[n] ??= new Rig(root, cloth, fabric);
+                int style = 2*Umbrellas.Palette(person) + (person.Batch & 1);
+                rig.Present(pose, wardrobe[person.Batch], frames[style], canopies[style]);
                 n++;
             }
             for (int i=n; i<used; i++) rigs[i].Hide();
@@ -253,6 +335,9 @@ namespace PragueDrive
             disposed = true;
             Object.Destroy(root.gameObject);
             foreach (var mesh in wardrobe) if (mesh) Object.Destroy(mesh);
+            foreach (var mesh in frames) if (mesh) Object.Destroy(mesh);
+            foreach (var mesh in canopies) if (mesh) Object.Destroy(mesh);
+            if (fabric) Object.Destroy(fabric);
             if (shadows) Object.Destroy(shadows);
             if (cloth) Object.Destroy(cloth);
             if (contact) Object.Destroy(contact);
