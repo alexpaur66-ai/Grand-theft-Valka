@@ -27,6 +27,7 @@ TARGET = '35184422304286'
 WAY = 50215454
 STATION_M = 2788.1           # Survey/targets.csv
 WALL_HALF = .09              # street.obstacles() building wall half thickness
+FLOOR_FINISH = .006         # thin concrete over the wheel surface
 ROOF_SLAB = .20              # roof slab thickness below the eaves (m)
 
 
@@ -132,6 +133,31 @@ def inner_ring(ring, inset):
     return pts[order]
 
 
+def lighting_csv(s=None):
+    """Describe only the enclosed bay. The other camera ceilings are open canopies."""
+    from geometry import elevation
+    if s is None:
+        s = site()
+    door = s['door']
+    centre = np.asarray(door['centre'])
+    outward = np.asarray(s['face']['outward'])
+    right = np.array([outward[1], -outward[0]])
+    inside = inner_ring(np.asarray(s['outline']), WALL_HALF) - centre
+    local = inside @ np.stack((right, -outward), axis=1)
+    front, rear = np.split(local[np.argsort(local[:, 1])], 2)
+    left, right_rear = rear[np.argsort(rear[:, 0])]
+    half = np.ptp(front[:, 0]) * .5
+    slope = (elevation(*(centre+right)) - elevation(*(centre-right))) * .5
+    yaw = np.degrees(np.arctan2(*outward))
+    header = ('x,z,yaw,frontHalfWidth,depth,ceiling,doorHalfWidth,doorHead,'
+              'floorY,floorSlopeX,backLeft,backRight,backDepthLeft,backDepthRight')
+    values = (*centre, yaw, half, max(rear[:, 1]), s['ceiling']['height'],
+              door['half_width'], door['head'], door['sill']+FLOOR_FINISH, slope,
+              left[0], right_rear[0], left[1], right_rear[1])
+    digits = (4, 4, 9, 5, 5, 10, 7, 10, 7, 4, 5, 5, 5, 5)
+    return header + '\n' + ','.join(f'{v:.{n}f}' for v, n in zip(values, digits)) + '\n'
+
+
 def contacts(points, ceilings):
     """Preserve the three closed wall rows in order. Split just the front."""
     s = site()
@@ -194,4 +220,6 @@ if __name__ == '__main__':
     out = dict(site(), overhang=ceiling_row())
     text = json.dumps(out, indent=1)
     (HERE/'site.json').write_text(text+'\n', encoding='utf-8')
+    from geometry import RES
+    (RES/'CoveredLighting.csv').write_text(lighting_csv(), encoding='utf-8', newline='\n')
     print(text)

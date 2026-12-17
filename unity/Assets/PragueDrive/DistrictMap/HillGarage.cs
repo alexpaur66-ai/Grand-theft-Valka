@@ -31,12 +31,15 @@ namespace PragueDrive
             return offset < 1.45f && depth > -5.8f && depth < .7f;
         }
 
-        internal static string DriveHint(DriveModel car)
+        internal static string DriveHint(DriveModel car, bool hasExit)
         {
             var (offset, depth) = Local(car.X, car.Z);
             if (offset > 11 || depth > 9 || depth < -5.8f) return null;
             if (depth > -1 || offset > 1.45f)
                 return "Shift   Slow manoeuvres    /    Pull in or back in";
+            // A real exit takes priority over the nominal guide stripe. Current
+            // obstacles may close either side of an otherwise good parking pose.
+            if (hasExit && depth <= -2.9f) return "F    Get out through the clear door";
             if (Abs(IEEERemainder(car.Yaw - OutwardYaw, 180)) > 2)
                 return "Straighten the car in the opening";
             bool doorRoom = offset >= .34f && offset <= .40f;
@@ -44,7 +47,7 @@ namespace PragueDrive
                 return doorRoom ? "Ease farther into the bay" : "Aim 35 cm off-centre to leave room for a door";
             if (!doorRoom) return DoorRoom;
             if (depth < -3.8f) return "Move slightly toward the opening";
-            return car.BodySpeed <= DriveModel.Stopped ? "F    Get out through the clear door" : "Space    Stop to get out";
+            return car.BodySpeed <= DriveModel.Stopped ? DoorRoom : "Space    Stop to get out";
         }
     }
 }

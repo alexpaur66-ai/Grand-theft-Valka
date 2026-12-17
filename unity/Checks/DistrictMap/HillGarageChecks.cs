@@ -68,13 +68,27 @@ static class HillGarageChecks
         float yaw = HillGarage.OutwardYaw + (noseIn ? 180 : 0);
         var centre = HillGarage.At(0, -3.5f);
         car.Reset(centre.X, centre.Y, yaw);
-        Check(!walker.TryExit(car) && HillGarage.DriveHint(car) == HillGarage.DoorRoom,
+        Check(!walker.TryExit(car) && HillGarage.DriveHint(car, walker.HasExit(car)) == HillGarage.DoorRoom,
               "A centred car needs the door clearance cue");
 
+        // The 35 cm target is guidance, not a scoring window. Ask the normal
+        // door code which of these poses can be left from each side.
+        foreach (var offset in new[] { .17f, .31f, .35f, .43f, .50f })
+        {
+            var other = HillGarage.At(side * offset, -3.35f);
+            car.Reset(other.X, other.Y, yaw);
+            bool clear = walker.HasExit(car);
+            Check(!walker.Active && !walker.CanEnter && car.X == other.X && car.Z == other.Y &&
+                  car.Yaw == yaw && car.BodySpeed == 0, "Garage hints must not park or move the player");
+            string hint = HillGarage.DriveHint(car, clear);
+            Check(clear == hint.StartsWith("F    ") && clear == walker.TryExit(car),
+                  "Exit guidance matches real landing clearance");
+            walker.Reset();
+        }
         var parked = HillGarage.At(.36f * side, -3.5f);
         car.Reset(parked.X, parked.Y, yaw);
         float parkedYaw = car.Yaw;
-        Check(HillGarage.DriveHint(car) == "F    Get out through the clear door" &&
+        Check(HillGarage.DriveHint(car, walker.HasExit(car)) == "F    Get out through the clear door" &&
               walker.TryExit(car) && walker.TryGetGtDoor(out bool right, out float opening, out _) &&
               right == (noseIn ? side > 0 : side < 0) && opening > 0,
               "Leave by the clear door with either heading and vehicle");

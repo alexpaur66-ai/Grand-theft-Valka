@@ -35,6 +35,16 @@ class Site(unittest.TestCase):
         cls.ground = ground()
         cls.site = garage.site()
 
+    def test_shelter_tracks_the_inner_walls_and_opening(self):
+        stored = (RES/'CoveredLighting.csv').read_text(encoding='utf-8')
+        self.assertEqual(stored, garage.lighting_csv())
+        row, = csv.DictReader(stored.splitlines())
+        door = self.site['door']
+        self.assertAlmostEqual(float(row['doorHead']), door['head'], places=5)
+        self.assertAlmostEqual(float(row['floorY']), door['sill']+bay.FLOOR, places=5)
+        self.assertAlmostEqual(float(row['ceiling']), garage.ceiling_row()[-1], places=5)
+        self.assertGreater(float(row['frontHalfWidth']), float(row['doorHalfWidth']))
+
     def test_committed_site_is_current(self):
         stored = json.loads((HERE/'site.json').read_text(encoding='utf-8'))
         fresh = json.loads(json.dumps(dict(garage.site(), overhang=garage.ceiling_row())))

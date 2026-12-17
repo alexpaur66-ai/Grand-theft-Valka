@@ -388,7 +388,7 @@ namespace PragueDrive
                     hint = "District edge    /    Turn back or press X to recover";
             }
             else if (edge < 42) hint = "Edge of the district     /     X    Return to the road";
-            else if (hint.Length == 0 && game.Pin.Name == HillGarage.Name && HillGarage.DriveHint(car) is string garageHint)
+            else if (hint.Length == 0 && game.Pin.Name == HillGarage.Name && game.GarageHint is string garageHint)
                 hint = garageHint;
             else if (hint.Length == 0 && !game.Challenges.HillDriving && !game.Challenges.ShowParking)
             {

@@ -35,7 +35,7 @@ from geometry import elevation  # noqa: E402
 from HillGarage import garage  # noqa: E402
 
 WALL = garage.WALL_HALF       # match the inner faces of the collision rows
-FLOOR = .006                  # thin floor finish over the asphalt
+FLOOR = garage.FLOOR_FINISH
 LEAF = .045
 SLATS = 9
 
