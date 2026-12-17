@@ -98,6 +98,7 @@ namespace PragueDrive
 
         WalkPadContext context;
         PadButtons previous, latched;
+        bool sampledWhileOff;
         bool moveLatched, lookLatched, sprinting, riseArmed = true;
 
         public WalkPadContext Context => context;
@@ -108,6 +109,7 @@ namespace PragueDrive
         {
             context = WalkPadContext.Off;
             previous = latched = PadButtons.None;
+            sampledWhileOff = false;
             moveLatched = lookLatched = sprinting = false;
             riseArmed = true;
         }
@@ -120,13 +122,21 @@ namespace PragueDrive
             in WalkKeys keys, bool pausePressed = false)
         {
             float dt = seconds > 0 && seconds < float.PositiveInfinity ? Math.Min(MaxStep, seconds) : 0f;
-            if (!connected || now == WalkPadContext.Off)
+            if (!connected)
             {
                 Reset();
                 return Keyboard(keys);
             }
 
             PadButtons held = s.Buttons;
+            if (now == WalkPadContext.Off)
+            {
+                // A transfer suppresses commands but still samples button releases.
+                Reset();
+                previous = held;
+                sampledWhileOff = true;
+                return Keyboard(keys);
+            }
             float mx = Axis(s.LeftX), my = Axis(s.LeftY), lx = Axis(s.RightX), ly = Axis(s.RightY);
             float moveMag = Radial(ref mx, ref my, 1f);
             float lookMag = Radial(ref lx, ref ly, LookCurve);
@@ -135,7 +145,8 @@ namespace PragueDrive
             // that is still held. Each one stays dead until it returns to rest on its own.
             if (now != context)
             {
-                latched = held;
+                latched = sampledWhileOff ? held & previous : held;
+                sampledWhileOff = false;
                 moveLatched = moveMag > 0;
                 lookLatched = lookMag > 0;
                 sprinting = false;

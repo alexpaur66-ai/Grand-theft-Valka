@@ -26,3 +26,5 @@ Centre both sticks and release buttons and triggers after a focus change or reco
 ## Managed checks
 
 Run `unity/Tools/Input/WalkPad/run_checks.sh` from the repository root. Set `DOTNET` to the .NET executable if needed. The checks use the production adapter and the walking controls with an injected C# XInput provider. They cover button dispatch, simultaneous keyboard and controller input, neutral latches, walking and re-entry at five frame rates, stick response, disconnection and allocations. See [runtime integration](HOOKS.md) and the [Windows player test](../../Editor/WindowsXboxInput.md).
+
+Run [LiveCheck](LiveCheck/README.md) to walk and ride both trams through the game’s input dispatch with an injected controller.

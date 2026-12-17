@@ -252,6 +252,25 @@ static class Program
         Check(f.Commands == C.None && f.Forward == 0, "pause frame produces nothing");
         Check(!g.Has(C.WalkBack) && back.Commands == C.None && back.Forward == 0, "held controls stay latched across the map");
 
+        // Transfers suppress input through the fade. A held button must wait
+        // for release, while a button seen neutral may be pressed at the cut.
+        pad = new WalkPad();
+        var suppressed = pad.Step(X.Off, true, S(B.A), 1 / 60f, NoKeys);
+        f = pad.Step(X.OnTram, true, S(B.A), 1 / 60f, NoKeys);
+        Check(suppressed.Commands == C.None && !f.Has(C.Interact), "held A across the fade stays latched");
+        pad.Step(X.Off, true, S(B.A), 1 / 60f, NoKeys);
+        pad.Step(X.Off, true, S(), 1 / 60f, NoKeys);
+        g = pad.Step(X.OnTram, true, S(B.A), 1 / 60f, NoKeys);
+        Check(g.Has(C.Interact), "fresh A after a sampled neutral during the fade is accepted");
+        pad.Step(X.Off, true, S(), 1 / 60f, NoKeys);
+        pad.Reset();
+        f = pad.Step(X.Map, true, S(B.Y), 1 / 60f, NoKeys);
+        Check(!f.Has(C.WalkBack), "a mode reset discards neutral sampled during a fade");
+        pad.Step(X.Off, true, S(), 1 / 60f, NoKeys);
+        pad.Step(X.Off, false, S(), 1 / 60f, NoKeys);
+        f = pad.Step(X.InCar, true, S(B.DPadDown), 1 / 60f, NoKeys);
+        Check(!f.Has(C.ChangeSeat), "a disconnect discards neutral sampled during a fade");
+
         // Focus loss and disconnect: reset; on reconnect a held button is latched.
         pad = new WalkPad();
         pad.Step(X.OnFoot, true, S(), 1 / 60f, NoKeys);
