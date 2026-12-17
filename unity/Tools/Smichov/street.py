@@ -257,7 +257,8 @@ def wall_boxes(points, *, closed=True):
 
 # Preserve all pre-existing PG01 indices. The original street cars and the
 # SouthCourt selection precede the gardens. Later Fleet sections follow them.
-STREET_FLEET_COUNT = 62
+# 62 until the DMR 5G ground retired three hill bays (Fleet/parking.py).
+STREET_FLEET_COUNT = 59
 
 
 def fleet_groups():

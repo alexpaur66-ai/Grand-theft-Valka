@@ -48,6 +48,17 @@ SHAPES = [
     Shape(2.298, .926, 1.92, .336, 1.454, .808, "delivery"),
 ]
 BOXFILE = DATA / "fleet-collisions.json"
+# Street bays re-planned on the DMR 5G ground (bare slope 8 to 21 % under the
+# old bays). Positions are art-directed, not mapped. Boxes as in BOXFILE.
+LIDAR_RETIRED = [
+    [-236.21, -1863.628, 0.946, 2.252, -54.847],   # Kroupova: no bay within the limit, dropped
+    [-241.208, -1860.131, 0.965, 2.172, -54.847],   # Kroupova: no bay within the limit, dropped
+    [-102.653, -1776.415, 0.865, 1.912, 76.807],    # Pod Děvínem side street: moved 1.9 m
+    [-101.912, -1560.026, 0.865, 1.912, 18.704],     # Koulka: no bay within the limit, dropped
+]
+LIDAR_ADDED = [
+    [-100.706, -1775.959, 0.865, 1.912, 76.807],
+]
 SOUTH_COURT_DIR = DATA.parent / "SouthCourt"
 RESOURCE = RES.parent / "Fleet"
 HILL_PICKS = DATA.parents[1] / 'MotorPool/HillParking/picks.csv'
@@ -412,8 +423,16 @@ def plan():
     layout, chosen = south_plan()
     if chosen:
         original = layer("fleet-collisions")[:STREET_FLEET_COUNT]
-        if len(parked) != STREET_FLEET_COUNT or [b.box for b in parked] != original:
-            raise ValueError("South court layout changed the original 62 fleet poses or order")
+        got = [b.box for b in parked]
+        if len(parked) != STREET_FLEET_COUNT or got != original:
+            # The DMR 5G ground made four of the 62 earlier bays too steep for
+            # the parking grade limit. Accept exactly that re-plan once, while
+            # the previous bake still holds the 62 poses. Every other pose and
+            # the order of the rest must stay identical.
+            previous = layer("fleet-collisions")[:STREET_FLEET_COUNT + len(LIDAR_RETIRED) - len(LIDAR_ADDED)]
+            kept = [b for b in previous if b not in LIDAR_RETIRED]
+            if [b for b in got if b not in LIDAR_ADDED] != kept or sorted(b for b in got if b in LIDAR_ADDED) != sorted(LIDAR_ADDED):
+                raise ValueError("South court layout changed the original fleet poses or order")
         parked.extend(court_bays(layout, chosen, parked, layers, ground, route))
     parked.extend(hill_bays(parked, layers, ground, route, forbidden))
     return parked, bad

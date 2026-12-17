@@ -25,6 +25,7 @@ BLACK = '171c21'
 ALLOY = '788588'
 ZINC = 'a0a9a8'
 PALE = 'd8dad4'
+PAD_STONE = 'b9b6ae'  # estimated finish of a level bench pad
 RED = 'b52d29'
 GOLD = 'eeb63c'
 TIMBER = ['995838', 'bc7542', 'aa6337', 'af7043']
@@ -481,6 +482,7 @@ class Placement:
         self.placed = []
         self.counts = Counter()
         self.skipped = Counter()
+        self.pads = []
         self.occupied = defaultdict(list)
 
         self.road = self.layers['road'].buffer(.225,quad_segs=3)
@@ -523,8 +525,21 @@ class Placement:
                     return False
         return True
 
-    def place(self, kind, x, z, yaw, w, d, radius, outward=None, spacing=.46):
-        """Search near the source, preferring its curb side and paved ground."""
+    def place(self, kind, x, z, yaw, w, d, radius, outward=None, spacing=.46, pad=False):
+        """Search near the source, preferring its curb side and paved ground.
+
+        With pad=True a mapped item that finds no level plot is set on a
+        small level pad at the best clear plot instead of being dropped.
+        """
+        if self._place(kind, x, z, yaw, w, d, radius, outward, spacing, steep=False):
+            return True
+        if pad and self._place(kind, x, z, yaw, w, d, radius, outward, spacing, steep=True):
+            self.counts[kind+'_on_pad'] += 1
+            self.skipped[kind] -= 1
+            return True
+        return False
+
+    def _place(self, kind, x, z, yaw, w, d, radius, outward, spacing, steep):
         # For road-facing benches/fronts the outward direction is behind them.
         toward = yaw+180 if outward is None else outward
         best, selected = float('inf'), None
@@ -544,7 +559,7 @@ class Placement:
                     score += 1.86
                 if score>=best:
                     continue
-                if max(w,d)>.58:
+                if max(w,d)>.58 and not steep:
                     # Reject steep plots that would leave a free-standing leg.
                     corners = np.asarray(foot.exterior.coords)
                     dy = np.ptp(elevation(corners[:,0],corners[:,1]))
@@ -556,7 +571,18 @@ class Placement:
             return False
         xx,zz,foot = selected
         y = elevation(xx,zz)+CURB
-        self.mesh.origin(xx,y,zz,yaw,self.path.project(Point(xx,zz)))
+        if steep:
+            # Level pad: the seat stands on the highest corner and a slab
+            # fills down to the lowest one, as on a sloping pavement.
+            corners = np.asarray(foot.exterior.coords)
+            ground = elevation(corners[:,0],corners[:,1])+CURB
+            y = float(ground.max())
+            depth = y-float(ground.min())+.06
+            self.mesh.origin(xx,y,zz,yaw,self.path.project(Point(xx,zz)))
+            self.mesh.box(0,-depth/2+.02,0,2*w+.16,depth,2*d+.16,PAD_STONE)
+            self.pads.append((kind,round(xx,3),round(zz,3),round(depth,3)))
+        else:
+            self.mesh.origin(xx,y,zz,yaw,self.path.project(Point(xx,zz)))
         self.occupied[math.floor(xx/5),math.floor(zz/5)].append(foot.buffer(spacing,quad_segs=3))
         self.placed.append((kind,xx,zz,yaw,math.hypot(xx-x,zz-z)))
         self.counts[kind] += 1
@@ -625,7 +651,8 @@ class Placement:
                         a,b = polar(face)
                         x,z = x+.55*a,z+.55*b
                         radius = 0
-                    if self.place(kind,x,z,face,.90,.38,radius):
+                    # Mapped seats keep their place on steep lidar ground.
+                    if self.place(kind,x,z,face,.90,.38,radius,pad=True):
                         m.bench()
                         self.collision(.883,.312)
                 elif kind in ('post_box','waste_basket'):
@@ -930,6 +957,7 @@ class Placement:
             raise ValueError(f'Obstruction at {closest:.3f} metres')
         print('Installed',dict(self.counts))
         print('No suitable space',dict(self.skipped))
+        print('On level pads',self.pads)
         print('Colliders',len(collision),'Minimum road-line clearance',round(closest,3))
         total = 0
         for key,m in self.mesh.batches.items():
