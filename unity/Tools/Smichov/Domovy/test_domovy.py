@@ -60,7 +60,7 @@ class DomovyLayer(unittest.TestCase):
         cls.upper = sh.Polygon([f.a for f in cls.layer.upper])
         cls.facade = [b for b in cls.batches if b['texture'] in ('Smichov/FacadeLime', 'Smichov/FacadeBays')]
         # Portal, bollard caps, then upper floors share one untextured batch.
-        metal, = [b for b in cls.batches if not b['texture']]
+        metal, = [b for b in cls.batches if not b['texture'] and b['mode'] == 'solid']
         n = cls.layer.portal_vertices
         indices = metal['indices'].reshape(-1, 3)
         cls.portal = dict(metal, positions=metal['positions'][:n], indices=indices[indices.max(1) < n])
@@ -92,7 +92,7 @@ class DomovyLayer(unittest.TestCase):
 
     def test_budget(self):
         count = sum(b['indices'].size // 3 for b in self.batches)
-        self.assertLessEqual(len(self.batches), 5)
+        self.assertEqual(len(self.batches), 6)
         self.assertLess(count, 40000)
         for batch in self.batches:
             self.assertLess(len(batch['positions']), 65535, batch['name'])
@@ -114,7 +114,7 @@ class DomovyLayer(unittest.TestCase):
         self.assertEqual(sum(b.kind == 'door' for b in bays), 3)
         self.assertEqual(sum(b.kind == 'window' for b in bays), 17)
         # Replace 75 Radlická and 25 court sashes. The north end adds 20 panels.
-        self.assertEqual(self.layer.report['punched windows'], 926)
+        self.assertEqual(self.layer.report['punched windows'], 925)
         self.assertEqual(self.layer.report['blue panels'], 75+25+20)
         # Replace just the Radlická row, preserving all other punched panes.
         self.assertEqual(self.layer.report['attic windows'], 165-28)
@@ -439,6 +439,8 @@ class DomovyLayer(unittest.TestCase):
             if batch['texture'] != 'Smichov/FacadeLime':
                 continue
             c = batch['colors'][:, :3].astype(int)
+            if batch['name'] == self.layer.lime(self.layer.side_door.face).name:
+                c = c[:-len(self.layer.side_door.stone.points)]
             # Portal limestone is separate from the cool render. Verify its
             # exact palette before checking all remaining vertices as usual.
             if batch['name'] == self.layer.lime(self.layer.entrance()[0]).name:

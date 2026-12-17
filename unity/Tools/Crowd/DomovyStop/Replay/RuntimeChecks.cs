@@ -108,7 +108,12 @@ static class RuntimeChecks
                 if (hidden != nextHidden)
                 {
                     Expect(!watching, "An actor transferred while the E2 mouth was visible");
-                    if (nextHidden >= 0) leaves++;
+                    if (nextHidden >= 0)
+                    {
+                        Expect(Vector2.Distance(actors[nextHidden].Position, group.HidePoint) <= .02f,
+                            "An actor left the pavement away from the stairwell");
+                        leaves++;
+                    }
                     else returns++;
                     hidden = nextHidden;
                 }
@@ -116,6 +121,42 @@ static class RuntimeChecks
             Expect(leaves >= 2 && returns >= 2 && closest >= .51f,
                 $"Waiting route did not circulate safely ({leaves}/{returns} transfers, closest {closest:F2} m)");
             Console.WriteLine($"PASS actual crowd at {rate} Hz, {leaves}/{returns} offscreen transfers, closest resident {closest:F2} m");
+        }
+    }
+
+    // A car pulls close enough to make a person step away from the route while
+    // the player still sees the pavement, with the metro stairwell out of view.
+    static void YieldOnDeparture()
+    {
+        foreach (int rate in new[] { 30, 10, 60, 144 })
+        {
+            var (group, car) = Start(crossover: rate >= 60);
+            var person = group.People[0];
+            float step = 1f / rate;
+            int stopped = -1;
+            bool yielded = false, transferred = false;
+            for (int i = 0; i < 210 * rate; i++)
+            {
+                if (stopped < 0 && person.Position.Y < -421.0f && person.Position.X < -40)
+                {
+                    stopped = i;
+                    car.Reset(-36.05f, -418.08f, 90);
+                }
+                if (stopped >= 0 && i == stopped + 42*rate)
+                    car.Reset(Camera.X, Camera.Y, 0);
+                Step(group, car, step, watchingExit: false, observer: Camera);
+                yielded |= person.Yielding;
+                bool contact = group.Street.Boxes[group.Street.RouteCount].HalfWidth > 0;
+                Expect(person.Visible == contact, "Contact lost before the waiting body");
+                if (person.Visible) continue;
+                float gap = Vector2.Distance(person.Position, group.HidePoint);
+                Expect(i > stopped + 42*rate, $"Unexpected disappearance after {(i-stopped)*step:F2} s at {rate} Hz near {person.Position}");
+                Expect(gap <= .02f, $"At {rate} Hz a yielding rider vanished {gap:F3} m from E2");
+                transferred = true;
+                break;
+            }
+            Expect(stopped > 0 && yielded && transferred, $"Missed delayed departure at {rate} Hz ({stopped}/{yielded}/{transferred})");
+            Console.WriteLine($"PASS {rate} Hz, E2 transfer after yielding, with synchronized contact");
         }
     }
 
@@ -262,6 +303,7 @@ static class RuntimeChecks
     internal static void Run()
     {
         PriorResidents();
+        YieldOnDeparture();
         Transfers();
         Walking();
         Cars();

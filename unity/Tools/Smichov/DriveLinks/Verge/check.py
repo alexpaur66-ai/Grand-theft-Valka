@@ -45,12 +45,11 @@ def verify(ground, top_path=None, street_path=None):
         header = Path(top_path).read_text(encoding='utf-8-sig').splitlines()[0]
         assert header == 'x,z,halfWidth,halfLength,yaw,top', header
         installed = np.loadtxt(top_path, delimiter=',', skiprows=1, dtype='<f4')
-        start = len(installed) - len(rows)
-        np.testing.assert_array_equal(installed[start:, :5], rows)
-        np.testing.assert_array_equal(installed[start:, 5], tops[:, 5])
+        start = 113  # After the HillHomes cheek, before the Na Konvářce gate.
+        np.testing.assert_array_equal(installed[start:start+len(rows), :5], rows)
+        np.testing.assert_array_equal(installed[start:start+len(rows), 5], tops[:, 5])
         # The street lamps and stop bin follow these wall contacts.
         np.testing.assert_array_equal(ground.obstacles[12931:12931+len(rows)].astype('<f4'), rows)
-        assert start >= 113
         print(f'PASS {start} earlier camera tops and {len(rows)} new tops match the wall contacts')
     if street_path:
         names = {batch['name'] for batch in meshes}

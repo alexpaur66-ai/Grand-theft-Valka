@@ -92,8 +92,51 @@ static partial class Program
             synth.Render(block, 2, paused);
         }
         Check(GC.GetAllocatedBytesForCurrentThread() == allocated, "A hill courtyard allocated during movement or rendering");
+        CheckCourtInterruption(court, verge);
         Console.WriteLine($"PASS  Hill courts and garden path, rain, moonlight, occlusion, doors, ambience, pause and rates. " +
             $"Garden {20 * Math.Log10(lawn):F1}, wet court with crowd {20 * Math.Log10(ceramics):F1} dBFS RMS");
+    }
+
+    static void CheckCourtInterruption(in HillCourtsListener court, in HillCourtsListener garden)
+    {
+        const int rate = 48000;
+        var oldGarden = new HillCourtsSound(rate);
+        var liveGarden = new HillCourtsSound(rate, includeCourt: false);
+        var a = new float[2 * 480];
+        var b = new float[a.Length];
+        for (int i = 0; i < 1600; i++)
+        {
+            Array.Clear(a, 0, a.Length);
+            Array.Clear(b, 0, b.Length);
+            oldGarden.MixInto(a, 2, garden, 1, false);
+            liveGarden.MixInto(b, 2, garden, 1, false);
+            Check(Rms(a, b) == 0, "The courtyard reshuffled the garden phrases");
+        }
+
+        var mailbox = new DriveMailbox();
+        var scene = new DriveFrame {
+            Volume = .8f, Rpm = 900, Gear = 1, Walk = new WalkFrame { Active = true }, HillCourts = court
+        };
+        var dry = scene;
+        dry.HillCourts = default;
+        var mixed = new DriveSynth(rate, false);
+        var control = new DriveSynth(rate, false);
+        mailbox.Publish(scene);
+        bool sounded = false;
+        for (int i = 0; i < 700; i++)
+        {
+            mixed.Render(a, 2, mailbox.Read());
+            control.Render(b, 2, dry);
+            if (Rms(a, b) > .00002) { sounded = true; break; }
+        }
+        Check(sounded, "No audible crockery before the pause test");
+        var paused = scene;
+        paused.Paused = true;
+        mailbox.Publish(paused, false);
+        mailbox.Publish(scene);
+        mixed.Render(a, 2, mailbox.Read());
+        control.Render(b, 2, dry);
+        Check(Rms(a, b) == 0, "An interrupted clink replayed when the callback missed the pause");
     }
 
     static double HillCourtStem(int rate, DriveFrame scene, out float peak)

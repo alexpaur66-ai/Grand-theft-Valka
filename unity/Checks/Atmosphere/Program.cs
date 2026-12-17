@@ -36,6 +36,16 @@ static class Program
         Check(nearest == new Vector4(nearby[0], 1), "Portal lamp missing or fading at the door");
     }
 
+    static void CheckSideEntry(LampField field)
+    {
+        var centre = new Vector3(-33.256f, 7.766f, -400.944f);
+        var nearby = field.Lights.Where(p => Vector3.Distance(p, centre) < .01f).ToArray();
+        Check(nearby.Length == 1, "Expected one Stroupežnického lens under the lintel");
+        var nearest = field.Select(new Vector3(-31.18f, 7.08f, -399.49f))[0];
+        Check(new Vector3(nearest.X, nearest.Y, nearest.Z) == nearby[0] && nearest.W > .8f,
+            "Side-entry lamp missing or fading on the pavement");
+    }
+
     static void CheckTerminal(LampField field, int fixtureCount)
     {
         // Lens centres, rounded to the nearest decimetre. Seven platform
@@ -114,13 +124,17 @@ static class Program
                     else collectExcluded?.Invoke(geometry);
                 });
         }
+        ReadFixtures("Smichov/Domovy");
+        Check(field.Lights.Count == 1, "Domovy must contribute just the side-entry lens");
+        int firstFixture = field.Lights.Count;
         ReadFixtures("Smichov/Fixtures");
         int fixtureCount = field.Lights.Count;
-        CheckReturnLamps(field, 115 + 1);
+        CheckReturnLamps(field, firstFixture + 116);
         var excluded = new LampField();
         ReadFixtures("Smichov/Terminal", excluded.Collect);
         CheckTerminal(field, fixtureCount);
         CheckPortal(field);
+        CheckSideEntry(field);
         Check(excluded.Lights.Count > 0, "Expected excluded terminal canopy geometry with lamp colours");
         Check(File.ReadAllText(Data("PragueSurface.shader")).Contains($"_PragueLamps[{LampField.Slots}]"),
             "Light slot count differs from the shader");

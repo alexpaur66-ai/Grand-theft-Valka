@@ -3,8 +3,8 @@
 Za Ženskými domovy.
 
 Render-only. Balconies project above the walkable paths. Ground elements
-lie flush on Ground.bytes. The layer adds no collision, moves no door and
-changes no mapped outline or height.
+lie flush on Ground.bytes. The layer adds no collision and retains the
+mapped entrances, outline and height.
 
     python3 unity/Tools/Smichov/Domovy/domovy.py           # write Domovy.bytes
     python3 unity/Tools/Smichov/Domovy/domovy.py --check   # rebuild and compare
@@ -399,8 +399,29 @@ CAPITALS = {
 CAPITALS['É'] = CAPITALS['E'] + [[(2.2, 12), (4.7, 13.6)]]
 
 
+def lay_setts(mesh, ground, face, u0, u1, reach, color):
+    """Lay a sett threshold flush on the baked pavement in front of a door."""
+    area = sh.Polygon([face.xz(u0, .02), face.xz(u1, .02), face.xz(u1, reach), face.xz(u0, reach)])
+    laid = 0.
+    for i in sorted(ground.tree.query(area, predicate='intersects')):
+        if ground.kinds[i] != 2:
+            continue
+        piece = ground.shapes[i].intersection(area)
+        a, b, c = ground.tris[i]
+        n = np.cross(b-a, c-a)
+        for part in getattr(piece, 'geoms', [piece]):
+            if part.geom_type != 'Polygon' or part.area < 1e-4:
+                continue
+            xz = np.asarray(sh.orient_polygons(part).exterior.coords)[:-1]
+            y = a[1] - (n[0]*(xz[:, 0]-a[0]) + n[2]*(xz[:, 1]-a[2]))/n[1] + FLUSH
+            pts = np.column_stack([xz[:, 0], y, xz[:, 1]])
+            mesh.polygon(pts, color, xz/2.85, facing=(0, 1, 0))
+            laid += part.area
+    return area, laid
+
+
 class Layer:
-    def __init__(self):
+    def __init__(self, *, side_entry=True):
         self.houses = read_pack(RES / 'Houses.bytes')
         self.ground = Ground()
         self.body = faces_of(outline('buildings.json', COMPLEX))
@@ -423,6 +444,8 @@ class Layer:
         self.rng = random.Random(39_42)
         self.openings = []      # glass openings that take a per-window tint (tints.py)
         self.report = {}
+        self.side_entry = side_entry
+        self.side_door = None
 
     def lime(self, face):
         return self.plaster['west' if face.a[0] < self.middle else 'east']
@@ -444,6 +467,8 @@ class Layer:
         return face, float(u[0])
 
     def facades(self):
+        from side_door import AXIS, FACE, HALF, SideDoor
+
         main_face, main_u = self.entrance()
         ground, _ = self.foot(main_face, main_u)
         # A sloping street changes individual bay bottoms. Group the sash
@@ -488,9 +513,15 @@ class Layer:
                 if face is main_face and first and abs(c-main_u) < 1.4+ww/2:
                     continue
                 holes.append((hole, panel))
-            openings[face.index].extend(hole for hole, _ in holes)
+            cuts = openings[face.index]
             for (a, b, low, high), panel in holes:
                 tile = self.rng.choice(SASH_TILES)
+                centre = (a+b)/2
+                if self.side_entry and face.index == FACE and first and abs(centre-AXIS) < .01:
+                    # Keep the chosen curtain tile in the random sequence.
+                    self.side_door = SideDoor(self.ground, face, centre, high)
+                    continue
+                cuts.append((a, b, low, high))
                 if panel:
                     # Opaque, set in the same reveal as the glass beside it.
                     panels += 1
@@ -508,6 +539,11 @@ class Layer:
         # One continuous rendered surface per elevation. End the plaster
         # inside each stone door surround, leaving the fittings exposed.
         openings[main_face.index].append((main_u-1.15, main_u+1.15, 0., ground+3.1))
+        if self.side_entry:
+            if self.side_door is None:
+                raise ValueError('The Stroupežnického sash slot moved')
+            door = self.side_door
+            openings[FACE].append((door.u-HALF, door.u+HALF, 0., door.head))
         for bay in self.bays:
             if bay.kind == 'door' and bay.face in openings:
                 margin = .47 if bay.face in self.prominent() else .33
@@ -616,23 +652,7 @@ class Layer:
 
     def mat(self, face, u0, u1, reach):
         """Sett threshold laid flush on the baked pavement in front of a door."""
-        area = sh.Polygon([face.xz(u0, .02), face.xz(u1, .02), face.xz(u1, reach), face.xz(u0, reach)])
-        hits = self.ground.tree.query(area, predicate='intersects')
-        laid = 0.
-        for i in sorted(hits):
-            if self.ground.kinds[i] != 2:
-                continue
-            piece = self.ground.shapes[i].intersection(area)
-            a, b, c = self.ground.tris[i]
-            n = np.cross(b-a, c-a)
-            for part in getattr(piece, 'geoms', [piece]):
-                if part.geom_type != 'Polygon' or part.area < 1e-4:
-                    continue
-                xz = np.asarray(sh.orient_polygons(part).exterior.coords)[:-1]
-                y = a[1] - (n[0]*(xz[:, 0]-a[0]) + n[2]*(xz[:, 1]-a[2]))/n[1] + FLUSH
-                pts = np.column_stack([xz[:, 0], y, xz[:, 1]])
-                self.paving.polygon(pts, (226, 221, 212), xz/2.85, facing=(0, 1, 0))
-                laid += part.area
+        _, laid = lay_setts(self.paving, self.ground, face, u0, u1, reach, (226, 221, 212))
         self.report.setdefault('threshold m²', []).append(round(laid, 2))
 
     def bollards(self):
@@ -662,15 +682,20 @@ class Layer:
         for mesh in self.balconies.meshes:
             self.metal.append(mesh)
         self.metal.append(self.mullions)
+        if self.side_door is not None:
+            self.side_door.build()
+            self.side_door.append(self)
         meshes = [*self.plaster.values(), self.glazing, self.paving, self.metal]
         batches = [m.export() for m in meshes if m.triangles()]
-        self.report['triangles'] = sum(m.triangles() for m in meshes)
+        if self.side_door is not None:
+            batches.append(self.side_door.lens())
+        self.report['triangles'] = sum(len(batch['indices']) for batch in batches)
         self.report['batches'] = len(batches)
         return batches
 
 
-def generate():
-    layer = Layer()
+def generate(*, side_entry=True):
+    layer = Layer(side_entry=side_entry)
     return layer.build(), layer
 
 

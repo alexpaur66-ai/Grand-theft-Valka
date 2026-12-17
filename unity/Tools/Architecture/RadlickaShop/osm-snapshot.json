@@ -1,0 +1,145 @@
+{
+ "source": "OpenStreetMap API 0.6, https://api.openstreetmap.org/api/0.6/map?bbox=14.4005,50.0709,14.4025,50.0721 and /node/{id}/history",
+ "read": "2026-12-17",
+ "licence": "© OpenStreetMap contributors, ODbL 1.0",
+ "note": "Only shop/amenity category tags inside or within 6 m of OSM way 30635554 are kept. Names, brands, addresses, phones, e-mails, websites and editor accounts are left out on purpose.",
+ "way": {
+  "id": 30635554,
+  "version": 6,
+  "timestamp": "2017-08-17"
+ },
+ "nodes": [
+  {
+   "node": 995953374,
+   "version": 4,
+   "timestamp": "2025-07-04T05:38:05Z",
+   "lon": 14.4013724,
+   "lat": 50.0714343,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "sushi"
+   }
+  },
+  {
+   "node": 1719868324,
+   "version": 5,
+   "timestamp": "2026-06-03T13:29:50Z",
+   "lon": 14.4011908,
+   "lat": 50.0716336,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "juice"
+   }
+  },
+  {
+   "node": 2165081839,
+   "version": 3,
+   "timestamp": "2025-11-13T14:57:37Z",
+   "lon": 14.4016813,
+   "lat": 50.0716519,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "czech"
+   }
+  },
+  {
+   "node": 2822797865,
+   "version": 5,
+   "timestamp": "2025-11-13T14:57:37Z",
+   "lon": 14.401225,
+   "lat": 50.0714366,
+   "tags": {
+    "shop": "hifi"
+   }
+  },
+  {
+   "node": 6086387685,
+   "version": 2,
+   "timestamp": "2025-11-13T14:57:37Z",
+   "lon": 14.4012034,
+   "lat": 50.0715669,
+   "tags": {
+    "shop": "beauty",
+    "beauty": "nails"
+   }
+  },
+  {
+   "node": 9708728565,
+   "version": 7,
+   "timestamp": "2026-04-12T07:37:21Z",
+   "lon": 14.4012603,
+   "lat": 50.0713086,
+   "tags": {
+    "amenity": "parcel_locker"
+   }
+  },
+  {
+   "node": 14148671795,
+   "version": 1,
+   "timestamp": "2026-09-04T13:21:44Z",
+   "lon": 14.4012295,
+   "lat": 50.0716875,
+   "tags": {
+    "amenity": "bank"
+   }
+  }
+ ],
+ "history": [
+  {
+   "node": 2822797865,
+   "version": 1,
+   "timestamp": "2014-04-28T14:56:30Z",
+   "tags": {}
+  },
+  {
+   "node": 2822797865,
+   "version": 2,
+   "timestamp": "2025-01-25T11:13:03Z",
+   "tags": {
+    "shop": "hifi"
+   }
+  },
+  {
+   "node": 2822797865,
+   "version": 3,
+   "timestamp": "2025-01-25T11:14:22Z",
+   "tags": {
+    "shop": "hifi"
+   }
+  },
+  {
+   "node": 2822797865,
+   "version": 4,
+   "timestamp": "2025-01-25T11:15:19Z",
+   "tags": {
+    "shop": "hifi"
+   }
+  },
+  {
+   "node": 2822797865,
+   "version": 5,
+   "timestamp": "2025-11-13T14:57:37Z",
+   "tags": {
+    "shop": "hifi"
+   }
+  },
+  {
+   "node": 6086387685,
+   "version": 1,
+   "timestamp": "2018-11-23T19:48:27Z",
+   "tags": {
+    "amenity": "bar",
+    "cuisine": "spanish"
+   }
+  },
+  {
+   "node": 6086387685,
+   "version": 2,
+   "timestamp": "2025-11-13T14:57:37Z",
+   "tags": {
+    "shop": "beauty",
+    "beauty": "nails"
+   }
+  }
+ ]
+}

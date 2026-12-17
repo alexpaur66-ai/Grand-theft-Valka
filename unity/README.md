@@ -35,6 +35,8 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Ženské domovy from Radlická](../docs/unity/Zenske-domovy.jpg) and [after dark](../docs/unity/Zenske-domovy-evening.jpg). From start **2**, head south on Radlická. The long west wing with the blue panels is on the left beyond Ostrovského. To reach the [stone entrance](../docs/unity/Domovy-doorway.jpg), turn left onto Ostrovského. Park clear of the path on the right. Follow it about 30 metres south across the court. To try the [parking manoeuvres](../docs/unity/Domovy-parking.md), pin **Ženské domovy parking** at the south gate.
 
+Continue on foot along Stroupežnického to the [side entrance](Tools/Smichov/DomovyThreshold/README.md). Look for the warm lintel light on the west pavement, across the grass from stop W and just north of the recycling containers. The entrance position is an estimate and the doors stay closed.
+
 For the skyline, walk about 25 m beyond the Na Konvářce south pin. Face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
 
 At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg) and follow the benches toward the metro. Press **Y** twice from the afternoon setting to see the [platform lights](../docs/unity/Na-Knizeci-night.jpg).
@@ -375,6 +377,8 @@ The left column shows the earlier art. The right column uses the updated street,
 These are offscreen Vulkan renders of the game’s geometry and HLSL. A separate test harness supplies camera poses, shadows and light data. Unity import, post-processing, gameplay UI and performance are outside that test. The [reflection captures](Tools/Editor/Reflections.md) represent static surroundings. Moving vehicles and people do not appear in the reflections.
 
 [Compare the Anděl shopfronts and Ženské domovy entrance](../docs/unity/Smichov-frontages.jpg) from the same camera positions. At Zlatý Anděl, follow the curved bakery windows round to Nádražní and the E6 metro entrance. On Ostrovského, take the courtyard path to the name above the front door. The building outlines and this entrance position are mapped. The [shop signs and interiors](Tools/Architecture/References/andel-bays.md), [window details and door fittings](Tools/Smichov/Domovy/README.md) are original interpretations.
+
+Follow the stepped corner building south from Plzeňská onto Radlická. The fifth display bay has a hi-fi window with two speakers, a turntable and record sleeves. It is an original display inspired by the mapped shop category. [Radlická shop sources and bake](Tools/Architecture/RadlickaShop/README.md)
 
 [See the same district at blue hour](../docs/unity/Smichov-after-hours.jpg). Look for the curved bakery display, the separate shelves and aisle along Nádražní, and lights in individual apartments above Radlická. These are offscreen views using the same game shaders.
 

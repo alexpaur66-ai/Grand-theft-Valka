@@ -90,8 +90,8 @@ class LayerTest(unittest.TestCase):
         self.assertEqual([m['name'] for m in packed],
                          ['Konvářce stone frontage', 'Konvářce garden edges',
                           'Konvářce garden planting', 'Konvářce HillHomes entrances',
-                          'Konvářce HillHomes metal'])
-        for m, texture, triangles in zip(packed[3:], ('FacadeLime', 'Ironwork'), (60, 30)):
+                          'Konvářce HillHomes metal', 'Konvářce gated frontage', 'HillGates hedge'])
+        for m, texture, triangles in zip(packed[3:5], ('FacadeLime', 'Ironwork'), (60, 30)):
             self.assertEqual((m['part'], m['mode'], m['texture'], m['doubleSided'], m['ni']),
                              ('static', 'solid', 'Smichov/' + texture, False, 3*triangles))
             self.assertTrue((layer.RES / (texture + '.png')).is_file())

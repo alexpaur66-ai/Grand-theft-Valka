@@ -7,11 +7,15 @@ namespace PragueDrive
     readonly struct CabinReadings
     {
         public readonly float Wheel, Tach, Speed, Oil;
+        internal const float CrossoverSpeedLimit = 120f;
+        public readonly float CrossoverSpeed;
         public readonly int Gear;
         public readonly bool Left, Right, Brake, Lights;
 
         static float Dial(float reading, float limit) =>
             132f - 264f * Math.Min(1f, Math.Max(0f, reading / limit));
+
+        internal static float CrossoverSpeedAngle(float kph) => Dial(kph, CrossoverSpeedLimit);
 
         public CabinReadings(DriveModel car, bool lights, bool left, bool right)
             : this(car, car.SteerAngle, lights, left, right) { }
@@ -25,6 +29,7 @@ namespace PragueDrive
             Wheel = -12f * steerAngle;
             Tach = Dial(car.Rpm, 7000f);
             Speed = Dial(car.Kph, 160f);
+            CrossoverSpeed = CrossoverSpeedAngle(car.Kph);
             // The drive model has no oil circuit. Suggest a mechanically
             // driven pump with a pressure relief valve at 5.25 bar.
             Oil = Dial(Math.Min(5.25f, .5f + .00105f * car.Rpm), 6f);

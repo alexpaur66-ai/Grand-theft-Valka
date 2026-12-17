@@ -1,0 +1,12 @@
+diff --git a/unity/Tools/Architecture/RadlickaCorner/corner.py b/unity/Tools/Architecture/RadlickaCorner/corner.py
+index 46c6bf2..0b5c755 100644
+--- a/unity/Tools/Architecture/RadlickaCorner/corner.py
++++ b/unity/Tools/Architecture/RadlickaCorner/corner.py
+@@ -29,0 +30,2 @@ from pathlib import Path
++from RadlickaShop import shop
++
+@@ -223 +225,3 @@ def storefront(face, left, right, ground, bottom, head, display, entry):
+-    face.panel(left, right, sill, transom, z, 'e2e0d9', ('shop', display))
++    # The surveyed hi-fi bay (RadlickaShop) draws clear glass and a lit display instead.
++    if not shop.build(face, left, right, sill, transom, z):
++        face.panel(left, right, sill, transom, z, 'e2e0d9', ('shop', display))

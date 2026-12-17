@@ -105,7 +105,7 @@ namespace PragueDrive
                 {
                     double start = Math.Max(railTime, rails.Time - .1);
                     PrepareTrack(rails.Outward, 0, start, speed, wet, crossover);
-                    PrepareTrack(rails.Return, 8, start, speed, wet, crossover);
+                    PrepareTrack(rails.Parallel, 8, start, speed, wet, crossover);
                 }
             }
             held = paused;

@@ -17,6 +17,9 @@ PIVOTS = {
     'cabinSpeed': (cp.SPEED_PIVOT, cp.DIAL_TILT),
 }
 
+LAMPS = {'telltaleL', 'telltaleR', 'telltaleBrake', 'telltaleLights', 'gearR', 'gear1', 'gear2', 'gear3', 'gear4'}
+DASH = {'cabin', 'clusterScale', *PIVOTS, *LAMPS}
+
 
 def place(batch, angle=0):
     points = batch['positions']
@@ -41,18 +44,18 @@ class CockpitTest(unittest.TestCase):
         cls.car, cls.base, _ = adapter.adapt()
         cls.exterior = ext.finish(cls.car, cls.base)
         cls.finished = cp.finish(cls.car, cls.exterior)
-        cls.new = [b for b in cls.finished if b['part'] == 'cabin' or b['part'] in PIVOTS]
+        cls.new = [b for b in cls.finished if b['part'] in DASH]
         cls.eye = np.array(cls.car.eye())
         cls.fixed = np.concatenate([place(b) for b in cls.finished
                                     if b['part'] not in PIVOTS and visible_from_eye(b)])
         cls.wheel = [b for b in cls.new if b['part'] == 'cabinWheel']
 
     def test_replaces_only_the_adapter_cabin(self):
-        self.assertEqual({b['part'] for b in self.new}, {'cabin', *PIVOTS})
+        self.assertEqual({b['part'] for b in self.new}, DASH)
         self.assertNotIn(('cabin', 'cabin'), {(b['part'], b['name']) for b in self.new})
         self.assertEqual(len({(b['part'], b['name']) for b in self.finished}), len(self.finished))
         old_exterior = [b for b in self.exterior if b['part'] != 'cabin']
-        baked_exterior = [b for b in self.finished if b['part'] != 'cabin' and b['part'] not in PIVOTS]
+        baked_exterior = [b for b in self.finished if b['part'] not in DASH]
         self.assertEqual([id(b) for b in baked_exterior], [id(b) for b in old_exterior])
 
     def test_faces_are_finite_and_oriented(self):
@@ -88,10 +91,11 @@ class CockpitTest(unittest.TestCase):
         # Check the center of each major legend at every quarter-sector of
         # the wheel. This catches a shaft or bezel that hides an entire value.
         points = []
-        for part, divisions in (('cabinTach', 7), ('cabinSpeed', 8)):
+        for part, divisions in (('cabinTach', 7), ('cabinSpeed', cp.SPEED_LIMIT // 20)):
             origin, tilt = PIVOTS[part]
             for f in np.linspace(0., 1., divisions + 1):
-                local = np.array([*cp.dial_point(f, 38.6), -1]) * .001
+                radius = cp.SPEED_NUMERAL_RADIUS if part == 'cabinSpeed' else 38.6
+                local = np.array([*cp.dial_point(f, radius), -1]) * .001
                 points.append(turn(x=tilt) @ local + origin)
         for angle in range(0, 360, 45):
             wheels = np.concatenate([place(batch, angle) for batch in self.wheel])

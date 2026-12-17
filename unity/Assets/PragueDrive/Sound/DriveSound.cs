@@ -63,7 +63,9 @@ namespace PragueDrive
         {
             var outward = Resources.Load<TextAsset>("Transit/Track");
             var returning = Resources.Load<TextAsset>("Transit/ReturnTrack");
-            rails = new WheelRails(new RailCrossings(outward.text), new RailCrossings(returning.text));
+            var radlicka = Resources.Load<TextAsset>("Transit/RadlickaOpposite");
+            rails = new WheelRails(new RailCrossings(outward.text), new RailCrossings(returning.text),
+                                   new RailCrossings(radlicka.text));
             source = GetComponent<AudioSource>();
             AudioSettings.OnAudioConfigurationChanged += Configure;
             Configure(false);

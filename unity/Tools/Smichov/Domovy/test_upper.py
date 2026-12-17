@@ -296,8 +296,9 @@ class UpperTrial(unittest.TestCase):
         expected = glass.export()
         np.testing.assert_array_equal(q[on].reshape(-1, 3, 3),
                                       expected['positions'][expected['indices']])
-        metal, = [b for b in batches if not b['texture']]
-        np.testing.assert_array_equal(metal['positions'][layer.upper_start:],
+        metal, = [b for b in batches if not b['texture'] and b['mode'] == 'solid']
+        upper_metal = metal['positions'][layer.upper_start:-len(layer.side_door.metal.points)]
+        np.testing.assert_array_equal(upper_metal,
                                       np.concatenate([self.batch['positions'], frame.export()['positions']]))
         for mesh, depth in ((glass, (domovy.GLASS, domovy.GLASS)), (frame, (0., .09))):
             p = np.asarray(mesh.points)
