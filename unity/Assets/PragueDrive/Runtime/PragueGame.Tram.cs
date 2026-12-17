@@ -49,7 +49,7 @@ namespace PragueDrive
             }
         }
 
-        const string WaitForSpace = "Platform occupied    /    Press E to try again";
+        const string WaitForSpace = "Platform occupied    /    Try again when clear";
         const string ClearTheRails = "Move the car clear of the tram line first";
         const string StepBack = "Step back onto the platform";
         string TramHint
@@ -61,36 +61,39 @@ namespace PragueDrive
                 if (tram != null)
                 {
                     if (AtTerminus) return Notice == WaitForSpace ? WaitForSpace : tram.SafeAlighting
-                        ? TramDestination + "     /     E    Step off the tram" : TramDestination + "     /     Doors opening";
+                        ? TramDestination + "     /     " + InteractKey + "    Step off the tram"
+                        : TramDestination + "     /     Doors opening";
+                    string view = PadReady ? "RB / C    Change seat" : "C    Change seat";
+                    string photoKey = PhotoKey + "    Photo";
                     if (stopRequest.Requested || tram.StopType == TramStop.Andel)
-                        return "C    Change seat      /      Drag to look      /      U    Photo";
-                    return "E    Request stop      /      C    Change seat      /      U    Photo";
+                        return view + "      /      " + photoKey;
+                    return InteractKey + "    Request stop      /      " + view + "      /      " + photoKey;
                 }
                 tram = PlatformTram;
                 if (tram == null) return "For Anděl, use the platform across the street";
                 if (Notice == ClearTheRails || Notice == StepBack) return Notice;
                 string destination = Destination(tram);
-                if (tram.SafeBoarding) return "E    Board the tram to " + destination;
+                if (tram.SafeBoarding) return InteractKey + "    Board the tram to " + destination;
                 if (tram.Waiting) return "Tram to " + destination + "    /    Wait for the doors";
-                return "E    Wait for the tram to " + destination;
+                return InteractKey + "    Wait for the tram to " + destination;
             }
         }
 
-        void TramInput()
+        void TramInput(bool interact, bool changeView)
         {
             if (visit.Busy) return;
             var tram = PassengerTram;
             if (tram != null)
             {
-                if (Pressed(KeyCode.E))
+                if (interact)
                 {
                     if (AtTerminus && tram.SafeAlighting) visit.Begin(Transfer.Leave);
                     else if (tram.StopType == TramStop.None) stopRequest.Press(tram.Doors);
                 }
-                else if (Pressed(KeyCode.C)) visit.Begin(Transfer.View);
+                else if (changeView) visit.Begin(Transfer.View);
                 return;
             }
-            if (!Pressed(KeyCode.E)) return;
+            if (!interact) return;
             tram = PlatformTram;
             if (tram == null) return;
             var result = visit.Call(walk, tram, Car);

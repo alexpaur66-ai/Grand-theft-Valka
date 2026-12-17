@@ -26,7 +26,7 @@ namespace PragueDrive
         Vector3 origin, mouse;
         Quaternion rotation;
         float fov, yaw, pitch, focal, roll;
-        bool active, onFoot, crossover, riding, hidden, dragging, blocked;
+        bool active, onFoot, crossover, riding, hidden, dragging, blocked, padControls;
         PhotoView view;
         int pending = -1, credited = -1;
         string notice;
@@ -53,7 +53,7 @@ namespace PragueDrive
             rotation = lens.transform.rotation;
             fov = lens.fieldOfView;
             active = true;
-            hidden = dragging = false;
+            hidden = dragging = padControls = false;
             notice = null;
             if (!onFoot) orbit.Begin((float)pose.X, pose.BodyHeight, (float)pose.Z, pose.Yaw);
             Compose(new PhotoControls { Reset = true });
@@ -70,9 +70,10 @@ namespace PragueDrive
             lens.fieldOfView = fov;
         }
 
-        public void Tick(float zoom, float roll)
+        public void Tick(float zoom, float roll, in WalkPadFrame pad = default, bool controllerReady = false)
         {
             if (!active || !Application.isFocused) return;
+            padControls = controllerReady;
             if (Input.GetKeyDown(KeyCode.Tab)) hidden = !hidden;
             bool drag = Input.GetMouseButton(0) || Input.GetMouseButton(1);
             Vector3 now = Input.mousePosition;
@@ -81,21 +82,23 @@ namespace PragueDrive
             dragging = drag;
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
             float wheel = Input.mouseScrollDelta.y;
-            Compose(Input.GetKeyDown(KeyCode.R) ? new PhotoControls { Reset = true } : new PhotoControls
+            float aimScale = (onFoot ? -1 : 1) / PhotoCamera.DegreesPerPixel;
+            Compose(Input.GetKeyDown(KeyCode.R) || pad.Has(WalkCommand.ResetPhoto)
+                ? new PhotoControls { Reset = true } : new PhotoControls
             {
                 DeltaTime = dt,
-                MouseX = -delta.x, MouseY = delta.y,
+                MouseX = -delta.x + pad.Yaw * aimScale, MouseY = delta.y + pad.Pitch * aimScale,
                 RadiusChange = -wheel * .55f,
-                FocalChange = dt * 40 * zoom + (onFoot ? wheel * 4 : 0),
-                RollChange = dt * 30 * roll
+                FocalChange = dt * 40 * Mathf.Clamp(zoom + pad.Zoom, -1, 1) + (onFoot ? wheel * 4 : 0),
+                RollChange = dt * 30 * Mathf.Clamp(roll + pad.Roll, -1, 1)
             });
-            if (mark != null && Input.GetKeyDown(KeyCode.F))
+            if (mark != null && (Input.GetKeyDown(KeyCode.F) || pad.Has(WalkCommand.FramePhoto)))
             {
                 (yaw, pitch, focal) = mark.Compose(Eye, lens.aspect);
                 roll = 0;
                 Compose(default);
             }
-            if (Input.GetKeyDown(KeyCode.Space) && pending < 0)
+            if ((Input.GetKeyDown(KeyCode.Space) || pad.Has(WalkCommand.Shutter)) && pending < 0)
             {
                 if (!DesktopPlayer) Show("Saving requires a desktop build");
                 else if (blocked) Show("No clear view here");
@@ -240,7 +243,8 @@ namespace PragueDrive
                     float top = 24;
                     Panel(new Rect(x + 210, top, 660, 52));
                     Label(new Rect(x + 230, top, 295, 52), mark.Title + "   /   " + mark.Light, 20, Cream);
-                    Label(new Rect(x + 531, top, 225, 52), Framed ? status : "F    FRAME", 20, Framed ? Mint : Gold, TextAnchor.MiddleCenter);
+                    Label(new Rect(x + 531, top, 225, 52), Framed ? status : padControls ? "Y / F    FRAME" : "F    FRAME",
+                        20, Framed ? Mint : Gold, TextAnchor.MiddleCenter);
                     Label(new Rect(x + 756, top, 94, 52), $"{guide.Total} / {guide.Stops.Length}", 21, Mint, TextAnchor.MiddleRight);
                 }
                 Panel(new Rect(x, y, 1080, 80));
@@ -248,11 +252,13 @@ namespace PragueDrive
                 string reach = onFoot ? "Eye level" : $"{view.FocusDistance:0.0} m" + (view.Constrained ? "   ·   Limited" : "");
                 Label(new Rect(x + 232, y + 6, 510, 32),
                       blocked ? "No clear view" : $"{focal:0} mm     /     {roll:+0;-0;0}°     /     {reach}", 21, Cream);
-                Label(new Rect(x + 746, y + 6, 312, 32), DesktopPlayer ? "SPACE    SAVE PNG" : "DESKTOP BUILD TO SAVE",
-                      21, Mint, TextAnchor.MiddleRight);
+                string save = padControls ? "A / SPACE    SAVE PNG" : "SPACE    SAVE PNG";
+                Label(new Rect(x + 746, y + 6, 312, 32), DesktopPlayer ? save : "DESKTOP BUILD TO SAVE",
+                    21, Mint, TextAnchor.MiddleRight);
                 string drag = onFoot ? "DRAG   Look     /     WHEEL   Zoom" : "DRAG   Orbit     /     WHEEL   Distance";
                 Label(new Rect(x + 22, y + 39, 1036, 32),
-                      drag + "     /     W S   Lens     /     Q E   Roll     /     R   Reset     /     TAB   Hide     /     U  ESC   Back",
+                      padControls ? "RIGHT STICK   Aim     /     LEFT STICK   Lens     /     LB RB   Roll     /     X   Reset     /     B or View   Back"
+                          : drag + "     /     W S   Lens     /     Q E   Roll     /     R   Reset     /     TAB   Hide     /     U  ESC   Back",
                       19, Cream);
             }
             if (notice != null && Time.unscaledTime < noticeUntil)

@@ -3,8 +3,7 @@ using static System.MathF;
 
 namespace PragueDrive
 {
-    // Indoor floors for an apartment. Street keeps the outdoor surface sound
-    // unchanged; the other floors ignore the outdoor surface.
+    // Street follows the outdoor surface. Indoor floors supply their own response.
     internal enum WalkFloor : byte { Street, Oak, Parquet, Rug, Terrazzo }
 
     // A default listener means the player is in the GT. Distance counts
@@ -34,7 +33,7 @@ namespace PragueDrive
         public bool Active;
         public float Motor, Pan;
         public int Generation, Step;
-        public float Force;
+        public float Force, Damp;
         public DriveSurfaceKind Surface;
         // The floor of the latest contact. Threshold marks the first contact
         // after the floor changed, which blends the two floors.
@@ -83,8 +82,9 @@ namespace PragueDrive
                     phase -= 1;
                     age = 0;
                     state.Step = unchecked(state.Step + 1);
-                    state.Force = .55f + .45f * run;
+                    state.Force = .36f + .19f * Min(1, speed / 1.68f) + .45f * run;
                     state.Surface = walk.Surface;
+                    state.Damp = walk.Floor == WalkFloor.Street ? ShowerField.RoadWetness(frame.Rain, frame.RainCover) : 0;
                     state.From = placed ? state.Floor : walk.Floor;
                     state.Threshold = state.From != walk.Floor;
                     state.Floor = walk.Floor;
@@ -135,8 +135,9 @@ namespace PragueDrive
             DriveNoise texture;
             Filter body, sole, grain, cloth, air, board;
             float weight, grit, clothLevel, pan, gain, crunch, timber;
-            float heelTail, heelRise, toeTail, toeRise;
+            float heelTail, heelRise, toeTail, toeRise, toeLoad;
             float heelDecay, heelAttack, toeDecay, toeAttack, stoneDecay, chance;
+            float heelPress, heelPressStep;
             int toeTime, remaining;
             bool releasing;
 
@@ -147,43 +148,54 @@ namespace PragueDrive
             {
                 this = default;
                 float force = walk.Force;
-                // Give each contact its own weight, timing and audio-rate texture.
-                float pitch = 1 + .115f * s.shoeNoise.Next();
-                float pace = 1.27f - .46f * force + .14f * s.shoeNoise.Next();
+                // Vary the landing pressure and how far the foot rolls. The
+                // floor keeps nearly the same resonances from step to step.
+                float pitch = 1 + .035f * s.shoeNoise.Next();
+                float landing = .5f + .5f * s.shoeNoise.Next();
+                float roll = .5f + .5f * s.shoeNoise.Next();
+                float pace = 1.25f - .42f * force + .16f * s.shoeNoise.Next();
                 float dt = s.dt / pace;
                 pan = side;
-                gain = force * (.72f + .13f * s.shoeNoise.Next()) * s.ambienceGain;
-                toeTime = (int)((.078f + .013f * s.shoeNoise.Next()) / dt);
+                gain = force * (.53f + .16f * landing + .12f * Max(0, (force - .55f) / .45f)) * s.ambienceGain;
+                toeTime = (int)((.051f + .057f * roll) / dt);
+                toeLoad = .20f + .62f * roll + .06f * force;
                 texture = new DriveNoise(1 + (uint)((s.shoeNoise.Next() + 1) * 8388608));
-                heelTail = heelRise = 1;
+                heelTail = heelRise = (1.10f - .34f * roll) * (.92f + .16f * landing);
+                heelPressStep = s.dt / Max(.006f, .013f + .005f * roll - .007f * landing - .004f * force);
                 remaining = (int)(.34f / dt);
-                heelDecay = Exp(-42 * dt);
-                toeAttack = Exp(-127 * dt);
-                toeDecay = Exp(-26 * dt);
+                heelDecay = Exp(-(34 + 15 * landing) * dt);
+                toeAttack = Exp(-(102 + 32 * landing) * dt);
+                toeDecay = Exp(-(24 + 5 * roll) * dt);
                 stoneDecay = Exp(-258 * dt);
 
                 // The shoe body is shared. Surface texture comes from a
                 // damped sole contact, grit, and softer leaves or fabric.
-                (float hz, float ring, float hard, float loose, float density, float brush) = walk.Surface switch {
-                    DriveSurfaceKind.Cobble   => (493, 1.28f, .92f, .14f, 145, .10f),
-                    DriveSurfaceKind.Sidewalk => (387, 1.02f, .65f, .08f, 112, .09f),
-                    DriveSurfaceKind.Grass    => (211, .74f, .14f, .25f, 660, .33f),
-                    DriveSurfaceKind.Gravel   => (292, .89f, .43f, .66f, 238, .16f),
-                    _                         => (279, .93f, .58f, .24f, 300, .11f)
+                (float bodyHz, float hz, float grainHz, float ring, float hard, float loose, float density, float brush) = walk.Surface switch {
+                    DriveSurfaceKind.Cobble   => (146, 493, 1530, 1.28f, .92f, .14f, 145, .10f),
+                    DriveSurfaceKind.Sidewalk => (128, 387, 1320, 1.02f, .65f, .08f, 112, .09f),
+                    DriveSurfaceKind.Grass    => (104, 211, 1620, .74f, .14f, .25f, 660, .33f),
+                    DriveSurfaceKind.Gravel   => (122, 292, 1700, .89f, .43f, .66f, 238, .16f),
+                    _                         => (98,  279, 1110, .93f, .58f, .24f, 300, .11f)
                 };
                 if (walk.Floor != WalkFloor.Street || walk.Threshold)
                 {
-                    Indoors(s, walk, pitch, dt, hz, ring, hard, loose, density, brush);
+                    var street = new Floorboard {
+                        BodyHz = bodyHz, Hz = hz, GrainHz = grainHz, Ring = ring, Hard = hard,
+                        Loose = loose, Density = density, Brush = brush,
+                        BoardHz = 178, BoardQ = 1, Body = 1, Air = 2500, Level = 1
+                    };
+                    Indoors(s, walk, street, pitch, dt, landing, roll);
                     return;
                 }
-                weight = hard;
-                grit = loose;
-                clothLevel = brush;
+                float damp = walk.Damp > 0 ? Min(1, walk.Damp) : 0;
+                weight = hard * (1 - .09f * damp);
+                grit = loose * (1 - .4f * damp);
+                clothLevel = (brush + .055f * damp) * (.79f + .42f * roll);
                 chance = 1 - 2 * density * s.dt;
-                heelAttack = Exp(-(160 + 67 * hard) * dt);
-                body.Tune((136 - 16 * hard) * pitch, s.dt, 1.03f);
+                heelAttack = Exp(-(160 + 67 * hard) * (.85f + .27f * landing) * dt);
+                body.Tune(bodyHz * pitch, s.dt, 1.03f);
                 sole.Tune(hz * pitch, s.dt, ring);
-                grain.Tune((walk.Surface == DriveSurfaceKind.Grass ? 1620 : 1320) * pitch, s.dt, .91f);
+                grain.Tune(grainHz * pitch * (1 - .15f * damp), s.dt, .91f);
                 cloth.Tune(930 * pitch, s.dt, .71f);
                 air.Tune(2500 * pitch, s.dt);
             }
@@ -194,44 +206,42 @@ namespace PragueDrive
             {
                 public float Hz, Ring, Hard, Loose, Density, Brush;
                 public float GrainHz, BoardHz, BoardQ, Timber, Body, Air, Level;
+                public float BodyHz;
             }
 
-            static Floorboard Board(WalkFloor floor, WalkFrame walk, float hz, float ring, float hard,
-                                    float loose, float density, float brush)
+            static Floorboard Board(WalkFloor floor, in Floorboard street)
             {
                 switch (floor)
                 {
                     // Warm boards: a low, slightly hollow timber ring.
                     case WalkFloor.Oak: return new Floorboard {
-                        Hz = 302, Ring = 1.12f, Hard = .52f, Loose = .02f, Density = 90, Brush = .07f,
+                        BodyHz = 127.68f, Hz = 302, Ring = 1.12f, Hard = .52f, Loose = .02f, Density = 90, Brush = .07f,
                         GrainHz = 1900, BoardHz = 178, BoardQ = 16, Timber = 3.2f, Body = 1, Air = 2100, Level = .9f };
                     // Herringbone blocks: tighter and brighter, a short knock.
                     case WalkFloor.Parquet: return new Floorboard {
-                        Hz = 640, Ring = 1.52f, Hard = .95f, Loose = .14f, Density = 150, Brush = .05f,
+                        BodyHz = 120.8f, Hz = 640, Ring = 1.52f, Hard = .95f, Loose = .14f, Density = 150, Brush = .05f,
                         GrainHz = 2650, BoardHz = 420, BoardQ = 9, Timber = 1.7f, Body = .88f, Air = 3800, Level = .85f };
                     // Rug: the heel sinks in, little more than cloth and a dull thud.
                     case WalkFloor.Rug: return new Floorboard {
-                        Hz = 166, Ring = .58f, Hard = .06f, Loose = 0, Density = 60, Brush = .08f,
+                        BodyHz = 135.04f, Hz = 166, Ring = .58f, Hard = .06f, Loose = 0, Density = 60, Brush = .08f,
                         GrainHz = 1320, BoardHz = 120, BoardQ = 1.2f, Timber = 0, Body = .55f, Air = 800, Level = .85f };
                     case WalkFloor.Terrazzo: return new Floorboard {
-                        Hz = 715, Ring = .88f, Hard = .91f, Loose = .05f, Density = 120, Brush = .055f,
+                        BodyHz = 121.44f, Hz = 715, Ring = .88f, Hard = .91f, Loose = .05f, Density = 120, Brush = .055f,
                         GrainHz = 2860, BoardHz = 220, BoardQ = 2, Timber = 0, Body = .82f, Air = 4350, Level = .82f };
-                    default: return new Floorboard {
-                        Hz = hz, Ring = ring, Hard = hard, Loose = loose, Density = density, Brush = brush,
-                        GrainHz = walk.Surface == DriveSurfaceKind.Grass ? 1620 : 1320,
-                        BoardHz = 178, BoardQ = 1, Timber = 0, Body = 1, Air = 2500, Level = 1 };
+                    default: return street;
                 }
             }
 
-            void Indoors(DriveSynth s, WalkFrame walk, float pitch, float dt, float hz, float ring,
-                         float hard, float loose, float density, float brush)
+            void Indoors(DriveSynth s, in WalkFrame walk, in Floorboard street, float pitch, float dt,
+                         float landing, float roll)
             {
-                var f = Board(walk.Floor, walk, hz, ring, hard, loose, density, brush);
+                var f = Board(walk.Floor, street);
                 if (walk.Threshold)
                 {
                     // A smooth threshold: the first contact across a doorway
                     // sits halfway between the two floors, a little softer.
-                    var g = Board(walk.From, walk, hz, ring, hard, loose, density, brush);
+                    var g = Board(walk.From, street);
+                    f.BodyHz = .5f * (f.BodyHz + g.BodyHz);
                     f.Hz = .5f * (f.Hz + g.Hz);
                     f.Ring = .5f * (f.Ring + g.Ring);
                     f.Hard = .5f * (f.Hard + g.Hard);
@@ -248,13 +258,13 @@ namespace PragueDrive
                 }
                 weight = f.Hard;
                 grit = f.Loose;
-                clothLevel = f.Brush;
+                clothLevel = f.Brush * (.79f + .42f * roll);
                 timber = f.Timber;
                 gain *= f.Level;
                 chance = 1 - 2 * f.Density * s.dt;
                 // A soft floor loads the heel more slowly.
-                heelAttack = Exp(-(160 + 67 * f.Hard) * f.Body * dt);
-                body.Tune((136 - 16 * f.Hard) * pitch, s.dt, 1.03f);
+                heelAttack = Exp(-(160 + 67 * f.Hard) * f.Body * (.85f + .27f * landing) * dt);
+                body.Tune(f.BodyHz * pitch, s.dt, 1.03f);
                 sole.Tune(f.Hz * pitch, s.dt, f.Ring);
                 grain.Tune(f.GrainHz * pitch, s.dt, .91f);
                 cloth.Tune(930 * pitch, s.dt, .71f);
@@ -272,10 +282,11 @@ namespace PragueDrive
                 }
                 // Load the heel over several milliseconds. The softer toe
                 // follows with a separate envelope as weight rolls forward.
-                if (--toeTime == 0) toeTail = toeRise = .67f;
-                float heel = heelTail - heelRise, toe = toeTail - toeRise;
+                if (--toeTime == 0) toeTail = toeRise = toeLoad;
+                heelPress = Min(1, heelPress + heelPressStep);
+                float heel = heelPress * (heelTail - heelRise), toe = toeTail - toeRise;
                 float n = texture.Next();
-                float thud = (1.66f + .40f * weight) * body.Band(n * (heel + .62f * toe));
+                float thud = (1.62f + .40f * weight) * body.Band(n * (heel + .62f * toe));
                 float scuff = weight * sole.Band(n * (.74f * heel + .53f * toe));
                 if (texture.Next() > chance) crunch = .59f * heel + toe;
                 float scrape = grit * grain.Band(n * crunch);

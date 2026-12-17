@@ -16,6 +16,8 @@ namespace PragueDrive
         const float Brake = 3.1f, Pull = 1.85f;
         const int Rate = 120;
         const float Dt = 1f / Rate;
+        const float PullJerk = 4.5f;
+        const float Stopped = .02f, StopTarget = .05f, ReleaseTarget = .10f;
         readonly Driver[] drivers;
         readonly DriveObstacle[] tram;
         internal SightLine Occluders { get; }
@@ -62,6 +64,9 @@ namespace PragueDrive
             public readonly int Model;
             public double Station, Travel;
             public float Speed, BrakeHold, Steer, Retry;
+            public float Acceleration, RestartDelay, ExtraGap;
+            public uint Restarts;
+            public bool WaitingForGap;
             public int Signal;
             public int End => Lane.Length - 1;
 
@@ -160,6 +165,7 @@ namespace PragueDrive
             for (int i = 0; i < Count; ++i)
             {
                 var driver = drivers[i];
+                driver.ExtraGap = .9f * DriverVariation(i, 0);
                 Boxes[i] = driver.Pose((float)driver.Station);
                 driver.UpdateCues();
             }
@@ -179,6 +185,17 @@ namespace PragueDrive
             d.Junction = new JunctionDrive(controller, occupancy, slot, "RadlickaSouthbound",
                 path, d.Pose, 2 * (HalfLength + .15f), Brake, .3f, 40, .48f);
             d.Junction.Publish(d.Station, d.Speed);
+        }
+
+        static float DriverVariation(int lane, uint restart)
+        {
+            unchecked
+            {
+                uint hash = (uint)lane * 73856093u ^ restart * 19349663u ^ 0x9e3779b9u;
+                hash = (hash ^ (hash >> 15)) * 0x2c1b3c6du;
+                hash = (hash ^ (hash >> 12)) * 0x297a2d39u;
+                return ((hash ^ (hash >> 15)) & 0xffffffu) / 16777216f;
+            }
         }
 
         static DriveObstacle Player(DriveModel car) => new DriveObstacle(
@@ -226,6 +243,8 @@ namespace PragueDrive
         {
             var d = drivers[i];
             d.Speed = d.BrakeHold = d.Steer = 0;
+            d.Acceleration = d.RestartDelay = 0;
+            d.WaitingForGap = false;
             d.Signal = 0;
             d.Junction?.Reset();
             d.Retry = 2f + .63f*i;
@@ -291,6 +310,30 @@ namespace PragueDrive
             Boxes[i] = origin;
         }
 
+        static float SpeedForTick(int lane, Driver driver, float speed, float target)
+        {
+            float serviceBrake = Max(0, speed - Brake * Dt);
+            if (speed <= Stopped && target <= (driver.WaitingForGap ? ReleaseTarget : StopTarget))
+            {
+                // Require a sustained opening. A fleeting positive target
+                // must not move the car or finish an interrupted reaction.
+                driver.WaitingForGap = true;
+                driver.RestartDelay = 0;
+                return serviceBrake;
+            }
+            if (driver.WaitingForGap)
+            {
+                if (driver.RestartDelay <= 0)
+                    driver.RestartDelay = .45f + .60f * DriverVariation(lane, ++driver.Restarts);
+                driver.RestartDelay = Max(0, driver.RestartDelay - Dt);
+                if (driver.RestartDelay > 0)
+                    return Min(speed, Max(target, serviceBrake));
+                driver.WaitingForGap = false;
+            }
+            float pull = Min(Pull, driver.Acceleration + PullJerk * Dt);
+            return Min(speed + pull * Dt, Max(target, serviceBrake));
+        }
+
         void Advance(int i, Driver d, in DriveObstacle gt, float playerSpeed)
         {
             float s = (float)d.Station;
@@ -330,17 +373,20 @@ namespace PragueDrive
                             || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f));
                     }
                     if (!blocked) continue;
-                    gap = d.KeepClear(Max(0, ahead - 2.5f));
+                    gap = d.KeepClear(Max(0, ahead - 2.5f - d.ExtraGap));
                     break;
                 }
             }
-            float target = Min(limit, Sqrt(2*Brake*Max(0, gap)));
+            // Budget this tick's trapezoidal travel before the final stop.
+            double brake = Brake * .99, halfTickBrake = brake * Dt / 2;
+            float target = Min(limit, (float)Math.Max(0, Math.Sqrt(Math.Max(0,
+                halfTickBrake * halfTickBrake + 2 * brake * Max(0, gap) - brake * Dt * v)) - halfTickBrake));
             double boundary = double.PositiveInfinity;
             if (d.Junction != null)
                 target = Min(target, d.Junction.Limit(d.Station, v, Dt, target, in gt, in foot.Body, out boundary));
-            float next = Min(v + Pull*Dt, Max(target, v - Brake*Dt));
+            float next = SpeedForTick(i, d, v, target);
             double advance = .5 * (next+v) * Dt;
-            if (d.End - d.Station - advance < .004) advance = d.End - d.Station;
+            if (advance > 0 && d.End - d.Station - advance < .004) advance = d.End - d.Station;
             if (d.Station + advance >= boundary)
             {
                 advance = boundary - d.Station;
@@ -354,12 +400,16 @@ namespace PragueDrive
             {
                 d.Speed = 0;
                 d.BrakeHold = .4f;
+                d.Acceleration = d.RestartDelay = 0;
+                d.WaitingForGap = true;
                 return;
             }
             d.Station += advance;
             d.Travel += advance;
             d.Speed = d.Station < d.End ? next : 0;
-            d.BrakeHold = target < v-.004f || target <= .05f ? .35f : Max(0, d.BrakeHold-Dt);
+            d.Acceleration = Max(0, (d.Speed - v) / Dt);
+            d.BrakeHold = d.WaitingForGap || target < v-.004f || target <= StopTarget
+                ? .35f : Max(0, d.BrakeHold-Dt);
             Boxes[i] = body;
         }
     }

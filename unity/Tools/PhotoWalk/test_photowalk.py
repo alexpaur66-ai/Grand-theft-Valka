@@ -235,6 +235,20 @@ class Table(unittest.TestCase):
                 self.assertTrue(np.all(np.abs(np.arctan(d @ up / z)) <= hv + math.radians(.3)), r['id'])
             self.assertTrue(np.isfinite(aim).all())
 
+    def test_andel_marks_see_the_metal_profiles(self):
+        for row in self.rows[:2]:
+            with self.subTest(mark=row['id']):
+                spec = self.specs[row['id']]
+                eye = tuple(float(row[k]) for k in ('eye_x', 'eye_y', 'eye_z'))
+                self.assertEqual(row['surface'], 'sidewalk')
+                self.assertGreaterEqual(float(row['position_radius_m']), 1)
+                for batch in P.ANDEL_SHOP_METAL:
+                    self.assertIn(batch, spec['target']['batches'])
+                    metal = dict(spec, target=dict(spec['target'], batches=(batch,)))
+                    points, normals, _, _ = P.target_samples(self.world, metal, P.SEARCH_SAMPLES)
+                    visible, _, _ = P.visibility(self.world, eye, points, normals)
+                    self.assertTrue(visible.any(), batch)
+
     def test_documented_vysehrad_sightlines(self):
         """Architecture/Horizon/VYSEHRAD.md: the garage hides both spires from
         (34.2, 54.157, -2108.19) and both clear it from (32.697, 54.129, -2104.482)."""

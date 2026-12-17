@@ -49,12 +49,13 @@ sealed partial class RouteCheck
         return nearest;
     }
 
-    static void DriveToPin(DistrictGround district, bool wet, bool viaKroupova)
+    static float DriveToPin(DistrictGround district, bool wet, bool viaKroupova, int departureHold = 0)
     {
         const int hz = 30;
         const float dt = 1f / hz;
         const string destination = "Pod Děvínem / K Závěrce";
         string leg = $"{(viaKroupova ? "Kroupova" : "gold line")} ({(wet ? "rain" : "dry")}, {hz} Hz)";
+        if (departureHold > 0) leg += $" after {departureHold} s at the start";
         static string Read(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name));
         string streets = Read("Streets.txt"), track = Read("Track.csv");
         var map = new FreeDriveMap(Read("Route.csv"));
@@ -89,6 +90,16 @@ sealed partial class RouteCheck
         var scenery = Array.FindAll(district.Obstacles, b =>
             route.Locate(new(b.X, b.Z)).offset <= 6 + b.HalfWidth + b.HalfLength);
         var origins = Array.ConvertAll(crowd.Residents, person => person.Position);
+        for (int frame = 0; frame < departureHold * hz; frame++)
+        {
+            car.Wetness = ShowerField.Ramp(car.Wetness, wet, dt);
+            vehicles.Step(car, dt);
+            car.Step(dt, 0, 1, 0, true);
+            crowd.Step(car, dt);
+            var parked = new DriveObstacle(car.X, car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, car.Yaw);
+            Check(car.Impact == 0 && Min(Nearest(parked, shared), Nearest(parked, crowd.Boxes)) > .001f,
+                  $"{leg} contact during departure hold");
+        }
         var walkers = new HashSet<int>();
         float solid = float.PositiveInfinity, rail = solid, traffic = solid, pedestrian = solid;
         float departure = tram.Station, tramProgress = 0, branchTraffic = float.PositiveInfinity;
@@ -163,8 +174,7 @@ sealed partial class RouteCheck
             Check(pin.Arrived && pin.Metres <= 2.5f && trip > 3100 && car.Wetness == route.wetness,
                   $"{leg} failed to stop at the destination after {trip:F1} m");
             Check(dropped == 0, $"{leg} frames without guidance {dropped}, first at {firstDrop:F1} m");
-            Check(turned == viaKroupova && (!viaKroupova || branchTraffic < 20),
-                  $"{leg} Kroupova visited={turned}, nearest traffic after junction {branchTraffic:F1} m");
+            Check(turned == viaKroupova, $"{leg} Kroupova visited={turned}");
             int moving = 0;
             for (int i = 0; i < vehicles.Traffic.Count; ++i)
                 if (vehicles.Traffic.Travel(i) > 30) moving++;
@@ -173,7 +183,8 @@ sealed partial class RouteCheck
             Console.WriteLine($"PASS  Anděl → {destination} via {leg}, {trip:F1} m in {(frame + 1) * dt:F1} s, " +
                 $"{moving} moving cars, {walkers.Count} nearby walkers, {dropped} frames without guidance, " +
                 $"minimum projected gaps (m) static {solid:F2}, tram {rail:F2}, traffic {traffic:F2}, residents {pedestrian:F2}");
-            return;
+            if (viaKroupova) Console.WriteLine($"      Nearest traffic after the Kroupova junction: {branchTraffic:F2} m");
+            return branchTraffic;
         }
         throw new Exception($"{leg} timed out at {station:F1} m, {pin.Metres:F1} m to pin");
     }

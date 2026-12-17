@@ -6,6 +6,8 @@ Press **U**. Aim by hand or use **F** to frame the subject from your actual eye 
 
 Press **Space** to save a PNG in the [desktop player](../Photo/README.md). A view counts once when a save succeeds from the marked area with the subject framed. The camera checks the aim and focal length. The atlas marks each collected view as **Saved**. The PNG stays in the local screenshots folder. The collection uses one bit per mark in Unity's local preferences and keeps progress from the eight-stop guide.
 
+[Compare the two Anděl framings](Andel-photo-refit.jpg). The glass prow is visible from the opposite pavement and the bakery doors from the same side of Plzeňská. The offline Vulkan views use the current metal profiles. Buildings are fixed. Passing traffic may briefly cross the frame in the game. Existing photo IDs and album positions stay the same.
+
 ## Reproduce the survey
 
 ```sh
@@ -22,12 +24,12 @@ The visibility surveys need Python 3 and NumPy. The game export only needs Pytho
 
 ## The original eight views
 
-[Open the eight-camera contact sheet](../../../docs/unity/Smichov-photo-walk.jpg). It pairs the same places in different light and shows the two long-lens compositions from Na Konvářce. Rendered offline in Vulkan at the surveyed positions. Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Adapted local terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Distant terrain uses NASA/NGA SRTM.
+[Open the original eight-camera contact sheet](../../../docs/unity/Smichov-photo-walk.jpg). It pairs the same places in different light and shows the two long-lens compositions from Na Konvářce. The table below includes the two refitted Anděl views. Rendered offline in Vulkan at the surveyed positions. Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Adapted local terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Distant terrain uses NASA/NGA SRTM.
 
 | id | Light | Landmark | Eye X, Y, Z | Aim X, Y, Z | Yaw ° | Pitch ° | VFOV ° | Lens mm | Radius m | Tolerance ° | Visible | Light offset ° |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| andel-golden-corner | afternoon | Zlatý Anděl | −58.0, 2.943, 6.0 | −20.921, 12.48, −19.455 | 124.47 | −11.97 | 39.5 | 33.4 | 1.0 | 3.72 | 0.32 | 110.5 |
-| andel-shopfronts-dusk | blue hour | Zlatý Anděl | −1.0, 1.828, 10.0 | −11.832, 2.331, −18.374 | 200.89 | −0.95 | 37.63 | 35.2 | 3.0 | 5.35 | 0.133 | 68.1 |
+| andel-golden-corner | afternoon | Zlatý Anděl | −50.0, 2.746, 4.0 | −20.93, 12.656, −19.933 | 129.46 | −14.74 | 46.02 | 28.3 | 1.5 | 4.25 | 0.352 | 105.5 |
+| andel-shopfronts-dusk | blue hour | Zlatý Anděl | −5.3, 1.837, −10.2 | −6.709, 2.066, −17.268 | 191.27 | −1.82 | 48.21 | 26.8 | 1.0 | 4.41 | 0.652 | 77.7 |
 | domovy-letters-dusk | blue hour | Ženské domovy | −77.5, 7.8, −364.0 | −76.655, 8.038, −373.774 | 175.06 | −1.39 | 34.0 | 39.2 | 2.0 | 3.26 | 0.734 | 93.9 |
 | domovy-court-wing | afternoon | Ženské domovy | −71.0, 7.976, −345.0 | −57.114, 16.353, −353.939 | 122.77 | −26.9 | 67.38 | 18.0 | 2.0 | 3.96 | 0.926 | 112.2 |
 | knizeci-red-canopies | afternoon | Na Knížecí bus station | 50.5, 2.98, −406.0 | 46.666, 5.967, −365.659 | 354.57 | −4.22 | 41.24 | 31.9 | 1.0 | 5.63 | 0.102 | 119.6 |
@@ -36,6 +38,8 @@ The visibility surveys need Python 3 and NumPy. The game export only needs Pytho
 | konvarce-pankrac-dusk | blue hour | City Tower, Pankrác | 34.2, 54.157, −2108.19 | 2315.0, 155.05, −2405.5 | 97.43 | −2.51 | 10.16 | 135.0 | 3.0 | 4.4 | 1.0 | 171.6 |
 
 The briefs, details, surfaces and lit fractions are in the CSV. [reach.csv](reach.csv) lists, for each view, the parked GT pose, the walk from its door and where the game's walker settled.
+
+At Anděl, use the opposite pavement to frame the full glass prow over the shopfronts in afternoon light. For the blue-hour entrance view, stand on the bakery side of Plzeňská and aim toward the aluminium door, painted steel kick plates and lit soffit. Both marks sample the packed shop metal profiles and retain their album slots.
 
 ## Conventions
 
@@ -48,9 +52,9 @@ The briefs, details, surfaces and lit fractions are in the CSV. [reach.csv](reac
 
 ## Method
 
-1. **World.** The 18 packs that `PragueGame.cs` loads into the street, in the same order, and the walker's `Ground.bytes`. The tests compare the catalog with the runtime order.
+1. **World.** The static packs that `PragueGame.cs` loads into the street, in the same order, and the walker's `Ground.bytes`. The tests compare the catalog with the runtime order.
 2. **Landmark.** Each view names batches of one public landmark and a box around the part to photograph. A seeded draw places one ray in each of 256 equal intervals of the cumulative triangle area. A large face can receive many rays even if there are fewer than 256 faces. Inside each chosen face the point is uniform by area. The search uses 64 intervals per candidate. A point counts only from the side its pack normal faces. The two hill views use the skyline layer's mapped positions from [Horizon](../Architecture/Horizon/VYSEHRAD.md): the two spire axes from 72 to 92 m and the upper half of City Tower.
-3. **Search.** For five views, compare eyes on a 1 m grid within 6–16 m of the starting point. Three compositions keep a fixed eye after visual inspection. At Anděl the lamp post should sit beside the shops. At Ženské domovy the entire name should clear the lamp. At Na Knížecí the bus and red roof should both be visible. All three still pass the geometry and framing tests. A candidate must stand on pavement, grass or gravel at least 0.75 m from any asphalt or setts, inside the district edge, clear of the baked contact boxes, and on ground flat enough for `WalkModel.Footing`. The landmark's visible part must fit the widest lens with 2° to spare. The best candidate sees the largest share of the landmark, with half a point off for each ray that only passes leaf cards.
+3. **Search.** For four views, compare eyes on a 1 m grid within 6–12 m of the starting point. Four compositions keep a fixed eye after visual inspection. The two Anděl views frame the glass prow and the bakery entrance from their respective pavements. At Ženské domovy the entire name should clear the lamp. At Na Knížecí the bus and red roof should both be visible. Fixed marks pass the same geometry and framing tests. A candidate must stand on pavement, grass or gravel at least 0.75 m from any asphalt or setts, inside the district edge, clear of the baked contact boxes, and on ground flat enough for `WalkModel.Footing`. The landmark's visible part must fit the widest lens with 2° to spare. The best candidate sees the largest share of the landmark, with half a point off for each ray that only passes leaf cards.
 4. **Occlusion.** Straight rays from the eye to each point against every triangle in their cone. Leaf cards are alpha-cut, so a ray crossing only leaves counts as visible but is reported in `leaf_fraction`. Skyline rays stop at the 780 m far clip, beyond which the sky shader draws the layer.
 5. **Framing.** Aim at the mean of the visible points. The lens makes the visible extent fill 80 % of the binding side.
 6. **Reach.** [Checks/PhotoWalk](../../Checks/PhotoWalk/Program.cs) parks a GT on baked asphalt clear of every contact box within 45 m, gets out with `WalkModel.TryExit`, plans a path on a 0.25 m grid with the walker's own step, slope, edge and clearance rules, then drives the real `WalkModel` along it at 60 Hz. It also checks the eye height after the walker settles, the surface, that `System.Numerics` yaw-pitch-roll (the same ZXY order as Unity) points at the target within 0.015°, and that the lens matches the FOV.
