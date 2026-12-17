@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the real PragueAtmosphere.cs against a minimal UnityEngine stub
+       and prints every preset's light, ambient and fog values.
+       Pass -p:AssetsRoot=<dir>/unity/Assets to check a patched scratch copy. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+    <AssetsRoot Condition="'$(AssetsRoot)' == ''">../../../../Assets</AssetsRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(AssetsRoot)/PragueDrive/Atmosphere/PragueAtmosphere.cs" />
+    <Compile Include="$(AssetsRoot)/PragueDrive/Atmosphere/LampField.cs" />
+    <Compile Include="$(AssetsRoot)/PragueDrive/Packs/MeshPack.cs" />
+  </ItemGroup>
+</Project>

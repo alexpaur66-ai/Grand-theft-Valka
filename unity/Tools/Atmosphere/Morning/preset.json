@@ -1,0 +1,58 @@
+{
+ "name": "Clear morning",
+ "look": "Morning",
+ "enum_value": 4,
+ "shader_weather": 0,
+ "instant": "2026-04-20T07:00:00+02:00",
+ "instant_utc": "2026-04-20T05:00:00+00:00",
+ "latitude": 50.07,
+ "longitude": 14.4,
+ "algorithm": "NOAA GML General Solar Position Calculations / NOAA Solar Calculator spreadsheet (Meeus)",
+ "sun": {
+  "azimuth_deg": 82.29,
+  "true_elevation_deg": 8.59,
+  "apparent_elevation_deg": 8.69,
+  "declination_deg": 11.522,
+  "equation_of_time_min": 1.034,
+  "towards_sun_game_axes": [
+   0.9796,
+   0.1511,
+   0.1326
+  ]
+ },
+ "light_euler": [
+  8.69,
+  -97.71,
+  0
+ ],
+ "design": {
+  "tint": [
+   255,
+   199,
+   146
+  ],
+  "intensity": 1.05,
+  "shadow_strength": 0.72,
+  "ambient_sky": [
+   148,
+   179,
+   216
+  ],
+  "ambient_equator": [
+   176,
+   161,
+   149
+  ],
+  "ambient_ground": [
+   92,
+   83,
+   77
+  ],
+  "fog": [
+   212,
+   204,
+   196
+  ],
+  "fog_density": 0.0046
+ }
+}
