@@ -1,0 +1,18 @@
+Gold line outbound, 49 km/h cap. Jolts and peak vertical on the #195/#200 60 Hz display clock; latency in 240 Hz ticks behind the wall clock
+  rate | latest tick (today)         | presented (interpolated)     | tick clock        | ideal error | mean lag today → presented
+   60 Hz |   2.4 m/s²,   0 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.21 mm 0.201° | 0.00 (max 0.00) → 1.00 ticks
+   75 Hz |  14.4 m/s², 131 jolts      |   2.5 m/s²,   0 jolts       |  2.6 m/s²,  0 jolts | 0.21 mm 0.201° | 0.40 (max 0.80) → 1.00 ticks
+   90 Hz |  19.1 m/s², 151 jolts      |   2.7 m/s²,   0 jolts       |  2.6 m/s²,  0 jolts | 0.17 mm 0.143° | 0.33 (max 0.67) → 1.00 ticks
+  120 Hz |   2.5 m/s²,   0 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.13 mm 0.075° | 0.00 (max 0.00) → 1.00 ticks
+  144 Hz |  11.7 m/s²,  88 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.058° | 0.33 (max 0.67) → 1.00 ticks
+  165 Hz |   9.9 m/s², 121 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.035° | 0.50 (max 1.00) → 1.00 ticks
+Irregular 3–45 ms frames with stalls (30 Hz clock): latest tick 9.3 m/s², 59 jolts; presented 7.3 m/s², 4 jolts; max error vs ideal 1.12 mm position, 0.62 mm height, 0.208° angle on 12301 blended frames, 0 unblended; backwards 0.00 mm
+Physics with and without presentation at 144 Hz: final pose identical True, impacts 0 vs 0
+Recovery: snapped exactly True, first frame after moves 0.00 mm
+Pause: pose held True; first resumed frame moves 67.6 mm at 35.0 km/h (one frame is 67.5 mm)
+Reverse at 144 Hz: speed 22.9 km/h, gear -1, max error vs ideal 0.10 mm position, 0.00 mm height, 0.035° angle, forward slip while reversing straight 0.00 mm
+Wrapping: midpoint 179°→−179° = 180.0°, spin 355°→5° = 0.0°; full-lock circle crossed ±180° True, max error vs ideal 0.09 mm position, 0.00 mm height, 0.023° angle
+Impact at 0.0 km/h now: 467 contact frames, 467 drawn unblended; frames drawn past the resolved pose 0
+Rest: drift over 2 s 0.0000 mm
+Cost: 193 ns per Advance on this machine (.NET 8, not Unity/IL2CPP), 0 bytes allocated over 2,000,000 calls
+PASS  RideInterpolation

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../Assets/PragueDrive</PD>
+    <SF>../../Checks/StreetFeel</SF>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Production model, the #195 harness pieces reused read-only, and this proposal. -->
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/DistrictGround.cs" />
+    <Compile Include="$(SF)/Feel.cs;$(SF)/RouteDriver.cs;$(SF)/Cars.cs;$(SF)/Prototype/StreetFeelModel.g.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

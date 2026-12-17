@@ -1,0 +1,195 @@
+diff --git a/unity/Assets/PragueDrive/Cabin/GtCabin.cs b/unity/Assets/PragueDrive/Cabin/GtCabin.cs
+index c8cb124..0ab137b 100644
+--- a/unity/Assets/PragueDrive/Cabin/GtCabin.cs
++++ b/unity/Assets/PragueDrive/Cabin/GtCabin.cs
+@@ -170,10 +170,12 @@ namespace PragueDrive
+             if (lights.activeSelf != last.Lights) lights.SetActive(last.Lights);
+         }
+ 
+-        public static void Aim(Camera camera, DriveModel car, CabinLook look = default)
++        public static void Aim(Camera camera, DriveModel car, CabinLook look = default) => Aim(camera, RidePose.Of(car), look);
++
++        public static void Aim(Camera camera, in RidePose car, CabinLook look = default)
+         {
+             var rotation = Quaternion.Euler(car.Pitch, car.Yaw, car.Roll);
+-            var centre = new Vector3(car.X, car.BodyHeight, car.Z) + Pivot;
++            var centre = new Vector3((float)car.X, car.BodyHeight, (float)car.Z) + Pivot;
+             camera.transform.SetPositionAndRotation(centre + rotation * (Eye - Pivot),
+                                                      rotation * Quaternion.Euler(8f + look.Pitch, look.Yaw, 0));
+             camera.fieldOfView = CabinLook.FieldOfView;
+diff --git a/unity/Assets/PragueDrive/Runtime/DriveCamera.cs b/unity/Assets/PragueDrive/Runtime/DriveCamera.cs
+index fe0fc4f..b52aceb 100644
+--- a/unity/Assets/PragueDrive/Runtime/DriveCamera.cs
++++ b/unity/Assets/PragueDrive/Runtime/DriveCamera.cs
+@@ -61,9 +61,10 @@ namespace PragueDrive
+             Point(eye, p - Direction(car.Yaw) * .8f + Vector3.up * 1.32f, 44);
+         }
+ 
+-        public void Follow(DriveModel car, float dt, bool rear)
++        // Position and attitude come from the presented pose; speed from the model.
++        public void Follow(DriveModel car, in RidePose pose, float dt, bool rear)
+         {
+-            var p = new Vector3(car.X, car.BodyHeight, car.Z);
++            var p = new Vector3((float)pose.X, pose.BodyHeight, (float)pose.Z);
+             if (rear != lastRear)
+             {
+                 extension = 1;
+@@ -71,22 +72,22 @@ namespace PragueDrive
+                 seatLook.CancelDrag();
+             }
+             float follow = 1 - Mathf.Exp(-dt * 10);
+-            heading = Mathf.LerpAngle(heading, car.Yaw, follow);
+-            height = Mathf.Lerp(height, car.BodyHeight, 1 - Mathf.Exp(-dt * 16));
+-            pitch = Mathf.Lerp(pitch, car.Pitch, follow);
++            heading = Mathf.LerpAngle(heading, pose.Yaw, follow);
++            height = Mathf.Lerp(height, pose.BodyHeight, 1 - Mathf.Exp(-dt * 16));
++            pitch = Mathf.Lerp(pitch, pose.Pitch, follow);
+ 
+             if (Seat)
+             {
+                 var pointer = Input.mousePosition;
+                 seatLook.Step(dt, Input.GetMouseButton(0), pointer.x, pointer.y, Screen.width, camera.aspect);
+-                GtCabin.Aim(camera, car, seatLook);
++                GtCabin.Aim(camera, pose, seatLook);
+                 return;
+             }
+ 
+             if (Hood && !rear)
+             {
+                 // In front of the windscreen, outside the driver's head.
+-                var lean = Quaternion.Euler(pitch, car.Yaw, car.Roll * .48f);
++                var lean = Quaternion.Euler(pitch, pose.Yaw, pose.Roll * .48f);
+                 var eye = p + lean * new Vector3(-.32f, 1.19f, .67f);
+                 Point(eye, eye + lean * new Vector3(0, -.45f, 12), 68);
+                 return;
+@@ -119,7 +120,7 @@ namespace PragueDrive
+             var arm = -forward * distance;
+             var end = p + arm;
+             // Tilt with the road grade but filter individual wheel impacts.
+-            float grade = Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.Dot(Direction(car.Yaw), forward);
++            float grade = Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.Dot(Direction(pose.Yaw), forward);
+             float baseLift = (high ? 3.95f : 2.45f) + lift;
+             float clear = walls.CameraFraction(p.x, p.y + .9f, p.z,
+                 end.x, height + baseLift + grade * distance, end.z);
+diff --git a/unity/Assets/PragueDrive/Runtime/GtView.cs b/unity/Assets/PragueDrive/Runtime/GtView.cs
+index 1306c6c..5a1d642 100644
+--- a/unity/Assets/PragueDrive/Runtime/GtView.cs
++++ b/unity/Assets/PragueDrive/Runtime/GtView.cs
+@@ -149,12 +149,14 @@ namespace PragueDrive
+             part.SetPropertyBlock(tint);
+         }
+ 
+-        public void Place(DriveModel car, DistrictGround ground, bool headlight, bool blinkLeft, bool blinkRight)
++        // Geometry follows the presented pose; lamps and the cabin read the model.
++        public void Place(DriveModel car, in RidePose pose, DistrictGround ground, bool headlight, bool blinkLeft, bool blinkRight)
+         {
+-            Quaternion yaw = Quaternion.Euler(0, car.Yaw, 0);
+-            root.SetPositionAndRotation(new Vector3(car.X, 0, car.Z), yaw);
+-            Quaternion lean = Quaternion.Euler(car.Pitch, 0, car.Roll);
+-            Vector3 offset = Vector3.up * car.BodyHeight + Pivot - lean * Pivot;
++            float carX = (float)pose.X, carZ = (float)pose.Z;
++            Quaternion yaw = Quaternion.Euler(0, pose.Yaw, 0);
++            root.SetPositionAndRotation(new Vector3(carX, 0, carZ), yaw);
++            Quaternion lean = Quaternion.Euler(pose.Pitch, 0, pose.Roll);
++            Vector3 offset = Vector3.up * pose.BodyHeight + Pivot - lean * Pivot;
+             foreach (var piece in shell) piece.SetLocalPositionAndRotation(offset, lean);
+             shellOffset = offset;
+             shellLean = lean;
+@@ -162,16 +164,16 @@ namespace PragueDrive
+             for (int i = 0; i < 4; i++)
+             {
+                 Vector3 hub = new Vector3((i & 1) == 0 ? -DriveModel.Track : DriveModel.Track,
+-                                          car.WheelHeight(i), i < 2 ? DriveModel.Axle : -DriveModel.Axle);
+-                Quaternion steer = Quaternion.AngleAxis(car.WheelSteerAngle(i), Vector3.up);
+-                wheel[i].SetLocalPositionAndRotation(hub, steer * Quaternion.AngleAxis(car.WheelRollAngle(i), Vector3.right));
++                                          pose.WheelHeight(i), i < 2 ? DriveModel.Axle : -DriveModel.Axle);
++                Quaternion steer = Quaternion.AngleAxis(pose.WheelSteerAngle(i), Vector3.up);
++                wheel[i].SetLocalPositionAndRotation(hub, steer * Quaternion.AngleAxis(pose.WheelRollAngle(i), Vector3.right));
+                 caliper[i].SetLocalPositionAndRotation(hub, steer);
+             }
+-            float sin = Mathf.Sin(car.Yaw * Mathf.Deg2Rad), cos = Mathf.Cos(car.Yaw * Mathf.Deg2Rad);
++            float sin = Mathf.Sin(pose.Yaw * Mathf.Deg2Rad), cos = Mathf.Cos(pose.Yaw * Mathf.Deg2Rad);
+             for (int i = 0; i < patch.Length; i++)
+             {
+-                float x = car.X + patch[i].x * cos + patch[i].z * sin;
+-                float z = car.Z - patch[i].x * sin + patch[i].z * cos;
++                float x = carX + patch[i].x * cos + patch[i].z * sin;
++                float z = carZ - patch[i].x * sin + patch[i].z * cos;
+                 patch[i].y = ground.Sample(x, z).Height + .019f;
+             }
+             contact.vertices = patch;
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+index 187c4f2..5873efd 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+@@ -13,6 +13,10 @@ namespace PragueDrive
+         internal enum Mode { Loading, Ready, Driving, Photo, Map, Error }
+         internal Mode State { get; private set; }
+         internal DriveModel Car { get; } = new DriveModel();
++        // Drawn GT pose, one 240 Hz tick behind the wall clock (Tools/RideInterpolation).
++        RidePresentation ride;
++        RidePresentation Presentation => ride ??= new RidePresentation(Car);
++        internal RidePose Ride => Presentation.Pose;
+         internal FreeDriveMap Map { get; private set; }
+         internal DrivePin Pin { get; private set; }
+         internal DistrictDirectory Places { get; private set; }
+@@ -363,6 +367,7 @@ namespace PragueDrive
+             walkingDrag = waitForRelease = false;
+             gt.SetOccupied(true);
+             Car.Reset(p.X, p.Z, p.Yaw);
++            Presentation.Snap(Car);
+             Guide.Reset();
+             skids.Reset();
+             vehicles.MakeRoom(Car);
+@@ -379,7 +384,7 @@ namespace PragueDrive
+             fpsTime = SpeedFps = 0;
+             rig.Snap(Car);
+             signals = default;
+-            gt.Place(Car, ground, Lights, false, false);
++            gt.Place(Car, Ride, ground, Lights, false, false);
+         }
+ 
+         internal void UpdatePin()
+@@ -420,7 +425,7 @@ namespace PragueDrive
+                 lens.fieldOfView = 67;
+                 return;
+             }
+-            rig.Follow(Car, dt, Held(KeyCode.B));
++            rig.Follow(Car, Ride, dt, Held(KeyCode.B));
+             // A look back from the seat is an exterior view. Restore the
+             // shell in the same frame as the camera and sound transition.
+             gt.SetSeat(rig.Seat);
+@@ -454,6 +459,7 @@ namespace PragueDrive
+                 }
+                 CloseGt();
+                 gt.SetOccupied(true);
++                Presentation.Snap(Car); // WalkModel parked the GT while on foot
+                 rig.Snap(Car);
+                 waitForRelease = movingKeyHeld;
+                 Show("Vltava GT    /    " + rig.Name);
+@@ -475,7 +481,7 @@ namespace PragueDrive
+                 gt.SetOccupied(false);
+                 if (gt.HasDoors && walk.TryGetGtDoor(out bool right, out float room, out _))
+                     door.StepOut(right, room);
+-                gt.Place(Car, ground, Lights, false, false);
++                gt.Place(Car, Ride, ground, Lights, false, false);
+                 ChallengeExit();
+             }
+             controller.Reset();
+@@ -916,6 +922,7 @@ namespace PragueDrive
+                 throttle = waitForRelease ? 0 : controls.Throttle;
+                 brake = waitForRelease ? 0 : controls.Brake;
+                 Car.Step(dt, throttle, brake, controls.Steer, handbrake, Manoeuvring);
++                Presentation.Advance(Car, dt);
+                 signals.Update(Car, dt, Input.GetKeyDown(KeyCode.Q), Input.GetKeyDown(KeyCode.E),
+                                Input.GetKeyDown(KeyCode.H));
+                 Trip += Mathf.Abs(Car.Speed) * dt;
+@@ -936,7 +943,7 @@ namespace PragueDrive
+             Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
+             UpdatePin();
+             skids.Step(Car, dt, Time.unscaledDeltaTime, throttle, brake, handbrake);
+-            gt.Place(Car, ground, Lights, LeftBlink, RightBlink);
++            gt.Place(Car, Ride, ground, Lights, LeftBlink, RightBlink);
+             Follow(dt);
+             Mix(dt);
+         }
