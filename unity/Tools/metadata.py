@@ -14,13 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "Assets"
 ART = ASSETS / "PragueDrive/Resources"
 REPEAT = {
-    "Smichov/" + key for key in ("Asphalt", "Setts", "Mosaic", "TactilePaving", "Granite",
+    "Smichov/" + key for key in ("Asphalt", "Footway", "Setts", "Mosaic", "TactilePaving", "Granite",
         "Paint", "Rail", "Verge", "LeafBark", "LeafCanopy", "RoofTile", "FacadeLime")
 } | {"Architecture/" + key for key in ("AndelGlass", "Finishes", "Walnut", "DistanceWalls")}
 CUTOUT = {"Smichov/LeafCanopy", "Smichov/Paint", "Smichov/Ironwork", "Hud/Pointer"}
 VALLEY = "Smichov/ValleyAtlas"
 LINEAR = {"Shaders/StreetMask", VALLEY}
-MASKS = {"Smichov/Asphalt", "Smichov/Setts", "Smichov/Mosaic", "Smichov/TactilePaving", "Smichov/FacadeBays"}
+MASKS = {"Smichov/Asphalt", "Smichov/Footway", "Smichov/Setts", "Smichov/Mosaic", "Smichov/TactilePaving",
+         "Smichov/FacadeBays"}
 ENDING = """  userData:
   assetBundleName:
   assetBundleVariant:

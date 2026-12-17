@@ -7,15 +7,14 @@ The bake currently draws every pavement, including those, with
 
 This script builds an original, deterministic, exactly periodic 2.85 m tile
 (the same metres per tile as Mosaic) with a linear height channel in alpha,
-the layout `PragueSurface.shader` reads for `TextureRelief()`. It then measures
-it beside the existing `Mosaic.png` and `Asphalt.png` with the tests of
-`Tools/MaterialStudy/study.py`, adapted to each tile's own scale, at several
-mip levels. Nothing here touches the bake, the shader or game code; the tile
-is written only where `--preview` points.
+the layout `PragueSurface.shader` reads for `TextureRelief()`. It measures
+the tile beside `Mosaic.png` and `Asphalt.png` with the tests of
+`Tools/MaterialStudy/study.py`, using each tile's own scale at several mip levels.
 
     python3 -I unity/Tools/StreetMaterials/footway.py            # rewrite results.json
     python3 -I unity/Tools/StreetMaterials/footway.py --check    # exit 1 if stale
     python3 -I unity/Tools/StreetMaterials/footway.py --preview /tmp/footway.png
+    python3 -I unity/Tools/StreetMaterials/footway.py --bake     # update the Unity texture
 """
 import argparse
 import hashlib
@@ -222,12 +221,17 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--check', action='store_true')
     p.add_argument('--preview', type=Path)
+    p.add_argument('--bake', action='store_true', help='write the runtime Footway.png resource')
     args = p.parse_args(argv)
+    if args.bake:
+        if args.check or args.preview:
+            p.error('--bake takes no other options')
+        write_tile(RES / 'Footway.png')
+        return 0
     result, seconds = compare()
     text = json.dumps(result, indent=1, ensure_ascii=False) + '\n'
     if args.preview:
-        a, h = footway()
-        Image.fromarray(np.dstack([a, a, a, h])).save(args.preview)
+        write_tile(args.preview)
     if args.check:
         same = RESULTS.exists() and RESULTS.read_text(encoding='utf-8') == text
         print('results.json current' if same else 'results.json STALE')
@@ -235,6 +239,11 @@ def main(argv=None):
     RESULTS.write_text(text, encoding='utf-8')
     print(f'wrote {RESULTS.name}; candidate generated in {seconds:.2f} s')
     return 0
+
+
+def write_tile(path):
+    albedo, height = footway()
+    Image.fromarray(np.dstack((albedo, albedo, albedo, height))).save(path)
 
 
 if __name__ == '__main__':

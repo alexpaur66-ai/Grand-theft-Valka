@@ -12,6 +12,7 @@ from markings import add_markings
 from andel_contacts import arcade_outline
 from HillGarage import garage as hill_garage
 from NovySmichov import entrance
+from hill_footway import assign as assign_hill_footways
 
 # The codes correspond to DriveSurfaceKind.
 PAVING = {
@@ -233,7 +234,7 @@ def build():
     write_ground(ground)
     kerbs(meshes,layers['road'])
     add_markings(meshes,ground[:-1],layers)
-    write_pack(RES / 'Street.bytes',meshes)
+    write_pack(RES / 'Street.bytes', assign_hill_footways(meshes))
 
 
 if __name__ == '__main__':

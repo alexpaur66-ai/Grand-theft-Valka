@@ -2,16 +2,40 @@
 
 Can a free open-source project, or a small original generator, give the hill pavements a more truthful and cheaper surface than today's? This folder holds a two-project review, an original deterministic footway tile, and a measured comparison with the district's existing `Smichov/Mosaic.png` and `Smichov/Asphalt.png`. It does not repeat the façade lime study in [`../MaterialStudy`](../MaterialStudy/README.md); it reuses that study's periodic noise and measures.
 
-**Decision: adopt neither external project. The original footway tile is ready as an option for the Na Konvářce footways, pending a Unity look.**
+**Decision: use the original tile on two directly matched hill sidewalk stretches.**
 
 ```sh
 python3 -I unity/Tools/StreetMaterials/footway.py            # rewrite results.json (under 1 s)
 python3 -I unity/Tools/StreetMaterials/footway.py --check    # exit 1 if results.json is stale
 python3 -I unity/Tools/StreetMaterials/footway.py --preview /tmp/footway.png   # RGBA tile, outside git
+python3 -I unity/Tools/StreetMaterials/footway.py --bake     # regenerate the runtime Footway.png
 python3 -I -B -m unittest discover -s unity/Tools/StreetMaterials -p 'test_*.py'
 ```
 
-Needs numpy and Pillow only. No network, no Unity, nothing installed. Reads `Mosaic.png` and `Asphalt.png`, writes only `results.json`. The candidate image is never committed.
+The study requires NumPy and Pillow. It reads `Mosaic.png` and `Asphalt.png` and records its measurements in `results.json`. The separate `--bake` command writes the original runtime texture.
+
+[Walking-height comparisons](../../../docs/unity/Na-Konvarce-asphalt.jpg) · [Material joins](../../../docs/unity/Na-Konvarce-joins.jpg)
+
+These matched Vulkan views use the previous mosaic on the left and hill asphalt on the right. Day and wet frames use the same game geometry, light and camera for each pair. The material transition follows existing pavement edges, so the camera and tyres meet the same surface height. Map data © OpenStreetMap contributors (ODbL 1.0), adapted terrain © ČÚZK, 2026 (CC BY 4.0).
+
+## Production pilot
+
+The pinned [direct OSM extract](../Smichov/SouthGardens/osm-extract.json) provides the way geometry and the asphalt tags. The [archived roads](../Smichov/data/roads.json) establish which sidewalk lines went into the scene. The two overlap on the stretches described below. The street bake assigns the finish to connected groups of existing pavement triangles. Each transverse join follows a 6 m edge in the original mesh. Map data © OpenStreetMap contributors, ODbL 1.0. The sidewalk width follows the existing bake estimate.
+
+| OSM way | Version | Game northing limits | Centreline | Pavement area |
+| --- | ---: | --- | ---: | ---: |
+| 141708285 | 5 | −1998 to −1974 m | 25.23 m | 44.83 m² |
+| 743436349 | 4 | −1836 to −1800 m | 39.93 m | 66.49 m² |
+
+The existing mesh only represents about 37 m of 1499269528 and flattens footbridge 1418295987 into the terrain. The crossing 1418295989 has tags in the study but its geometry is absent from the pinned direct extract used here. These features and the untagged sidewalk 909102634 are outside this pilot.
+
+`Smichov/Footway` repeats every 2.85 m on the existing world UVs. Its alpha carries relief. The runtime uses asphalt finish 4 for the 1.2 mm relief and the existing wet-asphalt response. The bake adds two render batches by remapping 42 triangles after it writes collision and markings. The new texture uses a further 1,398,100 bytes for a full RGBA32 mip chain. For verification, keep a copy of the original `Street.bytes`, `Ground.bytes` and `Overhangs.csv` together in a baseline directory.
+
+```sh
+python3 -B unity/Tools/Smichov/street.py
+python3 -B unity/Tools/Smichov/check_hill_footway.py --baseline /path/to/original/Smichov
+python3 -B unity/Tools/metadata.py
+```
 
 ## Target: what Na Konvářce's pavement is
 
@@ -21,7 +45,7 @@ From a live OpenStreetMap API read on 2026-12-17 (bbox 14.4020, 50.0520 – 14.4
 - Four sidewalk/footway ways are `surface=asphalt`; two of them (1418295987, a footbridge, and 1499269528) are also `smoothness=bad`. One sidewalk (909102634) has no surface tag.
 - The two mapped retaining walls (542664294, 542664297) carry only `barrier=retaining_wall`, no material, so a wall material could not be targeted from evidence. The pavement was chosen instead.
 
-The bake draws every pavement with `Smichov/Mosaic` (`Tools/Smichov/street.py` `PAVING['sidewalk']`, one `sidewalk` layer from `surfaces.py`). On the hill that is the small-stone mosaic pattern on footways that OSM records as asphalt. That mismatch is the main finding. No photograph or site visit backs the tags; they are mapper data.
+The comparison bake drew these pavements with `Smichov/Mosaic`. That placed a small-stone mosaic pattern on footways that OSM records as asphalt. The tags are mapper data. A photograph or site visit would help establish the finish more precisely.
 
 ## 233 · Two projects
 
@@ -68,9 +92,9 @@ Reading it:
 ## 235 · Decision and hook
 
 - **Adopt neither project.** FastNoiseLite: nothing to gain for this tile; keep as reference. ambientCG: not location-true, heavy, nothing downloaded.
-- **The original tile is the best safe option for the hill footways.** To use it, the integrator would add a separate `Smichov/Footway` texture written by this generator, give the hill footways their own surface layer in the bake (asphalt-tagged OSM footways, not the Anděl mosaic plazas), and map it in `MeshLibrary.SurfaceKind` to finish 4 (asphalt relief 1.2 mm) rather than 6. Those are shared bake and runtime files, so this PR does not touch them.
+- **Use the original tile on the production pilot.** The two specified stretches have both matching pavement geometry and asphalt tags. Separate render batches allow them to use asphalt finish 4 while sharing the existing pavement geometry.
 - Keep Mosaic for Anděl and Plzeňská; this study says nothing against it there.
 
 ## Limits
 
-Luminance only; box-filtered mips, not Unity's filter; no Unity import, lighting or camera was run. The candidate was tuned by me against these same measures, so its numbers are not an independent test. One look at a 2 × 2 tile showed faint lattice-aligned aggregate flecks from value noise at 2 px cells, which a Unity look should judge. Aggregate size and ravelling are design estimates, not measured at Na Konvářce. Only two projects were reviewed, as asked.
+The original study uses luminance and box-filtered mips. It tuned the tile against the same measures it reports. A 2 × 2 tile view showed faint lattice-aligned flecks from the 2 px noise cells. In the production pilot's offline Vulkan views at walking eye height, the flecks read as fine aggregate in daylight and after rain. The production review still needs a native Unity import and player look. Aggregate size and ravelling are design estimates.
