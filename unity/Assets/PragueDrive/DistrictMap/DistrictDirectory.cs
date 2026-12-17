@@ -101,6 +101,8 @@ namespace PragueDrive
             int afterAndel = suggestions.FindIndex(p => p.Kind == "Stop" && p.Name == "Anděl") + 1;
             points.Insert(afterAndel, hillStart);
             points.AddRange(new[] { terminal, domovy, south, parking });
+            // Keep the pin beyond the hairpin so a westbound driver sees the whole turn.
+            points.Add(Point("Kesnerka hairpin", "Scenic drive", -19.648f, -1258.127f, "zatáčka"));
             suggestions.InsertRange(afterAndel, new[] {
                 hillStart.spot, domovy.spot, south.spot, terminal.spot, parking.spot
             });
