@@ -89,6 +89,16 @@ internal static class Program
         Check(looked > 130 && looked < 190, "Waiting person glances at an approach in front", looked + "/200 seeds, chance 0.8");
         Check(lookedWalled == 0, "No glance through a wall between them", lookedWalled + "/200");
         Check(lookedBehind == 0, "No glance at an approach from behind", lookedBehind + "/200");
+        Check(Run(new CrowdAttention(1, null, 3), one, 60, 8, t => Walker(t, 8, 0)).Glances == 0,
+            "Side-on approach stays outside the front cone");
+        var seated = new[] { Person(Kind.Seated) };
+        var bench = new DriveObstacle(0, 0, .883f, .312f, 0);
+        var seatedSight = new SightLine(new[] { bench });
+        var shelter = new SightLine(new[] { bench, new DriveObstacle(0, 3.2f, 1.5f, .15f, 0) });
+        Check(Run(new CrowdAttention(1, seatedSight, 3), seated, 60, 8, t => Walker(t, 0, 8)).Glances > 0,
+            "Seated person sees over their own bench");
+        Check(Run(new CrowdAttention(1, shelter, 3), seated, 60, 8, t => Walker(t, 0, 8, 4)).Glances == 0,
+            "A shelter wall still blocks a seated person's gaze");
 
         // Hold, return and cooldown: the player stands 1.6 m away for 20 s.
         float longest = 0, gap = 1e9f; int most = 0, people = 0;
@@ -113,10 +123,10 @@ internal static class Program
 
         var a = new CrowdAttention(1, null, 3);
         // Pause: dt = 0 leaves state untouched.
-        for (int k=0; k<40; k++) a.Observe(one, Walker(k/60f, 0, 8), 1/60f);
+        for (int k=0; k<36; k++) a.Observe(one, Walker(k/60f, 0, 3), 1/60f);
         float before = a.Weight(0);
-        for (int k=0; k<300; k++) a.Observe(one, Walker(40/60f, 0, 8), 0);
-        Check(a.Weight(0) == before, "Paused steps change nothing", "weight " + F(before, "0.000"));
+        for (int k=0; k<300; k++) a.Observe(one, Walker(36/60f, 0, 3), 0);
+        Check(before > .5f && a.Weight(0) == before, "Paused steps hold an active glance", "weight " + F(before, "0.000"));
 
         // Teleport: a jump of more than 4 m drops all reactions at once.
         a.Observe(one, new Stimulus { OnFoot = true, Player = new Vector3(60, 1.6f, 60) }, 1/60f);
@@ -130,7 +140,7 @@ internal static class Program
         for (int k=0; k<180; k++)
         {
             float t = k/60f;
-            bool down = (t >= .5f && t < .8f) || (t >= 1.5f && t < 1.8f);
+            bool down = k == 30 || k == 90;
             a.Observe(talk, Horn(down, 5), 1/60f);
             if (t < 1.4f) { first = Max(first, a.Startle(0)); if (latency < 0 && a.Startle(0) > .3f) latency = t + 1/60f - .5f; }
             else second = Max(second, a.Startle(0));
@@ -139,8 +149,27 @@ internal static class Program
         Check(second < first*.7f && second > 0, "Second horn 1 s later is weaker", F(second));
         var far = new CrowdAttention(1, null, 5);
         float farPeak = 0;
-        for (int k=0; k<60; k++) { far.Observe(talk, Horn(k >= 10 && k < 20, 20), 1/60f); farPeak = Max(farPeak, far.Startle(0)); }
+        for (int k=0; k<60; k++) { far.Observe(talk, Horn(k == 10, 20), 1/60f); farPeak = Max(farPeak, far.Startle(0)); }
         Check(farPeak == 0, "No startle beyond " + CrowdAttention.HornRange + " m");
+        a = new CrowdAttention(1, wall, 3);
+        for (int k = 0; k < 60; k++) a.Observe(one, Horn(k == 3, 5), 1/60f);
+        Check(a.Weight(0) == 0 && a.Startle(0) == 0, "A wall blocks the horn reaction");
+        a = new CrowdAttention(1, null, 3);
+        for (int k = 0; k < 240; k++)
+            a.Observe(one, new Stimulus { InCar = true, Player = new Vector3(0, 1, 5), CarSpeed = 2 }, 1/60f);
+        Check(a.Weight(0) == 0, "A moving car cannot trigger an idle look");
+        for (int k = 0; k < 6; k++)
+            a.Observe(one, new Stimulus { InCar = true, Horn = k == 0, Player = new Vector3(0, 1, 5), CarSpeed = 2 }, 1/60f);
+        Check(a.Startle(0) > .5f && a.Active(0), "A moving car can still prompt a horn reaction");
+        a = new CrowdAttention(1, null, 3);
+        float rearFlinch = 0, rearTurn = 0;
+        for (int k = 0; k < 20; k++)
+        {
+            a.Observe(one, Horn(k == 0, -5), 1/60f);
+            rearFlinch = Max(rearFlinch, a.Startle(0));
+            rearTurn = Max(rearTurn, a.Weight(0));
+        }
+        Check(rearFlinch > .3f && rearTurn == 0, "A rear horn can flinch without turning the head");
         var chat = new CrowdAttention(1, null, 5);
         Check(Run(chat, talk, 60, 8, t => Walker(t, 0, 8)).Glances == 0, "Talking people ignore a walker");
 
@@ -158,7 +187,7 @@ internal static class Program
         Check(same && traces[2].Item2.Glances > 0 && onsetSpread <= .1f && releaseSpread <= .12f,
             "30–240 Hz agree", "onset ±" + F(onsetSpread*1000, "0") + " ms, release ±" + F(releaseSpread*1000, "0") + " ms vs 60 Hz");
 
-        // Pose: only head, eyelid, jaw and upper-arm roots change.
+        // Pose: only head, eyelid and jaw change.
         PoseIsolation();
     }
 
@@ -197,7 +226,7 @@ internal static class Program
             tested++;
             for (int j=0; j<original.Length; j++)
             {
-                bool allowed = j == 1 || j == 2 || j == 3 || j == 6 || j == 12;
+                bool allowed = j == 1 || j == 2 || j == 3;
                 float dp = Vector3.Distance(original[j].Point, pose.Joints[j].Point);
                 float dq = original[j].Rotation == pose.Joints[j].Rotation ? 0 : 1 - Abs(Quaternion.Dot(original[j].Rotation, pose.Joints[j].Rotation));
                 if (!allowed) worstJoint = Max(worstJoint, dp + dq + (original[j].Rotation == pose.Joints[j].Rotation ? 0 : 1));
@@ -209,7 +238,7 @@ internal static class Program
         }
         }
         Check(tested > 100 && worstJoint == 0, "Hips, legs, feet, hands, tote and umbrella untouched",
-              tested + " resident poses at " + map.Starts.Count + " starts, " + moved + " head/shoulder joint changes");
+              tested + " resident poses at " + map.Starts.Count + " starts, " + moved + " head, eyelid and jaw joint changes");
         Check(worstYaw <= CrowdAttention.MaxYaw + .25f, "Head never turns past the limit", "max " + F(worstYaw*180/PI, "0.0") + "°, limit " + F(CrowdAttention.MaxYaw*180/PI, "0") + "° (+ idle look)");
     }
 
@@ -329,12 +358,14 @@ internal static class Program
             {
                 street.Step(car, 1/60f);
                 CrowdAttention.Capture(street, people);
-                bool horn = k >= 10*60 && k < 10*60+20;
+                bool horn = k == 10*60;
                 att.Observe(people, new Stimulus { InCar = true, Horn = horn, CarSpeed = car.Speed,
                     Player = new Vector3(car.X, ground.Sample(car.X, car.Z).Height + 1, car.Z) }, 1/60f);
                 for (int j=0; j<n; j++)
                 {
-                    if (k == 10*60 && people[j].Visible && Vector2.Distance(street.Residents[j].Position, new Vector2(car.X, car.Z)) < 8) near[j] = true;
+                    if (k == 10*60 && people[j].Visible &&
+                        Vector2.Distance(street.Residents[j].Position, new Vector2(car.X, car.Z)) < 8 &&
+                        walls.Fraction(people[j].Eye.X, people[j].Eye.Z, car.X, car.Z) >= .999f) near[j] = true;
                     if (k < 10*60 && att.Weight(j) > .5f) seen[j] = true;
                     if (att.Startle(j) > .3f) shocked[j] = true;
                 }

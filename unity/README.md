@@ -138,7 +138,7 @@ Take a walk from the Ženské domovy court to the E2 steps. On Na Konvářce loo
 
 Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
 
-Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
+Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing. People may glance up as you approach or idle nearby. A short **G** horn tap from the driver’s seat can startle someone close by. [Crowd attention](Tools/Crowd/Attention/README.md).
 
 The green **P** marks the parked car. On foot outdoors, press **M** then **Home** for a walking route, or open **M → Tab** and select **Walk Back to Car** or click the green **P**. When the mint line appears, resume with **Enter** and follow it to a clear door. When traffic crosses the next leg, wait for space. Press **F** when the door prompt appears. If the car is too far away or the planner finds no route, follow **P** at the edge of the local map.
 

@@ -349,7 +349,7 @@ namespace PragueDrive
                             Status = "Opening the tram stop";
                             break;
                         case 9:
-                            crowd = new StreetCrowd(art, transform, ground);
+                            crowd = new StreetCrowd(art, transform, ground, sight);
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
@@ -396,6 +396,7 @@ namespace PragueDrive
             visit.Reset();
             stopRequest.Clear();
             if (sound) sound.ResetListener();
+            hornEngaged = false;
             walk.Reset();
             walkingDrag = waitForRelease = false;
             gt.SetOccupied(true);
@@ -465,9 +466,8 @@ namespace PragueDrive
             {
                 gt.SetSeat(false);
                 var p = Person;
-                var eye = seats.Active ? new Vector3(seats.Eye.X, seats.Eye.Y, seats.Eye.Z)
-                    : new Vector3(p.X, p.EyeY, p.Z);
-                lens.transform.SetPositionAndRotation(eye,
+                var eye = WalkingEye;
+                lens.transform.SetPositionAndRotation(new Vector3(eye.X, eye.Y, eye.Z),
                     Quaternion.Euler(p.Pitch, p.Yaw, 0));
                 lens.fieldOfView = 67;
                 return;
@@ -793,6 +793,7 @@ namespace PragueDrive
 
         void Mix(float stepSeconds = 0)
         {
+            if (!CanHorn) hornEngaged = false;
             if (!sound) return;
             bool paused = lostFocus || State != Mode.Driving;
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
@@ -808,7 +809,7 @@ namespace PragueDrive
                 if (!OnFoot) roadCover = ShowerField.WheelCover(sight.Overhangs, Car);
             }
             sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
-            sound.UpdateDrive(Car, !Indoors && !OnTram && Held(KeyCode.G), paused, vehicles.Tram,
+            sound.UpdateDrive(Car, PlayerHorn, paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
                               OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
@@ -828,6 +829,7 @@ namespace PragueDrive
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
             CheckMapKeys();
+            UpdateHorn();
             StepWalkBack();
             if (State != Mode.Photo && Input.GetKeyDown(KeyCode.F8)) ToggleController();
             XboxDriveInput pad = useController
@@ -1076,7 +1078,7 @@ namespace PragueDrive
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
             crowd.Step(Car, dt, OnTram ? default : walk.Body,
-                OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null);
+                OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null, AttentionPlayer);
             MoveDoor(dt);
             if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {
