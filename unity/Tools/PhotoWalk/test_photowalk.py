@@ -77,7 +77,7 @@ class Conventions(unittest.TestCase):
         self.assertIn('SensorHeight = 24f', cam)
         self.assertIn('MinFocal = 18f, MaxFocal = 135f', cam)
         game = source('Runtime/PragueGame.cs')
-        self.assertIn('Quaternion.Euler(walk.Pitch, walk.Yaw, 0)', game)
+        self.assertRegex(game, r'Quaternion\.Euler\(\w+\.Pitch, \w+\.Yaw, 0\)')
         self.assertIn('lens.fieldOfView = 67;', game)
         self.assertIn('sun.transform.rotation = Quaternion.Euler(31, 55, 0);', game)
         atmos = source('Atmosphere/PragueAtmosphere.cs')
@@ -145,7 +145,8 @@ class Rays(unittest.TestCase):
 class Table(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.rows = list(csv.DictReader((HERE / 'views.csv').open(encoding='utf-8')))
+        with (HERE / 'views.csv').open(encoding='utf-8') as f:
+            cls.rows = list(csv.DictReader(f))
         cls.world = Wd.World()
         cls.ground = Wd.Ground()
         cls.specs = {v['id']: v for v in P.VIEWS}
@@ -235,7 +236,8 @@ class Table(unittest.TestCase):
                 self.assertGreater(float(r['light_offset_deg']), 90, r['id'])
 
     def test_reach_table_covers_every_view(self):
-        reach = list(csv.DictReader((HERE / 'reach.csv').open(encoding='utf-8')))
+        with (HERE / 'reach.csv').open(encoding='utf-8') as f:
+            reach = list(csv.DictReader(f))
         self.assertEqual([r['id'] for r in reach], [r['id'] for r in self.rows])
         for a, b in zip(reach, self.rows):
             self.assertLess(math.hypot(float(a['end_x']) - float(b['eye_x']),

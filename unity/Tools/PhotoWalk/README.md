@@ -30,7 +30,7 @@ The briefs, details, surfaces and lit fractions are in the CSV. [reach.csv](reac
 ## Conventions
 
 - Metres, +X east, +Y up, +Z north, the same as `Route.csv`.
-- `yaw_deg` is a compass bearing clockwise from north. `pitch_deg` is Unity's Euler X, so **positive looks down** and the views above, all negative, look up. Set the on-foot camera with `Quaternion.Euler(pitch_deg, yaw_deg, 0)`, as `PragueGame.Follow` already does with `walk.Pitch` and `walk.Yaw`. Every pitch is within the walker's ±82°.
+- `yaw_deg` is a compass bearing clockwise from north. `pitch_deg` is Unity's Euler X, so **positive looks down** and the views above, all negative, look up. Set the on-foot camera with `Quaternion.Euler(pitch_deg, yaw_deg, 0)`, as `PragueGame.Follow` already does with the walker's `Pitch` and `Yaw`. Every pitch is within the walker's ±82°.
 - `eye_y` is the baked ground (`Ground.bytes`, with `WalkSteps.csv` treads) plus `WalkModel.EyeHeight` 1.65 m. `ground_y` and `surface` are what `DistrictGround.Sample` returns there.
 - `vfov_deg` is vertical at 16:9. `focal_mm` is the `PhotoCamera` lens that gives it on its 24 mm sensor height, clamped to 18–135 mm. Without photo mode the on-foot camera is fixed at 67°.
 - `position_radius_m`: from every walkable point on that ring around the eye (eight directions), aimed at the same target with the same lens, the landmark keeps at least 80 % of its visible share and stays wholly in frame. `angular_tolerance_deg`: the aim may be off by this much in any direction with every visible sample still inside the frame.
@@ -38,7 +38,7 @@ The briefs, details, surfaces and lit fractions are in the CSV. [reach.csv](reac
 
 ## Method
 
-1. **World.** The 17 packs that `PragueGame.cs` loads into the street, in the same order (2,541,802 triangles including the parked fleet), and the walker's `Ground.bytes`. The tests fail if the list in the game changes.
+1. **World.** The 17 packs that `PragueGame.cs` loads into the street, in the same order (2,523,670 triangles at main `762f335`, including the parked fleet), and the walker's `Ground.bytes`. The tests fail if the list in the game changes.
 2. **Landmark.** Each view names batches of one public landmark and a box around the part to photograph. 256 points are drawn inside those triangles, weighted by area, from a fixed seed. A point counts only from the side its pack normal faces. The two hill views use the skyline layer's mapped positions from [Horizon](../Architecture/Horizon/VYSEHRAD.md): the two spire axes from 72 to 92 m and the upper half of City Tower.
 3. **Search.** Candidate eyes lie on a 1 m grid within 6–16 m of a seed. A candidate must stand on pavement, grass or gravel at least 0.75 m from any asphalt or setts, inside the district edge, clear of the baked contact boxes, and on ground flat enough for `WalkModel.Footing`. The landmark's visible part must fit the widest lens with 2° to spare. The best candidate sees the largest share of the landmark, with half a point off for each ray that only passes leaf cards.
 4. **Occlusion.** Straight rays from the eye to each point against every triangle in their cone. Leaf cards are alpha-cut, so a ray crossing only leaves counts as visible but is reported in `leaf_fraction`. Skyline rays stop at the 780 m far clip, beyond which the sky shader draws the layer.
@@ -54,7 +54,7 @@ The briefs, details, surfaces and lit fractions are in the CSV. [reach.csv](reac
 
 ## Limits
 
-- The ray test is geometry only. It ignores transparency except leaf cards, lighting, fog, people, moving traffic, the tram and the player's own GT. Shop glass counts as opaque, as the game draws it.
+- The ray test is geometry only. It leaves out the furnished flats that `FlatView` adds, the crowd, moving traffic, the tram and the player's own GT. It ignores transparency except leaf cards, lighting and fog. Shop glass counts as opaque, as the game draws it.
 - The skyline targets are tested against meshes only. Whether the sky shader's own radar ridge hides them is taken from [RIDGE.md](../Architecture/Horizon/RIDGE.md). The spires span about 1.4°, so even the longest lens leaves them small.
 - "Visible" is the share of all 256 points. A building's back and roof can never be seen, so 0.2–0.8 is a good view of a large landmark.
 - The parked GT positions in reach.csv are clear baked asphalt. The check does not drive the car there.
