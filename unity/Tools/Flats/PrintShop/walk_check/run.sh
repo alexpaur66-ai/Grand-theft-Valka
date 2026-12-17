@@ -1,6 +1,6 @@
 #!/bin/sh
-# Walk the print shop with the game's own FlatPlan and WalkModel, placed at
-# the Anděl flat's door pose (any district pose works; the walker needs one).
+# Walk the print shop with the game's own FlatPlan and WalkModel at the pose
+# in anchor.json, then run the counter and light-table logic on that walker.
 # FlatPlan only accepts the keys Hill and City today, so this compiles a
 # scratch copy with that one guard removed. Nothing in Assets is edited.
 set -e
@@ -16,7 +16,7 @@ cat > "$WORK/walk.csproj" <<XML
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion></PropertyGroup>
   <ItemGroup>
     <Compile Include="$A/Geography/*.cs;$A/Simulation/*.cs;$A/Wayfinding/*.cs;$A/DistrictMap/*.cs;$A/Walking/*.cs" />
-    <Compile Include="$A/StreetNames/StreetNames.cs;$A/StreetSearch/StreetSearch.cs;$A/MapView/MapCamera.cs;$A/Photo/PhotoWalk.cs;$A/Photo/PhotoCamera.cs" />
+    <Compile Include="$A/StreetNames/StreetNames.cs;$A/StreetSearch/StreetSearch.cs;$A/MapView/MapCamera.cs;$A/Photo/PhotoWalk.cs;$A/Photo/PhotoCamera.cs;$HERE/../Runtime/PrintShopDesk.cs" />
   </ItemGroup>
 </Project>
 XML
@@ -24,7 +24,6 @@ python3 -B - "$WORK/plan.csv" <<PY
 import sys
 sys.path.insert(0, "$HERE/..")
 import shop
-pose = shop.Anchor((-16.572809, 16.570066), (.114324, -.993444), .456, 4.427961, True)
-open(sys.argv[1], "w").write(shop.build_room(pose).plan())
+open(sys.argv[1], "w").write(shop.build_room(shop.load_anchor()).plan())
 PY
-dotnet run -c Release --project "$WORK/walk.csproj" -- "$WORK/plan.csv"
+dotnet run -c Release --project "$WORK/walk.csproj" -- "$WORK/plan.csv" "$HERE/../Runtime/PrintShopDesk.cs"

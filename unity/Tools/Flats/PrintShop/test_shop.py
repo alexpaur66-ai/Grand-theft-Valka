@@ -1,5 +1,6 @@
 """Clearance, exit, outside view and pose independence for the print shop."""
 from pathlib import Path
+import json
 import sys
 import unittest
 
@@ -127,12 +128,17 @@ class PrintShopTests(unittest.TestCase):
         table = next(b for b in self.room.blocks if b[0] == "light table")
         on_table = footprint(table).contains(sh.points(tris.mean(1)[:, (0, 2)]))
         glow = mats == SWATCHES.index("glow")
-        top = glow & on_table & (abs(tris[:, :, 1].mean(1) - .9) < .01)
+        lamp = mats == SWATCHES.index("lamp")
+        # The diffuser uses the lamp swatch, so PragueRoom.hlsl switches its
+        # emission with the reading-lamp channel that also drives its task light.
+        top = lamp & on_table & (abs(tris[:, :, 1].mean(1) - .9) < .01)
         self.assertGreater(area[top].sum()/2, .5)  # the diffuser's upward face, m²
-        # Glow is only on the diffuser and the pendant lamps.
+        self.assertFalse((glow & on_table).any(), "ceiling switch must not drive the table")
+        self.assertFalse((lamp & ~on_table).any(), "only the light table follows the lamp switch")
+        # Ceiling glow is only on the pendant lamps.
         lamps = [sh.Point(x, z).buffer(.3) for x, _, z in self.room.ceiling]
-        stray = glow & ~on_table & ~np.array([any(l.contains(sh.Point(c[0], c[2])) for l in lamps)
-                                              for c in tris.mean(1)])
+        stray = glow & ~np.array([any(l.contains(sh.Point(c[0], c[2])) for l in lamps)
+                                  for c in tris.mean(1)])
         self.assertFalse(stray.any())
         (lx, ly, lz), = self.room.task
         self.assertTrue(footprint(table).contains(sh.Point(lx, lz)) and .9 < ly < 1.1)
@@ -186,14 +192,68 @@ class PrintShopTests(unittest.TestCase):
             want = (f.door[0] + x*-oz - z*ox, f.door[1] + x*ox - z*oz)
             np.testing.assert_allclose(f.world(x, z), want, atol=1e-12)
 
-    def test_anchor_file_is_marked_until_placed(self):
+    def test_anchor_is_the_confirmed_fotografie_door(self):
         anchor = shop.load_anchor()
-        self.assertFalse(anchor.placed, "set placed only with the integrator's transform")
+        self.assertTrue(anchor.placed)
+        np.testing.assert_allclose(anchor.door, (-2.056, 35.012))
+        self.assertEqual((anchor.approach, anchor.floor), (.676, .715))
+        # Inward Unity yaw -8.053 deg, the convention FlatPlan.Yaw uses.
+        ox, oz = anchor.outward
+        self.assertAlmostEqual(np.degrees(np.arctan2(-ox, -oz)), -8.053, places=3)
+        # The street landing is in front of the door, inside FlatPlan.AtDoor.
+        leg = np.subtract((-1.966, 34.374), anchor.door)
+        depth, across = leg @ anchor.outward, leg[1]*ox - leg[0]*oz
+        self.assertTrue(.1 <= depth <= 1.45 and abs(across) <= .84, (depth, across))
+        self.assertLess(abs(.676 - anchor.approach), .24)
+        self.assertAlmostEqual(2*shop.DOOR_HALF, 1.13, places=6)
+
+    def test_room_fits_inside_building_35184401000473(self):
+        # Mapped outline (OSM via Tools/Smichov/data/buildings.json, ODbL).
+        data = json.loads((shop.FLATS.parent / "Smichov/data/buildings.json").read_text("utf-8"))
+        site = next(b for b in data if b["id"] == "35184401000473")
+        outline = sh.Polygon(np.reshape(site["outline"], (-1, 2)))
+        f = shop.flat()
+        room = sh.Polygon([f.world(x, z) for x, z in ((shop.LEFT, FRONT), (shop.RIGHT, FRONT),
+                                                       (shop.RIGHT, shop.BACK), (shop.LEFT, shop.BACK))])
+        self.assertTrue(outline.buffer(1e-6).contains(room))
+        # The door plane stands just in front of the mapped street face.
+        self.assertLess(outline.exterior.distance(sh.Point(f.door)), .1)
+        self.assertGreaterEqual(site["height"], shop.HEIGHT)
 
     def test_deterministic(self):
         again = shop.build_room().geometry()
         for mine, theirs in zip(self.geometry, again):
             np.testing.assert_array_equal(mine, theirs)
+
+
+class PackTests(unittest.TestCase):
+    """The standalone builder, with a stub in place of the Blender light bake."""
+
+    def test_pack_has_the_room_and_a_hidden_print_mount_at_the_anchor(self):
+        import gzip
+        import struct
+        import tempfile
+        import build_shop
+        room = shop.build_room()
+        stub = lambda p, *a, **k: np.zeros((len(p), 4), np.uint8)  # noqa: E731
+        with tempfile.TemporaryDirectory() as tmp:
+            path = build_shop.pack(room, tmp, bake=stub)
+            raw = gzip.decompress(path.read_bytes())
+            plan = (Path(tmp) / "PrintShopPlan.csv").read_text("ascii")
+            again = build_shop.pack(room, tmp, bake=stub).read_bytes()
+            self.assertEqual(gzip.decompress(again), raw, "deterministic")
+        magic, size = struct.unpack_from("<4sI", raw)
+        self.assertEqual(magic, b"PD01")
+        batches = json.loads(raw[8:8+size])["batches"]
+        self.assertEqual([(b["name"], b["part"]) for b in batches], [("flat", "PrintShop"), ("flat", "print")])
+        self.assertTrue(plan.startswith("door,PrintShop,-2.056000,35.012000,"))
+        # World positions sit at the anchored shop: first vertex block of the art.
+        pts = np.frombuffer(raw, "<f4", batches[0]["nv"]*3, 8+size).reshape(-1, 3)
+        f = shop.flat()
+        corners = [f.world(x, z) for x in (shop.LEFT, shop.RIGHT) for z in (-.07, shop.BACK)]
+        lo, hi = np.min(corners, 0), np.max(corners, 0)
+        self.assertTrue((pts[:, [0, 2]] >= lo - .01).all() and (pts[:, [0, 2]] <= hi + .01).all())
+        self.assertAlmostEqual(float(pts[:, 1].min()), .715, places=3)
 
 
 if __name__ == "__main__":

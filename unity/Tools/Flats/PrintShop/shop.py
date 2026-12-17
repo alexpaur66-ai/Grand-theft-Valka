@@ -27,7 +27,8 @@ ANCHOR = HERE / "anchor.json"
 
 # Shop envelope, local metres. A compact 4.6 m frontage with a central path.
 LEFT, RIGHT, BACK, HEIGHT = -2.3, 2.3, 6.0, 3.2
-DOOR_HALF, DOOR_HEAD = .5, 2.3
+# 1.13 m clear doorway, as measured on the confirmed Fotografie shopfront.
+DOOR_HALF, DOOR_HEAD = .565, 2.3
 # Two shop windows either side of the door: (centre X, sill, head, width).
 WINDOWS = ((-1.45, .45, 2.55, 1.25), (1.45, .45, 2.55, 1.25))
 ARRIVAL = (0., 1.05, 0.)     # local x, z and yaw offset: facing into the shop
@@ -119,20 +120,22 @@ def shell(room):
 def shop_door(room):
     """Inside face of a glazed timber shop door. Its outside is the street's."""
     m = Mesh()
-    h = DOOR_HEAD - .02
-    m.box((0, h/2, .012), (.98, h, .05), PETROL, "wood")
-    m.box((0, 1.35, -.016), (.7, 1.45, .012), "#9fb9b6", "glass")
-    for x in (-.37, .37):
-        m.box((x, 1.35, -.02), (.06, 1.53, .02), "#1b3f45", "wood")
+    h, half = DOOR_HEAD - .02, DOOR_HALF
+    # The slab spans local z -0.013..0.037. Everything a visitor sees from
+    # inside the shop (+Z) sits on the room-facing side so it is not hidden.
+    m.box((0, h/2, .012), (2*half-.02, h, .05), PETROL, "wood")
+    m.box((0, 1.35, .043), (2*half-.28, 1.45, .012), "#9fb9b6", "glass")
+    for x in (-(half-.13), half-.13):
+        m.box((x, 1.35, .047), (.06, 1.53, .02), "#1b3f45", "wood")
     for y in (.6, 2.1):
-        m.box((0, y, -.02), (.8, .06, .02), "#1b3f45", "wood")
-    m.box((.36, 1.02, -.04), (.04, .05, .03), BRASS, "metal")
-    m.rod((.36, 1.02, -.055), (.22, 1.02, -.055), .015, BRASS)
-    m.box((-.32, 2.04, -.03), (.06, .1, .04), BRASS, "metal")  # door bell bracket
-    m.oval((-.32, 1.98, -.05), (.035, .035, .035), BRASS, "metal")
+        m.box((0, y, .047), (2*half-.18, .06, .02), "#1b3f45", "wood")
+    m.box((half-.14, 1.02, .067), (.04, .05, .03), BRASS, "metal")
+    m.rod((half-.14, 1.02, .082), (half-.28, 1.02, .082), .015, BRASS)
+    m.box((-(half-.18), 2.04, .057), (.06, .1, .04), BRASS, "metal")  # door bell bracket
+    m.oval((-(half-.18), 1.98, .077), (.035, .035, .035), BRASS, "metal")
     for side in (-1, 1):
-        m.box((side*.53, h/2+.03, .03), (.08, h+.06, .09), CREAM, "wood")
-    m.box((0, h+.06, .03), (1.14, .08, .09), CREAM, "wood")
+        m.box((side*(half+.03), h/2+.03, .03), (.08, h+.06, .09), CREAM, "wood")
+    m.box((0, h+.06, .03), (2*half+.14, .08, .09), CREAM, "wood")
     room.piece(m, 0, FRONT+.035, 0)
     room.action("exit", 0, FRONT+.04)
     room.rugs.append((0., .85, 1.1, .7))
@@ -193,7 +196,9 @@ def counter(room, x, z, width=2.5):
     m.box((gx, .97, -.05), (.78, .04, .4), "#3c2a1f", "wood")
     for i in range(6):
         film_box(m, gx-.3+i*.12, .99, -.08+(i % 2)*.08, FILM[i])
-    m.box((gx, 1.09, -.05), (.8, .008, .42), "#c5d6d3", "glass")
+    # Open-topped tray: an opaque "glass" lid would hide the film boxes.
+    m.box((gx, 1.09, -.26), (.8, .012, .012), BRASS, "metal")
+    m.box((gx, 1.09, .16), (.8, .012, .012), BRASS, "metal")
     for dx in (-.4, .4):
         m.box((gx+dx, 1.03, -.05), (.012, .12, .42), BRASS, "metal")
     # Till: a plain box with a key bed, a small display and a paper roll.
@@ -267,7 +272,9 @@ def light_table(room, x, z, width=1.25, depth=.75):
     m.rod(a, (a[0], a[1]+.06, a[2]), .022, "#2b2b2b", "metal", 16, .018)
     m.rod((a[0], a[1]+.06, a[2]), (a[0], a[1]+.064, a[2]), .018, "#c7d5d8", "glass", 16)
     m.box((.45, top+.008, -.25), (.12, .004, .09), "#e6dbc4", "paper", 20)
-    room.piece(m, x, z, 0, glow="glow")
+    # Default glow mapping is the lamp swatch: the diffuser follows the same
+    # switch as the table's task light, not the ceiling.
+    room.piece(m, x, z, 0)
     room.block("light table", x, z, width, depth)
     room.task.append((x, top+.06, z))
     room.action("lamp", x, z-depth/2)
@@ -287,7 +294,10 @@ def vitrine(room, z, length=1.6, depth=.45):
             else:
                 canister(m, dx-.04, y+.006, .05, FILM[(i+k) % 6])
                 film_box(m, dx+.05, y+.006, -.05, FILM[(i+2*k) % 6])
-    m.box((0, 1.33, -depth/2+.005), (length, 1.22, .006), "#c9dad7", "glass")
+    # No front pane: PragueRoom.hlsl draws "glass" opaque, which would hide
+    # the cameras from the aisle. Thin brass rails mark the open case front.
+    for y in (.93, 1.31, 1.69):
+        m.box((0, y, -depth/2+.01), (length-.04, .012, .012), BRASS, "metal")
     for dx in (-length/2+.01, length/2-.01):
         m.box((dx, 1.33, 0), (.02, 1.22, depth), BRASS, "metal")
     m.box((0, 1.95, 0), (length+.02, .04, depth+.02), OAK, "wood")

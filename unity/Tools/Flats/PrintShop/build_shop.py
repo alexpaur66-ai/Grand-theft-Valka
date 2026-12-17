@@ -73,18 +73,38 @@ if __name__ == "__main__":
     p, _, idx, _, _ = room.geometry()
     print(f"PrintShop    {len(p):,} vertices    {len(idx):,} triangles    placed={anchor.placed}")
     if args.bake:
-        sys.path.insert(1, str(shop.FLATS.parent / "Smichov"))
-        import build
-        from geometry import write_pack
-        from layout import turn_vectors
-        # Same packing as Flats/build.generate, but for this room rather than
-        # the two flats' furnish(): one static draw plus the print mount.
-        f = room.flat
-        art = build.encode(room, args.quick)
-        origin = [f.door[0], f.floor, f.door[1]]
-        mount = dict(name="flat", part="print", mode="unlit",
-                     positions=turn_vectors(room.print_plane, f.yaw) + origin,
-                     normals=turn_vectors([room.print_normal]*4, f.yaw),
-                     colors=[[255, 255, 255, 15]]*4, uvs=[(0, 0), (0, 1), (1, 1), (1, 0)],
-                     indices=[0, 1, 2, 0, 2, 3])
-        write_pack(args.out / "PrintShop.bytes", [art, mount])
+        pack(room, args.out, args.quick)
+
+
+def pack(room, out, quick=False, bake=None):
+    """Write PrintShop.bytes and PrintShopPlan.csv under the names FlatView loads.
+
+    Standalone: it builds only this room and never runs Flats/build.generate,
+    so the two flats' packs and plans are untouched. ``bake`` replaces the
+    Blender light bake (tests pass a stub); by default build.bake is used.
+    """
+    sys.path.insert(1, str(shop.FLATS.parent / "Smichov"))
+    import build
+    from geometry import write_pack
+    from layout import turn_vectors
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    f = room.flat
+    if bake is not None:
+        build.bake, saved = bake, build.bake
+    try:
+        art = build.encode(room, quick)
+    finally:
+        if bake is not None:
+            build.bake = saved
+    origin = [f.door[0], f.floor, f.door[1]]
+    # Same packing as Flats/build.generate: one static draw plus the print
+    # mount, hidden until the counter hangs a photograph or the sample.
+    mount = dict(name="flat", part="print", mode="unlit",
+                 positions=turn_vectors(room.print_plane, f.yaw) + origin,
+                 normals=turn_vectors([room.print_normal]*4, f.yaw),
+                 colors=[[255, 255, 255, 15]]*4, uvs=[(0, 0), (0, 1), (1, 1), (1, 0)],
+                 indices=[0, 1, 2, 0, 2, 3])
+    write_pack(out / "PrintShop.bytes", [art, mount])
+    (out / "PrintShopPlan.csv").write_bytes(room.plan().encode("ascii"))
+    return out / "PrintShop.bytes"
