@@ -22,15 +22,22 @@ namespace UnityEngine
         public GameObject gameObject;
         public Transform transform => gameObject.transform;
         public T GetComponent<T>() where T : Component => gameObject.GetComponent<T>();
+        public T GetComponentInChildren<T>() where T : Component => gameObject.GetComponentInChildren<T>();
     }
 
     class MonoBehaviour : Component { public bool isActiveAndEnabled = true; }
     class Transform : Component
     {
         internal readonly List<Transform> Children = new();
-        public Vector3 position;
-        public Quaternion rotation;
-        public void SetParent(Transform parent, bool local) => parent.Children.Add(this);
+        Transform parent;
+        public Vector3 position, localPosition;
+        public Quaternion rotation, localRotation;
+        public void SetParent(Transform target, bool local)
+        {
+            parent?.Children.Remove(this);
+            parent = target;
+            target.Children.Add(this);
+        }
         public void SetLocalPositionAndRotation(Vector3 p, Quaternion q) { position = p; rotation = q; }
         public Transform Find(string path)
         {
@@ -52,7 +59,9 @@ namespace UnityEngine
     {
         public readonly List<Component> Components = new();
         public Transform transform;
+        public bool activeSelf { get; private set; } = true;
         public GameObject(string name) { this.name = name; transform = AddComponent<Transform>(); }
+        public void SetActive(bool active) => activeSelf = active;
         public T AddComponent<T>() where T : Component, new()
         {
             var c = new T {gameObject = this};
@@ -64,11 +73,37 @@ namespace UnityEngine
             foreach (var c in Components) if (c is T match) return match;
             return null;
         }
+
+        public T GetComponentInChildren<T>() where T : Component
+        {
+            var match = GetComponent<T>();
+            if (match != null) return match;
+            foreach (var child in transform.Children)
+                if (child.GetComponentInChildren<T>() is T found) return found;
+            return null;
+        }
     }
     class Renderer : Component { public bool forceRenderingOff; }
-    class MeshRenderer : Renderer { public Material sharedMaterial; }
+    class MeshRenderer : Renderer
+    {
+        public Material sharedMaterial;
+        public bool enabled = true;
+        public Rendering.ShadowCastingMode shadowCastingMode;
+        internal MaterialPropertyBlock Block { get; private set; }
+        public void SetPropertyBlock(MaterialPropertyBlock block) => Block = block;
+    }
+    class MaterialPropertyBlock
+    {
+        readonly Dictionary<int, Vector4> vectors = new();
+        public void SetVector(int id, Vector4 vector) => vectors[id] = vector;
+        public Vector4 GetVector(int id) => vectors[id];
+    }
     class Material : Object { public Material(Shader shader) {} public void SetTexture(string name, RenderTexture texture) {} }
-    class Shader : Object { public bool isSupported = true; }
+    class Shader : Object
+    {
+        public bool isSupported = true;
+        public static int PropertyToID(string name) => StringComparer.Ordinal.GetHashCode(name);
+    }
     static class Resources { public static T Load<T>(string name) where T : new() => new T(); }
     class Camera : Component
     {
@@ -104,20 +139,31 @@ namespace UnityEngine
     struct Vector3
     {
         readonly float x,y,z;
+        public static Vector3 zero => default;
+        public static Vector3 forward => new Vector3(0, 0, 1);
         public Vector3(float x,float y,float z) { this.x=x; this.y=y; this.z=z; }
         public float sqrMagnitude => x*x+y*y+z*z;
         public static Vector3 operator -(Vector3 a,Vector3 b) => new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);
     }
+    readonly struct Vector4
+    {
+        public readonly float x, y, z, w;
+        public Vector4(float x, float y, float z, float w) { this.x=x; this.y=y; this.z=z; this.w=w; }
+    }
     struct Quaternion
     {
+        public Quaternion(float x, float y, float z, float w) {}
         public static Quaternion Euler(float p,float y,float r) => default;
         public static float Angle(Quaternion a,Quaternion b) => 0;
+        public static Quaternion AngleAxis(float angle, Vector3 axis) => default;
+        public static Quaternion operator *(Quaternion a, Quaternion b) => default;
     }
 }
 
 namespace UnityEngine.Rendering
 {
     using Universal;
+    enum ShadowCastingMode { Off, On }
     static class RenderPipeline
     {
         public static bool Available = true;

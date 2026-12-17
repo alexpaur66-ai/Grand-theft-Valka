@@ -1,0 +1,182 @@
+{
+ "snapshot_read": "2026-12-17",
+ "licence": "© OpenStreetMap contributors, ODbL 1.0",
+ "bays_on_the_corner": 25,
+ "points": [
+  {
+   "node": 995953374,
+   "version": 4,
+   "edited": "2025-07-04",
+   "category": {
+    "amenity": "restaurant",
+    "cuisine": "sushi"
+   },
+   "game_xz": [
+    -176.73,
+    -63.59
+   ],
+   "nearest_street_wall": "radlicka",
+   "behind_wall_m": 13.15,
+   "bay": null
+  },
+  {
+   "node": 1719868324,
+   "version": 5,
+   "edited": "2026-06-03",
+   "category": {
+    "amenity": "fast_food",
+    "cuisine": "juice"
+   },
+   "game_xz": [
+    -189.73,
+    -41.42
+   ],
+   "nearest_street_wall": "radlicka",
+   "behind_wall_m": 3.71,
+   "bay": {
+    "ends_xz": [
+     [
+      -193.966,
+      -38.261
+     ],
+     [
+      -192.852,
+      -45.437
+     ]
+    ],
+    "entry_modelled": false,
+    "width_m": 7.262
+   }
+  },
+  {
+   "node": 2165081839,
+   "version": 3,
+   "edited": "2025-11-13",
+   "category": {
+    "amenity": "restaurant",
+    "cuisine": "czech"
+   },
+   "game_xz": [
+    -154.61,
+    -39.38
+   ],
+   "nearest_street_wall": "plzenska",
+   "behind_wall_m": 10.67,
+   "bay": null
+  },
+  {
+   "node": 2822797865,
+   "version": 5,
+   "edited": "2025-11-13",
+   "category": {
+    "shop": "hifi"
+   },
+   "game_xz": [
+    -187.28,
+    -63.33
+   ],
+   "nearest_street_wall": "radlicka",
+   "behind_wall_m": 2.76,
+   "bay": {
+    "ends_xz": [
+     [
+      -190.483,
+      -60.705
+     ],
+     [
+      -189.792,
+      -65.161
+     ]
+    ],
+    "entry_modelled": false,
+    "width_m": 4.509
+   }
+  },
+  {
+   "node": 6086387685,
+   "version": 2,
+   "edited": "2025-11-13",
+   "category": {
+    "shop": "beauty",
+    "beauty": "nails"
+   },
+   "game_xz": [
+    -188.82,
+    -48.84
+   ],
+   "nearest_street_wall": "radlicka",
+   "behind_wall_m": 3.46,
+   "bay": {
+    "ends_xz": [
+     [
+      -192.852,
+      -45.437
+     ],
+     [
+      -192.119,
+      -50.164
+     ]
+    ],
+    "entry_modelled": false,
+    "width_m": 4.784
+   }
+  },
+  {
+   "node": 9708728565,
+   "version": 7,
+   "edited": "2026-04-12",
+   "category": {
+    "amenity": "parcel_locker"
+   },
+   "game_xz": [
+    -184.75,
+    -77.57
+   ],
+   "nearest_street_wall": "radlicka",
+   "behind_wall_m": 3.2,
+   "bay": {
+    "ends_xz": [
+     [
+      -188.398,
+      -74.835
+     ],
+     [
+      -187.826,
+      -78.644
+     ]
+    ],
+    "entry_modelled": false,
+    "width_m": 3.852
+   }
+  },
+  {
+   "node": 14148671795,
+   "version": 1,
+   "edited": "2026-09-04",
+   "category": {
+    "amenity": "bank"
+   },
+   "game_xz": [
+    -186.95,
+    -35.42
+   ],
+   "nearest_street_wall": "plzenska",
+   "behind_wall_m": 3.21,
+   "bay": {
+    "ends_xz": [
+     [
+      -185.953,
+      -32.081
+     ],
+     [
+      -189.933,
+      -32.516
+     ]
+    ],
+    "entry_modelled": true,
+    "width_m": 4.004
+   }
+  }
+ ],
+ "hifi_first_tagged": "2025-01-25"
+}

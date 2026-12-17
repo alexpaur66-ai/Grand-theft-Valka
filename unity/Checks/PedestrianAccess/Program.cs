@@ -38,12 +38,13 @@ static class PedestrianAccess
         Load();
         Starts();
         Diagnostics();
+        Stroupeznickeho();
         PodDevinem();
         Edges();
         foreach (var o in Observations) Console.WriteLine("NOTE  " + o);
         if (Failures.Count == 0)
         {
-            Console.WriteLine("PASS  Pedestrian access: six starts, Pod Děvínem houses and four map edges");
+            Console.WriteLine("PASS  Pedestrian access: six starts, Stroupežnického, Pod Děvínem and four map edges");
             return;
         }
         foreach (var f in Failures) Console.WriteLine("FAIL  " + f);
@@ -402,6 +403,29 @@ static class PedestrianAccess
     }
 
     // ------------------------------------------------------------- scenarios
+
+    static void Stroupeznickeho()
+    {
+        // Positions on wall 1 from Domovy/side_door.py. Follow the pavement
+        // from both sides and stop 70 cm outside the existing wall plane.
+        var turn = new Vector2(-31.104f, -400.597f);
+        var threshold = new Vector2(-32.684f, -400.851f);
+        var park = Map.Starts[1];
+        foreach (var start in new[] { new Vector2(-33.172f, -387.762f), new Vector2(-30.388f, -405.040f) })
+        {
+            var gt = Park(park.X, park.Z, park.Yaw);
+            var walk = new WalkModel(Ground);
+            walk.Arrive(gt, start, 0);
+            bool paved = Ground.Sample(start.X, start.Y).Kind == DriveSurfaceKind.Sidewalk;
+            var trace = Follow(walk, gt, Footprint(gt), new[] { start, turn, threshold }, "Stroupežnického",
+                p => paved &= Ground.Sample(p.X, p.Y).Kind == DriveSurfaceKind.Sidewalk);
+            if (!Check(trace.Error == null, trace.Error)) continue;
+            Check(paved && trace.MaxRise < .02f && trace.MinClearance > .25f,
+                $"Stroupežnického approach left paving or lost clearance from {start}");
+            Console.WriteLine($"PASS  Stroupežnického approach from {start}, {trace.Metres:F2} m on pavement, " +
+                $"max rise {trace.MaxRise * 1000:F1} mm, clearance {trace.MinClearance:F2} m");
+        }
+    }
 
     static void Starts()
     {

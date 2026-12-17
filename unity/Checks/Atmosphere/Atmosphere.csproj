@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Packs/MeshPack.cs" />
     <Compile Include="../../Assets/PragueDrive/Atmosphere/LampField.cs" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/Domovy.bytes" Link="Domovy.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Fixtures.bytes" Link="Fixtures.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Terminal.bytes" Link="Terminal.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />

@@ -218,40 +218,54 @@ static partial class Program
     static void ParallelRails()
     {
         string resources = AppContext.BaseDirectory;
-        var outward = new RailCrossings(File.ReadAllText(Path.Combine(resources, "Track.csv")));
+        string outwardCsv = File.ReadAllText(Path.Combine(resources, "Track.csv"));
+        var outward = new RailCrossings(outwardCsv);
         var returning = new RailCrossings(File.ReadAllText(Path.Combine(resources, "ReturnTrack.csv")));
+        var radlicka = new RailCrossings(File.ReadAllText(Path.Combine(resources, "RadlickaOpposite.csv")));
         var ground = new DistrictGround(File.ReadAllBytes(Path.Combine(resources, "Ground.bytes")));
-        var wheels = new WheelRails(outward, returning);
-        const float x = -22.1863f, z = -6.5746f, dx = -.11515f, dz = .99335f;
+        var wheels = new WheelRails(outward, returning, radlicka);
+        var isolatedTrack = new RailCrossings(outwardCsv);
+        var isolatedWheels = new WheelRails(isolatedTrack);
         const float speed = 30 / 3.6f, dt = 1f / 60;
+        var sites = new[] {
+            (name: "Anděl", x: -22.1863f, z: -6.5746f, s: -.11515f, c: .99335f),
+            (name: "Radlická", x: -8.3636f, z: -768.9366f, s: .9481f, c: .3181f)
+        };
+        foreach (var site in sites)
         foreach (bool crossover in new[] { false, true })
         {
             var car = new DriveModel();
             if (crossover) Check(car.TrySwitchVehicle(), "Parallel rail crossover setup");
-            float yaw = Atan2(dx, dz) * 180 / PI;
+            float yaw = Atan2(site.s, site.c) * 180 / PI;
             var tyre = new RailTyreSound(48000);
-            int mainHits = 0, returnHits = 0;
+            int mainHits = 0, returnHits = 0, radlickaHits = 0;
             for (int k = 0; k < 90; k++)
             {
-                float t = -3.6f + speed * k * dt;
-                car.Reset(x + dx * t, z + dz * t, yaw);
+                float t = -6.2f + speed * k * dt;
+                car.Reset(site.x + site.s * t, site.z + site.c * t, yaw);
                 var f = wheels.Step(car, k == 0 ? 0 : dt, false);
+                isolatedWheels.Step(car, k == 0 ? 0 : dt, false);
+                Check(isolatedTrack.PulseCount == outward.PulseCount, "The extra line changed the first track's contact count");
+                for (int i = 0; i < outward.PulseCount; i++)
+                    Check(isolatedTrack[i].Age == outward[i].Age, "The extra line shifted an outward rail contact");
                 mainHits += outward.PulseCount;
                 returnHits += returning.PulseCount;
-                // Both painted lines lie on supported road surfaces.
+                radlickaHits += radlicka.PulseCount;
                 void CheckRoad(RailCrossings track)
                 {
                     for (int i = 0; i < track.PulseCount; i++)
                     {
                         var hit = track[i];
                         float side = car.Side(hit.Wheel), end = car.End(hit.Wheel) - speed * (float)hit.Age;
-                        var kind = ground.Sample(car.X + side * dz + end * dx, car.Z - side * dx + end * dz).Kind;
+                        var kind = ground.Sample(car.X + side * site.c + end * site.s,
+                                                 car.Z - side * site.s + end * site.c).Kind;
                         Check(kind == DriveSurfaceKind.Asphalt || kind == DriveSurfaceKind.Cobble,
-                              "Anděl rail contact off the paved road");
+                              site.name + " rail contact off the paved road");
                     }
                 }
                 CheckRoad(outward);
                 CheckRoad(returning);
+                CheckRoad(radlicka);
                 tyre.Prepare(f, speed, 0, crossover, false);
                 for (int i = 0; i < 800 && tyre.Active; i++)
                 {
@@ -259,10 +273,12 @@ static partial class Program
                     tyre.Mix(0, 1, ref left, ref right);
                 }
             }
-            Check(mainHits == 8 && returnHits == 8 && tyre.Started == 16,
-                $"Anděl must have four independent rails for {(crossover ? "crossover" : "GT")}: {mainHits}+{returnHits}/{tyre.Started}");
+            int near = site.name == "Anděl" ? returnHits : radlickaHits;
+            int far = site.name == "Anděl" ? radlickaHits : returnHits;
+            Check(mainHits == 8 && near == 8 && far == 0 && tyre.Started == 16,
+                $"{site.name} must have four independent rails for {(crossover ? "crossover" : "GT")}: {mainHits}+{near}/{tyre.Started}");
         }
-        Console.WriteLine("Anděl double track: 16 supported wheel contacts, no duplicates, both vehicles");
+        Console.WriteLine("Anděl and Radlická: 16 supported contacts each, same outward timing, both vehicles");
     }
 
     static void RailTyreMix()
@@ -274,7 +290,7 @@ static partial class Program
         scene.Tram = TramExterior.At(6, 1, 1, 0, 6, 1, false, 6, 1);
         scene.ReturnTram = TramExterior.At(-7, -2, 1, 0, 3, 0, true, -7, -2);
         var rails = new RailFrame { Time = .05, Generation = 1 };
-        rails.Return.FrontLeftA = new RailFrame.Hit { Time = .02, Confirmed = .05, CrossSpeed = 11 };
+        rails.Parallel.FrontLeftA = new RailFrame.Hit { Time = .02, Confirmed = .05, CrossSpeed = 11 };
         float[] Isolate(DriveFrame frame)
         {
             var clear = Read(new DriveSynth(rate, false), frame, rate / 4);

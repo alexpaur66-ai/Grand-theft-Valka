@@ -2,7 +2,7 @@
 
 The [Radlická reference study](../DomovyStudy/README.md) compares the shell with street-level views and checks how the mapped lawn meets the pavement. Review its limitations before changing an entrance, window or balcony.
 
-This static layer, `Smichov/Domovy`, covers the block bounded by Radlická, Ostrovského, Stroupežnického and Za Ženskými domovy. It is render-only and adds no collision. It does not move doors, outlines, heights or paths. The transport terminal east of Stroupežnického and the shared pedestrian and ground data are out of scope.
+This static layer, `Smichov/Domovy`, covers the block bounded by Radlická, Ostrovského, Stroupežnického and Za Ženskými domovy. It adds façade details and doors to the existing building shell and collision. The [side entrance on Stroupežnického](../DomovyThreshold/README.md) uses the existing pavement and lamp system. The mapped entrance remains in the north court.
 
 ```sh
 python3 -m pip install numpy==2.3.5 shapely==2.2.0 Pillow==13.0.0
@@ -50,7 +50,7 @@ The only mapped entrance, `entrance=main` on node 3808331000, is on the central 
 
 The mapped block, roof envelope and entrance anchor the model. The dimensions of individual windows, trim, panels, letters and rails are estimates.
 
-- **Long walls** use continuous plaster 10.1 cm proud of the shell. A typical 4.2 m bay contains two 1.22 m openings. On the upper rows along Radlická and the west wing’s north court wall, one of the two openings is filled with an opaque blue panel. The window and panel sit in lined reveals. The wall below the highest roof has 926 sashes and 120 panels across the complex.
+- **Long walls** use continuous plaster 10.1 cm proud of the shell. A typical 4.2 m bay contains two 1.22 m openings. On the upper rows along Radlická and the west wing’s north court wall, one of the two openings is filled with an opaque blue panel. The window and panel sit in lined reveals. The wall below the highest roof has 925 sashes and 120 panels across the complex.
 - **Side elevations** are the four wing ends that face Ostrovského and Za Ženskými domovy. Each bay gets one narrower 1.0 m window, a continuous sill course on every floor and plain corner strips. The ends therefore read differently from the long fronts. On the west wing's north end the upper windows are paired with a blue panel (74–76).
 - **Seventh storey.** The set-back part has seven levels in the map data. The west side uses 57 panes in a single ribbon. The other walls retain 137 punched windows and their original curtain choices.
 - **Materials.** Vertex colours tint the existing textures. The portal uses a light stone finish, the plaster a cooler grey-white, and the window surrounds a darker grey.
@@ -70,7 +70,7 @@ This applies the findings in [PR #127](https://github.com/alexpaur66-ai/Grand-th
 | On the west wing’s north court wall (face 15), five panels alternate with five sashes in each of five upper rows. The ground row keeps ten windows | F7, P1 (2026-07-16) | Blue panels observed on the court side. Their extent, spacing and starting position on face 15 are inferred from the Radlická pattern |
 | The other wing ends (faces 0, 6, 18) and remaining court walls keep plain sashes | Existing model | No reference establishes a panel pattern there |
 
-[Look across the lawn and up through the trees](../../../../docs/unity/Domovy-court-panels.jpg). These matched game views use an offline Vulkan renderer. The court wall has 25 new blue panels. The whole block now contains 120 blue panels and 926 recessed sashes below the attic. The panel surfaces use a single colour. The exact spacing and the individual tile pattern remain unverified.
+[Look across the lawn and up through the trees](../../../../docs/unity/Domovy-court-panels.jpg). These matched game views use an offline Vulkan renderer. The court wall has 25 new blue panels. The whole block now contains 120 blue panels and 925 recessed sashes below the attic. The panel surfaces use a single colour. The exact spacing and the individual tile pattern remain unverified.
 
 The wall treatment leaves the footprint, ground, wall height and opening axes unchanged. Both generators use `DOMOVY_RENDER`. Only the Ženské domovy shell receives the new final colour, after the seeded draws.
 
@@ -89,6 +89,7 @@ The ribbon replaces 28 west-facing attic windows. The generator advances the ori
 ## 41 · Public edge
 
 - **Mapped main entrance.** The north courtyard path (way 377460101) meets a 7.3 m² sett threshold. The closed double door has a four-light transom, dark metal stiles, paired steel pulls, kick plates and a call button.
+- **Estimated side entrance.** A recessed double door and a flush sett mat replace one ground-row sash behind stop W. The warm lens marks the entrance from the pavement at night. The address is documented and the position is an estimate. [Fit and comparisons](../DomovyThreshold/README.md).
 - **Name and surround.** Dark raised letters spell ŽENSKÉ DOMOVY on the light stone portal. They reuse the original outlines, including the caron and acute. The portal is 3.00 m wide and 4.295 m high before its coping. Letter height is 205 mm.
 - **Generator door on Radlická.** It keeps its position, step and canopy. It gains a stone surround and a 4.6 m² flush sett threshold. The door on a short courtyard return gets a surround only. A third door sits on a 2 m notch and gets none.
 - **Mapped barriers.**
@@ -99,15 +100,16 @@ The ribbon replaces 28 west-facing attic windows. The generator advances the ori
 
 ## 42 · Pack, checks and views
 
-`Resources/Smichov/Domovy.bytes` is a deterministic PD01 pack with 5 batches, 32,183 triangles and 64,539 vertices.
+`Resources/Smichov/Domovy.bytes` is a deterministic PD01 pack with 6 batches and 32,397 triangles.
 
 | Batch | Texture | Triangles |
 | --- | --- | ---: |
-| Domovy · plaster west | Smichov/FacadeLime | 12,976 |
-| Domovy · plaster east | Smichov/FacadeLime | 11,474 |
-| Domovy · windows and doors | Smichov/FacadeBays | 2,312 |
-| Domovy · thresholds | Smichov/Setts | 12 |
-| Domovy · metalwork | none, vertex colour | 5,409 |
+| Domovy · plaster west | Smichov/FacadeLime | 13,026 |
+| Domovy · plaster east | Smichov/FacadeLime | 11,522 |
+| Domovy · windows and doors | Smichov/FacadeBays | 2,270 |
+| Domovy · thresholds | Smichov/Setts | 16 |
+| Domovy · metalwork | Vertex colour | 5,561 |
+| Domovy · side entry lamp | Vertex colour | 2 |
 
 The tests cover:
 
@@ -139,7 +141,7 @@ The evening rooms in `PragueSurface.shader` ([EveningRooms](../../EveningRooms/R
 
 [`tints.py`](tints.py) gives every glass opening one neutral tint `(t, t, min(255, t+4))`, with t in 224–255. This is the same form and range that `buildings.py` uses for house windows. The tint is fictional and only seeds the lighting effect.
 
-- **Coverage.** There are 1,120 openings: 926 sashes below the main roof, 137 punched attic windows and 57 attic ribbon panes. The door glass, the stair-bay glazing and every vertex in other batches keep their colour.
+- **Coverage.** There are 1,119 openings: 925 sashes below the main roof, 137 punched attic windows and 57 attic ribbon panes. The door glass, the stair-bay glazing and every vertex in other batches keep their colour.
 - **One seed per opening.** All four vertices of a pane carry the same value. The value comes from a keyed hash of the pane centre, rounded to 5 cm. It uses no draws from the layer's seeded generator, so tiles, bays and every position stay byte-identical.
 - **Beside and above.** Each tint differs by at least 3 steps from the pane beside it on the same storey (within 4.5 m, the EveningRooms neighbour rule) and from the panes directly above and below it. There are 2,590 such pairs and none share a value.
 - **Daylight.** Values are spread evenly over all 32 steps. On storeys of eight or more panes and columns of five or more, the mean stays within 3.5 standard errors of 239.5. On those storeys, values never rise or fall for more than five panes in a row, and the storeys show no shared trend. The glass vertex colour falls on average to 0.940 of white in sRGB, or 0.871 in linear terms. House windows already have this shift.

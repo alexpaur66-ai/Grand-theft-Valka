@@ -78,8 +78,11 @@ static class Replay
         {
             string steps = File.ReadAllText(Path.Combine(root, "WalkSteps.csv"));
             foreach (int hz in new[] { 30, 60, 144 })
-            foreach (bool reverse in new[] { false, true })
-                Walk(ground, steps, hz, reverse);
+            {
+                foreach (bool reverse in new[] { false, true })
+                    Walk(ground, steps, hz, reverse);
+                ApproachFurniture(ground, steps, hz);
+            }
         }
         return failures == 0 ? 0 : 1;
     }
@@ -123,6 +126,43 @@ static class Replay
         if ((next >= 0 && next < Footway.Length) || !(walker.Distance > 299 && walker.Distance < 302))
             throw new InvalidOperationException($"missed footway waypoint {next} at {walker.Distance:F2} m");
         Console.WriteLine($"PASS  {hz} Hz {(reverse ? "uphill" : "downhill")} walk {walker.Distance:F2} m on sidewalk");
+    }
+
+    static void ApproachFurniture(DistrictGround ground, string steps, int hz)
+    {
+        var walker = new WalkModel(ground, walkSteps: steps);
+        var parked = new DriveModel();
+        parked.Reset(Approach[0].X, Approach[0].Y, 0);
+        int lamps = 0, bins = 0;
+        foreach (var post in ground.Obstacles)
+        {
+            if (post.X < -165 || post.X > -10 || post.Z < -1370 || post.Z > -1250) continue;
+            if (post.HalfWidth == .182f && post.HalfLength == .182f) lamps++;
+            else if (post.HalfWidth == .252f && post.HalfLength == .252f) bins++;
+            else continue;
+            // Local +Z points toward the street. Begin on the actual
+            // footway, walk straight into the model, then walk back.
+            Vector2 towardRoad = new(post.S, post.C);
+            var start = new Vector2(post.X, post.Z) + towardRoad * 1.18f;
+            walker.Arrive(parked, start, Atan2(post.S, post.C) * 180 / PI);
+            if (walker.Surface != DriveSurfaceKind.Sidewalk)
+                throw new InvalidOperationException($"missing footway by {start}");
+            for (int i = 0; i < hz; i++)
+            {
+                walker.Step(1f / hz, -1, 0, false, 0, 0);
+                if (DriveObstacle.Overlap(walker.Body, post, -.001f))
+                    throw new InvalidOperationException($"entered fixture by {start}");
+            }
+            if (!DriveObstacle.Overlap(walker.Body, post, .025f))
+                throw new InvalidOperationException($"missed fixture by {start}");
+            for (int i = 0; i < hz && walker.Surface != DriveSurfaceKind.Sidewalk; i++)
+                walker.Step(1f / hz, 1, 0, false, 0, 0);
+            if (walker.Surface != DriveSurfaceKind.Sidewalk)
+                throw new InvalidOperationException($"trapped by fixture at {start}");
+        }
+        if (lamps != 9 || bins != 1)
+            throw new InvalidOperationException($"unexpected link furniture: {lamps} lamps, {bins} bins");
+        Console.WriteLine($"PASS  {hz} Hz walk up to all {lamps} lamp posts and stop bin, then back to sidewalk");
     }
 
     sealed class EndCap : InvalidOperationException

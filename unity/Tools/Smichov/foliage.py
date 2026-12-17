@@ -8,6 +8,7 @@ import argparse
 import json
 from math import cos, sin, sqrt, pi, tau, floor, hypot
 import random
+from pathlib import Path
 
 import numpy as np
 import shapely as sh
@@ -203,6 +204,13 @@ def siting():
     # immediately outside the new kerb can also spread into the paved bays.
     court = south_court_apron().buffer(.20)
     plants = [p for p in plants if p.radius or not sh.intersects_xy(court, p.x, p.z)]
+    # The Na Konvářce wall replaces a generic hedge. Clear through the open
+    # gate too, after all seeded placements, keeping every trunk and grate.
+    from Konvarce.layer import rectangles
+    gate = Path(__file__).parent / 'HillGates/cluster.json'
+    solids = json.loads(gate.read_text(encoding='utf-8'))['solid']
+    frontage = sh.union_all(rectangles(solids)).convex_hull.buffer(.06)
+    plants = [p for p in plants if p.radius or not sh.intersects_xy(frontage, p.x, p.z)]
     ground_roots(plants, make_layers(), path)
     if sum(p.zone == 'mapped' for p in plants) != len(moves):
         raise ValueError('Mapped point lost')
@@ -1304,16 +1312,34 @@ def bake(plants):
     write_pack(RES / 'Foliage.bytes', batches)
 
 
+def bake_frontage(plants):
+    """Refit the one changed hedge band without rebaking unrelated tree pits."""
+    from BankPath.bank_path import planting_clearance
+    from Konvarce.layer import read_pack
+
+    pack = RES / 'Foliage.bytes'
+    district = read_pack(pack)
+    band = [p for p in plants if 2320 <= p.station < 2400]
+    fitted = meshes(band, clip_sprays=spray_clip(*planting_clearance()), hill_crowns=True)
+    name = 'LeafCanopy_2320'
+    index, = [i for i, m in enumerate(district) if m['name'] == name]
+    district[index], = [m for m in fitted if m['name'] == name]
+    write_pack(pack, district)
+
+
 if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
     modes = args.add_mutually_exclusive_group()
     modes.add_argument('--geometry-only',action='store_true',help='Reuse existing procedural PNGs')
+    modes.add_argument('--hill-frontage', action='store_true', help='Refit the Na Konvářce gate canopy band only')
     modes.add_argument('--check-ground',action='store_true',help='Check installed roots and trunks without writing')
     options = args.parse_args()
     stock = siting()
     solids = trunk_boxes(stock)
     if options.check_ground:
         check_ground(stock, solids)
+    elif options.hill_frontage:
+        bake_frontage(stock)
     else:
         if not options.geometry_only:
             textures()

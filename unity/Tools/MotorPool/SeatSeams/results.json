@@ -1413,8 +1413,8 @@
       "a": "cabin/ebonite",
       "b": "cabin/bulb",
       "tri": [
-       13324,
-       23730
+       13352,
+       23752
       ],
       "self": false,
       "facing": "same",
@@ -1447,8 +1447,8 @@
       "a": "cabin/ebonite",
       "b": "cabin/bulb",
       "tri": [
-       13325,
-       23731
+       13353,
+       23753
       ],
       "self": false,
       "facing": "same",
@@ -2830,8 +2830,8 @@
       "a": "cabin/ebonite",
       "b": "cabin/bulb",
       "tri": [
-       13324,
-       23730
+       13352,
+       23752
       ],
       "self": false,
       "facing": "same",
@@ -2864,8 +2864,8 @@
       "a": "cabin/ebonite",
       "b": "cabin/bulb",
       "tri": [
-       13325,
-       23731
+       13353,
+       23753
       ],
       "self": false,
       "facing": "same",
@@ -4231,8 +4231,8 @@
       "a": "cabin/ebonite",
       "b": "cabin/bulb",
       "tri": [
-       13324,
-       23730
+       13352,
+       23752
       ],
       "self": false,
       "facing": "same",
@@ -4263,8 +4263,8 @@
       "a": "cabin/ebonite",
       "b": "cabin/bulb",
       "tri": [
-       13325,
-       23731
+       13353,
+       23753
       ],
       "self": false,
       "facing": "same",
@@ -7542,11 +7542,11 @@
   }
  },
  "triangles": {
-  "before": 26494,
-  "after": 26494
+  "before": 26650,
+  "after": 26650
  },
  "pack_sha256": {
-  "before": "07ea158870cf95aaa10adba7c32d2f8edb438bda79e8427ff68cfa7e471b1630",
-  "after": "b941959d9acaa061f21c0f653fd4a03eef31be622ca57867c94ba43c3e336681"
+  "before": "701f94abf1923e12f11f4e06260cf9c168ed7564bec11a836eee424f7ae84dc8",
+  "after": "59a8f8e08e13f2bae6a5d35afd398f21c724339a30af37ffda5f6ec21f29b28e"
  }
 }

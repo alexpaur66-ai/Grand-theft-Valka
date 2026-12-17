@@ -100,13 +100,17 @@ GLYPHS = {
     'M': [[(0, 0), (0, 1), (.5, .45), (1, 1), (1, 0)]],
     'K': [[(0, 0), (0, 1)], [(1, 1), (0, .43), (1, 0)]],
     'H': [[(0, 0), (0, 1)], [(0, .52), (1, .52)], [(1, 0), (1, 1)]],
+    'k': [[(0, 0), (0, 1)], [(.94, .68), (0, .29), (1, 0)]],
+    'm': [[(0, 0), (0, .69), (.23, .73), (.48, .58), (.5, 0)],
+          [(.48, .58), (.75, .73), (1, .57), (1, 0)]],
+    'h': [[(0, 0), (0, 1)], [(0, .56), (.26, .73), (.76, .73), (1, .57), (1, 0)]],
     '/': [[(0, 0), (1, 1)]],
     '×': [[(.15, .13), (.85, .75)], [(.85, .13), (.15, .75)]],
     ' ': [],
 }
 
 
-def label(frame, value, centre, height, swatch=INK):
+def label(frame, value, centre, height, swatch=INK, z=-1):
     x, y = centre
     width, advance = .59 * height, .81 * height
     start = x - ((len(value) - 1) * advance + width) / 2
@@ -114,7 +118,7 @@ def label(frame, value, centre, height, swatch=INK):
         for stroke in GLYPHS[ch]:
             xy = np.array(stroke) * [width, height] + [start + i * advance, y - height / 2]
             for a, b in zip(xy, xy[1:]):
-                line(frame, MARKING, swatch, a, b, height * .13, -1)
+                line(frame, MARKING, swatch, a, b, height * .13, z)
 
 
 def dial_point(fraction, radius):
@@ -122,26 +126,91 @@ def dial_point(fraction, radius):
     return np.array([-sin(angle), cos(angle)]) * radius
 
 
-def gauge(frame, speed):
+def gauge(frame, scale, speed):
     """Satin bevel, inset face, minor divisions and major numbers."""
     band(frame, PLASTIC, SEAL, [(70, 46), (74, 25), (74, 6), (68, -4), (63, -5)])
     band(frame, SATIN, METAL, [(66, -5), (65, -6), (63, -6), (61, -3)])
     band(frame, PLASTIC, DARK, [(61, -3), (59, -1), (57, 1)])
     frame.disc(PLASTIC, '172026', (0, 0, 1.65), 58, .7, 36)
 
-    divisions, major = (32, 4) if speed else (35, 5)
+    # 0-120 km/h in 5 km/h steps (the crossover tops out at 88 km/h), with a
+    # longer tick every 10 and a number every 20. Tach 0-7 ×1000 as before.
+    divisions, major = (SPEED_LIMIT // 5, 4) if speed else (35, 5)
     for k in range(divisions + 1):
         f = k / divisions
         large = k % major == 0
+        medium = speed and not large and k % 2 == 0
         color = RED if (not speed and k >= 30) else INK
-        line(frame, MARKING, color, dial_point(f, 53.6), dial_point(f, 47.9 if large else 50.8),
-             1.35 if large else .64, -1)
+        line(scale, MARKING, color, dial_point(f, 53.6),
+             dial_point(f, 47.9 if large else 49.8 if medium else 50.8),
+             1.35 if large else .9 if medium else .64, -1)
         if large:
             value = k * 5 if speed else k // major
-            label(frame, str(value), dial_point(f, 38.6), 8.6, color)
-    label(frame, 'KM/H' if speed else 'RPM', (0, -25), 5.0)
-    if not speed:
-        label(frame, '×1000', (0, -34), 4.6)
+            label(scale, str(value), dial_point(f, SPEED_NUMERAL_RADIUS if speed else 38.6), 8.6, color)
+    if speed:
+        label(scale, 'km/h', SPEED_UNIT, 6.2)
+        chamfer(frame, PLASTIC, '10171b', (*GEAR_CENTRE, -.6), 13.2, 11, .75, 1.8)
+    else:
+        label(scale, '×1000 RPM', TACH_UNIT, 4.8)
+
+
+SPEED_LIMIT = 120
+SPEED_NUMERAL_RADIUS = 35.3
+SPEED_UNIT = (-8, -21.9)
+TACH_UNIT = (-1, -21.7)
+# Telltales in each dial's lower wedge, in dial millimetres: part, centre,
+# lit colour and shape. Dim copies stay in the fixed cabin batch.
+TELLTALES = {
+    False: (('telltaleL', (-17, -35.5), '5fe07a', 'left'), ('telltaleBrake', (-4, -30.6), 'ff5a3c', 'brake')),
+    True: (('telltaleLights', (4, -31), '5fe07a', 'lights'), ('telltaleR', (17, -35.5), '5fe07a', 'right')),
+}
+GEARS = ('R', '1', '2', '3', '4')
+GEAR_CENTRE = (10, -21)
+DIM_Z, LIT_Z, GEAR_Z = -.6, -1.4, -1.9
+
+
+def fan(frame, swatch, outline, z):
+    """A flat convex polygon facing the driver."""
+    xy = np.asarray(outline, float)
+    points = np.column_stack((xy, np.full(len(xy), z)))
+    indices = [i for k in range(1, len(xy) - 1) for i in (0, k, k + 1)]
+    frame.add(MARKING, swatch, points, (0, 0, -1), indices)
+
+
+def symbol(frame, shape, centre, swatch, z):
+    """Original monoline telltale symbols about 10 mm across."""
+    x, y = centre
+    if shape in ('left', 'right'):
+        s = -1 if shape == 'left' else 1
+        fan(frame, swatch, [(x + s * 5.5, y), (x + s * .5, y + 4.5), (x + s * .5, y - 4.5)], z)
+        fan(frame, swatch, [(x - s * 5, y - 1.8), (x + s * .5, y - 1.8),
+                            (x + s * .5, y + 1.8), (x - s * 5, y + 1.8)], z)
+    elif shape == 'brake':
+        angles = np.linspace(0, tau, 19)
+        radial = np.column_stack((np.cos(angles), np.sin(angles)))
+        outer, inner = [np.array([x, y]) + radius * radial for radius in (5.5, 4.2)]
+        for i in range(len(angles) - 1):
+            fan(frame, swatch, (outer[i], outer[i+1], inner[i+1], inner[i]), z)
+        line(frame, MARKING, swatch, (x, y + 3), (x, y - .4), 1.3, z)
+        fan(frame, swatch, [(x - .65, y - 1.7), (x + .65, y - 1.7), (x + .65, y - 3), (x - .65, y - 3)], z)
+    else:
+        arc = [np.array([x + 1, y]) + 3.6 * np.array([cos(a), sin(a)]) for a in np.linspace(-tau / 4, tau / 4, 10)]
+        for a, b in zip(arc, arc[1:]):
+            line(frame, MARKING, swatch, a, b, 1.1, z)
+        line(frame, MARKING, swatch, (x + 1, y - 3.6), (x + 1, y + 3.6), 1.1, z)
+        for dy in (-2.6, 0, 2.6):
+            line(frame, MARKING, swatch, (x - .8, y + dy), (x - 5, y + dy - 1), 1.0, z)
+
+
+def telltales(model, frame, pivot, speed):
+    """Dim symbols on the fixed face and lit copies in their own parts."""
+    for part, centre, lit, shape in TELLTALES[speed]:
+        symbol(frame, shape, centre, '24302b' if lit != 'ff5a3c' else '3a2622', DIM_Z)
+        symbol(model.frame(part).at(np.array(pivot) * 1000, x=DIAL_TILT), shape, centre, lit, LIT_Z)
+    if speed:
+        for gear in GEARS:
+            label(model.frame('gear' + gear).at(np.array(pivot) * 1000, x=DIAL_TILT),
+                  gear, GEAR_CENTRE, 8.4, 'f2c46a', GEAR_Z)
 
 
 def needle(model, part):
@@ -267,7 +336,10 @@ def fascia(frame, car):
     drawer.box(SATIN, '778185', (75, 10, -13), (43, 4, 2))
 
     for part, pivot, speed in (('cabinTach', TACH_PIVOT, False), ('cabinSpeed', SPEED_PIVOT, True)):
-        gauge(frame.at(np.array(pivot) * 1000, x=DIAL_TILT), speed)
+        centre = np.array(pivot) * 1000
+        face = frame.at(centre, x=DIAL_TILT)
+        gauge(face, frame.model.frame('clusterScale').at(centre, x=DIAL_TILT), speed)
+        telltales(frame.model, face, pivot, speed)
         needle(frame.model, part)
 
     # A shaped bridge ties together the two round pods and shades their tops

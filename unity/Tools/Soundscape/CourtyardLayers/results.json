@@ -1,0 +1,16 @@
+{
+  "rate": 48000,
+  "minutes": 10,
+  "reference_rms_dbfs": {"production": -62.384, "crockery": -62.348},
+  "reference_peak_dbfs": {"production": -30.414, "crockery": -30.456},
+  "near_peak_dbfs": {"production": -26.662, "crockery": -26.712},
+  "octave_bands_hz": [125,250,500,1000,2000,4000,8000],
+  "near_octave_share_db": {"production": [-23.4,-17.2,-9.9,-3.9,-4.6,-10.1,-17.8], "crockery": [-20.3,-14.6,-7.2,-3.5,-6.2,-11.8,-19.1]},
+  "near_centroid_hz": {"production": 1688.233, "crockery": 1399.145},
+  "repetition": {"production": {"events": 198, "consecutive_corr": 0.893, "near_duplicate_share": 0.274, "distinct": 13, "level_spread_db": 8.806}, "crockery": {"events": 127, "consecutive_corr": 0.757, "near_duplicate_share": 0.095, "distinct": 25, "level_spread_db": 13.708}},
+  "crockery_actions": 127,
+  "crockery_contacts": 624,
+  "blocked_opening_db": -20.556,
+  "indoor_db": -20.074,
+  "right_minus_left_db": 15.465
+}

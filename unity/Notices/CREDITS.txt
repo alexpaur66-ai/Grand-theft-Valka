@@ -13,6 +13,12 @@ the street geometry are available under the Open Database License 1.0.
 https://opendatacommons.org/licenses/odbl/1-0/
 https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools
 
+The fictional Radlická hi-fi display draws on an OpenStreetMap shop
+category, © OpenStreetMap contributors, ODbL 1.0. The category was read
+from node 2822797865 on 17 December 2026. The display and its exact
+storefront placement are original design choices.
+https://www.openstreetmap.org/node/2822797865
+
 Public transport references use the December 2016 Prague GTFS extract
 by Rainer Kujala, Christoffer Weckström and Richard Darst, CC0 1.0.
 https://github.com/scabodi/thesis/tree/dc0eec23a778821f9c2af440c0dc43a0c8ddd5b8/data/prague
