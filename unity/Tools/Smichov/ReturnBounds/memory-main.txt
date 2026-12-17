@@ -1,0 +1,7 @@
+bound      west -432 east 336; coarse spacing 3.6 m
+cells      MaxCells 145200; whole-district coarse grid 215 x 655 = 140825; fits True
+memory     constructor allocates 4271256 B; 15 arrays hold 4270628 B; 29 B per cell -> 4210800 B in cell arrays
+ground     12974 obstacles
+case       inside old bound: Vrázova x 250 -> walker x 330: walker at (330.00, -80.74); result Staged; points 7; length 80.3 m; expanded 19; grid 215 x 655; fine tried False; warm allocation 0 B
+case       across x 336: Vrázova x 300 -> walker on Svornosti x 350: walker at (350.20, -111.69); result StartBlocked; points 0; length 0.0 m; expanded 0; grid 214 x 654; fine tried True; warm allocation 0 B
+PASS  ReturnBounds memory

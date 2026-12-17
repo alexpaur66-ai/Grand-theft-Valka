@@ -11,6 +11,7 @@ python3 -I unity/Tools/Smichov/ReturnBounds/install.py --repo . --apply   # afte
 python3 -I -B -m unittest discover -s unity/Tools/Smichov/ReturnBounds -p 'test_*.py'
 python3 -I unity/Tools/Smichov/ReturnBounds/bounds.py --check            # report.json from this checkout's sources
 dotnet run -c Release --project unity/Tools/Smichov/ReturnBounds/Check -p:Repo=<checkout>
+dotnet run -c Release --project unity/Tools/Smichov/ReturnBounds/Memory -p:Repo=<checkout>   # DistrictRoute memory
 python3 -I unity/Tools/Smichov/ReturnBounds/run_checks.py --repo <checkout> --out out.json --dotnet <dotnet>
 ```
 
@@ -57,6 +58,24 @@ It does **not** change `surfaces.OUTER`. It requires that edit to be present alr
 - **Pins:** a pin at Svornosti is accepted at 408 and refused at 336. Pins past the bound and NaN pins are refused.
 - **Old saves stay valid:** a parking record at x 300 decodes `Ok` under both bounds. One at x 380 is `InvalidRecord` at 336 and `Ok` at 408, so moving the bound only accepts more records.
 
+**DistrictRoute budget and memory (`Memory/`).** It compiles the production `FootRoute`, `Walking`, `Simulation` and `Geography` sources of the given checkout and reads its `Ground.bytes`. Outputs: `memory-main.txt` (scratch base, bound 336) and `memory-408.txt` (scratch base plus this installer with `--with-outer`).
+
+| | Bound 336, `MaxCells` 220×660 | Bound 408, `MaxCells` 240×660 |
+| --- | ---: | ---: |
+| `MaxCells` | 145,200 | 158,400 |
+| Whole-district coarse grid (3.6 m) | 215 × 655 = 140,825 | 235 × 655 = 153,925 |
+| Fits the budget | yes | yes (would not fit 145,200) |
+| Bytes per cell (8 arrays: 7 × 4 B, 1 × 1 B) | 29 | 29 |
+| Cell arrays | 4,210,800 B | 4,593,600 B |
+| `new DistrictRoute()` allocates (measured) | 4,271,256 B | 4,654,056 B |
+| Warm `Plan()` allocation | 0 B | 0 B |
+
+So the budget increase costs 382,800 B per `DistrictRoute`, allocated once in its constructor; every plan reuses the arrays.
+
+**Walk across x 336 (same check).** Car parked on Vrázova, walker placed by the production `WalkModel.Arrive`:
+- Inside the old bound (car x 250, walker x 330): `Staged`, 7 points, 80.3 m, under both bounds.
+- Across the seam (car x 300, walker on Svornosti at 350.2, −111.69): `StartBlocked` at 336, `Exhausted` at 408 (9,914 cells expanded, fine lattice tried). There is no ground east of 336 in the scratch `Ground.bytes`, so no path is found. This case must be re-run once Ground is baked to 408; it is not a pass yet.
+
 **Existing checks** (`run_checks.py`; `checks-main.json`, `checks-408.json`):
 - 16 projects. All pass on the scratch base.
 - With the installer, 15 pass. MapView, DrivePin, ParkingMemory, Parking, ParkingPlaces, Route, RecoveryStress, Wayfinding, StreetSearch, DistrictMap, FootRoute, Walking, DestinationReach, Navigation and PhotoWalk all pass.
@@ -81,6 +100,7 @@ It does **not** change `surfaces.OUTER`. It requires that edit to be present alr
 ## Still needed
 
 - Ground and Street bakes out to x 408 along the whole height of the map. The bake fails at the shared x = 336 seam (see above). `PedestrianAccess` and real crossings of the strip depend on it.
+- A routed walk across x 336 (the `Memory/` case gives `Exhausted` until Ground covers the strip).
 - None of the following was run, because they need Unity or a working 408 bake:
   - on-foot door reach east of 336
   - a parking restore east of 336 on real ground

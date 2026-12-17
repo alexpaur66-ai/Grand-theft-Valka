@@ -79,6 +79,18 @@ class Numbers(unittest.TestCase):
         self.assertGreater(bounds.lattice(840, 2352, 3.6, 1.8), 220 * 660)
         self.assertLessEqual(bounds.lattice(840, 2352, 3.6), 240 * 660)
 
+    def test_memory_outputs_consistent(self):
+        # memory-*.txt are recorded runs of Memory/ (production DistrictRoute).
+        main = (HERE / 'memory-main.txt').read_text(encoding='utf-8')
+        wide = (HERE / 'memory-408.txt').read_text(encoding='utf-8')
+        self.assertIn('MaxCells 145200; whole-district coarse grid 215 x 655 = 140825', main)
+        self.assertIn('MaxCells 158400; whole-district coarse grid 235 x 655 = 153925', wide)
+        self.assertIn('29 B per cell -> %d B' % (29 * 145200), main)
+        self.assertIn('29 B per cell -> %d B' % (29 * 158400), wide)
+        for text in (main, wide):
+            self.assertEqual(text.count('warm allocation 0 B'), 2)
+            self.assertTrue(text.rstrip().endswith('PASS  ReturnBounds memory'))
+
     def test_report_current(self):
         if bounds.derive(REPO)['bounds_m']['east'] != 336:
             self.skipTest('report.json records main')
