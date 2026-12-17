@@ -1,0 +1,170 @@
+{
+ "note": "Tasks 290-292 HillGates. Metres, +X east, +Y up, +Z north; stations on Route.csv. solid rows are x, z, half width, half length, yaw degrees as in garden-collisions.json. soft rows are render-only hedge extents (corners_xz). All styles are inferred artwork, not surveyed.",
+ "credits": [
+  "© OpenStreetMap contributors, ODbL 1.0 (footprints, paths, land cover)",
+  "ČÚZK DMR 5G, 2026, CC BY 4.0 (fitted ground)"
+ ],
+ "parameters": {
+  "wall_h": 0.56,
+  "half": 0.18,
+  "step": 2.4,
+  "pier_half": 0.23,
+  "pier_h": 1.02,
+  "leaf_w": 0.98,
+  "leaf_h": 0.92,
+  "hedge_w": 0.62,
+  "hedge_h": 1.0,
+  "age": 0.7,
+  "seed": "hillgates-290"
+ },
+ "report": {
+  "window_m": [
+   2364.0,
+   2394.0
+  ],
+  "stations_m": [
+   2366.36,
+   2381.13
+  ],
+  "gate_station_m": 2372.84,
+  "triangles": {
+   "Konvářce gated frontage": 606,
+   "HillGates hedge": 608
+  },
+  "triangles_total": 1214,
+  "solid_boxes": 9,
+  "dropped_boxes": 0,
+  "hedge_m2": 7.42,
+  "wall_lengths": 5,
+  "wall_height_m": 0.63,
+  "checks": {
+   "all_solids_on_free_lawn_with_passage": true,
+   "min_gap_to_installed_solids_m": 0.907,
+   "passage_m": 0.9,
+   "min_gap_to_paving_m": 0.401,
+   "footway_paving_overlap_m2": 0.0,
+   "gate_clear_width_m": 0.99,
+   "leaf_bottom_rail_over_swing_ground_m": 0.028,
+   "footway_return_wall_m": 0.0,
+   "walk_line_through_gate_clearance_m": 0.436,
+   "door_and_garage_approaches_gap_m": 2.811,
+   "parked_pick_2363_gap_m": 2.889,
+   "porch_209_gap_m": 18.035,
+   "drive_line_gap_m": 5.551,
+   "view_218_house_row_crosses_cluster": false,
+   "seen_from_uphill_drive_samples": [
+    156,
+    156
+   ]
+  }
+ },
+ "solid": [
+  [
+   -50.0551,
+   -1911.0848,
+   0.23,
+   1.3816,
+   147.6457
+  ],
+  [
+   -48.603,
+   -1913.3768,
+   0.23,
+   1.3916,
+   147.6457
+  ],
+  [
+   -46.1947,
+   -1917.1784,
+   0.23,
+   1.1286,
+   147.6457
+  ],
+  [
+   -45.0136,
+   -1919.0429,
+   0.23,
+   1.1386,
+   147.6457
+  ],
+  [
+   -43.8271,
+   -1920.9158,
+   0.23,
+   1.1386,
+   147.6457
+  ],
+  [
+   -47.7459,
+   -1914.7298,
+   0.27,
+   0.27,
+   147.6457
+  ],
+  [
+   -46.9111,
+   -1916.0476,
+   0.27,
+   0.27,
+   147.6457
+  ],
+  [
+   -43.1054,
+   -1922.055,
+   0.27,
+   0.27,
+   147.6457
+  ],
+  [
+   -47.0154,
+   -1914.5748,
+   0.04,
+   0.5,
+   -122.3542
+  ]
+ ],
+ "soft": [
+  {
+   "kind": "hedge",
+   "corners_xz": [
+    [
+     -50.394,
+     -1910.007
+    ],
+    [
+     -47.795,
+     -1914.11
+    ],
+    [
+     -47.221,
+     -1913.746
+    ],
+    [
+     -49.82,
+     -1909.643
+    ]
+   ]
+  },
+  {
+   "kind": "hedge",
+   "corners_xz": [
+    [
+     -46.372,
+     -1916.357
+    ],
+    [
+     -43.128,
+     -1921.477
+    ],
+    [
+     -42.554,
+     -1921.114
+    ],
+    [
+     -45.797,
+     -1915.993
+    ]
+   ]
+  }
+ ]
+}

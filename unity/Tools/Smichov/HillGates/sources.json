@@ -1,0 +1,41 @@
+{
+ "note": "OpenStreetMap API 0.6 map call read 2026-12-17 for the bbox below (WGS 84). Only the elements used by gates.py are kept; addresses and names are left out. © OpenStreetMap contributors, ODbL 1.0.",
+ "request": "https://api.openstreetmap.org/api/0.6/map.json?bbox=14.402584,50.054385,14.403701,50.055104",
+ "accessed": "2026-12-17",
+ "barrier_ways_in_bbox": [],
+ "barrier_nodes_in_bbox": [
+  [
+   1551149908,
+   "kerb"
+  ]
+ ],
+ "elements": [
+  {
+   "way": 50215380,
+   "version": 3,
+   "timestamp": "2025-04-03T08:12:43Z",
+   "tags": {
+    "building": "house",
+    "building:levels": "4",
+    "building:ruian:type": "7"
+   }
+  },
+  {
+   "way": 743436344,
+   "version": 1,
+   "timestamp": "2019-11-08T21:00:38Z",
+   "tags": {
+    "highway": "footway"
+   }
+  },
+  {
+   "way": 1375645465,
+   "version": 1,
+   "timestamp": "2025-04-07T17:43:12Z",
+   "tags": {
+    "building": "garage",
+    "building:ruian:type": "18"
+   }
+  }
+ ]
+}
