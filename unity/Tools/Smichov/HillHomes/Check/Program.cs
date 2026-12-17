@@ -3,20 +3,16 @@
 //
 //   dotnet run -c Release --project unity/Tools/Smichov/HillHomes/Check
 //
-// For every door in layer.json: park the GT on the drive line, step out,
-// walk to the foot of the flight, climb to the landing (or the door front of
-// a flush door), come back down past the foot and get in again. The layer's
-// treads are appended to the installed WalkSteps.csv and its cheeks are solid.
-// Runs at 60 and 10 Hz, walking and running. Fails on a missed tread, a
-// tread the walker does not stand on at its height, an abrupt eye step or a
-// cheek the walker enters.
+// For every fitted entrance, leave each player car, walk or run to the front
+// of the house, cross the installed landing and tread where present, then
+// return to the car. The check also measures the low cheek's effect on the
+// camera and confirms the three approaches are outside the rain cover regions.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Text;
 using System.Text.Json;
 using PragueDrive;
 using static System.MathF;
@@ -39,6 +35,7 @@ static class Program
         public List<DriveObstacle> Cheeks = new();
         public Vector2[] Route = Array.Empty<Vector2>();
         public float Sill;
+        public List<float[]> StepRows = new();
     }
 
     static float F(JsonElement e) => e.GetSingle();
@@ -51,6 +48,8 @@ static class Program
         {
             var door = new Door { Name = $"way {d.GetProperty("way").GetInt64()} door {d.GetProperty("door").GetInt32()}",
                                   Sill = F(d.GetProperty("landing_top")) };
+            door.StepRows = d.GetProperty("walk_steps").EnumerateArray()
+                .Select(row => row.EnumerateArray().Select(F).ToArray()).ToList();
             foreach (var it in d.GetProperty("items").EnumerateArray())
             {
                 string kind = it.GetProperty("kind").GetString();
@@ -67,17 +66,49 @@ static class Program
         return list;
     }
 
-    static string WithLayer(List<Door> doors)
+    static bool SameBox(DriveObstacle a, DriveObstacle b) =>
+        a.X == b.X && a.Z == b.Z && a.HalfWidth == b.HalfWidth && a.HalfLength == b.HalfLength &&
+        a.S == b.S && a.C == b.C;
+
+    static void CheckInstalled(List<Door> doors)
     {
-        var text = new StringBuilder(Installed.TrimEnd('\n', '\r'));
-        foreach (var door in doors)
-            foreach (var (b, top) in door.Steps)
+        var ready = Installed.TrimEnd().Split('\n').Skip(1)
+            .Select(line => line.TrimEnd('\r').Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray())
+            .ToArray();
+        var expected = doors.SelectMany(d => d.StepRows).ToArray();
+        Check(ready.Length >= expected.Length, "Missing HillHomes steps");
+        for (int i = 0; i < expected.Length; ++i)
+        {
+            Check(ready[ready.Length - expected.Length + i].SequenceEqual(expected[i]),
+                  "HillHomes steps must follow the existing walking rows in door order");
+            Check(ready.Count(row => row.SequenceEqual(expected[i])) == 1, "Duplicate HillHomes step");
+        }
+
+        var canopy = File.ReadAllText(Data("Overhangs.csv"));
+        var cameraRows = File.ReadAllText(Data("CameraTops.csv"));
+        var tops = DistrictGround.ReadRegions(cameraRows, "top");
+        foreach (Door door in doors)
+        {
+            foreach (DriveObstacle cheek in door.Cheeks)
             {
-                float yaw = Atan2(b.S, b.C)*180/PI;
-                text.Append('\n').Append(string.Join(',', new[] { b.X, b.Z, b.HalfWidth, b.HalfLength, yaw, top }
-                    .Select(v => v.ToString("R", CultureInfo.InvariantCulture))));
+                Check(Ground.Obstacles.Count(b => SameBox(b, cheek)) == 1, $"{door.Name}: missing or repeated cheek contact");
+                var matches = tops.Where(t => SameBox(t.Item1, cheek)).ToArray();
+                Check(matches.Length == 1, $"{door.Name}: missing or repeated cheek camera top");
+                var sight = new SightLine(new[] { cheek }, overhangs: canopy, lowWalls: cameraRows);
+                float top = matches[0].Item2;
+                Check(sight.CameraFraction(cheek.X - 1, top - .15f, cheek.Z,
+                                           cheek.X + 1, top - .05f, cheek.Z) < 1, "Camera ray clips through cheek");
+                Check(sight.CameraFraction(cheek.X - 1, top + .50f, cheek.Z,
+                                           cheek.X + 1, top + .60f, cheek.Z) == 1, "Cheek blocks a clear camera rise");
             }
-        return text.Append('\n').ToString();
+            var weather = new SightLine(Array.Empty<DriveObstacle>(), overhangs: canopy);
+            foreach (Vector2 p in door.Route)
+            {
+                float eye = Ground.Sample(p.X, p.Y).Height + 1.68f;
+                Check(ShowerField.CoverAt(weather.Overhangs, p.X, eye, p.Y) == 0,
+                      $"{door.Name}: an overhead region extends into the open approach");
+            }
+        }
     }
 
     static bool Inside(in DriveObstacle b, Vector2 p, float margin)
@@ -102,17 +133,18 @@ static class Program
         return false;
     }
 
-    static void Walk(Door door, string steps, bool sprint, int hz)
+    static void Walk(Door door, bool sprint, int hz, bool crossover)
     {
-        var walk = new WalkModel(Ground, moving: door.Cheeks.ToArray(), walkSteps: steps);
+        var walk = new WalkModel(Ground, walkSteps: Installed);
         var gt = new DriveModel();
+        if (crossover) Check(gt.TrySwitchVehicle(), "Crossover could not be selected");
         gt.SetEnvironment(Ground.Sample);
         gt.SetObstacles(Ground.Obstacles);
         var park = door.Route[0];
         var foot = door.Route[1];
         float yaw = Atan2(foot.X - park.X, foot.Y - park.Y)*180/PI;
         gt.Reset(park.X, park.Y, yaw + 90);       // the left door faces the house
-        Check(walk.TryExit(gt), $"{door.Name}: cannot leave the GT");
+        Check(walk.TryExit(gt), $"{door.Name}: cannot leave the car");
         var start = Position(walk);
         float stride = (sprint ? 4.6f : 1.68f)/hz, within = Max(.12f, .6f*stride);
         bool every = stride < .25f;               // every 0.30 m tread is sampled
@@ -143,10 +175,10 @@ static class Program
         seen = 0;
         Check(Reach(walk, foot, sprint, hz, Frame, within), $"{door.Name}: stuck going down at {Position(walk)}");
         Check(!every || seen == all, $"{door.Name}: missed steps going down: {Convert.ToString(seen, 2)}");
-        Check(Reach(walk, start, sprint, hz, Frame, Max(.1f, within)), $"{door.Name}: cannot return to the GT");
+        Check(Reach(walk, start, sprint, hz, Frame, Max(.1f, within)), $"{door.Name}: cannot return to the car");
         for (int i = 0; i < 4*hz && !walk.CanEnter; ++i) walk.Step(1f/hz, 0, 0, false, 0, 0);
-        Check(walk.TryEnter(), $"{door.Name}: cannot get back into the GT");
-        Console.WriteLine($"PASS  {door.Name,-24} {(sprint ? "run " : "walk")} {hz,2} Hz: up {door.Steps.Count} step(s) and down, eye step <= {worst:F3} m");
+        Check(walk.TryEnter(), $"{door.Name}: cannot get back into the car");
+        Console.WriteLine($"PASS  {door.Name,-24} {(crossover ? "Crossover" : "GT"),9} {(sprint ? "run " : "walk")} {hz,2} Hz: up {door.Steps.Count} step(s) and down, eye step <= {worst:F3} m");
     }
 
     static int Main()
@@ -155,11 +187,12 @@ static class Program
         {
             var doors = Doors();
             Check(doors.Count > 0, "No fitted doors in layer.json");
-            var steps = WithLayer(doors);
+            CheckInstalled(doors);
             foreach (var door in doors)
-                foreach (int hz in new[] { 60, 10 })
-                    foreach (bool sprint in new[] { false, true })
-                        Walk(door, steps, sprint, hz);
+                foreach (bool crossover in new[] { false, true })
+                    foreach (int hz in new[] { 60, 10 })
+                        foreach (bool sprint in new[] { false, true })
+                            Walk(door, sprint, hz, crossover);
             return 0;
         }
         catch (Exception e)

@@ -1,6 +1,6 @@
 # Na Konvářce homes (tasks 206–208)
 
-[Tasks 206–208](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7792821152) ask which homes on the climb still read as generic or empty, and for a tested layer that makes a small group distinctive. This folder answers both offline. It writes data rows only. It changes no pack, bake or shared file.
+[Tasks 206–208](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7792821152) ask which homes on the climb still read as generic or empty, and for a tested layer that makes a small group distinctive. The survey and drawing tools work offline. The shared generators bake the fitted entrances into the playable district.
 
 ```sh
 python3 -m pip install numpy shapely Pillow scipy fonttools    # as Tools/Smichov
@@ -23,9 +23,9 @@ The review found landings below the baked terrain (way 50215602 door 2, way 5021
 
 Result at main `9846207`: **three doors on three houses** keep a fit. Way 50215477 door 1 (station 2,284) gets a landing lifted 2.9 cm above its sill, two 0.11 m risers and one stone cheek. Way 50215602 door 1 and way 50215380 door 1 are flush and get letter plates only. Way 50215479 keeps no door: two drop over 1.25 m after the lift and one has a tread 4.5 cm into the bank. Six doors are skipped with reasons in `layer.json`; way 50215602 door 2 and way 50215477 door 2 are the two the review named. The cross slope at these doors is the limit, not the drawing: four full porches need a ground change, which this tool does not make.
 
-[`draw.py`](draw.py) builds two PD01 batches from `layer.json` alone: `FacadeLime` for blocks, boards, cheeks and copings, and `Ironwork` for steel tread plates and letter plates. Each house gets one of three finishes from its id: stone, timber-coloured boards on a rendered riser, or steel plate. Boards are 4 cm thick and overhang each descending riser by a 2.5 cm nosing. Blocks run 12 cm below the lowest ground under them. Cheeks get a 2 cm coping. The letter plate is 30 × 9 cm, 12 mm proud of the door line, and its dark slot faces out of the door. [`draw-report.json`](draw-report.json) records the cost: **90 triangles** (60 + 30) on top of Konvarce's 14,434. [`proposed-collisions.json`](proposed-collisions.json) holds the solid cheek. There is no wood texture in `Resources/Smichov`, so timber is a tint on `FacadeLime`.
+[`draw.py`](draw.py) builds two PD01 batches from `layer.json` alone: `FacadeLime` for blocks, boards, cheeks and copings, and `Ironwork` for steel tread plates and letter plates. Each house gets one of three finishes from its id: stone, timber-coloured boards on a rendered riser, or steel plate. Boards are 4 cm thick and overhang each descending riser by a 2.5 cm nosing. Blocks run 12 cm below the lowest ground under them. Cheeks get a 2 cm coping. Each blank plate covers the printed slot on the original door leaf and projects 12 mm. Its dimensions follow the seeded door width and height. [`draw-report.json`](draw-report.json) records the cost: **90 triangles** (60 + 30) on top of Konvarce's 14,434. [`proposed-collisions.json`](proposed-collisions.json) holds the solid cheek. There is no wood texture in `Resources/Smichov`, so timber is a tint on `FacadeLime`.
 
-[`Check/`](Check/Program.cs) parks the GT on the drive line, steps out, walks to the foot of each fitted door, climbs to the landing and comes back down into the car, at 60 and 10 Hz, walking and running. The layer's rows are appended to the installed `WalkSteps.csv` and cheeks are solid. It fails on a missed tread, a wrong standing height, an abrupt eye step or entering a cheek. [`HOOKS.md`](HOOKS.md) gives the three shared-generator changes.
+[`Check/`](Check/Program.cs) uses the production WalkModel to leave each player car, walk or run to each entrance, and return at 60 and 10 Hz. The test reads the installed `WalkSteps.csv` and `Ground.bytes`. It checks the standing height, sampled treads, eye movement and clearance from the cheek. It also verifies the low cheek bounds for the camera and the rain coverage at the approaches. [`HOOKS.md`](HOOKS.md) records the shared generator inputs and outputs.
 
 ## Measure (206)
 
@@ -65,11 +65,13 @@ Materials are the existing `FacadeLime`, `FacadeBays` and `Ironwork` with tints.
 
 ## Integration hooks
 
-See [HOOKS.md](HOOKS.md): one change each in `Konvarce/layer.py` (draw), `street.py` (cheek collisions) and `SouthGardens/build.py` (WalkSteps rows), dry-run against main `9846207`. The flights sit on the paved `entrance_paths` strips, which is intended.
+[Three entrances, before and after](../../../../docs/unity/Na-Konvarce-entrances.jpg) · [The low porch in rain](../../../../docs/unity/Na-Konvarce-porch-wet.jpg). The views are offline renders with the original doorstep designs and game lighting. The two new risers are 110 mm each. All three door approaches remain outside, and the retaining cheek stops a low sight line while the camera can see over it.
+
+[`HOOKS.md`](HOOKS.md) covers the drawing, cheek contact, camera top and walking rows. The landing and tread sit on the existing `entrance_paths` strip. All three standing positions are exposed to rain. The narrow existing trim at the tops of the doors stays close to the wall.
 
 ## Evidence and limits
 
 - Measured or mapped: footprints (© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0), the baked ground fitted from ČÚZK DMR 5G (CC BY 4.0) and the committed collision layers.
 - Game assumptions: door positions and sill heights come from the seeded house generator.
 - Original design choices, not surveyed: every porch, cheek, slot and gate, their sizes and materials. No resident data, photograph or private detail was used. Do not present these as the real houses' entrances.
-- Not run: no Unity editor or player check and no rendered view. The WalkModel walk runs offline in `Check/`.
+- The field checks use the offline WalkModel and static Vulkan rendering. Unity Editor verification remains unavailable.

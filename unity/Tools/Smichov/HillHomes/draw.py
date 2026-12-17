@@ -39,6 +39,7 @@ sys.path[:0] = [str(SMICHOV_TOOLS), str(HERE)]
 
 from buildings import LIME, Batch, tint  # noqa: E402
 from geometry import write_pack          # noqa: E402
+from HillHomes.hillhomes import LEAF_DEPTH, PLATE_PROJECTION, SLOT_RELIEF  # noqa: E402
 
 IRON = 'Ironwork'
 LAYER = HERE / 'layer.json'
@@ -50,8 +51,6 @@ NOSING = .025                   # riser nosing: the tread board overhangs the ri
 BOARD = .04                     # thickness of the tread board or plate
 SINK = .12                      # blocks run this far below the lowest ground under them
 COPING = .02                    # cheek coping overhang on each side
-PLATE = {'width': .30, 'height': .09, 'proud': .012}     # letter plate on the door leaf
-SLOT_INSET = .003
 
 # Three original finishes, chosen per house from its id so they are stable.
 FINISHES = {
@@ -131,14 +130,15 @@ def draw_door(batches, door, rng):
     slot = next(it for it in door['items'] if it['kind'] == 'mail_slot')
     f = Frame([door['door_x'], door['door_z'], 0, 0, slot['yaw']])
     y = slot['y']
-    w, h, proud = PLATE['width']/2, PLATE['height']/2, PLATE['proud']
+    side, w, h = slot['offset'], slot['width']/2, slot['height']/2
+    front = LEAF_DEPTH + PLATE_PROJECTION
     plate = SLOT_PLATE[rng.randrange(len(SLOT_PLATE))]
-    block(batches[IRON], f, -w, w, 0., proud, y - h, y + h, plate, sides=(True, True, False, True))
-    # The dark opening sits just proud of the plate and faces out of the door.
-    sw, sh_ = slot['width']/2 - .02, slot['height']/2
-    quad(batches[IRON], [f.at(-sw, y - sh_, proud + SLOT_INSET), f.at(sw, y - sh_, proud + SLOT_INSET),
-                         f.at(sw, y + sh_, proud + SLOT_INSET), f.at(-sw, y + sh_, proud + SLOT_INSET)],
-         SLOT_DARK, f.n)
+    block(batches[IRON], f, side-w, side+w, LEAF_DEPTH-.001, front, y-h, y+h, plate,
+          sides=(True, True, False, True))
+    sw, sh_ = w-.038, h*.43
+    face = front + SLOT_RELIEF
+    quad(batches[IRON], [f.at(side-sw, y-sh_, face), f.at(side+sw, y-sh_, face),
+                         f.at(side+sw, y+sh_, face), f.at(side-sw, y+sh_, face)], SLOT_DARK, f.n)
 
 
 def meshes(layer=None):
@@ -163,21 +163,27 @@ def walk_rows(layer=None):
     return [row for door in layer['doors'] for row in door['walk_steps']]
 
 
+def camera_rows(layer=None):
+    # Match each low solid cheek to the top of its actual coping.
+    layer = layer or json.loads(LAYER.read_text(encoding='utf-8'))
+    return [[*it['box'], it['top']] for door in layer['doors']
+            for it in door['items'] if it['kind'] == 'cheek']
+
+
 def collisions(layer=None):
     """Solid cheek boxes for street.py, as Konvarce/proposed-collisions.json."""
     layer = layer or json.loads(LAYER.read_text(encoding='utf-8'))
     rows = [it['box'] for door in layer['doors'] for it in door['items'] if it['kind'] == 'cheek']
-    return json.dumps({'note': 'Read by street.py for the shared Ground.bytes once the HOOKS.md change '
-                               'is applied. x, z, half width, half length, yaw degrees. Solid retaining '
-                               'cheeks of the HillHomes entrances.', 'cheek': rows},
+    return json.dumps({'note': 'Read by street.py for Ground.bytes. x, z, half width, half length, '
+                               'yaw degrees. Solid retaining cheeks of the HillHomes entrances.', 'cheek': rows},
                       separators=(',', ':')) + '\n'
 
 
-def triangles(path):
+def triangles(path, excluding):
     import struct
     data = gzip.decompress(Path(path).read_bytes())
     _, size = struct.unpack_from('<4sI', data)
-    return sum(b['ni']//3 for b in json.loads(data[8:8+size])['batches'])
+    return sum(b['ni']//3 for b in json.loads(data[8:8+size])['batches'] if b['name'] not in excluding)
 
 
 def report():
@@ -189,7 +195,7 @@ def report():
         pack = Path(folder)/'HillHomes.bytes'
         write_pack(pack, ms)
         digest = hashlib.sha256(gzip.decompress(pack.read_bytes())).hexdigest()
-    before = triangles(RES/'Smichov/Konvarce.bytes')
+    before = triangles(RES/'Smichov/Konvarce.bytes', {m['name'] for m in ms})
     layer = json.loads(LAYER.read_text(encoding='utf-8'))
     return ms, {
         'note': 'Triangle cost of the HillHomes entrances if appended to Konvarce.bytes. '

@@ -66,7 +66,13 @@ BURIED = .005                   # a walkable top may not sit more than this belo
 LIFT_CLEAR = .01                # a lifted landing clears the highest ground under it by this
 MAX_LIFT = .05                  # largest threshold upstand above the door sill (design choice)
 WALL = .10                      # PG01 wall rows are 0.09 m half thick about the outline
-SLOT = {'width': .26, 'height': .045, 'above_sill': 1.02}   # brass slot on the door leaf
+# Both the rectangular aperture and arched door have a 39 mm leaf relief.
+LEAF_DEPTH = .039
+PLATE_PROJECTION = .012
+SLOT_RELIEF = .003
+# A small border covers the printed rim even on oblique approaches.
+PLATE_BORDER = .013
+DEFAULT_SLOT = (0., 1.02, .30, .09)  # modern leaves and synthetic fit fixtures
 GATE_WIDTH = 1.0
 
 PALETTE = {  # existing materials only; colours are tints on those materials
@@ -109,11 +115,31 @@ def promenades():
             for r in rows]
 
 
+def without_installed_rows(installed, own):
+    # Exclude this layer if its exact floats are already in the bake. Fitting
+    # again must see the terrain and its neighbours from before our own work.
+    packed = np.asarray(installed, dtype='<f4')
+    keep = np.ones(len(packed), dtype=bool)
+    for row in own:
+        hits = np.flatnonzero(np.all(packed == np.asarray(row, dtype='<f4'), axis=1))
+        if len(hits) > 1:
+            raise ValueError('Duplicate installed HillHomes contact or tread')
+        keep[hits] = False
+    return np.asarray(installed)[keep]
+
+
 class World:
     def __init__(self):
         tris, kinds, self.boxes = read_ground()
         steps = [[float(r[k]) for k in ('x', 'z', 'halfWidth', 'halfLength', 'yaw', 'height')]
                  for r in read_csv(RES / 'Smichov/WalkSteps.csv')]
+        source = HERE / 'layer.json'
+        if source.exists():
+            doors = json.loads(source.read_text(encoding='utf-8'))['doors']
+            own_steps = [row for door in doors for row in door['walk_steps']]
+            own_cheeks = [item['box'] for door in doors for item in door['items'] if item['kind'] == 'cheek']
+            steps = without_installed_rows(steps, own_steps)
+            self.boxes = without_installed_rows(self.boxes, own_cheeks)
         self.steps = np.array(steps)
         self.ground = Ground(tris, kinds, steps)
         self.box_polys = box_polygons(self.boxes)
@@ -147,8 +173,18 @@ def doors_of(world, index):
             if bay.entry != 'door':
                 continue
             (x0, z0), (x1, z1) = face.xz(bay.center, 0), face.xz(bay.center, 1)
+            slot = DEFAULT_SLOT
+            if not house.modern:
+                craft = house.finish_grade(face, grade, direction)
+                width, height = house.door_size(bay, house.eaves, craft == 3 and (house.period or house.arcade))
+                _, tw, th, _ = B.TILES['door']
+                tw, th = tw-2*B.PAD, th-2*B.PAD
+                left, top, right, bottom = B.TRADITIONAL_DOOR_SLOT
+                side = (.5 - (left+right)/(2*tw))*width
+                up = (1 - (top+bottom)/(2*th))*height
+                slot = side, up, (right-left)*width/tw + 2*PLATE_BORDER, (bottom-top)*height/th + 2*PLATE_BORDER
             out.append({'x': float(x0), 'z': float(z0), 'nx': float(x1-x0), 'nz': float(z1-z0),
-                        'sill': float(bay.ground), 'width': float(bay.width), 'direction': float(direction)})
+                        'sill': float(bay.ground), 'direction': float(direction), 'plate': slot})
     return house, out
 
 
@@ -321,8 +357,11 @@ def fit_door(world, row):
                 continue    # would cut an existing wall or obstacle: leave this side open
             cheeks.append(cheek)
     items += cheeks
-    slot = {'kind': 'mail_slot', 'x': r3(d['x']+nx*.02), 'z': r3(d['z']+nz*.02), 'y': r3(sill+SLOT['above_sill']),
-            'yaw': r3(yaw), 'width': SLOT['width'], 'height': SLOT['height']}
+    slot_depth = LEAF_DEPTH + PLATE_PROJECTION + SLOT_RELIEF
+    side, up, width, height = d.get('plate', DEFAULT_SLOT)
+    slot = {'kind': 'mail_slot', 'x': r3(d['x']+nx*slot_depth+tx*side),
+            'z': r3(d['z']+nz*slot_depth+tz*side), 'y': r3(door_sill+up),
+            'yaw': r3(yaw), 'offset': r3(side), 'width': r3(width), 'height': r3(height)}
     items.append(slot)
     # Garden gate where the walk from the door to the road crosses a garden fence.
     q = world.road.interpolate(world.road.project(Point(d['x'], d['z'])))

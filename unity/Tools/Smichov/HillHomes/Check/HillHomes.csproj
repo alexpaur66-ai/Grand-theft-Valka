@@ -11,8 +11,11 @@
     <Compile Include="../../../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Walking/*.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Geography/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
     <None Include="../../../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../Assets/PragueDrive/Resources/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Smichov/CameraTops.csv" Link="CameraTops.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Smichov/Overhangs.csv" Link="Overhangs.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../layer.json" Link="layer.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
