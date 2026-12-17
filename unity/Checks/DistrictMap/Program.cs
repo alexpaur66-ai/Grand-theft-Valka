@@ -61,6 +61,22 @@ static class Program
         Console.WriteLine("PASS  Local search across 47 streets and 16 starting suggestions");
         StreetTargets(map, directory);
         FlatTargets(map, directory, opening);
+        var seats = new StreetSeats(Data("Benches.csv"));
+        Check(seats.Featured.Length == 3, "Missing a pictured bench");
+        foreach (var stop in seats.Featured)
+            directory.AddWalkStop(stop.name, "Bench", stop.feet, "lavička");
+        foreach (string key in new[] { "bench", "lavička", "lavicka" })
+        {
+            directory.Find(key, true);
+            Check(directory.Results.Count == 3, "Look up " + key);
+            foreach (var p in directory.Results)
+                Check(p.Kind == "Bench" && seats.Featured.Any(b => b.name == p.Name &&
+                    b.feet.X == p.X && b.feet.Y == p.Z), "Pin must lead to leg space");
+        }
+        directory.Find("");
+        Check(directory.Results.Count == 21 && directory.Results.Take(16).SequenceEqual(opening),
+            "Browse order changed");
+        Console.WriteLine("PASS  all three street seats searchable in English and Czech");
         Strokes();
     }
 

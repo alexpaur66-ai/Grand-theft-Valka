@@ -51,7 +51,7 @@ namespace PragueDrive
             "ARROWS", "Walk and turn",
             "SHIFT", "Hold to run",
             "F", "Get in at either door",
-            "E", "Enter or leave a flat, use an object",
+            "E", "Use a door, object or bench",
             "U", "Photo mode",
             "X    R", "Recover the GT or restart at Anděl",
             "1  –  6", "Drive from a different start",

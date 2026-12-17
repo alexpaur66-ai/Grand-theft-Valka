@@ -624,7 +624,13 @@ static class Program
                 seats.Step(p, .1f, 27, -10);
                 Check(Abs(IEEERemainder(p.Yaw - spot.Facing - 27, 360)) < .003f && Abs(p.Pitch + 10) < .01f,
                     "Unable to look while seated");
-                Check(!seats.Sit(p) && seats.Rise(p), "No way up " + name);
+                foreach (var pin in seats.Featured)
+                    Check(seats.Reached(pin.name, p) == (pin.id == spot.Id), "Wrong bench arrival " + name);
+                var tramBox = street.Vehicles.Boxes[0];
+                street.Vehicles.Boxes[0] = p.Body;
+                Check(!seats.Rise(p) && seats.Resting && street.At == parked, "Rose into traffic " + name);
+                street.Vehicles.Boxes[0] = tramBox;
+                Check(!seats.Sit(p) && seats.Rise(p) && Abs(p.Pitch + 10) < .01f, "No way up " + name);
                 for (int i = 0; i < hz; i++) seats.Step(p, 1f / hz, 0, 0);
                 Check(!seats.Active && street.At == parked && p.Active && Abs(p.EyeY - seats.Eye.Y) < .001f,
                     "Bad landing " + name);

@@ -49,6 +49,7 @@ namespace PragueDrive
         readonly StreetSearch.Result[] matches = new StreetSearch.Result[StreetSearch.MaxLimit];
         readonly List<(Spot spot, string key, string alias)> points = new();
         readonly List<Spot> suggestions = new();
+        readonly List<Spot> walkingStops = new();
         readonly List<Spot> results = new();
         internal IReadOnlyList<Spot> Results { get; }
         internal IReadOnlyList<FlatDestination> Flats { get; private set; } = Array.Empty<FlatDestination>();
@@ -105,6 +106,15 @@ namespace PragueDrive
 
         static (Spot spot, string key, string alias) Point(string name, string kind, float x, float z, string alias = null) =>
             (new Spot(name, kind, x, z), StreetSearch.Fold(name), alias == null ? null : StreetSearch.Fold(alias));
+
+        internal void AddWalkStop(string name, string kind, Vector2 feet, string alias)
+        {
+            if (!(FreeDriveMap.EdgeDistance(feet.X, feet.Y) >= 0))
+                throw new ArgumentOutOfRangeException(nameof(feet));
+            var p = Point(name, kind, feet.X, feet.Y, alias);
+            points.Add(p);
+            walkingStops.Add(p.spot);
+        }
 
         // Door points are pedestrian landings from FlatPlan, never a façade or an interior position.
         internal void SetFlatApproaches(Vector2 hill, Vector2 city)
@@ -174,6 +184,7 @@ namespace PragueDrive
             {
                 results.AddRange(suggestions);
                 foreach (var flat in Flats) results.Add(flat.Target(onFoot));
+                results.AddRange(walkingStops);
                 return;
             }
             int count = streets.Search(text, matches);

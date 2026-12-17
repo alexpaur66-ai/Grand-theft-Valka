@@ -17,6 +17,7 @@
     <Compile Include="../../Assets/PragueDrive/StreetSearch/StreetSearch.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/Benches.csv" Link="Benches.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Flats/*Plan.csv" Link="%(FileName)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Names/*.txt" Link="%(FileName)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -70,7 +70,7 @@ Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for m
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped GT or get back in through either clear door |
-| E on foot | Open or shut the GT door, use a flat entrance, lamp, stereo or picture frame |
+| E on foot | Open the GT door, use a bench, enter a flat or use an object |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
@@ -115,6 +115,12 @@ Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button
 The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. At the walking boundary turn back. The parked car stays where you left it. Buildings remain exterior scenery.
 
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
+
+## Take a seat
+
+[Find a bench at Anděl, Ženské domovy or Na Knížecí](../docs/unity/Smichov-seats.jpg). Search the map for **bench** or **lavička**. The three pins mark the standing space in front of each seat. Walk to a free spot, press **E** and drag to look. Press **U** to frame a photo, **Space** to save it and **U** again to return. Press **E** or start walking to stand. At Ženské domovy, turn to look along the building above the hedge.
+
+All 28 usable sitting positions were tested with traffic moving. Occupied seats stay with their residents. The [seat survey](Tools/BenchStudy/README.md) explains how the remaining benches were chosen. Views use offline Vulkan renders of the project.
 
 ## Optional controller on Windows
 

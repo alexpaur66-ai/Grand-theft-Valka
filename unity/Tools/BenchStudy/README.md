@@ -64,13 +64,13 @@ Each candidate row gives:
 - **`stand_gap`:** the extra distance beyond the closest fit.
 - **`stand_clearance`:** the distance from the player square to the nearest PG01 box.
 
-The legs box assumes the player sits with the same footprint as a resident. If the seated player should block walkers, add that box to the moving obstacles while seated.
+The game keeps the player's standing square in front of the seat while the camera lowers. That position stays visible to traffic and pedestrians. Getting up checks it again. [Three featured seats](../../../docs/unity/Smichov-seats.jpg) appear under `bench` and `lavička` on the map.
 
 ## Limits
 
-- **Moving objects:** only the committed crowd layout is tested. Traffic lanes, the tram and the parked GT are not. Every candidate stand point is on pavement or grass off the road, and no lane is checked against it.
+- The offline generator checks the crowd layout. The live approach checks the parked GT, traffic, tram and people. `Checks/FootTraffic` visits all 28 available positions at 10, 60 and 144 Hz.
 - **Walkers:** residents walk back and forth on straight spans. A gap of 0.10 m is tight if a walker swings a bag. Residents do not yet react to a seated player.
 - **Sight lines:** these are plan rays against PG01 boxes only. Foliage, signs and glass do not stop them. An 80 m value means the ray reached its limit.
 - **Comfort:** this rests on geometry. Seat height, back, cover and view are measured. Warmth, noise and what the player sees were not judged.
 - **District labels:** each seat goes to the nearest of four hand-set centres within 150 m: Anděl (−30, 0), Ženské domovy (−75, −380), Na Knížecí (60, −375) and Na Konvářce (0, −1990). The ten AN01–AN10 benches are about 125 m west of the Anděl centre.
-- **Not checked:** no Unity editor or player was available. Nothing here was rendered.
+- Offline Vulkan checks covered all 28 resting views. Native Unity rendering and the moving camera during the transition still need playtesting.

@@ -19,16 +19,18 @@ namespace PragueDrive
         // A transfer from a seat or vehicle must leave the parked GT intact.
         // Check the final square against the *current* actor positions as well
         // as static boxes and terrain. A failed transfer changes nothing.
-        internal bool TryLanding(Vector2 feet, float height, float facing)
+        internal bool TryLanding(Vector2 feet, float height, float facing, bool keepPitch = false)
         {
             if (!Active || !(Math.Abs(feet.X) < 500 && Math.Abs(feet.Y) < 2200)
                 || !(Math.Abs(facing) <= 360) || !Footing(feet, height, out var support)
                 || !(Math.Abs(support.Height - height) < .05f)
                 || Trace(feet, default, true).Fraction < 1) return false;
+            float pitch = Pitch;
             point = feet;
             GroundY = support.Height;
             Surface = support.Kind;
             StopAndFace(facing);
+            if (keepPitch) Pitch = pitch;
             return true;
         }
 
@@ -67,6 +69,7 @@ namespace PragueDrive
         }
 
         readonly Spot[] choices;
+        internal readonly (string name, string id, Vector2 feet)[] Featured;
         Spot current;
         Vector3 start, end;
         float turn;
@@ -95,6 +98,29 @@ namespace PragueDrive
                 spots.Add(spot);
             }
             choices = spots.ToArray();
+            // Anchor the three photographed viewpoints to their world positions.
+            // Survey row numbers can change when other benches are added.
+            var list = new List<(string, string, Vector2)>();
+            void Feature(string area, float x, float z)
+            {
+                foreach (var spot in choices)
+                    if (Vector2.DistanceSquared(new Vector2(x, z), spot.Seat) < .05f * .05f)
+                    {
+                        list.Add((area + " bench", spot.Id, spot.Feet));
+                        return;
+                    }
+            }
+            Feature("Anděl", -83.976f, -44.998f);
+            Feature("Ženské domovy", -107.369f, -427.94f);
+            Feature("Na Knížecí", 67.4f, -406.863f);
+            Featured = list.ToArray();
+        }
+
+        public bool? Reached(string name, WalkModel person)
+        {
+            foreach (var stop in Featured)
+                if (stop.name == name) return (Active ? Id : Near(person).Id) == stop.id;
+            return null;
         }
 
         public Spot Near(WalkModel person)
@@ -132,7 +158,7 @@ namespace PragueDrive
 
         public bool Rise(WalkModel person)
         {
-            if (!Resting || !person.TryLanding(current.Feet, current.Ground, person.Yaw)) return false;
+            if (!Resting || !person.TryLanding(current.Feet, current.Ground, person.Yaw, keepPitch: true)) return false;
             rising = true;
             elapsed = turn = 0;
             start = Eye;
