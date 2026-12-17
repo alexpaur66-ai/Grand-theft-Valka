@@ -40,6 +40,64 @@ static partial class Program
         var resident = new DriveObstacle[1];
         Snag("Resident on the last leg", Array.Empty<DriveObstacle>(), resident, new Vector2(door.X, -6), new Vector2(0, 10),
              standing: resident);
+
+        BlockedForGood(new Vector2(door.X, -6), new Vector2(0, 10));
+    }
+
+    // A walker ringed by four residents who never move. No way round exists,
+    // so the guide must keep to one search per StuckSeconds, stay within the
+    // stated probe cost, and not grow the route.
+    static void BlockedForGood(Vector2 start, Vector2 car)
+    {
+        const string name = "Walker blocked for good";
+        const int hz = 60;
+        const float seconds = 60;
+        int before = failures;
+        var ring = new DriveObstacle[4];
+        var gt = new DriveModel();
+        gt.Reset(car.X, car.Y, 0);
+        var walker = new WalkModel((x, z) => new DriveSurface(0, DriveSurfaceKind.Sidewalk), Array.Empty<DriveObstacle>(), null, ring);
+        if (!walker.TryExit(gt)) throw new InvalidOperationException(name + " fixture could not leave the car");
+        walker.Arrive(gt, start, 0);
+        var guide = new WalkBackGuide();
+        Check(guide.Request(walker, gt), name + " could not request the guide");
+        for (int i = 0; i < 10000 && guide.Planning; ++i)
+            guide.Step(walker, gt, street: true, pausedMap: true, 1f / hz);
+        var route = guide.Route;
+        if (route.Result != FootRouteResult.Found) throw new InvalidOperationException($"{name} fixture planned {route.Result}");
+        int version = route.Version, planned = route.Count;
+        // Body half 0.28 m plus a resident's 0.23 m leaves 9 cm to move.
+        for (int k = 0; k < 4; ++k)
+        {
+            float a = k * PI / 2;
+            ring[k] = new DriveObstacle(start.X + Sin(a) * .6f, start.Y + Cos(a) * .6f, .23f, .23f, 0);
+        }
+        var clock = new System.Diagnostics.Stopwatch();
+        var rng = new Random(hz);
+        float time = 0;
+        int longest = 0;
+        while (time < seconds)
+        {
+            float dt = (1f / hz) * (.7f + .6f * (float)rng.NextDouble());
+            clock.Start();
+            guide.Step(walker, gt, street: true, pausedMap: false, dt);
+            clock.Stop();
+            longest = Math.Max(longest, route.Count);
+            Vector2 aim = route[route.Next] - walker.Position;
+            walker.Step(dt, Min(1, aim.Length() * 4), 0, false, Yaw(aim) - walker.Yaw, 0);
+            time += dt;
+        }
+        int allowed = (int)(time / WalkBackGuide.SearchInterval) + 1;
+        float perSecond = guide.Probes / time, limit = WalkBackGuide.MaxSearchProbes / WalkBackGuide.SearchInterval;
+        Console.WriteLine($"  {name}: {time:F1} s at {hz} Hz, {guide.Searches} searches (at most {allowed}), " +
+                          $"{perSecond:F1} probes a second (limit {limit:F0}), route {planned} → {longest} points, " +
+                          $"{route.Version - version} replans, guide time {clock.Elapsed.TotalMilliseconds / time:F2} ms a second");
+        Check(guide.Searches > 0, name + " never searched, so the fixture tests nothing");
+        Check(guide.Searches <= allowed, $"{name}: {guide.Searches} searches in {time:F1} s");
+        Check(perSecond <= limit, $"{name}: {perSecond:F1} probes a second");
+        Check(longest <= planned + 1, $"{name}: the route grew from {planned} to {longest} points");
+        Check(route.Version == version, name + " replanned");
+        if (failures == before) Console.WriteLine("PASS  " + name + ": one search per " + WalkBackGuide.SearchInterval + " s within the probe cost");
     }
 
     static void Snag(string name, DriveObstacle[] walls, DriveObstacle[] residents, Vector2 start, Vector2 car,
