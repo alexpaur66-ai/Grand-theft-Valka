@@ -103,6 +103,29 @@ class Layout(unittest.TestCase):
             if kind == 'vestibule':
                 self.assertAlmostEqual(low, g + entrance.SPEC['threshold'])
 
+    def test_sloping_canopy_reflects_without_office_rooms(self):
+        from PIL import Image
+
+        house, _ = building(entrance.KEY)
+        entrance.build(house, B)
+        pane = house.batches[B.PANE]
+        start = house.entrance['top'] - entrance.SPEC['canopy_drop']
+        sides = []
+        for i in range(0, len(pane.points), 4):
+            low = min(p[1] for p in pane.points[i:i+4])
+            uv = pane.uv[i:i+4]
+            if low >= start - .021:  # both top and underside on both spans
+                self.assertTrue(all(.125 < v < .25 for u, v in uv))
+                sides.append(uv)
+            elif low >= house.base + entrance.SPEC['fascia_top']:
+                self.assertTrue(all(v < .125 for u, v in uv))  # office wall
+        self.assertEqual(len(sides), 4)
+        with Image.open(B.RES/'FacadeBays.png') as atlas:
+            for sample in sides:
+                x, y = zip(*[(round(u*atlas.width), round((1-v)*atlas.height)) for u, v in sample])
+                patch = atlas.crop((min(x), min(y), max(x), max(y)))
+                self.assertEqual(patch.getchannel('A').getextrema(), (38, 38))
+
     def test_no_sign_or_lettering_tile(self):
         layer = defaultdict(B.Batch)
         house, record = building(entrance.KEY)
