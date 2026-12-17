@@ -35,6 +35,11 @@ MALL = entrance.KEY
 # The original arcade treatment is retained for the before/after survey.
 ARCADE = synagogue.KEY
 CORNER = '35184402746001'
+# Reuse the existing fictional Fotografie on the south face of way 28911641.
+# The three original synagogue displays fit this single window as one case.
+FOTOGRAFIE = '35184401000473'
+FOTOGRAFIE_BAY = 9
+FOTOGRAFIE_CASE = -1
 # Plzeňská 232/4 and 23/2 (OSM ways 28911639 and 28911640) face the tram
 # stop. OSM maps only food service in them, so their ground floors carry
 # original eatery displays. Per primary-face bay index: (glazing tile, sign).
@@ -1612,6 +1617,9 @@ class Showcase:
                    uv=uv_box(.34, .513, .66, .985))
 
     def gallery(self):
+        if self.index == FOTOGRAFIE_CASE:
+            self.compact_gallery()
+            return
         # Vary the hang across the three camera windows. The single print in
         # the gallery opposite has its own wall and broader mat.
         layouts = (
@@ -1631,19 +1639,40 @@ class Showcase:
             self.albums(-.16, 0, 4)
             return
         x, lift = (0, .77) if self.index == 1 else (-.78, .48)
+        self.camera_pedestal(x, lift)
+        if self.index == 2:
+            self.reflex_camera(x, lift)
+        else:
+            self.folding_camera(x, lift)
+
+    def compact_gallery(self):
+        # Hang the same five Prague prints above both models in one window.
+        for number, x, y, width, setback in (
+            (1, -.29, 1.32, .42, -.63), (3, .29, 1.49, .37, -.58),
+            (4, -.425, .91, .232, -.63), (5, .02, .895, .26, -.61),
+            (6, .405, 1.015, .245, -.58),
+        ):
+            self.framed(number, x, y, width, setback)
+        self.camera_pedestal(-.30, .35)
+        self.folding_camera(-.30, .35)
+        self.camera_pedestal(.31, .48)
+        self.reflex_camera(.31, .48)
+
+    def camera_pedestal(self, x, lift):
         self.box(x-.25, x+.25, 0, lift, -.53, -.094, '4b3730')
         self.panel(x-.225, x+.225, .023, lift-.018, -.09, '674833', '392b25')
         self.panel(x-.08, x+.08, lift-.082, lift-.038, -.085, 'b18d58')
-        if self.index == 2:
-            # A black twin-lens reflex beside the sunset print.
-            self.box(x-.095, x+.095, lift, lift+.312, -.41, -.215, '16161a')
-            for dy in (.04, .29):
-                self.panel(x-.088, x+.088, lift+dy, lift+dy+.007, -.213, 'cbac7c')
-            for dy in (.092, .216):
-                self.turned(x, lift+dy, -.213,
-                            ((0, .06, '82817b'), (.039, .06, 'f2d4ad'), (.047, .046, '253143'),
-                             (.041, .028, '223c4d')), 12, lens=True)
-            return
+
+    def reflex_camera(self, x, lift):
+        self.box(x-.095, x+.095, lift, lift+.312, -.41, -.215, '16161a')
+        for dy in (.04, .29):
+            self.panel(x-.088, x+.088, lift+dy, lift+dy+.007, -.213, 'cbac7c')
+        for dy in (.092, .216):
+            self.turned(x, lift+dy, -.213,
+                        ((0, .06, '82817b'), (.039, .06, 'f2d4ad'), (.047, .046, '253143'),
+                         (.041, .028, '223c4d')), 12, lens=True)
+
+    def folding_camera(self, x, lift):
         # A tabletop folding camera with a brass barrel, bellows and ground glass.
         self.box(x-.19, x+.19, lift, lift+.034, -.49, -.11, 'b78b5f')
         self.box(x-.174, x+.174, lift+.034, lift+.34, -.48, -.42, '926443')
@@ -2607,6 +2636,7 @@ class Building:
         self.bank_sills = BANK_SILLS.get(record['id'])
         self.domovy = record['id'] == DOMOVY
         self.arcade = record['id'] == ARCADE
+        self.fotografie = record['id'] == FOTOGRAFIE
         self.eatery = EATERIES.get(record['id'], {})
         self.cases = record['id'] == EATERY_CASES
         self.stefanikova = RETURN.get(record['id'])
@@ -3079,12 +3109,19 @@ class Building:
                 # its random draws stay exactly as before.
                 eatery = self.eatery.get(i) if face is self.primary else None
                 style, lettering = eatery or (bay.shop, None)
+                display = None
+                if face is self.primary:
+                    if self.cases and (i, bay.shop) in ((3, 6), (4, 5), (5, 5)):
+                        display = i
+                    if self.fotografie and i == FOTOGRAFIE_BAY and not extra:
+                        if bay.shop != 4 or bay.entry != 'shop':
+                            raise ValueError('Recheck the Fotografie display and door against the seeded bay')
+                        display = FOTOGRAFIE_CASE
                 shopfront(face, middle-pitch/2, middle+pitch/2, ground, top, style,
                           bay.entry == 'shop',
                           not eatery and (bay.shop % 3 == 0 or bay.shop == 1 and i % 2 == 1), rng,
                           secondary=bool(i % 2),
-                          display_case=i if (self.cases and face is self.primary and
-                                             (i, bay.shop) in ((3, 6), (4, 5), (5, 5))) else None,
+                          display_case=display,
                           eatery=bool(eatery), lettering=lettering)
                 if eatery and i == count-1 and self.returning(self.turn):
                     self.fascia_corner(face, middle+pitch/2+.04, face.length, ground, top)
@@ -3351,7 +3388,7 @@ class Building:
                     continue
             # On the two display walls, gather the openings in the regular bay
             # pass before drawing the plaster. Never sample the seeded layout twice.
-            displays = (self.arcade or self.cases) and face is self.primary
+            displays = (self.arcade or self.cases or self.fotografie) and face is self.primary
             finish = self.finish_grade(face, grade, direction)
             if self.returning(face):
                 # Continue the front's profile. windows() keeps the seeded grade.
