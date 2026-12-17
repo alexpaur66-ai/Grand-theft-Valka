@@ -244,12 +244,12 @@ function column(x,z){
   }
 }
 
-function signBoard(g,uA,uB,index,y=3.02){
+function signBoard(g,uA,uB,index,y=3.02,outset=0){
   let h=uB-uA>6?.58:.46,sw=h*labelWidth[index]/120
   if(sw>uB-uA-.4){h*=(uB-uA-.4)/sw;sw=uB-uA-.4}
   const mid=(uA+uB)/2
-  g.bar(metal,0x22282a,mid-sw/2-.03,mid+sw/2+.03,y-.03,y+h+.03,.01,.07)
-  g.front(panel,0xffffff,mid-sw/2,mid+sw/2,y,y+h,.075,labelUV(index))
+  g.bar(metal,0x22282a,mid-sw/2-.03,mid+sw/2+.03,y-.03,y+h+.03,.01+outset,.07+outset)
+  g.front(panel,0xffffff,mid-sw/2,mid+sw/2,y,y+h,.075+outset,labelUV(index))
 }
 
 function doorPair(g,u0,u1){
@@ -273,7 +273,44 @@ function sideNormal(f,sign,slope){
 }
 
 const bakeryCorner=[]
-function shopfront(f,bay,uA,uB,D,left,right){
+const bakeryFasciaLip=.096
+function bakeryTrim(g,id,uA,uB,left,right){
+  const {fascia,canopy}=bayPlan.bakeryTrim
+  // The fascia runs in front of the mullions. Follow the recess mitres at
+  // the glass corners so the dark band joins cleanly around the turn.
+  if(id>=fascia.firstEdge&&id<=fascia.lastEdge){
+    const a=uA-(left?.slope??0)*bakeryFasciaLip
+    const b=id===fascia.lastEdge?fascia.end:uB-(right?.slope??0)*bakeryFasciaLip
+    g.front(plate,0x262b2e,a,b,fascia.bottom,fascia.top,bakeryFasciaLip)
+  }
+  if(id!==canopy.edge)return
+  const {from,to,attachment,projection,top,drop,valance}=canopy
+  const edge=top-drop,hem=edge-valance
+  const slope=[g.n[0]*drop,projection-attachment,g.n[2]*drop]
+  const normal=scale(slope,1/Math.hypot(...slope))
+  const underside=scale(normal,-1)
+  // Use geometry colours for the fabric so it shares the existing material.
+  function panel(a,b,colour,lining){
+    const a0=g.p(a,top,attachment),b0=g.p(b,top,attachment)
+    const a1=g.p(a,edge,projection),b1=g.p(b,edge,projection)
+    face(plate,normal,a0,b0,b1,a1,colour)
+    face(plate,underside,b0,a0,a1,b1,lining)
+    g.front(plate,colour,a,b,hem,edge,projection)
+  }
+  const repeat=(to-from)/4,stripe=repeat*.14
+  let start=from
+  for(let mid=from+repeat*.5;mid<to;mid+=repeat){
+    panel(start,mid-stripe,0x303b40,0x263034)
+    panel(mid-stripe,mid+stripe,0xb7bab1,0x858b83)
+    start=mid+stripe
+  }
+  panel(start,to,0x303b40,0x263034)
+  for(const [u,side] of [[from,-1],[to,1]])
+    face(plate,scale(g.t,side),g.p(u,top,attachment),g.p(u,edge,projection),
+      g.p(u,hem,projection),g.p(u,edge,attachment),0x303b40)
+}
+
+function shopfront(f,bay,uA,uB,D,left,right,id){
   const index=bay.shop
   const g=inset(f,D)
   const width=uB-uA
@@ -344,23 +381,17 @@ function shopfront(f,bay,uA,uB,D,left,right){
   g.bar(metal,alu,uA,uB,2.6,2.68,-.05,.06)
   g.bar(metal,alu,uA,uB,H-.07,H,-.05,.06)
   if(d0!=null)doorPair(g,d0,d1)
-  if(bay.awning){
-    for(let j=0;j+1<modules.length;j++){
-      const a=modules[j]+.04,b=modules[j+1]-.04
-      if(b-a<.3)continue
-      const n=[0,.8,0].map((v,i)=>v+g.n[i]*.28)
-      const len=Math.hypot(...n)
-      face(plate,n.map(v=>v/len),g.p(a,2.98,.06),g.p(b,2.98,.06),g.p(b,2.7,.86),g.p(a,2.7,.86),0xe3d9c3)
-      g.front(plate,0xcfc2a6,a,b,2.52,2.7,.86)
-      g.cap(plate,0x8e8676,a,b,2.52,.06,.86,down)
-    }
-  }
+  if(index===0)bakeryTrim(g,id,uA,uB,left,right)
   if(bay.band){
     // Transit band above the transom on the approach to E6.
     g.bar(metal,0xf2bf25,uA,uB,2.86,3.42,.06,.12)
     for(let x=uA+1.2;x<uB-.6;x+=3.4)g.front(luminous,0xffffff,x-.27,x+.27,2.9,3.38,.125,metroLetterUV)
   }
-  if(bay.sign!==false)signBoard(g,uA,uB,index,bay.band?3.5:3.02)
+  if(bay.sign!==false){
+    const fascia=bayPlan.bakeryTrim.fascia
+    const onFascia=index===0&&id===fascia.lastEdge
+    signBoard(g,uA,onFascia?fascia.end:uB,index,bay.band?3.5:3.02,onFascia?bakeryFasciaLip-.06:0)
+  }
 }
 
 function pier(f,u0,u1){
@@ -442,7 +473,7 @@ function frontageRow(f,id,frames){
     if(D<.5)plinth(uA,uB)
     if(bay.kind==='shop'){
       if(D>0)recessShell(f,sA,sB,D,[oA[0],oA[2]],[oB[0],oB[2]],undefined,undefined,bay.shop)
-      shopfront(f,bay,sA,sB,D,joinA,joinB)
+      shopfront(f,bay,sA,sB,D,joinA,joinB,id)
     }else if(bay.kind==='service'){
       if(D>0)recessShell(f,uA,uB,D,[oA[0],oA[2]],[oB[0],oB[2]])
       service(f,uA,uB,D)
