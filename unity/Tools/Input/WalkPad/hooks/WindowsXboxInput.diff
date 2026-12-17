@@ -1,0 +1,21 @@
+diff --git a/unity/Assets/PragueDrive/Runtime/WindowsXboxInput.cs b/unity/Assets/PragueDrive/Runtime/WindowsXboxInput.cs
+index 8e42901..39ed122 100644
+--- a/unity/Assets/PragueDrive/Runtime/WindowsXboxInput.cs
++++ b/unity/Assets/PragueDrive/Runtime/WindowsXboxInput.cs
+@@ -33,0 +34 @@ namespace PragueDrive
++        public XboxDriveInput PauseOnly() => new XboxDriveInput(0, 0, 0, Held & XboxDriveButtons.Pause, Pressed & XboxDriveButtons.Pause);
+@@ -71,0 +73 @@ namespace PragueDrive
++        State raw;
+@@ -81,0 +84,8 @@ namespace PragueDrive
++            raw = default;
++        }
++
++        // Full last reading for WalkPad. Zero unless the last poll succeeded.
++        public void Raw(out ushort buttons, out short leftX, out short leftY, out short rightX, out short rightY)
++        {
++            buttons = (ushort)raw.Buttons;
++            leftX = raw.LeftX; leftY = raw.LeftY; rightX = raw.RightX; rightY = raw.RightY;
+@@ -104,0 +115 @@ namespace PragueDrive
++                raw = default;
+@@ -109,0 +121 @@ namespace PragueDrive
++            raw = state;
