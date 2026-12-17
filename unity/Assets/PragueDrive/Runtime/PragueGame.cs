@@ -547,7 +547,7 @@ namespace PragueDrive
                 PlaceCar(false, false);
                 ChallengeExit();
             }
-            replayTape.Clear();
+            ClearReplay();
             ResetControllerInput();
             Guide.Reset();
             Street = Map.Closest(PlayerX, PlayerZ);
@@ -586,7 +586,7 @@ namespace PragueDrive
 
             var previous = gt;
             if (!Car.TrySwitchVehicle()) return false;
-            replayTape.Clear();
+            ClearReplay();
             Presentation.Snap(Car); // new body and wheelbase
             CancelWalkBack();
             ChallengeVehicleChanged(!Car.IsCrossover);
@@ -984,7 +984,7 @@ namespace PragueDrive
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
                 {
                     Show(gt.CyclePaint());
-                    replayTape.Clear();
+                    ClearReplay();
                     if (!Car.IsCrossover) RememberPreferences();
                 }
                 else Show("Hold Space to stop before changing paint");

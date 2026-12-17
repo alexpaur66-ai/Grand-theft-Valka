@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using PragueDrive;
@@ -8,7 +9,7 @@ using static System.Math;
 
 // Offline replay check for StreetMotionTape against the real lane traffic and
 // both tram services. Usage: dotnet run -c Release [-- renderHz tapeHz seconds]
-static class Program
+static partial class Program
 {
     static string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
@@ -33,29 +34,59 @@ static class Program
         public StreetTramPose[] Trams;
     }
 
-    static Truth Snapshot(double time, StreetVehicles v)
+    static void Snapshot(ref Truth truth, double time, StreetVehicles v)
     {
-        var t = new StreetMotionTape(v.Traffic.Count, 2, 1, 10);
-        StreetMotionCapture.Record(t, 0, v);
-        var cars = new StreetCarPose[v.Traffic.Count];
-        var trams = new StreetTramPose[2];
-        t.TrySample(0, cars, trams);
-        return new Truth { Time = time, Cars = cars, Trams = trams };
+        truth.Time = time;
+        var traffic = v.Traffic;
+        for (int i = 0; i < truth.Cars.Length; i++)
+        {
+            var box = traffic.Boxes[i];
+            truth.Cars[i] = new StreetCarPose
+            {
+                Visible = box.HalfWidth > 0 && box.HalfLength > 0, Model = (byte)traffic.Model(i),
+                X = box.X, Z = box.Z, Yaw = traffic.Yaw(i), Travel = traffic.Travel(i), Steer = traffic.Steer(i),
+                Braking = traffic.Braking(i), Signal = (sbyte)traffic.Signal(i),
+            };
+        }
+        static StreetTramPose Tram(StreetTram t)
+        {
+            var p = new StreetTramPose { Present = true, Station = t.Station, Doors = t.Doors };
+            if (t.Braking) p.Flags |= StreetTramFlags.Braking;
+            if (t.Repositioning) p.Flags |= StreetTramFlags.Reverse;
+            if (t.OutOfService) p.Flags |= StreetTramFlags.OutOfService;
+            return p;
+        }
+        truth.Trams[0] = Tram(v.Tram);
+        truth.Trams[1] = Tram(v.ReturnTram);
     }
 
     static long Hash(StreetVehicles v)
     {
         long h = 17;
         foreach (var b in v.Boxes) h = h * 31 + BitConverter.SingleToInt32Bits(b.X) * 7 + BitConverter.SingleToInt32Bits(b.Z);
-        h = h * 31 + BitConverter.DoubleToInt64Bits(v.Tram.Station) + BitConverter.DoubleToInt64Bits(v.ReturnTram.Station);
+        for (int i = 0; i < v.Traffic.Count; ++i)
+        {
+            h = h * 31 + BitConverter.SingleToInt32Bits(v.Traffic.Speed(i)) + (v.Traffic.Braking(i) ? 1 : 0);
+            h = h * 31 + BitConverter.SingleToInt32Bits(v.Traffic.Travel(i)) + v.Traffic.Signal(i);
+            h = h * 31 + BitConverter.SingleToInt32Bits(v.Traffic.Steer(i)) + v.Traffic.Model(i);
+        }
+        static long Coach(long h, StreetTram t)
+        {
+            h = h * 31 + BitConverter.SingleToInt32Bits(t.Station);
+            h = h * 31 + BitConverter.SingleToInt32Bits(t.Speed) + (t.Braking ? 1 : 0);
+            h = h * 31 + BitConverter.SingleToInt32Bits(t.Doors) + (t.Repositioning ? 1 : 0);
+            return h * 31 + BitConverter.SingleToInt32Bits(t.Bell) + (t.Aboard ? 1 : 0);
+        }
+        h = Coach(Coach(h, v.Tram), v.ReturnTram);
         return h;
     }
 
     static int Main(string[] args)
     {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         Check(Unsafe.SizeOf<StreetCarPose>() == StreetMotionTape.CarBytes, $"car entry {Unsafe.SizeOf<StreetCarPose>()} B");
         Check(Unsafe.SizeOf<StreetTramPose>() == StreetMotionTape.TramBytes, $"tram entry {Unsafe.SizeOf<StreetTramPose>()} B");
-        var rows = new List<string> { "render_hz,tape_hz,frames_compared,worst_car_m,worst_yaw_deg,worst_tram_m,visibility_mismatches,offstage_events,respawns,bytes,capacity" };
+        var rows = new List<string> { "render_hz,tape_hz,frames_compared,worst_car_m,worst_along_m,worst_across_m,worst_yaw_deg,worst_tram_m,worst_steer_deg,worst_travel_m,worst_door,visibility_mismatches,model_mismatches,lamp_mismatches,offstage_events,respawns,bytes,capacity" };
         int[] renders = args.Length > 0 ? new[] { int.Parse(args[0]) } : new[] { 30, 60, 144 };
         int[] tapes = args.Length > 1 ? new[] { int.Parse(args[1]) } : new[] { 30, 60 };
         double seconds = args.Length > 2 ? double.Parse(args[2]) : 600;
@@ -63,7 +94,8 @@ static class Program
         foreach (int tapeHz in tapes)
             rows.Add(Accuracy(render, tapeHz, seconds));
         Behaviour();
-        File.WriteAllLines(Path.Combine(Directory.GetCurrentDirectory(), "results.csv"), rows);
+        PlaybackChecks();
+        File.WriteAllLines(Data("results.csv"), rows);
         foreach (var r in rows) Console.WriteLine(r);
         Console.WriteLine(failures == 0 ? "All street motion checks passed" : $"{failures} failures");
         return failures == 0 ? 0 : 1;
@@ -78,11 +110,17 @@ static class Program
         var start = Map.Starts[0];
         gt.Reset(start.X, start.Z, start.Yaw);
         var tape = StreetMotionCapture.Tape(v, 12, tapeHz);
-        var history = new Queue<Truth>();
+        var history = new Truth[10 * render + 2];
+        for (int i = 0; i < history.Length; i++)
+        {
+            history[i].Cars = new StreetCarPose[v.Traffic.Count];
+            history[i].Trams = new StreetTramPose[2];
+        }
         var cars = new StreetCarPose[v.Traffic.Count];
         var trams = new StreetTramPose[2];
         double dt = 1.0 / render, time = 0, worstCar = 0, worstYaw = 0, worstTram = 0;
-        int mismatches = 0, frames = 0;
+        double worstAlong = 0, worstAcross = 0, worstSteer = 0, worstTravel = 0, worstDoor = 0;
+        int mismatches = 0, frames = 0, models = 0, lights = 0;
         var wasVisible = new bool[v.Traffic.Count];
         int offstage = 0, respawns = 0;
         float lastTramStation = float.NaN, returnMin = float.MaxValue, returnMax = float.MinValue;
@@ -98,7 +136,8 @@ static class Program
             v.Step(gt, (float)dt);
             time += dt;
             StreetMotionCapture.Record(tape, time, v);
-            var now = Snapshot(time, v);
+            ref var now = ref history[f % history.Length];
+            Snapshot(ref now, time, v);
             for (int i = 0; i < wasVisible.Length; i++)
             {
                 if (wasVisible[i] && !now.Cars[i].Visible) offstage++;
@@ -109,32 +148,48 @@ static class Program
             lastTramStation = now.Trams[0].Station;
             returnMin = MathF.Min(returnMin, now.Trams[1].Station);
             returnMax = MathF.Max(returnMax, now.Trams[1].Station);
-            history.Enqueue(now);
-            while (history.Peek().Time < time - 10) history.Dequeue();
             if (f % (10 * render) != 10 * render - 1) continue;
-            foreach (var truth in history)
+            for (int i = Math.Max(0, f - history.Length + 1); i <= f; ++i)
             {
+                var truth = history[i % history.Length];
+                if (truth.Time < time - 10) continue;
                 if (!tape.TrySample(truth.Time, cars, trams)) { mismatches++; continue; }
                 frames++;
-                for (int i = 0; i < cars.Length; i++)
+                for (int j = 0; j < cars.Length; j++)
                 {
-                    var a = truth.Cars[i]; var b = cars[i];
+                    var a = truth.Cars[j]; var b = cars[j];
                     if (a.Visible != b.Visible) { mismatches++; continue; }
                     if (!a.Visible) continue;
-                    worstCar = Max(worstCar, Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z)));
+                    if (a.Model != b.Model) models++;
+                    if (a.Braking != b.Braking || a.Signal != b.Signal) lights++;
+                    double dx = a.X - b.X, dz = a.Z - b.Z;
+                    double yaw = a.Yaw * PI / 180, s = Sin(yaw), c = Cos(yaw);
+                    worstCar = Max(worstCar, Sqrt(dx*dx + dz*dz));
+                    worstAlong = Max(worstAlong, Abs(dx*s + dz*c));
+                    worstAcross = Max(worstAcross, Abs(dx*c - dz*s));
                     worstYaw = Max(worstYaw, Abs(IEEERemainder(a.Yaw - b.Yaw, 360)));
+                    worstSteer = Max(worstSteer, Abs(a.Steer - b.Steer));
+                    worstTravel = Max(worstTravel, Abs(a.Travel - b.Travel));
                 }
-                for (int i = 0; i < 2; i++)
-                    worstTram = Max(worstTram, Abs(truth.Trams[i].Station - trams[i].Station));
+                for (int j = 0; j < 2; j++)
+                {
+                    if (truth.Trams[j].Present != trams[j].Present) mismatches++;
+                    if (truth.Trams[j].Flags != trams[j].Flags) lights++;
+                    worstTram = Max(worstTram, Abs(truth.Trams[j].Station - trams[j].Station));
+                    worstDoor = Max(worstDoor, Abs(truth.Trams[j].Doors - trams[j].Doors));
+                }
             }
         }
         Console.WriteLine($"info {render}/{tapeHz} Hz return tram station range {returnMin:0.0}–{returnMax:0.0}");
         Check(mismatches == 0, $"{render} Hz drawn, {tapeHz} Hz tape: visibility agrees on every drawn frame ({frames} frames)");
+        Check(models == 0 && lights == 0, $"{render}/{tapeHz} Hz model and lamp states agree ({models} / {lights} mismatches)");
         // The lane model moves in 120 Hz ticks, so a 144 Hz frame can repeat the
         // previous position; the tape blends through that step (at most one tick).
         Check(worstCar < .12, $"{render}/{tapeHz} Hz worst car position error {worstCar:0.0000} m");
         Check(worstTram < .12, $"{render}/{tapeHz} Hz worst tram station error {worstTram:0.0000} m");
-        return $"{render},{tapeHz},{frames},{worstCar:0.000000},{worstYaw:0.0000},{worstTram:0.000000},{mismatches},{offstage},{respawns},{tape.Bytes},{tape.Capacity}";
+        return $"{render},{tapeHz},{frames},{worstCar:0.000000},{worstAlong:0.000000},{worstAcross:0.000000}," +
+            $"{worstYaw:0.0000},{worstTram:0.000000}," +
+            $"{worstSteer:0.0000},{worstTravel:0.000000},{worstDoor:0.000000},{mismatches},{models},{lights},{offstage},{respawns},{tape.Bytes},{tape.Capacity}";
     }
 
     static void Behaviour()

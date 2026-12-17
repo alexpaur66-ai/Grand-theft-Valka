@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="../../../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Geography/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Walking/Walk*.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Transit/StreetTram.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Signals/SignalCycle.cs" />
@@ -17,8 +18,9 @@
     <Compile Include="../../../../Assets/PragueDrive/Signals/AndelJunction.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Traffic/StreetVehicles.cs" />
-    <Compile Include="../StreetMotionTape.cs" />
-    <Compile Include="../StreetMotionCapture.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Replay/LookBack.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Replay/StreetMotionTape.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Replay/StreetMotionCapture.cs" />
     <None Include="../../../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />

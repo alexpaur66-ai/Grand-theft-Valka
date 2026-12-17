@@ -99,7 +99,7 @@ Press **F9** while driving to watch up to the last ten seconds. Once you have tw
 
 With Xbox controls enabled, **LB** starts or leaves the replay. **A** pauses or plays, the **D-pad** seeks left or right, **RB** changes speed, and **Y** changes camera. **B** resumes the drive and **Menu** returns to the map.
 
-The replay shows the recorded car motion, weather, lights and road signals. Traffic, trams and pedestrians are hidden, and audio pauses. When you resume, the car and camera return to the live position. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
+The replay shows the recorded car, street traffic, both trams, weather, lights and road signals. Pedestrians are hidden, and audio pauses. When you resume, the vehicles and camera return to their live positions. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
 
 ## Pick a destination
 
