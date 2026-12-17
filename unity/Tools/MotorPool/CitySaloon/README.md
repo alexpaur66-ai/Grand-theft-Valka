@@ -1,5 +1,7 @@
 # CitySaloon (tasks 347–349)
 
+The [moving car](../README.md) uses this study’s body and wheel geometry on the existing Ostrovského lane. The traffic finish adds a driver, a steering wheel, transparent street glass, closed door seams, rounded mirror housings and a narrow edge curve on the bonnet and boot. The original previews, palette and measured study below remain reproducible.
+
 An original compact family saloon for the Na Konvářce hill, styled after the boxy three-box cars common in Czech streets around 1980. It is a third silhouette beside the GT and the crossover. Nothing is copied: no real model, brand, badge, emblem or registration plate, and no imported mesh. The body is lofted with the Fleet `Mesh` primitive ([`coach.py`](../../Fleet/coach.py)) and exported with the same part names and pivots as the motor pool templates.
 
 ![Side, front three-quarter and rear three-quarter preview](preview.png)
@@ -48,9 +50,9 @@ Origin on the road midway between the axles, +X right, +Y up, +Z forward. Batche
 - Tyre swept through −0.090…+0.075 m travel and −24…+24° steer: at least 22 mm under the arch ceiling and 47 mm from the inner wheelhouse wall.
 - Lamps: headlamps only at the front, brake lamps only at the rear, each indicator batch on its own side with parts both front and rear.
 
-## Integration example (`hook.diff`)
+## Earlier integration example (`hook.diff`)
 
-`hook.diff` is a zero-context diff against main `9be6478` to `MotorPool/bake.py` and `check.py`. It appends the saloon to `Motors.bytes` as an inactive template `m5` and adds its part, budget and wheel-sweep checks. Apply from the repository root:
+`hook.diff` is a zero-context diff against main `9be6478` to `MotorPool/bake.py` and `check.py`. It appended the saloon to `Motors.bytes` as an inactive template `m5` and added its part, budget and wheel-sweep checks. These commands reproduce that earlier experiment from its original base.
 
 ```sh
 git apply --unidiff-zero unity/Tools/MotorPool/CitySaloon/hook.diff
@@ -58,11 +60,11 @@ python3 unity/Tools/MotorPool/bake.py
 python3 unity/Tools/MotorPool/check.py
 ```
 
-Tried in a scratch checkout: applies cleanly, `git diff --check` passes, and the re-bake gives 69 batches, 49,186 triangles, 561,891 bytes (main: 58 batches, 41,564 triangles, 501,505 bytes); `check.py` passes. `TrafficView` looks templates up by `"m" + model`, so an extra template stays inactive until a slot uses model 5 (read from the code, not run in Unity). This PR does not rebake `Motors.bytes`.
+The scratch checkout passed `git diff --check` and `check.py`. Its bake gave 69 batches, 49,186 triangles and 561,891 bytes (then main had 58 batches, 41,564 triangles and 501,505 bytes). `TrafficView` looks up templates by model ID. The earlier experiment left `Motors.bytes` unchanged in the repository.
 
-## What it still needs
+## Original study boundaries
 
 - Parked use: a hill bay that picks model 5 and a contact patch; the Fleet `Coach` builder is shape-table driven, so parking it needs either a new SHAPES row or a placement of this mesh.
-- Moving traffic: `Rig.Axles`, `Rig.Radii` and `Rig.Mirrors` entries in `TrafficView.cs` and a simulation model id. Its 7,622 triangles fit the 9,000 per-car traffic budget.
+- Moving traffic: the shipped model uses `m5` with the same wheelbase and tyre radius as the study. Its traffic finish and contact patch use 8,884 triangles in 12 renderers.
 - Player car: a seat eye point and cabin (the interior is blocks for viewing through glass only), opening doors with separate panels, steering wheel and instruments, collider, suspension and drivetrain tuning, mirror camera, damage and sound. Not modelled: door seams, number plate, textures, LODs.
-- Unity editor or player check: not run.
+- The original study preview used its offline software renderer. The moving model still needs a rendered Unity player check.

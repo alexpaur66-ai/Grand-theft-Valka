@@ -1,5 +1,6 @@
 """Bake original kinetic variants of the parked cars into one PD01 model library."""
 from collections import defaultdict
+from dataclasses import replace
 import math
 from pathlib import Path
 import sys
@@ -15,6 +16,8 @@ from coach import Coach, Mesh, color, mix
 from geometry import write_pack
 from livery import disk, grille, lens, plate, sign
 from parking import SHAPES
+from CitySaloon import city_saloon
+from CitySaloon.road_finish import BUMPER_HEIGHT, MIRROR_HEIGHT, RoadSaloon, WHEEL_Z
 
 
 SCALE = (1., .94, .906, .915, .89)
@@ -241,6 +244,23 @@ def contact():
     return result
 
 
+def moving_saloon(cells):
+    body = RoadSaloon('oat').build()
+    # Use the existing seated figure in the original left-hand seat and trim
+    # batch. The driver geometry is emitted directly in the saloon's metres.
+    occupant = Motor(1, cells)
+    occupant.group = body.group
+    occupant.m = replace(occupant.m, track=city_saloon.TRACK, roof=city_saloon.ROOF)
+    occupant.belt = city_saloon.BELT
+    occupant.front = WHEEL_Z + .456
+    occupant.coat = color('394e57')
+    occupant.person()
+    batches = city_saloon.mesh_batches(body)
+    glass = next(batch for batch in batches if batch['name'] == 'Glass')
+    glass['colors'][:, 3] = 102   # Same transmission as the other moving cars.
+    return batches
+
+
 def generate():
     cells, image = details()
     meshes = []
@@ -267,6 +287,11 @@ def generate():
             b['part'] = 'hatchTrim'
             meshes.append(b)
     meshes.append(contact())
+    saloon = moving_saloon(cells)
+    count = sum(len(b['indices']) for b in saloon)
+    print(f'city saloon {count+96:,} triangles, axle {city_saloon.AXLE:.6f}, '
+          f'radius {city_saloon.TYRE_R:.6f}, mirror {MIRROR_HEIGHT:.3f}, bumper {BUMPER_HEIGHT:.3f}')
+    meshes.extend(saloon)
     return meshes, image
 
 

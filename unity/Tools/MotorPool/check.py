@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 from bake import LIGHTS, SCALE, SHAPES, TRACK, TRAFFIC, WHEELS, generate, write_pack
+from CitySaloon import city_saloon
 
 
 def require(condition, reason):
@@ -41,6 +42,38 @@ def check_wheel(points, radius, axle):
     require(axle + np.max(x*np.sin(b)+r*np.cos(b)) <= 2.15, 'Wheel sweeps outside collision length')
 
 
+def first_hit(mesh, eye, ray):
+    """Nearest triangle along a camera ray in model space."""
+    a,b,c = mesh['positions'][mesh['indices']].transpose(1,0,2)
+    ab,ac = b-a,c-a
+    normal = np.cross(ray,ac)
+    det = np.sum(ab*normal,axis=1)
+    inv = np.divide(1,det,out=np.zeros_like(det),where=np.abs(det)>1e-8)
+    start = eye-a
+    side = np.cross(start,ab)
+    u = np.sum(start*normal,axis=1)*inv
+    v = (side@ray)*inv
+    t = np.sum(ac*side,axis=1)*inv
+    depths = np.where((u>=0)&(v>=0)&(u+v<=1)&(t>0),t,np.inf)
+    index = int(np.argmin(depths))
+    return depths[index],index
+
+
+def check_saloon_cabin(parts):
+    glass = parts['Glass']
+    require(np.all(glass['colors'][:,3] == 102), 'City saloon glazing obscures the cabin')
+    for pose in ((-3.60,1.66,4.85),(-4.00,1.50,.63)):
+        eye = np.array(pose)
+        ray = np.array([-.355,1.12,.21])-eye
+        window,_ = first_hit(glass,eye,ray)
+        paint,_ = first_hit(parts['Paint'],eye,ray)
+        trim = parts['Inserts']
+        face,index = first_hit(trim,eye,ray)
+        require(window < face < min(1.05,paint), 'Saloon driver hidden from street level')
+        require(np.all(trim['colors'][trim['indices'][index],:3] == [160,105,70]),
+                'The sight line through the saloon glass misses the driver')
+
+
 def check_rigs(batches):
     lookup = {}
     for b in batches:
@@ -52,14 +85,16 @@ def check_rigs(batches):
         by_name = lookup.setdefault(b['part'],{})
         require(b['name'] not in by_name, 'Duplicate part name '+b['name'])
         by_name[b['name']] = b
-    require(set(lookup)=={'shadow','hatchTrim',*[f'm{i}' for i in range(len(SHAPES))]},
+    wheel_geometry = [(m.wheel*scale,m.axle*scale) for m,scale in zip(SHAPES,SCALE)]
+    wheel_geometry.append((city_saloon.TYRE_R,city_saloon.AXLE))
+    require(set(lookup)=={'shadow','hatchTrim',*[f'm{i}' for i in range(len(wheel_geometry))]},
             'Missing motor or contact template')
     shadow = lookup['shadow']['contact']
     require(shadow['texture']=='Car/Contact' and shadow['mode']=='glass', 'Missing contact decal')
     require(shadow['positions'].shape==(63,3) and len(shadow['indices'])==96,
             'Expected a 7 × 9 contact mesh')
     require(set(lookup['hatchTrim'])=={'Paint','Inserts'}, 'Unexpected hatch trim override')
-    for i,m in enumerate(SHAPES):
+    for i,(radius,axle) in enumerate(wheel_geometry):
         parts = lookup[f'm{i}']
         if i==0:
             for name,replacement in lookup['hatchTrim'].items():
@@ -73,7 +108,7 @@ def check_rigs(batches):
             for name,batch in variant.items():
                 p = batch['positions']
                 if name in WHEELS:
-                    check_wheel(p,m.wheel*SCALE[i],m.axle*SCALE[i])
+                    check_wheel(p,radius,axle)
                 else:
                     require(max(abs(p[:,0])) <= .9 and
                             max(abs(p[:,2])) <= 2.15, 'Body exceeds approved dimensions')
@@ -87,10 +122,11 @@ def check_rigs(batches):
                     side = -1 if name=='turnL' else 1
                     require(np.all(side*p[:,0]>0) and p[:,2].min() < 0 < p[:,2].max(),
                             'Turn signal missing or on wrong side')
+    check_saloon_cabin(lookup['m5'])
 
 
 if __name__=='__main__':
     parts,atlas = generate()
     check_rigs(parts)
     check_files(parts,atlas)
-    print('PASS  five road models, alternative hatch trim, all hubs, lamp directions and installed payloads')
+    print('PASS  six road models, alternative hatch trim, all hubs, lamp directions and installed payloads')

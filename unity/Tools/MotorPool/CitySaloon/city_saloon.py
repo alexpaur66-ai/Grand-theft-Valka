@@ -91,6 +91,8 @@ def arch_low(z):
 
 
 class Saloon:
+    deck_width_samples = np.linspace(-1, 1, 13)
+
     def __init__(self, paint='oat'):
         self.paint = color(PALETTE[paint])
         self.group = defaultdict(Mesh)
@@ -176,7 +178,7 @@ class Saloon:
 
     def deck(self, z0, z1, crown):
         zs = np.linspace(z0, z1, 12)
-        us = np.linspace(-1, 1, 13)
+        us = self.deck_width_samples
         pts = [[(u*side_x(z, belt(z)), belt(z)+crown*(1-u*u), z) for u in us] for z in zs]
         self.grid(pts, [0, 1, 0], self.paint, 'Paint')
 
@@ -186,7 +188,7 @@ class Saloon:
             z = e*L
             top = float(belt(z))
             ys = np.linspace(SILL, top, 9)
-            us = np.linspace(-1, 1, 13)
+            us = self.deck_width_samples
             pts = [[(u*side_x(z, y), y, z+e*.012*(1-u*u)) for u in us] for y in ys]
             self.grid(pts, [0, 0, e], self.paint, 'Paint')
             # Rectangular detail plates sit just proud of the panel.
@@ -272,10 +274,7 @@ class Saloon:
                 x0 = side_x(z, y)
                 lo, hi = sorted((s*(x0-.002), s*(x0+.010)))
                 self.box((lo, y-.012, z-.06), (hi, y+.012, z+.06), CHROME, 'Inserts')
-            zm, ym = .80, .915
-            xm = side_x(zm, ym)
-            lo, hi = sorted((s*(xm-.01), s*(xm+.075)))
-            self.box((lo, ym-.035, zm-.025), (hi, ym+.035, zm+.025), BLACK, 'Inserts')
+            self.mirror(s)
         crown = .030
         # Windscreen and rear screen share their edges with the side frames.
         for front, crown0 in ((True, .02), (False, .02)):
@@ -298,6 +297,12 @@ class Saloon:
         for z in np.linspace(SCREEN_TOP_Z, BACKLIGHT_TOP_Z, 10):
             roof.append([(u*ROOF_W, ROOF+crown*(1-u*u), z) for u in us])
         self.grid(roof, [0, 1, 0], self.paint, 'Paint')
+
+    def mirror(self, side):
+        z, y = .80, .915
+        x = side_x(z, y)
+        lo, hi = sorted((side*(x-.01), side*(x+.075)))
+        self.box((lo, y-.035, z-.025), (hi, y+.035, z+.025), BLACK, 'Inserts')
 
     def cabin(self):
         """Dark interior seen through the glass: liners, floor, seats and dash."""
@@ -364,9 +369,8 @@ class Saloon:
         return self
 
 
-def batches(paint='oat', part='m5'):
-    """PD01-ready batches using the motor pool part names."""
-    car = Saloon(paint).build()
+def mesh_batches(car, part='m5'):
+    """Pack an assembled saloon using the motor pool part names."""
     out = []
     for key, kind in (('Paint', 'Paint'), ('Inserts', 'Trim'), ('Glass', 'Glass')):
         b = car.group[key].export(kind, 0)
@@ -385,6 +389,10 @@ def batches(paint='oat', part='m5'):
         b.update(name=name, part=part)
         out.append(b)
     return out
+
+
+def batches(paint='oat', part='m5'):
+    return mesh_batches(Saloon(paint).build(), part)
 
 
 def hubs():
