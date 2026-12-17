@@ -42,7 +42,7 @@ namespace PragueDrive
         readonly List<float> frameTimes = new List<float>(256);
         string output;
         string prefix;
-        bool captureViews;
+        bool captureViews, checkCrossover;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartOptIn()
@@ -54,12 +54,13 @@ namespace PragueDrive
             // Both modes use the same local directory and fresh run prefix.
             try
             {
-                Require(PragueSmokeChecks.ReadOptions(args, flag, out bool views), "invalid_output_argument");
+                Require(PragueSmokeChecks.ReadOptions(args, flag, out bool views, out bool cross), "invalid_output_argument");
                 Require(!Application.isBatchMode, "graphics_player_required");
                 string path = LocalDirectory(args[flag + 1]);
                 var smoke = new GameObject("Prague Drive smoke").AddComponent<PragueSmokeRun>();
                 smoke.output = path;
                 smoke.captureViews = views;
+                smoke.checkCrossover = cross;
                 smoke.prefix = "prague-smoke-" + Guid.NewGuid().ToString("N");
                 Application.logMessageReceived += smoke.CountRuntimeErrors;
                 // The drive still needs the foreground. Keep the watchdog alive
@@ -209,6 +210,19 @@ namespace PragueDrive
                 Require(Time.realtimeSinceStartupAsDouble < deadline, "transition_timeout");
             }
 
+            if (checkCrossover)
+            {
+                deadline = Time.realtimeSinceStartupAsDouble + DriveTimeoutSeconds;
+                foreach (var key in CheckCrossover(game))
+                {
+                    KeyDown = key;
+                    yield return null;
+                    KeyDown = KeyCode.None;
+                    Require(Application.isFocused && !Input.anyKey, "crossover_interrupted");
+                    Require(Time.realtimeSinceStartupAsDouble < deadline, "crossover_timeout");
+                }
+            }
+
             if (!captureViews) yield break;
             // Keep the optional images out of the timed drive sample. Run the
             // iterator here so Start records any exception in the same report.
@@ -281,6 +295,49 @@ namespace PragueDrive
                 "view_layout_changed");
             VisibleMeshes(game);
             RequireFrame(Capture(name));
+        }
+
+        // Optional, after the GT drive and outside its timing sample. Start
+        // and finish in the GT seat for the standard comparison images.
+        static IEnumerable<KeyCode> CheckCrossover(PragueGame game)
+        {
+            game.Travel(0);
+            var car = game.Car;
+            Require(!car.IsCrossover && game.InSeat, "crossover_setup_failed");
+            var origin = (car.X, car.Z, car.Yaw);
+            accelerating = true;
+            yield return KeyCode.F5;
+            yield return KeyCode.None;
+            accelerating = false;
+            Require(car.IsCrossover && game.InSeat && car.BodySpeed == 0 && car.Throttle == 0 &&
+                (car.X, car.Z, car.Yaw) == origin, "crossover_switch_failed");
+            var pivot = Vector3.up * .508f;
+            var eye = new Vector3(car.X, car.BodyHeight, car.Z) + pivot +
+                Quaternion.Euler(car.Pitch, car.Yaw, car.Roll) * (CrossoverCabin.Eye - pivot);
+            Require(Vector3.Distance(Camera.main.transform.position, eye) < .002f, "crossover_eye_failed");
+            yield return KeyCode.F;
+            yield return KeyCode.F5;
+            Require(car.IsCrossover && game.OnFoot && game.CanEnter, "crossover_walk_failed");
+            yield return KeyCode.F;
+            Require(car.IsCrossover && game.InSeat, "crossover_reentry_failed");
+            yield return KeyCode.M;
+            yield return KeyCode.F5;
+            Require(car.IsCrossover && game.State == PragueGame.Mode.Map, "crossover_pause_failed");
+            yield return KeyCode.M;
+            yield return KeyCode.U;
+            yield return KeyCode.F5;
+            Require(car.IsCrossover && game.State == PragueGame.Mode.Photo, "crossover_photo_failed");
+            yield return KeyCode.U;
+            accelerating = true;
+            float start = game.DriveTime;
+            while (game.DriveTime - start < .45f) yield return KeyCode.None;
+            yield return KeyCode.F5;
+            accelerating = false;
+            Require(car.IsCrossover && car.Speed > 1 && game.InSeat, "crossover_drive_failed");
+            yield return KeyCode.X;
+            Require(car.IsCrossover && car.BodySpeed == 0 && game.InSeat, "crossover_recovery_failed");
+            yield return KeyCode.F5;
+            Require(!car.IsCrossover && game.InSeat && car.BodySpeed == 0, "crossover_return_failed");
         }
 
         static IEnumerable<KeyCode> CheckTransitions(PragueGame game)

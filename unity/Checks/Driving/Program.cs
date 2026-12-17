@@ -14,7 +14,7 @@ static class Program
         Action[] tests = {
             StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates, Manoeuvring, SignalReturn,
             PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, BrakeGrip, WetGrip, GradeAndGrip,
-            RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides
+            RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides, VehicleSwap, CrossoverRide
         };
         int failed = 0;
         foreach (var test in tests)
@@ -37,6 +37,63 @@ static class Program
     static void Run(DriveModel car, int frames, float gas = 0f, float brake = 0f, float steer = 0f, bool hand = false)
     {
         for (int i = 0; i < frames; ++i) car.Step(Dt, gas, brake, steer, hand);
+    }
+
+    static void VehicleSwap()
+    {
+        var car = new DriveModel { Wetness = .75f };
+        car.SetEnvironment((x, z) => new DriveSurface(.08f * x + .12f * z));
+        car.Reset(15.25f, -98.5f, 0);
+        Check(!car.IsCrossover && car.HalfWheelbase == DriveModel.Axle, "GT must remain the default");
+        Run(car, 19, brake: 1, steer: 1);
+        Check(car.TrySwitchVehicle() && car.IsCrossover, "Could not switch on a grade");
+        Check(car.X == 15.25f && car.Z == -98.5f && car.Yaw == 0 && car.Wetness == .75f,
+              "Switch moved the car or changed the weather");
+        Near(car.Pitch, -Atan(.12f) * 180 / PI);
+        Near(car.Roll, Atan(.08f) * 180 / PI);
+        Near(car.HalfWheelbase, 1.18584f, .00001f);
+        Near(car.HalfTrack, .712785f, .00001f);
+        Near(car.WheelRadius, .32391f, .00001f);
+        for (int i = 0; i < 4; i++)
+        {
+            float x = car.X + (i % 2 == 0 ? -.712785f : .712785f);
+            float z = car.Z + (i < 2 ? 1.18584f : -1.18584f);
+            Near(car.WheelHeight(i), .08f * x + .12f * z + .32391f, .00001f);
+            Check(car.WheelSteerAngle(i) == 0 && car.WheelRollAngle(i) == 0, "Wheel state leaked");
+        }
+        Run(car, 6, brake: 1);
+        Check(car.Speed == 0 && !car.Reversing, "Old reverse hold carried across");
+        Run(car, 40, brake: 1);
+        Check(car.Speed < -1 && !car.TrySwitchVehicle() && car.Reversing, "Switched while reversing");
+        Run(car, 90, hand: true);
+        Check(car.TrySwitchVehicle() && !car.IsCrossover && car.BodySpeed == 0 &&
+              car.Gear == 1 && car.Rpm == 900 && car.WheelRadius == DriveModel.TyreRadius,
+              "Failed to settle back onto the GT tyres");
+    }
+
+    static void CrossoverRide()
+    {
+        var car = new DriveModel();
+        car.SetEnvironment(Flat);
+        car.SetObstacles(new[] { new DriveObstacle(-4, 10, 4, 11) });
+        Check(car.TrySwitchVehicle(), "Could not select crossover");
+        car.Reset(0, 0);
+        Run(car, 90, steer: 1);
+        Check(car.IsCrossover, "Travel lost the crossover");
+        Near(car.WheelSteerAngle(1), Atan2(Tan(.637f), 1 - .712785f * Tan(.637f) / (2 * 1.18584f)) * 180 / PI);
+        Check(car.WheelSteerAngle(0) < car.SteerAngle && car.SteerAngle < car.WheelSteerAngle(1),
+              "Inside and outside lock reversed");
+        car.Reset(0, 0);
+        Run(car, 60, 1);
+        Check(!car.TrySwitchVehicle() && car.Speed > 4, "Switched under power");
+        for (int i = 0; i < 4; ++i)
+            Near(IEEERemainder(car.WheelRollAngle(i) - car.Z / .32391f * 180 / PI, 360), 0);
+        Run(car, 180, 1);
+        Near(car.Z, 10 - DriveModel.HalfLength, .002f);
+        Run(car, 30, hand: true);
+        Check(car.TrySwitchVehicle() && car.IsCrossover == false, "Blocked switch beside wall");
+        Run(car, 30, hand: true);
+        Near(car.Z, 10 - DriveModel.HalfLength, .002f);
     }
 
     static void StraightAndReverse()

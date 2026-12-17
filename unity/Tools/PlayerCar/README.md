@@ -1,22 +1,35 @@
-# A second player car (tasks 164–166)
+# Drive the crossover
 
-This folder compares the five MotorPool street cars with the Vltava GT, picks one to become a second car the player can drive, and builds a player-detail version of it in a scratch pack. Nothing here is loaded by the game. No pack is committed, and no fleet, traffic, physics or view code is changed.
+Start a drive in the 1974 Vltava GT. Hold **Space** to stop, then tap **F5** from inside the car. Tap **F5** again to return to the GT. If you were holding a pedal, release it before driving away. The selected car stays with you through recovery, travel and walks. New sessions start in the GT.
+
+- **C** cycles chase, high chase, bonnet and driver’s seat. **B** looks back. The crossover has a higher seat, moving steering wheel, tachometer and speedometer. The live mirror, gloves, windscreen water and animated wipers remain GT features. Rain still changes grip and tyre spray.
+- **Z** cycles paint while stopped. The crossover starts in River blue and remembers its own finish for the session. Its finish never overwrites the GT preference.
+- **F** steps out and gets in at either clear door. Use **E** beside a door, then walk back along the car to let it swing out. A nearby walker, vehicle or wall can limit the opening.
+- **Q** and **E** signal, **H** flashes hazards and **L** switches the headlights. Hold **S** to reverse. Check the white rear lights, brake strip and mirror repeaters with **U** photo mode.
+
+The game loads [Crossover.bytes](../../Assets/PragueDrive/Resources/Car/Crossover.bytes) on first selection. [build.py](build.py) combines the [base adapter](adapter.py), [opening doors and lights](exterior.py) and [interior](cockpit.py) into one PD01 resource. The materials reuse the game’s Traffic/Details atlas and Car/Contact shadow. The cabin uses the existing procedural geometry helpers. All vehicle designs are fictional.
 
 All figures come from the game's own generators and resources. The street cars are rebuilt in memory by [MotorPool/bake.py](../MotorPool/bake.py), which uses the [Fleet](../Fleet/README.md) coach generator. The GT figures are read from [DriveModel.cs](../../Assets/PragueDrive/Simulation/DriveModel.cs) (axle, track, tyre radius, contact box, full lock), [GtCabin.cs](../../Assets/PragueDrive/Cabin/GtCabin.cs) (driver's eye) and `Resources/Car/Vltava.bytes` (body). The cars are fictional, so no figure describes a real vehicle. No Unity editor or player ran for this work.
 
 ## Run
 
-From the repository root, with Python 3, NumPy, Shapely and Pillow (as for MotorPool):
+Run from the repository root with Python 3, NumPy, Shapely, Pillow and .NET 8.
 
 ```sh
 python3 unity/Tools/PlayerCar/measure.py --check      # measurements.json is current
-python3 -m unittest discover -s unity/Tools/PlayerCar -p 'test_*.py'
-python3 unity/Tools/PlayerCar/adapter.py --out /tmp/playercar/Crossover.bytes
+python3 -B unity/Tools/PlayerCar/build.py --check
+python3 -B -m unittest discover -s unity/Tools/PlayerCar -p 'test_*.py'
+python3 -B unity/Tools/metadata.py
+for suite in Packs Driving Walking GtDoors GtDoorSound GtPaint Smoke; do
+  dotnet run -c Release --project "unity/Checks/$suite" || exit 1
+done
+dotnet run -c Release --project unity/Checks/Route -- --crossover
+dotnet run -c Release --project unity/Checks/Route -- --crossover --wet
 ```
 
-`measure.py` without `--check` rewrites [measurements.json](measurements.json). The adapter writes a PD01 pack (17 batches, 7,576 triangles) to the scratch path. It is byte-identical on every run.
+`measure.py` without `--check` rewrites [measurements.json](measurements.json). Run `build.py` without `--check` to regenerate just the game resource. The check compares the decompressed pack. For a scratch version of the base car alone, run `python3 -B unity/Tools/PlayerCar/adapter.py --out /tmp/playercar/Crossover.bytes`. That intermediate version has 17 batches and 7,592 triangles.
 
-## 164 · Measurements
+## Base model measurements
 
 Half-dimensions in metres, car frame +X right, +Y up, +Z forward, origin on the road between the axles. Body extents include mirrors and bumpers and exclude wheels. "Road ahead of bumper" is how far ahead of the front bumper the driver first sees the road, looking straight ahead over the bonnet and fascia from the eye. For the street cars it is measured with the single-sided inner greenhouse removed (see below) and with the adapter's fascia in place. "Lock at liner" is the steer angle at which the inner edge of a front tyre reaches the arch liner. "Radius" is the bicycle-model radius at the rear-axle centre at the GT's 36.5° standstill lock.
 
@@ -31,22 +44,18 @@ Half-dimensions in metres, car frame +X right, +Y up, +Z forward, origin on the 
 
 The GT's contact box is half-width 0.915 and half-length 2.12. All five bodies fit inside it.
 
-Findings:
-
-- **The street cars are blind from inside.** Coach.cabin draws a single-sided inner greenhouse 18–25 mm inside the glass, facing into the car, so a street view through one window meets the far wall. From the driver's seat it covers the windscreen: a ray straight ahead hits it within 1.5 m. The adapter keeps it as a separate `innerShell` part that the player view must hide.
+- **The street cars are blind from inside.** Coach.cabin draws a single-sided inner greenhouse 18–25 mm inside the glass, facing into the car, so a street view through one window meets the far wall. From the driver's seat it covers the windscreen. A ray straight ahead hits it within 1.5 m. The adapter keeps this as a separate `innerShell` part. The final build omits it so open doors reveal the actual interior.
 - **The arch liners stop the front wheels at 6–9°.** The liner sits at `(track − 0.148) × scale`. Traffic steers to at most 24° and `MotorPool/check.py` sweeps the wheel against the collision box only, so this does not show on the street. The GT steers to 36.5° at standstill.
 - **Traffic wheels sit inboard of the arches.** `TrafficView.Rig` places every hub at half-track 0.680. The bodies draw their arches around hubs at 0.685–0.719. The adapter uses the body's own hub.
-- **The saloon is nearly a GT copy in driving terms**: half-wheelbase 1.243 vs 1.240, eye 2.3 cm lower, roof 2 mm higher, road seen 3.91 m vs 3.90 m ahead of the bumper.
+- **The saloon** has a half-wheelbase of 1.243 vs 1.240, eye 2.3 cm lower, roof 2 mm higher, road seen 3.91 m vs 3.90 m ahead of the bumper.
 
-## Choice: the crossover
+## Why the crossover
 
-The ranking in `playercar.rank` uses three rules, in order. The body must fit the GT's contact box, so the drive contacts need no new size. The panels must be plain so a material colour can paint them; this excludes the van, whose rear sides carry the lettering of a fictional bakery. Among the rest, the candidate with the largest change in eye plus roof height wins.
+[playercar.rank](playercar.py) first checks body fit and plain panels. This excludes the delivery van, which carries painted bakery lettering. The remaining cars are ranked by the combined change in driver eye and roof height from the GT. The crossover leads with 0.32 m against 0.18 m for the hatchback. Its driver sits 11.3 cm higher than the GT’s. The wheelbase is 4.4% shorter, with a correspondingly smaller turning radius at the same steering angle. The sight distances above refer to the intermediate fascia.
 
-The crossover wins by a clear margin (0.32 m combined against 0.18 m for the hatchback). It seats the driver 11.3 cm higher than the GT and shows the road 1.3 m closer to the nose. It has the largest tyre (0.324 m) and the shortest wheelbase, giving a 4% smaller turning radius at the same lock. Its half-wheelbase is 4.4% shorter than the GT's, so handling changes; with per-car values in `DriveModel` (below) that costs no extra work. The weighting is our judgement. The table lets you choose another shape with `adapter.py` by changing `CHOSEN`.
+## Base adapter
 
-## 165 · Player-detail adapter
-
-[adapter.py](adapter.py) rebuilds shape 3 at neutral pose with the MotorPool code and these changes:
+[adapter.py](adapter.py) rebuilds shape 3 at neutral pose with the MotorPool code and separates the following parts.
 
 | Part (pack `part`) | Batches | What it is |
 | --- | --- | --- |
@@ -60,38 +69,26 @@ The crossover wins by a clear margin (0.32 m combined against 0.18 m for the hat
 | `front`, `stop`, `turnL`, `turnR` | unlit | The MotorPool lamps unchanged: headlamps, stop strips with the high stop lamp, both indicator sets with mirror repeaters. |
 | `wheelFL` … `wheelRR` | one batch each | Wheels centred on their own hub, as in MotorPool. Hubs at x ±0.7128, z ±1.1858, radius 0.3239. |
 
-The front arch liners move inboard from |x| 0.577 to 0.431 m, 10 mm clear of the inner tyre edge at 36.5°. The turned tyre's fore-aft reach (0.319 m) stays inside the arch radius (0.372 m). Nothing is copied from the GT model, its cockpit or its badges. The proportions are unchanged.
+The game version tapers the underside tray inboard at both axles to clear the tyres. The adjusted wheel arches give an extra 11 mm of clearance under braking on the descent. The front arch liners move inboard from |x| 0.577 to 0.408 m. The virtual steering angle reaches 36.5° at rest. The inside wheel reaches 43.58° because the two front wheels follow different radii. The liner leaves 10 mm beyond the inner edge of the conservative rolling cylinder. The front panes are kept as complete grids, including the upper corners that lean past the B-pillar’s base.
 
-## 166 · Tests
+## Final vehicle
 
-`test_playercar.py` runs offline in about two seconds:
+| Component | Player model |
+| --- | --- |
+| Wheel placement | The four hub centres are at x ±0.712785 m and z ±1.18584 m. The rolling radius is 0.32391 m. The same dimensions drive tyre support, banking, pitch, steering, wheel spin, rubber marks, crossing sounds and spray. |
+| Handling | The crossover has softer acceleration, with a forward pull coefficient of 5.1 against the GT’s 5.79. It shares the four-speed transmission, engine synth, wet grip, hill hold, slow manoeuvring mode and rear handbrake. |
+| Body contacts | Both cars use the same 0.915 × 2.12 m half-extents against walls, traffic and walkers. The level crossover body leaves about 33 mm each side and 144 mm at each end, so swapping requires no repositioning. This horizontal box does not follow body lean or the steered tyres. At full static lock, a tyre shoulder can project about 78 mm past the side. |
+| Doors | The front panes, inner trim, handles and mirrors move with the cut panels. Hinges at x ±0.845 m, z 0.765 m swing up to 60°. Door clearance uses the crossover outline and roof height. The glass is fixed in each moving door. |
+| Lamps and contact | The door repeaters follow the same signal channel as the fixed indicators. The brake, reverse and front lights have separate renderers. The contact patch follows ground samples. The wheels have no separate brake calipers. |
+| Driving view | The eye is at (−0.37065, 1.1982, 0.24705) m. The lens looks down 13° at a 68° vertical field of view. The wheel and needles turn about their own pivots. A small display shows the gear, signals, lights and brake state. The steering rim can obscure the very tips of the lowest ticks. |
+| Switch | The game accepts F5 only in driving mode, inside the car, at a combined speed of at most 0.05 m/s including sideways motion and rotation. It keeps the pose, pin, trip, weather and camera mode. It resets the gearbox, pedals, steering, blinkers, wheel phases and suspension contacts. |
 
-- GT reference values are parsed from the C# source (1.24 / 0.766 / 0.309, eye, 36.5° lock).
-- Part contract: exact part set, glass and unlit modes, at most 9,000 triangles (the MotorPool per-car budget).
-- Winding: every triangle agrees with its vertex normals.
-- Determinism: two builds give the same decompressed pack bytes and unique part/name pairs.
-- Paint: every `Paint` vertex is neutral; `Paint` has over five times the triangles of `Fittings`.
-- Driver separation: the driver's skin colour appears in the `driver` part and nowhere else.
-- Contact: every non-wheel vertex lies inside the GT's 0.915 × 2.12 contact box.
-- Stance and lock: tyre radius and hub centring, liner clearance at 36.5°, no old liner vertex left at the front, tyre inside the arch opening.
-- Sight line: straight ahead is clear, the road shows closer to the nose than from the GT, at least 0.1 m above the eye to the headlining, and the `innerShell` alone blocks the view within 1.5 m.
-- Door panes: each lies on its own side, ahead of the B-pillar, and drops clear into the door.
+## Verification
 
-## Game changes needed
+The adapter tests cover the source measurements, neutral paint, driver separation, pane continuity, wheel stance and inner lock. The exterior and cockpit checks exercise the generated assemblies. [test_runtime.py](test_runtime.py) checks the final resource against the Unity pivots, camera and contact dimensions. The route checks use the selected wheelbase to aim rear-axle pursuit and scale the three-point turn’s approach speed for the same target yaw rate. Their existing contact and stopping tolerances apply to both vehicles.
 
-None of these are made here. They are listed for whoever wires the car in.
+To check the turning tyres over a full round trip, add `--trace /tmp/crossover.csv` after `--crossover` or `--crossover --wet`, then run `python3 -B unity/Tools/PlayerCar/check_trace.py /tmp/crossover.csv`. The script poses each wheel relative to the tilted body and checks against an inscribed arch radius and the liner. In the 60 Hz dry and wet traces, the tightest radial margin was 8.19 mm under braking on the descent. The smallest inboard margin was 19.49 mm. These are model bounds for the recorded runs. A sharp curb or different steering input can give another pose.
 
-1. **No new contact dimensions are needed** if the crossover keeps the GT's box (0.915 × 2.12). It is 3.3 cm wider and 14.4 cm longer per side than the body. A tight box would be 0.882 × 1.976 plus a margin, which would be new.
-2. `DriveModel.Axle`, `Track` and `TyreRadius` are constants. Outside `DriveModel` they are read in `DriveRide`, `GtView`, `GtSkids`, `RailSound` and `StreetShower`; `HalfWidth` and `HalfLength` are read in further files such as `StreetLife`, `WalkModel`, `StreetTraffic` and `StreetTram`. A second car needs per-car values: 1.1858, 0.7128 and 0.3239.
-3. `GtCabin.Eye` would become (−0.371, 1.198, 0.247) for the crossover, from the seated figure's eyes. `GtCabin` loads the separate `Cabin/Cockpit` pack; the crossover would use its own `cabin` part instead, or a new cockpit bake. Glove, column and fascia angles in `GtCabin` are GT-specific.
-4. `GtView` loads `Car/Vltava` and drives GT part names. The crossover pack has no `doorL`/`doorR` (doors do not open), no `reverse` lamps and no brake calipers. A view must map `front`, `stop`, `turnL`, `turnR`, the window parts and `innerShell`.
-5. A resource bake to `Resources/Car/` with its `.meta`, and an entry in `Packs/MeshPack.cs`. Those are shared files and stay with the integrator.
-6. Contact shadow: the pack carries none. MotorPool's `contact` patch or the GT's shadow would need scaling to 0.7128 × 1.1858.
+For the [Windows smoke run](../../../docs/WINDOWS.md), append `--prague-crossover` after the output folder or after `--prague-views` if present. The extra sequence follows the timed GT drive. It checks a held pedal, the seat camera, exit, return, pause, photo mode, refusal to swap while moving, recovery and switching back. It produces no extra captures.
 
-## Limits
-
-- The eye point is the eye midpoint of the MotorPool driver figure, not a tuned camera.
-- The sight test is one straight-ahead vertical plane. Side and mirror visibility were not measured.
-- The fascia and binnacle are simple boxes and discs. There are no gauges that move.
-- Window panes are moved straight down in the test; a real drop path would follow the B-pillar lean.
-- No Unity editor, player or physics run checked the car.
+In the native player, also try a wet curb, both doors near passing traffic, the moving gauges at night and a switch while parked on Na Konvářce. Check the first-use load time, bonnet clearance, shadows, reflections and text at the target resolution. Offline geometry tests and compile checks cannot verify those views.

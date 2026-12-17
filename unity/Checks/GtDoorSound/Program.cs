@@ -192,6 +192,11 @@ static class Program
         Check(xl == -x1 && zl == z1, "Left door mirrors the right");
         Check(GtDoorListener.Clamp(float.NaN) == 0 && GtDoorListener.Clamp(2) == 1, "Openings clamp like GtDoorSwing");
 
+        GtDoorListener.Edge(true, 0, out float cx, out float cz, true);
+        Check(Math.Abs(cx - .863f) < .002f && Math.Abs(cz + .155f) < .002f, "Crossover latch at the shorter seam");
+        var beside = GtDoorListener.At(0, 0, 0, 0, 0, .845f, .765f, 1, 0, true);
+        Check(beside.RightHinge == 1 && beside.RightHingePan == 0, "Crossover hinge sound at the pivot");
+
         // Priming: a door already open when sound starts makes no sound.
         var s = new GtDoorSound(rate);
         var held = Render(s, t => (.7f, 1f), 2, rate);

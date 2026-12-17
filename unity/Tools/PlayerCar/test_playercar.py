@@ -95,19 +95,21 @@ class PlayerCarTest(unittest.TestCase):
             self.assertAlmostEqual(r.max(), tyre, places=5)
             centre = (p.max(axis=0) + p.min(axis=0)) / 2
             self.assertLess(np.abs(centre[1:]).max(), 1e-5)
-        # At the GT's full lock the inner tyre edge stays outboard of the liner.
+        # At full lock the inside front wheel turns farther than the
+        # bicycle angle. Test that case with the whole rolling cylinder.
         old, new, moved = self.liner
         hub_x = self.car.hub(1)[0]
         half_tread = np.abs(self.by['wheelFR']['wheelFR']['positions'][:, 0]).max()
         a = math.radians(self.lock)
+        a = math.atan2(math.tan(a), 1 - hub_x * math.tan(a) / (2 * self.car.hub(1)[1]))
         inner = hub_x - (half_tread * math.cos(a) + tyre * math.sin(a))
-        self.assertGreater(inner, new)
+        self.assertGreaterEqual(inner - new, .00999)
         self.assertLess(new, old)
         ins = self.by['body']['Inserts']['positions']
         front = ins[ins[:, 2] > 0]
         self.assertFalse(np.any(np.abs(np.abs(front[:, 0]) - old) < 2e-4))
         # The arch opening is long enough for the turned tyre.
-        arch = (pc.SHAPES[self.car.index].wheel + .052) * pc.SCALE[self.car.index]
+        arch = self.car.arch * self.car.scale
         self.assertLess(half_tread * math.sin(a) + tyre * math.cos(a), arch)
 
     def test_sight_line(self):
@@ -130,9 +132,13 @@ class PlayerCarTest(unittest.TestCase):
         for name, s in (('windowL', -1), ('windowR', 1)):
             p = self.by[name][name]['positions']
             self.assertTrue(np.all(np.sign(p[:, 0]) == s))
-            # Every triangle lies ahead of the B-pillar seam (z = -0.16 before scaling).
+            # A whole pane in Coach.cabin has seven rows of three quads.
+            # Its rear upper corner leans beyond the base of the B-pillar.
             tri = self.by[name][name]['indices']
-            self.assertTrue(np.all(p[tri].mean(axis=1)[:, 2] > -.16 * pc.SCALE[self.car.index]))
+            self.assertEqual(len(tri), 42)
+            self.assertLess(p[:, 2].min(), -.25)
+            fixed = self.by['body']['Glass']['positions']
+            self.assertFalse(set(map(tuple, p)) & set(map(tuple, fixed)))
             height = p[:, 1].max() - p[:, 1].min()
             belt = self.car.belt * self.car.scale
             # Lowered by its own height, the pane top sits at or below the belt.

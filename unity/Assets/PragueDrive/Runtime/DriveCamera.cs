@@ -87,7 +87,9 @@ namespace PragueDrive
             {
                 // In front of the windscreen, outside the driver's head.
                 var lean = Quaternion.Euler(pitch, car.Yaw, car.Roll * .48f);
-                var eye = p + lean * new Vector3(-.32f, 1.19f, .67f);
+                var eye = p + lean * (car.IsCrossover
+                    ? new Vector3(-.371f, 1.30f, 1.14f)
+                    : new Vector3(-.32f, 1.19f, .67f));
                 Point(eye, eye + lean * new Vector3(0, -.45f, 12), 68);
                 return;
             }
@@ -121,6 +123,7 @@ namespace PragueDrive
             // Tilt with the road grade but filter individual wheel impacts.
             float grade = Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.Dot(Direction(car.Yaw), forward);
             float baseLift = (high ? 3.95f : 2.45f) + lift;
+            if (car.IsCrossover) baseLift += .22f;
             float clear = walls.CameraFraction(p.x, p.y + .9f, p.z,
                 end.x, height + baseLift + grade * distance, end.z);
             extension = Mathf.Min(clear, extension + dt * 1.6f);
@@ -134,7 +137,7 @@ namespace PragueDrive
             position.y = walls.CameraY(p.x, p.y + .9f, p.z, position.x, position.y, position.z);
             float look = (high ? 4.8f : 4.2f) + speed * 1.6f;
             Vector3 target = p + forward * look;
-            target.y = height + .9f - grade * look;
+            target.y = height + (car.IsCrossover ? 1.07f : .9f) - grade * look;
             Point(position, target, (high ? 55f : 57f) + speed * 4.5f);
         }
 

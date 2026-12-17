@@ -19,9 +19,11 @@ DEFAULT_OUT = Path('/tmp/playercar/Crossover.bytes')
 
 def adapt(index=CHOSEN):
     gt = pc.gt_constants()
-    lock = math.degrees(gt['lock_rad'])
-    pc.measure_motor(index, pc.gt_model())    # fills HALF_TREAD for the chosen shape
-    car, batches = pc.build(index)
+    # Match DriveModel.WheelSteerAngle for the inner front wheel.
+    car, batches = pc.build(index, drivable=True)
+    track, axle = car.hub(1)
+    t = math.tan(gt['lock_rad'])
+    lock = math.degrees(math.atan2(t, 1 - track * t / (2 * axle)))
     liner = pc.widen_front_liners(car, batches, lock)
     return car, batches, liner
 

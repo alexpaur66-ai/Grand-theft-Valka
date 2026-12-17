@@ -87,8 +87,8 @@ namespace PragueDrive
                 {
                     float yaw = car.Yaw * (PI / 180f);
                     float sin = Sin(yaw), cos = Cos(yaw);
-                    Vector3 left = Patch(car, sin, cos, -DriveModel.Track, 2, out var leftSurface);
-                    Vector3 right = Patch(car, sin, cos, DriveModel.Track, 3, out var rightSurface);
+                    Vector3 left = Patch(car, sin, cos, -car.HalfTrack, 2, out var leftSurface);
+                    Vector3 right = Patch(car, sin, cos, car.HalfTrack, 3, out var rightSurface);
                     trail.Update(dt, left, right, leftSurface, rightSurface, slip);
                 }
                 else
@@ -120,10 +120,10 @@ namespace PragueDrive
 
         Vector3 Patch(DriveModel car, float sin, float cos, float side, int wheel, out SkidSurface surface)
         {
-            float x = car.X + side * cos - DriveModel.Axle * sin;
-            float z = car.Z - side * sin - DriveModel.Axle * cos;
+            float x = car.X + side * cos - car.HalfWheelbase * sin;
+            float z = car.Z - side * sin - car.HalfWheelbase * cos;
             var road = ground(x, z);
-            float tyreBottom = car.WheelHeight(wheel) - DriveModel.TyreRadius;
+            float tyreBottom = car.WheelHeight(wheel) - car.WheelRadius;
             surface = tyreBottom - road.Height <= .018f ? Markable(road.Kind) : SkidSurface.Other;
             return new Vector3(x, road.Height, z);
         }

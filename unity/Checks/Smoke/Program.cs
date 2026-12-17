@@ -8,14 +8,20 @@ static class Program
     static void Main()
     {
         const string flag = "--prague-smoke", extra = "--prague-views", folder = @"C:\Test Images";
-        Expect(PragueSmokeChecks.ReadOptions(new[] { "game", flag, folder }, 1, out bool views)
-            && !views, "standard captures only");
-        Expect(PragueSmokeChecks.ReadOptions(new[] { "game", "-nolog", flag, folder, extra }, 2, out views)
-            && views, "extra captures requested");
-        foreach (var args in new[] { new[] { extra }, new[] { flag }, new[] { flag, extra },
+        const string cross = "--prague-crossover";
+        Expect(PragueSmokeChecks.ReadOptions(new[] { "game", flag, folder }, 1, out bool views, out bool testCar)
+            && !views && !testCar, "standard captures only");
+        Expect(PragueSmokeChecks.ReadOptions(new[] { "game", "-nolog", flag, folder, extra }, 2, out views, out testCar)
+            && views && !testCar, "extra captures requested");
+        Expect(PragueSmokeChecks.ReadOptions(new[] { flag, folder, cross }, 0, out views, out testCar)
+            && !views && testCar, "crossover only");
+        Expect(PragueSmokeChecks.ReadOptions(new[] { flag, folder, extra, cross }, 0, out views, out testCar)
+            && views && testCar, "views and crossover");
+        foreach (var args in new[] { new[] { cross }, new[] { flag, cross }, new[] { flag, folder, cross, cross },
+                  new[] { flag, folder, cross, extra }, new[] { extra }, new[] { flag }, new[] { flag, extra },
                   new[] { flag, folder, flag, folder }, new[] { flag, folder, extra, extra },
                   new[] { extra, flag, folder }, new[] { flag, folder, "other", extra } })
-            Expect(!PragueSmokeChecks.ReadOptions(args, Array.IndexOf(args, flag), out views) && !views,
+            Expect(!PragueSmokeChecks.ReadOptions(args, Array.IndexOf(args, flag), out views, out testCar) && !views && !testCar,
                 "incomplete or ambiguous output options");
         Console.WriteLine("PASS  screenshot opt-in and argument order");
 

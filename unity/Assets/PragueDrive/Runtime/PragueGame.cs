@@ -35,7 +35,7 @@ namespace PragueDrive
         internal bool CanEnter => OnFoot && !Indoors && !seats.Active && walk.CanEnter;
         internal bool Indoors => flats?.Inside != null;
         internal string AtHome => flats.Inside.Title;
-        const string DoorBlocked = "Door blocked    /    Step towards the rear of the GT";
+        const string DoorBlocked = "Door blocked    /    Step towards the rear of the car";
         internal string Interaction
         {
             get
@@ -91,7 +91,9 @@ namespace PragueDrive
         UniversalAdditionalCameraData cameraData;
         MeshLibrary art;
         DistrictGround ground;
-        GtView gt;
+        GtView vltava, crossover;
+        GtView gt => Car.IsCrossover ? crossover : vltava;
+        bool crossoverUnavailable;
         GtDoorMotion door;
         GtSkidView skids;
         internal RoadGuide Guide { get; private set; }
@@ -318,7 +320,7 @@ namespace PragueDrive
                             Status = "Preparing the Vltava GT";
                             break;
                         case 10:
-                            gt = new GtView(art, transform);
+                            vltava = new GtView(art, transform);
                             RestorePreferences();
                             skids = new GtSkidView(transform, ground);
                             ResetTo(Map.Starts[0]);
@@ -426,14 +428,14 @@ namespace PragueDrive
             {
                 if (!walk.TryEnter())
                 {
-                    Show("Move closer to either door of the GT");
+                    Show("Move closer to either door of the car");
                     return;
                 }
                 CloseGt();
                 gt.SetOccupied(true);
                 rig.Snap(Car);
                 waitForRelease = movingKeyHeld;
-                Show("Vltava GT    /    " + rig.Name);
+                Show((Car.IsCrossover ? "Crossover" : "Vltava GT") + "    /    " + rig.Name);
             }
             else
             {
@@ -465,6 +467,48 @@ namespace PragueDrive
             walkingDrag = false;
             Follow(0);
             Mix();
+        }
+
+        bool SwitchVehicle(bool movingKeyHeld)
+        {
+            if (Car.BodySpeed > WalkModel.MaxExitSpeed)
+            {
+                Show("Hold Space to stop before changing cars");
+                return false;
+            }
+            // Load once on first use. Keep the GT available if this optional
+            // resource is missing or its part layout is out of date.
+            if (crossover == null && !crossoverUnavailable)
+            {
+                var mount = Child("Second car");
+                try { crossover = new GtView(art, mount.transform, true); }
+                catch (Exception error)
+                {
+                    crossoverUnavailable = true;
+                    mount.SetActive(false);
+                    Destroy(mount);
+                    Debug.LogException(error);
+                }
+            }
+            if (crossover == null) { Show("Crossover unavailable"); return false; }
+
+            var previous = gt;
+            if (!Car.TrySwitchVehicle()) return false;
+            previous.SetSeat(false);
+            previous.SetActive(false);
+            CloseGt();
+            gt.SetActive(true);
+            gt.SetOccupied(true);
+            signals = default;
+            controller.Reset();
+            waitForRelease = movingKeyHeld;
+            skids.Break();
+            rig.Snap(Car);
+            gt.Place(Car, ground, Lights, false, false);
+            Follow(0);
+            Mix();
+            Show((Car.IsCrossover ? "Crossover" : "Vltava GT") + "    /    " + rig.Name);
+            return true;
         }
 
         void Walk(float dt, bool forward, bool back)
@@ -563,8 +607,8 @@ namespace PragueDrive
                 var prefs = DrivePreferences.Decode(PlayerPrefs.GetString(DrivePreferences.Key), GtPaint.Count);
                 Levels = prefs.Levels;
                 Muted = prefs.Muted;
-                gt.SetPaint(prefs.Paint);
-                if (prefs.Gloves) gt.ToggleGloves();
+                vltava.SetPaint(prefs.Paint);
+                if (prefs.Gloves) vltava.ToggleGloves();
                 savedPreferences = prefs.Encode();
             }
             catch (PlayerPrefsException)
@@ -577,7 +621,7 @@ namespace PragueDrive
         void RememberPreferences()
         {
             if (savedPreferences == null) return;
-            string value = new DrivePreferences(Levels, Muted, gt.Paint, gt.Gloves).Encode();
+            string value = new DrivePreferences(Levels, Muted, vltava.Paint, vltava.Gloves).Encode();
             if (value == savedPreferences) return;
             try
             {
@@ -794,6 +838,7 @@ namespace PragueDrive
             }
             if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
             if (changeSeat) { ChangeSeat(go || stop); return; }
+            if (!OnFoot && Pressed(KeyCode.F5) && SwitchVehicle(go || stop)) return;
             if (Indoors && Input.GetKeyDown(KeyCode.T)) Show(flats.Music(false));
             else if (Indoors && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
@@ -801,7 +846,7 @@ namespace PragueDrive
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
                 {
                     Show(gt.CyclePaint());
-                    RememberPreferences();
+                    if (!Car.IsCrossover) RememberPreferences();
                 }
                 else Show("Hold Space to stop before changing paint");
             }
@@ -822,12 +867,14 @@ namespace PragueDrive
                 rig.Cycle(Car);
                 Show(rig.Name);
             }
-            if (!OnFoot && Input.GetKeyDown(KeyCode.O))
+            if (!OnFoot && Car.IsCrossover && (Input.GetKeyDown(KeyCode.O) || Input.GetKeyDown(KeyCode.I)))
+                Show("Gloves and live mirror are available in the GT");
+            else if (!OnFoot && Input.GetKeyDown(KeyCode.O))
             {
-                Show(gt.ToggleGloves() ? "Gloves on    /    Driver’s seat" : "Gloves off");
+                Show(vltava.ToggleGloves() ? "Gloves on    /    Driver’s seat" : "Gloves off");
                 RememberPreferences();
             }
-            if (!OnFoot && Input.GetKeyDown(KeyCode.I))
+            else if (!OnFoot && Input.GetKeyDown(KeyCode.I))
             {
                 liveMirror = !liveMirror;
                 Show(liveMirror ? "Live mirror on    /    Driver’s seat" : "Live mirror off");
@@ -857,7 +904,7 @@ namespace PragueDrive
             if (Indoors) flats.Step(dt);
             rain = ShowerField.Ramp(rain, Raining, dt);
             Car.Wetness = rain;
-            gt.SetRain(rain, DriveTime);
+            vltava.SetRain(rain, DriveTime);
             Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             vehicles.Step(Car, dt, walk.Body);
@@ -936,7 +983,7 @@ namespace PragueDrive
             if (lens) atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
             if (sky && atmosphere != null) sky.SetFloat(CloudCoverage, atmosphere.Coverage(rain));
             shower?.Sync(lens, Car, DriveTime, rain);
-            if (gt != null && !gt.UpdateMirror(lens, liveMirror && State == Mode.Driving && InSeat) && liveMirror)
+            if (vltava != null && !vltava.UpdateMirror(lens, liveMirror && !Car.IsCrossover && State == Mode.Driving && InSeat) && liveMirror)
             {
                 liveMirror = false;
                 Show("Live mirror unavailable    /    Using street reflections");

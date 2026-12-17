@@ -125,7 +125,7 @@ namespace PragueDrive
             frame.Chime = clock.Step(paused ? 0 : stepSeconds, frame.Clock.Delay);
             if (car != null)
                 frame.GtDoors = GtDoorListener.At(leftDoor, rightDoor, car.X, car.Z, car.Yaw,
-                    at.x, at.z, right.x, right.z);
+                    at.x, at.z, right.x, right.z, car.IsCrossover);
             if (crowd != null && !paused && Volume > 0)
                 frame.Murmur = crowd.Conversations(at.x, at.z, right.x, right.z);
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,

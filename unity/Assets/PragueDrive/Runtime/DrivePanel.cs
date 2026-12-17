@@ -53,7 +53,7 @@ namespace PragueDrive
             "F", "Get in at either door",
             "E", "Use a door, object or bench",
             "U", "Photo mode",
-            "X    R", "Recover the GT or restart at Anděl",
+            "X    R", "Recover the car or restart at Anděl",
             "1  –  6", "Drive from a different start",
             "TAB    V", "Hide instruments or mute",
             "K    Y", "Cinematic lens or cycle weather",
@@ -71,7 +71,7 @@ namespace PragueDrive
             "SPACE", "Save a photo in a desktop build",
             "TAB    V", "Hide instruments or mute",
             "K    Y", "Cinematic lens or cycle weather",
-            "X    R", "Recover the GT or restart at Anděl",
+            "X    R", "Recover the car or restart at Anděl",
             "1  –  6", "Drive from a different start",
             "P    M    ESC", "Open or close the map"
         };
@@ -82,10 +82,10 @@ namespace PragueDrive
             "SPACE", "Save a photo in a desktop build",
             "K    Y", "Cinematic lens or cycle weather",
             "TAB    V", "Hide instruments or mute",
-            "T", "Switch the radio on or off in the GT",
-            "N", "Skip to the next track in the GT",
-            "I    O", "Live centre mirror or driving gloves",
-            "Z", "Change the paint on a stopped GT",
+            "T    N", "Radio on or off, next track",
+            "I    O", "GT only   /   Live mirror or gloves",
+            "Z", "Change paint while stopped",
+            "F5", "Swap GT and crossover while stopped",
             "P    M    ESC", "Open or close the map"
         };
 
@@ -295,7 +295,9 @@ namespace PragueDrive
             if (Action(b + 157, y + 27, 92, 38, "F2    MIX")) OpenMix(false);
             if (Action(b + 257, y + 27, 112, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
             var controls = extraKeys ? ExtraKeys : game.Indoors ? FlatKeys : game.OnFoot ? WalkingKeys : Bindings;
-            Text(b, y + 30, 153, 32, extraKeys ? "EXTRAS" : game.Indoors ? "AT HOME" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
+            string title = extraKeys ? "EXTRAS" : game.Indoors ? "AT HOME" : game.OnFoot ? "ON FOOT"
+                : game.Car.IsCrossover ? "CROSSOVER" : "DRIVING THE GT";
+            Text(b, y + 30, 153, 32, title, 21, Mint, compact);
             float rowHeight = Mathf.Min(26, 700f / controls.Length);
             for (int i = 0; i < controls.Length; i += 2)
             {
@@ -324,7 +326,7 @@ namespace PragueDrive
             Text(b, y + 490, 223, 26, "3.2 km    ·    Approx. 92 m climb", 15, Steel, compact);
             Text(b, y + 514, 223, 25, game.RainUnavailable ? "Rain unavailable. Press F3 to retry."
                 : game.Indoors ? "E    Leave at the entrance"
-                : game.OnFoot ? "P    Parked GT, use either door"
+                : game.OnFoot ? "P    Parked car, use either door"
                 : "Follow gold or explore freely.", 15, Steel, compact);
             if (Action(b + 233, y + 495, 136, 39, game.Raining ? "F3   RAIN ON" : "F3   RAIN OFF"))
                 game.ToggleRain();
@@ -355,6 +357,7 @@ namespace PragueDrive
             Text(left + 11, top + 157, 202, 20, Attribution + "  /  " + TerrainCredit, 12, Steel, compact);
             if (game.OnFoot) Parking(game, left, top - 44);
             else if (!game.InSeat) Speedometer(game, car);
+            else if (car.IsCrossover) CrossoverLights(game, car);
             var radio = game.Radio;
             if (radio && radio.Powered && !game.Muted && game.CarDistance < 16)
             {
@@ -382,7 +385,7 @@ namespace PragueDrive
                 if (game.Manoeuvring)
                     hint = "Shift    /    W   15 km/h forward     ·     S   8 km/h reverse";
                 else if (car.BodySpeed <= WalkModel.MaxExitSpeed)
-                    hint = "W    Drive       F    Get out       C    Camera       M    Map";
+                    hint = "W   Drive      F   Get out      C   Camera      F5   Swap car      M   Map";
                 else if (game.DriveTime < 10)
                     hint = "W  S   Drive / brake       A  D   Steer       C   Camera       M   Map";
             }
@@ -421,7 +424,7 @@ namespace PragueDrive
             bool beside = game.CanEnter;
             Box(x + 8, y + 7, 24, 24, Mint, beside ? 4 : 12);
             Text(x + 8, y + 6, 24, 24, beside ? "F" : "P", 18, Ink, compact, TextAnchor.MiddleCenter);
-            if (beside) Text(x + 42, y, 166, 36, "GET IN THE GT", 17, Cream, compact);
+            if (beside) Text(x + 42, y, 166, 36, game.Car.IsCrossover ? "GET IN CROSSOVER" : "GET IN THE GT", 17, Cream, compact);
             else
             {
                 int metres = Mathf.RoundToInt(game.CarDistance);
@@ -430,7 +433,7 @@ namespace PragueDrive
                     lastCarMetres = metres;
                     carDistance = metres.ToString(CultureInfo.InvariantCulture) + " m";
                 }
-                Text(x + 42, y, 93, 36, "VLTAVA GT", 17, Cream, compact);
+                Text(x + 42, y, 93, 36, game.Car.IsCrossover ? "CROSSOVER" : "VLTAVA GT", 17, Cream, compact);
                 Text(x + 132, y, 71, 36, carDistance, 17, Mint, compact, TextAnchor.MiddleRight);
             }
         }
@@ -461,6 +464,19 @@ namespace PragueDrive
             Text(x + 12, y + 21, 192, 31, cue.Street, 21, Cream, compact);
         }
 
+        // The two physical gauges show speed and rpm. Keep the remaining
+        // indications together in the corner, clear of the steering wheel.
+        void CrossoverLights(PragueGame game, DriveModel car)
+        {
+            float x = width - 236, y = height - 66;
+            Box(x, y, 208, 38, Ink, 6);
+            Text(x + 6, y, 23, 38, "<", 24, game.LeftBlink ? Mint : Slate, compact, TextAnchor.MiddleCenter);
+            Text(x + 30, y, 28, 38, Gears[Mathf.Max(0, car.Gear)], 24, Gold, compact, TextAnchor.MiddleCenter);
+            Text(x + 67, y, 52, 38, "BRAKE", 16, car.Braking ? Hot : Steel, compact);
+            Text(x + 125, y, 52, 38, "LIGHTS", 16, game.Lights ? Mint : Steel, compact);
+            Text(x + 179, y, 23, 38, ">", 24, game.RightBlink ? Mint : Slate, compact, TextAnchor.MiddleCenter);
+        }
+
         void Speedometer(PragueGame game, DriveModel car)
         {
             float x = width - 228, y = height - 159;
@@ -480,7 +496,7 @@ namespace PragueDrive
                 bool active = car.Rpm > (i + .5f) * 300;
                 Box(x + 13 + i * 8, y + 83, 6, 9, active ? (i < 18 ? Mint : Hot) : Slate);
             }
-            Text(x + 13, y + 98, 118, 25, car.Braking ? "BRAKE" : "VLTAVA  GT", 15, car.Braking ? Hot : Steel, compact);
+            Text(x + 13, y + 98, 118, 25, car.Braking ? "BRAKE" : car.IsCrossover ? "CROSSOVER" : "VLTAVA  GT", 15, car.Braking ? Hot : Steel, compact);
             Text(x + 102, y + 96, 85, 28, game.Lights ? "LIGHTS" : "", 14, Mint, compact, TextAnchor.MiddleRight);
             if (game.LeftBlink) Text(x + 5, y - 37, 76, 31, "<  LEFT", 22, Mint, compact);
             if (game.RightBlink) Text(x + 126, y - 37, 74, 31, "RIGHT  >", 22, Mint, compact);

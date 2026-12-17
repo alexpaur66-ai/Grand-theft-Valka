@@ -86,17 +86,16 @@ namespace PragueDrive
             // The hubs follow yaw only. Read their separate suspension heights.
             var heading = Quaternion.Euler(0, car.Yaw, 0);
             Vector3 forward = heading * Vector3.forward;
-            Vector3 rear = pivot - forward * DriveModel.Axle;
-            Vector3 offset = heading * Vector3.right * DriveModel.Track;
+            Vector3 rear = pivot - forward * car.HalfWheelbase;
+            Vector3 offset = heading * Vector3.right * car.HalfTrack;
             float behind = Vector3.Dot(pivot - eye, forward);
-            Tyre(Left, rear - offset, car.WheelHeight(2), car.Speed, behind);
-            Tyre(Right, rear + offset, car.WheelHeight(3), car.Speed, behind);
+            Tyre(Left, rear - offset, car.WheelHeight(2) - car.WheelRadius, car.Speed, behind);
+            Tyre(Right, rear + offset, car.WheelHeight(3) - car.WheelRadius, car.Speed, behind);
             renderer.enabled = true;
         }
 
-        void Tyre(int key, Vector3 hub, float height, float speed, float behind)
+        void Tyre(int key, Vector3 hub, float y, float speed, float behind)
         {
-            float y = height - DriveModel.TyreRadius;
             float amount = field.SprayLevel(hub.x, y, hub.z, speed, behind);
             material.SetVector(key, new Vector4(hub.x, y, hub.z, amount));
         }

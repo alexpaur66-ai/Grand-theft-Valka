@@ -97,8 +97,13 @@ def gt_model():
 class Player(bake.Motor):
     """A MotorPool shape with the driver, cabin fittings and glass kept separate."""
 
-    def __init__(self, index, cells, paintable=True):
+    def __init__(self, index, cells, paintable=True, drivable=False):
         super().__init__(index, cells)
+        self.drivable = drivable
+        if drivable and self.suv:
+            # Leave 11 mm more at the lip for steering while braking on
+            # the downhill return. The unadapted survey keeps stock arches.
+            self.arch += .012
         self.extra = defaultdict(lambda: defaultdict(Mesh))
         if paintable:
             # White coachwork keeps the baked panel shading and takes the
@@ -111,6 +116,27 @@ class Player(bake.Motor):
     INNER = np.array([color(h) for h in ('252f36', '38434a', '47555e', '536270', '314151', '18222b')])
 
     def grid(self, points, hint, rgb=255, key='Paint', cell=None, uv=None):
+        # Coach.shell spans both axles with a single underside quad. Cut
+        # back the tray over each tyre, retaining the full span at the sills.
+        if self.drivable and key == 'Trim' and np.shape(points) == (2, 2, 3):
+            end, width = self.l - .11, self.w - .15
+            tray = [[[-width, self.low, z], [width, self.low, z]] for z in (-end, end)]
+            if np.allclose(points, tray):
+                axle, gap = self.m.axle, self.arch + .025
+                front, rear = self.m.track - .35, self.m.track - .148
+                sections = ((-end, width), (-axle-gap-.04, width), (-axle-gap, rear),
+                            (-axle+gap, rear), (-axle+gap+.04, width), (axle-gap-.04, width),
+                            (axle-gap, front), (axle+gap, front), (axle+gap+.04, width), (end, width))
+                points = [[[-x, self.low, z], [x, self.low, z]] for z, x in sections]
+        # Coach.cabin submits one grid per pane. Classify the whole side
+        # pane by its centre so the leaning B-pillar cannot cut triangles
+        # off the upper rear corner. Windscreen and rear glass have hint.x=0.
+        if key == 'Glass' and abs(hint[0]) == 1:
+            p = np.asarray(points)
+            if p[..., 2].mean() > -.16:
+                tag = 'windowL' if hint[0] < 0 else 'windowR'
+                self._into(tag, super().grid, points, hint, rgb, key, cell, uv)
+                return
         if np.shape(rgb) == (6, 1, 3) and np.allclose(np.asarray(rgb)[:, 0], self.INNER):
             target = self.extra['innerShell']
             saved, self.group = self.group, target
@@ -162,7 +188,11 @@ class Player(bake.Motor):
         self.running_lights()
         yield from split_paint(self.batch('Paint', self.group['Paint'], 'Paint'))
         yield self.batch('Inserts', self.group['Inserts'], 'Inserts')
-        yield from split_glass(self.batch('Glass', self.group['Glass'], 'Glass'), self)
+        yield self.batch('Glass', self.group['Glass'], 'Glass')
+        for tag in ('windowL', 'windowR'):
+            b = self.batch(tag, self.extra[tag]['Glass'], 'Glass')
+            b['part'] = tag
+            yield b
         for tag in ('cabin', 'driver', 'innerShell'):
             g = self.extra[tag]
             b = self.batch(tag, g['Inserts'], 'Inserts')
@@ -215,21 +245,6 @@ def split_paint(batch):
     yield subset(batch, ~paint, 'Fittings')
 
 
-def split_glass(batch, car):
-    """Split the glazing into the fixed glass and the two front door panes."""
-    p, n, tri = batch['positions'], batch['normals'], batch['indices']
-    centre = p[tri].mean(axis=1)
-    normal = n[tri].mean(axis=1)
-    split = -.16 * car.scale       # B-pillar seam in Coach.doors and Coach.cabin
-    side = np.abs(normal[:, 0]) > .5
-    door = side & (centre[:, 2] > split)
-    for name, mask in (('Glass', ~door), ('windowL', door & (centre[:, 0] < 0)),
-                       ('windowR', door & (centre[:, 0] > 0))):
-        if not mask.any():
-            raise ValueError('Empty glass part ' + name)
-        yield subset(batch, mask, name, name if name != 'Glass' else None)
-
-
 _CELLS = None
 
 
@@ -240,8 +255,8 @@ def cells():
     return _CELLS
 
 
-def build(index, paintable=True):
-    car = Player(index, cells(), paintable)
+def build(index, paintable=True, drivable=False):
+    car = Player(index, cells(), paintable, drivable)
     batches = list(car.parts())
     for b in batches:
         if b['part'] == f'm{index}':
@@ -325,7 +340,6 @@ def measure_motor(index, gt):
     pts = np.concatenate([b['positions'] for b in batches if not b['part'].startswith('wheel')])
     wheel = next(b['positions'] for b in batches if b['part'] == 'wheelFL')
     half_tread = float(np.abs(wheel[:, 0]).max())
-    HALF_TREAD[index] = half_tread
     hub_x, hub_z = car.hub(1)
     tyre = SHAPES[index].wheel * SCALE[index]
     eye = car.eye()
@@ -391,16 +405,13 @@ def rank(gt, cars):
     return rows
 
 
-def liner_for_lock(car, lock_deg, margin=.01):
+def liner_for_lock(car, half_tread, lock_deg, margin=.01):
     """Arch liner x that clears the inner tyre edge at a steer angle."""
     i = car.index
     hub_x = car.hub(1)[0]
     tyre = SHAPES[i].wheel * SCALE[i]
-    return hub_x - (HALF_TREAD[i] * math.cos(math.radians(lock_deg)) +
+    return hub_x - (half_tread * math.cos(math.radians(lock_deg)) +
                     tyre * math.sin(math.radians(lock_deg))) - margin
-
-
-HALF_TREAD = {}
 
 
 def widen_front_liners(car, batches, lock_deg):
@@ -408,7 +419,9 @@ def widen_front_liners(car, batches, lock_deg):
     The liner vertices are the only ones drawn at |x| = (track - 0.148) * scale."""
     i = car.index
     old = (SHAPES[i].track - .148) * SCALE[i]
-    new = liner_for_lock(car, lock_deg)
+    half_tread = max(float(np.abs(b['positions'][:, 0]).max())
+                     for b in batches if b['part'] in ('wheelFL', 'wheelFR'))
+    new = liner_for_lock(car, half_tread, lock_deg)
     moved = 0
     for b in batches:
         if b['name'] != 'Inserts':
