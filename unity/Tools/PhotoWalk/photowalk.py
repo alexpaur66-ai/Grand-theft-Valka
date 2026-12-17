@@ -302,11 +302,11 @@ def position_radius(world, ground, spec, eye, aim, pts, normals, vfov, best_vis)
     return keep
 
 
-def build(world=None, ground=None, only=None):
+def build(world=None, ground=None, only=None, views=VIEWS):
     world = world or World()
     ground = ground or Ground()
     rows = []
-    for spec in VIEWS:
+    for spec in views:
         if only and spec['id'] not in only:
             continue
         search_pts, search_n, _, _ = target_samples(world, spec, SEARCH_SAMPLES)
