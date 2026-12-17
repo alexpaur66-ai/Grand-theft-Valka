@@ -2,7 +2,6 @@
 import json
 import math
 import random
-import shutil
 import sys
 import tempfile
 import unittest
@@ -103,12 +102,20 @@ class Vectors(unittest.TestCase):
 
 class Installer(unittest.TestCase):
     def test_applies_once_in_a_temp_copy(self):
-        root = HERE.parents[2]
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            for rel in ("unity/Assets/PragueDrive/Runtime/PragueGame.cs",):
-                (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(root / rel, tmp / rel)
+            game = tmp / install.GAME
+            game.parent.mkdir(parents=True)
+            # The study installer targeted these three members before the
+            # production implementation changed them.
+            game.write_text("""                            ResetTo(Map.Starts[0]);
+                            rig.Opening(Ride);
+
+                Trip += Mathf.Abs(Car.Speed) * dt;
+
+                PlaceCar(false, false);
+                ChallengeExit();
+""", encoding="utf-8")
             (tmp / "unity/Assets/PragueDrive/Parking").mkdir(parents=True)
             self.assertEqual(install.main(["--root", str(tmp)]), 0)
             self.assertEqual(install.main(["--root", str(tmp), "--apply"]), 0)
@@ -117,6 +124,11 @@ class Installer(unittest.TestCase):
                 self.assertEqual(text.count(name), 1, name)
             # A second run finds the anchors changed and refuses.
             self.assertEqual(install.main(["--root", str(tmp), "--apply"]), 1)
+
+    def test_study_installer_refuses_current_production(self):
+        _, anchors, clashes = install.plan(HERE.parents[2])
+        self.assertIn("unity/Assets/PragueDrive/Parking/ParkingMemory.cs", clashes)
+        self.assertIn(("restore the remembered spot at start", 0), anchors)
 
 
 if __name__ == "__main__":

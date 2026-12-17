@@ -1,5 +1,9 @@
 # ParkingMemory (tasks 398–400)
 
+This is the original #309 study. The production interaction and current checks are in [Remembered parking](PRODUCTION.md).
+
+## Archived behavior
+
 One optional remembered parking spot. The player gets out of the car at a settled, legal stop and the game remembers where. On the next start the car waits there instead of at Anděl, with a one-line prompt: `Parked on <street> / Enter to continue / R for Anděl`. If anything about the spot is no longer safe, the game forgets it and starts at Anděl as today.
 
 Nothing in `unity/Assets` is changed by this PR. `install.py` is the integration, for the integrator to run.
@@ -25,10 +29,9 @@ From the repository root, Python 3 (no packages) and .NET 8:
 python3 -I -B -m unittest discover -s unity/Tools/ParkingMemory -p 'test_*.py'
 python3 -B unity/Tools/ParkingMemory/gen_vectors.py --check
 dotnet run -c Release --project unity/Tools/ParkingMemory/Check
-python3 -B unity/Tools/ParkingMemory/install.py            # dry run
 ```
 
-Integration, when wanted: `python3 -B unity/Tools/ParkingMemory/install.py --apply`, then `python3 unity/Tools/metadata.py` for the two new `.cs.meta` files.
+The installer documents the study's old integration anchors and refuses the current project.
 
 ## The record
 

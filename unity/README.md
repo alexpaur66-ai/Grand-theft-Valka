@@ -165,6 +165,8 @@ The green **P** marks the parked car. On foot outdoors, press **M** then **Home*
 
 **Home** on the map also clears the walking route. Setting another destination replaces it. **X** recovers the parked car to the road and **1–6** start you at a different stop. Release any held walking key before driving.
 
+To keep a parking spot for your next launch, stop clear of the rails for one second and get out. Stay near the car and open the pause map. Choose **Remember parking** or press **T / RB**. The title offers **Enter / A** to continue when the spot is clear, or **R / X** to start at Anděl. Use **Delete / LB** or **Forget** to clear the bookmark. [Parking checks](Tools/ParkingMemory/PRODUCTION.md)
+
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
 
 ## Cross Radlická at Anděl

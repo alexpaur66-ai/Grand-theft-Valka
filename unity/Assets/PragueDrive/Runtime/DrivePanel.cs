@@ -170,20 +170,31 @@ namespace PragueDrive
 
         void Opening(PragueGame game)
         {
-            float x = 49, y = height - 330;
-            Box(x, y, 350, 272, Ink, 9);
+            bool remember = game.HasRememberedParking || game.ParkingNotice.Length != 0;
+            bool resume = game.CanContinueParking;
+            float x = 49, y = height - (remember ? 373 : 330);
+            Box(x, y, 350, remember ? 315 : 272, Ink, 9);
             Box(x + 25, y + 27, 30, 4, Gold);
             Text(x + 65, y + 15, 240, 27, "PRAHA  5      /      FREE DRIVE", 16, Gold, compact);
             Text(x + 22, y + 40, 312, 76, "PRAGUE DRIVE", 56, Cream, display);
-            Text(x + 26, y + 114, 304, 29, "Anděl to Pod Děvínem", 23, Cream, regular);
-            Text(x + 26, y + 147, 304, 24, "1974 Vltava GT", 16, Steel);
+            string subtitle = resume ? game.ParkingStreet : "Anděl to Pod Děvínem";
+            Text(x + 26, y + 114, 304, 29, subtitle, subtitle.Length > 25 ? 19 : 23, Cream, regular);
+            Text(x + 26, y + 147, 137, 24, resume ? game.ParkingVehicleName : "1974 Vltava GT", 16, Steel);
             Rect weather = new Rect(x + 168, y + 144, 156, 31);
             Text(weather.x, weather.y, weather.width, weather.height, "Y    " + game.Weather, 17,
                 weather.Contains(Event.current.mousePosition) ? Cream : Gold, compact, TextAnchor.MiddleRight);
             if (GUI.Button(weather, GUIContent.none, GUIStyle.none)) game.ChangeWeather();
             Box(x + 26, y + 187, 298, 1, Border);
-            if (Action(x + 26, y + 204, 178, 46, "ENTER     DRIVE", true)) game.Drive();
+            string primary = resume ? (game.PadReady ? "A / ENTER   CONTINUE" : "ENTER   CONTINUE") : "ENTER     DRIVE";
+            if (Action(x + 26, y + 204, 178, 46, primary, true)) game.ContinueFromTitle();
             if (Action(x + 214, y + 204, 110, 46, "M    MAP")) game.ToggleMap();
+            if (resume && Action(x + 26, y + 264, 139, 32, game.PadReady ? "X / R   ANDĚL" : "R   ANDĚL")) game.Drive();
+            if (game.HasRememberedParking && Action(x + (resume ? 175 : 26), y + 264, 149, 32,
+                game.PadReady ? "LB / DEL   FORGET" : "DEL   FORGET")) game.ForgetParking();
+            if (!game.HasRememberedParking && game.ParkingNotice.Length != 0)
+                Text(x + 26, y + 264, 298, 32, game.ParkingNotice, 16, Steel, compact);
+            if (game.HasRememberedParking && game.ParkingNotice.Length != 0)
+                Text(x + 26, y + 297, 298, 16, game.ParkingNotice, 14, Steel, compact);
             Box(x, height - 44, 350, 28, Dim, 4);
             Text(x + 11, height - 44, 328, 28, Attribution + "  ·  ODbL  /  " + TerrainCredit, 13, Cream);
         }
@@ -325,6 +336,8 @@ namespace PragueDrive
                 : game.Car.IsCrossover ? "CROSSOVER" : "DRIVING THE GT";
             Text(b, y + 30, 153, 32, title, 21, Mint, compact);
             float rowHeight = Mathf.Min(26, 700f / controls.Length);
+            bool parkingActions = !extraKeys && (game.ParkingActionAvailable || game.HasRememberedParking || game.ParkingNotice.Length != 0);
+            if (parkingActions) rowHeight = Mathf.Min(rowHeight, 570f / controls.Length);
             for (int i = 0; i < controls.Length; i += 2)
             {
                 float row = y + 68 + i / 2 * rowHeight;
@@ -338,6 +351,14 @@ namespace PragueDrive
                 Text(b, y + 375, 372, 24, "A resume    ·    X recover    ·    Menu map", 15, Steel, compact);
                 if (game.WalkBackAvailable)
                     Text(b, y + 396, 372, 24, "Y plan or clear the walk back", 15, Steel, compact);
+            }
+            if (parkingActions)
+            {
+                if (game.ParkingActionAvailable && Action(b, y + 365, 211, 33,
+                    game.PadReady ? "RB / T   REMEMBER PARKING" : "T   REMEMBER PARKING")) game.RememberParking();
+                if (game.HasRememberedParking && Action(b + (game.ParkingActionAvailable ? 220 : 0), y + 365, 149, 33,
+                    game.PadReady ? "LB / DEL   FORGET" : "DEL   FORGET")) game.ForgetParking();
+                if (game.ParkingNotice.Length != 0) Text(b, y + 402, 370, 23, game.ParkingNotice, 16, Mint, compact);
             }
         }
 

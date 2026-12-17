@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Source>../../Assets/PragueDrive</Source>
+    <Data>$(Source)/Resources</Data>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Source)/Geography/*.cs;$(Source)/Simulation/*.cs;$(Source)/Walking/*.cs;$(Source)/Parking/ParkingMemory.cs;$(Source)/Parking/ParkingRecord.cs;$(Source)/Parking/ParkingSafety.cs" />
+    <None Include="$(Data)/Smichov/Ground.bytes;$(Data)/Smichov/Route.csv;$(Data)/Smichov/WalkSteps.csv;$(Data)/Transit/Track.csv;$(Data)/Transit/ReturnTrack.csv;$(Data)/Transit/RadlickaOpposite.csv"
+      Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
