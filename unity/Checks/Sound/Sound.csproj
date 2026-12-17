@@ -4,6 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- StreetTram without its Unity scene code, for the tram door checks. -->
+    <DefineConstants>TRAM_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
@@ -17,6 +19,10 @@
     <Compile Include="../../Assets/PragueDrive/Sound/PassingCar.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RailSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/WalkSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
+    <Compile Include="../../Assets/PragueDrive/Geography/WalkingObserver.cs" />
+    <Compile Include="../../Assets/PragueDrive/Geography/SightLine.cs" />
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/DistrictGround.cs" />
     <Compile Include="../../Assets/PragueDrive/RailContact/RailCrossings.cs" />
