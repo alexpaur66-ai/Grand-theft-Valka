@@ -22,8 +22,8 @@ have their own studies (`NovySmichov`, `PlzenskaLandmark`, `CornerStudy`).
 | [osm-points.json](osm-points.json) | OSM shop/amenity/entrance points read 2026-12-17, category tags only (names, brands and contacts dropped). © OpenStreetMap contributors, ODbL 1.0 |
 | [sources.csv](sources.csv) | Every source with URL, capture date, access date, rights and uncertainty |
 | [canopy.py](canopy.py) → [canopy.json](canopy.json), [canopy.obj](canopy.obj) | Prototype corner treatment: original geometry, checks, anchors and counts |
-| [INTEGRATION.md](INTEGRATION.md) | Exact edit for `andel.mjs`, not applied |
-| [test_shop_survey.py](test_shop_survey.py) | 13 regression tests |
+| [INTEGRATION.md](INTEGRATION.md) | Original `andel.mjs` proposal. The fitted geometry is in `andel-bays.json` |
+| [test_shop_survey.py](test_shop_survey.py) | 14 regression tests, including OBJ winding |
 
 ## Cross-check: game against the records
 
