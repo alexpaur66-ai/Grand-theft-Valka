@@ -53,7 +53,7 @@ dotnet run -c Release --project ../../../Checks/Sound
 
 ### Original prototype measurements
 
-To rerun the original experiment, provide a directory containing `DriveSynth.cs` and `PassingCar.cs` from `4699747`. This builds the old mixer and uses the original replay processor to export `pass-linear.wav`, `pass-proposal.wav` and `pass-proposal-air.wav`.
+To rerun the original experiment, provide a directory containing `DriveSynth.cs`, `PassingCar.cs`, `DriveWaves.cs` and `RailSound.cs` from `4699747`. This builds the old mixer and uses the original replay processor to export `pass-linear.wav`, `pass-proposal.wav` and `pass-proposal-air.wav`.
 
 ```sh
 dotnet run -c Release -p:BeforePanSources=/tmp/before-pan -- --wav /tmp/pass

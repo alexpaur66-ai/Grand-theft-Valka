@@ -13,7 +13,6 @@
     <DefineConstants>TRAM_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../RailTyreSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Crowd/StreetLife.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
@@ -26,6 +25,10 @@
     <Compile Include="../../../../Assets/PragueDrive/Sound/DriveWaves.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Sound/PassingCar.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Sound/RailSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/RailTyreSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/WalkSignalSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/HillCourtsAcoustics.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/HillCourtsSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Sound/WalkSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
@@ -36,6 +39,7 @@
     <Compile Include="../../../../Assets/PragueDrive/Signals/SignalCycle.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Signals/SignalDispatch.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Signals/AndelJunction.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/AndelPlan.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Geography/WalkingObserver.cs" />
     <Compile Include="../../../../Assets/PragueDrive/Geography/SightLine.cs" />
@@ -49,5 +53,6 @@
     <None Include="../../../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Transit/ReturnTrack.csv" Link="ReturnTrack.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

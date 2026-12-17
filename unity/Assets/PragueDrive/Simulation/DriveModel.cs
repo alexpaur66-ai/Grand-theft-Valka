@@ -11,6 +11,7 @@ namespace PragueDrive
     public sealed partial class DriveModel
     {
         public const float Axle = 1.24f, Track = .766f, TyreRadius = .309f;
+        internal const float CrossoverTyreRadius = .32391f;
         internal const float Stopped = .05f;
         internal const float CrossHingeX = .845f, CrossHingeZ = .765f;
         public bool IsCrossover { get; private set; }
@@ -18,7 +19,7 @@ namespace PragueDrive
         // Keep the GT constants above for existing captures and tools.
         public float HalfWheelbase => IsCrossover ? 1.18584f : Axle;
         public float HalfTrack => IsCrossover ? .712785f : Track;
-        public float WheelRadius => IsCrossover ? .32391f : TyreRadius;
+        public float WheelRadius => IsCrossover ? CrossoverTyreRadius : TyreRadius;
         // Both bodies use this conservative street/traffic/parking envelope.
         public const float HalfWidth = .915f, HalfLength = 2.12f;
         public const float ManoeuvreKph = 15, ManoeuvreReverseKph = 8;

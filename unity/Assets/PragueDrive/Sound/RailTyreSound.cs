@@ -3,17 +3,6 @@ using static System.MathF;
 
 namespace PragueDrive
 {
-    // What the rail tyre layer needs from the frame the drive sound already
-    // publishes. Every field is copied from DriveFrame in the hook.
-    internal struct RailTyreFrame
-    {
-        // Car speed in m/s (sign ignored), ordinary 0..1 drive volume.
-        public float Speed, Volume;
-        // 0 dry .. 1 standing water: DriveFrame.Rain * DriveFrame.RainRoadCover.
-        public float Wet;
-        public bool Cockpit, Crossover, Paused;
-    }
-
     // Original procedural tyre-over-rail sound, one short voice per wheel and
     // rail, driven by the RailFrame that WheelRails already produces from the
     // production RailCrossings detector. Nothing here reads geometry.
@@ -35,13 +24,11 @@ namespace PragueDrive
     {
         public const float ShallowDegrees = 6f, ShallowRepeat = 1.5f, Refractory = .12f;
         public const float MinSpeed = .5f, MaxVoice = .17f, GrooveWidth = .04f;
-        // RailCrossings.FullSpeed: Strength 1 means 8 m/s across the rail.
-        const float FullSpeed = 8f;
-        const float GtWheel = .309f, CrossoverWheel = .32391f;
+        static readonly float ShallowSin = Sin(ShallowDegrees * PI / 180);
 
         struct Voice
         {
-            public int Delay, Age, Length, Slot;
+            public int Delay, Age, Length;
             public float Gain, Pan;
             // Thump and two tick modes as decaying two-pole resonators.
             public float T1, T2, Tc, Tr;
@@ -51,18 +38,20 @@ namespace PragueDrive
             public float Tick, Scrub, Splash, ImpA, ImpB;
             public int ScrubLength, SplashLength;
             public float Band1, Band2, BandF, BandQ, High;
-            public bool Live;
         }
 
         readonly int rate;
         readonly float dt;
-        readonly Voice[] voices = new Voice[8];
-        readonly double[] lastHit = new double[8], lastShallow = new double[8];
+        readonly Voice[] voices = new Voice[16];
+        readonly double[] lastHit = new double[16], lastShallow = new double[16];
         uint noise;
         double railTime;
-        int generation;
-        float cabin, lpL, lpR, fade = 1;
-        readonly float cabinStep, lpCoeff, fadeStep, noiseScale, highCoeff;
+        int generation, activeBits;
+        bool held;
+        float lpL, lpR, fade = 1;
+        readonly float lpCoeff, fadeStep, noiseScale, highCoeff;
+
+        public bool Active => activeBits != 0;
 
         public int Started { get; private set; }
         public int Shallow { get; private set; }
@@ -74,111 +63,113 @@ namespace PragueDrive
             rate = sampleRate;
             dt = 1f / sampleRate;
             noise = seed == 0 ? 1u : seed;
-            cabinStep = dt / .02f;
             fadeStep = dt / .002f;
             // One-pole low-pass at 850 Hz for the cabin path.
             lpCoeff = 1 - Exp(-2 * PI * 850 * dt);
             highCoeff = 1 - Exp(-2 * PI * 2500 * dt);
             noiseScale = Sqrt(sampleRate / 48000f);
-            Clear();
+            ForgetContacts();
         }
 
-        void Clear()
+        void ForgetContacts()
         {
-            for (int i = 0; i < voices.Length; i++) voices[i] = default;
             for (int i = 0; i < lastHit.Length; i++) lastHit[i] = lastShallow[i] = double.NegativeInfinity;
         }
 
-        // Adds the layer into data (interleaved, any channel count >= 1).
-        public void Render(float[] data, int channels, in RailFrame rails, in RailTyreFrame frame)
+        public void Silence()
         {
-            if (data == null) throw new ArgumentNullException(nameof(data));
-            if (channels < 1) throw new ArgumentOutOfRangeException(nameof(channels));
-            bool muted = frame.Paused || !(frame.Volume > 0);
-            if (rails.Generation != generation || muted)
+            activeBits = 0;
+            lpL = lpR = 0;
+        }
+
+        public void Prepare(in RailFrame rails, float speed, float wet, bool crossover, bool paused)
+        {
+            if (rails.Generation != generation)
             {
-                // Teleport, respawn, pause or zero volume: forget pending
-                // attacks and silence what rings within 2 ms.
-                if (rails.Generation != generation) for (int i = 0; i < lastHit.Length; i++)
-                    lastHit[i] = lastShallow[i] = double.NegativeInfinity;
                 generation = rails.Generation;
                 railTime = 0;
-                for (int i = 0; i < voices.Length; i++)
-                    if (voices[i].Delay > 0) voices[i].Live = false;
+                ForgetContacts();
+                if (!paused) Silence();
             }
-            if (!muted && rails.Time > railTime)
+            if (paused)
             {
-                double start = Math.Max(railTime, rails.Time - .1);
-                Strike(0, rails.FrontLeftA, start, frame);
-                Strike(1, rails.FrontLeftB, start, frame);
-                Strike(2, rails.FrontRightA, start, frame);
-                Strike(3, rails.FrontRightB, start, frame);
-                Strike(4, rails.RearLeftA, start, frame);
-                Strike(5, rails.RearLeftB, start, frame);
-                Strike(6, rails.RearRightA, start, frame);
-                Strike(7, rails.RearRightB, start, frame);
+                // Cancel future attacks, but fade an already audible one.
+                if (!held && Active)
+                    for (int i = 0; i < voices.Length; i++)
+                        if (voices[i].Age == 0) activeBits &= ~(1 << i);
             }
+            else
+            {
+                if (held) { Silence(); fade = 1; }
+                if (rails.Time > railTime && speed >= MinSpeed)
+                {
+                    double start = Math.Max(railTime, rails.Time - .1);
+                    PrepareTrack(rails.Outward, 0, start, speed, wet, crossover);
+                    PrepareTrack(rails.Return, 8, start, speed, wet, crossover);
+                }
+            }
+            held = paused;
             railTime = rails.Time;
-            float target = frame.Cockpit ? 1 : 0;
-            float volume = Math.Clamp(frame.Volume, 0, 1);
-            int frames = data.Length / channels;
-            for (int n = 0; n < frames; n++)
+        }
+
+        void PrepareTrack(in RailFrame.Track track, int slot, double start, float speed, float wet, bool crossover)
+        {
+            Strike(slot,     track.FrontLeftA,  start, speed, wet, crossover);
+            Strike(slot + 1, track.FrontLeftB,  start, speed, wet, crossover);
+            Strike(slot + 2, track.FrontRightA, start, speed, wet, crossover);
+            Strike(slot + 3, track.FrontRightB, start, speed, wet, crossover);
+            Strike(slot + 4, track.RearLeftA,   start, speed, wet, crossover);
+            Strike(slot + 5, track.RearLeftB,   start, speed, wet, crossover);
+            Strike(slot + 6, track.RearRightA, start, speed, wet, crossover);
+            Strike(slot + 7, track.RearRightB, start, speed, wet, crossover);
+        }
+
+        public void Mix(float cabin, float roadGain, ref float left, ref float right)
+        {
+            if (held)
             {
-                if (muted) { fade -= fadeStep; if (fade <= 0) { fade = 0; KillAll(); } }
-                else fade = 1;
-                cabin += Math.Clamp(target - cabin, -cabinStep, cabinStep);
-                float l = 0, r = 0;
-                for (int i = 0; i < voices.Length; i++)
-                {
-                    if (!voices[i].Live) continue;
-                    float v = Next(ref voices[i]);
-                    l += v * (1 - voices[i].Pan);
-                    r += v * (1 + voices[i].Pan);
-                }
-                lpL += lpCoeff * (l - lpL);
-                lpR += lpCoeff * (r - lpR);
-                // The cabin keeps the thump and loses the bright tick, 5.2 dB down.
-                float g = volume * fade;
-                float outL = g * (l + cabin * (.55f * lpL - l));
-                float outR = g * (r + cabin * (.55f * lpR - r));
-                int at = n * channels;
-                if (channels == 1) data[at] += .5f * (outL + outR);
-                else
-                {
-                    data[at] += outL;
-                    data[at + 1] += outR;
-                }
+                fade = Max(0, fade - fadeStep);
+                if (fade == 0) { Silence(); return; }
             }
+            float l = 0, r = 0;
+            for (int i = 0; i < voices.Length; i++)
+            {
+                int voice = 1 << i;
+                if ((activeBits & voice) == 0) continue;
+                ref var v = ref voices[i];
+                if (v.Delay > 0) { v.Delay--; continue; }
+                if (v.Age >= v.Length) { activeBits &= ~voice; continue; }
+                float sample = Next(ref v);
+                l += sample * (1 - v.Pan);
+                r += sample * (1 + v.Pan);
+            }
+            lpL += lpCoeff * (l - lpL);
+            lpR += lpCoeff * (r - lpR);
+            float g = roadGain * fade;
+            left += g * (l + cabin * (.55f * lpL - l));
+            right += g * (r + cabin * (.55f * lpR - r));
+            if (!Active) lpL = lpR = 0;
         }
 
-        void KillAll()
+        void Strike(int slot, in RailFrame.Hit hit, double start, float speed, float wet, bool crossover)
         {
-            for (int i = 0; i < voices.Length; i++) voices[i].Live = false;
-        }
-
-        void Strike(int slot, RailFrame.Hit hit, double start, in RailTyreFrame frame)
-        {
-            if (hit.Time <= railTime || hit.Time < start - .04) return;
-            float speed = Abs(frame.Speed);
-            if (!(speed >= MinSpeed) || !(hit.Strength > 0)) { Suppressed++; return; }
+            if (hit.Confirmed <= railTime || hit.Confirmed < start - .04) return;
+            float cross = hit.CrossSpeed;
+            if (!(cross > 0 && cross < float.PositiveInfinity)) return;
             if (hit.Time - lastHit[slot] < Refractory) { Suppressed++; return; }
-            float cross = hit.Strength * FullSpeed;
-            float along = Max(speed, cross);
-            float sinA = Math.Clamp(cross / along, 0, 1);
-            bool shallow = sinA < Sin(ShallowDegrees * PI / 180);
+            float sinA = cross / Max(speed, cross);
+            bool shallow = sinA < ShallowSin;
             if (shallow && hit.Time - lastShallow[slot] < ShallowRepeat) { Suppressed++; return; }
             lastHit[slot] = hit.Time;
             if (shallow) { lastShallow[slot] = hit.Time; Shallow++; }
             Started++;
 
-            float wet = Math.Clamp(frame.Wet, 0, 1);
             float speedN = Math.Clamp(speed / 14f, 0, 1.2f);
-            bool rear = slot >= 4;
-            float wheel = GtWheel / (frame.Crossover ? CrossoverWheel : GtWheel);
+            bool rear = (slot & 4) != 0;
+            float wheel = crossover ? DriveModel.TyreRadius / DriveModel.CrossoverTyreRadius : 1;
             ref var v = ref voices[slot];
             v = default;
-            v.Live = true;
-            v.Slot = slot;
+            activeBits |= 1 << slot;
             v.Delay = Math.Max(0, (int)Math.Round((hit.Time - start) * rate));
             v.Pan = (slot & 2) == 0 ? -.38f : .38f;
             v.Gain = .075f * Sqrt(Max(speedN, .02f)) * (rear ? .88f : 1f) * (shallow ? .45f : 1f);
@@ -188,7 +179,7 @@ namespace PragueDrive
             Tune(105 * pitch * (.9f + .2f * Min(speedN, 1)), .028f, out v.Tc, out v.Tr);
             v.T1 = shallow ? 0 : Sin(2 * PI * 105 * pitch * dt);
             // Two tick modes, half the ring when wet.
-            float ring = wet > .5f ? .007f : .014f - .014f * wet * .5f;
+            float ring = .014f * (1 - .5f * wet);
             Tune(1530 * pitch, ring, out v.Ac, out v.Ar);
             Tune(2710 * pitch, ring * .8f, out v.Bc, out v.Br);
             v.Tick = shallow ? 0 : .45f * (.4f + .6f * sinA);
@@ -228,9 +219,7 @@ namespace PragueDrive
 
         float Next(ref Voice v)
         {
-            if (v.Delay > 0) { v.Delay--; return 0; }
             int a = v.Age++;
-            if (a >= v.Length) { v.Live = false; return 0; }
             // Thump resonator: y[n] = c y[n-1] - r^2 y[n-2].
             float thump = v.T1;
             v.T1 = v.Tc * v.T1 - v.Tr * v.Tr * v.T2;

@@ -7,9 +7,8 @@ using static System.MathF;
 
 // Offline replay for the rail tyre layer. Moves the production DriveModel
 // pose across the shipped tram line, runs the production WheelRails and
-// RailCrossings detector, and renders both the current sound (DriveSynth's
-// rail tick, isolated by subtracting an identical render without rails)
-// and the new RailTyreSound layer from the same RailFrame.
+// RailCrossings detector. Compares the tyre layer with its contribution to
+// the full mixer, isolated by subtracting an identical render without rails.
 //
 //   dotnet run -c Release --project Replay           checks
 //   dotnet run -c Release --project Replay -- --wav  also write out/*.wav
@@ -51,13 +50,13 @@ static class Program
 
     struct Run
     {
-        public float[] After, Before;
+        public float[] After, Mixed;
         public int Pulses, Started, Shallow, Suppressed;
     }
 
     struct Options
     {
-        public bool Crossover, Cockpit, Before;
+        public bool Crossover, Cockpit, Mixed;
         public float Wet;
         public int Fps, Rate;
         public int PauseFrom, PauseTo; // frames, -1 = none
@@ -78,11 +77,11 @@ static class Program
         var rails = wheels.Step(car, 0, false);
         var layer = new RailTyreSound(o.Rate);
         DriveSynth a = null, b = null;
-        if (o.Before) { a = new DriveSynth(o.Rate, false); b = new DriveSynth(o.Rate, false); }
+        if (o.Mixed) { a = new DriveSynth(o.Rate, false); b = new DriveSynth(o.Rate, false); }
         int frames = (int)Ceiling(seconds * o.Fps);
         int total = (int)((long)frames * o.Rate / o.Fps);
         var after = new float[2 * total];
-        var before = o.Before ? new float[2 * total] : null;
+        var mixed = o.Mixed ? new float[2 * total] : null;
         float dt = 1f / o.Fps;
         int pulses = 0;
         for (int k = 0; k < frames; k++)
@@ -100,19 +99,42 @@ static class Program
             {
                 int len = Math.Min(step, n - at);
                 var block = Buffer(2 * len);
-                layer.Render(block, 2, rails, tf);
+                Render(layer, block, 2, rails, tf);
                 Array.Copy(block, 0, after, 2 * (s0 + at), 2 * len);
             }
-            if (o.Before)
+            if (o.Mixed)
             {
-                var f = new DriveFrame { Speed = speed, Volume = 1, Cockpit = o.Cockpit, Rain = o.Wet, RainRoadCover = o.Wet, Paused = paused, Rails = rails };
+                var f = new DriveFrame { Speed = speed, Volume = 1, Cockpit = o.Cockpit, Rain = o.Wet,
+                                         Crossover = o.Crossover, Paused = paused, Rails = rails };
                 var g = f; g.Rails = new RailFrame { Generation = rails.Generation };
                 var x = new float[2 * n]; var y = new float[2 * n];
                 a.Render(x, 2, f); b.Render(y, 2, g);
-                for (int i = 0; i < 2 * n; i++) before[2 * s0 + i] = x[i] - y[i];
+                for (int i = 0; i < 2 * n; i++) mixed[2 * s0 + i] = x[i] - y[i];
             }
         }
-        return new Run { After = after, Before = before, Pulses = pulses, Started = layer.Started, Shallow = layer.Shallow, Suppressed = layer.Suppressed };
+        return new Run { After = after, Mixed = mixed, Pulses = pulses, Started = layer.Started, Shallow = layer.Shallow, Suppressed = layer.Suppressed };
+    }
+
+    struct RailTyreFrame
+    {
+        public float Speed, Wet, Volume;
+        public bool Cockpit, Crossover, Paused;
+    }
+
+    static void Render(RailTyreSound layer, float[] data, int channels, in RailFrame rails, in RailTyreFrame parameters)
+    {
+        layer.Prepare(rails, parameters.Speed, parameters.Wet, parameters.Crossover, parameters.Paused);
+        for (int at = 0; at < data.Length && layer.Active; at += channels)
+        {
+            float left = 0, right = 0;
+            layer.Mix(parameters.Cockpit ? 1 : 0, parameters.Volume, ref left, ref right);
+            if (channels == 1) data[at] += .5f * (left + right);
+            else
+            {
+                data[at] += left;
+                data[at + 1] += right;
+            }
+        }
     }
 
     static readonly Dictionary<int, float[]> buffers = new Dictionary<int, float[]>();
@@ -199,7 +221,9 @@ static class Program
     static int Main(string[] args)
     {
         bool wav = Array.IndexOf(args, "--wav") >= 0;
-        string outDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../out"));
+        int outArg = Array.IndexOf(args, "--out");
+        string outDir = outArg >= 0 ? Path.GetFullPath(args[outArg + 1]) :
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../out"));
         LoadTrack();
         // Track.csv line 1098 is the only row with andel=1. Line 151 is the
         // Radlická crossing that unity/Checks/Sound drives over.
@@ -207,7 +231,7 @@ static class Program
         var radlicka = At("Radlická", 149);
         var o = new Options { Fps = 60, Rate = 48000, PauseFrom = -1, PauseTo = -1 };
 
-        Console.WriteLine("site      car        angle  km/h  pulses voices  before dBFS  after dBFS  after ms  after Hz");
+        Console.WriteLine("site      car        angle  km/h  pulses voices  mixed dBFS  after dBFS  after ms  after Hz");
         float maxPeak = 0;
         var t90 = new Dictionary<string, double>();
         foreach (var site in new[] { andel, radlicka })
@@ -217,18 +241,18 @@ static class Program
         {
             float v = kmh / 3.6f;
             var path = Across(site, angle, v, out float secs);
-            var opt = o; opt.Crossover = crossover; opt.Before = angle == 90 || angle == 10;
+            var opt = o; opt.Crossover = crossover; opt.Mixed = angle == 90 || angle == 10;
             var r = Drive(path, secs, v, opt);
             maxPeak = Max(maxPeak, Peak(r.After));
             Check(r.Pulses == 8 && r.Started == 8, $"{site.Name} {(crossover ? "crossover" : "GT")} {angle}° {kmh} km/h: 8 contacts, 8 voices (got {r.Pulses}, {r.Started})");
             int f0 = First(r.After, .001f), f1 = Last(r.After, .001f);
-            string before = r.Before == null ? "      -" : $"{Db(Peak(r.Before)),7:F1}";
-            table.Add($"{site.Name,-9} {(crossover ? "crossover" : "GT"),-10} {angle,5}° {kmh,5} {r.Pulses,6} {r.Started,6}  {before,11} {Db(Peak(r.After)),11:F1} {1000.0 * (f1 - f0) / opt.Rate,9:F0} {Brightness(r.After, opt.Rate),9:F0}");
+            string mixed = r.Mixed == null ? "      -" : $"{Db(Peak(r.Mixed)),7:F1}";
+            table.Add($"{site.Name,-9} {(crossover ? "crossover" : "GT"),-10} {angle,5}° {kmh,5} {r.Pulses,6} {r.Started,6}  {mixed,11} {Db(Peak(r.After)),11:F1} {1000.0 * (f1 - f0) / opt.Rate,9:F0} {Brightness(r.After, opt.Rate),9:F0}");
             if (kmh == 30 && !crossover) t90[$"{site.Name}{angle}"] = Peak(r.After);
             if (wav && kmh == 30 && site.Name == "Anděl" && !crossover && (angle == 90 || angle == 10))
             {
-                WriteWav(Path.Combine(outDir, $"before-{angle}deg.wav"), r.Before, opt.Rate);
-                WriteWav(Path.Combine(outDir, $"after-{angle}deg.wav"), r.After, opt.Rate);
+                WriteWav(Path.Combine(outDir, $"mixed-{angle}deg.wav"), r.Mixed, opt.Rate);
+                WriteWav(Path.Combine(outDir, $"layer-{angle}deg.wav"), r.After, opt.Rate);
             }
         }
         foreach (var line in table) Console.WriteLine(line);
@@ -253,23 +277,22 @@ static class Program
             Check(Peak(fast.After) > Peak(slow.After) * 1.5f, $"50 km/h louder than 10 km/h ({Db(Peak(fast.After)):F1} vs {Db(Peak(slow.After)):F1} dBFS)");
         }
 
-        // Refresh rates: same contacts, first attack within 2 ms of 60 Hz.
+        // Refresh rates: preserve contacts and match the mix at each rate.
         {
-            // The production detector confirms a crossing once the wheel leaves
-            // the 3 cm dead band and caps the recovered age at one update, so
-            // its timing differs between refresh rates. Compare the layer's
-            // first attack with the current rail tick on the same frames.
+            // Confirmation can cross the callback boundary at one rate but
+            // stay inside the callback at another. Compare the attacks on
+            // the same frames in both render paths.
             var path = Across(andel, 45, 30 / 3.6f, out float secs);
             foreach (bool crossover in new[] { false, true })
             foreach (int fps in new[] { 30, 60, 144 })
             {
-                var refOpt = o; refOpt.Before = true; refOpt.Crossover = crossover;
+                var refOpt = o; refOpt.Mixed = true; refOpt.Crossover = crossover;
                 var refRun = Drive(path, secs, 30 / 3.6f, refOpt);
-                var opt = o; opt.Fps = fps; opt.Crossover = crossover; opt.Before = true;
+                var opt = o; opt.Fps = fps; opt.Crossover = crossover; opt.Mixed = true;
                 var r = Drive(path, secs, 30 / 3.6f, opt);
-                int f = First(r.After, .002f), fb = First(r.Before, .002f);
+                int f = First(r.After, .002f), fb = First(r.Mixed, .002f);
                 Check(r.Started == 8 && Math.Abs(f - fb) <= 48,
-                    $"{fps} Hz {(crossover ? "crossover" : "GT")}: 8 voices, layer attack {1000.0 * (f - fb) / 48000:+0.00;-0.00} ms from current tick, which is {1000.0 * (fb - First(refRun.Before, .002f)) / 48000:+0.00;-0.00} ms from 60 Hz");
+                    $"{fps} Hz {(crossover ? "crossover" : "GT")}: 8 voices, layer attack {1000.0 * (f - fb) / 48000:+0.00;-0.00} ms from mixed attacks, which is {1000.0 * (fb - First(refRun.Mixed, .002f)) / 48000:+0.00;-0.00} ms from 60 Hz");
             }
         }
 
@@ -306,10 +329,10 @@ static class Program
         {
             float offset = -RailCrossings.HalfGauge + DriveModel.Track;
             var path = Along(1000, 10, offset, .05f, 1.5f);
-            var opt = o; opt.Before = true;
+            var opt = o; opt.Mixed = true;
             var r = Drive(path, 6, 10, opt);
-            double lenAfter = Longest(r.After, 48000), lenBefore = Longest(r.Before, 48000);
-            Console.WriteLine($"Tracking 6 s at 36 km/h, ±5 cm: {r.Pulses} production contacts; current sound longest run {lenBefore:F2} s, layer {r.Started} voices ({r.Suppressed} suppressed), longest run {lenAfter:F2} s");
+            double lenAfter = Longest(r.After, 48000), lenMixed = Longest(r.Mixed, 48000);
+            Console.WriteLine($"Tracking 6 s at 36 km/h, ±5 cm: {r.Pulses} production contacts; mixed layer longest run {lenMixed:F2} s, layer {r.Started} voices ({r.Suppressed} suppressed), longest run {lenAfter:F2} s");
             Check(r.Pulses > 8, "Wobble on the rail line does produce repeated contacts");
             Check(r.Started <= 4 * 2 * (int)Math.Ceiling(6 / RailTyreSound.ShallowRepeat) && lenAfter < .25,
                 "Layer: at most one soft scrub per wheel and rail per 1.5 s, no run over 0.25 s");
@@ -345,22 +368,22 @@ static class Program
         {
             var layer = new RailTyreSound(48000);
             var frame = new RailFrame { Time = .02, Generation = 1 };
-            frame.FrontLeftA = new RailFrame.Hit { Time = .015, Strength = .5f };
+            frame.Outward.FrontLeftA = new RailFrame.Hit { Time = .015, Confirmed = .02, CrossSpeed = 4 };
             var tf = new RailTyreFrame { Speed = 8, Volume = 1 };
             var buf = new float[1600];
-            layer.Render(buf, 2, frame, tf);
-            layer.Render(buf, 2, frame, tf);
-            layer.Render(buf, 2, frame, tf);
+            Render(layer, buf, 2, frame, tf);
+            Render(layer, buf, 2, frame, tf);
+            Render(layer, buf, 2, frame, tf);
             Check(layer.Started == 1, "Same hit published three times: one voice");
             // Stereo: a left wheel only.
             var l = new RailTyreSound(48000);
             var b = new float[2 * 9600];
-            l.Render(b, 2, frame, tf);
+            Render(l, b, 2, frame, tf);
             var e = Energy(b);
             Check(Db(Math.Sqrt(e.l / e.r)) > 6, $"Left wheel {Db(Math.Sqrt(e.l / e.r)):F1} dB louder on the left");
             // Mono sums.
             var m = new RailTyreSound(48000); var mb = new float[9600];
-            m.Render(mb, 1, frame, tf);
+            Render(m, mb, 1, frame, tf);
             bool mono = true;
             for (int i = 0; i < mb.Length; i++) mono &= Abs(mb[i] - .5f * (b[2 * i] + b[2 * i + 1])) < 1e-6f;
             Check(mono, "Mono output is the mean of left and right");
@@ -382,7 +405,7 @@ static class Program
                 p = path((k + 1) / 60f);
                 car.Reset(p.Item1, p.Item2, p.Item3);
                 var rails = wheels.Step(car, 1 / 60f, false);
-                layer.Render(buf, 2, rails, new RailTyreFrame { Speed = 30 / 3.6f, Volume = 1 });
+                Render(layer, buf, 2, rails, new RailTyreFrame { Speed = 30 / 3.6f, Volume = 1 });
                 voices = layer.Started;
             }
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
@@ -390,14 +413,16 @@ static class Program
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var big = new float[2 * 48000];
             var hits = new RailFrame { Time = 1, Generation = 1 };
-            hits.FrontLeftA = hits.FrontRightA = hits.RearLeftA = hits.RearRightA = new RailFrame.Hit { Time = .999, Strength = 1 };
-            hits.FrontLeftB = hits.FrontRightB = hits.RearLeftB = hits.RearRightB = new RailFrame.Hit { Time = .9995, Strength = 1 };
+            hits.Outward.FrontLeftA = hits.Outward.FrontRightA = hits.Outward.RearLeftA = hits.Outward.RearRightA =
+                new RailFrame.Hit { Time = .999, Confirmed = 1, CrossSpeed = 14 };
+            hits.Outward.FrontLeftB = hits.Outward.FrontRightB = hits.Outward.RearLeftB = hits.Outward.RearRightB =
+                new RailFrame.Hit { Time = .9995, Confirmed = 1, CrossSpeed = 14 };
             var warm = new RailTyreSound(48000);
-            warm.Render(big, 2, hits, new RailTyreFrame { Speed = 14, Volume = 1, Wet = 1 });
+            Render(warm, big, 2, hits, new RailTyreFrame { Speed = 14, Volume = 1, Wet = 1 });
             Array.Clear(big, 0, big.Length);
             var cost = new RailTyreSound(48000);
             sw.Restart();
-            cost.Render(big, 2, hits, new RailTyreFrame { Speed = 14, Volume = 1, Wet = 1 });
+            Render(cost, big, 2, hits, new RailTyreFrame { Speed = 14, Volume = 1, Wet = 1 });
             sw.Stop();
             Console.WriteLine($"Cost with all 8 voices ringing: {sw.Elapsed.TotalMilliseconds:F2} ms per second of audio (one core, shared container)");
         }
