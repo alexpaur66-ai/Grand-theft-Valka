@@ -1,0 +1,12 @@
+{
+ "rain": 0.8,
+ "rate_hz": 60,
+ "first_stroke_s": 0.0,
+ "patch_cells": 30000,
+ "wet_share_no_wiper_6s": 0.021,
+ "wet_share_after_first_stroke": 0.0045,
+ "steady_wet_share_sightline_mean": 0.0052,
+ "steady_wet_share_unswept_glass_mean": 0.0202,
+ "dry_rain_zero_all_zero": true,
+ "note": "Python port of PragueRainGlass.hlsl; saloon arc constants substituted for the crossover set."
+}
