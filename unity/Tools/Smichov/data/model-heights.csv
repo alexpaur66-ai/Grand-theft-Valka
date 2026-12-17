@@ -1,0 +1,32 @@
+# Measured roof tops above the median lidar ground on each outline, read by buildings.py (model_heights, retop).
+# Batch 1: route-facing houses on Plzeňská and Radlická, top only. The roof rise, ground storey, pad, style and doors stay.
+# Rows are the leads in HillHeights/route-tops.csv that retop() accepts without a drawn front, a storey or roof-shape decision,
+# or a model eave more than 2 m from the generator gutter. eave_m is empty: no eave is imported. Check: check_model_heights.py.
+# Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
+# Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheet PRAH72, S-JTSK / Bpv. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
+# Ids and clipping outlines © OpenStreetMap contributors. Derived database under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/ .
+id,height_m,eave_m,source
+35184777179226,26.3,,HillHeights/route-tops.csv
+35184402721280,26.5,,HillHeights/route-tops.csv
+35184402724396,29.5,,HillHeights/route-tops.csv
+35184402725316,25.3,,HillHeights/route-tops.csv
+35184402722420,5.4,,HillHeights/route-tops.csv
+35184402722419,21.4,,HillHeights/route-tops.csv
+35184402714634,22.9,,HillHeights/route-tops.csv
+35184402722417,22.6,,HillHeights/route-tops.csv
+35184402714735,24.1,,HillHeights/route-tops.csv
+35184402714740,16.6,,HillHeights/route-tops.csv
+35184402714745,20.0,,HillHeights/route-tops.csv
+35184402714744,19.2,,HillHeights/route-tops.csv
+35184752138381,18.8,,HillHeights/route-tops.csv
+35184421888483,19.5,,HillHeights/route-tops.csv
+35184421888312,20.0,,HillHeights/route-tops.csv
+35184421888457,21.4,,HillHeights/route-tops.csv
+35184421888456,20.6,,HillHeights/route-tops.csv
+35184421888453,21.9,,HillHeights/route-tops.csv
+35184421888459,20.3,,HillHeights/route-tops.csv
+35184421888451,25.4,,HillHeights/route-tops.csv
+35184421888380,20.8,,HillHeights/route-tops.csv
+35184421888446,22.0,,HillHeights/route-tops.csv
+35184421888293,20.4,,HillHeights/route-tops.csv
+35184421888294,19.4,,HillHeights/route-tops.csv
