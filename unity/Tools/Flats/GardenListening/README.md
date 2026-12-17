@@ -1,8 +1,10 @@
-# Garden flat top light (tasks 383–385)
+# The garden window at dusk
 
 A reason to go back to the Na Konvářce flat at dusk. A cord hangs in front of the window. Pull it and the right-hand top light tilts in by 22°. The street and garden then sound brighter and closer. A soft brass catch and a timber knock mark the movement. Pull the cord again to close it. The vent stays as you left it until the game closes.
 
-Everything in this folder is new. Shared runtime files and packs stay untouched until [HOOKS.md](HOOKS.md) is applied.
+[Watch and listen for 16 seconds](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Konvarce-window.mp4) · [Runtime and verification](HOOKS.md)
+
+In the garden flat, approach the brass pull on the right of the window. Press **E** or **A** on an enabled controller. Wait for the stay to catch. Pull again to close it, or pull mid-travel to reverse. In the Anděl apartment the same key operates the reading lamp, bedside switch, radio or frame depending on where you stand.
 
 ## Where it is
 
@@ -21,9 +23,9 @@ The vent uses the only window of the existing garden flat (`HILL.windows[0]` in 
 
 These dimensions are design choices fitted to the existing frame. A bottom-hinged top light drains rain outwards, so it can stay open in any weather. The link from the cord guide to the sash catch is not modelled.
 
-## How it behaves (`Runtime/GardenVent.cs`)
+## How it behaves ([GardenVent.cs](../../../Assets/PragueDrive/Flats/GardenVent.cs))
 
-* **Approach and E.** The cord takes E within 0.85 m, when it is the nearest interaction point and you are on the room floor. The nearest standing point in front of the radiator is 0.456 m from the cord, measured horizontally. From an assumed 1.43 m shoulder, the toggle is 0.474 m away closed and 0.457 m open. The prompt reads "E    Open the top light" or "Close the top light".
+* **Approach and E.** The cord takes E within 0.85 m, when it is the nearest interaction point and you are on the room floor. The nearest standing point in front of the radiator is 0.456 m from the cord, measured horizontally. From an assumed 1.43 m shoulder, the toggle is 0.474 m away closed and 0.457 m open. The prompt reads “Pull cord · Open the window” or “Pull cord · Close the window”.
 * **Who else wants E.** On a 2 cm grid, the vent owns 0.33 m² of floor where a walker fits. The reading lamp's standing area goes from 0.58 to 0.32 m². Its bulb point is 1.355 m from the cord. The exit, picture frame (#229) and turntable keep all of theirs.
 * **Movement.** Smoothstep over 0.75 s. A press during travel reverses it. At 30, 60 and 144 Hz, opening gives exactly one release cue and one stay cue at 0.75 s (0.767 s at 30 Hz, one frame later). Reversing mid-travel gives no stay cue and one seat cue when shut. A zero step, which is what pause passes, freezes the sash and any queued cue.
 * **Leave and return.** On exit, travel or reset, `Settle()` completes the movement silently. Open or closed, the state stays for the next visit until the game closes.
@@ -32,15 +34,16 @@ These dimensions are design choices fitted to the existing frame. A bottom-hinge
 
 ## What you hear
 
-The flat currently puts a 2150 Hz low-pass on the street mix (`FlatView`). It also tells HillCourts the room is fully enclosed. The vent scales both with the opening:
+A closed flat filters the street at 2,150 Hz and fully encloses the listener. The opening changes both the wall filter and the room’s contribution to the district mix.
 
-| | Closed (today) | Open |
+| | Closed | Open |
 | --- | --- | --- |
 | Street-mix low-pass | 2150 Hz | 5200 Hz |
 | Room enclosure passed to HillCourts | 1 | 0.45 |
-| Garden layer at the window (HillCourtsListener) | reference | +10.1 dB, corner 1649 → 3764 Hz, pan 0.34 → 0.52 |
+| Garden layer with unobstructed sight in the control test | reference | +10.1 dB, corner 1649 → 3764 Hz, pan 0.34 → 0.52 |
+| Garden layer at the cord with district obstructions | 0.01529 gain, 527 Hz | 0.04891 gain, 1204 Hz |
 
-The garden layer gain is the same in day, dusk, rain and night, because it is a ratio. In rain and at night the existing layer reports `GardenQuiet`, so there you mainly hear the brighter low-pass. The 5200 Hz and 0.45 values are design choices, not measurements.
+The listener stands at (−3.33, 0.79) m on the room floor with a 1.65 m ear height. The district sight test includes walls, camera tops and overhangs. The level ratio at this point is 3.20, about 10.1 dB. In rain and at night the existing layer reports `GardenQuiet`, so the change in the wall filter is more noticeable than the garden sounds. The cutoff and enclosure are artistic choices.
 
 The latch is three procedural cues, with modal brass and timber hits and no samples. They are peak-normalised and deterministic. Measured at 48 kHz:
 
@@ -50,7 +53,7 @@ The latch is three procedural cues, with modal brass and timber hits and no samp
 | Stay | the sash lands on its stays | −29.9 dBFS | −48.8 dBFS | 180 ms |
 | Seat | the sash closes, catch 28 ms later | −24.0 dBFS | −42.2 dBFS | 180 ms |
 
-Every cue starts at exactly zero, with DC below 1×10⁻⁴. The 44.1 kHz renders pass the same limits. The hook plays them as 3D one-shots from the top light, scaled by `DriveSound.Volume`, so mute and the indoor level apply. They bypass the music and ambience faders.
+Every cue starts at zero with DC below 1×10⁻⁴. The 44.1 kHz renders pass the same limits. A positional source at the latch plays the three clips outside the low-pass on the street. Its level follows the volume taper and the Master and Ambience faders, including mute during playback. Pausing freezes an existing cue and the sash. Exiting stops the source and completes the motion silently.
 
 ## Fit (`checks.py`, `report.json`)
 
@@ -63,10 +66,6 @@ The Hill room is rebuilt from `shell.py` and `dressing.py`, without the light ba
 * Cost: 912 triangles in three batches (sash 764, cord 64, guide 84), and a 7,585-byte pack.
 * Lighting: each vertex borrows the baked light of the nearest room vertex facing the same way. That vertex is at most 0.354 m away for the sash and 0.468 m for the toggle, whose nearest same-facing wall is below the sill. The moving parts keep that light when tilted.
 
-## Controller mapping proposal
-
-No new button. Indoors, **A** is already Interact in the #267 WalkPad chart (`Indoors, A → Interact`). It reaches `FlatView.Use` like E, so the vent works as soon as that adapter is wired. No hold or analog control is needed.
-
 ## Reproduce
 
 From the repository root, with NumPy (the district Python environment) and .NET 8:
@@ -76,11 +75,11 @@ python3 -B unity/Tools/Flats/GardenListening/vent.py --check
 python3 -B unity/Tools/Flats/GardenListening/checks.py --write      # about 20 s; rewrites report.json and check/pose_samples.csv
 python3 -B -m unittest discover -s unity/Tools/Flats/GardenListening
 dotnet run -c Release --project unity/Tools/Flats/GardenListening/check
+dotnet run -c Release --project unity/Checks/PhotoLoop
 ```
 
 ## Limits
 
 * The sash has no glass indoors, like the existing casements. The façade pane at local z −0.039 is clipped while you are inside. From the street the baked pane still looks shut, and the room is not drawn from outside.
-* Nothing ran in Unity. The Unity-side partial file (`Runtime/FlatView.GardenVent.cs`), `DriveSound.cs` and `PragueGame.cs` are not compiled by any offline check here. The PhotoLoop check compiles the patched `FlatView.cs` without them, because the calls are partial methods. Use `Tools/CheckEditorCode.py` with a Unity 6 editor.
-* The HillCourts sight line from inside the house was not evaluated offline. The +10.1 dB is the vent's ratio, whatever that opening factor is.
-* The shoulder height (1.43 m) and comfortable reach (0.70 m) are assumptions, not measurements.
+* The comparison uses an authored camera path and offline Vulkan rendering. The audio take models the wall filter and spatial source, with a fixed listener. Windows playback and the native room acoustics still require a licensed Unity run.
+* The shoulder height of 1.43 m and the comfortable reach of 0.70 m are design estimates.

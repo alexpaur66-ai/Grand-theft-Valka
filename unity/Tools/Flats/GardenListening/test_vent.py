@@ -14,7 +14,7 @@ import checks  # noqa: E402
 
 
 def runtime_constants():
-    text = (HERE / "Runtime" / "GardenVent.cs").read_text()
+    text = (HERE.parents[2] / "Assets/PragueDrive/Flats/GardenVent.cs").read_text()
     return {k: float(x) for k, x in re.findall(r"(\w+) = (-?[\d.]+)f", text)}
 
 

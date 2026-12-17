@@ -21,7 +21,56 @@ namespace UnityEngine
             (T)(Object)new TextAsset { text = File.ReadAllText(Path.Combine(Root, key + ".csv")) };
     }
 
-    class Transform { internal void SetParent(Transform parent, bool preserve) { } }
+    readonly struct Vector3
+    {
+        internal readonly float x, y, z;
+        internal Vector3(float x, float y, float z) { this.x=x; this.y=y; this.z=z; }
+    }
+    readonly struct Quaternion
+    {
+        internal readonly float x, y, z, w;
+        internal Quaternion(float x, float y, float z, float w)
+        { this.x=x; this.y=y; this.z=z; this.w=w; }
+    }
+    class Transform : Object
+    {
+        internal Transform parent;
+        internal Vector3 localPosition;
+        internal Quaternion localRotation;
+        internal void SetParent(Transform parent, bool preserve) => this.parent = parent;
+    }
+    static class AudioSettings { internal static int outputSampleRate => 48000; }
+    enum AudioRolloffMode { Linear }
+    class AudioClip : Object
+    {
+        internal static readonly List<AudioClip> Created = new();
+        internal static AudioClip Create(string title, int length, int channels, int rate, bool stream)
+        {
+            var clip = new AudioClip { name = title };
+            Created.Add(clip);
+            return clip;
+        }
+        internal bool SetData(float[] data, int offset) => data.Length > offset;
+    }
+    class AudioSource : Object
+    {
+        internal static AudioSource Last;
+        public AudioSource() => Last = this;
+        internal float volume, spatialBlend, minDistance, maxDistance;
+        internal bool playOnAwake, paused;
+        internal AudioRolloffMode rolloffMode;
+        internal AudioClip LastCue;
+        internal int Cues;
+        internal void PlayOneShot(AudioClip clip)
+        {
+            if (paused || !(volume > 0) || !clip) throw new Exception("Inaudible latch play");
+            LastCue = clip;
+            Cues++;
+        }
+        internal void Pause() => paused = true;
+        internal void UnPause() => paused = false;
+        internal void Stop() { paused = false; LastCue = null; }
+    }
     class GameObject : Object
     {
         internal Transform transform = new();
@@ -87,12 +136,14 @@ namespace UnityEngine
     }
     class MeshRenderer : Object
     {
+        internal Transform transform = new() { parent = new Transform() };
         internal bool enabled;
         internal Texture2D Texture;
         internal void SetPropertyBlock(MaterialPropertyBlock props) => Texture = props?.Texture;
     }
     static class Mathf
     {
+        internal static float Sqrt(float x) => MathF.Sqrt(x);
         internal const float PI = MathF.PI;
         internal static float Min(float a, float b, float c) => MathF.Min(a, MathF.Min(b,c));
         internal static int Max(int a, int b) => Math.Max(a,b);
@@ -109,8 +160,18 @@ namespace PragueDrive
     class MeshLibrary
     {
         internal readonly Dictionary<string, MeshRenderer> Frames = new();
+        internal readonly Dictionary<string, MeshRenderer> Window = new();
         internal GameObject Load(string key, Transform parent, Action<string, MeshRenderer> configure)
         {
+            if (key == "Flats/GardenListening")
+            {
+                foreach (var part in new[] { "vent", "cord", "fixed" })
+                {
+                    Window.Add(part, new MeshRenderer());
+                    configure(part,Window[part]);
+                }
+                return new GameObject(key);
+            }
             var frame = new MeshRenderer();
             configure("print",frame);
             Frames.Add(key,frame);

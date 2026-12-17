@@ -795,6 +795,7 @@ namespace PragueDrive
                 if (!OnFoot) roadCover = ShowerField.WheelCover(sight.Overhangs, Car);
             }
             sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
+            flats.MixVent(sound.Volume, Levels, paused);
             sound.UpdateDrive(Car, PlayerHorn, paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
@@ -802,7 +803,8 @@ namespace PragueDrive
                               Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd,
                               gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover, garageBay,
                               sight, SignalDaylight,
-                              returnTram: vehicles.ReturnTram, passengerTram: PassengerTram);
+                              returnTram: vehicles.ReturnTram, passengerTram: PassengerTram,
+                              roomEnclosure: flats.RoomEnclosure);
         }
 
         internal static bool Pressed(KeyCode key)

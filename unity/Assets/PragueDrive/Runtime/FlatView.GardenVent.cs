@@ -4,16 +4,15 @@ namespace PragueDrive
 {
     // Unity side of the garden-flat vent: its pack, the sash and cord
     // transforms and the latch clips. GardenVent.cs holds the logic. The
-    // calls in FlatView.cs are partial methods, so offline checks that do
-    // not compile this file (PhotoLoop) drop them.
+    // PhotoLoop exercises the real interaction, latch gain and clip lifetime.
     internal sealed partial class FlatView
     {
         Transform ventSash, ventCord;
         AudioSource latch;
         AudioClip[] latchClips;
-        DriveSound ears;
+        bool latchPaused;
 
-        partial void LoadVent(GameObject room)
+        void LoadVent(GameObject room)
         {
             art.Load("Flats/GardenListening", room.transform, (part, renderer) =>
             {
@@ -26,11 +25,13 @@ namespace PragueDrive
             source.transform.localPosition = new Vector3(at.X, at.Y, at.Z);
             latch = source.AddComponent<AudioSource>();
             latch.playOnAwake = false;
+            latch.volume = 0;
             latch.spatialBlend = 1;
             latch.minDistance = .6f;
             latch.maxDistance = 14;
             latch.rolloffMode = AudioRolloffMode.Linear;
             int rate = AudioSettings.outputSampleRate;
+            if (rate < 8000 || rate > 384000) rate = 48000;
             var cues = new[] { GardenVent.Cue.Release, GardenVent.Cue.Stay, GardenVent.Cue.Seat };
             latchClips = new AudioClip[cues.Length];
             var data = new float[GardenVent.Length(rate)];
@@ -43,9 +44,28 @@ namespace PragueDrive
             ShowVent(GardenVent.Cue.None);
         }
 
-        partial void EnterVent(DriveSound sound) => ears = sound;
+        // This source sits at the window, outside the street low-pass.
+        // Apply the same taper as DriveSynth and keep already playing clicks
+        // in sync with the mix when the player pauses or moves a fader.
+        internal void MixVent(float volume, MixLevels levels, bool paused)
+        {
+            if (!latch || Inside != visit.Hill) return;
+            latch.volume = volume > 0 ? volume * Mathf.Sqrt(volume)
+                * levels.Gain(MixBus.Master) * levels.Gain(MixBus.Ambience) : 0;
+            if (paused == latchPaused) return;
+            if (paused) latch.Pause();
+            else latch.UnPause();
+            latchPaused = paused;
+        }
 
-        partial void ShowVent(GardenVent.Cue cue)
+        void DisposeVent()
+        {
+            if (latchClips == null) return;
+            foreach (var clip in latchClips) if (clip) Object.Destroy(clip);
+            latchClips = null;
+        }
+
+        void ShowVent(GardenVent.Cue cue)
         {
             if (ventSash)
             {
@@ -58,8 +78,8 @@ namespace PragueDrive
                 var c = vent.CordOffset;
                 ventCord.localPosition = new Vector3(c.X, c.Y, c.Z);
             }
-            if (cue != GardenVent.Cue.None && latch && ears && ears.Volume > 0)
-                latch.PlayOneShot(latchClips[(int)cue - 1], ears.Volume);
+            if (cue != GardenVent.Cue.None && latch && !latchPaused && latch.volume > 0)
+                latch.PlayOneShot(latchClips[(int)cue - 1]);
         }
     }
 }

@@ -1,46 +1,38 @@
-# Integration
+# Garden window integration
 
-Base: main `5c8d8d5`. From the repository root:
+This feature is installed in the Na Konvářce flat. The original `hooks.diff` records an early proposal against `5c8d8d5`. It predates the bedside lamp, the Ambience fader fix and the live interaction test. The production sources below are authoritative.
+
+## Controls and state
+
+- [GardenVent.cs](../../../Assets/PragueDrive/Flats/GardenVent.cs) tests reach, advances the bottom hinge, moves the toggle and synthesizes release, stay and closing cues. Reversing partway avoids another release click.
+- [FlatView.cs](../../../Assets/PragueDrive/Runtime/FlatView.cs) reserves the exit and print shop first. In the garden flat the pull cord wins over the lamp only where it is closer. In Anděl the bedroom switch keeps its own reach. Press **E** or the enabled Xbox controller’s **A**.
+- [FlatView.GardenVent.cs](../../../Assets/PragueDrive/Runtime/FlatView.GardenVent.cs) loads `Flats/GardenListening` once with the room. It rotates the sash around the baked pivot in district coordinates. The clips use the output sample rate, pause in place, stop on exit and are released when the room is disposed.
+- [PragueGame.cs](../../../Assets/PragueDrive/Runtime/PragueGame.cs) passes the volume, Master and Ambience levels and pause status to the latch. It sends the changing enclosure to [DriveSound.cs](../../../Assets/PragueDrive/Sound/DriveSound.cs) only for the room mix. The separate latch stays inside the window. The wall filter affects street sounds.
+
+## Check a change
+
+From the repository root, use the existing district Python environment and .NET 8. The asset checks are read-only. The optional recording step needs a **new output folder**.
 
 ```sh
-git apply --unidiff-zero unity/Tools/Flats/GardenListening/hooks.diff
-cp unity/Tools/Flats/GardenListening/Runtime/GardenVent.cs unity/Assets/PragueDrive/Flats/
-cp unity/Tools/Flats/GardenListening/Runtime/FlatView.GardenVent.cs unity/Assets/PragueDrive/Runtime/
-python3 -B unity/Tools/Flats/GardenListening/vent.py --pack unity/Assets/PragueDrive/Resources/Flats
-python3 unity/Tools/metadata.py --write
+python3 -B unity/Tools/Flats/GardenListening/vent.py --check
+python3 -B -m unittest discover -s unity/Tools/Flats/GardenListening
+python3 -B unity/Tools/metadata.py
+dotnet run -c Release --project unity/Tools/Flats/GardenListening/check
+dotnet run -c Release --project unity/Checks/PhotoLoop
+dotnet run -c Release --project unity/Checks/Packs
+dotnet run -c Release --project unity/Checks/Sound
+dotnet run -c Release --project unity/Checks/MixTransitions
 ```
 
-`metadata.py --write` adds three `.meta` files, for `Flats/GardenVent.cs`, `Runtime/FlatView.GardenVent.cs` and `Resources/Flats/GardenListening.bytes`. The GUIDs are path-derived.
+PhotoLoop walks to the cord, opens it with Master muted, checks Ambience mute, pauses, resumes and closes. It walks to the other apartment's switch and verifies the two rooms keep their own state. It uses real `FlatView` calls with transform, clip and audio-source doubles. Packs reads the installed PD01 file. The Unity 6 reference assembly check compiles both the runtime and Editor code. Native audio routing, controller feel and the view from a moving player still need a player run.
 
-## What the diff changes (21 lines added, 6 changed)
+## Recreate the listening take
 
-- `Runtime/FlatView.cs`:
-  - Owns one `GardenVent` and exposes `RoomEnclosure`.
-  - Gives the vent E before the picture frame, lamp and stereo in `Prompt` and `Use`, after the exit and print-shop checks.
-  - On the first garden-flat load, calls `LoadVent`.
-  - On entry, sets the wall low-pass from the vent instead of the fixed 2150 Hz and calls `EnterVent`.
-  - In `Step` (garden flat only), advances the vent, updates the low-pass and calls `ShowVent`.
-  - In `Exit`, settles the vent silently.
-  - The three Unity calls are declared as partial methods.
-- `Sound/DriveSound.cs`: a new optional `roomEnclosure = 1` on `UpdateDrive` scales the room's enclosure, which HillCourts and the walk signal read. It applies indoors only, never on the tram.
-- `Runtime/PragueGame.cs`: passes `roomEnclosure: flats.RoomEnclosure`.
-- `Packs/MeshPack.cs`: `Flats/GardenListening` is added to the required list.
-- `Checks/PhotoLoop/PhotoLoop.csproj`: compiles `Flats/GardenVent.cs`, which `FlatView.cs` now uses.
+```sh
+dotnet run -c Release --project unity/Tools/Flats/GardenListening/check -- --listen unity/Assets/PragueDrive/Resources/Smichov window-take
+ffmpeg -f f32le -ar 48000 -ac 2 -i window-take/garden.f32 -af "volume=32dB,afade=t=in:d=0.2,afade=t=out:st=15.25:d=0.74" window-take/listen.wav
+```
 
-## Verified in a scratch checkout of `5c8d8d5`
+[WindowTake.cs](check/WindowTake.cs) runs the game’s hinge and garden listener at 60 Hz and the synthesizer at 48 kHz stereo. It uses real terrain, camera tops, overhangs and obstacles. The listener stays by the cord and faces the window. The take omits moving traffic, conversations and radio. Its wall filter and latch panning approximate Unity's native spatial playback. The 32 dB boost is for the quiet listening example only. The game always respects player volume.
 
-- `git apply --unidiff-zero --check` and `git diff --check`: clean.
-- `dotnet run -c Release --project unity/Checks/PhotoLoop`: exit 0, no FAIL. It compiles the patched `FlatView.cs` with its shims and drops the partial calls.
-- `dotnet run -c Release --project unity/Checks/Packs`: exit 0, no FAIL. Output includes `decoded and checked winding in Flats/GardenListening.bytes  3 batches, 692 vertices, 912 triangles`.
-- `python3 unity/Tools/metadata.py`: 299 unique GUIDs (3 added), references intact.
-- `python3 -B -m unittest discover -s unity/Tools/Flats`: 53 tests OK (3 skipped), unchanged.
-
-Not verified: a Unity editor compile of `FlatView.GardenVent.cs`, `DriveSound.cs` and `PragueGame.cs` (`Tools/CheckEditorCode.py` needs a Unity 6 editor), the Windows player and the offline Vulkan gallery.
-
-## Merge notes
-
-- #283's CityLamp hook changes the same places:
-  - In `FlatView.cs`, both diffs add one line after each `if (InShop) ...` in `Prompt` and `Use`, and one line after `room.Root.SetActive(false);`.
-  - Both diffs edit the same `MeshPack.cs` required-list line.
-  - When combining them, keep both additions. Ownership does not interact, because CityLamp is Anděl-only and the vent is garden-flat-only.
-- The `UpdateDrive` call in `PragueGame.cs` gains one named argument at the end.
+[The 16-second clip](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Konvarce-window.mp4) uses the exported transforms in `poses.csv` and an authored camera at 30 fps in an offline Vulkan renderer. The player opens the vent at 3 seconds and closes it at 12. The interior is original. Exterior map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL 1.0. Height data include ČÚZK, CC BY 4.0 and NASA SRTM.

@@ -20,10 +20,16 @@ static class Program
 
     static float Db(float a) => 20 * MathF.Log10(a);
 
-    static int Main()
+    static int Main(string[] args)
     {
         string Read(string n) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, n));
         var hill = new FlatPlan("Hill", Read("HillPlan.csv"));
+        if (args.Length == 3 && args[0] == "--listen")
+        {
+            WindowTake.Record(hill, args[1], args[2]);
+            return 0;
+        }
+        if (args.Length != 0) throw new ArgumentException("Expected --listen SMICHOV OUTPUT");
         var city = new FlatPlan("City", Read("CityPlan.csv"));
         var car = new DriveModel();
         var vent = new GardenVent();

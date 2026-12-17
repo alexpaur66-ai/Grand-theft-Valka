@@ -42,21 +42,21 @@ namespace PragueDrive
             return true;
         }
 
-        internal string Prompt => Open ? "E    Close the top light" : "E    Open the top light";
+        internal string Prompt => Open ? "E    Pull cord · Close the window" : "E    Pull cord · Open the window";
 
         /// <summary>Reverse the vent. A release click plays when the catch lets go.</summary>
         internal string Toggle()
         {
             Open = !Open;
-            if (Open && progress <= 0) pending = Cue.Release;
-            return Open ? "Top light open" : "Top light closed";
+            pending = Open && progress <= 0 ? Cue.Release : Cue.None;
+            return Open ? "Window opening" : "Window closing";
         }
 
         /// <summary>Advance by the simulation step. Pause passes nothing, so the
         /// sash and any pending cue wait. Returns the cue to play this frame.</summary>
         internal Cue Step(float dt)
         {
-            if (!(dt > 0)) return Cue.None;
+            if (!(dt > 0) || float.IsInfinity(dt)) return Cue.None;
             float before = progress;
             progress = Math.Clamp(progress + (Open ? dt : -dt) / Seconds, 0, 1);
             Fraction = progress * progress * (3 - 2 * progress);

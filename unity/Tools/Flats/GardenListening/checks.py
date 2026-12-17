@@ -77,7 +77,7 @@ def part_clearance(m, part, pts, fraction):
 
 
 def standing_reach():
-    plan = [r for r in csv.reader((RES / "HillPlan.csv").open()) if r[0] == "block"]
+    plan = [r for r in csv.reader((RES / "HillPlan.csv").read_text(encoding="utf-8").splitlines()) if r[0] == "block"]
     radiator = next(r for r in plan if r[1] == "radiator")
     front = float(radiator[3]) + float(radiator[5]) / 2
     z_min = front + WALKER_HALF
@@ -107,7 +107,7 @@ def run():
     every = np.concatenate([v.posed(np.asarray(m.vertices), part, f)
                             for part, m in v.parts() for f in (0, 1)])
     box_gap = min(float(box_distance(every, np.array(a), np.array(b)).min()) for _, a, b in wb.solid_boxes())
-    uses = {r[1]: (float(r[2]), float(r[3])) for r in csv.reader((RES / "HillPlan.csv").open()) if r[0] == "use"}
+    uses = {r[1]: (float(r[2]), float(r[3])) for r in csv.reader((RES / "HillPlan.csv").read_text(encoding="utf-8").splitlines()) if r[0] == "use"}
     to_use = {k: round(float(np.hypot(x - v.USE[0], z - v.USE[1])), 3) for k, (x, z) in uses.items()}
     open_top = v.posed([(v.SASH_X[0], v.SASH_Y[1], v.SASH_Z[1])], "vent", 1)[0]
     _, dist = v.encode(room=None)
