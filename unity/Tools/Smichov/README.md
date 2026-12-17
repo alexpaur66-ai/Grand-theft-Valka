@@ -70,6 +70,7 @@ See [houses](Houses.md), [architecture](../Architecture/README.md), [trees](foli
 ```sh
 python3 unity/Tools/Smichov/check_route_heights.py
 python3 unity/Tools/Smichov/check_konvarce_grade.py
+python3 unity/Tools/Smichov/check_ground_seams.py
 python3 unity/Tools/Smichov/Terminal/build.py --check
 python3 -I unity/Tools/Editor/probe_positions.py
 python3 unity/Tools/Smichov/grading.py --check
