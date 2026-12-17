@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Built by ../run_check.py against a scratch copy of Wayfinding.cs with install.py applied. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Assets>$(MSBuildThisFileDirectory)../../../../Assets/PragueDrive</Assets>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Assets)/Simulation/*.cs" />
+    <Compile Include="$(Assets)/Geography/*.cs" />
+    <Compile Include="$(Assets)/Wayfinding/DrivePin.cs" />
+    <Compile Include="$(Assets)/Wayfinding/PinTurns.cs" />
+    <Compile Include="$(PatchedWayfinding)" />
+    <Compile Include="PreBake.cs" />
+    <Compile Include="Program.cs" />
+    <None Include="$(Assets)/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Assets)/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../graph.json" Link="graph.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
