@@ -485,6 +485,8 @@ static partial class Program
         WalkChecks();
         if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);
         if (args.Length == 2 && args[0] == "--shoes-wav") Save(args[1], WalkDemo().shoes);
+        IndoorFloorChecks();
+        if (args.Length == 2 && args[0] == "--floors-wav") Save(args[1], FloorsDemo());
         Tram();
         Passing();
         RailTiming();
