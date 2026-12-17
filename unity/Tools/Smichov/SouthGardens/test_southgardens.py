@@ -18,6 +18,7 @@ import shapely as sh  # noqa: E402
 
 import evidence  # noqa: E402
 from SouthGardens import build, context as C  # noqa: E402
+from HillHomes import draw as homes  # noqa: E402
 from BankPath import bank_path  # noqa: E402
 from Konvarce.layer import read_pack, read_pg01, rectangles  # noqa: E402
 
@@ -211,7 +212,11 @@ class Passability(unittest.TestCase):
         rows = np.loadtxt(build.WALK_STEPS, delimiter=',', skiprows=1)
         meshes = read_pack(build.PACK)
         bank = np.loadtxt(bank_path.STEPS, delimiter=',', skiprows=1)
-        self.assertEqual(len(rows), 51 + len(bank))
+        porch = homes.walk_rows()
+        self.assertEqual(len(porch), 2)
+        self.assertEqual(len(rows), 51 + len(bank) + len(porch))
+        np.testing.assert_array_equal(rows[-len(porch):], porch)
+        rows = rows[:-len(porch)]
         np.testing.assert_array_equal(rows[31:31+len(bank)], bank)
         self.assertEqual(rows[30+len(bank), 5], rows[31+len(bank), 5])
         self.assertEqual(sum(m['name'].endswith(' · BP') for m in meshes), 1)

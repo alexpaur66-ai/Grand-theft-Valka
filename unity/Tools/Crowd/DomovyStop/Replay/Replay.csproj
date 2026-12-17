@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs" />
+    <Compile Include="$(PD)/Crowd/StreetLife.cs" />
+    <Compile Include="$(PD)/Crowd/Umbrellas.cs;$(PD)/Crowd/Stride.cs;$(PD)/Crowd/PavementGait.cs;$(PD)/Crowd/CrowdAttention.cs;$(PD)/Crowd/Footprints.cs" />
+    <Compile Include="$(PD)/Walking/*.cs" />
+    <Compile Include="$(PD)/Crowd/DomovyStop.cs;$(PD)/Crowd/DomovyWaiting.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/WalkSteps.csv;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Transit/ReturnTrack.csv;$(PD)/Resources/Crowd/Promenades.csv;$(PD)/Resources/Crowd/DomovyStop.csv;../stop.json"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

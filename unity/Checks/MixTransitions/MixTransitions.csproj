@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
+    <Compile Include="../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/MixLevels.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/DriveSynth.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GarageReflection.cs" />
@@ -25,6 +26,7 @@
     <Compile Include="../../Assets/PragueDrive/Sound/DriveWaves.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/PassingCar.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RailSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/RailTyreSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/WalkSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/DistrictGround.cs" />

@@ -13,7 +13,9 @@ namespace PragueDrive
     public enum XboxDriveButtons : ushort
     {
         // XINPUT_GAMEPAD.wButtons masks. Ignore controls outside this set.
-        None = 0, Pause = 0x10, Accept = 0x1000, Handbrake = 0x2000, Recover = 0x4000, Camera = 0x8000
+        None = 0, DpadLeft = 0x4, DpadRight = 0x8, Pause = 0x10,
+        LeftShoulder = 0x100, RightShoulder = 0x200,
+        Accept = 0x1000, Handbrake = 0x2000, Recover = 0x4000, Camera = 0x8000
     }
 
     public readonly struct XboxDriveInput
@@ -61,7 +63,9 @@ namespace PragueDrive
         internal delegate uint Poll(uint slot, out State state);
 
         const XboxDriveButtons Mapped = XboxDriveButtons.Accept | XboxDriveButtons.Handbrake |
-            XboxDriveButtons.Recover | XboxDriveButtons.Camera | XboxDriveButtons.Pause;
+            XboxDriveButtons.Recover | XboxDriveButtons.Camera | XboxDriveButtons.Pause |
+            XboxDriveButtons.LeftShoulder | XboxDriveButtons.RightShoulder |
+            XboxDriveButtons.DpadLeft | XboxDriveButtons.DpadRight;
         static readonly SteeringProfile Steering = new SteeringProfile(.15f, 1f, 1.5f, 1f);
         static readonly PedalProfile Trigger = new PedalProfile(0f, 255f, .05f, 1f);
 

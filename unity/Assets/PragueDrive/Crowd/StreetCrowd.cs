@@ -97,6 +97,8 @@ namespace PragueDrive
         static Quaternion Rotation(System.Numerics.Quaternion q) => new Quaternion(q.X,q.Y,q.Z,q.W);
 
         readonly StreetLife street;
+        readonly DomovyWaiting waiting;
+        readonly Vector3 waitingExit;
         internal DriveObstacle[] Boxes => street.Boxes;
         internal (float Level, float Pan, float Colour) Conversations(float x, float z, float rightX, float rightZ) =>
             street.Conversations(x, z, rightX, rightZ);
@@ -133,6 +135,8 @@ namespace PragueDrive
         readonly ContactVertex[] contactVertices;
         bool disposed;
 
+        internal void SetReplayHidden(bool hidden) => root.gameObject.SetActive(!hidden);
+
         internal StreetCrowd(MeshLibrary art, Transform parent, DistrictGround ground, SightLine sight)
         {
             if (art == null) throw new ArgumentNullException(nameof(art));
@@ -142,9 +146,15 @@ namespace PragueDrive
             var returnTrack = Resources.Load<TextAsset>("Transit/ReturnTrack");
             var atlas = Resources.Load<Texture2D>("Crowd/Cloth");
             var surface = Resources.Load<Shader>("Shaders/PragueSurface");
-            if (!routes || !residents || !track || !returnTrack || !atlas || !surface)
-                throw new FileNotFoundException("Missing crowd resources.");
-            street = new StreetLife(routes.text, ground, track.text, returnTrack.text);
+            if (!routes || !residents || !track || !returnTrack || !atlas || !surface) throw new FileNotFoundException("Missing crowd resources.");
+            var stop = Resources.Load<TextAsset>("Crowd/DomovyStop");
+            if (stop)
+            {
+                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text);
+                var exit = waiting.HidePoint;
+                waitingExit = new Vector3(exit.X, ground.Sample(exit.X, exit.Y).Height + 1.05f, exit.Y);
+            }
+            street = waiting?.Street ?? new StreetLife(routes.text, ground, track.text, returnTrack.text);
             gait = new PavementGait(street.Residents.Length);
             attention = new CrowdAttention(street.Residents.Length, sight);
             subjects = new CrowdAttention.Subject[street.Residents.Length];
@@ -283,6 +293,7 @@ namespace PragueDrive
         internal void Reset(DriveModel car)
         {
             street.Reset(car);
+            waiting?.Reset(car);
             gait.Reset();
             attention.Reset();
             Wetness = Mathf.Clamp01(Rain);
@@ -290,13 +301,30 @@ namespace PragueDrive
         }
 
         internal void Step(DriveModel car, float dt, DriveObstacle walker = default,
-                           System.Numerics.Vector2? passenger = null, in CrowdAttention.Stimulus player = default)
+                           System.Numerics.Vector2? passenger = null, in CrowdAttention.Stimulus player = default,
+                           Camera viewer = null)
         {
             street.Step(car, dt, walker, passenger);
+            if (waiting != null) waiting.Step(car, dt, walker, passenger, WaitingExitInView(viewer));
             Wetness = Umbrellas.Advance(Wetness, Rain, dt);
             CrowdAttention.Capture(street, subjects);
             attention.Observe(subjects, player, dt);
             Draw(dt);
+        }
+
+        bool WaitingExitInView(Camera viewer)
+        {
+            if (!viewer) return true;
+            var view = viewer.transform;
+            if ((waitingExit-view.position).sqrMagnitude > 145*145) return false;
+            Vector3 centre = viewer.WorldToViewportPoint(waitingExit);
+            // Keep a margin for the body, the umbrella and one frame of camera motion.
+            const float radius = 2;
+            if (centre.z <= -radius) return false;
+            if (centre.z <= radius) return true;
+            float width = viewer.WorldToViewportPoint(waitingExit + radius*view.right).x-centre.x;
+            float height = viewer.WorldToViewportPoint(waitingExit + radius*view.up).y-centre.y;
+            return centre.x >= -width && centre.x <= 1+width && centre.y >= -height && centre.y <= 1+height;
         }
 
         void Draw(float dt)

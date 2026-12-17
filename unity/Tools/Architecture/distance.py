@@ -14,6 +14,7 @@ import shapely as sh
 
 from distance_map import Clearance, verified, OUTER, RES
 from distance_art import ART, REGIONS, SIZE, paint
+import distance_return
 from geometry import elevation, write_pack
 from Horizon import south
 
@@ -92,17 +93,36 @@ class Ground:
         patches = sh.intersection(self.xy[choices], site)
         if abs(sh.area(patches).sum() - site.area) > .005:
             raise ValueError('Incomplete terrain under ' + str(site.centroid))
+        xz, y = self.patch_heights(choices, patches)
+        edge = {}
+        for point in sh.get_coordinates(site):
+            i = np.argmin(((xz-point)**2).sum(axis=1))
+            edge[tuple(point)] = y[i]
+        return y.min(), y.max(), np.median(y), edge
+
+    def patch_heights(self, choices, patches):
         xz, ix = sh.get_coordinates(patches, return_index=True)
         a, b, c = np.moveaxis(self.tri[choices[ix]], 1, 0)
         ax, ay, az = (b-a).T
         bx, by, bz = (c-a).T
         dx, dz = xz.T-a[:, [0, 2]].T
         y = a[:, 1]+(ay*(dx*bz-dz*bx)+by*(dz*ax-dx*az))/(ax*bz-bx*az)
-        edge = {}
-        for point in sh.get_coordinates(site):
-            i = np.argmin(((xz-point)**2).sum(axis=1))
-            edge[tuple(point)] = y[i]
-        return y.min(), y.max(), np.median(y), edge
+        return xz, y
+
+    def edge_profile(self, a, b):
+        """Return the piecewise-linear grade along the wall, including TIN crossings."""
+        line = sh.LineString([a, b])
+        choices = self.search.query(line, predicate='intersects')
+        patches = sh.intersection(self.xy[choices], line)
+        xz, y = self.patch_heights(choices, patches)
+        direction = np.asarray(b) - a
+        fraction = np.clip((xz - a) @ direction / (direction @ direction), 0, 1).round(9)
+        order = np.argsort(fraction)
+        stations, starts = np.unique(fraction[order], return_index=True)
+        if not len(stations) or stations[0] > 1e-6 or stations[-1] < 1-1e-6:
+            raise ValueError(f'Incomplete terrain at return frontage {a}–{b}')
+        # Prefer the higher sample where adjacent triangles meet.
+        return stations, np.maximum.reduceat(y[order], starts)
 
 
 def tint(rgb, amount):
@@ -114,10 +134,18 @@ class Batch:
         self.name, self.texture = name, texture
         self.xyz, self.uv, self.n, self.rgb, self.index = [], [], [], [], []
 
-    def wall(self, a, b, y0, y1, region, color, u0, u1, floors=1):
-        start, end = REGIONS[region]
-        if region == 'flats':
-            start = end - 264*floors
+    def wall(self, a, b, y0, y1, region, color, u0, u1, floors=1, row=None):
+        start, end = REGIONS['flats' if region == 'plaster' else region]
+        if region in ('flats', 'plaster'):
+            if row is None:
+                start = end - 264*floors
+            else:
+                start += 264*row
+                end = start + 264
+        if region == 'plaster':
+            # Sample the uninterrupted plaster beside the opening in this bay.
+            u0, u1 = u0+12/SIZE, u0+52/SIZE
+            start, end = start+32, end-32
         v0, v1 = 1-(end-4)/SIZE, 1-(start+4)/SIZE
         x, z = a
         px, pz = b
@@ -211,6 +239,7 @@ class District:
         self.group = defaultdict(list)
         self.ground = ground
         self.sites = sites
+        self.return_area = distance_return.frontage_area()
         self.known = np.array([(site.centroid.x, site.centroid.y, site.area, record['height'])
                                for record, site in sites if record['height'] > 0])
 
@@ -235,6 +264,7 @@ class District:
         rng = random.Random(record['id'])
         tile = self.batch(False, site.centroid)
         low, high, grade, ground = self.ground.profile(site)
+        near_return = self.return_area.intersects(site)
         height = self.height(record, site)
         shed = height < 6.2 or site.area < 46
         ground_floor = 'garage' if shed else 'entry'
@@ -299,6 +329,11 @@ class District:
                     # one datum as the garden falls four metres to the east.
                     tile.wall(a, b, low-.65, high+.12, 'stone', tint(color, .81), u0, u1)
                     tile.wall(a, b, high+.12, top, 'flats', color, u0, u1)
+                elif near_return:
+                    sill = min(eave-2.27, grade+.14)
+                    distance_return.frontage(tile, a, b, self.ground.edge_profile(a, b),
+                                             width, bays, sill, top, color, tint(color, .81),
+                                             u0, modern, site.area < 46)
                 else:
                     tile.wall(a, b, low-.65, toe, 'stone', tint(color, .81), u0, u1)
                     floors = max(1, int(round((top-toe)/3.12)))

@@ -24,8 +24,14 @@ namespace PragueDrive
         // linearly interpolated between the previous and current along-track
         // positions of the wheel, separately for each rail.
         public readonly float Along;
+        // Seconds from the line contact to the end of the confirming step.
+        internal readonly double Age;
 
         public RailPulse(int wheel, int side, float strength, float crossSpeed, bool inward, float along)
+            : this(wheel, side, strength, crossSpeed, inward, along, 0) { }
+
+        internal RailPulse(int wheel, int side, float strength, float crossSpeed, bool inward, float along,
+                           double age)
         {
             Wheel = wheel;
             Side = side;
@@ -33,6 +39,7 @@ namespace PragueDrive
             CrossSpeed = crossSpeed;
             Inward = inward;
             Along = along;
+            Age = age;
         }
     }
 
@@ -40,7 +47,7 @@ namespace PragueDrive
     //
     // Rails lie at +-Gauge/2 from the mapped centre line, measured to the inner
     // face of each running head, as in the project's rail texture. The tram
-    // alignment is the polyline of Transit/Track.csv (X east, Z north, metres).
+    // alignment is a polyline such as Transit/Track.csv (X east, Z north, metres).
     // A wheel is a point. Its signed distance to the polyline is continuous
     // across every joint of the polyline, so a vertex cannot count twice.
     // Each wheel and rail keeps a side with a small dead band, so a car parked
@@ -101,11 +108,10 @@ namespace PragueDrive
         readonly RailPulse[] pulses = new RailPulse[MaxWheels * 2];
         // Rail crossings seen but not yet confirmed by leaving the dead band.
         readonly bool[] pending = new bool[MaxWheels * 2], pendInward = new bool[MaxWheels * 2];
-        readonly float[] pendAt = new float[MaxWheels * 2], pendFrac = new float[MaxWheels * 2];
+        readonly float[] pendAt = new float[MaxWheels * 2];
         readonly float[] pendStrength = new float[MaxWheels * 2], pendCross = new float[MaxWheels * 2];
-        readonly long[] pendFrame = new long[MaxWheels * 2];
-        readonly double[] pulseKey = new double[MaxWheels * 2];
-        long frame;
+        readonly double[] pendTime = new double[MaxWheels * 2];
+        double time;
         int pulseCount;
 
         // Pulses of the latest Step. Valid for indices below PulseCount.
@@ -217,6 +223,7 @@ namespace PragueDrive
             Array.Clear(side, 0, side.Length);
             Array.Clear(covered, 0, covered.Length);
             Array.Clear(pending, 0, pending.Length);
+            time = 0;
             pulseCount = 0;
         }
 
@@ -240,11 +247,11 @@ namespace PragueDrive
         public int Step(float dt, float[] wheelX, float[] wheelZ, int wheels)
         {
             pulseCount = 0;
-            ++frame;
             if (wheelX == null || wheelZ == null) throw new ArgumentNullException(wheelX == null ? nameof(wheelX) : nameof(wheelZ));
             if (wheels < 0 || wheels > MaxWheels || wheels > wheelX.Length || wheels > wheelZ.Length)
                 throw new ArgumentOutOfRangeException(nameof(wheels));
             if (!(dt > 0f) || float.IsInfinity(dt)) return 0;
+            time += dt;
             for (int w = 0; w < wheels; ++w)
             {
                 bool gap = dt > MaxDelta;
@@ -289,10 +296,10 @@ namespace PragueDrive
                     {
                         // The rail line was crossed in this step. Remember where, in
                         // case the dead band delays the confirmation to a later step.
+                        float contact = Fraction(w, rail, d);
                         pending[slot] = true;
-                        pendAt[slot] = Crossing(w, rail, s);
-                        pendFrac[slot] = Fraction(w, rail, d);
-                        pendFrame[slot] = frame;
+                        pendAt[slot] = lastAlong[w] + contact * (s - lastAlong[w]);
+                        pendTime[slot] = time - dt * (1 - contact);
                         pendStrength[slot] = strength;
                         pendCross[slot] = cross;
                         pendInward[slot] = rail * (d - lastLateral[w]) < 0f;
@@ -306,25 +313,14 @@ namespace PragueDrive
                     if (e * now < -Hysteresis)
                     {
                         side[slot] = (sbyte)-now;
-                        if (!pending[slot])
-                        {
-                            // No remembered crossing (cannot normally happen):
-                            // interpolate within this step only.
-                            pendAt[slot] = Crossing(w, rail, s);
-                            pendFrac[slot] = Fraction(w, rail, d);
-                            pendFrame[slot] = frame;
-                            pendStrength[slot] = strength;
-                            pendCross[slot] = cross;
-                            pendInward[slot] = rail * (d - lastLateral[w]) < 0f;
-                        }
                         pending[slot] = false;
-                        pulses[pulseCount++] = new RailPulse(w, rail, pendStrength[slot], pendCross[slot], pendInward[slot], pendAt[slot]);
-                        pulseKey[pulseCount - 1] = pendFrame[slot] + pendFrac[slot];
+                        pulses[pulseCount++] = new RailPulse(w, rail, pendStrength[slot], pendCross[slot],
+                            pendInward[slot], pendAt[slot], time - pendTime[slot]);
                     }
                 }
                 // Two pulses of one wheel are given in the order crossed, which a
                 // delayed confirmation can disturb.
-                if (pulseCount - first == 2 && pulseKey[first + 1] < pulseKey[first])
+                if (pulseCount - first == 2 && pulses[first + 1].Age > pulses[first].Age)
                 {
                     var tmp = pulses[first]; pulses[first] = pulses[first + 1]; pulses[first + 1] = tmp;
                 }
@@ -335,18 +331,8 @@ namespace PragueDrive
             return pulseCount;
         }
 
-        // Along-track position where wheel w was on the rail line between the
-        // previous and the current sample: linear interpolation, clamped to the two
-        // samples so it can never extrapolate. On a bend this is the chord between
-        // two stations, which is exact on a straight line and, at tram speeds
-        // (a few cm of lateral travel per frame), differs from the true arc by far
-        // less than the Along tolerance of a rail clack.
-        float Crossing(int w, int rail, float s)
-        {
-            float f = Fraction(w, rail, lateral[w]);
-            return lastAlong[w] + f * (s - lastAlong[w]);
-        }
-
+        // Interpolate the station and time within the samples that bracket
+        // the running edge. The interpolation follows the chord on a bend.
         float Fraction(int w, int rail, float d)
         {
             float span = d - lastLateral[w];

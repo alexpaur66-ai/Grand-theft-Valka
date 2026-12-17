@@ -309,6 +309,16 @@ class SouthCourt(unittest.TestCase):
         else:
             self.assertTrue(sc.PACK.exists(), 'Bake SouthCourt.bytes with --pack')
 
+    def test_paint_is_independent_of_remote_asphalt(self):
+        ground = sc.read_ground()
+        # A new group changes STRtree traversal even for far-away paint.
+        # Exercise the original court against a second, reordered tree.
+        expected = sc.bake(self.court, ground)[0][0]
+        changed = [(kind, tri[::-1]) for kind, tri in ground]
+        actual = sc.bake(self.court, changed)[0][0]
+        for key in ('positions', 'normals', 'uvs', 'indices'):
+            np.testing.assert_array_equal(actual[key], expected[key], key)
+
     def test_preview_pack_sits_on_the_apron(self):
         ground = sc.preview_ground(self.court)
         batches, info = sc.bake(self.court, ground)
