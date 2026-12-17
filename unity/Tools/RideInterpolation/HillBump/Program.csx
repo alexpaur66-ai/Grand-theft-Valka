@@ -9,8 +9,8 @@ using PragueDrive.HillBump;
 using static System.MathF;
 
 // HillBump: the crossover's 5.74 m/s² peak at route metre 2307.4 on Na Konvářce.
-// Drives generated copies of the production ride model (as shipped and with
-// fix.diff) with the StreetFeel / RideInterpolation driver, and judges each run
+// Drives generated copies of the production ride model (rigid stop baseline and
+// production) with the StreetFeel / RideInterpolation driver, and judges each run
 // on the all-tick reference at the display instants (one tick behind the wall
 // clock), resampled to the 60 Hz comparison clock, exactly as RideInterpolation.
 static class HillBumpCheck
@@ -28,6 +28,11 @@ static class HillBumpCheck
         public float Seconds, FinalX, FinalZ; public int StopWheel = -1; public int Steps;
         public FeelTrace Trace = new();
     }
+
+    static void SameGT(string tag, Result a, Result b) =>
+        Check(a.Peak == b.Peak && a.Window == b.Window && a.Jolts == b.Jolts &&
+              a.StopTicks == b.StopTicks && a.Impacts == b.Impacts && a.Steps == b.Steps &&
+              a.FinalX == b.FinalX && a.FinalZ == b.FinalZ, $"{tag} changed GT controls or ride");
 
     static Vector2 Offset(RouteDriver r, float s, float lateral)
     {
@@ -142,14 +147,14 @@ static class HillBumpCheck
         void Say(string s) { Console.WriteLine(s); lines.Add(s); }
 
         // 1. The generated copy is the production model: drive it beside DriveModel.
-        var twinRun = Drive(shipped, d, outbound, 200, true, twin: new DriveModel());
-        Check(twinRun.Steps == 0, $"ShippedModel diverged from DriveModel on {twinRun.Steps} frames");
+        var twinRun = Drive(fixedM, d, outbound, 200, true, twin: new DriveModel());
+        Check(twinRun.Steps == 0, $"FixedModel diverged from DriveModel on {twinRun.Steps} frames");
         // 2. Reproduce the reported peak: whole outbound gold line, crossover, 200 Hz.
         Say("Whole gold line, 48.6 km/h cap, all-tick reference at display instants on the 60 Hz clock");
-        Say("  run                    | shipped peak (m/s², s)  jolts impacts stop-events | fixed peak (m/s², s)  jolts impacts stop-events | bump window ±15 m shipped → fixed");
+        Say("  run                    | rigid peak (m/s², s)  jolts impacts stop-events | fixed peak (m/s², s)  jolts impacts stop-events | bump window ±15 m rigid → fixed");
         foreach (var (route, dir) in new[] { (outbound, "out"), (inbound, "in") })
         foreach (bool cross in new[] { true, false })
-        foreach (double hz in new double[] { 30, 60, 144, 200, 240 })
+        foreach (double hz in new double[] { 30, 59.94, 60, 90, 120, 144, 165, 200, 240 })
         {
             var a = Drive(shipped, d, route, hz, cross);
             var b = Drive(fixedM, d, route, hz, cross);
@@ -159,6 +164,12 @@ static class HillBumpCheck
             Check(b.Impacts <= a.Impacts, $"{tag} fix adds impacts ({a.Impacts} → {b.Impacts})");
             Check(b.Jolts <= a.Jolts, $"{tag} fix adds jolts ({a.Jolts} → {b.Jolts})");
             Check(b.Window <= Max(a.Window, 3f), $"{tag} fix worsens the bump window");
+            // The other inbound slope change at 796–805 m can still trigger
+            // the 3 m/s² detector on either car. Keep the per-route comparisons
+            // above and require all central passes at this bend below 3 m/s².
+            Check(b.StopTicks == 0, $"{tag} hard stop on the gold line");
+            Check(b.Window < 3f, $"{tag} unresolved jolt at the Na Konvářce bend");
+            if (!cross) SameGT(tag, a, b);
             if (cross && dir == "out" && hz == 200)
             {
                 Check(Abs(a.Peak - 5.740f) < .0005f && Abs(a.PeakS - BumpS) < .05f, $"did not reproduce 5.740 m/s² at {BumpS} (got {a.Peak:F3} at {a.PeakS:F2})");
@@ -170,19 +181,21 @@ static class HillBumpCheck
         // 3. Hill stretch only: road offsets and wet, both cars and directions.
         Say("");
         Say("Na Konvářce stretch, route metres 2200–2420 (inbound mirrored), aim offset across the lane; peak within ±15 m of the bump");
-        Say("  run                              | shipped peak  rigid-stop ticks (wheel) | fixed peak  rigid-stop ticks");
+        Say("  run                              | rigid peak    rigid-stop ticks (wheel) | fixed peak  rigid-stop ticks");
         foreach (var (route, dir) in new[] { (outbound, "out"), (inbound, "in") })
         foreach (bool cross in new[] { true, false })
-        foreach (float lateral in new[] { -.3f, 0f, .3f })
-        foreach (var (hz, wet) in new[] { (60.0, false), (144.0, false), (200.0, false), (60.0, true) })
+        foreach (float lateral in new[] { -.3f, -.15f, 0f, .15f, .3f })
+        foreach (var (hz, wet) in new[] { (60.0, false), (90.0, false), (144.0, false), (200.0, false), (60.0, true), (165.0, true) })
         {
             float from = route.Reverse ? route.Length - 2420 : 2200, to = route.Reverse ? route.Length - 2200 : 2420;
             var a = Drive(shipped, d, route, hz, cross, from, to, lateral, wet);
             var b = Drive(fixedM, d, route, hz, cross, from, to, lateral, wet);
-            string tag = $"{(cross ? "Crossover" : "GT"),-9} {dir,-3} {lateral,4:+0.0;-0.0;0.0} m {hz,3:0} Hz{(wet ? " wet" : "")}";
+            string tag = $"{(cross ? "Crossover" : "GT"),-9} {dir,-3} {lateral,5:+0.00;-0.00;0.00} m {hz,3:0} Hz{(wet ? " wet" : "")}";
             Say($"  {tag,-32} | {a.Window,6:F3} {a.StopTicks,6} ({(a.StopWheel < 0 ? "-" : "FL FR RL RR".Split(' ')[a.StopWheel])})             | {b.Window,6:F3} {b.StopTicks,6}");
             Check(a.Arrived && b.Arrived, $"{tag} did not arrive");
             Check(b.Impacts <= a.Impacts, $"{tag} fix adds impacts");
+            Check(b.StopTicks == 0, $"{tag} hard stop on the hill");
+            if (!cross) SameGT(tag, a, b);
             Check(b.Window <= Max(a.Window * 1.05f, 3f), $"{tag} fix worsens the bump ({a.Window:F3} → {b.Window:F3})");
         }
 

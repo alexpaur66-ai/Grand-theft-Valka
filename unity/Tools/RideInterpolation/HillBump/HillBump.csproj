@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Production simulation and ground, the StreetFeel driver and metric,
-         and two generated copies of the ride model: as shipped and with the fix. -->
+         and two generated copies of the ride model: rigid baseline and current production. -->
     <Compile Include="$(PD)/Simulation/*.cs" />
     <Compile Include="$(PD)/Geography/*.cs;$(PD)/Walking/Walk*.cs" />
     <Compile Include="$(PD)/Atmosphere/ShowerField.cs;$(PD)/Cabin/CabinReadings.cs;$(PD)/Cabin/WiperDrive.cs" />

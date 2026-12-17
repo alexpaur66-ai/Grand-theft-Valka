@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Generate the two test-only copies of the production ride model used by HillBump.
 
-Probe/ShippedModel.g.csx  DriveModel + DriveRide + DriveContacts renamed, physics untouched.
-Probe/FixedModel.g.csx    the same with the anchored edits in FIX applied.
+Probe/ShippedModel.g.csx  the former rigid arch stop, for comparison.
+Probe/FixedModel.g.csx    the current production suspension, without changes.
 
 Both add an AfterTick callback and the partial-tick accumulator, as
 RideInterpolation/make_traced.py does. Probe.csx reads their private state.
-fix.diff is the same edit as a zero-context patch against the production file.
+fix.diff documents the change from rigid to progressive stops with zero context.
 Run with --check to fail when any generated file is stale.
 """
 import difflib
@@ -26,64 +26,30 @@ MEMBERS = ("        // HILLBUMP TRACE members.\n"
            "        public Action AfterTick { get; set; }\n"
            "        public double PendingTicks => ticks;\n\n")
 
-# (file, exact production text, replacement). Each anchor must occur once.
-FIX = [
-    ("DriveRide.cs",
-     "        readonly float[] ground = new float[4], contact = new float[4], droop = new float[4];\n",
-     "        readonly float[] ground = new float[4], contact = new float[4], droop = new float[4];\n"
-     "        readonly float[] stopHeight = new float[4]; // HILLBUMP: last arch-stop height per wheel\n"
-     "        bool stopValid;\n"),
-    ("DriveRide.cs",
-     "            Bump = heaveRate = pitchRate = rollRate = acceleration = 0f;\n",
-     "            Bump = heaveRate = pitchRate = rollRate = acceleration = 0f;\n"
-     "            stopValid = false;\n"),
-    ("DriveRide.cs",
-     "                if (heave >= minHeight) continue;\n"
-     "                heave = minHeight;\n"
-     "                heaveRate = Max(0, heaveRate);\n",
-     "                // HILLBUMP: a 15 mm progressive rubber ahead of the rigid arch\n"
-     "                // limit. If the limit is still reached, the body takes the stop's\n"
-     "                // own rate (at most a road-grade rate) instead of zero, so it\n"
-     "                // leaves the stop without a velocity step.\n"
-     "                float stopRate = stopValid ? Clamp((minHeight - stopHeight[i]) / Dt, -maxSlopeRate, maxSlopeRate) : 0f;\n"
-     "                stopHeight[i] = minHeight;\n"
-     "                float gap = (float)(heave - minHeight);\n"
-     "                if (gap < StopRubber)\n"
-     "                {\n"
-     "                    float press = Min(1f, (StopRubber - gap) / StopRubber);\n"
-     "                    heaveRate += RubberStiffness * StopRubber * press * press * Dt;\n"
-     "                }\n"
-     "                if (heave >= minHeight) continue;\n"
-     "                heave = minHeight;\n"
-     "                heaveRate = Max(heaveRate, Max(0f, stopRate));\n"),
-    ("DriveRide.cs",
-     "                if (heave >= minHeight) continue;\n"
-     "                heave = minHeight;\n"
-     "                heaveRate = Max(heaveRate, Max(0f, stopRate));\n"
-     "            }\n",
-     "                if (heave >= minHeight) continue;\n"
-     "                heave = minHeight;\n"
-     "                heaveRate = Max(heaveRate, Max(0f, stopRate));\n"
-     "            }\n"
-     "            stopValid = true;\n"),
-    ("DriveRide.cs",
-     "        float MeanContact() =>",
-     "        // HILLBUMP: rubber travel before the rigid arch stop, and its stiffness\n"
-     "        // per metre of travel. Fully compressed it adds 4.5 m/s\u00b2 upward.\n"
-     "        const float StopRubber = .015f, RubberStiffness = 300f;\n\n"
-     "        float MeanContact() =>"),
-]
-
-
 def source(name: str, fixed: bool) -> str:
     text = (SIM / name).read_text(encoding="utf-8")
-    if fixed:
-        for file, old, new in FIX:
-            if file != name:
-                continue
-            if text.count(old) != 1:
-                sys.exit(f"fix anchor not found exactly once in {name}: {old[:60]!r}")
-            text = text.replace(old, new)
+    if fixed or name != "DriveRide.cs":
+        return text
+    # Restore only the old stop. All other vehicle inputs, filtering, contacts,
+    # steering and suspension rates stay paired with the live production model.
+    start = text.index("        // The crossover has a shorter arch")
+    end = text.index("        float MeanContact()", start)
+    text = text[:start] + text[end:]
+    start = text.index("            if (IsCrossover)\n            {\n                CrossoverStops(")
+    end = text.index("            float tilt = Sin(pitch)", start)
+    text = text[:start] + text[end:]
+    reverse = [
+        ("        readonly float[] lastStop = new float[4];\n        bool sampledStops;\n", ""),
+        ("            sampledStops = false;\n", ""),
+        ("                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - .058f;",
+         "                // On the crossover leave space for the turned shoulder of\n"
+         "                // the 324 mm tyre below the 382 mm wheel arch.\n"
+         "                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f);"),
+    ]
+    for old, replacement in reverse:
+        if text.count(old) != 1:
+            sys.exit(f"Rigid comparison anchor missing or ambiguous: {old[:60]!r}")
+        text = text.replace(old, replacement)
     return text
 
 
@@ -104,15 +70,15 @@ def build(cls: str, fixed: bool) -> str:
     anchor = f"    public sealed partial class {cls}\n    {{\n"
     code = code.replace(anchor, anchor + MEMBERS, 1)
     head = (f"// <auto-generated> by unity/Tools/RideInterpolation/HillBump/make_probe.py from the\n"
-            f"// production ride model{' with the HillBump fix' if fixed else ''}. Do not edit. Test harness only.\n")
+            f"// production ride model{' with progressive stops' if fixed else ' before the change'}. Do not edit. Test harness only.\n")
     return head + "\n".join(sorted(usings)) + "\n\nnamespace PragueDrive.HillBump\n{\n" + code + "}\n"
 
 
 def patch() -> str:
-    """Zero-context unified diff of FIX against the production sources."""
+    """Zero-context unified diff from the original limits to the running model."""
     out = []
     for name in FILES:
-        a = (SIM / name).read_text(encoding="utf-8").splitlines(keepends=True)
+        a = source(name, False).splitlines(keepends=True)
         b = source(name, True).splitlines(keepends=True)
         if a == b:
             continue
@@ -141,4 +107,4 @@ if __name__ == "__main__":
     if stale:
         sys.exit("stale: " + ", ".join(stale) + " (run python3 make_probe.py)")
     if "--check" in sys.argv[1:]:
-        print("ShippedModel, FixedModel and fix.diff match the production sources and FIX")
+        print("Rigid baseline, live suspension and fix.diff match the production sources")

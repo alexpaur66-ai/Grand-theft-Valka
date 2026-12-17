@@ -1,31 +1,56 @@
 --- a/unity/Assets/PragueDrive/Simulation/DriveRide.cs
 +++ b/unity/Assets/PragueDrive/Simulation/DriveRide.cs
-@@ -40,0 +41,2 @@
-+        readonly float[] stopHeight = new float[4]; // HILLBUMP: last arch-stop height per wheel
-+        bool stopValid;
+@@ -41,0 +42,2 @@
++        readonly float[] lastStop = new float[4];
++        bool sampledStops;
 @@ -67,0 +70 @@
-+            stopValid = false;
-@@ -176,0 +180,4 @@
++            sampledStops = false;
+@@ -175,0 +179,36 @@
++        }
 +
-+        // HILLBUMP: rubber travel before the rigid arch stop, and its stiffness
-+        // per metre of travel. Fully compressed it adds 4.5 m/s² upward.
-+        const float StopRubber = .015f, RubberStiffness = 300f;
-@@ -206,0 +214,12 @@
-+                // HILLBUMP: a 15 mm progressive rubber ahead of the rigid arch
-+                // limit. If the limit is still reached, the body takes the stop's
-+                // own rate (at most a road-grade rate) instead of zero, so it
-+                // leaves the stop without a velocity step.
-+                float stopRate = stopValid ? Clamp((minHeight - stopHeight[i]) / Dt, -maxSlopeRate, maxSlopeRate) : 0f;
-+                stopHeight[i] = minHeight;
-+                float gap = (float)(heave - minHeight);
-+                if (gap < StopRubber)
++        // The crossover has a shorter arch than the GT. The final 15 mm compress a
++        // progressive rubber stop before the rigid limit protects the tyre shoulder.
++        void CrossoverStops(float tilt, float lean, float maxSlopeRate)
++        {
++            const float travel = .015f, limit = .032f, fullPush = 4.5f; // metres, metres, m/s²
++            float floor = float.NegativeInfinity, rate = 0, push = 0;
++            for (int i = 0; i < 4; ++i)
++            {
++                // Use the same predicted body position for all four springs. Applying
++                // a hard correction inside this loop would unload the later wheels.
++                float stop = contact[i] + tilt * End(i) - lean * Side(i) - limit;
++                float compression = (float)(stop - heave) + travel;
++                if (compression > 0)
 +                {
-+                    float press = Min(1f, (StopRubber - gap) / StopRubber);
-+                    heaveRate += RubberStiffness * StopRubber * press * press * Dt;
++                    float ratio = Min(1, compression / travel);
++                    push += fullPush * ratio * ratio;
 +                }
-@@ -209,2 +228,3 @@
--                heaveRate = Max(0, heaveRate);
--            }
-+                heaveRate = Max(heaveRate, Max(0f, stopRate));
++                // At a tie the faster rising corner sets the next limit,
++                // regardless of the order in which the wheels are sampled.
++                if (stop >= floor)
++                {
++                    float velocity = sampledStops ? (stop - lastStop[i]) / Dt : 0;
++                    rate = stop == floor ? Max(rate, velocity) : velocity;
++                    floor = stop;
++                }
++                lastStop[i] = stop;
 +            }
-+            stopValid = true;
++            sampledStops = true;
++            heaveRate += push * Dt;
++            if (heave >= floor) return;
++            heave = floor;
++            // Leave the hard stop at the road's velocity. A kerb step cannot
++            // inject more velocity than a steep continuous grade at this speed.
++            heaveRate = Max(heaveRate, Clamp(rate, -maxSlopeRate, maxSlopeRate));
+@@ -200,0 +240,6 @@
++            if (IsCrossover)
++            {
++                CrossoverStops(Sin(pitch), Sin(roll), maxSlopeRate);
++                return;
++            }
++
+@@ -204,3 +249 @@
+-                // On the crossover leave space for the turned shoulder of
+-                // the 324 mm tyre below the 382 mm wheel arch.
+-                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f);
++                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - .058f;
