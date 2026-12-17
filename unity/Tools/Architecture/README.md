@@ -44,6 +44,10 @@ columns. One striped canopy shades the known Plzeňská bay behind the column.
 The bay plan gives the render and camera ceiling generators the same bounds.
 The fascia carries the existing PEKÁRNA category sign. [Survey and source views](ShopSurvey/README.md)
 
+The shopfront mullions, transoms and door frames use a satin aluminium
+finish. Dark painted steel sits below the glazing. Both use the existing
+solid surface shader and separate vertex-coloured batches. [Day and moonlight comparison](../MaterialStudy/ShopMetal/README.md)
+
 The shop sheet keeps the shader's layout: back walls above V 0.367 glow
 at blue hour, the lettering, title and plaques below it glow less. Room
 ceilings, floors, side walls and the recess paving sample a plain wall

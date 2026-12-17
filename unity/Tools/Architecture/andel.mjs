@@ -12,6 +12,9 @@ const batches=[]
 const rnd=randomSequence(341)
 const plate={name:'Spandrels and reveals',smoothness:.27}
 const metal={name:'Bronze and steel',smoothness:.56,metallic:.24}
+// Solid shop fittings use the existing material constants and vertex tint.
+const aluminium={name:'Shop aluminium',smoothness:.655,metallic:.82}
+const paintedSteel={name:'Shop painted steel',smoothness:.595,metallic:0}
 const light={name:'Soffit lights',mode:'unlit'}
 const mirror={name:'Curtain wall',texture:'Architecture/AndelGlass',smoothness:.79,metallic:.16}
 const shade={name:'Shop glass',texture:'Architecture/AndelGlass',mode:'glass',smoothness:.85,metallic:.13}
@@ -207,7 +210,7 @@ function title(f,u,width){
 // 2.62 m, a clerestory to the soffit at 4.19 m, sliding door pairs of
 // 1.8 to 2.1 m and slim kick plates. All of these are estimates read from
 // photograph proportions, not measurements.
-const H=4.19,alu=0xa7acaa,ink=0x2b3134
+const H=4.19,alu=0xe2e6e4,ink=0x2b3134
 const kinds={shop:.35,service:.25,door:.35}
 const layout=new Map(Object.entries(bayPlan.edges).map(([k,v])=>[+k,v.bays]))
 const depthOf=bay=>bay?bay.depth??kinds[bay.kind]??0:0
@@ -255,11 +258,11 @@ function signBoard(g,uA,uB,index,y=3.02,outset=0){
 function doorPair(g,u0,u1){
   // Two sliding leaves with slim frames, a header and pull bars.
   const mid=(u0+u1)/2
-  g.bar(metal,alu,u0,u1,2.5,2.6,-.04,.07)
+  g.bar(aluminium,alu,u0,u1,2.5,2.6,-.04,.07)
   for(const [a,b] of [[u0,mid],[mid,u1]]){
-    g.bar(metal,alu,a,a+.045,.02,2.5,-.03,.05)
-    g.bar(metal,alu,b-.045,b,.02,2.5,-.03,.05)
-    g.bar(metal,alu,a,b,.02,.09,-.03,.05)
+    g.bar(aluminium,alu,a,a+.045,.02,2.5,-.03,.05)
+    g.bar(aluminium,alu,b-.045,b,.02,2.5,-.03,.05)
+    g.bar(aluminium,alu,a,b,.02,.09,-.03,.05)
     const x=a<mid-.01?b-.16:a+.16
     g.bar(metal,0xd8dcda,x-.015,x+.015,.85,1.55,.05,.09,true)
   }
@@ -371,15 +374,15 @@ function shopfront(f,bay,uA,uB,D,left,right,id){
   for(const [a,b] of spans)if(b-a>.75)windowDisplay(g,a,b,index,a===uA)
   // Glass with mullions, transom and kick plate.
   g.front(shade,0xc8dde6,uA,uB,.02,H-.02,.0,glassUV(g,uA,uB,.02,H-.02),54)
-  for(const [a,b] of spans)if(b-a>.02)g.bar(metal,ink,a,b,.02,.3,-.04,.04)
+  for(const [a,b] of spans)if(b-a>.02)g.bar(paintedSteel,ink,a,b,.02,.3,-.04,.04)
   const modules=[]
   for(const [a,b] of spans){
     const n=Math.max(1,Math.round((b-a)/1.35))
     for(let j=0;j<=n;j++)modules.push(a+(b-a)*j/n)
   }
-  for(const u of modules)g.bar(metal,alu,u-.03,u+.03,.02,H,-.05,.06)
-  g.bar(metal,alu,uA,uB,2.6,2.68,-.05,.06)
-  g.bar(metal,alu,uA,uB,H-.07,H,-.05,.06)
+  for(const u of modules)g.bar(aluminium,alu,u-.03,u+.03,.02,H,-.05,.06)
+  g.bar(aluminium,alu,uA,uB,2.6,2.68,-.05,.06)
+  g.bar(aluminium,alu,uA,uB,H-.07,H,-.05,.06)
   if(d0!=null)doorPair(g,d0,d1)
   if(index===0)bakeryTrim(g,id,uA,uB,left,right)
   if(bay.band){
@@ -407,7 +410,7 @@ function service(f,u0,u1,D){
   g.front(plate,0x5c6264,u0,u1,.02,H,0)
   for(let y=.08;y<2.4;y+=.09)g.front(metal,0x7d8486,u0+.08,u1-.08,y,y+.05,.012)
   for(let y=2.62;y<H-.12;y+=.11)g.bar(metal,0x41484a,u0+.08,u1-.08,y,y+.04,.01,.05)
-  g.bar(metal,alu,u0,u1,2.42,2.52,.0,.06)
+  g.bar(aluminium,alu,u0,u1,2.42,2.52,.0,.06)
 }
 
 function entrance(f,bay,uA,uB,D){
@@ -421,8 +424,8 @@ function entrance(f,bay,uA,uB,D){
   g.end(plate,0xb9ad98,uB,.03,H,-Di,0,scale(g.t,-1))
   g.cap(light,0xffe3a8,uA+.4,uB-.4,H-.06,-.8,-.5,down)
   g.front(shade,0xc8dde6,uA,uB,.02,H-.02,0,glassUV(g,uA,uB,.02,H-.02),50)
-  for(const u of [uA,uB])g.bar(metal,alu,u-.03,u+.03,.02,H,-.05,.06)
-  g.bar(metal,alu,uA,uB,2.6,2.68,-.05,.06)
+  for(const u of [uA,uB])g.bar(aluminium,alu,u-.03,u+.03,.02,H,-.05,.06)
+  g.bar(aluminium,alu,uA,uB,2.6,2.68,-.05,.06)
   doorPair(g,uA+.1,uB-.1)
   address(g,(uA+uB)/2,bay.plaque)
 }

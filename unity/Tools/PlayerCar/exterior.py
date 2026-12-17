@@ -6,7 +6,8 @@ are stored relative to hinges; the fixed shell and lights keep their origins.
 import math
 
 import numpy as np
-from shapely.geometry import MultiPoint
+from shapely import get_coordinates
+from shapely.geometry import MultiPoint, Polygon
 
 import playercar as pc
 
@@ -317,6 +318,51 @@ def sash(mesh, pane, side):
         patch(mesh, [outer, inner], [0, 1, 0], pc.color('232a2e'))
 
 
+def mirror_depth(point, housing):
+    distances = pc.ray_distances(point, [0., 0., 1.], housing)
+    hit = distances.min(initial=math.inf)
+    if not math.isfinite(hit):
+        raise ValueError('Mirror glass exceeds its housing')
+    faces = housing[np.abs(distances - hit) < 1e-7]
+    normals = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    slopes = np.abs(normals[:, 2]) / np.linalg.norm(normals, axis=1)
+    # Set the glass 1.5 mm off the nearest face along its normal. Limit the
+    # depth change to 10 mm at the shallow underside of the mount.
+    return hit - .0015 / max(float(slopes.max()), .15)
+
+
+def mirror_setback(points, indices, housing, clearance=.0005):
+    """Extra depth needed to clear each housing facet across a whole mirror triangle."""
+    normals = np.cross(housing[:, 1] - housing[:, 0], housing[:, 2] - housing[:, 0])
+    rear = normals[:, 2] < -1e-10
+    housing, normals = housing[rear], normals[rear]
+    corners = housing[:, 0]
+    slopes = normals[:, :2] / normals[:, 2, None]
+    margin = clearance * np.linalg.norm(normals, axis=1) / -normals[:, 2]
+    outlines = [Polygon(tri[:, :2]) for tri in housing]
+    low, high = housing[:, :, :2].min(axis=1), housing[:, :, :2].max(axis=1)
+    setback = np.zeros(len(points))
+    for face in indices:
+        tri = points[face]
+        xy = tri[:, :2]
+        near = ((low <= xy.max(axis=0)) & (high >= xy.min(axis=0))).all(axis=1)
+        mirror = Polygon(xy)
+        normal = np.cross(tri[1] - tri[0], tri[2] - tri[0])
+        slope = normal[:2] / normal[2]
+        for j in np.flatnonzero(near):
+            overlap = mirror.intersection(outlines[j])
+            if overlap.is_empty:
+                continue
+            # The depth difference is linear over the shared projection, so
+            # its maximum is at an overlap corner, including the edges.
+            samples = get_coordinates(overlap)
+            mirror_z = tri[0, 2] - (samples - xy[0]) @ slope
+            housing_z = corners[j, 2] - (samples - corners[j, :2]) @ slopes[j]
+            needed = (mirror_z - housing_z).max() + margin[j]
+            setback[face] = np.maximum(setback[face], needed)
+    return setback
+
+
 def mirror_face(car, wrapped, template, tag, side):
     """Set a reflective insert directly against the stock mirror housing."""
     housing = np.asarray(triangles(wrapped))[:, :, :3]
@@ -332,15 +378,20 @@ def mirror_face(car, wrapped, template, tag, side):
         for u in angle:
             point = np.array([x + side * .036 * radius * math.cos(u),
                               y + .022 * radius * math.sin(u), z])
-            hit = pc.first_hit(point, np.array([0., 0., 1.]), housing)
-            if not math.isfinite(hit):
-                raise ValueError('Mirror glass exceeds its housing')
-            point[2] += hit - .0015
+            point[2] += mirror_depth(point, housing)
             row.append(point)
         profile.append(row)
     colors = np.array([pc.color(c) for c in ('a3b5bd', '98aab3', '82949e', '1a2024')])[:, None]
     patch(mesh, profile, [0, 0, -1], colors)
     mirror = pack_detail(mesh, template, 'Mirror', tag)
+    points = mirror['positions']
+    setback = mirror_setback(points.astype(float), mirror['indices'], housing)
+    # The first ring is effectively the centre. Keep it level and join the
+    # coincident ends of each ring before applying the interpolated depth.
+    setback = setback.reshape(len(radii), len(angle))
+    setback[0] = setback[0].max()
+    setback[:, [0, -1]] = np.maximum(setback[:, 0], setback[:, -1])[:, None]
+    points[:, 2] -= setback.ravel()
     return dict(mirror, metallic=.62, smoothness=.89)
 
 
