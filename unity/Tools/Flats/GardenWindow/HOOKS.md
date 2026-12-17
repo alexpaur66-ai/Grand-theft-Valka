@@ -1,6 +1,6 @@
 # Integration (for the integrator)
 
-Base: main `0c9e17a`. Shared files are not edited in this PR.
+Base: main `70f454c`. Shared files are not edited in this PR.
 
 The box sits outside the flat's street wall, so it belongs in the district (visible from the street and, through the clip plane, from inside). It should not go into `Resources/Flats/Hill.bytes`: that pack is only active during a visit and uses the room shader and its baked channels.
 
