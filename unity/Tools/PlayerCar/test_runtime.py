@@ -53,8 +53,9 @@ class PlayerResource(unittest.TestCase):
     def dimensions(self, property_name):
         number = r'(?:\d+(?:\.\d*)?|\.\d+)f'
         operand = rf'(?:{number}|[A-Za-z_]\w*)'
-        match = re.search(rf'\b{property_name}\s*=>\s*IsCrossover\s*\?\s*({operand})\s*:\s*({operand})\s*;',
-                          self.model)
+        field = 'TyreRadius' if property_name == 'WheelRadius' else property_name
+        match = re.search(rf'\b{property_name}\s*=>\s*IsCrossover\s*\?\s*({operand})\s*:\s*'
+                          rf'IsSaloon\s*\?\s*Saloon\.{field}\s*:\s*({operand})\s*;', self.model)
         self.assertIsNotNone(match, f'{property_name} must select a dimension for each car')
         values = []
         for expression in match.groups():
@@ -63,21 +64,24 @@ class PlayerResource(unittest.TestCase):
             else:
                 value, = pc._floats(self.model, rf'\b{expression}\s*=\s*({number})\b')
                 values.append(value)
-        return values
+        saloon, = pc._floats(source('Simulation/DriveModel.Saloon.cs'), rf'\b{field}\s*=\s*({number})\b')
+        return (*values, saloon)
 
     def test_suspension(self):
         x, z = self.car.hub(1)
         gt = pc.gt_constants()
-        for key, cross_size, gt_size in [('HalfWheelbase', z, gt['axle']), ('HalfTrack', x, gt['track'])]:
+        for key, cross_size, gt_size, saloon_size in [('HalfWheelbase', z, gt['axle'], 1.21),
+                                                     ('HalfTrack', x, gt['track'], .68)]:
             with self.subTest(dimension=key):
-                np.testing.assert_allclose(self.dimensions(key), [cross_size, gt_size], rtol=0, atol=1e-6)
+                np.testing.assert_allclose(self.dimensions(key), [cross_size, gt_size, saloon_size], rtol=0, atol=1e-6)
         for b in self.pack:
             if b['part'] == 'front':
                 lens = b['P'][b['P'][:, 0] > 0].mean(axis=0)
                 np.testing.assert_allclose(lens, [.512, .592, 1.95], atol=.003)
 
     def test_baked_tyre_radii(self):
-        crossover, gt = self.dimensions('WheelRadius')
+        crossover, gt, saloon = self.dimensions('WheelRadius')
+        self.assertAlmostEqual(saloon, .285, places=6)
         self.assertAlmostEqual(crossover, self.car.m.wheel * self.car.scale, places=6)
         self.assertAlmostEqual(gt, pc.gt_constants()['radius'], places=6)
         for name, pack, radius in [('Crossover', self.pack, crossover), ('Vltava', pc.read_pack(pc.GT_PACK), gt)]:

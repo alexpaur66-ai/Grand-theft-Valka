@@ -15,6 +15,7 @@ namespace PragueDrive
         readonly Func<float, float, DriveSurface> sample;
         DriveModel car;
         DriveObstacle parked;
+        VehicleBody parkedBody;
         Vector2 point, velocity, residual;
         double ticks, distance;
         float eyeOffset, eyeRate, parkedYaw;
@@ -99,11 +100,14 @@ namespace PragueDrive
             return high-low <= .30f;
         }
 
-        bool Passage(Vector2 from, Vector2 to, float level, bool includeCar, out DriveSurface landing)
+        bool Passage(Vector2 from, Vector2 to, float level, bool includeCar, out DriveSurface landing) =>
+            Passage(from, to, level, includeCar ? parked : default, out landing);
+
+        bool Passage(Vector2 from, Vector2 to, float level, in DriveObstacle carBox, out DriveSurface landing)
         {
             landing = default;
             Vector2 leg = to - from;
-            if (leg.LengthSquared() > Reach*Reach || Trace(from, leg, includeCar).Fraction < 1) return false;
+            if (leg.LengthSquared() > Reach*Reach || Trace(from, leg, in carBox).Fraction < 1) return false;
             int count = Math.Max(1, (int)Ceiling(leg.Length() / .08f));
             for (int i = 0; i <= count; ++i)
             {
@@ -115,42 +119,54 @@ namespace PragueDrive
         }
 
         /// <summary>Try the driver's side, then the passenger's. Never move the car.</summary>
-        public bool TryExit(DriveModel gt) => TryExit(gt, preview: false);
+        public bool TryExit(DriveModel gt)
+        {
+            if (Active || !(gt.BodySpeed <= MaxExitSpeed)) return false;
+            var box = gt.ContactBox;
+            if (!FindExit(in box, gt.IsSaloon, gt.BodyHeight, out var feet, out var landing)) return false;
+            parked = box;
+            parkedBody = gt.Body;
+            gt.Park();
+            car = gt;
+            point = feet;
+            GroundY = landing.Height;
+            Surface = landing.Kind;
+            parkedYaw = Yaw = gt.Yaw;
+            return true;
+        }
 
         // Garage assistance tests the same gaps, moving obstacles and escape
         // paths as F. Sampling a hint must leave both models untouched.
-        internal bool HasExit(DriveModel gt)
-        {
-            var saved = parked;
-            bool found = TryExit(gt, preview: true);
-            parked = saved;
-            return found;
-        }
+        internal bool HasExit(DriveModel gt) => !Active && gt.BodySpeed <= MaxExitSpeed && HasParkingExit(gt);
 
-        bool TryExit(DriveModel gt, bool preview)
+        // The saloon's door and passenger landing have different clearances.
+        static Vector2 SaloonLanding(Vector2 centre, Vector2 right, Vector2 forward, int side) =>
+            side < 0 ? centre - right * 1.34f + forward * .02f : centre + right * 1.331f;
+
+        Vector2 SaloonLanding(int side) => SaloonLanding(Center, Right, new Vector2(parked.S, parked.C), side);
+
+        // Test a proposed pose without changing the active walking model.
+        // Use the same world-aligned .28 m half-square, contacts and steps as F.
+        internal bool HasParkingExit(DriveModel gt) => FindExit(gt.ContactBox, gt.IsSaloon, gt.BodyHeight, out _, out _);
+
+        bool FindExit(in DriveObstacle box, bool saloon, float height, out Vector2 feet, out DriveSurface landing)
         {
-            if (Active || gt.BodySpeed > MaxExitSpeed) return false;
-            parked = new DriveObstacle(gt.X, gt.Z, DriveModel.HalfWidth, DriveModel.HalfLength, gt.Yaw);
-            Vector2 forward = new Vector2(parked.S, parked.C);
+            var centre = new Vector2(box.X, box.Z);
+            var right = new Vector2(box.C, -box.S);
+            var forward = new Vector2(box.S, box.C);
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector2 outward = Right*side;
-                Vector2 door = Center + outward*DriveModel.HalfWidth;
-                Vector2 feet = door + outward*.72f;
-                if (!Passage(door, feet, gt.BodyHeight, false, out var landing)) continue;
+                Vector2 outward = right*side;
+                Vector2 door = centre + outward*box.HalfWidth;
+                feet = saloon ? SaloonLanding(centre, right, forward, side) : door + outward*.72f;
+                if (!Passage(door, feet, height, false, out landing)) continue;
                 // Leave an escape route on at least one side of the landing.
-                if (!Passage(feet, feet + forward*.55f, landing.Height, true, out _) &&
-                    !Passage(feet, feet - forward*.55f, landing.Height, true, out _) &&
-                    !Passage(feet, feet + outward*.55f, landing.Height, true, out _)) continue;
-                if (preview) return true;
-                gt.Park();
-                car = gt;
-                point = feet;
-                GroundY = landing.Height;
-                Surface = landing.Kind;
-                parkedYaw = Yaw = gt.Yaw;
-                return true;
+                if (Passage(feet, feet + forward*.55f, landing.Height, in box, out _) ||
+                    Passage(feet, feet - forward*.55f, landing.Height, in box, out _) ||
+                    Passage(feet, feet + outward*.55f, landing.Height, in box, out _)) return true;
             }
+            feet = default;
+            landing = default;
             return false;
         }
 
@@ -158,15 +174,15 @@ namespace PragueDrive
 
         internal bool AtParkedVehicle(DriveModel vehicle) =>
             Active && ReferenceEquals(car, vehicle) && car.X == parked.X && car.Z == parked.Z &&
-            car.Yaw == parkedYaw && Abs(car.Speed) <= MaxExitSpeed;
+            car.Yaw == parkedYaw && car.Body == parkedBody && car.BodySpeed <= MaxExitSpeed;
 
         bool CanEnterFrom(out float offset)
         {
             offset = 0;
             if (!AtParkedVehicle(car)) return false;
             offset = Vector2.Dot(point - Center, Right);
-            if (Abs(offset) < DriveModel.HalfWidth) return false;
-            Vector2 door = Center + Right*(Sign(offset)*DriveModel.HalfWidth);
+            if (Abs(offset) < parked.HalfWidth) return false;
+            Vector2 door = Center + Right*(Sign(offset)*parked.HalfWidth);
             return Passage(door, point, car.BodyHeight, false, out _);
         }
 

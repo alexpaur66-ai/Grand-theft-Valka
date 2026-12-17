@@ -10,13 +10,13 @@ namespace PragueDrive
         readonly GameObject figure;
         bool occupied = true, seated;
 
-        internal ExteriorDriver(MeshLibrary library, Transform body, bool crossover, MeshRenderer previous)
+        internal ExteriorDriver(MeshLibrary library, Transform body, VehicleBody model, MeshRenderer previous)
         {
             var figures = library.Load("Car/Drivers", body).transform;
-            string key = crossover ? "crossover" : "gt";
+            string key = model == VehicleBody.Crossover ? "crossover" : model == VehicleBody.Saloon ? "saloon" : "gt";
             var part = figures.Find(key) ?? throw new InvalidOperationException("Missing fitted driver for " + key);
-            var other = figures.Find(crossover ? "gt" : "crossover");
-            if (other) other.gameObject.SetActive(false);
+            foreach (var name in new[] { "gt", "crossover", "saloon" })
+                if (name != key) figures.Find(name)?.gameObject.SetActive(false);
 
             MeshRenderer Part(string name) => part.Find(name)?.GetComponent<MeshRenderer>()
                 ?? throw new InvalidOperationException("Missing fitted driver part " + name + " for " + key);
@@ -27,7 +27,7 @@ namespace PragueDrive
                 new LOD(0, new Renderer[] { Part("Driver far") })
             });
             detail.RecalculateBounds();
-            previous.enabled = false;
+            if (previous != null) previous.enabled = false;
         }
 
         internal void SetOccupied(bool value)

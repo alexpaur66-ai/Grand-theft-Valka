@@ -1,0 +1,99 @@
+{
+ "frame": "CitySaloon body frame: metres, origin on the road midway between the axles, +X right, +Y up, +Z forward",
+ "pinned_saloon": {
+  "pr": 280,
+  "head": "d56b3c59dd77403af996bbe30763d89bf9f9a307",
+  "path": "unity/Tools/MotorPool/CitySaloon/city_saloon.py",
+  "body_sha256": "be67e1f74bc54c402db67f5ac027c72ce6e778115b64f7d2225cdef46aa47aa6"
+ },
+ "status": "Eye, H-point, wheel centre, rim radius and column angle adopted from Coachwork contract.json v1 (branch agent/386-saloon-coachwork, commit 67bb817). Dial, pedal and mirror anchors are this packet's design values.",
+ "contract": {
+  "path": "unity/Tools/PlayerSaloon/Coachwork/contract.json",
+  "version": 1,
+  "commit": "67bb8178caded9cf91a3ea496ef64a43e89dbb5c"
+ },
+ "h_point": [
+  -0.38,
+  0.5,
+  0.06
+ ],
+ "eye": [
+  -0.38,
+  1.13,
+  -0.02
+ ],
+ "eye_pitch_deg": 8.0,
+ "vfov_deg": 68.0,
+ "near_plane": 0.08,
+ "seat_rail_z": [
+  -0.08,
+  0.1
+ ],
+ "wheel": {
+  "pivot": [
+   -0.38,
+   0.82,
+   0.48
+  ],
+  "tilt_deg": 22.0,
+  "rim_radius": 0.19,
+  "rim_tube": 0.0115,
+  "steer_ratio": 17.0,
+  "rotate": "local +Z after the X tilt"
+ },
+ "dials": {
+  "tilt_deg": 20.0,
+  "needleSpeed": {
+   "pivot": [
+    -0.335,
+    0.86,
+    0.74
+   ],
+   "radius": 0.046,
+   "max_kmh": 160.0,
+   "sweep_deg": 240.0
+  },
+  "needleFuel": {
+   "pivot": [
+    -0.452,
+    0.86,
+    0.74
+   ],
+   "radius": 0.034,
+   "sweep_deg": 70.0
+  },
+  "needleTemp": {
+   "pivot": [
+    -0.452,
+    0.86,
+    0.74
+   ],
+   "radius": 0.034,
+   "sweep_deg": 70.0
+  }
+ },
+ "pedals": {
+  "pedalClutch": [
+   -0.505,
+   0.62,
+   0.83
+  ],
+  "pedalBrake": [
+   -0.395,
+   0.62,
+   0.83
+  ],
+  "pedalThrottle": [
+   -0.275,
+   0.61,
+   0.86
+  ],
+  "travel_deg": 18.0,
+  "rotate": "local +X"
+ },
+ "interior_mirror": [
+  0.0,
+  1.27,
+  0.365
+ ]
+}

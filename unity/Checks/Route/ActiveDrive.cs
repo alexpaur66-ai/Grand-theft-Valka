@@ -96,7 +96,7 @@ sealed partial class RouteCheck
             vehicles.Step(car, dt);
             car.Step(dt, 0, 1, 0, true);
             crowd.Step(car, dt);
-            var parked = new DriveObstacle(car.X, car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, car.Yaw);
+            var parked = new DriveObstacle(car.X, car.Z, DriveModel.HalfWidth, car.ContactHalfLength, car.Yaw);
             Check(car.Impact == 0 && Min(Nearest(parked, shared), Nearest(parked, crowd.Boxes)) > .001f,
                   $"{leg} contact during departure hold");
         }
@@ -112,7 +112,7 @@ sealed partial class RouteCheck
             // W/S, A/D and Space only. Slow to about 15 km/h for the narrow detour.
             if (frame % (hz / 10) == 0)
             {
-                float steer = route.Steer(new(car.X, car.Z), Forward(car.Yaw), car.Speed, car.HalfWheelbase);
+                float steer = route.Steer(new(car.X, car.Z), Forward(car.Yaw), car.Speed, car);
                 float target = route.Target(station);
                 if (viaKroupova && station > 2600) target = Min(target, 4.15f);
                 keys = Keys(steer, target - car.Speed, ref remainder, route.Length - station < 1.8f);
@@ -129,7 +129,7 @@ sealed partial class RouteCheck
             guide.Update(car.X, car.Z, car.Yaw, car.Speed, map.Closest(car.X, car.Z));
             pin.Update(car.X, car.Z, false);
 
-            var gt = new DriveObstacle(car.X, car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, car.Yaw);
+            var gt = new DriveObstacle(car.X, car.Z, DriveModel.HalfWidth, car.ContactHalfLength, car.Yaw);
             solid = Min(solid, Nearest(gt, scenery));
             rail = Min(rail, Nearest(gt, shared[..tram.Boxes.Length]));
             float laneGap = Nearest(gt, shared[tram.Boxes.Length..]);

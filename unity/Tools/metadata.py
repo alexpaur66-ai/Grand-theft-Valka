@@ -20,7 +20,9 @@ REPEAT = {
 CUTOUT = {"Smichov/LeafCanopy", "Smichov/Paint", "Smichov/Ironwork", "Hud/Pointer"}
 VALLEY = "Smichov/ValleyAtlas"
 ROAD_DETAIL = "Smichov/ContactDetail"
-LINEAR = {"Shaders/StreetMask", VALLEY, ROAD_DETAIL}
+BEDSIDE_SHADOW = "Flats/CityBedsideShadow"
+LINEAR = {"Shaders/StreetMask", VALLEY, ROAD_DETAIL, BEDSIDE_SHADOW}
+UNMIPPED = {VALLEY, BEDSIDE_SHADOW}
 MASKS = {"Smichov/Asphalt", "Smichov/Footway", "Smichov/Setts", "Smichov/Mosaic", "Smichov/TactilePaving",
          "Smichov/FacadeBays"}
 ENDING = """  userData:
@@ -39,7 +41,7 @@ def texture(path):
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: {int(name != VALLEY)}
+    enableMipMap: {int(name not in UNMIPPED)}
     sRGBTexture: {int(name not in LINEAR)}
     linearTexture: 0
     fadeOut: 0
@@ -58,8 +60,8 @@ def texture(path):
   maxTextureSize: 4096
   textureSettings:
     serializedVersion: 2
-    filterMode: {1 if name == VALLEY else 2}
-    aniso: {1 if name == VALLEY else 8 if name in REPEAT else 4}
+    filterMode: {1 if name in UNMIPPED else 2}
+    aniso: {1 if name in UNMIPPED else 8 if name in REPEAT else 4}
     mipBias: 0
     wrapU: {wrap}
     wrapV: {wrap}
@@ -166,8 +168,8 @@ def verify(write):
             keys[key.casefold()] = path
             if path.suffix in (".jpg", ".png"):
                 expected = {"sRGBTexture": int(key not in LINEAR), "wrapU": int(key not in REPEAT),
-                            "wrapV": int(key not in REPEAT), "nPOTScale": 0, "enableMipMap": int(key != VALLEY)}
-                if key == VALLEY:
+                            "wrapV": int(key not in REPEAT), "nPOTScale": 0, "enableMipMap": int(key not in UNMIPPED)}
+                if key in UNMIPPED:
                     expected.update(alphaUsage=1, alphaIsTransparency=0, filterMode=1, aniso=1,
                                     textureCompression=0, maxTextureSize=4096)
                 if key == ROAD_DETAIL:

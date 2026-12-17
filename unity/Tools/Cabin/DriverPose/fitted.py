@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import dataclass, replace
 import gzip
+import json
 import math
 from pathlib import Path
 import sys
@@ -30,6 +31,7 @@ class Fit:
     stature: float
     arm_scale: float  # Length along the sleeve, with the same hands and shoulder width.
     knee_splay: float
+    style: int = STYLE
 
 
 FITS = (
@@ -41,6 +43,34 @@ FITS = (
     Fit(replace(pose.CROSSOVER, rim=.166, tube=.016),
         (-.37065, .824, .273), 20., (.575, .610), .340, 27., .78, 1.23, .58),
 )
+
+
+def saloon_fit(path):
+    """Read the optional player saloon hardpoints into the body-frame fit."""
+    contract = json.loads(path.read_text(encoding='utf-8'))
+    if (contract.get('version') not in (1, 2, 3) or contract.get('driver_side') != 'left (-X)'
+            or contract['frame']['axes'] != '+X right, +Y up, +Z forward'):
+        raise ValueError('the saloon fit needs a v1–v3 left-hand-drive contract')
+    seat = contract['seat_driver']
+    steering = contract['steering']
+    cabin = contract['cabin_bounds']
+    x, _, z = seat['h_point']
+    hip = (x, seat['cushion_top'] + .130, z + .034)
+    eye, wheel = tuple(seat['eye']), tuple(steering['wheel_centre'])
+    tilt, radius = steering['column_deg_from_horizontal'], steering['rim_radius']
+    floor, dash, roof = (cabin[k] for k in ('y_floor', 'z_front_dash', 'y_headliner'))
+    if (len(eye) != 3 or len(wheel) != 3
+            or not all(math.isfinite(v) for v in (*hip, *eye, *wheel, tilt, radius, floor, dash, roof))
+            or not (x < 0 and floor < hip[1] < eye[1] < roof and z < wheel[2] < dash and radius > .016)):
+        raise ValueError('invalid driver, wheel or cabin hardpoints')
+    angle = math.radians(tilt)
+    column = (0., math.sin(angle), -math.cos(angle))
+    if not np.allclose(steering['column_dir_towards_driver'], column, atol=.001, rtol=0):
+        raise ValueError('steering tilt and column direction disagree')
+    # Position the pelvis above the sculpted cushion, 34 mm ahead of the
+    # nominal rail datum. The 11.5 mm rim section is from PlayerSaloon/Cabin.
+    car = pose.Car('saloon', '', ('', ''), eye, wheel, tilt, radius, .0115)
+    return Fit(car, hip, 21., (dash-.070, dash-.048), floor, 20., .777, 1.24, .70, style=4)
 
 
 def weights(mesh):
@@ -112,10 +142,11 @@ def static_batch(src, fitted, part, name):
     return info, points, normals, uv, colors, triangles[np.abs(facing) > 1.e-10]
 
 
-def baked():
+def baked(saloon=None):
     meshes = pose.residents()
-    near, far = meshes[2*STYLE:2*STYLE+2]
-    for fit in FITS:
+    fits = FITS if saloon is None else (*FITS, saloon)
+    for fit in fits:
+        near, far = meshes[2*fit.style:2*fit.style+2]
         driver = seat(fit, near)
         part = fit.car.name
         yield fit, driver, (
@@ -124,8 +155,8 @@ def baked():
         )
 
 
-def fitted_pack():
-    return gzip.compress(build.pd01([batch for _, _, batches in baked() for batch in batches]), mtime=0)
+def fitted_pack(saloon=None):
+    return gzip.compress(build.pd01([batch for _, _, batches in baked(saloon) for batch in batches]), mtime=0)
 
 
 def main():
@@ -133,8 +164,13 @@ def main():
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--out', type=Path, help='write the fitted PD01 driver pack')
     action.add_argument('--check', type=Path, help='verify the installed driver pack')
+    parser.add_argument('--saloon-contract', type=Path, help='append a saloon fitted to this v1–v3 contract')
     args = parser.parse_args()
-    data = fitted_pack()
+    try:
+        saloon = saloon_fit(args.saloon_contract) if args.saloon_contract else None
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        parser.error(f'invalid --saloon-contract: {error}')
+    data = fitted_pack(saloon)
     if args.out:
         args.out.write_bytes(data)
     elif gzip.decompress(args.check.read_bytes()) != gzip.decompress(data):

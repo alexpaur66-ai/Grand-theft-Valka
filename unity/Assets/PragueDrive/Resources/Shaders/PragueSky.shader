@@ -33,6 +33,12 @@ Shader "Prague Drive/Sky"
 
             float _PragueWeather;
 
+            bool ValleyEvening()
+            {
+                // BlueHour and Night in PragueAtmosphere.Look.
+                return _PragueWeather == 2 || _PragueWeather == 3;
+            }
+
             TEXTURE2D(_ValleyAtlas);
             SAMPLER(sampler_ValleyAtlas);
 
@@ -203,7 +209,7 @@ Shader "Prague Drive/Sky"
                 half warm = c.g - .5*c.a;
                 half3 paint = c.r + warm*half3(.60, .12, -.39);
                 half3 pigment = fog*(.26*c.a + .74*paint);
-                if (_PragueWeather >= 2)
+                if (ValleyEvening())
                     pigment = fog*(.34*c.a + .38*paint) + half3(.33, .134, .042)*c.b;
                 half3 tint = lerp(fog*c.a, pigment, contrast);
                 return behind + mask*(tint - behind*c.a);
@@ -279,7 +285,7 @@ Shader "Prague Drive/Sky"
                     half3 body = haze*half3(.24, .33, .45);
                     half skyReflection = .76 + .24*saturate(33*(ray.y-crest));
                     half3 reflection = haze*half3(.22, .24, .29) * skyReflection;
-                    UNITY_BRANCH if (_PragueWeather >= 2 && shape.x > 0)
+                    UNITY_BRANCH if (ValleyEvening() && shape.x > 0)
                     {
                         float finishEast = showPankrac ? 2340 : 2020;
                         float y = eye.y + (finishEast-eye.x)*slope.x;
@@ -309,7 +315,12 @@ Shader "Prague Drive/Sky"
                 float reveal = smoothstep(12, 21, above) * smoothstep(.003, .018, -ray.y);
                 UNITY_BRANCH if (reveal > 0)
                     valley = lerp(valley, River(valley, haze, eye, ray), reveal);
-                float edge = smoothstep(.88, 1.015, -ray.y*775/clamp(above, 12, 94));
+                // Ease the painted valley into the fog already covering the
+                // last terrain strip. The crest and skyline stay above this band.
+                float fadeStart = .88;
+                if (_PragueWeather == 2) fadeStart = .40;
+                else if (_PragueWeather == 3) fadeStart = .70;
+                float edge = smoothstep(fadeStart, 1.015, -ray.y*775/clamp(above, 12, 94));
                 return lerp(sky, lerp(terrain, lerp(valley, haze, edge), visibility), weight);
             }
 

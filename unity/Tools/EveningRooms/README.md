@@ -67,7 +67,7 @@ The 135 green office quads include 17 with a vertical colour gradient. Green exc
 
 `test_evening_rooms.py` (18 tests) checks:
 
-- **Interface.** The 16 shader properties include both rain-glass inputs, all original includes, pragmas and weather/lamp declarations are present, there are no new `multi_compile` lines, and `ApartmentRoom()` contains no texture sample, loop, derivative, `discard` or lamp array. It is called once, inside the `>= BlueHour` block, after the derivatives. The rain call to `Interior()` is unchanged. The function compiles in glslang when available.
+- **Interface.** The property list includes the asphalt detail and both rain-glass inputs. The checks cover the includes, pragmas and weather and lamp declarations. `ApartmentRoom()` is called once after the derivatives inside the `>= BlueHour` block. The function compiles in glslang when available.
 - **Material.** `MeshLibrary.SurfaceKind` maps only `Smichov/FacadeBays` to finish 10, and only `Houses.bytes` and `Domovy.bytes` use that texture.
 - **UV.** The survey groups 30,984 quads into 30,599 windows. All quads keep their four corners inside one tile, clear of the edge. No triangle mixes apartment rows with the shop, sign, accent, garage or door rows (more than 1,000 such vertices exist). The fitted tile frames are horizontal along U and vertical along V, except 14 sloped sashes on tiles 24–27 (which generator places them was not traced). The test verifies the colour rule on all 17 graded office bays and the constant tint elsewhere.
 - **Rooms.** The numpy mirror matches the shader's constants and hash. A straight ray reaches the back wall, a steep one the ceiling or floor. Opaque texels give zero. Dark rooms are dim but not black. Far rooms are uniform.

@@ -1,0 +1,744 @@
+{
+ "body_sha256": "be67e1f74bc54c402db67f5ac027c72ce6e778115b64f7d2225cdef46aa47aa6",
+ "pinned_body_sha256": "be67e1f74bc54c402db67f5ac027c72ce6e778115b64f7d2225cdef46aa47aa6",
+ "triangles": 5430,
+ "road_sightline": {
+  "rays": 54,
+  "blocked_at_rest": 0,
+  "blocked_parts": [],
+  "worst_blocked_over_wheel_samples": 0,
+  "first_road_ahead_of_eye_m": 7.05,
+  "note": "rays from the eye to road points 8-50 m ahead, 1.6 m either side of the driver line"
+ },
+ "wheel_samples": {
+  "count": 109,
+  "step_deg": 10,
+  "min_speed_dial_visible": 0.6,
+  "min_combi_dial_visible": 0.44,
+  "samples": [
+   {
+    "deg": -540,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -530,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -520,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -510,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -500,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -490,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.6,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -480,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.68,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -470,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -460,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.72
+   },
+   {
+    "deg": -450,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.44
+   },
+   {
+    "deg": -440,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.96
+   },
+   {
+    "deg": -430,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -420,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -410,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -400,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -390,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -380,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -370,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -360,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -350,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -340,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -330,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -320,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -310,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -300,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -290,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -280,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -270,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -260,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.64,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -250,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -240,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -230,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.68
+   },
+   {
+    "deg": -220,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.48
+   },
+   {
+    "deg": -210,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.96
+   },
+   {
+    "deg": -200,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -190,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -180,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -170,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -160,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -150,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -140,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -130,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.6,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -120,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.68,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -110,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -100,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.72
+   },
+   {
+    "deg": -90,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.44
+   },
+   {
+    "deg": -80,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.96
+   },
+   {
+    "deg": -70,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -60,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -50,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -40,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -30,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -20,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": -10,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 0,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 10,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 20,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 30,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 40,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 50,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 60,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 70,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 80,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 90,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 100,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.64,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 110,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 120,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 130,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.68
+   },
+   {
+    "deg": 140,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.48
+   },
+   {
+    "deg": 150,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.96
+   },
+   {
+    "deg": 160,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 170,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 180,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 190,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 200,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 210,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 220,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 230,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.6,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 240,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.68,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 250,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 260,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.72
+   },
+   {
+    "deg": 270,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.44
+   },
+   {
+    "deg": 280,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.96
+   },
+   {
+    "deg": 290,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 300,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 310,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 320,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 330,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 340,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 350,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 360,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 370,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 380,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 390,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 400,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 410,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 420,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 430,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 440,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 450,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 460,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.64,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 470,
+    "road_rays_blocked": 0,
+    "speed_visible": 0.76,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 480,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 490,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.68
+   },
+   {
+    "deg": 500,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.48
+   },
+   {
+    "deg": 510,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 0.96
+   },
+   {
+    "deg": 520,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 530,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   },
+   {
+    "deg": 540,
+    "road_rays_blocked": 0,
+    "speed_visible": 1.0,
+    "combi_visible": 1.0
+   }
+  ]
+ },
+ "gauges": {
+  "speed_samples": 17,
+  "monotonic": true,
+  "sweep_deg": 240.0,
+  "tips_inside_face": true,
+  "clamps_above_max": true,
+  "reverse_reads_absolute": true,
+  "fuel_sweep_deg": 70.0,
+  "temp_sweep_deg": 70.0
+ },
+ "legibility": {
+  "numeral_height_mm": 8.5,
+  "eye_to_speedometer_m": 0.808,
+  "numeral_arcmin": 36.2,
+  "numeral_px_at_1080": 8.4
+ },
+ "near_plane": {
+  "closest_any_direction_m": 0.1524,
+  "closest_part": "cabin:Trim",
+  "tall_4x3": {
+   "near_plane": 0.08,
+   "near_corner_m": 0.1204,
+   "closest_in_glance_m": 0.3383,
+   "closest_part": "body:Glass",
+   "clear": true
+  },
+  "wide_21x9": {
+   "near_plane": 0.08,
+   "near_corner_m": 0.1586,
+   "closest_in_glance_m": 0.3218,
+   "closest_part": "body:Glass",
+   "clear": true
+  }
+ },
+ "frames": {
+  "tall_4x3": {
+   "pixels": [
+    240,
+    180
+   ],
+   "sees_out": 0.538,
+   "horizon_row_open": 0.967,
+   "road_10m_row_open": 0.967
+  },
+  "wide_21x9": {
+   "pixels": [
+    420,
+    180
+   ],
+   "sees_out": 0.615,
+   "horizon_row_open": 0.981,
+   "road_10m_row_open": 0.976
+  }
+ },
+ "head_clearance_m": 0.22,
+ "rim_top_below_road_10m_line_m": 0.058,
+ "eye_to_rim_centre_m": 0.588,
+ "cabin_vertices_beyond_body": {
+  "count": 0,
+  "checked": 3493
+ },
+ "pedals": {
+  "pedalClutch-pedalBrake_x_gap_m": 0.0375,
+  "pedalBrake-pedalThrottle_x_gap_m": 0.055,
+  "lowest_pad_y_pressed_m": 0.3391,
+  "floor_y_m": 0.3,
+  "most_forward_pad_z_pressed_m": 0.8627,
+  "firewall_z_m": 0.93
+ }
+}

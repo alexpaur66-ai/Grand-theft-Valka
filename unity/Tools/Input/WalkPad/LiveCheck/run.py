@@ -14,14 +14,15 @@ MEMBERS = {
     "PragueGame": {
         "PragueGame": {
             "}": (
-                "void Update()", "void ChangeSeat(", "bool SwitchVehicle(", "internal void ToggleMap()",
+                "void Update()", "void ChangeSeat(", "bool EnsureCar(", "bool SwitchVehicle(", "internal void ToggleMap()",
                 "internal void Drive()", "void LeavePhoto(", "void CheckMapKeys()",
                 "void CloseGt()", "void MoveDoor(", "void Show(",
                 "internal static bool Pressed(", "void ResetTo(", "internal void Travel(", "internal void Recover()",
             ),
             "};": ("static readonly KeyCode[] MapKeys =",),
             ";": (
-                "bool Held(", "internal bool OnFoot =>", "internal bool Indoors =>",
+                "internal string CarName =>", "static VehicleBody NextCar(", "GtView gt =>",
+                "bool Held(", "internal bool OnFoot =>", "internal bool Indoors =>", "internal bool CanEnter =>",
                 "WalkModel Person =>", "readonly System.Collections.Generic.HashSet<KeyCode> heldInMap =",
             ),
         },

@@ -31,8 +31,7 @@ static partial class Program
         {
             if (!name.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
             matched = true;
-            DistrictWalk(name, park, start, origin, false, replay);
-            DistrictWalk(name, park, start, origin, true, replay);
+            foreach (var vehicle in Bodies) DistrictWalk(name, park, start, origin, vehicle, replay);
         }
         Check(matched, "No district walk matched " + filter);
         DistrictLifecycle();
@@ -41,11 +40,11 @@ static partial class Program
         Console.WriteLine(failures == 0 ? "PASS  District walk-back" : $"FAIL  {failures} district walk-back checks");
     }
 
-    static void DistrictWalk(string label, FreeDriveMap.Place park, Vector2 start, From origin, bool crossover, bool replay)
+    static void DistrictWalk(string label, FreeDriveMap.Place park, Vector2 start, From origin, VehicleBody vehicle, bool replay)
     {
-        string name = $"{label} ({(crossover ? "crossover" : "GT")})";
+        string name = $"{label} ({vehicle})";
         var scene = new Scene(bothTrams: true);
-        scene.Park(park.X, park.Z, park.Yaw, crossover);
+        scene.Park(park.X, park.Z, park.Yaw, vehicle);
         LeaveLocation(scene, origin, start, 0, DistrictHz);
         var walk = scene.Walk;
         var car = scene.Car;

@@ -14,7 +14,8 @@ namespace PragueDrive
         readonly FootRoute route = new FootRoute();
         readonly Func<Vector2, Vector2, bool> redCrossing;
         DistrictRoute far;
-        bool crossover, distant, triedPrecise;
+        VehicleBody body;
+        bool distant, triedPrecise;
         float checkIn;
         int missedNext;
         Vector2 preciseStart;
@@ -41,7 +42,7 @@ namespace PragueDrive
             if (!Requested)
             {
                 route.Clear();
-                crossover = car.IsCrossover;
+                body = car.Body;
                 Requested = true;
             }
             return true;
@@ -60,7 +61,7 @@ namespace PragueDrive
         internal void Step(WalkModel walker, DriveModel car, bool street, bool pausedMap, float seconds)
         {
             if (!Requested) return;
-            if (!street || walker == null || !walker.AtParkedVehicle(car) || crossover != car.IsCrossover)
+            if (!street || walker == null || !walker.AtParkedVehicle(car) || body != car.Body)
             {
                 Cancel();
                 return;

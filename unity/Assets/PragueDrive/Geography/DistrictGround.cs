@@ -108,12 +108,23 @@ namespace PragueDrive
 
         public DriveSurface Sample(float x, float z)
         {
+            TrySample(x, z, out var surface);
+            return surface;
+        }
+
+        // Parking needs real triangle coverage. The live sampler still gives
+        // a continuous height through the tiny gaps between baked faces.
+        internal bool TrySample(float x, float z, out DriveSurface result)
+        {
             if (!grid.TryGetValue(Key(Cell(x),Cell(z)), out var cell))
-                return new DriveSurface(0,DriveSurfaceKind.Grass);
+            {
+                result = new DriveSurface(0,DriveSurfaceKind.Grass);
+                return false;
+            }
             // Millimetre rounding at polygon seams may leave a subpixel gap.
             // In that case the closest face gives a continuous height.
             float best = float.NegativeInfinity;
-            DriveSurface result = default;
+            result = default;
             for (int i = 0; i < cell.Count; ++i)
             {
                 var t = triangles[cell[i]];
@@ -123,10 +134,10 @@ namespace PragueDrive
                 float edge = Min(1-u-v, Min(u,v));
                 if (edge < best) continue;
                 result = new DriveSurface(t.Y + t.Ay*u + t.By*v, t.Surface);
-                if (edge >= -.00002f) return result;
+                if (edge >= -.00002f) return true;
                 best = edge;
             }
-            return result;
+            return false;
         }
 
         readonly struct Triangle

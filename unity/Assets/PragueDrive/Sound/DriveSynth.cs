@@ -24,6 +24,9 @@ namespace PragueDrive
         public WalkSignalListener WalkSignal { get; set; }
         public uint Chime { get; set; }
         public uint Scene { get; set; }
+        // Filled by the active vehicle or telemetry replay. A saloon with
+        // zero RPM has a stopped motor and may still be rolling.
+        public bool Saloon { get; set; }
         // Copy values into the mailbox. The traffic boxes change in place.
         public const int TrafficVoices = 11;
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5, Car6, Car7, Car8, Car9, Car10;
@@ -43,7 +46,7 @@ namespace PragueDrive
                 Slip = car.Slip, Bump = car.Bump, Impact = car.Impact,
                 Gear = car.Gear, Braking = car.Braking, Roll = car.Roll,
                 Volume = volume, Cockpit = cockpit, Horn = horn, Paused = paused,
-                Crossover = car.IsCrossover,
+                Crossover = car.IsCrossover, Saloon = car.IsSaloon,
                 Cobbles = car.SurfaceWeight(DriveSurfaceKind.Cobble),
                 Paving = car.SurfaceWeight(DriveSurfaceKind.Sidewalk),
                 Grass = car.SurfaceWeight(DriveSurfaceKind.Grass),
@@ -266,8 +269,9 @@ namespace PragueDrive
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
         Filter squeal, rubber, brakes, air, roomHp, roomLp;
         Side left, right;
-        MixRamp master, engine, roadMix, ambience, crossoverMix;
+        MixRamp master, engine, roadMix, ambience, crossoverMix, saloonMix, saloonPower;
         CrossoverVoice crossover;
+        SaloonEngineVoice saloon;
 
         public DriveSynth(int sampleRate, bool ignition = true)
         {
@@ -361,6 +365,8 @@ namespace PragueDrive
             }
             if (data.Length == 0) return;
             bool riding = target.TramCabin.Active;
+            bool useSaloon = target.Saloon && !target.Crossover && !riding;
+            bool saloonRunning = useSaloon && target.Rpm > 0 && !float.IsInfinity(target.Rpm);
             if (riding)
             {
                 // These are the parked GT's controls, not the passenger's.
@@ -402,7 +408,7 @@ namespace PragueDrive
                     relay.Play(target.IndicatorLit ? bank.RelayOn : bank.RelayOff, .092f, 1);
                 clearStreet = target.Walk.Active || riding || target.Murmur.Level > 0
                     || railTyres.Active || outwardTram.SoundInStreet || returnTram.SoundInStreet;
-                Begin(in target);
+                Begin(in target, !useSaloon || saloonRunning);
                 Listen(in target);
             }
             lastRelayClick = target.RelayClick;
@@ -435,6 +441,19 @@ namespace PragueDrive
             if (riding && !muted) rider = target.TramCabin;
             rideMix.Set(riding && !muted ? 1 : 0, sampleRate, gate == 0);
             crossoverMix.Set(target.Crossover && !riding ? 1 : 0, sampleRate, gate == 0);
+            if (!muted)
+            {
+                if (useSaloon)
+                {
+                    if (saloonMix.Value == 0 || gate == 0)
+                    {
+                        saloon = default;
+                        saloon.Init(dt, ambienceGain);
+                    }
+                    saloonPower.Set(saloonRunning ? 1 : 0, sampleRate, gate == 0 || saloonMix.Value == 0);
+                }
+                saloonMix.Set(useSaloon ? 1 : 0, sampleRate, gate == 0);
+            }
             if (rider.Active && (muted || !riding)) tramCabin.CancelPendingChime();
             bool hearCabin = rider.Active && tramCabin.Listen(data.Length / channels, rider, false,
                 !muted && riding && target.Levels[MixBus.Road] > 0 && target.Levels[MixBus.Master] > 0);
@@ -481,7 +500,13 @@ namespace PragueDrive
                 ambience.Next();
                 float aboard = rideMix.Next();
                 bool reflect = garage.Active;
-                Sample(in target, aboard, crossoverMix.Next(), reflect, out float l, out float r,
+                float modern = crossoverMix.Next();
+                float family = saloonMix.Next();
+                // A swap during the pause fade can advance the crossover
+                // ramp while the saloon role is held. Limit their sum to one.
+                if (family > 0 && modern > 0) family = Math.Min(family, 1 - modern);
+                float power = family > 0 ? saloonPower.Next() : 0;
+                Sample(in target, aboard, modern, family, power, reflect, out float l, out float r,
                        out Vector2 motorSend, out Vector2 shoeSend);
                 if (target.Rain > 0 || shower > 0) Rain(target.Rain, ref l, ref r);
                 // Keep time, including one-shots, while the master is down.
@@ -545,7 +570,7 @@ namespace PragueDrive
             ambience.Set(street, sampleRate, silent);
         }
 
-        void Begin(in DriveFrame frame)
+        void Begin(in DriveFrame frame, bool engineRunning)
         {
             if (first)
             {
@@ -561,7 +586,7 @@ namespace PragueDrive
                     motorGain = frame.Walk.Motor;
                     motorPan = frame.Walk.Pan;
                 }
-                if (ignition && !frame.Walk.Active && !frame.TramCabin.Active && frame.Speed < .35f)
+                if (ignition && engineRunning && !frame.Walk.Active && !frame.TramCabin.Active && frame.Speed < .35f)
                 {
                     starter.Play(bank.Starter, .099f, 1);
                     clutch = clutchTarget = 0;
@@ -611,7 +636,7 @@ namespace PragueDrive
             wasHorn = frame.Horn;
         }
 
-        void Sample(in DriveFrame f, float aboard, float modern, bool reflect, out float l, out float r,
+        void Sample(in DriveFrame f, float aboard, float modern, float family, float power, bool reflect, out float l, out float r,
                     out Vector2 motorSend, out Vector2 shoeSend)
         {
             motorSend = shoeSend = default;
@@ -644,6 +669,7 @@ namespace PragueDrive
                 control = controlPeriod;
                 Tune(rev, ratio, load, strain, mesh);
                 if (modern > 0) crossover.Tune(dt, rev, throttle, speed);
+                if (power > 0) saloon.Tune(dt, rev, throttle);
             }
             samples++;
             float volume = MathF.Sqrt(ratio);
@@ -651,6 +677,7 @@ namespace PragueDrive
             float cranking = starter.PlayNext(oneShotRate);
             motor += cranking;
             float lever = shift.PlayNext(oneShotRate) * engine.Value;
+            float originalMotor = motor, originalLever = lever;
             float chassis = 0, sealedCabin = modern * cabin;
             if (modern > 0)
             {
@@ -661,6 +688,15 @@ namespace PragueDrive
                 motor += modern * (alternate - motor);
                 lever *= 1 - modern;
                 chassis *= modern * roadMix.Value;
+            }
+            if (family > 0)
+            {
+                float rear = saloon.Next(dt, rpm, rev, throttle, speed, gear, braking, cabin, power, out float axle);
+                rear += cranking * (.39f - .14f * cabin) * power;
+                // Both alternatives crossfade against the same GT sample.
+                motor += family * (rear - originalMotor);
+                lever = originalLever * (1 - Unit(modern + family));
+                chassis += family * axle * roadMix.Value;
             }
             float motorTarget = f.TramCabin.Active ? 0 : f.Walk.Active ? f.Walk.Motor : 1;
             motorGain += mid * (motorTarget - motorGain);
@@ -678,7 +714,7 @@ namespace PragueDrive
             float brake = brakes.Band(noise.Next()) * .228f * braking * (1 - ratio);
             float tire = (brake + strain * skid) * volume * (1 - .93f * grass - .79f * gravel);
             float common = motor + collision + bump + signal + (wind + tire) * (1 - .44f * cabin) * roadMix.Value;
-            if (modern > 0)
+            if (modern > 0 || family > 0)
                 common += chassis - (wind + tire) * .28f * sealedCabin * roadMix.Value;
             if (--untilBird <= 0)
             {

@@ -3,6 +3,9 @@ using static System.MathF;
 
 namespace PragueDrive
 {
+    /// <summary>Player bodies share a road-level origin midway between the axles.</summary>
+    public enum VehicleBody { Gt, Crossover, Saloon }
+
     /// <summary>
     /// Player vehicle in metres and seconds. Positive Z is forward at yaw zero.
     /// The origin is midway between the axles, directly above the road.
@@ -14,14 +17,17 @@ namespace PragueDrive
         internal const float CrossoverTyreRadius = .32391f;
         internal const float Stopped = .05f;
         internal const float CrossHingeX = .845f, CrossHingeZ = .765f;
-        public bool IsCrossover { get; private set; }
+        public VehicleBody Body { get; private set; }
+        public bool IsCrossover => Body == VehicleBody.Crossover;
+        public bool IsSaloon => Body == VehicleBody.Saloon;
         // Distances from the car origin to each hub, in the car frame.
         // Keep the GT constants above for existing captures and tools.
-        public float HalfWheelbase => IsCrossover ? 1.18584f : Axle;
-        public float HalfTrack => IsCrossover ? .712785f : Track;
-        public float WheelRadius => IsCrossover ? CrossoverTyreRadius : TyreRadius;
-        // Both bodies use this conservative street/traffic/parking envelope.
+        public float HalfWheelbase => IsCrossover ? 1.18584f : IsSaloon ? Saloon.HalfWheelbase : Axle;
+        public float HalfTrack => IsCrossover ? .712785f : IsSaloon ? Saloon.HalfTrack : Track;
+        public float WheelRadius => IsCrossover ? CrossoverTyreRadius : IsSaloon ? Saloon.TyreRadius : TyreRadius;
+        // GT and crossover envelope. The longer saloon needs 30 mm extra at each end.
         public const float HalfWidth = .915f, HalfLength = 2.12f;
+        public float ContactHalfLength => IsSaloon ? Saloon.HalfLength : HalfLength;
         public const float ManoeuvreKph = 15, ManoeuvreReverseKph = 8;
         public const float WallX = 8.15f, WallZ = 86f, CurbX = 5f, CurbHeight = .14f;
 
@@ -34,7 +40,7 @@ namespace PragueDrive
         // Includes sliding and a conservative bound on the speed of a door
         // during a spin. Longitudinal speed alone can read zero mid-slide.
         internal float BodySpeed => Sqrt(Speed * Speed + sideSpeed * sideSpeed)
-            + Abs(yawRate) * (HalfLength + HalfWidth);
+            + Abs(yawRate) * (ContactHalfLength + HalfWidth);
         public float Kph => Abs(Speed) * 3.6f;
         public float Rpm { get; private set; }
         public float SteerAngle => steer * Degrees;
@@ -88,12 +94,18 @@ namespace PragueDrive
             ResetRide();
         }
 
-        // Same origin and collision envelope. Keep the exact pose, obstacles,
-        // ground and weather. Re-sample the road under the new four tyres.
-        internal bool TrySwitchVehicle()
+        // Legacy two-car toggle. Other callers can select the body explicitly.
+        internal bool TrySwitchVehicle() =>
+            TrySwitchVehicle(Body == VehicleBody.Gt ? VehicleBody.Crossover : VehicleBody.Gt);
+
+        // Keep pose, obstacles, ground and weather. Never move a parked car to
+        // make room. Only the saloon can extend beyond the old footprint.
+        internal bool TrySwitchVehicle(VehicleBody next)
         {
-            if (!(BodySpeed <= Stopped)) return false;
-            IsCrossover = !IsCrossover;
+            if (!(BodySpeed <= Stopped) || next == Body) return false;
+            if (next != VehicleBody.Gt && next != VehicleBody.Crossover && next != VehicleBody.Saloon) return false;
+            if (next == VehicleBody.Saloon && !Fits(Saloon.HalfLength)) return false;
+            Body = next;
             steer = WheelAngle = 0;
             Array.Clear(spin, 0, spin.Length);
             Park();
@@ -148,7 +160,8 @@ namespace PragueDrive
             float brake = Reversing ? gas : stop;
             float limit = Reversing ? 7f : 24.5f;
             float dip = Sin(PI * shift / ShiftTime);
-            float pull = Reversing ? -3.8f : (IsCrossover ? 5.1f : 5.79f) * (1f - .24f * dip * dip);
+            float pull = Reversing ? -3.8f : (IsSaloon ? Saloon.GearPull[Gear] : IsCrossover ? 5.1f : 5.79f) * (1f - .24f * dip * dip);
+            float brakeDecel = IsSaloon ? Saloon.BrakeDecel : 9.6f;
             float drag = .32f + .054f * speed + .0011f * speed * speed + rollingResistance;
             // Hill hold keeps a stationary car from creeping between brake and throttle.
             float slope = speed >= .1f || drive > .05f ? 9.81f * grade / Sqrt(1f + grade * grade) : 0;
@@ -162,12 +175,12 @@ namespace PragueDrive
                 float target = (Reversing ? ManoeuvreReverseKph : ManoeuvreKph) / 3.6f;
                 float demand = Clamp(2 * (target - direction * Speed), -2.2f, 1.9f) + drag + direction * slope;
                 drive = Clamp(demand / Max(Abs(pull) * torqueFactor, .1f), 0, drive);
-                brake = Clamp(-demand / 9.6f, brake, 1);
+                brake = Clamp(-demand / brakeDecel, brake, 1);
             }
             Braking = parking || brake > .05f;
             hand = Approach(hand, parking ? 1f : 0f, parking ? 19f : 10f);
             Throttle = Approach(Throttle, Braking ? 0f : drive, 13f);
-            float effort = (Braking ? 0f : pull * Throttle * torqueFactor) - slope;
+            float push = Braking ? 0f : pull * Throttle * torqueFactor;
             // A light pedal requests the same deceleration on each surface.
             // Limit hard stops by tyre grip. The lever locks only the rear axle.
             float availableGrip = roadGrip;
@@ -178,28 +191,35 @@ namespace PragueDrive
                 float loss = .12f + .05f * SurfaceWeight(DriveSurfaceKind.Cobble);
                 availableGrip -= loss * wetness * Clamp((speed - 2f) / 5f, 0, 1);
             }
-            float friction = drag + Max(hand * 4.15f * availableGrip, Min(brake, availableGrip) * 9.6f);
+            float friction = drag + Max(hand * 4.15f * availableGrip, Min(brake, availableGrip) * brakeDecel);
+            if (IsSaloon)
+            {
+                push = SaloonTraction(push, speed);
+                friction += SaloonEngineBrake(speed, Throttle, shift > 0);
+            }
+            float effort = push - slope;
             Speed = Resist(Speed + effort * Dt, friction * Dt);
 
             // A bicycle model with a separate grip budget at each axle. Compute
             // slip from the velocity of each contact patch across its wheel.
             // Relaxing the rear tyres with Space allows steering into a slide.
-            float fullLock = .637f / (1 + .0049f * speed * speed);
+            float fullLock = SteeringLock(speed);
             steer = Approach(steer, turn * fullLock, Abs(turn) > .01f ? 10f : 16f);
             float sc = Cos(steer), ss = Sin(steer);
             float frontSlip = Speed * ss - (sideSpeed + yawRate * HalfWheelbase) * sc;
             float rearSlip = yawRate * HalfWheelbase - sideSpeed;
             float reference = Max(3.5f, speed);
             float grip = availableGrip * (1f - .15f * brake);
-            float front = Clamp(90f * frontSlip / reference, -5.65f * grip, 5.65f * grip);
-            float rearLimit = 6.1f * grip * (1f - .65f * hand);
-            float rear = Clamp((94f - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
+            float frontCap = IsSaloon ? Saloon.FrontCap : 5.65f;
+            float front = Clamp((IsSaloon ? Saloon.FrontStiffness : 90f) * frontSlip / reference, -frontCap * grip, frontCap * grip);
+            float rearLimit = (IsSaloon ? Saloon.RearCap : 6.1f) * grip * (1f - .65f * hand);
+            float rear = Clamp(((IsSaloon ? Saloon.RearStiffness : 94f) - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
             float lateral = front * sc + rear;
             float torque = HalfWheelbase * (front * sc - rear);
             // The lighter rear brake carries speed into the slide. Allow a
             // little extra yaw with the rear locked, keeping the exit catchable.
             float yawLimit = Min(2.1f, (11.2f * grip + hand) / Max(1f, speed));
-            yawRate = Clamp(yawRate + torque / 1.65f * Dt, -yawLimit, yawLimit);
+            yawRate = Clamp(yawRate + torque / (IsSaloon ? Saloon.YawInertia : 1.65f) * Dt, -yawLimit, yawLimit);
             float scrub = Max(Abs(frontSlip), Abs(rearSlip));
             float skid = Max(hand * speed / 7f, (scrub - .55f) / 3.5f);
             Slip = Approach(Slip, Clamp(skid, 0f, 1f), 11f);
@@ -243,11 +263,11 @@ namespace PragueDrive
             if (!Reversing)
             {
                 if (speed < .24f) Gear = 1;
-                else if (Gear < 4 && speed > Upshift[Gear]) ++Gear;
-                else if (Gear > 1 && speed < Downshift[Gear]) --Gear;
+                else if (Gear < 4 && speed > (IsSaloon ? Saloon.Upshift : Upshift)[Gear]) ++Gear;
+                else if (Gear > 1 && speed < (IsSaloon ? Saloon.Downshift : Downshift)[Gear]) --Gear;
             }
             if (Gear != previous) shift = ShiftTime;
-            float goal = 900f + speed * (Reversing ? 430f : RpmRatio[Gear]) + Throttle * 550f;
+            float goal = 900f + speed * (Reversing ? 430f : (IsSaloon ? Saloon.RpmRatio : RpmRatio)[Gear]) + Throttle * 550f;
             Rpm = Approach(Rpm, Min(6800f, goal), shift > 0 ? 16f : 9f);
         }
 
@@ -255,6 +275,14 @@ namespace PragueDrive
         internal float Side(int i) => (i & 1) == 0 ? -HalfTrack : HalfTrack;
         internal float End(int i) => i < 2 ? HalfWheelbase : -HalfWheelbase;
         public float WheelRollAngle(int index) => spin[index];
+
+        // Virtual bicycle lock in radians. The inner tyre, not the centre,
+        // sets the mechanical limit. Keep the normal high-speed assistance.
+        internal float SteeringLock(float speed)
+        {
+            float fullLock = .637f / (1 + .0049f * speed * speed);
+            return IsSaloon ? Min(fullLock, Saloon.RackLock) : fullLock;
+        }
 
         public float WheelSteerAngle(int index)
         {

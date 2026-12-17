@@ -1,0 +1,129 @@
+{
+  "allocated_bytes_10s": 0,
+  "firing_hz_strongest_20_260": {
+    "1800": 120,
+    "3000": 100,
+    "4500": 150,
+    "900": 89.5
+  },
+  "hooked_drivesynth": {
+    "engine_bus_3000rpm_dbfs": -20.35,
+    "engine_bus_db_vs_48k": {
+      "22050": -0.01,
+      "44100": 0,
+      "48000": 0,
+      "96000": 0
+    },
+    "render_allocated_bytes": 0
+  },
+  "idle_off_order_ratio": 0.138,
+  "idle_rms_dbfs_per_second": [-32.08, -32.2, -32.29, -32.34, -32.1],
+  "liftoff": {
+    "burble_pops_3_2s": 8,
+    "intake_suck_db_over_settled": 12.87,
+    "overrun_db_under_load": -10.54
+  },
+  "load_contrast_db_3000rpm": 5.96,
+  "reverse_whine_db_over_first": 24.93,
+  "rms_dbfs_by_rate": {
+    "22050": {
+      "brakereverse": -28.45,
+      "firing_hz_at_3000": 100,
+      "pullaway": -21.1,
+      "sweep": -24.14
+    },
+    "44100": {
+      "brakereverse": -28.46,
+      "firing_hz_at_3000": 100,
+      "pullaway": -21.1,
+      "sweep": -24.14
+    },
+    "48000": {
+      "brakereverse": -28.46,
+      "firing_hz_at_3000": 100,
+      "pullaway": -21.1,
+      "sweep": -24.13
+    },
+    "96000": {
+      "brakereverse": -28.45,
+      "firing_hz_at_3000": 100,
+      "pullaway": -21.1,
+      "sweep": -24.13
+    }
+  },
+  "saloon_minus_crossover_db": {
+    "coast_2500": -3.04,
+    "full_4500": -1.54,
+    "idle": -2.55,
+    "part_3000": 1.54
+  },
+  "seat_vs_outside_db": {
+    "above_2000": -19.83,
+    "firing_tone": -2.94,
+    "total": -3.24
+  },
+  "shift_clunk_db_1_to_2": 5.19,
+  "voice_levels_48k": {
+    "brakereverse_outside": {
+      "lufs_mono": -30.44,
+      "peak_dbfs": -11.47,
+      "rms_dbfs": -28.46
+    },
+    "brakereverse_seat": {
+      "lufs_mono": -33.51,
+      "peak_dbfs": -15.79,
+      "rms_dbfs": -31.37
+    },
+    "hillstart_outside": {
+      "lufs_mono": -21.97,
+      "peak_dbfs": -8.47,
+      "rms_dbfs": -20.37
+    },
+    "hillstart_seat": {
+      "lufs_mono": -25.14,
+      "peak_dbfs": -12.32,
+      "rms_dbfs": -23.42
+    },
+    "idle_outside": {
+      "lufs_mono": -34.06,
+      "peak_dbfs": -17.65,
+      "rms_dbfs": -32.21
+    },
+    "idle_seat": {
+      "lufs_mono": -36.97,
+      "peak_dbfs": -20.8,
+      "rms_dbfs": -34.92
+    },
+    "liftoff_outside": {
+      "lufs_mono": -25.16,
+      "peak_dbfs": -10.51,
+      "rms_dbfs": -23.98
+    },
+    "liftoff_seat": {
+      "lufs_mono": -28.7,
+      "peak_dbfs": -14.92,
+      "rms_dbfs": -27.42
+    },
+    "pullaway_outside": {
+      "lufs_mono": -22.5,
+      "peak_dbfs": -10.05,
+      "rms_dbfs": -21.1
+    },
+    "pullaway_seat": {
+      "lufs_mono": -25.77,
+      "peak_dbfs": -14.05,
+      "rms_dbfs": -24.29
+    },
+    "sweep_outside": {
+      "lufs_mono": -25.44,
+      "peak_dbfs": -10.87,
+      "rms_dbfs": -24.13
+    },
+    "sweep_seat": {
+      "lufs_mono": -28.73,
+      "peak_dbfs": -14.74,
+      "rms_dbfs": -27.31
+    }
+  },
+  "voice_worst_peak_dbfs": -8.47
+}

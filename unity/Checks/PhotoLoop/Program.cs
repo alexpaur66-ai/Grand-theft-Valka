@@ -7,7 +7,7 @@ using PragueDrive;
 using UnityEngine;
 using static System.MathF;
 
-static class Program
+static partial class Program
 {
     const int Hz = 60;
     const float Dt = 1f / Hz;
@@ -139,7 +139,7 @@ static class Program
             Go(view.Person,view.Inside.At(2.67f,7.2f), step: () => view.Step(Dt));
             Go(view.Person,view.Inside.At(1.647f,6.794f), step: () => view.Step(Dt));
         }
-        Check(view.Prompt(null).Contains("Shop prints"), "Reached the wrong home action");
+        Check(view.Prompt(null).Contains("Pick a print"), "Reached the wrong home action");
     }
 
     static Texture2D Save(FlatView view, int number)
@@ -390,6 +390,7 @@ static class Program
         {
             album = owned.FullName;
             Loop();
+            LockerLoop();
         }
         finally { owned.Delete(recursive: true); }
     }

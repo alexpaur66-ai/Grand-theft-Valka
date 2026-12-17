@@ -101,6 +101,13 @@ static class Program
               cross.Cycle() == "Chilli red" && cross.Cycle() == "Forest green" &&
               cross.Cycle() == "Porcelain" && !other.Tint.HasValue && paint.Index == 3,
               "Crossover paint must not alter the GT");
+        var small = new MeshRenderer();
+        var saloon = new GtPaint(small, saloon: true);
+        Check(saloon.Index == 0 && saloon.Tinted && small.Tint?.Value == (.04666509f, .10702310f, .06662594f, 1f),
+              "Saloon should start with pine enamel");
+        Check(saloon.Cycle() == "Cream" && small.Tint?.Value == (.75294222f, .70110189f, .57758044f, 1f) &&
+              saloon.Cycle() == "Pine" && saloon.Tinted && small.Writes == 3 && paint.Index == 3 && !other.Tint.HasValue,
+              "Saloon finish must tint both colours independently of the other cars");
         Console.WriteLine("PASS  GT body and cockpit enamel, four finishes, paired overrides and return to copper");
     }
 }

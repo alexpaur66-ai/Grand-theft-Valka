@@ -1,5 +1,6 @@
 """Check the complete hillside join and rendered volumes without a network or editor."""
 import csv
+import json
 import re
 import unittest
 from collections import Counter, defaultdict
@@ -92,6 +93,21 @@ class MassingTest(unittest.TestCase):
                 for material, batch in batches.items():
                     if batch.indices:
                         batch.export((0, 0), material)
+                if house.konvarce_terrace:
+                    measured = json.loads(buildings.hill_frontage.ROOF.read_text(encoding='utf-8'))
+                    # This measured roof has both sloping clay and flat deck
+                    # faces. Check the entire rendered cover above its eave.
+                    patches = []
+                    for material in (buildings.LIME, buildings.TILE):
+                        batch = batches[material]
+                        tri = np.asarray(batch.points)[batch.indices]
+                        n = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0])
+                        mask = (n[:, 1] > 1e-8) & (tri[:, :, 1].min(1) >= house.base+measured['eave_m']-.015)
+                        patches.append((tri[mask], n[mask, 1]))
+                    self.assertAlmostEqual(sum(areas.sum() for _, areas in patches)/2, footprint.area, places=3)
+                    self.assertAlmostEqual(max(tri[:, :, 1].max() for tri, _ in patches)-house.base,
+                                           measured['top_m'], places=2)
+                    continue
                 if hint.roof_levels is not None:
                     self.assertEqual(delta['dormers'] > 0, hint.roof_levels > 0)
                     self.assertEqual(delta['rooflights'] > 0, hint.roof_levels == 2)

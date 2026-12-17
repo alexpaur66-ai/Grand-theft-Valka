@@ -1,0 +1,95 @@
+{
+ "base": "a845ffa",
+ "anchored_edits": 20,
+ "gt_crossover_traces": 18,
+ "gt_crossover_traces_identical": true,
+ "trace_hashes": {
+  "gt_weave_30hz": "28560 254309e21e1b3774c7ca5f15ac1a1df00070bf76e891797c3c2e8c59eb96d6bb",
+  "gt_hill_30hz": "20400 30ceb89bdb6998d2788fc997b0085d46d90e71ec1c867f1291d2fe293ee98cf4",
+  "gt_reverse_30hz": "18360 2e1d9b08b248568ff936f34ccaf6c55b661c7f090aca1ac5b901ee9c3ba4aa0e",
+  "gt_weave_60hz": "57120 dbe782ae5610a6e364c3e3690fa9fefad43ae0ce27df8c3909198ef7d67afa95",
+  "gt_hill_60hz": "40800 a962f04bb861ab80ca504fd77aa709eaf55fe26f4bb4a4320528db025aa85ef5",
+  "gt_reverse_60hz": "36720 7f6803f3273b9c3446d8234ce4c50e5ad6032147e57b2174c35e6c658b6df3fc",
+  "gt_weave_144hz": "137088 cb1e0ae76fdea5c041c30b7fbff859143e3d19534ee0198d11a49c05c27c692c",
+  "gt_hill_144hz": "97920 1c6fef684fb7fbbda42b83a8149a26f4e32d5eeae5b484494aa557ed1dd78b6a",
+  "gt_reverse_144hz": "88128 942587743d1bf951d540055db16e1a3eee8c01993d56a5ac6a1fa8073c1b5707",
+  "crossover_weave_30hz": "28560 01543ed5c2f66855e0f58d878120bac8fdc6fa82fd209d94373a247b0dcbf833",
+  "crossover_hill_30hz": "20400 f9f06e8dae1961b9ce61a2a7b528c96d482a4312982bcaf1dd1f9acca14a5e11",
+  "crossover_reverse_30hz": "18360 6b779c5a57ee383c8931594953fc0850b35407b35fd6f5bc3cb39b2dfa2fa756",
+  "crossover_weave_60hz": "57120 897b63ab3aaed8000aa8013d7acf7a5b978542fe5dd73be3e8d44a9c53357ef2",
+  "crossover_hill_60hz": "40800 9e23fd8855aea69be637aa9625d8b1f1b561b8d3a62f7d7c409dcd1e7550f66f",
+  "crossover_reverse_60hz": "36720 4c3f7a619d882d7156502b1492c5e7062a00ad6c7373de410ac1c39f51bb5954",
+  "crossover_weave_144hz": "137088 2ebf1fea3731e1c95b7e4a306e3f156f0c7af3b64fa3fb0ac139a348418bfd58",
+  "crossover_hill_144hz": "97920 494a943888a3867c01200fd734469825e7960bee93b347b3daf9480051bde9d8",
+  "crossover_reverse_144hz": "88128 799c7ffc03dc5952dbdeb5417365a93b5ce37116e4e3a269fdf6a39ba47a67e1"
+ },
+ "saloon": {
+  "hub_height_error_m": 0,
+  "front_lock_deg_left_right_at_0_5s": [
+   29.9931,
+   40.5072
+  ],
+  "zero_to_50_kph_s_gt_crossover_saloon": [
+   3.1833,
+   3.7,
+   5.25
+  ],
+  "top_kph_after_40s_gt_crossover_saloon": [
+   85.2882,
+   82.6932,
+   70.8401
+  ],
+  "saloon_gear_sequence": "1-2-3-4",
+  "lift_off_decel_from_50_kph_mps2_gt_crossover_saloon": [
+   1.0386,
+   1.0567,
+   1.451
+  ],
+  "peak_roll_deg_40kph_turn_gt_crossover_saloon": [
+   2.7241,
+   2.7031,
+   4.3055
+  ],
+  "full_lock_lateral_mps2_from_55kph_gt_crossover_saloon": [
+   10.6072,
+   10.5258,
+   9.1574
+  ],
+  "heading_change_deg_1_5s_full_lock_gt_crossover_saloon": [
+   57.5151,
+   58.1027,
+   52.4599
+  ],
+  "stop_from_50_kph_m_saloon_dry_wet": [
+   10.3462,
+   11.4409
+  ],
+  "stop_from_50_kph_m_gt_dry_wet": [
+   9.1712,
+   10.157
+  ],
+  "hill_start_metres_in_5s_dry_wet_at_9.52_15.4_16.2_18_pct": [
+   29.9225,
+   29.9225,
+   24.6325,
+   24.6325,
+   23.9279,
+   23.9279,
+   22.3496,
+   22.3496
+  ],
+  "hill_start_rollback_m": [
+   0,
+   0,
+   0.0003,
+   0.0003,
+   0.0004,
+   0.0004,
+   0.0006,
+   0.0006
+  ],
+  "reverse_speed_mps_after_3s": -5.6704,
+  "handbrake_yaw_deg_0_6s": 26.7802,
+  "saloon_rate_spread_30_60_144hz": 0
+ }
+}

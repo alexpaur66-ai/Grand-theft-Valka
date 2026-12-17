@@ -303,7 +303,7 @@ namespace PragueDrive
         {
             game.Travel(0);
             var car = game.Car;
-            Require(!car.IsCrossover && game.InSeat, "crossover_setup_failed");
+            Require(car.Body == VehicleBody.Gt && game.InSeat, "crossover_setup_failed");
             var origin = (car.X, car.Z, car.Yaw);
             accelerating = true;
             yield return KeyCode.F5;
@@ -338,17 +338,31 @@ namespace PragueDrive
             yield return KeyCode.X;
             Require(car.IsCrossover && car.BodySpeed == 0 && game.InSeat, "crossover_recovery_failed");
             yield return KeyCode.F5;
-            Require(!car.IsCrossover && game.InSeat && car.BodySpeed == 0, "crossover_return_failed");
+            Require(car.IsSaloon && game.InSeat && car.BodySpeed == 0, "saloon_switch_failed");
+            CheckMovingSeat(game);
+            yield return KeyCode.F;
+            Require(game.OnFoot && game.CanEnter && car.IsSaloon, "saloon_exit_failed");
+            yield return KeyCode.F;
+            Require(game.InSeat && car.IsSaloon, "saloon_entry_failed");
+            accelerating = true;
+            start = game.DriveTime;
+            while (game.DriveTime - start < .55f) yield return KeyCode.None;
+            accelerating = false;
+            Require(car.Speed > .6f, "saloon_drive_failed");
+            CheckMovingSeat(game);
+            yield return KeyCode.X;
+            yield return KeyCode.F5;
+            Require(car.Body == VehicleBody.Gt && game.InSeat && car.BodySpeed == 0, "saloon_return_failed");
         }
 
         static void CheckMovingSeat(PragueGame game)
         {
             var pose = game.Ride;
             var pivot = Vector3.up * .508f;
-            var local = pose.Crossover ? CrossoverCabin.Eye : GtCabin.Eye;
+            var local = pose.Crossover ? CrossoverCabin.Eye : pose.Body == VehicleBody.Saloon ? SaloonCabin.Eye : GtCabin.Eye;
             var eye = new Vector3((float)pose.X, pose.BodyHeight, (float)pose.Z) + pivot +
                 Quaternion.Euler(pose.Pitch, pose.Yaw, pose.Roll) * (local - pivot);
-            Require(pose.Crossover == game.Car.IsCrossover && game.InSeat &&
+            Require(pose.Body == game.Car.Body && game.InSeat &&
                 Vector3.Distance(Camera.main.transform.position, eye) < .001f, "moving_seat_out_of_sync");
         }
 

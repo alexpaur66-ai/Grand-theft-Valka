@@ -1,0 +1,7 @@
+{
+ "note": "Tags of OSM way 50215443 read from api.openstreetmap.org/api/0.6/way/50215443.json on 2026-12-17. Tags only; no contributor fields. © OpenStreetMap contributors, ODbL 1.0.",
+ "way": 50215443,
+ "version": 3,
+ "timestamp": "2025-04-03T08:12:56Z",
+ "tags": {"building": "residential", "building:flats": "8", "building:levels": "5", "building:ruian:type": "6", "ref:ruian:building": "21927057", "roof:shape": "mansard", "source": "cuzk:ruian"}
+}
