@@ -22,7 +22,7 @@ The gallery uses the original district geometry at the twelve-stop guide's camer
 | index | id | Title | Light | Eye X, Y, Z | Aim X, Y, Z | Yaw ° | Pitch ° | Lens mm | Radius m | Tolerance ° | Visible | Walk from parking |
 | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 8 | konvarce-house-row | Na Konvářce houses | blue hour | −43.0, 43.016, −1865.0 | −73.885, 59.63, −1903.387 | 218.82 | −18.63 | 21.1 | 2.0 | 6.35 | 0.242 | 125.8 m |
-| 9 | konvarce-stone-wall | Konvářce stone wall | afternoon | 23.0, 35.539, −1879.0 | 34.177, 33.441, −1874.666 | 68.81 | 9.93 | 135.0 | 3.0 | 2.7 | 0.254 | 181.6 m |
+| 9 | konvarce-stone-wall | Konvářce stone wall | afternoon | 23.0, 35.539, −1879.0 | 34.177, 33.441, −1874.666 | 68.81 | 9.93 | 135.0 | 3.0 | 2.7 | 0.254 | 179.9 m |
 | 10 | devinem-garden | Pod Děvínem garden | afternoon | −132.0, 66.184, −1946.0 | −113.704, 63.912, −1942.291 | 78.54 | 6.94 | 31.3 | 1.5 | 5.68 | 0.301 | 7.8 m |
 | 11 | devinem-hotel-towers | Hill overlook | blue hour | −94.0, 62.708, −1941.0 | 2020.0, 109.65, −1027.0 | 66.62 | −1.17 | 135.0 | 3.0 | 4.72 | 1.0 | 43.8 m |
 

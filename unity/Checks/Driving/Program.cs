@@ -14,7 +14,7 @@ static class Program
         Action[] tests = {
             StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates, Manoeuvring, SignalReturn,
             PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, BrakeGrip, WetGrip, GradeAndGrip,
-            RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides, VehicleSwap, CrossoverRide
+            RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides, VehicleSwap, CrossoverRide, CrossoverStops
         };
         int failed = 0;
         foreach (var test in tests)
@@ -94,6 +94,74 @@ static class Program
         Check(car.TrySwitchVehicle() && car.IsCrossover == false, "Blocked switch beside wall");
         Run(car, 30, hand: true);
         Near(car.Z, 10 - DriveModel.HalfLength, .002f);
+    }
+
+    // A diagonal change of grade loads one corner on the downhill run.
+    // Mirror it to check both front stops, then hit a square kerb with both.
+    static void CrossoverStops()
+    {
+        const float tick = 1f/240f;
+        DriveModel Car(float direction)
+        {
+            var car = new DriveModel();
+            car.SetEnvironment((x, z) => new DriveSurface(-.12f*z + .06f*Max(0f, z + direction*x)));
+            car.Reset(0, -14);
+            Check(car.TrySwitchVehicle(), "Cannot select crossover on a slope");
+            return car;
+        }
+
+        float Compression(DriveModel car)
+        {
+            float tilt = Sin(car.Pitch*PI/180), lean = Sin(car.Roll*PI/180);
+            float loaded = float.NegativeInfinity;
+            for (int i = 0; i < 4; i++)
+            {
+                float body = car.BodyHeight - tilt*car.End(i) + lean*car.Side(i);
+                loaded = Max(loaded, car.WheelHeight(i) - car.WheelRadius - body);
+            }
+            Check(loaded <= .03201f, $"Tyre exceeded arch travel ({loaded:F5} m)");
+            return loaded;
+        }
+
+        var right = Car(1);
+        var left = Car(-1);
+        float previous = right.BodyHeight, rate = 0, peak = 0, compression = 0;
+        for (int frame = 0; frame < 1920 && right.Z < 5; frame++)
+        {
+            right.Step(tick, .06f, 0, 0, false);
+            left.Step(tick, .06f, 0, 0, false);
+            float vertical = (right.BodyHeight - previous)/tick;
+            if (Abs(right.Z) < 3) peak = Max(peak, Abs(vertical-rate)/tick);
+            rate = vertical;
+            previous = right.BodyHeight;
+            compression = Max(compression, Compression(right));
+            Near(Compression(left), Compression(right), .00001f);
+            Near(left.BodyHeight, right.BodyHeight, .00001f);
+            Near(left.Roll, -right.Roll);
+            Near(left.Z, right.Z);
+        }
+        Check(right.Z >= 5 && compression > .026f && peak < 3,
+            $"Downhill stop at {right.Z:F2} m, {compression:F5} m compression and {peak:F2} m/s² peak");
+
+        right.SetEnvironment((x, z) => z < 0 ? new DriveSurface(0, DriveSurfaceKind.Cobble)
+            : new DriveSurface(DriveModel.CurbHeight, DriveSurfaceKind.Sidewalk));
+        right.Reset(0, -6);
+        float hit = 0;
+        for (int frame = 0; frame < 1440 && right.Z < 6; frame++)
+        {
+            right.Step(tick, .45f, 0, 0, false);
+            hit = Max(hit, Compression(right));
+            Near(right.Roll, 0);
+        }
+        Check(right.Z >= 6 && hit > .0319f, "Square kerb missed the hard stop");
+        Run(right, 180, hand: true);
+        Near(right.BodyHeight, DriveModel.CurbHeight);
+        Check(right.TrySwitchVehicle() && right.TrySwitchVehicle(), "Cannot reselect vehicle");
+        right.Reset(0, -6);
+        Run(right, 60);
+        Near(right.BodyHeight, 0);
+        Near(right.Pitch, 0);
+        Near(right.Roll, 0);
     }
 
     static void StraightAndReverse()

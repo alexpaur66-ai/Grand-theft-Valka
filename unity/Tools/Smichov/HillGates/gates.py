@@ -31,6 +31,7 @@ from shapely.ops import substring  # noqa: E402
 
 import foliage  # noqa: E402
 from Konvarce import layer as K  # noqa: E402
+from HillGates import garden  # noqa: E402
 from buildings import Batch, LIME, Wall, tint  # noqa: E402
 from geometry import write_pack  # noqa: E402
 
@@ -136,24 +137,6 @@ def capped(face, left, right, low, high, front, back, color, foot=None):
     corners = ((left, back), (right, back), (right, front), (left, front))
     face.lime.face([face.at(u, high, d) for u, d in corners], tint(color, 1.06))
     face.lime.face([face.at(u, low, d) for u, d in reversed(corners)], tint(color, .67))
-
-
-def threshold(ctx, face, gate):
-    """Seven granite slabs, flush to the lawn under the gate and just inside."""
-    rng = random.Random(SEED + ' threshold')
-    for i in range(7):
-        offset = gate + rng.uniform(-.02, .02)
-        w = rng.uniform(.355, .397)
-        d = .55 - .32*i
-        ring = [(offset-w, d-.293), (offset+w, d-.293), (offset+w, d), (offset-w, d)]
-        ground = ctx.ground([face.xz(u, v) for u, v in ring])
-        upper = [face.at(u, h+.007, v) for (u, v), h in zip(ring, ground)]
-        lower = [face.at(u, h-.019, v) for (u, v), h in zip(ring, ground)]
-        color = tint('aaa696', rng.uniform(.85, 1.05))
-        for tri in ((0, 1, 2), (0, 2, 3)):
-            face.lime.face([upper[j] for j in tri], color)
-        for j in range(4):
-            face.lime.face((upper[j-1], lower[j-1], lower[j], upper[j]), tint(color, .64))
 
 
 def wall_lengths(ctx, face, u0, u1, out, rng):
@@ -322,13 +305,15 @@ def build(ctx=None):
         if hedge_face.length > 1.2:
             hedge_run(ctx, hedge_face, soft, plants, f'{left:.2f}')
     slab_first = len(face.lime.points)
-    threshold(ctx, face, gate)
+    gate_cost = len(face.lime.indices) + len(plants.indices)//3
+    plots = garden.fit(ctx, face, gate, plants)
+    soft.extend(('bed', shape) for shape in plots['beds'])
     record = batches[LIME].export(('hillgates', 0), LIME)
     record['name'] = 'Konvářce gated frontage'
     meshes = [record]
     if soft:
         meshes.append(plants.checked())
-    return ctx, dict(plan=plan, solid=solid, dropped=dropped, soft=soft, meshes=meshes,
+    return ctx, dict(garden=plots, gate_cost=gate_cost, plan=plan, solid=solid, dropped=dropped, soft=soft, meshes=meshes,
                      wall_tops=tops, pier_tops=pier_tops, camera_tops=camera_tops, gate=gate, piers=(p1, p2, corner),
                      face=face, leaf_first=leaf_first, slab_first=slab_first, y_path=y_path, ret_len=ret_len, hinge=hinge)
 
@@ -422,6 +407,8 @@ def checks(ctx, out):
     view_hit = sight.intersects(union.union(soft))
     tri = sum(len(m['indices'])//3 for m in out['meshes'])
     tops = out['wall_tops']
+    beds = sh.union_all(out['garden']['beds'])
+    route = sh.LineString(out['garden']['route'])
     report = {
         'window_m': list(WINDOW),
         'stations_m': [round(min(stations), 2), round(max(stations), 2)],
@@ -430,7 +417,11 @@ def checks(ctx, out):
         'triangles_total': tri,
         'solid_boxes': len(out['solid']),
         'dropped_boxes': len(out['dropped']),
-        'hedge_m2': round(float(soft.area), 2),
+        'hedge_m2': round(float(soft.area-beds.area), 2),
+        'bed_m2': round(float(beds.area), 2),
+        'garden_path_m': round(route.length, 2),
+        'garden_path_clearance_m': round(route.distance(union.union(soft)), 3),
+        'garden_triangles': tri-out['gate_cost'],
         'wall_lengths': len(tops),
         'wall_height_m': round(WALL_H+.07, 2),
         'checks': {
@@ -456,13 +447,13 @@ def checks(ctx, out):
 
 def evaluate(ctx=None):
     ctx, out = build(ctx)
-    if out['dropped'] or len(out['solid']) != 9 or len(out['soft']) != 2:
+    if out['dropped'] or len(out['solid']) != 9 or len(out['soft']) != 2 + len(garden.BEDS):
         raise ValueError('Revisit gate clearance and path access before baking')
     report = checks(ctx, out)
     data = {
         'note': 'Tasks 290-292 HillGates. Metres, +X east, +Y up, +Z north; stations on Route.csv. '
                 'solid rows are x, z, half width, half length, yaw degrees as in '
-                'garden-collisions.json. soft rows are render-only hedge extents (corners_xz). '
+                'garden-collisions.json. soft rows are render-only planting extents (corners_xz). '
                 'All styles are inferred artwork, not surveyed.',
         'credits': ['© OpenStreetMap contributors, ODbL 1.0 (footprints, paths, land cover)',
                     'ČÚZK DMR 5G, 2026, CC BY 4.0 (fitted ground)'],
@@ -470,6 +461,7 @@ def evaluate(ctx=None):
                        'pier_h': PIER_H, 'leaf_w': LEAF, 'leaf_h': LEAF_H, 'hedge_w': HEDGE_W,
                        'hedge_h': HEDGE_H, 'age': AGE, 'seed': SEED},
         'report': report,
+        'garden_path_xz': [[round(x, 4), round(z, 4)] for x, z in out['garden']['route']],
         'solid': [[round(v, 4) for v in r] for r in out['solid']],
         'camera_tops_m': [math.ceil(y*1000)/1000 for y in out['camera_tops']],
         'soft': [{'kind': k, 'side': 'left', 'plot': 'HillGates',
@@ -514,6 +506,8 @@ def draw_plan(ctx, out, path):
         dr.polygon(P(sh.get_coordinates(K.rectangles([neighbours_on_climb()[0]['fleet_box']])[0])), outline=(40, 40, 200))
         dr.line(P(sh.get_coordinates(substring(ctx.route, *WINDOW))), fill=(255, 255, 255), width=1)
         if after:
+            for slab in out['garden']['stones']:
+                poly(slab, (172, 165, 146), (120, 114, 100))
             for _, s in out['soft']:
                 poly(s, (60, 130, 60))
             for r in K.rectangles(out['solid']):

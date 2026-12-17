@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Replay production StreetTraffic against its reconstructed baseline. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);SIGNAL_CHECK;TRAM_CHECK</DefineConstants>
+    <Assets>../../../../Assets/PragueDrive</Assets>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Assets)/Signals/*.cs" />
+    <Compile Include="$(Assets)/Simulation/*.cs" />
+    <Compile Include="$(Assets)/Geography/*.cs" />
+    <Compile Include="$(Assets)/Transit/StreetTram.cs" />
+    <Compile Include="$(Assets)/Traffic/JunctionDrive.cs" />
+    <Compile Include="$(Assets)/Traffic/StreetTraffic.cs" />
+    <None Include="$(Assets)/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Assets)/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Assets)/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Assets)/Resources/Transit/ReturnTrack.csv" Link="ReturnTrack.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="ScratchPatch" BeforeTargets="CoreCompile">
+    <Exec Command="python3 -I ../apply_patch.py --scratch &quot;$(BaseIntermediateOutputPath)scratch&quot;" />
+    <ItemGroup>
+      <Compile Include="$(BaseIntermediateOutputPath)scratch/StreetTrafficBaseline.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

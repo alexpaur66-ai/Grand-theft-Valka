@@ -78,7 +78,7 @@ namespace PragueDrive
             game.SelectDestination(x, z, name, snap);
         }
 
-        internal bool ExploreKeys(PragueGame game, bool menu, bool padMenu, bool padAccept)
+        internal bool ExploreKeys(PragueGame game, bool menu, bool padMenu, bool padAccept, bool padWalkBack = false)
         {
             if (PragueGame.Pressed(KeyCode.Tab))
             {
@@ -128,7 +128,7 @@ namespace PragueDrive
             else if (enter) game.Drive();
             else if (Input.GetKeyDown(KeyCode.Slash)) searching = true;
             else if (Input.GetKeyDown(KeyCode.Delete)) game.ClearDestination();
-            else if (game.WalkBackAvailable && Input.GetKeyDown(KeyCode.Home)) game.ToggleWalkBack();
+            else if (game.WalkBackAvailable && (Input.GetKeyDown(KeyCode.Home) || padWalkBack)) game.ToggleWalkBack();
             return true;
         }
 
@@ -302,8 +302,9 @@ namespace PragueDrive
             }
             Gesture(game, area);
             DirectoryPanel(game, x + 22, y);
+            string walkBackKey = game.PadEnabled ? "Y / HOME    " : "HOME    ";
             if (game.WalkBackAvailable && Action(area.x + 548, y + 596, 226, 29,
-                game.ReturnWalk != null ? "HOME    CLEAR WALK ROUTE" : "HOME    WALK BACK TO CAR"))
+                walkBackKey + (game.ReturnWalk != null ? "CLEAR WALK ROUTE" : "WALK BACK TO CAR")))
             {
                 CancelMapInput();
                 game.ToggleWalkBack();

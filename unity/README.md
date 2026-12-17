@@ -55,6 +55,8 @@ Order a print at the Fotografie counter, then press **Shift+E** at either home f
 
 Stop at Anděl with **Space**. Press **F5** in the driver’s seat, release the pedals, then drive the same corner in the River blue crossover. Its shorter wheelbase, suspension and gentler acceleration change the feel of that turn. Press **C** for the higher driving position and working gauges. Hold **B** to check behind you.
 
+Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/README.md) in both directions. Progressive stops soften the last 15 mm of the crossover’s suspension travel while retaining the original tyre clearance.
+
 [View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
 
 You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers and rain on the windscreen. The live mirror and gloves are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
@@ -204,11 +206,19 @@ All 28 usable sitting positions were tested with traffic moving. Occupied seats 
 
 ## Optional controller on Windows
 
-Use the keyboard and mouse from launch. In a Windows x64 Mono player, **F8** or **M → More Keys → Xbox** opts into XInput for this session. The option starts off and is absent from the editor. Centre the stick and release all buttons and triggers after connecting or resuming. Press **A** to drive.
+Use the keyboard and mouse from launch. In a Windows x64 Mono player, **F8** or **M → More Keys → Xbox** opts into XInput for this session. The option starts off and is absent from the editor. Centre both sticks and release buttons and triggers after connecting or resuming. Press **A** to drive. **F8** turns controller support off again.
 
-Steer with the left stick. Use **RT** for the accelerator, **LT** for brake and reverse, **B** for the handbrake, **Y** for the next camera, **X** to recover and **Menu** for the pause map. Use keyboard and mouse on foot and in photo mode. **F8** turns controller support off again.
+| Where | Controller controls |
+|---|---|
+| Drive | Left stick steers, **RT** accelerates, **LT** brakes and reverses, **B** is the handbrake, **Y** changes camera, **X** recovers, **LB** opens replay, and **D-pad Down** gets out when stopped with a clear door. |
+| Walk | Left stick moves, clicking it sprints, and right stick looks. **A** interacts, **Y** gets in at the car, and **View** opens photo mode. |
+| Bench | Right stick looks. **A**, **B**, **Y** or pushing the left stick stands up. |
+| Tram | **A** waits or boards at either platform, requests a stop during travel, or steps off at the terminus. **RB** changes views and **View** opens photo mode. |
+| Indoors | **A** interacts, **X** chooses a print, and **B** cancels a choice or closes an inspection. **RB** advances the choice and **LB** changes the track at home. |
+| Photo | Right stick aims, left stick up or down zooms, and **LB/RB** roll. **A** takes the photo, **Y** frames a marked view, **X** resets, and **B** or **View** returns. |
+| Map | **Menu** opens or closes the map. **A** accepts or resumes. **Y** plans a walk back to the parked car when offered. |
 
-The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device compatibility and frame times with a physical controller still need a Windows player check.
+The keyboard and mouse work alongside the controller. See the [controller checks](Tools/Input/WalkPad/README.md) and [Windows input notes](Tools/Editor/WindowsXboxInput.md). Device compatibility and frame times with a physical controller still need a Windows player check.
 
 ## A walk around Anděl
 
@@ -285,7 +295,7 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 
 The clips use the game's C# synthesizer with scripted listeners. They have short fades and extra gain for listening away from the game. Use **F2** to adjust the surroundings volume in the game. Run `dotnet run -c Release --project unity/Checks/Sound -- --bus-wav bus.wav` or replace the last two arguments with `--garden-bird-wav garden.wav` for the unadjusted stereo mixes.
 
-Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for quieter heel and toe sounds on stone, then step onto the grass. From late afternoon, press **Y** twice to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
+Walk along [the Radlická side of Ženské domovy](../docs/unity/Radlicka-approach.jpg) and watch the customer tap the screen at the corner locker. The machines are scenery. Listen for the heel settling on stone and the softer roll of the same step onto grass. Slowing down softens the landing, and wet paving dulls some of the grit. [Compare both versions of the same courtyard walk](../docs/unity/footsteps-court-ab.mp3). The revised footsteps start at 6.45 s. Both offline clips have the same 15.6 dB listening boost. Indoors, the shoe sounds change as you cross from wood to a rug. From late afternoon, press **Y** twice to try [the station lights at blue hour](../docs/unity/Na-Knizeci-lights.jpg). These comparisons use offscreen renders of the game geometry and shaders.
 
 Stop near [the benches on Radlická, at Anděl and at Na Knížecí](../docs/unity/Smichov-benches.jpg). On the north bus island one seated passenger checks the time. Walk past the shelter and listen for [quiet conversations](Tools/Crowd/README.md#conversations). Turn toward the people or back away to hear the sound move and fade. Press **F2** and adjust **Surroundings** to change the volume of street sounds. The **Street** button applies a mix preset.
 

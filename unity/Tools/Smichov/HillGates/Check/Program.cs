@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
@@ -95,8 +96,112 @@ static class Program
         Console.WriteLine($"{hz} Hz: {Walk.Distance:F2} m on foot, gate, wall and path clear");
     }
 
-    static void Main()
+    // These thin test rectangles follow the edges of the passable plots.
+    // They are only for measuring clearance and never enter the simulation.
+    static List<DriveObstacle> PlantBorders(JsonElement plots)
     {
+        var edges = new List<DriveObstacle>();
+        foreach (var plot in plots.EnumerateArray())
+        {
+            var corners = plot.GetProperty("corners_xz");
+            Vector2 At(int i) => new(corners[i][0].GetSingle(), corners[i][1].GetSingle());
+            Vector2 a = At(corners.GetArrayLength()-1);
+            for (int i = 0; i < corners.GetArrayLength(); i++)
+            {
+                Vector2 b = At(i), mid = (a+b)*.5f, axis = b-a;
+                edges.Add(new DriveObstacle(mid.X, mid.Y, .001f, axis.Length()*.5f,
+                                            Atan2(axis.X, axis.Y)*180/PI));
+                a = b;
+            }
+        }
+        return edges;
+    }
+
+    // Driveable asphalt on the street side of this gate. All four wheels
+    // must be supported and clear of the parked hatchback before using F.
+    static void FromCar(int hz, bool crossover, bool trace)
+    {
+        Walk.Reset();
+        var park = Gate + 4 * Street - 2.75f * Uphill;
+        Car.SetEnvironment(Ground.Sample);
+        Car.SetObstacles(Ground.Obstacles);
+        Car.Reset(park.X, park.Y, Atan2(Uphill.X, Uphill.Y) * 180 / PI);
+        if (Car.IsCrossover != crossover) Require(Car.TrySwitchVehicle(), "Switch at rest");
+        var body = new DriveObstacle(Car.X, Car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, Car.Yaw);
+        foreach (var other in Ground.Obstacles)
+            Require(!DriveObstacle.Overlap(body, other, .1f), "Start obstructed");
+        for (int i = 0; i < 4; ++i)
+        {
+            Vector2 hub = park + (i < 2 ? 1 : -1) * Car.HalfWheelbase * Uphill
+                               + (i % 2 == 0 ? -1 : 1) * Car.HalfTrack * Street;
+            Require(Ground.Sample(hub.X, hub.Y).Kind == DriveSurfaceKind.Asphalt, "Parking off road");
+        }
+        Require(Walk.TryExit(Car) && Walk.Surface == DriveSurfaceKind.Sidewalk, "Pavement exit blocked");
+        var route = new List<Vector2> { Feet, Gate + 1.43f * Street };
+        using var source = JsonDocument.Parse(File.ReadAllText(Data("cluster.json")));
+        var borders = PlantBorders(source.RootElement.GetProperty("soft"));
+        foreach (var p in source.RootElement.GetProperty("garden_path_xz").EnumerateArray())
+            route.Add(new Vector2(p[0].GetSingle(), p[1].GetSingle()));
+        // Follow the actual curve under analogue input. Aim a little ahead
+        // of each turn and look down toward the last bed on arrival.
+        int frame = 0;
+        void Tick(Vector2 input, Vector2 look, float pitch)
+        {
+            float desired = Atan2(look.X, look.Y) * 180 / PI;
+            float turn = IEEERemainder(desired - Walk.Yaw, 360);
+            float delta = Math.Clamp(turn * 8, -120, 120) / hz;
+            float yaw = (Walk.Yaw + delta) * PI / 180;
+            var forward = new Vector2(Sin(yaw), Cos(yaw));
+            var right = new Vector2(forward.Y, -forward.X);
+            float y = Walk.GroundY;
+            Walk.Step(1f/hz, Vector2.Dot(input, forward), Vector2.Dot(input, right), false,
+                      delta, (pitch - Walk.Pitch) * 6 / hz);
+            Require(Abs(y - Walk.GroundY) < .03f, $"Vertical jump at {Feet}");
+            Require(Walk.Surface == DriveSurfaceKind.Sidewalk || Walk.Surface == DriveSurfaceKind.Grass,
+                    $"Off the garden approach at {Feet}");
+            foreach (var box in Walls)
+                Require(!DriveObstacle.Overlap(Walk.Body, box, .0001f), $"Clipped a pier at {Feet}");
+            foreach (var edge in borders)
+                Require(!DriveObstacle.Overlap(Walk.Body, edge, .10f), $"Cut through a border at {Feet}");
+            if (trace) Console.WriteLine($"{frame},{Car.X},{Car.Z},{Car.Yaw},{Walk.X},{Walk.EyeY},{Walk.Z},{Walk.Yaw},{Walk.Pitch}");
+            frame++;
+        }
+
+        for (int trip = 0; trip < 2; ++trip)
+        {
+            for (int i = 1; i < route.Count; ++i)
+            {
+                int budget = 4*hz;
+                while (Vector2.Distance(route[i], Feet) > .073f)
+                {
+                    Require(--budget > 0, $"Walk blocked near point {i} at {Feet}");
+                    Vector2 aim = route[Math.Min(i+2, route.Count-1)] - Feet;
+                    Tick(Vector2.Normalize(route[i] - Feet), aim, i >= route.Count-4 ? 29 : 17);
+                }
+            }
+            var look = route[^1] - route[^2];
+            for (int i = 0; i < hz; ++i) Tick(Vector2.Zero, look, 32);
+            Require(Vector2.Distance(route[^1], Feet) < .06f, "Missed garden or return point");
+            route.Reverse();
+        }
+        float total = Walk.Distance;
+        Require(Walk.TryEnter(), "Return to car blocked");
+        if (!trace) Console.WriteLine($"{hz} Hz {(crossover ? "Crossover" : "GT")}: garden visit {total:F2} m");
+    }
+
+    static void Main(string[] args)
+    {
+        if (args.Length == 1 && args[0] == "--trace")
+        {
+            FromCar(30, false, true);
+            return;
+        }
+        foreach (int hz in new[] { 30, 60, 144 })
+        {
+            FromCar(hz, false, false);
+            FromCar(hz, true, false);
+        }
+        Walk.Reset();
         CheckCamera();
         foreach (int hz in new[] { 30, 60, 144 }) WalkBothWays(hz);
         Console.WriteLine("PASS nine capped obstacles, including the hinged leaf");

@@ -1,0 +1,290 @@
+{
+ "path": "rear-right wheel centre, outbound crossover, route metre about 2306-2309",
+ "triangles": [
+  {
+   "index": 15744,
+   "surface_kind": 0,
+   "vertices": [
+    [
+     -84.0,
+     44.067,
+     -1854.96
+    ],
+    [
+     -79.16,
+     44.089,
+     -1858.86
+    ],
+    [
+     -84.0,
+     44.41,
+     -1860.0
+    ]
+   ],
+   "slope_along_pct": 8.0
+  },
+  {
+   "index": 15741,
+   "surface_kind": 0,
+   "vertices": [
+    [
+     -79.16,
+     44.089,
+     -1858.86
+    ],
+    [
+     -79.725,
+     44.24,
+     -1860.0
+    ],
+    [
+     -84.0,
+     44.41,
+     -1860.0
+    ]
+   ],
+   "slope_along_pct": 12.0
+  },
+  {
+   "index": 15720,
+   "surface_kind": 0,
+   "vertices": [
+    [
+     -80.48,
+     44.512,
+     -1862.08
+    ],
+    [
+     -84.0,
+     44.41,
+     -1860.0
+    ],
+    [
+     -79.9,
+     44.292,
+     -1860.35
+    ]
+   ],
+   "slope_along_pct": 12.09
+  },
+  {
+   "index": 15723,
+   "surface_kind": 0,
+   "vertices": [
+    [
+     -84.0,
+     44.41,
+     -1860.0
+    ],
+    [
+     -80.48,
+     44.706,
+     -1863.7
+    ],
+    [
+     -84.0,
+     44.945,
+     -1866.0
+    ]
+   ],
+   "slope_along_pct": 8.8
+  },
+  {
+   "index": 15716,
+   "surface_kind": 0,
+   "vertices": [
+    [
+     -84.0,
+     44.945,
+     -1866.0
+    ],
+    [
+     -86.745,
+     44.732,
+     -1863.555
+    ],
+    [
+     -84.0,
+     44.41,
+     -1860.0
+    ]
+   ],
+   "slope_along_pct": 8.56
+  }
+ ],
+ "samples": [
+  {
+   "along_m": -1.5,
+   "x": -82.95,
+   "z": -1858.319,
+   "triangle": 15744,
+   "game_y": 44.2427,
+   "lidar_y_local": 44.2401
+  },
+  {
+   "along_m": -1.25,
+   "x": -83.025,
+   "z": -1858.558,
+   "triangle": 15744,
+   "game_y": 44.2627,
+   "lidar_y_local": 44.2587,
+   "game_slope_pct": 8.0,
+   "lidar_slope_pct": 7.4
+  },
+  {
+   "along_m": -1.0,
+   "x": -83.1,
+   "z": -1858.796,
+   "triangle": 15744,
+   "game_y": 44.2827,
+   "lidar_y_local": 44.2774,
+   "game_slope_pct": 8.0,
+   "lidar_slope_pct": 7.5
+  },
+  {
+   "along_m": -0.75,
+   "x": -83.175,
+   "z": -1859.035,
+   "triangle": 15744,
+   "game_y": 44.3027,
+   "lidar_y_local": 44.296,
+   "game_slope_pct": 8.0,
+   "lidar_slope_pct": 7.4
+  },
+  {
+   "along_m": -0.5,
+   "x": -83.25,
+   "z": -1859.273,
+   "triangle": 15744,
+   "game_y": 44.3227,
+   "lidar_y_local": 44.3147,
+   "game_slope_pct": 8.0,
+   "lidar_slope_pct": 7.5
+  },
+  {
+   "along_m": -0.25,
+   "x": -83.325,
+   "z": -1859.512,
+   "triangle": 15744,
+   "game_y": 44.3427,
+   "lidar_y_local": 44.3333,
+   "game_slope_pct": 8.0,
+   "lidar_slope_pct": 7.4
+  },
+  {
+   "along_m": 0.0,
+   "x": -83.4,
+   "z": -1859.75,
+   "triangle": 15744,
+   "game_y": 44.3627,
+   "lidar_y_local": 44.3573,
+   "game_slope_pct": 8.0,
+   "lidar_slope_pct": 9.6
+  },
+  {
+   "along_m": 0.25,
+   "x": -83.475,
+   "z": -1859.988,
+   "triangle": 15741,
+   "game_y": 44.3878,
+   "lidar_y_local": 44.3878,
+   "game_slope_pct": 10.0,
+   "lidar_slope_pct": 12.2
+  },
+  {
+   "along_m": 0.5,
+   "x": -83.55,
+   "z": -1860.227,
+   "triangle": 15720,
+   "game_y": 44.4186,
+   "lidar_y_local": 44.4184,
+   "game_slope_pct": 12.3,
+   "lidar_slope_pct": 12.2
+  },
+  {
+   "along_m": 0.75,
+   "x": -83.625,
+   "z": -1860.465,
+   "triangle": 15723,
+   "game_y": 44.4478,
+   "lidar_y_local": 44.4489,
+   "game_slope_pct": 11.7,
+   "lidar_slope_pct": 12.2
+  },
+  {
+   "along_m": 1.0,
+   "x": -83.7,
+   "z": -1860.704,
+   "triangle": 15723,
+   "game_y": 44.4698,
+   "lidar_y_local": 44.4795,
+   "game_slope_pct": 8.8,
+   "lidar_slope_pct": 12.2
+  },
+  {
+   "along_m": 1.25,
+   "x": -83.775,
+   "z": -1860.942,
+   "triangle": 15723,
+   "game_y": 44.4918,
+   "lidar_y_local": 44.5101,
+   "game_slope_pct": 8.8,
+   "lidar_slope_pct": 12.2
+  },
+  {
+   "along_m": 1.5,
+   "x": -83.85,
+   "z": -1861.181,
+   "triangle": 15723,
+   "game_y": 44.5138,
+   "lidar_y_local": 44.5409,
+   "game_slope_pct": 8.8,
+   "lidar_slope_pct": 12.3
+  },
+  {
+   "along_m": 1.75,
+   "x": -83.925,
+   "z": -1861.419,
+   "triangle": 15723,
+   "game_y": 44.5358,
+   "lidar_y_local": 44.5715,
+   "game_slope_pct": 8.8,
+   "lidar_slope_pct": 12.2
+  },
+  {
+   "along_m": 2.0,
+   "x": -84.0,
+   "z": -1861.658,
+   "triangle": 15723,
+   "game_y": 44.5578,
+   "lidar_y_local": 44.6013,
+   "game_slope_pct": 8.8,
+   "lidar_slope_pct": 11.9
+  },
+  {
+   "along_m": 2.25,
+   "x": -84.075,
+   "z": -1861.896,
+   "triangle": 15716,
+   "game_y": 44.5792,
+   "lidar_y_local": 44.6294,
+   "game_slope_pct": 8.6,
+   "lidar_slope_pct": 11.2
+  },
+  {
+   "along_m": 2.5,
+   "x": -84.15,
+   "z": -1862.135,
+   "triangle": 15716,
+   "game_y": 44.6006,
+   "lidar_y_local": 44.6576,
+   "game_slope_pct": 8.6,
+   "lidar_slope_pct": 11.3
+  }
+ ],
+ "lidar": {
+  "sheet": "PRAH73 (ČÚZK DMR 5G)",
+  "points_within_12_m": 66,
+  "median_offset_m": 194.292
+ }
+}
