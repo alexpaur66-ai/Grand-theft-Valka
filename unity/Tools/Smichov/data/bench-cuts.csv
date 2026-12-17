@@ -1,0 +1,5 @@
+id,level_m,lidar_low_m,lidar_high_m,lidar_relief_m,retaining_face_m,reason
+35184402714898,13.20,10.20,21.58,11.38,8.38,"On the Radlická bank beside 35184517297334; joins its cut (over 6 m relief within 4 m)"
+35184402714899,8.39,8.39,15.69,7.30,7.30,"On the Radlická bank beside 35184402714898; joins the cut"
+35184402714900,10.75,8.61,19.17,10.55,8.42,"On the Radlická bank beside 35184402714899; joins the cut"
+35184517297334,7.61,7.55,28.25,20.70,20.63,"Outline spans 20.7 m of DMR 5G bare ground on the bank west of Radlická; levelled to the street side"

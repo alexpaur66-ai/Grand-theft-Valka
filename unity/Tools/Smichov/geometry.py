@@ -19,6 +19,9 @@ X0, Z0, STEP = -560, -2280, 2
 # Reach of the level building pads beyond each footprint, in metres. The
 # radar hill used 19 m; bare lidar ground keeps its own banks beyond 6 m.
 PAD = 6
+# Footprints with more lidar relief than this at their outline are cut into
+# a bank. bench_sites() levels them to the street side (see ELEVATION.md).
+BENCH_RELIEF = 12
 
 
 def table(name='route-elevated.csv'):
@@ -128,7 +131,9 @@ def _height_grid():
     # Retaining walls are not modelled. Limit that effect far from the lane
     # without editing the mapped footprint or the loaded height profile.
     weighted, influence = np.zeros_like(base), np.zeros_like(base)
+    benched = {key for key, *_ in bench_sites()}
     for site in json.loads((DATA / 'buildings.json').read_text(encoding='utf-8')):
+        if site['id'] in benched: continue
         pts = np.reshape(site['outline'], (-1, 2))
         ground = _bilinear(base, (pts[:,0]-X0)/STEP, (pts[:,1]-Z0)/STEP)
         if np.ptp(ground) < 1.8: continue
@@ -146,7 +151,71 @@ def _height_grid():
         weighted[iz,ix] += w * level
         influence[iz,ix] += w
     base = _blend(base,weighted/np.maximum(influence,1e-8),.88*np.minimum(influence,1))
-    return _blur(base, 1)
+    base = _blur(base, 1)
+    # Bench cuts: level the outline and 1 m around it to the bare ground on
+    # the street side, easing back to the bank by 3 m. The retaining face on
+    # the uphill edge is an estimated appearance, not a measurement.
+    cut, level = _bench_grid()
+    return _blend(base, level, cut)
+
+
+@lru_cache(maxsize=1)
+def _bench_grid():
+    """Weight (1 within 1 m of a bench footprint, 0 beyond 3 m) and level."""
+    xs, zs = np.arange(X0, 526, STEP), np.arange(Z0, 316, STEP)
+    gx, gz = np.meshgrid(xs, zs)
+    weight, level = np.zeros(gx.shape), np.zeros(gx.shape)
+    for _, footprint, height in bench_sites():
+        x0,z0,x1,z1 = footprint.bounds
+        ix = slice(*xs.searchsorted([x0-4,x1+4]))
+        iz = slice(*zs.searchsorted([z0-4,z1+4]))
+        dist = sh.distance(sh.points(gx[iz,ix], gz[iz,ix]), footprint)
+        cut = np.clip((3-dist)/2, 0, 1)
+        cut = cut*cut*(3-2*cut)
+        take = cut > weight[iz,ix]
+        weight[iz,ix] = np.where(take, cut, weight[iz,ix])
+        level[iz,ix] = np.where(take, height, level[iz,ix])
+    return weight, level
+
+
+@lru_cache(maxsize=1)
+def bench_sites():
+    """(id, footprint, level) for buildings cut into a bank.
+
+    A footprint qualifies when the DMR 5G ground along its outline (every
+    2.5 m) spans more than BENCH_RELIEF metres, or more than 6 m within 4 m
+    of another cut. The level is the lidar ground at the outline point
+    nearest a mapped carriageway.
+    """
+    lidar = lidar_grid()
+    roads = [sh.LineString(r['xz']) for r in json.loads((DATA / 'roads.json').read_text(encoding='utf-8'))['features']
+             if r['kind'] in ('major_road', 'minor_road') and not (r['tunnel'] or r['bridge'])]
+    street = sh.union_all(roads)
+    rows = []
+    for site in json.loads((DATA / 'buildings.json').read_text(encoding='utf-8')):
+        footprint = sh.Polygon(np.reshape(site['outline'], (-1, 2)))
+        pts = sh.get_coordinates(sh.segmentize(footprint.exterior, 2.5))
+        ground = _bilinear(lidar, (pts[:,0]-X0)/STEP, (pts[:,1]-Z0)/STEP)
+        near = np.argmin(sh.distance(sh.points(pts), street))
+        rows.append((site['id'], footprint, float(ground[near]), np.ptp(ground)))
+    # Neighbours on the same bank (over 6 m relief, within 4 m of a cut)
+    # join it, so one cut cannot leave the next footprint on a cliff edge.
+    chosen = {i for i, row in enumerate(rows) if row[3] > BENCH_RELIEF}
+    grown = True
+    while grown:
+        grown = False
+        for i, row in enumerate(rows):
+            if i not in chosen and row[3] > 6 and any(row[1].distance(rows[j][1]) < 4 for j in chosen):
+                chosen.add(i)
+                grown = True
+    sites = tuple(rows[i][:3] for i in sorted(chosen))
+    # Each cut leaves an estimated retaining face over 6 m. Keep them named
+    # and reviewed in data/bench-cuts.csv (heights in metres above the start).
+    with (DATA / 'bench-cuts.csv').open(encoding='utf-8', newline='') as f:
+        listed = {r['id']: float(r['level_m']) for r in csv.DictReader(f)}
+    if set(listed) != {key for key, *_ in sites} or any(abs(listed[k] - h) > .005 for k, _, h in sites):
+        raise ValueError('Bench cuts differ from data/bench-cuts.csv. Review and update the list.')
+    return sites
 
 
 def ungraded(x, z):
@@ -156,7 +225,9 @@ def ungraded(x, z):
 
 def district_elevation(x, z):
     """Original grade underneath the Franty Kocourka extension."""
-    val = ungraded(x, z) + adjustment(x, z)
+    # Side-street grading stays off the bench cuts.
+    keep = 1 - _bilinear(_bench_grid()[0], (np.asarray(x) - X0)/STEP, (np.asarray(z) - Z0)/STEP)
+    val = ungraded(x, z) + adjustment(x, z)*keep
     return shape_spur(x, z, val)
 
 
