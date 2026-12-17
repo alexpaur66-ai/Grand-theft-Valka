@@ -39,6 +39,7 @@ KERB = .75
 SURFACES = {0: 'asphalt', 1: 'cobble', 2: 'sidewalk', 3: 'grass', 4: 'gravel'}
 # FreeDriveMap.cs: the walker stops 2 m inside the district boundary.
 WEST, EAST, NORTH, SOUTH = -432., 336., 192., -2160.
+ANDEL_SHOP_METAL = ('Architecture/Andel:Shop aluminium', 'Architecture/Andel:Shop painted steel')
 
 # Lock a tested camera mark with radius=0 when the composition relies on
 # a particular sight line. It still has to pass the same surface and FOV tests.
@@ -48,18 +49,19 @@ WEST, EAST, NORTH, SOUTH = -432., 336., 192., -2160.
 # far clip only.
 VIEWS = [
     dict(id='andel-golden-corner', district='Anděl', look='afternoon',
-         landmark='Zlatý Anděl', detail='glass corner and bronze bands over Nádražní',
-         brief='Keep the bronze bands level as the glass corner curves towards the photo shop.',
-         target=dict(kind='mesh', batches=('Architecture/Andel:Curtain wall', 'Architecture/Andel:Bronze'),
+         landmark='Zlatý Anděl', detail='glass prow and shop profiles over Nádražní',
+         brief='Frame the glass prow above the aluminium shopfronts from the opposite pavement.',
+         target=dict(kind='mesh', batches=('Architecture/Andel:Curtain wall', 'Architecture/Andel:Bronze',
+                                           *ANDEL_SHOP_METAL),
                      box=((-36, 0, -46), (-8, 27, -14))),
-         seed=(-58, 4), radius=16, distance=(25, 70)),
+         seed=(-50, 4), radius=0, distance=(25, 70)),
     dict(id='andel-shopfronts-dusk', district='Anděl', look='blue_hour',
-         landmark='Zlatý Anděl', detail='lit soffits over the Plzeňská shop glass',
-         brief='At blue hour, frame the row of lit soffits under the dark fascia from across Plzeňská.',
-         target=dict(kind='mesh', batches=('Architecture/Andel:Soffit lights', 'Architecture/Andel:Shop glass',
-                                           'Architecture/Andel:Retail displays'),
-                     box=((-36, 0, -38), (22, 5, -14))),
-         seed=(-1, 10), radius=0, distance=(15, 60)),
+         landmark='Zlatý Anděl', detail='aluminium bakery entrance beneath the lit Plzeňská soffit',
+         brief='From the bakery-side pavement, frame the door profiles, kick plates and lit soffit.',
+         target=dict(kind='mesh', batches=(*ANDEL_SHOP_METAL, 'Architecture/Andel:Shop glass',
+                                           'Architecture/Andel:Soffit lights', 'Architecture/Andel:Enamel and shop signs'),
+                     box=((-10.9, .10, -19.85), (-3.8, 4.46, -16.35))),
+         seed=(-5.3, -10.2), radius=0, distance=(4, 12)),
     dict(id='domovy-letters-dusk', district='Ženské domovy', look='blue_hour',
          landmark='Ženské domovy', detail='raised name and warm light over the main entrance',
          brief='At blue hour, frame the raised name above the warm entrance light from the north court.',
