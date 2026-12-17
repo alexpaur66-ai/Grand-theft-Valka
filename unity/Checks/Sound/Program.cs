@@ -533,6 +533,7 @@ static partial class Program
         if (args.Length == 2 && args[0] == "--floors-wav") Save(args[1], FloorsDemo());
         Tram();
         TwoTrams();
+        TramTractionChecks();
         DetailChecks();
         TramDoorChecks();
         AndelPlatform();

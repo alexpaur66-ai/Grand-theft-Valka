@@ -90,11 +90,16 @@ class LayerTest(unittest.TestCase):
         self.assertEqual([m['name'] for m in packed],
                          ['Konvářce stone frontage', 'Konvářce garden edges',
                           'Konvářce garden planting', 'Konvářce HillHomes entrances',
-                          'Konvářce HillHomes metal', 'Konvářce gated frontage', 'HillGates hedge'])
-        for m, texture, triangles in zip(packed[3:5], ('FacadeLime', 'Ironwork'), (60, 30)):
+                          'Konvářce HillHomes metal', 'Konvářce gated frontage', 'HillGates hedge',
+                          'Konvářce house entries', 'Konvářce house entries metal', 'Konvářce awning lamps'])
+        for m, texture, triangles in zip(packed[3:5] + packed[7:9], ('FacadeLime', 'Ironwork')*2,
+                                         (60, 30, 852, 216), strict=True):
             self.assertEqual((m['part'], m['mode'], m['texture'], m['doubleSided'], m['ni']),
                              ('static', 'solid', 'Smichov/' + texture, False, 3*triangles))
             self.assertTrue((layer.RES / (texture + '.png')).is_file())
+        lamps = packed[9]
+        self.assertEqual((lamps['part'], lamps['mode'], lamps['texture'], lamps['doubleSided'],
+                          lamps['nv'], lamps['ni']), ('static', 'unlit', '', False, 8, 12))
         for m in packed[:2]:
             self.assertEqual((m['part'], m['mode'], m['texture'], m['doubleSided']),
                              ('static', 'solid', 'Smichov/FacadeLime', False))

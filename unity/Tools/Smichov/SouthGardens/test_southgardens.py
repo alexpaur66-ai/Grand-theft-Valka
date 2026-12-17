@@ -212,11 +212,17 @@ class Passability(unittest.TestCase):
         rows = np.loadtxt(build.WALK_STEPS, delimiter=',', skiprows=1)
         meshes = read_pack(build.PACK)
         bank = np.loadtxt(bank_path.STEPS, delimiter=',', skiprows=1)
+        from HouseEntries import house_entries
+        entries = house_entries.walk_rows()
         porch = homes.walk_rows()
-        self.assertEqual(len(porch), 2)
-        self.assertEqual(len(rows), 51 + len(bank) + len(porch))
-        np.testing.assert_array_equal(rows[-len(porch):], porch)
-        rows = rows[:-len(porch)]
+        self.assertEqual((len(porch), len(entries)), (2, 18))
+        porch_start = 51 + len(bank)
+        entry_start = porch_start + len(porch)
+        np.testing.assert_array_equal(rows[porch_start:entry_start], porch)
+        np.testing.assert_array_equal(rows[entry_start:entry_start+len(entries)], entries)
+        for expected in (*porch, *entries):
+            self.assertEqual(np.count_nonzero((rows == expected).all(axis=1)), 1)
+        rows = rows[:porch_start]
         np.testing.assert_array_equal(rows[31:31+len(bank)], bank)
         self.assertEqual(rows[30+len(bank), 5], rows[31+len(bank), 5])
         self.assertEqual(sum(m['name'].endswith(' · BP') for m in meshes), 1)

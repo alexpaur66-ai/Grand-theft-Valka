@@ -40,6 +40,17 @@ internal static class Program
             Check(batch.Info.part == "resident"+(count/2) && batch.Info.texture == "Crowd/Cloth", "Wrong costume order");
             Check(count%2 == 0 ? batch.Info.ni > 30000 : batch.Info.ni < 15000, "Unexpected detail level");
             Check(batch.Info.hasUV && batch.Info.hasColor, "Missing skin data");
+            if (count == 4)
+            {
+                Check(batch.Info.name.EndsWith(" near wardrobe", StringComparison.Ordinal),
+                      "Style 2 is missing its fitted jacket, cuffs and shoes");
+                Check(batch.Info.ni <= 3 * 19000, "Style 2 exceeds its near triangle budget");
+                var used = new bool[batch.Info.nv];
+                foreach (int index in batch.Indices) used[index] = true;
+                Check(Array.TrueForAll(used, value => value), "Style 2 includes unreferenced vertices");
+            }
+            else if (count == 5)
+                Check(batch.Info.ni == 3 * 1576, "Style 2 added triangles to the distance mesh");
             var joints = new HashSet<int>();
             for (int i=0; i<batch.Info.nv; i++)
             {
@@ -53,6 +64,24 @@ internal static class Program
         });
         Check(count == 24, "Incomplete wardrobe");
         Console.WriteLine("PASS  12 adult wardrobes, two skinning levels each");
+    }
+
+    static void WardrobeDistance()
+    {
+        Reset(Map.Starts[0]);
+        var actor = Street.Residents[10];
+        Check(actor.Style == 2 && actor.Role == 0, "Expected the Anděl walker in style 2");
+        Vector2 at = actor.Position;
+        foreach (var (distance, batch, visible) in new[]
+        {
+            (19.98f, 4, true), (20f, 4, true), (20.02f, 5, true),
+            (119.98f, 5, true), (120.02f, 5, false)
+        })
+        {
+            Street.Step(Car, 0, passenger: at + new Vector2(distance, 0));
+            Check(actor.Batch == batch && actor.Visible == visible, $"Unexpected style 2 LOD at {distance} m");
+        }
+        Console.WriteLine("PASS  fitted wardrobe at 20 m, lighter mesh through 120 m");
     }
 
     static void Pavement()
@@ -686,6 +715,7 @@ internal static class Program
             return;
         }
         Wardrobe();
+        WardrobeDistance();
         DomovyRows();
         HillRows();
         Pavement();

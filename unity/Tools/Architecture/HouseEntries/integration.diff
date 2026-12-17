@@ -1,0 +1,45 @@
+diff --git a/unity/Assets/PragueDrive/Packs/MeshPack.cs b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+index a88dc72..38ab168 100644
+--- a/unity/Assets/PragueDrive/Packs/MeshPack.cs
++++ b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+@@ -100,0 +101 @@ namespace PragueDrive
++            (key == "Smichov/Konvarce" && item.mode == "unlit" && item.name == "Konvářce awning lamps") ||
+diff --git a/unity/Tools/Smichov/Konvarce/layer.py b/unity/Tools/Smichov/Konvarce/layer.py
+index d3c2bff..413d0ed 100644
+--- a/unity/Tools/Smichov/Konvarce/layer.py
++++ b/unity/Tools/Smichov/Konvarce/layer.py
+@@ -1254,0 +1255 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
++    from HouseEntries import house_entries
+@@ -1256 +1257,2 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
+-    district = [*meshes, *hillhomes.meshes(), *frontage]
++    entrances, _ = house_entries.meshes()
++    district = [*meshes, *hillhomes.meshes(), *frontage, *entrances]
+diff --git a/unity/Tools/Smichov/SouthGardens/build.py b/unity/Tools/Smichov/SouthGardens/build.py
+index 4548691..e25a12f 100644
+--- a/unity/Tools/Smichov/SouthGardens/build.py
++++ b/unity/Tools/Smichov/SouthGardens/build.py
+@@ -1035,0 +1036 @@ def outputs(site, parts, boxes, meshes, folder, pack):
++    from HouseEntries import house_entries
+@@ -1037 +1038 @@ def outputs(site, parts, boxes, meshes, folder, pack):
+-    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows(),
++    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows() + house_entries.walk_rows(),
+diff --git a/unity/Tools/Smichov/buildings.py b/unity/Tools/Smichov/buildings.py
+index fcc6806..299aab7 100644
+--- a/unity/Tools/Smichov/buildings.py
++++ b/unity/Tools/Smichov/buildings.py
+@@ -2650,0 +2651 @@ class Building:
++        self.stair_entry = record['id'] == '35184422304426'
+@@ -3214,0 +3216,5 @@ class Building:
++                # HouseEntries fits the middle bay on the north wall. Skip
++                # after the draws so all other panes and the roof keep their tint.
++                if (self.stair_entry and not extra and floor == 0 and i == 1 and
++                        (round(face.x, 3), round(face.z, 3)) == (-6.367, -1936.794)):
++                    continue
+diff --git a/unity/Tools/Smichov/street.py b/unity/Tools/Smichov/street.py
+index 714b83d..8be19b5 100644
+--- a/unity/Tools/Smichov/street.py
++++ b/unity/Tools/Smichov/street.py
+@@ -253,0 +254 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
++        from HouseEntries import house_entries
+@@ -254,0 +256 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
++        ceilings.extend(house_entries.roofs())

@@ -97,7 +97,43 @@ static partial class Program
 
         CrossoverControls(engine);
         CrossoverDevices(inside);
+        CrossoverFiringTexture(engine);
         Console.WriteLine($"PASS  Crossover idle {20*Math.Log10(Rms(idling)):F1}, load {20*Math.Log10(load):F1}, coast {20*Math.Log10(unloaded):F1} dBFS; cabin {20*Math.Log10(isolation):F1} dB; road from 36 to 72 km/h +{20*Math.Log10(paceContrast):F1} dB; high load/horn peak {high:F3}");
+    }
+
+    static void CrossoverFiringTexture(MixLevels engine)
+    {
+        const int firingHz = 100, cycles = 64;
+        const int samplesPerCycle = 4 * CrossoverRate / firingHz;
+        var frame = Drive;
+        frame.Crossover = frame.Cockpit = true;
+        frame.Rpm = 30 * firingHz;
+        frame.Levels = engine;
+        var cycle = new float[2 * samplesPerCycle];
+        foreach (float throttle in new[] { .24f, .95f })
+        {
+            frame.Throttle = throttle;
+            var whole = new DriveSynth(CrossoverRate, false);
+            var split = new DriveSynth(CrossoverRate, false);
+            Read(whole, frame, CrossoverRate);
+            Read(split, frame, CrossoverRate);
+            var recording = Read(whole, frame, cycles * samplesPerCycle);
+            double sum = 0, square = 0;
+            for (int n = 0; n < cycles; n++)
+            {
+                split.Render(cycle, 2, frame);
+                for (int i = 0; i < cycle.Length; i++)
+                    Check(cycle[i] == recording[n * cycle.Length + i], "Firing variation follows DSP callback size");
+                double a = Tone(cycle, CrossoverRate, firingHz);
+                sum += a;
+                square += a * a;
+            }
+            double mean = sum / cycles;
+            double variation = Math.Sqrt(square / cycles - mean * mean) / mean;
+            Check(variation > .008 && variation < .045, $"Crossover pressure variation at {throttle:P0}: {variation:P2}");
+            Check(Tone(recording, CrossoverRate, firingHz) > .985 * mean, "Pressure variation moved the firing pitch");
+            Console.WriteLine($"Crossover firing pressure at {throttle:P0}: {variation:P2} cycle variation at 3000 rpm");
+        }
     }
 
     static void CrossoverControls(MixLevels engine)

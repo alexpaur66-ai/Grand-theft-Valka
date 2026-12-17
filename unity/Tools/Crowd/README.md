@@ -12,6 +12,17 @@ The near meshes for the cap, auburn bob, long waves and silver crop now have sep
 
 The left side of each pair shows the original. The right uses the new mesh with the same camera and animation pose. These are offline Vulkan views of the game art. Check eyelids, neck seams and the transition to the simpler distant meshes in the player. Map data © OpenStreetMap contributors (ODbL 1.0), adapted terrain © ČÚZK, 2026 (CC BY 4.0).
 
+## Tailored jacket at walking distance
+
+The wavy-haired resident in glasses and a rust tie wears the same slate wool
+at both distances. Within 20 m the jacket has a rolled collar, a folded
+pocket square and turned shirt cuffs. The derby shoes have a separate heel
+and stitched welt. The 20-joint rig, cloth atlas and draw count are shared
+with the other outfits. This adds 1,348 triangles to the close mesh, bringing
+it to 18,784. The 1,576-triangle distance mesh keeps the rounded shoulder
+profile. The Crowd check verifies the baked detail and the distance switch.
+[Original clothing study](NearWardrobe/README.md)
+
 ## Walks beyond the gold line
 
 The district has 221 residents, including 142 walkers and three seated people. Twelve of the walking routes follow the streets around Ženské domovy. One passes the first two benches on Radlická, keeping clear of the occupied third bench. From Radlická head east along Ostrovského and turn south onto Stroupežnického to see people approaching from both directions. Continue uphill on Na Konvářce or south past the Pod Děvínem junction to find other walking routes.
@@ -84,6 +95,6 @@ The results live in `Assets/PragueDrive/Resources/Crowd` under the Unity project
 - `Promenades.csv` stores start and end points in east/north metres, and static heading in degrees clockwise from north. Role 0 walks, role 1 waits, and roles 2 and 3 face one another and alternate speaking. Height and build are scale factors. For role 4 both points mark the seated hip projected onto the pavement, the heading faces out of the seat, speed is zero and start stores seat height above the pavement in metres. Role 5 places a customer at the service screen with zero travel. For other roles start is fractional travel along the span. Phase offsets each person’s gait and facial motion.
 - `StreetLife` advances on simulation time. It predicts the GT’s path and looks for clear room on the same pavement. When the driver teleports or leaves no room to retreat, it hides overlapping figures until clear. There is no pedestrian impact response or force on the car.
 - `Stride` uses distance for the walk cycle. It fits the heel and toe to local ground heights before solving each knee. `Footprints` submits the planted foot and body shadows in a shared transparent mesh.
-- Rendering uses the detailed mesh within 20 metres of the car and the lighter mesh out to 120 metres. Beyond 135 metres ordinary walking is suspended. Pedestrians use short local routes and stay off tracks and traffic lanes.
+- Rendering uses the detailed mesh within 20 metres of the player and the lighter mesh out to 120 metres. Beyond 135 metres ordinary walking is suspended. Pedestrians use short local routes and stay off tracks and traffic lanes.
 
 For offline visual inspection, append `-- --pose 0` to the crowd check command. This emits the six starting views’ skin matrices and contact geometry as JSON, with the argument specifying elapsed simulation seconds. This preview data cannot verify Unity’s renderer or measure player performance.

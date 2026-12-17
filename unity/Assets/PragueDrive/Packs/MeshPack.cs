@@ -16,7 +16,7 @@ namespace PragueDrive
             "Transit/Tram", "Crowd/Residents", "Smichov/Details", "Smichov/Gardens", "Smichov/Bank",
             "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge", "Smichov/DomovyLife",
             "Smichov/Konvarce", "Smichov/GardenWindow", "Smichov/SouthCourt", "Smichov/SouthGardens",
-            "Flats/Hill", "Flats/City", "Flats/PrintShop"
+            "Flats/Hill", "Flats/City", "Flats/CityLamp", "Flats/PrintShop"
         });
     }
 
@@ -98,6 +98,7 @@ namespace PragueDrive
         internal static bool IsFixtureBatch(string key, Entry item) =>
             key == "Smichov/Fixtures" ||
             (key == "Smichov/Domovy" && item.mode == "unlit" && item.name == "Domovy · side entry lamp") ||
+            (key == "Smichov/Konvarce" && item.mode == "unlit" && item.name == "Konvářce awning lamps") ||
             (key == "Smichov/Terminal" && item.mode == "unlit" &&
              (item.name.StartsWith("Terminal edge Furniture ", StringComparison.Ordinal) ||
               item.name.StartsWith("South hill Furniture ", StringComparison.Ordinal)));

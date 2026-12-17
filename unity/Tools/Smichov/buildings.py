@@ -2648,6 +2648,7 @@ class Building:
         # Way 1375645462 records only a building outline. The small-volume
         # garage template fits the shell, but its vehicle openings are unverified.
         self.plain_outbuilding = record['id'] == '35185747734294'
+        self.stair_entry = record['id'] == '35184422304426'
         self.bank_sills = BANK_SILLS.get(record['id'])
         self.domovy = record['id'] == DOMOVY
         self.arcade = record['id'] == ARCADE
@@ -3211,6 +3212,11 @@ class Building:
                 # Replace one ground-floor window after the seeded draws so
                 # every later window and the roof retain their original choices.
                 if garden_door is not None and abs(middle-garden_door) < .02:
+                    continue
+                # HouseEntries fits the middle bay on the north wall. Skip
+                # after the draws so all other panes and the roof keep their tint.
+                if (self.stair_entry and not extra and floor == 0 and i == 1 and
+                        (round(face.x, 3), round(face.z, 3)) == (-6.367, -1936.794)):
                     continue
                 detail = 3 if craft >= 2 and floor in (1, 2) else min(craft, 2)
                 if self.arcade and not extra and floor == 0 and grade == 2 and direction > .7:

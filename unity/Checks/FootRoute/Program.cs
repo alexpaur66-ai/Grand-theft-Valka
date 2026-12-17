@@ -31,13 +31,16 @@ static partial class Program
     sealed class Scene
     {
         public readonly DriveModel Car = new DriveModel();
-        public readonly StreetVehicles Vehicles = new StreetVehicles(
-            new StreetTram(File.ReadAllText(Data("Track.csv"))), Ground, File.ReadAllText(Data("Lanes.csv")));
-        public readonly StreetLife Crowd = new StreetLife(File.ReadAllText(Data("Promenades.csv")), Ground,
-            File.ReadAllText(Data("Track.csv")));
+        public readonly StreetVehicles Vehicles;
+        public readonly StreetLife Crowd;
         public readonly WalkModel Walk;
-        public Scene()
+        public Scene(bool bothTrams = false)
         {
+            string track = File.ReadAllText(Data("Track.csv"));
+            string returning = bothTrams ? File.ReadAllText(Data("ReturnTrack.csv")) : null;
+            Vehicles = new StreetVehicles(new StreetTram(track), Ground, File.ReadAllText(Data("Lanes.csv")),
+                returning == null ? null : new StreetTram(returning, returnService: true));
+            Crowd = new StreetLife(File.ReadAllText(Data("Promenades.csv")), Ground, track, returning);
             Car.SetEnvironment(Ground.Sample);
             Car.SetObstacles(Ground.Obstacles);
             Car.SetMovingObstacles(Vehicles.Boxes);
@@ -73,6 +76,18 @@ static partial class Program
 
     static void Main(string[] args)
     {
+        if (Array.IndexOf(args, "--district") >= 0 || Array.IndexOf(args, "--district-plans") >= 0)
+        {
+            int filter = Array.IndexOf(args, "--district-case");
+            if (filter >= 0 && filter + 1 == args.Length)
+            {
+                Console.Error.WriteLine("Pass part of a walk name after --district-case.");
+                Environment.Exit(2);
+            }
+            DistrictWalks(Array.IndexOf(args, "--district-plans") < 0, filter < 0 ? "" : args[filter + 1]);
+            Environment.Exit(failures == 0 ? 0 : 1);
+            return;
+        }
         var scene = new Scene();
         if (args.Length == 1 && args[0] == "--garage-only")
         {

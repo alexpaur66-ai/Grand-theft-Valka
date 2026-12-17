@@ -15,7 +15,7 @@ namespace PragueDrive
         {
             if (!WalkBackAvailable || ReturnWalk != null || !walk.AtParkedVehicle(Car)) return;
             ClearDestination();
-            (walkBack ??= new WalkBackGuide()).Request(walk, Car);
+            (walkBack ??= new WalkBackGuide(junctionPlayer.RedCrossingAhead)).Request(walk, Car);
         }
 
         internal void ToggleWalkBack()
@@ -35,6 +35,7 @@ namespace PragueDrive
 
         void StepWalkBack()
         {
+            if (State == Mode.Map && dashboard.Mixing) return;
             if (walkBack?.Requested == true)
                 walkBack.Step(walk, Car, WalkBackAvailable && !Pin.Active, State == Mode.Map, Time.unscaledDeltaTime);
         }

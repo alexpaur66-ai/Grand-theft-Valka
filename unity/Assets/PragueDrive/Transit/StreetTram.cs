@@ -74,6 +74,9 @@ namespace PragueDrive
         public float Bell { get; private set; }
         public float Doors { get; private set; }
         public bool Braking { get; private set; }
+        // Motor effort along the current direction of travel, including an
+        // empty reverse. +1 is full acceleration and -1 full braking.
+        internal float DriveEffort { get; private set; }
         public DriveObstacle[] Boxes { get; } = new DriveObstacle[3];
         internal float Station => (float)station;
         internal bool IsReturn => returnService;
@@ -222,6 +225,7 @@ namespace PragueDrive
             station = s;
             stop = s < andel ? andel : end;
             Speed = speed;
+            DriveEffort = 0;
             Braking = s >= andel - 4;
             remaining = Doors = Bell = bellCooldown = retry = turnaround = walkerHold = 0;
             pose = AtBogieCenters(s);
@@ -358,6 +362,7 @@ namespace PragueDrive
             station = andel;
             stop = end;
             Speed = 0;
+            DriveEffort = 0;
             Braking = true;
             remaining = Dwell;
             Doors = Bell = bellCooldown = retry = walkerHold = 0;
@@ -443,6 +448,7 @@ namespace PragueDrive
 
         void Tick(in DriveObstacle gt, float dt)
         {
+            DriveEffort = 0;
             Bell = Bell > .0001f ? Bell * Exp(-3.1f * dt) : 0;
             bellCooldown -= dt;
             if (remaining > 0)
@@ -550,9 +556,12 @@ namespace PragueDrive
             }
             station = next;
             pose = candidate;
+            float change = v - Speed;
+            DriveEffort = Math.Clamp(change / ((change < 0 ? Deceleration : Acceleration) * dt), -1, 1);
             Speed = v;
             if (station != stop) return;
             Speed = 0;
+            DriveEffort = 0;
             Braking = true;
             direction = 1;
             stop = end;
