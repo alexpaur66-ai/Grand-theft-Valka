@@ -207,9 +207,6 @@ namespace PragueDrive
             }
         }
 
-        static DriveObstacle Player(DriveModel car) => new DriveObstacle(
-            car.X, car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, car.Yaw);
-
         bool RailTraffic(in DriveObstacle box, float gap)
         {
             foreach (var b in tram)
@@ -265,7 +262,7 @@ namespace PragueDrive
         public void MakeRoom(DriveModel car)
         {
             foot = default;
-            var gt = Player(car);
+            var gt = car.ContactBox;
             for (int i = 0; i < Count; ++i)
             {
                 if (Overlap(in gt, Boxes[i], .4f)) ParkOffstage(i);
@@ -281,7 +278,7 @@ namespace PragueDrive
             ticks += Math.Min(.25, seconds) * Rate;
             int count = (int)(ticks + .00001);
             ticks -= count;
-            var gt = Player(car);
+            var gt = car.ContactBox;
             for (int i = 0; i < Count; ++i)
             {
                 var d = drivers[i];

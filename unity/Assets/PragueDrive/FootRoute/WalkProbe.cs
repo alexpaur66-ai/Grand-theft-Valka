@@ -14,7 +14,7 @@ namespace PragueDrive
 
         /// <summary>The two door landings used by TryExit, in the same order.</summary>
         internal Vector2 DoorLanding(int side) =>
-            Center + Right*(side*(DriveModel.HalfWidth + .72f));
+            parkedBody == VehicleBody.Saloon ? SaloonLanding(side) : Center + Right*(side*(DriveModel.HalfWidth + .72f));
 
         internal Vector2 ParkedRight => Right;
 

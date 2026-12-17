@@ -97,6 +97,10 @@ namespace PragueDrive
         float holdDrift;
         float holdX, holdZ;
 
+        /// <summary>Measure one attempt against the body present when it starts.</summary>
+        public ParkingAttempt(ParkingPlace place, DriveModel car)
+            : this(place, DriveModel.HalfWidth, car.ContactHalfLength) { }
+
         public ParkingAttempt(ParkingPlace place, float halfWidth = DriveModel.HalfWidth, float halfLength = DriveModel.HalfLength)
         {
             Place = place;

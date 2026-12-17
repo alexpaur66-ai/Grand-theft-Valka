@@ -145,13 +145,13 @@ static partial class Program
     {
         var parked = HillGarage.At(.36f, -3.5f);
         var apron = HillGarage.At(0, 1.45f);
-        foreach (bool crossover in new[] { false, true })
+        foreach (var vehicle in Bodies)
         foreach (bool noseIn in new[] { false, true })
         {
             float yaw = HillGarage.OutwardYaw + (noseIn ? 180 : 0);
             var car = new FreeDriveMap.Place(0, parked.X, parked.Y, yaw, HillGarage.Name);
-            Replay(scene, $"Garage apron → {(crossover ? "crossover" : "GT")} ({(noseIn ? "nose in" : "backed in")})",
-                   car, apron, yaw, 60, crossover, From.Street);
+            Replay(scene, $"Garage apron → {vehicle} ({(noseIn ? "nose in" : "backed in")})",
+                   car, apron, yaw, 60, vehicle, From.Street);
         }
     }
 }

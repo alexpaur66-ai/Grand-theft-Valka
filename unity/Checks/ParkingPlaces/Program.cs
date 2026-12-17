@@ -76,6 +76,19 @@ static class ParkingPlacesCheck
             return n;
         }
 
+        // At this offset the 4.24 m contact box still has 20 mm to spare.
+        // A 4.30 m saloon is 10 mm over the end line at the identical pose.
+        var car = new DriveModel();
+        foreach (var type in new[] { VehicleBody.Gt, VehicleBody.Crossover, VehicleBody.Saloon })
+        {
+            Expect(car.Body == type || car.TrySwitchVehicle(type), "unit: could not select " + type);
+            var attempt = new ParkingAttempt(bay, car);
+            Frames(attempt, 60, 10.36f, 20, 90, 2);
+            float expected = type == VehicleBody.Saloon ? -.01f : .02f;
+            Expect(Abs(attempt.EndMargin - expected) < .00001f &&
+                (attempt.Stage == ParkingStage.Complete) == (expected > 0), "unit: end margin for " + type);
+        }
+
         // Frame-rate independence of the hold: completion within one frame of 1.5 s.
         foreach (int hz in new[] { 10, 30, 60, 144, 240 })
         {

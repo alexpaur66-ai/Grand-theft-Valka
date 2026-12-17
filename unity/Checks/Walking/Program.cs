@@ -582,6 +582,13 @@ static partial class Program
             RecyclingWalk();
             return;
         }
+        if (args.Length > 0 && args[0] == "--saloon")
+        {
+            SaloonDoors();
+            SaloonContacts();
+            SaloonFit(args.Length > 1 ? args[1] : Data("Saloon.bytes"));
+            return;
+        }
         Parked();
         Starts();
         Arcades();
@@ -594,6 +601,9 @@ static partial class Program
         DoorClearance(true);
         DistrictDoorClearance();
         DistrictDoorClearance(true);
+        SaloonDoors();
+        SaloonContacts();
+        SaloonFit(Data("Saloon.bytes"));
         Contacts();
         Terrain();
         EdgeRecovery();
