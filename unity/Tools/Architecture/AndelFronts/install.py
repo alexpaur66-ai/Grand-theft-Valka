@@ -1,13 +1,13 @@
-"""Minimal integration for AndelFronts (tasks 401–403). Not applied in this PR.
+"""Read-only reproduction of the original AndelFronts integration proposal.
 
 Adds building 35184402724390 (OSM way 30635558) to the landmark set in
 Smichov/buildings.py so the generic house is no longer baked there; front.py's
 mesh (street front plus plain shell and roof) then takes its place. Anchored on
 exact text with an exact match count; refuses to run twice or on drifted text.
-After applying: rebake Houses.bytes, encode front.obj into its own pack and place
-it at the world origin with identity rotation, lifted to the outline's terrain.
+The proposal also suppresses the footprint in entrance-path generation.
+The shipping bake instead fits the surveyed façade within Houses.bytes.
 
-    python3 unity/Tools/Architecture/AndelFronts/install.py [--dry-run]
+    python3 unity/Tools/Architecture/AndelFronts/install.py --dry-run
 """
 import argparse
 from pathlib import Path
@@ -31,10 +31,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args(argv)
-    new = apply(TARGET.read_text(encoding='utf-8'))
     if not args.dry_run:
-        TARGET.write_text(new, encoding='utf-8')
-    print('1 replacement in unity/Tools/Smichov/buildings.py' + (' (dry run)' if args.dry_run else ''))
+        parser.error('Use --dry-run to inspect the archived proposal')
+    apply(TARGET.read_text(encoding='utf-8'))
+    print('1 proposed replacement in unity/Tools/Smichov/buildings.py (dry run)')
     return 0
 
 

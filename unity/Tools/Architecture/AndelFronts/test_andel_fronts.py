@@ -6,10 +6,8 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import front  # noqa: E402
-import install  # noqa: E402
-import survey  # noqa: E402
+sys.path.insert(0, str(HERE.parent))
+from AndelFronts import front, install, survey  # noqa: E402
 
 
 class Survey(unittest.TestCase):

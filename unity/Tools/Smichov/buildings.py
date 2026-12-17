@@ -29,6 +29,7 @@ from CornerStudy import palace
 from RadlickaCorner import corner
 from NovySmichov import entrance
 from PlzenskaLandmark import synagogue
+from AndelFronts import streetfront
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
@@ -2659,6 +2660,7 @@ class Building:
         self.turn = None
         self.decor = random.Random(int(record['id'])+404)
         self.corner = record['id'] == CORNER
+        self.stroupeznickeho = record['id'] == streetfront.KEY
         self.parts = parts
         self.rng = rng = random.Random(int(record['id']))
         # A separate stream keeps entries and their paths fixed if the
@@ -3410,12 +3412,13 @@ class Building:
             yield face, grade, direction
 
     def bake(self, *, dining=True):
+        frontage = streetfront.fit(self, sys.modules[__name__]) if self.stroupeznickeho else {}
         if self.stefanikova and self.eatery and self.stefanikova.get('render'):
             # Both photographs show a warmer beige render than the seeded
             # tint. Set after every draw, so no random stream moves.
             self.walls = self.stefanikova['render']
         for face, grade, direction in self.regular_walls():
-            if self.entrance and entrance.owns(self.entrance, face):
+            if (face.x, face.z) in frontage or (self.entrance and entrance.owns(self.entrance, face)):
                 # Consume the same layout and detail draws so the other
                 # 38 mall walls retain their existing bays and finishes.
                 face = entrance.scratch(face)
@@ -3450,8 +3453,11 @@ class Building:
             hips, roof_color = self.garage_roof
             shape = 'hip' if hips else 'gable'
         roof_color = self.survey.get('roof', roof_color)
+        deck_y = self.eaves
+        if frontage:
+            deck_y, roof_color = self.base + streetfront.DECK, '686b66'
         dormer_count, lights = roof(
-            self.batches, self.shape, self.eaves, self.rise, shape, self.walls,
+            self.batches, self.shape, deck_y, self.rise, shape, self.walls,
             roof_color, self.rise and self.distance < 90 and self.shape.area > 82, self.attic)
         self.city.stats['dormers'] += dormer_count
         self.city.stats['rooflights'] += lights
@@ -3467,6 +3473,8 @@ class Building:
             synagogue.build(self, sys.modules[__name__])
         if self.entrance:
             entrance.build(self, sys.modules[__name__])
+        if frontage:
+            streetfront.build(self, frontage, sys.modules[__name__])
 
     def upper_storeys(self):
         """Draw rising mapped parts as nested steps, never add their heights."""

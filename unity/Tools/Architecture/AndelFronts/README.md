@@ -1,6 +1,44 @@
 # AndelFronts: the long front on Stroupežnického (tasks 401–403)
 
-Base: main `a845ffa`. Only new files in this folder. Nothing here changes a shared file, pack or bake, and nothing ran in Unity.
+## In the game
+
+[Compare the street, shop windows and roof](../../../../docs/unity/Stroupeznickeho-comparison.jpg) · [Hotel entrance](../../../../docs/unity/Stroupeznickeho-hotel.jpg). These paired views use the original and fitted geometry, the same cameras and the game shaders in an offline Vulkan renderer.
+
+From Anděl, follow Plzeňská west and turn south onto Stroupežnického.
+The bookshop, gallery and recessed hotel doors sit on the right behind the
+row of trees. The doors are closed scenery. The planted strip and the
+pavement follow the existing street bake.
+
+The [shipping façade](streetfront.py) uses the five surveyed wall runs
+and four suggested door positions. The six-storey grid and its materials
+are original designs. Existing lime, office and shop textures furnish
+the bays, with closed bronze-framed hotel doors, separate sills and
+recessed panes. The roof deck has standing seams below a 21.4 m street
+parapet, measured above the game's local building base. The 20.55 m deck
+and coping dimensions are estimates. The lower 8.5 m roof reading in
+`heights.json` has insufficient positional detail for a separate volume.
+The back and party walls retain their earlier finish up to the original
+eave.
+
+The full house bake replaces only this footprint's visible triangles.
+The same building still owns the existing threshold layout and ground
+contacts. Tests project the generated façade triangles onto all five wall
+planes and check for holes between the windows, sills, shopfronts and
+coping. The exact packed triangles for neighbouring buildings are
+preserved, including the Radlická corner, Fotografie and the Plzeňská
+shops. The two existing material batches gain 6,548 triangles in total.
+
+```sh
+python3 unity/Tools/Smichov/buildings.py --mesh-only
+python3 unity/Tools/Smichov/buildings.py --mesh-only --check
+python3 -B -m unittest discover -s unity/Tools/Architecture/AndelFronts -p 'test_*.py'
+python3 -I unity/Tools/EveningRooms/evening_rooms.py --check
+```
+
+## Archived study
+
+The initial study records observations from main at `a845ffa`. Its
+survey, object, statistics and images remain available for reproduction.
 
 ![Walk view south from Plzeňská, the opposite pavement and a mid-street silhouette; day left, night right](views.jpg)
 
@@ -66,16 +104,20 @@ On the same sheet, four generic houses on the walk stand well below the model ea
 
 These are leads from two overlapping maps, not verified houses.
 
-## Integration (not applied)
+## Archived installer proposal
 
-`install.py` makes one anchored replacement in `Smichov/buildings.py` (exact match count 1, refuses to run twice): it adds `35184402724390` to the `ANDEL` landmark set, so `Houses.bytes` no longer bakes the generic house there. Then encode `front.obj` into its own pack and load it at the world origin with identity rotation, lifted to the outline's terrain. `python3 install.py --dry-run` reports the change. The replacement is checked by the tests against the current file.
+`python3 install.py --dry-run` reproduces the old proposal to add this
+footprint to the `ANDEL` landmark set. The CLI is read-only. The
+production hook fits the new walls in place, since excluding the
+footprint from the generic generator also excludes its entrance paths.
+The original OBJ remains a concept sketch. Its upper window frames leave
+gaps between the bays. The shipping wall uses continuous spandrel and
+jamb panels, with coverage tested across the whole frontage.
 
-## Still needed
+## Study follow-up
 
 - A real photograph or site visit of the Stroupežnického front, then a revision of the storeys, bay rhythm, materials and entrances.
-- Pack encoding, terrain lift and the `Houses.bytes` rebake; `check_massing.py` and the street bake may count this footprint.
-- Collisions: the companion mesh keeps the mapped wall line, but the shell has no collider of its own.
-- Unity editor or player check: not run.
+- Check the new window scale, letter visibility and approach in the Windows player.
 
 ## Credits
 

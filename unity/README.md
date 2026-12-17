@@ -37,6 +37,8 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 Continue on foot along Stroupežnického to the [side entrance](Tools/Smichov/DomovyThreshold/README.md). Look for the warm lintel light on the west pavement, across the grass from stop W and just north of the recycling containers. The entrance position is an estimate and the doors stay closed.
 
+On the way south from Anděl, look for the **KNIHY** and **GALERIE** plaques behind the trees on Stroupežnického. The recessed hotel door is farther down the same frontage. [Footprint, roof height and façade estimates](Tools/Architecture/AndelFronts/README.md)
+
 For the skyline, walk about 25 m beyond the Na Konvářce south pin. Face east over the garages for [the view across the Vltava](../docs/unity/Na-Konvarce-skyline.jpg). Look for the towers on the Pankrác ridge. Walk a few metres north and turn northeast until both Vyšehrad spires clear the roof. The [distant bank](Tools/Architecture/Horizon/RIDGE.md) is scenery.
 
 At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizeci-canopies.jpg) and follow the benches toward the metro. Press **Y** twice from the afternoon setting to see the [platform lights](../docs/unity/Na-Knizeci-night.jpg).
