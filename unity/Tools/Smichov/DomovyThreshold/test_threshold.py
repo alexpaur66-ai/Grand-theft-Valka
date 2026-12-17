@@ -35,7 +35,10 @@ class SideEntry(unittest.TestCase):
         cls.report, cls.layer = T.generate()
         cls.door = cls.layer.side_door
         cls.installed = by_name(D.read_pack(D.PACK))
-        cls.baseline = by_name(D.generate(side_entry=False)[0])
+        # Isolate the doorway cut and cost from the later sash finish. The
+        # surrounding windows have their own placement and lighting checks.
+        cls.entry = by_name(D.generate(fit_street_sashes=False)[0])
+        cls.baseline = by_name(D.generate(side_entry=False, fit_street_sashes=False)[0])
 
     def test_fit_report_is_current(self):
         self.assertEqual(json.dumps(self.report, ensure_ascii=False, indent=1) + '\n',
@@ -118,7 +121,7 @@ class SideEntry(unittest.TestCase):
         for mesh in (door.stone, door.glass):
             name = self.layer.lime(door.face).name if mesh is door.stone else self.layer.glazing.name
             old = by_triangle(self.baseline[name])
-            new = by_triangle(self.installed[name], mesh.triangles())
+            new = by_triangle(self.entry[name], mesh.triangles())
             changed = old.keys() ^ new.keys()
             recoloured = [tri for tri in old.keys() & new.keys() if old[tri] != new[tri]]
             p = np.array(list(changed)).reshape(-1, 3)
@@ -145,7 +148,7 @@ class SideEntry(unittest.TestCase):
         np.testing.assert_allclose(lamp['positions'].mean(0), self.door.anchor, atol=1e-4)
         self.assertLess(np.linalg.norm(np.ptp(lamp['positions'], axis=0)), 1.)
         np.testing.assert_array_equal(lamp['colors'], np.tile((*D.rgb(WARM), 255), (4, 1)))
-        added = sum(len(b['indices']) for b in self.installed.values()) - sum(
+        added = sum(len(b['indices']) for b in self.entry.values()) - sum(
             len(b['indices']) for b in self.baseline.values())
         self.assertLessEqual(added, 240)
 

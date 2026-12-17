@@ -12,8 +12,11 @@ namespace PragueDrive
     // paths. All movement, blink cues and arrival holds use simulation time.
     sealed class StreetTraffic
     {
+        internal const int CitySaloon = 5;
+        internal const float CitySaloonHalfWheelbase = 1.210f;
         const float HalfWidth = .90f, HalfLength = 2.15f;
         const float Brake = 3.1f, Pull = 1.85f;
+        const float WalkerBrake = 6f;
         const int Rate = 120;
         const float Dt = 1f / Rate;
         const float PullJerk = 4.5f;
@@ -30,6 +33,11 @@ namespace PragueDrive
         public float Yaw(int i) => Atan2(Boxes[i].S, Boxes[i].C) * (180 / PI);
         public float Steer(int i) => drivers[i].Steer;
         public float Speed(int i) => drivers[i].Speed;
+        internal int SoundModel(int i)
+        {
+            int model = Model(i);
+            return model == CitySaloon ? 1 : model;
+        }
         internal float Station(int i) => (float)drivers[i].Station;
         public float Travel(int i) => (float)drivers[i].Travel;
         public bool Braking(int i) => drivers[i].BrakeHold > 0;
@@ -77,7 +85,7 @@ namespace PragueDrive
                 Name = header[0];
                 Model = int.Parse(header[1], CultureInfo.InvariantCulture);
                 int start = int.Parse(header[2], CultureInfo.InvariantCulture);
-                if (Model < 0 || Model > 4 || start < 0 || start >= lane.Count - 1)
+                if (Model < 0 || Model > CitySaloon || start < 0 || start >= lane.Count - 1)
                     throw new InvalidDataException("Invalid traffic departure.");
                 Lane = lane.ToArray();
                 for (int i = 1; i < Lane.Length; ++i)
@@ -109,7 +117,8 @@ namespace PragueDrive
                 float s = (float)Station;
                 DriveObstacle before = Pose(Max(0, s-1)), after = Pose(Min(End, s+1));
                 float bend = after.S*before.C - after.C*before.S;
-                Steer = Max(-24, Min(24, Atan(1.24f*bend) * (180 / PI)));
+                float axle = Model == CitySaloon ? CitySaloonHalfWheelbase : 1.24f;
+                Steer = Max(-24, Min(24, Atan(axle*bend) * (180 / PI)));
                 Signal = Lane[(int)s].Turn;
             }
 
@@ -310,16 +319,16 @@ namespace PragueDrive
             Boxes[i] = origin;
         }
 
-        static float SpeedForTick(int lane, Driver driver, float speed, float target)
+        static float SpeedForTick(int lane, Driver driver, float speed, float target, float brake)
         {
-            float serviceBrake = Max(0, speed - Brake * Dt);
+            float braking = Max(0, speed - brake * Dt);
             if (speed <= Stopped && target <= (driver.WaitingForGap ? ReleaseTarget : StopTarget))
             {
                 // Require a sustained opening. A fleeting positive target
                 // must not move the car or finish an interrupted reaction.
                 driver.WaitingForGap = true;
                 driver.RestartDelay = 0;
-                return serviceBrake;
+                return braking;
             }
             if (driver.WaitingForGap)
             {
@@ -327,11 +336,11 @@ namespace PragueDrive
                     driver.RestartDelay = .45f + .60f * DriverVariation(lane, ++driver.Restarts);
                 driver.RestartDelay = Max(0, driver.RestartDelay - Dt);
                 if (driver.RestartDelay > 0)
-                    return Min(speed, Max(target, serviceBrake));
+                    return Min(speed, Max(target, braking));
                 driver.WaitingForGap = false;
             }
             float pull = Min(Pull, driver.Acceleration + PullJerk * Dt);
-            return Min(speed + pull * Dt, Max(target, serviceBrake));
+            return Min(speed + pull * Dt, Max(target, braking));
         }
 
         void Advance(int i, Driver d, in DriveObstacle gt, float playerSpeed)
@@ -348,6 +357,7 @@ namespace PragueDrive
             bool nearby = dx*dx + dz*dz < range*range;
             bool rails = NearRails(in current, horizon + 14);
             bool crossing = foot.Ahead(current.X, current.Z, current.S, current.C, horizon);
+            float decel = Brake;
             if (rails || crossing || (nearby && front > -1))
             {
                 for (float ahead = 0; ahead < Min(gap, horizon); ahead += .75f)
@@ -367,13 +377,15 @@ namespace PragueDrive
                             blocked = Overlap(in probe, in predicted, .33f);
                         }
                     }
-                    if (!blocked && crossing)
-                    {
-                        blocked = Overlap(in probe, in foot.Body, .42f)
-                            || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f));
-                    }
-                    if (!blocked) continue;
-                    gap = d.KeepClear(Max(0, ahead - 2.5f - d.ExtraGap));
+                    bool walker = !blocked && crossing && (Overlap(in probe, in foot.Body, .42f)
+                        || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f)));
+                    bool approaching = !blocked && crossing
+                        && foot.Enters(probe.X, probe.Z, probe.S, probe.C, HalfWidth, HalfLength, ahead, v);
+                    if (!blocked && !walker && !approaching) continue;
+                    float room = Max(0, ahead - 2.5f - d.ExtraGap);
+                    if (walker || approaching)
+                        decel = WalkingObserver.CrossingBrake(v, room, Brake, WalkerBrake, Dt);
+                    gap = d.KeepClear(room);
                     break;
                 }
             }
@@ -384,7 +396,7 @@ namespace PragueDrive
             double boundary = double.PositiveInfinity;
             if (d.Junction != null)
                 target = Min(target, d.Junction.Limit(d.Station, v, Dt, target, in gt, in foot.Body, out boundary));
-            float next = SpeedForTick(i, d, v, target);
+            float next = SpeedForTick(i, d, v, target, decel);
             double advance = .5 * (next+v) * Dt;
             if (advance > 0 && d.End - d.Station - advance < .004) advance = d.End - d.Station;
             if (d.Station + advance >= boundary)

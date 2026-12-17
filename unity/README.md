@@ -47,6 +47,8 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 
 Press **M**, then **Tab** and search for `flat` or `byt`. In the car, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the pavement and turn to face the [stone steps on the bank](../docs/unity/Na-Konvarce-bank.jpg). Start at the lowest tread and climb through the white arch to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
 
+In the Anděl flat, walk through the opening beside the sofa. Just inside the bedroom, press **E** or the controller’s **A** at the wall switch. The [bedside light](../docs/unity/Andel-bedside.jpg) stays as you left it for the rest of the session.
+
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
 Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
@@ -398,7 +400,7 @@ The [street line](Tools/Smichov/data/SOURCES.md) is 3,199 m long and the [estima
 
 The [survey](Tools/Survey/NOTES.md) distinguishes confirmed roof geometry from estimated appearance. Facades, shop signs, people, trees, furniture placement, parked vehicles, lane widths and local curb heights include artistic choices. The 1,265 m tram service follows mapped track. The schedule and line number are fictional. Pedestrians use local paths. When the GT teleports into a crowd or leaves no escape, a pedestrian can disappear until there is room.
 
-Eleven cars follow routes with a combined length of 3.84 km. Watch for the delivery van heading north on Radlická and a saloon and hatchback passing in opposite directions on Křížová. They signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
+Eleven cars follow routes with a combined length of 3.84 km. The oat-coloured [city saloon](../docs/unity/city-saloon-comparison.jpg) passes Na Knížecí on Ostrovského and turns south onto Nádražní. Watch for the delivery van heading north on Radlická and a saloon and hatchback passing in opposite directions on Křížová. The cars signal at selected bends, give way to the GT and stop before blocked crossings. Engine pitch and tyre sound change as they pass. Sound falls off over 64 m, with no wall occlusion. The [lane notes](Tools/Traffic/README.md) describe the limited coverage, traffic visibility estimates and hills excluded from these paths. There are no live signal timings or queues at shared junctions.
 
 The route, mapped content and derived databases are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [Notices](Notices/CREDITS.txt) for all data sources and fonts.
 

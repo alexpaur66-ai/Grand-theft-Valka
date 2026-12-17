@@ -196,7 +196,7 @@ namespace PragueDrive
                     Mathf.Atan2(coach.S, coach.C) * Mathf.Rad2Deg, tramCabin.Speed);
                 else if (!walk.Active) ears = new TrafficListener(at.x, at.z, right.x, right.z, car.Yaw, car.Speed);
                 PassingCar Hear(int i) => i >= traffic.Count ? default :
-                    ears.Hear(traffic.Boxes[i], traffic.Model(i), traffic.Speed(i), traffic.Braking(i));
+                    ears.Hear(traffic.Boxes[i], traffic.SoundModel(i), traffic.Speed(i), traffic.Braking(i));
 
                 // Stable lane identities, even while a car is offstage.
                 frame.Car0 = Hear(0);

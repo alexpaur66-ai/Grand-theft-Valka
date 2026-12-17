@@ -1,15 +1,15 @@
 --- a/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
 +++ b/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
-@@ -18,0 +19,2 @@
+@@ -20,0 +21,2 @@
 +        const float PullJerk = 4.5f;
 +        const float Stopped = .02f, StopTarget = .05f, ReleaseTarget = .10f;
-@@ -64,0 +67,3 @@
+@@ -71,0 +74,3 @@
 +            public float Acceleration, RestartDelay, ExtraGap;
 +            public uint Restarts;
 +            public bool WaitingForGap;
-@@ -162,0 +168 @@
+@@ -170,0 +176 @@
 +                driver.ExtraGap = .9f * DriverVariation(i, 0);
-@@ -181,0 +188,11 @@
+@@ -189,0 +196,11 @@
 +        }
 +
 +        static float DriverVariation(int lane, uint restart)
@@ -21,10 +21,10 @@
 +                hash = (hash ^ (hash >> 12)) * 0x297a2d39u;
 +                return ((hash ^ (hash >> 15)) & 0xffffffu) / 16777216f;
 +            }
-@@ -228,0 +246,2 @@
+@@ -236,0 +254,2 @@
 +            d.Acceleration = d.RestartDelay = 0;
 +            d.WaitingForGap = false;
-@@ -291,0 +311,24 @@
+@@ -299,0 +319,24 @@
 +        }
 +
 +        static float SpeedForTick(int lane, Driver driver, float speed, float target)
@@ -49,25 +49,25 @@
 +            }
 +            float pull = Min(Pull, driver.Acceleration + PullJerk * Dt);
 +            return Min(speed + pull * Dt, Max(target, serviceBrake));
-@@ -333 +376 @@
+@@ -341 +384 @@
 -                    gap = d.KeepClear(Max(0, ahead - 2.5f));
 +                    gap = d.KeepClear(Max(0, ahead - 2.5f - d.ExtraGap));
-@@ -337 +380,4 @@
+@@ -345 +388,4 @@
 -            float target = Min(limit, Sqrt(2*Brake*Max(0, gap)));
 +            // Budget this tick's trapezoidal travel before the final stop.
 +            double brake = Brake * .99, halfTickBrake = brake * Dt / 2;
 +            float target = Min(limit, (float)Math.Max(0, Math.Sqrt(Math.Max(0,
 +                halfTickBrake * halfTickBrake + 2 * brake * Max(0, gap) - brake * Dt * v)) - halfTickBrake));
-@@ -341 +387 @@
+@@ -349 +395 @@
 -            float next = Min(v + Pull*Dt, Max(target, v - Brake*Dt));
 +            float next = SpeedForTick(i, d, v, target);
-@@ -343 +389 @@
+@@ -351 +397 @@
 -            if (d.End - d.Station - advance < .004) advance = d.End - d.Station;
 +            if (advance > 0 && d.End - d.Station - advance < .004) advance = d.End - d.Station;
-@@ -356,0 +403,2 @@
+@@ -364,0 +411,2 @@
 +                d.Acceleration = d.RestartDelay = 0;
 +                d.WaitingForGap = true;
-@@ -362 +410,3 @@
+@@ -370 +418,3 @@
 -            d.BrakeHold = target < v-.004f || target <= .05f ? .35f : Max(0, d.BrakeHold-Dt);
 +            d.Acceleration = Max(0, (d.Speed - v) / Dt);
 +            d.BrakeHold = d.WaitingForGap || target < v-.004f || target <= StopTarget

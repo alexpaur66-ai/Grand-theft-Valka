@@ -1,0 +1,78 @@
+{
+ "vertices_compared": 23882,
+ "bedroom_mean_abs_error": 0.0252,
+ "bedroom_within_2_5m_mean_abs_error": 0.04,
+ "bedroom_p99_abs_error": 0.301,
+ "bedroom_shadow_misses_over_0_05": 2752,
+ "bedroom_vertices": 19594,
+ "living_room_model_max": 0.0,
+ "living_room_traced_mean": 0.0001,
+ "living_room_traced_max": 0.007,
+ "largest_overestimates": [
+  {
+   "x": -1.44,
+   "y": 1.04,
+   "z": 8.35,
+   "model": 0.6,
+   "traced": 0.0
+  },
+  {
+   "x": -1.45,
+   "y": 1.03,
+   "z": 8.35,
+   "model": 0.507,
+   "traced": 0.0
+  },
+  {
+   "x": -1.59,
+   "y": 0.62,
+   "z": 8.66,
+   "model": 0.483,
+   "traced": 0.0
+  },
+  {
+   "x": -1.39,
+   "y": 0.8,
+   "z": 8.31,
+   "model": 0.476,
+   "traced": 0.0
+  },
+  {
+   "x": -1.38,
+   "y": 0.8,
+   "z": 8.31,
+   "model": 0.471,
+   "traced": 0.0
+  }
+ ],
+ "lamp_on_over_off_luminance_ratio_ceiling_off": {
+  "back wall below sconce": {
+   "lamp_term": 0.388,
+   "baked_vertex_distance_m": 0.047,
+   "afternoon": 2.16,
+   "overcast": 2.62,
+   "blue hour": 6.15,
+   "night": 15.36
+  },
+  "right pillow top": {
+   "lamp_term": 0.414,
+   "baked_vertex_distance_m": 0.296,
+   "afternoon": 2.09,
+   "overcast": 2.5,
+   "blue hour": 5.78,
+   "night": 14.25
+  },
+  "bedside console top": {
+   "lamp_term": 0.348,
+   "baked_vertex_distance_m": 0.078,
+   "afternoon": 3.2,
+   "overcast": 4.04,
+   "blue hour": 10.66,
+   "night": 27.8
+  }
+ },
+ "shade_cos": {
+  "below": 0.546,
+  "above": 0.79
+ }
+}
