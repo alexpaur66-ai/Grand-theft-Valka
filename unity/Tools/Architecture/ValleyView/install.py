@@ -1,10 +1,7 @@
-"""Anchored installer for the dusk seam haze (tasks 422-424). Dry run by default.
+"""Read-only preview of the original dusk seam proposal (tasks 422–424).
 
-Edits one line of PragueSky.shader EastBank(): at blue hour and night the
-painted valley fades into the far-clip haze over a wider band, so the
-fogged scene edge no longer meets full-contrast housing. Afternoon and
-overcast keep the stock .88. Each anchor must match exactly once; a second
-run is refused; CRLF files are refused.
+For comparison with a shader from before the production integration.
+The current shader already implements the fade using explicit weather values.
 """
 import argparse
 import sys
@@ -37,14 +34,10 @@ def plan(root=ROOT):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--apply', action='store_true')
     ap.add_argument('--root', type=Path, default=ROOT)
     a = ap.parse_args(argv)
-    changes = plan(a.root)
-    for path, text in changes:
-        if a.apply:
-            path.write_bytes(text.encode('utf-8'))
-        print(('wrote ' if a.apply else 'would edit ') + str(path))
+    for path, _ in plan(a.root):
+        print('Original proposal matched ' + str(path))
     return 0
 
 

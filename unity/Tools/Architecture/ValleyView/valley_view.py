@@ -4,10 +4,10 @@ Tasks 422-424. Reads only installed data: the PD01 packs the street loads
 (via Tools/PhotoWalk/world.py), Smichov/ValleyAtlas.png, the Hill flat plan
 and the walking ground. Writes nothing unless asked (--write, --views).
 
-The sky and fog maths are a NumPy port of PragueSky.shader EastBank() and
-PragueSurface.shader Atmosphere() at 73f4963. It is an offline model, not
-a Unity frame: the sky above the bank, surface lighting and textures are
-simplified (see README.md). Metres, +X east, +Y up, +Z north.
+The sky and fog maths mirror PragueSky.shader EastBank() and
+PragueSurface.shader Atmosphere(). The offline model simplifies the sky
+above the bank, surface lighting and textures (see README.md).
+Metres, +X east, +Y up, +Z north.
 """
 from __future__ import annotations
 
@@ -41,9 +41,10 @@ LOOKS = {
     'blue_hour': dict(weather=2, fog=(94, 107, 150), density=.0036, ambient=(68, 79, 106)),
     'night': dict(weather=3, fog=(48, 57, 84), density=.0033, ambient=(43, 48, 69)),
 }
-# Edge start used by the shader at 73f4963, and the proposed dusk value.
+# Edge starts for the original and fitted evening fade.
 EDGE_STOCK = .88
 EDGE_DUSK = .40
+EDGE_NIGHT = .70
 BANK = (1992.0395, 2290.3311, 2528.9645, 2827.2561, 3304.5228, 3841.4478, 4259.0561, 4974.9561)
 
 
@@ -75,6 +76,18 @@ def luma(c):
     return np.asarray(c) @ np.array((.2126, .7152, .0722))
 
 
+def evening(weather):
+    return weather in (LOOKS['blue_hour']['weather'], LOOKS['night']['weather'])
+
+
+def fade_start(weather):
+    if weather == LOOKS['blue_hour']['weather']:
+        return EDGE_DUSK
+    if weather == LOOKS['night']['weather']:
+        return EDGE_NIGHT
+    return EDGE_STOCK
+
+
 class Atlas:
     def __init__(self, path=ATLAS):
         self.a = np.asarray(Image.open(path).convert('RGBA'), np.float64) / 255.
@@ -90,12 +103,14 @@ class Atlas:
         return (a[r0, c0] * (1 - fc) + a[r0, c1] * fc) * (1 - fr) + (a[r1, c0] * (1 - fc) + a[r1, c1] * fc) * fr
 
 
-def bank_slope(atlas, column, east, eye, ray):
+def bank_slope(atlas, section, east, eye, ray):
     t = (east - eye[0]) / ray[..., 0]
     z = eye[2] + t * ray[..., 2]
-    row = np.clip((.927994 - z / 111230.0) * 1200.0 - 1015.0, 0, 171)
-    pair = atlas.sample(np.full_like(row, column), np.floor(row))[..., :2] * 255 - 67.6539727
-    y = pair[..., 0] + (pair[..., 1] - pair[..., 0]) * (row - np.floor(row))
+    post = np.clip((.927994 - z / 111230.0) * 1200.0 - 1015.0, 0, 171)
+    floor = np.floor(post)
+    # The first eight PNG rows are sections. Radar posts run along each row.
+    pair = atlas.sample(floor, section)[..., :2] * 255 - 67.6539727
+    y = pair[..., 0] + (pair[..., 1] - pair[..., 0]) * (post - floor)
     return (y - eye[1]) / t
 
 
@@ -134,7 +149,7 @@ def terrace(atlas, behind, fog, eye, slope, east, top, contrast, bluff, weather)
     a = c[..., 3:4]
     warm = c[..., 1:2] - .5 * a
     paint = c[..., 0:1] + warm * np.array((.60, .12, -.39))
-    if weather >= 2:
+    if evening(weather):
         pigment = fog * (.34 * a + .38 * paint) + np.array((.33, .134, .042)) * c[..., 2:3]
     else:
         pigment = fog * (.26 * a + .74 * paint)
@@ -259,24 +274,21 @@ class Scene:
         return d, names
 
 
-def shade(look, ray, dist, names, eye, start, atlas, edge_start):
+def shade(look, ray, dist, eye, atlas, edge_start):
     hit = np.isfinite(dist)
     amb = srgb_to_linear(look['ambient'])
     sky = np.broadcast_to(response(srgb_to_linear(look['fog'])[None]) * 1.05, (len(ray), 3)).copy()
     col, lab = east_bank(atlas, sky, ray, eye, look, edge_start)
     if hit.any():
-        g, inten = surface_fog(look, dist[hit], ray[hit], eye, np.broadcast_to(.25 * amb, (hit.sum(), 3)))
+        g, _ = surface_fog(look, dist[hit], ray[hit], eye, np.broadcast_to(.25 * amb, (hit.sum(), 3)))
         col[hit] = g
         lab[hit] = 5
     return col, lab
 
 
-def seam(scene, atlas, eye, start, bearing, look, edge_start):
+def seam(atlas, eye, bearing, pitches, ray, d, names, look, edge_start):
     """Luminance just below and above the far-clip edge on one bearing."""
-    pitches = np.arange(-8, 2.001, .05)
-    ray = rays_for(np.full_like(pitches, bearing), pitches)
-    d, names = scene.hit(start, ray)
-    col, lab = shade(look, ray, d, names, eye, start, atlas, edge_start)
+    col, lab = shade(look, ray, d, eye, atlas, edge_start)
     L = luma(col)
     geo = np.flatnonzero(lab == 5)
     sky = np.flatnonzero(lab != 5)
@@ -301,11 +313,17 @@ BEARINGS = (40, 50, 62, 75, 90)
 
 def measure(scene, atlas):
     out = {}
+    pitches = np.arange(-8, 2.001, .05)
     for name, (eye, start) in anchors().items():
+        casts = []
+        for bearing in BEARINGS:
+            ray = rays_for(np.full_like(pitches, bearing), pitches)
+            casts.append((bearing, pitches, ray, *scene.hit(start, ray)))
         rows = {}
-        for look in ('afternoon', 'overcast', 'blue_hour', 'night'):
-            for tag, e in (('stock', EDGE_STOCK), ('proposed', EDGE_DUSK if LOOKS[look]['weather'] >= 2 else EDGE_STOCK)):
-                rows.setdefault(look, {})[tag] = [seam(scene, atlas, eye, start, b, LOOKS[look], e) for b in BEARINGS]
+        for look, settings in LOOKS.items():
+            edge = fade_start(settings['weather'])
+            for tag, e in (('stock', EDGE_STOCK), ('fitted', edge)):
+                rows.setdefault(look, {})[tag] = [seam(atlas, eye, *cast, settings, e) for cast in casts]
         out[name] = dict(eye=[round(float(v), 3) for v in eye], looks=rows)
     return out
 
@@ -326,15 +344,14 @@ def views(scene, atlas, path, width=300, height=90):
     Y, P = np.meshgrid(yaws, pitches)
     ray = rays_for(Y.ravel(), P.ravel())
     tiles = []
-    for name, (eye, start) in anchors().items():
-        d, names = scene.hit(start, ray)
+    for eye, start in anchors().values():
+        d, _ = scene.hit(start, ray)
         row = []
         for look, e in (('afternoon', EDGE_STOCK), ('overcast', EDGE_STOCK),
                         ('blue_hour', EDGE_STOCK), ('blue_hour', EDGE_DUSK)):
-            if True:
-                col, _ = shade(LOOKS[look], ray, d, names, eye, start, atlas, e)
-                img = (linear_to_srgb(col.reshape(height, width, 3)) * 255 + .5).astype(np.uint8)
-                row.append(img)
+            col, _ = shade(LOOKS[look], ray, d, eye, atlas, e)
+            img = (linear_to_srgb(col.reshape(height, width, 3)) * 255 + .5).astype(np.uint8)
+            row.append(img)
         tiles.append(np.concatenate([np.pad(t, ((2, 2), (2, 2), (0, 0)), constant_values=255) for t in row], 1))
     Image.fromarray(np.concatenate(tiles, 0)).save(path, quality=88)
 
@@ -349,7 +366,7 @@ def main(argv=None):
     if a.views:
         views(scene, atlas, a.views)
     m = measure(scene, atlas)
-    res = dict(edge_stock=EDGE_STOCK, edge_dusk=EDGE_DUSK, bearings=list(BEARINGS),
+    res = dict(edge_stock=EDGE_STOCK, edge_dusk=EDGE_DUSK, edge_night=EDGE_NIGHT, bearings=list(BEARINGS),
                max_seam_step=summary(m), seams=m)
     text = json.dumps(res, indent=1, ensure_ascii=False) + '\n'
     if a.write:
