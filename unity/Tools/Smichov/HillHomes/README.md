@@ -21,7 +21,7 @@ python3 -I -B -m unittest discover -s unity/Tools/Smichov/HillHomes   # 10 tests
 | `treads_3m` | WalkSteps treads within 3 m. |
 | `generic` | Residential, seen, with no dressing and no treads. |
 
-Result at main `9846207`: 60 doors on 23 footprints, 48 on 19 residential houses. 46 residential doors are seen from the road, 7 have any dressing nearby and none has a tread. **39 doors on 17 houses read as generic.** Sills sit up to 1.12 m above the ground (way 50215478, station 2,302) or 0.52 m below it.
+Result at main `9846207`: 60 doors on 24 footprints, 48 on 19 residential houses. 46 residential doors are seen from the road, 7 have any dressing nearby and none has a tread. **39 doors on 17 houses read as generic.** Sills sit up to 1.12 m above the ground (way 50215478, station 2,302) or 0.52 m below it.
 
 ## Group and layer (207)
 
