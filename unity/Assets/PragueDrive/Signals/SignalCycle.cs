@@ -299,7 +299,8 @@ namespace PragueDrive.Signals
         public int HoldsExpired { get; private set; }
 
         double segmentStart, segmentEnd, greenEnd = double.NaN;
-        bool[] requests;
+        readonly bool[] requests;
+        int priority = -1, resumeAfter = -1;
 
         public SignalController(SignalPlan plan)
         {
@@ -327,6 +328,7 @@ namespace PragueDrive.Signals
             Holding = false; Paused = false; Changes = ClearanceWaits = HoldsExpired = 0;
             greenEnd = double.NaN;
             Array.Clear(requests, 0, requests.Length);
+            priority = resumeAfter = -1;
             segmentStart = segmentEnd = 0;
         }
 
@@ -339,6 +341,35 @@ namespace PragueDrive.Signals
         /// Cleared when that group next goes.</summary>
         public void Request(int group) => requests[group] = true;
         public bool Requested(int group) => requests[group] || (Clearance?.Detected(group) ?? false);
+
+        // Real button presses can use the next safe stage. Finish the
+        // current green, all clearance and any transition already in progress.
+        // Resume the ordinary order where it left off, so repeated requests
+        // cannot starve a lane or keep returning to the first stage.
+        public void RequestWalk(int group)
+        {
+            if (!Plan.IsWalk[group]) throw new ArgumentException("Expected a pedestrian group.");
+            if (Walk(group) == WalkAspect.Walk || requests[group]) return;
+            Request(group);
+            if (Next >= 0 && Plan.InStage(Next, group)) return;
+            for (int i = 0; i < Plan.Stages.Length; ++i)
+            {
+                if (!Plan.Stages[i].OnDemand || !Plan.InStage(i, group)) continue;
+                priority = i;
+                return;
+            }
+        }
+
+        int NextGreen()
+        {
+            int turn = Following(resumeAfter >= 0 ? resumeAfter : Stage);
+            resumeAfter = -1;
+            if (priority < 0 || priority == Stage) return turn;
+            if (turn != priority) resumeAfter = Stage;
+            int result = priority;
+            priority = -1;
+            return result;
+        }
 
         int Following(int stage)
         {
@@ -402,7 +433,7 @@ namespace PragueDrive.Signals
                     break;
                 case CyclePhase.Green:
                     greenEnd = double.NaN;
-                    Next = Following(Stage);
+                    Next = NextGreen();
                     Phase = CyclePhase.Clear; segmentEnd = start + ClearSeconds(Stage, Next); break;
                 case CyclePhase.Clear:
                     Phase = CyclePhase.AllRed; segmentEnd = start + Plan.AllRedSeconds(Stage, Next); break;

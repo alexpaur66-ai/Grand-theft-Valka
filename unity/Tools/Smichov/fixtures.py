@@ -38,9 +38,9 @@ LIVE_VEHICLE_SIGNALS = frozenset({
 
 # Anděl crossing pairs in AndelHeads.cs order, from the fitted pavement.
 WALK_SIGNAL_POLES = (
-    (-221.061, -6.632), (-200.979, -4.105),   # WalkNorth
-    (-196.313, -38.166), (-212.209, -39.903), # WalkSouth
-    (-190.239, -9.490), (-189.356, -30.866),  # WalkEast
+    (-221.061, -6.632), (-200.279, -4.105),   # WalkNorth
+    (-196.313, -38.166), (-212.459, -39.903), # WalkSouth
+    (-190.589, -9.490), (-189.356, -30.866),  # WalkEast
 )
 
 # Loose end -> start pairs on the same running line, confirmed against two

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using PragueDrive.Signals;
 
 namespace PragueDrive
 {
@@ -32,6 +33,7 @@ namespace PragueDrive
         internal bool InSeat => !OnFoot && rig.Seat;
         internal bool OnFoot => walk != null && walk.Active;
         internal bool Exploring => State == Mode.Map && dashboard.Exploring;
+        internal string SignalHint => Guide.Enabled ? junctionPlayer?.DriverHint : null;
         internal string GarageHint => HillGarage.DriveHint(Car,
             HillGarage.AtEntrance(Car.X, Car.Z) && walk.HasExit(Car));
         internal bool CanEnter => OnFoot && !InTransit && !Indoors && !seats.Active && walk.CanEnter;
@@ -52,6 +54,8 @@ namespace PragueDrive
                 if (!gt.HasDoors || !CanEnter)
                 {
                     if (seats.Near(walk).Id != null) return "E    Sit on the bench";
+                    string crossing = junctionPlayer.FootHint(walk.X, walk.Z);
+                    if (crossing.Length > 0) return crossing;
                     var mark = Picture;
                     return mark != null ? "U    " + mark.Title + "     /     F    Frame in photo mode" : "";
                 }
@@ -104,6 +108,15 @@ namespace PragueDrive
         GtSkidView skids;
         internal RoadGuide Guide { get; private set; }
         StreetVehicles vehicles;
+        AndelSignals junction;
+        PlayerJunction junctionPlayer;
+        float SignalDaylight => LightPreset switch
+        {
+            PragueAtmosphere.Look.Night => 0,
+            PragueAtmosphere.Look.BlueHour => .26f,
+            PragueAtmosphere.Look.Overcast => .73f,
+            _ => 1
+        };
         TrafficView trafficView;
         StreetCrowd crowd;
         WalkModel walk;
@@ -305,6 +318,10 @@ namespace PragueDrive
                             var lanes = Resources.Load<TextAsset>("Traffic/Lanes");
                             if (!lanes) throw new InvalidOperationException("Missing passing-car data.");
                             vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text);
+                            junction = new AndelSignals(transform, Resources.Load<Shader>("Shaders/PragueSurface"),
+                                                            (x, z) => ground.Sample(x, z).Height);
+                            vehicles.Signals(junction.Controller, junction.Occupancy);
+                            junctionPlayer = new PlayerJunction(junction.Controller, junction.Occupancy);
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
                             Car.SetMovingObstacles(vehicles.Boxes);
                             var sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
@@ -326,6 +343,7 @@ namespace PragueDrive
                             foreach (var stop in seats.Featured)
                                 Places.AddWalkStop(stop.name, "Bench", stop.feet, "lavička");
                             Places.AddWalkStop(TramVisit.Stop, "Tram", TramVisit.Pin, "tramvaj");
+                            Places.AddWalkStop(PlayerJunction.SouthStop, "Crossing", junctionPlayer.Pin, "tlačítko");
                             cabinTrack = new TramCabinTrack(Resources.Load<TextAsset>("Transit/Track").text);
                             Places.Find("");
                             Status = "Preparing the Vltava GT";
@@ -371,6 +389,9 @@ namespace PragueDrive
             Car.Reset(p.X, p.Z, p.Yaw);
             Guide.Reset();
             skids.Reset();
+            junction.Reset();
+            junctionPlayer.Reset();
+            junction.Tick(0, false, SignalDaylight);
             vehicles.MakeRoom(Car);
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
@@ -877,6 +898,10 @@ namespace PragueDrive
                     walkingDrag = false;
                     messageLeft = 0;
                 }
+                else if (junctionPlayer.Press(walk.X, walk.Z))
+                {
+                    Show(junctionPlayer.FootHint(walk.X, walk.Z));
+                }
             }
             if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
             if (changeSeat) { ChangeSeat(go || stop); return; }
@@ -951,6 +976,11 @@ namespace PragueDrive
             messageLeft -= dt;
             AdvanceTram(dt);
             var body = OnTram ? default : walk.Body;
+            // The clock is advanced only in active play, never on the map or in photo mode.
+            if (!OnFoot) junctionPlayer.DriveAt(Car.X, Car.Z, Car.Yaw);
+            else if (!Indoors && !InTransit && !seats.Active) junctionPlayer.WalkAt(walk.X, walk.Z);
+            else junctionPlayer.Reset();
+            junction.Tick(dt, false, SignalDaylight);
             vehicles.Step(Car, dt, body);
             if (OnTram) stopRequest.Update(vehicles.Tram.Doors);
             bool handbrake = false;
@@ -1070,6 +1100,7 @@ namespace PragueDrive
             atmosphere?.Dispose();
             flats?.Dispose();
             crowd?.Dispose();
+            junction?.Dispose();
             trafficView?.Dispose();
             art?.Dispose();
             if (film)

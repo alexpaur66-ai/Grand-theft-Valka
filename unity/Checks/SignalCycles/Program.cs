@@ -43,6 +43,7 @@ static partial class SignalCycles
         TramApproach();
         EverydayWaits();
         LiveVehicles();
+        PlayerChecks();
         Console.WriteLine($"{passed} PASS, {failed} FAIL");
         return failed == 0 ? 0 : 1;
     }

@@ -311,7 +311,7 @@ namespace PragueDrive.Signals
         public static bool Lit(SignalController c, in Lamp lamp)
         {
             if (lamp.Kind == LampKind.Request)
-                return c.Requested(lamp.Group) && c.Walk(lamp.Group) == WalkAspect.DontWalk;
+                return c.Requested(lamp.Group) && c.Walk(lamp.Group) != WalkAspect.Walk;
             if (lamp.Kind == LampKind.WalkStop || lamp.Kind == LampKind.WalkGo)
             {
                 var w = c.Walk(lamp.Group);

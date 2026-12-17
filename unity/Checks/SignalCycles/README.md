@@ -80,6 +80,14 @@ Walk heads go at both ends of each crossing line: WalkNorth (−219.57, −6.47)
 - With every vehicle head in its own stage, the player can wait up to about two minutes at the turn. If that is too long for play, `Hold()` the drive's stage while the GT is approaching, or shorten the stage greens in `AndelPlan.cs`; both are timing choices, not evidence.
 - The traffic lane's 35 `crossing=1` points already include the north walk line (0.01 m away); that yielding stays as it is.
 
+## Player requests and clearance
+
+[PlayerJunction](../../Assets/PragueDrive/Signals/PlayerJunction.cs) uses occupancy slot 2 for the driver's current turn or the walking player. A car facing an approach registers demand up to 44 m before its mapped line. Leaving the approach removes that demand. Pedestrian occupancy follows the three actual crossing polylines. The eastern end of the south crossing extends 96 cm to meet the game kerb. The search target is beside the button, with room to walk around the pole. Neither the pin nor a player waiting on the pavement blocks traffic.
+
+**E** registers one south-crossing request. The lamps remain lit through clearance until Walk begins. `RequestWalk` puts this stage after the current green or any already committed transition. Amber, walk clearance, all-red checks, vehicle occupancy and red-amber still apply. The controller then resumes the regular order. The ordinary `Request` used for scheduled demand tests retains the original cycle timing. Requests during Walk have no effect.
+
+[Player checks](PlayerChecks.cs) walk all three crossings both ways with street traffic at 20, 60 and 144 Hz. The initial south request reached green in 28.68–28.70 s, down from 61.32–61.35 s with ordinary stage order. A scan of 241 call times without obstructions saw a maximum of 42.75 s. A 28 s pause in the middle of the crossing held conflicting traffic until the walker cleared. These cycle lengths and the [mechanical buttons](../../../docs/unity/Andel-walk-request-buttons.jpg) are design choices. The [ten heads](../../../docs/unity/Andel-ten-signal-heads.jpg) are offline Vulkan previews. The visual study predates three final post shifts of 25–70 cm to clear walking routes. The six contacts add to 12,916 existing obstacles, with all 151,790 ground triangles retained. Map data © OpenStreetMap contributors (ODbL 1.0), adapted terrain © ČÚZK, 2026 (CC BY 4.0).
+
 ## Runtime integration
 
 At district load, call `StreetVehicles.Signals(controller, occupancy)` once with the controller and occupancy from `AndelSignals`. The tram uses slot 0 and the Radlická lane car uses slot 1. Player and crossing observers use slots 2 and above. Feed player observations to the controller before its tick, then advance `StreetVehicles` on the same simulation clock. Pause both together. On recovery call `AndelSignals.Reset()` before `StreetVehicles.MakeRoom(car)`. Vehicles left in the junction republish their slots before the next tick.

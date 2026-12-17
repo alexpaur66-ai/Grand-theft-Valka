@@ -22,9 +22,9 @@ namespace PragueDrive.Signals
         /// The fixture bake and SignalCycles check use these same footprints.</summary>
         public static readonly (float x, float z)[] WalkPoles =
         {
-            (-221.061f, -6.632f), (-200.979f, -4.105f),
-            (-196.313f, -38.166f), (-212.209f, -39.903f),
-            (-190.239f, -9.490f), (-189.356f, -30.866f),
+            (-221.061f, -6.632f), (-200.279f, -4.105f),
+            (-196.313f, -38.166f), (-212.459f, -39.903f),
+            (-190.589f, -9.490f), (-189.356f, -30.866f),
         };
 
         public static HeadPose[] HeadPoses()
