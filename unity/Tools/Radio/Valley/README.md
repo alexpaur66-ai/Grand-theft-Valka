@@ -45,11 +45,11 @@ PCM SHA-256 from this container (NumPy 2, SciPy, FFmpeg 7): radio `4dff5d354afa8
 python3 -m unittest discover -s unity/Tools/Radio/Valley -v
 ```
 
-Eleven tests (about 50 s): score bars and chords, the A′ return and the new harmony in B, seeded arrangement, exact durations, two identical renders, the loop join (the wrap step is below the track's 99th-percentile sample step and the last 50 ms is not faded), quiet radio ends, −17.9 ± 0.5 LUFS and ≤ −1 dBTP for both cuts and against the album, stereo balance and mono fold-down, the bake's Vorbis recipe decoding to the exact frame count, and the render budget.
+Twelve tests cover the score, seeded arrangement, exact durations, deterministic renders and loop join, quiet radio ends, album loudness and headroom, stereo balance, mono fold-down, exact Vorbis frame count, the checked-in bake and the render budget.
 
 ## Import recipe
 
-The radio cut is wired in as track five (tasks 221–223). To regenerate it:
+To rebuild track five, render its radio cut and pass the WAV to the bake.
 
 ```sh
 python3 unity/Tools/Radio/Valley/valley.py --wav /tmp/valley.wav
@@ -62,6 +62,4 @@ The loop cut is for a place that wants the music to repeat without the album fad
 
 ## Limits
 
-- The integrator rendered and listened to it and approved it for the in-car station. The checks measure level, form and joins, not whether it sounds good.
-- No Unity editor or player ran. Import, streaming and the join were not heard in the game.
-- The piano and bass are simple additive models. They will sound synthetic next to a recorded instrument.
+Verification covers the committed Ogg, the component with a simulated Unity audio API and compilation against Unity's Windows and editor assemblies. Check streaming and both track joins by ear in the Windows player. The piano and bass use additive synthesis.

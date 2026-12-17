@@ -78,7 +78,11 @@ namespace PragueDrive
             radioGain = levels.Gain(MixBus.Radio);
             outputGain = levels.Gain(MixBus.Master) * radioGain;
             this.muted = muted;
-            if (muted) source.volume = unmute = 0;
+            if (muted)
+            {
+                source.volume = unmute = 0;
+                DriveGain = 1;
+            }
             this.paused = paused;
             outside = onFoot ? 1 : 0;
             // Measure from the pedestrian, independent of the chase camera.
@@ -263,7 +267,7 @@ namespace PragueDrive
             float gain = clock.Gain * Mathf.Lerp(1, attenuation, muffle);
             if (!muted) unmute = Mathf.MoveTowards(unmute, 1, dt / .12f);
             source.volume = .48f * gain * unmute;
-            DriveGain = 1 - .35f * gain * radioGain;
+            DriveGain = 1 - .35f * gain * radioGain * unmute;
         }
     }
 }

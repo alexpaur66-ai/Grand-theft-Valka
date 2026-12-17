@@ -9,8 +9,8 @@ static class Program
     static readonly AudioSource speaker = radio.speaker;
     static readonly Action update = Message<Action>("LateUpdate");
 
-    static T Message<T>(string name) where T : Delegate => typeof(CarRadio)
-        .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).CreateDelegate<T>(radio);
+    static T Message<T>(string name, CarRadio receiver = null) where T : Delegate => typeof(CarRadio)
+        .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).CreateDelegate<T>(receiver ?? radio);
 
     static void Check(bool ok, string message)
     {
@@ -115,6 +115,60 @@ static class Program
         }
     }
 
+    static void ReceiverMix()
+    {
+        // The game uses the same receiver in both cars. Walking from the
+        // parked car changes that receiver's perspective without reopening it.
+        int starts = speaker.starts;
+        radio.Mix(false, false, true, 2);
+        Run(45);
+        Check(speaker.volume > 0 && speaker.volume < .12f && radio.filterStub.enabled,
+            "The station should be quiet and muffled by a parked car");
+        float held = radio.Elapsed;
+        radio.Mix(false, false, false, 0);
+        Run(45);
+        Check(speaker.starts == starts && radio.Elapsed > held && speaker.volume == .48f,
+            "Returning to either car must keep the same stream");
+
+        // Boarding the tram mutes the parked receiver, even nearby. Its
+        // clock continues while ducking stays off in the tram.
+        held = radio.Elapsed;
+        radio.Mix(true, false, true, 1);
+        Check(radio.DriveGain == 1 && speaker.volume == 0, "Muted receiver ducked the tram");
+        Run(45);
+        Check(radio.Elapsed > held && radio.DriveGain == 1 && speaker.volume == 0,
+            "Muted station must continue without ducking the scene");
+        radio.Mix(false, false, true, 1);
+        Run(1);
+        Check(speaker.volume > 0 && speaker.volume < .02f && radio.DriveGain > .98f,
+            "Returning to the parked receiver should fade both music and ducking");
+
+        // A flat uses its own receiver and clock. Opening track five there
+        // must neither skip the parked receiver nor restart it after exit.
+        var flat = new CarRadio();
+        Message<Action>("Awake", flat)();
+        var updateFlat = Message<Action>("LateUpdate", flat);
+        radio.Mix(true, false, true, 1);
+        held = radio.Elapsed;
+        flat.Toggle();
+        for (int i = 0; i < 4; ++i) flat.Next();
+        for (int i = 0; i < 60; ++i)
+        {
+            speaker.Tick(.01f);
+            update();
+            flat.speaker.Tick(.01f, advanceClock: false);
+            updateFlat();
+        }
+        Check(flat.TrackNumber == 5 && flat.Title == "Night on the Valley" &&
+              flat.speaker.volume == .48f && speaker.volume == 0 && radio.DriveGain == 1 &&
+              radio.Elapsed > held && speaker.starts == starts, "Flat and parked receivers must be independent");
+        Message<Action>("OnDisable", flat)();
+        radio.Mix(false, false, false, 0);
+        Run(45);
+        Check(speaker.starts == starts && speaker.volume == .48f && !radio.filterStub.enabled,
+            "Leaving the flat should restore the occupied car's receiver");
+    }
+
     static void Main()
     {
         Message<Action>("Awake")();
@@ -205,6 +259,7 @@ static class Program
         TrackFive();
         Run(11200);
         Check(radio.TrackNumber == 1 && speaker.clip.samples == 3900000, "Wrap");
+        ReceiverMix();
         int starts = speaker.starts;
         long bytes = GC.GetAllocatedBytesForCurrentThread();
         Run(48762);

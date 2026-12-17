@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+from scipy.io import wavfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -156,9 +157,10 @@ class Render(unittest.TestCase):
             self.skipTest('this environment renders different PCM bits than the committed track five')
         clip = RADIO_DIR / (name + '.ogg')
         with tempfile.TemporaryDirectory() as work:
+            wav = Path(work) / 'valley.wav'
             ogg = Path(work) / clip.name
-            bake.ffmpeg(['-f', 's16le', '-ar', '48000', '-ac', '2', '-i', 'pipe:0', '-bitexact', '-map_metadata',
-                         '-1', '-c:a', 'libvorbis', '-q:a', '8', str(ogg)], pcm.tobytes())
+            wavfile.write(wav, valley.RATE, pcm)
+            bake.encode(wav, name, frames, digest, ogg)
             self.assertEqual(ogg.read_bytes(), clip.read_bytes(), 'committed track five is not the bake of this render')
 
     def test_render_budget(self):

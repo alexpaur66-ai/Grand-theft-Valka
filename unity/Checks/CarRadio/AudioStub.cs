@@ -56,10 +56,13 @@ namespace UnityEngine
             isPlaying = !delay;
         }
         public void Stop() { isPlaying = false; timeSamples = 0; }
-        public void Tick(float dt)
+        public void Tick(float dt, bool advanceClock = true)
         {
-            Time.unscaledDeltaTime = dt;
-            AudioSettings.dspTime += dt;
+            if (advanceClock)
+            {
+                Time.unscaledDeltaTime = dt;
+                AudioSettings.dspTime += dt;
+            }
             if (!isPlaying) return;
             timeSamples += (int)Math.Round(dt * clip.frequency);
             if (timeSamples >= clip.samples) Stop();

@@ -89,7 +89,7 @@ def encode(source, name, frames, digest, path):
     if actual != digest:
         if source.suffix.lower() == ".zip":
             raise ValueError(f"Album master mismatch for {name}: {actual}")
-        print(f"Fresh WAV differs from album PCM for {name}: {actual}")
+        print(f"Fresh WAV differs from reference PCM for {name}: {actual}")
     ffmpeg(["-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "pipe:0",
             "-bitexact", "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "8", str(path)], pcm)
 
