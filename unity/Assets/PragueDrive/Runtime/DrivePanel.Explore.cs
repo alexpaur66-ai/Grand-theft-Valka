@@ -66,7 +66,7 @@ namespace PragueDrive
         {
             CancelMapInput();
             Drop(game, p.X, p.Z, p.Name, false);
-            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street" || p.Kind == "Bench") &&
+            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street" || p.Kind == "Bench" || p.Kind == "Photo") &&
                 game.Pin.TryRoadAlternative(out float metres))
                 roadOption = $"PIN NEARBY ROAD   ·   {Mathf.RoundToInt(metres)} M";
             view.CenterOnPlayer(p.X, p.Z, 1.8f);
@@ -368,7 +368,9 @@ namespace PragueDrive
                 Box(rect.x, rect.y, rect.width, rect.height, hover || focus ? Border : Slate, 5);
                 if (focus) Box(x, rect.y + 5, 3, 37, Aqua);
                 Text(x + 12, rect.y, 222, 47, spot.Name, spot.Name.Length >= 24 ? 16 : 19, Cream, compact);
-                Text(x + 235, rect.y, 76, 47, spot.Kind, 14, focus ? Mint : Steel, compact, TextAnchor.MiddleRight);
+                bool saved = spot.Kind == "Photo" && game.PhotoGuide.Find(spot.Name) is PhotoWalk.Stop stop &&
+                    game.PhotoGuide.Collected(stop);
+                Text(x + 235, rect.y, 76, 47, saved ? "Saved" : spot.Kind, 14, focus || saved ? Mint : Steel, compact, TextAnchor.MiddleRight);
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) Select(game, i);
             }
             Box(x, y + 496, 322, 1, Border);
@@ -376,7 +378,7 @@ namespace PragueDrive
             if (!pin.Active)
             {
                 Text(x, y + 506, 322, 32, "SET A DESTINATION", 18, Aqua, compact);
-                Text(x, y + 538, 322, 25, "Pick a place or search for flat or byt.", 16, Cream);
+                Text(x, y + 538, 322, 25, "Try flat, byt, bench or photo.", 16, Cream);
                 Text(x, y + 570, 322, 25, "Gold marks the main drive.", 16, Steel);
                 Text(x, y + 595, 322, 25, "Mint follows supported roads.", 16, Steel);
                 Text(x, y + 620, 322, 25, "Elsewhere you get a direct distance.", 16, Steel);
@@ -390,6 +392,9 @@ namespace PragueDrive
                 pin.Snapped ? "Pin placed on the nearby drive." : "Follow the mint line.";
             if (game.Places.TryFlat(pin.Name, out var flat))
                 note = game.OnFoot ? flat.WalkNote : flat.DriveNote;
+            if (game.PhotoGuide.Find(pin.Name) is PhotoWalk.Stop mark)
+                note = game.PhotoGuide.Collected(mark) ? "Saved    /    " + mark.Light
+                    : game.OnFoot ? "U   Photo mode    /    " + mark.Light : "Park nearby and walk to the pin.";
             if (roadOption != null && !pin.Arrived)
             {
                 if (Action(x, y + 566, 322, 32, roadOption))
