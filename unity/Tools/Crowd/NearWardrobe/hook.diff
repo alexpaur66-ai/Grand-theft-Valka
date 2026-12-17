@@ -1,0 +1,9 @@
+diff --git a/unity/Tools/Crowd/wardrobe.mjs b/unity/Tools/Crowd/wardrobe.mjs
+index 93284ad..7923e35 100644
+--- a/unity/Tools/Crowd/wardrobe.mjs
++++ b/unity/Tools/Crowd/wardrobe.mjs
+@@ -11,0 +12 @@ import { faceFinish, neckFinish, portraitDyes, refinePortrait, sculptPortrait }
++import { refine } from './NearWardrobe/near.mjs'
+@@ -241 +242 @@ writePack(fileURLToPath(new URL('Residents.bytes',folder)),
+-  outfits.flatMap((p,i)=>[resident(p,i,3),resident(p,i,2)]))
++  outfits.flatMap((p,i)=>[3,2].map(l=>refine(resident(p,i,l),i,l,dress({...p,style:i})))))
