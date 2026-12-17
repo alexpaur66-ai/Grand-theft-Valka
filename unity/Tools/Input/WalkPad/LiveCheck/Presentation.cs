@@ -1,8 +1,58 @@
 using System;
+using System.Runtime.CompilerServices;
+using PragueDrive.LookBack;
 using UnityEngine;
 
 namespace PragueDrive
 {
+    // The replay partial owns capture, seeking and view dispatch. These
+    // adapters expose the last command issued to each headless renderer.
+    static class ReplayTramViews
+    {
+        sealed class Frame { internal StreetTramPose Pose; }
+        static readonly ConditionalWeakTable<StreetTram, Frame> frames = new();
+
+        internal static void PlaceReplay(this StreetTram tram, in StreetTramPose pose) =>
+            frames.GetOrCreateValue(tram).Pose = pose;
+        internal static void PlaceLive(this StreetTram tram) => frames.Remove(tram);
+        internal static void SetReplayHidden(this StreetVehicles vehicles, bool hidden)
+        {
+            frames.Remove(vehicles.Tram);
+            if (vehicles.ReturnTram != null) frames.Remove(vehicles.ReturnTram);
+        }
+
+        internal static StreetTramPose ReplayPose(this StreetTram tram) =>
+            frames.TryGetValue(tram, out var frame) ? frame.Pose : default;
+    }
+
+    sealed class ReplayLens
+    {
+        internal Vector3 position;
+        internal Quaternion rotation;
+        internal void SetPositionAndRotation(Vector3 at, Quaternion angle) => (position, rotation) = (at, angle);
+    }
+
+    sealed class PragueAtmosphere
+    {
+        internal enum Look { Afternoon, Overcast, BlueHour, Night }
+        internal Look Current { get; private set; }
+        internal void Apply(Look look) => Current = look;
+        internal void UpdateLights(Vector3 eye, in RidePose pose, bool headlights) {}
+        internal float Coverage(float rain) => rain;
+    }
+
+    sealed class ReplaySky
+    {
+        public static implicit operator bool(ReplaySky sky) => sky != null;
+        internal void SetFloat(int id, float value) {}
+    }
+
+    sealed class ReplayShelterLight { internal void Update(Vector3 eye) {} }
+    sealed class ReplayShower
+    {
+        internal void Sync(object camera, DriveModel car, in RidePose pose, float clock, float rain, float replaySpeed) {}
+    }
+
     // Map search dispatch runs without the atlas renderer.
     sealed partial class DrivePanel
     {

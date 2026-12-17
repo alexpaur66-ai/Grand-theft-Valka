@@ -224,8 +224,8 @@ namespace PragueDrive.LookBack
     /// <summary>
     /// Instant replay of the last 8–12 s of free driving. While it plays, the world is
     /// frozen: the hook stops stepping DriveModel, traffic, walkers, trams, the clock
-    /// and the tape, and draws only the static district, the player car from the tape
-    /// and the replay camera. On exit the live pose that was on screen comes back
+    /// and the tape, and draws the district and the recorded vehicles from the
+    /// replay camera. On exit the live pose that was on screen comes back
     /// unchanged and the first live frame gets a zero time step.
     /// </summary>
     public sealed class LookBackPlayer

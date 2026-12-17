@@ -1,0 +1,170 @@
+diff --git a/unity/Assets/PragueDrive/Replay/StreetMotionCapture.cs.meta b/unity/Assets/PragueDrive/Replay/StreetMotionCapture.cs.meta
+new file mode 100644
+index 0000000..a1f60a1
+--- /dev/null
++++ b/unity/Assets/PragueDrive/Replay/StreetMotionCapture.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 7f51a2adcefd725f35a9e8c38b71a1b0
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData:
++  assetBundleName:
++  assetBundleVariant:
+diff --git a/unity/Assets/PragueDrive/Replay/StreetMotionTape.cs.meta b/unity/Assets/PragueDrive/Replay/StreetMotionTape.cs.meta
+new file mode 100644
+index 0000000..6458ac2
+--- /dev/null
++++ b/unity/Assets/PragueDrive/Replay/StreetMotionTape.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 7d491a21fe4ef884af864526d53da767
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData:
++  assetBundleName:
++  assetBundleVariant:
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs
+index 57878e9..97d9455 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs
+@@ -8,0 +9,3 @@ namespace PragueDrive
++        StreetMotionTape streetTape;
++        StreetCarPose[] streetCars;
++        StreetTramPose[] streetTrams;
+@@ -39,0 +43,10 @@ namespace PragueDrive
++            if (vehicles == null) return;
++            if (streetTape == null)
++            {
++                streetTape = StreetMotionCapture.Tape(vehicles);
++                streetCars = new StreetCarPose[streetTape.CarCount];
++                streetTrams = new StreetTramPose[streetTape.TramCount];
++            }
++            // A single frame means replayTape was just cleared (scene change).
++            if (replayTape.Count == 1) streetTape.Clear();
++            StreetMotionCapture.Record(streetTape, replayTape.Newest, vehicles);
+@@ -97,2 +110 @@ namespace PragueDrive
+-            trafficView.SetReplayHidden(hidden);
+-            vehicles.SetReplayHidden(hidden);
++            // Traffic and both trams replay from streetTape; the crowd stays hidden.
+@@ -99,0 +112,6 @@ namespace PragueDrive
++            if (hidden) return;
++            vehicles.SetReplayHidden(false);
++            trafficView.SetReplayHidden(false);
++            trafficView.Sync(DriveTime);
++            vehicles.Tram.PlaceLive();
++            vehicles.ReturnTram?.PlaceLive();
+@@ -110,0 +129,11 @@ namespace PragueDrive
++            if (streetTape != null && streetTape.TrySample(replay.TapeTime, streetCars, streetTrams))
++            {
++                trafficView.ShowReplay(streetCars, frame.WorldTime);
++                vehicles.Tram.PlaceReplay(streetTrams[0]);
++                if (streetTrams.Length > 1) vehicles.ReturnTram?.PlaceReplay(streetTrams[1]);
++            }
++            else
++            {
++                trafficView.SetReplayHidden(true);
++                vehicles.SetReplayHidden(true);
++            }
+diff --git a/unity/Assets/PragueDrive/Traffic/TrafficView.cs b/unity/Assets/PragueDrive/Traffic/TrafficView.cs
+index 5dd0037..863fa5b 100644
+--- a/unity/Assets/PragueDrive/Traffic/TrafficView.cs
++++ b/unity/Assets/PragueDrive/Traffic/TrafficView.cs
+@@ -79,0 +80,16 @@ namespace PragueDrive
++        // Draw recorded poses. Live traffic is neither stepped nor changed.
++        internal void ShowReplay(LookBack.StreetCarPose[] poses, float clockSeconds)
++        {
++            if (disposed) return;
++            root.gameObject.SetActive(true);
++            for (int i = 0; i < rigs.Length; i++)
++            {
++                var p = poses[i];
++                if (!p.Visible) { rigs[i].Hide(); continue; }
++                bool on = Mathf.Repeat(clockSeconds + .137f*i, .76f) < .38f;
++                rigs[i].Lights(p.Braking, on ? p.Signal : 0);
++                var box = new DriveObstacle(p.X, p.Z, .90f, 2.15f, p.Yaw);
++                rigs[i].Place(ground, in box, p.Yaw, p.Travel, p.Steer);
++            }
++        }
++
+diff --git a/unity/Assets/PragueDrive/Transit/StreetTram.cs b/unity/Assets/PragueDrive/Transit/StreetTram.cs
+index 0fb0c76..7c0e251 100644
+--- a/unity/Assets/PragueDrive/Transit/StreetTram.cs
++++ b/unity/Assets/PragueDrive/Transit/StreetTram.cs
+@@ -653 +653,15 @@ namespace PragueDrive
+-        void Place()
++        void Place() => Place(Station, Doors, Braking, Repositioning, OutOfService, pose);
++
++        // Replay draws a recorded station without touching the service state.
++        internal void PlaceReplay(in LookBack.StreetTramPose p) =>
++            Place(p.Station, p.Doors, (p.Flags & LookBack.StreetTramFlags.Braking) != 0,
++                (p.Flags & LookBack.StreetTramFlags.Reverse) != 0,
++                (p.Flags & LookBack.StreetTramFlags.OutOfService) != 0, AtBogieCenters(p.Station));
++
++        internal void PlaceLive()
++        {
++            root.gameObject.SetActive(true);
++            Place();
++        }
++
++        void Place(float station, float doors, bool braking, bool reverse, bool outOfService, Pose at)
+@@ -655 +668,0 @@ namespace PragueDrive
+-            bool reverse = Repositioning;
+@@ -659 +672 @@ namespace PragueDrive
+-            if (lastOutOfService != OutOfService)
++            if (lastOutOfService != outOfService)
+@@ -661 +674 @@ namespace PragueDrive
+-                lastOutOfService = OutOfService;
++                lastOutOfService = outOfService;
+@@ -664 +677 @@ namespace PragueDrive
+-            float level = reverse ? 1.65f : Braking ? 3.4f : .85f;
++            float level = reverse ? 1.65f : braking ? 3.4f : .85f;
+@@ -673 +686 @@ namespace PragueDrive
+-            if (Doors != lastDoor)
++            if (doors != lastDoor)
+@@ -675 +688 @@ namespace PragueDrive
+-                float angle = Doors * 1.259f;
++                float angle = doors * 1.259f;
+@@ -683 +696 @@ namespace PragueDrive
+-                lastDoor = Doors;
++                lastDoor = doors;
+@@ -685,3 +698,3 @@ namespace PragueDrive
+-            if (Station == lastPosition && !changedDirection) return;
+-            lastPosition = Station;
+-            Vector3 a = Road(Station - Bogie), b = Road(Station + Bogie);
++            if (station == lastPosition && !changedDirection) return;
++            lastPosition = station;
++            Vector3 a = Road(station - Bogie), b = Road(station + Bogie);
+@@ -690,3 +703,3 @@ namespace PragueDrive
+-            SetBeam(true);
+-            Truck(front, Station + Bogie);
+-            Truck(rear, Station - Bogie);
++            SetBeam(true, reverse);
++            Truck(front, station + Bogie);
++            Truck(rear, station - Bogie);
+@@ -696 +709 @@ namespace PragueDrive
+-            float extension = (At(Station+3).Wire - collector.position.y) / root.up.y;
++            float extension = (At(station+3).Wire - collector.position.y) / root.up.y;
+@@ -699 +712 @@ namespace PragueDrive
+-            shadow.SetPositionAndRotation(new Vector3(X, 0, Z), Quaternion.Euler(0, pose.Yaw, 0));
++            shadow.SetPositionAndRotation(new Vector3(at.X, 0, at.Z), Quaternion.Euler(0, at.Yaw, 0));
+@@ -702,2 +715,2 @@ namespace PragueDrive
+-                float x = X + patch[i].x*pose.C + patch[i].z*pose.S;
+-                float z = Z - patch[i].x*pose.S + patch[i].z*pose.C;
++                float x = at.X + patch[i].x*at.C + patch[i].z*at.S;
++                float z = at.Z - patch[i].x*at.S + patch[i].z*at.C;
+@@ -710 +723,3 @@ namespace PragueDrive
+-        void SetBeam(bool visible)
++        void SetBeam(bool visible) => SetBeam(visible, Repositioning);
++
++        void SetBeam(bool visible, bool reverse)
+@@ -712 +726,0 @@ namespace PragueDrive
+-            bool reverse = Repositioning;

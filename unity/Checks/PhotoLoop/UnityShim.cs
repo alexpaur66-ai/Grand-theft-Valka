@@ -34,12 +34,20 @@ namespace UnityEngine
     class Shader
     {
         internal static int PropertyToID(string name) => name.GetHashCode();
-        internal static void SetGlobalVector(int key, Vector4 value) { }
+        internal static Vector4 Lamp;
+        internal static void SetGlobalVector(int key, Vector4 value)
+        {
+            if (key == PropertyToID("_PragueRoomLamp")) Lamp = value;
+        }
     }
     readonly struct Vector4
     {
         internal static Vector4 zero => default;
-        internal Vector4(float x, float y, float z, float w) { }
+        internal readonly float x, y, z, w;
+        internal Vector4(float x, float y, float z, float w)
+        {
+            this.x = x; this.y = y; this.z = z; this.w = w;
+        }
     }
     readonly struct Rect { internal Rect(float x, float y, float w, float h) { } }
     enum TextureFormat { RGBA32 }

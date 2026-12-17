@@ -48,6 +48,31 @@ The shopfront mullions, transoms and door frames use a satin aluminium
 finish. Dark painted steel sits below the glazing. Both use the existing
 solid surface shader and separate vertex-coloured batches. [Day and moonlight comparison](../MaterialStudy/ShopMetal/README.md)
 
+The seven bakery panes use thinner-looking clear glass. From the bakery-side
+photo mark the displays read through the door, and the street reflection
+grows stronger as you walk around the corner. The bake tags these panes
+with vertex alpha 55 in the existing shop-glass batch. The shader uses the
+same street reflection and straight-alpha blend. The aluminium still provides
+the physical frame edges. The original single-pane proposal and source notes
+are preserved in the [shop glass study](../MaterialStudy/ShopGlass/README.md).
+
+[Afternoon](../../../docs/unity/Andel-bakery-day.jpg) · [Rain](../../../docs/unity/Andel-bakery-wet.jpg) · [Moonlight](../../../docs/unity/Andel-bakery-night.jpg)
+
+The production shader applies fog and exposure to the street reflection before
+multiplying it by the two-interface Fresnel weight. A bright solar highlight
+adds coverage, up to 0.0966 at normal incidence. This keeps the colour in
+range when it is divided by alpha for the existing blend. Applying the tone
+curve after this division would clip bright reflections. The check in
+[the glass study](../MaterialStudy/ShopGlass/test_bakery.py) covers the
+display response and the blend at face-on and grazing angles.
+
+In 18 paired 768 × 432 Vulkan renders, changed pixels stayed inside the
+projected bakery panes, with two pixels of tolerance for antialiasing.
+The forward fragment variant added 140 SPIR-V instructions. Texture
+operations, derivatives and stage bindings stayed constant. The comparison
+uses the game assets in an offline renderer with street rain and a static
+windscreen. Desktop GPU timing remains unmeasured.
+
 The shop sheet keeps the shader's layout: back walls above V 0.367 glow
 at blue hour, the lettering, title and plaques below it glow less. Room
 ceilings, floors, side walls and the recess paving sample a plain wall
@@ -195,7 +220,14 @@ The outer terrain uses the existing [NASA/NGA SRTM-derived terrain
 model](../Smichov/data/ELEVATION.md) and its clamped edge values. The
 first row of each strip uses the exact vertices of the PG01 perimeter.
 The slopes continue 850 m beyond the playable area to prevent gaps at
-the horizon. Every building footprint is intersected with the terrain
+the horizon. The bake groups each of the two long side slopes into
+1,350 m bands. It leaves the south slope together for the terminal's
+planting bake. The largest wall batches split into two groups by whole
+building, and identical vertices share indices within each batch. Unity
+can cull the smaller batches through the existing pack loader.
+[Distance geometry and visibility audit](../StreetLab/Visibility/README.md)
+
+Every building footprint is intersected with the terrain
 triangles so the foundation reaches below the lowest vertex and each
 roof clears the highest. The new `DistanceWalls.jpg` tiles horizontally.
 It combines the project's original generated windows from

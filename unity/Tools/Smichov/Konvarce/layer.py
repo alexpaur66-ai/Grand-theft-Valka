@@ -1252,8 +1252,10 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
     from HillGarage.ground import Ground
     from SouthGardens.build import contacts
     from HillGates import gates
+    from HouseEntries import house_entries
     frontage, gate_rows = gates.fitted()
-    district = [*meshes, *hillhomes.meshes(), *frontage]
+    entrances, _ = house_entries.meshes()
+    district = [*meshes, *hillhomes.meshes(), *frontage, *entrances]
     count = sum(len(mesh['indices'])//3 for mesh in district)
     if count > BUDGET:
         raise ValueError(f'Konvářce layer over budget: {count} triangles')

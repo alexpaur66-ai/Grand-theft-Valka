@@ -67,15 +67,42 @@ namespace PragueDrive
                     rigs[i].Hide();
                     continue;
                 }
-                // Different cars have independent flasher phases. DriveTime
-                // stays still while a map or pause screen is open.
-                bool on = Mathf.Repeat(clockSeconds + .137f*i, .76f) < .38f;
-                rigs[i].Lights(traffic.Braking(i), on ? traffic.Signal(i) : 0);
-                rigs[i].Place(ground, in box, traffic.Yaw(i), traffic.Travel(i), traffic.Steer(i));
+                Draw(i, in box, traffic.Yaw(i), traffic.Travel(i), traffic.Steer(i),
+                    traffic.Braking(i), traffic.Signal(i), clockSeconds);
             }
         }
 
-        internal void SetReplayHidden(bool hidden) => root.gameObject.SetActive(!hidden);
+        internal void ShowReplay(LookBack.StreetCarPose[] poses, float clockSeconds)
+        {
+            if (disposed) return;
+            SetReplayHidden(false);
+            for (int i = 0; i < rigs.Length; i++)
+            {
+                ref readonly var p = ref poses[i];
+                if (!p.Visible || p.Model != traffic.Model(i))
+                {
+                    rigs[i].Hide();
+                    continue;
+                }
+                var box = new DriveObstacle(p.X, p.Z, .90f, 2.15f, p.Yaw);
+                Draw(i, in box, p.Yaw, p.Travel, p.Steer, p.Braking, p.Signal, clockSeconds);
+            }
+        }
+
+        void Draw(int i, in DriveObstacle box, float yaw, float travel, float steer,
+                  bool braking, int signal, float clockSeconds)
+        {
+            // Use the displayed world clock for the same independent
+            // flasher phases in active driving and while scrubbing.
+            bool on = Mathf.Repeat(clockSeconds + .137f*i, .76f) < .38f;
+            rigs[i].Lights(braking, on ? signal : 0);
+            rigs[i].Place(ground, in box, yaw, travel, steer);
+        }
+
+        internal void SetReplayHidden(bool hidden)
+        {
+            if (root.gameObject.activeSelf == hidden) root.gameObject.SetActive(!hidden);
+        }
 
         public void Dispose()
         {
@@ -89,9 +116,9 @@ namespace PragueDrive
         {
             // Half distances in metres. See Tools/MotorPool/bake.py.
             const float Track = .680f;
-            static readonly float[] Axles = { 1.163f, 1.242680f, 1.220382f, 1.185840f, 1.294060f };
-            static readonly float[] Radii = { .291f, .295160f, .297168f, .323910f, .299040f };
-            static readonly float[] Mirrors = { .898f, .826f, .847f, .924f, .992f };
+            static readonly float[] Axles = { 1.163f, 1.242680f, 1.220382f, 1.185840f, 1.294060f, StreetTraffic.CitySaloonHalfWheelbase };
+            static readonly float[] Radii = { .291f, .295160f, .297168f, .323910f, .299040f, .285f };
+            static readonly float[] Mirrors = { .898f, .826f, .847f, .924f, .992f, .915f };
             static readonly string[] Wheels = { "wheelFL", "wheelFR", "wheelRL", "wheelRR" };
             static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
 
@@ -100,7 +127,7 @@ namespace PragueDrive
             readonly float[] heights = new float[4];
             readonly MeshRenderer left, right, brake;
             readonly MaterialPropertyBlock lamp = new MaterialPropertyBlock();
-            readonly float axle, radius, mirrorHeight;
+            readonly float axle, radius, mirrorHeight, bumperHeight;
             readonly Mesh shadow;
             readonly Vector3[] patch;
             int lastSignal = -2;
@@ -113,6 +140,7 @@ namespace PragueDrive
                 axle = Axles[model];
                 radius = Radii[model];
                 mirrorHeight = Mirrors[model];
+                bumperHeight = model == StreetTraffic.CitySaloon ? .405f : .51f;
                 body = Object.Instantiate(template, root, false);
                 if (trim)
                 {
@@ -201,7 +229,7 @@ namespace PragueDrive
                 // swing the downhill mirror outside the collision box.
                 SamplePlane(ground, in box, box.X, box.Z, out _, out float across, out float along);
                 float normalY = 1f / MathF.Sqrt(1 + across*across + along*along);
-                float side = mirrorHeight * across * normalY, ahead = .51f * along * normalY;
+                float side = mirrorHeight * across * normalY, ahead = bumperHeight * along * normalY;
                 float cx = box.X + side*box.C + ahead*box.S;
                 float cz = box.Z - side*box.S + ahead*box.C;
                 SamplePlane(ground, in box, cx, cz, out float mean, out across, out along);

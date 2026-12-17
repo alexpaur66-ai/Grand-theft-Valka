@@ -353,7 +353,7 @@ namespace PragueDrive
             Text(b, y + 490, 223, 26, "3.2 km    ·    Approx. 92 m climb", 15, Steel, compact);
             Text(b, y + 514, 223, 25, game.RainUnavailable ? "Rain unavailable. Press F3 to retry."
                 : game.Indoors ? "E    Leave at the entrance"
-                : game.WalkBackAvailable ? "HOME    Walk back to the car"
+                : game.WalkBackAvailable ? (game.PadEnabled ? "Y / HOME    Walk back to car" : "HOME    Walk back to the car")
                 : game.OnFoot ? "P    Parked car marker"
                 : "Follow gold or explore freely.", 15, Steel, compact);
             if (Action(b + 233, y + 495, 136, 39, game.Raining ? "F3   RAIN ON" : "F3   RAIN OFF"))

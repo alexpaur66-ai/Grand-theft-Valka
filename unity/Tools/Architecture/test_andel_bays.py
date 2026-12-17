@@ -171,9 +171,9 @@ class BayPlan(unittest.TestCase):
                     positions = np.frombuffer(stream.read(12*n), '<f4').reshape(n, 3)
                     stream.seek(12*n, 1)  # normals
                     uv = np.frombuffer(stream.read(8*n), '<f4').reshape(n, 2) if batch['hasUV'] else None
-                    rgb = np.frombuffer(stream.read(4*n), 'u1').reshape(n, 4)[:, :3] if batch['hasColor'] else None
+                    rgba = np.frombuffer(stream.read(4*n), 'u1').reshape(n, 4) if batch['hasColor'] else None
                     indices = np.frombuffer(stream.read(4*batch['ni']), '<u4').reshape(-1, 3)
-                    return positions, uv, rgb, indices, batch
+                    return positions, uv, rgba, indices, batch
                 stride = 24 + 8*batch['hasUV'] + 4*batch['hasColor']
                 stream.seek(stride*n + 4*batch['ni'], 1)
             else:
@@ -197,7 +197,7 @@ class BayPlan(unittest.TestCase):
             self.assertIsNone(uv, name)
             self.assertEqual(batch['smoothness'], smoothness, name)
             self.assertEqual(batch['metallic'], metallic, name)
-            self.assertTrue(np.all(colors == rgb), name)
+            self.assertTrue(np.all(colors[:, :3] == rgb), name)
             self.assertLess(float(positions[:, 1].max()), 4.37, name)
 
         bronze = self.baked_batch('Bronze and steel')[-1]
@@ -208,6 +208,26 @@ class BayPlan(unittest.TestCase):
         self.assertEqual((glazing['texture'], glazing['mode']), ('Architecture/AndelGlass', 'glass'))
         self.assertEqual((signage['texture'], signage['mode']), ('Architecture/AndelShops', 'solid'))
         self.assertEqual(lights['mode'], 'unlit')
+
+    def test_clear_glass_covers_only_the_bakery(self):
+        positions, _, rgba, indices, glass = self.baked_batch('Shop glass')
+        self.assertFalse(glass['doubleSided'])
+        self.assertEqual(len(indices), 58)
+        panes = positions.reshape(-1, 4, 3)
+        plan = panes[:, :, (0, 2)]
+        bakery = np.zeros(len(panes), dtype=bool)
+        for key, edge in PLAN['edges'].items():
+            for bay in edge['bays']:
+                if bay.get('shop') != 0:
+                    continue
+                origin, _, _, normal = frame(int(key))
+                matches = np.all(np.abs((plan - origin) @ normal + depth(bay)) < .0001, axis=1)
+                self.assertEqual(matches.sum(), 1, key)
+                bakery |= matches
+        self.assertEqual(bakery.sum(), 7)
+        alpha = rgba[:, 3].reshape(-1, 4)
+        self.assertTrue(np.all(alpha[bakery] == 55))
+        self.assertFalse(np.any(alpha[~bakery] == 55))
 
     def test_baked_retail_art(self):
         faces, uv = self.retail_quads()
@@ -253,7 +273,7 @@ class BayPlan(unittest.TestCase):
         positions, _, colours, indices, _ = self.baked_batch('Spandrels and reveals')
 
         def colour(value):
-            return np.all(colours[indices] == tuple(bytes.fromhex(value)), axis=(1, 2))
+            return np.all(colours[indices, :3] == tuple(bytes.fromhex(value)), axis=(1, 2))
 
         self.assertFalse(colour('e3d9c3').any(), 'old beige panels still present')
         fabric = positions[indices[colour('303b40') | colour('263034') | colour('b7bab1') | colour('858b83')]]

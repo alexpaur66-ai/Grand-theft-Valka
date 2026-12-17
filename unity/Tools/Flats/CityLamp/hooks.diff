@@ -1,0 +1,79 @@
+diff --git a/unity/Assets/PragueDrive/Packs/MeshPack.cs b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+index ed49be5..10166ad 100644
+--- a/unity/Assets/PragueDrive/Packs/MeshPack.cs
++++ b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+@@ -19 +19 @@ namespace PragueDrive
+-            "Flats/Hill", "Flats/City", "Flats/PrintShop"
++            "Flats/Hill", "Flats/City", "Flats/CityLamp", "Flats/PrintShop"
+diff --git a/unity/Assets/PragueDrive/Resources/Shaders/PragueRoom.hlsl b/unity/Assets/PragueDrive/Resources/Shaders/PragueRoom.hlsl
+index 5e9d5f4..1a557fa 100644
+--- a/unity/Assets/PragueDrive/Resources/Shaders/PragueRoom.hlsl
++++ b/unity/Assets/PragueDrive/Resources/Shaders/PragueRoom.hlsl
+@@ -49,0 +50,14 @@ half Boards(float2 p, bool herringbone, float pixel)
++// Bedside lamp of the Anděl flat (Tools/Flats/CityLamp/light.py). Same
++// diffuse falloff as the baked reading lamp, an open cone shade, no shadows.
++half BedsideLamp(float3 p, half3 n)
++{
++    float3 d = _PragueRoomLamp.xyz - p;
++    float d2 = dot(d, d);
++    float r = sqrt(max(d2, 1e-8));
++    float3 l = d / r;
++    half open = max(smoothstep(.466, .586, l.y), smoothstep(.71, .83, -l.y));
++    float depth = _PragueRoomLampZone.z - dot(p.xz, _PragueRoomLampZone.xy);
++    half zone = smoothstep(_PragueRoomLampZone.w - .02, _PragueRoomLampZone.w + .02, depth) * smoothstep(3.6, 2.9, r);
++    return saturate(saturate(dot(n, l)) * (.22 + .78 * open) * .7225 / (.7225 + d2) * zone);
++}
++
+@@ -119,0 +134,2 @@ half4 RoomSurface(SurfaceDataPD input)
++    half bedside = _PragueRoomLamp.w;
++    half bedLight = bedside > 0 ? BedsideLamp(p, n) : 0;
+@@ -138 +154 @@ half4 RoomSurface(SurfaceDataPD input)
+-    half3 fill = bounce + tungsten * (.155 * ceiling + .043 * reading);
++    half3 fill = bounce + tungsten * (.155 * ceiling + .043 * reading + .03 * bedside);
+@@ -142 +158 @@ half4 RoomSurface(SurfaceDataPD input)
+-        + half3(1, .56, .215) * (1.58 * reading * light.a);
++        + half3(1, .56, .215) * (1.58 * (reading * light.a + bedLight));
+@@ -154 +170 @@ half4 RoomSurface(SurfaceDataPD input)
+-    if (kind == 7 || kind == 13)
++    if (kind == 7 || kind == 13 || kind == 17)
+@@ -156 +172 @@ half4 RoomSurface(SurfaceDataPD input)
+-        half on = kind == 7 ? ceiling : reading;
++        half on = kind == 7 ? ceiling : kind == 17 ? bedside : reading;
+diff --git a/unity/Assets/PragueDrive/Resources/Shaders/PragueSurface.shader b/unity/Assets/PragueDrive/Resources/Shaders/PragueSurface.shader
+index ad40272..82c7ffd 100644
+--- a/unity/Assets/PragueDrive/Resources/Shaders/PragueSurface.shader
++++ b/unity/Assets/PragueDrive/Resources/Shaders/PragueSurface.shader
+@@ -137 +137 @@ Shader "Prague Drive/Surface"
+-            float4 _PragueRoomFront, _PragueRoomLight;
++            float4 _PragueRoomFront, _PragueRoomLight, _PragueRoomLamp, _PragueRoomLampZone;
+diff --git a/unity/Assets/PragueDrive/Runtime/FlatView.cs b/unity/Assets/PragueDrive/Runtime/FlatView.cs
+index b85a141..a691faa 100644
+--- a/unity/Assets/PragueDrive/Runtime/FlatView.cs
++++ b/unity/Assets/PragueDrive/Runtime/FlatView.cs
+@@ -14,0 +15,2 @@ namespace PragueDrive
++        static readonly int BedLamp = Shader.PropertyToID("_PragueRoomLamp");
++        static readonly int BedZone = Shader.PropertyToID("_PragueRoomLampZone");
+@@ -20,0 +23 @@ namespace PragueDrive
++        readonly CityLamp bedside;
+@@ -47,0 +51 @@ namespace PragueDrive
++            bedside = new CityLamp(visit.City);
+@@ -82,0 +87 @@ namespace PragueDrive
++            if (bedside.Owns(Inside)) return bedside.Prompt;
+@@ -100,0 +106 @@ namespace PragueDrive
++                if (bedside.Owns(Inside)) return bedside.Toggle();
+@@ -121,0 +128 @@ namespace PragueDrive
++                if (place == visit.City) art.Load("Flats/CityLamp", room.Root.transform, (part, renderer) => { });
+@@ -173,0 +181,4 @@ namespace PragueDrive
++            var lamp = bedside.Light(p);
++            var zone = bedside.ZonePlane;
++            Shader.SetGlobalVector(BedLamp, new Vector4(lamp.X, lamp.Y, lamp.Z, lamp.W));
++            Shader.SetGlobalVector(BedZone, new Vector4(zone.X, zone.Y, zone.Z, zone.W));
+@@ -179,0 +191 @@ namespace PragueDrive
++            Shader.SetGlobalVector(BedLamp, Vector4.zero);
+diff --git a/unity/Checks/PhotoLoop/PhotoLoop.csproj b/unity/Checks/PhotoLoop/PhotoLoop.csproj
+index 95e5892..a4621ba 100644
+--- a/unity/Checks/PhotoLoop/PhotoLoop.csproj
++++ b/unity/Checks/PhotoLoop/PhotoLoop.csproj
+@@ -10 +10 @@
+-    <Compile Include="$(Game)/Flats/FlatPlan.cs;$(Game)/Flats/WallPrintRack.cs;$(Game)/Photo/PhotoAlbum.cs"/>
++    <Compile Include="$(Game)/Flats/FlatPlan.cs;$(Game)/Flats/CityLamp.cs;$(Game)/Flats/WallPrintRack.cs;$(Game)/Photo/PhotoAlbum.cs"/>

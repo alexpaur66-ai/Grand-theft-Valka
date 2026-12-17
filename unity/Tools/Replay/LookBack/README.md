@@ -33,7 +33,7 @@ The Unity player keeps up to ten seconds of recent driving in memory. Press F9 o
 
 ## What the replay shows
 
-- Traffic, trams and residents are hidden. Parked vehicles and the static district stay visible.
+- Lane traffic and both trams are drawn from the recorded fleet history. Residents are hidden. Parked vehicles and the static district stay visible. [Fleet replay and checks](../StreetMotion/README.md)
 - The sky, rain, foliage clock, player lights and junction displays follow the sampled time. Weather and lamp changes stay discrete.
 - Tyre marks still held in the ring fade by their recorded age. Marks born after the playback position stay hidden.
 - The two chase cameras use the same fixed district collision geometry on play, seek and loop. The live camera returns at its saved position, orientation and field of view.

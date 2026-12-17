@@ -47,6 +47,7 @@ namespace PragueDrive
         JunctionDrive junction;
         const int TickRate = 120;
         const float Acceleration = 1.18f, Deceleration = 1.5f;
+        const float WalkerBrake = 2.5f, WalkerRelease = .8f;
         // Remaining dwell at which a held stop freezes. The doors are fully
         // open from 6.4 s down to 1.55 s, and the bell rings at 1.9 s.
         const float HoldAt = 3;
@@ -56,7 +57,7 @@ namespace PragueDrive
         readonly Rail[] rail;
         readonly float andel, end;
         readonly bool returnService;
-        float stop, remaining, bellCooldown, retry;
+        float stop, remaining, bellCooldown, retry, walkerHold;
         float turnaround;
         int direction = 1;
         WalkingObserver foot;
@@ -73,6 +74,9 @@ namespace PragueDrive
         public float Bell { get; private set; }
         public float Doors { get; private set; }
         public bool Braking { get; private set; }
+        // Motor effort along the current direction of travel, including an
+        // empty reverse. +1 is full acceleration and -1 full braking.
+        internal float DriveEffort { get; private set; }
         public DriveObstacle[] Boxes { get; } = new DriveObstacle[3];
         internal float Station => (float)station;
         internal bool IsReturn => returnService;
@@ -221,8 +225,9 @@ namespace PragueDrive
             station = s;
             stop = s < andel ? andel : end;
             Speed = speed;
+            DriveEffort = 0;
             Braking = s >= andel - 4;
-            remaining = Doors = Bell = bellCooldown = retry = turnaround = 0;
+            remaining = Doors = Bell = bellCooldown = retry = turnaround = walkerHold = 0;
             pose = AtBogieCenters(s);
             Refresh();
         }
@@ -246,7 +251,7 @@ namespace PragueDrive
         public void MakeRoom(DriveModel car)
         {
             foot = default;
-            retry = 0;
+            retry = walkerHold = 0;
             Aboard = waiting = false;
             var player = Player(car);
             if (pose.Occupied(in player, .15f))
@@ -357,9 +362,10 @@ namespace PragueDrive
             station = andel;
             stop = end;
             Speed = 0;
+            DriveEffort = 0;
             Braking = true;
             remaining = Dwell;
-            Doors = Bell = bellCooldown = retry = 0;
+            Doors = Bell = bellCooldown = retry = walkerHold = 0;
             pose = AtBogieCenters(andel);
             Refresh();
             return answer;
@@ -442,6 +448,7 @@ namespace PragueDrive
 
         void Tick(in DriveObstacle gt, float dt)
         {
+            DriveEffort = 0;
             Bell = Bell > .0001f ? Bell * Exp(-3.1f * dt) : 0;
             bellCooldown -= dt;
             if (remaining > 0)
@@ -501,6 +508,8 @@ namespace PragueDrive
             bool approaching = nearby && (dx*pose.S + dz*pose.C)*direction > 0;
             bool crossing = foot.Ahead(X, Z, direction*pose.S, direction*pose.C, horizon);
             bool moving = MovingNearby(horizon + 17);
+            float decel = Deceleration;
+            bool heldByWalker = false;
             if (approaching || crossing || moving)
             {
                 for (float ahead = 0; ahead <= Min(horizon, room); ++ahead)
@@ -508,22 +517,28 @@ namespace PragueDrive
                     var probe = AtBogieCenters(Station + ahead*direction);
                     bool blocked = approaching && probe.Occupied(in gt, .16f)
                                    || moving && MovingBlocked(in probe, .13f, .35f);
-                    if (!blocked && crossing)
-                    {
-                        blocked = probe.Occupied(in foot.Body, .38f)
-                            || (foot.Moving && probe.Occupied(foot.Predict(ahead, Speed), .32f));
-                    }
-                    if (!blocked) continue;
-                    target = Min(target, Sqrt(2 * Deceleration * Max(0, ahead - 2)));
+                    bool walker = !blocked && crossing && (probe.Occupied(in foot.Body, .38f)
+                        || (foot.Moving && probe.Occupied(foot.Predict(ahead, Speed), .32f)));
+                    bool approachingWalker = !blocked && crossing
+                        && foot.Enters(probe.X, probe.Z, probe.S, probe.C, 1.27f, HalfLength, ahead, Speed);
+                    if (!blocked && !walker && !approachingWalker) continue;
+                    float gap = Max(0, ahead - 2);
+                    if (walker || approachingWalker)
+                        decel = WalkingObserver.CrossingBrake(Speed, gap, Deceleration, WalkerBrake, dt);
+                    heldByWalker = (walker || approachingWalker) && gap == 0 && Speed < .05f;
+                    target = Min(target, Sqrt(2 * Deceleration * gap));
                     if (bellCooldown <= 0 && ahead < 8) Ring();
                     break;
                 }
             }
+            if (heldByWalker) walkerHold = WalkerRelease;
+            else walkerHold = Max(0, walkerHold - dt);
+            if (walkerHold > 0 && Speed < .05f) target = 0;
             double boundary = double.PositiveInfinity;
             if (junction != null)
                 target = Min(target, junction.Limit(station, Speed, dt, target, in gt, in foot.Body, out boundary));
             Braking = target < Speed || target == 0;
-            float v = Min(Speed + Acceleration*dt, Max(target, Speed - Deceleration*dt));
+            float v = Min(Speed + Acceleration*dt, Max(target, Speed - decel*dt));
             double travel = Math.Min((stop - station)*direction, .5 * (Speed + v) * dt);
             double next = station + direction*travel;
             if ((stop - next)*direction < .006) next = stop;
@@ -541,13 +556,17 @@ namespace PragueDrive
             }
             station = next;
             pose = candidate;
+            float change = v - Speed;
+            DriveEffort = Math.Clamp(change / ((change < 0 ? Deceleration : Acceleration) * dt), -1, 1);
             Speed = v;
             if (station != stop) return;
             Speed = 0;
+            DriveEffort = 0;
             Braking = true;
             direction = 1;
             stop = end;
             remaining = Dwell;
+            walkerHold = 0;
         }
 
         bool HiddenFromPassenger(float x, float z)
@@ -565,8 +584,9 @@ namespace PragueDrive
 
         internal void SetReplayHidden(bool hidden)
         {
+            if (root.gameObject.activeSelf != hidden) return;
             root.gameObject.SetActive(!hidden);
-            SetBeam(!hidden);
+            SetBeam(!hidden, lastReverse);
         }
         readonly Transform[] leaves = new Transform[12];
         readonly Mesh contact;
@@ -650,18 +670,43 @@ namespace PragueDrive
             part.SetPositionAndRotation((a+b)*.5f, Quaternion.LookRotation(b-a));
         }
 
-        void Place()
+        // Actor transforms and material overrides are presentation state.
+        // Scrubbing them does not change either service's simulated station.
+        internal void PlaceReplay(in LookBack.StreetTramPose frame)
         {
-            bool reverse = Repositioning;
+            if (!frame.Present)
+            {
+                SetReplayHidden(true);
+                return;
+            }
+            bool showing = !root.gameObject.activeSelf;
+            if (showing) root.gameObject.SetActive(true);
+            Place(frame.Station, frame.Doors, (frame.Flags & LookBack.StreetTramFlags.Braking) != 0,
+                (frame.Flags & LookBack.StreetTramFlags.Reverse) != 0,
+                (frame.Flags & LookBack.StreetTramFlags.OutOfService) != 0, showing, replay: true);
+        }
+
+        internal void PlaceLive()
+        {
+            bool showing = !root.gameObject.activeSelf;
+            if (showing) root.gameObject.SetActive(true);
+            Place(Station, Doors, Braking, Repositioning, OutOfService, showing);
+        }
+
+        void Place() => Place(Station, Doors, Braking, Repositioning, OutOfService);
+
+        void Place(float atStation, float doors, bool braking, bool reverse, bool outOfService,
+                   bool showing = false, bool replay = false)
+        {
             bool changedDirection = lastReverse != reverse;
             if (changedDirection) SetLamps(reverse);
             lastReverse = reverse;
-            if (lastOutOfService != OutOfService)
+            if (lastOutOfService != outOfService)
             {
-                lastOutOfService = OutOfService;
-                SetBoard(blind, lastOutOfService ? emptyBoard : returnBoard);
+                lastOutOfService = outOfService;
+                SetBoard(blind, outOfService ? emptyBoard : returnBoard);
             }
-            float level = reverse ? 1.65f : Braking ? 3.4f : .85f;
+            float level = reverse ? 1.65f : braking ? 3.4f : .85f;
             if (level != lastBrake || changedDirection)
             {
                 tint.Clear();
@@ -670,9 +715,9 @@ namespace PragueDrive
                 brakes.SetPropertyBlock(tint);
                 lastBrake = level;
             }
-            if (Doors != lastDoor)
+            if (doors != lastDoor)
             {
-                float angle = Doors * 1.259f;
+                float angle = doors * 1.259f;
                 for (int i = 0; i < leaves.Length; ++i)
                 {
                     float side = i%4 < 2 ? -1 : 1, link = i%2;
@@ -680,36 +725,40 @@ namespace PragueDrive
                     leaves[i].SetLocalPositionAndRotation(new Vector3(1.243f - .178f*Sin(angle), 0, z),
                         Quaternion.Euler(0, side*angle*(1-2*link)*Mathf.Rad2Deg, 0));
                 }
-                lastDoor = Doors;
+                lastDoor = doors;
             }
-            if (Station == lastPosition && !changedDirection) return;
-            lastPosition = Station;
-            Vector3 a = Road(Station - Bogie), b = Road(Station + Bogie);
+            if (atStation == lastPosition && !changedDirection)
+            {
+                if (showing) SetBeam(true, reverse);
+                return;
+            }
+            lastPosition = atStation;
+            Vector3 a = Road(atStation - Bogie), b = Road(atStation + Bogie);
             root.SetPositionAndRotation((a+b)*.5f, Quaternion.LookRotation(b-a));
             // The cab lenses follow the shell, including its pitch on grades.
-            SetBeam(true);
-            Truck(front, Station + Bogie);
-            Truck(rear, Station - Bogie);
+            SetBeam(true, reverse);
+            Truck(front, atStation + Bogie);
+            Truck(rear, atStation - Bogie);
 
             // Keep the roof pivot fixed and the contact shoe on the wire.
             collector.localPosition = new Vector3(0, 3.421f, 3);
-            float extension = (At(Station+3).Wire - collector.position.y) / root.up.y;
+            float extension = (At(atStation+3).Wire - collector.position.y) / root.up.y;
             collector.localScale = new Vector3(1, extension / (5.693f - 3.421f), 1);
 
-            shadow.SetPositionAndRotation(new Vector3(X, 0, Z), Quaternion.Euler(0, pose.Yaw, 0));
+            var at = replay ? AtBogieCenters(atStation) : pose;
+            shadow.SetPositionAndRotation(new Vector3(at.X, 0, at.Z), Quaternion.Euler(0, at.Yaw, 0));
             for (int i = 0; i < patch.Length; ++i)
             {
-                float x = X + patch[i].x*pose.C + patch[i].z*pose.S;
-                float z = Z - patch[i].x*pose.S + patch[i].z*pose.C;
+                float x = at.X + patch[i].x*at.C + patch[i].z*at.S;
+                float z = at.Z - patch[i].x*at.S + patch[i].z*at.C;
                 patch[i].y = ground.Sample(x, z).Height + .021f;
             }
             contact.vertices = patch;
             contact.RecalculateBounds();
         }
 
-        void SetBeam(bool visible)
+        void SetBeam(bool visible, bool reverse)
         {
-            bool reverse = Repositioning;
             Vector3 lamp = reverse ? root.TransformPoint(0, .918f, -6.96f) : root.TransformPoint(0, 1.03f, 7.015f);
             float strength = reverse ? .37f : .65f;
             Shader.SetGlobalVector(head, new Vector4(lamp.x, lamp.y, lamp.z, visible ? strength : 0));

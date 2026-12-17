@@ -9,8 +9,13 @@ namespace UnityEngine
         public float x,y,z;
         public Vector3(float x,float y,float z) { this.x=x;this.y=y;this.z=z; }
         public static Vector3 zero => default;
+        public static Vector3 up => new(0, 1, 0);
         public static Vector3 operator -(Vector3 a,Vector3 b) => new(a.x-b.x,a.y-b.y,a.z-b.z);
         public static Vector3 operator *(Vector3 a,float b) => new(a.x*b,a.y*b,a.z*b);
+    }
+    public struct Quaternion
+    {
+        public static Quaternion LookRotation(Vector3 forward, Vector3 up) => default;
     }
     public static class Input
     {

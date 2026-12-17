@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+    <AssemblyName>LongWalkCheck</AssemblyName>
+    <!-- Production sources and baked data. Point at another checkout with -p:PragueAssets=... -->
+    <PragueAssets Condition="'$(PragueAssets)' == ''">../../../../Assets/PragueDrive</PragueAssets>
+    <PragueFootData Condition="'$(PragueFootData)' == ''">$(PragueAssets)/Resources</PragueFootData>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../LongWalk.cs" />
+    <Compile Include="$(PragueAssets)/Simulation/*.cs" />
+    <Compile Include="$(PragueAssets)/Walking/*.cs" />
+    <Compile Include="$(PragueAssets)/FootRoute/*.cs" />
+    <Compile Include="$(PragueAssets)/Flats/FlatPlan.cs" />
+    <Compile Include="$(PragueAssets)/Crowd/StreetLife.cs" />
+    <Compile Include="$(PragueAssets)/Geography/*.cs" />
+    <Compile Include="$(PragueAssets)/DistrictMap/HillGarage.cs" />
+    <Compile Include="$(PragueAssets)/Transit/StreetTram.cs" />
+    <Compile Include="$(PragueAssets)/Transit/TramVisit.cs" />
+    <Compile Include="$(PragueAssets)/Traffic/StreetTraffic.cs" />
+    <Compile Include="$(PragueAssets)/Traffic/StreetVehicles.cs" />
+    <Compile Include="$(PragueAssets)/Traffic/JunctionDrive.cs" />
+    <Compile Include="$(PragueAssets)/Signals/SignalCycle.cs" />
+    <Compile Include="$(PragueAssets)/Signals/SignalDispatch.cs" />
+    <Compile Include="$(PragueAssets)/Signals/AndelJunction.cs" />
+    <None Include="$(PragueFootData)/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueFootData)/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueFootData)/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueFootData)/Flats/HillPlan.csv" Link="HillPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueFootData)/Flats/CityPlan.csv" Link="CityPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueFootData)/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueFootData)/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PragueFootData)/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../Smichov/data/crossings.csv" Link="crossings.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

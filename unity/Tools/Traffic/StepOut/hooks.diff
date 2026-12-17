@@ -1,0 +1,126 @@
+--- a/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
++++ b/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
+@@ -18,0 +19 @@
++        const float WalkerBrake = 6f;
+@@ -321,3 +322,3 @@
+-        static float SpeedForTick(int lane, Driver driver, float speed, float target)
+-        {
+-            float serviceBrake = Max(0, speed - Brake * Dt);
++        static float SpeedForTick(int lane, Driver driver, float speed, float target, float brake)
++        {
++            float braking = Max(0, speed - brake * Dt);
+@@ -330 +331 @@
+-                return serviceBrake;
++                return braking;
+@@ -338 +339 @@
+-                    return Min(speed, Max(target, serviceBrake));
++                    return Min(speed, Max(target, braking));
+@@ -342 +343 @@
+-            return Min(speed + pull * Dt, Max(target, serviceBrake));
++            return Min(speed + pull * Dt, Max(target, braking));
+@@ -358,0 +360 @@
++            float decel = Brake;
+@@ -378,7 +380,9 @@
+-                    if (!blocked && crossing)
+-                    {
+-                        blocked = Overlap(in probe, in foot.Body, .42f)
+-                            || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f));
+-                    }
+-                    if (!blocked) continue;
+-                    gap = d.KeepClear(Max(0, ahead - 2.5f - d.ExtraGap));
++                    bool walker = !blocked && crossing && (Overlap(in probe, in foot.Body, .42f)
++                        || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f)));
++                    bool approaching = !blocked && crossing
++                        && foot.Enters(probe.X, probe.Z, probe.S, probe.C, HalfWidth, HalfLength, ahead, v);
++                    if (!blocked && !walker && !approaching) continue;
++                    float room = Max(0, ahead - 2.5f - d.ExtraGap);
++                    if (walker || approaching)
++                        decel = WalkingObserver.CrossingBrake(v, room, Brake, WalkerBrake, Dt);
++                    gap = d.KeepClear(room);
+@@ -395 +399 @@
+-            float next = SpeedForTick(i, d, v, target);
++            float next = SpeedForTick(i, d, v, target, decel);
+--- a/unity/Assets/PragueDrive/Transit/StreetTram.cs
++++ b/unity/Assets/PragueDrive/Transit/StreetTram.cs
+@@ -49,0 +50 @@
++        const float WalkerBrake = 2.5f, WalkerRelease = .8f;
+@@ -59 +60 @@
+-        float stop, remaining, bellCooldown, retry;
++        float stop, remaining, bellCooldown, retry, walkerHold;
+@@ -229 +230 @@
+-            remaining = Doors = Bell = bellCooldown = retry = turnaround = 0;
++            remaining = Doors = Bell = bellCooldown = retry = turnaround = walkerHold = 0;
+@@ -253 +254 @@
+-            retry = 0;
++            retry = walkerHold = 0;
+@@ -367 +368 @@
+-            Doors = Bell = bellCooldown = retry = 0;
++            Doors = Bell = bellCooldown = retry = walkerHold = 0;
+@@ -509,0 +511,2 @@
++            float decel = Deceleration;
++            bool heldByWalker = false;
+@@ -517,7 +520,10 @@
+-                    if (!blocked && crossing)
+-                    {
+-                        blocked = probe.Occupied(in foot.Body, .38f)
+-                            || (foot.Moving && probe.Occupied(foot.Predict(ahead, Speed), .32f));
+-                    }
+-                    if (!blocked) continue;
+-                    target = Min(target, Sqrt(2 * Deceleration * Max(0, ahead - 2)));
++                    bool walker = !blocked && crossing && (probe.Occupied(in foot.Body, .38f)
++                        || (foot.Moving && probe.Occupied(foot.Predict(ahead, Speed), .32f)));
++                    bool approachingWalker = !blocked && crossing
++                        && foot.Enters(probe.X, probe.Z, probe.S, probe.C, 1.27f, HalfLength, ahead, Speed);
++                    if (!blocked && !walker && !approachingWalker) continue;
++                    float gap = Max(0, ahead - 2);
++                    if (walker || approachingWalker)
++                        decel = WalkingObserver.CrossingBrake(Speed, gap, Deceleration, WalkerBrake, dt);
++                    heldByWalker = (walker || approachingWalker) && gap == 0 && Speed < .05f;
++                    target = Min(target, Sqrt(2 * Deceleration * gap));
+@@ -527,0 +534,3 @@
++            if (heldByWalker) walkerHold = WalkerRelease;
++            else walkerHold = Max(0, walkerHold - dt);
++            if (walkerHold > 0 && Speed < .05f) target = 0;
+@@ -532 +541 @@
+-            float v = Min(Speed + Acceleration*dt, Max(target, Speed - Deceleration*dt));
++            float v = Min(Speed + Acceleration*dt, Max(target, Speed - decel*dt));
+@@ -559,0 +569 @@
++            walkerHold = 0;
+--- a/unity/Assets/PragueDrive/Geography/WalkingObserver.cs
++++ b/unity/Assets/PragueDrive/Geography/WalkingObserver.cs
+@@ -54,0 +55,35 @@
++        // Check a body placed on the upcoming lane or track. The walker's
++        // sideways motion must enter that body's swept corridor. Parallel
++        // movement and waiting outside the corridor do not trigger this rule.
++        public bool Enters(float x, float z, float s, float c, float halfWidth, float halfLength,
++                           float distance, float speed)
++        {
++            if (!Moving) return false;
++            float dx = Body.X - x, dz = Body.Z - z;
++            float side = dx*c - dz*s, across = vx*c - vz*s;
++            float width = halfWidth + Body.HalfWidth*Abs(c) + Body.HalfLength*Abs(s) + .42f;
++            if (Abs(side) <= width || (side < 0 ? across : -across) <= .2f) return false;
++
++            float lateral = Abs(across), arrival = distance / Max(3, speed);
++            float approach = Abs(side) - width;
++            // Give a walker closer to the lane more allowance to change pace.
++            // The allowance tapers away on the far side of the pavement.
++            float lead = .35f + .45f * Max(0, 1 - approach / 4f);
++            float near = Max(approach / lateral, arrival - .75f);
++            float far = Min((Abs(side) + width) / lateral, Min(4, arrival + lead));
++            if (near > far) return false;
++
++            float along = dx*s + dz*c, forward = vx*s + vz*c;
++            float length = halfLength + Body.HalfWidth*Abs(s) + Body.HalfLength*Abs(c) + .32f;
++            float a = along + near*forward, b = along + far*forward;
++            return Min(a, b) <= length && Max(a, b) >= -length;
++        }
++
++        // Allow stronger brakes only for a walker on the selected path
++        // sample. The safety margins, targets and contact guards still apply.
++        internal static float CrossingBrake(float speed, float gap, float service, float emergency, float dt)
++        {
++            float need = speed*speed / (2 * Max(.05f, gap - .5f*speed*dt));
++            return Max(service, Min(emergency, need));
++        }
++

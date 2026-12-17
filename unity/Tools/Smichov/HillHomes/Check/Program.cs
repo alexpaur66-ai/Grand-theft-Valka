@@ -76,10 +76,11 @@ static class Program
             .Select(line => line.TrimEnd('\r').Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray())
             .ToArray();
         var expected = doors.SelectMany(d => d.StepRows).ToArray();
-        Check(ready.Length >= expected.Length, "Missing HillHomes steps");
+        const int prefix = 72; // SouthGardens and the bank walk precede this porch.
+        Check(ready.Length >= prefix + expected.Length, "Missing HillHomes steps");
         for (int i = 0; i < expected.Length; ++i)
         {
-            Check(ready[ready.Length - expected.Length + i].SequenceEqual(expected[i]),
+            Check(ready[prefix + i].SequenceEqual(expected[i]),
                   "HillHomes steps must follow the existing walking rows in door order");
             Check(ready.Count(row => row.SequenceEqual(expected[i])) == 1, "Duplicate HillHomes step");
         }
