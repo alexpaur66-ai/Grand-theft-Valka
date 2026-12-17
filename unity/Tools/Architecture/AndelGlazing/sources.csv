@@ -1,0 +1,4 @@
+source,identifier,licence,read,used for
+OpenStreetMap API 0.6,node 8869309548 (shop=books; version 7; 2026-06-03T13:29:50Z),ODbL 1.0 © OpenStreetMap contributors,2026-12-17,category of the shop beside the chosen window
+Repository bake,unity/Tools/Architecture/AndelFronts/streetfront.py at 6f03d24,project,2026-12-17,wall module and glass positions
+Repository texture,unity/Assets/PragueDrive/Resources/Smichov/FacadeBays.png at 6f03d24,project,2026-12-17,before/after offline render only
