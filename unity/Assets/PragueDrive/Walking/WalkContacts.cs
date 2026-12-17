@@ -97,10 +97,13 @@ namespace PragueDrive
             }
         }
 
-        Sweep Trace(Vector2 start, Vector2 delta, bool includeCar)
+        Sweep Trace(Vector2 start, Vector2 delta, bool includeCar) =>
+            Trace(start, delta, includeCar ? parked : default);
+
+        Sweep Trace(Vector2 start, Vector2 delta, in DriveObstacle carBox)
         {
             var sweep = new Sweep { Start = start, Delta = delta, Fraction = 1 };
-            if (includeCar) sweep.Test(in parked);
+            sweep.Test(in carBox);
             if (cells.TryGetValue((Cell(start.X),Cell(start.Y)), out var local))
                 foreach (var b in local) sweep.Test(in b);
             foreach (var b in moving) sweep.Test(in b);

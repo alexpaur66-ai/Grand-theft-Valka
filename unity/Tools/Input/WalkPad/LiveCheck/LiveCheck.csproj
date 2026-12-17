@@ -14,6 +14,7 @@
     <Compile Include="$(Assets)/Runtime/PragueGame.Replay.cs;$(Assets)/Replay/LookBack.cs;$(Assets)/Replay/StreetMotion*.cs" />
     <Compile Include="$(Assets)/Runtime/PragueGame.Attention.cs;$(Assets)/Replay/StreetLife*.cs" />
     <Compile Include="$(Assets)/Crowd/Stride.cs;$(Assets)/Crowd/PavementGait.cs;$(Assets)/Crowd/Umbrellas.cs;$(Assets)/Crowd/CrowdAttention.cs;$(Assets)/Crowd/Domovy*.cs" />
+    <Compile Include="$(Assets)/Runtime/PragueGame.Parking.cs;$(Assets)/Parking/ParkingMemory.cs;$(Assets)/Parking/ParkingRecord.cs;$(Assets)/Parking/ParkingSafety.cs" />
     <Compile Include="$(Assets)/Simulation/*.cs;$(Assets)/Geography/*.cs;$(Assets)/InputProfile/*.cs" />
     <Compile Include="$(Assets)/Walking/*.cs;$(Assets)/FootRoute/*.cs;$(Assets)/Crowd/StreetLife.cs;$(Assets)/Wayfinding/*.cs;$(Assets)/Navigation/*.cs;$(Assets)/StreetNames/StreetNames.cs" />
     <Compile Include="$(Assets)/Transit/StreetTram.cs;$(Assets)/Transit/StreetTram.Platform.cs;$(Assets)/Transit/PlatformBoard.cs;$(Assets)/Transit/TramVisit.cs;$(Assets)/Traffic/StreetTraffic.cs;$(Assets)/Traffic/StreetVehicles.cs;$(Assets)/Traffic/JunctionDrive.cs" />

@@ -58,7 +58,7 @@ namespace PragueDrive
                 if (seats.Active) return !seats.Resting ? "" : Notice == BlockedBench ? BlockedBench
                     : InteractKey + "    Stand up      /      " + (PadReady ? "Right stick or drag" : "Drag to look") +
                       "      /      " + PhotoKey + "    Photo";
-                string prompt = flats.Prompt(walk);
+                string prompt = flats.Prompt(walk, PadReady);
                 if (prompt.Length > 0 || Indoors) return prompt;
                 if (PlatformTram != null) return TramHint;
                 if (!CanEnter)
@@ -67,6 +67,8 @@ namespace PragueDrive
                     string crossing = junctionPlayer.FootHint(walk.X, walk.Z);
                     if (crossing.Length > 0) return crossing;
                     if (TramVisit.NearReturn(walk)) return TramHint;
+                    string locker = flats.LockerPrompt(walk, PadReady);
+                    if (locker.Length > 0) return locker;
                     var mark = Picture;
                     return mark != null ? PhotoKey + "    " + mark.Title + "     /     " +
                         (PadReady ? "Y / F" : "F") + "    Frame in photo mode" : "";
@@ -377,6 +379,7 @@ namespace PragueDrive
                             RestorePreferences();
                             skids = new GtSkidView(transform, ground);
                             ResetTo(Map.Starts[0]);
+                            LoadParkingMemory();
                             rig.Opening(Ride);
                             Status = "Anděl";
                             break;
@@ -401,8 +404,10 @@ namespace PragueDrive
         void ResetTo(FreeDriveMap.Place p)
         {
             EndReplay(interrupted: true, resumeAudio: false);
+            ResetParkingStop();
             CancelWalkBack();
             Challenges.Invalidate(Car, teleported: true);
+            flats.CancelPrintChoice();
             flats.Exit();
             CloseGt();
             seats.Reset();
@@ -519,6 +524,7 @@ namespace PragueDrive
                     Show("Move closer to either door of the car");
                     return;
                 }
+                ResetParkingStop();
                 CancelWalkBack();
                 CloseGt();
                 gt.SetOccupied(true);
@@ -534,12 +540,15 @@ namespace PragueDrive
                     Show("Hold Space to stop before getting out");
                     return;
                 }
+                bool settled = parkingStill >= ParkingSafety.SettledSeconds && Car.BodySpeed <= DriveModel.Stopped;
                 if (!walk.TryExit(Car))
                 {
                     Show(Pin.Name == HillGarage.Name && HillGarage.AtEntrance(Car.X, Car.Z)
                         ? HillGarage.DoorRoom : "Doors blocked    /    Park in a clearer spot");
                     return;
                 }
+                ResetParkingStop();
+                readyToRemember = settled;
                 // Park resets the ride and contacts even while the suspension is settling.
                 Presentation.Snap(Car);
                 signals = default;
@@ -550,6 +559,7 @@ namespace PragueDrive
                 PlaceCar(false, false);
                 ChallengeExit();
             }
+            flats.CancelPrintChoice();
             ClearReplay();
             ResetControllerInput();
             Guide.Reset();
@@ -589,6 +599,7 @@ namespace PragueDrive
 
             var previous = gt;
             if (!Car.TrySwitchVehicle()) return false;
+            ResetParkingStop();
             ClearReplay();
             Presentation.Snap(Car); // new body and wheelbase
             CancelWalkBack();
@@ -644,6 +655,7 @@ namespace PragueDrive
         internal void ToggleMap()
         {
             dashboard.CloseExplorer();
+            ParkingNotice = "";
             ResetControllerInput();
             if (State == Mode.Map)
             {
@@ -799,6 +811,7 @@ namespace PragueDrive
             }
             sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
             flats.MixVent(sound.Volume, Levels, paused);
+            flats.MixLocker(sound.Volume, Levels, paused, OnFoot && !Indoors && !InTransit);
             sound.UpdateDrive(Car, PlayerHorn, paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
@@ -911,6 +924,17 @@ namespace PragueDrive
                 || pad.WasPressed(XboxDriveButtons.Accept);
             bool recover = Pressed(KeyCode.X) || pad.WasPressed(XboxDriveButtons.Recover);
             bool changeSeat = Pressed(KeyCode.F) || foot.Has(WalkCommand.ChangeSeat);
+            if (ParkingKeys(pad)) return;
+            if (State == Mode.Ready && CanContinueParking && (recover || Pressed(KeyCode.R)))
+            {
+                Drive();
+                return;
+            }
+            if (State == Mode.Ready && accept && CanContinueParking)
+            {
+                ContinueFromTitle();
+                return;
+            }
             if (State == Mode.Ready && (go || stop || accept || changeSeat))
             {
                 Drive();
@@ -969,6 +993,9 @@ namespace PragueDrive
                 {
                     Show(junctionPlayer.FootHint(walk.X, walk.Z));
                 }
+                else if (!seats.Active && !CanEnter && !TramVisit.NearReturn(walk) &&
+                         flats.TryUseLocker(walk, chooseShopPrint, out string locker))
+                    Show(locker);
             }
             if (Indoors && changeSeat) { Show("Return to the entrance and press " + InteractKey + " to leave"); return; }
             if (changeSeat) { ChangeSeat(go || stop); return; }
@@ -1078,10 +1105,12 @@ namespace PragueDrive
                 brake = waitForRelease ? 0 : controls.Brake;
                 Car.Step(dt, throttle, brake, controls.Steer, handbrake, Manoeuvring);
                 Presentation.Advance(Car, dt);
+                TrackParkingStop(dt);
                 signals.Update(Car, dt, Input.GetKeyDown(KeyCode.Q), Input.GetKeyDown(KeyCode.E),
                                Input.GetKeyDown(KeyCode.H));
                 Trip += Mathf.Abs(Car.Speed) * dt;
             }
+            flats.StepLocker(OnFoot && !Indoors && !InTransit && !seats.Active ? walk : null, dt);
             ScoreChallenges(dt);
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;

@@ -480,6 +480,8 @@ namespace PragueDrive.HillBump
     }
     public sealed partial class ShippedModel
     {
+        internal DriveObstacle ContactBody => new DriveObstacle(X, Z, HalfWidth, HalfLength, Yaw);
+
         const float CellSize = 12f;
         const float Clearance = 2.32f; // Slightly larger than the GT's half diagonal.
         readonly Dictionary<long, List<DriveObstacle>> cells = new Dictionary<long, List<DriveObstacle>>();

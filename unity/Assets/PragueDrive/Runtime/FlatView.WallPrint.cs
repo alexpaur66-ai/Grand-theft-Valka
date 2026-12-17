@@ -9,8 +9,11 @@ namespace PragueDrive
         string HomeSlot => home == hill ? "hill.sofa" : "city.hall";
         internal bool ChoosingWallPrint => rack.Choosing;
 
-        string WallPrintPrompt() => latest ? "E   Frame latest photo    Shift+E   Shop prints"
-            : "Shift+E   Shop prints    U   Take a photo";
+        string WallPrintPrompt(bool pad)
+        {
+            if (pad) return latest ? "A  Frame latest    X  Pick a print" : "X  Pick a print    View  Photo";
+            return latest ? "E  Frame latest    Shift+E  Pick a print" : "Shift+E  Pick a print    U  Photo";
+        }
 
         string UseHomeFrame(bool chooseShopPrint)
         {

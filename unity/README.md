@@ -55,7 +55,9 @@ In the Anděl flat, walk through the opening beside the sofa. Just inside the be
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
-Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
+Order a print at Fotografie or search for **Print locker** on the district map. At the cabinet beside Ženské domovy, press **E / A** to select the latest photo, again to print, and once the cover opens to collect it. **Esc / B** or stepping away cancels an unconfirmed order. [Print locker](Tools/Photo/PrintLocker/README.md)
+
+At either home frame, press **Shift+E / X** for your prints. **T / RB** cycles through them and the original linocut. Press **E / A** to hang the preview, or press **Esc / B** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
 
 ## Try the second car
 
@@ -168,6 +170,8 @@ Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button
 The green **P** marks the parked car. On foot outdoors, press **M** then **Home**, or open the controller map and press **Y**. In **Explore**, select **Walk Back to Car** or click **P**. The mint line can guide you across the district. For a long return, you can wait on the map or resume walking while the guide searches. Follow the line and wait for traffic or the green walker when prompted. Press **F** at a clear door. If the guide finds no route, follow **P** at the edge of the local map.
 
 **Home** on the map also clears the walking route. Setting another destination replaces it. **X** recovers the parked car to the road and **1–6** start you at a different stop. Release any held walking key before driving.
+
+To keep a parking spot for your next launch, stop clear of the rails for one second and get out. Stay near the car and open the pause map. Choose **Remember parking** or press **T / RB**. The title offers **Enter / A** to continue when the spot is clear, or **R / X** to start at Anděl. Use **Delete / LB** or **Forget** to clear the bookmark. [Parking checks](Tools/ParkingMemory/PRODUCTION.md)
 
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
 

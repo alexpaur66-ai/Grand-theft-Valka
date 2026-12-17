@@ -83,6 +83,8 @@ namespace PragueDrive
         internal float PlayerZ => OnTram ? PassengerTram.Frame.WorldZ(visit.Eye.X, visit.Eye.Z) : OnFoot ? walk.Z : Car.Z;
         float PlayerYaw => OnTram ? PassengerTram.Frame.Yaw + visit.Yaw : OnFoot ? walk.Yaw : Car.Yaw;
         internal bool SearchActive => dashboard.SearchActive;
+        internal bool ProbeLockerPriority { set => flats.ProbeLocker = value; }
+        internal int LockerOpens => flats.LockerOpens;
         internal bool TransferBusy => visit.Busy;
         internal string SeatView => visit.View;
         internal bool StopRequested => stopRequest.Requested;
@@ -91,7 +93,7 @@ namespace PragueDrive
         bool resetExpected;
         int resets;
 
-        internal PragueGame(string assets)
+        internal PragueGame(string assets, IParkingStore parking = null, bool title = false)
         {
             string Read(string path) => File.ReadAllText(Path.Combine(assets, "Resources", path));
             ground = new DistrictGround(File.ReadAllBytes(Path.Combine(assets, "Resources/Smichov/Ground.bytes")));
@@ -124,7 +126,33 @@ namespace PragueDrive
                 Require(resetExpected, "Unexpected district reset");
                 resets++;
             });
+            if (parking != null)
+                ConfigureParking(parking, Read("Smichov/Route.csv"), track, returning, Read("Transit/RadlickaOpposite.csv"));
+            if (title) State = Mode.Ready;
         }
+
+        internal void PlaceForParking(float x, float z, float yaw, bool useCross)
+        {
+            resetExpected = true;
+            try
+            {
+                ResetTo(new FreeDriveMap.Place(0, x, z, yaw, "Parking fixture"));
+                if (useCross && !Car.IsCrossover) Require(SwitchVehicle(false), "Fixture could not switch cars");
+            }
+            finally { resetExpected = false; }
+        }
+
+        internal void ContinueParkingWithReset(PadButtons buttons = default, params KeyCode[] keys)
+        {
+            int before = resets;
+            resetExpected = true;
+            try { Tick(buttons, keys: keys); }
+            finally { resetExpected = false; }
+            Require(resets == before + 1, "Continue did not perform exactly one validated reset");
+        }
+
+        internal string RecordAtOpening(string route) => new ParkingRecord(ParkingVehicles.Current(Car),
+            Car.X, Car.Z, Car.Yaw, Map.Closest(Car.X, Car.Z).Station, ParkingRecord.RouteVersion(route)).Encode();
 
         uint ReadPad(uint slot, out WindowsXboxInput.State state)
         {
@@ -501,6 +529,17 @@ namespace PragueDrive
             internal bool ClosePrintInteraction() => false;
             internal bool CloseShopInspection() => false;
             internal bool CancelPrintChoice() => false;
+            internal bool ProbeLocker;
+            internal int LockerOpens;
+            internal bool TryUseLocker(WalkModel street, bool replace, out string message)
+            {
+                message = "";
+                if (!ProbeLocker) return false;
+                LockerOpens++;
+                message = "Locker probe used";
+                return true;
+            }
+            internal void StepLocker(WalkModel street, float seconds) {}
             internal void Exit() {}
             internal string Use(WalkModel walk, DriveModel car, DriveSound sound, bool choose) => "";
             internal string UseControllerPrint() => "";
