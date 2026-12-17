@@ -18,6 +18,10 @@ The fastest improvement has been to turn a single, attributed Prague map extract
 
 The [mapped route](maps/Smichov-drive.pdf) is 3,198.884 m long. Fitting the alignment to [ČÚZK DMR 5G ground heights](../unity/Tools/Smichov/data/ELEVATION.md) changed the hill climb from the initial radar estimate of 87.73 m to **92.30 m**. A mapped outline helps place the walls. Paint, entrances and window spacing still need references. The game allows directions of travel that are restricted in real Prague.
 
+### Can an open photograph verify a particular house?
+
+The [StreetLab tool](../unity/Tools/StreetLab/README.md) screens camera positions and headings against the building outlines. Try the five Ženské domovy references without a download. It finds the same two displaced cameras and the grazing view as the manual study. The [wider catalogue run](../unity/Tools/StreetLab/summary.json) found a facing view for just 18 of 159 frontages and three of the 104 hillside targets. Inspect a match before modelling. Trees, occlusion on a slope and image blur can all hide detail that the plan view predicts. The catalogue links are for reference and do not add third-party pictures to the game.
+
 ### Can a second city model improve the hillside?
 
 The [offline comparison](../unity/Tools/HillModel/README.md) checks [104 hillside targets](../unity/Tools/Survey/targets.csv) against a pinned copy of the 3D model in Prague Semmering. The script can reject overlapping shapes, incomplete roofs and matches that change when the map shifts half a metre. A mesh base may extend underground. Compare the roof against the street before using the full height of a solid as a guide.
