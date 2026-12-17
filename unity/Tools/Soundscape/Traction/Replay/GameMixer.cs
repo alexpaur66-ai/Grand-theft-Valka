@@ -1,4 +1,4 @@
-#if TRACTION_PATCHED
+#if TRACTION_PATCHED || TRACTION_LIVE
 using System;
 using PragueDrive;
 
@@ -10,6 +10,13 @@ static class GameMixer
         Rpm = 900, Gear = 1, Volume = .72f,
         Levels = default(MixLevels).With(MixBus.Engine, 0).With(MixBus.Road, 0)
     };
+
+    static TramExterior Departure(float x, float z, float speed) =>
+        TramExterior.At(x, z, 1, 0, speed, 0, false, x, z
+#if TRACTION_LIVE
+                       , speed > 0 ? 1 : 0
+#endif
+        );
 
     // A departure from standstill at StreetTram's 1.18 m/s², published at
     // gameHz, rendered in 10 ms device blocks.
@@ -28,8 +35,8 @@ static class GameMixer
             if (resetAt >= 0 && t >= resetAt && epoch == 0) epoch = 1;
             var f = Street;
             f.TramExteriorEpoch = epoch;
-            if (outward) f.Tram = TramExterior.At(-6, 2, 1, 0, speed, 0, false, -6 + speed * 0, 2);
-            if (other) f.ReturnTram = TramExterior.At(6, 3, 1, 0, speed, 0, false, 6, 3);
+            if (outward) f.Tram = Departure(-6, 2, speed);
+            if (other) f.ReturnTram = Departure(6, 3, speed);
             synth.Render(data, channels, f);
             Array.Copy(data, 0, all, b * data.Length, data.Length);
         }

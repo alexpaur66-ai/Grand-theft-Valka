@@ -6,9 +6,8 @@ using PragueDrive;
 // Offline replay of the procedural tram traction layer.
 //   dotnet run -c Release --project unity/Tools/Soundscape/Traction/Replay
 //   ... -- --wav --out DIR    writes old and new layer WAVs of one stop cycle
-// Built with -p:Root=<checkout>/unity/Assets/PragueDrive after the
-// integration diff is applied, it also renders both street coaches through
-// the game mixer (TRACTION_PATCHED).
+// Also renders both street coaches through the game mixer when the
+// checkout has the historical patch or the shipped integration.
 static class Program
 {
     static int failures, checks;
@@ -91,6 +90,12 @@ static class Program
 
     static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--journey")
+        {
+            using var journey = new LiveRoute(args[1]);
+            journey.Run();
+            return;
+        }
         string outDir = null;
         bool wav = false;
         for (int i = 0; i < args.Length; ++i)
@@ -207,10 +212,10 @@ static class Program
             Console.WriteLine($"Wrote traction-old.wav and traction-new.wav (+18 dB) to {outDir}");
         }
 
-#if TRACTION_PATCHED
+#if TRACTION_PATCHED || TRACTION_LIVE
         GameMixer.Run(Check);
 #else
-        Console.WriteLine("Game-mixer checks skipped: build with -p:Root=<patched checkout>/unity/Assets/PragueDrive");
+        Console.WriteLine("Using the reference checkout's original game mixer. Pass --journey DIR to render it.");
 #endif
         Console.WriteLine(failures == 0 ? $"All {checks} traction checks passed" : $"{failures} of {checks} checks failed");
         Environment.Exit(failures == 0 ? 0 : 1);
