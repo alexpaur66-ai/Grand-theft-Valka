@@ -512,6 +512,7 @@ Shader "Prague Drive/Surface"
             }
 
             #include "PragueRoom.hlsl"
+            #include "PragueRainGlass.hlsl"
 
             half4 SurfaceFragment(SurfaceDataPD input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
@@ -636,6 +637,12 @@ Shader "Prague Drive/Surface"
                     half3 window = paint.rgb * .21 + env * tint * (.33 + 1.08 * grazing);
                     window += min(direct, half3(2,1.8,1.6)) * .35;
                     half alpha = saturate(opacity * (1.30 + .88 * grazing));
+                    // GT windscreen rain. Zero until the cabin publishes rain,
+                    // so dry glass and every other glass finish are unchanged.
+                    // Finish 0 is plain glass; traffic glass is 12. The include
+                    // also gates on the pane shape in the cabin's object frame.
+                    UNITY_BRANCH if (_PragueRainGlass.x > 0 && _Finish == 0)
+                        RainGlassApply(window, alpha, env, TransformWorldToObject(pos), TransformWorldToObjectNormal(input.normalWS));
                     return half4(Atmosphere(window, fog, v, sun.direction), alpha);
                 }
 

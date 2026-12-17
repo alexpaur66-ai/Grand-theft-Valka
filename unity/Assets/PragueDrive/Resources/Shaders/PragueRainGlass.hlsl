@@ -7,8 +7,15 @@
 // Tools/Cabin/bake.py lies exactly on WiperDrive.Pane, so the pane
 // coordinates are recovered from the object-space position.
 //
+// Spliced into the glass branch of PragueSurface.shader. The game does not
+// set the uniforms yet, so they stay zero and the glass is unchanged until
+// the cabin publishes them (Tools/RainGlass/README.md). The offline mirror
+// and its tests live in Tools/RainGlass and read their constants from here.
+//
 // Uniforms, set once per frame from the cabin (see README.md):
-//   _PragueRainGlass = (rain 0..1, airspeed m/s, drive time s, 0)
+//   _PragueRainGlass = (rain 0..1, airspeed m/s, drive time s,
+//                       creep distance m, integrated on the CPU and wrapped
+//                       to RG_CREEP_WRAP)
 //   _PragueRainWipe  = (current stroke start s, previous stroke start s,
 //                       stroke length s, 0). Use -1000 when no stroke yet.
 // rain == 0 returns the input untouched, so dry days and nights are
@@ -36,6 +43,12 @@ static const float RG_RADIUS_MIN = .0008, RG_RADIUS_RANGE = .0021;  // as Windsc
 static const float RG_DELAY_MIN = .12, RG_DELAY_RANGE = 2.6;        // seconds after a pass, as WindscreenWater.cs
 static const float RG_LIFE_MIN = 1.3, RG_LIFE_RANGE = 3.5;          // seconds, as WindscreenWater.cs
 static const float RG_CREEP_START = 8, RG_CREEP_RATE = .0022;      // m/s airspeed; metres per second per m/s (assumed)
+// Hash rows repeat every RG_CREEP_ROWS cells, so wrapping the creep distance
+// by RG_CREEP_WRAP = RG_CELL * RG_CREEP_ROWS moves no drop. Taller than the pane.
+static const float RG_CREEP_ROWS = 128, RG_CREEP_WRAP = 1.536;
+static const float RG_CYCLE_SALTS = 64;     // drop cycles before the per-cell pattern repeats
+static const float RG_FACING = .9;          // min |cos| between surface normal and the rake normal
+static const float RG_RAKE_NY = .797855, RG_RAKE_NZ = .60285;      // pane normal at its centre
 // Thin runoff: a few rivulets down the rake when slow.
 static const float RG_RUN_PITCH = .043, RG_RUN_WIDTH = .0011, RG_RUN_SPEED = .035, RG_RUN_SLOW = 3;
 static const float RG_RUN_LENGTH = .22, RG_RUN_TOP = .80, RG_RUN_CYCLE = 30;   // metres, metres, seconds
@@ -111,23 +124,32 @@ RainGlassSample RainGlassEvaluate(float3 objectPosition)
     float ageP = RainGlassAge(RainGlassContact(RG_PASSENGER, RG_LIMIT_PASSENGER, q), now,
                               _PragueRainWipe.x, _PragueRainWipe.y, _PragueRainWipe.z);
     float age = min(ageD, ageP);
+    bool swept = age < RG_NEVER;
     // Wipe epoch keeps each new set of drops different from the last.
-    float epoch = age < RG_NEVER ? fmod(floor((now - age) * 4), 997) : 0;
+    float epoch = swept ? fmod(floor((now - age) * 4), 997) : 0;
+    // Drop clock: time since the last pass, or drive time on glass that no
+    // blade reaches, so drops there keep forming and fading.
+    float clock = swept ? age : now;
 
-    // Moving droplets creep up the rake above a threshold airspeed.
-    float creep = RG_CREEP_RATE * max(0, speed - RG_CREEP_START) * min(age, 8);
+    // Moving droplets creep up the rake above a threshold airspeed. The
+    // distance is integrated on the CPU, so a change of speed never jumps.
+    float creep = _PragueRainGlass.w;
     float2 m = float2(q.x, q.y - creep) / RG_CELL;
     float2 cell = floor(m);
     float2 f = m - cell;
-    float h0 = RainGlassHash(cell, epoch);
+    cell.y -= RG_CREEP_ROWS * floor(cell.y / RG_CREEP_ROWS);
     float h1 = RainGlassHash(cell, epoch + 1.5);
     float h2 = RainGlassHash(cell, epoch + 2.5);
-    float h3 = RainGlassHash(cell, epoch + 3.5);
-    float radius = RG_RADIUS_MIN + RG_RADIUS_RANGE * h0 * h0;
     float life = RG_LIFE_MIN + RG_LIFE_RANGE * h1;
     float delay = RG_DELAY_MIN + RG_DELAY_RANGE * h2 * h2 * (1.6 - .6 * rain);
-    float local = age - delay;
-    float phase = local >= 0 ? frac(local / life) : -1;
+    float local = clock - delay;
+    float cycles = local / life;
+    float phase = local >= 0 ? frac(cycles) : -1;
+    // Each new drop in a cell gets its own size and presence.
+    float turn = 4 * fmod(max(0, floor(cycles)), RG_CYCLE_SALTS);
+    float h0 = RainGlassHash(cell, epoch + turn);
+    float h3 = RainGlassHash(cell, epoch + 3.5 + turn);
+    float radius = RG_RADIUS_MIN + RG_RADIUS_RANGE * h0 * h0;
     float present = (phase >= 0 && h3 < .12 + .33 * rain) ? 1 : 0;
     float2 centre = .5 + (float2(h1, h2) - .5) * (1 - 2 * (radius / RG_CELL + .02));
     float2 d = (f - centre) * RG_CELL / radius;
@@ -154,11 +176,19 @@ RainGlassSample RainGlassEvaluate(float3 objectPosition)
     return o;
 }
 
+// True for a surface facing along the windscreen rake (either side).
+bool RainGlassFacing(float3 objectNormal)
+{
+    float3 n = normalize(objectNormal);
+    return abs(n.y * RG_RAKE_NY + n.z * RG_RAKE_NZ) >= RG_FACING;
+}
+
 // Splice into the glass branch of PragueSurface (_Mode == 2) just before its
 // return. Leaves window and alpha untouched when rain is zero.
-void RainGlassApply(inout half3 window, inout half alpha, half3 env, float3 objectPosition)
+void RainGlassApply(inout half3 window, inout half alpha, half3 env, float3 objectPosition, float3 objectNormal)
 {
     if (_PragueRainGlass.x <= 0) return;
+    if (!RainGlassFacing(objectNormal)) return;
     RainGlassSample r = RainGlassEvaluate(objectPosition);
     half3 body = half3(.094, .129, .169), bright = half3(.898, .957, .980);  // WindscreenWater colours
     half water = max(r.drop, r.runoff);

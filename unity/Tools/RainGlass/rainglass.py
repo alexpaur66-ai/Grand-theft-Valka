@@ -1,6 +1,7 @@
-"""Offline mirror and checks for RainGlass.hlsl.
+"""Offline mirror and checks for PragueRainGlass.hlsl.
 
-The constants are read from the HLSL file, so the mirror and the shader
+The shader include lives in Assets/PragueDrive/Resources/Shaders. The
+constants are read from that file, so the mirror and the shader
 share one source of numbers. Arithmetic runs in float32 like the GPU.
 
     python3 -I unity/Tools/RainGlass/rainglass.py --check
@@ -17,7 +18,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-HLSL = HERE / 'RainGlass.hlsl'
+HLSL = (HERE / '../../Assets/PragueDrive/Resources/Shaders/PragueRainGlass.hlsl').resolve()
+SURFACE = HLSL.parent / 'PragueSurface.shader'
 F = np.float32
 
 
@@ -101,8 +103,23 @@ def frac(x):
     return (x - np.floor(x)).astype(F)
 
 
-def evaluate(p, rain, speed, now, start, previous, stroke=1.18):
-    """Returns drop, rim, runoff, film arrays, as RainGlassEvaluate."""
+def creep_step(creep, speed, dt):
+    """The CPU accumulator for _PragueRainGlass.w: creep distance in metres."""
+    excess = max(0., speed - C['RG_CREEP_START'])
+    return math.fmod(creep + C['RG_CREEP_RATE'] * excess * dt, C['RG_CREEP_WRAP'])
+
+
+def facing(n):
+    """RainGlassFacing on object-space normals."""
+    n = f32(n)
+    n = n / np.linalg.norm(n, axis=-1, keepdims=True)
+    return np.abs(n[..., 1] * F(C['RG_RAKE_NY']) + n[..., 2] * F(C['RG_RAKE_NZ'])) >= F(C['RG_FACING'])
+
+
+def evaluate(p, rain, speed, now, start, previous, stroke=1.18, creep=0.):
+    """Returns drop, rim, runoff, film arrays, as RainGlassEvaluate.
+
+    creep is _PragueRainGlass.w, the distance from creep_step."""
     x, s, off = pane(p)
     zero = np.zeros(x.shape, F)
     if rain <= 0:
@@ -112,18 +129,25 @@ def evaluate(p, rain, speed, now, start, previous, stroke=1.18):
     aP = age(contact(C['RG_PASSENGER'], C['RG_LIMIT_PASSENGER'], x, s), now, start, previous, stroke)
     a = np.minimum(aD, aP)
     never = F(C['RG_NEVER'])
-    epoch = np.where(a < never, np.mod(np.floor((F(now) - a) * 4), 997), 0).astype(F)
-    creep = F(C['RG_CREEP_RATE']) * F(max(0., speed - C['RG_CREEP_START'])) * np.minimum(a, 8)
+    swept = a < never
+    epoch = np.where(swept, np.mod(np.floor((F(now) - a) * 4), 997), 0).astype(F)
+    clock = np.where(swept, a, F(now)).astype(F)
     cell_size = F(C['RG_CELL'])
-    mx, my = x / cell_size, (s - creep) / cell_size
+    mx, my = x / cell_size, (s - F(creep)) / cell_size
     cx, cy = np.floor(mx), np.floor(my)
     fx, fy = mx - cx, my - cy
-    h0, h1, h2, h3 = (hash2(cx, cy, epoch + k) for k in (0, 1.5, 2.5, 3.5))
-    radius = F(C['RG_RADIUS_MIN']) + F(C['RG_RADIUS_RANGE']) * h0 * h0
+    rows = F(C['RG_CREEP_ROWS'])
+    cy = (cy - rows * np.floor(cy / rows)).astype(F)
+    h1, h2 = (hash2(cx, cy, epoch + k) for k in (1.5, 2.5))
     life = F(C['RG_LIFE_MIN']) + F(C['RG_LIFE_RANGE']) * h1
     delay = F(C['RG_DELAY_MIN']) + F(C['RG_DELAY_RANGE']) * h2 * h2 * F(1.6 - .6 * rain)
-    local = a - delay
-    phase = np.where(local >= 0, frac(local / life), F(-1))
+    local = (clock - delay).astype(F)
+    cycles = (local / life).astype(F)
+    phase = np.where(local >= 0, frac(cycles), F(-1))
+    turn = F(4) * np.mod(np.maximum(0, np.floor(cycles)), F(C['RG_CYCLE_SALTS'])).astype(F)
+    h0 = hash2(cx, cy, epoch + turn)
+    h3 = hash2(cx, cy, epoch + F(3.5) + turn)
+    radius = F(C['RG_RADIUS_MIN']) + F(C['RG_RADIUS_RANGE']) * h0 * h0
     present = ((phase >= 0) & (h3 < F(.12 + .33 * rain))).astype(F)
     shrink = 1 - 2 * (radius / cell_size + F(.02))
     ux, uy = F(.5) + (h1 - F(.5)) * shrink, F(.5) + (h2 - F(.5)) * shrink
@@ -149,10 +173,13 @@ def evaluate(p, rain, speed, now, start, previous, stroke=1.18):
     return tuple(out)
 
 
-def apply(window, alpha, env, p, rain, **kw):
+def apply(window, alpha, env, p, rain, normal=None, **kw):
     if rain <= 0:
         return window, alpha
     drop, rim, runoff, film = evaluate(p, rain, **kw)
+    if normal is not None:
+        face = facing(normal)
+        drop, rim, runoff, film = (np.where(face, v, 0).astype(F) for v in (drop, rim, runoff, film))
     body, bright = f32([.094, .129, .169]), f32([.898, .957, .980])
     water = np.maximum(drop, runoff)[..., None]
     w = window + (body + env * F(.35) - window) * (water * F(.55))

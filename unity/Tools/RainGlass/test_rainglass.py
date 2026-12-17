@@ -1,4 +1,4 @@
-"""Offline checks for RainGlass.hlsl through its float32 mirror.
+"""Offline checks for PragueRainGlass.hlsl through its float32 mirror.
 
     python3 -I -m unittest discover -s unity/Tools/RainGlass -p 'test_*.py'
 """
@@ -152,20 +152,88 @@ class Droplets(unittest.TestCase):
         self.assertLess(report['drop_cover_at_rain_0.8'], 1.5 * report['mesh_cover_upper_bound'])
 
     def test_drops_creep_up_at_speed(self):
-        # Unswept glass by the driver's pillar: age is capped, so creep is a pure shift along S.
+        # Unswept glass by the driver's pillar: creep is a pure shift along S.
         step = .0005
         X, S = np.meshgrid(np.arange(-.62, -.56, step), np.arange(.55, .75, step))
         p = rg.pane_point(X, S)
+        shift = rg.C['RG_CREEP_RATE'] * (12 - rg.C['RG_CREEP_START']) * 8
         still = rg.evaluate(p, 1, 0, 30, -1000, -1000)[0]
-        fast = rg.evaluate(p, 1, 12, 30, -1000, -1000)[0]
+        fast = rg.evaluate(p, 1, 12, 30, -1000, -1000, creep=shift)[0]
         self.assertGreater(int((still > .05).sum()), 50)
         self.assertFalse(np.array_equal(still, fast))
-        shift = rg.C['RG_CREEP_RATE'] * (12 - rg.C['RG_CREEP_START']) * 8
         k = int(round(shift / step))
         # The fast picture is the still picture moved up the rake by `shift`.
         matched = np.abs(fast[k:] - still[:-k])
         self.assertLess(float(matched.mean()), .01)
         self.assertGreater(float(np.abs(fast - still).mean()), 3 * float(matched.mean()))
+
+    def test_unswept_glass_changes_at_same_speed(self):
+        # Codex P2 on #196: outside both blades the age is always RG_NEVER.
+        # At one speed, two times must give different drops on that glass.
+        p, X, S = rg.pane_samples(.002)
+        x, s, _ = rg.pane(p)
+        never = rg.C['RG_NEVER']
+        unswept = (rg.age(rg.contact(rg.C['RG_DRIVER'], rg.C['RG_LIMIT_DRIVER'], x, s), 31, -1000, -1000, 1.18) >= never) & \
+                  (rg.age(rg.contact(rg.C['RG_PASSENGER'], rg.C['RG_LIMIT_PASSENGER'], x, s), 31, -1000, -1000, 1.18) >= never)
+        self.assertGreater(int(unswept.sum()), 2000)
+        for speed in (0., 12.):
+            pictures = []
+            for when in (30., 33.):
+                creep, t = 0., 0.
+                while t < when - 1e-9:
+                    creep = rg.creep_step(creep, speed, 1 / 60)
+                    t += 1 / 60
+                pictures.append(rg.evaluate(p, 1, speed, when, -1000, -1000, creep=creep)[0][unswept])
+            a, b = pictures
+            self.assertGreater(float((a > .05).mean()), .003, speed)
+            self.assertGreater(float((b > .05).mean()), .003, speed)
+            changed = float(np.mean((a > .05) != (b > .05)))
+            self.assertGreater(changed, .5 * float((a > .05).mean()), speed)
+
+    def test_drop_cycles_reshuffle(self):
+        # A cell's next drop has its own size and presence, so a long dry
+        # stretch of unswept glass does not loop one pattern every life.
+        p, _, _ = rg.pane_samples(.002)
+        a = rg.evaluate(p, .8, 0, 100.0, -1000, -1000)[0] > .05
+        b = rg.evaluate(p, .8, 0, 100.0 + 4.8 * 3, -1000, -1000)[0] > .05
+        self.assertGreater(float(np.mean(a != b)), .5 * float(a.mean()))
+
+    def test_speed_change_does_not_jump(self):
+        # The creep distance is integrated, so a step in speed moves drops by
+        # one frame of travel, not by speed times age.
+        step = .0005
+        X, S = np.meshgrid(np.arange(-.62, -.56, step), np.arange(.55, .75, step))
+        p = rg.pane_point(X, S)
+        creep, t, dt, worst = 0., 0., 1 / 144, 0.
+        for i in range(144 * 4):
+            speed = 12. if i < 144 * 2 else 20.
+            before = creep
+            creep = rg.creep_step(creep, speed, dt)
+            t += dt
+            worst = max(worst, creep - before)
+        self.assertLessEqual(worst, rg.C['RG_CREEP_RATE'] * 12 * dt + 1e-9)
+        a = rg.evaluate(p, 1, 20, t, -1000, -1000, creep=creep)[0]
+        b = rg.evaluate(p, 1, 20, t, -1000, -1000, creep=rg.creep_step(creep, 20, dt))[0]
+        self.assertLess(float(np.abs(a - b).mean()), .02)
+
+    def test_creep_wrap_is_seamless(self):
+        p, _, _ = rg.pane_samples(.002)
+        wrap = rg.C['RG_CREEP_WRAP']
+        self.assertAlmostEqual(wrap, rg.C['RG_CELL'] * rg.C['RG_CREEP_ROWS'], places=9)
+        self.assertGreater(wrap, .84)  # taller than the pane, so no visible repeat
+        a = rg.evaluate(p, 1, 12, 40, -1000, -1000, creep=wrap - 1e-4)[0]
+        b = rg.evaluate(p, 1, 12, 40, -1000, -1000, creep=-1e-4)[0]
+        self.assertLess(float(np.abs(a - b).mean()), 1e-3)
+        self.assertLess(rg.creep_step(wrap - 1e-6, 20, .1), wrap)
+
+    def test_long_drive_time(self):
+        # A day of drive time in float32: drops still form and change, no NaN.
+        p, _, _ = rg.pane_samples(.003)
+        a = rg.evaluate(p, 1, 0, 86400.25, -1000, -1000)[0]
+        b = rg.evaluate(p, 1, 0, 86403.25, -1000, -1000)[0]
+        self.assertTrue(np.isfinite(a).all() and np.isfinite(b).all())
+        self.assertGreater(float((a > .05).mean()), .002)
+        self.assertFalse(np.array_equal(a, b))
 
     def test_runoff_only_when_slow(self):
         p, _, _ = rg.pane_samples(.002)
@@ -176,6 +244,30 @@ class Droplets(unittest.TestCase):
 
 
 class Controls(unittest.TestCase):
+    def test_wired_into_glass_branch(self):
+        surface = rg.SURFACE.read_text()
+        self.assertEqual(surface.count('#include "PragueRainGlass.hlsl"'), 1)
+        branch = surface[surface.index('if (_Mode == 2)\n'):]
+        branch = branch[:branch.index('return half4(Atmosphere(window')]
+        self.assertIn('UNITY_BRANCH if (_PragueRainGlass.x > 0 && _Finish == 0)', branch)
+        self.assertIn('RainGlassApply(window, alpha, env, TransformWorldToObject(pos), '
+                      'TransformWorldToObjectNormal(input.normalWS));', branch)
+        # One source of truth: the mirror reads the shipped include.
+        self.assertEqual(list(Path(rg.HERE).glob('*.hlsl')), [])
+        self.assertTrue(rg.HLSL.with_suffix('.hlsl.meta').exists())
+        self.assertIn('#pragma target 3.5', surface)
+        self.assertIn('Target: shader model 3.5', rg.HLSL.read_text())
+
+    def test_facing_matches_baked_lens(self):
+        grid, _, _ = rg.bake_grid()
+        n = np.cross(np.gradient(grid, axis=0), np.gradient(grid, axis=1))
+        self.assertTrue(np.all(rg.facing(n)))
+        self.assertTrue(np.all(rg.facing(-n)))
+        # Glass standing upright across the car or along it is not windscreen.
+        self.assertFalse(bool(rg.facing(np.array([0., 0., 1.]))))
+        self.assertFalse(bool(rg.facing(np.array([1., 0., 0.]))))
+        self.assertIn('if (!RainGlassFacing(objectNormal)) return;', rg.HLSL.read_text())
+
     def test_dry_is_bit_identical(self):
         p, _, _ = rg.pane_samples(.01)
         rng = np.random.default_rng(3)
