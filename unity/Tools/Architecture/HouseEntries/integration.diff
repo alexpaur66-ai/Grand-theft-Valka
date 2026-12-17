@@ -1,0 +1,35 @@
+diff --git a/unity/Tools/Smichov/Konvarce/layer.py b/unity/Tools/Smichov/Konvarce/layer.py
+index a793be3..8d5695b 100644
+--- a/unity/Tools/Smichov/Konvarce/layer.py
++++ b/unity/Tools/Smichov/Konvarce/layer.py
+@@ -1248,0 +1249,6 @@ def camera_tops(pack, boxes):
++def house_entries():
++    sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'Architecture/HouseEntries'))
++    import house_entries
++    return house_entries.meshes()[0]
++
++
+@@ -1254 +1260 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
+-    district = [*meshes, *hillhomes.meshes()]
++    district = [*meshes, *hillhomes.meshes(), *house_entries()]
+diff --git a/unity/Tools/Smichov/SouthGardens/build.py b/unity/Tools/Smichov/SouthGardens/build.py
+index 4548691..ed40dde 100644
+--- a/unity/Tools/Smichov/SouthGardens/build.py
++++ b/unity/Tools/Smichov/SouthGardens/build.py
+@@ -1037 +1037,3 @@ def outputs(site, parts, boxes, meshes, folder, pack):
+-    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows(),
++    sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'Architecture/HouseEntries'))
++    from house_entries import walk_rows as entry_rows
++    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows() + entry_rows(),
+diff --git a/unity/Tools/Smichov/buildings.py b/unity/Tools/Smichov/buildings.py
+index fcc6806..573ac8e 100644
+--- a/unity/Tools/Smichov/buildings.py
++++ b/unity/Tools/Smichov/buildings.py
+@@ -73,0 +74,2 @@ DOMOVY = '35184402714333'
++# Architecture/HouseEntries: a fitted door takes the place of this ground-floor window.
++ENTRY_WINDOWS = {'35184422304426': ((-6.367, -1936.794, 1),)}
+@@ -2673,0 +2676 @@ class Building:
++        self.entry_windows = ENTRY_WINDOWS.get(record['id'], ())
+@@ -3186,0 +3190,2 @@ class Building:
++                if (round(face.x, 3), round(face.z, 3), i) in self.entry_windows and y < ground+2.35:
++                    continue

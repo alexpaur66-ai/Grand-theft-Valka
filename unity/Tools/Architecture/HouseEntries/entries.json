@@ -1,0 +1,840 @@
+{
+ "note": "Tasks 350-352. Door positions, sizes, finishes and paths are inferences from footprints, baked terrain and mapped ways, not surveys. World metres, +x east, +z north, y up.",
+ "credits": "Ways and building tags: © OpenStreetMap contributors, ODbL 1.0 (sources/osm-ways.json).",
+ "survey": {
+  "walls_public_facing": 41,
+  "walls_without_seeded_door": 23,
+  "houses_with_such_walls": [
+   50215381,
+   50215441,
+   50215442,
+   50215443,
+   50215448,
+   50215478,
+   50215591,
+   50215594,
+   166807515
+  ],
+  "walls": [
+   {
+    "way": 50215378,
+    "station": 2460.489,
+    "wall": 0,
+    "length": 11.327,
+    "public_way": 743436349,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 10.851,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215378,
+    "station": 2460.489,
+    "wall": 1,
+    "length": 12.311,
+    "public_way": 743436349,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 7.465,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215378,
+    "station": 2460.489,
+    "wall": 10,
+    "length": 6.679,
+    "public_way": 743436349,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 8.786,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215381,
+    "station": 2263.542,
+    "wall": 0,
+    "length": 10.298,
+    "public_way": 189055361,
+    "public_kind": "steps",
+    "public_name": "",
+    "distance": 11.866,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215381,
+    "station": 2263.542,
+    "wall": 1,
+    "length": 31.008,
+    "public_way": 743436349,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 8.397,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215381,
+    "station": 2263.542,
+    "wall": 3,
+    "length": 3.505,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 13.598,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215381,
+    "station": 2263.542,
+    "wall": 5,
+    "length": 8.367,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 11.482,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215381,
+    "station": 2263.542,
+    "wall": 7,
+    "length": 7.579,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 12.019,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215381,
+    "station": 2263.542,
+    "wall": 9,
+    "length": 8.368,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 10.139,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215381,
+    "station": 2263.542,
+    "wall": 11,
+    "length": 3.315,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 11.334,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215441,
+    "station": 2474.851,
+    "wall": 3,
+    "length": 14.661,
+    "public_way": 723720309,
+    "public_kind": "path",
+    "public_name": "",
+    "distance": 1.168,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215441,
+    "station": 2474.851,
+    "wall": 7,
+    "length": 19.188,
+    "public_way": 27113002,
+    "public_kind": "residential",
+    "public_name": "Pod Děvínem",
+    "distance": 18.096,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215442,
+    "station": 2508.182,
+    "wall": 0,
+    "length": 8.02,
+    "public_way": 743436349,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 6.213,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215442,
+    "station": 2508.182,
+    "wall": 2,
+    "length": 3.404,
+    "public_way": 743436349,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 5.103,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215442,
+    "station": 2508.182,
+    "wall": 5,
+    "length": 6.001,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 11.818,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215442,
+    "station": 2508.182,
+    "wall": 7,
+    "length": 4.973,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 8.977,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215442,
+    "station": 2508.182,
+    "wall": 8,
+    "length": 7.127,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 9.748,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215442,
+    "station": 2508.182,
+    "wall": 10,
+    "length": 5.124,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 16.377,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215442,
+    "station": 2508.182,
+    "wall": 13,
+    "length": 3.764,
+    "public_way": 723720309,
+    "public_kind": "path",
+    "public_name": "",
+    "distance": 14.746,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215443,
+    "station": 2347.535,
+    "wall": 1,
+    "length": 7.038,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 8.835,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215443,
+    "station": 2347.535,
+    "wall": 3,
+    "length": 9.797,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 10.279,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215443,
+    "station": 2347.535,
+    "wall": 5,
+    "length": 7.038,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 8.891,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215443,
+    "station": 2347.535,
+    "wall": 7,
+    "length": 3.519,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 10.369,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215443,
+    "station": 2347.535,
+    "wall": 9,
+    "length": 31.169,
+    "public_way": 743436349,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 12.444,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215443,
+    "station": 2347.535,
+    "wall": 11,
+    "length": 3.456,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 10.537,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215448,
+    "station": 2546.012,
+    "wall": 8,
+    "length": 6.857,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 8.774,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215478,
+    "station": 2301.997,
+    "wall": 7,
+    "length": 7.01,
+    "public_way": 27112787,
+    "public_kind": "residential",
+    "public_name": "Pod Závěrkou",
+    "distance": 10.014,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215478,
+    "station": 2301.997,
+    "wall": 15,
+    "length": 6.03,
+    "public_way": 743436349,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 15.244,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215478,
+    "station": 2301.997,
+    "wall": 16,
+    "length": 11.054,
+    "public_way": 189055361,
+    "public_kind": "steps",
+    "public_name": "",
+    "distance": 16.036,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215583,
+    "station": 2177.731,
+    "wall": 11,
+    "length": 8.897,
+    "public_way": 141708285,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 19.062,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215587,
+    "station": 2427.234,
+    "wall": 0,
+    "length": 9.061,
+    "public_way": 141708285,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 9.733,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215591,
+    "station": 2440.737,
+    "wall": 3,
+    "length": 3.123,
+    "public_way": 36146454,
+    "public_kind": "residential",
+    "public_name": "Na Konvářce",
+    "distance": 10.532,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215591,
+    "station": 2440.737,
+    "wall": 7,
+    "length": 3.123,
+    "public_way": 27113002,
+    "public_kind": "residential",
+    "public_name": "Pod Děvínem",
+    "distance": 9.719,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215591,
+    "station": 2440.737,
+    "wall": 8,
+    "length": 4.62,
+    "public_way": 27113002,
+    "public_kind": "residential",
+    "public_name": "Pod Děvínem",
+    "distance": 10.6,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215591,
+    "station": 2440.737,
+    "wall": 11,
+    "length": 6.658,
+    "public_way": 27113002,
+    "public_kind": "residential",
+    "public_name": "Pod Děvínem",
+    "distance": 7.441,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215594,
+    "station": 2411.542,
+    "wall": 1,
+    "length": 3.649,
+    "public_way": 743436343,
+    "public_kind": "steps",
+    "public_name": "",
+    "distance": 7.986,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215594,
+    "station": 2411.542,
+    "wall": 3,
+    "length": 8.26,
+    "public_way": 743436343,
+    "public_kind": "steps",
+    "public_name": "",
+    "distance": 7.94,
+    "seeded_doors": 0
+   },
+   {
+    "way": 50215594,
+    "station": 2411.542,
+    "wall": 4,
+    "length": 3.448,
+    "public_way": 141708285,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 13.435,
+    "seeded_doors": 1
+   },
+   {
+    "way": 50215594,
+    "station": 2411.542,
+    "wall": 6,
+    "length": 9.771,
+    "public_way": 141708285,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 12.556,
+    "seeded_doors": 1
+   },
+   {
+    "way": 166807515,
+    "station": 2152.26,
+    "wall": 0,
+    "length": 10.216,
+    "public_way": 141708285,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 3.408,
+    "seeded_doors": 0
+   },
+   {
+    "way": 1375645463,
+    "station": 2214.693,
+    "wall": 0,
+    "length": 8.854,
+    "public_way": 141708285,
+    "public_kind": "footway",
+    "public_name": "",
+    "distance": 15.033,
+    "seeded_doors": 1
+   }
+  ]
+ },
+ "entrances": [
+  {
+   "way": 50215594,
+   "id": "35184422304426",
+   "wall": 3,
+   "target": "steps",
+   "wall_length": 8.26,
+   "wall_origin": [
+    -6.367,
+    -1936.794
+   ],
+   "tangent": [
+    -1.0,
+    0.0
+   ],
+   "normal": [
+    0.0,
+    1.0
+   ],
+   "u": 4.13,
+   "door_xz": [
+    -10.497,
+    -1936.794
+   ],
+   "yaw": 0.0,
+   "house_base": 53.243,
+   "house_eaves": 57.093,
+   "sill": 53.291,
+   "canopy_width": 1.5,
+   "ground_at_wall": 53.271,
+   "ground_1m": 53.222,
+   "public_way": {
+    "way": 743436343,
+    "highway": "steps",
+    "name": "",
+    "m": 7.94,
+    "cos": 0.989,
+    "point": [
+     -9.297,
+     -1928.945
+    ]
+   },
+   "printed_openings": [
+    [
+     0.676,
+     2.331,
+     54.473,
+     56.603
+    ],
+    [
+     5.929,
+     7.584,
+     54.473,
+     56.603
+    ]
+   ],
+   "replaces_window": {
+    "bay_index": 1,
+    "bay_center": 4.13,
+    "wall_key": [
+     -6.367,
+     -1936.794
+    ]
+   },
+   "path": {
+    "from": [
+     -10.497,
+     -1936.344
+    ],
+    "to": [
+     -9.432,
+     -1929.78
+    ],
+    "length": 6.65,
+    "direction": [
+     0.16,
+     0.987
+    ],
+    "pieces": [
+     {
+      "kind": "slab",
+      "center": [
+       -10.401,
+       -1935.752
+      ],
+      "half_length": 0.6,
+      "top": 53.302,
+      "ground_low": 53.156
+     },
+     {
+      "kind": "slab",
+      "center": [
+       -10.209,
+       -1934.567
+      ],
+      "half_length": 0.6,
+      "top": 53.231,
+      "ground_low": 53.085
+     },
+     {
+      "kind": "slab",
+      "center": [
+       -10.017,
+       -1933.383
+      ],
+      "half_length": 0.6,
+      "top": 53.159,
+      "ground_low": 53.014
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.895,
+       -1932.632
+      ],
+      "half_length": 0.16,
+      "top": 53.088,
+      "ground_low": 52.995
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.844,
+       -1932.317
+      ],
+      "half_length": 0.16,
+      "top": 53.069,
+      "ground_low": 52.976
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.793,
+       -1932.001
+      ],
+      "half_length": 0.16,
+      "top": 53.05,
+      "ground_low": 52.944
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.741,
+       -1931.685
+      ],
+      "half_length": 0.16,
+      "top": 52.992,
+      "ground_low": 52.872
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.69,
+       -1931.369
+      ],
+      "half_length": 0.16,
+      "top": 52.923,
+      "ground_low": 52.801
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.639,
+       -1931.053
+      ],
+      "half_length": 0.16,
+      "top": 52.869,
+      "ground_low": 52.742
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.588,
+       -1930.737
+      ],
+      "half_length": 0.16,
+      "top": 52.816,
+      "ground_low": 52.688
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.536,
+       -1930.421
+      ],
+      "half_length": 0.16,
+      "top": 52.762,
+      "ground_low": 52.635
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.485,
+       -1930.106
+      ],
+      "half_length": 0.16,
+      "top": 52.708,
+      "ground_low": 52.581
+     },
+     {
+      "kind": "step",
+      "center": [
+       -9.446,
+       -1929.864
+      ],
+      "half_length": 0.085,
+      "top": 52.654,
+      "ground_low": 52.552
+     }
+    ]
+   },
+   "checks": {
+    "drive_line_station_m": 2408.228,
+    "door_to_drive_line_m": 22.326,
+    "seen_from_drive_line_plan": true,
+    "plan_sight_m": 28.0,
+    "door_window_overlap_m": 0.0,
+    "canopy_window_overlap_m": 0.0,
+    "canopy_underside_above_sill_m": 2.35,
+    "canopy_top_below_eaves_m": 1.382,
+    "corner_clearance_m": 3.52,
+    "sill_minus_ground_at_wall_m": 0.02,
+    "path_length_m": 6.65,
+    "path_largest_rise_m": 0.072,
+    "path_slab_grade_max": 0.06,
+    "path_steps": 10,
+    "path_top_minus_highest_ground_min_m": 0.03,
+    "path_crosses_other_footprints": [],
+    "path_crosses_existing_solids": 0,
+    "path_end_minus_public_surface_0_3m_beyond_m": 0.163,
+    "path_end_surface": "pavement",
+    "player_clearance_m": 0.44
+   }
+  },
+  {
+   "way": 50215591,
+   "id": "35184422304423",
+   "wall": 11,
+   "target": "street",
+   "wall_length": 6.658,
+   "wall_origin": [
+    -45.361,
+    -1971.465
+   ],
+   "tangent": [
+    -0.664,
+    0.748
+   ],
+   "normal": [
+    0.748,
+    0.664
+   ],
+   "u": 3.36,
+   "door_xz": [
+    -47.591,
+    -1968.951
+   ],
+   "yaw": 48.428,
+   "house_base": 57.02,
+   "house_eaves": 60.87,
+   "sill": 57.348,
+   "canopy_width": 1.32,
+   "ground_at_wall": 57.328,
+   "ground_1m": 57.286,
+   "public_way": {
+    "way": 27113002,
+    "highway": "residential",
+    "name": "Pod Děvínem",
+    "m": 7.441,
+    "cos": 0.788,
+    "point": [
+     -46.222,
+     -1961.656
+    ]
+   },
+   "printed_openings": [
+    [
+     0.91,
+     2.61,
+     58.25,
+     60.38
+    ],
+    [
+     4.049,
+     5.749,
+     58.25,
+     60.38
+    ]
+   ],
+   "replaces_window": null,
+   "path": {
+    "from": [
+     -47.254,
+     -1968.653
+    ],
+    "to": [
+     -46.875,
+     -1966.081
+    ],
+    "length": 2.6,
+    "direction": [
+     0.146,
+     0.989
+    ],
+    "pieces": [
+     {
+      "kind": "slab",
+      "center": [
+       -47.166,
+       -1968.059
+      ],
+      "half_length": 0.6,
+      "top": 57.397,
+      "ground_low": 57.272
+     },
+     {
+      "kind": "slab",
+      "center": [
+       -46.991,
+       -1966.872
+      ],
+      "half_length": 0.6,
+      "top": 57.431,
+      "ground_low": 57.283
+     },
+     {
+      "kind": "slab",
+      "center": [
+       -46.889,
+       -1966.179
+      ],
+      "half_length": 0.1,
+      "top": 57.436,
+      "ground_low": 57.316
+     }
+    ]
+   },
+   "checks": {
+    "drive_line_station_m": 2444.948,
+    "door_to_drive_line_m": 7.188,
+    "seen_from_drive_line_plan": true,
+    "plan_sight_m": 31.7,
+    "door_window_overlap_m": 0.0,
+    "canopy_window_overlap_m": 0.0,
+    "canopy_underside_above_sill_m": 2.35,
+    "canopy_top_below_eaves_m": 1.102,
+    "corner_clearance_m": 2.688,
+    "sill_minus_ground_at_wall_m": 0.02,
+    "path_length_m": 2.6,
+    "path_largest_rise_m": 0.049,
+    "path_slab_grade_max": 0.028,
+    "path_steps": 0,
+    "path_top_minus_highest_ground_min_m": 0.03,
+    "path_crosses_other_footprints": [],
+    "path_crosses_existing_solids": 0,
+    "path_end_minus_public_surface_0_3m_beyond_m": 0.065,
+    "path_end_surface": "pavement",
+    "player_clearance_m": 0.44
+   }
+  }
+ ],
+ "cost": {
+  "triangles": {
+   "Konvářce house entries": 400,
+   "Konvářce house entries metal": 112
+  },
+  "walk_rows": 18
+ }
+}
