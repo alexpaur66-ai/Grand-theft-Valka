@@ -1,0 +1,96 @@
+--- a/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
++++ b/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
+@@ -16,6 +16,10 @@
+         const float Brake = 3.1f, Pull = 1.85f;
+         const int Rate = 120;
+         const float Dt = 1f / Rate;
++        // Acceleration ramps in at most Jerk m/s^3 after a stop or a slow
++        // patch. A standing car waits a seeded 0.45-1.05 s before it moves
++        // off, so drivers released by one event do not start in step.
++        const float Jerk = 4.5f;
+         readonly Driver[] drivers;
+         readonly DriveObstacle[] tram;
+         internal SightLine Occluders { get; }
+@@ -63,6 +67,8 @@
+             public double Station, Travel;
+             public float Speed, BrakeHold, Steer, Retry;
+             public int Signal;
++            public float Accel, Hold, Spacing;
++            public int Restarts;
+             public int End => Lane.Length - 1;
+ 
+             public Driver(string[] header, List<Point> lane)
+@@ -156,6 +162,7 @@
+             if (header == null) throw new InvalidDataException("Empty traffic file.");
+             routes.Add(new Driver(header, points));
+             drivers = routes.ToArray();
++            for (int i = 0; i < drivers.Length; ++i) drivers[i].Spacing = .9f * Hash01(i, 0);
+             Boxes = new DriveObstacle[Count];
+             for (int i = 0; i < Count; ++i)
+             {
+@@ -179,6 +186,13 @@
+             d.Junction = new JunctionDrive(controller, occupancy, slot, "RadlickaSouthbound",
+                 path, d.Pose, 2 * (HalfLength + .15f), Brake, .3f, 40, .48f);
+             d.Junction.Publish(d.Station, d.Speed);
++        }
++
++        static float Hash01(int lane, int n)
++        {
++            uint h = (uint)(lane * 73856093) ^ (uint)(n * 19349663) ^ 0x9e3779b9u;
++            h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
++            return (h & 0xffffff) / 16777216f;
+         }
+ 
+         static DriveObstacle Player(DriveModel car) => new DriveObstacle(
+@@ -217,7 +231,7 @@
+         void ParkOffstage(int i)
+         {
+             var d = drivers[i];
+-            d.Speed = d.BrakeHold = d.Steer = 0;
++            d.Speed = d.BrakeHold = d.Steer = d.Accel = d.Hold = 0;
+             d.Signal = 0;
+             d.Junction?.Reset();
+             d.Retry = 2f + .63f*i;
+@@ -323,15 +337,25 @@
+                             || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f));
+                     }
+                     if (!blocked) continue;
+-                    gap = d.KeepClear(Max(0, ahead - 2.5f));
++                    gap = d.KeepClear(Max(0, ahead - 2.5f - d.Spacing));
+                     break;
+                 }
+             }
+-            float target = Min(limit, Sqrt(2*Brake*Max(0, gap)));
++            double kb = Brake * .99 * Dt * .5;
++            float target = Min(limit, (float)Math.Max(0, Math.Sqrt(Math.Max(0,
++                kb*kb + 2*Brake*.99*Max(0, gap) - Brake*.99*Dt*v)) - kb));
+             double boundary = double.PositiveInfinity;
+             if (d.Junction != null)
+                 target = Min(target, d.Junction.Limit(d.Station, v, Dt, target, in gt, in foot.Body, out boundary));
+-            float next = Min(v + Pull*Dt, Max(target, v - Brake*Dt));
++            float rise = Min(Pull, d.Accel + Jerk*Dt);
++            if (v <= .01f && target <= .05f) d.Hold = -1;
++            else if (d.Hold < 0 && target > .05f) d.Hold = .45f + .6f*Hash01(i, ++d.Restarts);
++            if (d.Hold > 0)
++            {
++                d.Hold = Max(0, d.Hold - Dt);
++                if (d.Hold > 0) rise = 0;
++            }
++            float next = Min(v + rise*Dt, Max(target, v - Brake*Dt));
+             double advance = .5 * (next+v) * Dt;
+             if (d.End - d.Station - advance < .004) advance = d.End - d.Station;
+             if (d.Station + advance >= boundary)
+@@ -347,11 +371,13 @@
+             {
+                 d.Speed = 0;
+                 d.BrakeHold = .4f;
++                d.Accel = 0;
+                 return;
+             }
+             d.Station += advance;
+             d.Travel += advance;
+             d.Speed = d.Station < d.End ? next : 0;
++            d.Accel = Max(0, (d.Speed - v) / Dt);
+             d.BrakeHold = target < v-.004f || target <= .05f ? .35f : Max(0, d.BrakeHold-Dt);
+             Boxes[i] = body;
+         }

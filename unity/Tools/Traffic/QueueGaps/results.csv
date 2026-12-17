@@ -1,0 +1,17 @@
+scenario,lane,before_a,after_a,before_b,after_b,before_jerk,after_jerk,before_c,after_c
+gt_block,Radlická,2.137,2.841,0.000,0.650,222.0,4.5,79.6,70.4
+gt_block,Radlická north junction,2.169,2.292,0.000,0.833,222.0,4.5,50.6,46.8
+gt_block,Radlická to Anděl,2.161,2.725,0.000,0.967,222.0,4.5,71.6,60.8
+gt_block,Ostrovského,2.181,3.123,0.000,0.633,222.0,4.5,61.4,57.2
+gt_block,Kováků,2.183,2.767,0.000,0.642,222.0,4.5,54.5,48.5
+rate_30,Radlická,2.137,2.841,0.000,0.633,,,79.6,70.4
+rate_60,Radlická,2.137,2.841,0.000,0.650,,,79.6,70.4
+rate_144,Radlická,2.137,2.841,0.000,0.653,,,79.6,70.4
+walker,Radlická,0.001,0.001,,,222.0,4.5,4,4
+walker,Radlická north junction,0.033,0.033,,,222.0,4.5,1,1
+walker,Radlická to Anděl,1.635,2.589,,,222.0,4.5,6,6
+walker,Ostrovského,0.536,0.536,,,222.0,4.5,0,0
+walker,Kováků,1.726,2.557,,,222.0,4.5,0,0
+signal,Radlická north junction,12,12,0.000,0.818,10156.4,2093.2,3303.7,3303.7
+fleet,all,1.479,1.583,151,150,11915.6,2238.9,45161.2,44683.1
+shared_release,Křížová pair,0.008,0.533,0.008,0.825,0.000,0.292,,
