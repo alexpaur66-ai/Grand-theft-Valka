@@ -1,0 +1,1224 @@
+{
+ "edge_stock": 0.88,
+ "edge_dusk": 0.4,
+ "bearings": [
+  40,
+  50,
+  62,
+  75,
+  90
+ ],
+ "max_seam_step": {
+  "flat window": {
+   "afternoon": {
+    "stock": 0.3957,
+    "proposed": 0.3957
+   },
+   "overcast": {
+    "stock": 0.1179,
+    "proposed": 0.1179
+   },
+   "blue_hour": {
+    "stock": 0.1122,
+    "proposed": 0.0474
+   },
+   "night": {
+    "stock": 0.0193,
+    "proposed": 0.0111
+   }
+  },
+  "garden below the window": {
+   "afternoon": {
+    "stock": 0.372,
+    "proposed": 0.372
+   },
+   "overcast": {
+    "stock": 0.1114,
+    "proposed": 0.1114
+   },
+   "blue_hour": {
+    "stock": 0.1084,
+    "proposed": 0.0465
+   },
+   "night": {
+    "stock": 0.0177,
+    "proposed": 0.011
+   }
+  },
+  "hill road (RIDGE.md eye)": {
+   "afternoon": {
+    "stock": 0.1271,
+    "proposed": 0.1271
+   },
+   "overcast": {
+    "stock": 0.0356,
+    "proposed": 0.0356
+   },
+   "blue_hour": {
+    "stock": 0.037,
+    "proposed": 0.0022
+   },
+   "night": {
+    "stock": 0.0064,
+    "proposed": 0.0015
+   }
+  }
+ },
+ "seams": {
+  "flat window": {
+   "eye": [
+    3.248,
+    62.1,
+    -2085.264
+   ],
+   "looks": {
+    "afternoon": {
+     "stock": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.75,
+       "seam_distance": 747.0,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.7141,
+       "above": 0.3184,
+       "darkest_above": 0.2938,
+       "dark_drop": 0.4203
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.8,
+       "seam_distance": 670.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.7136,
+       "above": 0.5752,
+       "darkest_above": 0.4111,
+       "dark_drop": 0.3025
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -5.0,
+       "seam_distance": 773.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6733,
+       "darkest_above": 0.3696,
+       "dark_drop": 0.3445
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -5.0,
+       "seam_distance": 777.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6722,
+       "darkest_above": 0.3604,
+       "dark_drop": 0.3538
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.85,
+       "seam_distance": 776.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6102,
+       "darkest_above": 0.4085,
+       "dark_drop": 0.3056
+      }
+     ],
+     "proposed": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.75,
+       "seam_distance": 747.0,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.7141,
+       "above": 0.3184,
+       "darkest_above": 0.2938,
+       "dark_drop": 0.4203
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.8,
+       "seam_distance": 670.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.7136,
+       "above": 0.5752,
+       "darkest_above": 0.4111,
+       "dark_drop": 0.3025
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -5.0,
+       "seam_distance": 773.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6733,
+       "darkest_above": 0.3696,
+       "dark_drop": 0.3445
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -5.0,
+       "seam_distance": 777.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6722,
+       "darkest_above": 0.3604,
+       "dark_drop": 0.3538
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.85,
+       "seam_distance": 776.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6102,
+       "darkest_above": 0.4085,
+       "dark_drop": 0.3056
+      }
+     ]
+    },
+    "overcast": {
+     "stock": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.75,
+       "seam_distance": 747.0,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.6,
+       "above": 0.4821,
+       "darkest_above": 0.4614,
+       "dark_drop": 0.1386
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.8,
+       "seam_distance": 670.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.6,
+       "above": 0.5609,
+       "darkest_above": 0.4946,
+       "dark_drop": 0.1054
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -5.0,
+       "seam_distance": 773.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5886,
+       "darkest_above": 0.4906,
+       "dark_drop": 0.1094
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -5.0,
+       "seam_distance": 777.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5883,
+       "darkest_above": 0.4917,
+       "dark_drop": 0.1083
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.85,
+       "seam_distance": 776.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5708,
+       "darkest_above": 0.4968,
+       "dark_drop": 0.1032
+      }
+     ],
+     "proposed": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.75,
+       "seam_distance": 747.0,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.6,
+       "above": 0.4821,
+       "darkest_above": 0.4614,
+       "dark_drop": 0.1386
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.8,
+       "seam_distance": 670.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.6,
+       "above": 0.5609,
+       "darkest_above": 0.4946,
+       "dark_drop": 0.1054
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -5.0,
+       "seam_distance": 773.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5886,
+       "darkest_above": 0.4906,
+       "dark_drop": 0.1094
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -5.0,
+       "seam_distance": 777.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5883,
+       "darkest_above": 0.4917,
+       "dark_drop": 0.1083
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.85,
+       "seam_distance": 776.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5708,
+       "darkest_above": 0.4968,
+       "dark_drop": 0.1032
+      }
+     ]
+    },
+    "blue_hour": {
+     "stock": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.75,
+       "seam_distance": 747.0,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.2126,
+       "above": 0.1004,
+       "darkest_above": 0.0966,
+       "dark_drop": 0.1159
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.8,
+       "seam_distance": 670.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.17,
+       "above": 0.1674,
+       "darkest_above": 0.1206,
+       "dark_drop": 0.0494
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -5.0,
+       "seam_distance": 773.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2007,
+       "darkest_above": 0.1142,
+       "dark_drop": 0.0986
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -5.0,
+       "seam_distance": 777.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2005,
+       "darkest_above": 0.1127,
+       "dark_drop": 0.1001
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.85,
+       "seam_distance": 776.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.1779,
+       "darkest_above": 0.1198,
+       "dark_drop": 0.093
+      }
+     ],
+     "proposed": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.75,
+       "seam_distance": 747.0,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.2126,
+       "above": 0.1652,
+       "darkest_above": 0.0977,
+       "dark_drop": 0.1148
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.8,
+       "seam_distance": 670.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.17,
+       "above": 0.2098,
+       "darkest_above": 0.1267,
+       "dark_drop": 0.0433
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -5.0,
+       "seam_distance": 773.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2122,
+       "darkest_above": 0.1302,
+       "dark_drop": 0.0826
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -5.0,
+       "seam_distance": 777.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2122,
+       "darkest_above": 0.1251,
+       "dark_drop": 0.0877
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.85,
+       "seam_distance": 776.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2106,
+       "darkest_above": 0.1308,
+       "dark_drop": 0.082
+      }
+     ]
+    },
+    "night": {
+     "stock": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.75,
+       "seam_distance": 747.0,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.0418,
+       "above": 0.0225,
+       "darkest_above": 0.0216,
+       "dark_drop": 0.0202
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.8,
+       "seam_distance": 670.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.0358,
+       "above": 0.0374,
+       "darkest_above": 0.027,
+       "dark_drop": 0.0088
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -5.0,
+       "seam_distance": 773.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0456,
+       "above": 0.0448,
+       "darkest_above": 0.0256,
+       "dark_drop": 0.02
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -5.0,
+       "seam_distance": 777.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0461,
+       "above": 0.0448,
+       "darkest_above": 0.0252,
+       "dark_drop": 0.0208
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.85,
+       "seam_distance": 776.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.046,
+       "above": 0.0398,
+       "darkest_above": 0.0268,
+       "dark_drop": 0.0192
+      }
+     ],
+     "proposed": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.75,
+       "seam_distance": 747.0,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.0418,
+       "above": 0.0369,
+       "darkest_above": 0.0219,
+       "dark_drop": 0.0199
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.8,
+       "seam_distance": 670.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.0358,
+       "above": 0.0469,
+       "darkest_above": 0.0284,
+       "dark_drop": 0.0075
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -5.0,
+       "seam_distance": 773.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0456,
+       "above": 0.0474,
+       "darkest_above": 0.0292,
+       "dark_drop": 0.0164
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -5.0,
+       "seam_distance": 777.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0461,
+       "above": 0.0474,
+       "darkest_above": 0.028,
+       "dark_drop": 0.0181
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.85,
+       "seam_distance": 776.6,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.046,
+       "above": 0.0471,
+       "darkest_above": 0.0292,
+       "dark_drop": 0.0168
+      }
+     ]
+    }
+   }
+  },
+  "garden below the window": {
+   "eye": [
+    9.519,
+    59.637,
+    -2081.727
+   ],
+   "looks": {
+    "afternoon": {
+     "stock": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.6,
+       "seam_distance": 742.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.7141,
+       "above": 0.3421,
+       "darkest_above": 0.2729,
+       "dark_drop": 0.4412
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.6,
+       "seam_distance": 664.9,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.7133,
+       "above": 0.5378,
+       "darkest_above": 0.4004,
+       "dark_drop": 0.3129
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -4.8,
+       "seam_distance": 775.2,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6639,
+       "darkest_above": 0.379,
+       "dark_drop": 0.3351
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.85,
+       "seam_distance": 772.7,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6859,
+       "darkest_above": 0.3719,
+       "dark_drop": 0.3422
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.65,
+       "seam_distance": 779.3,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.5741,
+       "darkest_above": 0.3853,
+       "dark_drop": 0.3288
+      }
+     ],
+     "proposed": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.6,
+       "seam_distance": 742.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.7141,
+       "above": 0.3421,
+       "darkest_above": 0.2729,
+       "dark_drop": 0.4412
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.6,
+       "seam_distance": 664.9,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.7133,
+       "above": 0.5378,
+       "darkest_above": 0.4004,
+       "dark_drop": 0.3129
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -4.8,
+       "seam_distance": 775.2,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6639,
+       "darkest_above": 0.379,
+       "dark_drop": 0.3351
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.85,
+       "seam_distance": 772.7,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6859,
+       "darkest_above": 0.3719,
+       "dark_drop": 0.3422
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.65,
+       "seam_distance": 779.3,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.5741,
+       "darkest_above": 0.3853,
+       "dark_drop": 0.3288
+      }
+     ]
+    },
+    "overcast": {
+     "stock": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.6,
+       "seam_distance": 742.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.6,
+       "above": 0.4886,
+       "darkest_above": 0.4571,
+       "dark_drop": 0.1429
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.6,
+       "seam_distance": 664.9,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.6,
+       "above": 0.5505,
+       "darkest_above": 0.4936,
+       "dark_drop": 0.1063
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -4.8,
+       "seam_distance": 775.2,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5859,
+       "darkest_above": 0.4924,
+       "dark_drop": 0.1075
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.85,
+       "seam_distance": 772.7,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5921,
+       "darkest_above": 0.4951,
+       "dark_drop": 0.1049
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.65,
+       "seam_distance": 779.3,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5607,
+       "darkest_above": 0.4789,
+       "dark_drop": 0.1211
+      }
+     ],
+     "proposed": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.6,
+       "seam_distance": 742.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.6,
+       "above": 0.4886,
+       "darkest_above": 0.4571,
+       "dark_drop": 0.1429
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.6,
+       "seam_distance": 664.9,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.6,
+       "above": 0.5505,
+       "darkest_above": 0.4936,
+       "dark_drop": 0.1063
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -4.8,
+       "seam_distance": 775.2,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5859,
+       "darkest_above": 0.4924,
+       "dark_drop": 0.1075
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.85,
+       "seam_distance": 772.7,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5921,
+       "darkest_above": 0.4951,
+       "dark_drop": 0.1049
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.65,
+       "seam_distance": 779.3,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5607,
+       "darkest_above": 0.4789,
+       "dark_drop": 0.1211
+      }
+     ]
+    },
+    "blue_hour": {
+     "stock": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.6,
+       "seam_distance": 742.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.2124,
+       "above": 0.104,
+       "darkest_above": 0.0934,
+       "dark_drop": 0.119
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.6,
+       "seam_distance": 664.9,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.1667,
+       "above": 0.1589,
+       "darkest_above": 0.1188,
+       "dark_drop": 0.0479
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -4.8,
+       "seam_distance": 775.2,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.1977,
+       "darkest_above": 0.1157,
+       "dark_drop": 0.0972
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.85,
+       "seam_distance": 772.7,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2047,
+       "darkest_above": 0.1144,
+       "dark_drop": 0.0984
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.65,
+       "seam_distance": 779.3,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.1697,
+       "darkest_above": 0.1163,
+       "dark_drop": 0.0965
+      }
+     ],
+     "proposed": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.6,
+       "seam_distance": 742.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.2124,
+       "above": 0.1659,
+       "darkest_above": 0.0949,
+       "dark_drop": 0.1175
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.6,
+       "seam_distance": 664.9,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.1667,
+       "above": 0.2091,
+       "darkest_above": 0.1191,
+       "dark_drop": 0.0476
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -4.8,
+       "seam_distance": 775.2,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.212,
+       "darkest_above": 0.1308,
+       "dark_drop": 0.082
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.85,
+       "seam_distance": 772.7,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2124,
+       "darkest_above": 0.1337,
+       "dark_drop": 0.0791
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.65,
+       "seam_distance": 779.3,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.21,
+       "darkest_above": 0.1167,
+       "dark_drop": 0.0961
+      }
+     ]
+    },
+    "night": {
+     "stock": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.6,
+       "seam_distance": 742.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.041,
+       "above": 0.0233,
+       "darkest_above": 0.0209,
+       "dark_drop": 0.0201
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.6,
+       "seam_distance": 664.9,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.0357,
+       "above": 0.0355,
+       "darkest_above": 0.0266,
+       "dark_drop": 0.0091
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -4.8,
+       "seam_distance": 775.2,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0458,
+       "above": 0.0442,
+       "darkest_above": 0.0259,
+       "dark_drop": 0.0199
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.85,
+       "seam_distance": 772.7,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0455,
+       "above": 0.0457,
+       "darkest_above": 0.0256,
+       "dark_drop": 0.0199
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.65,
+       "seam_distance": 779.3,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0462,
+       "above": 0.0379,
+       "darkest_above": 0.026,
+       "dark_drop": 0.0202
+      }
+     ],
+     "proposed": [
+      {
+       "bearing": 40,
+       "seam_pitch": -3.6,
+       "seam_distance": 742.4,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.041,
+       "above": 0.0371,
+       "darkest_above": 0.0213,
+       "dark_drop": 0.0197
+      },
+      {
+       "bearing": 50,
+       "seam_pitch": -4.6,
+       "seam_distance": 664.9,
+       "seam_hit": "Architecture/Distance:Roof 1 1 0",
+       "below": 0.0357,
+       "above": 0.0467,
+       "darkest_above": 0.0267,
+       "dark_drop": 0.0091
+      },
+      {
+       "bearing": 62,
+       "seam_pitch": -4.8,
+       "seam_distance": 775.2,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0458,
+       "above": 0.0474,
+       "darkest_above": 0.0293,
+       "dark_drop": 0.0165
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.85,
+       "seam_distance": 772.7,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0455,
+       "above": 0.0475,
+       "darkest_above": 0.0299,
+       "dark_drop": 0.0156
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.65,
+       "seam_distance": 779.3,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0462,
+       "above": 0.0469,
+       "darkest_above": 0.0261,
+       "dark_drop": 0.0201
+      }
+     ]
+    }
+   }
+  },
+  "hill road (RIDGE.md eye)": {
+   "eye": [
+    34.2,
+    54.157,
+    -2108.19
+   ],
+   "looks": {
+    "afternoon": {
+     "stock": [
+      null,
+      null,
+      {
+       "bearing": 62,
+       "seam_pitch": -4.4,
+       "seam_distance": 778.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6666,
+       "darkest_above": 0.4192,
+       "dark_drop": 0.2949
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.4,
+       "seam_distance": 776.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6605,
+       "darkest_above": 0.3891,
+       "dark_drop": 0.325
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.3,
+       "seam_distance": 774.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.587,
+       "darkest_above": 0.3557,
+       "dark_drop": 0.3584
+      }
+     ],
+     "proposed": [
+      null,
+      null,
+      {
+       "bearing": 62,
+       "seam_pitch": -4.4,
+       "seam_distance": 778.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6666,
+       "darkest_above": 0.4192,
+       "dark_drop": 0.2949
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.4,
+       "seam_distance": 776.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.6605,
+       "darkest_above": 0.3891,
+       "dark_drop": 0.325
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.3,
+       "seam_distance": 774.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.7141,
+       "above": 0.587,
+       "darkest_above": 0.3557,
+       "dark_drop": 0.3584
+      }
+     ]
+    },
+    "overcast": {
+     "stock": [
+      null,
+      null,
+      {
+       "bearing": 62,
+       "seam_pitch": -4.4,
+       "seam_distance": 778.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5867,
+       "darkest_above": 0.4978,
+       "dark_drop": 0.1022
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.4,
+       "seam_distance": 776.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.585,
+       "darkest_above": 0.4897,
+       "dark_drop": 0.1103
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.3,
+       "seam_distance": 774.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5644,
+       "darkest_above": 0.4893,
+       "dark_drop": 0.1106
+      }
+     ],
+     "proposed": [
+      null,
+      null,
+      {
+       "bearing": 62,
+       "seam_pitch": -4.4,
+       "seam_distance": 778.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5867,
+       "darkest_above": 0.4978,
+       "dark_drop": 0.1022
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.4,
+       "seam_distance": 776.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.585,
+       "darkest_above": 0.4897,
+       "dark_drop": 0.1103
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.3,
+       "seam_distance": 774.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.6,
+       "above": 0.5644,
+       "darkest_above": 0.4893,
+       "dark_drop": 0.1106
+      }
+     ]
+    },
+    "blue_hour": {
+     "stock": [
+      null,
+      null,
+      {
+       "bearing": 62,
+       "seam_pitch": -4.4,
+       "seam_distance": 778.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.198,
+       "darkest_above": 0.1218,
+       "dark_drop": 0.0911
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.4,
+       "seam_distance": 776.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.1971,
+       "darkest_above": 0.1172,
+       "dark_drop": 0.0956
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.3,
+       "seam_distance": 774.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.1758,
+       "darkest_above": 0.1118,
+       "dark_drop": 0.101
+      }
+     ],
+     "proposed": [
+      null,
+      null,
+      {
+       "bearing": 62,
+       "seam_pitch": -4.4,
+       "seam_distance": 778.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2121,
+       "darkest_above": 0.1293,
+       "dark_drop": 0.0835
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.4,
+       "seam_distance": 776.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.212,
+       "darkest_above": 0.1264,
+       "dark_drop": 0.0864
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.3,
+       "seam_distance": 774.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.2128,
+       "above": 0.2106,
+       "darkest_above": 0.1311,
+       "dark_drop": 0.0817
+      }
+     ]
+    },
+    "night": {
+     "stock": [
+      null,
+      null,
+      {
+       "bearing": 62,
+       "seam_pitch": -4.4,
+       "seam_distance": 778.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0461,
+       "above": 0.0442,
+       "darkest_above": 0.0273,
+       "dark_drop": 0.0188
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.4,
+       "seam_distance": 776.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0459,
+       "above": 0.044,
+       "darkest_above": 0.0262,
+       "dark_drop": 0.0197
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.3,
+       "seam_distance": 774.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0457,
+       "above": 0.0393,
+       "darkest_above": 0.025,
+       "dark_drop": 0.0207
+      }
+     ],
+     "proposed": [
+      null,
+      null,
+      {
+       "bearing": 62,
+       "seam_pitch": -4.4,
+       "seam_distance": 778.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0461,
+       "above": 0.0474,
+       "darkest_above": 0.0289,
+       "dark_drop": 0.0172
+      },
+      {
+       "bearing": 75,
+       "seam_pitch": -4.4,
+       "seam_distance": 776.1,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0459,
+       "above": 0.0474,
+       "darkest_above": 0.0283,
+       "dark_drop": 0.0176
+      },
+      {
+       "bearing": 90,
+       "seam_pitch": -4.3,
+       "seam_distance": 774.0,
+       "seam_hit": "Architecture/Distance:Smíchov outer terrain 1",
+       "below": 0.0457,
+       "above": 0.047,
+       "darkest_above": 0.0292,
+       "dark_drop": 0.0164
+      }
+     ]
+    }
+   }
+  }
+ }
+}
