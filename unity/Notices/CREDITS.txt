@@ -40,8 +40,8 @@ https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
 https://creativecommons.org/licenses/by/4.0/
 
 Datový podklad © IPR Praha. Building roof heights measured from
-IPR Praha Budovy 3D (sheets Prah 7-2 and 7-3, model month August 2009,
-Křižík 2010-07), CC BY 4.0, were compared with ČÚZK DMR 5G ground and
+IPR Praha Budovy 3D (sheets Prah 7-2 and 7-3, model month August 2009),
+CC BY 4.0, were compared with ČÚZK DMR 5G ground and
 used to check or set building heights. The measurements are in
 unity/Tools/HillHeights and the Architecture studies.
 https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
