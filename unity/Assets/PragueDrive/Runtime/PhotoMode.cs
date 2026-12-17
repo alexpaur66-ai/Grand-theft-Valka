@@ -82,12 +82,14 @@ namespace PragueDrive
             dragging = drag;
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
             float wheel = Input.mouseScrollDelta.y;
-            float aimScale = (onFoot ? -1 : 1) / PhotoCamera.DegreesPerPixel;
+            // Orbit adds horizontal movement, walking subtracts it. Both subtract vertical movement.
+            float yawScale = (onFoot ? -1 : 1) / PhotoCamera.DegreesPerPixel;
             Compose(Input.GetKeyDown(KeyCode.R) || pad.Has(WalkCommand.ResetPhoto)
                 ? new PhotoControls { Reset = true } : new PhotoControls
             {
                 DeltaTime = dt,
-                MouseX = -delta.x + pad.Yaw * aimScale, MouseY = delta.y + pad.Pitch * aimScale,
+                MouseX = -delta.x + pad.Yaw * yawScale,
+                MouseY = delta.y - pad.Pitch / PhotoCamera.DegreesPerPixel,
                 RadiusChange = -wheel * .55f,
                 FocalChange = dt * 40 * Mathf.Clamp(zoom + pad.Zoom, -1, 1) + (onFoot ? wheel * 4 : 0),
                 RollChange = dt * 30 * Mathf.Clamp(roll + pad.Roll, -1, 1)

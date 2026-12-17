@@ -39,6 +39,10 @@ static class Program
             game.Require(game.State == Mode.Replay, "LB did not open driving replay");
             Tap(LeftShoulder);
             game.Require(game.State == Mode.Driving, "LB did not leave replay");
+            Tap(View);
+            game.Require(game.State == Mode.Photo && !game.OnFoot, "View did not open the car orbit");
+            PhotoAim(false);
+            Tap(B);
             game.Tick(DPadDown, ly: short.MaxValue);
             game.Require(game.OnFoot, "D-pad Down did not leave the stopped GT after replay");
             var door = Position;
@@ -99,6 +103,20 @@ static class Program
             VehicleSwitch();
         }
 
+        void PhotoAim(bool walking)
+        {
+            foreach (short axis in new short[] { 20000, -20000 })
+            {
+                game.Tick(rx: axis, ry: axis);
+                var controls = game.photo.Controls;
+                game.Require(axis * controls.MouseY > 0, "Stick up must look up in both photo views");
+                game.Require(axis * controls.MouseX * (walking ? -1 : 1) > 0, "Photo yaw reversed");
+            }
+            game.Tick();
+            game.Require(game.photo.Controls.MouseX == 0 && game.photo.Controls.MouseY == 0,
+                "Camera kept moving with a neutral stick");
+        }
+
         void KeyboardAndPhoto()
         {
             Wait(() => MathF.Abs(YawDelta(60)) < .05f, 3, "Right stick could not turn the walker",
@@ -119,6 +137,7 @@ static class Program
             game.Tick(View, keys: new[] { Key.W });
             game.Tick(keys: new[] { Key.W });
             game.Require(game.State == Mode.Photo, "View did not enter photo mode");
+            PhotoAim(true);
             game.Tick(RightShoulder, ly: 18000, rx: 20000, ry: 10000, keys: new[] { Key.Q });
             var photo = game.photo.Controls;
             game.Require(photo.MouseX != 0 && photo.MouseY != 0 && photo.FocalChange > 0 && photo.RollChange == 0,
