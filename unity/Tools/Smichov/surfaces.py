@@ -198,10 +198,17 @@ def extend(base):
                 gravel=sh.difference(base['gravel'], cover, grid_size=STEP))
 
 
+@lru_cache(maxsize=1)
+def district():
+    """Keep the established tile layout outside the two new road tiles."""
+    return extend(make_layers(include_extensions=False))
+
+
 @lru_cache(maxsize=2)
 def make_layers(include_extensions=True):
     if include_extensions:
-        return extend(make_layers(include_extensions=False))
+        from DriveLinks import corridor
+        return corridor.extend(district())
     envelope = sh.set_precision(sh.box(*OUTER), STEP)
     roads, paths, plazas, tracks, gravel = [], [], [], [], []
     for f in layer('roads')['features']:

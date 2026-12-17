@@ -7,7 +7,10 @@ import numpy as np
 import shapely as sh
 from shapely import LineString
 from geometry import DATA, RES, elevation, samples, write_pack
-from surfaces import make_layers, OUTER, CURB, layer, STEP
+from DriveLinks import corridor, planting
+from DriveLinks.Verge import build as verge
+from HillGarage.ground import Ground
+from surfaces import district, make_layers, OUTER, CURB, layer, STEP
 from markings import add_markings
 from andel_contacts import arcade_outline
 from DomovyLife import placement as recycling
@@ -41,13 +44,16 @@ def cells(tile, pitch):
     return sh.box(a.ravel(),b.ravel(),np.minimum(a+pitch,e).ravel(),np.minimum(b+pitch,n).ravel())
 
 
-def triangles(shape, tile, near):
+def triangles(shape, tile, near, *, refine=True):
     # Clip to the imprinted height field. All types share the same cell
     # boundaries at their seams. Constrained triangulation preserves holes.
     crop = sh.intersection(shape, sh.box(*tile), grid_size=STEP)
     if crop.area < .00001:
         return None
-    squares = cells(tile, 6 if near else 12)
+    if refine and corridor.active(tile):
+        squares = corridor.contours()[tile[0]]
+    else:
+        squares = cells(tile, 6 if near else 12)
     cuts = sh.intersection(squares, crop, grid_size=STEP)
     cuts = cuts[sh.area(cuts)>.00001]
     faces = sh.get_parts(sh.constrained_delaunay_triangles(cuts))
@@ -93,7 +99,7 @@ def build_ground(tiles_out, collision, tri, name, key, openings=None, *, levels=
     collision.append((code,coords))
 
 
-def kerbs(meshes, road, openings=None):
+def kerbs(meshes, road, openings=None, *, connector=False):
     # The border is raised, but it is never registered as a solid obstacle.
     # Both the near-vertical fascia and the granite cap follow every curve.
     polys = sh.get_parts(sh.orient_polygons(road,exterior_cw=True))
@@ -107,6 +113,10 @@ def kerbs(meshes, road, openings=None):
     t = edges.mean(axis=1)
     groups = np.floor(t[:,0]/192).astype(int)*100+np.floor(t[:,1]/192).astype(int)
     for group in np.unique(groups):
+        # Segmentation controls the material order. Rebuild only the two
+        # kerb groups on this road when joining the previously separate rings.
+        if (group in (-108, -107)) != connector:
+            continue
         visible, order = hill_garage.open_kerb(edges[groups==group])
         if openings is not None:
             visible, order, lo, hi, lengths = openings.unchanged_kerbs(visible, order)
@@ -231,6 +241,8 @@ def obstacles(ceilings=None, *, fleet=True):
     # Append the porch cheek after the established collision groups.
     source = Path(__file__).parent / 'HillHomes/proposed-collisions.json'
     result.extend(json.loads(source.read_text(encoding='utf-8'))['cheek'])
+    # Low retaining walls at the newly cut Franty Kocourka bend.
+    result.extend(verge.contacts())
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 
@@ -256,7 +268,8 @@ def write_ground(parts):
 
 def build():
     layers = make_layers()
-    openings = Openings(layers['road'])
+    original = district()
+    openings = Openings(original['road'])
     meshes, ground, floor, pad = [], [], [], []
     pad_levels = {}
     recycling_pad = recycling.strip()
@@ -267,7 +280,9 @@ def build():
         key = str(tile[0])+' '+str(tile[1])
         near = sh.distance(path,sh.box(*tile))<170
         for name, (code, *_) in PAVING.items():
-            tri = triangles(layers[name], tile, near)
+            # Preserve the exact triangulation and texture order elsewhere.
+            local = layers if corridor.active(tile) else original
+            tri = triangles(local[name], tile, near)
             if tri is None: continue
             # Audit the area of the source layers before the local transfer.
             a, b = tri[:,1]-tri[:,0], tri[:,2]-tri[:,0]
@@ -288,9 +303,13 @@ def build():
     build_ground(meshes, ground, np.concatenate(floor), 'asphalt', 'Pod Děvínem garage')
     build_ground(meshes, ground, np.concatenate(pad), 'stone', 'Domovy recycling pad', levels=pad_levels)
     write_ground(ground)
-    kerbs(meshes,layers['road'],openings)
+    kerbs(meshes,original['road'],openings)
+    kerbs(meshes,layers['road'],openings,connector=True)
     openings.finish(meshes)
     add_markings(meshes,ground[:street_groups],layers)
+    installed = Ground(RES / "Ground.bytes")
+    meshes.extend(verge.meshes(installed))
+    meshes.extend(planting.meshes(installed))
     write_pack(RES / 'Street.bytes', assign_hill_footways(meshes))
 
 
