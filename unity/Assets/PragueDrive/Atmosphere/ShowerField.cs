@@ -153,8 +153,8 @@ namespace PragueDrive
             return cover;
         }
 
-        // Centre of the GT's sloped pane, ahead of the driver's seat. A roof
-        // can clear this point while the rear tyres are still outside.
+        // The pane may clear the canopy before the tyres. Sample each car's
+        // own windscreen centre instead of using the camera or the axles.
         internal static float GlassRain(float rain, ReadOnlySpan<(DriveObstacle area, float height)> roofs,
                                         DriveModel car) => GlassRain(rain, roofs, RidePose.Of(car));
 
@@ -162,7 +162,15 @@ namespace PragueDrive
                                         in RidePose pose)
         {
             if (rain <= 0) return 0;
-            float yaw = pose.Yaw * (PI / 180);
+            const float radians = PI / 180;
+            float yaw = pose.Yaw * radians;
+            if (pose.Crossover)
+            {
+                // Midpoint of the centre column in the baked crossover pane.
+                var rotation = Quaternion.CreateFromYawPitchRoll(yaw, pose.Pitch * radians, pose.Roll * radians);
+                var centre = Vector3.Transform(new Vector3(0, 1.1825f - .508f, .7443f), rotation);
+                return rain * (1 - CoverAt(roofs, (float)pose.X + centre.X, pose.BodyHeight + .508f + centre.Y, (float)pose.Z + centre.Z));
+            }
             return rain * (1 - CoverAt(roofs, (float)pose.X + .65f * Sin(yaw), pose.BodyHeight + 1.055f,
                                        (float)pose.Z + .65f * Cos(yaw)));
         }

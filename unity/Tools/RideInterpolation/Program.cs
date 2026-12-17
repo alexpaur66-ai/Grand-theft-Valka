@@ -444,7 +444,10 @@ static partial class RideCheck
         {
             var p = Flat(0, 0, 0);
             var view = new RidePresentation(p.Car);
-            for (int i = 0; i < 1000; ++i) view.Advance(p.Car, 1f / 144);
+            // Use the same hot loop through the runtime's startup and tiering
+            // interval. A 1,000-frame warm-up still left one-off allocations
+            // in the first 20,000 calls. Measure every call after warm-up.
+            for (int i = 0; i < 100_000; ++i) view.Advance(p.Car, 1f / 144);
             var sw = new Stopwatch();
             long before = GC.GetAllocatedBytesForCurrentThread();
             sw.Start();

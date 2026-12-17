@@ -29,7 +29,7 @@ Physics with and without presentation at 144 Hz: final pose identical True, impa
 GT wet route at 144 Hz: identical physics True, 0 impacts, max error vs ideal 0.12 mm position, 0.49 mm height, 0.058° angle
 GT wet replay: 689 poses, 230 sub-tick, 111 sheltered, 186 skid strips, bump 1.00
 Crossover wet route at 144 Hz: identical physics True, 0 impacts, max error vs ideal 0.13 mm position, 0.58 mm height, 0.056° angle
-Crossover wet replay: 707 poses, 236 sub-tick, 118 sheltered, 170 skid strips, bump 1.00
+Crossover wet replay: 707 poses, 236 sub-tick, 117 sheltered, 170 skid strips, bump 1.00
 Recovery: snapped exactly True, first frame after moves 0.00 mm
 Pause: pose held True; first resumed frame moves 67.6 mm at 35.0 km/h (one frame is 67.5 mm)
 GT reverse at 144 Hz: speed 22.9 km/h, gear -1, max error vs ideal 0.10 mm position, 0.00 mm height, 0.035° angle, forward slip while reversing straight 0.00 mm
@@ -46,5 +46,5 @@ Crossover exit while settling: without Snap the parked car stays drawn 1.73° pi
 GT slalom at 144 Hz: steering rim from the model would lead the drawn wheels by up to 30.6°; presented max error vs ideal 0.09 mm position, 0.00 mm height, 0.095° angle
 Crossover slalom at 144 Hz: steering rim from the model would lead the drawn wheels by up to 31.7°; presented max error vs ideal 0.09 mm position, 0.03 mm height, 0.095° angle
 Rest: drift over 2 s 0.0000 mm
-Cost: 341 ns per Advance on this machine (.NET 8, not Unity/IL2CPP), 0 bytes allocated over 2,000,000 calls
+Cost: 496 ns per Advance on this machine (.NET 8, not Unity/IL2CPP), 0 bytes allocated over 2,000,000 calls
 PASS  RideInterpolation

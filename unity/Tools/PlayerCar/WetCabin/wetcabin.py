@@ -1,9 +1,9 @@
 """Fit wipers and a seat-view windscreen layer to the crossover's own glass.
 
 Everything is measured from the checked-in resource
-Assets/PragueDrive/Resources/Car/Crossover.bytes (body/Glass) and from the
-crossover constants in Cabin/CrossoverCabin.cs and Cabin/GtCabin.cs. Nothing
-is written into Assets/. Units are metres in the car frame: +X right, +Y up,
+crossover body bake (body/Glass) and from the crossover constants in
+Cabin/CrossoverCabin.cs and Cabin/GtCabin.cs. The writer updates the local
+fit and the production linkage table. Units are metres in the car frame: +X right, +Y up,
 +Z forward, origin on the road between the axles.
 
     python3 -B unity/Tools/PlayerCar/WetCabin/wetcabin.py            # rewrite layout.json
@@ -330,16 +330,16 @@ def disc(centre, radius, height, sides=12):
     return np.concatenate(P), np.concatenate(N), np.array(I)
 
 
-def merge(parts, color):
+def merge(parts):
     P, N, I, off = [], [], [], 0
-    for p, n, i in parts:
+    colors = []
+    for (p, n, i), color in parts:
         P.append(p)
         N.append(n)
         I.append(i + off)
+        colors.append(np.tile(np.array(color, np.uint8), (len(p), 1)))
         off += len(p)
-    P, N = np.concatenate(P), np.concatenate(N)
-    C = np.tile(np.array(color, np.uint8), (len(P), 1))
-    return P, N, np.concatenate(I), C
+    return np.concatenate(P), np.concatenate(N), np.concatenate(I), np.concatenate(colors)
 
 
 SATIN = (38, 40, 43, 255)
@@ -348,17 +348,25 @@ RUBBER = (20, 21, 23, 255)
 
 def spindle_parts(layout):
     r = layout['hinge']
-    return merge([disc((0, 0, .004), .013, .016),              # spindle cap
-                  box((0, r * .5, .016), (.014, r, .008)),     # pressed arm
-                  box((0, r - .008, .014), (.011, .03, .007))], SATIN)  # hook
+    pressed_steel = (50, 54, 58, 255)
+    return merge([
+        (disc((0, 0, .004), .013, .014, sides=8), RUBBER),             # rubber socket
+        (disc((0, 0, .010), .0105, .004, sides=8), pressed_steel),     # spindle cap
+        (box((0, r * .5, .015), (.012, r, .007)), SATIN),
+        (box((0, r * .43, .018), (.006, r * .65, .002)), pressed_steel),
+        (box((0, r - .008, .014), (.011, .030, .007)), SATIN), # hook
+    ])
 
 
 def blade_parts(layout):
     h = layout['half']
-    return merge([box((0, 0, .0025), (.0024, 2 * h, .005)),     # rubber lip
-                  box((0, 0, .0065), (.007, 2 * h - .01, .003)),  # spring spine
-                  box((0, 0, .011), (.006, 1.2 * h, .006)),     # bridge
-                  box((0, 0, .015), (.011, .024, .009))], RUBBER)  # clip
+    spring = (42, 46, 48, 255)
+    return merge([
+        (box((0, 0, .0025), (.0024, 2 * h, .005)), RUBBER),   # rubber lip
+        (box((0, 0, .0065), (.006, 2 * h - .010, .003)), spring),
+        (box((0, 0, .010), (.006, 1.15 * h, .005)), SATIN),   # bridge
+        (box((0, 0, .014), (.010, .024, .008)), spring),      # clip
+    ])
 
 
 def screen_parts(pane):
@@ -374,7 +382,8 @@ def screen_parts(pane):
         for k in range(cols - 1):
             a, b, c, d = j * cols + k, j * cols + k + 1, (j + 1) * cols + k + 1, (j + 1) * cols + k
             I += [a, c, b, a, d, c]      # faces the driver
-    N = np.tile(-pane.out, (len(P), 1))
+    N = -np.cross(np.gradient(g, axis=1), np.gradient(g, axis=0)).reshape(-1, 3)
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
     return P, N, np.array(I), np.stack((x, s), 1)
 
 
@@ -386,7 +395,7 @@ def batches(pane, layout):
                             colors=C, smoothness=.3, metallic=.05))
     P, N, I, uv = screen_parts(pane)
     out.append(dict(name='Glass', part='wetScreen', mode='glass', positions=P, normals=N, indices=I,
-                    uvs=uv, colors=np.tile(np.array([255, 255, 255, 18], np.uint8), (len(P), 1)),
+                    uvs=uv, colors=np.tile(np.array([82, 132, 144, 0], np.uint8), (len(P), 1)),
                     smoothness=.819, metallic=.09))
     return out
 
@@ -487,6 +496,7 @@ def seat_view(pack, pane, layout, view, sight):
 
 
 CSHARP = HERE / 'CrossoverWipers.cs'
+RUNTIME_CSHARP = pc.ASSETS / 'Cabin/CrossoverWipers.cs'
 
 
 def csharp(pane, layout):
@@ -533,8 +543,25 @@ def csharp(pane, layout):
 
 # ---------------------------------------------------------------------------
 
+def baked_geometry(batches):
+    # PD01 stores float32 positions. Use the same values when fitting from source.
+    return [dict(part=b['part'], name=b['name'], mode=b.get('mode', 'solid'),
+                 P=np.asarray(b['positions'], np.float32).astype(float),
+                 I=np.asarray(b['indices'], np.int64).reshape(-1, 3)) for b in batches]
+
+
+def production_batches(body):
+    grid, _ = windscreen(baked_geometry(body))
+    data = json.loads(LAYOUT.read_text(encoding='utf8'))
+    if np.round(grid, 5).tolist() != data['grid']:
+        raise ValueError('The crossover pane changed. Run unity/Tools/PlayerCar/WetCabin/wetcabin.py')
+    return batches(Pane(grid), data['layout'])
+
+
 def build():
-    pack = pc.read_pack(PACK)
+    sys.path.insert(0, str(HERE.parent))
+    from build import generate_body
+    pack = baked_geometry(generate_body())
     grid, front = windscreen(pack)
     pane = Pane(grid)
     view = crossover_view()
@@ -581,13 +608,15 @@ def main():
         print('wrote', args.pack)
     if args.check:
         code = csharp(pane, data['layout'])
-        for path, body in ((LAYOUT, text), (CSHARP, code)):
+        for path, body in ((LAYOUT, text), (CSHARP, code), (RUNTIME_CSHARP, code)):
             if not path.is_file() or path.read_text(encoding='utf8') != body:
                 sys.exit(path.name + ' is stale. Run unity/Tools/PlayerCar/WetCabin/wetcabin.py')
         print('layout.json and CrossoverWipers.cs are current')
     elif not args.pack:
         LAYOUT.write_text(text, encoding='utf8')
-        CSHARP.write_text(csharp(pane, data['layout']), encoding='utf8')
+        code = csharp(pane, data['layout'])
+        CSHARP.write_text(code, encoding='utf8')
+        RUNTIME_CSHARP.write_text(code, encoding='utf8')
         print(json.dumps(data['layout']), json.dumps(data['coverage']))
 
 

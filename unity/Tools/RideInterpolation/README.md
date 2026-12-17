@@ -19,6 +19,8 @@ dotnet run -c Release --project unity/Checks/StreetFeel -- --wet
 - `make_traced.py` generates a test-only copy of the three physics sources. The copy reports the pose after every tick and exposes the fractional tick. The check compares all four wheels, steering, body, impacts, bumps and controls with the live model on the same inputs. It then compares each presented frame with interpolation between the last two *actual* ticks.
 - `make_hooks.py --check` reads the integrated C# files. It checks that every step updates the presentation once, that resets and successful transitions snap it, and that rendering uses the shared pose. The original `hooks.diff` is a historical proposal. To reproduce it against an earlier checkout use `python3 -B unity/Tools/RideInterpolation/make_hooks.py --source /path/to/bff5178 --check`. The runtime already includes the integration.
 
+The allocation check warms the update loop for 100,000 iterations and then measures all two million subsequent calls. Shorter startup runs on .NET 8 intermittently reported a small allocation early in the window. This measures a running loop. It does not establish startup cost or performance in a Unity player.
+
 ## Runtime contract
 
 `PragueGame` calls `Advance(Car, dt)` immediately after `Car.Step` with the same time interval. The presentation mirrors the model's 250 ms clamp and fractional-tick rounding. Simulation, road grip, collisions, traffic, signal requests, scoring and control decisions use the current model. The presentation never writes back.

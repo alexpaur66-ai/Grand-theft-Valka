@@ -59,6 +59,8 @@ jobs:
           done
       - name: Check the ride and camera from 30 to 240 Hz on dry and wet streets
         run: dotnet run --configuration Release --project unity/Tools/RideInterpolation
+      - name: Sweep the crossover windscreen and both wiper arms
+        run: dotnet run --configuration Release --project unity/Tools/PlayerCar/WetCabin/Check
       - name: Walk from the hill parking bay to the four uphill photo stops
         run: dotnet run --configuration Release --project unity/Tools/PhotoWalk/HillStops/Reach
       - name: Check the climb, return, side streets and braking in a shower

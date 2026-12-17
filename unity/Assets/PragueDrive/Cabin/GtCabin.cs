@@ -88,9 +88,9 @@ namespace PragueDrive
 
         public float WiperSpeed => wipers.SignedSpeed;
 
-        public void SetRain(float intensity, float driveTime, float speed)
+        public void SetRain(float intensity, float driveTime, float speed, bool restart)
         {
-            wipers.Step(intensity, driveTime, speed);
+            wipers.Step(intensity, driveTime, speed, restart);
             if (cabin.activeSelf) Wipe();
         }
 

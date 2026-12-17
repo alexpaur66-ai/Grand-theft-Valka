@@ -60,6 +60,18 @@ namespace PragueDrive
                 for (int f = 0; f < 200; f++) drive.Step(0, 6.5f + f / fps);
                 Check(drive.Sweep == 0, "Blades park when dry");
             }
+            var resumed = new WiperDrive();
+            for (int i = 0; i < 80; i++) resumed.Step(1, i / 60f, 24);
+            Check(resumed.Creep > 0 && resumed.StrokeStart >= 0, "Wet crank should have reached its old state");
+            resumed.Step(.8f, 900, 0, restart: true);
+            Check(resumed.Time == 900 && resumed.StrokeStart == 900 && resumed.PreviousStroke == -1000 &&
+                  resumed.Sweep == 0 && resumed.Creep == 0 && resumed.SignedSpeed == 0,
+                  "Switching cars starts from the parked blade, with a fresh clock and no stale motion");
+            resumed.Step(.8f, 900.25f, 0);
+            Check(resumed.Sweep > 0 && resumed.SignedSpeed > 0, "Wet start does not wait a prior dwell");
+            resumed.Step(0, 1, 0, restart: true);
+            Check(resumed.Sweep == 0 && resumed.PreviousStroke == -1000 && resumed.StrokeStart == -1000,
+                  "Dry swap leaves the crank parked");
             Console.WriteLine(failures == 0 ? "PASS  crossover wiper table: arm frames, one-way sweep, stops, 15–144 Hz crank, dry park" : failures + " failures");
             Environment.Exit(failures == 0 ? 0 : 1);
         }

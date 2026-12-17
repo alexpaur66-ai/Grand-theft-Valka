@@ -99,7 +99,13 @@ namespace PragueDrive
             }
         }
 
-        public void SetActive(bool active) => root.gameObject.SetActive(active);
+        bool rainPrimed;
+
+        public void SetActive(bool active)
+        {
+            if (!active) rainPrimed = false;
+            root.gameObject.SetActive(active);
+        }
 
         public bool HasDoors => door[0] != null;
 
@@ -135,9 +141,16 @@ namespace PragueDrive
             foreach (var part in doorPaint) part.SetPropertyBlock(paint.Index == 0 ? null : doorTint);
         }
 
-        public float WiperSpeed => cabin?.WiperSpeed ?? 0;
+        public float WiperSpeed => crossover?.WiperSpeed ?? cabin?.WiperSpeed ?? 0;
 
-        public void SetRain(float intensity, float driveTime, float speed) => cabin?.SetRain(intensity, driveTime, speed);
+        public void SetRain(float intensity, float driveTime, float speed)
+        {
+            // The inactive car keeps no crank running. Rebase its clock on selection.
+            bool restart = !rainPrimed;
+            rainPrimed = true;
+            if (crossover != null) crossover.SetRain(intensity, driveTime, speed, restart);
+            else cabin.SetRain(intensity, driveTime, speed, restart);
+        }
 
         public bool Gloves { get; private set; }
         public bool ToggleGloves() => Gloves = cabin.ToggleGloves();

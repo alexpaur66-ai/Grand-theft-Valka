@@ -102,6 +102,18 @@ class WetCabin(unittest.TestCase):
         self.assertIn('centre + rotation * (eye - Pivot)', gt)
         self.assertIn('rotation * Quaternion.Euler(', gt)
 
+    def test_production_screen(self):
+        self.assertTrue({'bladeL', 'bladeR', 'spindleL', 'spindleR', 'wetScreen'} <=
+                        {b['part'] for b in self.pack})
+        pane = next(b for b in wc.batches(self.pane, self.layout) if b['part'] == 'wetScreen')
+        self.assertTrue((pane['colors'][:, 3] == 0).all())
+        source = self.grid.reshape(-1, 3)
+        np.testing.assert_allclose(pane['uvs'], np.stack(self.pane.coords(source), axis=1), atol=1e-6)
+        centre = (source[22] + source[31]) * .5
+        np.testing.assert_allclose(centre, [0, 1.1825, .7443], atol=2e-5)
+        code = (pc.ASSETS / 'Atmosphere/ShowerField.cs').read_text()
+        self.assertIn('1.1825f - .508f, .7443f', code)
+
     def test_scratch_pack(self):
         batches = wc.batches(self.pane, self.layout)
         parts = sorted(b['part'] for b in batches)
