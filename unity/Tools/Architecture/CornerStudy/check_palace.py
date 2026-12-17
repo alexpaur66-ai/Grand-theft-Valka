@@ -152,9 +152,13 @@ def measure():
               if abs(n[1]) > .999 and abs(c[1]-head) < 1e-4 and a > 1]
     assert soffit and all(n[1] < 0 for n in soffit), 'the shop soffit must face down'
 
-    # Clearances in plan from the outermost line of the two walls.
-    outer = [LineString([Point(spec['edges'][s][0]), Point(spec['edges'][s][1])]).offset_curve(
-        palace.SPEC['mullion_out']) for s in palace.SIDES]
+    # The wall generator measures depth to the right of each edge.
+    # GEOS instead measures a positive offset to its left.
+    reach = palace.SPEC['mullion_out']
+    outer = [LineString(spec['edges'][s][:2]).offset_curve(-reach) for s in palace.SIDES]
+    for line in outer:
+        mid = line.interpolate(.5, normalized=True)
+        assert abs(mid.distance(shape) - reach) < 1e-5, 'clearance line must sit on exterior mullion caps'
     near = []
     for name, x, z, r in collision_rows():
         d = min(o.distance(Point(x, z)) for o in outer) - r

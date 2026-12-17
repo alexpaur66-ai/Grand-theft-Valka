@@ -124,9 +124,9 @@ building's ground pad (median ground on the outline), 1.895 m.
 | Bounds of the new geometry | x −140.201…−90.351, y 1.022…24.895, z −44.449…−21.868 |
 | Furthest point outside the footprint | 0.12 m (mullion caps) |
 | Inside a neighbouring footprint | 0 m. The mapped outlines overlap the corner block by up to 0.15 m at the west end, so the front stops short there |
-| Nearest collision row | 1.55 m (a fixture at −120.25, −23.20; boxes taken as their circumscribed circles) |
-| Nearest furniture point | tree 4.10 m, street lamp 4.82 m, waste basket 4.85 m |
-| Nearest sidewalk line / Plzeňská carriageway line / tram line | 1.68 / 4.92 / 7.48 m |
+| Nearest collision row | 1.31 m from a fixture at −120.25, −23.20, measured from the outer caps to the circumscribed circle of the collision box |
+| Nearest furniture point | tree 3.86 m, street lamp 4.58 m, waste basket 4.61 m |
+| Nearest sidewalk line / Plzeňská carriageway line / tram line | 1.51 / 4.79 / 7.26 m |
 | Triangles added | 3,186 in the dedicated layer. The generic walls they replace are skipped |
 
 ## Checks

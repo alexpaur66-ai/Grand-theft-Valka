@@ -22,37 +22,37 @@
  },
  "collision_clearance_m": [
   [
-   1.551,
+   1.311,
    "fixture",
    -120.248,
    -23.197
   ],
   [
-   3.893,
+   3.653,
    "foliage",
    -88.932,
    -24.094
   ],
   [
-   4.849,
+   4.609,
    "fixture",
    -85.922,
    -35.454
   ],
   [
-   4.954,
+   4.803,
    "fixture",
    -88.619,
    -20.088
   ],
   [
-   5.053,
+   4.813,
    "fixture",
    -85.911,
    -33.664
   ],
   [
-   5.872,
+   5.801,
    "fixture",
    -146.102,
    -25.814
@@ -60,53 +60,53 @@
  ],
  "nearest_furniture_m": [
   [
-   4.097,
+   3.857,
    "tree",
    "17601055357533"
   ],
   [
-   4.819,
+   4.579,
    "street_lamp",
    "17605084854421"
   ],
   [
-   4.853,
+   4.613,
    "waste_basket",
    "17605084778957"
   ],
   [
-   4.962,
+   4.782,
    "crossing",
    "17601100975722"
   ],
   [
-   7.115,
+   7.001,
    "bus_stop",
    "17597866509101"
   ],
   [
-   7.246,
+   7.088,
    "tram_crossing",
    "17601100975727"
   ]
  ],
  "nearest_sidewalk_line_m": [
   [
-   1.682,
+   1.514,
    "roads",
    "path",
    "sidewalk",
    ""
   ],
   [
-   1.736,
+   1.514,
    "roads",
    "path",
    "sidewalk",
    ""
   ],
   [
-   1.736,
+   1.514,
    "roads",
    "path",
    "sidewalk",
@@ -115,28 +115,28 @@
  ],
  "nearest_carriageway_or_track_m": [
   [
-   4.917,
+   4.787,
    "roads",
    "minor_road",
    "residential",
    "Plzeňská"
   ],
   [
-   7.477,
+   7.263,
    "tram",
    "rail",
    "tram",
    ""
   ],
   [
-   9.443,
+   9.265,
    "roads",
    "minor_road",
    "residential",
    "Stroupežnického"
   ]
  ],
- "route_centreline_m": 14.727,
+ "route_centreline_m": 14.591,
  "sight_lines": [
   {
    "s_m": 40,

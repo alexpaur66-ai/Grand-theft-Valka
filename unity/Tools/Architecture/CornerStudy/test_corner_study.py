@@ -90,6 +90,9 @@ class Generator(unittest.TestCase):
         self.assertLessEqual(r['max_outside_footprint_m'], palace.SPEC['mullion_out'] + .02)
         self.assertEqual(r['max_inside_neighbour_m'], 0)
         self.assertGreater(min(c[0] for c in r['collision_clearance_m']), 1.0)
+        # The nearest fixture is 1.431 m from the wall, measured to its
+        # collision circle. The projecting mullions reduce that clearance.
+        self.assertAlmostEqual(r['collision_clearance_m'][0][0], 1.431 - palace.SPEC['mullion_out'], places=3)
         self.assertGreater(r['nearest_sidewalk_line_m'][0][0], 1.0)
         self.assertLess(r['triangles_added'], 4000)
 
