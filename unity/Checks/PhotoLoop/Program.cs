@@ -215,6 +215,49 @@ static class Program
                 Check(Abs(Shader.Lamp.x + 19.4671f) < .001f && Abs(Shader.Lamp.y - 5.848f) < .001f &&
                       Abs(Shader.Lamp.z - 24.8384f) < .001f,"Light left its shade");
         }
+        void GardenWindow()
+        {
+            void WalkTo(float x, float z) => Go(view.Person, view.Inside.At(x,z), step:()=>view.Step(Dt));
+            WalkTo(-3.401f,4.44f);
+            WalkTo(-1.56f,4.44f);
+            WalkTo(-1.56f,2.25f);
+            WalkTo(-3.10f,2.22f);
+            WalkTo(-3.20f,1.30f);
+            WalkTo(-3.33f,.79f);
+            Check(view.Prompt(outside).Contains("Pull cord · Open the window") && view.RoomEnclosure == 1,
+                "The cord is unreachable from the wall print");
+            var source = AudioSource.Last;
+            var cord = art.Window["cord"].transform.parent;
+            var sash = art.Window["vent"].transform.parent;
+            var muted = default(MixLevels).With(MixBus.Master,0);
+            view.MixVent(.44f, muted, false);
+            Check(E() == "Window opening", "Did not pull the cord");
+            view.Step(Dt);
+            Check(source.Cues == 0 && source.volume == 0,"Master mute leaked the release");
+            view.MixVent(.44f,default(MixLevels).With(MixBus.Ambience,0),false);
+            Check(source.volume == 0,"Ambience mute leaked into the garden");
+            var mix = default(MixLevels).With(MixBus.Master,50).With(MixBus.Ambience,70);
+            view.MixVent(.44f,mix,false);
+            Check(Abs(source.volume - Pow(.44f * .5f * .7f,1.5f)) < .00001f,"Wrong latch fader curve");
+            float before = cord.localPosition.y;
+            view.MixVent(.44f,mix,true);
+            view.Step(0);
+            Check(source.paused && before == cord.localPosition.y,"Vent moved while paused");
+            view.MixVent(.44f,mix,false);
+            for (int i = 0; i < Hz; ++i) view.Step(Dt);
+            Check(source.Cues == 1 && source.LastCue.name.EndsWith("Stay") &&
+                  Abs(cord.localPosition.y + GardenVent.Travel) < .0001f && sash.localRotation.w < .99f &&
+                  Abs(view.RoomEnclosure - GardenVent.OpenEnclosure) < .0001f,"Sash did not settle");
+            Check(E() == "Window closing","Could not close the window");
+            for (int i = 0; i < Hz; ++i) view.Step(Dt);
+            Check(source.Cues == 2 && source.LastCue.name.EndsWith("Seat") && view.RoomEnclosure == 1 &&
+                  cord.localPosition.y == 0,"Latch did not seat on closing");
+            view.MixVent(0,mix,false);
+            E();
+            view.Step(Dt);
+            Check(source.Cues == 2,"Global mute leaked a release cue");
+        }
+
         void ToCounter()
         {
             Go(view.Person,view.Inside.At(0,3.6f),step:()=>view.Step(Dt));
@@ -279,8 +322,9 @@ static class Program
             PausePreview(view);
             Check(frame.Texture == wanted,"Pause or photo mode replaced the home selection");
             if (home.Key == "City") CheckBedroom(false);
+            else GardenWindow();
             view.Exit();
-            Check(Shader.Lamp.w == 0, "Bedroom light stayed on in the street");
+            Check(Shader.Lamp.w == 0 && view.RoomEnclosure == 1,"Room state escaped into the street");
         }
 
         // Return after enough saves to evict both originals from the recent
@@ -297,10 +341,15 @@ static class Program
             {
                 view.Sync();
                 Check(Shader.Lamp.w == 0, "Bedroom light followed us to Na Konvářce");
+                Check(Abs(view.RoomEnclosure - GardenVent.OpenEnclosure) < .0001f,
+                    "Window did not remember the last pull across visits");
             }
             view.Exit();
         }
         view.Dispose();
+        Check(AudioClip.Created.Count >= 3 && AudioClip.Created.All(clip => !clip),
+            "Garden audio clips survived disposal");
+        Console.WriteLine("PASS  Home lights, garden window, latch mix, muting and return visits");
         Check(Texture2D.Created.All(t=>t.Destroyed == 1),"Ending the session left a reduced texture or sample alive");
         Check(Directory.GetFiles(Path.Combine(album,PhotoAlbum.Folder),"*.png").Length == 7,"Ending the session touched PNG files");
         Console.WriteLine("PASS  sample, fresh PNGs, two independent orders, keyboard choice and cancellation, both real home frames, travel and release");

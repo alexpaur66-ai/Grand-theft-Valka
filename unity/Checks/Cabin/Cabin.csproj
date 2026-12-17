@@ -12,7 +12,10 @@
     <Compile Include="../../Assets/PragueDrive/Cabin/CabinLook.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/CabinMirror.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/CrossoverCabin.cs" />
+    <Compile Include="../../Assets/PragueDrive/Cabin/CrossoverRearMirror.cs" />
+    <Compile Include="../../Assets/PragueDrive/Cabin/ReverseMirrorShape.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/CrossoverWipers.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
+    <Compile Include="../../Assets/PragueDrive/Runtime/ExteriorDriver.cs" />
   </ItemGroup>
 </Project>

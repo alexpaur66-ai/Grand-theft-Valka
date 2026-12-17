@@ -1,0 +1,552 @@
+mode,s,street,look,batches,submitted,needed
+drive,0.0,Plzeňská,ahead,83,370296,141262
+drive,10.0,Plzeňská,ahead,110,555895,231667
+drive,20.0,Plzeňská,ahead,127,632100,282655
+drive,30.0,Plzeňská,ahead,117,585036,268248
+drive,40.0,Plzeňská,ahead,116,584317,256276
+drive,50.0,Plzeňská,ahead,110,567467,244024
+drive,60.0,Plzeňská,ahead,104,547417,225596
+drive,70.0,Plzeňská,ahead,95,525921,202780
+drive,80.0,Plzeňská,ahead,91,505156,190205
+drive,90.0,Plzeňská,ahead,100,570420,202598
+drive,100.0,Plzeňská,ahead,80,440887,168261
+drive,110.0,Plzeňská,ahead,77,440302,156567
+drive,120.0,Plzeňská,ahead,77,440302,140215
+drive,130.0,Plzeňská,ahead,77,440302,119825
+drive,140.0,Plzeňská,ahead,75,439367,110986
+drive,150.0,Plzeňská,ahead,74,429559,96768
+drive,160.0,Plzeňská,ahead,63,309522,79693
+drive,170.0,Plzeňská,ahead,60,299092,72034
+drive,180.0,Plzeňská,ahead,59,273144,63201
+drive,190.0,Plzeňská,ahead,54,259591,56081
+drive,200.0,Plzeňská,ahead,54,259591,51198
+drive,210.0,Plzeňská,ahead,47,245533,46581
+drive,220.0,Radlická,ahead,258,1097934,763502
+drive,230.0,Radlická,ahead,259,1105666,763730
+drive,240.0,Radlická,ahead,266,1120468,764981
+drive,250.0,Radlická,ahead,261,1100681,757845
+drive,260.0,Radlická,ahead,264,1107166,757578
+drive,270.0,Radlická,ahead,261,1064866,753921
+drive,280.0,Radlická,ahead,258,1060359,740892
+drive,290.0,Radlická,ahead,258,1065723,736526
+drive,300.0,Radlická,ahead,256,1055597,731995
+drive,310.0,Radlická,ahead,257,1065601,728424
+drive,320.0,Radlická,ahead,253,973462,714915
+drive,330.0,Radlická,ahead,249,953540,706447
+drive,340.0,Radlická,ahead,245,934292,698630
+drive,350.0,Radlická,ahead,243,931748,691771
+drive,360.0,Radlická,ahead,240,904192,683805
+drive,370.0,Radlická,ahead,242,906406,675902
+drive,380.0,Radlická,ahead,241,905534,668769
+drive,390.0,Radlická,ahead,238,905014,656916
+drive,400.0,Radlická,ahead,237,890332,653073
+drive,410.0,Radlická,ahead,241,908974,644284
+drive,420.0,Radlická,ahead,233,889306,621368
+drive,430.0,Radlická,ahead,236,893533,609467
+drive,440.0,Radlická,ahead,230,889127,600566
+drive,450.0,Radlická,ahead,229,891534,592208
+drive,460.0,Radlická,ahead,225,884119,585185
+drive,470.0,Radlická,ahead,218,850876,568075
+drive,480.0,Radlická,ahead,219,853143,541958
+drive,490.0,Radlická,ahead,213,851462,530762
+drive,500.0,Radlická,ahead,211,827933,526111
+drive,510.0,Radlická,ahead,210,801308,519909
+drive,520.0,Radlická,ahead,210,808646,507503
+drive,530.0,Radlická,ahead,216,855670,492763
+drive,540.0,Radlická,ahead,210,853486,474657
+drive,550.0,Radlická,ahead,207,793986,472433
+drive,560.0,Radlická,ahead,206,793966,457267
+drive,570.0,Radlická,ahead,210,809010,488007
+drive,580.0,Radlická,ahead,207,824644,458085
+drive,590.0,Radlická,ahead,200,820136,450311
+drive,600.0,Radlická,ahead,193,800487,435983
+drive,610.0,Radlická,ahead,187,751364,413288
+drive,620.0,Radlická,ahead,190,753944,401617
+drive,630.0,Radlická,ahead,190,752102,398146
+drive,640.0,Radlická,ahead,177,615633,398153
+drive,650.0,Radlická,ahead,182,620728,397556
+drive,660.0,Radlická,ahead,182,622752,397434
+drive,670.0,Radlická,ahead,183,584613,411026
+drive,680.0,Radlická,ahead,191,599370,410545
+drive,690.0,Radlická,ahead,191,599370,412408
+drive,700.0,Radlická,ahead,195,611422,408988
+drive,710.0,Radlická,ahead,197,612675,412974
+drive,720.0,Radlická,ahead,194,602305,415111
+drive,730.0,Radlická,ahead,201,644191,431170
+drive,740.0,Radlická,ahead,206,672550,446309
+drive,750.0,Radlická,ahead,209,685010,447645
+drive,760.0,Radlická,ahead,210,697763,448117
+drive,770.0,Radlická,ahead,215,703317,449772
+drive,780.0,Radlická,ahead,217,691511,447134
+drive,790.0,Radlická,ahead,220,694898,433658
+drive,800.0,Radlická,ahead,215,670000,433024
+drive,810.0,Radlická,ahead,215,664759,444914
+drive,820.0,Radlická,ahead,217,667420,453431
+drive,830.0,Radlická,ahead,218,669800,455585
+drive,840.0,Radlická,ahead,219,666164,457336
+drive,850.0,Radlická,ahead,216,683227,458879
+drive,860.0,Radlická,ahead,214,681367,463850
+drive,870.0,Radlická,ahead,218,691315,461135
+drive,880.0,Radlická,ahead,217,681377,466195
+drive,890.0,Radlická,ahead,218,677355,468574
+drive,900.0,Radlická,ahead,232,732186,482317
+drive,910.0,Radlická,ahead,237,779830,506464
+drive,920.0,Radlická,ahead,243,793167,531478
+drive,930.0,Radlická,ahead,243,793167,537189
+drive,940.0,Radlická,ahead,246,816484,547866
+drive,950.0,Radlická,ahead,245,816424,552085
+drive,960.0,Radlická,ahead,245,814212,566779
+drive,970.0,Radlická,ahead,246,822391,584143
+drive,980.0,Radlická,ahead,246,810023,593373
+drive,990.0,Radlická,ahead,246,811583,600477
+drive,1000.0,Radlická,ahead,247,820055,602323
+drive,1010.0,Radlická,ahead,243,825012,604144
+drive,1020.0,Radlická,ahead,259,873090,617009
+drive,1030.0,Radlická,ahead,257,867470,618159
+drive,1040.0,Radlická,ahead,263,878460,629577
+drive,1050.0,Radlická,ahead,276,954784,648427
+drive,1060.0,Radlická,ahead,286,1022250,730328
+drive,1070.0,Radlická,ahead,298,1109729,700267
+drive,1080.0,Radlická,ahead,295,1106882,692325
+drive,1090.0,Radlická,ahead,303,1148647,694673
+drive,1100.0,Radlická,ahead,303,1175920,699903
+drive,1110.0,Radlická,ahead,307,1202558,705350
+drive,1120.0,Radlická,ahead,307,1214468,702065
+drive,1130.0,Radlická,ahead,310,1198773,699420
+drive,1140.0,Radlická,ahead,306,1184509,716397
+drive,1150.0,Radlická,ahead,309,1189155,736780
+drive,1160.0,Radlická,ahead,274,1042780,733704
+drive,1170.0,Radlická,ahead,302,1174927,753832
+drive,1180.0,Radlická,ahead,300,1173099,768604
+drive,1190.0,Radlická,ahead,297,1163403,779778
+drive,1200.0,Radlická,ahead,298,1182385,786573
+drive,1210.0,Radlická,ahead,297,1171251,789650
+drive,1220.0,Radlická,ahead,294,1167937,790897
+drive,1230.0,Radlická,ahead,290,1153405,794558
+drive,1240.0,Radlická,ahead,288,1149012,792639
+drive,1250.0,Radlická,ahead,242,907376,580555
+drive,1260.0,Radlická,ahead,264,985708,691144
+drive,1270.0,Radlická,ahead,293,1158785,808646
+drive,1280.0,Křížová,ahead,297,1176771,832711
+drive,1290.0,Křížová,ahead,294,1172562,834953
+drive,1300.0,Křížová,ahead,301,1222945,897127
+drive,1310.0,Křížová,ahead,308,1235495,898659
+drive,1320.0,Křížová,ahead,302,1215447,914012
+drive,1330.0,Křížová,ahead,305,1219142,910990
+drive,1340.0,Křížová,ahead,303,1212873,903135
+drive,1350.0,Křížová,ahead,302,1207058,890856
+drive,1360.0,Křížová,ahead,310,1218012,894954
+drive,1370.0,Křížová,ahead,300,1124522,852544
+drive,1380.0,Křížová,ahead,302,1124992,859873
+drive,1390.0,Křížová,ahead,309,1170411,858273
+drive,1400.0,Křížová,ahead,302,1146826,898579
+drive,1410.0,Křížová,ahead,307,1202126,925276
+drive,1420.0,Křížová,ahead,312,1189194,937279
+drive,1430.0,Křížová,ahead,310,1172837,947179
+drive,1440.0,Křížová,ahead,306,1167962,957137
+drive,1450.0,Křížová,ahead,314,1168967,963777
+drive,1460.0,Křížová,ahead,314,1164462,962340
+drive,1470.0,Křížová,ahead,302,1118715,953038
+drive,1480.0,Křížová,ahead,301,1117698,952470
+drive,1490.0,Křížová,ahead,300,1109066,952600
+drive,1500.0,Křížová,ahead,300,1109060,952531
+drive,1510.0,Křížová,ahead,296,1078197,951538
+drive,1520.0,Křížová,ahead,299,1069881,945707
+drive,1530.0,Křížová,ahead,302,1088509,913059
+drive,1540.0,Křížová,ahead,302,1092383,886201
+drive,1550.0,Křížová,ahead,303,1094682,876251
+drive,1560.0,Křížová,ahead,301,1089594,871396
+drive,1570.0,Křížová,ahead,289,1050812,823419
+drive,1580.0,Křížová,ahead,287,1045452,799808
+drive,1590.0,Křížová,ahead,284,1041870,756408
+drive,1600.0,Křížová,ahead,284,1043796,744089
+drive,1610.0,Křížová,ahead,279,1033414,729090
+drive,1620.0,Křížová,ahead,282,1026059,704939
+drive,1630.0,Křížová,ahead,280,1014247,725219
+drive,1640.0,Křížová,ahead,280,1005825,711405
+drive,1650.0,Křížová,ahead,276,996332,700497
+drive,1660.0,Křížová,ahead,276,988406,683211
+drive,1670.0,Křížová,ahead,267,920844,673999
+drive,1680.0,Křížová,ahead,267,939743,693678
+drive,1690.0,Křížová,ahead,265,925105,681891
+drive,1700.0,Křížová,ahead,260,903627,669449
+drive,1710.0,Křížová,ahead,258,889695,655216
+drive,1720.0,Křížová,ahead,256,876552,640561
+drive,1730.0,Křížová,ahead,253,871398,627487
+drive,1740.0,Křížová,ahead,248,864894,603974
+drive,1750.0,Křížová,ahead,246,864230,590131
+drive,1760.0,Křížová,ahead,252,871338,611617
+drive,1770.0,Křížová,ahead,245,862422,586746
+drive,1780.0,Křížová,ahead,239,843178,586435
+drive,1790.0,Křížová,ahead,245,856624,600945
+drive,1800.0,Křížová,ahead,237,839586,576461
+drive,1810.0,Křížová,ahead,235,838322,560504
+drive,1820.0,Křížová,ahead,234,831128,541724
+drive,1830.0,Křížová,ahead,230,804762,524583
+drive,1840.0,Křížová,ahead,227,789924,510241
+drive,1850.0,Křížová,ahead,220,751041,494579
+drive,1860.0,Křížová,ahead,204,712266,486072
+drive,1870.0,Křížová,ahead,201,710116,478472
+drive,1880.0,Křížová,ahead,198,696326,465836
+drive,1890.0,Křížová,ahead,189,627280,453604
+drive,1900.0,Křížová,ahead,189,627280,442704
+drive,1910.0,Křížová,ahead,188,622902,443367
+drive,1920.0,Křížová,ahead,187,616632,431680
+drive,1930.0,Křížová,ahead,184,609186,419996
+drive,1940.0,Křížová,ahead,174,576960,400679
+drive,1950.0,Křížová,ahead,182,605324,415832
+drive,1960.0,Křížová,ahead,180,598604,394974
+drive,1970.0,Křížová,ahead,184,602790,411289
+drive,1980.0,Křížová,ahead,192,634375,423591
+drive,1990.0,Křížová,ahead,192,634839,432205
+drive,2000.0,Křížová,ahead,190,633269,432441
+drive,2010.0,Křížová,ahead,191,616086,431544
+drive,2020.0,Křížová,ahead,191,637672,437027
+drive,2030.0,Křížová,ahead,186,612083,418656
+drive,2040.0,Křížová,ahead,183,593821,409486
+drive,2050.0,Křížová,ahead,183,593821,395168
+drive,2060.0,Křížová,ahead,164,518741,331469
+drive,2070.0,Na Konvářce,ahead,174,578754,449516
+drive,2080.0,Na Konvářce,ahead,170,543192,402952
+drive,2090.0,Na Konvářce,ahead,161,520417,334034
+drive,2100.0,Na Konvářce,ahead,157,504619,310912
+drive,2110.0,Na Konvářce,ahead,154,498463,291669
+drive,2120.0,Na Konvářce,ahead,148,496498,274579
+drive,2130.0,Na Konvářce,ahead,156,503626,324622
+drive,2140.0,Na Konvářce,ahead,155,503524,306128
+drive,2150.0,Na Konvářce,ahead,147,528141,319192
+drive,2160.0,Na Konvářce,ahead,144,539833,313952
+drive,2170.0,Na Konvářce,ahead,140,528714,336644
+drive,2180.0,Na Konvářce,ahead,146,580148,351398
+drive,2190.0,Na Konvářce,ahead,164,679953,337864
+drive,2200.0,Na Konvářce,ahead,165,685036,333465
+drive,2210.0,Na Konvářce,ahead,167,697936,327147
+drive,2220.0,Na Konvářce,ahead,164,684613,302908
+drive,2230.0,Na Konvářce,ahead,158,657899,275326
+drive,2240.0,Na Konvářce,ahead,140,581440,211677
+drive,2250.0,Na Konvářce,ahead,121,471468,197280
+drive,2260.0,Na Konvářce,ahead,112,445325,187664
+drive,2270.0,Na Konvářce,ahead,109,423089,174629
+drive,2280.0,Na Konvářce,ahead,105,391481,162687
+drive,2290.0,Na Konvářce,ahead,94,356033,148944
+drive,2300.0,Na Konvářce,ahead,83,339164,133068
+drive,2310.0,Na Konvářce,ahead,123,401290,214564
+drive,2320.0,Na Konvářce,ahead,126,388267,201411
+drive,2330.0,Na Konvářce,ahead,120,376531,192087
+drive,2340.0,Na Konvářce,ahead,118,375992,174349
+drive,2350.0,Na Konvářce,ahead,110,361925,157239
+drive,2360.0,Na Konvářce,ahead,105,322206,145870
+drive,2370.0,Na Konvářce,ahead,102,302614,131848
+drive,2380.0,Na Konvářce,ahead,93,258280,125773
+drive,2390.0,Na Konvářce,ahead,84,231198,116559
+drive,2400.0,Na Konvářce,ahead,84,231529,110689
+drive,2410.0,Na Konvářce,ahead,80,237199,103452
+drive,2420.0,Na Konvářce,ahead,84,242727,100081
+foot,0.0,Plzeňská,ahead,72,356559,132977
+foot,0.0,Plzeňská,back,145,580246,139900
+foot,0.0,Plzeňská,left,60,263088,76522
+foot,0.0,Plzeňská,right,321,1305809,861302
+foot,10.0,Plzeňská,ahead,106,538816,228064
+foot,10.0,Plzeňská,back,68,316470,82318
+foot,10.0,Plzeňská,left,53,273991,71676
+foot,10.0,Plzeňská,right,277,1127620,756780
+foot,20.0,Plzeňská,ahead,128,655187,282492
+foot,20.0,Plzeňská,back,69,303119,84990
+foot,20.0,Plzeňská,left,57,287709,68134
+foot,20.0,Plzeňská,right,256,1055979,691592
+foot,30.0,Plzeňská,ahead,117,585036,269352
+foot,30.0,Plzeňská,back,71,314675,105729
+foot,30.0,Plzeňská,left,58,287746,57030
+foot,30.0,Plzeňská,right,256,1055979,698762
+foot,40.0,Plzeňská,ahead,116,584317,255995
+foot,40.0,Plzeňská,back,77,319546,126169
+foot,40.0,Plzeňská,left,57,287424,48453
+foot,40.0,Plzeňská,right,258,1088643,702831
+foot,50.0,Plzeňská,ahead,109,554218,243019
+foot,50.0,Plzeňská,back,77,319546,138076
+foot,50.0,Plzeňská,left,59,318658,47694
+foot,50.0,Plzeňská,right,257,1088563,706824
+foot,60.0,Plzeňská,ahead,101,542842,226028
+foot,60.0,Plzeňská,back,79,322972,153842
+foot,60.0,Plzeňská,left,60,320568,43525
+foot,60.0,Plzeňská,right,264,1113925,713306
+foot,70.0,Plzeňská,ahead,94,507684,201712
+foot,70.0,Plzeňská,back,80,329732,170443
+foot,70.0,Plzeňská,left,60,322072,41150
+foot,70.0,Plzeňská,right,269,1132238,726780
+foot,80.0,Plzeňská,ahead,92,505164,190273
+foot,80.0,Plzeňská,back,81,329748,182828
+foot,80.0,Plzeňská,left,61,322157,37467
+foot,80.0,Plzeňská,right,270,1135622,731732
+foot,90.0,Plzeňská,ahead,100,570420,200817
+foot,90.0,Plzeňská,back,81,329807,187362
+foot,90.0,Plzeňská,left,62,323170,38941
+foot,90.0,Plzeňská,right,267,1112519,719326
+foot,100.0,Plzeňská,ahead,78,440644,165853
+foot,100.0,Plzeňská,back,90,347167,211510
+foot,100.0,Plzeňská,left,61,323011,39132
+foot,100.0,Plzeňská,right,265,1127880,728218
+foot,110.0,Plzeňská,ahead,77,440302,156181
+foot,110.0,Plzeňská,back,93,352117,237032
+foot,110.0,Plzeňská,left,60,322828,37443
+foot,110.0,Plzeňská,right,264,1128392,716545
+foot,120.0,Plzeňská,ahead,77,440302,142062
+foot,120.0,Plzeňská,back,96,384856,245365
+foot,120.0,Plzeňská,left,58,322426,34832
+foot,120.0,Plzeňská,right,265,1143391,721949
+foot,130.0,Plzeňská,ahead,77,440302,120288
+foot,130.0,Plzeňská,back,96,384856,253646
+foot,130.0,Plzeňská,left,58,322426,32372
+foot,130.0,Plzeňská,right,267,1145157,732817
+foot,140.0,Plzeňská,ahead,76,440038,111240
+foot,140.0,Plzeňská,back,97,384881,260215
+foot,140.0,Plzeňská,left,58,327534,30974
+foot,140.0,Plzeňská,right,267,1145157,743264
+foot,150.0,Plzeňská,ahead,74,429559,97988
+foot,150.0,Plzeňská,back,102,394338,267063
+foot,150.0,Plzeňská,left,56,327171,30729
+foot,150.0,Plzeňská,right,260,1134972,746083
+foot,160.0,Plzeňská,ahead,62,309218,77973
+foot,160.0,Plzeňská,back,110,420316,275196
+foot,160.0,Plzeňská,left,60,334340,32596
+foot,160.0,Plzeňská,right,258,1079193,761986
+foot,170.0,Plzeňská,ahead,59,273144,67018
+foot,170.0,Plzeňská,back,114,439528,285800
+foot,170.0,Plzeňská,left,60,334340,36896
+foot,170.0,Plzeňská,right,257,1079153,758444
+foot,180.0,Plzeňská,ahead,58,270360,59980
+foot,180.0,Plzeňská,back,119,462141,294283
+foot,180.0,Plzeňská,left,61,345597,37425
+foot,180.0,Plzeňská,right,254,1068358,758514
+foot,190.0,Plzeňská,ahead,54,259591,53594
+foot,190.0,Plzeňská,back,130,545098,308678
+foot,190.0,Plzeňská,left,61,338527,39067
+foot,190.0,Plzeňská,right,259,1049083,751845
+foot,200.0,Plzeňská,ahead,47,215350,49408
+foot,200.0,Plzeňská,back,130,544771,313937
+foot,200.0,Plzeňská,left,57,331287,35048
+foot,200.0,Plzeňská,right,251,1026058,752801
+foot,210.0,Plzeňská,ahead,44,209038,45148
+foot,210.0,Plzeňská,back,135,558329,326784
+foot,210.0,Plzeňská,left,57,331287,35201
+foot,210.0,Plzeňská,right,255,1031796,743793
+foot,220.0,Radlická,ahead,252,1069808,761434
+foot,220.0,Radlická,back,43,216763,33487
+foot,220.0,Radlická,left,50,230665,45999
+foot,220.0,Radlická,right,125,465716,304441
+foot,230.0,Radlická,ahead,258,1105426,762075
+foot,230.0,Radlická,back,48,229215,38769
+foot,230.0,Radlická,left,51,250964,46102
+foot,230.0,Radlická,right,115,434415,299643
+foot,240.0,Radlická,ahead,264,1113897,761155
+foot,240.0,Radlická,back,46,213959,46049
+foot,240.0,Radlická,left,58,305669,52035
+foot,240.0,Radlická,right,114,443193,293642
+foot,250.0,Radlická,ahead,258,1092573,755088
+foot,250.0,Radlická,back,57,313354,51350
+foot,250.0,Radlická,left,51,244690,46062
+foot,250.0,Radlická,right,124,512799,304372
+foot,260.0,Radlická,ahead,263,1102442,753653
+foot,260.0,Radlická,back,59,317360,59960
+foot,260.0,Radlická,left,52,259216,45404
+foot,260.0,Radlická,right,126,524347,302436
+foot,270.0,Radlická,ahead,260,1062578,751634
+foot,270.0,Radlická,back,63,344044,65302
+foot,270.0,Radlická,left,57,285456,44449
+foot,270.0,Radlická,right,133,561891,303270
+foot,280.0,Radlická,ahead,255,1057032,738529
+foot,280.0,Radlická,back,73,432285,79868
+foot,280.0,Radlická,left,58,286127,43810
+foot,280.0,Radlická,right,133,569590,305376
+foot,290.0,Radlická,ahead,256,1059080,732886
+foot,290.0,Radlická,back,75,435966,91622
+foot,290.0,Radlická,left,57,292152,45233
+foot,290.0,Radlická,right,134,570154,300456
+foot,300.0,Radlická,ahead,256,1055597,728079
+foot,300.0,Radlická,back,76,436154,99573
+foot,300.0,Radlická,left,57,292152,46111
+foot,300.0,Radlická,right,136,594488,297990
+foot,310.0,Radlická,ahead,255,1055513,711870
+foot,310.0,Radlická,back,82,440279,110954
+foot,310.0,Radlická,left,56,291966,57952
+foot,310.0,Radlická,right,134,583026,292602
+foot,320.0,Radlická,ahead,248,947222,708220
+foot,320.0,Radlická,back,86,461904,126952
+foot,320.0,Radlická,left,57,294078,55451
+foot,320.0,Radlická,right,129,557383,284504
+foot,330.0,Radlická,ahead,247,943838,702593
+foot,330.0,Radlická,back,86,461904,151002
+foot,330.0,Radlická,left,55,300493,46132
+foot,330.0,Radlická,right,130,566467,281627
+foot,340.0,Radlická,ahead,247,936952,695144
+foot,340.0,Radlická,back,89,462489,161280
+foot,340.0,Radlická,left,57,309591,45980
+foot,340.0,Radlická,right,129,565232,277624
+foot,350.0,Radlická,ahead,240,898549,688975
+foot,350.0,Radlická,back,89,462489,172518
+foot,350.0,Radlická,left,57,309515,45533
+foot,350.0,Radlická,right,128,565049,274187
+foot,360.0,Radlická,ahead,238,898361,680768
+foot,360.0,Radlická,back,92,462860,185842
+foot,360.0,Radlická,left,58,311555,45362
+foot,360.0,Radlická,right,137,583294,271714
+foot,370.0,Radlická,ahead,238,898388,673311
+foot,370.0,Radlická,back,95,485568,199678
+foot,370.0,Radlická,left,61,316286,44749
+foot,370.0,Radlická,right,139,581751,262406
+foot,380.0,Radlická,ahead,237,898380,666049
+foot,380.0,Radlická,back,100,498868,222813
+foot,380.0,Radlická,left,62,336027,44377
+foot,380.0,Radlická,right,137,575593,246500
+foot,390.0,Radlická,ahead,238,892984,653679
+foot,390.0,Radlická,back,104,503885,246771
+foot,390.0,Radlická,left,63,344980,44946
+foot,390.0,Radlická,right,142,662122,241801
+foot,400.0,Radlická,ahead,241,899162,648996
+foot,400.0,Radlická,back,108,516504,264012
+foot,400.0,Radlická,left,63,345691,45152
+foot,400.0,Radlická,right,148,671366,237456
+foot,2068.0,Křížová,ahead,167,553295,436125
+foot,2068.0,Křížová,back,148,538792,316000
+foot,2068.0,Křížová,left,252,892922,515488
+foot,2068.0,Křížová,right,34,105521,27038
+foot,2078.0,Na Konvářce,ahead,163,536042,421781
+foot,2078.0,Na Konvářce,back,152,556780,340221
+foot,2078.0,Na Konvářce,left,255,918812,511486
+foot,2078.0,Na Konvářce,right,37,142223,28927
+foot,2088.0,Na Konvářce,ahead,165,538936,352970
+foot,2088.0,Na Konvářce,back,224,817170,501446
+foot,2088.0,Na Konvářce,left,209,772249,464423
+foot,2088.0,Na Konvářce,right,42,183908,22035
+foot,2098.0,Na Konvářce,ahead,156,502781,301466
+foot,2098.0,Na Konvářce,back,221,815292,490258
+foot,2098.0,Na Konvářce,left,207,815588,485047
+foot,2098.0,Na Konvářce,right,40,183590,21972
+foot,2108.0,Na Konvářce,ahead,154,498463,283347
+foot,2108.0,Na Konvářce,back,220,804198,489084
+foot,2108.0,Na Konvářce,left,208,817808,499268
+foot,2108.0,Na Konvářce,right,42,183639,22763
+foot,2118.0,Na Konvářce,ahead,149,496518,260214
+foot,2118.0,Na Konvářce,back,222,815338,491690
+foot,2118.0,Na Konvářce,left,209,815657,504147
+foot,2118.0,Na Konvářce,right,48,214713,23726
+foot,2128.0,Na Konvářce,ahead,150,508681,273979
+foot,2128.0,Na Konvářce,back,225,832251,506100
+foot,2128.0,Na Konvářce,left,207,809498,503474
+foot,2128.0,Na Konvářce,right,47,219715,24500
+foot,2138.0,Na Konvářce,ahead,154,503464,295176
+foot,2138.0,Na Konvářce,back,223,770323,508915
+foot,2138.0,Na Konvářce,left,257,965624,501434
+foot,2138.0,Na Konvářce,right,51,237873,29721
+foot,2148.0,Na Konvářce,ahead,149,528275,320286
+foot,2148.0,Na Konvářce,back,150,596107,325747
+foot,2148.0,Na Konvářce,left,262,951122,574923
+foot,2148.0,Na Konvářce,right,61,243107,46986
+foot,2158.0,Na Konvářce,ahead,145,539913,311913
+foot,2158.0,Na Konvářce,back,104,454398,155848
+foot,2158.0,Na Konvářce,left,277,1049899,715061
+foot,2158.0,Na Konvářce,right,82,282160,87960
+foot,2168.0,Na Konvářce,ahead,139,506720,329363
+foot,2168.0,Na Konvářce,back,81,367387,87318
+foot,2168.0,Na Konvářce,left,271,1060144,725504
+foot,2168.0,Na Konvářce,right,94,301992,107254
+foot,2178.0,Na Konvářce,ahead,147,576516,351472
+foot,2178.0,Na Konvářce,back,75,323094,51882
+foot,2178.0,Na Konvářce,left,250,968555,707938
+foot,2178.0,Na Konvářce,right,107,361078,116389
+foot,2188.0,Na Konvářce,ahead,153,600910,341250
+foot,2188.0,Na Konvářce,back,64,273687,53077
+foot,2188.0,Na Konvářce,left,241,937890,699256
+foot,2188.0,Na Konvářce,right,116,385776,132641
+foot,2198.0,Na Konvářce,ahead,164,672686,348461
+foot,2198.0,Na Konvářce,back,59,244027,50963
+foot,2198.0,Na Konvářce,left,248,993476,634373
+foot,2198.0,Na Konvářce,right,127,402587,173983
+foot,2208.0,Na Konvářce,ahead,167,697936,338824
+foot,2208.0,Na Konvářce,back,65,306949,57653
+foot,2208.0,Na Konvářce,left,254,993009,624742
+foot,2208.0,Na Konvářce,right,135,442355,214042
+foot,2218.0,Na Konvářce,ahead,165,681112,317107
+foot,2218.0,Na Konvářce,back,69,311749,72923
+foot,2218.0,Na Konvářce,left,255,995055,633033
+foot,2218.0,Na Konvářce,right,135,442355,226632
+foot,2228.0,Na Konvářce,ahead,159,658598,291380
+foot,2228.0,Na Konvářce,back,72,331711,81679
+foot,2228.0,Na Konvářce,left,255,1001986,637849
+foot,2228.0,Na Konvářce,right,136,444061,229514
+foot,2238.0,Na Konvářce,ahead,148,625974,235455
+foot,2238.0,Na Konvářce,back,88,389314,104828
+foot,2238.0,Na Konvářce,left,255,1029273,657097
+foot,2238.0,Na Konvářce,right,133,438698,224279
+foot,2248.0,Na Konvářce,ahead,124,469318,213543
+foot,2248.0,Na Konvářce,back,93,394286,159633
+foot,2248.0,Na Konvářce,left,256,991073,648138
+foot,2248.0,Na Konvářce,right,129,411392,208426
+foot,2258.0,Na Konvářce,ahead,114,445768,194339
+foot,2258.0,Na Konvářce,back,99,410889,183371
+foot,2258.0,Na Konvářce,left,261,997324,639551
+foot,2258.0,Na Konvářce,right,122,399452,208923
+foot,2268.0,Na Konvářce,ahead,109,409725,177487
+foot,2268.0,Na Konvářce,back,118,467116,227875
+foot,2268.0,Na Konvářce,left,255,962677,647540
+foot,2268.0,Na Konvářce,right,122,399452,202263
+foot,2278.0,Na Konvářce,ahead,105,391481,163807
+foot,2278.0,Na Konvářce,back,127,521511,238297
+foot,2278.0,Na Konvářce,left,252,949442,645166
+foot,2278.0,Na Konvářce,right,122,399452,206388
+foot,2288.0,Na Konvářce,ahead,95,361902,151096
+foot,2288.0,Na Konvářce,back,135,542554,250273
+foot,2288.0,Na Konvářce,left,246,910522,645499
+foot,2288.0,Na Konvářce,right,124,401350,210443
+foot,2298.0,Na Konvářce,ahead,83,339164,133149
+foot,2298.0,Na Konvářce,back,214,834159,543216
+foot,2298.0,Na Konvářce,left,227,818664,412539
+foot,2298.0,Na Konvářce,right,125,379413,204505
+foot,2308.0,Na Konvářce,ahead,127,419528,220537
+foot,2308.0,Na Konvářce,back,249,911494,651140
+foot,2308.0,Na Konvářce,left,99,401034,137736
+foot,2308.0,Na Konvářce,right,118,460626,234611
+foot,2318.0,Na Konvářce,ahead,123,384726,198227
+foot,2318.0,Na Konvářce,back,240,881512,454171
+foot,2318.0,Na Konvářce,left,81,338770,128883
+foot,2318.0,Na Konvářce,right,215,858019,496948
+foot,2328.0,Na Konvářce,ahead,120,376531,180024
+foot,2328.0,Na Konvářce,back,254,933242,473661
+foot,2328.0,Na Konvářce,left,97,382904,135901
+foot,2328.0,Na Konvářce,right,209,845419,480832
+foot,2338.0,Na Konvářce,ahead,112,362297,164816
+foot,2338.0,Na Konvářce,back,255,936389,498724
+foot,2338.0,Na Konvářce,left,97,382904,144929
+foot,2338.0,Na Konvářce,right,208,848586,464794
+foot,2348.0,Na Konvářce,ahead,111,361955,149531
+foot,2348.0,Na Konvářce,back,260,945693,527233
+foot,2348.0,Na Konvářce,left,96,384518,153691
+foot,2348.0,Na Konvářce,right,207,847588,442817
+foot,2358.0,Na Konvářce,ahead,104,312736,140013
+foot,2358.0,Na Konvářce,back,262,962379,526720
+foot,2358.0,Na Konvářce,left,91,346611,140291
+foot,2358.0,Na Konvářce,right,208,853332,451517
+foot,2368.0,Na Konvářce,ahead,101,297654,128233
+foot,2368.0,Na Konvářce,back,266,973829,538373
+foot,2368.0,Na Konvářce,left,89,338681,133327
+foot,2368.0,Na Konvářce,right,214,842924,463644
+foot,2378.0,Na Konvářce,ahead,91,245474,120960
+foot,2378.0,Na Konvářce,back,265,992254,545102
+foot,2378.0,Na Konvářce,left,84,312665,128336
+foot,2378.0,Na Konvářce,right,215,855450,483035
+foot,2388.0,Na Konvářce,ahead,81,226591,112524
+foot,2388.0,Na Konvářce,back,197,737326,435087
+foot,2388.0,Na Konvářce,left,72,255450,103169
+foot,2388.0,Na Konvářce,right,257,983328,652842
+foot,2398.0,Na Konvářce,ahead,77,221177,102909
+foot,2398.0,Na Konvářce,back,210,760196,455388
+foot,2398.0,Na Konvářce,left,74,276921,90177
+foot,2398.0,Na Konvářce,right,253,981414,634025
+foot,2408.0,Na Konvářce,ahead,76,209937,101543
+foot,2408.0,Na Konvářce,back,300,1151304,755180
+foot,2408.0,Na Konvářce,left,87,325097,134688
+foot,2408.0,Na Konvářce,right,148,594870,258573
+foot,2418.0,Na Konvářce,ahead,77,225780,98222
+foot,2418.0,Na Konvářce,back,277,1074204,820821
+foot,2418.0,Na Konvářce,left,110,400364,206053
+foot,2418.0,Na Konvářce,right,69,315988,48621

@@ -9,6 +9,7 @@
     <Compile Include="$(Game)/StreetSearch/StreetSearch.cs;$(Game)/StreetNames/StreetNames.cs;$(Game)/DistrictMap/*.cs"/>
     <Compile Include="$(Game)/Flats/FlatPlan.cs;$(Game)/Flats/CityLamp.cs;$(Game)/Flats/WallPrintRack.cs;$(Game)/Photo/PhotoAlbum.cs"/>
     <Compile Include="$(Game)/Runtime/FlatView.WallPrint.cs;$(Game)/Runtime/WindowsXboxInput.cs;$(Game)/InputProfile/InputProfile.cs"/>
+    <Compile Include="$(Game)/Flats/GardenVent.cs;$(Game)/Sound/MixLevels.cs;$(Game)/Runtime/FlatView.GardenVent.cs"/>
     <Compile Include="$(Game)/Flats/PrintShopDesk.cs;$(Game)/Runtime/FlatView.cs;$(Game)/Runtime/FlatView.PrintShop.cs"/>
     <None Include="$(Game)/Resources/Flats/*.csv"
           Link="Resources/Flats/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>

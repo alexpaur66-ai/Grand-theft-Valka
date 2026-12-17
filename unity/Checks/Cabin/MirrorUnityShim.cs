@@ -30,6 +30,7 @@ namespace UnityEngine
     {
         internal readonly List<Transform> Children = new();
         Transform parent;
+        internal Transform Parent => parent;
         public Vector3 position, localPosition;
         public Quaternion rotation, localRotation;
         public void SetParent(Transform target, bool local)
@@ -59,7 +60,9 @@ namespace UnityEngine
     {
         public readonly List<Component> Components = new();
         public Transform transform;
+        public int layer = 0;
         public bool activeSelf { get; private set; } = true;
+        public bool activeInHierarchy => activeSelf && (transform.Parent?.gameObject.activeInHierarchy ?? true);
         public GameObject(string name) { this.name = name; transform = AddComponent<Transform>(); }
         public void SetActive(bool active) => activeSelf = active;
         public T AddComponent<T>() where T : Component, new()
@@ -83,7 +86,23 @@ namespace UnityEngine
             return null;
         }
     }
-    class Renderer : Component { public bool forceRenderingOff; }
+    class Renderer : Component { public bool forceRenderingOff; public Bounds bounds => default; }
+    readonly struct LOD
+    {
+        public readonly float screenRelativeTransitionHeight;
+        public readonly Renderer[] renderers;
+        public LOD(float height, Renderer[] renderers)
+        {
+            screenRelativeTransitionHeight = height;
+            this.renderers = renderers;
+        }
+    }
+    class LODGroup : Component
+    {
+        public LOD[] Levels { get; private set; }
+        public void SetLODs(LOD[] levels) => Levels = levels;
+        public void RecalculateBounds() {}
+    }
     class MeshRenderer : Renderer
     {
         public Material sharedMaterial;
@@ -113,7 +132,10 @@ namespace UnityEngine
         public CameraClearFlags clearFlags;
         public int cullingMask;
         public RenderTexture targetTexture;
-        public static float HorizontalToVerticalFieldOfView(float h, float aspect) => h / aspect;
+        public Matrix4x4 projectionMatrix;
+        public Matrix4x4 CalculateObliqueMatrix(Vector4 clip) => new Matrix4x4 { Clip = clip };
+        public static float HorizontalToVerticalFieldOfView(float h, float aspect) =>
+            (float)(Math.Atan(Math.Tan(h * Math.PI / 360) / aspect) * 360 / Math.PI);
     }
     class RenderTexture : Object
     {
@@ -121,9 +143,10 @@ namespace UnityEngine
         public static RenderTexture active;
         public bool autoGenerateMips, useMipMap;
         public int antiAliasing;
+        public readonly int width, height;
         public FilterMode filterMode;
         public TextureWrapMode wrapMode;
-        public RenderTexture(int w,int h,int d,RenderTextureFormat f,RenderTextureReadWrite r) {}
+        public RenderTexture(int w,int h,int d,RenderTextureFormat f,RenderTextureReadWrite r) { width = w; height = h; }
         public bool IsCreated() => created;
         public bool Create() => created = true;
         public void Release() => created = false;
@@ -136,9 +159,41 @@ namespace UnityEngine
     enum RenderTextureReadWrite { sRGB }
     enum FilterMode { Bilinear }
     enum TextureWrapMode { Clamp }
+    struct Bounds {}
+    struct Plane {}
+    struct Matrix4x4 { public Vector4 Clip; }
+    static class GeometryUtility
+    {
+        internal static bool OnScreen = true;
+        public static void CalculateFrustumPlanes(Camera camera, Plane[] planes) {}
+        public static bool TestPlanesAABB(Plane[] planes, Bounds bounds) => OnScreen;
+    }
+    struct Vector2
+    {
+        public readonly float x, y;
+        public Vector2(float x, float y) { this.x = x; this.y = y; }
+    }
+    class Mesh : Object
+    {
+        public int[] Triangles;
+        public bool Uploaded;
+        public Color32[] colors32;
+        public void SetVertices(Vector3[] v) {}
+        public void SetNormals(Vector3[] n) {}
+        public void SetUVs(int channel, Vector2[] uv) {}
+        public void SetTriangles(List<int> t, int sub) => Triangles = t.ToArray();
+        public void RecalculateBounds() {}
+        public void UploadMeshData(bool unreadable) => Uploaded = unreadable;
+    }
+    struct Color32
+    {
+        public readonly byte r, g, b, a;
+        public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; }
+    }
+    class MeshFilter : Component { public Mesh sharedMesh; }
     struct Vector3
     {
-        readonly float x,y,z;
+        public readonly float x,y,z;
         public static Vector3 zero => default;
         public static Vector3 forward => new Vector3(0, 0, 1);
         public Vector3(float x,float y,float z) { this.x=x; this.y=y; this.z=z; }
@@ -152,7 +207,9 @@ namespace UnityEngine
     }
     struct Quaternion
     {
-        public Quaternion(float x, float y, float z, float w) {}
+        public Vector3 LookForward, LookUp;
+        public Quaternion(float x, float y, float z, float w) { LookForward = LookUp = default; }
+        public static Quaternion LookRotation(Vector3 f, Vector3 up) => new Quaternion { LookForward = f, LookUp = up };
         public static Quaternion Euler(float p,float y,float r) => default;
         public static float Angle(Quaternion a,Quaternion b) => 0;
         public static Quaternion AngleAxis(float angle, Vector3 axis) => default;

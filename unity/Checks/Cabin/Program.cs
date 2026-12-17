@@ -264,6 +264,9 @@ static class Program
         });
         var body = root.Find("body");
         var cabin = new CrossoverCabin(root, body);
+        var eye = CrossoverCabin.Eye;
+        Check(eye.x == ReverseMirrorShape.Eye.X && eye.y == ReverseMirrorShape.Eye.Y && eye.z == ReverseMirrorShape.Eye.Z,
+              "The seated eye and the crossover mirror calibration differ");
         var scale = body.Find("clusterScale").GetComponentInChildren<UnityEngine.MeshRenderer>();
         int key = UnityEngine.Shader.PropertyToID("_BaseColor");
         bool Showing(string part) => body.Find(part).gameObject.activeSelf;
@@ -286,10 +289,11 @@ static class Program
         cabin.SetSeat(true);
         cabin.SetRain(1f, 10f, 0f, true);
         Check(body.Find("wetScreen/Glass").GetComponent<UnityEngine.MeshRenderer>().enabled &&
-              !body.Find("Glass").gameObject.activeSelf && Showing("gearR"), "Rain while seated");
+              !body.Find("Glass").GetComponent<UnityEngine.MeshRenderer>().enabled && Showing("gearR"), "Rain while seated");
+        Check(body.Find("cabin/rearMirror/glass") != null, "Crossover mirror fitted to the baked cabin");
         cabin.SetSeat(false);
         Check(!body.Find("wetScreen/Glass").GetComponent<UnityEngine.MeshRenderer>().enabled &&
-              body.Find("Glass").gameObject.activeSelf, "Rain renderer reset on exit");
+              body.Find("Glass").GetComponent<UnityEngine.MeshRenderer>().enabled, "Rain renderer reset on exit");
         Console.WriteLine("PASS  loaded crossover cluster, dim and lit scale, mutually exclusive gears, rain and exit");
     }
 
@@ -302,6 +306,7 @@ static class Program
         string resources = Path.Combine(root.FullName, "Assets", "PragueDrive", "Resources");
         var fields = new JsonSerializerOptions { IncludeFields = true };
         CheckCrossoverPresentation(resources, fields);
+        ExteriorDriverFixture.Run(resources, fields);
         var parts = new HashSet<string>();
         var channels = new HashSet<string>();
         MeshPack.Read(File.ReadAllBytes(Path.Combine(resources, "Cabin", "Cockpit.bytes")),

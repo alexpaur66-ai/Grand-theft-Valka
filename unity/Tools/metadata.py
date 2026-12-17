@@ -15,11 +15,12 @@ ASSETS = ROOT / "Assets"
 ART = ASSETS / "PragueDrive/Resources"
 REPEAT = {
     "Smichov/" + key for key in ("Asphalt", "Footway", "Setts", "Mosaic", "TactilePaving", "Granite",
-        "Paint", "Rail", "Verge", "LeafBark", "LeafCanopy", "RoofTile", "FacadeLime")
+        "Paint", "Rail", "Verge", "LeafBark", "LeafCanopy", "RoofTile", "FacadeLime", "ContactDetail")
 } | {"Architecture/" + key for key in ("AndelGlass", "Finishes", "Walnut", "DistanceWalls")}
 CUTOUT = {"Smichov/LeafCanopy", "Smichov/Paint", "Smichov/Ironwork", "Hud/Pointer"}
 VALLEY = "Smichov/ValleyAtlas"
-LINEAR = {"Shaders/StreetMask", VALLEY}
+ROAD_DETAIL = "Smichov/ContactDetail"
+LINEAR = {"Shaders/StreetMask", VALLEY, ROAD_DETAIL}
 MASKS = {"Smichov/Asphalt", "Smichov/Footway", "Smichov/Setts", "Smichov/Mosaic", "Smichov/TactilePaving",
          "Smichov/FacadeBays"}
 ENDING = """  userData:
@@ -169,6 +170,8 @@ def verify(write):
                 if key == VALLEY:
                     expected.update(alphaUsage=1, alphaIsTransparency=0, filterMode=1, aniso=1,
                                     textureCompression=0, maxTextureSize=4096)
+                if key == ROAD_DETAIL:
+                    expected.update(mipMapMode=0, filterMode=2, textureCompression=0)
                 if key in MASKS:
                     expected.update(alphaUsage=1, alphaIsTransparency=0)
                 if key == "Smichov/LeafCanopy":
