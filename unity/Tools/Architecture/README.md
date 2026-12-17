@@ -48,6 +48,14 @@ The shopfront mullions, transoms and door frames use a satin aluminium
 finish. Dark painted steel sits below the glazing. Both use the existing
 solid surface shader and separate vertex-coloured batches. [Day and moonlight comparison](../MaterialStudy/ShopMetal/README.md)
 
+The seven bakery panes use thinner-looking clear glass. From the bakery-side
+photo mark the displays read through the door, and the street reflection
+grows stronger as you walk around the corner. The bake tags these panes
+with vertex alpha 55 in the existing shop-glass batch. The shader uses the
+same street reflection and straight-alpha blend. The aluminium still provides
+the physical frame edges. The original single-pane proposal and source notes
+are preserved in the [shop glass study](../MaterialStudy/ShopGlass/README.md).
+
 The shop sheet keeps the shader's layout: back walls above V 0.367 glow
 at blue hour, the lettering, title and plaques below it glow less. Room
 ceilings, floors, side walls and the recess paving sample a plain wall
