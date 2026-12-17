@@ -50,7 +50,7 @@ Expected result of the passing bake (hashes from this rehearsal):
 | Ground.bytes SHA-256 | `40d83c23a7c0…` | `fd06c1943564…` |
 | Street.bytes SHA-256 | `d815593caa21…` | `0225c42d938f…` |
 | Ground surface triangles | 164,119 | 166,900 (936 in the east tiles) |
-| Asphalt / stone / sidewalk area | 133,112 / 634 / 174,780 m² | 136,491 / 1,096 / 176,499 m² |
+| Asphalt / stone / sidewalk area | 133,112 / 634 / 174,781 m² (stone from #324's README) | 136,491 / 1,096 / 176,499 m² |
 | Street batches | 244 | 251 |
 | Obstacles | 12,974 | 12,974 |
 
