@@ -460,6 +460,11 @@ static partial class Program
 
     public static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--garage-wav")
+        {
+            Save(args[1], GarageDemo());
+            return;
+        }
         if (args.Length == 2 && args[0] == "--shelter-wav")
         {
             Save(args[1], ShelterRainDemo());
@@ -509,6 +514,7 @@ static partial class Program
         Mixer();
         RainChecks();
         RainShelterChecks();
+        GarageChecks();
         if (args.Length == 2 && args[0] == "--rain-wav") Save(args[1], RainDemo());
         District();
         BusIdleChecks();

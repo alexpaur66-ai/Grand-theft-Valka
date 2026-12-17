@@ -88,6 +88,7 @@ namespace PragueDrive
         VolumeProfile film;
         PragueAtmosphere atmosphere;
         ShelterLight shelterLight;
+        CoveredBay garageBay;
         StreetShower shower;
         float rain;
         internal bool Raining { get; private set; }
@@ -311,7 +312,9 @@ namespace PragueDrive
                             sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
                                                   Data("CameraTops").text);
                             rig = new DriveCamera(lens, ground, sight);
-                            shelterLight = new ShelterLight(Data("CoveredLighting"));
+                            var covered = Resources.Load<TextAsset>("Smichov/CoveredLighting");
+                            garageBay = CoveredBay.Read(covered ? covered.text : null);
+                            shelterLight = new ShelterLight(garageBay);
                             flats = new FlatView(art, lens, transform);
                             flats.RegisterMap(Places);
                             PhotoGuide = new PhotoWalk(Data("PhotoStops").text);
@@ -761,7 +764,7 @@ namespace PragueDrive
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
                               OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
                               Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd,
-                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover);
+                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover, garageBay);
         }
 
         internal static bool Pressed(KeyCode key)

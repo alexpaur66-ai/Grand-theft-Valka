@@ -284,6 +284,8 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 
 ## Drive in the rain
 
+Try the [garage at night](../docs/unity/Pod-Devinem-night-rain-pair.jpg). Turn on **F3**, then press **Y** twice from overcast. Back the GT through the shutter. Watch [the wipers at the eave](../docs/unity/GT-from-cover-to-storm.mp4) and try **I** for the live rear mirror in the driver's seat. Get out with **F** and walk under the roof. Listen for [rain softening](../docs/unity/Pod-Devinem-rain.mp3) and the [short reflection of the door and your steps](../docs/unity/Pod-Devinem-garage-sound.mp3) inside. Each audio clip repeats the action with the new sound in the second take. See the [comparison notes](Tools/Shower/README.md#rain-under-cover).
+
 Press **F3** and cycle **C** to the GT driver's seat. Look past the tips of the blades. Droplets outside the sweep creep upwards at speed. Stop by the shops and watch thin streams form and the last hint of the wipe fade. Compare [overcast](../docs/unity/GT-windscreen-day.jpg), [night](../docs/unity/GT-windscreen-night.jpg) or [both droplet methods in motion](../docs/unity/GT-windscreen-compare.mp4). In the short split-screen clip the original mesh is above the [new glass](Tools/RainGlass/README.md). These previews use an offline Vulkan replay.
 
 The longer street drive below shows the earlier drops and the stereo mix.

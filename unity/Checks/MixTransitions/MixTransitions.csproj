@@ -11,6 +11,7 @@
     <Compile Include="../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/MixLevels.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/DriveSynth.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/GarageReflection.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GtDoorSound.cs" />

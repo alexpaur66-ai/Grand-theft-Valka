@@ -78,11 +78,11 @@ namespace PragueDrive
         }
 
         // Called from PragueGame.LateUpdate after all vehicle poses have settled.
-        public bool UpdateMirror(Camera main, bool enabled)
+        public bool UpdateMirror(Camera main, bool enabled, Transform vehicle)
         {
             bool active = enabled && cabin.activeInHierarchy && !Application.isBatchMode;
             if (active && !mirror) mirror = cabin.AddComponent<CabinMirror>();
-            if (mirror) mirror.UpdateGlass(main, active);
+            if (mirror) mirror.UpdateGlass(main, active, vehicle);
             return !mirror || !mirror.Failed;
         }
 

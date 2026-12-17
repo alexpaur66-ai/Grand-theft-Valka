@@ -178,7 +178,7 @@ namespace PragueDrive
             foreach (var part in doorGlass) part.enabled = !active;
         }
 
-        public bool UpdateMirror(Camera main, bool enabled) => cabin?.UpdateMirror(main, enabled) ?? true;
+        public bool UpdateMirror(Camera main, bool enabled) => cabin?.UpdateMirror(main, enabled, root) ?? true;
 
         void Brightness(MeshRenderer part, float level)
         {

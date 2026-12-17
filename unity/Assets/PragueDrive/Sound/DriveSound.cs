@@ -100,7 +100,8 @@ namespace PragueDrive
                                   WalkListener walk = default, MixLevels levels = default, float rain = 0,
                                   float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null,
                                   float leftDoor = 0, float rightDoor = 0, bool indoor = false,
-                                  TramCabinInput tramCabin = default, float rainCover = 0, float roadCover = 0)
+                                  TramCabinInput tramCabin = default, float rainCover = 0, float roadCover = 0,
+                                  CoveredBay bay = default)
         {
             var stream = playback;
             if (stream == null) return;
@@ -114,6 +115,23 @@ namespace PragueDrive
             frame.IndicatorLit = indicatorLit;
             frame.Rails = rails.Step(walk.Active || riding ? null : car, stepSeconds, frame.Paused || Volume <= 0);
             Vector3 at = listener.position, right = listener.right;
+            frame.Garage.Blocked = indoor || riding;
+            if (!frame.Garage.Blocked)
+            {
+                float enclosed = bay.EnclosureAt(at.x, at.y, at.z);
+                if (enclosed > 0)
+                {
+                    frame.Garage.Listener = enclosed;
+                    frame.Garage.Across = bay.Across(right.x, right.z);
+                    if (car != null)
+                    {
+                        float heading = car.Yaw * Mathf.Deg2Rad;
+                        frame.Garage.Motor = bay.EnclosureAt(car.X + .9f * Mathf.Sin(heading), car.BodyHeight + .57f,
+                                                           car.Z + .9f * Mathf.Cos(heading));
+                        frame.Garage.Doors = bay.EnclosureAt(car.X, car.BodyHeight + .86f, car.Z);
+                    }
+                }
+            }
             var coach = tram.Boxes[0];
             frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z);
             TrafficListener ears = default;
