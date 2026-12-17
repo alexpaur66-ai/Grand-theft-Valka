@@ -7,14 +7,16 @@ namespace PragueDrive
     // together without touching the materials owned by MeshLibrary.
     internal sealed class PragueAtmosphere : IDisposable
     {
-        // Also the _PragueWeather values used by the sky and street shaders.
-        internal enum Look { Afternoon, Overcast, BlueHour, Night }
+        // Also the _PragueWeather values used by the sky and street shaders,
+        // except Morning, which the shaders draw as dry daylight (0).
+        internal enum Look { Afternoon, Overcast, BlueHour, Night, Morning }
         internal Look Current { get; private set; }
         internal string Name => Current switch
         {
             Look.Overcast => "After rain",
             Look.BlueHour => "Blue hour",
             Look.Night => "Moonlight",
+            Look.Morning => "Clear morning",
             _ => "Late afternoon"
         };
         internal string RainName => Current switch
@@ -59,7 +61,7 @@ namespace PragueDrive
 
         internal string Cycle()
         {
-            Apply(Current == Look.Night ? Look.Afternoon : Current + 1);
+            Apply(Current == Look.Morning ? Look.Afternoon : Current + 1);
             return Name;
         }
 
@@ -75,9 +77,12 @@ namespace PragueDrive
             else if (look == Look.Night)
                 Set(Quaternion.Euler(32, -122, 0), Rgb(149, 184, 255), .055f, .40f, Rgb(45, 61, 97),
                     Rgb(43, 48, 69), Rgb(31, 27, 34), Rgb(48, 57, 84), .0033f);
+            else if (look == Look.Morning)
+                Set(Quaternion.Euler(8.69f, -97.71f, 0), Rgb(255, 199, 146), 1.05f, .72f, Rgb(148, 179, 216),
+                    Rgb(176, 161, 149), Rgb(92, 83, 77), Rgb(212, 204, 196), .0046f);
             else throw new ArgumentOutOfRangeException(nameof(look));
             Current = look;
-            Shader.SetGlobalFloat(Weather, (float)look);
+            Shader.SetGlobalFloat(Weather, look == Look.Morning ? 0 : (float)look);
         }
 
         static Color Rgb(byte r, byte g, byte b) => new Color32(r, g, b, 255);
@@ -101,7 +106,7 @@ namespace PragueDrive
 
         internal void UpdateLights(Vector3 camera, in RidePose pose, bool headlights)
         {
-            if (Current == Look.Afternoon) return;
+            if (Current == Look.Afternoon || Current == Look.Morning) return;
             // Follow the actual shell, including pitch on the hillside.
             var forward = Quaternion.Euler(pose.Pitch, pose.Yaw, 0) * Vector3.forward;
             var head = new Vector3((float)pose.X, pose.BodyHeight + .508f, (float)pose.Z) + forward * (pose.Crossover ? 1.95f : pose.Body == VehicleBody.Saloon ? 2.085f : 2.12f);

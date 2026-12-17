@@ -1171,7 +1171,8 @@ namespace PragueDrive
         internal void ChangeWeather()
         {
             atmosphere.Cycle();
-            if (atmosphere.Current == PragueAtmosphere.Look.Afternoon) Raining = false;
+            if (atmosphere.Current == PragueAtmosphere.Look.Afternoon
+                || atmosphere.Current == PragueAtmosphere.Look.Morning) Raining = false;
             Show(Weather);
         }
 
@@ -1191,7 +1192,8 @@ namespace PragueDrive
             }
             RainUnavailable = false;
             Raining = !Raining;
-            if (Raining && atmosphere.Current == PragueAtmosphere.Look.Afternoon)
+            if (Raining && (atmosphere.Current == PragueAtmosphere.Look.Afternoon
+                            || atmosphere.Current == PragueAtmosphere.Look.Morning))
                 atmosphere.Apply(PragueAtmosphere.Look.Overcast);
             Show(Weather);
         }

@@ -35,15 +35,15 @@
   },
   {
    "file": "unity/Assets/PragueDrive/Resources/Shaders/PragueSky.shader",
-   "count": 9,
+   "count": 12,
    "area": "Sky, clouds, valley haze, east bank, photo sky (RenderSettings.skybox is the same material)",
-   "morning": "No edit: receives weather 0 and draws the dry daylight sky; sun glow, disc and valley haze follow _MainLightPosition, so they move east with the morning sun."
+   "morning": "No edit: receives weather 0 and draws the dry daylight sky; sun glow, disc and valley haze follow _MainLightPosition, so they move east with the morning sun. Rechecked at main d314c1a (12 matches): the valley evening and fade-band tests added since compare with 2 and 3 only, so weather 0 keeps the daylight valley."
   },
   {
    "file": "unity/Assets/PragueDrive/Resources/Shaders/PragueSurface.shader",
-   "count": 25,
+   "count": 28,
    "area": "Street lighting, ambient fill, road wetness film and gloss, lamp pools, headlight beams, lit windows from outside",
-   "morning": "No edit: weather 0 means dry road (no film, gloss or beams) and no lamp pools."
+   "morning": "No edit: weather 0 means dry road (no film, gloss or beams) and no lamp pools. Rechecked at main d314c1a (28 matches): the new coach-strip level and finish 17 tests ask for Night or BlueHour only, so weather 0 stays on the daylight branch."
   },
   {
    "file": "unity/Assets/PragueDrive/Resources/Shaders/PragueRoom.hlsl",

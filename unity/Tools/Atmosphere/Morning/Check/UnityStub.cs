@@ -102,6 +102,10 @@ namespace PragueDrive
     {
         public double X, Z;
         public float BodyHeight, Pitch, Yaw, Roll;
-        public bool Crossover;
+        public VehicleBody Body;
+        public bool Crossover => Body == VehicleBody.Crossover;
     }
+
+    // Mirrors Simulation/DriveModel.cs.
+    public enum VehicleBody { Gt, Crossover, Saloon }
 }
