@@ -37,7 +37,7 @@ Choose a numbered start with the top row of the keyboard. For a side trip, press
 
 These are matched offline renders. The street layout and slopes use [map and elevation data](unity/README.md#what-is-mapped). Shop interiors, garden boundaries, traffic and curb heights include estimates. Compare the [houses](docs/unity/Hillside-windows.jpg), [garage doors](docs/unity/Pod-Devinem-doors.jpg) and [wet-road lighting](docs/unity/Smichov-lamps.png). Listen to the [GT engine](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-intake-AB.mp3) and [indicator relay](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/GT-indicators.mp3).
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Adapted terrain](unity/Tools/Smichov/data/ELEVATION.md) © ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · [Sources and credits](unity/Notices/CREDITS.txt)
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Adapted terrain](unity/Tools/Smichov/data/ELEVATION.md) © ČÚZK, 2026 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · Datový podklad © IPR Praha, Budovy 3D ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · [Sources and credits](unity/Notices/CREDITS.txt)
 
 ## Browser game · Malá Strana
 
