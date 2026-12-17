@@ -55,7 +55,9 @@ In the Anděl flat, walk through the opening beside the sofa. Just inside the be
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
-Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
+Order a print at Fotografie or search for **Print locker** on the district map. At the cabinet beside Ženské domovy, press **E / A** to select the latest photo, again to print, and once the cover opens to collect it. **Esc / B** or stepping away cancels an unconfirmed order. [Print locker](Tools/Photo/PrintLocker/README.md)
+
+At either home frame, press **Shift+E / X** for your prints. **T / RB** cycles through them and the original linocut. Press **E / A** to hang the preview, or press **Esc / B** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
 
 ## Try the second car
 
@@ -105,7 +107,7 @@ Press **F9** while driving to watch up to the last ten seconds. Once you have tw
 
 With Xbox controls enabled, **LB** starts or leaves the replay. **A** pauses or plays, the **D-pad** seeks left or right, **RB** changes speed, and **Y** changes camera. **B** resumes the drive and **Menu** returns to the map.
 
-The replay shows the recorded car, street traffic, both trams, weather, lights and road signals. Pedestrians are hidden, and audio pauses. When you resume, the vehicles and camera return to their live positions. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
+The replay shows the recorded car, street traffic, residents and their umbrellas, both trams and platform displays, weather, lights and road signals. Audio pauses. When you resume, the street and camera return to their live positions. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
 
 ## Pick a destination
 

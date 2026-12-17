@@ -77,6 +77,7 @@ Cost: tape 2163 slots, 355 KiB allocated once; 3 million record/step/camera/samp
 ## Playback limits
 
 - Audio pauses during replay. The replay cameras are exterior views. Cabin instruments and wipers retain their live state.
+- Replay draws up to 64 residents around the recorded car, with their recorded gait, wardrobe and umbrellas. The render-only pool leaves the live crowd and its collision boxes alone. Live footfall contact patches stay hidden during replay. [Resident replay and checks](../StreetLife/README.md)
 - Skid strips that expired or were overwritten before entry are unavailable. Tree branches and render-only details outside the district's obstacle data are outside the camera sweep.
 - A fixed trackside camera was studied in the offline replay. The in-game cameras are chase and high chase.
 - The DriveRecorder comparison measures the GT body position. Native Unity playback is still pending.

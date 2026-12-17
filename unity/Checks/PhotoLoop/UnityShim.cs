@@ -31,11 +31,18 @@ namespace UnityEngine
         internal readonly float x, y, z, w;
         internal Quaternion(float x, float y, float z, float w)
         { this.x=x; this.y=y; this.z=z; this.w=w; }
+        internal static Quaternion Euler(float x, float y, float z)
+        {
+            const float r = MathF.PI / 180;
+            var q = System.Numerics.Quaternion.CreateFromYawPitchRoll(y*r, x*r, z*r);
+            return new Quaternion(q.X, q.Y, q.Z, q.W);
+        }
     }
     class Transform : Object
     {
         internal Transform parent;
         internal Vector3 localPosition;
+        internal Vector3 localScale;
         internal Quaternion localRotation;
         internal void SetParent(Transform parent, bool preserve) => this.parent = parent;
     }
@@ -60,6 +67,7 @@ namespace UnityEngine
         internal bool playOnAwake, paused;
         internal AudioRolloffMode rolloffMode;
         internal AudioClip LastCue;
+        internal bool isPlaying => !paused && LastCue != null;
         internal int Cues;
         internal void PlayOneShot(AudioClip clip)
         {
@@ -131,6 +139,7 @@ namespace UnityEngine
     class MaterialPropertyBlock
     {
         internal Texture2D Texture;
+        internal void Clear() => Texture = null;
         internal void SetTexture(int key, Texture2D texture) => Texture = texture;
         internal void SetVector(int key, Vector4 value) { }
     }
@@ -145,6 +154,7 @@ namespace UnityEngine
     {
         internal static float Sqrt(float x) => MathF.Sqrt(x);
         internal const float PI = MathF.PI;
+        internal static float Min(float a, float b) => MathF.Min(a, b);
         internal static float Min(float a, float b, float c) => MathF.Min(a, MathF.Min(b,c));
         internal static int Max(int a, int b) => Math.Max(a,b);
         internal static int RoundToInt(float n) => (int)MathF.Round(n);
@@ -161,8 +171,19 @@ namespace PragueDrive
     {
         internal readonly Dictionary<string, MeshRenderer> Frames = new();
         internal readonly Dictionary<string, MeshRenderer> Window = new();
+        internal readonly Dictionary<string, MeshRenderer> Locker = new();
         internal GameObject Load(string key, Transform parent, Action<string, MeshRenderer> configure)
         {
+            if (key == "Flats/PrintLocker")
+            {
+                foreach (var part in new[] { "housing", "cover", "paper", "image", "status" })
+                {
+                    var renderer = new MeshRenderer();
+                    Locker.Add(part, renderer);
+                    configure(part, renderer);
+                }
+                return new GameObject(key);
+            }
             if (key == "Flats/GardenListening")
             {
                 foreach (var part in new[] { "vent", "cord", "fixed" })

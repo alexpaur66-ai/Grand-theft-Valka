@@ -22,7 +22,7 @@ MEMBERS = {
             "};": ("static readonly KeyCode[] MapKeys =",),
             ";": (
                 "internal string CarName =>", "static VehicleBody NextCar(", "GtView gt =>",
-                "bool Held(", "internal bool OnFoot =>", "internal bool Indoors =>",
+                "bool Held(", "internal bool OnFoot =>", "internal bool Indoors =>", "internal bool CanEnter =>",
                 "WalkModel Person =>", "readonly System.Collections.Generic.HashSet<KeyCode> heldInMap =",
             ),
         },

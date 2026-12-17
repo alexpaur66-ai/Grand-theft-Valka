@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Replay/DriveRecorder.cs" />
+    <Compile Include="../../Assets/PragueDrive/Replay/StreetLifeTape.cs" />
   </ItemGroup>
 </Project>

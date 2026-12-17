@@ -467,7 +467,7 @@ namespace PragueDrive
             Box(left, y, 254, 71, Ink, 6);
             Box(left, y + 9, 3, 53, Mint);
             Text(left + 15, y + 5, 226, 31, game.AtHome, 22, Cream, compact);
-            Text(left + 15, y + 34, 226, 28, game.ChoosingPrint ? "T   Next print     Esc   Cancel"
+            Text(left + 15, y + 34, 226, 28, game.ChoosingPrint ? (game.PadReady ? "RB   Next print     B   Cancel" : "T   Next print     Esc   Cancel")
                 : game.InPrintShop ? "L   Lights     E   Interact     U   Photo"
                 : "L   Lights     T   Stereo     U   Photo", 15, Steel, regular);
             if (game.Receiver && game.Receiver.Powered && !game.Muted)

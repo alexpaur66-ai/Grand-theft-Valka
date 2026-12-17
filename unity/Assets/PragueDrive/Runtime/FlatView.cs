@@ -53,6 +53,8 @@ namespace PragueDrive
             bedside = new CityLamp(visit.City);
             desk = new PrintShopDesk<Texture2D>(ReleaseUnused, ShowShopPrint);
             rack = new WallPrintRack<Texture2D>(ReleaseUnused);
+            locker = new PrintLocker<Texture2D>(ReleaseUnused, t => t);
+            LoadLocker();
             ClearWindow();
         }
 
@@ -60,6 +62,7 @@ namespace PragueDrive
         {
             places.SetFlatApproaches(visit.Hill.At(0, -.68f), visit.City.At(0, -.65f));
             places.SetPrintShopApproach(visit.Shop.At(0, -.644f));
+            places.AddWalkStop(LockerName, "Locker", new System.Numerics.Vector2(PrintLockerSite.UseX, PrintLockerSite.UseZ), "Fototisk");
         }
 
         static string Plan(string key)
@@ -75,7 +78,7 @@ namespace PragueDrive
             return place != null && place.AtDoor(door.X, place.ApproachY, door.Z);
         }
 
-        internal string Prompt(WalkModel street)
+        internal string Prompt(WalkModel street, bool pad = false)
         {
             if (Inside == null)
             {
@@ -83,12 +86,12 @@ namespace PragueDrive
                 return place == null ? "" : place == visit.Shop ? "E    Enter Fotografie"
                     : place == visit.Hill ? "E    Enter the garden flat" : "E    Go upstairs to the photographer’s flat";
             }
-            if (ChoosingWallPrint) return rack.ChoicePrompt;
+            if (ChoosingWallPrint) return pad ? rack.PadChoicePrompt : rack.ChoicePrompt;
             if (visit.CanLeave) return "E    Return to the street";
             if (InShop) return ShopPrompt();
             if (vent.Owns(Inside)) return vent.Prompt;
             if (bedside.Owns(Inside)) return bedside.Prompt;
-            if (visit.Near("print")) return WallPrintPrompt();
+            if (visit.Near("print")) return WallPrintPrompt(pad);
             if (visit.Near("lamp"))
                 return Inside.Lamp ? "E    Switch off the reading lamp" : "E    Switch on the reading lamp";
             if (visit.Near("music")) return Stereo && Stereo.Powered ? "E    Stop the music"
@@ -230,7 +233,7 @@ namespace PragueDrive
             visit.Reset();
         }
 
-        internal bool CancelPrintChoice() => CancelShopChoice() || CancelWallPrintChoice();
+        internal bool CancelPrintChoice() => CancelShopChoice() || CancelWallPrintChoice() || locker.Cancel();
 
         internal bool ClosePrintInteraction()
         {
@@ -296,7 +299,7 @@ namespace PragueDrive
 
         void ReleaseUnused(Texture2D paper)
         {
-            if (paper && paper != latest && paper != sample && !desk.Holds(paper) && !rack.Holds(paper))
+            if (paper && paper != latest && paper != sample && !desk.Holds(paper) && !rack.Holds(paper) && !locker.Holds(paper))
                 Object.Destroy(paper);
         }
 
@@ -306,6 +309,7 @@ namespace PragueDrive
             ClearWindow();
             DisposeVent();
             rack.Clear();
+            DisposeLocker();
             desk.Clear();
             if (sample) Object.Destroy(sample);
             if (latest) Object.Destroy(latest);

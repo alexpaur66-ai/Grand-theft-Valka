@@ -15,7 +15,7 @@ namespace PragueDrive
         internal Mode State = Mode.Driving;
         readonly bool lostFocus;
         bool useController = true, pausedFromTitle, holdLensKeys, holdShutter, waitForRelease;
-        bool walkingDrag, skipFrame, liveMirror, Raining, HideHud, Lights, hornEngaged;
+        bool walkingDrag, skipFrame, liveMirror, Raining, HideHud, Lights;
         float DriveTime, rain, messageLeft, fpsTime, SpeedFps, Trip;
         int fpsFrames;
         const int BreezeTime = 0;
@@ -82,6 +82,8 @@ namespace PragueDrive
         internal float PlayerZ => OnTram ? PassengerTram.Frame.WorldZ(visit.Eye.X, visit.Eye.Z) : OnFoot ? walk.Z : Car.Z;
         float PlayerYaw => OnTram ? PassengerTram.Frame.Yaw + visit.Yaw : OnFoot ? walk.Yaw : Car.Yaw;
         internal bool SearchActive => dashboard.SearchActive;
+        internal bool ProbeLockerPriority { set => flats.ProbeLocker = value; }
+        internal int LockerOpens => flats.LockerOpens;
         internal bool TransferBusy => visit.Busy;
         internal string SeatView => visit.View;
         internal bool StopRequested => stopRequest.Requested;
@@ -103,7 +105,8 @@ namespace PragueDrive
             vehicles = new StreetVehicles(new StreetTram(track), ground, Read("Traffic/Lanes.csv"),
                 new StreetTram(returning, returnService: true));
             platformDisplays = new StopFixture(vehicles);
-            crowd = new StreetCrowd(new StreetLife(Read("Crowd/Promenades.csv"), ground, track, returning));
+            crowd = new StreetCrowd(new DomovyWaiting(Read("Crowd/DomovyStop.csv"), Read("Crowd/Promenades.csv"),
+                ground, track, returning), sight);
             seats = new StreetSeats(Read("Smichov/Benches.csv"));
             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, walkSteps: Read("Smichov/WalkSteps.csv"));
             Car.SetEnvironment(ground.Sample);
@@ -186,6 +189,11 @@ namespace PragueDrive
         internal (StreetCarPose Saloon, StreetTramPose Andel, StreetTramPose Return) ReplayStreet =>
             (trafficView.Saloon, vehicles.Tram.ReplayPose(), vehicles.ReturnTram.ReplayPose());
         internal bool StreetShowingReplay => trafficView.ShowingReplay;
+        internal bool LiveCrowdVisible => !crowd.Replaying;
+        internal int LiveCrowdState => crowd.State();
+        internal byte DisplayedWeather => (byte)LightPreset;
+        internal (int Count, int Umbrellas, int Poses) PresentedResidents => crowd.Presented;
+        internal (byte Live, byte Displayed) PlatformScreens => (platformDisplays.Live, platformDisplays.Displayed);
 
         internal void RequireCurrentCapture()
         {
@@ -194,6 +202,8 @@ namespace PragueDrive
                 "Platform screens did not follow live tram service");
             Require(streetTape != null && streetTape.Newest == replayTape.Newest &&
                 streetTape.TrySample(replayTape.Newest, replayCars, replayTrams), "Player and actor capture clocks differ");
+            Require(crowd.Tape.Newest == replayTape.Newest && crowd.MatchesLive(replayTape.Newest),
+                "Newest resident capture differs from the live crowd");
             var lane = vehicles.Traffic;
             var saloon = replayCars[6];
             Require(lane.Model(6) == 5 && saloon.Model == 5 && saloon.Travel == lane.Travel(6) &&
@@ -211,12 +221,14 @@ namespace PragueDrive
                 trafficView.Saloon.Equals(replayCars[6]) && vehicles.Tram.ReplayPose().Equals(replayTrams[0]) &&
                 vehicles.ReturnTram.ReplayPose().Equals(replayTrams[1]),
                 "Street view received the wrong lane or service frame for the replay clock");
+            Require(crowd.Replaying && crowd.Sample(replay.TapeTime) == crowd.Presented,
+                "The recorded resident poses were not shown at the replay time");
         }
 
         internal void RequireFreshHistory(double previousEnd, int frames)
         {
-            Require(previousEnd > 0 && replayTape.Count == frames && streetTape.Count == frames &&
-                replayTape.Newest == 0 && streetTape.Newest == 0 &&
+            Require(previousEnd > 0 && replayTape.Count == frames && streetTape.Count == frames && crowd.Tape.Count == frames &&
+                replayTape.Newest == 0 && streetTape.Newest == 0 && crowd.Tape.Newest == 0 && crowd.Sample(previousEnd).Count == 0 &&
                 !replayTape.TrySample(previousEnd, out _, out _) && !streetTape.TrySample(previousEnd, replayCars, replayTrams),
                 "Old player or actor frame survived a clear");
             if (frames == 1)
@@ -233,7 +245,8 @@ namespace PragueDrive
             int segment = replayTape.Segment;
             int count = resets;
             const double Before = .001;
-            Require(last > Before && replayTape.TrySample(last, out _, out _) &&
+            var earlierCrowd = crowd.Sample(last - Before);
+            Require(earlierCrowd.Count > 0 && last > Before && replayTape.TrySample(last, out _, out _) &&
                 streetTape.TrySample(last, replayCars, replayTrams), "Pre-reset capture is missing");
             ushort carEpoch = replayCars[6].Epoch, andelEpoch = replayTrams[0].Epoch, returnEpoch = replayTrams[1].Epoch;
             resetExpected = true;
@@ -243,7 +256,8 @@ namespace PragueDrive
                 $"{command} failed to record a same-clock reset cut");
             Require(replayTape.TrySample(last - Before, out _, out int oldSegment) && oldSegment == segment &&
                 streetTape.TrySample(last - Before, replayCars, replayTrams) && replayCars[6].Epoch == carEpoch &&
-                replayTrams[0].Epoch == andelEpoch && replayTrams[1].Epoch == returnEpoch,
+                replayTrams[0].Epoch == andelEpoch && replayTrams[1].Epoch == returnEpoch &&
+                crowd.Sample(last - Before) == earlierCrowd,
                 $"{command} lost the pre-reset side of the cut");
             RequireCurrentCapture();
             Require(replayCars[6].Epoch != carEpoch && replayTrams[0].Epoch != andelEpoch && replayTrams[1].Epoch != returnEpoch &&
@@ -254,7 +268,6 @@ namespace PragueDrive
 
         // Render, audio, peripheral features and save boundaries.
         void ToggleController() => throw new InvalidOperationException("The fixture already opted in");
-        void UpdateHorn() {}
         void Mix(float dt = 0) {}
         void Follow(float dt) {}
         void PlaceCar(bool left, bool right) {}
@@ -263,13 +276,17 @@ namespace PragueDrive
         void ScoreChallenges(float dt) {}
         void ToggleSound() {}
         void ChangeWeather() {}
-        void ToggleRain() => Raining = !Raining;
+        void ToggleRain()
+        {
+            Raining = !Raining;
+            if (Raining && LightPreset == PragueAtmosphere.Look.Afternoon)
+                atmosphere.Apply(PragueAtmosphere.Look.Overcast);
+        }
         bool AcceptChallenge() => throw new InvalidOperationException("A reached drive challenge acceptance");
         void ChallengeVehicleChanged(bool isGt) {}
         void RememberPreferences() {}
         Hub Child(string _) => new();
         void Destroy(Hub child) {}
-        Vector2 AttentionPlayer => default;
 
         sealed class Junction
         {
@@ -308,13 +325,125 @@ namespace PragueDrive
         sealed class StreetCrowd
         {
             readonly StreetLife life;
+            readonly DomovyWaiting waiting;
+            readonly PavementGait gait;
+            readonly CrowdAttention attention;
+            readonly CrowdAttention.Subject[] subjects;
+            readonly Stride pose = new();
+            readonly ResidentFrame[] frames;
+            internal readonly StreetLifeTape Tape;
             internal float Rain;
-            internal void SetReplayHidden(bool hidden) {}
-            internal StreetCrowd(StreetLife life) => this.life = life;
+            float wetness;
+            internal bool Replaying { get; private set; }
+            internal (int Count, int Umbrellas, int Poses) Presented { get; private set; }
+
+            internal StreetCrowd(DomovyWaiting waiting, SightLine sight)
+            {
+                this.waiting = waiting;
+                life = waiting.Street;
+                gait = new PavementGait(life.Residents.Length);
+                attention = new CrowdAttention(life.Residents.Length, sight);
+                subjects = new CrowdAttention.Subject[life.Residents.Length];
+                Tape = StreetLifeCapture.Tape(life.Residents.Length);
+                frames = new ResidentFrame[Tape.Slots];
+                for (int i = 0; i < frames.Length; i++) frames[i] = new ResidentFrame(Tape.JointCount);
+            }
+
+            internal void SetReplayHidden(bool hidden)
+            {
+                Replaying = hidden;
+                if (!hidden) Presented = default;
+            }
+
+            internal void ClearReplay() => Tape.Clear();
+            internal void RecordReplay(double time, bool cut) => Tape.Commit(time, cut);
+            internal void ShowReplay(double time) => Presented = Sample(time);
             internal DriveObstacle[] Boxes => life.Boxes;
-            internal void Reset(DriveModel car) => life.Reset(car);
+            internal void Reset(DriveModel car)
+            {
+                life.Reset(car);
+                waiting.Reset(car);
+                gait.Reset();
+                attention.Reset();
+                wetness = Rain;
+                Draw(0, true);
+            }
+
             internal void Step(DriveModel car, float dt, DriveObstacle walker, Vector2? passenger,
-                Vector2 attention, Camera camera) => life.Step(car, dt, walker, passenger);
+                in CrowdAttention.Stimulus player, Camera camera, bool captureReplay)
+            {
+                life.Step(car, dt, walker, passenger);
+                waiting.Step(car, dt, walker, passenger);
+                wetness = Umbrellas.Advance(wetness, Rain, dt);
+                CrowdAttention.Capture(life, subjects);
+                attention.Observe(subjects, player, dt);
+                Draw(dt, captureReplay);
+            }
+
+            void Draw(float dt, bool capture)
+            {
+                if (capture) Tape.BeginStage();
+                for (int i = 0; i < life.Residents.Length; i++)
+                {
+                    var p = life.Residents[i];
+                    if (!p.Visible) { gait.Forget(i); continue; }
+                    float umbrella = Umbrellas.Deploy(p, wetness);
+                    pose.Solve(life, p, Umbrellas.Arm(umbrella), Umbrellas.Open(umbrella));
+                    gait.Apply(pose, life, i, dt);
+                    attention.Apply(pose, i);
+                    if (capture) StreetLifeCapture.Stage(Tape, i, p, pose, Style(p));
+                }
+            }
+
+            static int Style(StreetLife.Resident p) => 2 * Umbrellas.Palette(p) + (p.Batch & 1);
+
+            internal bool MatchesLive(double time)
+            {
+                if (!Tape.TrySample(time, frames)) return false;
+                int matching = 0, visible = 0;
+                foreach (var p in life.Residents) if (p.Visible) ++visible;
+                foreach (var frame in frames)
+                {
+                    if (!frame.Visible) continue;
+                    var p = life.Residents[frame.Resident];
+                    ++matching;
+                    if (!p.Visible || frame.Batch != p.Batch || frame.UmbrellaStyle != Style(p) ||
+                        frame.CarryUmbrella != Umbrellas.Visible(Umbrellas.Arm(Umbrellas.Deploy(p, wetness)))) return false;
+                }
+                return matching == visible;
+            }
+
+            internal (int Count, int Umbrellas, int Poses) Sample(double time)
+            {
+                if (!Tape.TrySample(time, frames)) return default;
+                int count = 0, umbrellas = 0;
+                var hash = new HashCode();
+                foreach (var f in frames)
+                {
+                    if (!f.Visible) continue;
+                    ++count;
+                    if (f.CarryUmbrella) ++umbrellas;
+                    hash.Add(f.Resident); hash.Add(f.Epoch); hash.Add(f.Batch); hash.Add(f.UmbrellaStyle);
+                    hash.Add(f.Origin); hash.Add(f.Scale); hash.Add(f.Rotation); hash.Add(f.UmbrellaWorld); hash.Add(f.Open);
+                    for (int j = 0; j < f.Points.Length; j++) { hash.Add(f.Points[j]); hash.Add(f.Rotations[j]); }
+                }
+                return (count, umbrellas, hash.ToHashCode());
+            }
+
+            internal int State()
+            {
+                var state = new HashCode();
+                state.Add(wetness); state.Add(life.Clock);
+                foreach (var p in life.Residents)
+                {
+                    state.Add(p.Position); state.Add(p.Facing); state.Add(p.Walk); state.Add(p.Beat); state.Add(p.Visible);
+                }
+                foreach (var b in Boxes)
+                {
+                    state.Add(b.X); state.Add(b.Z); state.Add(b.HalfLength); state.Add(b.HalfWidth);
+                }
+                return state.ToHashCode();
+            }
         }
 
         sealed class CameraRig
@@ -399,6 +528,17 @@ namespace PragueDrive
             internal bool ClosePrintInteraction() => false;
             internal bool CloseShopInspection() => false;
             internal bool CancelPrintChoice() => false;
+            internal bool ProbeLocker;
+            internal int LockerOpens;
+            internal bool TryUseLocker(WalkModel street, bool replace, out string message)
+            {
+                message = "";
+                if (!ProbeLocker) return false;
+                LockerOpens++;
+                message = "Locker probe used";
+                return true;
+            }
+            internal void StepLocker(WalkModel street, float seconds) {}
             internal void Exit() {}
             internal string Use(WalkModel walk, DriveModel car, DriveSound sound, bool choose) => "";
             internal string UseControllerPrint() => "";
