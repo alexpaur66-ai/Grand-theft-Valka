@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Standalone checks for SaloonVoice.cs. With -p:Assets=<patched PragueDrive folder>
+       it also builds the game's DriveSynth after install_hook.py and checks the hooked mix. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+    <!-- The checks set only some fields of the shared DriveFrame. -->
+    <NoWarn>CS0649</NoWarn>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Assets)' == ''">
+    <Assets>../../../../Assets/PragueDrive</Assets>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Hooked)' == 'true'">
+    <DefineConstants>$(DefineConstants);HOOKED</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../SaloonVoice.cs" Condition="'$(Hooked)' != 'true'" />
+    <Compile Include="$(Assets)/Crowd/StreetLife.cs" />
+    <Compile Include="$(Assets)/Cabin/WiperDrive.cs" />
+    <Compile Include="$(Assets)/Atmosphere/ShowerField.cs" />
+    <Compile Include="$(Assets)/Sound/MixLevels.cs" />
+    <Compile Include="$(Assets)/Sound/DriveSynth.cs" />
+    <Compile Include="$(Assets)/Sound/SaloonVoice.cs" Condition="'$(Hooked)' == 'true'" />
+    <Compile Include="$(Assets)/Sound/TramMotor.cs" />
+    <Compile Include="$(Assets)/Sound/GarageReflection.cs" />
+    <Compile Include="$(Assets)/Sound/GardenBirdSound.cs" />
+    <Compile Include="$(Assets)/Sound/ParkedBusSound.cs" />
+    <Compile Include="$(Assets)/Sound/RainSound.cs" />
+    <Compile Include="$(Assets)/Sound/DriveWaves.cs" />
+    <Compile Include="$(Assets)/Sound/PassingCar.cs" />
+    <Compile Include="$(Assets)/Sound/RailSound.cs" />
+    <Compile Include="$(Assets)/Sound/RailTyreSound.cs" />
+    <Compile Include="$(Assets)/Sound/WalkSound.cs" />
+    <Compile Include="$(Assets)/Sound/TramDoorSound.cs" />
+    <Compile Include="$(Assets)/Sound/TramCabinSound.cs" />
+    <Compile Include="$(Assets)/Sound/GtDoorSound.cs" />
+    <Compile Include="$(Assets)/Sound/HillCourtsSound.cs" />
+    <Compile Include="$(Assets)/Sound/CourtCrockery.cs" />
+    <Compile Include="$(Assets)/Sound/WalkSignalSound.cs" />
+    <Compile Include="$(Assets)/Sound/HillCourtsAcoustics.cs" />
+    <Compile Include="$(Assets)/Sound/CityClockSound.cs" />
+    <Compile Include="$(Assets)/Transit/StreetTram.cs" />
+    <Compile Include="$(Assets)/Traffic/JunctionDrive.cs" />
+    <Compile Include="$(Assets)/Signals/SignalCycle.cs" />
+    <Compile Include="$(Assets)/Signals/SignalDispatch.cs" />
+    <Compile Include="$(Assets)/Signals/AndelJunction.cs" />
+    <Compile Include="$(Assets)/Signals/AndelPlan.cs" />
+    <Compile Include="$(Assets)/Traffic/StreetTraffic.cs" />
+    <Compile Include="$(Assets)/Geography/WalkingObserver.cs" />
+    <Compile Include="$(Assets)/Geography/SightLine.cs" />
+    <Compile Include="$(Assets)/Simulation/*.cs" />
+    <Compile Include="$(Assets)/Geography/DistrictGround.cs" />
+    <Compile Include="$(Assets)/Geography/CoveredBay.cs" />
+    <Compile Include="$(Assets)/RailContact/RailCrossings.cs" />
+    <None Include="../scenarios.csv" Link="scenarios.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
