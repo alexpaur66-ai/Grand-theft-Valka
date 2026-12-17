@@ -15,8 +15,7 @@ namespace PragueDrive
         internal Mode State = Mode.Driving;
         readonly bool lostFocus;
         bool useController = true, pausedFromTitle, holdLensKeys, holdShutter, waitForRelease;
-        bool walkingDrag, skipFrame, liveMirror, replayScrubHeld, Raining, HideHud, Lights;
-        bool highReplay;
+        bool walkingDrag, skipFrame, liveMirror, Raining, HideHud, Lights, hornEngaged;
         float DriveTime, rain, messageLeft, fpsTime, SpeedFps, Trip;
         int fpsFrames;
         const int BreezeTime = 0;
@@ -38,11 +37,16 @@ namespace PragueDrive
         readonly object art;
         readonly DrivePanel dashboard = new();
         readonly FlatView flats = new();
-        readonly LookBackTape replayTape = new();
         readonly SkidView skids = new();
         readonly FramePacing frames = new();
         readonly TrafficView trafficView = new();
         readonly Camera lens = new(), cameraData = new();
+        readonly PragueAtmosphere atmosphere = new();
+        readonly ReplaySky sky;
+        readonly ReplayShelterLight shelterLight;
+        readonly ReplayShower shower;
+        const int CloudCoverage = 1;
+        PragueAtmosphere.Look LightPreset => atmosphere.Current;
         GtDoorMotion door;
         readonly StreetSeats seats;
         readonly RoadGuide Guide;
@@ -62,7 +66,6 @@ namespace PragueDrive
         CarRadio Radio;
         FreeDriveMap.Place Street;
         readonly DrivePin Pin;
-        LookBackPlayer replay;
         static readonly string[] Destinations = new string[6];
         const string BlockedBench = "Wait for a clear space in front of the bench";
         const string DoorBlocked = "Door blocked";
@@ -83,7 +86,9 @@ namespace PragueDrive
         internal string SeatView => visit.View;
         internal bool StopRequested => stopRequest.Requested;
         internal int DriveCameraChanges => rig.Changes;
-        DriveChallenges Challenges => null;
+        readonly DriveChallenges Challenges;
+        bool resetExpected;
+        int resets;
 
         internal PragueGame(string assets)
         {
@@ -111,10 +116,11 @@ namespace PragueDrive
             junctionPlayer = new PlayerJunction(junction.Controller, junction.Occupancy);
             Presentation = new RidePresentation(Car);
             controller = new WindowsXboxInput(ReadPad);
-
-            // A stationary recording lets the test check LB without changing the start.
-            for (int i = 0; i < 180; i++)
-                replayTape.Record(1f / 60, new LookBackFrame { Pose = Ride });
+            Challenges = new DriveChallenges(() =>
+            {
+                Require(resetExpected, "Unexpected district reset");
+                resets++;
+            });
         }
 
         uint ReadPad(uint slot, out WindowsXboxInput.State state)
@@ -147,6 +153,74 @@ namespace PragueDrive
                 $"{label} at frame {Time.frameCount}, {State}, ({PlayerX:F3}, {PlayerZ:F3}), HUD '{Notice}'");
         }
 
+        internal double ReplayNewest => replayTape.Newest;
+        internal (float Clock, float SaloonTravel, float Andel, float Return) LiveStreet =>
+            (DriveTime, vehicles.Traffic.Travel(6), vehicles.Tram.Station, vehicles.ReturnTram.Station);
+        internal (StreetCarPose Saloon, StreetTramPose Andel, StreetTramPose Return) ReplayStreet =>
+            (trafficView.Saloon, vehicles.Tram.ReplayPose(), vehicles.ReturnTram.ReplayPose());
+        internal bool StreetShowingReplay => trafficView.ShowingReplay;
+
+        internal void RequireCurrentCapture()
+        {
+            Require(streetTape != null && streetTape.Newest == replayTape.Newest &&
+                streetTape.TrySample(replayTape.Newest, replayCars, replayTrams), "Player and actor capture clocks differ");
+            var lane = vehicles.Traffic;
+            var saloon = replayCars[6];
+            Require(lane.Model(6) == 5 && saloon.Model == 5 && saloon.Travel == lane.Travel(6) &&
+                saloon.X == lane.Boxes[6].X && saloon.Z == lane.Boxes[6].Z,
+                "Newest history did not capture the live saloon slot");
+            Require(replayTrams.Length == 2 && replayTrams[0].Present && replayTrams[1].Present &&
+                replayTrams[0].Station == vehicles.Tram.Station && replayTrams[1].Station == vehicles.ReturnTram.Station,
+                "Newest history did not capture both live tram services");
+        }
+
+        internal void RequirePresentedHistory()
+        {
+            Require(trafficView.ShowingReplay && streetTape.TrySample(replay.TapeTime, replayCars, replayTrams) &&
+                trafficView.Saloon.Equals(replayCars[6]) && vehicles.Tram.ReplayPose().Equals(replayTrams[0]) &&
+                vehicles.ReturnTram.ReplayPose().Equals(replayTrams[1]),
+                "Street view received the wrong lane or service frame for the replay clock");
+        }
+
+        internal void RequireFreshHistory(double previousEnd, int frames)
+        {
+            Require(previousEnd > 0 && replayTape.Count == frames && streetTape.Count == frames &&
+                replayTape.Newest == 0 && streetTape.Newest == 0 &&
+                !replayTape.TrySample(previousEnd, out _, out _) && !streetTape.TrySample(previousEnd, replayCars, replayTrams),
+                "Old player or actor frame survived a clear");
+            if (frames == 1)
+            {
+                RequireCurrentCapture();
+                Require(replayTape.TrySample(0, out var frame, out _) && frame.Pose.Crossover == Car.IsCrossover &&
+                    frame.WorldTime == DriveTime, "The first frame after clear reused the old ride or clock");
+            }
+        }
+
+        internal void RequireResetCut(KeyCode command)
+        {
+            double last = replayTape.Newest;
+            int segment = replayTape.Segment;
+            int count = resets;
+            const double Before = .001;
+            Require(last > Before && replayTape.TrySample(last, out _, out _) &&
+                streetTape.TrySample(last, replayCars, replayTrams), "Pre-reset capture is missing");
+            ushort carEpoch = replayCars[6].Epoch, andelEpoch = replayTrams[0].Epoch, returnEpoch = replayTrams[1].Epoch;
+            resetExpected = true;
+            Tick(keys: new[] { command });
+            resetExpected = false;
+            Require(resets == count + 1 && replayTape.Segment == segment + 1 && replayTape.Newest == last,
+                $"{command} failed to record a same-clock reset cut");
+            Require(replayTape.TrySample(last - Before, out _, out int oldSegment) && oldSegment == segment &&
+                streetTape.TrySample(last - Before, replayCars, replayTrams) && replayCars[6].Epoch == carEpoch &&
+                replayTrams[0].Epoch == andelEpoch && replayTrams[1].Epoch == returnEpoch,
+                $"{command} lost the pre-reset side of the cut");
+            RequireCurrentCapture();
+            Require(replayCars[6].Epoch != carEpoch && replayTrams[0].Epoch != andelEpoch && replayTrams[1].Epoch != returnEpoch &&
+                replayTape.TrySample(last, out var frame, out int newSegment) && newSegment == segment + 1 &&
+                frame.Pose.X == Car.X && frame.Pose.Z == Car.Z,
+                $"{command} displayed a stale pose or mixed actor epochs at the cut");
+        }
+
         // Render, audio, peripheral features and save boundaries.
         void ToggleController() => throw new InvalidOperationException("The fixture already opted in");
         void UpdateHorn() {}
@@ -156,36 +230,15 @@ namespace PragueDrive
         void ChallengeExit() {}
         void UpdatePin() {}
         void ScoreChallenges(float dt) {}
-        void RecordReplay(float dt) {}
         void ToggleSound() {}
         void ChangeWeather() {}
         void ToggleRain() => Raining = !Raining;
-        void Travel(int _) => throw new InvalidOperationException("Unexpected scene reset");
-        void Recover() => throw new InvalidOperationException("Unexpected reset from the recovery command");
         bool AcceptChallenge() => throw new InvalidOperationException("A reached drive challenge acceptance");
         void ChallengeVehicleChanged(bool isGt) {}
         void RememberPreferences() {}
         Hub Child(string _) => new();
         void Destroy(Hub child) {}
         Vector2 AttentionPlayer => default;
-
-        void BeginReplay()
-        {
-            replay ??= new LookBackPlayer(replayTape);
-            Require(replay.TryEnter(true, Ride) == LookBackRefusal.None, "Could not open buffered replay");
-            State = Mode.Replay;
-        }
-
-        void EndReplay(bool interrupted = false, bool resumeAudio = true)
-        {
-            replay.Exit(interrupted);
-            State = Mode.Driving;
-            ResetControllerInput();
-        }
-
-        void DrawReplayFrame() {}
-        void ReplayCamera() => highReplay = !highReplay;
-        void SeekReplay(double seconds) => replay.Seek(seconds);
 
         sealed class Junction
         {
@@ -200,12 +253,16 @@ namespace PragueDrive
             }
 
             internal void Tick(float seconds, bool pause, float daylight) => Controller.Step(seconds);
+            internal ulong Displayed { get; private set; }
+            internal void Display(ulong signals, float daylight) => Displayed = signals;
+            internal void Reset() => Controller.Reset();
         }
 
         sealed class StreetCrowd
         {
             readonly StreetLife life;
             internal float Rain;
+            internal void SetReplayHidden(bool hidden) {}
             internal StreetCrowd(StreetLife life) => this.life = life;
             internal DriveObstacle[] Boxes => life.Boxes;
             internal void Reset(DriveModel car) => life.Reset(car);
@@ -216,6 +273,7 @@ namespace PragueDrive
         sealed class CameraRig
         {
             internal int Changes;
+            internal bool Seat => false;
             internal string Name => "Chase";
             internal void Snap(RidePose pose) {}
             internal void CancelDrag() {}
@@ -233,24 +291,51 @@ namespace PragueDrive
             internal void SetDoor(bool side, float value) {}
             internal string CyclePaint() => "Paint";
             internal bool ToggleGloves() => true;
+            internal bool UpdateMirror(Camera camera, bool live) => false;
+            internal void PlaceReplay(DriveModel car, in LookBackFrame frame, DistrictGround ground) {}
         }
 
         sealed class SkidView
         {
             internal void Break() {}
+            internal void Reset() {}
+            internal void ShowEarlier(float seconds) {}
             internal void Step(DriveModel car, RidePose pose, float dt, float renderDt,
                 float throttle, float brake, bool handbrake) {}
         }
 
-        sealed class TrafficView { internal void Sync(float seconds) {} }
-        sealed class Camera { internal bool renderPostProcessing; }
+        sealed class TrafficView
+        {
+            internal bool ShowingReplay { get; private set; }
+            internal StreetCarPose Saloon { get; private set; }
+            internal void Sync(float seconds) => ShowingReplay = false;
+            internal void SetReplayHidden(bool hidden) => ShowingReplay = false;
+            internal void ShowReplay(StreetCarPose[] poses, float seconds)
+            {
+                ShowingReplay = true;
+                Saloon = Array.Find(poses, pose => pose.Model == 5);
+            }
+        }
+
+        sealed class Camera
+        {
+            internal bool renderPostProcessing;
+            internal float fieldOfView;
+            internal readonly ReplayLens transform = new();
+            public static implicit operator bool(Camera camera) => camera != null;
+        }
         sealed class Hub
         {
             internal object transform => this;
             internal void SetActive(bool value) {}
             internal T AddComponent<T>() where T : new() => new();
         }
-        sealed class DriveSound { internal void BindCrossing(SignalController controller) {} }
+        sealed class DriveSound
+        {
+            public static implicit operator bool(DriveSound sound) => sound != null;
+            internal void BindCrossing(SignalController controller) {}
+            internal void ResetListener() {}
+        }
 
         sealed class CarRadio
         {
@@ -267,6 +352,7 @@ namespace PragueDrive
             internal bool ClosePrintInteraction() => false;
             internal bool CloseShopInspection() => false;
             internal bool CancelPrintChoice() => false;
+            internal void Exit() {}
             internal string Use(WalkModel walk, DriveModel car, DriveSound sound, bool choose) => "";
             internal string UseControllerPrint() => "";
             internal void NextWallPrint() {}
@@ -279,7 +365,10 @@ namespace PragueDrive
 
     sealed class DriveChallenges
     {
+        readonly Action onReset;
+        internal DriveChallenges(Action onReset) => this.onReset = onReset;
         internal static (float X, float Z)? ApproachFor(string name) => null;
         internal void Select(string name) {}
+        internal void Invalidate(DriveModel car, bool teleported) => onReset();
     }
 }

@@ -17,7 +17,7 @@ MEMBERS = {
                 "void Update()", "void ChangeSeat(", "bool SwitchVehicle(", "internal void ToggleMap()",
                 "internal void Drive()", "void LeavePhoto(", "void CheckMapKeys()",
                 "void CloseGt()", "void MoveDoor(", "void Show(",
-                "internal static bool Pressed(",
+                "internal static bool Pressed(", "void ResetTo(", "internal void Travel(", "internal void Recover()",
             ),
             "};": ("static readonly KeyCode[] MapKeys =",),
             ";": (
@@ -34,7 +34,6 @@ MEMBERS = {
                 "const string WaitForSpace =", "const string ClearTheRails =", "const string StepBack =",
             ),
         },
-        "PragueGame.Replay": {"}": ("bool ReplayInput(", "internal void ReplayPause()")},
         "PragueGame.Challenges": {"}": ("internal void ClearDestination()",)},
     },
     "PhotoMode": {"PhotoMode": {"}": ("public void Tick(",), ";": ("static bool DesktopPlayer =>",)}},

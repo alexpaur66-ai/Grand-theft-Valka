@@ -19,12 +19,20 @@ namespace PragueDrive
         static string WalkBackStatus(WalkBackGuide guide)
         {
             if (guide.Planning) return "Finding a walking route…";
-            if (guide.Blocked) return "Path blocked ahead. Wait for space.";
+            if (guide.WaitForSignal) return "Wait for the green walker.";
+            if (guide.Blocked) return "Wait for space ahead.";
+            if (guide.Distant)
+                return guide.Far.Result switch
+                {
+                    DistrictRouteResult.Staged => "Follow the mint line.",
+                    DistrictRouteResult.Partial => "Follow to the next stage.",
+                    DistrictRouteResult.NoDoor => "Doors blocked. See green P.",
+                    _ => "No route. See green P."
+                };
             return guide.Route.Result switch
             {
                 FootRouteResult.Found => "Follow the mint line.",
-                FootRouteResult.TooFar => "Too far to route. Follow P.",
-                _ => "No walking route. Follow P."
+                _ => "No route. See green P."
             };
         }
 
@@ -32,23 +40,26 @@ namespace PragueDrive
         {
             if (Event.current.type != EventType.Repaint) return;
             Box(x, y, 215, 57, Ink, 6);
-            Box(x, y + 6, 3, 45, guide.Blocked ? Gold : Mint, 1);
+            Box(x, y + 6, 3, 45, guide.Waiting ? Gold : Mint, 1);
             Text(x + 12, y + 2, 191, 24, "WALK BACK TO CAR", 17, Mint, compact);
             Text(x + 12, y + 26, 191, 24, WalkBackStatus(guide), 15, Cream, compact);
-            if (guide.Planning) Box(x + 12, y + 50, 190 * guide.Route.Progress, 2, Mint);
+            if (guide.Planning) Box(x + 12, y + 50, 190 * guide.Progress, 2, Mint);
         }
 
         void WalkBackDirectory(WalkBackGuide guide, float x, float y)
         {
             Text(x, y + 506, 322, 29, "WALK BACK TO CAR", 23, Cream, compact);
-            Text(x, y + 539, 322, 27, WalkBackStatus(guide), 17, guide.Blocked ? Gold : Mint, compact);
-            if (guide.Planning) Box(x, y + 574, 322 * guide.Route.Progress, 3, Mint);
-            else Text(x, y + 568, 322, 26, "Press F when you reach a clear door.", 16, Steel);
+            Text(x, y + 539, 322, 27, WalkBackStatus(guide), 17, guide.Waiting ? Gold : Mint, compact);
+            if (guide.Planning) Box(x, y + 574, 322 * guide.Progress, 3, Mint);
+            else if (guide.Distant && guide.Far.Result == DistrictRouteResult.Partial)
+                Text(x, y + 568, 322, 26, "The route extends as you walk.", 16, Steel);
+            else if (guide.Count > 0)
+                Text(x, y + 568, 322, 26, "Use a clear car door when you arrive.", 16, Steel);
         }
 
         static void WalkBackPath(PragueGame game, Rect area, float west, float north, float scale)
         {
-            var route = game.ReturnWalk?.Route;
+            var route = game.ReturnWalk;
             if (route == null || route.Count < 2 || Event.current.type != EventType.Repaint) return;
             int first = Mathf.Max(1, route.Next);
             var original = GUI.matrix;

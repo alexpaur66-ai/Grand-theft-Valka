@@ -67,15 +67,42 @@ namespace PragueDrive
                     rigs[i].Hide();
                     continue;
                 }
-                // Different cars have independent flasher phases. DriveTime
-                // stays still while a map or pause screen is open.
-                bool on = Mathf.Repeat(clockSeconds + .137f*i, .76f) < .38f;
-                rigs[i].Lights(traffic.Braking(i), on ? traffic.Signal(i) : 0);
-                rigs[i].Place(ground, in box, traffic.Yaw(i), traffic.Travel(i), traffic.Steer(i));
+                Draw(i, in box, traffic.Yaw(i), traffic.Travel(i), traffic.Steer(i),
+                    traffic.Braking(i), traffic.Signal(i), clockSeconds);
             }
         }
 
-        internal void SetReplayHidden(bool hidden) => root.gameObject.SetActive(!hidden);
+        internal void ShowReplay(LookBack.StreetCarPose[] poses, float clockSeconds)
+        {
+            if (disposed) return;
+            SetReplayHidden(false);
+            for (int i = 0; i < rigs.Length; i++)
+            {
+                ref readonly var p = ref poses[i];
+                if (!p.Visible || p.Model != traffic.Model(i))
+                {
+                    rigs[i].Hide();
+                    continue;
+                }
+                var box = new DriveObstacle(p.X, p.Z, .90f, 2.15f, p.Yaw);
+                Draw(i, in box, p.Yaw, p.Travel, p.Steer, p.Braking, p.Signal, clockSeconds);
+            }
+        }
+
+        void Draw(int i, in DriveObstacle box, float yaw, float travel, float steer,
+                  bool braking, int signal, float clockSeconds)
+        {
+            // Use the displayed world clock for the same independent
+            // flasher phases in active driving and while scrubbing.
+            bool on = Mathf.Repeat(clockSeconds + .137f*i, .76f) < .38f;
+            rigs[i].Lights(braking, on ? signal : 0);
+            rigs[i].Place(ground, in box, yaw, travel, steer);
+        }
+
+        internal void SetReplayHidden(bool hidden)
+        {
+            if (root.gameObject.activeSelf == hidden) root.gameObject.SetActive(!hidden);
+        }
 
         public void Dispose()
         {

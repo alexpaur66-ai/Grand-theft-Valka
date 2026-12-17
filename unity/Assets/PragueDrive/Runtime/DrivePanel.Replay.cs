@@ -38,7 +38,7 @@ namespace PragueDrive
 
             string hint = pad ? "D-pad left/right to seek  ·  LB or B to return" : "Left/right to seek  ·  F9 or Esc to return";
             Text(x + 22, y + 129, 425, 21, hint, 15, Steel, compact);
-            Text(x + 416, y + 129, 420, 21, "Traffic and pedestrians hidden  ·  Audio paused", 15,
+            Text(x + 416, y + 129, 420, 21, "Audio paused", 15,
                 Steel, compact, TextAnchor.MiddleRight);
         }
 
