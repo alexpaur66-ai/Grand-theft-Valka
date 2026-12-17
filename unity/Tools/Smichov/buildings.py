@@ -34,7 +34,7 @@ from KonvarceHouse import frontage as hill_frontage
 
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
-ANDEL = {'35184402725535', '35184402725536'}  # owned by Architecture/Andel
+ANDEL = {'35184402725535', '35184402725536', '35184422304438', '35184753018083'}  # owned by Architecture/Andel; 35184422304438, 35184753018083 by Architecture/KonvarceBend
 MALL = entrance.KEY
 # The original arcade treatment is retained for the before/after survey.
 ARCADE = synagogue.KEY
