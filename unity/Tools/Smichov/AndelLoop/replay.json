@@ -1,0 +1,128 @@
+{
+ "A_belidle_in_lidicka_out": {
+  "length_m": 237.61,
+  "gt_30hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.091,
+   "min_wall_clear_m": 2.056,
+   "max_lock_use": 0.541,
+   "max_track_err_m": 0.433,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 37.833
+  },
+  "gt_60hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.085,
+   "min_wall_clear_m": 2.044,
+   "max_lock_use": 0.54,
+   "max_track_err_m": 0.433,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 37.85
+  },
+  "gt_144hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.081,
+   "min_wall_clear_m": 2.037,
+   "max_lock_use": 0.539,
+   "max_track_err_m": 0.431,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 37.868
+  },
+  "crossover_30hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.109,
+   "min_wall_clear_m": 2.074,
+   "max_lock_use": 0.523,
+   "max_track_err_m": 0.43,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 37.833
+  },
+  "crossover_60hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.102,
+   "min_wall_clear_m": 2.062,
+   "max_lock_use": 0.521,
+   "max_track_err_m": 0.431,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 37.85
+  },
+  "crossover_144hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.098,
+   "min_wall_clear_m": 2.055,
+   "max_lock_use": 0.521,
+   "max_track_err_m": 0.428,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 37.875
+  }
+ },
+ "B_lidicka_in_belidle_out": {
+  "length_m": 232.5,
+  "gt_30hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.448,
+   "min_wall_clear_m": 3.597,
+   "max_lock_use": 0.918,
+   "max_track_err_m": 0.889,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 36.733
+  },
+  "gt_60hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.45,
+   "min_wall_clear_m": 3.601,
+   "max_lock_use": 0.916,
+   "max_track_err_m": 0.908,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 36.783
+  },
+  "gt_144hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.451,
+   "min_wall_clear_m": 3.604,
+   "max_lock_use": 0.914,
+   "max_track_err_m": 0.923,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 36.792
+  },
+  "crossover_30hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.449,
+   "min_wall_clear_m": 3.602,
+   "max_lock_use": 0.892,
+   "max_track_err_m": 0.874,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 36.767
+  },
+  "crossover_60hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.451,
+   "min_wall_clear_m": 3.607,
+   "max_lock_use": 0.889,
+   "max_track_err_m": 0.897,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 36.783
+  },
+  "crossover_144hz": {
+   "off_paved_m2": 0.0,
+   "min_edge_clear_m": 0.453,
+   "min_wall_clear_m": 3.61,
+   "max_lock_use": 0.887,
+   "max_track_err_m": 0.91,
+   "top_kmh": 30.0,
+   "finished": true,
+   "seconds": 36.792
+  }
+ }
+}
