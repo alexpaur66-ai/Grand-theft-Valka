@@ -32,6 +32,9 @@ namespace PragueDrive
             internal float Facing, Weight, HeadYaw, Beat, Walk;
             internal bool Visible => State != Phase.Below;
             internal DriveObstacle Contact => Visible ? new DriveObstacle(Position.X, Position.Y, BodyHalf, BodyHalf, 0) : default;
+            // The visible body can pause or step aside independently of this
+            // route. Standalone timetable runs use the route as the body.
+            internal bool HoldForResident, AtExit = true;
             internal float Pace;
             internal float Timer, Along, WeightTarget, WeightTimer, LookTimer, LookLeft, HoldAtMouth;
             internal uint Rng;
@@ -110,6 +113,8 @@ namespace PragueDrive
                 p.Facing = p.Home.Heading;
                 p.Weight = 0;
                 p.HeadYaw = 0;
+                p.HoldForResident = false;
+                p.AtExit = true;
                 p.Walk = 0;
                 p.Beat = Next(ref p.Rng);
                 p.Pace = 1.18f + .16f*Next(ref p.Rng);
@@ -172,6 +177,11 @@ namespace PragueDrive
                 {
                     p.Weight = Approach(p.Weight, 0, WeightRate*Tick);
                     p.HeadYaw = Approach(p.HeadYaw, 0, HeadRate*Tick);
+                    if (p.HoldForResident)
+                    {
+                        p.Walk = Approach(p.Walk, 0, 4*Tick);
+                        break;
+                    }
                     float sign = p.State == Phase.Leaving ? 1 : -1;
                     p.At(p.Along, out Vector2 dir);
                     Vector2 heading = dir*sign;
@@ -205,8 +215,10 @@ namespace PragueDrive
                     p.Position = p.At(p.Along, out _);
                     if (p.State == Phase.Leaving && p.Along >= p.Total)
                     {
-                        p.State = Phase.Below;
+                        p.Along = p.Total;
                         p.Walk = 0;
+                        if (!p.AtExit) break;
+                        p.State = Phase.Below;
                         p.Timer = 25 + 45*Next(ref p.Rng);
                     }
                     else if (p.State == Phase.Arriving && p.Along <= 0)

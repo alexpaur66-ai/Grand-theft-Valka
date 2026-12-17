@@ -109,6 +109,17 @@ namespace PragueDrive
                 ? new Vector2(walker.X, walker.Z) : new Vector2(car.X, car.Z));
             timeOutOfSight = hideInView || Vector2.DistanceSquared(observer, Mouth) < 6*6
                 ? 0 : Math.Min(.4f, timeOutOfSight+dt);
+            // Route ticks can run ahead of a resident yielding on the pavement.
+            // Keep their next target nearby and require the visible body to
+            // reach the stairwell before the off-camera transfer removes it.
+            for (int i = 0; i < People.Length; i++)
+            {
+                var rider = schedule.People[i];
+                var actual = People[i];
+                rider.HoldForResident = rider.Visible && (actual.Yielding ||
+                    Vector2.DistanceSquared(actual.Position, rider.Position) > .08f*.08f);
+                rider.AtExit = Vector2.DistanceSquared(actual.Position, rider.Path[^1]) <= .02f*.02f;
+            }
             schedule.Step(dt, walker, positions, velocities, count, timeOutOfSight >= .35f);
             Present(car, dt, walker, observer);
         }

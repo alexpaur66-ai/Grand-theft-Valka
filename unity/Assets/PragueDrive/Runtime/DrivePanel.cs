@@ -39,6 +39,7 @@ namespace PragueDrive
             "X    R", "Return to the road or restart at Anděl",
             "F", "Get out when stopped",
             "U", "Photo mode",
+            "F9", "Replay the last 10 seconds",
             "T    N", "Valka Radio on or off, next track",
             "J", "Toggle turn hints",
             "P    M    ESC", "Open or close the map"
@@ -337,7 +338,7 @@ namespace PragueDrive
                     ? "On foot, use the keyboard and mouse."
                     : "Steer with left stick    ·    RT / LT pedals    ·    B handbrake", 15, Steel, compact);
                 Text(b, y + 396, 372, 24, game.OnFoot ? "A resume    ·    X recover    ·    Menu map"
-                    : "A drive    ·    X recover    ·    Y camera    ·    Menu pause", 15, Steel, compact);
+                    : "A drive   ·   X recover   ·   Y camera   ·   LB replay   ·   Menu", 15, Steel, compact);
             }
         }
 
@@ -562,6 +563,7 @@ namespace PragueDrive
         public void Draw(PragueGame game)
         {
             if (game.State != PragueGame.Mode.Map) extraKeys = false;
+            if (game.State != PragueGame.Mode.Replay) replayDragging = false;
             Matrix4x4 previous = GUI.matrix;
             float scale = Mathf.Min(Screen.width / 1220f, Screen.height / 730f);
             if (scale <= 0) return;
@@ -576,6 +578,7 @@ namespace PragueDrive
                     case PragueGame.Mode.Error: Loading(game); break;
                     case PragueGame.Mode.Ready: Opening(game); break;
                     case PragueGame.Mode.Driving: Instruments(game); break;
+                    case PragueGame.Mode.Replay: ReplayDeck(game); break;
                     case PragueGame.Mode.Map: Pause(game); break;
                 }
             }

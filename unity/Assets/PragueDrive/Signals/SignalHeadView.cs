@@ -42,6 +42,7 @@ namespace PragueDrive.Signals
             var allLamps = new List<Lamp>(model.Lamps);
             allLamps.AddRange(model.RequestLamps);
             outputs = allLamps.ToArray();
+            if (outputs.Length > 64) throw new InvalidOperationException("Too many replay signal lamps.");
             lit = new bool[outputs.Length];
 
             var bodyColors = new Color32[model.BodyVertices];
@@ -113,12 +114,23 @@ namespace PragueDrive.Signals
         /// when a lamp changed; the material tint only when daylight moved.</summary>
         public void Refresh(SignalController controller, float daylight)
         {
+            ulong mask = 0;
+            for (int k = 0; k < lit.Length; k++)
+                if (SignalHeadModel.Lit(controller, outputs[k])) mask |= 1UL << k;
+            Display(mask, daylight);
+        }
+
+        internal ulong Displayed { get; private set; }
+
+        internal void Display(ulong mask, float daylight)
+        {
             bool dirty = false;
             for (int k = 0; k < lit.Length; ++k)
             {
-                bool on = SignalHeadModel.Lit(controller, outputs[k]);
+                bool on = (mask & (1UL << k)) != 0;
                 if (on != lit[k]) { Paint(k, on); dirty = true; }
             }
+            Displayed = mask;
             if (dirty) lamps.colors32 = colors;
             float intensity = SignalHeadModel.LampIntensity(daylight);
             if (Mathf.Abs(intensity - lastIntensity) > .01f)
@@ -169,6 +181,9 @@ namespace PragueDrive.Signals
             Occupancy.Clear();
             Controller.Start();
         }
+
+        internal ulong Displayed => view.Displayed;
+        internal void Display(ulong lamps, float daylight) => view.Display(lamps, daylight);
 
         public void Dispose() => view.Dispose();
     }

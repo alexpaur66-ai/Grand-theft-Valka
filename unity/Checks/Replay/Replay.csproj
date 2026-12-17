@@ -6,6 +6,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/PragueDrive/Replay/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Replay/DriveRecorder.cs" />
   </ItemGroup>
 </Project>

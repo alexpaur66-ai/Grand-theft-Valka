@@ -76,6 +76,7 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | T, N | Switch Valka Radio on or off in the car, skip a track |
 | F2 | Pause and mix the engine, road, surroundings and radio |
 | U | Freeze the street to take a photograph, press again to resume |
+| F9, Xbox LB | Replay up to 10 seconds of the current drive |
 | J | Toggle turn hints for the main drive or a routed destination |
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
@@ -87,6 +88,14 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | M then Tab | Browse the district and set a destination without moving |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
 | X, R | Recover to the route or restart at Anděl |
+
+## Watch the last bend
+
+Press **F9** while driving to watch up to the last ten seconds. Once you have two seconds of driving, the replay is available. Drag the timeline or press **←** and **→** to seek. **Space** pauses or plays, **Tab** cycles normal, half and quarter speed, and **C** switches between chase and high chase. Select **Loop** to repeat the clip. **F9** or **Esc** resumes the live drive. **M** opens the map and **F2** opens the mixer.
+
+With Xbox controls enabled, **LB** starts or leaves the replay. **A** pauses or plays, the **D-pad** seeks left or right, **RB** changes speed, and **Y** changes camera. **B** resumes the drive and **Menu** returns to the map.
+
+The replay shows the recorded car motion, weather, lights and road signals. Traffic, trams and pedestrians are hidden, and audio pauses. When you resume, the car and camera return to the live position. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
 
 ## Pick a destination
 
@@ -125,6 +134,8 @@ Open the map with **M**, press **Tab**, then **/**. Both challenges are optional
 
 * **[Hill run](../docs/unity/Gt-hill-run.png)**. Search for `hill run`. Start in the parked GT at Anděl, resume and press **Enter** or controller **A** to arm the course. The clock starts as you cross the line. Follow the gold route to Kesnerka and pass all eight gates in order. Try to keep the full 1,000 points with clean corners, gentle braking and a speed below 50 km/h. Time breaks a tie.
 * **[Precision parking](../docs/unity/Gt-park.png)**. Search for `park challenge`. Start in the south court at Ženské domovy for a straight bay, or choose Radlická or Pod Děvínem for a kerbside challenge. Within 25 m the diagram shows your position and heading. Hold **Shift** for slow manoeuvres. Get the whole car inside the markings, straighten up, and keep still for 1.5 seconds. Pull out and stop nearby to retry with **Enter** or **A**.
+
+After your first completed **Hill run**, try again to see your gap against the best clean score. Minus means ahead, plus means behind. The mint mark shows your best run's progress through this gate. The white mark shows yours. Crossing a gate holds its exact split for four seconds. An older best with only gate times shows **EST. GAP** between gates. The [pace check](Tools/HillRun/PaceLine/README.md) covers saved records and interrupted attempts.
 
 The pictures are offline layouts of the HUD over district views. See the [hill scoring](Checks/HillRun/README.md) and [parking tests](Checks/ParkingPlaces/README.md).
 

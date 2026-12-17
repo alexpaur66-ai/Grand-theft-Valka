@@ -187,7 +187,7 @@ def fleet_groups():
     return rows[:split], rows[split:]
 
 
-def obstacles(ceilings=None, *, fleet=True):
+def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
     if ceilings is None:
         ceilings = []
     result = []
@@ -243,6 +243,11 @@ def obstacles(ceilings=None, *, fleet=True):
     result.extend(json.loads(source.read_text(encoding='utf-8'))['cheek'])
     # Low retaining walls at the newly cut Franty Kocourka bend.
     result.extend(verge.contacts())
+    if link_furniture:
+        # Assemble the same earlier rows when fitting the new posts. Do
+        # not let the previous bake block the posts' own locations.
+        from LinkFurniture.link_furniture import contacts
+        result.extend(contacts())
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 
