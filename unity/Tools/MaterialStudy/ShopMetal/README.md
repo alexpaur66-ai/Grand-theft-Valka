@@ -1,6 +1,21 @@
 # Shop metal: brushed aluminium and painted steel (tasks 320–322)
 
-The Anděl shopfront mullions, transoms, door frames and kick plates all use one untextured material, `metal = {name:'Bronze and steel', smoothness:.56, metallic:.24}` (`Architecture/andel.mjs` line 14), tinted per vertex: aluminium `0xa7acaa`, kick plates `ink 0x2b3134`. The Radlická shell in PR #224 uses a 60 mm mullion on a 1.5 m module in `8e9497` (`RadlickaCorner/corner.py` `SPEC`). This folder reviews three free open-source sources, builds two small original tiles (brushed aluminium, painted steel with low scuffs) and measures them, and a texture-free fallback, in a numpy copy of the lighting the shader would apply.
+## In the game
+
+Zlatý Anděl uses two solid finishes for its shop fittings. The aluminium profiles cover mullions, transoms, sliding door frames, and matching service and entrance rails. The painted steel covers the dark kick plates below the glazing. The mesh uses the existing solid shader, vertex colours and white base texture. The bronze, glazing, signs, soffit lights and interior materials retain their original batches. [Anděl mesh generator](../../Architecture/andel.mjs)
+
+| Finish | Metallic | Smoothness | Vertex colour |
+| --- | --- | --- | --- |
+| Satin aluminium | 0.82 | 0.655 | `e2e6e4` |
+| Painted steel | 0 | 0.595 | `2b3134` |
+
+The aluminium values are visual estimates chosen using the game's city reflection atlas. For the close afternoon view, the 95th-percentile rise in display luminance among changed pixels fell from 74 levels with the study's flat aluminium to 52 with the satin finish. The 25.9 m driver view keeps broad reflections, and Moonlight keeps the shop displays and PEKÁRNA lettering distinct. The six matched Vulkan pairs covered afternoon, blue hour and moonlight. Changed pixels stayed below clipping when the original pixels were below clipping. [Matched walking and driver views](andel-metal.jpg)
+
+The rebake adds two static batches and about 2.5 kB to `Andel.bytes`. It keeps all 46,826 triangles and both existing texture atlases. The aluminium uses the shader's existing isotropic roughness and reflection filtering. [Baked-material checks](../../Architecture/test_andel_bays.py)
+
+## Original material study
+
+The earlier Anděl shopfront mullions, transoms, door frames and kick plates shared the untextured `Bronze and steel` material at smoothness 0.56 and metalness 0.24, with vertex colours `a7acaa` for aluminium and `2b3134` for the kick plates. The Radlická shell in PR #224 uses a 60 mm mullion on a 1.5 m module in `8e9497` (`RadlickaCorner/corner.py` `SPEC`). The study built two original tiles for brushed aluminium and painted steel and compared them with a texture-free finish in numpy.
 
 **Result in one line.** A parameters-only change (no texture, 0 bytes) gets most of the way: brushed aluminium as metallic 1, smoothness 0.785, vertex colour `f5f6f6`; painted steel as metallic 0, smoothness 0.595, colour unchanged. The tiles add the horizontal highlight streaks that a flat surface cannot show, and they are stable at distance only with mips and a narrow, anisotropy-aware roughness widening. Isotropic Toksvig makes them 50 % too bright.
 
@@ -74,7 +89,7 @@ Lighting is a numpy copy of what `PragueSurface.shader` does for a solid finish:
 - Toksvig's isotropic widening treats the across-groove spread as if it were in every direction, and over-brightens by about half. A k of 0.077 (fitted here, so not an independent test) keeps bias under 3 %. Painted steel needs no widening.
 - Seen head-on, a 60 mm mullion is under two pixels beyond about 30 m and under one beyond about 56 m (at the 70° view in the table, already from about 10 m and 20 m). Any shimmer there is geometric (thin bars against glass) and no material change removes it; a dimmer, metallic mullion only lowers its contrast.
 
-## Handoff
+## Study handoff
 
 1. **Cheapest, recommended first:** split the shared `metal` material instead of changing it, since it also draws the bronze sign frame, awning brackets and rails. In `andel.mjs` add `const aluminium={name:'Brushed aluminium',smoothness:.785,metallic:1}` and `const paintedSteel={name:'Painted steel',smoothness:.595,metallic:0}`; set `alu` to `0xf5f6f6`; use `aluminium` in every `g.bar(metal,alu,…)` call and `paintedSteel` in the one `g.bar(metal,ink,…)` call. On main `435c489` those are lines 258–262 (door frames), 380–382 (mullions and transoms), 410 (service-bay rail) and 424–425 (recessed bay), and 374 (kick plate). Radlická (#224, not on main): use the same aluminium for `S['metal']` mullions. That is a re-bake of the Anděl pack, which is Astra's.
 2. **Check in Unity before keeping metallic 1.** The look of a fully metallic mullion depends on what the street reflection probe returns, which this study does not model.
