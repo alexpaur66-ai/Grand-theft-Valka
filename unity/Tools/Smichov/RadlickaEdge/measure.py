@@ -1,7 +1,7 @@
 """Measurements for report.json: dead ground, walker clearance, contact checks.
 
-    python3 -I unity/Tools/Smichov/RadlickaEdge/measure.py           # write report.json
-    python3 -I unity/Tools/Smichov/RadlickaEdge/measure.py --check   # fail if stale
+    python3 -B unity/Tools/Smichov/RadlickaEdge/measure.py           # write report.json
+    python3 -B unity/Tools/Smichov/RadlickaEdge/measure.py --check   # fail if stale
 
 Dead ground follows DomovyLife.survey(): walkable 1 m cells within 18 m of the
 complex with no upright game geometry (0.15–4 m above the baked ground)
@@ -36,13 +36,16 @@ KEEP = {           # protected places named in the task, measured (DomovyEdge, D
 }
 
 
-def dead_cells(ground, extra=None):
-    poly = life.complex_polygon()
-    x0, z0, x1, z1 = poly.buffer(life.REACH + life.DEAD + life.SIGHT).bounds
-    up = life.uprights(ground, (x0, z0, x1, z1))
-    if extra is not None:
-        up = np.vstack([up, extra])
+def baseline(ground):
+    """Exclude our own installed mesh, even when measuring a new candidate."""
+    bounds = life.complex_polygon().buffer(life.REACH + life.DEAD + life.SIGHT).bounds
+    names = sorted(p.name for p in life.RES.glob('*.bytes') if p.name != layer.PACK.name)
+    return life.uprights(ground, bounds, packs=names)
+
+
+def dead_cells(ground, up):
     from scipy.spatial import cKDTree
+    poly = life.complex_polygon()
     gx0, gz0, gx1, gz1 = poly.buffer(life.REACH).bounds
     ii, jj = np.meshgrid(np.arange(math.floor(gx0), math.ceil(gx1)), np.arange(math.floor(gz0), math.ceil(gz1)))
     ii, jj = ii.ravel(), jj.ravel()
@@ -65,30 +68,60 @@ def layer_uprights(ground, batches):
     return c[(lift > life.UPRIGHT[0]) & (lift < life.UPRIGHT[1])]
 
 
+def edging_fit(ground, tri):
+    """Compare each edging face with each PG01 face over its entire area.
+
+    The height difference between two planes is affine on their common
+    polygon, so the extrema occur at the clipped vertices.
+    """
+    from tactile import ground as obstacles
+    cover = sh.polygons(tri[:, :, [0, 2]])
+    strip = sh.union_all(cover)
+    area = sh.area(cover).sum()
+    if abs(area-strip.area) > .0001:
+        raise ValueError('Overlapping kerb joints')
+    face, floor = ground.tree.query(cover, predicate='intersects')
+    fragments = sh.intersection(cover[face], ground.shapes[floor])
+    areas = sh.area(fragments)
+    if not np.allclose(np.bincount(face, areas, minlength=len(cover)),
+                       sh.area(cover), rtol=0, atol=1e-8):
+        raise ValueError('Edging crosses missing or doubled PG01')
+    kinds = ground.kinds[floor]
+    if set(kinds[areas > 0]) != {2, 3}:
+        raise ValueError('Kerb crosses another surface')
+    pts, ids = sh.get_coordinates(fragments, return_index=True)
+
+    def level(vertices):
+        a, b, c = vertices.transpose(1, 0, 2)
+        n = np.cross(b-a, c-a)
+        delta = pts-a[:, [0,2]]
+        return a[:,1] - (delta[:,0]*n[:,0]+delta[:,1]*n[:,2])/n[:,1]
+
+    height = level(tri[face[ids]]) - level(ground.tris[floor[ids]])
+    _, boxes = obstacles({'Radlická': strip})
+    return dict(edging_lift_m=[round(float(h), 6) for h in (height.min(), height.max())],
+                edging_area_m2=round(float(area), 3),
+                edging_grass_share=round(float(areas[kinds == 3].sum()/area), 3),
+                edging_to_contacts_m=round(float(sh.distance(boxes, strip).min()), 4))
+
+
 def measure():
     ground, f = domovy.Ground(), layer.face()
     batches, info = layer.build(ground)
-    before = dead_cells(ground)
-    after = dead_cells(ground, layer_uprights(ground, batches))
+    stock = baseline(ground)
+    before = dead_cells(ground, stock)
+    after = dead_cells(ground, np.vstack([stock, layer_uprights(ground, batches)]))
     pts = np.concatenate([b['positions'].astype(float) for b in batches])
     u, d = f.local(pts[:, 0], pts[:, 2])
     y, _ = ground.height(pts[:, 0], pts[:, 2])
     edging = next(b for b in batches if 'edging' in b['name'])
-    pe = edging['positions'].astype(float)
-    ye, _ = ground.height(pe[:, 0], pe[:, 2])
     tri = edging['positions'][edging['indices']].astype(float)
-    # ground under each edging triangle, sampled at 7 barycentric points
-    bary = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1/3]*3, [.5, .5, 0], [0, .5, .5], [.5, 0, .5]])
-    s = np.einsum('kb,tbc->tkc', bary, tri).reshape(-1, 3)
-    ys, _ = ground.height(s[:, 0], s[:, 2])
-    wall_side = pts[(d > .02) & (np.abs(u) < f.length + 1)]
     upright = (pts[:, 1] - y > .015)
     # walker routes
     segs = life.promenade_segments()
     lines = sh.linestrings([[a, b] for a, b in segs])
-    solid = sh.MultiPoint(pts[upright][:, [0, 2]]).convex_hull if upright.any() else None
-    near = [float(sh.distance(l, sh.LineString([f.xz(layer.U_START, 0), f.xz(f.length, 0)]).buffer(layer.HUG)))
-            for l in lines]
+    wall = sh.LineString([f.xz(layer.U_START, 0), f.xz(f.length, 0)]).buffer(layer.HUG)
+    near = sh.distance(lines, wall)
     out = dict(info)
     out.update(
         dead_cells_total=[before[0], after[0]],
@@ -96,9 +129,9 @@ def measure():
         deepest_upright_from_wall_m=round(float(d[upright].max()), 3),
         upright_u_range=[round(float(u[upright].min()), 3), round(float(u[upright].max()), 3)],
         highest_upright_above_ground_m=round(float((pts[upright, 1] - y[upright]).max()), 3),
-        edging_lift_m=[round(float((s[:, 1] - ys).min()), 4), round(float((s[:, 1] - ys).max()), 4)],
+        **edging_fit(ground, tri),
         nearest_walker_route_to_wall_zone_m=round(min(near), 3),
-        walker_routes_within_clearance=int(sum(n < WALKER for n in near)),
+        walker_routes_within_clearance=int(np.count_nonzero(near < WALKER)),
         protected_places_m={k: round(float(np.hypot(*(pts[:, [0, 2]] - v).T).min()), 2) for k, v in KEEP.items()},
         generator_door_gap_m=round(float(u.min() - 2.923), 3),
     )

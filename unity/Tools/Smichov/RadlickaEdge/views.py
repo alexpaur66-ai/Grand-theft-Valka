@@ -1,7 +1,8 @@
-"""Offline before/after views of the Radlická wall foot (not Unity captures).
+"""Original study views of the Radlická wall foot. For the installed Vulkan
+comparisons see README.md.
 
-    python3 -I unity/Tools/Smichov/RadlickaEdge/views.py            # write views/*.jpg
-    python3 -I unity/Tools/Smichov/RadlickaEdge/views.py --only car
+    python3 -B unity/Tools/Smichov/RadlickaEdge/views.py            # write views/*.jpg
+    python3 -B unity/Tools/Smichov/RadlickaEdge/views.py --only car
 
 Uses the numpy rasterizer from Domovy/views.py: baked PD01 packs with their
 textures and vertex colours, flat sun shading and haze, no shadows,
@@ -25,6 +26,7 @@ import views as base  # noqa: E402  (Domovy/views.py)
 import radlicka_edge as layer  # noqa: E402
 
 OUT = HERE / 'views'
+STUDY = HERE / 'RadlickaEdge.bytes'
 
 # name: (description, eye (u, d) on wall 17, eye height, target (u, d, height above ground), hfov)
 VIEWS = {
@@ -54,9 +56,9 @@ def main():
     args = parser.parse_args()
     names = args.only.split(',') if args.only else list(VIEWS)
     ground, f = domovy.Ground(), layer.face()
-    if not layer.PACK.is_file():
-        raise SystemExit('Run radlicka_edge.py first')
-    before, after = base.scene([domovy.PACK]), base.scene([domovy.PACK, layer.PACK])
+    if not STUDY.is_file():
+        raise SystemExit('Missing original RadlickaEdge study pack')
+    before, after = base.scene([domovy.PACK]), base.scene([domovy.PACK, STUDY])
     OUT.mkdir(exist_ok=True)
     for name in names:
         text, eye, height, target, fov = VIEWS[name]

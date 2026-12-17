@@ -2,10 +2,10 @@
  "face": 17,
  "u": [
   4.0,
-  63.381
+  63.451
  ],
  "render_underside": 6.915,
- "socle_bottom": 5.531,
+ "socle_bottom": 5.529,
  "windows": [
   [
    47.263,
@@ -56,60 +56,86 @@
    6.6184
   ]
  ],
- "slabs": 126,
+ "slabs": 143,
  "edging_runs": [
-  [
-   119,
-   4.0,
-   63.0
-  ],
-  [
-   12,
-   7.0,
-   12.5
-  ],
-  [
-   62,
-   14.0,
-   44.5
-  ],
-  [
-   37,
-   45.0,
-   63.0
-  ]
+  {
+   "length": 6.256,
+   "u": [
+    4.1,
+    8.374
+   ]
+  },
+  {
+   "length": 59.251,
+   "u": [
+    4.1,
+    63.351
+   ]
+  },
+  {
+   "length": 4.347,
+   "u": [
+    10.962,
+    14.344
+   ]
+  },
+  {
+   "length": 2.987,
+   "u": [
+    16.274,
+    19.226
+   ]
+  },
+  {
+   "length": 2.47,
+   "u": [
+    21.156,
+    23.597
+   ]
+  },
+  {
+   "length": 38.28,
+   "u": [
+    25.527,
+    63.351
+   ]
+  }
  ],
  "triangles": {
-  "RadlickaEdge · socle and sills": 1580,
-  "RadlickaEdge · joints": 122,
-  "RadlickaEdge · semi-basement windows": 1056,
-  "RadlickaEdge · lawn edging": 452
+  "RadlickaEdge · socle and sills": 1914,
+  "RadlickaEdge · joints": 222,
+  "RadlickaEdge · semi-basement windows": 1616,
+  "RadlickaEdge · recessed glass": 32,
+  "RadlickaEdge · lawn edging": 798
  },
  "dead_cells_total": [
   2717,
-  2714
+  2715
  ],
  "verge_patch_m2": [
   323,
   321
  ],
- "deepest_upright_from_wall_m": 0.1,
+ "deepest_upright_from_wall_m": 0.088,
  "upright_u_range": [
   4.0,
-  63.381
+  63.451
  ],
- "highest_upright_above_ground_m": 1.333,
+ "highest_upright_above_ground_m": 1.335,
  "edging_lift_m": [
-  0.0075,
-  0.0081
+  0.005777,
+  0.010164
  ],
+ "edging_area_m2": 14.085,
+ "edging_grass_share": 0.5,
+ "edging_to_contacts_m": 0.0815,
  "nearest_walker_route_to_wall_zone_m": 8.683,
  "walker_routes_within_clearance": 0,
  "protected_places_m": {
-  "mapped north entrance (node 3808331000)": 38.89,
-  "E2 metro mouth (node 1119424623 approach)": 69.59,
-  "E1 metro mouth (node 1119424644)": 82.8,
-  "bus stop Na Knizeci W (node 25675275)": 86.33
+  "mapped north entrance (node 3808331000)": 38.93,
+  "E2 metro mouth (node 1119424623 approach)": 69.58,
+  "E1 metro mouth (node 1119424644)": 82.85,
+  "bus stop Na Knizeci W (node 25675275)": 86.35
  },
  "generator_door_gap_m": 1.077
 }

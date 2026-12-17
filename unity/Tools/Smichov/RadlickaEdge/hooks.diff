@@ -1,13 +1,21 @@
 diff --git a/unity/Assets/PragueDrive/Packs/MeshPack.cs b/unity/Assets/PragueDrive/Packs/MeshPack.cs
-index ed49be5..e8b42b3 100644
+index 67b6ef4..9ae4c10 100644
 --- a/unity/Assets/PragueDrive/Packs/MeshPack.cs
 +++ b/unity/Assets/PragueDrive/Packs/MeshPack.cs
 @@ -17 +17 @@ namespace PragueDrive
 -            "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge", "Smichov/DomovyLife",
 +            "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge", "Smichov/DomovyLife", "Smichov/RadlickaEdge",
 diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
-index 6a00b3c..e3c2879 100644
+index 6941db3..3ac8248 100644
 --- a/unity/Assets/PragueDrive/Runtime/PragueGame.cs
 +++ b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
-@@ -308,0 +309 @@ namespace PragueDrive
+@@ -311,0 +312 @@ namespace PragueDrive
 +                            art.Load("Smichov/RadlickaEdge", transform);
+diff --git a/unity/Tools/PhotoWalk/world.py b/unity/Tools/PhotoWalk/world.py
+index 55f9ac1..6450595 100644
+--- a/unity/Tools/PhotoWalk/world.py
++++ b/unity/Tools/PhotoWalk/world.py
+@@ -21 +21,2 @@ PACKS = ('Smichov/Street', 'Smichov/Details', 'Smichov/Tactile', 'Architecture/A
+-         'Smichov/Houses', 'Smichov/Domovy', 'Smichov/DomovyEdge', 'Smichov/DomovyLife', 'Smichov/SouthCourt',
++         'Smichov/Houses', 'Smichov/Domovy', 'Smichov/DomovyEdge', 'Smichov/DomovyLife', 'Smichov/RadlickaEdge',
++         'Smichov/SouthCourt',
