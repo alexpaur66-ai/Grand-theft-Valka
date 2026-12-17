@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the game's own Simulation and DistrictGround sources. SimDir
+       defaults to main's folder; run_checks.py points it at a scratch copy
+       with the pinned #305 saloon installer applied. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Nullable>disable</Nullable>
+    <SimDir Condition="'$(SimDir)' == ''">../../../../Assets/PragueDrive/Simulation</SimDir>
+    <GeoDir Condition="'$(GeoDir)' == ''">../../../../Assets/PragueDrive/Geography</GeoDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SimDir)/*.cs" />
+    <Compile Include="$(GeoDir)/DistrictGround.cs" />
+  </ItemGroup>
+</Project>
