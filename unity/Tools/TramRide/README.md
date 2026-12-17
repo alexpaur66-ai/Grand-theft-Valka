@@ -84,11 +84,15 @@ The coach has 22 seat cushions. Nine are taken by the baked riders and one is cr
 
 | Pose | Local eye | World eye at Anděl | Window view | Head to nearest fitting | To nearest rider |
 | --- | --- | --- | --- | --- | --- |
-| **Seated (recommended)**, left rear seat, facing forward | (−0.834, 1.985, −5.03) | (−27.261, 2.301, −6.323) | 92.3 % | 0.339 m | 0.687 m |
-| Standing, aisle | (−0.45, 2.484, 1.2) | (−21.024, 2.743, −5.987) | 76.9 % | 0.139 m | 0.870 m |
+| **Seated**, right side facing Zlatý Anděl | (0.834, 1.985, 3.882) | (−18.216, 2.220, −6.954) | 92.3 % | 0.402 m | 0.687 m |
+| Standing, aisle | (−0.300, 2.484, 1.600) | (−20.609, 2.740, −6.090) | 75.6 % | 0.139 m | 0.598 m |
+
+[Compare the riding positions](../../../docs/unity/Tram-seats.jpg) in offline Vulkan views of the game assets. A right seat facing 78° right and 7° down frames Zlatý Anděl. A left rear position at (−0.834, 1.985, −4.930) with the camera 70° left and 9° down gives a diagonal view through the turn. From the aisle, face 80° left and 9° down. These are suggested angles relative to the coach.
+
+The torso model checks a 0.20 m radius from the top of the cushion to the eye when seated and from floor to eye when standing. Project the triangles that intersect that height band onto the floor and measure their exact distance to the body axis. The selected seated and standing distances to fittings are 0.282 m and 0.255 m respectively. The former standing spot was only 0.105 m from a fitting. No legs or arm reaches are simulated.
 
 - **Seated eye:** 1.985 is the median crown of the nine seated riders minus 0.11 m. That offset is an approximation, not a measurement.
-- **Standing eye:** the floor plus the walker's 1.65 m eye height. The grab rail at y 2.411, x −0.573 passes 0.14 m from the standing eye, and the body is 0.122 m from the nearest pole. Standing works, but it is cramped.
+- **Standing eye:** the floor plus the walker's 1.65 m eye height. The overhead clearance is 0.139 m. Rails still cross the view. A handrail above the centre door also limits standing height during boarding.
 - **On a bend:** the pose is rigid in the coach frame, so every clearance in this table holds through the bends.
 
 ## 130 · The ride against ground, scenery and traffic
@@ -96,9 +100,9 @@ The coach has 22 seat cushions. Nine are taken by the baked riders and one is cr
 These are 20 Hz samples from the Anděl approach to the end of the far-end dwell, 42.4 s of simulated time.
 
 - **Turning:** the sharpest bend is near station 1126.3, at 18.9°/s of body yaw. The largest lateral acceleration is 1.56 m/s², computed as speed × yaw rate at the bogie midpoint. Pitch stays within 0.69°.
-- **Floor above the real ground:** under the seated eye, the floor stays 0.807–0.848 m above the baked ground.
-- **Scenery:** the closest static box comes 0.37 m from the coach boxes at station 1133.2, on the right (door) side, at (11.203, −16.525). The seated pick is on the left.
-- **Traffic:** no traffic lane crosses or comes within 12 m of the coach.
+- **Floor above the real ground:** under the seated eye, the floor stays 0.840–0.878 m above the baked ground.
+- **Scenery:** the closest static box comes 0.37 m from the coach boxes at station 1133.2, on the right (door) side, at (11.203, −16.525). The seated pick is on the right.
+- **Traffic:** the nearest of the eleven lanes is on Radlická, 162.9 m away.
 
 ## Limits for the integration (from the runtime code)
 
@@ -107,4 +111,4 @@ These are 20 Hz samples from the Anděl approach to the end of the far-end dwell
 3. **Boarding time:** the doors are fully open for 4.86 s. At 1.68 m/s, the 1.8–2.1 m from the landing to the inside point takes about 1.2 s.
 4. **Holding at the far end:** the service restarts only while both ends are more than 145 m from the GT and the walker. After the rider steps off at the far end, the tram holds there until the player walks away. There is no return trip.
 5. **Parked GT:** the tram still yields to the parked GT on the rails.
-6. **Not modelled here:** the passing-traffic lanes in PR #161 (Radlická and Křížová), dynamic crowd boxes, and how things look in Unity. Only the committed bakes were used, and no Unity editor was run.
+6. The survey includes all eleven traffic lanes and baked promenade paths. Check the live crowd at the moment of boarding and alighting. A Windows playtest is still needed.

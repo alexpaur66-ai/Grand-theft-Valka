@@ -687,8 +687,50 @@ def tram_levels(tram, door):
 
 BODY_RADIUS = .2           # Shoulder half-width of the baked riders' jackets (0.208).
 HEAD_CLEAR = .12
+SUPPORT_EPS = .001         # The floor or seat supports the body at its base.
 FAN_YAW = np.arange(-60, 61, 10)
 FAN_PITCH = np.arange(-20, 6, 5)
+
+
+def _clip_height(polygon, height, direction):
+    """Clip the polygon against one horizontal boundary of a height band."""
+    clipped = []
+    for a, b in zip(polygon, np.roll(polygon, -1, axis=0)):
+        keep_a = direction * (a[1] - height) >= 0
+        keep_b = direction * (b[1] - height) >= 0
+        if keep_a:
+            clipped.append(a)
+        if keep_a != keep_b:
+            clipped.append(a + (b - a) * ((height - a[1]) / (b[1] - a[1])))
+    return np.asarray(clipped)
+
+
+def body_section(tris, bottom, top):
+    """Project the portion of the mesh within the body height band onto XZ."""
+    low, high = tris[:, :, 1].min(1), tris[:, :, 1].max(1)
+    whole = (low >= bottom) & (high <= top)
+    clipped = []
+    for tri in tris[(high >= bottom) & (low <= top) & ~whole]:
+        polygon = _clip_height(tri, bottom, 1)
+        polygon = _clip_height(polygon, top, -1)
+        clipped.extend([polygon[0], polygon[i], polygon[i + 1]] for i in range(1, len(polygon) - 1))
+    faces = np.concatenate([tris[whole], np.asarray(clipped).reshape(-1, 3, 3)])
+    return faces[:, :, [0, 2]]
+
+
+def body_gap(xz, section):
+    """Cylinder-axis distance to projected faces, including edge-on fittings."""
+    edges = np.roll(section, -1, axis=1) - section
+    offsets = np.asarray(xz) - section
+    cross = edges[:, :, 0] * offsets[:, :, 1] - edges[:, :, 1] * offsets[:, :, 0]
+    a, b = edges[:, 0], edges[:, 1]
+    area = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    inside = (abs(area) > 1e-12) & ((cross >= 0).all(1) | (cross <= 0).all(1))
+    if inside.any():
+        return 0.0
+    projection = (offsets * edges).sum(2) / np.maximum((edges * edges).sum(2), 1e-18)
+    delta = offsets - np.clip(projection, 0, 1)[:, :, None] * edges
+    return float(np.sqrt((delta * delta).sum(2).min(initial=math.inf)))
 
 
 def view(tram, eye, side, solid, glass):
@@ -728,47 +770,67 @@ def rider_eye_height(tram):
 
 
 def poses(tram, quick=False):
-    """Score seated and standing first-person poses in the coach (local metres)."""
+    """Find fixed rider viewpoints with room for a cylindrical body and head."""
     closed, closed_glass = tram.leaves(0.0)
     solid = np.concatenate([tram.fittings, tram.riders, closed])
     glass = np.concatenate([tram.glass, closed_glass])
-    floor = tread_profile(tram)['floor']
+    fixed = np.concatenate([tram.fittings, closed, glass])
+    floor = tread_floor(tram)
     seated_eye, sample = rider_eye_height(tram)
+    standing_eye = round(floor + WALK_EYE, 3)
     out = []
+
+    def section(bottom, top):
+        return (body_section(fixed, bottom + SUPPORT_EPS, top),
+                body_section(tram.riders, bottom + SUPPORT_EPS, top))
+
+    def score(kind, eye, sides, sections, head_lift):
+        x, _, z = eye
+        body = body_gap((x, z), sections[0])
+        riders = body_gap((x, z), sections[1])
+        if min(body, riders) < BODY_RADIUS:
+            return []
+        head_pos = np.asarray(eye) + [0, head_lift, 0]
+        head = point_triangle_distance(head_pos, fixed).min()
+        riders = min(riders, point_triangle_distance(head_pos, tram.riders).min())
+        if head < HEAD_CLEAR or riders < BODY_RADIUS:
+            return []
+        return [
+            dict(kind=kind, side=side, eye=list(eye), head=round(float(head), 3),
+                 body=round(body, 3), riders=round(float(riders), 3),
+                 view=round(view(tram, eye, side, solid, glass), 3))
+            for side in sides
+        ]
+
+    # Allow the torso to sit forward on the cushion and clear the backrest.
+    # Sections are shared by all cushions at a height.
+    seat_sections = {}
     for x, top, z in tram.seats():
         if tram.occupied((x, top, z)) or abs(z) > 5.1:
             continue
-        side = 1 if x > 0 else -1
-        eye = np.array([x, seated_eye, z])
-        # Exclude the seat being used: cushion, back and roll within 0.35 m.
-        own = (np.abs(tram.fittings[:, :, 0].mean(1) - x) < .3) & (np.abs(tram.fittings[:, :, 2].mean(1) - z) < .35) \
-            & (tram.fittings[:, :, 1].mean(1) < seated_eye - .1)
-        others = np.concatenate([tram.fittings[~own], closed])
-        out.append(dict(kind='seated', side=side, eye=[round(float(v), 3) for v in eye],
-                        head=round(float(point_triangle_distance(eye, others).min()), 3),
-                        riders=round(float(min(point_triangle_distance(eye + [0, -h, 0], tram.riders).min()
-                                               for h in (0, .3, .6))), 3),
-                        view=round(view(tram, eye, side, solid, glass), 3)))
-    xs = np.arange(-.45, .46, .15)
-    zs = np.arange(-4.8, 4.81, .8 if quick else .4)
+        if top not in seat_sections:
+            seat_sections[top] = section(top, seated_eye)
+        candidates = []
+        for forward in (0, .025, .05, .075, .10, .125, .15):
+            candidates.extend(score('seated', (x, seated_eye, round(z + forward, 3)),
+                                    (1 if x > 0 else -1,), seat_sections[top], 0))
+        pick = best(candidates, 'seated')
+        if pick:
+            out.append(pick)
+
+    standing_sections = section(floor, standing_eye)
+    xs = np.round(np.arange(-.45, .46, .15), 3)
+    zs = np.round(np.arange(-4.8, 4.81, .8 if quick else .4), 3)
     for x in xs:
         for z in zs:
-            eye = np.array([x, floor + WALK_EYE, z])
-            column = [eye + [0, -h, 0] for h in np.arange(0, WALK_EYE - .1, .15)]
-            fit = min(point_triangle_distance(p, np.concatenate([tram.fittings, closed])).min() for p in column)
-            rid = min(point_triangle_distance(p, tram.riders).min() for p in column)
-            head = point_triangle_distance(eye + [0, .1, 0], np.concatenate([tram.fittings, closed])).min()
-            if fit < BODY_RADIUS * .5 or rid < BODY_RADIUS:
-                continue
-            for side in (-1, 1):
-                out.append(dict(kind='standing', side=side, eye=[round(float(v), 3) for v in eye],
-                                head=round(float(head), 3), body=round(float(fit), 3), riders=round(float(rid), 3),
-                                view=round(view(tram, eye, side, solid, glass), 3)))
-    return out, dict(seated_eye=seated_eye, seated_sample=sample, standing_eye=round(floor + WALK_EYE, 3))
+            out.extend(score('standing', (float(x), standing_eye, float(z)), (-1, 1),
+                             standing_sections, .1))
+    return out, dict(seated_eye=seated_eye, seated_sample=sample, standing_eye=standing_eye)
 
 
 def best(cands, kind):
-    ok = [c for c in cands if c['kind'] == kind and c['head'] >= HEAD_CLEAR and c['riders'] >= BODY_RADIUS]
+    ok = [c for c in cands if c['kind'] == kind and c['head'] >= HEAD_CLEAR
+          and c['body'] >= BODY_RADIUS and c['riders'] >= BODY_RADIUS]
     return max(ok, key=lambda c: (c['view'], c['riders'], c['head'])) if ok else None
 
 
@@ -903,6 +965,8 @@ def analyse(quick=False):
     cands, eyes = poses(tram, quick=quick)
     seated, standing = best(cands, 'seated'), best(cands, 'standing')
     pick = seated or standing
+    if pick is None:
+        raise ValueError('No rider pose clears the baked coach')
     o, R = tram.frame(tram.andel)
     ride_report = ride(tram, pick['eye'], lanes, walker)
     seat = tram.world(tram.andel + 1, pick['eye'])
@@ -926,7 +990,8 @@ def analyse(quick=False):
         terminus_usable=end_ok,
         earlier_point=None if end_ok else earlier_point(tram, walker, lanes, crowd, profile),
         eyes=eyes, seated=seated, standing=standing,
-        free_seats=sum(c['kind'] == 'seated' for c in cands),
+        free_seats=sum(not tram.occupied(seat) for seat in tram.seats()),
+        clear_seats=sum(c['kind'] == 'seated' for c in cands),
         ride=ride_report)
 
 
@@ -980,7 +1045,11 @@ def main(argv=None):
     s, st = report['seated'], report['standing']
     print(f"Boarding: {sum(r['usable'] for r in report['doors'])}/6 doors usable, "
           f"terminus {'usable' if report['terminus_usable'] else 'not usable'}")
-    print(f"Seated eye {s['eye']} view {s['view']}; standing eye {st['eye']} view {st['view']}")
+    for kind, pose in (('Seated', s), ('Standing', st)):
+        if pose:
+            print(f"{kind} eye {pose['eye']} view {pose['view']}")
+        else:
+            print(f"{kind}: no clear pose")
     return 0
 
 

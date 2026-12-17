@@ -39,6 +39,28 @@ class Geometry(unittest.TestCase):
                 self.assertLessEqual(got[k], ref + 1e-9)
                 self.assertGreater(got[k], ref - .05)
 
+    def test_body_gap_checks_the_full_height_between_samples(self):
+        # If sampled every 0.15 m, this fitting appears 0.209 m from the
+        # axis. Its horizontal distance is only 0.195 m, inside the body.
+        fitting = np.array([[[.195, .075, -.05], [.195, .075, .05], [.24, .075, 0]]])
+        body = tr.body_section(fitting, .001, 1.65)
+        self.assertAlmostEqual(tr.body_gap((0, 0), body), .195)
+        self.assertGreater(tr.body_gap((-.01, 0), body), tr.BODY_RADIUS)
+
+    def test_body_section_clips_before_projecting(self):
+        # The bottom of the sloping fitting would overlap the player in
+        # plan. Only the part within the body height band counts.
+        slope = np.array([[[-1, 0, -.1], [-1, 0, .1], [1, 2, 0]]])
+        support = np.array([[[-1, 1.19, -1], [1, 1.19, -1], [0, 1.19, 1]]])
+        body = tr.body_section(np.concatenate([slope, support]), 1.2, 1.4)
+        self.assertAlmostEqual(tr.body_gap((0, 0), body), .2)
+        self.assertAlmostEqual(tr.body_gap((.3, 0), body), 0)
+
+    def test_ranking_excludes_high_scoring_pose_with_body_overlap(self):
+        clear = dict(kind='standing', view=.6, body=.22, riders=.5, head=.14)
+        cramped = dict(clear, view=.8, body=.122)
+        self.assertIs(tr.best([clear, cramped], 'standing'), clear)
+
     def test_ray_hits_a_floor_square(self):
         tris = np.array([[[0, 0, 0], [1, 0, 0], [1, 0, 1]], [[0, 0, 0], [1, 0, 1], [0, 0, 1]]], float)
         hits = tr.ray_hits(np.array([.3, 2, .6]), np.array([0, -1., 0]), tris)
@@ -137,13 +159,15 @@ class BakedRide(unittest.TestCase):
 
     def test_rider_poses(self):
         s, st = self.report['seated'], self.report['standing']
-        self.assertIsNotNone(s)
+        for kind, pose in (('seated', s), ('standing', st)):
+            with self.subTest(kind=kind):
+                self.assertIsNotNone(pose)
+                self.assertGreaterEqual(pose['body'], tr.BODY_RADIUS)
+                self.assertGreaterEqual(pose['riders'], tr.BODY_RADIUS)
+                self.assertGreaterEqual(pose['head'], tr.HEAD_CLEAR)
         self.assertGreaterEqual(s['view'], .8)
-        self.assertGreaterEqual(s['riders'], tr.BODY_RADIUS)
-        self.assertGreaterEqual(s['head'], tr.HEAD_CLEAR)
-        self.assertIsNotNone(st)
-        self.assertGreaterEqual(st['riders'], tr.BODY_RADIUS)
         self.assertGreater(self.report['free_seats'], 5)
+        self.assertGreater(self.report['clear_seats'], 0)
 
     def test_ride_over_real_ground(self):
         r = self.report['ride']

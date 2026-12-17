@@ -151,7 +151,7 @@
     "back",
     "outward"
    ],
-   "traffic_gap": 185.18,
+   "traffic_gap": 180.74,
    "crowd_gap": 1.02,
    "usable": true,
    "reason": "",
@@ -244,7 +244,7 @@
     "back",
     "outward"
    ],
-   "traffic_gap": 190.52,
+   "traffic_gap": 185.83,
    "crowd_gap": 1.09,
    "usable": true,
    "reason": "",
@@ -337,7 +337,7 @@
     "back",
     "outward"
    ],
-   "traffic_gap": 195.86,
+   "traffic_gap": 190.94,
    "crowd_gap": 1.15,
    "usable": true,
    "reason": "",
@@ -650,40 +650,42 @@
  },
  "seated": {
   "kind": "seated",
-  "side": -1,
+  "side": 1,
   "eye": [
-   -0.834,
+   0.834,
    1.985,
-   -5.03
+   3.882
   ],
-  "head": 0.339,
+  "head": 0.402,
+  "body": 0.282,
   "riders": 0.687,
   "view": 0.923,
   "world_at_andel": [
-   -27.261,
-   2.301,
-   -6.323
+   -18.216,
+   2.22,
+   -6.954
   ]
  },
  "standing": {
   "kind": "standing",
   "side": -1,
   "eye": [
-   -0.45,
+   -0.3,
    2.484,
-   1.2
+   1.6
   ],
   "head": 0.139,
-  "body": 0.122,
-  "riders": 0.87,
-  "view": 0.769,
+  "body": 0.255,
+  "riders": 0.598,
+  "view": 0.756,
   "world_at_andel": [
-   -21.024,
-   2.743,
-   -5.987
+   -20.609,
+   2.74,
+   -6.09
   ]
  },
  "free_seats": 12,
+ "clear_seats": 12,
  "ride": {
   "seconds": 42.4,
   "max_yaw_rate": 18.88,
@@ -695,8 +697,8 @@
   "max_lateral": 1.563,
   "max_pitch": 0.69,
   "floor_above_ground": [
-   0.807,
-   0.848
+   0.84,
+   0.878
   ],
   "scenery_gap": {
    "gap": 0.37,
