@@ -1,0 +1,18 @@
+PASS  lane appended as index 11 after the 11 shipped lanes, 730 m
+PASS  11 shipped lanes identical with and without the new lane over 240 s at 60 Hz (14,400 frames), 0 differing samples
+PASS  30 Hz: 730 m in 101.933 s, top 8.3 m/s, never backwards, largest frame step 0.277 m, yaw rate ≤ 39.335°/s, 3 re-entries, 3 further laps
+PASS  60 Hz: 730 m in 101.95 s, top 8.3 m/s, never backwards, largest frame step 0.138 m, yaw rate ≤ 39.34°/s, 3 re-entries, 3 further laps
+PASS  144 Hz: 730 m in 101.965 s, top 8.3 m/s, never backwards, largest frame step 0.069 m, yaw rate ≤ 47.226°/s, 3 re-entries, 3 further laps
+PASS  arrival time at 30/60/144 Hz: 101.933 / 101.95 / 101.965 s
+PASS  parked player at station 160: car waits at 152.944 (7.057 m centre gap, held 160.105 s, no contact), resumes and finishes 86.067 s after the player leaves
+PASS  parked player at station 300: car waits at 293.001 (6.999 m centre gap, held 138.41 s, no contact), resumes and finishes 65.033 s after the player leaves
+PASS  parked player at station 520: car waits at 505.6 (14.4 m centre gap, held 108.875 s, no contact), resumes and finishes 34.467 s after the player leaves
+PASS  parked player at station 700: car waits at 692.978 (7.022 m centre gap, held 82.336 s, no contact), resumes and finishes 8.833 s after the player leaves
+PASS  player 7 m beside the lane every 25 m (60 placements × 200 s): 69 appearances/departures, nearest 125.582 m
+PASS  walker at station 120: car stops 5.138 m short (centre), no contact, passes 4.167 s after the walker steps 4.2 m right
+PASS  walker at station 400: car stops 5.122 m short (centre), no contact, passes 4.583 s after the walker steps 4.2 m right
+PASS  walker at station 610: car stops 5.139 m short (centre), no contact, passes 4.167 s after the walker steps 4.2 m right
+PASS  player backs up to 12 m towards the car queued at station 463.001: the car never moves into it (it stays put), nearest centres 0.002 m, player-caused overlap yes
+PASS  detectors flag a 5 m jump, an instant 180° turn, a backwards step and a spawn 10 m from the player
+PASS  Step at 60 Hz: 1.8 µs with 11 lanes, 2.0 µs with 12 (this container, noisy); 0 B over 10,000 steps: 0 B; Lanes.csv +20776 chars, +731 samples
+ALL PASS

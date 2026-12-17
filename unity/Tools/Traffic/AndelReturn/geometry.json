@@ -1,0 +1,52 @@
+{
+ "off_paving_runs": [],
+ "length_m": 730,
+ "corners": [
+  [
+   167,
+   1
+  ],
+  [
+   232,
+   -1
+  ],
+  [
+   342,
+   1
+  ],
+  [
+   404,
+   1
+  ],
+  [
+   670,
+   1
+  ]
+ ],
+ "body_on_paving_fraction": 1.0,
+ "body_off_paving_max_m2": 0.0,
+ "body_off_paving_worst_station": 0.0,
+ "min_turn_radius_m": 5.65,
+ "lock_radius_m": {
+  "0": 5.57,
+  "5": 5.44
+ },
+ "min_direction_cos": 0.9933,
+ "nearest_shipped_lane_m": 126.63,
+ "shipped_lane_distances_m": {
+  "@Radlická": 153.69,
+  "@Radlická north junction": 273.23,
+  "@Dobříšská south": 977.0,
+  "@Dobříšská north": 964.39,
+  "@Kroupova": 1664.83,
+  "@Kováků": 319.25,
+  "@Ostrovského": 126.63,
+  "@Na Konvářce": 1801.52,
+  "@Radlická to Anděl": 248.51,
+  "@Křížová downhill": 1212.48,
+  "@Křížová uphill": 1175.35
+ },
+ "nearest_tram_line_m": 9.98,
+ "tram_line_within_1_78m_stations": [],
+ "nearest_gt_line_m": 73.79
+}
