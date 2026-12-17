@@ -1,0 +1,7551 @@
+{
+ "before": {
+  "gap_m": 0.0003,
+  "probes": {
+   "driver seat": [
+    -0.37065,
+    1.1982,
+    0.24705
+   ],
+   "passenger seat": [
+    0.37065,
+    1.1982,
+    0.24705
+   ],
+   "left kerb ahead": [
+    -2.1,
+    1.65,
+    1.5
+   ],
+   "left kerb abeam": [
+    -2.1,
+    1.65,
+    0.3
+   ],
+   "left kerb behind": [
+    -2.1,
+    1.65,
+    -0.9
+   ],
+   "left at opening": [
+    -1.45,
+    1.65,
+    0.05
+   ],
+   "left crouched": [
+    -1.6,
+    0.9,
+    0.25
+   ],
+   "right kerb ahead": [
+    2.1,
+    1.65,
+    1.5
+   ],
+   "right kerb abeam": [
+    2.1,
+    1.65,
+    0.3
+   ],
+   "right kerb behind": [
+    2.1,
+    1.65,
+    -0.9
+   ],
+   "right at opening": [
+    1.45,
+    1.65,
+    0.05
+   ],
+   "right crouched": [
+    1.6,
+    0.9,
+    0.25
+   ],
+   "chase": [
+    0.0,
+    2.4,
+    -6.5
+   ]
+  },
+  "poses": {
+   "0": {
+    "pairs": [
+     113,
+     21610.1
+    ],
+    "back_to_back": [
+     52,
+     17793.2
+    ],
+    "same_facing": [
+     61,
+     3816.8
+    ],
+    "self_overlaps": [
+     21,
+     3469.2
+    ],
+    "hidden": [
+     7,
+     241.7
+    ],
+    "visible_identical": [
+     15,
+     3297.0
+    ],
+    "visible_alternating": [
+     39,
+     278.1
+    ],
+    "groups": {
+     "body/Inserts + body/Paint": {
+      "pairs": 14,
+      "area_mm2": 53.5,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0,
+       0.2792
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "body/Fittings + body/Inserts": {
+      "pairs": 14,
+      "area_mm2": 49.1,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0706,
+       0.1006
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "doorL/Mirror + doorL/Trim": {
+      "pairs": 5,
+      "area_mm2": 121.1,
+      "same": 5,
+      "visible": 4,
+      "alternating": 4,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "probes": [
+       "left crouched"
+      ]
+     },
+     "doorR/Mirror + doorR/Trim": {
+      "pairs": 5,
+      "area_mm2": 121.1,
+      "same": 5,
+      "visible": 4,
+      "alternating": 4,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "probes": [
+       "right crouched"
+      ]
+     },
+     "cabin/bulb + cabin/ebonite": {
+      "pairs": 2,
+      "area_mm2": 2.8,
+      "same": 2,
+      "visible": 2,
+      "alternating": 2,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": [
+       "driver seat",
+       "left at opening",
+       "left kerb abeam",
+       "left kerb behind",
+       "right kerb abeam"
+      ]
+     },
+     "cabin/ebonite + cabin/ebonite": {
+      "pairs": 44,
+      "area_mm2": 12932.5,
+      "same": 6,
+      "visible": 1,
+      "alternating": 1,
+      "gap_mm": [
+       0.0,
+       0.3
+      ],
+      "probes": [
+       "driver seat"
+      ]
+     },
+     "body/Fittings + body/Fittings": {
+      "pairs": 8,
+      "area_mm2": 4835.8,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "body/Inserts + body/Inserts": {
+      "pairs": 15,
+      "area_mm2": 3297.0,
+      "same": 15,
+      "visible": 15,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0766
+      ],
+      "probes": []
+     },
+     "cabin/alloy + cabin/ebonite": {
+      "pairs": 4,
+      "area_mm2": 172.0,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "driver/driver + driver/driver": {
+      "pairs": 2,
+      "area_mm2": 25.1,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     }
+    },
+    "alternating": [
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3524
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.836,
+      "gap_mm": [
+       0.1446,
+       0.1886
+      ],
+      "centre": [
+       -0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.03,
+      "gap_mm": [
+       0.1182,
+       0.1446
+      ],
+      "centre": [
+       -0.5499,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3538
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.828,
+      "gap_mm": [
+       0.1447,
+       0.1888
+      ],
+      "centre": [
+       0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3570
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.011,
+      "gap_mm": [
+       0.1183,
+       0.1449
+      ],
+      "centre": [
+       0.5498,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1840,
+       3540
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.496,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       -0.6885,
+       0.9055,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1864,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.942,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       -0.5901,
+       1.3893,
+       0.384
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1868,
+       3555
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.478,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       0.6885,
+       0.9054,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1892,
+       3571
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.997,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       0.5901,
+       1.3892,
+       0.3841
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3778
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       -0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3790
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       -0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2132,
+       3817
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.602,
+      "gap_mm": [
+       0.1287,
+       0.2792
+      ],
+      "centre": [
+       -0.6713,
+       1.3665,
+       0.3382
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4018
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4030
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2391,
+       4058
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.793,
+      "gap_mm": [
+       0.1297,
+       0.2792
+      ],
+      "centre": [
+       0.6712,
+       1.3668,
+       0.3378
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3670
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       -0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3739
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 3.627,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.3789
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2756,
+       3741
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.299,
+      "gap_mm": [
+       0.0869,
+       0.0919
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2758,
+       3743
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.334,
+      "gap_mm": [
+       0.0918,
+       0.0945
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3745
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.572,
+      "gap_mm": [
+       0.0945,
+       0.0994
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3375
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3756
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.069,
+      "gap_mm": [
+       0.0992,
+       0.0997
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3273
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2762,
+       3757
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.044,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3218
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2805,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.025,
+      "gap_mm": [
+       0.0843,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.3743
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3910
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.602,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.3807
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2808,
+       3981
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.281,
+      "gap_mm": [
+       0.0868,
+       0.092
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2810,
+       3983
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.326,
+      "gap_mm": [
+       0.0917,
+       0.0946
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2812,
+       3985
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.641,
+      "gap_mm": [
+       0.0943,
+       0.0994
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3376
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2814,
+       3998
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.048,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       0.6637,
+       1.4166,
+       -0.3219
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7162,
+       7770
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 36.67,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "centre": [
+       -0.8314,
+       0.8988,
+       0.5818
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7162,
+       7771
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 39.177,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       -0.8351,
+       0.8997,
+       0.5773
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7163,
+       7770
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.406,
+      "gap_mm": [
+       0.0255,
+       0.0815
+      ],
+      "centre": [
+       -0.8387,
+       0.8992,
+       0.5799
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7163,
+       7771
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.394,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       -0.8395,
+       0.8999,
+       0.5765
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7950,
+       8558
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 36.67,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "centre": [
+       0.8314,
+       0.8988,
+       0.5818
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7950,
+       8559
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 39.177,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       0.8351,
+       0.8997,
+       0.5773
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7951,
+       8558
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.406,
+      "gap_mm": [
+       0.0255,
+       0.0815
+      ],
+      "centre": [
+       0.8387,
+       0.8992,
+       0.5799
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7951,
+       8559
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.394,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       0.8395,
+       0.8999,
+       0.5765
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/ebonite",
+      "tri": [
+       8909,
+       9209
+      ],
+      "self": true,
+      "facing": "same",
+      "area_mm2": 3.473,
+      "gap_mm": [
+       0.0,
+       0.0753
+      ],
+      "centre": [
+       -0.7677,
+       0.7861,
+       0.7578
+      ],
+      "visible_from": [
+       "driver seat"
+      ],
+      "alternates_from": [
+       "driver seat"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/bulb",
+      "tri": [
+       13324,
+       23730
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.595,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "centre": [
+       -0.5112,
+       0.8226,
+       0.6306
+      ],
+      "visible_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/bulb",
+      "tri": [
+       13325,
+       23731
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.181,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "centre": [
+       -0.5106,
+       0.8248,
+       0.6321
+      ],
+      "visible_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ]
+     }
+    ]
+   },
+   "30": {
+    "pairs": [
+     113,
+     21610.1
+    ],
+    "back_to_back": [
+     52,
+     17793.2
+    ],
+    "same_facing": [
+     61,
+     3816.8
+    ],
+    "self_overlaps": [
+     21,
+     3469.2
+    ],
+    "hidden": [
+     7,
+     241.7
+    ],
+    "visible_identical": [
+     15,
+     3297.0
+    ],
+    "visible_alternating": [
+     39,
+     278.1
+    ],
+    "groups": {
+     "body/Inserts + body/Paint": {
+      "pairs": 14,
+      "area_mm2": 53.5,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0,
+       0.2792
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "body/Fittings + body/Inserts": {
+      "pairs": 14,
+      "area_mm2": 49.1,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0706,
+       0.1006
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "doorL/Mirror + doorL/Trim": {
+      "pairs": 5,
+      "area_mm2": 121.1,
+      "same": 5,
+      "visible": 4,
+      "alternating": 4,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "probes": [
+       "left crouched"
+      ]
+     },
+     "doorR/Mirror + doorR/Trim": {
+      "pairs": 5,
+      "area_mm2": 121.1,
+      "same": 5,
+      "visible": 4,
+      "alternating": 4,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "probes": [
+       "right crouched"
+      ]
+     },
+     "cabin/bulb + cabin/ebonite": {
+      "pairs": 2,
+      "area_mm2": 2.8,
+      "same": 2,
+      "visible": 2,
+      "alternating": 2,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": [
+       "driver seat",
+       "left at opening",
+       "left kerb abeam",
+       "left kerb behind",
+       "right kerb abeam"
+      ]
+     },
+     "cabin/ebonite + cabin/ebonite": {
+      "pairs": 44,
+      "area_mm2": 12932.5,
+      "same": 6,
+      "visible": 1,
+      "alternating": 1,
+      "gap_mm": [
+       0.0,
+       0.3
+      ],
+      "probes": [
+       "chase",
+       "driver seat",
+       "left kerb abeam"
+      ]
+     },
+     "body/Fittings + body/Fittings": {
+      "pairs": 8,
+      "area_mm2": 4835.8,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "body/Inserts + body/Inserts": {
+      "pairs": 15,
+      "area_mm2": 3297.0,
+      "same": 15,
+      "visible": 15,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0766
+      ],
+      "probes": []
+     },
+     "cabin/alloy + cabin/ebonite": {
+      "pairs": 4,
+      "area_mm2": 172.0,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "driver/driver + driver/driver": {
+      "pairs": 2,
+      "area_mm2": 25.1,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     }
+    },
+    "alternating": [
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3524
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.836,
+      "gap_mm": [
+       0.1446,
+       0.1886
+      ],
+      "centre": [
+       -0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.03,
+      "gap_mm": [
+       0.1182,
+       0.1446
+      ],
+      "centre": [
+       -0.5499,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3538
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.828,
+      "gap_mm": [
+       0.1447,
+       0.1888
+      ],
+      "centre": [
+       0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3570
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.011,
+      "gap_mm": [
+       0.1183,
+       0.1449
+      ],
+      "centre": [
+       0.5498,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1840,
+       3540
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.496,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       -0.6885,
+       0.9055,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1864,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.942,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       -0.5901,
+       1.3893,
+       0.384
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1868,
+       3555
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.478,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       0.6885,
+       0.9054,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1892,
+       3571
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.997,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       0.5901,
+       1.3892,
+       0.3841
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3778
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       -0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3790
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       -0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2132,
+       3817
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.602,
+      "gap_mm": [
+       0.1287,
+       0.2792
+      ],
+      "centre": [
+       -0.6713,
+       1.3665,
+       0.3382
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4018
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4030
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2391,
+       4058
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.793,
+      "gap_mm": [
+       0.1297,
+       0.2792
+      ],
+      "centre": [
+       0.6712,
+       1.3668,
+       0.3378
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3670
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       -0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3739
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 3.627,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.3789
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2756,
+       3741
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.299,
+      "gap_mm": [
+       0.0869,
+       0.0919
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2758,
+       3743
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.334,
+      "gap_mm": [
+       0.0918,
+       0.0945
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3745
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.572,
+      "gap_mm": [
+       0.0945,
+       0.0994
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3375
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3756
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.069,
+      "gap_mm": [
+       0.0992,
+       0.0997
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3273
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2762,
+       3757
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.044,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3218
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2805,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.025,
+      "gap_mm": [
+       0.0843,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.3743
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3910
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.602,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.3807
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2808,
+       3981
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.281,
+      "gap_mm": [
+       0.0868,
+       0.092
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2810,
+       3983
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.326,
+      "gap_mm": [
+       0.0917,
+       0.0946
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2812,
+       3985
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.641,
+      "gap_mm": [
+       0.0943,
+       0.0994
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3376
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2814,
+       3998
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.048,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       0.6637,
+       1.4166,
+       -0.3219
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7162,
+       7770
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 36.67,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "centre": [
+       -0.9249,
+       0.8988,
+       0.5995
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7162,
+       7771
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 39.177,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       -0.9303,
+       0.8997,
+       0.5975
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7163,
+       7770
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.406,
+      "gap_mm": [
+       0.0255,
+       0.0815
+      ],
+      "centre": [
+       -0.9321,
+       0.8992,
+       0.6016
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7163,
+       7771
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.394,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       -0.9345,
+       0.8999,
+       0.599
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7950,
+       8558
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 36.67,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "centre": [
+       0.9249,
+       0.8988,
+       0.5995
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7950,
+       8559
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 39.177,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       0.9303,
+       0.8997,
+       0.5975
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7951,
+       8558
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.406,
+      "gap_mm": [
+       0.0255,
+       0.0815
+      ],
+      "centre": [
+       0.9321,
+       0.8992,
+       0.6016
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7951,
+       8559
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.394,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       0.9345,
+       0.8999,
+       0.599
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/ebonite",
+      "tri": [
+       8909,
+       9209
+      ],
+      "self": true,
+      "facing": "same",
+      "area_mm2": 3.473,
+      "gap_mm": [
+       0.0,
+       0.0753
+      ],
+      "centre": [
+       -0.7677,
+       0.7861,
+       0.7578
+      ],
+      "visible_from": [
+       "driver seat",
+       "left kerb abeam",
+       "chase"
+      ],
+      "alternates_from": [
+       "driver seat",
+       "left kerb abeam",
+       "chase"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/bulb",
+      "tri": [
+       13324,
+       23730
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.595,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "centre": [
+       -0.5112,
+       0.8226,
+       0.6306
+      ],
+      "visible_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/bulb",
+      "tri": [
+       13325,
+       23731
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.181,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "centre": [
+       -0.5106,
+       0.8248,
+       0.6321
+      ],
+      "visible_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ]
+     }
+    ]
+   },
+   "60": {
+    "pairs": [
+     113,
+     21610.1
+    ],
+    "back_to_back": [
+     52,
+     17793.2
+    ],
+    "same_facing": [
+     61,
+     3816.8
+    ],
+    "self_overlaps": [
+     21,
+     3469.2
+    ],
+    "hidden": [
+     7,
+     241.7
+    ],
+    "visible_identical": [
+     15,
+     3297.0
+    ],
+    "visible_alternating": [
+     39,
+     278.1
+    ],
+    "groups": {
+     "body/Inserts + body/Paint": {
+      "pairs": 14,
+      "area_mm2": 53.5,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0,
+       0.2792
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "body/Fittings + body/Inserts": {
+      "pairs": 14,
+      "area_mm2": 49.1,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0706,
+       0.1006
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "doorL/Mirror + doorL/Trim": {
+      "pairs": 5,
+      "area_mm2": 121.1,
+      "same": 5,
+      "visible": 4,
+      "alternating": 4,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "probes": [
+       "left crouched"
+      ]
+     },
+     "doorR/Mirror + doorR/Trim": {
+      "pairs": 5,
+      "area_mm2": 121.1,
+      "same": 5,
+      "visible": 4,
+      "alternating": 4,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "probes": [
+       "right crouched"
+      ]
+     },
+     "cabin/bulb + cabin/ebonite": {
+      "pairs": 2,
+      "area_mm2": 2.8,
+      "same": 2,
+      "visible": 2,
+      "alternating": 2,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": [
+       "driver seat",
+       "left at opening",
+       "left kerb abeam",
+       "left kerb behind",
+       "right kerb abeam"
+      ]
+     },
+     "cabin/ebonite + cabin/ebonite": {
+      "pairs": 44,
+      "area_mm2": 12932.5,
+      "same": 6,
+      "visible": 1,
+      "alternating": 1,
+      "gap_mm": [
+       0.0,
+       0.3
+      ],
+      "probes": [
+       "chase",
+       "driver seat"
+      ]
+     },
+     "body/Fittings + body/Fittings": {
+      "pairs": 8,
+      "area_mm2": 4835.8,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "body/Inserts + body/Inserts": {
+      "pairs": 15,
+      "area_mm2": 3297.0,
+      "same": 15,
+      "visible": 15,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0766
+      ],
+      "probes": []
+     },
+     "cabin/alloy + cabin/ebonite": {
+      "pairs": 4,
+      "area_mm2": 172.0,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "driver/driver + driver/driver": {
+      "pairs": 2,
+      "area_mm2": 25.1,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     }
+    },
+    "alternating": [
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3524
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.836,
+      "gap_mm": [
+       0.1446,
+       0.1886
+      ],
+      "centre": [
+       -0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.03,
+      "gap_mm": [
+       0.1182,
+       0.1446
+      ],
+      "centre": [
+       -0.5499,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3538
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.828,
+      "gap_mm": [
+       0.1447,
+       0.1888
+      ],
+      "centre": [
+       0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3570
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.011,
+      "gap_mm": [
+       0.1183,
+       0.1449
+      ],
+      "centre": [
+       0.5498,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1840,
+       3540
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.496,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       -0.6885,
+       0.9055,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1864,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.942,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       -0.5901,
+       1.3893,
+       0.384
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1868,
+       3555
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.478,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       0.6885,
+       0.9054,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1892,
+       3571
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.997,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       0.5901,
+       1.3892,
+       0.3841
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3778
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       -0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3790
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       -0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2132,
+       3817
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.602,
+      "gap_mm": [
+       0.1287,
+       0.2792
+      ],
+      "centre": [
+       -0.6713,
+       1.3665,
+       0.3382
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4018
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4030
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2391,
+       4058
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.793,
+      "gap_mm": [
+       0.1297,
+       0.2792
+      ],
+      "centre": [
+       0.6712,
+       1.3668,
+       0.3378
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3670
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       -0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3739
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 3.627,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.3789
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2756,
+       3741
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.299,
+      "gap_mm": [
+       0.0869,
+       0.0919
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2758,
+       3743
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.334,
+      "gap_mm": [
+       0.0918,
+       0.0945
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3745
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.572,
+      "gap_mm": [
+       0.0945,
+       0.0994
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3375
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3756
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.069,
+      "gap_mm": [
+       0.0992,
+       0.0997
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3273
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2762,
+       3757
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.044,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3218
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2805,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.025,
+      "gap_mm": [
+       0.0843,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.3743
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3910
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.602,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.3807
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2808,
+       3981
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.281,
+      "gap_mm": [
+       0.0868,
+       0.092
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2810,
+       3983
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.326,
+      "gap_mm": [
+       0.0917,
+       0.0946
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2812,
+       3985
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.641,
+      "gap_mm": [
+       0.0943,
+       0.0994
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3376
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2814,
+       3998
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.048,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       0.6637,
+       1.4166,
+       -0.3219
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7162,
+       7770
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 36.67,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "centre": [
+       -0.9969,
+       0.8988,
+       0.6616
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7162,
+       7771
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 39.177,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       -1.0026,
+       0.8997,
+       0.6626
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7163,
+       7770
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.406,
+      "gap_mm": [
+       0.0255,
+       0.0815
+      ],
+      "centre": [
+       -1.0022,
+       0.8992,
+       0.667
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorL/Trim",
+      "b": "doorL/Mirror",
+      "tri": [
+       7163,
+       7771
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.394,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       -1.0055,
+       0.8999,
+       0.666
+      ],
+      "visible_from": [
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7950,
+       8558
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 36.67,
+      "gap_mm": [
+       0.0255,
+       0.296
+      ],
+      "centre": [
+       0.9969,
+       0.8988,
+       0.6616
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7950,
+       8559
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 39.177,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       1.0026,
+       0.8997,
+       0.6626
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7951,
+       8558
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.406,
+      "gap_mm": [
+       0.0255,
+       0.0815
+      ],
+      "centre": [
+       1.0022,
+       0.8992,
+       0.667
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "doorR/Trim",
+      "b": "doorR/Mirror",
+      "tri": [
+       7951,
+       8559
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.394,
+      "gap_mm": [
+       0.0352,
+       0.296
+      ],
+      "centre": [
+       1.0055,
+       0.8999,
+       0.666
+      ],
+      "visible_from": [
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right crouched"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/ebonite",
+      "tri": [
+       8909,
+       9209
+      ],
+      "self": true,
+      "facing": "same",
+      "area_mm2": 3.473,
+      "gap_mm": [
+       0.0,
+       0.0753
+      ],
+      "centre": [
+       -0.7677,
+       0.7861,
+       0.7578
+      ],
+      "visible_from": [
+       "driver seat",
+       "chase"
+      ],
+      "alternates_from": [
+       "driver seat",
+       "chase"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/bulb",
+      "tri": [
+       13324,
+       23730
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.595,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "centre": [
+       -0.5112,
+       0.8226,
+       0.6306
+      ],
+      "visible_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "cabin/ebonite",
+      "b": "cabin/bulb",
+      "tri": [
+       13325,
+       23731
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.181,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "centre": [
+       -0.5106,
+       0.8248,
+       0.6321
+      ],
+      "visible_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "driver seat",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "right kerb abeam"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "after": {
+  "gap_m": 0.0003,
+  "probes": {
+   "driver seat": [
+    -0.37065,
+    1.1982,
+    0.24705
+   ],
+   "passenger seat": [
+    0.37065,
+    1.1982,
+    0.24705
+   ],
+   "left kerb ahead": [
+    -2.1,
+    1.65,
+    1.5
+   ],
+   "left kerb abeam": [
+    -2.1,
+    1.65,
+    0.3
+   ],
+   "left kerb behind": [
+    -2.1,
+    1.65,
+    -0.9
+   ],
+   "left at opening": [
+    -1.45,
+    1.65,
+    0.05
+   ],
+   "left crouched": [
+    -1.6,
+    0.9,
+    0.25
+   ],
+   "right kerb ahead": [
+    2.1,
+    1.65,
+    1.5
+   ],
+   "right kerb abeam": [
+    2.1,
+    1.65,
+    0.3
+   ],
+   "right kerb behind": [
+    2.1,
+    1.65,
+    -0.9
+   ],
+   "right at opening": [
+    1.45,
+    1.65,
+    0.05
+   ],
+   "right crouched": [
+    1.6,
+    0.9,
+    0.25
+   ],
+   "chase": [
+    0.0,
+    2.4,
+    -6.5
+   ]
+  },
+  "poses": {
+   "0": {
+    "pairs": [
+     95,
+     21192.9
+    ],
+    "back_to_back": [
+     52,
+     17793.2
+    ],
+    "same_facing": [
+     43,
+     3399.6
+    ],
+    "self_overlaps": [
+     15,
+     3297.0
+    ],
+    "hidden": [
+     0,
+     0
+    ],
+    "visible_identical": [
+     15,
+     3297.0
+    ],
+    "visible_alternating": [
+     28,
+     102.6
+    ],
+    "groups": {
+     "body/Inserts + body/Paint": {
+      "pairs": 14,
+      "area_mm2": 53.5,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0,
+       0.2792
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "body/Fittings + body/Inserts": {
+      "pairs": 14,
+      "area_mm2": 49.1,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0706,
+       0.1006
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "cabin/ebonite + cabin/ebonite": {
+      "pairs": 38,
+      "area_mm2": 12760.3,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.3
+      ],
+      "probes": []
+     },
+     "body/Fittings + body/Fittings": {
+      "pairs": 8,
+      "area_mm2": 4835.8,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "body/Inserts + body/Inserts": {
+      "pairs": 15,
+      "area_mm2": 3297.0,
+      "same": 15,
+      "visible": 15,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0766
+      ],
+      "probes": []
+     },
+     "cabin/alloy + cabin/ebonite": {
+      "pairs": 4,
+      "area_mm2": 172.0,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "driver/driver + driver/driver": {
+      "pairs": 2,
+      "area_mm2": 25.1,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     }
+    },
+    "alternating": [
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3524
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.836,
+      "gap_mm": [
+       0.1446,
+       0.1886
+      ],
+      "centre": [
+       -0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.03,
+      "gap_mm": [
+       0.1182,
+       0.1446
+      ],
+      "centre": [
+       -0.5499,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3538
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.828,
+      "gap_mm": [
+       0.1447,
+       0.1888
+      ],
+      "centre": [
+       0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3570
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.011,
+      "gap_mm": [
+       0.1183,
+       0.1449
+      ],
+      "centre": [
+       0.5498,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1840,
+       3540
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.496,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       -0.6885,
+       0.9055,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1864,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.942,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       -0.5901,
+       1.3893,
+       0.384
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1868,
+       3555
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.478,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       0.6885,
+       0.9054,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1892,
+       3571
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.997,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       0.5901,
+       1.3892,
+       0.3841
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3778
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       -0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3790
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       -0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2132,
+       3817
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.602,
+      "gap_mm": [
+       0.1287,
+       0.2792
+      ],
+      "centre": [
+       -0.6713,
+       1.3665,
+       0.3382
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4018
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4030
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2391,
+       4058
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.793,
+      "gap_mm": [
+       0.1297,
+       0.2792
+      ],
+      "centre": [
+       0.6712,
+       1.3668,
+       0.3378
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3670
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       -0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3739
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 3.627,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.3789
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2756,
+       3741
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.299,
+      "gap_mm": [
+       0.0869,
+       0.0919
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2758,
+       3743
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.334,
+      "gap_mm": [
+       0.0918,
+       0.0945
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3745
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.572,
+      "gap_mm": [
+       0.0945,
+       0.0994
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3375
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3756
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.069,
+      "gap_mm": [
+       0.0992,
+       0.0997
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3273
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2762,
+       3757
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.044,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3218
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2805,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.025,
+      "gap_mm": [
+       0.0843,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.3743
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3910
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.602,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.3807
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2808,
+       3981
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.281,
+      "gap_mm": [
+       0.0868,
+       0.092
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2810,
+       3983
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.326,
+      "gap_mm": [
+       0.0917,
+       0.0946
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2812,
+       3985
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.641,
+      "gap_mm": [
+       0.0943,
+       0.0994
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3376
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2814,
+       3998
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.048,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       0.6637,
+       1.4166,
+       -0.3219
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     }
+    ]
+   },
+   "30": {
+    "pairs": [
+     95,
+     21192.9
+    ],
+    "back_to_back": [
+     52,
+     17793.2
+    ],
+    "same_facing": [
+     43,
+     3399.6
+    ],
+    "self_overlaps": [
+     15,
+     3297.0
+    ],
+    "hidden": [
+     0,
+     0
+    ],
+    "visible_identical": [
+     15,
+     3297.0
+    ],
+    "visible_alternating": [
+     28,
+     102.6
+    ],
+    "groups": {
+     "body/Inserts + body/Paint": {
+      "pairs": 14,
+      "area_mm2": 53.5,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0,
+       0.2792
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "body/Fittings + body/Inserts": {
+      "pairs": 14,
+      "area_mm2": 49.1,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0706,
+       0.1006
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "cabin/ebonite + cabin/ebonite": {
+      "pairs": 38,
+      "area_mm2": 12760.3,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.3
+      ],
+      "probes": []
+     },
+     "body/Fittings + body/Fittings": {
+      "pairs": 8,
+      "area_mm2": 4835.8,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "body/Inserts + body/Inserts": {
+      "pairs": 15,
+      "area_mm2": 3297.0,
+      "same": 15,
+      "visible": 15,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0766
+      ],
+      "probes": []
+     },
+     "cabin/alloy + cabin/ebonite": {
+      "pairs": 4,
+      "area_mm2": 172.0,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "driver/driver + driver/driver": {
+      "pairs": 2,
+      "area_mm2": 25.1,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     }
+    },
+    "alternating": [
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3524
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.836,
+      "gap_mm": [
+       0.1446,
+       0.1886
+      ],
+      "centre": [
+       -0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.03,
+      "gap_mm": [
+       0.1182,
+       0.1446
+      ],
+      "centre": [
+       -0.5499,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3538
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.828,
+      "gap_mm": [
+       0.1447,
+       0.1888
+      ],
+      "centre": [
+       0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3570
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.011,
+      "gap_mm": [
+       0.1183,
+       0.1449
+      ],
+      "centre": [
+       0.5498,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1840,
+       3540
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.496,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       -0.6885,
+       0.9055,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1864,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.942,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       -0.5901,
+       1.3893,
+       0.384
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1868,
+       3555
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.478,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       0.6885,
+       0.9054,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1892,
+       3571
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.997,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       0.5901,
+       1.3892,
+       0.3841
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3778
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       -0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3790
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       -0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2132,
+       3817
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.602,
+      "gap_mm": [
+       0.1287,
+       0.2792
+      ],
+      "centre": [
+       -0.6713,
+       1.3665,
+       0.3382
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4018
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4030
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2391,
+       4058
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.793,
+      "gap_mm": [
+       0.1297,
+       0.2792
+      ],
+      "centre": [
+       0.6712,
+       1.3668,
+       0.3378
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3670
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       -0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3739
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 3.627,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.3789
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2756,
+       3741
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.299,
+      "gap_mm": [
+       0.0869,
+       0.0919
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2758,
+       3743
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.334,
+      "gap_mm": [
+       0.0918,
+       0.0945
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3745
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.572,
+      "gap_mm": [
+       0.0945,
+       0.0994
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3375
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3756
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.069,
+      "gap_mm": [
+       0.0992,
+       0.0997
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3273
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2762,
+       3757
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.044,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3218
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2805,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.025,
+      "gap_mm": [
+       0.0843,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.3743
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3910
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.602,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.3807
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2808,
+       3981
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.281,
+      "gap_mm": [
+       0.0868,
+       0.092
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2810,
+       3983
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.326,
+      "gap_mm": [
+       0.0917,
+       0.0946
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2812,
+       3985
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.641,
+      "gap_mm": [
+       0.0943,
+       0.0994
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3376
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2814,
+       3998
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.048,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       0.6637,
+       1.4166,
+       -0.3219
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     }
+    ]
+   },
+   "60": {
+    "pairs": [
+     95,
+     21192.9
+    ],
+    "back_to_back": [
+     52,
+     17793.2
+    ],
+    "same_facing": [
+     43,
+     3399.6
+    ],
+    "self_overlaps": [
+     15,
+     3297.0
+    ],
+    "hidden": [
+     0,
+     0
+    ],
+    "visible_identical": [
+     15,
+     3297.0
+    ],
+    "visible_alternating": [
+     28,
+     102.6
+    ],
+    "groups": {
+     "body/Inserts + body/Paint": {
+      "pairs": 14,
+      "area_mm2": 53.5,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0,
+       0.2792
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "body/Fittings + body/Inserts": {
+      "pairs": 14,
+      "area_mm2": 49.1,
+      "same": 14,
+      "visible": 14,
+      "alternating": 14,
+      "gap_mm": [
+       0.0706,
+       0.1006
+      ],
+      "probes": [
+       "left at opening",
+       "left crouched",
+       "left kerb abeam",
+       "left kerb ahead",
+       "left kerb behind",
+       "right at opening",
+       "right crouched",
+       "right kerb abeam",
+       "right kerb ahead",
+       "right kerb behind"
+      ]
+     },
+     "cabin/ebonite + cabin/ebonite": {
+      "pairs": 38,
+      "area_mm2": 12760.3,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.3
+      ],
+      "probes": []
+     },
+     "body/Fittings + body/Fittings": {
+      "pairs": 8,
+      "area_mm2": 4835.8,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "body/Inserts + body/Inserts": {
+      "pairs": 15,
+      "area_mm2": 3297.0,
+      "same": 15,
+      "visible": 15,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0766
+      ],
+      "probes": []
+     },
+     "cabin/alloy + cabin/ebonite": {
+      "pairs": 4,
+      "area_mm2": 172.0,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     },
+     "driver/driver + driver/driver": {
+      "pairs": 2,
+      "area_mm2": 25.1,
+      "same": 0,
+      "visible": 0,
+      "alternating": 0,
+      "gap_mm": [
+       0.0,
+       0.0
+      ],
+      "probes": []
+     }
+    },
+    "alternating": [
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3524
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.836,
+      "gap_mm": [
+       0.1446,
+       0.1886
+      ],
+      "centre": [
+       -0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1827,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.03,
+      "gap_mm": [
+       0.1182,
+       0.1446
+      ],
+      "centre": [
+       -0.5499,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3538
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.828,
+      "gap_mm": [
+       0.1447,
+       0.1888
+      ],
+      "centre": [
+       0.5649,
+       1.4073,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1837,
+       3570
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.011,
+      "gap_mm": [
+       0.1183,
+       0.1449
+      ],
+      "centre": [
+       0.5498,
+       1.4091,
+       0.3586
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1840,
+       3540
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.496,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       -0.6885,
+       0.9055,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1864,
+       3556
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.942,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       -0.5901,
+       1.3893,
+       0.384
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left at opening",
+       "right kerb ahead"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1868,
+       3555
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.478,
+      "gap_mm": [
+       0.0,
+       0.0073
+      ],
+      "centre": [
+       0.6885,
+       0.9054,
+       1.0302
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       1892,
+       3571
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.997,
+      "gap_mm": [
+       0.0,
+       0.0087
+      ],
+      "centre": [
+       0.5901,
+       1.3892,
+       0.3841
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "right kerb ahead",
+       "right kerb abeam",
+       "right at opening"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3778
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       -0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2074,
+       3790
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       -0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2132,
+       3817
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.602,
+      "gap_mm": [
+       0.1287,
+       0.2792
+      ],
+      "centre": [
+       -0.6713,
+       1.3665,
+       0.3382
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4018
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 5.233,
+      "gap_mm": [
+       0.0715,
+       0.152
+      ],
+      "centre": [
+       0.7713,
+       0.9052,
+       0.8896
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2333,
+       4030
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.515,
+      "gap_mm": [
+       0.089,
+       0.152
+      ],
+      "centre": [
+       0.7697,
+       0.9199,
+       0.8753
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Paint",
+      "b": "body/Inserts",
+      "tri": [
+       2391,
+       4058
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.793,
+      "gap_mm": [
+       0.1297,
+       0.2792
+      ],
+      "centre": [
+       0.6712,
+       1.3668,
+       0.3378
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3670
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       -0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2754,
+       3739
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 3.627,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.3789
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2756,
+       3741
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.299,
+      "gap_mm": [
+       0.0869,
+       0.0919
+      ],
+      "centre": [
+       -0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2758,
+       3743
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.334,
+      "gap_mm": [
+       0.0918,
+       0.0945
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3745
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.572,
+      "gap_mm": [
+       0.0945,
+       0.0994
+      ],
+      "centre": [
+       -0.6637,
+       1.4167,
+       -0.3375
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2760,
+       3756
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.069,
+      "gap_mm": [
+       0.0992,
+       0.0997
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3273
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2762,
+       3757
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.044,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       -0.6637,
+       1.4166,
+       -0.3218
+      ],
+      "visible_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ],
+      "alternates_from": [
+       "left kerb ahead",
+       "left kerb abeam",
+       "left kerb behind",
+       "left at opening",
+       "left crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2805,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 1.025,
+      "gap_mm": [
+       0.0843,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.3743
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3910
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 7.11,
+      "gap_mm": [
+       0.0706,
+       0.0826
+      ],
+      "centre": [
+       0.6637,
+       1.4169,
+       -0.4018
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2806,
+       3979
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.602,
+      "gap_mm": [
+       0.0824,
+       0.087
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.3807
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2808,
+       3981
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.281,
+      "gap_mm": [
+       0.0868,
+       0.092
+      ],
+      "centre": [
+       0.6637,
+       1.4168,
+       -0.363
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2810,
+       3983
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.326,
+      "gap_mm": [
+       0.0917,
+       0.0946
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3502
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2812,
+       3985
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 4.641,
+      "gap_mm": [
+       0.0943,
+       0.0994
+      ],
+      "centre": [
+       0.6637,
+       1.4167,
+       -0.3376
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     },
+     {
+      "a": "body/Fittings",
+      "b": "body/Inserts",
+      "tri": [
+       2814,
+       3998
+      ],
+      "self": false,
+      "facing": "same",
+      "area_mm2": 2.048,
+      "gap_mm": [
+       0.0996,
+       0.1006
+      ],
+      "centre": [
+       0.6637,
+       1.4166,
+       -0.3219
+      ],
+      "visible_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ],
+      "alternates_from": [
+       "right kerb ahead",
+       "right kerb abeam",
+       "right kerb behind",
+       "right at opening",
+       "right crouched"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "triangles": {
+  "before": 26494,
+  "after": 26494
+ }
+}
