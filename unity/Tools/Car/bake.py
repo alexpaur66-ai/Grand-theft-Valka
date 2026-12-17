@@ -84,7 +84,12 @@ def check_doors(meshes, points):
 
 
 def check_door_report(doors):
-    """The split keeps every square millimetre of the closed car and the swing clears the body."""
+    """Keep the original outer surfaces and verify the bake-specific interior changes."""
+    for part in ('doorL', 'doorR'):
+        if doors['mirrors'][part] != {'chrome': 3, 'trim': 1}:
+            raise ValueError(f'{part} must carry the stalk, housing, gasket and mirror glass')
+    if doors['replacedTubs'] != 1:
+        raise ValueError('Expected to replace exactly one cabin tub')
     for name, tally in doors['area'].items():
         if abs(tally['body'] + tally['door'] - tally['closed']) > 1e-6 * max(1, tally['closed']):
             raise ValueError(f'{name} area changed when splitting the doors')

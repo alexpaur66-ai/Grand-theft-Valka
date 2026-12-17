@@ -114,17 +114,17 @@ namespace PragueDrive
             return false;
         }
 
-        public bool CanEnter
+        public bool CanEnter => CanEnterFrom(out _);
+
+        bool CanEnterFrom(out float offset)
         {
-            get
-            {
-                if (!Active || car.X != parked.X || car.Z != parked.Z ||
-                    car.Yaw != parkedYaw || Abs(car.Speed) > MaxExitSpeed) return false;
-                float offset = Vector2.Dot(point - Center, Right);
-                if (Abs(offset) < DriveModel.HalfWidth) return false;
-                Vector2 door = Center + Right*(Sign(offset)*DriveModel.HalfWidth);
-                return Passage(door, point, car.BodyHeight, false, out _);
-            }
+            offset = 0;
+            if (!Active || car.X != parked.X || car.Z != parked.Z ||
+                car.Yaw != parkedYaw || Abs(car.Speed) > MaxExitSpeed) return false;
+            offset = Vector2.Dot(point - Center, Right);
+            if (Abs(offset) < DriveModel.HalfWidth) return false;
+            Vector2 door = Center + Right*(Sign(offset)*DriveModel.HalfWidth);
+            return Passage(door, point, car.BodyHeight, false, out _);
         }
 
         public bool TryEnter()

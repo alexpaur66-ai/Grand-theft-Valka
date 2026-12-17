@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
+import {gunzipSync} from 'node:zlib'
+import {Ray, Vector3} from 'three'
 import {BEVEL, FRONT, HINGE, MAX_OPEN, REAR, SEAM, area, components, divide, edgeY, intrusion,
-  regions, swing} from './doors.mjs'
+  regions, swing, triangleSide} from './doors.mjs'
 
 const here = new URL('.', import.meta.url)
 const flat = text => text.replace(/\s+/g, '')
@@ -61,17 +63,18 @@ test('whole triangles stay whole', () => {
   assert.ok(door[0].every(v => v.p[2] <= REAR + 1e-9 && v.c[1] === 135))
 })
 
-test('primitives inside a door move as one piece', () => {
-  // Door card face at 0.704 m and the tub at 0.6905 m (src/coupe.js interior).
+test('joined source primitives assign triangles to the outboard side', () => {
+  // Door card face at 0.704 m and floor at 0.6905 m (src/coupe.js interior).
   const card = [[.704, .4, 0], [.752, .4, 0], [.704, .7, .2], [.752, .7, .2]]
   const tub = [[-.6905, .35, 0], [.6905, .35, 0], [.6905, .69, .2]]
   const shell = [[.8, .4, 0], [.82, .5, 0], [.81, .4, .1], [0, 1.2, 0]]
-  const points = [...card, ...tub, ...shell]
-  const sides = components(points, [[0, 1, 2], [1, 3, 2], [4, 5, 6], [7, 8, 9], [9, 8, 10]])
-  assert.deepEqual(sides, [1, 1, 0, 1, 0])
+  const sides = (points, faces) => components(points, faces).map(
+    (bounds, i) => triangleSide(faces[i].map(index => vertex(points[index])), bounds))
+  assert.deepEqual(sides([...card, ...tub, ...shell],
+    [[0, 1, 2], [1, 3, 2], [4, 5, 6], [7, 8, 9], [9, 8, 10]]), [1, 1, 0, 1, 0])
   // Unindexed rounded trim joins through coincident corners.
   const loose = [[.7, .4, 0], [.75, .4, 0], [.7, .5, 0], [.7, .5, 0], [.75, .4, 0], [.59, .5, 0]]
-  assert.deepEqual(components(loose, [[0, 1, 2], [3, 4, 5]]), [0, 0])
+  assert.deepEqual(sides(loose, [[0, 1, 2], [3, 4, 5]]), [0, 0])
 })
 
 test('doors hinge at the A-pillar and swing their trailing edge outward', () => {
@@ -92,4 +95,60 @@ test('the bevelled inner door clears the quarter panel', () => {
   assert.ok(worst(REAR - BEVEL * depth) <= 0)
   assert.equal(intrusion([.75, y, 0], 1), -Infinity)
   assert.ok(intrusion([.75, edgeY(FRONT - .1) - .05, FRONT - .1], 1) > 0)
+})
+
+function bakedDoorTrim() {
+  const pack = gunzipSync(readFileSync(new URL(
+    '../../Assets/PragueDrive/Resources/Car/Vltava.bytes', here)))
+  assert.equal(pack.toString('ascii', 0, 4), 'PD01')
+  let offset = 8 + pack.readUInt32LE(4)
+  const {batches} = JSON.parse(pack.toString('utf8', 8, offset))
+  const meshes = {}
+  for (const {part, name, nv, ni, hasUV, hasColor} of batches) {
+    const vertexOffset = offset
+    const indexOffset = offset + nv * (24 + 8 * hasUV + 4 * hasColor)
+    offset = indexOffset + ni * 4
+    if (!['body', 'doorL', 'doorR'].includes(part) || !['chrome', 'trim'].includes(name)) continue
+    const points = Array.from({length: nv}, (_, i) => new Vector3(
+      pack.readFloatLE(vertexOffset + i * 12), pack.readFloatLE(vertexOffset + i * 12 + 4),
+      pack.readFloatLE(vertexOffset + i * 12 + 8)))
+    const triangles = Array.from({length: ni / 3}, (_, i) => [0, 1, 2].map(
+      corner => points[pack.readUInt32LE(indexOffset + i * 12 + corner * 4)]))
+    meshes[`${part}/${name}`] = {points, triangles}
+  }
+  assert.equal(offset, pack.length)
+  return meshes
+}
+
+test('the baked car carries both complete mirrors on the doors', () => {
+  const mesh = bakedDoorTrim()
+  for (const [part, side] of [['doorL', -1], ['doorR', 1]]) {
+    const mirrorHead = ({x, y, z}) => side * x > .92 && y > .84 && y < .97 && z > .55 && z < .75
+    for (const material of ['chrome', 'trim']) {
+      assert.equal(mesh[`body/${material}`].points.some(mirrorHead), false, part + ' fixed mirror piece')
+      const pivot = new Vector3(side * HINGE.x, 0, -HINGE.z)
+      assert.ok(mesh[`${part}/${material}`].points.some(
+        p => mirrorHead(p.clone().add(pivot))), part + ' missing mirror piece')
+    }
+  }
+})
+
+test('the baked doorways open onto footwells, seat cushions and sills', () => {
+  const {triangles} = bakedDoorTrim()['body/trim']
+  function nearest(origin, direction) {
+    const ray = new Ray(new Vector3(...origin), new Vector3(...direction))
+    const hit = new Vector3()
+    let distance = Infinity
+    for (const [a, b, c] of triangles) {
+      if (ray.intersectTriangle(a, b, c, false, hit)) distance = Math.min(distance, hit.distanceTo(ray.origin))
+    }
+    return distance
+  }
+  for (const side of [-1, 1]) {
+    assert.ok(nearest([side * .74, .53, .35], [-side, 0, 0]) > .12, 'side blocks footwell')
+    const cushion = nearest([side * .74, .55, -.10], [-side, 0, 0])
+    assert.ok(cushion > .11 && cushion < .20, 'seat cushion missing')
+    const sill = nearest([side * .75, .45, .10], [0, -1, 0])
+    assert.ok(sill > .10 && sill < .18, 'footwell does not meet the sill')
+  }
 })

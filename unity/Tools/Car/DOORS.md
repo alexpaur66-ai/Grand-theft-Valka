@@ -11,14 +11,14 @@ The outline follows the shut lines that `src/coupe.js` already draws on the body
 - **Lower door.** The drawn seam (`SEAM`) runs from z −0.789 to +0.566 in Three.js metres. Its upper edge is a straight line 17 mm above the belt.
 - **Window.** The window runs from the A-pillar line (`front(t)`) back to the centre of the divider between the door and quarter glass (`pillar(t)`), and up to the roof rail.
 
-A primitive becomes part of a door when it lies wholly more than 0.6 m outboard. On large shells that span the car, such as the enamel, each triangle is tested on its own and must lie more than 0.74 m outboard. With these limits the tub (0.6905 m), the dashboard (0.6925 m) and the seats stay on the body. The door card (0.704–0.752 m), its top rail and the inner pull each move as one piece.
+A primitive can belong to a door when it lies wholly more than 0.6 m outboard. On large shells that span the car, such as the enamel, each triangle is tested on its own and must lie more than 0.74 m outboard. The dashboard and seats stay on the body. The mirror stalk, housing, gasket and reflector are assigned together before the outline cuts. [door-aperture.mjs](door-aperture.mjs) identifies these pieces in the merged source geometry and replaces the solid cabin tub with a low footwell, seat cushions and sill returns.
 
 | Moves with the door | Stays on the body |
 | --- | --- |
 | Outer skin and shoulder between the shut lines | A-pillar, roof, quarter panel, sill and coach stripes |
 | Door glass, including the vent pane and its bar | Quarter glass and sail louvres |
 | Belt moulding from the hinge line back | A 17 cm stub of the belt moulding ahead of the lower shut line, with the glass under it |
-| Mirror, outer handle and lock | Tub, dashboard, seats, wheels, calipers, lamps, driver |
+| Complete mirror assembly, outer handle and lock | Footwell, dashboard, seats, wheels, calipers, lamps, driver |
 | Door card, top rail and inner pull | Rear of the card behind the shut line |
 | The door half of each shut-line, frame and divider tube | The body half of the same tubes |
 
@@ -26,7 +26,7 @@ Tubes that lie on a shut line are cut lengthwise along their centre, leaving a h
 
 ## Closed fit
 
-No vertex moves. A triangle that crosses the outline is cut along it. Normals, UVs and vertex colours are interpolated, so the copper gradient continues across the cut. `bake.py` fails if the summed area of any material changes. A door's transform equals the body's when it is shut, so the closed silhouette and paint are unchanged.
+A triangle that crosses the outline is cut along it. Normals, UVs and vertex colours are interpolated, so the copper gradient continues across the cut. `bake.py` checks that the split preserves each material's surface area and that each door carries all four mirror pieces. A door's transform equals the body's when it is shut, so the closed outer silhouette and paint are unchanged.
 
 `GtView` copies the body's paint override to both doors. Each door renderer samples light and reflection probes at the centre of the body enamel's bounds, where the enamel samples them, so a shut door is lit like its frame.
 
@@ -58,7 +58,7 @@ The door spans 0.280 m to 1.284 m above the road at every angle. At 60°, the mi
 
 ## Cost
 
-The bake goes from 28 batches and 71,938 triangles to 36 batches and 77,025 triangles. Each door adds four renderers: paint, chrome, trim and glass.
+The bake goes from 28 batches and 71,938 triangles to 36 batches and 77,497 triangles. Each door adds four renderers: paint, chrome, trim and glass.
 
 ## Rebake
 

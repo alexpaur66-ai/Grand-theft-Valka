@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {addLenses, lensAtlas} from './optics.mjs'
-import {HINGE, MAX_OPEN, area, components, divide, intrusion, regions, swing} from './doors.mjs'
+import {HINGE, MAX_OPEN, area, components, divide, intrusion, regions, swing, triangleSide} from './doors.mjs'
+import {cabinInterior, isCabinTub, mirrorSide} from './door-aperture.mjs'
 import {buildCoupe} from '../../../src/coupe.js'
 
 function car() {
@@ -170,26 +171,60 @@ function assemble(obj,plate,register,batch) {
   const at=i=>g.index?g.index.getX(i):i
   const triangles=[]
   for(let i=0;i<(g.index?.count??position.count);i+=3)triangles.push([at(i),at(i+1),at(i+2)])
-  const sides=part==='body'&&!driver?components(verts.map(v=>v.p),triangles):[]
-  if(!sides.some(Boolean)) {
+  const bodyParts=part==='body'&&!driver?components(verts.map(v=>v.p),triangles):[]
+  const owners=new Map()
+  for(const bounds of bodyParts) {
+    if(owners.has(bounds))continue
+    const mirror=mirrorSide(name,bounds)
+    const tub=isCabinTub(name,bounds)
+    owners.set(bounds,{mirror,tub})
+    if(mirror)doorStats.mirrors[mirror<0?'doorL':'doorR'][name]++
+    if(tub)doorStats.replacedTubs++
+  }
+  const cuts=bodyParts.map((bounds,k)=>{
+    const {mirror,tub}=owners.get(bounds)
+    const poly=triangles[k].map(i=>verts[i])
+    return {poly,side:mirror||triangleSide(poly,bounds),mirror,tub}
+  })
+  if(!cuts.some(({side,tub})=>side||tub)) {
     // Unchanged layout for every part without a door panel.
     for(const v of verts)remap.push(write(target,v))
     for(const [a,b,c] of triangles)target.triangle(remap[a],remap[b],remap[c])
     return
   }
   const zones=doorZones()
-  triangles.forEach((corner,k)=>{
-    const poly=corner.map(i=>verts[i])
-    const s=sides[k]
-    if(!s)return fan(target,[poly],[0,0,0])
-    const {door,body}=divide(poly,s,zones)
+  for(const {poly,side:s,mirror,tub} of cuts) {
+    if(tub)continue
+    if(!s) {
+      fan(target,[poly],[0,0,0])
+      continue
+    }
+    const {door,body}=mirror?{door:[poly],body:[]}:divide(poly,s,zones)
     const tally=doorStats.area[name]??={closed:0,body:0,door:0}
     tally.closed+=area(poly)
     for(const piece of body)tally.body+=area(piece)
     for(const piece of door)tally.door+=area(piece)
     fan(target,body,[0,0,0])
     fan(batch(s<0?'doorL':'doorR',name,settings),door,[s*HINGE.x,0,HINGE.z])
-  })
+  }
+}
+
+function addCabinInterior(target) {
+  const position=new T.Vector3(),normal=new T.Vector3()
+  for(const {tint,mesh} of cabinInterior()) {
+    const {position:p,normal:n}=mesh.attributes
+    const index=mesh.index
+    const ids=[]
+    const color=[tint>>16,(tint>>8)&255,tint&255,255]
+    for(let i=0;i<p.count;i++) {
+      ids.push(write(target,{p:position.fromBufferAttribute(p,i).toArray(),
+        n:normal.fromBufferAttribute(n,i).toArray(),uv:[],c:color}))
+    }
+    for(let i=0;i<(index?.count??p.count);i+=3) {
+      const vertex=k=>ids[index?index.getX(k):k]
+      target.triangle(vertex(i),vertex(i+1),vertex(i+2))
+    }
+  }
 }
 
 // Door parts keep their vertices relative to the hinge, like each wheel hub.
@@ -246,7 +281,8 @@ function doorSweep(meshes) {
 }
 
 export function bake() {
-  doorStats={area:{}}
+  zoneCache=null
+  doorStats={area:{},mirrors:{doorL:{chrome:0,trim:0},doorR:{chrome:0,trim:0}},replacedTubs:0}
   const buckets=new Map(),textures={},plate=canvas(1024,512)
   const batch=(part,name,props)=>{
     const key=part+'/'+name
@@ -257,6 +293,7 @@ export function bake() {
     if(!textures[name])textures[name]=image.toDataURL('image/png').split(',')[1]
   }
   car().traverseVisible(obj=>{if(obj.isMesh)assemble(obj,plate,register,batch)})
+  addCabinInterior(buckets.get('body/trim'))
   register('Lettering',plate)
   register('Lenses',lensAtlas())
   const meshes=[...buckets.values()].map(item=>item.mesh)

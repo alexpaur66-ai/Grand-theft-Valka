@@ -1,8 +1,7 @@
-// Split the two GT doors out of the baked coachwork without moving a vertex.
+// Split the two GT doors out of the baked coachwork.
 // Positions are Three.js metres from src/coupe.js: +X passenger side, +Y up,
-// -Z forward. Every triangle of the closed car is kept. Triangles that cross
-// a shut line are cut along it, so the closed silhouette and paint stay the
-// same and each door becomes its own part pivoting on a vertical A-pillar hinge.
+// -Z forward. Triangles that cross a shut line are cut along it, so the closed
+// silhouette and paint stay the same as the doors pivot on the A-pillars.
 const {abs, cos, exp, hypot, max, min, sin, PI} = Math
 const lerp = (a, b, t) => a + (b - a) * t
 const clamp = (v, a, b) => min(b, max(a, v))
@@ -232,21 +231,26 @@ export function components(points, triangles) {
     else seen.set(key, i)
   })
   for (const [a, b, c] of triangles) join(a, b), join(a, c)
-  const low = new Map(), high = new Map()
+  const bounds = new Map()
   points.forEach((p, i) => {
-    const r = find(i)
-    low.set(r, min(low.get(r) ?? Infinity, p[0]))
-    high.set(r, max(high.get(r) ?? -Infinity, p[0]))
+    const root = find(i)
+    if (!bounds.has(root)) bounds.set(root, {low: [...p], high: [...p]})
+    const {low, high} = bounds.get(root)
+    for (let axis = 0; axis < 3; axis++) {
+      low[axis] = min(low[axis], p[axis])
+      high[axis] = max(high[axis], p[axis])
+    }
   })
-  // Side of each triangle: -1 or +1 when its primitive is wholly outboard
-  // or, on a shell spanning the car, when the triangle itself is.
-  return triangles.map(([a, b, c]) => {
-    const r = find(a)
-    if (low.get(r) > OUTBOARD) return 1
-    if (high.get(r) < -OUTBOARD) return -1
-    const x = (points[a][0] + points[b][0] + points[c][0]) / 3
-    return abs(x) > SKIN ? Math.sign(x) : 0
-  })
+  return triangles.map(([a]) => bounds.get(find(a)))
+}
+
+export function triangleSide(poly, {low, high}) {
+  // An outboard primitive can move whole. For a shell that spans the car,
+  // consider individual triangles on its outer skin.
+  if (low[0] > OUTBOARD) return 1
+  if (high[0] < -OUTBOARD) return -1
+  const x = (poly[0].p[0] + poly[1].p[0] + poly[2].p[0]) / 3
+  return abs(x) > SKIN ? Math.sign(x) : 0
 }
 
 // --- Swing ----------------------------------------------------------------
