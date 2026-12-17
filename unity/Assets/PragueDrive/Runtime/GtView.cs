@@ -14,13 +14,13 @@ namespace PragueDrive
         readonly GtCabin cabin;
         readonly CrossoverCabin crossover;
         readonly MeshRenderer repeatLeft, repeatRight;
-        bool occupied = true, seated;
+        readonly ExteriorDriver driver;
         readonly GtPaint paint;
         readonly Transform[] shell;
         readonly Transform[] wheel = new Transform[4], caliper = new Transform[4];
         readonly Mesh contact;
         readonly Vector3[] patch;
-        readonly MeshRenderer brake, reverse, left, right, headlamps, driver, enamel;
+        readonly MeshRenderer brake, reverse, left, right, headlamps, enamel;
         readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
         // Index 0 is the left door, 1 the right. Absent in bakes before the doors.
         readonly Transform[] door = new Transform[2];
@@ -45,7 +45,7 @@ namespace PragueDrive
             reverse = shell[2].GetComponentInChildren<MeshRenderer>();
             left = shell[3].GetComponentInChildren<MeshRenderer>();
             right = shell[4].GetComponentInChildren<MeshRenderer>();
-            driver = Need(cross ? "driver/driver" : "body/Driver").GetComponent<MeshRenderer>();
+            var previousDriver = Need(cross ? "driver/driver" : "body/Driver").GetComponent<MeshRenderer>();
             headlamps = Need(cross ? "front/front" : "body/Headlamps").GetComponent<MeshRenderer>();
             string[] names = { "FL", "FR", "RL", "RR" };
             for (int i = 0; i < names.Length; i++)
@@ -69,6 +69,9 @@ namespace PragueDrive
                 cabin = new GtCabin(library, shell[0]);
                 paint = new GtPaint(enamel, Need("body/Cockpit/fixed/paint").GetComponent<MeshRenderer>());
             }
+            // Mount after the cockpit collects its body renderers, so the
+            // occupant is hidden outright rather than drawn as a seat shadow.
+            driver = new ExteriorDriver(library, shell[0], cross, previousDriver);
             door[0] = root.Find("doorL");
             door[1] = root.Find("doorR");
             if ((door[0] == null) != (door[1] == null)) throw new InvalidOperationException("GT needs both doors or neither");
@@ -169,29 +172,21 @@ namespace PragueDrive
             return name;
         }
 
-        public void SetOccupied(bool value)
-        {
-            occupied = value;
-            driver.enabled = occupied && !seated;
-        }
+        public void SetOccupied(bool value) => driver.SetOccupied(value);
 
         // The cockpit replaces the exterior in the seat view. Hide the door
         // panels with the rest of the body, keeping their shadows.
         public void SetSeat(bool active)
         {
-            if (crossover != null)
-            {
-                if (seated == active) return;
-                seated = active;
-                driver.enabled = occupied && !active;
-                crossover.SetSeat(active);
-            }
+            if (!driver.SetSeat(active)) return;
+            if (crossover != null) crossover.SetSeat(active);
             else cabin.SetSeat(active);
             foreach (var part in doorSkin) part.shadowCastingMode = active ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
             foreach (var part in doorGlass) part.enabled = !active;
         }
 
-        public bool UpdateMirror(Camera main, bool enabled) => cabin?.UpdateMirror(main, enabled, root) ?? true;
+        public bool UpdateMirror(Camera main, bool enabled) => crossover != null
+            ? crossover.UpdateMirror(main, enabled, root) : cabin.UpdateMirror(main, enabled, root);
 
         void Brightness(MeshRenderer part, float level)
         {

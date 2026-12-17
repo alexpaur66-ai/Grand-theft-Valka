@@ -49,6 +49,8 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 
 Press **M**, then **Tab** and search for `flat` or `byt`. In the car, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the pavement and turn to face the [stone steps on the bank](../docs/unity/Na-Konvarce-bank.jpg). Start at the lowest tread and climb through the white arch to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
 
+In the garden flat, stand between the armchair and the radiator. Press **E** or **A** beside the cord to [tilt the window and listen to the garden](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Konvarce-window.mp4). Pull again to close it. Try late afternoon or dusk with the record player off. The clip pairs the animated window with the game’s sound models in an offline render. [Window controls and audio checks](Tools/Flats/GardenListening/README.md)
+
 In the Anděl flat, walk through the opening beside the sofa. Just inside the bedroom, press **E** or the controller’s **A** at the wall switch. The [bedside light](../docs/unity/Andel-bedside.jpg) stays as you left it for the rest of the session.
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
@@ -63,7 +65,7 @@ Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/READ
 
 [View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
 
-You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers and rain on the windscreen. The live mirror and gloves are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
+You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers, rain on the windscreen and a live centre mirror. Driving gloves are available in the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
 
 ## Controls
 
@@ -75,7 +77,7 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | Shift + W or S | Manoeuvre slowly, aiming for 15 km/h forward or 8 km/h in reverse |
 | Space | Handbrake |
 | C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
-| I | Toggle the live centre mirror in the GT |
+| I | Toggle the live centre mirror in the driver's seat |
 | O | Show or hide driving gloves in the GT |
 | Drag with the left mouse button, scroll | Look around from the seat or orbit and zoom in chase views |
 | Q, E, H | Signal left or right, or switch on hazards. Tap again to cancel. After a full turn, straightening the wheel cancels the indicator. |
@@ -201,6 +203,8 @@ At Nádražní, walk north toward Anděl past the ends of both coaches and cross
 Press **E** by a door to wait or board the tram marked **ANDĚL**. If it is still coming, press **E** again once the doors open. The ride takes about 36 seconds. **C** changes seats, **U** opens photo mode, and **E** requests the stop while moving. Press **E** at Anděl to get off. From the default start, **M** then **Home** gives a roughly 31 m walk to the parked car.
 
 The two coaches run independently. After dropping off at Anděl, the empty return coach waits briefly, changes its display to **MIMO PROVOZ**, then backs along the rails to Nádražní as a game turnaround. The [return track and stop survey](Tools/TramRide/ReturnTrip/README.md) credits the mapped rail centreline and the Anděl U1040Z2 stop. The east platform at Nádražní is a game stop.
+
+Look for **NÁSTUP** on the platform display when it's time to board. Approximate minutes can give way to **ZDRŽENÍ** when traffic or a signal holds the tram. In an **F9** replay, each sign follows its recorded coach as you scrub. [See both platform displays](Tools/TramRide/ArrivalBoard/Platform-displays.jpg) · [Display behaviour and checks](Tools/TramRide/ArrivalBoard/PRODUCTION.md)
 
 ## Take a seat
 
@@ -444,7 +448,7 @@ done
 python3 -IB unity/Tools/Survey/Views/views.py --check
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles; do
+for suite in Packs Driving SideStreets Route Tram TramCabinSound PlatformBoards Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do

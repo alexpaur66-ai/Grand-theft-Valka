@@ -104,21 +104,23 @@ static class Program
         var frame = car.Frame();
         frame.WorldTime = 17;
         frame.Weather = 1;
+        frame.Platforms = 0x61;
         frame.Signals = 0x12352;
         frame.Lamps = LookBackLamps.Headlights | LookBackLamps.Left;
         tape.Record(0, frame);
         var later = frame;
         later.WorldTime += 1;
         later.Weather = 2;
+        later.Platforms = 0x45;
         later.Signals = 0x20882;
         later.Lamps = LookBackLamps.Right | LookBackLamps.Brake;
         later.Rain = .5f;
         Check(tape.Record(1, later), "Recorded weather change was rejected");
         Check(tape.TrySample(.75, out var between, out _) && between.WorldTime == 17.75f &&
             between.Rain == .375f && between.Weather == frame.Weather && between.Lamps == frame.Lamps &&
-            between.Signals == frame.Signals, "Replay displayed a future discrete signal, lamp or weather state");
+            between.Signals == frame.Signals && between.Platforms == frame.Platforms, "Replay displayed a future discrete signal, lamp or weather state");
         Check(tape.TrySample(1, out var exact, out _) && exact.Weather == later.Weather &&
-            exact.Signals == later.Signals && exact.Lamps == later.Lamps, "Visual flags lagged their recorded frame");
+            exact.Signals == later.Signals && exact.Platforms == later.Platforms && exact.Lamps == later.Lamps, "Visual flags lagged their recorded frame");
 
         // The seek and pause use replay time. Following a vehicle change the
         // new session must build its own clip.

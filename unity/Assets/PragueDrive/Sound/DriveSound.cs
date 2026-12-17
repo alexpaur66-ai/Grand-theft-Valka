@@ -118,7 +118,8 @@ namespace PragueDrive
                                   float leftDoor = 0, float rightDoor = 0, bool indoor = false,
                                   TramCabinInput tramCabin = default, float rainCover = 0, float roadCover = 0,
                                   CoveredBay bay = default, SightLine sight = null, float daylight = 1,
-                                  StreetTram returnTram = null, StreetTram passengerTram = null)
+                                  StreetTram returnTram = null, StreetTram passengerTram = null,
+                                  float roomEnclosure = 1)
         {
             var stream = playback;
             if (stream == null) return;
@@ -169,6 +170,7 @@ namespace PragueDrive
             // Read its live lamp even while the ambience fader is down.
             walkCue.Update(WalkCueTracker.From(junction, walkSouth), stepSeconds, paused);
             float closed = HillCourtsAcoustics.Enclosure(indoor || riding, Cockpit, leftDoor, rightDoor);
+            if (indoor && !riding) closed *= roomEnclosure;
             frame.WalkSignal = WalkSignalListener.At(walkCue, at.x, at.z, right.x, right.z, closed);
             if (!paused && Volume > 0 && levels[MixBus.Ambience] > 0 && levels[MixBus.Master] > 0)
             {

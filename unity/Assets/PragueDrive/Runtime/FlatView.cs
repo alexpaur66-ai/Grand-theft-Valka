@@ -21,6 +21,8 @@ namespace PragueDrive
         readonly float streetNear;
         readonly FlatVisit visit;
         readonly CityLamp bedside;
+        readonly GardenVent vent = new GardenVent();
+        internal float RoomEnclosure => vent.Enclosure(Inside);
         readonly Home hill = new Home(), city = new Home();
         Home home;
         Texture2D latest;
@@ -84,6 +86,7 @@ namespace PragueDrive
             if (ChoosingWallPrint) return rack.ChoicePrompt;
             if (visit.CanLeave) return "E    Return to the street";
             if (InShop) return ShopPrompt();
+            if (vent.Owns(Inside)) return vent.Prompt;
             if (bedside.Owns(Inside)) return bedside.Prompt;
             if (visit.Near("print")) return WallPrintPrompt();
             if (visit.Near("lamp"))
@@ -103,6 +106,7 @@ namespace PragueDrive
                     return "Back outside    /    F at the car to get in";
                 }
                 if (InShop) return UseShop();
+                if (vent.Owns(Inside)) return vent.Toggle();
                 if (bedside.Owns(Inside)) return bedside.Toggle();
                 if (visit.Near("print")) return UseHomeFrame(chooseShopPrint);
                 if (visit.Near("lamp"))
@@ -111,7 +115,8 @@ namespace PragueDrive
                     return Inside.Lamp ? "Reading lamp on" : "Reading lamp off";
                 }
                 if (visit.Near("music")) return Music(false);
-                return "Walk close to a lamp, picture frame or the door";
+                return Inside == visit.Hill ? "Try the window cord, reading lamp, record player or picture frame"
+                    : "Walk close to a lamp, picture frame or the door";
             }
 
             var place = visit.AtDoor(street);
@@ -126,6 +131,7 @@ namespace PragueDrive
                     renderer.enabled = false;
                 });
                 if (place == visit.City) art.Load("Flats/CityLamp", room.Root.transform, (part, renderer) => { });
+                if (place == visit.Hill) LoadVent(room.Root);
                 room.Root.SetActive(false);
             }
             if (!visit.Enter(street, car)) return "";
@@ -134,7 +140,7 @@ namespace PragueDrive
             if (InShop) ShowShopPrint();
             lens.nearClipPlane = .045f;
             if (!wall) wall = sound.gameObject.AddComponent<AudioLowPassFilter>();
-            wall.cutoffFrequency = 2150;
+            wall.cutoffFrequency = vent.WallCutoff(Inside);
             wall.lowpassResonanceQ = 1;
             wall.enabled = true;
             return place.Title + "    /    L lights    ·    E interact";
@@ -171,6 +177,9 @@ namespace PragueDrive
             if (InShop) UpdateShop();
             else if (ChoosingWallPrint && rack.Step(visit.Near("print"))) RefreshHomeFrame();
             if (Inside != visit.Hill) return;
+            var cue = vent.Step(dt);
+            if (wall) wall.cutoffFrequency = vent.WallCutoff(Inside);
+            ShowVent(cue);
             float target = Stereo && Stereo.TrackNumber > 0 ? 1 : 0;
             spin = Mathf.MoveTowards(spin, target, dt * 2.4f);
             // 33 1/3 RPM. Pause and photo mode freeze the disc in place.
@@ -205,6 +214,13 @@ namespace PragueDrive
             if (InShop) LeaveShop();
             else CancelWallPrintChoice();
             ClearWindow();
+            if (Inside == visit.Hill)
+            {
+                vent.Settle();
+                ShowVent(GardenVent.Cue.None);
+                if (latch) latch.Stop();
+                latchPaused = false;
+            }
             if (Stereo && Stereo.Powered) Stereo.Toggle();
             spin = 0;
             if (wall) wall.enabled = false;
@@ -288,6 +304,7 @@ namespace PragueDrive
         {
             Exit();
             ClearWindow();
+            DisposeVent();
             rack.Clear();
             desk.Clear();
             if (sample) Object.Destroy(sample);

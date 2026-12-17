@@ -220,7 +220,14 @@ The outer terrain uses the existing [NASA/NGA SRTM-derived terrain
 model](../Smichov/data/ELEVATION.md) and its clamped edge values. The
 first row of each strip uses the exact vertices of the PG01 perimeter.
 The slopes continue 850 m beyond the playable area to prevent gaps at
-the horizon. Every building footprint is intersected with the terrain
+the horizon. The bake groups each of the two long side slopes into
+1,350 m bands. It leaves the south slope together for the terminal's
+planting bake. The largest wall batches split into two groups by whole
+building, and identical vertices share indices within each batch. Unity
+can cull the smaller batches through the existing pack loader.
+[Distance geometry and visibility audit](../StreetLab/Visibility/README.md)
+
+Every building footprint is intersected with the terrain
 triangles so the foundation reaches below the lowest vertex and each
 roof clears the highest. The new `DistanceWalls.jpg` tiles horizontally.
 It combines the project's original generated windows from

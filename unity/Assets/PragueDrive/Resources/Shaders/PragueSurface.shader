@@ -6,6 +6,7 @@ Shader "Prague Drive/Surface"
         [MainColor][HDR] _BaseColor("Linear tint", Color) = (1, 1, 1, 1)
         [NoScaleOffset] _CityMap("District reflections", 2D) = "grey" {}
         [NoScaleOffset] _StreetMask("Ground occlusion, wear, wetness", 2D) = "white" {}
+        [NoScaleOffset] _ContactDetail("Asphalt chippings", 2D) = "grey" {}
         [PerRendererData][HideInInspector] _PragueRainGlass("GT pane rain, speed, time, drift", Vector) = (0,0,0,0)
         [PerRendererData][HideInInspector] _PragueRainWipe("GT stroke start, previous, duration", Vector) = (0,0,0,0)
         [HideInInspector] _ProbePass("Capture static geometry", Float) = 0
@@ -35,6 +36,7 @@ Shader "Prague Drive/Surface"
         TEXTURE2D(_CityMap);
         SAMPLER(sampler_CityMap);
         TEXTURE2D(_StreetMask);
+        TEXTURE2D(_ContactDetail);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
@@ -617,6 +619,24 @@ Shader "Prague Drive/Surface"
                 return lerp(pigment, half3(.108h, .090h, .070h), abrasion);
             }
 
+            static const float RoadContactFinish = 16;
+
+            float2 AsphaltDetail(float2 xz, float viewDistance)
+            {
+                // Use explicit gradients so the near-field branch can skip
+                // the fetch at grazing angles without breaking mip selection.
+                float2 uv = float2(.9205 * xz.x - .3907 * xz.y, .3907 * xz.x + .9205 * xz.y) / .64;
+                float2 dx = ddx(uv), dy = ddy(uv);
+                float footprint = max(dot(dx, dx), dot(dy, dy)) * (256 * 256);
+                float strength = (1 - smoothstep(4, 64, footprint)) * (1 - smoothstep(5, 12, viewDistance));
+                UNITY_BRANCH if (strength > 0)
+                {
+                    float2 grain = SAMPLE_TEXTURE2D_GRAD(_ContactDetail, sampler_BaseMap, uv, dx, dy).rg;
+                    return (grain - 128.0 / 255.0) * strength;
+                }
+                return 0;
+            }
+
             half4 SurfaceFragment(SurfaceDataPD input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -668,7 +688,8 @@ Shader "Prague Drive/Surface"
                 half metal = _Metallic;
                 half ao = 1, wet = 0, glass = 0;
                 half3 plane = n;
-                bool pavement = _Finish >= 4 && _Finish <= 6;
+                bool asphalt = _Finish == RoadContactFinish;
+                bool pavement = asphalt || (_Finish >= 4 && _Finish <= 6);
                 if (pavement || _Finish == 7)
                 {
                     float2 uv = (pos.xz + float2(432, 2160)) / float2(768, 2352);
@@ -681,7 +702,8 @@ Shader "Prague Drive/Surface"
                         // A linear height channel holds each crown and joint.
                         // As details recede, fade to the road's mesh normals.
                         float relief = _Finish == 5 ? .007 : _Finish == 6 ? .0029 : .0012;
-                        float nearView = 1 - smoothstep(17, 32, distance(pos, GetCameraPositionWS()));
+                        float viewDistance = distance(pos, GetCameraPositionWS());
+                        float nearView = 1 - smoothstep(17, 32, viewDistance);
                         half stone = _Finish == 5 ? 1 : 0;
                         half path = _Finish == 6 ? 1 : 0;
                         wet = saturate(.045 + .88 * mask.b + .38 * stone * (1 - texel.a));
@@ -693,7 +715,14 @@ Shader "Prague Drive/Surface"
                             wet = saturate(film + .46 * pool + .18 * stone * (1 - texel.a));
                             wet *= 1 - .28 * path;
                         }
-                        float3 perturbed = TextureRelief(pos, n, texel.a * relief);
+                        float height = texel.a * relief;
+                        UNITY_BRANCH if (asphalt && _ProbePass < .5)
+                        {
+                            float2 grain = AsphaltDetail(pos.xz, viewDistance);
+                            paint.rgb *= 1 + grain.r;
+                            height += grain.g * .001;
+                        }
+                        float3 perturbed = TextureRelief(pos, n, height);
                         n = SafeNormalize(lerp(n, perturbed, nearView * (1 - .62 * wet)));
                         paint.rgb *= (1 - .54 * wet) * (1 - .26 * path);
                         gloss = .23 + .47 * wet;
