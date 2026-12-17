@@ -1,0 +1,97 @@
+{
+ "outer": [
+  -432,
+  -2160,
+  336,
+  192
+ ],
+ "road_m2_route": 3850.5,
+ "road_m2_outside_outer": 627.5,
+ "footway_m2_outside_outer": 252.8,
+ "route_bounds": [
+  70.02,
+  -185.45,
+  359.12,
+  -22.57
+ ],
+ "overlap_m2_base": {
+  "asphalt/stone": 0.0,
+  "asphalt/sidewalk": 0.0,
+  "asphalt/grass": 0.0,
+  "asphalt/gravel": 0.0,
+  "stone/sidewalk": 0.0,
+  "stone/grass": 0.0,
+  "stone/gravel": 0.0,
+  "sidewalk/grass": 0.0,
+  "sidewalk/gravel": 0.0165,
+  "grass/gravel": 0.0
+ },
+ "overlap_m2_extended": {
+  "asphalt/stone": 0.0,
+  "asphalt/sidewalk": 0.0,
+  "asphalt/grass": 0.0,
+  "asphalt/gravel": 0.0,
+  "stone/sidewalk": 0.0,
+  "stone/grass": 0.0,
+  "stone/gravel": 0.0,
+  "sidewalk/grass": 0.0,
+  "sidewalk/gravel": 0.0165,
+  "grass/gravel": 0.0
+ },
+ "new_overlap_m2": {
+  "asphalt/stone": 0.0,
+  "asphalt/sidewalk": 0.0,
+  "asphalt/grass": 0.0,
+  "asphalt/gravel": 0.0,
+  "stone/sidewalk": 0.0,
+  "stone/grass": 0.0,
+  "stone/gravel": 0.0,
+  "sidewalk/grass": 0.0,
+  "sidewalk/gravel": 0.0,
+  "grass/gravel": 0.0
+ },
+ "road_minus_asphalt_stone_m2": 0.0,
+ "asphalt_stone_minus_road_m2": 0.0,
+ "lost_cover_m2": 0.0,
+ "gained_cover_m2": 0.07,
+ "tiles_changed": [
+  [
+   -48,
+   -240
+  ],
+  [
+   144,
+   -240
+  ],
+  [
+   -48,
+   -48
+  ],
+  [
+   144,
+   -48
+  ]
+ ],
+ "tiles_selected": [
+  [
+   -48,
+   -240
+  ],
+  [
+   144,
+   -240
+  ],
+  [
+   -48,
+   -48
+  ],
+  [
+   144,
+   -48
+  ]
+ ],
+ "kerb_groups": [
+  -1,
+  99
+ ]
+}

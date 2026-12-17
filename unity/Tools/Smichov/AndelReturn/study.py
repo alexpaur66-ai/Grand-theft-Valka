@@ -318,17 +318,103 @@ def geojson():
             'licence': routes()['licence'], 'features': feats}
 
 
+OUTER = (-432, -2160, 336, 192)   # surfaces.OUTER (a test checks); the street bake tiles stop here
+TILE = 192                         # street.tiles() and kerb group pitch
+SEAM = .05                         # also select tiles that only share a border with the new paving
+
+
+@lru_cache(maxsize=1)
+def new_paving():
+    """(road, sidewalk, stone) of the best return, clipped to the baked district envelope."""
+    road, side, stone = paving(routes()['legal'][0])
+    env = sh.set_precision(sh.box(*OUTER), STEP)
+    return tuple(sh.intersection(g, env, grid_size=STEP) for g in (road, side, stone))
+
+
+@lru_cache(maxsize=1)
+def footprint():
+    road, side, _ = new_paving()
+    shape = sh.union(road, side, grid_size=STEP).buffer(SEAM)
+    sh.prepare(shape)
+    return shape
+
+
+def active(tile):
+    """street.py: True where the street tile must be cut from the extended layers.
+
+    Every tile whose box touches the new road or footway, including tiles that
+    only share a seam with it, uses the extended partition; all others keep the
+    original district() triangulation byte for byte.
+    """
+    return bool(sh.intersects(footprint(), sh.box(*tile[:4])))
+
+
+def kerb_groups():
+    """street.kerbs() group ids (floor(x/192)*100 + floor(z/192)) whose kerbs follow the extended road."""
+    x0, z0, x1, z1 = footprint().bounds
+    out = set()
+    for gx in range(math.floor(x0 / TILE), math.floor(x1 / TILE) + 1):
+        for gz in range(math.floor(z0 / TILE), math.floor(z1 / TILE) + 1):
+            if sh.intersects(footprint(), sh.box(gx * TILE, gz * TILE, (gx + 1) * TILE, (gz + 1) * TILE)):
+                out.add(gx * 100 + gz)
+    return frozenset(out)
+
+
+_BASE = {}
+
+
+def base_layers(layers):
+    """The layers extend() was given, for the layers it returned; otherwise `layers` itself.
+
+    street.py cuts DriveLinks corridor tiles, the -108/-107 kerbs and the
+    markings from these, so their triangles and batch content stay as shipped.
+    """
+    entry = _BASE.get(id(layers))
+    return entry[1] if entry and entry[0] is layers else layers
+
+
+def tile_layers(tile, layers, original, corridor_tile):
+    """street.py: which layer set cuts this tile (return tiles, corridor tiles, the rest)."""
+    if active(tile):
+        return layers
+    return base_layers(layers) if corridor_tile else original
+
+
+def kerb_drawn(group, connector):
+    """street.kerbs() group filter: original pass, DriveLinks connector pass, or the return's own pass."""
+    if isinstance(connector, frozenset):
+        return group in connector
+    if connector:
+        return group in (-108, -107)
+    return group not in (-108, -107) and group not in kerb_groups()
+
+
 def extend(base):
-    """Add the best legal return to the district layers (same keys as surfaces.make_layers)."""
-    road, sidewalk, stone = paving(routes()['legal'][0])
+    """Add the best legal return to the district layers (same keys as surfaces.make_layers).
+
+    One material per point: the new setts are cut out of the old asphalt as
+    well as out of the new carriageway, so the rounded Na Bělidle end cap is
+    stone only where the stone extension covers it.
+    """
+    road, sidewalk, stone = new_paving()
     new_road = sh.union(base['road'], road, grid_size=STEP)
     hard = sh.union_all([base['road'], base['sidewalk'], sidewalk], grid_size=STEP)
-    return dict(road=new_road,
-                asphalt=sh.union(base['asphalt'], road.difference(stone), grid_size=STEP),
-                stone=sh.union(base['stone'], stone, grid_size=STEP),
+    paved = sh.union(road, sidewalk, grid_size=STEP)
+    setts = sh.union(base['stone'], stone, grid_size=STEP)
+    asphalt = sh.union(sh.difference(base['asphalt'], stone, grid_size=STEP),
+                       sh.difference(road, stone, grid_size=STEP), grid_size=STEP)
+    # Snapping the two differences can leave slivers of carriageway with no
+    # material along the old end cap; give them to the asphalt.
+    gap = sh.difference(new_road, sh.union(asphalt, setts, grid_size=STEP), grid_size=STEP)
+    asphalt = sh.union(asphalt, gap, grid_size=STEP)
+    out = dict(road=new_road,
+                asphalt=asphalt,
+                stone=setts,
                 sidewalk=sh.difference(hard, new_road, grid_size=STEP),
-                grass=sh.difference(base['grass'], sh.union(road, sidewalk), grid_size=STEP),
-                gravel=sh.difference(base['gravel'], sh.union(road, sidewalk), grid_size=STEP))
+                grass=sh.difference(base['grass'], paved, grid_size=STEP),
+                gravel=sh.difference(base['gravel'], paved, grid_size=STEP))
+    _BASE[id(out)] = (out, base)
+    return out
 
 
 def dump(o):

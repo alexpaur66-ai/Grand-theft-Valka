@@ -1,0 +1,511 @@
+{
+ "name": "AndelReturn route contract v1",
+ "base_sha": "bc47eca",
+ "frame": "game metres from Anděl: +X east, +Z north, +Y up (lidar_m is Bpv height above sea level)",
+ "route": "legal return rank 1, Na Bělidle cut eastbound to the shipped Nádražní stub",
+ "length_m": 652.32,
+ "centreline_xz": [
+  [
+   145.03,
+   -38.07
+  ],
+  [
+   216.7,
+   -27.01
+  ],
+  [
+   223.66,
+   -25.39
+  ],
+  [
+   223.12,
+   -33.24
+  ],
+  [
+   231.26,
+   -87.14
+  ],
+  [
+   232.16,
+   -94.35
+  ],
+  [
+   241.59,
+   -93.02
+  ],
+  [
+   337.46,
+   -79.69
+  ],
+  [
+   344.75,
+   -78.7
+  ],
+  [
+   355.65,
+   -144.67
+  ],
+  [
+   348.62,
+   -144.84
+  ],
+  [
+   245.86,
+   -155.87
+  ],
+  [
+   240.23,
+   -156.78
+  ],
+  [
+   233.86,
+   -157.82
+  ],
+  [
+   122.94,
+   -175.49
+  ],
+  [
+   98.24,
+   -182.05
+  ],
+  [
+   95.25,
+   -182.55
+  ],
+  [
+   92.9,
+   -182.35
+  ],
+  [
+   90.79,
+   -181.92
+  ],
+  [
+   88.52,
+   -181.03
+  ],
+  [
+   87.36,
+   -174.39
+  ],
+  [
+   86.75,
+   -167.22
+  ],
+  [
+   84.34,
+   -159.25
+  ],
+  [
+   72.68,
+   -131.81
+  ]
+ ],
+ "legs": [
+  {
+   "osm_way": 608944896,
+   "name": "Na Bělidle",
+   "highway": "residential",
+   "oneway": "yes",
+   "surface": "sett",
+   "access": "yes",
+   "station_m": [
+    0.0,
+    79.67
+   ],
+   "from_xz": [
+    145.03,
+    -38.07
+   ],
+   "to_xz": [
+    223.66,
+    -25.39
+   ],
+   "carriageway_half_width_m": 2.9,
+   "footway_shoulder_m": 1.38,
+   "kerb_rise_m": 0.14,
+   "lidar_m": [
+    190.63,
+    191.92
+   ],
+   "max_grade_pct_15m": 2.12
+  },
+  {
+   "osm_way": 106483723,
+   "name": "Staropramenná",
+   "highway": "residential",
+   "oneway": "yes",
+   "surface": "asphalt",
+   "access": "yes",
+   "station_m": [
+    79.67,
+    149.32
+   ],
+   "from_xz": [
+    223.66,
+    -25.39
+   ],
+   "to_xz": [
+    232.16,
+    -94.35
+   ],
+   "carriageway_half_width_m": 2.9,
+   "footway_shoulder_m": 1.38,
+   "kerb_rise_m": 0.14,
+   "lidar_m": [
+    190.66,
+    190.75
+   ],
+   "max_grade_pct_15m": 0.26
+  },
+  {
+   "osm_way": 27112458,
+   "name": "Vrázova",
+   "highway": "residential",
+   "oneway": "yes",
+   "surface": "asphalt",
+   "access": "yes",
+   "station_m": [
+    149.32,
+    262.99
+   ],
+   "from_xz": [
+    232.16,
+    -94.35
+   ],
+   "to_xz": [
+    344.75,
+    -78.7
+   ],
+   "carriageway_half_width_m": 2.9,
+   "footway_shoulder_m": 1.38,
+   "kerb_rise_m": 0.14,
+   "lidar_m": [
+    190.65,
+    191.09
+   ],
+   "max_grade_pct_15m": 0.73
+  },
+  {
+   "osm_way": 27889955,
+   "name": "Svornosti",
+   "highway": "secondary",
+   "oneway": "yes",
+   "surface": "asphalt",
+   "access": "yes",
+   "station_m": [
+    262.99,
+    329.86
+   ],
+   "from_xz": [
+    344.75,
+    -78.7
+   ],
+   "to_xz": [
+    355.65,
+    -144.67
+   ],
+   "carriageway_half_width_m": 3.52,
+   "footway_shoulder_m": 1.38,
+   "kerb_rise_m": 0.14,
+   "lidar_m": [
+    190.88,
+    191.06
+   ],
+   "max_grade_pct_15m": 0.5
+  },
+  {
+   "osm_way": 25919746,
+   "name": "Jindřicha Plachty",
+   "highway": "residential",
+   "oneway": "yes",
+   "surface": "asphalt",
+   "access": "yes",
+   "station_m": [
+    329.86,
+    600.25
+   ],
+   "from_xz": [
+    355.65,
+    -144.67
+   ],
+   "to_xz": [
+    88.52,
+    -181.03
+   ],
+   "carriageway_half_width_m": 2.9,
+   "footway_shoulder_m": 1.38,
+   "kerb_rise_m": 0.14,
+   "lidar_m": [
+    190.59,
+    194.6
+   ],
+   "max_grade_pct_15m": 3.22
+  },
+  {
+   "osm_way": 1122408692,
+   "name": "Nádražní",
+   "highway": "residential",
+   "oneway": "yes",
+   "surface": "asphalt",
+   "access": "yes",
+   "station_m": [
+    600.25,
+    606.99
+   ],
+   "from_xz": [
+    88.52,
+    -181.03
+   ],
+   "to_xz": [
+    87.36,
+    -174.39
+   ],
+   "carriageway_half_width_m": 2.9,
+   "footway_shoulder_m": 1.38,
+   "kerb_rise_m": 0.14,
+   "lidar_m": [
+    194.51,
+    194.62
+   ],
+   "max_grade_pct_15m": 0.75
+  },
+  {
+   "osm_way": 57403672,
+   "name": "Nádražní",
+   "highway": "residential",
+   "oneway": "yes",
+   "surface": "asphalt",
+   "access": "yes",
+   "station_m": [
+    606.99,
+    652.32
+   ],
+   "from_xz": [
+    87.36,
+    -174.39
+   ],
+   "to_xz": [
+    72.68,
+    -131.81
+   ],
+   "carriageway_half_width_m": 2.9,
+   "footway_shoulder_m": 1.38,
+   "kerb_rise_m": 0.14,
+   "lidar_m": [
+    194.13,
+    194.5
+   ],
+   "max_grade_pct_15m": 1.08
+  }
+ ],
+ "junctions": [
+  {
+   "osm_node": 25675223,
+   "xz": [
+    223.665,
+    -25.389
+   ],
+   "names": [
+    "Na Bělidle",
+    "Staropramenná"
+   ],
+   "station_m": 79.67,
+   "extent_xz": [
+    208.66,
+    -40.39,
+    227.07,
+    -22.57
+   ]
+  },
+  {
+   "osm_node": 297472917,
+   "xz": [
+    232.159,
+    -94.352
+   ],
+   "names": [
+    "Staropramenná",
+    "Vrázova"
+   ],
+   "station_m": 149.32,
+   "extent_xz": [
+    227.28,
+    -97.22,
+    247.16,
+    -79.35
+   ]
+  },
+  {
+   "osm_node": 297472918,
+   "xz": [
+    344.747,
+    -78.696
+   ],
+   "names": [
+    "Svornosti",
+    "Vrázova"
+   ],
+   "station_m": 262.99,
+   "extent_xz": [
+    329.75,
+    -93.69,
+    350.6,
+    -75.82
+   ]
+  },
+  {
+   "osm_node": 25675241,
+   "xz": [
+    355.648,
+    -144.666
+   ],
+   "names": [
+    "Jindřicha Plachty",
+    "Svornosti"
+   ],
+   "station_m": 329.86,
+   "extent_xz": [
+    340.65,
+    -148.56,
+    359.12,
+    -129.66
+   ]
+  },
+  {
+   "osm_node": 25675227,
+   "xz": [
+    240.23,
+    -156.785
+   ],
+   "names": [
+    "Jindřicha Plachty",
+    "Staropramenná"
+   ],
+   "station_m": 445.94,
+   "extent_xz": [
+    225.23,
+    -161.98,
+    255.23,
+    -152.03
+   ]
+  },
+  {
+   "osm_node": 5216366050,
+   "xz": [
+    88.522,
+    -181.027
+   ],
+   "names": [
+    "Bozděchova",
+    "Jindřicha Plachty",
+    "Nádražní",
+    "busway"
+   ],
+   "station_m": 600.25,
+   "extent_xz": [
+    83.61,
+    -185.45,
+    103.52,
+    -166.03
+   ]
+  },
+  {
+   "osm_node": 7806115605,
+   "xz": [
+    87.362,
+    -174.386
+   ],
+   "names": [
+    "Nádražní",
+    "busway"
+   ],
+   "station_m": 606.99,
+   "extent_xz": [
+    81.69,
+    -185.45,
+    101.88,
+    -159.38
+   ]
+  }
+ ],
+ "joins": [
+  {
+   "end": "start",
+   "xz": [
+    145.03,
+    -38.07
+   ],
+   "shipped_feature": "35184464767240",
+   "shipped_name": "Na Bělidle",
+   "gap_m": 0.055,
+   "axis_angle_deg": 0.0,
+   "shipped_overlap_m2": 6.3
+  },
+  {
+   "end": "end",
+   "xz": [
+    72.68,
+    -131.81
+   ],
+   "shipped_feature": "35184429492500",
+   "shipped_name": "Nádražní",
+   "gap_m": 0.608,
+   "axis_angle_deg": 0.1,
+   "shipped_overlap_m2": 3.9
+  }
+ ],
+ "stone_m2": 461.9,
+ "road_m2": 3850.5,
+ "footway_m2": 1797.3,
+ "bake_envelope": {
+  "outer": [
+   -432,
+   -2160,
+   336,
+   192
+  ],
+  "road_m2_outside": 627.5,
+  "footway_m2_outside": 252.8,
+  "note": "street.py tiles stop at surfaces.OUTER; study.extend() clips to it"
+ },
+ "street_tiles": [
+  [
+   -48,
+   -240
+  ],
+  [
+   -48,
+   -48
+  ],
+  [
+   144,
+   -240
+  ],
+  [
+   144,
+   -48
+  ]
+ ],
+ "kerb_groups": [
+  -1,
+  99
+ ],
+ "marks": "marks.csv (suggested from OSM tags, not surveyed)",
+ "sources": {
+  "osm": "Map data (c) OpenStreetMap contributors, ODbL 1.0, snapshot retrieved 2026-12-17T07:47Z",
+  "lidar": "ČÚZK DMR 5G sheet PRAH72 (profile.csv); Atom feed rights statement: \"žádné podmínky neplatí\""
+ },
+ "sha256": {
+  "routes.json": "e2df036bf08080a78456618ef1dd49b86d81432d44e14966642099c3bfadbb23",
+  "osm-snapshot.json": "801e41d685e32fd969e2a919085dec4f0cd37bca90a8a6c4e01e932000f015bd",
+  "profile.csv": "66b56b02aacd2a85f80a57a7526e43ac23ce34a14326594bf66ae7beb450984e",
+  "prototype.geojson": "5f1cb1937ae5805ad49d88df70df2f6b09367f264fb024d97ae0cfc86d5320e7",
+  "study.json": "965e7ff0024654ebbc58db484ff0ea35749562ca1e300d2eb1b27711cb95b626",
+  "marks.csv": "d852c195af42f29baae61dad3b9f87a0eb46760fed04c834b471990a2234b9db",
+  "route.py": "2036332568c94ea8c7a8b1aa5934dfa5eebea0df24f51c5e0d915cd4fc6c61cf",
+  "study.py": "d30d206de90eac163c1dcc53be5bbac91c94664760ba0e42081c86d0d3425ca7",
+  "install.py": "2f53e4beb19cf097c1d343544707390ebbcd49ce3458591fd686e0e1eb243957"
+ }
+}

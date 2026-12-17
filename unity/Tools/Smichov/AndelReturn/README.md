@@ -54,6 +54,8 @@ python3 -B unity/Tools/Smichov/AndelReturn/route.py --check
 python3 -B unity/Tools/Smichov/AndelReturn/study.py --check
 python3 -I -B -m unittest discover -s unity/Tools/Smichov/AndelReturn -p 'test_*.py'
 python3 -B unity/Tools/Smichov/AndelReturn/plan.py
+python3 -B unity/Tools/Smichov/AndelReturn/contract.py --check
+python3 -B unity/Tools/Smichov/AndelReturn/partition.py
 ```
 
 Refresh inputs (optional): download the two API boxes named in `fetch_osm.py`, then `python3 -I fetch_osm.py south.osm north.osm` (keeps 241 highway ways, 13 restriction relations and 831 nodes; tags limited to an allowlist, no contributor or changeset fields). `study.py --lidar PRAH72.zip` refreshes `profile.csv` and needs laspy, lazrs, pyproj and scipy. The PRAH72 archive used had SHA-256 `884f80733b65019264ac5499a33235a18dbde016f47508fad0e02a6cfef8907c` (same file as #314).
@@ -65,17 +67,40 @@ Refresh inputs (optional): download the two API boxes named in `fetch_osm.py`, t
 - Turns: `no_*` and `only_*` relations with a single via node; an `except` that names `motorcar` or `motor_vehicle` exempts cars. No U-turn on the spot.
 - Re-entry: a legal edge whose last ≥4 m lie within 1.5 m of a drivable `roads.json` line (same filter as DriveLinks `dead_ends()`), at least 6 m past the cut. Re-entries within 15 m of each other count as one place.
 
-## Integration (`install.py`, not applied)
+## Route contract (`contract.json`)
 
-One anchored edit in `Smichov/surfaces.py` chains `AndelReturn.study.extend()`. It accepts main's anchor or the line #314's installer writes, so the two prototypes can go in either order; exactly one anchor must match exactly once. Dry run by default; CRLF and a second install are refused.
+`contract.py` writes the pinned route for the 452–472 groups: centreline, per leg the OSM way, stations, end points, carriageway half-width (shipped width rule), footway shoulder 1.38 m, kerb rise 0.14 m, lidar height range and the largest 15 m-smoothed grade; per junction the OSM node, station and the extent (bounds) of new carriageway within 15 m of it; both joins; the street tiles and kerb groups the bake cuts from the extension; the bake envelope; source credits and SHA-256 of every pinned input. Frame: game metres from Anděl, +X east, +Z north, +Y up; `lidar_m` is height above sea level (Bpv). Read it rather than copying values. `python3 -B contract.py --check` (also a unit test) fails if any pinned file changes.
 
-Tried on scratch copies of main `bc47eca`:
+**The bake envelope cuts the route.** `street.py` only tiles `surfaces.OUTER` = (−432, −2160, 336, 192). Svornosti and the Vrázova and Jindřicha Plachty corners reach x = 359.12, so 627.5 m² of road and 252.8 m² of footway lie east of x = 336. `study.extend()` clips to the envelope so the partition and the area audit stay valid, which leaves the carriageway open at x = 336 between Vrázova and Jindřicha Plachty. Closing it needs OUTER (a shared constant read by `street.py`, `atlas.py`, `lightmap.py` and `fixtures.py`) moved to at least x = 528 (the next 192 m tile) plus terrain there; that is the integrator's and 452's call, not done here.
 
-- Alone: `surfaces.py` gave road 137,574 m², stone 1,096 m², sidewalk 176,499 m², all valid, 0 m of route uncovered (main: asphalt 133,111, stone 634, sidewalk 174,780).
-- After #314's installer: road 138,497 m², stone 1,122 m², sidewalk 176,833 m², all valid, 0 m uncovered.
-- `metadata.py`: 0 GUIDs added.
+## Surface partition (`partition.py`, `partition.json`)
 
-Still needed before shipping: terrain, houses, kerbs and collisions for the four blocks outside the district; heights carried from `profile.csv` into the terrain (as DriveLinks/terrain.py did); a production drive replay through both ends after the rebake; and a call on whether #314's Lidická apron stays drivable without navigation.
+Review case 2 (Codex, `study.py:328`): the old `extend()` kept all of the shipped asphalt while adding the Na Bělidle setts, so 12.967 m² was asphalt and stone at once around the old end cap. Now the new setts are cut out of the old asphalt as well as the new carriageway, and the slivers that snapping two differences leaves (0.111 m² of carriageway with no material) go to the asphalt. Against the shipped layers (`surfaces.district()` plus the DriveLinks corridor): no pair of the five materials gains any overlap, road = asphalt ∪ stone exactly, and no covered area is lost (`partition.json`).
+
+## Street bake (`install.py`, not applied; `bake.json`)
+
+Review case 1 (Codex, `install.py:23`): `street.py` cut only the two DriveLinks tiles at Z −1392 from the extended layers, so none of the return was triangulated; reproduced on a scratch copy with the `9ee85cd` installer: the area audit stops with `ValueError: asphalt`. The installer now makes one edit in `surfaces.py` (as before, either main's line or #314's) and five one-line edits in `street.py`, each of which must match exactly once or nothing is written:
+
+| `street.py` anchor (exact line) | becomes |
+| --- | --- |
+| `from DriveLinks import corridor, planting` | same, plus `from AndelReturn import study as andel_return` |
+| `local = layers if corridor.active(tile) else original` | `local = andel_return.tile_layers(tile, layers, original, corridor.active(tile))` |
+| `if (group in (-108, -107)) != connector:` | `if not andel_return.kerb_drawn(group, connector):` |
+| `kerbs(meshes,layers['road'],openings,connector=True)` | the same call on `andel_return.base_layers(layers)['road']`, then `kerbs(meshes,layers['road'],openings,connector=andel_return.kerb_groups())` |
+| `add_markings(meshes,ground[:street_groups],layers)` | `add_markings(meshes,ground[:street_groups],andel_return.base_layers(layers))` |
+
+Tiles whose box touches the new road or footway, including tiles that only share a seam with it (0.05 m), are cut from the extended layers: (−48, −240), (144, −240), (−48, −48), (144, −48). These are exactly the tiles whose layers change. DriveLinks tiles, the −108/−107 kerbs and the markings keep the layers `extend()` was given, so they stay as shipped. Kerb groups −1 and 99 are drawn from the extended road, which removes the old kerb across the Na Bělidle cap.
+
+Run on two scratch copies of this branch (one without, one with the installer), `python3 -B unity/Tools/Smichov/street.py`, then `python3 -B bake_compare.py BASE/unity/Assets/PragueDrive/Resources/Smichov INST/...` (`bake.json`). The run without the installer reproduced the committed `Street.bytes` and `Ground.bytes` byte for byte. With it:
+
+- Area audit passes: asphalt 135,850 m², stone 1,096 m², sidewalk 176,247 m², grass 1,489,997 m²; discrepancies 0.28 / −0.06 / 0.42 / −0.48 m² (tolerance ≥ 1 m²).
+- Street.bytes 244 → 248 batches, 439,722 → 448,901 triangles. Added: `asphalt 144 -240`, `sidewalk 144 -240`, `stone 144 -48`, `Granite 99`. Changed: the tile batches of the four tiles above, `Granite -1` and `Rail -1` (the rails lying on a changed ground tile take its normals; same positions). 37 Paint/Rail batches and `Andel zebra` hold the same triangles in a different order (the projection tree is built over the new ground list). Every other batch is byte-identical, including `Granite -108` and the Z −1392 tiles.
+- Ground.bytes 153 → 156 groups (144 unchanged), 164,119 → 165,966 triangles, obstacles byte-identical.
+- Seams inside the four tiles: no vertical step between coincident open-edge vertices other than the 0.14 m kerb rise is larger than on main (worst 0.108 m at (6.0, −10.7), the same point and value without the installer).
+
+Composes with 452–454: its `ReturnGrade/install.py` (branch `agent/452-return-grade`) edits only `geometry.py`, which this installer does not touch, so they apply in either order. The bake needs scipy (DriveLinks terrain); I used one installed outside the repository.
+
+Still needed before shipping: the OUTER decision above; terrain, houses and collisions for the four blocks outside the district; heights carried from `profile.csv` into the terrain (452); a production drive replay through both ends after the rebake; and a call on whether #314's Lidická apron stays drivable without navigation. #314's own installer has the same tile-selection gap (its tiles are not selected either).
 
 ## Unverified, field checks needed
 
@@ -88,5 +113,6 @@ No Unity editor or player run. No production drive replay.
 ## Sources and licences
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/): `osm-snapshot.json` and everything derived from it (`routes.json`, `study.json`, `marks.csv`, `prototype.geojson`, `plan.png`). Retrieved from the OSM API on 2026-12-17 07:47 UTC.
-- Terrain: ČÚZK DMR 5G, sheet PRAH72 (Atom feed, sheet updated 2026-01-19): `profile.csv`.
+- Terrain: ČÚZK DMR 5G, sheet PRAH72 (Atom feed, sheet updated 2026-01-19): `profile.csv`. The feed's rights statement reads "žádné podmínky neplatí" (no conditions apply); credit ČÚZK.
+- Use of the geometry in the game: the road, footway and stone polygons derive from the OSM snapshot and so stay under ODbL 1.0 with the OpenStreetMap credit, like the rest of the district (`data/SOURCES.md`); heights from DMR 5G carry no conditions per the feed.
 - Shipped district data (`data/roads.json`, `data/buildings.json`, `data/route.csv`) is read, not changed.
