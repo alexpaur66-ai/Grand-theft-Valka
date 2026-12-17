@@ -15,6 +15,7 @@
     <Compile Include="../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GtDoorSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/HillCourtsSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/CityClockSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/ParkedBusSound.cs" />

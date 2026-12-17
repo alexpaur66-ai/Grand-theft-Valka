@@ -101,6 +101,35 @@ namespace PragueDrive
         internal bool ClearBeyond(float x, float z, float endX, float endZ, float fraction) =>
             Trace(x, z, endX, endZ, fraction) > fraction;
 
+        // Only fixed walls obstruct these local sound sources. A fence can
+        // transmit a line above its top, including when the player is uphill.
+        internal bool SoundClear(float x, float y, float z, float endX, float endY, float endZ)
+        {
+            float dx = endX - x, dz = endZ - z, rise = endY - y;
+            for (int gx = Index(Min(x, endX)); gx <= Index(Max(x, endX)); ++gx)
+            for (int gz = Index(Min(z, endZ)); gz <= Index(Max(z, endZ)); ++gz)
+            {
+                if (!cells.TryGetValue((gx, gz), out var bins)) continue;
+                foreach (var b in bins)
+                {
+                    float top = float.PositiveInfinity;
+                    if (tops != null && tops.TryGetValue(Key(b), out float measured))
+                    {
+                        if (b.HalfLength < .65f) continue;
+                        top = measured;
+                    }
+                    else if (b.HalfLength < 2.6f || b.HalfWidth > .18f) continue;
+
+                    float rx = x - b.X, rz = z - b.Z, near = 0, far = 1;
+                    if (Slab(rx * b.C - rz * b.S, dx * b.C - dz * b.S, b.HalfWidth, ref near, ref far, 0)
+                        && Slab(rx * b.S + rz * b.C, dx * b.S + dz * b.C, b.HalfLength, ref near, ref far, 0)
+                        && y + (rise < 0 ? far : near) * rise <= top)
+                        return false;
+                }
+            }
+            return true;
+        }
+
         // The eye ray clears a resident's own bench. A small margin keeps the
         // line from clipping a wall without applying the camera's body clearance.
         internal bool ClearForAttention(float x, float z, float endX, float endZ, bool seated) =>

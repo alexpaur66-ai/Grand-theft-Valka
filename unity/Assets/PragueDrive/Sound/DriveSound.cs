@@ -101,7 +101,7 @@ namespace PragueDrive
                                   float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null,
                                   float leftDoor = 0, float rightDoor = 0, bool indoor = false,
                                   TramCabinInput tramCabin = default, float rainCover = 0, float roadCover = 0,
-                                  CoveredBay bay = default)
+                                  CoveredBay bay = default, SightLine sight = null, float daylight = 1)
         {
             var stream = playback;
             if (stream == null) return;
@@ -147,6 +147,11 @@ namespace PragueDrive
             frame.Clock = CityClockListener.At(CityClockListener.VysehradX, CityClockListener.VysehradY,
                 CityClockListener.VysehradZ, at.x, at.y, at.z, right.x, right.z, indoor || Cockpit || riding ? 1 : 0);
             frame.Chime = clock.Step(paused ? 0 : stepSeconds, frame.Clock.Delay);
+            if (!paused && Volume > 0 && levels[MixBus.Ambience] > 0 && levels[MixBus.Master] > 0)
+            {
+                float closed = HillCourtsAcoustics.Enclosure(indoor || riding, Cockpit, leftDoor, rightDoor);
+                frame.HillCourts = HillCourtsAcoustics.At(at.x, at.y, at.z, right.x, right.z, closed, rain, daylight, sight);
+            }
             if (car != null)
                 frame.GtDoors = GtDoorListener.At(leftDoor, rightDoor, car.X, car.Z, car.Yaw,
                     at.x, at.z, right.x, right.z, car.IsCrossover);

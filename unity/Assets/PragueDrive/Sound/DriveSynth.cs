@@ -19,6 +19,7 @@ namespace PragueDrive
         public TramDoorListener TramDoors { get; set; }
         public GtDoorListener GtDoors { get; set; }
         public CityClockListener Clock { get; set; }
+        public HillCourtsListener HillCourts { get; set; }
         public uint Chime { get; set; }
         public uint Scene { get; set; }
         // Copy values into the mailbox. The traffic boxes change in place.
@@ -224,6 +225,7 @@ namespace PragueDrive
         bool rideWasMuted;
         readonly GtDoorSound gtDoors;
         readonly CityClockSound clock;
+        readonly HillCourtsSound hillCourts;
         readonly float[] details = new float[2048 * 2];
         readonly float[] garageDoors;
         readonly GarageRoom garage;
@@ -243,6 +245,7 @@ namespace PragueDrive
             tramCabin = new TramCabinSound(sampleRate, TramCabinTrack.WayJoints);
             gtDoors = new GtDoorSound(sampleRate);
             clock = new CityClockSound(sampleRate);
+            hillCourts = new HillCourtsSound(sampleRate);
             dt = 1f / sampleRate;
             ambienceGain = MathF.Sqrt(sampleRate / 48000f);
             oneShotRate = dt * DriveWaves.SampleRate;
@@ -292,6 +295,7 @@ namespace PragueDrive
             {
                 gtDoors.Reset();
                 clock.Reset();
+                hillCourts.Reset();
                 lastScene = frame.Scene;
                 lastChime = frame.Chime;
             }
@@ -302,6 +306,7 @@ namespace PragueDrive
             if (garage.Active) stereo.CopyTo(garageDoors);
             // At the closest street this is still more than 900 m away.
             clock.MixInto(stereo, 2, frame.Clock, gain * 2, frame.Paused);
+            hillCourts.MixInto(stereo, 2, frame.HillCourts, gain, frame.Paused);
         }
 
         public void Render(float[] data, int channels, DriveFrame target)
@@ -664,17 +669,19 @@ namespace PragueDrive
             float passing = Tram(in f, aboard) * ambience.Value;
             l += passing * (1 - tramPan);
             r += passing * (1 + tramPan);
+            // Keep the mono street reflection send independent of direct traffic panning.
+            float passLeft = 0, passRight = 0, passSend = 0;
             for (int i = 0; i < audible; i++)
-                passingCars[active[i]].Mix(this, ref l, ref r);
+                passSend += passingCars[active[i]].Mix(this, ref passLeft, ref passRight);
 
             // Unequal short reflections preserve a solid mono centre. A
             // low-pass in the feedback path damps the long stone-wall tail.
             float a = Tap(bounceL), b = Tap(bounceR), far = Tap(bounceFar);
-            reflections[write] = roomLp.Low(roomHp.High((l + r) * .5f) + .27f * far);
+            reflections[write] = roomLp.Low(roomHp.High((l + r) * .5f + passSend) + .27f * far);
             if (++write == reflections.Length) write = 0;
             float room = .226f * (1 - .62f * cabin) * (1 - .44f * hill);
-            l += room * (a + .31f * far);
-            r += room * (b + .29f * far);
+            l += passLeft + room * (a + .31f * far);
+            r += passRight + room * (b + .29f * far);
             l += cabin * (left.Window.Low(l) - l);
             r += cabin * (right.Window.Low(r) - r);
             // Remove asymmetry in the firing pulses before the master gain.
