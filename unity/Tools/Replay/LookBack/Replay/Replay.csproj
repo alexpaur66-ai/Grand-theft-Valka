@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../../../Assets/PragueDrive</PD>
+    <SF>../../../../Checks/StreetFeel</SF>
+    <RI>../../../RideInterpolation</RI>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The tool, the production simulation and presentation, the production DriveRecorder
+         for comparison, RideInterpolation's traced copy for per-tick truth, and the
+         StreetFeel route driver. Nothing here is copied or modified. -->
+    <Compile Include="../LookBack.cs" />
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs;$(PD)/Walking/Walk*.cs" />
+    <Compile Include="$(PD)/Atmosphere/ShowerField.cs;$(PD)/Cabin/CabinReadings.cs;$(PD)/Cabin/WiperDrive.cs" />
+    <Compile Include="$(PD)/Replay/DriveRecorder.cs" />
+    <Compile Include="$(RI)/Traced/TracedModel.g.cs" />
+    <Compile Include="$(SF)/Feel.cs;$(SF)/RouteDriver.cs;$(SF)/Cars.cs;$(SF)/Prototype/StreetFeelModel.g.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Smichov/Overhangs.csv"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
