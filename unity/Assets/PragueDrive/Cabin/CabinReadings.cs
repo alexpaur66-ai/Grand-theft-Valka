@@ -14,10 +14,15 @@ namespace PragueDrive
             132f - 264f * Math.Min(1f, Math.Max(0f, reading / limit));
 
         public CabinReadings(DriveModel car, bool lights, bool left, bool right)
+            : this(car, car.SteerAngle, lights, left, right) { }
+
+        // steerAngle comes from the presented pose (Tools/RideInterpolation)
+        // so the rim and gloves turn with the drawn front wheels.
+        public CabinReadings(DriveModel car, float steerAngle, bool lights, bool left, bool right)
         {
             // A 12:1 steering box. Use the virtual front axle, before the
             // Ackermann corrections for the inner and outer wheels.
-            Wheel = -12f * car.SteerAngle;
+            Wheel = -12f * steerAngle;
             Tach = Dial(car.Rpm, 7000f);
             Speed = Dial(car.Kph, 160f);
             // The drive model has no oil circuit. Suggest a mechanically

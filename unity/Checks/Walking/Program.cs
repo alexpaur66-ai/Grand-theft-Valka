@@ -4,7 +4,7 @@ using System.Numerics;
 using PragueDrive;
 using static System.MathF;
 
-static class Program
+static partial class Program
 {
     static string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
@@ -575,12 +575,18 @@ static class Program
         Console.WriteLine("PASS  E1 and E2 sidewalk, stairhead walls and GT passage");
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--recycling")
+        {
+            RecyclingWalk();
+            return;
+        }
         Parked();
         Starts();
         Arcades();
         MetroWalk();
+        RecyclingWalk();
         Hillside();
         GardenStairs();
         Doors();

@@ -14,6 +14,11 @@ namespace PragueDrive
         internal enum Mode { Loading, Ready, Driving, Photo, Map, Error }
         internal Mode State { get; private set; }
         internal DriveModel Car { get; } = new DriveModel();
+        // Drawn pose of the player vehicle, one 240 Hz tick behind the wall
+        // clock (Tools/RideInterpolation). Snap after every restored pose.
+        RidePresentation ride;
+        RidePresentation Presentation => ride ??= new RidePresentation(Car);
+        internal RidePose Ride => Presentation.Pose;
         internal FreeDriveMap Map { get; private set; }
         internal DrivePin Pin { get; private set; }
         internal DistrictDirectory Places { get; private set; }
@@ -38,6 +43,9 @@ namespace PragueDrive
             HillGarage.AtEntrance(Car.X, Car.Z) && walk.HasExit(Car));
         internal bool CanEnter => OnFoot && !InTransit && !Indoors && !seats.Active && walk.CanEnter;
         internal bool Indoors => flats?.Inside != null;
+        internal bool InPrintShop => flats?.InShop == true;
+        internal bool ChoosingWallPrint => flats?.ChoosingWallPrint == true;
+        internal Texture2D InspectedPrint => flats?.InspectedPrint;
         internal string AtHome => flats.Inside.Title;
         const string DoorBlocked = "Door blocked    /    Step towards the rear of the car";
         internal string Interaction
@@ -66,7 +74,7 @@ namespace PragueDrive
                 return "E    Open the door     /    F    Get in";
             }
         }
-        internal CarRadio Receiver => Indoors ? flats.Stereo : Radio;
+        internal CarRadio Receiver => InPrintShop ? null : Indoors ? flats.Stereo : Radio;
         WalkModel Person => flats?.Person ?? walk;
         internal bool Manoeuvring => !OnFoot && (Held(KeyCode.LeftShift) || Held(KeyCode.RightShift));
         internal float CarDistance => OnTram ? Vector2.Distance(new Vector2(Car.X, Car.Z),
@@ -295,6 +303,7 @@ namespace PragueDrive
                             art.Load("Smichov/Houses", transform);
                             art.Load("Smichov/Domovy", transform);
                             art.Load("Smichov/DomovyEdge", transform);
+                            art.Load("Smichov/DomovyLife", transform);
                             art.Load("Smichov/SouthCourt", transform);
                             Status = "Extending the skyline";
                             break;
@@ -357,7 +366,7 @@ namespace PragueDrive
                             RestorePreferences();
                             skids = new GtSkidView(transform, ground);
                             ResetTo(Map.Starts[0]);
-                            rig.Opening(Car);
+                            rig.Opening(Ride);
                             Status = "Anděl";
                             break;
                         case 11:
@@ -380,6 +389,7 @@ namespace PragueDrive
 
         void ResetTo(FreeDriveMap.Place p)
         {
+            CancelWalkBack();
             Challenges.Invalidate(Car, teleported: true);
             flats.Exit();
             CloseGt();
@@ -391,6 +401,7 @@ namespace PragueDrive
             walkingDrag = waitForRelease = false;
             gt.SetOccupied(true);
             Car.Reset(p.X, p.Z, p.Yaw);
+            Presentation.Snap(Car);
             Guide.Reset();
             skids.Reset();
             junction.Reset();
@@ -408,9 +419,18 @@ namespace PragueDrive
             FrameTimes = default;
             fpsFrames = 0;
             fpsTime = SpeedFps = 0;
-            rig.Snap(Car);
+            rig.Snap(Ride);
             signals = default;
-            gt.Place(Car, ground, Lights, false, false);
+            PlaceCar(false, false);
+        }
+
+        // The windscreen follows the drawn car across roof edges, including
+        // the first frame after a recovery or swap. Tyre grip stays on Car.
+        void PlaceCar(bool left, bool right)
+        {
+            float glassRain = ShowerField.GlassRain(rain, sight.Overhangs, Ride);
+            gt.SetRain(glassRain, DriveTime, Car.Speed);
+            gt.Place(Car, Ride, ground, Lights, left, right);
         }
 
         internal void UpdatePin()
@@ -426,7 +446,7 @@ namespace PragueDrive
                 atEntrance = !Indoors && TramVisit.AtStop(walk);
             if (OnFoot && Pin.Active && Pin.Name == HillGarage.Name)
                 atEntrance = !Indoors && HillGarage.AtEntrance(PlayerX, PlayerZ);
-            if (OnFoot && Pin.Active && Places.TryFlat(Pin.Name, out var flat))
+            if (OnFoot && Pin.Active && Places.TryEntrance(Pin.Name, out var flat))
                 atEntrance = flats.AtLanding(walk, flat.Door);
             if (OnFoot && Pin.Active && !Indoors && !atEntrance.HasValue)
                 atEntrance = seats.Reached(Pin.Name, walk);
@@ -453,7 +473,7 @@ namespace PragueDrive
                 lens.fieldOfView = 67;
                 return;
             }
-            rig.Follow(Car, dt, Held(KeyCode.B));
+            rig.Follow(Car, Ride, dt, Held(KeyCode.B));
             // A look back from the seat is an exterior view. Restore the
             // shell in the same frame as the camera and sound transition.
             gt.SetSeat(rig.Seat);
@@ -485,9 +505,11 @@ namespace PragueDrive
                     Show("Move closer to either door of the car");
                     return;
                 }
+                CancelWalkBack();
                 CloseGt();
                 gt.SetOccupied(true);
-                rig.Snap(Car);
+                Presentation.Snap(Car); // nothing stepped the car while on foot
+                rig.Snap(Ride);
                 waitForRelease = movingKeyHeld;
                 Show((Car.IsCrossover ? "Crossover" : "Vltava GT") + "    /    " + rig.Name);
             }
@@ -504,12 +526,14 @@ namespace PragueDrive
                         ? HillGarage.DoorRoom : "Doors blocked    /    Park in a clearer spot");
                     return;
                 }
+                // Park resets the ride and contacts even while the suspension is settling.
+                Presentation.Snap(Car);
                 signals = default;
                 gt.SetSeat(false);
                 gt.SetOccupied(false);
                 if (gt.HasDoors && walk.TryGetGtDoor(out bool right, out float room, out _))
                     door.StepOut(right, room);
-                gt.Place(Car, ground, Lights, false, false);
+                PlaceCar(false, false);
                 ChallengeExit();
             }
             controller.Reset();
@@ -550,6 +574,8 @@ namespace PragueDrive
 
             var previous = gt;
             if (!Car.TrySwitchVehicle()) return false;
+            Presentation.Snap(Car); // new body and wheelbase
+            CancelWalkBack();
             ChallengeVehicleChanged(!Car.IsCrossover);
             previous.SetSeat(false);
             previous.SetActive(false);
@@ -560,8 +586,8 @@ namespace PragueDrive
             controller.Reset();
             waitForRelease = movingKeyHeld;
             skids.Break();
-            rig.Snap(Car);
-            gt.Place(Car, ground, Lights, false, false);
+            rig.Snap(Ride);
+            PlaceCar(false, false);
             Follow(0);
             Mix();
             Show((Car.IsCrossover ? "Crossover" : "Vltava GT") + "    /    " + rig.Name);
@@ -599,6 +625,7 @@ namespace PragueDrive
 
         internal void Drive()
         {
+            if (State == Mode.Map) ReturnWalk?.Inspect(walk);
             dashboard.CloseExplorer();
             controller.Reset();
             State = Mode.Driving;
@@ -606,7 +633,7 @@ namespace PragueDrive
             if (sound == null)
             {
                 sound = Child("Vltava GT stereo").AddComponent<DriveSound>();
-                rig.Snap(Car);
+                rig.Snap(Ride);
             }
             Follow(0);
             Mix();
@@ -637,6 +664,8 @@ namespace PragueDrive
             }
             else if (State == Mode.Driving || State == Mode.Ready)
             {
+                flats?.CloseShopInspection();
+                flats?.CancelWallPrintChoice();
                 pausedFromTitle = State == Mode.Ready;
                 walkingDrag = false;
                 rig.CancelDrag();
@@ -768,7 +797,7 @@ namespace PragueDrive
             if (!sound) return;
             bool paused = lostFocus || State != Mode.Driving;
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
-            if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors, paused, false, 0, Levels);
+            if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors || InPrintShop, paused, false, 0, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             var p = Person;
@@ -800,6 +829,7 @@ namespace PragueDrive
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
             CheckMapKeys();
+            StepWalkBack();
             if (State != Mode.Photo && Input.GetKeyDown(KeyCode.F8)) ToggleController();
             XboxDriveInput pad = useController
                 ? controller.Read(true, Application.isFocused, Time.realtimeSinceStartupAsDouble) : default;
@@ -807,6 +837,11 @@ namespace PragueDrive
             if (State == Mode.Map && dashboard.ExploreKeys(this, menu,
                 pad.WasPressed(XboxDriveButtons.Pause), pad.WasPressed(XboxDriveButtons.Accept))) return;
             if (State == Mode.Map && dashboard.MixKeys(this)) return;
+            if (State == Mode.Map && !dashboard.Mixing && WalkBackAvailable && Input.GetKeyDown(KeyCode.Home))
+            {
+                ToggleWalkBack();
+                return;
+            }
             if (State == Mode.Photo)
             {
                 if (menu) LeavePhoto(true);
@@ -814,6 +849,15 @@ namespace PragueDrive
                 else photo.Tick((Held(KeyCode.W) ? 1 : 0) - (Held(KeyCode.S) ? 1 : 0),
                                 (Held(KeyCode.E) ? 1 : 0) - (Held(KeyCode.Q) ? 1 : 0));
                 return;
+            }
+            if (State == Mode.Driving && Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (flats.CloseShopInspection()) return;
+                if (flats.CancelWallPrintChoice())
+                {
+                    Show("Print choice cancelled");
+                    return;
+                }
             }
             if (menu || Input.GetKeyDown(KeyCode.Escape))
             {
@@ -828,8 +872,11 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && !visit.Busy && Pressed(KeyCode.U))
             {
+                flats.CloseShopInspection();
+                flats.CancelWallPrintChoice();
+                CancelWalkBack();
                 controller.Reset();
-                photo.Begin(Car, OnFoot, Picture, OnTram);
+                photo.Begin(Ride, OnFoot, Picture, OnTram);
                 gt.SetSeat(false);
                 skids.Break();
                 rig.CancelDrag();
@@ -888,12 +935,18 @@ namespace PragueDrive
             if (InTransit) changeSeat = false;
             if (OnFoot && !InTransit && Pressed(KeyCode.E) && (Indoors || !TramVisit.AtStop(walk)))
             {
-                string result = flats.Use(walk, Car, sound);
+                bool chooseShopPrint = Held(KeyCode.LeftShift) || Held(KeyCode.RightShift);
+                string result = flats.Use(walk, Car, sound, chooseShopPrint);
                 if (result.Length > 0)
                 {
-                    if (Indoors) CloseGt();
+                    if (Indoors)
+                    {
+                        CancelWalkBack();
+                        CloseGt();
+                    }
                     walkingDrag = false;
-                    Show(result);
+                    if (ChoosingWallPrint) messageLeft = 0;
+                    else Show(result);
                     Follow(0);
                     Mix();
                     return;
@@ -917,8 +970,12 @@ namespace PragueDrive
             if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
             if (changeSeat) { ChangeSeat(go || stop); return; }
             if (!OnFoot && Pressed(KeyCode.F5) && SwitchVehicle(go || stop)) return;
-            if (Indoors && Input.GetKeyDown(KeyCode.T)) Show(flats.Music(false));
-            else if (Indoors && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
+            if (Indoors && Input.GetKeyDown(KeyCode.T))
+            {
+                if (ChoosingWallPrint) flats.NextWallPrint();
+                else Show(InPrintShop ? flats.NextShopPhoto() : flats.Music(false));
+            }
+            else if (Indoors && !InPrintShop && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
             {
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
@@ -942,7 +999,7 @@ namespace PragueDrive
             }
             if (!OnFoot && (Pressed(KeyCode.C) || pad.WasPressed(XboxDriveButtons.Camera)))
             {
-                rig.Cycle(Car);
+                rig.Cycle(Ride);
                 Show(rig.Name);
             }
             if (!OnFoot && Car.IsCrossover && (Input.GetKeyDown(KeyCode.O) || Input.GetKeyDown(KeyCode.I)))
@@ -979,11 +1036,8 @@ namespace PragueDrive
                 fpsTime = 0;
             }
             DriveTime += dt;
-            if (Indoors) flats.Step(dt);
             rain = ShowerField.Ramp(rain, Raining, dt);
             Car.Wetness = rain > 0 ? ShowerField.RoadWetness(rain, ShowerField.WheelCover(sight.Overhangs, Car)) : 0;
-            float glassRain = ShowerField.GlassRain(rain, sight.Overhangs, Car);
-            vltava.SetRain(glassRain, DriveTime, Car.Speed);
             Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             AdvanceTram(dt);
@@ -1000,6 +1054,7 @@ namespace PragueDrive
             if (OnFoot)
             {
                 Walk(dt, go, stop);
+                if (Indoors) flats.Step(dt);
             }
             else
             {
@@ -1013,6 +1068,7 @@ namespace PragueDrive
                 throttle = waitForRelease ? 0 : controls.Throttle;
                 brake = waitForRelease ? 0 : controls.Brake;
                 Car.Step(dt, throttle, brake, controls.Steer, handbrake, Manoeuvring);
+                Presentation.Advance(Car, dt);
                 signals.Update(Car, dt, Input.GetKeyDown(KeyCode.Q), Input.GetKeyDown(KeyCode.E),
                                Input.GetKeyDown(KeyCode.H));
                 Trip += Mathf.Abs(Car.Speed) * dt;
@@ -1032,8 +1088,8 @@ namespace PragueDrive
             Street = Map.Closest(PlayerX, PlayerZ);
             Guide.Update(PlayerX, PlayerZ, PlayerYaw, Car.Speed, Street, OnFoot);
             UpdatePin();
-            skids.Step(Car, dt, Time.unscaledDeltaTime, throttle, brake, handbrake);
-            gt.Place(Car, ground, Lights, LeftBlink, RightBlink);
+            skids.Step(Car, Ride, dt, Time.unscaledDeltaTime, throttle, brake, handbrake);
+            PlaceCar(LeftBlink, RightBlink);
             Follow(dt);
             Mix(dt);
         }
@@ -1072,10 +1128,10 @@ namespace PragueDrive
             if (lens)
             {
                 shelterLight?.Update(lens.transform.position);
-                atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
+                atmosphere?.UpdateLights(lens.transform.position, Ride, Lights);
             }
             if (sky && atmosphere != null) sky.SetFloat(CloudCoverage, atmosphere.Coverage(rain));
-            shower?.Sync(lens, Car, DriveTime, rain, vehicles?.Tram.Saloon,
+            shower?.Sync(lens, Car, Ride, DriveTime, InPrintShop ? 0 : rain, vehicles?.Tram.Saloon,
                          vehicles?.Tram.Speed ?? 0, OnTram);
             if (vltava != null && !vltava.UpdateMirror(lens, liveMirror && !Car.IsCrossover && State == Mode.Driving && InSeat) && liveMirror)
             {
@@ -1093,6 +1149,7 @@ namespace PragueDrive
 
         void OnDisable()
         {
+            CancelWalkBack();
             shelterLight?.Suspend();
             if (State == Mode.Photo) LeavePhoto(true);
             if (Indoors)

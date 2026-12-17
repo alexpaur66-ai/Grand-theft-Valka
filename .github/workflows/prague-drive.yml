@@ -35,13 +35,15 @@ jobs:
           python3 -I unity/Tools/Editor/probe_positions.py
           python3 -I unity/Tools/PhotoWalk/bake_guide.py --check
           python3 -I unity/Checks/StreetFeel/make_prototype.py --check
+          python3 -I unity/Tools/RideInterpolation/make_traced.py --check
+          python3 -I unity/Tools/RideInterpolation/make_hooks.py --check
       - name: Verify landmarks and desktop smoke report handling
         run: |
           python3 -I -m unittest discover -s unity/Tools/RouteLandmarks
           python3 -I -m unittest discover -s unity/Tools/PlayerReport
       - name: Exercise the standalone C# checks without a Unity license
         run: |
-          for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles; do
+          for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles FootRoute PrintShop WallPrint; do
             echo "::group::$suite"
             log="$RUNNER_TEMP/Prague-$suite.log"
             if ! dotnet run --configuration Release --project "unity/Checks/$suite" >"$log" 2>&1; then
@@ -55,6 +57,10 @@ jobs:
             cat "$log"
             echo "::endgroup::"
           done
+      - name: Check the ride and camera from 30 to 240 Hz on dry and wet streets
+        run: dotnet run --configuration Release --project unity/Tools/RideInterpolation
+      - name: Sweep the crossover windscreen and both wiper arms
+        run: dotnet run --configuration Release --project unity/Tools/PlayerCar/WetCabin/Check
       - name: Walk from the hill parking bay to the four uphill photo stops
         run: dotnet run --configuration Release --project unity/Tools/PhotoWalk/HillStops/Reach
       - name: Check the climb, return, side streets and braking in a shower

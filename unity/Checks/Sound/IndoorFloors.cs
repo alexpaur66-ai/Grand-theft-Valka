@@ -1,11 +1,10 @@
 using System;
 using PragueDrive;
 
-// Footsteps on apartment floors. Street keeps the outdoor contacts; the
-// three indoor floors must sound different from it and from each other.
+// Footsteps on indoor surfaces. Each floor must sound distinct from the street.
 static partial class Program
 {
-    static readonly WalkFloor[] Floors = { WalkFloor.Street, WalkFloor.Oak, WalkFloor.Parquet, WalkFloor.Rug };
+    static readonly WalkFloor[] Floors = { WalkFloor.Street, WalkFloor.Oak, WalkFloor.Parquet, WalkFloor.Rug, WalkFloor.Terrazzo };
 
     // Share of a contact's energy between lo and hi Hz, from 2 Hz bins.
     static double BandShare(float[] data, int rate, int lo, int hi)
@@ -116,18 +115,20 @@ static partial class Program
             Check(level[k] > .0008 && level[k] < .020, $"{Floors[k]}: contact level");
             for (int j = 0; j < k; j++) Check(Rms(one[k], one[j]) > .22 * Math.Max(level[k], level[j]), $"{Floors[k]}: indistinct from {Floors[j]}");
         }
-        int S = 0, O = 1, P = 2, R = 3;
+        int S = 0, O = 1, P = 2, R = 3, T = 4;
         Check(low[O] > 1.3 * low[S] && high[O] < .6 * high[S], "Oak: missing warm timber resonance");
         Check(high[P] > 1.5 * high[S] && high[P] > 3 * high[O] && mid[P] > mid[S] && low[P] < low[S],
               "Parquet: herringbone step not brighter than street and oak");
         Check(level[R] < .7 * level[O] && level[R] < .7 * level[S] && level[R] > .25 * level[S]
               && high[R] < high[S] && high[R] < high[P] && late[R] > late[S],
               "Rug: not soft, damped and audible");
+        Check(high[T] > high[O] && low[T] < low[O], "Terrazzo: expected a hard contact with less low resonance than oak");
         Check(Rms(Contact(WalkFloor.Oak, 2, 1)) > 1.25 * level[O], "Oak: running weight");
 
         // A threshold contact sits between the two floors and is never the loudest.
         foreach (var (from, to) in new[] { (WalkFloor.Street, WalkFloor.Oak), (WalkFloor.Oak, WalkFloor.Street),
-                                           (WalkFloor.Parquet, WalkFloor.Rug), (WalkFloor.Rug, WalkFloor.Parquet) })
+                                           (WalkFloor.Parquet, WalkFloor.Rug), (WalkFloor.Rug, WalkFloor.Parquet),
+                                           (WalkFloor.Terrazzo, WalkFloor.Rug), (WalkFloor.Rug, WalkFloor.Terrazzo) })
         {
             var cross = Contact(to, 1, .55f, from);
             Console.WriteLine($"threshold {from} to {to}: {20*Math.Log10(Rms(cross)):F1} dBFS, differs from {to} by {Rms(cross, one[Array.IndexOf(Floors, to)]) / level[Array.IndexOf(Floors, to)]:F2}");

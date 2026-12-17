@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace PragueDrive
 {
@@ -11,7 +12,15 @@ namespace PragueDrive
         static readonly Quaternion Column = Quaternion.Euler(34, 0, 0);
         static readonly Quaternion Dials = Quaternion.Euler(24, 0, 0);
         readonly Transform wheel, tach, speed;
+        static readonly int GlassInput = Shader.PropertyToID("_PragueRainGlass");
+        static readonly int WipeInput = Shader.PropertyToID("_PragueRainWipe");
         readonly GameObject glass;
+        readonly MeshRenderer wetScreen;
+        readonly Transform spindleL, bladeL, spindleR, bladeR;
+        readonly WiperDrive wipers = new WiperDrive();
+        MaterialPropertyBlock rainBlock;
+        float displayedSweep = -1;
+        bool seated;
 
         public CrossoverCabin(Transform root, Transform body)
         {
@@ -22,17 +31,77 @@ namespace PragueDrive
                 child.localPosition = origin;
                 return child;
             }
+            Transform MountWiper(string part)
+            {
+                var mount = Mount(part, Vector3.zero);
+                mount.GetComponentInChildren<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                return mount;
+            }
             Mount("cabin", Vector3.zero);
             Mount("driver", Vector3.zero);
             glass = body.Find("Glass").gameObject;
             wheel = Mount("cabinWheel", new Vector3(-.37065f, .833f, .599f));
             tach = Mount("cabinTach", new Vector3(-.44965f, .948f, .837f));
             speed = Mount("cabinSpeed", new Vector3(-.29165f, .948f, .837f));
+            spindleL = MountWiper("spindleL");
+            bladeL = MountWiper("bladeL");
+            spindleR = MountWiper("spindleR");
+            bladeR = MountWiper("bladeR");
+            wetScreen = Mount("wetScreen", Vector3.zero).Find("Glass").GetComponent<MeshRenderer>();
+            wetScreen.enabled = false;
+            PlaceWipers();
         }
 
         public void SetSeat(bool active)
         {
-            if (glass.activeSelf == active) glass.SetActive(!active);
+            if (seated == active) return;
+            seated = active;
+            glass.SetActive(!active);
+            PresentRain();
+        }
+
+        public float WiperSpeed => wipers.SignedSpeed;
+
+        public void SetRain(float intensity, float driveTime, float speed, bool restart)
+        {
+            wipers.Step(intensity, driveTime, speed, restart);
+            PlaceWipers();
+            PresentRain();
+        }
+
+        void PlaceWipers()
+        {
+            if (displayedSweep == wipers.Sweep) return;
+            displayedSweep = wipers.Sweep;
+            SetArm(spindleL, bladeL, true, displayedSweep);
+            SetArm(spindleR, bladeR, false, displayedSweep);
+        }
+
+        static void SetArm(Transform spindle, Transform blade, bool driver, float sweep)
+        {
+            CrossoverWipers.Pose(driver, sweep, out var pivot, out var shaft, out var hinge, out var lip);
+            spindle.SetLocalPositionAndRotation(new Vector3(pivot.X, pivot.Y, pivot.Z),
+                new Quaternion(shaft.X, shaft.Y, shaft.Z, shaft.W));
+            blade.SetLocalPositionAndRotation(new Vector3(hinge.X, hinge.Y, hinge.Z),
+                new Quaternion(lip.X, lip.Y, lip.Z, lip.W));
+        }
+
+        void PresentRain()
+        {
+            if (!seated || wipers.Rain < .02f)
+            {
+                if (wetScreen.enabled)
+                {
+                    wetScreen.enabled = false;
+                    wetScreen.SetPropertyBlock(null);
+                }
+                return;
+            }
+            rainBlock ??= new MaterialPropertyBlock();
+            rainBlock.SetVector(GlassInput, new Vector4(wipers.Rain, wipers.AirSpeed, wipers.Time, wipers.Creep));
+            rainBlock.SetVector(WipeInput, new Vector4(wipers.StrokeStart, wipers.PreviousStroke, WiperDrive.Stroke, 1));
+            wetScreen.SetPropertyBlock(rainBlock);
+            if (!wetScreen.enabled) wetScreen.enabled = true;
         }
 
         public void Place(in CabinReadings readings)

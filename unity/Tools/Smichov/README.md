@@ -47,10 +47,12 @@ python3 unity/Tools/Smichov/details.py
 python3 unity/Tools/Smichov/Domovy/domovy.py
 python3 unity/Tools/Smichov/DomovyStudy/study.py
 python3 unity/Tools/Smichov/DomovyEdge/edge.py
+python3 unity/Tools/Smichov/DomovyLife/domovy_life.py
 python3 unity/Tools/Smichov/SouthGardens/build.py
 python3 unity/Tools/Smichov/SouthGardens/evidence.py
 python3 unity/Tools/Smichov/Konvarce/layer.py
 python3 unity/Tools/Smichov/street.py
+python3 unity/Tools/Smichov/DomovyLife/domovy_life.py
 python3 unity/Tools/Smichov/SouthCourt/court.py --pack
 python3 unity/Tools/Smichov/SouthCourt/drive_plan.py
 python3 unity/Tools/Smichov/tactile.py
@@ -79,6 +81,8 @@ python3 unity/Tools/Smichov/DomovyStudy/study.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/DomovyStudy
 python3 unity/Tools/Smichov/DomovyEdge/edge.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/DomovyEdge
+python3 unity/Tools/Smichov/DomovyLife/domovy_life.py --check
+python3 -m unittest discover -s unity/Tools/Smichov/DomovyLife
 python3 unity/Tools/Smichov/check_garden_frontages.py
 python3 unity/Tools/Smichov/SouthGardens/build.py --check
 python3 -m unittest discover -s unity/Tools/Smichov/SouthGardens

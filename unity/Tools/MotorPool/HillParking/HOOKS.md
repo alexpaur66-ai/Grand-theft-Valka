@@ -2,7 +2,7 @@
 
 [HillParking](README.md) searches the street using Fleet exclusions and existing obstacle sources. It considers the original street cars and SouthCourt occupants for spacing, and excludes only its own later selection when regenerating. The search reads static obstacles with the Fleet layer switched off, then adds the existing cars once. Coincident fixtures remain obstacles.
 
-[parking.py](../../Fleet/parking.py) validates the selected left-kerb poses against asphalt, route, access, nearby parked cars and suspension limits. It appends a separate section so the original serials, paint and plate cells remain stable. The single fleet sidecar keeps the original street cars, court selection and hill picks in that order. [street.py](../../Smichov/street.py) keeps the original street and court contacts in place and appends the later cars after the original district contacts. At integration all 12,922 previous PG01 obstacles and all 151,790 surface triangles were preserved byte for byte.
+[parking.py](../../Fleet/parking.py) validates the selected left-kerb poses against asphalt, route, access, nearby parked cars and suspension limits. It appends a separate section so the original serials, paint and plate cells remain stable. The single fleet sidecar keeps the original street cars, court selection and hill picks in that order. [street.py](../../Smichov/street.py) keeps the original street and court contacts in place. In the combined bake, the four recycling contacts follow the 12,922 original obstacles. The four hill cars come last. Adding those cars preserved all 12,926 prior PG01 obstacles and 152,385 surface triangles byte for byte, including the kerb ramps and recycling pad.
 
 ## Rebake after a placement change
 
