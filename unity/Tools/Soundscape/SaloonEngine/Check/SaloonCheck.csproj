@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Standalone checks for SaloonVoice.cs. With -p:Assets=<patched PragueDrive folder>
-       it also builds the game's DriveSynth after install_hook.py and checks the hooked mix. -->
+  <!-- The standalone measurements retain the study voice. The mixer checks
+       use the game integration, or the historical installed prototype. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -14,17 +14,22 @@
   <PropertyGroup Condition="'$(Assets)' == ''">
     <Assets>../../../../Assets/PragueDrive</Assets>
   </PropertyGroup>
+  <PropertyGroup Condition="Exists('$(Assets)/Sound/SaloonEngineVoice.cs')">
+    <LiveSaloon>true</LiveSaloon>
+    <Hooked>true</Hooked>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Hooked)' == 'true'">
     <DefineConstants>$(DefineConstants);HOOKED</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../SaloonVoice.cs" Condition="'$(Hooked)' != 'true'" />
+    <Compile Include="../SaloonVoice.cs" Condition="'$(Hooked)' != 'true' Or '$(LiveSaloon)' == 'true'" />
     <Compile Include="$(Assets)/Crowd/StreetLife.cs" />
     <Compile Include="$(Assets)/Cabin/WiperDrive.cs" />
     <Compile Include="$(Assets)/Atmosphere/ShowerField.cs" />
     <Compile Include="$(Assets)/Sound/MixLevels.cs" />
     <Compile Include="$(Assets)/Sound/DriveSynth.cs" />
-    <Compile Include="$(Assets)/Sound/SaloonVoice.cs" Condition="'$(Hooked)' == 'true'" />
+    <Compile Include="$(Assets)/Sound/SaloonVoice.cs" Condition="'$(Hooked)' == 'true' And '$(LiveSaloon)' != 'true'" />
+    <Compile Include="$(Assets)/Sound/SaloonEngineVoice.cs" Condition="'$(LiveSaloon)' == 'true'" />
     <Compile Include="$(Assets)/Sound/TramMotor.cs" />
     <Compile Include="$(Assets)/Sound/GarageReflection.cs" />
     <Compile Include="$(Assets)/Sound/GardenBirdSound.cs" />

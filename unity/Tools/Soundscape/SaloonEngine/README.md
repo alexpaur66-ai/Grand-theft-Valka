@@ -2,6 +2,27 @@
 
 An original procedural voice for the city saloon: a small four-cylinder heard from the rear. Reading of the brief: the engine is mounted at the back and drives the rear wheels through a four-speed box, so from the driver's seat it is heard through the rear bulkhead and parcel shelf, and from outside it sits at the tail. Nothing here is a recording or a model of a real car; every frequency, gain and time constant is a design choice.
 
+## Game mixer
+
+[Listen to both cars at equal loudness](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Saloon-versus-crossover.mp3). The stereo sampler plays the saloon first, then the crossover. Both halves are matched to −23 LUFS. It uses the game synthesis path offline.
+
+The game compiles `SaloonEngineVoice.cs` in `Assets/PragueDrive/Sound`. `DriveFrame.Saloon` selects it. Set `Saloon = car.IsSaloon` alongside `Crossover` in `DriveFrame.FromCar` when the production saloon profile is available. Supply raw RPM before the mixer's idle-floor clamp. Zero RPM represents a stopped engine, even while the wheels are turning. Explicit replay input can set `Saloon` today. Crossover takes precedence if both flags are present, and a tram rider hears tram audio.
+
+Engine carries the four-cylinder, intake, fan, linkage and reverse whine, with rear bulkhead damping in the seat. Road carries the axle and tread independently of RPM. The game variant dampens the cabin further than the study to keep cruising below sustained acceleration. The linkage emits two distinct attacks 70 ms apart. Loading a frame already in reverse does not play the engagement sound, and the steady whine rises with road speed. The engine family fades in through the existing 26 ms mix ramp. The first live frame primes the current gear, including after a long pause.
+
+From the repository root with .NET 8:
+
+```sh
+dotnet run -c Release --project unity/Checks/Sound
+dotnet run -c Release --project unity/Tools/Soundscape/SaloonEngine/Check
+preview_dir=$(mktemp -d)
+dotnet run -c Release --project unity/Checks/Sound -- --saloon-wav "$preview_dir/saloon.wav" "$preview_dir/crossover.wav"
+```
+
+The stereo WAVs use the production mixer and identical synthetic controls. Each starts in the dry driver's seat, includes a 2→3 shift and a gentle cruise, goes to chase view as the shower fills in, then lifts and brakes. Their gains are the in-game gains. The study and gameplay checks cover Road and Engine isolation and taper, a stopped motor while rolling, reverse, mute and pause, mono downmix and callback sizing, rain and 16–192 kHz sampling. The isolated rolling axle measured −52.8 dBFS at 14 m/s with the Engine fader down. The 470 shifting, wet callbacks allocated zero bytes. Replay output for each stock car and both tram cabins matched the pre-integration float stream byte for byte. Device playback and a drivable saloon remain to be verified with the completed vehicle.
+
+## Original study
+
 `SaloonVoice.cs` is a mono voice with the same calling pattern as `CrossoverVoice` in `DriveSynth.cs` (`Init`, `Tune` at control rate, `Next` per sample), plus the braking input. It owns no arrays and allocates nothing after `Init`. It reuses the game's `DriveNoise`; its filters are local copies of the DriveSynth state-variable filter and a one-pole.
 
 What it adds over the crossover voice:
@@ -13,23 +34,23 @@ What it adds over the crossover voice:
 * **Driver's seat.** Two one-pole low-passes (560 and 900 Hz) for the bulkhead and shelf, plus body boom from the mount: total −3.2 dB, energy above 2 kHz −19.8 dB, firing tone −2.9 dB against outside at 3,500 rpm.
 * **Road bus.** A rear-axle tread band and a faint final-drive tone, slightly rougher under braking.
 
-## Run
+### Run the study
 
 .NET 8 SDK, from this folder:
 
 ```sh
 cd Check
-dotnet run -c Release                                   # 34 standalone checks
-dotnet run -c Release -- --write ../results.json --wav /tmp/saloon
+dotnet run -c Release
+dotnet run -c Release -- --wav /tmp/saloon
 ```
 
-Hooked checks through the game's `DriveSynth` (11 more): copy `unity/Assets/PragueDrive` without `Resources` to a scratch folder, install there, build against it.
+On the current checkout this runs 34 standalone checks and 12 mixer checks. To exercise the historical hook, use a scratch copy of pre-integration `unity/Assets/PragueDrive` without `Resources`, install there, then build against the scratch path. Run from the repository root with `base_tree` pointing to the pre-integration checkout.
 
 ```sh
-mkdir -p /tmp/hook && (cd unity/Assets && tar cf - --exclude=Resources --exclude='*.meta' PragueDrive) | tar xf - -C /tmp/hook
-python3 unity/Tools/Soundscape/SaloonEngine/install_hook.py --assets /tmp/hook/PragueDrive
-cd unity/Tools/Soundscape/SaloonEngine/Check
-dotnet run -c Release -p:Hooked=true -p:Assets=/tmp/hook/PragueDrive -- --write ../results.json
+hook_dir=$(mktemp -d)
+(cd "$base_tree/unity/Assets" && tar cf - --exclude=Resources --exclude='*.meta' PragueDrive) | tar xf - -C "$hook_dir"
+python3 unity/Tools/Soundscape/SaloonEngine/install_hook.py --assets "$hook_dir/PragueDrive"
+dotnet run -c Release --project unity/Tools/Soundscape/SaloonEngine/Check -p:Hooked=true -p:Assets="$hook_dir/PragueDrive"
 ```
 
 `scenarios.csv` is the input table (time, rpm, pedal, gear, speed, braking; gear steps, the rest interpolates). It is independent of the dynamics packet. The rpm/speed pairs follow design ratios chosen for the clips only (tyre 0.285 m from the #280 head, final drive 4.44, gears 3.80/2.12/1.41/0.96, reverse 3.27); they are not the dynamics profile.
@@ -56,15 +77,6 @@ Every segment is loudness-matched to −23 LUFS (mono, BS.1770) with 0.5 s gaps,
 | Master taper (hooked) | Master 25 gives 0.12500 of full, as the crossover check expects |
 | Determinism | identical renders |
 
-## Integration (`install_hook.py`, not applied)
+### Historical installer
 
-An anchored installer against main `a845ffa`. Eight anchors in `Assets/PragueDrive/Sound/DriveSynth.cs`, each must match exactly once or nothing is written; it refuses to run twice. `--check` only counts. It adds `public bool Saloon { get; set; }` to `DriveFrame` (a property, so check projects that never set it raise no CS0649), a `saloonMix` ramp and a `saloon` voice that cross-fade in like the crossover (crossover wins if both are set), and copies `SaloonVoice.cs` next to `DriveSynth.cs`. Run `python3 unity/Tools/metadata.py` afterwards for the `.meta`.
-
-Tried in a scratch copy of the full `unity/` tree: the existing `unity/Checks/Sound` suite (with `SaloonVoice.cs` added to its compile list) builds with warnings as errors and exits 0. The caller still has to set `frame.Saloon` from the active car; `DriveFrame.FromCar` is unchanged so this stays independent of the dynamics packet.
-
-## Still needed / not verified
-
-* Unity editor or player: not run. Nothing was listened to on a real output device by the author of this change; the clips are offline renders.
-* `Checks/Sound/Sound.csproj` needs `SaloonVoice.cs` in its compile list after integration (a shared file, so left out here).
-* Setting `Saloon` from the dynamics profile, and the starter level for this car (it reuses the shared starter one-shot).
-* No stereo placement: the voice is mono like the crossover; DriveSynth's existing motor pan for walking applies.
+`install_hook.py` reproduces the prototype against the pre-integration source. It writes only when all nine anchors in `DriveSynth.cs` match once. `--check` counts the anchors without writing. The installer routes the axle into Road even with Crossover off. The mixer test isolates that contribution by comparing the installed Saloon and GT under identical road conditions with Engine and Ambience muted.

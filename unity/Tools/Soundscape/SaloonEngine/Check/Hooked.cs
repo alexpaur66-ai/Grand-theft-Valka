@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using PragueDrive;
 
-// Runs only when built against a DriveSynth patched by install_hook.py.
+// Runs against the production mixer and the historically installed study.
 static class Hooked
 {
     static float[] Read(DriveSynth synth, DriveFrame frame, int frames)
@@ -49,6 +49,18 @@ static class Hooked
         check(Math.Sqrt(diff / loud.Length) > .01, "Hooked voice differs from GT", $"difference {Db(Math.Sqrt(diff / loud.Length)):F1} dBFS");
         check(Rms(loud) > .01, "Hooked level", $"{Db(Rms(loud)):F1} dBFS engine bus at 3000 rpm, 60 % pedal");
         hooked["engine_bus_3000rpm_dbfs"] = Math.Round(Db(Rms(loud)), 2);
+
+        // With combustion and the street bus down, vehicle selection at the
+        // same speed can change only the Road bus. This catches an axle
+        // layer computed by the voice but omitted from the final mix.
+        var roadGt = frame;
+        roadGt.Levels = engine.With(MixBus.Engine, 0).With(MixBus.Road, 100);
+        var roadSaloon = roadGt; roadSaloon.Saloon = true;
+        var roadA = new DriveSynth(48000, false); var roadB = new DriveSynth(48000, false);
+        Read(roadA, roadGt, 24000); Read(roadB, roadSaloon, 24000);
+        var ground = Read(roadA, roadGt, 24000); var axle = Read(roadB, roadSaloon, 24000);
+        for (int i = 0; i < axle.Length; ++i) axle[i] -= ground[i];
+        check(Rms(axle) > .0004, "Hooked axle reaches the Road bus", $"{Db(Rms(axle)):F1} dBFS over identical GT road");
 
         // Pause: the shared mute ramp silences the saloon and resumes without a click.
         var paused = s; paused.Paused = true;

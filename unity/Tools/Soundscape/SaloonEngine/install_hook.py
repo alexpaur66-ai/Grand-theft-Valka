@@ -50,6 +50,10 @@ EDITS = [
      "                lever *= 1 - family;\n"
      "                chassis += family * axle * roadMix.Value;\n"
      "            }\n"),
+    ("            if (modern > 0)\n"
+     "                common += chassis - (wind + tire) * .28f * sealedCabin * roadMix.Value;\n",
+     "            if (modern > 0 || saloonMix.Value > 0)\n"
+     "                common += chassis - (wind + tire) * .28f * sealedCabin * roadMix.Value;\n"),
 ]
 
 
