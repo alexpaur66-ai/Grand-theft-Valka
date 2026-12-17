@@ -1,0 +1,52 @@
+{
+ "buildings": 633,
+ "buildings_facing": 77,
+ "buildings_seen": 80,
+ "collections": 22,
+ "dates": [
+  "2025-10",
+  "2025-11",
+  "2026-01",
+  "2026-02",
+  "2026-03",
+  "2026-07"
+ ],
+ "input_sha256": "b1eab10b500d9127d6bdc7b68aa5a8c0b3888490f9a9c817ef17c1df2aa61fb6",
+ "licences": [
+  "CC-BY-SA-4.0"
+ ],
+ "parameters": {
+  "close_m": 8.0,
+  "default_fov_deg": 60.0,
+  "facing_deg": 60.0,
+  "frontage_m": 25.0,
+  "min_width_deg": 5.0,
+  "range_m": 80.0,
+  "ray_step_deg": 1.0,
+  "seen_m": 60.0
+ },
+ "pictures": 1485,
+ "pictures_inside_a_footprint": 63,
+ "pictures_without_recorded_fov": 9,
+ "retrieved": "2026-12-17",
+ "route_frontage": 159,
+ "route_frontage_facing": 18,
+ "route_frontage_seen": 18,
+ "targets": 104,
+ "targets_facing": 3,
+ "targets_facing_by_zone": {
+  "A": [
+   3,
+   28
+  ],
+  "B": [
+   0,
+   15
+  ],
+  "C": [
+   0,
+   61
+  ]
+ },
+ "targets_seen": 3
+}
