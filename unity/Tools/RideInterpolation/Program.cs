@@ -77,19 +77,21 @@ sealed class Pair : ICar
     public void Step(float s, float g, float b, float st, bool h, bool manoeuvre)
     {
         Car.Step(s, g, b, st, h, manoeuvre); Copy.Step(s, g, b, st, h, manoeuvre);
-        var a = RidePose.Of(Car); var c = Of(Copy);
-        if (!Same(a, c) || Car.Impact != Copy.Impact || Car.Speed != Copy.Speed) Mismatches++;
         View.Advance(Car, s);
-        if (View.LastTicks > 0 && !View.Snapped && View.Fraction != (float)Math.Clamp(Copy.PendingTicks, 0, 1)) FractionMismatches++;
+        if (!Same(RidePose.Of(Car), Of(Copy)) || Car.Impact != Copy.Impact || Car.Speed != Copy.Speed ||
+            Car.Bump != Copy.Bump || Car.Braking != Copy.Braking || Car.Surface != Copy.Surface ||
+            Car.Gear != Copy.Gear || Car.Rpm != Copy.Rpm || Car.Throttle != Copy.Throttle || Car.Slip != Copy.Slip ||
+            Car.TouchedObstacle != Copy.TouchedObstacle || Car.RestoredSafePose != Copy.RestoredSafePose) Mismatches++;
+        if (View.Fraction != (float)Math.Clamp(Copy.PendingTicks, 0, 1)) FractionMismatches++;
     }
 
     public static bool Same(in RidePose a, in RidePose b) =>
         a.X == b.X && a.Z == b.Z && a.Yaw == b.Yaw && a.BodyHeight == b.BodyHeight && a.Pitch == b.Pitch && a.Roll == b.Roll &&
-        a.SteerFL == b.SteerFL && a.Height0 == b.Height0 && a.Height1 == b.Height1 && a.Height2 == b.Height2 &&
-        a.Height3 == b.Height3 && a.Spin0 == b.Spin0 && a.Spin3 == b.Spin3 && a.SteerAngle == b.SteerAngle && a.Crossover == b.Crossover;
+        a.SteerFL == b.SteerFL && a.SteerFR == b.SteerFR && a.Height0 == b.Height0 && a.Height1 == b.Height1 && a.Height2 == b.Height2 &&
+        a.Height3 == b.Height3 && a.Spin0 == b.Spin0 && a.Spin1 == b.Spin1 && a.Spin2 == b.Spin2 && a.Spin3 == b.Spin3 && a.SteerAngle == b.SteerAngle && a.Crossover == b.Crossover;
 }
 
-static class RideCheck
+static partial class RideCheck
 {
     static int failures;
     static void Check(bool ok, string what) { if (!ok) { failures++; Console.WriteLine("FAIL  " + what); } }
@@ -121,8 +123,13 @@ static class RideCheck
             Height = Math.Max(Height, Math.Max(Math.Abs(a.BodyHeight - b.BodyHeight),
                 Math.Max(Math.Max(Math.Abs(a.Height0 - b.Height0), Math.Abs(a.Height1 - b.Height1)), Math.Max(Math.Abs(a.Height2 - b.Height2), Math.Abs(a.Height3 - b.Height3)))));
             double d(float x, float y) => Math.Abs(Math.IEEERemainder(x - y, 360));
-            Angle = Math.Max(Angle, Math.Max(Math.Max(d(a.Yaw, b.Yaw), Math.Max(Math.Abs(a.Pitch - b.Pitch), Math.Abs(a.Roll - b.Roll))),
-                Math.Max(Math.Max(Math.Abs(a.SteerFL - b.SteerFL), d(a.Spin0, b.Spin0)), d(a.Spin3, b.Spin3))));
+            Angle = Math.Max(Angle, Math.Max(d(a.Yaw, b.Yaw), Math.Max(Math.Abs(a.Pitch - b.Pitch), Math.Abs(a.Roll - b.Roll))));
+            Angle = Math.Max(Angle, Math.Abs(a.SteerAngle - b.SteerAngle));
+            for (int i = 0; i < 4; i++)
+            {
+                Angle = Math.Max(Angle, d(a.WheelSteerAngle(i), b.WheelSteerAngle(i)));
+                Angle = Math.Max(Angle, d(a.WheelRollAngle(i), b.WheelRollAngle(i)));
+            }
         }
         public override string ToString() => $"max error vs ideal {Position * 1000:F2} mm position, {Height * 1000:F2} mm height, {Angle:F3}° angle";
     }
@@ -138,12 +145,13 @@ static class RideCheck
     }
 
     // Mirrors Checks/StreetFeel Drive.Run's driver, with any frame clock.
-    static Run Drive(RouteDriver route, DistrictGround d, Func<int, float> frame, int frames, float capKph, bool present = true, bool crossover = false)
+    static Run Drive(RouteDriver route, DistrictGround d, Func<int, float> frame, int frames, float capKph, bool present = true, bool crossover = false, SightLine rain = null)
     {
         var run = new Run();
         var pair = (Pair)route.Spawn(() => new Pair(), d.Sample, d.Obstacles, 0);
         if (crossover) Check(pair.Switch(), "could not switch to the crossover at the start");
         double wall = 0, simTime = 0;
+        float shower = 0;
         float cap = capKph / 3.6f, impact = 0, lastS = -1;
         for (int n = 0; n < frames; ++n)
         {
@@ -160,6 +168,11 @@ static class RideCheck
             float traction = 5.79f * (1f - .66f * speed * speed / (24.5f * 24.5f));
             float gas = Math.Clamp(force / traction, 0, 1), brake = Math.Clamp(-force / 9.6f, 0, 1);
             float dt = frame(n);
+            if (rain != null)
+            {
+                shower = ShowerField.Ramp(shower, true, dt);
+                pair.Wetness = ShowerField.RoadWetness(shower, ShowerField.WheelCover(rain.Overhangs, pair.Car));
+            }
             if (present) pair.Step(dt, gas, brake, steer, remaining < 1.8f);
             else pair.Car.Step(dt, gas, brake, steer, remaining < 1.8f);
             wall += dt;
@@ -208,7 +221,7 @@ static class RideCheck
         var route = new RouteDriver(Data("Route.csv"), d, false);
 
         Console.WriteLine("Gold line outbound, 49 km/h cap. Jolts and peak vertical on the #195/#200 60 Hz display clock; latency in 240 Hz ticks behind the wall clock");
-        Console.WriteLine("  rate | latest tick (today)         | presented (interpolated)     | tick clock        | ideal error | mean lag today → presented");
+        Console.WriteLine("  rate | latest tick (raw)           | presented (interpolated)     | tick clock        | ideal error | mean lag raw → presented");
         foreach (bool cross in new[] { false, true })
         foreach (double hz in new[] { 30, 59.94, 60, 75, 90, 119.88, 120, 143.856, 144, 165, 200, 240 })
         {
@@ -251,6 +264,19 @@ static class RideCheck
             bool same = with.FinalX == without.FinalX && with.FinalZ == without.FinalZ && with.FinalYaw == without.FinalYaw && with.FinalSpeed == without.FinalSpeed;
             Console.WriteLine($"Physics with and without presentation at 144 Hz: final pose identical {same}, impacts {with.Impacts} vs {without.Impacts}");
             Check(same && with.Impacts == without.Impacts, "presentation changed the simulation");
+        }
+
+        var wet = new SightLine(d.Obstacles, overhangs: Data("Overhangs.csv"));
+        foreach (bool cross in new[] { false, true })
+        {
+            var shown = Drive(route, d, _ => 1f / 144, 900 * 144, 48.6f, crossover: cross, rain: wet);
+            var raw = Drive(route, d, _ => 1f / 144, 900 * 144, 48.6f, present: false, crossover: cross, rain: wet);
+            bool same = shown.FinalX == raw.FinalX && shown.FinalZ == raw.FinalZ && shown.FinalYaw == raw.FinalYaw &&
+                        shown.FinalSpeed == raw.FinalSpeed && shown.Impacts == raw.Impacts;
+            Console.WriteLine($"{Name(cross)} wet route at 144 Hz: identical physics {same}, {shown.Impacts} impacts, {shown.Error}");
+            Check(same && shown.Arrived && raw.Arrived && shown.GuardSnaps == 0 && shown.Error.Position < .002 &&
+                  shown.Error.Height < .002 && shown.Error.Angle < .5, $"{Name(cross)} wet route");
+            WetReplay(cross);
         }
 
         // Recovery: a reset mid-drive draws the new pose at once.
@@ -394,6 +420,9 @@ static class RideCheck
             {
                 float turn = Sin(i / 144f * 2.4f) > 0 ? 1 : -1;
                 p.Step(1f / 144, .6f, 0, turn, false);
+                var gauges = new CabinReadings(p.Car, p.View.Pose.SteerAngle, true, true, false);
+                Check(gauges.Wheel == -12 * p.View.Pose.SteerAngle && gauges.Lights && gauges.Left && !gauges.Right &&
+                      gauges.Brake == p.Car.Braking, $"{Name(cross)} rim or lamp diverged");
                 rim = Max(rim, 12f * Abs(p.Car.SteerAngle - p.View.Pose.SteerAngle));
                 err.Add(p.View.Pose, p.Ideal());
             }

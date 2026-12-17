@@ -42,11 +42,11 @@ namespace PragueDrive
             orbit = new PhotoCamera(ground, sight);
         }
 
-        public void Begin(DriveModel car, bool onFoot, PhotoWalk.Stop mark, bool onTram = false)
+        public void Begin(in RidePose pose, bool onFoot, PhotoWalk.Stop mark, bool onTram = false)
         {
             if (active) return;
             this.onFoot = onFoot;
-            crossover = car.IsCrossover;
+            crossover = pose.Crossover;
             riding = onTram;
             this.mark = onFoot ? mark : null;
             origin = lens.transform.position;
@@ -55,7 +55,7 @@ namespace PragueDrive
             active = true;
             hidden = dragging = false;
             notice = null;
-            if (!onFoot) orbit.Begin(car.X, car.BodyHeight, car.Z, car.Yaw);
+            if (!onFoot) orbit.Begin((float)pose.X, pose.BodyHeight, (float)pose.Z, pose.Yaw);
             Compose(new PhotoControls { Reset = true });
         }
 

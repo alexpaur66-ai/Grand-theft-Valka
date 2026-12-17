@@ -1,76 +1,62 @@
 # Ride interpolation (tasks 197–199, 245–247)
 
-High-refresh presentation for both player vehicles, the Vltava GT and the crossover. `DriveModel` advances in whole 240 Hz ticks and the view draws the latest tick, so at most refresh rates each frame holds a varying number of ticks and the drawn car judders (`Checks/StreetFeel`, #195 and its revision #200). `RidePresentation` draws the car one tick (4.17 ms) behind the wall clock, interpolated between two simulated ticks. It reads the model and never writes to it. The simulation, its tick rate and contacts stay as they are.
+The GT and crossover advance in 240 Hz physics ticks. At 144 Hz, one video frame can contain a single tick and the next frame can contain two. Drawing the latest tick makes the car appear to speed up and slow down, even with steady controls. [RidePresentation.cs](../../Assets/PragueDrive/Simulation/RidePresentation.cs) draws one tick behind the simulation clock and uses the fractional tick to keep the motion even.
 
-Run from a checkout of main, or of main with this folder merged (the hooks and the traced copy target main `bff5178`):
+## Reproduce the checks
+
+Run from the repository root with .NET 8 and Python 3.
 
 ```sh
-dotnet run -c Release --project unity/Tools/RideInterpolation   # about 15 s, exits 1 on failure
-python3 unity/Tools/RideInterpolation/make_traced.py --check    # traced model copy is current
-python3 unity/Tools/RideInterpolation/make_hooks.py --check     # hooks.diff current and git-applies cleanly
+dotnet run -c Release --project unity/Tools/RideInterpolation
+python3 -B unity/Tools/RideInterpolation/make_traced.py --check
+python3 -B unity/Tools/RideInterpolation/make_hooks.py --check
+python3 -B unity/Checks/StreetFeel/make_prototype.py --check
+dotnet run -c Release --project unity/Checks/StreetFeel
+dotnet run -c Release --project unity/Checks/StreetFeel -- --wet
 ```
 
-## Files
+- The .NET project compiles the production presentation and drive model directly. It reuses the driver, resampling and jolt metric from [StreetFeel](../../Checks/StreetFeel/README.md). The experimental bump stop stays confined to the StreetFeel prototype.
+- `make_traced.py` generates a test-only copy of the three physics sources. The copy reports the pose after every tick and exposes the fractional tick. The check compares all four wheels, steering, body, impacts, bumps and controls with the live model on the same inputs. It then compares each presented frame with interpolation between the last two *actual* ticks.
+- `make_hooks.py --check` reads the integrated C# files. It checks that every step updates the presentation once, that resets and successful transitions snap it, and that rendering uses the shared pose. The original `hooks.diff` is a historical proposal. To reproduce it against an earlier checkout use `python3 -B unity/Tools/RideInterpolation/make_hooks.py --source /path/to/bff5178 --check`. The runtime already includes the integration.
 
-- `RidePresentation.cs`: the proposal. `RidePose` (plain struct: position, yaw, heave, pitch, roll, steering, four hub heights, wheel spins and which body it belongs to) and `RidePresentation` (`Snap`, `Advance`, `Pose`, `GuardSnaps`). Pure C#, no UnityEngine, no allocation per frame. Intended home: `Assets/PragueDrive/Simulation/RidePresentation.cs` with a new `.meta`.
-- `make_hooks.py` → `hooks.diff`: the call-site changes, held as exact text replacements and written out as a diff by the script. `--check` fails if the diff is stale, if `git apply --check` rejects it, if any line ends in whitespace (blank context lines are written empty, which `git apply` accepts), if `GtView.Place`, `GtCabin.Aim(RidePose)` or `DriveCamera.Follow` still read body, wheel or steering geometry from the model, or if a pose-restoring call lacks a `Presentation.Snap`.
-- `make_traced.py` → `Traced/TracedModel.g.cs`: a test-only copy of `DriveModel.cs`, `DriveRide.cs` and `DriveContacts.cs` with a callback after every tick and read access to the tick accumulator. The check steps it beside the real model with the same inputs and requires identical poses on every frame, so its per-tick trace is the ground truth.
-- `Program.cs`, `RideInterpolation.csproj`: the check. It reuses `Checks/StreetFeel/Feel.cs`, `RouteDriver.cs` and `Cars.cs` read-only (same resampling, jolt rule and driver) and leaves #200's harness unchanged.
-- `results.txt`: output of the run below.
+## Runtime contract
 
-## Hooks (22 replacements in 5 files)
+`PragueGame` calls `Advance(Car, dt)` immediately after `Car.Step` with the same time interval. The presentation mirrors the model's 250 ms clamp and fractional-tick rounding. Simulation, road grip, collisions, traffic, signal requests, scoring and control decisions use the current model. The presentation never writes back.
 
-- `PragueGame`: one `RidePresentation` for whichever body is active. `Advance(Car, dt)` right after `Car.Step`. `Snap` after `Car.Reset` (start, recovery, district edge), after a successful `walk.TryExit(Car)` (it calls `Park`, which resets heave, pitch, roll and tyre contacts; this is the review finding on this PR), after `Car.TrySwitchVehicle()` (F5: new body, wheelbase and parked ride) and on re-entry. Every `gt.Place` and `rig.Follow` gets the pose.
-- `GtView.Place`: shell, doors (`PlaceDoors` uses the shell offset and lean), cockpit and both mirrors (children of the shell), wheels, calipers and the contact patch from the pose. Hub spacing still comes from `car.Side`/`car.End`, which is safe because the pose snaps whenever the body changes. Lamps read the model.
-- `GtCabin.Aim(in RidePose)`: the seat camera uses the same pose as the shell and cockpit, with each body's eye and pitch. The old `Aim(DriveModel)` remains as a wrapper.
-- `CabinReadings` and `GtCabin.Place` take the presented steering angle, so the GT rim and gloves and the crossover rim turn with the drawn front wheels. Speed, revs, gear and lamps still read the model.
-- `DriveCamera.Follow`: position and attitude from the pose; speed, vehicle and zoom from the model. `Snap` and `Cycle` read the model as today; at those moments the two agree.
+For a single tick the previous pose is exact. For multiple ticks in one frame, the previous pose is estimated along the chord from the last sample. The estimate uses signed speed and wheel radius to restore whole wheel turns during a stall. Yaw and wheel spin wrap across their angle boundaries. Interpolation adds about 2.1–4.2 ms of average latency compared with drawing the latest tick. On a contact or a return to a safe pose, the display immediately shows the resolved pose.
 
-## How it works
+`Snap` clears the presentation clock at a start, recovery, F5 body change, successful exit and re-entry. Walking, the map, photo mode and lost focus hold the car. Changing the driving camera uses the same held pose and preserves the partial tick. A guard catches an unexpected body change or a jump exceeding 0.25 m per tick plus 5 cm.
 
-`Advance(car, dt)` mirrors `DriveModel.Step`'s accumulator exactly (same 250 ms clamp, same `+ .001` rounding), so it knows how many ticks ran and the fraction of a tick left over. It keeps two poses one tick apart and draws `Lerp(previous, latest, fraction)`. With one tick in a frame the previous pose is exact. With several, it is taken on the chord of the frame; wheel spin restores whole turns from the speed and the active body's wheel radius first, so a stall cannot spin a wheel backwards. Angles take the shorter way round. Contact frames (`TouchedObstacle`) and restored poses draw the resolved pose unblended, so an impact is never softened. Paused frames do not call it, so the pose holds.
+The shell carries the doors, dashboard and mirrors. Hubs, calipers, steering rim, gloves, shadow, headlight beam, rain mask, sheltered windscreen, spray, skid endpoints and driving and photo cameras use the same presentation. Speed, dials, indicators, sound and braking remain responsive to the current model. The live mirror keeps its own capture cadence.
 
-Guard: if a ticked frame finds a different body than the last pose, or a step longer than 0.25 m per tick plus 5 cm (well beyond the 24.5 m/s drive limit), it draws the model unblended and counts `GuardSnaps`. A missed `Snap` after a teleport or switch therefore costs one frame without interpolation, never a streak across the district. In all route drives below `GuardSnaps` stays 0.
+## Controlled route results
 
-## Results (main `bff5178`, .NET 8, dry)
+[results.txt](results.txt) records the .NET run on the outbound gold line with a 48.6 km/h cap. The table counts jolts on StreetFeel’s common 60 Hz comparison clock. Each pair compares the latest tick with the presented pose. The last column gives the maximum horizontal and angular errors against the per-tick trace.
 
-Gold line outbound at the 49 km/h cap, measured on the 60 Hz display clock that #200 keeps for display comparisons. "Today" reproduces the StreetFeel frame-clock column (latest tick drawn). Both bodies, 30–240 Hz including fractional rates.
-
-| rate | GT jolts today → presented | crossover jolts today → presented | worst error vs ideal, GT / crossover |
+| Rate | GT jolts | Crossover jolts | GT / crossover errors |
 |---|---|---|---|
 | 30 Hz | 0 → 0 | 0 → 0 | 0.37 mm 0.37° / 0.35 mm 0.36° |
-| 59.94 Hz | 38 → 0 | 40 → 1 | 0.15 mm 0.19° / 0.19 mm 0.04° |
-| 60 Hz | 0 → 0 | 1 → 1 | 0.21 mm 0.20° / 0.21 mm 0.19° |
-| 75 Hz | 131 → 0 | 141 → 1 | 0.21 mm 0.20° / 0.18 mm 0.19° |
-| 90 Hz | 151 → 0 | 149 → 1 | 0.17 mm 0.14° / 0.16 mm 0.14° |
+| 59.94 Hz | 38 → 0 | 40 → 1 | 0.16 mm 0.19° / 0.19 mm 0.04° |
+| 60 Hz | 0 → 0 | 1 → 1 | 0.21 mm 0.20° / 0.20 mm 0.19° |
+| 75 Hz | 133 → 0 | 141 → 1 | 0.21 mm 0.20° / 0.18 mm 0.19° |
+| 90 Hz | 151 → 0 | 150 → 1 | 0.17 mm 0.14° / 0.16 mm 0.14° |
 | 119.88 Hz | 38 → 0 | 39 → 1 | 0.12 mm 0.07° / 0.13 mm 0.02° |
 | 120 Hz | 0 → 0 | 1 → 1 | 0.13 mm 0.08° / 0.13 mm 0.07° |
 | 143.856 Hz | 112 → 0 | 118 → 1 | 0.12 mm 0.06° / 0.12 mm 0.06° |
 | 144 Hz | 88 → 0 | 96 → 1 | 0.12 mm 0.06° / 0.13 mm 0.06° |
-| 165 Hz | 121 → 0 | 116 → 1 | 0.12 mm 0.04° / 0.12 mm 0.04° |
-| 200 Hz | 111 → 0 | 105 → 1 | 0.12 mm 0.04° / 0.12 mm 0.05° |
+| 165 Hz | 119 → 0 | 115 → 1 | 0.12 mm 0.04° / 0.12 mm 0.04° |
+| 200 Hz | 113 → 0 | 105 → 1 | 0.12 mm 0.04° / 0.12 mm 0.05° |
 | 240 Hz | 0 → 0 | 1 → 1 | 0 / 0 |
 
-From 59.94 Hz up, the crossover's single remaining jolt also appears on the 240 Hz tick clock at the same rate, so it is an event in that body's simulated ride on this route, not frame judder. The check requires presented jolts ≤ tick-clock jolts and a peak below max(4 m/s², 1.25 × tick clock). Where on the route it happens was not investigated here. Peaks and latency per rate are in `results.txt`.
+The remaining crossover jolt also appears in the tick trace. The test permits no extra jolts over that trace and caps peak vertical acceleration at the larger of 4 m/s² and 1.25 times the reference peak. These drives use static obstacles. Actual rendering cadence and dynamic traffic can differ.
 
-Latency: the presented car is always exactly one tick, 4.17 ms, behind the wall clock; today it is 0–1 tick behind, varying frame to frame, which is the judder. Added mean latency is 0.5–1 tick (2.1–4.2 ms), one full tick at 30/60/120/240 Hz.
+- **Wet driving.** Both 144 Hz wet route runs arrived without impacts. Final position, heading and speed matched the runs without presentation exactly. Maximum horizontal error was 0.13 mm, maximum height error 0.58 mm.
+- **Replay.** [WetReplay.cs](WetReplay.cs) drives both vehicles over a synthetic 15 cm step, under a roof and onto a braking strip. It checks sub-tick frames, the wiper clock, recorded poses, wet rear contact patches, an attempted moving swap, stepping out and back in through a usable door, and two stopped body changes with wetness preserved.
+- **Discontinuities.** All 467 GT and 440 crossover impact frames showed the resolved pose. Parking while the suspension was still settling removed a potential 1.73° pitch mismatch on foot. The guard caught a deliberately missed body change and a 140 m teleport.
+- **Frame pacing.** An irregular sequence with pauses and stalls produced 59 raw jolts and four presented jolts. A repeated run returned the same pose hash. Two million presentation calls allocated zero bytes in the .NET test.
 
-Other checks, all passing, for both bodies where it applies:
+## Player verification
 
-- **Switching** (F5 at a stop, GT → crossover and back): the first frame equals the model exactly, with the new body flag; the next 3 s stay within 0.07 mm and 0.01° of the ideal; no guard snaps.
-- **Missed Snap guard**: a switch without `Snap` and a 140 m teleport without `Snap` are each drawn exactly on the next ticked frame.
-- **Exit while settling** (review finding): braking from 40 km/h to a stop and getting out, `Park` resets the ride. Without the new `Snap` the parked car would stay drawn 1.73° pitched (crossover also 3.7 mm high) for the whole walk; with it the pose is exact.
-- **Steering**: in a 144 Hz slalom a rim driven from the model would differ from the drawn front wheels by up to 30.6° (GT) and 31.7° (crossover) of rim angle; the hooks feed the rim the presented angle. Presented error 0.09 mm, 0.10°.
-- **Irregular frames** (seeded 3–45 ms frames, zero-length frames, 0.4 s stalls; 30 Hz clock): 59 jolts drawing the latest tick, 4 presented (at the stalls); 1.12 mm, 0.21° from the ideal; never drawn backwards. A second run of the same frame sequence gives a bit-identical pose hash, and two full runs print identical output apart from the timing line.
-- **Physics unchanged**: the 144 Hz drive with and without the presentation ends with identical position, yaw and speed and the same impact count; the traced copy matches the model on every frame of every run, including switches and parks.
-- **Recovery, pause, rest**: a reset draws the new pose that frame; 200 paused frames leave the pose bit-identical and the first resumed frame moves one frame of travel; no drift over 2 s parked.
-- **Reverse, wrapping, impacts** (both bodies): reverse within 0.10 mm, 0.04°; ±180° yaw and 360° spin wrap correctly; every contact frame (467 GT, 440 crossover) is drawn unblended and never past the resolved pose.
-- **Cost**: about 150–220 ns per `Advance` on this container's .NET 8 (not Unity Mono or IL2CPP), 0 bytes allocated over 2,000,000 calls.
+The [Unity compiler check](../Editor/README.md) covers Windows Mono and the Editor assemblies. The Windows smoke run verifies the moving driver's eye and a frozen pose during map and photo transitions. Include `--prague-crossover` to repeat the moving seat check after a body change.
 
-## Not tested
-
-- Unity editor or player, real GPU frame pacing, and `hooks.diff` compiling in Unity. `git apply --check` passes on main `bff5178`. All numbers come from the .NET model and a controlled clock.
-- Doors, cockpit and mirror alignment are covered only by the static rule in `make_hooks.py --check` (they are children of the placed shell), not by a render.
-- Camera changes and the crossover hood view were not exercised in Unity.
-- `Replay`, `HillRun` and `Parking` checks drive the model directly and are unaffected; the in-game replay view, if it draws a car, is not hooked here.
-- Moving traffic, tram and residents; wet runs.
+In a player, drive over a kerb and through the garage threshold in rain. Check the view from the seat and bonnet, hold rear view, cycle the cameras and return from a photo. Watch for a one-frame jump in the rim, shadow, tyres or headlight beam. Enable the GT mirror and check its first image after a recovery. Play mode, live rendering and target-device frame timing still need a licensed Unity run.

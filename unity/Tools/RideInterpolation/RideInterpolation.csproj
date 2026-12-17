@@ -9,11 +9,13 @@
     <SF>../../Checks/StreetFeel</SF>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Production model, the #195 harness pieces reused read-only, and this proposal. -->
+    <!-- Production simulation and presentation, plus the StreetFeel driver and metrics. -->
     <Compile Include="$(PD)/Simulation/*.cs" />
-    <Compile Include="$(PD)/Geography/DistrictGround.cs" />
+    <Compile Include="$(PD)/Geography/*.cs;$(PD)/Walking/Walk*.cs" />
+    <Compile Include="$(PD)/Atmosphere/ShowerField.cs;$(PD)/Cabin/CabinReadings.cs;$(PD)/Cabin/WiperDrive.cs" />
+    <Compile Include="$(PD)/Replay/DriveRecorder.cs;$(PD)/Skids/SkidTrail.cs;$(PD)/Skids/View/GtSkids.cs" />
     <Compile Include="$(SF)/Feel.cs;$(SF)/RouteDriver.cs;$(SF)/Cars.cs;$(SF)/Prototype/StreetFeelModel.g.cs" />
-    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv"
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Smichov/Overhangs.csv"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

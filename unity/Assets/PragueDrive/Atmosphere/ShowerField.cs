@@ -156,12 +156,15 @@ namespace PragueDrive
         // Centre of the GT's sloped pane, ahead of the driver's seat. A roof
         // can clear this point while the rear tyres are still outside.
         internal static float GlassRain(float rain, ReadOnlySpan<(DriveObstacle area, float height)> roofs,
-                                        DriveModel car)
+                                        DriveModel car) => GlassRain(rain, roofs, RidePose.Of(car));
+
+        internal static float GlassRain(float rain, ReadOnlySpan<(DriveObstacle area, float height)> roofs,
+                                        in RidePose pose)
         {
             if (rain <= 0) return 0;
-            float yaw = car.Yaw * (PI / 180);
-            return rain * (1 - CoverAt(roofs, car.X + .65f * Sin(yaw), car.BodyHeight + 1.055f,
-                                       car.Z + .65f * Cos(yaw)));
+            float yaw = pose.Yaw * (PI / 180);
+            return rain * (1 - CoverAt(roofs, (float)pose.X + .65f * Sin(yaw), pose.BodyHeight + 1.055f,
+                                       (float)pose.Z + .65f * Cos(yaw)));
         }
 
         internal static float WheelCover(ReadOnlySpan<(DriveObstacle area, float height)> roofs, DriveModel car)

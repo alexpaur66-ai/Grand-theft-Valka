@@ -187,28 +187,31 @@ namespace PragueDrive
             part.SetPropertyBlock(tint);
         }
 
-        public void Place(DriveModel car, DistrictGround ground, bool headlight, bool blinkLeft, bool blinkRight)
+        // Geometry follows the presented pose (Tools/RideInterpolation): shell,
+        // doors, cockpit, mirrors and wheels. Lamps and instruments read the model.
+        public void Place(DriveModel car, in RidePose pose, DistrictGround ground, bool headlight, bool blinkLeft, bool blinkRight)
         {
-            Quaternion yaw = Quaternion.Euler(0, car.Yaw, 0);
-            root.SetPositionAndRotation(new Vector3(car.X, 0, car.Z), yaw);
-            Quaternion lean = Quaternion.Euler(car.Pitch, 0, car.Roll);
-            Vector3 offset = Vector3.up * car.BodyHeight + Pivot - lean * Pivot;
+            float carX = (float)pose.X, carZ = (float)pose.Z;
+            Quaternion yaw = Quaternion.Euler(0, pose.Yaw, 0);
+            root.SetPositionAndRotation(new Vector3(carX, 0, carZ), yaw);
+            Quaternion lean = Quaternion.Euler(pose.Pitch, 0, pose.Roll);
+            Vector3 offset = Vector3.up * pose.BodyHeight + Pivot - lean * Pivot;
             foreach (var piece in shell) piece.SetLocalPositionAndRotation(offset, lean);
             shellOffset = offset;
             shellLean = lean;
             PlaceDoors();
             for (int i = 0; i < 4; i++)
             {
-                Vector3 hub = new Vector3(car.Side(i), car.WheelHeight(i), car.End(i));
-                Quaternion steer = Quaternion.AngleAxis(car.WheelSteerAngle(i), Vector3.up);
-                wheel[i].SetLocalPositionAndRotation(hub, steer * Quaternion.AngleAxis(car.WheelRollAngle(i), Vector3.right));
+                Vector3 hub = new Vector3(car.Side(i), pose.WheelHeight(i), car.End(i));
+                Quaternion steer = Quaternion.AngleAxis(pose.WheelSteerAngle(i), Vector3.up);
+                wheel[i].SetLocalPositionAndRotation(hub, steer * Quaternion.AngleAxis(pose.WheelRollAngle(i), Vector3.right));
                 if (caliper[i]) caliper[i].SetLocalPositionAndRotation(hub, steer);
             }
-            float sin = Mathf.Sin(car.Yaw * Mathf.Deg2Rad), cos = Mathf.Cos(car.Yaw * Mathf.Deg2Rad);
+            float sin = Mathf.Sin(pose.Yaw * Mathf.Deg2Rad), cos = Mathf.Cos(pose.Yaw * Mathf.Deg2Rad);
             for (int i = 0; i < patch.Length; i++)
             {
-                float x = car.X + patch[i].x * cos + patch[i].z * sin;
-                float z = car.Z - patch[i].x * sin + patch[i].z * cos;
+                float x = carX + patch[i].x * cos + patch[i].z * sin;
+                float z = carZ - patch[i].x * sin + patch[i].z * cos;
                 patch[i].y = ground.Sample(x, z).Height + .019f;
             }
             contact.vertices = patch;
@@ -223,9 +226,9 @@ namespace PragueDrive
             {
                 Brightness(repeatLeft, leftLevel);
                 Brightness(repeatRight, rightLevel);
-                crossover.Place(new CabinReadings(car, headlight, blinkLeft, blinkRight));
+                crossover.Place(new CabinReadings(car, pose.SteerAngle, headlight, blinkLeft, blinkRight));
             }
-            else cabin.Place(car, headlight, blinkLeft, blinkRight);
+            else cabin.Place(car, pose.SteerAngle, headlight, blinkLeft, blinkRight);
         }
     }
 }

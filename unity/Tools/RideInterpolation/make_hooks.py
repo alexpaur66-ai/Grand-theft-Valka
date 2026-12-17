@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate hooks.diff, the call-site changes that wire RidePresentation in.
+"""Audit live presentation consumers, or reproduce the original hooks.diff proposal.
+
+The default path checks production and never rewrites any source. For
+historical comparisons pass --source with an unmodified pre-integration
+checkout (bff5178). That path alone runs the generator below.
 
 Each hook is an exact text replacement in a production file. The script
 requires every 'old' text to occur exactly once in the current file, writes
@@ -13,10 +17,10 @@ a unified diff that `git apply` accepts, and checks the patched sources:
 - every DriveModel call that restores a pose (Reset, a successful exit that
   parks the car, TrySwitchVehicle) is followed by Presentation.Snap.
 
-python3 make_hooks.py           # rewrite hooks.diff from the working tree
-python3 make_hooks.py --check   # fail if hooks.diff is stale or a rule breaks
-Run from a checkout of main (or of the merge result): the hooks target main.
+python3 make_hooks.py --check                   # check the integrated runtime
+python3 make_hooks.py --source /path/to/bff5178 --check  # reproduce the original proposal
 """
+import argparse
 import difflib
 import pathlib
 import re
@@ -269,17 +273,17 @@ def diff(files: dict) -> str:
     return "".join(out)
 
 
-def rules(files: dict, text: str) -> list:
+def rules(files: dict, text: str, methods=POSE_ONLY, restores=RESTORES) -> list:
     problems = []
     for n, line in enumerate(text.splitlines(), 1):
         if line != line.rstrip():
             problems.append(f"hooks.diff:{n} ends in whitespace")
-    for path, signature in POSE_ONLY:
+    for path, signature in methods:
         body = method_body(files[path], signature)
         for m in MODEL_GEOMETRY.finditer(body):
             problems.append(f"{path}: {signature.split('(')[0].split()[-1]} reads car.{m.group(1)} from the model")
     game = files[PD + "Runtime/PragueGame.cs"]
-    for pattern in RESTORES:
+    for pattern in restores:
         for m in re.finditer(pattern, game):
             window = game[m.end():m.end() + 600]
             if "Presentation.Snap(Car)" not in window:
@@ -301,11 +305,47 @@ def git_apply_check(text: str) -> str:
     return "" if r.returncode == 0 else r.stderr.decode()
 
 
+def check_runtime():
+    methods = POSE_ONLY + [
+        (PD + "Runtime/DriveCamera.cs", "public void Snap(in RidePose pose"),
+        (PD + "Runtime/DriveCamera.cs", "public void Opening(in RidePose pose"),
+        (PD + "Runtime/PhotoMode.cs", "public void Begin(in RidePose pose"),
+        (PD + "Atmosphere/PragueAtmosphere.cs", "internal void UpdateLights(Vector3 camera, in RidePose pose"),
+        (PD + "Atmosphere/StreetShower.cs", "internal void Sync(Camera lens, DriveModel car, in RidePose pose"),
+        (PD + "Skids/View/GtSkids.cs", "internal bool Step(DriveModel car, in RidePose pose"),
+        (PD + "Skids/View/GtSkids.cs", "Vector3 Patch(DriveModel car, in RidePose pose"),
+    ]
+    paths = {p for p, _ in methods} | {PD + "Runtime/PragueGame.cs"}
+    files = {p: (ROOT / p).read_text(encoding="utf-8") for p in paths}
+    problems = rules(files, "", methods, RESTORES + [r"walk\.TryEnter\(\)"])
+    game = files[PD + "Runtime/PragueGame.cs"]
+    if game.count("Car.Step(") != 1 or not re.search(r"Car\.Step\(dt,[^;]+;\s*Presentation\.Advance\(Car, dt\);", game):
+        problems.append("Advance must immediately follow the single simulation step")
+    for call in ("gt.Place(Car, Ride,", "rig.Follow(Car, Ride,", "rig.Cycle(Ride)", "photo.Begin(Ride,",
+                 "UpdateLights(lens.transform.position, Ride,", "Sync(lens, Car, Ride,", "skids.Step(Car, Ride,",
+                 "GlassRain(rain, sight.Overhangs, Ride)", "WheelCover(sight.Overhangs, Car)"):
+        if call not in game:
+            problems.append("PragueGame.cs: expected " + call)
+    if (HERE / "RidePresentation.cs").exists() or not (ROOT / PD / "Simulation/RidePresentation.cs").is_file():
+        problems.append("Keep a single RidePresentation.cs under Assets/PragueDrive/Simulation")
+    if problems:
+        sys.exit("\n".join(problems))
+    print(f"Production presentation verified in {len(paths)} files, one Advance per Step, snap after every restore")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=pathlib.Path, help="Reproduce the original proposal on a pre-integration tree")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    if args.source is None:
+        check_runtime()
+        sys.exit(0)
+    ROOT = args.source.resolve()
     files = patched()
     text = diff(files)
     problems = rules(files, text)
-    if "--check" in sys.argv[1:]:
+    if args.check:
         if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
             problems.append("hooks.diff is stale: run python3 make_hooks.py")
         failed = git_apply_check(text)

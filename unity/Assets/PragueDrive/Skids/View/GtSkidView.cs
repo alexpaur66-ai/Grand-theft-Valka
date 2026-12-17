@@ -69,9 +69,9 @@ namespace PragueDrive
             renderer.enabled = false;
         }
 
-        internal void Step(DriveModel car, float dt, float frameSeconds, float throttle, float brake, bool handbrake)
+        internal void Step(DriveModel car, in RidePose pose, float dt, float frameSeconds, float throttle, float brake, bool handbrake)
         {
-            if (skids.Step(car, dt, frameSeconds, throttle, brake, handbrake))
+            if (skids.Step(car, pose, dt, frameSeconds, throttle, brake, handbrake))
             {
                 int start = skids.WriteStart;
                 int count = Math.Min(skids.WriteCount, GtSkids.Limit - start);
