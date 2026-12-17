@@ -22,6 +22,10 @@
     <Compile Include="$(PragueAssets)/Transit/TramVisit.cs" />
     <Compile Include="$(PragueAssets)/Traffic/StreetTraffic.cs" />
     <Compile Include="$(PragueAssets)/Traffic/StreetVehicles.cs" />
+    <Compile Include="$(PragueAssets)/Traffic/JunctionDrive.cs" />
+    <Compile Include="$(PragueAssets)/Signals/SignalCycle.cs" />
+    <Compile Include="$(PragueAssets)/Signals/SignalDispatch.cs" />
+    <Compile Include="$(PragueAssets)/Signals/AndelJunction.cs" />
     <None Include="$(PragueFootData)/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PragueFootData)/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PragueFootData)/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
