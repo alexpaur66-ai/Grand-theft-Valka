@@ -30,6 +30,9 @@ namespace PragueDrive
         /// <summary>Restart a finished plan when the walker is this far from every leg of it.</summary>
         public const float StrayDistance = 6f;
         const int RawLimit = 4096, HeapLimit = MaxExpansions*8 + 16, Lookahead = 40;
+        // A narrow aisle beside a parked car can fit the swept body but miss
+        // the grid centres. Link to the door only after a full sweep of the leg.
+        const float DoorLink = 4f;
         // Prefer footways. Crossing a road is allowed but costs a third more.
         const float RoadCost = 1.35f, GrassCost = 1.15f, ClimbCost = 2;
 
@@ -142,7 +145,7 @@ namespace PragueDrive
             return Result = result;
         }
 
-        /// <summary>Plan the whole route now. Up to about half a second on the hill.</summary>
+        /// <summary>Plan the whole route synchronously. Long routes can take several seconds.</summary>
         public FootRouteResult Plan(WalkModel walker)
         {
             if (Begin(walker) != FootRouteResult.Running) return Result;
@@ -215,8 +218,11 @@ namespace PragueDrive
         public FootRouteResult Step(int budget)
         {
             if (!Planning) return Result;
-            long limit = (long)LegTests + Math.Max(1, budget);
-            if (phase == Phase.Search && !Search(limit)) return Result;
+            budget = Math.Max(1, budget);
+            long limit = (long)LegTests + budget;
+            // Obsolete heap entries can be discarded without testing a leg.
+            // They still count as work in a frame slice.
+            if (phase == Phase.Search && !Search(limit, Math.Min(HeapLimit, 2L * budget))) return Result;
             if (phase == Phase.Reduce) Reduce(limit);
             return Result;
         }
@@ -265,12 +271,12 @@ namespace PragueDrive
         }
 
         // Returns true when the search has finished, successfully or not.
-        bool Search(long limit)
+        bool Search(long limit, long popsLeft)
         {
             var walker = planner;
             while (heapCount > 0)
             {
-                if (LegTests >= limit) return false;
+                if (LegTests >= limit || popsLeft-- <= 0) return false;
                 int i = Pop(out float f);
                 if (closed[i] != 0) continue;
                 if (f >= best) break;
@@ -284,7 +290,7 @@ namespace PragueDrive
                     if (!(s == 0 ? leftOpen : rightOpen)) continue;
                     Vector2 door = s == 0 ? left : right;
                     float d = Vector2.Distance(p, door);
-                    if (d > Spacing*1.5f) continue;
+                    if (d > DoorLink) continue;
                     float h = level[i];
                     if (!Leg(walker, p, door, ref h)) continue;
                     if (cost[i] + d < best) { best = cost[i] + d; goal = i; goalSide = s; }

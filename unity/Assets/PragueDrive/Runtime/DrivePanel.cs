@@ -180,6 +180,7 @@ namespace PragueDrive
             bool showPin = game.Pin.Active && !game.Challenges.HillDriving &&
                 (full || game.OnFoot || !game.Challenges.ShowParking && !NearHillStart(game));
             if (showPin) PinPath(game.Pin, area, x, z + h, area.width / w);
+            WalkBackPath(game, area, x, z + h, area.width / w);
             ChallengeGates(game, area, x, z + h, area.width / w, full);
             Vector2 ScreenPoint(float east, float north) => new Vector2(
                 area.x + (east - x) / w * area.width, area.yMax - (north - z) / h * area.height);
@@ -329,7 +330,8 @@ namespace PragueDrive
             Text(b, y + 490, 223, 26, "3.2 km    ·    Approx. 92 m climb", 15, Steel, compact);
             Text(b, y + 514, 223, 25, game.RainUnavailable ? "Rain unavailable. Press F3 to retry."
                 : game.Indoors ? "E    Leave at the entrance"
-                : game.OnFoot ? "P    Parked car, use either door"
+                : game.WalkBackAvailable ? "HOME    Walk back to the car"
+                : game.OnFoot ? "P    Parked car marker"
                 : "Follow gold or explore freely.", 15, Steel, compact);
             if (Action(b + 233, y + 495, 136, 39, game.Raining ? "F3   RAIN ON" : "F3   RAIN OFF"))
                 game.ToggleRain();
@@ -353,6 +355,7 @@ namespace PragueDrive
             float cueX = game.InSeat ? left + 222 : left;
             float cueY = game.InSeat ? height - 85 : top - 63;
             if (game.OnTram) TramCard(game, left, top - 78);
+            else if (game.ReturnWalk is WalkBackGuide guide) WalkBackCard(guide, left, top - 107);
             else if (game.Pin.Active)
             {
                 if (game.Challenges.HillDriving) TurnHint(game.Guide.Cue, cueX, cueY);

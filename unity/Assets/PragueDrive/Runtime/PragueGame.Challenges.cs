@@ -54,6 +54,7 @@ namespace PragueDrive
 
         internal void ClearDestination()
         {
+            CancelWalkBack();
             Pin.Clear();
             Challenges?.Select(null);
         }

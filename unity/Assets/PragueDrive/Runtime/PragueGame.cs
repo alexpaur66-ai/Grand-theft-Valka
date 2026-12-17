@@ -358,6 +358,7 @@ namespace PragueDrive
 
         void ResetTo(FreeDriveMap.Place p)
         {
+            CancelWalkBack();
             Challenges.Invalidate(Car, teleported: true);
             flats.Exit();
             CloseGt();
@@ -460,6 +461,7 @@ namespace PragueDrive
                     Show("Move closer to either door of the car");
                     return;
                 }
+                CancelWalkBack();
                 CloseGt();
                 gt.SetOccupied(true);
                 rig.Snap(Car);
@@ -525,6 +527,7 @@ namespace PragueDrive
 
             var previous = gt;
             if (!Car.TrySwitchVehicle()) return false;
+            CancelWalkBack();
             ChallengeVehicleChanged(!Car.IsCrossover);
             previous.SetSeat(false);
             previous.SetActive(false);
@@ -574,6 +577,7 @@ namespace PragueDrive
 
         internal void Drive()
         {
+            if (State == Mode.Map) ReturnWalk?.Inspect(walk);
             dashboard.CloseExplorer();
             controller.Reset();
             State = Mode.Driving;
@@ -768,6 +772,7 @@ namespace PragueDrive
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
             CheckMapKeys();
+            StepWalkBack();
             if (State != Mode.Photo && Input.GetKeyDown(KeyCode.F8)) ToggleController();
             XboxDriveInput pad = useController
                 ? controller.Read(true, Application.isFocused, Time.realtimeSinceStartupAsDouble) : default;
@@ -775,6 +780,11 @@ namespace PragueDrive
             if (State == Mode.Map && dashboard.ExploreKeys(this, menu,
                 pad.WasPressed(XboxDriveButtons.Pause), pad.WasPressed(XboxDriveButtons.Accept))) return;
             if (State == Mode.Map && dashboard.MixKeys(this)) return;
+            if (State == Mode.Map && !dashboard.Mixing && WalkBackAvailable && Input.GetKeyDown(KeyCode.Home))
+            {
+                ToggleWalkBack();
+                return;
+            }
             if (State == Mode.Photo)
             {
                 if (menu) LeavePhoto(true);
@@ -796,6 +806,7 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && !visit.Busy && Pressed(KeyCode.U))
             {
+                CancelWalkBack();
                 controller.Reset();
                 photo.Begin(Car, OnFoot, Picture, OnTram);
                 gt.SetSeat(false);
@@ -859,7 +870,11 @@ namespace PragueDrive
                 string result = flats.Use(walk, Car, sound);
                 if (result.Length > 0)
                 {
-                    if (Indoors) CloseGt();
+                    if (Indoors)
+                    {
+                        CancelWalkBack();
+                        CloseGt();
+                    }
                     walkingDrag = false;
                     Show(result);
                     Follow(0);
@@ -1051,6 +1066,7 @@ namespace PragueDrive
 
         void OnDisable()
         {
+            CancelWalkBack();
             shelterLight?.Suspend();
             if (State == Mode.Photo) LeavePhoto(true);
             if (Indoors)

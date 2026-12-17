@@ -156,11 +156,14 @@ namespace PragueDrive
 
         public bool CanEnter => CanEnterFrom(out _);
 
+        internal bool AtParkedVehicle(DriveModel vehicle) =>
+            Active && ReferenceEquals(car, vehicle) && car.X == parked.X && car.Z == parked.Z &&
+            car.Yaw == parkedYaw && Abs(car.Speed) <= MaxExitSpeed;
+
         bool CanEnterFrom(out float offset)
         {
             offset = 0;
-            if (!Active || car.X != parked.X || car.Z != parked.Z ||
-                car.Yaw != parkedYaw || Abs(car.Speed) > MaxExitSpeed) return false;
+            if (!AtParkedVehicle(car)) return false;
             offset = Vector2.Dot(point - Center, Right);
             if (Abs(offset) < DriveModel.HalfWidth) return false;
             Vector2 door = Center + Right*(Sign(offset)*DriveModel.HalfWidth);

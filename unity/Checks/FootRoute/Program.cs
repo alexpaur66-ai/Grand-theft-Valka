@@ -10,7 +10,7 @@ using static System.MathF;
 // Plans are replayed by the unchanged WalkModel with live traffic and the
 // crowd. The check steers like a player following the hint; the game itself
 // never walks the player.
-static class Program
+static partial class Program
 {
     static string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
@@ -71,15 +71,22 @@ static class Program
         if (!(bool)SwitchVehicle.Invoke(car, null)) throw new Exception("Vehicle switch refused");
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
         var scene = new Scene();
+        if (args.Length == 1 && args[0] == "--garage-only")
+        {
+            GarageReturns(scene);
+            Environment.Exit(failures == 0 ? 0 : 1);
+            return;
+        }
         var andel = Map.Starts[0];
         Console.WriteLine($"GT start 1 at ({andel.X:F3}, {andel.Z:F3}) yaw {andel.Yaw:F1}");
         var hill = new FlatPlan("Hill", File.ReadAllText(Data("HillPlan.csv")));
         var city = new FlatPlan("City", File.ReadAllText(Data("CityPlan.csv")));
 
-        var tramEnd = new Vector2(53.867f, -122.798f);
+        var tramLanding = TramVisit.Landings(destination: true)[0];
+        var tramEnd = new Vector2(tramLanding.X, tramLanding.Z);
         // Fotografie street landing from Astra's placement (X, Z of (−1.966, 0.676, 34.374)).
         var fotografie = new Vector2(-1.966f, 34.374f);
         var konvarce = Map.Starts[3];
@@ -93,15 +100,15 @@ static class Program
         foreach (bool crossover in HasCrossover ? new[] { false, true } : new[] { false })
         {
             string car = crossover ? "crossover" : "GT";
-            var tramRoute = Case(scene, $"Tram end → {car} at Anděl", andel, tramEnd, 0, 330, crossover);
+            var tramRoute = Case(scene, $"Tram end → {car} at Anděl", andel, tramEnd, 0, 330, crossover, From.Tram);
             float worst = 0;
             foreach (var r in reference) worst = Max(worst, ToPolyline(r, tramRoute));
             Console.WriteLine($"  TramRoundTrip reference points within {worst:F2} m of the route");
             Check(worst < 3, "Tram route strays from the known-good walk back");
-            Case(scene, $"Anděl flat door → {car} at Anděl", andel, city.Door + city.Outward*.6f, 0, 120, crossover);
-            Case(scene, $"Garden flat door → {car} on Na Konvářce", konvarce, hill.Door + hill.Outward*.6f, 0, 300, crossover);
+            Case(scene, $"Anděl flat door → {car} at Anděl", andel, city.Door + city.Outward*.6f, 0, 120, crossover, From.CityFlat);
+            Case(scene, $"Garden flat door → {car} on Na Konvářce", konvarce, hill.Door + hill.Outward*.6f, 0, 300, crossover, From.HillFlat);
             Case(scene, $"North court → {car} on Radlická", radlicka, new Vector2(-77, -372), 0, 300, crossover);
-            Case(scene, $"Fotografie landing → {car} at Anděl", andel, fotografie, 180, 120, crossover);
+            Case(scene, $"Fotografie landing → {car} at Anděl", andel, fotografie, 180, 120, crossover, From.Fotografie);
         }
 
         Failures(scene, andel, tramEnd);
@@ -109,12 +116,14 @@ static class Program
         BlockedDoor(andel);
         OverPoints(scene, andel, tramEnd);
         LiveBlock(andel, fotografie);
+        GuideLifecycle(scene, andel, tramEnd, fotografie);
+        GarageReturns(scene);
         Console.WriteLine(failures == 0 ? "PASS  FootRoute" : $"FAIL  {failures} FootRoute checks");
         Environment.Exit(failures == 0 ? 0 : 1);
     }
 
     static Vector2[] Case(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, float limit,
-                          bool crossover)
+                          bool crossover, From origin = From.Street)
     {
         scene.Park(gt.X, gt.Z, gt.Yaw, crossover);
         scene.Walk.Arrive(scene.Car, start, facing);
@@ -148,7 +157,7 @@ static class Program
         Check(equal, name + " incremental plan differs from the full plan");
         Check(sliceBytes == 0, name + " incremental plan allocated");
         Console.WriteLine($"  incremental, 48 leg tests a step: {steps} steps, slowest {worstMs:F2} ms, {SlowSteps} over 2 ms, {sliceBytes} B allocated");
-        foreach (int hz in new[] { 30, 60, 144 }) Replay(scene, name, gt, start, facing, first, hz, crossover);
+        foreach (int hz in new[] { 24, 30, 60, 144 }) Replay(scene, name, gt, start, facing, hz, crossover, origin);
         return first;
     }
 
@@ -166,25 +175,33 @@ static class Program
 
     // Follow the points with the real WalkModel at a jittered frame rate,
     // traffic and residents running, then get in through the planned door.
-    static void Replay(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, Vector2[] points, int hz,
-                       bool crossover)
+    static void Replay(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, int hz,
+                       bool crossover, From origin)
     {
         scene.Park(gt.X, gt.Z, gt.Yaw, crossover);
-        scene.Walk.Arrive(scene.Car, start, facing);
+        LeaveLocation(scene, origin, start, facing, hz);
         var rng = new Random(hz);
         var parked = (scene.Car.X, scene.Car.Z, scene.Car.Yaw);
-        int next = 1, frames = 0, replans = 0;
-        float time = 0, still = 0;
+        int frames = 0;
+        float time = 0;
         var walk = scene.Walk;
-        Route.Plan(walk);
+        Guide.Cancel();
+        Check(Guide.Request(walk, scene.Car), name + " could not request the live guide");
+        int planningFrames = 0;
+        while (Guide.Planning && planningFrames++ < 10000)
+            Guide.Step(walk, scene.Car, street: true, pausedMap: true, 1f / hz);
+        var route = Guide.Route;
+        Check(route.Result == FootRouteResult.Found, $"{name} {hz} Hz live map produced {route.Result}");
+        int version = route.Version;
         while (time < 400)
         {
             float dt = (1f / hz) * (.7f + .6f * (float)rng.NextDouble());
-            next = Route.Track(scene.At);
-            if (next < 0) break;
-            Vector2 aim = Route[next] - scene.At;
-            bool last = next == Route.Count - 1;
-            if (last && aim.Length() < .15f) break;
+            Guide.Step(walk, scene.Car, street: true, pausedMap: false, dt);
+            if (!Guide.Planning && route.Count == 0) break;
+            int next = route.Next;
+            Vector2 aim = route.Count > 0 ? route[next] - scene.At : default;
+            bool last = next == route.Count - 1;
+            if (last && aim.Length() < .15f && walk.CanEnter) break;
             var body = walk.Body;
             scene.Vehicles.Step(scene.Car, dt, body);
             float axis = Min(1, aim.Length() * (last ? 2.4f : 4));
@@ -192,21 +209,14 @@ static class Program
             scene.Crowd.Step(scene.Car, dt, walk.Body);
             time += dt;
             ++frames;
-            still = walk.Speed < .05f ? still + dt : 0;
-            // A pedestrian or tram in the way: wait, then plan again from here.
-            if (still > 3)
-            {
-                Route.Plan(walk);
-                ++replans;
-                still = 0;
-                if (Route.Result != FootRouteResult.Found) break;
-            }
         }
         float walked = walk.Distance;
         Check(parked == (scene.Car.X, scene.Car.Z, scene.Car.Yaw), name + " moved the GT");
         bool inCar = walk.TryEnter();
+        Guide.Step(walk, scene.Car, street: false, pausedMap: false, 0);
+        Check(!Guide.Requested && route.Count == 0, "Seat entry left the return guide on-screen");
         Check(inCar, $"{name} at {hz} Hz could not enter from {scene.At} after {time:F1} s");
-        Console.WriteLine($"  {hz} Hz replay: {time:F1} s, {walked:F1} m walked, {frames} frames, {replans} replans, entered={inCar}");
+        Console.WriteLine($"  {hz} Hz guide: {planningFrames} map frames, {time:F1} s, {walked:F1} m walked, {frames} frames, {route.Version - version} replans, entered={inCar}");
     }
 
     static void Failures(Scene scene, FreeDriveMap.Place gt, Vector2 tramEnd)
