@@ -105,7 +105,11 @@ namespace PragueDrive
         }
 
         static (Spot spot, string key, string alias) Point(string name, string kind, float x, float z, string alias = null) =>
-            (new Spot(name, kind, x, z), StreetSearch.Fold(name), alias == null ? null : StreetSearch.Fold(alias));
+            (new Spot(name, kind, x, z), PointKey(name), alias == null ? null : PointKey(alias));
+
+        // The middle dot shown between a category and a place is optional
+        // in a query. Typing "photo andel" finds "Photo · Anděl shops".
+        static string PointKey(string text) => StreetSearch.Fold(text?.Replace('·', ' '));
 
         internal void AddWalkStop(string name, string kind, Vector2 feet, string alias)
         {
@@ -179,7 +183,7 @@ namespace PragueDrive
         internal void Find(string text, bool onFoot = false)
         {
             results.Clear();
-            string key = StreetSearch.Fold(text);
+            string key = PointKey(text);
             if (key.Length == 0)
             {
                 results.AddRange(suggestions);

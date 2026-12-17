@@ -9,7 +9,7 @@ using static System.MathF;
 // the real Smíchov ground at the six free-drive starts. Wall and terrain
 // tests here are independent brute-force geometry: dense point sampling of
 // unpadded rectangles and of the sampled terrain, not SightLine's slabs.
-internal static class Program
+internal static partial class Program
 {
     static readonly string Root = AppContext.BaseDirectory;
     static int views, constrainedViews, raisedViews, frames;
@@ -591,6 +591,7 @@ internal static class Program
         try
         {
             Album.Check();
+            Postcards();
             ClearGround();
             Limits();
             NearWall();
