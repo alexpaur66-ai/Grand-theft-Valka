@@ -395,6 +395,8 @@ namespace PragueDrive
             }
             if (OnFoot && Pin.Active && Pin.Name == TramVisit.Stop)
                 atEntrance = !Indoors && TramVisit.AtStop(walk);
+            if (OnFoot && Pin.Active && Pin.Name == HillGarage.Name)
+                atEntrance = !Indoors && HillGarage.AtEntrance(PlayerX, PlayerZ);
             if (OnFoot && Pin.Active && Places.TryFlat(Pin.Name, out var flat))
                 atEntrance = flats.AtLanding(walk, flat.Door);
             if (OnFoot && Pin.Active && !Indoors && !atEntrance.HasValue)
@@ -469,7 +471,8 @@ namespace PragueDrive
                 }
                 if (!walk.TryExit(Car))
                 {
-                    Show("Doors blocked    /    Park in a clearer spot");
+                    Show(Pin.Name == HillGarage.Name && HillGarage.AtEntrance(Car.X, Car.Z)
+                        ? HillGarage.DoorRoom : "Doors blocked    /    Park in a clearer spot");
                     return;
                 }
                 signals = default;
