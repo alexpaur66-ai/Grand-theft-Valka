@@ -11,6 +11,7 @@
     <Compile Include="$(Game)/Flats/FlatPlan.cs;$(Game)/Flats/CityLamp.cs;$(Game)/Flats/WallPrintRack.cs;$(Game)/Photo/PhotoAlbum.cs"/>
     <Compile Include="$(Game)/Runtime/FlatView.WallPrint.cs;$(Game)/Runtime/WindowsXboxInput.cs;$(Game)/InputProfile/InputProfile.cs"/>
     <Compile Include="$(Game)/Flats/GardenVent.cs;$(Game)/Sound/MixLevels.cs;$(Game)/Runtime/FlatView.GardenVent.cs"/>
+    <Compile Include="$(Game)/Flats/HillKettle.cs;$(Game)/Runtime/FlatView.HillKettle.cs"/>
     <Compile Include="$(Game)/Flats/PrintShopDesk.cs;$(Game)/Flats/CityContactSheet.cs;$(Game)/Flats/CityDeskLayout.g.cs;$(Game)/Runtime/FlatView.CityDesk.cs;$(Game)/Runtime/FlatView.cs;$(Game)/Runtime/FlatView.PrintShop.cs"/>
     <Compile Include="$(Game)/Flats/PrintLocker*.cs;$(Game)/Runtime/FlatView.PrintLocker.cs;$(Game)/InputProfile/WalkPad.cs"/>
     <Compile Include="$(Game)/Traffic/StreetTraffic.cs;$(Game)/Traffic/StreetVehicles.cs;$(Game)/Traffic/JunctionDrive.cs;$(Game)/Transit/StreetTram.cs;$(Game)/Transit/TramVisit.cs"/>

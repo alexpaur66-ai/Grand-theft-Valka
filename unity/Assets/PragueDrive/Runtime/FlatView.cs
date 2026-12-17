@@ -90,6 +90,7 @@ namespace PragueDrive
             if (visit.CanLeave) return "E    Return to the street";
             if (InShop) return ShopPrompt();
             if (vent.Owns(Inside)) return vent.Prompt;
+            if (kettle.Owns(Inside)) return kettle.Prompt;
             if (bedside.Owns(Inside)) return bedside.Prompt;
             if (AtDesk) return DeskPrompt(pad);
             if (visit.Near("print")) return WallPrintPrompt(pad);
@@ -111,6 +112,7 @@ namespace PragueDrive
                 }
                 if (InShop) return UseShop();
                 if (vent.Owns(Inside)) return vent.Toggle();
+                if (kettle.Owns(Inside)) return kettle.Toggle();
                 if (bedside.Owns(Inside)) return bedside.Toggle();
                 if (AtDesk) return ToggleDesk();
                 if (visit.Near("print")) return UseHomeFrame(chooseShopPrint);
@@ -120,7 +122,7 @@ namespace PragueDrive
                     return Inside.Lamp ? "Reading lamp on" : "Reading lamp off";
                 }
                 if (visit.Near("music")) return Music(false);
-                return Inside == visit.Hill ? "Try the window cord, reading lamp, record player or picture frame"
+                return Inside == visit.Hill ? "Try the window cord, kettle, reading lamp, record player or picture frame"
                     : "Walk close to a lamp, picture frame or the door";
             }
 
@@ -136,7 +138,11 @@ namespace PragueDrive
                     renderer.enabled = false;
                 });
                 if (place == visit.City) art.Load("Flats/CityLamp", room.Root.transform, (part, renderer) => { });
-                if (place == visit.Hill) LoadVent(room.Root);
+                if (place == visit.Hill)
+                {
+                    LoadKettle(room.Root);
+                    LoadVent(room.Root);
+                }
                 room.Root.SetActive(false);
             }
             if (!visit.Enter(street, car)) return "";
@@ -186,6 +192,7 @@ namespace PragueDrive
             var cue = vent.Step(dt);
             if (wall) wall.cutoffFrequency = vent.WallCutoff(Inside);
             ShowVent(cue);
+            ShowKettle(kettle.Step(dt));
             float target = Stereo && Stereo.TrackNumber > 0 ? 1 : 0;
             spin = Mathf.MoveTowards(spin, target, dt * 2.4f);
             // 33 1/3 RPM. Pause and photo mode freeze the disc in place.
@@ -226,6 +233,7 @@ namespace PragueDrive
                 vent.Settle();
                 ShowVent(GardenVent.Cue.None);
                 if (latch) latch.Stop();
+                StopKettle();
                 latchPaused = false;
             }
             if (Stereo && Stereo.Powered) Stereo.Toggle();
@@ -312,6 +320,7 @@ namespace PragueDrive
             Exit();
             ClearWindow();
             DisposeVent();
+            DisposeKettle();
             sheet.Clear();
             rack.Clear();
             DisposeLocker();

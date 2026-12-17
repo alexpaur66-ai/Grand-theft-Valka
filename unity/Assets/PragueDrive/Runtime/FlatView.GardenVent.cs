@@ -49,6 +49,7 @@ namespace PragueDrive
         // in sync with the mix when the player pauses or moves a fader.
         internal void MixVent(float volume, MixLevels levels, bool paused)
         {
+            MixKettle(volume, levels, paused);
             if (!latch || Inside != visit.Hill) return;
             latch.volume = volume > 0 ? volume * Mathf.Sqrt(volume)
                 * levels.Gain(MixBus.Master) * levels.Gain(MixBus.Ambience) : 0;
