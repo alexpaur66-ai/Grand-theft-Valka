@@ -1,82 +1,54 @@
-# Queue gaps: low-speed traffic behaviour (tasks 317–319)
+# Queue gaps and low-speed traffic
 
-An offline replay of the production lane fleet (`StreetTraffic`) against a patched copy, on the real `Lanes.csv`, `Ground.bytes`, `Track.csv` and the Anděl signal plan. The patch is a recipe for the shared runtime (`hooks.diff`). Nothing under `Assets/` is edited by this folder.
+The eleven surveyed lanes each carry one independent driver. The lane file, lane addresses, start positions and junction occupancy slots are the same. The low-speed change lives in [StreetTraffic.cs](../../../Assets/PragueDrive/Traffic/StreetTraffic.cs) and applies when a car yields to the player, a walker or a tram, reaches the lane end, or waits for the Anděl signal.
 
-| File | What |
-| --- | --- |
-| `apply_patch.py` | Eight anchored edits to `Assets/PragueDrive/Traffic/StreetTraffic.cs`. `--diff` prints `hooks.diff`, `--check` confirms it is current, `--scratch DIR` writes a renamed copy (`StreetTrafficQueued`) for the replay. |
-| `hooks.diff` | The production patch. |
-| `Replay/` | .NET 8 console replay. Builds the scratch copy automatically, then runs both fleets through identical scenarios. |
-| `results.csv` | Output of the last full replay (column meaning depends on the scenario, see below). |
+## Live behaviour
+
+- Pull-away acceleration rises at up to 4.5 m/s³ toward the existing 1.85 m/s². The 3.1 m/s² service brake and the final contact guard still apply.
+- Each lane adds a deterministic 0–0.9 m to the existing 2.5 m stop-short allowance. The sampled gap is still passed through the zebra clearance check.
+- The stopping calculation budgets the current tick's travel before braking to the planned stop. The signal's own boundary and swept-exit check still set a separate ceiling.
+- A stopped driver waits 0.45–1.05 s after a sustained opening. A new obstruction clears the timer, and a low positive target cannot inch the car forward while it waits. Seeding uses the existing lane index and the driver's restart count. Recovery clears the active timer and keeps the existing obstacle-array reference and offstage visibility rules.
+
+The walker interface is the existing `Step(car, seconds, walker)` call and `WalkingObserver.Ahead/Predict`. This change takes effect after the observer and tram determine a blocked lane sample. It preserves their prediction horizons and collision margins. The [walker rows in the replay](results.csv) record the old and current stationary stop and restart paths on the same scripted inputs.
+
+## Measured on the district
+
+| Check | Baseline | Live |
+| --- | ---: | ---: |
+| Radlická standstill gap behind the GT | 2.137 m | 2.841 m |
+| Radlická time from clear gap to moving | same tick | 0.650 s |
+| Five local pull-away jerk peaks | 222 m/s³ | 4.5 m/s³ |
+| Two cars released together on Křížová | 0.000 s apart | 0.292 s apart |
+| Anděl green-light release, mean of 12 | 0.000 s | 0.818 s |
+| Largest one-tick stop over the fleet replay | 0.85 m/s | 0.18 m/s |
+| Outbound tram's closest fleet clearance | 1.479 m | 1.583 m |
+| Return coach's clearance at a fixture crossing | 1.691 m | 1.870 m |
+| Car travel over 600 s | 45,161.2 m | 44,683.1 m |
+| Creep across ten short openings | 2.336 m | 0.000 m |
+
+The car held at an identical 2.841 m gap at 12, 30, 60, 120 and 144 Hz. Reaction measurements agreed within one rendered frame plus the fixed traffic tick. No active vehicle pair overlapped in the 600 s replay. The return service ran beyond the replay's 50 m clearance bracket from the existing road lanes. A separate perpendicular fixture uses the return coach's real collision bodies and confirms that the lane car waits for the tail to clear. Steady stepping allocated zero bytes.
+
+The stopped car reopened from a sustained opening in 0.825 s after ten interruptions. A GT reversing toward it left positive clearance without drawing the waiting car forward. Both versions held outside the Anděl box while the exit was blocked for 90 s and later cleared without a conflicting green.
+
+Late walker entries still trigger the final contact guard on Radlická. Closest measured moving clearances are 0.001 m on Radlická and 0.033 m on its north approach, with 4 and 1 hard stops respectively in each version. There were no moving-car contacts in the scripted samples. The script continues its path through standing cars and the replay logs those overlap ticks separately.
+
+Both cars completed the dry and wet gold-line and Kroupova drives without contact or interruption to guidance. Each Kroupova run also needs a traffic encounter within 20 m after the junction. In the wet GT, the normal departure gave a clear detour with no encounter in that range. A second departure after nine seconds produced 2.85 m projected separation on the branch and also passed the full safety checks. The fixed hold only applies to the test when the first trip has no encounter.
+
+## Reproduce
+
+The replay compares the actual live class with the pre-change traffic class recovered from [the zero-context patch](hooks.diff). It uses the current district lanes, ground, both tram tracks and production signal schedule. The fixture adds one temporary lane to exercise the return-tram crossing. It does not write scene assets.
 
 ```sh
 python3 -I unity/Tools/Traffic/QueueGaps/apply_patch.py --check
-dotnet run -c Release --project unity/Tools/Traffic/QueueGaps/Replay      # about 3 s; --quick for less
+dotnet run -c Release --project unity/Tools/Traffic/QueueGaps/Replay
+dotnet run -c Release --project unity/Checks/Traffic
+dotnet run -c Release --project unity/Checks/SignalCycles
+dotnet run -c Release --project unity/Checks/Route
+dotnet run -c Release --project unity/Checks/Route -- --wet
+dotnet run -c Release --project unity/Checks/Route -- --crossover
+dotnet run -c Release --project unity/Checks/Route -- --crossover --wet
 ```
 
-## What the fleet does today
+Use `git apply --unidiff-zero unity/Tools/Traffic/QueueGaps/hooks.diff` to apply the study patch on the pre-queue source. `apply_patch.py --write-diff BASELINE_CS` regenerates it from a supplied pre-queue file.
 
-There are no queues to fix. The eleven lanes are independent: one car per lane, laid out apart by the baker, and no car checks another car. So a jam or an overlap between two traffic cars cannot happen, and the replay confirms none in 600 s with the tram running (0 car–car and 0 car–tram overlaps). No two lanes near Anděl or Ženské domovy come within 12 m of each other; the only close pair in the district is Křížová (4.5 m apart).
-
-What a player can see at low speed is how each car stops and starts. Measured at the 120 Hz traffic tick:
-
-1. **Every pull-away is an instant step to full acceleration.** Speed goes from 0 to 1.85 m/s² in one tick, so jerk is 222 m/s³, on every lane and every model (the van pulls away exactly like the hatchback).
-2. **Pull-away has no reaction time.** A car moves on the same tick its blocker clears: 0.000 s after the GT leaves, and on the tick the Anděl southbound lamp turns green (12 of 12 releases in 900 s).
-3. **Cars sharing a blocker restart in step.** When the GT stops on the Křížová centre line, both lane cars stop; after it leaves, both move off 0.008 s later, on the same tick.
-4. **Every lane-end arrival snaps to rest.** The stopping curve `√(2·Brake·gap)` is followed one tick late, so a car reaches the end of its lane at 0.60–0.85 m/s and stops in one tick (144 one-tick stops in 600 s, largest 0.85 m/s). These cars then wait in view.
-5. **Standstill gap behind the GT is 2.14–2.18 m on all five local lanes**, identical for every car.
-6. **Not changed by this patch, reported for review:** a walker who steps into the lane 18–33 m ahead of a car at up to 11.6 m/s is closer than the 3.1 m/s² stopping distance. The final body-overlap safeguard then stops the car, closest 0.001 m on Radlická and 0.033 m on Radlická north junction while still moving. No contact was recorded. The scripted walker ignores cars (the game's walker has its own contacts), so cases where the walker walks into a standing car are excluded from that figure.
-
-## The patch (`hooks.diff`)
-
-All edits only delay a start, soften acceleration, or lower a speed target. Braking capability, every overlap test, the walker, GT, tram and junction checks are untouched.
-
-- **Jerk-limited pull-away:** acceleration rises at most 4.5 m/s³ to the existing 1.85 m/s² (about 0.4 s). Braking is not jerk-limited.
-- **Seeded reaction time:** a standing car waits 0.45–1.05 s after it is released, from a hash of lane index and restart count. Deterministic, no `System.Random`, no allocation.
-- **Varied standstill gap:** each lane adds 0–0.9 m (seeded by lane index) to the existing 2.5 m stop-short distance. Never less than today.
-- **Tick-budgeted stopping curve:** the planned-stop target now includes this tick's own travel, the same formula `JunctionDrive.Limit` already uses at the Anděl line. Cars reach a lane end, a stopped GT or a walker at walking pace instead of snapping.
-
-## Results (before / after)
-
-**GT stops 40 m ahead, waits 6 s, leaves** (120 Hz):
-
-| Lane | Standstill gap m | Reaction s | Pull-away jerk m/s³ | 0→5 m/s s | Metres in 10 s |
-| --- | --- | --- | --- | --- | --- |
-| Radlická | 2.14 / 2.84 | 0.00 / 0.65 | 222 / 4.5 | 2.71 / 3.50 | 79.6 / 70.4 |
-| Radlická north junction | 2.17 / 2.29 | 0.00 / 0.83 | 222 / 4.5 | 2.71 / 3.68 | 50.6 / 46.8 |
-| Radlická to Anděl | 2.16 / 2.73 | 0.00 / 0.97 | 222 / 4.5 | 2.71 / 3.82 | 71.6 / 60.8 |
-| Ostrovského | 2.18 / 3.12 | 0.00 / 0.63 | 222 / 4.5 | 2.71 / 3.48 | 61.4 / 57.2 |
-| Kováků | 2.18 / 2.77 | 0.00 / 0.64 | 222 / 4.5 | 2.71 / 3.49 | 54.5 / 48.5 |
-
-At 30, 60 and 144 Hz the Radlická gap is identical (2.841 m) and the reaction time is within one frame of 120 Hz (0.633, 0.650, 0.653 s).
-
-**Walker steps 4 m into the lane, stands 3 s, walks on** (6 offsets per lane): pull-away jerk 222 → 4.5 m/s³ on every lane; clearance while moving unchanged or larger (Radlická to Anděl 1.64 → 2.59 m, Kováků 1.73 → 2.56 m); no extra hard stops; no contact.
-
-**Anděl southbound signal, 900 s:** 12 / 12 stops at red; green→move 0.000 s → mean 0.82 s (0.51–1.07); 0 / 0 conflicting groups live while a car is in the junction; 3,304 m / 3,304 m travelled. Low-speed jerk 10,156 → 2,093 m/s³; the remainder is `JunctionDrive`'s own clamp at the stop line, which this patch does not touch.
-
-**Whole fleet, 600 s at 120 Hz:** travel 45,161 → 44,683 m (−1.1 %); restarts 151 / 150; peak jerk 11,916 → 2,239 m/s³; largest one-tick stop 0.85 → 0.18 m/s; minimum tram clearance 1.48 → 1.58 m; 0 B allocated over 600 steady steps.
-
-**Křížová, GT stopped between both cars:** restart 0.008 s and 0.008 s → 0.533 s and 0.825 s (0.29 s apart).
-
-**GT reverses towards a waiting car** (Radlická, Ostrovského): the waiting car never creeps forward; closest 0.29–0.30 m, set by the scripted GT.
-
-**GT stalled across the Anděl southbound exit for 90 s:** no conflict, car holds 7.53 m away in both, resumes after the GT leaves.
-
-**Pause:** zero and NaN time steps leave every car's pose and speed unchanged.
-
-## Existing checks with the patch applied
-
-`hooks.diff` was applied to a working copy, then reverted:
-
-- `unity/Checks/Traffic`: pass.
-- `unity/Checks/SignalCycles`: pass.
-- `unity/Checks/Route`: pass. Gold-line minimum projected traffic gap 0.32 m (0.28 m without the patch).
-
-An earlier version that braked for planned stops on a gentler 2 m/s² curve failed the Route check's Kroupova encounter (`nearest traffic after junction` must be under 20 m): it shifted the van's timeline so it was offstage when the GT turned in. That check depends on timing; any later tuning of these constants should rerun it.
-
-## Unknowns
-
-- Nothing ran in Unity. Whether 0.45–1.05 s reaction and 4.5 m/s³ look natural on screen is a design call; both are constants at the top of the patch.
-- The reaction time and spacing are seeded per lane index. Reordering `Lanes.csv` changes which car gets which value.
-- Hard stops for a walker stepping out too close (finding 6) remain. Softening them would need earlier walker prediction, not a change to the safeguard.
-- Throughput figures are from this replay's traffic clock; the GT's own presence changes them in play.
+The replay writes `results.csv` beside its executable. The GT-block rows report standstill gap, reaction time, pull-away jerk and distance 10 s after release. The walker rows report moving clearance, pull-away jerk and hard stops. Separate rows show clearance for each tram service. These are headless simulation checks. Unity play and how the acceleration feels on a running display remain unverified.

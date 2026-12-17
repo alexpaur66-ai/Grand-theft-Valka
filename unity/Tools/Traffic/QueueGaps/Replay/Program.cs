@@ -7,15 +7,15 @@ using PragueDrive;
 using PragueDrive.Signals;
 using static System.MathF;
 
-// Replays the production lane fleet (StreetTraffic) and the patched copy
-// (StreetTrafficQueued, generated from hooks.diff) on identical inputs:
-// the real lanes, ground, tram track, Anděl signal plan and GT envelope.
+// Replays live StreetTraffic and the pre-change source restored from
+// hooks.diff, with both tram services and the same GT and pedestrian inputs.
 static class Program
 {
     static string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
     static readonly string Lanes = File.ReadAllText(Data("Lanes.csv"));
-    static readonly string[] Track = File.ReadAllLines(Data("Track.csv"));
+    static readonly string Track = File.ReadAllText(Data("Track.csv"));
+    static readonly string ReturnTrack = File.ReadAllText(Data("ReturnTrack.csv"));
     static readonly Dictionary<string, (float x, float z)[]> Paths = ReadPaths();
     static readonly string[] Names = Paths.Keys.ToArray();
     const float CarHalf = 2.15f, WalkHalf = .28f;
@@ -56,37 +56,44 @@ static class Program
         public abstract float Travel(int i);
         public abstract void Step(DriveModel car, float dt, DriveObstacle walker);
         public abstract void Signals(SignalController c, JunctionOccupancy o, int slot);
-        public abstract bool Passenger { set; }
+        public abstract SightLine Occluders { get; }
+        public abstract DriveObstacle PassengerCoach { set; }
     }
     sealed class Before : Fleet
     {
-        readonly StreetTraffic t;
-        public Before(DriveObstacle[] tram) { t = new StreetTraffic(Lanes, Ground, tram); }
+        readonly StreetTrafficBaseline t;
+        public Before(DriveObstacle[] tram, string lanes = null)
+        { t = new StreetTrafficBaseline(lanes ?? Lanes, Ground, tram); }
         public override DriveObstacle[] Boxes => t.Boxes;
         public override float Speed(int i) => t.Speed(i);
         public override float Station(int i) => t.Station(i);
         public override float Travel(int i) => t.Travel(i);
         public override void Step(DriveModel car, float dt, DriveObstacle w) => t.Step(car, dt, w);
         public override void Signals(SignalController c, JunctionOccupancy o, int slot) => t.Signals(c, o, slot);
-        public override bool Passenger { set => t.Passenger = value; }
+        public override SightLine Occluders => t.Occluders;
+        public override DriveObstacle PassengerCoach { set => t.PassengerCoach = value; }
     }
     sealed class After : Fleet
     {
-        readonly StreetTrafficQueued t;
-        public After(DriveObstacle[] tram) { t = new StreetTrafficQueued(Lanes, Ground, tram); }
+        readonly StreetTraffic t;
+        public After(DriveObstacle[] tram, string lanes = null)
+        { t = new StreetTraffic(lanes ?? Lanes, Ground, tram); }
         public override DriveObstacle[] Boxes => t.Boxes;
         public override float Speed(int i) => t.Speed(i);
         public override float Station(int i) => t.Station(i);
         public override float Travel(int i) => t.Travel(i);
         public override void Step(DriveModel car, float dt, DriveObstacle w) => t.Step(car, dt, w);
         public override void Signals(SignalController c, JunctionOccupancy o, int slot) => t.Signals(c, o, slot);
-        public override bool Passenger { set => t.Passenger = value; }
+        public override SightLine Occluders => t.Occluders;
+        public override DriveObstacle PassengerCoach { set => t.PassengerCoach = value; }
     }
 
     sealed class World
     {
         public readonly DriveModel Car = new DriveModel();
-        public readonly StreetTram Tram = new StreetTram(string.Join("\n", Track));
+        public readonly StreetTram Tram = new StreetTram(Track);
+        public readonly StreetTram ReturnTram = new StreetTram(ReturnTrack, returnService: true);
+        public readonly DriveObstacle[] TramBoxes;
         public readonly Fleet Fleet;
         public readonly SignalPlan Plan = AndelJunction.Plan();
         public readonly SignalController Ctl;
@@ -94,7 +101,13 @@ static class Program
         public int Conflicts;
         public World(bool queued)
         {
-            Fleet = queued ? new After(Tram.Boxes) : (Fleet)new Before(Tram.Boxes);
+            TramBoxes = new DriveObstacle[Tram.Boxes.Length + ReturnTram.Boxes.Length];
+            RefreshTrams();
+            Fleet = queued ? new After(TramBoxes) : (Fleet)new Before(TramBoxes);
+            Tram.Other = ReturnTram;
+            ReturnTram.Other = Tram;
+            Tram.RoadTraffic = ReturnTram.RoadTraffic = Fleet.Boxes;
+            Tram.Occluders = ReturnTram.Occluders = Fleet.Occluders;
             Box = new JunctionOccupancy(Plan, 4);
             Ctl = new SignalController(Plan) { Clearance = Box };
             Ctl.Start(0);
@@ -103,12 +116,22 @@ static class Program
             Away();
         }
         public void Away() => Car.Reset(-325, -2030);
+
+        void RefreshTrams()
+        {
+            Tram.Boxes.CopyTo(TramBoxes, 0);
+            ReturnTram.Boxes.CopyTo(TramBoxes, Tram.Boxes.Length);
+        }
+
         public void Tick(float dt, DriveObstacle walker = default)
         {
             // Same order as PragueGame: controller, tram, then lane cars.
             Ctl.Step(dt);
             Tram.Step(Car, dt, walker);
-            Fleet.Passenger = Tram.Aboard;
+            ReturnTram.Step(Car, dt, walker);
+            RefreshTrams();
+            Fleet.PassengerCoach = Tram.Aboard ? Tram.Boxes[0]
+                : ReturnTram.Aboard ? ReturnTram.Boxes[0] : default;
             Fleet.Step(Car, dt, walker);
             for (int s = 0; s < 2; ++s)
             {
@@ -181,15 +204,17 @@ static class Program
         w.Car.Reset(pose.x, pose.z, pose.yaw);
         var gt = new DriveObstacle(w.Car.X, w.Car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, w.Car.Yaw);
         var probe = new Probe();
+        probe.Sample(w.Fleet.Speed(i), dt);
         float still = 0, minGap = float.MaxValue;
         for (int f = 0; f < rate * 60 && still < stand; ++f)
         {
             w.Tick(dt);
+            probe.Sample(w.Fleet.Speed(i), dt);
             minGap = Min(minGap, Clearance(w.Fleet.Boxes[i], gt));
             still = w.Fleet.Speed(i) <= .001f ? still + dt : 0;
         }
         r.Gap = Clearance(w.Fleet.Boxes[i], gt);
-        r.Ok = still >= stand && Abs(r.Gap - minGap) < 1e-3f;
+        r.Ok = still >= stand && minGap > 0 && Abs(r.Gap - minGap) < 1e-3f;
         // Release: the GT drives off (teleported far away, as on recovery).
         w.Away();
         float t = 0, start = w.Fleet.Travel(i);
@@ -306,14 +331,19 @@ static class Program
     }
 
     // ---------------- Scenario 4: the whole fleet over ten minutes ----------------
-    struct FleetResult { public float Travel, PeakJerk, MinTram, Snap; public int Restarts, HardStops, CarHits, TramHits; public long Bytes; }
+    struct FleetResult
+    {
+        public float Travel, PeakJerk, MinTram, MinReturn, Snap, ReturnPeakSpeed;
+        public int Restarts, HardStops, CarHits, TramHits, ReturnHits;
+        public long Bytes;
+    }
 
     static FleetResult Whole(bool queued, float seconds, float rate)
     {
         var w = new World(queued);
         int n = Names.Length;
         float dt = 1f / rate;
-        var r = new FleetResult { MinTram = float.MaxValue };
+        var r = new FleetResult { MinTram = float.MaxValue, MinReturn = float.MaxValue };
         var lastV = new float[n]; var lastA = new float[n];
         float t = 0;
         for (int i = 0; i < n; ++i) lastV[i] = w.Fleet.Speed(i);
@@ -323,6 +353,7 @@ static class Program
             if (f == (int)(60 * rate)) bytes0 = GC.GetAllocatedBytesForCurrentThread();
             if (f == (int)(60 * rate) + 600) r.Bytes = GC.GetAllocatedBytesForCurrentThread() - bytes0;
             w.Tick(dt);
+            r.ReturnPeakSpeed = Max(r.ReturnPeakSpeed, w.ReturnTram.Speed);
             t += dt;
             var boxes = w.Fleet.Boxes;
             for (int i = 0; i < n; ++i)
@@ -338,11 +369,19 @@ static class Program
                 if (rate >= 120) r.PeakJerk = Max(r.PeakJerk, Abs(a - lastA[i]) / dt);
                 if (lastV[i] <= .01f && v > .01f) ++r.Restarts;
                 lastV[i] = v; lastA[i] = a;
-                foreach (var tb in w.Tram.Boxes)
+                for (int j = 0; j < w.TramBoxes.Length; ++j)
                 {
-                    float g = Clearance(boxes[i], tb);
-                    r.MinTram = Min(r.MinTram, g);
-                    if (g <= 0) ++r.TramHits;
+                    float g = Clearance(boxes[i], w.TramBoxes[j]);
+                    if (j < w.Tram.Boxes.Length)
+                    {
+                        r.MinTram = Min(r.MinTram, g);
+                        if (g <= 0) ++r.TramHits;
+                    }
+                    else
+                    {
+                        r.MinReturn = Min(r.MinReturn, g);
+                        if (g <= 0) ++r.ReturnHits;
+                    }
                 }
                 for (int j = 0; j < i; ++j) if (DriveObstacle.Overlap(boxes[i], boxes[j], 0)) ++r.CarHits;
             }
@@ -476,6 +515,76 @@ static class Program
         return true;
     }
 
+    static (float creep, float restart, bool stopped) InterruptedRelease(bool queued)
+    {
+        var world = new World(queued);
+        const float dt = 1f / 120;
+        const string lane = "@Radlická";
+        int index = Array.IndexOf(Names, lane);
+        var blocker = LanePose(Paths[lane], world.Fleet.Station(index) + 40);
+        void Block() => world.Car.Reset(blocker.x, blocker.z, blocker.yaw);
+        Block();
+        for (int i = 0; i < 120 * 14; ++i) world.Tick(dt);
+        bool stopped = world.Fleet.Speed(index) == 0;
+        float initial = world.Fleet.Travel(index);
+        // The accumulated clear time exceeds every possible seeded delay,
+        // but no opening is held for even the shortest complete reaction.
+        for (int pulse = 0; pulse < 10; ++pulse)
+        {
+            world.Away();
+            for (int i = 0; i < 24; ++i) world.Tick(dt);
+            Block();
+            for (int i = 0; i < 6; ++i) world.Tick(dt);
+        }
+        float creep = world.Fleet.Travel(index) - initial;
+        world.Away();
+        for (int i = 0; i < 240; ++i)
+        {
+            world.Tick(dt);
+            if (world.Fleet.Speed(index) > .01f) return (creep, i * dt, stopped);
+        }
+        return (creep, -1, stopped);
+    }
+
+    static (float gap, bool stopped, bool cleared, int contacts) ReturnCoachCrossing(bool queued)
+    {
+        // The real road lanes stay far from this service. Exercise its three
+        // body sections in the return slots using a perpendicular fixture
+        // at its actual departure pose, without adding a district lane.
+        var coach = new StreetTram(ReturnTrack, returnService: true);
+        var frame = coach.Frame;
+        int sections = coach.Boxes.Length;
+        var trams = new DriveObstacle[sections * 2];
+        coach.Boxes.CopyTo(trams, sections);
+        var samples = Enumerable.Range(-45, 100).Select(s => string.Format(
+            C, "{0:R},{1:R},8.5,0,0", frame.WorldX(s, 0), frame.WorldZ(s, 0)));
+        string lane = "x,z,limit,signal,crossing\n@return tram crossing fixture,0,0\n" + string.Join("\n", samples);
+        Fleet fleet = queued ? new After(trams, lane) : (Fleet)new Before(trams, lane);
+        coach.RoadTraffic = fleet.Boxes;
+        coach.Occluders = fleet.Occluders;
+        var gt = new DriveModel();
+        gt.Reset(-325, -2030);
+        const float dt = 1f / 120;
+        float gap = float.MaxValue;
+        int contacts = 0;
+        void Tick(bool depart)
+        {
+            if (depart) coach.Step(gt, dt);
+            coach.Boxes.CopyTo(trams, sections);
+            fleet.Step(gt, dt, default);
+            foreach (var part in coach.Boxes)
+            {
+                float clearance = Clearance(fleet.Boxes[0], part);
+                gap = Min(gap, clearance);
+                if (clearance <= 0) ++contacts;
+            }
+        }
+        for (int tick = 0; tick < 120 * 10; ++tick) Tick(false);
+        bool stopped = fleet.Speed(0) == 0 && fleet.Station(0) < 45;
+        for (int tick = 0; tick < 120 * 30 && fleet.Station(0) < 65; ++tick) Tick(true);
+        return (gap, stopped, fleet.Station(0) >= 65, contacts);
+    }
+
     static string F(float v, string fmt = "0.00") => float.IsNaN(v) ? "n/a" : v.ToString(fmt, C);
 
     static int Main(string[] args)
@@ -494,6 +603,7 @@ static class Program
             Table.Add(string.Join(",", "gt_block", lane.TrimStart('@'), F(b.Gap,"0.000"), F(a.Gap,"0.000"), F(b.Delay,"0.000"), F(a.Delay,"0.000"), F(b.PullJerk,"0.0"), F(a.PullJerk,"0.0"), F(b.Travel10,"0.0"), F(a.Travel10,"0.0")));
             Check(b.Ok && a.Ok, $"{lane}: both fleets come to rest behind the GT");
             Check(a.Gap >= b.Gap - .001f, $"{lane}: standstill gap never smaller after ({F(b.Gap)} → {F(a.Gap)} m)");
+            Check(a.HardStops <= b.HardStops, $"{lane}: no extra hard stops behind the GT ({b.HardStops} → {a.HardStops})");
             Check(a.PullJerk <= 4.5f * 1.01f, $"{lane}: pull-away jerk ≤ 4.5 m/s³ after ({F(a.PullJerk,"0.0")})");
             Check(a.Delay >= .44f && a.Delay <= 1.06f, $"{lane}: seeded reaction 0.45–1.05 s after ({F(a.Delay)})");
             delays.Add(a.Delay); minAfterGap = Min(minAfterGap, a.Gap); minBeforeGap = Min(minBeforeGap, b.Gap);
@@ -502,7 +612,7 @@ static class Program
 
         Console.WriteLine("\n# Frame rate (Radlická, GT block)");
         var ref120 = GtBlock(true, "@Radlická", 120);
-        foreach (float hz in new[] { 30f, 60f, 144f })
+        foreach (float hz in new[] { 12f, 30f, 60f, 144f })
         {
             var b = GtBlock(false, "@Radlická", hz); var a = GtBlock(true, "@Radlická", hz);
             Console.WriteLine($"{hz} Hz | gap {F(b.Gap,"0.000")} / {F(a.Gap,"0.000")} | delay {F(b.Delay,"0.000")} / {F(a.Delay,"0.000")}");
@@ -516,16 +626,19 @@ static class Program
         int seeds = quick ? 2 : 6;
         foreach (var lane in Local)
         {
-            float bMin = float.MaxValue, aMin = float.MaxValue, bJ = 0, aJ = 0; int bHard = 0, aHard = 0, bHit = 0, aHit = 0;
+            float bMin = float.MaxValue, aMin = float.MaxValue, bJ = 0, aJ = 0;
+            int bHard = 0, aHard = 0, bHit = 0, aHit = 0, bStanding = 0, aStanding = 0;
             for (int s = 0; s < seeds; ++s)
             {
                 var b = WalkerCross(false, lane, s * 3); var a = WalkerCross(true, lane, s * 3);
                 bMin = Min(bMin, b.MinGap); aMin = Min(aMin, a.MinGap); bJ = Max(bJ, b.PullJerk); aJ = Max(aJ, a.PullJerk);
                 bHard += b.HardStops; aHard += a.HardStops; bHit += b.Contacts; aHit += a.Contacts;
+                bStanding += b.WalkedInto; aStanding += a.WalkedInto;
             }
-            Console.WriteLine($"{lane} | min walker gap while moving {F(bMin)} / {F(aMin)} m | hard stops {bHard} / {aHard} | pull-away jerk {F(bJ,"0")} / {F(aJ,"0.0")}");
+            Console.WriteLine($"{lane} | min walker gap while moving {F(bMin)} / {F(aMin)} m | hard stops {bHard} / {aHard} | " +
+                $"pull-away jerk {F(bJ,"0")} / {F(aJ,"0.0")} | scripted overlap ticks with a standing car {bStanding} / {aStanding}");
             Table.Add(string.Join(",", "walker", lane.TrimStart('@'), F(bMin,"0.000"), F(aMin,"0.000"), "", "", F(bJ,"0.0"), F(aJ,"0.0"), bHard.ToString(C), aHard.ToString(C)));
-            Check(aHit == 0 && bHit == 0, $"{lane}: no walker contact before or after");
+            Check(aHit == 0 && bHit == 0, $"{lane}: no moving car contacts a walker");
             Check(aMin >= bMin - .02f, $"{lane}: walker clearance not reduced (≥ before − 2 cm)");
             Check(aHard <= bHard, $"{lane}: no extra hard stops after");
         }
@@ -545,14 +658,27 @@ static class Program
         Console.WriteLine("\n# Whole fleet, 600 s");
         float fsec = quick ? 200 : 600;
         var fb = Whole(false, fsec, 120); var fa = Whole(true, fsec, 120);
-        Console.WriteLine($"travel m {F(fb.Travel,"0")} / {F(fa.Travel,"0")} ({F(100*(fa.Travel/fb.Travel-1),"0.0")} %) | restarts {fb.Restarts} / {fa.Restarts} | peak jerk {F(fb.PeakJerk,"0")} / {F(fa.PeakJerk,"0")} | stops harder than 3.1 m/s² {fb.HardStops} / {fa.HardStops}, largest one-tick drop {F(fb.Snap)} / {F(fa.Snap)} m/s | min tram gap {F(fb.MinTram)} / {F(fa.MinTram)} | car-car {fb.CarHits}/{fa.CarHits} tram {fb.TramHits}/{fa.TramHits} | steady bytes {fb.Bytes} / {fa.Bytes}");
+        Console.WriteLine($"travel m {F(fb.Travel,"0")} / {F(fa.Travel,"0")} ({F(100*(fa.Travel/fb.Travel-1),"0.0")} %) | restarts {fb.Restarts} / {fa.Restarts} | peak jerk {F(fb.PeakJerk,"0")} / {F(fa.PeakJerk,"0")} | stops harder than 3.1 m/s² {fb.HardStops} / {fa.HardStops}, largest one-tick drop {F(fb.Snap)} / {F(fa.Snap)} m/s | outbound tram gap {F(fb.MinTram)} / {F(fa.MinTram)} m | return tram gap {F(fb.MinReturn)} / {F(fa.MinReturn)} m | steady bytes {fb.Bytes} / {fa.Bytes}");
         Table.Add(string.Join(",", "fleet", "all", F(fb.MinTram,"0.000"), F(fa.MinTram,"0.000"), fb.Restarts.ToString(C), fa.Restarts.ToString(C), F(fb.PeakJerk,"0.0"), F(fa.PeakJerk,"0.0"), F(fb.Travel,"0.0"), F(fa.Travel,"0.0")));
-        Check(fa.CarHits == 0 && fa.TramHits == 0 && fb.CarHits == 0 && fb.TramHits == 0, "No car-car or car-tram overlap");
+        Table.Add(string.Join(",", "return_tram", "all", F(fb.MinReturn,"0.000"), F(fa.MinReturn,"0.000"),
+                              fb.ReturnHits.ToString(C), fa.ReturnHits.ToString(C), "", "", "", ""));
+        Check(fa.CarHits == 0 && fa.TramHits == 0 && fa.ReturnHits == 0 &&
+              fb.CarHits == 0 && fb.TramHits == 0 && fb.ReturnHits == 0, "No car-car or car-tram overlap");
         Check(fa.MinTram >= fb.MinTram - .02f, "Tram clearance not reduced");
+        Check(fa.ReturnPeakSpeed > 1 && fa.MinReturn > .4f,
+              "The return tram runs and clears the lane cars");
         Check(fa.HardStops <= fb.HardStops, "No extra hard stops in the fleet");
         Check(fa.Snap <= .2f && fa.Snap <= fb.Snap, $"Arrival snap at lane ends ≤ 0.2 m/s after ({F(fb.Snap)} → {F(fa.Snap)})");
         Check(fa.Bytes == 0, $"Zero steady allocations after ({fa.Bytes} B over 600 steps)");
         Check(fa.Travel >= .97f * fb.Travel, "Fleet throughput within 3 % of before");
+        var railBefore = ReturnCoachCrossing(false);
+        var railAfter = ReturnCoachCrossing(true);
+        Console.WriteLine($"\n# Return tram crossing fixture: minimum gap {F(railBefore.gap,"0.000")} / {F(railAfter.gap,"0.000")} m");
+        Table.Add(string.Join(",", "return_crossing", "fixture", F(railBefore.gap,"0.000"), F(railAfter.gap,"0.000"),
+                              railBefore.contacts.ToString(C), railAfter.contacts.ToString(C), "", "", "", ""));
+        Check(railBefore.stopped && railAfter.stopped && railBefore.cleared && railAfter.cleared &&
+              railBefore.contacts == 0 && railAfter.contacts == 0 && railAfter.gap >= railBefore.gap - .02f,
+              "Both fleets hold for the return coach and cross after its tail clears");
 
         // 5. Shared release on Křížová.
         Console.WriteLine("\n# The GT stops between both Křížová cars, then leaves");
@@ -578,7 +704,14 @@ static class Program
         Check(ja.conflicts == 0 && ja.minGap > 0 && ja.resumed, "Blocked junction: no conflict, no contact, resumes after the GT leaves");
         Check(ja.minGap >= jb.minGap - .001f, "Blocked junction: gap not reduced");
 
-        // 8. Pause.
+        var ib = InterruptedRelease(false); var ia = InterruptedRelease(true);
+        Console.WriteLine($"\n# Reblocked gap: creep {F(ib.creep,"0.000")} / {F(ia.creep,"0.000")} m; final restart {F(ib.restart)} / {F(ia.restart)} s");
+        Table.Add(string.Join(",", "reblocked_gap", "Radlická", F(ib.creep,"0.000"), F(ia.creep,"0.000"),
+                              F(ib.restart,"0.000"), F(ia.restart,"0.000"), "", "", "", ""));
+        Check(ib.stopped && ia.stopped && ib.creep > .01f && Abs(ia.creep) < 1e-4f,
+              "Repeated short openings cannot inch a stopped car forward");
+        Check(ia.restart >= .44f && ia.restart <= 1.07f, "A sustained opening gets a fresh, bounded reaction");
+
         Check(Pause(false) && Pause(true), "Zero and invalid time steps leave every car unchanged");
 
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "results.csv"),
