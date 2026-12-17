@@ -1,0 +1,85 @@
+{
+ "base_rows": 213,
+ "added": 5,
+ "first_new_index": 213,
+ "rows": [
+  {
+   "index": 213,
+   "why": "rise walk 21.6 m, 1.81 m height, grade 8.4%, largest 25 cm step 2.1 cm",
+   "nearest_box_m": 0.809,
+   "route_m": 2119.6,
+   "from_route_centre_m": 3.59,
+   "nearest_resident_m": 7.54,
+   "nearest_step_m": 219.46,
+   "from_flat_door_m": 231.7,
+   "from_parked_gt_m": 237.1
+  },
+  {
+   "index": 214,
+   "why": "overlook pause, ground falls 3.4 m over 25 m ahead, plan ray clear for 30 m",
+   "nearest_box_m": 4.282,
+   "route_m": 3165.4,
+   "from_route_centre_m": 37.81,
+   "nearest_resident_m": 22.42,
+   "nearest_step_m": 467.37,
+   "from_flat_door_m": 491.3,
+   "from_parked_gt_m": 331.4
+  },
+  {
+   "index": 215,
+   "why": "pair by the left garden opening at route 2198.0-2204.0 m (6.04 m clear), pavement 2.2 m wide across the pair",
+   "nearest_box_m": 3.287,
+   "route_m": 2200.4,
+   "from_route_centre_m": 3.6,
+   "nearest_resident_m": 1.31,
+   "nearest_step_m": 188.01,
+   "from_flat_door_m": 206.4,
+   "from_parked_gt_m": 171.9
+  },
+  {
+   "index": 216,
+   "why": "pair by the left garden opening at route 2198.0-2204.0 m (6.04 m clear), pavement 2.2 m wide across the pair",
+   "nearest_box_m": 2.089,
+   "route_m": 2201.6,
+   "from_route_centre_m": 3.6,
+   "nearest_resident_m": 1.26,
+   "nearest_step_m": 188.26,
+   "from_flat_door_m": 206.8,
+   "from_parked_gt_m": 171.0
+  },
+  {
+   "index": 217,
+   "why": "second climb 21.6 m, 1.90 m height, grade 8.8%, largest 25 cm step 2.4 cm",
+   "nearest_box_m": 5.691,
+   "route_m": 3178.1,
+   "from_route_centre_m": 15.48,
+   "nearest_resident_m": 13.67,
+   "nearest_step_m": 474.83,
+   "from_flat_door_m": 498.6,
+   "from_parked_gt_m": 340.0
+  }
+ ],
+ "flat_door": [
+  21.8,
+  -2068.6
+ ],
+ "gt_station_m": 2542.0,
+ "replay": {
+  "seconds": 240.0,
+  "hz": 30,
+  "residents_in_range": 16,
+  "min_body_gap_m": 0.798,
+  "max_ground_change_per_0_1s_m": 0.012
+ },
+ "draw": {
+  "skinned_renderers": 5,
+  "umbrellas_when_wet": 3,
+  "triangles_all_near": 95382,
+  "triangles_all_far": 9918,
+  "umbrella_triangles_near_far": [
+   2550,
+   136
+  ],
+  "note": "one SkinnedMeshRenderer per resident (StreetCrowd); umbrella counts from Crowd/README.md"
+ }
+}
