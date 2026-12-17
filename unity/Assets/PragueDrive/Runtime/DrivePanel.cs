@@ -317,9 +317,10 @@ namespace PragueDrive
         {
             if (Action(b + 157, y + 27, 92, 38, "F2    MIX")) OpenMix(false);
             if (Action(b + 257, y + 27, 112, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
-            var controls = extraKeys ? ExtraKeys : game.InPrintShop ? PrintShopKeys : game.Indoors ? FlatKeys
+            bool xboxKeys = extraKeys && game.PadEnabled;
+            var controls = xboxKeys ? PadKeys(game) : extraKeys ? ExtraKeys : game.InPrintShop ? PrintShopKeys : game.Indoors ? FlatKeys
                 : game.OnTram ? TramKeys : game.OnFoot ? WalkingKeys : Bindings;
-            string title = extraKeys ? "EXTRAS" : game.InPrintShop ? "FOTOGRAFIE" : game.Indoors ? "AT HOME"
+            string title = xboxKeys ? "XBOX CONTROLS" : extraKeys ? "EXTRAS" : game.InPrintShop ? "FOTOGRAFIE" : game.Indoors ? "AT HOME"
                 : game.OnTram ? "ON TRAM" : game.OnFoot ? "ON FOOT"
                 : game.Car.IsCrossover ? "CROSSOVER" : "DRIVING THE GT";
             Text(b, y + 30, 153, 32, title, 21, Mint, compact);
@@ -334,11 +335,9 @@ namespace PragueDrive
             {
                 if (Action(b, y + 335, 369, 38, "F8     XBOX     /     " + game.ControllerLabel))
                     game.ToggleController();
-                Text(b, y + 375, 372, 24, game.OnFoot
-                    ? "On foot, use the keyboard and mouse."
-                    : "Steer with left stick    ·    RT / LT pedals    ·    B handbrake", 15, Steel, compact);
-                Text(b, y + 396, 372, 24, game.OnFoot ? "A resume    ·    X recover    ·    Menu map"
-                    : "A drive   ·   X recover   ·   Y camera   ·   LB replay   ·   Menu", 15, Steel, compact);
+                Text(b, y + 375, 372, 24, "A resume    ·    X recover    ·    Menu map", 15, Steel, compact);
+                if (game.WalkBackAvailable)
+                    Text(b, y + 396, 372, 24, "Y plan or clear the walk back", 15, Steel, compact);
             }
         }
 

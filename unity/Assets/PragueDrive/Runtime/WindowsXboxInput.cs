@@ -13,7 +13,7 @@ namespace PragueDrive
     public enum XboxDriveButtons : ushort
     {
         // XINPUT_GAMEPAD.wButtons masks. Ignore controls outside this set.
-        None = 0, DpadLeft = 0x4, DpadRight = 0x8, Pause = 0x10,
+        None = 0, DpadDown = 0x2, DpadLeft = 0x4, DpadRight = 0x8, Pause = 0x10, View = 0x20, LeftStick = 0x40,
         LeftShoulder = 0x100, RightShoulder = 0x200,
         Accept = 0x1000, Handbrake = 0x2000, Recover = 0x4000, Camera = 0x8000
     }
@@ -34,6 +34,8 @@ namespace PragueDrive
 
         public bool Handbrake => (Held & XboxDriveButtons.Handbrake) != 0;
         public bool WasPressed(XboxDriveButtons button) => (Pressed & button) != 0;
+        internal XboxDriveInput PauseOnly() =>
+            new XboxDriveInput(0, 0, 0, Held & XboxDriveButtons.Pause, Pressed & XboxDriveButtons.Pause);
 
         public XboxDriveInput WithKeyboard(bool go, bool stop, bool left, bool right, bool handbrake)
         {
@@ -66,6 +68,7 @@ namespace PragueDrive
             XboxDriveButtons.Recover | XboxDriveButtons.Camera | XboxDriveButtons.Pause |
             XboxDriveButtons.LeftShoulder | XboxDriveButtons.RightShoulder |
             XboxDriveButtons.DpadLeft | XboxDriveButtons.DpadRight;
+        const XboxDriveButtons WalkButtons = XboxDriveButtons.DpadDown | XboxDriveButtons.View | XboxDriveButtons.LeftStick;
         static readonly SteeringProfile Steering = new SteeringProfile(.15f, 1f, 1.5f, 1f);
         static readonly PedalProfile Trigger = new PedalProfile(0f, 255f, .05f, 1f);
 
@@ -73,6 +76,7 @@ namespace PragueDrive
         uint slot;
         double nextProbe;
         XboxDriveButtons previous;
+        State raw;
 
         public XboxInputStatus Status { get; private set; }
         public WindowsXboxInput() { }
@@ -82,7 +86,23 @@ namespace PragueDrive
         {
             Status = XboxInputStatus.Off;
             previous = XboxDriveButtons.None;
+            raw = default;
             nextProbe = 0;
+        }
+
+        // Walking consumes the same poll as driving, after the neutral gate.
+        internal void Raw(out ushort buttons, out short leftX, out short leftY, out short rightX, out short rightY)
+        {
+            var state = Status == XboxInputStatus.Connected ? raw : default;
+            buttons = (ushort)state.Buttons;
+            leftX = state.LeftX; leftY = state.LeftY;
+            rightX = state.RightX; rightY = state.RightY;
+        }
+
+        static bool StickNeutral(short rawX, short rawY)
+        {
+            float x = rawX / (rawX < 0 ? 32768f : 32767f), y = rawY / (rawY < 0 ? 32768f : 32767f);
+            return x*x + y*y <= .15f*.15f;
         }
 
         public XboxDriveInput Read(bool enabled, bool focused, double nowSeconds)
@@ -96,6 +116,7 @@ namespace PragueDrive
             if (poll == null)
             {
                 Status = XboxInputStatus.Unavailable;
+                raw = default;
                 return default;
             }
 
@@ -106,6 +127,7 @@ namespace PragueDrive
                 // quarter second, preferring the last connected slot on the first retry.
                 if (Status == XboxInputStatus.Searching || Status == XboxInputStatus.Off) slot = (slot + 1) % 4;
                 previous = XboxDriveButtons.None;
+                raw = default;
                 Status = XboxInputStatus.Searching;
                 nextProbe = nowSeconds + .25;
                 return default;
@@ -117,11 +139,13 @@ namespace PragueDrive
             XboxDriveButtons held = state.Buttons & Mapped;
             if (Status != XboxInputStatus.Connected)
             {
-                Status = steer == 0f && brake == 0f && throttle == 0f && held == XboxDriveButtons.None
+                Status = (state.Buttons & (Mapped | WalkButtons)) == XboxDriveButtons.None &&
+                    brake == 0f && throttle == 0f && StickNeutral(state.LeftX, state.LeftY) && StickNeutral(state.RightX, state.RightY)
                     ? XboxInputStatus.Connected : XboxInputStatus.WaitingForNeutral;
                 return default;
             }
 
+            raw = state;
             XboxDriveButtons pressed = held & ~previous;
             previous = held;
             return new XboxDriveInput(throttle, brake, steer, held, pressed);

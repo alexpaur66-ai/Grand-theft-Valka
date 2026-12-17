@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DefineConstants>$(DefineConstants);UNITY_INCLUDE_TESTS</DefineConstants>
+    <Assets>../../../../Assets/PragueDrive</Assets>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Assets)/InputProfile/WalkPad.cs" />
+    <Compile Include="$(Assets)/Runtime/WindowsXboxInput.cs" />
+    <Compile Include="$(Assets)/InputProfile/InputProfile.cs" />
+    <Compile Include="$(Assets)/Simulation/*.cs" />
+    <Compile Include="$(Assets)/Walking/*.cs" />
+    <Compile Include="$(Assets)/Geography/*.cs" />
+  </ItemGroup>
+</Project>

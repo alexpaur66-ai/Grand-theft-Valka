@@ -206,11 +206,19 @@ All 28 usable sitting positions were tested with traffic moving. Occupied seats 
 
 ## Optional controller on Windows
 
-Use the keyboard and mouse from launch. In a Windows x64 Mono player, **F8** or **M → More Keys → Xbox** opts into XInput for this session. The option starts off and is absent from the editor. Centre the stick and release all buttons and triggers after connecting or resuming. Press **A** to drive.
+Use the keyboard and mouse from launch. In a Windows x64 Mono player, **F8** or **M → More Keys → Xbox** opts into XInput for this session. The option starts off and is absent from the editor. Centre both sticks and release buttons and triggers after connecting or resuming. Press **A** to drive. **F8** turns controller support off again.
 
-Steer with the left stick. Use **RT** for the accelerator, **LT** for brake and reverse, **B** for the handbrake, **Y** for the next camera, **X** to recover and **Menu** for the pause map. Use keyboard and mouse on foot and in photo mode. **F8** turns controller support off again.
+| Where | Controller controls |
+|---|---|
+| Drive | Left stick steers, **RT** accelerates, **LT** brakes and reverses, **B** is the handbrake, **Y** changes camera, **X** recovers, **LB** opens replay, and **D-pad Down** gets out when stopped with a clear door. |
+| Walk | Left stick moves, clicking it sprints, and right stick looks. **A** interacts, **Y** gets in at the car, and **View** opens photo mode. |
+| Bench | Right stick looks. **A**, **B**, **Y** or pushing the left stick stands up. |
+| Tram | **A** waits or boards at either platform, requests a stop during travel, or steps off at the terminus. **RB** changes views and **View** opens photo mode. |
+| Indoors | **A** interacts, **X** chooses a print, and **B** cancels a choice or closes an inspection. **RB** advances the choice and **LB** changes the track at home. |
+| Photo | Right stick aims, left stick up or down zooms, and **LB/RB** roll. **A** takes the photo, **Y** frames a marked view, **X** resets, and **B** or **View** returns. |
+| Map | **Menu** opens or closes the map. **A** accepts or resumes. **Y** plans a walk back to the parked car when offered. |
 
-The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device compatibility and frame times with a physical controller still need a Windows player check.
+The keyboard and mouse work alongside the controller. See the [controller checks](Tools/Input/WalkPad/README.md) and [Windows input notes](Tools/Editor/WindowsXboxInput.md). Device compatibility and frame times with a physical controller still need a Windows player check.
 
 ## A walk around Anděl
 

@@ -144,7 +144,7 @@ namespace PragueDrive
             PlaceCar(LeftBlink, RightBlink);
             lens.transform.SetPositionAndRotation(liveLens.position, liveLens.rotation);
             lens.fieldOfView = liveLens.fieldOfView;
-            controller.Reset();
+            ResetControllerInput();
             rig.CancelDrag();
             skipFrame = true;
             foreach (var key in MapKeys)
