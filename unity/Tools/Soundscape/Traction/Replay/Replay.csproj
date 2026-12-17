@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Optimize>true</Optimize>
+    <!-- The replay leaves some shared frame fields at their defaults. -->
+    <NoWarn>CS0649</NoWarn>
+    <!-- Pass -p:Root=.../unity/Assets/PragueDrive to compare another tree. -->
+    <Root Condition="'$(Root)' == ''">$(MSBuildThisFileDirectory)../../../../Assets/PragueDrive</Root>
+    <Patched Condition="Exists('$(Root)/Sound/TramTraction.cs')">true</Patched>
+    <LiveMotor Condition="Exists('$(Root)/Sound/TramMotor.cs')">true</LiveMotor>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+    <DefineConstants Condition="'$(Patched)' == 'true'">$(DefineConstants);TRACTION_PATCHED</DefineConstants>
+    <DefineConstants Condition="'$(LiveMotor)' == 'true'">$(DefineConstants);TRACTION_LIVE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Root)/Crowd/StreetLife.cs" />
+    <Compile Include="$(Root)/Cabin/WiperDrive.cs" />
+    <Compile Include="$(Root)/Atmosphere/ShowerField.cs" />
+    <Compile Include="$(Root)/Sound/MixLevels.cs" />
+    <Compile Include="$(Root)/Sound/DriveSynth.cs" />
+    <Compile Include="../TramTraction.cs" Condition="'$(Patched)' != 'true'" />
+    <Compile Include="$(Root)/Sound/TramTraction.cs" Condition="'$(Patched)' == 'true'" />
+    <Compile Include="$(Root)/Sound/TramMotor.cs" Condition="'$(LiveMotor)' == 'true'" />
+    <Compile Include="$(Root)/Sound/GarageReflection.cs" />
+    <Compile Include="$(Root)/Sound/GardenBirdSound.cs" />
+    <Compile Include="$(Root)/Sound/ParkedBusSound.cs" />
+    <Compile Include="$(Root)/Sound/RainSound.cs" />
+    <Compile Include="$(Root)/Sound/DriveWaves.cs" />
+    <Compile Include="$(Root)/Sound/PassingCar.cs" />
+    <Compile Include="$(Root)/Sound/RailSound.cs" />
+    <Compile Include="$(Root)/Sound/RailTyreSound.cs" />
+    <Compile Include="$(Root)/Sound/WalkSignalSound.cs" />
+    <Compile Include="$(Root)/Sound/HillCourtsAcoustics.cs" />
+    <Compile Include="$(Root)/Sound/HillCourtsSound.cs" />
+    <Compile Include="$(Root)/Sound/CourtCrockery.cs" Condition="Exists('$(Root)/Sound/CourtCrockery.cs')" />
+    <Compile Include="$(Root)/Sound/WalkSound.cs" />
+    <Compile Include="$(Root)/Sound/TramDoorSound.cs" />
+    <Compile Include="$(Root)/Sound/TramCabinSound.cs" />
+    <Compile Include="$(Root)/Sound/GtDoorSound.cs" />
+    <Compile Include="$(Root)/Sound/CityClockSound.cs" />
+    <Compile Include="$(Root)/Transit/StreetTram.cs" />
+    <Compile Include="$(Root)/Traffic/JunctionDrive.cs" />
+    <Compile Include="$(Root)/Signals/SignalCycle.cs" />
+    <Compile Include="$(Root)/Signals/SignalDispatch.cs" />
+    <Compile Include="$(Root)/Signals/AndelJunction.cs" />
+    <Compile Include="$(Root)/Signals/AndelPlan.cs" />
+    <Compile Include="$(Root)/Traffic/StreetTraffic.cs" />
+    <Compile Include="$(Root)/Geography/WalkingObserver.cs" />
+    <Compile Include="$(Root)/Geography/SightLine.cs" />
+    <Compile Include="$(Root)/Simulation/*.cs" />
+    <Compile Include="$(Root)/Geography/DistrictGround.cs" />
+    <Compile Include="$(Root)/Geography/CoveredBay.cs" />
+    <Compile Include="$(Root)/RailContact/RailCrossings.cs" />
+    <None Include="$(Root)/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Root)/Resources/Smichov/Overhangs.csv" Link="Overhangs.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Root)/Resources/Smichov/CoveredLighting.csv" Link="CoveredLighting.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Root)/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Root)/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Root)/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Root)/Resources/Transit/ReturnTrack.csv" Link="ReturnTrack.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

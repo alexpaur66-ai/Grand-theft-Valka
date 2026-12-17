@@ -330,7 +330,7 @@ namespace PragueDrive
             return true;
         }
 
-        internal void Next(out float l, out float r)
+        internal void Next(out float l, out float r, float motorFloor = 0)
         {
             float prev = stationFrom + (lastStation - stationFrom) * (sample * blockStep);
             float t = ++sample * blockStep;
@@ -347,6 +347,12 @@ namespace PragueDrive
             float c = Chime(ref high) + Chime(ref low);
             l += c;
             r += c;
+            // Shared with the actual coach outside. The nearer bogie has a
+            // small bias in side views, using the eased seat and listen axes.
+            float motor = .48f * motorFloor;
+            float pan = seat * rightZ * .021f;
+            l += motor * (1 - pan);
+            r += motor * (1 + pan);
         }
 
         internal void CancelPendingChime()
