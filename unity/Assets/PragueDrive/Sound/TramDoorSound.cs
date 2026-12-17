@@ -106,7 +106,7 @@ namespace PragueDrive
         }
 
         readonly float rate, dt, follow, glide, fade, hush, clickDecay, tickDecay, motorFade, grain;
-        uint seed = 0x9E3779B9u;
+        uint seed;
         Phase phase;
         bool primed, active;
         float doors, motor, motorDirection, level, pan, gain, lastX, lastZ;
@@ -120,8 +120,9 @@ namespace PragueDrive
         readonly int signalLength, pulse, gap;
         Ring latchHigh, latchLow, latchBody, tickHigh, tickLow, motorCase, guide, step;
 
-        public TramDoorSound(int sampleRate)
+        public TramDoorSound(int sampleRate, uint seed = 0x9E3779B9u)
         {
+            this.seed = seed;
             rate = Math.Max(8000, sampleRate);
             dt = 1 / rate;
             follow = 1 - MathF.Exp(-dt / .025f);

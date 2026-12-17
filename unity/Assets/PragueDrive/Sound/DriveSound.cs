@@ -101,7 +101,8 @@ namespace PragueDrive
                                   float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null,
                                   float leftDoor = 0, float rightDoor = 0, bool indoor = false,
                                   TramCabinInput tramCabin = default, float rainCover = 0, float roadCover = 0,
-                                  CoveredBay bay = default, SightLine sight = null, float daylight = 1)
+                                  CoveredBay bay = default, SightLine sight = null, float daylight = 1,
+                                  StreetTram returnTram = null, StreetTram passengerTram = null)
         {
             var stream = playback;
             if (stream == null) return;
@@ -132,8 +133,9 @@ namespace PragueDrive
                     }
                 }
             }
-            var coach = tram.Boxes[0];
-            frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z);
+            var coach = (passengerTram ?? tram).Boxes[0];
+            bool returning = returnTram != null && returnTram != tram && passengerTram == returnTram;
+            frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z, returning);
             TrafficListener ears = default;
             if (walk.Active && !riding && car != null)
             {
@@ -157,10 +159,17 @@ namespace PragueDrive
                     at.x, at.z, right.x, right.z, car.IsCrossover);
             if (crowd != null && !paused && Volume > 0)
                 frame.Murmur = crowd.Conversations(at.x, at.z, right.x, right.z);
-            frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
-                          tram.Speed, tram.Bell, tram.Braking);
-            frame.TramDoors = TramDoorListener.At(tram.Doors, tram.X, tram.Z, coach.S, coach.C,
-                                                  at.x, at.z, right.x, right.z);
+            void HearTram(StreetTram source, out TramExterior exterior, out TramDoorListener doors)
+            {
+                var body = source.Boxes[0];
+                exterior = TramExterior.At(source.X - at.x, source.Z - at.z, right.x, right.z,
+                                           source.Speed, source.Bell, source.Braking, source.X, source.Z);
+                doors = TramDoorListener.At(source.Doors, source.X, source.Z, body.S, body.C,
+                                             at.x, at.z, right.x, right.z);
+            }
+            HearTram(tram, out frame.Tram, out frame.TramDoors);
+            if (returnTram != null && returnTram != tram)
+                HearTram(returnTram, out frame.ReturnTram, out frame.ReturnTramDoors);
             if (traffic != null && car != null)
             {
                 if (riding) ears = new TrafficListener(at.x, at.z, right.x, right.z,

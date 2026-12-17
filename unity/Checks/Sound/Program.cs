@@ -526,6 +526,7 @@ static partial class Program
         IndoorFloorChecks();
         if (args.Length == 2 && args[0] == "--floors-wav") Save(args[1], FloorsDemo());
         Tram();
+        TwoTrams();
         DetailChecks();
         TramDoorChecks();
         AndelPlatform();
