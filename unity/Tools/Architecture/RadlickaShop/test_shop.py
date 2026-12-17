@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 import json
-import shutil
-import subprocess
+import csv
 import sys
 import unittest
 from collections import defaultdict
@@ -11,7 +10,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ARCH = HERE.parent
-REPO = ARCH.parents[2]
 sys.path.insert(0, str(ARCH / 'RadlickaCorner'))
 sys.path.insert(0, str(ARCH))
 
@@ -99,14 +97,21 @@ class Data(unittest.TestCase):
         stored = json.loads((HERE / 'evidence.json').read_text(encoding='utf-8'))
         self.assertEqual(stored, json.loads(json.dumps(evidence.report(), ensure_ascii=False)))
 
-    @unittest.skipUnless(shutil.which('git'), 'git not installed')
-    def test_patch_applies_zero_context(self):
-        diff = HERE / 'corner.diff'
-        text = diff.read_text(encoding='utf-8')
-        self.assertNotIn('\n ', text.split('@@', 1)[1])        # no context lines
-        run = subprocess.run(['git', 'apply', '--unidiff-zero', '--check', str(diff)],
-                             cwd=REPO, capture_output=True, text=True)
-        self.assertEqual(run.returncode, 0, run.stderr)
+    def test_production_dispatch(self):
+        _, control, _ = check_shop.bake(False)
+        _, current, bay = check_shop.bake(True)
+        self.assertEqual(bay.found, 1)
+        self.assertEqual(set(current.batches)-set(control.batches), {'Showcase', 'ShopGlass'})
+        self.assertEqual(len(control.batches['FacadeBays'].indices)-len(current.batches['FacadeBays'].indices), 2)
+        self.assertFalse(control.radlicka['display_roofs'])
+        roof, = current.radlicka['display_roofs']
+        self.assertAlmostEqual(roof[2], shop.DEEP/2)
+        self.assertAlmostEqual(roof[5], bay.transom)
+        x, z = bay.face.xz((bay.left+bay.right)/2, bay.recess)
+        self.assertAlmostEqual(np.hypot(roof[0]-x, roof[1]-z), shop.DEEP/2)
+        with (B.RES/'Overhangs.csv').open(encoding='utf-8') as stream:
+            rows = list(csv.reader(stream))
+        self.assertEqual(rows.count([f'{v:.6f}' for v in roof]), 1)
 
 
 if __name__ == '__main__':

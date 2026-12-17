@@ -37,8 +37,8 @@ def bays():
     found = []
     original = corner.storefront
 
-    def spy(face, left, right, ground, bottom, head, display, entry):
-        r = original(face, left, right, ground, bottom, head, display, entry)
+    def spy(face, left, right, ground, bottom, head, display, entry, display_roofs):
+        r = original(face, left, right, ground, bottom, head, display, entry, display_roofs)
         found.append({'a': face.xz(left), 'b': face.xz(right), 'entry': bool(r),
                       'width_m': round(right - left, 3)})
         return r

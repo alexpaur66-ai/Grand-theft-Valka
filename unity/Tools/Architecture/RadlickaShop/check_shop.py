@@ -4,11 +4,9 @@
     python3 unity/Tools/Architecture/RadlickaShop/check_shop.py --json    # rewrite shop.json
     python3 unity/Tools/Architecture/RadlickaShop/check_shop.py --check   # fail if shop.json is stale
 
-The production generator (Smichov/buildings.py with RadlickaCorner/corner.py)
-bakes the corner building twice into fresh batches: once as on main, and once
-with the hook from INTEGRATION.md applied at run time. Nothing shared is
-edited. Every batch goes through Batch.export(), which rejects inverted or
-non-planar faces as the district bake does.
+The production generator bakes the corner into fresh batches. A control
+disables the display and draws the ordinary shop atlas tile. Every batch
+goes through the normal export, which rejects inverted or non-planar faces.
 """
 from __future__ import annotations
 
@@ -29,13 +27,15 @@ import numpy as np  # noqa: E402
 
 import check_corner as C  # noqa: E402  (puts Smichov on the path)
 import buildings as B  # noqa: E402
+from Domovy.domovy import read_pack  # noqa: E402
+from HillGarage.ground import Ground  # noqa: E402
 from RadlickaCorner import corner  # noqa: E402
 from RadlickaShop import shop  # noqa: E402
 
 OUT = HERE / 'shop.json'
 SCENE = ('Showcase', 'ShopGlass')
-EYE = 1.60           # eye above the pavement surface (estimate)
-FOOTWAY = .14        # raised footway, geometry.elevation docstring
+EYE = 1.65           # standing player eye height
+DRIVER = 1.10        # typical seat eye height above the road
 
 
 triangles_of = C.triangles
@@ -51,39 +51,29 @@ def bake(hooked):
     bay.found = 0
     original = corner.storefront
 
-    def storefront(face, left, right, ground, bottom, head, display, entry):
-        if not hooked or not shop.matches(face, left, right):
-            return original(face, left, right, ground, bottom, head, display, entry)
-        # Same arithmetic as corner.storefront, then the hook from INTEGRATION.md.
-        sill = ground + .24
-        transom = min(head - .25, ground + 2.58)
-        z = -corner.SPEC['recess']
-        panel = face.panel
-        skipped = []
+    def storefront(face, left, right, ground, bottom, head, display, entry, display_roofs):
+        if shop.matches(face, left, right):
+            if entry:
+                raise ValueError('The display bay overlaps an entrance')
+            bay.ground, bay.head = ground, head
+        return original(face, left, right, ground, bottom, head, display, entry, display_roofs)
 
-        def no_tile(l, r, lo, hi, d, color, tile=None, bottom=None):
-            if tile and tile[0] == 'shop' and (l, r, lo, hi, d) == (left, right, sill, transom, z):
-                skipped.append(tile)
-                return
-            return panel(l, r, lo, hi, d, color, tile, bottom)
+    make_display = shop.build
 
-        face.panel = no_tile
-        try:
-            result = original(face, left, right, ground, bottom, head, display, entry)
-        finally:
-            del face.panel
-        if len(skipped) != 1 or entry:
-            raise SystemExit('The surveyed bay changed shape in corner.storefront')
-        bay.found += 1
-        bay.face, bay.left, bay.right = face, left, right
-        bay.ground, bay.sill, bay.transom, bay.recess, bay.head = ground, sill, transom, z, head
-        bay.triangles = shop.build(face, left, right, sill, transom, z)
-        return result
+    def display(face, left, right, sill, transom, recess):
+        count = make_display(face, left, right, sill, transom, recess) if hooked else 0
+        if count:
+            bay.found += 1
+            bay.face, bay.left, bay.right = face, left, right
+            bay.sill, bay.transom, bay.recess = sill, transom, recess
+            bay.triangles = count
+        return count
 
-    with patch.object(corner, 'storefront', storefront):
-        city, house, shape, generic, added = C.drawn()
+    with patch.object(corner, 'storefront', storefront), patch.object(shop, 'build', display):
+        city, house, _, _, _ = C.drawn()
     if hooked and bay.found != 1:
         raise SystemExit(f'Expected one surveyed bay, found {bay.found}')
+    bay.roofs = house.radlicka['display_roofs']
     return city, house, bay
 
 
@@ -221,8 +211,8 @@ def _box_gap(row, face, bay):
     return round(best, 3)
 
 
-def views(bay, house, scene, scene_tags):
-    """Sight lines from six pavement eyes through a grid on the clear glass."""
+def views(bay, house, ground):
+    """Sight lines from the actual pavement and road through the clear pane."""
     face = bay.face
     every, every_tags = tris(house)
     lo = np.array([bay.left - 12, -50, -14.0])
@@ -237,10 +227,21 @@ def views(bay, house, scene, scene_tags):
     rows = [r for r in furniture() if math.dist((r[1], r[2]), face.xz((bay.left+bay.right)/2)) < 20]
     mid = (bay.left + bay.right)/2
     out = {}
-    for name, du, dd in (('front 1.5 m', 0, 1.5), ('front 3 m', 0, 3.0), ('north 4 m', -4, 2.0),
-                         ('south 4 m', 4, 2.0), ('north 8 m', -8, 2.5), ('south 8 m', 8, 2.5)):
+    for name, du, dd, eye_height, expected in (
+        ('front 1.5 m', 0, 1.5, EYE, 'sidewalk'),
+        ('front 3 m', 0, 3.0, EYE, 'sidewalk'),
+        ('north 4 m', -4, 2.0, EYE, 'sidewalk'),
+        ('south 4 m', 4, 2.0, EYE, 'sidewalk'),
+        ('north 8 m', -8, 2.5, EYE, 'sidewalk'),
+        ('south 8 m', 8, 2.5, EYE, 'sidewalk'),
+        ('driver north', -7, 7, DRIVER, 'asphalt'),
+        ('driver south', 7, 7, DRIVER, 'asphalt'),
+    ):
         x, z = face.xz(mid + du, dd)
-        eye = np.array([x, float(B.elevation(x, z)) + FOOTWAY + EYE, z])
+        y, surface = ground.sample(x, z)
+        if surface != expected:
+            raise ValueError(f'{name} eye sampled {surface}, expected {expected}')
+        eye = np.array([x, y + eye_height, z])
         us = np.linspace(bay.left + shop.JAMB + .05, bay.right - shop.JAMB - .05, 15)
         ys = np.linspace(bay.sill + .05, bay.transom - .05, 9)
         targets = np.array([face.at(u, y, bay.recess) for y in ys for u in us])
@@ -276,7 +277,25 @@ def views(bay, house, scene, scene_tags):
         n = len(targets)
         out[name] = {k: round(v/n, 3) for k, v in sorted(counts.items())}
         out[name]['eye'] = [round(float(v), 2) for v in eye]
+        out[name]['surface'] = surface
     return out
+
+
+def pavement_route(bay, ground):
+    """Test an actual footway corridor past the adjoining pair of doors."""
+    face = bay.face
+    stations = np.linspace(16.9, bay.right + .8, 61)
+    offsets = (1.2-.29, 1.2, 1.2+.29)
+    for u in stations:
+        for d in offsets:
+            x, z = face.xz(u, d)
+            if ground.sample(x, z)[1] != 'sidewalk':
+                raise ValueError(f'Pavement missing at {x:.2f}, {z:.2f}')
+            for cx, cz, w, l, yaw in ground.near_obstacles(x, z, .61):
+                if inside_row(('ground', cx, cz, w, l, yaw), x, z):
+                    raise ValueError(f'Blocked pavement at {x:.2f}, {z:.2f}')
+    return {'length_m': round(float(stations[-1]-stations[0]), 3),
+            'clear_width_m': round(offsets[-1]-offsets[0], 3), 'samples': len(stations)*len(offsets)}
 
 
 def zone_materials():
@@ -293,7 +312,8 @@ def zone_materials():
         if record['id'] in B.ANDEL or (math.floor((x+120)/220), math.floor((z+120)/160)) != key:
             continue
         house = B.Building(record, shape, city.parts[i], city, __import__('collections').defaultdict(B.Batch))
-        house.bake()
+        with patch.object(shop, 'build', return_value=0):
+            house.bake()
         mats.update({m: len(b.indices) for m, b in house.batches.items() if b.indices})
     return list(key), sorted(mats)
 
@@ -304,23 +324,21 @@ def luminance(rgb):
 
 
 def sign_contrast(bay):
-    """Weber contrast of the baked letter colour against the lining around it (vertex colours)."""
+    """Weber contrast measured from the baked plaque and lettering colours."""
     stub = object.__new__(shop.Scene)
     stub.w = (bay.right - bay.left)/2 - shop.JAMB
     stub.h = bay.transom - bay.sill
     stub.back = bay.recess - shop.DEEP
     stub.spots = (-stub.w*.5, stub.w*.5)
-    y, d = 1.98, stub.back
-    letter = luminance(shop._tint(shop.WARM, stub.light(0, y, d + .055)))
-    band = luminance(shop._tint(shop.FELT, stub.light(0, y, d + .03)))
-    lining = luminance(shop._tint(shop.LINING, stub.light(0, y, d)))
-    return {'letters_vs_band': round((letter - band)/band, 3),
-            'band_vs_lining': round((band - lining)/lining, 3)}
+    y, d = shop.SIGN_Y + .12, bay.recess - .002 - shop.SIGN_INSET
+    letter = luminance(shop._rgb(shop.WARM))
+    band = luminance(shop._tint(shop.FELT, stub.light(0, y, d)))
+    return {'letters_vs_band': round((letter - band)/band, 3)}
 
 
 def report():
     _, plain, _ = bake(False)
-    city, house, bay = bake(True)
+    _, house, bay = bake(True)
     face = bay.face
     before = {m: len(b.indices) for m, b in plain.batches.items()}
     after = {m: len(b.indices) for m, b in house.batches.items()}
@@ -339,12 +357,12 @@ def report():
     nearest_pull = min(abs(u - (door_mid + s*.108)) for u in loc[..., 0].ravel() for s in (-1, 1))
     rows = furniture()
     nearest_row = min((_box_gap(r, face, bay), r[0]) for r in rows if math.dist((r[1], r[2]), face.xz(bay.left)) < 25)
-    eyes = views(bay, house, scene, scene_tags)
+    ground = Ground(B.RES / 'Ground.bytes')
+    eyes = views(bay, house, ground)
     vertices = sum(len(set(map(tuple, house.batches[m].points))) for m in SCENE)
     letter = .24
     angle = {f'{d} m': round(math.degrees(2*math.atan(letter/2/(d))), 2) for d in (3, 6, 10)}
     data = {
-        'base': 'main 64232c9',
         'bay': {
             'street': 'radlicka', 'osm_way': 30635554, 'game_id': corner.KEY,
             'u_m': [round(bay.left, 3), round(bay.right, 3)],
@@ -381,6 +399,8 @@ def report():
         'sign': {'text': shop.LETTERS, 'letter_m': letter,
                  'angle_deg_from_eye': angle, 'weber_contrast': sign_contrast(bay)},
         'pack_zone': dict(zip(('key', 'materials_before'), zone_materials())),
+        'pavement_route': pavement_route(bay, ground),
+        'rain_roof': [round(v, 6) for v in bay.roofs[0]],
         'views': eyes,
     }
     return data
@@ -409,10 +429,27 @@ def problems(data):
     return out
 
 
+def verify_pack(filename, data):
+    _, house, _ = bake(True)
+    zone = data['pack_zone']['key']
+    wanted = {f'Smíchov {zone[0]} {zone[1]} {name}': name for name in SCENE}
+    entries = [row for row in read_pack(filename) if row['name'] in wanted]
+    if len(entries) != len(wanted) or len({row['name'] for row in entries}) != len(wanted):
+        raise ValueError('Missing or duplicate packed display batches')
+    for row in entries:
+        expected = house.batches[wanted[row['name']]].export(zone, wanted[row['name']])
+        for key in ('part', 'texture', 'mode', 'smoothness', 'metallic',
+                    'positions', 'normals', 'colors', 'uvs'):
+            np.testing.assert_array_equal(row[key], expected[key])
+        np.testing.assert_array_equal(row['indices'].ravel(), expected['indices'])
+    print('Installed mesh, material modes and pane alpha match the generator')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--pack', type=Path, help='Verify the generated display batches in an installed Houses pack')
     args = ap.parse_args()
     data = report()
     text = json.dumps(data, indent=1, ensure_ascii=False) + '\n'
@@ -426,6 +463,8 @@ def main():
     bad = problems(data)
     if bad:
         raise SystemExit('; '.join(bad))
+    if args.pack:
+        verify_pack(args.pack, data)
     print('OK')
 
 

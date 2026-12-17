@@ -1,28 +1,32 @@
-# Integrating the Radlická hi-fi window
+# Radlická display bake
 
-Base: main `64232c9`. Owner of the shared files: integration (Astra).
+`RadlickaCorner/corner.py` replaces the atlas tile only when the display bay matches the surveyed ends and the bay has no street entrance. `shop.py` supplies the geometry and the matching interior roof rectangle. If the facade changes enough to invalidate the match, the ordinary tile returns. The roof table in `Smichov/street.py` reads the same building, so its region follows the installed display. Runtime loads the two batches with `Smichov/Houses` and the roof with the existing `Overhangs.csv` data.
 
-## 1. Apply the hook
-
-[corner.diff](corner.diff) is a zero-context diff to `unity/Tools/Architecture/RadlickaCorner/corner.py` (an import after `from pathlib import Path`, and a guard round the shop-tile panel in `storefront()`). From the repository root:
+From the repository root, use the Smíchov generator's NumPy, Shapely and Pillow environment.
 
 ```sh
-git apply --unidiff-zero --check unity/Tools/Architecture/RadlickaShop/corner.diff
-git apply --unidiff-zero unity/Tools/Architecture/RadlickaShop/corner.diff
-git diff --check
+python3 -B unity/Tools/Smichov/buildings.py --mesh-only
+python3 -B unity/Tools/Smichov/buildings.py --mesh-only --check
+python3 -B unity/Tools/Architecture/RadlickaCorner/check_corner.py --json
+python3 -B unity/Tools/Architecture/RadlickaShop/check_shop.py --json --pack unity/Assets/PragueDrive/Resources/Smichov/Houses.bytes
+python3 -B unity/Tools/Architecture/RadlickaShop/evidence.py --check
+python3 -B -m unittest discover -s unity/Tools/Architecture/RadlickaShop -v
+python3 -B unity/Tools/Smichov/check_route_heights.py
 ```
 
-`Smichov/buildings.py` already puts `unity/Tools/Architecture` on `sys.path`, so `from RadlickaShop import shop` resolves there and in `check_corner.py`. `shop.build()` returns 0 and draws nothing for every other bay, so the tile stays everywhere else. If the outline or pier split moves by more than 5 cm, `shop.matches()` fails and the old tile comes back instead of a misplaced scene.
-
-## 2. Rebake and refresh
+The roof row is part of the street bake. To refresh just the roof table when the ground and contacts match, run the block below. The route height check compares the generated roof rows and obstacle list with the installed resources.
 
 ```sh
-python3 unity/Tools/Smichov/buildings.py --mesh-only          # Houses.bytes
-python3 unity/Tools/Architecture/RadlickaCorner/check_corner.py --json
+PYTHONPATH=unity/Tools/Smichov${PYTHONPATH:+:$PYTHONPATH} python3 -B - <<'PY'
+import numpy as np
+from street import RES, obstacles
+from HillGarage.ground import Ground
+ceilings = []
+walls = obstacles(ceilings)
+np.testing.assert_array_equal(walls, Ground(RES / 'Ground.bytes').obstacles.astype('<f4'))
+np.savetxt(RES / 'Overhangs.csv', ceilings, delimiter=',', fmt='%.6f',
+           header='x,z,halfWidth,halfLength,yaw,ceiling', comments='')
+PY
 ```
 
-With the hook applied in scratch on `64232c9`, the only change to `corner-anchors.json` was `triangles_added` 9,117 → 9,801 and `triangles_whole_building` 11,406 → 12,090; then all 11 RadlickaCorner tests and `Smichov/check_showcases.py` passed. Not run: the Houses rebake itself, the [Clearance](../RadlickaCorner/Clearance/README.md) replay against the installed pack, and the [evening survey](../../EveningRooms/README.md), which may pick up the new pane.
-
-## 3. Check in the player
-
-Walk south on the Radlická pavement from the corner, about 25 m. The bay is the fifth display window, just past the second entrance pair. Check the unlit display against the lit street at noon and the glass at night.
+`RadlickaCorner/Clearance` walks the pavement and drives both cars on wet asphalt around the nearby parked saloon. The display measurements use the installed PG01 pavement, the same corner dispatch as the bake and the actual packed meshes.

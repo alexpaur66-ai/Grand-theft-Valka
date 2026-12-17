@@ -1,5 +1,4 @@
 {
- "base": "main 64232c9",
  "bay": {
   "street": "radlicka",
   "osm_way": 30635554,
@@ -34,14 +33,14 @@
   ]
  },
  "triangles": {
-  "scene": 686,
-  "Showcase": 684,
+  "scene": 1540,
+  "Showcase": 1538,
   "ShopGlass": 2,
   "shop tile removed": 2,
   "building before": 11406,
-  "building after": 12090,
-  "scene vertices": 651,
-  "pack bytes added (approx.)": 31668,
+  "building after": 12944,
+  "scene vertices": 1427,
+  "pack bytes added (approx.)": 69852,
   "new materials on this building": [
    "ShopGlass",
    "Showcase"
@@ -65,7 +64,7 @@
   "existing faces inside the display": 0,
   "same-facing coincident pairs, scene": 0,
   "same-facing coincident pairs, scene vs building": 0,
-  "opposite-facing coincident pairs, scene (hidden)": 26,
+  "opposite-facing coincident pairs, scene (hidden)": 34,
   "protrusion beyond the glass line m": 0.0,
   "nearest pull of the next entrance m": 2.696,
   "nearest collision box to the bay wall line m": [
@@ -82,8 +81,7 @@
    "10 m": 1.38
   },
   "weber_contrast": {
-   "letters_vs_band": 11.408,
-   "band_vs_lining": -0.891
+   "letters_vs_band": 27.557
   }
  },
  "pack_zone": {
@@ -97,64 +95,106 @@
    "RoofTile"
   ]
  },
+ "pavement_route": {
+  "length_m": 11.121,
+  "clear_width_m": 0.58,
+  "samples": 183
+ },
+ "rain_roof": [
+  -189.099938,
+  -62.771908,
+  0.6,
+  2.199274,
+  171.179441,
+  5.918654
+ ],
  "views": {
   "front 1.5 m": {
-   "display": 0.704,
-   "lining": 0.296,
+   "display": 0.867,
+   "lining": 0.133,
    "eye": [
     -191.62,
-    5.1,
+    5.15,
     -63.16
-   ]
+   ],
+   "surface": "sidewalk"
   },
   "front 3 m": {
-   "display": 0.644,
-   "lining": 0.356,
+   "display": 0.822,
+   "lining": 0.178,
    "eye": [
     -193.1,
-    5.11,
+    5.16,
     -63.39
-   ]
+   ],
+   "surface": "sidewalk"
   },
   "north 4 m": {
-   "display": 0.733,
+   "display": 0.911,
    "frame or rail in front": 0.133,
-   "lining": 0.267,
+   "lining": 0.089,
    "eye": [
     -192.73,
-    5.05,
+    5.1,
     -59.29
-   ]
+   ],
+   "surface": "sidewalk"
   },
   "south 4 m": {
-   "display": 0.733,
+   "display": 0.956,
    "frame or rail in front": 0.133,
-   "lining": 0.267,
+   "lining": 0.044,
    "eye": [
     -191.5,
-    5.16,
+    5.2,
     -67.19
-   ]
+   ],
+   "surface": "sidewalk"
   },
   "north 8 m": {
-   "display": 0.83,
+   "display": 0.948,
    "frame or rail in front": 0.267,
-   "lining": 0.17,
+   "lining": 0.052,
    "eye": [
     -193.83,
-    5.01,
+    5.06,
     -55.41
-   ]
+   ],
+   "surface": "sidewalk"
   },
   "south 8 m": {
-   "display": 0.83,
+   "display": 0.948,
    "frame or rail in front": 0.267,
-   "lining": 0.17,
+   "lining": 0.052,
    "eye": [
     -191.38,
-    5.21,
+    5.26,
     -71.22
-   ]
+   ],
+   "surface": "sidewalk"
+  },
+  "driver north": {
+   "display": 0.859,
+   "frame or rail in front": 0.067,
+   "lining": 0.141,
+   "eye": [
+    -198.13,
+    4.39,
+    -57.09
+   ],
+   "surface": "asphalt"
+  },
+  "driver south": {
+   "display": 0.83,
+   "frame or rail in front": 0.067,
+   "lining": 0.17,
+   "street furniture in the line": 1.0,
+   "eye": [
+    -195.98,
+    4.57,
+    -70.92
+   ],
+   "surface": "asphalt"
   }
  }
 }

@@ -16,6 +16,7 @@ from andel_contacts import arcade_outline
 from DomovyLife import placement as recycling
 from HillGarage import garage as hill_garage
 from NovySmichov import entrance
+from RadlickaShop import shop as radlicka_shop
 from hill_footway import assign as assign_hill_footways
 from KerbRamps.integration import Openings
 
@@ -188,6 +189,7 @@ def fleet_groups():
 
 
 def obstacles(ceilings=None, *, fleet=True):
+    collect_ceilings = ceilings is not None
     if ceilings is None:
         ceilings = []
     result = []
@@ -243,6 +245,8 @@ def obstacles(ceilings=None, *, fleet=True):
     result.extend(json.loads(source.read_text(encoding='utf-8'))['cheek'])
     # Low retaining walls at the newly cut Franty Kocourka bend.
     result.extend(verge.contacts())
+    if collect_ceilings:
+        ceilings.extend(radlicka_shop.roofs())
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 
