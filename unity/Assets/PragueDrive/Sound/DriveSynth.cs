@@ -975,19 +975,22 @@ namespace PragueDrive
         // drive tones follow road speed even with the throttle closed.
         struct CrossoverVoice
         {
-            DriveNoise air, tread;
+            DriveNoise air, tread, firingNoise;
             Filter exhaust, collector, intake, mount, road;
             double firingPhase, axlePhase;
             float charge, shiftDip, takeUp, clearShift, grain, idleTrim;
+            float firingEase, pressureOffset, nextPressure, edgeOffset, nextEdge;
             int lastGear;
 
             public void Init(float dt, float noiseScale)
             {
                 air = new DriveNoise(38093);
                 tread = new DriveNoise(15317);
+                firingNoise = new DriveNoise(7441);
                 grain = noiseScale;
                 takeUp = 1 - MathF.Exp(-dt / .072f);
                 clearShift = MathF.Exp(-dt / .065f);
+                firingEase = 1 - MathF.Exp(-dt / .0017f);
                 collector.Tune(263, dt, 1.05f);
                 mount.Tune(112, dt, 1.08f);
                 Tune(dt, 0, 0, 0);
@@ -1013,12 +1016,22 @@ namespace PragueDrive
                 // as the pressure pulse sharpens. A four-pulse cycle allows
                 // small cylinder-to-cylinder differences and mount vibration.
                 float idling = (1 - Unit((rpm - 900) / 550)) * (1 - pedal);
+                int previousFiring = (int)firingPhase;
                 firingPhase += rpm / 30 * dt * (1 + .012f * idling * idleTrim);
                 if (firingPhase >= 4)
                 {
                     firingPhase -= 4;
                     idleTrim += .36f * (air.Next() - idleTrim);
                 }
+                if ((int)firingPhase != previousFiring)
+                {
+                    // Cylinder filling varies slightly per firing, most at
+                    // part throttle. Keep the firing time tied to the RPM.
+                    nextPressure = (.088f - .022f * fill) * firingNoise.Next();
+                    nextEdge = (.14f - .038f * fill) * firingNoise.Next();
+                }
+                pressureOffset += firingEase * (nextPressure - pressureOffset);
+                edgeOffset += firingEase * (nextEdge - edgeOffset);
                 float cycle = (float)firingPhase * (.25f * Tau);
                 float quarter = MathF.Sin(cycle);
                 float half = 2 * quarter * MathF.Cos(cycle);
@@ -1027,11 +1040,11 @@ namespace PragueDrive
                 float sin2 = 2 * s * c, sin3 = s * (3 - 4 * square);
                 float sin4 = 2 * sin2 * (1 - 2 * square);
                 float sin5 = s * (5 - square * (20 - 16 * square));
-                float pressure = (.038f + .018f * rev + .064f * fill) * s
-                    + (.023f + .048f * fill) * sin2
-                    + (.011f + (.035f + .032f * rev) * fill) * sin3
+                float pressure = ((.038f + .018f * rev + .064f * fill) * s
+                    + (.023f + .048f * fill) * sin2) * (1 + pressureOffset);
+                pressure += ((.011f + (.035f + .032f * rev) * fill) * sin3
                     + (.005f + (.023f + .028f * rev) * fill) * sin4
-                    + (.003f + (.012f + .021f * rev) * fill) * sin5;
+                    + (.003f + (.012f + .021f * rev) * fill) * sin5) * (.93f + pressureOffset + edgeOffset);
                 pressure *= 1 + .054f * quarter + .12f * idling * idleTrim;
                 float flow = grain * air.Next() * (.70f + .30f * c);
                 float pulse = (exhaust.Low(pressure) + .16f * collector.Band(pressure + .023f * flow))
