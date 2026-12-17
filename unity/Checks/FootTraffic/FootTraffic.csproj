@@ -9,7 +9,7 @@
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Walking/*.cs" />
-    <Compile Include="../../Assets/PragueDrive/Flats/FlatPlan.cs" />
+    <Compile Include="../../Assets/PragueDrive/Flats/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />

@@ -1,86 +1,20 @@
-# Wall print integration hooks
+# Wall print integration
 
-Paste-ready for the integrator; nothing is applied. Assumes main `fdf18c1` plus PR #213 (`agent/212-print-shop`, head `7316190`) with its HOOKS.md applied. If #213 changes, re-check the three names it relies on: `PrintShopDesk<Texture2D>.Use()`, `.Hung`, `.SampleHung`, and the shop `sample` texture (480 × 320).
+The production rack lives in `Assets/PragueDrive/Flats/WallPrintRack.cs`. The two flat frames use their existing `print` parts and baked linocuts, with the same material properties as the Fotografie wall. [Baked slot measurements](slots.json)
 
-## 1. Files
+- `FlatView.PrintShop.UseShop` offers the existing reduced texture when the player confirms a counter order. Previewing a photo and inspecting the shop wall leave the home offers alone.
+- `FlatView.WallPrint` routes the rack selection to the current home frame. The committed picture belongs to the rack, including the direct latest-photo action. The frame renderer is enabled for a photograph and disabled for the baked linocut.
+- `PragueGame.Update` passes either Shift key on E, routes T to the active home chooser and handles Esc before opening the map. `FlatView.Step` cancels the preview after the player walks out of range. Leaving the room, opening the map or taking a photo restores the committed frame.
+- `FlatView.ReleaseUnused` destroys a texture after the desk, rack, latest exposure and sample have all released it. On disposal the rack releases its handles first, the desk follows, and FlatView releases the latest exposure and sample.
+- The rack can keep four offers and two hung photos. Across both systems the supported photo sizes guarantee at most ten reduced photo textures and one shared sample. The shop's committed photo is already among the offers, and the latest exposure is already among the desk's recent photos. A 960 × 720 RGBA32 mip chain costs about 3.69 MB before driver overhead.
 
-```sh
-cp unity/Tools/Photo/WallPrint/Runtime/WallPrintRack.cs unity/Assets/PragueDrive/Flats/
-# Only if the album path is wanted later:
-# cp unity/Tools/Photo/WallPrint/Runtime/WallPrintFiles.cs unity/Assets/PragueDrive/Photo/
-python3 unity/Tools/metadata.py
-```
+The rack shares textures created through the normal in-game shutter and original shop sample. Its source and the production check have no album interface. The prototype files in this tool directory are outside the game's assets.
 
-No pack, plan or shader changes: the slots are the existing `print` mounts.
+## Desktop player check
 
-## 2. FlatView.cs
+1. Order the sample with E twice at the Fotografie counter. Take two photos, return to the counter and order each one. Inspect the most recent print on the shop wall.
+2. Go to the garden flat, approach the sofa frame and try Shift+E, T, then E. Do the same in the Anděl hall and choose a different print.
+3. In each room preview another choice, first cancel with Esc and then cancel by walking away. Verify the previously hung texture returns. T should control the stereo again. Choose the original linocut in one flat and verify that the other keeps its print.
+4. Use E at a home frame with the chooser closed. Revisit both flats and verify that the latest shot remains on the frame where you hung it, with the whole image centred.
 
-```csharp
-readonly WallPrintRack<Texture2D> rack;
-
-// constructor, after desk
-rack = new WallPrintRack<Texture2D>(ReleaseUnused);
-
-// slot id for a home
-string SlotOf(Home room) => room == hill ? "hill.sofa" : "city.hall";
-
-// In the print-shop branch of Use(), after desk.Use() returns on a confirm:
-if (desk.State == PrintShopDesk<Texture2D>.Mode.Browsing)
-{
-    if (desk.Hung) rack.Offer(desk.Hung, desk.Hung.width, desk.Hung.height, PrintOrigin.ShopPrint);
-    else if (desk.SampleHung && sample) rack.Offer(sample, sample.width, sample.height, PrintOrigin.ShopSample);
-}
-
-// Prompt() at the frame in Hill or City, replacing the latest-photo line
-if (visit.Near("print"))
-    return rack.Choosing ? "" /* HUD keeps the Begin/Next line */
-         : rack.Offered > 0 ? "E    Hang a print from the Anděl shop"
-         : rack.Hung(SlotOf(home)) ? "E    Take the print down" : "Order a print at the Anděl shop";
-
-// Use() at the frame, replacing FramePhoto()
-if (visit.Near("print"))
-{
-    string id = SlotOf(home);
-    string said = rack.Choosing ? rack.Confirm()
-                : rack.Offered == 0 ? rack.TakeDown(id) : rack.Begin(id);
-    ShowFrame(home, rack.Choosing ? rack.Candidate : rack.Hung(id), id);
-    return said;
-}
-
-// T while choosing at a frame (same key the shop uses for Next)
-if (rack.Choosing) { string said = rack.Next(); ShowFrame(home, rack.Candidate, SlotOf(home)); return said; }
-
-// Step(dt): walking away from the frame cancels and restores the wall
-if (rack.Choosing && home != null && !visit.Near("print"))
-{ rack.Cancel(); ShowFrame(home, rack.Hung(SlotOf(home)), SlotOf(home)); }
-// Exit(): same cancel before visit.Reset()
-
-void ShowFrame(Home room, Texture2D print, string id)
-{
-    if (!room.Frame) return;
-    room.Frame.enabled = print;          // disabled = the baked linocut shows
-    if (!print) return;
-    var fit = WallPrintRack<Texture2D>.Fit(WallPrintRack<Texture2D>.Slots[WallPrintRack<Texture2D>.SlotIndex(id)],
-                                           print.width, print.height);
-    var props = new MaterialPropertyBlock();
-    props.SetTexture(BaseMap, print);
-    props.SetVector(Mount, new Vector4(fit.TileU, fit.TileV, fit.OffsetU, fit.OffsetV));
-    room.Frame.SetPropertyBlock(props);
-}
-
-// ReleaseUnused(paper): also keep anything the desk or rack still uses,
-// and never destroy the shared sample until Dispose
-if (paper && paper != latest && paper != sample && !desk.Holds(paper) && !rack.Holds(paper)
-    && paper != hill.Print && paper != city.Print) Object.Destroy(paper);
-
-// Dispose(): rack.Clear() before desk.Clear(); both route through ReleaseUnused.
-```
-
-`home.Print` can be dropped once the rack owns what hangs (`rack.Hung(id)`), or kept in sync for existing callers.
-
-## 3. Player check (not run)
-
-1. Take two photos, one landscape at 16:9 and, if the window allows, a near-square one. Print both at the shop.
-2. In the garden flat press E at the frame, T through both prints and the linocut, E to hang. Hang the other in the Anděl hall frame.
-3. Walk away mid-choice: the previous picture returns. Revisit both flats, check orientation, centring, mount paper either side and no stretching.
-4. Leave the game: no files appear or disappear in `Screenshots`.
+The automated checks cover the rack, desk, frame fit, pack measurements and compilation with Unity's Windows and Editor references. The desktop check verifies the live input and rendering path.

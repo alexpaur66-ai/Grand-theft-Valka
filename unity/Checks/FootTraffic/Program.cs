@@ -407,6 +407,24 @@ static partial class Program
         Check(visit.AtDoor(outside) == plan && visit.Enter(outside, car), "Apartment did not open");
 
         var inside = plan.Walker;
+        var rack = new WallPrintRack<object>(_ => { });
+        var latest = new object();
+        var order = new object();
+        string slot = hillside ? "hill.sofa" : "city.hall";
+        void PreviewOrder()
+        {
+            Check(visit.Near("print"), $"{plan.Name} photo frame is out of reach");
+            Check(rack.FrameLatest(slot, latest, 960, 720), "Could not frame latest photo");
+            Check(rack.Offer(order, 960, 720, PrintOrigin.ShopPrint), "Could not offer a shop print");
+            rack.Begin(slot);
+            Tick(0, inside.Yaw);
+            Check(rack.Choosing && rack.Candidate == order, "Preview did not stay active in reach of the mount");
+        }
+        void CheckWalkAway()
+        {
+            Check(!visit.Near("print") && !rack.Choosing && rack.Candidate == null && rack.Hung(slot) == latest,
+                $"Walking away did not restore the framed photo in {plan.Name}");
+        }
         Vector2 At() => new(inside.X, inside.Z);
         float HeadingError(float heading) => Abs(IEEERemainder(inside.Yaw-heading, 360));
         void Height(float level) =>
@@ -415,6 +433,7 @@ static partial class Program
         {
             scene.Tick(0, outside.Yaw); // Keep the outside landing reserved while actors move.
             inside.Step(dt, axis, 0, false, heading-inside.Yaw, 0);
+            if (rack.Choosing) rack.Step(visit.Near("print"));
         }
         void Go(float x, float depth, float level)
         {
@@ -466,9 +485,10 @@ static partial class Program
             Go(-3.401f, 4.44f, plan.FloorY);
             Go(-3.401f, 3.732f, plan.FloorY);
             Check(plan.OnRug(inside.X, inside.Z), "No rug by the garden sofa");
-            Check(visit.Near("print"), "Garden photo is out of reach");
+            PreviewOrder();
             Go(-3.401f, 4.44f, plan.FloorY);
             Go(-1.558f, 4.441f, plan.FloorY);
+            CheckWalkAway();
             Go(-.067f, 4.468f, plan.FloorY);
             Go(-.067f, 6.32f, plan.FloorY);
             Go(0, 2.92f, plan.FloorY);
@@ -480,8 +500,9 @@ static partial class Program
             Go(2.67f, 7.2f, 4.427961f);
             Check(!visit.CanLeave, "Could leave the city apartment away from its exit");
             Go(1.647f, 6.794f, plan.FloorY);
-            Check(visit.Near("print"), "Hall photo is out of reach");
+            PreviewOrder();
             Go(1.373f, 4.4f, plan.FloorY);
+            CheckWalkAway();
             Go(-.524f, 4.416f, plan.FloorY);
             Check(!plan.OnRug(inside.X, inside.Z), "The city rug covers the hall");
             var carpet = plan.At(-1.61f, 3.73f);
@@ -518,7 +539,7 @@ static partial class Program
         Check(visit.Enter(outside, car) && At() == plan.Arrival && inside.Pitch == 0,
             "Re-entry reused the previous interior pose");
         visit.Reset();
-        Console.WriteLine($"PASS  {plan.Name} apartment enter, walk, exit and reset at {scene.Hz} Hz");
+        Console.WriteLine($"PASS  {plan.Name} apartment enter, cancel print by walking away, exit and reset at {scene.Hz} Hz");
     }
 
     static Vector2[] HillApproach()
