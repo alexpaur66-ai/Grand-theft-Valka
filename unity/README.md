@@ -163,6 +163,7 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 
 ## Listen to the city
 
+- At Anděl, watch the tram pull in. [Hear the stop from the platform](../docs/unity/Andel-platform.mp3). The doors unlatch, the steps rattle, then a short three-note warning follows the bell. Turn around and listen for the sound to move to the other ear. The [tram guide](Tools/Tram/README.md) includes the stereo render command.
 - At Na Knížecí, walk around the parked bus marked **PŘESTÁVKA**. [Listen for the idle](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Knizeci-idle.mp3) near the rear grille and a short rush of air near the end. The other bus is quiet. Both stay parked.
 - Continue along Na Konvářce beyond the Pod Děvínem turn. [Two blackbirds call from the hedges](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Konvarce-gardens.mp3) near the bend and garden gate. Stand between them for half a minute, then turn around. The reply should come from the other side. Heavy rain and the closed GT cabin soften the calls.
 
@@ -222,6 +223,8 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 ## Compare the light
 
 Press Y or click the weather label on the title screen. You can also press Y mid-drive. Press **Y** three times from late afternoon to drive by moonlight. At Anděl, compare the light spilling onto the pavement and the reflections on the GT. On Na Konvářce, step out and look northeast over the river to see the moon and the lit bank. Try **L** on the hill to see where the headlamps reach. Selecting After rain alone keeps normal grip.
+
+[Compare three streets after dark](../docs/unity/Evening-rooms.jpg). At blue hour and in moonlight, look at the upstairs windows along Plzeňská and Na Konvářce as you walk past. Watch the curtains move across your view of the room behind them. The [lighting study](Tools/EveningRooms/README.md) includes the method and limitations of this offline comparison.
 
 Press **F3** for an active [street shower](Tools/Shower/README.md). In sunlight this brings in overcast skies. Use **Y** once for rain at dusk, again for a night shower and once more to return to dry afternoon. **F3** stops the shower in place. Rain builds over a second and freezes with the street during photo mode and pause. In the driver’s seat, look for water on the glass. The wipers change their timing with the shower and return to rest when it stops. The GT takes a little longer to stop at speed, especially on stone. At walking pace you still have the same control when parking or climbing a curb. The grip change is a game tuning choice. It does not model stopping distances for real roads.
 
