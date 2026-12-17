@@ -18,7 +18,7 @@ RES = UNITY / 'Assets' / 'PragueDrive' / 'Resources'
 
 # The static packs in the order PragueGame.cs loads them (cases 2-8).
 PACKS = ('Smichov/Street', 'Smichov/Details', 'Smichov/Tactile', 'Architecture/Andel',
-         'Smichov/Houses', 'Smichov/Domovy', 'Smichov/DomovyEdge', 'Smichov/SouthCourt',
+         'Smichov/Houses', 'Smichov/Domovy', 'Smichov/DomovyEdge', 'Smichov/DomovyLife', 'Smichov/SouthCourt',
          'Architecture/Distance', 'Smichov/Fixtures', 'Smichov/Gardens', 'Smichov/Konvarce',
          'Smichov/SouthGardens', 'Smichov/Terminal', 'Smichov/Foliage', 'Smichov/Bank', 'Fleet/Parked')
 

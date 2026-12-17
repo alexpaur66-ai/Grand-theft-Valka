@@ -1247,10 +1247,15 @@ def camera_tops(pack, boxes):
 
 
 def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None):
-    write_pack(pack, meshes)
+    from HillHomes import draw as hillhomes
     from SouthGardens.build import contacts
+    district = [*meshes, *hillhomes.meshes()]
+    count = sum(len(mesh['indices'])//3 for mesh in district)
+    if count > BUDGET:
+        raise ValueError(f'Konvářce layer over budget: {count} triangles')
+    write_pack(pack, district)
     _, south_tops = contacts()
-    np.savetxt(pack.with_name('CameraTops.csv'), [*camera_tops(pack, boxes), *south_tops],
+    np.savetxt(pack.with_name('CameraTops.csv'), [*camera_tops(pack, boxes), *south_tops, *hillhomes.camera_rows()],
                delimiter=',', fmt='%.5f', header='x,z,halfWidth,halfLength,yaw,top', comments='')
     rows = {'note': 'Read by street.py for the shared Ground.bytes. Same convention as '
                     'garden-collisions.json: x, z, half width, half length, yaw degrees, all in '

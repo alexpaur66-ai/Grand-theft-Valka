@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Runtime/*.cs" />
+    <Compile Include="$(PD)/Photo/PhotoAlbum.cs" />
+    <None Include="../slots.json" Link="slots.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

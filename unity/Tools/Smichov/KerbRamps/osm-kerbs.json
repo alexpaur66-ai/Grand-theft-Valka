@@ -1,0 +1,2758 @@
+{
+ "source": "OpenStreetMap API 0.6 map calls",
+ "licence": "ODbL 1.0, © OpenStreetMap contributors",
+ "areas": {
+  "andel": "14.400622,50.071376,14.404261,50.072366",
+  "konvarce": "14.402441,50.054099,14.405661,50.056169"
+ },
+ "nodes": [
+  {
+   "id": 714238167,
+   "area": "andel",
+   "x": -207.06,
+   "z": -39.52,
+   "version": 12,
+   "timestamp": "2025-11-04T06:34:41Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 714238179,
+   "area": "andel",
+   "x": -213.58,
+   "z": -5.82,
+   "version": 13,
+   "timestamp": "2026-01-08T21:51:47Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "no"
+   }
+  },
+  {
+   "id": 714238200,
+   "area": "andel",
+   "x": -84.02,
+   "z": -20.8,
+   "version": 9,
+   "timestamp": "2023-12-22T19:14:08Z",
+   "tags": {
+    "crossing": "marked",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "no"
+   }
+  },
+  {
+   "id": 714238291,
+   "area": "andel",
+   "x": -177.0,
+   "z": -233.78,
+   "version": 12,
+   "timestamp": "2026-09-20T15:09:26Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 1249876236,
+   "area": "andel",
+   "x": -427.21,
+   "z": 9.85,
+   "version": 12,
+   "timestamp": "2026-11-11T06:35:40Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 1431536506,
+   "area": "andel",
+   "x": -189.65,
+   "z": -26.63,
+   "version": 9,
+   "timestamp": "2026-07-17T17:11:23Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 1431536508,
+   "area": "andel",
+   "x": -190.26,
+   "z": -13.17,
+   "version": 12,
+   "timestamp": "2026-07-17T17:11:24Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 1550989776,
+   "area": "andel",
+   "x": -94.38,
+   "z": -19.36,
+   "version": 5,
+   "timestamp": "2025-11-13T13:16:55Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 1551149908,
+   "area": "konvarce",
+   "x": 222.75,
+   "z": -2396.4,
+   "version": 3,
+   "timestamp": "2026-02-12T17:17:16Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 1551149909,
+   "area": "konvarce",
+   "x": 228.09,
+   "z": -2394.94,
+   "version": 5,
+   "timestamp": "2026-04-25T16:45:58Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 1551149968,
+   "area": "konvarce",
+   "x": 207.22,
+   "z": -2245.46,
+   "version": 5,
+   "timestamp": "2026-04-25T16:45:58Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 1551149984,
+   "area": "konvarce",
+   "x": 145.3,
+   "z": -2091.68,
+   "version": 2,
+   "timestamp": "2025-07-29T10:38:06Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "crossing:markings": "zebra",
+    "highway": "crossing"
+   }
+  },
+  {
+   "id": 1551150026,
+   "area": "konvarce",
+   "x": 99.15,
+   "z": -1797.51,
+   "version": 8,
+   "timestamp": "2025-07-29T10:38:06Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "incorrect"
+   }
+  },
+  {
+   "id": 1551150050,
+   "area": "konvarce",
+   "x": 151.13,
+   "z": -1606.14,
+   "version": 7,
+   "timestamp": "2025-07-29T10:38:06Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "no"
+   }
+  },
+  {
+   "id": 1551150112,
+   "area": "konvarce",
+   "x": 150.7,
+   "z": -1440.12,
+   "version": 9,
+   "timestamp": "2025-07-29T10:38:06Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "no"
+   }
+  },
+  {
+   "id": 3974466848,
+   "area": "andel",
+   "x": -151.3,
+   "z": -280.95,
+   "version": 6,
+   "timestamp": "2026-09-14T09:42:46Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 4599701585,
+   "area": "andel",
+   "x": -1.47,
+   "z": -4.09,
+   "version": 4,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing"
+   }
+  },
+  {
+   "id": 4599701594,
+   "area": "andel",
+   "x": 26.33,
+   "z": 10.62,
+   "version": 6,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing"
+   }
+  },
+  {
+   "id": 4599864383,
+   "area": "andel",
+   "x": -200.64,
+   "z": -38.73,
+   "version": 11,
+   "timestamp": "2025-12-27T13:11:04Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 5204179842,
+   "area": "andel",
+   "x": -79.56,
+   "z": -20.15,
+   "version": 6,
+   "timestamp": "2022-07-27T16:32:35Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 6893510583,
+   "area": "andel",
+   "x": -54.15,
+   "z": -190.7,
+   "version": 5,
+   "timestamp": "2025-08-27T10:26:19Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "no"
+   }
+  },
+  {
+   "id": 6958704257,
+   "area": "konvarce",
+   "x": 46.94,
+   "z": -1870.21,
+   "version": 2,
+   "timestamp": "2024-06-26T10:56:36Z",
+   "tags": {
+    "crossing": "informal"
+   }
+  },
+  {
+   "id": 8308311561,
+   "area": "andel",
+   "x": -223.96,
+   "z": 83.75,
+   "version": 6,
+   "timestamp": "2025-08-29T10:39:20Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 8497413699,
+   "area": "andel",
+   "x": 15.55,
+   "z": -6.26,
+   "version": 4,
+   "timestamp": "2026-11-06T17:12:37Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing"
+   }
+  },
+  {
+   "id": 8499165817,
+   "area": "andel",
+   "x": 26.58,
+   "z": -3.21,
+   "version": 5,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 8499390663,
+   "area": "andel",
+   "x": 26.71,
+   "z": 9.48,
+   "version": 3,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing"
+   }
+  },
+  {
+   "id": 8914921958,
+   "area": "andel",
+   "x": -206.59,
+   "z": -5.06,
+   "version": 8,
+   "timestamp": "2026-01-08T21:51:48Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 8914921959,
+   "area": "andel",
+   "x": -217.0,
+   "z": 84.47,
+   "version": 7,
+   "timestamp": "2025-08-29T10:39:20Z",
+   "tags": {
+    "crossing": "traffic_signals",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 8914931306,
+   "area": "andel",
+   "x": -94.66,
+   "z": -17.3,
+   "version": 5,
+   "timestamp": "2025-11-13T13:17:04Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 8914931307,
+   "area": "andel",
+   "x": -96.25,
+   "z": -3.51,
+   "version": 3,
+   "timestamp": "2025-10-17T07:11:27Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 8914931309,
+   "area": "andel",
+   "x": -95.81,
+   "z": -7.4,
+   "version": 5,
+   "timestamp": "2025-10-17T07:11:27Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 9231255229,
+   "area": "andel",
+   "x": 18.0,
+   "z": 12.84,
+   "version": 5,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "no"
+   }
+  },
+  {
+   "id": 10348380304,
+   "area": "andel",
+   "x": -1.21,
+   "z": -8.04,
+   "version": 5,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 10349018219,
+   "area": "andel",
+   "x": 10.42,
+   "z": 12.0,
+   "version": 4,
+   "timestamp": "2023-12-22T19:14:08Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 10349018237,
+   "area": "andel",
+   "x": 35.59,
+   "z": -68.27,
+   "version": 1,
+   "timestamp": "2023-01-09T16:56:17Z",
+   "tags": {
+    "highway": "crossing"
+   }
+  },
+  {
+   "id": 10349018244,
+   "area": "andel",
+   "x": 13.84,
+   "z": 12.36,
+   "version": 5,
+   "timestamp": "2026-11-06T17:12:37Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 10349018245,
+   "area": "andel",
+   "x": 12.18,
+   "z": -7.02,
+   "version": 4,
+   "timestamp": "2023-12-22T19:14:08Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 10349018246,
+   "area": "andel",
+   "x": -1.65,
+   "z": -0.26,
+   "version": 2,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing"
+   }
+  },
+  {
+   "id": 10550538646,
+   "area": "andel",
+   "x": 27.4,
+   "z": 7.39,
+   "version": 2,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing"
+   }
+  },
+  {
+   "id": 12032804745,
+   "area": "andel",
+   "x": -193.77,
+   "z": -175.14,
+   "version": 1,
+   "timestamp": "2024-07-04T07:47:32Z",
+   "tags": {
+    "crossing": "uncontrolled",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 12032883304,
+   "area": "andel",
+   "x": -178.54,
+   "z": -153.08,
+   "version": 1,
+   "timestamp": "2024-07-04T08:38:20Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing",
+    "tactile_paving": "no"
+   }
+  },
+  {
+   "id": 12032883311,
+   "area": "andel",
+   "x": -181.02,
+   "z": -137.74,
+   "version": 1,
+   "timestamp": "2024-07-04T08:38:20Z",
+   "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "highway": "crossing",
+    "tactile_paving": "no"
+   }
+  },
+  {
+   "id": 13089007923,
+   "area": "andel",
+   "x": -89.2,
+   "z": -21.88,
+   "version": 3,
+   "timestamp": "2025-11-13T13:17:10Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13089007925,
+   "area": "andel",
+   "x": -1.89,
+   "z": 4.78,
+   "version": 4,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13089007926,
+   "area": "andel",
+   "x": 2.21,
+   "z": -9.59,
+   "version": 4,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13089007930,
+   "area": "andel",
+   "x": 29.06,
+   "z": 2.27,
+   "version": 4,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13089007931,
+   "area": "andel",
+   "x": 5.26,
+   "z": 11.07,
+   "version": 4,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13089007932,
+   "area": "andel",
+   "x": 25.68,
+   "z": 12.59,
+   "version": 4,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13090622198,
+   "area": "andel",
+   "x": 213.87,
+   "z": 28.39,
+   "version": 3,
+   "timestamp": "2025-11-13T12:44:42Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13090628708,
+   "area": "andel",
+   "x": 215.22,
+   "z": 45.18,
+   "version": 3,
+   "timestamp": "2025-11-13T12:44:46Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13099074651,
+   "area": "andel",
+   "x": -289.19,
+   "z": -41.78,
+   "version": 3,
+   "timestamp": "2025-11-20T08:39:23Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13105393713,
+   "area": "andel",
+   "x": -189.46,
+   "z": -29.37,
+   "version": 3,
+   "timestamp": "2025-10-22T15:29:40Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13105393714,
+   "area": "andel",
+   "x": -190.25,
+   "z": -11.39,
+   "version": 3,
+   "timestamp": "2025-11-13T13:29:51Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13105393715,
+   "area": "andel",
+   "x": -210.72,
+   "z": -39.97,
+   "version": 3,
+   "timestamp": "2025-10-22T15:29:52Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13105393716,
+   "area": "andel",
+   "x": -197.8,
+   "z": -38.36,
+   "version": 3,
+   "timestamp": "2025-10-22T15:29:45Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13105393717,
+   "area": "andel",
+   "x": -202.62,
+   "z": -4.62,
+   "version": 3,
+   "timestamp": "2025-11-13T13:29:34Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13105393720,
+   "area": "andel",
+   "x": -219.57,
+   "z": -6.47,
+   "version": 3,
+   "timestamp": "2025-11-13T13:29:32Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  },
+  {
+   "id": 13105393721,
+   "area": "andel",
+   "x": -243.81,
+   "z": -10.74,
+   "version": 3,
+   "timestamp": "2025-10-22T05:38:53Z",
+   "tags": {
+    "barrier": "kerb",
+    "kerb": "flush",
+    "tactile_paving": "yes"
+   }
+  }
+ ],
+ "ways": [
+  {
+   "id": 135196413,
+   "area": "andel",
+   "version": 10,
+   "timestamp": "2025-08-29T08:42:38Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    1431536506,
+    13105393713
+   ],
+   "xz": [
+    [
+     -189.65,
+     -26.63
+    ],
+    [
+     -189.46,
+     -29.37
+    ]
+   ]
+  },
+  {
+   "id": 141693293,
+   "area": "andel",
+   "version": 9,
+   "timestamp": "2025-08-29T08:42:38Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    1431536506,
+    1431536508,
+    13105393714
+   ],
+   "xz": [
+    [
+     -189.65,
+     -26.63
+    ],
+    [
+     -189.89,
+     -22.95
+    ],
+    [
+     -190.08,
+     -20.1
+    ],
+    [
+     -190.23,
+     -17.72
+    ],
+    [
+     -190.3,
+     -16.58
+    ],
+    [
+     -190.26,
+     -13.17
+    ],
+    [
+     -190.25,
+     -11.39
+    ]
+   ]
+  },
+  {
+   "id": 141693315,
+   "area": "andel",
+   "version": 8,
+   "timestamp": "2025-08-29T08:42:38Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13105393713,
+    13105393716
+   ],
+   "xz": [
+    [
+     -189.46,
+     -29.37
+    ],
+    [
+     -189.42,
+     -30.03
+    ],
+    [
+     -192.62,
+     -31.6
+    ],
+    [
+     -194.37,
+     -33.74
+    ],
+    [
+     -195.5,
+     -38.07
+    ],
+    [
+     -197.8,
+     -38.36
+    ]
+   ]
+  },
+  {
+   "id": 141693322,
+   "area": "andel",
+   "version": 8,
+   "timestamp": "2024-07-04T07:47:32Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    12032804745
+   ],
+   "xz": [
+    [
+     -214.91,
+     -40.49
+    ],
+    [
+     -206.98,
+     -92.13
+    ],
+    [
+     -204.2,
+     -108.38
+    ],
+    [
+     -201.4,
+     -124.76
+    ],
+    [
+     -193.77,
+     -175.14
+    ],
+    [
+     -186.23,
+     -224.89
+    ],
+    [
+     -184.72,
+     -234.87
+    ],
+    [
+     -183.97,
+     -239.3
+    ],
+    [
+     -171.87,
+     -310.49
+    ],
+    [
+     -166.82,
+     -343.77
+    ]
+   ]
+  },
+  {
+   "id": 141708285,
+   "area": "konvarce",
+   "version": 5,
+   "timestamp": "2026-04-25T16:45:58Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    1551149908,
+    6958704257
+   ],
+   "xz": [
+    [
+     222.75,
+     -2396.4
+    ],
+    [
+     219.45,
+     -2377.53
+    ],
+    [
+     214.7,
+     -2354.26
+    ],
+    [
+     212.11,
+     -2330.98
+    ],
+    [
+     207.88,
+     -2292.28
+    ],
+    [
+     202.17,
+     -2246.18
+    ],
+    [
+     198.7,
+     -2220.83
+    ],
+    [
+     188.48,
+     -2183.25
+    ],
+    [
+     174.09,
+     -2150.45
+    ],
+    [
+     166.6,
+     -2142.38
+    ],
+    [
+     148.54,
+     -2111.73
+    ],
+    [
+     143.73,
+     -2099.08
+    ],
+    [
+     140.84,
+     -2094.48
+    ],
+    [
+     102.93,
+     -2034.35
+    ],
+    [
+     82.63,
+     -2003.62
+    ],
+    [
+     59.68,
+     -1967.33
+    ],
+    [
+     57.99,
+     -1960.61
+    ],
+    [
+     56.67,
+     -1949.35
+    ],
+    [
+     57.26,
+     -1939.17
+    ],
+    [
+     59.84,
+     -1926.81
+    ],
+    [
+     73.84,
+     -1897.53
+    ],
+    [
+     82.36,
+     -1877.66
+    ],
+    [
+     85.64,
+     -1869.51
+    ],
+    [
+     90.19,
+     -1851.18
+    ],
+    [
+     89.99,
+     -1842.18
+    ],
+    [
+     93.45,
+     -1822.76
+    ],
+    [
+     99.84,
+     -1808.21
+    ],
+    [
+     98.86,
+     -1806.6
+    ],
+    [
+     96.81,
+     -1808.39
+    ],
+    [
+     88.78,
+     -1827.07
+    ],
+    [
+     82.89,
+     -1840.0
+    ],
+    [
+     76.13,
+     -1849.73
+    ],
+    [
+     67.65,
+     -1858.81
+    ],
+    [
+     62.11,
+     -1864.14
+    ],
+    [
+     55.23,
+     -1867.67
+    ],
+    [
+     46.94,
+     -1870.21
+    ],
+    [
+     44.34,
+     -1871.0
+    ],
+    [
+     35.16,
+     -1873.01
+    ],
+    [
+     26.46,
+     -1872.63
+    ],
+    [
+     17.95,
+     -1871.39
+    ],
+    [
+     7.92,
+     -1868.44
+    ],
+    [
+     -10.05,
+     -1860.24
+    ],
+    [
+     -19.03,
+     -1856.04
+    ],
+    [
+     -26.78,
+     -1853.95
+    ],
+    [
+     -37.2,
+     -1852.62
+    ],
+    [
+     -52.58,
+     -1853.85
+    ],
+    [
+     -75.71,
+     -1857.86
+    ],
+    [
+     -78.0,
+     -1859.0
+    ],
+    [
+     -79.53,
+     -1861.19
+    ],
+    [
+     -79.73,
+     -1863.86
+    ],
+    [
+     -75.52,
+     -1871.96
+    ],
+    [
+     -44.49,
+     -1923.61
+    ],
+    [
+     -28.21,
+     -1941.35
+    ],
+    [
+     -25.44,
+     -1946.97
+    ],
+    [
+     -24.2,
+     -1952.79
+    ],
+    [
+     -23.91,
+     -1959.55
+    ],
+    [
+     -22.86,
+     -1970.04
+    ],
+    [
+     -15.12,
+     -1994.81
+    ],
+    [
+     -0.87,
+     -2026.66
+    ],
+    [
+     16.81,
+     -2054.49
+    ],
+    [
+     32.58,
+     -2081.17
+    ],
+    [
+     43.77,
+     -2111.11
+    ],
+    [
+     40.04,
+     -2111.98
+    ]
+   ]
+  },
+  {
+   "id": 150818800,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2025-08-29T08:42:38Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13105393714,
+    13105393717
+   ],
+   "xz": [
+    [
+     -190.25,
+     -11.39
+    ],
+    [
+     -190.25,
+     -9.6
+    ],
+    [
+     -198.97,
+     -9.51
+    ],
+    [
+     -200.12,
+     -9.32
+    ],
+    [
+     -200.65,
+     -8.49
+    ],
+    [
+     -201.05,
+     -4.46
+    ],
+    [
+     -202.62,
+     -4.62
+    ]
+   ]
+  },
+  {
+   "id": 159554550,
+   "area": "konvarce",
+   "version": 6,
+   "timestamp": "2026-04-25T16:40:50Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     117.08,
+     -1836.29
+    ],
+    [
+     115.81,
+     -1874.5
+    ],
+    [
+     126.28,
+     -1976.48
+    ],
+    [
+     126.67,
+     -1980.35
+    ],
+    [
+     133.81,
+     -2050.7
+    ],
+    [
+     139.19,
+     -2061.3
+    ],
+    [
+     167.83,
+     -2106.65
+    ],
+    [
+     180.32,
+     -2118.03
+    ],
+    [
+     201.22,
+     -2115.78
+    ],
+    [
+     232.26,
+     -2112.09
+    ]
+   ]
+  },
+  {
+   "id": 159554551,
+   "area": "konvarce",
+   "version": 6,
+   "timestamp": "2026-02-13T10:05:41Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     117.08,
+     -1836.29
+    ],
+    [
+     117.38,
+     -1809.84
+    ],
+    [
+     119.94,
+     -1798.24
+    ],
+    [
+     121.28,
+     -1792.16
+    ],
+    [
+     136.49,
+     -1760.17
+    ],
+    [
+     155.1,
+     -1729.57
+    ],
+    [
+     161.08,
+     -1713.63
+    ],
+    [
+     162.21,
+     -1709.89
+    ]
+   ]
+  },
+  {
+   "id": 189069188,
+   "area": "konvarce",
+   "version": 3,
+   "timestamp": "2026-04-14T08:57:46Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     126.67,
+     -1980.35
+    ],
+    [
+     185.59,
+     -1973.54
+    ],
+    [
+     216.11,
+     -1969.97
+    ]
+   ]
+  },
+  {
+   "id": 311377951,
+   "area": "andel",
+   "version": 8,
+   "timestamp": "2025-09-16T15:59:05Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     -103.41,
+     154.5
+    ],
+    [
+     -102.6,
+     141.91
+    ],
+    [
+     -101.33,
+     122.35
+    ],
+    [
+     -98.8,
+     83.28
+    ],
+    [
+     -95.27,
+     28.72
+    ],
+    [
+     -66.97,
+     32.07
+    ],
+    [
+     -76.95,
+     239.01
+    ],
+    [
+     -104.44,
+     237.59
+    ],
+    [
+     -104.62,
+     226.05
+    ],
+    [
+     -106.58,
+     213.54
+    ],
+    [
+     -113.49,
+     204.44
+    ]
+   ]
+  },
+  {
+   "id": 311377959,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2017-05-27T21:21:52Z",
+   "tags": {
+    "highway": "service",
+    "service": "parking_aisle"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     -129.09,
+     118.11
+    ],
+    [
+     -143.78,
+     121.31
+    ],
+    [
+     -160.69,
+     119.85
+    ],
+    [
+     -151.8,
+     19.81
+    ],
+    [
+     -150.97,
+     14.06
+    ]
+   ]
+  },
+  {
+   "id": 311377962,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2024-08-29T12:25:12Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     -67.31,
+     237.2
+    ],
+    [
+     -60.98,
+     23.61
+    ],
+    [
+     -150.97,
+     14.06
+    ]
+   ]
+  },
+  {
+   "id": 311377963,
+   "area": "andel",
+   "version": 8,
+   "timestamp": "2023-04-03T08:31:33Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     -151.8,
+     19.81
+    ],
+    [
+     -171.61,
+     17.8
+    ],
+    [
+     -174.6,
+     45.72
+    ],
+    [
+     -175.48,
+     57.35
+    ],
+    [
+     -187.08,
+     61.84
+    ],
+    [
+     -244.97,
+     64.61
+    ],
+    [
+     -309.57,
+     51.95
+    ],
+    [
+     -337.17,
+     45.18
+    ]
+   ]
+  },
+  {
+   "id": 311377964,
+   "area": "andel",
+   "version": 7,
+   "timestamp": "2021-07-12T13:44:42Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     -340.83,
+     38.26
+    ],
+    [
+     -322.33,
+     42.73
+    ],
+    [
+     -305.78,
+     47.16
+    ],
+    [
+     -245.27,
+     59.66
+    ],
+    [
+     -218.73,
+     57.62
+    ],
+    [
+     -197.15,
+     53.84
+    ],
+    [
+     -188.54,
+     48.31
+    ],
+    [
+     -187.81,
+     37.7
+    ],
+    [
+     -185.92,
+     10.39
+    ],
+    [
+     -150.97,
+     14.06
+    ]
+   ]
+  },
+  {
+   "id": 394436204,
+   "area": "andel",
+   "version": 3,
+   "timestamp": "2019-10-17T18:43:07Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     -79.11,
+     -49.82
+    ],
+    [
+     -64.03,
+     -47.25
+    ],
+    [
+     -62.41,
+     -47.15
+    ],
+    [
+     -36.37,
+     -42.97
+    ],
+    [
+     -32.55,
+     -43.85
+    ],
+    [
+     -29.67,
+     -44.51
+    ]
+   ]
+  },
+  {
+   "id": 394436209,
+   "area": "andel",
+   "version": 14,
+   "timestamp": "2026-02-03T14:03:36Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13090622198,
+    8499165817
+   ],
+   "xz": [
+    [
+     213.87,
+     28.39
+    ],
+    [
+     212.29,
+     28.17
+    ],
+    [
+     211.99,
+     29.3
+    ],
+    [
+     211.2,
+     30.06
+    ],
+    [
+     30.41,
+     2.64
+    ],
+    [
+     29.54,
+     0.78
+    ],
+    [
+     28.09,
+     -2.85
+    ],
+    [
+     26.58,
+     -3.21
+    ]
+   ]
+  },
+  {
+   "id": 394436211,
+   "area": "andel",
+   "version": 15,
+   "timestamp": "2026-05-10T16:38:27Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    9231255229,
+    13090628708
+   ],
+   "xz": [
+    [
+     18.0,
+     12.84
+    ],
+    [
+     25.33,
+     13.79
+    ],
+    [
+     80.34,
+     22.1
+    ],
+    [
+     211.28,
+     41.89
+    ],
+    [
+     212.66,
+     42.1
+    ],
+    [
+     214.5,
+     45.03
+    ],
+    [
+     215.22,
+     45.18
+    ]
+   ]
+  },
+  {
+   "id": 394436213,
+   "area": "andel",
+   "version": 7,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007932
+   ],
+   "xz": [
+    [
+     106.76,
+     95.23
+    ],
+    [
+     100.41,
+     94.46
+    ],
+    [
+     98.15,
+     115.42
+    ],
+    [
+     97.03,
+     117.73
+    ],
+    [
+     95.58,
+     119.01
+    ],
+    [
+     10.02,
+     122.44
+    ],
+    [
+     8.48,
+     121.41
+    ],
+    [
+     7.57,
+     119.91
+    ],
+    [
+     7.39,
+     116.25
+    ],
+    [
+     8.08,
+     97.98
+    ],
+    [
+     18.3,
+     37.9
+    ],
+    [
+     25.33,
+     13.79
+    ],
+    [
+     25.68,
+     12.59
+    ]
+   ]
+  },
+  {
+   "id": 539012086,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007923,
+    714238200,
+    5204179842
+   ],
+   "xz": [
+    [
+     -89.2,
+     -21.88
+    ],
+    [
+     -84.02,
+     -20.8
+    ],
+    [
+     -79.56,
+     -20.15
+    ]
+   ]
+  },
+  {
+   "id": 539012089,
+   "area": "andel",
+   "version": 7,
+   "timestamp": "2025-08-29T08:42:38Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13105393716,
+    4599864383,
+    714238167,
+    13105393715
+   ],
+   "xz": [
+    [
+     -197.8,
+     -38.36
+    ],
+    [
+     -200.64,
+     -38.73
+    ],
+    [
+     -201.34,
+     -38.79
+    ],
+    [
+     -202.08,
+     -38.89
+    ],
+    [
+     -205.4,
+     -39.29
+    ],
+    [
+     -205.7,
+     -39.34
+    ],
+    [
+     -207.06,
+     -39.52
+    ],
+    [
+     -210.72,
+     -39.97
+    ]
+   ]
+  },
+  {
+   "id": 596215167,
+   "area": "andel",
+   "version": 7,
+   "timestamp": "2024-08-29T12:23:22Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     -85.08,
+     -16.33
+    ],
+    [
+     -82.72,
+     -13.6
+    ]
+   ]
+  },
+  {
+   "id": 743436348,
+   "area": "konvarce",
+   "version": 2,
+   "timestamp": "2025-04-03T08:05:45Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [
+    6958704257
+   ],
+   "xz": [
+    [
+     30.87,
+     -1926.98
+    ],
+    [
+     33.04,
+     -1898.06
+    ],
+    [
+     35.13,
+     -1891.09
+    ],
+    [
+     39.29,
+     -1885.94
+    ],
+    [
+     43.1,
+     -1880.78
+    ],
+    [
+     46.09,
+     -1876.18
+    ],
+    [
+     46.94,
+     -1870.21
+    ],
+    [
+     46.5,
+     -1865.62
+    ]
+   ]
+  },
+  {
+   "id": 810500347,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2025-08-29T08:42:38Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13105393715,
+    13099074651
+   ],
+   "xz": [
+    [
+     -210.72,
+     -39.97
+    ],
+    [
+     -214.91,
+     -40.49
+    ],
+    [
+     -216.5,
+     -35.01
+    ],
+    [
+     -218.49,
+     -33.61
+    ],
+    [
+     -287.86,
+     -41.27
+    ],
+    [
+     -288.7,
+     -41.74
+    ],
+    [
+     -289.19,
+     -41.78
+    ]
+   ]
+  },
+  {
+   "id": 914972470,
+   "area": "andel",
+   "version": 10,
+   "timestamp": "2026-09-09T05:45:26Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     27.96,
+     5.72
+    ],
+    [
+     28.78,
+     6.21
+    ],
+    [
+     30.29,
+     7.11
+    ],
+    [
+     33.31,
+     8.45
+    ],
+    [
+     41.07,
+     10.49
+    ]
+   ]
+  },
+  {
+   "id": 963784894,
+   "area": "andel",
+   "version": 6,
+   "timestamp": "2025-08-29T08:42:38Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13105393720,
+    714238179,
+    8914921958,
+    13105393717
+   ],
+   "xz": [
+    [
+     -219.57,
+     -6.47
+    ],
+    [
+     -213.58,
+     -5.82
+    ],
+    [
+     -206.59,
+     -5.06
+    ],
+    [
+     -202.62,
+     -4.62
+    ]
+   ]
+  },
+  {
+   "id": 963787299,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    1550989776,
+    8914931306,
+    8914931309,
+    8914931307
+   ],
+   "xz": [
+    [
+     -94.38,
+     -19.36
+    ],
+    [
+     -94.66,
+     -17.3
+    ],
+    [
+     -94.93,
+     -14.89
+    ],
+    [
+     -95.28,
+     -11.87
+    ],
+    [
+     -95.81,
+     -7.4
+    ],
+    [
+     -96.17,
+     -4.28
+    ],
+    [
+     -96.25,
+     -3.51
+    ]
+   ]
+  },
+  {
+   "id": 1128784131,
+   "area": "andel",
+   "version": 9,
+   "timestamp": "2026-02-04T11:22:45Z",
+   "tags": {
+    "highway": "pedestrian",
+    "name": "Nádražní"
+   },
+   "kerb_nodes": [
+    10348380304
+   ],
+   "xz": [
+    [
+     -1.21,
+     -8.04
+    ],
+    [
+     -1.03,
+     -10.26
+    ],
+    [
+     2.51,
+     -13.36
+    ],
+    [
+     5.58,
+     -17.12
+    ],
+    [
+     7.6,
+     -24.18
+    ],
+    [
+     9.48,
+     -36.71
+    ],
+    [
+     16.44,
+     -74.02
+    ],
+    [
+     26.7,
+     -82.91
+    ],
+    [
+     32.65,
+     -104.13
+    ],
+    [
+     44.09,
+     -134.82
+    ],
+    [
+     51.13,
+     -159.24
+    ],
+    [
+     53.27,
+     -166.36
+    ],
+    [
+     55.07,
+     -172.31
+    ],
+    [
+     52.28,
+     -176.02
+    ]
+   ]
+  },
+  {
+   "id": 1128784134,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007931
+   ],
+   "xz": [
+    [
+     -115.7,
+     -4.48
+    ],
+    [
+     -95.94,
+     -1.08
+    ],
+    [
+     -83.34,
+     0.51
+    ],
+    [
+     -68.08,
+     2.43
+    ],
+    [
+     -40.63,
+     5.35
+    ],
+    [
+     -10.31,
+     8.54
+    ],
+    [
+     -2.1,
+     9.43
+    ],
+    [
+     5.26,
+     11.07
+    ]
+   ]
+  },
+  {
+   "id": 1128784135,
+   "area": "andel",
+   "version": 4,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007925
+   ],
+   "xz": [
+    [
+     -8.73,
+     116.75
+    ],
+    [
+     -8.13,
+     96.44
+    ],
+    [
+     -4.54,
+     74.51
+    ],
+    [
+     2.89,
+     40.12
+    ],
+    [
+     3.41,
+     36.71
+    ],
+    [
+     1.31,
+     18.56
+    ],
+    [
+     -2.1,
+     9.43
+    ],
+    [
+     -1.89,
+     4.78
+    ]
+   ]
+  },
+  {
+   "id": 1128784136,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007925,
+    10349018246,
+    4599701585,
+    10348380304
+   ],
+   "xz": [
+    [
+     -1.89,
+     4.78
+    ],
+    [
+     -1.73,
+     1.29
+    ],
+    [
+     -1.65,
+     -0.26
+    ],
+    [
+     -1.58,
+     -1.66
+    ],
+    [
+     -1.52,
+     -3.04
+    ],
+    [
+     -1.47,
+     -4.09
+    ],
+    [
+     -1.39,
+     -5.85
+    ],
+    [
+     -1.21,
+     -8.04
+    ]
+   ]
+  },
+  {
+   "id": 1128784137,
+   "area": "andel",
+   "version": 4,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007930
+   ],
+   "xz": [
+    [
+     50.41,
+     -46.81
+    ],
+    [
+     48.85,
+     -47.06
+    ],
+    [
+     43.48,
+     -34.3
+    ],
+    [
+     30.61,
+     -2.16
+    ],
+    [
+     30.3,
+     -1.4
+    ],
+    [
+     29.54,
+     0.78
+    ],
+    [
+     29.06,
+     2.27
+    ]
+   ]
+  },
+  {
+   "id": 1128784138,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2026-11-06T18:17:21Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007926,
+    10349018245,
+    8497413699,
+    8499165817
+   ],
+   "xz": [
+    [
+     2.21,
+     -9.59
+    ],
+    [
+     5.73,
+     -8.71
+    ],
+    [
+     10.87,
+     -7.36
+    ],
+    [
+     12.18,
+     -7.02
+    ],
+    [
+     15.55,
+     -6.26
+    ],
+    [
+     16.0,
+     -6.15
+    ],
+    [
+     19.74,
+     -5.02
+    ],
+    [
+     22.69,
+     -4.26
+    ],
+    [
+     24.52,
+     -3.76
+    ],
+    [
+     26.58,
+     -3.21
+    ]
+   ]
+  },
+  {
+   "id": 1131684296,
+   "area": "andel",
+   "version": 4,
+   "timestamp": "2026-08-25T03:08:15Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007932,
+    4599701594,
+    8499390663,
+    10550538646,
+    13089007930
+   ],
+   "xz": [
+    [
+     25.68,
+     12.59
+    ],
+    [
+     26.33,
+     10.62
+    ],
+    [
+     26.71,
+     9.48
+    ],
+    [
+     27.4,
+     7.39
+    ],
+    [
+     27.96,
+     5.72
+    ],
+    [
+     29.06,
+     2.27
+    ]
+   ]
+  },
+  {
+   "id": 1176530868,
+   "area": "andel",
+   "version": 5,
+   "timestamp": "2025-08-27T10:26:19Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    12032883311,
+    12032883304,
+    3974466848
+   ],
+   "xz": [
+    [
+     -195.5,
+     -38.07
+    ],
+    [
+     -190.55,
+     -77.39
+    ],
+    [
+     -188.85,
+     -89.17
+    ],
+    [
+     -186.55,
+     -103.42
+    ],
+    [
+     -181.02,
+     -137.74
+    ],
+    [
+     -178.54,
+     -153.08
+    ],
+    [
+     -173.76,
+     -182.72
+    ],
+    [
+     -168.02,
+     -218.43
+    ],
+    [
+     -166.83,
+     -225.81
+    ],
+    [
+     -166.02,
+     -230.32
+    ],
+    [
+     -165.72,
+     -232.01
+    ],
+    [
+     -157.25,
+     -279.36
+    ],
+    [
+     -156.19,
+     -279.96
+    ],
+    [
+     -155.14,
+     -279.99
+    ],
+    [
+     -151.58,
+     -279.26
+    ],
+    [
+     -151.3,
+     -280.95
+    ]
+   ]
+  },
+  {
+   "id": 1418295991,
+   "area": "konvarce",
+   "version": 1,
+   "timestamp": "2025-07-29T10:38:06Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    1551150026
+   ],
+   "xz": [
+    [
+     99.4,
+     -1788.39
+    ],
+    [
+     99.15,
+     -1797.51
+    ],
+    [
+     98.99,
+     -1805.43
+    ]
+   ]
+  },
+  {
+   "id": 1424102767,
+   "area": "andel",
+   "version": 1,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007923,
+    1550989776
+   ],
+   "xz": [
+    [
+     -89.2,
+     -21.88
+    ],
+    [
+     -91.58,
+     -22.32
+    ],
+    [
+     -91.91,
+     -20.45
+    ],
+    [
+     -94.29,
+     -20.03
+    ],
+    [
+     -94.38,
+     -19.36
+    ]
+   ]
+  },
+  {
+   "id": 1424102769,
+   "area": "andel",
+   "version": 1,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    5204179842,
+    13089007926
+   ],
+   "xz": [
+    [
+     -79.56,
+     -20.15
+    ],
+    [
+     -77.25,
+     -18.34
+    ],
+    [
+     -53.35,
+     -15.61
+    ],
+    [
+     -24.05,
+     -12.54
+    ],
+    [
+     -1.03,
+     -10.26
+    ],
+    [
+     2.21,
+     -9.59
+    ]
+   ]
+  },
+  {
+   "id": 1424102770,
+   "area": "andel",
+   "version": 1,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13089007931,
+    10349018219,
+    10349018244,
+    9231255229
+   ],
+   "xz": [
+    [
+     5.26,
+     11.07
+    ],
+    [
+     8.23,
+     11.63
+    ],
+    [
+     10.42,
+     12.0
+    ],
+    [
+     12.66,
+     12.24
+    ],
+    [
+     13.84,
+     12.36
+    ],
+    [
+     18.0,
+     12.84
+    ]
+   ]
+  },
+  {
+   "id": 1424102771,
+   "area": "andel",
+   "version": 1,
+   "timestamp": "2025-08-22T11:32:31Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    8914931307
+   ],
+   "xz": [
+    [
+     -96.25,
+     -3.51
+    ],
+    [
+     -96.17,
+     -2.8
+    ],
+    [
+     -95.94,
+     -1.08
+    ]
+   ]
+  },
+  {
+   "id": 1425759651,
+   "area": "andel",
+   "version": 1,
+   "timestamp": "2025-08-29T08:42:38Z",
+   "tags": {
+    "footway": "sidewalk",
+    "highway": "footway"
+   },
+   "kerb_nodes": [
+    13105393721,
+    13105393720
+   ],
+   "xz": [
+    [
+     -243.81,
+     -10.74
+    ],
+    [
+     -224.09,
+     -9.45
+    ],
+    [
+     -220.78,
+     -6.6
+    ],
+    [
+     -219.57,
+     -6.47
+    ]
+   ]
+  },
+  {
+   "id": 1503643187,
+   "area": "konvarce",
+   "version": 1,
+   "timestamp": "2026-04-25T16:40:50Z",
+   "tags": {
+    "highway": "service"
+   },
+   "kerb_nodes": [],
+   "xz": [
+    [
+     126.28,
+     -1976.48
+    ],
+    [
+     108.06,
+     -1979.91
+    ],
+    [
+     91.23,
+     -1980.12
+    ],
+    [
+     85.18,
+     -1931.9
+    ]
+   ]
+  }
+ ]
+}

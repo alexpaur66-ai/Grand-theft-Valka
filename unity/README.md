@@ -23,7 +23,7 @@ To build, choose a desktop platform under **File → Build Profiles** and then *
 
 [Seven before and after views](../docs/unity/Smichov-extensions.jpg) compare the game meshes and shaders from matched cameras in an offline Vulkan renderer. The [station and hill notes](Tools/Smichov/Terminal/README.md) identify the mapped features and the artistic estimates.
 
-[Compare the hillside gardens and the Ženské domovy courtyard](../docs/unity/Smichov-gardens.jpg). From the fourth start, look for the open drives and foot gates between the short walls and flower beds. On foot at Ženské domovy, walk past the cycle stands to the front entrance or head down Stroupežnického to the two metro signs. The stairheads are street scenery. Both end at ground level.
+[Compare the hillside gardens and the Ženské domovy courtyard](../docs/unity/Smichov-gardens.jpg). From the fourth start, look for the open drives and foot gates between the short walls and flower beds. On foot at Ženské domovy, walk past the cycle stands to the front entrance or head down Stroupežnického to the two metro signs. Near Za Ženskými domovy, four recycling containers sit on a sett pad off the west pavement. The mapped location and the estimated container design are recorded in the [recycling point notes](Tools/Smichov/DomovyLife/README.md). The stairheads are street scenery. Both end at ground level.
 
 [Walk through both garden gates on Na Konvářce](../docs/unity/Na-Konvarce-gates.jpg). From start **4**, press **M**, **Tab**, then **/**. Search for `na konvarce jih` and press **Enter** twice. Drive straight past the Pod Děvínem turn toward the south pin.
 
@@ -47,13 +47,15 @@ Press **M**, then **Tab** and search for `flat` or `byt`. In the car, the pin le
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
 
+Order a print at the Fotografie counter, then press **Shift+E** at either home frame. **T** cycles through shop prints and the original linocut. Press **E** to hang the preview, or press **Esc** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
+
 ## Try the second car
 
 Stop at Anděl with **Space**. Press **F5** in the driver’s seat, release the pedals, then drive the same corner in the River blue crossover. Its shorter wheelbase, suspension and gentler acceleration change the feel of that turn. Press **C** for the higher driving position and working gauges. Hold **B** to check behind you.
 
 [View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
 
-You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. The live mirror, gloves, glass droplets and wipers are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
+You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers and rain on the windscreen. The live mirror and gloves are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
 
 ## Controls
 
@@ -138,7 +140,9 @@ Hold **Space** until the car stops. Press **F** to step out, or press F on the o
 
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
 
-The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. At the walking boundary turn back. The parked car stays where you left it. Buildings remain exterior scenery.
+The green **P** marks the parked car. On foot outdoors, press **M** then **Home** for a walking route, or open **M → Tab** and select **Walk Back to Car** or click the green **P**. When the mint line appears, resume with **Enter** and follow it to a clear door. When traffic crosses the next leg, wait for space. Press **F** when the door prompt appears. If the car is too far away or the planner finds no route, follow **P** at the edge of the local map.
+
+**Home** on the map also clears the walking route. Setting another destination replaces it. **X** recovers the parked car to the road and **1–6** start you at a different stop. Release any held walking key before driving.
 
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
 
@@ -157,7 +161,7 @@ To try the button, park clear of the tracks. Leave the car with **F** and search
 1. Press **F** at the opening start to park. Press **M**, **Tab**, then **/** and search for `tramvaj`. Pin **Anděl tram**. Walk around the rear of the carriage onto the patterned platform.
 2. At any of the three doors press **E**. If the tram has left, wait for the next one and press **E** again when the doors open. If you parked on the rails, move the car first.
 3. Try **C** as you pull away. Look through the left window at the curve into Nádražní. Press **C** again for the aisle. Drag to look, press **U** for a picture, or press **E** in motion to ring the stop chime. The service always stops at the end.
-4. Press **E** when the doors are fully open. Follow the parked car marker north, turn left around the corner, then walk back to either front door and press **F**. The return is about 165 m on foot. The tram run is one way.
+4. Press **E** when the doors are fully open. Press **M** then **Home** for the walking route to the parked car, about 165 m from Nádražní. Follow the mint line and press **F** at the clear door. The tram run is one way.
 
 The preview uses the district meshes and shaders rendered offline and the game sound mixer. It cuts once between the two window seats. See [the passenger checks](Tools/Tram/README.md) for the simulated runs and what still needs a Windows playtest.
 
@@ -179,9 +183,11 @@ The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device 
 
 From the tram stop, walk west along Plzeňská. Step off the open pavement into the [recessed entrance of Nový Smíchov](../docs/unity/Novy-Smichov-entrance.jpg). The glass doors stay closed. Look across the tracks for the tall narrow windows of the [Smíchov synagogue](../docs/unity/Smichov-synagogue.jpg). Its roof and the neighbouring offices now have different heights.
 
-Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the way behind the row of columns toward metro entrance E6. The glass, columns and station entrance stop you. Switch to photo mode from the GT near the bakery and raise the view. The camera ducks below the awning as you turn.
+Follow the dark fascia around the bakery corner at Zlatý Anděl. On Plzeňská, a striped canopy shades the window beyond the column. You can walk behind the columns toward metro entrance E6. Switch to photo mode from the GT near the bakery and raise the view to see the camera clear the canopy and soffit. [Compare the bakery corner at walking and driving height](../docs/unity/Andel-corner-shop.jpg)
 
 At Anděl, step out with **F**. Use the marked crossing when the road and tram tracks are clear. Continue about 29 metres north from the far kerb to the black [Fotografie sign](../docs/unity/Fotografie-front.jpg) beside the gallery. Look through the glass for two vintage cameras and five prints. Press **Y** to see [the display at blue hour](../docs/unity/Fotografie-dusk.jpg).
+
+Press **E** at Fotografie's door to enter. At the counter press **E** to preview your latest photo, or the shop's sample if you have yet to save one. **T** cycles through your recent photos and the sample. **E** hangs the preview and makes it available in both flats. Stepping away cancels an order. Press **E** by the wall print for a close look, or use it at the light table to switch the diffuser. **L** controls the ceiling lights. Return to the door and press **E** to leave. You can also find **Fotografie** from the map search. [Shop notes](Tools/Flats/PrintShop/README.md)
 
 Return to Plzeňská and follow the north pavement east toward Štefánikova. Look through the windows below **RESTAURACE** and **BISTRO** for the window bar, the espresso machine and the tables under pendant lamps. The restaurants are closed to visitors.
 
@@ -191,7 +197,7 @@ From the south tram stop, follow the top balcony west to [Plzeňská 232/4](../d
 
 ![Before on the left and after on the right. Earlier study of Plzeňská shopfronts at blue hour](../docs/unity/Plzenska-blue-hour.jpg)
 
-Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier photo shop study](../docs/unity/Andel-shopfronts.jpg). The Vulkan views use the game's meshes and shaders. The shops are closed scenery. The [evidence](Tools/Smichov/Plzenska/README.md) supports food service in both buildings. The names, interiors and goods are artistic choices. Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Unity playback remains to be checked.
+Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier photo shop study](../docs/unity/Andel-shopfronts.jpg). The Vulkan views use the game's meshes and shaders. The [evidence](Tools/Smichov/Plzenska/README.md) supports food service in both restaurant buildings. The names, interiors and goods are artistic choices. Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Unity playback remains to be checked.
 
 ## Photograph the street
 

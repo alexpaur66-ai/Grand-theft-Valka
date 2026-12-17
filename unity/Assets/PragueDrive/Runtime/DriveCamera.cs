@@ -28,21 +28,21 @@ namespace PragueDrive
         static Vector3 Direction(float degrees) =>
             new Vector3(Mathf.Sin(degrees * Mathf.Deg2Rad), 0, Mathf.Cos(degrees * Mathf.Deg2Rad));
 
-        public void Snap(DriveModel car)
+        public void Snap(in RidePose pose)
         {
             dragging = lastRear = false;
             seatLook = default;
-            heading = car.Yaw;
+            heading = pose.Yaw;
             orbit = lift = zoom = 0;
             extension = 1;
-            height = car.BodyHeight;
-            pitch = car.Pitch;
+            height = pose.BodyHeight;
+            pitch = pose.Pitch;
         }
 
-        public void Cycle(DriveModel car)
+        public void Cycle(in RidePose pose)
         {
             view = (view + 1) % 4;
-            Snap(car);
+            Snap(pose);
         }
 
         // A held button may have moved anywhere while the map was open.
@@ -54,16 +54,17 @@ namespace PragueDrive
 
         // A fixed front three-quarter composition looks back at Zlatý Anděl.
         // Cut on throttle input so the driver sees the road immediately.
-        public void Opening(DriveModel car)
+        public void Opening(in RidePose pose)
         {
-            var p = new Vector3(car.X, car.BodyHeight, car.Z);
-            var eye = p - Direction(car.Yaw - 153) * 6.45f + Vector3.up * 1.42f;
-            Point(eye, p - Direction(car.Yaw) * .8f + Vector3.up * 1.32f, 44);
+            var p = new Vector3((float)pose.X, pose.BodyHeight, (float)pose.Z);
+            var eye = p - Direction(pose.Yaw - 153) * 6.45f + Vector3.up * 1.42f;
+            Point(eye, p - Direction(pose.Yaw) * .8f + Vector3.up * 1.32f, 44);
         }
 
-        public void Follow(DriveModel car, float dt, bool rear)
+        // The model still supplies speed and the vehicle dimensions.
+        public void Follow(DriveModel car, in RidePose pose, float dt, bool rear)
         {
-            var p = new Vector3(car.X, car.BodyHeight, car.Z);
+            var p = new Vector3((float)pose.X, pose.BodyHeight, (float)pose.Z);
             if (rear != lastRear)
             {
                 extension = 1;
@@ -71,22 +72,22 @@ namespace PragueDrive
                 seatLook.CancelDrag();
             }
             float follow = 1 - Mathf.Exp(-dt * 10);
-            heading = Mathf.LerpAngle(heading, car.Yaw, follow);
-            height = Mathf.Lerp(height, car.BodyHeight, 1 - Mathf.Exp(-dt * 16));
-            pitch = Mathf.Lerp(pitch, car.Pitch, follow);
+            heading = Mathf.LerpAngle(heading, pose.Yaw, follow);
+            height = Mathf.Lerp(height, pose.BodyHeight, 1 - Mathf.Exp(-dt * 16));
+            pitch = Mathf.Lerp(pitch, pose.Pitch, follow);
 
             if (Seat)
             {
                 var pointer = Input.mousePosition;
                 seatLook.Step(dt, Input.GetMouseButton(0), pointer.x, pointer.y, Screen.width, camera.aspect);
-                GtCabin.Aim(camera, car, seatLook);
+                GtCabin.Aim(camera, pose, seatLook);
                 return;
             }
 
             if (Hood && !rear)
             {
                 // In front of the windscreen, outside the driver's head.
-                var lean = Quaternion.Euler(pitch, car.Yaw, car.Roll * .48f);
+                var lean = Quaternion.Euler(pitch, pose.Yaw, pose.Roll * .48f);
                 var eye = p + lean * (car.IsCrossover
                     ? new Vector3(-.371f, 1.30f, 1.14f)
                     : new Vector3(-.32f, 1.19f, .67f));
@@ -121,7 +122,7 @@ namespace PragueDrive
             var arm = -forward * distance;
             var end = p + arm;
             // Tilt with the road grade but filter individual wheel impacts.
-            float grade = Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.Dot(Direction(car.Yaw), forward);
+            float grade = Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.Dot(Direction(pose.Yaw), forward);
             float baseLift = (high ? 3.95f : 2.45f) + lift;
             if (car.IsCrossover) baseLift += .22f;
             float clear = walls.CameraFraction(p.x, p.y + .9f, p.z,

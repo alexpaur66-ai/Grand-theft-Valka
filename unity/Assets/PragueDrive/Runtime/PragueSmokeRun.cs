@@ -334,10 +334,22 @@ namespace PragueDrive
             yield return KeyCode.F5;
             accelerating = false;
             Require(car.IsCrossover && car.Speed > 1 && game.InSeat, "crossover_drive_failed");
+            CheckMovingSeat(game);
             yield return KeyCode.X;
             Require(car.IsCrossover && car.BodySpeed == 0 && game.InSeat, "crossover_recovery_failed");
             yield return KeyCode.F5;
             Require(!car.IsCrossover && game.InSeat && car.BodySpeed == 0, "crossover_return_failed");
+        }
+
+        static void CheckMovingSeat(PragueGame game)
+        {
+            var pose = game.Ride;
+            var pivot = Vector3.up * .508f;
+            var local = pose.Crossover ? CrossoverCabin.Eye : GtCabin.Eye;
+            var eye = new Vector3((float)pose.X, pose.BodyHeight, (float)pose.Z) + pivot +
+                Quaternion.Euler(pose.Pitch, pose.Yaw, pose.Roll) * (local - pivot);
+            Require(pose.Crossover == game.Car.IsCrossover && game.InSeat &&
+                Vector3.Distance(Camera.main.transform.position, eye) < .001f, "moving_seat_out_of_sync");
         }
 
         static IEnumerable<KeyCode> CheckTransitions(PragueGame game)
@@ -381,7 +393,9 @@ namespace PragueDrive
             var rotation = camera.transform.rotation;
             float fov = camera.fieldOfView;
             var moving = (game.DriveTime, car.X, car.Z, car.Yaw, car.Speed);
-            bool Frozen() => moving == (game.DriveTime, car.X, car.Z, car.Yaw, car.Speed);
+            CheckMovingSeat(game);
+            var ride = game.Ride;
+            bool Frozen() => moving == (game.DriveTime, car.X, car.Z, car.Yaw, car.Speed) && ride.Equals(game.Ride);
             yield return KeyCode.U;
             Require(game.State == PragueGame.Mode.Photo && Frozen() &&
                 Vector3.Distance(camera.transform.position, eye) > 1, "photo_composition_failed");

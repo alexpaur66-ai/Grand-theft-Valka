@@ -65,8 +65,26 @@ namespace PragueDrive
             "MOUSE", "Drag to look around",
             "ARROWS", "Walk and turn",
             "E", "Use a lamp, picture frame or door",
+            "SHIFT+E", "Choose a Fotografie print at the frame",
             "L", "Switch ceiling lights",
-            "T    N", "Stereo on or off, next track",
+            "T", "Cycle print choices or toggle the stereo",
+            "N", "Next stereo track",
+            "U", "Compose a photo and freeze time",
+            "SPACE", "Save a photo in a desktop build",
+            "TAB    V", "Hide instruments or mute",
+            "K    Y", "Cinematic lens or cycle weather",
+            "X    R", "Recover the car or restart at Anděl",
+            "1  –  6", "Drive from a different start",
+            "P    M    ESC", "Map, or Esc to cancel a print choice"
+        };
+
+        static readonly string[] PrintShopKeys = {
+            "W A S D", "Walk around Fotografie",
+            "MOUSE", "Drag to look around",
+            "ARROWS", "Walk and turn",
+            "E", "Use counter, light table, display or door",
+            "T", "Next photo while choosing a print",
+            "L", "Switch ceiling lights",
             "U", "Compose a photo and freeze time",
             "SPACE", "Save a photo in a desktop build",
             "TAB    V", "Hide instruments or mute",
@@ -180,6 +198,7 @@ namespace PragueDrive
             bool showPin = game.Pin.Active && !game.Challenges.HillDriving &&
                 (full || game.OnFoot || !game.Challenges.ShowParking && !NearHillStart(game));
             if (showPin) PinPath(game.Pin, area, x, z + h, area.width / w);
+            WalkBackPath(game, area, x, z + h, area.width / w);
             ChallengeGates(game, area, x, z + h, area.width / w, full);
             Vector2 ScreenPoint(float east, float north) => new Vector2(
                 area.x + (east - x) / w * area.width, area.yMax - (north - z) / h * area.height);
@@ -297,8 +316,10 @@ namespace PragueDrive
         {
             if (Action(b + 157, y + 27, 92, 38, "F2    MIX")) OpenMix(false);
             if (Action(b + 257, y + 27, 112, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
-            var controls = extraKeys ? ExtraKeys : game.Indoors ? FlatKeys : game.OnTram ? TramKeys : game.OnFoot ? WalkingKeys : Bindings;
-            string title = extraKeys ? "EXTRAS" : game.Indoors ? "AT HOME" : game.OnTram ? "ON TRAM" : game.OnFoot ? "ON FOOT"
+            var controls = extraKeys ? ExtraKeys : game.InPrintShop ? PrintShopKeys : game.Indoors ? FlatKeys
+                : game.OnTram ? TramKeys : game.OnFoot ? WalkingKeys : Bindings;
+            string title = extraKeys ? "EXTRAS" : game.InPrintShop ? "FOTOGRAFIE" : game.Indoors ? "AT HOME"
+                : game.OnTram ? "ON TRAM" : game.OnFoot ? "ON FOOT"
                 : game.Car.IsCrossover ? "CROSSOVER" : "DRIVING THE GT";
             Text(b, y + 30, 153, 32, title, 21, Mint, compact);
             float rowHeight = Mathf.Min(26, 700f / controls.Length);
@@ -329,7 +350,8 @@ namespace PragueDrive
             Text(b, y + 490, 223, 26, "3.2 km    ·    Approx. 92 m climb", 15, Steel, compact);
             Text(b, y + 514, 223, 25, game.RainUnavailable ? "Rain unavailable. Press F3 to retry."
                 : game.Indoors ? "E    Leave at the entrance"
-                : game.OnFoot ? "P    Parked car, use either door"
+                : game.WalkBackAvailable ? "HOME    Walk back to the car"
+                : game.OnFoot ? "P    Parked car marker"
                 : "Follow gold or explore freely.", 15, Steel, compact);
             if (Action(b + 233, y + 495, 136, 39, game.Raining ? "F3   RAIN ON" : "F3   RAIN OFF"))
                 game.ToggleRain();
@@ -340,6 +362,11 @@ namespace PragueDrive
 
         void Instruments(PragueGame game)
         {
+            if (game.InspectedPrint is Texture2D paper && paper)
+            {
+                PrintInspection(paper);
+                return;
+            }
             if (game.HideHud) return;
             if (game.Indoors)
             {
@@ -353,6 +380,7 @@ namespace PragueDrive
             float cueX = game.InSeat ? left + 222 : left;
             float cueY = game.InSeat ? height - 85 : top - 63;
             if (game.OnTram) TramCard(game, left, top - 78);
+            else if (game.ReturnWalk is WalkBackGuide guide) WalkBackCard(guide, left, top - 107);
             else if (game.Pin.Active)
             {
                 if (game.Challenges.HillDriving) TurnHint(game.Guide.Cue, cueX, cueY);
@@ -383,7 +411,7 @@ namespace PragueDrive
             {
                 if (game.Interaction.Length != 0) hint = game.Interaction;
                 else if (hint.Length == 0 && game.Pin.Active && game.Pin.Metres < 30 &&
-                         game.Places.TryFlat(game.Pin.Name, out var home)) hint = home.WalkNote;
+                         game.Places.TryEntrance(game.Pin.Name, out var home)) hint = home.WalkNote;
                 if (hint.Length == 0 && edge < FreeDriveMap.DrivingRecoveryInset)
                     hint = "District edge    /    Turn back or press X to recover";
             }
@@ -415,16 +443,30 @@ namespace PragueDrive
             Box(left, y, 254, 71, Ink, 6);
             Box(left, y + 9, 3, 53, Mint);
             Text(left + 15, y + 5, 226, 31, game.AtHome, 22, Cream, compact);
-            Text(left + 15, y + 34, 226, 28, "L   Lights     T   Stereo     U   Photo", 15, Steel, regular);
+            Text(left + 15, y + 34, 226, 28, game.InPrintShop ? "L   Lights     E   Interact     U   Photo"
+                : game.ChoosingWallPrint ? "T   Next print     Esc   Cancel"
+                : "L   Lights     T   Stereo     U   Photo", 15, Steel, regular);
             if (game.Receiver && game.Receiver.Powered && !game.Muted)
             {
                 Box(left, y - 43, 254, 36, Dim, 6);
                 Text(left + 14, y - 43, 228, 36, game.Receiver.Title, 17, Gold, compact);
             }
-            string hint = game.Notice.Length > 0 ? game.Notice : game.Interaction;
+            string hint = !game.ChoosingWallPrint && game.Notice.Length > 0 ? game.Notice : game.Interaction;
             if (hint.Length == 0) return;
             Box(width / 2 - 245, 28, 490, 40, Dim, 6);
             Text(width / 2 - 245, 27, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);
+        }
+
+        void PrintInspection(Texture2D paper)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float scale = Mathf.Min(width * .66f / paper.width, height * .64f / paper.height);
+            float w = paper.width * scale, h = paper.height * scale;
+            var picture = new Rect((width - w) * .5f, (height - h - 24) * .5f, w, h);
+            Box(0, 0, width, height, Dim);
+            Box(picture.x - 15, picture.y - 15, w + 30, h + 66, Ink, 6);
+            GUI.DrawTexture(picture, paper, ScaleMode.ScaleToFit, false);
+            Text(picture.x, picture.yMax + 8, w, 30, "E or Esc    Close the print", 18, Cream, regular, TextAnchor.MiddleCenter);
         }
 
         int lastCarMetres = -1;

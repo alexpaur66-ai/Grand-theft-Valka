@@ -1,0 +1,66 @@
+{
+ "source": "https://api.openstreetmap.org/api/0.6/map?bbox=14.4015,50.0678,14.4042,50.0694",
+ "licence": "© OpenStreetMap contributors, ODbL 1.0",
+ "nodes": [
+  {
+   "id": 25675275,
+   "role": "bus stop W",
+   "version": 16,
+   "timestamp": "2026-10-07",
+   "xz": [
+    -23.748,
+    -403.321
+   ],
+   "tags": {
+    "highway": "bus_stop",
+    "public_transport": "platform",
+    "bench": "yes",
+    "bin": "no",
+    "shelter": "no",
+    "kerb": "raised",
+    "local_ref": "W"
+   }
+  },
+  {
+   "id": 938281565,
+   "role": "recycling",
+   "version": 7,
+   "timestamp": "2026-08-18",
+   "xz": [
+    -21.335,
+    -410.551
+   ],
+   "tags": {
+    "amenity": "recycling",
+    "location": "overground",
+    "recycling_type": "container",
+    "recycling:paper": "yes",
+    "recycling:cardboard": "yes",
+    "recycling:plastic": "yes",
+    "recycling:plastic_bottles": "yes",
+    "recycling:plastic_packaging": "yes",
+    "recycling:PET": "yes",
+    "recycling:glass": "yes",
+    "recycling:glass_bottles": "yes",
+    "recycling:cans": "yes",
+    "recycling:beverage_cartons": "yes",
+    "opening_hours": "24/7",
+    "wheelchair": "limited"
+   }
+  },
+  {
+   "id": 1119424623,
+   "role": "E2 entrance",
+   "version": 5,
+   "timestamp": "2022-07-18",
+   "xz": [
+    -38.554,
+    -420.951
+   ],
+   "tags": {
+    "railway": "subway_entrance",
+    "name": "E2"
+   }
+  }
+ ]
+}

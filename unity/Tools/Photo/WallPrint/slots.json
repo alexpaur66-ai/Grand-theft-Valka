@@ -1,0 +1,75 @@
+{
+  "source": "Derived from Resources/Flats/{Hill,City}.bytes part 'print' and {Hill,City}Plan.csv; cross-checked against Tools/Flats generator. Fictional interiors.",
+  "slots": [
+    {
+      "id": "hill.sofa",
+      "flat": "Hill",
+      "centre": [
+        1.763,
+        62.174,
+        -2087.6113
+      ],
+      "right": [
+        -0.871,
+        0.0,
+        -0.49128
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "normal": [
+        -0.49128,
+        0.0,
+        0.871
+      ],
+      "drawn_normal_dot": 1.0,
+      "width_m": 0.984,
+      "height_m": 0.656,
+      "aspect": 1.5,
+      "centre_above_floor_m": 1.694,
+      "use_point_xz": [
+        1.805,
+        -2087.686
+      ],
+      "use_point_to_mount_m": 0.086,
+      "generator_max_drift_m": 7.9e-05
+    },
+    {
+      "id": "city.hall",
+      "flat": "City",
+      "centre": [
+        -16.673,
+        6.012,
+        23.3621
+      ],
+      "right": [
+        -0.11432,
+        0.0,
+        0.99344
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "normal": [
+        0.99344,
+        0.0,
+        0.11432
+      ],
+      "drawn_normal_dot": 1.0,
+      "width_m": 0.984,
+      "height_m": 0.656,
+      "aspect": 1.5,
+      "centre_above_floor_m": 1.584,
+      "use_point_xz": [
+        -16.758,
+        23.352
+      ],
+      "use_point_to_mount_m": 0.086,
+      "generator_max_drift_m": 1e-06
+    }
+  ]
+}

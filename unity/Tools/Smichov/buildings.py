@@ -401,6 +401,9 @@ def draw_window(d, i, w, h, rng):
             bevel(d, (4, h*.77, w-5, h*.77+10), color, 2)
 
 
+TRADITIONAL_DOOR_SLOT = (144, 267, 208, 288)
+
+
 def draw_door(d, i, w, h, rng):
     color = ('533726', '5c402c', '3c4943', '743f32', '455044', '544a40', '3c4248', '292f35')[i%8]
     d.rectangle((0, 0, w, h), fill=rgb('20272b'))
@@ -436,7 +439,7 @@ def draw_door(d, i, w, h, rng):
             for v in (x+6, x+87):
                 d.ellipse((v-2, h-26, v+2, h-22), fill=rgb('a89c7c'))
         # Letter slot in the fixed leaf, cylinder below the pull.
-        bevel(d, (144, 267, 208, 288), '896d4a', 2)
+        bevel(d, TRADITIONAL_DOOR_SLOT, '896d4a', 2)
         bevel(d, (149, 271, 203, 284), '48382c', 2)
         d.line((151, 272, 201, 272), fill=rgb('d7b278'), width=2)
         d.ellipse((88, 303, 101, 318), fill=rgb('b49762'), outline=rgb('463a30'), width=2)
@@ -3095,6 +3098,12 @@ class Building:
                 entry = ''
             yield Bay(middle, pitch, ground, i, count, entry, -1)
 
+    def door_size(self, bay, end, landmark):
+        width = min(bay.width-.34, 1.53 if self.period else 1.25)
+        cap = 3.04 if landmark else 2.63
+        height = min(cap, max(2.11, self.portal_pitch*.79), end-bay.ground-.21)
+        return width, height
+
     def windows(self, face, grade, direction, start, end, extra=False, *, garden_door=None):
         rng = self.rng
         balcony_bay = rng.randrange(2)
@@ -3144,9 +3153,7 @@ class Building:
                     self.fascia_corner(face, middle+pitch/2+.04, face.length, ground, top)
                 self.city.stats['shop bays'] += 1
             if bay.entry == 'door':
-                width = min(pitch-.34, 1.53 if self.period else 1.25)
-                cap = 3.04 if landmark else 2.63
-                door_height = min(cap, max(2.11, self.portal_pitch*.79), end-ground-.21)
+                width, door_height = self.door_size(bay, end, landmark)
                 texture = rng.randrange(8, 16) if self.modern else rng.randrange(8)
                 aperture(face, middle, width, ground, ground+door_height, ('door', texture),
                          WHITE, self.trim, min(2, craft), True,

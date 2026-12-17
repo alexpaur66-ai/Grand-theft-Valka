@@ -39,6 +39,11 @@ camera limits to Overhangs.csv. Check the Walking and Photo projects.
 In a tight space under an awning, the camera can move closer than the
 requested 3.2 m minimum orbit radius to stay below the fabric.
 
+The Zlatý Anděl bakery has a dark fascia between the corner and Plzeňská
+columns. One striped canopy shades the known Plzeňská bay behind the column.
+The bay plan gives the render and camera ceiling generators the same bounds.
+The fascia carries the existing PEKÁRNA category sign. [Survey and source views](ShopSurvey/README.md)
+
 The shop sheet keeps the shader's layout: back walls above V 0.367 glow
 at blue hour, the lettering, title and plaques below it glow less. Room
 ceilings, floors, side walls and the recess paving sample a plain wall
@@ -100,6 +105,10 @@ python3 unity/Tools/Architecture/bake.py --andel --show corner-curb corner-gt pl
 python3 unity/Tools/Architecture/bake.py --andel --night --show corner-curb corner-gt
 python3 -I -m unittest discover -s unity/Tools/Architecture -p 'test_andel_bays.py'
 ```
+
+The bakery fit check reads the baked fascia and canopy from `Andel.bytes`
+and compares them with the pavement and `Overhangs.csv`. Run the Photo and
+Shower checks after changing the fabric bounds. [Matched pavement and driver previews](../../../docs/unity/Andel-corner-shop.jpg)
 
 The `-curb` views stand 1.6 m above the pavement. The `-gt` views sit
 1.085 m above asphalt or setts with the GT's 68° vertical field of view.

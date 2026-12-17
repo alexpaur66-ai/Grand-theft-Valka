@@ -1,0 +1,151 @@
+{
+ "about": "Shop, amenity and entrance points near Plzeňská at Anděl. Category tags only: names, brands, operators and contact tags are dropped.",
+ "source": "https://api.openstreetmap.org/api/0.6/map?bbox=14.40300,50.07170,14.40450,50.07240",
+ "read": "2026-12-17",
+ "licence": "© OpenStreetMap contributors, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+ "points": [
+  {
+   "node": 282741156,
+   "version": 10,
+   "timestamp": "2026-10-22T17:50:31Z",
+   "lat": 50.0719995,
+   "lon": 14.4043442,
+   "tags": {
+    "amenity": "bank",
+    "check_date": "2026-10-22"
+   }
+  },
+  {
+   "node": 303880973,
+   "version": 13,
+   "timestamp": "2026-10-22T17:50:30Z",
+   "lat": 50.0722182,
+   "lon": 14.404232,
+   "tags": {
+    "amenity": "bank"
+   }
+  },
+  {
+   "node": 317864098,
+   "version": 16,
+   "timestamp": "2026-05-29T16:58:23Z",
+   "lat": 50.0721584,
+   "lon": 14.4033257,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "burger",
+    "outdoor_seating": "yes"
+   }
+  },
+  {
+   "node": 317864100,
+   "version": 14,
+   "timestamp": "2026-05-29T16:58:24Z",
+   "lat": 50.0721852,
+   "lon": 14.4037142,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "chicken",
+    "outdoor_seating": "no"
+   }
+  },
+  {
+   "node": 317868365,
+   "version": 13,
+   "timestamp": "2026-06-03T13:29:50Z",
+   "lat": 50.0723315,
+   "lon": 14.4041429,
+   "tags": {
+    "amenity": "bank"
+   }
+  },
+  {
+   "node": 339041222,
+   "version": 5,
+   "timestamp": "2024-08-27T08:50:02Z",
+   "lat": 50.0717892,
+   "lon": 14.4044559,
+   "tags": {
+    "shop": "jewelry",
+    "check_date": "2024-06-19"
+   }
+  },
+  {
+   "node": 10162084948,
+   "version": 6,
+   "timestamp": "2026-08-04T15:28:15Z",
+   "lat": 50.0718143,
+   "lon": 14.4034786,
+   "tags": {
+    "shop": "newsagent",
+    "check_date": "2024-12-23"
+   }
+  },
+  {
+   "node": 10553924725,
+   "version": 1,
+   "timestamp": "2023-01-14T05:56:40Z",
+   "lat": 50.0723293,
+   "lon": 14.4044106,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "node": 11516194338,
+   "version": 5,
+   "timestamp": "2026-04-16T19:08:08Z",
+   "lat": 50.0723336,
+   "lon": 14.4038045,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "outdoor_seating": "no"
+   }
+  },
+  {
+   "node": 11516194339,
+   "version": 7,
+   "timestamp": "2026-09-04T13:21:44Z",
+   "lat": 50.072175,
+   "lon": 14.4035799,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "asian",
+    "outdoor_seating": "no",
+    "check_date": "2026-09-04"
+   }
+  },
+  {
+   "node": 12053113534,
+   "version": 8,
+   "timestamp": "2026-08-04T15:25:48Z",
+   "lat": 50.07181,
+   "lon": 14.4037646,
+   "tags": {
+    "shop": "bakery",
+    "outdoor_seating": "no"
+   }
+  },
+  {
+   "node": 12053169643,
+   "version": 6,
+   "timestamp": "2026-09-20T18:19:31Z",
+   "lat": 50.0717806,
+   "lon": 14.403384,
+   "tags": {
+    "shop": "optician"
+   }
+  },
+  {
+   "node": 12516792357,
+   "version": 2,
+   "timestamp": "2026-10-22T17:50:32Z",
+   "lat": 50.0719434,
+   "lon": 14.4043763,
+   "tags": {
+    "shop": "bag"
+   }
+  }
+ ]
+}
