@@ -17,6 +17,8 @@
     <Compile Include="../../Assets/PragueDrive/Cabin/ReverseMirrorShape.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/PlanarMirrorLens.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/CrossoverWipers.cs" />
+    <Compile Include="../../Assets/PragueDrive/Cabin/SaloonWipers.cs" />
+    <Compile Include="../../Assets/PragueDrive/Cabin/SaloonWetScreen.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
     <Compile Include="../../Assets/PragueDrive/Runtime/ExteriorDriver.cs" />
   </ItemGroup>

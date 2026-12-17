@@ -39,6 +39,10 @@ static const float RG_LIMIT_DRIVER = 1.8325957, RG_LIMIT_PASSENGER = 1.5707963; 
 static const float RG_CROSS_HEIGHT = .045, RG_CROSS_DRIVER = -.050, RG_CROSS_PASSENGER = .575;
 static const float RG_CROSS_INNER = .070, RG_CROSS_OUTER = .590;
 static const float RG_CROSS_LIMIT_DRIVER = 1.9198622, RG_CROSS_LIMIT_PASSENGER = 1.5707963;
+// Saloon linkage arc from Tools/PlayerSaloon/WetScreen/layout.json (_PragueRainWipe.w == 2).
+static const float RG_SALOON_HEIGHT = 0.045, RG_SALOON_DRIVER = -0.075, RG_SALOON_PASSENGER = 0.6;
+static const float RG_SALOON_INNER = 0.12, RG_SALOON_OUTER = 0.64;
+static const float RG_SALOON_LIMIT_DRIVER = 1.9198622, RG_SALOON_LIMIT_PASSENGER = 1.5707963;
 // Droplets: one candidate per cell, drop kept inside its cell.
 static const float RG_CELL = .012;          // metres
 static const float RG_RADIUS_MIN = .0008, RG_RADIUS_RANGE = .0021;  // as WindscreenWater.cs
@@ -121,20 +125,20 @@ float RainGlassHash(float2 cell, float salt)
     return frac(a * (a * 211.37 + 47.13));
 }
 
-RainGlassSample RainGlassEvaluate(float3 pane, bool crossover)
+RainGlassSample RainGlassEvaluate(float3 pane, bool crossover, bool saloon)
 {
     RainGlassSample o = (RainGlassSample)0;
     float rain = _PragueRainGlass.x;
     if (rain <= 0 || pane.z > RG_GATE) return o;
     float2 q = pane.xy;
     float now = _PragueRainGlass.z, speed = _PragueRainGlass.y;
-    float height = crossover ? RG_CROSS_HEIGHT : RG_HEIGHT;
-    float inner = crossover ? RG_CROSS_INNER : RG_INNER;
-    float outer = crossover ? RG_CROSS_OUTER : RG_OUTER;
-    float driver = crossover ? RG_CROSS_DRIVER : RG_DRIVER;
-    float passenger = crossover ? RG_CROSS_PASSENGER : RG_PASSENGER;
-    float driverLimit = crossover ? RG_CROSS_LIMIT_DRIVER : RG_LIMIT_DRIVER;
-    float passengerLimit = crossover ? RG_CROSS_LIMIT_PASSENGER : RG_LIMIT_PASSENGER;
+    float height = saloon ? RG_SALOON_HEIGHT : crossover ? RG_CROSS_HEIGHT : RG_HEIGHT;
+    float inner = saloon ? RG_SALOON_INNER : crossover ? RG_CROSS_INNER : RG_INNER;
+    float outer = saloon ? RG_SALOON_OUTER : crossover ? RG_CROSS_OUTER : RG_OUTER;
+    float driver = saloon ? RG_SALOON_DRIVER : crossover ? RG_CROSS_DRIVER : RG_DRIVER;
+    float passenger = saloon ? RG_SALOON_PASSENGER : crossover ? RG_CROSS_PASSENGER : RG_PASSENGER;
+    float driverLimit = saloon ? RG_SALOON_LIMIT_DRIVER : crossover ? RG_CROSS_LIMIT_DRIVER : RG_LIMIT_DRIVER;
+    float passengerLimit = saloon ? RG_SALOON_LIMIT_PASSENGER : crossover ? RG_CROSS_LIMIT_PASSENGER : RG_LIMIT_PASSENGER;
     float ageD = RainGlassAge(RainGlassContact(driver, driverLimit, q, height, inner, outer), now,
                               _PragueRainWipe.x, _PragueRainWipe.y, _PragueRainWipe.z);
     float ageP = RainGlassAge(RainGlassContact(passenger, passengerLimit, q, height, inner, outer), now,
@@ -205,14 +209,15 @@ void RainGlassApply(inout half3 window, inout half alpha, half3 env, float3 obje
                     float3 objectNormal, float2 wetCoordinates)
 {
     if (_PragueRainGlass.x <= 0) return;
-    bool crossover = _PragueRainWipe.w > .5;
+    bool crossover = _PragueRainWipe.w > .5;   // the saloon pane (2) also carries (x, s) in UV0
+    bool saloon = _PragueRainWipe.w > 1.5;
     float3 pane = float3(wetCoordinates, 0);
     UNITY_BRANCH if (!crossover)
     {
         if (!RainGlassFacing(objectNormal)) return;
         pane = RainGlassPane(objectPosition);
     }
-    RainGlassSample r = RainGlassEvaluate(pane, crossover);
+    RainGlassSample r = RainGlassEvaluate(pane, crossover, saloon);
     half3 body = half3(.094, .129, .169), bright = half3(.898, .957, .980);  // WindscreenWater colours
     half water = max(r.drop, r.runoff);
     window = lerp(window, body + env * .35, water * .55);
