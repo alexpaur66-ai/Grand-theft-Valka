@@ -58,8 +58,8 @@ namespace PragueDrive
             float yaw = car.Yaw * (PI / 180), s = Sin(yaw), c = Cos(yaw);
             for (int w = 0; w < 4; w++)
             {
-                float side = (w & 1) == 0 ? -DriveModel.Track : DriveModel.Track;
-                float end = w < 2 ? DriveModel.Axle : -DriveModel.Axle;
+                float side = car.Side(w);
+                float end = car.End(w);
                 x[w] = car.X + side * c + end * s;
                 z[w] = car.Z - side * s + end * c;
             }

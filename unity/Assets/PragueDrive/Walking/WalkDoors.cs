@@ -23,8 +23,15 @@ namespace PragueDrive
             new(.155f, -.190f), new(.060f, -.093f), new(-.080f, -.016f), new(-.300f, -.016f)
         };
 
+        // Both front doors, including their panes and mirror repeaters.
+        // Bounds measured relative to the hinges in Tools/PlayerCar/exterior.py.
+        static readonly Vector2[] CrossOutline =
+        {
+            new(-.20f, -1.08f), new(.04f, -1.08f), new(.04f, .055f), new(-.20f, .055f)
+        };
+
         /// <summary>
-        /// An eligible door beside the parked GT. The opening is the safe fraction
+        /// An eligible door beside the parked car. The opening is the safe fraction
         /// of the 60 degree sweep from closed. Along is metres forward of the car centre.
         /// A zero opening does not prevent the instantaneous seat transition.
         /// Requery for the current snapshot of the walker, scenery and live actors.
@@ -49,24 +56,27 @@ namespace PragueDrive
             float safeOpening = 0;
             var outward = right ? Right : -Right;
             var forward = new Vector2(parked.S, parked.C);
-            var hinge = Center + outward * DoorHingeX + forward * DoorHingeZ;
+            var profile = car.IsCrossover ? CrossOutline : DoorOutline;
+            var hinge = car.IsCrossover
+                ? Center + outward * DriveModel.CrossHingeX + forward * DriveModel.CrossHingeZ
+                : Center + outward * DoorHingeX + forward * DoorHingeZ;
             var body = Body;
             DoorPadding pad = DoorLeanPad(forward);
             // The profile fits within .8 m of its centre, and the walk index
             // supplies at least Reach + Half around a query. Beyond that, stay shut.
             if (!(pad.Maximum <= Reach + Half - .8f)) return 0;
 
-            Span<Vector2> outline = stackalloc Vector2[DoorOutline.Length];
+            Span<Vector2> outline = stackalloc Vector2[profile.Length];
             for (int step = 0; step < DoorIntervals; ++step)
             {
                 float angle = (2 * step + 1) * (PI / 180);
                 float s = Sin(angle), c = Cos(angle);
                 var axisX = outward * c + forward * s;
                 var axisZ = forward * c - outward * s;
-                for (int i = 0; i < DoorOutline.Length; ++i)
-                    outline[i] = axisX * DoorOutline[i].X + axisZ * DoorOutline[i].Y;
+                for (int i = 0; i < profile.Length; ++i)
+                    outline[i] = axisX * profile[i].X + axisZ * profile[i].Y;
 
-                var centre = hinge - axisZ * .735f;
+                var centre = hinge - axisZ * (car.IsCrossover ? .51f : .735f);
                 if (DoorOverlap(outline, hinge, in body, pad)) break;
                 if (cells.TryGetValue((Cell(centre.X), Cell(centre.Y)), out var local) &&
                     DoorOverlap(outline, hinge, local, pad)) break;
@@ -101,8 +111,9 @@ namespace PragueDrive
             // suspension pivot, then pitches. Limits come from the door's X/Y/Z extents.
             float roll = car.Roll * (PI / 180), pitch = car.Pitch * (PI / 180);
             float sr = Abs(Sin(roll)), cr = 1 - Cos(roll);
-            float x = 2.15f * cr + .78f * sr;
-            float y = .78f + 2.15f * sr + .78f * cr;
+            float height = car.IsCrossover ? .94f : .78f;
+            float x = 2.15f * cr + height * sr;
+            float y = height + 2.15f * sr + height * cr;
             float z = 1 - Cos(pitch) + y * Abs(Sin(pitch));
             return new DoorPadding(Right, forward, x, z);
         }

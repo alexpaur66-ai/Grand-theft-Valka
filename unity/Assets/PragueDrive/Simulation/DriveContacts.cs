@@ -154,6 +154,7 @@ namespace PragueDrive
 
         void Separate(float nx, float nz, float depth, ref float vx, ref float vz)
         {
+            TouchedObstacle = true;
             // Keep at least one float unit of clearance several kilometres from origin.
             float margin = .00002f + Max(Abs(X), Abs(Z)) * 1.5e-7f;
             worldX += nx * (depth + margin);

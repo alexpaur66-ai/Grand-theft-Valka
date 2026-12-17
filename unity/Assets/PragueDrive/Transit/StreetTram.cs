@@ -8,6 +8,34 @@ using UnityEngine;
 
 namespace PragueDrive
 {
+    // Where the coach stands with its doors cycling. None while moving or
+    // holding between stops.
+    enum TramStop { None, Andel, FarEnd }
+
+    // Answer to a request to wait at Anděl. Only Moved needs a fade: the
+    // coach has been placed at the stop. Arriving and Holding leave it where
+    // it is, already on its way in or already at the stop.
+    enum TramWait { Moved, Arriving, Holding, NotOnFoot, TooFar, Aboard, CarBlocks, WalkerBlocks }
+
+    // A coach root at rail-top level: +X is the door (right) side, +Z forward.
+    readonly struct TramFrame
+    {
+        public readonly float X, Z, Yaw;
+        readonly float s, c;
+
+        internal TramFrame(float x, float z, float s, float c)
+        {
+            X = x;
+            Z = z;
+            this.s = s;
+            this.c = c;
+            Yaw = Atan2(s, c) * (180 / PI);
+        }
+
+        public float WorldX(float localX, float localZ) => X + localX*c + localZ*s;
+        public float WorldZ(float localX, float localZ) => Z - localX*s + localZ*c;
+    }
+
     // A single right-hand service on the mapped rails. Distances are in metres
     // from the southern end. Motion uses simulation time, including door dwell.
     sealed class StreetTram
@@ -15,6 +43,12 @@ namespace PragueDrive
         const float Bogie = 3.35f, Start = 10, Dwell = 7.8f;
         const int TickRate = 120;
         const float Acceleration = 1.18f, Deceleration = 1.5f;
+        // Remaining dwell at which a held stop freezes. The doors are fully
+        // open from 6.4 s down to 1.55 s, and the bell rings at 1.9 s.
+        const float HoldAt = 3;
+        // Door centres along the coach and the pavement landing beside them,
+        // from Tools/TramRide (2.28–2.48 m at the six measured doors).
+        public const float DoorSpacing = 5.4f, LandingX = 2.4f, InsideX = .45f, Floor = .834f;
         readonly Rail[] rail;
         readonly float andel, end;
         float stop, remaining, bellCooldown, retry;
@@ -22,6 +56,7 @@ namespace PragueDrive
         internal SightLine Occluders { private get; set; }
         double station, steps;
         Pose pose;
+        bool waiting;
 
         public float X => pose.X;
         public float Z => pose.Z;
@@ -31,6 +66,33 @@ namespace PragueDrive
         public bool Braking { get; private set; }
         public DriveObstacle[] Boxes { get; } = new DriveObstacle[3];
         internal float Station => (float)station;
+
+        /// <summary>True from Board until Release or a player teleport.</summary>
+        public bool Aboard { get; private set; }
+        /// <summary>True while a wait request holds the coach at Anděl.</summary>
+        public bool Waiting => waiting;
+        internal float RideFraction => Math.Clamp((Station - andel) / (end - andel), 0, 1);
+        public TramFrame Frame => new TramFrame(pose.X, pose.Z, pose.S, pose.C);
+        /// <summary>The coach pose at Anděl and at the far end of the run.</summary>
+        public TramFrame StopFrame(TramStop where)
+        {
+            if (where == TramStop.None) throw new ArgumentException("Choose a stop.");
+            var p = AtBogieCenters(where == TramStop.Andel ? andel : end);
+            return new TramFrame(p.X, p.Z, p.S, p.C);
+        }
+
+        public TramStop StopType =>
+            Speed != 0 || remaining <= 0 ? TramStop.None
+            : Station == andel ? TramStop.Andel
+            : Station >= end ? TramStop.FarEnd : TramStop.None;
+
+        // Doors fully open with the coach at rest. The dwell decides the
+        // rest: the leaves only reach 1 between 6.4 s and 1.55 s remaining.
+        bool Open => Speed == 0 && remaining > 0 && Doors == 1;
+        /// <summary>The player may board now: Anděl, coach at rest, doors fully open.</summary>
+        public bool SafeBoarding => !Aboard && Open && Station == andel;
+        /// <summary>The rider may step off now: coach at rest at either stop, doors fully open.</summary>
+        public bool SafeAlighting => Aboard && Open && StopType != TramStop.None;
 
         readonly struct Rail
         {
@@ -151,6 +213,7 @@ namespace PragueDrive
         {
             foot = default;
             retry = 0;
+            Aboard = waiting = false;
             if (!pose.Occupied(Player(car), .15f)) return;
             Depart(Station > end * .5f ? Start : andel - 4, 3.4f);
         }
@@ -158,7 +221,9 @@ namespace PragueDrive
         public void Step(DriveModel car, float seconds, DriveObstacle walker = default)
         {
             if (!(seconds > 0) || float.IsInfinity(seconds)) return;
-            foot.Observe(in walker, seconds);
+            // A rider stands inside the coach. Their body must not stop it.
+            foot.Observe(Aboard ? default : walker, seconds);
+            if (waiting && !Aboard && !NearStop(foot)) waiting = false;
             var player = Player(car);
             // Match the GT's 250 ms limit and use a fixed clock so station
             // approaches and bell strikes do not vary with the render rate.
@@ -166,7 +231,125 @@ namespace PragueDrive
             int count = (int)(steps + .00001);
             steps -= count;
             for (int i = 0; i < count; ++i) Tick(in player, 1f / TickRate);
+            if (waiting && Station > andel) waiting = false;
             Refresh();
+        }
+
+        // A wait lasts while the player stays on foot near the Anděl stop.
+        bool NearStop(in WalkingObserver walker)
+        {
+            if (!walker.Active) return false;
+            var stopPose = AtBogieCenters(andel);
+            float dx = walker.Body.X - stopPose.X, dz = walker.Body.Z - stopPose.Z;
+            return dx*dx + dz*dz < 60*60;
+        }
+
+        TramWait Blocked(in DriveObstacle gt, in DriveObstacle walker)
+        {
+            for (float s = andel; s <= end; ++s)
+            {
+                var probe = AtBogieCenters(Min(s, end));
+                if (probe.Occupied(in gt, .16f)) return TramWait.CarBlocks;
+                if (walker.HalfWidth > 0 && probe.Occupied(in walker, .38f)) return TramWait.WalkerBlocks;
+            }
+            return TramWait.Moved;
+        }
+
+        /// <summary>What RequestWait would do now, without changing anything.</summary>
+        public TramWait CanWait(DriveModel car, DriveObstacle walker)
+        {
+            if (Aboard) return TramWait.Aboard;
+            if (!(walker.HalfWidth > 0 && walker.HalfLength > 0)) return TramWait.NotOnFoot;
+            var probe = new WalkingObserver();
+            probe.Observe(in walker, 1f / TickRate);
+            if (!NearStop(probe)) return TramWait.TooFar;
+            // A player cannot move the parked car once aboard. Check the
+            // whole ride even when the coach has arrived on its own.
+            var result = Blocked(Player(car), in walker);
+            if (result != TramWait.Moved) return result;
+            // Within 30 m the coach is already braking for the stop.
+            if (Station < andel && Station >= andel - 30) return TramWait.Arriving;
+            if (Station == andel && remaining > 0) return TramWait.Holding;
+            return TramWait.Moved;
+        }
+
+        /// <summary>
+        /// The player, on foot within 60 m of Anděl, asks the coach to wait.
+        /// Moved: the coach now stands at Anděl, doors starting to open. Call
+        /// it only behind a full fade. Arriving and Holding: nothing moved and
+        /// the coach holds its doors open at Anděl. The hold ends on Board,
+        /// CancelWait, MakeRoom, or when the player drives or walks 60 m away.
+        /// Refusals change nothing. The GT is never moved.
+        /// </summary>
+        public TramWait RequestWait(DriveModel car, DriveObstacle walker)
+        {
+            var answer = CanWait(car, walker);
+            if (answer > TramWait.Holding) return answer;
+            waiting = true;
+            foot.Observe(in walker, 1f / TickRate);
+            if (answer == TramWait.Holding && remaining < HoldAt)
+            {
+                // Mirror the closing parameter onto the opening curve. The
+                // two smoothsteps meet at the same aperture, even if the bell
+                // has already rung or the leaves have nearly shut.
+                float aperture = Math.Clamp((remaining - .45f) / 1.1f, 0, 1);
+                remaining = aperture >= 1 ? HoldAt : Dwell - .35f - 1.05f * aperture;
+            }
+            if (answer != TramWait.Moved) return answer;
+            station = andel;
+            stop = end;
+            Speed = 0;
+            Braking = true;
+            remaining = Dwell;
+            Doors = Bell = bellCooldown = retry = 0;
+            pose = AtBogieCenters(andel);
+            Refresh();
+            return answer;
+        }
+
+        public void CancelWait() => waiting = false;
+
+        /// <summary>Starts the ride. False unless SafeBoarding.</summary>
+        public bool Board(DriveModel car, DriveObstacle walker)
+        {
+            if (!SafeBoarding || CanWait(car, walker) != TramWait.Holding) return false;
+            Aboard = true;
+            waiting = false;
+            return true;
+        }
+
+        /// <summary>
+        /// The pavement landing beside door -1, 0 or 1 (rear, middle, front)
+        /// and its point just inside the coach on the floor.
+        /// </summary>
+        public void Door(int door, out float landingX, out float landingZ, out float insideX, out float insideZ)
+        {
+            if (door < -1 || door > 1) throw new ArgumentOutOfRangeException(nameof(door));
+            var frame = Frame;
+            landingX = frame.WorldX(LandingX, door*DoorSpacing);
+            landingZ = frame.WorldZ(LandingX, door*DoorSpacing);
+            insideX = frame.WorldX(InsideX, door*DoorSpacing);
+            insideZ = frame.WorldZ(InsideX, door*DoorSpacing);
+        }
+
+        internal bool CanRelease(DriveModel car, int door)
+        {
+            if (!SafeAlighting) return false;
+            Door(door, out float x, out float z, out _, out _);
+            var landing = new DriveObstacle(x, z, .45f, .45f, Frame.Yaw);
+            return !DriveObstacle.Overlap(Player(car), in landing, .1f);
+        }
+
+        /// <summary>
+        /// Ends the ride through door -1, 0 or 1. False, and the rider stays
+        /// aboard with the doors held, unless SafeAlighting and the GT is
+        /// clear of that landing. True lets the dwell finish normally.
+        /// </summary>
+        public bool Release(DriveModel car, int door)
+        {
+            if (!CanRelease(car, door)) return false;
+            Aboard = false;
+            return true;
         }
 
         static float Smooth(float value)
@@ -187,14 +370,21 @@ namespace PragueDrive
             bellCooldown -= dt;
             if (remaining > 0)
             {
-                if (remaining > 1.9f && remaining - dt <= 1.9f) Ring();
-                remaining = Max(0, remaining - dt);
+                float left = remaining - dt;
+                // Hold the doors open for a rider at the far end, or for a
+                // requested wait at Anděl. Release resumes the same dwell.
+                bool hold = Station == andel ? waiting && !Aboard : Aboard;
+                if (hold && remaining >= HoldAt && left < HoldAt) left = HoldAt;
+                if (remaining > 1.9f && left <= 1.9f) Ring();
+                remaining = Max(0, left);
                 Doors = Smooth((Dwell - remaining - .35f) / 1.05f) * Smooth((remaining - .45f) / 1.1f);
                 return;
             }
             float dx = gt.X - X, dz = gt.Z - Z;
             if (Station >= end)
             {
+                // Never despawn the coach with a rider inside.
+                if (Aboard) return;
                 // Hold at the terminus if either end is near the player.
                 var origin = At(Start);
                 float x = gt.X - origin.X, z = gt.Z - origin.Z;
@@ -260,6 +450,7 @@ namespace PragueDrive
 #if !TRAM_CHECK
         readonly DistrictGround ground;
         readonly Transform root, front, rear, collector, shadow;
+        internal Transform Saloon => root;
         readonly Transform[] leaves = new Transform[12];
         readonly Mesh contact;
         readonly Vector3[] patch;

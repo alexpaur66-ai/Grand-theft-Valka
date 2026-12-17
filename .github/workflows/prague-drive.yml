@@ -41,7 +41,7 @@ jobs:
           python3 -I -m unittest discover -s unity/Tools/PlayerReport
       - name: Exercise the standalone C# checks without a Unity license
         run: |
-          for suite in Packs Driving SideStreets Route Tram Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking StreetFeel; do
+          for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel; do
             echo "::group::$suite"
             log="$RUNNER_TEMP/Prague-$suite.log"
             if ! dotnet run --configuration Release --project "unity/Checks/$suite" >"$log" 2>&1; then
@@ -60,6 +60,11 @@ jobs:
           for wetSuite in Route SideStreets BrakeDistance; do
             dotnet run --no-build --configuration Release --project "unity/Checks/$wetSuite" -- --wet
           done
+
+      - name: Check the crossover on dry and wet roads
+        run: |
+          dotnet run --no-build --configuration Release --project unity/Checks/Route -- --crossover
+          dotnet run --no-build --configuration Release --project unity/Checks/Route -- --crossover --wet
 
   verify:
     name: Test, package and drive

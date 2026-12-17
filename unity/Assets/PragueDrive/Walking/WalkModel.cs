@@ -19,7 +19,7 @@ namespace PragueDrive
         double ticks, distance;
         float eyeOffset, eyeRate, parkedYaw;
 
-        public const float MaxExitSpeed = .05f;
+        public const float MaxExitSpeed = DriveModel.Stopped;
 
         public bool Active => car != null;
         public float X => point.X;

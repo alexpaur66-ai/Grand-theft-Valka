@@ -7,7 +7,7 @@ using static System.MathF;
 
 // End-to-end actor checks on the actual district. No renderer or test-only
 // movement hooks. Only travel and recovery can reposition the GT.
-static class Program
+static partial class Program
 {
     static string Data(string name) => Path.Combine(AppContext.BaseDirectory, name);
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
@@ -651,6 +651,10 @@ static class Program
 
     static void Main()
     {
+        TramPlatforms();
+        TramRoundTrip(30, false);
+        TramRoundTrip(60, true);
+        TramRoundTrip(144, true);
         Benches();
         foreach (int hz in new[] { 10, 60 })
         {

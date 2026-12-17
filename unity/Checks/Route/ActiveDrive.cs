@@ -65,7 +65,7 @@ sealed partial class RouteCheck
         var tram = new StreetTram(track);
         var vehicles = new StreetVehicles(tram, district, Read("Lanes.csv"));
         var crowd = new StreetLife(Read("Promenades.csv"), district, track);
-        var car = new DriveModel();
+        var car = NewCar();
         car.SetEnvironment(district.Sample);
         car.SetObstacles(district.Obstacles);
         car.SetMovingObstacles(vehicles.Boxes);
@@ -101,7 +101,7 @@ sealed partial class RouteCheck
             // W/S, A/D and Space only. Slow to about 15 km/h for the narrow detour.
             if (frame % (hz / 10) == 0)
             {
-                float steer = route.Steer(new(car.X, car.Z), Forward(car.Yaw), car.Speed);
+                float steer = route.Steer(new(car.X, car.Z), Forward(car.Yaw), car.Speed, car.HalfWheelbase);
                 float target = route.Target(station);
                 if (viaKroupova && station > 2600) target = Min(target, 4.15f);
                 keys = Keys(steer, target - car.Speed, ref remainder, route.Length - station < 1.8f);

@@ -60,6 +60,17 @@ namespace PragueDrive
         internal Vector3 UmbrellaWorld => World(UmbrellaGrip);
         internal Quaternion UmbrellaWorldRotation => Rotation * UmbrellaRotation;
 
+        // The ankle targets already rest on the pavement. Move the rest of
+        // the skinned body and the rigid hand attachment by the same amount.
+        internal void LowerUpperBody(float drop)
+        {
+            if (!(drop > 0)) return;
+            var offset = new Vector3(0, -drop, 0);
+            for (int i=0; i<Joints.Length; i++)
+                if (i != 11 && i != 17) Joints[i] = new Joint(Joints[i].Point+offset, Joints[i].Rotation);
+            if (UmbrellaArm > 0) UmbrellaGrip += offset;
+        }
+
         // Carry pose relative to the spine joint: wrist in front of the chest,
         // elbow lowered beside the ribs, fist closed round a near-vertical
         // shaft leaning back towards the head. The arm first comes forward

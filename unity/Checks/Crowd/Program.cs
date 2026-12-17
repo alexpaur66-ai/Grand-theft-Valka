@@ -642,5 +642,6 @@ internal static class Program
         Approaches();
         WalkPastConversation();
         WalkerAndParkedGt();
+        GaitChecks.Run(Street, Car, Map);
     }
 }

@@ -66,7 +66,7 @@ namespace PragueDrive
         {
             CancelMapInput();
             Drop(game, p.X, p.Z, p.Name, false);
-            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street" || p.Kind == "Bench" || p.Kind == "Photo") &&
+            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street" || p.Kind == "Bench" || p.Kind == "Photo" || p.Kind == "Tram") &&
                 game.Pin.TryRoadAlternative(out float metres))
                 roadOption = $"PIN NEARBY ROAD   ·   {Mathf.RoundToInt(metres)} M";
             view.CenterOnPlayer(p.X, p.Z, 1.8f);
@@ -75,7 +75,7 @@ namespace PragueDrive
         void Drop(PragueGame game, float x, float z, string name, bool snap)
         {
             roadOption = null;
-            if (game.Pin.Set(x, z, name, snap))
+            if (game.Pin.Set(x, z, name, snap, DriveChallenges.ApproachFor(name)))
                 game.UpdatePin();
         }
 
@@ -128,7 +128,7 @@ namespace PragueDrive
             }
             else if (enter) game.Drive();
             else if (Input.GetKeyDown(KeyCode.Slash)) searching = true;
-            else if (Input.GetKeyDown(KeyCode.Delete)) game.Pin.Clear();
+            else if (Input.GetKeyDown(KeyCode.Delete)) game.ClearDestination();
             return true;
         }
 
@@ -147,7 +147,7 @@ namespace PragueDrive
             else if (e.type == EventType.MouseDown && inside && (e.button == 0 || e.button == 1))
             {
                 CancelMapInput();
-                if (e.button == 1) game.Pin.Clear();
+                if (e.button == 1) game.ClearDestination();
                 else
                 {
                     view.BeginDrag(x, y);
@@ -295,7 +295,7 @@ namespace PragueDrive
             if (Action(x + 654, y + 21, 48, 42, "−")) view.ZoomStepsAt(-2, ViewW / 2, ViewH / 2);
             if (Action(x + 709, y + 21, 48, 42, "+")) view.ZoomStepsAt(2, ViewW / 2, ViewH / 2);
             if (Action(x + 825, y + 21, 129, 42, "TAB    BACK")) { CloseExplorer(); return; }
-            if (Action(x + 962, y + 21, 176, 42, game.OnFoot ? "RESUME WALK" : "DRIVE", true))
+            if (Action(x + 962, y + 21, 176, 42, game.OnTram ? "RESUME RIDE" : game.OnFoot ? "RESUME WALK" : "DRIVE", true))
             {
                 game.Drive();
                 return;
@@ -378,8 +378,8 @@ namespace PragueDrive
             if (!pin.Active)
             {
                 Text(x, y + 506, 322, 32, "SET A DESTINATION", 18, Aqua, compact);
-                Text(x, y + 538, 322, 25, "Try flat, byt, bench or photo.", 16, Cream);
-                Text(x, y + 570, 322, 25, "Gold marks the main drive.", 16, Steel);
+                Text(x, y + 538, 322, 25, "Try tram, bench, photo or flat.", 16, Cream);
+                Text(x, y + 570, 322, 25, "Try park challenge or hill run.", 16, Steel);
                 Text(x, y + 595, 322, 25, "Mint follows supported roads.", 16, Steel);
                 Text(x, y + 620, 322, 25, "Elsewhere you get a direct distance.", 16, Steel);
                 return;
@@ -392,9 +392,12 @@ namespace PragueDrive
                 pin.Snapped ? "Pin placed on the nearby drive." : "Follow the mint line.";
             if (game.Places.TryFlat(pin.Name, out var flat))
                 note = game.OnFoot ? flat.WalkNote : flat.DriveNote;
+            if (pin.Name == TramVisit.Stop)
+                note = game.OnFoot ? "E   Wait or board at a door." : "Park nearby and walk to the stop.";
             if (game.PhotoGuide.Find(pin.Name) is PhotoWalk.Stop mark)
                 note = game.PhotoGuide.Collected(mark) ? "Saved    /    " + mark.Light
                     : game.OnFoot ? "U   Photo mode    /    " + mark.Light : "Park nearby and walk to the pin.";
+            note = ChallengeMapNote(game) ?? note;
             if (roadOption != null && !pin.Arrived)
             {
                 if (Action(x, y + 566, 322, 32, roadOption))
@@ -405,7 +408,7 @@ namespace PragueDrive
                 }
             }
             else Text(x, y + 565, 322, 26, note, 15, Steel);
-            if (Action(x, y + 605, 154, 42, "SHOW PIN"))
+            if (Action(x, y + 605, 154, 42, game.Challenges.HillSelected ? "SHOW START" : "SHOW PIN"))
             {
                 CancelMapInput();
                 view.CenterOnPlayer(pin.X, pin.Z, 1.8f);
@@ -413,7 +416,7 @@ namespace PragueDrive
             if (Action(x + 162, y + 605, 160, 42, "CLEAR PIN"))
             {
                 CancelMapInput();
-                pin.Clear();
+                game.ClearDestination();
             }
         }
 
@@ -432,7 +435,9 @@ namespace PragueDrive
             Rect sample = new Rect((west - FreeDriveMap.West) / AreaW, (south - FreeDriveMap.South) / AreaH,
                 (east - west) / AreaW, (north - south) / AreaH);
             GUI.DrawTextureWithTexCoords(visible, map, sample, false);
-            PinPath(game.Pin, area, view.VisibleWest, view.VisibleNorth, scale);
+            bool showPin = game.Pin.Active && !game.Challenges.HillDriving;
+            if (showPin) PinPath(game.Pin, area, view.VisibleWest, view.VisibleNorth, scale);
+            ChallengeGates(game, area, view.VisibleWest, view.VisibleNorth, scale, true);
             var player = Project(game.PlayerX, game.PlayerZ);
             var parked = Project(game.Car.X, game.Car.Z);
             var destination = Project(game.Pin.X, game.Pin.Z);
@@ -445,7 +450,7 @@ namespace PragueDrive
             {
                 var padded = new Rect(box.x - 19, box.y - 19, box.width + 38, box.height + 38);
                 return (area.Contains(player) && padded.Contains(player)) ||
-                       (game.Pin.Active && area.Contains(destination) && padded.Contains(destination)) ||
+                       (showPin && area.Contains(destination) && padded.Contains(destination)) ||
                        (game.OnFoot && area.Contains(parked) && padded.Contains(parked));
             }
             bool showScale = !Occupied(scaleBox), showCompass = !Occupied(compass);
@@ -471,7 +476,7 @@ namespace PragueDrive
                 if (!FlatMarker(flat, out float px, out float py)) continue;
                 px += area.x;
                 py += area.y;
-                if (game.Pin.Active && (new Vector2(px, py) - destination).sqrMagnitude < 81) continue;
+                if (showPin && (new Vector2(px, py) - destination).sqrMagnitude < 81) continue;
                 Box(px - 6, py - 6, 12, 12, Aqua, 2);
                 Box(px - 3, py - 3, 6, 6, Sea);
                 if (scale <= .65f && (Event.current.mousePosition - new Vector2(px, py)).sqrMagnitude > 81)
@@ -488,7 +493,7 @@ namespace PragueDrive
                 Box(px - 11, py - 11, 22, 22, Mint, 11);
                 Text(px - 11, py - 12, 22, 23, "P", 16, Ink, compact, TextAnchor.MiddleCenter);
             }
-            if (game.Pin.Active) DrawPin(area, player, destination, false, game.Pin.Arrived);
+            if (showPin) DrawPin(area, player, destination, false, game.Pin.Arrived);
             if (area.Contains(player))
             {
                 player.x = Mathf.Clamp(player.x, area.x + 17, area.xMax - 17);

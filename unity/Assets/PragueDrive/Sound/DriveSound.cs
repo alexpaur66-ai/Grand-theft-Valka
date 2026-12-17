@@ -99,43 +99,48 @@ namespace PragueDrive
                                   Transform listener, StreetTraffic traffic = null, float stepSeconds = 0,
                                   WalkListener walk = default, MixLevels levels = default, float rain = 0,
                                   float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null,
-                                  float leftDoor = 0, float rightDoor = 0, bool indoor = false)
+                                  float leftDoor = 0, float rightDoor = 0, bool indoor = false,
+                                  TramCabinInput tramCabin = default)
         {
             var stream = playback;
             if (stream == null) return;
-            var frame = DriveFrame.FromCar(car, Volume, Cockpit, hornHeld, paused);
+            bool riding = tramCabin.Active;
+            var frame = DriveFrame.FromCar(car, Volume, Cockpit && !riding, hornHeld && !riding, paused);
             frame.Levels = levels;
             frame.Rain = rain;
             frame.WiperSpeed = wiperSpeed;
             frame.IndicatorLit = indicatorLit;
-            frame.Rails = rails.Step(walk.Active ? null : car, stepSeconds, frame.Paused || Volume <= 0);
+            frame.Rails = rails.Step(walk.Active || riding ? null : car, stepSeconds, frame.Paused || Volume <= 0);
             Vector3 at = listener.position, right = listener.right;
+            var coach = tram.Boxes[0];
+            frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z);
             TrafficListener ears = default;
-            if (walk.Active && car != null)
+            if (walk.Active && !riding && car != null)
             {
                 at.x = walk.X;
                 at.z = walk.Z;
                 ears = footsteps.Update(ref frame, car, walk, right.x, right.z, stepSeconds);
             }
             else footsteps.Stop();
-            frame.SetDistrict(walk.Active || car == null ? at.y : car.BodyHeight, at.x, at.z, right.x, right.z);
+            frame.SetDistrict(walk.Active || riding || car == null ? at.y : car.BodyHeight, at.x, at.z, right.x, right.z);
             frame.Scene = scene;
             frame.Clock = CityClockListener.At(CityClockListener.VysehradX, CityClockListener.VysehradY,
-                CityClockListener.VysehradZ, at.x, at.y, at.z, right.x, right.z, indoor || Cockpit ? 1 : 0);
+                CityClockListener.VysehradZ, at.x, at.y, at.z, right.x, right.z, indoor || Cockpit || riding ? 1 : 0);
             frame.Chime = clock.Step(paused ? 0 : stepSeconds, frame.Clock.Delay);
             if (car != null)
                 frame.GtDoors = GtDoorListener.At(leftDoor, rightDoor, car.X, car.Z, car.Yaw,
-                    at.x, at.z, right.x, right.z);
+                    at.x, at.z, right.x, right.z, car.IsCrossover);
             if (crowd != null && !paused && Volume > 0)
                 frame.Murmur = crowd.Conversations(at.x, at.z, right.x, right.z);
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
                           tram.Speed, tram.Bell, tram.Braking);
-            var coach = tram.Boxes[0];
             frame.TramDoors = TramDoorListener.At(tram.Doors, tram.X, tram.Z, coach.S, coach.C,
                                                   at.x, at.z, right.x, right.z);
             if (traffic != null && car != null)
             {
-                if (!walk.Active) ears = new TrafficListener(at.x, at.z, right.x, right.z, car.Yaw, car.Speed);
+                if (riding) ears = new TrafficListener(at.x, at.z, right.x, right.z,
+                    Mathf.Atan2(coach.S, coach.C) * Mathf.Rad2Deg, tramCabin.Speed);
+                else if (!walk.Active) ears = new TrafficListener(at.x, at.z, right.x, right.z, car.Yaw, car.Speed);
                 PassingCar Hear(int i) => i >= traffic.Count ? default :
                     ears.Hear(traffic.Boxes[i], traffic.Model(i), traffic.Speed(i), traffic.Braking(i));
 

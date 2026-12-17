@@ -89,7 +89,7 @@ namespace PragueDrive
                 if (visit.CanLeave)
                 {
                     Exit();
-                    return "Back outside    /    F at the GT to get in";
+                    return "Back outside    /    F at the car to get in";
                 }
                 if (visit.Near("print")) return FramePhoto();
                 if (visit.Near("lamp"))

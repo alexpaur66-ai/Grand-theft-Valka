@@ -10,6 +10,8 @@ namespace PragueDrive
         static readonly int State = Shader.PropertyToID("_ShowerState");
         static readonly int Body = Shader.PropertyToID("_ShowerBody");
         static readonly int Travel = Shader.PropertyToID("_ShowerTravel");
+        static readonly int DropTravel = Shader.PropertyToID("_ShowerDropTravel");
+        static readonly int Coach = Shader.PropertyToID("_ShowerCoach");
         static readonly int Left = Shader.PropertyToID("_ShowerLeft");
         static readonly int Right = Shader.PropertyToID("_ShowerRight");
         readonly ShowerField field;
@@ -60,7 +62,8 @@ namespace PragueDrive
 
         // The lens moves the culling bounds only. The shader uses each
         // rendering camera's eye, including the optional centre mirror.
-        internal void Sync(Camera lens, DriveModel car, float seconds, float intensity)
+        internal void Sync(Camera lens, DriveModel car, float seconds, float intensity,
+                           Transform coach = null, float speed = 0, bool riding = false)
         {
             float level = ShowerField.Level(intensity);
             if (!lens || level == 0)
@@ -80,23 +83,25 @@ namespace PragueDrive
             var pivot = new Vector3(car.X, car.BodyHeight + .508f, car.Z);
             var lean = Quaternion.Euler(car.Pitch, car.Yaw, car.Roll);
             material.SetMatrix(Body, Matrix4x4.TRS(pivot, lean, Vector3.one).inverse);
-            material.SetVector(Travel, lean * Vector3.forward * car.Speed);
-            material.SetVector(State, new Vector4(ShowerField.Clock(seconds), level, ShowerField.Span, 0));
+            Vector3 travel = lean * Vector3.forward * car.Speed;
+            material.SetVector(Travel, travel);
+            material.SetVector(DropTravel, riding && coach ? coach.forward * speed : travel);
+            if (coach) material.SetMatrix(Coach, coach.worldToLocalMatrix);
+            material.SetVector(State, new Vector4(ShowerField.Clock(seconds), level, ShowerField.Span, coach ? 1 : 0));
 
             // The hubs follow yaw only. Read their separate suspension heights.
             var heading = Quaternion.Euler(0, car.Yaw, 0);
             Vector3 forward = heading * Vector3.forward;
-            Vector3 rear = pivot - forward * DriveModel.Axle;
-            Vector3 offset = heading * Vector3.right * DriveModel.Track;
+            Vector3 rear = pivot - forward * car.HalfWheelbase;
+            Vector3 offset = heading * Vector3.right * car.HalfTrack;
             float behind = Vector3.Dot(pivot - eye, forward);
-            Tyre(Left, rear - offset, car.WheelHeight(2), car.Speed, behind);
-            Tyre(Right, rear + offset, car.WheelHeight(3), car.Speed, behind);
+            Tyre(Left, rear - offset, car.WheelHeight(2) - car.WheelRadius, car.Speed, behind);
+            Tyre(Right, rear + offset, car.WheelHeight(3) - car.WheelRadius, car.Speed, behind);
             renderer.enabled = true;
         }
 
-        void Tyre(int key, Vector3 hub, float height, float speed, float behind)
+        void Tyre(int key, Vector3 hub, float y, float speed, float behind)
         {
-            float y = height - DriveModel.TyreRadius;
             float amount = field.SprayLevel(hub.x, y, hub.z, speed, behind);
             material.SetVector(key, new Vector4(hub.x, y, hub.z, amount));
         }

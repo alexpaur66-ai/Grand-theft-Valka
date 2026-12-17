@@ -1,0 +1,203 @@
+{
+ "gt": {
+  "name": "Vltava GT",
+  "half_width": 0.909,
+  "half_length": 2.1346,
+  "roof": 1.3337,
+  "half_wheelbase": 1.24,
+  "half_track": 0.766,
+  "tyre": 0.309,
+  "eye": [
+   -0.361,
+   1.085,
+   -0.09
+  ],
+  "lock_deg": 36.4974,
+  "contact": [
+   0.915,
+   2.12
+  ],
+  "road_seen_ahead_of_eye": 6.1221,
+  "road_seen_ahead_of_bumper": 3.8975,
+  "half_tread": 0.1285,
+  "lock_reach_x": 1.0531,
+  "turn_radius_at_gt_lock": 3.3518,
+  "lock_reach_z": 1.5648
+ },
+ "cars": [
+  {
+   "index": 0,
+   "name": "hatchback",
+   "half_width": 0.864,
+   "half_length": 1.8988,
+   "roof": 1.45,
+   "half_wheelbase": 1.163,
+   "half_track": 0.685,
+   "rig_half_track": 0.68,
+   "tyre": 0.291,
+   "half_tread": 0.102,
+   "eye": [
+    -0.3562,
+    1.1525,
+    0.27
+   ],
+   "road_seen_ahead_of_eye": 4.2862,
+   "road_seen_ahead_of_bumper": 2.6598,
+   "flank_at_front_axle": 0.8119,
+   "lock_reach_x": 0.9401,
+   "lock_reach_z": 1.4576,
+   "liner_x": 0.537,
+   "lock_before_liner": 9.35,
+   "turn_radius_at_gt_lock": 3.1437,
+   "triangles": 7304
+  },
+  {
+   "index": 1,
+   "name": "saloon",
+   "half_width": 0.8883,
+   "half_length": 2.1045,
+   "roof": 1.3357,
+   "half_wheelbase": 1.2427,
+   "half_track": 0.7144,
+   "rig_half_track": 0.68,
+   "tyre": 0.2952,
+   "half_tread": 0.1015,
+   "eye": [
+    -0.3715,
+    1.0622,
+    0.2538
+   ],
+   "road_seen_ahead_of_eye": 5.7592,
+   "road_seen_ahead_of_bumper": 3.9108,
+   "flank_at_front_axle": 0.8393,
+   "lock_reach_x": 0.9716,
+   "lock_reach_z": 1.5403,
+   "liner_x": 0.5753,
+   "lock_before_liner": 7.45,
+   "turn_radius_at_gt_lock": 3.3591,
+   "triangles": 7264
+  },
+  {
+   "index": 2,
+   "name": "estate",
+   "half_width": 0.8725,
+   "half_length": 2.1129,
+   "roof": 1.4169,
+   "half_wheelbase": 1.2204,
+   "half_track": 0.6985,
+   "rig_half_track": 0.68,
+   "tyre": 0.2972,
+   "half_tread": 0.1042,
+   "eye": [
+    -0.3632,
+    1.0994,
+    0.2446
+   ],
+   "road_seen_ahead_of_eye": 4.5795,
+   "road_seen_ahead_of_bumper": 2.7131,
+   "flank_at_front_axle": 0.8253,
+   "lock_reach_x": 0.959,
+   "lock_reach_z": 1.5212,
+   "liner_x": 0.5644,
+   "lock_before_liner": 5.85,
+   "turn_radius_at_gt_lock": 3.2988,
+   "triangles": 7568
+  },
+  {
+   "index": 3,
+   "name": "crossover",
+   "half_width": 0.8821,
+   "half_length": 1.9757,
+   "roof": 1.5381,
+   "half_wheelbase": 1.1858,
+   "half_track": 0.7128,
+   "rig_half_track": 0.68,
+   "tyre": 0.3239,
+   "half_tread": 0.0988,
+   "eye": [
+    -0.3706,
+    1.1982,
+    0.2471
+   ],
+   "road_seen_ahead_of_eye": 4.3205,
+   "road_seen_ahead_of_bumper": 2.5931,
+   "flank_at_front_axle": 0.8435,
+   "lock_reach_x": 0.9849,
+   "lock_reach_z": 1.505,
+   "liner_x": 0.5774,
+   "lock_before_liner": 6.6,
+   "turn_radius_at_gt_lock": 3.2054,
+   "triangles": 7576
+  },
+  {
+   "index": 4,
+   "name": "delivery van",
+   "half_width": 0.89,
+   "half_length": 2.0723,
+   "roof": 1.7088,
+   "half_wheelbase": 1.2941,
+   "half_track": 0.7191,
+   "rig_half_track": 0.68,
+   "tyre": 0.299,
+   "half_tread": 0.1023,
+   "eye": [
+    -0.3739,
+    1.3265,
+    0.2403
+   ],
+   "road_seen_ahead_of_eye": 4.611,
+   "road_seen_ahead_of_bumper": 2.779,
+   "flank_at_front_axle": 0.8436,
+   "lock_reach_x": 0.9793,
+   "lock_reach_z": 1.5953,
+   "liner_x": 0.5874,
+   "lock_before_liner": 5.7,
+   "turn_radius_at_gt_lock": 3.498,
+   "triangles": 7070
+  }
+ ],
+ "ranking": [
+  {
+   "name": "crossover",
+   "index": 3,
+   "fits": true,
+   "wheelbase_diff": -0.0437,
+   "distinct": 0.3175,
+   "reasons": []
+  },
+  {
+   "name": "hatchback",
+   "index": 0,
+   "fits": true,
+   "wheelbase_diff": -0.0621,
+   "distinct": 0.1837,
+   "reasons": []
+  },
+  {
+   "name": "estate",
+   "index": 2,
+   "fits": true,
+   "wheelbase_diff": -0.0158,
+   "distinct": 0.0976,
+   "reasons": []
+  },
+  {
+   "name": "saloon",
+   "index": 1,
+   "fits": true,
+   "wheelbase_diff": 0.0022,
+   "distinct": 0.0248,
+   "reasons": []
+  },
+  {
+   "name": "delivery van",
+   "index": 4,
+   "fits": false,
+   "wheelbase_diff": 0.0436,
+   "distinct": 0.6166,
+   "reasons": [
+    "lettered side panels, not plain paint"
+   ]
+  }
+ ]
+}

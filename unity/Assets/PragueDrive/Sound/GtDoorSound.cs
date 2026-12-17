@@ -52,7 +52,7 @@ namespace PragueDrive
         /// as already passed to DriveFrame.SetDistrict.
         /// </summary>
         public static GtDoorListener At(float left, float right, float carX, float carZ, float carYaw,
-            float listenerX, float listenerZ, float rightX, float rightZ)
+            float listenerX, float listenerZ, float rightX, float rightZ, bool crossover = false)
         {
             left = Clamp(left);
             right = Clamp(right);
@@ -61,22 +61,26 @@ namespace PragueDrive
                 && Finite(listenerZ) && Finite(rightX) && Finite(rightZ)))
                 return new GtDoorListener(left, right, 0, 0, 0, 0, 0, 0, 0, 0, float.NaN, float.NaN);
             var h = new Ear(carX, carZ, s, c, listenerX, listenerZ, rightX, rightZ);
-            h.Hear(-HingeX, HingeZ, out float lh, out float lhp);
-            h.Hear(HingeX, HingeZ, out float rh, out float rhp);
-            Edge(false, left, out float lx, out float lz);
-            Edge(true, right, out float rx, out float rz);
+            float hx = crossover ? DriveModel.CrossHingeX : HingeX;
+            float hz = crossover ? DriveModel.CrossHingeZ : HingeZ;
+            h.Hear(-hx, hz, out float lh, out float lhp);
+            h.Hear(hx, hz, out float rh, out float rhp);
+            Edge(false, left, out float lx, out float lz, crossover);
+            Edge(true, right, out float rx, out float rz, crossover);
             h.Hear(lx, lz, out float le, out float lep);
             h.Hear(rx, rz, out float re, out float rep);
             return new GtDoorListener(left, right, lh, lhp, le, lep, rh, rhp, re, rep, listenerX, listenerZ);
         }
 
         /// <summary>Car-frame trailing edge of a door at this opening.</summary>
-        public static void Edge(bool right, float open, out float x, out float z)
+        public static void Edge(bool right, float open, out float x, out float z, bool crossover = false)
         {
             float a = (right ? -MaxAngle : MaxAngle) * Clamp(open) * MathF.PI / 180;
-            float c = MathF.Cos(a), s = MathF.Sin(a), ex = right ? EdgeX : -EdgeX;
-            x = (right ? HingeX : -HingeX) + ex * c + EdgeZ * s;
-            z = HingeZ - ex * s + EdgeZ * c;
+            float c = MathF.Cos(a), s = MathF.Sin(a), side = right ? 1 : -1;
+            // The shorter crossover's latch is at the trailing seam, below the pane.
+            float ex = side * (crossover ? .018f : EdgeX), ez = crossover ? -.92f : EdgeZ;
+            x = side * (crossover ? DriveModel.CrossHingeX : HingeX) + ex * c + ez * s;
+            z = (crossover ? DriveModel.CrossHingeZ : HingeZ) - ex * s + ez * c;
         }
 
         readonly struct Ear
