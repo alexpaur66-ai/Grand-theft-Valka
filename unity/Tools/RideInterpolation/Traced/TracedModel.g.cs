@@ -334,6 +334,9 @@ namespace PragueDrive.Traced
             return weight;
         }
 
+        /// <summary>Material under one wheel centre (front left, front right, rear left, rear right).</summary>
+        public DriveSurfaceKind WheelSurface(int index) => materials[index & 3];
+
         Func<float, float, DriveSurface> sample;
         readonly DriveSurfaceKind[] materials = new DriveSurfaceKind[4];
         readonly float[] ground = new float[4], contact = new float[4], droop = new float[4];
