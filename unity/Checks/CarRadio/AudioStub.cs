@@ -56,10 +56,13 @@ namespace UnityEngine
             isPlaying = !delay;
         }
         public void Stop() { isPlaying = false; timeSamples = 0; }
-        public void Tick(float dt)
+        public void Tick(float dt, bool advanceClock = true)
         {
-            Time.unscaledDeltaTime = dt;
-            AudioSettings.dspTime += dt;
+            if (advanceClock)
+            {
+                Time.unscaledDeltaTime = dt;
+                AudioSettings.dspTime += dt;
+            }
             if (!isPlaying) return;
             timeSamples += (int)Math.Round(dt * clip.frequency);
             if (timeSamples >= clip.samples) Stop();
@@ -80,6 +83,7 @@ namespace UnityEngine
             int frames = key switch {
                 "Radio/01-blue-hour-on-kampa" => 3900000, "Radio/02-last-tram-home" => 3473333,
                 "Radio/03-silver-on-the-vltava" => 5952000, "Radio/04-radlice-redline" => 4704000,
+                "Radio/05-night-on-the-valley" => 5376000,
                 _ => throw new Exception("Unexpected resource " + key)
             };
             return new ResourceRequest { asset = missing ? null : new AudioClip { samples = frames } };

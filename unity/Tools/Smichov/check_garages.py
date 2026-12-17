@@ -183,8 +183,8 @@ class GarageTest(unittest.TestCase):
                 self.assertGreater(generated['mapped garage doors'], 0)
                 for item in ('windows', 'planters', 'balconies', 'shop bays'):
                     self.assertEqual(generated[item], 0)
-                # Limit decorative relief to the old garage sill depth. Walls and
-                # thresholds remain closed. No new colliders are generated here.
+                # Limit decorative relief to the old sill depth. Fronts
+                # remain closed except at the open bay (tested in HillGarage).
                 for batch in batches.values():
                     points = shapely.points([(x, z) for x, _, z in batch.points])
                     self.assertLessEqual(max(shapely.distance(shape, points)), .22501)

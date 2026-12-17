@@ -134,6 +134,7 @@ Shader "Prague Drive/Surface"
             float4 _PragueHead, _PragueForward;
             float4 _PragueTramHead, _PragueTramForward;
             float4 _PragueRoomFront, _PragueRoomLight;
+            float4 _PragueCoverPose, _PragueCoverBox, _PragueCoverPortal, _PragueCoverBack;
 
             struct SurfaceDataPD
             {
@@ -514,6 +515,69 @@ Shader "Prague Drive/Surface"
                 return lamp.w * half3(1, .67, .35) * beam * (paint + .58 * glint);
             }
 
+            // One opt-in enclosed canopy. A reflection still sees the real
+            // outdoor atlas if its ray exits through the open bay door.
+            float2 CoverFrame(float2 position)
+            {
+                float s = _PragueCoverPose.z, c = _PragueCoverPose.w;
+                return float2(c * position.x - s * position.y, s * position.x + c * position.y);
+            }
+
+            half2 CoverLight(float3 pos, float3 ray, inout half3 env)
+            {
+                UNITY_BRANCH if (_PragueCoverBox.w < .5) return half2(0, 1);
+                float2 local = CoverFrame(pos.xz - _PragueCoverPose.xy);
+                float d = -local.y;
+                float3 portal = _PragueCoverPortal.xyz;
+                float floorY = portal.z + local.x * _PragueCoverPortal.w;
+                // Retain a centimetre of tolerance on the drawn inner planes.
+                float halfSpan = max(_PragueCoverBox.x, max(abs(_PragueCoverBack.x), abs(_PragueCoverBack.y)));
+                UNITY_BRANCH if (d <= 0 || d > _PragueCoverBox.y + .012 ||
+                    abs(local.x) > halfSpan + .018 || pos.y < floorY - .025 || pos.y > _PragueCoverBox.z + .012)
+                    return half2(0, 1);
+
+                float2 side = lerp(float2(-_PragueCoverBox.x, _PragueCoverBox.x), _PragueCoverBack.xy,
+                    saturate(d / _PragueCoverBox.y));
+                float across = saturate((local.x - side.x) / (side.y - side.x));
+                float back = lerp(_PragueCoverBack.z, _PragueCoverBack.w, across);
+                float edge = min(min(local.x - side.x, side.y - local.x), back - d);
+                UNITY_BRANCH if (edge < -.016) return half2(0, 1);
+
+                half enclosed = smoothstep(0, .70, d);
+                float2 localRay = CoverFrame(ray.xz);
+                float exitT = d / max(.001, localRay.y);
+                float exitX = local.x + localRay.x * exitT;
+                float exitY = pos.y + ray.y * exitT;
+                float exitFloor = portal.z + exitX * _PragueCoverPortal.w;
+                float clearance = min(portal.x - abs(exitX), min(exitY - exitFloor, portal.y - exitY));
+                half opening = localRay.y > 0 ? smoothstep(-.06, .10, clearance) : 0;
+                // Approximate the reflected room plane from the same measured
+                // bounds. A broad doorway bounce keeps enamel and mirrors
+                // legible without reflecting an outdoor sky through the slab.
+                float sideSpan = localRay.x > 0 ? side.y - local.x : local.x - side.x;
+                float sideT = max(0, sideSpan) / max(.001, abs(localRay.x));
+                float depthSpan = localRay.y > 0 ? d : back - d;
+                float endT = max(0, depthSpan) / max(.001, abs(localRay.y));
+                float floorRay = ray.y - localRay.x * _PragueCoverPortal.w;
+                float floorT = floorRay < -.001 ? max(0, pos.y - floorY) / -floorRay : 8192;
+                float roofT = ray.y > .001 ? max(0, _PragueCoverBox.z - pos.y) / ray.y : 8192;
+                float wallT = min(sideT, endT);
+                float t = min(wallT, min(floorT, roofT));
+                half fill = 1 - smoothstep(.12, 5.1, d - localRay.y * t);
+                half reflectance = roofT <= t ? .69 : floorT <= t ? .86 : 1;
+                half3 bounce = half3(.090, .083, .078) + fill * half3(.14, .112, .077);
+                if (_PragueWeather == Overcast) bounce *= half3(.80, .86, .97);
+                if (_PragueWeather == BlueHour) bounce *= half3(.24, .28, .39);
+                if (_PragueWeather == Night) bounce *= half3(.08, .11, .16);
+                env = lerp(env, bounce * reflectance, enclosed * (1 - opening));
+
+                // The mouth lets sky fill in, then room bounce takes over.
+                half shade = .66 * smoothstep(0, 4.9, d);
+                half contact = 1 - .34 * (1 - smoothstep(.01, .31, edge)) *
+                    (1 - smoothstep(.014, .085, abs(pos.y - floorY))) * enclosed;
+                return half2(shade, contact);
+            }
+
             #include "PragueRoom.hlsl"
             #include "PragueRainGlass.hlsl"
 
@@ -627,6 +691,8 @@ Shader "Prague Drive/Surface"
                     env = StreetReflection(pos, ray, mip, alignment);
                 }
 
+                half2 cover = CoverLight(pos, ray, env);
+
                 if (_PragueWeather == Overcast)
                     sun.color *= half3(.96, .93, .86);
                 BRDFData brdf;
@@ -663,6 +729,12 @@ Shader "Prague Drive/Surface"
                     ambient = (ambient * .65 + half3(.006, .013, .021)) * ao;
                 if (_PragueWeather == Night)
                     ambient = (ambient * .79 + half3(.004, .008, .016)) * ao;
+                if (cover.x > 0)
+                {
+                    half gray = dot(ambient, half3(.2126, .7152, .0722));
+                    ambient = lerp(ambient, .49 * gray * half3(1.02, .96, .89), cover.x);
+                }
+                if (cover.y < 1) ambient *= cover.y;
                 half3 indirect = EnvironmentBRDF(brdf, ambient, env * ao * (.27 + .74 * gloss), grazing);
                 half3 color = direct + indirect;
                 if (_Finish == 1)

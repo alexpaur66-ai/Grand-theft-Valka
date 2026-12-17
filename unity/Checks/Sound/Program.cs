@@ -460,6 +460,11 @@ static partial class Program
 
     public static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--two-cars-wav")
+        {
+            Save(args[1], TwoCarsDemo());
+            return;
+        }
         if ((args.Length == 2 || args.Length == 3) && args[0] == "--ride-wav")
         {
             Save(args[1], TramRideDemo(args.Length == 3 ? args[2] : null));
@@ -513,6 +518,7 @@ static partial class Program
         AndelPlatform();
         CheckDoorFaders();
         TramCabinChecks();
+        CrossoverChecks();
         Passing();
         RailTiming();
         var rail = RailDrive();
