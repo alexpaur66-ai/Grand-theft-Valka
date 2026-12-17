@@ -51,11 +51,28 @@ namespace PragueDrive
             "ARROWS", "Walk and turn",
             "SHIFT", "Hold to run",
             "F", "Get in at either door",
+            "E", "Enter or leave a flat, use an object",
             "U", "Photo mode",
             "X    R", "Recover the GT or restart at Anděl",
             "1  –  6", "Drive from a different start",
             "TAB    V", "Hide instruments or mute",
             "K    Y", "Cinematic lens or cycle weather",
+            "P    M    ESC", "Open or close the map"
+        };
+
+        static readonly string[] FlatKeys = {
+            "W A S D", "Walk around the flat",
+            "MOUSE", "Drag to look around",
+            "ARROWS", "Walk and turn",
+            "E", "Use a lamp, picture frame or door",
+            "L", "Switch ceiling lights",
+            "T    N", "Stereo on or off, next track",
+            "U", "Compose a photo and freeze time",
+            "SPACE", "Save a photo in a desktop build",
+            "TAB    V", "Hide instruments or mute",
+            "K    Y", "Cinematic lens or cycle weather",
+            "X    R", "Recover the GT or restart at Anděl",
+            "1  –  6", "Drive from a different start",
             "P    M    ESC", "Open or close the map"
         };
 
@@ -277,8 +294,8 @@ namespace PragueDrive
         {
             if (Action(b + 157, y + 27, 92, 38, "F2    MIX")) OpenMix(false);
             if (Action(b + 257, y + 27, 112, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
-            var controls = extraKeys ? ExtraKeys : game.OnFoot ? WalkingKeys : Bindings;
-            Text(b, y + 30, 153, 32, extraKeys ? "EXTRAS" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
+            var controls = extraKeys ? ExtraKeys : game.Indoors ? FlatKeys : game.OnFoot ? WalkingKeys : Bindings;
+            Text(b, y + 30, 153, 32, extraKeys ? "EXTRAS" : game.Indoors ? "AT HOME" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
             float rowHeight = Mathf.Min(26, 700f / controls.Length);
             for (int i = 0; i < controls.Length; i += 2)
             {
@@ -306,6 +323,7 @@ namespace PragueDrive
                     $"Median {stats.MedianMs:0.0} ms   ·   P95 {stats.P95Ms:0.0} ms   ·   {stats.PercentOver33Ms:0.#}% over 33 ms", 15, Steel, compact);
             Text(b, y + 490, 223, 26, "3.2 km    ·    Approx. 92 m climb", 15, Steel, compact);
             Text(b, y + 514, 223, 25, game.RainUnavailable ? "Rain unavailable. Press F3 to retry."
+                : game.Indoors ? "E    Leave at the entrance"
                 : game.OnFoot ? "P    Parked GT, use either door"
                 : "Follow gold or explore freely.", 15, Steel, compact);
             if (Action(b + 233, y + 495, 136, 39, game.Raining ? "F3   RAIN ON" : "F3   RAIN OFF"))
@@ -318,6 +336,11 @@ namespace PragueDrive
         void Instruments(PragueGame game)
         {
             if (game.HideHud) return;
+            if (game.Indoors)
+            {
+                Home(game);
+                return;
+            }
             var car = game.Car;
             float left = 28, top = height - 211;
             Box(left, top, 215, 183, Ink, 6);
@@ -347,6 +370,9 @@ namespace PragueDrive
             float edge = FreeDriveMap.EdgeDistance(game.PlayerX, game.PlayerZ);
             if (game.OnFoot)
             {
+                if (game.Interaction.Length != 0) hint = game.Interaction;
+                else if (hint.Length == 0 && game.Pin.Active && game.Pin.Metres < 30 &&
+                         game.Places.TryFlat(game.Pin.Name, out var home)) hint = home.WalkNote;
                 if (hint.Length == 0 && edge < FreeDriveMap.DrivingRecoveryInset)
                     hint = "District edge    /    Turn back or press X to recover";
             }
@@ -366,6 +392,24 @@ namespace PragueDrive
                 Box(width / 2 - 245, hintY, 490, 40, Dim, 6);
                 Text(width / 2 - 245, hintY - 1, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);
             }
+        }
+
+        void Home(PragueGame game)
+        {
+            float left = 28, y = height - 99;
+            Box(left, y, 254, 71, Ink, 6);
+            Box(left, y + 9, 3, 53, Mint);
+            Text(left + 15, y + 5, 226, 31, game.AtHome, 22, Cream, compact);
+            Text(left + 15, y + 34, 226, 28, "L   Lights     T   Stereo     U   Photo", 15, Steel, regular);
+            if (game.Receiver && game.Receiver.Powered && !game.Muted)
+            {
+                Box(left, y - 43, 254, 36, Dim, 6);
+                Text(left + 14, y - 43, 228, 36, game.Receiver.Title, 17, Gold, compact);
+            }
+            string hint = game.Notice.Length > 0 ? game.Notice : game.Interaction;
+            if (hint.Length == 0) return;
+            Box(width / 2 - 245, 28, 490, 40, Dim, 6);
+            Text(width / 2 - 245, 27, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);
         }
 
         int lastCarMetres = -1;

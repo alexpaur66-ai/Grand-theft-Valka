@@ -60,6 +60,7 @@ static class Program
         }
         Console.WriteLine("PASS  Local search across 47 streets and 16 starting suggestions");
         StreetTargets(map, directory);
+        FlatTargets(map, directory, opening);
         Strokes();
     }
 
@@ -176,6 +177,77 @@ static class Program
         }
         Check(changed == 3, "Missing driving targets");
         Console.WriteLine("PASS  Three same-street targets from all starts and 44 original street positions");
+    }
+
+    static void FlatTargets(FreeDriveMap map, DistrictDirectory directory, DistrictDirectory.Spot[] original)
+    {
+        var hill = new FlatPlan("Hill", Data("HillPlan.csv"));
+        var city = new FlatPlan("City", Data("CityPlan.csv"));
+        directory.SetFlatApproaches(hill.At(0, -.68f), city.At(0, -.65f));
+        Check(directory.Results.Count == 18 && directory.Results.Take(16).SequenceEqual(original) &&
+            directory.Results.Skip(16).All(p => p.Kind == "Flat"), "Apartments changed the original directory order");
+        var names = new[] { "Na Konvářce · Garden flat", "Anděl · Photographer’s flat" };
+        var ground = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
+        var pin = new DrivePin(map, ground);
+        var walker = new WalkModel(ground, walkSteps: Data("WalkSteps.csv"));
+        foreach (bool onFoot in new[] { false, true })
+        {
+            foreach (string query in new[] { "", " flat ", " BYT " })
+            {
+                directory.Find(query, onFoot);
+                Check(directory.Results.Where(p => p.Kind == "Flat").Select(p => p.Name).SequenceEqual(names),
+                    $"Missing or duplicate flat in '{query}'");
+            }
+            foreach (var (query, expected) in new[] {
+                ("na konvarce byt", names[0]), ("garden flat", names[0]),
+                ("andel byt", names[1]), ("andel photographer's flat", names[1]), (names[1], names[1])
+            })
+            {
+                directory.Find(query, onFoot);
+                Check(directory.Results.Count == 1 && directory.Results[0].Name == expected, query);
+            }
+            directory.Find("andel", onFoot);
+            Check(directory.Results[0].Name == "Anděl" && directory.Results.Any(p => p.Name == names[1]),
+                "The apartment must not displace Anděl's existing result");
+        }
+        foreach (var (plan, flat) in new[] { (hill, directory.Flats[0]), (city, directory.Flats[1]) })
+        {
+            var road = flat.Target(false);
+            var door = flat.Target(true);
+            Check(ground.Sample(road.X, road.Z).Kind is DriveSurfaceKind.Asphalt or DriveSurfaceKind.Cobble,
+                "Flat's driving arrival is off the road");
+            Check(pin.Set(road.X, road.Z, road.Name, false), road.Name);
+            foreach (var start in map.Starts)
+            {
+                pin.Update(start.X, start.Z, false);
+                Check(pin.Routed || pin.Arrived, $"No drive from {start.Name} to {road.Name}");
+                if (pin.Routed)
+                {
+                    var end = pin.Line[^1];
+                    float dx = end.X-road.X, dz = end.Z-road.Z;
+                    Check(dx*dx + dz*dz <= 2.5f*2.5f, "Route ends away from the apartment's road arrival");
+                }
+            }
+            walker.Arrive(new DriveModel(), new(door.X, door.Z), plan.Yaw);
+            Check(walker.Surface == DriveSurfaceKind.Sidewalk && plan.AtDoor(door.X, walker.GroundY, door.Z),
+                "Flat's walking pin misses the entrance landing");
+            directory.RetargetFlat(pin, true);
+            pin.Update(road.X, road.Z, true);
+            Check(pin.Name == door.Name && pin.X == door.X && pin.Z == door.Z && !pin.Routed &&
+                !pin.Arrived && pin.Metres > 10, "Getting out did not lead to the actual door");
+            pin.Update(door.X + 3, door.Z, true, false);
+            Check(!pin.Arrived && pin.Metres > 2.9f, "The pavement counts as the door");
+            pin.Update(door.X, door.Z, true, plan.AtDoor(walker.X, walker.GroundY, walker.Z));
+            Check(pin.Arrived, "The walking pin did not register arrival");
+            directory.RetargetFlat(pin, false);
+            Check(pin.Name == road.Name && pin.X == road.X && pin.Z == road.Z,
+                "Getting back into the GT left the pin on the landing");
+        }
+        var startPin = map.Starts[4];
+        pin.Set(startPin.X, startPin.Z, startPin.Name, false);
+        directory.RetargetFlat(pin, true);
+        Check(pin.X == startPin.X && pin.Z == startPin.Z && pin.Name == startPin.Name, "Moved an unrelated pin");
+        Console.WriteLine("PASS  Flat search, six road approaches per flat, and door targets after exiting the GT");
     }
 
     static void Strokes()

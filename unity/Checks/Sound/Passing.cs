@@ -18,6 +18,9 @@ static partial class Program
         frame.Car5 = Hear(4, -5, 7, 0);
         frame.Car6 = Hear(-6, 0, 9, 2);
         frame.Car7 = Hear(6, 0, 12, 3);
+        frame.Car8 = Hear(-5.4f, 0, 9, 4);
+        frame.Car9 = Hear(5.4f, 0, 10, 1);
+        frame.Car10 = Hear(-5.2f, 0, 11, 0);
     }
 
     static void Passing()
@@ -48,7 +51,13 @@ static partial class Program
             return 10 * Math.Log10(right / left);
         }
 
-        // Remove one car at a time while the other seven are audible.
+        int lanes = 0;
+        var path = System.IO.Path.Combine(AppContext.BaseDirectory, "Lanes.csv");
+        foreach (var row in System.IO.File.ReadLines(path))
+            if (row.StartsWith('@')) ++lanes;
+        Check(lanes == DriveFrame.TrafficVoices, "Every traffic lane needs a dedicated passing voice");
+
+        // Remove one car at a time while the rest of the fleet is audible.
         var fleet = frame;
         Fleet(ref fleet);
         var full = Read(new DriveSynth(rate, false), fleet, rate);
@@ -66,6 +75,19 @@ static partial class Program
         var eighth = Isolate(withoutRight);
         Check(Rms(seventh) > .01 && Balance(seventh) < -8, "Missing left pass from the seventh car");
         Check(Rms(eighth) > .01 && Balance(eighth) > 8, "Missing right pass from the eighth car");
+
+        var withoutVan = fleet;
+        withoutVan.Car8 = default;
+        var withoutDownhill = fleet;
+        withoutDownhill.Car9 = default;
+        var withoutUphill = fleet;
+        withoutUphill.Car10 = default;
+        var van = Isolate(withoutVan);
+        var downhill = Isolate(withoutDownhill);
+        var uphill = Isolate(withoutUphill);
+        Check(Rms(van) > .01 && Balance(van) < -8, "Missing Radlická delivery van");
+        Check(Rms(downhill) > .01 && Balance(downhill) > 8, "Missing downhill Křížová saloon");
+        Check(Rms(uphill) > .01 && Balance(uphill) < -8, "Missing uphill Křížová hatchback");
 
         var right = Hear(3, 0, 11);
         var near = Probe(right);

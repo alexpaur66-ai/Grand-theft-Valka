@@ -106,6 +106,7 @@ static class Program
 
         public void Exit()
         {
+            parked = new DriveObstacle(Car.X, Car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, Car.Yaw);
             Check(Walk.TryExit(Car) && Walk.CanEnter, "Unable to leave and return");
             Door = At;
             Verify();
@@ -181,14 +182,37 @@ static class Program
         public void Return()
         {
             Check(Walk.TryEnter() && !Walk.Active, $"Cannot enter GT from {At}, door {Door}");
-            for (int i = 0; i < Hz/2; ++i)
-            {
-                float dt = 1f/Hz;
-                Vehicles.Step(Car, dt, Walk.Body);
-                Car.Step(dt, 1, 0, 0, false);
-                Crowd.Step(Car, dt, Walk.Body);
-            }
+            for (int i = 0; i < Hz/2; ++i) DriveFrame(1, 0);
             Check(Car.Speed > 0 && Car.Impact == 0 && Walk.Body.HalfLength == 0, "Could not drive away");
+        }
+
+        void DriveFrame(float gas, float brake, bool hold = false, bool manoeuvre = false)
+        {
+            float dt = 1f/Hz;
+            Vehicles.Step(Car, dt, Walk.Body);
+            Car.Step(dt, gas, brake, 0, hold, manoeuvre);
+            Crowd.Step(Car, dt, Walk.Body);
+        }
+
+        public void DriveToCurb(Vector2 target, float yaw)
+        {
+            float angle = yaw * PI / 180;
+            var forward = new Vector2(Sin(angle), Cos(angle));
+            Reset(target - 10*forward, yaw);
+            Vector2 Position() => new(Car.X, Car.Z);
+            float remaining = Vector2.Dot(target - Position(), forward);
+            for (int i = 0; i < 12*Hz && remaining > .15f; ++i)
+            {
+                float speed = Math.Clamp(remaining * 1.25f, .5f, 3f);
+                float effort = 2.5f * (speed - Car.Speed) + .48f;
+                DriveFrame(Math.Clamp(effort / 5.7f, 0, 1), Math.Clamp(-effort / 9.6f, 0, 1), manoeuvre: true);
+                Check(Car.Impact == 0 && Car.SurfaceWeight(DriveSurfaceKind.Asphalt) +
+                    Car.SurfaceWeight(DriveSurfaceKind.Cobble) >= .999f, $"Curb approach left the road at {Position()}");
+                remaining = Vector2.Dot(target - Position(), forward);
+            }
+            for (int i = 0; i < Hz/2; ++i) DriveFrame(0, 0, hold: true);
+            Check(Car.BodySpeed <= WalkModel.MaxExitSpeed && Vector2.Distance(Position(), target) < .25f,
+                $"Could not park near {target} at {Hz} Hz, stopped at {Position()}");
         }
     }
 
@@ -362,6 +386,173 @@ static class Program
         Console.WriteLine($"PASS  Na Konvářce gates, bank stair and both front doors at {hz} Hz");
     }
 
+    static FlatVisit LoadFlats() => new(File.ReadAllText(Data("HillPlan.csv")),
+        File.ReadAllText(Data("CityPlan.csv")));
+
+    static void WalkThroughFlat(Street scene, FlatVisit visit, bool hillside)
+    {
+        var plan = hillside ? visit.Hill : visit.City;
+        var outside = scene.Walk;
+        var landing = scene.At;
+        float pavement = outside.GroundY;
+        float dt = 1f/scene.Hz;
+        var car = scene.Car;
+        var parked = (car.X, car.Z, car.Yaw, car.BodyHeight);
+        Check(outside.Surface == DriveSurfaceKind.Sidewalk && Abs(pavement-plan.ApproachY) < .02f,
+            $"Missed {plan.Name} entrance at {scene.At}, Y={pavement}");
+        var wrongHeight = new WalkModel((_, _) => new DriveSurface(pavement+.35f), Array.Empty<DriveObstacle>());
+        wrongHeight.Arrive(car, landing, outside.Yaw);
+        Check(!visit.Enter(wrongHeight, car), "Accepted the flat entrance at the wrong height");
+        outside.Step(dt, 0, 0, false, 25, 16);
+        Check(visit.AtDoor(outside) == plan && visit.Enter(outside, car), "Apartment did not open");
+
+        var inside = plan.Walker;
+        Vector2 At() => new(inside.X, inside.Z);
+        float HeadingError(float heading) => Abs(IEEERemainder(inside.Yaw-heading, 360));
+        void Height(float level) =>
+            Check(Abs(inside.GroundY-level) < .001f, $"{plan.Name} expected Y={level}, got {inside.GroundY}");
+        void Tick(float axis, float heading)
+        {
+            scene.Tick(0, outside.Yaw); // Keep the outside landing reserved while actors move.
+            inside.Step(dt, axis, 0, false, heading-inside.Yaw, 0);
+        }
+        void Go(float x, float depth, float level)
+        {
+            var target = plan.At(x, depth);
+            for (int i = 0; i < 4*scene.Hz && Vector2.Distance(target, At()) > .045f; ++i)
+            {
+                var delta = target - At();
+                Tick(Min(1, delta.Length()*3), Yaw(delta));
+            }
+            for (int i = 0; i < scene.Hz/4; ++i) Tick(0, inside.Yaw);
+            Check(Vector2.Distance(target, At()) < .065f, $"Blocked inside {plan.Name} near {x}, {depth}, {Vector2.Distance(target, At())} m short");
+            Height(level);
+        }
+
+        Check(visit.Inside == plan && inside.Active && At() == plan.Arrival &&
+              inside.Speed == 0 && inside.Distance == 0 && HeadingError(plan.ArrivalYaw) < .001f &&
+              outside.Pitch == 0 && Abs(IEEERemainder(outside.Yaw-plan.Yaw-180, 360)) < .001f,
+              "Wrong apartment arrival or exterior orientation");
+        Check(!visit.Enter(outside, car) && !outside.TryEnter() && !inside.TryEnter(),
+            "Accepted a nested flat visit or remote GT entry");
+        inside.Step(dt, 0, 0, false, 90, -15);
+        Check(HeadingError(plan.ArrivalYaw+90) < .001f && At() == plan.Arrival && inside.Pitch == -15,
+            "Turning in an apartment moved the walker or lost look input");
+
+        Height(hillside ? 59.720f : 4.427961f);
+        Check(!plan.OnRug(inside.X, inside.Z), "The foyer is not carpeted");
+        if (hillside)
+        {
+            for (int i = 0; i < 4; ++i)
+            {
+                Go(0, 1.1085f+.289f*i, 59.872f+.152f*i);
+                Check(!visit.Near("music"), "Reached the record player through the stair wall");
+            }
+            Go(0, 2.9f, 60.480f);
+            Check(!visit.CanLeave, "Could leave the hill apartment from the top of the stairs");
+            Go(-1.605f, 2.814f, plan.FloorY);
+            Go(-1.896f, 1.92f, plan.FloorY);
+            Check(visit.Near("music"), "Record player is out of reach");
+            Go(-2.949f, 1.819f, plan.FloorY);
+            Go(-3.207f, 1.048f, plan.FloorY);
+            Check(visit.Near("lamp"), "Reading lamp is out of reach");
+            Go(-2.949f, 1.819f, plan.FloorY);
+            Go(-1.896f, 1.92f, plan.FloorY);
+            Go(-1.56f, 2.921f, plan.FloorY);
+            Go(-1.558f, 4.441f, plan.FloorY);
+            Go(-2.572f, 4.441f, plan.FloorY);
+            Go(-2.572f, 6.415f, plan.FloorY);
+            Go(-2.572f, 4.441f, plan.FloorY);
+            Go(-3.401f, 4.44f, plan.FloorY);
+            Go(-3.401f, 3.732f, plan.FloorY);
+            Check(plan.OnRug(inside.X, inside.Z), "No rug by the garden sofa");
+            Check(visit.Near("print"), "Garden photo is out of reach");
+            Go(-3.401f, 4.44f, plan.FloorY);
+            Go(-1.558f, 4.441f, plan.FloorY);
+            Go(-.067f, 4.468f, plan.FloorY);
+            Go(-.067f, 6.32f, plan.FloorY);
+            Go(0, 2.92f, plan.FloorY);
+            for (int i = 3; i >= 0; --i) Go(0, 1.1085f+.289f*i, 59.872f+.152f*i);
+            Go(0, .77f, 59.720f);
+        }
+        else
+        {
+            Go(2.67f, 7.2f, 4.427961f);
+            Check(!visit.CanLeave, "Could leave the city apartment away from its exit");
+            Go(1.647f, 6.794f, plan.FloorY);
+            Check(visit.Near("print"), "Hall photo is out of reach");
+            Go(1.373f, 4.4f, plan.FloorY);
+            Go(-.524f, 4.416f, plan.FloorY);
+            Check(!plan.OnRug(inside.X, inside.Z), "The city rug covers the hall");
+            var carpet = plan.At(-1.61f, 3.73f);
+            Check(plan.OnRug(carpet.X, carpet.Y), "No rug by the city sofa");
+            Go(-.53f, 5.997f, plan.FloorY);
+            Go(-.964f, 7.318f, plan.FloorY);
+            Check(visit.Near("music"), "Bedroom radio is out of reach");
+            Go(-.53f, 5.997f, plan.FloorY);
+            Go(-.524f, 4.416f, plan.FloorY);
+            Go(.169f, 3.984f, plan.FloorY);
+            Go(.17f, 1.754f, plan.FloorY);
+            Go(-1.63f, 1.62f, plan.FloorY);
+            Check(visit.Near("lamp"), "Desk lamp is out of reach");
+            Go(.02f, .941f, plan.FloorY);
+            Go(.183f, 3.9f, plan.FloorY);
+            Go(1.51f, 4.373f, plan.FloorY);
+            Go(1.905f, 6.103f, plan.FloorY);
+            Go(2.67f, 8.08f, 4.427961f);
+        }
+
+        // Walking into the closed exit stays inside. Only the explicit exit releases the visit.
+        float exitHeading = plan.Yaw + (hillside ? 180 : 0);
+        for (int i = 0; i < scene.Hz; ++i) Tick(1, exitHeading);
+        float depth = Vector2.Dot(plan.Door-At(), plan.Outward);
+        Check(visit.Inside == plan && visit.CanLeave && depth > .25f && depth < 8.75f,
+            "Walker slipped through the apartment exit or lost its exit prompt");
+        Check(scene.At == landing && outside.GroundY == pavement && outside.Active &&
+              (car.X, car.Z, car.Yaw, car.BodyHeight) == parked && car.Speed == 0,
+              "Moved the reserved landing or parked GT during an apartment visit");
+        visit.Reset();
+        Check(visit.Inside == null && !visit.CanLeave && !inside.Active &&
+              inside.Body.HalfWidth == 0 && inside.Distance == 0 &&
+              scene.At == landing && visit.AtDoor(outside) == plan, "Leaving left stale apartment state");
+        Check(visit.Enter(outside, car) && At() == plan.Arrival && inside.Pitch == 0,
+            "Re-entry reused the previous interior pose");
+        visit.Reset();
+        Console.WriteLine($"PASS  {plan.Name} apartment enter, walk, exit and reset at {scene.Hz} Hz");
+    }
+
+    static void FlatApproach(int hz, bool hillside)
+    {
+        var scene = new Street(hz);
+        var visit = LoadFlats();
+        var plan = hillside ? visit.Hill : visit.City;
+        Vector2 curb = hillside ? new(21.80f,-2068.60f) : new(-18.70f,5.75f);
+        scene.DriveToCurb(curb, hillside ? -31 : 82.75f);
+        Check(!visit.Enter(scene.Walk, scene.Car), "Entered a flat while still driving");
+        scene.Exit();
+        Check(!visit.Enter(scene.Walk, scene.Car), "Entered a flat from the kerb");
+        // Cross Na Konvářce to the uphill pavement, then take the diagonal to the white arch.
+        // At Anděl the GT's left door already opens onto the north pavement.
+        Vector2[] approach = hillside
+            ? new Vector2[] { new(14.60f,-2069.40f), new(9.412f,-2074.662f), new(5.357f,-2078.466f) }
+            : new Vector2[] { new(-18.10f,9.20f), new(-16.75f,13.50f) };
+        foreach (var target in approach) scene.Go(target);
+        scene.Go(plan.At(0, hillside ? -.68f : -.65f), name: plan.Name + " street door");
+        WalkThroughFlat(scene, visit, hillside);
+        if (hillside)
+        {
+            for (int i = approach.Length-1; i >= 0; --i) scene.Go(approach[i]);
+        }
+        else
+        {
+            scene.Go(new(-19.1f,14.4f), name: "north pavement return");
+            scene.Go(approach[0]);
+        }
+        scene.Go(scene.Door);
+        scene.Return();
+        Console.WriteLine($"PASS  {plan.Name} curb drive, street door and return to the GT at {hz} Hz");
+    }
+
     static void Travel(int hz)
     {
         var scene = new Street(hz);
@@ -398,6 +589,8 @@ static class Program
             Platform(hz, false);
             Plaza(hz);
             SouthGardens(hz);
+            FlatApproach(hz, true);
+            FlatApproach(hz, false);
             Travel(hz);
         }
         // Duplicate poses between 120 Hz physics ticks used to make the

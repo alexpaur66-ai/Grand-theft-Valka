@@ -11,10 +11,14 @@
     <Compile Include="../../Assets/PragueDrive/Wayfinding/*.cs" />
     <Compile Include="../../Assets/PragueDrive/StreetNames/StreetNames.cs" />
     <Compile Include="../../Assets/PragueDrive/DistrictMap/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Flats/FlatPlan.cs" />
+    <Compile Include="../../Assets/PragueDrive/Walking/*.cs" />
     <Compile Include="../../Assets/PragueDrive/MapView/MapCamera.cs" />
     <Compile Include="../../Assets/PragueDrive/StreetSearch/StreetSearch.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Flats/*Plan.csv" Link="%(FileName)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Names/*.txt" Link="%(FileName)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
