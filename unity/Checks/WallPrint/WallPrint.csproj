@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(PD)/Flats/WallPrintRack.cs;$(PD)/Flats/PrintShopDesk.cs" />
+    <None Include="../../Tools/Photo/WallPrint/slots.json" Link="slots.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

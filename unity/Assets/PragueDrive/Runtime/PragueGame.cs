@@ -44,6 +44,7 @@ namespace PragueDrive
         internal bool CanEnter => OnFoot && !InTransit && !Indoors && !seats.Active && walk.CanEnter;
         internal bool Indoors => flats?.Inside != null;
         internal bool InPrintShop => flats?.InShop == true;
+        internal bool ChoosingWallPrint => flats?.ChoosingWallPrint == true;
         internal Texture2D InspectedPrint => flats?.InspectedPrint;
         internal string AtHome => flats.Inside.Title;
         const string DoorBlocked = "Door blocked    /    Step towards the rear of the car";
@@ -663,6 +664,7 @@ namespace PragueDrive
             else if (State == Mode.Driving || State == Mode.Ready)
             {
                 flats?.CloseShopInspection();
+                flats?.CancelWallPrintChoice();
                 pausedFromTitle = State == Mode.Ready;
                 walkingDrag = false;
                 rig.CancelDrag();
@@ -847,7 +849,15 @@ namespace PragueDrive
                                 (Held(KeyCode.E) ? 1 : 0) - (Held(KeyCode.Q) ? 1 : 0));
                 return;
             }
-            if (State == Mode.Driving && Input.GetKeyDown(KeyCode.Escape) && flats.CloseShopInspection()) return;
+            if (State == Mode.Driving && Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (flats.CloseShopInspection()) return;
+                if (flats.CancelWallPrintChoice())
+                {
+                    Show("Print choice cancelled");
+                    return;
+                }
+            }
             if (menu || Input.GetKeyDown(KeyCode.Escape))
             {
                 ToggleMap();
@@ -862,6 +872,7 @@ namespace PragueDrive
             if (State == Mode.Driving && !visit.Busy && Pressed(KeyCode.U))
             {
                 flats.CloseShopInspection();
+                flats.CancelWallPrintChoice();
                 CancelWalkBack();
                 controller.Reset();
                 photo.Begin(Ride, OnFoot, Picture, OnTram);
@@ -923,7 +934,8 @@ namespace PragueDrive
             if (InTransit) changeSeat = false;
             if (OnFoot && !InTransit && Pressed(KeyCode.E) && (Indoors || !TramVisit.AtStop(walk)))
             {
-                string result = flats.Use(walk, Car, sound);
+                bool chooseShopPrint = Held(KeyCode.LeftShift) || Held(KeyCode.RightShift);
+                string result = flats.Use(walk, Car, sound, chooseShopPrint);
                 if (result.Length > 0)
                 {
                     if (Indoors)
@@ -932,7 +944,8 @@ namespace PragueDrive
                         CloseGt();
                     }
                     walkingDrag = false;
-                    Show(result);
+                    if (ChoosingWallPrint) messageLeft = 0;
+                    else Show(result);
                     Follow(0);
                     Mix();
                     return;
@@ -956,7 +969,11 @@ namespace PragueDrive
             if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
             if (changeSeat) { ChangeSeat(go || stop); return; }
             if (!OnFoot && Pressed(KeyCode.F5) && SwitchVehicle(go || stop)) return;
-            if (Indoors && Input.GetKeyDown(KeyCode.T)) Show(InPrintShop ? flats.NextShopPhoto() : flats.Music(false));
+            if (Indoors && Input.GetKeyDown(KeyCode.T))
+            {
+                if (ChoosingWallPrint) flats.NextWallPrint();
+                else Show(InPrintShop ? flats.NextShopPhoto() : flats.Music(false));
+            }
             else if (Indoors && !InPrintShop && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
             {

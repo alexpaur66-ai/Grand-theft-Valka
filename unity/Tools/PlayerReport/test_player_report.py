@@ -49,6 +49,10 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(s["reason"], "lost_focus")
         self.assertIn("run did not pass", pr.warnings_for(s))
 
+    def test_seat_motion_failure_is_reported(self):
+        data = pr.parse_report(raw(sample(status="fail", reason="moving_seat_out_of_sync")))
+        self.assertEqual(data["reason"], "moving_seat_out_of_sync")
+
     def test_reason_with_path_is_sanitised(self):
         s = pr.parse_report(raw(sample(status="fail", reason="C:\\Users\\bob\\x")))
         text = pr.format_summary(s)
