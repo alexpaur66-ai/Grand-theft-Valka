@@ -1,0 +1,183 @@
+{
+ "retrieved": "2026-12-17T08:33Z",
+ "route_pin": "9d8869cf7558a31d6b1a91f5b93f890b7fb83f3c",
+ "licence": "Map data (c) OpenStreetMap contributors, ODbL 1.0",
+ "buffer_m": 40.0,
+ "street_lamps": [
+  {
+   "id": 12898793770,
+   "x": 58.046,
+   "z": -175.188,
+   "offset_m": 29.28,
+   "s_m": 608.67,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  }
+ ],
+ "entrances": [],
+ "ways_touching_route": [
+  {
+   "id": 4415017,
+   "highway": "residential",
+   "name": "Staropramenná",
+   "lit": "yes"
+  },
+  {
+   "id": 25919746,
+   "highway": "residential",
+   "name": "Jindřicha Plachty",
+   "lit": "yes"
+  },
+  {
+   "id": 27112458,
+   "highway": "residential",
+   "name": "Vrázova",
+   "lit": null
+  },
+  {
+   "id": 27889955,
+   "highway": "secondary",
+   "name": "Svornosti",
+   "lit": "yes"
+  },
+  {
+   "id": 27889956,
+   "highway": "residential",
+   "name": "Staropramenná",
+   "lit": null
+  },
+  {
+   "id": 27889957,
+   "highway": "residential",
+   "name": "Staropramenná",
+   "lit": "yes"
+  },
+  {
+   "id": 27889958,
+   "highway": "residential",
+   "name": "Jindřicha Plachty",
+   "lit": "yes"
+  },
+  {
+   "id": 39534341,
+   "highway": "residential",
+   "name": "Nádražní",
+   "lit": "yes"
+  },
+  {
+   "id": 57403672,
+   "highway": "residential",
+   "name": "Nádražní",
+   "lit": "yes"
+  },
+  {
+   "id": 92678414,
+   "highway": "residential",
+   "name": "Na Bělidle",
+   "lit": "yes"
+  },
+  {
+   "id": 92678455,
+   "highway": "residential",
+   "name": "Bozděchova",
+   "lit": "yes"
+  },
+  {
+   "id": 106483723,
+   "highway": "residential",
+   "name": "Staropramenná",
+   "lit": null
+  },
+  {
+   "id": 539012073,
+   "highway": "footway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 547932169,
+   "highway": "secondary",
+   "name": "Svornosti",
+   "lit": "yes"
+  },
+  {
+   "id": 608944896,
+   "highway": "residential",
+   "name": "Na Bělidle",
+   "lit": "yes"
+  },
+  {
+   "id": 836345885,
+   "highway": "footway",
+   "name": null,
+   "lit": null
+  },
+  {
+   "id": 836345886,
+   "highway": "footway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 836345887,
+   "highway": "footway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 836345888,
+   "highway": "footway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 836345890,
+   "highway": "footway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 836345892,
+   "highway": "footway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 836345895,
+   "highway": "footway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 836345901,
+   "highway": "footway",
+   "name": null,
+   "lit": null
+  },
+  {
+   "id": 914807291,
+   "highway": "busway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 914807292,
+   "highway": "busway",
+   "name": null,
+   "lit": "yes"
+  },
+  {
+   "id": 1122408692,
+   "highway": "residential",
+   "name": "Nádražní",
+   "lit": "yes"
+  },
+  {
+   "id": 1178768910,
+   "highway": "busway",
+   "name": null,
+   "lit": "yes"
+  }
+ ]
+}
