@@ -230,6 +230,19 @@ namespace PragueDrive
 
         // arm and open come from Umbrellas.Arm and Umbrellas.Open. Both zero
         // leaves the original pose untouched.
+        // Rotate the solved standing pose about the feet so the body lies
+        // along the ground, for a resident knocked down by the player's car.
+        internal void Topple(StreetLife.Resident person)
+        {
+            if (!person.Knocked) return;
+            float f = person.Fall, angle = f*f*(3-2*f) * (PI/2-.04f);
+            // Turning about Y×heading tips the head towards the heading.
+            var axis = new Vector3(Cos(person.FallHeading), 0, -Sin(person.FallHeading));
+            Rotation = Quaternion.Concatenate(Rotation, Quaternion.CreateFromAxisAngle(axis, angle));
+            Origin += new Vector3(0, person.Lift + .12f*person.Size*Sin(angle), 0);
+            UmbrellaArm = UmbrellaOpen = 0;
+        }
+
         internal void Solve(StreetLife street, StreetLife.Resident person, float arm = 0, float open = 0)
         {
             UmbrellaArm = person.Seated || person.AtLocker || person.Conversation != 0 || !(arm > 0) ? 0 : Min(arm, 1);

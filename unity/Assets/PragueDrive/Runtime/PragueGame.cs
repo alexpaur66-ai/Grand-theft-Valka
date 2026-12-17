@@ -364,7 +364,7 @@ namespace PragueDrive
                             Status = "Opening the tram stop";
                             break;
                         case 9:
-                            crowd = new StreetCrowd(art, transform, ground, sight);
+                            crowd = new StreetCrowd(art, transform, ground, sight) { Knockdowns = true };
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
@@ -1154,6 +1154,8 @@ namespace PragueDrive
             crowd.Step(Car, dt, OnTram ? default : walk.Body,
                 OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null, AttentionPlayer, lens,
                 captureReplay: !OnFoot);
+            float hit = crowd.TakeStrike();
+            if (hit > 0 && !OnFoot) Car.Strike(hit);
             MoveDoor(dt);
             if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {
