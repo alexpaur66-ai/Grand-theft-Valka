@@ -43,6 +43,7 @@ static class Program
             RailAndFooting();
             Restore(ParkingVehicle.VltavaGt);
             Restore(ParkingVehicle.Crossover);
+            Restore(ParkingVehicle.CitySaloon);
             Console.WriteLine("PASS ParkingMemory");
             return 0;
         }
@@ -75,7 +76,7 @@ static class Program
         }
         foreach (var bad in new[] { "P2;0", "N/A", text + "\0", new string('a', 96), new string('a', 4096), "P1;NaN" })
             Require(ParkingRecord.Decode(bad, out _) == ParkingResult.InvalidRecord, "Unreadable parking text was accepted");
-        foreach (byte id in new byte[] { 2, 5, 255 })
+        foreach (byte id in new byte[] { 3, 5, 255 })
         {
             var other = new ParkingRecord((ParkingVehicle)id, original.X, original.Z, original.Yaw, original.Station, original.RouteKey);
             Require(ParkingRecord.Decode(other.Encode(), out _) == ParkingResult.VehicleUnavailable, "A future car code changed meaning");
@@ -136,39 +137,40 @@ static class Program
         var site = new ParkingSafety(Ground, Map, walk, moving, people, Route, Outbound, Inbound, Opposite);
         var car = new DriveModel();
         car.SetEnvironment(Ground.Sample);
-        if (id == ParkingVehicle.Crossover) Require(car.TrySwitchVehicle(), "Could not select the crossover");
+        if (id != ParkingVehicle.VltavaGt) Require(car.TrySwitchVehicle(ParkingVehicles.Body(id)), "Could not select a parked body");
         car.Reset(-200.07f, -101.12f, 171.3f);
         var spot = site.Here(car);
-        Require(site.Check(spot, true, default, out _) == ParkingResult.Ok, "The measured Radlická stop is unavailable");
+        Require(site.Check(spot, ParkingFleet.All, default, out _) == ParkingResult.Ok, "The measured Radlická stop is unavailable");
 
         var otherStreet = new ParkingRecord(id, spot.X, spot.Z, spot.Yaw, spot.Station + 4, spot.RouteKey + 1);
-        Require(site.Check(otherStreet, true, default, out _) == ParkingResult.ChangedRoad,
+        Require(site.Check(otherStreet, ParkingFleet.All, default, out _) == ParkingResult.ChangedRoad,
             "A shifted route station restored the old spot");
         var sameStreet = new ParkingRecord(id, spot.X, spot.Z, spot.Yaw, spot.Station, spot.RouteKey + 1);
-        Require(site.Check(sameStreet, true, default, out _) == ParkingResult.Ok, "Changing a route label invalidated a genuinely safe spot");
+        Require(site.Check(sameStreet, ParkingFleet.All, default, out _) == ParkingResult.Ok, "Changing a route label invalidated a genuinely safe spot");
         var rail = new ParkingRecord(id, -21.63f, -6.47f, 83.14f, 0, spot.RouteKey);
-        Require(site.Check(rail, true, default, out _) == ParkingResult.OnRails, "A pose across the active Anděl track was accepted");
+        Require(site.Check(rail, ParkingFleet.All, default, out _) == ParkingResult.OnRails, "A pose across the active Anděl track was accepted");
         var missingTrack = new ParkingSafety(Ground, Map, walk, moving, people, Route, Outbound, "", Opposite);
-        Require(missingTrack.Check(spot, true, default, out _) == ParkingResult.ChangedRoad, "Missing rail data did not fail closed");
+        Require(missingTrack.Check(spot, ParkingFleet.All, default, out _) == ParkingResult.ChangedRoad, "Missing rail data did not fail closed");
 
         var store = new Store();
-        var session = new ParkingMemory(store, site, true);
+        var session = new ParkingMemory(store, site, ParkingFleet.All);
         Require(!session.CanContinue && store.Writes == 0 && store.Deletes == 0, "Empty startup mutated storage");
         var body = new DriveObstacle(spot.X, spot.Z, .28f, .28f, 0);
-        Require(session.Remember(car, true, in body) == ParkingResult.Occupied && store.Writes == 0,
+        Require(session.Remember(car, ParkingFleet.All, in body) == ParkingResult.Occupied && store.Writes == 0,
             "Parking accepted a player inside the saved body");
-        Require(session.Remember(car, true, default) == ParkingResult.Ok && store.Writes == 1, "Explicit save did not write one record");
-        Require(session.Remember(car, true, default) == ParkingResult.Ok && store.Writes == 1,
+        Require(session.Remember(car, ParkingFleet.All, default) == ParkingResult.Ok && store.Writes == 1, "Explicit save did not write one record");
+        Require(session.Remember(car, ParkingFleet.All, default) == ParkingResult.Ok && store.Writes == 1,
             "Remembering the identical stored pose wrote a second record");
-        var restart = new ParkingMemory(store, site, true);
-        Require(restart.CanContinue && restart.CheckResume(true, out var actual, out var place) == ParkingResult.Ok &&
+        var restart = new ParkingMemory(store, site, ParkingFleet.All);
+        Require(restart.CanContinue && restart.CheckResume(ParkingFleet.All, out var actual, out var place) == ParkingResult.Ok &&
             actual == id && place.X == spot.X && place.Z == spot.Z, "A restarted store session lost the car or pose");
-        var unavailable = new ParkingMemory(store, site, false);
+        var other = id == ParkingVehicle.Crossover ? ParkingFleet.Saloon : ParkingFleet.Crossover;
+        var unavailable = new ParkingMemory(store, site, other);
         Require(unavailable.CanContinue == (id == ParkingVehicle.VltavaGt) && store.Deletes == 0,
             "An unavailable body was offered or accidentally forgotten");
 
         moving[0] = new DriveObstacle(spot.X, spot.Z, .9f, 2.12f, spot.Yaw);
-        Require(restart.CheckResume(true, out _, out _) == ParkingResult.Occupied && !restart.CanContinue &&
+        Require(restart.CheckResume(ParkingFleet.All, out _, out _) == ParkingResult.Occupied && !restart.CanContinue &&
             store.Writes == 1 && store.Deletes == 0, "New traffic did not block the restore or it erased storage");
         moving[0] = default;
         var forward = car.Yaw * MathF.PI / 180;
@@ -178,10 +180,10 @@ static class Program
             var feet = new Vector2(car.X, car.Z) + right * ((i == 0 ? -1 : 1) * (DriveModel.HalfWidth + .72f));
             moving[i] = new DriveObstacle(feet.X, feet.Y, .07f, .07f, 0);
         }
-        Require(site.Check(spot, true, default, out _) == ParkingResult.DoorBlocked,
+        Require(site.Check(spot, ParkingFleet.All, default, out _) == ParkingResult.DoorBlocked,
             "The car fitted between two live obstacles but neither door had room for the player");
         Array.Clear(moving, 0, moving.Length);
-        var again = new ParkingMemory(store, site, true);
+        var again = new ParkingMemory(store, site, ParkingFleet.All);
         Require(again.CanContinue, "A temporary obstruction permanently invalidated the record");
 
         store.Available = false;

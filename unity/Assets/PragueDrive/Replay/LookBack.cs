@@ -208,7 +208,7 @@ namespace PragueDrive.LookBack
         // DriveModel's (−360°, 360°) wheel convention, kept non-negative here.
         static float Wrap(double degrees) { double a = degrees % 360; if (a < 0) a += 360; return (float)(a >= 360 ? 0 : a); }
 
-        static double WheelRadius(VehicleBody body) => body == VehicleBody.Crossover ? .32391
+        static double WheelRadius(VehicleBody body) => body == VehicleBody.Crossover ? DriveModel.CrossoverTyreRadius
             : body == VehicleBody.Saloon ? DriveModel.Saloon.TyreRadius : DriveModel.TyreRadius;
 
         static bool Finite(in LookBackFrame f)

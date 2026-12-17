@@ -130,13 +130,13 @@ namespace PragueDrive
             if (title) State = Mode.Ready;
         }
 
-        internal void PlaceForParking(float x, float z, float yaw, bool useCross)
+        internal void PlaceForParking(float x, float z, float yaw, VehicleBody body)
         {
             resetExpected = true;
             try
             {
                 ResetTo(new FreeDriveMap.Place(0, x, z, yaw, "Parking fixture"));
-                if (useCross && !Car.IsCrossover) Require(SwitchVehicle(false), "Fixture could not switch cars");
+                if (Car.Body != body) Require(SwitchVehicle(false, body), "Fixture could not switch cars");
             }
             finally { resetExpected = false; }
         }

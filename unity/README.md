@@ -59,15 +59,17 @@ Order a print at Fotografie or search for **Print locker** on the district map. 
 
 At either home frame, press **Shift+E / X** for your prints. **T / RB** cycles through them and the original linocut. Press **E / A** to hang the preview, or press **Esc / B** or walk away to cancel. [Bring a print home](Tools/Photo/WallPrint/README.md)
 
-## Try the second car
+## Drive the three cars
 
-Stop at Anděl with **Space**. Press **F5** in the driver’s seat, release the pedals, then drive the same corner in the River blue crossover. Its shorter wheelbase, suspension and gentler acceleration change the feel of that turn. Press **C** for the higher driving position and working gauges. Hold **B** to check behind you.
+Stop with **Space** at Anděl. Tap **F5** to go from the Vltava GT to the crossover, then to the City Saloon and back to the GT. Release the pedals after a change. Each car keeps its paint during the session. **Z** cycles the colours. **C** changes views and holding **B** looks back.
 
-Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/README.md) in both directions. Progressive stops soften the last 15 mm of the crossover’s suspension travel while retaining the original tyre clearance.
+- **Vltava GT** starts the drive. Try the hill run and parking challenges in this car. Changing cars ends a GT challenge. The GT also has optional driving gloves.
+- **Crossover** has a higher seat and a shorter wheelbase. Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/README.md), then drive back down the hill. Compare the [doors](../docs/unity/Crossover-doors.jpg) and [dashboard](../docs/unity/Crossover-seat.jpg).
+- **City Saloon** has a rear-mounted four-cylinder engine and four gears. Let off the throttle on a hill to feel its engine braking. The speedometer shows your road speed. The fuel and coolant dials are cosmetic. Try Pine and Cream beside the shops on Plzeňská. Leave enough clearance at the bumpers for the longer body. If it won't fit, the selector skips that car.
 
-[View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
+Stop the saloon and press **F** to get out. At the driver's door, back up along the car and tap **E** for room to swing the door wide. If the left side is blocked, the right side can still let you out. Press **F** near either side to get back in. On the controller, use **D-pad Down** to get out and **Y** to get in.
 
-You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers, rain on the windscreen and a live centre mirror. Driving gloves are available in the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
+[The saloon in Smíchov](../docs/unity/Saloon-in-Smichov.jpg) · [Body and cabin](Tools/PlayerSaloon/Assembled/README.md) · [Drive checks](Tools/PlayerSaloon/Dynamics/README.md) · [Listen to the saloon, then the crossover](../docs/unity/Saloon-versus-crossover.mp3)
 
 ## Controls
 

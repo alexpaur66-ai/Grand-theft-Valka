@@ -22,7 +22,7 @@ namespace PragueDrive
         internal string NearStreet { get; private set; }
         internal string VehicleName => CanContinue ? ParkingVehicles.Name(saved.Vehicle) : "";
 
-        internal ParkingMemory(IParkingStore store, ParkingSafety safety, bool crossoverAvailable)
+        internal ParkingMemory(IParkingStore store, ParkingSafety safety, ParkingFleet available)
         {
             this.store = store;
             this.safety = safety;
@@ -31,10 +31,10 @@ namespace PragueDrive
             stored = value;
             HasRecord = !string.IsNullOrEmpty(value);
             if (ParkingRecord.Decode(value, out var record) == ParkingResult.Ok &&
-                safety.Check(record, crossoverAvailable, default, out var place) == ParkingResult.Ok) Update(record, place);
+                safety.Check(record, available, default, out var place) == ParkingResult.Ok) Update(record, place);
         }
 
-        internal ParkingResult Remember(DriveModel car, bool crossoverAvailable, in DriveObstacle player)
+        internal ParkingResult Remember(DriveModel car, ParkingFleet available, in DriveObstacle player)
         {
             if (!Available) return ParkingResult.StorageUnavailable;
             string encoded = safety.Here(car).Encode();
@@ -42,7 +42,7 @@ namespace PragueDrive
             // wheel position at a kerb and rotation of the door approach.
             var result = ParkingRecord.Decode(encoded, out var record);
             if (result != ParkingResult.Ok) return result;
-            result = safety.Check(record, crossoverAvailable, in player, out var place);
+            result = safety.Check(record, available, in player, out var place);
             if (result != ParkingResult.Ok) return result;
             if (encoded != stored && !store.TryWrite(encoded)) return ParkingResult.StorageUnavailable;
             stored = encoded;
@@ -50,12 +50,12 @@ namespace PragueDrive
             return ParkingResult.Ok;
         }
 
-        internal ParkingResult CheckResume(bool crossoverAvailable, out ParkingVehicle id, out FreeDriveMap.Place place)
+        internal ParkingResult CheckResume(ParkingFleet available, out ParkingVehicle id, out FreeDriveMap.Place place)
         {
             id = saved.Vehicle;
             place = default;
             if (!CanContinue) return ParkingResult.Missing;
-            var result = safety.Check(saved, crossoverAvailable, default, out place);
+            var result = safety.Check(saved, available, default, out place);
             if (result != ParkingResult.Ok) CanContinue = false;
             return result;
         }

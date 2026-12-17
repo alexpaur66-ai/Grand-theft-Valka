@@ -6,6 +6,8 @@ namespace PragueDrive
     public sealed partial class PragueGame
     {
         ParkingMemory parkingMemory;
+        ParkingFleet AvailableFleet => (crossoverUnavailable ? ParkingFleet.Standard : ParkingFleet.Crossover) |
+            (saloonUnavailable ? ParkingFleet.Standard : ParkingFleet.Saloon);
         float parkingStill;
         bool readyToRemember;
 
@@ -32,7 +34,7 @@ namespace PragueDrive
         void ConfigureParking(IParkingStore store, string route, string outbound, string inbound, string opposite)
         {
             var checks = new ParkingSafety(ground, Map, walk, vehicles.Boxes, crowd.Boxes, route, outbound, inbound, opposite);
-            parkingMemory = new ParkingMemory(store, checks, !crossoverUnavailable);
+            parkingMemory = new ParkingMemory(store, checks, AvailableFleet);
         }
 
         void TrackParkingStop(float dt) => parkingStill = !Car.RestoredSafePose && Car.BodySpeed <= DriveModel.Stopped
@@ -53,7 +55,7 @@ namespace PragueDrive
                 ParkingNotice = "Stop for one second before getting out.";
                 return;
             }
-            var result = parkingMemory.Remember(Car, !crossoverUnavailable, walk.Body);
+            var result = parkingMemory.Remember(Car, AvailableFleet, walk.Body);
             ParkingNotice = result switch
             {
                 ParkingResult.Ok => "Parking remembered for the next launch.",
@@ -77,18 +79,18 @@ namespace PragueDrive
             if (State != Mode.Ready) return;
             if (!CanContinueParking) { Drive(); return; }
             var original = ParkingVehicles.Current(Car);
-            var result = parkingMemory.CheckResume(!crossoverUnavailable, out var vehicle, out var place);
-            if (result == ParkingResult.Ok && original != vehicle && !SwitchVehicle(false))
+            var result = parkingMemory.CheckResume(AvailableFleet, out var vehicle, out var place);
+            if (result == ParkingResult.Ok && original != vehicle && !SwitchVehicle(false, ParkingVehicles.Body(vehicle)))
                 result = ParkingResult.VehicleUnavailable;
             if (result == ParkingResult.Ok)
             {
                 ResetTo(place);
                 // ResetTo refreshes the traffic and residents. Never expose
                 // a placement they cannot leave clear after that refresh.
-                result = parkingMemory.CheckResume(!crossoverUnavailable, out _, out _);
+                result = parkingMemory.CheckResume(AvailableFleet, out _, out _);
                 if (result != ParkingResult.Ok)
                 {
-                    if (ParkingVehicles.Current(Car) != original) SwitchVehicle(false);
+                    if (ParkingVehicles.Current(Car) != original) SwitchVehicle(false, ParkingVehicles.Body(original));
                     ResetTo(Map.Starts[0]);
                 }
             }

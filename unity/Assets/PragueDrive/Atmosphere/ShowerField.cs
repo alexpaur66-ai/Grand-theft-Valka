@@ -164,11 +164,13 @@ namespace PragueDrive
             if (rain <= 0) return 0;
             const float radians = PI / 180;
             float yaw = pose.Yaw * radians;
-            if (pose.Crossover)
+            if (pose.Body != VehicleBody.Gt)
             {
-                // Midpoint of the centre column in the baked crossover pane.
+                // Midpoint of the centre column of each fitted windscreen.
                 var rotation = Quaternion.CreateFromYawPitchRoll(yaw, pose.Pitch * radians, pose.Roll * radians);
-                var centre = Vector3.Transform(new Vector3(0, 1.1825f - .508f, .7443f), rotation);
+                var local = pose.Crossover ? new Vector3(0, 1.1825f - .508f, .7443f)
+                    : new Vector3(0, 1.1325f - .508f, .650f);
+                var centre = Vector3.Transform(local, rotation);
                 return rain * (1 - CoverAt(roofs, (float)pose.X + centre.X, pose.BodyHeight + .508f + centre.Y, (float)pose.Z + centre.Z));
             }
             return rain * (1 - CoverAt(roofs, (float)pose.X + .65f * Sin(yaw), pose.BodyHeight + 1.055f,

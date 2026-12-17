@@ -18,15 +18,16 @@ static class ParkingSessions
 
     internal static void Check(string assets)
     {
-        foreach (bool useCross in new[] { false, true })
+        foreach (VehicleBody body in Enum.GetValues<VehicleBody>())
         {
-            var store = RememberAtRadlicka(assets, useCross);
+            bool useCross = body == VehicleBody.Crossover;
+            var store = RememberAtRadlicka(assets, body);
             var restart = new PragueGame(assets, store, title: true);
             var opening = Pose(restart);
-            restart.Require(restart.CanContinueParking && !restart.Car.IsCrossover && opening.X > -100,
+            restart.Require(restart.CanContinueParking && restart.Car.Body == VehicleBody.Gt && opening.X > -100,
                 "The title moved or switched the car before consent");
             restart.Require(restart.ParkingStreet.Contains("Radlická") && restart.ParkingVehicleName ==
-                (useCross ? "Crossover" : "Vltava GT"), "The title did not identify the saved street and car");
+                (useCross ? "Crossover" : body == VehicleBody.Saloon ? "City Saloon" : "Vltava GT"), "The title did not identify the saved street and car");
             restart.Tick(A);
             restart.Tick(A);
             restart.Require(restart.State == Mode.Ready, "Held A continued before controller neutral");
@@ -34,7 +35,7 @@ static class ParkingSessions
             if (useCross) restart.ContinueParkingWithReset(A);
             else restart.ContinueParkingWithReset(keys: new[] { Key.Return, Key.W });
             var resumed = Pose(restart);
-            restart.Require(restart.Car.IsCrossover == useCross && restart.State == Mode.Driving &&
+            restart.Require(restart.Car.Body == body && restart.State == Mode.Driving &&
                 Math.Abs(resumed.X + 200.07f) < .011f && Math.Abs(resumed.Z + 101.12f) < .011f &&
                 Math.Abs(resumed.Yaw - 171.3f) < .011f && store.Writes == 1 && store.Removes == 0,
                 "A restarted instance did not restore the saved pose and vehicle");
@@ -45,13 +46,13 @@ static class ParkingSessions
             }
             restart.Tick();
             restart.Require(Pose(restart) == resumed, "Continuing applied a stale input or displaced the car");
-            Console.WriteLine($"PASS {(useCross ? "crossover with A" : "Vltava GT with Enter")} restored after restart");
+            Console.WriteLine($"PASS {restart.CarName} with {(useCross ? "A" : "Enter")} restored after restart");
 
-            if (!useCross) Refusals(assets, store.Value);
+            if (body == VehicleBody.Gt) Refusals(assets, store.Value);
         }
     }
 
-    static Store RememberAtRadlicka(string assets, bool useCross)
+    static Store RememberAtRadlicka(string assets, VehicleBody body)
     {
         var store = new Store();
         var first = new PragueGame(assets, store, title: true);
@@ -60,7 +61,7 @@ static class ParkingSessions
         first.Tick(keys: new[] { Key.Return });
         first.Require(!first.CanContinueParking && first.State == Mode.Driving && Pose(first) == opening,
             "An empty store changed the ordinary Anděl start");
-        first.PlaceForParking(-200.07f, -101.12f, 171.3f, useCross);
+        first.PlaceForParking(-200.07f, -101.12f, 171.3f, body);
 
         // A perfectly still fresh teleport has yet to settle in play.
         first.Tick(keys: new[] { Key.F });
@@ -98,11 +99,11 @@ static class ParkingSessions
         first.Tick();
         first.Tick(keys: new[] { Key.Escape });
         first.Tick();
-        if (useCross) first.Tick(RightShoulder);
+        if (body == VehicleBody.Crossover) first.Tick(RightShoulder);
         else first.Tick(keys: new[] { Key.T });
         first.Require(store.Writes == 1 && first.HasRememberedParking &&
             ParkingRecord.Decode(store.Value, out var record) == ParkingResult.Ok &&
-            record.Vehicle == (useCross ? ParkingVehicle.Crossover : ParkingVehicle.VltavaGt),
+            ParkingVehicles.Body(record.Vehicle) == body,
             "Explicit save did not record the car: " + first.ParkingNotice);
         return store;
     }

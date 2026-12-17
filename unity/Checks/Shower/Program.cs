@@ -138,6 +138,18 @@ static class Program
 
     static void Shelter(DistrictGround district)
     {
+        // An eave halfway between the two pane centres. Check both at one
+        // pose and again above the saloon glass after the roof extends.
+        var canopy = new[] { (new DriveObstacle(0, 0, 2, 2, 0), 1.1f) };
+        var pose = new RidePose { Body = VehicleBody.Saloon };
+        Check(GlassRain(1, canopy, pose) == 1, "The saloon read the lower GT pane");
+        pose.Body = VehicleBody.Gt;
+        Check(GlassRain(1, canopy, pose) == 0, "The GT pane moved");
+        pose.Body = VehicleBody.Saloon;
+        canopy[0].Item2 = 1.16f;
+        Check(GlassRain(1, canopy, pose) == 0, "The saloon read the higher crossover pane");
+        pose.Body = VehicleBody.Crossover;
+        Check(GlassRain(1, canopy, pose) == 1, "The crossover pane moved");
         var sight = new SightLine(district.Obstacles, overhangs: File.ReadAllText(Data("Overhangs.csv")));
         int checkedRoofs = 0, mostVisible = 0, garages = 0;
         foreach (var (roof, height) in sight.Overhangs)

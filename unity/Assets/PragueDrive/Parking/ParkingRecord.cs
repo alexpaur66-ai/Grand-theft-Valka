@@ -6,13 +6,47 @@ namespace PragueDrive
 {
     // Storage identifiers are permanent. A new drivable body needs its own
     // identifier, availability check and conversion in this one adapter.
-    internal enum ParkingVehicle : byte { VltavaGt = 0, Crossover = 1 }
+    internal enum ParkingVehicle : byte { VltavaGt = 0, Crossover = 1, CitySaloon = 2 }
+
+    [Flags]
+    internal enum ParkingFleet : byte
+    {
+        Standard = 0, Crossover = 1, Saloon = 2, All = Crossover | Saloon
+    }
 
     internal static class ParkingVehicles
     {
-        internal static bool Supported(ParkingVehicle id) => id == ParkingVehicle.VltavaGt || id == ParkingVehicle.Crossover;
-        internal static ParkingVehicle Current(DriveModel car) => car.IsCrossover ? ParkingVehicle.Crossover : ParkingVehicle.VltavaGt;
-        internal static string Name(ParkingVehicle id) => id == ParkingVehicle.Crossover ? "Crossover" : "Vltava GT";
+        internal static bool Supported(ParkingVehicle id, ParkingFleet available = ParkingFleet.All) => id switch
+        {
+            ParkingVehicle.VltavaGt => true,
+            ParkingVehicle.Crossover => (available & ParkingFleet.Crossover) != 0,
+            ParkingVehicle.CitySaloon => (available & ParkingFleet.Saloon) != 0,
+            _ => false
+        };
+
+        internal static ParkingVehicle Current(DriveModel car) => car.Body switch
+        {
+            VehicleBody.Gt => ParkingVehicle.VltavaGt,
+            VehicleBody.Crossover => ParkingVehicle.Crossover,
+            VehicleBody.Saloon => ParkingVehicle.CitySaloon,
+            _ => throw new ArgumentOutOfRangeException(nameof(car))
+        };
+
+        internal static VehicleBody Body(ParkingVehicle id) => id switch
+        {
+            ParkingVehicle.VltavaGt => VehicleBody.Gt,
+            ParkingVehicle.Crossover => VehicleBody.Crossover,
+            ParkingVehicle.CitySaloon => VehicleBody.Saloon,
+            _ => throw new ArgumentOutOfRangeException(nameof(id))
+        };
+
+        internal static string Name(ParkingVehicle id) => id switch
+        {
+            ParkingVehicle.VltavaGt => "Vltava GT",
+            ParkingVehicle.Crossover => "Crossover",
+            ParkingVehicle.CitySaloon => "City Saloon",
+            _ => ""
+        };
     }
 
     internal enum ParkingResult

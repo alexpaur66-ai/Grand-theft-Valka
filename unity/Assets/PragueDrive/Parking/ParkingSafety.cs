@@ -36,12 +36,11 @@ namespace PragueDrive
         internal ParkingRecord Here(DriveModel car) => new ParkingRecord(ParkingVehicles.Current(car),
             car.X, car.Z, car.Yaw, map.Closest(car.X, car.Z).Station, RouteKey);
 
-        internal ParkingResult Check(in ParkingRecord record, bool crossoverAvailable, in DriveObstacle player,
+        internal ParkingResult Check(in ParkingRecord record, ParkingFleet available, in DriveObstacle player,
                                      out FreeDriveMap.Place place)
         {
             place = default;
-            if (!ParkingVehicles.Supported(record.Vehicle) ||
-                record.Vehicle == ParkingVehicle.Crossover && !crossoverAvailable) return ParkingResult.VehicleUnavailable;
+            if (!ParkingVehicles.Supported(record.Vehicle, available)) return ParkingResult.VehicleUnavailable;
             if (!float.IsFinite(record.X) || !float.IsFinite(record.Z) || !float.IsFinite(record.Yaw) ||
                 FreeDriveMap.EdgeDistance(record.X, record.Z) < FreeDriveMap.DrivingRecoveryInset ||
                 !ground.TrySample(record.X, record.Z, out _)) return ParkingResult.OffRoad;
@@ -50,7 +49,8 @@ namespace PragueDrive
             bool revised = RouteKey != record.RouteKey;
             if (revised && Abs(street.Station - record.Station) > RouteTolerance) return ParkingResult.ChangedRoad;
 
-            if (ParkingVehicles.Current(probe) != record.Vehicle) probe.TrySwitchVehicle();
+            if (ParkingVehicles.Current(probe) != record.Vehicle && !probe.TrySwitchVehicle(ParkingVehicles.Body(record.Vehicle)))
+                return ParkingResult.VehicleUnavailable;
             probe.Reset(record.X, record.Z, record.Yaw);
             var box = probe.ContactBox;
             var centre = new Vector2(box.X, box.Z);

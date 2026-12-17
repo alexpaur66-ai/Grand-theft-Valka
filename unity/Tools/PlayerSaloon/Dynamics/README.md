@@ -1,6 +1,6 @@
 # Four-speed city saloon · tasks 392–394
 
-The [production simulation](../../../Assets/PragueDrive/Simulation) accepts three bodies. The GT remains the default. The saloon is available to simulation callers and checks. The player-facing picker, art, camera, walking, replay tape and sound still need their own integration before selecting it in game. See [AUDIT.md](AUDIT.md).
+The [production simulation](../../../Assets/PragueDrive/Simulation) accepts three bodies. The GT remains the default. Stop in the crossover and press **F5** to select the saloon. The [body, cabin and driver](../Assembled/README.md), [rear engine sound](../../Soundscape/SaloonEngine/README.md), walking contacts, replay and remembered parking all use this profile. The [original integration audit](AUDIT.md) records the scope at the time of the dynamics study.
 
 ## Selecting a body
 

@@ -115,6 +115,7 @@ static class Program
             ResidentWeatherReplay();
             PlatformReplay();
             SceneCuts();
+            DriveSaloon();
         }
 
         void ControllerReplay()
@@ -348,6 +349,49 @@ static class Program
             Tap(Y);
             game.Require(game.DriveCameraChanges == cameraChanges + 1, "The crossover lost fresh inputs after neutral");
             Console.WriteLine("PASS paint and vehicle changes discard both histories and preserve the input guard");
+        }
+
+        void DriveSaloon()
+        {
+            Idle(2 * Hz);
+            var parked = CarPose;
+            double end = game.ReplayNewest;
+            int changes = game.DriveCameraChanges;
+            game.Tick(Y, keys: new[] { Key.F5, Key.W });
+            game.Require(game.Car.IsSaloon && CarPose == parked && !game.OnFoot,
+                "F5 did not select the stopped saloon");
+            game.RequireFreshHistory(end, 0);
+            for (int i = 0; i < Hz; ++i) game.Tick(Y | DPadDown, keys: new[] { Key.W });
+            game.Require(!game.OnFoot && CarPose == parked && changes == game.DriveCameraChanges,
+                "A held pedal or camera control reached the saloon");
+            game.Tick();
+            double beforePaint = game.ReplayNewest;
+            game.Tick(keys: new[] { Key.Z });
+            game.RequireFreshHistory(beforePaint, 1);
+            game.Tick();
+            Tap(DPadDown);
+            game.Require(game.OnFoot && game.CanEnter && game.walk.TryGetGtDoor(out bool right, out _, out _) && !right,
+                "Saloon exit did not reach its fitted driver door");
+            Tap(Y);
+            game.Require(!game.OnFoot && CarPose == parked && game.Car.IsSaloon, "Re-entry moved the parked saloon");
+            for (int i = 0; i < 2 * Hz; ++i) game.Tick(keys: new[] { Key.W });
+            game.Require(game.Car.Kph > 5 && CarPose != parked, "Fresh throttle did not drive the saloon");
+            game.Tick(keys: new[] { Key.F5 });
+            game.Require(game.Car.IsSaloon, "F5 changed cars during a drive");
+            var stoppedAt = CarPose;
+            Tap(Menu);
+            Idle();
+            game.Require(game.State == Mode.Map && CarPose == stoppedAt, "Map pause moved the saloon");
+            Tap(Menu);
+            Wait(() => game.Car.BodySpeed <= .01f, 8, "The saloon failed to stop",
+                () => game.Tick(keys: new[] { Key.Space }));
+            game.Tick();
+            double beforeBack = game.ReplayNewest;
+            var final = CarPose;
+            game.Tick(keys: new[] { Key.F5 });
+            game.Require(game.Car.Body == VehicleBody.Gt && CarPose == final, "F5 did not close the three-car cycle");
+            game.RequireFreshHistory(beforeBack, 0);
+            Console.WriteLine("PASS saloon paint, driver door, held inputs, throttle, moving refusal, pause and return to the GT");
         }
 
         void SceneCuts()

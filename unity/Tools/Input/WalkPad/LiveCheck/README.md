@@ -14,4 +14,6 @@ The runner compiles the game's current input dispatch methods and the full repla
 
 Source extraction errors report the source file and line. Input or capture failures report the frame and the player's position. The harness uses headless view adapters. Unity presentation, photo capture and physical device behavior still need a player check.
 
-The parking scenario starts separate game instances on the same fake store. It checks explicit map saves for both cars, Enter and A at the title, held and fresh presses, an occupied or corrupt bookmark, the Anděl start and Forget. The tram round trip then starts from a restored GT. The fixture has no access to desktop PlayerPrefs.
+The parking scenario starts separate game instances on the same fake store. It checks explicit map saves for all three cars, Enter and A at the title, held and fresh presses, an occupied or corrupt bookmark, the Anděl start and Forget. The tram round trip then starts from a restored GT. The fixture has no access to desktop PlayerPrefs.
+
+The driving sequence taps F5 from the stopped GT and again from the crossover. Holding W and the camera button through the second change leaves the new saloon still. The test changes its paint, checks the left door, re-enters on Y, drives with a fresh pedal, checks refusal while moving, pauses and brakes. A final F5 restores the GT at the same pose and empties every replay history.
