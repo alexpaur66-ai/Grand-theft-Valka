@@ -208,8 +208,7 @@ def district():
 def make_layers(include_extensions=True):
     if include_extensions:
         from DriveLinks import corridor
-        from AndelLoop import loop as andel_loop
-        return andel_loop.extend(corridor.extend(district()))
+        return corridor.extend(district())
     envelope = sh.set_precision(sh.box(*OUTER), STEP)
     roads, paths, plazas, tracks, gravel = [], [], [], [], []
     for f in layer('roads')['features']:
