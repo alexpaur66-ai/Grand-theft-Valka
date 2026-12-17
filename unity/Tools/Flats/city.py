@@ -233,6 +233,9 @@ def _desk(m):
     m.oval(HEAD_PIVOT, (0.012, 0.012, 0.012), CHROME, 'metal')
     back = _sub(HEAD_PIVOT, _mul(_AX, 0.015))
     m.rod(back, _add(HEAD_PIVOT, _mul(_AX, 0.035)), 0.022, PETROL, 'metal', 16)
+    # Collar grips the rear ring and the base of the bulb.
+    m.rod(_add(HEAD_PIVOT, _mul(_AX, 0.029)), _add(HEAD_PIVOT, _mul(_AX, 0.044)),
+          0.031, PETROL, 'metal', 20, 0.030)
     _frustum(m, _add(HEAD_PIVOT, _mul(_AX, 0.035)), _AX, 0.03, 0.075, 0.085, 20, PETROL, CREAM)
     m.oval(_BULB, (0.022, 0.022, 0.022), '#fff0c4', 'glow')
     # Camera on the inlay.
@@ -298,12 +301,12 @@ def _chair(m):
         y = 0.80 + 0.10 * sin(t)
         hoop.append((-0.146 * cos(t), y, z_back(y)))
     _path(m, hoop, 0.0155, WALNUT, 'wood', 10)
-    # Inner loop.
+    # Inner loop, joined to both rear posts at its widest point.
     loop = []
     for i in range(19):
         t = 2 * pi * i / 18
         y = 0.70 + 0.125 * sin(t)
-        loop.append((0.095 * cos(t), y, z_back(y) + 0.002))
+        loop.append((0.129 * cos(t), y, z_back(y) + 0.002))
     _path(m, loop, 0.011, WALNUT, 'wood', 8)
     # Leg ring.
     ring = [(0.222 * cos(2 * pi * i / 24), 0.26, 0.028 + 0.222 * sin(2 * pi * i / 24) * 0.98) for i in range(25)]

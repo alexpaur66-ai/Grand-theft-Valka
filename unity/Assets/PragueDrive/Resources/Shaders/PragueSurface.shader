@@ -81,6 +81,7 @@ Shader "Prague Drive/Surface"
             float4 positionCS : SV_POSITION;
             float2 uv : TEXCOORD0;
             half alpha : TEXCOORD1;
+            float2 plan : TEXCOORD2;
             UNITY_VERTEX_OUTPUT_STEREO
         };
 
@@ -90,6 +91,7 @@ Shader "Prague Drive/Surface"
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
             o.positionCS = TransformObjectToHClip(SurfacePosition(input));
+            o.plan = TransformObjectToWorld(SurfacePosition(input)).xz;
             o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
             o.alpha = input.color.a * _BaseColor.a;
             return o;
@@ -128,6 +130,7 @@ Shader "Prague Drive/Surface"
             float4 _PragueLamps[8];
             float4 _PragueHead, _PragueForward;
             float4 _PragueTramHead, _PragueTramForward;
+            float4 _PragueRoomFront, _PragueRoomLight;
 
             struct SurfaceDataPD
             {
@@ -136,6 +139,7 @@ Shader "Prague Drive/Surface"
                 half3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 half4 color : TEXCOORD3;
+                half4 transfer : TEXCOORD4;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -156,6 +160,19 @@ Shader "Prague Drive/Surface"
                     o.color.rgb = SRGBToLinear(input.color.rgb);
                 #endif
                 o.color *= _BaseColor;
+                o.transfer = 0;
+                if (_Finish == 14)
+                {
+                    // The indoor pack carries two exact 16-bit integers per
+                    // vertex. Separate their low and high bytes before the
+                    // rasterizer interpolates irradiance across each face.
+                    float2 hi = floor(input.uv / 256);
+                    float2 lo = input.uv - 256 * hi;
+                    o.transfer = half4(lo.x, hi.x, lo.y, hi.y) / 255;
+                    // Vinyl stores two coordinates in the colour bytes.
+                    if (round(input.color.a * 255) == 16)
+                        o.uv = (input.color.rg * 255 - 128) / 840;
+                }
                 return o;
             }
 
@@ -362,10 +379,16 @@ Shader "Prague Drive/Surface"
                 return lamp.w * half3(1, .67, .35) * beam * (paint + .58 * glint);
             }
 
+            #include "PragueRoom.hlsl"
+
             half4 SurfaceFragment(SurfaceDataPD input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float3 pos = input.positionWS;
+                UNITY_BRANCH if (_Finish == 14) return RoomSurface(input);
+                // Show the real street beyond the windows. The old exterior
+                // wall still casts its shadow. No second camera is needed.
+                if (_PragueRoomFront.w > 0) clip(dot(pos.xz, _PragueRoomFront.xy) + _PragueRoomFront.z);
                 half4 texel = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half4 paint = input.color * texel;
                 if (_Mode == 1) clip(paint.a - 0.47);
@@ -584,9 +607,16 @@ Shader "Prague Drive/Surface"
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex DepthVertex
-            #pragma fragment DepthFragment
+            #pragma fragment StreetDepth
             #pragma multi_compile_instancing
             #pragma multi_compile_local_vertex _ PRAGUE_BREEZE
+            float4 _PragueRoomFront;
+            half4 StreetDepth(DepthData input) : SV_Target
+            {
+                if (_PragueRoomFront.w > 0 && _Finish != 14)
+                    clip(dot(input.plan, _PragueRoomFront.xy) + _PragueRoomFront.z);
+                return DepthFragment(input);
+            }
             ENDHLSL
         }
     }

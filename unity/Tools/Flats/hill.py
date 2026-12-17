@@ -279,7 +279,7 @@ def _floor_lamp(m):
         _leg(m, foot, top, 0.012, 0.018, OAK)
     m.rod((0.0, 0.585, 0.0), (0.0, 0.665, 0.0), 0.031, BRASS, 'metal', 16)
     m.rod((0.0, 0.665, 0.0), (0.0, 1.30, 0.0), 0.011, BRASS, 'metal', 12)
-    m.rod((0.0, 1.30, 0.0), (0.0, 1.405, 0.0), 0.018, BLACK, 'metal', 12)
+    m.rod((0.0, 1.30, 0.0), (0.0, 1.435, 0.0), 0.018, BLACK, 'metal', 12)
     m.oval(BULB, (0.03, 0.045, 0.03), '#fff1c8', 'glow')
     # Shade: moss linen outside, pale lining inside, brass rims and spider.
     y0, y1, r0, r1 = 1.34, 1.68, 0.21, 0.13

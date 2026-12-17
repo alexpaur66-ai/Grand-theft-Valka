@@ -34,6 +34,7 @@ Shader "Prague Drive/Street Shower"
             CBUFFER_END
 
             float _PragueWeather;
+            float4 _PragueRoomFront;
 
             struct Attributes
             {
@@ -131,6 +132,8 @@ Shader "Prague Drive/Street Shower"
                     radius = span * .5;
                 }
                 float3 local = mul(_ShowerBody, float4(p, 1)).xyz;
+                if (_PragueRoomFront.w > 0 && dot(p.xz, _PragueRoomFront.xy) + _PragueRoomFront.z < 0)
+                    opacity = 0;
                 // Leave clearance for both ends of the trail even at top speed.
                 float edge = max(max(abs(local.x) - 1.35, abs(local.z) - 2.55), local.y - 1.28);
                 float distanceToEye = length(p - eye);

@@ -70,13 +70,15 @@ namespace PragueDrive
             lastX = lastZ = float.NaN;
         }
 
-        public void Update(float playerX, float playerZ, bool onFoot)
+        public void Update(float playerX, float playerZ, bool onFoot, bool? atEntrance = null)
         {
             if (!Active) return;
             float dx = X - playerX, dz = Z - playerZ;
             float direct = Sqrt(dx * dx + dz * dz);
             bool valid = direct < float.PositiveInfinity;
-            Arrived = direct <= (Arrived ? 12 : 8);
+            // A street-sized arrival circle also covers the pavement opposite
+            // some doorways. Let the walking interaction resolve those pins.
+            Arrived = onFoot && atEntrance.HasValue ? atEntrance.Value : direct <= (Arrived ? 12 : 8);
             if (onFoot || Arrived || !connected || !valid)
             {
                 line.Clear();

@@ -196,6 +196,9 @@ def _sink(m, t):
         m.rod((-0.56, ry, z), (-0.07, ry, z), 0.004, CHROME, 'metal', 6)
     for x in (-0.56, -0.07):
         m.rod((x, ry, -0.20), (x, ry, 0.20), 0.004, CHROME, 'metal', 6)
+    # Crossbars carry the cups, the upright plates and both rows of tines.
+    for z in (-0.125, 0.02, 0.07, 0.12):
+        m.rod((-0.56, ry, z), (-0.07, ry, z), 0.0045, CHROME, 'metal', 8)
     for k in range(12):
         x = -0.54 + 0.04 * k
         m.rod((x, ry, 0.02), (x, 0.99, 0.02), 0.0025, CHROME, 'metal', 4)
@@ -215,8 +218,8 @@ def _sink(m, t):
         m.rod(b, (b[0] + 0.01 * cos(a), ry + 0.20 + 0.01 * rng.random(), b[2] + 0.01 * sin(a)), 0.0035,
               (CHROME, WOOD)[k % 2], 'metal' if k % 2 == 0 else 'wood', 6)
     # Tea towel over the left door handle.
-    m.box((-0.04, 0.60, -0.279), (0.16, 0.12, 0.003), t['trim'], 'fabric')
-    m.box((-0.04, 0.684, -0.2745), (0.16, 0.012, 0.012), t['trim'], 'fabric')
+    m.box((-0.04, 0.623, -0.279), (0.16, 0.12, 0.003), t['trim'], 'fabric')
+    m.box((-0.04, 0.679, -0.2745), (0.158, 0.012, 0.014), t['trim'], 'fabric')
     for k in range(3):
         m.box((-0.04, 0.57 + 0.03 * k, -0.2808), (0.16, 0.006, 0.0006), WHITE, 'fabric')
     return dict(ANCHORS['sink'])
@@ -303,16 +306,18 @@ def _breakfast(m, t):
     for k, name in enumerate(('mug_a', 'mug_b')):
         mx, my, mz = ANCHORS['breakfast'][name]
         col = (t['mug'], t['mug2'])[k]
-        m.rod((mx, 0.763, mz), (mx, my - 0.001, mz), 0.04, col, 'ceramic', 24, 0.042)
+        base_y = 0.763 if k == 0 else ANCHORS['breakfast']['table_top'][1]
+        m.rod((mx, base_y, mz), (mx, my - 0.001, mz), 0.04, col, 'ceramic', 24, 0.042)
         m.rod((mx, my - 0.001, mz), (mx, my, mz), 0.036, COFFEE, 'paint', 20)
         side = 1 if k == 0 else -1
         handle = [(mx + side * (0.04 + 0.03 * sin(a)), my - 0.05 + 0.03 * cos(a), mz) for a in
                   (0.0, pi / 4, pi / 2, 3 * pi / 4, pi)]
         _path(m, handle, 0.0055, col, 'ceramic', 8)
     # Milk jug and a vase of sprigs.
-    m.rod((-0.36, 0.763, 0.15), (-0.36, 0.85, 0.15), 0.04, WHITE, 'ceramic', 20, 0.032)
+    table_y = ANCHORS['breakfast']['table_top'][1]
+    m.rod((-0.36, table_y, 0.15), (-0.36, 0.85, 0.15), 0.04, WHITE, 'ceramic', 20, 0.032)
     m.rod((-0.36, 0.85, 0.15), (-0.40, 0.858, 0.15), 0.01, WHITE, 'ceramic', 8, 0.006)
-    m.rod((0.40, 0.763, -0.14), (0.40, 0.87, -0.14), 0.035, t['trim'], 'ceramic', 20, 0.024)
+    m.rod((0.40, table_y, -0.14), (0.40, 0.87, -0.14), 0.035, t['trim'], 'ceramic', 20, 0.024)
     for k in range(5):
         a = 2 * pi * k / 5
         tip = (0.40 + 0.05 * cos(a), 0.95 + 0.04 * rng.random(), -0.14 + 0.05 * sin(a))
