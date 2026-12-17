@@ -1,0 +1,77 @@
+# GT doors
+
+The bake cuts the two doors of the 1974 Vltava GT out of the coachwork from `src/coupe.js` and stores each one as a separate part, `doorL` and `doorR`. Each door turns about a vertical hinge at the foot of the A-pillar. [doors.mjs](doors.mjs) holds the outline, the cutting and the swing. [bake.py](bake.py) checks the result and writes [doors.json](doors.json). `GtView` drives the doors in the game through [GtDoorSwing.cs](../../Assets/PragueDrive/Runtime/GtDoorSwing.cs).
+
+All figures come from the game model. The car is fictional, so none of them describes a real vehicle.
+
+## What belongs to a door
+
+The outline follows the shut lines that `src/coupe.js` already draws on the body:
+
+- **Lower door.** The drawn seam (`SEAM`) runs from z −0.789 to +0.566 in Three.js metres. Its upper edge is a straight line 17 mm above the belt.
+- **Window.** The window runs from the A-pillar line (`front(t)`) back to the centre of the divider between the door and quarter glass (`pillar(t)`), and up to the roof rail.
+
+A primitive becomes part of a door when it lies wholly more than 0.6 m outboard. On large shells that span the car, such as the enamel, each triangle is tested on its own and must lie more than 0.74 m outboard. With these limits the tub (0.6905 m), the dashboard (0.6925 m) and the seats stay on the body. The door card (0.704–0.752 m), its top rail and the inner pull each move as one piece.
+
+| Moves with the door | Stays on the body |
+| --- | --- |
+| Outer skin and shoulder between the shut lines | A-pillar, roof, quarter panel, sill and coach stripes |
+| Door glass, including the vent pane and its bar | Quarter glass and sail louvres |
+| Belt moulding from the hinge line back | A 17 cm stub of the belt moulding ahead of the lower shut line, with the glass under it |
+| Mirror, outer handle and lock | Tub, dashboard, seats, wheels, calipers, lamps, driver |
+| Door card, top rail and inner pull | Rear of the card behind the shut line |
+| The door half of each shut-line, frame and divider tube | The body half of the same tubes |
+
+Tubes that lie on a shut line are cut lengthwise along their centre, leaving a half-round edge on both sides of the gap.
+
+## Closed fit
+
+No vertex moves. A triangle that crosses the outline is cut along it. Normals, UVs and vertex colours are interpolated, so the copper gradient continues across the cut. `bake.py` fails if the summed area of any material changes. A door's transform equals the body's when it is shut, so the closed silhouette and paint are unchanged.
+
+`GtView` copies the body's paint override to both doors. Each door renderer samples light and reflection probes at the centre of the body enamel's bounds, where the enamel samples them, so a shut door is lit like its frame.
+
+Every batch outside the four body materials is byte-identical to the previous bake. That covers the lamps, headlamps, lettering, driver, wheels, calipers and contact shadow.
+
+## Hinge and swing
+
+| Item | Unity car frame (+X right, +Z forward) |
+| --- | --- |
+| Hinge axis | x = ±0.870 m, z = +0.881 m, vertical |
+| Full opening | 60°, trailing edge outward |
+| Setter | `GtView.SetDoor(bool right, float open)` with `open` from 0 (shut) to 1 (60°), independent per side |
+
+The inner edge of the lower door tapers 0.09 m for each metre inboard of the hinge line. Without this bevel, a card cut square at the shut line passes through the quarter panel in the first degrees of opening (`doors.test.mjs`). `bake.py` sweeps every door vertex from 1° to 60° in 1° steps against the analytic outer skin. The deepest point stays 1.1 mm outside the skin.
+
+## Opening envelope
+
+These figures are for the right door. The left door is its mirror image. Outer reach is measured from the car's centreline. The body enamel is 0.909 m wide on each side at its widest, across the wheel arches.
+
+| Opening | Outer reach | Rearmost point (z) | Foremost point (z) |
+| --- | --- | --- | --- |
+| 0° (mirror) | 1.033 m | −0.566 m | +0.858 m |
+| 15° | 1.241 m | −0.550 m | +0.838 m |
+| 30° | 1.590 m | −0.453 m | +0.820 m |
+| 45° | 1.891 m | −0.265 m | +0.847 m |
+| 60° | 2.121 m | +0.001 m | +0.912 m |
+
+The door spans 0.280 m to 1.284 m above the road at every angle. At 60°, the mirror head swings 3 cm ahead of the hinge.
+
+## Cost
+
+The bake goes from 28 batches and 71,938 triangles to 36 batches and 77,025 triangles. Each door adds four renderers: paint, chrome, trim and glass.
+
+## Rebake
+
+```sh
+npm ci
+python3 -m pip install playwright
+python3 unity/Tools/Car/bake.py --chromium /path/to/chromium
+```
+
+Before the door change, this bake reproduced `Resources/Car/Vltava.bytes` byte for byte on Linux. `Lettering.png` rasterises its fonts differently between machines, so keep the committed texture unless the lettering itself changes. Until `Vltava.bytes` is rebaked, `GtView.HasDoors` is false and `SetDoor` stores the value without moving anything.
+
+## Open points
+
+- In the seat view, `GtView.SetSeat` hides the door panels along with the rest of the exterior, as `GtCabin` does for the body. The cockpit (`Cabin/Cockpit`) has no door of its own, so an open door does not show from the driver's seat.
+- The cut ends of the door card and belt moulding are open, like every other tube end on the car. They are visible only with the door open.
+- Collision of an open door with walls, parked cars or pedestrians is not modelled.

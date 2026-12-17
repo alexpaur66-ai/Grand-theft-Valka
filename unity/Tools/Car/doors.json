@@ -1,0 +1,96 @@
+{
+ "area": {
+  "chrome": {
+   "body": 0.9022,
+   "closed": 1.34,
+   "door": 0.4379
+  },
+  "glass": {
+   "body": 0.3724,
+   "closed": 1.3506,
+   "door": 0.9781
+  },
+  "paint": {
+   "body": 3.2689,
+   "closed": 4.713,
+   "door": 1.4441
+  },
+  "trim": {
+   "body": 4.1988,
+   "closed": 7.6965,
+   "door": 3.4977
+  }
+ },
+ "bodyHalfWidth": 0.909,
+ "envelope": [
+  {
+   "angle": 0,
+   "front": 0.8582,
+   "high": 1.284,
+   "low": 0.2805,
+   "outer": 1.0326,
+   "rear": -0.5657
+  },
+  {
+   "angle": 15,
+   "front": 0.8377,
+   "high": 1.284,
+   "low": 0.2805,
+   "outer": 1.2412,
+   "rear": -0.5495
+  },
+  {
+   "angle": 30,
+   "front": 0.8202,
+   "high": 1.284,
+   "low": 0.2805,
+   "outer": 1.5904,
+   "rear": -0.4528
+  },
+  {
+   "angle": 45,
+   "front": 0.8474,
+   "high": 1.284,
+   "low": 0.2805,
+   "outer": 1.8906,
+   "rear": -0.2651
+  },
+  {
+   "angle": 60,
+   "front": 0.9118,
+   "high": 1.284,
+   "low": 0.2805,
+   "outer": 2.1212,
+   "rear": 0.0007
+  }
+ ],
+ "hinge": [
+  0.87,
+  0,
+  0.881
+ ],
+ "intrusion": {
+  "doorL": {
+   "angle": 1,
+   "at": [
+    -0.8714,
+    0.6656,
+    0.789
+   ],
+   "depth": -0.0011,
+   "vertices": 2264
+  },
+  "doorR": {
+   "angle": 1,
+   "at": [
+    0.8716,
+    0.669,
+    0.789
+   ],
+   "depth": -0.0014,
+   "vertices": 2262
+  }
+ },
+ "maxOpen": 60,
+ "windowDeviation": 0.0014
+}
