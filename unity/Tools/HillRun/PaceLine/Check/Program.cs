@@ -48,7 +48,7 @@ static class Program
         public Trial(bool withPace = true)
         {
             Challenges.Select(DriveChallenges.HillName);
-            Pace = withPace ? new PaceLine(Challenges.Hill.Course) : null;
+            Pace = withPace ? Challenges.Pace : null;
         }
     }
 
@@ -128,12 +128,15 @@ static class Program
         var drive = GtDrive(a, 60, eager: true, stopAfter: 40f);
         Check(a.Hill.State == HillRunState.Running && a.Pace.Active, $"eager run live 40 s in, live delta {a.Pace.LiveDelta:F2} s");
         a.Challenges.Select(null);
-        a.Pace.Observe(a.Hill, 1 / 60f);
         Check(!a.Pace.Active && float.IsNaN(a.Pace.LiveDelta) && a.Pace.FlashRemaining == 0, "moving the pin away ends the comparison and clears the flash");
         a.Challenges.Select(DriveChallenges.HillName);
-        a.Pace.Observe(a.Hill, 1 / 60f);
         Check(a.Pace.Mode == PaceMode.Trace && Same(Snapshot(a.Pace), carefulTrace), "reselecting the hill run keeps the careful pace");
         _ = drive;
+        _ = GtDrive(a, 60, eager: false, stopAfter: 8f);
+        Check(a.Pace.Active, "live comparison before vehicle change");
+        a.Challenges.SetVehicle(false);
+        Check(!a.Pace.Active && a.Pace.FlashRemaining == 0 && Same(Snapshot(a.Pace), carefulTrace),
+              "switching vehicle hides the gap immediately and preserves the reference");
     }
 
     static void Report(Drive d)
@@ -256,9 +259,22 @@ static class Program
             float gas = Math.Clamp(force / traction, 0, 1), brake = Math.Clamp(-force / 9.6f, 0, 1);
             vehicles.Step(car, dt);
             car.Step(dt, gas, brake, steer, stopAt - s < 1.8f);
+            if (trial.Pace == null)
+            {
+                // Independent control. Bypass DriveChallenges.Step, which now owns the pace.
+                var sample = HillRunSample.Of(car, dt, inCar: true);
+                sample.Teleported = car.RestoredSafePose;
+                run.Update(sample);
+                continue;
+            }
             trial.Challenges.Step(car, dt, onFoot: false);
-            if (trial.Pace == null) continue;
-            trial.Pace.Observe(run, dt);
+            if (lastSplits == 0 && trial.Pace.FlashRemaining > 0)
+            {
+                float time = run.Elapsed, remaining = trial.Pace.FlashRemaining;
+                trial.Challenges.Step(car, .25f, onFoot: false, paused: true);
+                Check(run.Elapsed == time && trial.Pace.FlashRemaining == remaining,
+                      "pausing freezes both elapsed time and the last line display");
+            }
             if (run.Splits.Count > lastSplits)
             {
                 d.SplitDelta.Add(run.Splits[^1].DeltaTime);

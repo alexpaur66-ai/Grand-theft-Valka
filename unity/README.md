@@ -124,6 +124,8 @@ Open the map with **M**, press **Tab**, then **/**. Both challenges are optional
 * **[Hill run](../docs/unity/Gt-hill-run.png)**. Search for `hill run`. Start in the parked GT at Anděl, resume and press **Enter** or controller **A** to arm the course. The clock starts as you cross the line. Follow the gold route to Kesnerka and pass all eight gates in order. Try to keep the full 1,000 points with clean corners, gentle braking and a speed below 50 km/h. Time breaks a tie.
 * **[Precision parking](../docs/unity/Gt-park.png)**. Search for `park challenge`. Start in the south court at Ženské domovy for a straight bay, or choose Radlická or Pod Děvínem for a kerbside challenge. Within 25 m the diagram shows your position and heading. Hold **Shift** for slow manoeuvres. Get the whole car inside the markings, straighten up, and keep still for 1.5 seconds. Pull out and stop nearby to retry with **Enter** or **A**.
 
+After your first completed **Hill run**, try again to see your gap against the best clean score. Minus means ahead, plus means behind. The mint mark shows your best run's progress through this gate. The white mark shows yours. Crossing a gate holds its exact split for four seconds. An older best with only gate times shows **EST. GAP** between gates. The [pace check](Tools/HillRun/PaceLine/README.md) covers saved records and interrupted attempts.
+
 The pictures are offline layouts of the HUD over district views. See the [hill scoring](Checks/HillRun/README.md) and [parking tests](Checks/ParkingPlaces/README.md).
 
 ## Pull into the garage on Pod Děvínem

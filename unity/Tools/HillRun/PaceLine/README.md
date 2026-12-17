@@ -1,6 +1,6 @@
 # PaceLine: race your own best hill run
 
-Tasks 302–304 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7795505823). An optional live comparison for the [hill run](../../../Checks/HillRun/README.md) (Anděl → Kesnerka, start + 8 timed lines). Pure C# in [`PaceLine.cs`](PaceLine.cs), a standalone check in [`Check/`](Check/), and [`HOOKS.md`](HOOKS.md) for integration. Branched from main `70f454c`.
+Tasks 302–304 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7795505823). An optional live comparison for the [hill run](../../../Checks/HillRun/README.md) (Anděl → Kesnerka, start + 8 timed lines). The [production timing code](../../../Assets/PragueDrive/HillRun/PaceLine.cs), [check program](Check/) and [player notes](HOOKS.md) use the same challenge coordinator.
 
 ```sh
 dotnet run -c Release --project unity/Tools/HillRun/PaceLine/Check
@@ -53,7 +53,7 @@ Kinematic walker along the route line (exact clock):
 
 ## Limits
 
-- No Unity editor or player ran. The HUD snippet in `HOOKS.md` is untested; where the gap sits on the card is a layout call.
+- The simulation exercises the live challenge coordinator. The Windows Unity player is still needed to check HUD readability and persistence on a real computer.
 - "Clean" means HillRun's best by its own score-first rule, not "zero contacts": a best with a contact is still the reference if nothing scored higher.
 - The live delta compares clocks at the same route station. On the frame before a line it can differ from the split delta by up to about 0.1 s, because the line is timed where the car crosses it.
 - The 4 s flash and the 10 m bin are design choices.

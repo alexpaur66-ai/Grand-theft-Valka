@@ -1,59 +1,15 @@
-# PaceLine hooks (for the integrator)
+# Comparing hill runs
 
-Targets main `70f454c`. Nothing here is applied. Four small edits; HillRun, its save key and its string format stay as they are.
+Search for `hill run` from the GT at Anděl and complete a run. Repeat the course to see the comparison. The higher clean score wins. The faster time breaks a tie.
 
-## 1. Compile the class
+The upper mint mark shows how far the best run was through this gate at the current time. The white mark below shows how far you have reached. The gap compares times at the same point on the course. Minus means ahead, plus means behind. For four seconds after each gate the card shows the gate number and the difference measured at that line. The final gate leads straight to the results card.
 
-Move `Tools/HillRun/PaceLine/PaceLine.cs` to `Assets/PragueDrive/HillRun/PaceLine.cs` (new `.meta`), and add the same path to `Checks/HillRun/HillRun.csproj` if the suite should cover it. It uses only `System`, so no asmdef change.
+## Code
 
-## 2. Own one instance beside the hill run (`Runtime/DriveChallenges.cs`)
+* [DriveChallenges](../../../Assets/PragueDrive/Runtime/DriveChallenges.cs) constructs the recorder with the active hill course. Every scoring frame advances the hill run first. Pausing freezes both timers. Cancelling a pin, changing vehicles, travelling or leaving the GT cancels the in-progress comparison.
+* [PragueGame](../../../Assets/PragueDrive/Runtime/PragueGame.Challenges.cs) reads the existing best before reading `PragueDrive.HillRun.AndelKesnerka.Pace.v1`. Only a newly accepted best writes both keys. Old scores and their format are preserved. The standalone player uses PlayerPrefs. The editor, batch smoke checks and tests use session state.
+* [DrivePanel](../../../Assets/PragueDrive/Runtime/DrivePanel.Challenges.cs) keeps the clean score and the next line visible. A missing trace with valid gate times shows **EST. GAP** between gates. An incomplete or mismatched trace never overrides a valid score.
 
-```csharp
-internal PaceLine Pace { get; }
-// constructor, after Hill = new HillRun(...):
-Pace = new PaceLine(Hill.Course);
-```
+## Check on Windows
 
-## 3. Observe every frame, then store (`Runtime/PragueGame.Challenges.cs`)
-
-```csharp
-const string HillPaceKey = "PragueDrive.HillRun.AndelKesnerka.Pace.v1";   // separate from HillBestKey
-
-// InitChallenges, right after Challenges.Hill.ImportBest(...):
-Challenges.Pace.Import(PlayerPrefs.GetString(HillPaceKey), Challenges.Hill);   // false = gate-only or nothing
-
-// ScoreChallenges, replacing its first line:
-bool best = Challenges.Step(Car, seconds, OnFoot);
-Challenges.Pace.Observe(Challenges.Hill, seconds);       // must run before the save below
-if (!best || !challengeStorage) return;
-// ...and inside the HillSelected branch, after SetString(HillBestKey, ...):
-PlayerPrefs.SetString(HillPaceKey, Challenges.Pace.Export());
-```
-
-`Observe` notices voids, cancels, pin changes and restarts on its next call, so `Invalidate`, `Select` and `SetVehicle` need no extra call. If the game skips `ScoreChallenges` while paused, the next call catches up; the HUD guard below keeps a stale value off screen.
-
-## 4. Show it in the running hill card (`Runtime/DrivePanel.Challenges.cs`, `HillHud`, Running branch)
-
-```csharp
-var pace = challenges.Pace;
-if (!armed && pace.Active)
-{
-    // One line only: the last line crossed, for 4 s; otherwise the live gap.
-    float shown = pace.FlashRemaining > 0 ? pace.FlashDelta : pace.LiveDelta;
-    HillMetric(x + 210, y + 62, pace.FlashRemaining > 0 ? $"LINE {pace.FlashGate}" : "VS BEST",
-        $"{(shown < 0 ? "−" : "+")}{Mathf.Abs(shown):0.0} s");
-    // Two ticks on the existing segment bar of the next gate: Cream for you, Mint for your best.
-    float segment = (ChallengeWidth - 28) / count, left = x + 14 + segment * (run.NextGate - 1);
-    Box(left + (segment - 3) * pace.YouProgress, y + 109, 2, 9, Cream, 1);
-    Box(left + (segment - 3) * pace.BestProgress, y + 109, 2, 9, Mint, 1);
-}
-```
-
-Where the score metric moves is a layout call; the card has three metric slots today. No full-screen element, no ghost car.
-
-## Player check on Windows
-
-1. Pin the hill run, finish one clean climb. Nothing extra shows on that first run.
-2. Arm again. The card shows `VS BEST` with a signed gap; at each line it shows `LINE n` with HillRun's own split delta for 4 s.
-3. Pause, travel, leave the car, switch cars, move the pin: the gap disappears and the stored best is unchanged.
-4. Quit and relaunch: the gap is back from the first frame of the next run.
+Complete a clean climb, retry and pause just after the first gate. The split should stay visible when you resume. Change cars or clear the pin on a later attempt. Reopen the game and compare the stored score, time and pace on the next climb. Check that the line number remains readable through a sharp bend.

@@ -9,8 +9,7 @@
     <PD>../../../../Assets/PragueDrive</PD>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The prototype, plus exactly the production sources Checks/HillRun compiles. -->
-    <Compile Include="../PaceLine.cs" />
+    <!-- Same simulation, coordinator and pace class as the player. -->
     <Compile Include="$(PD)/HillRun/*.cs" />
     <Compile Include="$(PD)/Parking/*.cs" />
     <Compile Include="$(PD)/Runtime/DriveChallenges.cs" />

@@ -12,6 +12,7 @@ namespace PragueDrive
         readonly ParkingAttempt[] parking;
         string selection;
         internal HillRun Hill { get; }
+        internal PaceLine Pace { get; }
         internal ParkingAttempt Parking { get; private set; }
         internal bool Available { get; private set; } = true;
         internal bool HillSelected => selection == HillName;
@@ -22,6 +23,7 @@ namespace PragueDrive
         internal DriveChallenges(string route)
         {
             Hill = new HillRun(new HillRunCourse(route));
+            Pace = new PaceLine(Hill.Course);
             parking = Array.ConvertAll(ParkingPlaces.All, place => new ParkingAttempt(place));
         }
 
@@ -47,6 +49,7 @@ namespace PragueDrive
             {
                 Hill.Cancel();
                 Hill.Dismiss();
+                Pace.Observe(Hill, 0);
             }
             Parking?.Reset();
             Parking = Array.Find(parking, attempt => attempt.Place.Name == name);
@@ -56,7 +59,11 @@ namespace PragueDrive
         internal void SetVehicle(bool isGt)
         {
             if (isGt == Available) return;
-            if (HillDriving) Hill.Cancel(changedCar: true);
+            if (HillDriving)
+            {
+                Hill.Cancel(changedCar: true);
+                Pace.Observe(Hill, 0);
+            }
             Parking?.Reset();
             Available = isGt;
         }
@@ -69,7 +76,9 @@ namespace PragueDrive
         {
             if (!Available || onFoot) return HillRunRefusal.NotInCar;
             if (!HillSelected) return HillRunRefusal.NotAtStart;
-            return Hill.Arm(ArmSample(car, onFoot));
+            var result = Hill.Arm(ArmSample(car, onFoot));
+            if (result == HillRunRefusal.None) Pace.Observe(Hill, 0);
+            return result;
         }
 
         internal bool RetryParking(DriveModel car)
@@ -96,6 +105,7 @@ namespace PragueDrive
                 var sample = HillRunSample.Of(car, 0, inCar: teleported);
                 sample.Teleported = teleported;
                 Hill.Update(sample);
+                Pace.Observe(Hill, 0);
             }
             if (teleported || Parking?.Stage == ParkingStage.Holding || Parking?.Stage == ParkingStage.Approaching)
                 Parking?.Reset();
@@ -110,6 +120,7 @@ namespace PragueDrive
                 var sample = HillRunSample.Of(car, seconds, inCar: !onFoot);
                 sample.Teleported = car.RestoredSafePose;
                 Hill.Update(sample);
+                Pace.Observe(Hill, seconds);
                 return Hill.State == HillRunState.Finished && Hill.NewBest;
             }
             var park = Parking;
