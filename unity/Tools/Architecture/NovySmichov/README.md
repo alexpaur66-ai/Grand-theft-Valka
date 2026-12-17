@@ -14,7 +14,7 @@ glass top.
 | [entrance.py](entrance.py) | The layer: `fit`, `owns`, `scratch`, `layout`, `build`, `anchors` |
 | [contact.py](contact.py) | Updates the fitted vestibule walls in an installed PG01 ground pack and samples its pavement |
 | [check_entrance.py](check_entrance.py), [entrance-anchors.json](entrance-anchors.json) | Builds the layer against the real generator, asserts the checks below and writes anchors, clearances and sight lines |
-| [test_entrance.py](test_entrance.py) | Regression tests (13) |
+| [test_entrance.py](test_entrance.py) | Regression tests (14) |
 
 ## Where the entrance is
 
@@ -88,7 +88,9 @@ The massing is not changed here.
 | Colours | dark `34383a`, metal `a7adb0`, soffit `3d4244`, floor `a19d95` | read by eye |
 
 The interior glimpsed through the vestibule glass uses unbranded tiles from the existing
-shop atlas. No signs, lettering, banners or tenant art are added.
+shop atlas. Both faces of the sloping canopy use reflective glass from the same
+atlas. The upright office panes keep their evening lighting. No signs,
+lettering, banners or tenant art are added.
 
 ### Dispatch point (production, `unity/Tools/Smichov/buildings.py`)
 

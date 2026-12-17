@@ -99,6 +99,47 @@ static class Program
         Console.WriteLine("PASS  seat look limits, interrupted drags and return across aspect ratios and frame rates");
     }
 
+    static void CheckGlassTiming()
+    {
+        // The shader reconstructs the blade from timestamps. Sampling the
+        // visual sweep directly would miss a complete stroke in chase view.
+        foreach (int fps in new[] { 10, 30, 60, 75, 120, 144, 165, 240 })
+        {
+            var glass = new WiperDrive();
+            float prior = -1000;
+            int count = 0;
+            for (int i = 0; i <= 48 * fps; ++i)
+            {
+                float time = (float)i / fps;
+                float speed = i < 20 * fps ? 6 : i < 30 * fps ? -12 : 48;
+                float amount = i < 11 * fps ? .15f : i < 16 * fps ? 0 : 1;
+                glass.Step(amount, time, speed);
+                if (glass.StrokeStart != prior)
+                {
+                    Check(glass.PreviousStroke == prior && glass.StrokeStart > prior,
+                          "Lost previous blade stroke");
+                    prior = glass.StrokeStart;
+                    ++count;
+                }
+                float phase = Math.Clamp((time - prior) / WiperDrive.Stroke, 0, 1);
+                float predicted = .5f - .5f * MathF.Cos(2 * MathF.PI * phase);
+                Check(MathF.Abs(predicted - glass.Sweep) < .000035f, "Shader and mechanical wiper disagree");
+                Check(glass.AirSpeed == MathF.Abs(speed), "Creep needs positive airspeed in reverse");
+                Check(glass.Creep >= 0 && glass.Creep < WiperDrive.CreepWrap, "Drift exceeded the repeat period");
+                if (i < 20 * fps) Check(glass.Creep == 0, "Water drifted below the starting speed");
+                float frozen = glass.Creep;
+                glass.Step(amount, time, speed);
+                Check(glass.Creep == frozen && glass.StrokeStart == prior, "Windscreen advanced during pause");
+            }
+            float expected = ((10 * 4 + (18 + 1f / fps) * 40) * WiperDrive.CreepRate) % WiperDrive.CreepWrap;
+            Check(MathF.Abs(glass.Creep - expected) < .0002f && count >= 28, "Unexpected wiper timing or drift");
+            glass.Step(0, 0, 0);
+            Check(glass.StrokeStart == -1000 && glass.PreviousStroke == -1000 && glass.Creep == 0 &&
+                  glass.Sweep == 0 && glass.SignedSpeed == 0, "Wiper history survived a new clock");
+        }
+        Console.WriteLine("PASS  Wet glass timestamps, drift, reverse, wrap and pause at 10–240 Hz");
+    }
+
     static void CheckWipers()
     {
         foreach (int fps in new[] { 15, 30, 60, 120, 144 })
@@ -128,6 +169,7 @@ static class Program
             for (int i = 0; i <= 2 * fps; ++i) drive.Step(0, 12 + (float)i / fps);
             Check(drive.Sweep == 0, "Failed to park when dry");
         }
+        CheckGlassTiming();
         var hidden = new WiperDrive();
         for (int i = 0; i < 21; ++i) hidden.Step(1, i / 17f);
         Check(hidden.Low == 0 && hidden.High == 1, "Missed a sweep during a rear glance");
@@ -228,7 +270,7 @@ static class Program
             var direction = new Vector3(0, -MathF.Sin(tilt), -MathF.Cos(tilt));
             var origin = new Vector3(-.057f, 1.222f, .334f);
             foreach (var vertex in MemoryMarshal.Cast<float, Vector3>(mesh.Positions))
-                Check(Vector3.Dot(vertex - origin, direction) < 2.56f, "GT pierces rear camera near plane");
+                Check(Vector3.Dot(vertex - origin, direction) < 2.56f, "GT rear overhang reaches beyond the recorded mirror baseline");
         });
         Console.WriteLine("PASS  cockpit pivots, static mirror fallback, UV orientation and rear body clearance");
     }
@@ -239,5 +281,6 @@ static class Program
         CheckWipers();
         CheckArt();
         CheckLook();
+        MirrorFixture.Run();
     }
 }

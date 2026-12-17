@@ -137,7 +137,7 @@ namespace PragueDrive
 
         public float WiperSpeed => cabin?.WiperSpeed ?? 0;
 
-        public void SetRain(float intensity, float driveTime) => cabin?.SetRain(intensity, driveTime);
+        public void SetRain(float intensity, float driveTime, float speed) => cabin?.SetRain(intensity, driveTime, speed);
 
         public bool Gloves { get; private set; }
         public bool ToggleGloves() => Gloves = cabin.ToggleGloves();
@@ -178,7 +178,7 @@ namespace PragueDrive
             foreach (var part in doorGlass) part.enabled = !active;
         }
 
-        public bool UpdateMirror(Camera main, bool enabled) => cabin?.UpdateMirror(main, enabled) ?? true;
+        public bool UpdateMirror(Camera main, bool enabled) => cabin?.UpdateMirror(main, enabled, root) ?? true;
 
         void Brightness(MeshRenderer part, float level)
         {

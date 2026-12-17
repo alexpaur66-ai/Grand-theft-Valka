@@ -13,6 +13,7 @@ namespace PragueDrive
         DriveNoise wiping = new DriveNoise(4159);
         Filter bladeAir, rubberLip, bladeWash;
         MixRamp blade;
+        MixRamp rainShelter, roadShelter;
         float shower;
         int ringing;
 
@@ -31,6 +32,8 @@ namespace PragueDrive
             // hard surface hisses more than the verge. Speed is smoothed
             // and unsigned in the main synth, including in reverse.
             float wash = Unit(speed / 23) * (1 - .83f * grass - .63f * gravel);
+            wash *= 1 - .82f * roadShelter.Next();
+            float cover = rainShelter.Next();
             float a = wetLeft.Sheet(this, wash);
             float b = wetRight.Sheet(this, wash);
             float x = a + .23f * b, y = b + .23f * a;
@@ -40,9 +43,18 @@ namespace PragueDrive
             float rate = (38 + 79 * shower) * (1 + .43f * cabin * wash);
             if (drops.Next() < 2 * rate * dt - 1 && ringing < falling.Length)
                 falling[ringing++].Strike(this);
+            float nearDrops = 1 - .70f * cover;
             for (int i = ringing - 1; i >= 0; i--)
-                if (!falling[i].Tick(this, ref x, ref y))
+                if (!falling[i].Tick(this, nearDrops, ref x, ref y))
                     falling[i] = falling[--ringing];
+
+            if (cover > 0)
+            {
+                // Close drops fall away under the roof, leaving a darker
+                // outside bed. Keep it out of the dry street reflections.
+                x += cover * (wetLeft.UnderRoof(x) - x);
+                y += cover * (wetRight.UnderRoof(y) - y);
+            }
 
             // Follow the linkage through both stops without a separate clock.
             // The return crosses glass just cleared of most of the water.
@@ -64,7 +76,7 @@ namespace PragueDrive
 
         struct RainSide
         {
-            Filter distant, patter, close, runoff, spray, window, air;
+            Filter distant, patter, close, runoff, spray, window, air, roof;
             float surge;
 
             public void Init(float dt)
@@ -76,7 +88,10 @@ namespace PragueDrive
                 spray.Tune(3560, dt, .62f);
                 window.Tune(1780, dt);
                 air.Tune(6900, dt);
+                roof.Tune(980, dt);
             }
+
+            public float UnderRoof(float rain) => .62f * roof.Low(rain) + .09f * rain;
 
             public float Sheet(DriveSynth s, float wash)
             {
@@ -124,13 +139,13 @@ namespace PragueDrive
                 remaining = (int)((inside ? .026f : .019f) * s.sampleRate);
             }
 
-            public bool Tick(DriveSynth s, ref float l, ref float r)
+            public bool Tick(DriveSynth s, float proximity, ref float l, ref float r)
             {
                 float hit = body.Band(pulse);
                 pulse = 0;
                 float scatter = splash.Band(s.weather.Next() * burst);
                 burst *= decay;
-                float v = level * (hit + scatter);
+                float v = level * (hit + scatter) * proximity;
                 l += (1 - pan) * v;
                 r += (1 + pan) * v;
                 return --remaining > 0;

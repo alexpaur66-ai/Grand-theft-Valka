@@ -13,6 +13,8 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'Smichov'))
 sys.path.insert(0, str(HERE))
@@ -70,6 +72,26 @@ class Generator(unittest.TestCase):
             self.assertLess(u + w/2 + S['surround'], b)
             self.assertLess(crown + S['surround'], S['hall_eave'])
             self.assertGreater(spring - sill, 2.0)
+
+    def test_arch_glazing_is_continuous_and_outside_the_room_rows(self):
+        glass = self.house.batches[B.PANE]
+        points = np.asarray(glass.points)
+        a, b = np.asarray(self.spec['front'])
+        along = (points[:, (0, 2)] - a) @ ((b-a)/np.linalg.norm(b-a))
+        above = points[:, 1] - self.spec['base']
+        arches = synagogue.windows(self.spec)
+        self.assertEqual(len(arches), 7)
+        for _, centre, width, sill, _, crown in arches:
+            pane = (abs(along-centre) <= width/2 + 1e-6) & (above >= sill-1e-6)
+            uv = np.asarray(glass.uv)[pane]
+            self.assertEqual(len(uv), 4 + 12*3)  # sill to spring, then the entire crown
+            self.assertAlmostEqual(np.ptp(above[pane]), crown-sill)
+            # Glazed entrance band. No apartment or shop lighting, including
+            # in the two shorter arches that would fit a residential room.
+            self.assertTrue(np.all((.125 < uv[:, 1]) & (uv[:, 1] < .25)))
+            # The fan continues both texture axes without a seam at the spring.
+            xy = np.column_stack(((along[pane]-centre)/width+.5, (above[pane]-sill)/(crown-sill)))
+            np.testing.assert_allclose((uv-uv.min(0))/np.ptp(uv, axis=0), xy, atol=1e-7)
 
     def test_teeth_fill_the_hall_front(self):
         teeth = synagogue.teeth(self.spec)

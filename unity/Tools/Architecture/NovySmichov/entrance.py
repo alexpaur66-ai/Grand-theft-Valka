@@ -324,7 +324,10 @@ def _canopy(face, side, spec, u0, u1, y0, y1, d0, d1, art, pane):
     # Normal of the sloping plane, facing up and out.
     run, rise = d1 - d0, y1 - y0
     up = (face.tz*-rise, run, -face.tx*-rise)
-    uv = art.tile_uv('office', 1)
+    # Both sides of the sloping roof reflect the sky. Use the clear glass
+    # in a glazed door tile, away from its frame and handle. The ribs are
+    # already geometry, and there is no office behind the canopy.
+    uv = art.tile_region('door', 8, 25, 90, 214, 212)
     _quad(pane, pts, (205, 212, 214), up, uv)
     under = tuple((p[0], p[1] - .02, p[2]) for p in pts)
     _quad(pane, under, (176, 184, 188), tuple(-c for c in up), uv)

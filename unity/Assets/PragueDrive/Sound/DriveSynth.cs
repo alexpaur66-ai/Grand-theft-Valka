@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Threading;
 
 namespace PragueDrive
@@ -24,9 +25,10 @@ namespace PragueDrive
         public const int TrafficVoices = 11;
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5, Car6, Car7, Car8, Car9, Car10;
         public MixLevels Levels;
-        public float Rain, WiperSpeed;
+        public float Rain, WiperSpeed, RainCover, RainRoadCover;
         public RailFrame Rails;
         public WalkFrame Walk;
+        public GarageFrame Garage;
         public int Gear, Tap, RelayClick;
         public bool Braking, Horn, Cockpit, Paused, IndicatorLit, Crossover;
 
@@ -77,6 +79,8 @@ namespace PragueDrive
             Murmur.Pan = Math.Clamp(Finite(Murmur.Pan), -1, 1);
             Murmur.Colour = Unit(Murmur.Colour);
             Rain = Unit(Rain);
+            RainCover = Unit(RainCover);
+            RainRoadCover = Unit(RainRoadCover);
             WiperSpeed = Cockpit && !Walk.Active && Rain >= .02f
                 ? Math.Clamp(Finite(WiperSpeed), -1, 1) : 0;
             ValleyPan = Math.Min(1, Math.Max(-1, Finite(ValleyPan)));
@@ -221,6 +225,8 @@ namespace PragueDrive
         readonly GtDoorSound gtDoors;
         readonly CityClockSound clock;
         readonly float[] details = new float[2048 * 2];
+        readonly float[] garageDoors;
+        readonly GarageRoom garage;
         uint lastChime, lastScene;
         uint heardDistrictEpoch;
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
@@ -259,6 +265,8 @@ namespace PragueDrive
             breath.Tune(610, dt, 1.82f);
             roomHp.Tune(137, dt);
             roomLp.Tune(3870, dt);
+            garage = new GarageRoom(sampleRate, dt);
+            garageDoors = new float[details.Length];
             railLow.Tune(151, dt, 1.47f);
             railHigh.Tune(986, dt, 1.6f);
             left.Init(dt);
@@ -291,6 +299,7 @@ namespace PragueDrive
             lastChime = frame.Chime;
             float gain = enabled ? 1 : 0;
             gtDoors.MixInto(stereo, 2, frame.GtDoors, gain * 1.65f, cabin, frame.Paused);
+            if (garage.Active) stereo.CopyTo(garageDoors);
             // At the closest street this is still more than 900 m away.
             clock.MixInto(stereo, 2, frame.Clock, gain * 2, frame.Paused);
         }
@@ -313,10 +322,15 @@ namespace PragueDrive
                 target.Cockpit = target.Braking = target.Horn = false;
                 target.Walk = default;
                 target.Rails = default;
+                target.Garage.Blocked = true;
             }
             target.Sanitize();
             SetLevels(target.Levels);
             blade.Set(target.WiperSpeed, sampleRate, gate == 0);
+            bool freshShelter = gate == 0 || shower == 0 || target.Scene != lastScene;
+            rainShelter.Set(target.RainCover, sampleRate, freshShelter);
+            roadShelter.Set(target.RainRoadCover, sampleRate, freshShelter);
+            garage.Follow(in target.Garage, target.Scene != lastScene || gate == 0);
             if (gate == 0 && target.Rain == 0)
             {
                 shower = 0;
@@ -381,6 +395,7 @@ namespace PragueDrive
                 else gate = Math.Max(level, gate - gateStep);
                 if (gate == 0)
                 {
+                    garage.Clear();
                     horn = 0;
                     relay = default;
                     SilenceTraffic();
@@ -415,7 +430,9 @@ namespace PragueDrive
                 roadMix.Next();
                 ambience.Next();
                 float aboard = rideMix.Next();
-                Sample(in target, aboard, crossoverMix.Next(), out float l, out float r);
+                bool reflect = garage.Active;
+                Sample(in target, aboard, crossoverMix.Next(), reflect, out float l, out float r,
+                       out Vector2 motorSend, out Vector2 shoeSend);
                 if (target.Rain > 0 || shower > 0) Rain(target.Rain, ref l, ref r);
                 // Keep time, including one-shots, while the master is down.
                 float output = master.Next();
@@ -436,6 +453,9 @@ namespace PragueDrive
                     l += cl * gain;
                     r += cr * gain;
                 }
+                if (reflect)
+                    garage.Mix(motorSend, shoeSend, new Vector2(garageDoors[detail], garageDoors[detail + 1]),
+                               cabin, engine.Value, ambience.Value, ref l, ref r);
                 l += details[detail++] * ambience.Value;
                 r += details[detail++] * ambience.Value;
                 l = Limit(l * gate) * output;
@@ -545,8 +565,10 @@ namespace PragueDrive
             wasHorn = frame.Horn;
         }
 
-        void Sample(in DriveFrame f, float aboard, float modern, out float l, out float r)
+        void Sample(in DriveFrame f, float aboard, float modern, bool reflect, out float l, out float r,
+                    out Vector2 motorSend, out Vector2 shoeSend)
         {
+            motorSend = shoeSend = default;
             rpm += fast * (f.Rpm - rpm);
             throttle += mid * (f.Throttle - throttle);
             speed += mid * (f.Speed - speed);
@@ -597,6 +619,7 @@ namespace PragueDrive
             float motorTarget = f.TramCabin.Active ? 0 : f.Walk.Active ? f.Walk.Motor : 1;
             motorGain += mid * (motorTarget - motorGain);
             motorPan += mid * (f.Walk.Pan - motorPan);
+            if (reflect) motorSend = motor * motorGain * new Vector2(1 - motorPan, 1 + motorPan);
             motor *= motorGain * engine.Value;
             float bump = (bumpA.PlayNext(oneShotRate) + bumpB.PlayNext(oneShotRate)) * roadMix.Value;
             float collision = impact.PlayNext(oneShotRate) * roadMix.Value;
@@ -635,8 +658,8 @@ namespace PragueDrive
             r += motor * motorPan;
             if (f.Murmur.Level > 0 || murmur.Level > 0)
                 murmur.Mix(this, f.Murmur, ref l, ref r);
-            if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r);
-            if (rightShoe.Playing) rightShoe.Mix(this, ref l, ref r);
+            if (leftShoe.Playing) leftShoe.Mix(this, ref l, ref r, reflect, ref shoeSend);
+            if (rightShoe.Playing) rightShoe.Mix(this, ref l, ref r, reflect, ref shoeSend);
             if (railTail > 0) MixRails(ref l, ref r);
             float passing = Tram(in f, aboard) * ambience.Value;
             l += passing * (1 - tramPan);

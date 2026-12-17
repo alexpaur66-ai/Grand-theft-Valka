@@ -14,17 +14,24 @@ namespace PragueDrive
         static readonly int Coach = Shader.PropertyToID("_ShowerCoach");
         static readonly int Left = Shader.PropertyToID("_ShowerLeft");
         static readonly int Right = Shader.PropertyToID("_ShowerRight");
+        static readonly int RoofCount = Shader.PropertyToID("_ShowerRoofCount");
+        static readonly int RoofCentres = Shader.PropertyToID("_ShowerRoofCentres");
+        static readonly int RoofAxes = Shader.PropertyToID("_ShowerRoofAxes");
         readonly ShowerField field;
+        readonly SightLine sight;
+        readonly Vector4[] roofCentres = new Vector4[ShowerField.MaxVisibleRoofs];
+        readonly Vector4[] roofAxes = new Vector4[ShowerField.MaxVisibleRoofs];
         readonly GameObject root;
         readonly MeshRenderer renderer;
         readonly Material material;
         readonly Mesh mesh;
 
-        internal StreetShower(Transform parent, DistrictGround ground)
+        internal StreetShower(Transform parent, DistrictGround ground, SightLine sight)
         {
             var shader = Resources.Load<Shader>("Shaders/PragueShower");
             if (!shader || !shader.isSupported) throw new InvalidOperationException("Rain shader unavailable.");
             field = new ShowerField(ground.Sample);
+            this.sight = sight;
             material = new Material(shader) { name = "Smíchov rain" };
             mesh = new Mesh { name = "Rain and spray" };
             mesh.MarkDynamic();
@@ -73,6 +80,7 @@ namespace PragueDrive
             }
             Vector3 eye = lens.transform.position;
             root.transform.position = eye;
+            SetRoofs(eye);
             if (field.Centre(eye.x, eye.z))
             {
                 int start = ShowerField.Drops * 4;
@@ -103,7 +111,24 @@ namespace PragueDrive
         void Tyre(int key, Vector3 hub, float y, float speed, float behind)
         {
             float amount = field.SprayLevel(hub.x, y, hub.z, speed, behind);
+            if (amount > 0) amount *= 1 - ShowerField.CoverAt(sight.Overhangs, hub.x, y, hub.z);
             material.SetVector(key, new Vector4(hub.x, y, hub.z, amount));
+        }
+
+        void SetRoofs(Vector3 eye)
+        {
+            int count = 0;
+            foreach (var (roof, ceiling) in sight.Overhangs)
+            {
+                if (!ShowerField.NearEye(in roof, eye.x, eye.z)) continue;
+                if (count == roofCentres.Length) break;
+                roofCentres[count] = new Vector4(roof.X, ceiling, roof.Z, 0);
+                roofAxes[count++] = new Vector4(roof.C, roof.S, roof.HalfWidth, roof.HalfLength);
+            }
+            material.SetFloat(RoofCount, count);
+            if (count == 0) return;
+            material.SetVectorArray(RoofCentres, roofCentres);
+            material.SetVectorArray(RoofAxes, roofAxes);
         }
 
         public void Dispose()

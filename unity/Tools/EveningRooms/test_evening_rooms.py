@@ -42,9 +42,10 @@ ROWS = er.survey()
 class ShaderInterface(unittest.TestCase):
     """105: the change keeps URP macros, properties, weather and light interfaces."""
 
-    def test_properties_unchanged(self):
+    def test_surface_properties(self):
         props = re.findall(r"^\s*(?:\[[^\]]*\]\s*)*(_\w+)\(", TEXT[TEXT.index("Properties"):TEXT.index("SubShader")], re.M)
-        self.assertEqual(props, ["_BaseMap", "_BaseColor", "_CityMap", "_StreetMask", "_ProbePass", "_Finish",
+        self.assertEqual(props, ["_BaseMap", "_BaseColor", "_CityMap", "_StreetMask",
+                                 "_PragueRainGlass", "_PragueRainWipe", "_ProbePass", "_Finish",
                                  "_Smoothness", "_Metallic", "_Mode", "_Contact", "_Cull", "_SrcBlend",
                                  "_DstBlend", "_ZWrite"])
 

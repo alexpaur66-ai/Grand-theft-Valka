@@ -4,6 +4,7 @@ Requires the existing Smichov map dependencies. Run after rebuilding Ground.
 The source maps and resulting coordinates retain the same attribution as
 Tools/Smichov/data (OpenStreetMap contributors via Protomaps, ODbL).
 """
+import csv
 import gzip
 import math
 from pathlib import Path
@@ -19,6 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Smichov'))
 from Domovy.domovy import Ground, read_pack
 from geometry import RES, samples
 from surfaces import layer, make_layers, polygon
+
+HEADER = 'style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase'
+HILL_ROWS = Path(__file__).resolve().parent / 'HillLife/HillLife.csv'
 
 
 def colliders():
@@ -327,6 +331,20 @@ def place(road, base, clear):
             corner = [-.156+dx, 1.212+dy, .710]
             assert np.count_nonzero(np.all(np.abs(local - corner) < .001, axis=1)) == 1, corner
     rows.append([6, 5, 1, 1, 0, 0, x, z, x, z, heading, .16])
+    # Ženské domovy, Tools/Crowd/DomovyLife (tasks 185–187, 224–226): the
+    # central court path to the main door and the E2 stair mouth. Appended
+    # as literal rows so the 213 rows above keep their indices and the
+    # random sequence that produced them.
+    rows.append([9, 0, .9892, .9527, 1.24, .35, -80.2623, -353.4084, -76.7587, -372.8479, 0, .1517])
+    rows.append([10, 0, 1.0094, 1.0363, 1.31, .6, -28.3878, -414.6797, -40.9983, -417.5155, 0, .4761])
+    rows.append([7, 1, .9983, .8981, 0, 0, -41.3, -422.8, -41.3, -422.8, 53.3344, .5815])
+    # HillLife follows Ženské domovy at 216–220. Keep the study CSV as the
+    # source for these rows so regenerating either table cannot separate them.
+    with HILL_ROWS.open(encoding='ascii', newline='') as f:
+        assert f.readline().strip() == HEADER, HILL_ROWS
+        hill = [[float(value) for value in row] for row in csv.reader(f)]
+    assert len(hill) == 5 and all(len(row) == 12 for row in hill), HILL_ROWS
+    rows.extend(hill)
     return rows
 
 
@@ -336,7 +354,7 @@ if __name__ == '__main__':
     output = RES.parent / 'Crowd/Promenades.csv'
     output.parent.mkdir(exist_ok=True)
     with output.open('w', encoding='ascii', newline='') as f:
-        f.write('style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase\n')
+        f.write(HEADER + '\n')
         for row in people:
             f.write(','.join(f'{v:.4f}'.rstrip('0').rstrip('.') for v in row)+'\n')
     print(f'Baked {len(people)} residents, {sum(p[1]==0 for p in people)} walking routes.')

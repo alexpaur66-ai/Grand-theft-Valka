@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -11,6 +12,7 @@ namespace PragueDrive
     {
         const int Width = 384, Height = 102;
         const double Interval = 1.0 / 15;
+        readonly List<Renderer> vehicleRenderers = new List<Renderer>(128);
         Camera rear;
         MeshRenderer glass;
         Material original, display;
@@ -40,10 +42,8 @@ namespace PragueDrive
             rear.aspect = (float)Width / Height;
             rear.fieldOfView = Camera.HorizontalToVerticalFieldOfView(68f, rear.aspect);
             rear.farClipPlane = 110f;
-            // Put the near plane just behind the bumper. The most distant
-            // point of the body is 2.47 m from the mirror along the car axis.
-            // This excludes the whole player GT without moving any layers.
-            rear.nearClipPlane = 2.56f;
+            // Nearby garage walls and other obstacles must remain visible.
+            rear.nearClipPlane = .08f;
             mount.transform.SetLocalPositionAndRotation(new Vector3(-.057f, 1.222f, .334f),
                                                          Quaternion.Euler(3.5f, 180f, 0));
             var data = mount.AddComponent<UniversalAdditionalCameraData>();
@@ -62,10 +62,35 @@ namespace PragueDrive
             display.SetTexture("_BaseMap", target);
         }
 
-        public void UpdateGlass(Camera main, bool active)
+        void Capture(Transform vehicle)
+        {
+            // A near plane behind the rear bumper also cuts through nearby walls.
+            // Hide the one vehicle for this synchronous camera request instead.
+            vehicle.GetComponentsInChildren<Renderer>(true, vehicleRenderers);
+            int hidden = 0;
+            try
+            {
+                for (int i = 0; i < vehicleRenderers.Count; ++i)
+                {
+                    var renderer = vehicleRenderers[i];
+                    if (!renderer || renderer.forceRenderingOff) continue;
+                    vehicleRenderers[hidden++] = renderer;
+                    renderer.forceRenderingOff = true;
+                }
+                RenderPipeline.SubmitRenderRequest(rear, request);
+            }
+            finally
+            {
+                for (int i = 0; i < hidden; ++i)
+                    if (vehicleRenderers[i]) vehicleRenderers[i].forceRenderingOff = false;
+                vehicleRenderers.Clear();
+            }
+        }
+
+        public void UpdateGlass(Camera main, bool active, Transform vehicle)
         {
             if (rendering) return;
-            if (!active || !isActiveAndEnabled || !main || !main.isActiveAndEnabled || main.targetTexture ||
+            if (!active || !isActiveAndEnabled || !vehicle || !main || !main.isActiveAndEnabled || main.targetTexture ||
                 Application.isBatchMode || Camera.current || !(RenderPipelineManager.currentPipeline is UniversalRenderPipeline))
             {
                 Restore();
@@ -88,7 +113,7 @@ namespace PragueDrive
                 rear.cullingMask = main.cullingMask;
                 if (!target.IsCreated() && !target.Create())
                     throw new InvalidOperationException("Unable to create the mirror texture.");
-                RenderPipeline.SubmitRenderRequest(rear, request);
+                Capture(vehicle);
                 // Keep the probe material until the first fresh render returns.
                 if (!target.IsCreated()) throw new InvalidOperationException("Mirror texture was lost.");
                 if (!isActiveAndEnabled) return;

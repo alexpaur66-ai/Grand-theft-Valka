@@ -10,8 +10,10 @@
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
     <Compile Include="../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
+    <Compile Include="../../Assets/PragueDrive/Atmosphere/ShowerField.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/MixLevels.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/DriveSynth.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/GarageReflection.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/ParkedBusSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RainSound.cs" />
@@ -33,8 +35,11 @@
     <Compile Include="../../Assets/PragueDrive/Geography/SightLine.cs" />
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/DistrictGround.cs" />
+    <Compile Include="../../Assets/PragueDrive/Geography/CoveredBay.cs" />
     <Compile Include="../../Assets/PragueDrive/RailContact/RailCrossings.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/Overhangs.csv" Link="Overhangs.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/CoveredLighting.csv" Link="CoveredLighting.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
