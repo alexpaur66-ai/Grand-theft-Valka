@@ -70,8 +70,21 @@ python3 unity/Tools/Car/bake.py --chromium /path/to/chromium
 
 Before the door change, this bake reproduced `Resources/Car/Vltava.bytes` byte for byte on Linux. `Lettering.png` rasterises its fonts differently between machines, so keep the committed texture unless the lettering itself changes. Until `Vltava.bytes` is rebaked, `GtView.HasDoors` is false and `SetDoor` stores the value without moving anything.
 
+## Controls and sound
+
+The [six-second door study](../../../docs/unity/Vltava-GT-door.mp4) isolates the moving door against a stationary Anděl scene. The camera is 4.47 m to the left and 3.68 m behind the car centre. The opening begins at 0.75 s and the door swings shut from 3.4 s. The offline render samples the same rates as `GtDoorMotion` at 30 Hz. Its 48 kHz stereo mix comes from the game code, with a 16 dB presentation gain and edge fades. No recorded effects were used. Map data © OpenStreetMap contributors, adapted terrain © ČÚZK, 2026.
+
+```sh
+dotnet run -c Release --project unity/Checks/GtDoors
+dotnet run -c Release --project unity/Checks/Walking
+dotnet run -c Release --project unity/Checks/GtDoorSound
+dotnet run -c Release --project unity/Checks/Sound -- --gt-door-wav parked.wav
+```
+
+On foot, E holds the nearest door if there is at least 6° of space. The door closes when you leave. The sound follows the actual hinge, check strap and catch events. A partial last frame at the latch keeps the closing speed from the preceding swing. A pause, reversal or settled hold clears that history.
+
 ## Open points
 
 - In the seat view, `GtView.SetSeat` hides the door panels along with the rest of the exterior, as `GtCabin` does for the body. The cockpit (`Cabin/Cockpit`) has no door of its own, so an open door does not show from the driver's seat.
 - The cut ends of the door card and belt moulding are open, like every other tube end on the car. They are visible only with the door open.
-- Collision of an open door with walls, parked cars or pedestrians is not modelled.
+- The swing is capped by the current walker, scenery, pedestrians and traffic. It closes immediately if space disappears. There is no physical push or damage response. F still switches between the seat and sidewalk immediately, followed on exit by a short swing when there is room.

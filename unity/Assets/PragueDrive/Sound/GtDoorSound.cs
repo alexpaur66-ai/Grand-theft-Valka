@@ -159,7 +159,7 @@ namespace PragueDrive
         // One door's mechanism and voices.
         struct Door
         {
-            public float Open, Speed, Since, Peak;
+            public float Open, Speed, Since, Peak, ClosingSpeed, ClosingInterval;
             // Each door has its own noise, so the two sides mirror exactly.
             public uint Seed;
             public bool Latched, Armed, PastDetent, PastFull;
@@ -182,7 +182,7 @@ namespace PragueDrive
                 Armed = !Latched && open >= Arm;
                 PastDetent = open >= Detent;
                 PastFull = open >= Full;
-                Speed = Since = 0;
+                Speed = Since = ClosingSpeed = ClosingInterval = 0;
                 Peak = open;
             }
 
@@ -229,14 +229,14 @@ namespace PragueDrive
         void Tune(ref Door d)
         {
             d.Seed = 0x2545F491u;
-            d.ClickHigh.Tune(3400, .006f, rate);
-            d.ClickLow.Tune(2150, .009f, rate);
-            d.Metal.Tune(1650, .022f, rate);
-            d.MetalLow.Tune(980, .03f, rate);
-            d.Body.Tune(96, .075f, rate);
-            d.Panel.Tune(240, .045f, rate);
-            d.Hinge.Tune(720, .012f, rate);
-            d.Strap.Tune(1250, .014f, rate);
+            d.ClickHigh.Tune(2160, .0014f, rate);
+            d.ClickLow.Tune(1090, .0028f, rate);
+            d.Metal.Tune(1320, .0055f, rate);
+            d.MetalLow.Tune(710, .010f, rate);
+            d.Body.Tune(84, .033f, rate);
+            d.Panel.Tune(181, .020f, rate);
+            d.Hinge.Tune(640, .008f, rate);
+            d.Strap.Tune(1020, .006f, rate);
         }
 
         /// <summary>True while any voice is sounding or an event is pending.</summary>
@@ -261,6 +261,11 @@ namespace PragueDrive
         public void Mix(float[] data, int channels, in GtDoorListener at, float gain, float cabin, bool paused)
         {
             if (data == null || channels < 1) return;
+            MixInto(data, channels, at, gain, cabin, paused);
+        }
+
+        internal void MixInto(Span<float> data, int channels, in GtDoorListener at, float gain, float cabin, bool paused)
+        {
             int frames = data.Length / channels;
             if (frames == 0) return;
             float dxl = at.X - lastX, dzl = at.Z - lastZ;
@@ -296,7 +301,7 @@ namespace PragueDrive
                 Glide(at, frames);
                 return;
             }
-            float bright = 1 - .55f * cabin, heavy = 1 + .35f * cabin, narrow = 1 - .5f * cabin;
+            float bright = 1 - .62f * cabin, heavy = 1 + .35f * cabin, narrow = 1 - .5f * cabin;
             float invFrames = 1f / frames;
             for (int i = 0; i < frames; ++i)
             {
@@ -346,13 +351,34 @@ namespace PragueDrive
         static void Measure(ref Door d, float target, float block)
         {
             const float stillTime = .05f;
-            d.Since = Math.Min(d.Since + block, stillTime);
+            // A 10 Hz publisher can wait 100 ms between updates without stopping.
+            float maxCloseGap = Math.Max(.13f, block);
+            float closeWindow = Math.Clamp(d.ClosingInterval + 1.5f * block, stillTime, maxCloseGap);
+            d.Since = Math.Min(d.Since + block, maxCloseGap + block);
             if (target != d.Open)
             {
-                d.Speed = (target - d.Open) / Math.Max(d.Since, block);
+                float change = target - d.Open;
+                d.Speed = change / Math.Max(Math.Min(d.Since, stillTime), block);
+                if (change > 0) d.ClosingSpeed = d.ClosingInterval = 0;
+                else
+                {
+                    bool continuing = d.ClosingSpeed > 0 && d.Since <= closeWindow;
+                    float measured = continuing ? -change / d.Since : -d.Speed;
+                    // The last update may be clipped to zero before its full
+                    // travel. Keep the recent closing pace through that catch.
+                    if (!continuing) d.ClosingSpeed = measured;
+                    else if (target <= Shut) d.ClosingSpeed = Math.Max(d.ClosingSpeed, measured);
+                    // Audio blocks can observe different numbers of game frames.
+                    else d.ClosingSpeed += Math.Min(d.Since / .045f, 1) * (measured - d.ClosingSpeed);
+                    d.ClosingInterval = Math.Min(d.Since, maxCloseGap);
+                }
                 d.Since = 0;
             }
-            else if (d.Since >= stillTime) d.Speed = 0;
+            else
+            {
+                if (d.Since >= stillTime) d.Speed = 0;
+                if (d.Since > closeWindow) d.ClosingSpeed = 0;
+            }
         }
 
         static void Place(float v, float pan, ref float l, ref float r)
@@ -393,10 +419,10 @@ namespace PragueDrive
                     {
                         // A closing speed of 2.5 openings per second, about
                         // 150 degrees per second at the trailing edge, is a firm shut.
-                        float s = Math.Clamp(-d.Speed / 2.5f, .18f, 1);
+                        float s = Math.Clamp(d.ClosingSpeed / 2.5f, .18f, 1);
                         d.CatchStrength = s;
-                        Thump(ref d, .3f * s, .007f);
-                        d.Clack = .4f * s;
+                        Thump(ref d, .34f * s, .006f);
+                        d.Clack = .44f * s;
                         d.UntilCatch = catchGap;
                     }
                     d.Armed = false;
@@ -411,8 +437,8 @@ namespace PragueDrive
             if (d.UntilUnlatch >= 0 && d.UntilUnlatch-- == 0) d.Clack = .7f;
             if (d.UntilCatch >= 0 && d.UntilCatch-- == 0)
             {
-                Thump(ref d, d.CatchStrength, .011f);
-                d.Clack = Math.Max(d.Clack, .9f * d.CatchStrength);
+                Thump(ref d, d.CatchStrength, .012f);
+                d.Clack = Math.Max(d.Clack, .82f * d.CatchStrength);
             }
 
             float n = Noise(ref d);
@@ -440,10 +466,11 @@ namespace PragueDrive
             d.Friction += glide * (target - d.Friction);
             if (target == 0 && d.Friction < 1e-4f) d.Friction = 0;
 
-            float metal = .55f * d.Metal.Next(clack) + .35f * d.MetalLow.Next(clack);
-            float body = 9f * d.Body.Next(push) + 3.2f * d.Panel.Next(push + .02f * clack);
-            float handle = .32f * d.ClickHigh.Next(click) + .26f * d.ClickLow.Next(click);
-            edge = bright * (.02f * handle + .05f * metal) + heavy * .05f * body;
+            float metal = .40f * d.Metal.Next(clack) + .58f * d.MetalLow.Next(clack);
+            float body = .60f * d.Body.Next(push);
+            float panel = .22f * d.Panel.Next(push + .012f * clack);
+            float handle = .28f * d.ClickHigh.Next(click) + .50f * d.ClickLow.Next(click);
+            edge = bright * (.025f * handle + .048f * metal + .003f * clack + .002f * click + panel) + heavy * body;
             float creak = d.Hinge.Next(n * grain * d.Friction * (.7f + .3f * MathF.Abs(Noise(ref d))));
             hinge = bright * (.0012f * creak + .02f * d.Strap.Next(tick));
         }

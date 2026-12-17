@@ -36,15 +36,25 @@ namespace PragueDrive
             if (!CanEnterFrom(out float offset)) return false;
 
             right = offset > 0;
+            along = Vector2.Dot(point - Center, new Vector2(parked.S, parked.C));
+            safeOpening = GtClearance(right);
+            return true;
+        }
+
+        // Even when a person walks out of reach, the closing arc still has
+        // to clear the moving traffic, residents and the walker on this side.
+        internal float GtClearance(bool right)
+        {
+            if (!Active) return 0;
+            float safeOpening = 0;
             var outward = right ? Right : -Right;
             var forward = new Vector2(parked.S, parked.C);
-            along = Vector2.Dot(point - Center, forward);
             var hinge = Center + outward * DoorHingeX + forward * DoorHingeZ;
             var body = Body;
-            float pad = DoorSweepPad + DoorLeanPad();
+            DoorPadding pad = DoorLeanPad(forward);
             // The profile fits within .8 m of its centre, and the walk index
             // supplies at least Reach + Half around a query. Beyond that, stay shut.
-            if (!(pad <= Reach + Half - .8f)) return true;
+            if (!(pad.Maximum <= Reach + Half - .8f)) return 0;
 
             Span<Vector2> outline = stackalloc Vector2[DoorOutline.Length];
             for (int step = 0; step < DoorIntervals; ++step)
@@ -64,10 +74,28 @@ namespace PragueDrive
                     DoorOverlap(outline, hinge, residents, pad)) break;
                 safeOpening = (step + 1f) / DoorIntervals;
             }
-            return true;
+            return safeOpening;
         }
 
-        float DoorLeanPad()
+        readonly struct DoorPadding
+        {
+            readonly Vector2 lateral, longitudinal;
+            public readonly float Maximum;
+
+            public DoorPadding(Vector2 right, Vector2 forward, float x, float z)
+            {
+                lateral = right * x;
+                longitudinal = forward * z;
+                Maximum = DoorSweepPad + Sqrt(x*x + z*z);
+            }
+
+            // Pitch mainly moves the profile along the car, and roll mainly
+            // across it. Each collision axis only needs the relevant projection.
+            public float Project(Vector2 axis) => DoorSweepPad * axis.Length() +
+                Abs(Vector2.Dot(axis, lateral)) + Abs(Vector2.Dot(axis, longitudinal));
+        }
+
+        DoorPadding DoorLeanPad(Vector2 forward)
         {
             // Bound the horizontal displacement when GtView rolls about its .508 m
             // suspension pivot, then pitches. Limits come from the door's X/Y/Z extents.
@@ -76,11 +104,11 @@ namespace PragueDrive
             float x = 2.15f * cr + .78f * sr;
             float y = .78f + 2.15f * sr + .78f * cr;
             float z = 1 - Cos(pitch) + y * Abs(Sin(pitch));
-            return Sqrt(x*x + z*z);
+            return new DoorPadding(Right, forward, x, z);
         }
 
         static bool DoorOverlap(ReadOnlySpan<Vector2> outline, Vector2 hinge,
-            System.Collections.Generic.IReadOnlyList<DriveObstacle> boxes, float pad)
+            System.Collections.Generic.IReadOnlyList<DriveObstacle> boxes, in DoorPadding pad)
         {
             for (int i = 0; i < boxes.Count; ++i)
             {
@@ -90,13 +118,13 @@ namespace PragueDrive
             return false;
         }
 
-        static bool DoorOverlap(ReadOnlySpan<Vector2> outline, Vector2 hinge, in DriveObstacle box, float pad)
+        static bool DoorOverlap(ReadOnlySpan<Vector2> outline, Vector2 hinge, in DriveObstacle box, in DoorPadding pad)
         {
             if (box.HalfWidth <= 0 || box.HalfLength <= 0) return false;
             var delta = new Vector2(box.X, box.Z) - hinge;
             var right = new Vector2(box.C, -box.S);
             var forward = new Vector2(box.S, box.C);
-            float radius = 1.48f + pad;
+            float radius = 1.48f + pad.Maximum;
             if (Abs(delta.X) > radius + Abs(right.X)*box.HalfWidth + Abs(forward.X)*box.HalfLength ||
                 Abs(delta.Y) > radius + Abs(right.Y)*box.HalfWidth + Abs(forward.Y)*box.HalfLength) return false;
             if (DoorSeparated(outline, right, delta, right, forward, in box, pad) ||
@@ -111,10 +139,10 @@ namespace PragueDrive
         }
 
         static bool DoorSeparated(ReadOnlySpan<Vector2> outline, Vector2 axis, Vector2 delta,
-            Vector2 right, Vector2 forward, in DriveObstacle box, float pad)
+            Vector2 right, Vector2 forward, in DriveObstacle box, in DoorPadding pad)
         {
             float extent = Abs(Vector2.Dot(axis, right)) * box.HalfWidth +
-                           Abs(Vector2.Dot(axis, forward)) * box.HalfLength + pad * axis.Length();
+                           Abs(Vector2.Dot(axis, forward)) * box.HalfLength + pad.Project(axis);
             float centre = Vector2.Dot(axis, delta);
             float low = centre - extent, high = centre + extent;
             bool below = true, above = true;

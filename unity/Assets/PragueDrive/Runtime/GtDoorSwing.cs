@@ -26,4 +26,57 @@ namespace PragueDrive
             return (SideX(right) + x * c + z * s, HingeZ - x * s + z * c);
         }
     }
+
+    // The automatic swing after stepping out is brief. On foot E holds the
+    // door open for inspection. A parked GT can have just one active door.
+    internal struct GtDoorMotion
+    {
+        const float Minimum = .1f;
+        const float HoldTime = .75f;
+        float hold;
+        public float Open { get; private set; }
+        public bool Right { get; private set; }
+        public bool Held { get; private set; }
+        public bool Active => Open > 0 || hold > 0 || Held;
+
+        public void StepOut(bool right, float room)
+        {
+            this = default;
+            Right = right;
+            if (room >= Minimum) hold = HoldTime;
+        }
+
+        public bool Toggle(bool right, float room)
+        {
+            if (Held && Right == right)
+            {
+                Held = false;
+                return true;
+            }
+            if (!(room >= Minimum)) return false;
+            if (right != Right) Open = 0;
+            Right = right;
+            Held = true;
+            hold = 0;
+            return true;
+        }
+
+        public void Step(float dt, bool beside, float room)
+        {
+            if (!(dt > 0)) return; // Freeze the pose when there is no simulation step.
+            room = GtDoorSwing.Clamp(room);
+            if (!beside || room < Minimum)
+            {
+                Held = false;
+                hold = 0;
+            }
+            float swing = Math.Min(dt, hold);
+            hold -= swing;
+            // Do not chase someone with the door. A person or a passing
+            // vehicle may invalidate part of the swept arc in a single step.
+            float opening = Held ? dt : swing;
+            Open = Math.Min(room, Open + opening * 1.85f);
+            Open = Math.Max(0, Open - (dt - opening) * 2.7f);
+        }
+    }
 }

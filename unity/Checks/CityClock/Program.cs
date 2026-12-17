@@ -212,6 +212,16 @@ static class Program
             s.Mix(buf, 2, in near, 1);
             Check(Peak(buf) == 0 && !s.Sounding, "reset silences immediately");
             s.Strike();
+            s.Reset();
+            s.Mix(buf, 2, in near, 1);
+            Check(Peak(buf) == 0 && !s.Sounding, "reset drops a queued strike");
+            s.Reset();
+            s.Strike();
+            s.Mix(buf, 2, in near, 1);
+            Check(Peak(buf) > 0 && s.Sounding, "a strike after reset survives the next block");
+            s.Reset();
+            Array.Clear(buf, 0, buf.Length);
+            s.Strike();
             s.Mix(buf, 2, in near, 0);
             Array.Clear(buf, 0, buf.Length);
             s.Mix(buf, 2, in near, 1);

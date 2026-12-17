@@ -78,6 +78,29 @@ namespace PragueDrive
         static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
     }
 
+    // A fictional two-stroke call over the valley. No dependency on wall
+    // time or system timezone. Let the sound travel from the distant spires.
+    internal struct CityClockScore
+    {
+        double seconds;
+        bool secondTone;
+        public uint Call { get; private set; }
+
+        public uint Step(float dt, float delay)
+        {
+            if (!(dt > 0) || dt > .5f) return Call;
+            seconds += dt;
+            double arrival = 12 + (delay >= 0 && delay < 20 ? delay : 0);
+            if (seconds >= arrival + (secondTone ? 2.45 : 0))
+            {
+                if (secondTone) seconds -= 180;
+                secondTone = !secondTone;
+                Call = unchecked(Call + 1);
+            }
+            return Call;
+        }
+    }
+
     /// <summary>
     /// An original procedural bronze chime: nine bell partials, each a pair of
     /// slightly detuned modes that beat gently, a short struck clang and a
@@ -108,7 +131,9 @@ namespace PragueDrive
         float clang, band1, band2, lowL, lowR, level, pan, width, corner, fader, volume, pole;
         uint seed;
         bool active, held;
-        int pending, clear;
+        // Reset and count share one atomic word so a block sees the calls
+        // after the most recent reset, even when both arrive together.
+        int pending;
 
         public CityClockSound(int sampleRate, uint variation = 0x2545F491u)
         {
@@ -147,7 +172,7 @@ namespace PragueDrive
 
         /// <summary>Silence everything at the next Mix, e.g. after a teleport,
         /// a district reload or leaving to the menu. Thread safe.</summary>
-        public void Reset() => Interlocked.Exchange(ref clear, 1);
+        public void Reset() => Interlocked.Exchange(ref pending, int.MinValue);
 
         /// <summary>
         /// Add the chime to an interleaved buffer. Channel 0 is left, 1 right;
@@ -157,9 +182,15 @@ namespace PragueDrive
         /// </summary>
         public void Mix(float[] data, int channels, in CityClockListener ears, float gain, bool paused = false)
         {
-            if (Interlocked.Exchange(ref clear, 0) != 0) Clear();
-            int strikes = Interlocked.Exchange(ref pending, 0);
             if (data == null || channels < 1) return;
+            MixInto(data, channels, ears, gain, paused);
+        }
+
+        internal void MixInto(Span<float> data, int channels, in CityClockListener ears, float gain, bool paused)
+        {
+            int events = Interlocked.Exchange(ref pending, 0);
+            if (events < 0) Clear();
+            int strikes = events & int.MaxValue;
             bool mute = !(gain > 0) || float.IsInfinity(gain);
             if (!paused && !mute && strikes > 0)
             {

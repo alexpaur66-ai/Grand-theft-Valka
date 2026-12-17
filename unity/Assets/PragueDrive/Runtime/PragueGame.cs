@@ -31,7 +31,21 @@ namespace PragueDrive
         internal bool CanEnter => OnFoot && !Indoors && walk.CanEnter;
         internal bool Indoors => flats?.Inside != null;
         internal string AtHome => flats.Inside.Title;
-        internal string Interaction => OnFoot ? flats.Prompt(walk) : "";
+        const string DoorBlocked = "Door blocked    /    Step towards the rear of the GT";
+        internal string Interaction
+        {
+            get
+            {
+                if (!OnFoot) return "";
+                string prompt = flats.Prompt(walk);
+                if (prompt.Length > 0 || !gt.HasDoors || !CanEnter) return prompt;
+                if (!door.Held && Notice == DoorBlocked) return DoorBlocked;
+                if (door.Held) return door.Open < .9f
+                    ? "E    Close door     /    Step back along the car to open wider"
+                    : "E    Close the door";
+                return "E    Open the door     /    F    Get in";
+            }
+        }
         internal CarRadio Receiver => Indoors ? flats.Stereo : Radio;
         WalkModel Person => flats?.Person ?? walk;
         internal bool Manoeuvring => !OnFoot && (Held(KeyCode.LeftShift) || Held(KeyCode.RightShift));
@@ -66,6 +80,7 @@ namespace PragueDrive
         MeshLibrary art;
         DistrictGround ground;
         GtView gt;
+        GtDoorMotion door;
         GtSkidView skids;
         internal RoadGuide Guide { get; private set; }
         StreetVehicles vehicles;
@@ -310,6 +325,8 @@ namespace PragueDrive
         void ResetTo(FreeDriveMap.Place p)
         {
             flats.Exit();
+            CloseGt();
+            if (sound) sound.ResetListener();
             walk.Reset();
             walkingDrag = waitForRelease = false;
             gt.SetOccupied(true);
@@ -358,6 +375,23 @@ namespace PragueDrive
             gt.SetSeat(rig.Seat);
         }
 
+        void CloseGt()
+        {
+            door = default;
+            if (!gt.HasDoors) return;
+            gt.SetDoor(false, 0);
+            gt.SetDoor(true, 0);
+        }
+
+        void MoveDoor(float dt)
+        {
+            if (!door.Active) return;
+            if (!OnFoot || Indoors) { CloseGt(); return; }
+            bool near = walk.TryGetGtDoor(out bool right, out float room, out _) && right == door.Right;
+            door.Step(dt, near, near ? room : walk.GtClearance(door.Right));
+            gt.SetDoor(door.Right, door.Open);
+        }
+
         void ChangeSeat(bool movingKeyHeld)
         {
             if (OnFoot)
@@ -367,6 +401,7 @@ namespace PragueDrive
                     Show("Move closer to either door of the GT");
                     return;
                 }
+                CloseGt();
                 gt.SetOccupied(true);
                 rig.Snap(Car);
                 waitForRelease = movingKeyHeld;
@@ -387,6 +422,8 @@ namespace PragueDrive
                 signals = default;
                 gt.SetSeat(false);
                 gt.SetOccupied(false);
+                if (gt.HasDoors && walk.TryGetGtDoor(out bool right, out float room, out _))
+                    door.StepOut(right, room);
                 gt.Place(Car, ground, Lights, false, false);
                 Show("On foot    /    Shift to run    /    Drag to look");
             }
@@ -599,7 +636,8 @@ namespace PragueDrive
             sound.UpdateDrive(Car, !Indoors && Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
-                              Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd);
+                              Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd,
+                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors);
         }
 
         internal static bool Pressed(KeyCode key)
@@ -694,11 +732,17 @@ namespace PragueDrive
                 string result = flats.Use(walk, Car, sound);
                 if (result.Length > 0)
                 {
+                    if (Indoors) CloseGt();
                     walkingDrag = false;
                     Show(result);
                     Follow(0);
                     Mix();
                     return;
+                }
+                if (gt.HasDoors && walk.TryGetGtDoor(out bool right, out float room, out _))
+                {
+                    if (!door.Toggle(right, room)) Show(DoorBlocked);
+                    else gt.SetDoor(!right, 0);
                 }
             }
             if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
@@ -795,6 +839,7 @@ namespace PragueDrive
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
             crowd.Step(Car, dt, walk.Body);
+            MoveDoor(dt);
             if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {
                 Recover();

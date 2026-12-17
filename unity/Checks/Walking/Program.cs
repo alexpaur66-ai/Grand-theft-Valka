@@ -678,16 +678,22 @@ static class Program
         gt.SetObstacles(Ground.Obstacles);
         var vehicles = new StreetVehicles(new StreetTram(Track), Ground, Lanes);
         var walk = new WalkModel(Ground, vehicles.Boxes, walkSteps: Steps);
-        void At(string name, float x, float z, float yaw)
+        void At(string name, float x, float z, float yaw, float minimumOpening = 0)
         {
             gt.Reset(x,z,yaw);
             vehicles.MakeRoom(gt);
             Check(walk.TryExit(gt), $"Cannot leave GT at {name}");
             Check(walk.TryGetGtDoor(out bool right, out float fraction, out float along) &&
                   Abs(along) < .001f && walk.TryEnter(), $"Door query changed access at {name}");
+            Check(fraction >= minimumOpening, $"Pitch reduced {name} to {fraction*60:F0}°");
             Console.WriteLine($"PASS  {name} GT door {(right ? "right" : "left")}, safe {fraction:F3} ({fraction*60:F0}°)");
         }
-        foreach (var start in Map.Starts) At(start.Name, start.X, start.Z, start.Yaw);
+        foreach (var start in Map.Starts)
+        {
+            // The steep Na Konvářce start needs less across-door padding
+            // than along-door padding. Preserve a visible opening on that grade.
+            At(start.Name, start.X, start.Z, start.Yaw, start.Name == "Na Konvářce" ? .2f : 0);
+        }
         At("Na Konvářce flat", 21.80f, -2068.60f, -31);
         At("Anděl flat", -18.70f, 5.75f, 82.75f);
     }

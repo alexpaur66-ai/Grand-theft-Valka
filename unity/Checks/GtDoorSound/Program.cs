@@ -127,6 +127,55 @@ static class Program
         }
     }
 
+    static double LatchRms(float pace, int fps, int rate = 48000, int block = 512)
+    {
+        var synth = new GtDoorSound(rate);
+        const int start = 1; // Start closing one second after priming the open door.
+        int shutUpdate = start * fps + (int)Math.Ceiling(fps / pace);
+        var data = new float[block * 2];
+        int firstLatchBlock = -1;
+        double energy = 0;
+        int samples = 0;
+        for (int first = 0; firstLatchBlock < 0 || first < firstLatchBlock + .15f * rate; first += block)
+        {
+            int update = first * fps / rate;
+            float opening = Math.Clamp(1 - (update - start * fps) * pace / fps, 0, 1);
+            Array.Clear(data, 0, data.Length);
+            synth.Mix(data, 2, At(opening, 0, -1.3f, -.6f), 1, 0, false);
+            if (update < shutUpdate) continue;
+            if (firstLatchBlock < 0) firstLatchBlock = first;
+            foreach (float sample in data) energy += sample * sample;
+            samples += data.Length;
+        }
+        return Math.Sqrt(energy / samples);
+    }
+
+    static void CheckClippedClose()
+    {
+        double reference = Rms(CloseAfterHold(48000, 512, .1f), 0, (int)(.15f * 48000) * 2);
+        foreach (int fps in new[] { 10, 24, 30, 60, 120, 144 })
+        {
+            double fast = LatchRms(2.7f, fps), gentle = LatchRms(.8f, fps);
+            double level = 20 * Math.Log10(fast / reference);
+            Check(Math.Abs(level) < 1.8 && gentle < .6 * fast,
+                $"{fps} Hz clipped close: {level:F1} dB vs one-step slam, gentle {20 * Math.Log10(gentle / fast):F1} dB vs fast");
+        }
+
+        foreach (float hold in new[] { .08f, .25f, 0f })
+        {
+            bool reversed = hold == 0;
+            var sound = new GtDoorSound(48000);
+            Render(sound, _ => (1, 0), .1f);
+            Render(sound, _ => (.2f, 0), .01f);
+            Render(sound, _ => (reversed ? .003f : .009f, 0), reversed ? .01f : hold);
+            if (reversed) Render(sound, _ => (.009f, 0), .01f);
+            var catchSound = Render(sound, _ => (0, 0), .15f, lx: -1.3f, lz: -.6f);
+            double relative = Rms(catchSound) / reference;
+            Check(relative < .45, $"{(reversed ? "Reversing" : "Holding")} before the latch clears the previous slam speed "
+                + $"({20 * Math.Log10(relative):F1} dB vs slam)");
+        }
+    }
+
     static int Main(string[] args)
     {
         const int rate = 48000;
@@ -229,6 +278,7 @@ static class Program
         var gentle = Render(new GtDoorSound(rate), t => (t < .5f ? 1 : Ramp(t, .5f, 1.7f, 1, 0), 0), 2.2f, rate, lx: -1.3f, lz: -.6f);
         Check(Peak(slam) < .5f && Peak(slam) > .08f, $"Slam peak {20 * Math.Log10(Peak(slam)):F1} dBFS at 0.4 m, gain 1");
         Check(Peak(gentle) < .6f * Peak(slam), $"Gentle close peak {20 * Math.Log10(Peak(gentle)):F1} dBFS");
+        CheckClippedClose();
         foreach (var a in new[] { slam, gentle, cycle }) foreach (var v in a) if (!float.IsFinite(v)) { Check(false, "Non-finite sample"); break; }
 
         // Re-trigger guard: jitter around the detent, the full stop and shut.
@@ -281,7 +331,8 @@ static class Program
         var outside = Render(new GtDoorSound(rate), OpenClose, 3.2f, rate, lx: -.36f, lz: -.1f, cabin: 0);
         var (sl, sh) = Split(seat, rate);
         var (ol, oh) = Split(outside, rate);
-        Check(sh < .4 * oh && sl > oh * 0 && sl > ol, "Cabin dulls clicks and keeps more body");
+        Check(sh < .4 * oh && sl > ol,
+            $"Cabin dulls clicks and keeps more body ({10 * Math.Log10(sh / oh):F1} dB high, {10 * Math.Log10(sl / ol):F1} dB low)");
 
         // Block boundaries and channel layouts.
         foreach (int block in new[] { 64, 256, 1024, 4096 })

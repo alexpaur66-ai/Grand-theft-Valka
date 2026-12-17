@@ -47,8 +47,47 @@ static class Program
         Console.WriteLine("PASS  normalized setter, mirrored outward swing and closed fit");
     }
 
+    static void CheckMotion()
+    {
+        foreach (int hz in new[] { 10, 30, 60, 144 })
+        {
+            float dt = 1f / hz;
+            var door = new GtDoorMotion();
+            door.StepOut(false, .23f);
+            for (int i = 0; i < hz / 2; i++) door.Step(dt, true, .23f);
+            Check(!door.Right && door.Open == .23f && !door.Held, "Safe automatic swing");
+            for (int i = 0; i < hz; i++) door.Step(dt, true, 1);
+            Check(!door.Active && door.Open == 0, "Door stayed ajar");
+            Check(!door.Toggle(true, .04f) && !door.Active, "Open into a wall");
+            Check(door.Toggle(true, 1), "Could not hold passenger door");
+            for (int i = 0; i < 2 * hz; i++) door.Step(dt, true, 1);
+            Check(door.Held && door.Right && door.Open == 1, "Door did not stay open");
+            door.Step(0, false, 0);
+            Check(door.Held && door.Open == 1, "Pause shifted door");
+            door.Step(dt, true, .34f);
+            Check(door.Open == .34f, "Late obstacle intersects door");
+            door.Step(dt, true, 0);
+            Check(!door.Active, "Should not reopen after obstruction");
+            door.StepOut(true, .4f);
+            door.Step(dt, true, .4f);
+            Check(door.Toggle(false, 1) && !door.Right && door.Open == 0, "Switched sides with old angle");
+            door.Step(dt, true, 1);
+            Check(door.Toggle(false, 1) && !door.Held, "Did not let go");
+            door.Step(dt, true, 1);
+            Check(!door.Active, "Stopped in mid swing");
+            door.Toggle(true, 1);
+            door.Step(.5f, true, 1);
+            for (int i = 0; i < hz; i++) door.Step(dt, false, 1);
+            Check(!door.Active, "Walked away with door open");
+            door.StepOut(false, float.NaN);
+            Check(!door.Active, "Nonfinite clearance");
+        }
+        Console.WriteLine("PASS  automatic and held doors, clearance, departure and pause at 10–144 Hz");
+    }
+
     static void Main()
     {
+        CheckMotion();
         CheckSetter();
         string unity = Unity();
         using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(unity, "Tools", "Car", "doors.json")));

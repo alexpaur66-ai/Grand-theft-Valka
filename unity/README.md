@@ -70,7 +70,7 @@ Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for m
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped GT or get back in through either clear door |
-| E on foot | Use a flat entrance, lamp, stereo or picture frame |
+| E on foot | Open or shut the GT door, use a flat entrance, lamp, stereo or picture frame |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
@@ -113,6 +113,8 @@ Hold **Space** until the GT stops. Press **F** to step out, or press F on the op
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
 
 The green **P** marks the parked car. When it leaves the local map, the marker follows its direction at the edge. Come back to either door and press **F**. Release any held walking key before driving. The map pauses the city. **X** returns you to the GT on the route and **1–6** start you in the car at a different stop. At the walking boundary turn back. The parked car stays where you left it. Buildings remain exterior scenery.
+
+[Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
 
 ## Optional controller on Windows
 
@@ -171,6 +173,8 @@ On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels ri
 This stereo comparison uses the game synthesizer and a scripted drive on a fixed clock. The radio is off. Try the throttle from the driver’s seat and in chase view when testing a desktop build.
 
 ## Listen to the city
+
+- Stop on the hill and listen for two distant bell strokes over the valley, about 16–20 seconds after travel. Turn to hear the sound move towards the Vyšehrad skyline. The tuning and timing are original to the game. Try it from inside the GT or a flat, where the sound is softer.
 
 - At Anděl, watch the tram pull in. [Hear the stop from the platform](../docs/unity/Andel-platform.mp3). The doors unlatch, the steps rattle, then a short three-note warning follows the bell. Turn around and listen for the sound to move to the other ear. The [tram guide](Tools/Tram/README.md) includes the stereo render command.
 - At Na Knížecí, walk around the parked bus marked **PŘESTÁVKA**. [Listen for the idle](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Knizeci-idle.mp3) near the rear grille and a short rush of air near the end. The other bus is quiet. Both stay parked.

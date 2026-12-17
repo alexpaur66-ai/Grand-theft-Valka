@@ -14,6 +14,10 @@ namespace PragueDrive
         public (float Level, float Pan, float Colour) Murmur;
         public float TramLevel, TramSpeed, TramPan, TramBell, TramBrake;
         public TramDoorListener TramDoors { get; set; }
+        public GtDoorListener GtDoors { get; set; }
+        public CityClockListener Clock { get; set; }
+        public uint Chime { get; set; }
+        public uint Scene { get; set; }
         // Copy values into the mailbox. The traffic boxes change in place.
         public const int TrafficVoices = 11;
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5, Car6, Car7, Car8, Car9, Car10;
@@ -191,6 +195,10 @@ namespace PragueDrive
         Conversation murmur;
         ParkedBus parkedBus;
         readonly TramDoorSound tramDoors;
+        readonly GtDoorSound gtDoors;
+        readonly CityClockSound clock;
+        readonly float[] details = new float[2048 * 2];
+        uint lastChime, lastScene;
         uint heardDistrictEpoch;
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
         Filter squeal, rubber, brakes, air, roomHp, roomLp;
@@ -202,6 +210,8 @@ namespace PragueDrive
             this.ignition = ignition;
             this.sampleRate = sampleRate = Math.Min(192000, Math.Max(16000, sampleRate));
             tramDoors = new TramDoorSound(sampleRate);
+            gtDoors = new GtDoorSound(sampleRate);
+            clock = new CityClockSound(sampleRate);
             dt = 1f / sampleRate;
             ambienceGain = MathF.Sqrt(sampleRate / 48000f);
             oneShotRate = dt * DriveWaves.SampleRate;
@@ -237,6 +247,27 @@ namespace PragueDrive
         }
 
         float Ease(float tau) => (float)(1 - Math.Exp(-dt / tau));
+
+        // Render into a bounded stereo block before the mix faders and limiter.
+        // Unity may use a different block length or a mono/surround device.
+        void DetailBlock(in DriveFrame frame, int frames, bool enabled)
+        {
+            var stereo = details.AsSpan(0, Math.Min(frames, details.Length / 2) * 2);
+            stereo.Clear();
+            if (frame.Scene != lastScene)
+            {
+                gtDoors.Reset();
+                clock.Reset();
+                lastScene = frame.Scene;
+                lastChime = frame.Chime;
+            }
+            if (enabled && frame.Chime != lastChime) clock.Strike();
+            lastChime = frame.Chime;
+            float gain = enabled ? 1 : 0;
+            gtDoors.MixInto(stereo, 2, frame.GtDoors, gain * 1.65f, cabin, frame.Paused);
+            // At the closest street this is still more than 900 m away.
+            clock.MixInto(stereo, 2, frame.Clock, gain * 2, frame.Paused);
+        }
 
         public void Render(float[] data, int channels, DriveFrame target)
         {
@@ -285,8 +316,14 @@ namespace PragueDrive
 
             float level = muted ? 0 : target.Volume * MathF.Sqrt(target.Volume);
             bool hearDoors = tramDoors.Listen(target.TramDoors, 1, muted);
+            int detail = details.Length;
             for (int i = 0; i < data.Length; i += channels)
             {
+                if (detail == details.Length)
+                {
+                    DetailBlock(in target, (data.Length - i) / channels, localEnabled);
+                    detail = 0;
+                }
                 if (gate < level) gate = Math.Min(level, gate + gateStep);
                 else gate = Math.Max(level, gate - gateStep);
                 if (gate == 0)
@@ -333,6 +370,8 @@ namespace PragueDrive
                     l += dl * ambience.Value;
                     r += dr * ambience.Value;
                 }
+                l += details[detail++] * ambience.Value;
+                r += details[detail++] * ambience.Value;
                 l = Limit(l * gate) * output;
                 r = Limit(r * gate) * output;
                 if (channels == 1) data[i] = .5f * (l + r);
