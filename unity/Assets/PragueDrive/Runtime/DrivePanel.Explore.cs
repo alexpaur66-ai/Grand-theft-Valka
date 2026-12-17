@@ -378,7 +378,7 @@ namespace PragueDrive
             if (!pin.Active)
             {
                 Text(x, y + 506, 322, 32, "SET A DESTINATION", 18, Aqua, compact);
-                Text(x, y + 538, 322, 25, "Try flat, byt, bench or photo.", 16, Cream);
+                Text(x, y + 538, 322, 25, "Try tram, bench, photo or flat.", 16, Cream);
                 Text(x, y + 570, 322, 25, "Try park challenge or hill run.", 16, Steel);
                 Text(x, y + 595, 322, 25, "Mint follows supported roads.", 16, Steel);
                 Text(x, y + 620, 322, 25, "Elsewhere you get a direct distance.", 16, Steel);

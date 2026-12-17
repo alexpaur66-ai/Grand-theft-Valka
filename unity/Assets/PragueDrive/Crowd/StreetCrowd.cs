@@ -101,6 +101,7 @@ namespace PragueDrive
         internal (float Level, float Pan, float Colour) Conversations(float x, float z, float rightX, float rightZ) =>
             street.Conversations(x, z, rightX, rightZ);
         readonly Stride pose = new Stride();
+        readonly PavementGait gait;
         readonly Transform root;
         readonly Material cloth, contact, fabric;
         readonly Mesh[] wardrobe = new Mesh[24];
@@ -140,6 +141,7 @@ namespace PragueDrive
             var surface = Resources.Load<Shader>("Shaders/PragueSurface");
             if (!routes || !residents || !track || !atlas || !surface) throw new FileNotFoundException("Missing crowd resources.");
             street = new StreetLife(routes.text, ground, track.text);
+            gait = new PavementGait(street.Residents.Length);
             rigs = new Rig[street.Residents.Length];
             patches = new Footprints(rigs.Length);
             contactVertices = new ContactVertex[patches.Points.Length];
@@ -275,8 +277,9 @@ namespace PragueDrive
         internal void Reset(DriveModel car)
         {
             street.Reset(car);
+            gait.Reset();
             Wetness = Mathf.Clamp01(Rain);
-            Draw();
+            Draw(0);
         }
 
         internal void Step(DriveModel car, float dt, DriveObstacle walker = default,
@@ -284,18 +287,24 @@ namespace PragueDrive
         {
             street.Step(car, dt, walker, passenger);
             Wetness = Umbrellas.Advance(Wetness, Rain, dt);
-            Draw();
+            Draw(dt);
         }
 
-        void Draw()
+        void Draw(float dt)
         {
             patches.Clear();
             int n = 0;
-            foreach (var person in street.Residents)
+            for (int i=0; i<street.Residents.Length; i++)
             {
-                if (!person.Visible) continue;
+                var person = street.Residents[i];
+                if (!person.Visible)
+                {
+                    gait.Forget(i);
+                    continue;
+                }
                 float umbrella = Umbrellas.Deploy(person, Wetness);
                 pose.Solve(street, person, Umbrellas.Arm(umbrella), Umbrellas.Open(umbrella));
+                gait.Apply(pose, street, i, dt);
                 patches.Add(pose, street, person);
                 var rig = rigs[n] ??= new Rig(root, cloth, fabric);
                 int style = 2*Umbrellas.Palette(person) + (person.Batch & 1);
