@@ -2,7 +2,7 @@
 
 [Listen to the two cars on Radlická](../../../../docs/unity/radlicka-tyres-ab.mp3) · [Hear the four Anděl rails](../../../../docs/unity/andel-four-rails.mp3)
 
-The Radlická example plays the previous and revised mixes for the GT, then the crossover in rain. The short Anděl excerpt uses the two mapped track centres at 30 km/h. Farther out on Radlická a second painted pair extends beyond the end of the return service and has no contact sound yet.
+The Radlická example plays the earlier and revised tyre sounds on the outward pair for the GT, then for the crossover in rain. The game now also responds to the adjacent Radlická track. The Anděl excerpt crosses all four running rails at 30 km/h.
 
 The Vltava GT and the crossover each sound the two axles as they cross the
 running rails. Square crossings have a low thump and two short ticks. Turning
@@ -12,20 +12,16 @@ softens the bright part of the sound.
 
 ## Source alignment
 
-The wheel detector follows the two shipped tram service centrelines and the
-same 1.435 m gauge as the [street rail bake](../../Smichov/markings-design.md).
-The two lines stay at least 2.992 m apart and their running edges are disjoint
-where both are covered. A check against the bright head contours in the baked
-`Street.bytes` matched all four rails at the Anděl sample within 3.7 mm. The
-outward line exactly matches both sampled Radlická running edges at logged
-precision. The contact coverage follows the service resources. Other painted
-branches and the second Radlická line beyond the return service are outside the
-detector. The [road path audit](paths.csv) covers the outward line, which none
+The wheel detector follows the two shipped tram service centrelines, the
+867 m parallel Radlická section and the same 1.435 m gauge as the [street rail bake](../../Smichov/markings-design.md).
+At Anděl the service lines stay at least 2.992 m apart, keeping their running edges disjoint. A check against the bright head contours in the baked
+`Street.bytes` matched all four rails at the Anděl sample within 3.7 mm.
+At Radlická the four predicted contacts match the four painted running edges. The extra centreline comes from the same surveyed polyline as the painted strips, between the joined vertices (−205.29, −41.13) and (35.945, −869.18). It stays at least 2.754 m from the outward line and more than 125 m from the return service. Elsewhere the contact coverage follows the two service resources. The [road path audit](paths.csv) covers the outward line, which none
 of the eleven regular traffic paths or the marked drive line crosses.
 
 Track centrelines derive from OpenStreetMap contributors under the Open
 Database License. See the [street rail provenance](../../Smichov/markings-design.md#geographic-reference)
-and the [return trip survey](../../TramRide/ReturnTrip/README.md).
+and the [return trip survey](../../TramRide/ReturnTrip/README.md). Use `python3 unity/Tools/Soundscape/RailTyres/radlicka.py --check` with the street tools’ Python dependencies to verify the parallel centreline against its mapped source.
 
 ## Sound and timing
 
@@ -42,10 +38,12 @@ sound parameters. The detector uses the simulation’s wheel centres and game-st
 
 ## Replays
 
+[Listen to both passes at Radlická](../../../../docs/unity/radlicka-both-pairs-ab.mp3). The first pass plays the outward rails. The second includes the other pair on the same approach. These are offline replays of the car and rail sounds.
+
 From the repository root run `dotnet run -c Release --project unity/Checks/Sound`
 for the full mix checks. They cover both vehicles crossing the two tracks at
-Anděl, same-step rail and axle spacing, 50 km/h square and shallow contacts,
-radically different simulation step sizes, pause and relocation, rain and
+Anděl and Radlická, same-step rail and axle spacing, 50 km/h square and shallow contacts,
+variable simulation step sizes, pause and relocation, rain and
 shelter, a curb impact, both exterior coaches, faders and the passenger cabin.
 The driven Radlická test still yields four axle attacks at 1.719, 1.894, 2.023
 and 2.213 s.

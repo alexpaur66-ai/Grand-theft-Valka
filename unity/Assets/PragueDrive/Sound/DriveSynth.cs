@@ -148,7 +148,7 @@ namespace PragueDrive
         bool lastHorn;
         bool? lastLamp;
         int relaySerial, relayClick;
-        enum LocalSound { None, Bus, Garden }
+        enum LocalSound { None, Bus, Garden, Court }
         LocalSound localSound;
         uint districtEpoch;
         int lastRequest, cabinChimes;
@@ -181,6 +181,7 @@ namespace PragueDrive
             {
                 if (value.RestingBus.Level > 0) local = LocalSound.Bus;
                 else if (value.BendBird.Level > 0 || value.GateBird.Level > 0) local = LocalSound.Garden;
+                else if (value.HillCourts.CourtLevel > 0) local = LocalSound.Court;
             }
             if (localSound != LocalSound.None && (!advancing || localSound != local))
                 districtEpoch = unchecked(districtEpoch + 1);
@@ -253,6 +254,8 @@ namespace PragueDrive
         readonly GtDoorSound gtDoors;
         readonly CityClockSound clock;
         readonly HillCourtsSound hillCourts;
+        readonly CourtCrockery crockery;
+        uint heardCourtEpoch;
         readonly WalkSignalSound walkSignal;
         readonly float[] details = new float[2048 * 2];
         readonly float[] garageDoors;
@@ -275,7 +278,8 @@ namespace PragueDrive
             tramCabin = new TramCabinSound(sampleRate, TramCabinTrack.WayJoints, TramCabinTrack.ReturnWayJoints);
             gtDoors = new GtDoorSound(sampleRate);
             clock = new CityClockSound(sampleRate);
-            hillCourts = new HillCourtsSound(sampleRate);
+            hillCourts = new HillCourtsSound(sampleRate, includeCourt: false);
+            crockery = new CourtCrockery(sampleRate);
             walkSignal = new WalkSignalSound(sampleRate);
             dt = 1f / sampleRate;
             ambienceGain = MathF.Sqrt(sampleRate / 48000f);
@@ -325,6 +329,7 @@ namespace PragueDrive
                 gtDoors.Reset();
                 clock.Reset();
                 hillCourts.Reset();
+                crockery.Reset();
                 walkSignal.Reset();
                 lastScene = frame.Scene;
                 lastChime = frame.Chime;
@@ -337,6 +342,12 @@ namespace PragueDrive
             // At the closest street this is still more than 900 m away.
             clock.MixInto(stereo, 2, frame.Clock, gain * 2, frame.Paused);
             hillCourts.MixInto(stereo, 2, frame.HillCourts, gain, frame.Paused);
+            if (frame.DistrictEpoch != heardCourtEpoch)
+            {
+                crockery.Interrupt();
+                heardCourtEpoch = frame.DistrictEpoch;
+            }
+            crockery.MixInto(stereo, 2, frame.HillCourts, gain, frame.Paused);
             walkSignal.MixInto(stereo, 2, frame.WalkSignal, gain, frame.Paused);
         }
 

@@ -26,7 +26,7 @@ namespace PragueDrive
         public const float TeleportMetres = HillCourtsSound.TeleportMetres;
         public const float SettleSeconds = HillCourtsSound.SettleSeconds;
 
-        const int VoiceCount = 24, QueueSize = 32, Modes = 4;
+        const int VoiceCount = 24, QueueSize = 32;
 
         public enum Act : byte { None, Plate, Mug, Cutlery, Bowl }
         enum Mat : byte { Stoneware, Porcelain, Steel, Wire, Wood }
@@ -87,7 +87,10 @@ namespace PragueDrive
         int queued;
         long nextAt = long.MaxValue;
         uint rng, noise;
-        long clock, due, fired, contacts, lastOnset;
+        long clock, due;
+#if COURT_CHECK
+        long fired, contacts, lastOnset;
+#endif
         double dueSeconds;          // schedule kept in seconds so device rates agree
         int left;
         byte phrase;
@@ -104,8 +107,8 @@ namespace PragueDrive
             noise = Mix(seed, 0x0BADC0DEu);
             uint table = Mix(seed, 0x3D4C5B6Au);
             // Free circular plate (rim modes), Rayleigh ring for cups and
-            // bowls, free–free bar for cutlery. Ratios are design inputs
-            // from textbook mode shapes, jittered per object.
+            // bowls, free–free bar for cutlery. The authored ratios are
+            // jittered per object to separate its resonances from the others.
             for (int i = 0; i < PlateCount; i++)
                 items[Plates + i] = Make(ref table, Mat.Stoneware, 940, 1380, 1.729f, 2.328f, 3.906f, .21f, .9f);
             for (int i = 0; i < BowlCount; i++)
@@ -149,6 +152,7 @@ namespace PragueDrive
             return (noise >> 8) * (2f / 16777216f) - 1;
         }
 
+#if COURT_CHECK
         /// <summary>Samples rendered while audible and unpaused.</summary>
         public long Clock => clock;
         /// <summary>Actions started (one per plate, mug, cutlery handful, bowl).</summary>
@@ -157,16 +161,14 @@ namespace PragueDrive
         public long Contacts => contacts;
         public long LastOnset => lastOnset;
         public long WaitSamples => due - clock;
-        /// <summary>Optional test hook: called on the audio thread for each
-        /// action and each contact. Leave null in the game.</summary>
+        /// <summary>Traces actions and contacts in the offline check.</summary>
         public System.Action<long, Act, bool, float> Trace { get; set; }
+#endif
 
         public void Reset()
         {
-            Array.Clear(voices, 0, voices.Length);
             Rearm();
             hasLast = false;
-            hasVoices = false;
         }
 
         void Rearm()
@@ -174,10 +176,17 @@ namespace PragueDrive
             armed = here = false;
             left = 0;
             phrase = 0;
+            Interrupt();
+        }
+
+        public void Interrupt()
+        {
+            // Freeze the phrase clock and drop an interrupted action.
+            if (hasVoices) Array.Clear(voices, 0, voices.Length);
+            hasVoices = false;
             low = 0;
             queued = 0;
             nextAt = long.MaxValue;
-            Array.Clear(voices, 0, voices.Length);
         }
 
         /// <summary>
@@ -189,15 +198,7 @@ namespace PragueDrive
             if (channels < 1 || data.Length < channels) return;
             if (paused || !(gain > 0) || float.IsInfinity(gain))
             {
-                if (hasVoices || queued > 0)
-                {
-                    // An interrupted action is dropped; the phrase clock is kept.
-                    Array.Clear(voices, 0, voices.Length);
-                    queued = 0;
-                    nextAt = long.MaxValue;
-                    low = 0;
-                    hasVoices = false;
-                }
+                Interrupt();
                 return;
             }
             if (!(ear.CourtLevel > 0))
@@ -233,6 +234,20 @@ namespace PragueDrive
             int frames = data.Length / channels;
             for (int f = 0, i = 0; f < frames; f++, i += channels)
             {
+                if (!hasVoices && queued == 0 && MathF.Abs(low) < 1e-9f && clock < due)
+                {
+                    // A silent gap still advances the device clock. Resume
+                    // on the exact cue sample with the current listener pose.
+                    int skip = (int)Math.Min(frames - f, due - clock);
+                    level = ear.CourtLevel;
+                    pan = ear.CourtPan;
+                    coefficient = target;
+                    low = 0;
+                    clock += skip;
+                    f += skip;
+                    i += skip * channels;
+                    if (f == frames) break;
+                }
                 Schedule();
                 while (clock >= nextAt) Sound(Pop());
                 float x = 0;
@@ -242,10 +257,10 @@ namespace PragueDrive
                     for (int v = 0; v < voices.Length; v++)
                     {
                         if (!voices[v].On) continue;
-                        any = true;
                         x += Next(ref voices[v]);
+                        any |= voices[v].On;
                     }
-                    hasVoices = any || queued > 0;
+                    hasVoices = any;
                 }
                 level += ease * (ear.CourtLevel - level);
                 pan += ease * (ear.CourtPan - pan);
@@ -295,9 +310,11 @@ namespace PragueDrive
 
         void Start(Act a)
         {
+#if COURT_CHECK
             fired++;
             lastOnset = clock;
             Trace?.Invoke(clock, a, true, 0);
+#endif
             float s0 = .55f + .45f * Unit(ref rng);
             switch (a)
             {
@@ -392,8 +409,10 @@ namespace PragueDrive
 
         void Sound(in Contact c)
         {
+#if COURT_CHECK
             contacts++;
             Trace?.Invoke(clock, Act.None, false, c.Speed);
+#endif
             Strike(c.Item, c.Speed, c.Pos, c.Scrape);
             if (c.Partner != 255) Strike(c.Partner, c.Speed * .45f, 1 - c.Pos, 0);
         }

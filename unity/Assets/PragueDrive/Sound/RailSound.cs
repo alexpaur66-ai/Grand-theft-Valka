@@ -36,21 +36,22 @@ namespace PragueDrive
 
         public double Time;
         public int Generation;
-        public Track Outward, Return;
+        public Track Outward, Parallel;
     }
 
     // Main thread only. Use the wheel centres from the simulation, independent
     // of camera motion and the render interpolation of the car's body.
     internal sealed class WheelRails
     {
-        readonly RailCrossings track, returnTrack;
+        readonly RailCrossings track, returnTrack, radlickaOpposite;
         readonly float[] x = new float[4], z = new float[4];
         RailFrame frame;
 
-        public WheelRails(RailCrossings track, RailCrossings returnTrack = null)
+        public WheelRails(RailCrossings track, RailCrossings returnTrack = null, RailCrossings radlickaOpposite = null)
         {
             this.track = track;
             this.returnTrack = returnTrack;
+            this.radlickaOpposite = radlickaOpposite;
         }
 
         public RailFrame Step(DriveModel car, float dt, bool silent)
@@ -60,6 +61,7 @@ namespace PragueDrive
             {
                 track.Reset();
                 returnTrack?.Reset();
+                radlickaOpposite?.Reset();
                 frame = new RailFrame { Generation = unchecked(frame.Generation + 1) };
                 if (car == null) return frame;
                 dt = RailCrossings.MaxDelta;
@@ -76,7 +78,10 @@ namespace PragueDrive
             // A zero-step publication primes the new pose silently, including
             // a recovery that jumps less than the detector's distance limit.
             Detect(track, dt, ref frame.Outward);
-            if (returnTrack != null) Detect(returnTrack, dt, ref frame.Return);
+            if (returnTrack != null) Detect(returnTrack, dt, ref frame.Parallel);
+            // The mapped Radlická section is over 125 m from the return
+            // service and can share its second set of wheel and rail slots.
+            if (radlickaOpposite != null) Detect(radlickaOpposite, dt, ref frame.Parallel);
             return frame;
         }
 

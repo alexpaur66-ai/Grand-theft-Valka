@@ -146,6 +146,7 @@ namespace PragueDrive
         }
 
         readonly float rate, ease, clickNoise;
+        readonly bool includeCourt;
         readonly Voice[] voices = new Voice[VoiceCount];
         readonly Place[] places = new Place[2];
         uint noise;
@@ -155,8 +156,9 @@ namespace PragueDrive
         bool hasLast;
         bool hasVoices;
 
-        public HillCourtsSound(int sampleRate, uint seed = 0x6A1D2C3Bu)
+        public HillCourtsSound(int sampleRate, uint seed = 0x6A1D2C3Bu, bool includeCourt = true)
         {
+            this.includeCourt = includeCourt;
             rate = Math.Max(8000, Math.Min(192000, sampleRate));
             ease = 1 - MathF.Exp(-1 / (.03f * rate));
             clickNoise = MathF.Sqrt(48000f / rate);
@@ -217,7 +219,7 @@ namespace PragueDrive
                 }
                 return;
             }
-            if (!ear.Audible)
+            if (!(ear.GardenLevel > 0 || (includeCourt && ear.CourtLevel > 0)))
             {
                 if (hasLast) Reset();
                 return;
@@ -237,13 +239,13 @@ namespace PragueDrive
 
             float gLow = Coefficient(ear.GardenCorner), cLow = Coefficient(ear.CourtCorner);
             Enter(Garden, ear.GardenLevel, ear.GardenPan, gLow);
-            Enter(Court, ear.CourtLevel, ear.CourtPan, cLow);
+            if (includeCourt) Enter(Court, ear.CourtLevel, ear.CourtPan, cLow);
             float scale = gain * Loudness;
             int frames = data.Length / channels;
             for (int f = 0, i = 0; f < frames; f++, i += channels)
             {
                 Schedule(Garden, ear.GardenQuiet);
-                Schedule(Court, false);
+                if (includeCourt) Schedule(Court, false);
                 float g = 0, c = 0;
                 for (int v = 0; v < voices.Length; v++)
                 {
@@ -253,7 +255,7 @@ namespace PragueDrive
                 }
                 float l = 0, r = 0;
                 Pan(Garden, ear.GardenLevel, ear.GardenPan, gLow, g, ref l, ref r);
-                Pan(Court, ear.CourtLevel, ear.CourtPan, cLow, c, ref l, ref r);
+                if (includeCourt) Pan(Court, ear.CourtLevel, ear.CourtPan, cLow, c, ref l, ref r);
                 data[i] += (channels == 1 ? (l + r) * .5f : l) * scale;
                 if (channels > 1) data[i + 1] += r * scale;
                 clock++;

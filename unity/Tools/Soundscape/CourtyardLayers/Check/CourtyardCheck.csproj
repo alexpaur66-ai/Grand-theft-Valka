@@ -7,9 +7,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
     <Optimize>true</Optimize>
+    <DefineConstants>COURT_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../../Assets/PragueDrive/Sound/HillCourtsSound.cs" />
-    <Compile Include="../CourtCrockery.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Sound/CourtCrockery.cs" />
   </ItemGroup>
 </Project>

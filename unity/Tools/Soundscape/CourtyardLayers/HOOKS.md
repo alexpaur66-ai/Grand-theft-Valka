@@ -1,49 +1,17 @@
-# Hooking CourtCrockery into the game
+# Courtyard mixer
 
-Written against main `64232c9`; `court.diff` regenerated and re-tested on main `5e8ed71`. Four shared files change; nothing else.
+[The game sound source](../../../Assets/PragueDrive/Sound/CourtCrockery.cs)
+lives in the Unity project. The mixer uses it for the Ženské domovy court
+and continues to use `HillCourtsSound` for the garden. Both pass through the
+Surroundings fader, limiter and master control. Wall and cabin screening come
+from the existing `HillCourtsAcoustics` listener.
 
-1. Copy `unity/Tools/Soundscape/CourtyardLayers/CourtCrockery.cs` to
-   `unity/Assets/PragueDrive/Sound/CourtCrockery.cs` and create its `.meta`
-   the way the project usually does (then run `python3 unity/Tools/metadata.py`).
-2. Apply the edits from the repository root. Preferred, anchored on text
-   (each anchor must occur exactly once or nothing is written; it also copies
-   the class, so step 1 is then only the `.meta`):
+`DriveSynth.DetailBlock` calls the court layer with the same listener and
+pause state that it uses for the garden. A new scene rearms the court. A
+missed mute or pause drops ringing and pending contacts through the mailbox's
+district revision. The phrase clock keeps its place when the player pauses.
 
-   ```
-   python3 -I unity/Tools/Soundscape/CourtyardLayers/apply_hook.py --check
-   python3 -I unity/Tools/Soundscape/CourtyardLayers/apply_hook.py
-   git diff --check
-   ```
-
-   Or the same edits as a zero-context patch, only on `5e8ed71` or a main
-   where these four files are unchanged:
-
-   ```
-   git apply --unidiff-zero unity/Tools/Soundscape/CourtyardLayers/court.diff
-   ```
-
-   Caution: a zero-context patch has no context to reject a moved file.
-   The first version of this diff, made on `64232c9`, still passed `git apply
-   --check` on `5e8ed71` after `DriveSynth.cs` grew by 100 lines, and put
-   two lines into the wrong methods. Use the script if `DriveSynth.cs` has
-   moved.
-
-   The edits:
-   * adds `public bool CourtMuted;` to `HillCourtsSound` and skips the court
-     schedule when it is set (the garden is unchanged);
-   * in `DriveSynth`, constructs `HillCourtsSound` with `CourtMuted = true`,
-     adds a `CourtCrockery` field, resets it with `hillCourts.Reset()` and
-     mixes it right after `hillCourts.MixInto` with the same frame, gain and
-     pause flag (Ambience bus, same as now);
-   * adds `CourtCrockery.cs` to `unity/Checks/Sound/Sound.csproj` and
-     `unity/Checks/MixTransitions/MixTransitions.csproj`.
-3. Run `dotnet run -c Release --project unity/Checks/Sound` and
-   `unity/Checks/MixTransitions`.
-
-Tried in scratch copies of `64232c9` (diff) and `5e8ed71` (script, then
-the regenerated diff), both reverted: `git diff --check` is clean, Sound
-exits 0 ("Hill courts … wet court with crowd −67.9 dBFS RMS"; `64232c9`
-without the hook −61.8 in that 8.5 s window) and MixTransitions reports
-0 failures. No Unity editor or player ran.
-
-`CourtCrockery.Trace` is a test hook; leave it null in the game.
+Run `python3 -I unity/Tools/Soundscape/CourtyardLayers/apply_hook.py --check`
+for a read-only source and metadata check. The `court.diff` file records the
+prototype hook before integration. The standalone comparison links the game
+source and enables tracing in its own .NET build.
