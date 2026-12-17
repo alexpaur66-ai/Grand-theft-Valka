@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Numerics;
+using System.Reflection;
 using PragueDrive;
 using static System.MathF;
 
@@ -43,16 +44,31 @@ static class Program
             Walk = new WalkModel(Ground, Vehicles.Boxes, Crowd.Boxes, walkSteps: Steps);
         }
 
-        public void Park(float x, float z, float yaw)
+        public void Park(float x, float z, float yaw, bool crossover = false)
         {
             Walk.Reset();
             Car.Reset(x, z, yaw);
+            UseCrossover(Car, crossover);
             Vehicles.MakeRoom(Car);
             Crowd.Reset(Car);
             if (!Walk.TryExit(Car)) throw new Exception($"Cannot leave GT at {x}, {z}");
         }
 
         public Vector2 At => new Vector2(Walk.X, Walk.Z);
+    }
+
+    // The second player car is on main from f344506. Reach it by reflection
+    // so this check also builds on an older base, where it reports a skip.
+    static readonly PropertyInfo IsCrossover = typeof(DriveModel).GetProperty("IsCrossover");
+    static readonly MethodInfo SwitchVehicle = typeof(DriveModel).GetMethod("TrySwitchVehicle",
+        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+    static bool HasCrossover => IsCrossover != null && SwitchVehicle != null;
+
+    static void UseCrossover(DriveModel car, bool crossover)
+    {
+        if (!HasCrossover) { if (crossover) throw new Exception("No crossover on this base"); return; }
+        if ((bool)IsCrossover.GetValue(car) == crossover) return;
+        if (!(bool)SwitchVehicle.Invoke(car, null)) throw new Exception("Vehicle switch refused");
     }
 
     static void Main()
@@ -63,31 +79,44 @@ static class Program
         var hill = new FlatPlan("Hill", File.ReadAllText(Data("HillPlan.csv")));
         var city = new FlatPlan("City", File.ReadAllText(Data("CityPlan.csv")));
 
-        // Cases: name, GT place, walker start.
         var tramEnd = new Vector2(53.867f, -122.798f);
-        var tramRoute = Case(scene, "Tram end → GT at Anděl", andel, tramEnd, 0, 330);
+        // Fotografie street landing from Astra's placement (X, Z of (−1.966, 0.676, 34.374)).
+        var fotografie = new Vector2(-1.966f, 34.374f);
+        var konvarce = Map.Starts[3];
+        var radlicka = Map.Starts[1];
         // Known-good walk back from Checks/FootTraffic/TramRoundTrip.cs.
         var reference = new[] { new Vector2(1.867f, -35.798f), new Vector2(1.867f, -27.298f),
             new Vector2(-.133f, -18.298f), new Vector2(-2.133f, -16.298f), new Vector2(-16.133f, -10.298f),
             new Vector2(-18.133f, -8.298f), new Vector2(-36.133f, -1.298f) };
-        float worst = 0;
-        foreach (var r in reference) worst = Max(worst, ToPolyline(r, tramRoute));
-        Console.WriteLine($"  TramRoundTrip reference points within {worst:F2} m of the route");
-        Check(worst < 3, "Tram route strays from the known-good walk back");
-        Case(scene, "Anděl flat door → GT at Anděl", andel, city.Door + city.Outward*.6f, 0, 120);
-        var konvarce = Map.Starts[3];
-        Case(scene, "Garden flat door → GT on Na Konvářce", konvarce, hill.Door + hill.Outward*.6f, 0, 300);
-        var radlicka = Map.Starts[1];
-        Case(scene, "North court → GT on Radlická", radlicka, new Vector2(-77, -372), 0, 300);
+        Console.WriteLine(HasCrossover ? "Second car: crossover present, both cars tested"
+                                       : "Second car: not on this base, GT only (SKIP crossover)");
+        foreach (bool crossover in HasCrossover ? new[] { false, true } : new[] { false })
+        {
+            string car = crossover ? "crossover" : "GT";
+            var tramRoute = Case(scene, $"Tram end → {car} at Anděl", andel, tramEnd, 0, 330, crossover);
+            float worst = 0;
+            foreach (var r in reference) worst = Max(worst, ToPolyline(r, tramRoute));
+            Console.WriteLine($"  TramRoundTrip reference points within {worst:F2} m of the route");
+            Check(worst < 3, "Tram route strays from the known-good walk back");
+            Case(scene, $"Anděl flat door → {car} at Anděl", andel, city.Door + city.Outward*.6f, 0, 120, crossover);
+            Case(scene, $"Garden flat door → {car} on Na Konvářce", konvarce, hill.Door + hill.Outward*.6f, 0, 300, crossover);
+            Case(scene, $"North court → {car} on Radlická", radlicka, new Vector2(-77, -372), 0, 300, crossover);
+            Case(scene, $"Fotografie landing → {car} at Anděl", andel, fotografie, 180, 120, crossover);
+        }
 
         Failures(scene, andel, tramEnd);
+        Incremental(scene, andel, tramEnd, konvarce, hill.Door + hill.Outward*.6f);
+        BlockedDoor(andel);
+        OverPoints(scene, andel, tramEnd);
+        LiveBlock(andel, fotografie);
         Console.WriteLine(failures == 0 ? "PASS  FootRoute" : $"FAIL  {failures} FootRoute checks");
         Environment.Exit(failures == 0 ? 0 : 1);
     }
 
-    static Vector2[] Case(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, float limit)
+    static Vector2[] Case(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, float limit,
+                          bool crossover)
     {
-        scene.Park(gt.X, gt.Z, gt.Yaw);
+        scene.Park(gt.X, gt.Z, gt.Yaw, crossover);
         scene.Walk.Arrive(scene.Car, start, facing);
         Route.Plan(scene.Walk); // warm the JIT
         var clock = Stopwatch.StartNew();
@@ -109,8 +138,17 @@ static class Program
         bool same = Route.Count == first.Length;
         for (int i = 0; same && i < first.Length; ++i) same = Route[i] == first[i];
         Check(same, name + " not deterministic");
+        Check(scene.Walk.DoorPassage(Route.Side), name + " ends at a landing with a blocked door passage");
         Console.WriteLine("  points " + string.Join(" ", Array.ConvertAll(first, p => $"({p.X:F1},{p.Y:F1})")));
-        foreach (int hz in new[] { 30, 60, 144 }) Replay(scene, name, gt, start, facing, first, hz);
+        // The same route in small steps, as the map plans it.
+        scene.Walk.Arrive(scene.Car, start, facing);
+        var steps = Sliced(scene.Walk, 48, out double worstMs, out long sliceBytes);
+        bool equal = Route.Result == FootRouteResult.Found && Route.Count == first.Length;
+        for (int i = 0; equal && i < first.Length; ++i) equal = Route[i] == first[i];
+        Check(equal, name + " incremental plan differs from the full plan");
+        Check(sliceBytes == 0, name + " incremental plan allocated");
+        Console.WriteLine($"  incremental, 48 leg tests a step: {steps} steps, slowest {worstMs:F2} ms, {SlowSteps} over 2 ms, {sliceBytes} B allocated");
+        foreach (int hz in new[] { 30, 60, 144 }) Replay(scene, name, gt, start, facing, first, hz, crossover);
         return first;
     }
 
@@ -128,9 +166,10 @@ static class Program
 
     // Follow the points with the real WalkModel at a jittered frame rate,
     // traffic and residents running, then get in through the planned door.
-    static void Replay(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, Vector2[] points, int hz)
+    static void Replay(Scene scene, string name, FreeDriveMap.Place gt, Vector2 start, float facing, Vector2[] points, int hz,
+                       bool crossover)
     {
-        scene.Park(gt.X, gt.Z, gt.Yaw);
+        scene.Park(gt.X, gt.Z, gt.Yaw, crossover);
         scene.Walk.Arrive(scene.Car, start, facing);
         var rng = new Random(hz);
         var parked = (scene.Car.X, scene.Car.Z, scene.Car.Yaw);
@@ -193,7 +232,206 @@ static class Program
         Check(result == FootRouteResult.StartBlocked && Route.Count == 0, $"Start in a building gave {result}");
         Console.WriteLine($"Start inside a building at ({inside.X:F1}, {inside.Y:F1}): {result}");
         long memory = 0;
-        memory += FootRoute.MaxCells * (4L + 4 + 4 + 4 + 1) + (FootRoute.MaxExpansions*8L + 16) * 8 + 4096L*12 + FootRoute.MaxPoints*8L;
+        memory += FootRoute.MaxCells * (4L + 4 + 4 + 4 + 1) + (FootRoute.MaxExpansions*8L + 16) * 8 + 4096L*12 + FootRoute.DefaultMaxPoints*8L;
         Console.WriteLine($"Fixed buffers: {memory / 1048576.0:F1} MiB");
+    }
+
+    // Plan with Begin and Step like the map does, timing every step.
+    static int SlowSteps;
+
+    static int Sliced(WalkModel walk, int budget, out double worstMs, out long bytes)
+    {
+        int steps = 0;
+        worstMs = 0;
+        int slow = 0;
+        float progress = 0;
+        var clock = new Stopwatch();
+        bytes = GC.GetAllocatedBytesForCurrentThread();
+        var result = Route.Begin(walk);
+        while (result == FootRouteResult.Running)
+        {
+            clock.Restart();
+            result = Route.Step(budget);
+            double ms = clock.Elapsed.TotalMilliseconds;
+            worstMs = Math.Max(worstMs, ms);
+            if (ms > 2) ++slow;
+            ++steps;
+            if (Route.Progress < progress) { Check(false, "Progress went backwards"); break; }
+            progress = Route.Progress;
+            if (result == FootRouteResult.Running && Route.Count != 0) { Check(false, "Points shown before the plan finished"); break; }
+        }
+        bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+        SlowSteps = slow;
+        return steps;
+    }
+
+    static void Incremental(Scene scene, FreeDriveMap.Place gt, Vector2 tramEnd, FreeDriveMap.Place hillCar, Vector2 hillDoor)
+    {
+        // Worst case for one step: the hill search, at three budgets.
+        scene.Park(hillCar.X, hillCar.Z, hillCar.Yaw);
+        foreach (int budget in new[] { 16, 48, 128 })
+        {
+            scene.Walk.Arrive(scene.Car, hillDoor, 0);
+            int steps = Sliced(scene.Walk, budget, out double worst, out long bytes);
+            Console.WriteLine($"Garden flat in steps of {budget} leg tests: {steps} steps, slowest {worst:F2} ms, {SlowSteps} over 2 ms, {bytes} B, {Route.Result}");
+            Check(Route.Result == FootRouteResult.Found && bytes == 0, $"Sliced hill plan at {budget}");
+        }
+
+        // Cancel: no result, nothing shown, nothing running.
+        scene.Park(gt.X, gt.Z, gt.Yaw);
+        scene.Walk.Arrive(scene.Car, tramEnd, 0);
+        Route.Begin(scene.Walk);
+        Route.Step(200);
+        Route.Cancel();
+        Check(Route.Result == FootRouteResult.Cancelled && Route.Count == 0 && !Route.Planning && Route.Track(tramEnd) == -1,
+            "Cancel left a plan behind");
+        Check(Route.Step(1000) == FootRouteResult.Cancelled, "Step resumed a cancelled plan");
+
+        // Restart on motion: a plan in progress starts again from where the walker now stands.
+        scene.Walk.Arrive(scene.Car, tramEnd, 0);
+        Route.Update(scene.Walk, 200);
+        int version = Route.Version;
+        var moved = tramEnd + new Vector2(0, 3);
+        scene.Walk.Arrive(scene.Car, moved, 0);
+        Route.Update(scene.Walk, 200);
+        Check(Route.Version == version + 1, "Moving the walker did not restart the plan");
+        int frames = 0;
+        long bytes0 = GC.GetAllocatedBytesForCurrentThread();
+        while (Route.Planning && frames < 100000) { Route.Update(scene.Walk, 48); ++frames; }
+        long garbage = GC.GetAllocatedBytesForCurrentThread() - bytes0;
+        Check(Route.Result == FootRouteResult.Found && Route[0] == moved, "Restarted plan does not start at the walker");
+        Check(garbage == 0, $"Update allocated {garbage} B");
+        Console.WriteLine($"Restart on motion: version {version} → {Route.Version}, {frames} frames of 48 leg tests, starts at the walker, {garbage} B");
+        // A finished route is kept while the walker follows it, and dropped when they stray.
+        version = Route.Version;
+        Route.Update(scene.Walk, 48);
+        Check(Route.Version == version && Route.Count > 0, "A current route was replanned");
+        scene.Walk.Arrive(scene.Car, moved + new Vector2(FootRoute.StrayDistance + 4, 0), 0);
+        Route.Update(scene.Walk, 1);
+        Check(Route.Version == version + 1 && Route.Count == 0, "A route the walker left was still shown");
+
+        // Stale result: the car pose changes under a finished route.
+        scene.Walk.Arrive(scene.Car, tramEnd, 0);
+        Route.Plan(scene.Walk);
+        var oldEnd = Route[Route.Count - 1];
+        version = Route.Version;
+        // Move the car along the kerb to the first place it can be left again.
+        bool left = false;
+        float ahead = Sin(gt.Yaw * PI / 180), north = Cos(gt.Yaw * PI / 180);
+        foreach (float shift in new[] { 8f, -8f, 12f, -12f, 5f, -5f })
+        {
+            scene.Walk.Reset();
+            scene.Car.Reset(gt.X + ahead*shift, gt.Z + north*shift, gt.Yaw);
+            if (left = scene.Walk.TryExit(scene.Car)) break;
+        }
+        if (!left) throw new Exception("Cannot move the car along the kerb at start 1");
+        scene.Walk.Arrive(scene.Car, tramEnd, 0);
+        Route.Update(scene.Walk, 1);
+        Check(Route.Version == version + 1 && Route.Count == 0, "Old points survived a car move");
+        while (Route.Planning) Route.Update(scene.Walk, 128);
+        var end = Route.Count > 0 ? Route[Route.Count - 1] : default;
+        Console.WriteLine($"Car moved under a finished route: old points dropped, new plan {Route.Result}, ends at ({end.X:F1}, {end.Y:F1}) not ({oldEnd.X:F1}, {oldEnd.Y:F1})");
+        Check(Route.Result != FootRouteResult.Found || Vector2.Distance(end, oldEnd) > 1, "New route ends at the old landing");
+
+        // Too far: answered in the first call, and not searched again every frame.
+        var far = Map.Starts[5];
+        scene.Park(far.X, far.Z, far.Yaw);
+        scene.Walk.Arrive(scene.Car, tramEnd, 0);
+        Route.Clear();
+        Route.Update(scene.Walk, 48);
+        version = Route.Version;
+        int tests = Route.LegTests;
+        Route.Update(scene.Walk, 48);
+        Check(Route.Result == FootRouteResult.TooFar && Route.Count == 0 && Route.Version == version && tests <= 2,
+            $"Too far: {Route.Result}, {tests} leg tests, version {version} → {Route.Version}");
+        Console.WriteLine($"Too far from the car: {Route.Result} on the first frame, {tests} leg tests, not retried while standing still");
+    }
+
+    // A thin rail between the left door and its landing. The landing itself
+    // stays reachable round the rail ends, so a planner that checked only the
+    // approach would lead the player to a door they cannot open from there.
+    static void BlockedDoor(FreeDriveMap.Place gt)
+    {
+        var car = new DriveModel();
+        car.SetEnvironment(Ground.Sample);
+        car.SetObstacles(Ground.Obstacles);
+        car.Reset(gt.X, gt.Z, gt.Yaw);
+        var probe = new WalkModel(Ground);
+        if (!probe.TryExit(car)) throw new Exception("Cannot leave GT at start 1");
+        Vector2 centre = probe.ParkedCentre, outward = Vector2.Normalize(probe.DoorLanding(-1) - centre);
+        Vector2 railAt = centre + outward*(DriveModel.HalfWidth + .36f);
+        var rail = new DriveObstacle(railAt.X, railAt.Y, .03f, .9f, gt.Yaw);
+        var obstacles = new DriveObstacle[Ground.Obstacles.Length + 1];
+        Array.Copy(Ground.Obstacles, obstacles, Ground.Obstacles.Length);
+        obstacles[^1] = rail;
+        var walk = new WalkModel(Ground.Sample, obstacles);
+        car.Reset(gt.X, gt.Z, gt.Yaw);
+        if (!walk.TryExit(car)) throw new Exception("Cannot leave GT beside the rail");
+        bool leftOpen = walk.DoorPassage(-1), rightOpen = walk.DoorPassage(1);
+        var route = new FootRoute();
+        foreach (float d in new[] { 6f, 4f, 8f, 3f, 10f })
+        {
+            Vector2 start = walk.DoorLanding(-1) + outward*d;
+            walk.Arrive(car, start, 0);
+            if (route.Plan(walk) != FootRouteResult.StartBlocked) break;
+        }
+        float h = walk.GroundY;
+        bool landingReachable = walk.Walkable(walk.DoorLanding(-1) + outward*1.2f + Vector2.Normalize(new Vector2(-outward.Y, outward.X))*1.6f,
+                                              walk.DoorLanding(-1), ref h);
+        Console.WriteLine($"Rail at the left door: passages left={leftOpen} right={rightOpen}, left landing walkable from the side={landingReachable}, " +
+                          $"plan {route.Result} to side {route.Side}, {route.Length:F1} m");
+        Check(!leftOpen && rightOpen && landingReachable, "Rail scenario did not block only the left door passage");
+        Check(route.Result == FootRouteResult.Found && route.Side == 1, "Route led to the door blocked by the rail");
+        bool entered = false;
+        if (route.Result == FootRouteResult.Found)
+        {
+            walk.Arrive(car, route[route.Count - 1], 0);
+            entered = walk.TryEnter();
+        }
+        Check(entered, "Could not get in at the end of the rail route");
+    }
+
+    // More corners than the point budget: a clean failure, never a partial route.
+    static void OverPoints(Scene scene, FreeDriveMap.Place gt, Vector2 tramEnd)
+    {
+        var small = new FootRoute(4);
+        scene.Park(gt.X, gt.Z, gt.Yaw);
+        scene.Walk.Arrive(scene.Car, tramEnd, 0);
+        var result = small.Plan(scene.Walk);
+        Check(result == FootRouteResult.OverBudget && small.Count == 0 && small.Side == 0 && small.Length == 0 &&
+              small.Track(tramEnd) == -1, $"Corner reduction over budget gave {result} with {small.Count} points");
+        scene.Walk.Arrive(scene.Car, tramEnd, 0);
+        small.Begin(scene.Walk);
+        while (small.Step(32) == FootRouteResult.Running)
+            if (small.Count != 0) { Check(false, "Partial points while reducing"); break; }
+        Check(small.Result == FootRouteResult.OverBudget && small.Count == 0, "Sliced corner budget failure");
+        Console.WriteLine($"Tram route with a 4-point budget: {result}, no points (full and sliced)");
+    }
+
+    // A live actor standing on the next leg is reported before unpausing.
+    static void LiveBlock(FreeDriveMap.Place gt, Vector2 start)
+    {
+        var live = new DriveObstacle[1];
+        live[0] = new DriveObstacle(9999, 9999, .3f, .3f, 0);
+        var car = new DriveModel();
+        car.SetEnvironment(Ground.Sample);
+        car.SetObstacles(Ground.Obstacles);
+        car.Reset(gt.X, gt.Z, gt.Yaw);
+        var walk = new WalkModel(Ground, live, null, Steps);
+        if (!walk.TryExit(car)) throw new Exception("Cannot leave GT at start 1");
+        walk.Arrive(car, start, 180);
+        var route = new FootRoute();
+        route.Plan(walk);
+        int clear = route.LiveObstruction(walk);
+        Vector2 a = route[0], b = route[1], mid = a + (b - a) * Math.Min(.5f, 4 / Vector2.Distance(a, b));
+        live[0] = new DriveObstacle(mid.X, mid.Y, .3f, .3f, 0);
+        long bytes = GC.GetAllocatedBytesForCurrentThread();
+        int blocked = route.LiveObstruction(walk);
+        bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+        live[0] = new DriveObstacle(9999, 9999, .3f, .3f, 0);
+        int after = route.LiveObstruction(walk);
+        Console.WriteLine($"Live obstruction from Fotografie: clear={clear}, resident on the first leg={blocked}, moved away={after}, {bytes} B");
+        Check(route.Result == FootRouteResult.Found && clear == -1 && blocked == 1 && after == -1 && bytes == 0,
+            "Live obstruction not reported on the first leg");
     }
 }
