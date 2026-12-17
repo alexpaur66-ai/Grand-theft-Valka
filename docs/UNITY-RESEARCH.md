@@ -22,6 +22,12 @@ The [mapped route](maps/Smichov-drive.pdf) is 3,198.884 m long. Fitting the alig
 
 The [StreetLab tool](../unity/Tools/StreetLab/README.md) screens camera positions and headings against the building outlines. Try the five Ženské domovy references without a download. It finds the same two displaced cameras and the grazing view as the manual study. The [wider catalogue run](../unity/Tools/StreetLab/summary.json) found a facing view for just 18 of 159 frontages and three of the 104 hillside targets. Inspect a match before modelling. Trees, occlusion on a slope and image blur can all hide detail that the plan view predicts. The catalogue links are for reference and do not add third-party pictures to the game.
 
+[Replay](../unity/Tools/StreetLab/Replay/README.md) checks coverage against a local metadata cache. The source review matched all 169 shortlist rows with a fresh query. The integration checks used synthetic records and verified rejection counts, cache integrity and missing field of view, including strict mode. The photo catalogue was inaccessible here. Its metadata and images stay outside the repository.
+
+### Would a different plaster tile help?
+
+The [material study](../unity/Tools/MaterialStudy/README.md) compared seven open tools and tested an original tile against the existing plaster. The replacement showed a stronger pattern at a distance and less contrast up close. Keep `FacadeLime` and use the new offline test for the next candidate. All seven commit identities were checked. No external binaries were installed.
+
 ### Can a second city model improve the hillside?
 
 The [offline comparison](../unity/Tools/HillModel/README.md) checks [104 hillside targets](../unity/Tools/Survey/targets.csv) against a pinned copy of the 3D model in Prague Semmering. The script can reject overlapping shapes, incomplete roofs and matches that change when the map shifts half a metre. A mesh base may extend underground. Compare the roof against the street before using the full height of a solid as a guide.

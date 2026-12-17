@@ -1,0 +1,109 @@
+{
+ "note": "Measured by unity/Tools/MaterialStudy/study.py. Candidate is an original procedural tile, not committed as an image. Mip sizes are arithmetic for a full chain; GPU formats are what Unity would use, not measured in Unity.",
+ "tile": {
+  "metres": 4.0,
+  "size_px": 1024,
+  "mm_per_px": 3.906
+ },
+ "existing_FacadeLime": {
+  "size_px": 1024,
+  "mean_luminance": 232.33,
+  "std_luminance": 10.36,
+  "seam_ratio": 0.996,
+  "seam_rank": 0.52,
+  "close_repeat_max_autocorr_0_25_to_2m": 0.0963,
+  "distant_contrast_cv_0_5m_blocks": 0.00929,
+  "distant_contrast_cv_1m_blocks": 0.00568,
+  "lowfreq_share_ge_1m": 0.0556,
+  "distant_share_0_5m": 0.2084,
+  "mip_contrast": [
+   1.0,
+   0.8204,
+   0.6917,
+   0.5732,
+   0.4651,
+   0.3843,
+   0.3047,
+   0.2084,
+   0.1274,
+   0.0225,
+   0.0
+  ],
+  "height_channel": false
+ },
+ "existing_FacadeLime_luminance_as_height": {
+  "seam_ratio": 0.995,
+  "seam_rank": 0.519,
+  "albedo_correlation": 0.9999,
+  "close_repeat_max_autocorr_0_25_to_2m": 0.0962,
+  "normals": {
+   "relief_m": 0.002,
+   "mean_normal": [
+    0.0,
+    -0.0,
+    0.99969
+   ],
+   "mean_tilt_deg": 0.0,
+   "p99_tilt_deg": 3.84,
+   "max_tilt_deg": 12.13,
+   "seam_ratio_x": 1.031,
+   "seam_ratio_y": 1.191
+  }
+ },
+ "candidate_plaster": {
+  "size_px": 1024,
+  "mean_luminance": 230.2,
+  "std_luminance": 8.02,
+  "seam_ratio": 1.395,
+  "seam_rank": 0.318,
+  "close_repeat_max_autocorr_0_25_to_2m": 0.0779,
+  "distant_contrast_cv_0_5m_blocks": 0.00941,
+  "distant_contrast_cv_1m_blocks": 0.00655,
+  "lowfreq_share_ge_1m": 0.0761,
+  "distant_share_0_5m": 0.2701,
+  "mip_contrast": [
+   1.0,
+   0.9353,
+   0.792,
+   0.6254,
+   0.5142,
+   0.4308,
+   0.3544,
+   0.2701,
+   0.1881,
+   0.0933,
+   0.0
+  ],
+  "height_channel": true,
+  "height": {
+   "seam_ratio": 1.308,
+   "seam_rank": 0.4,
+   "albedo_correlation": 0.4602,
+   "close_repeat_max_autocorr_0_25_to_2m": 0.3764,
+   "normals": {
+    "relief_m": 0.002,
+    "mean_normal": [
+     -0.0,
+     0.0,
+     0.99984
+    ],
+    "mean_tilt_deg": 0.0,
+    "p99_tilt_deg": 2.72,
+    "max_tilt_deg": 7.41,
+    "seam_ratio_x": 0.906,
+    "seam_ratio_y": 1.033
+   }
+  },
+  "seed": 1531
+ },
+ "mip_cost_bytes": {
+  "RGB24_uncompressed_existing_import": 4194303,
+  "RGBA32_uncompressed_with_height_in_alpha": 5592404,
+  "BC1_rgb": 699050,
+  "BC3_rgba_with_height": 1398101,
+  "R8_separate_height": 1398101,
+  "BC4_separate_height": 699050
+ },
+ "albedo_sha256_of_candidate": "4a69066d442b011e8a2643d65c5e948560724b93a34ce5a3178388c022099e8b",
+ "height_sha256_of_candidate": "2439b37a4c92090aff8d8547dbd567f27f1beedbdb8aff51d076cfa1e6eb418c"
+}
