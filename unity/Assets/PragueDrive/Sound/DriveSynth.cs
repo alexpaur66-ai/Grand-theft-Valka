@@ -664,17 +664,19 @@ namespace PragueDrive
             float passing = Tram(in f, aboard) * ambience.Value;
             l += passing * (1 - tramPan);
             r += passing * (1 + tramPan);
+            // Keep the mono street reflection send independent of direct traffic panning.
+            float passLeft = 0, passRight = 0, passSend = 0;
             for (int i = 0; i < audible; i++)
-                passingCars[active[i]].Mix(this, ref l, ref r);
+                passSend += passingCars[active[i]].Mix(this, ref passLeft, ref passRight);
 
             // Unequal short reflections preserve a solid mono centre. A
             // low-pass in the feedback path damps the long stone-wall tail.
             float a = Tap(bounceL), b = Tap(bounceR), far = Tap(bounceFar);
-            reflections[write] = roomLp.Low(roomHp.High((l + r) * .5f) + .27f * far);
+            reflections[write] = roomLp.Low(roomHp.High((l + r) * .5f + passSend) + .27f * far);
             if (++write == reflections.Length) write = 0;
             float room = .226f * (1 - .62f * cabin) * (1 - .44f * hill);
-            l += room * (a + .31f * far);
-            r += room * (b + .29f * far);
+            l += passLeft + room * (a + .31f * far);
+            r += passRight + room * (b + .29f * far);
             l += cabin * (left.Window.Low(l) - l);
             r += cabin * (right.Window.Low(r) - r);
             // Remove asymmetry in the firing pulses before the master gain.

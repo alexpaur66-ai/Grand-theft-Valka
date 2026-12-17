@@ -5,12 +5,15 @@ using System.Globalization;
 using System.IO;
 using PragueDrive;
 
-// Replays a saloon along the real Dobříšská south traffic lane past a
-// listener, renders it through the game's DriveSynth, isolates the traffic
-// stem (mix minus the same mix without the car) and compares the current
-// PassingCar mix with PassByShaper. Usage: PassBy [--wav DIR]
+// Replays a saloon on Dobříšská south through the game's DriveSynth.
+// Use BeforePanSources to rerun the original prototype against linear panning.
 static class Program
 {
+#if PASSBY_BEFORE
+    static readonly bool BeforePan = true;
+#else
+    static readonly bool BeforePan = false;
+#endif
     const string LaneName = "@Dobříšská south";
     const float Meet = 240;    // metres along the lane where the pass happens
     const float Side = 3;      // listener offset from the lane centre line
@@ -69,7 +72,7 @@ static class Program
     }
 
     // oncoming: the listener drives the other way in the opposite lane.
-    static Pass Render(Lane lane, int rate, bool oncoming, float listenerSpeed)
+    static Pass Render(Lane lane, int rate, bool oncoming, float listenerSpeed, bool centred = false)
     {
         float duration = 2 * 70 / lane.Speed;
         int blocks = (int)(duration * rate / Block);
@@ -90,7 +93,8 @@ static class Program
             lane.At(ls, oncoming ? -Side : Side, out float lx, out float lz, out float lyaw);
             if (oncoming) lyaw += 180;
             float a = lyaw * MathF.PI / 180;
-            var listener = new TrafficListener(lx, lz, MathF.Cos(a), -MathF.Sin(a), lyaw, oncoming ? listenerSpeed : 0);
+            var listener = new TrafficListener(lx, lz, centred ? 0 : MathF.Cos(a), centred ? 0 : -MathF.Sin(a),
+                                               lyaw, oncoming ? listenerSpeed : 0);
             var car = listener.Hear(new DriveObstacle(cx, cz, .9f, 2.15f, cyaw), 1, lane.Speed, false);
             pass.Pan[b] = car.Pan;
             pass.FiringHz[b] = car.FiringHz;
@@ -192,11 +196,45 @@ static class Program
         foreach (var v in stereo) w.Write((short)Math.Round(Math.Clamp(v, -1, 1) * 32767));
     }
 
+    static int Current(Lane lane, string wavDir)
+    {
+        foreach (int rate in new[] { 44100, 48000, 96000 })
+        foreach (bool oncoming in new[] { false, true })
+        {
+            var pass = Render(lane, rate, oncoming, 11);
+            var centred = Render(lane, rate, oncoming, 11, centred: true);
+            int closest = 0;
+            double loudest = 0;
+            for (int b = 0; b < pass.Blocks; ++b)
+            {
+                if (pass.Distance[b] < pass.Distance[closest]) closest = b;
+                loudest = Math.Max(loudest, Energy(centred.Stem, b));
+            }
+            double drift = 0;
+            for (int b = 0; b < pass.Blocks; ++b)
+                if (pass.Distance[b] <= 30 && Energy(centred.Stem, b) >= .01 * loudest)
+                    drift = Math.Max(drift, Math.Abs(10 * Math.Log10(Energy(pass.Stem, b) / Energy(centred.Stem, b))));
+            double balance = Balance(pass.Stem, closest);
+            string label = $"{rate} Hz {(oncoming ? "oncoming" : "parked")}";
+            // The mix includes delayed reflections, whose phase can reinforce
+            // the direct sound differently in each ear.
+            Check(drift < .5, $"{label} stereo power within {drift:F3} dB of the centred mix");
+            Check(balance < -6 && Peak(pass.Mix) < .56f, $"{label} passes on the left ({balance:F1} dB) below the limiter knee");
+            if (rate == 48000 && !oncoming && wavDir != null)
+            {
+                Directory.CreateDirectory(wavDir);
+                Wav(Path.Combine(wavDir, "pass-equal-power.wav"), pass.Mix, rate);
+            }
+        }
+        return failures == 0 ? 0 : 1;
+    }
+
     static int Main(string[] args)
     {
         string wavDir = args.Length == 2 && args[0] == "--wav" ? args[1] : null;
         var lane = ReadLane(Path.Combine(AppContext.BaseDirectory, "Lanes.csv"));
         Console.WriteLine($"Lane {LaneName.TrimStart('@')}: {lane.S[^1]:0} m, {lane.Speed} m/s, pass at {Meet} m, listener {Side} m off the centre line");
+        if (!BeforePan) return Current(lane, wavDir);
 
         // ISO 9613-2 table 2 lists 3.7 dB/km at 1 kHz, 32.8 dB/km at 4 kHz
         // and 117 dB/km at 8 kHz for 10 °C, 70 % relative humidity.
@@ -290,10 +328,10 @@ static class Program
                 if (rate == 48000 && !oncoming && wavDir != null)
                 {
                     Directory.CreateDirectory(wavDir);
-                    Wav(Path.Combine(wavDir, "pass-current.wav"), pass.Mix, rate);
-                    Wav(Path.Combine(wavDir, "pass-equal-power.wav"), full, rate);
+                    Wav(Path.Combine(wavDir, "pass-linear.wav"), pass.Mix, rate);
+                    Wav(Path.Combine(wavDir, "pass-proposal.wav"), full, rate);
                     for (int i = 0; i < full.Length; i++) full[i] = pass.Reference[i] + aired[i];
-                    Wav(Path.Combine(wavDir, "pass-equal-power-air.wav"), full, rate);
+                    Wav(Path.Combine(wavDir, "pass-proposal-air.wav"), full, rate);
                     Console.WriteLine("WAVs written to " + wavDir);
                 }
                 results[rate * (oncoming ? -1 : 1)] = (maxBefore, worstAfter);

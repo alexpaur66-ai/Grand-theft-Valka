@@ -9,16 +9,21 @@
     <!-- Links the game sound code read-only. TRAM_CHECK builds StreetTram without its scene code. -->
     <DefineConstants>TRAM_CHECK</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(BeforePanSources)' != ''">
+    <DefineConstants>$(DefineConstants);PASSBY_BEFORE</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../Assets/PragueDrive/Crowd/StreetLife.cs" />
     <Compile Include="../../../Assets/PragueDrive/Cabin/WiperDrive.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/MixLevels.cs" />
-    <Compile Include="../../../Assets/PragueDrive/Sound/DriveSynth.cs" />
+    <Compile Include="../../../Assets/PragueDrive/Sound/DriveSynth.cs" Condition="'$(BeforePanSources)' == ''" />
+    <Compile Include="../../../Assets/PragueDrive/Sound/GarageReflection.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/ParkedBusSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/RainSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/DriveWaves.cs" />
-    <Compile Include="../../../Assets/PragueDrive/Sound/PassingCar.cs" />
+    <Compile Include="../../../Assets/PragueDrive/Sound/PassingCar.cs" Condition="'$(BeforePanSources)' == ''" />
+    <Compile Include="$(BeforePanSources)/DriveSynth.cs;$(BeforePanSources)/PassingCar.cs" Condition="'$(BeforePanSources)' != ''" />
     <Compile Include="../../../Assets/PragueDrive/Sound/RailSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/WalkSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
@@ -27,6 +32,10 @@
     <Compile Include="../../../Assets/PragueDrive/Sound/CityClockSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Transit/StreetTram.cs" />
     <Compile Include="../../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
+    <Compile Include="../../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
+    <Compile Include="../../../Assets/PragueDrive/Signals/SignalCycle.cs" />
+    <Compile Include="../../../Assets/PragueDrive/Signals/SignalDispatch.cs" />
+    <Compile Include="../../../Assets/PragueDrive/Signals/AndelJunction.cs" />
     <Compile Include="../../../Assets/PragueDrive/Geography/WalkingObserver.cs" />
     <Compile Include="../../../Assets/PragueDrive/Geography/SightLine.cs" />
     <Compile Include="../../../Assets/PragueDrive/Simulation/*.cs" />

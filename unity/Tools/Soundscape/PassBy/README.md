@@ -1,14 +1,14 @@
 # PassBy: street audio review and a drive-by replay
 
-Tasks 278–280. This folder reviews three free GitHub audio projects against the game's own traffic sound. It then tests one original change in an isolated replay of a real drive-by. Nothing here is wired into the game. The proposed one-line hook is in [hook.diff](hook.diff).
+Tasks 278–280. This folder reviews three free GitHub audio projects and replays the game's passing vehicle sound on a surveyed lane. The game uses equal-power panning for direct traffic sound and keeps a separate mono feed for the street reflections.
 
-## What the game already does
+## Game mixer
 
-`Assets/PragueDrive/Sound/PassingCar.cs` gives each of the 11 traffic lanes its own procedural voice: exhaust pulses from the generated bank, tyre contact and tread noise. `TrafficListener.Hear` works out level, pan and Doppler for each car on each frame from the GT's position, heading and signed speed:
+`Assets/PragueDrive/Sound/PassingCar.cs` gives each of the 11 traffic lanes its own procedural voice driven by exhaust pulses, tyre contact and tread noise. `TrafficListener.Hear` uses the active listener's position and view direction for bearing. The listener's physical velocity and the vehicle's movement determine Doppler.
 
-* Doppler: `(343 + v_listener) / (343 + v_car · away)` on the engine firing rate and the tread band.
-* Level: `fade² / sqrt(1 + d²/24)`, silent from 64 m.
-* Pan: the linear law `l = v(1 − p)`, `r = v(1 + p)` with `|p| ≤ 0.71`.
+* Doppler multiplies the firing rate and tread band by `(343 + v_listener) / (343 + v_car · away)`.
+* Level follows `fade² / sqrt(1 + d²/24)` and is silent from 64 m.
+* Pan scales the direct voice by `1 / sqrt(1 + p²)` before applying the channel weights `(1 − p)` and `(1 + p)`, with `|p| ≤ 0.71`.
 * The voices feed the shared street reflections and the cabin filter. The output limiter stays linear up to 0.56.
 
 `RailSound.cs` plays timed wheel and rail strikes with a fixed ±0.38 pan. It has no distance or Doppler model, so the replay does not change it.
@@ -23,27 +23,45 @@ Tasks 278–280. This folder reviews three free GitHub audio projects against th
 
 Rights and dates: commits read with `git ls-remote` and blobless shallow clones on 2026-12-17. Licence files were read at those commits. Maintenance is judged only from the last commit date. Issue trackers and archive flags were not checked.
 
-**Recommendation.** Do not add a dependency now. Steam Audio is the only serious option. Its gain for us is occlusion behind the Smíchov blocks, and that needs scene geometry and a native plugin per platform. Prototype it separately, with the owner's agreement, if street occlusion becomes a priority.
+The project keeps its procedural sound path. The Steam Audio occlusion model would require adding the Smíchov geometry to a separate acoustic scene and supplying a native plugin for each platform.
 
 ## The measured change: equal-power traffic pan
 
-The linear pan makes a car abreast louder in total than the same car in front. The excess is `10·log10(1 + p²)`, up to +1.77 dB at `|p| = 0.71`. A car beside you therefore swells by up to 1.5 dB when it is level with you, on top of the distance curve. Dividing each voice by `sqrt(1 + p²)` keeps the left/right ratio, so the bearing stays the same, and removes the swell.
+The former linear pan added `10·log10(1 + p²)` to the total stereo power as the car moved to the side, up to +1.77 dB at `|p| = 0.71`. Normalising the direct voice keeps the left/right ratio and lets distance and vehicle motion govern the swell. The shared room delay receives the original mono voice, so turning the listener steers the direct sound while reflected energy stays steady. Centered direct gain and the Surroundings fader retain their settings.
 
-Air absorption was tested as a second stage. The ISO 9613-1 rate at 4 kHz, 20 °C, 50 % humidity, is 0.030 dB/m, so only 1.9 dB of the upper band is lost over the full 64 m audible range. In the replay the share of energy above 4 kHz moved by 0.1 dB at 10 m and 0.4–1.0 dB at 60 m. The passing voice is mostly below 1.3 kHz. **Rejected: too small to hear for its CPU cost** (2–3 times the pan stage).
+Air absorption was tested as a second stage. The ISO 9613-1 rate at 4 kHz, 20 °C, 50 % humidity, is 0.030 dB/m, so only 1.9 dB of the upper band is lost over the full 64 m audible range. In the replay the share of energy above 4 kHz moved by 0.1 dB at 10 m and 0.4–1.0 dB at 60 m. The passing voice is mostly below 1.3 kHz. The game keeps its existing traffic tone filters. The prototype air stage increased shaping time by a factor of two to three for this modest change in upper-band energy.
+
+[Listen from the pavement](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Pass-by-Pavement-AB.mp3) · [Listen inside the GT with rain and radio](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Pass-by-Rainy-cockpit-radio-AB.mp3).
+
+Each stereo pair plays the original 6.4 seconds and then the new take from 7.05 seconds. These offline mixes use the same traffic trajectory on Dobříšská, the in-game synth and a fixed radio gain. On headphones the change is clearest at closest approach. Direct and reflected traffic together peaked 1.17 dB lower at the pavement and 1.32 dB lower in the wet cockpit. The direct mono sum falls by up to 1.77 dB at the outermost pan.
 
 ### Replay
 
-`Program.cs` drives a saloon (model 1) along the real `Dobříšská south` lane from `Resources/Traffic/Lanes.csv` (488 m at 13.2 m/s), centred on a point 240 m along it. The listener is 3 m to the right of the lane centre line, either parked in the same direction (the car comes from behind and passes on the left) or driving the other way at 11 m/s. Each 1,024-sample block goes through the game's own `DriveSynth` twice, with and without the car, so the traffic stem is exact while the mix stays below the limiter knee.
+`Program.cs` places a saloon (model 1) along the surveyed `Dobříšská south` lane from `Resources/Traffic/Lanes.csv` (488 m at 13.2 m/s). The listener passes 3 m to the side at station 240 m, either parked with the saloon coming up on the left or moving toward it at 11 m/s. The game's `DriveSynth` renders each case with and without the saloon so the replay can measure the traffic separately below the limiter knee. The current replay compares stereo power with the same geometry and a centred direct voice.
 
 ```sh
 cd unity/Tools/Soundscape/PassBy
-dotnet run -c Release                    # 38 checks
-dotnet run -c Release -- --wav /tmp/pass # also writes three 48 kHz WAVs
+dotnet run -c Release
+dotnet run -c Release -- --wav /tmp/pass # also writes pass-equal-power.wav
+```
+
+The sound suite also checks direct power, bearing, street reflections and pause behavior in street, rain, cockpit, apartment and garage frames at 22.05, 44.1, 48, 96 and 192 kHz.
+
+```sh
+dotnet run -c Release --project ../../../Checks/Sound
+```
+
+### Original prototype measurements
+
+To rerun the original experiment, provide a directory containing `DriveSynth.cs` and `PassingCar.cs` from `4699747`. This builds the old mixer and uses the original replay processor to export `pass-linear.wav`, `pass-proposal.wav` and `pass-proposal-air.wav`.
+
+```sh
+dotnet run -c Release -p:BeforePanSources=/tmp/before-pan -- --wav /tmp/pass
 ```
 
 Results (2026-12-17, .NET 8.0.428, 4-core container, Release build):
 
-| Rate | Listener | Bump now (max) | After | Bearing at closest, now → after | Engine 20 m before/after | Peak now → after | Pan stage |
+| Rate | Listener | Linear boost (max) | With prototype | Bearing at closest, linear → prototype | Engine 20 m before/after | Peak linear → prototype | Pan stage |
 |---|---|---|---|---|---|---|---|
 | 44.1 kHz | parked | 1.48 dB | ≤ 0.19 dB | −11.4 → −11.4 dB | 85.6 / 79.4 Hz (×1.079) | 0.258 → 0.234 | 11 ns/sample |
 | 44.1 kHz | oncoming 11 m/s | 1.41 dB | ≤ 0.23 dB | −11.2 → −11.2 dB | 88.3 / 76.9 Hz (×1.149) | 0.272 → 0.256 | 18 ns/sample |
@@ -52,18 +70,10 @@ Results (2026-12-17, .NET 8.0.428, 4-core container, Release build):
 | 96 kHz | parked | 1.52 dB | ≤ 0.29 dB | −11.2 → −11.2 dB | 85.6 / 79.4 Hz | 0.298 → 0.274 | 5 ns/sample |
 | 96 kHz | oncoming 11 m/s | 1.47 dB | ≤ 0.27 dB | −11.5 → −11.5 dB | 88.3 / 76.9 Hz | 0.287 → 0.259 | 12 ns/sample |
 
-* "Bump" is total stereo power over twice the mid power, in blocks within 30 m that hold at least 1 % of the loudest block's energy. The current mix matches `10·log10(1 + p²)` within 0.2–0.28 dB. That spread is the measurement floor: the stem also contains the street reflections, which the synth adds in the middle. The equal-power result sits inside the same floor.
+* "Bump" is total stereo power over twice the mid power, in blocks within 30 m that hold at least 1 % of the loudest block's energy. The original linear mix matches `10·log10(1 + p²)` within 0.2–0.28 dB. That spread is the measurement floor: the stem also contains the street reflections, which the synth adds in the middle. The equal-power result sits inside the same floor.
 * Doppler: parked, the 20 m before/after ratio is ×1.079, which matches `(343 + 13.2)/(343 − 13.2)` = 1.080. Driving towards the car raises it to ×1.149. Doppler is unchanged by this proposal.
 * No clipping: every peak stays below the 0.56 limiter knee, and the change lowers peaks.
 * Zero bytes allocated in the processing loop at every rate. Timings come from a shared container and vary between runs; they indicate cost, not hardware performance.
 * The ISO 9613-1 code reproduces 3.66, 33.1 and 118.4 dB/km at 1, 4 and 8 kHz (10 °C, 70 %). The check compares these with the table values 3.7, 32.8 and 117 dB/km. Those table values come from memory of ISO 9613-2 Table 2 and were not re-read from the standard here.
 
-### Hook (for the integrator)
-
-[hook.diff](hook.diff) adds two lines to `Pass.Mix` in `Assets/PragueDrive/Sound/PassingCar.cs`. It was applied in scratch, `unity/Checks/Sound` ran and passed (`dotnet run -c Release`, exit 0), and the file was restored. The only reported difference: the passing saloon at 3 m to the right measures 0.032 RMS instead of 0.037 (−1.2 dB). The balance stays at 11.5 dB right and Doppler at 76 → 71 Hz. The check's 0.02–0.06 window still holds. The cost is one square root per audible voice per sample.
-
-## Unknowns and next step
-
-* Decide whether to make up the −1.2 dB on side passes with the traffic bus gain in `MixLevels.cs`. Not attempted: it is a shared mix decision.
-* No Unity editor or player ran. The replay uses the game's synth in .NET, not Unity's audio thread.
-* Listening: compare `pass-current.wav` and `pass-equal-power.wav` from `--wav`. The WAVs are generated, not committed.
+The [original proposed hook](hook.diff) applied gain directly to the voice and therefore also changed the reflected energy. The shipped implementation sends the mono voice to the room before adding the direct stereo traffic mix. It uses one square root per audible voice per sample. The .NET replay and sound suite exercise the game synth outside Unity's audio device callback.
