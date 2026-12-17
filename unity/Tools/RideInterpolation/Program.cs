@@ -28,7 +28,7 @@ sealed class Pair : ICar
         SteerAngle = c.SteerAngle, SteerFL = c.WheelSteerAngle(0), SteerFR = c.WheelSteerAngle(1),
         Height0 = c.WheelHeight(0), Height1 = c.WheelHeight(1), Height2 = c.WheelHeight(2), Height3 = c.WheelHeight(3),
         Spin0 = c.WheelRollAngle(0), Spin1 = c.WheelRollAngle(1), Spin2 = c.WheelRollAngle(2), Spin3 = c.WheelRollAngle(3),
-        Crossover = c.IsCrossover,
+        Body = c.Body,
     };
 
     // Change body in both models, as PragueGame.SwitchVehicle does. snap:
@@ -88,7 +88,7 @@ sealed class Pair : ICar
     public static bool Same(in RidePose a, in RidePose b) =>
         a.X == b.X && a.Z == b.Z && a.Yaw == b.Yaw && a.BodyHeight == b.BodyHeight && a.Pitch == b.Pitch && a.Roll == b.Roll &&
         a.SteerFL == b.SteerFL && a.SteerFR == b.SteerFR && a.Height0 == b.Height0 && a.Height1 == b.Height1 && a.Height2 == b.Height2 &&
-        a.Height3 == b.Height3 && a.Spin0 == b.Spin0 && a.Spin1 == b.Spin1 && a.Spin2 == b.Spin2 && a.Spin3 == b.Spin3 && a.SteerAngle == b.SteerAngle && a.Crossover == b.Crossover;
+        a.Height3 == b.Height3 && a.Spin0 == b.Spin0 && a.Spin1 == b.Spin1 && a.Spin2 == b.Spin2 && a.Spin3 == b.Spin3 && a.SteerAngle == b.SteerAngle && a.Body == b.Body;
 }
 
 static partial class RideCheck

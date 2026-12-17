@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate Traced/TracedModel.g.cs, a test-only copy of the production GT model.
 
-The copy is DriveModel.cs, DriveRide.cs and DriveContacts.cs renamed to
+The copy is DriveModel.cs, DriveRide.cs, DriveContacts.cs and DriveModel.Saloon.cs renamed to
 TracedModel, with two additions and no change to the physics: an AfterTick
 callback after every 240 Hz tick, and read access to the partial-tick
 accumulator. The check drives it beside the real DriveModel and requires
@@ -15,7 +15,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SIM = HERE.parent.parent / "Assets" / "PragueDrive" / "Simulation"
 OUT = HERE / "Traced" / "TracedModel.g.cs"
-FILES = ["DriveModel.cs", "DriveRide.cs", "DriveContacts.cs"]
+FILES = ["DriveModel.cs", "DriveRide.cs", "DriveContacts.cs", "DriveModel.Saloon.cs"]
 
 LOOP = "            for (int i = 0; i < count; ++i) Tick(gas, stop, turn, handbrake, manoeuvre);\n"
 HOOKED = ("            // RIDEINTERPOLATION TRACE: report every tick, physics untouched.\n"

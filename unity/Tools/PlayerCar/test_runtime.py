@@ -54,7 +54,11 @@ class PlayerResource(unittest.TestCase):
         x, z = self.car.hub(1)
         r = self.car.m.wheel * self.car.scale
         for key, expected in [('HalfWheelbase', z), ('HalfTrack', x), ('WheelRadius', r)]:
-            value, = pc._floats(self.model, key + r' => IsCrossover \? ([\d.]+f)')
+            if key == 'WheelRadius':
+                self.assertIn('WheelRadius => IsCrossover ? CrossoverTyreRadius :', self.model)
+                value, = pc._floats(self.model, r'CrossoverTyreRadius = ([\d.]+f)')
+            else:
+                value, = pc._floats(self.model, key + r' => IsCrossover \? ([\d.]+f)')
             self.assertAlmostEqual(value, expected, places=6)
         for b in self.pack:
             if b['part'].startswith('wheel'):

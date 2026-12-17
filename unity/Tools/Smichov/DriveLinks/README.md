@@ -32,6 +32,8 @@ The control recreates all 151 pre-link surface groups while retaining every curr
 
 The production replay compiles the game simulation, input and walking code. It drives 919–921 m from (38.39, −1582.05) to (88.12, −1025.27) in the GT and crossover, using manoeuvre, analogue and 100 ms keyboard controls on dry and wet pavement at 30, 60 and 144 Hz. All 36 drives keep four wheels and the body centre on pavement without impact, stall or recovery. Across the full run the maximum measured axle grade was 16.2%, bank 7.5% and frame rise 25.3 mm. Across the new link the fastest replay reached 28.2 km/h. The conservative 2.04 m wide body including mirrors kept at least 1.47 m to obstacle boxes. Six walking replays cover the right-hand sidewalk in both directions at the three rates.
 
+The [city saloon](../../PlayerSaloon/Dynamics/README.md) adds 18 drives under the same limits. The check winds on right lock earlier at the hairpin to allow for its 24° inside steering limit. All 54 drives pass. On the saloon runs the peak measured bank was 8.4%, the largest frame rise 24.2 mm and the minimum projected clearance 1.474 m for a 2.04 m wide, 4.30 m long test box. The historical end-cap control still uses the two original bodies.
+
 ## Attribution
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), including the snapshot, link, survey and replay waypoints. Terrain © ČÚZK DMR 5G, sheets PRAH72 and PRAH73, Atom feed updated 2026-01-19. The checked-in profile allows a completely offline rebuild. Refreshing it from the two original archives with `link.py --lidar PRAH72.zip PRAH73.zip` also requires laspy, lazrs, pyproj and scipy.

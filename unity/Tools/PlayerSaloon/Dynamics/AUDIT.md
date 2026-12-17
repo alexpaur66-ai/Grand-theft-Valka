@@ -1,8 +1,8 @@
 # Two-car assumptions in the game code (main `a845ffa`)
 
-Found with `grep -rn "IsCrossover\|Crossover" unity/Assets --include=*.cs`, then read in place. "Bool" means the code picks one of two bodies with `IsCrossover` / `pose.Crossover`; with a third body every such line falls back to the GT branch. Only the Simulation rows are handled by this packet's installer.
+This is a historical inventory for the #305 study. File and line numbers refer to the two-car baseline. The [live simulation](README.md) now supports three vehicle profiles. The non-simulation items below are follow-up integration work before exposing the saloon to players.
 
-## Simulation — handled by `install.py`
+## Original installer experiment
 
 | Where | Assumption | With the installer |
 | --- | --- | --- |
@@ -17,9 +17,13 @@ Found with `grep -rn "IsCrossover\|Crossover" unity/Assets --include=*.cs`, then
 | `DriveRide.cs:224–229` | one pitch and roll response for both bodies | saloon roll gain .0085, cap .078 rad, spring 150, damping 15; more squat and dive |
 | `DriveRide.cs:240–252` | crossover rubber stops, else GT 58 mm rigid stop | saloon rigid stop at 75 mm (#280 bump travel) |
 
-## Simulation — not changed, needs a body id before a saloon ships
+## Production changes beyond the installer
 
-- `Simulation/RidePresentation.cs:16, 28, 51, 117` — the interpolated pose carries `bool Crossover`. Line 117 cuts interpolation when the bool changes, so a GT ↔ saloon swap would not cut. Suggest `VehicleBody Body` in the pose.
+- `DriveModel.Body` and `RidePose.Body` carry `VehicleBody`. The existing crossover queries remain available. Selection rejects invalid, unchanged, rolling and blocked choices. Body changes cut interpolation, including on sub-tick frames.
+- `DriveModel.ContactHalfLength` is 2.15 m on the saloon and 2.12 m otherwise. Static and moving contacts use it. The default width covers the full mirror span. When adding a saloon to non-simulation features, audit `DriveModel.HalfLength` uses in Traffic, Walking, Crowd, Parking, Signals and Transit. Pass the car's actual length to any player-specific box.
+- The inner tyre sets the 24° steering limit. Rear-axle load limits drive on the two rear surfaces in both directions. The service brake and manoeuvre controller share the selected profile's brake constant.
+- The rigid 75 mm compression stop accounts for pitch and roll about the shell pivot. Extension stops at 90 mm of droop.
+- The generated StreetFeel, RideInterpolation and HillBump models all include the new production partial class. The LookBack reference driver and RideInterpolation trace now capture the body enum.
 
 ## Cameras and cabin
 

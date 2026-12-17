@@ -43,7 +43,7 @@ namespace PragueDrive
     public sealed partial class DriveModel
     {
         const float CellSize = 12f;
-        const float Clearance = 2.32f; // Slightly larger than the GT's half diagonal.
+        const float Clearance = 2.34f; // Covers every half diagonal, including the saloon.
         readonly Dictionary<long, List<DriveObstacle>> cells = new Dictionary<long, List<DriveObstacle>>();
 
         static int Cell(float p) => (int)Floor(p / CellSize);
@@ -81,10 +81,26 @@ namespace PragueDrive
             moving = obstacles ?? Array.Empty<DriveObstacle>();
         }
 
+        // Selection must leave parked cars still, even between close
+        // bumpers. Check both indexes before changing any model state.
+        bool Fits(float length)
+        {
+            var candidate = new DriveObstacle(X, Z, HalfWidth, length, Yaw);
+            if (sample == null &&
+                (Abs(X) + Abs(candidate.C) * HalfWidth + Abs(candidate.S) * length > WallX ||
+                 Abs(Z) + Abs(candidate.S) * HalfWidth + Abs(candidate.C) * length > WallZ)) return false;
+            if (cells.TryGetValue(Key(Cell(X), Cell(Z)), out var local))
+                foreach (var b in local)
+                    if (DriveObstacle.Overlap(candidate, b, 0)) return false;
+            foreach (var b in moving)
+                if (b.HalfLength > 0 && DriveObstacle.Overlap(candidate, b, 0)) return false;
+            return true;
+        }
+
         bool ResolveContacts(float s, float c, ref float vx, ref float vz)
         {
-            float limitX = WallX - Abs(c) * HalfWidth - Abs(s) * HalfLength;
-            float limitZ = WallZ - Abs(s) * HalfWidth - Abs(c) * HalfLength;
+            float limitX = WallX - Abs(c) * HalfWidth - Abs(s) * ContactHalfLength;
+            float limitZ = WallZ - Abs(s) * HalfWidth - Abs(c) * ContactHalfLength;
             for (int pass = 0; pass < 5; ++pass)
             {
                 bool touched = false;
@@ -131,10 +147,10 @@ namespace PragueDrive
             float a = Abs(c * b.C + s * b.S), d = Abs(s * b.C - c * b.S);
             depth = float.MaxValue;
             nx = nz = 0f;
-            return Axis(dx, dz, b.C, -b.S, b.HalfWidth + HalfWidth * a + HalfLength * d, ref nx, ref nz, ref depth)
-                && Axis(dx, dz, b.S,  b.C, b.HalfLength + HalfWidth * d + HalfLength * a, ref nx, ref nz, ref depth)
+            return Axis(dx, dz, b.C, -b.S, b.HalfWidth + HalfWidth * a + ContactHalfLength * d, ref nx, ref nz, ref depth)
+                && Axis(dx, dz, b.S,  b.C, b.HalfLength + HalfWidth * d + ContactHalfLength * a, ref nx, ref nz, ref depth)
                 && Axis(dx, dz, c, -s, HalfWidth + b.HalfWidth * a + b.HalfLength * d, ref nx, ref nz, ref depth)
-                && Axis(dx, dz, s,  c, HalfLength + b.HalfWidth * d + b.HalfLength * a, ref nx, ref nz, ref depth);
+                && Axis(dx, dz, s,  c, ContactHalfLength + b.HalfWidth * d + b.HalfLength * a, ref nx, ref nz, ref depth);
         }
 
         static bool Axis(float dx, float dz, float x, float z, float reach,

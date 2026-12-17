@@ -1,0 +1,93 @@
+{
+ "baseline": "a845ffaa80047a474b6d45ca954e97a197758e0b",
+ "matching_two_car_traces": 18,
+ "saloon": {
+  "hub_height_error_m": 0,
+  "front_lock_deg_left_right_at_0_5s": [
+   19.481,
+   23.8223
+  ],
+  "zero_to_50_kph_s_gt_crossover_saloon": [
+   3.1833,
+   3.7,
+   5.25
+  ],
+  "top_kph_after_40s_gt_crossover_saloon": [
+   85.2882,
+   82.6932,
+   70.8401
+  ],
+  "saloon_gear_sequence": "1-2-3-4",
+  "lift_off_decel_from_50_kph_mps2_gt_crossover_saloon": [
+   1.0386,
+   1.0567,
+   1.451
+  ],
+  "peak_roll_deg_40kph_turn_gt_crossover_saloon": [
+   2.7241,
+   2.7031,
+   4.0729
+  ],
+  "full_lock_lateral_mps2_from_55kph_gt_crossover_saloon": [
+   10.6072,
+   10.5258,
+   9.1574
+  ],
+  "heading_change_deg_1_5s_full_lock_gt_crossover_saloon": [
+   57.5151,
+   58.1027,
+   52.4599
+  ],
+  "stop_from_50_kph_m_saloon_dry_wet": [
+   10.3462,
+   11.4409
+  ],
+  "stop_from_50_kph_m_gt_dry_wet": [
+   9.1712,
+   10.157
+  ],
+  "hill_start_metres_in_5s_dry_wet_at_9.52_15.4_16.2_18_pct": [
+   29.9225,
+   29.9225,
+   24.6325,
+   24.6325,
+   23.9279,
+   23.9279,
+   22.3496,
+   22.3496
+  ],
+  "hill_start_rollback_m": [
+   0,
+   0,
+   0.0003,
+   0.0003,
+   0.0004,
+   0.0004,
+   0.0006,
+   0.0006
+  ],
+  "reverse_speed_mps_after_3s": -6.5729,
+  "handbrake_yaw_deg_0_6s": 26.8995,
+  "saloon_rate_spread_30_60_144hz": 0,
+  "inner_outer_lock_deg": [
+   24,
+   19.602
+  ],
+  "rear_axle_turn_radius_m": 6.1154,
+  "forward_split_surface_mps_asphalt_grass_rear": [
+   1.9622,
+   1.5119
+  ],
+  "reverse_split_surface_mps_asphalt_grass_rear": [
+   1.6219,
+   0.9843
+  ],
+  "kerb_hub_travel_m_min_max": [
+   -0.09,
+   0.075
+  ],
+  "street_start_peak_grade_pct": 16.212,
+  "street_start_min_forward_or_reverse_m_in_2s": 1.9531,
+  "street_start_max_rollback_m": 0.0006
+ }
+}

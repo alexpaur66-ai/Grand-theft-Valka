@@ -1,16 +1,8 @@
-"""Anchored installer for the saloon drive profile (tasks 392-394).
+"""Historical #305 installer for the frozen a845ffa two-car model.
 
-Each edit replaces one exact line that must occur exactly once in the named
-file of main a845ffa. Any other count stops the install before a byte is
-written. The new partial class DriveModel.Saloon.cs is copied beside
-DriveModel.cs. Run from the repository root:
-
-    python3 unity/Tools/PlayerSaloon/Dynamics/install.py            # dry run
-    python3 unity/Tools/PlayerSaloon/Dynamics/install.py --write    # apply
-    python3 unity/Tools/PlayerSaloon/Dynamics/install.py --root DIR --write
-
-GT and crossover branches keep the same float literals in the same order, so
-their arithmetic is unchanged; run_checks.py proves it on traces.
+Use run_checks.py --study to replay it in isolation. The live profile is
+already integrated, with updated hardpoints, traction and collision checks.
+Each historical source anchor must occur exactly once before any write.
 """
 import argparse
 import pathlib

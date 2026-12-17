@@ -16,7 +16,7 @@ dotnet run -c Release --project unity/Checks/StreetFeel -- --wet
 ```
 
 - The .NET project compiles the production presentation and drive model directly. It reuses the driver, resampling and jolt metric from [StreetFeel](../../Checks/StreetFeel/README.md). The experimental bump stop stays confined to the StreetFeel prototype.
-- `make_traced.py` generates a test-only copy of the three physics sources. The copy reports the pose after every tick and exposes the fractional tick. The check compares all four wheels, steering, body, impacts, bumps and controls with the live model on the same inputs. It then compares each presented frame with interpolation between the last two *actual* ticks.
+- `make_traced.py` generates a test-only copy of the four DriveModel source files. The copy reports the pose after every tick and exposes the fractional tick. The check compares all four wheels, steering, body, impacts, bumps and controls with the live model on the same inputs. It then compares each presented frame with interpolation between the last two *actual* ticks.
 - `make_hooks.py --check` reads the integrated C# files. It checks that every step updates the presentation once, that resets and successful transitions snap it, and that rendering uses the shared pose. The original `hooks.diff` is a historical proposal. To reproduce it against an earlier checkout use `python3 -B unity/Tools/RideInterpolation/make_hooks.py --source /path/to/bff5178 --check`. The runtime already includes the integration.
 
 The allocation check warms the update loop for 100,000 iterations and then measures all two million subsequent calls. Shorter startup runs on .NET 8 intermittently reported a small allocation early in the window. This measures a running loop. It does not establish startup cost or performance in a Unity player.
@@ -27,7 +27,7 @@ The allocation check warms the update loop for 100,000 iterations and then measu
 
 For a single tick the previous pose is exact. For multiple ticks in one frame, the previous pose is estimated along the chord from the last sample. The estimate uses signed speed and wheel radius to restore whole wheel turns during a stall. Yaw and wheel spin wrap across their angle boundaries. Interpolation adds about 2.1–4.2 ms of average latency compared with drawing the latest tick. On a contact or a return to a safe pose, the display immediately shows the resolved pose.
 
-`Snap` clears the presentation clock at a start, recovery, F5 body change, successful exit and re-entry. Walking, the map, photo mode and lost focus hold the car. Changing the driving camera uses the same held pose and preserves the partial tick. A guard catches an unexpected body change or a jump exceeding 0.25 m per tick plus 5 cm.
+`Snap` clears the presentation clock at a start, recovery, F5 body change, successful exit and re-entry. Walking, the map, photo mode and lost focus hold the car. Changing the driving camera uses the same held pose and preserves the partial tick. The pose carries the full vehicle body ID. A guard catches an unexpected body change, including GT ↔ saloon, or a jump exceeding 0.25 m per tick plus 5 cm.
 
 The shell carries the doors, dashboard and mirrors. Hubs, calipers, steering rim, gloves, shadow, headlight beam, rain mask, sheltered windscreen, spray, skid endpoints and driving and photo cameras use the same presentation. Speed, dials, indicators, sound and braking remain responsive to the current model. The live mirror keeps its own capture cadence.
 

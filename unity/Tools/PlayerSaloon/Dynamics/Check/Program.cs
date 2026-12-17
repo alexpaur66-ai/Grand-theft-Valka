@@ -6,10 +6,9 @@ using System.Text;
 using PragueDrive;
 using static System.MathF;
 
-// Compiles the game's Simulation sources, unpatched (baseline) or with the
-// saloon installer applied (SALOON). Both builds write identical GT and
-// crossover traces when the seam leaves those bodies untouched.
-static class Program
+// The same trace driver runs on the frozen two-car model and on production.
+// SALOON also runs the original 12 scenarios. LIVE adds integration tests.
+static partial class Program
 {
     static readonly int[] Rates = { 30, 60, 144 };
     static readonly Dictionary<string, object> Report = new Dictionary<string, object>();
@@ -17,7 +16,7 @@ static class Program
 
     static int Main(string[] args)
     {
-        string outDir = args.Length > 0 ? args[0] : ".";
+        string outDir = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "out");
         Directory.CreateDirectory(outDir);
         var hashes = new StringBuilder();
         foreach (bool cross in new[] { false, true })
@@ -34,7 +33,10 @@ static class Program
 #if SALOON
         Action[] tests = {
             Geometry, FrontSteering, FourSpeeds, EngineBraking, Roll, LowerGrip, WetBraking,
-            HillStarts, ParkAndReverse, Recovery, CarSwap, SaloonRates
+            HillStarts, ParkAndReverse, Recovery, CarSwap, SaloonRates,
+#if LIVE
+            RackAndSpin, DriveAxle, Travel, WetReplay, SwitchAndPresentation, Bumpers, StreetStarts
+#endif
         };
         foreach (var test in tests)
         {

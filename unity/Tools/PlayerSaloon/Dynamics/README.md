@@ -1,78 +1,65 @@
-# Saloon dynamics (tasks 392–394)
+# Four-speed city saloon · tasks 392–394
 
-A third, explicit drive profile for the city saloon: a modest four-speed rear-drive family car with lower grip, more body roll and its own engine braking. It plugs into the game's real `DriveModel` through a small anchored installer. GT and crossover behaviour is unchanged, shown by identical traces.
+The [production simulation](../../../Assets/PragueDrive/Simulation) accepts three bodies. The GT remains the default. The saloon is available to simulation callers and checks. The player-facing picker, art, camera, walking, replay tape and sound still need their own integration before selecting it in game. See [AUDIT.md](AUDIT.md).
 
-Wheel geometry comes from the pinned CitySaloon road model, PR #280 head `d56b3c5` (`unity/Tools/MotorPool/CitySaloon/README.md`): hubs at (±0.68, 0.285, ±1.21) m, tyre radius 0.285 m, bump travel 0.075 m. **Every other number in `DriveModel.Saloon.cs` is a design value chosen for feel, not a measurement of a real car.**
+## Selecting a body
 
-## Files
+Use `car.TrySwitchVehicle(VehicleBody.Saloon)` within the game assembly. The other values are `Gt` and `Crossover`. Read `car.Body` or `RidePose.Body`. The legacy no-argument call still toggles GT and crossover, and returns to the GT from a saloon.
 
-| File | What |
-| --- | --- |
-| `DriveModel.Saloon.cs` | New partial class for `Simulation/`: `VehicleBody { Gt, Crossover, Saloon }`, the saloon constants, `TrySwitchVehicle(VehicleBody)`, gear pull, rear-axle traction cap, engine braking. |
-| `install.py` | Anchored installer: 20 single-line anchors, 15 in `DriveModel.cs` and 5 in `DriveRide.cs`, each must match exactly once on `a845ffa` or nothing is written; refuses CRLF and a second install; dry run by default. |
-| `Check/` | .NET 8 console project that compiles the game's `Simulation/*.cs` (no Unity stubs), like `unity/Checks/Driving`. |
-| `run_checks.py` | Builds main unpatched and a patched scratch copy, compares 18 GT/crossover traces, runs 12 saloon checks, `--write` refreshes `report.json`. |
-| `test_install.py` | Offline installer tests, no .NET. |
-| `AUDIT.md` | Every two-car assumption in `unity/Assets` by domain, with file:line. |
+The call returns false for an invalid or unchanged selection, a sliding, rolling or turning body above 0.05 m/s, or a longer car that would overlap the lane limits or a static or moving obstacle. Success preserves position, heading, weather, ground and obstacles. It clears wheel spin, steering, shifting, skid and reverse hold, settles on the new four tyre patches and starts in first. Call `RidePresentation.Snap(car)` after success. The presentation also guards missed snaps, including a GT ↔ saloon change before the next physics tick.
 
-## Run
+Use `DriveModel.HalfWidth` (0.915 m) with **`car.ContactHalfLength`** for a live footprint. The GT and crossover retain the 2.12 m half-length. The saloon uses 2.15 m for a 4.262 m body. Existing non-simulation callers of the old constant `DriveModel.HalfLength` need review before exposing the saloon.
 
-From the repository root, with the .NET 8 SDK on `PATH`:
+## Geometry and handling
 
-```sh
-python3 -m unittest discover -s unity/Tools/PlayerSaloon/Dynamics -p 'test_*.py'
-python3 unity/Tools/PlayerSaloon/Dynamics/run_checks.py            # add --write to refresh report.json
-```
+The [CitySaloon geometry](../../MotorPool/CitySaloon/README.md) supplies the design dimensions in metres, with +X right, +Y up and +Z forward. Hub positions are (±0.68, 0.285, ±1.21), about the road-level midpoint. A tyre is 0.165 m wide and rolls about local +X at radius 0.285 m. The suspension checks use the existing view's 0.508 m pivot. Compression stops at +75 mm and full extension at −90 mm. A completely extended wheel can lift clear across a diagonal step.
 
-Apply to the game (not done in this PR):
+The earlier study could turn the inner wheel to 40.5°. The live rack uses the 24° inner-wheel limit to set the bicycle steering angle before the physics step. The outside tyre reaches 19.602° and both point around a common centre 6.115 m from the rear axle midpoint. Only the front pair steer. The high-speed steering assistance remains active.
 
-```sh
-python3 unity/Tools/PlayerSaloon/Dynamics/install.py               # dry run, prints the 3 files
-python3 unity/Tools/PlayerSaloon/Dynamics/install.py --write
-python3 unity/Tools/metadata.py                                    # creates DriveModel.Saloon.cs.meta
-```
+The handling values are design choices. Full-throttle pulls are 4.3, 3.9, 3.5 and 3.15 m/s² before the shift and speed curves. Upshifts occur at 6.4, 11.1 and 15.6 m/s. Lift-off braking depends on gear and rpm, fades at walking pace and disengages while braking, shifting or reversing. Rear-wheel traction uses the two driven patches separately from the four-wheel service brakes. Static rear load is 47%, with signed load transfer assuming a 0.55 m centre of gravity over the 2.42 m wheelbase. The same traction bound applies when reversing, with less rear load. Grip remains a simplified axle model.
 
-After installing, `unity/Checks/Driving` still passes 22/22 (run on a scratch copy).
+### Controlled-clock results
 
-## Profile (design values)
+See [live.json](live.json) for the measurements. These are scripted .NET 8 runs. Human handling, Unity rendering and device performance remain unverified.
 
-| | GT | Crossover | Saloon |
+| Metric | GT | Crossover | Saloon |
 | --- | ---: | ---: | ---: |
-| Half wheelbase / half track / tyre (m) | 1.24 / .766 / .309 | 1.186 / .713 / .324 | 1.21 / .68 / .285 (#280) |
-| Full-throttle pull (m/s²) | 5.79 | 5.1 | 4.3 / 3.9 / 3.5 / 3.15 by gear |
-| Upshift speeds (m/s) | 8.5 / 14.4 / 19.5 | same | 6.4 / 11.1 / 15.6 |
-| Friction brake per unit grip (m/s²) | 9.6 | 9.6 | 8.4 |
-| Lift-off engine braking at 3000 rpm (m/s², gears 1–4) | none | none | 1.15 / .72 / .46 / .32, scaled by rpm; off while braking, shifting or reversing; fades out between 2 and 0.5 m/s |
-| Tyre stiffness front/rear, lateral caps | 90/94, 5.65/6.1 | same | 80/82, 5.0/5.35 |
-| Yaw inertia term | 1.65 | 1.65 | 1.85 |
-| Roll gain, cap, spring, damping | .005, .048, 225, 20 | same | .0085, .078, 150, 15 |
-| Rigid bump stop (m) | .058 | rubber stops | .075 (#280 travel) |
-| Rear-drive traction cap | — | — | 9.81 × grip × rear share; share .47 + .227 × (grade + accel/g), clamped .3–.7 |
+| 0–50 km/h, seconds | 3.18 | 3.70 | 5.25 |
+| km/h after a further 40 s at full throttle | 85.3 | 82.7 | 70.8 |
+| Lift-off deceleration from 50 km/h over 2 s, m/s² | 1.04 | 1.06 | 1.45 |
+| Peak roll on a 40 km/h turn, degrees | 2.72 | 2.70 | 4.07 |
+| Full-lock lateral acceleration from 55 km/h, m/s² | 10.61 | 10.53 | 9.16 |
+| Service stop from 50 km/h, dry / wet, m | 9.17 / 10.16 | — | 10.35 / 11.44 |
 
-The rear share and transfer factor assume a 0.55 m centre of gravity over the 2.42 m wheelbase (0.55 / 2.42 = 0.227). Both are assumptions.
+- The wet stop stays straight. Swapping which axle rests on grass while keeping two tyres on asphalt changes forward speed at 0.7 s from 1.96 to 1.51 m/s. Reverse speed magnitude changes from 1.62 to 0.98 m/s at 1.04 s including the reverse delay.
+- Synthetic cobbled ramps test 9.52%, 15.4%, 16.2% and 18% grades. At these loads the traction cap does not bind, so full-pedal dry and wet launches travel the same distance. The separate street checks start on actual PG01 terrain at five route stations and the steep approach to Franty Kocourka. In 24 forward and reverse starts, dry and wet, the steepest measured slope was 16.212%. At manoeuvre pace the shortest 2 s climb was 1.95 m and maximum rollback was 0.6 mm.
+- The full 3,198.9 m route passed both ways at 15/30/60/120 Hz and on 100 ms keyboard pulses. The saloon driver uses a wider entry at square junctions. Worst offset was 1.37 m and minimum passing room was 0.391 m. The same kerb, camera and clearance checks apply. At 1,271 m it needs a three-point turn. The tighter space at 3,190.9 m takes five points. The main and Kroupova guided drives kept their pins routed in rain and dry weather.
+- The [connector replay](../../Smichov/DriveLinks/README.md) adds 18 saloon drives at 30/60/144 Hz, dry and wet, on keyboard, analogue and manoeuvre inputs. Begin winding on right lock before the Franty Kocourka hairpin. The conservative 2.04 m wide test box kept at least 1.474 m from solids along the link.
 
-## Measured in the check run (`report.json`, controlled clock)
+## Reproduce
 
-- **GT and crossover unchanged:** 18 traces (3 scenarios × 30/60/144 Hz × 2 bodies, 17 values per frame: pose, speed, rpm, gear, steer, pitch, roll, heave, slip, impact, throttle, wheel spin, steer and height) hash identically, unpatched vs patched. Negative control: changing one GT literal (rear stiffness 94 → 94.01) in the patched copy changed all 18 hashes.
-- 0–50 km/h: GT 3.18 s, crossover 3.70 s, saloon 5.25 s. Speed after 40 s full throttle: 85.3 / 82.7 / 70.8 km/h. Gears 1-2-3-4.
-- Lift-off from 50 km/h over 2 s: 1.04 / 1.06 / 1.45 m/s².
-- Peak roll in the same 40 km/h turn: 2.72° / 2.70° / 4.31°.
-- Full-lock lateral acceleration from 55 km/h: 10.61 / 10.53 / 9.16 m/s².
-- Stop from 50 km/h, dry / wet: saloon 10.35 / 11.44 m, GT 9.17 / 10.16 m. The wet stop stays straight (|x| and |yaw| < 0.001).
-- Hill starts on cobbles from rest, 5 s full throttle, dry and wet: 29.9 m at 9.52 %, 24.6 m at 15.4 %, 23.9 m at 16.2 %, 22.3 m at 18 %; rollback at most 0.6 mm. Grades: 9.52 % fitted route maximum (`unity/Tools/Smichov/data/ELEVATION.md`), 15.4 % lidar steepest (`unity/Tools/TerrainEvidence/README.md`), 16.2 % measured axle grade (`unity/Tools/Smichov/DriveLinks/README.md`), 18 % map threshold (`unity/Tools/Smichov/Grading.md`). Not the real Na Konvářce road surface; a planar ramp.
-- Front-wheel steering only; at 0.5 s right lock the wheels sit at 30.0° / 40.5° (Ackermann), rears 0°.
-- Park/reverse: held brake engages reverse after 0.34 s, as for the other cars; −5.67 m/s after 3 s; handbrake holds on 9.52 %.
-- Recovery: a 0.6 s handbrake turn at 45 km/h rotates 26.8° and settles; `Reset` keeps the saloon body and rests.
-- Car swap at rest on a 12 % × 8 % slope through GT → saloon → crossover → saloon → GT → saloon keeps pose, weather and pitch; refused while moving; legacy F5 toggle from the saloon gives the GT.
-- Saloon end pose at 30, 60 and 144 Hz: identical (spread 0 m).
+Run from the project root with Python 3 and .NET 8 on PATH.
 
-## Integration seam
+```sh
+d=unity/Tools/PlayerSaloon/Dynamics
+python3 -I -m unittest discover -s "$d"
+python3 -I "$d/run_checks.py"
+dotnet run -c Release --project unity/Checks/Driving
+dotnet run -c Release --project unity/Checks/Route -- --saloon
+dotnet run -c Release --project unity/Checks/Route -- --saloon --wet
+dotnet run -c Release --project unity/Tools/Smichov/DriveLinks/Replay
+```
 
-- `install.py` touches only `Simulation/DriveModel.cs` and `DriveRide.cs` and adds `DriveModel.Saloon.cs`. No input, menu, view or sound change.
-- The game still swaps GT ↔ crossover with F5. To drive the saloon a caller needs `Car.TrySwitchVehicle(VehicleBody.Saloon)` plus a view, cabin and sound for it (386–391, 395–397). `AUDIT.md` lists every place that still reads the bool.
+`run_checks.py` compiles a frozen two-car reference and the **installed** simulation in separate temporary projects. Each emits 18 GT and crossover traces from weave, hill and reverse scenarios at 30/60/144 Hz. Seventeen values per frame include pose, longitudinal speed, steering, gearing, rpm, suspension, slip, impact and wheels. Byte lengths and SHA-256 hashes must match on the same host. The live build also runs 19 saloon scenarios. Use `--write` to refresh only [live.json](live.json) after a successful comparison. For the live checks alone run `dotnet run -c Release --project "$d/Check"`.
 
-## Not verified
+The [baseline](Baseline) holds the three unmodified DriveModel source files from `a845ffaa80047a474b6d45ca954e97a197758e0b` as text. [saloon_baseline.py](saloon_baseline.py) verifies their SHA-256 after line-ending normalization. No Git history, Unity installation or network fetch is needed for the inputs. Running both builds locally avoids mistaking platform-specific math-library differences for a physics regression.
 
-- Unity editor or player: not run. The checks compile the same C# files under .NET 8 (`LangVersion 9.0`), not inside Unity.
-- The traction cap did not bind on asphalt or cobbles in these runs (dry and wet hill starts are identical); it can bind on grass or gravel. Wet grip loss only starts above 2 m/s.
-- The feel numbers have not been driven by a person.
+For the original #305 study use `python3 -I "$d/run_checks.py" --study`. This additionally applies [install.py](install.py) and the local [study profile](DriveModel.Saloon.cs) to another temporary copy of the frozen inputs. It repeats the original 12 checks and trace comparison. [report.json](report.json) records the historical run. The shipped model uses [the production profile](../../../Assets/PragueDrive/Simulation/DriveModel.Saloon.cs). Keep study inputs separate from future live tuning.
+
+After changing simulation code, regenerate the three dependent test harnesses and check each again with `--check`.
+
+```sh
+python3 -I unity/Checks/StreetFeel/make_prototype.py
+python3 -I unity/Tools/RideInterpolation/make_traced.py
+python3 -I unity/Tools/RideInterpolation/HillBump/make_probe.py
+```

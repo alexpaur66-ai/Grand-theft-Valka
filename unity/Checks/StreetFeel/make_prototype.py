@@ -2,7 +2,7 @@
 """Generate Prototype/StreetFeelModel.g.cs from the production GT model.
 
 The copy is the production DriveModel (DriveModel.cs, DriveRide.cs,
-DriveContacts.cs) renamed to StreetFeelModel, with one patch: the rigid
+DriveContacts.cs, DriveModel.Saloon.cs) renamed to StreetFeelModel, with one patch: the rigid
 bump stop in UpdateRide becomes a progressive per-corner bump rubber with a
 deeper hard limit. Shared types (DriveSurface, DriveObstacle) stay in the
 production files. Run with --check to fail when the committed copy is stale.
@@ -14,7 +14,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SIM = HERE.parent.parent / "Assets" / "PragueDrive" / "Simulation"
 OUT = HERE / "Prototype" / "StreetFeelModel.g.cs"
-FILES = ["DriveModel.cs", "DriveRide.cs", "DriveContacts.cs"]
+FILES = ["DriveModel.cs", "DriveRide.cs", "DriveContacts.cs", "DriveModel.Saloon.cs"]
 
 ORIGINAL = """            float tilt = Sin(pitch), lean = Sin(roll);
             for (int i = 0; i < 4; ++i)

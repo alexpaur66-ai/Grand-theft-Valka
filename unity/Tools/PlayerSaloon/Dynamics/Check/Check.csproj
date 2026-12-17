@@ -1,15 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Compiles the game's own Simulation sources. SimDir defaults to main's
-       folder; run_checks.py points it at a patched copy for the saloon run. -->
+  <!-- The default target compiles the installed model. run_checks.py also
+       builds the sealed two-car baseline and optionally the original study. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Nullable>disable</Nullable>
-    <SimDir Condition="'$(SimDir)' == ''">../../../../Assets/PragueDrive/Simulation</SimDir>
+    <Game Condition="'$(Game)' == ''">../../../../Assets/PragueDrive</Game>
+    <Profile Condition="'$(Profile)' == ''">Live</Profile>
+    <SimDir Condition="'$(Profile)' == 'Live'">$(Game)/Simulation</SimDir>
+    <DefineConstants Condition="'$(Profile)' == 'Live'">$(DefineConstants);LIVE;SALOON</DefineConstants>
+    <DefineConstants Condition="'$(Profile)' == 'Study'">$(DefineConstants);SALOON</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(SimDir)/*.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Profile)' == 'Live'">
+    <Compile Include="$(Game)/Geography/DistrictGround.cs;$(Game)/Geography/FreeDriveMap.cs" />
+    <None Include="$(Game)/Resources/Smichov/Ground.bytes;$(Game)/Resources/Smichov/Route.csv"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -7,8 +7,8 @@ using PragueDrive;
 using static System.MathF;
 using static System.Numerics.Vector2;
 
-// Drive the one-way Franty Kocourka → Pod Kesnerkou → Ke Koulce passage in both
-// original cars. Waypoints: Tools/Smichov/data/roads.json and link-path.csv
+// Drive the one-way Franty Kocourka → Pod Kesnerkou → Ke Koulce passage in all
+// three profiles. Waypoints: Tools/Smichov/data/roads.json and link-path.csv
 // (© OpenStreetMap contributors, ODbL 1.0). Same pure-pursuit driver and limits as
 // unity/Checks/SideStreets, plus free-drive pedals and 100 ms keyboard input.
 // Usage: Replay [Ground.bytes [--expect-gap]]
@@ -51,16 +51,17 @@ static class Replay
         path.AddRange(Exit);
         var points = path.ToArray();
         int failures = 0;
-        foreach (bool crossover in new[] { false, true })
+        // Keep the old end-cap control on the two bodies available at that revision.
+        foreach (var body in before ? new[] { VehicleBody.Gt, VehicleBody.Crossover } : Enum.GetValues<VehicleBody>())
         foreach (int hz in new[] { 30, 60, 144 })
         foreach (bool wet in new[] { false, true })
         foreach (Mode mode in Enum.GetValues<Mode>())
         {
             if (before && mode != Mode.Manoeuvre) continue;
-            string name = $"{(crossover ? "crossover" : "GT")} {mode} {hz} Hz {(wet ? "wet" : "dry")}";
+            string name = $"{(body == VehicleBody.Gt ? "GT" : body.ToString().ToLowerInvariant())} {mode} {hz} Hz {(wet ? "wet" : "dry")}";
             try
             {
-                var r = Drive(ground, points, crossover, hz, wet, mode);
+                var r = Drive(ground, points, body, hz, wet, mode);
                 if (before) { Console.WriteLine($"FAIL  {name}: expected the old end cap to stop the passage"); failures++; }
                 else Console.WriteLine($"PASS  {name}: {r}");
             }
@@ -174,7 +175,7 @@ static class Replay
     // the same oriented rectangle test as actual vehicle contacts.
     static float CheckGap(DriveModel car, DriveObstacle[] nearby, float gap)
     {
-        var body = new DriveObstacle(car.X, car.Z, 1.02f, DriveModel.HalfLength, car.Yaw);
+        var body = new DriveObstacle(car.X, car.Z, 1.02f, car.ContactHalfLength, car.Yaw);
         foreach (var wall in nearby)
         {
             if (!DriveObstacle.Overlap(body, wall, gap)) continue;
@@ -191,7 +192,7 @@ static class Replay
         return gap;
     }
 
-    static string Drive(DistrictGround ground, Vector2[] path, bool crossover, int hz, bool wet, Mode mode)
+    static string Drive(DistrictGround ground, Vector2[] path, VehicleBody body, int hz, bool wet, Mode mode)
     {
         var car = new DriveModel();
         car.SetEnvironment(ground.Sample);
@@ -199,8 +200,8 @@ static class Replay
         car.Wetness = wet ? 1 : 0;
         var start = path[1] - path[0];
         car.Reset(path[0].X, path[0].Y, Atan2(start.X, start.Y) * 180 / PI);
-        if (crossover && !car.TrySwitchVehicle()) throw new Exception("Could not switch to the crossover at rest");
-        if (car.IsCrossover != crossover) throw new Exception("Vehicle switch failed");
+        if (body != VehicleBody.Gt && !car.TrySwitchVehicle(body)) throw new Exception($"Cannot select {body} at rest");
+        if (car.Body != body) throw new Exception("Vehicle switch failed");
         Vector2 Position() => new(car.X, car.Z);
         float dt = 1f / hz, rise = 0, peakGrade = 0, peakBank = 0, travelled = 0;
         int i = 1;
@@ -230,8 +231,12 @@ static class Replay
             if (remaining < look && i + 1 < path.Length) along = Normalize(path[i + 1] - path[i]);
             var target = path[i] + (look - remaining) * along - rear;
             float curvature = 2 * Dot(target, new(forward.Y, -forward.X)) / target.LengthSquared();
-            float maxLock = slow ? .61f : .637f / (1 + .0049f * car.Speed * car.Speed);
+            float maxLock = slow && !car.IsSaloon ? .61f : car.SteeringLock(car.Speed);
             float turn = Math.Clamp(1.3f * Atan(2 * car.HalfWheelbase * curvature) / maxLock, -1f, 1f);
+            // With 24° of inside lock, wind on the steering earlier at the
+            // mapped hairpin. Hold D until the exit is about 15° ahead.
+            float bend = Distance(Position(), new(-154.94f, -1331.26f));
+            if (car.IsSaloon && bend < 9.5f && car.Yaw < 48) turn = 1;
             // Approach slowly. Use the straight stretches at typical residential
             // speed, and brake before the bend and the downhill junction.
             bool straight = onLink && Distance(rear, new(-154.94f, -1331.26f)) > 28 &&

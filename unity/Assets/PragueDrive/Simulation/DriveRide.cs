@@ -24,7 +24,13 @@ namespace PragueDrive
         public float Roll => roll * Degrees;   // Positive raises the right side.
         public float Bump { get; private set; }
         public DriveSurfaceKind Surface { get; private set; }
-        public float WheelHeight(int index) => contact[index] + WheelRadius;
+        public float WheelHeight(int index)
+        {
+            float y = contact[index] + WheelRadius;
+            // On a diagonal step a fully extended wheel can lose contact.
+            // Keep its hub tied to the shell without lifting the road samples.
+            return IsSaloon ? Max(y, RestingHub(index) - Saloon.Droop) : y;
+        }
 
         /// <summary>Fraction of the four wheel centres over this material.</summary>
         public float SurfaceWeight(DriveSurfaceKind kind)
@@ -38,7 +44,7 @@ namespace PragueDrive
         Func<float, float, DriveSurface> sample;
         readonly DriveSurfaceKind[] materials = new DriveSurfaceKind[4];
         readonly float[] ground = new float[4], contact = new float[4], droop = new float[4];
-        float grade, bank, roadGrip, rollingResistance;
+        float grade, bank, roadGrip, rearGrip, rollingResistance;
         readonly float[] lastStop = new float[4];
         bool sampledStops;
         float pitch, roll, pitchRate, rollRate, heaveRate, acceleration;
@@ -72,6 +78,26 @@ namespace PragueDrive
             heave = MeanContact();
             pitch = -Atan(grade);
             roll = Atan(bank);
+            if (IsSaloon) SaloonStops();
+        }
+
+        // Body-relative zero-travel hub height in the Y-X-Z pitched and
+        // rolled shell, around the same 508 mm pivot as the car view.
+        float restingOffset, hubBank, hubPitch;
+        float RestingHub(int i) => BodyHeight + restingOffset + hubBank * Side(i) - hubPitch * End(i);
+
+        void SaloonStops()
+        {
+            const float pivot = .508f;
+            restingOffset = pivot + Cos(pitch) * Cos(roll) * (WheelRadius - pivot);
+            hubBank = Cos(pitch) * Sin(roll);
+            hubPitch = Sin(pitch);
+            float rise = 0;
+            for (int i = 0; i < 4; i++)
+                rise = Max(rise, contact[i] + WheelRadius - RestingHub(i) - Saloon.BumpStop);
+            if (rise <= 0) return;
+            heave += rise;
+            heaveRate = Max(0, heaveRate);
         }
 
         DriveSurface Sample(float x, float z) => sample == null ? TestLane(x, z) : sample(x, z);
@@ -89,8 +115,8 @@ namespace PragueDrive
             // Project the rolling arc onto the four corners of the tread.
             // The shoulders pick up shallow approaches. Even a 20 cm step
             // first touches within sqrt(2 * radius * height - height²).
-            float reach = IsCrossover ? .30f : .29f;
-            const float shoulder = .08f;
+            float reach = IsSaloon ? Saloon.StepReach : IsCrossover ? .30f : .29f;
+            float shoulder = IsSaloon ? Saloon.TyreWidth * .5f : .08f;
             float y = centre.Height;
             for (int i = 0; i < 4; i++)
             {
@@ -126,6 +152,7 @@ namespace PragueDrive
             // Ignore normal grades and sub-millimetre sampling noise.
             float slope = .18f * travel + .0003f;
             float grip = 0, drag = 0, rise = 0;
+            rearGrip = 0;
             Bump *= Exp(-13f * Dt);
             for (int i = 0; i < 4; ++i)
             {
@@ -133,14 +160,17 @@ namespace PragueDrive
                 float z = Z - Side(i) * s + End(i) * c;
                 var road = Sample(x, z);
                 materials[i] = road.Kind;
+                float tyreGrip;
                 switch (road.Kind)
                 {
-                    case DriveSurfaceKind.Grass: grip += .63f; drag += 1.35f; break;
-                    case DriveSurfaceKind.Gravel: grip += .77f; drag += .81f; break;
-                    case DriveSurfaceKind.Sidewalk: grip += .89f; drag += .26f; break;
-                    case DriveSurfaceKind.Cobble: grip += .96f; drag += .055f; break;
-                    default: grip += 1f; break;
+                    case DriveSurfaceKind.Grass: tyreGrip = .63f; drag += 1.35f; break;
+                    case DriveSurfaceKind.Gravel: tyreGrip = .77f; drag += .81f; break;
+                    case DriveSurfaceKind.Sidewalk: tyreGrip = .89f; drag += .26f; break;
+                    case DriveSurfaceKind.Cobble: tyreGrip = .96f; drag += .055f; break;
+                    default: tyreGrip = 1f; break;
                 }
+                grip += tyreGrip;
+                if (i >= 2) rearGrip += .5f * tyreGrip;
                 float dy = road.Height - ground[i];
                 ground[i] = road.Height;
                 float support = TyreSupport(i, x, z, s, c, road);
@@ -221,12 +251,18 @@ namespace PragueDrive
             float previousHeight = MeanContact();
             ReadRoad(s, c, false);
             acceleration = Clamp(Approach(acceleration, (Speed - previous) / Dt, 8f), -15f, 15f);
-            float desiredPitch = -Atan(grade) - Clamp(acceleration * .003f, -.032f, .018f);
-            float desiredRoll = Atan(bank) + Clamp(lateral * .005f, -.048f, .048f);
+            float desiredPitch = IsSaloon
+                ? -Atan(grade) - Clamp(acceleration * Saloon.PitchGain, -Saloon.PitchCapBrake, Saloon.PitchCapSquat)
+                : -Atan(grade) - Clamp(acceleration * .003f, -.032f, .018f);
+            float desiredRoll = IsSaloon
+                ? Atan(bank) + Clamp(lateral * Saloon.RollGain, -Saloon.RollCap, Saloon.RollCap)
+                : Atan(bank) + Clamp(lateral * .005f, -.048f, .048f);
             // Damped pitch, roll and vertical modes transfer the four contact
             // heights to the cabin. The wheels still track their own surfaces.
             pitchRate += ((desiredPitch - pitch) * 195f - 19f * pitchRate) * Dt;
-            rollRate += ((desiredRoll - roll) * 225f - 20f * rollRate) * Dt;
+            rollRate += IsSaloon
+                ? ((desiredRoll - roll) * Saloon.RollSpring - Saloon.RollDamping * rollRate) * Dt
+                : ((desiredRoll - roll) * 225f - 20f * rollRate) * Dt;
             // Damping is relative to the moving road. Using world velocity here
             // would leave the body floating behind its wheels on a downhill run.
             float elevationRate = (MeanContact() - previousHeight) / Dt;
@@ -237,6 +273,11 @@ namespace PragueDrive
             roll += rollRate * Dt;
             heave += heaveRate * Dt;
 
+            if (IsSaloon)
+            {
+                SaloonStops();
+                return;
+            }
             if (IsCrossover)
             {
                 CrossoverStops(Sin(pitch), Sin(roll), maxSlopeRate);

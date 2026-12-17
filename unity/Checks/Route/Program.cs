@@ -6,7 +6,7 @@ using System.Numerics;
 using PragueDrive;
 using static System.MathF;
 
-// The controller only supplies steering and pedal commands to the real GT.
+// The controller only supplies steering and pedal commands to the selected car.
 // The car receives no position corrections or knowledge of the route.
 sealed partial class RouteCheck
 {
@@ -26,14 +26,16 @@ sealed partial class RouteCheck
 
     readonly List<Point> path = new List<Point>();
     readonly List<(float s, float speed)> corners = new List<(float, float)>();
+    readonly List<(float s, Vector2 entry, Vector2 exit, float turn, float tangent)> sharp = new();
     float Length => path[^1].S;
 
-    static bool crossover;
+    static VehicleBody body;
 
     static DriveModel NewCar(float wetness = 0)
     {
         var car = new DriveModel { Wetness = wetness };
-        if (crossover) Check(car.TrySwitchVehicle() && car.IsCrossover, "Cannot select crossover");
+        if (body == VehicleBody.Crossover) Check(car.TrySwitchVehicle() && car.IsCrossover, "Cannot select crossover");
+        if (body == VehicleBody.Saloon) Check(car.TrySwitchVehicle(body) && car.IsSaloon, "Cannot select saloon");
         return car;
     }
 
@@ -48,16 +50,17 @@ sealed partial class RouteCheck
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--wet" && !wet) wet = true;
-            else if (args[i] == "--crossover" && !crossover) crossover = true;
+            else if (args[i] == "--crossover" && body == VehicleBody.Gt) body = VehicleBody.Crossover;
+            else if (args[i] == "--saloon" && body == VehicleBody.Gt) body = VehicleBody.Saloon;
             else if (args[i] == "--trace" && tracePath == null && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
                 tracePath = args[++i];
             else
             {
-                Console.Error.WriteLine("Usage: Route [--crossover] [--wet] [--trace <output.csv>]");
+                Console.Error.WriteLine("Usage: Route [--crossover|--saloon] [--wet] [--trace <output.csv>]");
                 return 2;
             }
         }
-        Console.WriteLine(crossover ? "Crossover" : "Vltava GT");
+        Console.WriteLine(body == VehicleBody.Gt ? "Vltava GT" : body.ToString());
         using var trace = tracePath == null ? null : new StreamWriter(tracePath);
         if (trace != null) trace.WriteLine(TraceHeader);
         foreach (bool reverse in new[] { false, true })
@@ -127,6 +130,15 @@ sealed partial class RouteCheck
             var b = Vector2.Normalize(path[i+1].Position - path[i].Position);
             float angle = Acos(Clamp(Vector2.Dot(a, b), -1f, 1f));
             if (angle > .07f) corners.Add((path[i].S, Max(2.6f, Sqrt(13f / angle))));
+            if (body == VehicleBody.Saloon && angle > 65 * PI / 180)
+            {
+                float s = path[i].S;
+                var entry = Vector2.Normalize(At(s) - At(s - 6));
+                var exit = Vector2.Normalize(At(s + 6) - At(s));
+                float turn = Sign(entry.Y * exit.X - entry.X * exit.Y);
+                float sweep = Acos(Clamp(Vector2.Dot(entry, exit), -1, 1));
+                sharp.Add((s, entry, exit, turn, Tan(sweep * .5f)));
+            }
         }
 
         // The gold line can pass within half a metre of a parked car once
@@ -161,9 +173,9 @@ sealed partial class RouteCheck
         return aim;
     }
 
-    // Project the entire GT onto each parked car's axes. The larger
+    // Project the entire car onto each parked car's axes. The larger
     // separation is a conservative lower bound on clearance.
-    float Clearance(Vector2 centre, Vector2 forward)
+    float Clearance(Vector2 centre, Vector2 forward, float halfLength)
     {
         float nearest = float.PositiveInfinity;
         foreach (var bay in bays)
@@ -173,8 +185,8 @@ sealed partial class RouteCheck
             var along = new Vector2(b.S, b.C);
             var right = new Vector2(b.C, -b.S);
             float c = Abs(Vector2.Dot(forward, along)), s = Abs(Vector2.Dot(forward, right));
-            float across = Abs(Vector2.Dot(delta, right)) - b.HalfWidth - c * DriveModel.HalfWidth - s * DriveModel.HalfLength;
-            float ahead = Abs(Vector2.Dot(delta, along)) - b.HalfLength - c * DriveModel.HalfLength - s * DriveModel.HalfWidth;
+            float across = Abs(Vector2.Dot(delta, right)) - b.HalfWidth - c * DriveModel.HalfWidth - s * halfLength;
+            float ahead = Abs(Vector2.Dot(delta, along)) - b.HalfLength - c * halfLength - s * DriveModel.HalfWidth;
             nearest = Min(nearest, Max(across, ahead));
         }
         return nearest;
@@ -284,7 +296,7 @@ sealed partial class RouteCheck
         void Apply(float gas, float brake, float steer, bool holding)
         {
             car.Step(1f / 60f, gas, brake, steer, holding);
-            if (car.Impact > .001f) throw new Exception($"Turn impact at {car.X} {car.Z}");
+            if (car.Impact > .001f || car.TouchedObstacle || car.RestoredSafePose) throw new Exception($"Turn impact at {car.X} {car.Z}");
             angle -= IEEERemainder(car.Yaw - priorYaw, 360f);
             priorYaw = car.Yaw;
             if (angle >= nextView)
@@ -295,9 +307,14 @@ sealed partial class RouteCheck
             furthest = Max(furthest, Locate(new Vector2(car.X, car.Z)).offset);
             paving = Max(paving, car.SurfaceWeight(DriveSurfaceKind.Sidewalk));
         }
-        foreach (float goal in reverseLeg ? new[] { 64f, 116f, 180f } : new[] { 180f })
+        // The saloon's 24° inside tyre needs one more back-and-forth
+        // than the two tighter racks. Use the same starts and kerb limits.
+        float[] goals = car.IsSaloon && reverseLeg ? new[] { 48f, 77f, 103f, 132f, 180f }
+            : car.IsSaloon || reverseLeg ? new[] { 64f, 116f, 180f } : new[] { 180f };
+        for (int leg = 0; leg < goals.Length; leg++)
         {
-            bool backing = goal == 116f;
+            float goal = goals[leg];
+            bool backing = (leg & 1) != 0;
             float steer = backing ? 1f : -1f;
             for (int i = 0; i < 30; i++) Apply(0f, 0f, steer, true);
             for (int i = 0; i < 800 && angle < goal - 4.5f; i++)
@@ -310,7 +327,7 @@ sealed partial class RouteCheck
             if (Abs(car.Speed) > .1f || Abs(angle - goal) > 10f)
                 throw new Exception($"Turn failed to stop at {goal} degrees ({angle})");
         }
-        string type = reverseLeg ? "Three-point turn" : "U-turn";
+        string type = goals.Length == 5 ? "Five-point turn" : goals.Length == 3 ? "Three-point turn" : "U-turn";
         if (paving > 0) throw new Exception($"{type} at {s} m climbed the curb");
         if (clearViews == clearBefore) throw new Exception($"{type} had no open chase-camera views");
         Console.WriteLine($"{type} at {s:F1} m, turned {angle:F1}°, peak offset {furthest:F2} m, " +
@@ -332,14 +349,33 @@ sealed partial class RouteCheck
 
     // Pure pursuit aims a few metres ahead of the rear axle. The shorter
     // sightline at walking pace negotiates both near-right-angle turns.
-    float Steer(Vector2 centre, Vector2 forward, float speed, float halfWheelbase)
+    float Steer(Vector2 centre, Vector2 forward, float speed, DriveModel car)
     {
+        float halfWheelbase = car.HalfWheelbase;
         Vector2 right = new Vector2(forward.Y, -forward.X);
         Vector2 rear = centre - halfWheelbase * forward;
         float rearS = Locate(rear).s;
         var target = Aim(rearS + 3.5f + .47f * speed) - rear;
+        // The saloon needs a wider line at the two square junctions.
+        // Ease toward the outside, start at the tangent to a 6.5 m arc
+        // (allow 130 ms to wind on lock), then aim down the exit. Only the
+        // driver's steering input changes. All checks use the original path.
+        foreach (var bend in sharp)
+        {
+            float d = bend.s - rearS;
+            if (d > 34 || d < -15) continue;
+            const float outside = 1.06f;
+            float approach = Vector2.Dot(At(bend.s) - rear, bend.entry);
+            float alignment = Vector2.Dot(forward, bend.exit);
+            if (d > -4 && approach < (6.5f - outside) * bend.tangent + .13f * speed && alignment < .976f)
+                return bend.turn;
+            bool entering = d > 1 && alignment < .6f;
+            var axis = entering ? bend.entry : bend.exit;
+            float fade = entering ? (34 - d) / 16 : (15 + d) / 10;
+            target += bend.turn * new Vector2(-axis.Y, axis.X) * outside * Clamp(fade, 0, 1);
+        }
         float curvature = 2f * Vector2.Dot(target, right) / Max(.01f, target.LengthSquared());
-        float lockAngle = .637f / (1 + .0049f * speed * speed);
+        float lockAngle = car.SteeringLock(speed);
         return Clamp(1.3f * Atan(2f * halfWheelbase * curvature) / lockAngle, -1, 1);
     }
 
@@ -406,9 +442,9 @@ sealed partial class RouteCheck
 
             float speed = car.Speed;
             Vector2 forward = Forward(car.Yaw);
-            clearance = Min(clearance, Clearance(centre, forward));
+            clearance = Min(clearance, Clearance(centre, forward, car.ContactHalfLength));
             if (clearance < .10f) throw new Exception($"Passing clearance {clearance:F3} m at station {s:F1}");
-            float steer = Steer(centre, forward, speed, car.HalfWheelbase);
+            float steer = Steer(centre, forward, speed, car);
             float desired = Target(s);
             float force = 2.5f * (desired - speed) + .32f + .054f * speed + .0011f * speed * speed;
             float traction = 5.79f * (1f - .66f * speed * speed / (24.5f * 24.5f));

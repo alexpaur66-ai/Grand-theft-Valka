@@ -9,20 +9,26 @@ import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
 sys.path.insert(0, str(HERE))
 import install  # noqa: E402
+import saloon_baseline  # noqa: E402
 
 
 class InstallTest(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp())
-        shutil.copytree(ROOT / install.SIM, self.tmp / install.SIM)
+        saloon_baseline.restore(self.tmp / install.SIM)
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def test_every_anchor_once_on_current_tree(self):
+    def test_frozen_sources_and_installer_agree(self):
+        self.assertTrue(saloon_baseline.BASE.startswith(install.BASE))
+        self.assertEqual(len(saloon_baseline.DIGESTS), 3)
+        for name in saloon_baseline.DIGESTS:
+            self.assertTrue((self.tmp / install.SIM / name).is_file())
+
+    def test_every_anchor_once_on_frozen_inputs(self):
         files = install.plan(self.tmp)
         self.assertEqual(len(files), 3)
         self.assertEqual(sum(len(e) for _, e in install.PLAN), 20)
@@ -60,7 +66,7 @@ class InstallTest(unittest.TestCase):
         self.assertEqual((self.tmp / install.SIM / "DriveModel.cs").read_bytes(), before)
         self.assertFalse((self.tmp / install.SIM / install.NEW).exists())
 
-    def test_report_is_current(self):
+    def test_historical_report(self):
         import json
         report = json.loads((HERE / "report.json").read_text())
         self.assertTrue(report["gt_crossover_traces_identical"])
