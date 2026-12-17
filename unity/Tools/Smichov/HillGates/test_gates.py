@@ -49,7 +49,10 @@ class Cluster(unittest.TestCase):
         self.assertGreaterEqual(seen/total, .8)
 
     def test_budget_and_meshes(self):
-        self.assertLess(R['triangles_total'], 2000)
+        # The original wall, metal and hedges keep their own budget.
+        self.assertLess(OUT['gate_cost'], 2000)
+        self.assertLess(R['garden_triangles'], 1800)
+        self.assertEqual(R['triangles_total'], OUT['gate_cost'] + R['garden_triangles'])
         for m in OUT['meshes']:
             self.assertEqual(len(m['indices']) % 3, 0)
 
@@ -64,7 +67,7 @@ class Cluster(unittest.TestCase):
         for row in rows:
             self.assertEqual(np.all(CTX.walls == row, axis=1).sum(), 1)
         installed = G.K.read_pack(G.K.PACK)
-        self.assertEqual(json.loads(G.K.PASSABLE.read_text(encoding='utf-8'))['soft'][-2:], DATA['soft'])
+        self.assertEqual(json.loads(G.K.PASSABLE.read_text(encoding='utf-8'))['soft'][-len(DATA['soft']):], DATA['soft'])
         for baked, new in zip(installed[5:7], OUT['meshes'], strict=True):
             for key in ('name', 'texture', 'positions', 'colors', 'uvs', 'normals', 'indices'):
                 expected = np.asarray(new[key], '<f4') if key == 'uvs' else new[key]
@@ -97,14 +100,66 @@ class Cluster(unittest.TestCase):
     def test_threshold_fit(self):
         mesh = OUT['meshes'][0]
         faces = mesh['indices'].reshape(-1, 3)
-        slab = faces[faces[:, 0] >= OUT['slab_first']]
+        slab = faces[(faces[:, 0] >= OUT['slab_first']) & (faces[:, 0] < OUT['garden']['border_start'])]
         upwards = mesh['normals'][slab[:, 0], 1] > .95
-        self.assertEqual(upwards.sum(), 14)
+        self.assertGreaterEqual(upwards.sum(), 2*len(OUT['garden']['stones']))
         triangles = mesh['positions'][slab[upwards]].astype(float)
-        points = np.vstack([triangles.reshape(-1, 3), triangles.mean(1)])
-        gap = points[:, 1] - CTX.ground(points[:, [0, 2]])
+        # Both surfaces are planar per triangle, so all vertical extrema
+        # occur at corners of the overlaid triangles, including grade breaks.
+        tree = CTX.ground.tree
+        tops = G.sh.polygons(triangles[:, :, [0, 2]])
+        i, j = tree.query(tops, predicate='intersects')
+        xy, k = G.sh.get_coordinates(G.sh.intersection(tops[i], tree.geometries[j]), return_index=True)
+        def height(faces):
+            a, b, c = faces.transpose(1, 0, 2)
+            n = np.cross(b-a, c-a)
+            return a[:, 1] - ((xy-a[:, [0, 2]]) * n[:, [0, 2]]).sum(1)/n[:, 1]
+        gap = height(triangles[i[k]]) - height(CTX.ground.tri[j[k]])
         self.assertGreater(float(gap.min()), .003)
         self.assertLess(float(gap.max()), .011)
+        stones = G.sh.union_all(OUT['garden']['stones'])
+        self.assertLess(stones.symmetric_difference(G.sh.union_all(tops)).area, .002)
+
+    def test_bed_extents(self):
+        # Check baked leaf tips against the same polygons as passable.json.
+        beds = G.sh.union_all([G.sh.Polygon(p['corners_xz']) for p in DATA['soft'] if p['kind'] == 'bed'])
+        points = OUT['meshes'][1]['positions'][OUT['garden']['plant_start']:]
+        self.assertGreater(len(points), 0)
+        self.assertTrue(G.sh.contains_xy(beds, points[:, 0], points[:, 2]).all())
+        self.assertLess((points[:, 1]-CTX.ground(points[:, [0, 2]])).max(), .5)
+
+    def test_path_to_beds(self):
+        garden = OUT['garden']
+        self.assertEqual(len(garden['stones']), 20)
+        self.assertEqual(len(garden['beds']), 3)
+        path = G.sh.LineString(DATA['garden_path_xz'])
+        self.assertGreater(path.length, 6)
+        beds = G.sh.union_all(garden['beds'])
+        self.assertGreater(path.distance(beds), .45)
+        self.assertLess(path.distance(beds), .55)
+        occupied = G.sh.union_all(garden['stones'] + garden['beds'])
+        self.assertTrue(CTX.residential.covers(occupied))
+        self.assertTrue(occupied.disjoint(CTX.paved))
+        self.assertGreater(occupied.distance(CTX.buildings), 3)
+        self.assertGreater(occupied.distance(CTX.approaches), G.K.APPROACH_GAP)
+        flags, fan = garden['stones'][:17], garden['stones'][17:]
+        for a, b in zip(flags, flags[1:]):
+            self.assertGreater(a.distance(b), .02)
+            self.assertLess(a.distance(b), .04)
+        for tip in fan:
+            self.assertLess(flags[-1].distance(tip), .04)
+            self.assertLess(tip.distance(garden['beds'][-1]), .07)
+        for i, stone in enumerate(garden['stones']):
+            self.assertTrue(stone.disjoint(beds))
+            for other in garden['stones'][i+1:]:
+                self.assertGreater(stone.distance(other), .01)
+        # In the bed the water rim clears the soil and stays below ankle height.
+        mesh = OUT['meshes'][0]
+        dish = mesh['positions'][garden['dish_start']:]
+        rel = dish[:, 1] - CTX.ground(dish[:, [0, 2]])
+        self.assertLess(float(rel.min()), -.03)
+        self.assertLess(float(rel.max()), .09)
+        self.assertTrue(G.sh.contains_xy(beds, dish[:, 0], dish[:, 2]).all())
 
     def test_gate_visible_from_both_sides(self):
         # The original generic hedge occupied the gate itself. Check the actual
@@ -112,7 +167,8 @@ class Cluster(unittest.TestCase):
         face = OUT['face']
         path = G.sh.LineString([face.xz(OUT['gate'], d) for d in (1.18, -1.78)]).buffer(.38)
         solids = G.sh.union_all(G.K.rectangles(DATA['solid']))
-        exclusion = solids.union(path)
+        walk = G.sh.LineString(DATA['garden_path_xz']).buffer(.40)
+        exclusion = solids.union(path).union(walk)
         for mesh in G.K.read_pack(G.K.RES/'Foliage.bytes') + G.K.read_pack(G.K.PACK)[6:7]:
             tri = mesh['positions'][mesh['indices'].reshape(-1, 3)]
             low = tri[(tri[:, :, 1].min(1) < 53) & (tri[:, :, 1].max(1) > 49)]

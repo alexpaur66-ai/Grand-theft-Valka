@@ -1,0 +1,238 @@
+kind,lane,script,ahead_m,v0,physics,min_moving_before,min_moving_after,instant_before,instant_after,peak_decel_before,peak_decel_after,restart_before,restart_after,lost_before,lost_after,contacts_before,contacts_after
+car,Radlická,Literal,18,11.60,beyond service,0.008,2.978,1,0,834.0,6.0,0.80,0.65,101.4,103.8,0,0
+car,Radlická,Literal,21,11.60,beyond service,0.008,3.033,1,0,834.0,6.0,0.80,0.62,101.4,102.2,0,0
+car,Radlická,Literal,24,11.60,beyond service,0.045,3.027,1,0,682.1,6.0,0.80,0.62,99.9,100.5,0,0
+car,Radlická,Literal,27,11.60,service ok,0.005,3.023,1,0,440.3,6.0,0.80,0.62,98.1,98.7,0,0
+car,Radlická,Literal,30,11.60,service ok,0.834,3.031,0,0,3.1,6.0,0.80,0.62,96.7,96.8,0,0
+car,Radlická,Literal,33,11.60,service ok,2.658,3.025,0,0,3.1,6.0,0.79,0.62,95.8,94.8,0,0
+car,Radlická,Cross,18,11.60,beyond service,3.677,3.677,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,Cross,21,11.60,beyond service,3.256,3.256,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,Cross,24,11.60,beyond service,2.836,2.836,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,Cross,27,11.60,service ok,2.416,2.416,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,Cross,30,11.60,service ok,1.996,1.996,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,Cross,33,11.60,service ok,1.575,1.575,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,KerbWait,18,11.60,beyond service,3.677,3.677,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,KerbWait,21,11.60,beyond service,3.256,3.256,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,KerbWait,24,11.60,beyond service,2.836,2.836,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,KerbWait,27,11.60,service ok,2.416,2.416,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,KerbWait,30,11.60,service ok,1.996,1.996,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,KerbWait,33,11.60,service ok,1.575,1.575,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,StepBack,18,11.60,beyond service,3.677,3.677,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,StepBack,21,11.60,beyond service,3.256,3.256,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,StepBack,24,11.60,beyond service,2.836,2.836,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,StepBack,27,11.60,service ok,2.416,2.416,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,StepBack,30,11.60,service ok,1.996,1.996,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,StepBack,33,11.60,service ok,1.575,1.575,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,SprintCross,18,11.60,beyond service,3.677,3.677,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,SprintCross,21,11.60,beyond service,3.256,3.256,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,SprintCross,24,11.60,beyond service,2.836,2.836,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,SprintCross,27,11.60,service ok,2.416,2.416,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,SprintCross,30,11.60,service ok,1.996,1.996,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,SprintCross,33,11.60,service ok,1.575,1.575,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,PauseCross,18,11.60,beyond service,3.677,3.677,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,PauseCross,21,11.60,beyond service,3.256,3.256,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,PauseCross,24,11.60,beyond service,2.836,2.836,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,PauseCross,27,11.60,service ok,2.416,2.416,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,PauseCross,30,11.60,service ok,1.996,1.996,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická,PauseCross,33,11.60,service ok,1.575,1.575,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,Literal,18,9.30,beyond service,0.026,2.333,1,0,480.5,6.0,0.90,0.85,64.0,65.1,0,0
+car,Radlická north junction,Literal,21,9.30,service ok,0.482,2.338,0,0,3.1,6.0,0.89,0.84,62.5,63.3,0,0
+car,Radlická north junction,Literal,24,9.30,service ok,2.182,2.335,0,0,3.1,6.0,0.85,0.83,61.5,61.5,0,0
+car,Radlická north junction,Literal,27,9.30,service ok,2.189,2.335,0,0,3.1,6.0,0.84,0.82,59.7,59.7,0,0
+car,Radlická north junction,Literal,30,9.30,service ok,2.197,2.336,0,0,3.1,6.0,0.83,0.82,57.7,57.7,0,0
+car,Radlická north junction,Literal,33,9.30,service ok,2.195,2.335,0,0,3.1,6.0,0.82,0.81,55.5,55.5,0,0
+car,Radlická north junction,Cross,18,9.30,beyond service,2.901,2.901,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,Cross,21,9.30,service ok,2.387,2.387,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,Cross,24,9.30,service ok,1.874,1.874,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,Cross,27,9.30,service ok,1.360,0.845,0,0,2.2,6.0,-1.00,-1.00,0.0,3.9,0,0
+car,Radlická north junction,Cross,30,9.30,service ok,0.846,2.328,0,0,2.2,6.0,-1.00,0.84,0.0,48.1,0,0
+car,Radlická north junction,Cross,33,9.30,service ok,0.003,2.343,1,0,570.4,6.0,0.88,0.83,40.0,45.1,0,0
+car,Radlická north junction,KerbWait,18,9.30,beyond service,2.901,2.901,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,KerbWait,21,9.30,service ok,2.387,2.387,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,KerbWait,24,9.30,service ok,1.874,1.874,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,KerbWait,27,9.30,service ok,1.360,1.116,0,0,2.2,6.0,-1.00,-1.00,0.0,3.9,0,0
+car,Radlická north junction,KerbWait,30,9.30,service ok,1.106,1.106,0,0,2.2,6.0,-1.00,-1.00,0.0,14.0,0,0
+car,Radlická north junction,KerbWait,33,9.30,service ok,1.095,1.095,0,0,3.1,4.2,-1.00,-1.00,1.9,8.5,0,0
+car,Radlická north junction,StepBack,18,9.30,beyond service,2.901,2.901,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,StepBack,21,9.30,service ok,2.387,2.387,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,StepBack,24,9.30,service ok,1.874,1.874,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,StepBack,27,9.30,service ok,1.360,0.845,0,0,2.2,6.0,-1.00,-1.00,0.0,3.9,0,0
+car,Radlická north junction,StepBack,30,9.30,service ok,0.846,2.428,0,0,2.2,6.0,-1.00,0.98,0.0,47.3,0,0
+car,Radlická north junction,StepBack,33,9.30,service ok,0.003,2.367,1,0,570.4,6.0,0.99,0.99,38.8,44.4,0,0
+car,Radlická north junction,SprintCross,18,9.30,beyond service,2.901,2.901,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,SprintCross,21,9.30,service ok,2.387,2.387,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,SprintCross,24,9.30,service ok,1.874,1.874,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,SprintCross,27,9.30,service ok,1.360,0.416,0,0,2.2,6.0,-1.00,-1.00,0.0,3.9,0,0
+car,Radlická north junction,SprintCross,30,9.30,service ok,0.321,2.306,0,0,3.1,6.0,-1.00,0.89,0.0,34.6,0,0
+car,Radlická north junction,SprintCross,33,9.30,service ok,0.022,2.169,1,0,725.4,6.0,0.90,-1.00,28.4,20.1,0,0
+car,Radlická north junction,PauseCross,18,9.30,beyond service,2.901,2.901,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,PauseCross,21,9.30,service ok,2.387,2.387,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,PauseCross,24,9.30,service ok,1.874,1.874,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Radlická north junction,PauseCross,27,9.30,service ok,1.360,0.845,0,0,2.2,6.0,-1.00,-1.00,0.0,3.9,0,0
+car,Radlická north junction,PauseCross,30,9.30,service ok,0.846,2.328,0,0,2.2,6.0,-1.00,0.84,0.0,67.3,0,0
+car,Radlická north junction,PauseCross,33,9.30,service ok,0.003,2.343,1,0,570.4,6.0,0.88,0.83,62.6,65.5,0,0
+car,Radlická to Anděl,Literal,18,5.40,service ok,2.588,2.607,0,0,3.1,6.0,0.97,0.97,1.2,1.2,0,0
+car,Radlická to Anděl,Literal,21,5.40,service ok,2.594,2.607,0,0,3.1,6.0,0.97,0.97,0.5,0.5,0,0
+car,Radlická to Anděl,Literal,24,5.40,service ok,2.606,2.606,0,0,3.1,6.0,0.97,0.97,0.2,0.2,0,0
+car,Radlická to Anděl,Literal,27,5.40,service ok,2.605,2.605,0,0,19.8,19.8,0.97,0.97,0.1,0.1,0,0
+car,Radlická to Anděl,Literal,30,5.40,service ok,2.604,2.045,0,0,19.4,21.6,0.97,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,Literal,33,5.40,service ok,2.603,2.071,0,0,19.1,20.0,0.97,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,Cross,18,5.40,service ok,1.589,1.172,0,0,19.9,19.9,-1.00,1.07,0.0,0.1,0,0
+car,Radlická to Anděl,Cross,21,5.40,service ok,1.081,2.656,0,0,19.9,20.5,-1.00,0.99,0.0,0.1,0,0
+car,Radlická to Anděl,Cross,24,5.40,service ok,0.011,2.173,1,0,428.9,19.5,1.08,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,Cross,27,5.40,service ok,0.009,2.212,1,0,407.2,21.9,1.08,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,Cross,30,5.40,service ok,1.080,2.266,0,0,20.6,19.6,1.08,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,Cross,33,5.40,service ok,2.613,2.302,0,0,20.4,21.8,1.00,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,KerbWait,18,5.40,service ok,1.589,1.185,0,0,19.9,21.0,-1.00,-1.00,0.0,0.1,0,0
+car,Radlická to Anděl,KerbWait,21,5.40,service ok,1.186,1.186,0,0,19.9,20.5,-1.00,-1.00,0.0,0.1,0,0
+car,Radlická to Anděl,KerbWait,24,5.40,service ok,1.187,1.187,0,0,21.4,19.8,-1.00,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,KerbWait,27,5.40,service ok,1.188,1.188,0,0,21.4,20.3,-1.00,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,KerbWait,30,5.40,service ok,1.189,1.189,0,0,21.4,21.5,-1.00,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,KerbWait,33,5.40,service ok,1.190,1.190,0,0,19.0,20.8,-1.00,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,StepBack,18,5.40,service ok,1.589,1.172,0,0,19.9,19.9,-1.00,1.07,0.0,0.1,0,0
+car,Radlická to Anděl,StepBack,21,5.40,service ok,1.081,2.613,0,0,19.9,20.4,-1.00,0.53,0.0,0.1,0,0
+car,Radlická to Anděl,StepBack,24,5.40,service ok,0.011,2.225,1,0,428.9,20.8,1.07,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,StepBack,27,5.40,service ok,0.009,2.257,1,0,407.2,20.1,1.07,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,StepBack,30,5.40,service ok,1.124,2.314,0,0,20.6,20.9,1.07,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,StepBack,33,5.40,service ok,2.162,2.351,0,0,21.6,19.9,-1.00,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,SprintCross,18,5.40,service ok,1.589,1.147,0,0,19.9,19.9,-1.00,1.06,0.0,0.1,0,0
+car,Radlická to Anděl,SprintCross,21,5.40,service ok,0.631,2.616,0,0,19.9,21.6,-1.00,-1.00,0.0,0.1,0,0
+car,Radlická to Anděl,SprintCross,24,5.40,service ok,0.037,2.755,1,0,596.3,21.0,1.06,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,SprintCross,27,5.40,service ok,0.019,2.757,1,0,481.5,19.8,1.06,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,SprintCross,30,5.40,service ok,1.498,2.738,0,0,20.3,19.7,-1.00,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,SprintCross,33,5.40,service ok,2.616,3.018,0,0,21.5,21.5,-1.00,-1.00,0.1,0.1,0,0
+car,Radlická to Anděl,PauseCross,18,5.40,service ok,1.589,1.172,0,0,19.9,6.0,-1.00,1.07,0.0,8.3,0,0
+car,Radlická to Anděl,PauseCross,21,5.40,service ok,1.081,2.656,0,0,19.9,6.0,-1.00,0.99,0.0,7.9,0,0
+car,Radlická to Anděl,PauseCross,24,5.40,service ok,0.011,2.657,1,0,428.9,6.0,1.08,0.99,3.4,5.9,0,0
+car,Radlická to Anděl,PauseCross,27,5.40,service ok,0.009,2.656,1,0,407.2,6.0,1.08,0.99,3.3,4.2,0,0
+car,Radlická to Anděl,PauseCross,30,5.40,service ok,1.080,2.656,0,0,3.1,6.0,1.08,0.99,2.5,2.8,0,0
+car,Radlická to Anděl,PauseCross,33,5.40,service ok,2.613,2.656,0,0,3.1,6.0,1.00,0.99,1.7,1.7,0,0
+car,Ostrovského,Literal,18,8.30,service ok,0.536,2.843,0,0,3.1,6.0,0.75,0.65,56.5,58.3,0,0
+car,Ostrovského,Literal,21,8.30,service ok,2.735,2.841,0,0,3.1,6.0,0.67,0.65,55.3,55.3,0,0
+car,Ostrovského,Literal,24,8.30,service ok,2.764,2.842,0,0,3.1,6.0,0.67,0.65,52.3,52.3,0,0
+car,Ostrovského,Literal,27,8.30,service ok,2.764,2.848,0,0,3.1,6.0,0.67,0.65,49.3,49.3,0,0
+car,Ostrovského,Literal,30,8.30,service ok,2.765,2.848,0,0,3.1,6.0,0.67,0.65,46.3,46.3,0,0
+car,Ostrovského,Literal,33,8.30,service ok,2.771,2.844,0,0,3.1,6.0,0.67,0.65,43.3,43.3,0,0
+car,Ostrovského,Cross,18,8.30,service ok,2.678,2.678,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,Cross,21,8.30,service ok,2.083,2.083,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,Cross,24,8.30,service ok,1.489,1.036,0,0,2.2,6.0,-1.00,-1.00,0.0,1.5,0,0
+car,Ostrovského,Cross,27,8.30,service ok,0.895,2.956,0,0,2.2,6.0,-1.00,0.67,0.0,38.7,0,0
+car,Ostrovského,Cross,30,8.30,service ok,0.009,2.956,1,0,453.5,6.0,0.75,0.67,30.6,35.7,0,0
+car,Ostrovského,Cross,33,8.30,service ok,0.030,2.975,1,0,407.0,6.0,0.75,0.67,30.2,32.7,0,0
+car,Ostrovského,KerbWait,18,8.30,service ok,2.678,2.678,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,KerbWait,21,8.30,service ok,2.083,2.083,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,KerbWait,24,8.30,service ok,1.490,1.185,0,0,2.2,6.0,-1.00,-1.00,0.0,1.5,0,0
+car,Ostrovského,KerbWait,27,8.30,service ok,1.171,1.171,0,0,2.2,6.0,-1.00,-1.00,0.0,12.7,0,0
+car,Ostrovského,KerbWait,30,8.30,service ok,1.171,1.171,0,0,3.1,5.1,-1.00,-1.00,1.0,5.5,0,0
+car,Ostrovského,KerbWait,33,8.30,service ok,1.171,1.171,0,0,3.1,3.9,-1.00,-1.00,1.0,3.2,0,0
+car,Ostrovského,StepBack,18,8.30,service ok,2.678,2.678,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,StepBack,21,8.30,service ok,2.083,2.083,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,StepBack,24,8.30,service ok,1.489,1.036,0,0,2.2,6.0,-1.00,-1.00,0.0,1.5,0,0
+car,Ostrovského,StepBack,27,8.30,service ok,0.895,3.147,0,0,2.2,6.0,-1.00,0.75,0.0,37.4,0,0
+car,Ostrovského,StepBack,30,8.30,service ok,0.009,3.141,1,0,453.5,6.0,0.75,0.75,28.7,34.4,0,0
+car,Ostrovského,StepBack,33,8.30,service ok,0.030,3.161,1,0,407.0,6.0,0.75,0.75,28.3,31.5,0,0
+car,Ostrovského,SprintCross,18,8.30,service ok,2.678,2.678,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,SprintCross,21,8.30,service ok,2.083,2.083,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,SprintCross,24,8.30,service ok,1.418,0.580,0,0,2.2,6.0,-1.00,-1.00,0.0,1.5,0,0
+car,Ostrovského,SprintCross,27,8.30,service ok,0.200,3.268,0,0,3.1,6.0,-1.00,0.70,0.0,26.4,0,0
+car,Ostrovského,SprintCross,30,8.30,service ok,0.021,3.203,1,0,617.8,6.0,0.72,0.69,19.9,23.4,0,0
+car,Ostrovského,SprintCross,33,8.30,service ok,0.002,2.829,1,0,513.3,6.0,0.72,-1.00,17.5,10.6,0,0
+car,Ostrovského,PauseCross,18,8.30,service ok,2.678,2.678,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,PauseCross,21,8.30,service ok,2.083,2.083,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Ostrovského,PauseCross,24,8.30,service ok,1.489,1.036,0,0,2.2,6.0,-1.00,-1.00,0.0,1.5,0,0
+car,Ostrovského,PauseCross,27,8.30,service ok,0.895,2.956,0,0,2.2,6.0,-1.00,0.67,0.0,63.6,0,0
+car,Ostrovského,PauseCross,30,8.30,service ok,0.009,2.962,1,0,453.5,6.0,0.75,0.67,55.5,60.6,0,0
+car,Ostrovského,PauseCross,33,8.30,service ok,0.030,2.975,1,0,407.0,6.0,0.75,0.67,55.1,57.6,0,0
+car,Kováků,Literal,18,7.25,service ok,2.549,2.877,0,0,3.1,6.0,0.77,0.66,44.7,44.5,0,0
+car,Kováků,Literal,21,7.25,service ok,2.633,2.873,0,0,3.1,6.0,0.74,0.66,42.4,42.2,0,0
+car,Kováků,Literal,24,7.25,service ok,2.640,2.877,0,0,3.1,6.0,0.74,0.66,40.3,40.1,0,0
+car,Kováků,Literal,27,7.25,service ok,2.655,2.879,0,0,3.1,6.0,0.73,0.66,38.4,38.3,0,0
+car,Kováků,Literal,30,7.25,service ok,2.651,2.878,0,0,3.1,6.0,0.73,0.66,36.8,36.7,0,0
+car,Kováků,Literal,33,7.25,service ok,2.664,2.868,0,0,3.1,6.0,0.73,0.66,35.3,35.2,0,0
+car,Kováků,Cross,18,7.25,service ok,2.040,2.040,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Kováků,Cross,21,7.25,service ok,1.368,0.878,0,0,2.2,6.0,-1.00,0.77,0.0,34.6,0,0
+car,Kováků,Cross,24,7.25,service ok,0.038,2.833,0,0,3.1,6.0,-1.00,0.71,5.8,35.1,0,0
+car,Kováků,Cross,27,7.25,service ok,0.010,2.903,1,0,324.4,6.0,0.77,0.69,31.8,33.6,0,0
+car,Kováků,Cross,30,7.25,service ok,0.589,2.904,0,0,3.1,6.0,0.77,0.69,31.2,32.1,0,0
+car,Kováků,Cross,33,7.25,service ok,2.582,2.961,0,0,3.1,6.0,0.77,0.67,30.6,30.5,0,0
+car,Kováků,KerbWait,18,7.25,service ok,2.040,2.040,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Kováků,KerbWait,21,7.25,service ok,1.368,1.144,0,0,2.2,6.0,-1.00,-1.00,0.0,17.7,0,0
+car,Kováků,KerbWait,24,7.25,service ok,1.144,1.144,0,0,3.1,6.0,-1.00,-1.00,2.7,25.0,0,0
+car,Kováků,KerbWait,27,7.25,service ok,1.144,1.144,0,0,3.1,6.0,-1.00,-1.00,3.1,10.6,0,0
+car,Kováků,KerbWait,30,7.25,service ok,1.144,1.144,0,0,3.1,4.1,-1.00,-1.00,3.1,5.6,0,0
+car,Kováků,KerbWait,33,7.25,service ok,1.144,1.144,0,0,3.1,3.7,-1.00,-1.00,2.2,2.2,0,0
+car,Kováků,StepBack,18,7.25,service ok,2.040,2.040,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Kováků,StepBack,21,7.25,service ok,1.368,0.878,0,0,2.2,6.0,-1.00,0.77,0.0,33.7,0,0
+car,Kováků,StepBack,24,7.25,service ok,0.038,3.230,0,0,3.1,6.0,-1.00,0.77,5.8,34.5,0,0
+car,Kováků,StepBack,27,7.25,service ok,0.010,2.964,1,0,324.4,6.0,0.77,0.77,30.9,33.1,0,0
+car,Kováků,StepBack,30,7.25,service ok,0.589,2.945,0,0,3.1,6.0,0.77,0.77,30.3,31.6,0,0
+car,Kováků,StepBack,33,7.25,service ok,2.585,3.017,0,0,3.1,6.0,0.77,0.77,29.7,29.9,0,0
+car,Kováků,SprintCross,18,7.25,service ok,2.040,2.040,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Kováků,SprintCross,21,7.25,service ok,1.303,0.416,0,0,2.2,6.0,-1.00,0.74,0.0,28.6,0,0
+car,Kováků,SprintCross,24,7.25,service ok,0.032,3.253,1,0,508.1,6.0,0.74,0.72,25.5,29.4,0,0
+car,Kováků,SprintCross,27,7.25,service ok,0.010,2.874,1,0,457.7,6.0,0.74,0.72,25.4,27.5,0,0
+car,Kováků,SprintCross,30,7.25,service ok,0.854,2.818,0,0,3.1,6.0,-1.00,-1.00,10.8,18.9,0,0
+car,Kováků,SprintCross,33,7.25,service ok,2.427,2.918,0,0,3.1,6.0,-1.00,-1.00,8.9,11.1,0,0
+car,Kováků,PauseCross,18,7.25,service ok,2.040,2.040,0,0,2.2,2.2,-1.00,-1.00,0.0,0.0,0,0
+car,Kováků,PauseCross,21,7.25,service ok,1.368,0.878,0,0,2.2,6.0,-1.00,0.77,0.0,49.4,0,0
+car,Kováků,PauseCross,24,7.25,service ok,0.038,2.833,0,0,3.1,6.0,-1.00,0.71,5.8,50.5,0,0
+car,Kováků,PauseCross,27,7.25,service ok,0.010,2.903,1,0,324.4,6.0,0.77,0.69,44.4,47.5,0,0
+car,Kováků,PauseCross,30,7.25,service ok,0.589,2.904,0,0,3.1,6.0,0.77,0.69,43.5,44.9,0,0
+car,Kováků,PauseCross,33,7.25,service ok,2.582,2.961,0,0,3.1,6.0,0.77,0.67,42.7,42.6,0,0
+car_summary,all,Literal,,,,0.005,2.045,5,0,,,0.97,0.97,49.9,50.1,0,0
+car_summary,all,Cross,,,,0.003,0.845,6,0,,,1.08,1.07,6.7,12.4,0,0
+car_summary,all,KerbWait,,,,1.095,1.095,0,0,,,0.00,0.00,0.5,3.7,0,0
+car_summary,all,StepBack,,,,0.003,0.845,6,0,,,1.07,1.07,6.4,12.1,0,0
+car_summary,all,SprintCross,,,,0.002,0.416,7,0,,,1.06,1.06,4.6,7.9,0,0
+car_summary,all,PauseCross,,,,0.003,0.845,6,0,,,1.08,1.07,10.7,19.5,0,0
+tram,outbound,Literal,25,7.02,beyond service,2.087,2.087,0,0,68.0,67.0,-1.00,-1.00,12.0,12.1,0,0
+tram,outbound,Literal,30,7.02,service ok,2.983,2.983,0,0,68.0,67.0,-1.00,-1.00,3.8,3.8,0,0
+tram,outbound,Literal,35,7.02,service ok,3.878,3.878,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,Literal,40,7.02,service ok,4.774,4.774,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,Literal,45,7.02,service ok,5.669,5.669,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,Literal,50,7.02,service ok,6.565,6.565,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,Literal,60,7.02,service ok,8.356,8.356,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,Cross,25,7.02,beyond service,1.069,1.665,0,0,66.3,67.0,-1.00,-1.00,17.9,17.9,0,0
+tram,outbound,Cross,30,7.02,service ok,2.453,2.577,0,0,67.3,67.6,-1.00,-1.00,17.9,17.9,0,0
+tram,outbound,Cross,35,7.02,service ok,3.101,3.142,0,0,67.1,67.9,-1.00,-1.00,12.3,12.5,0,0
+tram,outbound,Cross,40,7.02,service ok,3.804,3.812,0,0,67.7,67.0,-1.00,-1.00,5.6,5.7,0,0
+tram,outbound,Cross,45,7.02,service ok,4.545,4.548,0,0,67.9,68.0,-1.00,-1.00,0.6,0.6,0,0
+tram,outbound,Cross,50,7.02,service ok,5.967,5.967,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,Cross,60,7.02,service ok,9.038,9.038,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,PauseCross,25,7.02,beyond service,1.069,1.665,0,0,66.3,67.0,-1.00,-1.00,17.9,17.9,0,0
+tram,outbound,PauseCross,30,7.02,service ok,2.453,2.577,0,0,67.3,67.6,-1.00,-1.00,17.9,17.9,0,0
+tram,outbound,PauseCross,35,7.02,service ok,3.101,3.142,0,0,67.1,67.9,-1.00,-1.00,12.3,12.5,0,0
+tram,outbound,PauseCross,40,7.02,service ok,3.804,3.812,0,0,67.7,67.0,-1.00,-1.00,5.6,5.7,0,0
+tram,outbound,PauseCross,45,7.02,service ok,4.545,4.548,0,0,67.9,68.0,-1.00,-1.00,0.6,0.6,0,0
+tram,outbound,PauseCross,50,7.02,service ok,5.967,5.967,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,PauseCross,60,7.02,service ok,8.333,8.333,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,KerbWait,25,7.02,beyond service,0.202,1.754,0,0,1.5,2.5,-1.00,-1.00,18.7,20.4,0,0
+tram,outbound,KerbWait,30,7.02,service ok,1.025,1.549,0,0,1.5,2.5,-1.00,-1.00,18.9,20.8,0,0
+tram,outbound,KerbWait,35,7.02,service ok,1.153,1.153,0,0,67.1,67.9,-1.00,-1.00,12.3,12.5,0,0
+tram,outbound,KerbWait,40,7.02,service ok,2.048,2.048,0,0,67.7,67.0,-1.00,-1.00,5.6,5.7,0,0
+tram,outbound,KerbWait,45,7.02,service ok,2.944,2.944,0,0,67.9,68.0,-1.00,-1.00,0.6,0.6,0,0
+tram,outbound,KerbWait,50,7.02,service ok,3.839,3.839,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+tram,outbound,KerbWait,60,7.02,service ok,5.617,5.617,0,0,67.8,67.8,-1.00,-1.00,0.0,0.0,0,0
+rate,Radlická,Literal,18,12,,,2.917,,0,,,,,,,,0
+rate,Radlická,Literal,18,30,,,2.965,,0,,,,,,,,0
+rate,Radlická,Literal,18,60,,,2.975,,0,,,,,,,,0
+rate,Radlická,Literal,18,120,,,2.978,,0,,,,,,,,0
+rate,Radlická,Literal,18,144,,,2.972,,0,,,,,,,,0
+fleet,no walker,,,,,44683.1,44683.1
+fleet,kerb walker,,,,,28619.3,28619.3
+benign,Radlická stationary,,,,,,1.117,,,,,,,,,,0
+benign,Radlická parallel,,,,,,1.317,,,,,,,,,,0
+benign,Radlická moving away,,,,,,1.657,,,,,,,,,,0
+benign,Return coach repositioning parallel,,,,,,1.219,,,,,,,,,,0
+queue_witness,Radlická,Literal,,,,0.001,2.980,4,0,,,,,,,0,0
+queue_witness,Radlická north junction,Literal,,,,0.033,2.342,1,0,,,,,,,0,0
+mapped,Radlická mapped crossing,Literal,24.00,11.60,predictable,0.043,3.019,1,0,174.40,6.00,0.80,0.60,100.17,100.58,0,0
+mapped,Return coach empty repositioning,Literal,24.00,5.06,predictable,1.242,1.742,0,0,1.50,2.50,0.03,0.83,43.11,48.37,0,0
+mapped,Radlická mapped crossing,Literal,24.00,11.60,predictable,0.043,3.032,1,0,345.70,6.00,0.82,0.63,100.02,100.53,0,0
+mapped,Return coach empty repositioning,Literal,24.00,5.02,predictable,1.235,1.744,0,0,1.50,2.50,0.03,0.83,43.17,48.44,0,0
+mapped,Radlická mapped crossing,Literal,24.00,11.60,predictable,0.043,3.024,1,0,688.31,6.00,0.80,0.62,99.94,100.50,0,0
+mapped,Return coach empty repositioning,Literal,24.00,5.02,predictable,1.238,1.748,0,0,1.50,2.50,0.03,0.83,43.16,48.42,0,0
+mapped,Radlická mapped crossing,Literal,24.00,11.60,predictable,0.031,3.029,1,0,824.70,6.00,0.81,0.64,99.89,100.52,0,0
+mapped,Return coach empty repositioning,Literal,24.00,5.02,predictable,1.241,1.748,0,0,1.50,2.50,0.03,0.83,43.16,48.42,0,0
+mapped,Outbound coach mapped crossing,Literal,30.00,7.02,predictable,1.207,1.745,0,0,66.62,66.34,0.07,0.87,17.94,17.94,0,0
+mapped,Radlická late pedestrian in the lane,Abrupt,7.00,11.60,late,0.075,0.004,1,1,1243.20,1080.00,0.79,0.79,76.07,75.98,0,0

@@ -1,0 +1,26 @@
+diff --git a/unity/Tools/MotorPool/bake.py b/unity/Tools/MotorPool/bake.py
+index f79fd7e..8ea999b 100644
+--- a/unity/Tools/MotorPool/bake.py
++++ b/unity/Tools/MotorPool/bake.py
+@@ -17,0 +18,2 @@ from parking import SHAPES
++sys.path.insert(0, str(HERE/'CitySaloon'))
++import city_saloon
+@@ -268,0 +271 @@ def generate():
++    meshes.extend(city_saloon.batches('oat', 'm5'))
+diff --git a/unity/Tools/MotorPool/check.py b/unity/Tools/MotorPool/check.py
+index 41c8c71..8ed2a31 100644
+--- a/unity/Tools/MotorPool/check.py
++++ b/unity/Tools/MotorPool/check.py
+@@ -9 +9 @@ from PIL import Image
+-from bake import LIGHTS, SCALE, SHAPES, TRACK, TRAFFIC, WHEELS, generate, write_pack
++from bake import LIGHTS, SCALE, SHAPES, TRACK, TRAFFIC, WHEELS, city_saloon, generate, write_pack
+@@ -55 +55 @@ def check_rigs(batches):
+-    require(set(lookup)=={'shadow','hatchTrim',*[f'm{i}' for i in range(len(SHAPES))]},
++    require(set(lookup)=={'shadow','hatchTrim','m5',*[f'm{i}' for i in range(len(SHAPES))]},
+@@ -61,0 +62,6 @@ def check_rigs(batches):
++    saloon = lookup['m5']
++    require(set(saloon)=={'Paint','Inserts','Glass',*LIGHTS,*WHEELS}, 'Incorrect city saloon parts')
++    require(sum(len(b['indices']) for b in saloon.values()) < 18000, 'City saloon over budget')
++    for name,batch in saloon.items():
++        if name in WHEELS:
++            check_wheel(batch['positions'],city_saloon.TYRE_R,city_saloon.AXLE)

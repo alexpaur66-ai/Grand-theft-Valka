@@ -3,23 +3,22 @@
 import argparse
 import difflib
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[4]
 RELATIVE = Path("unity/Assets/PragueDrive/Traffic/StreetTraffic.cs")
-SOURCE = ROOT / RELATIVE
-PATCH = Path(__file__).with_name("hooks.diff")
+PATCH = Path(__file__).resolve().with_name("hooks.diff")
 
 
-def baseline(path):
+def baseline(source):
     """Restore the pre-queue source without touching the production tree."""
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         copy = root / RELATIVE
         copy.parent.mkdir(parents=True)
-        copy.write_bytes(path.read_bytes())
+        copy.write_text(source, encoding="utf-8")
         subprocess.run(["git", "apply", "--reverse", "--unidiff-zero", str(PATCH)],
                        cwd=root, check=True)
         return copy.read_text(encoding="utf-8")
@@ -34,27 +33,28 @@ def diff(before, after):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--scratch", type=Path, help="write StreetTrafficBaseline.cs for replay")
+    mode.add_argument("--scratch", type=Path, help="write the original and queue-only classes for replay")
     mode.add_argument("--diff", action="store_true")
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--write-diff", type=Path, metavar="BASELINE_CS",
                       help="rebuild hooks.diff from the supplied pre-queue StreetTraffic.cs")
     args = parser.parse_args()
-    after = SOURCE.read_text(encoding="utf-8")
+    stepout = runpy.run_path(str(PATCH.parent.parent / "StepOut" / "apply_patch.py"))
+    queued = stepout["baseline_sources"]()
+    compare = stepout["comparison_source"]
+    after = queued[RELATIVE]
     if args.write_diff:
         before = args.write_diff.read_text(encoding="utf-8")
         PATCH.write_text(diff(before, after), encoding="utf-8")
         return
 
-    before = baseline(SOURCE)
+    before = baseline(after)
     if args.scratch:
-        name, count = "StreetTrafficBaseline", before.count("sealed class StreetTraffic\n")
-        if count != 1 or before.count("public StreetTraffic(") != 1:
-            sys.exit("Cannot rename the restored traffic class.")
-        restored = before.replace("sealed class StreetTraffic\n", f"sealed class {name}\n").replace(
-            "public StreetTraffic(", f"public {name}(")
         args.scratch.mkdir(parents=True, exist_ok=True)
-        (args.scratch / f"{name}.cs").write_text(restored, encoding="utf-8")
+        versions = [("StreetTraffic", "Baseline", before), ("StreetTraffic", "Queued", after),
+                    ("StreetTram", "Queue", queued[stepout["TRAM"]])]
+        for name, suffix, source in versions:
+            (args.scratch / f"{name}{suffix}.cs").write_text(compare(source, name, suffix), encoding="utf-8")
     elif args.diff:
         sys.stdout.write(diff(before, after))
     elif PATCH.read_text(encoding="utf-8") != diff(before, after):

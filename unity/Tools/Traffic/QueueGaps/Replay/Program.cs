@@ -7,7 +7,7 @@ using PragueDrive;
 using PragueDrive.Signals;
 using static System.MathF;
 
-// Replays live StreetTraffic and the pre-change source restored from
+// Replays queue-only StreetTrafficQueued and the pre-change source restored from
 // hooks.diff, with both tram services and the same GT and pedestrian inputs.
 static class Program
 {
@@ -75,9 +75,9 @@ static class Program
     }
     sealed class After : Fleet
     {
-        readonly StreetTraffic t;
+        readonly StreetTrafficQueued t;
         public After(DriveObstacle[] tram, string lanes = null)
-        { t = new StreetTraffic(lanes ?? Lanes, Ground, tram); }
+        { t = new StreetTrafficQueued(lanes ?? Lanes, Ground, tram); }
         public override DriveObstacle[] Boxes => t.Boxes;
         public override float Speed(int i) => t.Speed(i);
         public override float Station(int i) => t.Station(i);
@@ -91,8 +91,8 @@ static class Program
     sealed class World
     {
         public readonly DriveModel Car = new DriveModel();
-        public readonly StreetTram Tram = new StreetTram(Track);
-        public readonly StreetTram ReturnTram = new StreetTram(ReturnTrack, returnService: true);
+        public readonly StreetTramQueue Tram = new StreetTramQueue(Track);
+        public readonly StreetTramQueue ReturnTram = new StreetTramQueue(ReturnTrack, returnService: true);
         public readonly DriveObstacle[] TramBoxes;
         public readonly Fleet Fleet;
         public readonly SignalPlan Plan = AndelJunction.Plan();
@@ -551,7 +551,7 @@ static class Program
         // The real road lanes stay far from this service. Exercise its three
         // body sections in the return slots using a perpendicular fixture
         // at its actual departure pose, without adding a district lane.
-        var coach = new StreetTram(ReturnTrack, returnService: true);
+        var coach = new StreetTramQueue(ReturnTrack, returnService: true);
         var frame = coach.Frame;
         int sections = coach.Boxes.Length;
         var trams = new DriveObstacle[sections * 2];

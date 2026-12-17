@@ -36,7 +36,7 @@ Both cars completed the dry and wet gold-line and Kroupova drives without contac
 
 ## Reproduce
 
-The replay compares the actual live class with the pre-change traffic class recovered from [the zero-context patch](hooks.diff). It uses the current district lanes, ground, both tram tracks and production signal schedule. The fixture adds one temporary lane to exercise the return-tram crossing. It does not write scene assets.
+The replay compares the exact queue-only sources with the pre-queue car recovered from [the zero-context patch](hooks.diff). The generator reverses [StepOut](../StepOut/hooks.diff) first so the original queue and walker measurements can be reproduced independently. It uses the current district lanes, ground, both tram tracks and signal schedule. The fixture adds one temporary lane to exercise the return-tram crossing. It does not write scene assets.
 
 ```sh
 python3 -I unity/Tools/Traffic/QueueGaps/apply_patch.py --check

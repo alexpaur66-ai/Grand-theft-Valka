@@ -52,6 +52,41 @@ namespace PragueDrive
             return new DriveObstacle(Body.X + t*vx, Body.Z + t*vz, Body.HalfWidth, Body.HalfLength, 0);
         }
 
+        // Check a body placed on the upcoming lane or track. The walker's
+        // sideways motion must enter that body's swept corridor. Parallel
+        // movement and waiting outside the corridor do not trigger this rule.
+        public bool Enters(float x, float z, float s, float c, float halfWidth, float halfLength,
+                           float distance, float speed)
+        {
+            if (!Moving) return false;
+            float dx = Body.X - x, dz = Body.Z - z;
+            float side = dx*c - dz*s, across = vx*c - vz*s;
+            float width = halfWidth + Body.HalfWidth*Abs(c) + Body.HalfLength*Abs(s) + .42f;
+            if (Abs(side) <= width || (side < 0 ? across : -across) <= .2f) return false;
+
+            float lateral = Abs(across), arrival = distance / Max(3, speed);
+            float approach = Abs(side) - width;
+            // Give a walker closer to the lane more allowance to change pace.
+            // The allowance tapers away on the far side of the pavement.
+            float lead = .35f + .45f * Max(0, 1 - approach / 4f);
+            float near = Max(approach / lateral, arrival - .75f);
+            float far = Min((Abs(side) + width) / lateral, Min(4, arrival + lead));
+            if (near > far) return false;
+
+            float along = dx*s + dz*c, forward = vx*s + vz*c;
+            float length = halfLength + Body.HalfWidth*Abs(s) + Body.HalfLength*Abs(c) + .32f;
+            float a = along + near*forward, b = along + far*forward;
+            return Min(a, b) <= length && Max(a, b) >= -length;
+        }
+
+        // Allow stronger brakes only for a walker on the selected path
+        // sample. The safety margins, targets and contact guards still apply.
+        internal static float CrossingBrake(float speed, float gap, float service, float emergency, float dt)
+        {
+            float need = speed*speed / (2 * Max(.05f, gap - .5f*speed*dt));
+            return Max(service, Min(emergency, need));
+        }
+
         // The walking camera is directly above the body. Probe the centre
         // and both sides of the endpoint silhouette, including a tram's tail.
         public bool Hidden(SightLine walls, float x, float z, float radius)

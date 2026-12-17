@@ -421,7 +421,7 @@ def lay_setts(mesh, ground, face, u0, u1, reach, color):
 
 
 class Layer:
-    def __init__(self, *, side_entry=True):
+    def __init__(self, *, side_entry=True, fit_street_sashes=True):
         self.houses = read_pack(RES / 'Houses.bytes')
         self.ground = Ground()
         self.body = faces_of(outline('buildings.json', COMPLEX))
@@ -446,6 +446,8 @@ class Layer:
         self.report = {}
         self.side_entry = side_entry
         self.side_door = None
+        self.fit_street_sashes = fit_street_sashes
+        self.street_windows = []
 
     def lime(self, face):
         return self.plaster['west' if face.a[0] < self.middle else 'east']
@@ -468,6 +470,7 @@ class Layer:
 
     def facades(self):
         from side_door import AXIS, FACE, HALF, SideDoor
+        import street_sashes
 
         main_face, main_u = self.entrance()
         ground, _ = self.foot(main_face, main_u)
@@ -482,6 +485,7 @@ class Layer:
         first_head = min(min(row) for row in rows.values())
         sills = {i: {head: bottom + (.78 if head == first_head else .6)
                      for head, bottom in row.items()} for i, row in rows.items()}
+        street_rows = {i: sorted(rows[i])[:2] for i in street_sashes.FACES} if self.fit_street_sashes else {}
         windows = panels = 0
         openings = defaultdict(list)
         for bay in self.bays:
@@ -531,7 +535,12 @@ class Layer:
                     start = len(self.glazing.points)
                     rect(self.glazing, face, a, b, low, high, PANE, 'ffffff',
                          list(tile_uv('window', tile)))
-                    self.openings.append(Opening(start, len(self.glazing.points), 'sash'))
+                    opening = Opening(start, len(self.glazing.points), 'sash')
+                    self.openings.append(opening)
+                    if bay.y1 in street_rows.get(face.index, ()):
+                        street_sashes.fit(mesh, face, a, b, low, high, first)
+                        self.street_windows.append((opening, tile, face, a, b, low, high, mesh))
+                        continue
                 reveal(mesh, face, a, b, low, high, PANE, INFILL, REVEAL)
                 reach = INFILL + (.035 if first else .07)
                 if not end:
@@ -676,6 +685,10 @@ class Layer:
         self.facades()
         pairs = tints.assign(self.glazing, self.openings)
         self.report['window tints'] = tints.stats(self.openings, pairs)
+        if self.street_windows:
+            from street_sashes import interiors
+            self.report['Stroupežnického sashes'] = dict(
+                detailed=len(self.street_windows), interiors=interiors(self.glazing, self.street_windows))
         self.portal_vertices = len(self.metal.points)
         self.bollards()
         self.upper_start = len(self.metal.points)
@@ -694,8 +707,8 @@ class Layer:
         return batches
 
 
-def generate(*, side_entry=True):
-    layer = Layer(side_entry=side_entry)
+def generate(*, side_entry=True, fit_street_sashes=True):
+    layer = Layer(side_entry=side_entry, fit_street_sashes=fit_street_sashes)
     return layer.build(), layer
 
 
