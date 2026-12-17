@@ -182,9 +182,22 @@ def load_input(path, strict=False):
                                  **({'pers:interior_orientation': {'field_of_view': p[5]}}
                                     if p[5] is not None else {})}}
                  for p in doc['pictures']]
-        recs, rej, flags = normalize(feats, strict)
-        if not strict and records_hash(recs) != doc['normalized_sha256']:
+        # Verify the full set before filtering. The original discarded records
+        # are no longer in pictures, so replay must carry their counts forward.
+        recs, rej, flags = normalize(feats)
+        if (len(recs) != doc['records'] or len(feats) != len(recs)
+                or records_hash(recs) != doc['normalized_sha256']):
             raise ValueError('Cache hash mismatch: %s' % path)
+        saved = doc.get('rejected', {})
+        if not isinstance(saved, dict) or any(
+                k not in (*REASONS, 'fov_missing') or type(n) is not int or n < 0
+                for k, n in saved.items()):
+            raise ValueError('Invalid cache rejection counts: %s' % path)
+        rej.update(saved)
+        if strict:
+            rej['fov_missing'] = rej.get('fov_missing', 0) + flags['fov_missing']
+            recs = [r for r in recs if r['fov'] is not None]
+            flags['fov_missing'] = 0
         return recs, rej, flags, 'cache'
     if 'features' not in doc:
         raise ValueError('Not a search response or replay cache: %s' % path)

@@ -120,6 +120,30 @@ class Cache(unittest.TestCase):
             p.write_text(json.dumps(doc))
             with self.assertRaises(ValueError):
                 R.load_input(p)                   # edited cache fails its hash
+            with self.assertRaises(ValueError):
+                R.load_input(p, strict=True)      # even if that picture would be excluded
+
+    def test_cache_preserves_rejections_and_strict_filters_once(self):
+        raw = [feat('ok'), feat('a', az=None), feat('b', fov=None),
+               feat('c'), feat('c', az=18), feat('d', fov=-1)]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'c.json'
+            full = R.normalize(raw)
+            strict = R.normalize(raw, strict=True)
+            R.write_cache(p, *full, {})
+            self.assertEqual(full, R.load_input(p)[:3])
+            self.assertEqual(strict, R.load_input(p, strict=True)[:3])
+            R.write_cache(p, *strict, {})
+            self.assertEqual(strict, R.load_input(p, strict=True)[:3])
+            self.assertEqual(strict, R.load_input(p)[:3])
+
+    def test_invalid_cached_counts(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'c.json'
+            for counts in [{'no_heading': -1}, {'no_id': True}, {'id': 1}, []]:
+                R.write_cache(p, [], counts, {}, {})
+                with self.assertRaisesRegex(ValueError, 'rejection counts'):
+                    R.load_input(p)
 
 
 class FakeResp(io.BytesIO):

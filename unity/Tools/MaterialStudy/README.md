@@ -34,7 +34,7 @@ What decided it:
 - **NormalMap-Online** derives height from brightness. On `FacadeLime` that height correlates 0.9999 with the albedo, so every stain would also become a dent. The repository also ships `javascripts/extern/ganalytics.js` (a Google Analytics loader), although `index.html` at this commit does not reference it, and jQuery 2.1.1.
 - **WaveFunctionCollapse** builds tile layouts, not surface detail. No per-sample licence statement was found for its 58 sample files.
 
-Not checked: issue trackers, open security advisories and release binaries of any repository. The GitHub API is not reachable from this environment, so stars, archive flags and contributor counts are not recorded.
+A second review on 17 December 2026 confirmed all seven pinned revisions via GitHub’s repository and commit APIs. Embark archived `texture-synthesis`. The `armory3d/armortools` URL redirects to `armory3d/armory`. The other six projects were unarchived. This verification covers commit identity and repository status only. No package or release binary is required. Issue trackers, security advisories and release binaries remain unaudited.
 
 ## 153 · Prototype
 
