@@ -28,7 +28,28 @@ sealed class Pair : ICar
         SteerAngle = c.SteerAngle, SteerFL = c.WheelSteerAngle(0), SteerFR = c.WheelSteerAngle(1),
         Height0 = c.WheelHeight(0), Height1 = c.WheelHeight(1), Height2 = c.WheelHeight(2), Height3 = c.WheelHeight(3),
         Spin0 = c.WheelRollAngle(0), Spin1 = c.WheelRollAngle(1), Spin2 = c.WheelRollAngle(2), Spin3 = c.WheelRollAngle(3),
+        Crossover = c.IsCrossover,
     };
+
+    // Change body in both models, as PragueGame.SwitchVehicle does. snap:
+    // false leaves out the hook to test the presentation's own guard.
+    public bool Switch(bool snap = true)
+    {
+        bool a = Car.TrySwitchVehicle(), b = Copy.TrySwitchVehicle();
+        if (a != b) Mismatches++;
+        if (!a) return false;
+        Ticks.Clear(); Ticks.Add(Of(Copy));
+        if (snap) View.Snap(Car);
+        return true;
+    }
+
+    // Park both models, as a successful WalkModel.TryExit does.
+    public void Park(bool snap = true)
+    {
+        Car.Park(); Copy.Park();
+        Ticks.Clear(); Ticks.Add(Of(Copy));
+        if (snap) View.Snap(Car);
+    }
 
     // The ideal drawn pose: one tick behind the wall clock, between real ticks.
     public RidePose Ideal()
@@ -65,7 +86,7 @@ sealed class Pair : ICar
     public static bool Same(in RidePose a, in RidePose b) =>
         a.X == b.X && a.Z == b.Z && a.Yaw == b.Yaw && a.BodyHeight == b.BodyHeight && a.Pitch == b.Pitch && a.Roll == b.Roll &&
         a.SteerFL == b.SteerFL && a.Height0 == b.Height0 && a.Height1 == b.Height1 && a.Height2 == b.Height2 &&
-        a.Height3 == b.Height3 && a.Spin0 == b.Spin0 && a.Spin3 == b.Spin3;
+        a.Height3 == b.Height3 && a.Spin0 == b.Spin0 && a.Spin3 == b.Spin3 && a.SteerAngle == b.SteerAngle && a.Crossover == b.Crossover;
 }
 
 static class RideCheck
@@ -74,10 +95,18 @@ static class RideCheck
     static void Check(bool ok, string what) { if (!ok) { failures++; Console.WriteLine("FAIL  " + what); } }
     static string Data(string f) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, f));
 
+    static readonly float CrossEnd, CrossSide;
+    static RideCheck()
+    {
+        var c = new DriveModel(); c.Reset(0, 0, 0); c.TrySwitchVehicle();
+        CrossEnd = c.HalfWheelbase; CrossSide = c.HalfTrack;
+    }
+
     static FeelTrace.Frame Frame(RidePose p, float t, float s = 0)
     {
         float tilt = Sin(p.Pitch * PI / 180), lean = Sin(p.Roll * PI / 180);
-        float C(int i) => p.BodyHeight - tilt * (i < 2 ? DriveModel.Axle : -DriveModel.Axle) + lean * ((i & 1) == 0 ? -DriveModel.Track : DriveModel.Track);
+        float end = p.Crossover ? CrossEnd : DriveModel.Axle, side = p.Crossover ? CrossSide : DriveModel.Track;
+        float C(int i) => p.BodyHeight - tilt * (i < 2 ? end : -end) + lean * ((i & 1) == 0 ? -side : side);
         return new FeelTrace.Frame { T = t, S = s, X = (float)p.X, Z = (float)p.Z, Heave = p.BodyHeight, Pitch = p.Pitch, Roll = p.Roll, Yaw = p.Yaw,
             Steer = p.SteerAngle, C0 = C(0), C1 = C(1), C2 = C(2), C3 = C(3) };
     }
@@ -104,15 +133,16 @@ static class RideCheck
         public Error Error = new();
         public bool Arrived; public int Impacts; public float Seconds;
         public double Lag, LagRaw, LagRawMax; public int LagFrames;
-        public float Backwards; public long Hash = 17; public int Snaps;
+        public float Backwards; public long Hash = 17; public int Snaps, GuardSnaps;
         public float FinalX, FinalZ, FinalYaw, FinalSpeed;
     }
 
     // Mirrors Checks/StreetFeel Drive.Run's driver, with any frame clock.
-    static Run Drive(RouteDriver route, DistrictGround d, Func<int, float> frame, int frames, float capKph, bool present = true)
+    static Run Drive(RouteDriver route, DistrictGround d, Func<int, float> frame, int frames, float capKph, bool present = true, bool crossover = false)
     {
         var run = new Run();
         var pair = (Pair)route.Spawn(() => new Pair(), d.Sample, d.Obstacles, 0);
+        if (crossover) Check(pair.Switch(), "could not switch to the crossover at the start");
         double wall = 0, simTime = 0;
         float cap = capKph / 3.6f, impact = 0, lastS = -1;
         for (int n = 0; n < frames; ++n)
@@ -152,20 +182,24 @@ static class RideCheck
             else lastS = -1;
             unchecked { run.Hash = run.Hash * 31 + BitConverter.DoubleToInt64Bits(shown.X) ^ BitConverter.SingleToInt32Bits(shown.Pitch); }
         }
+        run.GuardSnaps = pair.View.GuardSnaps;
         run.FinalX = pair.X; run.FinalZ = pair.Z; run.FinalYaw = pair.Yaw; run.FinalSpeed = pair.Speed;
         Check(pair.Mismatches == 0, $"traced copy diverged from DriveModel on {pair.Mismatches} frames");
         Check(pair.FractionMismatches == 0, $"tick accumulator mirror diverged on {pair.FractionMismatches} frames");
         return run;
     }
 
-    static Pair Flat(float x, float z, float yaw, DriveObstacle[] obstacles = null)
+    static Pair Flat(float x, float z, float yaw, DriveObstacle[] obstacles = null, bool crossover = false)
     {
         var p = new Pair();
         p.SetEnvironment((_, _) => new DriveSurface(0));
         p.SetObstacles(obstacles ?? Array.Empty<DriveObstacle>());
         p.Reset(x, z, yaw);
+        if (crossover) p.Switch();
         return p;
     }
+
+    static string Name(bool crossover) => crossover ? "Crossover" : "GT";
 
     static int Main(string[] args)
     {
@@ -175,18 +209,23 @@ static class RideCheck
 
         Console.WriteLine("Gold line outbound, 49 km/h cap. Jolts and peak vertical on the #195/#200 60 Hz display clock; latency in 240 Hz ticks behind the wall clock");
         Console.WriteLine("  rate | latest tick (today)         | presented (interpolated)     | tick clock        | ideal error | mean lag today → presented");
-        foreach (int hz in new[] { 60, 75, 90, 120, 144, 165 })
+        foreach (bool cross in new[] { false, true })
+        foreach (double hz in new[] { 30, 59.94, 60, 75, 90, 119.88, 120, 143.856, 144, 165, 200, 240 })
         {
-            var r = Drive(route, d, _ => 1f / hz, 900 * hz, 48.6f);
+            float frameDt = (float)(1 / hz);
+            var r = Drive(route, d, _ => frameDt, (int)(900 * hz), 48.6f, crossover: cross);
             List<FeelTrace.Sample> a = r.Raw.Resample(), b = r.Shown.Resample(), c = r.Tick.Resample();
             float pa = a.Max(p => Abs(p.Vertical)), pb = b.Max(p => Abs(p.Vertical)), pc = c.Max(p => Abs(p.Vertical));
             int ja = Jolts.Find(a, "").Count, jb = Jolts.Find(b, "").Count, jc = Jolts.Find(c, "").Count;
-            Console.WriteLine($"  {hz,3} Hz | {pa,5:F1} m/s², {ja,3} jolts      | {pb,5:F1} m/s², {jb,3} jolts       | {pc,4:F1} m/s², {jc,2} jolts | {r.Error.Position * 1000:F2} mm {r.Error.Angle:F3}° | " +
+            Console.WriteLine($"  {Name(cross),-9} {hz,7:0.###} Hz | {pa,5:F1} m/s², {ja,3} jolts      | {pb,5:F1} m/s², {jb,3} jolts       | {pc,4:F1} m/s², {jc,2} jolts | {r.Error.Position * 1000:F2} mm {r.Error.Angle:F3}° | " +
                 $"{r.LagRaw / r.LagFrames:F2} (max {r.LagRawMax:F2}) → {r.Lag / r.LagFrames:F2} ticks");
-            Check(r.Arrived, $"{hz} Hz did not arrive");
-            Check(jb == 0 && pb < 4f, $"{hz} Hz presented pose still judders ({jb} jolts, {pb:F1} m/s²)");
-            Check(r.Snaps == 0 && r.Error.Position < .002 && r.Error.Height < .002 && r.Error.Angle < .5, $"{hz} Hz presented pose strays from the ideal: {r.Error}");
-            Check(r.Backwards < .001f, $"{hz} Hz presented car moves backwards by {r.Backwards * 1000:F1} mm");
+            string tag = $"{Name(cross)} {hz:0.###} Hz";
+            Check(r.Arrived, $"{tag} did not arrive");
+            // Jolts on the tick clock are real events in the simulated ride (the
+            // crossover has one on this route at every rate); only extra ones are judder.
+            Check(jb <= jc && pb < Max(4f, 1.25f * pc), $"{tag} presented pose still judders ({jb} jolts vs {jc} on the tick clock, {pb:F1} m/s²)");
+            Check(r.Snaps == 0 && r.GuardSnaps == 0 && r.Error.Position < .002 && r.Error.Height < .002 && r.Error.Angle < .5, $"{tag} presented pose strays from the ideal: {r.Error}, {r.Snaps} snaps");
+            Check(r.Backwards < .001f, $"{tag} presented car moves backwards by {r.Backwards * 1000:F1} mm");
         }
 
         // Irregular frames: seeded 3–45 ms frames, zero-length frames and two stalls.
@@ -240,9 +279,11 @@ static class RideCheck
             Check(still && move < 1.5 * v / 144, "pause or resume jumps");
         }
 
+        foreach (bool cross in new[] { false, true })
+        {
         // Reverse: brake to engage reverse, then back up with a full lock.
         {
-            var p = Flat(0, 0, 0);
+            var p = Flat(0, 0, 0, crossover: cross);
             var err = new Error(); float back = 0; double lastAlong = double.MaxValue;
             for (int i = 0; i < 144 * 5; ++i)
             {
@@ -252,8 +293,8 @@ static class RideCheck
                 if (p.Speed < -.3f && i < 144 * 2) { back = Max(back, (float)(along - lastAlong)); }
                 lastAlong = along;
             }
-            Console.WriteLine($"Reverse at 144 Hz: speed {p.Kph:F1} km/h, gear {p.Car.Gear}, {err}, forward slip while reversing straight {back * 1000:F2} mm");
-            Check(p.Car.Reversing && err.Position < .002 && err.Angle < .2 && back < .001f, "reverse presentation");
+            Console.WriteLine($"{Name(cross)} reverse at 144 Hz: speed {p.Kph:F1} km/h, gear {p.Car.Gear}, {err}, forward slip while reversing straight {back * 1000:F2} mm");
+            Check(p.Car.Reversing && err.Position < .002 && err.Angle < .2 && back < .001f, $"{Name(cross)} reverse presentation");
         }
 
         // Angle wrapping: yaw across ±180° and wheel spin across 360°.
@@ -261,7 +302,7 @@ static class RideCheck
             var a = new RidePose { Yaw = 179f, Spin0 = 355f }; var b = new RidePose { Yaw = -179f, Spin0 = 5f };
             var m = RidePose.Lerp(a, b, .5f);
             bool lerpOk = Abs(Abs(m.Yaw) - 180f) < 1e-3f && Abs((float)Math.IEEERemainder(m.Spin0, 360)) < 1e-3f;
-            var p = Flat(0, 0, 170);
+            var p = Flat(0, 0, 170, crossover: cross);
             var err = new Error(); bool crossed = false;
             for (int i = 0; i < 144 * 4; ++i)
             {
@@ -269,14 +310,14 @@ static class RideCheck
                 err.Add(p.View.Pose, p.Ideal());
                 crossed |= p.Yaw < -90;
             }
-            Console.WriteLine($"Wrapping: midpoint 179°→−179° = {m.Yaw:F1}°, spin 355°→5° = {m.Spin0:F1}°; full-lock circle crossed ±180° {crossed}, {err}");
-            Check(lerpOk && crossed && err.Angle < .2, "angle wrapping");
+            Console.WriteLine($"{Name(cross)} wrapping: midpoint 179°→−179° = {m.Yaw:F1}°, spin 355°→5° = {m.Spin0:F1}°; full-lock circle crossed ±180° {crossed}, {err}");
+            Check(lerpOk && crossed && err.Angle < .2, $"{Name(cross)} angle wrapping");
         }
 
         // Impacts: drive into a wall. Contact frames draw the resolved pose unblended.
         {
             var wall = new DriveObstacle(-5, 20, 5, 21);
-            var p = Flat(0, 0, 0, new[] { wall });
+            var p = Flat(0, 0, 0, new[] { wall }, cross);
             int contacts = 0, snapped = 0, beyond = 0;
             float frontLimit = 20 - DriveModel.HalfLength;
             for (int i = 0; i < 144 * 6; ++i)
@@ -285,8 +326,79 @@ static class RideCheck
                 if (p.Car.TouchedObstacle) { contacts++; if (p.View.Snapped && Pair.Same(p.View.Pose, RidePose.Of(p.Car))) snapped++; }
                 if (p.View.Pose.Z > Math.Max(p.Car.Z, frontLimit) + 1e-4) beyond++;
             }
-            Console.WriteLine($"Impact at {p.Kph:F1} km/h now: {contacts} contact frames, {snapped} drawn unblended; frames drawn past the resolved pose {beyond}");
-            Check(contacts > 0 && snapped == contacts && beyond == 0, "impact presentation");
+            Console.WriteLine($"{Name(cross)} impact at {p.Kph:F1} km/h now: {contacts} contact frames, {snapped} drawn unblended; frames drawn past the resolved pose {beyond}");
+            Check(contacts > 0 && snapped == contacts && beyond == 0, $"{Name(cross)} impact presentation");
+        }
+
+        }
+
+        // Switching bodies at a stop (F5): the hook snaps; nothing blends across.
+        foreach (bool toCross in new[] { true, false })
+        {
+            var p = Flat(0, 0, 20, crossover: !toCross);
+            for (int i = 0; i < 144 * 2; ++i) p.Step(1f / 144, 1, 0, .4f, false);
+            for (int i = 0; i < 144 * 6 && p.Car.BodySpeed > DriveModel.Stopped; ++i) p.Step(1f / 144, 0, 1, 0, true);
+            bool switched = p.Switch();
+            bool exact = switched && Pair.Same(p.View.Pose, RidePose.Of(p.Car)) && p.View.Pose.Crossover == toCross;
+            var err = new Error(); double first = -1;
+            for (int i = 0; i < 144 * 3; ++i)
+            {
+                p.Step(1f / 144, 1, 0, .3f, false);
+                if (first < 0) first = Math.Sqrt(Math.Pow(p.View.Pose.X - p.Car.X, 2) + Math.Pow(p.View.Pose.Z - p.Car.Z, 2));
+                if (!p.View.Snapped) err.Add(p.View.Pose, p.Ideal());
+            }
+            Console.WriteLine($"Switch to {Name(toCross)}: snapped exactly {exact}, first frame {first * 1000:F2} mm from the model, then {err}, guard snaps {p.View.GuardSnaps}");
+            Check(exact && err.Position < .002 && err.Angle < .2 && p.View.GuardSnaps == 0 && p.Mismatches == 0, $"switch to {Name(toCross)}");
+        }
+
+        // A missed Snap: body change or teleport is caught on the next ticked frame.
+        {
+            var p = Flat(0, 0, 0);
+            for (int i = 0; i < 144; ++i) p.Step(1f / 144, 0, 1, 0, true);
+            p.Switch(snap: false);
+            p.Step(1f / 144, 0, 1, 0, true);
+            bool bodyGuard = p.View.GuardSnaps == 1 && Pair.Same(p.View.Pose, RidePose.Of(p.Car));
+            for (int i = 0; i < 144; ++i) p.Step(1f / 144, 1, 0, 0, false);
+            p.Car.Reset(120, 40, -60); p.Copy.Reset(120, 40, -60); p.Ticks.Clear(); p.Ticks.Add(Pair.Of(p.Copy)); // no View.Snap
+            p.Step(1f / 144, 0, 0, 0, false);
+            bool teleportGuard = p.View.GuardSnaps == 2 && Pair.Same(p.View.Pose, RidePose.Of(p.Car));
+            Console.WriteLine($"Missed Snap guard: body change caught {bodyGuard}, 140 m teleport caught {teleportGuard}");
+            Check(bodyGuard && teleportGuard, "missed-snap guard");
+        }
+
+        // Getting out while the suspension still settles (review finding on #212).
+        // TryExit parks the car: Park resets heave, pitch, roll and contacts. On
+        // foot nothing calls Advance, so without a Snap the old pose stays drawn.
+        foreach (bool cross in new[] { false, true })
+        {
+            var p = Flat(0, 0, 0, crossover: cross);
+            while (p.Kph < 40) p.Step(1f / 144, 1, 0, 0, false);
+            int n = 0;
+            while (p.Car.BodySpeed > DriveModel.Stopped && n++ < 144 * 6) p.Step(1f / 144, 0, 1, 0, false);
+            var before = p.View.Pose;
+            p.Park(snap: false);
+            var parked = RidePose.Of(p.Car);
+            float stalePitch = Abs(before.Pitch - parked.Pitch), staleHeight = Abs(before.BodyHeight - parked.BodyHeight);
+            p.View.Snap(p.Car);
+            bool exact = Pair.Same(p.View.Pose, parked);
+            Console.WriteLine($"{Name(cross)} exit while settling: without Snap the parked car stays drawn {stalePitch:F2}° pitch and {staleHeight * 1000:F1} mm height off; with Snap exact {exact}");
+            Check(exact && (stalePitch > .01f || staleHeight > .0005f), $"{Name(cross)} exit snap (test must reproduce a settling pose)");
+        }
+
+        // Steering: rim and front wheels from one pose. Slalom at 144 Hz.
+        foreach (bool cross in new[] { false, true })
+        {
+            var p = Flat(0, 0, 0, crossover: cross);
+            float rim = 0; var err = new Error();
+            for (int i = 0; i < 144 * 8; ++i)
+            {
+                float turn = Sin(i / 144f * 2.4f) > 0 ? 1 : -1;
+                p.Step(1f / 144, .6f, 0, turn, false);
+                rim = Max(rim, 12f * Abs(p.Car.SteerAngle - p.View.Pose.SteerAngle));
+                err.Add(p.View.Pose, p.Ideal());
+            }
+            Console.WriteLine($"{Name(cross)} slalom at 144 Hz: steering rim from the model would lead the drawn wheels by up to {rim:F1}°; presented {err}");
+            Check(err.Angle < .5 && err.Position < .002, $"{Name(cross)} slalom");
         }
 
         // Rest: a parked car draws exactly its pose.
