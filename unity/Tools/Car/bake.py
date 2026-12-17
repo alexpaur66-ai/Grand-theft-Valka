@@ -51,9 +51,53 @@ def check_rig(meshes):
                 and any(abs(x) > .8 for x, y, z in lamps)):
             raise ValueError(f'{signal} needs front, side and rear indicators on the same side')
 
+    check_doors(meshes, points)
+
     patch = list(points('shadow'))
     if len(patch) != 11 * 21 or not all(abs(y - .019) < .0001 for x, y, z in patch):
         raise ValueError('Contact shadow must have a subdivided grid just above the road')
+
+
+DOOR_NAMES = {'paint', 'chrome', 'trim', 'glass'}
+
+
+def check_doors(meshes, points):
+    """Both doors carry skin, glass, handle and trim, pivot at the A-pillar and stay mirrored."""
+    for part, side in (('doorL', -1), ('doorR', 1)):
+        names = {m['name'] for m in meshes if m['part'] == part}
+        if names != DOOR_NAMES:
+            raise ValueError(f'{part} needs paint, chrome, trim and glass, has {sorted(names)}')
+        door = list(points(part))
+        # Hinge-relative: the door runs rearward (-Z) and sits outboard on its side.
+        if not all(z < .001 for x, y, z in door) or min(z for x, y, z in door) > -1.4:
+            raise ValueError(f'{part} must extend aft of its A-pillar hinge')
+        if not all(x * side > -.3 for x, y, z in door):
+            raise ValueError(f'{part} reaches into the cabin')
+    # Tube trim is swept with its own frames on each side, so compare extents.
+    for name in DOOR_NAMES:
+        def extent(part, side):
+            box = [(side * x, y, z) for m in meshes if m['part'] == part and m['name'] == name
+                   for x, y, z in zip(*[iter(m['positions'])] * 3)]
+            return [f(v[i] for v in box) for i in range(3) for f in (min, max)]
+        if max(abs(a - b) for a, b in zip(extent('doorL', -1), extent('doorR', 1))) > .005:
+            raise ValueError(f'Left and right door {name} should mirror each other')
+
+
+def check_door_report(doors):
+    """Keep the original outer surfaces and verify the bake-specific interior changes."""
+    for part in ('doorL', 'doorR'):
+        if doors['mirrors'][part] != {'chrome': 3, 'trim': 1}:
+            raise ValueError(f'{part} must carry the stalk, housing, gasket and mirror glass')
+    if doors['replacedTubs'] != 1:
+        raise ValueError('Expected to replace exactly one cabin tub')
+    for name, tally in doors['area'].items():
+        if abs(tally['body'] + tally['door'] - tally['closed']) > 1e-6 * max(1, tally['closed']):
+            raise ValueError(f'{name} area changed when splitting the doors')
+    if doors['windowDeviation'] > .002:
+        raise ValueError(f"Window cut strays {doors['windowDeviation']:.4f} m from the modelled frame")
+    for part, hit in doors['intrusion'].items():
+        if hit['depth'] > .002:
+            raise ValueError(f"{part} passes {hit['depth']:.4f} m through the body at {hit['angle']} degrees")
 
 
 def main():
@@ -80,6 +124,16 @@ def main():
         data = json.loads(page.evaluate('JSON.stringify(Coupe.bake())'))
         browser.close()
     check_rig(data['meshes'])
+    check_door_report(data['doors'])
+    report = HERE / 'doors.json'
+    def tidy(value):
+        if isinstance(value, float):
+            return round(value, 4)
+        if isinstance(value, dict):
+            return {k: tidy(v) for k, v in value.items()}
+        return [tidy(v) for v in value] if isinstance(value, list) else value
+    report.write_text(json.dumps(tidy(data['doors']), indent=1, sort_keys=True) + '\n')
+    print(report.name, 'written')
     ART.mkdir(parents=True, exist_ok=True)
     for name, image in data['textures'].items():
         path = ART / (name + '.png')

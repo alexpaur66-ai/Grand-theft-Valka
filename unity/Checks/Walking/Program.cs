@@ -584,10 +584,117 @@ static class Program
         Hillside();
         GardenStairs();
         Doors();
+        DoorClearance();
+        DistrictDoorClearance();
         Contacts();
         Terrain();
         EdgeRecovery();
         Controls();
         Tram();
+    }
+
+    static void DoorClearance()
+    {
+        foreach (var (x, z) in new[] { (108f, -2090f), (11.98f, -12.02f) })
+        foreach (float yaw in new[] { 0f, 37f, -93f, 179f })
+        foreach (int side in new[] { -1, 1 })
+        {
+            var gt = Car(x,z,yaw);
+            float angle = gt.Yaw * PI / 180;
+            Vector2 origin = new(gt.X, gt.Z), forward = new(Sin(angle), Cos(angle));
+            Vector2 right = new(forward.Y, -forward.X);
+            Vector2 At(float lateral, float depth) => origin + right * (lateral * side) + forward * depth;
+            DriveObstacle Box(float lateral, float depth, float w, float l, float turn = 0)
+            {
+                var p = At(lateral,depth);
+                return new DriveObstacle(p.X,p.Y,w,l,gt.Yaw + turn);
+            }
+
+            var staticBoxes = side > 0 ? new[] { Box(-1.35f, 0, .13f, .34f) } : Array.Empty<DriveObstacle>();
+            var traffic = new DriveObstacle[1];
+            var residents = new DriveObstacle[1];
+            var walk = new WalkModel(Flat, staticBoxes, traffic, residents);
+            Check(!walk.TryGetGtDoor(out _, out _, out _), "Inactive walker had a door");
+            Check(walk.TryExit(gt), "Door clearance setup");
+
+            float Query(float expectedAlong)
+            {
+                Check(walk.TryGetGtDoor(out bool isRight, out float fraction, out float along) &&
+                      isRight == (side > 0) && Abs(along-expectedAlong) < .05f &&
+                      fraction >= 0 && fraction <= 1, $"Wrong door result at yaw {yaw}, side {side}");
+                return fraction;
+            }
+
+            float bodyStop = Query(0);
+            Check(bodyStop > 0 && bodyStop < .6f, $"Door swing ignored the walker at {yaw}: {bodyStop}");
+            var target = At(1.47f, -1.09f);
+            for (int i = 0; i < 180; ++i)
+            {
+                Vector2 delta = target - Position(walk);
+                walk.Step(1f/60, Vector2.Dot(delta,forward)*2, Vector2.Dot(delta,right)*2, false, 0, 0);
+            }
+            Check(Query(-1.09f) == 1, "Door did not clear the walker after stepping aft");
+
+            // This small post sits behind the full-open door but intersects it partway through the swing.
+            traffic[0] = Box(1.63f, -.34f, .015f, .015f, 18);
+            float postStop = Query(-1.09f);
+            Check(postStop > .4f && postStop < .65f, "Checked only the final door pose");
+            traffic[0] = Box(2.90f, -.10f, .85f, 1.95f);
+            float trafficStop = Query(-1.09f);
+            Check(trafficStop > .55f && trafficStop < 1, "Door ignored the side of another GT");
+            traffic[0] = default;
+            residents[0] = Box(2.01f, -.24f, .28f, .28f, -gt.Yaw);
+            float personStop = Query(-1.09f);
+            Check(personStop > 0 && personStop < trafficStop, "Door ignored a resident entering its sweep");
+            residents[0] = default;
+            Check(Query(-1.09f) == 1, "Cleared contacts still constrained the door");
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            bool alwaysClear = true;
+            for (int i = 0; i < 100; ++i)
+                alwaysClear &= walk.TryGetGtDoor(out _, out float fraction, out _) && fraction == 1;
+            Check(alwaysClear && GC.GetAllocatedBytesForCurrentThread() == before,
+                "Repeated clear-door queries allocated or changed its state");
+            Check(walk.TryEnter() && !walk.TryGetGtDoor(out _, out _, out _) &&
+                gt.X == origin.X && gt.Z == origin.Y && Abs(gt.Yaw-yaw) < .0001f, "Query changed the parked GT or enter state");
+
+            var mirror = Box(1.04f, .65f, .025f, .020f, 21);
+            var blocked = new WalkModel(Flat, side > 0 ? new[] { mirror, staticBoxes[0] } : new[] { mirror });
+            Check(blocked.TryExit(gt) && blocked.TryGetGtDoor(out bool blockedRight, out float shut, out _) &&
+                blockedRight == (side > 0) && shut == 0 && blocked.TryEnter(),
+                "A static obstruction at the mirror must suppress the swing and preserve the landing");
+
+            Check(walk.TryExit(gt), "Relocation fixture failed");
+            gt.Reset(gt.X, gt.Z, yaw+10);
+            Check(!walk.TryGetGtDoor(out _, out _, out _) && !walk.TryEnter(), "Turned GT kept its old door");
+        }
+        Console.WriteLine("PASS  GT door sweep, mirrors, live obstacles, walker and allocation-free refresh");
+    }
+
+    static void DistrictDoorClearance()
+    {
+        var gt = new DriveModel();
+        gt.SetEnvironment(Ground.Sample);
+        gt.SetObstacles(Ground.Obstacles);
+        var vehicles = new StreetVehicles(new StreetTram(Track), Ground, Lanes);
+        var walk = new WalkModel(Ground, vehicles.Boxes, walkSteps: Steps);
+        void At(string name, float x, float z, float yaw, float minimumOpening = 0)
+        {
+            gt.Reset(x,z,yaw);
+            vehicles.MakeRoom(gt);
+            Check(walk.TryExit(gt), $"Cannot leave GT at {name}");
+            Check(walk.TryGetGtDoor(out bool right, out float fraction, out float along) &&
+                  Abs(along) < .001f && walk.TryEnter(), $"Door query changed access at {name}");
+            Check(fraction >= minimumOpening, $"Pitch reduced {name} to {fraction*60:F0}°");
+            Console.WriteLine($"PASS  {name} GT door {(right ? "right" : "left")}, safe {fraction:F3} ({fraction*60:F0}°)");
+        }
+        foreach (var start in Map.Starts)
+        {
+            // The steep Na Konvářce start needs less across-door padding
+            // than along-door padding. Preserve a visible opening on that grade.
+            At(start.Name, start.X, start.Z, start.Yaw, start.Name == "Na Konvářce" ? .2f : 0);
+        }
+        At("Na Konvářce flat", 21.80f, -2068.60f, -31);
+        At("Anděl flat", -18.70f, 5.75f, 82.75f);
     }
 }

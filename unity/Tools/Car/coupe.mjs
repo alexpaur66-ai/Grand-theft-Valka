@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {addLenses, lensAtlas} from './optics.mjs'
+import {HINGE, MAX_OPEN, area, components, divide, intrusion, regions, swing, triangleSide} from './doors.mjs'
+import {cabinInterior, isCabinTub, mirrorSide} from './door-aperture.mjs'
 import {buildCoupe} from '../../../src/coupe.js'
 
 function car() {
@@ -149,7 +151,7 @@ function assemble(obj,plate,register,batch) {
   const {position,normal,color,uv}=g.attributes
   const nMatrix=new T.Matrix3().getNormalMatrix(obj.matrixWorld)
   const p=new T.Vector3(),n=new T.Vector3(),st=new T.Vector2(),tint=new T.Color()
-  const remap=[]
+  const remap=[],verts=[]
   for(let i=0;i<position.count;i++) {
     p.fromBufferAttribute(position,i).applyMatrix4(obj.matrixWorld).sub(pivot)
     n.fromBufferAttribute(normal,i).applyNormalMatrix(nMatrix)
@@ -164,14 +166,123 @@ function assemble(obj,plate,register,batch) {
       tint.convertLinearToSRGB()
       rgba=[pixel(tint.r),pixel(tint.g),pixel(tint.b),pixel(m.opacity)]
     }
-    remap.push(target.vertex([p.x,p.y,-p.z],[n.x,n.y,-n.z],settings.texture?st.toArray():[],rgba))
+    verts.push({p:p.toArray(),n:n.toArray(),uv:settings.texture?st.toArray():[],c:rgba})
   }
-  const at=i=>remap[g.index?g.index.getX(i):i]
-  for(let i=0;i<(g.index?.count??position.count);i+=3)
-    target.triangle(at(i),at(i+1),at(i+2))
+  const at=i=>g.index?g.index.getX(i):i
+  const triangles=[]
+  for(let i=0;i<(g.index?.count??position.count);i+=3)triangles.push([at(i),at(i+1),at(i+2)])
+  const bodyParts=part==='body'&&!driver?components(verts.map(v=>v.p),triangles):[]
+  const owners=new Map()
+  for(const bounds of bodyParts) {
+    if(owners.has(bounds))continue
+    const mirror=mirrorSide(name,bounds)
+    const tub=isCabinTub(name,bounds)
+    owners.set(bounds,{mirror,tub})
+    if(mirror)doorStats.mirrors[mirror<0?'doorL':'doorR'][name]++
+    if(tub)doorStats.replacedTubs++
+  }
+  const cuts=bodyParts.map((bounds,k)=>{
+    const {mirror,tub}=owners.get(bounds)
+    const poly=triangles[k].map(i=>verts[i])
+    return {poly,side:mirror||triangleSide(poly,bounds),mirror,tub}
+  })
+  if(!cuts.some(({side,tub})=>side||tub)) {
+    // Unchanged layout for every part without a door panel.
+    for(const v of verts)remap.push(write(target,v))
+    for(const [a,b,c] of triangles)target.triangle(remap[a],remap[b],remap[c])
+    return
+  }
+  const zones=doorZones()
+  for(const {poly,side:s,mirror,tub} of cuts) {
+    if(tub)continue
+    if(!s) {
+      fan(target,[poly],[0,0,0])
+      continue
+    }
+    const {door,body}=mirror?{door:[poly],body:[]}:divide(poly,s,zones)
+    const tally=doorStats.area[name]??={closed:0,body:0,door:0}
+    tally.closed+=area(poly)
+    for(const piece of body)tally.body+=area(piece)
+    for(const piece of door)tally.door+=area(piece)
+    fan(target,body,[0,0,0])
+    fan(batch(s<0?'doorL':'doorR',name,settings),door,[s*HINGE.x,0,HINGE.z])
+  }
+}
+
+function addCabinInterior(target) {
+  const position=new T.Vector3(),normal=new T.Vector3()
+  for(const {tint,mesh} of cabinInterior()) {
+    const {position:p,normal:n}=mesh.attributes
+    const index=mesh.index
+    const ids=[]
+    const color=[tint>>16,(tint>>8)&255,tint&255,255]
+    for(let i=0;i<p.count;i++) {
+      ids.push(write(target,{p:position.fromBufferAttribute(p,i).toArray(),
+        n:normal.fromBufferAttribute(n,i).toArray(),uv:[],c:color}))
+    }
+    for(let i=0;i<(index?.count??p.count);i+=3) {
+      const vertex=k=>ids[index?index.getX(k):k]
+      target.triangle(vertex(i),vertex(i+1),vertex(i+2))
+    }
+  }
+}
+
+// Door parts keep their vertices relative to the hinge, like each wheel hub.
+const write=(target,v,origin=[0,0,0])=>target.vertex(
+  [v.p[0]-origin[0],v.p[1]-origin[1],-(v.p[2]-origin[2])],[v.n[0],v.n[1],-v.n[2]],v.uv,v.c.map(Math.round))
+
+function fan(target,polygons,origin) {
+  for(const poly of polygons) {
+    const ids=poly.map(v=>write(target,v,origin))
+    for(let i=1;i+1<ids.length;i++)target.triangle(ids[0],ids[i],ids[i+1])
+  }
+}
+
+let zoneCache=null,doorStats=null
+function doorZones() {
+  if(!zoneCache) {
+    const {lower,window,windowDeviation}=regions()
+    zoneCache=[...lower,window]
+    doorStats.windowDeviation=windowDeviation
+  }
+  return zoneCache
+}
+
+// Sweep the finished door panels, in Unity coordinates relative to the car.
+function doorSweep(meshes) {
+  const out={hinge:[HINGE.x,0,-HINGE.z],maxOpen:MAX_OPEN,intrusion:{},envelope:[]}
+  const sides={doorL:-1,doorR:1}
+  const points={doorL:[],doorR:[]}
+  // Half-width of the closed enamel, for the swing's reach beyond the body.
+  out.bodyHalfWidth=0
+  for(const m of meshes) {
+    if(m.part==='body'&&m.name==='paint')
+      for(let i=0;i<m.positions.length;i+=3)out.bodyHalfWidth=Math.max(out.bodyHalfWidth,Math.abs(m.positions[i]))
+    if(!(m.part in sides))continue
+    const s=sides[m.part],q=m.positions
+    for(let i=0;i<q.length;i+=3)points[m.part].push([q[i]+s*HINGE.x,q[i+1],-q[i+2]+HINGE.z])
+  }
+  for(const [part,list] of Object.entries(points)) {
+    const s=sides[part]
+    let worst=-Infinity,where=null
+    for(let a=1;a<=MAX_OPEN;a++)for(const p of list) {
+      const moved=swing(p,s,a),depth=intrusion(moved,s)
+      if(depth>worst)worst=depth,where={angle:a,at:[moved[0],moved[1],-moved[2]]}
+    }
+    out.intrusion[part]={depth:worst,...where,vertices:list.length}
+  }
+  for(const angle of [0,15,30,45,MAX_OPEN]) {
+    const moved=points.doorR.map(p=>swing(p,1,angle))
+    const xs=moved.map(p=>p[0]),ys=moved.map(p=>p[1]),zs=moved.map(p=>-p[2])
+    out.envelope.push({angle,outer:Math.max(...xs),rear:Math.min(...zs),front:Math.max(...zs),
+      low:Math.min(...ys),high:Math.max(...ys)})
+  }
+  return out
 }
 
 export function bake() {
+  zoneCache=null
+  doorStats={area:{},mirrors:{doorL:{chrome:0,trim:0},doorR:{chrome:0,trim:0}},replacedTubs:0}
   const buckets=new Map(),textures={},plate=canvas(1024,512)
   const batch=(part,name,props)=>{
     const key=part+'/'+name
@@ -182,7 +293,9 @@ export function bake() {
     if(!textures[name])textures[name]=image.toDataURL('image/png').split(',')[1]
   }
   car().traverseVisible(obj=>{if(obj.isMesh)assemble(obj,plate,register,batch)})
+  addCabinInterior(buckets.get('body/trim'))
   register('Lettering',plate)
   register('Lenses',lensAtlas())
-  return {textures,meshes:[...buckets.values()].map(item=>item.mesh)}
+  const meshes=[...buckets.values()].map(item=>item.mesh)
+  return {textures,meshes,doors:{...doorStats,...doorSweep(meshes)}}
 }

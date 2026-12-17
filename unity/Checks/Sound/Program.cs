@@ -460,6 +460,11 @@ static partial class Program
 
     public static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--gt-door-wav")
+        {
+            Save(args[1], GtLatches());
+            return;
+        }
         if (args.Length == 2 && args[0] == "--andel-wav")
         {
             Save(args[1], AndelPlatform());
@@ -498,6 +503,7 @@ static partial class Program
         IndoorFloorChecks();
         if (args.Length == 2 && args[0] == "--floors-wav") Save(args[1], FloorsDemo());
         Tram();
+        DetailChecks();
         TramDoorChecks();
         AndelPlatform();
         CheckDoorFaders();

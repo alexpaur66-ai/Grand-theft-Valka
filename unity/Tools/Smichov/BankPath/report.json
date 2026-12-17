@@ -1,0 +1,70 @@
+{
+ "treads": 21,
+ "rise_m": 3.306,
+ "riser_m": 0.158,
+ "riser_min_m": 0.157,
+ "landing_m": 0.365,
+ "bend_deg": 6.59,
+ "going_m": [
+  0.19,
+  0.524
+ ],
+ "plan_length_m": 8.03,
+ "least_above_grass_m": 0.024,
+ "most_above_grass_m": 0.333,
+ "pavement_height_m": 53.634,
+ "w3_first_tread_m": 56.94,
+ "paving_gap_m": 0.0047,
+ "paving_gap_far_corner_m": 0.292,
+ "seam_to_w3_m": 0.0,
+ "overlap_with_w3_m2": 0.0,
+ "largest_seam_m": 0.0,
+ "holes_m2": 0.0,
+ "parts": 1,
+ "overlap_height_step_m": 0.157,
+ "installed_box_m": 0.668,
+ "installed_box_row": [
+  14.09,
+  -2071.181,
+  0.122,
+  0.122,
+  0.0
+ ],
+ "car_lanes_m": 2.994,
+ "walkers_m": 15.851,
+ "buildings_m": 8.674,
+ "kept_clear_m": 17.567,
+ "osm_residential": true,
+ "w3_joint_vertices": 20,
+ "foreign_vertices_plan": 20,
+ "foreign_vertices_below_head": 0,
+ "foreign_below_head_by_batch": {},
+ "overhead_lowest_m": null,
+ "low_leaves_m": [],
+ "walk_length_m": 16.97,
+ "walk_largest_support_change_m": 0.16,
+ "walk_terrain_range_m": 0.2027,
+ "walk_start_end_m": [
+  53.57,
+  59.695
+ ],
+ "walk_body_to_boxes_m": 0.838,
+ "triangles": 630,
+ "vertex_below_grass_m": 0.08,
+ "highest_above_grass_m": 0.333,
+ "stations": [
+  112.16,
+  115.47
+ ],
+ "offsets": [
+  4.53,
+  12.41
+ ],
+ "waypoints_to_path_m": {
+  "west pavement": 0.088,
+  "white arch": 0.0,
+  "garden": 0.0,
+  "red-door landing": 0.0
+ },
+ "southgardens_check": "pass"
+}

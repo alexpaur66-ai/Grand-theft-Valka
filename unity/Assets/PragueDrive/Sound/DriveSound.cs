@@ -13,6 +13,14 @@ namespace PragueDrive
     {
         [Range(0, 1)] public float Volume = .8f;
         public bool Cockpit;
+        CityClockScore clock;
+        uint scene;
+
+        internal void ResetListener()
+        {
+            clock = default;
+            scene = unchecked(scene + 1);
+        }
 
         // Negative values select the model's tire contact automatically.
         // Explicit weights override the four automatically sampled tires.
@@ -90,7 +98,8 @@ namespace PragueDrive
         internal void UpdateDrive(DriveModel car, bool hornHeld, bool paused, StreetTram tram,
                                   Transform listener, StreetTraffic traffic = null, float stepSeconds = 0,
                                   WalkListener walk = default, MixLevels levels = default, float rain = 0,
-                                  float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null)
+                                  float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null,
+                                  float leftDoor = 0, float rightDoor = 0, bool indoor = false)
         {
             var stream = playback;
             if (stream == null) return;
@@ -110,6 +119,13 @@ namespace PragueDrive
             }
             else footsteps.Stop();
             frame.SetDistrict(walk.Active || car == null ? at.y : car.BodyHeight, at.x, at.z, right.x, right.z);
+            frame.Scene = scene;
+            frame.Clock = CityClockListener.At(CityClockListener.VysehradX, CityClockListener.VysehradY,
+                CityClockListener.VysehradZ, at.x, at.y, at.z, right.x, right.z, indoor || Cockpit ? 1 : 0);
+            frame.Chime = clock.Step(paused ? 0 : stepSeconds, frame.Clock.Delay);
+            if (car != null)
+                frame.GtDoors = GtDoorListener.At(leftDoor, rightDoor, car.X, car.Z, car.Yaw,
+                    at.x, at.z, right.x, right.z);
             if (crowd != null && !paused && Volume > 0)
                 frame.Murmur = crowd.Conversations(at.x, at.z, right.x, right.z);
             frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,

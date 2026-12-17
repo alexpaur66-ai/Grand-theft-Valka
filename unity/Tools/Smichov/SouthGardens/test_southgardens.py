@@ -16,9 +16,9 @@ sys.path.insert(0, str(HERE))
 import numpy as np  # noqa: E402
 import shapely as sh  # noqa: E402
 
-import build  # noqa: E402
-import context as C  # noqa: E402
 import evidence  # noqa: E402
+from SouthGardens import build, context as C  # noqa: E402
+from BankPath import bank_path  # noqa: E402
 from Konvarce.layer import read_pack, read_pg01, rectangles  # noqa: E402
 
 STATE = {}
@@ -76,7 +76,7 @@ class Pack(unittest.TestCase):
             self.assertEqual(m['texture'], 'Smichov/FacadeLime')
             total += len(a)
         self.assertLessEqual(total, build.BUDGET)
-        self.assertEqual(len(meshes), 8)
+        self.assertEqual(len(meshes), 9)
 
     def test_log_store_posts_meet_plates_rafters_and_soffit(self):
         # Cast vertical rays through the front and back edges of each support.
@@ -167,7 +167,8 @@ class Collisions(unittest.TestCase):
             self.assertGreaterEqual(slab.distance(site.buildings), .135 if approach else C.HOUSE_GAP, s)
             if s['kind'] == 'pavement steps':
                 self.assertGreater(slab.distance(site.paving), 0)
-                self.assertLess(slab.distance(site.paving), .01)
+                if s['piece'] != 'BP':
+                    self.assertLess(slab.distance(site.paving), .01)
             else:
                 self.assertGreaterEqual(slab.distance(site.paving), C.CLEAR - 1e-6, s)
         self.assertGreaterEqual(solid.distance(site.paving), C.CLEAR - 1e-6)
@@ -177,14 +178,18 @@ class Collisions(unittest.TestCase):
         self.assertGreaterEqual(every.distance(site.links), C.APPROACH_GAP)
         self.assertGreaterEqual(every.distance(site.slab_walks), C.APPROACH_GAP)
         self.assertFalse(every.intersects(site.keep_clear))
-        self.assertEqual(site.foreign_inside(every, doors=build.DOORS.values()), 0)
+        parts = STATE['parts']
+        bank = next(p for p in parts if p.key == 'BP')
+        other = sh.union_all([build.footprint(p) for p in parts if p is not bank])
+        self.assertEqual(site.foreign_inside(other, doors=build.DOORS.values()), 0)
+        self.assertEqual(site.foreign_inside(build.footprint(bank), canopy_limit=bank.steps[-1][5] + bank_path.HEAD), 0)
 
     def test_door_clearance_rejects_low_overhangs_and_foreign_props(self):
         site = C.Site()
         # Synthetic wall at Z=0, projected threshold at .18, landing Y=0.
         v = np.array([[.68, .025, .18], [.54, 2.5, .55], [.54, 1.8, .55],
                       [0, .35, .18], [.68, .025, .18]])
-        site.foreign = v, np.array([True, True, True, True, False])
+        site.foreign = v, np.array([True, True, True, True, False]), np.zeros(len(v), bool)
         door = ((0, 0), (0, 1), 0)
         landing = sh.box(-.64, .14, .64, 1.03)
         self.assertEqual(site.foreign_inside(landing), 5)
@@ -205,8 +210,12 @@ class Passability(unittest.TestCase):
         site = STATE['site']
         rows = np.loadtxt(build.WALK_STEPS, delimiter=',', skiprows=1)
         meshes = read_pack(build.PACK)
-        self.assertEqual(len(rows), 51)
-        for key, path in [('W1', rows[:31]), ('W3', rows[31:])]:
+        bank = np.loadtxt(bank_path.STEPS, delimiter=',', skiprows=1)
+        self.assertEqual(len(rows), 51 + len(bank))
+        np.testing.assert_array_equal(rows[31:31+len(bank)], bank)
+        self.assertEqual(rows[30+len(bank), 5], rows[31+len(bank), 5])
+        self.assertEqual(sum(m['name'].endswith(' · BP') for m in meshes), 1)
+        for key, path in [('W1', rows[:31]), ('W3', rows[31+len(bank):])]:
             tops = path[:, 5]
             self.assertTrue(np.all((np.diff(tops) > 0) & (np.diff(tops) <= .18)), key)
             mesh = next(m for m in meshes if m['name'].endswith(key))

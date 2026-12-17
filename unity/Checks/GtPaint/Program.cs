@@ -24,8 +24,10 @@ static class Program
         {
             var m = mesh.Info;
             if (m.name != "paint") return;
-            found++;
-            Check(m.part == part && m.mode == "solid" && m.texture == "" && m.hasColor, pack);
+            // The GT doors carry their own enamel. GtView copies the body's finish to them.
+            bool door = pack == "Car/Vltava" && (m.part == "doorL" || m.part == "doorR");
+            if (!door) found++;
+            Check((m.part == part || door) && m.mode == "solid" && m.texture == "" && m.hasColor, pack);
             var c = mesh.Colors;
             bool stock = false, shaded = false;
             for (int i = 0; i < c.Length; i += 4)

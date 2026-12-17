@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace PragueDrive
 {
     // All movable parts share the car’s horizontal origin. The shell follows
     // the suspension, while each wheel and its caliper follow that contact.
+    // The two doors ride on the shell and turn about their A-pillar hinges.
     sealed class GtView
     {
         readonly Transform root;
@@ -14,8 +17,16 @@ namespace PragueDrive
         readonly Transform[] wheel = new Transform[4], caliper = new Transform[4];
         readonly Mesh contact;
         readonly Vector3[] patch;
-        readonly MeshRenderer brake, reverse, left, right, headlamps, driver;
+        readonly MeshRenderer brake, reverse, left, right, headlamps, driver, enamel;
         readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
+        // Index 0 is the left door, 1 the right. Absent in bakes before the doors.
+        readonly Transform[] door = new Transform[2];
+        readonly MeshRenderer[] doorPaint = new MeshRenderer[2];
+        readonly float[] doorOpen = new float[2];
+        readonly MaterialPropertyBlock doorTint = new MaterialPropertyBlock();
+        readonly List<MeshRenderer> doorSkin = new List<MeshRenderer>(), doorGlass = new List<MeshRenderer>();
+        Vector3 shellOffset;
+        Quaternion shellLean = Quaternion.identity;
         static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
         static readonly Vector3 Pivot = Vector3.up * .508f;
 
@@ -39,8 +50,62 @@ namespace PragueDrive
             contact = Need("shadow").GetComponentInChildren<MeshFilter>().sharedMesh;
             patch = contact.vertices;
             cabin = new GtCabin(library, shell[0]);
-            paint = new GtPaint(Need("body/paint").GetComponent<MeshRenderer>(),
-                                Need("body/Cockpit/fixed/paint").GetComponent<MeshRenderer>());
+            enamel = Need("body/paint").GetComponent<MeshRenderer>();
+            paint = new GtPaint(enamel, Need("body/Cockpit/fixed/paint").GetComponent<MeshRenderer>());
+            door[0] = root.Find("doorL");
+            door[1] = root.Find("doorR");
+            if ((door[0] == null) != (door[1] == null)) throw new InvalidOperationException("GT needs both doors or neither");
+            if (HasDoors)
+            {
+                // Sample light and reflection probes where the body enamel does,
+                // at its bounds centre, so a shut door is lit like its frame.
+                var anchor = new GameObject("Door probe anchor").transform;
+                anchor.SetParent(enamel.transform, false);
+                anchor.localPosition = enamel.GetComponent<MeshFilter>().sharedMesh.bounds.center;
+                for (int i = 0; i < 2; i++)
+                {
+                    doorPaint[i] = Need((i == 0 ? "doorL" : "doorR") + "/paint").GetComponent<MeshRenderer>();
+                    foreach (var part in door[i].GetComponentsInChildren<MeshRenderer>())
+                    {
+                        part.probeAnchor = anchor;
+                        // Sorted like GtCabin sorts the body for the seat view.
+                        (part.shadowCastingMode == ShadowCastingMode.Off ? doorGlass : doorSkin).Add(part);
+                    }
+                }
+            }
+            PlaceDoors();
+        }
+
+        public bool HasDoors => door[0] != null;
+
+        // Normalized opening, 0 shut and 1 at GtDoorSwing.MaxAngle. Each side is
+        // independent and takes effect immediately, also on a parked car.
+        public float DoorOpen(bool right) => doorOpen[right ? 1 : 0];
+
+        public void SetDoor(bool right, float open)
+        {
+            doorOpen[right ? 1 : 0] = GtDoorSwing.Clamp(open);
+            PlaceDoors();
+        }
+
+        void PlaceDoors()
+        {
+            if (!HasDoors) return;
+            for (int i = 0; i < 2; i++)
+            {
+                bool right = i == 1;
+                var hinge = new Vector3(GtDoorSwing.SideX(right), 0, GtDoorSwing.HingeZ);
+                door[i].SetLocalPositionAndRotation(shellOffset + shellLean * hinge,
+                    shellLean * Quaternion.AngleAxis(GtDoorSwing.Yaw(right, doorOpen[i]), Vector3.up));
+            }
+        }
+
+        // The doors carry their own enamel renderers. Copy the body's finish.
+        void MatchDoorPaint()
+        {
+            if (!HasDoors) return;
+            enamel.GetPropertyBlock(doorTint);
+            foreach (var part in doorPaint) part.SetPropertyBlock(paint.Index == 0 ? null : doorTint);
         }
 
         public float WiperSpeed => cabin.WiperSpeed;
@@ -51,13 +116,29 @@ namespace PragueDrive
         public bool ToggleGloves() => Gloves = cabin.ToggleGloves();
 
         public int Paint => paint.Index;
-        public void SetPaint(int index) => paint.Select(index);
+        public void SetPaint(int index)
+        {
+            paint.Select(index);
+            MatchDoorPaint();
+        }
 
-        public string CyclePaint() => paint.Cycle();
+        public string CyclePaint()
+        {
+            string name = paint.Cycle();
+            MatchDoorPaint();
+            return name;
+        }
 
         public void SetOccupied(bool occupied) => driver.enabled = occupied;
 
-        public void SetSeat(bool active) => cabin.SetSeat(active);
+        // The cockpit replaces the exterior in the seat view. Hide the door
+        // panels with the rest of the body, keeping their shadows.
+        public void SetSeat(bool active)
+        {
+            cabin.SetSeat(active);
+            foreach (var part in doorSkin) part.shadowCastingMode = active ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            foreach (var part in doorGlass) part.enabled = !active;
+        }
 
         public bool UpdateMirror(Camera main, bool enabled) => cabin.UpdateMirror(main, enabled);
 
@@ -75,6 +156,9 @@ namespace PragueDrive
             Quaternion lean = Quaternion.Euler(car.Pitch, 0, car.Roll);
             Vector3 offset = Vector3.up * car.BodyHeight + Pivot - lean * Pivot;
             foreach (var piece in shell) piece.SetLocalPositionAndRotation(offset, lean);
+            shellOffset = offset;
+            shellLean = lean;
+            PlaceDoors();
             for (int i = 0; i < 4; i++)
             {
                 Vector3 hub = new Vector3((i & 1) == 0 ? -DriveModel.Track : DriveModel.Track,
