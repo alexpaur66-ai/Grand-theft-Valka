@@ -1,0 +1,289 @@
+{
+ "drive": {
+  "poses": 243,
+  "submitted_mean": 793626,
+  "submitted_max": 1235495,
+  "needed_mean": 527934,
+  "needed_max": 963777,
+  "waste_share": 0.3348,
+  "batches_mean": 214.8,
+  "top_waste": [
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Smíchov outer terrain 0",
+    "triangles": 14448,
+    "box_m": [
+     850.0,
+     111.7,
+     4052.0
+    ],
+    "share_of_waste": 0.0479
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Smíchov outer terrain 1",
+    "triangles": 14952,
+    "box_m": [
+     850.0,
+     16.9,
+     4052.0
+    ],
+    "share_of_waste": 0.0446
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Block 2 0 0",
+    "triangles": 19741,
+    "box_m": [
+     690.3,
+     75.2,
+     528.6
+    ],
+    "share_of_waste": 0.0322
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov -1 -1 FacadeLime",
+    "triangles": 49250,
+    "box_m": [
+     232.5,
+     32.3,
+     224.5
+    ],
+    "share_of_waste": 0.0261
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov 0 0 FacadeLime",
+    "triangles": 60359,
+    "box_m": [
+     256.8,
+     25.5,
+     211.2
+    ],
+    "share_of_waste": 0.0232
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Smíchov outer terrain 2",
+    "triangles": 22004,
+    "box_m": [
+     2468.0,
+     124.4,
+     850.0
+    ],
+    "share_of_waste": 0.0227
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov 0 -10 FacadeLime",
+    "triangles": 29506,
+    "box_m": [
+     148.5,
+     38.5,
+     176.2
+    ],
+    "share_of_waste": 0.0184
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov -1 -11 FacadeLime",
+    "triangles": 18206,
+    "box_m": [
+     211.2,
+     27.9,
+     158.4
+    ],
+    "share_of_waste": 0.0165
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Block 3 0 0",
+    "triangles": 16200,
+    "box_m": [
+     548.2,
+     69.3,
+     487.7
+    ],
+    "share_of_waste": 0.0164
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov 0 -11 FacadeLime",
+    "triangles": 24200,
+    "box_m": [
+     201.8,
+     62.4,
+     160.5
+    ],
+    "share_of_waste": 0.0145
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov 0 -12 FacadeLime",
+    "triangles": 21830,
+    "box_m": [
+     233.1,
+     47.5,
+     166.3
+    ],
+    "share_of_waste": 0.0127
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov -1 -2 FacadeLime",
+    "triangles": 37119,
+    "box_m": [
+     193.7,
+     28.0,
+     171.3
+    ],
+    "share_of_waste": 0.0113
+   }
+  ]
+ },
+ "foot": {
+  "poses": 308,
+  "submitted_mean": 572074,
+  "submitted_max": 1305809,
+  "needed_mean": 301871,
+  "needed_max": 861302,
+  "waste_share": 0.4723,
+  "batches_mean": 140.4,
+  "top_waste": [
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov 0 0 FacadeLime",
+    "triangles": 60359,
+    "box_m": [
+     256.8,
+     25.5,
+     211.2
+    ],
+    "share_of_waste": 0.0629
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov -1 -1 FacadeLime",
+    "triangles": 49250,
+    "box_m": [
+     232.5,
+     32.3,
+     224.5
+    ],
+    "share_of_waste": 0.0436
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Smíchov outer terrain 1",
+    "triangles": 14952,
+    "box_m": [
+     850.0,
+     16.9,
+     4052.0
+    ],
+    "share_of_waste": 0.0405
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Smíchov outer terrain 0",
+    "triangles": 14448,
+    "box_m": [
+     850.0,
+     111.7,
+     4052.0
+    ],
+    "share_of_waste": 0.0345
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov -1 0 FacadeLime",
+    "triangles": 28162,
+    "box_m": [
+     214.5,
+     30.3,
+     184.5
+    ],
+    "share_of_waste": 0.0337
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov 0 1 FacadeLime",
+    "triangles": 32106,
+    "box_m": [
+     314.2,
+     22.5,
+     273.7
+    ],
+    "share_of_waste": 0.0301
+   },
+   {
+    "pack": "Smichov/Fixtures",
+    "batch": "Furniture 00 solid",
+    "triangles": 25948,
+    "box_m": [
+     305.7,
+     12.0,
+     290.8
+    ],
+    "share_of_waste": 0.0283
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov 0 -11 FacadeLime",
+    "triangles": 24200,
+    "box_m": [
+     201.8,
+     62.4,
+     160.5
+    ],
+    "share_of_waste": 0.0268
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Smíchov outer terrain 2",
+    "triangles": 22004,
+    "box_m": [
+     2468.0,
+     124.4,
+     850.0
+    ],
+    "share_of_waste": 0.023
+   },
+   {
+    "pack": "Smichov/Houses",
+    "batch": "Smíchov 0 -12 FacadeLime",
+    "triangles": 21830,
+    "box_m": [
+     233.1,
+     47.5,
+     166.3
+    ],
+    "share_of_waste": 0.022
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Block 4 1 0",
+    "triangles": 20229,
+    "box_m": [
+     564.5,
+     35.4,
+     547.4
+    ],
+    "share_of_waste": 0.0212
+   },
+   {
+    "pack": "Architecture/Distance",
+    "batch": "Block 2 0 0",
+    "triangles": 19741,
+    "box_m": [
+     690.3,
+     75.2,
+     528.6
+    ],
+    "share_of_waste": 0.0165
+   }
+  ]
+ },
+ "seconds": 20.8
+}

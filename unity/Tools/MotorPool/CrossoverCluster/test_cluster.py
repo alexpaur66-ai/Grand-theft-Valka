@@ -5,6 +5,7 @@
 import json
 from pathlib import Path
 import re
+import shutil
 import sys
 import unittest
 
@@ -23,15 +24,19 @@ class ClusterStudy(unittest.TestCase):
     def test_results_are_current(self):
         self.assertEqual(self.stored, self.fresh)
 
-    def test_diff_is_zero_context_and_current(self):
-        diff = apply_cluster.zero_context_diff(apply_cluster.REPO)
-        self.assertEqual((HERE / 'cluster.diff').read_text(encoding='utf8'), diff)
+    def test_archived_diff_is_zero_context(self):
+        apply_cluster.check_archive()
+        diff = (HERE / 'cluster.diff').read_text(encoding='utf8')
         hunks = re.findall(r'^@@ -\d+(?:,(\d+))? \+\d+(?:,\d+)? @@', diff, re.M)
         self.assertTrue(hunks)
         for line in diff.splitlines():
             self.assertFalse(line.startswith(' '), 'context line in stored patch')
             if line.startswith('+') and not line.startswith('+++'):
                 self.assertEqual(line, line.rstrip(), 'trailing whitespace')
+
+    @unittest.skipUnless(shutil.which('git'), 'Git is needed only to regenerate the historical diff')
+    def test_git_reproduces_archived_diff(self):
+        self.assertEqual((HERE / 'cluster.diff').read_text(encoding='utf8'), apply_cluster.zero_context_diff())
 
     def test_dial_and_runtime_agree_on_full_scale(self):
         generator = int(re.search(r'SPEED_LIMIT = (\d+)',
@@ -70,7 +75,8 @@ class ClusterStudy(unittest.TestCase):
     def test_gt_mirror_uses_its_own_cabin(self):
         assets = apply_cluster.REPO / 'unity/Assets/PragueDrive'
         game = (assets / 'Runtime/PragueGame.cs').read_text()
-        self.assertIn('UpdateMirror(lens, liveMirror && !Car.IsCrossover', game)
+        self.assertIn('vltava?.UpdateMirror(lens, capture && !Car.IsCrossover)', game)
+        self.assertIn('crossover?.UpdateMirror(lens, capture && Car.IsCrossover)', game)
         gt = cluster.pc.read_pack(assets / 'Resources/Car/Vltava.bytes')
         cross = cluster.pc.read_pack(assets / 'Resources/Car/Crossover.bytes')
         self.assertFalse({b['part'] for b in gt} & {'clusterScale', *cluster.LAMPS, *cluster.GEARS})

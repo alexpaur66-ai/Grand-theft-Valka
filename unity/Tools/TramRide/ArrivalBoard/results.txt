@@ -1,0 +1,31 @@
+PASS  outbound cycle at 60 Hz: 9 display changes; free-run estimate vs actual arrival over 107 one-second samples: worst +1.60 s (positive = coach later than shown)
+         0.02 s  arriving
+         2.12 s  at stop
+         3.52 s  board now
+         8.37 s  at stop
+         9.92 s  departed
+        42.43 s  2 min
+        88.19 s  1 min
+       118.69 s  arriving
+       149.77 s  at stop
+PASS  30 Hz: same 9 display texts, timing within 0.262 s of 60 Hz, worst estimate error +1.29 s
+PASS  144 Hz: same 9 display texts, timing within 0.549 s of 60 Hz, worst estimate error +1.39 s
+PASS  pause: 600 zero/NaN/infinite frames left state, text, estimate and coach unchanged; 18,000 display updates allocated 0 B; worst-case free-run integral 20.7 µs for 1,086 m (at most one per second of play)
+PASS  missed ride at Anděl: departed at 9.92 s, 'on request' from 54.95 s; E then answers Moved
+PASS  E request: 'at stop' then 'board now' 1.40 s after the covered move, held while the walker waits
+PASS  GT across the rails at station 700: coach held 20.0 s, 'delayed' for 20.0 s with no countdown; minutes again once it moved off
+PASS  return coach from its siding: first shown 5.0 s at t=0.02, arrived at Nádražní at 5.30 s (error +0.31 s); outbound display meanwhile 'board now'
+PASS  after the drop-off at Anděl: Nádražní display 'Due' 49.8 s, actual 48.8 s; over 49 one-second samples of the empty run worst error -11.08 s
+PASS  mounting (measured from the baked ground and obstacles; pole from fixtures.py placement)
+      Anděl (production) pole at (-14.675, -8.270), foot y 0.270, coach-local (2.549, 7.266); display bottom 1.985 m, top 2.185 m above foot
+      display edge to the stopped coach side (half-width 1.27 m): 1.00 m; to nearest static box: 0.22 m
+      from landing (-27.277, -9.551) at eye 1.60 m: 12.67 m, face 1° off-axis, look up 2°, 70 mm letters subtend 19.0' (19.0' foreshortened)
+      from landing (-21.917, -8.899) at eye 1.60 m: 7.27 m, face 2° off-axis, look up 3°, 70 mm letters subtend 33.0' (33.0' foreshortened)
+      from landing (-16.555, -8.257) at eye 1.60 m: 1.88 m, face 7° off-axis, look up 14°, 70 mm letters subtend 124.2' (123.2' foreshortened)
+      Nádražní proposed pole yaw 339.16° (ArrivalBoards.cs uses 57.558, -108.691, 339.16°)
+      Nádražní (proposed copy) pole at (57.558, -108.691), foot y 0.554, coach-local (2.549, 7.266); display bottom 1.985 m, top 2.185 m above foot
+      display edge to the stopped coach side (half-width 1.27 m): 1.00 m; to nearest static box: 1.88 m
+      from landing (61.948, -120.572) at eye 1.60 m: 12.67 m, face 1° off-axis, look up 2°, 70 mm letters subtend 19.0' (19.0' foreshortened)
+      from landing (60.049, -115.517) at eye 1.60 m: 7.27 m, face 1° off-axis, look up 3°, 70 mm letters subtend 33.1' (33.1' foreshortened)
+      from landing (58.150, -110.462) at eye 1.60 m: 1.87 m, face 2° off-axis, look up 14°, 70 mm letters subtend 124.9' (124.8' foreshortened)
+ALL PASS

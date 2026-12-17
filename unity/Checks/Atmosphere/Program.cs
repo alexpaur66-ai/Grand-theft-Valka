@@ -109,6 +109,45 @@ static class Program
             Check(Vector2.DistanceSquared(stop, new Vector2(light.X, light.Z)) > 380, "Lamp spills onto the stop");
     }
 
+    static void CheckHouseLights(LampField field, Vector3[] eyes)
+    {
+        var centres = new[]
+        {
+            new Vector3(-10.497f, 55.893f, -1936.054f),
+            new Vector3(-47.016f, 59.950f, -1968.484f)
+        };
+        foreach (var centre in centres)
+        {
+            var lens = field.Lights.Single(p => Vector3.Distance(centre, p) < .01f);
+            Check(field.Select(centre-Vector3.UnitY)[0] == new Vector4(lens, 1),
+                  $"Fading porch light at {centre}");
+        }
+        // Densify the climbing driving line through the Pod Děvínem turn.
+        // Keep every street light inside LampLight's squared range active.
+        int tested = 0;
+        for (int i = 1; i < eyes.Length; i++)
+        {
+            int steps = (int)Math.Ceiling(Vector3.Distance(eyes[i-1], eyes[i]));
+            for (int j = 0; j < steps; ++j)
+            {
+                var eye = Vector3.Lerp(eyes[i-1], eyes[i], (float)j/steps);
+                if (eye.Z > -1880 || eye.Z < -2010) continue;
+                var selected = field.Select(eye);
+                foreach (var lamp in field.Lights)
+                {
+                    if (Vector3.DistanceSquared(eye, lamp) >= 380) continue;
+                    bool active = false;
+                    foreach (var slot in selected)
+                        active |= slot.W > 0 && new Vector3(slot.X, slot.Y, slot.Z) == lamp;
+                    Check(active, $"New porch light displaced a nearby lamp at {eye}");
+                    tested++;
+                }
+            }
+        }
+        Check(tested > 0, "Missing hill route for porch light checks");
+        Console.WriteLine($"PASS  Porch lights and {tested} nearby lamp samples on the hill");
+    }
+
     static void Main()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -130,9 +169,11 @@ static class Program
         ReadFixtures("Smichov/Fixtures");
         int fixtureCount = field.Lights.Count;
         CheckReturnLamps(field, firstFixture + 116);
+        ReadFixtures("Smichov/Konvarce");
+        Check(field.Lights.Count == fixtureCount+2, "Expected exactly two house entry lights");
         var excluded = new LampField();
         ReadFixtures("Smichov/Terminal", excluded.Collect);
-        CheckTerminal(field, fixtureCount);
+        CheckTerminal(field, fixtureCount+2);
         CheckPortal(field);
         CheckSideEntry(field);
         Check(excluded.Lights.Count > 0, "Expected excluded terminal canopy geometry with lamp colours");
@@ -144,6 +185,7 @@ static class Program
             return new Vector3(float.Parse(f[1]), float.Parse(f[2]) + 2, float.Parse(f[3]));
         }).ToArray();
         Check(eyes.Length >= 180, "Expected full hill route");
+        CheckHouseLights(field, eyes);
         int lit = 0;
         foreach (Vector3 camera in eyes)
         {

@@ -309,6 +309,7 @@ namespace PragueDrive
                             art.Load("Smichov/Domovy", transform);
                             art.Load("Smichov/DomovyEdge", transform);
                             art.Load("Smichov/DomovyLife", transform);
+                            art.Load("Smichov/RadlickaEdge", transform);
                             art.Load("Smichov/SouthCourt", transform);
                             Status = "Extending the skyline";
                             break;
@@ -339,6 +340,7 @@ namespace PragueDrive
                             junction = new AndelSignals(transform, Resources.Load<Shader>("Shaders/PragueSurface"),
                                                             (x, z) => ground.Sample(x, z).Height);
                             vehicles.Signals(junction.Controller, junction.Occupancy);
+                            platformDisplays = new PlatformDisplays(art, transform, ground, vehicles);
                             junctionPlayer = new PlayerJunction(junction.Controller, junction.Occupancy);
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
                             Car.SetMovingObstacles(vehicles.Boxes);
@@ -419,6 +421,7 @@ namespace PragueDrive
             junctionPlayer.Reset();
             junction.Tick(0, false, SignalDaylight);
             vehicles.MakeRoom(Car);
+            platformDisplays.Reset();
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
             crowd.Reset(Car);
@@ -547,7 +550,7 @@ namespace PragueDrive
                 PlaceCar(false, false);
                 ChallengeExit();
             }
-            replayTape.Clear();
+            ClearReplay();
             ResetControllerInput();
             Guide.Reset();
             Street = Map.Closest(PlayerX, PlayerZ);
@@ -586,7 +589,7 @@ namespace PragueDrive
 
             var previous = gt;
             if (!Car.TrySwitchVehicle()) return false;
-            replayTape.Clear();
+            ClearReplay();
             Presentation.Snap(Car); // new body and wheelbase
             CancelWalkBack();
             ChallengeVehicleChanged(!Car.IsCrossover);
@@ -986,7 +989,7 @@ namespace PragueDrive
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
                 {
                     Show(gt.CyclePaint());
-                    replayTape.Clear();
+                    ClearReplay();
                     if (!Car.IsCrossover) RememberPreferences();
                 }
                 else Show("Hold Space to stop before changing paint");
@@ -1008,8 +1011,8 @@ namespace PragueDrive
                 rig.Cycle(Ride);
                 Show(rig.Name);
             }
-            if (!OnFoot && Car.IsCrossover && (Input.GetKeyDown(KeyCode.O) || Input.GetKeyDown(KeyCode.I)))
-                Show("Gloves and live mirror are available in the GT");
+            if (!OnFoot && Car.IsCrossover && Input.GetKeyDown(KeyCode.O))
+                Show("Gloves are available in the GT");
             else if (!OnFoot && Input.GetKeyDown(KeyCode.O))
             {
                 Show(vltava.ToggleGloves() ? "Gloves on    /    Driver’s seat" : "Gloves off");
@@ -1053,6 +1056,7 @@ namespace PragueDrive
             else junctionPlayer.Reset();
             junction.Tick(dt, false, SignalDaylight);
             vehicles.Step(Car, dt, body);
+            platformDisplays.Step(dt);
             if (OnTram) stopRequest.Update(PassengerTram.Doors);
             bool handbrake = false;
             float throttle = 0, brake = 0;
@@ -1133,6 +1137,7 @@ namespace PragueDrive
             if (State == Mode.Replay)
             {
                 ReplayLighting(replay.Frame);
+                UpdateMirrors();
                 return;
             }
             flats?.Sync();
@@ -1145,7 +1150,15 @@ namespace PragueDrive
             var coach = PassengerTram;
             shower?.Sync(lens, Car, Ride, DriveTime, InPrintShop ? 0 : rain, coach?.Saloon,
                          coach?.Speed ?? 0, coach != null);
-            if (vltava != null && !vltava.UpdateMirror(lens, liveMirror && !Car.IsCrossover && State == Mode.Driving && InSeat) && liveMirror)
+            UpdateMirrors();
+        }
+
+        void UpdateMirrors()
+        {
+            bool capture = liveMirror && State == Mode.Driving && InSeat;
+            bool gtReady = vltava?.UpdateMirror(lens, capture && !Car.IsCrossover) ?? true;
+            bool crossReady = crossover?.UpdateMirror(lens, capture && Car.IsCrossover) ?? true;
+            if (capture && !(Car.IsCrossover ? crossReady : gtReady))
             {
                 liveMirror = false;
                 Show("Live mirror unavailable    /    Using street reflections");
@@ -1161,6 +1174,8 @@ namespace PragueDrive
 
         void OnDisable()
         {
+            vltava?.UpdateMirror(lens, false);
+            crossover?.UpdateMirror(lens, false);
             EndReplay(interrupted: true, resumeAudio: false);
             CancelWalkBack();
             shelterLight?.Suspend();

@@ -63,7 +63,7 @@ Try the [change of grade on Na Konvářce](Tools/RideInterpolation/HillBump/READ
 
 [View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
 
-You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers and rain on the windscreen. The live mirror and gloves are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
+You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. Both cars have moving wipers, rain on the windscreen and a live centre mirror. Driving gloves are available in the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
 
 ## Controls
 
@@ -75,7 +75,7 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | Shift + W or S | Manoeuvre slowly, aiming for 15 km/h forward or 8 km/h in reverse |
 | Space | Handbrake |
 | C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
-| I | Toggle the live centre mirror in the GT |
+| I | Toggle the live centre mirror in the driver's seat |
 | O | Show or hide driving gloves in the GT |
 | Drag with the left mouse button, scroll | Look around from the seat or orbit and zoom in chase views |
 | Q, E, H | Signal left or right, or switch on hazards. Tap again to cancel. After a full turn, straightening the wheel cancels the indicator. |
@@ -103,7 +103,7 @@ Press **F9** while driving to watch up to the last ten seconds. Once you have tw
 
 With Xbox controls enabled, **LB** starts or leaves the replay. **A** pauses or plays, the **D-pad** seeks left or right, **RB** changes speed, and **Y** changes camera. **B** resumes the drive and **Menu** returns to the map.
 
-The replay shows the recorded car motion, weather, lights and road signals. Traffic, trams and pedestrians are hidden, and audio pauses. When you resume, the car and camera return to the live position. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
+The replay shows the recorded car, street traffic, both trams, weather, lights and road signals. Pedestrians are hidden, and audio pauses. When you resume, the vehicles and camera return to their live positions. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
 
 ## Pick a destination
 
@@ -163,7 +163,7 @@ Hold **Space** until the car stops. Press **F** to step out, or press F on the o
 
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing. People may glance up as you approach or idle nearby. A short **G** horn tap from the driver’s seat can startle someone close by. [Crowd attention](Tools/Crowd/Attention/README.md).
 
-The green **P** marks the parked car. On foot outdoors, press **M** then **Home** for a walking route, or open **M → Tab** and select **Walk Back to Car** or click the green **P**. When the mint line appears, resume with **Enter** and follow it to a clear door. When traffic crosses the next leg, wait for space. Press **F** when the door prompt appears. If the car is too far away or the planner finds no route, follow **P** at the edge of the local map.
+The green **P** marks the parked car. On foot outdoors, press **M** then **Home**, or open the controller map and press **Y**. In **Explore**, select **Walk Back to Car** or click **P**. The mint line can guide you across the district. For a long return, you can wait on the map or resume walking while the guide searches. Follow the line and wait for traffic or the green walker when prompted. Press **F** at a clear door. If the guide finds no route, follow **P** at the edge of the local map.
 
 **Home** on the map also clears the walking route. Setting another destination replaces it. **X** recovers the parked car to the road and **1–6** start you at a different stop. Release any held walking key before driving.
 
@@ -201,6 +201,8 @@ At Nádražní, walk north toward Anděl past the ends of both coaches and cross
 Press **E** by a door to wait or board the tram marked **ANDĚL**. If it is still coming, press **E** again once the doors open. The ride takes about 36 seconds. **C** changes seats, **U** opens photo mode, and **E** requests the stop while moving. Press **E** at Anděl to get off. From the default start, **M** then **Home** gives a roughly 31 m walk to the parked car.
 
 The two coaches run independently. After dropping off at Anděl, the empty return coach waits briefly, changes its display to **MIMO PROVOZ**, then backs along the rails to Nádražní as a game turnaround. The [return track and stop survey](Tools/TramRide/ReturnTrip/README.md) credits the mapped rail centreline and the Anděl U1040Z2 stop. The east platform at Nádražní is a game stop.
+
+Look for **NÁSTUP** on the platform display when it's time to board. Approximate minutes can give way to **ZDRŽENÍ** when traffic or a signal holds the tram. In an **F9** replay, each sign follows its recorded coach as you scrub. [See both platform displays](Tools/TramRide/ArrivalBoard/Platform-displays.jpg) · [Display behaviour and checks](Tools/TramRide/ArrivalBoard/PRODUCTION.md)
 
 ## Take a seat
 
@@ -444,7 +446,7 @@ done
 python3 -IB unity/Tools/Survey/Views/views.py --check
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles; do
+for suite in Packs Driving SideStreets Route Tram TramCabinSound PlatformBoards Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel SignalCycles; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do

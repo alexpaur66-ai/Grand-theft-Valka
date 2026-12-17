@@ -18,7 +18,7 @@ namespace PragueDrive.LookBack
         public float Speed;
         public float Kph => Math.Abs(Speed) * 3.6f;
         public float WorldTime;
-        public byte Weather;
+        public byte Weather, Platforms;
         public ulong Signals;
         public LookBackLamps Lamps;
         /// <summary>True on a frame where the model reported a contact.</summary>
@@ -191,7 +191,7 @@ namespace PragueDrive.LookBack
                 Wetness = a.Frame.Wetness + (b.Frame.Wetness - a.Frame.Wetness) * u,
                 Speed = a.Frame.Speed + (b.Frame.Speed - a.Frame.Speed) * u,
                 WorldTime = a.Frame.WorldTime + (b.Frame.WorldTime - a.Frame.WorldTime) * u,
-                Weather = a.Frame.Weather, Signals = a.Frame.Signals, Lamps = a.Frame.Lamps,
+                Weather = a.Frame.Weather, Platforms = a.Frame.Platforms, Signals = a.Frame.Signals, Lamps = a.Frame.Lamps,
                 Impact = u < .5f ? a.Frame.Impact : b.Frame.Impact,
             };
         }
@@ -224,8 +224,8 @@ namespace PragueDrive.LookBack
     /// <summary>
     /// Instant replay of the last 8–12 s of free driving. While it plays, the world is
     /// frozen: the hook stops stepping DriveModel, traffic, walkers, trams, the clock
-    /// and the tape, and draws only the static district, the player car from the tape
-    /// and the replay camera. On exit the live pose that was on screen comes back
+    /// and the tape, and draws the district and the recorded vehicles from the
+    /// replay camera. On exit the live pose that was on screen comes back
     /// unchanged and the first live frame gets a zero time step.
     /// </summary>
     public sealed class LookBackPlayer

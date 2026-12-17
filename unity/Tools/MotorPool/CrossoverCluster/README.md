@@ -37,4 +37,4 @@ dotnet run --project unity/Checks/Cabin
 dotnet run --project unity/Checks/Packs
 ```
 
-The study restores the pre-cluster source in a temporary copy with `git apply --reverse --unidiff-zero` and independently bakes both variants. The fitted bake must equal the installed mesh pack byte for byte. [Reversible source patch](cluster.diff)
+The study independently bakes the cockpit from the archived pre-cluster sources and the current source tree. The fitted bake must equal the installed mesh pack byte for byte. The [source archive](cluster-sources.zip) contains all files changed by the original patch, before and after the change at `382314a` and `1484c56`, with their checksums and full revision IDs. These checks work from a shallow checkout or a source ZIP. Regenerating or applying the [historical patch](cluster.diff) uses the Git executable and the archived source files.

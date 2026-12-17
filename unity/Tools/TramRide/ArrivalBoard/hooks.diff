@@ -1,0 +1,14 @@
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.Tram.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.Tram.cs
+index 947c56a..a4ddcfd 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.Tram.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.Tram.cs
+@@ -9,0 +10 @@ namespace PragueDrive
++        ArrivalBoards stopBoards;
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+index 6a00b3c..d66e772 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+@@ -338,0 +339 @@ namespace PragueDrive
++                            stopBoards = ArrivalBoards.Create(transform, ground, vehicles);
+@@ -1076,0 +1078 @@ namespace PragueDrive
++            stopBoards?.Step(dt);

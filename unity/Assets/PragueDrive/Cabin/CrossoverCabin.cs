@@ -22,7 +22,8 @@ namespace PragueDrive
         const float UnlitScale = .70f;
         static readonly int GlassInput = Shader.PropertyToID("_PragueRainGlass");
         static readonly int WipeInput = Shader.PropertyToID("_PragueRainWipe");
-        readonly GameObject glass;
+        readonly MeshRenderer glass;
+        readonly CrossoverRearMirror mirror;
         readonly MeshRenderer wetScreen;
         readonly Transform spindleL, bladeL, spindleR, bladeR;
         readonly WiperDrive wipers = new WiperDrive();
@@ -45,9 +46,10 @@ namespace PragueDrive
                 mount.GetComponentInChildren<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
                 return mount;
             }
-            Mount("cabin", Vector3.zero);
+            var saloon = Mount("cabin", Vector3.zero);
             Mount("driver", Vector3.zero);
-            glass = body.Find("Glass").gameObject;
+            glass = body.Find("Glass").GetComponent<MeshRenderer>();
+            mirror = CrossoverRearMirror.Attach(saloon, glass);
             wheel = Mount("cabinWheel", new Vector3(-.37065f, .833f, .599f));
             tach = Mount("cabinTach", new Vector3(-.44965f, .948f, .837f));
             speed = Mount("cabinSpeed", new Vector3(-.29165f, .948f, .837f));
@@ -78,9 +80,12 @@ namespace PragueDrive
         {
             if (seated == active) return;
             seated = active;
-            glass.SetActive(!active);
+            glass.enabled = !active;
             PresentRain();
         }
+
+        public bool UpdateMirror(Camera main, bool enabled, Transform vehicle) =>
+            mirror ? mirror.UpdateView(main, enabled && seated, vehicle) : !enabled;
 
         public float WiperSpeed => wipers.SignedSpeed;
 

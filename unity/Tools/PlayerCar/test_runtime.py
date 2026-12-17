@@ -50,19 +50,47 @@ class PlayerResource(unittest.TestCase):
                 self.assertEqual(meshes[part, 'Repeater'], 'unlit')
         self.assertIn('"Car/Crossover"', source('Packs/MeshPack.cs'))
 
+    def dimensions(self, property_name):
+        number = r'(?:\d+(?:\.\d*)?|\.\d+)f'
+        operand = rf'(?:{number}|[A-Za-z_]\w*)'
+        match = re.search(rf'\b{property_name}\s*=>\s*IsCrossover\s*\?\s*({operand})\s*:\s*({operand})\s*;',
+                          self.model)
+        self.assertIsNotNone(match, f'{property_name} must select a dimension for each car')
+        values = []
+        for expression in match.groups():
+            if re.fullmatch(number, expression):
+                values.append(float(expression[:-1]))
+            else:
+                value, = pc._floats(self.model, rf'\b{expression}\s*=\s*({number})\b')
+                values.append(value)
+        return values
+
     def test_suspension(self):
         x, z = self.car.hub(1)
-        r = self.car.m.wheel * self.car.scale
-        for key, expected in [('HalfWheelbase', z), ('HalfTrack', x), ('WheelRadius', r)]:
-            value, = pc._floats(self.model, key + r' => IsCrossover \? ([\d.]+f)')
-            self.assertAlmostEqual(value, expected, places=6)
+        gt = pc.gt_constants()
+        for key, cross_size, gt_size in [('HalfWheelbase', z, gt['axle']), ('HalfTrack', x, gt['track'])]:
+            with self.subTest(dimension=key):
+                np.testing.assert_allclose(self.dimensions(key), [cross_size, gt_size], rtol=0, atol=1e-6)
         for b in self.pack:
-            if b['part'].startswith('wheel'):
-                radius = np.linalg.norm(b['P'][:, 1:], axis=1)
-                self.assertAlmostEqual(radius.max(), r, places=6)
             if b['part'] == 'front':
                 lens = b['P'][b['P'][:, 0] > 0].mean(axis=0)
                 np.testing.assert_allclose(lens, [.512, .592, 1.95], atol=.003)
+
+    def test_baked_tyre_radii(self):
+        crossover, gt = self.dimensions('WheelRadius')
+        self.assertAlmostEqual(crossover, self.car.m.wheel * self.car.scale, places=6)
+        self.assertAlmostEqual(gt, pc.gt_constants()['radius'], places=6)
+        for name, pack, radius in [('Crossover', self.pack, crossover), ('Vltava', pc.read_pack(pc.GT_PACK), gt)]:
+            wheel_parts = {b['part'] for b in pack if b['part'].startswith('wheel')}
+            self.assertEqual(len(wheel_parts), 4, name)
+            self.assertEqual(wheel_parts, set(pc.bake.WHEELS), name)
+            for part in sorted(wheel_parts):
+                with self.subTest(car=name, wheel=part):
+                    tyre_plane = np.concatenate([b['P'][b['I'].ravel(), 1:] for b in pack if b['part'] == part])
+                    self.assertAlmostEqual(np.linalg.norm(tyre_plane, axis=1).max(), radius, places=6)
+                    # The GT tread's polygon misses the exact Z extrema by
+                    # 0.072 mm across the diameter.
+                    np.testing.assert_allclose(np.ptp(tyre_plane, axis=0), 2 * radius, rtol=0, atol=.0001)
 
     def test_door_sweep_and_body_envelope(self):
         hx, hz = pc._floats(self.model, r'CrossHingeX = ([.\d]+f), CrossHingeZ = ([.\d]+f)')

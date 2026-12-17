@@ -584,6 +584,25 @@ Shader "Prague Drive/Surface"
             #include "PragueRoom.hlsl"
             #include "PragueRainGlass.hlsl"
 
+            half4 BakeryGlass(half3 env, half3 glint, half3 n, half3 eye, half3 sun, half fog)
+            {
+                // A clear slab has two reflecting interfaces. Keep a small
+                // loss in the body and a little transmission at grazing.
+                half edge = 1 - saturate(dot(n, eye));
+                half front = .04h + .96h * Pow4(edge) * edge;
+                half mirror = 1.88h * front / (1 + front);
+                half absorption = .025h + .008h * edge;
+                half alpha = mirror + absorption * (1 - mirror);
+                // Tone-map the reflected street before weighting it for the
+                // existing straight-alpha blend. The display-space highlight
+                // needs its own coverage, even on a nearly clear front view.
+                half3 street = Atmosphere(env * half3(.96h, .99h, 1), fog, eye, sun);
+                half3 gleam = MixFogColor(saturate(glint * .5h), half3(0,0,0), fog);
+                half weight = min(.0966h, 1 - alpha);
+                alpha += weight * max(gleam.r, max(gleam.g, gleam.b));
+                return half4((mirror * street + weight * gleam) / alpha, alpha);
+            }
+
             half3 AndelCrossingPaint(half3 pigment, half grain, float3 pos)
             {
                 float fade = 1 - smoothstep(6, 18, distance(GetCameraPositionWS().xz, pos.xz));
@@ -725,10 +744,17 @@ Shader "Prague Drive/Surface"
                 half3 direct = LightingPhysicallyBased(brdf, sun, n, v, _PragueWeather > 0);
                 if (_Mode == 2)
                 {
-                    half3 tint = _Finish == 12 ? half3(.72,.81,.83) : half3(.65,.81,.94);
-                    half3 window = paint.rgb * .21 + env * tint * (.33 + 1.08 * grazing);
-                    window += min(direct, half3(2,1.8,1.6)) * .35;
-                    half alpha = saturate(opacity * (1.30 + .88 * grazing));
+                    half3 window;
+                    half alpha;
+                    // Alpha 55 in the shared shop-glass batch tags the bakery.
+                    UNITY_BRANCH if (_Finish == 9 && abs(input.color.a * 255 - 55) < .5)
+                        return BakeryGlass(env, direct, n, v, sun.direction, fog);
+                    {
+                        half3 tint = _Finish == 12 ? half3(.72,.81,.83) : half3(.65,.81,.94);
+                        window = paint.rgb * .21 + env * tint * (.33 + 1.08 * grazing);
+                        window += min(direct, half3(2,1.8,1.6)) * .35;
+                        alpha = saturate(opacity * (1.30 + .88 * grazing));
+                    }
                     // The GT uses its shaped pane gate. The crossover's own
                     // seat-view surface supplies the (x, s) mask in UV0.
                     UNITY_BRANCH if (_PragueRainGlass.x > 0 && _Finish == 0)

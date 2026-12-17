@@ -13,7 +13,6 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from playwright.sync_api import sync_playwright
 from shapely import LineString, Point, get_coordinates, line_interpolate_point
 
 from finishes import curvature, enamel, lenses, optics, panels
@@ -64,6 +63,8 @@ def timetable():
 
 
 def source(chromium):
+    from playwright.sync_api import sync_playwright
+
     bundle = subprocess.check_output(['node', '--input-type=module', '-e', """
         import {build} from 'vite'
         const out = await build({configFile:false, publicDir:false, logLevel:'error',
@@ -103,7 +104,7 @@ def signs():
 
     line('7', 119, 101, 211, '#ffde9a')
     draw.rectangle((225, 23, 232, 177), '#806f54')
-    line('NA KNÍŽECÍ', 631, 100, 143, '#ffe6af')
+    line('NÁDRAŽNÍ', 631, 100, 148, '#ffe6af')
     draw.rectangle((0, 201, 512, 511), '#bd2228')
     line('7246', 256, 290, 166, '#ffecca')
     line('P R A H A', 256, 445, 101, '#ffecca')
@@ -201,8 +202,12 @@ def coach(pieces):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chromium', default=shutil.which('chromium'))
+    parser.add_argument('--signs-only', action='store_true', help='Regenerate the outbound coach board atlas')
     args = parser.parse_args()
     ART.mkdir(parents=True, exist_ok=True)
+    if args.signs_only:
+        signs()
+        return
     timetable()
     signs()
     enamel(ART / 'Enamel.jpg')

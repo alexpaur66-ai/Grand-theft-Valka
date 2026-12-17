@@ -11,10 +11,10 @@ namespace PragueDrive
     {
         public static readonly IReadOnlyList<string> Required = Array.AsReadOnly(new[]
         {
-            "Car/Vltava", "Car/Crossover", "Cabin/Cockpit", "Cabin/Glove", "Architecture/Street", "Architecture/Andel", "Architecture/Distance", "Smichov/Street",
+            "Car/Vltava", "Car/Crossover", "Car/Drivers", "Cabin/Cockpit", "Cabin/Glove", "Architecture/Street", "Architecture/Andel", "Architecture/Distance", "Smichov/Street",
             "Smichov/Houses", "Smichov/Foliage", "Smichov/Fixtures", "Fleet/Parked", "Traffic/Motors",
-            "Transit/Tram", "Crowd/Residents", "Smichov/Details", "Smichov/Gardens", "Smichov/Bank",
-            "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge", "Smichov/DomovyLife",
+            "Transit/Tram", "Transit/PlatformBoard", "Crowd/Residents", "Smichov/Details", "Smichov/Gardens", "Smichov/Bank",
+            "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge", "Smichov/DomovyLife", "Smichov/RadlickaEdge",
             "Smichov/Konvarce", "Smichov/GardenWindow", "Smichov/SouthCourt", "Smichov/SouthGardens",
             "Flats/Hill", "Flats/City", "Flats/CityLamp", "Flats/PrintShop", "Flats/GardenListening"
         });
@@ -98,6 +98,7 @@ namespace PragueDrive
         internal static bool IsFixtureBatch(string key, Entry item) =>
             key == "Smichov/Fixtures" ||
             (key == "Smichov/Domovy" && item.mode == "unlit" && item.name == "Domovy · side entry lamp") ||
+            (key == "Smichov/Konvarce" && item.mode == "unlit" && item.name == "Konvářce awning lamps") ||
             (key == "Smichov/Terminal" && item.mode == "unlit" &&
              (item.name.StartsWith("Terminal edge Furniture ", StringComparison.Ordinal) ||
               item.name.StartsWith("South hill Furniture ", StringComparison.Ordinal)));

@@ -6,6 +6,9 @@ namespace PragueDrive
     public sealed partial class PragueGame
     {
         readonly LookBackTape replayTape = new();
+        StreetMotionTape streetTape;
+        StreetCarPose[] replayCars;
+        StreetTramPose[] replayTrams;
         LookBackPlayer replay;
         (Vector3 position, Quaternion rotation, float fieldOfView) liveLens;
         PragueAtmosphere.Look liveLook;
@@ -16,6 +19,12 @@ namespace PragueDrive
         internal bool HighReplay => highReplay;
         internal bool ReplayPad => useController && controller.Status == XboxInputStatus.Connected;
 
+        void ClearReplay()
+        {
+            replayTape.Clear();
+            streetTape?.Clear();
+        }
+
         void RecordReplayReset()
         {
             if (replayTape.Count == 0) return;
@@ -25,6 +34,7 @@ namespace PragueDrive
 
         void RecordReplay(float seconds)
         {
+            int segment = replayTape.Segment;
             if (Car.RestoredSafePose) replayTape.MarkCut();
             var flags = LookBackLamps.None;
             if (Lights) flags |= LookBackLamps.Headlights;
@@ -32,11 +42,19 @@ namespace PragueDrive
             if (RightBlink) flags |= LookBackLamps.Right;
             if (Car.Braking) flags |= LookBackLamps.Brake;
             if (Car.Reversing) flags |= LookBackLamps.Reverse;
-            replayTape.Record(seconds, new LookBackFrame {
+            bool recorded = replayTape.Record(seconds, new LookBackFrame {
                 Pose = Ride, Speed = Car.Speed, Rain = rain, Wetness = Car.Wetness,
                 WorldTime = DriveTime, Weather = (byte)LightPreset, Signals = junction.Displayed,
-                Lamps = flags, Impact = Car.TouchedObstacle
+                Platforms = platformDisplays.Live, Lamps = flags, Impact = Car.TouchedObstacle
             });
+            if (!recorded || vehicles == null) return;
+            if (streetTape == null)
+            {
+                streetTape = StreetMotionCapture.Tape(vehicles, replayTape.WindowSeconds);
+                replayCars = new StreetCarPose[streetTape.CarCount];
+                replayTrams = new StreetTramPose[streetTape.TramCount];
+            }
+            StreetMotionCapture.Record(streetTape, replayTape.Newest, vehicles, replayTape.Segment != segment);
         }
 
         bool ReplayInput(XboxDriveInput pad, bool menu)
@@ -94,9 +112,13 @@ namespace PragueDrive
 
         void SetReplayActors(bool hidden)
         {
-            trafficView.SetReplayHidden(hidden);
-            vehicles.SetReplayHidden(hidden);
             crowd.SetReplayHidden(hidden);
+            if (hidden) return;
+            platformDisplays.Show(platformDisplays.Live);
+            trafficView.SetReplayHidden(false);
+            trafficView.Sync(DriveTime);
+            vehicles.Tram.PlaceLive();
+            vehicles.ReturnTram?.PlaceLive();
         }
 
         void DrawReplayFrame()
@@ -105,9 +127,21 @@ namespace PragueDrive
             var look = (PragueAtmosphere.Look)frame.Weather;
             if (LightPreset != look) atmosphere.Apply(look);
             junction.Display(frame.Signals, SignalDaylight);
+            platformDisplays.Show(frame.Platforms);
             Shader.SetGlobalFloat(BreezeTime, frame.WorldTime);
             skids.ShowEarlier(DriveTime - frame.WorldTime);
             gt.PlaceReplay(Car, frame, ground);
+            if (streetTape != null && streetTape.TrySample(replay.TapeTime, replayCars, replayTrams))
+            {
+                trafficView.ShowReplay(replayCars, frame.WorldTime);
+                vehicles.Tram.PlaceReplay(replayTrams[0]);
+                if (replayTrams.Length > 1) vehicles.ReturnTram?.PlaceReplay(replayTrams[1]);
+            }
+            else
+            {
+                trafficView.SetReplayHidden(true);
+                vehicles.SetReplayHidden(true);
+            }
             LookBackCamera.Shot(replayTape, replay.TapeTime, frame, highReplay, ground, sight, out var eye, out var aim);
             var position = new Vector3(eye.X, eye.Y, eye.Z);
             var target = new Vector3(aim.X, aim.Y, aim.Z);
@@ -162,7 +196,6 @@ namespace PragueDrive
             }
             if (sky) sky.SetFloat(CloudCoverage, atmosphere.Coverage(frame.Rain));
             shower?.Sync(lens, Car, frame.Pose, frame.WorldTime, frame.Rain, replaySpeed: frame.Speed);
-            vltava?.UpdateMirror(lens, false);
         }
     }
 }

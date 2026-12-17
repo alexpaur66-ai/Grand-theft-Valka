@@ -6,7 +6,7 @@ using PragueDrive;
 
 static partial class Program
 {
-    enum From { Street, CityFlat, HillFlat, Tram, Fotografie }
+    enum From { Street, CityFlat, HillFlat, Tram, Fotografie, ReturnTram }
     static readonly WalkBackGuide Guide = new WalkBackGuide();
     static readonly ConstructorInfo ShopVisit = typeof(FlatVisit).GetConstructor(
         BindingFlags.Instance | BindingFlags.NonPublic, null,
@@ -15,9 +15,9 @@ static partial class Program
     static void LeaveLocation(Scene scene, From origin, Vector2 start, float facing, int hz)
     {
         var walker = scene.Walk;
-        if (origin == From.Tram)
+        if (origin == From.Tram || origin == From.ReturnTram)
         {
-            RideToTerminus(scene, hz);
+            RideToTerminus(scene, hz, origin == From.ReturnTram);
             return;
         }
         if (origin == From.Fotografie)
@@ -59,30 +59,32 @@ static partial class Program
             "Flat exit did not preserve the outdoor landing or the parked car");
     }
 
-    static void RideToTerminus(Scene scene, int hz)
+    static void RideToTerminus(Scene scene, int hz, bool returning = false)
     {
         var car = scene.Car;
-        var tram = scene.Vehicles.Tram;
+        var tram = returning ? scene.Vehicles.ReturnTram : scene.Vehicles.Tram;
+        string start = returning ? "Nádražní" : "Anděl";
+        string end = returning ? "Anděl" : "Nádražní";
         var walker = scene.Walk;
         var visit = new TramVisit();
         float dt = 1f / hz;
-        walker.Arrive(car, TramVisit.Pin, 0);
+        walker.Arrive(car, returning ? TramVisit.ReturnPin : TramVisit.Pin, 0);
         var answer = visit.Call(walker, tram, car);
-        Check(answer <= TramWait.Holding, $"Boarding request from Anděl gave {answer}");
+        Check(answer <= TramWait.Holding, $"Boarding request from {start} gave {answer}");
         for (int frame = 0; frame < 14 * hz && !tram.Aboard; ++frame)
         {
             visit.Advance(dt, walker, tram, car);
             if (!visit.Busy && tram.SafeBoarding && !tram.Aboard) visit.Call(walker, tram, car);
             scene.Vehicles.Step(car, dt, tram.Aboard ? default : walker.Body);
         }
-        if (!tram.Aboard) throw new InvalidOperationException("Return-route fixture could not board at Anděl");
+        if (!tram.Aboard) throw new InvalidOperationException("Return-route fixture could not board at " + start);
         for (int frame = 0; frame < 48 * hz && !(tram.SafeAlighting && tram.StopType == TramStop.FarEnd); ++frame)
         {
             scene.Vehicles.Step(car, dt);
             scene.Crowd.Step(car, dt, default, new Vector2(tram.X, tram.Z));
         }
-        if (!TramVisit.TryLeave(walker, tram, car)) throw new InvalidOperationException("Return-route fixture could not alight at Nádražní");
-        Check(walker.CarDistance > 140 && walker.AtParkedVehicle(car), "Tram transfer moved the car or missed Nádražní");
+        if (!TramVisit.TryLeave(walker, tram, car)) throw new InvalidOperationException("Return-route fixture could not alight at " + end);
+        Check(walker.CarDistance > 140 && walker.AtParkedVehicle(car), "Tram transfer moved the car or missed " + end);
     }
 
     static void GuideLifecycle(Scene scene, FreeDriveMap.Place gt, Vector2 tramEnd, Vector2 photo)

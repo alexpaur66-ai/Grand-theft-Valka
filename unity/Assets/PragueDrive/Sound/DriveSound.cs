@@ -185,7 +185,7 @@ namespace PragueDrive
             {
                 var body = source.Boxes[0];
                 exterior = TramExterior.At(source.X - at.x, source.Z - at.z, right.x, right.z,
-                                           source.Speed, source.Bell, source.Braking, source.X, source.Z);
+                                           source.Speed, source.Bell, source.Braking, source.X, source.Z, source.DriveEffort);
                 doors = TramDoorListener.At(source.Doors, source.X, source.Z, body.S, body.C,
                                              at.x, at.z, right.x, right.z);
             }

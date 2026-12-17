@@ -34,23 +34,23 @@ static class Program
         internal void Play()
         {
             var parked = CarPose;
-            game.Tick();
-            Tap(LeftShoulder);
-            game.Require(game.State == Mode.Replay, "LB did not open driving replay");
-            Tap(LeftShoulder);
-            game.Require(game.State == Mode.Driving, "LB did not leave replay");
+            Idle(3 * Hz);
+            ControllerReplay();
             Tap(View);
             game.Require(game.State == Mode.Photo && !game.OnFoot, "View did not open the car orbit");
             PhotoAim(false);
             Tap(B);
+            double beforeExit = game.ReplayNewest;
             game.Tick(DPadDown, ly: short.MaxValue);
             game.Require(game.OnFoot, "D-pad Down did not leave the stopped GT after replay");
+            game.RequireFreshHistory(beforeExit, 0);
             var door = Position;
             for (int i = 0; i < 45; i++) game.Tick(ly: short.MaxValue);
             game.Require(Position == door, "The stick held across the car exit moved the walker");
             game.Tick();
             Tap(LeftShoulder);
             game.Require(game.State == Mode.Driving, "LB opened replay on foot");
+            game.RequireFreshHistory(beforeExit, 0);
             Tap(A | X); // The fixture throws if either driving command is reached.
 
             KeyboardAndPhoto();
@@ -96,11 +96,47 @@ static class Program
             for (int i = 0; i < waypoints.Length; i++)
                 WalkTo(waypoints[i], stop: i == waypoints.Length - 1);
             game.Require(game.walk.CanEnter, "The guide missed the parked door");
-            Tap(Y);
+            game.Tick(Y);
             game.Require(!game.OnFoot && CarPose == parked, "Y did not re-enter the original parked GT");
+            game.RequireFreshHistory(beforeExit, 0);
+            game.Tick();
+            game.RequireFreshHistory(beforeExit, 1);
             Console.WriteLine($"PASS Anděl to Nádražní and back to the parked GT at {Hz} Hz "
                 + $"({Time.frameCount / (float)Hz:F1} simulation seconds, {game.Polls} injected polls)");
             VehicleSwitch();
+            SceneCuts();
+        }
+
+        void ControllerReplay()
+        {
+            game.RequireCurrentCapture();
+            var live = game.LiveStreet;
+            double newest = game.ReplayNewest;
+            Tap(LeftShoulder);
+            game.Require(game.State == Mode.Replay && game.Replay.Length >= 2 && game.StreetShowingReplay,
+                "LB did not open the recorded player and street history");
+            Tap(A);
+            game.RequirePresentedHistory();
+            var earlier = game.ReplayStreet;
+            double paused = game.Replay.TapeTime;
+            Idle(5);
+            game.Require(game.Replay.Paused && game.Replay.TapeTime == paused && game.ReplayStreet.Equals(earlier),
+                "A did not hold the actor and player replay frame");
+            Tap(DPadRight);
+            game.RequirePresentedHistory();
+            var later = game.ReplayStreet;
+            game.Require(game.Replay.TapeTime > paused && later.Saloon.Model == 5 &&
+                later.Saloon.Travel > earlier.Saloon.Travel && later.Andel.Present && later.Return.Present &&
+                later.Andel.Station > earlier.Andel.Station, "Right scrub did not move the saloon and tram history");
+            Tap(DPadLeft);
+            game.RequirePresentedHistory();
+            game.Require(game.Replay.TapeTime <= paused && game.ReplayStreet.Saloon.Travel <= earlier.Saloon.Travel,
+                "Left scrub did not return to the earlier actor states");
+            Tap(LeftShoulder);
+            game.Require(game.State == Mode.Driving && !game.StreetShowingReplay && !game.ReplayStreet.Andel.Present &&
+                !game.ReplayStreet.Return.Present && game.LiveStreet == live && game.ReplayNewest == newest,
+                "Replay seek or exit left a stale view or advanced the city");
+            Console.WriteLine("PASS controller replay captures and scrubs the live saloon and both services, then restores the city");
         }
 
         void PhotoAim(bool walking)
@@ -215,15 +251,35 @@ static class Program
         {
             var parked = CarPose;
             int cameraChanges = game.DriveCameraChanges;
+            Idle(2 * Hz);
+            double beforePaint = game.ReplayNewest;
+            game.Tick(keys: new[] { Key.Z });
+            game.RequireFreshHistory(beforePaint, 1);
+            Tap(LeftShoulder);
+            game.Require(game.State == Mode.Driving && !game.StreetShowingReplay,
+                "LB reopened a stale replay immediately after the paint change");
+            Idle(2 * Hz);
+            double beforeSwitch = game.ReplayNewest;
             game.Tick(Y, keys: new[] { Key.F5 });
             game.Require(game.Car.IsCrossover && CarPose == parked, "F5 did not switch to the parked crossover");
+            game.RequireFreshHistory(beforeSwitch, 0);
             game.Tick(Y | DPadDown | View);
             game.Require(game.State == Mode.Driving && !game.OnFoot && game.DriveCameraChanges == cameraChanges,
                 "A held button leaked into the crossover after switching");
+            game.RequireFreshHistory(beforeSwitch, 1);
             game.Tick();
             Tap(Y);
             game.Require(game.DriveCameraChanges == cameraChanges + 1, "The crossover lost fresh inputs after neutral");
-            Console.WriteLine("PASS held controller inputs stay suppressed through the vehicle switch");
+            Console.WriteLine("PASS paint and vehicle changes discard both histories and preserve the input guard");
+        }
+
+        void SceneCuts()
+        {
+            Idle(2 * Hz);
+            game.RequireResetCut(Key.Alpha3);
+            Idle(30);
+            game.RequireResetCut(Key.X);
+            Console.WriteLine("PASS travel and recovery record same-time cuts with both sides and no stale actor frames");
         }
 
         void Tap(PadButtons buttons)
