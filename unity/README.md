@@ -53,7 +53,7 @@ Stop at Anděl with **Space**. Press **F5** in the driver’s seat, release the 
 
 [View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
 
-You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and engine sound. The live mirror, gloves, glass droplets and wipers are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
+You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. The live mirror, gloves, glass droplets and wipers are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
 
 ## Controls
 
@@ -206,6 +206,12 @@ Hold **Shift** with the accelerator for a gentle approach to parked cars and nar
 Leave the gold line in Anděl for Stroupežnického and Karla Engliše, or try Kroupova and K Závěrce uphill. Both pairs connect back to the suggested route. Watch for parked cars near the middle of the lane. The map and street labels help you find the way back.
 
 On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels rise onto the pavement, stop with **Space**, then reverse off. The suspension follows the curve of each tyre over the edge. The [side street checks](Checks/SideStreets/Program.cs) exercise both detours in both directions and the curb manoeuvre at six frame rates.
+
+## Compare the engines
+
+[Listen to both cars in stereo](../docs/unity/Two-cars.mp3). First the Vltava GT, then the crossover at **13.5 seconds**. Each run accelerates on the same stretch of asphalt. Listen for the change as the camera moves inside, the gear changes, and the tyre wash after lifting off. The crossover reaches fourth a little later.
+
+Both cars use the game’s synthesizer and the same scripted pedals. The [cockpit preview](../docs/unity/Crossover-HUD.jpg) combines the game’s instruments and radio display with an offline render of the view from Anděl. The hill challenge requires the GT. These previews use simulated timing.
 
 ## Hear the GT under load
 
