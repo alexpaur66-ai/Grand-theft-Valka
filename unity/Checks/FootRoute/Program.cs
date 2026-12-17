@@ -99,18 +99,19 @@ static partial class Program
             new Vector2(-.133f, -18.298f), new Vector2(-2.133f, -16.298f), new Vector2(-16.133f, -10.298f),
             new Vector2(-18.133f, -8.298f), new Vector2(-36.133f, -1.298f) };
         SaloonBodyChanged();
-        // The saloon's landing moves the end of the A* search by 30 cm.
-        // Its shorter diagonal crosses z=-35.8 at x=5.5, then rejoins the
-        // existing approach. Keep the GT and crossover reference unchanged.
-        var saloonReference = (Vector2[])reference.Clone();
-        saloonReference[0] = new Vector2(5.5f, -35.798f);
+        // On the lidar ground (2026-12-17) the GT and crossover routes take
+        // the shorter diagonal that crosses z=-35.8 at x=5.5, and the saloon
+        // route, whose landing ends the A* search 30 cm away, takes the
+        // walked line at x=1.867. Both rejoin the same approach after that.
+        var diagonalReference = (Vector2[])reference.Clone();
+        diagonalReference[0] = new Vector2(5.5f, -35.798f);
         foreach (var vehicle in Bodies)
         {
             string car = vehicle == VehicleBody.Gt ? "GT" : vehicle.ToString().ToLowerInvariant();
             bool saloon = vehicle == VehicleBody.Saloon;
             var tramRoute = Case(scene, $"Tram end → {car} at Anděl", andel, tramEnd, 0, saloon ? 165 : 330, vehicle, From.Tram);
             float worst = 0;
-            foreach (var r in saloon ? saloonReference : reference) worst = Max(worst, ToPolyline(r, tramRoute));
+            foreach (var r in saloon ? reference : diagonalReference) worst = Max(worst, ToPolyline(r, tramRoute));
             Console.WriteLine($"  Tram return reference points within {worst:F2} m of the route");
             Check(worst < 3, "Tram route strays from the known-good walk back");
             Case(scene, $"Anděl flat door → {car} at Anděl", andel, city.Door + city.Outward*.6f, 0, 120, vehicle, From.CityFlat);
