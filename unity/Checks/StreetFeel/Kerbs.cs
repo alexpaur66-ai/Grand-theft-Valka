@@ -28,7 +28,7 @@ static class Kerbs
         };
     }
 
-    public static Outcome Cross(Func<ICar> make, float cm, float angle, float kph, bool up, int hz = 120)
+    public static Outcome Cross(Func<ICar> make, float cm, float angle, float kph, bool up, int hz = 120, int measureHz = 60)
     {
         var car = make();
         var lane = Lip(cm / 100, angle, up);
@@ -61,7 +61,7 @@ static class Kerbs
             }
             car.Step(dt, gas, brake, 0, false);
         }
-        var samples = trace.Frames.Count > 8 ? trace.Resample() : new List<FeelTrace.Sample>();
+        var samples = trace.Frames.Count > 8 ? trace.Resample(measureHz) : new List<FeelTrace.Sample>();
         float v = samples.Count > 0 ? samples.Max(p => Abs(p.Vertical)) : 0;
         float cr = samples.Count > 0 ? samples.Max(p => p.Corner) : 0;
         float pr = samples.Count > 0 ? samples.Max(p => Abs(p.PitchRate)) : 0;
@@ -155,7 +155,7 @@ static class Kerbs
               "prototype does not cut the worst corner jolt by 30%");
         check(Worst(low.Select(key => rubber[key]), o => o.Intrusion) <= .036f, "prototype wheel intrudes more than 3.6 cm");
 
-        // Frame dependence: the same kerbs at 30, 60 and 144 Hz input rates.
+        // Frame dependence: the same kerbs at 30, 60, 120 and 144 Hz input rates.
         if (quick) return;
         Console.WriteLine();
         Console.WriteLine("Frame dependence (15 cm, 90°/45°/20°, 15 and 30 km/h, up), peak corner vertical m/s² at 30 / 60 / 120 / 144 Hz");
@@ -165,7 +165,7 @@ static class Kerbs
             foreach (float a in Angles)
             foreach (float k in new[] { 15f, 30f })
             {
-                var v = new[] { 30, 60, 120, 144 }.Select(hz => Cross(make, 15, a, k, true, hz).Corner).ToArray();
+                var v = new[] { 30, 60, 120, 144 }.Select(hz => Cross(make, 15, a, k, true, hz, 30).Corner).ToArray();
                 spread = Max(spread, v.Max() - v.Min());
                 Console.WriteLine($"  {name,-10} {a,2:F0}° {k,2:F0} km/h: {string.Join(" / ", v.Select(x => x.ToString("F0")))}");
             }

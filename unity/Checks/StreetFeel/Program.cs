@@ -12,9 +12,33 @@ static class StreetFeel
     static int failures;
     static void Check(bool ok, string what) { if (!ok) { failures++; Console.WriteLine("FAIL  " + what); } }
 
+    static void CheckDerivatives()
+    {
+        foreach (int hz in new[] { 30, 60, 120 })
+        {
+            var trace = new FeelTrace();
+            for (int i = 0; i <= hz; ++i)
+            {
+                float t = i / (float)hz;
+                float height = .5f * t * t;
+                trace.Add(new FeelTrace.Frame { T = t, Heave = height, C3 = -height,
+                    Yaw = (float)Math.IEEERemainder(175 + 30 * height, 360), Roll = -4 * t });
+            }
+            foreach (int clock in new[] { 30, 60 })
+            {
+                var data = trace.Resample(clock);
+                Check(data.Count == Math.Min(clock, hz) - 3 &&
+                    data.All(p => Abs(p.Vertical - 1) < .002f && Abs(p.Corner - 1) < .002f &&
+                        Abs(p.YawAccel - 30) < .18f && Abs(p.RollRate + 4) < .001f),
+                    $"Accelerating height, corner and wrapped yaw at {hz} Hz on a {clock} Hz clock");
+            }
+        }
+    }
+
     static int Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        CheckDerivatives();
         bool wet = args.Contains("--wet"), quick = args.Contains("--quick");
         if (args.Contains("--sweep")) { Kerbs.Sweep(); return 0; }
         var district = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
@@ -32,7 +56,7 @@ static class StreetFeel
             {
                 string run = $"{dir} {cap:F0}km/h {hz}Hz {model}";
                 var r = Drive.Run(route, district.Sample, district.Obstacles, hz, cap, wet ? 1 : 0, make);
-                var samples = r.Trace.Resample();
+                var samples = r.Trace.Resample(30);
                 var jolts = Jolts.Find(samples, run, .25f);
                 // Drop display-clock artifacts before a stronger 144 Hz peak can
                 // hide a neighbouring contact in the five-metre clustering.

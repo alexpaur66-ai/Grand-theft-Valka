@@ -4,8 +4,8 @@ using System.Numerics;
 using PragueDrive;
 using static System.MathF;
 
-// Records the GT pose each rendered frame and resamples it on a fixed 1/60 s
-// clock, so runs at 30, 60, 120 and 144 Hz can be compared directly.
+// Compare at or below the slowest capture rate in a group. Differentiating
+// extra linear midpoints gives alternating zero and double acceleration.
 sealed class FeelTrace
 {
     public struct Frame
@@ -15,7 +15,6 @@ sealed class FeelTrace
     }
 
     public readonly List<Frame> Frames = new();
-    public const float Grid = 1f / 60f;
 
     public void Add(Frame f) => Frames.Add(f);
 
@@ -44,27 +43,35 @@ sealed class FeelTrace
         public float PitchRate, RollRate, YawAccel, SteerRate; // deg/s, deg/s, deg/s², deg/s
     }
 
-    public List<Sample> Resample()
+    public List<Sample> Resample(int ceilingHz = 60)
     {
+        if (ceilingHz <= 0) throw new ArgumentOutOfRangeException(nameof(ceilingHz));
+        if (Frames.Count < 5) return new List<Sample>();
+        double start = Frames[0].T, span = Frames[^1].T - start;
+        if (!(span > 0)) throw new InvalidOperationException("Expected a positive trace duration.");
+        double interval = Math.Max(1.0 / ceilingHz, span / (Frames.Count - 1));
+        float step = (float)interval;
         var grid = new List<Frame>();
-        float end = Frames[^1].T;
-        for (float t = Frames[0].T; t <= end; t += Grid) grid.Add(At(t));
+        // Derive each timestamp from its index. Accumulating floats drifts
+        // by multiple frames during a slow run through the district.
+        for (int i = 0; i * interval <= span + 1e-6; ++i)
+            grid.Add(At((float)(start + i * interval)));
         var result = new List<Sample>();
         for (int i = 2; i < grid.Count - 2; ++i)
         {
             var p = grid[i - 1]; var c = grid[i]; var n = grid[i + 1];
-            float yawRateA = (float)Math.IEEERemainder(c.Yaw - p.Yaw, 360) / Grid;
-            float yawRateB = (float)Math.IEEERemainder(n.Yaw - c.Yaw, 360) / Grid;
+            float yawRateA = (float)Math.IEEERemainder(c.Yaw - p.Yaw, 360) / step;
+            float yawRateB = (float)Math.IEEERemainder(n.Yaw - c.Yaw, 360) / step;
             result.Add(new Sample
             {
                 F = c,
-                Vertical = (n.Heave - 2 * c.Heave + p.Heave) / (Grid * Grid),
+                Vertical = (n.Heave - 2 * c.Heave + p.Heave) / (step * step),
                 Corner = Max(Max(Abs(n.C0 - 2 * c.C0 + p.C0), Abs(n.C1 - 2 * c.C1 + p.C1)),
-                             Max(Abs(n.C2 - 2 * c.C2 + p.C2), Abs(n.C3 - 2 * c.C3 + p.C3))) / (Grid * Grid),
-                PitchRate = (n.Pitch - p.Pitch) / (2 * Grid),
-                RollRate = (n.Roll - p.Roll) / (2 * Grid),
-                YawAccel = (yawRateB - yawRateA) / Grid,
-                SteerRate = (n.Steer - p.Steer) / (2 * Grid),
+                             Max(Abs(n.C2 - 2 * c.C2 + p.C2), Abs(n.C3 - 2 * c.C3 + p.C3))) / (step * step),
+                PitchRate = (n.Pitch - p.Pitch) / (2 * step),
+                RollRate = (n.Roll - p.Roll) / (2 * step),
+                YawAccel = (yawRateB - yawRateA) / step,
+                SteerRate = (n.Steer - p.Steer) / (2 * step),
             });
         }
         return result;
@@ -96,8 +103,11 @@ static class Jolts
             var j = new Jolt(samples[i], run);
             if (j.Score < threshold) continue;
             bool peak = true;
-            for (int k = Math.Max(0, i - 15); k < Math.Min(samples.Count, i + 16) && peak; ++k)
-                if (k != i && new Jolt(samples[k], run).Score > j.Score) peak = false;
+            // Keep the same quarter-second peak window on both clocks.
+            for (int k = i - 1; k >= 0 && samples[i].F.T - samples[k].F.T <= .2501f && peak; --k)
+                if (new Jolt(samples[k], run).Score > j.Score) peak = false;
+            for (int k = i + 1; k < samples.Count && samples[k].F.T - samples[i].F.T <= .2501f && peak; ++k)
+                if (new Jolt(samples[k], run).Score > j.Score) peak = false;
             if (!peak) continue;
             if (found.Count > 0 && Abs(found[^1].S - j.S) < 4f)
             {
