@@ -378,6 +378,7 @@ namespace PragueDrive
                             RestorePreferences();
                             skids = new GtSkidView(transform, ground);
                             ResetTo(Map.Starts[0]);
+                            LoadParkingMemory();
                             rig.Opening(Ride);
                             Status = "Anděl";
                             break;
@@ -402,6 +403,7 @@ namespace PragueDrive
         void ResetTo(FreeDriveMap.Place p)
         {
             EndReplay(interrupted: true, resumeAudio: false);
+            ResetParkingStop();
             CancelWalkBack();
             Challenges.Invalidate(Car, teleported: true);
             flats.Exit();
@@ -520,6 +522,7 @@ namespace PragueDrive
                     Show("Move closer to either door of the car");
                     return;
                 }
+                ResetParkingStop();
                 CancelWalkBack();
                 CloseGt();
                 gt.SetOccupied(true);
@@ -535,12 +538,15 @@ namespace PragueDrive
                     Show("Hold Space to stop before getting out");
                     return;
                 }
+                bool settled = parkingStill >= ParkingSafety.SettledSeconds && Car.BodySpeed <= DriveModel.Stopped;
                 if (!walk.TryExit(Car))
                 {
                     Show(Pin.Name == HillGarage.Name && HillGarage.AtEntrance(Car.X, Car.Z)
                         ? HillGarage.DoorRoom : "Doors blocked    /    Park in a clearer spot");
                     return;
                 }
+                ResetParkingStop();
+                readyToRemember = settled;
                 // Park resets the ride and contacts even while the suspension is settling.
                 Presentation.Snap(Car);
                 signals = default;
@@ -621,6 +627,7 @@ namespace PragueDrive
                     return false;
                 }
             }
+            ResetParkingStop();
             ClearReplay();
             Presentation.Snap(Car); // new body and wheelbase
             CancelWalkBack();
@@ -676,6 +683,7 @@ namespace PragueDrive
         internal void ToggleMap()
         {
             dashboard.CloseExplorer();
+            ParkingNotice = "";
             ResetControllerInput();
             if (State == Mode.Map)
             {
@@ -943,6 +951,17 @@ namespace PragueDrive
                 || pad.WasPressed(XboxDriveButtons.Accept);
             bool recover = Pressed(KeyCode.X) || pad.WasPressed(XboxDriveButtons.Recover);
             bool changeSeat = Pressed(KeyCode.F) || foot.Has(WalkCommand.ChangeSeat);
+            if (ParkingKeys(pad)) return;
+            if (State == Mode.Ready && CanContinueParking && (recover || Pressed(KeyCode.R)))
+            {
+                Drive();
+                return;
+            }
+            if (State == Mode.Ready && accept && CanContinueParking)
+            {
+                ContinueFromTitle();
+                return;
+            }
             if (State == Mode.Ready && (go || stop || accept || changeSeat))
             {
                 Drive();
@@ -1112,6 +1131,7 @@ namespace PragueDrive
                 brake = waitForRelease ? 0 : controls.Brake;
                 Car.Step(dt, throttle, brake, controls.Steer, handbrake, Manoeuvring);
                 Presentation.Advance(Car, dt);
+                TrackParkingStop(dt);
                 signals.Update(Car, dt, Input.GetKeyDown(KeyCode.Q), Input.GetKeyDown(KeyCode.E),
                                Input.GetKeyDown(KeyCode.H));
                 Trip += Mathf.Abs(Car.Speed) * dt;

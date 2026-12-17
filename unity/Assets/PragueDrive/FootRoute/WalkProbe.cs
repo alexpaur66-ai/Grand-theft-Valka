@@ -26,7 +26,7 @@ namespace PragueDrive
         internal bool DoorPassage(int side)
         {
             if (!Active) return false;
-            Vector2 door = Center + Right*(side*DriveModel.HalfWidth), leg = DoorLanding(side) - door;
+            Vector2 door = Center + Right*(side*parked.HalfWidth), leg = DoorLanding(side) - door;
             if (leg.LengthSquared() > Reach*Reach) return false;
             var sweep = new Sweep { Start = door, Delta = leg, Fraction = 1 };
             if (cells.TryGetValue((Cell(door.X), Cell(door.Y)), out var local))
