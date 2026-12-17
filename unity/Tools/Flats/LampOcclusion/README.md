@@ -1,0 +1,65 @@
+# Bedside lamp furniture shadows (tasks 416–418)
+
+The bedside lamp in the Anděl flat ([CityLamp](../CityLamp/README.md), #299) lights the bedroom with a shader term that has no shadows. Its own traced comparison found 14% of bedroom vertices too bright by more than 0.05, worst around the radio and console. This folder prototypes a cheap fix: six analytic box occluders tested once per lit pixel. Nothing is installed; [install.py](install.py) is the integration change.
+
+![Two close views at night: installed term, with boxes, traced reference](views.jpg)
+
+Left to right in each row: installed term, with the six boxes, 16-sample traced reference. Rows: the right pillow from the bedside, the radio and console. Offline ray-cast frames of the real room triangles with vertex colours and a dim fill, not Unity frames, no textures or tone curve.
+
+## What it does
+
+- [occlusion.py](occlusion.py) holds the boxes, the NumPy port of the shader function, a NumPy ray-traced reference (Möller–Trumbore against the 169,902 room triangles from `light.room()`, 64 points inside the frosted bulb oval, same falloff and shade cone as the installed term) and the report. It also generates [occlusion.hlsl](occlusion.hlsl).
+- The boxes are axis-aligned in the flat's local frame, stored relative to the bulb: headboard, bed and mattress, right pillow, radio, radio console, wardrobe. Their sizes come from the calls in `dressing.py` and `joinery.py`; a test checks every face against the furniture vertices inside it (within 2.1 cm; the pillow is turned 6° and keeps its unturned size).
+- Shader: one segment from the surface (lifted 1 cm along the normal) to the bulb centre, a slab test per box, and `1 - smoothstep(0, 0.06 m, chord inside the box)` so grazing rays fade. A point on a box is never shadowed by that same box (the pieces are convex, and their back faces already get no light).
+- No texture, no new uniform, no rebake, no new geometry. The frame comes from the existing `_PragueRoomLamp` (bulb) and `_PragueRoomLampZone.xy` (outward vector), so it follows the flat's placement.
+
+## Measured (`results.json`, 2,652 room vertices)
+
+| Set | Vertices | Installed mean abs error | With boxes | Too bright > 0.05 (installed → boxes) | Too dark > 0.05 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bedroom (lit vertices, every 7th) | 2,493 | 0.0272 | 0.0066 | 402 → 65 | 0 → 9 |
+| Right pillow top | 16 | 0.0000 | 0.0022 | 0 → 0 | 0 |
+| Bedroom threshold | 1,262 | 0.0000 | 0.0000 | 0 | 0 |
+| Living room within 4.5 m | 159 | 0.0000 | 0.0000 | 0 | 0 |
+
+- Bedroom 99th percentile error 0.3075 → 0.2208. The pillow mesh has only 16 top vertices, so the pillow row is thin; the views show the pillow per pixel.
+- Fade width fit: mean error 0.00629 / 0.00611 / 0.00620 / 0.00645 for 0.02 / 0.04 / 0.06 / 0.10 m. 0.06 m is kept as a design choice for a softer edge at near-equal error.
+- The remaining largest overestimates are on the radio's own rounded corners and the console edge under the radio (for example x −1.44, y 1.04, z 8.35: boxes 0.600, traced 0). Those are self-shadowing on bevels and small feet between radio and console that the boxes do not cover.
+- Threshold and living room: the installed mask already brings the term to (near) zero there; the box term only multiplies the lit term, so they are unchanged (`living_room_max_change` 0.0, tested on all vertices).
+- Lamp off and the other flat: the shader only evaluates `BedsideLamp` when `_PragueRoomLamp.w > 0`, which `CityLamp.Light` sets only for the switched-on Anděl flat. The installer changes nothing outside that function, so those frames use the same code path as today. Checked by reading the code and the installed diff; no GPU frame was compared.
+
+## Cost (counted from the generated HLSL, not profiled)
+
+- 0 texture fetches, 0 new uniforms, 0 new vertices or masks. Constants: 12 `float3` (144 B) in a static array.
+- About 35 ALU per box (2 × 3 subtract-multiply, 6 min/max, 4 reductions, saturate, compare-select, smoothstep, multiply) → roughly 210 per lit pixel plus ~20 setup, only where the bedside term is above zero.
+- Geometry and mask budgets unchanged: the 12,198-byte lamp pack, `City.bytes` and the zone mask are not touched.
+
+## Overlap checks (`test_lamp_occlusion.py`)
+
+- Every box clears the bulb oval and shade (0.092 m radius) on at least one axis.
+- Every box lies past the bedroom partition (z > 5.28), left of the hall wall (x < 0.395) and in front of the back wall (z < 8.75).
+- The term with boxes is never brighter than the installed term and never negative.
+- The console top right of the radio (−0.66, 0.654, 8.40) is in shadow (< 0.05); the radio top itself is fully lit.
+- The installer finds both anchors once, refuses a second run and CRLF files, and its dry run writes nothing.
+
+## Run
+
+Python 3 with NumPy (Pillow for the views). From the repository root:
+
+```sh
+python3 -B -m unittest discover -s unity/Tools/Flats/LampOcclusion -p 'test_*.py'
+python3 -B unity/Tools/Flats/LampOcclusion/occlusion.py --check      # about 30 s; --write refreshes results.json and occlusion.hlsl
+python3 -B unity/Tools/Flats/LampOcclusion/views.py                  # about 2.5 min, writes views.jpg
+python3 -B unity/Tools/Flats/LampOcclusion/install.py                # dry run; --apply edits PragueRoom.hlsl
+```
+
+## Integration
+
+`install.py --apply` inserts `BedsideShadow` above the `BedsideLamp` comment in `Resources/Shaders/PragueRoom.hlsl` and adds one line, `light *= light > 0 ? BedsideShadow(p, n) : 1;`, before its `return`. Anchors are the full comment line and the return line, each required exactly once. Tried on a scratch copy of `73f4963`: 29 lines added, second run refused. `metadata.py`: 0 GUIDs added.
+
+## Still needed
+
+- Unity editor or player: not run. The HLSL is not compiled here. It uses a component-wise vector `?:`, which older HLSL accepts; under HLSL 2021 rules it would need `select()`.
+- Visual check of the pillow and console in the real shader with the `Expose` curve and the baked daylight.
+- The boxes are hand-set constants. If the bed, radio or wardrobe move in `dressing.py`, `occlusion.py --write` must be rerun; the box-fit test fails when they drift by more than 2.1 cm.
+- Not covered: the left pillow, the duvet folds, the radio feet and knobs, and the lamp's own arm. The views use one bulb-centre segment for the boxes, so edges are softened by the chord fade only, not a true penumbra.
