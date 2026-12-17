@@ -1096,8 +1096,8 @@ namespace PragueDrive
                 throttle = waitForRelease ? 0 : controls.Throttle;
                 brake = waitForRelease ? 0 : controls.Brake;
                 Car.Step(dt, throttle, brake, controls.Steer, handbrake, Manoeuvring);
-                TrackParkingStop(dt);
                 Presentation.Advance(Car, dt);
+                TrackParkingStop(dt);
                 signals.Update(Car, dt, Input.GetKeyDown(KeyCode.Q), Input.GetKeyDown(KeyCode.E),
                                Input.GetKeyDown(KeyCode.H));
                 Trip += Mathf.Abs(Car.Speed) * dt;
