@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using UnityEngine;
 
 namespace PragueDrive
@@ -18,29 +17,13 @@ namespace PragueDrive
         readonly bool configured;
         bool active;
 
-        internal ShelterLight(TextAsset resource)
+        internal ShelterLight(CoveredBay bay)
         {
-            if (resource)
-            {
-                string[] lines = resource.text.Trim().Split('\n');
-                const string header = "x,z,yaw,frontHalfWidth,depth,ceiling,doorHalfWidth,doorHead,floorY,floorSlopeX,backLeft,backRight,backDepthLeft,backDepthRight";
-                if (lines.Length != 2 || lines[0].Trim() != header)
-                    throw new FormatException("CoveredLighting must describe a single enclosed cover.");
-                string[] cells = lines[1].Trim().Split(',');
-                if (cells.Length != 14) throw new FormatException("Expected 14 CoveredLighting coordinates.");
-                float[] v = Array.ConvertAll(cells, cell => float.Parse(cell, CultureInfo.InvariantCulture));
-                if (Array.Exists(v, value => float.IsNaN(value) || float.IsInfinity(value)) ||
-                    v[3] <= v[6] || v[6] <= 0 || v[4] <= 0 || v[11] <= v[10] ||
-                    v[5] <= v[7] || v[7] <= v[8] || v[12] <= 0 || v[13] <= 0 ||
-                    Math.Max(v[12], v[13]) > v[4])
-                    throw new FormatException("Invalid CoveredLighting spans or heights.");
-                float yaw = Mathf.Deg2Rad * v[2];
-                pose = new Vector4(v[0], v[1], Mathf.Sin(yaw), Mathf.Cos(yaw));
-                box = new Vector4(v[3], v[4], v[5], 1);
-                portal = new Vector4(v[6], v[7], v[8], v[9]);
-                back = new Vector4(v[10], v[11], v[12], v[13]);
-                configured = true;
-            }
+            configured = bay.Configured;
+            pose = new Vector4(bay.X, bay.Z, bay.S, bay.C);
+            box = new Vector4(bay.FrontHalfWidth, bay.Depth, bay.Ceiling, configured ? 1 : 0);
+            portal = new Vector4(bay.DoorHalfWidth, bay.DoorHead, bay.Floor, bay.FloorSlope);
+            back = new Vector4(bay.BackLeft, bay.BackRight, bay.BackDepthLeft, bay.BackDepthRight);
             owner = this;
             Clear();
         }

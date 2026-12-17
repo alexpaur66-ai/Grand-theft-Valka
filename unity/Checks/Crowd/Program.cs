@@ -622,6 +622,61 @@ internal static class Program
         return new {actors, shade};
     }
 
+    // Tasks 224–226: the three Ženské domovy rows from Tools/Crowd/DomovyLife are
+    // appended after the original 213. Every earlier index, and the bytes of
+    // the original table, stay as they were so other measurements keep their
+    // baseline. The main-door turn keeps a 1.0 m threshold clear.
+    static void DomovyRows()
+    {
+        string[] lines = File.ReadAllLines(Root+"Promenades.csv");
+        Check(lines.Length == 1 + 221, "Expected 213 original, 3 Ženské domovy and 5 hill residents");
+        string original = string.Join("\n", lines.Take(1 + 213)) + "\n";
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.ASCII.GetBytes(original))).ToLowerInvariant();
+        Check(hash == "ec4ad0a6f66aa95039bd9bad9bbfc7534d88f9b53852b6827a1e94628705b251",
+            "The original 213 crowd rows changed");
+        var people = Street.Residents;
+        Check(people.Length == 221 && people[212].Role == 5, "Locker customer is no longer resident 212");
+        var expected = new (int style, int role, Vector2 a, Vector2 b)[]
+        {
+            (9, 0, new(-80.2623f, -353.4084f), new(-76.7587f, -372.8479f)),
+            (10, 0, new(-28.3878f, -414.6797f), new(-40.9983f, -417.5155f)),
+            (7, 1, new(-41.3f, -422.8f), new(-41.3f, -422.8f)),
+        };
+        for (int i = 0; i < 3; ++i)
+        {
+            var r = people[213 + i];
+            var e = expected[i];
+            Check(r.Style == e.style && r.Role == e.role && Vector2.Distance(r.Start, e.a) < .001f
+                && Vector2.Distance(r.End, e.b) < .001f, $"Ženské domovy row {213+i} moved");
+        }
+        // Main entrance, OSM node 3808331000 (Tools/Smichov/DomovyEdge/sources.json).
+        var door = new Vector2(-76.58f, -373.87f);
+        float nearest = people.Min(r => DistanceToSpan(door, r.Start, r.End));
+        Check(nearest > 1.0f, $"A resident's span reaches within {nearest:F2} m of the main door");
+        Console.WriteLine($"PASS  3 Ženské domovy rows after the unchanged 213, main door clear by {nearest:F2} m");
+    }
+
+    static void HillRows()
+    {
+        const int first = 216;
+        string[] rows = File.ReadAllLines(Root+"HillLife.csv");
+        string[] production = File.ReadAllLines(Root+"Promenades.csv");
+        Check(rows.Length == 6 && rows[0] == production[0] &&
+              rows.Skip(1).SequenceEqual(production.Skip(first+1)), "The hill study must own production rows 216–220");
+        var hill = Street.Residents.Skip(first).ToArray();
+        Check(hill.Select(p => p.Role).SequenceEqual(new[] { 0, 1, 2, 3, 0 }) &&
+              hill[2].Partner == hill[3] && hill[3].Partner == hill[2], "Hill routines or conversation partners changed");
+        Console.WriteLine("PASS  five hill residents in production order with a paired garden conversation");
+    }
+
+    static float DistanceToSpan(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 d = b - a;
+        float t = d.LengthSquared() > 0 ? Math.Clamp(Vector2.Dot(p - a, d) / d.LengthSquared(), 0, 1) : 0;
+        return Vector2.Distance(p, a + t*d);
+    }
+
     static void Main(string[] args)
     {
         if (args.Length == 2 && args[0] == "--pose")
@@ -631,6 +686,8 @@ internal static class Program
             return;
         }
         Wardrobe();
+        DomovyRows();
+        HillRows();
         Pavement();
         Benches();
         Locker();

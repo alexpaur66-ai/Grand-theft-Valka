@@ -17,6 +17,10 @@
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
+    <Compile Include="../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/SignalCycle.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/SignalDispatch.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/AndelJunction.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetVehicles.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />

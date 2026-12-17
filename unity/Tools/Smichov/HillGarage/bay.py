@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 if __name__ == '__main__':
     sys.path.insert(0, str(HERE.parent))
 
-from buildings import LIME, Wall, tint  # noqa: E402
+from buildings import LIME, PANE, Wall, tile_region, tint  # noqa: E402
 from geometry import elevation  # noqa: E402
 from HillGarage import garage  # noqa: E402
 
@@ -146,7 +146,13 @@ def draw(house, face, bay, paint):
     # 6. Side fixtures on the piers (outside): lamp and utility box.
     lamp = left-.13-.02
     face.ledge(lamp-.09, lamp+.0, sill+1.86, sill+2.10, .14, steel)
-    face.panel(lamp-.08, lamp-.01, sill+1.90, sill+2.06, .141, 'f3e5c4', bay=('office', 1))
+    # Reuse only the luminous diffuser of a pendant in the display atlas.
+    # Rotate its long edge up the pier. This glass gets warm dusk light
+    # without the office row's room projection on a 7 cm wide lamp.
+    lens = tile_region('shop', 1, 62.5, 60.5, 81.5, 63.5)
+    corners = ((lamp-.08, sill+1.90), (lamp-.08, sill+2.06),
+               (lamp-.01, sill+2.06), (lamp-.01, sill+1.90))
+    batches[PANE].face([face.at(u, y, .141) for u, y in corners], 'f3e5c4', lens[1:] + lens[:1])
     box = right+.13+.01
     face.ledge(box, box+.15, sill+.92, sill+1.24, .11, tint(steel, 1.15))
     face.ledge(box+.03, box+.12, sill+1.06, sill+1.10, .118, zinc)

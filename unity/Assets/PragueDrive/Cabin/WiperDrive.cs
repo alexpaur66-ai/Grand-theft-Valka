@@ -11,6 +11,17 @@ namespace PragueDrive
         public float Time { get; private set; }
         public float Rain { get; private set; }
         public float Sweep { get; private set; }
+
+        // The glass fragment reconstructs the last blade contact from the two
+        // most recent strokes, even if the camera was outside the GT.
+        const float NoStroke = -1000f;
+        public float StrokeStart { get; private set; } = NoStroke;
+        public float PreviousStroke { get; private set; } = NoStroke;
+        public float AirSpeed { get; private set; }
+        public float Creep { get; private set; }
+
+        // Same row period and speed response as PragueRainGlass.hlsl.
+        internal const float CreepStart = 8f, CreepRate = .0022f, CreepWrap = 1.536f;
         // Normalized derivative of Sweep. The return stroke is negative.
         public float SignedSpeed => moving ? MathF.Sin(2 * MathF.PI * elapsed / Stroke) : 0;
 
@@ -23,11 +34,21 @@ namespace PragueDrive
         float elapsed, dwell;
         bool moving;
 
-        public void Step(float intensity, float driveTime)
+        public void Step(float intensity, float driveTime, float speed = 0)
         {
+            if (driveTime < Time)
+            {
+                moving = false;
+                StrokeStart = PreviousStroke = NoStroke;
+                Time = driveTime;
+                elapsed = dwell = Sweep = Low = High = Creep = 0;
+            }
             float dt = Math.Clamp(driveTime - Time, 0, .1f);
             Time = driveTime;
             Rain = Math.Clamp(intensity, 0, 1);
+            AirSpeed = MathF.Abs(speed);
+            if (Rain >= .02f)
+                Creep = (Creep + CreepRate * MathF.Max(0, AirSpeed - CreepStart) * dt) % CreepWrap;
             if (!moving)
             {
                 if (Rain < .02f) { dwell = 0; return; }
@@ -35,6 +56,8 @@ namespace PragueDrive
                 if (dwell > 0) return;
                 moving = true;
                 elapsed = -dwell;
+                PreviousStroke = StrokeStart;
+                StrokeStart = MathF.Max(0, Time - elapsed);
             }
             else
             {

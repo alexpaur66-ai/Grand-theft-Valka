@@ -393,6 +393,8 @@ namespace PragueDrive
             else if (edge < 42) hint = "Edge of the district     /     X    Return to the road";
             else if (hint.Length == 0 && game.Pin.Name == HillGarage.Name && game.GarageHint is string garageHint)
                 hint = garageHint;
+            else if (hint.Length == 0 && game.SignalHint is string lightHint)
+                hint = lightHint;
             else if (hint.Length == 0 && !game.Challenges.HillDriving && !game.Challenges.ShowParking)
             {
                 if (game.Manoeuvring)

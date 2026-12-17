@@ -35,7 +35,8 @@ PLAN_SHA = 'b1020b1c6f05f11ed13a1c588b792e064a0851bffdf891d7d14072c418e40e73'
 # ground triangle is retained.
 # The Pod Děvínem garage replaces one wall with two piers. Nový Smíchov
 # replaces two facade boxes with four jamb and glazing contacts.
-WALLS_SHA = '21ebe35f9525e1ad82ad41e39cb27998cbf82c5e74465549290327170aa8121b'
+# The six Anděl pedestrian posts add their fixture contacts without changing the street.
+WALLS_SHA = '02753ec5e19ac13e47654ae56c52cc5896ebea62d53fb66d97dce410837bee1d'
 
 
 def rms(values):

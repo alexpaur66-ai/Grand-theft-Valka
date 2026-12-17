@@ -136,12 +136,61 @@ static class Program
         return hard;
     }
 
+    static void Shelter(DistrictGround district)
+    {
+        var sight = new SightLine(district.Obstacles, overhangs: File.ReadAllText(Data("Overhangs.csv")));
+        int checkedRoofs = 0, mostVisible = 0, garages = 0;
+        foreach (var (roof, height) in sight.Overhangs)
+        {
+            var single = new[] { (roof, height) };
+            float x = roof.X, z = roof.Z;
+            float ux = roof.C, uz = -roof.S, vx = roof.S, vz = roof.C;
+            Check(CoverAt(single, x, height - 1, z) > .35f && CoverAt(single, x, height + .1f, z) == 0,
+                "Roof centre or above-roof listener");
+            float edge = roof.HalfWidth - .15f;
+            Check(Math.Abs(CoverAt(single, x + edge * ux, height - 1, z + edge * uz) - .2f) < .001f,
+                "Rotated overhang fade");
+            float open = roof.HalfLength + .2f;
+            Check(CoverAt(single, x + open * vx, height - 1, z + open * vz) == 0, "Roof extends beyond its eave");
+            int local = 0;
+            foreach (var (b, _) in sight.Overhangs)
+                if (NearEye(in b, x, z)) ++local;
+            mostVisible = Math.Max(local, mostVisible);
+            ++checkedRoofs;
+
+            // Point on the interior floor of the Pod Děvínem bay.
+            if (Math.Abs(x + 150.907f) > .2f || Math.Abs(z + 1789.492f) > .2f) continue;
+            ++garages;
+            var car = new DriveModel();
+            car.SetEnvironment(district.Sample);
+            float yaw = MathF.Atan2(roof.S, roof.C) * 180 / MathF.PI;
+            car.Reset(x, z, yaw);
+            Check(WheelCover(sight.Overhangs, car) > .99f, "Sheltered car has an exposed wheel");
+            Check(GlassRain(1, sight.Overhangs, car) == 0, "Parked windscreen exposed through roof");
+            float sheltered = RoadWetness(1, WheelCover(sight.Overhangs, car));
+            Check(Math.Abs(sheltered - .35f) < .01f, "Sheltered floor should still be damp");
+            car.Reset(x + roof.HalfLength * vx, z + roof.HalfLength * vz, yaw);
+            Check(Math.Abs(WheelCover(sight.Overhangs, car) - .5f) < .02f, "Front/rear tyres straddling the eave");
+            Check(GlassRain(.8f, sight.Overhangs, car) == .8f, "Forward pane under cover before the car");
+            car.Reset(x + roof.HalfLength * vx, z + roof.HalfLength * vz, yaw + 180);
+            Check(GlassRain(.8f, sight.Overhangs, car) < .15f, "Front pane should enter ahead of the tyres");
+            car.Reset(x + (open + 2) * vx, z + (open + 2) * vz, yaw);
+            Check(RoadWetness(.8f, WheelCover(sight.Overhangs, car)) == .8f, "Open approach lost road wetness");
+            Check(GlassRain(.8f, sight.Overhangs, car) == .8f && GlassRain(0, sight.Overhangs, car) == 0,
+                "Open glass changed the global rain state");
+            Console.WriteLine($"PASS  Hill garage wheel cover at {x:F3}, {z:F3}; rain grip input outdoor 1.00, inside {sheltered:F2}");
+        }
+        Check(garages == 1 && checkedRoofs > 0 && mostVisible <= MaxVisibleRoofs, "Roof shader inventory or capacity");
+        Console.WriteLine($"PASS  {checkedRoofs} mapped roofs, {mostVisible} in the largest nearby sample; listener height, yaw and edge fades");
+    }
+
     static void Main()
     {
         Weather();
         Spray();
         var district = new DistrictGround(File.ReadAllBytes(Data("Ground.bytes")));
         int hits = Crossings(district);
+        Shelter(district);
         Console.WriteLine($"PASS  {Drops} drops, {hits} paved sites at six starts, {SprayCount} tyre spray seeds, no step allocations");
     }
 }

@@ -14,6 +14,7 @@ namespace PragueDrive
         static int Index(float p) => (int)Floor(p / Cell);
 
         readonly (DriveObstacle area, float height)[] roofs;
+        internal ReadOnlySpan<(DriveObstacle area, float height)> Overhangs => roofs;
 
         // The extra heights apply only to matching static PG01 boxes.
         // Match the footprint rather than relying on obstacle array order.

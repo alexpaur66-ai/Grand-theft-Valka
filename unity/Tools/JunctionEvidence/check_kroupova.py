@@ -105,9 +105,35 @@ def rendered(stream):
         stream.read(nv * (12 + 8 * batch["hasUV"] + 4 * batch["hasColor"]))
         indices = stream.read(ni * 4)
         name = batch["name"].split()[0]
-        if name in PAVING:
+        if name in PAVING or batch["name"].startswith("hill footway "):
             xyz = [p for p, in struct.iter_unpack("12s", positions)]
-            yield name, b"".join(xyz[i] for i, in struct.iter_unpack("<I", indices))
+            yield batch["name"], batch["texture"], b"".join(xyz[i] for i, in struct.iter_unpack("<I", indices))
+
+
+def matches_paving(expected, data, visible):
+    """Check the exact index order of each material partition and every XYZ bit."""
+    label, texture, xyz = next(visible, ("", "", b""))
+    if not label.startswith(expected + " ") and label != expected:
+        return False
+    if xyz == data:
+        return True
+    # The hill material splits two sidewalk batches after collision is written.
+    # Its triangles come immediately after the original sector, in source order.
+    if expected != "sidewalk" or texture != "Smichov/Mosaic" or len(xyz) >= len(data):
+        return False
+    other, finish, footway = next(visible, ("", "", b""))
+    if (other != "hill footway " + label.removeprefix("sidewalk ") or
+            finish != "Smichov/Footway" or len(footway) + len(xyz) != len(data)):
+        return False
+    i = j = 0
+    for (face,) in struct.iter_unpack("36s", data):
+        if face == xyz[i:i+36]:
+            i += 36
+        elif face == footway[j:j+36]:
+            j += 36
+        else:
+            return False
+    return i == len(xyz) and j == len(footway)
 
 
 def ground():
@@ -122,8 +148,9 @@ def ground():
         for group in range(groups):
             kind, count = struct.unpack("<BI", collision.read(5))
             data = collision.read(36 * count)
-            name, xyz = next(visible, (None, None))
-            require(kind < len(PAVING) and name == PAVING[kind] and data == xyz,
+            require(kind < len(PAVING), f"Unknown ground kind {kind}")
+            name = PAVING[kind]
+            require(len(data) == 36 * count and matches_paving(name, data, visible),
                     f"Ground and street differ in group {group}")
             total += count
             # Retain a buffer around the two traces and the drawing. The cropped

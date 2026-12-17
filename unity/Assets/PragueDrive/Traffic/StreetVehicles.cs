@@ -1,3 +1,5 @@
+using PragueDrive.Signals;
+
 namespace PragueDrive
 {
     // The camera and GT keep the same obstacle array across every frame,
@@ -15,6 +17,15 @@ namespace PragueDrive
             Tram.Occluders = Traffic.Occluders;
             Boxes = new DriveObstacle[tram.Boxes.Length + Traffic.Count];
             Refresh();
+        }
+
+        // Slots 2 and up belong to the player and walkers. One controller
+        // tick precedes Step, both vehicles publish before the next tick.
+        public void Signals(SignalController controller, JunctionOccupancy occupancy)
+        {
+            controller.Clearance = occupancy;
+            Tram.Signals(controller, occupancy, slot: 0);
+            Traffic.Signals(controller, occupancy, slot: 1);
         }
 
         void Refresh()
