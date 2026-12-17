@@ -170,10 +170,17 @@ namespace PragueDrive
             return false;
         }
 
-        bool Hidden(in DriveObstacle gt, in DriveObstacle box)
+        // Keep vehicle resets hidden from the coach as well as the parked
+        // car. The passenger has a view but no separate body in traffic.
+        internal bool Passenger { private get; set; }
+
+        bool Hidden(in DriveObstacle gt, in DriveObstacle box) =>
+            foot.Hidden(Occluders, box.X, box.Z, 3) && HiddenFrom(gt, box) &&
+            (!Passenger || HiddenFrom(tram[0], box));
+
+        bool HiddenFrom(in DriveObstacle gt, in DriveObstacle box)
         {
             float dx = box.X-gt.X, dz = box.Z-gt.Z, d = Sqrt(dx*dx + dz*dz);
-            if (!foot.Hidden(Occluders, box.X, box.Z, 3)) return false;
             if (d > 800) return true;  // Beyond the 780 m far clip plus camera arm.
             if (d < 125) return false;
             // Test the two sides and middle of the chase camera's orbit.

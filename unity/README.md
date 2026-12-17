@@ -70,7 +70,8 @@ Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for m
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped GT or get back in through either clear door |
-| E on foot | Open the GT door, use a bench, enter a flat or use an object |
+| E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
+| C, E aboard the tram | Switch seats, request a stop or step off at Nádražní |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
@@ -125,6 +126,17 @@ The green **P** marks the parked car. When it leaves the local map, the marker f
 
 [Watch and hear the driver’s door](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Vltava-GT-door.mp4). Walk up to either side and press **E** to hold the door open. Take a small step towards the rear wheel to give it more room. Press **E** again to shut it, **F** to get in, or walk away. The six-second clip uses an offline Vulkan render and the game’s stereo mixer. [How the doors work](Tools/Car/DOORS.md).
 
+## Ride from Anděl to Nádražní
+
+[See the route on the map](../docs/unity/Tram-walk-back.jpg) · [Watch the 30-second ride with sound](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Andel-tram-ride.mp4)
+
+1. Press **F** at the opening start to park. Press **M**, **Tab**, then **/** and search for `tramvaj`. Pin **Anděl tram**. Walk around the rear of the carriage onto the patterned platform.
+2. At any of the three doors press **E**. If the tram has left, wait for the next one and press **E** again when the doors open. If you parked on the rails, move the car first.
+3. Try **C** as you pull away. Look through the left window at the curve into Nádražní. Press **C** again for the aisle. Drag to look, press **U** for a picture, or press **E** in motion to ring the stop chime. The service always stops at the end.
+4. Press **E** when the doors are fully open. Follow the parked car marker north, turn left around the corner, then walk back to either front door and press **F**. The return is about 165 m on foot. The tram run is one way.
+
+The preview uses the district meshes and shaders rendered offline and the game sound mixer. It cuts once between the two window seats. See [the passenger checks](Tools/Tram/README.md) for the simulated runs and what still needs a Windows playtest.
+
 ## Take a seat
 
 [Find a bench at Anděl, Ženské domovy or Na Knížecí](../docs/unity/Smichov-seats.jpg). Search the map for **bench** or **lavička**. The three pins mark the standing space in front of each seat. Walk to a free spot, press **E** and drag to look. Press **U** to frame a photo, **Space** to save it and **U** again to return. Press **E** or start walking to stand. At Ženské domovy, turn to look along the building above the hedge.
@@ -157,7 +169,7 @@ Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier
 
 Press **U** during a drive to orbit the GT, or step out with **F** first for an eye-level view. Drag to compose. Use the wheel to move, **W/S** to zoom and **Q/E** to roll. Press **Space** in a desktop build to save a local PNG. The Editor supports composition only. **U** or **Esc** returns to your previous view. See [photo controls and save locations](Tools/Photo/README.md).
 
-[Take the Smíchov photo walk](Tools/PhotoWalk/README.md). Open **M → Tab**, use **/** to search for **photo** or **foto**, and pick a view. Park clear of the rails and walk to the pin. Press **U** for photo mode, then **F** to frame the landmark or aim by hand. Try **Y** before entering photo mode to match the suggested light. In a desktop build, **Space** saves your PNG and adds a well-framed view to the collection. The map remembers all eight across normal restarts.
+[Preview all eight views](../docs/unity/Smichov-photo-walk.jpg) and [take the Smíchov photo walk](Tools/PhotoWalk/README.md). Open **M → Tab**, use **/** to search for **photo** or **foto**, and pick a view. Park clear of the rails and walk to the pin. Press **U** for photo mode, then **F** to frame the landmark or aim by hand. Try **Y** before entering photo mode to match the suggested light. In a desktop build, **Space** saves your PNG and adds a well-framed view to the collection. The map remembers all eight across normal restarts.
 
 The [Ženské domovy viewfinder](../docs/unity/Domovy-viewfinder.png) combines the game’s camera overlay with an offline Vulkan render. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Protomaps, ODbL 1.0. Adapted terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -338,7 +350,7 @@ done
 python3 -IB unity/Tools/Survey/Views/views.py --check
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking; do
+for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking StreetFeel; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do

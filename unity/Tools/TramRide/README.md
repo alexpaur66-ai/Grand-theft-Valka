@@ -104,7 +104,9 @@ These are 20 Hz samples from the Anděl approach to the end of the far-end dwell
 - **Scenery:** the closest static box comes 0.37 m from the coach boxes at station 1133.2, on the right (door) side, at (11.203, −16.525). The seated pick is on the right.
 - **Traffic:** the nearest of the eleven lanes is on Radlická, 162.9 m away.
 
-## Limits for the integration (from the runtime code)
+## Conditions found before passenger integration
+
+The notes below describe the original service with a separate walker. [The passenger implementation](../Tram/README.md#ride-in-the-carriage) now uses a faded transfer between those pads, a held stop and a body-free observer aboard. For the ride itself, the actual live actor test is [TramRoundTrip](../../Checks/FootTraffic/TramRoundTrip.cs).
 
 1. **The tram stops for a rider:** `StreetTram.Tick` stops dead when the walker body passed to `Step` overlaps the next pose (`candidate.Occupied(in foot.Body, 0)`). A rider inside the coach always does, and `ride.json` confirms it (`rider_body_stops_tram: true`). While aboard, pass `default` as the walker to `StreetVehicles.Step`.
 2. **The walker cannot enter the coach:** `WalkModel` treats the tram's three boxes as moving obstacles. Boarding needs the boxes left out for the boarding walker, together with the dwell-only regions above, or a scripted step like `TryExit`/`TryEnter`.
