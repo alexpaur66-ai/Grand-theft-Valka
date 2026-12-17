@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build against an installed tree: dotnet run -c Release -p:PD=<scratch>/unity/Assets/PragueDrive -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD Condition="'$(PD)' == ''">../../../../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs" />
+    <Compile Include="$(PD)/Crowd/StreetLife.cs;$(PD)/Crowd/Umbrellas.cs;$(PD)/Crowd/Stride.cs" />
+    <Compile Include="../BenchConversation.cs" Condition="!Exists('$(PD)/Crowd/BenchConversation.cs')" />
+    <Compile Include="$(PD)/Crowd/BenchConversation.cs" Condition="Exists('$(PD)/Crowd/BenchConversation.cs')" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Transit/Track.csv;../rows.csv"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../../Assets/PragueDrive/Resources/Crowd/Promenades.csv"
+          Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
