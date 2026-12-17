@@ -231,6 +231,8 @@ This preview uses the cockpit geometry in an external Vulkan renderer. For the r
 
 ## Compare the light
 
+At Anděl, follow Plzeňská past the [glass offices and shop arcade of Palác Anděl](../docs/unity/Palac-Andel.jpg). Compare the bands of blinds above the colonnade by day and at blue hour. The [corner study](Tools/Architecture/CornerStudy/README.md) distinguishes mapped geometry from design estimates. Farther up Radlická, look across the long front of Ženské domovy. [Compare its 1,120 upper windows](../docs/unity/Zenske-domovy-windows.jpg) in daylight and at blue hour. These paired pictures use the game assets and shaders in an offline Vulkan renderer. Map data © OpenStreetMap contributors, adapted terrain © ČÚZK, 2026.
+
 Press Y or click the weather label on the title screen. You can also press Y mid-drive. Press **Y** three times from late afternoon to drive by moonlight. At Anděl, compare the light spilling onto the pavement and the reflections on the GT. On Na Konvářce, step out and look northeast over the river to see the moon and the lit bank. Try **L** on the hill to see where the headlamps reach. Selecting After rain alone keeps normal grip.
 
 [Compare three streets after dark](../docs/unity/Evening-rooms.jpg). At blue hour and in moonlight, look at the upstairs windows along Plzeňská and Na Konvářce as you walk past. Watch the curtains move across your view of the room behind them. The [lighting study](Tools/EveningRooms/README.md) includes the method and limitations of this offline comparison.

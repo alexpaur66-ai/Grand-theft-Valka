@@ -26,7 +26,7 @@ Sample eye positions are on the route centreline at the nearest station, 1.1 m a
 
 Measured on the current bake with the original `Interior()` rule (`summary.json`):
 
-- 4,295 street-facing apartment windows. 58 % stayed completely unlit at dusk and 16 % reached full brightness. The seed came from the per-window glass tint and the atlas column pair, so 11.5 % of horizontally adjacent windows on one storey looked identical (same tile and same light).
+- 4,441 street-facing windows, including office bays at Palác Anděl. 57.7 % stayed completely unlit at dusk and 15.4 % reached full brightness. The seed came from the per-window glass tint and the atlas column pair, so 11.3 % of horizontally adjacent windows on one storey looked identical (same tile and same light).
 - Lit windows only multiplied the flat sash picture by the bulb colour. There was no depth. The same four sash pictures repeat across each house: most houses use four tiles (`distinct_tiles`), the most common picture covers a median 33 % and up to 55 % of a house's street-facing windows (houses with 10 or more).
 
 Most conspicuous, by unlit windows close to the drive (`buildings.csv`):
@@ -35,7 +35,7 @@ Most conspicuous, by unlit windows close to the drive (`buildings.csv`):
 | --- | --- | --- | --- | --- | --- |
 | Anděl, Plzeňská | 35184754932174 | 47–199 m | 4.7 m | 171 | 87 (51 %) |
 | Anděl, Radlická corner | 35184402724386 | 146–283 m | 11.5 m | 160 | 96 (60 %) |
-| Anděl, Plzeňská | 35184402724387 | 99–142 m | 14.7 m | 80 | 41 (51 %) |
+| Anděl, Plzeňská | 35184402724387 | 98–143 m | 14.7 m | 226 | 110 (49 %) |
 | Na Konvářce | 35184422304213 | 2251–2275 m | 12.0 m | 58 | 36 (62 %) |
 | Na Konvářce | 35184422304275 | 2334–2361 m | 17.1 m | 55 | 43 (78 %) |
 | Na Konvářce | 35184422304212 | 2349–2363 m | 11.8 m | 21 | 16 (76 %) |
@@ -67,15 +67,15 @@ The 23 green office panes include 17 with a vertical colour gradient. Green exce
 
 - **Interface.** The 14 shader properties are the same, all original includes, pragmas and weather/lamp declarations are present, there are no new `multi_compile` lines, and `ApartmentRoom()` contains no texture sample, loop, derivative, `discard` or lamp array. It is called once, inside the `>= BlueHour` block, after the derivatives. The rain call to `Interior()` is unchanged. The function compiles in glslang when available.
 - **Material.** `MeshLibrary.SurfaceKind` maps only `Smichov/FacadeBays` to finish 10, and only `Houses.bytes` and `Domovy.bytes` use that texture.
-- **UV.** All 30,661 apartment quads keep their four corners inside one tile, clear of the edge. No triangle mixes apartment rows with the shop, sign, accent, garage or door rows (more than 1,000 such vertices exist). The fitted tile frames are horizontal along U and vertical along V, except 14 sloped sashes on tiles 24–27 (which generator places them was not traced). The test verifies the colour rule on all 17 graded office bays and the constant tint elsewhere.
+- **UV.** All 30,439 window quads keep their four corners inside one tile, clear of the edge. No triangle mixes apartment rows with the shop, sign, accent, garage or door rows (more than 1,000 such vertices exist). The fitted tile frames are horizontal along U and vertical along V, except 14 sloped sashes on tiles 24–27 (which generator places them was not traced). The test verifies the colour rule on all 17 graded office bays and the constant tint elsewhere.
 - **Rooms.** The numpy mirror matches the shader's constants and hash. A straight ray reaches the back wall, a steep one the ceiling or floor. Opaque texels give zero. Dark rooms are dim but not black. Far rooms are uniform.
-- **Street.** 25–35 % of street-facing windows are lit. Identical neighbours fall from 11.5 % to 1.9 %. The mean evening light from the glass stays within 0.5–2× an estimate of the original (the original rule with the atlas's median glass luminance, 0.12 linear).
+- **Street.** 25–35 % of street-facing windows are lit. Identical neighbours fall from 11.3 % to 1.4 %. The mean evening light from the glass stays within 0.5–2× an estimate of the original (the original rule with the atlas's median glass luminance, 0.12 linear).
 - **Outputs.** The samples cover both areas, including lit and dark rooms and at least one view into the back wall, and the committed outputs are current.
 
 ## Limits and handoff
 
 - [Three matched views](../../../docs/unity/Evening-rooms.jpg) compare the actual assets and shaders in an offline Vulkan renderer. Brightness, the 0.7 gain and fade distances are tuned against the original light budget. Confirm the result in Unity on Windows, especially with post-processing enabled.
-- The Domovy sashes all carry tint 255, so their rooms vary only by tile (its 160 street-facing windows still repeat). The 17 graded office bays at Na Konvářce 35184422304438 likewise vary only by tile and all come out dark. A per-window tint byte in those generators (224–255, as `buildings.py` writes for houses) would vary them without touching the shader.
+- [Ženské domovy](../Smichov/Domovy/README.md) now gives 1,120 openings individual glass tints. With the same room shader, identical neighbours among the 160 street-facing openings fell from 37 pairs to zero. The 17 graded office bays at Na Konvářce 35184422304438 still vary only by tile and come out dark.
 - The 14 sloped sashes (tiles 24–27) trace their room in the sloped pane's frame.
 - The "before" figures assume Unity linear colour space, as the project uses.
 - Window ids, eye positions and figures come from the bake at main `8c3ec68` (`--check` fails after a rebake until the outputs are regenerated).

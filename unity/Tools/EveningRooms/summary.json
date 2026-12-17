@@ -1,12 +1,12 @@
 {
   "apartment_windows": 30439,
   "street_facing": 4441,
-  "unlit_before": 0.58,
-  "full_before": 0.157,
-  "lit_after": 0.295,
-  "dim_after": 0.104,
-  "screen_after": 0.083,
+  "unlit_before": 0.577,
+  "full_before": 0.154,
+  "lit_after": 0.298,
+  "dim_after": 0.107,
+  "screen_after": 0.086,
   "neighbour_pairs": 3259,
-  "alike_neighbours_before": 0.12,
-  "alike_neighbours_after": 0.025
+  "alike_neighbours_before": 0.113,
+  "alike_neighbours_after": 0.014
 }
