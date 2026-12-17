@@ -173,6 +173,8 @@ Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the 
 
 At Anděl, step out with **F**. Use the marked crossing when the road and tram tracks are clear. Continue about 29 metres north from the far kerb to the black [Fotografie sign](../docs/unity/Fotografie-front.jpg) beside the gallery. Look through the glass for two vintage cameras and five prints. Press **Y** to see [the display at blue hour](../docs/unity/Fotografie-dusk.jpg).
 
+Press **E** at Fotografie's door to enter. At the counter press **E** to preview your latest photo, or the shop's sample if you have yet to save one. **T** cycles through your recent photos and the sample. **E** hangs the preview, and stepping away cancels. Press **E** by the wall print for a close look, or use it at the light table to switch the diffuser. **L** controls the ceiling lights. Return to the door and press **E** to leave. You can also find **Fotografie** from the map search. [Shop notes](Tools/Flats/PrintShop/README.md)
+
 Return to Plzeňská and follow the north pavement east toward Štefánikova. Look through the windows below **RESTAURACE** and **BISTRO** for the window bar, the espresso machine and the tables under pendant lamps. The restaurants are closed to visitors.
 
 Look up at [the corner of Plzeňská and Štefánikova](../docs/unity/Andel-roofline.jpg). Three short balconies face Plzeňská. Turn the corner on foot at blue hour to see [the dining rooms behind the glass](../docs/unity/Andel-dining.jpg). Look for a palm by the host stand, a red booth, the drinks bar and a newspaper on a coffee table. The four rooms and two shades are original interpretations of what might be inside.
@@ -181,7 +183,7 @@ From the south tram stop, follow the top balcony west to [Plzeňská 232/4](../d
 
 ![Before on the left and after on the right. Earlier study of Plzeňská shopfronts at blue hour](../docs/unity/Plzenska-blue-hour.jpg)
 
-Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier photo shop study](../docs/unity/Andel-shopfronts.jpg). The Vulkan views use the game's meshes and shaders. The shops are closed scenery. The [evidence](Tools/Smichov/Plzenska/README.md) supports food service in both buildings. The names, interiors and goods are artistic choices. Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Unity playback remains to be checked.
+Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier photo shop study](../docs/unity/Andel-shopfronts.jpg). The Vulkan views use the game's meshes and shaders. The [evidence](Tools/Smichov/Plzenska/README.md) supports food service in both restaurant buildings. The names, interiors and goods are artistic choices. Geography © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Unity playback remains to be checked.
 
 ## Photograph the street
 

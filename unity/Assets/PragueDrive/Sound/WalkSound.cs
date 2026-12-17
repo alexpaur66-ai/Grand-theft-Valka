@@ -4,7 +4,7 @@ namespace PragueDrive
 {
     // Indoor floors for an apartment. Street keeps the outdoor surface sound
     // unchanged; the other floors ignore the outdoor surface.
-    internal enum WalkFloor : byte { Street, Oak, Parquet, Rug }
+    internal enum WalkFloor : byte { Street, Oak, Parquet, Rug, Terrazzo }
 
     // A default listener means the player is in the GT. Distance counts
     // actual metres walked, including when sliding along an obstruction.
@@ -212,6 +212,9 @@ namespace PragueDrive
                     case WalkFloor.Rug: return new Floorboard {
                         Hz = 166, Ring = .58f, Hard = .06f, Loose = 0, Density = 60, Brush = .08f,
                         GrainHz = 1320, BoardHz = 120, BoardQ = 1.2f, Timber = 0, Body = .55f, Air = 800, Level = .85f };
+                    case WalkFloor.Terrazzo: return new Floorboard {
+                        Hz = 715, Ring = .88f, Hard = .91f, Loose = .05f, Density = 120, Brush = .055f,
+                        GrainHz = 2860, BoardHz = 220, BoardQ = 2, Timber = 0, Body = .82f, Air = 4350, Level = .82f };
                     default: return new Floorboard {
                         Hz = hz, Ring = ring, Hard = hard, Loose = loose, Density = density, Brush = brush,
                         GrainHz = walk.Surface == DriveSurfaceKind.Grass ? 1620 : 1320,

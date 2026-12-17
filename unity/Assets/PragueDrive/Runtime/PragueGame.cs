@@ -36,6 +36,8 @@ namespace PragueDrive
             HillGarage.AtEntrance(Car.X, Car.Z) && walk.HasExit(Car));
         internal bool CanEnter => OnFoot && !InTransit && !Indoors && !seats.Active && walk.CanEnter;
         internal bool Indoors => flats?.Inside != null;
+        internal bool InPrintShop => flats?.InShop == true;
+        internal Texture2D InspectedPrint => flats?.InspectedPrint;
         internal string AtHome => flats.Inside.Title;
         const string DoorBlocked = "Door blocked    /    Step towards the rear of the car";
         internal string Interaction
@@ -62,7 +64,7 @@ namespace PragueDrive
                 return "E    Open the door     /    F    Get in";
             }
         }
-        internal CarRadio Receiver => Indoors ? flats.Stereo : Radio;
+        internal CarRadio Receiver => InPrintShop ? null : Indoors ? flats.Stereo : Radio;
         WalkModel Person => flats?.Person ?? walk;
         internal bool Manoeuvring => !OnFoot && (Held(KeyCode.LeftShift) || Held(KeyCode.RightShift));
         internal float CarDistance => OnTram ? Vector2.Distance(new Vector2(Car.X, Car.Z),
@@ -401,7 +403,7 @@ namespace PragueDrive
                 atEntrance = !Indoors && TramVisit.AtStop(walk);
             if (OnFoot && Pin.Active && Pin.Name == HillGarage.Name)
                 atEntrance = !Indoors && HillGarage.AtEntrance(PlayerX, PlayerZ);
-            if (OnFoot && Pin.Active && Places.TryFlat(Pin.Name, out var flat))
+            if (OnFoot && Pin.Active && Places.TryEntrance(Pin.Name, out var flat))
                 atEntrance = flats.AtLanding(walk, flat.Door);
             if (OnFoot && Pin.Active && !Indoors && !atEntrance.HasValue)
                 atEntrance = seats.Reached(Pin.Name, walk);
@@ -612,6 +614,7 @@ namespace PragueDrive
             }
             else if (State == Mode.Driving || State == Mode.Ready)
             {
+                flats?.CloseShopInspection();
                 pausedFromTitle = State == Mode.Ready;
                 walkingDrag = false;
                 rig.CancelDrag();
@@ -743,7 +746,7 @@ namespace PragueDrive
             if (!sound) return;
             bool paused = lostFocus || State != Mode.Driving;
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
-            if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors, paused, false, 0, Levels);
+            if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors || InPrintShop, paused, false, 0, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             var p = Person;
@@ -783,6 +786,7 @@ namespace PragueDrive
                                 (Held(KeyCode.E) ? 1 : 0) - (Held(KeyCode.Q) ? 1 : 0));
                 return;
             }
+            if (State == Mode.Driving && Input.GetKeyDown(KeyCode.Escape) && flats.CloseShopInspection()) return;
             if (menu || Input.GetKeyDown(KeyCode.Escape))
             {
                 ToggleMap();
@@ -796,6 +800,7 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && !visit.Busy && Pressed(KeyCode.U))
             {
+                flats.CloseShopInspection();
                 controller.Reset();
                 photo.Begin(Car, OnFoot, Picture, OnTram);
                 gt.SetSeat(false);
@@ -881,8 +886,8 @@ namespace PragueDrive
             if (Indoors && changeSeat) { Show("Return to the entrance and press E to leave"); return; }
             if (changeSeat) { ChangeSeat(go || stop); return; }
             if (!OnFoot && Pressed(KeyCode.F5) && SwitchVehicle(go || stop)) return;
-            if (Indoors && Input.GetKeyDown(KeyCode.T)) Show(flats.Music(false));
-            else if (Indoors && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
+            if (Indoors && Input.GetKeyDown(KeyCode.T)) Show(InPrintShop ? flats.NextShopPhoto() : flats.Music(false));
+            else if (Indoors && !InPrintShop && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
             {
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
@@ -943,7 +948,6 @@ namespace PragueDrive
                 fpsTime = 0;
             }
             DriveTime += dt;
-            if (Indoors) flats.Step(dt);
             rain = ShowerField.Ramp(rain, Raining, dt);
             Car.Wetness = rain;
             vltava.SetRain(rain, DriveTime);
@@ -958,6 +962,7 @@ namespace PragueDrive
             if (OnFoot)
             {
                 Walk(dt, go, stop);
+                if (Indoors) flats.Step(dt);
             }
             else
             {
@@ -1033,7 +1038,7 @@ namespace PragueDrive
                 atmosphere?.UpdateLights(lens.transform.position, Car, Lights);
             }
             if (sky && atmosphere != null) sky.SetFloat(CloudCoverage, atmosphere.Coverage(rain));
-            shower?.Sync(lens, Car, DriveTime, rain, vehicles?.Tram.Saloon,
+            shower?.Sync(lens, Car, DriveTime, InPrintShop ? 0 : rain, vehicles?.Tram.Saloon,
                          vehicles?.Tram.Speed ?? 0, OnTram);
             if (vltava != null && !vltava.UpdateMirror(lens, liveMirror && !Car.IsCrossover && State == Mode.Driving && InSeat) && liveMirror)
             {

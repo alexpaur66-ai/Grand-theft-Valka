@@ -58,7 +58,7 @@ def svg(room):
     return "\n".join(out) + "\n"
 
 
-if __name__ == "__main__":
+def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, required=True, help="output folder")
     cli.add_argument("--anchor", type=Path, default=shop.ANCHOR, help="door pose JSON")
@@ -69,7 +69,8 @@ if __name__ == "__main__":
     anchor = shop.load_anchor(args.anchor)
     room = shop.build_room(anchor)
     (args.out / "PrintShopPlan.csv").write_bytes(room.plan().encode("ascii"))
-    (args.out / "PrintShopPlan.svg").write_text(svg(room), encoding="utf-8")
+    if not args.bake:
+        (args.out / "PrintShopPlan.svg").write_text(svg(room), encoding="utf-8")
     p, _, idx, _, _ = room.geometry()
     print(f"PrintShop    {len(p):,} vertices    {len(idx):,} triangles    placed={anchor.placed}")
     if args.bake:
@@ -108,3 +109,7 @@ def pack(room, out, quick=False, bake=None):
     write_pack(out / "PrintShop.bytes", [art, mount])
     (out / "PrintShopPlan.csv").write_bytes(room.plan().encode("ascii"))
     return out / "PrintShop.bytes"
+
+
+if __name__ == "__main__":
+    main()

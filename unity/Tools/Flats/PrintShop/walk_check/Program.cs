@@ -4,7 +4,8 @@ static class P {
   internal static int fails;
   internal static void Check(bool ok, string what) { Console.WriteLine($"{(ok?"PASS":"FAIL")}  {what}"); if (!ok) fails++; }
   static void Main(string[] args) {
-    var plan = new FlatPlan("PrintShop", File.ReadAllText(args[0]));
+    string Resource(string name) => Path.Combine(AppContext.BaseDirectory, name);
+    var plan = new FlatPlan("PrintShop", File.ReadAllText(Resource("PrintShopPlan.csv")));
     var routes = new (string, Vector2[])[] {
       ("counter", new[]{ new Vector2(0,3.6f), new Vector2(1f,3.95f)}),
       ("cameras", new[]{ new Vector2(0,2.7f), new Vector2(1.45f,2.75f)}),
@@ -30,7 +31,9 @@ static class P {
     Console.WriteLine($"{(across > -2.3f+.27f ? "PASS":"FAIL")}  sprint into right side stops at local x {across:F3}");
     if (!(across > -2.3f+.27f)) fails++;
     Check(plan.AtDoor(-1.966f, .676f, 34.374f), "street landing (-1.966, 0.676, 34.374) is at this door");
-    Desk.Run(plan, args[1]);
+    Desk.Run(plan, Resource("DeskSource.txt"));
+    PrintShopDistrict.Run();
+    if (args.Length == 2 && args[0] == "--sample-rgba") File.WriteAllBytes(args[1], PrintShopSample.Pixels());
     Environment.Exit(fails);
   }
   internal static void Go(FlatPlan plan, Vector2 to) {
@@ -51,7 +54,13 @@ static class Desk {
   static void Check(bool ok, string what) => P.Check(ok, what);
   internal static void Run(FlatPlan plan, string source) {
     var released = new System.Collections.Generic.Dictionary<Shot,int>();
-    var desk = new PrintShopDesk<Shot>(s => released[s] = (released.TryGetValue(s, out int n) ? n : 0) + 1);
+    PrintShopDesk<Shot> desk = null;
+    bool noHeldRelease = true;
+    desk = new PrintShopDesk<Shot>(s =>
+    {
+      noHeldRelease &= !desk.Holds(s);
+      released[s] = (released.TryGetValue(s, out int n) ? n : 0) + 1;
+    });
     // Walk to the counter on the real plan.
     plan.Walker.Arrive(new DriveModel(), plan.Arrival, plan.ArrivalYaw);
     P.Go(plan, plan.At(0, 3.6f)); P.Go(plan, plan.At(1f, 3.95f));
@@ -100,7 +109,8 @@ static class Desk {
     Check(l0 && !l1 && desk.LightTable && desk.Prompt(false, true) == "E    Switch off the light table", "light table toggles");
     desk.Clear();
     bool once = true; foreach (var kv in released) once &= kv.Value == 1;
-    Check(once && released.Count == 8 && desk.Count == 0 && desk.Hung == null, "end of drive releases every handle exactly once");
+    Check(once && released.Count == 8 && desk.Count == 0 && desk.Hung == null && noHeldRelease,
+          "end of drive releases every handle exactly once, after relinquishing ownership");
     // No files, saves, network or engine calls in the logic.
     string code = File.ReadAllText(source);
     foreach (var bad in new[]{"System.IO","File.","Directory","PlayerPrefs","persistentDataPath","UnityEngine","Http","WebRequest","Socket"})
