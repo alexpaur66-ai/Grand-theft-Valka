@@ -1,10 +1,11 @@
 # Tree study: repeated crowns on Na Konvářce (tasks 257–259)
 
-A study tool only. It writes no game resources, changes no shared file and keeps every existing tree point, trunk and collision box. The prototype is ready for a scratch bake by the integrator.
+This study compares the original tree crowns to a lobed prototype and a version adapted for the game bake. The measurement tool writes study tables.
 
 ```sh
 python3 -I unity/Tools/Smichov/TreeStudy/treestudy.py           # rewrite crowns.csv and results.json (about 40 s)
 python3 -I unity/Tools/Smichov/TreeStudy/treestudy.py --check   # fail if either is stale
+python3 -I unity/Tools/Smichov/TreeStudy/treestudy.py --game    # print measurements of the shipped crown arrangement
 python3 -I -B -m unittest discover -s unity/Tools/Smichov/TreeStudy
 ```
 
@@ -55,16 +56,22 @@ None fits our offline Python PD01 bake without adding Node or a port. The useful
 
 ## Tests
 
-`test_treestudy.py`: equal triangles, vertices and card area over 72 synthetic plants; the bake's winding, normal and area check; breeze rows (lower row of each card in the lower half of its atlas cell); determinism; trunk vertices identical; tier 2 and other species untouched; more distinct outlines across seeds at both distances; outputs current. `treestudy.py` also runs the bake's mesh check on every prototype tree in the district.
+`test_treestudy.py`: equal triangles, vertices and card area over 108 synthetic plants; the bake's winding, normal and area check; breeze rows (lower row of each card in the lower half of its atlas cell); determinism; trunk vertices identical; tier 2 and other species untouched; more distinct outlines across seeds at both distances; outputs current. `treestudy.py` also runs the bake's mesh check on every prototype tree in the district.
 
-## Integration hook (not applied)
+## Crowns in the game bake
 
-In `foliage.meshes()` replace `Tree(plant, wood, leaves)` with a call that builds `LobedTree(plant, wood, leaves, k)`, where `k` comes from `crown.build`'s two-pass scale, then run `python3 foliage.py --geometry-only` and the ground check. This rebakes the shared foliage pack, which is the integrator's call.
+[Compare the original and new hill trees on foot and from the car](../../../../docs/unity/Na-Konvarce-crowns.jpg). The Anděl control image stayed identical. The same twelve photo targets remained visible.
+
+The prototype often doubled the horizontal reach of the tier 0 crowns. In the game bake, each crown keeps an upright core and grows lighter off-axis sprays. The smaller sprays share their anchors with the main stem or a scaffold branch and each card stays within its original area budget. Crown variation uses a separate random sequence, preserving the shape of every trunk and branch. The plant positions, contact boxes and leaf materials carry over from the same input data.
+
+The game applies these crowns to lindens and black locusts 20–95 m from the route between stations 2,068 and 2,430. The 95 m bound keeps the trees near the Na Konvářce bank path outside the change. The 20 m detailed tier still uses curved leaf clusters. Distance tiers are set during baking.
+
+Of the 135 study trees, 94 use the game variant. At 25 m, the number of crowns that meet the study's repetition threshold falls from 131 to 107. At 60 m it falls from 129 to 91. The mean projected leaf area falls from 27.6 m² to 26.6 m² at 25 m and from 27.4 m² to 26.4 m² at 60 m. The packed district still uses 446,853 triangles. The bake changes leaf positions and normals in six canopy batches while keeping their indices, UVs and colours.
+
+Run `python3 -B unity/Tools/Smichov/foliage.py --geometry-only` and then `--check-ground` to rebuild and verify the pack. The game tests check which trees use the variant, check normal and winding validity, and verify that the breeze still pins the lower UV row of every leaf card.
 
 ## Limits and unknowns
 
-* Nothing ran in Unity. Shading, shadows, breeze motion and real aliasing are unchecked.
-* Outlines are side views from the route only; views from the pavement and from above the hill were not measured.
+* The outline measurements use side views from the route. The game crown comparison also uses matched offline Vulkan views from walking, driving and a photo mark, with the game leaf shader, shadow pass and a fixed breeze phase. Native Unity playback and target hardware performance still need verification.
 * The prototype shows about 18 % more leaf pixels for the same card area, because lobes overlap less. Fill cost per pixel is unchanged, but more pixels pass the alpha test.
-* `spray_clip` in the real bake may drop a different set of cards near the bank path.
-* The closest repeated crown is tier 2, which this prototype does not change.
+* The closest repeated crown is in the detailed tier. Its existing curved sprays still work from the pavement.

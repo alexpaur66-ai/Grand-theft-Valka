@@ -2,6 +2,7 @@
 
     python3 -I -B -m unittest discover -s unity/Tools/Smichov/TreeStudy
 """
+from dataclasses import replace
 import subprocess
 import sys
 import unittest
@@ -93,9 +94,45 @@ class Variety(unittest.TestCase):
             self.assertLess(means[1], means[0] - .05, (tier, dist, means))
 
 
+class GameCrowns(unittest.TestCase):
+    def test_corridor_and_distance_tiers(self):
+        mid = plant()
+        for p, changed in (
+            (mid, True), (replace(mid, tier=0), True),
+            (replace(mid, tier=2), False), (replace(mid, species='spruce'), False),
+            (replace(mid, station=2067.99), False), (replace(mid, station=2430.01), False),
+            (replace(mid, station=2427.234, tier=0, distance=113.), False),
+        ):
+            original = foliage.meshes([p])
+            updated = foliage.meshes([p], hill_crowns=True)
+            self.assertEqual(len(updated), 2)
+            bark, leaves = zip(original, updated)
+            for stream in ('positions', 'normals', 'uvs', 'colors', 'indices'):
+                self.assertTrue(np.array_equal(bark[0][stream], bark[1][stream]), stream)
+            self.assertEqual(not np.array_equal(leaves[0]['positions'], leaves[1]['positions']), changed)
+            self.assertEqual(leaves[0]['indices'], leaves[1]['indices'])
+            self.assertTrue(np.array_equal(leaves[0]['uvs'], leaves[1]['uvs']))
+            self.assertTrue(np.array_equal(leaves[0]['colors'], leaves[1]['colors']))
+
+    def test_stem_and_tip_uvs_and_card_area(self):
+        for p in CASES:
+            stock_wood, stock_leaves = crown.build(p, False)
+            wood = foliage.Mesh(0, 'LeafBark')
+            leaves = foliage.Mesh(0, 'LeafCanopy')
+            foliage.Tree(p, wood, leaves, hill_crown=True)
+            self.assertEqual(stock_wood.positions, wood.positions)
+            self.assertEqual(stock_leaves.indices, leaves.indices)
+            self.assertLessEqual(crown.card_area(leaves), crown.card_area(stock_leaves) + 1e-6)
+            leaves.checked()
+            v = np.asarray(leaves.uvs)[:, 1].reshape(-1, 2, 2)
+            row = (v * 4) % 1
+            self.assertTrue(np.all(row[:, 0] < .5))
+            self.assertTrue(np.all(row[:, 1] > .5))
+
+
 class Outputs(unittest.TestCase):
     def test_tables_current(self):
-        run = subprocess.run([sys.executable, '-I', str(HERE/'treestudy.py'), '--check'],
+        run = subprocess.run([sys.executable, '-IB', str(HERE/'treestudy.py'), '--check'],
                              capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 

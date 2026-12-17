@@ -168,13 +168,13 @@ def view_of(plant, path):
     return v/n if n > 1e-6 else np.array([1., 0.])
 
 
-def survey(trees, path, atlas):
+def survey(trees, path, atlas, build_tree=crown.build):
     rows, shapes = [], {}
     for k, p in enumerate(trees):
         view = view_of(p, path)
         root = np.array([p.x, p.y, p.z])
         for proto in (False, True):
-            wood, leaves = crown.build(p, proto)
+            wood, leaves = build_tree(p, proto)
             for dist in DISTANCES:
                 px = pixel_size(dist)
                 img = silhouette(leaves, root, view, px, atlas)
@@ -196,6 +196,12 @@ def survey(trees, path, atlas):
         row['twin_iou'] = round(best, 3)
         row['twin_index'] = other
     return rows
+
+
+def game_tree(p, enabled):
+    wood, leaves = foliage.Mesh(0, 'LeafBark'), foliage.Mesh(0, 'LeafCanopy')
+    foliage.Tree(p, wood, leaves, hill_crown=enabled)
+    return wood, leaves
 
 
 def seed_sweep(trees, atlas):
@@ -297,8 +303,16 @@ def run():
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--check', action='store_true')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true')
+    mode.add_argument('--game', action='store_true', help='Measure the production crown arrangement')
     a = ap.parse_args()
+    if a.game:
+        _, trees, path = study_plants()
+        report = summarise(survey(trees, path, Atlas(), game_tree), trees)
+        print(json.dumps({k.replace('prototype', 'game'): v for k, v in report.items()},
+                         indent=1, ensure_ascii=False))
+        sys.exit(0)
     table, summary = run()
     files = {HERE/'crowns.csv': table, HERE/'results.json': summary}
     if a.check:
