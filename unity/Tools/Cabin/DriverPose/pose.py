@@ -87,14 +87,48 @@ CARS = (GT, CROSSOVER)
 GRIP_DEG = {+1: 12., -1: 166.}
 
 
-def rim_point(car, side):
-    a = math.radians(GRIP_DEG[side])
+def rim_point(car, side, degrees):
+    a = math.radians(degrees)
     col = rot((1, 0, 0), math.radians(car.column_deg))
     p = np.array(car.wheel) + col @ (car.rim * np.array([math.cos(a), math.sin(a), 0]))
     # Rim tangent pointing up the rim, and the wheel's forward normal.
     t = col @ np.array([-math.sin(a), math.cos(a), 0]) * (1 if side > 0 else -1)
     n = col @ np.array([0, 0, 1.])
     return p, unit(t), n
+
+
+def reach_arm(car, side, origin, size, posture, degrees, outward=.7, setback=-.25, arm_scale=1.):
+    """Solve a closed fist and its elbow at a point on the measured rim."""
+    sh = posture @ np.array([side * .19, .444, 0])
+    p, tangent, normal = rim_point(car, side, degrees)
+    pl = (p - origin) / size
+    inward = unit(np.array(car.wheel) - p)
+    hand = unit(normal * .55 + inward * .45 - .15 * np.array([0, 1., 0]))
+    hand = unit(hand - hand.dot(tangent) * tangent)
+    Rf = basis(np.cross(-hand, tangent), -hand, tangent)
+    grip = GRIP * np.array([side, 1, 1])
+    wrist = pl - Rf @ grip
+    upper, fore = arm_scale * UPPER, arm_scale * FORE
+    d_vec = wrist - sh
+    d_raw = float(np.linalg.norm(d_vec))
+    d = min(max(d_raw, .1), upper + fore - .002)
+    dirv = d_vec / d_raw
+    along = (upper ** 2 - fore ** 2 + d * d) / (2 * d)
+    lift = math.sqrt(max(0., upper ** 2 - along ** 2))
+    pole = posture @ unit(np.array([side * outward, -1, setback]))
+    sidev = unit(pole - pole.dot(dirv) * dirv)
+    elbow = sh + along * dirv + lift * sidev
+    u = unit(elbow - sh)
+    f = unit(sh + d * dirv - elbow)
+    bend = unit(f - f.dot(u) * u)
+    Ru = basis(np.cross(-u, bend), -u, bend)
+    Rfore = Ru @ rot((1, 0, 0), -math.acos(np.clip(u.dot(f), -1, 1)))   # Stride.Reach
+    wrist_drawn = elbow + Rfore @ np.array([0, -fore, 0])
+    thumb = (wrist_drawn + Rf @ np.array([0, -.086, 0]), Rf @ ypr(roll=-side * .89))
+    reach = dict(shoulder_to_wrist=d_raw * size, limit=(upper + fore) * size,
+                 grip_error=float(np.linalg.norm(wrist_drawn + Rf @ grip - pl)) * size,
+                 elbow_bend_deg=math.degrees(math.acos(np.clip(u.dot(f), -1, 1))))
+    return [(sh, Ru), (elbow, Rfore), (wrist_drawn, Rf)], thumb, reach
 
 
 def residents():
@@ -190,7 +224,6 @@ def solve(car, near, recline_deg=20., size=1.012, look_down_deg=6., tris=None):
     probe = np.array([origin[0], origin[1] - .10, origin[2] + .40])
     fh = ray_hits(tris, probe, np.array([0, -1., 0]))
     floor_y = float(probe[1] - fh[0]) if len(fh) else origin[1] - .30
-    L = lambda w: (np.asarray(w) - origin) / size
     J = [None] * 20
     hip = np.zeros(3)
     J[0] = (hip, Rs)
@@ -201,38 +234,10 @@ def solve(car, near, recline_deg=20., size=1.012, look_down_deg=6., tris=None):
     reach = {}
     for side in (-1, 1):
         k = 0 if side < 0 else 1
-        sh = Rs @ np.array([side * .19, .444, 0])
-        p, tangent, normal = rim_point(car, side)
-        pl = L(p)
-        inward = unit(np.array(car.wheel) - p)
-        hand = unit(normal * .55 + inward * .45 - .15 * np.array([0, 1., 0]))
-        hand = unit(hand - hand.dot(tangent) * tangent)
-        Rf = basis(np.cross(-hand, tangent), -hand, tangent)
-        grip = GRIP * np.array([side, 1, 1])
-        wrist = pl - Rf @ grip
-        d_vec = wrist - sh
-        d_raw = float(np.linalg.norm(d_vec))
-        d = min(max(d_raw, .1), UPPER + FORE - .002)
-        dirv = d_vec / d_raw
-        along = (UPPER ** 2 - FORE ** 2 + d * d) / (2 * d)
-        lift = math.sqrt(max(0., UPPER ** 2 - along ** 2))
-        pole = Rs @ unit(np.array([side * .7, -1, -.25]))
-        sidev = unit(pole - pole.dot(dirv) * dirv)
-        elbow = sh + along * dirv + lift * sidev
-        u = unit(elbow - sh)
-        f = unit(sh + d * dirv - elbow)
-        bend = unit(f - f.dot(u) * u)
-        Ru = basis(np.cross(-u, bend), -u, bend)
-        Rfore = Ru @ rot((1, 0, 0), -math.acos(np.clip(u.dot(f), -1, 1)))   # Stride.Reach
-        wrist_drawn = elbow + Rfore @ np.array([0, -FORE, 0])
+        arm, thumb, reach[side] = reach_arm(car, side, origin, size, Rs, GRIP_DEG[side])
         i = 6 + 6 * k
-        J[i] = (sh, Ru)
-        J[i + 1] = (elbow, Rfore)
-        J[i + 2] = (wrist_drawn, Rf)
-        J[18 + k] = (wrist_drawn + Rf @ np.array([0, -.086, 0]), Rf @ ypr(roll=-side * .89))
-        reach[side] = dict(shoulder_to_wrist=d_raw * size, limit=(UPPER + FORE) * size,
-                           grip_error=float(np.linalg.norm(wrist_drawn + Rf @ grip - pl)) * size,
-                           elbow_bend_deg=math.degrees(math.acos(np.clip(u.dot(f), -1, 1))))
+        J[i:i+3] = arm
+        J[18 + k] = thumb
         hj = np.array([side * .083, 0, 0])
         foot_y = (floor_y - origin[1]) / size + SOLE
         dy = hj[1] - foot_y
@@ -259,8 +264,8 @@ def cushion_at(tris, x, z, below):
 
 
 
-def skin(mesh, pose):
-    """Linear-blend skin one wardrobe mesh into the car body frame."""
+def skin(mesh, pose, arm_scale=1.):
+    """Skin the wardrobe into the car body frame, allowing longer sleeves."""
     uv, col = mesh['UV'], mesh['C']
     a, b = np.floor(uv[:, 0]).astype(int), np.floor(uv[:, 1]).astype(int)
     w = col[:, 3] / 255.
@@ -268,17 +273,19 @@ def skin(mesh, pose):
     a, b = np.where(flip, b, a), np.where(flip, a, b)
     w = np.where(flip, 1 - w, w)
     mats = np.zeros((20, 3, 4))
+    normals = np.zeros((20, 3, 3))
     s = pose.size
     for j, (p, R) in enumerate(pose.joints):
-        mats[j, :, :3] = s * R
-        mats[j, :, 3] = pose.origin + s * (p - R @ BIND[j])
+        stretch = np.array([1., arm_scale, 1.]) if j in (6, 7, 12, 13) else np.ones(3)
+        mats[j, :, :3] = s * R * stretch
+        mats[j, :, 3] = pose.origin + s * p - mats[j, :, :3] @ BIND[j]
+        normals[j] = R / stretch
     P1 = np.concatenate((mesh['P'], np.ones((len(uv), 1))), 1)
     pa = np.einsum('nij,nj->ni', mats[a], P1)
     pb = np.einsum('nij,nj->ni', mats[b], P1)
     P = (1 - w)[:, None] * pa + w[:, None] * pb
-    na = np.einsum('nij,nj->ni', mats[a, :, :3], mesh['N'])
-    nb = np.einsum('nij,nj->ni', mats[b, :, :3], mesh['N'])
-    na, nb = na / s, nb / s
+    na = np.einsum('nij,nj->ni', normals[a], mesh['N'])
+    nb = np.einsum('nij,nj->ni', normals[b], mesh['N'])
     N = (1 - w)[:, None] * na + w[:, None] * nb
     N /= np.linalg.norm(N, axis=1, keepdims=True)
     return P, N, a, b, w

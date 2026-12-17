@@ -1,8 +1,35 @@
-# Driver at the wheel (tasks 353–355)
+# Driver at the wheel
 
-An anonymous seated driver for the Vltava GT and the crossover, posed from the existing crowd rig and wardrobe (`Resources/Crowd/Residents.bytes`). There is no new rig, model, likeness or third-party asset. The figure is crowd style 4 (no bag) at its crowd size of 1.012. It wears the crowd's own clothes, hair, glasses and hat, and uses its cloth texture.
+[Compare the two fitted drivers and the seat cutaways](../../../../docs/unity/Driver-fit.jpg). The offline studio views use the installed geometry and cloth with comparison lighting. The cutaways hide the bodywork to show the clearances.
 
-## Audit: is the front seat empty?
+`fitted.py` bakes the occupied exterior driver for both cars from the project's adult crowd style 10 and its `Crowd/Cloth` texture. Each fit starts at the installed cushion and steers at the visible exterior rim. The person's compact stature fits the low cabin. The upper arm and forearm lengths are 0.511 m combined on the GT and 0.532 m on the crossover, allowing both elbows to bend with the torso close to the seat back. Hands, shoulders and shoes keep the wardrobe's proportions. The left shoe rests flat and the right toe is raised toward the pedals.
+
+| Body-frame measurement | Vltava GT | Crossover |
+|---|---:|---:|
+| Hip (X, Y, Z), metres | (−0.361, 0.723, −0.080) | (−0.371, 0.824, 0.273) |
+| Exterior rim centre (X, Y, Z), metres | (−0.361, 0.819, 0.296) | (−0.371, 0.833, 0.599) |
+| Exterior rim radius and shaft tilt | 158 mm · 23.3° | 166 mm · 34° |
+| Torso recline | 20° | 20° |
+
+The exterior eye sits about 10 cm above the driver's-seat camera. Each car retains its original first-person view, instrument geometry and steering behaviour. The visible figure follows the occupied car into orbit and replay and disappears in the seat view or when the player exits on foot. A parked car stays empty from the tram and in walking photo mode. Only the exterior figure uses these static grips. They sit on the rim as the crossover wheel turns. The GT exterior rim is fixed and the optional first-person gloves handle its detailed wheel.
+
+One renderer contributes per visible driver. Unity switches from the 16.7k-triangle near figure to the 1,886-triangle far figure below 18% relative screen height, using the existing crowd texture in both. The pack is about 588 kB and there is no runtime skinning.
+
+## Rebuild and verify
+
+```sh
+python3 -IB unity/Tools/Cabin/DriverPose/fitted.py --out unity/Assets/PragueDrive/Resources/Car/Drivers.bytes
+python3 -B unity/Tools/metadata.py
+python3 -IB -m unittest discover -s unity/Tools/Cabin/DriverPose -p 'test_*.py'
+dotnet run -c Release --project unity/Checks/Packs
+dotnet run -c Release --project unity/Checks/Cabin
+```
+
+`fitted.py --check` also accepts the installed pack path and compares the decoded result. The geometry checks cover both detail levels, authored cushion and backrest contact, floor and roof clearance, a view through the closed windows and both grips against the real rims. The Cabin check verifies the exterior visibility and LOD wiring through re-entry, parking and the replay exterior view. In the player, orbit close to the side glass of each car, change to seat view, start and end a replay, then get out and look back at the parked car.
+
+## Prototype audit
+
+The original study below used crowd style 4 at size 1.012 with the eye matching the first-person camera. Its pose and legacy fixture files remain available for comparison.
 
 It isn't. Both cars already draw a static driver when occupied and seen from outside:
 
@@ -17,7 +44,7 @@ Visibility, from `GtView.cs`, `GtCabin.cs` and `PragueGame.cs` at `9be6478`:
 - **Seat view.** The crossover disables its driver. The GT keeps its driver as shadows-only, because `GtCabin` puts every body renderer into its `outside` list. The gloves are drawn only in the seat view, so hands are never duplicated.
 - **Not covered.** The swap is instant. No figure walks round to the door or climbs in, and this packet adds no animation. Replay (`PragueGame.Replay.cs`) was not audited.
 
-## What this adds
+## Initial rig and camera anchors
 
 `pose.py` solves one seated pose per car with the rig's own joints and bone lengths: upper arm 0.300, forearm 0.254, thigh and shin 0.432, all × size. Its rotation algebra matches System.Numerics. `build.py` skins both detail levels with the crowd's two-bone weights, runs the measurements and can write a PD01 pack with four static batches (`gt`/`crossover` × `Driver near`/`Driver far`). It also writes `poses.json`, the 20 joint positions and rotations per car, which a runtime rig can use later.
 
@@ -52,23 +79,20 @@ Measured with vertical rays at the driver's centreline:
 
 This figure's eye sits about 0.8 m above its pelvis underside at a 20° recline. With the eye on the camera, the pelvis lies 0.31 m (GT) and 0.30 m (crossover) below the cushion top. The thighs and the coat hem are inside the seat and under the door line. From outside, through the glass, only the head, shoulders, arms and hands show. That part is the tested region.
 
-The old GT driver sinks too: its lowest vertex is at 0.557 m, 7 cm into the same cushion. A real fix means lowering the cushions or raising the eye and roof, which changes the car packs and the seat camera. It is out of scope here.
+The old GT driver sinks too. Its lowest vertex is at 0.557 m, 7 cm into the same cushion. This camera-anchored study and the prototype checks record the mismatch. The fitted production bake resolves it by using the furniture as the anchor for the exterior figure.
 
-## Integration (not applied)
+## Historical hook
 
-1. `python3 -I unity/Tools/Cabin/DriverPose/build.py --out unity/Assets/PragueDrive/Resources/Car/Drivers.bytes`, then `python3 unity/Tools/metadata.py` for its `.meta`.
-2. From the repository root, apply `hook.diff` (eight added lines in `GtView.cs`, made against `9be6478`): `git apply --unidiff-zero unity/Tools/Cabin/DriverPose/hook.diff`.
-
-The hook loads `Car/Drivers` under the existing driver renderer's transform, which uses the same frame because the packs share the car body frame. It keeps only this car's figure, disables the old batch and the far mesh, and hands the near renderer to the existing `driver` field. Every current rule then applies unchanged:
+The prototype `hook.diff` was made against `9be6478`. It loaded the proposed `Car/Drivers` under the existing driver renderer's transform, which uses the same car body frame. It kept this car's near figure, disabled the old batch and the far mesh, and handed the near renderer to the original `driver` field.
 - `SetOccupied` and `SetSeat` toggle it.
 - The GT's `GtCabin`, which is constructed afterwards, picks it up as shadows-only in the seat view.
 
 The diff was applied and `git diff --check` passed in a scratch checkout at `9be6478`. It was **not compiled**, and the pack check (`unity/Checks/Packs`) was not run on the new pack.
 
-## Checks
+## Prototype checks
 
 ```sh
-python3 -I -m unittest discover -s unity/Tools/Cabin/DriverPose -p 'test_*.py'   # 7 tests, about 17 s
+python3 -I -m unittest discover -s unity/Tools/Cabin/DriverPose -p 'test_driverpose.py'
 python3 -I unity/Tools/Cabin/DriverPose/build.py
 ```
 
@@ -80,9 +104,7 @@ The tests cover:
 
 Not checked: Unity rendering, collisions with the windscreen frame or the mirror, the passenger seat, the steering wheel turning (the pose is static at a straight wheel), and the tail of the coat inside the seat.
 
-## Still needed
+## Prototype follow-up
 
-- Turn the hands with the wheel by driving the 20 joints from `GloveMotion` at runtime. `poses.json` is the rest pose.
-- Add a near/far switch.
-- Fix the cushion heights.
-- Add a getting-in and getting-out animation.
+- The prototype stores its rest pose in `poses.json` for possible future skeletal animation.
+- Entry and exit still use the game's existing immediate driver-to-walker switch.
