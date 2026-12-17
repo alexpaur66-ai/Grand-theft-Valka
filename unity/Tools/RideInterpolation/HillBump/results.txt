@@ -1,0 +1,75 @@
+Whole gold line, 48.6 km/h cap, all-tick reference at display instants on the 60 Hz clock
+  run                    | shipped peak (m/s², s)  jolts impacts stop-events | fixed peak (m/s², s)  jolts impacts stop-events | bump window ±15 m shipped → fixed
+  Crossover out    30 Hz |  2.293 @ 2394.4    0    0     2           |  2.293 @ 2394.4    0    0     0         | 1.627 → 1.878
+  Crossover out    60 Hz |  4.340 @ 2307.4    1    0     2           |  2.431 @ 2394.2    0    0     0         | 4.340 → 2.115
+  Crossover out   144 Hz |  6.125 @ 2307.4    1    0     2           |  2.747 @ 2394.3    0    0     0         | 6.125 → 2.142
+  Crossover out   200 Hz |  5.740 @ 2307.4    1    0     2           |  2.554 @ 2394.3    0    0     0         | 5.740 → 2.225
+  Crossover out   240 Hz |  5.974 @ 2307.4    1    0     2           |  2.664 @ 2394.3    0    0     0         | 5.974 → 2.266
+  GT        out    30 Hz |  2.276 @ 2394.4    0    0     0           |  2.276 @ 2394.4    0    0     0         | 1.535 → 1.535
+  GT        out    60 Hz |  2.321 @ 2394.4    0    0     0           |  2.321 @ 2394.4    0    0     0         | 1.799 → 1.799
+  GT        out   144 Hz |  2.554 @ 2394.4    0    0     0           |  2.554 @ 2394.4    0    0     0         | 1.758 → 1.758
+  GT        out   200 Hz |  2.486 @ 2394.3    0    0     0           |  2.486 @ 2394.3    0    0     0         | 1.689 → 1.689
+  GT        out   240 Hz |  2.362 @ 2394.3    0    0     0           |  2.362 @ 2394.3    0    0     0         | 1.662 → 1.662
+  Crossover in     30 Hz | 12.387 @  887.0    2    0     3           |  2.571 @  805.0    0    0     0         | 12.387 → 2.101
+  Crossover in     60 Hz | 27.933 @  892.8    2    0     3           |  2.898 @  805.0    0    0     0         | 27.933 → 2.348
+  Crossover in    144 Hz | 29.127 @  887.1    2    0     3           |  2.870 @  796.5    0    0     0         | 29.127 → 2.348
+  Crossover in    200 Hz | 26.010 @  892.8    2    0     3           |  2.925 @  805.0    0    0     0         | 26.010 → 2.376
+  Crossover in    240 Hz | 34.401 @  887.1    2    0     3           |  2.884 @  796.5    0    0     0         | 34.401 → 2.211
+  GT        in     30 Hz |  2.599 @  805.1    0    0     0           |  2.599 @  805.1    0    0     0         | 1.823 → 1.823
+  GT        in     60 Hz |  2.760 @  805.1    0    0     0           |  2.760 @  805.1    0    0     0         | 2.211 → 2.211
+  GT        in    144 Hz |  2.898 @  805.1    0    0     0           |  2.898 @  805.1    0    0     0         | 2.170 → 2.170
+  GT        in    200 Hz |  2.898 @  805.1    0    0     0           |  2.898 @  805.1    0    0     0         | 2.211 → 2.211
+  GT        in    240 Hz |  2.815 @  805.1    0    0     0           |  2.815 @  805.1    0    0     0         | 2.252 → 2.252
+
+Na Konvářce stretch, route metres 2200–2420 (inbound mirrored), aim offset across the lane; peak within ±15 m of the bump
+  run                              | shipped peak  rigid-stop ticks (wheel) | fixed peak  rigid-stop ticks
+  Crossover out -0.3 m  60 Hz      |  5.754     15 (RR)             |  2.486      0
+  Crossover out -0.3 m 144 Hz      |  4.381     14 (RR)             |  2.444      0
+  Crossover out -0.3 m 200 Hz      |  5.562     14 (RR)             |  2.458      0
+  Crossover out -0.3 m  60 Hz wet  |  5.754     15 (RR)             |  2.486      0
+  Crossover out  0.0 m  60 Hz      |  3.653      4 (RR)             |  2.074      0
+  Crossover out  0.0 m 144 Hz      |  5.782      5 (RR)             |  2.225      0
+  Crossover out  0.0 m 200 Hz      |  5.727      4 (RR)             |  2.252      0
+  Crossover out  0.0 m  60 Hz wet  |  3.653      4 (RR)             |  2.074      0
+  Crossover out +0.3 m  60 Hz      |  1.717      0 (-)             |  1.813      0
+  Crossover out +0.3 m 144 Hz      |  1.675      0 (-)             |  1.854      0
+  Crossover out +0.3 m 200 Hz      |  1.717      0 (-)             |  1.923      0
+  Crossover out +0.3 m  60 Hz wet  |  1.717      0 (-)             |  1.813      0
+  GT        out -0.3 m  60 Hz      |  1.620      0 (-)             |  1.620      0
+  GT        out -0.3 m 144 Hz      |  1.579      0 (-)             |  1.579      0
+  GT        out -0.3 m 200 Hz      |  1.566      0 (-)             |  1.566      0
+  GT        out -0.3 m  60 Hz wet  |  1.620      0 (-)             |  1.620      0
+  GT        out  0.0 m  60 Hz      |  1.772      0 (-)             |  1.772      0
+  GT        out  0.0 m 144 Hz      |  1.675      0 (-)             |  1.675      0
+  GT        out  0.0 m 200 Hz      |  1.703      0 (-)             |  1.703      0
+  GT        out  0.0 m  60 Hz wet  |  1.772      0 (-)             |  1.772      0
+  GT        out +0.3 m  60 Hz      |  1.840      0 (-)             |  1.840      0
+  GT        out +0.3 m 144 Hz      |  1.744      0 (-)             |  1.744      0
+  GT        out +0.3 m 200 Hz      |  1.785      0 (-)             |  1.785      0
+  GT        out +0.3 m  60 Hz wet  |  1.840      0 (-)             |  1.840      0
+  Crossover in  -0.3 m  60 Hz      | 32.217      3 (FL)             |  2.184      0
+  Crossover in  -0.3 m 144 Hz      | 27.136      3 (FL)             |  2.101      0
+  Crossover in  -0.3 m 200 Hz      | 26.711      3 (FL)             |  2.046      0
+  Crossover in  -0.3 m  60 Hz wet  | 32.217      3 (FL)             |  2.184      0
+  Crossover in   0.0 m  60 Hz      | 31.009      3 (FL)             |  2.348      0
+  Crossover in   0.0 m 144 Hz      | 27.823      3 (FL)             |  2.211      0
+  Crossover in   0.0 m 200 Hz      | 23.813      3 (FL)             |  2.335      0
+  Crossover in   0.0 m  60 Hz wet  | 31.009      3 (FL)             |  2.348      0
+  Crossover in  +0.3 m  60 Hz      | 35.294      3 (FL)             |  2.870      0
+  Crossover in  +0.3 m 144 Hz      | 35.362      3 (FL)             |  2.815      0
+  Crossover in  +0.3 m 200 Hz      | 24.239      3 (FL)             |  2.829      0
+  Crossover in  +0.3 m  60 Hz wet  | 35.294      3 (FL)             |  2.870      0
+  GT        in  -0.3 m  60 Hz      |  2.142      0 (-)             |  2.142      0
+  GT        in  -0.3 m 144 Hz      |  2.156      0 (-)             |  2.156      0
+  GT        in  -0.3 m 200 Hz      |  2.115      0 (-)             |  2.115      0
+  GT        in  -0.3 m  60 Hz wet  |  2.142      0 (-)             |  2.142      0
+  GT        in   0.0 m  60 Hz      |  2.115      0 (-)             |  2.115      0
+  GT        in   0.0 m 144 Hz      |  2.293      0 (-)             |  2.293      0
+  GT        in   0.0 m 200 Hz      |  2.129      0 (-)             |  2.129      0
+  GT        in   0.0 m  60 Hz wet  |  2.115      0 (-)             |  2.115      0
+  GT        in  +0.3 m  60 Hz      |  2.197      0 (-)             |  2.197      0
+  GT        in  +0.3 m 144 Hz      |  2.197      0 (-)             |  2.197      0
+  GT        in  +0.3 m 200 Hz      |  2.197      0 (-)             |  2.197      0
+  GT        in  +0.3 m  60 Hz wet  |  2.197      0 (-)             |  2.197      0
+
+PASS  all HillBump checks

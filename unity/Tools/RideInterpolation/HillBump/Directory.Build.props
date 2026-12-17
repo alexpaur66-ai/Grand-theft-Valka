@@ -1,0 +1,10 @@
+<Project>
+  <!-- The parent RideInterpolation project compiles every *.cs below it.
+       Keep this tool's build output, including generated *.cs, outside the
+       repository so the parent build never sees it. Sources here use .csx. -->
+  <PropertyGroup>
+    <HillBumpBuild>$([System.IO.Path]::Combine($([System.IO.Path]::GetTempPath()), 'gtv-hillbump'))/</HillBumpBuild>
+    <BaseIntermediateOutputPath>$(HillBumpBuild)obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(HillBumpBuild)bin/</BaseOutputPath>
+  </PropertyGroup>
+</Project>

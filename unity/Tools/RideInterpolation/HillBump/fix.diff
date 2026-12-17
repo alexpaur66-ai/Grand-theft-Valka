@@ -1,0 +1,31 @@
+--- a/unity/Assets/PragueDrive/Simulation/DriveRide.cs
++++ b/unity/Assets/PragueDrive/Simulation/DriveRide.cs
+@@ -40,0 +41,2 @@
++        readonly float[] stopHeight = new float[4]; // HILLBUMP: last arch-stop height per wheel
++        bool stopValid;
+@@ -67,0 +70 @@
++            stopValid = false;
+@@ -176,0 +180,4 @@
++
++        // HILLBUMP: rubber travel before the rigid arch stop, and its stiffness
++        // per metre of travel. Fully compressed it adds 4.5 m/s² upward.
++        const float StopRubber = .015f, RubberStiffness = 300f;
+@@ -206,0 +214,12 @@
++                // HILLBUMP: a 15 mm progressive rubber ahead of the rigid arch
++                // limit. If the limit is still reached, the body takes the stop's
++                // own rate (at most a road-grade rate) instead of zero, so it
++                // leaves the stop without a velocity step.
++                float stopRate = stopValid ? Clamp((minHeight - stopHeight[i]) / Dt, -maxSlopeRate, maxSlopeRate) : 0f;
++                stopHeight[i] = minHeight;
++                float gap = (float)(heave - minHeight);
++                if (gap < StopRubber)
++                {
++                    float press = Min(1f, (StopRubber - gap) / StopRubber);
++                    heaveRate += RubberStiffness * StopRubber * press * press * Dt;
++                }
+@@ -209,2 +228,3 @@
+-                heaveRate = Max(0, heaveRate);
+-            }
++                heaveRate = Max(heaveRate, Max(0f, stopRate));
++            }
++            stopValid = true;

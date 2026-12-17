@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PD>../../../Assets/PragueDrive</PD>
+    <SF>../../../Checks/StreetFeel</SF>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Production simulation and ground, the StreetFeel driver and metric,
+         and two generated copies of the ride model: as shipped and with the fix. -->
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs;$(PD)/Walking/Walk*.cs" />
+    <Compile Include="$(PD)/Atmosphere/ShowerField.cs;$(PD)/Cabin/CabinReadings.cs;$(PD)/Cabin/WiperDrive.cs" />
+    <Compile Include="$(PD)/Replay/DriveRecorder.cs;$(PD)/Skids/SkidTrail.cs;$(PD)/Skids/View/GtSkids.cs" />
+    <Compile Include="$(SF)/Feel.cs;$(SF)/RouteDriver.cs;$(SF)/Cars.cs;$(SF)/Prototype/StreetFeelModel.g.cs" />
+    <Compile Include="*.csx;Probe/*.csx" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
