@@ -52,9 +52,9 @@ def skyline():
     sites = json.loads(Path(__file__).with_name('towers.json').read_text(encoding='utf-8'))['towers']
     if len(sites) != 5 or sum(len(s['parts']) for s in sites) != 15:
         raise ValueError('Check the skyline figures against the five mapped groups')
-    lines = [SKYLINE, '// © OpenStreetMap contributors via Protomaps, ODbL 1.0. See Horizon/towers.json.']
-    for site in sites:
-        lines.append('// ' + site['name'])
+
+    def slabs(site, layer, inset=''):
+        lines = [inset + '// ' + site['name'], inset + f'float2 {layer} = 0;']
         for part in site['parts']:
             (x, z), axes = bounds(part)
             # Sink each bottom band behind the terrain mask. The source
@@ -62,8 +62,30 @@ def skyline():
             bottom = part['bottom_y'] - (30 if part['bottom_y'] == site['base_y'] else 0)
             box = ', '.join(f'{v:.1f}' for v in (x, z, bottom, part['top_y']))
             sides = ', '.join(f'{a:.2f}' for a in axes)
-            lines.append(f'shape = max(shape, Slab(eye, slope, pixel, float4({box}),')
-            lines.append(f'                        float4({sides})));')
+            finish = layer + 'Finish'
+            if layer in ('cityTower', 'cityEmpiria') and part['bottom_y'] > site['base_y']:
+                finish = 'roofFinish'
+            align = inset + ' ' * (2 * len(layer) + 13)
+            lines.append(f'{inset}{layer} = max({layer}, Slab(eye, slope, pixel, panelContrast,')
+            lines.append(f'{align}float4({box}),')
+            lines.append(f'{align}float4({sides}), {finish}));')
+        return lines
+
+    layers = {
+        'city-tower': 'cityTower',
+        'city-empiria': 'cityEmpiria',
+        'pankrac-v': 'pankracV',
+        'panorama': 'panorama',
+    }
+    lines = [SKYLINE, '// © OpenStreetMap contributors via Protomaps, ODbL 1.0. See Horizon/towers.json.',
+             'UNITY_BRANCH if (showPankrac)', '{']
+    for site in sites[:-1]:
+        lines.extend(slabs(site, layers[site['id']], '    '))
+    lines.extend(['    return PankracLayers(cityTower, cityEmpiria, pankracV, panorama);', '}'])
+    if sites[-1]['id'] != 'grand-hotel-prague-towers':
+        raise ValueError('Expected Grand Hotel Prague Towers in the northern sector')
+    lines.extend(slabs(sites[-1], 'grandHotel'))
+    lines.append('return grandHotel;')
     return ('\n'+INDENT+'    ').join(lines) + '\n' + LAST
 
 
