@@ -15,7 +15,7 @@ export async function wardrobe() {
   text = text.replace(/from '(\.{1,2}\/[^']+)'/g, (_, rel) => `from '${new URL(rel, src).href}'`)
   text = text.replace(/from 'three'/g, `from '${import.meta.resolve('three')}'`)
   text = text.replace(/^mkdirSync\(folder.*$/m, '')
-  text += '\nexport { resident, outfits }\n'
+  text += '\nexport { resident, fittedResident, outfits }\n'
   const file = join(mkdtempSync(join(tmpdir(), 'nearwardrobe-')), 'wardrobe.mjs')
   writeFileSync(file, text)
   return import(pathToFileURL(file).href)

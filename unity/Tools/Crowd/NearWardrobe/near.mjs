@@ -96,19 +96,21 @@ function frontSurface(mesh) {
   }
 }
 
-function collar(g, surf) {
-  const A = .72, n = 26
+function collar(g, surf, fitted) {
+  const A = .72, n = fitted ? 20 : 26
   const at = (u, t) => {
     const a = A + u * (2 * PI - 2 * A)
-    const w = .150 + (.086 - .150) * t, d = .083 + (.088 - .083) * t, y = .490 + (.523 - .490) * t
+    const spread = fitted ? .130 : .150
+    const w = spread + (.086 - spread) * t, d = .083 + (.088 - .083) * t, y = .490 + (.523 - .490) * t
     const zo = -.006 + .004 * t
     let x = w * sin(a), z = zo + d * cos(a)
     if (z > 0) z = max(z, surf(x, y) + .004)
     return [x, y + .004 * cos(a) * (1 - t), z, .93 + .07 * t]
   }
-  g.panel(0, coat, n, 4, (u, t) => at(u, t), { tile: wool })
+  g.panel(0, coat, n, fitted ? 3 : 4, (u, t) => at(u, t), { tile: wool })
   g.cord(0, coat, Array.from({ length: n + 1 }, (_, i) => at(i / n, 0).slice(0, 3)), .0021, 4, { gain: .8 })
-  g.cord(0, coat, Array.from({ length: n + 1 }, (_, i) => at(i / n, 1).slice(0, 3)), .0024, 4, { gain: .9 })
+  if (!fitted)
+    g.cord(0, coat, Array.from({ length: n + 1 }, (_, i) => at(i / n, 1).slice(0, 3)), .0024, 4, { gain: .9 })
 }
 
 function cuffs(g) {
@@ -127,7 +129,27 @@ function cuffs(g) {
   }
 }
 
-function derby(g, s, j) {
+function foldedTrim(g, surf) {
+  // A linen square sits just above the existing chest welt, with two folds.
+  const points = [[.064, .010], [.077, .021], [.093, .015], [.106, .021], [.115, .014]]
+  g.panel(0, 0xeee3ca, points.length - 1, 1, (u, v, i) => {
+    const [x, rise] = points[i], base = .345 + .055 * (x - .064)
+    const y = base + v * rise
+    return [x, y, surf(x, y) + .002 + .0015 * (i % 2), i % 2 ? 1 : .84]
+  }, { tile: wool })
+  for (const [k, j] of FOREARM.entries()) {
+    const s = 2 * k - 1
+    g.loft(j, linen, [
+      [-.257, .031, .035, 0, .68], [-.2555, .038, .041, 0, .94],
+      [-.253, .040, .044, 0, 1.04], [-.241, .040, .044, 0, .96]
+    ], 14, { tile: wool, cap: false })
+    g.oval(j, leather, s * .047, -.226, -.007, .0034, .0058, .0058, 6, 4)
+  }
+}
+
+function derby(g, s, j, fitted) {
+  const sides = fitted ? 18 : 24
+  const weltSegments = fitted ? 20 : 32
   // Ankle-local. Ground at y = -0.086, toe toward +Z.
   const outline = (a, w, d, z) => {
     // Rounded, slightly asymmetric last with a narrow waist on the inside.
@@ -137,20 +159,20 @@ function derby(g, s, j) {
   }
   const ring = (y, w, d, z, c) => [y, w, d, z, c]
   // Sole and heel stack.
-  g.panel(j, sole, 24, 3, (u, v, _, i) => {
+  g.panel(j, sole, sides, 3, (u, v, _, i) => {
     const [y, w, d, z, c] = [ring(-.086, .0455, .116, .050, .5), ring(-.0815, .0490, .1230, .052, .62), ring(-.0745, .0500, .1300, .052, .66), ring(-.0725, .0496, .1295, .052, .7)][i]
     const [x, zz] = outline(2 * PI * (u - .5), w, d, z)
     return [x, y, zz, c]
   }, { wrap: true, cap: true })
-  g.loft(j, 0x3b2a22, [[-.086, .036, .026, -.040, .55], [-.0845, .0385, .0275, -.040, .7], [-.071, .0395, .029, -.041, .72]], 14, { tile: grain })
+  g.loft(j, 0x3b2a22, [[-.086, .036, .026, -.040, .55], [-.0845, .0385, .0275, -.040, .7], [-.071, .0395, .029, -.041, .72]], fitted ? 10 : 14, { tile: grain })
   // Welt with a stitched top.
-  const weltPath = Array.from({ length: 33 }, (_, i) => { const [x, z] = outline(2 * PI * (i / 32 - .5), .0502, .1318, .052); return [x, -.0716, z] })
-  g.cord(j, welt, weltPath, .0022, 4, { gain: 1.1 })
+  const weltPath = Array.from({ length: weltSegments + 1 }, (_, i) => { const [x, z] = outline(2 * PI * (i / weltSegments - .5), .0502, .1318, .052); return [x, -.0716, z] })
+  g.cord(j, welt, weltPath, .0022, fitted ? 3 : 4, { gain: 1.1 })
   // Upper: a shallow chisel toe that rises to the instep and the collar.
   const rows = [[-.0725, .0488, .1295, .052, .86], [-.0640, .0530, .1300, .053, 1], [-.0500, .0545, .1240, .050, 1],
     [-.0380, .0550, .1150, .046, .98], [-.0270, .0552, .1040, .040, .96], [-.0120, .0525, .0820, .022, .92],
     [.0050, .0515, .0720, .008, .9], [.0190, .0520, .0680, .001, .88], [.0450, .0505, .0600, -.003, .84], [.0530, .0490, .0570, -.004, .72]]
-  g.panel(j, leather, 24, rows.length - 1, (u, v, _, i) => {
+  g.panel(j, leather, sides, rows.length - 1, (u, v, _, i) => {
     const [y, w, d, z, c] = rows[i], a = 2 * PI * (u - .5)
     let [x, zz] = outline(a, w, d, z)
     let yy = y
@@ -189,7 +211,8 @@ function derby(g, s, j) {
   for (let i = 0; i < 4; i++) {
     const y = lo + .002 + (hi - lo - .004) * i / 3
     g.cord(j, 0x2a201b, [[-.016, y, front(-.016, y) + .0045], [0, y + .0012, front(0, y) + .0055], [.016, y, front(.016, y) + .0045]], .0015, 4)
-    for (const side of [-1, 1]) g.oval(j, 0x8c7a5c, side * .016, y, front(side * .016, y) + .0038, .0022, .0022, .0011, 6, 3)
+    if (!fitted)
+      for (const side of [-1, 1]) g.oval(j, 0x8c7a5c, side * .016, y, front(side * .016, y) + .0038, .0022, .0022, .0011, 6, 3)
   }
 }
 
@@ -215,8 +238,27 @@ function encode(g, p, out) {
   }
 }
 
+// A replacement shoe leaves the old shoe vertices unused. Keep the same
+// vertex order so the source vertices and weights remain easy to compare.
+function compact(mesh) {
+  const used = new Uint8Array(mesh.positions.length / 3)
+  for (const index of mesh.indices) used[index] = 1
+  const remap = new Uint32Array(used.length)
+  const positions = [], normals = [], uvs = [], colors = []
+  for (let i = 0; i < used.length; i++) {
+    if (!used[i]) continue
+    remap[i] = positions.length / 3
+    positions.push(...mesh.positions.slice(3 * i, 3 * i + 3))
+    normals.push(...mesh.normals.slice(3 * i, 3 * i + 3))
+    uvs.push(...mesh.uvs.slice(2 * i, 2 * i + 2))
+    colors.push(...mesh.colors.slice(4 * i, 4 * i + 4))
+  }
+  const garmentStart = used.subarray(0, mesh.garmentStart).reduce((count, bit) => count + bit, 0)
+  return { ...mesh, garmentStart, positions, normals, uvs, colors, indices: mesh.indices.map(i => remap[i]) }
+}
+
 // refine(mesh, style, level, p): p is the dressed outfit (profiles.dress).
-export function refine(mesh, style, level, p) {
+export function refine(mesh, style, level, p, fitted = false) {
   if (style !== NEAR_STYLE || level < 2) return mesh
   const out = { ...mesh, positions: mesh.positions.slice(), normals: mesh.normals.slice(),
     colors: mesh.colors.slice(), uvs: mesh.uvs.slice(), indices: mesh.indices.slice() }
@@ -231,11 +273,14 @@ export function refine(mesh, style, level, p) {
   }
   out.indices = kept
   const surf = frontSurface(out), g = new Tailor()
-  collar(g, surf)
-  cuffs(g)
-  for (const [k, j] of FOOT.entries()) derby(g, 2 * k - 1, j)
+  collar(g, surf, fitted)
+  if (fitted) foldedTrim(g, surf)
+  else cuffs(g)
+  for (const [k, j] of FOOT.entries()) derby(g, 2 * k - 1, j, fitted)
+  // Keep the first added vertex for the collar and cuff pose measurements.
+  out.garmentStart = out.positions.length / 3
   encode(g.finish(), p, out)
   out.name = mesh.name + ' near wardrobe'
-  return out
+  return fitted ? compact(out) : out
 }
 export { HANDS }

@@ -1,5 +1,11 @@
 # Near wardrobe: crowd style 2 at conversation distance (tasks 371–373)
 
+[Matched daylight poses](../../../../docs/unity/Wardrobe-paired.jpg) · [Blue hour](../../../../docs/unity/Wardrobe-blue-hour.jpg). Each pair uses the same simulated pose and camera in the offline Vulkan renderer.
+
+This is the original geometry study. The game uses the same shoulder fit
+with lighter detailing and a slate wool dye. The proposal hook and proof
+are kept for comparison. [Fitted wardrobe](../README.md#tailored-jacket-at-walking-distance)
+
 One original, higher-detail clothing variation for the existing crowd rig: style 2 (wavy hair, glasses, shirt and tie, tailored jacket, no bag). Everything is generated with the project's own `Tailor` primitives on the existing 20-joint rig. No people, clothes, rigs or textures were imported, and no portrait was used.
 
 [Matched close view](preview.png): left is today's style-2 mesh, right the refined one, same pose (walk, beat 0.18) and camera; top at conversation distance, bottom the shoes. This is a small offline z-buffer render of the vertex colours with flat Lambert light (`preview.py`), not a Unity frame and without the cloth atlas.
@@ -35,9 +41,11 @@ Checks with the crowd rig (`src/citizens/rig.js`, which `Stride.cs` follows):
 * **Seam normals:** among coincident vertices with the same joints, the new pieces have 604 pairs, worst 100.1° (hard edges at sole, heel and button caps); the existing mesh has 979 pairs, worst 137°.
 * **Skin data:** all joints in 0–19, weights 0–1. New pieces are rigid on one joint each (collar on the torso, cuffs on the forearms, shoes on the feet), the same joints that carry the neighbouring cloth.
 
-## Integration
+## Original proposal hook
 
-`hook.diff` is a zero-context diff against `5c8d8d5` for `unity/Tools/Crowd/wardrobe.mjs` (an import and the export line). Apply and rebake:
+`hook.diff` is the original zero-context diff against `5c8d8d5` for
+`unity/Tools/Crowd/wardrobe.mjs` (an import and the export line). These
+commands reproduce the proposal on that baseline:
 
 ```sh
 git apply --unidiff-zero unity/Tools/Crowd/NearWardrobe/hook.diff
@@ -49,15 +57,20 @@ dotnet run --project unity/Checks/Umbrellas -c Release
 
 Verified in a scratch checkout of `5c8d8d5`: `git diff --check` is clean; the unmodified generator reproduces the committed `Residents.bytes` byte for byte; with the diff the bake gives 24 batches, 245,030 triangles, 3,507,538 bytes; Packs, Crowd and Umbrellas checks all pass on that bake (.NET 8 SDK installed outside the repository). This PR does not rebake or change `Residents.bytes`.
 
-## Reproduce
+## Check the fitted wardrobe
 
 ```sh
-npm ci
-node unity/Tools/Crowd/NearWardrobe/check.mjs --dump /tmp/nw   # ~1 s, writes report.json, exits 1 on a failed check
-python3 -I unity/Tools/Crowd/NearWardrobe/preview.py /tmp/nw unity/Tools/Crowd/NearWardrobe/preview.png   # ~4 s, numpy + Pillow
+node unity/Tools/Crowd/NearWardrobe/check.mjs
+node unity/Tools/Crowd/NearWardrobe/check.mjs --study --dump /tmp/nw
+python3 -I unity/Tools/Crowd/NearWardrobe/preview.py /tmp/nw /tmp/wardrobe-study.png
 ```
 
-`source.mjs` loads `resident()` and the outfit table from `wardrobe.mjs` through a temporary copy, so running the check never rewrites shared resources.
+The default check compares the fitted generator with the two baked style-2
+batches and measures vertices used by triangles. It prints its report and exits
+with an error if the bake or clearance tests fail. The `--study` flag measures
+the original geometry with the corrected vertex selection. The checked-in
+report and preview record the original proposal. `source.mjs` loads the
+generators and outfit table through a temporary copy of `wardrobe.mjs`.
 
 ## Open-source character workflows compared (read 2026-12-17)
 
