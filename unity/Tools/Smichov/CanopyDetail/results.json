@@ -1,0 +1,615 @@
+{
+ "trees": 20,
+ "mean_before": {
+  "bark_triangles": 48.5,
+  "leaf_triangles": 20.0,
+  "leaf_card_m2": 146.777,
+  "side_leaf_m2": 28.809,
+  "side_leaf_m2_range": 3.873,
+  "crown_box_gap": 0.192,
+  "winter_branch_m2": 2.188,
+  "lowest_leaf_m": 2.572,
+  "reach_m": 3.152,
+  "height_m": 9.47
+ },
+ "mean_after": {
+  "bark_triangles": 146.0,
+  "leaf_triangles": 48.0,
+  "leaf_card_m2": 92.686,
+  "side_leaf_m2": 22.48,
+  "side_leaf_m2_range": 5.396,
+  "crown_box_gap": 0.418,
+  "winter_branch_m2": 3.001,
+  "lowest_leaf_m": 3.086,
+  "reach_m": 3.637,
+  "height_m": 9.354
+ },
+ "outline_repetition": {
+  "before": {
+   "mean_best_iou": 0.927,
+   "repeats_ge_075": 20
+  },
+  "after": {
+   "mean_best_iou": 0.816,
+   "repeats_ge_075": 20
+  }
+ },
+ "added_triangles": 2510,
+ "per_tree": [
+  {
+   "x": -76.643,
+   "z": -24.668,
+   "before": {
+    "bark_triangles": 146,
+    "leaf_triangles": 56,
+    "leaf_card_m2": 163.15,
+    "side_leaf_m2": 19.78,
+    "side_leaf_m2_range": 2.15,
+    "crown_box_gap": 0.382,
+    "winter_branch_m2": 2.197,
+    "lowest_leaf_m": 2.508,
+    "reach_m": 3.0,
+    "height_m": 8.54
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 73.33,
+    "side_leaf_m2": 17.3,
+    "side_leaf_m2_range": 3.28,
+    "crown_box_gap": 0.419,
+    "winter_branch_m2": 2.32,
+    "lowest_leaf_m": 2.813,
+    "reach_m": 3.12,
+    "height_m": 8.53
+   }
+  },
+  {
+   "x": -76.451,
+   "z": -29.455,
+   "before": {
+    "bark_triangles": 146,
+    "leaf_triangles": 56,
+    "leaf_card_m2": 275.92,
+    "side_leaf_m2": 31.51,
+    "side_leaf_m2_range": 2.55,
+    "crown_box_gap": 0.366,
+    "winter_branch_m2": 4.233,
+    "lowest_leaf_m": 3.409,
+    "reach_m": 3.88,
+    "height_m": 11.05
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 107.82,
+    "side_leaf_m2": 27.72,
+    "side_leaf_m2_range": 4.79,
+    "crown_box_gap": 0.397,
+    "winter_branch_m2": 4.144,
+    "lowest_leaf_m": 3.912,
+    "reach_m": 3.68,
+    "height_m": 10.71
+   }
+  },
+  {
+   "x": -75.875,
+   "z": -33.477,
+   "before": {
+    "bark_triangles": 146,
+    "leaf_triangles": 56,
+    "leaf_card_m2": 316.96,
+    "side_leaf_m2": 37.97,
+    "side_leaf_m2_range": 6.65,
+    "crown_box_gap": 0.334,
+    "winter_branch_m2": 4.174,
+    "lowest_leaf_m": 3.463,
+    "reach_m": 4.04,
+    "height_m": 11.79
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 126.9,
+    "side_leaf_m2": 32.51,
+    "side_leaf_m2_range": 6.45,
+    "crown_box_gap": 0.422,
+    "winter_branch_m2": 3.993,
+    "lowest_leaf_m": 3.482,
+    "reach_m": 4.44,
+    "height_m": 11.64
+   }
+  },
+  {
+   "x": -84.708,
+   "z": -47.263,
+   "before": {
+    "bark_triangles": 146,
+    "leaf_triangles": 56,
+    "leaf_card_m2": 309.23,
+    "side_leaf_m2": 37.85,
+    "side_leaf_m2_range": 3.81,
+    "crown_box_gap": 0.357,
+    "winter_branch_m2": 3.649,
+    "lowest_leaf_m": 2.985,
+    "reach_m": 4.03,
+    "height_m": 11.43
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 122.13,
+    "side_leaf_m2": 30.1,
+    "side_leaf_m2_range": 4.43,
+    "crown_box_gap": 0.427,
+    "winter_branch_m2": 3.701,
+    "lowest_leaf_m": 3.926,
+    "reach_m": 4.43,
+    "height_m": 11.24
+   }
+  },
+  {
+   "x": -83.748,
+   "z": -52.816,
+   "before": {
+    "bark_triangles": 146,
+    "leaf_triangles": 56,
+    "leaf_card_m2": 212.87,
+    "side_leaf_m2": 22.85,
+    "side_leaf_m2_range": 1.92,
+    "crown_box_gap": 0.327,
+    "winter_branch_m2": 2.362,
+    "lowest_leaf_m": 2.65,
+    "reach_m": 3.43,
+    "height_m": 8.22
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 78.15,
+    "side_leaf_m2": 18.39,
+    "side_leaf_m2_range": 1.73,
+    "crown_box_gap": 0.427,
+    "winter_branch_m2": 2.166,
+    "lowest_leaf_m": 2.885,
+    "reach_m": 3.38,
+    "height_m": 8.17
+   }
+  },
+  {
+   "x": -81.828,
+   "z": -62.582,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 147.81,
+    "side_leaf_m2": 38.48,
+    "side_leaf_m2_range": 4.65,
+    "crown_box_gap": 0.125,
+    "winter_branch_m2": 2.362,
+    "lowest_leaf_m": 2.898,
+    "reach_m": 3.38,
+    "height_m": 10.47
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 115.55,
+    "side_leaf_m2": 25.6,
+    "side_leaf_m2_range": 5.19,
+    "crown_box_gap": 0.424,
+    "winter_branch_m2": 3.824,
+    "lowest_leaf_m": 3.233,
+    "reach_m": 4.08,
+    "height_m": 10.02
+   }
+  },
+  {
+   "x": -81.06,
+   "z": -66.795,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 118.18,
+    "side_leaf_m2": 29.67,
+    "side_leaf_m2_range": 5.98,
+    "crown_box_gap": 0.144,
+    "winter_branch_m2": 1.839,
+    "lowest_leaf_m": 2.249,
+    "reach_m": 3.58,
+    "height_m": 8.62
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 99.15,
+    "side_leaf_m2": 23.81,
+    "side_leaf_m2_range": 6.3,
+    "crown_box_gap": 0.448,
+    "winter_branch_m2": 3.005,
+    "lowest_leaf_m": 2.404,
+    "reach_m": 3.87,
+    "height_m": 9.09
+   }
+  },
+  {
+   "x": -80.292,
+   "z": -71.965,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 134.61,
+    "side_leaf_m2": 34.37,
+    "side_leaf_m2_range": 2.3,
+    "crown_box_gap": 0.17,
+    "winter_branch_m2": 1.821,
+    "lowest_leaf_m": 2.426,
+    "reach_m": 3.62,
+    "height_m": 9.85
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 108.72,
+    "side_leaf_m2": 26.54,
+    "side_leaf_m2_range": 8.89,
+    "crown_box_gap": 0.442,
+    "winter_branch_m2": 2.851,
+    "lowest_leaf_m": 2.564,
+    "reach_m": 3.77,
+    "height_m": 9.69
+   }
+  },
+  {
+   "x": -78.948,
+   "z": -78.476,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 84.86,
+    "side_leaf_m2": 22.43,
+    "side_leaf_m2_range": 4.73,
+    "crown_box_gap": 0.176,
+    "winter_branch_m2": 1.255,
+    "lowest_leaf_m": 2.291,
+    "reach_m": 2.84,
+    "height_m": 8.72
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 68.89,
+    "side_leaf_m2": 15.41,
+    "side_leaf_m2_range": 1.33,
+    "crown_box_gap": 0.422,
+    "winter_branch_m2": 2.209,
+    "lowest_leaf_m": 3.551,
+    "reach_m": 3.27,
+    "height_m": 8.38
+   }
+  },
+  {
+   "x": -78.372,
+   "z": -82.305,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 113.76,
+    "side_leaf_m2": 28.88,
+    "side_leaf_m2_range": 3.04,
+    "crown_box_gap": 0.134,
+    "winter_branch_m2": 2.112,
+    "lowest_leaf_m": 2.325,
+    "reach_m": 3.02,
+    "height_m": 9.02
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 86.92,
+    "side_leaf_m2": 21.67,
+    "side_leaf_m2_range": 7.72,
+    "crown_box_gap": 0.429,
+    "winter_branch_m2": 3.299,
+    "lowest_leaf_m": 2.653,
+    "reach_m": 3.55,
+    "height_m": 9.09
+   }
+  },
+  {
+   "x": -75.684,
+   "z": -97.242,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 117.34,
+    "side_leaf_m2": 29.72,
+    "side_leaf_m2_range": 3.26,
+    "crown_box_gap": 0.121,
+    "winter_branch_m2": 1.761,
+    "lowest_leaf_m": 2.626,
+    "reach_m": 2.8,
+    "height_m": 9.92
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 88.33,
+    "side_leaf_m2": 22.64,
+    "side_leaf_m2_range": 7.75,
+    "crown_box_gap": 0.418,
+    "winter_branch_m2": 2.797,
+    "lowest_leaf_m": 2.914,
+    "reach_m": 3.53,
+    "height_m": 9.6
+   }
+  },
+  {
+   "x": -60.515,
+   "z": -104.901,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 126.61,
+    "side_leaf_m2": 32.4,
+    "side_leaf_m2_range": 4.86,
+    "crown_box_gap": 0.122,
+    "winter_branch_m2": 1.993,
+    "lowest_leaf_m": 2.428,
+    "reach_m": 2.81,
+    "height_m": 9.85
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 100.59,
+    "side_leaf_m2": 24.75,
+    "side_leaf_m2_range": 6.76,
+    "crown_box_gap": 0.403,
+    "winter_branch_m2": 3.308,
+    "lowest_leaf_m": 3.132,
+    "reach_m": 3.83,
+    "height_m": 9.73
+   }
+  },
+  {
+   "x": -73.188,
+   "z": -110.454,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 131.21,
+    "side_leaf_m2": 33.29,
+    "side_leaf_m2_range": 5.07,
+    "crown_box_gap": 0.151,
+    "winter_branch_m2": 2.309,
+    "lowest_leaf_m": 2.287,
+    "reach_m": 3.39,
+    "height_m": 9.87
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 102.44,
+    "side_leaf_m2": 24.71,
+    "side_leaf_m2_range": 8.64,
+    "crown_box_gap": 0.434,
+    "winter_branch_m2": 3.618,
+    "lowest_leaf_m": 3.09,
+    "reach_m": 3.94,
+    "height_m": 9.92
+   }
+  },
+  {
+   "x": -71.844,
+   "z": -117.539,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 74.63,
+    "side_leaf_m2": 20.0,
+    "side_leaf_m2_range": 4.13,
+    "crown_box_gap": 0.132,
+    "winter_branch_m2": 1.488,
+    "lowest_leaf_m": 2.408,
+    "reach_m": 2.15,
+    "height_m": 8.25
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 62.68,
+    "side_leaf_m2": 15.45,
+    "side_leaf_m2_range": 3.53,
+    "crown_box_gap": 0.398,
+    "winter_branch_m2": 2.4,
+    "lowest_leaf_m": 3.098,
+    "reach_m": 3.04,
+    "height_m": 8.16
+   }
+  },
+  {
+   "x": -70.116,
+   "z": -127.497,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 109.51,
+    "side_leaf_m2": 27.98,
+    "side_leaf_m2_range": 6.6,
+    "crown_box_gap": 0.109,
+    "winter_branch_m2": 1.698,
+    "lowest_leaf_m": 2.721,
+    "reach_m": 2.78,
+    "height_m": 9.56
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 97.25,
+    "side_leaf_m2": 23.61,
+    "side_leaf_m2_range": 5.02,
+    "crown_box_gap": 0.383,
+    "winter_branch_m2": 2.915,
+    "lowest_leaf_m": 3.189,
+    "reach_m": 3.84,
+    "height_m": 9.22
+   }
+  },
+  {
+   "x": -65.124,
+   "z": -154.497,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 84.47,
+    "side_leaf_m2": 21.8,
+    "side_leaf_m2_range": 1.98,
+    "crown_box_gap": 0.151,
+    "winter_branch_m2": 1.482,
+    "lowest_leaf_m": 2.303,
+    "reach_m": 2.69,
+    "height_m": 8.57
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 68.08,
+    "side_leaf_m2": 16.46,
+    "side_leaf_m2_range": 6.1,
+    "crown_box_gap": 0.418,
+    "winter_branch_m2": 2.45,
+    "lowest_leaf_m": 3.046,
+    "reach_m": 3.09,
+    "height_m": 8.49
+   }
+  },
+  {
+   "x": -64.164,
+   "z": -160.624,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 127.32,
+    "side_leaf_m2": 32.7,
+    "side_leaf_m2_range": 3.13,
+    "crown_box_gap": 0.143,
+    "winter_branch_m2": 2.111,
+    "lowest_leaf_m": 2.257,
+    "reach_m": 3.43,
+    "height_m": 9.49
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 106.08,
+    "side_leaf_m2": 25.14,
+    "side_leaf_m2_range": 3.3,
+    "crown_box_gap": 0.407,
+    "winter_branch_m2": 3.289,
+    "lowest_leaf_m": 2.965,
+    "reach_m": 4.06,
+    "height_m": 9.11
+   }
+  },
+  {
+   "x": -62.82,
+   "z": -167.901,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 91.22,
+    "side_leaf_m2": 23.9,
+    "side_leaf_m2_range": 2.83,
+    "crown_box_gap": 0.14,
+    "winter_branch_m2": 1.666,
+    "lowest_leaf_m": 2.465,
+    "reach_m": 2.65,
+    "height_m": 8.95
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 77.16,
+    "side_leaf_m2": 19.19,
+    "side_leaf_m2_range": 7.11,
+    "crown_box_gap": 0.415,
+    "winter_branch_m2": 2.476,
+    "lowest_leaf_m": 2.845,
+    "reach_m": 3.35,
+    "height_m": 8.71
+   }
+  },
+  {
+   "x": -61.668,
+   "z": -174.029,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 65.37,
+    "side_leaf_m2": 16.69,
+    "side_leaf_m2_range": 2.52,
+    "crown_box_gap": 0.115,
+    "winter_branch_m2": 1.251,
+    "lowest_leaf_m": 2.406,
+    "reach_m": 2.13,
+    "height_m": 7.74
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 57.35,
+    "side_leaf_m2": 12.88,
+    "side_leaf_m2_range": 2.74,
+    "crown_box_gap": 0.378,
+    "winter_branch_m2": 2.049,
+    "lowest_leaf_m": 3.453,
+    "reach_m": 2.7,
+    "height_m": 7.92
+   }
+  },
+  {
+   "x": -60.323,
+   "z": -181.497,
+   "before": {
+    "bark_triangles": 16,
+    "leaf_triangles": 8,
+    "leaf_card_m2": 130.52,
+    "side_leaf_m2": 33.9,
+    "side_leaf_m2_range": 5.29,
+    "crown_box_gap": 0.132,
+    "winter_branch_m2": 1.99,
+    "lowest_leaf_m": 2.342,
+    "reach_m": 3.4,
+    "height_m": 9.5
+   },
+   "after": {
+    "bark_triangles": 146,
+    "leaf_triangles": 48,
+    "leaf_card_m2": 106.2,
+    "side_leaf_m2": 25.73,
+    "side_leaf_m2_range": 6.86,
+    "crown_box_gap": 0.45,
+    "winter_branch_m2": 3.205,
+    "lowest_leaf_m": 2.569,
+    "reach_m": 3.77,
+    "height_m": 9.67
+   }
+  }
+ ],
+ "within_4m_of_street_centre": {
+  "before": {
+   "trees_over_road": 19,
+   "lowest_m": 2.289
+  },
+  "after": {
+   "trees_over_road": 19,
+   "lowest_m": 3.489
+  }
+ },
+ "district_triangles_before": 446713,
+ "district_triangles_after": 449223,
+ "budget": 450000,
+ "fits_budget": true,
+ "walk_crown_sha256": "02db5aa8c30790324bf2b7517c84b3efbb2f7d166cb674513fbb8ca5e17999c3"
+}
