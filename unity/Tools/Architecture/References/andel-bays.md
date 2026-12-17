@@ -52,7 +52,7 @@ Recess is the set-back of the glass behind the footprint.
 | 34 | Stroupežnického corner | 0–1.77 | shop | none | 0.35 | footprint | estimate |
 | 35 | Stroupežnického corner | 0–2.71 | shop | none | 0.35 | footprint | estimate |
 | 0 | Stroupežnického | 0–6.0, 6.0–7.4, 7.4–13.47 | shop, service, shop | OPTIKA, —, OBCHOD | 0.35 | OSM optician node 12053169643 (opening hours checked 2025-02-12) near U 1.6 | estimate |
-| 32 | Plzeňská | 0–6.5 | shop with awnings | PEKÁRNA | 2.0 | OSM bakery node 12053113534 near U 2 (no check date); c11 | estimate |
+| 32 | Plzeňská | 0–6.5 | shop with one striped canopy at U 4.99–6.46 | PEKÁRNA | 2.0 | OSM bakery node 12053113534 near U 2 (no check date); c11; ShopSurvey | estimate |
 | 32 | Plzeňská | 6.5–8.1, 8.1–10.0 | pier, service | — | 0, 0.25 | c11 grey panel, c6 cladding | estimate |
 | 32 | Plzeňská | 10.0–16.6 | lobby, house numbers 344/1 | ZLATÝ ANDĚL title kept | lobby | OSM address node 296725344 (Plzeňská 344/1) at U 11.4 | estimate |
 | 32 | Plzeňská | 16.6–20.6 | shop | OBCHOD | 0.35 | c8 | estimate |
@@ -89,8 +89,13 @@ the same kit with neutral lettering and have no tenant evidence.
 Shared dimensions, all estimates: soffit and glazing head 4.19 m above the
 local grade, transom 2.60–2.68 m, mullions about 1.35 m apart, kick plate
 0.30 m, sliding door pairs 1.8–2.1 m, sign letters 0.46 m tall (0.58 m on
-bays wider than 6 m), awnings 0.8 m deep at 2.5–3.0 m, columns 0.54 m in
+bays wider than 6 m), columns 0.54 m in
 diameter, rooms 2.6 m deep (1.3 m behind the narrow corner facets).
+
+The canopy springs at 2.96 m and projects 0.90 m from the glazing. Its
+valance clears the sampled pavement by over 2.30 m. A 0.54 m fascia follows
+the glass corner and carries the category sign. The bay and columns retain
+their original estimates. [Bakery survey and source records](../ShopSurvey/README.md)
 
 ## Lettering and display art
 

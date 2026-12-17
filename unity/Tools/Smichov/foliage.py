@@ -18,6 +18,8 @@ from street import tiles, triangles
 
 
 GRATE_HEIGHT = .012
+HILL_CROWN_STATIONS = 2068., 2430.
+HILL_CROWN_DISTANCE = 95.
 
 
 @dataclass
@@ -945,13 +947,20 @@ def spray(mesh, tile, anchor, rise, width, twist, pigment, curved=False):
 
 
 class Tree:
-    def __init__(self, plant, wood, leaves):
+    def __init__(self, plant, wood, leaves, *, hill_crown=False):
         self.p, self.wood, self.leaves = plant, wood, leaves
         self.r = r = random.Random(plant.seed)
         self.root = plant.x, plant.y, plant.z
         self.start = r.uniform(0, tau)
         self.height, self.width = plant.height, plant.width
         self.tier = plant.tier
+        # The path bends at Pod Děvínem. Several plants well south of the climb
+        # project to its end station, including trees next to the bank path.
+        varied = (hill_crown and plant.tier < 2 and plant.species in ('linden', 'acacia') and
+                  HILL_CROWN_STATIONS[0] <= plant.station <= HILL_CROWN_STATIONS[1] and
+                  plant.distance <= HILL_CROWN_DISTANCE)
+        # Leaves have their own sequence so crown variation cannot move a limb or trunk.
+        self.crown_random = random.Random(plant.seed ^ 0x4f12c3d9) if varied else None
         if plant.species == 'grass':
             self.tuft()
             return
@@ -1007,9 +1016,38 @@ class Tree:
     def fan(self, tile, base, rise, width, count, twist, tint, curved):
         for j in range(count):
             angle = twist + pi*j/count + self.r.uniform(-.15,.15)
-            spray(self.leaves, tile+self.r.randrange(2), base,
-                  scale(rise,self.r.uniform(.91,1.07)), width*self.r.uniform(.83,1.07),
-                  angle, shade(tint,self.r.uniform(.89,1.06)), curved)
+            cell = tile + self.r.randrange(2)
+            span = scale(rise, self.r.uniform(.91, 1.07))
+            breadth = width*self.r.uniform(.83, 1.07)
+            pigment = shade(tint, self.r.uniform(.89, 1.06))
+            anchor = base
+            if self.crown_random is not None:
+                anchor, span, breadth, angle = self.hill_spray(tile, j, anchor, span, breadth, angle)
+            spray(self.leaves, cell, anchor, span, breadth, angle, pigment, curved)
+
+    def hill_spray(self, tile, card, anchor, span, width, angle):
+        r = self.crown_random
+        area = width * length(span)
+        angle += r.uniform(-.48, .48)
+        outward = direction(angle + pi/2)
+        if tile >= 4:
+            # Keep a full-height core. Shorter sprays branch from it at different
+            # heights, opening gaps without leaving foliage above an empty stem.
+            leaders = 2 if self.tier == 0 else 1
+            if card < leaders:
+                span = add(scale(span, r.uniform(.91, 1.05)), outward, width*r.uniform(-.13, .13))
+                width *= r.uniform(.88, 1.04)
+            else:
+                shoulder = r.uniform(.12, .30)
+                anchor = add(anchor, span, shoulder)
+                span = add(scale(span, r.uniform(.60, .84)), outward, width*r.uniform(.22, .39))
+                width *= r.uniform(.71, .95)
+        else:
+            # Limb tips get uneven sprays while their anchor stays at the branch.
+            span = add(scale(span, r.uniform(.86, 1.17)), outward, width*r.uniform(-.25, .25))
+            width *= r.uniform(.87, 1.10)
+        # A planar spray's area is proportional to length times width.
+        return anchor, span, min(width, area / length(span)), angle
 
     def broadleaf(self):
         r, h, w, tier = self.r, self.height, self.width, self.tier
@@ -1229,7 +1267,7 @@ def spray_clip(zone, ceiling):
     return clip
 
 
-def meshes(plants, *, clip_sprays=None):
+def meshes(plants, *, clip_sprays=None, hill_crowns=False):
     # Bound the individual draw calls in space so the trees far behind the car
     # are not sent to the GPU along with the street ahead.
     bands = defaultdict(list)
@@ -1241,7 +1279,7 @@ def meshes(plants, *, clip_sprays=None):
         wood = Mesh(station, 'LeafBark')
         leaves = Mesh(station, 'LeafCanopy', clip_sprays=clip_sprays)
         for plant in bands[station]:
-            Tree(plant,wood,leaves)
+            Tree(plant, wood, leaves, hill_crown=hill_crowns)
             if plant.grate:
                 key = station//400*400
                 if key not in grates:
@@ -1257,7 +1295,7 @@ def meshes(plants, *, clip_sprays=None):
 def bake(plants):
     from BankPath.bank_path import planting_clearance
 
-    batches = meshes(plants, clip_sprays=spray_clip(*planting_clearance()))
+    batches = meshes(plants, clip_sprays=spray_clip(*planting_clearance()), hill_crowns=True)
     count = sum(len(mesh['indices'])//3 for mesh in batches)
     largest = max(len(mesh['positions']) for mesh in batches)
     if count > 450000 or largest > 65535:

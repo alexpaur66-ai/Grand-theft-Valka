@@ -20,6 +20,30 @@ import domovy  # noqa: E402  (path set up by court)
 import parking  # noqa: E402
 
 
+class MarkingSurfaces(unittest.TestCase):
+    def test_public_asphalt_preserves_order_with_or_without_extra_setts(self):
+        groups = sc.read_ground()
+        asphalt = [tri for kind, tri in groups if kind == 0]
+        # The last asphalt group belongs to the hill garage. A subsequent
+        # sett pad cannot change the spatial index used to project the lines.
+        self.assertGreater(len(asphalt), 1)
+        pad = (1, asphalt[-1].copy())
+        for source in (groups, groups + [pad]):
+            public = sc.marking_asphalt(source)
+            self.assertEqual(len(public), len(asphalt) - 1)
+            for (kind, tri), road in zip(public, asphalt[:-1]):
+                self.assertEqual(kind, 0)
+                self.assertIs(tri, road)
+
+    def test_apron_only_preview_keeps_its_last_asphalt_group(self):
+        apron = json.loads(sc.PLAN.read_text(encoding='utf-8'))['apron']['outline']
+        triangle = np.zeros((1, 3, 3), dtype='<f4')
+        triangle[0][:, [0, 2]] = np.asarray(apron[:3])
+        ((kind, tri),) = sc.marking_asphalt([(0, triangle)])
+        self.assertEqual(kind, 0)
+        self.assertIs(tri, triangle)
+
+
 class SouthCourt(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

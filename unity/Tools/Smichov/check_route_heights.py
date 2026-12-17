@@ -29,15 +29,21 @@ from geometry import HERE, RES, samples, table
 # asphalt adds about 529 m² and six parked cars are the only new boxes.
 # Inside way 50215454 on Pod Děvínem, 21.37 m² switch from verge and
 # pavement to asphalt. The existing carriageway triangles remain unchanged.
+# At Ženské domovy, 31.69 m² of verge become setts at the same grade.
 # Four mapped kerb openings split only the original sidewalk triangles.
-PLAN_SHA = 'c63177dff7d1a9cb5b0c76bd201a9307e9a0aa03094f94c16656929cd87dd66e'
+PLAN_SHA = 'a15cd4b49d35747597947175c944b00c10d1a018552f203d49ebcde1c199a54d'
 # South of Pod Děvínem 38 stone and garden boxes share the camera tops.
 # Two tree trunks join the eastern gardens. Every former contact and
 # ground triangle is retained.
 # The Pod Děvínem garage replaces one wall with two piers. Nový Smíchov
 # replaces two facade boxes with four jamb and glazing contacts.
-# The six Anděl pedestrian posts add their fixture contacts without changing the street.
-WALLS_SHA = '02753ec5e19ac13e47654ae56c52cc5896ebea62d53fb66d97dce410837bee1d'
+# Four recycling contacts follow the 12,922-row prefix through the six Anděl posts.
+PRE_RECYCLING_WALLS_SHA = '02753ec5e19ac13e47654ae56c52cc5896ebea62d53fb66d97dce410837bee1d'
+# The four Na Konvářce hatchbacks follow those contacts in fleet order.
+PRE_HILL_PARKING_WALLS_SHA = 'ac475bf21c1679cfdd825dde38f4eabb97005445c376b8ff0c94f96aa328b05c'
+# The Na Konvářce porch adds one retaining cheek after the existing rows.
+PRE_PORCH_WALLS_SHA = '881ead1e38ac325d9726ecaa42b1d28315bcc73f94b037a9819539ba6f8430ee'
+WALLS_SHA = 'c761a14ee25d7b82cfdb8a9ccd0ab78bca0ef0e7f5d43ead61067dfbe6a71208'
 
 
 def rms(values):
@@ -95,8 +101,7 @@ class MeshTest(unittest.TestCase):
     def test_no_horizontal_drift_or_render_gap(self):
         g = self.ground
         names = ('asphalt', 'stone', 'sidewalk', 'grass', 'gravel')
-        rendered = []
-        footways = {}
+        rendered, footways = [], {}
         with gzip.open(RES / 'Street.bytes', 'rb') as stream:
             magic, length = struct.unpack('<4sI', stream.read(8))
             self.assertEqual(magic, b'PD01')
@@ -121,7 +126,7 @@ class MeshTest(unittest.TestCase):
                 kind, faces = struct.unpack('<BI', header)
                 self.assertEqual(kind, names.index(name.split()[0]))
                 contact = np.frombuffer(stream.read(36*faces), '<f4').reshape(-1, 3, 3)
-                # A hillside material split partitions the same sidewalk face set.
+                # The hill footway texture partitions the original sidewalk faces.
                 hill = footways.pop(name.removeprefix('sidewalk '), None) if kind == 2 else None
                 if hill is None:
                     np.testing.assert_array_equal(draw, contact)
@@ -140,6 +145,9 @@ class MeshTest(unittest.TestCase):
         self.assertEqual(first, len(g.kind))
         self.assertEqual(digest.hexdigest(), PLAN_SHA)
         self.assertEqual(len(obstacles), count*20)
+        self.assertEqual(hashlib.sha256(obstacles[:12922*20]).hexdigest(), PRE_RECYCLING_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12926*20]).hexdigest(), PRE_HILL_PARKING_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12930*20]).hexdigest(), PRE_PORCH_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
         # A shop recess changes both the car contact and the camera ceiling.
         # Catch stale generated data even if the old pair of files still agree.
@@ -164,7 +172,7 @@ class MeshTest(unittest.TestCase):
         starts = (np.cumsum(counts)-counts)[counts == 2]
         i, j = order[starts], order[starts+1]
         np.testing.assert_array_equal(a.ravel()[i], b.ravel()[j])
-        road = np.repeat(g.kind < 2, 3)
+        road = np.repeat(g.curb[:, 0] == 0, 3)
         paved = road[i] & road[j]
         curb = road[i] ^ road[j]
         step = np.abs(g.built.ravel()[i]-np.roll(g.built, -1, axis=1).ravel()[j])

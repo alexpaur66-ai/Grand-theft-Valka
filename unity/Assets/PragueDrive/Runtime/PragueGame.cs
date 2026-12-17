@@ -304,6 +304,7 @@ namespace PragueDrive
                             art.Load("Smichov/Houses", transform);
                             art.Load("Smichov/Domovy", transform);
                             art.Load("Smichov/DomovyEdge", transform);
+                            art.Load("Smichov/DomovyLife", transform);
                             art.Load("Smichov/SouthCourt", transform);
                             Status = "Extending the skyline";
                             break;

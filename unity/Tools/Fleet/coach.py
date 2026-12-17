@@ -513,9 +513,12 @@ class Coach:
         dx = np.array([-1.80,-1.36,-1.08,-1,-.76,0,.76,1,1.106,1.38,1.80])*width
         dz = np.array([-1.97,-1.51,-1.24,-1,-.77,-.42,0,.42,.77,1,1.24,1.51,1.97])*axle
         xx, zz = np.meshgrid(dx, dz)
-        # Fade before the curb on the passenger side. At the occasionally
+        # Fade before the kerb on the parked side. At the occasionally
         # oblique edge, shrink just the offending outside row inwards.
-        xx[:, -3:] = np.linspace(width+.02, self.w+.118, 3)
+        if self.bay.kerb_left:
+            xx[:, :3] = np.linspace(-self.w-.118, -width-.02, 3)
+        else:
+            xx[:, -3:] = np.linspace(width+.02, self.w+.118, 3)
         local = np.stack((xx,zz), axis=-1)
         xz = local@self.bay.frame+self.bay.xz
         try:

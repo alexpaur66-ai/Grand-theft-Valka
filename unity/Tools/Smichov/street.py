@@ -10,6 +10,7 @@ from geometry import DATA, RES, elevation, samples, write_pack
 from surfaces import make_layers, OUTER, CURB, layer, STEP
 from markings import add_markings
 from andel_contacts import arcade_outline
+from DomovyLife import placement as recycling
 from HillGarage import garage as hill_garage
 from NovySmichov import entrance
 from hill_footway import assign as assign_hill_footways
@@ -61,7 +62,7 @@ def triangles(shape, tile, near):
     return xy if len(xy) else None
 
 
-def build_ground(tiles_out, collision, tri, name, key, openings=None):
+def build_ground(tiles_out, collision, tri, name, key, openings=None, *, levels=None):
     code, tex, scale, rgb = PAVING[name]
     changed = None
     if name == 'sidewalk' and openings is not None:
@@ -76,6 +77,9 @@ def build_ground(tiles_out, collision, tri, name, key, openings=None):
         xz, indices = np.unique(tri.reshape(-1,2),axis=0,return_inverse=True)
         x,z = xz.astype(float).T
         h = elevation(x,z) + (CURB if code>=2 else 0)
+        if levels:
+            for i, xy in enumerate(xz):
+                h[i] = levels.get(tuple(xy), h[i])
         pos = np.column_stack((x,h,z)).astype('<f4')
     # Analytic gradients make the surface smooth across adjacent tile splits.
     norm = np.column_stack((elevation(x-.5,z)-elevation(x+.5,z),np.ones_like(x),elevation(x,z-.5)-elevation(x,z+.5)))
@@ -161,7 +165,19 @@ def wall_boxes(points, *, closed=True):
     return result
 
 
-def obstacles(ceilings=None):
+# Preserve all pre-existing PG01 indices. The original street cars and the
+# SouthCourt selection precede the gardens. Later Fleet sections follow them.
+STREET_FLEET_COUNT = 62
+
+
+def fleet_groups():
+    rows = layer('fleet-collisions')
+    court = DATA.parent / 'SouthCourt/fleet.json'
+    split = STREET_FLEET_COUNT + (len(json.loads(court.read_text(encoding='utf-8'))) if court.exists() else 0)
+    return rows[:split], rows[split:]
+
+
+def obstacles(ceilings=None, *, fleet=True):
     if ceilings is None:
         ceilings = []
     result = []
@@ -178,9 +194,14 @@ def obstacles(ceilings=None):
             if building['id'] == entrance.KEY and ring is building['outline']:
                 points = entrance.contact_outline(list(points))
             result.extend(wall_boxes(points))
+    extra_cars = []
     for name in ['fixture-collisions','foliage-collisions','distance-collisions',
                  'fleet-collisions','garden-collisions','terminal-collisions']:
-        if (DATA / (name+'.json')).exists():
+        if name == 'fleet-collisions':
+            if fleet:
+                original, extra_cars = fleet_groups()
+                result.extend(original)
+        elif (DATA / (name+'.json')).exists():
             result.extend(layer(name))
     # These generators own both the visible fixtures and the matching solid
     # contacts. Never include planting, gate openings or unbuilt proposals.
@@ -199,6 +220,17 @@ def obstacles(ceilings=None):
     from SouthGardens.build import contacts
     rows, _ = contacts()
     result.extend(rows)
+    # Keep the original obstacle sequence intact, followed by the four
+    # recycling boxes and then the extra parked cars on Na Konvářce.
+    data = Path(__file__).parent / 'DomovyLife' / 'proposed-collisions.json'
+    boxes = json.loads(data.read_text(encoding='utf-8'))['recycling']
+    if len(boxes) != recycling.COUNT:
+        raise ValueError('Missing recycling contacts. Rebuild DomovyLife first.')
+    result.extend(boxes)
+    result.extend(extra_cars)
+    # Append the porch cheek after the established collision groups.
+    source = Path(__file__).parent / 'HillHomes/proposed-collisions.json'
+    result.extend(json.loads(source.read_text(encoding='utf-8'))['cheek'])
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 
@@ -225,7 +257,9 @@ def write_ground(parts):
 def build():
     layers = make_layers()
     openings = Openings(layers['road'])
-    meshes, ground, floor = [], [], []
+    meshes, ground, floor, pad = [], [], [], []
+    pad_levels = {}
+    recycling_pad = recycling.strip()
     area = np.array([0.]*5)
     path = LineString(samples()[:,[1,3]])
     for shape in layers.values(): sh.prepare(shape)
@@ -240,18 +274,23 @@ def build():
             area[code] += np.sum(a[:,1]*b[:,0]-a[:,0]*b[:,1],dtype=float)*.5
             if name in ('sidewalk', 'grass'):
                 tri = hill_garage.floor_cut(tri, floor)
-            build_ground(meshes, ground, tri, name, key, openings)
+            levels = None
+            if name == 'grass' and sh.intersects(sh.box(*tile), recycling_pad):
+                levels = pad_levels
+                tri = recycling.cut_grass(tri, recycling_pad, pad, levels, lambda x, z: elevation(x,z) + CURB)
+            build_ground(meshes, ground, tri, name, key, openings, levels=levels)
     for (name,(code,*_)) in PAVING.items():
         err = area[code]-layers[name].area
         print(name,round(area[code]),'m2, area discrepancy',round(err,4),flush=True)
         if abs(err)>max(1,layers[name].area*.00005): raise ValueError(name)
-    # The sheltered floor carries no lane lines. Keep the existing asphalt
-    # groups in exactly the same order for the markings spatial index.
+    # The garage floor and recycling pad carry no lane lines.
+    street_groups = len(ground)
     build_ground(meshes, ground, np.concatenate(floor), 'asphalt', 'Pod Děvínem garage')
+    build_ground(meshes, ground, np.concatenate(pad), 'stone', 'Domovy recycling pad', levels=pad_levels)
     write_ground(ground)
     kerbs(meshes,layers['road'],openings)
     openings.finish(meshes)
-    add_markings(meshes,ground[:-1],layers)
+    add_markings(meshes,ground[:street_groups],layers)
     write_pack(RES / 'Street.bytes', assign_hill_footways(meshes))
 
 
