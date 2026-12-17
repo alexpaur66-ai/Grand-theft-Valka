@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Run through run_check.py: Root is a scratch checkout with install.py applied. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Root Condition="'$(Root)' == ''">../../../../..</Root>
+    <Game>$(Root)/unity/Assets/PragueDrive</Game>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="$(Root)/unity/Checks/PhotoLoop/UnityShim.cs" />
+    <Compile Include="$(Game)/Simulation/*.cs;$(Game)/Geography/*.cs;$(Game)/Walking/*.cs;$(Game)/Wayfinding/*.cs;$(Game)/FootRoute/*.cs"/>
+    <Compile Include="$(Game)/StreetSearch/StreetSearch.cs;$(Game)/StreetNames/StreetNames.cs;$(Game)/DistrictMap/*.cs"/>
+    <Compile Include="$(Game)/Flats/FlatPlan.cs;$(Game)/Flats/CityLamp.cs;$(Game)/Flats/WallPrintRack.cs;$(Game)/Photo/PhotoAlbum.cs"/>
+    <Compile Include="$(Game)/Runtime/FlatView.WallPrint.cs;$(Game)/Runtime/WindowsXboxInput.cs;$(Game)/InputProfile/InputProfile.cs"/>
+    <Compile Include="$(Game)/Flats/GardenVent.cs;$(Game)/Sound/MixLevels.cs;$(Game)/Runtime/FlatView.GardenVent.cs"/>
+    <Compile Include="$(Game)/Flats/PrintShopDesk.cs;$(Game)/Flats/CityContactSheet.cs;$(Game)/Flats/CityDeskLayout.g.cs;$(Game)/Runtime/FlatView.CityDesk.cs;$(Game)/Runtime/FlatView.cs;$(Game)/Runtime/FlatView.PrintShop.cs"/>
+    <Compile Include="$(Game)/Flats/PrintLocker*.cs;$(Game)/Runtime/FlatView.PrintLocker.cs;$(Game)/InputProfile/WalkPad.cs"/>
+    <Compile Include="$(Game)/Traffic/StreetTraffic.cs;$(Game)/Traffic/StreetVehicles.cs;$(Game)/Traffic/JunctionDrive.cs;$(Game)/Transit/StreetTram.cs;$(Game)/Transit/TramVisit.cs"/>
+    <Compile Include="$(Game)/Signals/SignalCycle.cs;$(Game)/Signals/SignalDispatch.cs;$(Game)/Signals/AndelJunction.cs;$(Game)/Signals/AndelHeads.cs;$(Game)/Signals/AndelPlan.cs;$(Game)/Signals/PlayerJunction.cs;$(Game)/Signals/SignalHeadModel.cs"/>
+    <None Include="$(Game)/Resources/Flats/*.csv" Link="Resources/Flats/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="$(Game)/Resources/Smichov/Ground.bytes;$(Game)/Resources/Smichov/WalkSteps.csv" Link="Resources/Smichov/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

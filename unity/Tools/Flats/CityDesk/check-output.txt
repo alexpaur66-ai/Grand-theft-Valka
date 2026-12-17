@@ -1,0 +1,158 @@
+$ /usr/local/bin/python3 -B /tmp/wt/500/unity/Tools/Flats/CityDesk/install.py --root <scratch> --apply
+  edit     unity/Assets/PragueDrive/Flats/PrintShopDesk.cs
+  edit     unity/Assets/PragueDrive/Flats/WallPrintRack.cs
+  edit     unity/Assets/PragueDrive/Resources/Flats/CityPlan.csv
+  edit     unity/Assets/PragueDrive/Runtime/FlatView.cs
+  edit     unity/Assets/PragueDrive/Runtime/PragueGame.cs
+  edit     unity/Assets/PragueDrive/Runtime/DrivePanel.cs
+  edit     unity/Checks/PhotoLoop/PhotoLoop.csproj
+  copy     unity/Assets/PragueDrive/Flats/CityContactSheet.cs
+  copy     unity/Assets/PragueDrive/Flats/CityDeskLayout.g.cs
+  copy     unity/Assets/PragueDrive/Runtime/FlatView.CityDesk.cs
+  copy     unity/Assets/PragueDrive/Runtime/DrivePanel.CityDesk.cs
+  copy     unity/Assets/PragueDrive/Resources/Flats/CityDeskProof.png
+  13 anchored edits in 7 files, 5 new files
+$ /usr/local/bin/python3 -B /tmp/wt/500/unity/Tools/Flats/CityDesk/install.py --root <scratch>
+  REFUSED  already installed (RecentAt(): unity/Assets/PragueDrive/Flats/PrintShopDesk.cs
+  REFUSED  already installed (OfferAt(): unity/Assets/PragueDrive/Flats/WallPrintRack.cs
+  REFUSED  already installed (use,desk,): unity/Assets/PragueDrive/Resources/Flats/CityPlan.csv
+  REFUSED  already installed (StepDesk();): unity/Assets/PragueDrive/Runtime/FlatView.cs
+  REFUSED  unity/Assets/PragueDrive/Runtime/FlatView.cs: anchor found 0 times: '            else CancelWallPrintChoice();\n            ClearW'
+  REFUSED  unity/Assets/PragueDrive/Runtime/FlatView.cs: anchor found 0 times: '            bool inspected = CloseShopInspection();\n'
+  REFUSED  already installed (CityContactSheet): unity/Assets/PragueDrive/Runtime/PragueGame.cs
+  REFUSED  unity/Assets/PragueDrive/Runtime/PragueGame.cs: anchor found 0 times: '                if (flats.CloseShopInspection())\n           '
+  REFUSED  already installed (CityContactSheet): unity/Assets/PragueDrive/Runtime/DrivePanel.cs
+  REFUSED  already installed (CityContactSheet): unity/Checks/PhotoLoop/PhotoLoop.csproj
+  REFUSED  unity/Checks/PhotoLoop/PhotoLoop.csproj: anchor found 0 times: '$(Game)/Flats/PrintShopDesk.cs;$(Game)/Runtime/FlatView.cs;'
+  REFUSED  already exists: unity/Assets/PragueDrive/Flats/CityContactSheet.cs
+  REFUSED  already exists: unity/Assets/PragueDrive/Flats/CityDeskLayout.g.cs
+  REFUSED  already exists: unity/Assets/PragueDrive/Runtime/FlatView.CityDesk.cs
+  REFUSED  already exists: unity/Assets/PragueDrive/Runtime/DrivePanel.CityDesk.cs
+  REFUSED  already exists: unity/Assets/PragueDrive/Resources/Flats/CityDeskProof.png
+$ /usr/local/bin/python3 -B <scratch>/unity/Tools/metadata.py --write
+  Unity assets: 342 unique GUIDs (5 added), 124 resource keys, scene and renderer references intact.
+$ /usr/local/bin/python3 -B <scratch>/unity/Tools/metadata.py
+  Unity assets: 342 unique GUIDs (0 added), 124 resource keys, scene and renderer references intact.
+$ /tmp/dn/sdk/dotnet run -c Release --project <scratch>/desk-check -p:Root=<scratch>
+  PASS  aspect and orientation: 16:9 0.0900x0.0506 m, 9:16 0.0506x0.0900 m, 1:1
+  PASS  0/1/3/full sheets, duplicates, invalid sizes, release and walk-away
+  PASS  installed read-only accessors on WallPrintRack and PrintShopDesk
+  PASS  0 B allocated over 100,000 reading steps
+  PASS  walked from the hall to the desk; lamp prompt beside the lamp, proof sheet with no prints
+  PASS  1 and 2 prints, portrait orientation, Esc, photo mode, walk-away and exit
+  PASS  reading lamp, hall frame and garden flat unaffected
+  PASS  all 57 checks
+$ /tmp/dn/sdk/dotnet run -c Release --project <scratch>/unity/Checks/PhotoLoop
+  PASS  driving-controller Menu/A edges and neutral gate
+    Physical track crossing near X -22.60, Z -6.62
+  PASS  South pavement to the real shop door, 1 service track crossing(s)
+  PASS  North pavement to the real shop door, 0 service track crossing(s)
+  PASS  Fotografie search, parked and walking pins, stable label
+  PASS  Home lights, garden window, latch mix, muting and return visits
+  PASS  sample, fresh PNGs, two independent orders, keyboard choice and cancellation, both real home frames, travel and release
+    Print locker reached with 23.93 m of live walking
+  PASS  Physical locker approach with live traffic, keyboard and controller cancellation, slot reveal, muted collection and both home frames
+$ /tmp/dn/sdk/dotnet run -c Release --project <scratch>/unity/Checks/PrintShop
+  PASS  30 Hz: reach the shop approach point <-2, 24>
+  PASS  30 Hz: reach the shop approach point <-1.6077151, 31.843555>
+  PASS  30 Hz: no entry across the pavement from the door
+  PASS  30 Hz: walk the real sidewalk and enter at Fotografie
+  PASS  the outside landing stays reserved during the visit
+  PASS  arrive on the shop floor
+  PASS  the counter and exit have separate interaction ranges
+  PASS  leave from the interior door
+  PASS  exit returns to the unchanged landing with the GT still parked
+  PASS  30 Hz: walk back and enter the parked GT
+  PASS  60 Hz: leave the GT at the Anděl parking approach
+  PASS  60 Hz: reach the shop approach point <-18.1, 9.2>
+  PASS  60 Hz: reach the shop approach point <-16.75, 13.5>
+  PASS  60 Hz: reach the shop approach point <-8.5, 16>
+  PASS  60 Hz: reach the shop approach point <-2.7, 16.9>
+  PASS  60 Hz: reach the shop approach point <-2, 24>
+  PASS  60 Hz: reach the shop approach point <-1.6077151, 31.843555>
+  PASS  60 Hz: no entry across the pavement from the door
+  PASS  60 Hz: walk the real sidewalk and enter at Fotografie
+  PASS  the outside landing stays reserved during the visit
+  PASS  arrive on the shop floor
+  PASS  the counter and exit have separate interaction ranges
+  PASS  leave from the interior door
+  PASS  exit returns to the unchanged landing with the GT still parked
+  PASS  60 Hz: walk back and enter the parked GT
+  PASS  144 Hz: leave the GT at the Anděl parking approach
+  PASS  144 Hz: reach the shop approach point <-18.1, 9.2>
+  PASS  144 Hz: reach the shop approach point <-16.75, 13.5>
+  PASS  144 Hz: reach the shop approach point <-8.5, 16>
+  PASS  144 Hz: reach the shop approach point <-2.7, 16.9>
+  PASS  144 Hz: reach the shop approach point <-2, 24>
+  PASS  144 Hz: reach the shop approach point <-1.6077151, 31.843555>
+  PASS  144 Hz: no entry across the pavement from the door
+  PASS  144 Hz: walk the real sidewalk and enter at Fotografie
+  PASS  the outside landing stays reserved during the visit
+  PASS  arrive on the shop floor
+  PASS  the counter and exit have separate interaction ranges
+  PASS  leave from the interior door
+  PASS  exit returns to the unchanged landing with the GT still parked
+  PASS  144 Hz: walk back and enter the parked GT
+$ /tmp/dn/sdk/dotnet run -c Release --project <scratch>/unity/Checks/FootTraffic
+  PASS  surveyed platforms, 3 alternate exits, transfer cover at 10, 60, 144 Hz and paused
+  PASS  30 Hz GT → Moved → ride → return to GT in 149.80 s, sprint=False
+  PASS  60 Hz GT → Holding → ride → return to GT in 74.28 s, sprint=True
+  PASS  144 Hz GT → Holding → ride → return to GT in 74.25 s, sprint=True
+  PASS  30 Hz both trams, platform crossing 31.3 m in 19.50 s, pause, both views and original GT in 122.83 s, walk back 31.2 m
+  PASS  60 Hz both trams, platform crossing 31.3 m in 19.52 s, pause, both views and original GT in 122.95 s, walk back 31.2 m
+  PASS  144 Hz both trams, platform crossing 31.7 m in 8.06 s, pause, both views and original GT in 86.37 s, walk back 31.2 m
+  PASS  10 Hz return live doors, blocked and alternate exits, turnaround, reverse yield, repeat boarding and recovery
+  PASS  60 Hz return live doors, blocked and alternate exits, turnaround, reverse yield, repeat boarding and recovery
+  PASS  144 Hz return live doors, blocked and alternate exits, turnaround, reverse yield, repeat boarding and recovery
+  PASS  traffic yields to the return coach and crosses after it departs
+  PASS  28 public seats, blocked transfer, paused eye, view and stand at 10 Hz
+  PASS  28 public seats, blocked transfer, paused eye, view and stand at 60 Hz
+  PASS  28 public seats, blocked transfer, paused eye, view and stand at 144 Hz
+  PASS  Six starts at 10 Hz
+  PASS  Kováků at 10 Hz, stopped 4.25 m from centre and passed
+  PASS  Kroupova at 10 Hz, stopped 4.17 m from centre and passed
+  PASS  Tram yields then serves platform at 10 Hz
+  PASS  Crossing blocked until tram departs at 10 Hz
+  PASS  Anděl at 10 Hz, 36 visible and 2 gave way
+  PASS  Na Konvářce gates, bank stair and both front doors at 10 Hz
+  PASS  Na Konvářce apartment enter, cancel print by walking away, exit and reset at 10 Hz
+  PASS  Na Konvářce curb drive, street door and return to the GT at 10 Hz
+  PASS  Anděl apartment enter, cancel print by walking away, exit and reset at 10 Hz
+  PASS  Anděl curb drive, street door and return to the GT at 10 Hz
+  PASS  Recovery at 10 Hz
+  PASS  Six starts at 60 Hz
+  PASS  Kováků at 60 Hz, stopped 4.25 m from centre and passed
+  PASS  Kroupova at 60 Hz, stopped 4.17 m from centre and passed
+  PASS  Tram yields then serves platform at 60 Hz
+  PASS  Crossing blocked until tram departs at 60 Hz
+  PASS  Anděl at 60 Hz, 36 visible and 2 gave way
+  PASS  Na Konvářce gates, bank stair and both front doors at 60 Hz
+  PASS  Na Konvářce apartment enter, cancel print by walking away, exit and reset at 60 Hz
+  PASS  Na Konvářce curb drive, street door and return to the GT at 60 Hz
+  PASS  Anděl apartment enter, cancel print by walking away, exit and reset at 60 Hz
+  PASS  Anděl curb drive, street door and return to the GT at 60 Hz
+  PASS  Recovery at 60 Hz
+  PASS  Kováků at 144 Hz, stopped 4.25 m from centre and passed
+  PASS  Kováků at 240 Hz, stopped 4.25 m from centre and passed
+$ /tmp/dn/sdk/dotnet run -c Release --project <scratch>/unity/Checks/WallPrint
+  110 production wall-print checks passed.
+$ /tmp/dn/sdk/dotnet run -c Release --project <scratch>/unity/Checks/DistrictMap
+  PASS  Local search across 47 streets and 16 starting suggestions
+  PASS  Three same-street targets from all starts and 44 original street positions
+  PASS  Flat search, six road approaches per flat, and door targets after exiting the GT
+  PASS  all three street seats searchable in English and Czech
+  PASS  All twelve photo marks searchable by title and the English and Czech guide labels
+  PASS  restore 13 destinations when leaving the nearby road on foot
+  PASS  25,000 minimap strokes in both directions
+  PASS  garage search, road approaches, and both doors and orientations in both vehicles
+
+PASS  install
+PASS  second run refused
+PASS  metadata.py --write
+PASS  metadata.py check after write
+PASS  CityDesk check
+PASS  PhotoLoop
+PASS  PrintShop
+PASS  FootTraffic
+PASS  WallPrint
+PASS  DistrictMap
