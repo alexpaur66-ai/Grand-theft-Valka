@@ -1,0 +1,27 @@
+{
+ "views": 8,
+ "districts": [
+  "Anděl",
+  "Na Knížecí",
+  "Na Konvářce",
+  "Ženské domovy"
+ ],
+ "evening": [
+  "andel-shopfronts-dusk",
+  "domovy-letters-dusk",
+  "knizeci-bay-lights-night",
+  "konvarce-pankrac-dusk"
+ ],
+ "hill": [
+  "konvarce-vysehrad",
+  "konvarce-pankrac-dusk"
+ ],
+ "min_visible_fraction": 0.199,
+ "conventions": {
+  "axes": "metres, +X east, +Y up, +Z north",
+  "yaw": "clockwise from north (+Z), Unity Euler Y",
+  "pitch": "Unity Euler X: positive looks down",
+  "eye": "walker ground + 1.65 m (WalkModel.EyeHeight)",
+  "vfov": "vertical degrees, 16:9; focal_mm for PhotoCamera (24 mm sensor height)"
+ }
+}

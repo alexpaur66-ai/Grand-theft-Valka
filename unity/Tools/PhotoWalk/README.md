@@ -1,0 +1,66 @@
+# Photo walks
+
+Eight photographic views that a player can reach on foot in Anděl, Ženské domovy, Na Knížecí and Na Konvářce ([tasks 143–145](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7790690962)). Each row of [views.csv](views.csv) gives a short original brief, the standing eye, the point to aim at, a lens, and how far the player may stray. The game does not take or upload pictures on its own. Prompts and tracking in the game are left to the integrator.
+
+```sh
+python3 -I unity/Tools/PhotoWalk/photowalk.py            # rewrite views.csv and summary.json (about 2.5 min)
+python3 -I unity/Tools/PhotoWalk/photowalk.py --check    # fail if either is stale
+python3 -I -B -m unittest discover -s unity/Tools/PhotoWalk   # 16 tests, about 8 s
+dotnet run -c Release --project unity/Checks/PhotoWalk         # reach with WalkModel, about 15 s
+dotnet run -c Release --project unity/Checks/PhotoWalk -- --write   # rewrite reach.csv
+```
+
+Python 3 with numpy. Everything runs offline against files in the repository. Nothing is written outside this folder.
+
+## The views
+
+| id | Light | Landmark | Eye X, Y, Z | Aim X, Y, Z | Yaw ° | Pitch ° | VFOV ° | Lens mm | Radius m | Tolerance ° | Visible | Light offset ° |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| andel-golden-corner | afternoon | Zlatý Anděl | −51.0, 2.767, 4.0 | −20.535, 11.816, −19.561 | 127.72 | −13.22 | 39.48 | 33.4 | 2.0 | 3.72 | 0.336 | 107.3 |
+| andel-shopfronts-dusk | blue hour | Zlatý Anděl | 1.0, 1.809, 10.0 | −8.179, 2.62, −17.998 | 198.15 | −1.58 | 44.61 | 29.3 | 3.0 | 5.84 | 0.199 | 70.8 |
+| domovy-letters-dusk | blue hour | Ženské domovy | −77.5, 7.8, −364.0 | −76.614, 8.942, −373.744 | 174.8 | −6.66 | 40.3 | 32.7 | 1.5 | 3.79 | 0.609 | 94.2 |
+| domovy-court-wing | afternoon | Ženské domovy | −77.0, 7.923, −347.0 | −57.28, 16.573, −353.16 | 107.35 | −22.72 | 59.05 | 21.2 | 3.0 | 5.15 | 0.789 | 127.7 |
+| knizeci-red-canopies | afternoon | Na Knížecí bus station | 50.5, 2.98, −406.0 | 48.807, 5.155, −369.308 | 357.36 | −3.39 | 40.38 | 32.6 | 3.0 | 5.56 | 0.285 | 122.4 |
+| knizeci-bay-lights-night | moonlight | Na Knížecí bus station | 62.0, 3.441, −331.0 | 52.925, 5.831, −366.369 | 194.39 | −3.75 | 33.99 | 39.3 | 0.5 | 5.02 | 0.429 | 136.4 |
+| konvarce-vysehrad | afternoon | Vyšehrad basilica | 31.697, 54.235, −2104.482 | 982.335, 82.35, −842.76 | 37.0 | −1.02 | 10.16 | 135 | 1.0 | 4.71 | 1.0 | 162.0 |
+| konvarce-pankrac-dusk | blue hour | City Tower, Pankrác | 34.2, 54.157, −2108.19 | 2315.0, 155.05, −2405.5 | 97.43 | −2.51 | 10.16 | 135 | 3.0 | 4.4 | 1.0 | 171.6 |
+
+The briefs, details, surfaces and lit fractions are in the CSV. [reach.csv](reach.csv) lists, for each view, the parked GT pose, the walk from its door and where the game's walker settled.
+
+## Conventions
+
+- Metres, +X east, +Y up, +Z north, the same as `Route.csv`.
+- `yaw_deg` is a compass bearing clockwise from north. `pitch_deg` is Unity's Euler X, so **positive looks down** and the views above, all negative, look up. Set the on-foot camera with `Quaternion.Euler(pitch_deg, yaw_deg, 0)`, as `PragueGame.Follow` already does with the walker's `Pitch` and `Yaw`. Every pitch is within the walker's ±82°.
+- `eye_y` is the baked ground (`Ground.bytes`, with `WalkSteps.csv` treads) plus `WalkModel.EyeHeight` 1.65 m. `ground_y` and `surface` are what `DistrictGround.Sample` returns there.
+- `vfov_deg` is vertical at 16:9. `focal_mm` is the `PhotoCamera` lens that gives it on its 24 mm sensor height, clamped to 18–135 mm. Without photo mode the on-foot camera is fixed at 67°.
+- `position_radius_m`: from every walkable point on that ring around the eye (eight directions), aimed at the same target with the same lens, the landmark keeps at least 80 % of its visible share and stays wholly in frame. `angular_tolerance_deg`: the aim may be off by this much in any direction with every visible sample still inside the frame.
+- `light_offset_deg` is the horizontal angle between the view and the light preset's sun or moon: 0 shoots into it, 180 has it behind the camera. `lit_fraction` is the share of visible landmark faces turned toward it. The presets are the directional light rotations in `PragueGame.cs` (afternoon) and `PragueAtmosphere.cs` (blue hour, moonlight). `lamp_samples` counts visible samples on lamp batches.
+
+## Method
+
+1. **World.** The 17 packs that `PragueGame.cs` loads into the street, in the same order (2,523,670 triangles at main `762f335`, including the parked fleet), and the walker's `Ground.bytes`. The tests fail if the list in the game changes.
+2. **Landmark.** Each view names batches of one public landmark and a box around the part to photograph. 256 points are drawn inside those triangles, weighted by area, from a fixed seed. A point counts only from the side its pack normal faces. The two hill views use the skyline layer's mapped positions from [Horizon](../Architecture/Horizon/VYSEHRAD.md): the two spire axes from 72 to 92 m and the upper half of City Tower.
+3. **Search.** Candidate eyes lie on a 1 m grid within 6–16 m of a seed. A candidate must stand on pavement, grass or gravel at least 0.75 m from any asphalt or setts, inside the district edge, clear of the baked contact boxes, and on ground flat enough for `WalkModel.Footing`. The landmark's visible part must fit the widest lens with 2° to spare. The best candidate sees the largest share of the landmark, with half a point off for each ray that only passes leaf cards.
+4. **Occlusion.** Straight rays from the eye to each point against every triangle in their cone. Leaf cards are alpha-cut, so a ray crossing only leaves counts as visible but is reported in `leaf_fraction`. Skyline rays stop at the 780 m far clip, beyond which the sky shader draws the layer.
+5. **Framing.** Aim at the mean of the visible points. The lens makes the visible extent fill 80 % of the binding side.
+6. **Reach.** [Checks/PhotoWalk](../../Checks/PhotoWalk/Program.cs) parks a GT on baked asphalt clear of every contact box within 45 m, gets out with `WalkModel.TryExit`, plans a path on a 0.25 m grid with the walker's own step, slope, edge and clearance rules, then drives the real `WalkModel` along it at 60 Hz. It also checks the eye height after the walker settles, the surface, that `System.Numerics` yaw-pitch-roll (the same ZXY order as Unity) points at the target within 0.015°, and that the lens matches the FOV.
+
+## Evidence on framing
+
+- **Matches an independent finding.** [VYSEHRAD.md](../Architecture/Horizon/VYSEHRAD.md) says the garage hides both spires from (34.2, 54.157, −2108.19) and both clear it about four metres along at (32.697, 54.129, −2104.482). The ray test agrees at both eyes: a `Distance` building 12.3 m away blocks every spire ray from the first, and none is blocked from the second. The chosen eye is 1 m west of the second, on the verge, because the pavement there is within 0.75 m of the road. Its radius is only 1 m.
+- **Matches a hand-placed camera.** The Domovy layer's [entrance view](../Smichov/Domovy/views.py) stands at (−77.5, −363.5) facing 190°. The search, which knows nothing of it, stands 0.5 m away and faces 174.8° to centre the portal.
+- **Light.** In the afternoon the sun is at 235°, low in the south-west. A first draft framed the court-facing side of the Domovy west wing and came out 0.5° from the sun with 3 % of the faces lit. The view now frames the east wing with the sun behind the player (128°, 74 % lit). Every afternoon view has the light more than 90° from the lens.
+- **Previews.** The author checked flat-shaded offline renders of the six mesh views with the Domovy layer's numpy rasterizer. They are not committed. They show no materials, lights or sky, so judge the views in the player.
+
+## Limits
+
+- The ray test is geometry only. It leaves out the furnished flats that `FlatView` adds, the crowd, moving traffic, the tram and the player's own GT. It ignores transparency except leaf cards, lighting and fog. Shop glass counts as opaque, as the game draws it.
+- The skyline targets are tested against meshes only. Whether the sky shader's own radar ridge hides them is taken from [RIDGE.md](../Architecture/Horizon/RIDGE.md). The spires span about 1.4°, so even the longest lens leaves them small.
+- "Visible" is the share of all 256 points. A building's back and roof can never be seen, so 0.2–0.8 is a good view of a large landmark.
+- The parked GT positions in reach.csv are clear baked asphalt. The check does not drive the car there.
+- Briefs and details describe the game's geometry. They do not claim anything about the real buildings beyond what their source notes say.
+- Not in CI. Adding `PhotoWalk` to the suite list is a shared workflow change left to the integrator.
+
+## Sources
+
+Landmark names come from the repository's own records: [Zlatý Anděl](../Architecture/References/andel-bays.md), [Ženské domovy](../Smichov/Domovy/README.md) (OSM way 30625501), [Na Knížecí](../Smichov/Terminal/README.md), [Vyšehrad](../Architecture/Horizon/VYSEHRAD.md) and [City Tower](../Architecture/Horizon/TOWERS.md). Geography © OpenStreetMap contributors, ODbL 1.0. No new external data was used.
