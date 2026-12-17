@@ -1,0 +1,27 @@
+{
+ "note": "Triangle cost of the HillHomes entrances if appended to Konvarce.bytes. Original design, not surveyed.",
+ "finishes": {
+  "35184422304434": "steel",
+  "35184422304309": "stone",
+  "35184422304212": "stone"
+ },
+ "batches": [
+  {
+   "name": "Konvářce HillHomes entrances",
+   "texture": "Smichov/FacadeLime",
+   "triangles": 60,
+   "vertices": 120
+  },
+  {
+   "name": "Konvářce HillHomes metal",
+   "texture": "Smichov/Ironwork",
+   "triangles": 30,
+   "vertices": 60
+  }
+ ],
+ "konvarce_triangles_before": 14434,
+ "konvarce_triangles_after": 14524,
+ "added_triangles": 90,
+ "walk_rows": 2,
+ "pack_sha256": "f6d6fb73af5e9f1fcc4c6d2cee023099d3f25bd7fc42a8621936d8a82547d2e8"
+}

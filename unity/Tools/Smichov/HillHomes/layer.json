@@ -1,0 +1,282 @@
+{
+ "note": "Original design choices fitted to OSM footprints, the seeded door layout of buildings.py and the baked ground. Not surveyed. No resident data.",
+ "credits": "Spatial data © OpenStreetMap contributors (ODbL 1.0); ground fitted from ČÚZK DMR 5G (CC BY 4.0).",
+ "palette": {
+  "porch": [
+   "FacadeLime",
+   "b9b2a4"
+  ],
+  "cheek": [
+   "FacadeLime",
+   "9d978b"
+  ],
+  "slot": [
+   "FacadeBays",
+   "b08d45"
+  ],
+  "gate": [
+   "Ironwork",
+   "3c4441"
+  ]
+ },
+ "parameters": {
+  "riser_max": 0.17,
+  "tread": 0.3,
+  "landing": 0.9,
+  "porch_width": 1.0,
+  "walk_riser_limit": 0.225
+ },
+ "houses": [
+  "35184422304212",
+  "35184422304309",
+  "35184422304311",
+  "35184422304434"
+ ],
+ "doors": [
+  {
+   "id": "35184422304434",
+   "way": 50215602,
+   "door": 1,
+   "station": 2250.443,
+   "door_x": -38.757,
+   "door_z": -1864.726,
+   "sill": 41.016,
+   "landing_top": 41.016,
+   "outward_yaw": -75.546,
+   "ground_at_foot": 40.992,
+   "risers": 0,
+   "riser_m": 0.0,
+   "direction": "down",
+   "items": [
+    {
+     "kind": "mail_slot",
+     "x": -38.777,
+     "z": -1864.721,
+     "y": 42.036,
+     "yaw": -75.546,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [],
+   "walk_route": [
+    [
+     -37.917,
+     -1848.464
+    ],
+    [
+     -40.597,
+     -1864.252
+    ],
+    [
+     -39.29,
+     -1864.589
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304309",
+   "way": 50215477,
+   "door": 1,
+   "station": 2284.041,
+   "door_x": -67.257,
+   "door_z": -1865.632,
+   "sill": 44.363,
+   "landing_top": 44.392,
+   "outward_yaw": -5.708,
+   "ground_at_foot": 44.172,
+   "risers": 2,
+   "riser_m": 0.11,
+   "direction": "down",
+   "items": [
+    {
+     "kind": "landing",
+     "box": [
+      -67.312,
+      -1865.085,
+      0.5,
+      0.45,
+      -5.708
+     ],
+     "top": 44.392,
+     "terrain_clear_m": 0.01,
+     "ground_low": 44.208,
+     "threshold_lift_m": 0.03
+    },
+    {
+     "kind": "tread",
+     "box": [
+      -67.372,
+      -1864.488,
+      0.5,
+      0.15,
+      -5.708
+     ],
+     "top": 44.282,
+     "terrain_clear_m": 0.02,
+     "ground_low": 44.167
+    },
+    {
+     "kind": "cheek",
+     "box": [
+      -66.74,
+      -1864.877,
+      0.09,
+      0.6,
+      -5.708
+     ],
+     "top": 44.442,
+     "bottom": 43.835,
+     "retains_m": 0.189
+    },
+    {
+     "kind": "mail_slot",
+     "x": -67.259,
+     "z": -1865.612,
+     "y": 45.412,
+     "yaw": -5.708,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [
+    [
+     -67.312,
+     -1865.085,
+     0.5,
+     0.45,
+     -5.708,
+     44.392
+    ],
+    [
+     -67.372,
+     -1864.488,
+     0.5,
+     0.15,
+     -5.708,
+     44.282
+    ]
+   ],
+   "walk_route": [
+    [
+     -69.351,
+     -1851.563
+    ],
+    [
+     -67.476,
+     -1863.443
+    ],
+    [
+     -67.312,
+     -1865.085
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  },
+  {
+   "id": "35184422304212",
+   "way": 50215380,
+   "door": 1,
+   "station": 2357.021,
+   "door_x": -54.388,
+   "door_z": -1892.162,
+   "sill": 48.413,
+   "landing_top": 48.413,
+   "outward_yaw": -128.736,
+   "ground_at_foot": 48.475,
+   "risers": 0,
+   "riser_m": 0.0,
+   "direction": "up",
+   "items": [
+    {
+     "kind": "mail_slot",
+     "x": -54.404,
+     "z": -1892.175,
+     "y": 49.433,
+     "yaw": -128.736,
+     "width": 0.26,
+     "height": 0.045
+    }
+   ],
+   "walk_steps": [],
+   "walk_route": [
+    [
+     -65.062,
+     -1898.451
+    ],
+    [
+     -55.871,
+     -1893.351
+    ],
+    [
+     -54.818,
+     -1892.506
+    ]
+   ],
+   "clearance": {
+    "buildings": [],
+    "obstacles": 0,
+    "walk_steps": 0,
+    "promenades": 0,
+    "asphalt": 0,
+    "other_porches": [],
+    "excluded": []
+   }
+  }
+ ],
+ "skipped": [
+  {
+   "id": "35184422304434",
+   "way": 50215602,
+   "door": 2,
+   "reason": "door 0.195 m below the baked terrain; a porch needs excavation"
+  },
+  {
+   "id": "35184422304309",
+   "way": 50215477,
+   "door": 0,
+   "reason": "tread 2 0.014 m below the baked terrain"
+  },
+  {
+   "id": "35184422304309",
+   "way": 50215477,
+   "door": 2,
+   "reason": "door 0.159 m below the baked terrain; a porch needs excavation"
+  },
+  {
+   "id": "35184422304311",
+   "way": 50215479,
+   "door": 0,
+   "reason": "drop over 1.25 m"
+  },
+  {
+   "id": "35184422304311",
+   "way": 50215479,
+   "door": 1,
+   "reason": "tread 5 0.045 m below the baked terrain"
+  },
+  {
+   "id": "35184422304311",
+   "way": 50215479,
+   "door": 2,
+   "reason": "drop over 1.25 m"
+  }
+ ]
+}
