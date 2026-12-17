@@ -106,7 +106,7 @@ def houses():
             found.append((record, shape, None))
             continue
         house = B.Building(record, shape, city.parts[index], city, defaultdict(B.Batch),
-                           palace_front=False, surveyed_fronts=False)
+                           palace_front=False, surveyed_fronts=False, radlicka_front=False)
         found.append((record, shape, house))
     return found
 

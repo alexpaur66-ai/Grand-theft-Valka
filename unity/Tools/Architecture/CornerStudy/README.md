@@ -34,6 +34,8 @@ landmark is an occluder only, because Architecture/Andel owns it.
 | 5 | Plzeňská 14 hotel (way 30632448) | period, 20 m | 12.3 | 13.5 |
 | 8 | Smíchov synagogue (way 8111177) | villa with display cases, 8 m | 5.3 | 4.2 |
 
+This table ranks the original generated frontages used to select the first buildings to replace. The study disables all three replacement passes, including the [stepped Radlická office block](../RadlickaCorner/README.md), to keep that comparison reproducible.
+
 Heights are ignored for occlusion, so a low building hides a taller one
 behind it. That understates distant walls. The full list of 26 houses is in
 `visibility.json`.
