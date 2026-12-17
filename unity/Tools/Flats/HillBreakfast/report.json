@@ -1,0 +1,97 @@
+{
+ "kettle": {
+  "box_lo": [
+   -1.222,
+   0.938,
+   6.291
+  ],
+  "box_hi": [
+   -1.048,
+   1.161,
+   6.5238
+  ],
+  "min_clearance_m": 0.2142,
+  "nearest_room_point": [
+   -1.342,
+   1.146,
+   6.113
+  ]
+ },
+ "cup": {
+  "box_lo": [
+   -1.1466,
+   0.938,
+   6.613
+  ],
+  "box_hi": [
+   -1.0432,
+   1.024,
+   6.697
+  ],
+  "min_clearance_m": 0.4339,
+  "nearest_room_point": [
+   -1.579,
+   0.995,
+   6.578
+  ]
+ },
+ "steam": {
+  "box_lo": [
+   -1.1608,
+   1.1253,
+   6.4985
+  ],
+  "box_hi": [
+   -0.8833,
+   1.5943,
+   6.6464
+  ],
+  "min_clearance_m": 0.0167,
+  "nearest_room_point": [
+   -1.177,
+   1.588,
+   6.531
+  ],
+  "oval_clearance_m": 0.1454,
+  "oval_nearest_room_point": [
+   -1.231,
+   1.503,
+   6.575
+  ]
+ },
+ "kettle_base_above_worktop_m": 0.0,
+ "cup_above_worktop_m": 0.0,
+ "kettle_and_cup_within_worktop": true,
+ "cup_to_kettle_plan_gap_m": 0.0927,
+ "reach": {
+  "pantry_front_x": -1.0005,
+  "nearest_stand_x": -0.7205,
+  "horizontal_to_switch_m": 0.426,
+  "shoulder_to_switch_m": 0.616,
+  "assumed_shoulder_m": 1.43,
+  "assumed_reach_m": 0.7,
+  "distance_to_other_use_points_m": {
+   "exit": 6.106,
+   "print": 4.501,
+   "lamp": 6.28,
+   "music": 5.187
+  }
+ },
+ "triangles": {
+  "kettle": 976,
+  "cup": 480,
+  "switch": 168,
+  "lit": 12,
+  "steam": 2688
+ },
+ "light_borrow_max_m": {
+  "kettle": 0.356,
+  "cup": 0.261,
+  "switch": 0.247,
+  "lit": 0.247
+ },
+ "kettle_and_cup_pixels_visible": {
+  "From the door landing": 133,
+  "From the counter": 3864
+ }
+}
