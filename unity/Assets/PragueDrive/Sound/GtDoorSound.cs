@@ -341,17 +341,18 @@ namespace PragueDrive
             levelRE += k * (at.RightEdge - levelRE); panRE += k * (at.RightEdgePan - panRE);
         }
 
-        // Speed in openings per second, from the time since the input last
-        // changed, so game and audio rates may differ in either direction.
+        // Use the time between input changes while the door is moving.
+        // Beyond the stillness window, a hold isn't part of the next swing.
         static void Measure(ref Door d, float target, float block)
         {
-            d.Since += block;
+            const float stillTime = .05f;
+            d.Since = Math.Min(d.Since + block, stillTime);
             if (target != d.Open)
             {
                 d.Speed = (target - d.Open) / Math.Max(d.Since, block);
                 d.Since = 0;
             }
-            else if (d.Since > .05f) d.Speed = 0;
+            else if (d.Since >= stillTime) d.Speed = 0;
         }
 
         static void Place(float v, float pan, ref float l, ref float r)

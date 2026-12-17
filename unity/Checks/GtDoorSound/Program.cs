@@ -104,6 +104,29 @@ static class Program
 
     static (float, float) OpenCloseRight(float t) { var (o, _) = OpenClose(t); return (0, o); }
 
+    static float[] CloseAfterHold(int rate, int block, float hold)
+    {
+        var sound = new GtDoorSound(rate);
+        Render(sound, _ => (1, 0), hold, rate, block, lx: -1.3f, lz: -.6f);
+        // A single published change from fully open to shut. The first audio
+        // block of this render interpolates it, and later blocks stay shut.
+        return Render(sound, _ => (0, 0), .25f, rate, block, lx: -1.3f, lz: -.6f);
+    }
+
+    static void CheckHeldSlam(float[] reference, int rate, int block)
+    {
+        double peak = Peak(reference);
+        double catchRms = Rms(reference, 2 * block);
+        foreach (float hold in new[] { .5f, 3f })
+        {
+            var heldSlam = CloseAfterHold(rate, block, hold);
+            double peakRatio = Peak(heldSlam) / peak, rmsRatio = Rms(heldSlam, 2 * block) / catchRms;
+            Check(Math.Abs(peakRatio - 1) < .005 && Math.Abs(rmsRatio - 1) < .005,
+                $"{rate} Hz/{block} frames, {hold:G} s hold: one-update close peak {20 * Math.Log10(peakRatio):F2} dB "
+                + $"and catch RMS {20 * Math.Log10(rmsRatio):F2} dB relative to a 0.1 s hold");
+        }
+    }
+
     static int Main(string[] args)
     {
         const int rate = 48000;
@@ -201,7 +224,8 @@ static class Program
 
         // 127 · Peak levels: a slam from fully open in one frame with the ear
         // 0.4 m from the trailing edge, and a gentle close.
-        var slam = Render(new GtDoorSound(rate), t => (t < .5f ? 1 : t < .51f ? .5f : 0, 0), 1, rate, lx: -1.3f, lz: -.6f);
+        var slam = CloseAfterHold(rate, 512, .1f);
+        CheckHeldSlam(slam, rate, 512);
         var gentle = Render(new GtDoorSound(rate), t => (t < .5f ? 1 : Ramp(t, .5f, 1.7f, 1, 0), 0), 2.2f, rate, lx: -1.3f, lz: -.6f);
         Check(Peak(slam) < .5f && Peak(slam) > .08f, $"Slam peak {20 * Math.Log10(Peak(slam)):F1} dBFS at 0.4 m, gain 1");
         Check(Peak(gentle) < .6f * Peak(slam), $"Gentle close peak {20 * Math.Log10(Peak(gentle)):F1} dBFS");
@@ -282,6 +306,7 @@ static class Program
             var d = Render(new GtDoorSound(hz), OpenClose, 3.2f, hz, hz / 94);
             double ratio = Rms(d) / Rms(cycle);
             Check(ratio > .75 && ratio < 1.33, $"{hz} Hz: RMS ratio {ratio:F3}");
+            CheckHeldSlam(CloseAfterHold(hz, hz / 94, .1f), hz, hz / 94);
         }
 
         // 127 · No allocation on the audio thread.
