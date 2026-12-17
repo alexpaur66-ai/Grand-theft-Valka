@@ -1,0 +1,96 @@
+Scratch hooks for the integrator (tasks 227-229). NOT APPLIED. Written against
+main 9846207. Lane and track stations are already metre-sampled, so the
+SignalApproach stations below are the callers' own Station values.
+Line numbers are approximate; the context lines are exact.
+
+Assumptions used here (same as the checks): lane car length 4.6 m, braking
+3.1 m/s² (StreetTraffic.Brake), reaction 0.3 s, detector 40 m; tram length
+14.46 m (2 x 7.23 m envelope), braking 1.5 m/s² (StreetTram.Deceleration,
+service rate with riders aboard), reaction 1 s, detector 80 m.
+
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+@@ where the district builds its street vehicles (around line 302)
+                             vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text);
++                            // One live junction: controller, occupancy, two-draw-call heads.
++                            signals = new PragueDrive.Signals.AndelSignals(transform,
++                                Resources.Load<Shader>("Shaders/PragueSurface"), (x, z) => /* DistrictGround pavement height at x, z */ 0f);
++                            vehicles.Signals(signals.Controller, signals.Occupancy);
+@@ per frame, before vehicles.Step(...)
++            signals?.Tick(Time.unscaledDeltaTime, paused, daylight);
+@@ district reset / teleport (next to vehicles.MakeRoom)
++            signals?.Reset();
+@@ dispose
++            signals?.Dispose();
+
+--- a/unity/Assets/PragueDrive/Traffic/StreetVehicles.cs
++++ b/unity/Assets/PragueDrive/Traffic/StreetVehicles.cs
+@@
++        public void Signals(PragueDrive.Signals.SignalController c, PragueDrive.Signals.JunctionOccupancy o)
++        {
++            Tram.Signal = SignalHooks.TramAt(c, o, Tram.TrackPoints, slot: 0);
++            Traffic.Signals = SignalHooks.LaneAt(c, o, Traffic.LanePoints, firstSlot: 1);
++        }
+@@ public void MakeRoom(DriveModel car)
+             Tram.MakeRoom(car);
++            Tram.Signal?.Reset();
++            if (Traffic.Signals != null) foreach (var s in Traffic.Signals) s?.Reset();
+
+--- a/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
++++ b/unity/Assets/PragueDrive/Traffic/StreetTraffic.cs
+@@ class fields
++        // One dispatcher per driver on the 'Radlická north junction' lane, null elsewhere.
++        internal PragueDrive.Signals.SignalDispatcher[] Signals;
+@@ void Advance(int i, Driver d, in DriveObstacle gt, float playerSpeed)
+             float s = (float)d.Station;
+             int index = Math.Min(d.End-1, (int)s);
+             float v = d.Speed, gap = d.End - s;
++            var signal = Signals?[i];
++            if (signal != null)
++            {
++                // exitClear: the lane ahead of the exit can take this car. KeepClear
++                // already finds the next car; pass false when it is inside the box.
++                var cmd = signal.Update(s + HalfLength, v, exitClear: true);
++                if (!cmd.Proceed) gap = Min(gap, Max(0, cmd.StopIn));
++            }
+@@ void ParkOffstage(int i) / Terminal respawn
++            Signals?[i]?.Reset();
+
+--- a/unity/Assets/PragueDrive/Transit/StreetTram.cs
++++ b/unity/Assets/PragueDrive/Transit/StreetTram.cs
+@@ class fields
++        internal PragueDrive.Signals.SignalDispatcher Signal;
+@@ void Tick(in DriveObstacle gt, float dt), after `float room = stop - Station;`
+             float room = stop - Station;
++            if (Signal != null)
++            {
++                // Front of the coach = bogie-centre station + half the envelope.
++                var cmd = Signal.Update(Station + 7.23f, Speed);
++                if (!cmd.Proceed) room = Min(room, Max(0, cmd.StopIn));
++            }
+             float target = Min(At(Station).Limit, Sqrt(2 * Deceleration * room));
+@@ void Depart(float s, float speed)
++            Signal?.Reset();
+
+--- new helper (Signals folder or the caller's own file)
++    static class SignalHooks
++    {
++        // Stations come from SignalPath on the callers' own metre-sampled points; the
++        // checks print the values for the current data: lane 101.0 / 132.0,
++        // tram 901.5 / 929.0 (stop line / exit, metres along own path).
++        public static SignalDispatcher TramAt(SignalController c, JunctionOccupancy o, float[] track, int slot)
++        {
++            var plan = c.Plan; int g = plan.Index("RadlickaNorthbound");
++            var head = Array.Find(AndelJunction.Heads, h => h.Id == "RadlickaNorthbound");
++            float stop = SignalPath.Station(track, head.X, head.Z, out _) - 1;
++            float exit = SignalPath.LastConflict(track, 1.5f, /* paths of groups conflicting with g */ ...) + 1;
++            return new SignalDispatcher(c, o, new SignalApproach(g, stop, exit, 14.46f, 1.5f, 1f, 80), slot);
++        }
++        // LaneAt: the same with "RadlickaSouthbound", 4.6 m, 3.1 m/s², 0.3 s, 40 m,
++        // one dispatcher (and slot) per driver whose lane is 'Radlická north junction'.
++    }
+
+Not covered here: the GT itself obeys the head by the player's choice; the
+drive's stage can be held with Controller.Hold() while the GT approaches
+(capped at 20 s past the scheduled green), and the player's own body on a
+crossing can be entered into the occupancy like the slow walker in the check.

@@ -6,6 +6,7 @@
     <Nullable>disable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);SIGNAL_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Signals/*.cs" />
@@ -14,5 +15,10 @@
     <None Include="../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Tools/JunctionEvidence/signals-and-crossings.csv" Link="signals-and-crossings.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/data/fixture-collisions.json" Link="fixture-collisions.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/data/foliage-collisions.json" Link="foliage-collisions.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/data/garden-collisions.json" Link="garden-collisions.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/data/fleet-collisions.json" Link="fleet-collisions.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/data/distance-collisions.json" Link="distance-collisions.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
