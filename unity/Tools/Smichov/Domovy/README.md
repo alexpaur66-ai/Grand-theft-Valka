@@ -98,14 +98,22 @@ The ribbon replaces 28 west-facing attic windows. The generator advances the ori
 - **Garden edge.** The verge retains its open kerb edge. All new rails are on upper levels.
 - **Access.** Every element below 2.5 m stays within 0.16 m of the wall or lies flush within 4–12 mm of the paving. Every walk in `Crowd/Promenades.csv` within 30 m of the block, including the nine from c3862e6, stays more than 0.5 m clear. The metro entrances and the junction crossings are well away from any element. The views across the junction and along Ostrovského are in `views/`.
 
+## Stroupežnického window details
+
+The 59 windows in the lowest two rows of the three long east walls (1, 3 and 5) have beveled plaster reveals, pale projecting sills and modeled sash rails. The gray-white render and pale timber follow the documented palette elsewhere on the block. The exact finishes on Stroupežnického are estimates.
+
+Thirty-three windows use the existing curtains, blinds or quiet room details from `FacadeBays`. The tile choices retain the original pane geometry, vertex tints and lit, dim, screen or dark state. The room furnishings and reflected views vary among bays. Both doors keep their existing fittings and lamp geometry.
+
+[Compare the east façade from the pavement and from the road](Stroupeznickeho-bays.jpg). The matching day and night frames use the game mesh and shader in offline Vulkan. The finish adds 1,402 triangles and 19,804 compressed bytes to the existing plaster and glazing batches.
+
 ## 42 · Pack, checks and views
 
-`Resources/Smichov/Domovy.bytes` is a deterministic PD01 pack with 6 batches and 32,397 triangles.
+`Resources/Smichov/Domovy.bytes` is a deterministic PD01 pack with 6 batches and 33,799 triangles.
 
 | Batch | Texture | Triangles |
 | --- | --- | ---: |
 | Domovy · plaster west | Smichov/FacadeLime | 13,026 |
-| Domovy · plaster east | Smichov/FacadeLime | 11,522 |
+| Domovy · plaster east | Smichov/FacadeLime | 12,924 |
 | Domovy · windows and doors | Smichov/FacadeBays | 2,270 |
 | Domovy · thresholds | Smichov/Setts | 16 |
 | Domovy · metalwork | Vertex colour | 5,561 |
