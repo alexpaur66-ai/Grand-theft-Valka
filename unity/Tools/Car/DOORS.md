@@ -58,7 +58,7 @@ The door spans 0.280 m to 1.284 m above the road at every angle. At 60°, the mi
 
 ## Cost
 
-The bake goes from 28 batches and 71,938 triangles to 36 batches and 77,497 triangles. Each door adds four renderers: paint, chrome, trim and glass.
+The door bake went from 28 batches and 71,938 triangles to 36 batches and 77,497 triangles. The fitted front wells and cabin trim bring the current total to 77,541 triangles in the same 36 batches. Each door has four renderers for paint, chrome, trim and glass.
 
 ## Rebake
 

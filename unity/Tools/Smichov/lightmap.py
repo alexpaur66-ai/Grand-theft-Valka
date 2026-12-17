@@ -13,7 +13,8 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 from shapely import get_parts, Polygon
 
 from geometry import DATA, RES
-from surfaces import make_layers, OUTER, layer
+from surfaces import district, OUTER, layer
+from DriveLinks.corridor import paving
 
 W, H = 1536, 4096
 WEST, SOUTH, EAST, NORTH = OUTER
@@ -45,7 +46,9 @@ def facades():
 def curblines():
     canvas = Image.new('L', (W,H))
     pen = ImageDraw.Draw(canvas)
-    for block in get_parts(make_layers()['road']):
+    # Retain the original painting order for unrelated streets. Reordering
+    # a union can erase paved islands by drawing a containing hole last.
+    for block in [*get_parts(district()['road']), paving()[0]]:
         if isinstance(block,Polygon):
             draw_rings(pen, block.exterior.coords, [h.coords for h in block.interiors], 255)
     return np.asarray(canvas) > 0

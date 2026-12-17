@@ -10,7 +10,8 @@ using static System.Numerics.Vector2;
 // Drive the one-way Franty Kocourka → Pod Kesnerkou → Ke Koulce passage in both
 // original cars. Waypoints: Tools/Smichov/data/roads.json and link-path.csv
 // (© OpenStreetMap contributors, ODbL 1.0). Same pure-pursuit driver and limits as
-// unity/Checks/SideStreets. Usage: Replay <Ground.bytes> [--expect-gap]
+// unity/Checks/SideStreets, plus free-drive pedals and 100 ms keyboard input.
+// Usage: Replay [Ground.bytes [--expect-gap]]
 static class Replay
 {
     static readonly Vector2[] Approach =
@@ -28,47 +29,129 @@ static class Replay
         new(88.12f, -1025.27f),   // right turn onto the eastbound Radlická carriageway
     };
 
+    enum Mode { Manoeuvre, Analogue, Keyboard }
+
     static int Main(string[] args)
     {
-        if (args.Length < 1 || args.Length > 2 || (args.Length == 2 && args[1] != "--expect-gap"))
+        bool before = args.Length == 2 && args[1] == "--expect-gap";
+        if (args.Length > 1 && !before)
         {
-            Console.Error.WriteLine("Usage: Replay <Ground.bytes> [--expect-gap]");
+            Console.Error.WriteLine("Usage: Replay [Ground.bytes [--expect-gap]]");
             return 2;
         }
-        var ground = new DistrictGround(File.ReadAllBytes(args[0]));
+        string root = AppContext.BaseDirectory;
+        var ground = new DistrictGround(File.ReadAllBytes(args.Length == 0 ? Path.Combine(root, "Ground.bytes") : args[0]));
         var path = new List<Vector2>(Approach);
-        var link = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "link-path.csv"));
-        for (int i = 2; i < link.Length; i += 2)   // every 4 m; the first row repeats the stub end
+        var link = File.ReadAllLines(Path.Combine(root, "link-path.csv"));
+        for (int i = 2; i < link.Length; i += 2)   // every 4 m
         {
             var c = link[i].Split(',');
             path.Add(new(float.Parse(c[1], CultureInfo.InvariantCulture), float.Parse(c[2], CultureInfo.InvariantCulture)));
         }
         path.AddRange(Exit);
         var points = path.ToArray();
-        bool expectGap = args.Length == 2;
         int failures = 0;
         foreach (bool crossover in new[] { false, true })
         foreach (int hz in new[] { 30, 60, 144 })
         foreach (bool wet in new[] { false, true })
+        foreach (Mode mode in Enum.GetValues<Mode>())
         {
-            if (hz != 60 && wet) continue;
-            string name = $"{(crossover ? "crossover" : "GT")} {hz} Hz {(wet ? "wet" : "dry")}";
+            if (before && mode != Mode.Manoeuvre) continue;
+            string name = $"{(crossover ? "crossover" : "GT")} {mode} {hz} Hz {(wet ? "wet" : "dry")}";
             try
             {
-                var r = Drive(ground, points, crossover, hz, wet);
-                if (expectGap) { Console.WriteLine($"FAIL  {name}: expected the shipped ground to stop the passage"); failures++; }
+                var r = Drive(ground, points, crossover, hz, wet, mode);
+                if (before) { Console.WriteLine($"FAIL  {name}: expected the old end cap to stop the passage"); failures++; }
                 else Console.WriteLine($"PASS  {name}: {r}");
             }
-            catch (Exception e) when (e is InvalidOperationException)
+            catch (EndCap e) when (before)
             {
-                if (expectGap) Console.WriteLine($"PASS  {name} stops on shipped ground: {e.Message}");
-                else { Console.WriteLine($"FAIL  {name}: {e.Message}"); failures++; }
+                Console.WriteLine($"PASS  {name}: encountered the old Franty Kocourka end cap {e.Message}");
             }
+            catch (InvalidOperationException e)
+            {
+                Console.WriteLine($"FAIL  {name}: {e.Message}");
+                failures++;
+            }
+        }
+        if (!before)
+        {
+            string steps = File.ReadAllText(Path.Combine(root, "WalkSteps.csv"));
+            foreach (int hz in new[] { 30, 60, 144 })
+            foreach (bool reverse in new[] { false, true })
+                Walk(ground, steps, hz, reverse);
         }
         return failures == 0 ? 0 : 1;
     }
 
-    static string Drive(DistrictGround ground, Vector2[] path, bool crossover, int hz, bool wet)
+    // Centre of the continuous footway, on the right in driving order.
+    // This is the .69 m offset from the finished asphalt edge, simplified
+    // at .24 m. The opposite side pinches at two existing foundations.
+    static readonly Vector2[] Footway =
+    {
+        new(-8.43f, -1354.11f), new(-16.13f, -1352.02f), new(-31.36f, -1346.97f),
+        new(-80.92f, -1333.17f), new(-88.69f, -1331.64f), new(-98.43f, -1330.81f),
+        new(-118.84f, -1332.97f), new(-141.40f, -1339.14f), new(-144.54f, -1339.19f),
+        new(-147.01f, -1338.27f), new(-149.77f, -1335.50f), new(-148.75f, -1333.79f),
+        new(-148.28f, -1331.80f), new(-145.10f, -1330.40f), new(-123.22f, -1318.62f),
+        new(-63.80f, -1285.09f), new(-24.47f, -1263.72f), new(-17.93f, -1261.20f),
+        new(-16.31f, -1260.92f),
+    };
+
+    static void Walk(DistrictGround ground, string steps, int hz, bool reverse)
+    {
+        var walker = new WalkModel(ground, walkSteps: steps);
+        var parked = new DriveModel();
+        parked.Reset(Approach[0].X, Approach[0].Y, 0);
+        int step = reverse ? -1 : 1, next = reverse ? Footway.Length - 1 : 0;
+        walker.Arrive(parked, Footway[next], 0);
+        next += step;
+        for (int frame = 0; frame < 200 * hz; frame++)
+        {
+            var delta = Footway[next] - new Vector2(walker.X, walker.Z);
+            if (delta.Length() < .12f)
+            {
+                next += step;
+                if (next < 0 || next >= Footway.Length) break;
+                continue;
+            }
+            float yaw = Atan2(delta.X, delta.Y) * 180 / PI;
+            walker.Step(1f / hz, 1, 0, false, yaw - walker.Yaw, 0);
+            if (walker.Surface != DriveSurfaceKind.Sidewalk || !ground.Contains(walker.X, walker.Z))
+                throw new InvalidOperationException($"left footway at ({walker.X:F2}, {walker.Z:F2})");
+        }
+        if ((next >= 0 && next < Footway.Length) || !(walker.Distance > 299 && walker.Distance < 302))
+            throw new InvalidOperationException($"missed footway waypoint {next} at {walker.Distance:F2} m");
+        Console.WriteLine($"PASS  {hz} Hz {(reverse ? "uphill" : "downhill")} walk {walker.Distance:F2} m on sidewalk");
+    }
+
+    sealed class EndCap : InvalidOperationException
+    {
+        public EndCap(string message) : base(message) { }
+    }
+
+    // Include both mirrors in a conservative 2.04 m-wide envelope. Use
+    // the same oriented rectangle test as actual vehicle contacts.
+    static float CheckGap(DriveModel car, DriveObstacle[] nearby, float gap)
+    {
+        var body = new DriveObstacle(car.X, car.Z, 1.02f, DriveModel.HalfLength, car.Yaw);
+        foreach (var wall in nearby)
+        {
+            if (!DriveObstacle.Overlap(body, wall, gap)) continue;
+            if (DriveObstacle.Overlap(body, wall, .10f))
+                throw new InvalidOperationException($"within 10 cm of box at ({wall.X:F2}, {wall.Z:F2})");
+            float lo = .10f;
+            for (int n = 0; n < 12; n++)
+            {
+                float mid = .5f * (lo + gap);
+                if (DriveObstacle.Overlap(body, wall, mid)) gap = mid;
+                else lo = mid;
+            }
+        }
+        return gap;
+    }
+
+    static string Drive(DistrictGround ground, Vector2[] path, bool crossover, int hz, bool wet, Mode mode)
     {
         var car = new DriveModel();
         car.SetEnvironment(ground.Sample);
@@ -79,12 +162,25 @@ static class Replay
         if (crossover && !car.TrySwitchVehicle()) throw new Exception("Could not switch to the crossover at rest");
         if (car.IsCrossover != crossover) throw new Exception("Vehicle switch failed");
         Vector2 Position() => new(car.X, car.Z);
-        float dt = 1f / hz, rise = 0, peakGrade = 0, peakBank = 0, travelled = 0, top = 0;
+        float dt = 1f / hz, rise = 0, peakGrade = 0, peakBank = 0, travelled = 0;
         int i = 1;
         var last = Position();
+        // The full ground table stays active in the driving model. Broad-phase
+        // the additional mirror test over the mapped connector and its joins.
+        var nearby = Array.FindAll(ground.Obstacles, wall =>
+        {
+            float reach = wall.HalfLength + wall.HalfWidth;
+            return wall.X + reach > -175 && wall.X - reach < 10 &&
+                   wall.Z + reach > -1380 && wall.Z - reach < -1230;
+        });
+        float gap = 3f, remainder = 0, linkTop = 0, traversed = 0;
+        XboxDriveInput keys = default;
+        int nextPulse = 0;
         for (int frame = 0; frame < 400 * hz && i < path.Length; frame++)
         {
-            const float look = 4.7f;
+            bool slow = mode == Mode.Manoeuvre;
+            bool onLink = i >= Approach.Length && i < path.Length - Exit.Length;
+            float look = slow ? 4.7f : 3.5f + .42f * car.Speed;
             float yaw = car.Yaw * PI / 180;
             var forward = new Vector2(Sin(yaw), Cos(yaw));
             var rear = Position() - car.HalfWheelbase * forward;
@@ -94,28 +190,65 @@ static class Replay
             if (remaining < look && i + 1 < path.Length) along = Normalize(path[i + 1] - path[i]);
             var target = path[i] + (look - remaining) * along - rear;
             float curvature = 2 * Dot(target, new(forward.Y, -forward.X)) / target.LengthSquared();
-            float turn = 1.3f * Atan(2 * car.HalfWheelbase * curvature) / .61f;
+            float maxLock = slow ? .61f : .637f / (1 + .0049f * car.Speed * car.Speed);
+            float turn = Math.Clamp(1.3f * Atan(2 * car.HalfWheelbase * curvature) / maxLock, -1f, 1f);
+            // Approach slowly. Use the straight stretches at typical residential
+            // speed, and brake before the bend and the downhill junction.
+            bool straight = onLink && Distance(rear, new(-154.94f, -1331.26f)) > 28 &&
+                            Distance(rear, new(-16.97f, -1257.39f)) > 15;
+            float error = (straight ? 7.15f : 3.85f) - car.Speed;
+            float effort = 2.3f * error + .48f;
+            float gas = slow ? 1 : Math.Clamp(effort, 0, 1);
+            float brake = slow ? 0 : Math.Clamp(-effort, 0, 1);
+            if (mode == Mode.Keyboard)
+            {
+                if (frame >= nextPulse)
+                {
+                    remainder += turn;
+                    float key = Math.Clamp(Round(remainder), -1, 1);
+                    remainder -= key;
+                    keys = default(XboxDriveInput).WithKeyboard(error > .10f, error < -.55f, key < 0, key > 0, false);
+                    nextPulse = frame + (hz + 9) / 10;
+                }
+                (gas, brake, turn) = (keys.Throttle, keys.Brake, keys.Steer);
+            }
             float height = car.BodyHeight;
-            car.Step(dt, 1, 0, turn, false, true);          // manoeuvre pedal: low speed
+            car.Step(dt, gas, brake, turn, false, slow);
+            if (onLink)
+            {
+                linkTop = Max(linkTop, car.Kph);
+                traversed += Distance(Position(), last);
+                gap = CheckGap(car, nearby, gap);
+            }
             rise = Max(rise, Abs(car.BodyHeight - height));
             travelled += Distance(Position(), last); last = Position();
-            top = Max(top, Abs(car.Speed));
             var centre = ground.Sample(car.X, car.Z).Kind;
             float paving = car.SurfaceWeight(DriveSurfaceKind.Asphalt) + car.SurfaceWeight(DriveSurfaceKind.Cobble);
+            if (car.TouchedObstacle || car.RestoredSafePose || car.Impact > 0 || !ground.Contains(car.X, car.Z))
+                throw new InvalidOperationException($"collision or recovery at ({car.X:F2}, {car.Z:F2})");
+            bool oldCap = Distance(Position(), new(-9.56f, -1357.52f)) < 4;
             if ((centre != DriveSurfaceKind.Asphalt && centre != DriveSurfaceKind.Cobble) || paving != 1)
-                throw new InvalidOperationException($"left paving at ({car.X:F2}, {car.Z:F2}), centre {centre}, paved wheels {paving:P0}");
+            {
+                string where = $"at ({car.X:F2}, {car.Z:F2}), centre {centre}, paved wheels {paving:P0}";
+                if (oldCap) throw new EndCap(where);
+                throw new InvalidOperationException("left paving " + where);
+            }
             float fl = car.WheelHeight(0), fr = car.WheelHeight(1), rl = car.WheelHeight(2), rr = car.WheelHeight(3);
             peakGrade = Max(peakGrade, Abs((fl - rl) + (fr - rr)) / (4 * car.HalfWheelbase));
             peakBank = Max(peakBank, Abs((fr - fl) + (rr - rl)) / (4 * car.HalfTrack));
             float maxRise = Min(.045f, 2.7f / hz);
-            if (car.Impact > 0 || (frame > hz * 3 / 2 && car.Speed < .2f) || !(rise < maxRise) ||
+            if (oldCap && rise >= maxRise) throw new EndCap($"at ({car.X:F2}, {car.Z:F2}), step {rise*1000:F1} mm");
+            if ((frame > hz * 3 / 2 && car.Speed < .2f) || !(rise < maxRise) ||
                 peakGrade >= .18f || peakBank >= .13f)
                 throw new InvalidOperationException($"at ({car.X:F2}, {car.Z:F2}): impact {car.Impact}, speed {car.Speed:F2}, " +
                                                     $"step {rise * 1000:F1} mm, grade {peakGrade:P1}, bank {peakBank:P1}");
         }
         if (i != path.Length || Distance(Position(), path[^1]) > 2)
             throw new InvalidOperationException($"ended at ({car.X:F2}, {car.Z:F2}), waypoint {i} of {path.Length}");
-        return $"{travelled:F0} m, top {top * 3.6f:F1} km/h, peak grade {peakGrade:P1}, bank {peakBank:P1}, " +
+        if (!(traversed > 300 && traversed < 325) || (mode != Mode.Manoeuvre && linkTop < 23))
+            throw new InvalidOperationException($"incomplete connector test: {traversed:F1} m, {linkTop:F1} km/h");
+        return $"{travelled:F0} m, link {traversed:F1} m, link peak {linkTop:F1} km/h, clearance {gap:F3} m, " +
+               $"peak grade {peakGrade:P1}, bank {peakBank:P1}, " +
                $"max frame step {rise * 1000:F1} mm";
     }
 }

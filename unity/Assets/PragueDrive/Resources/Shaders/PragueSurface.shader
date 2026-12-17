@@ -10,6 +10,7 @@ Shader "Prague Drive/Surface"
         [PerRendererData][HideInInspector] _PragueRainWipe("GT stroke start, previous, duration", Vector) = (0,0,0,0)
         [HideInInspector] _ProbePass("Capture static geometry", Float) = 0
         [HideInInspector] _Finish("Material group", Float) = 0
+        [HideInInspector] _PragueTramEnd("Reversed tram lamp atlas", Float) = 0
         _Smoothness("Smoothness", Range(0, 1)) = 0.24
         _Metallic("Metallic", Range(0, 1)) = 0
         [Enum(Solid,0,Cutout,1,Glass,2,Unlit,3)] _Mode("Finish", Float) = 0
@@ -40,7 +41,7 @@ Shader "Prague Drive/Surface"
             float4 _BaseColor;
             float _Metallic, _Smoothness, _Mode, _Contact;
             float _Cull, _SrcBlend, _DstBlend, _ZWrite;
-            float _Finish, _ProbePass;
+            float _Finish, _ProbePass, _PragueTramEnd;
             float4 _PragueRainGlass, _PragueRainWipe;
         CBUFFER_END
 
@@ -135,6 +136,7 @@ Shader "Prague Drive/Surface"
             float4 _PragueTramHead, _PragueTramForward;
             float4 _PragueRoomFront, _PragueRoomLight;
             float4 _PragueCoverPose, _PragueCoverBox, _PragueCoverPortal, _PragueCoverBack;
+            float4 _PragueReturnTramHead, _PragueReturnTramForward;
 
             struct SurfaceDataPD
             {
@@ -603,7 +605,12 @@ Shader "Prague Drive/Surface"
                 // Show the real street beyond the windows. The old exterior
                 // wall still casts its shadow. No second camera is needed.
                 if (_PragueRoomFront.w > 0) clip(dot(pos.xz, _PragueRoomFront.xy) + _PragueRoomFront.z);
-                half4 texel = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                float2 mapUV = input.uv;
+                // The same press-glass atlas has white lenses on the left
+                // and tail lenses on the right. The saloon lamps stay put.
+                if (_PragueTramEnd < -.5) mapUV.x -= .5;
+                else if (_PragueTramEnd > .5 && TransformWorldToObject(pos).z > 6.99) mapUV.x += .5;
+                half4 texel = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, mapUV);
                 half4 paint = input.color * texel;
                 if (_Mode == 1) clip(paint.a - 0.47);
                 UNITY_BRANCH if (_Finish == 15) paint.rgb = AndelCrossingPaint(paint.rgb, texel.a, pos);
@@ -793,6 +800,7 @@ Shader "Prague Drive/Surface"
                 {
                     half3 beams = Beams(pos, paint.rgb, ray, wet, _PragueHead, _PragueForward.xyz);
                     beams += Beams(pos, paint.rgb, ray, wet, _PragueTramHead, _PragueTramForward.xyz);
+                    beams += Beams(pos, paint.rgb, ray, wet, _PragueReturnTramHead, _PragueReturnTramForward.xyz);
                     color += beams * (_PragueWeather == Overcast ? .28 : 1);
                 }
                 return half4(Atmosphere(color, fog, v, sun.direction), 1);

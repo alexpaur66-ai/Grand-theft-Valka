@@ -1,6 +1,8 @@
 """Offline tests for link.py. Run: python3 -m unittest discover -s unity/Tools/Smichov/DriveLinks"""
 import csv
+import hashlib
 import math
+import struct
 import sys
 import tempfile
 import unittest
@@ -40,7 +42,16 @@ class Link(unittest.TestCase):
         self.assertLess(self.report['profiles']['lidar']['max_grade'], .12)
         self.assertGreater(self.report['profiles']['draped']['max_grade'], .18)   # why lidar is used
 
-    def test_gap_is_real(self):
+    def test_pre_link_plan_is_reproduced(self):
+        # The whole original 151-group XZ digest from check_route_heights.
+        # Keep this comparison independent from the new production digest.
+        digest = hashlib.sha256()
+        for kind, tri in self.scratch[1]:
+            digest.update(struct.pack('<BI', kind, len(tri)))
+            digest.update(tri[:, :, [0, 2]].tobytes())
+        self.assertEqual(digest.hexdigest(), 'a15cd4b49d35747597947175c944b00c10d1a018552f203d49ebcde1c199a54d')
+
+    def test_gap_in_original_survey(self):
         self.assertGreater(self.report['unpaved_in_shipped_ground_m'], 300)
 
     def test_fillet_rounds_a_right_angle(self):

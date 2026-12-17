@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Offline replay of the Franty Kocourka to Pod Kesnerkou link. Compiles the shipped
-       simulation sources read-only; the ground file comes from the command line. -->
+       simulation sources read-only; an optional ground path selects the control. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -10,7 +10,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../../Assets/PragueDrive/Simulation/*.cs" />
-    <Compile Include="../../../../Assets/PragueDrive/Geography/DistrictGround.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/InputProfile/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Runtime/WindowsXboxInput.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Geography/*.cs" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../../../Assets/PragueDrive/Walking/*.cs" />
+    <None Include="../../../../Assets/PragueDrive/Resources/Smichov/WalkSteps.csv" Link="WalkSteps.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../link-path.csv" Link="link-path.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

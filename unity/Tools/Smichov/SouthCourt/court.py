@@ -632,6 +632,11 @@ def bake(court, ground):
     xyz = pos.reshape(-1, 3)
     attrs = np.column_stack((xyz, np.repeat(normals, 3, axis=0), tex.reshape(-1, 2))).astype('<f4')
     vertices, index = np.unique(attrs, axis=0, return_inverse=True)
+    # STRtree can reorder even an unchanged bay when a distant street
+    # opens. Keep the projection on live asphalt and sort whole triangles
+    # by the stable vertex indices, preserving their winding.
+    faces = index.reshape(-1, 3)
+    index = faces[np.lexsort(faces.T[::-1])]
     paint = dict(name='SouthCourt · bay lines', part='static', texture='Smichov/Paint', mode='cutout',
                  smoothness=.22, metallic=0., positions=vertices[:, :3], normals=vertices[:, 3:6],
                  uvs=vertices[:, 6:], colors=np.full((len(vertices), 4), 255, np.uint8),

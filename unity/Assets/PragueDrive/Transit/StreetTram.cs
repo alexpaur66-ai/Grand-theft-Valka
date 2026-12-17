@@ -37,11 +37,12 @@ namespace PragueDrive
         public float WorldZ(float localX, float localZ) => Z - localX*s + localZ*c;
     }
 
-    // A single right-hand service on the mapped rails. Distances are in metres
-    // from the southern end. Motion uses simulation time, including door dwell.
+    // A right-hand service on the mapped rails. Distances are in metres from
+    // the southern end. Motion uses simulation time, including door dwell.
     sealed class StreetTram
     {
         const float Bogie = 3.35f, Start = 10, Dwell = 7.8f;
+        const float ReverseLimit = 6, Turnaround = 3;
         const float HalfLength = 7.23f;
         JunctionDrive junction;
         const int TickRate = 120;
@@ -54,9 +55,14 @@ namespace PragueDrive
         public const float DoorSpacing = 5.4f, LandingX = 2.4f, InsideX = .45f, Floor = .834f;
         readonly Rail[] rail;
         readonly float andel, end;
+        readonly bool returnService;
         float stop, remaining, bellCooldown, retry;
+        float turnaround;
+        int direction = 1;
         WalkingObserver foot;
         internal SightLine Occluders { private get; set; }
+        internal StreetTram Other { private get; set; }
+        internal DriveObstacle[] RoadTraffic { private get; set; } = Array.Empty<DriveObstacle>();
         double station, steps;
         Pose pose;
         bool waiting;
@@ -69,6 +75,9 @@ namespace PragueDrive
         public bool Braking { get; private set; }
         public DriveObstacle[] Boxes { get; } = new DriveObstacle[3];
         internal float Station => (float)station;
+        internal bool IsReturn => returnService;
+        internal bool Repositioning => returnService && direction < 0;
+        internal bool OutOfService => Repositioning || returnService && Station >= end && !Aboard && remaining <= 0;
 
         /// <summary>True from Board until Release or a player teleport.</summary>
         public bool Aboard { get; private set; }
@@ -141,8 +150,9 @@ namespace PragueDrive
             }
         }
 
-        internal StreetTram(string csv)
+        internal StreetTram(string csv, bool returnService = false)
         {
+            this.returnService = returnService;
             var lines = csv.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             if (lines.Length < 80 || lines[0].Trim().TrimStart('\ufeff') != "x,z,wire,limit,andel")
                 throw new InvalidDataException("Expected a metre-spaced tram line.");
@@ -172,7 +182,7 @@ namespace PragueDrive
             end = rail.Length - 1 - Start;
             if (andel < Start + 10 || andel >= end)
                 throw new InvalidDataException("Missing Anděl stop.");
-            Depart(andel - 4, 3.4f);
+            Depart(returnService ? Start : andel - 4, returnService ? 0 : 3.4f);
         }
 
         internal void Signals(SignalController controller, JunctionOccupancy occupancy, int slot)
@@ -207,11 +217,12 @@ namespace PragueDrive
         void Depart(float s, float speed)
         {
             junction?.Reset();
+            direction = 1;
             station = s;
             stop = s < andel ? andel : end;
             Speed = speed;
             Braking = s >= andel - 4;
-            remaining = Doors = Bell = bellCooldown = retry = 0;
+            remaining = Doors = Bell = bellCooldown = retry = turnaround = 0;
             pose = AtBogieCenters(s);
             Refresh();
         }
@@ -237,9 +248,26 @@ namespace PragueDrive
             foot = default;
             retry = 0;
             Aboard = waiting = false;
-            if (pose.Occupied(Player(car), .15f))
-                Depart(Station > end * .5f ? Start : andel - 4, 3.4f);
+            var player = Player(car);
+            if (pose.Occupied(in player, .15f))
+            {
+                float preferred = returnService || Station > end * .5f ? Start : andel - 4;
+                for (float offset = 0; offset <= end - Start; offset += 1)
+                {
+                    if (TryPlace(preferred - offset, in player) ||
+                        offset > 0 && TryPlace(preferred + offset, in player)) break;
+                }
+            }
             else junction?.Publish(station, Speed);
+        }
+
+        bool TryPlace(float at, in DriveObstacle player)
+        {
+            if (at < Start || at >= end) return false;
+            var candidate = AtBogieCenters(at);
+            if (candidate.Occupied(in player, .15f) || MovingBlocked(in candidate, .13f, .15f)) return false;
+            Depart(at, returnService ? 0 : 3.4f);
+            return true;
         }
 
         public void Step(DriveModel car, float seconds, DriveObstacle walker = default)
@@ -255,7 +283,7 @@ namespace PragueDrive
             int count = (int)(steps + .00001);
             steps -= count;
             for (int i = 0; i < count; ++i) Tick(in player, 1f / TickRate);
-            if (waiting && Station > andel) waiting = false;
+            if (waiting && Station > andel && !returnService) waiting = false;
             Refresh();
         }
 
@@ -291,9 +319,14 @@ namespace PragueDrive
             // whole ride even when the coach has arrived on its own.
             var result = Blocked(Player(car), in walker);
             if (result != TramWait.Moved) return result;
+            // The return coach always approaches physically, including
+            // when it is finishing its empty run back to the platform.
+            if (returnService) return Station == andel && remaining > 0 ? TramWait.Holding : TramWait.Arriving;
             // Within 30 m the coach is already braking for the stop.
             if (Station < andel && Station >= andel - 30) return TramWait.Arriving;
             if (Station == andel && remaining > 0) return TramWait.Holding;
+            var landing = AtBogieCenters(andel);
+            if (MovingBlocked(in landing, .13f, .15f)) return TramWait.Arriving;
             return TramWait.Moved;
         }
 
@@ -389,6 +422,24 @@ namespace PragueDrive
             bellCooldown = 6;
         }
 
+        bool MovingNearby(float range)
+        {
+            if (Other != null && Abs(X - Other.X) < range && Abs(Z - Other.Z) < range) return true;
+            foreach (var box in RoadTraffic)
+                if (box.HalfWidth > 0 && Abs(X - box.X) < range && Abs(Z - box.Z) < range) return true;
+            return false;
+        }
+
+        bool MovingBlocked(in Pose candidate, float coachGap, float roadGap)
+        {
+            if (Other != null)
+                foreach (var box in Other.Boxes)
+                    if (candidate.Occupied(in box, coachGap)) return true;
+            foreach (var box in RoadTraffic)
+                if (box.HalfWidth > 0 && candidate.Occupied(in box, roadGap)) return true;
+            return false;
+        }
+
         void Tick(in DriveObstacle gt, float dt)
         {
             Bell = Bell > .0001f ? Bell * Exp(-3.1f * dt) : 0;
@@ -398,7 +449,7 @@ namespace PragueDrive
                 float left = remaining - dt;
                 // Hold the doors open for a rider at the far end, or for a
                 // requested wait at Anděl. Release resumes the same dwell.
-                bool hold = Station == andel ? waiting && !Aboard : Aboard;
+                bool hold = Station == andel ? (returnService || waiting) && !Aboard : Aboard;
                 if (hold && remaining >= HoldAt && left < HoldAt) left = HoldAt;
                 if (remaining > 1.9f && left <= 1.9f) Ring();
                 remaining = Max(0, left);
@@ -406,10 +457,19 @@ namespace PragueDrive
                 return;
             }
             float dx = gt.X - X, dz = gt.Z - Z;
-            if (Station >= end)
+            if (Station >= end && !Repositioning)
             {
                 // Never despawn the coach with a rider inside.
                 if (Aboard) return;
+                if (returnService)
+                {
+                    turnaround += dt;
+                    if (turnaround < Turnaround) return;
+                    turnaround = 0;
+                    direction = -1;
+                    stop = andel;
+                    return;
+                }
                 // Hold at the terminus if either end is near the player.
                 var origin = At(Start);
                 float x = gt.X - origin.X, z = gt.Z - origin.Z;
@@ -422,22 +482,32 @@ namespace PragueDrive
                     if (!foot.Hidden(Occluders, X, Z, 8)
                         || !foot.Hidden(Occluders, origin.X, origin.Z, 8)) return;
                 }
-                Depart(Start, 4);
+                // The other rider may still see this service even while
+                // their GT and physical walking body are elsewhere.
+                if (Other?.Aboard == true &&
+                    (!HiddenFromPassenger(X, Z) || !HiddenFromPassenger(origin.X, origin.Z))) return;
+                var spawn = AtBogieCenters(Start);
+                if (!MovingBlocked(in spawn, .13f, .15f) &&
+                    (!foot.Active || !spawn.Occupied(in foot.Body, .38f)))
+                    Depart(Start, 4);
                 return;
             }
 
-            float room = stop - Station;
-            float target = Min(At(Station).Limit, Sqrt(2 * Deceleration * room));
+            float room = (stop - Station) * direction;
+            float limit = Repositioning ? Min(ReverseLimit, At(Station).Limit) : At(Station).Limit;
+            float target = Min(limit, Sqrt(2 * Deceleration * room));
             float horizon = Speed*Speed / (2 * Deceleration) + 4;
             bool nearby = dx*dx + dz*dz < (horizon+11)*(horizon+11);
-            bool approaching = nearby && dx*pose.S + dz*pose.C > 0;
-            bool crossing = foot.Ahead(X, Z, pose.S, pose.C, horizon);
-            if (approaching || crossing)
+            bool approaching = nearby && (dx*pose.S + dz*pose.C)*direction > 0;
+            bool crossing = foot.Ahead(X, Z, direction*pose.S, direction*pose.C, horizon);
+            bool moving = MovingNearby(horizon + 17);
+            if (approaching || crossing || moving)
             {
                 for (float ahead = 0; ahead <= Min(horizon, room); ++ahead)
                 {
-                    var probe = AtBogieCenters(Station + ahead);
-                    bool blocked = approaching && probe.Occupied(in gt, .16f);
+                    var probe = AtBogieCenters(Station + ahead*direction);
+                    bool blocked = approaching && probe.Occupied(in gt, .16f)
+                                   || moving && MovingBlocked(in probe, .13f, .35f);
                     if (!blocked && crossing)
                     {
                         blocked = probe.Occupied(in foot.Body, .38f)
@@ -454,14 +524,16 @@ namespace PragueDrive
                 target = Min(target, junction.Limit(station, Speed, dt, target, in gt, in foot.Body, out boundary));
             Braking = target < Speed || target == 0;
             float v = Min(Speed + Acceleration*dt, Max(target, Speed - Deceleration*dt));
-            double next = Math.Min(stop, station + .5 * (Speed + v) * dt);
-            if (stop - next < .006) next = stop;
+            double travel = Math.Min((stop - station)*direction, .5 * (Speed + v) * dt);
+            double next = station + direction*travel;
+            if ((stop - next)*direction < .006) next = stop;
             // A signal halt never enters station dwell or cycles the doors.
             if (next >= boundary) { next = boundary; v = 0; Braking = true; }
             var candidate = AtBogieCenters((float)next);
             // Catch a last-instant cut-in, including the swing of the rear.
             if ((nearby && candidate.Occupied(in gt, 0))
-                || (foot.Active && candidate.Occupied(in foot.Body, 0)))
+                || (foot.Active && candidate.Occupied(in foot.Body, 0))
+                || (moving && MovingBlocked(in candidate, 0, 0)))
             {
                 Braking = true;
                 Speed = 0;
@@ -470,11 +542,20 @@ namespace PragueDrive
             station = next;
             pose = candidate;
             Speed = v;
-            if (station < stop) return;
+            if (station != stop) return;
             Speed = 0;
             Braking = true;
+            direction = 1;
             stop = end;
             remaining = Dwell;
+        }
+
+        bool HiddenFromPassenger(float x, float z)
+        {
+            var watcher = new WalkingObserver();
+            var body = Other.Boxes[0];
+            watcher.Observe(in body, 1f / TickRate);
+            return watcher.Hidden(Occluders, x, z, 8);
         }
 
 #if !TRAM_CHECK
@@ -484,18 +565,32 @@ namespace PragueDrive
         readonly Transform[] leaves = new Transform[12];
         readonly Mesh contact;
         readonly Vector3[] patch;
-        readonly MeshRenderer brakes;
+        readonly MeshRenderer brakes, lamps, blind, fleet;
+        readonly Texture2D returnBoard, emptyBoard;
+        readonly int head, forward;
         readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
         static readonly int Head = Shader.PropertyToID("_PragueTramHead");
         static readonly int Forward = Shader.PropertyToID("_PragueTramForward");
+        static readonly int ReturnHead = Shader.PropertyToID("_PragueReturnTramHead");
+        static readonly int ReturnForward = Shader.PropertyToID("_PragueReturnTramForward");
+        static readonly int ReversedEnd = Shader.PropertyToID("_PragueTramEnd");
         static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
+        static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
         float lastDoor = -1, lastPosition = -1, lastBrake = -1;
+        bool lastReverse, lastOutOfService;
 
-        public StreetTram(MeshLibrary art, Transform parent, DistrictGround ground)
-            : this(Resources.Load<TextAsset>("Transit/Track").text)
+        public StreetTram(MeshLibrary art, Transform parent, DistrictGround ground, bool returnService = false)
+            : this(Resources.Load<TextAsset>(returnService ? "Transit/ReturnTrack" : "Transit/Track").text, returnService)
         {
             this.ground = ground;
-            root = art.Load("Transit/Tram", parent).transform;
+            head = returnService ? ReturnHead : Head;
+            forward = returnService ? ReturnForward : Forward;
+            MeshRenderer destination = null, number = null;
+            root = art.Load("Transit/Tram", parent, (part, renderer) =>
+            {
+                if (renderer.gameObject.name == "Destination blinds") destination = renderer;
+                else if (renderer.gameObject.name == "Fleet numbers") number = renderer;
+            }).transform;
             Transform Part(string name) => root.Find(name) ?? throw new InvalidDataException("Missing tram part " + name);
             front = Part("front");
             rear = Part("rear");
@@ -504,10 +599,37 @@ namespace PragueDrive
             contact = shadow.GetComponentInChildren<MeshFilter>().sharedMesh;
             patch = contact.vertices;
             brakes = Part("brakes").GetComponentInChildren<MeshRenderer>();
+            lamps = Part("lamps").GetComponentInChildren<MeshRenderer>();
             for (int i = 0; i < leaves.Length; i++) leaves[i] = Part("leaf" + i);
-            tint.SetVector(ColorKey, new Vector4(1.95f, 1.84f, 1.76f, 1));
-            Part("lamps").GetComponentInChildren<MeshRenderer>().SetPropertyBlock(tint);
+            if (returnService)
+            {
+                root.name = "Tram to Anděl";
+                blind = destination ?? throw new InvalidDataException("Missing tram destination board.");
+                fleet = number ?? throw new InvalidDataException("Missing tram fleet number.");
+                returnBoard = Resources.Load<Texture2D>("Transit/ReturnBoards");
+                emptyBoard = Resources.Load<Texture2D>("Transit/EmptyBoards");
+                if (!returnBoard || !emptyBoard) throw new InvalidDataException("Missing return tram sign textures.");
+                SetBoard(fleet, returnBoard);
+                SetBoard(blind, returnBoard);
+            }
+            SetLamps(false);
             Place();
+        }
+
+        void SetBoard(MeshRenderer sign, Texture2D map)
+        {
+            tint.Clear();
+            tint.SetTexture(BaseMap, map);
+            sign.SetPropertyBlock(tint);
+        }
+
+        void SetLamps(bool reverse)
+        {
+            tint.Clear();
+            tint.SetVector(ColorKey, reverse ? new Vector4(.85f, .85f, .85f, 1)
+                                            : new Vector4(1.95f, 1.84f, 1.76f, 1));
+            tint.SetFloat(ReversedEnd, reverse ? 1 : 0);
+            lamps.SetPropertyBlock(tint);
         }
 
         Vector3 Road(float s)
@@ -524,10 +646,21 @@ namespace PragueDrive
 
         void Place()
         {
-            float level = Braking ? 3.4f : .85f;
-            if (level != lastBrake)
+            bool reverse = Repositioning;
+            bool changedDirection = lastReverse != reverse;
+            if (changedDirection) SetLamps(reverse);
+            lastReverse = reverse;
+            if (lastOutOfService != OutOfService)
             {
+                lastOutOfService = OutOfService;
+                SetBoard(blind, lastOutOfService ? emptyBoard : returnBoard);
+            }
+            float level = reverse ? 1.65f : Braking ? 3.4f : .85f;
+            if (level != lastBrake || changedDirection)
+            {
+                tint.Clear();
                 tint.SetVector(ColorKey, new Vector4(level, level, level, 1));
+                tint.SetFloat(ReversedEnd, reverse ? -1 : 0);
                 brakes.SetPropertyBlock(tint);
                 lastBrake = level;
             }
@@ -543,14 +676,14 @@ namespace PragueDrive
                 }
                 lastDoor = Doors;
             }
-            if (Station == lastPosition) return;
+            if (Station == lastPosition && !changedDirection) return;
             lastPosition = Station;
             Vector3 a = Road(Station - Bogie), b = Road(Station + Bogie);
             root.SetPositionAndRotation((a+b)*.5f, Quaternion.LookRotation(b-a));
             // The cab lenses follow the shell, including its pitch on grades.
-            Vector3 head = root.TransformPoint(0, 1.03f, 7.015f);
-            Shader.SetGlobalVector(Head, new Vector4(head.x, head.y, head.z, .65f));
-            Shader.SetGlobalVector(Forward, root.forward);
+            Vector3 lamp = reverse ? root.TransformPoint(0, .918f, -6.96f) : root.TransformPoint(0, 1.03f, 7.015f);
+            Shader.SetGlobalVector(head, new Vector4(lamp.x, lamp.y, lamp.z, reverse ? .37f : .65f));
+            Shader.SetGlobalVector(forward, reverse ? -root.forward : root.forward);
             Truck(front, Station + Bogie);
             Truck(rear, Station - Bogie);
 

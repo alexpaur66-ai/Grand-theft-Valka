@@ -1,14 +1,14 @@
 """Franty Kocourka to Pod Kesnerkou: the one-way link the 150 m corridor cut.
 
-Reads the committed OpenStreetMap snapshot (osm-snapshot.json), the shipped
+Recreates the original gap from the district polygons. Reads osm-snapshot.json,
 Ground.bytes and Route.csv, and a lidar profile (profile.csv, made from the
 ČÚZK DMR 5G sheets with --lidar). Writes link.json and dead-ends.csv, and
-with --scratch a PG01 ground with the link paved for the Replay check.
+with --before a control PG01 without the connector for the Replay check.
 Nothing shared is modified.
 
   python3 link.py --check
   python3 link.py --lidar PRAH72.zip PRAH73.zip     # refresh profile.csv
-  python3 link.py --scratch /tmp/LinkGround.bytes  # scratch contacts
+  python3 link.py --before /tmp/Before.bytes      # unpaved control
 
 Map data © OpenStreetMap contributors, ODbL 1.0. Terrain © ČÚZK (DMR 5G).
 """
@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 SMICHOV = HERE.parent
 REPO = HERE.parents[3]
 RES = REPO / 'unity/Assets/PragueDrive/Resources/Smichov'
-sys.path.insert(0, str(SMICHOV / 'data'))
+sys.path[:0] = [str(SMICHOV / 'data'), str(SMICHOV)]
 from projection import xz  # noqa: E402
 
 HALF_WIDTH = 2.45        # 4.9 m carriageway; surfaces.width() would give 2.90, which reaches
@@ -240,15 +240,61 @@ def apron_triangles(centre, height, radius=APRON, sides=24):
     return np.array([(c, ring[k + 1], ring[k]) for k in range(sides)], dtype='<f4')
 
 
-def write_scratch(path, link_tris, layers, obstacles, drop):
-    keep = np.array([i not in drop for i in range(len(obstacles))], bool)
+def original_ground(layers):
+    """Reconstruct just the two study tiles with their original radar grade.
+
+    The study pins the lidar profile to these stub heights. Sampling the
+    already fitted link here would move the joins again on every rebuild.
+    Keep all newer surfaces elsewhere, including ramps, garage and setts.
+    """
+    from geometry import district_elevation, samples
+    from surfaces import CURB, district
+    from street import PAVING, tiles, triangles
+    from DriveLinks.corridor import active
+
+    path = LineString(samples()[:, [1, 3]])
+    shapes = district()
+    control = []
+    for tile in filter(active, tiles()):
+        x, z, east, north = tile
+        # Every material group for one street tile stays within that tile.
+        inside = [i for i, (_, v) in enumerate(layers)
+                  if v[:, :, 0].min() >= x and v[:, :, 0].max() <= east and
+                  v[:, :, 2].min() >= z and v[:, :, 2].max() <= north]
+        if not inside or inside != list(range(min(inside), max(inside)+1)):
+            raise ValueError(f'Check pre-link groups in {tile}')
+        near = path.distance(Polygon.from_bounds(*tile)) < 170
+        old = []
+        for name, (kind, *_) in PAVING.items():
+            tri = triangles(shapes[name], tile, near, refine=False)
+            if tri is not None:
+                px, pz = tri.astype(float).reshape(-1, 2).T
+                py = district_elevation(px, pz) + (CURB if kind >= 2 else 0)
+                old.append((kind, np.column_stack((px, py, pz)).astype('<f4').reshape(-1, 3, 3)))
+        control.append((inside, old))
+    result = list(layers)
+    for ids, groups in reversed(control):
+        result[ids[0]:ids[-1]+1] = groups
+    return result
+
+
+def write_control(path, layers, obstacles):
+    if Path(path).resolve().is_relative_to(RES.resolve()):
+        raise ValueError('Keep comparison grounds outside the installed packs')
     out = io.BytesIO()
-    out.write(struct.pack('<Iii', 0x31304750, len(layers) + 1, int(keep.sum())))
-    for kind, tri in [(0, link_tris)] + layers:     # link first: DistrictGround takes the first hit
+    out.write(struct.pack('<Iii', 0x31304750, len(layers), len(obstacles)))
+    for kind, tri in layers:
         out.write(struct.pack('<Bi', kind, len(tri)))
         out.write(np.ascontiguousarray(tri, '<f4').tobytes())
-    out.write(np.ascontiguousarray(obstacles[keep], '<f4').tobytes())
+    out.write(np.ascontiguousarray(obstacles, '<f4').tobytes())
     Path(path).write_bytes(gzip.compress(out.getvalue(), mtime=0))
+
+
+def write_scratch(path, link_tris, layers, obstacles, drop):
+    """Reproduce the initial proof ribbon only. It overlaps the old turf."""
+    if drop:
+        raise ValueError('The study ribbon would cross existing contacts')
+    write_control(path, [(0, link_tris)] + layers, obstacles)
 
 
 # ---- survey ------------------------------------------------------------------
@@ -286,6 +332,7 @@ def build(args):
     ps, lidar = read_profile()
     assert len(ps) == len(s) and np.allclose(ps, s, atol=.01), 'profile.csv does not match the centreline'
     layers, obstacles = load_ground()
+    layers = original_ground(layers)
     ground = Ground(layers)
     y0, k0 = ground.sample(*START)
     y1, k1 = ground.sample(*END)
@@ -361,7 +408,8 @@ def build(args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--lidar', nargs='+', help='DMR 5G sheet zips (PRAH72.zip PRAH73.zip)')
-    ap.add_argument('--scratch', help='write a scratch PG01 ground with the link paved')
+    ap.add_argument('--scratch', help='historical overlapping study ribbon only')
+    ap.add_argument('--before', help='write the unpaved control with all current obstacles')
     ap.add_argument('--check', action='store_true')
     args = ap.parse_args()
     report, scratch, ends, path = build(args)
@@ -369,6 +417,9 @@ def main():
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=list(ends[0]), lineterminator='\n')
     w.writeheader(); w.writerows(ends)
+    if args.before:
+        write_control(args.before, scratch[1], scratch[2])
+        print(f'Control {args.before} retains {len(scratch[2])} obstacles')
     if args.check:
         ok = (HERE / 'link.json').read_text(encoding='utf-8') == text and \
              (HERE / 'dead-ends.csv').read_text(encoding='utf-8') == buf.getvalue() and \
