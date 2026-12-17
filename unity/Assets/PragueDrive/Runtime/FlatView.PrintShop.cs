@@ -55,8 +55,16 @@ namespace PragueDrive
             switch (ShopTarget())
             {
                 case Counter:
+                    bool confirmed = desk.State == PrintShopDesk<Texture2D>.Mode.Choosing;
                     string order = desk.Use();
                     ShowShopPrint();
+                    if (confirmed)
+                    {
+                        var paper = desk.SampleHung ? SamplePrint() : desk.Hung;
+                        if (paper && rack.Offer(paper, paper.width, paper.height,
+                                               desk.SampleHung ? PrintOrigin.ShopSample : PrintOrigin.ShopPrint))
+                            return "Print ready    /    Shift+E at a home frame";
+                    }
                     return order;
                 case Table:
                     string light = desk.ToggleLight();
