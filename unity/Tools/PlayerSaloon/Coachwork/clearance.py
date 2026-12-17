@@ -73,8 +73,8 @@ def tris(bs):
 
 
 class Scene:
-    def __init__(self):
-        body, door = cw.build('pine')
+    def __init__(self, batches=None):
+        body, door = cw.build('pine') if batches is None else batches
         self.door_batches = door
         self.body = plan(tris(body)).buffer(0)
         self.box = rect(-BOX_HALF[0], -BOX_HALF[1], BOX_HALF[0], BOX_HALF[1])

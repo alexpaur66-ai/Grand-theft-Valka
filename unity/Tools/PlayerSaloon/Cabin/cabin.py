@@ -75,6 +75,8 @@ LINER, HEADLINER = color('6b5c4c'), color('b9b0a0')
 FLOOR_C, METAL, CHROME = color('1f1c1a'), color('80878a'), color('b9c1c5')
 FACE, INK, RED, AMBER, GREEN = color('15171a'), color('e8e2cf'), color('cf4b3a'), color('e0a030'), color('6fbf73')
 RIM_C, MIRROR_GLASS = color('1c1a19'), color('9aa6ad')
+# Alpha in the pack is multiplied by 1.30–2.18 in PragueSurface's glass pass.
+DIAL_LENS_ALPHA = 18
 
 
 def rot_x(deg):
@@ -147,22 +149,31 @@ class Interior(cs.Saloon):
         del self.group['__tmp']
 
     # ---- fixed trim ----
+    def lining(self, side, ys, zs, part='Trim', plane=None):
+        zs = np.broadcast_to(zs, (len(ys), np.shape(zs)[-1]))
+        if plane is None:
+            pts = [[(side*cs.side_x(z, y)*.94, y, z) for z in row] for y, row in zip(ys, zs)]
+        else:
+            pts = [[(plane, y, z) for z in row] for y, row in zip(ys, zs)]
+        rgb = np.broadcast_to(LINER, (*zs.shape, 3)).copy()
+        band = (ys > .52) & (ys < .70)
+        if band.any():
+            rgb[band] = tweed((band.sum(), zs.shape[1]))
+        self.grid(pts, [-side, 0, 0], rgb, part)
+
+    def side_liner(self, side):
+        self.lining(side, np.linspace(.30, .83, 12), np.linspace(cs.DECK_Z, cs.COWL_Z, 16))
+        # Door pull and window winder on the front door card.
+        x = side*(cs.side_x(.25, .62)*.94 - .02)
+        self.box(*sorted_box((x, .60, .10), (x - side*.035, .625, .34)), VINYL, 'Trim')
+        xw = side*(cs.side_x(.45, .55)*.94 - .015)
+        self.box(*sorted_box((xw, .535, .43), (xw - side*.05, .55, .445)), CHROME, 'Trim')
+
     def floor_and_walls(self):
         k = 'Trim'
         wall = cs.W - .05
-        zs = np.linspace(cs.DECK_Z, cs.COWL_Z, 16)
-        for s in (-1, 1):  # door cards with a tweed insert band
-            ys = np.linspace(.30, .83, 12)
-            pts = [[(s*cs.side_x(z, y)*.94, y, z) for z in zs] for y in ys]
-            rgb = np.broadcast_to(LINER, (len(ys), len(zs), 3)).copy()
-            band = (ys > .52) & (ys < .70)
-            rgb[band] = tweed((band.sum(), len(zs)))
-            self.grid(pts, [-s, 0, 0], rgb, k)
-            # Door pull and window winder on the front door card.
-            x = s*(cs.side_x(.25, .62)*.94 - .02)
-            self.box(*sorted_box((x, .60, .10), (x - s*.035, .625, .34)), VINYL, k)
-            xw = s*(cs.side_x(.45, .55)*.94 - .015)
-            self.box(*sorted_box((xw, .535, .43), (xw - s*.05, .55, .445)), CHROME, k)
+        for side in (-1, 1):
+            self.side_liner(side)
         # Ribbed rubber floor mat.
         xs = np.linspace(-wall, wall, 2)
         zf = np.linspace(cs.DECK_Z, cs.COWL_Z, 40)
@@ -273,6 +284,14 @@ class Interior(cs.Saloon):
         # Handbrake lever between the seats.
         self.bar([(.02, .43, .05), (.02, .52, -.15)], .012, .015, VINYL, k)
 
+    def wing_mirror(self, side, part='Mirror'):
+        # Glass on the rear face of the exterior mirror case.
+        zm, ym = .80, .915
+        xm = cs.side_x(zm, ym)
+        lo, hi = sorted((side*xm, side*(xm + .065)))
+        self.grid([[(xx, yy, zm - .026) for xx in (lo, hi)] for yy in (ym - .029, ym + .029)],
+                  [0, 0, -1], MIRROR_GLASS, part)
+
     def mirrors(self):
         # Interior mirror on the screen header: case and glass facing the driver.
         x, y, z = MIRROR_CENTRE
@@ -280,13 +299,8 @@ class Interior(cs.Saloon):
         self.bar([(x, y + .02, z + .02), (x, cs.ROOF - .04, .325)], .006, .006, DASH_C, 'Trim')  # stalk to the header
         self.grid([[(xx, yy, z + .002) for xx in (x - .108, x + .108)] for yy in (y - .026, y + .026)],
                   [0, 0, -1], MIRROR_GLASS, 'Mirror')
-        # Glass on the rear face of each exterior mirror (the #280 body draws the case).
-        for s in (-1, 1):
-            zm, ym = .80, .915
-            xm = cs.side_x(zm, ym)
-            lo, hi = sorted((s*(xm), s*(xm + .065)))
-            self.grid([[(xx, yy, zm - .026) for xx in (lo, hi)] for yy in (ym - .029, ym + .029)],
-                      [0, 0, -1], MIRROR_GLASS, 'Mirror')
+        for side in (-1, 1):
+            self.wing_mirror(side)
         # Sun visors folded flat to the headliner.
         for x0 in (DRIVER_X, -DRIVER_X):
             self.box((x0 - .17, cs.ROOF - .052, .14), (x0 + .17, cs.ROOF - .034, .29), HEADLINER*.9, 'Trim')
@@ -357,7 +371,7 @@ class Interior(cs.Saloon):
                     g.base += len(p)
             # Lens over the dial.
             lens = [[(np.array((rr*math.cos(t), rr*math.sin(t), -.009)) @ c.T + pivot) for t in aa] for rr in (r + .004, 0.)]
-            self.grid(lens, np.array((0, 0, -1)) @ c.T, color('c8d0d4'), 'Glass')
+            self.grid(lens, np.array((0, 0, -1)) @ c.T, np.append(color('c8d0d4'), DIAL_LENS_ALPHA), 'Glass')
         # Warning lamps between the dials: charge, oil, indicator, main beam.
         c = rot_x(DIAL_TILT)
         for i, rgb in enumerate((RED, RED, GREEN, color('4a78d0'))):
@@ -443,7 +457,10 @@ def sorted_box(a, b):
 
 def batches(part='saloonCabin'):
     """PD01-ready batches. Fixed trim in the body frame, moving parts in their own frames."""
-    car = Interior().build()
+    return mesh_batches(Interior().build(), part)
+
+
+def mesh_batches(car, part='saloonCabin'):
     out = []
     for key, kind, extra in (('Trim', 'Trim', dict(smoothness=.18, metallic=0.)),
                              ('Markings', 'Trim', dict(mode='unlit', smoothness=0., metallic=0.)),
