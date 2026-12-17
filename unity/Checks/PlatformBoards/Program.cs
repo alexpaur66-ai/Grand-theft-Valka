@@ -292,6 +292,12 @@ static class Program
         FitStop(true, high, standRadius);
         foreach (PlatformScreen screen in Enum.GetValues(typeof(PlatformScreen)))
         {
+            foreach (PlatformScreen other in Enum.GetValues(typeof(PlatformScreen)))
+            {
+                var pair = PlatformSites.Capture(screen, other);
+                Require(PlatformSites.Read(pair, false) == screen && PlatformSites.Read(pair, true) == other,
+                    "Recorded platform screens overlap in the F9 history");
+            }
             var a = PlatformSites.ScreenUv(screen, false);
             var b = PlatformSites.ScreenUv(screen, true);
             Require(a.Z > 0 && a.Z + a.X < .5f && b.Z > .5f && b.Z + b.X < 1 && a.W > 0 && a.W + a.Y < 1,

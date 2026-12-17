@@ -32,15 +32,16 @@ namespace PragueDrive
                 root.transform.SetPositionAndRotation(
                     new Vector3(location.X, ground.Sample(location.X, location.Y).Height, location.Y),
                     Quaternion.Euler(0, returning ? PlatformSites.NadrazniYaw : PlatformSites.AndelYaw, 0));
-                Show(live: true);
+                Show(board.Screen);
             }
 
-            internal void Step(float dt) { board.Step(dt); Show(live: true); }
-            internal void Reset() { board.Reset(); Show(live: true); }
+            internal void Step(float dt) { board.Step(dt); Show(board.Screen); }
+            internal void Reset() { board.Reset(); Show(board.Screen); }
 
-            internal void Show(bool live)
+            internal PlatformScreen Live => board.Screen;
+
+            internal void Show(PlatformScreen screen)
             {
-                var screen = live ? board.Screen : PlatformScreen.Destination;
                 if (ready && screen == shown) return;
                 var uv = PlatformSites.ScreenUv(screen, returning);
                 material.SetVector(BaseMapTransform, new Vector4(uv.X, uv.Y, uv.Z, uv.W));
@@ -60,6 +61,12 @@ namespace PragueDrive
 
         internal void Step(float dt) { outbound.Step(dt); inbound?.Step(dt); }
         internal void Reset() { outbound.Reset(); inbound?.Reset(); }
-        internal void SetReplay(bool active) { outbound.Show(!active); inbound?.Show(!active); }
+        internal byte Live => PlatformSites.Capture(outbound.Live, inbound?.Live ?? PlatformScreen.Destination);
+
+        internal void Show(byte screens)
+        {
+            outbound.Show(PlatformSites.Read(screens, false));
+            inbound?.Show(PlatformSites.Read(screens, true));
+        }
     }
 }

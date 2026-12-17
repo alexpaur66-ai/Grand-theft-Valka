@@ -12,6 +12,13 @@ namespace PragueDrive
 
     internal static class PlatformSites
     {
+        // Each of the twelve screen rows fits in a nibble. Record what was
+        // actually displayed, including dwell and hold hysteresis, for F9.
+        internal static byte Capture(PlatformScreen andel, PlatformScreen nadrazni) =>
+            (byte)((int)andel | (int)nadrazni << 4);
+        internal static PlatformScreen Read(byte screens, bool returning) =>
+            (PlatformScreen)(returning ? screens >> 4 : screens & 15);
+
         // The live Anděl stop flag and the estimated mount on the outer edge
         // of the Nádražní pavement, beside the existing tree.
         internal static readonly Vector2 Andel = new Vector2(-14.674923f, -8.270143f);
