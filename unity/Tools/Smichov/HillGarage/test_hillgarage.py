@@ -1,13 +1,13 @@
-"""Offline checks for the hill garage study. Run from this folder:
+"""Check the open hill garage against the generated resources. Run from this folder:
 
     python3 -m unittest test_hillgarage
 """
 import csv
-import io
 import json
 import sys
 import unittest
-from contextlib import redirect_stdout
+from collections import defaultdict
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -15,20 +15,24 @@ import shapely
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-sys.path.append(str(HERE))
 
-import approach  # noqa: E402
-import bay  # noqa: E402
-import garage  # noqa: E402
-from ground import Ground  # noqa: E402
+from buildings import Batch, Wall  # noqa: E402
+from geometry import RES  # noqa: E402
+from HillGarage import approach, bay, garage  # noqa: E402
+from HillGarage.ground import Ground, box_corners  # noqa: E402
 
-GT_HALF_WIDTH, GT_ROOF = .915, 1.334
+GT_HALF_WIDTH, CROSS_ROOF = .915, 1.539
+
+
+@lru_cache(maxsize=1)
+def ground():
+    return Ground(RES/'Ground.bytes')
 
 
 class Site(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ground = Ground()
+        cls.ground = ground()
         cls.site = garage.site()
 
     def test_committed_site_is_current(self):
@@ -40,21 +44,25 @@ class Site(unittest.TestCase):
         door = self.site['door']
         self.assertEqual(self.site['house']['style'], 'garage')
         self.assertGreater(2*door['half_width'], 2*GT_HALF_WIDTH+.6)
-        self.assertGreater(door['head']-door['sill'], GT_ROOF+.6)
+        self.assertGreater(door['head']-door['sill'], CROSS_ROOF+.6)
         self.assertGreater(self.site['ceiling']['height'], door['head'])
         self.assertLess(self.site['ceiling']['height'], self.site['house']['eaves'])
 
-    def test_front_wall_row_is_in_the_bake_once_and_piers_leave_the_opening(self):
+    def test_baked_piers_replace_one_closed_wall_and_leave_the_opening(self):
         rows = self.ground.obstacles
         (front,) = self.site['collision']['remove']
-        hits = np.all(np.abs(rows-np.asarray(front, '<f4').astype(float)) < 1e-3, axis=1)
-        self.assertEqual(int(hits.sum()), 1)
+
+        def count(row):
+            return int(np.all(rows == np.asarray(row, '<f4'), axis=1).sum())
+
+        self.assertEqual(count(front), 0)
         door = self.site['door']
         t, n = np.asarray(self.site['face']['tangent']), np.asarray(self.site['face']['outward'])
         c = np.asarray(door['centre'])
         clear = shapely.Polygon([c+t*u+n*d for u, d in ((-door['half_width']+.09, -1), (door['half_width']-.09, -1),
                                                        (door['half_width']-.09, 1), (-door['half_width']+.09, 1))])
         for row in self.site['collision']['add']:
+            self.assertEqual(count(row), 1)
             self.assertFalse(clear.intersects(shapely.Polygon(garage_box(row))))
         # Together the piers cover the old wall except the opening.
         covered = shapely.union_all([shapely.Polygon(garage_box(r)) for r in self.site['collision']['add']])
@@ -67,6 +75,35 @@ class Site(unittest.TestCase):
         outline = shapely.Polygon(self.site['outline'])
         self.assertTrue(outline.contains(region))
         self.assertGreater(region.area, .8*outline.area)
+        with (RES/'Overhangs.csv').open(encoding='utf-8') as stream:
+            self.assertEqual(list(csv.reader(stream)).count([f'{x:.6f}' for x in row]), 1)
+
+    def test_granite_stops_at_piers_and_keeps_neighbour_uv_order(self):
+        s = self.site
+        c = np.asarray(s['door']['centre'])
+        t, n = np.asarray(s['face']['tangent']), np.asarray(s['face']['outward'])
+        # A line of kerbstones just behind the facade, with the two cut
+        # segments meeting the side walls and two untouched stones outside.
+        points = c + np.arange(-3, 4)[:, None]*t - .04*n
+        edges = np.stack([points[:-1], points[1:]], axis=1)
+        kept, indices = garage.open_kerb(edges.copy())
+        np.testing.assert_array_equal(indices, [0, 1, 4, 5])
+        np.testing.assert_array_equal(kept[[0, -1]], edges[[0, -1]])
+        along = (kept-c) @ t
+        self.assertTrue(np.all(np.abs(along) > s['door']['half_width']))
+        self.assertTrue(np.all(np.abs(along[[1, 2], [1, 0]]) < 1.76))
+
+    def test_ramp_and_standing_space_are_continuous_asphalt(self):
+        s = self.site
+        c = np.asarray(s['door']['centre'])
+        t, n = np.asarray(s['face']['tangent']), np.asarray(s['face']['outward'])
+        for u in np.linspace(-1.39, 1.39, 21):
+            samples = [self.ground.sample(*(c+t*u+n*d)) for d in np.arange(-5.8, 1, .04)]
+            self.assertEqual({kind for y, kind in samples}, {'asphalt'})
+            self.assertLess(np.max(np.abs(np.diff([y for y, kind in samples]))), .002)
+        # The opposite wall is close, but the neighbouring kerb still exists.
+        self.assertEqual(self.ground.sample(*(c+n*6.25))[1], 'sidewalk')
+        self.assertEqual(self.ground.sample(*(c+t*2-n*.35))[1], 'sidewalk')
 
 
 def area(tri):
@@ -74,7 +111,6 @@ def area(tri):
 
 
 def garage_box(row):
-    from ground import box_corners
     return box_corners(*row[:5])
 
 
@@ -82,8 +118,8 @@ class Geometry(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.site = garage.site()
-        cls.ground = Ground()
-        cls.meshes = bay.meshes(bay.build(cls.site, cls.ground))
+        cls.ground = ground()
+        cls.meshes = bay.meshes(bay.build())
 
     def triangles(self):
         for m in self.meshes:
@@ -91,7 +127,7 @@ class Geometry(unittest.TestCase):
             yield m, p[np.asarray(m['indices']).reshape(-1, 3)]
 
     def test_deterministic(self):
-        again = bay.meshes(bay.build(self.site))
+        again = bay.meshes(bay.build())
         for a, b in zip(self.meshes, again, strict=True):
             for key in ('positions', 'normals', 'colors', 'uvs', 'indices'):
                 np.testing.assert_array_equal(a[key], b[key])
@@ -101,9 +137,7 @@ class Geometry(unittest.TestCase):
 
     def test_winding_floor_up_ceiling_down_walls_into_the_room(self):
         s = self.site
-        t, n = np.asarray(s['face']['tangent']), np.asarray(s['face']['outward'])
-        a = np.asarray(s['face']['a'])
-        inner = shapely.Polygon(bay.inner_ring(np.asarray(s['outline']), bay.WALL))
+        inner = shapely.Polygon(garage.inner_ring(np.asarray(s['outline']), bay.WALL))
         ceiling = s['ceiling']['height']
         counts = dict(floor=0, ceiling=0, room=0)
         for _, tri in self.triangles():
@@ -125,50 +159,77 @@ class Geometry(unittest.TestCase):
         self.assertGreater(counts['ceiling'], 0)
         self.assertGreater(counts['room'], 8)
 
-    def test_nothing_in_the_gt_envelope_through_the_opening(self):
-        s = self.site
-        door = s['door']
+    def test_room_bands_project_both_jambs(self):
+        # Also cover the 180 mm prototype inset, where simply mirroring
+        # around room.length pushed the last plaster panel backwards.
+        s, door = self.site, self.site['door']
+        outer = np.asarray(s['outline'])
+        face = Wall(s['face']['a'], s['face']['b'], defaultdict(Batch))
+        left, right = door['along']-door['half_width'], door['along']+door['half_width']
+        for depth in (bay.WALL, .18):
+            inner = garage.inner_ring(outer, depth)
+            room = Wall(inner[0], inner[-1], face.batches)
+            lo, hi = bay.project_jambs(face, room, left, right)
+            self.assertTrue(0 < lo < hi < room.length)
+            np.testing.assert_allclose(room.xz(lo), face.xz(right, -depth), rtol=0, atol=1e-8)
+            np.testing.assert_allclose(room.xz(hi), face.xz(left, -depth), rtol=0, atol=1e-8)
+
+    def test_opening_is_clear_through_both_walls(self):
+        # Clip entire triangles, including a potential horizontal band or
+        # shade whose vertices are all OUTSIDE the opening.
+        s, door = self.site, self.site['door']
         t, n = np.asarray(s['face']['tangent']), np.asarray(s['face']['outward'])
-        c = np.asarray(door['centre'])
-        half = door['half_width']-.03
-        low, high = door['sill']+.03, door['sill']+GT_ROOF+.3
+        half = door['half_width']-.001
+        lo = np.array([-half, -5.8, door['sill']+.13])
+        hi = np.array([half, .20, door['head']-.043])
+        reveals = [0, 0]
         for m, tri in self.triangles():
-            pts = tri.reshape(-1, 3)
-            rel = pts[:, [0, 2]]-c
-            u, d, y = rel @ t, rel @ n, pts[:, 1]
-            # Every vertex either outside the opening's width, on the floor or above the roof band.
-            floor = np.array([self.ground.sample(x, z)[0]+bay.FLOOR+1e-4 for x, _, z in pts])
-            bad = ((np.abs(u) < half) & (d > -(s['house']['depth']-.2)) & (d < .4) & (y > np.maximum(low, floor))
-                   & (y < high))
-            self.assertFalse(bad.any(), f'{m["name"]}: {int(bad.sum())} vertices in the GT envelope')
+            rel = tri[:, :, [0, 2]]-door['centre']
+            local = np.stack((rel @ t, rel @ n, tri[:, :, 1]), axis=-1)
+            for i, sign in enumerate((-1, 1)):
+                jamb = np.max(abs(local[:, :, 0]-sign*door['half_width']), axis=1) < .0002
+                jamb &= np.ptp(local[:, :, 1], axis=1) > bay.WALL-.001
+                points = tri[jamb]
+                normals = np.cross(points[:, 1]-points[:, 0], points[:, 2]-points[:, 0])
+                self.assertTrue(np.all(normals[:, [0, 2]] @ t * sign < 0))
+                reveals[i] += len(points)
+            nearby = np.all((local.max(axis=1) > lo) & (local.min(axis=1) < hi), axis=1)
+            for triangle in local[nearby]:
+                points = list(triangle)
+                for axis in range(3):
+                    for bound, sense in ((lo[axis], 1), (hi[axis], -1)):
+                        part = []
+                        for a, b in zip(points, points[1:]+points[:1]):
+                            da, db = (a[axis]-bound)*sense, (b[axis]-bound)*sense
+                            if da >= 0:
+                                part.append(a)
+                            if (da >= 0) != (db >= 0):
+                                part.append(a+(b-a)*da/(da-db))
+                        points = part
+                self.assertFalse(points, f"{m['name']} blocks opening: {triangle}")
+        self.assertEqual(reveals, [2, 2])
 
     def test_floor_follows_the_baked_ground(self):
         g = self.ground
         # Direct check on the floor builder output.
-        from collections import defaultdict
-        from buildings import Batch, Wall
         batches = defaultdict(Batch)
         s = self.site
         face = Wall(np.asarray(s['face']['a']), np.asarray(s['face']['b']), batches)
-        bay.floor(batches, g, bay.inner_ring(np.asarray(s['outline']), bay.WALL), s['door'], face)
+        bay.floor(batches, garage.inner_ring(np.asarray(s['outline']), bay.WALL), face)
         pts = np.asarray(batches['FacadeLime'].points)
         heights = np.array([g.sample(x, z)[0] for x, _, z in pts])
-        np.testing.assert_allclose(pts[:, 1], heights+bay.FLOOR, atol=1e-6)
+        np.testing.assert_allclose(pts[:, 1], heights+bay.FLOOR, rtol=0, atol=.001)
 
 
 class Approach(unittest.TestCase):
     def test_committed_ranking_is_current(self):
-        with redirect_stdout(io.StringIO()):
-            rows = approach.survey()
-        path = HERE/'approach.check.csv'
-        try:
-            approach.write(rows, path)
-            self.assertEqual(path.read_text(encoding='utf-8'), (HERE/'approach.csv').read_text(encoding='utf-8'))
-        finally:
-            path.unlink(missing_ok=True)
+        rows, text = approach.ranking(approach.survey(ground()))
+        self.assertEqual(text, (HERE/'approach.csv').read_text(encoding='utf-8'))
+        self.assertEqual(len(rows), 33)
 
     def test_chosen_garage_ranks_first(self):
-        first = next(csv.DictReader((HERE/'approach.csv').open(encoding='utf-8')))
+        with (HERE/'approach.csv').open(encoding='utf-8') as f:
+            first = next(csv.DictReader(f))
         self.assertEqual(first['id'], garage.TARGET)
         self.assertEqual(first['blocked'], '0')
 

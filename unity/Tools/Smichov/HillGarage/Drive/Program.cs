@@ -1,18 +1,6 @@
-// Hill garage drive check (tasks 182–184).
-//
-// Drives the production Vltava GT (DriveModel, DistrictGround, WalkModel and
-// SightLine, compiled unchanged) into and out of the proposed open bay at
-// OSM way 50215454 on Pod Děvínem. It uses the baked Ground.bytes with one
-// change: the front wall row of that garage is replaced by the two pier rows
-// in ../site.json. The same visit is replayed against the unchanged
-// obstacles, where it must stop at the closed front wall.
-//
-// Inputs: analogue steering (as from a pad), on/off pedals, manoeuvre mode
-// (Shift), no traffic. Output is deterministic. Exit status 1 on failure.
-
+// Replay the generated Pod Děvínem garage with the production drive, walk and sight models.
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -32,39 +20,29 @@ static class Program
     static readonly Vector2 Door = V(Site.GetProperty("door").GetProperty("centre"));
     static readonly Vector2 T = V(Site.GetProperty("face").GetProperty("tangent"));
     static readonly Vector2 N = V(Site.GetProperty("face").GetProperty("outward"));
-    static readonly float Sill = F("door", "sill"), Head = F("door", "head"), HalfDoor = F("door", "half_width");
-    static readonly float Depth = F("house", "depth"), Eaves = F("house", "eaves"), Ceiling = F("ceiling", "height");
-    static readonly float FaceLength = F("face", "length");
-    const float Roof = 1.334f;          // GT roof above the body origin (PlayerCar measurements: 1.3337 m)
-    const float LeafClear = .058f;      // raised slats and handle hang this far below the opening head (bay.py)
-    const float Axle = DriveModel.Axle, Wheelbase = 2 * DriveModel.Axle, FullLock = .637f;
-    const float Wall = .09f;            // street.obstacles() wall half thickness
+    static readonly float Head = F("door", "head"), Ceiling = F("ceiling", "height");
+    static readonly float ParkD = -F("house", "depth") + .09f + .45f + DriveModel.HalfLength;
+    const float LeafClear = .042f;  // bay.py places the guides and handle 42 mm below the head.
+    const float FullLock = .637f;
+    static float Roof(DriveModel car) => car.IsCrossover ? 1.539f : 1.334f;  // Measured, rounded up.
 
     static Vector2 World(float u, float d) => Door + T * u + N * d;
     static (float u, float d) Local(Vector2 p) => (Vector2.Dot(p - Door, T), Vector2.Dot(p - Door, N));
     static float YawOf(Vector2 f) => Atan2(f.X, f.Y) * 180 / PI;
     static Vector2 Fwd(float yaw) => new Vector2(Sin(yaw * PI / 180), Cos(yaw * PI / 180));
     static Vector2 RightOf(float yaw) => new Vector2(Cos(yaw * PI / 180), -Sin(yaw * PI / 180));
-    static float H(Vector2 p) => Ground.Sample(p.X, p.Y).Height;
 
-    static DriveObstacle Row(JsonElement r) =>
-        new DriveObstacle(r[0].GetSingle(), r[1].GetSingle(), r[2].GetSingle(), r[3].GetSingle(), r[4].GetSingle());
+    // Physics, walking and sight use the entire installed district unchanged.
+    // Only the extra gap measurement below needs a local list of obstacles.
+    static readonly DriveObstacle[] Nearby = Ground.Obstacles.Where(o =>
+        Vector2.Distance(Door, new(o.X, o.Z)) < 38 + o.HalfWidth + o.HalfLength).ToArray();
+    static readonly SightLine Sight = new SightLine(Ground.Obstacles, null,
+        File.ReadAllText(Data("Overhangs.csv")), File.ReadAllText(Data("CameraTops.csv")));
+    static readonly WalkModel Walk = new WalkModel(Ground, walkSteps: File.ReadAllText(Data("WalkSteps.csv")));
 
-    static DriveObstacle[] Proposed()
+    static void Require(bool ok, string reason)
     {
-        var remove = Site.GetProperty("collision").GetProperty("remove").EnumerateArray().Select(Row).ToArray();
-        var add = Site.GetProperty("collision").GetProperty("add").EnumerateArray().Select(Row);
-        var kept = new List<DriveObstacle>();
-        int removed = 0;
-        foreach (var o in Ground.Obstacles)
-        {
-            bool match = remove.Any(r => Abs(r.X - o.X) < 1e-3f && Abs(r.Z - o.Z) < 1e-3f && Abs(r.HalfWidth - o.HalfWidth) < 1e-4f &&
-                                         Abs(r.HalfLength - o.HalfLength) < 1e-3f && Abs(r.S - o.S) < 1e-4f && Abs(r.C - o.C) < 1e-4f);
-            if (match) removed++; else kept.Add(o);
-        }
-        if (removed != remove.Length) throw new InvalidDataException($"Front wall row found {removed} times, expected {remove.Length}");
-        kept.AddRange(add);
-        return kept.ToArray();
+        if (!ok) throw new InvalidDataException(reason);
     }
 
     // Lower bound on the clearance between two boxes, by bisection on the separating-axis test.
@@ -77,18 +55,11 @@ static class Program
         return lo;
     }
 
-    sealed class Run
+    sealed class Metrics
     {
-        public bool Pass;
-        public string Why = "";
-        public float MinGap = 9, PeakImpact, MaxKph, MinHeadClear = 9, MinLeafClear = 9, PeakPitch, PeakRoll;
-        public float EntryGap = 9, EntryImpact, StepLeft, StepRight, FinalU, FinalD, YawErr, DriverRoom, PassengerRoom, Seconds;
-        public int Legs, Contacts;
-        public bool Exit;
-        public string ExitSide = "";
-        public float CamLeafGap, CamY, CamD;
-        public bool CamOutside, CamInside, CamSees;
-        public string Closest = "";
+        public float Gap = 9, Headroom = 9, Eye = 9, Lens = 9, Walk = 99;
+        public float DoorAtExit = 60, DoorAfterStep = 60, Step, Speed, YawError;
+        public int Passed;
     }
 
     // Rear-axle pure pursuit over a polyline sampled every 5 cm.
@@ -108,15 +79,15 @@ static class Program
             at = bi;
             return (path.Count - 1 - at) * .05f;
         }
-        public float Steer(Vector2 rear, float yaw, float look, bool reverse)
+        public float Steer(Vector2 rear, DriveModel car, float look, bool reverse)
         {
-            Remaining(rear);
+            float yaw = car.Yaw;
             int target = Math.Min(path.Count - 1, at + (int)(look / .05f));
             Vector2 v = path[target] - rear;
             if (v.LengthSquared() < 1e-6f) return 0;
             var f = reverse ? -Fwd(yaw) : Fwd(yaw);
             float alpha = Atan2(Vector2.Dot(v, RightOf(yaw)), Vector2.Dot(v, f));
-            float angle = Atan(2 * Wheelbase * Sin(alpha) / Max(look, .5f));
+            float angle = Atan(4 * car.HalfWheelbase * Sin(alpha) / Max(look, .5f));
             float input = Math.Clamp(angle / FullLock, -1, 1);
             return input;   // backing with the wheel turned right takes the rear to the right
         }
@@ -143,362 +114,383 @@ static class Program
     sealed class Sim
     {
         public readonly DriveModel Car = new DriveModel();
-        readonly DriveObstacle[] obstacles;
+        readonly Metrics m;
+        readonly bool keys;
         readonly float dt;
-        readonly Run r;
-        public float Time, FrameGap = 9;
-        public static readonly bool Trace = Environment.GetEnvironmentVariable("GARAGE_TRACE") == "2";
-        public Sim(DriveObstacle[] obstacles, int hz, bool wet, Run run)
+        float pulse, held, key, gas, stop, time, gap;
+        public Vector2 Pos => new(Car.X, Car.Z);
+        public Vector2 Rear => Pos - Fwd(Car.Yaw) * Car.HalfWheelbase;
+
+        public Sim(bool crossover, bool keyboard, int hz, bool wet, Metrics metrics)
         {
-            this.obstacles = obstacles; dt = 1f / hz; r = run;
+            dt = 1f / hz;
+            keys = keyboard;
+            m = metrics;
+            if (crossover) Require(Car.TrySwitchVehicle(), "Could not select crossover");
             Car.SetEnvironment(Ground.Sample);
-            Car.SetObstacles(obstacles);
+            Car.SetObstacles(Ground.Obstacles);
             Car.Wetness = wet ? 1 : 0;
         }
-        public Vector2 Pos => new Vector2(Car.X, Car.Z);
-        public Vector2 Rear => Pos - Fwd(Car.Yaw) * Axle;
 
-        public void Frame(float throttle, float brake, float steer, bool hand)
+        public void Start(Vector2 rear, Vector2 heading, int hz)
         {
-            Car.Step(dt, throttle, brake, steer, hand, true);
-            Time += dt;
-            r.PeakImpact = Max(r.PeakImpact, Car.Impact);
-            r.MaxKph = Max(r.MaxKph, Car.Kph);
-            r.PeakPitch = Max(r.PeakPitch, Abs(Car.Pitch));
-            r.PeakRoll = Max(r.PeakRoll, Abs(Car.Roll));
-            var box = new DriveObstacle(Car.X, Car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, Car.Yaw);
-            FrameGap = 9;
-            foreach (var o in obstacles)
+            var centre = rear + heading * Car.HalfWheelbase;
+            Car.Reset(centre.X, centre.Y, YawOf(heading));
+            for (int i = 0; i < hz; ++i) Frame(0, 0, 0, true);
+        }
+
+        void Frame(float throttle, float brake, float steer, bool hand)
+        {
+            // Keyboard inputs are literal W/S, A/D and Space. Hold each
+            // decision for at least 100 ms, except an immediate handbrake.
+            // Carry a small requested turn until it earns a full key press.
+            if (keys)
             {
-                if (Abs(o.X - Car.X) > 14 || Abs(o.Z - Car.Z) > 14) continue;
-                float g = Gap(box, o);
-                if (g < 0) { r.Contacts++; g = 0; }
-                FrameGap = Min(FrameGap, g);
-                if (g < r.MinGap)
+                if (hand) held = pulse = 0;
+                if (held <= 0)
                 {
-                    r.MinGap = g;
-                    var (ou, od) = Local(new Vector2(o.X, o.Z));
-                    r.Closest = $"box {2 * o.HalfWidth:F2}×{2 * o.HalfLength:F2} m at u {ou:+0.0;-0.0}, d {od:+0.0;-0.0}";
+                    gas = throttle;
+                    stop = brake;
+                    pulse += steer;
+                    key = Abs(pulse) >= .5f ? Sign(pulse) : 0;
+                    pulse -= key;
+                    held = .10f - .0001f;
                 }
+                held -= dt;
+                throttle = gas;
+                brake = stop;
+                steer = key;
             }
-            // Roof clearance while any part of the body is in the opening or under the raised leaf.
-            float roof = Car.BodyHeight + Roof + Abs(Sin(Car.Pitch * PI / 180)) * DriveModel.HalfLength;
-            var (_, d) = Local(Pos);
-            float reach = DriveModel.HalfLength + .2f;
-            if (d - reach < 0 && d + reach > -2 * Wall) r.MinHeadClear = Min(r.MinHeadClear, Head - roof);
-            if (d - reach < -2 * Wall) r.MinLeafClear = Min(r.MinLeafClear, Head - LeafClear - roof);
+            Car.Step(dt, throttle, brake, steer, hand, true);
+            time += dt;
+            Require(!Car.TouchedObstacle && !Car.RestoredSafePose && Car.Impact == 0, "Body contact");
+            Require(Vector2.Distance(Pos, Door) < 32, "Left the garage test area");
+            m.Speed = Max(m.Speed, Car.Kph);
+            var box = new DriveObstacle(Car.X, Car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, Car.Yaw);
+            // Mirrors are outside the common driving box. The Vltava
+            // door vertices beyond |x|=.91 span z=.558..724 and y=.841..962.
+            // Include lean about the .508 m pivot before checking both sides.
+            float roll = Car.Roll * PI / 180, pitch = Car.Pitch * PI / 180;
+            var centre = Pos - RightOf(Car.Yaw) * (.394f * Sin(roll)) + Fwd(Car.Yaw) *
+                (.641f * Cos(pitch) + .394f * Cos(roll) * Sin(pitch));
+            var mirrors = new DriveObstacle(centre.X, centre.Y,
+                1.034f * Cos(roll) + .061f * Abs(Sin(roll)),
+                .084f * Cos(pitch) + (.061f + 1.034f * Abs(Sin(roll))) * Abs(Sin(pitch)), Car.Yaw);
+            gap = 3;
+            foreach (var other in Nearby)
+            {
+                gap = Min(gap, Gap(box, other));
+                if (!Car.IsCrossover && DriveObstacle.Overlap(mirrors, other, 0))
+                    throw new InvalidDataException($"GT mirror at {Local(centre)} near {Local(new(other.X, other.Z))}");
+            }
+            m.Gap = Min(m.Gap, gap);
+            Require(gap > .07f, "Less than 7 cm clearance");
+            CheckRoof(Car, m);
         }
 
-        public void Stop()
+        void Stop()
         {
-            for (int i = 0; i < 4 / dt && Car.Kph > .05f; ++i) Frame(Car.Reversing ? 1 : 0, Car.Reversing ? 0 : 1, 0, true);
+            for (int i = 0; i < 4 / dt && Car.Kph > .05f; ++i)
+                Frame(Car.Reversing ? 1 : 0, Car.Reversing ? 0 : 1, 0, true);
             for (int i = 0; i < .5f / dt; ++i) Frame(0, 0, 0, true);
+            Require(Car.BodySpeed <= WalkModel.MaxExitSpeed, "Car still rolling");
         }
 
-        public Run R => r;
-        public void EngageGear(bool reverse) => Engage(reverse);
-
-        // Hold S from rest until reverse engages, or W for first gear.
         void Engage(bool reverse)
         {
-            for (int i = 0; i < 3 / dt && Car.Reversing != reverse; ++i) Frame(reverse ? 0 : 1, reverse ? 1 : 0, 0, false);
+            // Holding S engages reverse from rest. W returns to first.
+            for (int i = 0; i < 3 / dt && Car.Reversing != reverse; ++i)
+                Frame(reverse ? 0 : 1, reverse ? 1 : 0, 0, false);
+            Require(Car.Reversing == reverse, "Could not engage gear");
         }
 
-        // Follow a rear-axle path at a walking pace to its end, forward or in reverse.
-        public bool Drive(Follow f, bool reverse, float kph, float look, float limit = 90)
+        void Roll(bool reverse, float target, float turn)
         {
-            r.Legs++;
+            float slow = Car.Kph < target ? 1 : 0, fast = Car.Kph > target + 1.2f ? 1 : 0;
+            Frame(reverse ? fast : slow, reverse ? slow : fast, turn, false);
+        }
+
+        public void Drive(List<Vector2> path, bool reverse, float kph, float look)
+        {
+            var f = new Follow(path);
             Engage(reverse);
-            float start = Time;
-            while (Time - start < limit)
+            float start = time;
+            while (time - start < 30)
             {
                 float left = f.Remaining(Rear);
-                if (left < .06f) { Stop(); return true; }
-                float target = Min(kph, 1.5f + left * 3);
-                float steer = f.Steer(Rear, Car.Yaw, look, reverse);
-                bool slow = Car.Kph < target, fast = Car.Kph > target + 1.2f;
-                if (Trace && (int)(Time * 2) != (int)((Time - dt) * 2))
-                {
-                    var (tu, td) = Local(Pos);
-                    Console.WriteLine($"      t {Time:F1} u {tu:F2} d {td:F2} yaw {Car.Yaw:F1} kph {Car.Kph:F2} steer {steer:F2} left {left:F2} gear {Car.Gear} impact {Car.Impact:F3} body {Car.BodyHeight:F3}");
-                }
-                if (reverse) Frame(fast ? 1 : 0, slow ? 1 : 0, steer, false);
-                else Frame(slow ? 1 : 0, fast ? 1 : 0, steer, false);
-                if (r.Contacts > 0) return false;
+                if (left < .06f) { Stop(); return; }
+                Roll(reverse, Min(kph, 1.5f + left * 3), f.Steer(Rear, Car, look, reverse));
             }
-            return false;
+            throw new InvalidDataException("Did not reach end of path");
+        }
+
+        // Turn on full lock. Reverse on opposite lock before reaching a wall.
+        public void Turn(bool reverse, float steer, float travel, Func<bool> aligned)
+        {
+            Engage(reverse);
+            var from = Pos;
+            float start = time, limit = Min(.3f, gap - .03f);
+            while (time - start < 10)
+            {
+                float moved = Vector2.Distance(from, Pos);
+                if (moved > travel || aligned() || (moved > .05f && gap < limit)) break;
+                Roll(reverse, 3, steer);
+            }
+            Require(time - start < 10, "Turn stalled");
+            Stop();
         }
     }
 
-    // Open-loop leg at a fixed wheel position, ended 0.3 m before anything (or 3 cm closer than at the start), on alignment, or after a distance.
-    static float Guarded(Sim sim, bool reverse, float steer, float maxTravel, Func<bool> done)
+    static void CheckRoof(DriveModel car, Metrics m)
     {
-        sim.R.Legs++;
-        sim.EngageGear(reverse);
-        var from = sim.Pos;
-        float start = sim.Time, travelled = 0, limit = Min(.3f, sim.FrameGap - .03f);
-        while (sim.Time - start < 30)
-        {
-            travelled = Vector2.Distance(from, sim.Pos);
-            if (travelled > maxTravel || done() || (travelled > .05f && sim.FrameGap < limit)) break;
-            bool slow = sim.Car.Kph < 3, fast = sim.Car.Kph > 4.2f;
-            if (reverse) sim.Frame(fast ? 1 : 0, slow ? 1 : 0, steer, false);
-            else sim.Frame(slow ? 1 : 0, fast ? 1 : 0, steer, false);
-            if (sim.R.Contacts > 0) break;
-        }
-        sim.Stop();
-        return travelled;
+        // Use the common enclosing box at any yaw, with the entire roof
+        // raised to its highest tilted corner. Include the lowest hardware.
+        if (Local(new(car.X, car.Z)).d > 2.5f) return;
+        float roof = car.BodyHeight + Roof(car) + Abs(Sin(car.Pitch * PI / 180)) * DriveModel.HalfLength
+            + Abs(Sin(car.Roll * PI / 180)) * DriveModel.HalfWidth;
+        m.Headroom = Min(m.Headroom, Head - LeafClear - roof);
+        Require(m.Headroom > .50f, "Roof near the raised door");
     }
 
-    readonly struct Plan
-    {
-        public readonly float S, Lane, Radius, Look, Offset, Back, Q;
-        public readonly bool Reverse;
-        public Plan(bool reverse, float s, float lane, float radius, float look, float offset, float back, float q)
-        { Reverse = reverse; S = s; Lane = lane; Radius = radius; Look = look; Offset = offset; Back = back; Q = q; }
-        public string Approach => (Reverse ? "back in, " : "nose in, ") + (S > 0 ? "from −u" : "from +u");
-        public override string ToString() =>
-            $"{(Reverse ? "reverse" : "forward")} entry, rear axle on a {Lane:F1} m lane line and a {Radius:F1} m arc, look-ahead {Look:F1} m, " +
-            $"offset {Offset:F2} m to the passenger side; leave by turning at {Back:F1} m towards {(Q > 0 ? "+u" : "−u")}";
-    }
+    static float Error(float yaw, float goal) => Abs(((yaw - goal) % 360 + 540) % 360 - 180);
 
-    static float InnerHalf => FaceLength * .5f - Wall;
-    static readonly float YawIn = YawOf(-N);
-    static readonly float RightSign = Vector2.Dot(RightOf(YawIn), T) > 0 ? 1 : -1;
-    static readonly float CentreStop = -Depth + Wall + .45f + DriveModel.HalfLength;
-
-    // One visit: approach along the road, pull in (nose first, or back in after passing the door),
-    // stop, get out, then leave the other way round and drive away along the lane.
-    static Run Visit(DriveObstacle[] obstacles, int hz, bool wet, Plan p)
+    // Local +u is downhill, +d is out of the bay. Position the rear axle
+    // 36 cm off centre so the opposite side has room for a real landing.
+    static void Visit(bool crossover, bool keys, int hz, bool wet, bool backIn,
+                      float approach, float depart, bool passenger, Metrics metrics)
     {
-        var r = new Run();
-        var sim = new Sim(obstacles, hz, wet, r);
-        float yawPark = p.Reverse ? YawOf(N) : YawIn;
-        float rightSign = Vector2.Dot(RightOf(yawPark), T) > 0 ? 1 : -1;
-        float uIn = rightSign * p.Offset;
-        float centreStop = -Depth + Wall + .45f + DriveModel.HalfLength;
-        // Rear axle when parked: behind the centre when facing in, deeper than the centre when facing out.
-        float rearStop = p.Reverse ? centreStop - Axle : centreStop + Axle;
-        var heading = T * p.S;
-        bool ok;
-        if (!p.Reverse)
+        var sim = new Sim(crossover, keys, hz, wet, metrics);
+        var car = sim.Car;
+        float yawPark = YawOf(backIn ? N : -N);
+        float uIn = Sign(Vector2.Dot(RightOf(yawPark), T)) * (passenger ? -.36f : .36f);
+        float rearStop = ParkD + (backIn ? -car.HalfWheelbase : car.HalfWheelbase);
+        var heading = T * approach;
+        var entry = new List<Vector2>();
+        if (!backIn)
         {
-            float uTurn = uIn - p.S * p.Radius;
-            var entry = new List<Vector2>();
-            Line(entry, World(uTurn - p.S * 24, p.Lane), World(uTurn, p.Lane));
-            Arc(entry, World(uTurn, p.Lane - p.Radius), World(uIn, p.Lane - p.Radius));
-            Line(entry, World(uIn, p.Lane - p.Radius), World(uIn, rearStop));
-            var centre = entry[0] + heading * Axle;
-            sim.Car.Reset(centre.X, centre.Y, YawOf(heading));
-            Settle(sim, hz, r);
-            ok = sim.Drive(new Follow(entry), false, 5, p.Look);
+            // Stop just short of the door, point the nose in, then straighten
+            // by backing towards the opposite frontage. One sweep won't fit.
+            float uTurn = -approach * (approach > 0 ? 2.1f : 2);
+            Line(entry, World(uTurn - approach * 24, 4.9f), World(uTurn, 4.9f));
+            sim.Start(entry[0], heading, hz);
+            sim.Drive(entry, false, 6, 2.2f);
+            float turn = Sign(Vector2.Dot(RightOf(car.Yaw), -N));
+            sim.Turn(false, turn, 7, () => Error(car.Yaw, yawPark) < 30);
+            sim.Turn(true, -turn, 3.8f, () => Error(car.Yaw, yawPark) < 1);
+            var straight = new List<Vector2>();
+            // Clear the gate with the GT mirrors before easing over the
+            // final nine centimetres to give the walker room.
+            Line(straight, sim.Rear, World(uIn * .75f, -.35f));
+            Line(straight, World(uIn * .75f, -.35f), World(uIn, -.9f));
+            Line(straight, World(uIn, -.9f), World(uIn, rearStop));
+            sim.Drive(straight, false, 4, 1.8f);
         }
         else
         {
-            // Pass the door, stop with the rear axle one arc past it, then reverse round the arc.
-            float uTurn = uIn + p.S * p.Radius;
-            var pass = new List<Vector2>();
-            Line(pass, World(uTurn - p.S * 24, p.Lane), World(uTurn + p.S * 1.0f, p.Lane));
-            var centre = pass[0] + heading * Axle;
-            sim.Car.Reset(centre.X, centre.Y, YawOf(heading));
-            Settle(sim, hz, r);
-            ok = sim.Drive(new Follow(pass), false, 6, 2.2f);
-            if (ok)
-            {
-                var back = new List<Vector2> { sim.Rear };
-                Line(back, sim.Rear, World(uTurn, p.Lane));
-                Arc(back, World(uTurn, p.Lane - p.Radius), World(uIn, p.Lane - p.Radius));
-                Line(back, World(uIn, p.Lane - p.Radius), World(uIn, rearStop));
-                ok = sim.Drive(new Follow(back), true, 4, p.Look);
-            }
+            // Pass the door first. Reverse around a 4.05 m arc. Ease over
+            // to the final offset only after the rear clears both piers.
+            const float lane = 4.15f, radius = 4.05f;
+            float gate = uIn * .4f, uTurn = gate + approach * radius;
+            Line(entry, World(uTurn - approach * 24, lane), World(uTurn + approach, lane));
+            sim.Start(entry[0], heading, hz);
+            sim.Drive(entry, false, 6, 2.2f);
+            var back = new List<Vector2> { sim.Rear };
+            Line(back, sim.Rear, World(uTurn, lane));
+            Arc(back, World(uTurn, lane - radius), World(gate, lane - radius));
+            Line(back, World(gate, lane - radius), World(uIn, -2.65f));
+            Line(back, World(uIn, -2.65f), World(uIn, rearStop));
+            sim.Drive(back, true, 4, 1.5f);
         }
-        var (fu, fd) = Local(sim.Pos);
-        r.FinalU = fu; r.FinalD = fd;
-        r.YawErr = Abs(((sim.Car.Yaw - yawPark) % 360 + 540) % 360 - 180);
-        // Height step each wheel track climbs at the door line (40 cm either side of it).
-        float Step(float u) => H(World(u, -.4f)) - H(World(u, .4f));
-        r.StepLeft = Step(uIn - DriveModel.Track * rightSign);
-        r.StepRight = Step(uIn + DriveModel.Track * rightSign);
-        r.DriverRoom = InnerHalf + rightSign * fu - DriveModel.HalfWidth;
-        r.PassengerRoom = InnerHalf - rightSign * fu - DriveModel.HalfWidth;
-        if (!ok) { r.Why = $"entry {(r.Contacts > 0 ? "contact with " + r.Closest : "stalled")}, GT centre at u {fu:F2} d {fd:F2}, yaw error {r.YawErr:F0}°"; return r; }
-        if (Abs(fd - centreStop) > .35f || Abs(fu - uIn) > .25f || r.YawErr > 4)
-        { r.Why = $"parked off target: u {fu:F2} d {fd:F2}, yaw error {r.YawErr:F1}°"; return r; }
 
-        r.EntryGap = r.MinGap; r.EntryImpact = r.PeakImpact;
-        Camera(sim.Car, obstacles, r);
+        var (u, d) = Local(sim.Pos);
+        metrics.YawError = Max(metrics.YawError, Error(car.Yaw, yawPark));
+        Require(Abs(d - ParkD) < .15f && Abs(u - uIn) < .10f && metrics.YawError < 3,
+                $"Parked off target at {u:F3}, {d:F3}, heading {car.Yaw:F1}°");
 
-        // Get out with the game's own exit rule, against the same obstacles.
-        var walk = new WalkModel(Ground.Sample, obstacles);
-        r.Exit = walk.TryExit(sim.Car);
-        if (r.Exit)
-            r.ExitSide = Vector2.Dot(new Vector2(walk.X, walk.Z) - sim.Pos, RightOf(sim.Car.Yaw)) < 0 ? "driver's door" : "passenger's door";
-
-        // Leave: straight out to the turning point, then turn onto the lane and drive away.
-        const float R2 = 3.7f;
-        var away = new List<Vector2> { sim.Rear };
-        Line(away, sim.Rear, World(uIn, p.Back));
-        if (!p.Reverse)
+        // Walk out and back with each parked car, then leave in the original.
+        for (int visit = 0; visit < 2; visit++)
         {
-            if (!sim.Drive(new Follow(away), true, 4, 1.6f)) { r.Why = $"reverse out {(r.Contacts > 0 ? "contact with " + r.Closest : "stalled")}"; return r; }
-            away = new List<Vector2> { sim.Rear };
-            Arc(away, World(uIn + p.Q * R2, p.Back), World(uIn + p.Q * R2, p.Back - R2));
+            // Verify both models, but keep reported minima per driven car.
+            var parked = visit == 0 ? metrics : new Metrics();
+            CheckRoof(car, parked);
+            Camera(car, backIn, parked);
+            OnFoot(car, hz, passenger, parked);
+            bool was = car.IsCrossover;
+            float x = car.X, z = car.Z, yaw = car.Yaw;
+            Require(car.TrySwitchVehicle() && car.IsCrossover != was && car.X == x && car.Z == z &&
+                    car.Yaw == yaw && car.Wetness == (wet ? 1 : 0) && car.BodySpeed == 0 && car.Gear == 1 &&
+                    car.SurfaceWeight(DriveSurfaceKind.Asphalt) == 1, "Parked switch changed pose or contact");
         }
-        else
+
+        // Centre on the gate when leaving. Use a shunt if the opposite wall
+        // prevents a full turn. Finish by travelling another 17 m along the road.
+        var exit = new List<Vector2>();
+        Line(exit, sim.Rear, World(0, backIn ? 1.5f : 3.7f));
+        sim.Drive(exit, !backIn, 4, 1.6f);
+        float goal = YawOf(T * depart);
+        bool Aligned() => Error(car.Yaw, goal) < 6;
+        float first = Sign(Vector2.Dot(RightOf(car.Yaw), T * depart)) * (backIn ? 1 : -1);
+        for (int shuffle = 0; shuffle < 4 && !Aligned(); ++shuffle)
         {
-            // Forward out to the turning point, then full lock towards the lane, shuffling back
-            // on opposite lock whenever the nose comes within 0.3 m of the far side.
-            if (!sim.Drive(new Follow(away), false, 4, 1.6f)) { r.Why = $"pull out {(r.Contacts > 0 ? "contact with " + r.Closest : "stalled")}"; return r; }
-            float goal = YawOf(T * p.Q);
-            float Err() => Abs(((sim.Car.Yaw - goal) % 360 + 540) % 360 - 180);
-            float lockSign = Vector2.Dot(RightOf(sim.Car.Yaw), T * p.Q) > 0 ? 1 : -1;
-            for (int shuffle = 0; shuffle < 4 && Err() > 6; ++shuffle)
-            {
-                Guarded(sim, false, lockSign, 8, () => Err() < 6);
-                if (r.Contacts > 0 || Err() < 6) break;
-                Guarded(sim, true, -lockSign, 2.5f, () => Err() < 6);
-                if (r.Contacts > 0) break;
-            }
-            if (r.Contacts > 0 || Err() > 20) { r.Why = $"turn out {(r.Contacts > 0 ? "contact with " + r.Closest : $"left at {Err():F0}° to the lane")}"; return r; }
-            away = new List<Vector2> { sim.Rear };
-            var (ru, _) = Local(sim.Rear);
-            Line(away, sim.Rear, World(ru + p.Q * 2, p.Lane));
+            sim.Turn(!backIn, first, 8, Aligned);
+            if (!Aligned()) sim.Turn(backIn, -first, backIn ? 2.5f : 5.5f, Aligned);
         }
-        Line(away, away[^1], World(Local(away[^1]).u + p.Q * 7, p.Lane));
-        Line(away, away[^1], World(Local(away[^1]).u + p.Q * 15, p.Lane));
-        if (!sim.Drive(new Follow(away), false, 6, 2.2f)) { r.Why = $"drive away {(r.Contacts > 0 ? "contact with " + r.Closest : "stalled")}"; return r; }
-        r.Seconds = sim.Time;
-        r.Pass = r.Contacts == 0 && r.PeakImpact <= .01f && r.MinGap > .02f && r.Exit &&
-                 r.MinHeadClear > .3f && r.MinLeafClear > .3f && r.CamSees;
-        if (!r.Pass) r.Why = $"entry gap {r.EntryGap:F3} impact {r.EntryImpact:F3}; exit {r.Exit}, camera {r.CamSees}, min gap {r.MinGap:F3} to {r.Closest}, impact {r.PeakImpact:F3}, head {r.MinHeadClear:F2}";
-        return r;
+        Require(Aligned(), "Did not turn onto lane");
+        var away = new List<Vector2>();
+        float ru = Local(sim.Rear).u;
+        Line(away, sim.Rear, World(ru + depart * 5, 3.7f));
+        Line(away, away[^1], World(ru + depart * 17, 3.7f));
+        sim.Drive(away, false, 6, 2.2f);
+        Require(Error(car.Yaw, goal) < 5 && Local(sim.Pos).u * depart > 13, "Did not leave garage");
+        metrics.Passed++;
     }
 
-    static void Settle(Sim sim, int hz, Run r)
+    static void OnFoot(DriveModel car, int hz, bool passenger, Metrics m)
     {
-        for (int i = 0; i < hz; ++i) sim.Frame(0, 0, 0, true);
-        r.Contacts = 0; r.MinGap = 9; r.PeakImpact = 0; r.Legs = 0;
+        Require(Walk.TryExit(car), "No safe landing");
+        Require(Walk.TryGetGtDoor(out bool right, out float opening, out _) && right == passenger,
+                "Wrong door on exit");
+        m.DoorAtExit = Min(m.DoorAtExit, 60 * opening);
+        float dt = 1f / hz;
+        Vector2 Feet() => new(Walk.X, Walk.Z);
+        void Stride(float u, float d)
+        {
+            var end = World(u, d);
+            float yaw = YawOf(end - Feet());
+            for (int i = 0; i < 5 * hz; ++i)
+            {
+                bool moving = Vector2.Dot(end - Feet(), Fwd(yaw)) > .074f;
+                if (!moving && Walk.Speed == 0) break;
+                float previous = Walk.GroundY;
+                Walk.Step(dt, moving ? 1 : 0, 0, false, yaw - Walk.Yaw, 0);
+                m.Step = Max(m.Step, Abs(Walk.GroundY - previous));
+                m.Eye = Min(m.Eye, Head - LeafClear - Walk.EyeY);
+                Require(Walk.Surface == DriveSurfaceKind.Asphalt, "Foot left hard surface");
+            }
+            Require(Vector2.Distance(Feet(), end) < .055f, $"Could not walk to {u:F2}, {d:F2}");
+        }
+
+        // Step forward along the parked car to give the hinge room. Walk
+        // around its end, through the gate onto the street, then return.
+        var start = Local(Feet());
+        float side = 1.24f * Sign(start.u);
+        Stride(side, start.d + .96f * Sign(Vector2.Dot(Fwd(car.Yaw), N)));
+        Require(Walk.TryGetGtDoor(out right, out opening, out _) && right == passenger, "Lost door");
+        m.DoorAfterStep = Min(m.DoorAfterStep, 60 * opening);
+        Stride(side, -.77f);
+        Stride(0, -.77f);
+        Stride(0, 1.45f);
+        Stride(0, -.77f);
+        Stride(side, -.77f);
+        Stride(side, start.d);
+        m.Walk = Min(m.Walk, Walk.Distance);
+        Require(m.DoorAtExit > 0 && m.DoorAfterStep >= 24 && m.Step < .01f && m.Eye > .5f &&
+                m.Walk > 10 && Walk.TryEnter(), "Door, ground or seat transition blocked");
     }
 
-    static string Overhangs(bool withGarage)
+    // Settled chase view in DriveCamera.Follow, no drag or zoom. Use the
+    // actual PG01 obstacles, camera tops, overhangs and terrain for clipping.
+    static void Camera(DriveModel car, bool backedIn, Metrics m)
     {
-        var text = File.ReadAllText(Data("Overhangs.csv")).TrimEnd('\n', '\r') + "\n";
-        if (!withGarage) return text;
-        var o = Site.GetProperty("overhang");
-        return text + string.Join(",", Enumerable.Range(0, 6).Select(i => o[i].GetSingle().ToString("R", CultureInfo.InvariantCulture))) + "\n";
-    }
-
-    // DriveCamera.Follow in the chase view, settled: no drag, no zoom, speed 0, heading and height caught up.
-    static void Camera(DriveModel car, DriveObstacle[] obstacles, Run r, bool overhang = true)
-    {
-        var sight = new SightLine(obstacles, null, Overhangs(overhang));
-        var p = new Vector3(car.X, car.BodyHeight, car.Z);
-        var forward = new Vector3(Fwd(car.Yaw).X, 0, Fwd(car.Yaw).Y);
-        const float distance = 6.05f, baseLift = 2.45f;
-        var arm = -forward * distance;
-        var end = p + arm;
+        const float distance = 6.05f;
+        float lift = 2.45f + (car.IsCrossover ? .22f : 0);
+        Vector2 p = new(car.X, car.Z), arm = -Fwd(car.Yaw) * distance;
+        Vector2 end = p + arm;
         float grade = Sin(car.Pitch * PI / 180);
-        float extension = Min(1, sight.CameraFraction(p.X, p.Y + .9f, p.Z, end.X, car.BodyHeight + baseLift + grade * distance, end.Z));
-        var position = p + extension * arm;
-        float up = baseLift + grade * distance * extension;
-        float tight = 1 - SmoothStep(InverseLerp(.16f, .77f, extension));
-        position.Y = Max(car.BodyHeight + up + tight * 1.8f, Ground.Sample(position.X, position.Z).Height + 1.15f);
-        position.Y = Max(position.Y, p.Y + tight * 3.5f);
-        position.Y = sight.CameraY(p.X, p.Y + .9f, p.Z, position.X, position.Y, position.Z);
-        var (camU, camD) = Local(new Vector2(position.X, position.Z));
-        r.CamD = camD; r.CamY = position.Y;
-        bool inside = camD < -2 * Wall - .1f && camD > -Depth + 2 * Wall + .1f && Abs(camU) < InnerHalf - .1f && position.Y < Ceiling - .02f;
-        r.CamOutside = camD > .3f;
-        // Line from the lens to the middle of the GT roof: through the opening below the raised leaf if it crosses it.
-        var roof = p + Vector3.UnitY * Roof;
-        var (_, roofD) = Local(new Vector2(roof.X, roof.Z));
-        bool crosses = (camD > 0) != (roofD > 0);
-        float k = crosses ? camD / (camD - roofD) : 0;
-        float yAtDoor = position.Y + (roof.Y - position.Y) * k;
-        r.CamLeafGap = crosses ? Head - LeafClear - yAtDoor : Ceiling - Max(position.Y, roof.Y);
-        r.CamInside = inside;
-        r.CamSees = (r.CamOutside || inside) && r.CamLeafGap > .02f && (!crosses || yAtDoor > Sill) && Vector3.Distance(position, roof) > 1;
+        float target = car.BodyHeight + .9f;
+        float extension = Sight.CameraFraction(p.X, target, p.Y, end.X, car.BodyHeight + lift + grade * distance, end.Y);
+        Vector2 lens = p + extension * arm;
+        float t = Math.Clamp((extension - .16f) / (.77f - .16f), 0, 1);
+        float tight = 1 - t * t * (3 - 2 * t);
+        float up = lift + grade * distance * extension;
+        float y = Max(car.BodyHeight + up + tight * 1.8f, Ground.Sample(lens.X, lens.Y).Height + 1.15f);
+        y = Max(y, car.BodyHeight + tight * 3.5f);
+        y = Sight.CameraY(p.X, target, p.Y, lens.X, y, lens.Y);
+        var (u, d) = Local(lens);
+        float roof = car.BodyHeight + Roof(car);
+        Require(y > roof && extension * distance > 1.9f, "Lens too close to roof");
+        if (backedIn)
+        {
+            var row = Site.GetProperty("overhang");
+            var centre = Local(V(row));
+            Require(d < -2.55f && Abs(d - centre.d) < row[3].GetSingle() &&
+                    Abs(u - centre.u) < row[2].GetSingle(), "Lens outside garage");
+            m.Lens = Min(m.Lens, Ceiling - y);
+        }
+        else
+        {
+            // The ray from a lens on the street to roof centre must clear
+            // both the visible jambs and the front lip of the raised leaf.
+            float fraction = d / (d - Local(p).d);
+            float jamb = u + (Local(p).u - u) * fraction;
+            Require(d > 0 && Abs(jamb) < F("door", "half_width") - .09f, "Jamb occlusion");
+            m.Lens = Min(m.Lens, Head - LeafClear - (y + (roof - y) * fraction));
+        }
+        Require(m.Lens > .08f, "Camera or sight line hits the roof");
     }
 
-    static float SmoothStep(float t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
-    static float InverseLerp(float a, float b, float v) => Math.Clamp((v - a) / (b - a), 0, 1);
-
-    static int Main()
+    // Reproduce the apparent crawl on the far kerb. Retain the PG01 surface
+    // in both cases. Only the control run removes the opposite frontage.
+    static void FarKerb()
     {
-        var proposed = Proposed();
-        Console.WriteLine($"Hill garage, OSM way 50215454: door centre ({Door.X:F2}, {Door.Y:F2}), opening {2 * HalfDoor:F2} × {Head - Sill:F2} m, " +
-                          $"sill {Sill:F3}, head {Head:F3}, ceiling {Ceiling:F3}, eaves {Eaves:F3}");
-        Console.WriteLine($"Inside: {2 * InnerHalf:F2} m between the wall rows, {Depth - 2 * Wall:F2} m deep. GT contact {2 * DriveModel.HalfWidth:F2} × {2 * DriveModel.HalfLength:F2} m, roof {Roof:F3} m");
-        Console.WriteLine($"Ground at the door line (u 0): road {H(World(0, .4f)):F3}, inside {H(World(0, -.4f)):F3}; inside floor fall across the bay " +
-                          $"{H(World(-1.2f, -3)) - H(World(1.2f, -3)):+0.000;-0.000} m over 2.4 m, along {H(World(0, -.6f)) - H(World(0, -5.6f)):+0.000;-0.000} m over 5 m");
-        Console.WriteLine($"Obstacles: {Ground.Obstacles.Length} baked, front wall row replaced by {proposed.Length - Ground.Obstacles.Length + 1} pier rows");
-
-        // Learn one visit per approach direction at 60 Hz dry by grid search, then replay it everywhere.
-        var plans = new List<Plan>();
-        foreach (bool reverse in new[] { false, true })
-        foreach (float s in new[] { 1f, -1f })
+        foreach (bool walls in new[] { true, false })
         {
-            Plan? best = null; Run bestRun = null; int tried = 0, passed = 0;
-            // A nose-first entry needs the rear axle straight 2.5 m before the door (front axle
-            // ahead of it), so a small grid shows the limit; backing in gets the full grid.
-            foreach (float lane in reverse ? new[] { 4.3f, 4.6f, 4.9f } : new[] { 4.6f, 5.2f })
-            foreach (float radius in reverse ? new[] { 3.6f, 3.9f, 4.2f } : new[] { 3.6f, 4.2f })
-            foreach (float look in reverse ? new[] { 1.2f, 1.8f } : new[] { 1.8f })
-            foreach (float offset in reverse ? new[] { .15f, .3f } : new[] { .3f })
-            foreach (float back in reverse ? new[] { .6f, .9f } : new[] { 4.6f })
-            foreach (float q in reverse ? new[] { s, -s } : new[] { -s })
+            var car = new DriveModel();
+            car.SetEnvironment(Ground.Sample);
+            if (walls) car.SetObstacles(Ground.Obstacles);
+            var start = World(-.3f, 3);
+            car.Reset(start.X, start.Y, YawOf(N));
+            int contact = 0, crossing = 0;
+            float peak = 0;
+            for (int i = 1; i <= 30 * 240; i++)
             {
-                var plan = new Plan(reverse, s, lane, radius, look, offset, back, q);
-                var r = Visit(proposed, 60, false, plan);
-                tried++;
-                if (Environment.GetEnvironmentVariable("GARAGE_TRACE") != null) Console.WriteLine($"    {plan}: {(r.Pass ? "pass" : r.Why)}");
-                if (!r.Pass) continue;
-                passed++;
-                if (bestRun == null || r.MinGap > bestRun.MinGap + 1e-4f) { bestRun = r; best = plan; }
+                car.Step(1 / 240f, 1, 0, 0, false, true);
+                if (contact == 0 && car.TouchedObstacle) contact = i;
+                if (i >= 25 * 240) peak = Max(peak, car.Kph);
+                if (car.SurfaceWeight(DriveSurfaceKind.Asphalt) < 1) { crossing = i; break; }
             }
-            string dir = (reverse ? "back in" : "nose in") + (s > 0 ? ", approach from −u" : ", approach from +u");
-            Console.WriteLine($"{dir}: {passed} of {tried} grid manoeuvres pass at 60 Hz dry" + (best.HasValue ? $"; widest gap: {best.Value}" : ""));
-            if (best.HasValue) plans.Add(best.Value);
-        }
-
-        bool failed = plans.Count == 0;
-        foreach (var plan in plans)
-        foreach (int hz in new[] { 30, 60, 144 })
-        foreach (bool wet in new[] { false, true })
-        {
-            var r = Visit(proposed, hz, wet, plan);
-            failed |= !r.Pass;
-            Console.WriteLine($"  {plan.Approach,-16} {hz,3} Hz {(wet ? "rain" : "dry"),-4} {(r.Pass ? "PASS" : "FAIL")}  legs {r.Legs}, {r.Seconds:F1} s, max {r.MaxKph:F1} km/h, " +
-                $"min gap {r.MinGap:F2} m ({r.Closest}), peak impact {r.PeakImpact:F3}, pitch {r.PeakPitch:F1}°, roll {r.PeakRoll:F1}°");
-            Console.WriteLine($"        parked u {r.FinalU:+0.00;-0.00} d {r.FinalD:F2} yaw error {r.YawErr:F1}°, room driver {r.DriverRoom:F2} passenger {r.PassengerRoom:F2} m, " +
-                $"roof under head {r.MinHeadClear:F2} m, under leaf {r.MinLeafClear:F2} m, door-line step left {r.StepLeft:+0.000;-0.000} right {r.StepRight:+0.000;-0.000} m, " +
-                $"exit {(r.Exit ? r.ExitSide : "refused")}, chase lens {(r.CamOutside ? "outside" : r.CamInside ? "inside under the ceiling" : "in a wall or roof")} {r.CamD:+0.00;-0.00} m from the door at y {r.CamY:F2}, sight line {r.CamLeafGap:F2} m below {(r.CamOutside ? "the leaf" : "the ceiling")}" +
-                (r.Pass ? "" : $"  [{r.Why}]"));
-        }
-
-        if (plans.Count > 0)
-        {
-            var c = Visit(Ground.Obstacles, 60, false, plans[0]);
-            bool blocked = !c.Pass && c.Why.StartsWith("entry");
-            failed |= !blocked;
-            Console.WriteLine($"Control, unchanged obstacles: {(blocked ? "PASS" : "FAIL")}, the same visit cannot get in ({c.Why})");
-            foreach (bool ceiling in new[] { false, true })
+            if (walls)
             {
-                var cam = new Run();
-                var car = new DriveModel();
-                car.SetEnvironment(Ground.Sample);
-                float yawOut = YawOf(N);
-                float side = Vector2.Dot(RightOf(yawOut), T) > 0 ? 1 : -1;
-                var parked = World(side * .3f, CentreStop);
-                car.Reset(parked.X, parked.Y, yawOut);
-                for (int i = 0; i < 120; ++i) car.Step(1 / 60f, 0, 0, 0, true, true);
-                Camera(car, proposed, cam, ceiling);
-                Console.WriteLine($"Chase camera, GT backed in, {(ceiling ? "with" : "without")} the garage ceiling row in Overhangs.csv: lens {cam.CamD:+0.00;-0.00} m from the door at y {cam.CamY:F2} " +
-                                  $"(ceiling {Ceiling:F2}, eaves {Eaves:F2}), {(cam.CamSees ? "under the ceiling, GT in view" : "not under the ceiling")}");
-                failed |= cam.CamSees != ceiling;
+                Require(contact > 0 && crossing == 0, "Far-wall contact did not precede kerb");
+                Console.WriteLine($"Far wall at {contact / 240f:F2} s. All tyres on asphalt for 30 s. Last 5 s peak {peak:F3} km/h.");
+            }
+            else
+            {
+                Require(crossing > 0 && crossing < 2 * 240, "Kerb-only control failed");
+                Console.WriteLine($"Same ground, boxes disabled. First tyre over kerb at {crossing / 240f:F2} s.");
             }
         }
-        Console.WriteLine(failed ? "FAIL" : "PASS");
-        return failed ? 1 : 0;
+    }
+
+    static int Main(string[] args)
+    {
+        bool quick = args.Contains("--quick");
+        FarKerb();
+        int count = 0;
+        foreach (bool crossover in new[] { false, true })
+        foreach (bool keyboard in new[] { true, false })
+        foreach (bool backIn in new[] { false, true })
+        {
+            var m = new Metrics();
+            string name = $"{(crossover ? "Crossover" : "GT")} {(keyboard ? "keys" : "pad")} {(backIn ? "reverse" : "nose")} in";
+            foreach (float approach in new[] { 1, -1 })
+            foreach (float depart in new[] { -1, 1 })
+            foreach (bool passenger in new[] { false, true })
+            foreach (int hz in quick ? new[] { 60 } : new[] { 30, 60, 144 })
+            foreach (bool wet in quick ? new[] { false } : new[] { false, true })
+            {
+                try { Visit(crossover, keyboard, hz, wet, backIn, approach, depart, passenger, m); }
+                catch (InvalidDataException error)
+                {
+                    Console.Error.WriteLine($"FAIL {name}, approach {approach}, exit {depart}, passenger {passenger}, {hz} Hz, wet {wet}. {error.Message}");
+                    return 1;
+                }
+            }
+            count += m.Passed;
+            Console.WriteLine($"{name,-25} {m.Passed} pass. Min gap {m.Gap:F3} m, headroom {m.Headroom:F2} m, camera {m.Lens:F2} m, " +
+                $"door {m.DoorAtExit:F0}° then {m.DoorAfterStep:F0}°, walk {m.Walk:F1} m. Peak {m.Speed:F1} km/h, yaw error {m.YawError:F1}°, step {m.Step:F3} m.");
+        }
+        Console.WriteLine($"PASS {count} visits with two vehicle changes and two walks each");
+        return 0;
     }
 }

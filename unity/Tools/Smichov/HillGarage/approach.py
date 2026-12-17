@@ -17,6 +17,7 @@ Outputs approach.csv (every garage, best edge) next to this file.
 from __future__ import annotations
 
 import csv
+import io
 import json
 import sys
 from pathlib import Path
@@ -25,8 +26,9 @@ import numpy as np
 import shapely
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from ground import Ground, UNITY, box_corners  # noqa: E402
+if __name__ == '__main__':
+    sys.path.insert(0, str(HERE.parent))
+from HillGarage.ground import Ground, UNITY, box_corners  # noqa: E402
 
 TOOLS = UNITY/'Tools'
 GARAGES = TOOLS/'Survey/garages.csv'
@@ -82,9 +84,8 @@ def corridor_blocked(ground, start, normal, gap, own):
 def edges(ground, poly):
     ring = np.asarray(poly.exterior.coords)[:-1]
     if shapely.Polygon(ring).exterior.is_ccw:
-        ring = ring[::-1]           # clockwise in (x, z): outward normal is (dz, -dx)
+        ring = ring[::-1]           # clockwise in (x, z): outward normal is (-dz, dx)
     own = own_boxes(ground, poly)
-    face_h, _ = ground.sample(*np.asarray(poly.centroid.coords[0]))
     for i in range(len(ring)):
         a, b = ring[i], ring[(i+1) % len(ring)]
         d = b-a
@@ -143,16 +144,22 @@ FIELDS = ('id', 'way_id', 'zone', 's_m', 'side', 'area_m2', 'edge', 'face_m', 'd
           'grade_pct', 'max_step_m', 'blocked', 'own', 'note')
 
 
-def write(rows, path=HERE/'approach.csv'):
+def ranking(rows):
     def fmt(v):
         return f'{v:.2f}' if isinstance(v, float) else ('' if v is None else v)
     rows = sorted(rows, key=lambda r: score(r) if 'gap_m' in r else float('inf'))
-    with path.open('w', newline='', encoding='utf-8') as f:
-        w = csv.writer(f, lineterminator='\n')
-        w.writerow(FIELDS)
-        for r in rows:
-            w.writerow([fmt(r.get(k)) for k in FIELDS])
-    return rows
+    f = io.StringIO()
+    w = csv.writer(f, lineterminator='\n')
+    w.writerow(FIELDS)
+    for r in rows:
+        w.writerow([fmt(r.get(k)) for k in FIELDS])
+    return rows, f.getvalue()
+
+
+def write(rows, path=HERE/'approach.csv'):
+    ordered, text = ranking(rows)
+    path.write_text(text, encoding='utf-8', newline='')
+    return ordered
 
 
 if __name__ == '__main__':

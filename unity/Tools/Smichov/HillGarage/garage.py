@@ -16,20 +16,20 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+import shapely as sh
 
 HERE = Path(__file__).resolve().parent
 SMICHOV = HERE.parent
-sys.path.insert(0, str(SMICHOV))
-sys.path.append(str(HERE))
+if __name__ == '__main__':
+    sys.path.insert(0, str(SMICHOV))
 
 TARGET = '35184422304286'
 WAY = 50215454
 STATION_M = 2788.1           # Survey/targets.csv
 WALL_HALF = .09              # street.obstacles() building wall half thickness
-ROOF_SLAB = .20              # proposed roof slab thickness below the eaves (m)
+ROOF_SLAB = .20              # roof slab thickness below the eaves (m)
 
 
-@lru_cache(maxsize=1)
 def building():
     import buildings
     city = buildings.City()
@@ -58,10 +58,17 @@ def site():
              for bay in house.bays(f, grade, direction, house.base, house.eaves) if bay.entry]
     if len(doors) != 1 or doors[0].entry != 'garage':
         raise ValueError(f'Expected one drawn garage door on the primary face, got {doors}')
-    bay = doors[0]
+    return describe(house, face, doors[0])
+
+
+def describe(house, face, bay):
+    from geometry import elevation
+
     # Opening of the drawn door, as buildings.Building.mapped_door sizes it.
-    low = float(bay.ground)
-    high = float(min(low+2.42, house.eaves-.27))
+    # The former closed door sat on the raised footway. For the open bay
+    # keep the original head and drop the threshold to the road profile.
+    low = float(elevation(*face.xz(bay.center)))
+    high = float(min(bay.ground+2.42, house.eaves-.27))
     half = float(min(1.56, bay.width*.5-.12))
     a = np.array([face.x, face.z])
     t = np.array([face.tx, face.tz])
@@ -99,7 +106,6 @@ def ceiling_row(s=None):
     The rectangle inscribed in the outline inset by the wall row thickness, in
     the door's frame (local X along the face, local Z out of the door).
     """
-    from bay import inner_ring
     s = s or site()
     t, n = np.asarray(s['face']['tangent']), np.asarray(s['face']['outward'])
     a = np.asarray(s['face']['a'])
@@ -113,28 +119,79 @@ def ceiling_row(s=None):
             s['ceiling']['height']]
 
 
+def inner_ring(ring, inset):
+    """Keep corresponding corners in order even if the buffer flips winding."""
+    ring = np.asarray(ring, float)
+    inner = sh.Polygon(ring).buffer(-inset, join_style='mitre')
+    pts = np.asarray(inner.exterior.coords)[:-1]
+    if len(pts) != 4:
+        raise ValueError('Expected four interior corners')
+    order = np.argmin(np.linalg.norm(pts[:, None]-ring, axis=2), axis=0)
+    if len(set(order)) != 4:
+        raise ValueError('Unexpected garage footprint')
+    return pts[order]
+
+
+def contacts(points, ceilings):
+    """Preserve the three closed wall rows in order. Split just the front."""
+    s = site()
+    if not np.array_equal(points, s['outline']):
+        raise ValueError('Garage outline order changed')
+    ceilings.append(ceiling_row(s))
+    return [wall_row(a, b) for a, b in zip(points, points[1:])] + s['collision']['add']
+
+
+def floor_cut(tri, floor):
+    """Clip the finished pavement and verge only where they enter the building.
+
+    Preserve each original float32 edge at the road. Re-polygonising the whole
+    layer would perturb faraway triangles and hand a different road to marking
+    and plant placement. The floor inherits its material and grade from asphalt.
+    """
+    outline = np.asarray(site()['outline'])
+    lo, hi = outline.min(axis=0), outline.max(axis=0)
+    mask = np.all((tri.max(axis=1) > lo) & (tri.min(axis=1) < hi), axis=1)
+    if not mask.any():
+        return tri
+    building = sh.Polygon(outline)
+    mask[mask] = sh.intersects(sh.polygons(tri[mask]), building)
+    cells = sh.polygons(tri[mask].astype(float))
+    outside = triangulate(sh.difference(cells, building))
+    inside = triangulate(sh.intersection(cells, building))
+    if not len(inside):
+        return tri
+    if abs(sh.area(cells).sum()-area(outside)-area(inside)) > .002:
+        raise ValueError('Gap or overlap in garage apron')
+    floor.append(inside)
+    return np.concatenate([tri[~mask], outside])
+
+
+def area(tri):
+    a, b = tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0]
+    return np.sum(a[:, 1]*b[:, 0]-a[:, 0]*b[:, 1], dtype=float)*.5
+
+
+def triangulate(parts):
+    faces = sh.get_parts(sh.constrained_delaunay_triangles(parts))
+    faces = sh.orient_polygons(faces, exterior_cw=True)
+    return sh.get_coordinates(faces).reshape(-1, 4, 2)[:, :3].astype('<f4')
+
+
+def open_kerb(edges):
+    """Trim the granite at the garage. Preserve all neighbouring UV indices."""
+    s = site()
+    near = np.flatnonzero(np.linalg.norm(edges.mean(axis=1)-s['door']['centre'], axis=1) < 3)
+    # A cut ends under each pier, with up to one surviving piece per edge.
+    visible = np.ones(len(edges), dtype=bool)
+    if len(near):
+        kept = sh.difference(sh.linestrings(edges[near]), sh.Polygon(s['outline']))
+        visible[near] = ~sh.is_empty(kept)
+        edges[near[visible[near]]] = sh.get_coordinates(kept).reshape(-1, 2, 2)
+    return edges[visible], np.flatnonzero(visible)
+
+
 if __name__ == '__main__':
     out = dict(site(), overhang=ceiling_row())
     text = json.dumps(out, indent=1)
     (HERE/'site.json').write_text(text+'\n', encoding='utf-8')
     print(text)
-
-
-@lru_cache(maxsize=1)
-def door_paint():
-    """The paint of the closed door the bake draws here today (kept for the raised leaf)."""
-    from unittest.mock import patch
-    import buildings
-    house = building()
-    seen = []
-    real = buildings.Building.mapped_door
-
-    def spy(self, face, bay, style):
-        if self is house:
-            seen.append(style)
-        return real(self, face, bay, style)
-    with patch.object(buildings.Building, 'mapped_door', spy):
-        house.bake()
-    if len(seen) != 1:
-        raise ValueError(f'Expected one drawn door, saw {seen}')
-    return ('b5dbcd', 'fcf3ee', 'effbfe', 'fef1ed', 'ebf3ff', 'bcd4df', 'f0c1ae', 'f0f4ff')[seen[0]]

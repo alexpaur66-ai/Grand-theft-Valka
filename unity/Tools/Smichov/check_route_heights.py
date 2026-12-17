@@ -27,11 +27,14 @@ from geometry import HERE, RES, samples, table
 # the missing lamp and three bus station trees have matching contacts.
 # At the south gate, share the apron vertices with both kerbs. The new
 # asphalt adds about 529 m² and six parked cars are the only new boxes.
-PLAN_SHA = 'dde576a0f10c9de6d41d5da57617012f0510aadd7f7f99ab25e07abf8469275f'
+# Inside way 50215454 on Pod Děvínem, 21.37 m² switch from verge and
+# pavement to asphalt. The existing carriageway triangles remain unchanged.
+PLAN_SHA = 'b1020b1c6f05f11ed13a1c588b792e064a0851bffdf891d7d14072c418e40e73'
 # South of Pod Děvínem 38 stone and garden boxes share the camera tops.
 # Two tree trunks join the eastern gardens. Every former contact and
 # ground triangle is retained.
-WALLS_SHA = '745c71df7b4359f2c0b2e75932667e3f6ae195c3fd076e39c271cf7abea8d0f3'
+# At the open garage, two piers replace one solid front wall.
+WALLS_SHA = '4904785a4c6c107892b64dc204c9be74702d0facdcaca9b9f82cf0f9b8087384'
 
 
 def rms(values):

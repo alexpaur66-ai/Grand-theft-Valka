@@ -22,91 +22,91 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-sys.path.append(str(HERE))
+if __name__ == '__main__':
+    sys.path.insert(0, str(HERE.parent))
 
-import buildings  # noqa: E402
-from buildings import LIME, PANE, Batch, Wall, tint  # noqa: E402
-from ground import Ground  # noqa: E402
-import garage as garage_site  # noqa: E402
+from buildings import LIME, Wall, tint  # noqa: E402
+from geometry import elevation  # noqa: E402
+from HillGarage import garage  # noqa: E402
 
-WALL = .18          # drawn wall thickness (collision rows are 2 × 0.09 m)
-FLOOR = .012        # floor finish above the baked ground
-LEAF = .045         # raised leaf thickness
+WALL = garage.WALL_HALF       # match the inner faces of the collision rows
+FLOOR = .006                  # thin floor finish over the asphalt
+LEAF = .045
 SLATS = 9
 
 
-def inner_ring(ring, inset):
-    """Offset a clockwise-or-CCW quad ring inward by `inset` (straight skeleton for a convex quad)."""
-    ring = np.asarray(ring, float)
-    poly = __import__('shapely').Polygon(ring)
-    inner = poly.buffer(-inset, join_style='mitre')
-    pts = np.asarray(inner.exterior.coords)[:-1]
-    # Keep the original vertex order: match each inner corner to the nearest outer corner.
-    order = [int(np.argmin(np.linalg.norm(pts-p, axis=1))) for p in ring]
-    return pts[order]
+def build():
+    """Standalone preview uses the full production building, including roof."""
+    house = garage.building()
+    house.bake()
+    return house.batches
 
 
-def build(s=None, ground=None, *, paint=None):
-    """Return {material: Batch} in world metres (+X east, +Y up, +Z north)."""
-    s = s or garage_site.site()
-    ground = ground or Ground()
-    house = garage_site.building()
-    batches = defaultdict(Batch)
+def project_jambs(face, room, left, right):
+    """Project world-space jambs onto the reversed, inset front of the room."""
+    def project(u):
+        x, z = face.xz(u)
+        return (x-room.x)*room.tx + (z-room.z)*room.tz
+    a, b = sorted((project(left), project(right)))
+    if not 0 < a < b < room.length:
+        raise ValueError('Garage doorway would invert the interior plaster band')
+    return a, b
+
+
+def draw(house, face, bay, paint):
+    """Keep the original seeded layout and draw into this building's batches."""
+    s = garage.describe(house, face, bay)
+    batches = face.batches
     door, h = s['door'], s['house']
     eaves, sill, head, half = h['eaves'], door['sill'], door['head'], door['half_width']
     walls, steel = h['walls'], h['steel']
     frame = tint(walls, 1.09 if house.ornate % 2 else .93)
     zinc = tint(steel, 1.48)
-    paint = paint or garage_site.door_paint()
     a, b = np.asarray(s['face']['a']), np.asarray(s['face']['b'])
-    face = Wall(a, b, batches)
     left, right = door['along']-half, door['along']+half
     ceiling = s['ceiling']['height']
     base = min(eaves-.22, h['base']+.61)
     foot = tint(walls, .66)
 
     # 1. Front cladding with the opening cut out (exterior() uses band for this).
-    face.openings.append((left, right, sill, head))
+    # On a hill a horizontal sill would stand proud at the downhill jamb.
+    # Bury both plaster returns below the sloping finish.
+    low = sill-.20
+    face.openings.append((left, right, low, head))
     face.band(h['bottom'], base, 0, foot, bottom=tint(foot, .58))
     face.band(base, eaves, 0, walls, bottom=tint(walls, .84))
     house.garage_wall(face)            # the existing steel coping, unchanged
 
     # 2. Reveals through the wall thickness and the lintel soffit.
     for u, sign in ((left, 1), (right, -1)):
-        p = [face.at(u, sill-.02, 0), face.at(u, head, 0), face.at(u, head, -WALL), face.at(u, sill-.02, -WALL)]
-        batches[LIME].face(p if sign < 0 else p[::-1], tint(walls, .8))
+        p = [face.at(u, low, 0), face.at(u, head, 0), face.at(u, head, -WALL), face.at(u, low, -WALL)]
+        batches[LIME].face(p if sign > 0 else p[::-1], tint(walls, .8))
     batches[LIME].face((face.at(left, head, 0), face.at(right, head, 0),
                         face.at(right, head, -WALL), face.at(left, head, -WALL)), tint(walls, .7))
 
     # 3. Panelled jamb casings, lintel beam and drip cap (outside the opening).
     for x0, x1 in ((left-.13, left-.012), (right+.012, right+.13)):
-        face.ledge(x0, x1, sill-.02, head, .085, frame)
+        face.ledge(x0, x1, low, head, .085, frame)
         for y0, y1 in ((sill+.18, sill+1.08), (sill+1.24, head-.16)):
             face.ledge(x0+.028, x1-.028, y0, y1, .094, tint(frame, .86), inset=.085)
     face.ledge(left-.13, right+.13, head, head+.115, .105, frame)
     face.ledge(left-.16, right+.16, head+.115, head+.142, .145, zinc)
-    face.ledge(left-.05, right+.05, sill-.02, sill+.012, .06, steel)       # threshold strip
+    # Steel threshold strip follows the grade all the way to the inner return.
+    strip = [face.xz(u, d) for u, d in ((left, -WALL), (right, -WALL),
+                                        (right, .04), (left, .04))]
+    batches[LIME].face([(x, elevation(x, z)+FLOOR+.002, z) for x, z in strip], zinc)
 
     # 4. Up-and-over door, raised: the leaf lies under the ceiling, painted face down.
     leaf_lo = head+.008
     leaf_hi = min(leaf_lo+LEAF, ceiling-.004)
     lw, rw = left+.05, right-.05
     d0, d1 = -WALL-.02, -WALL-2.30
-    under = Wall(np.asarray(face.xz(lw, 0)), np.asarray(face.xz(rw, 0)), batches)   # same frame
-    top = [face.at(lw, leaf_hi, d0), face.at(rw, leaf_hi, d0), face.at(rw, leaf_hi, d1), face.at(lw, leaf_hi, d1)]
-    bot = [face.at(lw, leaf_lo, d0), face.at(lw, leaf_lo, d1), face.at(rw, leaf_lo, d1), face.at(rw, leaf_lo, d0)]
-    batches[LIME].face(top[::-1], tint(paint, .8))       # faces up
-    batches[LIME].face(bot[::-1], paint)                 # faces down: the painted outside of the leaf
-    for u0, u1 in ((lw, rw),):
-        batches[LIME].face((face.at(u0, leaf_lo, d0), face.at(u1, leaf_lo, d0),
-                            face.at(u1, leaf_hi, d0), face.at(u0, leaf_hi, d0)), tint(paint, .7))
+    slat(batches, face, lw, rw, leaf_lo, leaf_hi, d0, d1, paint)
     # Recessed panels and cross slats under the leaf.
     span = (d0-d1)
     for i in range(SLATS):
@@ -119,25 +119,29 @@ def build(s=None, ground=None, *, paint=None):
 
     # 5. Interior: wall faces facing the room, ceiling, floor that follows the ground.
     outer = np.asarray(s['outline'])
-    inner = inner_ring(outer, WALL)
+    inner = garage.inner_ring(outer, WALL)
     floor_lo = h['bottom']
     n = len(inner)
     for i in range(n):
         p, q = inner[i], inner[(i+1) % n]
         room = Wall(q, p, batches)                 # reversed: depth points into the room
-        if np.allclose(outer[i], a, atol=1e-3) and np.allclose(outer[(i+1) % n], b, atol=1e-3):
-            # Front wall inside: keep the opening.
-            u_left = room.length-right
-            u_right = room.length-left
-            room.openings.append((u_left, u_right, sill, head))
-        room.band(floor_lo, ceiling, 0, tint(walls, .92), bottom=tint(walls, .74))
-    lo = [(*inner[i][:1], ceiling, inner[i][1]) for i in range(n)]
-    pts = [(x, y, z) for x, y, z in lo]
+        front = np.array_equal(outer[i], a) and np.allclose(outer[(i+1) % n], b, rtol=0, atol=1e-6)
+        if front:
+            # Unlike the exterior, this wall starts at the mitred, offset
+            # corner. Mirroring around room.length alone loses that offset.
+            u_left, u_right = project_jambs(face, room, left, right)
+            room.openings.append((u_left, u_right, low, head))
+        # Low washable render and a narrow line returning around the side
+        # walls give a reversing driver a reference against the inclined floor.
+        room.band(floor_lo, sill+.78, 0, '787e78', bottom='555854')
+        room.band(sill+.78, sill+.87, 0, 'b58a48')
+        room.band(sill+.87, ceiling, 0, tint(walls, 1.09), bottom=tint(walls, .88))
+    pts = [(x, ceiling, z) for x, z in inner]
     for j in range(1, n-1):
         tri = [pts[0], pts[j], pts[j+1]]
         nrm = np.cross(np.subtract(tri[1], tri[0]), np.subtract(tri[2], tri[0]))
         batches[LIME].face(tri if nrm[1] < 0 else tri[::-1], tint(walls, .78))
-    floor(batches, ground, inner, door, face)
+    floor(batches, inner, face)
 
     # 6. Side fixtures on the piers (outside): lamp and utility box.
     lamp = left-.13-.02
@@ -146,7 +150,6 @@ def build(s=None, ground=None, *, paint=None):
     box = right+.13+.01
     face.ledge(box, box+.15, sill+.92, sill+1.24, .11, tint(steel, 1.15))
     face.ledge(box+.03, box+.12, sill+1.06, sill+1.10, .118, zinc)
-    return batches
 
 
 def slat(batches, face, u0, u1, y0, y1, d0, d1, color):
@@ -165,7 +168,7 @@ def slat(batches, face, u0, u1, y0, y1, d0, d1, color):
         batches[LIME].face([P[k] for k in q], color)
 
 
-def floor(batches, ground, inner, door, face, step=.5):
+def floor(batches, inner, face, step=.75):
     """Concrete floor quads on a grid, each corner at the baked ground plus FLOOR."""
     import shapely
     poly = shapely.Polygon(inner)
@@ -187,7 +190,7 @@ def floor(batches, ground, inner, door, face, step=.5):
                 if geom.geom_type != 'Polygon':
                     continue
                 ring = np.asarray(geom.exterior.coords)[:-1]
-                pts = [(x, ground.sample(x, z)[0]+FLOOR, z) for x, z in ring]
+                pts = [(x, elevation(x, z)+FLOOR, z) for x, z in ring]
                 for k in range(1, len(pts)-1):
                     tri = [pts[0], pts[k], pts[k+1]]
                     n = np.cross(np.subtract(tri[1], tri[0]), np.subtract(tri[2], tri[0]))
