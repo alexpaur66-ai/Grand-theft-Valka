@@ -7,8 +7,8 @@ recorded 240 Hz poses in poses.csv (written by Poses/, see README.md).
 import argparse
 import csv
 import io
+import hashlib
 import json
-import math
 from pathlib import Path
 import sys
 
@@ -18,13 +18,6 @@ import clearance as cl  # noqa: E402
 
 STEERS = (0, 5, 10, 15, 20, 25, 30, 36.5, 43.5)
 RISES = (-.12, -.06, 0, .03, .058, .093)
-# Underbody box seen in the pack: |x| <= 0.612, y 0.15-0.246, z +-1.775.
-UNDERTRAY = dict(half_width=.612, band=(.15, .246, -1.775, 1.775))
-# Inner liner box per arch (coupe.js trim.box at x 0.57, 0.025 wide): its outer face.
-LINER = dict(face=.5825, band=(.1065, .7135))
-MARGIN = .01
-
-
 def envelope(gt):
     rows = []
     for i, steers in ((0, STEERS + tuple(-s for s in STEERS[1:])), (2, (0,))):
@@ -59,32 +52,6 @@ def dynamic(gt, poses):
     return out
 
 
-def corrections(gt, poses):
-    """Smallest geometric changes that clear every recorded and grid pose."""
-    rises = [r for r in RISES if r <= gt.c['stop']]
-    reach = min(cl.inner_reach(gt, i, s, r, UNDERTRAY['band'])
-                for i in (0, 1) for s in STEERS + tuple(-s for s in STEERS) for r in rises)
-    reach_dyn = min(cl.inner_reach(gt, int(p['wheel']), float(p['steer_deg']),
-                                   float(p['hub_y']) - gt.c['tyre'] - float(p['body_y']), UNDERTRAY['band'])
-                    for p in poses if p['model'] == 'production' and int(p['wheel']) < 2)
-    liner = min(cl.inner_reach(gt, i, s, r, LINER['band'] + (cl.end(i, gt.c) - .37, cl.end(i, gt.c) + .37))
-                for i in (0, 1) for s in STEERS + tuple(-s for s in STEERS) for r in rises)
-    arch_gap = gt.clearance(0, 0, 0, skip=['undertray', 'inner liner', 'body'])[0]
-    proto_travel = max(float(p['squeeze_m']) for p in poses if p['model'] == 'prototype')
-    return dict(
-        undertray_half_width_m=UNDERTRAY['half_width'],
-        undertray_tyre_reach_m=round(min(reach, reach_dyn), 3),
-        undertray_suggested_half_width_m=math.floor((min(reach, reach_dyn) - MARGIN) * 100) / 100,
-        front_liner_face_m=LINER['face'],
-        front_liner_tyre_reach_m=round(liner, 3),
-        front_liner_suggested_face_m=math.floor((liner - MARGIN) * 100) / 100,
-        arch_gap_at_rest_cm=round(arch_gap * 100, 1),
-        production_stop_cm=round(gt.c['stop'] * 100, 1),
-        prototype_squeeze_cm=round(proto_travel * 100, 1),
-        arch_raise_for_prototype_cm=round(max(0, proto_travel - arch_gap + MARGIN) * 100, 1),
-    )
-
-
 def lock_clear(gt, rise, skip=()):
     """Largest drawn front wheel angle (deg) with no overlap, either direction.
     By default every shell part counts, the undertray included; pass skip only
@@ -97,42 +64,6 @@ def lock_clear(gt, rise, skip=()):
     return round(lo, 1)
 
 
-def demonstrate(gt, half_width, liner_face, poses):
-    """In a copy of the samples, narrow the underbody box and move the two
-    front inner liner boxes inboard, then re-run the grid and the poses."""
-    import numpy as np
-    moved = {}
-    for n, pts in gt.body.items():
-        y, z = pts[:, 1], pts[:, 2]
-        box = (np.abs(np.abs(pts[:, 0]) - UNDERTRAY['half_width']) < 1e-4) & (y >= .149) & (y <= .247)
-        top = (np.abs(y - .246) < 1e-4) & (np.abs(pts[:, 0]) <= UNDERTRAY['half_width'] + 1e-4)
-        bottom = (np.abs(y - .15) < 1e-4) & (np.abs(pts[:, 0]) <= UNDERTRAY['half_width'] + 1e-4)
-        q = pts.copy()
-        q[box, 0] = np.sign(q[box, 0]) * half_width
-        q[top | bottom, 0] = np.clip(q[top | bottom, 0], -half_width, half_width)
-        if n in ('FL', 'FR'):
-            ax = np.abs(pts[:, 0])
-            liner = (ax >= .557) & (ax <= .583) & (y >= LINER['band'][0] - 1e-3) & (y <= LINER['band'][1] + 1e-3) \
-                & (np.abs(np.abs(z) - gt.c['axle']) <= .371)
-            q[liner, 0] -= np.sign(q[liner, 0]) * (LINER['face'] - liner_face)
-        moved[n] = q
-    saved, gt.body = gt.body, moved
-    try:
-        clamp = lambda s: s
-        grid = min((gt.clearance(i, clamp(s), r)[0], cl.NAMES[i], s, r, gt.clearance(i, clamp(s), r)[1])
-                   for i in (0, 1, 2, 3) for s in (STEERS + tuple(-s for s in STEERS) if i < 2 else (0,))
-                   for r in RISES if r <= gt.c['stop'])
-        prod = [p for p in poses if p['model'] == 'production']
-        pick = sorted(prod, key=lambda p: -float(p['squeeze_m']))[:24] + sorted(prod, key=lambda p: -abs(float(p['steer_deg'])))[:24]
-        ride = min(gt.clearance(int(p['wheel']), clamp(float(p['steer_deg'])), pitch=float(p['pitch_deg']), roll=float(p['roll_deg']),
-                                body_height=float(p['body_y']), wheel_height=float(p['hub_y']))[0] for p in pick)
-    finally:
-        gt.body = saved
-    return dict(undertray_half_width_m=half_width, front_liner_face_m=liner_face, grid_worst_gap_cm=round(grid[0] * 100, 1),
-                grid_worst=dict(wheel=grid[1], steer_deg=grid[2], rise_cm=round(grid[3] * 100, 1), zone=grid[4]),
-                production_poses_worst_gap_cm=round(ride * 100, 1))
-
-
 def build():
     gt = cl.Gt()
     with open(HERE / 'poses.csv', newline='', encoding='utf8') as f:
@@ -141,15 +72,15 @@ def build():
     for i, n in enumerate(cl.NAMES):
         count, depth, box = gt.rest_overlap(i)
         rest[n] = dict(samples=count, triangles=len(gt.rest_tris[n]), depth_cm=round(depth * 100, 1),
-                       box_min=[round(v, 3) for v in box[0]], box_max=[round(v, 3) for v in box[1]])
-    fix = corrections(gt, poses)
-    fix['drawn_lock_clear_today_deg'] = {f'{r * 100:.1f}': lock_clear(gt, r) for r in (0, gt.c['stop'])}
-    # Only valid once the undertray is narrowed: the inner liner is then the limit.
-    fix['drawn_lock_clear_if_undertray_narrowed_deg'] = {f'{r * 100:.1f}': lock_clear(gt, r, skip=('undertray',))
-                                                         for r in (0, gt.c['stop'])}
-    result = dict(constants={k: round(v, 4) for k, v in gt.c.items()}, rest_overlap=rest,
-                  dynamic=dynamic(gt, poses), corrections=fix,
-                  demonstration=demonstrate(gt, fix['undertray_suggested_half_width_m'], fix['front_liner_suggested_face_m'], poses))
+                       box=[list(map(float, bounds.round(3))) for bounds in box] if box else None)
+    result = dict(
+        note='Installed GT wheel-well fit. The historical source and comparison are in Wells/.',
+        pack_sha256=hashlib.sha256(cl.GT_PACK.read_bytes()).hexdigest(),
+        constants={k: round(v, 4) for k, v in gt.c.items()},
+        rest_overlap=rest,
+        dynamic=dynamic(gt, poses),
+        drawn_lock_clear_deg={f'{r * 100:.1f}': lock_clear(gt, r) for r in (0, gt.c['stop'])},
+    )
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=['wheel', 'steer_deg', 'rise_cm', 'gap_cm', 'zone'], lineterminator='\n')
     w.writeheader()

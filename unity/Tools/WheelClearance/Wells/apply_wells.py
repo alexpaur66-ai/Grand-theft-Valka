@@ -2,11 +2,12 @@
 text replacements. Each anchor must occur exactly once in the named file, so
 the script refuses to apply to a source that has drifted from the one measured.
 
-    python3 -I unity/Tools/WheelClearance/Wells/apply_wells.py ROOT          # edit ROOT in place
-    python3 -I unity/Tools/WheelClearance/Wells/apply_wells.py ROOT --check  # anchors only
+    python3 -I unity/Tools/WheelClearance/Wells/apply_wells.py ROOT
+    python3 -I unity/Tools/WheelClearance/Wells/apply_wells.py ROOT --reverse --check
 
-ROOT is a checkout (normally a scratch copy, see wells.py). Coordinates are in
-the browser model: front axle at z = -1.24, x outward from the centre line.
+ROOT points to a scratch copy for reproducing the original fit. --reverse
+restores the pre-fit source. Browser coordinates place the front axle at
+z = -1.24 m and x outward from the centre line.
 """
 import argparse
 import difflib
@@ -59,43 +60,52 @@ EDITS = [
 ]
 
 
-def apply(root, check=False):
+def transformed(root, reverse=False):
     root = Path(root)
     texts = {}
     for path, name, old, new in EDITS:
-        text = texts.setdefault(path, (root / path).read_text(encoding='utf8'))
-        n = text.count(old)
-        if n != 1:
-            raise SystemExit(f'{name}: anchor found {n} times in {path} (expected 1)')
-        texts[path] = text.replace(old, new)
+        if reverse:
+            old, new = new, old
+        if path not in texts:
+            texts[path] = (root / path).read_text(encoding='utf8')
+        count = texts[path].count(old)
+        if count != 1:
+            raise SystemExit(f'{name}: anchor found {count} times in {path} (expected 1)')
+        texts[path] = texts[path].replace(old, new)
+    return texts
+
+
+def apply(root, check=False, reverse=False):
+    texts = transformed(root, reverse)
     if not check:
         for path, text in texts.items():
-            (root / path).write_text(text, encoding='utf8')
+            (Path(root) / path).write_text(text, encoding='utf8')
     return [name for _, name, _, _ in EDITS]
 
 
-def diff(root):
-    """Unified diff of the edit against ROOT, for review (wells.diff)."""
+def diff(root, fitted=False):
+    # Forward zero-context diff between the original and the fitted source.
     root = Path(root)
     out = []
-    for path in dict.fromkeys(p for p, _, _, _ in EDITS):
-        old = (root / path).read_text(encoding='utf8')
-        new = old
-        for p, _, a, b in EDITS:
-            if p == path:
-                new = new.replace(a, b)
-        out += difflib.unified_diff(old.splitlines(True), new.splitlines(True), 'a/' + path, 'b/' + path)
+    for path, edited in transformed(root, reverse=fitted).items():
+        original = (root / path).read_text(encoding='utf8')
+        if fitted:
+            original, edited = edited, original
+        out.extend(difflib.unified_diff(original.splitlines(True), edited.splitlines(True),
+                                       'a/' + path, 'b/' + path, n=0))
     return ''.join(out)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('root')
-    ap.add_argument('--check', action='store_true')
-    ap.add_argument('--diff', action='store_true', help='print the edit as a unified diff, change nothing')
-    a = ap.parse_args()
-    if a.diff:
-        apply(a.root, check=True)
-        print(diff(a.root), end='')
+    ap.add_argument('--check', action='store_true', help='validate anchors only')
+    ap.add_argument('--reverse', action='store_true', help='operate on the fitted source')
+    ap.add_argument('--diff', action='store_true', help='print the forward zero-context diff')
+    args = ap.parse_args()
+    if args.diff:
+        print(diff(args.root, fitted=args.reverse), end='')
     else:
-        print(('anchors ok: ' if a.check else 'applied: ') + ', '.join(apply(a.root, a.check)))
+        names = apply(args.root, args.check, args.reverse)
+        status = 'anchors ok' if args.check else 'restored' if args.reverse else 'applied'
+        print(status + ': ' + ', '.join(names))

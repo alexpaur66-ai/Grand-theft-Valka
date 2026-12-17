@@ -32,6 +32,18 @@ class Conventions(unittest.TestCase):
         np.testing.assert_allclose(d, [-.1, .05, 0, .1], atol=1e-9)
 
 
+    def test_pruned_distance_matches_the_complete_sample_set(self):
+        prof = np.array([[-.105, .215], [-.067, .28], [0., .31], [.08, .285], [.125, .20]])
+        rng = np.random.default_rng(470)
+        for offset in (0, .13, .45):
+            a = rng.uniform(-.25, .25, 2500) + offset
+            r = rng.uniform(.08, .62, len(a))
+            gap, k = cl.closest_sample(prof, a, r)
+            full = cl.solid_distance(prof, a, r)
+            self.assertEqual(k, int(np.argmin(full)))
+            self.assertAlmostEqual(gap, full.min(), delta=1e-12)
+
+
 class Pack(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -59,6 +71,11 @@ class Pack(unittest.TestCase):
     def test_straight_wheel_clears_everything_at_rest(self):
         for i in range(4):
             self.assertGreater(self.gt.clearance(i, 0, 0)[0], .02)
+
+    def test_installed_wheel_uses_the_production_lock(self):
+        for i in (0, 1):
+            for angle in (-43.5, 43.5):
+                self.assertGreater(self.gt.clearance(i, angle, self.gt.c['stop'])[0], 0)
 
     def test_mirror_symmetry(self):
         a = self.gt.clearance(0, 20, .03)[0]

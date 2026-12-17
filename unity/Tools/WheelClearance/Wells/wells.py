@@ -1,20 +1,23 @@
-"""Tasks 260-262: measure the wheel-well edit (apply_wells.py) on a scratch
-re-bake of the GT, against the shipped pack, on the same poses.
+"""Rebake the original and fitted GT, then measure both against the same poses.
 
-    python3 -I unity/Tools/WheelClearance/Wells/wells.py            # bake in scratch, rewrite wells.json
-    python3 -I unity/Tools/WheelClearance/Wells/wells.py --check    # fail when wells.json is stale
+    python3 -I unity/Tools/WheelClearance/Wells/wells.py
+    python3 -I unity/Tools/WheelClearance/Wells/wells.py --check
 
-Needs numpy, Python Playwright, Chromium and `npm ci` in this checkout (the
-scratch copy links its node_modules). Nothing outside a temporary directory is
-re-baked: the shipped pack, generator and doors.json stay as they are.
+Needs numpy, Playwright, Chromium and the project Node dependencies. Set
+GT_NODE_MODULES to a local dependency directory if the checkout lacks one.
+Only the GT source and baker are copied to scratch. The installed pack stays
+in place and must match the fitted rebake exactly.
 """
 import argparse
 import csv
+import gzip
+import hashlib
 import json
 import multiprocessing
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -28,10 +31,11 @@ sys.path.insert(0, str(TOOL))
 sys.path.insert(0, str(HERE))
 import clearance as cl  # noqa: E402
 import report  # noqa: E402
-from apply_wells import apply  # noqa: E402
+from apply_wells import EDITS, apply  # noqa: E402
 
 PACK = 'unity/Assets/PragueDrive/Resources/Car/Vltava.bytes'
 DOORS = 'unity/Tools/Car/doors.json'
+BASELINE_SHA = '5b780e51a0b55d2019aaf23d29f06790082781e437de90f5a7a2b636ab14fa62'
 FULL = 36.5, 43.5          # outer and inner drawn wheel at full lock
 
 
@@ -42,17 +46,20 @@ def chromium():
     raise SystemExit('set CHROMIUM to a Chromium binary')
 
 
-def scratch_bake(edit=True):
-    """Export HEAD to a temporary tree, apply the edit, re-bake there."""
-    tmp = Path(tempfile.mkdtemp(prefix='wells-'))
-    tree = subprocess.run(['git', 'archive', 'HEAD'], cwd=REPO, stdout=subprocess.PIPE, check=True).stdout
-    subprocess.run(['tar', '-x', '-C', str(tmp)], input=tree, check=True)
-    (tmp / 'node_modules').symlink_to(REPO / 'node_modules')
-    if edit:
-        apply(tmp)
+def scratch_bake(tmp, *, baseline):
+    """Copy only the GT and its baker, then restore the old geometry if needed."""
+    for name in ('src', 'unity/Tools/Car', 'unity/Tools/shared'):
+        shutil.copytree(REPO / name, tmp / name)
+    for name in ('package.json', 'package-lock.json'):
+        shutil.copyfile(REPO / name, tmp / name)
+    modules = Path(os.environ.get('GT_NODE_MODULES', REPO / 'node_modules')).resolve()
+    if not (modules / 'three/package.json').is_file() or not (modules / 'vite/package.json').is_file():
+        raise SystemExit('Set GT_NODE_MODULES to the local project Node dependencies')
+    (tmp / 'node_modules').symlink_to(modules, target_is_directory=True)
+    if baseline:
+        apply(tmp, reverse=True)
     subprocess.run([sys.executable, '-I', 'unity/Tools/Car/bake.py', '--chromium', chromium()], cwd=tmp,
                    check=True, stdout=subprocess.DEVNULL)
-    return tmp
 
 
 def guard(tris, gt, i, steer, rise):
@@ -89,18 +96,14 @@ def guard(tris, gt, i, steer, rise):
 _GT = None
 
 
-def _init(pack):
-    global _GT
-    _GT = cl.Gt(Path(pack))
-
-
 def _gap(p):
     return _GT.clearance(int(p['wheel']), float(p['steer_deg']), pitch=float(p['pitch_deg']), roll=float(p['roll_deg']),
                          body_height=float(p['body_y']), wheel_height=float(p['hub_y']))[0]
 
 
-def measure(pack, poses):
-    gt = cl.Gt(pack)
+def measure(pack, poses, *, baseline=False):
+    global _GT
+    gt = cl.Gt(pack, baseline=baseline)
     _, tris = cl.load(pack)
     stop = gt.c['stop']
     rest = {}
@@ -117,9 +120,15 @@ def measure(pack, poses):
                     grid.append((d, cl.NAMES[i], s, r, [round(v, 3) for v in at]))
     worst = min(grid)
     prod = [p for p in poses if p['model'] == 'production']
-    with multiprocessing.get_context('fork').Pool(min(4, os.cpu_count() or 1), _init, (str(pack),)) as pool:
-        gaps = pool.map(_gap, prod, chunksize=32)
-    ride = min((g, p['run'], int(p['wheel'])) for g, p in zip(gaps, prod))
+    _GT = gt
+    jobs = min(4, len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else 1)
+    if jobs == 1:
+        gaps = list(map(_gap, prod))
+    else:
+        with multiprocessing.get_context('fork').Pool(jobs) as pool:
+            gaps = pool.map(_gap, prod, chunksize=32)
+    worst_index = int(np.argmin(gaps))
+    ride = prod[worst_index]
     cover = {}
     for label, i, s, r in (('front straight, rest', 0, 0, 0), ('front straight, 5.8 cm', 0, 0, stop),
                            ('front full lock outer, 5.8 cm', 0, -FULL[0], stop), ('front full lock inner, 5.8 cm', 0, FULL[1], stop),
@@ -128,10 +137,14 @@ def measure(pack, poses):
     return dict(
         rest_overlap=rest,
         grid_worst_gap_cm=round(worst[0] * 100, 1),
+        grid_worst_gap_mm=round(worst[0] * 1000, 3),
         grid_worst=dict(wheel=worst[1], steer_deg=worst[2], rise_cm=round(worst[3] * 100, 1), at=worst[4]),
         grid_overlapping_poses=sum(1 for g in grid if g[0] < 0), grid_poses=len(grid),
-        production_poses=len(prod), production_worst_gap_cm=round(ride[0] * 100, 1),
-        production_worst=dict(run=ride[1], wheel=cl.NAMES[ride[2]]),
+        production_poses=len(prod), production_worst_gap_mm=round(gaps[worst_index] * 1000, 3),
+        production_worst=dict(run=ride['run'], wheel=cl.NAMES[int(ride['wheel'])],
+                              steer_deg=float(ride['steer_deg']), body_y=float(ride['body_y']),
+                              hub_y=float(ride['hub_y']), pitch_deg=float(ride['pitch_deg']),
+                              roll_deg=float(ride['roll_deg'])),
         production_overlapping_poses=sum(1 for g in gaps if g < 0),
         drawn_lock_clear_deg={f'{r * 100:.1f}': report.lock_clear(gt, r, skip=()) for r in (0, stop)},
         tread_under_bodywork_pct=cover,
@@ -165,40 +178,71 @@ def changes(before, after):
     return rows
 
 
+def raw_batches(pack):
+    """Compare complete drawable batches, including colors and UVs."""
+    blob = gzip.decompress(Path(pack).read_bytes())
+    magic, length = struct.unpack_from('<4sI', blob)
+    if magic != b'PD01':
+        raise ValueError(f'Expected PD01 in {pack}')
+    offset = 8 + length
+    result = {}
+    for item in json.loads(blob[8:offset])['batches']:
+        size = item['nv'] * (24 + 8 * item['hasUV'] + 4 * item['hasColor']) + 4 * item['ni']
+        key = item['part'] + '/' + item['name']
+        result[key] = item, blob[offset:offset + size]
+        offset += size
+    if offset != len(blob):
+        raise ValueError(f'Unexpected trailing bytes in {pack}')
+    return result
+
+
+def changed_fields(before, after, path=''):
+    if isinstance(before, dict) and isinstance(after, dict):
+        for k in sorted(set(before) | set(after)):
+            yield from changed_fields(before.get(k), after.get(k), f'{path}/{k}')
+    elif before != after:
+        yield path.lstrip('/'), [before, after]
+
+
+def compare(original, fitted, d0, d1, poses):
+    before = measure(original, poses, baseline=True)[0]
+    after = measure(fitted, poses)[0]
+    old, new = raw_batches(original), raw_batches(fitted)
+    changed = [k for k in sorted(set(old) | set(new)) if old.get(k) != new.get(k)]
+    return dict(
+        note='Before uses the original bake. Its existing tyre penetrations are reported separately '
+             'and their triangles are excluded from the steering sweep. After uses the installed bake '
+             'and counts all reachable opaque body triangles.',
+        original_pack_sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
+        installed_pack_sha256=hashlib.sha256(fitted.read_bytes()).hexdigest(),
+        edits=[name for _, name, _, _ in EDITS],
+        before=before, after=after,
+        triangles=dict(before=sum(len(b['I']) for b in batches(original).values()),
+                       after=sum(len(b['I']) for b in batches(fitted).values())),
+        changed_batches=changed,
+        batches=changes(original, fitted),
+        doors_json_changes=dict(changed_fields(d0, d1)),
+    )
+
+
 def build():
-    with open(TOOL / 'poses.csv', newline='', encoding='utf8') as f:
+    with (TOOL / 'poses.csv').open(newline='', encoding='utf8') as f:
         poses = list(csv.DictReader(f))
-    base = scratch_bake(edit=False)
-    edited = scratch_bake(edit=True)
-    try:
-        shipped = REPO / PACK
-        same = (base / PACK).read_bytes() == shipped.read_bytes()
-        if not same:
-            raise SystemExit('the unedited scratch bake differs from the shipped pack; the comparison would be meaningless')
-        before, gt0 = measure(shipped, poses)
-        after, gt1 = measure(edited / PACK, poses)
-        d0 = json.loads((base / DOORS).read_text()); d1 = json.loads((edited / DOORS).read_text())
-        doors = {}
-        def walk(x, y, path=''):
-            if isinstance(x, dict):
-                for k in x:
-                    walk(x[k], y.get(k), f'{path}/{k}')
-            elif x != y:
-                doors[path.lstrip('/')] = [x, y]
-        walk(d0, d1)
-        result = dict(
-            note='before = shipped pack (byte-identical to an unedited scratch bake); after = scratch bake with apply_wells.py. '
-                 'Gaps include every opaque shell triangle; nothing is skipped and no at-rest triangles are excluded after the edit.',
-            edits=[name for _, name, _, _ in __import__('apply_wells').EDITS],
-            before=before, after=after,
-            triangles=dict(before=sum(len(b['I']) for b in batches(shipped).values()),
-                           after=sum(len(b['I']) for b in batches(edited / PACK).values())),
-            batches=changes(shipped, edited / PACK),
-            doors_json_changes=doors,
-        )
-    finally:
-        shutil.rmtree(base, ignore_errors=True)
-        shutil.rmtree(edited, ignore_errors=True)
+    with tempfile.TemporaryDirectory(prefix='gt-wheel-wells-') as folder:
+        base, fitted = (Path(folder) / name for name in ('before', 'after'))
+        scratch_bake(base, baseline=True)
+        original = base / PACK
+        if hashlib.sha256(original.read_bytes()).hexdigest() != BASELINE_SHA:
+            raise SystemExit('The reconstructed original GT differs from the measured stock bake')
+        scratch_bake(fitted, baseline=False)
+        installed = REPO / PACK
+        if (fitted / PACK).read_bytes() != installed.read_bytes():
+            raise SystemExit('Rebuild the installed GT pack from the fitted sources')
+        d0 = json.loads((base / DOORS).read_text(encoding='utf8'))
+        d1 = json.loads((fitted / DOORS).read_text(encoding='utf8'))
+        if d1 != json.loads((REPO / DOORS).read_text(encoding='utf8')):
+            raise SystemExit('Rebuild the installed GT door report from the fitted sources')
+        result = compare(original, installed, d0, d1, poses)
     return json.dumps(result, indent=1, ensure_ascii=False) + '\n'
 
 

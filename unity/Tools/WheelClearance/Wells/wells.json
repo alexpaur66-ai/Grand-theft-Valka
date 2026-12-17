@@ -1,5 +1,7 @@
 {
- "note": "before = shipped pack (byte-identical to an unedited scratch bake); after = scratch bake with apply_wells.py. Gaps include every opaque shell triangle; nothing is skipped and no at-rest triangles are excluded after the edit.",
+ "note": "Before uses the original bake. Its existing tyre penetrations are reported separately and their triangles are excluded from the steering sweep. After uses the installed bake and counts all reachable opaque body triangles.",
+ "original_pack_sha256": "5b780e51a0b55d2019aaf23d29f06790082781e437de90f5a7a2b636ab14fa62",
+ "installed_pack_sha256": "10b07002b7d04c29c76096c5deb90eaca5bd37d2df127b14e837cd99c0eea9e8",
  "edits": [
   "Front liner",
   "Arch roof liner",
@@ -27,6 +29,7 @@
    }
   },
   "grid_worst_gap_cm": -5.7,
+  "grid_worst_gap_mm": -57.32,
   "grid_worst": {
    "wheel": "FR",
    "steer_deg": -36.5,
@@ -40,10 +43,15 @@
   "grid_overlapping_poses": 120,
   "grid_poses": 180,
   "production_poses": 1455,
-  "production_worst_gap_cm": -6.0,
+  "production_worst_gap_mm": -60.081,
   "production_worst": {
    "run": "15cm down 20deg 5kph steer-1",
-   "wheel": "FL"
+   "wheel": "FL",
+   "steer_deg": -43.336,
+   "body_y": 0.08134,
+   "hub_y": 0.309,
+   "pitch_deg": 2.3197,
+   "roll_deg": -1.912
   },
   "production_overlapping_poses": 202,
   "drawn_lock_clear_deg": {
@@ -78,6 +86,7 @@
    }
   },
   "grid_worst_gap_cm": 0.2,
+  "grid_worst_gap_mm": 1.528,
   "grid_worst": {
    "wheel": "FL",
    "steer_deg": -43.5,
@@ -91,10 +100,15 @@
   "grid_overlapping_poses": 0,
   "grid_poses": 180,
   "production_poses": 1455,
-  "production_worst_gap_cm": -0.0,
+  "production_worst_gap_mm": -0.011,
   "production_worst": {
    "run": "15cm down 20deg 5kph steer-1",
-   "wheel": "FR"
+   "wheel": "FR",
+   "steer_deg": -30.821,
+   "body_y": 0.12019,
+   "hub_y": 0.42196,
+   "pitch_deg": -0.241,
+   "roll_deg": -5.277
   },
   "production_overlapping_poses": 1,
   "drawn_lock_clear_deg": {
@@ -113,6 +127,11 @@
   "before": 77497,
   "after": 77541
  },
+ "changed_batches": [
+  "body/trim",
+  "doorL/trim",
+  "doorR/trim"
+ ],
  "batches": {
   "body/trim": {
    "triangles_before": 14071,

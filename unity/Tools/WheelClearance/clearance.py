@@ -8,7 +8,7 @@ Quaternion.Euler(pitch, 0, roll) about a pivot 0.508 m above the origin.
 
 The tyre is the solid of revolution of the shipped wheel mesh (its largest
 radius in 5 mm axial bins). The body is every opaque shell triangle near the
-wheel, resampled to at most 8 mm spacing. Clearance is the smallest distance
+wheel, resampled at no more than 12 mm spacing. Clearance is the smallest distance
 from a body sample to the tyre solid; a negative value is the depth of the
 deepest body sample inside the tyre.
 """
@@ -136,9 +136,25 @@ def solid_distance(prof, a, r):
     return np.where(inside, -best, best)
 
 
+def closest_sample(prof, axial, radius):
+    # The tyre's enclosing cylinder supplies a lower bound on outside
+    # distance. Keep every point inside it, and any outside point that can
+    # beat the exact distance to the closest point on that cylinder.
+    side = np.maximum.reduce((prof[0, 0] - BIN/2 - axial,
+                              axial - prof[-1, 0] - BIN/2, np.zeros_like(axial)))
+    lower = np.hypot(side, np.maximum(radius - prof[:, 1].max(), 0))
+    seed = int(np.argmin(lower))
+    limit = solid_distance(prof, axial[seed:seed+1], radius[seed:seed+1])[0]
+    candidates = np.flatnonzero(lower <= max(0, limit) + 1e-12)
+    gaps = solid_distance(prof, axial[candidates], radius[candidates])
+    best = int(np.argmin(gaps))
+    return float(gaps[best]), int(candidates[best])
+
+
 class Gt:
-    def __init__(self, pack=GT_PACK):
+    def __init__(self, pack=GT_PACK, *, baseline=False):
         self.c = constants()
+        self.baseline = baseline
         wheel, tris = load(pack)
         self.prof = {n: profile(wheel[n]) for n in NAMES}
         self.body, self.rest = {}, {}
@@ -147,13 +163,16 @@ class Gt:
             pts, owner = resample(tris, hub)
             local = pts - hub
             d = solid_distance(self.prof[n], local[:, 0], np.hypot(local[:, 1], local[:, 2]))
-            # Whole triangles that already cut the tyre at rest.
-            cut = np.isin(owner, np.unique(owner[d < 0]))
+            # Report existing penetrations separately for the historical
+            # baseline. Always retain these triangles in the production fit.
+            cut = np.unique(owner[d < 0])
             self.rest[n] = pts[d < 0]
             self.rest_tris = getattr(self, 'rest_tris', {})
-            self.rest_tris[n] = tris[np.unique(owner[d < 0])]
-            # Keep what a moved or steered tyre could reach.
-            self.body[n] = pts[~cut & (np.linalg.norm(local, axis=1) < self.c['tyre'] + .32)]
+            self.rest_tris[n] = tris[cut]
+            reachable = np.linalg.norm(local, axis=1) < self.c['tyre'] + .32
+            if baseline:
+                reachable &= ~np.isin(owner, cut)
+            self.body[n] = pts[reachable]
 
     def rest_overlap(self, i):
         """Shell samples inside wheel i's tyre at rest: count, depth (m), box."""
@@ -183,26 +202,26 @@ class Gt:
         W = R.T @ rot_y(steer)              # wheel axes in the body frame
         body = self.body[n]
         if skip:
-            body = body[~np.isin(zones(body), skip)]
+            body = body[~np.isin(zones(body, baseline=self.baseline), skip)]
         local = (body - hub) @ W            # body samples in the wheel frame
-        d = solid_distance(self.prof[n], local[:, 0], np.hypot(local[:, 1], local[:, 2]))
-        k = int(np.argmin(d))
-        return float(d[k]), str(zones(body[k:k + 1])[0]), body[k]
+        gap, k = closest_sample(self.prof[n], local[:, 0], np.hypot(local[:, 1], local[:, 2]))
+        return gap, str(zones(body[k:k + 1], baseline=self.baseline)[0]), body[k]
 
 
 # ---------------------------------------------------------------------------
 # Tyre surface and the underbody box
 
-def zones(pts):
-    """Name the shell part of each sample (body frame), from the shapes in
-    src/coupe.js as baked: a full-length underbody box |x| <= 0.612 m,
-    y 0.15-0.246 m; the inner liner box at |x| 0.5575-0.5825 m; the arch roof
-    liner and lip at the 0.369 m cutout; everything else is 'body'."""
-    x, y = np.abs(pts[:, 0]), pts[:, 1]
+def zones(pts, *, baseline=False):
+    """Label sampled regions in the old and fitted shell for the reports."""
+    x, y, z = np.abs(pts[:, 0]), pts[:, 1], pts[:, 2]
+    if baseline:
+        tray, liner = .6125, .583
+    else:
+        tray, liner = .4805, np.where(z > .87, .480, .583)
     out = np.full(len(pts), 'body', dtype=object)
-    out[(x <= .6125) & (y >= .149) & (y <= .247)] = 'undertray'
-    out[(x >= .557) & (x <= .583) & (y > .247)] = 'inner liner'
-    out[(out == 'body') & (x > .583) & (x < .87) & (y > .55)] = 'arch'
+    out[(x <= tray) & (y >= .149) & (y <= .247)] = 'undertray'
+    out[(x >= liner-.026) & (x <= liner) & (y > .247)] = 'inner liner'
+    out[(out == 'body') & (x > liner) & (x < .87) & (y > .55)] = 'arch'
     out[(out == 'body') & (x >= .87)] = 'outer lip'
     return out
 
