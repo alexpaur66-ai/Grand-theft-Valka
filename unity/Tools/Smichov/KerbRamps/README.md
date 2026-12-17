@@ -43,11 +43,12 @@ Assumptions, labelled as estimates where they are not from the evidence:
 - Opening width 3.60 m, the length of the game's own zebra bar (`markings.ZEBRA_LENGTH`).
 - Lip at the centre: 0 cm (flush) or 3 cm (lowered), from the tag.
 - The granite cap drops linearly over a 1.0 m taper on each side (estimate). Outside the taper the fascia and cap are the production 12 cm and 14.8 cm.
-- The pavement behind the lip rises back to 14 cm at 1:12 (8.3 %), a common accessibility limit used here as an assumption, over 1.32 m (lowered) or 1.68 m (flush). At least 0.90 m of level pavement remains behind (estimate).
+- The 19 cm granite cap keeps the lowered height across its width. Behind it the pavement starts at the cap's height and rises back to 14 cm at 1:12 (8.3 %), a common accessibility limit used here as an assumption, over 1.32 m (lowered) or 1.68 m (flush), so each ramp is 1.51 m or 1.87 m deep including the cap. At least 0.90 m of level pavement remains behind (estimate).
+- Where the cap is above 14 cm (the outer part of the taper and beyond) the pavement stays at 14 cm, as in production, where the 14.8 cm cap stands 8 mm proud of the pavement.
 
 ## Checks
 
-`test_kerb_ramps.py` (11 tests, about 3 s):
+`test_kerb_ramps.py` (13 tests, about 4 s):
 
 - outputs current; two to four openings, each from a `barrier=kerb` node whose `kerb` tag matches; nothing at Na Konvářce;
 - grade ≤ 1:12, landing kept, fall along the kerb line under 5 % (largest chosen 0.86 %);
@@ -57,14 +58,15 @@ Assumptions, labelled as estimates where they are not from the evidence:
 - **drainage**: the opening is not a low point along the kerb (±5.8 m);
 - **tactile**: footprints stay more than 0.5 m from the tram platform strips in `tactile.py`;
 - no baked wall from `Ground.bytes` in any opening; all openings are more than 1.4 km from the hill garage and its driveway (#204);
-- scratch bake ends meet the production kerb heights on the terrain to 0.1 mm.
+- scratch bake ends meet the production kerb heights on the terrain to 0.1 mm;
+- **cap seam** (review follow-up): at all four openings the cap's back row and the first pavement row share x, z and height to 0.1 mm (measured 0.00–0.02 mm; 15.83 mm before the fix), only the production 8 mm cap upstand remains beside the opening, and the far row and both wings sit at 14 cm on the terrain. `--bake DIR` prints the same figures.
 
-`Ride/` drives the production `DriveModel` through the StreetFeel harness (`Checks/StreetFeel/Cars.cs` and `Feel.cs`, read-only) over the same lane as `Kerbs.Cross`, with and without an opening centred on the path. 120 Hz input, 60 Hz measurement clock, peak body-corner vertical acceleration:
+`Ride/` drives the production `DriveModel` through the StreetFeel harness (`Checks/StreetFeel/Cars.cs` and `Feel.cs`, read-only) over the same lane as `Kerbs.Cross`, with and without an opening centred on the path. The lane models the cap at the lowered height and the 1:12 rise behind it, as `pavement_height` does. 120 Hz input, 60 Hz measurement clock, peak body-corner vertical acceleration:
 
 | up and down, 90°/45°/20°, 5/15/30 km/h | production 14 cm kerb | flush opening | lowered opening |
 |---|---|---|---|
-| worst corner vertical, m/s² | 220 | 14.1 | 39.8 |
-| worst pitch rate, °/s | 21.8 | 15.8 | 16.1 |
+| worst corner vertical, m/s² | 220 | 14.2 | 39.8 |
+| worst pitch rate, °/s | 21.8 | 15.8 | 15.1 |
 | arch intrusion past 5.8 cm | 0 | 0 | 0 |
 
 The 39.8 m/s² case is the lowered opening climbed at 20° and 30 km/h: at that angle the GT's 2.48 m wheelbase spans about 6.8 m of kerb, so the rear wheels meet the taper. The study does not change the driving model or general physics. As with StreetFeel, these numbers compare surfaces in a simplified model and are not passenger accelerations.

@@ -107,6 +107,33 @@ class KerbRamps(unittest.TestCase):
         for r in self.ramps:
             self.assertGreater(r['z'], -1500)
 
+    def test_pavement_starts_at_cap_height(self):
+        # Review follow-up: the pavement used to begin 15.8 mm above the cap.
+        for r in self.ramps:
+            t, n, p = np.array(r['tangent']), np.array(r['normal']), np.array([r['x'], r['z']])
+            for a in np.linspace(-kr.WIDTH / 2 - kr.TAPER, kr.WIDTH / 2 + kr.TAPER, 41):
+                _, cap = kr.kerb_heights(a, r['lip_m'])
+                q = p + a * t + (kr.CAP_WIDTH + 1e-6) * n
+                self.assertAlmostEqual(kr.pavement_height(r, *q), min(kr.CURB, float(cap)), places=4)
+
+    def test_scratch_bake_shared_heights(self):
+        # All four openings: the cap's back row and the first pavement row share
+        # x, z and height; the far row and both wings sit on production pavement.
+        with tempfile.TemporaryDirectory() as d:
+            meshes = kr.bake(d)
+        report = kr.seams(meshes)
+        self.assertEqual(len(report), 4)
+        for s in report:
+            self.assertLess(s['xz_mismatch_m'], 1e-9)
+            self.assertLess(s['opening_gap_m'], 1e-4, f"cap/pavement step at node {s['node']}")
+            # Beside the opening only the production cap upstand (14.8 - 14 cm) remains.
+            self.assertLessEqual(s['upstand_m'], kr.CAP - kr.CURB + 1e-4)
+        for m in meshes:
+            g = np.array(m['pavement'])
+            for row in (g[-1], g[:, 0], g[:, -1]):
+                ground = np.array([elevation(x, z) for x, z in row[:, :2]])
+                np.testing.assert_allclose(row[:, 2] - ground, kr.CURB, atol=1e-4)
+
     def test_scratch_bake(self):
         with tempfile.TemporaryDirectory() as d:
             meshes = kr.bake(d)

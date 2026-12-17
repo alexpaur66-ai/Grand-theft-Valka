@@ -6,18 +6,19 @@ using static System.MathF;
 
 // The GT meets one kerb line at z = 10 m, as in StreetFeel's Kerbs.Cross, but
 // the kerb now has an opening centred on the path: the lip drops to the mapped
-// height over a 1 m taper and the pavement behind rises back to 14 cm at 1:12.
+// height over a 1 m taper, the 19 cm cap keeps that height, and the pavement
+// behind the cap rises back to 14 cm at 1:12 (as kerb_ramps.pavement_height).
 // "Before" is the production 14 cm kerb with no opening.
 static class Program
 {
-    const float Curb = .14f, Width = 3.6f, Taper = 1f, Grade = 1f / 12;
+    const float Curb = .14f, Width = 3.6f, Taper = 1f, Grade = 1f / 12, CapWidth = .19f;
 
     static Func<float, float, DriveSurface> Opening(float lip, float angle, bool up, bool lowered)
     {
         // Same kerb line as StreetFeel's Kerbs.Lip: through (0, 10), the GT drives along +Z.
         float a = angle * PI / 180, nx = -Cos(a), nz = Sin(a);
         float tx = nz, tz = -nx;
-        float depth = (Curb - lip) / Grade;
+        float depth = CapWidth + (Curb - lip) / Grade;
         return (x, z) =>
         {
             float across = x * nx + (z - 10) * nz, along = Abs(x * tx + (z - 10) * tz);
@@ -27,7 +28,7 @@ static class Program
             if (!lowered) return new DriveSurface(Curb, DriveSurfaceKind.Sidewalk);
             float f = Math.Clamp((along - Width / 2) / Taper, 0, 1);
             float edge = lip + (Curb - lip) * f;
-            float h = d >= depth ? Curb : edge + (Curb - edge) * d / depth;
+            float h = d >= depth ? Curb : d <= CapWidth ? edge : edge + (Curb - edge) * (d - CapWidth) / (depth - CapWidth);
             return new DriveSurface(h, DriveSurfaceKind.Sidewalk);
         };
     }

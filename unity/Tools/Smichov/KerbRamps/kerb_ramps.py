@@ -132,9 +132,11 @@ def ramp(layers, end, obstacles):
     x, z, lip = end['x'], end['z'], LIP[end['kind']]
     t, n = frame(layers, x, z)
     available = pavement_depth(layers, x, z, n)
-    need = (CURB - lip) / GRADE
+    # The ramp starts at the back edge of the cap, where it shares the cap's
+    # height, and climbs to the pavement over the rest of the depth.
+    need = CAP_WIDTH + (CURB - lip) / GRADE
     depth = min(need, max(0.0, available - LANDING))
-    grade = (CURB - lip) / depth if depth > 0 else float('inf')
+    grade = (CURB - lip) / (depth - CAP_WIDTH) if depth > CAP_WIDTH else float('inf')
     p = np.array([x, z])
     half = WIDTH / 2
     foot = sh.Polygon([p - (half + TAPER) * t, p + (half + TAPER) * t,
@@ -174,10 +176,15 @@ def pavement_height(r, x, z):
     half = WIDTH / 2
     if b < 0 or b > r['depth_m'] or abs(a) > half + TAPER:
         return CURB
-    _, cap = kerb_heights(a, r['lip_m'])
-    lip_here = cap - (CAP - CURB)
-    base = max(r['lip_m'], lip_here)
-    return float(min(CURB, base + (CURB - base) * b / r['depth_m']))
+    if b <= CAP_WIDTH:
+        # Under the cap: report the cap top so the surfaces meet.
+        return float(min(CURB, kerb_heights(a, r['lip_m'])[1]))
+    # Start at the back of the cap with the cap's own height (capped at the
+    # pavement level, as in production, where the 14.8 cm cap stands 8 mm
+    # proud of the 14 cm pavement), then rise linearly to CURB at depth_m.
+    base = min(CURB, float(kerb_heights(a, r['lip_m'])[1]))
+    f = (b - CAP_WIDTH) / (r['depth_m'] - CAP_WIDTH)
+    return float(min(CURB, base + (CURB - base) * f))
 
 
 def collisions():
@@ -280,6 +287,27 @@ def bake(directory):
     return meshes
 
 
+def seams(meshes):
+    """Largest vertical gap between each ramp's cap back edge and its first pavement row.
+
+    Both vertex rows sit at the same x, z, so any gap is a visible step. Where
+    the cap stands above the pavement level (outside the opening) the gap is
+    the production 8 mm cap upstand, reported separately.
+    """
+    out = []
+    for m in meshes:
+        k, g = np.array(m['kerb']), np.array(m['pavement'])
+        back, first = k[:, 2], g[0]
+        xz = np.abs(back[:, :2] - first[:, :2]).max()
+        d = back[:, 2] - first[:, 2]
+        cap = back[:, 2] - np.array([elevation(x, z) for x, z in back[:, :2]])
+        low = cap <= CURB + 1e-9
+        out.append(dict(node=m['node'], xz_mismatch_m=float(xz),
+                        opening_gap_m=float(np.abs(d[low]).max()) if low.any() else 0.0,
+                        upstand_m=float(np.abs(d[~low]).max()) if (~low).any() else 0.0))
+    return out
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--check', action='store_true')
@@ -288,6 +316,9 @@ def main():
     if a.bake:
         m = bake(a.bake)
         print(len(m), 'scratch ramps in', a.bake)
+        for r in seams(m):
+            print(f"node {r['node']}: cap/pavement gap {r['opening_gap_m'] * 1000:.2f} mm where they share a height, "
+                  f"production upstand {r['upstand_m'] * 1000:.2f} mm beside the opening")
         return 0
     ev, rj = build()
     targets = {HERE / 'evidence.csv': ev, HERE / 'ramps.json': rj}
