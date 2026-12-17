@@ -9,32 +9,28 @@ hill lamps and the mapped stop bin. Nothing shared is read for writing.
   python3 link_furniture.py --check    # outputs are current
   python3 link_furniture.py --obj /tmp/link-furniture.obj   # scratch preview
 
-Inputs (read only): fixture/link-path.csv and fixture/link.json, copied from
-#248 (agent/296-drive-links at 2d48e87); evidence.json (OpenStreetMap, see
-fetch_osm.py); the shipped Ground.bytes and the Smíchov collision tables.
+Reads the DriveLinks path and profile, the fitted PG01 ground, the district
+collision sources and the local OpenStreetMap snapshot in evidence.json.
 Map data © OpenStreetMap contributors, ODbL 1.0. Terrain © ČÚZK (DMR 5G).
 """
 import argparse
 from collections import Counter
 import csv
-import gzip
 import io
 import json
 import math
-import struct
 import sys
 from pathlib import Path
 
 import numpy as np
 import shapely as sh
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import nearest_points, unary_union
+from shapely.ops import nearest_points
 
 HERE = Path(__file__).resolve().parent
 SMICHOV = HERE.parent
-REPO = HERE.parents[3]
-RES = REPO / 'unity/Assets/PragueDrive/Resources/Smichov'
-DATA = SMICHOV / 'data'
+DRIVE = SMICHOV / 'DriveLinks'
+sys.path.insert(0, str(SMICHOV))
 
 # ---- design parameters (all estimates, see README) --------------------------
 HALF_WIDTH = 2.45        # #248 carriageway half width
@@ -46,19 +42,20 @@ DOOR_WIDTH = 1.50        # inferred path from a house to the street
 DRIVE_WIDTH = 3.00       # inferred drive in front of a garage close to the street
 ACCESS_REACH = 12.0      # mapped steps / footways are kept clear this far from the link
 JUNCTION_SIGHT = 10.0    # radius kept clear at node 26781914 (apron 6 m + 4 m)
-OBSTACLE_PAD = .30       # padding on every existing collision box
+OBSTACLE_PAD = .50       # also clear the coping on low masonry walls
+PAVING_PAD = .21         # free turf beyond the finished raised footway
 LAMP_SPACING = 32.0      # the hill infill rhythm in fixtures.lighting()
 LAMP_MIN_GAP = 16.0      # fixtures.lighting() skips a lamp within 16 m of another
 UNLIT_GAP = 15.0         # no new lamp this close to a mapped node tagged lit=no (the stop)
-LAMP_HALF = .182         # fixtures footprint for a lamp; collision .147
-BIN_HALF = .234          # fixtures waste basket footprint and collision
+LAMP_HALF = .182         # include the 173 mm radius pedestal
+BIN_HALF = .252          # include the 247 mm radius rim
 FOOTING = .18            # fixtures.place(): max ground spread under a footprint
 SEARCH_S = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8]
 
 
 # ---- inputs -----------------------------------------------------------------
 
-def read_path(path=HERE / 'fixture/link-path.csv'):
+def read_path(path=DRIVE / 'link-path.csv'):
     with open(path, newline='') as f:
         rows = [(float(r['s']), float(r['x']), float(r['z']), float(r['y'])) for r in csv.DictReader(f)]
     return np.asarray(rows)
@@ -74,63 +71,14 @@ def rectangle(x, z, w, d, yaw):
     return Polygon([(x + i * cs + j * sn, z - i * sn + j * cs) for i, j in ((-w, -d), (w, -d), (w, d), (-w, d))])
 
 
-def load_ground(path=RES / 'Ground.bytes'):
-    """PG01 reader (same layout as DistrictGround / DriveLinks)."""
-    data = gzip.decompress(Path(path).read_bytes())
-    magic, groups, count = struct.unpack_from('<Iii', data, 0)
-    assert magic == 0x31304750, 'Expected PG01'
-    offset, layers = 12, []
-    for _ in range(groups):
-        kind = data[offset]
-        n, = struct.unpack_from('<i', data, offset + 1)
-        offset += 5
-        layers.append((kind, np.frombuffer(data, '<f4', 9 * n, offset).reshape(n, 3, 3)))
-        offset += 36 * n
-    obstacles = np.frombuffer(data, '<f4', 5 * count, offset).reshape(count, 5)
-    return layers, obstacles
-
-
-# ---- grounds: anything with sample(x, z) -> y or None ------------------------
-
-class LinkGround:
-    """The #248 lidar-shaped road, extended level sideways, plus the kerb rise.
-
-    This is the scratch ground the link was driven on. Verges beside it are
-    not modelled anywhere yet, so the footing check is trivially level here.
-    """
-    def __init__(self, path, curb=.14):
-        self.line = LineString(path[:, [1, 2]])
-        self.s, self.y, self.curb = path[:, 0], path[:, 3], curb
+class Verge:
+    """Accept only grass on the installed wheel mesh, including its rise."""
+    def __init__(self, ground):
+        self.ground = ground
 
     def sample(self, x, z):
-        s = self.line.project(Point(x, z)) * (self.s[-1] / self.line.length)
-        return float(np.interp(s, self.s, self.y)) + self.curb
-
-
-class ShippedGround:
-    """Python twin of DistrictGround.Sample on the shipped ground (first triangle wins)."""
-    def __init__(self, layers, bounds):
-        x0, z0, x1, z1 = bounds
-        tri = np.concatenate([t for _, t in layers]).astype(float)
-        lo, hi = tri.min(axis=1), tri.max(axis=1)
-        keep = (hi[:, 0] >= x0) & (lo[:, 0] <= x1) & (hi[:, 2] >= z0) & (lo[:, 2] <= z1)
-        self.tri = tri[keep]
-
-    def sample(self, x, z):
-        t = self.tri
-        p0 = t[:, 0]
-        ax, az = t[:, 1, 0] - p0[:, 0], t[:, 1, 2] - p0[:, 2]
-        bx, bz = t[:, 2, 0] - p0[:, 0], t[:, 2, 2] - p0[:, 2]
-        area = ax * bz - az * bx
-        dx, dz = x - p0[:, 0], z - p0[:, 2]
-        with np.errstate(divide='ignore', invalid='ignore'):
-            u = (dx * bz - dz * bx) / area
-            v = (dz * ax - dx * az) / area
-        inside = np.flatnonzero((np.minimum(1 - u - v, np.minimum(u, v)) >= -2e-5) & (np.abs(area) > 1e-8))
-        if not len(inside):
-            return None
-        i = inside[0]
-        return float(p0[i, 1] + (t[i, 1, 1] - p0[i, 1]) * u[i] + (t[i, 2, 1] - p0[i, 1]) * v[i])
+        y, kind = self.ground.sample(x, z)
+        return y if kind == 'grass' else None
 
 
 # ---- exclusions ---------------------------------------------------------------
@@ -167,19 +115,6 @@ def access_zones(line, evidence, carriageway):
         elif t.get('barrier') in ('wall', 'fence', 'retaining_wall'):
             zones.append(('mapped_barrier', w['id'], geom.buffer(.5)))
     return zones
-
-
-def collision_rows(ground_obstacles=None):
-    """Every existing collision box near the link: shipped ground + Smíchov tables."""
-    rows = [('ground_obstacle', tuple(map(float, r))) for r in (ground_obstacles if ground_obstacles is not None else [])]
-    for name in ('fixture-collisions', 'foliage-collisions', 'distance-collisions', 'garden-collisions',
-                 'fleet-collisions', 'terminal-collisions'):
-        path = DATA / f'{name}.json'
-        if path.is_file():
-            doc = read_json(path)
-            rows += [(name, tuple(map(float, r[:5]))) for r in (doc if isinstance(doc, list) else doc.get('rows', []))
-                     if isinstance(r, (list, tuple)) and len(r) >= 5]
-    return rows
 
 
 # ---- helpers ------------------------------------------------------------------
@@ -229,7 +164,7 @@ class Planner:
         for i in self.tree.query(foot, predicate='intersects'):
             kind, ident, _ = self.zones[i]
             out.append(f'{kind}:{ident}' if ident else kind)
-        corners = list(foot.exterior.coords)[:4]
+        corners = list(foot.exterior.coords)[:4] + [foot.centroid.coords[0]]
         ys = [self.ground.sample(x, z) for x, z in corners]
         if any(y is None for y in ys):
             out.append('no_ground')
@@ -311,10 +246,9 @@ class Planner:
     def add(self, kind, x, z, yaw, s, side, foot, half, evidence):
         y = self.ground.sample(x, z)
         self.placed.append({'id': f'{kind}_{len(self.placed) + 1:02}', 'kind': kind, 'x': round(x, 3), 'z': round(z, 3),
-                            'y': round(y, 3), 'yaw': round(yaw, 2), 's': round(float(s), 2),
+                            'y': round(y, 3), 'yaw': round(yaw, 3), 's': round(float(s), 2),
                             'side': 'left' if side > 0 else 'right', 'footprint': foot,
-                            'collision': [round(x, 3), round(z, 3), .147 if kind == 'hill_lamp' else .234,
-                                          .147 if kind == 'hill_lamp' else .234, round(yaw, 3)],
+                            'collision': [round(x, 3), round(z, 3), half, half, round(yaw, 3)],
                             'evidence': evidence})
 
 
@@ -329,56 +263,87 @@ def plan(path, junction, ground, exclusions, evidence, existing_lamps=()):
 
 
 def default_inputs():
+    from DriveLinks import planting
+    from HillGarage.ground import Ground
+    from street import obstacles
+    import foliage
+
     path = read_path()
-    link = read_json(HERE / 'fixture/link.json')
+    junction = read_json(DRIVE / 'link.json')['junction_apron']
     evidence = read_json(HERE / 'evidence.json')
-    layers, obstacles = load_ground()
+    ground = Ground()
     line = LineString(path[:, [1, 2]])
-    carriageway = line.buffer(HALF_WIDTH, cap_style='flat')
+
+    # Derive the actual taper, junction and both footways from PG01.
+    faces = sh.polygons(ground.t[:, :, [0, 2]])
+    ids = sh.STRtree(faces).query(line.buffer(8), predicate='intersects')
+    carriageway = sh.union_all(faces[ids[ground.kind[ids] == 0]])
+    paving = sh.union_all(faces[ids[ground.kind[ids] != 3]])
     zones = access_zones(line, evidence, carriageway)
-    near = line.buffer(HALF_WIDTH + WALK + STRIP + 2)
-    rows = collision_rows(obstacles)
-    for kind, r in rows:
-        poly = rectangle(*r).buffer(OBSTACLE_PAD)
-        if poly.intersects(near):
-            zones.append((kind, f'{r[0]:.2f},{r[1]:.2f}', poly))
-    lamps = [(r[0], r[1]) for kind, r in rows if kind == 'fixture-collisions' and abs(r[2] - .147) < 1e-3
-             and abs(r[3] - .147) < 1e-3 and line.distance(Point(r[0], r[1])) < 60]
-    bounds = tuple(np.add(line.bounds, (-10, -10, 10, 10)))
-    return path, link['junction_apron'], zones, evidence, lamps, ShippedGround(layers, bounds)
+    zones.append(('paving', 0, paving.buffer(PAVING_PAD)))
+    for plot in read_json(SMICHOV.parent / 'Architecture/distance-sites.json'):
+        shape = Polygon(np.reshape(plot['outline'], (-1, 2)))
+        if line.distance(shape) < 9:
+            zones.append(('fitted_house', plot['id'], shape.buffer(HOUSE_RESERVE)))
+
+    # Exclude the complete district through both verge walls, leaving the
+    # ten current link placements out of their own clearance query.
+    for i, row in enumerate(obstacles(link_furniture=False).astype(float)):
+        if line.distance(Point(row[:2])) < 8 + math.hypot(*row[2:4]):
+            zones.append(('ground_obstacle', i, rectangle(*row).buffer(OBSTACLE_PAD)))
+    for i, plant in enumerate(planting.plants(ground)):
+        wood, leaf = foliage.Mesh(0, 'LeafBark'), foliage.Mesh(0, 'LeafCanopy')
+        foliage.Tree(plant, wood, leaf)
+        points = np.asarray(wood.positions + leaf.positions)[:, [0, 2]]
+        zones.append(('planting', i, sh.multipoints(points).convex_hull.buffer(.65)))
+    existing = read_json(SMICHOV / 'data/fixture-collisions.json')
+    lamps = [(x, z) for x, z, w, d, _ in existing
+             if w == d == .147 and line.distance(Point(x, z)) < 60]
+    return path, junction, zones, evidence, lamps, Verge(ground), carriageway
+
+
+def contacts():
+    return [p['collision'] for p in read_json(HERE / 'placements.json')['placed']]
+
+
+def installed_batches():
+    """The Fixtures pack registers unlit lenses with the eight-slot lamp field."""
+    return meshes(read_json(HERE / 'placements.json')['placed']).batches
 
 
 def meshes(placed):
     """Build the group with the existing fixtures palette and models (hill lamp, bin)."""
-    sys.path.insert(0, str(SMICHOV))
     import fixtures  # noqa: E402  (read only: Scene, lamp, bin)
     scene = fixtures.Scene(None)
     for p in placed:
-        scene.origin(p['x'], p['y'], p['z'], p['yaw'], 0)
+        scene.origin(p['x'], p['y'], p['z'], p['yaw'], p['s'])
         if p['kind'] == 'hill_lamp':
             scene.lamp(hill=True)
         else:
             scene.bin()
+    for batch in scene.batches.values():
+        batch['name'] = 'Kesnerkou ' + batch['name']
     return scene
 
 
-def report(planner, shipped):
+def report(planner, carriageway):
     placed = planner.placed
     scene = meshes(placed)
     tris = sum(len(b['indices']) // 3 for b in scene.batches.values())
     zone_hits = {}
     for p in placed:
-        p['shipped_ground_y'] = None if shipped.sample(p['x'], p['z']) is None else round(shipped.sample(p['x'], p['z']), 3)
-        p['lift_above_shipped_m'] = None if p['shipped_ground_y'] is None else round(p['y'] - p['shipped_ground_y'], 2)
-        p['road_edge_gap_m'] = round(planner.carriageway.distance(p['footprint']), 3)
+        # Report the packed contact, including millimetre rounding, rather
+        # than the floating-point candidate before it was fitted.
+        box = rectangle(*np.asarray(p['collision'], '<f4').astype(float))
+        p['road_edge_gap_m'] = round(carriageway.distance(box), 3)
     for kind, _, _ in planner.zones:
         zone_hits[kind] = zone_hits.get(kind, 0) + 1
     return {
         'attribution': '© OpenStreetMap contributors (ODbL 1.0); DMR 5G © ČÚZK',
-        'fixture': 'fixture/link-path.csv and fixture/link.json from #248 (agent/296-drive-links 2d48e87)',
+        'fixture': 'DriveLinks/link-path.csv, DriveLinks/link.json and the installed PG01 terrain',
         'evidence_accessed': read_json(HERE / 'evidence.json')['accessed'],
         'parameters': {k: globals()[k] for k in ('HALF_WIDTH', 'ROAD_CLEAR', 'WALK', 'STRIP', 'HOUSE_RESERVE',
-                                                  'DOOR_WIDTH', 'DRIVE_WIDTH', 'JUNCTION_SIGHT', 'OBSTACLE_PAD',
+                                                  'DOOR_WIDTH', 'DRIVE_WIDTH', 'JUNCTION_SIGHT', 'OBSTACLE_PAD', 'PAVING_PAD',
                                                   'LAMP_SPACING', 'LAMP_MIN_GAP', 'UNLIT_GAP', 'FOOTING')},
         'exclusion_counts': dict(sorted(zone_hits.items())),
         'existing_lamps_within_60m': len(planner.existing_lamps),
@@ -393,9 +358,9 @@ def report(planner, shipped):
 
 
 def build():
-    path, junction, zones, evidence, lamps, shipped = default_inputs()
-    planner = plan(path, junction, LinkGround(path), zones, evidence, lamps)
-    return planner, report(planner, shipped)
+    path, junction, zones, evidence, lamps, ground, road = default_inputs()
+    planner = plan(path, junction, ground, zones, evidence, lamps)
+    return planner, report(planner, road)
 
 
 def text(doc):
@@ -439,7 +404,7 @@ def main():
         write_obj(meshes(planner.placed), args.obj)
     c = doc['counts']
     print(f"{c['hill_lamp']} lamps, {c['stop_bin']} bin, {c['triangles']} triangles, "
-          f"{len(doc['rejected'])} stations rejected, min road gap {c['min_road_edge_gap_m']} m")
+          f"{len(doc['rejected'])} rejected station(s), min road gap {c['min_road_edge_gap_m']} m")
     return 0
 
 

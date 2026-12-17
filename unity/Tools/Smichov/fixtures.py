@@ -965,6 +965,11 @@ def main():
     world.tram_wires()
     world.domovy_light()
     world.walk_signal_poles()
+    # Keep the original fixture and collision sequences intact. The road
+    # bake appends these posts after the two low walls on the same hill.
+    from LinkFurniture.link_furniture import installed_batches
+    for key, batch in installed_batches().items():
+        scene.batches['Kesnerkou', key] = batch
     world.validate()
     if not args.check:
         write_pack(RES/'Fixtures.bytes',list(scene.batches.values()))

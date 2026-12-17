@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import shapely as sh
 from shapely.geometry import LineString, Point
 
 HERE = Path(__file__).resolve().parent
@@ -36,7 +37,7 @@ class Production(unittest.TestCase):
         cls.planner, cls.doc = lf.build()
 
     def test_outputs_current(self):
-        r = subprocess.run([sys.executable, str(HERE / 'link_furniture.py'), '--check'], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, '-B', str(HERE / 'link_furniture.py'), '--check'], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_footprints_clear_every_zone(self):
@@ -48,6 +49,58 @@ class Production(unittest.TestCase):
             for kind, ident, zone in p.zones:
                 self.assertFalse(zone.intersects(foot), f"{item['id']} hits {kind} {ident}")
             self.assertGreaterEqual(p.carriageway.distance(foot), lf.WALK - 1e-3)
+
+    def test_installed_group_is_complete_and_ordered(self):
+        from HillGarage.ground import Ground
+        from Konvarce.layer import read_pack
+        from geometry import RES
+
+        ground = Ground()
+        rows = np.asarray(lf.contacts(), '<f4')
+        self.assertEqual(len(rows), 10)
+        np.testing.assert_array_equal(ground.obstacles[12955:12965].astype('<f4'), rows)
+        for row in rows:
+            self.assertEqual(np.all(ground.obstacles == row, axis=1).sum(), 1)
+        packed = [m for m in read_pack(RES/'Fixtures.bytes') if m['name'].startswith('Kesnerkou ')]
+        self.assertEqual(len(packed), 4)
+        self.assertEqual(sum(m['ni'] // 3 for m in packed), 3392)
+        for m, expected in zip(packed, lf.installed_batches().values(), strict=True):
+            for attr in ('name', 'mode', 'metallic', 'smoothness'):
+                self.assertEqual(m[attr], expected[attr])
+            for attr in ('positions', 'normals', 'indices', 'colors'):
+                np.testing.assert_array_equal(m[attr], np.asarray(expected[attr], m[attr].dtype))
+
+    def test_fitted_arms_footings_and_clearance(self):
+        from HillGarage.ground import Ground
+
+        ground = Ground()
+        p = self.planner
+        tip_gap = base_gap = 100.
+        for item in p.placed:
+            box = lf.rectangle(*np.asarray(item['collision'], '<f4').astype(float))
+            self.assertTrue(p.strip.contains(box))
+            for kind, ident, zone in p.zones:
+                self.assertFalse(zone.intersects(box), f"{item['id']} at final precision hits {kind} {ident}")
+            batches = lf.meshes([item]).batches.values()
+            xyz = np.concatenate([b['positions'] for b in batches]).astype('<f4').astype(float)
+            # Bound the entire base below head height. Upper arms are
+            # allowed above the footway, clear of the carriageway.
+            low = xyz[xyz[:, 1] < item['y'] + 3]
+            self.assertTrue(box.covers(sh.multipoints(low[:, [0, 2]])))
+            base = low[low[:, 1] < item['y']]
+            self.assertGreater(len(base), 0)
+            for x, y, z in base:
+                level, kind = ground.sample(x, z)
+                self.assertEqual(kind, 'grass')
+                self.assertGreater(level-y, .05)
+            hull = sh.multipoints(xyz[:, [0, 2]]).convex_hull
+            for kind, ident, zone in p.zones:
+                if kind in ('planting', 'fitted_house', 'ground_obstacle', 'junction_sight'):
+                    self.assertFalse(zone.intersects(hull), f"{item['id']} arm hits {kind} {ident}")
+            tip_gap = min(tip_gap, p.carriageway.distance(hull))
+            base_gap = min(base_gap, item['road_edge_gap_m'])
+        self.assertGreater(tip_gap, .25)
+        self.assertGreater(base_gap, 1.60)
 
     def test_lamp_rules(self):
         lamps = [(q['x'], q['z']) for q in self.planner.placed if q['kind'] == 'hill_lamp']
