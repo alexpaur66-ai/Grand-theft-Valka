@@ -2,19 +2,9 @@ using System;
 
 // Task 227: where the live heads at the Anděl turn are drawn.
 //
-// Vehicle heads: the four poles the street fixtures already draw for these
-// four mapped signal nodes (Tools/Smichov/data/fixture-collisions.json, the
-// 0.085 m signal pole boxes nearest each node). Reusing the poles means no
-// second pole beside the first. The fixtures also draw a static three-lamp
-// body on each pole; those four bodies overlap the live heads and must be
-// left out of the fixtures pack before the live heads are shown (an
-// integrator bake). Two static bodies (Radlická southbound and northbound)
-// also face downstream of their mapped traffic direction; the live heads face
-// the drivers using the OSM direction=forward tags.
-//
-// Walk heads: one new short pole at each end of each signalled crossing line,
-// 1 m back from the mapped end node along the line, facing across the road.
-// Positions are design choices from the mapped crossing lines.
+// The vehicle heads share four retained fixture poles. The walk heads use
+// the six pavement posts added by the same fixtures bake. OSM establishes
+// crossing endpoints and traffic direction. These are fitted pole positions.
 namespace PragueDrive.Signals
 {
     public static partial class AndelJunction
@@ -28,7 +18,14 @@ namespace PragueDrive.Signals
             ("RadlickaNorthbound", -195.612f, -42.431f, -8.149f),
         };
 
-        public const float WalkPoleSetback = 1f;
+        /// <summary>Fitted positions of the near and far poles for each crossing.
+        /// The fixture bake and SignalCycles check use these same footprints.</summary>
+        public static readonly (float x, float z)[] WalkPoles =
+        {
+            (-221.061f, -6.632f), (-200.979f, -4.105f),
+            (-196.313f, -38.166f), (-212.209f, -39.903f),
+            (-190.239f, -9.490f), (-189.356f, -30.866f),
+        };
 
         public static HeadPose[] HeadPoses()
         {
@@ -37,25 +34,24 @@ namespace PragueDrive.Signals
             foreach (var h in Heads)
             {
                 var pole = Array.Find(FixturePoles, p => p.group == h.Id);
+                // Short side mounts hold these two housings clear of the wire
+                // supports seen from the mapped road and rail approaches.
+                float arm = h.Id == "PlzenskaWestbound" ? .95f : h.Id == "RadlickaNorthbound" ? .45f : 0;
                 poses[k++] = new HeadPose(h.Id, false, pole.x, pole.z, h.FacesDeg,
-                    $"fixture pole for OSM node {h.OsmNode}");
+                    $"fixture pole for OSM node {h.OsmNode}", arm);
             }
+            int walkPole = 0;
             foreach (var c in Crossings)
             {
-                var p = c.Points; int n = p.Length;
+                var p = c.Points;
                 for (int end = 0; end < 2; ++end)
                 {
-                    // End node, and the next node inwards along the line.
-                    float ex = end == 0 ? p[0] : p[n - 2], ez = end == 0 ? p[1] : p[n - 1];
-                    float ix = end == 0 ? p[2] : p[n - 4], iz = end == 0 ? p[3] : p[n - 3];
-                    float dx = ex - ix, dz = ez - iz, l = MathF.Sqrt(dx * dx + dz * dz);
-                    dx /= l; dz /= l;
-                    // Face across the road, towards the far end of the crossing.
-                    float fx = (end == 0 ? p[n - 2] : p[0]) - ex, fz = (end == 0 ? p[n - 1] : p[1]) - ez;
-                    float faces = MathF.Atan2(fx, fz) * 180 / MathF.PI;
+                    var pole = WalkPoles[walkPole++];
+                    float farX = end == 0 ? p[^2] : p[0], farZ = end == 0 ? p[^1] : p[1];
+                    float faces = MathF.Atan2(farX - pole.x, farZ - pole.z) * 180 / MathF.PI;
                     if (faces < 0) faces += 360;
-                    poses[k++] = new HeadPose(c.Id, true, ex + dx * WalkPoleSetback, ez + dz * WalkPoleSetback, faces,
-                        $"new walk pole, {(end == 0 ? "first" : "last")} node {c.Nodes[end == 0 ? 0 : c.Nodes.Length - 1]}");
+                    poses[k++] = new HeadPose(c.Id, true, pole.x, pole.z, faces,
+                        $"fixture pole by OSM crossing node {c.Nodes[end == 0 ? 0 : c.Nodes.Length - 1]}");
                 }
             }
             return poses;

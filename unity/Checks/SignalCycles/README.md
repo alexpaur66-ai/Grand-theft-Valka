@@ -1,6 +1,6 @@
 # Signal cycles at the Anděl turn (tasks 188–190)
 
-A small deterministic signal controller for the Plzeňská and Radlická junction where the drive turns from Plzeňská into Radlická, and checks against the game's own GT route, traffic lane, residents' walks and tram track. Nothing here is wired into the game. No traffic, tram, crowd, scene or shared bake is changed.
+The signal controller manages the Plzeňská and Radlická junction where the drive turns into Radlická. The checks cover the free-drive route, the production traffic fleet, residents’ walking routes and the tram service. All timings and detector behaviour are game design choices.
 
 | Path | What |
 | --- | --- |
@@ -12,10 +12,10 @@ A small deterministic signal controller for the Plzeňská and Radlická junctio
 
 ```sh
 python3 -I unity/Checks/SignalCycles/make_andel.py --check
-dotnet run -c Release --project unity/Checks/SignalCycles   # 96 PASS, 0 FAIL, about 3 s
+dotnet run -c Release --project unity/Checks/SignalCycles
 ```
 
-No Unity editor or player was run.
+The headless check runs the production simulation without the Unity renderer.
 
 © OpenStreetMap contributors, ODbL 1.0. `AndelJunction.cs` is a derived database of the `Tools/JunctionEvidence` snapshot (OSM API 0.6, 16 December 2026, 04:16:46–04:17:07 UTC).
 
@@ -25,7 +25,7 @@ No Unity editor or player was run.
 
 **Read from tags, not observed.** Which turns each head controls comes from `oneway` and `turn:lanes`. A signal node marks a signal on the way, often near the stop line; it is not a pole position, and no lamp count or phase is mapped.
 
-**Assumed (all timings).** The real signal programme is not known. Amber 3 s, red-amber 1.5 s, all-red 2 s, startup all-red 3 s, walking clearance = crossing length / 1.2 m/s (at least 4 s), and the stage greens (18, 12, 18, 14 s, walk stage 8 s) are playable choices. The stage order is also a choice. The red > red-amber > green > amber sequence and a walk > clearing > don't walk sequence are the shapes used here, not checked against a Czech regulation.
+**Assumed (all timings).** The real signal programme is not known. Amber 3 s, red-amber 1.5 s, all-red 2 s, startup all-red 3 s, walking clearance = crossing length / 1.2 m/s (at least 4 s), and the stage greens (14, 12, 12, 10 s, walk stage 7 s) are playable choices. The stage order is also a choice. The red > red-amber > green > amber sequence and a walk > clearing > don't walk sequence are the shapes used here, not checked against a Czech regulation.
 
 ## Groups and conflicts
 
@@ -56,7 +56,7 @@ Cycle 62.2 s when only stages 0 and 1 run, 130.2 s when every stage is called. G
 
 ## Visible heads
 
-Metres from Anděl, +X east, +Z north (route frame; the browser faces −Z). `travel` is the direction of the controlled traffic, `faces` the direction the lamps face (towards the drivers), both clockwise from north. Positions are the OSM nodes; offset the pole to the kerb on the driver's right when drawing.
+Metres from Anděl, +X east, +Z north (route frame; the browser faces −Z). `travel` is the direction of the controlled traffic, `faces` the direction the lamps face (towards the drivers), both clockwise from north. The positions in the table are OSM nodes. The retained fixture poles stand on the kerbs.
 
 | Group | OSM node / way | x | z | travel | faces | Approach lanes (OSM) |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -69,7 +69,7 @@ Walk heads go at both ends of each crossing line: WalkNorth (−219.57, −6.47)
 
 ## Checks with the game's own paths
 
-- **GT route.** `Route.csv` follows Plzeňská westbound > left from station 186.0 to 243.5 m, at most 0.05 m from the mapped path. It crosses WalkEast at 189.9 m and WalkSouth at 243.5 m, and passes no other head. A simple driver (50 km/h, 8 m/s turn, 3 m/s² braking, assumed) obeying the head over 41 start times at 10, 60 and 144 Hz never enters after the all-red, never meets a live walk and never needs more than 3.5 m/s². It waits 43.5 s on average and up to 118.6 s.
+- **GT route.** `Route.csv` follows Plzeňská westbound > left from station 186.0 to 243.5 m, at most 0.05 m from the mapped path. It crosses WalkEast at 189.9 m and WalkSouth at 243.5 m, and passes no other head. A simple driver (50 km/h, 8 m/s turn, 3 m/s² braking, assumed) obeying the head over 41 start times at 10, 60 and 144 Hz never enters after the all-red, never meets a live walk and never needs more than 3.5 m/s². In this timing sweep it waits about 18 s on average and up to 62.9 s. The simulated driver is a test aid. The player keeps control of braking.
 - **Traffic.** Only one lane in `Lanes.csv` uses the junction, `Radlická north junction`, which is the Radlická southbound > right movement (worst 5.03 m from the OSM centre line, i.e. lane offset).
 - **Residents.** Seven moving rows of `Promenades.csv` lie within 45 m; none crosses a signalled vehicle path, so no resident needs a walk light today.
 - **Tram.** `Track.csv` takes the Radlická northbound > right turn into Plzeňská (27 points, within 4.04 m of the road line), passes 1.32 m from the RadlickaNorthbound node, and crosses WalkSouth and WalkEast. It belongs to stage 2, which therefore carries no walk.
@@ -80,38 +80,56 @@ Walk heads go at both ends of each crossing line: WalkNorth (−219.57, −6.47)
 - With every vehicle head in its own stage, the player can wait up to about two minutes at the turn. If that is too long for play, `Hold()` the drive's stage while the GT is approaching, or shorten the stage greens in `AndelPlan.cs`; both are timing choices, not evidence.
 - The traffic lane's 35 `crossing=1` points already include the north walk line (0.01 m away); that yielding stays as it is.
 
-## Draw and update plan (for the integrator)
+## Runtime integration
 
-1. Build one `SignalController` from `AndelJunction.Plan()` when the district loads, then `Start()`. Step it once per frame with the unscaled delta. Set `Paused` with the game pause. Call `Reset()` and `Start()` on a district reset.
-2. Draw one three-lamp head per vehicle group at the table's position, rotated to `FacesDeg`. Light red for `Red`, red and amber for `RedAmber`, green for `Green`, amber for `Amber`. Draw two walk heads per crossing at the line's ends, facing along the line; show `Walk` green, `Clearing` green flashing, `DontWalk` red. Read `Vehicle(g)` and `Walk(g)` each frame; nothing else is needed.
-3. Traffic: a vehicle on a lane governed by a head stops at the head while `!MayStart(g)` and it can still stop. Tram: hold at the RadlickaNorthbound head under the same rule. Residents: walk across only on `MayStart(walk group)`. `Request(WalkSouth)` when a resident or the player presses at the south crossing.
-4. Optional player help: `Hold()` the drive's green while the GT is within a chosen distance of the PlzenskaWestbound head, and `Release()` once it has passed.
+At district load, call `StreetVehicles.Signals(controller, occupancy)` once with the controller and occupancy from `AndelSignals`. The tram uses slot 0 and the Radlická lane car uses slot 1. Player and crossing observers use slots 2 and above. Feed player observations to the controller before its tick, then advance `StreetVehicles` on the same simulation clock. Pause both together. On recovery call `AndelSignals.Reset()` before `StreetVehicles.MakeRoom(car)`. Vehicles left in the junction republish their slots before the next tick.
 
-Nothing in steps 1–4 is implemented here. Tasks 227–229 below add the pieces for them.
+The two automatic approaches project the mapped signal onto the metre-sampled lane or track. The front stops 1 m before the projection. The rear must pass the last conflict by 1 m. Body and door positions still use the existing path samples. The GT and crossover share the same collision envelope.
+
+| Approach | Reserved length | Detector | Reaction | Service braking |
+| --- | ---: | ---: | ---: | ---: |
+| Radlická southbound, lane turning right | 4.60 m | 40 m | 0.3 s | 3.1 m/s² |
+| Radlická northbound, tram turning right | 14.46 m | 80 m | 1.0 s | 1.5 m/s² |
+
+The driver checks space for the whole vehicle through the exit, including the gap it would leave to a parked car or walker. The signal caps speed alongside ordinary yielding. Commitment begins on green or amber when a comfortable stop becomes impossible. A driver already braking for amber finishes stopping. A late obstacle can still stop either vehicle. If it stops before the line, the commitment ends. Inside the junction, that slot protects the vehicle through the next phase change until its tail clears.
+
+Vehicle detector calls follow the individual actor. A coach moved to the boarding stop withdraws its demand without cancelling a manual request. Once the controller has chosen a following stage, that transition runs to completion.
 
 ## Heads, occupancy and dispatch (tasks 227–229)
 
 | Path | What |
 | --- | --- |
 | `Assets/PragueDrive/Signals/SignalHeadModel.cs` | Vertex data for every head: backplate, housing, visors (open below), 200 mm lenses, walk figures. Unity-free and checked. |
-| `Assets/PragueDrive/Signals/SignalHeadView.cs` | Unity side: two meshes, two materials (`PragueSurface`, solid and unlit), two draw calls for all ten heads. `AndelSignals` gives the three hooks: construct, `Tick(seconds, paused, daylight)`, `Reset()`. Not compiled by the check (`SIGNAL_CHECK`); no Unity editor or player has run it. |
+| `Assets/PragueDrive/Signals/SignalHeadView.cs` | Unity renderers and `AndelSignals` lifecycle. The headless project uses `SIGNAL_CHECK` to omit the Unity view. |
 | `Assets/PragueDrive/Signals/AndelHeads.cs` | Where each head goes. |
 | `Assets/PragueDrive/Signals/SignalDispatch.cs` | `JunctionOccupancy` (the controller's clearance question), `SignalApproach` and `SignalDispatcher` (stop / go / committed for one vehicle), `SignalPath` geometry. No allocation per step. |
-| `Checks/SignalCycles/Dispatch.cs` | The new checks. |
-| `Checks/SignalCycles/hooks.diff.txt` | Scratch, unapplied hooks for `PragueGame`, `StreetVehicles`, `StreetTraffic` and `StreetTram`. |
+| `Checks/SignalCycles/Dispatch.cs` | Head geometry, phase timing and synthetic late-obstacle tests. |
+| `Assets/PragueDrive/Traffic/JunctionDrive.cs` | Mapped station limits, swept clearance and discrete braking for both approaches. |
+| `Checks/SignalCycles/LiveVehicles.cs` | Headless replay including actual boarding, obstructions, recovery and reuse of traffic slots. |
+| `Checks/SignalCycles/hooks.diff.txt` | Archived proposal preceding the runtime integration. |
 
-**Overlap with drawn furniture: yes, four.** The street fixtures already draw a static three-lamp signal on a pole near each of the four mapped vehicle nodes (`Tools/Smichov/data/fixture-collisions.json`, the 0.085 m pole boxes 4.3–4.5 m from the nodes). The live vehicle heads use those four poles. The four static bodies must be left out of the fixtures pack before the live heads are shown, or the two will intersect. That is a fixtures bake, not done here. Two of the static bodies (Radlická southbound and northbound) face 180° from the drivers given by the ways' `direction=forward` tags; the live heads face the drivers. The six walk heads go on new short poles 1 m back from each crossing end node along the crossing line, facing the far kerb. The nearest drawn fixture, tree, garden edge, parked car or distance post is 0.80 m away and the nearest mapped vehicle centre line 2.78 m.
+**Street furniture.** The fixtures bake retains the four vehicle poles and removes the four old static heads, 432 triangles each. Side mounts move the Plzeňská westbound housing 0.95 m and the Radlická northbound housing 0.45 m along each head’s local X axis for sight lines past the wire supports. Six new walk poles carry the paired heads at `AndelJunction.WalkPoles`. The original 436 fixture contacts remain and six new rows cover the walk-pole bases. The head check matches each base to its own collider, then tests clearance from the other fixtures and vehicle paths.
 
-**Draw cost.** 1,776 body and 600 lamp vertices, 1,320 triangles, two renderers. Lamp vertex colours are uploaded only on a change. The flashing walk clears at 1 Hz on the controller clock.
+**South crossing.** Two amber push-button boxes face the pavement. Their mechanical design is original. The small waiting lamps light while a south request is queued and the crossing still shows red. They go dark on walk.
 
-**Readability.** Lit lenses are at least 4.7:1 brighter than their dark state (relative luminance of the vertex colours). The unlit finish is multiplied by 3.2 at full day and 1.25 at night (`LampIntensity`); those values are design choices and have not been looked at in a render.
+**Draw cost.** The ten heads and two request buttons share two renderers. The body mesh has 2,142 vertices and the lamp mesh has 626 vertices, with 1,560 triangles in total. Lamp vertex colours change with the aspect. A clearing walk flashes at 1 Hz on the simulation clock.
 
-**Clearance before the next stage.** With `Controller.Clearance = occupancy`, no stage shows red-amber or green while anything inside or committed belongs to a conflicting group; the controller re-checks every 0.25 s on a fixed clock grid. A vehicle commits only on green or amber and only once it can no longer stop at its planned braking; from then on it counts as inside. A car that has not committed waits at the line on green when its exit is not clear.
+**Readability.** Lit lenses are at least 4.7:1 brighter than their dark state (relative luminance of the vertex colours). The test also checks that the lit walking figures contrast with the dark lens behind them.
+
+**Clearance before the next stage.** With `Controller.Clearance = occupancy`, the controller checks for conflicting occupants before starting red-amber and again before releasing green. If blocked, it retries every 0.25 s on a fixed clock grid.
 
 **No green held for ever.** `Hold()` lasts at most 20 s past the scheduled end of the green (`MaxHold`), on an exact clock value.
 
-**Waits.** Stages 2 and 3 now run only when called (the tram's detector, or a vehicle on those approaches; no game lane uses them today). With a walk press every cycle and a tram every 150 s, the longest red for the drive is 96.9 s, for the Radlická lane 94.9 s, and the tram waits up to 88.3 s. With every stage called every cycle the longest red is 118.3 s. Arrival patterns are assumptions.
+**Waits.** Stages 2 and 3 run on demand. The tram can call stage 2. No automated car lane uses either stage. With a walk press every cycle and a tram every 150 s, the longest red for the drive is 96.9 s, for the Radlická lane 94.9 s, and the tram waits up to 88.3 s. With every stage called every cycle the longest red is 118.3 s. Arrival patterns are assumptions.
 
-**Tram with passengers.** With riders aboard, the tram brakes for the signal only at its 1.5 m/s² service rate (`StreetTram.Deceleration`, the rate of its station stops), never an emergency stop. At the track's speed limit it needs 56.5 m (1 s reaction); at that distance the Radlická northbound head is 5.7° off the track tangent and its lens faces the cab within 5.2°. Buildings are not ray-cast in this check. In one hour of mixed play the tram never needed more than 0.48 m/s² for a signal.
+**Tram with passengers.** The signal uses the 1.5 m/s² service braking limit from `StreetTram.Deceleration`. At the track speed limit, stopping needs 56.5 m including 1 s of reaction time. At that distance the mounted Radlická northbound lens lies 5.2° off the track tangent and faces the cab within 4.8°. This check measures angles only. The synthetic one-hour schedule needed at most 0.48 m/s² to begin braking at red. The production service test below measures the actual peak deceleration.
 
-**Late obstacles.** One hour at 30, 60 and 144 Hz on the game's own lane, route and track: lane cars that stall inside the box for up to 20 s, a lane exit that is randomly blocked, the GT, the tram and slow walkers who stay on the south crossing after the walk ends. No group was shown go while anything conflicting was inside or committed.
+**Late obstacles.** A separate one-hour synthetic simulation at 30, 60 and 144 Hz uses the game’s lane, route and track. It includes stalls of up to 20 s inside the box, random exit blockages and slow walkers who stay on the south crossing after walk ends. No conflicting group was released while an occupant was inside or committed.
+
+## Production replay
+
+At each of 10, 60 and 144 Hz, a ten-minute run of `StreetVehicles` advances all eleven cars and the coach with a south walk request every 77 s. The checked runs gave seven lane entries and three tram entries per run. The longest stationary wait was 65.9 s. No conflicting group went live while either slot was committed or occupied.
+
+Separate tests place a walker on the zebra, a car at each turn exit, a following car close to the rear bumper and a GT in the path after commitment. They exercise early and late amber, recovery with a vehicle still inside, respawning and moving the coach for an Anděl pickup.
+
+The production boarding stop is downstream of the signal. The real ride test boards there and reaches the far stop. A second test moves only the boarding marker upstream in memory and boards a rider over the same rail geometry. The occupied coach waited at red for 39.42 s, peaked at 1.485 m/s² braking and kept the doors closed and bell silent. No game track data changes in this test.

@@ -7,8 +7,7 @@ using System.Collections.Generic;
 // list of stages. Times run on an exact timeline: every change happens at
 // a scheduled clock value that does not depend on the frame rate.
 //
-// Not wired into traffic, tram, crowd or rendering. See
-// unity/Checks/SignalCycles/README.md for the draw and update plan.
+// See unity/Checks/SignalCycles/README.md for runtime use and checks.
 namespace PragueDrive.Signals
 {
     public enum Aspect { Red, RedAmber, Green, Amber }
@@ -89,6 +88,8 @@ namespace PragueDrive.Signals
     public interface IJunctionClearance
     {
         bool ClearFor(int stage);
+        // A detector stays active only while the vehicle is waiting there.
+        bool Detected(int group);
     }
 
     public sealed class Stage
@@ -337,7 +338,7 @@ namespace PragueDrive.Signals
         /// <summary>Push button: serve the group's on-demand stage in the next cycle.
         /// Cleared when that group next goes.</summary>
         public void Request(int group) => requests[group] = true;
-        public bool Requested(int group) => requests[group];
+        public bool Requested(int group) => requests[group] || (Clearance?.Detected(group) ?? false);
 
         int Following(int stage)
         {
@@ -345,7 +346,7 @@ namespace PragueDrive.Signals
             {
                 int s = (stage + k) % Plan.Stages.Length;
                 if (!Plan.Stages[s].OnDemand) return s;
-                foreach (var g in Plan.Stages[s].Go) if (requests[g]) return s;
+                foreach (var g in Plan.Stages[s].Go) if (Requested(g)) return s;
             }
             return stage;
         }

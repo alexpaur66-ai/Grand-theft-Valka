@@ -1,5 +1,6 @@
 #if !SIGNAL_CHECK
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -13,6 +14,7 @@ namespace PragueDrive.Signals
     public sealed class SignalHeadView : IDisposable
     {
         readonly SignalHeadModel model;
+        readonly Lamp[] outputs;
         readonly GameObject root;
         readonly Mesh body, lamps;
         readonly Material bodyMaterial, lampMaterial;
@@ -37,7 +39,10 @@ namespace PragueDrive.Signals
             lamps = Build("Signal lamps", model.LampPositions, model.LampNormals, model.LampIndices, footY, model);
             lamps.MarkDynamic();
             colors = new Color32[model.LampVertices];
-            lit = new bool[model.Lamps.Count];
+            var allLamps = new List<Lamp>(model.Lamps);
+            allLamps.AddRange(model.RequestLamps);
+            outputs = allLamps.ToArray();
+            lit = new bool[outputs.Length];
 
             var bodyColors = new Color32[model.BodyVertices];
             for (int i = 0; i < bodyColors.Length; ++i)
@@ -95,10 +100,12 @@ namespace PragueDrive.Signals
 
         void Paint(int k, bool on)
         {
-            var lamp = model.Lamps[k];
-            SignalHeadModel.LampColor(lamp.Kind, on, out var r, out var g, out var b);
-            var c = new Color32(r, g, b, 255);
-            for (int i = 0; i < lamp.Count; ++i) colors[lamp.First + i] = c;
+            var lamp = outputs[k];
+            for (int i = lamp.First; i < lamp.First + lamp.Count; ++i)
+            {
+                SignalHeadModel.LampVertexColor(lamp, i, on, out var r, out var g, out var b);
+                colors[i] = new Color32(r, g, b, 255);
+            }
             lit[k] = on;
         }
 
@@ -109,7 +116,7 @@ namespace PragueDrive.Signals
             bool dirty = false;
             for (int k = 0; k < lit.Length; ++k)
             {
-                bool on = SignalHeadModel.Lit(controller, model.Lamps[k]);
+                bool on = SignalHeadModel.Lit(controller, outputs[k]);
                 if (on != lit[k]) { Paint(k, on); dirty = true; }
             }
             if (dirty) lamps.colors32 = colors;
@@ -117,7 +124,7 @@ namespace PragueDrive.Signals
             if (Mathf.Abs(intensity - lastIntensity) > .01f)
             {
                 lastIntensity = intensity;
-                lampMaterial.SetColor(BaseColor, new Color(intensity, intensity, intensity, 1));
+                lampMaterial.SetVector(BaseColor, new Vector4(intensity, intensity, intensity, 1));
             }
         }
 

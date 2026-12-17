@@ -89,10 +89,8 @@ static partial class SignalCycles
             float fromNode = MathF.Sqrt((p.x - h.X) * (p.x - h.X) + (p.z - h.Z) * (p.z - h.Z));
             float yawDiff = MathF.Abs(((nearest[4] - h.FacesDeg) % 360 + 540) % 360 - 180);
             Check(off < .001f && fromNode < 6, $"{p.group}: live head on the existing fixture signal pole",
-                $"{fromNode:F2} m from the OSM node; the static body there faces {yawDiff:F0}° from the mapped drivers");
+                $"{fromNode:F2} m from the OSM node; old fixture yaw offset {yawDiff:F0}°");
         }
-        Console.WriteLine("     OVERLAP: each of these four poles already carries a static three-lamp body in Fixtures.bytes.");
-        Console.WriteLine("     Leave those four bodies out of the fixtures pack (integrator bake) before showing the live heads.");
 
         // New walk poles: clear of every drawn fixture, tree, garden edge, parked car and distance post,
         // and off the mapped vehicle paths.
@@ -101,11 +99,20 @@ static partial class SignalCycles
         float minBox = float.MaxValue, minPath = float.MaxValue; string what = "", pathWhat = "";
         foreach (var pose in poses.Where(p => p.Walk))
         {
+            int contacts = 0;
             foreach (var (f, b) in all)
             {
+                float dx = pose.X - b[0], dz = pose.Z - b[1];
+                if (f == "fixture-collisions.json" && dx*dx + dz*dz < 1e-6f &&
+                    MathF.Abs(b[2] - .096f) < 1e-5f && MathF.Abs(b[3] - .096f) < 1e-5f)
+                {
+                    ++contacts;
+                    continue;
+                }
                 float d = BoxDist(pose.X, pose.Z, b) - SignalHeadModel.PoleRadius;
                 if (d < minBox) { minBox = d; what = $"{pose.Group} vs {f} box at ({b[0]:F2}, {b[1]:F2})"; }
             }
+            Check(contacts == 1, $"walk pole {pose.Source} at {pose.Group} has one matching .096 m foot collider");
             foreach (var mv in AndelJunction.Moves)
             {
                 float d = PathDist(pose.X, pose.Z, mv.Points);
@@ -145,6 +152,24 @@ static partial class SignalCycles
         }
         Check(bad == 0, "lamps show red, red+amber, green, amber and walk / flashing walk / don't walk exactly", $"{steps} frames × 10 heads");
 
+        int south = plan.Index("WalkSouth");
+        var call = new SignalController(plan);
+        call.Start();
+        bool Buttons(bool on) => m.RequestLamps.All(l => SignalHeadModel.Lit(call, l) == on);
+        bool atBothEnds = m.RequestLamps.Select(l => l.Head).Distinct().Count() == 2 &&
+            m.RequestLamps.Count == 2 && m.RequestLamps.All(l =>
+            {
+                float r = poses[l.Head].FacesDeg * MathF.PI / 180;
+                return l.Group == south && l.Kind == LampKind.Request &&
+                    m.LampNormals[3*l.First]*MathF.Sin(r) + m.LampNormals[3*l.First+2]*MathF.Cos(r) < -.999f;
+            });
+        bool idle = Buttons(false);
+        call.Request(south);
+        bool waiting = Buttons(true);
+        for (int i = 0; i < 120*60 && call.Walk(south) != WalkAspect.Walk; ++i) call.Step(1f/60);
+        Check(atBothEnds && idle && waiting && call.Walk(south) == WalkAspect.Walk && Buttons(false),
+            "the two pavement-facing south buttons light for a queued call and go dark on walk");
+
         // Readability: lit against dark lens, by relative luminance of the sRGB colours.
         static double Lum(byte r, byte g, byte b)
         {
@@ -158,6 +183,14 @@ static partial class SignalCycles
             SignalHeadModel.LampColor(k, false, out var r0, out var g0, out var b0);
             minRatio = Math.Min(minRatio, (Lum(r1, g1, b1) + .05) / (Lum(r0, g0, b0) + .05));
         }
+        Check(m.Lamps.All(l =>
+        {
+            if (!plan.IsWalk[l.Group]) return l.FigureFirst == 0;
+            if (l.FigureFirst <= l.First || l.FigureFirst >= l.First + l.Count) return false;
+            SignalHeadModel.LampVertexColor(l, l.First, true, out byte br, out byte bg, out byte bb);
+            SignalHeadModel.LampVertexColor(l, l.FigureFirst, true, out byte r, out byte g, out byte b);
+            return (Lum(r, g, b) + .05) / (Lum(br, bg, bb) + .05) >= 4.5;
+        }), "walk figures stand out against the lens and vehicle lights remain full discs");
         Check(minRatio >= 4.5, "every lit lens is at least 4.5:1 brighter than its dark state", $"min {minRatio:F1}:1");
         Check(SignalHeadModel.LampIntensity(1) > 2 * SignalHeadModel.LampIntensity(0) && SignalHeadModel.LampIntensity(0) >= 1,
             "lamps brighter by day than at night, never below the unlit finish",
@@ -280,6 +313,9 @@ static partial class SignalCycles
         var pwHead = AndelJunction.Heads.First(h => h.Id == "PlzenskaWestbound");
         float gtStop = SignalPath.Station(routePts, pwHead.X, pwHead.Z, out _) - 1;
         float gtExit = SignalPath.LastConflict(routePts, 1.5f, ConflictPaths(plan, pw)) + 1;
+
+        Check(gtExit > 244 && gtExit < 245, "GT exit lies one metre beyond WalkSouth on the long route segment",
+            $"station {gtExit:F2} m");
 
         var track = TrackRows();
         var trackPts = Polyline(track.Select(r => (r.x, r.z)));
@@ -408,8 +444,13 @@ static partial class SignalCycles
         float s0 = MathF.Max(0, stop - worstNeed);
         int i = Array.BinarySearch(st, s0); if (i < 0) i = Math.Max(0, ~i - 1);
         float tx = pts[2 * i + 2] - pts[2 * i], tz = pts[2 * i + 3] - pts[2 * i + 1], tl = MathF.Sqrt(tx * tx + tz * tz);
-        var pole = AndelJunction.FixturePoles.First(p => p.group == head.Id);
-        float hx = pole.x - pts[2 * i], hz = pole.z - pts[2 * i + 1], hl = MathF.Sqrt(hx * hx + hz * hz);
+        // Use the centre vertex of the mounted lamp, including the offset
+        // of its arms from the pole.
+        var plan = AndelJunction.Plan();
+        var model = new SignalHeadModel(plan, AndelJunction.HeadPoses());
+        int centre = 3 * model.Lamps.First(l => l.Group == plan.Index(head.Id)).First;
+        float hx = model.LampPositions[centre] - pts[2 * i], hz = model.LampPositions[centre+2] - pts[2 * i + 1];
+        float hl = MathF.Sqrt(hx * hx + hz * hz);
         worstAngle = MathF.Acos((tx * hx + tz * hz) / (tl * hl)) * 180 / MathF.PI; atNeed = hl;
         Check(worstNeed < 80 && worstAngle < 20, "tram with passengers: the Radlická northbound head is ahead of the cab at the service stopping distance",
             $"needs {worstNeed:F1} m at the track limit; head {worstAngle:F1}° off the track tangent, {atNeed:F1} m away; detector at 80 m; buildings not ray-cast");

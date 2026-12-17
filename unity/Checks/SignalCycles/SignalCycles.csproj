@@ -6,10 +6,17 @@
     <Nullable>disable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <DefineConstants>$(DefineConstants);SIGNAL_CHECK</DefineConstants>
+    <DefineConstants>$(DefineConstants);SIGNAL_CHECK;TRAM_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/PragueDrive/Signals/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
+    <Compile Include="../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
+    <Compile Include="../../Assets/PragueDrive/Traffic/StreetVehicles.cs" />
+    <Compile Include="../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />

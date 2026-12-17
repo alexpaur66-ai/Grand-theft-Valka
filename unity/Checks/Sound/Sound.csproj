@@ -24,6 +24,10 @@
     <Compile Include="../../Assets/PragueDrive/Sound/GtDoorSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/CityClockSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
+    <Compile Include="../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/SignalCycle.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/SignalDispatch.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/AndelJunction.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/WalkingObserver.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/SightLine.cs" />

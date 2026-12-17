@@ -22,6 +22,10 @@
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetVehicles.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
+    <Compile Include="../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/SignalCycle.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/SignalDispatch.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/AndelJunction.cs" />
     <None Include="../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />

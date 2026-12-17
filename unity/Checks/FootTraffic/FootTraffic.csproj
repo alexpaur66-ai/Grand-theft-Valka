@@ -13,6 +13,11 @@
     <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
+    <Compile Include="../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/SignalCycle.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/SignalDispatch.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/AndelJunction.cs" />
+    <Compile Include="../../Assets/PragueDrive/Signals/AndelPlan.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/TramVisit.cs" />
     <None Include="../../Tools/TramRide/doors.csv" Link="TramDoors.csv" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/PragueDrive/Traffic/StreetTraffic.cs" />

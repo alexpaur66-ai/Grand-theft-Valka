@@ -1,12 +1,11 @@
 using System;
 
 // Task 227: pure adapters between the Anděl signal controller and the things
-// that obey it: street traffic on its lanes and the approaching tram. Nothing
-// here touches StreetTraffic.cs or StreetTram.cs. The callers own positions
-// along their own paths; these classes turn a station, a speed and the head's
-// aspect into a stop command, keep a vehicle's commitment once it can no longer
-// stop comfortably, place detector requests, and tell the controller when the
-// junction box is still occupied. See unity/Checks/SignalCycles/hooks.diff.txt.
+// that obey it: street traffic on its lanes and the approaching tram.
+// Callers own positions along their paths. These classes use the station,
+// speed and aspect to issue a stop command, remember a commitment once
+// braking is no longer comfortable, and report detector demand and junction
+// occupancy. See Traffic/JunctionDrive.cs.
 // No allocation after construction.
 namespace PragueDrive.Signals
 {
@@ -26,20 +25,27 @@ namespace PragueDrive.Signals
     public sealed class JunctionOccupancy : IJunctionClearance
     {
         readonly SignalPlan plan;
-        readonly int[] group;   // -1 when the slot is empty
+        readonly int[] group, detector;   // -1 when the slot is empty
 
         public JunctionOccupancy(SignalPlan plan, int slots)
         {
             this.plan = plan ?? throw new ArgumentNullException(nameof(plan));
             group = new int[slots];
-            for (int i = 0; i < slots; ++i) group[i] = -1;
+            detector = new int[slots];
+            Clear();
         }
 
         public int Slots => group.Length;
         public int GroupIn(int slot) => group[slot];
         public void Enter(int slot, int g) => group[slot] = g;
         public void Leave(int slot) => group[slot] = -1;
-        public void Clear() { for (int i = 0; i < group.Length; ++i) group[i] = -1; }
+        public void Clear() { for (int i = 0; i < group.Length; ++i) group[i] = detector[i] = -1; }
+
+        // Live approach demand is independent of both physical occupancy
+        // and the controller's latched button presses. One departing actor
+        // cannot cancel another actor waiting for the same stage.
+        internal void Detect(int slot, int g) => detector[slot] = g;
+        public bool Detected(int g) => Array.IndexOf(detector, g) >= 0;
 
         public int Count
         {
@@ -99,7 +105,7 @@ namespace PragueDrive.Signals
         public readonly JunctionOccupancy Occupancy;
         public readonly SignalApproach Approach;
         readonly int slot;
-        bool committed, inside;
+        bool committed, inside, stopping;
 
         public SignalDispatcher(SignalController controller, JunctionOccupancy occupancy,
             SignalApproach approach, int slot)
@@ -111,17 +117,28 @@ namespace PragueDrive.Signals
 
         public bool Committed => committed;
 
-        void Occupy()
+        public bool Inside => inside;
+
+        // Also publish after motion, before the next controller tick. A late
+        // obstacle can bring a committed driver to rest *before* the line.
+        // It can then wait for another green without holding up other stages.
+        public void Publish(float front, float speed)
         {
+            float rear = front - Approach.Length;
+            inside = front > Approach.StopLine && rear < Approach.Exit;
+            if (rear >= Approach.Exit || front < Approach.StopLine - Approach.Detect - 200
+                || (front <= Approach.StopLine && speed == 0)) committed = false;
+            if (front > Approach.StopLine || front < Approach.StopLine - Approach.Detect)
+                Occupancy.Detect(slot, -1);
             if (inside || committed) Occupancy.Enter(slot, Approach.Group);
             else Occupancy.Leave(slot);
         }
-        public bool Inside => inside;
 
         /// <summary>The vehicle left the approach (teleport, despawn, new run).</summary>
         public void Reset()
         {
-            committed = inside = false;
+            committed = inside = stopping = false;
+            Occupancy.Detect(slot, -1);
             Occupancy.Leave(slot);
         }
 
@@ -133,36 +150,31 @@ namespace PragueDrive.Signals
         {
             var a = Approach;
             float toLine = a.StopLine - front;
-            float rear = front - a.Length;
-
-            if (rear >= a.Exit || toLine > a.Detect + 200) committed = false;
-            inside = front > a.StopLine && rear < a.Exit;
+            Publish(front, speed);
             if (toLine < 0)
             {
-                Occupy();
                 return new StopCommand { Proceed = true, StopIn = float.PositiveInfinity, Committed = committed };
             }
 
-            if (toLine <= a.Detect) Controller.Request(a.Group);
-
             var aspect = Controller.Vehicle(a.Group);
             bool canStop = a.StoppingDistance(speed) <= toLine;
-            if (!committed)
+            // A commitment reserves the box through tail clearance. Decide
+            // once on amber: counting reaction time again during braking
+            // would turn an early-amber stop into a launch.
+            bool mayCommit = aspect == Aspect.Green || (aspect == Aspect.Amber && !stopping);
+            if (!committed && exitClear && !canStop && mayCommit)
             {
-                // Commit only on green or amber, and only once a comfortable stop is no
-                // longer possible. A red or red-amber never commits anyone. A committed
-                // vehicle counts as inside the junction at once, so the controller keeps
-                // every conflicting stage red until its rear has left (late obstacles,
-                // slow turn exits).
-                if ((aspect == Aspect.Green && exitClear) || aspect == Aspect.Amber)
-                    committed = !canStop;
+                committed = true;
+                Occupancy.Enter(slot, a.Group);
             }
-            Occupy();
-            if (committed)
-                return new StopCommand { Proceed = true, StopIn = float.PositiveInfinity, Committed = true };
-            if (aspect == Aspect.Green && exitClear)
-                return new StopCommand { Proceed = true, StopIn = float.PositiveInfinity };
-            return new StopCommand { Proceed = false, StopIn = toLine };
+            stopping = !committed && (aspect != Aspect.Green || !exitClear);
+            Occupancy.Detect(slot, stopping && exitClear && toLine <= a.Detect ? a.Group : -1);
+            return new StopCommand
+            {
+                Proceed = !stopping,
+                StopIn = stopping ? toLine : float.PositiveInfinity,
+                Committed = committed
+            };
         }
     }
 
@@ -198,8 +210,17 @@ namespace PragueDrive.Signals
                 foreach (var line in lines)
                 {
                     for (int j = 0; j + 3 < line.Length; j += 2)
-                        if (Conflicts.Cross(ax, az, bx, bz, line[j], line[j + 1], line[j + 2], line[j + 3]))
-                            last = run + l;
+                    {
+                        if (!Conflicts.Cross(ax, az, bx, bz, line[j], line[j + 1], line[j + 2], line[j + 3]))
+                            continue;
+                        // Cross excludes parallel segments. Interpolate to the
+                        // crossing itself: the GT's segment beyond WalkSouth
+                        // continues another 100 m along Radlická.
+                        float dx = line[j + 2] - line[j], dz = line[j + 3] - line[j + 1];
+                        float t = ((line[j] - ax) * dz - (line[j + 1] - az) * dx)
+                                / ((bx - ax) * dz - (bz - az) * dx);
+                        last = MathF.Max(float.IsNaN(last) ? 0 : last, run + t * l);
+                    }
                     for (int j = 0; j + 1 < line.Length; j += 2)
                     {
                         float vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz;

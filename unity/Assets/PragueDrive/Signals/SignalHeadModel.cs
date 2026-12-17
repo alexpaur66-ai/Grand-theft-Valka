@@ -4,7 +4,7 @@ using System.Collections.Generic;
 // Task 227: drawable signal heads for the Anděl turn as plain vertex data, so
 // the geometry, the facing and the lamp colours can be checked without Unity.
 // SignalHeadView.cs turns it into two meshes: one opaque body mesh for every
-// pole, housing, backplate and visor, and one unlit lamp mesh whose vertex
+// housing, backplate and visor, and one unlit lamp mesh whose vertex
 // colours are rewritten when an aspect changes. Two draw calls for the whole
 // junction. All shapes are original and procedural.
 //
@@ -12,7 +12,7 @@ using System.Collections.Generic;
 // the direction its lamps face, rotated by FacesDeg clockwise from north.
 namespace PragueDrive.Signals
 {
-    public enum LampKind { Red, Amber, Green, WalkStop, WalkGo }
+    public enum LampKind { Red, Amber, Green, WalkStop, WalkGo, Request }
 
     /// <summary>Where one head is drawn. Y is metres above the pole foot.</summary>
     public readonly struct HeadPose
@@ -20,15 +20,16 @@ namespace PragueDrive.Signals
         public readonly string Group;
         public readonly bool Walk;
         public readonly float X, Z, FacesDeg;
+        public readonly float ArmOffset; // head frame +X from the retained pole
         /// <summary>Pole position and why: an existing fixture pole, or a new walk pole.</summary>
         public readonly string Source;
-        public HeadPose(string group, bool walk, float x, float z, float faces, string source)
-        { Group = group; Walk = walk; X = x; Z = z; FacesDeg = faces; Source = source; }
+        public HeadPose(string group, bool walk, float x, float z, float faces, string source, float armOffset = 0)
+        { Group = group; Walk = walk; X = x; Z = z; FacesDeg = faces; Source = source; ArmOffset = armOffset; }
     }
 
     public struct Lamp
     {
-        public int Head, Group, First, Count;
+        public int Head, Group, First, Count, FigureFirst;
         public LampKind Kind;
     }
 
@@ -43,11 +44,12 @@ namespace PragueDrive.Signals
         public readonly List<float> BodyNormals = new List<float>(), LampNormals = new List<float>();
         public readonly List<byte> BodyColors = new List<byte>();
         public readonly List<int> BodyIndices = new List<int>(), LampIndices = new List<int>();
-        public readonly List<Lamp> Lamps = new List<Lamp>();
+        public readonly List<Lamp> Lamps = new List<Lamp>(), RequestLamps = new List<Lamp>();
         public readonly HeadPose[] Poses;
         public readonly bool DrawVehiclePoles;
 
         static readonly byte[] Ink = { 26, 28, 30 }, Pale = { 64, 68, 70 }, Alloy = { 150, 154, 156 };
+        static readonly byte[] ButtonAmber = { 227, 151, 27 }, ButtonPlate = { 183, 190, 188 };
 
         /// <param name="drawVehiclePoles">False when the existing fixture poles carry the
         /// vehicle heads (the default plan: the four fixture poles stay, only their static
@@ -60,7 +62,12 @@ namespace PragueDrive.Signals
                 var p = poses[h];
                 int g = plan.Index(p.Group);
                 if (g < 0 || plan.IsWalk[g] != p.Walk) throw new ArgumentException("Pose for unknown group " + p.Group);
-                if (p.Walk) WalkHead(h, g, p); else VehicleHead(h, g, p);
+                if (p.Walk)
+                {
+                    WalkHead(h, g, p);
+                    if (p.Group == "WalkSouth") RequestButton(h, g, p);
+                }
+                else VehicleHead(h, g, p);
             }
         }
 
@@ -161,33 +168,32 @@ namespace PragueDrive.Signals
             }
         }
 
-        /// <summary>A flat 12-sided lens facing local +Z. Returns its first vertex.</summary>
-        int Lens(in Frame f, float cx, float cy, float z, float r)
+        /// <summary>A flat disk facing local +Z.</summary>
+        void Disc(bool lamp, in Frame f, float cx, float cy, float z, float r, byte[] color)
         {
             const int n = 12;
-            int centre = Vertex(true, f, cx, cy, z, 0, 0, 1, null);
+            int centre = Vertex(lamp, f, cx, cy, z, 0, 0, 1, color);
             for (int i = 0; i < n; ++i)
             {
                 float a = i * 2 * MathF.PI / n;
-                Vertex(true, f, cx + r * MathF.Cos(a), cy + r * MathF.Sin(a), z, 0, 0, 1, null);
+                Vertex(lamp, f, cx + r * MathF.Cos(a), cy + r * MathF.Sin(a), z, 0, 0, 1, color);
             }
+            var idx = lamp ? LampIndices : BodyIndices;
             for (int i = 0; i < n; ++i)
             {
-                LampIndices.Add(centre); LampIndices.Add(centre + 1 + i); LampIndices.Add(centre + 1 + (i + 1) % n);
+                idx.Add(centre); idx.Add(centre + 1 + i); idx.Add(centre + 1 + (i + 1) % n);
             }
-            return centre;
         }
 
-        /// <summary>A simple figure in the lens: standing (stop) or striding (go). Lamp quads.</summary>
-        void Figure(Frame f, float cx, float cy, float z, bool striding)
+        /// <summary>A standing or striding pedestrian pictogram.</summary>
+        void Figure(bool lamp, Frame f, float cx, float cy, float z, float s, bool striding, byte[] color)
         {
             void Bar(float x0, float y0, float x1, float y1, float w)
             {
                 float dx = x1 - x0, dy = y1 - y0, l = MathF.Sqrt(dx * dx + dy * dy);
                 float px = -dy / l * w, py = dx / l * w;
-                Quad(true, f, null, 0, 0, 1, x0 - px, y0 - py, z, x0 + px, y0 + py, z, x1 + px, y1 + py, z, x1 - px, y1 - py, z);
+                Quad(lamp, f, color, 0, 0, 1, x0 - px, y0 - py, z, x0 + px, y0 + py, z, x1 + px, y1 + py, z, x1 - px, y1 - py, z);
             }
-            float s = LensRadius * .9f;
             Bar(cx - .07f * s, cy + .80f * s, cx + .07f * s, cy + .80f * s, .07f * s);           // head
             Bar(cx, cy + .62f * s, cx, cy - .05f * s, .10f * s);                                 // body
             if (striding)
@@ -208,9 +214,17 @@ namespace PragueDrive.Signals
 
         void VehicleHead(int h, int g, in HeadPose p)
         {
-            var f = new Frame(p.X, p.Z, p.FacesDeg);
+            var pole = new Frame(p.X, p.Z, p.FacesDeg);
             float y = VehicleHeight;
-            if (DrawVehiclePoles) Pole(f, y + .2f);
+            if (DrawVehiclePoles) Pole(pole, y + .2f);
+            if (p.ArmOffset != 0)
+            {
+                float half = p.ArmOffset / 2;
+                Box(pole, Alloy, half, y - .18f, 0, MathF.Abs(half) + .06f, .037f, .042f);
+                Box(pole, Alloy, half, y + .18f, 0, MathF.Abs(half) + .06f, .037f, .042f);
+            }
+            pole.World(p.ArmOffset, 0, 0, out float x, out _, out float z);
+            var f = new Frame(x, z, p.FacesDeg);
             Box(f, Pale, 0, y, .03f, .25f, .60f, .02f);          // backplate with a pale border
             Box(f, Ink, 0, y, .055f, .225f, .575f, .008f);
             Box(f, Ink, 0, y, .13f, .165f, .52f, .07f);          // housing
@@ -221,7 +235,7 @@ namespace PragueDrive.Signals
                 float cy = y + LampPitch - i * LampPitch;
                 Visor(f, cy, face, .19f);
                 int first = LampVertices;
-                Lens(f, 0, cy, face + .004f, LensRadius);
+                Disc(true, f, 0, cy, face + .004f, LensRadius, null);
                 Lamps.Add(new Lamp { Head = h, Group = g, Kind = kinds[i], First = first, Count = LampVertices - first });
             }
         }
@@ -230,7 +244,7 @@ namespace PragueDrive.Signals
         {
             var f = new Frame(p.X, p.Z, p.FacesDeg);
             float y = WalkHeight;
-            Pole(f, y + .25f);
+            Box(f, Alloy, 0, y, .014f, .066f, .065f, .051f); // mount on the baked pole
             Box(f, Ink, 0, y, .13f, .15f, .34f, .07f);
             float face = .202f;
             for (int i = 0; i < 2; ++i)
@@ -238,10 +252,31 @@ namespace PragueDrive.Signals
                 float cy = y + .165f - i * .33f;
                 Visor(f, cy, face, .12f);
                 int first = LampVertices;
-                Lens(f, 0, cy, face + .004f, LensRadius * 1.15f);
-                Figure(f, 0, cy, face + .007f, striding: i == 1);
-                Lamps.Add(new Lamp { Head = h, Group = g, Kind = i == 0 ? LampKind.WalkStop : LampKind.WalkGo, First = first, Count = LampVertices - first });
+                Disc(true, f, 0, cy, face + .004f, LensRadius * 1.15f, null);
+                int figure = LampVertices;
+                Figure(true, f, 0, cy, face + .007f, LensRadius * .9f, i == 1, null);
+                Lamps.Add(new Lamp { Head = h, Group = g, Kind = i == 0 ? LampKind.WalkStop : LampKind.WalkGo,
+                    First = first, Count = LampVertices - first, FigureFirst = figure });
             }
+        }
+
+        void RequestButton(int h, int g, in HeadPose p)
+        {
+            // The request is on the pavement side, opposite the signal face.
+            // Original casing and symbol. OSM records only that it is operated by button.
+            var f = new Frame(p.X, p.Z, p.FacesDeg + 180);
+            Box(f, Alloy, 0, 1.135f, .044f, .072f, .061f, .052f);
+            Box(f, ButtonAmber, 0, 1.135f, .096f, .101f, .135f, .050f);
+            Box(f, ButtonPlate, 0, 1.166f, .150f, .070f, .085f, .007f);
+            Figure(false, f, 0, 1.208f, .159f, .031f, true, Ink);
+            Disc(false, f, 0, 1.133f, .160f, .035f, Alloy);
+            Disc(false, f, 0, 1.133f, .168f, .027f, Ink);
+            Disc(false, f, 0, 1.133f, .171f, .009f, ButtonPlate);
+            Box(f, Ink, 0, 1.046f, .149f, .035f, .021f, .006f);
+            int first = LampVertices;
+            Disc(true, f, 0, 1.046f, .156f, .013f, null);
+            RequestLamps.Add(new Lamp { Head = h, Group = g, Kind = LampKind.Request,
+                First = first, Count = LampVertices - first });
         }
 
         // ---- lamp colours ----------------------------------------------------
@@ -254,17 +289,29 @@ namespace PragueDrive.Signals
             {
                 case LampKind.Red: case LampKind.WalkStop:
                     if (lit) { r = 255; g = 46; b = 28; } else { r = 48; g = 16; b = 12; } return;
-                case LampKind.Amber:
+                case LampKind.Amber: case LampKind.Request:
                     if (lit) { r = 255; g = 168; b = 20; } else { r = 46; g = 32; b = 10; } return;
                 default:
                     if (lit) { r = 50; g = 255; b = 170; } else { r = 10; g = 38; b = 30; } return;
             }
         }
 
+        /// <summary>Walk lenses have a dark field and a separately lit figure.</summary>
+        public static void LampVertexColor(in Lamp lamp, int vertex, bool lit, out byte r, out byte g, out byte b)
+        {
+            if (lamp.FigureFirst > lamp.First && vertex < lamp.FigureFirst)
+            {
+                r = 21; g = 25; b = 27;
+            }
+            else LampColor(lamp.Kind, lit, out r, out g, out b);
+        }
+
         /// <summary>Is this lamp lit now. Clearing walk lights flash green at 1 Hz on the
         /// controller clock, so the flash is the same at any frame rate.</summary>
         public static bool Lit(SignalController c, in Lamp lamp)
         {
+            if (lamp.Kind == LampKind.Request)
+                return c.Requested(lamp.Group) && c.Walk(lamp.Group) == WalkAspect.DontWalk;
             if (lamp.Kind == LampKind.WalkStop || lamp.Kind == LampKind.WalkGo)
             {
                 var w = c.Walk(lamp.Group);

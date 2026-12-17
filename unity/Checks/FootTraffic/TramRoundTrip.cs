@@ -32,7 +32,7 @@ static partial class Program
             if (cut == Transfer.View) changed = true;
             if (cut != Transfer.None) Check(visit.Cover == 1, "Exposed platform transfer");
             var previous = tram.Aboard ? default : walk.Body;
-            scene.Vehicles.Step(car, dt, previous);
+            scene.StepVehicles(dt, previous);
             foreach (var b in scene.Vehicles.Boxes)
                 Check(!Overlap(in previous, in b), "Vehicle struck the approaching passenger");
 

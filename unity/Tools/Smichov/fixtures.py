@@ -30,6 +30,19 @@ GOLD = 'eeb63c'
 TIMBER = ['995838', 'bc7542', 'aa6337', 'af7043']
 GLASS = '88becd64'
 
+# Furniture IDs for the four OSM vehicle nodes shown by AndelJunction.HeadPoses.
+# The live models share the existing poles and keep their baked contact boxes.
+LIVE_VEHICLE_SIGNALS = frozenset({
+    '17593435920637', '17594011335395', '17594011335396', '17597581865028',
+})
+
+# Anděl crossing pairs in AndelHeads.cs order, from the fitted pavement.
+WALK_SIGNAL_POLES = (
+    (-221.061, -6.632), (-200.979, -4.105),   # WalkNorth
+    (-196.313, -38.166), (-212.209, -39.903), # WalkSouth
+    (-190.239, -9.490), (-189.356, -30.866),  # WalkEast
+)
+
 # Loose end -> start pairs on the same running line, confirmed against two
 # unsplit OSM tram ways. Tile quantisation left gaps of 4 and 25 cm here.
 # Never infer an electrical connection from proximity alone.
@@ -380,10 +393,16 @@ class Scene:
             self.box(x,.132,-.203,.082,.574,.079,STEEL)
             self.box(x,.39,-.203,.088,.061,.445,STEEL)
 
-    def signal(self, green):
+    def signal(self, green, *, static_head=True):
         self.post(3.90,.075,ALLOY)
         for h in (1.0,1.26):
             self.tube((0,h,0),(0,h+.145,0),.079,PALE if h==1 else RED,8)
+        if static_head:
+            self.signal_head(green)
+        self.box(.074,1.028,.07,.092,.164,.093,GOLD)
+        self.box(.073,1.031,.118,.053,.054,.013,BLACK)
+
+    def signal_head(self, green):
         self.box(0,3.053,.104,.182,.821,.095,INK)
         self.box(0,3.06,.174,.50,1.20,.071,PALE)
         self.box(0,3.06,.221,.455,1.149,.068,BLACK)
@@ -401,8 +420,6 @@ class Scene:
                        for t,u in ((a,0),(b,0),(b,1),(a,1))]
                 self.face(pts,BLACK)
                 self.face(pts[::-1],INK)
-        self.box(.074,1.028,.07,.092,.164,.093,GOLD)
-        self.box(.073,1.031,.118,.053,.054,.013,BLACK)
 
     def plate(self, key, width, height, y, color=STEEL):
         self.post(y-height*.46,.043)
@@ -592,7 +609,8 @@ class Placement:
                     if self.path.distance(Point(x,z))<.8:
                         along = bearing(self.path,s)
                     if self.place(kind,x,z,along+180,.25,.56,13,along+90,1.1):
-                        m.signal(abs(math.cos(math.radians(along-bearing(self.path,s))))>.73)
+                        m.signal(abs(math.cos(math.radians(along-bearing(self.path,s))))>.73,
+                                 static_head=o['id'] not in LIVE_VEHICLE_SIGNALS)
                         self.collision(.085,.085)
                 elif kind=='street_lamp':
                     if self.place(kind,x,z,face,.182,.182,5.4,spacing=1.1):
@@ -885,6 +903,19 @@ class Placement:
         print('Tram wire',round(wires.length),'metres,',len(anchors),'hangers. Distance to nearest hanger',
               np.round(np.percentile(distances,[50,90,100]),1))
 
+    def walk_signal_poles(self):
+        # Run after all other fitting so these posts cannot move any fixture.
+        radius = .096  # includes the galvanized base of the 60 mm post
+        for x, z in WALK_SIGNAL_POLES:
+            foot = rectangle(x, z, radius, radius, 0)
+            if not self.sidewalk.contains(foot) or not self.valid(foot, x, z):
+                raise ValueError(f'Walk signal pole is obstructed at ({x}, {z})')
+            self.mesh.origin(x, elevation(x, z) + CURB, z, 0, self.path.project(Point(x, z)))
+            self.mesh.post(2.70, .06, ALLOY)
+            self.collision(radius, radius)
+            self.placed.append(('walk_signal_pole', x, z, 0, 0))
+            self.counts['walk_signal_pole'] += 1
+
     def validate(self):
         collision = [rectangle(*b) for b in self.collisions]
         if any(self.layers['road'].intersects(obj) for obj in collision):
@@ -933,6 +964,7 @@ def main():
     world.bollards()
     world.tram_wires()
     world.domovy_light()
+    world.walk_signal_poles()
     world.validate()
     if not args.check:
         write_pack(RES/'Fixtures.bytes',list(scene.batches.values()))
