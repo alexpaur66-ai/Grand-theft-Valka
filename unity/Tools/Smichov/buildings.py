@@ -3548,12 +3548,26 @@ class City:
         write_pack(output/'Houses.bytes', meshes)
 
 
-def entrance_paths(road):
-    """Return short inferred drives and paths ending on the existing road.
+PINNED_PATHS = DATA / 'entrance-paths.json'
 
-    The street and collision baker call this before merging paved surfaces.
-    No input files are generated or modified here. The exact same seeded bay
-    layout is used by the art pass so thresholds and paths stay aligned.
+
+def entrance_paths(road):
+    """Return the reviewed short drives and paths that end on the road.
+
+    The street, collision and parking bakers call this before merging paved
+    surfaces. The polygons are pinned in data/entrance-paths.json so a
+    terrain change cannot move the paved layout or reseed the planting.
+    Refresh them deliberately with --pin-entrance-paths.
+    """
+    rows = json.loads(PINNED_PATHS.read_text(encoding='utf-8'))
+    return [Polygon(ring) for ring in rows]
+
+
+def inferred_entrance_paths(road):
+    """Infer short drives and paths from the door bays at the current terrain.
+
+    The exact same seeded bay layout is used by the art pass, so thresholds
+    and paths stay aligned when the pinned file is refreshed from this.
     """
     boundaries = STRtree([LineString(pair) for ring in get_parts(road.boundary)
                           for pair in zip(ring.coords[:-1], ring.coords[1:])])
@@ -3600,10 +3614,21 @@ def build(output, mesh_only):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mesh-only', action='store_true', help='Keep the existing generated textures')
+    parser.add_argument('--pin-entrance-paths', action='store_true',
+                        help='Rewrite data/entrance-paths.json from the door bays at the current terrain')
     parser.add_argument('--check', action='store_true',
                         help='Rebuild in temporary storage and compare the selected outputs byte for byte')
     args = parser.parse_args()
-    if args.check:
+    if args.pin_entrance_paths:
+        import surfaces
+        captured = []
+        surfaces.entrance_paths = lambda road: captured.extend(inferred_entrance_paths(road)) or captured
+        surfaces.district()
+        rows = [np.asarray(p.exterior.coords).tolist() for p in captured]
+        PINNED_PATHS.write_text('[\n' + ',\n'.join(json.dumps(r, separators=(',', ':')) for r in rows) + '\n]\n',
+                                encoding='utf-8')
+        print(f'Pinned {len(rows)} entrance paths')
+    elif args.check:
         with TemporaryDirectory() as tmp:
             build(Path(tmp), args.mesh_only)
             for file in sorted(Path(tmp).iterdir()):
