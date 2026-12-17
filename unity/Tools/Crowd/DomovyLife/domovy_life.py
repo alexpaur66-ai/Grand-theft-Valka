@@ -1,9 +1,10 @@
 """Additional crowd routines around Ženské domovy (tasks 185–187).
 
-Writes rows.csv: extra Promenades.csv rows to append after the 213 production
-rows. The production table is not changed. The script first regenerates the
-production rows with Tools/Crowd/routes.py and refuses to run if they differ
-from the committed Promenades.csv, so the spacing checks use current data.
+Writes rows.csv: the three Promenades.csv rows that follow the original 213
+production rows (indices 213-215, appended by Tools/Crowd/routes.py since tasks
+224-226). The script regenerates the production table with routes.py, refuses
+to run if it differs from the committed Promenades.csv, re-derives the three
+rows against the first 213 and fails if they differ from the appended rows.
 
     python3 -I unity/Tools/Crowd/DomovyLife/domovy_life.py           # write rows.csv, print coverage
     python3 -I unity/Tools/Crowd/DomovyLife/domovy_life.py --check   # fail if rows.csv is stale
@@ -30,6 +31,7 @@ import routes  # noqa: E402
 
 RESOURCES = TOOLS.parent / 'Assets/PragueDrive/Resources'
 PRODUCTION = RESOURCES / 'Crowd/Promenades.csv'
+BASE = 213  # residents before the Ženské domovy rows; indices must not move
 HEADER = 'style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase'
 EDGE = json.loads((TOOLS / 'Smichov/DomovyEdge/sources.json').read_text(encoding='utf-8'))
 COLLISIONS = json.loads((TOOLS / 'Smichov/DomovyEdge/proposed-collisions.json').read_text(encoding='utf-8'))
@@ -164,6 +166,7 @@ def build():
     committed = PRODUCTION.read_text(encoding='ascii').split('\n', 1)[1]
     if '\n'.join(fmt(r) for r in rows) + '\n' != committed:
         raise SystemExit('Promenades.csv differs from routes.py output; rebuild the crowd first')
+    rows, appended = rows[:BASE], rows[BASE:]
     before = coverage(rows, clear)
     space = [shape(r) for r in rows]
     keepouts = [stair_keepout('stairhead_e1', E1_MOUTH), stair_keepout('stairhead_e2', E2_MOUTH)]
@@ -191,6 +194,8 @@ def build():
                *spec['a'], *spec['b'], spec['heading'], rng.random()]
         extra.append(row)
         report.append((spec['name'], geom.length, people, stair, seat))
+    if [fmt(r) for r in appended] != [fmt(r) for r in extra]:
+        raise SystemExit('routes.py rows after the first 213 differ from the derived Ženské domovy rows')
     after = coverage(rows + extra, clear)
     return rows, extra, before, after, report
 

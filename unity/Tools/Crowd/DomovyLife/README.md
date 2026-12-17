@@ -1,6 +1,6 @@
 # Ženské domovy · more life at the court and the E2 stairs (tasks 185–187)
 
-[Tasks 185–187](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7791859183) ask for a few individual routines at the north court, the metro openings or the cycle stands, using the existing crowd roles. This folder measures where the current crowd leaves Ženské domovy empty, proposes three rows for `Crowd/Promenades.csv` and tests them in a scratch replay. The production crowd table and every shared file are unchanged.
+[Tasks 185–187](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7791859183) ask for a few individual routines at the north court, the metro openings or the cycle stands, using the existing crowd roles. This folder measures where the current crowd leaves Ženské domovy empty, proposes three rows for `Crowd/Promenades.csv` and tests them in a scratch replay. Tasks 224–226 added them to the production table, see Integration below.
 
 ```sh
 python3 -m pip install numpy shapely     # as Tools/Smichov
@@ -63,23 +63,15 @@ Each row must pass, against the current data:
 
 No Unity editor or player ran. The renderer, animation, the real camera and sound were not checked.
 
-## Integration
+## Integration (tasks 224–226)
 
-The rows only need to be appended. Existing residents keep their indices (0–212), so every identifier other checks use stays the same, including the locker customer (last row, role 5) and the three seated residents.
+The rows are now in the game. `Tools/Crowd/routes.py` appends them as literal rows after the locker customer, so the random sequence and the first 213 rows are unchanged and `Promenades.csv` gains lines 215–217. Existing residents keep their indices (0–212), including the locker customer (212, role 5) and the three seated residents, so the walking measurements keep their baseline.
 
-1. In `Tools/Crowd/routes.py`, at the end of `place()` just before `return rows`, after the locker customer row, add:
+- `Checks/Crowd` (`DomovyRows`) fails if the header plus first 213 rows no longer hash to the pre-integration SHA-256 `ec4ad0a6…705b251`, if rows 213–215 move or change style or role, if resident 212 is not the locker customer, or if any span comes within 1.0 m of the main door node 3808331000 (currently 1.04 m).
+- `domovy_life.py` and its tests now treat the first 213 routes.py rows as the baseline and fail if the appended rows differ from the ones derived here. The replay and `scratch_checks.sh` append `rows.csv` only when the production table does not already end with it.
+- With the integrated table: Crowd (216 residents, 15,593 clear points, 3 seated), FootTraffic (28 public seats at 10/60/144 Hz, both flats' doors, enter/exit and return to the GT), SideStreets (both walks from Ostrovského to the main entrance), Umbrellas (94 carriers in the pause test, 92 before; the six drive starts still see 39), Sound, Packs and this replay all pass. `python3 unity/Tools/metadata.py` reports no new assets.
 
-   ```python
-       # Ženské domovy, Tools/Crowd/DomovyLife (tasks 185–187): the central
-       # court path to the main door and the E2 stair mouth.
-       rows.append([9, 0, .9892, .9527, 1.24, .35, -80.2623, -353.4084, -76.7587, -372.8479, 0, .1517])
-       rows.append([10, 0, 1.0094, 1.0363, 1.31, .6, -28.3878, -414.6797, -40.9983, -417.5155, 0, .4761])
-       rows.append([7, 1, .9983, .8981, 0, 0, -41.3, -422.8, -41.3, -422.8, 53.3344, .5815])
-   ```
-
-   Literal rows keep the existing random sequence and the new values exactly. Then run `python3 unity/Tools/Crowd/routes.py`; `Promenades.csv` gains lines 215–217.
-2. Run Packs, Crowd, FootTraffic, Umbrellas and Sound as in [the crowd README](../README.md#rebuilding). After the merge this folder's generator and tests no longer apply, because they expect 213 production rows and would find the new rows already present.
-3. Update the counts in `Tools/Crowd/README.md` (213 → 216 residents, 138 → 140 walkers).
+To change a row, edit it in `routes.py`, rerun `routes.py`, then `domovy_life.py` (it rewrites `rows.csv` and the coverage table) and update the hash in `Checks/Crowd` only if the original rows were meant to change.
 
 **Open points for review.** The crowd README says the central court path was left open for the main door. Row 213 now uses it. Residents step aside for the player, and the approach replay passes, but please judge it in the player. The E2 waiting person stands on the 1.7 m pavement round the west end. Row 215 is the one to drop if it feels in the way.
 

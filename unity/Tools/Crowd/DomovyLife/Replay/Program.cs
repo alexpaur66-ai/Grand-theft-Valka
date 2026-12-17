@@ -1,5 +1,5 @@
 // Scratch StreetLife replay for the DomovyLife rows (tasks 185–187).
-// Loads the production Promenades.csv with rows.csv appended. Nothing in
+// Loads the production Promenades.csv (rows.csv appended if absent). Nothing in
 // Resources is changed. Run: dotnet run -c Release --project unity/Tools/Crowd/DomovyLife/Replay
 using System;
 using System.Collections.Generic;
@@ -17,7 +17,12 @@ internal static class Program
     static readonly string Track = File.ReadAllText(Root+"Track.csv");
     static readonly string Production = File.ReadAllText(Root+"Promenades.csv");
     static readonly string[] Extra = File.ReadAllLines(Root+"rows.csv").Skip(1).Where(l => l.Length > 0).ToArray();
-    static readonly string Merged = Production.TrimEnd('\n') + "\n" + string.Join("\n", Extra) + "\n";
+    // Since tasks 224–226 the production table already ends with these rows;
+    // append them only when replaying against an older table.
+    static readonly bool Integrated = Production.TrimEnd('\n').Split('\n').TakeLast(Extra.Length).SequenceEqual(Extra);
+    static readonly string Original = Integrated
+        ? string.Join("\n", Production.TrimEnd('\n').Split('\n').SkipLast(Extra.Length)) + "\n" : Production;
+    static readonly string Merged = Integrated ? Production : Production.TrimEnd('\n') + "\n" + string.Join("\n", Extra) + "\n";
     static int failures;
 
     static void Check(bool ok, string message)
@@ -40,7 +45,7 @@ internal static class Program
 
     static void Main()
     {
-        var baseline = new StreetLife(Production, Ground, Track);
+        var baseline = new StreetLife(Original, Ground, Track);
         var street = new StreetLife(Merged, Ground, Track);
         int first = baseline.Residents.Length;
         Check(street.Residents.Length == first + Extra.Length && Extra.Length == 3,
