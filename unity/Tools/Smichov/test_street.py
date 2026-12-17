@@ -64,6 +64,15 @@ class BorderContact(unittest.TestCase):
         self.assertEqual(len(out.geoms), 3)
         self.assertAlmostEqual(out.area, 4)
 
+    def test_collection_without_polygons_is_empty(self):
+        # A layer that only meets the tile along its edge and at a corner.
+        lines = sh.GeometryCollection([sh.LineString([(336, -150), (336, -80)]), sh.Point(336, -48)])
+        out = street.areas_only(lines)
+        self.assertTrue(out.is_empty)
+        self.assertEqual(out.area, 0)
+        touching = sh.MultiPolygon([sh.box(336, -150, 408, -80), sh.box(336, -48, 400, 0)])
+        self.assertIsNone(street.triangles(touching, TILE, False, refine=False))
+
 
 if __name__ == '__main__':
     unittest.main()
