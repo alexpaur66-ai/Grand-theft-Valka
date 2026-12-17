@@ -1,0 +1,12 @@
+{
+  "apartment_windows": 30234,
+  "street_facing": 4295,
+  "unlit_before": 0.583,
+  "full_before": 0.156,
+  "lit_after": 0.3,
+  "dim_after": 0.105,
+  "screen_after": 0.086,
+  "neighbour_pairs": 3101,
+  "alike_neighbours_before": 0.115,
+  "alike_neighbours_after": 0.019
+}
