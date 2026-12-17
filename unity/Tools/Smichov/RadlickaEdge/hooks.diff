@@ -1,0 +1,13 @@
+diff --git a/unity/Assets/PragueDrive/Packs/MeshPack.cs b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+index ed49be5..e8b42b3 100644
+--- a/unity/Assets/PragueDrive/Packs/MeshPack.cs
++++ b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+@@ -17 +17 @@ namespace PragueDrive
+-            "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge", "Smichov/DomovyLife",
++            "Smichov/Tactile", "Smichov/Terminal", "Smichov/Domovy", "Smichov/DomovyEdge", "Smichov/DomovyLife", "Smichov/RadlickaEdge",
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+index 6a00b3c..e3c2879 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+@@ -308,0 +309 @@ namespace PragueDrive
++                            art.Load("Smichov/RadlickaEdge", transform);

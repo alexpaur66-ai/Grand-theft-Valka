@@ -1,0 +1,115 @@
+{
+ "face": 17,
+ "u": [
+  4.0,
+  63.381
+ ],
+ "render_underside": 6.915,
+ "socle_bottom": 5.531,
+ "windows": [
+  [
+   47.263,
+   48.163,
+   6.2734,
+   6.715
+  ],
+  [
+   49.202,
+   50.102,
+   6.2246,
+   6.715
+  ],
+  [
+   51.479,
+   52.379,
+   6.1671,
+   6.715
+  ],
+  [
+   53.419,
+   54.319,
+   6.12,
+   6.715
+  ],
+  [
+   55.696,
+   56.596,
+   6.066,
+   6.715
+  ],
+  [
+   57.636,
+   58.536,
+   6.0175,
+   6.715
+  ],
+  [
+   59.913,
+   60.813,
+   5.9638,
+   6.6638
+  ],
+  [
+   61.852,
+   62.752,
+   5.9184,
+   6.6184
+  ]
+ ],
+ "slabs": 126,
+ "edging_runs": [
+  [
+   119,
+   4.0,
+   63.0
+  ],
+  [
+   12,
+   7.0,
+   12.5
+  ],
+  [
+   62,
+   14.0,
+   44.5
+  ],
+  [
+   37,
+   45.0,
+   63.0
+  ]
+ ],
+ "triangles": {
+  "RadlickaEdge · socle and sills": 1580,
+  "RadlickaEdge · joints": 122,
+  "RadlickaEdge · semi-basement windows": 1056,
+  "RadlickaEdge · lawn edging": 452
+ },
+ "dead_cells_total": [
+  2717,
+  2714
+ ],
+ "verge_patch_m2": [
+  323,
+  321
+ ],
+ "deepest_upright_from_wall_m": 0.1,
+ "upright_u_range": [
+  4.0,
+  63.381
+ ],
+ "highest_upright_above_ground_m": 1.333,
+ "edging_lift_m": [
+  0.0075,
+  0.0081
+ ],
+ "nearest_walker_route_to_wall_zone_m": 8.683,
+ "walker_routes_within_clearance": 0,
+ "protected_places_m": {
+  "mapped north entrance (node 3808331000)": 38.89,
+  "E2 metro mouth (node 1119424623 approach)": 69.59,
+  "E1 metro mouth (node 1119424644)": 82.8,
+  "bus stop Na Knizeci W (node 25675275)": 86.33
+ },
+ "generator_door_gap_m": 1.077
+}
