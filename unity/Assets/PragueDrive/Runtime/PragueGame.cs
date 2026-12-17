@@ -71,7 +71,8 @@ namespace PragueDrive
                     return mark != null ? PhotoKey + "    " + mark.Title + "     /     " +
                         (PadReady ? "Y / F" : "F") + "    Frame in photo mode" : "";
                 }
-                if (!gt.HasDoors) return EnterKey + "    Get in";
+                if (!gt.HasDoors || (Car.IsSaloon && !walk.TryGetGtDoor(out _, out _, out _)))
+                    return EnterKey + "    Get in";
                 if (!door.Held && Notice == DoorBlocked) return DoorBlocked;
                 if (door.Held) return door.Open < .9f
                     ? InteractKey + "    Close door     /    Step back along the car to open wider"
@@ -116,9 +117,9 @@ namespace PragueDrive
         MeshLibrary art;
         DistrictGround ground;
         SightLine sight;
-        GtView vltava, crossover;
-        GtView gt => Car.IsCrossover ? crossover : vltava;
-        bool crossoverUnavailable;
+        GtView vltava, crossover, saloon;
+        GtView gt => Car.IsSaloon ? saloon : Car.IsCrossover ? crossover : vltava;
+        bool crossoverUnavailable, saloonUnavailable;
         GtDoorMotion door;
         GtSkidView skids;
         internal RoadGuide Guide { get; private set; }
@@ -525,7 +526,7 @@ namespace PragueDrive
                 Presentation.Snap(Car); // nothing stepped the car while on foot
                 rig.Snap(Ride);
                 waitForRelease = movingKeyHeld;
-                Show((Car.IsCrossover ? "Crossover" : "Vltava GT") + "    /    " + rig.Name);
+                Show(CarName + "    /    " + rig.Name);
             }
             else
             {
@@ -564,35 +565,66 @@ namespace PragueDrive
             Mix();
         }
 
-        bool SwitchVehicle(bool movingKeyHeld)
+        internal string CarName => Car.IsSaloon ? "City Saloon" : Car.IsCrossover ? "Crossover" : "Vltava GT";
+
+        // Lazy loading keeps the first startup small. A missing optional car
+        // must still leave another valid choice and keep the current car intact.
+        bool EnsureCar(VehicleBody requested)
+        {
+            if (requested == VehicleBody.Gt) return true;
+            bool small = requested == VehicleBody.Saloon;
+            if (small ? saloon != null : crossover != null) return true;
+            if (small ? saloonUnavailable : crossoverUnavailable) return false;
+            var mount = Child(small ? "City saloon" : "Crossover");
+            try
+            {
+                var view = new GtView(art, mount.transform, requested);
+                if (small) saloon = view;
+                else crossover = view;
+                return true;
+            }
+            catch (Exception error)
+            {
+                if (small) saloonUnavailable = true;
+                else crossoverUnavailable = true;
+                mount.SetActive(false);
+                Destroy(mount);
+                Debug.LogException(error);
+                return false;
+            }
+        }
+
+        static VehicleBody NextCar(VehicleBody current) => current == VehicleBody.Gt ? VehicleBody.Crossover
+            : current == VehicleBody.Crossover ? VehicleBody.Saloon : VehicleBody.Gt;
+
+        bool SwitchVehicle(bool movingKeyHeld, VehicleBody? requested = null)
         {
             if (Car.BodySpeed > WalkModel.MaxExitSpeed)
             {
                 Show("Hold Space to stop before changing cars");
                 return false;
             }
-            // Load once on first use. Keep the GT available if this optional
-            // resource is missing or its part layout is out of date.
-            if (crossover == null && !crossoverUnavailable)
+            var previous = gt;
+            VehicleBody choice = requested ?? NextCar(Car.Body);
+            if (choice == Car.Body) return false;
+            string reason = null;
+            if (!EnsureCar(choice)) reason = choice == VehicleBody.Saloon ? "Saloon unavailable" : "Crossover unavailable";
+            else if (!Car.TrySwitchVehicle(choice)) reason = "Saloon needs more room";
+            if (reason != null)
             {
-                var mount = Child("Second car");
-                try { crossover = new GtView(art, mount.transform, true); }
-                catch (Exception error)
+                // A saved parking spot must restore exactly the requested car.
+                // Free selection can skip a longer body blocked by a close wall.
+                choice = NextCar(choice);
+                if (requested.HasValue || choice == Car.Body || !EnsureCar(choice) || !Car.TrySwitchVehicle(choice))
                 {
-                    crossoverUnavailable = true;
-                    mount.SetActive(false);
-                    Destroy(mount);
-                    Debug.LogException(error);
+                    Show(reason);
+                    return false;
                 }
             }
-            if (crossover == null) { Show("Crossover unavailable"); return false; }
-
-            var previous = gt;
-            if (!Car.TrySwitchVehicle()) return false;
             ClearReplay();
             Presentation.Snap(Car); // new body and wheelbase
             CancelWalkBack();
-            ChallengeVehicleChanged(!Car.IsCrossover);
+            ChallengeVehicleChanged(Car.Body == VehicleBody.Gt);
             previous.SetSeat(false);
             previous.SetActive(false);
             CloseGt();
@@ -606,7 +638,7 @@ namespace PragueDrive
             PlaceCar(false, false);
             Follow(0);
             Mix();
-            Show((Car.IsCrossover ? "Crossover" : "Vltava GT") + "    /    " + rig.Name);
+            Show(CarName + "    /    " + (reason ?? rig.Name));
             return true;
         }
 
@@ -990,7 +1022,7 @@ namespace PragueDrive
                 {
                     Show(gt.CyclePaint());
                     ClearReplay();
-                    if (!Car.IsCrossover) RememberPreferences();
+                    if (Car.Body == VehicleBody.Gt) RememberPreferences();
                 }
                 else Show("Hold Space to stop before changing paint");
             }
@@ -1011,13 +1043,15 @@ namespace PragueDrive
                 rig.Cycle(Ride);
                 Show(rig.Name);
             }
-            if (!OnFoot && Car.IsCrossover && Input.GetKeyDown(KeyCode.O))
+            if (!OnFoot && Car.Body != VehicleBody.Gt && Input.GetKeyDown(KeyCode.O))
                 Show("Gloves are available in the GT");
             else if (!OnFoot && Input.GetKeyDown(KeyCode.O))
             {
                 Show(vltava.ToggleGloves() ? "Gloves on    /    Driver’s seat" : "Gloves off");
                 RememberPreferences();
             }
+            else if (!OnFoot && Car.IsSaloon && Input.GetKeyDown(KeyCode.I))
+                Show("City Saloon    /    Hold B to look back");
             else if (!OnFoot && Input.GetKeyDown(KeyCode.I))
             {
                 liveMirror = !liveMirror;
@@ -1155,7 +1189,7 @@ namespace PragueDrive
 
         void UpdateMirrors()
         {
-            bool capture = liveMirror && State == Mode.Driving && InSeat;
+            bool capture = liveMirror && State == Mode.Driving && InSeat && !Car.IsSaloon;
             bool gtReady = vltava?.UpdateMirror(lens, capture && !Car.IsCrossover) ?? true;
             bool crossReady = crossover?.UpdateMirror(lens, capture && Car.IsCrossover) ?? true;
             if (capture && !(Car.IsCrossover ? crossReady : gtReady))

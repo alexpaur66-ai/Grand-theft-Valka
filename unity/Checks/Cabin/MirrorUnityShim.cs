@@ -198,6 +198,7 @@ namespace UnityEngine
         public static Vector3 forward => new Vector3(0, 0, 1);
         public Vector3(float x,float y,float z) { this.x=x; this.y=y; this.z=z; }
         public float sqrMagnitude => x*x+y*y+z*z;
+        public Vector3 normalized => new Vector3(x / MathF.Sqrt(sqrMagnitude), y / MathF.Sqrt(sqrMagnitude), z / MathF.Sqrt(sqrMagnitude));
         public static Vector3 operator -(Vector3 a,Vector3 b) => new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);
     }
     readonly struct Vector4
@@ -208,12 +209,14 @@ namespace UnityEngine
     struct Quaternion
     {
         public Vector3 LookForward, LookUp;
-        public Quaternion(float x, float y, float z, float w) { LookForward = LookUp = default; }
+        // Record the command angles on the cockpit's fixed X tilt and local Z pivots.
+        internal float Pitch, Twist;
+        public Quaternion(float x, float y, float z, float w) { LookForward = LookUp = default; Pitch = Twist = 0; }
         public static Quaternion LookRotation(Vector3 f, Vector3 up) => new Quaternion { LookForward = f, LookUp = up };
-        public static Quaternion Euler(float p,float y,float r) => default;
+        public static Quaternion Euler(float p,float y,float r) => new Quaternion { Pitch = p, Twist = r };
         public static float Angle(Quaternion a,Quaternion b) => 0;
-        public static Quaternion AngleAxis(float angle, Vector3 axis) => default;
-        public static Quaternion operator *(Quaternion a, Quaternion b) => default;
+        public static Quaternion AngleAxis(float angle, Vector3 axis) => new Quaternion { Twist = axis.z * angle };
+        public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion { Pitch = a.Pitch + b.Pitch, Twist = a.Twist + b.Twist };
     }
 }
 

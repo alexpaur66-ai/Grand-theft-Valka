@@ -46,7 +46,7 @@ namespace PragueDrive
                 Slip = car.Slip, Bump = car.Bump, Impact = car.Impact,
                 Gear = car.Gear, Braking = car.Braking, Roll = car.Roll,
                 Volume = volume, Cockpit = cockpit, Horn = horn, Paused = paused,
-                Crossover = car.IsCrossover,
+                Crossover = car.IsCrossover, Saloon = car.IsSaloon,
                 Cobbles = car.SurfaceWeight(DriveSurfaceKind.Cobble),
                 Paving = car.SurfaceWeight(DriveSurfaceKind.Sidewalk),
                 Grass = car.SurfaceWeight(DriveSurfaceKind.Grass),

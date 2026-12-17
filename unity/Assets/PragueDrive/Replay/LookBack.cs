@@ -101,7 +101,7 @@ namespace PragueDrive.LookBack
             double time = clock + seconds;
             double travel = Math.Sqrt((frame.Pose.X - last.Frame.Pose.X) * (frame.Pose.X - last.Frame.Pose.X)
                 + (frame.Pose.Z - last.Frame.Pose.Z) * (frame.Pose.Z - last.Frame.Pose.Z));
-            bool cut = cutPending || seconds > MaxGapSeconds || frame.Pose.Crossover != last.Frame.Pose.Crossover
+            bool cut = cutPending || seconds > MaxGapSeconds || frame.Pose.Body != last.Frame.Pose.Body
                 || travel > MaxTickTravel * 240 * Math.Min(seconds, .25) + .3;
             cutPending = false;
             clock = time;
@@ -112,7 +112,7 @@ namespace PragueDrive.LookBack
                 return true;
             }
             // Expected roll from the ground speed, as DriveRecorder does with WheelRate.
-            double radius = WheelRadius(frame.Pose.Crossover);
+            double radius = WheelRadius(frame.Pose.Body);
             double expected = (.5 * ((double)last.Frame.Speed + frame.Speed)) / radius * 180 / Math.PI * seconds;
             var next = new Entry
             {
@@ -208,7 +208,8 @@ namespace PragueDrive.LookBack
         // DriveModel's (−360°, 360°) wheel convention, kept non-negative here.
         static float Wrap(double degrees) { double a = degrees % 360; if (a < 0) a += 360; return (float)(a >= 360 ? 0 : a); }
 
-        static double WheelRadius(bool crossover) => crossover ? .32391 : DriveModel.TyreRadius;
+        static double WheelRadius(VehicleBody body) => body == VehicleBody.Crossover ? .32391
+            : body == VehicleBody.Saloon ? DriveModel.Saloon.TyreRadius : DriveModel.TyreRadius;
 
         static bool Finite(in LookBackFrame f)
         {

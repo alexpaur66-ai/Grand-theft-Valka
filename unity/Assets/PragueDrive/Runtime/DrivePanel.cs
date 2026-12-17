@@ -104,7 +104,7 @@ namespace PragueDrive
             "T    N", "Radio on or off, next track",
             "I    O", "Live mirror   /   GT gloves",
             "Z", "Change paint while stopped",
-            "F5", "Swap GT and crossover while stopped",
+            "F5", "Cycle through three cars at rest",
             "P    M    ESC", "Open or close the map"
         };
 
@@ -322,7 +322,7 @@ namespace PragueDrive
                 : game.OnTram ? TramKeys : game.OnFoot ? WalkingKeys : Bindings;
             string title = xboxKeys ? "XBOX CONTROLS" : extraKeys ? "EXTRAS" : game.InPrintShop ? "FOTOGRAFIE" : game.Indoors ? "AT HOME"
                 : game.OnTram ? "ON TRAM" : game.OnFoot ? "ON FOOT"
-                : game.Car.IsCrossover ? "CROSSOVER" : "DRIVING THE GT";
+                : game.Car.IsSaloon ? "CITY SALOON" : game.Car.IsCrossover ? "CROSSOVER" : "DRIVING THE GT";
             Text(b, y + 30, 153, 32, title, 21, Mint, compact);
             float rowHeight = Mathf.Min(26, 700f / controls.Length);
             for (int i = 0; i < controls.Length; i += 2)
@@ -396,7 +396,7 @@ namespace PragueDrive
             Text(left + 11, top + 157, 202, 20, Attribution + "  /  " + TerrainCredit, 12, Steel, compact);
             if (game.OnFoot && !game.OnTram) Parking(game, left, top - 44);
             else if (!game.OnFoot && !game.InSeat) Speedometer(game, car);
-            else if (game.InSeat && car.IsCrossover) CrossoverLights(game, car);
+            else if (game.InSeat && car.Body != VehicleBody.Gt) SeatIndicators(game, car);
             var radio = game.Radio;
             if (!game.OnTram && radio && radio.Powered && !game.Muted && game.CarDistance < 16)
             {
@@ -481,7 +481,7 @@ namespace PragueDrive
             bool beside = game.CanEnter;
             Box(x + 8, y + 7, 24, 24, Mint, beside ? 4 : 12);
             Text(x + 8, y + 6, 24, 24, beside ? "F" : "P", 18, Ink, compact, TextAnchor.MiddleCenter);
-            if (beside) Text(x + 42, y, 166, 36, game.Car.IsCrossover ? "GET IN CROSSOVER" : "GET IN THE GT", 17, Cream, compact);
+            if (beside) Text(x + 42, y, 166, 36, game.Car.IsSaloon ? "GET IN SALOON" : game.Car.IsCrossover ? "GET IN CROSSOVER" : "GET IN THE GT", 17, Cream, compact);
             else
             {
                 int metres = Mathf.RoundToInt(game.CarDistance);
@@ -490,7 +490,7 @@ namespace PragueDrive
                     lastCarMetres = metres;
                     carDistance = metres.ToString(CultureInfo.InvariantCulture) + " m";
                 }
-                Text(x + 42, y, 93, 36, game.Car.IsCrossover ? "CROSSOVER" : "VLTAVA GT", 17, Cream, compact);
+                Text(x + 42, y, 93, 36, game.Car.IsSaloon ? "SALOON" : game.Car.IsCrossover ? "CROSSOVER" : "VLTAVA GT", 17, Cream, compact);
                 Text(x + 132, y, 71, 36, carDistance, 17, Mint, compact, TextAnchor.MiddleRight);
             }
         }
@@ -523,7 +523,7 @@ namespace PragueDrive
 
         // The two physical gauges show speed and rpm. Keep the remaining
         // indications together in the corner, clear of the steering wheel.
-        void CrossoverLights(PragueGame game, DriveModel car)
+        void SeatIndicators(PragueGame game, DriveModel car)
         {
             float x = width - 236, y = height - 66;
             Box(x, y, 208, 38, Ink, 6);
@@ -553,7 +553,7 @@ namespace PragueDrive
                 bool active = car.Rpm > (i + .5f) * 300;
                 Box(x + 13 + i * 8, y + 83, 6, 9, active ? (i < 18 ? Mint : Hot) : Slate);
             }
-            Text(x + 13, y + 98, 118, 25, car.Braking ? "BRAKE" : car.IsCrossover ? "CROSSOVER" : "VLTAVA  GT", 15, car.Braking ? Hot : Steel, compact);
+            Text(x + 13, y + 98, 118, 25, car.Braking ? "BRAKE" : car.IsSaloon ? "SALOON" : car.IsCrossover ? "CROSSOVER" : "VLTAVA  GT", 15, car.Braking ? Hot : Steel, compact);
             Text(x + 102, y + 96, 85, 28, game.Lights ? "LIGHTS" : "", 14, Mint, compact, TextAnchor.MiddleRight);
             if (game.LeftBlink) Text(x + 5, y - 37, 76, 31, "<  LEFT", 22, Mint, compact);
             if (game.RightBlink) Text(x + 126, y - 37, 74, 31, "RIGHT  >", 22, Mint, compact);

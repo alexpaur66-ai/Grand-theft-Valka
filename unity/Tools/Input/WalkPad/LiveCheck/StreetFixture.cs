@@ -32,9 +32,8 @@ namespace PragueDrive
         readonly StopFixture platformDisplays;
         readonly CameraRig rig = new();
         readonly GtView vltava = new();
-        GtView crossover = new();
-        GtView gt => Car.IsCrossover ? crossover : vltava;
-        bool crossoverUnavailable;
+        GtView crossover = new(), saloon = new();
+        bool crossoverUnavailable, saloonUnavailable;
         readonly object art;
         readonly DrivePanel dashboard = new();
         readonly FlatView flats = new();
@@ -197,7 +196,7 @@ namespace PragueDrive
             if (frames == 1)
             {
                 RequireCurrentCapture();
-                Require(replayTape.TrySample(0, out var frame, out _) && frame.Pose.Crossover == Car.IsCrossover &&
+                Require(replayTape.TrySample(0, out var frame, out _) && frame.Pose.Body == Car.Body &&
                     frame.WorldTime == DriveTime, "The first frame after clear reused the old ride or clock");
             }
         }
@@ -305,7 +304,7 @@ namespace PragueDrive
         sealed class GtView
         {
             internal GtView() {}
-            internal GtView(object art, object mount, bool crossover) {}
+            internal GtView(object art, object mount, VehicleBody model) {}
             internal bool HasDoors => true;
             internal void SetActive(bool value) {}
             internal void SetOccupied(bool value) {}
