@@ -126,7 +126,7 @@ namespace PragueDrive
 
         void Present(DriveModel car, float dt, DriveObstacle walker, Vector2 observer)
         {
-            var vehicle = new StreetLife.Vehicle(car.X, car.Z, car.Yaw, car.Speed);
+            var vehicle = new StreetLife.Vehicle(car);
             bool yielding = false;
             for (int i = 0; i < People.Length; i++)
             {

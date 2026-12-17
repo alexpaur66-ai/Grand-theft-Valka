@@ -16,6 +16,8 @@ namespace PragueDrive
             public const float HalfWheelbase = 1.21f, HalfTrack = .68f, TyreRadius = .285f;
             public const float HalfLength = 2.15f, TyreWidth = .165f;
             public const float InnerLock = 24f, BumpStop = .075f, Droop = .090f;
+            public const float HingeX = -.810f, HingeY = .240f, HingeZ = .800f;
+            public const float AxisY = .99364f, AxisZ = .11261f, OpenDegrees = 68f;
             public static readonly float RackLock = Atan(2 * HalfWheelbase /
                 (HalfTrack + 2 * HalfWheelbase / Tan(InnerLock / Degrees)));
             public const float StepReach = .28f;          // tread corner reach for kerb lips

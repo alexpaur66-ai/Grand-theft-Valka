@@ -244,16 +244,13 @@ namespace PragueDrive
 #endif
         }
 
-        static DriveObstacle Player(DriveModel car) =>
-            new DriveObstacle(car.X, car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, car.Yaw);
-
         // Only called on player teleport. Ordinary traffic never warps away.
         public void MakeRoom(DriveModel car)
         {
             foot = default;
             retry = walkerHold = 0;
             Aboard = waiting = false;
-            var player = Player(car);
+            var player = car.ContactBox;
             if (pose.Occupied(in player, .15f))
             {
                 float preferred = returnService || Station > end * .5f ? Start : andel - 4;
@@ -281,7 +278,7 @@ namespace PragueDrive
             // A rider stands inside the coach. Their body must not stop it.
             foot.Observe(Aboard ? default : walker, seconds);
             if (waiting && !Aboard && !NearStop(foot)) waiting = false;
-            var player = Player(car);
+            var player = car.ContactBox;
             // Match the GT's 250 ms limit and use a fixed clock so station
             // approaches and bell strikes do not vary with the render rate.
             steps += Math.Min(.25, seconds) * TickRate;
@@ -322,7 +319,7 @@ namespace PragueDrive
             if (!NearStop(probe)) return TramWait.TooFar;
             // A player cannot move the parked car once aboard. Check the
             // whole ride even when the coach has arrived on its own.
-            var result = Blocked(Player(car), in walker);
+            var result = Blocked(car.ContactBox, in walker);
             if (result != TramWait.Moved) return result;
             // The return coach always approaches physically, including
             // when it is finishing its empty run back to the platform.
@@ -401,7 +398,7 @@ namespace PragueDrive
             if (!SafeAlighting) return false;
             Door(door, out float x, out float z, out _, out _);
             var landing = new DriveObstacle(x, z, .45f, .45f, Frame.Yaw);
-            return !DriveObstacle.Overlap(Player(car), in landing, .1f);
+            return !DriveObstacle.Overlap(car.ContactBox, in landing, .1f);
         }
 
         /// <summary>

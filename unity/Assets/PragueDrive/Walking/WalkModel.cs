@@ -15,6 +15,7 @@ namespace PragueDrive
         readonly Func<float, float, DriveSurface> sample;
         DriveModel car;
         DriveObstacle parked;
+        VehicleBody parkedBody;
         Vector2 point, velocity, residual;
         double ticks, distance;
         float eyeOffset, eyeRate, parkedYaw;
@@ -127,16 +128,22 @@ namespace PragueDrive
             return found;
         }
 
+        // v3 driver pocket and discrete passenger-side fallback. The walker
+        // is an axis-aligned 560 mm square even at an oblique car heading.
+        Vector2 SaloonLanding(int side) => side < 0
+            ? Center - Right * 1.34f + new Vector2(parked.S, parked.C) * .02f
+            : Center + Right * 1.331f;
+
         bool TryExit(DriveModel gt, bool preview)
         {
-            if (Active || gt.BodySpeed > MaxExitSpeed) return false;
-            parked = new DriveObstacle(gt.X, gt.Z, DriveModel.HalfWidth, DriveModel.HalfLength, gt.Yaw);
+            if (Active || !(gt.BodySpeed <= MaxExitSpeed)) return false;
+            parked = gt.ContactBox;
             Vector2 forward = new Vector2(parked.S, parked.C);
             for (int side = -1; side <= 1; side += 2)
             {
                 Vector2 outward = Right*side;
                 Vector2 door = Center + outward*DriveModel.HalfWidth;
-                Vector2 feet = door + outward*.72f;
+                Vector2 feet = gt.IsSaloon ? SaloonLanding(side) : door + outward*.72f;
                 if (!Passage(door, feet, gt.BodyHeight, false, out var landing)) continue;
                 // Leave an escape route on at least one side of the landing.
                 if (!Passage(feet, feet + forward*.55f, landing.Height, true, out _) &&
@@ -145,6 +152,7 @@ namespace PragueDrive
                 if (preview) return true;
                 gt.Park();
                 car = gt;
+                parkedBody = gt.Body;
                 point = feet;
                 GroundY = landing.Height;
                 Surface = landing.Kind;
@@ -158,7 +166,7 @@ namespace PragueDrive
 
         internal bool AtParkedVehicle(DriveModel vehicle) =>
             Active && ReferenceEquals(car, vehicle) && car.X == parked.X && car.Z == parked.Z &&
-            car.Yaw == parkedYaw && Abs(car.Speed) <= MaxExitSpeed;
+            car.Yaw == parkedYaw && car.Body == parkedBody && car.BodySpeed <= MaxExitSpeed;
 
         bool CanEnterFrom(out float offset)
         {

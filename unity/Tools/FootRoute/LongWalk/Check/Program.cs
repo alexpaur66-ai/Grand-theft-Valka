@@ -75,7 +75,7 @@ static class Program
 
     static readonly PropertyInfo IsCrossover = typeof(DriveModel).GetProperty("IsCrossover");
     static readonly MethodInfo SwitchVehicle = typeof(DriveModel).GetMethod("TrySwitchVehicle",
-        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
 
     static void UseCrossover(DriveModel car, bool crossover)
     {

@@ -589,6 +589,10 @@ namespace PragueDrive.HillBump
     }
     public sealed partial class FixedModel
     {
+        // Shared by walking, vehicle yielding and tram clearance. Re-evaluate
+        // after a stopped body change so the longer saloon keeps its bumpers.
+        internal DriveObstacle ContactBox => new DriveObstacle(X, Z, HalfWidth, ContactHalfLength, Yaw);
+
         const float CellSize = 12f;
         const float Clearance = 2.34f; // Covers every half diagonal, including the saloon.
         readonly Dictionary<long, List<DriveObstacle>> cells = new Dictionary<long, List<DriveObstacle>>();
@@ -740,6 +744,8 @@ namespace PragueDrive.HillBump
             public const float HalfWheelbase = 1.21f, HalfTrack = .68f, TyreRadius = .285f;
             public const float HalfLength = 2.15f, TyreWidth = .165f;
             public const float InnerLock = 24f, BumpStop = .075f, Droop = .090f;
+            public const float HingeX = -.810f, HingeY = .240f, HingeZ = .800f;
+            public const float AxisY = .99364f, AxisZ = .11261f, OpenDegrees = 68f;
             public static readonly float RackLock = Atan(2 * HalfWheelbase /
                 (HalfTrack + 2 * HalfWheelbase / Tan(InnerLock / Degrees)));
             public const float StepReach = .28f;          // tread corner reach for kerb lips

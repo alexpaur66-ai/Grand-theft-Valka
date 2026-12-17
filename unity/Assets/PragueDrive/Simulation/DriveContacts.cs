@@ -42,6 +42,10 @@ namespace PragueDrive
 
     public sealed partial class DriveModel
     {
+        // Shared by walking, vehicle yielding and tram clearance. Re-evaluate
+        // after a stopped body change so the longer saloon keeps its bumpers.
+        internal DriveObstacle ContactBox => new DriveObstacle(X, Z, HalfWidth, ContactHalfLength, Yaw);
+
         const float CellSize = 12f;
         const float Clearance = 2.34f; // Covers every half diagonal, including the saloon.
         readonly Dictionary<long, List<DriveObstacle>> cells = new Dictionary<long, List<DriveObstacle>>();
