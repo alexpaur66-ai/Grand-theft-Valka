@@ -13,7 +13,8 @@ namespace PragueDrive
             ("Radio/01-blue-hour-on-kampa", "Blue Hour on Kampa"),
             ("Radio/02-last-tram-home", "Last Tram Home"),
             ("Radio/03-silver-on-the-vltava", "Silver on the Vltava"),
-            ("Radio/04-radlice-redline", "Radlice Redline")
+            ("Radio/04-radlice-redline", "Radlice Redline"),
+            ("Radio/05-night-on-the-valley", "Night on the Valley")
         };
 
         readonly AudioClip[] clips = new AudioClip[Songs.Length];

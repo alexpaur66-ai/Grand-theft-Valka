@@ -145,6 +145,22 @@ class Render(unittest.TestCase):
             print(f'\n  Ogg q8: {size} bytes, {loud} LUFS, {peak} dBTP', file=sys.stderr)
             self.assertLess(size, 3_500_000)
 
+    def test_track_five_matches_bake_and_clip(self):
+        sys.path.insert(0, str(HERE.parent))
+        import bake  # noqa: E402
+        name, frames, digest = bake.VALLEY
+        pcm = cut('radio')
+        self.assertEqual(len(pcm), frames)
+        # Library versions may change the last bits; the bake reports that case instead of failing.
+        if hashlib.sha256(pcm.tobytes()).hexdigest() != digest:
+            self.skipTest('this environment renders different PCM bits than the committed track five')
+        clip = RADIO_DIR / (name + '.ogg')
+        with tempfile.TemporaryDirectory() as work:
+            ogg = Path(work) / clip.name
+            bake.ffmpeg(['-f', 's16le', '-ar', '48000', '-ac', '2', '-i', 'pipe:0', '-bitexact', '-map_metadata',
+                         '-1', '-c:a', 'libvorbis', '-q:a', '8', str(ogg)], pcm.tobytes())
+            self.assertEqual(ogg.read_bytes(), clip.read_bytes(), 'committed track five is not the bake of this render')
+
     def test_render_budget(self):
         cut('radio')
         cut('loop')

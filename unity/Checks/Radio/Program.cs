@@ -11,7 +11,7 @@ static class Program
         Action[] tests = {
             InitiallyOff, InitiallyOn, ToggleFades, NextFades, NextWhileOff, SequentialWrap,
             PauseHoldsPosition, PauseResumeGain, FrameRates, HugeAndUnevenSteps, ManyLoops,
-            TrackEndFade, ShortTracks, ZeroFade, InvalidInput, NoAllocation, ResetState
+            TrackEndFade, ShortTracks, ZeroFade, InvalidInput, NoAllocation, ResetState, FiveTrackAlbum
         };
         int failed = 0;
         foreach (var test in tests)
@@ -302,5 +302,38 @@ static class Program
         Check(c.Playing && c.Gain == 0f, "Reset on starts at the top");
         Run(c, 2f);
         Near(c.Gain, 1f);
+    }
+
+    // The in-car playlist as CarRadio builds it: imported sample counts over 48 kHz.
+    static void FiveTrackAlbum()
+    {
+        int[] frames = { 3900000, 3473333, 5952000, 4704000, 5376000 };
+        var lengths = new float[frames.Length];
+        for (int i = 0; i < frames.Length; ++i) lengths[i] = frames[i] / 48000f;
+        Near(lengths[4], 112f, 0f);
+        var c = new RadioClock(lengths, true, .24f);
+        Check(c.TrackCount == 5, "Five tracks");
+        // One lap at 60 Hz visits every track once and returns to the start.
+        int changes = c.ChangeCount, last = 0, visited = 1;
+        for (int i = 0; i < 60 * 488; ++i)
+        {
+            c.Step(1f / 60f);
+            if (c.TrackIndex != last) { Check(c.TrackIndex == (last + 1) % 5, "Album order"); last = c.TrackIndex; ++visited; }
+        }
+        Check(c.ChangeCount - changes == 5 && c.TrackIndex == 0 && visited == 6, "One lap through five tracks");
+        Near(c.Elapsed, 60 * 488 / 60f - 487.61105f, .02f);
+        // Skip from track five wraps to track one.
+        for (int i = 0; i < 4; ++i) { c.Next(); Run(c, .5f, 1f / 60f); }
+        Check(c.TrackIndex == 4, "Skip to track five");
+        Near(c.TrackDuration, 112f, 0f);
+        c.SetPaused(true); Run(c, 5f, 1f / 60f);
+        Check(c.TrackIndex == 4 && c.Gain == 0f, "Pause in track five");
+        c.SetPaused(false); Run(c, 111.6f, 1f / 60f);
+        Check(c.TrackIndex == 4 && c.Gain < 1f, "Track five fades at its end");
+        Run(c, 1f, 1f / 60f);
+        Check(c.TrackIndex == 0, "Track five ends into track one");
+        c.Next(); c.Next(); c.Next(); c.Next(); c.Next();
+        Run(c, 1f, 1f / 60f);
+        Check(c.TrackIndex == 0, "Five skips make a lap");
     }
 }

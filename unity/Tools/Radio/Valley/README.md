@@ -1,6 +1,6 @@
 # Night on the Valley
 
-A fifth original Valka Radio instrumental for a late drive up the hill: a chamber piano with a plucked double bass in a small wooden room. [valley.py](valley.py) composes and synthesizes it from scratch with NumPy and SciPy. It uses no samples, soundfonts, recordings, plugins or borrowed melody, and it does not imitate any artist. No audio file is committed. Render locally to listen.
+A fifth original Valka Radio instrumental for a late drive up the hill: a chamber piano with a plucked double bass in a small wooden room. [valley.py](valley.py) composes and synthesizes it from scratch with NumPy and SciPy. It uses no samples, soundfonts, recordings, plugins or borrowed melody, and it does not imitate any artist. The radio cut is track five of the in-car radio, committed as `Assets/PragueDrive/Resources/Radio/05-night-on-the-valley.ogg`. The loop cut is not committed.
 
 ## Render
 
@@ -49,17 +49,19 @@ Eleven tests (about 50 s): score bars and chords, the A′ return and the new ha
 
 ## Import recipe
 
-Not wired into the game. If it is chosen:
+The radio cut is wired in as track five (tasks 221–223). To regenerate it:
 
-1. Render the radio cut to `--wav` and add it to the masters directory as `05-night-on-the-valley.wav`.
-2. In `unity/Tools/Radio/bake.py`, add the track with its frame count (5,376,000) and the PCM hash, then run the bake. It encodes with `-bitexact -map_metadata -1 -c:a libvorbis -q:a 8` and audits length, tags, quiet ends, loudness and peak.
-3. Import in Unity like the other four: stereo, Streaming, Preserve Sample Rate, Vorbis quality 85%. Add `.meta` files with `python3 unity/Tools/metadata.py`.
-4. `CarRadio` and `RadioClock` currently expect four album clips, so the playlist length and the radio checks need updating. That is a runtime change, left to the integrator.
+```sh
+python3 unity/Tools/Radio/Valley/valley.py --wav /tmp/valley.wav
+python3 unity/Tools/Radio/bake.py --valley /tmp/valley.wav
+```
+
+`bake.py` holds the track as `VALLEY` with its frame count (5,376,000) and PCM hash. `--valley` encodes and replaces only `05-night-on-the-valley.ogg`, with `-bitexact -map_metadata -1 -c:a libvorbis -q:a 8`, and audits length, tags, quiet ends, loudness and peak. The clip imports like the other four: stereo, Streaming, Preserve Sample Rate, Vorbis quality 85%. `CarRadio` lists it fifth, after Radlice Redline, so the album wraps from it back to Blue Hour on Kampa.
 
 The loop cut is for a place that wants the music to repeat without the album fades, such as a parked or menu state. It would need its own clip and a looping AudioSource.
 
 ## Limits
 
-- Nobody has listened to it yet. The checks measure level, form and joins, not whether it sounds good.
+- The integrator rendered and listened to it and approved it for the in-car station. The checks measure level, form and joins, not whether it sounds good.
 - No Unity editor or player ran. Import, streaming and the join were not heard in the game.
 - The piano and bass are simple additive models. They will sound synthetic next to a recorded instrument.

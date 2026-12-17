@@ -68,6 +68,53 @@ static class Program
         radio.Mix(false, false, false, 0);
     }
 
+    // Pause, volume and resume inside the streamed fifth clip. Returns with
+    // track five playing at the position it had on entry.
+    static void TrackFive()
+    {
+        float held = radio.Elapsed;
+        radio.Mix(false, true, false, 0);
+        Run(300);
+        Check(!speaker.isPlaying && radio.TrackNumber == 5 && radio.Elapsed == held, "Track five pause holds");
+        radio.Mix(false, false, false, 0);
+        Run(1);
+        Check(speaker.clip.samples == 5376000 && Math.Abs(speaker.timeSamples - held * 48000) < 2, "Track five resume seeks");
+        Run(30);
+        Check(speaker.volume == .48f && radio.DriveGain == 1 - .35f, "Track five full level");
+        radio.Mix(false, false, false, 0, default(MixLevels).With(MixBus.Radio, 50));
+        Run(30);
+        Check(radio.DriveGain == 1 - .35f * default(MixLevels).With(MixBus.Radio, 50).Gain(MixBus.Radio), "Track five radio fader");
+        radio.Mix(false, false, false, 0);
+        Run(1);
+        // Run up to the last half second, then let it end naturally while paused: the end must wait.
+        Run(1, radio.Duration - radio.Elapsed - .5f);
+        Check(radio.TrackNumber == 5, "Near the end of track five");
+        radio.Mix(false, true, false, 0);
+        Run(300);
+        Check(radio.TrackNumber == 5 && !speaker.isPlaying, "Paused at the end of track five");
+        radio.Mix(false, false, false, 0);
+        Run(100);
+        Check(radio.TrackNumber == 1 && speaker.clip.samples == 3900000 && speaker.isPlaying, "Track five wraps to one");
+        // Return to track five for the natural wrap below.
+        for (int i = 0; i < 4; i++) radio.Next();
+        Run(60);
+        Check(radio.TrackNumber == 5 && radio.Elapsed < .5f, "Skip across four tracks to five");
+    }
+
+    // Skips from every track, including from five back to one.
+    static void SkipAround()
+    {
+        int[] samples = { 3900000, 3473333, 5952000, 4704000, 5376000 };
+        for (int k = 0; k < 6; k++)
+        {
+            int expected = radio.TrackNumber % 5 + 1;
+            radio.Next();
+            Run(60);
+            Check(radio.TrackNumber == expected && speaker.clip.samples == samples[expected - 1] && speaker.isPlaying,
+                  "Skip to track " + expected);
+        }
+    }
+
     static void Main()
     {
         Message<Action>("Awake")();
@@ -91,7 +138,7 @@ static class Program
         speaker.isPlaying = true;
         Run(50);
         Check(Math.Abs(radio.Elapsed - .49f) < .001f, "Buffering excluded");
-        Check(Resources.requests == 4 && radio.Title == "Blue Hour on Kampa" && radio.Duration == 81.25f, "First song");
+        Check(Resources.requests == 5 && radio.Title == "Blue Hour on Kampa" && radio.Duration == 81.25f, "First song");
         Check(speaker.isPlaying && speaker.volume == .48f && !radio.filterStub.enabled, "Stereo playback");
 
         radio.Mix(true, false, false, 0);
@@ -153,12 +200,17 @@ static class Program
         Run(60);
         Check(radio.TrackNumber == 4, "Rapid skips");
         Run(9800);
+        Check(radio.TrackNumber == 5 && radio.Title == "Night on the Valley" && radio.Duration == 112f &&
+              speaker.clip.samples == 5376000 && speaker.isPlaying, "Redline hands over to track five");
+        TrackFive();
+        Run(11200);
         Check(radio.TrackNumber == 1 && speaker.clip.samples == 3900000, "Wrap");
         int starts = speaker.starts;
         long bytes = GC.GetAllocatedBytesForCurrentThread();
-        Run(37562);
+        Run(48762);
         Check(GC.GetAllocatedBytesForCurrentThread() == bytes, "Steady-state allocations");
-        Check(speaker.starts == starts + 4 && radio.TrackNumber == 1, "One start per track");
+        Check(speaker.starts == starts + 5 && radio.TrackNumber == 1, "One start per track");
+        SkipAround();
 
         speaker.clip.loadState = AudioDataLoadState.Failed;
         Run(40);
