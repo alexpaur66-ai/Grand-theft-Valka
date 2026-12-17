@@ -2,6 +2,26 @@
 
 A cream and red single car runs north on Radlická, turns east along Plzeňská, stops at Anděl and turns south towards Na Knížecí. The opening view catches the coach braking four metres before its halt. Start free drive, look back towards the stop and wait about ten seconds to see the door cycle, warning bell and departure.
 
+## Ride in the carriage
+
+[Play the route](../../README.md#ride-from-anděl-to-nádražní) · [See both windows and the aisle](../../../docs/unity/Tram-seats.jpg) · [Rain through the windows](../../../docs/unity/Tram-rain.png)
+
+The service is a short, original game route on the mapped rails. The far stop is a game terminus near Nádražní. The door landings, route height, eye poses and gaps are measured from the [generated district](../TramRide/README.md). This is not a current Prague timetable.
+
+Walking to a door and pressing **E** reserves it. A closing door reopens from its current angle. If the coach has passed, the scene briefly fades and a fresh service draws up. Boarding needs a stationary coach with fully open doors and a clear route past the parked car. The passenger never takes control of a moving vehicle. **C** moves between three fixed eyes in the carriage. **E** in motion rings a two-note chime once. At the end, **E** checks all three landings in order and stays aboard if the pavement is blocked.
+
+`TramVisit` switches seats and transfers the visitor under a 200 ms fade in each direction. Walking collisions stay on for people outside. The rider has a camera and listener inside the coach and no extra pedestrian body. Both the crowd distance check and traffic visibility follow the rider. The rain mask follows the moving roof and lower deck.
+
+The [30-second preview](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Andel-tram-ride.mp4) shows the same two window angles on a 24 fps offline Vulkan clock from 8 to 38 seconds into the opening service. It cuts to the left seat at 7.5 seconds of film time. The sound check replays those camera and coach states through the game mixer at 48 kHz. At 16 seconds it rings the request. The video adds 4 dB and a short final fade. This is a timed preview of the assets and sound. Native graphics, controller response and live audio device latency still need a player check.
+
+```sh
+dotnet run -c Release --project unity/Checks/FootTraffic
+dotnet run -c Release --project unity/Checks/TramCabinSound
+dotnet run -c Release --project unity/Checks/Sound -- --ride-wav ride.wav
+```
+
+FootTraffic runs the entire walk, wait, ride, walk back and entry through the original car door using real traffic and residents. It also blocks landing pads in order. The Tram check holds a blocked exit for two minutes, compares the baseline service under normal driving and tests late waits at 10, 60 and 144 Hz.
+
 ## Listen from the platform
 
 The game places three doorway sounds along the right side of the moving car. The motor follows the actual folding motion. The latch releases at the start of opening, a loose step settles as the leaves reach their stops, and three short tones mark closing. Stop in the GT and compare the driver's seat with the chase view. The window glass softens and narrows the outside sound. The **Street** fader in **F2** controls both the tram and doors.

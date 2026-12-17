@@ -153,6 +153,19 @@ namespace PragueDrive
             return false;
         }
 
+        internal void RetargetWalkStop(DrivePin pin)
+        {
+            const string near = "Near ";
+            if (!pin.Active || !pin.Snapped || !pin.Name.StartsWith(near, StringComparison.Ordinal)) return;
+            string name = pin.Name.Substring(near.Length);
+            foreach (var stop in walkingStops)
+            {
+                if (stop.Name != name) continue;
+                pin.Set(stop.X, stop.Z, stop.Name, false);
+                return;
+            }
+        }
+
         internal void RetargetFlat(DrivePin pin, bool onFoot)
         {
             if (!pin.Active || !TryFlat(pin.Name, out var flat)) return;

@@ -26,7 +26,7 @@ namespace PragueDrive
         Vector3 origin, mouse;
         Quaternion rotation;
         float fov, yaw, pitch, focal, roll;
-        bool active, onFoot, hidden, dragging, blocked;
+        bool active, onFoot, riding, hidden, dragging, blocked;
         PhotoView view;
         int pending = -1, credited = -1;
         string notice;
@@ -42,10 +42,11 @@ namespace PragueDrive
             orbit = new PhotoCamera(ground, sight);
         }
 
-        public void Begin(DriveModel car, bool onFoot, PhotoWalk.Stop mark)
+        public void Begin(DriveModel car, bool onFoot, PhotoWalk.Stop mark, bool onTram = false)
         {
             if (active) return;
             this.onFoot = onFoot;
+            riding = onTram;
             this.mark = onFoot ? mark : null;
             origin = lens.transform.position;
             rotation = lens.transform.rotation;
@@ -242,7 +243,7 @@ namespace PragueDrive
                     Label(new Rect(x + 756, top, 94, 52), $"{guide.Total} / {guide.Stops.Length}", 21, Mint, TextAnchor.MiddleRight);
                 }
                 Panel(new Rect(x, y, 1080, 80));
-                Label(new Rect(x + 22, y + 6, 180, 32), onFoot ? "PHOTO   /   ON FOOT" : "PHOTO   /   VLTAVA GT", 22, Gold);
+                Label(new Rect(x + 22, y + 6, 180, 32), riding ? "PHOTO   /   TRAM" : onFoot ? "PHOTO   /   ON FOOT" : "PHOTO   /   VLTAVA GT", 22, Gold);
                 string reach = onFoot ? "Eye level" : $"{view.FocusDistance:0.0} m" + (view.Constrained ? "   ·   Limited" : "");
                 Label(new Rect(x + 232, y + 6, 510, 32),
                       blocked ? "No clear view" : $"{focal:0} mm     /     {roll:+0;-0;0}°     /     {reach}", 21, Cream);

@@ -22,6 +22,8 @@ The visibility survey needs Python 3 and NumPy. The game export only needs Pytho
 
 ## The views
 
+[Open the eight-camera contact sheet](../../../docs/unity/Smichov-photo-walk.jpg). It pairs the same places in different light and shows the two long-lens compositions from Na Konvářce. Rendered offline in Vulkan at the surveyed positions. Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Adapted local terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Distant terrain uses NASA/NGA SRTM.
+
 | id | Light | Landmark | Eye X, Y, Z | Aim X, Y, Z | Yaw ° | Pitch ° | VFOV ° | Lens mm | Radius m | Tolerance ° | Visible | Light offset ° |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | andel-golden-corner | afternoon | Zlatý Anděl | −58.0, 2.943, 6.0 | −20.921, 12.48, −19.455 | 124.47 | −11.97 | 39.5 | 33.4 | 1.0 | 3.72 | 0.32 | 110.5 |

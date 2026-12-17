@@ -14,7 +14,7 @@ The first two homes are the [Na Konvářce garden flat](unity/Na-Konvarce-flat.j
 
 ## Tram passenger trial
 
-The [boarding study](../unity/Tools/TramRide/README.md) measured the Anděl stop and the southern hold point near Nádražní. [See the possible views](unity/Tram-seats.jpg) from the window and aisle. Boarding should be optional on foot, keep the GT parked and always allow a safe return to the street. Test a missed service, a blocked door and a photo midway through the ride.
+[Walk from the parked GT to Anděl and back from Nádražní](unity/Tram-walk-back.jpg). The [measured boarding points](../unity/Tools/TramRide/README.md) now support a [one-way passenger ride](../unity/README.md#ride-from-anděl-to-nádražní) with three views and a stop chime. C# replays complete the loop on foot, including a missed departure. If every door is blocked, the tram holds the rider safely. On Windows, check the transfer fade, door timing, HUD scale, a photo during the turn, sound over pause and the walk back at street level.
 
 ## After the first drive
 

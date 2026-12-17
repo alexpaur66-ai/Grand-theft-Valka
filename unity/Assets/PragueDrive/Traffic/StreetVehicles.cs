@@ -26,6 +26,7 @@ namespace PragueDrive
         public void MakeRoom(DriveModel car)
         {
             Tram.MakeRoom(car);
+            Traffic.Passenger = false;
             Traffic.MakeRoom(car);
             Refresh();
         }
@@ -33,6 +34,7 @@ namespace PragueDrive
         public void Step(DriveModel car, float dt, DriveObstacle walker = default)
         {
             Tram.Step(car, dt, walker);
+            Traffic.Passenger = Tram.Aboard;
             Traffic.Step(car, dt, walker);
             Refresh();
         }
