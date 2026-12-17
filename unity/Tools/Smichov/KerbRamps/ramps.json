@@ -1,0 +1,667 @@
+{
+ "source": "osm-kerbs.json (OpenStreetMap, ODbL 1.0)",
+ "units": "metres, +X east, +Y up, +Z north",
+ "assumptions": {
+  "lip": {
+   "flush": 0.0,
+   "lowered": 0.03
+  },
+  "grade": 0.08333333333333333,
+  "taper_m": 1.0,
+  "landing_m": 0.9,
+  "width_m": 3.6
+ },
+ "sites": [
+  {
+   "way": 1424102770,
+   "rank": "A",
+   "route_s": 0.0,
+   "route_offset": 16.8,
+   "control": "unmarked",
+   "chosen": false,
+   "ramps": [
+    {
+     "x": 17.533,
+     "z": 12.786,
+     "tangent": [
+      0.1221,
+      -0.9925
+     ],
+     "normal": [
+      0.9925,
+      0.1221
+     ],
+     "kind": "flush",
+     "node": 9231255229,
+     "lip_m": 0.0,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.87,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0201,
+     "ponding": false,
+     "tactile": "no",
+     "obstacles": [
+      "fixture-collisions[129]",
+      "fixture-collisions[130]"
+     ],
+     "beside": [
+      "fixture-collisions[131]"
+     ],
+     "footprint": [
+      [
+       17.191,
+       15.565
+      ],
+      [
+       17.875,
+       10.007
+      ],
+      [
+       19.731,
+       10.235
+      ],
+      [
+       19.047,
+       15.793
+      ]
+     ],
+     "usable": false
+    },
+    {
+     "x": 6.266,
+     "z": 11.26,
+     "tangent": [
+      0.4314,
+      0.9022
+     ],
+     "normal": [
+      -0.9022,
+      0.4314
+     ],
+     "kind": "flush",
+     "node": 13089007931,
+     "lip_m": 0.0,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.87,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0146,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [],
+     "beside": [],
+     "footprint": [
+      [
+       5.058,
+       8.734
+      ],
+      [
+       7.474,
+       13.786
+      ],
+      [
+       5.787,
+       14.593
+      ],
+      [
+       3.371,
+       9.541
+      ]
+     ],
+     "usable": true
+    }
+   ],
+   "reason": "further from the drive than the first four"
+  },
+  {
+   "way": 539012086,
+   "rank": "A",
+   "route_s": 90.1,
+   "route_offset": 15.4,
+   "control": "marked",
+   "chosen": true,
+   "ramps": [
+    {
+     "x": -80.829,
+     "z": -20.335,
+     "tangent": [
+      0.193,
+      -0.9812
+     ],
+     "normal": [
+      0.9812,
+      0.193
+     ],
+     "kind": "lowered",
+     "node": 5204179842,
+     "lip_m": 0.03,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.51,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0034,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [],
+     "beside": [
+      "fixture-collisions[66]"
+     ],
+     "footprint": [
+      [
+       -81.369,
+       -17.588
+      ],
+      [
+       -80.289,
+       -23.082
+      ],
+      [
+       -78.807,
+       -22.791
+      ],
+      [
+       -79.888,
+       -17.296
+      ]
+     ],
+     "usable": true
+    },
+    {
+     "x": -87.036,
+     "z": -21.429,
+     "tangent": [
+      -0.2037,
+      0.979
+     ],
+     "normal": [
+      -0.979,
+      -0.2037
+     ],
+     "kind": "flush",
+     "node": 13089007923,
+     "lip_m": 0.0,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.87,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0032,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [
+      "fixture-collisions[392]"
+     ],
+     "beside": [],
+     "footprint": [
+      [
+       -86.466,
+       -24.17
+      ],
+      [
+       -87.606,
+       -18.688
+      ],
+      [
+       -89.437,
+       -19.069
+      ],
+      [
+       -88.296,
+       -24.551
+      ]
+     ],
+     "usable": false
+    }
+   ],
+   "reason": "post in the opening"
+  },
+  {
+   "way": 963784894,
+   "rank": "A",
+   "route_s": 214.1,
+   "route_offset": 6.7,
+   "control": "traffic_signals",
+   "chosen": false,
+   "ramps": [
+    {
+     "x": -203.136,
+     "z": -4.677,
+     "tangent": [
+      0.1699,
+      -0.9855
+     ],
+     "normal": [
+      0.9855,
+      0.1699
+     ],
+     "kind": "flush",
+     "node": 13105393717,
+     "lip_m": 0.0,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.87,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0078,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [
+      "fixture-collisions[174]"
+     ],
+     "beside": [],
+     "footprint": [
+      [
+       -203.612,
+       -1.918
+      ],
+      [
+       -202.66,
+       -7.436
+      ],
+      [
+       -200.817,
+       -7.118
+      ],
+      [
+       -201.769,
+       -1.6
+      ]
+     ],
+     "usable": false
+    },
+    {
+     "x": -217.255,
+     "z": -6.219,
+     "tangent": [
+      -0.1128,
+      0.9936
+     ],
+     "normal": [
+      -0.9936,
+      -0.1128
+     ],
+     "kind": "flush",
+     "node": 13105393720,
+     "lip_m": 0.0,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 0.478,
+     "available_m": 1.38,
+     "grade": 0.4867,
+     "cross_fall": 0.0023,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [],
+     "beside": [],
+     "footprint": [
+      [
+       -216.939,
+       -9.001
+      ],
+      [
+       -217.571,
+       -3.437
+      ],
+      [
+       -218.045,
+       -3.491
+      ],
+      [
+       -217.414,
+       -9.055
+      ]
+     ],
+     "usable": false
+    }
+   ],
+   "reason": "post in the opening; steeper than 1:12, pavement too narrow"
+  },
+  {
+   "way": 1128784138,
+   "rank": "B",
+   "route_s": 0.0,
+   "route_offset": 15.8,
+   "control": "unmarked",
+   "chosen": true,
+   "ramps": [
+    {
+     "x": 3.828,
+     "z": -9.186,
+     "tangent": [
+      -0.8762,
+      0.4819
+     ],
+     "normal": [
+      -0.4819,
+      -0.8762
+     ],
+     "kind": "lowered",
+     "node": 13089007926,
+     "lip_m": 0.03,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.51,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0001,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [],
+     "beside": [],
+     "footprint": [
+      [
+       6.281,
+       -10.535
+      ],
+      [
+       1.375,
+       -7.837
+      ],
+      [
+       0.647,
+       -9.16
+      ],
+      [
+       5.554,
+       -11.858
+      ]
+     ],
+     "usable": true
+    }
+   ],
+   "reason": ""
+  },
+  {
+   "way": 1131684296,
+   "rank": "B",
+   "route_s": 0.0,
+   "route_offset": 28.4,
+   "control": "unmarked",
+   "chosen": false,
+   "ramps": [
+    {
+     "x": 28.636,
+     "z": 3.598,
+     "tangent": [
+      -0.8017,
+      -0.5977
+     ],
+     "normal": [
+      0.5977,
+      -0.8017
+     ],
+     "kind": "lowered",
+     "node": 13089007930,
+     "lip_m": 0.03,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.51,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0032,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [],
+     "beside": [
+      "fixture-collisions[417]"
+     ],
+     "footprint": [
+      [
+       30.881,
+       5.272
+      ],
+      [
+       26.391,
+       1.924
+      ],
+      [
+       27.294,
+       0.714
+      ],
+      [
+       31.783,
+       4.061
+      ]
+     ],
+     "usable": true
+    }
+   ],
+   "reason": "further from the drive than the first four"
+  },
+  {
+   "way": 1128784136,
+   "rank": "B",
+   "route_s": 0.2,
+   "route_offset": 2.3,
+   "control": "unmarked",
+   "chosen": true,
+   "ramps": [
+    {
+     "x": -1.254,
+     "z": -7.499,
+     "tangent": [
+      -0.9514,
+      0.308
+     ],
+     "normal": [
+      -0.308,
+      -0.9514
+     ],
+     "kind": "lowered",
+     "node": 10348380304,
+     "lip_m": 0.03,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.51,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0055,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [],
+     "beside": [],
+     "footprint": [
+      [
+       1.41,
+       -8.362
+      ],
+      [
+       -3.918,
+       -6.636
+      ],
+      [
+       -4.383,
+       -8.073
+      ],
+      [
+       0.945,
+       -9.798
+      ]
+     ],
+     "usable": true
+    }
+   ],
+   "reason": ""
+  },
+  {
+   "way": 963787299,
+   "rank": "B",
+   "route_s": 98.0,
+   "route_offset": 4.0,
+   "control": "uncontrolled",
+   "chosen": true,
+   "ramps": [
+    {
+     "x": -96.161,
+     "z": -4.354,
+     "tangent": [
+      0.9944,
+      0.1054
+     ],
+     "normal": [
+      -0.1054,
+      0.9944
+     ],
+     "kind": "flush",
+     "node": 8914931307,
+     "lip_m": 0.0,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.87,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0086,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [],
+     "beside": [
+      "fixture-collisions[172]"
+     ],
+     "footprint": [
+      [
+       -98.945,
+       -4.649
+      ],
+      [
+       -93.377,
+       -4.059
+      ],
+      [
+       -93.574,
+       -2.199
+      ],
+      [
+       -99.142,
+       -2.789
+      ]
+     ],
+     "usable": true
+    }
+   ],
+   "reason": ""
+  },
+  {
+   "way": 539012089,
+   "rank": "B",
+   "route_s": 243.6,
+   "route_offset": 2.8,
+   "control": "traffic_signals",
+   "chosen": false,
+   "ramps": [
+    {
+     "x": -210.634,
+     "z": -39.959,
+     "tangent": [
+      -0.3408,
+      0.9401
+     ],
+     "normal": [
+      -0.9401,
+      -0.3408
+     ],
+     "kind": "flush",
+     "node": 13105393715,
+     "lip_m": 0.0,
+     "width_m": 3.6,
+     "taper_m": 1.0,
+     "depth_m": 1.87,
+     "available_m": 6.0,
+     "grade": 0.0833,
+     "cross_fall": 0.0128,
+     "ponding": false,
+     "tactile": "yes",
+     "obstacles": [
+      "fixture-collisions[59]"
+     ],
+     "beside": [],
+     "footprint": [
+      [
+       -209.68,
+       -42.591
+      ],
+      [
+       -211.588,
+       -37.327
+      ],
+      [
+       -213.346,
+       -37.964
+      ],
+      [
+       -211.438,
+       -43.229
+      ]
+     ],
+     "usable": false
+    }
+   ],
+   "reason": "post in the opening"
+  }
+ ],
+ "konvarce_service_roads_not_built": [
+  {
+   "way": 159554550,
+   "version": 6,
+   "first": [
+    117.08,
+    -1836.29
+   ],
+   "last": [
+    232.26,
+    -2112.09
+   ]
+  },
+  {
+   "way": 159554551,
+   "version": 6,
+   "first": [
+    117.08,
+    -1836.29
+   ],
+   "last": [
+    162.21,
+    -1709.89
+   ]
+  },
+  {
+   "way": 189069188,
+   "version": 3,
+   "first": [
+    126.67,
+    -1980.35
+   ],
+   "last": [
+    216.11,
+    -1969.97
+   ]
+  },
+  {
+   "way": 743436348,
+   "version": 2,
+   "first": [
+    30.87,
+    -1926.98
+   ],
+   "last": [
+    46.5,
+    -1865.62
+   ]
+  },
+  {
+   "way": 1503643187,
+   "version": 1,
+   "first": [
+    126.28,
+    -1976.48
+   ],
+   "last": [
+    85.18,
+    -1931.9
+   ]
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline before/after ride over one kerb opening. Reuses the production
+       DriveModel and the StreetFeel harness (Cars.cs, Feel.cs) read-only. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../Assets/PragueDrive/Simulation/*.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Geography/DistrictGround.cs" />
+    <Compile Include="../../../../Checks/StreetFeel/Cars.cs" />
+    <Compile Include="../../../../Checks/StreetFeel/Feel.cs" />
+    <Compile Include="../../../../Checks/StreetFeel/Prototype/*.cs" />
+  </ItemGroup>
+</Project>
