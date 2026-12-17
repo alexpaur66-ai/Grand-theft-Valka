@@ -98,6 +98,77 @@ static class Program
     static double SpinErr(in RidePose a, in RidePose b) => Math.Max(Math.Max(Ang(a.Spin0, b.Spin0), Ang(a.Spin1, b.Spin1)), Math.Max(Ang(a.Spin2, b.Spin2), Ang(a.Spin3, b.Spin3)));
     static double HubErr(in RidePose a, in RidePose b) => Math.Max(Math.Max(Math.Abs(a.Height0 - b.Height0), Math.Abs(a.Height1 - b.Height1)), Math.Max(Math.Abs(a.Height2 - b.Height2), Math.Abs(a.Height3 - b.Height3)));
 
+    static void VisualReplay(DistrictGround ground, SightLine baked, Rig car)
+    {
+        var tape = new LookBackTape { MaxGapSeconds = 1.1f };
+        var frame = car.Frame();
+        frame.WorldTime = 17;
+        frame.Weather = 1;
+        frame.Signals = 0x12352;
+        frame.Lamps = LookBackLamps.Headlights | LookBackLamps.Left;
+        tape.Record(0, frame);
+        var later = frame;
+        later.WorldTime += 1;
+        later.Weather = 2;
+        later.Signals = 0x20882;
+        later.Lamps = LookBackLamps.Right | LookBackLamps.Brake;
+        later.Rain = .5f;
+        Check(tape.Record(1, later), "Recorded weather change was rejected");
+        Check(tape.TrySample(.75, out var between, out _) && between.WorldTime == 17.75f &&
+            between.Rain == .375f && between.Weather == frame.Weather && between.Lamps == frame.Lamps &&
+            between.Signals == frame.Signals, "Replay displayed a future discrete signal, lamp or weather state");
+        Check(tape.TrySample(1, out var exact, out _) && exact.Weather == later.Weather &&
+            exact.Signals == later.Signals && exact.Lamps == later.Lamps, "Visual flags lagged their recorded frame");
+
+        // The seek and pause use replay time. Following a vehicle change the
+        // new session must build its own clip.
+        for (int i = 0; i < 240; ++i) tape.Record(1f / 60, later);
+        var player = new LookBackPlayer(tape) { Loop = false };
+        Check(player.TryEnter(true, later.Pose) == LookBackRefusal.None, "Visual test tape is not ready");
+        player.Seek(player.Length);
+        Check(player.TapeTime == tape.Newest && player.Frame.Weather == later.Weather, "End seek missed its last frame");
+        player.Paused = true;
+        double hold = player.TapeTime;
+        Check(player.Step(60) && player.TapeTime == hold, "Pause changed the pictured frame");
+        player.Exit();
+        Check(player.LiveSeconds(.06f) == 0 && player.LiveSeconds(.06f) == .06f, "Replay advanced the first restored frame");
+        var recovered = later;
+        recovered.Pose.X += 200;
+        tape.MarkCut();
+        Check(tape.Record(0, recovered) && player.TryEnter(true, recovered.Pose) == LookBackRefusal.None,
+            "Same-car reset lost the current recording");
+        player.Seek(player.Length - .001);
+        Check(player.Frame.Pose.X == later.Pose.X, "Reset blended in from another location");
+        player.Seek(player.Length);
+        Check(player.Cut && player.Frame.Pose.X == recovered.Pose.X, "Replay end missed the reset pose");
+        player.Exit();
+        tape.Clear();
+        Check(player.TryEnter(true, later.Pose) == LookBackRefusal.TooShort, "Cleared vehicle session reused its earlier tape");
+
+        // A fixed wall cuts the view short. A live traffic box occupying the
+        // desired lens position must not change either historical camera.
+        var view = car.Frame();
+        view.Pose.Yaw = 0;
+        float x = (float)view.Pose.X, z = (float)view.Pose.Z;
+        tape.Record(0, view);
+        var wall = new DriveObstacle(x, z - 3.4f, 8, .2f, 0);
+        var moving = new[] { new DriveObstacle(x, z - 1.35f, 2, .8f, 0) };
+        var scene = new SightLine(new[] { wall }, moving);
+        foreach (bool high in new[] { false, true })
+        {
+            LookBackCamera.Shot(tape, 0, view, high, ground, scene, out var eye, out var aim);
+            moving[0] = default;
+            LookBackCamera.Shot(tape, 0, view, high, ground, scene, out var again, out var target);
+            Check(eye == again && aim == target, "Current traffic changed the historical camera");
+            Check(eye.Z > wall.Z + wall.HalfLength && eye.Z < z - 2 && eye.Y > view.Pose.BodyHeight + 1.2f,
+                "Replay camera clipped into a wall or the player car");
+            moving[0] = new DriveObstacle(x, z - 1.35f, 2, .8f, 0);
+            LookBackCamera.Shot(tape, 0, view, high, ground, baked, out eye, out aim);
+            Check(float.IsFinite(eye.X + eye.Y + eye.Z + aim.X + aim.Y + aim.Z), "District camera produced non-finite points");
+        }
+        Console.WriteLine("Visual history: exact end seek, paused frame, independent lights and weather, both cameras clip to static walls");
+    }
+
     // One frame of the gold-line driver (StreetFeel's pure pursuit).
     static void Drive(Rig car, RouteDriver route, float dt, float capKph = 48.6f)
     {
@@ -116,7 +187,7 @@ static class Program
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         var d = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
         var route = new RouteDriver(Data("Route.csv"), d, false);
-        var sight = new SightLine(d.Obstacles, overhangs: Data("Overhangs.csv"));
+        var sight = new SightLine(d.Obstacles, overhangs: Data("Overhangs.csv"), lowWalls: Data("CameraTops.csv"));
         bool Free(double x, double z)
         {
             foreach (var o in d.Obstacles)
@@ -388,6 +459,7 @@ static class Program
             Check(tapeBytes < 1 << 20, "tape larger than 1 MiB");
         }
 
+        VisualReplay(d, sight, (Rig)route.Spawn(() => new Rig(), d.Sample, d.Obstacles, 0));
         Console.WriteLine(failures == 0 ? $"All {checks} checks passed." : $"{failures} of {checks} checks FAILED.");
         return failures == 0 ? 0 : 1;
     }

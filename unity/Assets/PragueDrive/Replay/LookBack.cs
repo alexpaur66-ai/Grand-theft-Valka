@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 
 namespace PragueDrive.LookBack
 {
@@ -16,9 +17,16 @@ namespace PragueDrive.LookBack
         /// <summary>Signed longitudinal speed, m/s (DriveModel.Speed). Used to unwrap wheel roll.</summary>
         public float Speed;
         public float Kph => Math.Abs(Speed) * 3.6f;
+        public float WorldTime;
+        public byte Weather;
+        public ulong Signals;
+        public LookBackLamps Lamps;
         /// <summary>True on a frame where the model reported a contact.</summary>
         public bool Impact;
     }
+
+    [Flags]
+    public enum LookBackLamps : byte { None = 0, Headlights = 1, Left = 2, Right = 4, Brake = 8, Reverse = 16 }
 
     /// <summary>Why the controller left playback.</summary>
     public enum LookBackExit { None, User, Interrupted, TapeChanged }
@@ -182,6 +190,8 @@ namespace PragueDrive.LookBack
                 Rain = a.Frame.Rain + (b.Frame.Rain - a.Frame.Rain) * u,
                 Wetness = a.Frame.Wetness + (b.Frame.Wetness - a.Frame.Wetness) * u,
                 Speed = a.Frame.Speed + (b.Frame.Speed - a.Frame.Speed) * u,
+                WorldTime = a.Frame.WorldTime + (b.Frame.WorldTime - a.Frame.WorldTime) * u,
+                Weather = a.Frame.Weather, Signals = a.Frame.Signals, Lamps = a.Frame.Lamps,
                 Impact = u < .5f ? a.Frame.Impact : b.Frame.Impact,
             };
         }
@@ -206,7 +216,8 @@ namespace PragueDrive.LookBack
             var p = f.Pose;
             return F(p.X) && F(p.Z) && F(p.Yaw) && F(p.BodyHeight) && F(p.Pitch) && F(p.Roll) && F(p.SteerAngle)
                 && F(p.SteerFL) && F(p.SteerFR) && F(p.Height0) && F(p.Height1) && F(p.Height2) && F(p.Height3)
-                && F(p.Spin0) && F(p.Spin1) && F(p.Spin2) && F(p.Spin3) && F(f.Rain) && F(f.Wetness) && F(f.Speed);
+                && F(p.Spin0) && F(p.Spin1) && F(p.Spin2) && F(p.Spin3) && F(f.Rain) && F(f.Wetness) && F(f.Speed)
+                && F(f.WorldTime);
         }
     }
 
@@ -303,7 +314,7 @@ namespace PragueDrive.LookBack
         public void Seek(double seconds)
         {
             if (!Playing || double.IsNaN(seconds)) return;
-            playhead = start + Math.Max(0, Math.Min(Length, seconds));
+            playhead = seconds <= 0 ? start : seconds >= Length ? end : start + seconds;
             Show(true);
             cutPending = true;
         }
@@ -366,7 +377,8 @@ namespace PragueDrive.LookBack
                 {
                     double path = Math.Atan2(dx, dz) * 180 / Math.PI;
                     double gap = Math.IEEERemainder(path - heading, 360);
-                    if (Math.Abs(gap) < 90) heading += .5 * gap; // reversing keeps the body heading
+                    double weight = Math.Clamp((90 - Math.Abs(gap)) / 28, 0, 1);
+                    heading += .5 * gap * weight; // reversing keeps the body heading
                 }
             }
             double r = heading * Math.PI / 180;
@@ -374,6 +386,32 @@ namespace PragueDrive.LookBack
             z = now.Pose.Z - Math.Cos(r) * distance;
             y = now.Pose.BodyHeight + height;
             yawDegrees = (float)Math.IEEERemainder(heading, 360);
+        }
+
+        /// <summary>Chase or high chase with fixed-world clearance. Scrubbing
+        /// depends only on the tape and street geometry, never live traffic.</summary>
+        public static void Shot(LookBackTape tape, double time, in LookBackFrame frame, bool high,
+            DistrictGround ground, SightLine sight, out Vector3 eye, out Vector3 aim)
+        {
+            float speed = Math.Clamp(frame.Kph / 90, 0, 1);
+            float lift = (high ? 4 : 2.55f) + (frame.Pose.Crossover ? .22f : 0);
+            double distance = (high ? 8.3 : 6.05) + .55 * speed;
+            Chase(tape, time, out double x, out double y, out double z, out float yaw, distance, lift);
+            var car = new Vector3((float)frame.Pose.X, frame.Pose.BodyHeight, (float)frame.Pose.Z);
+            float angle = yaw * (MathF.PI / 180);
+            var forward = new Vector3(MathF.Sin(angle), 0, MathF.Cos(angle));
+            float grade = MathF.Sin(frame.Pose.Pitch * (MathF.PI / 180));
+            var desired = new Vector3((float)x, (float)(y + grade*distance), (float)z);
+            float near = car.Y + .9f;
+            float clear = sight.CameraFractionStatic(car.X, near, car.Z, desired.X, desired.Y, desired.Z);
+            eye = Vector3.Lerp(car, desired, clear);
+            float tight = Math.Clamp((.74f-clear) / .57f, 0, 1);
+            eye.Y = MathF.Max(car.Y + lift + (float)(grade*distance*clear) + 1.3f*tight,
+                ground.Sample(eye.X, eye.Z).Height + 1.15f);
+            eye.Y = sight.CameraY(car.X, near, car.Z, eye.X, eye.Y, eye.Z);
+            float lead = (high ? 4.8f : 4.2f) + speed * 1.6f;
+            aim = car + lead * forward;
+            aim.Y += (frame.Pose.Crossover ? 1.07f : .9f) - grade*lead;
         }
 
         /// <summary>
@@ -399,20 +437,4 @@ namespace PragueDrive.LookBack
         }
     }
 
-    /// <summary>
-    /// What the hook shows of the live world while the replay plays. Nothing that moves
-    /// was recorded, so showing it would present the present as the past.
-    /// </summary>
-    public static class LookBackWorld
-    {
-        /// <summary>Traffic cars, trams, walkers, residents and birds: hidden during playback.</summary>
-        public const bool ShowMovingActors = false;
-        /// <summary>Parked cars and static props were in place for the whole clip: shown.</summary>
-        public const bool ShowStaticProps = true;
-        /// <summary>
-        /// Skid marks the car laid during the clip would appear ahead of it. Hide strips
-        /// newer than the clip start (GtSkids keeps write order, so this is an index range).
-        /// </summary>
-        public const bool HideSkidsNewerThanClip = true;
-    }
 }

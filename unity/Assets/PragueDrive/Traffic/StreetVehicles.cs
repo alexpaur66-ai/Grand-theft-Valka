@@ -49,5 +49,9 @@ namespace PragueDrive
             Traffic.Step(car, dt, walker);
             Refresh();
         }
+
+#if !TRAM_CHECK
+        internal void SetReplayHidden(bool hidden) => Tram.SetReplayHidden(hidden);
+#endif
     }
 }

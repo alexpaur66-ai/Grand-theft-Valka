@@ -70,7 +70,7 @@ namespace PragueDrive
         // The lens moves the culling bounds only. The shader uses each
         // rendering camera's eye, including the optional centre mirror.
         internal void Sync(Camera lens, DriveModel car, in RidePose pose, float seconds, float intensity,
-                           Transform coach = null, float speed = 0, bool riding = false)
+                           Transform coach = null, float speed = 0, bool riding = false, float? replaySpeed = null)
         {
             float level = ShowerField.Level(intensity);
             if (!lens || level == 0)
@@ -91,7 +91,8 @@ namespace PragueDrive
             var pivot = new Vector3((float)pose.X, pose.BodyHeight + .508f, (float)pose.Z);
             var lean = Quaternion.Euler(pose.Pitch, pose.Yaw, pose.Roll);
             material.SetMatrix(Body, Matrix4x4.TRS(pivot, lean, Vector3.one).inverse);
-            Vector3 travel = lean * Vector3.forward * car.Speed;
+            float carSpeed = replaySpeed ?? car.Speed;
+            Vector3 travel = lean * Vector3.forward * carSpeed;
             material.SetVector(Travel, travel);
             material.SetVector(DropTravel, riding && coach ? coach.forward * speed : travel);
             if (coach) material.SetMatrix(Coach, coach.worldToLocalMatrix);
@@ -103,8 +104,8 @@ namespace PragueDrive
             Vector3 rear = pivot - forward * car.HalfWheelbase;
             Vector3 offset = heading * Vector3.right * car.HalfTrack;
             float behind = Vector3.Dot(pivot - eye, forward);
-            Tyre(Left, rear - offset, pose.WheelHeight(2) - car.WheelRadius, car.Speed, behind);
-            Tyre(Right, rear + offset, pose.WheelHeight(3) - car.WheelRadius, car.Speed, behind);
+            Tyre(Left, rear - offset, pose.WheelHeight(2) - car.WheelRadius, carSpeed, behind);
+            Tyre(Right, rear + offset, pose.WheelHeight(3) - car.WheelRadius, carSpeed, behind);
             renderer.enabled = true;
         }
 

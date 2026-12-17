@@ -75,6 +75,8 @@ namespace PragueDrive
             }
         }
 
+        internal void SetReplayHidden(bool hidden) => root.gameObject.SetActive(!hidden);
+
         public void Dispose()
         {
             if (disposed) return;

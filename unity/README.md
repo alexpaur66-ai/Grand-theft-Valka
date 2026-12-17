@@ -76,6 +76,7 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | T, N | Switch Valka Radio on or off in the car, skip a track |
 | F2 | Pause and mix the engine, road, surroundings and radio |
 | U | Freeze the street to take a photograph, press again to resume |
+| F9, Xbox LB | Replay up to 10 seconds of the current drive |
 | J | Toggle turn hints for the main drive or a routed destination |
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
@@ -87,6 +88,14 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | M then Tab | Browse the district and set a destination without moving |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
 | X, R | Recover to the route or restart at Anděl |
+
+## Watch the last bend
+
+Press **F9** while driving to watch up to the last ten seconds. Once you have two seconds of driving, the replay is available. Drag the timeline or press **←** and **→** to seek. **Space** pauses or plays, **Tab** cycles normal, half and quarter speed, and **C** switches between chase and high chase. Select **Loop** to repeat the clip. **F9** or **Esc** resumes the live drive. **M** opens the map and **F2** opens the mixer.
+
+With Xbox controls enabled, **LB** starts or leaves the replay. **A** pauses or plays, the **D-pad** seeks left or right, **RB** changes speed, and **Y** changes camera. **B** resumes the drive and **Menu** returns to the map.
+
+The replay shows the recorded car motion, weather, lights and road signals. Traffic, trams and pedestrians are hidden, and audio pauses. When you resume, the car and camera return to the live position. Recovery and travel appear as cuts. Changing cars or paint or getting out starts a fresh recording. Photos and tram rides use their own controls. Clips stay in memory for this drive. [Replay implementation and checks](Tools/Replay/LookBack/README.md).
 
 ## Pick a destination
 

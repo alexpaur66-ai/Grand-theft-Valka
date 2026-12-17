@@ -11,7 +11,7 @@ namespace PragueDrive
     /// <summary>Single local player. The district is generated entirely from versioned resources.</summary>
     public sealed partial class PragueGame : MonoBehaviour
     {
-        internal enum Mode { Loading, Ready, Driving, Photo, Map, Error }
+        internal enum Mode { Loading, Ready, Driving, Photo, Map, Error, Replay }
         internal Mode State { get; private set; }
         internal DriveModel Car { get; } = new DriveModel();
         // Drawn pose of the player vehicle, one 240 Hz tick behind the wall
@@ -390,6 +390,7 @@ namespace PragueDrive
 
         void ResetTo(FreeDriveMap.Place p)
         {
+            EndReplay(interrupted: true, resumeAudio: false);
             CancelWalkBack();
             Challenges.Invalidate(Car, teleported: true);
             flats.Exit();
@@ -424,6 +425,7 @@ namespace PragueDrive
             rig.Snap(Ride);
             signals = default;
             PlaceCar(false, false);
+            RecordReplayReset();
         }
 
         // The windscreen follows the drawn car across roof edges, including
@@ -537,6 +539,7 @@ namespace PragueDrive
                 PlaceCar(false, false);
                 ChallengeExit();
             }
+            replayTape.Clear();
             controller.Reset();
             Guide.Reset();
             Street = Map.Closest(PlayerX, PlayerZ);
@@ -575,6 +578,7 @@ namespace PragueDrive
 
             var previous = gt;
             if (!Car.TrySwitchVehicle()) return false;
+            replayTape.Clear();
             Presentation.Snap(Car); // new body and wheelbase
             CancelWalkBack();
             ChallengeVehicleChanged(!Car.IsCrossover);
@@ -769,6 +773,7 @@ namespace PragueDrive
 
         void PausePlay()
         {
+            EndReplay(interrupted: true, resumeAudio: false);
             if (State == Mode.Photo) LeavePhoto(true);
             else if (State == Mode.Driving) ToggleMap();
         }
@@ -832,12 +837,14 @@ namespace PragueDrive
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
             CheckMapKeys();
-            UpdateHorn();
-            StepWalkBack();
-            if (State != Mode.Photo && Input.GetKeyDown(KeyCode.F8)) ToggleController();
+            if (State != Mode.Photo && State != Mode.Replay && Input.GetKeyDown(KeyCode.F8)) ToggleController();
             XboxDriveInput pad = useController
                 ? controller.Read(true, Application.isFocused, Time.realtimeSinceStartupAsDouble) : default;
             bool menu = pad.WasPressed(XboxDriveButtons.Pause) || Input.GetKeyDown(KeyCode.P) || Pressed(KeyCode.M);
+            if (ReplayInput(pad, menu)) return;
+            if (State == Mode.Driving && replay != null && replay.LiveSeconds(1) == 0) return;
+            UpdateHorn();
+            StepWalkBack();
             if (State == Mode.Map && dashboard.ExploreKeys(this, menu,
                 pad.WasPressed(XboxDriveButtons.Pause), pad.WasPressed(XboxDriveButtons.Accept))) return;
             if (State == Mode.Map && dashboard.MixKeys(this)) return;
@@ -993,6 +1000,7 @@ namespace PragueDrive
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
                 {
                     Show(gt.CyclePaint());
+                    replayTape.Clear();
                     if (!Car.IsCrossover) RememberPreferences();
                 }
                 else Show("Hold Space to stop before changing paint");
@@ -1103,6 +1111,7 @@ namespace PragueDrive
             skids.Step(Car, Ride, dt, Time.unscaledDeltaTime, throttle, brake, handbrake);
             PlaceCar(LeftBlink, RightBlink);
             Follow(dt);
+            if (!OnFoot) RecordReplay(dt);
             Mix(dt);
         }
 
@@ -1136,6 +1145,11 @@ namespace PragueDrive
 
         void LateUpdate()
         {
+            if (State == Mode.Replay)
+            {
+                ReplayLighting(replay.Frame);
+                return;
+            }
             flats?.Sync();
             if (lens)
             {
@@ -1161,6 +1175,7 @@ namespace PragueDrive
 
         void OnDisable()
         {
+            EndReplay(interrupted: true, resumeAudio: false);
             CancelWalkBack();
             shelterLight?.Suspend();
             if (State == Mode.Photo) LeavePhoto(true);

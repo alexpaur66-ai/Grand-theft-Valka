@@ -1,16 +1,16 @@
-# LookBack: watch your last bend (tasks 305–307)
+# Watch the last bend
 
-An instant replay of the last 8–12 seconds of free driving, as plain C# that sits beside the production simulation. While it plays, the world is frozen and only the player car and a replay camera move. On exit the live car comes back exactly as it was. Nothing is written to disk and nothing records in the background outside driving.
+[Preview the replay controls](../../../../docs/unity/GT-instant-replay.jpg) · The C# controls are composited over a district render.
 
-Base: main `70f454c`. Only this folder is new. No shared runtime, pack, scene or asset changed.
+The Unity player keeps up to ten seconds of recent driving in memory. Press F9 or Xbox LB to replay a bend, check a low-speed manoeuvre or slow down a wheel contact. The live city and car wait while you watch. [Controls](../../../README.md#watch-the-last-bend).
 
 ## What is here
 
 | File | What it does |
 |---|---|
-| [LookBack.cs](LookBack.cs) | `LookBackTape` (the rolling record), `LookBackPlayer` (seek, loop, ½× and ¼×, pause, exit), `LookBackCamera` (chase and trackside views as pure functions of the tape) and `LookBackWorld` (what to show of the live world during playback). Namespace `PragueDrive.LookBack`. |
+| [LookBack.cs](../../../Assets/PragueDrive/Replay/LookBack.cs) | Rolling in-memory tape, playback clock and fixed-world chase framing. |
 | [Replay/](Replay/Program.cs) | Offline check. Compiles the production `DriveModel`, `RidePresentation`, `DriveRecorder`, `ShowerField`, `DistrictGround` and RideInterpolation's traced copy, then drives the real gold line and a flat test ground. |
-| [HOOKS.md](HOOKS.md) | Integration recipe for `PragueGame`, not applied. |
+| [HOOKS.md](HOOKS.md) | Integration details and presentation limits. |
 
 ## Why not DriveRecorder as it is
 
@@ -20,7 +20,7 @@ Base: main `70f454c`. Only this folder is new. No shared runtime, pack, scene or
 
 - The hook records `RidePresentation.Pose` once per rendered driving frame, after `Presentation.Advance`. The replay therefore shows what the player saw, with the production one-tick interpolation.
 - Wheel roll is unwrapped with the signed ground speed, the way `DriveRecorder` does it with `WheelRate`. A wheel turning more than half a revolution between frames still turns forwards.
-- A new segment starts at a respawn, recovery, teleport or body change. The hook marks those. The tape also cuts by itself when the body flag changes, a frame gap exceeds 0.5 s, or the car moves further than `RidePresentation`'s own guard allows (60 m/s plus 0.3 m). Playback holds the last pose before a cut and raises `Cut` so the camera does not sweep across the map.
+- Getting out and swapping body or paint start a fresh in-game recording. Travel, recovery and safe-pose restores in the same drive start a new segment. The tape also cuts by itself when the body flag changes, a frame gap exceeds 0.5 s, or travel exceeds its 60 m/s allowance plus 0.3 m. Samples across a cut hold the earlier pose until the new segment begins.
 - A contact is not a cut. The impact frames play back as they were drawn.
 
 ## How it plays
@@ -31,15 +31,12 @@ Base: main `70f454c`. Only this folder is new. No shared runtime, pack, scene or
 - `LiveSeconds(dt)` returns 0 while playing and on the first frame after exit, so the frozen interval never reaches the simulation as a catch-up step.
 - If the hook records while playing, the tape version changes and playback ends with `TapeChanged`. `Exit(interrupted: true)` is for a focus loss or an event that must take over.
 
-## Not presenting the present as the past
+## What the replay shows
 
-Nothing that moves around the player car was recorded. `LookBackWorld` says what the hook does with it during playback:
-
-- Traffic, trams, walkers, residents and birds are hidden. Showing them frozen would put today's traffic into a bend driven ten seconds ago.
-- Parked cars and static props stay, because they were there for the whole clip.
-- Skid strips laid during the clip would appear ahead of the car. `GtSkids` keeps a birth time per vertex, so strips born after the clip start can be hidden for the playback.
-- The glass rain, spray and wet road use the recorded `Rain` and `Wetness`, not the current weather.
-- A small label shows `SecondsAgo`, for example “Replay −6.2 s”.
+- Traffic, trams and residents are hidden. Parked vehicles and the static district stay visible.
+- The sky, rain, foliage clock, player lights and junction displays follow the sampled time. Weather and lamp changes stay discrete.
+- Tyre marks still held in the ring fade by their recorded age. Marks born after the playback position stay hidden.
+- The two chase cameras use the same fixed district collision geometry on play, seek and loop. The live camera returns at its saved position, orientation and field of view.
 
 ## Results
 
@@ -49,7 +46,7 @@ Run from the repository root with .NET 8:
 dotnet run -c Release --project unity/Tools/Replay/LookBack/Replay
 ```
 
-All 27,776 checks pass. Output on this container:
+The integration also exercises exact end seeking, historical weather and signal samples, and fixed-world camera clearance. Example output from the fidelity replay:
 
 ```
 Gold line from Anděl, 48.6 km/h cap, rain from 38 s; 12 s tape at 144 Hz design rate; replay of the last 10 s against per-tick truth
@@ -65,7 +62,7 @@ Freeze: 30 s of replay at 60 Hz (seek, ½×, ¼×, pause, loop off), 20 s of dri
 Rate independence: 30/59.94/144/240 Hz playback vs seek, worst 0.000 mm; 8 loop wraps; ¼× wraps after 40.00 s for a 10.00 s clip
 Events: 29 impact frames, segments crash 0 → respawn 1 → swap 2 → unmarked teleport 3
   replayed 12 s at 240 Hz: 3 camera cuts, 0 frames blended across a cut, GT 1231 / crossover 657 frames, impact shown on 116
-Cost: tape 2163 slots, 304 KiB allocated once; 3 million record/step/camera/sample calls allocated 0 B; record 88 ns, playback step + chase camera 452 ns on this container
+Cost: tape 2163 slots, 355 KiB allocated once; 3 million record/step/camera/sample calls allocated 0 B
 ```
 
 - **At frames** compares the replay with the pose the view drew at that frame. It is exact up to 144 Hz. At 240 Hz and with frames shorter than 1/180 s the tape thins by design, which leaves 0.02 mm.
@@ -77,10 +74,9 @@ Cost: tape 2163 slots, 304 KiB allocated once; 3 million record/step/camera/samp
 - **Trackside camera.** On the gold-line clip it found a point beside the clip's mid point clear of every `DistrictGround` obstacle by 0.6 m and on the district ground. It does not test sight lines or trees.
 - **Timings** come from a shared container. They show relative cost, not device speed.
 
-## Not verified
+## Playback limits
 
-- Nothing ran in Unity. The hook in [HOOKS.md](HOOKS.md) is untested, and hiding traffic, walkers and new skid strips needs code in their views.
-- The replay shows the car and camera only. Engine sound, radio, tyre noise and the HUD during playback are left to the integrator; a quiet ambience bed is the simple choice.
-- Doors, wipers, lights, indicators and the steering-wheel rim are not on the tape. Their live state stays frozen while the clip plays.
-- The chase camera does not avoid walls. The trackside point can be behind a tree or a fence that is not an obstacle box.
-- The DriveRecorder comparison uses the GT's `WheelRadius` and the body position only.
+- Audio pauses during replay. The replay cameras are exterior views. Cabin instruments and wipers retain their live state.
+- Skid strips that expired or were overwritten before entry are unavailable. Tree branches and render-only details outside the district's obstacle data are outside the camera sweep.
+- A fixed trackside camera was studied in the offline replay. The in-game cameras are chase and high chase.
+- The DriveRecorder comparison measures the GT body position. Native Unity playback is still pending.

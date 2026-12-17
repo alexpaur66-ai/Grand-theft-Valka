@@ -133,6 +133,8 @@ namespace PragueDrive
         readonly ContactVertex[] contactVertices;
         bool disposed;
 
+        internal void SetReplayHidden(bool hidden) => root.gameObject.SetActive(!hidden);
+
         internal StreetCrowd(MeshLibrary art, Transform parent, DistrictGround ground, SightLine sight)
         {
             if (art == null) throw new ArgumentNullException(nameof(art));

@@ -96,6 +96,9 @@ namespace PragueDrive
         public float CameraFraction(float x, float y, float z, float endX, float endY, float endZ) =>
             Trace(x, z, endX, endZ, 0, y, endY - y);
 
+        internal float CameraFractionStatic(float x, float y, float z, float endX, float endY, float endZ) =>
+            Trace(x, z, endX, endZ, 0, y, endY - y, includeMoving: false);
+
         // Traffic only needs to know if the ray reaches past a threshold.
         // The camera still needs the nearest hit, which can be in a later cell.
         internal bool ClearBeyond(float x, float z, float endX, float endZ, float fraction) =>
@@ -136,7 +139,7 @@ namespace PragueDrive
             Trace(x, z, endX, endZ, .999f, padding: .035f, ownBench: seated) >= .999f;
 
         float Trace(float x, float z, float endX, float endZ, float stopAt, float y = 0, float rise = 0,
-                    float padding = Padding, bool ownBench = false)
+                    float padding = Padding, bool ownBench = false, bool includeMoving = true)
         {
             float visible = 1, dx = endX - x, dz = endZ - z;
             for (int gx = Index(Min(x, endX)); gx <= Index(Max(x, endX)); ++gx)
@@ -162,6 +165,7 @@ namespace PragueDrive
                 }
                 if (visible <= stopAt) return visible;
             }
+            if (!includeMoving) return visible;
             foreach (var b in moving)
             {
                 // Disabled traffic slots use a default rectangle. Its basis

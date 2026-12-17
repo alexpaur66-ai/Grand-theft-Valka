@@ -481,6 +481,12 @@ namespace PragueDrive
         readonly DistrictGround ground;
         readonly Transform root, front, rear, collector, shadow;
         internal Transform Saloon => root;
+
+        internal void SetReplayHidden(bool hidden)
+        {
+            root.gameObject.SetActive(!hidden);
+            SetBeam(!hidden);
+        }
         readonly Transform[] leaves = new Transform[12];
         readonly Mesh contact;
         readonly Vector3[] patch;
@@ -548,9 +554,7 @@ namespace PragueDrive
             Vector3 a = Road(Station - Bogie), b = Road(Station + Bogie);
             root.SetPositionAndRotation((a+b)*.5f, Quaternion.LookRotation(b-a));
             // The cab lenses follow the shell, including its pitch on grades.
-            Vector3 head = root.TransformPoint(0, 1.03f, 7.015f);
-            Shader.SetGlobalVector(Head, new Vector4(head.x, head.y, head.z, .65f));
-            Shader.SetGlobalVector(Forward, root.forward);
+            SetBeam(true);
             Truck(front, Station + Bogie);
             Truck(rear, Station - Bogie);
 
@@ -568,6 +572,13 @@ namespace PragueDrive
             }
             contact.vertices = patch;
             contact.RecalculateBounds();
+        }
+
+        void SetBeam(bool visible)
+        {
+            Vector3 lamp = root.TransformPoint(0, 1.03f, 7.015f);
+            Shader.SetGlobalVector(Head, new Vector4(lamp.x, lamp.y, lamp.z, visible ? .65f : 0));
+            Shader.SetGlobalVector(Forward, root.forward);
         }
 #endif
     }
