@@ -575,7 +575,8 @@
      "ponding": false,
      "tactile": "yes",
      "obstacles": [
-      "fixture-collisions[59]"
+      "fixture-collisions[59]",
+      "fixture-collisions[439]"
      ],
      "beside": [],
      "footprint": [

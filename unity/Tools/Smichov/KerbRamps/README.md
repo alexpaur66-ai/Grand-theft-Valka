@@ -1,6 +1,6 @@
 # Lowered kerbs (tasks 200–202)
 
-A study of where the playable streets really have a lowered or flush kerb, and one consistent transition for those places. Nothing here writes to `Resources` or changes the shared street bake. The bake hook is described under [Integration](#integration).
+A study of where the playable streets really have a lowered or flush kerb, and one consistent transition for those places. The evidence tools below write study and scratch outputs. The normal street generator uses the selected openings when it bakes the playable district.
 
 ```sh
 python3 unity/Tools/Smichov/KerbRamps/fetch_osm.py                 # refresh osm-kerbs.json from the OSM API
@@ -73,11 +73,15 @@ The 39.8 m/s² case is the lowered opening climbed at 20° and 30 km/h: at that 
 
 ## Integration
 
-Not done here, for the integrator:
+[Compare the four kerbs](../../../../docs/unity/Andel-dropped-kerbs.jpg). The columns use the same viewpoints, light and game assets in offline Vulkan. The largest per-step change in foot height at 60 Hz fell from about 140 mm to 25.0, 25.4 and 26.3 mm at the three lowered kerbs, and to 2.2 mm at the flush Plzeňská zebra. All eight walking directions cleared. Each build allowed 80 of 96 vehicle sweeps. The same sixteen wide approaches met existing obstacles. At the eastern Nádražní opening, peak wheel movement in the 120 Hz test rose slightly from 29.28 to 29.46 mm.
 
-1. In `street.kerbs()`, scale each edge's fascia and cap offsets by `kerb_heights(along, lip)` for edges within 2.8 m of a chosen ramp's `x, z` along its `tangent`.
-2. In `street.build_ground()`, replace the flat `+ CURB` for sidewalk vertices with `pavement_height(ramp, x, z)` inside each footprint, and cut the 6 m cells at the footprint so the slope is not averaged away.
-3. Rebake the ground, then refit the details (drains are seeded randomly and may land in an opening), tactile and lightmap as `../README.md` describes. Tactile warning paving at these openings (all tagged `tactile_paving=yes`) is not drawn by `tactile.py`, which covers only the tram platforms.
+The platform warning strips follow the new triangulation, adding two triangles at an unchanged 6 mm lift. Verify the three files together with the production street and tactile generators.
+
+The production street bake fits the selected openings along the actual mapped road boundary. The granite follows that boundary, including bends. The slope behind the stone gets 12 cm of extra run to account for the existing ground grade. It subdivides and lowers only the existing sidewalk faces, with a 35 mm overlap at the edge to cover rounding differences between the road and sidewalk. Street and wheel contact use the same triangles. The production granite and asphalt remain intact outside the four tapers.
+
+`Street.bytes` and `Ground.bytes` must come from the same bake. `test_production.py` checks the baked approaches, granite seams and tactile clearance. `check_route_heights.py` additionally checks the surface meshes against the wheel triangles, including the hillside material split.
+
+The platform tactile inlays and road detail projectors keep their existing footprint. The warning paving tagged at the four kerbs is still outside this implementation.
 
 ## Unknowns
 
