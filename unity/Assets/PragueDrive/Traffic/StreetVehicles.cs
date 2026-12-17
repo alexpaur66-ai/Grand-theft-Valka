@@ -76,6 +76,13 @@ namespace PragueDrive
         }
 
 #if !TRAM_CHECK
+        internal void DrawPassengers(UnityEngine.Vector3 eye, bool photoFreeze)
+        {
+            double clock = Tram.PassengerClock;
+            Tram.DrawPassengers(eye, clock, photoFreeze);
+            ReturnTram?.DrawPassengers(eye, clock, photoFreeze);
+        }
+
         internal void SetReplayHidden(bool hidden)
         {
             Tram.SetReplayHidden(hidden);

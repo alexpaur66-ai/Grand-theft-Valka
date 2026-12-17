@@ -17,18 +17,20 @@ namespace PragueDrive.LookBack
                     box.X, box.Z, traffic.Yaw(i), traffic.Travel(i), traffic.Steer(i),
                     traffic.Braking(i), traffic.Signal(i));
             }
-            Tram(tape, 0, vehicles.Tram);
-            if (vehicles.ReturnTram != null) Tram(tape, 1, vehicles.ReturnTram);
+            double clock = vehicles.Tram.PassengerClock;
+            Tram(tape, 0, vehicles.Tram, clock);
+            if (vehicles.ReturnTram != null) Tram(tape, 1, vehicles.ReturnTram, clock);
             tape.End();
         }
 
-        static void Tram(StreetMotionTape tape, int slot, StreetTram tram)
+        static void Tram(StreetMotionTape tape, int slot, StreetTram tram, double clock)
         {
             var flags = StreetTramFlags.None;
             if (tram.Braking) flags |= StreetTramFlags.Braking;
             if (tram.Repositioning) flags |= StreetTramFlags.Reverse;
             if (tram.OutOfService) flags |= StreetTramFlags.OutOfService;
-            tape.Tram(slot, true, tram.Station, tram.Doors, flags);
+            tape.Tram(slot, true, tram.Station, tram.Doors, flags,
+                clock, tram.Speed, tram.PassengerForward, tram.PassengerLateral);
         }
     }
 }

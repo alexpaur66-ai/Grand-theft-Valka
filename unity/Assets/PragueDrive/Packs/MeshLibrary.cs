@@ -213,7 +213,9 @@ namespace PragueDrive
                     bounds.Expand(new Vector3(.08f, 0, .08f));
                     mesh.bounds = bounds;
                 }
-                if (data.Info.part != "shadow") mesh.UploadMeshData(true);
+                // The tram binds this shared skin once after loading its coach.
+                if (data.Info.part != "shadow" && data.Info.part != "passengers")
+                    mesh.UploadMeshData(true);
             }
         }
 

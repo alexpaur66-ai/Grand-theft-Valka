@@ -28,6 +28,8 @@ const nose=(i,y,s,lift=0)=>{
 // shadow, while seats, trim, passengers and light fittings receive it.
 class Coach {
   parts=[]
+  rider=-1
+  joint=0
   add(g,tint,x=0,y=0,z=0){
     for(const a of Object.keys(g.attributes)){
       if(!['color','normal','position'].includes(a))g.deleteAttribute(a)
@@ -37,6 +39,14 @@ class Coach {
       const color=new T.Color(tint)
       for(let i=0;i<rgb.length;i+=3)color.toArray(rgb,i)
       g.setAttribute('color',new T.BufferAttribute(rgb,3))
+    }
+    if(this.rider>=0){
+      const weights=new Float32Array(g.attributes.position.count*2)
+      for(let i=0;i<weights.length;i+=2){
+        weights[i]=this.rider
+        weights[i+1]=this.joint
+      }
+      g.setAttribute('uv',new T.BufferAttribute(weights,2))
     }
     this.parts.push(indexed(g.translate(x,y,z)))
   }
@@ -48,8 +58,8 @@ class Coach {
     const g=new T.CylinderGeometry(r,r,length,n)
     this.add(alongZ?g.rotateX(PI/2):g.rotateZ(PI/2),tint,x,y,z)
   }
-  oval(tint,x,y,z,w,h,d) {
-    this.add(new T.SphereGeometry(1,9,5).scale(w,h,d),tint,x,y,z)
+  oval(tint,x,y,z,w,h,d,meridians=9,parallels=5) {
+    this.add(new T.SphereGeometry(1,meridians,parallels).scale(w,h,d),tint,x,y,z)
   }
   rod(tint,a,b,r=.014,n=6) {
     const v=new T.Vector3(...a),end=new T.Vector3(...b)
@@ -232,27 +242,54 @@ function foldingDoors(parent,paint,glazing){
 }
 
 // The driver and riders borrow the same heads and clothing dyes as the
-// street crowd. They are baked into the interior instead of updated as rigs.
-function carriage(cabin,light){
+// street crowd. The Unity bake can keep complete seated riders in a skin.
+function carriage(cabin,light,riders){
   boardingSteps(cabin)
-  function person(style,x,y,z,yaw,jacket,standing=false,driver=false){
+  function person(style,x,y,z,yaw,jacket,standing=false,driver=false,slot=-1){
+    const model=slot<0?cabin:riders
+    model.rider=slot
     const face=makePortrait(style,false)
-    cabin.add(face.geometry.rotateY(yaw),null,x,y,z)
+    model.joint=1
+    model.add(face.geometry.rotateY(yaw),null,x,y,z)
     const skin=0xbc8564
-    cabin.oval(skin,x,y-.107,z,.056,.073,.06)
-    cabin.oval(jacket,x,y-.353,z-.017,.208,.282,.127)
+    model.joint=-1
+    model.oval(skin,x,y-.107,z,.056,.073,.06)
+    model.joint=0
+    model.oval(jacket,x,y-.353,z-.017,.208,.282,.127)
     for(const s of sides){
-      cabin.rod(0xebe0cb,[x+s*.077,y-.139,z+.041],[x,y-.233,z+.096],.019)
+      model.rod(0xebe0cb,[x+s*.077,y-.139,z+.041],[x,y-.233,z+.096],.019)
       const reach=standing&&s>0
       const elbow=[x+s*.211,y-(reach?.038:.409),z+.066]
       const hand=reach?[x+.181,2.411,z+.165]:[x+s*.133,y-(driver?.502:.549),z+(driver?.413:.224)]
-      cabin.rod(jacket,[x+s*.146,y-.212,z],elbow,.069)
-      cabin.rod(jacket,elbow,hand,.055)
-      cabin.oval(skin,...hand,.041,.046,.048)
+      model.rod(jacket,[x+s*.146,y-.212,z],elbow,.069)
+      model.joint=s*x<0?2:0
+      model.rod(jacket,elbow,hand,.055)
+      model.oval(skin,...hand,.041,.046,.048)
+      model.joint=0
     }
     if(standing){
       for(const s of sides)cabin.rod(0x343b45,[x+s*.088,y-.571,z],[x+s*.123,.851,z],.085)
     }
+    if(!riders||standing||driver)return
+
+    // The upper body in the original window model ends above the cushion.
+    // Seat the existing riders and keep their lower bodies in the fixed
+    // region of the same skin, including the five with static upper bodies.
+    const trousers=[0x343331,0x42444c,0x3e4648,0x4a4539][(slot<0?style:slot)%4]
+    riders.rider=slot<0?4:slot
+    riders.joint=3
+    riders.oval(trousers,x,1.364,z-.017,.171,.113,.118,7,4)
+    for(const s of sides){
+      const k=x+s*.094
+      // The door-side floor stops at x=.8955. Angle both ankles slightly
+      // towards the aisle, keeping the knee under the original sleeve.
+      const ankle=x>0?Math.min(.852,k-.019):k
+      riders.oval(trousers,k,1.314,z+.112,.078,.070,.175,7,4)
+      riders.rod(trousers,[k,1.311,z+.225],[ankle,.924,z+.279],.065,7)
+      riders.oval(trousers,k,1.286,z+.226,.069,.086,.073,7,4)
+      riders.oval(0x2f2b27,ankle,.8945,z+.343,.063,.061,.125,8,4)
+    }
+    riders.rider=-1
   }
   for(const s of sides){
     const x=s*.834
@@ -280,13 +317,13 @@ function carriage(cabin,light){
       light.box(0xffe6ae,s*.612,2.669,z,.193,.036,1.429)
     }
   }
-  for(const [style,s,z,yaw,coat] of [
-    [6,-1,-4.208,-.213,0x85563f],[3,1,-3.414,.102,0x9c4844],
+  for(const [style,s,z,yaw,coat,slot=-1] of [
+    [6,-1,-4.208,-.213,0x85563f,0],[3,1,-3.414,.102,0x9c4844,1],
     [2,-1,-2.62,.39,0x404963],[1,1,-1.826,-.561,0x8e5732],
     [6,-1,-.238,.111,0x3f584b],[8,1,1.35,.245,0x475159],
-    [3,-1,2.144,-.387,0x995944],[2,1,2.938,-.176,0x52565f],
-    [1,-1,4.526,.427,0x876037]
-  ])person(style,s*.834,1.963,z,yaw,coat)
+    [3,-1,2.144,-.387,0x995944],[2,1,2.938,-.176,0x52565f,2],
+    [1,-1,4.526,.427,0x876037,3]
+  ])person(style,s*.834,1.963,z,yaw,coat,false,false,riders?slot:-1)
   person(8,.392,2.352,-.772,-.359,0x856448,true)
   // Cab divider, driver's seat and mechanical controller.
   cabin.box(0x573928,-.327,1.473,5.193,1.634,1.252,.057)
@@ -490,16 +527,17 @@ function distantTram(){
   return mesh
 }
 
-export function line22({splitInterior=false}={}){
+export function line22({splitInterior=false,splitPassengers=false}={}){
   const full=new T.Group()
   const tram=vehicleLevels(full,distantTram(),42)
   tram.name='Line 22 · Bílá Hora'
   const body=new Coach(),trim=new Coach(),glass=new Coach(),cabin=new Coach(),light=new Coach()
   const saloon=splitInterior?new Coach():body
+  const riders=splitPassengers?new Coach():null
   bodyShell(body,trim,glass,saloon)
   fixtures(trim,light)
   collector(trim)
-  carriage(cabin,light)
+  carriage(cabin,light,riders)
   const paint=enamel('paint',{roughness:.36,metalness:.113})
   const glazing=enamel('glass',{roughness:.18,opacity:.414})
   const inside=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
@@ -525,6 +563,7 @@ export function line22({splitInterior=false}={}){
   trim.attach(full,paint,'Running gear')
   glass.attach(full,glazing,'Saloon windows')
   cabin.attach(full,inside,'Driver and passengers')
+  if(riders)riders.attach(full,inside,'Seated riders')
   light.attach(tram,lamps,'Headlamps and interior lights')
   for(const x of [-.526,.526])addHalo(tram,glow,x,1.029,7.067,1.32)
   tram.add(signs())

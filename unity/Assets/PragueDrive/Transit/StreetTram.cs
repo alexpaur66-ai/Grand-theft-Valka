@@ -65,6 +65,8 @@ namespace PragueDrive
         internal StreetTram Other { private get; set; }
         internal DriveObstacle[] RoadTraffic { private get; set; } = Array.Empty<DriveObstacle>();
         double station, steps;
+        long passengerTicks;
+        static readonly float PassengerSway = 1 - Exp(-1f / (TickRate * .35f));
         Pose pose;
         bool waiting;
 
@@ -82,6 +84,9 @@ namespace PragueDrive
         internal bool IsReturn => returnService;
         internal bool Repositioning => returnService && direction < 0;
         internal bool OutOfService => Repositioning || returnService && Station >= end && !Aboard && remaining <= 0;
+        internal double PassengerClock => passengerTicks / (double)TickRate;
+        internal float PassengerForward { get; private set; }
+        internal float PassengerLateral { get; private set; }
 
         /// <summary>True from Board until Release or a player teleport.</summary>
         public bool Aboard { get; private set; }
@@ -228,6 +233,7 @@ namespace PragueDrive
             DriveEffort = 0;
             Braking = s >= andel - 4;
             remaining = Doors = Bell = bellCooldown = retry = turnaround = walkerHold = 0;
+            PassengerForward = PassengerLateral = 0;
             pose = AtBogieCenters(s);
             Refresh();
         }
@@ -287,7 +293,21 @@ namespace PragueDrive
             steps += Math.Min(.25, seconds) * TickRate;
             int count = (int)(steps + .00001);
             steps -= count;
-            for (int i = 0; i < count; ++i) Tick(in player, 1f / TickRate);
+            for (int i = 0; i < count; ++i)
+            {
+                double before = station;
+                var axis = pose;
+                float speed = Speed;
+                int travelDirection = direction;
+                Tick(in player, 1f / TickRate);
+                if (Math.Abs(station - before) > 1) continue; // Depart placed the coach at a new station.
+                float along = (Speed - speed) * TickRate * travelDirection;
+                float turn = pose.S * axis.C - pose.C * axis.S;
+                float across = turn * (.5f * (Speed + speed)) * TickRate * travelDirection;
+                PassengerForward += (Math.Clamp(along, -3, 3) - PassengerForward) * PassengerSway;
+                PassengerLateral += (Math.Clamp(across, -3, 3) - PassengerLateral) * PassengerSway;
+            }
+            passengerTicks += count;
             if (waiting && Station > andel && !returnService) waiting = false;
             Refresh();
         }
@@ -580,6 +600,9 @@ namespace PragueDrive
 #if !TRAM_CHECK
         readonly DistrictGround ground;
         readonly Transform root, front, rear, collector, shadow;
+        readonly TramPassengers passengers;
+        PassengerMotion.Coach replayPassengers;
+        bool showingReplay;
         internal Transform Saloon => root;
 
         internal void SetReplayHidden(bool hidden)
@@ -611,12 +634,14 @@ namespace PragueDrive
             this.ground = ground;
             head = returnService ? ReturnHead : Head;
             forward = returnService ? ReturnForward : Forward;
-            MeshRenderer destination = null, number = null;
+            MeshRenderer destination = null, number = null, riders = null;
             root = art.Load("Transit/Tram", parent, (part, renderer) =>
             {
-                if (renderer.gameObject.name == "Destination blinds") destination = renderer;
+                if (part == "passengers") riders = renderer;
+                else if (renderer.gameObject.name == "Destination blinds") destination = renderer;
                 else if (renderer.gameObject.name == "Fleet numbers") number = renderer;
             }).transform;
+            passengers = new TramPassengers(riders ?? throw new InvalidDataException("Missing tram riders."), returnService);
             Transform Part(string name) => root.Find(name) ?? throw new InvalidDataException("Missing tram part " + name);
             front = Part("front");
             rear = Part("rear");
@@ -679,6 +704,9 @@ namespace PragueDrive
                 SetReplayHidden(true);
                 return;
             }
+            showingReplay = true;
+            replayPassengers = new PassengerMotion.Coach(frame.PassengerClock, frame.PassengerSpeed,
+                frame.PassengerForward, frame.PassengerLateral, frame.Doors);
             bool showing = !root.gameObject.activeSelf;
             if (showing) root.gameObject.SetActive(true);
             Place(frame.Station, frame.Doors, (frame.Flags & LookBack.StreetTramFlags.Braking) != 0,
@@ -688,9 +716,18 @@ namespace PragueDrive
 
         internal void PlaceLive()
         {
+            showingReplay = false;
             bool showing = !root.gameObject.activeSelf;
             if (showing) root.gameObject.SetActive(true);
             Place(Station, Doors, Braking, Repositioning, OutOfService, showing);
+        }
+
+        internal void DrawPassengers(Vector3 eye, double liveClock, bool photoFreeze)
+        {
+            if (!root.gameObject.activeInHierarchy) return;
+            var coach = showingReplay ? replayPassengers
+                : new PassengerMotion.Coach(liveClock, Speed, PassengerForward, PassengerLateral, Doors);
+            passengers.Show(eye, in coach, photoFreeze);
         }
 
         void Place() => Place(Station, Doors, Braking, Repositioning, OutOfService);

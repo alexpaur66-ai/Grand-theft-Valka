@@ -41,8 +41,8 @@ PICK_COUNT = 4
 
 def parse_riders(js):
     body = js[js.index('function carriage'):]
-    block = re.search(r'for\(const \[style,s,z,yaw,coat\] of \[(.*?)\]\)person', body, re.S).group(1)
-    rows = re.findall(r'\[(\d+),(-?1),(-?[\d.]+),(-?[\d.]+),0x([0-9a-f]{6})\]', block)
+    block = re.search(r'for\(const \[style,s,z,yaw,coat(?:,slot=-1)?\] of \[(.*?)\]\)person', body, re.S).group(1)
+    rows = re.findall(r'\[(\d+),(-?1),(-?[\d.]+),(-?[\d.]+),0x([0-9a-f]{6})(?:,\d)?\]', block)
     riders = [dict(style=int(a), side=int(b), z=float(c), yaw=float(d), coat=int(e, 16)) for a, b, c, d, e in rows]
     seats = re.search(r'for\(const z of \[(-5\.03[^\]]*)\]\)', body).group(1)
     seats = [float(v) for v in seats.split(',')]
@@ -140,6 +140,19 @@ def seg_dist(p, a, b):
     return np.linalg.norm(p - (a + np.outer(t, ab) if p.ndim > 1 else a + t * ab), axis=-1)
 
 
+def reference_people(pack=PACK):
+    """Recover the study's original triangles from a current or historic pack."""
+    batches = read_pack(pack)
+    people = next(b for b in batches if b['name'] == 'Driver and passengers')
+    skin = next((b for b in batches if b['part'] == 'passengers'), None)
+    if skin is None:
+        return people
+    original = skin['uv'][skin['I'][:, 0], 1] != 3
+    return dict(P=np.concatenate((people['P'], skin['P'])),
+                rgb=np.concatenate((people['rgb'], skin['rgb'])),
+                I=np.concatenate((people['I'], skin['I'][original] + len(people['P']))))
+
+
 def survey():
     js = TRAM_JS.read_text(encoding='utf8')
     riders, seats, grip_z = parse_riders(js)
@@ -147,7 +160,7 @@ def survey():
     lim = parse_limits(MOTION.read_text(encoding='utf8'))
     allseats, free = free_seats(seats, riders)
     chosen = choose(riders, eyes)
-    batch = next(b for b in read_pack(PACK) if b['name'] == 'Driver and passengers')
+    batch = reference_people()
 
     report = dict(sources=dict(tram_js='src/tram.js carriage()', eyes='Transit/TramVisit.cs Views',
                                pack='Resources/Transit/Tram.bytes batch "Driver and passengers"'),

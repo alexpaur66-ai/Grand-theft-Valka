@@ -77,7 +77,7 @@ def source(chromium):
         page.route('**/*', lambda route: route.abort())
         page.add_script_tag(content=bundle)
         raw = page.evaluate("""() => {
-          const {tram}=Transit.line22({splitInterior:true})
+          const {tram}=Transit.line22({splitInterior:true,splitPassengers:true})
           const pieces={}
           tram.traverseVisible(m=>{
             if(!m.isMesh)return
@@ -140,7 +140,11 @@ def coach(pieces):
             linear = np.clip(np.array(mesh['color']).reshape(-1, 3)[selected], 0, 1)
             rgb = np.where(linear <= .0031308, linear * 12.92, 1.055 * linear**(1/2.4)-.055)
             batch['colors'] = np.column_stack((np.rint(rgb*255), np.full(len(rgb), alpha)))
-        if 'uv' in mesh:
+        if part == 'passengers':
+            # Rider index and joint region from the original mesh primitives.
+            # These channels are read only at bind time, never as texture UVs.
+            batch['uvs'] = np.array(mesh['uv']).reshape(-1, 2)[selected]
+        elif 'uv' in mesh:
             uv = np.array(mesh['uv']).reshape(-1, 4, 2)
             u = uv[:, :, 0]
             u[:] = u.min(axis=1, keepdims=True) + u.max(axis=1, keepdims=True) - u
@@ -161,6 +165,7 @@ def coach(pieces):
     add('Saloon windows', name='glass', mode='glass', alpha=94, smoothness=.87)
     curvature(result[-1])
     add('Driver and passengers', smoothness=.21)
+    add('Seated riders', part='passengers', smoothness=.21)
     add('Cab wipers')
     add('Route and fleet numbers', name='Destination blinds', mode='unlit', pick=lambda x, y, z: y > 1.8)
     add('Route and fleet numbers', name='Fleet numbers', smoothness=.65, pick=lambda x, y, z: y <= 1.8)
@@ -203,15 +208,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chromium', default=shutil.which('chromium'))
     parser.add_argument('--signs-only', action='store_true', help='Regenerate the outbound coach board atlas')
+    parser.add_argument('--coach-only', action='store_true', help='Regenerate only the coach mesh pack')
     args = parser.parse_args()
     ART.mkdir(parents=True, exist_ok=True)
     if args.signs_only:
         signs()
         return
-    timetable()
-    signs()
-    enamel(ART / 'Enamel.jpg')
-    lenses(ART / 'Lenses.png')
+    if not args.coach_only:
+        timetable()
+        signs()
+        enamel(ART / 'Enamel.jpg')
+        lenses(ART / 'Lenses.png')
     write_pack(ART / 'Tram.bytes', coach(source(args.chromium)))
 
 

@@ -21,8 +21,10 @@ namespace PragueDrive.LookBack
     /// <summary>One tram coach as drawn at a replay time, by its track station.</summary>
     public struct StreetTramPose
     {
-        public bool Present;
+        public double PassengerClock;
         public float Station, Doors;
+        public float PassengerSpeed, PassengerForward, PassengerLateral;
+        public bool Present;
         public StreetTramFlags Flags;
         public ushort Epoch;
     }
@@ -42,7 +44,7 @@ namespace PragueDrive.LookBack
         const float MaxCarSpeed = 40, MaxTramSpeed = 25, JumpSlack = 1;
 
         // Managed struct sizes (checked by the replay harness with Unsafe.SizeOf).
-        internal const int CarBytes = 28, TramBytes = 16;
+        internal const int CarBytes = 28, TramBytes = 32;
         const int Slack = 32;
         readonly double[] times;
         readonly bool[] cut;
@@ -142,7 +144,9 @@ namespace PragueDrive.LookBack
             };
         }
 
-        public void Tram(int slot, bool present, float station, float doors, StreetTramFlags flags)
+        public void Tram(int slot, bool present, float station, float doors, StreetTramFlags flags,
+                         double passengerClock = 0, float passengerSpeed = 0,
+                         float passengerForward = 0, float passengerLateral = 0)
         {
             ref var last = ref lastTram[slot];
             double reach = MaxTramSpeed * Math.Min(seconds, 1e6) + JumpSlack;
@@ -152,6 +156,8 @@ namespace PragueDrive.LookBack
             last = new StreetTramPose
             {
                 Present = present, Station = station, Doors = doors, Flags = flags, Epoch = tramEpoch[slot],
+                PassengerClock = passengerClock, PassengerSpeed = passengerSpeed,
+                PassengerForward = passengerForward, PassengerLateral = passengerLateral,
             };
         }
 
@@ -210,6 +216,10 @@ namespace PragueDrive.LookBack
                 {
                     t.Station = p.Station + (q.Station - p.Station) * u;
                     t.Doors = p.Doors + (q.Doors - p.Doors) * u;
+                    t.PassengerClock = p.PassengerClock + (q.PassengerClock - p.PassengerClock) * u;
+                    t.PassengerSpeed = p.PassengerSpeed + (q.PassengerSpeed - p.PassengerSpeed) * u;
+                    t.PassengerForward = p.PassengerForward + (q.PassengerForward - p.PassengerForward) * u;
+                    t.PassengerLateral = p.PassengerLateral + (q.PassengerLateral - p.PassengerLateral) * u;
                 }
                 tramsOut[i] = t;
             }

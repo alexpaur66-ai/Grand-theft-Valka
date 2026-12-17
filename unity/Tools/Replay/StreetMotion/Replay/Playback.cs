@@ -17,6 +17,7 @@ static partial class Program
         CoupledDrive(crossover: true);
         ReturnService();
         SaloonAndHill();
+        PassengerChecks();
     }
 
     static void CutAndIndications()

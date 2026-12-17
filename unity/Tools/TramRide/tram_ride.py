@@ -59,8 +59,13 @@ def read_pack(path):
     out = []
     for b in manifest['batches']:
         nv, ni = b['nv'], b['ni']
-        P = np.frombuffer(data, np.float32, 3 * nv, offset).reshape(-1, 3).astype(np.float64)
-        offset += nv * 24 + (nv * 8 if b['hasUV'] else 0)
+        P, N = np.frombuffer(data, np.float32, 6 * nv, offset).reshape(2, -1, 3)
+        P = P.astype(np.float64)
+        offset += nv * 24
+        uv = None
+        if b['hasUV']:
+            uv = np.frombuffer(data, np.float32, 2 * nv, offset).reshape(-1, 2)
+            offset += nv * 8
         rgb = None
         if b['hasColor']:
             c = np.frombuffer(data, np.uint8, 4 * nv, offset).reshape(-1, 4)
@@ -68,7 +73,7 @@ def read_pack(path):
             offset += nv * 4
         I = np.frombuffer(data, np.int32, ni, offset).reshape(-1, 3)
         offset += ni * 4
-        out.append(dict(part=b['part'], name=b['name'], mode=b['mode'], P=P, I=I, rgb=rgb))
+        out.append(dict(part=b['part'], name=b['name'], mode=b['mode'], P=P, N=N, I=I, rgb=rgb, uv=uv))
     if offset != len(data):
         raise ValueError('Trailing pack data')
     return out
@@ -247,8 +252,10 @@ class Tram:
 
         fit = np.array(sorted(FITTINGS))
         people = [b for b in coach if b['name'] == 'Driver and passengers']
+        seated = [b for b in batches if b['part'] == 'passengers']
         self.glass = tris([(b, np.ones(len(b['I']), bool)) for b in coach if b['mode'] == 'glass'])
-        self.riders = tris([(b, mask(b, lambda c: ~np.isin(c, fit))) for b in people])
+        self.riders = tris([(b, mask(b, lambda c: ~np.isin(c, fit))) for b in people] +
+                           [(b, np.ones(len(b['I']), bool)) for b in seated])
         self.fittings = tris([(b, mask(b, lambda c: np.isin(c, fit))) for b in people] +
                              [(b, np.ones(len(b['I']), bool)) for b in coach
                               if b['mode'] != 'glass' and b['name'] != 'Driver and passengers'])

@@ -1134,6 +1134,7 @@ namespace PragueDrive
 
         void LateUpdate()
         {
+            if (lens) vehicles?.DrawPassengers(lens.transform.position, State == Mode.Photo);
             if (State == Mode.Replay)
             {
                 ReplayLighting(replay.Frame);

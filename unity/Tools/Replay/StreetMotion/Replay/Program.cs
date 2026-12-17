@@ -75,6 +75,9 @@ static partial class Program
             h = h * 31 + BitConverter.SingleToInt32Bits(t.Station);
             h = h * 31 + BitConverter.SingleToInt32Bits(t.Speed) + (t.Braking ? 1 : 0);
             h = h * 31 + BitConverter.SingleToInt32Bits(t.Doors) + (t.Repositioning ? 1 : 0);
+            h = h * 31 + BitConverter.DoubleToInt64Bits(t.PassengerClock);
+            h = h * 31 + BitConverter.SingleToInt32Bits(t.PassengerForward);
+            h = h * 31 + BitConverter.SingleToInt32Bits(t.PassengerLateral);
             return h * 31 + BitConverter.SingleToInt32Bits(t.Bell) + (t.Aboard ? 1 : 0);
         }
         h = Coach(Coach(h, v.Tram), v.ReturnTram);

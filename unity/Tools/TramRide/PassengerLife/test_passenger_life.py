@@ -17,7 +17,6 @@ sys.path.insert(0, str(HERE.parent))
 import install  # noqa: E402
 import passenger_life  # noqa: E402
 from bake_hook import rider_mask  # noqa: E402
-from tram_ride import read_pack  # noqa: E402
 
 SPEC = json.loads((HERE / 'riders.json').read_text(encoding='utf8'))
 
@@ -61,7 +60,7 @@ class Survey(unittest.TestCase):
 
 class Hook(unittest.TestCase):
     def test_bake_hook_matches_survey(self):
-        batch = next(b for b in read_pack(passenger_life.PACK) if b['name'] == 'Driver and passengers')
+        batch = passenger_life.reference_people()
         rgb = np.stack(((batch['rgb'] >> 16) & 255, (batch['rgb'] >> 8) & 255, batch['rgb'] & 255), axis=1)
         mask = rider_mask(batch['P'], batch['I'], rgb)
         self.assertEqual(int(mask.sum()), SPEC['pick']['removed'])
