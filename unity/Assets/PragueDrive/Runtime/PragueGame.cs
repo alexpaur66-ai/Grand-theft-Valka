@@ -1086,7 +1086,8 @@ namespace PragueDrive
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
             crowd.Step(Car, dt, OnTram ? default : walk.Body,
-                OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null, AttentionPlayer, lens);
+                OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null, AttentionPlayer, lens,
+                captureReplay: !OnFoot);
             MoveDoor(dt);
             if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {

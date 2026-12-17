@@ -1,6 +1,21 @@
 # People in replay (tasks 413–415)
 
-F9 / Xbox LB replay currently hides every resident ([`StreetCrowd.SetReplayHidden`](../../../Assets/PragueDrive/Crowd/StreetCrowd.cs)). This packet records the eight residents nearest the camera beside the car and fleet tapes and draws them in replay with their recorded gait, turns, seats and umbrellas. It is a proposal: nothing here is wired into the game until `install.py --apply` is run.
+## Game integration
+
+F9 and Xbox LB replay resident poses from the same clock as the car, fleet and platform displays. The crowd records after gait and attention are applied. Residency is stable while a person is visible. At capacity the tape favours residents nearer the car, with a distance margin before displacing a holder. A 5 m district grid counted up to 63 paths within 130 m, including the waiting group. The radius covers the live 120 m view, 3.54 m between a position and its nearest grid point, and less than 5 m for giving way. The game reserves 64 slots and about 8.4 MB of tape storage for 12 seconds at 30 Hz. The user-facing replay runs for up to 10 seconds.
+
+The ring buffers and render-only rigs are allocated when the district loads. A replay frame reads fixed-point pose data into reused arrays. It does not step the crowd, edit its collision boxes or change live materials. The recorded umbrella visibility is stored explicitly so quantizing an arm joint cannot make a folded umbrella appear early. Reset and travel keep the earlier and later scenes in separate epochs. Nearby changes in visibility share the usual sample cadence, so rapidly alternating residents cannot erase the beginning of a clip.
+
+```sh
+dotnet run --project unity/Checks/Replay -c Release
+python3 -B unity/Tools/Input/WalkPad/LiveCheck/run.py
+```
+
+The focused checks cover pose and wardrobe changes, dry and open umbrellas, same-time scene cuts, invalid poses, a full 12-second window under 144 Hz visibility churn and zero allocations while capturing and seeking. The controller fixture replayed 36 residents at Anděl, then completed the round trip via Nádražní and back to the original GT. The keyboard fixture sought between dry weather and nine umbrellas and recovered the original positions, contacts and weather. The platform check seeks across a real service transition and exits while showing the older panel. These checks exercise production pose and replay logic with headless view adapters. The Unity renderer still needs a player check.
+
+## Original eight-resident study
+
+The files below retain the initial proposal and its measurements. The installer applies to the historical checkout only. The game compiles its integrated source in `Assets/PragueDrive/Replay` directly.
 
 Pinned anchor: #304 merged as a fast-forward, so its head `73f4963` is main `73f4963`. The installer was written and tested against that commit.
 

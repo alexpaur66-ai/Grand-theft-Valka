@@ -104,6 +104,8 @@ static class Program
             Console.WriteLine($"PASS Anděl to Nádražní and back to the parked GT at {Hz} Hz "
                 + $"({Time.frameCount / (float)Hz:F1} simulation seconds, {game.Polls} injected polls)");
             VehicleSwitch();
+            ResidentWeatherReplay();
+            PlatformReplay();
             SceneCuts();
         }
 
@@ -111,6 +113,7 @@ static class Program
         {
             game.RequireCurrentCapture();
             var live = game.LiveStreet;
+            var crowd = game.LiveCrowdState;
             double newest = game.ReplayNewest;
             Tap(LeftShoulder);
             game.Require(game.State == Mode.Replay && game.Replay.Length >= 2 && game.StreetShowingReplay,
@@ -118,14 +121,21 @@ static class Program
             Tap(A);
             game.RequirePresentedHistory();
             var earlier = game.ReplayStreet;
+            var people = game.PresentedResidents;
+            game.Require(people.Count > 8, "The replay lost the wider Anděl crowd");
             double paused = game.Replay.TapeTime;
             Idle(5);
-            game.Require(game.Replay.Paused && game.Replay.TapeTime == paused && game.ReplayStreet.Equals(earlier),
+            game.Require(game.Replay.Paused && game.Replay.TapeTime == paused && game.ReplayStreet.Equals(earlier) &&
+                game.PresentedResidents == people,
                 "A did not hold the actor and player replay frame");
+            Tap(Y);
+            game.Require(game.HighReplay && game.Replay.TapeTime == paused && game.PresentedResidents == people,
+                "The high replay view changed the paused resident poses");
+            Tap(Y);
             Tap(DPadRight);
             game.RequirePresentedHistory();
             var later = game.ReplayStreet;
-            game.Require(game.Replay.TapeTime > paused && later.Saloon.Model == 5 &&
+            game.Require(game.Replay.TapeTime > paused && game.PresentedResidents.Poses != people.Poses && later.Saloon.Model == 5 &&
                 later.Saloon.Travel > earlier.Saloon.Travel && later.Andel.Present && later.Return.Present &&
                 later.Andel.Station > earlier.Andel.Station, "Right scrub did not move the saloon and tram history");
             Tap(DPadLeft);
@@ -134,9 +144,68 @@ static class Program
                 "Left scrub did not return to the earlier actor states");
             Tap(LeftShoulder);
             game.Require(game.State == Mode.Driving && !game.StreetShowingReplay && !game.ReplayStreet.Andel.Present &&
-                !game.ReplayStreet.Return.Present && game.LiveStreet == live && game.ReplayNewest == newest,
+                !game.ReplayStreet.Return.Present && game.LiveStreet == live && game.ReplayNewest == newest &&
+                game.LiveCrowdVisible && game.LiveCrowdState == crowd && game.PresentedResidents.Count == 0,
                 "Replay seek or exit left a stale view or advanced the city");
-            Console.WriteLine("PASS controller replay captures and scrubs the live saloon and both services, then restores the city");
+            Console.WriteLine($"PASS controller replay scrubs {people.Count} residents, the saloon and both services, then restores the city");
+        }
+
+        void ResidentWeatherReplay()
+        {
+            Idle(3 * Hz);
+            game.Tick(keys: new[] { Key.F3 });
+            Idle(7 * Hz);
+            game.RequireCurrentCapture();
+            int livePeople = game.LiveCrowdState;
+            byte liveLook = game.DisplayedWeather, livePanels = game.PlatformScreens.Live;
+            game.Tick(keys: new[] { Key.F9 });
+            Tap(A);
+            game.ScrubReplay(0, false);
+            game.Tick();
+            game.RequirePresentedHistory();
+            var dry = game.PresentedResidents;
+            game.Require(dry.Count > 8 && dry.Umbrellas == 0 && game.Replay.Frame.Rain < .01f &&
+                game.DisplayedWeather == game.Replay.Frame.Weather && game.DisplayedWeather != liveLook,
+                "The start of the weather replay reused live rain or resident accessories");
+
+            game.ScrubReplay(game.Replay.Length, false);
+            game.Tick();
+            game.RequirePresentedHistory();
+            var wet = game.PresentedResidents;
+            game.Require(wet.Umbrellas > 0 && game.Replay.Frame.Rain > .8f && wet.Poses != dry.Poses,
+                "The end of the weather replay did not show the recorded umbrellas");
+            game.ScrubReplay(0, false);
+            game.Tick();
+            game.Require(game.PresentedResidents == dry && game.LiveCrowdState == livePeople,
+                "Seeking through rain changed live dynamics or returned different resident poses");
+            game.Tick(keys: new[] { Key.F9 });
+            game.Require(game.LiveCrowdVisible && game.LiveCrowdState == livePeople && game.PresentedResidents.Count == 0 &&
+                game.DisplayedWeather == liveLook && game.PlatformScreens == (livePanels, livePanels),
+                "Replay exit left the live crowd, weather or platform screens behind");
+            Console.WriteLine($"PASS keyboard replay restores live weather and both panels after backward seek from {wet.Umbrellas} umbrellas");
+        }
+
+        void PlatformReplay()
+        {
+            byte before = game.PlatformScreens.Live;
+            Wait(() => game.PlatformScreens.Live != before, 95, "No platform screen transition during active service");
+            byte live = game.PlatformScreens.Live;
+            Tap(LeftShoulder);
+            Tap(A);
+            game.SeekReplay(game.Replay.Length - .25);
+            game.Tick();
+            game.RequirePresentedHistory();
+            game.Require(game.Replay.Frame.Platforms == before && game.PlatformScreens == (live, before),
+                "Backward seek did not restore both recorded platform screens before the change");
+            game.SeekReplay(game.Replay.Length);
+            game.Tick();
+            game.RequirePresentedHistory();
+            game.Require(game.PlatformScreens == (live, live), "Forward seek missed the newer platform state");
+            game.SeekReplay(game.Replay.Length - .25);
+            game.Tick();
+            Tap(LeftShoulder);
+            game.Require(game.PlatformScreens == (live, live), "Closing the older frame did not restore live platform screens");
+            Console.WriteLine($"PASS both platform screens seek across a live service transition ({before:X2} → {live:X2})");
         }
 
         void PhotoAim(bool walking)

@@ -23,6 +23,7 @@ namespace PragueDrive
         {
             replayTape.Clear();
             streetTape?.Clear();
+            crowd?.ClearReplay();
         }
 
         void RecordReplayReset()
@@ -47,14 +48,17 @@ namespace PragueDrive
                 WorldTime = DriveTime, Weather = (byte)LightPreset, Signals = junction.Displayed,
                 Platforms = platformDisplays.Live, Lamps = flags, Impact = Car.TouchedObstacle
             });
-            if (!recorded || vehicles == null) return;
+            if (!recorded) return;
+            bool cut = replayTape.Segment != segment;
+            crowd?.RecordReplay(replayTape.Newest, cut);
+            if (vehicles == null) return;
             if (streetTape == null)
             {
                 streetTape = StreetMotionCapture.Tape(vehicles, replayTape.WindowSeconds);
                 replayCars = new StreetCarPose[streetTape.CarCount];
                 replayTrams = new StreetTramPose[streetTape.TramCount];
             }
-            StreetMotionCapture.Record(streetTape, replayTape.Newest, vehicles, replayTape.Segment != segment);
+            StreetMotionCapture.Record(streetTape, replayTape.Newest, vehicles, cut);
         }
 
         bool ReplayInput(XboxDriveInput pad, bool menu)
@@ -142,6 +146,7 @@ namespace PragueDrive
                 trafficView.SetReplayHidden(true);
                 vehicles.SetReplayHidden(true);
             }
+            crowd.ShowReplay(replay.TapeTime);
             LookBackCamera.Shot(replayTape, replay.TapeTime, frame, highReplay, ground, sight, out var eye, out var aim);
             var position = new Vector3(eye.X, eye.Y, eye.Z);
             var target = new Vector3(aim.X, aim.Y, aim.Z);

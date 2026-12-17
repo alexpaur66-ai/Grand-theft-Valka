@@ -13,7 +13,8 @@ static class Program
         Action[] tests = {
             FrameRates, HighRatesStayBounded, Stationary, Reversing, AngleWrap, WheelHint,
             UnevenSteps, LongGap, Teleport, MarkedReset, ClearAndRestart, Capacity,
-            InvalidInput, FirstDelta, SameInstantCuts, SegmentBoundaries, CutsBeyondCapacity, NoAllocation
+            InvalidInput, FirstDelta, SameInstantCuts, SegmentBoundaries, CutsBeyondCapacity, NoAllocation,
+            StreetResidents.PoseAndAppearance, StreetResidents.CutsAndClear, StreetResidents.BoundedCrowd
         };
         int failed = 0;
         foreach (var test in tests)
