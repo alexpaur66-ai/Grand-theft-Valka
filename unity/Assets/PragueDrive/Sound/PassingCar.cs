@@ -78,6 +78,9 @@ namespace PragueDrive
             Listen(5, frame.Car5);
             Listen(6, frame.Car6);
             Listen(7, frame.Car7);
+            Listen(8, frame.Car8);
+            Listen(9, frame.Car9);
+            Listen(10, frame.Car10);
         }
 
         void Listen(int lane, in PassingCar car)
