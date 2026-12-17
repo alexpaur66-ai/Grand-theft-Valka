@@ -158,8 +158,8 @@ static class RecoveryStress
             };
             string name = $"surround gap {gap:F2} m, start {start}";
             w.Car.Reset(p.X, p.Z, p.Yaw);
-            Check(w.Traffic.Length == 8, "Expected eight passing cars");
-            // Cycle the six places in the ring through all eight traffic lanes.
+            Check(w.Traffic.Length == 11, "Expected eleven passing cars");
+            // Cycle the six places in the ring through all eleven traffic lanes.
             int Lane(int i) => (start + i) % w.Traffic.Length;
             for (int i = 0; i < offsets.Length; i++)
                 w.Traffic[Lane(i)] = new DriveObstacle(p.X + fx * offsets[i].f + rx * offsets[i].r,

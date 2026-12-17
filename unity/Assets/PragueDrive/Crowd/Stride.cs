@@ -24,6 +24,12 @@ namespace PragueDrive
                 Point = parent.Point + Vector3.Transform(new Vector3(x, y, z), parent.Rotation);
                 Rotation = parent.Rotation * Quaternion.CreateFromYawPitchRoll(yaw, pitch, roll);
             }
+
+            internal Joint(Vector3 point, Quaternion rotation)
+            {
+                Point = point;
+                Rotation = rotation;
+            }
         }
 
         internal static readonly Vector3[] Bind =
@@ -43,6 +49,127 @@ namespace PragueDrive
         internal Quaternion Rotation { get; private set; }
         internal Vector3 World(Vector3 local) => Origin + Vector3.Transform(local*Scale, Rotation);
         internal float Contact(int side) => 1 - Math.Clamp(feet[side].Lift*8, 0, .95f);
+
+        // Umbrella carried in the right hand, geometry in Umbrellas.cs. Grip and
+        // rotation are in the resident's root frame before Scale. Arm and
+        // Open are both zero when the resident is dry.
+        internal float UmbrellaArm { get; private set; }
+        internal float UmbrellaOpen { get; private set; }
+        internal Vector3 UmbrellaGrip { get; private set; }
+        internal Quaternion UmbrellaRotation { get; private set; }
+        internal Vector3 UmbrellaWorld => World(UmbrellaGrip);
+        internal Quaternion UmbrellaWorldRotation => Rotation * UmbrellaRotation;
+
+        // Carry pose relative to the spine joint: wrist in front of the chest,
+        // elbow lowered beside the ribs, fist closed round a near-vertical
+        // shaft leaning back towards the head. The arm first comes forward
+        // beside the hip, clear of a satchel or coat front, then rises.
+        internal static readonly Vector3 CarryWrist = new Vector3(.10f, .22f, .21f);
+        static readonly Vector3 CarryElbow = Vector3.Normalize(new Vector3(.55f, -1, -.3f));
+        static readonly Vector3 CarryHand = Vector3.Normalize(new Vector3(-.40f, .08f, 1));
+        internal static readonly Vector3 CarryShaft = Vector3.Normalize(new Vector3(-.05f, 1, -.15f));
+        // Waypoints as wrist, elbow pole, hand direction and shaft, all in the
+        // spine frame. Satchel wearers (styles 3 and 8) carry the bag on the
+        // right hip, so their hand swings out past it and rises above it.
+        readonly struct Hold
+        {
+            internal readonly Vector3 Wrist, Elbow, Hand, Shaft;
+            internal Hold(Vector3 wrist, Vector3 elbow, Vector3 hand, Vector3 shaft)
+            {
+                Wrist = wrist;
+                Elbow = Vector3.Normalize(elbow);
+                Hand = Vector3.Normalize(hand);
+                Shaft = Vector3.Normalize(shaft);
+            }
+        }
+        static readonly Hold Raised = new Hold(CarryWrist, CarryElbow, CarryHand, CarryShaft);
+        // The canopy opens in front, tilted away from the face, before the
+        // umbrella swings back over the head.
+        static readonly Hold Front = new Hold(new Vector3(.12f, .20f, .33f), new Vector3(.8f, -1, -.4f),
+            new Vector3(-.2f, .1f, 1), new Vector3(-.05f, 1, .9f));
+        // Held high while swinging back, so the open rim passes above the hair.
+        static readonly Hold Over = new Hold(new Vector3(.10f, .45f, .24f), new Vector3(.6f, -1, -.2f),
+            new Vector3(-.4f, .1f, 1), new Vector3(-.05f, 1, -.05f));
+        static readonly Hold[] Plain =
+        {
+            new Hold(new Vector3(.25f, .02f, .25f), new Vector3(1, -1, -.6f), new Vector3(-.1f, 0, 1), new Vector3(.15f, 1, .35f)),
+            Front
+        };
+        static readonly Hold[] PastSatchel =
+        {
+            new Hold(new Vector3(.34f, -.04f, .04f), new Vector3(1, -.3f, -.6f), new Vector3(0, -1, .1f), new Vector3(.1f, .1f, 1)),
+            new Hold(new Vector3(.30f, .22f, .16f), new Vector3(1, -1, -.5f), new Vector3(-.2f, .2f, 1), new Vector3(.05f, 1, .1f)),
+            Front
+        };
+        // Centre of the gap between the palm and the curled fingers of the
+        // detailed right hand, measured from Residents.bytes in Checks/Umbrellas.
+        internal static readonly Vector3 GripOffset = new Vector3(-.011f, -.104f, 0);
+        static readonly Quaternion ShaftFromHand = Quaternion.CreateFromAxisAngle(Vector3.UnitX, PI/2);
+        const float UpperArm = .3f, Forearm = .254f;
+
+        static Quaternion Basis(Vector3 x, Vector3 y, Vector3 z) => Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(
+            new Matrix4x4(x.X, x.Y, x.Z, 0, y.X, y.Y, y.Z, 0, z.X, z.Y, z.Z, 0, 0, 0, 0, 1)));
+
+        // Two-bone solve for the right arm: upper arm, forearm and fist.
+        static (Quaternion Upper, Quaternion Fore, Quaternion Fist) Reach(Joint spine, Vector3 shoulder, Hold hold)
+        {
+            Vector3 wrist = spine.Point + Vector3.Transform(hold.Wrist, spine.Rotation);
+            Vector3 pole = Vector3.Transform(hold.Elbow, spine.Rotation);
+            Vector3 reach = wrist - shoulder;
+            float d = Math.Clamp(reach.Length(), .1f, UpperArm+Forearm-.002f);
+            Vector3 dir = Vector3.Normalize(reach);
+            float along = (UpperArm*UpperArm - Forearm*Forearm + d*d) / (2*d);
+            float lift = Sqrt(Max(0, UpperArm*UpperArm - along*along));
+            Vector3 side = Vector3.Normalize(pole - Vector3.Dot(pole, dir)*dir);
+            Vector3 elbow = shoulder + along*dir + lift*side;
+            Vector3 u = Vector3.Normalize(elbow - shoulder), f = Vector3.Normalize(shoulder + d*dir - elbow);
+            Vector3 bendZ = Vector3.Normalize(f - Vector3.Dot(f, u)*u);
+            var upper = Basis(Vector3.Cross(-u, bendZ), -u, bendZ);
+            float angle = -Acos(Math.Clamp(Vector3.Dot(u, f), -1, 1));
+            var fore = upper * Quaternion.CreateFromAxisAngle(Vector3.UnitX, angle);
+            Vector3 shaft = Vector3.Transform(hold.Shaft, spine.Rotation);
+            Vector3 hand = Vector3.Transform(hold.Hand, spine.Rotation);
+            hand = Vector3.Normalize(hand - Vector3.Dot(hand, shaft)*shaft);
+            return (upper, fore, Basis(Vector3.Cross(-hand, shaft), -hand, shaft));
+        }
+
+        // Progress w: the first half reaches the front hold through each
+        // waypoint, the third quarter holds it while the canopy opens and the
+        // last quarter lifts the open umbrella back over the head and lowers it.
+        void Carry(Joint spine, float w, float curl, bool satchel)
+        {
+            Vector3 shoulder = Joints[12].Point;
+            var path = satchel ? PastSatchel : Plain;
+            (Quaternion, Quaternion, Quaternion) from;
+            (Quaternion Upper, Quaternion Fore, Quaternion Fist) to;
+            float k;
+            if (w < .5f)
+            {
+                float t = 2*w * path.Length;
+                int leg = Math.Min((int)t, path.Length-1);
+                k = t - leg;
+                to = Reach(spine, shoulder, path[leg]);
+                from = leg == 0 ? (Joints[12].Rotation, Joints[13].Rotation, Joints[14].Rotation) : Reach(spine, shoulder, path[leg-1]);
+            }
+            else
+            {
+                // Hold in front, lift over the head, then settle into the carry.
+                float swing = Max(0, 4*Min(w, 1)-3);
+                bool high = swing < .6f;
+                from = Reach(spine, shoulder, high ? Front : Over);
+                to = Reach(spine, shoulder, high ? Over : Raised);
+                k = high ? swing/.6f : (swing-.6f)/.4f;
+            }
+            var q12 = Quaternion.Slerp(from.Item1, to.Upper, k);
+            var q13 = Quaternion.Slerp(from.Item2, to.Fore, k);
+            var q14 = Quaternion.Slerp(from.Item3, to.Fist, k);
+            Joints[12] = new Joint(shoulder, q12);
+            Joints[13] = new Joint(shoulder + Vector3.Transform(new Vector3(0, -UpperArm, 0), q12), q13);
+            Joints[14] = new Joint(Joints[13].Point + Vector3.Transform(new Vector3(0, -Forearm, 0), q13), q14);
+            Joints[19] = new Joint(Joints[14], 0, -.086f, 0, 0, 0, -(curl + (.89f-curl)*Min(1, 8*w)));
+            UmbrellaGrip = Joints[14].Point + Vector3.Transform(GripOffset, q14);
+            UmbrellaRotation = q14 * ShaftFromHand;
+        }
 
         const float Leg = .432f, Sole = .086f, Tau = 2*PI;
         struct Shoe { internal float Height, Pitch, Forward, Hip, Lift, Yaw; }
@@ -90,8 +217,14 @@ namespace PragueDrive
             foot.Pitch -= Atan(slope);
         }
 
-        internal void Solve(StreetLife street, StreetLife.Resident person)
+        // arm and open come from Umbrellas.Arm and Umbrellas.Open. Both zero
+        // leaves the original pose untouched.
+        internal void Solve(StreetLife street, StreetLife.Resident person, float arm = 0, float open = 0)
         {
+            UmbrellaArm = person.Seated || person.AtLocker || person.Conversation != 0 || !(arm > 0) ? 0 : Min(arm, 1);
+            UmbrellaOpen = UmbrellaArm > 0 ? Math.Clamp(open, 0, 1) : 0;
+            UmbrellaGrip = default;
+            UmbrellaRotation = Quaternion.Identity;
             Vector2 p = person.Position;
             Origin = new Vector3(p.X, street.Ground.Sample(p.X, p.Y).Height, p.Y);
             Scale = new Vector3(person.Build, 1, 1) * person.Size;
@@ -242,6 +375,7 @@ namespace PragueDrive
                 Joints[i+2] = new Joint(Joints[i+1], 0, -.254f, 0, -.15f*pose, s*(.105f-.67f*pose), -s*.096f*pose);
                 float curl = carrying ? .89f : .212f+.085f*Sin(tick+s)+.114f*pose;
                 Joints[18+k] = new Joint(Joints[i+2], 0, -.086f, 0, 0, 0, -s*curl);
+                if (s > 0 && UmbrellaArm > 0) Carry(spine, UmbrellaArm, curl, person.Style == 3 || person.Style == 8);
                 if (carrying)
                     Joints[5] = new Joint(Joints[i+2], -.006f, -.086f, .008f, -.092f-.05f*s*swing, 0, .006f);
             }
