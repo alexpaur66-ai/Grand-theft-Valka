@@ -1,0 +1,150 @@
+{
+ "constants": {
+  "axle": 1.24,
+  "track": 0.766,
+  "tyre": 0.309,
+  "lock_deg": 36.4974,
+  "stop": 0.058,
+  "pivot": 0.508
+ },
+ "rest_overlap": {
+  "FL": {
+   "samples": 2502,
+   "triangles": 12,
+   "depth_cm": 3.7,
+   "box_min": [
+    -0.691,
+    0.33,
+    0.934
+   ],
+   "box_max": [
+    -0.655,
+    0.521,
+    1.018
+   ]
+  },
+  "FR": {
+   "samples": 2493,
+   "triangles": 11,
+   "depth_cm": 3.7,
+   "box_min": [
+    0.655,
+    0.33,
+    0.934
+   ],
+   "box_max": [
+    0.691,
+    0.521,
+    1.018
+   ]
+  },
+  "RL": {
+   "samples": 18709,
+   "triangles": 20,
+   "depth_cm": 8.9,
+   "box_min": [
+    -0.752,
+    0.33,
+    -1.508
+   ],
+   "box_max": [
+    -0.651,
+    0.616,
+    -0.94
+   ]
+  },
+  "RR": {
+   "samples": 18733,
+   "triangles": 20,
+   "depth_cm": 8.9,
+   "box_min": [
+    0.651,
+    0.33,
+    -1.508
+   ],
+   "box_max": [
+    0.752,
+    0.616,
+    -0.94
+   ]
+  }
+ },
+ "dynamic": {
+  "production/15cm": {
+   "gap_cm": -6.0,
+   "zone": "undertray",
+   "wheel": "FL",
+   "run": "15cm down 20deg 5kph steer-1",
+   "steer_deg": -43.3,
+   "squeeze_cm": -5.7
+  },
+  "production/4cm": {
+   "gap_cm": -5.8,
+   "zone": "undertray",
+   "wheel": "FL",
+   "run": "4cm down 20deg 5kph steer-1",
+   "steer_deg": -43.4,
+   "squeeze_cm": -2.0
+  },
+  "production/8cm": {
+   "gap_cm": -5.8,
+   "zone": "undertray",
+   "wheel": "FL",
+   "run": "8cm down 20deg 5kph steer-1",
+   "steer_deg": -43.4,
+   "squeeze_cm": -3.3
+  },
+  "prototype/15cm": {
+   "gap_cm": -6.0,
+   "zone": "undertray",
+   "wheel": "FL",
+   "run": "15cm down 20deg 5kph steer-1",
+   "steer_deg": -43.3,
+   "squeeze_cm": -5.7
+  },
+  "prototype/4cm": {
+   "gap_cm": -5.8,
+   "zone": "undertray",
+   "wheel": "FL",
+   "run": "4cm down 20deg 5kph steer-1",
+   "steer_deg": -43.4,
+   "squeeze_cm": -2.0
+  },
+  "prototype/8cm": {
+   "gap_cm": -5.8,
+   "zone": "undertray",
+   "wheel": "FL",
+   "run": "8cm down 20deg 5kph steer-1",
+   "steer_deg": -43.4,
+   "squeeze_cm": -3.3
+  }
+ },
+ "corrections": {
+  "undertray_half_width_m": 0.612,
+  "undertray_tyre_reach_m": 0.498,
+  "undertray_suggested_half_width_m": 0.48,
+  "front_liner_face_m": 0.5825,
+  "front_liner_tyre_reach_m": 0.498,
+  "front_liner_suggested_face_m": 0.48,
+  "arch_gap_at_rest_cm": 5.9,
+  "production_stop_cm": 5.8,
+  "prototype_squeeze_cm": 9.3,
+  "arch_raise_for_prototype_cm": 4.4,
+  "drawn_lock_clear_today_deg": {
+   "0.0": 18.1,
+   "5.8": 18.1
+  }
+ },
+ "demonstration": {
+  "undertray_half_width_m": 0.48,
+  "front_liner_face_m": 0.48,
+  "grid_worst_gap_cm": -0.3,
+  "grid_worst": {
+   "wheel": "FL",
+   "steer_deg": -43.5,
+   "rise_cm": 5.8,
+   "zone": "arch"
+  },
+  "production_poses_worst_gap_cm": 0.1
+ }
+}
