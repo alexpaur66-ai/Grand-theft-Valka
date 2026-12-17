@@ -15,6 +15,7 @@ namespace PragueDrive
         internal const int Impacts = Side * Side * PerCell;
         internal const int SprayCount = 512;
         internal const int Quads = Drops + Impacts + SprayCount;
+        internal const int MaxVisibleRoofs = 24;
 
         [StructLayout(LayoutKind.Sequential)]
         internal readonly struct Vertex
@@ -133,6 +134,69 @@ namespace PragueDrive
             current = Level(current);
             if (!(dt > 0) || float.IsInfinity(dt)) return current;
             return Level(current + (enabled ? dt : -dt));
+        }
+
+        // The same oriented footprints as the camera. Feather inside the
+        // edge so the rain bed and the road grip change over a short crossing.
+        internal static float CoverAt(ReadOnlySpan<(DriveObstacle area, float height)> roofs,
+                                      float x, float y, float z)
+        {
+            float cover = 0;
+            foreach (var (roof, height) in roofs)
+            {
+                if (y >= height) continue;
+                float dx = x - roof.X, dz = z - roof.Z;
+                float depthX = roof.HalfWidth - Abs(dx * roof.C - dz * roof.S);
+                float depthZ = roof.HalfLength - Abs(dx * roof.S + dz * roof.C);
+                cover = Max(cover, Level(Min(depthX, depthZ) / .75f));
+            }
+            return cover;
+        }
+
+        // The pane may clear the canopy before the tyres. Sample each car's
+        // own windscreen centre instead of using the camera or the axles.
+        internal static float GlassRain(float rain, ReadOnlySpan<(DriveObstacle area, float height)> roofs,
+                                        DriveModel car) => GlassRain(rain, roofs, RidePose.Of(car));
+
+        internal static float GlassRain(float rain, ReadOnlySpan<(DriveObstacle area, float height)> roofs,
+                                        in RidePose pose)
+        {
+            if (rain <= 0) return 0;
+            const float radians = PI / 180;
+            float yaw = pose.Yaw * radians;
+            if (pose.Crossover)
+            {
+                // Midpoint of the centre column in the baked crossover pane.
+                var rotation = Quaternion.CreateFromYawPitchRoll(yaw, pose.Pitch * radians, pose.Roll * radians);
+                var centre = Vector3.Transform(new Vector3(0, 1.1825f - .508f, .7443f), rotation);
+                return rain * (1 - CoverAt(roofs, (float)pose.X + centre.X, pose.BodyHeight + .508f + centre.Y, (float)pose.Z + centre.Z));
+            }
+            return rain * (1 - CoverAt(roofs, (float)pose.X + .65f * Sin(yaw), pose.BodyHeight + 1.055f,
+                                       (float)pose.Z + .65f * Cos(yaw)));
+        }
+
+        internal static float WheelCover(ReadOnlySpan<(DriveObstacle area, float height)> roofs, DriveModel car)
+        {
+            float sin = Sin(car.Yaw * (PI / 180)), cos = Cos(car.Yaw * (PI / 180));
+            float cover = 0;
+            for (int i = 0; i < 4; ++i)
+            {
+                float side = car.Side(i), end = car.End(i);
+                cover += CoverAt(roofs, car.X + side * cos + end * sin, car.WheelHeight(i) - car.WheelRadius,
+                                 car.Z - side * sin + end * cos);
+            }
+            return .25f * cover;
+        }
+
+        // Run-in and wet tyres can still make a sheltered road damp.
+        internal static float RoadWetness(float rain, float cover) => rain * (1 - .65f * cover);
+
+        internal static bool NearEye(in DriveObstacle roof, float x, float z)
+        {
+            // Include the whole streak radius plus mirror offset and spray.
+            const float radius = Span * .5f + 4;
+            return Abs(x - roof.X) <= radius + Abs(roof.C) * roof.HalfWidth + Abs(roof.S) * roof.HalfLength &&
+                   Abs(z - roof.Z) <= radius + Abs(roof.S) * roof.HalfWidth + Abs(roof.C) * roof.HalfLength;
         }
 
         internal static float Level(float value) => value > 0 ? Min(1, value) : 0;

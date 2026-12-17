@@ -5,7 +5,7 @@ using static System.MathF;
 
 namespace PragueDrive
 {
-    // Samples the same rear patches as DriveModel, then projects the trail's
+    // Samples the two presented rear patches, then projects the trail's
     // strips onto the rendered ground. No Unity objects are needed here.
     sealed class GtSkids
     {
@@ -61,7 +61,10 @@ namespace PragueDrive
         }
 
         // Returns whether the mesh's active index range or bounds changed.
-        internal bool Step(DriveModel car, float dt, float frameSeconds, float throttle, float brake, bool handbrake)
+        internal bool Step(DriveModel car, float dt, float frameSeconds, float throttle, float brake, bool handbrake) =>
+            Step(car, RidePose.Of(car), dt, frameSeconds, throttle, brake, handbrake);
+
+        internal bool Step(DriveModel car, in RidePose pose, float dt, float frameSeconds, float throttle, float brake, bool handbrake)
         {
             WriteCount = 0;
             if (!(dt > 0f) || float.IsInfinity(dt)) return false;
@@ -85,10 +88,10 @@ namespace PragueDrive
                 float slip = MarkingSlip(car, throttle, brake, handbrake);
                 if (slip > trail.SlipThreshold)
                 {
-                    float yaw = car.Yaw * (PI / 180f);
+                    float yaw = pose.Yaw * (PI / 180f);
                     float sin = Sin(yaw), cos = Cos(yaw);
-                    Vector3 left = Patch(car, sin, cos, -car.HalfTrack, 2, out var leftSurface);
-                    Vector3 right = Patch(car, sin, cos, car.HalfTrack, 3, out var rightSurface);
+                    Vector3 left = Patch(car, pose, sin, cos, -car.HalfTrack, 2, out var leftSurface);
+                    Vector3 right = Patch(car, pose, sin, cos, car.HalfTrack, 3, out var rightSurface);
                     trail.Update(dt, left, right, leftSurface, rightSurface, slip);
                 }
                 else
@@ -118,12 +121,12 @@ namespace PragueDrive
 
         static float Unit(float v) => Min(1f, Max(0f, v));
 
-        Vector3 Patch(DriveModel car, float sin, float cos, float side, int wheel, out SkidSurface surface)
+        Vector3 Patch(DriveModel car, in RidePose pose, float sin, float cos, float side, int wheel, out SkidSurface surface)
         {
-            float x = car.X + side * cos - car.HalfWheelbase * sin;
-            float z = car.Z - side * sin - car.HalfWheelbase * cos;
+            float x = (float)pose.X + side * cos - car.HalfWheelbase * sin;
+            float z = (float)pose.Z - side * sin - car.HalfWheelbase * cos;
             var road = ground(x, z);
-            float tyreBottom = car.WheelHeight(wheel) - car.WheelRadius;
+            float tyreBottom = pose.WheelHeight(wheel) - car.WheelRadius;
             surface = tyreBottom - road.Height <= .018f ? Markable(road.Kind) : SkidSurface.Other;
             return new Vector3(x, road.Height, z);
         }

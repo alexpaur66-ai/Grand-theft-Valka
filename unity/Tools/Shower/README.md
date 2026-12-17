@@ -10,6 +10,23 @@ In chase view, the GT throws two low fans of spray above 9 km/h. Each rear tyre 
 
 The one-second fade controls the [synthesizer](../../Assets/PragueDrive/Sound/RainSound.cs) and the GT’s [tyre grip](../../Assets/PragueDrive/Simulation/DriveModel.cs). The engine, road and radio controls remain independent. On the simulated Radlická approach the GT stopped from 50 km/h in about 9.2 m dry and 10.2 m in full rain. These distances describe the model.
 
+## Rain under cover
+
+[Rain outside the parked GT](../../../docs/unity/Pod-Devinem-night-rain-pair.jpg) · [Crossing the eave](../../../docs/unity/GT-from-cover-to-storm.mp4) · [Rear mirror wall](../../../docs/unity/GT-rear-mirror-wall-comparison.jpg)
+
+The rain shader projects each drop and splash against the surrounding entries in `Overhangs.csv`. There are 17 roof regions. The current largest camera sample sees 16, below the 24-region shader budget. Rain above a roof and rain beyond the doorway stay visible. The GT pane checks the centre of the windscreen. Each rear tyre checks spray separately. A sheltered floor keeps 35% of the wet grip reduction. These are tuning choices. The controls remain **F3** for a shower and **I** for the optional live rear mirror from the GT seat.
+
+The [rain comparison](../../../docs/unity/Pod-Devinem-rain.mp3) repeats a nine-second walk. From 9.5 seconds the new shelter mix follows the camera. The covered section is about 8.5 dB quieter. In the [engine, door and steps comparison](../../../docs/unity/Pod-Devinem-garage-sound.mp3), the second take starts at 14.5 seconds. Listen for the door latch five seconds into each take, then the first steps.
+
+The enclosed garage shares its sloped floor, walls and ceiling with the lighting calculation in [CoveredBay](../../Assets/PragueDrive/Geography/CoveredBay.cs). [GarageReflection](../../Assets/PragueDrive/Sound/GarageReflection.cs) uses short filtered stereo returns from 6.2 to 71.2 ms. The motor follows Engine, and steps and doors follow Surroundings. Open arcades only shelter the rain. The radio and UI keep their own sound. These are designed reflections. The previews use the original generator, with both takes raised 6 dB equally for listening.
+
+```sh
+dotnet run -c Release --project unity/Checks/Sound -- --shelter-wav /tmp/rain.wav
+dotnet run -c Release --project unity/Checks/Sound -- --garage-wav /tmp/parking.wav
+```
+
+In offline Vulkan replays the sheltered pane matched bare wet glass, and the original parking pose was reproduced exactly after driving out and returning. The mirror comparison uses the real 384 × 102 camera size. The former 2.56 m near plane cut the side wall. Now the active GT is hidden only during the synchronous mirror request. The Cabin test injects a failed request and checks that every renderer and camera target is restored. Check frame time and the live mirror on Windows.
+
 ## Preview
 
 [Ride past the tram in rain at blue hour](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Smichov-blue-hour.mp4) · 9.4 seconds. Watch the narrow headlamp reflections, rear spray and blades working together. [Shot details and limits](../../../docs/unity/Smichov-ascent.md#blue-hour-on-radlická).

@@ -10,7 +10,8 @@ namespace PragueDrive
     internal sealed class PhotoWalk
     {
         internal const string Key = "PragueDrive.PhotoWalk.v1";
-        const int Count = 8, Mask = (1 << Count) - 1;
+        // The guide appends new marks after the original eight save bits.
+        const int Count = 12, Mask = (1 << Count) - 1;
         internal readonly Stop[] Stops = new Stop[Count];
         public int Saved { get; private set; }
         public int Total { get; private set; }

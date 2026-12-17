@@ -57,7 +57,7 @@ In Play mode, drive in the rain at Anděl and look across the passenger side. Ch
 
 ## Optional centre mirror
 
-Press **I** for the live mirror. It starts off. When enabled in the seat during a drive, [CabinMirror.cs](../../Assets/PragueDrive/Cabin/CabinMirror.cs) requests a 384 × 102 rear view from URP up to 15 times per second under normal driving. The suspended camera looks slightly down the road behind the GT. Its near plane starts just behind the bumper. No layers, headlamps or other renderers change. The wing mirrors continue to sample the street atlas.
+Press **I** for the live mirror. It starts off. When enabled in the seat during a drive, [CabinMirror.cs](../../Assets/PragueDrive/Cabin/CabinMirror.cs) requests a 384 × 102 rear view from URP up to 15 times per second under normal driving. The suspended camera looks slightly down the road behind the GT. Its 8 cm near plane keeps [nearby walls](../../../docs/unity/GT-rear-mirror-wall-comparison.jpg) in view when backing under cover. During the synchronous request only the active GT's renderers are suppressed. A finally block restores their previous state on both success and failure. The wing mirrors continue to sample the street atlas.
 
 The centre face has its own chrome batch. Its UVs flip the image horizontally once. Only a fresh camera request replaces the static material. Switching cameras, pausing, a photo target or a failed request restores the original material. A request failure disables further attempts for that car instance. Batch mode skips the live view.
 

@@ -270,7 +270,7 @@ static class Program
             var direction = new Vector3(0, -MathF.Sin(tilt), -MathF.Cos(tilt));
             var origin = new Vector3(-.057f, 1.222f, .334f);
             foreach (var vertex in MemoryMarshal.Cast<float, Vector3>(mesh.Positions))
-                Check(Vector3.Dot(vertex - origin, direction) < 2.56f, "GT pierces rear camera near plane");
+                Check(Vector3.Dot(vertex - origin, direction) < 2.56f, "GT rear overhang reaches beyond the recorded mirror baseline");
         });
         Console.WriteLine("PASS  cockpit pivots, static mirror fallback, UV orientation and rear body clearance");
     }
@@ -281,5 +281,6 @@ static class Program
         CheckWipers();
         CheckArt();
         CheckLook();
+        MirrorFixture.Run();
     }
 }

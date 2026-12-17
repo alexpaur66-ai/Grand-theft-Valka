@@ -17,6 +17,7 @@ namespace PragueDrive
 
         readonly List<T> recent = new List<T>(Capacity);
         readonly Action<T> release;
+        readonly Action refreshPreview;
         int choice;
 
         internal Mode State { get; private set; } = Mode.Browsing;
@@ -29,7 +30,11 @@ namespace PragueDrive
 
         // release is called once for every handle the desk drops and nobody
         // still shows. The caller decides whether it owns the texture.
-        internal PrintShopDesk(Action<T> release) => this.release = release ?? (_ => { });
+        internal PrintShopDesk(Action<T> release, Action refreshPreview = null)
+        {
+            this.release = release ?? (_ => { });
+            this.refreshPreview = refreshPreview;
+        }
 
         // Options while choosing: kept photos newest first, then the sample.
         int Options => recent.Count + 1;
@@ -48,16 +53,22 @@ namespace PragueDrive
             var current = Candidate;
             int at = recent.IndexOf(photo);
             if (at >= 0) recent.RemoveAt(at);
-            recent.Insert(0, photo);
-            while (recent.Count > Capacity)
+            T dropped = null;
+            if (recent.Count == Capacity)
             {
-                var dropped = recent[recent.Count - 1];
-                recent.RemoveAt(recent.Count - 1);
-                if (dropped != Hung) release(dropped);
+                dropped = recent[Capacity - 1];
+                recent.RemoveAt(Capacity - 1);
             }
+            recent.Insert(0, photo);
             if (State == Mode.Choosing)
+            {
                 choice = onSample || current == null || !recent.Contains(current)
                     ? recent.Count : recent.IndexOf(current);
+                // A new exposure can displace the print currently on the wall.
+                // Bind the new candidate before releasing the previous texture.
+                if (current != Candidate || onSample != ChoosingSample) refreshPreview?.Invoke();
+            }
+            if (dropped != null && dropped != Hung) release(dropped);
         }
 
         internal string Prompt(bool atCounter, bool atTable)

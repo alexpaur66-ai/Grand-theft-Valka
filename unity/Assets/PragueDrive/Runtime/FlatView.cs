@@ -44,7 +44,7 @@ namespace PragueDrive
             this.lens = lens;
             streetNear = lens.nearClipPlane;
             visit = new FlatVisit(Plan("Hill"), Plan("City"), Plan(FlatPlan.PrintShop));
-            desk = new PrintShopDesk<Texture2D>(ReleaseUnused);
+            desk = new PrintShopDesk<Texture2D>(ReleaseUnused, ShowShopPrint);
             rack = new WallPrintRack<Texture2D>(ReleaseUnused);
             ClearWindow();
         }

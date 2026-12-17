@@ -8,7 +8,7 @@ namespace PragueDrive
     // The cockpit remains part of GtView's suspended body, including both mirrors.
     sealed class GtCabin
     {
-        static readonly Vector3 Eye = new Vector3(-.361f, 1.085f, -.090f);
+        internal static readonly Vector3 Eye = new Vector3(-.361f, 1.085f, -.090f);
         static readonly Vector3 Pivot = Vector3.up * .508f;
         static readonly Quaternion Column = Quaternion.Euler(23f, 0, 0);
         static readonly Quaternion Fascia = Quaternion.Euler(15f, 0, 0);
@@ -78,19 +78,19 @@ namespace PragueDrive
         }
 
         // Called from PragueGame.LateUpdate after all vehicle poses have settled.
-        public bool UpdateMirror(Camera main, bool enabled)
+        public bool UpdateMirror(Camera main, bool enabled, Transform vehicle)
         {
             bool active = enabled && cabin.activeInHierarchy && !Application.isBatchMode;
             if (active && !mirror) mirror = cabin.AddComponent<CabinMirror>();
-            if (mirror) mirror.UpdateGlass(main, active);
+            if (mirror) mirror.UpdateGlass(main, active, vehicle);
             return !mirror || !mirror.Failed;
         }
 
         public float WiperSpeed => wipers.SignedSpeed;
 
-        public void SetRain(float intensity, float driveTime, float speed)
+        public void SetRain(float intensity, float driveTime, float speed, bool restart)
         {
-            wipers.Step(intensity, driveTime, speed);
+            wipers.Step(intensity, driveTime, speed, restart);
             if (cabin.activeSelf) Wipe();
         }
 
@@ -170,10 +170,10 @@ namespace PragueDrive
             cabin.SetActive(active);
         }
 
-        public void Place(DriveModel car, bool headlight, bool blinkLeft, bool blinkRight)
+        public void Place(DriveModel car, float steerAngle, bool headlight, bool blinkLeft, bool blinkRight)
         {
             // The view can change after Place, even on a stationary frame.
-            last = new CabinReadings(car, headlight, blinkLeft, blinkRight);
+            last = new CabinReadings(car, steerAngle, headlight, blinkLeft, blinkRight);
             gloves?.Step(last.Wheel);
             if (cabin.activeSelf) Apply();
         }
@@ -197,13 +197,14 @@ namespace PragueDrive
             if (lights.activeSelf != last.Lights) lights.SetActive(last.Lights);
         }
 
-        public static void Aim(Camera camera, DriveModel car, CabinLook look = default)
+        // The seat camera uses the same presented pose as the shell and cockpit.
+        public static void Aim(Camera camera, in RidePose pose, CabinLook look = default)
         {
-            var rotation = Quaternion.Euler(car.Pitch, car.Yaw, car.Roll);
-            var centre = new Vector3(car.X, car.BodyHeight, car.Z) + Pivot;
-            var eye = car.IsCrossover ? CrossoverCabin.Eye : Eye;
+            var rotation = Quaternion.Euler(pose.Pitch, pose.Yaw, pose.Roll);
+            var centre = new Vector3((float)pose.X, pose.BodyHeight, (float)pose.Z) + Pivot;
+            var eye = pose.Crossover ? CrossoverCabin.Eye : Eye;
             camera.transform.SetPositionAndRotation(centre + rotation * (eye - Pivot),
-                                                     rotation * Quaternion.Euler((car.IsCrossover ? 13f : 8f) + look.Pitch, look.Yaw, 0));
+                                                     rotation * Quaternion.Euler((pose.Crossover ? 13f : 8f) + look.Pitch, look.Yaw, 0));
             camera.fieldOfView = CabinLook.FieldOfView;
         }
     }

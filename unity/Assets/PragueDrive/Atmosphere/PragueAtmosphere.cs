@@ -99,14 +99,14 @@ namespace PragueDrive
             RenderSettings.fogDensity = thickness;
         }
 
-        internal void UpdateLights(Vector3 camera, DriveModel car, bool headlights)
+        internal void UpdateLights(Vector3 camera, in RidePose pose, bool headlights)
         {
             if (Current == Look.Afternoon) return;
             // Follow the actual shell, including pitch on the hillside.
-            var forward = Quaternion.Euler(car.Pitch, car.Yaw, 0) * Vector3.forward;
-            var head = new Vector3(car.X, car.BodyHeight + .508f, car.Z) + forward * (car.IsCrossover ? 1.95f : 2.12f);
-            if (car.IsCrossover)
-                head += Quaternion.Euler(car.Pitch, car.Yaw, car.Roll) * Vector3.up * (.592f - .508f);
+            var forward = Quaternion.Euler(pose.Pitch, pose.Yaw, 0) * Vector3.forward;
+            var head = new Vector3((float)pose.X, pose.BodyHeight + .508f, (float)pose.Z) + forward * (pose.Crossover ? 1.95f : 2.12f);
+            if (pose.Crossover)
+                head += Quaternion.Euler(pose.Pitch, pose.Yaw, pose.Roll) * Vector3.up * (.592f - .508f);
             Shader.SetGlobalVector(Head, new Vector4(head.x, head.y, head.z, headlights ? 1 : 0));
             Shader.SetGlobalVector(Forward, forward);
 

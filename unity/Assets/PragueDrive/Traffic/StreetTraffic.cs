@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using PragueDrive.Signals;
 using static PragueDrive.DriveObstacle;
 using static System.MathF;
 
@@ -27,6 +28,7 @@ namespace PragueDrive
         public float Yaw(int i) => Atan2(Boxes[i].S, Boxes[i].C) * (180 / PI);
         public float Steer(int i) => drivers[i].Steer;
         public float Speed(int i) => drivers[i].Speed;
+        internal float Station(int i) => (float)drivers[i].Station;
         public float Travel(int i) => (float)drivers[i].Travel;
         public bool Braking(int i) => drivers[i].BrakeHold > 0;
         public int Signal(int i) => drivers[i].Signal;
@@ -55,6 +57,8 @@ namespace PragueDrive
         sealed class Driver
         {
             public readonly Point[] Lane;
+            public readonly string Name;
+            public JunctionDrive Junction;
             public readonly int Model;
             public double Station, Travel;
             public float Speed, BrakeHold, Steer, Retry;
@@ -65,6 +69,7 @@ namespace PragueDrive
             {
                 if (header.Length != 3 || lane.Count < 24)
                     throw new InvalidDataException("Incomplete traffic lane.");
+                Name = header[0];
                 Model = int.Parse(header[1], CultureInfo.InvariantCulture);
                 int start = int.Parse(header[2], CultureInfo.InvariantCulture);
                 if (Model < 0 || Model > 4 || start < 0 || start >= lane.Count - 1)
@@ -160,6 +165,22 @@ namespace PragueDrive
             }
         }
 
+        internal void Signals(SignalController controller, JunctionOccupancy occupancy, int slot)
+        {
+            var d = Array.Find(drivers, driver => driver.Name == "@Radlická north junction")
+                ?? throw new InvalidDataException("Missing Anděl traffic lane.");
+            var path = new float[d.Lane.Length * 2];
+            for (int i = 0; i < d.Lane.Length; ++i)
+            {
+                path[2*i] = d.Lane[i].X;
+                path[2*i+1] = d.Lane[i].Z;
+            }
+            // Reserve 15 cm beyond each end of the lane collision box.
+            d.Junction = new JunctionDrive(controller, occupancy, slot, "RadlickaSouthbound",
+                path, d.Pose, 2 * (HalfLength + .15f), Brake, .3f, 40, .48f);
+            d.Junction.Publish(d.Station, d.Speed);
+        }
+
         static DriveObstacle Player(DriveModel car) => new DriveObstacle(
             car.X, car.Z, DriveModel.HalfWidth, DriveModel.HalfLength, car.Yaw);
 
@@ -198,6 +219,7 @@ namespace PragueDrive
             var d = drivers[i];
             d.Speed = d.BrakeHold = d.Steer = 0;
             d.Signal = 0;
+            d.Junction?.Reset();
             d.Retry = 2f + .63f*i;
             Boxes[i] = default;
         }
@@ -209,7 +231,11 @@ namespace PragueDrive
             foot = default;
             var gt = Player(car);
             for (int i = 0; i < Count; ++i)
+            {
                 if (Overlap(in gt, Boxes[i], .4f)) ParkOffstage(i);
+                else if (Boxes[i].HalfWidth > 0)
+                    drivers[i].Junction?.Publish(drivers[i].Station, drivers[i].Speed);
+            }
         }
 
         public void Step(DriveModel car, float seconds, DriveObstacle walker = default)
@@ -232,7 +258,11 @@ namespace PragueDrive
                     else Advance(i, d, in gt, car.Speed);
                 }
                 // Wheel steering and indicators are read after all collision ticks.
-                if (Boxes[i].HalfWidth > 0 && (!onstage || d.Station != station)) d.UpdateCues();
+                if (Boxes[i].HalfWidth > 0)
+                {
+                    if (!onstage || d.Station != station) d.UpdateCues();
+                    d.Junction?.Publish(d.Station, d.Speed);
+                }
             }
         }
 
@@ -298,9 +328,17 @@ namespace PragueDrive
                 }
             }
             float target = Min(limit, Sqrt(2*Brake*Max(0, gap)));
+            double boundary = double.PositiveInfinity;
+            if (d.Junction != null)
+                target = Min(target, d.Junction.Limit(d.Station, v, Dt, target, in gt, in foot.Body, out boundary));
             float next = Min(v + Pull*Dt, Max(target, v - Brake*Dt));
             double advance = .5 * (next+v) * Dt;
             if (d.End - d.Station - advance < .004) advance = d.End - d.Station;
+            if (d.Station + advance >= boundary)
+            {
+                advance = boundary - d.Station;
+                next = 0;
+            }
             var body = d.Pose((float)(d.Station + advance));
             // Always test the actual walker, even for the final small nudge
             // and the rear corner sweeping behind a turning car.
