@@ -1,0 +1,28 @@
+{
+ "name": "PlayerSaloon hardpoint contract",
+ "version": 1,
+ "status": "provisional design values, not measurements of any real car",
+ "source": {"study": "unity/Tools/MotorPool/CitySaloon", "pinned_pr": 280, "pinned_head": "d56b3c59dd77403af996bbe30763d89bf9f9a307"},
+ "frame": {"origin": "road surface midway between the axles, static ride height", "axes": "+X right, +Y up, +Z forward", "units": "metres, degrees", "unity": "same handedness as Unity local space; no conversion"},
+ "body": {"length": 4.262, "width": 1.600, "width_with_mirrors": 1.718, "height": 1.405, "traffic_box_half": [0.90, 2.15]},
+ "wheels": {
+  "hubs": {"wheelFL": [-0.68, 0.285, 1.21], "wheelFR": [0.68, 0.285, 1.21], "wheelRL": [-0.68, 0.285, -1.21], "wheelRR": [0.68, 0.285, -1.21]},
+  "wheelbase": 2.42, "track": 1.36, "tyre_radius": 0.285, "tyre_width": 0.165,
+  "travel": {"bump": 0.075, "droop": 0.090}, "max_steer_deg": 24,
+  "spin": "about hub-local +X by travel / 0.285 rad", "steer": "front pair about hub-local +Y", "driven": "rear"
+ },
+ "driver_side": "left (-X)",
+ "door_front_left": {
+  "part": "doorFL",
+  "hinge_point": [-0.810, 0.240, 0.800],
+  "hinge_axis": [0.0, 0.99364, 0.11261],
+  "hinge_axis_note": "leans forward 6.46 deg from vertical, through the A-pillar base",
+  "open_deg": 68, "check_deg": [0, 34, 68],
+  "positive_angle": "right-hand rotation about hinge_axis; rear edge swings outward to -X",
+  "mesh_frame": "door vertices are stored relative to hinge_point, body axes when closed"
+ },
+ "seat_driver": {"h_point": [-0.38, 0.50, 0.06], "eye": [-0.38, 1.13, -0.02], "cushion_top": 0.52, "rail_travel_z": [-0.08, 0.10]},
+ "steering": {"wheel_centre": [-0.38, 0.82, 0.48], "rim_radius": 0.19, "column_deg_from_horizontal": 22, "column_dir_towards_driver": [0.0, 0.3746, -0.9272]},
+ "cabin_bounds": {"x": [-0.75, 0.75], "y_floor": 0.30, "y_headliner": 1.35, "z_rear": -1.39, "z_front_dash": 0.62, "z_cowl": 0.95},
+ "entry": {"standing_point_left": [-1.30, 0.0, 0.10], "player_half_width_assumed": 0.23}
+}
