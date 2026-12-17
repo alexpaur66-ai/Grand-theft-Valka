@@ -15,6 +15,17 @@ namespace PragueDrive
         const float StuckSeconds = 1.5f, StuckMove = .5f, BlockAhead = 2;
         static readonly float[] DetourReach = { .7f, 1.4f, 2.1f };
         const int DetourAngles = 16;
+        /// <summary>
+        /// Most contact probes one stuck search can make: three to confirm the
+        /// block, two for a straight skip, and six for each candidate. Searches
+        /// are at least StuckSeconds apart, so a walker who stays blocked costs
+        /// at most MaxSearchProbes / StuckSeconds probes a second.
+        /// </summary>
+        internal const int MaxSearchProbes = 5 + 6 * DetourAngles * 3;
+        internal const float SearchInterval = StuckSeconds;
+        /// <summary>Stuck searches and the contact probes they made since the request.</summary>
+        internal int Searches { get; private set; }
+        internal int Probes { get; private set; }
         static readonly long MapTicks = Stopwatch.Frequency * 2 / 1000;
         static readonly long WalkTicks = Stopwatch.Frequency / 1000;
         readonly FootRoute route = new FootRoute();
@@ -61,6 +72,7 @@ namespace PragueDrive
             route.Cancel();
             far?.Cancel();
             Requested = Blocked = WaitForSignal = distant = triedPrecise = false;
+            Searches = Probes = 0;
             checkIn = stuckFor = 0;
             missedNext = 0;
         }
@@ -185,19 +197,24 @@ namespace PragueDrive
                 return false;
             }
             if ((stuckFor += seconds) < StuckSeconds) return false;
+            // Counting restarts here, so the next search is StuckSeconds away
+            // however long the walker stays blocked.
             stuckFor = 0;
             if (WaitForSignal) return false;
+            ++Searches;
             int next = route.Next;
             Vector2 goal = route[next];
             Vector2 near = Toward(here, goal, BlockAhead);
             float level = walker.GroundY;
+            Probes += 3;
             if (!walker.TrafficClear(here, near)) return false;
             if (walker.Walkable(here, near, ref level) && walker.LiveClear(here, near)) return false;
 
             // A resident standing on a corner point: go straight on to the
             // point after it when that whole leg is open.
             bool after = next + 1 < route.Count;
-            if (after && Open(walker, here, walker.GroundY, route[next + 1])) return route.Skip();
+            int probes = 0;
+            if (after && Open(walker, here, walker.GroundY, route[next + 1], ref probes)) { Probes += probes; return route.Skip(); }
 
             // The shortest way to the next point through one side step whose
             // first ProbeAhead metres onward are clear of walls and people.
@@ -213,23 +230,29 @@ namespace PragueDrive
                 float length = reach + Vector2.Distance(via, goal), room = Vector2.Distance(via, near);
                 if (length >= shortest && room <= roomiest) continue;
                 float h = walker.GroundY;
+                probes += 2;
                 if (!walker.Walkable(here, via, ref h) || !walker.LiveClear(here, via)) continue;
                 if (room > roomiest) { back = via; roomiest = room; }
                 if (length >= shortest) continue;
                 Vector2 onward = Toward(via, goal, ProbeAhead);
                 float g = h;
+                probes += 2;
                 if ((!walker.Walkable(via, onward, ref g) || !walker.LiveClear(via, onward)) &&
-                    !(after && Open(walker, via, h, route[next + 1]))) continue;
+                    !(after && Open(walker, via, h, route[next + 1], ref probes))) continue;
                 best = via;
                 shortest = length;
             }
+            Probes += probes;
             if (float.IsFinite(shortest)) return route.Detour(here, best);
             return roomiest > 0 && route.Detour(here, back);
         }
 
         // The whole leg is walkable and its first ProbeAhead metres are clear of people and traffic.
-        static bool Open(WalkModel walker, Vector2 from, float level, Vector2 to) =>
-            walker.Walkable(from, to, ref level) && walker.LiveClear(from, Toward(from, to, ProbeAhead));
+        static bool Open(WalkModel walker, Vector2 from, float level, Vector2 to, ref int probes)
+        {
+            probes += 2;
+            return walker.Walkable(from, to, ref level) && walker.LiveClear(from, Toward(from, to, ProbeAhead));
+        }
 
         static Vector2 Toward(Vector2 from, Vector2 to, float most)
         {

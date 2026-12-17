@@ -471,19 +471,26 @@ namespace PragueDrive
 
         /// <summary>
         /// Show <paramref name="via"/> before the next point, as a leg from
-        /// the walker's place <paramref name="from"/>. The rest of the
+        /// the walker's place <paramref name="from"/>, or move a detour shown
+        /// now and not yet reached. The rest of the
         /// route is kept, so this is not a new plan and Version is unchanged.
         /// False when there is no route to extend or the buffer is full.
         /// </summary>
         public bool Detour(Vector2 from, Vector2 via)
         {
-            if (phase != Phase.Done || Count < 2 || Count >= points.Length) return false;
+            if (phase != Phase.Done || Count < 2) return false;
             cursor = Math.Clamp(cursor, 1, Count - 1);
-            Array.Copy(points, cursor, points, cursor + 1, Count - cursor);
+            // A detour the walker has not reached yet is replaced, so a
+            // walker who stays blocked never grows the route.
+            if (cursor != detour)
+            {
+                if (Count >= points.Length) return false;
+                Array.Copy(points, cursor, points, cursor + 1, Count - cursor);
+                ++Count;
+            }
             points[cursor] = via;
             detour = cursor;
             detourFrom = from;
-            ++Count;
             ++Detours;
             return true;
         }
