@@ -22,6 +22,8 @@ namespace PragueDrive
         public CityClockListener Clock { get; set; }
         public HillCourtsListener HillCourts { get; set; }
         public WalkSignalListener WalkSignal { get; set; }
+        // Dry Morning only; default (absent) in every other look.
+        public MorningListener Morning { get; set; }
         public uint Chime { get; set; }
         public uint Scene { get; set; }
         // Filled by the active vehicle or telemetry replay. A saloon with
@@ -422,6 +424,7 @@ namespace PragueDrive
             if (localEnabled && target.DistrictEpoch != heardDistrictEpoch)
             {
                 ClearGardenBirds();
+                ClearMorning();
                 heardDistrictEpoch = target.DistrictEpoch;
             }
             if (!muted || target.RestingBus.Level == 0)
@@ -498,6 +501,7 @@ namespace PragueDrive
                         rider = default;
                     }
                     ClearGardenBirds();
+                    ClearMorning();
                     Array.Clear(data, i, data.Length - i);
                     return;
                 }
@@ -520,6 +524,7 @@ namespace PragueDrive
                 // Keep these sounds out of the street echo and cabin filters
                 // so no call or motor carries across a district change.
                 GardenBirds(in target, ref l, ref r);
+                MixMorning(in target, ref l, ref r);
                 if (parkedBus.Playing) parkedBus.Mix(this, output, ref l, ref r);
                 float otherCoach = .44f * aboard * (1 - .55f * rider.Doors);
                 outwardTram.MixDoors(rider.Returning ? Math.Max(cabin, otherCoach) : cabin, ambience.Value, ref l, ref r);

@@ -834,6 +834,7 @@ namespace PragueDrive
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
             if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors || InPrintShop, paused, false, 0, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
+            sound.Morning = LightPreset == PragueAtmosphere.Look.Morning && !Raining;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             var p = Person;
             float rainCover = 0, roadCover = 0;
