@@ -14,6 +14,7 @@ namespace PragueDrive
     {
         const float HalfWidth = .90f, HalfLength = 2.15f;
         const float Brake = 3.1f, Pull = 1.85f;
+        const float WalkerBrake = 6f;
         const int Rate = 120;
         const float Dt = 1f / Rate;
         const float PullJerk = 4.5f;
@@ -310,16 +311,16 @@ namespace PragueDrive
             Boxes[i] = origin;
         }
 
-        static float SpeedForTick(int lane, Driver driver, float speed, float target)
+        static float SpeedForTick(int lane, Driver driver, float speed, float target, float brake)
         {
-            float serviceBrake = Max(0, speed - Brake * Dt);
+            float braking = Max(0, speed - brake * Dt);
             if (speed <= Stopped && target <= (driver.WaitingForGap ? ReleaseTarget : StopTarget))
             {
                 // Require a sustained opening. A fleeting positive target
                 // must not move the car or finish an interrupted reaction.
                 driver.WaitingForGap = true;
                 driver.RestartDelay = 0;
-                return serviceBrake;
+                return braking;
             }
             if (driver.WaitingForGap)
             {
@@ -327,11 +328,11 @@ namespace PragueDrive
                     driver.RestartDelay = .45f + .60f * DriverVariation(lane, ++driver.Restarts);
                 driver.RestartDelay = Max(0, driver.RestartDelay - Dt);
                 if (driver.RestartDelay > 0)
-                    return Min(speed, Max(target, serviceBrake));
+                    return Min(speed, Max(target, braking));
                 driver.WaitingForGap = false;
             }
             float pull = Min(Pull, driver.Acceleration + PullJerk * Dt);
-            return Min(speed + pull * Dt, Max(target, serviceBrake));
+            return Min(speed + pull * Dt, Max(target, braking));
         }
 
         void Advance(int i, Driver d, in DriveObstacle gt, float playerSpeed)
@@ -348,6 +349,7 @@ namespace PragueDrive
             bool nearby = dx*dx + dz*dz < range*range;
             bool rails = NearRails(in current, horizon + 14);
             bool crossing = foot.Ahead(current.X, current.Z, current.S, current.C, horizon);
+            float decel = Brake;
             if (rails || crossing || (nearby && front > -1))
             {
                 for (float ahead = 0; ahead < Min(gap, horizon); ahead += .75f)
@@ -367,13 +369,15 @@ namespace PragueDrive
                             blocked = Overlap(in probe, in predicted, .33f);
                         }
                     }
-                    if (!blocked && crossing)
-                    {
-                        blocked = Overlap(in probe, in foot.Body, .42f)
-                            || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f));
-                    }
-                    if (!blocked) continue;
-                    gap = d.KeepClear(Max(0, ahead - 2.5f - d.ExtraGap));
+                    bool walker = !blocked && crossing && (Overlap(in probe, in foot.Body, .42f)
+                        || (foot.Moving && Overlap(in probe, foot.Predict(ahead, v), .36f)));
+                    bool approaching = !blocked && crossing
+                        && foot.Enters(probe.X, probe.Z, probe.S, probe.C, HalfWidth, HalfLength, ahead, v);
+                    if (!blocked && !walker && !approaching) continue;
+                    float room = Max(0, ahead - 2.5f - d.ExtraGap);
+                    if (walker || approaching)
+                        decel = WalkingObserver.CrossingBrake(v, room, Brake, WalkerBrake, Dt);
+                    gap = d.KeepClear(room);
                     break;
                 }
             }
@@ -384,7 +388,7 @@ namespace PragueDrive
             double boundary = double.PositiveInfinity;
             if (d.Junction != null)
                 target = Min(target, d.Junction.Limit(d.Station, v, Dt, target, in gt, in foot.Body, out boundary));
-            float next = SpeedForTick(i, d, v, target);
+            float next = SpeedForTick(i, d, v, target, decel);
             double advance = .5 * (next+v) * Dt;
             if (advance > 0 && d.End - d.Station - advance < .004) advance = d.End - d.Station;
             if (d.Station + advance >= boundary)

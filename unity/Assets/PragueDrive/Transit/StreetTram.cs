@@ -47,6 +47,7 @@ namespace PragueDrive
         JunctionDrive junction;
         const int TickRate = 120;
         const float Acceleration = 1.18f, Deceleration = 1.5f;
+        const float WalkerBrake = 2.5f, WalkerRelease = .8f;
         // Remaining dwell at which a held stop freezes. The doors are fully
         // open from 6.4 s down to 1.55 s, and the bell rings at 1.9 s.
         const float HoldAt = 3;
@@ -56,7 +57,7 @@ namespace PragueDrive
         readonly Rail[] rail;
         readonly float andel, end;
         readonly bool returnService;
-        float stop, remaining, bellCooldown, retry;
+        float stop, remaining, bellCooldown, retry, walkerHold;
         float turnaround;
         int direction = 1;
         WalkingObserver foot;
@@ -222,7 +223,7 @@ namespace PragueDrive
             stop = s < andel ? andel : end;
             Speed = speed;
             Braking = s >= andel - 4;
-            remaining = Doors = Bell = bellCooldown = retry = turnaround = 0;
+            remaining = Doors = Bell = bellCooldown = retry = turnaround = walkerHold = 0;
             pose = AtBogieCenters(s);
             Refresh();
         }
@@ -246,7 +247,7 @@ namespace PragueDrive
         public void MakeRoom(DriveModel car)
         {
             foot = default;
-            retry = 0;
+            retry = walkerHold = 0;
             Aboard = waiting = false;
             var player = Player(car);
             if (pose.Occupied(in player, .15f))
@@ -359,7 +360,7 @@ namespace PragueDrive
             Speed = 0;
             Braking = true;
             remaining = Dwell;
-            Doors = Bell = bellCooldown = retry = 0;
+            Doors = Bell = bellCooldown = retry = walkerHold = 0;
             pose = AtBogieCenters(andel);
             Refresh();
             return answer;
@@ -501,6 +502,8 @@ namespace PragueDrive
             bool approaching = nearby && (dx*pose.S + dz*pose.C)*direction > 0;
             bool crossing = foot.Ahead(X, Z, direction*pose.S, direction*pose.C, horizon);
             bool moving = MovingNearby(horizon + 17);
+            float decel = Deceleration;
+            bool heldByWalker = false;
             if (approaching || crossing || moving)
             {
                 for (float ahead = 0; ahead <= Min(horizon, room); ++ahead)
@@ -508,22 +511,28 @@ namespace PragueDrive
                     var probe = AtBogieCenters(Station + ahead*direction);
                     bool blocked = approaching && probe.Occupied(in gt, .16f)
                                    || moving && MovingBlocked(in probe, .13f, .35f);
-                    if (!blocked && crossing)
-                    {
-                        blocked = probe.Occupied(in foot.Body, .38f)
-                            || (foot.Moving && probe.Occupied(foot.Predict(ahead, Speed), .32f));
-                    }
-                    if (!blocked) continue;
-                    target = Min(target, Sqrt(2 * Deceleration * Max(0, ahead - 2)));
+                    bool walker = !blocked && crossing && (probe.Occupied(in foot.Body, .38f)
+                        || (foot.Moving && probe.Occupied(foot.Predict(ahead, Speed), .32f)));
+                    bool approachingWalker = !blocked && crossing
+                        && foot.Enters(probe.X, probe.Z, probe.S, probe.C, 1.27f, HalfLength, ahead, Speed);
+                    if (!blocked && !walker && !approachingWalker) continue;
+                    float gap = Max(0, ahead - 2);
+                    if (walker || approachingWalker)
+                        decel = WalkingObserver.CrossingBrake(Speed, gap, Deceleration, WalkerBrake, dt);
+                    heldByWalker = (walker || approachingWalker) && gap == 0 && Speed < .05f;
+                    target = Min(target, Sqrt(2 * Deceleration * gap));
                     if (bellCooldown <= 0 && ahead < 8) Ring();
                     break;
                 }
             }
+            if (heldByWalker) walkerHold = WalkerRelease;
+            else walkerHold = Max(0, walkerHold - dt);
+            if (walkerHold > 0 && Speed < .05f) target = 0;
             double boundary = double.PositiveInfinity;
             if (junction != null)
                 target = Min(target, junction.Limit(station, Speed, dt, target, in gt, in foot.Body, out boundary));
             Braking = target < Speed || target == 0;
-            float v = Min(Speed + Acceleration*dt, Max(target, Speed - Deceleration*dt));
+            float v = Min(Speed + Acceleration*dt, Max(target, Speed - decel*dt));
             double travel = Math.Min((stop - station)*direction, .5 * (Speed + v) * dt);
             double next = station + direction*travel;
             if ((stop - next)*direction < .006) next = stop;
@@ -548,6 +557,7 @@ namespace PragueDrive
             direction = 1;
             stop = end;
             remaining = Dwell;
+            walkerHold = 0;
         }
 
         bool HiddenFromPassenger(float x, float z)

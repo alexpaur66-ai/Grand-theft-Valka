@@ -1,5 +1,7 @@
 using static System.MathF;
 
+// Original flat-heading proposal. The integrated rule in WalkingObserver.cs
+// evaluates walkers at the upcoming lane and coach poses.
 namespace PragueDrive
 {
     // Anticipates a walker who is about to step into a vehicle's path, the

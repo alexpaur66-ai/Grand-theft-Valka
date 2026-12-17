@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Offline replay: production StreetTraffic and StreetTram against the
-       copies patched by ../apply_patch.py into obj/scratch. Nothing shared is edited. -->
+  <!-- Live traffic and transit, plus exact queue-only copies in obj/scratch. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -14,18 +13,18 @@
   <ItemGroup>
     <Compile Include="$(Assets)/Signals/*.cs" />
     <Compile Include="$(Assets)/Simulation/*.cs" />
-    <!-- WalkingObserver comes from the scratch copy (two added read-only properties). -->
-    <Compile Include="$(Assets)/Geography/*.cs" Exclude="$(Assets)/Geography/WalkingObserver.cs" />
+    <Compile Include="$(Assets)/Geography/*.cs" />
     <Compile Include="$(Assets)/Transit/StreetTram.cs" />
     <Compile Include="$(Assets)/Traffic/JunctionDrive.cs" />
     <Compile Include="$(Assets)/Traffic/StreetTraffic.cs" />
+    <Compile Include="$(Assets)/Traffic/StreetVehicles.cs" />
     <None Include="$(Assets)/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(Assets)/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(Assets)/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(Assets)/Resources/Transit/ReturnTrack.csv" Link="ReturnTrack.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="ScratchPatch" BeforeTargets="CoreCompile">
-    <Exec Command="python3 -I ../apply_patch.py --scratch $(BaseIntermediateOutputPath)scratch" />
+    <Exec Command="python3 -I ../apply_patch.py --scratch &quot;$(BaseIntermediateOutputPath)scratch&quot;" />
     <ItemGroup>
       <Compile Include="$(BaseIntermediateOutputPath)scratch/*.cs" />
     </ItemGroup>
