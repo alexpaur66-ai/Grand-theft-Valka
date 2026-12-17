@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PD>../../../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The prototype, plus exactly the production sources Checks/HillRun compiles. -->
+    <Compile Include="../PaceLine.cs" />
+    <Compile Include="$(PD)/HillRun/*.cs" />
+    <Compile Include="$(PD)/Parking/*.cs" />
+    <Compile Include="$(PD)/Runtime/DriveChallenges.cs" />
+    <Compile Include="$(PD)/DistrictMap/*.cs" />
+    <Compile Include="$(PD)/StreetSearch/StreetSearch.cs" />
+    <Compile Include="$(PD)/Wayfinding/*.cs" />
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs" />
+    <Compile Include="$(PD)/Transit/StreetTram.cs" />
+    <Compile Include="$(PD)/Traffic/JunctionDrive.cs" />
+    <Compile Include="$(PD)/Signals/SignalCycle.cs" />
+    <Compile Include="$(PD)/Signals/SignalDispatch.cs" />
+    <Compile Include="$(PD)/Signals/AndelJunction.cs" />
+    <Compile Include="$(PD)/Traffic/StreetTraffic.cs" />
+    <Compile Include="$(PD)/Traffic/StreetVehicles.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Traffic/Lanes.csv"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
