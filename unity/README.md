@@ -134,7 +134,9 @@ Hold **Shift** and tap **W** or **S** to ease through the middle of the opening.
 
 ## Park and explore
 
-Take a walk from the Ženské domovy court to the E2 steps. On Na Konvářce look for two neighbours by the left garden opening going uphill, then follow the walkers to the overlook. The [221 residents](Tools/Crowd/README.md) include eight new routines on these streets. Compare the new [daylight](../docs/unity/Resident-close-day.jpg) and [dusk](../docs/unity/Resident-close-blue.jpg) portraits or [watch a walking pose](../docs/unity/Resident-walk-waves-4m.webp).
+Take a walk from the Ženské domovy court to the E2 steps. On the wide pavement across the grass from the Na Knížecí W stop, three people watch the road and sometimes walk toward E2. Press **F3** and give the two umbrella carriers a few seconds to react. [Na Knížecí W placement and replay](Tools/Crowd/DomovyStop/README.md)
+
+On Na Konvářce look for two neighbours by the left garden opening going uphill, then follow the walkers to the overlook. The [221 promenade residents](Tools/Crowd/README.md) include eight routines on these streets. Compare the [daylight](../docs/unity/Resident-close-day.jpg) and [dusk](../docs/unity/Resident-close-blue.jpg) portraits or [watch a walking pose](../docs/unity/Resident-walk-waves-4m.webp).
 
 Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
 

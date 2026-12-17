@@ -2,8 +2,8 @@
 
 Measures where the mapped stop sits against the baked ground, picks the
 nearest clear pavement on the stop's own kerb, places three standing people
-and the walk they take to and from the E2 metro mouth, and writes stop.json.
-Nothing in Resources or Promenades.csv is changed.
+and the walk they take to and from the E2 metro mouth. Writes the full survey
+and the compact Unity resource. Promenades.csv is unchanged.
 
     python3 -I unity/Tools/Crowd/DomovyStop/domovy_stop.py           # write stop.json, print the survey
     python3 -I unity/Tools/Crowd/DomovyStop/domovy_stop.py --check   # fail if stop.json is stale
@@ -31,6 +31,7 @@ RESOURCES = TOOLS.parent / 'Assets/PragueDrive/Resources'
 SOURCES = json.loads((HERE / 'sources.json').read_text(encoding='utf-8'))
 COLLISIONS = json.loads((TOOLS / 'Smichov/DomovyEdge/proposed-collisions.json').read_text(encoding='utf-8'))
 OUT = HERE / 'stop.json'
+RUNTIME = RESOURCES / 'Crowd/DomovyStop.csv'
 
 STOP = Point(*SOURCES['stop']['xz'])
 E2_MOUTH = (-38.60, -420.79)          # DomovyLife / DomovyStudy, measured mouth midpoint
@@ -234,15 +235,31 @@ def build():
                 people=people, leave=paths, checks=checks)
 
 
+def runtime_csv(data):
+    lines = ['style,size,build,x,z,heading,phase,path,gates']
+    # Different idle phases give the two outer neighbours different existing
+    # umbrella palettes and rain thresholds.
+    for person, leave, phase in zip(data['people'], data['leave'], (.21, .47, .73), strict=True):
+        path = ' '.join(f'{x}:{z}' for x, z in leave['points'])
+        gates = ' '.join(str(value) for gate in leave['gates'] for value in gate)
+        row = (person['style'], person['size'], person['build'], person['x'],
+               person['z'], person['heading'], phase, path, gates)
+        lines.append(','.join(map(str, row)))
+    return '\n'.join(lines) + '\n'
+
+
 def main():
     data = build()
     text = json.dumps(data, indent=1, ensure_ascii=False) + '\n'
+    runtime = runtime_csv(data)
     if '--check' in sys.argv:
-        if OUT.read_text(encoding='utf-8') != text:
-            raise SystemExit('stop.json is stale: run domovy_stop.py')
-        print('stop.json is current')
+        for file, expected in ((OUT, text), (RUNTIME, runtime)):
+            if not file.is_file() or file.read_text(encoding='utf-8') != expected:
+                raise SystemExit(f'{file.name} is stale: run domovy_stop.py')
+        print('stop.json and DomovyStop.csv are current')
         return
     OUT.write_text(text, encoding='utf-8')
+    RUNTIME.write_text(runtime, encoding='utf-8')
     print(json.dumps(data['survey'], ensure_ascii=False))
     print(json.dumps(data['checks'], ensure_ascii=False))
     for p in data['people']:

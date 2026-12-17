@@ -1,13 +1,14 @@
 # Ženské domovy · a waiting group by bus stop Na Knížecí W (tasks 293–295)
 
-[Tasks 293–295](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7794863622) ask for a small group by the stop that [#221](https://github.com/alexpaur66-ai/Grand-theft-Valka/pull/221) mapped, waiting, shifting weight and looking, with idle and departure behaviour, using the existing rigs and a deterministic clock, and without pretending a static bus can board or move. This folder is a standalone study: a placement generator, a plain C# controller and an offline replay against the production crowd. Nothing in `Resources`, `Promenades.csv`, `StreetLife.cs` or the animation code changes.
+[Compare the pavement in clear weather and rain](../../../../docs/unity/Na-Knizeci-W.jpg)
+
+[Tasks 293–295](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7794863622) add three people on the wide pavement by E2 near Na Knížecí W. The game uses existing pedestrian rigs, contacts, reactions and umbrellas. This folder contains the placement survey, generator and offline replay. `domovy_stop.py` produces [the Unity resource](../../../Assets/PragueDrive/Resources/Crowd/DomovyStop.csv) and [the full survey](stop.json) from the same points. The existing promenade rows keep their order.
 
 ```sh
-python3 -m pip install numpy shapely                                       # as Tools/Smichov
-python3 -I unity/Tools/Crowd/DomovyStop/domovy_stop.py                     # survey, write stop.json (about 5 s)
-python3 -I unity/Tools/Crowd/DomovyStop/domovy_stop.py --check             # fail if stop.json is stale
-python3 -I -m unittest discover -s unity/Tools/Crowd/DomovyStop -v
-dotnet run -c Release --project unity/Tools/Crowd/DomovyStop/Replay        # 23 checks, about 3 s
+python3 -B unity/Tools/Crowd/DomovyStop/domovy_stop.py
+python3 -B unity/Tools/Crowd/DomovyStop/domovy_stop.py --check
+python3 -B -m unittest discover -s unity/Tools/Crowd/DomovyStop -v
+dotnet run -c Release --project unity/Tools/Crowd/DomovyStop/Replay
 ```
 
 ## 293 · Where the mapped stop lands in the game
@@ -27,7 +28,7 @@ The kerb strip on the stop's own side is the whole walking route of resident 167
 
 ## 294 · The group
 
-The generator searches clear crowd pavement (`routes.surroundings()`) within 9 m of the mapped point at 0.25 m, keeps cells more than 0.98 m from every other resident's span (the `routes.py` rule), and adds people nearest-first, at least 1.05 m apart, only while a lane past them stays open. 236 cells qualify. The three people stand on the **sidewalk by E2, across the grass from the mapped stop**, the nearest wide pavement:
+The generator searches clear crowd pavement (`routes.surroundings()`) within 9 m of the mapped point at 0.25 m, keeps cells more than 0.98 m from every other resident's span (the `routes.py` rule), and adds people nearest-first, at least 1.05 m apart, only while a lane past them stays open. A total of 236 cells qualify. The three people stand on the **sidewalk by E2, across the grass from the mapped stop**, the nearest wide pavement.
 
 | person | style | stands at | to mapped stop | heading |
 | --- | --- | --- | --- | --- |
@@ -43,23 +44,20 @@ They face across the grass toward the stop and the kerb, turned a little up the 
 - a player walking that lane 20 times at 1.4 m/s keeps at least 0.30 m between bodies;
 - the game tram track is 96.8 m from where they stand (81.6 m from any point of their walk); a mapped tram line in Za Ženskými domovy is 17.4 m away but carries no game tram; no mapped crossing is within 15 m.
 
-**This is a stand-in.** People waiting 13 m from the kerb across grass is not how a stop is used. If the street integrator gives stop W a platform or a wider kerb at the mapped point, re-run the generator with that ground: the controller takes its places and paths from `stop.json` only.
+The positions are a stand-in, approximately 7 m from the mapped point and 13 m from the asphalt. The pavement leaves room to pass without relocating the stop or placing people on the grass.
 
 ## 295 · Idle and departure
 
-[`DomovyStop.cs`](DomovyStop.cs) is plain C# (`System.Numerics`, no Unity types) and runs on its own fixed 1/60 s substep, so the same seed gives the same motion at any frame rate.
+[`DomovyStop.cs`](../../../Assets/PragueDrive/Crowd/DomovyStop.cs) advances the waiting schedule in 1/60 s substeps. The runtime hands each pose to the shared resident movement and animation.
 
 - **Waiting.** Weight moves from one foot to the other every 4–9 s (output `Weight`, −1…1, at most 1.6 per second). Every 9–22 s a person looks up Stroupežnického for 1.8–3.2 s (output `HeadYaw`, capped at 55° from the body, 2.4 rad/s).
-- **Leaving.** After 75–160 s (the first departures staggered 40–150 s) one person at a time gives up and walks 30–32 m to the E2 metro mouth: down the building side of the group, across the south end of resident 207's walk, along resident 214's line by the stairhead and round its west end on DomovyLife's mapped approach. They hide 1.25 m past the mouth, between the stair walls, after 25–70 s come back up the same way, and return to their place. At least two of the three are always waiting.
-- **Sharing the pavement.** StreetLife residents do not see these people, so the controller gives way to them. A walker stops when the player or anyone is less than about a metre ahead. At the two places where its walk meets another resident's line it waits until nobody near that stretch is heading the other way. On the way back it follows resident 214 along its line only when 214 is 1.2–2.0 m ahead, so it turns off before 214 turns round. The caller passes positions and velocities of residents within 30 m, hidden or not.
-- **Never seen popping.** Nobody vanishes into or comes up from the stair while the player stands within 6 m of the mouth.
-- **No bus.** Nothing boards, nothing drives off, and departures are not timed to a bus.
+- **Leaving.** After 75–160 s (the first departures are staggered) one person at a time walks 30–32 m to E2. The route passes the south end of resident 207's walk, follows resident 214 near the stairhead and rounds its west end. The scheduled time out of view runs 25–70 s. At least two people keep their waiting places.
+- **Sharing the pavement.** The controller lets approaching players and residents go first. The group uses existing pedestrian boxes and yields to the player on foot or in either vehicle. A body suppressed by an overlapping car or walker also loses its contact box.
+- **At the stairs.** The playable E2 well is flat. A transfer happens only while its inside is out of view and the player is at least 6 m from the mouth. If the exit stays in view, the person pauses outside the mouth and can turn back after 7 seconds.
+- **Weather.** In a sustained shower the two outer people raise different umbrellas at their ordinary crowd thresholds. The open and close motions use the crowd's existing wetness ramp. Glances, horn reactions and pauses follow the rest of the crowd.
 
-Replay results, with the full production crowd (221 residents) for an hour of game time at 10, 60 and 144 Hz: 28 departures and 27–28 returns, closest approach to any resident 0.69 m (0.75 m at 10 Hz) centre to centre, group members at least 1.00 m apart, no frame off the pavement before the mouth, longest wait at a gate 25.6 s. At 10, 30, 59, 144 and 240 Hz against 60 Hz the states after 900 s are identical and positions agree to 0.0000 m. 600 zero-length steps change nothing. Steady allocation is 0 B over 36,000 steps, about 0.14 µs a step on this container.
+## Checks and scope
 
-## Not checked
+The replay loads the shipped group, ground, tram alignment and 221 existing residents. It exercises traffic past the group, deliberate off-road approaches with both cars, a footway pass with the real walker, umbrella and head poses, restart, pause and fixed-step timing. It checks contacts through the approach to the stair well and waits for an off-camera transfer at 10, 30, 60 and 144 Hz. Rerun after changing ground or residents 207 and 214, whose paths share part of the approach. See [the runtime hooks](HOOKS.md).
 
-- Nothing ran in Unity. The people have not been drawn: the controller outputs position, facing, walk, beat, weight and head yaw, but feeding those into `Stride.Solve` needs an adapter to `StreetLife.Resident`, which is shared code (see [HOOKS.md](HOOKS.md)).
-- The last 4.8 m of each walk, from 1.4 m outside the mouth to the hide point, is not tested against the ground: `Ground.bytes` has grass between the E2 walls and no modelled stair. The approach passes an unidentified 0.96 × 0.12 m obstacle box at the mouth midpoint about 0.6 m away (estimated).
-- The gates are tuned to residents 207 and 214 as they are today. A change to their spans or speeds needs the Replay run again.
-- All timings, headings and the choice of three people are design choices. Nothing records how many people wait at this stop or where.
+The timetable, group size and clothing are artistic choices. The group shuttles between the pavement and E2. There is no playable bus or metro boarding at this spot.

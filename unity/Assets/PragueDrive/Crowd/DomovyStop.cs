@@ -2,7 +2,7 @@
 // People stand, shift their weight and look up the street. Now and then one
 // gives up waiting and walks to the E2 metro mouth, and later someone comes
 // back up. No bus is involved: nobody boards anything and nothing drives off.
-// Places and paths come from stop.json (domovy_stop.py). Timings are design choices.
+// Places and paths come from Crowd/DomovyStop.csv. Timings are design choices.
 using System;
 using System.Numerics;
 using static System.MathF;
@@ -33,7 +33,7 @@ namespace PragueDrive
             internal bool Visible => State != Phase.Below;
             internal DriveObstacle Contact => Visible ? new DriveObstacle(Position.X, Position.Y, BodyHalf, BodyHalf, 0) : default;
             internal float Pace;
-            internal float Timer, Along, WeightTarget, WeightTimer, LookTimer, LookLeft;
+            internal float Timer, Along, WeightTarget, WeightTimer, LookTimer, LookLeft, HoldAtMouth;
             internal uint Rng;
             internal readonly Spot Home;
             internal readonly Vector2[] Path;   // home → … → hide point inside the stairwell
@@ -78,6 +78,8 @@ namespace PragueDrive
             People = new Person[homes.Length];
             for (int i = 0; i < homes.Length; i++)
             {
+                if (paths[i].Length < 4 || paths[i][0] != homes[i].At)
+                    throw new ArgumentException("The waiting path must start at its waiting spot.");
                 if (gates[i].Length % 5 != 0) throw new ArgumentException("Gates come in fives.");
                 foreach (int g in gates[i])
                     if (g < -1 || g >= paths[i].Length) throw new ArgumentException("Gate outside the path.");
@@ -117,23 +119,24 @@ namespace PragueDrive
                 p.WeightTimer = 2 + 5*Next(ref p.Rng);
                 p.LookTimer = 4 + 10*Next(ref p.Rng);
                 p.LookLeft = 0;
-                p.Along = 0;
+                p.Along = p.HoldAtMouth = 0;
             }
         }
 
         /// <summary>Advance by dt seconds. player is the on-foot box (default when driving).
         /// others and velocities hold the positions and m/s velocities of nearby visible
         /// residents (the caller's buffers, read only during the call).</summary>
-        internal void Step(float dt, DriveObstacle player, Vector2[] others, Vector2[] velocities, int otherCount)
+        internal void Step(float dt, DriveObstacle player, Vector2[] others, Vector2[] velocities, int otherCount,
+                           bool allowTransfer = true)
         {
-            this.velocities = velocities;
             if (!(dt > 0)) return;              // paused or invalid: nothing moves
+            this.velocities = velocities;
             pending += Math.Min(dt, .25f);
             while (pending >= Tick)
             {
                 pending -= Tick;
                 Clock += Tick;
-                for (int i = 0; i < People.Length; i++) Advance(People[i], player, others, otherCount);
+                for (int i = 0; i < People.Length; i++) Advance(People[i], player, others, otherCount, allowTransfer);
             }
             this.velocities = null;
         }
@@ -145,9 +148,11 @@ namespace PragueDrive
             return n;
         }
 
-        void Advance(Person p, DriveObstacle player, Vector2[] others, int otherCount)
+        void Advance(Person p, DriveObstacle player, Vector2[] others, int otherCount, bool allowTransfer)
         {
             bool onFoot = player.HalfWidth > 0;
+            bool canTransfer = allowTransfer &&
+                (!onFoot || Vector2.DistanceSquared(new Vector2(player.X, player.Z), mouth) >= HideClearance*HideClearance);
             Vector2 me = p.Position;
             switch (p.State)
             {
@@ -159,7 +164,7 @@ namespace PragueDrive
                         // One person at a time leaves; the others keep waiting.
                         if (Away() > 0) { p.Timer = 8 + 10*Next(ref p.Rng); break; }
                         p.State = Phase.Leaving;
-                        p.Along = 0;
+                        p.Along = p.HoldAtMouth = 0;
                     }
                     break;
                 case Phase.Leaving:
@@ -179,6 +184,19 @@ namespace PragueDrive
                     p.Facing = TurnTowards(p.Facing, target, TurnRate*180/PI*Tick);
                     float walk = Approach(p.Walk, 1, 3*Tick);
                     float next = p.Along + sign*p.Pace*walk*Tick;
+                    // The playable stairhead is flat. Wait outside its mouth
+                    // while it is in view, then turn back if it stays in view.
+                    if (sign > 0 && !canTransfer && next >= p.Lengths[^3])
+                    {
+                        if (!blocked && p.Along < p.Lengths[^3])
+                        {
+                            p.Along = p.Lengths[^3];
+                            p.Position = p.At(p.Along, out _);
+                        }
+                        p.Walk = Approach(p.Walk, 0, 4*Tick);
+                        if ((p.HoldAtMouth += Tick) >= 7f) p.State = Phase.Arriving;
+                        break;
+                    }
                     if (!blocked) blocked = !GateOpen(p, p.Along, next, others, otherCount);
                     if (blocked) { p.Walk = Approach(p.Walk, 0, 4*Tick); break; }
                     p.Walk = walk;
@@ -187,8 +205,6 @@ namespace PragueDrive
                     p.Position = p.At(p.Along, out _);
                     if (p.State == Phase.Leaving && p.Along >= p.Total)
                     {
-                        // Disappear down the stair only while the player is not standing at the mouth.
-                        if (onFoot && Vector2.Distance(new Vector2(player.X, player.Z), mouth) < HideClearance) { p.Along = p.Total; break; }
                         p.State = Phase.Below;
                         p.Walk = 0;
                         p.Timer = 25 + 45*Next(ref p.Rng);
@@ -205,8 +221,7 @@ namespace PragueDrive
                 }
                 case Phase.Below:
                     p.Timer -= Tick;
-                    // Come back up only when nobody stands at the mouth to see the pop.
-                    if (p.Timer <= 0 && !(onFoot && Vector2.Distance(new Vector2(player.X, player.Z), mouth) < HideClearance))
+                    if (p.Timer <= 0 && canTransfer)
                     {
                         p.State = Phase.Arriving;
                         p.Along = p.Total;

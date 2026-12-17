@@ -53,6 +53,7 @@ internal static class Program
 
     static void Main()
     {
+        RuntimeChecks.Run();
         var stop = Build();
         int n = stop.People.Length;
         Check(n == 3, $"{n} people from stop.json");

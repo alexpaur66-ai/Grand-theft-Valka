@@ -11,9 +11,10 @@
     <Compile Include="$(PD)/Simulation/*.cs" />
     <Compile Include="$(PD)/Geography/*.cs" />
     <Compile Include="$(PD)/Crowd/StreetLife.cs" />
-    <Compile Include="$(PD)/Crowd/Umbrellas.cs" />
-    <Compile Include="../DomovyStop.cs" />
-    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Crowd/Promenades.csv;../stop.json"
+    <Compile Include="$(PD)/Crowd/Umbrellas.cs;$(PD)/Crowd/Stride.cs;$(PD)/Crowd/PavementGait.cs;$(PD)/Crowd/CrowdAttention.cs;$(PD)/Crowd/Footprints.cs" />
+    <Compile Include="$(PD)/Walking/*.cs" />
+    <Compile Include="$(PD)/Crowd/DomovyStop.cs;$(PD)/Crowd/DomovyWaiting.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/WalkSteps.csv;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Crowd/Promenades.csv;$(PD)/Resources/Crowd/DomovyStop.csv;../stop.json"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
