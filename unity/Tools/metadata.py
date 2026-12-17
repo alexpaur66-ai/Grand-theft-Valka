@@ -94,6 +94,8 @@ def template(path):
         return "TextScriptImporter:\n  externalObjects: {}\n"
     if path.suffix in (".jpg", ".png"):
         return texture(path)
+    if path.suffix == ".hlsl":
+        return "ShaderIncludeImporter:\n  externalObjects: {}\n"
     if path.suffix == ".cs":
         return """MonoImporter:
   externalObjects: {}
