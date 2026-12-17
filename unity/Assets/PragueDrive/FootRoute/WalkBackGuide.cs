@@ -9,6 +9,12 @@ namespace PragueDrive
     {
         const int LegSlice = 16, MapSlices = 32, WalkSlices = 12;
         const float HandoverDistance = 180, ProbeAhead = 7, ProbeInterval = .24f;
+        // A walker who has moved less than StuckMove in StuckSeconds, with a
+        // post, a wall end or a standing resident in the first BlockAhead
+        // metres toward the next point, is shown a way round it.
+        const float StuckSeconds = 1.5f, StuckMove = .5f, BlockAhead = 2;
+        static readonly float[] DetourReach = { .7f, 1.4f, 2.1f };
+        const int DetourAngles = 16;
         static readonly long MapTicks = Stopwatch.Frequency * 2 / 1000;
         static readonly long WalkTicks = Stopwatch.Frequency / 1000;
         readonly FootRoute route = new FootRoute();
@@ -18,7 +24,8 @@ namespace PragueDrive
         bool distant, triedPrecise;
         float checkIn;
         int missedNext;
-        Vector2 preciseStart;
+        Vector2 preciseStart, stuckAt;
+        float stuckFor;
 
         internal WalkBackGuide(Func<Vector2, Vector2, bool> redCrossing = null) => this.redCrossing = redCrossing;
 
@@ -54,7 +61,7 @@ namespace PragueDrive
             route.Cancel();
             far?.Cancel();
             Requested = Blocked = WaitForSignal = distant = triedPrecise = false;
-            checkIn = 0;
+            checkIn = stuckFor = 0;
             missedNext = 0;
         }
 
@@ -95,7 +102,11 @@ namespace PragueDrive
             if (!pausedMap)
             {
                 if (distant) far.Track(walker);
-                else route.Track(walker.Position);
+                else
+                {
+                    route.Track(walker);
+                    if (float.IsFinite(seconds)) changed |= Unstick(walker, Math.Max(seconds, 0));
+                }
                 if (float.IsFinite(seconds)) checkIn -= Math.Max(seconds, 0);
             }
             if (changed || (!pausedMap && checkIn <= 0))
@@ -158,6 +169,73 @@ namespace PragueDrive
             distant = triedPrecise = false;
             missedNext = 0;
             return true;
+        }
+
+        // The live walk slides along walls but stops head-on against a post,
+        // the inside of a fence corner or a resident who is waiting for the
+        // walker to pass. Moving traffic and red signals are waited out.
+        // Returns true when a detour point was put before the next point.
+        bool Unstick(WalkModel walker, float seconds)
+        {
+            Vector2 here = walker.Position;
+            if (route.Planning || route.Count < 2 || Vector2.DistanceSquared(here, stuckAt) > StuckMove * StuckMove)
+            {
+                stuckAt = here;
+                stuckFor = 0;
+                return false;
+            }
+            if ((stuckFor += seconds) < StuckSeconds) return false;
+            stuckFor = 0;
+            if (WaitForSignal) return false;
+            int next = route.Next;
+            Vector2 goal = route[next];
+            Vector2 near = Toward(here, goal, BlockAhead);
+            float level = walker.GroundY;
+            if (!walker.TrafficClear(here, near)) return false;
+            if (walker.Walkable(here, near, ref level) && walker.LiveClear(here, near)) return false;
+
+            // A resident standing on a corner point: go straight on to the
+            // point after it when that whole leg is open.
+            bool after = next + 1 < route.Count;
+            if (after && Open(walker, here, walker.GroundY, route[next + 1])) return route.Skip();
+
+            // The shortest way to the next point through one side step whose
+            // first ProbeAhead metres onward are clear of walls and people.
+            // With no way round, as in a narrow footway with a resident
+            // pressed against the far side, step back to give them room.
+            Vector2 best = default, back = default;
+            float shortest = float.PositiveInfinity, roomiest = 0;
+            foreach (float reach in DetourReach)
+            for (int k = 0; k < DetourAngles; ++k)
+            {
+                float angle = k * (2 * MathF.PI / DetourAngles);
+                Vector2 via = here + new Vector2(MathF.Sin(angle), MathF.Cos(angle)) * reach;
+                float length = reach + Vector2.Distance(via, goal), room = Vector2.Distance(via, near);
+                if (length >= shortest && room <= roomiest) continue;
+                float h = walker.GroundY;
+                if (!walker.Walkable(here, via, ref h) || !walker.LiveClear(here, via)) continue;
+                if (room > roomiest) { back = via; roomiest = room; }
+                if (length >= shortest) continue;
+                Vector2 onward = Toward(via, goal, ProbeAhead);
+                float g = h;
+                if ((!walker.Walkable(via, onward, ref g) || !walker.LiveClear(via, onward)) &&
+                    !(after && Open(walker, via, h, route[next + 1]))) continue;
+                best = via;
+                shortest = length;
+            }
+            if (float.IsFinite(shortest)) return route.Detour(here, best);
+            return roomiest > 0 && route.Detour(here, back);
+        }
+
+        // The whole leg is walkable and its first ProbeAhead metres are clear of people and traffic.
+        static bool Open(WalkModel walker, Vector2 from, float level, Vector2 to) =>
+            walker.Walkable(from, to, ref level) && walker.LiveClear(from, Toward(from, to, ProbeAhead));
+
+        static Vector2 Toward(Vector2 from, Vector2 to, float most)
+        {
+            Vector2 leg = to - from;
+            float length = leg.Length();
+            return length <= most ? to : from + leg * (most / length);
         }
 
         // Check only the next seven metres for moving actors and signals.
