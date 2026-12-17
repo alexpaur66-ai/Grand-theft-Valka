@@ -606,8 +606,23 @@ def paint_coverage(court, ground):
     return laid / paint.area
 
 
+def marking_asphalt(ground):
+    """Use the public asphalt groups in the same order as street.add_markings."""
+    # The recycling pad is setts. The garage is a separate asphalt group.
+    # Including even a distant group can reorder STRtree hits and paint faces.
+    # Identify the garage by its outline, never by dropping the last group
+    # blindly. A preview can contain the court apron alone.
+    asphalt = [(kind, tri) for kind, tri in ground if kind == 0]
+    site = json.loads((SMICHOV / 'HillGarage/site.json').read_text(encoding='utf-8'))
+    garage = sh.Polygon(site['outline']).buffer(.001)  # float32 PG01 rounding
+    if asphalt and garage.covers(sh.multipoints(asphalt[-1][1][:, :, [0, 2]].reshape(-1, 2))):
+        return asphalt[:-1]
+    return asphalt
+
+
 def bake(court, ground):
     """Paint and wheel stops on the asphalt triangles of a PG01 ground list."""
+    ground = marking_asphalt(ground)
     coverage = paint_coverage(court, ground)
     if coverage < .999:
         raise SystemExit(f'Only {coverage:.1%} of the bay paint lies on baked asphalt. '

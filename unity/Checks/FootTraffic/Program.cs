@@ -63,10 +63,10 @@ static partial class Program
     {
         public readonly int Hz;
         public readonly DriveModel Car = new DriveModel();
-        public readonly StreetVehicles Vehicles = new StreetVehicles(new StreetTram(Track), Ground, Lanes);
+        public readonly StreetVehicles Vehicles;
         readonly SignalController signals = new SignalController(AndelJunction.Plan());
         readonly JunctionOccupancy occupancy;
-        public readonly StreetLife Crowd = new StreetLife(People, Ground, Track);
+        public readonly StreetLife Crowd;
         public readonly WalkModel Walk;
         public readonly bool[] Yielded;
         public Vector2 At => Pos(Walk.Body);
@@ -76,9 +76,13 @@ static partial class Program
         readonly DriveObstacle[] vehicles, people;
         int frames;
 
-        public Street(int hz)
+        public Street(int hz, bool returnService = false)
         {
             Hz = hz;
+            string returnTrack = returnService ? File.ReadAllText(Data("ReturnTrack.csv")) : null;
+            var returnTram = returnService ? new StreetTram(returnTrack, returnService: true) : null;
+            Vehicles = new StreetVehicles(new StreetTram(Track), Ground, Lanes, returnTram);
+            Crowd = new StreetLife(People, Ground, Track, returnTrack);
             occupancy = new JunctionOccupancy(signals.Plan, 2);
             signals.Clearance = occupancy;
             signals.Start();
@@ -686,12 +690,26 @@ static partial class Program
         }
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
+        if (Array.IndexOf(args, "--return") >= 0)
+        {
+            TramRoundTrip(60, false, withReturn: true);
+            ReturnService(60);
+            TrafficAtReturn();
+            return;
+        }
         TramPlatforms();
         TramRoundTrip(30, false);
         TramRoundTrip(60, true);
         TramRoundTrip(144, true);
+        TramRoundTrip(30, false, withReturn: true);
+        TramRoundTrip(60, false, withReturn: true);
+        TramRoundTrip(144, true, withReturn: true);
+        ReturnService(10);
+        ReturnService(60);
+        ReturnService(144);
+        TrafficAtReturn();
         Benches();
         foreach (int hz in new[] { 10, 60 })
         {

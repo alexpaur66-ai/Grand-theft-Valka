@@ -1,0 +1,27 @@
+{
+ "note": "Inputs for hill_parking.py. Positions in game metres (+X east, +Z north). Sources are listed per item; radii and limits are design choices unless stated.",
+ "climb_m": [2068.173, 2427.234],
+ "climb_source": "Smichov/data/segments.csv rows with street Na Konvářce (OSM ways 4672709, 1475113265)",
+ "gt": {"half_width": 0.915, "half_length": 2.1346, "source": "PlayerCar/measurements.json gt and crossover plus shared DriveModel contact, taking the larger dimension on each axis"},
+ "models": [0, 1, 2, 3, 4],
+ "kerb_inset": 0.06,
+ "kerb_inset_source": "Fleet/parking.py uphill inset on the 6.2 m Pod Děvínem street",
+ "line_gap_min": 1.30,
+ "line_gap_source": "Fleet/parking.py value for Pod Děvínem (centred GT keeps about 0.39 m); Na Konvářce currently uses 1.43",
+ "bend_dot": 0.993,
+ "protect": [
+  {"why": "osm_zebra", "x": 99.15, "z": -1797.51, "radius": 5.2, "source": "OSM node 1551150026 v8 highway=crossing zebra"},
+  {"why": "osm_bus_stop", "x": 92.73, "z": -1802.51, "radius": 13.0, "source": "OSM node 3279230933 v8 bus_stop U562Z1"},
+  {"why": "osm_service_mouth", "x": 46.5, "z": -1865.66, "radius": 4.0, "source": "OSM way 743436348 v2 highway=service, end at the climb"},
+  {"why": "osm_steps", "x": -76.42, "z": -1853.39, "radius": 2.5, "source": "OSM way 189055361 v9 highway=steps, end at the climb"},
+  {"why": "osm_footway", "x": -49.43, "z": -1923.13, "radius": 2.5, "source": "OSM way 743436344 v2 highway=footway, end at the climb"},
+  {"why": "porch_209", "x": -38.757, "z": -1864.726, "radius": 2.5, "source": "PR #209 HillHomes/layer.json door 35184422304434"},
+  {"why": "porch_209", "x": -67.257, "z": -1865.632, "radius": 2.5, "source": "PR #209 HillHomes/layer.json door 35184422304309"},
+  {"why": "porch_209", "x": -54.388, "z": -1892.162, "radius": 2.5, "source": "PR #209 HillHomes/layer.json door 35184422304212"}
+ ],
+ "garage": {"door": [-151.3875, -1786.5205], "radius": 8.0, "source": "Smichov/HillGarage/site.json door centre (station 2788.1)"},
+ "photo_views": [
+  {"id": "konvarce-house-row", "eye": [-43.0, 43.016, -1865.0], "target": [-73.885, 59.63, -1903.387], "ground_y": 41.366, "source": "PR #218 HillStops/views.csv"},
+  {"id": "konvarce-stone-wall", "eye": [23.0, 35.539, -1879.0], "target": [34.177, 33.441, -1874.666], "ground_y": 33.889, "source": "PR #218 HillStops/views.csv"}
+ ]
+}

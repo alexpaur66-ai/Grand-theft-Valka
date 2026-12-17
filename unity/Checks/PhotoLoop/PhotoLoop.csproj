@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Game>../../Assets/PragueDrive</Game>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Game)/Simulation/*.cs;$(Game)/Geography/*.cs;$(Game)/Walking/*.cs;$(Game)/Wayfinding/*.cs;$(Game)/FootRoute/*.cs"/>
+    <Compile Include="$(Game)/StreetSearch/StreetSearch.cs;$(Game)/StreetNames/StreetNames.cs;$(Game)/DistrictMap/*.cs"/>
+    <Compile Include="$(Game)/Flats/FlatPlan.cs;$(Game)/Flats/WallPrintRack.cs;$(Game)/Photo/PhotoAlbum.cs"/>
+    <Compile Include="$(Game)/Runtime/FlatView.WallPrint.cs;$(Game)/Runtime/WindowsXboxInput.cs;$(Game)/InputProfile/InputProfile.cs"/>
+    <Compile Include="$(Game)/Flats/PrintShopDesk.cs;$(Game)/Runtime/FlatView.cs;$(Game)/Runtime/FlatView.PrintShop.cs"/>
+    <None Include="$(Game)/Resources/Flats/*.csv"
+          Link="Resources/Flats/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="$(Game)/Resources/Smichov/Ground.bytes;$(Game)/Resources/Smichov/Route.csv;$(Game)/Resources/Smichov/WalkSteps.csv"
+          Link="Resources/Smichov/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="$(Game)/Resources/Names/*.txt"
+          Link="Resources/Names/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="$(Game)/Resources/Transit/Track.csv"
+          Link="Resources/Transit/Track.csv" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../../Tools/Smichov/BankPath/route.csv"
+          Link="BankPath/route.csv" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

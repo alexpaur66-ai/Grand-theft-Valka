@@ -81,7 +81,7 @@ You can get out and walk, take pictures, change the paint and try both cars in t
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F | Leave a stopped car or get back in through either clear door |
 | E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
-| C, E aboard the tram | Switch seats, request a stop or step off at Nádražní |
+| C, E aboard the tram | Switch seats, request a stop or step off at the destination |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
@@ -138,7 +138,7 @@ Take a walk from the Ženské domovy court to the E2 steps. On Na Konvářce loo
 
 Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
 
-Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
+Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing. People may glance up as you approach or idle nearby. A short **G** horn tap from the driver’s seat can startle someone close by. [Crowd attention](Tools/Crowd/Attention/README.md).
 
 The green **P** marks the parked car. On foot outdoors, press **M** then **Home** for a walking route, or open **M → Tab** and select **Walk Back to Car** or click the green **P**. When the mint line appears, resume with **Enter** and follow it to a clear door. When traffic crosses the next leg, wait for space. Press **F** when the door prompt appears. If the car is too far away or the planner finds no route, follow **P** at the edge of the local map.
 
@@ -152,6 +152,8 @@ Drive along Plzeňská toward the first big left turn. The [four traffic signals
 
 To try the button, park clear of the tracks. Leave the car with **F** and search the map for `crossing` or `tlačítko`. The pin is on the eastern pavement of the [south crossing](../docs/unity/Andel-signals-walk.jpg). Stand beside the [yellow box](../docs/unity/Andel-walk-button-queued.jpg) at either end and press **E**. Both indicators light. Wait for a steady green walker and check the traffic. Flashing green gives people already crossing time to finish. The other two crossings run automatically.
 
+[Listen to the crossing](../docs/unity/Radlicka-walk-signal.mp3). The two posts tick slowly while you wait, faster on green and fall quiet when the walk lamp flashes. **Surroundings** sets the volume. Check the lamp and moving traffic before crossing. This follows the game's own signal timing.
+
 [Compare all ten signal heads](../docs/unity/Andel-ten-signal-heads.jpg) · [See the buttons](../docs/unity/Andel-walk-request-buttons.jpg) · [Signal timing, map evidence and checks](Checks/SignalCycles/README.md)
 
 ## Ride from Anděl to Nádražní
@@ -161,9 +163,17 @@ To try the button, park clear of the tracks. Leave the car with **F** and search
 1. Press **F** at the opening start to park. Press **M**, **Tab**, then **/** and search for `tramvaj`. Pin **Anděl tram**. Walk around the rear of the carriage onto the patterned platform.
 2. At any of the three doors press **E**. If the tram has left, wait for the next one and press **E** again when the doors open. If you parked on the rails, move the car first.
 3. Try **C** as you pull away. Look through the left window at the curve into Nádražní. Press **C** again for the aisle. Drag to look, press **U** for a picture, or press **E** in motion to ring the stop chime. The service always stops at the end.
-4. Press **E** when the doors are fully open. Press **M** then **Home** for the walking route to the parked car, about 165 m from Nádražní. Follow the mint line and press **F** at the clear door. The tram run is one way.
+4. Press **E** when the doors are fully open. At Nádražní, take the next tram back or press **M** then **Home** for the roughly 165 m walk back. Follow the mint line and press **F** at a clear door of the parked car.
 
 The preview uses the district meshes and shaders rendered offline and the game sound mixer. It cuts once between the two window seats. See [the passenger checks](Tools/Tram/README.md) for the simulated runs and what still needs a Windows playtest.
+
+### Take the return tram to Anděl
+
+At Nádražní, walk north toward Anděl past the ends of both coaches and cross to the east platform when the tracks are clear. Search the map for **tram** or **tramvaj** and pin **Nádražní tram to Anděl** if you want a marker for the platform.
+
+Press **E** by a door to wait or board the tram marked **ANDĚL**. If it is still coming, press **E** again once the doors open. The ride takes about 36 seconds. **C** changes seats, **U** opens photo mode, and **E** requests the stop while moving. Press **E** at Anděl to get off. From the default start, **M** then **Home** gives a roughly 31 m walk to the parked car.
+
+The two coaches run independently. After dropping off at Anděl, the empty return coach waits briefly, changes its display to **MIMO PROVOZ**, then backs along the rails to Nádražní as a game turnaround. The [return track and stop survey](Tools/TramRide/ReturnTrip/README.md) credits the mapped rail centreline and the Anděl U1040Z2 stop. The east platform at Nádražní is a game stop.
 
 ## Take a seat
 
@@ -183,7 +193,7 @@ The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device 
 
 From the tram stop, walk west along Plzeňská. Step off the open pavement into the [recessed entrance of Nový Smíchov](../docs/unity/Novy-Smichov-entrance.jpg). The glass doors stay closed. Look across the tracks for the tall narrow windows of the [Smíchov synagogue](../docs/unity/Smichov-synagogue.jpg). Its roof and the neighbouring offices now have different heights.
 
-Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the way behind the row of columns toward metro entrance E6. The glass, columns and station entrance stop you. Switch to photo mode from the GT near the bakery and raise the view. The camera ducks below the awning as you turn.
+Follow the dark fascia around the bakery corner at Zlatý Anděl. On Plzeňská, a striped canopy shades the window beyond the column. You can walk behind the columns toward metro entrance E6. Switch to photo mode from the GT near the bakery and raise the view to see the camera clear the canopy and soffit. [Compare the bakery corner at walking and driving height](../docs/unity/Andel-corner-shop.jpg)
 
 At Anděl, step out with **F**. Use the marked crossing when the road and tram tracks are clear. Continue about 29 metres north from the far kerb to the black [Fotografie sign](../docs/unity/Fotografie-front.jpg) beside the gallery. Look through the glass for two vintage cameras and five prints. Press **Y** to see [the display at blue hour](../docs/unity/Fotografie-dusk.jpg).
 
@@ -250,6 +260,7 @@ This stereo comparison uses the game synthesizer and a scripted drive on a fixed
 - At Anděl, watch the tram pull in. [Hear the stop from the platform](../docs/unity/Andel-platform.mp3). The doors unlatch, the steps rattle, then a short three-note warning follows the bell. Turn around and listen for the sound to move to the other ear. The [tram guide](Tools/Tram/README.md) includes the stereo render command.
 - At Na Knížecí, walk around the parked bus marked **PŘESTÁVKA**. [Listen for the idle](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Knizeci-idle.mp3) near the rear grille and a short rush of air near the end. The other bus is quiet. Both stay parked.
 - Continue along Na Konvářce beyond the Pod Děvínem turn. [Two blackbirds call from the hedges](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Na-Konvarce-gardens.mp3) near the bend and garden gate. Stand between them for half a minute, then turn around. The reply should come from the other side. Heavy rain and the closed GT cabin soften the calls.
+- Listen for stacked wood and rake strokes near the garden verge south of the arched gate. At Ženské domovy, follow the north-court path from Ostrovského to hear plates and cups from the west side. The [garden and court notes](Tools/Soundscape/HillCourts/README.md) include a stereo audition.
 
 The clips use the game's C# synthesizer with scripted listeners. They have short fades and extra gain for listening away from the game. Use **F2** to adjust the surroundings volume in the game. Run `dotnet run -c Release --project unity/Checks/Sound -- --bus-wav bus.wav` or replace the last two arguments with `--garden-bird-wav garden.wav` for the unadjusted stereo mixes.
 

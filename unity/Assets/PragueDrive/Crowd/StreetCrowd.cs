@@ -102,6 +102,8 @@ namespace PragueDrive
             street.Conversations(x, z, rightX, rightZ);
         readonly Stride pose = new Stride();
         readonly PavementGait gait;
+        readonly CrowdAttention attention;
+        readonly CrowdAttention.Subject[] subjects;
         readonly Transform root;
         readonly Material cloth, contact, fabric;
         readonly Mesh[] wardrobe = new Mesh[24];
@@ -131,17 +133,21 @@ namespace PragueDrive
         readonly ContactVertex[] contactVertices;
         bool disposed;
 
-        internal StreetCrowd(MeshLibrary art, Transform parent, DistrictGround ground)
+        internal StreetCrowd(MeshLibrary art, Transform parent, DistrictGround ground, SightLine sight)
         {
             if (art == null) throw new ArgumentNullException(nameof(art));
             var routes = Resources.Load<TextAsset>("Crowd/Promenades");
             var residents = Resources.Load<TextAsset>("Crowd/Residents");
             var track = Resources.Load<TextAsset>("Transit/Track");
+            var returnTrack = Resources.Load<TextAsset>("Transit/ReturnTrack");
             var atlas = Resources.Load<Texture2D>("Crowd/Cloth");
             var surface = Resources.Load<Shader>("Shaders/PragueSurface");
-            if (!routes || !residents || !track || !atlas || !surface) throw new FileNotFoundException("Missing crowd resources.");
-            street = new StreetLife(routes.text, ground, track.text);
+            if (!routes || !residents || !track || !returnTrack || !atlas || !surface)
+                throw new FileNotFoundException("Missing crowd resources.");
+            street = new StreetLife(routes.text, ground, track.text, returnTrack.text);
             gait = new PavementGait(street.Residents.Length);
+            attention = new CrowdAttention(street.Residents.Length, sight);
+            subjects = new CrowdAttention.Subject[street.Residents.Length];
             rigs = new Rig[street.Residents.Length];
             patches = new Footprints(rigs.Length);
             contactVertices = new ContactVertex[patches.Points.Length];
@@ -278,15 +284,18 @@ namespace PragueDrive
         {
             street.Reset(car);
             gait.Reset();
+            attention.Reset();
             Wetness = Mathf.Clamp01(Rain);
             Draw(0);
         }
 
         internal void Step(DriveModel car, float dt, DriveObstacle walker = default,
-                           System.Numerics.Vector2? passenger = null)
+                           System.Numerics.Vector2? passenger = null, in CrowdAttention.Stimulus player = default)
         {
             street.Step(car, dt, walker, passenger);
             Wetness = Umbrellas.Advance(Wetness, Rain, dt);
+            CrowdAttention.Capture(street, subjects);
+            attention.Observe(subjects, player, dt);
             Draw(dt);
         }
 
@@ -305,6 +314,7 @@ namespace PragueDrive
                 float umbrella = Umbrellas.Deploy(person, Wetness);
                 pose.Solve(street, person, Umbrellas.Arm(umbrella), Umbrellas.Open(umbrella));
                 gait.Apply(pose, street, i, dt);
+                attention.Apply(pose, i);
                 patches.Add(pose, street, person);
                 var rig = rigs[n] ??= new Rig(root, cloth, fabric);
                 int style = 2*Umbrellas.Palette(person) + (person.Batch & 1);

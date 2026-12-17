@@ -3,6 +3,7 @@
 Run from the repository root:
     python3 -I -m unittest discover -s unity/Tools/Architecture -p 'test_andel_bays.py'
 """
+import csv
 import gzip
 import json
 import math
@@ -160,22 +161,28 @@ class BayPlan(unittest.TestCase):
             for u in spec['edges']['21']:
                 self.assertTrue(u+r < a or u-r > b, f'column at {u} overlaps {a}–{b}')
 
-    def retail_quads(self):
-        # The PD01 retail batch emits independent quads in face() order.
+    def baked_batch(self, prefix):
         with gzip.open(RES / 'Architecture/Andel.bytes', 'rb') as stream:
             magic, length = struct.unpack('<4sI', stream.read(8))
             self.assertEqual(magic, b'PD01')
             for batch in json.loads(stream.read(length))['batches']:
                 n = batch['nv']
-                if batch['name'].startswith('Retail displays'):
-                    faces = np.frombuffer(stream.read(12*n), '<f4').reshape(-1, 4, 3)
+                if batch['name'].startswith(prefix):
+                    positions = np.frombuffer(stream.read(12*n), '<f4').reshape(n, 3)
                     stream.seek(12*n, 1)  # normals
-                    uv = np.frombuffer(stream.read(8*n), '<f4').reshape(-1, 4, 2)
-                    return faces, uv
+                    uv = np.frombuffer(stream.read(8*n), '<f4').reshape(n, 2) if batch['hasUV'] else None
+                    rgb = np.frombuffer(stream.read(4*n), 'u1').reshape(n, 4)[:, :3] if batch['hasColor'] else None
+                    indices = np.frombuffer(stream.read(4*batch['ni']), '<u4').reshape(-1, 3)
+                    return positions, uv, rgb, indices
                 stride = 24 + 8*batch['hasUV'] + 4*batch['hasColor']
                 stream.seek(stride*n + 4*batch['ni'], 1)
             else:
-                self.fail('Missing retail mesh')
+                self.fail(f'Missing {prefix} mesh')
+
+    def retail_quads(self):
+        # The retail batch emits independent quads in face() order.
+        positions, uv, _, _ = self.baked_batch('Retail displays')
+        return positions.reshape(-1, 4, 3), uv.reshape(-1, 4, 2)
 
     def test_baked_retail_art(self):
         faces, uv = self.retail_quads()
@@ -212,6 +219,55 @@ class BayPlan(unittest.TestCase):
             theta = math.radians(angle)
             ray = LineString([(x, z), (x+reach*math.cos(theta), z+reach*math.sin(theta))])
             self.assertTrue(walls.intersects(ray), (x, z, angle))
+
+    def test_baked_bakery_canopy_and_fascia(self):
+        trim = PLAN['bakeryTrim']
+        spec = trim['canopy']
+        fascia = trim['fascia']
+        bay = PLAN['edges'][str(spec['edge'])]['bays'][0]
+        positions, _, colours, indices = self.baked_batch('Spandrels and reveals')
+
+        def colour(value):
+            return np.all(colours[indices] == tuple(bytes.fromhex(value)), axis=(1, 2))
+
+        self.assertFalse(colour('e3d9c3').any(), 'old beige panels still present')
+        fabric = positions[indices[colour('303b40') | colour('263034') | colour('b7bab1') | colour('858b83')]]
+        self.assertEqual(len(fabric), 58)  # nine striped sections and two sides
+        a, _, tangent, normal = frame(spec['edge'])
+        offsets = fabric[:, :, (0, 2)] - a
+        along = offsets @ tangent
+        lip = offsets @ normal
+        np.testing.assert_allclose([along.min(), along.max()], [spec['from'], spec['to']], atol=2e-5)
+        np.testing.assert_allclose([lip.min(), lip.max()],
+                                   [spec['attachment']-depth(bay), spec['projection']-depth(bay)], atol=2e-5)
+        extent = Polygon([at(spec['edge'], u, v) for u, v in [(along.min(), lip.min()), (along.max(), lip.min()),
+                                                             (along.max(), lip.max()), (along.min(), lip.max())]])
+        self.assertTrue(FOOT.buffer(-1.09).contains(extent), 'fabric leaves the recessed area')
+        posts = PLAN['columns']
+        column = Point(at(spec['edge'], posts['edges'][str(spec['edge'])][0], -posts['inset']))
+        self.assertGreater(extent.distance(column) - posts['radius'] - .03, .55)
+        pavement = ground((2,))
+        ground_y = [sample(pavement, x, z) for x, z in extent.exterior.coords[:-1]]
+        self.assertTrue(all(y is not None for y in ground_y), 'material floats above non-pedestrian ground')
+        self.assertGreater(fabric[:, :, 1].min() - max(ground_y), 2.30)
+
+        faces = indices[colour('262b2e')].reshape(-1, 6)
+        band = np.array([positions[np.unique(pair)] for pair in faces])
+        self.assertEqual(len(band), fascia['lastEdge'] - fascia['firstEdge'] + 1)
+        np.testing.assert_allclose(band[:-1, 1], band[1:, 0], atol=2e-5)
+        np.testing.assert_allclose(band[:-1, 2], band[1:, 3], atol=2e-5)
+
+        with (RES/'Smichov/Overhangs.csv').open(encoding='utf-8') as stream:
+            roofs = [roof for roof in csv.DictReader(stream)
+                     if -15 < float(roof['x']) < 4 and -26 < float(roof['z']) < -12]
+        self.assertFalse(any(float(roof['ceiling']) == 2.69 for roof in roofs), 'old fabric ceilings still present')
+        canopy, = [roof for roof in roofs if float(roof['ceiling']) < 3]
+        centre = ((along.min()+along.max())*.5, (lip.min()+lip.max())*.5)
+        np.testing.assert_allclose([float(canopy['x']), float(canopy['z'])], at(spec['edge'], *centre), atol=2e-5)
+        np.testing.assert_allclose([float(canopy['halfLength']), float(canopy['halfWidth'])],
+                                   [(along.max()-along.min())*.5, (lip.max()-lip.min())*.5], atol=2e-5)
+        self.assertAlmostEqual(float(canopy['yaw']), math.degrees(math.atan2(*tangent)), places=5)
+        self.assertLessEqual(float(canopy['ceiling']), fabric[:, :, 1].min())
 
     def test_base_meets_ground(self):
         # Mirror vertex() in andel.mjs: 17 cm lift plus the plaza apron.

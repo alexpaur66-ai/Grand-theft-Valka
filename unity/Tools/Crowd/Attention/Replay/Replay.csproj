@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <PD>../../../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(PD)/Simulation/*.cs" />
+    <Compile Include="$(PD)/Geography/*.cs" />
+    <Compile Include="$(PD)/Crowd/StreetLife.cs" />
+    <Compile Include="$(PD)/Crowd/Stride.cs" />
+    <Compile Include="$(PD)/Crowd/PavementGait.cs" />
+    <Compile Include="$(PD)/Crowd/Umbrellas.cs" />
+    <Compile Include="$(PD)/Crowd/CrowdAttention.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Crowd/Promenades.csv"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

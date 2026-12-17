@@ -26,7 +26,7 @@ Sample eye positions are on the route centreline at the nearest station, 1.1 m a
 
 Measured on the current bake with the original `Interior()` rule (`summary.json`):
 
-- 4,390 street-facing windows, including office bays at Palác Anděl. 57.6 % stayed completely unlit at dusk and 15.5 % reached full brightness. The seed came from the per-window glass tint and the atlas column pair, so 11.5 % of horizontally adjacent windows on one storey looked identical (same tile and same light).
+- 4,665 street-facing windows, including office bays at Palác Anděl. 58.9 % stayed completely unlit at dusk and 14.8 % reached full brightness. The seed came from the per-window glass tint and the atlas column pair, so 13.7 % of horizontally adjacent windows on one storey looked identical (same tile and same light).
 - Lit windows only multiplied the flat sash picture by the bulb colour. There was no depth. The same four sash pictures repeat across each house: most houses use four tiles (`distinct_tiles`), the most common picture covers a median 33 % and up to 55 % of a house's street-facing windows (houses with 10 or more).
 
 Most conspicuous, by unlit windows close to the drive (`buildings.csv`):
@@ -34,13 +34,13 @@ Most conspicuous, by unlit windows close to the drive (`buildings.csv`):
 | Area | Building id | Route stations | Nearest | Windows | Unlit before |
 | --- | --- | --- | --- | --- | --- |
 | Anděl, Plzeňská | 35184754932174 | 47–199 m | 4.7 m | 191 | 94 (49 %) |
-| Anděl, Radlická corner | 35184402724386 | 146–283 m | 11.5 m | 160 | 96 (60 %) |
+| Anděl, Radlická corner | 35184402724386 | 145–284 m | 11.6 m | 435 | 312 (72 %) |
 | Anděl, Plzeňská | 35184402724387 | 98–143 m | 14.7 m | 226 | 110 (49 %) |
 | Na Konvářce | 35184422304213 | 2251–2275 m | 12.0 m | 58 | 36 (62 %) |
 | Na Konvářce | 35184422304275 | 2334–2361 m | 17.1 m | 55 | 43 (78 %) |
 | Na Konvářce | 35184422304212 | 2349–2363 m | 11.8 m | 21 | 16 (76 %) |
 
-The Plzeňská frontage of Nový Smíchov leads the whole route, followed by Radlická (52776558204896 at 331–428 m) and the other two Anděl buildings above. Four houses on Křížová (35184538896343, …366, …341, …340) and two more on Radlická (52776565213652, 52776573201169) complete the top ten. Ids are those of `buildings.json`. For ids starting 35184…, id − 2^45 is the OSM way id. The 52776… ids were not decoded here.
+The [stepped Radlická corner](../Architecture/RadlickaCorner/README.md) is now the largest single group of street-facing panes under the original lighting rule. The next three groups are the Plzeňská façade of Nový Smíchov, the second Radlická block at 331–428 m and Palác Anděl. Four Křížová buildings and two other Radlická buildings fill out the top ten. For building ids beginning with 35184, subtract 2^45 for the OSM way id.
 
 ## 105 · The room behind the glass
 
@@ -61,7 +61,7 @@ These fictional interiors are a lighting effect for blue hour and moonlight. The
 
 The added lighting uses `ddx`/`ddy` of the position and UV in uniform control flow, three plane intersections and a few multiply-adds. It adds no texture samples, loops, shader properties, keywords, uniforms or interpolators.
 
-The 69 green office quads include 17 with a vertical colour gradient. Green exceeds red by more than 0.005 at all four vertices in both colour spaces. These panes use the tile as their only key. A tint derivative was unreliable in photo mode. At 5120 × 2880 and 135 mm it broke a single window into horizontal bands. The colour rule kept that pane dark at both test distances.
+The 135 green office quads include 17 with a vertical colour gradient. Green exceeds red by more than 0.005 at all four vertices in both colour spaces. These panes use the tile as their only key. A tint derivative was unreliable in photo mode. At 5120 × 2880 and 135 mm it broke a single window into horizontal bands. The colour rule kept that pane dark at both test distances.
 
 ## 106 · Checks on real samples
 
@@ -69,9 +69,9 @@ The 69 green office quads include 17 with a vertical colour gradient. Green exce
 
 - **Interface.** The 16 shader properties include both rain-glass inputs, all original includes, pragmas and weather/lamp declarations are present, there are no new `multi_compile` lines, and `ApartmentRoom()` contains no texture sample, loop, derivative, `discard` or lamp array. It is called once, inside the `>= BlueHour` block, after the derivatives. The rain call to `Interior()` is unchanged. The function compiles in glslang when available.
 - **Material.** `MeshLibrary.SurfaceKind` maps only `Smichov/FacadeBays` to finish 10, and only `Houses.bytes` and `Domovy.bytes` use that texture.
-- **UV.** The survey groups 30,677 quads into 30,292 windows. All quads keep their four corners inside one tile, clear of the edge. No triangle mixes apartment rows with the shop, sign, accent, garage or door rows (more than 1,000 such vertices exist). The fitted tile frames are horizontal along U and vertical along V, except 14 sloped sashes on tiles 24–27 (which generator places them was not traced). The test verifies the colour rule on all 17 graded office bays and the constant tint elsewhere.
+- **UV.** The survey groups 30,986 quads into 30,601 windows. All quads keep their four corners inside one tile, clear of the edge. No triangle mixes apartment rows with the shop, sign, accent, garage or door rows (more than 1,000 such vertices exist). The fitted tile frames are horizontal along U and vertical along V, except 14 sloped sashes on tiles 24–27 (which generator places them was not traced). The test verifies the colour rule on all 17 graded office bays and the constant tint elsewhere.
 - **Rooms.** The numpy mirror matches the shader's constants and hash. A straight ray reaches the back wall, a steep one the ceiling or floor. Opaque texels give zero. Dark rooms are dim but not black. Far rooms are uniform.
-- **Street.** 25–35 % of street-facing windows are lit. Identical neighbours fall from 11.5 % to 1.4 %. The mean evening light from the glass stays within 0.5–2× an estimate of the original (the original rule with the atlas's median glass luminance, 0.12 linear).
+- **Street.** 25–35 % of street-facing windows are lit. Identical neighbours fall from 13.7 % to 2.8 %. The mean evening light from the glass stays within 0.5–2× an estimate of the original (the original rule with the atlas's median glass luminance, 0.12 linear).
 - **Outputs.** The samples cover both areas, including lit and dark rooms and at least one view into the back wall, and the committed outputs are current.
 
 ## Limits and handoff

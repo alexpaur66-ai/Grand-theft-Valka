@@ -1,0 +1,13 @@
+diff --git a/unity/Assets/PragueDrive/Sound/PassingCar.cs b/unity/Assets/PragueDrive/Sound/PassingCar.cs
+index e9d4db6..3a09e19 100644
+--- a/unity/Assets/PragueDrive/Sound/PassingCar.cs
++++ b/unity/Assets/PragueDrive/Sound/PassingCar.cs
+@@ -162,6 +162,8 @@ namespace PragueDrive
+                 float motor = silencer.Low(Loop(s.bank.Exhaust, phase)) * engine;
+                 float tire = .27f * contact.Band(noise.Next()) + .15f * brightness * tread.Band(noise.Next());
+                 float voice = (motor + tire * roll * noiseGain) * level * (1 - .54f * s.cabin) * s.ambience.Value;
++                // Equal power: keep the left/right ratio, not the side boost.
++                voice /= Sqrt(1 + pan * pan);
+                 l += voice * (1 - pan);
+                 r += voice * (1 + pan);
+             }

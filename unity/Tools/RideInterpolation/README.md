@@ -37,20 +37,22 @@ The shell carries the doors, dashboard and mirrors. Hubs, calipers, steering rim
 
 | Rate | GT jolts | Crossover jolts | GT / crossover errors |
 |---|---|---|---|
-| 30 Hz | 0 → 0 | 0 → 0 | 0.37 mm 0.37° / 0.35 mm 0.36° |
-| 59.94 Hz | 38 → 0 | 40 → 1 | 0.16 mm 0.19° / 0.19 mm 0.04° |
-| 60 Hz | 0 → 0 | 1 → 1 | 0.21 mm 0.20° / 0.20 mm 0.19° |
-| 75 Hz | 133 → 0 | 141 → 1 | 0.21 mm 0.20° / 0.18 mm 0.19° |
-| 90 Hz | 151 → 0 | 150 → 1 | 0.17 mm 0.14° / 0.16 mm 0.14° |
-| 119.88 Hz | 38 → 0 | 39 → 1 | 0.12 mm 0.07° / 0.13 mm 0.02° |
-| 120 Hz | 0 → 0 | 1 → 1 | 0.13 mm 0.08° / 0.13 mm 0.07° |
-| 143.856 Hz | 112 → 0 | 118 → 1 | 0.12 mm 0.06° / 0.12 mm 0.06° |
-| 144 Hz | 88 → 0 | 96 → 1 | 0.12 mm 0.06° / 0.13 mm 0.06° |
-| 165 Hz | 119 → 0 | 115 → 1 | 0.12 mm 0.04° / 0.12 mm 0.04° |
-| 200 Hz | 113 → 0 | 105 → 1 | 0.12 mm 0.04° / 0.12 mm 0.05° |
-| 240 Hz | 0 → 0 | 1 → 1 | 0 / 0 |
+| 30 Hz | 0 → 0 | 0 → 0 | 0.38 mm 0.37° / 0.35 mm 0.36° |
+| 59.94 Hz | 38 → 0 | 40 → 1 | 0.18 mm 0.19° / 0.24 mm 0.04° |
+| 60 Hz | 0 → 0 | 1 → 1 | 0.22 mm 0.20° / 0.19 mm 0.19° |
+| 75 Hz | 136 → 0 | 143 → 1 | 0.19 mm 0.20° / 0.18 mm 0.11° |
+| 90 Hz | 149 → 0 | 154 → 1 | 0.17 mm 0.09° / 0.16 mm 0.09° |
+| 119.88 Hz | 38 → 0 | 39 → 1 | 0.13 mm 0.07° / 0.13 mm 0.02° |
+| 120 Hz | 0 → 0 | 1 → 1 | 0.13 mm 0.07° / 0.13 mm 0.07° |
+| 143.856 Hz | 112 → 0 | 119 → 1 | 0.12 mm 0.06° / 0.12 mm 0.06° |
+| 144 Hz | 90 → 0 | 96 → 1 | 0.13 mm 0.06° / 0.13 mm 0.07° |
+| 165 Hz | 117 → 0 | 117 → 1 | 0.12 mm 0.04° / 0.12 mm 0.05° |
+| 200 Hz | 108 → 0 | 104 → 1 | 0.12 mm 0.04° / 0.12 mm 0.04° |
+| 240 Hz | 0 → 0 | 1 → 1 | 0.00 mm 0.00° / 0.00 mm 0.00° |
 
-The remaining crossover jolt also appears in the tick trace. The test permits no extra jolts over that trace and caps peak vertical acceleration at the larger of 4 m/s² and 1.25 times the reference peak. These drives use static obstacles. Actual rendering cadence and dynamic traffic can differ.
+The crossover passes a short bump around route metre 2,307.4. At 200 Hz this produces a peak of 5.740 m/s² in both the displayed pose and a reference evaluated from the last two recorded physics ticks at each display instant. Sampling the latest completed tick at a different time gave 4.422 m/s² and incorrectly flagged this bump as a camera error.
+
+The check now compares the peak against the independent trace at the same display instants and one-tick delay. It keeps the limit at the greater of 4 m/s² and 1.25 times that reference. Displayed jolts may exceed neither the tick count nor the reference count. At 144 and 200 Hz the unfiltered control must still fail. These runs use static obstacles. Dynamic traffic and real display timing remain to be checked in the player.
 
 - **Wet driving.** Both 144 Hz wet route runs arrived without impacts. Final position, heading and speed matched the runs without presentation exactly. Maximum horizontal error was 0.13 mm, maximum height error 0.58 mm.
 - **Replay.** [WetReplay.cs](WetReplay.cs) drives both vehicles over a synthetic 15 cm step, under a roof and onto a braking strip. It checks sub-tick frames, the wiper clock, recorded poses, wet rear contact patches, an attempted moving swap, stepping out and back in through a usable door, and two stopped body changes with wetness preserved.
