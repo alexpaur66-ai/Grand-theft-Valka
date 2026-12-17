@@ -37,6 +37,13 @@ class ParseTests(unittest.TestCase):
         reasons = set(re.findall(r'Require\(.*?,\s*"([a-z0-9_]+)"\);', checks, re.S))
         self.assertEqual(reasons | {"runtime_errors"}, pr.FAILURE_REASONS)
 
+    def test_saloon_and_previous_return_reports(self):
+        for reason in ("crossover_return_failed", "saloon_switch_failed", "saloon_exit_failed",
+                       "saloon_entry_failed", "saloon_drive_failed", "saloon_return_failed"):
+            with self.subTest(reason=reason):
+                report = pr.parse_report(raw(sample(status="fail", reason=reason)))
+                self.assertEqual(report["reason"], reason)
+
     def test_valid_pass(self):
         s = pr.parse_report(raw(sample()))
         self.assertEqual(s["status"], "pass")
