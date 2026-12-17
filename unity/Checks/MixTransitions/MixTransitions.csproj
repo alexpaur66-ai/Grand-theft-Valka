@@ -30,6 +30,7 @@
     <Compile Include="../../Assets/PragueDrive/Sound/PassingCar.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RailSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RailTyreSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/SurfaceTravel.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/WalkSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Simulation/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/DistrictGround.cs" />

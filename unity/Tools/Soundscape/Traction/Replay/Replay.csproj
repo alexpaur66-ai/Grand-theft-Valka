@@ -35,6 +35,7 @@
     <Compile Include="$(Root)/Sound/PassingCar.cs" />
     <Compile Include="$(Root)/Sound/RailSound.cs" />
     <Compile Include="$(Root)/Sound/RailTyreSound.cs" />
+    <Compile Include="$(Root)/Sound/SurfaceTravel.cs" />
     <Compile Include="$(Root)/Sound/WalkSignalSound.cs" />
     <Compile Include="$(Root)/Sound/HillCourtsAcoustics.cs" />
     <Compile Include="$(Root)/Sound/HillCourtsSound.cs" />

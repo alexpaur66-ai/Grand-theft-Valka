@@ -29,6 +29,7 @@
     <Compile Include="$(BeforePanSources)/DriveSynth.cs;$(BeforePanSources)/PassingCar.cs;$(BeforePanSources)/DriveWaves.cs;$(BeforePanSources)/RailSound.cs" Condition="'$(BeforePanSources)' != ''" />
     <Compile Include="../../../Assets/PragueDrive/Sound/RailSound.cs" Condition="'$(BeforePanSources)' == ''" />
     <Compile Include="../../../Assets/PragueDrive/Sound/RailTyreSound.cs" Condition="'$(BeforePanSources)' == ''" />
+    <Compile Include="../../../Assets/PragueDrive/Sound/SurfaceTravel.cs" Condition="'$(BeforePanSources)' == ''" />
     <Compile Include="../../../Assets/PragueDrive/Sound/WalkSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
