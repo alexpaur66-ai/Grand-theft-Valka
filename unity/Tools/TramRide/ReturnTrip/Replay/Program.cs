@@ -1,5 +1,5 @@
-// Return tram replay (tasks 287–289). Drives the unmodified StreetTram on the
-// committed Track.csv and on ReturnTrack.csv from return_trip.py, at several
+// Return tram replay. Drives both production services on Track.csv and
+// ReturnTrack.csv from return_trip.py, at several
 // frame rates, and checks the boarding and return ride against the landings
 // that return_trip.py measured on the baked district.
 using System;
@@ -111,7 +111,7 @@ static class Program
     // 2 · A ride on the measured return pair, at one frame rate.
     static Leg ReturnRide(int hz, out List<string> blocking)
     {
-        var tram = new StreetTram(ReturnTrack);
+        var tram = new StreetTram(ReturnTrack, returnService: true);
         var board = tram.StopFrame(TramStop.Andel);   // The flagged stop is the boarding stop here.
         var waiting = Walker(board.WorldX(StreetTram.LandingX, 0), board.WorldZ(StreetTram.LandingX, 0));
         blocking = new List<string>();
@@ -184,7 +184,7 @@ static class Program
     // 3 · Obstructions on the return run: refusals never move anything.
     static void Obstructions()
     {
-        var tram = new StreetTram(ReturnTrack);
+        var tram = new StreetTram(ReturnTrack, returnService: true);
         var board = tram.StopFrame(TramStop.Andel);
         var waiting = Walker(board.WorldX(StreetTram.LandingX, 0), board.WorldZ(StreetTram.LandingX, 0));
         var gt = ParkClear(tram, waiting, new List<string>());
@@ -202,7 +202,7 @@ static class Program
         // A walker standing on the rails ahead of the unattended coach: it
         // brakes and stops short instead of entering them.
         var aheadFrame = board;
-        var blocker = Walker(aheadFrame.WorldX(0, 30), aheadFrame.WorldZ(0, 30));
+        var blocker = Walker(aheadFrame.WorldX(0, 2), aheadFrame.WorldZ(0, 2));
         float closest = float.MaxValue;
         for (int i = 0; i < 60 * 30; ++i)
         {
@@ -211,8 +211,8 @@ static class Program
             float dx = tram.X - blocker.X, dz = tram.Z - blocker.Z;
             closest = Min(closest, Sqrt(dx*dx + dz*dz));
         }
-        Check(tram.Speed == 0, "Coach did not stop for the walker");
-        Pass($"obstructions: GT on the Anděl stop refused without moving anything; a walker 30 m ahead on the rails stops the coach {closest - 7.23f:F2} m short of its nose (centre {closest:F2} m)");
+        Check(tram.Speed == 0 && !tram.SafeBoarding, "Coach did not stop for the walker");
+        Pass($"obstructions: GT on the Anděl stop refused without moving anything; a walker beyond the pickup stops the coach {closest - 7.23f:F2} m short of its nose (centre {closest:F2} m)");
 
         // Pause and bad clocks never advance the coach.
         float s = tram.Station;
@@ -228,7 +228,7 @@ static class Program
         try
         {
             var current = Report.GetProperty("current_service");
-            Console.WriteLine($"Current service: Start → Anděl (station {current.GetProperty("andel")}) → terminus ({current.GetProperty("terminus")}); return run {Report.GetProperty("return_track").GetProperty("length_m")} m");
+            Console.WriteLine($"Current service: Start → Anděl (station {current.GetProperty("andel")}) → terminus ({current.GetProperty("terminus")}); mapped return corridor {Report.GetProperty("return_track").GetProperty("length_m")} m");
             foreach (int hz in new[] { 10, 60, 144 }) CurrentServiceHasNoReturn(hz);
             Leg reference = default;
             foreach (int hz in new[] { 10, 30, 60, 144, 240 })

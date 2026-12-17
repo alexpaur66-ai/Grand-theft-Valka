@@ -101,7 +101,7 @@ namespace PragueDrive
                                   float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null,
                                   float leftDoor = 0, float rightDoor = 0, bool indoor = false,
                                   TramCabinInput tramCabin = default, float rainCover = 0, float roadCover = 0,
-                                  CoveredBay bay = default)
+                                  CoveredBay bay = default, StreetTram returnTram = null, StreetTram passengerTram = null)
         {
             var stream = playback;
             if (stream == null) return;

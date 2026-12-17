@@ -58,12 +58,13 @@ namespace PragueDrive
                     : "E    Stand up      /      Drag to look      /      U    Photo";
                 string prompt = flats.Prompt(walk);
                 if (prompt.Length > 0 || Indoors) return prompt;
-                if (TramVisit.AtStop(walk)) return TramHint;
+                if (PlatformTram != null) return TramHint;
                 if (!gt.HasDoors || !CanEnter)
                 {
                     if (seats.Near(walk).Id != null) return "E    Sit on the bench";
                     string crossing = junctionPlayer.FootHint(walk.X, walk.Z);
                     if (crossing.Length > 0) return crossing;
+                    if (TramVisit.NearReturn(walk)) return TramHint;
                     var mark = Picture;
                     return mark != null ? "U    " + mark.Title + "     /     F    Frame in photo mode" : "";
                 }
@@ -81,7 +82,7 @@ namespace PragueDrive
             new Vector2(PlayerX, PlayerZ)) : OnFoot ? walk.CarDistance : 0;
         internal float PlayerX => OnTram ? PassengerEye.x : OnFoot ? Person.X : Car.X;
         internal float PlayerZ => OnTram ? PassengerEye.z : OnFoot ? Person.Z : Car.Z;
-        internal float PlayerYaw => OnTram ? vehicles.Tram.Frame.Yaw + visit.Yaw : OnFoot ? Person.Yaw : Car.Yaw;
+        internal float PlayerYaw => OnTram ? PassengerTram.Frame.Yaw + visit.Yaw : OnFoot ? Person.Yaw : Car.Yaw;
         internal float SpeedFps { get; private set; }
         internal FramePacingStats FrameTimes { get; private set; }
         internal float Trip { get; private set; }
@@ -328,7 +329,8 @@ namespace PragueDrive
                             art.Load("Fleet/Parked", transform);
                             var lanes = Resources.Load<TextAsset>("Traffic/Lanes");
                             if (!lanes) throw new InvalidOperationException("Missing passing-car data.");
-                            vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text);
+                            vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text,
+                                new StreetTram(art, transform, ground, returnService: true));
                             junction = new AndelSignals(transform, Resources.Load<Shader>("Shaders/PragueSurface"),
                                                             (x, z) => ground.Sample(x, z).Height);
                             vehicles.Signals(junction.Controller, junction.Occupancy);
@@ -356,8 +358,10 @@ namespace PragueDrive
                             foreach (var stop in seats.Featured)
                                 Places.AddWalkStop(stop.name, "Bench", stop.feet, "lavička");
                             Places.AddWalkStop(TramVisit.Stop, "Tram", TramVisit.Pin, "tramvaj");
+                            Places.AddWalkStop(TramVisit.ReturnStop, "Tram", TramVisit.ReturnPin, "tramvaj");
                             Places.AddWalkStop(PlayerJunction.SouthStop, "Crossing", junctionPlayer.Pin, "tlačítko");
                             cabinTrack = new TramCabinTrack(Resources.Load<TextAsset>("Transit/Track").text);
+                            returnCabinTrack = new TramCabinTrack(Resources.Load<TextAsset>("Transit/ReturnTrack").text);
                             Places.Find("");
                             Status = "Preparing the Vltava GT";
                             break;
@@ -442,8 +446,8 @@ namespace PragueDrive
                 Pin.Update(PlayerX, PlayerZ, true, false);
                 return;
             }
-            if (OnFoot && Pin.Active && Pin.Name == TramVisit.Stop)
-                atEntrance = !Indoors && TramVisit.AtStop(walk);
+            if (OnFoot && Pin.Active && (Pin.Name == TramVisit.Stop || Pin.Name == TramVisit.ReturnStop))
+                atEntrance = !Indoors && TramVisit.AtStop(walk, Pin.Name == TramVisit.ReturnStop);
             if (OnFoot && Pin.Active && Pin.Name == HillGarage.Name)
                 atEntrance = !Indoors && HillGarage.AtEntrance(PlayerX, PlayerZ);
             if (OnFoot && Pin.Active && Places.TryEntrance(Pin.Name, out var flat))
@@ -814,7 +818,8 @@ namespace PragueDrive
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
                               OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
                               Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd,
-                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover, garageBay);
+                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover, garageBay,
+                              returnTram: vehicles.ReturnTram, passengerTram: PassengerTram);
         }
 
         internal static bool Pressed(KeyCode key)
@@ -933,7 +938,7 @@ namespace PragueDrive
             }
             if (OnFoot && !Indoors && !seats.Active) TramInput();
             if (InTransit) changeSeat = false;
-            if (OnFoot && !InTransit && Pressed(KeyCode.E) && (Indoors || !TramVisit.AtStop(walk)))
+            if (OnFoot && !InTransit && Pressed(KeyCode.E) && (Indoors || PlatformTram == null))
             {
                 bool chooseShopPrint = Held(KeyCode.LeftShift) || Held(KeyCode.RightShift);
                 string result = flats.Use(walk, Car, sound, chooseShopPrint);
@@ -1048,7 +1053,7 @@ namespace PragueDrive
             else junctionPlayer.Reset();
             junction.Tick(dt, false, SignalDaylight);
             vehicles.Step(Car, dt, body);
-            if (OnTram) stopRequest.Update(vehicles.Tram.Doors);
+            if (OnTram) stopRequest.Update(PassengerTram.Doors);
             bool handbrake = false;
             float throttle = 0, brake = 0;
             if (OnFoot)
@@ -1131,8 +1136,9 @@ namespace PragueDrive
                 atmosphere?.UpdateLights(lens.transform.position, Ride, Lights);
             }
             if (sky && atmosphere != null) sky.SetFloat(CloudCoverage, atmosphere.Coverage(rain));
-            shower?.Sync(lens, Car, Ride, DriveTime, InPrintShop ? 0 : rain, vehicles?.Tram.Saloon,
-                         vehicles?.Tram.Speed ?? 0, OnTram);
+            var coach = PassengerTram;
+            shower?.Sync(lens, Car, Ride, DriveTime, InPrintShop ? 0 : rain, coach?.Saloon,
+                         coach?.Speed ?? 0, coach != null);
             if (vltava != null && !vltava.UpdateMirror(lens, liveMirror && !Car.IsCrossover && State == Mode.Driving && InSeat) && liveMirror)
             {
                 liveMirror = false;

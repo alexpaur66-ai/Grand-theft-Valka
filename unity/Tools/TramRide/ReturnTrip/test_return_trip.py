@@ -16,7 +16,7 @@ class ReturnTrip(unittest.TestCase):
 
     def test_outputs_current(self):
         self.assertEqual(rt.render(self.report), (HERE / 'return.json').read_text(encoding='utf8'))
-        self.assertEqual(self.fixture, (HERE / 'ReturnTrack.csv').read_text(encoding='utf8'))
+        self.assertEqual(self.fixture, (rt.RES / 'Transit' / 'ReturnTrack.csv').read_text(encoding='utf8'))
 
     def test_fixture_matches_streettram_rules(self):
         lines = self.fixture.split()

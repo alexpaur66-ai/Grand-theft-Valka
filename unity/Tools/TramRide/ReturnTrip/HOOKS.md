@@ -1,10 +1,9 @@
-# Suggested hooks (not applied)
+# Two coaches in the game
 
-These touch shared runtime and resources, so they are for the integrator.
+`StreetVehicles` owns independent outbound and return `StreetTram` instances. The car, walkers and camera use the same fixed `Boxes` array through travel and recovery. Street traffic checks both coaches, and each coach sweeps its path against the other coach, the passing cars, the parked GT and the outdoor walker. Crowd refuge planning keeps residents clear of both tracks. The return route stays east of the signal equipment at Radlická. That controller retains its outbound tram and traffic slots.
 
-1. **Resource.** Copy `ReturnTrack.csv` to `Assets/PragueDrive/Resources/Transit/ReturnTrack.csv` (with a `.meta`) and keep the ODbL credit from `unity/Tools/Tram/README.md`: the centreline comes from the same `tram.json` rail sections.
-2. **Second coach.** `StreetTram` already works on this track unmodified. Construct a second instance from `Transit/ReturnTrack` alongside the present one. For this instance `TramStop.Andel` is the boarding stop beside Nádražní and `TramStop.FarEnd` is Anděl U1040Z2, so name the wrapper's properties for the player (for example `ReturnBoarding`, `ReturnAnděl`) rather than reusing `AtTerminus`.
-3. **Input.** At the Nádražní terminus, after the rider steps off (`PragueGame.Tram.cs`, `Transfer.Leave`), offer "E    Wait for the tram to Anděl" when `TramVisit.AtStop` is true for the return boarding landing. Use the same `visit.Call` → `RequestWait` → `Board` path with the second coach. Its first answer is `Moved` (fade, coach placed) or `Arriving`, exactly as at Anděl today.
-4. **Arrival.** On the return coach, `SafeAlighting` at `FarEnd` means Anděl U1040Z2. The existing release handling (try the landings, stay aboard if all are blocked) works there; all three landings pass.
-5. **Junction.** Attach `Signals(...)` for the return coach with its own slot, or confirm with SignalCycles that no slot is needed. The two envelopes never overlap (closest 0.19 m) but they pass close in the junction.
-6. **Checks to add to `unity/Checks/Tram` and `FootTraffic`** once the resource exists: the `ReturnRide` and `Obstructions` cases in `Replay/Program.cs` can move there unchanged apart from the file name.
+`TramVisit` reserves the coach selected at a reachable door. It uses the same covered transfer for both stations, then takes the first clear exit with a walkable escape. The reservation clears on boarding or when the player leaves the platform. The return coach approaches the wait physically. After dropping off and closing the doors, it dwells for three seconds, repositions empty at up to 6 m/s, and restores the passenger display when it stops at Nádražní.
+
+`PragueGame` follows the coach that owns the rider. Seat, cabin curvature, yaw, rain, map position and photo mode use that coach. The destination boards and contact patches are per coach. The original and return headlights have independent shader uniforms. During empty motion the return coach shows MIMO PROVOZ and swaps its head and tail lamps. The walking guide points to the front door on the east platform, reached first from the north crossing.
+
+Run `unity/Checks/FootTraffic` for the combined controls and geometry replay. The independent survey replay projects all six runtime door locations and verifies the Anděl landing against the baked pavement.

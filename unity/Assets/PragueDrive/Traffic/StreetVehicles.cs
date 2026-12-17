@@ -7,16 +7,29 @@ namespace PragueDrive
     internal sealed class StreetVehicles
     {
         public StreetTram Tram { get; }
+        public StreetTram ReturnTram { get; }
+        public StreetTram PassengerTram => Tram.Aboard ? Tram : ReturnTram?.Aboard == true ? ReturnTram : null;
         public StreetTraffic Traffic { get; }
         public DriveObstacle[] Boxes { get; }
+        readonly DriveObstacle[] tramBoxes;
 
-        public StreetVehicles(StreetTram tram, DistrictGround ground, string lanes)
+        public StreetVehicles(StreetTram tram, DistrictGround ground, string lanes, StreetTram returnTram = null)
         {
             Tram = tram;
-            Traffic = new StreetTraffic(lanes, ground, tram.Boxes);
+            ReturnTram = returnTram;
+            tramBoxes = new DriveObstacle[tram.Boxes.Length + (returnTram?.Boxes.Length ?? 0)];
+            RefreshTrams();
+            Traffic = new StreetTraffic(lanes, ground, tramBoxes);
             Tram.Occluders = Traffic.Occluders;
-            Boxes = new DriveObstacle[tram.Boxes.Length + Traffic.Count];
-            Refresh();
+            Tram.Other = returnTram;
+            if (ReturnTram != null)
+            {
+                ReturnTram.Occluders = Traffic.Occluders;
+                ReturnTram.Other = tram;
+                tram.RoadTraffic = ReturnTram.RoadTraffic = Traffic.Boxes;
+            }
+            Boxes = new DriveObstacle[tramBoxes.Length + Traffic.Count];
+            RefreshBoxes();
         }
 
         // Slots 2 and up belong to the player and walkers. One controller
@@ -24,30 +37,42 @@ namespace PragueDrive
         public void Signals(SignalController controller, JunctionOccupancy occupancy)
         {
             controller.Clearance = occupancy;
+            // The Radlická signal box is west of the entire return track.
+            // Near Nádražní the two coaches use live swept clearance.
             Tram.Signals(controller, occupancy, slot: 0);
             Traffic.Signals(controller, occupancy, slot: 1);
         }
 
-        void Refresh()
+        void RefreshBoxes()
         {
-            Tram.Boxes.CopyTo(Boxes, 0);
-            Traffic.Boxes.CopyTo(Boxes, Tram.Boxes.Length);
+            tramBoxes.CopyTo(Boxes, 0);
+            Traffic.Boxes.CopyTo(Boxes, tramBoxes.Length);
+        }
+
+        void RefreshTrams()
+        {
+            Tram.Boxes.CopyTo(tramBoxes, 0);
+            ReturnTram?.Boxes.CopyTo(tramBoxes, Tram.Boxes.Length);
         }
 
         public void MakeRoom(DriveModel car)
         {
             Tram.MakeRoom(car);
-            Traffic.Passenger = false;
+            ReturnTram?.MakeRoom(car);
+            RefreshTrams();
+            Traffic.PassengerCoach = default;
             Traffic.MakeRoom(car);
-            Refresh();
+            RefreshBoxes();
         }
 
         public void Step(DriveModel car, float dt, DriveObstacle walker = default)
         {
             Tram.Step(car, dt, walker);
-            Traffic.Passenger = Tram.Aboard;
+            ReturnTram?.Step(car, dt, walker);
+            RefreshTrams();
+            Traffic.PassengerCoach = PassengerTram?.Boxes[0] ?? default;
             Traffic.Step(car, dt, walker);
-            Refresh();
+            RefreshBoxes();
         }
     }
 }

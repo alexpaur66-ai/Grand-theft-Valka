@@ -1,17 +1,14 @@
-"""Return tram from the Nádražní game terminus towards Anděl: measured study (tasks 287–289).
+"""Measure the return stops and bake the mapped rail corridor to Resources.
 
-Reads only committed data. Proves what the current service can and cannot do
-for a ride back, builds the northbound/westbound track that the mapped rails
-already carry, and measures every right-hand door landing at the nearest
-usable pair of stops on it. Writes return.json (report) and ReturnTrack.csv
-(a Track.csv-format fixture that the C# replay feeds to the unmodified
-StreetTram). Nothing in the game is changed.
+Use the same ground, coach and walking rules as the outbound service to
+measure three right-hand door landings at each of the two return stops.
 """
 import argparse
 import importlib.util
 import json
 import math
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -115,7 +112,7 @@ def borrow(xz, main):
     return main[j, 2], main[j, 3], d.min(1)
 
 
-def write_track(path, xz, wire, limit, flag):
+def track_csv(xz, wire, limit, flag):
     lines = ['x,z,wire,limit,andel']
     for i, (p, w, v) in enumerate(zip(xz, wire, limit)):
         lines.append(f'{p[0]:.4f},{p[1]:.4f},{w:.4f},{v:.3f},{1 if i == flag else 0}')
@@ -239,10 +236,10 @@ def analyse():
     # Build a provisional fixture so tram_ride.Tram can read it, then choose
     # the boarding station (the flag) and cut the track 10 m past the
     # alighting station, as StreetTram's constructor requires.
-    tmp = HERE / '.scratch-track.csv'
-    tmp.write_text(write_track(tmp, xz, wire, limit, 20), encoding='utf8')
-    try:
-        tram = tr.Tram(RES / 'Transit' / 'Tram.bytes', tmp, ground)
+    with tempfile.TemporaryDirectory(prefix='gtv-tram-track-') as scratch:
+        track = Path(scratch) / 'ReturnTrack.csv'
+        track.write_text(track_csv(xz, wire, limit, 20), encoding='utf8')
+        tram = tr.Tram(RES / 'Transit' / 'Tram.bytes', track, ground)
         profile = tr.tread_profile(tram)
         terminus = tuple(main[end, :2])
         board_tried, board = scan(tram, walker, None, lanes, crowd, profile, 20, 20 + 2 * STOP_SCAN, terminus)
@@ -251,23 +248,18 @@ def analyse():
         alight_tried, alight = scan(tram, walker, None, lanes, crowd, profile,
                                     max(near_z2 - STOP_SCAN, 40), min(near_z2 + STOP_SCAN, len(xz) - 12),
                                     (z2['x'], z2['z']))
-    finally:
-        tmp.unlink(missing_ok=True)
-    if board is None or alight is None:
-        raise ValueError('No usable stop pair on the return track')
-    cut = alight[0] + tr.START + 1
-    fixture = write_track(None, xz[:cut], wire[:cut], limit[:cut], board[0])
-    (HERE / '.scratch-track.csv').write_text(fixture, encoding='utf8')
-    try:
-        tram = tr.Tram(RES / 'Transit' / 'Tram.bytes', HERE / '.scratch-track.csv', ground)
+        if board is None or alight is None:
+            raise ValueError('No usable stop pair on the return track')
+        cut = alight[0] + tr.START + 1
+        fixture = track_csv(xz[:cut], wire[:cut], limit[:cut], board[0])
+        track.write_text(fixture, encoding='utf8')
+        tram = tr.Tram(RES / 'Transit' / 'Tram.bytes', track, ground)
         clear = clearance(tram, ground, lanes)
         main_tram = tr.Tram(RES / 'Transit' / 'Tram.bytes', RES / 'Transit' / 'Track.csv', ground)
         overlap = conflicts(tram, main_tram, end)
         b_rows = stop_rows(tram, walker, board[0], lanes, crowd, profile)
         a_rows = stop_rows(tram, walker, alight[0], lanes, crowd, profile)
         b_plan, a_plan = tram.plan(board[0]), tram.plan(alight[0])
-    finally:
-        (HERE / '.scratch-track.csv').unlink(missing_ok=True)
 
     def side(rows):
         return [dict(door=r['door'], landing=r['landing'], kerb_offset=r['kerb_offset'], first_rise=r['first_rise'],
@@ -306,17 +298,17 @@ def main(argv=None):
     ap.add_argument('--check', action='store_true', help='fail if return.json or ReturnTrack.csv are stale')
     args = ap.parse_args(argv)
     report, fixture = analyse()
-    files = {'return.json': render(report), 'ReturnTrack.csv': fixture}
+    files = {HERE / 'return.json': render(report), RES / 'Transit' / 'ReturnTrack.csv': fixture}
     if args.check:
-        stale = [n for n, t in files.items()
-                 if not (HERE / n).exists() or (HERE / n).read_text(encoding='utf8') != t]
+        stale = [p.name for p, t in files.items()
+                 if not p.exists() or p.read_text(encoding='utf8') != t]
         if stale:
             print('Stale outputs: ' + ', '.join(stale) + '. Run python3 -I unity/Tools/TramRide/ReturnTrip/return_trip.py')
             return 1
         print('PASS  return trip outputs are current')
         return 0
-    for n, t in files.items():
-        (HERE / n).write_text(t, encoding='utf8', newline='\n')
+    for p, t in files.items():
+        p.write_text(t, encoding='utf8', newline='\n')
     b, a = report['boarding'], report['alighting']
     print(f"Return track {report['return_track']['length_m']} m over sections {report['return_track']['sections']}")
     print(f"Board at station {b['station']}, {b['from_current_terminus_m']} m from the terminus; "

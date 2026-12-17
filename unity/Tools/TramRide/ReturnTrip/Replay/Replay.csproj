@@ -8,7 +8,7 @@
     <PD>../../../../Assets/PragueDrive</PD>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The unmodified production coach, exactly as unity/Checks/Tram compiles it. -->
+    <!-- The production coach, exactly as unity/Checks/Tram compiles it. -->
     <Compile Include="$(PD)/Simulation/*.cs" />
     <Compile Include="$(PD)/Geography/*.cs" />
     <Compile Include="$(PD)/Transit/StreetTram.cs" />
@@ -16,7 +16,7 @@
     <Compile Include="$(PD)/Signals/SignalCycle.cs" />
     <Compile Include="$(PD)/Signals/SignalDispatch.cs" />
     <Compile Include="$(PD)/Signals/AndelJunction.cs" />
-    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Transit/Track.csv;../ReturnTrack.csv;../return.json"
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Transit/ReturnTrack.csv;../return.json"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
