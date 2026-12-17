@@ -460,6 +460,11 @@ static partial class Program
 
     public static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--tram-doors-wav")
+        {
+            Save(args[1], TramDoorDemo());
+            return;
+        }
         if (args.Length == 2 && (args[0] == "--garden-bird-wav" || args[0] == "--bus-wav"))
         {
             Save(args[1], args[0] == "--garden-bird-wav" ? GardenBirdDemo() : BusIdleDemo());
@@ -486,6 +491,7 @@ static partial class Program
         if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);
         if (args.Length == 2 && args[0] == "--shoes-wav") Save(args[1], WalkDemo().shoes);
         Tram();
+        TramDoorChecks();
         Passing();
         RailTiming();
         var rail = RailDrive();
