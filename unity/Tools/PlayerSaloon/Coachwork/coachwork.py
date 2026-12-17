@@ -56,6 +56,7 @@ def front_z(y):
 
 
 class Coachwork(cs.Saloon):
+    pull_handle_z = .600
     """Study body plus shut lines, jambs and lamp optics (all on the body)."""
 
     def seam(self, a, b, side, width=.004, out=.0012):
@@ -135,8 +136,9 @@ class Coachwork(cs.Saloon):
         x0, k = -.752, 'Inserts'
         strap = color('3b2f27')
         # pull handle: chrome escutcheon with a black recess and lever
-        self.box((x0, .715, .600), (x0+.010, .775, .700), cs.CHROME, k)
-        self.box((x0+.010, .735, .615), (x0+.028, .755, .690), cs.BLACK, k)
+        z0 = self.pull_handle_z
+        self.box((x0, .715, z0), (x0+.010, .775, z0+.100), cs.CHROME, k)
+        self.box((x0+.010, .735, z0+.015), (x0+.028, .755, z0+.090), cs.BLACK, k)
         # window winder: boss, crank arm, knob
         self.box((x0, .565, .280), (x0+.018, .605, .320), cs.CHROME, k)
         self.box((x0+.018, .577, .300), (x0+.026, .593, .390), cs.CHROME, k)
@@ -269,9 +271,9 @@ def door_edges(paint):
     return b
 
 
-def build(paint='pine'):
+def build(paint='pine', model=Coachwork):
     """Return (body batches, door batches); door positions are relative to HINGE."""
-    car = Coachwork(PAINTS.get(paint, paint)).build()
+    car = model(PAINTS.get(paint, paint)).build()
     bs = cs.mesh_batches(car, PART)
     body, door = [], []
     planes = (lambda p: front_plane(p) if p[0] < -.5 else 1.,

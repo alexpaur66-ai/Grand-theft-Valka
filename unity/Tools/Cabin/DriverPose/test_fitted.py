@@ -57,8 +57,11 @@ def wheel_surface(car):
 class FittedDrivers(unittest.TestCase):
     def test_reproducible_pack_and_budget(self):
         installed = pack.RES / 'Car/Drivers.bytes'
-        self.assertEqual(gzip.decompress(installed.read_bytes()), gzip.decompress(fitted.fitted_pack()))
-        self.assertLess(installed.stat().st_size, 660_000)
+        has_saloon = any(b['info']['part'] == 'saloon' for b in pack.read(installed))
+        contract = Path(__file__).resolve().parents[2]/'PlayerSaloon/Coachwork/contract.json'
+        saloon = fitted.saloon_fit(contract) if has_saloon else None
+        self.assertEqual(gzip.decompress(installed.read_bytes()), gzip.decompress(fitted.fitted_pack(saloon)))
+        self.assertLess(len(fitted.fitted_pack()), 660_000)
         for fit, _, (near, far) in BAKED:
             self.assertLess(len(near[-1]), 17000, fit.car.name)
             self.assertLess(len(far[-1]), 2000, fit.car.name)

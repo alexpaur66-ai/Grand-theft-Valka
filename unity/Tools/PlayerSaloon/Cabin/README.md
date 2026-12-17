@@ -49,6 +49,8 @@ All measured on this geometry by `checks.py`; nothing comes from a real car.
 
 ## Integration
 
+Use the [assembled bake](../Assembled/README.md) for the running car. It moves the left card and wing pane with the coachwork door and applies the instrument lens opacity. The commands below reproduce the separate cabin study.
+
 `install.py --apply` writes one new file, `Resources/Car/SaloonCabin.bytes`, and refuses to overwrite. It edits nothing else. [HOOKS.md](HOOKS.md) sketches the runtime transforms. This PR adds files only under `unity/Tools/PlayerSaloon/Cabin/`.
 
 ## Still needed

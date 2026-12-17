@@ -70,7 +70,9 @@ A build takes about 0.7 s and the full measurement about 2 s.
 - **Blocked door.** A wall parallel to the left side, at a gap from the stock box side of: 0.30 m → door stops at 26° (2° steps, like `WalkDoors`); 0.50 m → 38°; 0.70 m → 50°; none of these has room for the any-yaw disc, so use the right-side fallback. 0.90 m → 66°, exit (−1.34, −0.01), waiting (−1.37, −0.55). 1.10 m and more → full 68° flow. The stock code already tries the passenger side when the driver's side fails; the saloon's right door does not open, so that is a discrete transfer with the door shut. If both sides are blocked there is no exit.
 - **Ducking proxy (design measurement only).** The aperture runs from the sill at y 0.24 to the roof edge at 1.375 m, a clear height of 1.135 m. The walk model has no height test at the door, so this is not part of the plan check.
 
-## Integration (not applied)
+## Assembled car and study bake
+
+Use the [assembled installer](../Assembled/README.md) for the player shell and detailed cabin. The following command reproduces the original stand-alone coachwork study.
 
 [`install.py`](install.py) writes one new pack, `unity/Assets/PragueDrive/Resources/Car/Saloon.bytes`, with the shared PD01 writer. It edits no existing file, refuses to overwrite without `--force`, and `--check` compares the decompressed data. In a scratch output, the pine pack is 14 batches, 9,310 triangles and 80,671 bytes. Run `python3 unity/Tools/metadata.py` afterwards for the `.meta`.
 
