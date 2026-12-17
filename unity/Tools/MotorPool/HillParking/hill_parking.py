@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1]
 sys.path.insert(0, str(TOOLS / "Fleet"))
 import parking as P  # noqa: E402  (Fleet planner, read-only)
+from street import fleet_groups  # noqa: E402
 
 INPUTS = json.loads((HERE / "inputs.json").read_text(encoding="utf-8"))
 START, END = INPUTS["climb_m"]
@@ -99,14 +100,17 @@ def plan(check=False):
     roads = [r for r in P.layer("roads")["features"] if not (r["bridge"] or r["tunnel"])]
     forbidden = sh.STRtree(list(P.exclusion(roads, layers["road"])))
 
-    fleet = [P.footprint(*row) for row in P.layer("fleet-collisions")]
+    # Re-searching installed bays must not exclude their own previous results.
+    # Keep other obstacles even when one has exactly the same dimensions.
+    original, _ = fleet_groups()
+    fleet = [P.footprint(*row) for row in original]
     extra = []
     for item in INPUTS["protect"]:
         extra.append((item["why"], sh.Point(item["x"], item["z"]).buffer(item["radius"])))
     garage = sh.Point(*INPUTS["garage"]["door"]).buffer(INPUTS["garage"]["radius"])
     views = INPUTS["photo_views"]
     sweep_tree, sweep = gt_sweep(route)
-    solids = [P.footprint(*row) for row in P.obstacles()]
+    solids = [P.footprint(*row) for row in P.obstacles(fleet=False)] + fleet
 
     rows, kept = [], []
     reasons = Counter()
@@ -133,8 +137,7 @@ def plan(check=False):
                     if np.dot(v0, v1) < INPUTS["bend_dot"]:
                         fail = "bend"
                 if fail is None:
-                    # Uphill-facing on the right, downhill-facing on the left
-                    # (the street is one-way uphill; cars park with traffic).
+                    # Both kerbs face uphill with the one-way traffic.
                     yaw = math.degrees(math.atan2(*f))
                     centre = p + (edge - model.envelope[0] - INPUTS["kerb_inset"]) * r
                     bay = P.Bay(centre, yaw, model, float(s), "Na Konvářce", ground)

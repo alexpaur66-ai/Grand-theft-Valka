@@ -1,31 +1,38 @@
-# Integration point (not applied)
+# Fleet integration
 
-The shared Fleet planner, the PG01 fleet pack and the traffic checks belong to the integrator. Nothing here rebakes them. This is the narrowest hook found, written against main `fdf18c1`.
+[HillParking](README.md) searches the street using Fleet exclusions and existing obstacle sources. It considers the original street cars and SouthCourt occupants for spacing, and excludes only its own later selection when regenerating. The search reads static obstacles with the Fleet layer switched off, then adds the existing cars once. Coincident fixtures remain obstacles.
 
-## Where
+[parking.py](../../Fleet/parking.py) validates the selected left-kerb poses against asphalt, route, access, nearby parked cars and suspension limits. It appends a separate section so the original serials, paint and plate cells remain stable. The single fleet sidecar keeps the original street cars, court selection and hill picks in that order. [street.py](../../Smichov/street.py) keeps the original street and court contacts in place and appends the later cars after the original district contacts. At integration all 12,922 previous PG01 obstacles and all 151,790 surface triangles were preserved byte for byte.
 
-`unity/Tools/Fleet/parking.py`, function `plan()`, after the South court block and before `return parked, bad`. Appending after the 62 street poses and the 6 court poses leaves those 68 rows, their order and the `STREET_FLEET_COUNT` check unchanged.
+## Rebake after a placement change
 
-```python
-    hill = Path(__file__).resolve().parents[1] / "MotorPool/HillParking/picks.csv"
-    if hill.exists():
-        section = max(b.section for b in parked) + 1
-        with hill.open(encoding="utf-8", newline="") as fp:
-            for row in csv.DictReader(fp):
-                model = next(m for m in SHAPES if m.style == row["model"])
-                bay = Bay((float(row["x"]), float(row["z"])), float(row["yaw"]), model,
-                          float(row["station"]), "Na Konvářce", ground, section=section)
-                if not bay.suspend() or any(bay.outline.distance(b.outline) < .94 for b in parked):
-                    raise ValueError(f"HillParking pick at {row['station']} no longer fits")
-                parked.append(bay)
+Run from the repository root. Inspect the proposed rows before baking. The street and the fleet need to agree.
+
+```sh
+python3 -B unity/Tools/MotorPool/HillParking/hill_parking.py
+python3 -B unity/Tools/Fleet/build.py
+python3 -B unity/Tools/Smichov/street.py
+python3 -B unity/Tools/metadata.py
+python3 -B unity/Tools/Fleet/check.py
+python3 -B unity/Tools/MotorPool/HillParking/hill_parking.py --check
+python3 -B -m unittest discover -s unity/Tools/MotorPool/HillParking
+dotnet run -c Release --project unity/Tools/MotorPool/HillParking/Check
 ```
 
-`Bay.box` rounds to millimetres, so the PG01 rows equal `report.json` → `fleet_rows_pg01`.
+Compare the PG01 obstacle sequence before updating the reviewed obstacle digest in [check_route_heights.py](../../Smichov/check_route_heights.py). A parking-only edit should preserve every road surface group and every unrelated obstacle, including the previous ordering.
 
-## Then
+## Wider driving checks
 
-1. Rebuild the Fleet pack and collisions (`fleet-collisions.json` gains four rows) with the Fleet tools.
-2. Re-run the traffic `Passing` check and the GT recovery check on the climb: the GT keeps about 0.40 m on the line, the same margin the planner already allows on Pod Děvínem.
-3. In the editor, drive up and down Na Konvářce at night and check the four hatches against the #209 porches and the #218 house-row view.
+```sh
+dotnet run -c Release --project unity/Checks/Route
+dotnet run -c Release --project unity/Checks/Route -- --wet
+dotnet run -c Release --project unity/Checks/Route -- --crossover
+dotnet run -c Release --project unity/Checks/Route -- --crossover --wet
+dotnet run -c Release --project unity/Checks/HillRun
+dotnet run -c Release --project unity/Checks/Traffic
+dotnet run -c Release --project unity/Checks/RecoveryStress
+dotnet run -c Release --project unity/Checks/Crowd
+dotnet run -c Release --project unity/Checks/Packs
+```
 
-If the line rule should stay 1.43 m on Na Konvářce, drop this hook: no Fleet body fits at that margin (largest measured line gap for any fit is 1.371 m).
+These are offline checks. In the editor, drive up and down the climb at night and inspect both pairs from the seat and chase cameras. Walk past the kerb-side mirrors and check the hill entrances.

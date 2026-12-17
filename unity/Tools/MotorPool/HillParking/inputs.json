@@ -2,7 +2,7 @@
  "note": "Inputs for hill_parking.py. Positions in game metres (+X east, +Z north). Sources are listed per item; radii and limits are design choices unless stated.",
  "climb_m": [2068.173, 2427.234],
  "climb_source": "Smichov/data/segments.csv rows with street Na Konvářce (OSM ways 4672709, 1475113265)",
- "gt": {"half_width": 0.909, "half_length": 2.1346, "source": "PlayerCar/measurements.json gt"},
+ "gt": {"half_width": 0.915, "half_length": 2.1346, "source": "PlayerCar/measurements.json gt and crossover plus shared DriveModel contact, taking the larger dimension on each axis"},
  "models": [0, 1, 2, 3, 4],
  "kerb_inset": 0.06,
  "kerb_inset_source": "Fleet/parking.py uphill inset on the 6.2 m Pod Děvínem street",

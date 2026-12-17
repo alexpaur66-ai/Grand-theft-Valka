@@ -15,7 +15,7 @@ import shapely as sh
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Smichov"))
 from buildings import entrance_paths
 from geometry import DATA, RES, elevation, samples
-from street import obstacles, tiles, triangles
+from street import STREET_FLEET_COUNT, obstacles, tiles, triangles
 from surfaces import layer, make_layers, polygon
 
 
@@ -50,7 +50,8 @@ SHAPES = [
 BOXFILE = DATA / "fleet-collisions.json"
 SOUTH_COURT_DIR = DATA.parent / "SouthCourt"
 RESOURCE = RES.parent / "Fleet"
-STREET_FLEET_COUNT = 62
+HILL_PICKS = DATA.parents[1] / 'MotorPool/HillParking/picks.csv'
+HILL_NAME = 'Na Konvářce'
 COURT_NAME = "Ženské domovy"
 
 
@@ -95,9 +96,10 @@ class Asphalt:
 
 
 class Bay:
-    def __init__(self, origin, yaw, model, station, street, road, *, section=None):
+    def __init__(self, origin, yaw, model, station, street, road, *, section=None, kerb_left=False):
         self.box = bay_box(origin, yaw, model)
         self.xz = np.asarray(self.box[:2])
+        self.kerb_left = kerb_left
         self.yaw = self.box[-1]
         self.model, self.station, self.street = model, station, street
         self.section = int(station // 210) if section is None else section
@@ -203,8 +205,7 @@ def court_bays(layout, chosen, street_bays, layers, ground, route):
     if aisle.difference(asphalt).area > .05:
         raise ValueError("Bake the SouthCourt apron into asphalt before placing its Fleet")
 
-    fleet = set(map(tuple, np.array(layer("fleet-collisions"), dtype="<f4")))
-    solids = [footprint(*row) for row in obstacles() if tuple(row) not in fleet]
+    solids = [footprint(*row) for row in obstacles(fleet=False)]
     solid_tree = sh.STRtree(solids)
     if len(solid_tree.query(aisle, predicate="intersects")):
         raise ValueError("South court manoeuvring aisle overlaps an existing obstacle")
@@ -254,6 +255,34 @@ def court_bays(layout, chosen, street_bays, layers, ground, route):
             raise ValueError(f"{label} fails the grade or tyre travel limits")
         parked.append(bay)
     return parked
+
+
+def hill_bays(parked, layers, ground, route, forbidden):
+    """The one-way uphill hatches use the left kerb and a separate mesh section."""
+    section = max(b.section for b in parked) + 1
+    models = {m.style: m for m in SHAPES}
+    with HILL_PICKS.open(encoding="utf-8", newline="") as fp:
+        picks = list(csv.DictReader(fp))
+    if not picks:
+        raise ValueError("Missing Na Konvářce picks")
+    hills = []
+    for pick in picks:
+        station = float(pick["station"])
+        bay = Bay((float(pick["x"]), float(pick["z"])), float(pick["yaw"]), models[pick["model"]],
+                  station, HILL_NAME, ground, section=section, kerb_left=True)
+        area = bay.outline
+        along = vector(route, station)
+        left = np.array([-along[1], along[0]])
+        offset = bay.xz - route.interpolate(station).coords[0]
+        if (pick["side"] != "left" or pick["result"] != "fits" or offset @ left < 0
+                or abs(offset @ along) > .10 or bay.frame[1] @ along < .999
+                or not layers["asphalt"].contains(area.buffer(.04, quad_segs=1))
+                or route.distance(area) < 1.30 or len(forbidden.query(area, predicate="intersects"))
+                or any(area.distance(b.outline) < .94 for b in parked + hills)
+                or not bay.suspend()):
+            raise ValueError(f"Na Konvářce pick at {station} m no longer fits")
+        hills.append(bay)
+    return hills
 
 
 def plan():
@@ -386,6 +415,7 @@ def plan():
         if len(parked) != STREET_FLEET_COUNT or [b.box for b in parked] != original:
             raise ValueError("South court layout changed the original 62 fleet poses or order")
         parked.extend(court_bays(layout, chosen, parked, layers, ground, route))
+    parked.extend(hill_bays(parked, layers, ground, route, forbidden))
     return parked, bad
 
 

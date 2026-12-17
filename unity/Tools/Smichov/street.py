@@ -145,7 +145,19 @@ def wall_boxes(points, *, closed=True):
     return result
 
 
-def obstacles(ceilings=None):
+# Preserve all pre-existing PG01 indices. The original street cars and the
+# SouthCourt selection precede the gardens. Later Fleet sections follow them.
+STREET_FLEET_COUNT = 62
+
+
+def fleet_groups():
+    rows = layer('fleet-collisions')
+    court = DATA.parent / 'SouthCourt/fleet.json'
+    split = STREET_FLEET_COUNT + (len(json.loads(court.read_text(encoding='utf-8'))) if court.exists() else 0)
+    return rows[:split], rows[split:]
+
+
+def obstacles(ceilings=None, *, fleet=True):
     if ceilings is None:
         ceilings = []
     result = []
@@ -162,9 +174,14 @@ def obstacles(ceilings=None):
             if building['id'] == entrance.KEY and ring is building['outline']:
                 points = entrance.contact_outline(list(points))
             result.extend(wall_boxes(points))
+    extra_cars = []
     for name in ['fixture-collisions','foliage-collisions','distance-collisions',
                  'fleet-collisions','garden-collisions','terminal-collisions']:
-        if (DATA / (name+'.json')).exists():
+        if name == 'fleet-collisions':
+            if fleet:
+                original, extra_cars = fleet_groups()
+                result.extend(original)
+        elif (DATA / (name+'.json')).exists():
             result.extend(layer(name))
     # These generators own both the visible fixtures and the matching solid
     # contacts. Never include planting, gate openings or unbuilt proposals.
@@ -183,6 +200,7 @@ def obstacles(ceilings=None):
     from SouthGardens.build import contacts
     rows, _ = contacts()
     result.extend(rows)
+    result.extend(extra_cars)
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 

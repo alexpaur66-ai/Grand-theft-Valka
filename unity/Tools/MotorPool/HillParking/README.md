@@ -1,42 +1,41 @@
-# Parked cars on the Na Konvářce climb (tasks 272–274)
+# Parked cars on Na Konvářce
 
-The climb (route metres 2068–2427, OSM ways 4672709 and 1475113265) currently has **no parked car**. The Fleet planner has one bank there (station 2168) and it places nothing: on this 6.2 m street every Fleet body fails its 1.43 m line rule. This tool searches both frontages every 0.5 m with all five Fleet bodies and proposes four hatchbacks.
+Four hatchbacks line the left kerb on the climb from Křížová to Pod Děvínem. All face uphill with the one-way street. The placements are game design estimates. Neither the exact spaces nor permission to park here have been verified.
+
+| Route station (m) | X (m) | Z (m) | Yaw | Grade | Player clearance on the line | Clearance shifted 30 cm towards car |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2211.17 | 4.391 | −1863.765 | −65.445° | 9.20% | 398 mm | 98 mm |
+| 2225.67 | −8.807 | −1857.849 | −66.404° | 9.39% | 456 mm | 156 mm |
+| 2346.17 | −64.585 | −1894.971 | 149.494° | 9.59% | 398 mm | 98 mm |
+| 2363.67 | −55.570 | −1909.840 | 146.683° | 9.59% | 398 mm | 98 mm |
+
+These are rounded geometric margins. The sweep uses the larger of the GT, crossover and shared collision dimensions on each axis, giving half-width 0.915 m and half-length 2.1346 m. It samples the driving line at 25 cm intervals in both directions using the same symmetric rectangle. The driven replay measures actual poses separately.
+
+## How the spaces were chosen
+
+The [Fleet planner](../../Fleet/parking.py) keeps its normal 1.43 m centreline rule on this part of the route. No model fits at that limit. The separate search here uses the 1.30 m Pod Děvínem limit on selected straight stretches only. It tests both kerbs every half metre across route stations 2068–2427 with all five Fleet bodies.
+
+Of [7,070 poses tried](candidates.csv), 207 passed, all hatchbacks. The [four picks](picks.csv) leave at least 10 m between same-side stations. Picks on opposing sides would require 15 m. The [report](report.json) includes first-failure counts and the exact obstacle boxes. The [inputs](inputs.json) cover crossing and footway ends, bus stop U562Z1, a service road, the three HillHomes doors, two hillside photo views and the Pod Děvínem garage.
+
+Each body sits on the triangulated asphalt used for driving. The greatest hub adjustment is about 1.3 mm against a 35 mm travel limit. The fitted 160 mm lower bumper line clears the road by at least 159 mm. A hypothetical 850 mm kerb-side door swing clears fixed obstacles by at least 487 mm. An open traffic-side door would reach into a centred player's path. These stationary cars keep all doors shut.
+
+## Reproduce
+
+Run from the repository root with the [district Python dependencies](../../Smichov/README.md) and .NET 8.
 
 ```sh
-python3 unity/Tools/MotorPool/HillParking/hill_parking.py          # rewrite outputs (about 12 s)
-python3 unity/Tools/MotorPool/HillParking/hill_parking.py --check  # fail if outputs are stale
-python3 -m pytest unity/Tools/MotorPool/HillParking -q
+python3 -B unity/Tools/MotorPool/HillParking/hill_parking.py --check
+python3 -B -m unittest discover -s unity/Tools/MotorPool/HillParking
+python3 -B unity/Tools/Fleet/check.py
+dotnet run -c Release --project unity/Tools/MotorPool/HillParking/Check
 ```
 
-Needs Python 3, NumPy and Shapely, like the Fleet tools. It imports `Fleet/parking.py` read-only and writes only into this folder.
+The Python tests check the generated picks against the installed fleet, both player envelopes, crowd paths and the actual granite mesh. They require the whole parked box with 40 mm extra space to stay on asphalt and an 800 mm wide strip past it to stay on pavement. The Fleet check additionally measures all 32 tread edges on the four hatches and the height of each contact shadow.
 
-## Result
+The C# check loads two copies of the same baked district and disables only the selected boxes in one copy. From either direction it drives straight for 12 m using the GT and crossover, first dry on the line, then on wet asphalt 30 cm closer to the parked car. It also walks and sprints along 8 m of pavement beside every car. It checks every frame for matching positions and headings, required surface and absence of collisions with nearby residents. The first integrated bake produced 48 matching pairs and 7,799 matching frames, with minimum side clearances of 97 mm driving and 197 mm walking. For full-route analogue and keyboard runs and the rebake order, see [integration](HOOKS.md).
 
-| Station | Side | Body | x | z | Yaw | Grade | Camber | GT room | Bumper clearance | Traffic-door gap to line |
-| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2211.2 | left | hatch | 4.391 | −1863.765 | −65.4° | 9.2 % | −0.3 % | 0.404 m | 0.159 m | 0.463 m |
-| 2225.7 | left | hatch | −8.807 | −1857.849 | −66.4° | 9.4 % | −0.1 % | 0.462 m | 0.159 m | 0.521 m |
-| 2346.2 | left | hatch | −64.585 | −1894.971 | 149.5° | 9.6 % | 0.0 % | 0.404 m | 0.159 m | 0.463 m |
-| 2363.7 | left | hatch | −55.570 | −1909.840 | 146.7° | 9.6 % | 0.1 % | 0.404 m | 0.159 m | 0.463 m |
+## Map evidence
 
-"Left" is left of the uphill (outbound) direction. All four face uphill, with the one-way traffic. Of 7,070 poses tried ([candidates.csv](candidates.csv)), 207 pass every check, all of them the hatchback: bend 4,455, GT line 1,954, access 167, junction 125, kerb 112, grade or wheel travel 38, OSM footway 12. Full numbers are in [picks.csv](picks.csv) and [report.json](report.json).
+OpenStreetMap way 4672709 v18 is one-way uphill, posted at 30 km/h with asphalt. The study found no parking tags on either 4672709 or 1475113265 and no mapped parking area along the climb. The StreetLab Panoramax response (CC BY-SA 4.0) reaches only route metre 2097 here. Image 379e846f-3186-4a55-b334-479c5d4320e8 from 27 February 2026 shows a parking sign and cars near the foot of the climb, without a reliable match to these frontages. No imagery was copied.
 
-- **Wheels.** `Fleet.Bay.suspend` fits each wheel's two tread edges to the paved triangles the GT drives on, about 1.2 mm loaded. Largest hub adjustment 1.3 mm (limit 35). Grade stays under the Fleet limit of 9.7 %, which is why the hatches cluster where the climb eases slightly.
-- **Bumpers.** Road height under each bumper corner, against the fitted body plane, leaves at least 159 mm below a 0.16 m lower-bumper line.
-- **Doors.** The kerb-side front door opened 0.85 m clears every obstacle by at least 0.49 m. The traffic-side door stays on asphalt but comes within 0.46 m of the GT line, so a GT on the line would hit it if it were open. Parked Fleet doors stay shut.
-- **Driving line.** The GT (half-width 0.909 m, from PlayerCar) swept along the free-drive line, centred and 0.3 m to each side, never touches a pick. The climb is driven both ways on the same line, and the footprint is symmetric. Closest sweep 0.10 m with the GT 0.3 m off-centre towards the car.
-- **Protected.** The 68 existing Fleet poses (0.94 m gap), the Fleet exclusions (footways, driveways, building and fixture buffers, furniture), OSM crossing, bus stop U562Z1, a service mouth, two step/footway ends, the three #209 porch doors, the #218 house-row and stone-wall sight lines and the Pod Děvínem garage. Positions and sources are in [inputs.json](inputs.json).
-- **Grouping.** At most four, same-side picks at least 10 m apart and opposite-side picks at least 15 m apart, so the GT never threads between two parked cars. The search picked the left side only. Variety must come from the hatch finishes, because no other body fits.
-
-## Evidence and what it does not show
-
-- OpenStreetMap (read 2026-12-17 via api.openstreetmap.org) records **no** `parking:*` tags on either Na Konvářce way and no parking area along the climb. Way 4672709 v18 is `oneway=yes`, `maxspeed=30`, asphalt. The map neither supports nor rules out street parking.
-- Panoramax images along the route (the StreetLab response, CC BY-SA 4.0) cover the climb only to route metre 2097. Image `379e846f-3186-4a55-b334-479c5d4320e8` (2026-02-27, facing 185°) shows a parking sign with cars behind it near the foot of the climb. I could not tie that to a frontage, so it is not used. No image was copied into the repository.
-- So these four places are **design choices that fit the game geometry**, not observed parking spots. Kerb heights, real driveways and any no-parking signs on the climb are unverified.
-- The line margin (1.30 m from car body to line, about 0.40 m for a centred GT) is the value the Fleet planner already uses on Pod Děvínem. Na Konvářce currently uses 1.43 m. Choosing 1.30 here is the decision the integrator has to accept or reject.
-
-## Integration
-
-See [HOOKS.md](HOOKS.md). The hook appends the four poses after the existing 68 Fleet rows. The Fleet pack, collisions and traffic checks are not rebaked here.
-
-Map data © OpenStreetMap contributors, ODbL 1.0. Ground and pavement come from the existing district data (see `Smichov/data/ELEVATION.md`).
+Map data © OpenStreetMap contributors, ODbL 1.0. See [elevation sources](../../Smichov/data/ELEVATION.md).
