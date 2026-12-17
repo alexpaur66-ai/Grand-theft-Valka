@@ -141,8 +141,98 @@ static partial class Program
         Check(Rms(Read(jumped, frame, rate / 10), Read(empty, frame, rate / 10)) < .000001,
             "Stale traffic altered the GT and tram after recovery");
 
+        PassingPan();
         Console.WriteLine($"Passing saloon   {Balance(near):0.0} dB right   {approach} to {retreat} Hz   " +
             $"exterior {rms:0.000} / hood {cabin:0.000} RMS");
+    }
+
+    static void PassingPan()
+    {
+        var source = new DriveObstacle(3, 0, .9f, 2.15f, 0);
+        var centred = new TrafficListener(0, 0, 0, 1, 0, 0).Hear(source, 1, 11, false);
+        var right = new TrafficListener(0, 0, 1, 0, 0, 0).Hear(source, 1, 11, false);
+        var left = new TrafficListener(0, 0, -1, 0, 0, 0).Hear(source, 1, 11, false);
+        double gain = 1 / Math.Sqrt(1 + right.Pan * right.Pan);
+        var street = new DriveFrame { Rpm = 900, Gear = 1, Volume = .8f };
+        var wet = street;
+        wet.Rain = .9f;
+        var seat = wet;
+        seat.Cockpit = true;
+        var flat = wet;
+        flat.Volume = .44f;
+        flat.Walk.Active = true;
+        flat.Garage.Blocked = true;
+        var garage = seat;
+        garage.Garage = new GarageFrame { Listener = 1, Motor = 1, Across = .5f };
+
+        var scenes = new[] { ("street", street), ("wet", wet), ("cockpit", seat), ("flat", flat), ("garage", garage) };
+        foreach (int rate in new[] { 22050, 44100, 48000, 96000, 192000 })
+        {
+            foreach (var (name, scene) in scenes)
+            {
+                int count = rate / 5;
+                var background = Pulse(rate, scene, default, count);
+                var middle = Pulse(rate, scene, centred, count);
+                var east = Pulse(rate, scene, right, count);
+                var west = Pulse(rate, scene, left, count);
+
+                // The first street reflection arrives at 19.3 ms.
+                double middlePower = 0, rightPower = 0, leftPower = 0;
+                double powerL = 0, powerR = 0;
+                double error = 0;
+                for (int i = 0; i < middle.Length; i++)
+                {
+                    double centre = middle[i] - background[i];
+                    double a = east[i] - background[i], b = west[i] - background[i];
+                    int channel = i & 1;
+                    if (i < 2 * (rate / 70))
+                    {
+                        middlePower += centre * centre;
+                        rightPower += a * a;
+                        leftPower += b * b;
+                        if (channel == 0) powerL += a * a;
+                        else powerR += a * a;
+                    }
+                    // The shared reflections cancel in the difference between
+                    // opposite bearings, leaving the direct voice for this ear.
+                    double direct = (a - b) / ((channel == 1 ? 2 : -2) * right.Pan * gain);
+                    double residual = (a + b) * .5 - centre - (gain - 1) * direct;
+                    error += residual * residual;
+                }
+                double powerDrift = 10 * Math.Max(Math.Abs(Math.Log10(rightPower / middlePower)),
+                                                  Math.Abs(Math.Log10(leftPower / middlePower)));
+                double balance = 10 * Math.Log10(powerR / powerL);
+                double reflectionDrift = Math.Sqrt(error / middle.Length);
+                Check(Math.Abs(powerDrift) < .015 && balance > 10 && balance < 13,
+                    $"Passing direct power or bearing drift at {rate} Hz {name} ({powerDrift:F3}, {balance:F2} dB)");
+                Check(reflectionDrift < .000002,
+                    $"Passing bearing changed the wall send at {rate} Hz {name} ({reflectionDrift:G3} RMS)");
+            }
+
+            var idle = new DriveSynth(rate, false);
+            var mutedPass = new DriveSynth(rate, false);
+            var paused = flat;
+            paused.Car0 = right;
+            Read(mutedPass, paused, rate / 9);
+            Read(idle, flat, rate / 9);
+            paused.Paused = true;
+            Read(mutedPass, paused, rate / 9);
+            paused.Car0 = default;
+            Read(idle, paused, rate / 9);
+            Check(Rms(Read(mutedPass, paused, rate / 16)) == 0, $"Passing traffic leaked through pause at {rate} Hz");
+            Read(idle, paused, rate / 16);
+            double fadeResidue = Rms(Read(mutedPass, flat, rate / 9), Read(idle, flat, rate / 9));
+            double stalePass = Rms(Read(mutedPass, flat, rate / 9), Read(idle, flat, rate / 9));
+            Check(fadeResidue < .001 && stalePass < .00001,
+                $"A stale passing voice returned after pause at {rate} Hz ({fadeResidue:G3} / {stalePass:G3} RMS)");
+        }
+        Console.WriteLine("Passing direct power, bearing, wall send and pause verified at five rates across five listening scenes");
+
+        static float[] Pulse(int rate, DriveFrame frame, PassingCar car, int count)
+        {
+            frame.Car0 = car;
+            return Read(new DriveSynth(rate, false), frame, count);
+        }
     }
 
     // Two opposing passes, a crossing and another pass with closed windows.

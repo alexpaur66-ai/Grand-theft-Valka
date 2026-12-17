@@ -405,7 +405,7 @@ namespace PragueDrive
                 pin.Snapped ? "Pin placed on the nearby drive." : "Follow the mint line.";
             if (game.Places.TryEntrance(pin.Name, out var flat))
                 note = game.OnFoot ? flat.WalkNote : flat.DriveNote;
-            if (pin.Name == TramVisit.Stop)
+            if (pin.Name == TramVisit.Stop || pin.Name == TramVisit.ReturnStop)
                 note = game.OnFoot ? "E   Wait or board at a door." : "Park nearby and walk to the stop.";
             if (pin.Name == HillGarage.Name)
                 note = game.OnFoot ? "Walk to the garage opening." : "Pull in or back in. Leave room for a door.";

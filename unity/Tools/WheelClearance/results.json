@@ -1,0 +1,92 @@
+{
+ "note": "Installed GT wheel-well fit. The historical source and comparison are in Wells/.",
+ "pack_sha256": "10b07002b7d04c29c76096c5deb90eaca5bd37d2df127b14e837cd99c0eea9e8",
+ "constants": {
+  "axle": 1.24,
+  "track": 0.766,
+  "tyre": 0.309,
+  "lock_deg": 36.4974,
+  "stop": 0.058,
+  "pivot": 0.508
+ },
+ "rest_overlap": {
+  "FL": {
+   "samples": 0,
+   "triangles": 0,
+   "depth_cm": 0.0,
+   "box": null
+  },
+  "FR": {
+   "samples": 0,
+   "triangles": 0,
+   "depth_cm": 0.0,
+   "box": null
+  },
+  "RL": {
+   "samples": 0,
+   "triangles": 0,
+   "depth_cm": 0.0,
+   "box": null
+  },
+  "RR": {
+   "samples": 0,
+   "triangles": 0,
+   "depth_cm": 0.0,
+   "box": null
+  }
+ },
+ "dynamic": {
+  "production/15cm": {
+   "gap_cm": 0.6,
+   "zone": "arch",
+   "wheel": "RL",
+   "run": "15cm up 90deg 5kph steer0",
+   "steer_deg": 0.0,
+   "squeeze_cm": 5.8
+  },
+  "production/4cm": {
+   "gap_cm": 1.5,
+   "zone": "inner liner",
+   "wheel": "FL",
+   "run": "4cm down 20deg 5kph steer-1",
+   "steer_deg": -43.3,
+   "squeeze_cm": 1.0
+  },
+  "production/8cm": {
+   "gap_cm": 0.6,
+   "zone": "arch",
+   "wheel": "FL",
+   "run": "8cm up 90deg 15kph steer0",
+   "steer_deg": 0.0,
+   "squeeze_cm": 5.8
+  },
+  "prototype/15cm": {
+   "gap_cm": -2.4,
+   "zone": "arch",
+   "wheel": "FL",
+   "run": "15cm up 90deg 15kph steer0",
+   "steer_deg": 0.0,
+   "squeeze_cm": 9.3
+  },
+  "prototype/4cm": {
+   "gap_cm": 1.5,
+   "zone": "inner liner",
+   "wheel": "FL",
+   "run": "4cm down 20deg 5kph steer-1",
+   "steer_deg": -43.3,
+   "squeeze_cm": 1.0
+  },
+  "prototype/8cm": {
+   "gap_cm": -0.4,
+   "zone": "arch",
+   "wheel": "FL",
+   "run": "8cm up 45deg 30kph steer0",
+   "steer_deg": 0.0,
+   "squeeze_cm": 6.9
+  }
+ },
+ "drawn_lock_clear_deg": {
+  "0.0": 45.0,
+  "5.8": 45.0
+ }
+}

@@ -16,8 +16,8 @@
    "door": 1.4441
   },
   "trim": {
-   "body": 4.1988,
-   "closed": 7.6965,
+   "body": 3.4079,
+   "closed": 6.9056,
    "door": 3.4977
   }
  },
@@ -78,7 +78,7 @@
     0.789
    ],
    "depth": -0.0011,
-   "vertices": 2256
+   "vertices": 2248
   },
   "doorR": {
    "angle": 1,
@@ -88,7 +88,7 @@
     0.789
    ],
    "depth": -0.0014,
-   "vertices": 2254
+   "vertices": 2246
   }
  },
  "maxOpen": 60,

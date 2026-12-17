@@ -7,26 +7,32 @@ namespace PragueDrive
     {
         readonly TramVisit visit = new TramVisit();
         TramStopRequest stopRequest;
-        TramCabinTrack cabinTrack;
-        internal bool OnTram => vehicles?.Tram.Aboard == true;
+        TramCabinTrack cabinTrack, returnCabinTrack;
+        StreetTram PassengerTram => vehicles?.PassengerTram;
+        StreetTram PlatformTram => TramVisit.AtStop(walk) ? vehicles.Tram
+            : TramVisit.AtStop(walk, returning: true) ? vehicles.ReturnTram : null;
+        internal bool OnTram => PassengerTram != null;
         bool InTransit => OnTram || visit.Busy;
-        internal float RideProgress => vehicles.Tram.RideFraction;
+        internal float RideProgress => PassengerTram?.RideFraction ?? 0;
         internal bool AskedToStop => stopRequest.Requested;
         internal string PassengerView => visit.View;
-        internal bool AtTerminus => vehicles.Tram.StopType == TramStop.FarEnd;
+        internal bool AtTerminus => PassengerTram?.StopType == TramStop.FarEnd;
+        internal string TramDestination => Destination(PassengerTram);
+        static string Destination(StreetTram tram) =>
+            tram?.IsReturn == true ? TramVisit.ReturnDestination : TramVisit.Destination;
 
         Vector3 PassengerEye
         {
             get
             {
                 var eye = visit.Eye;
-                return vehicles.Tram.Saloon.TransformPoint(new Vector3(eye.X, eye.Y, eye.Z));
+                return PassengerTram.Saloon.TransformPoint(new Vector3(eye.X, eye.Y, eye.Z));
             }
         }
 
         void FollowPassenger()
         {
-            var body = vehicles.Tram.Saloon;
+            var body = PassengerTram.Saloon;
             lens.transform.SetPositionAndRotation(PassengerEye, body.rotation * Quaternion.Euler(visit.Pitch, visit.Yaw, 0));
             lens.fieldOfView = visit.Eye.Y > 2 ? 59 : 57;
         }
@@ -35,9 +41,10 @@ namespace PragueDrive
         {
             get
             {
-                if (!OnTram) return default;
-                var tram = vehicles.Tram;
-                return new TramCabinInput(tram.Speed, tram.Station, cabinTrack.Turn(tram.Station),
+                var tram = PassengerTram;
+                if (tram == null) return default;
+                var track = tram.IsReturn ? returnCabinTrack : cabinTrack;
+                return new TramCabinInput(tram.Speed, tram.Station, track.Turn(tram.Station),
                     tram.Doors, stopRequest.Chimes, visit.Eye.Z);
             }
         }
@@ -50,27 +57,30 @@ namespace PragueDrive
             get
             {
                 if (visit.Busy) return "";
-                var tram = vehicles.Tram;
-                if (OnTram)
+                var tram = PassengerTram;
+                if (tram != null)
                 {
                     if (AtTerminus) return Notice == WaitForSpace ? WaitForSpace : tram.SafeAlighting
-                        ? "Nádražní     /     E    Step off the tram" : "Nádražní     /     Doors opening";
+                        ? TramDestination + "     /     E    Step off the tram" : TramDestination + "     /     Doors opening";
                     if (stopRequest.Requested || tram.StopType == TramStop.Andel)
                         return "C    Change seat      /      Drag to look      /      U    Photo";
                     return "E    Request stop      /      C    Change seat      /      U    Photo";
                 }
+                tram = PlatformTram;
+                if (tram == null) return "For Anděl, use the platform across the street";
                 if (Notice == ClearTheRails || Notice == StepBack) return Notice;
-                if (tram.SafeBoarding) return "E    Board the tram to Nádražní";
-                if (tram.Waiting) return "Your tram is stopping    /    Wait for the doors";
-                return "E    Wait for the tram to Nádražní";
+                string destination = Destination(tram);
+                if (tram.SafeBoarding) return "E    Board the tram to " + destination;
+                if (tram.Waiting) return "Tram to " + destination + "    /    Wait for the doors";
+                return "E    Wait for the tram to " + destination;
             }
         }
 
         void TramInput()
         {
             if (visit.Busy) return;
-            var tram = vehicles.Tram;
-            if (OnTram)
+            var tram = PassengerTram;
+            if (tram != null)
             {
                 if (Pressed(KeyCode.E))
                 {
@@ -80,7 +90,9 @@ namespace PragueDrive
                 else if (Pressed(KeyCode.C)) visit.Begin(Transfer.View);
                 return;
             }
-            if (!Pressed(KeyCode.E) || !TramVisit.AtStop(walk)) return;
+            if (!Pressed(KeyCode.E)) return;
+            tram = PlatformTram;
+            if (tram == null) return;
             var result = visit.Call(walk, tram, Car);
             if (result == TramWait.CarBlocks) Show(ClearTheRails);
             else if (result == TramWait.WalkerBlocks) Show(StepBack);
@@ -94,8 +106,8 @@ namespace PragueDrive
 
         void AdvanceTram(float dt)
         {
-            var tram = vehicles.Tram;
-            if (!visit.Busy && !tram.Waiting) return;
+            var tram = PassengerTram ?? visit.Selected;
+            if (tram == null) return;
             var action = visit.Advance(dt, walk, tram, Car);
             if (action == Transfer.None)
             {
@@ -109,8 +121,11 @@ namespace PragueDrive
             {
                 CancelWalkBack();
                 stopRequest.Clear();
-                if (action == Transfer.Board && Pin.Name == TramVisit.Stop) ClearDestination();
-                if (action == Transfer.Leave) Show("Nádražní     /     M then Home for the walk back");
+                if (action == Transfer.Board && Pin.Name == (tram.IsReturn ? TramVisit.ReturnStop : TramVisit.Stop))
+                    ClearDestination();
+                if (action == Transfer.Leave) Show(tram.IsReturn
+                    ? "Anděl     /     M then Home for the parked car"
+                    : "Nádražní     /     Return tram across the street");
             }
         }
 
@@ -144,7 +159,7 @@ namespace PragueDrive
             Box(x, y, 215, 73, Ink, 6);
             string leg = game.AtTerminus ? "ARRIVED" : game.AskedToStop ? "STOP REQUESTED" : "NEXT STOP";
             Text(x + 11, y + 5, 126, 20, leg, 14, game.AskedToStop ? Gold : Mint, compact);
-            Text(x + 11, y + 22, 120, 31, TramVisit.Destination, 23, Cream, compact);
+            Text(x + 11, y + 22, 120, 31, game.TramDestination, 23, Cream, compact);
             Text(x + 119, y + 28, 85, 20, game.PassengerView, 14, Steel, compact, TextAnchor.MiddleRight);
             float run = 187 * game.RideProgress;
             Box(x + 14, y + 58, 187, 3, Slate);

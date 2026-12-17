@@ -6,10 +6,10 @@ A fictional, enterable photo print shop at Anděl. Find **Fotografie** in the di
 
 ## Using the shop (tasks 248–250)
 
-- At the counter press **E** to choose a print. The latest successful in-game photo comes first, followed by up to three earlier photos and the shop sample. **T** previews the next option on the wall, **E** hangs it, and stepping away restores the previous print. With no photos in the current session, the shop offers its original 480 × 320 contact-sheet sample.
+- At the counter press **E** to choose a print. The latest successful in-game photo comes first, followed by up to three earlier photos and the shop sample. **T** previews the next option on the wall and **E** hangs it. **Esc**, stepping away, opening the map or entering photo mode restores the previous print. With no photos in the current session, the shop offers its original 480 × 320 contact-sheet sample.
 - **E** at the wall opens an inspection view of the hung print. **E** or **Esc** closes it. **E** by the camera case identifies its display.
 - **E** at the light table toggles both its diffuser and task light. **L** controls the ceiling separately. **Y** changes the light outside. Press **E** at the exit to return to the same street landing.
-- [The production desk](../../../Assets/PragueDrive/Flats/PrintShopDesk.cs) receives frame handles from `FlatView.KeepPhoto` after successful saves. It keeps session copies in memory and releases a frame when it is evicted and no surface is displaying it. The original PNG stays in the existing album.
+- [The production desk](../../../Assets/PragueDrive/Flats/PrintShopDesk.cs) receives frame handles from `FlatView.KeepPhoto` after successful saves. Travel, recovery and **R** keep those photos and hanging choices for the current session. The original PNG stays in the album when the game closes.
 
 ## What is inside
 
@@ -51,3 +51,9 @@ dotnet run -c Release --project unity/Checks/PrintShop
 The walk places the plan at the anchor pose. It steers from the arrival to the counter, vitrine, photo wall and light table, checks `FlatPlan.Near` for each, walks back to the door and checks `CanLeave`'s 1.19 m exit reach, and sprints into the side to confirm the walls hold.
 
 The two window openings are an interior reconstruction. The modeled door has opaque glazing. Offline captures cover the street view through both windows and the light table with its task light on and off. A native player run is still needed for the full input, photo-save and audio-device check.
+
+## Counter to both homes
+
+Run `dotnet run -c Release --project unity/Checks/PhotoLoop` with .NET 8. The replay parks on each side, walks through the installed street contacts, crosses the service track from the south and enters the shop. It exercises the sample print, photo selection, cancellation when leaving the preview, two independent orders, changing both home frames and session disposal after seven saves. The test writes small PNG fixtures in its own temporary album.
+
+The replay uses the production walker, flat views, desk, rack, album and map directory. A minimal Unity substitute tracks texture identity and disposal. It cannot verify rendered pixels, live tram timing or physical controller input. In the player, press **T** at the counter, then **Esc**. The wall should show the last confirmed print. Opening the map or camera should also close an unconfirmed preview.

@@ -87,6 +87,34 @@ class Canopy(unittest.TestCase):
             self.assertGreaterEqual(r['column_clearance'], .3)
             self.assertGreaterEqual(r['sign_clearance'], 0)
 
+    def test_obj_faces_street_and_closes_both_ends(self):
+        def dot_normal(points, indices, outward):
+            a, b, c = (points[i] for i in indices)
+            x, y, z = (v - u for u, v in zip(a, b))
+            p, q, r = (v - u for u, v in zip(a, c))
+            normal = (y*r-z*q, z*p-x*r, x*q-y*p)
+            return sum(m*n for m, n in zip(normal, outward))
+
+        outlines = canopy.ring()
+        for striped in (False, True):
+            report, mesh = canopy.build(striped)
+            text = canopy.obj(mesh)
+            if not striped:
+                self.assertEqual((HERE / 'canopy.obj').read_text(encoding='utf8'), text)
+            points = [tuple(map(float, line.split()[1:4])) for line in text.splitlines() if line.startswith('v ')]
+            tris = [tuple(int(k)-1 for k in line.split()[1:]) for line in text.splitlines() if line.startswith('f ')]
+            fascia = report['fascias']
+            first = len(tris) - 2*len(fascia)
+            for i, strip in enumerate(fascia):
+                e = strip['edge']
+                outward = canopy.frame(outlines[e], outlines[(e+1) % len(outlines)])['n']
+                for tri in tris[first+2*i:first+2*i+2]:
+                    self.assertGreater(dot_normal(points, tri, outward), 0, strip)
+            e = report['canopies'][0]['edge']
+            dx, dz = (b-a for a, b in zip(outlines[e], outlines[(e+1) % len(outlines)]))
+            for i, tri in enumerate(tris[first-6:first]):
+                self.assertGreater(dot_normal(points, tri, (-dx, 0, -dz) if i < 3 else (dx, 0, dz)), 0)
+
     def test_seen_on_approach(self):
         r = self.report['canopies'][0]
         self.assertIsNone(r['driver_out_s'])   # behind the driver leaving Anděl
