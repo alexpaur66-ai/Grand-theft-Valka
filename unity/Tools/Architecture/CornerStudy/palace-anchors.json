@@ -1,0 +1,265 @@
+{
+ "triangles_added": 3186,
+ "bounds": {
+  "x": [
+   -140.201,
+   -90.351
+  ],
+  "y": [
+   1.022,
+   24.895
+  ],
+  "z": [
+   -44.449,
+   -21.868
+  ]
+ },
+ "max_outside_footprint_m": 0.12,
+ "max_inside_neighbour_m": 0.0,
+ "glass_panels": {
+  "front": 360,
+  "return": 130
+ },
+ "collision_clearance_m": [
+  [
+   1.311,
+   "fixture",
+   -120.248,
+   -23.197
+  ],
+  [
+   3.653,
+   "foliage",
+   -88.932,
+   -24.094
+  ],
+  [
+   4.609,
+   "fixture",
+   -85.922,
+   -35.454
+  ],
+  [
+   4.803,
+   "fixture",
+   -88.619,
+   -20.088
+  ],
+  [
+   4.813,
+   "fixture",
+   -85.911,
+   -33.664
+  ],
+  [
+   5.801,
+   "fixture",
+   -146.102,
+   -25.814
+  ]
+ ],
+ "nearest_furniture_m": [
+  [
+   3.857,
+   "tree",
+   "17601055357533"
+  ],
+  [
+   4.579,
+   "street_lamp",
+   "17605084854421"
+  ],
+  [
+   4.613,
+   "waste_basket",
+   "17605084778957"
+  ],
+  [
+   4.782,
+   "crossing",
+   "17601100975722"
+  ],
+  [
+   7.001,
+   "bus_stop",
+   "17597866509101"
+  ],
+  [
+   7.088,
+   "tram_crossing",
+   "17601100975727"
+  ]
+ ],
+ "nearest_sidewalk_line_m": [
+  [
+   1.514,
+   "roads",
+   "path",
+   "sidewalk",
+   ""
+  ],
+  [
+   1.514,
+   "roads",
+   "path",
+   "sidewalk",
+   ""
+  ],
+  [
+   1.514,
+   "roads",
+   "path",
+   "sidewalk",
+   ""
+  ]
+ ],
+ "nearest_carriageway_or_track_m": [
+  [
+   4.787,
+   "roads",
+   "minor_road",
+   "residential",
+   "Plzeňská"
+  ],
+  [
+   7.263,
+   "tram",
+   "rail",
+   "tram",
+   ""
+  ],
+  [
+   9.265,
+   "roads",
+   "minor_road",
+   "residential",
+   "Stroupežnického"
+  ]
+ ],
+ "route_centreline_m": 14.591,
+ "sight_lines": [
+  {
+   "s_m": 40,
+   "distance_to_front_middle_m": 82.36,
+   "old_eaves_deg": 13.7,
+   "old_ridge_deg": 13.7,
+   "new_coping_deg": 13.89
+  },
+  {
+   "s_m": 80,
+   "distance_to_front_middle_m": 43.8,
+   "old_eaves_deg": 23.81,
+   "old_ridge_deg": 23.81,
+   "new_coping_deg": 24.12
+  },
+  {
+   "s_m": 120,
+   "distance_to_front_middle_m": 14.78,
+   "old_eaves_deg": 52.04,
+   "old_ridge_deg": 52.04,
+   "new_coping_deg": 52.46
+  },
+  {
+   "s_m": 160,
+   "distance_to_front_middle_m": 42.11,
+   "old_eaves_deg": 23.81,
+   "old_ridge_deg": 23.81,
+   "new_coping_deg": 24.14
+  }
+ ],
+ "baseline": {
+  "style": "period",
+  "storeys": 6,
+  "roof_rise_m": 0,
+  "eaves_m": 20.0,
+  "top_m": 20.0,
+  "walls": "fce8bc",
+  "balconies": true,
+  "triangles_whole_building": 23924,
+  "roof_tile_triangles": 0
+ },
+ "anchors": {
+  "front": {
+   "start": [
+    -93.349,
+    1.895,
+    -21.987
+   ],
+   "end": [
+    -140.201,
+    1.895,
+    -26.965
+   ],
+   "outward": [
+    -0.1057,
+    0.0,
+    0.9944
+   ],
+   "length_m": 47.116,
+   "fascia_top_y": 6.495,
+   "coping_top_y": 22.185,
+   "outermost_m": 0.12,
+   "columns": [
+    [
+     -93.709,
+     1.895,
+     -22.387
+    ],
+    [
+     -101.385,
+     1.895,
+     -23.203
+    ],
+    [
+     -109.061,
+     1.895,
+     -24.018
+    ],
+    [
+     -116.737,
+     1.895,
+     -24.834
+    ],
+    [
+     -124.413,
+     1.895,
+     -25.65
+    ],
+    [
+     -132.089,
+     1.895,
+     -26.465
+    ],
+    [
+     -139.765,
+     1.895,
+     -27.281
+    ]
+   ]
+  },
+  "return": {
+   "start": [
+    -90.469,
+    1.895,
+    -38.072
+   ],
+   "end": [
+    -93.349,
+    1.895,
+    -21.987
+   ],
+   "outward": [
+    0.9843,
+    0.0,
+    0.1762
+   ],
+   "length_m": 16.341,
+   "fascia_top_y": 6.495,
+   "coping_top_y": 22.185,
+   "outermost_m": 0.12
+  }
+ },
+ "base_m": 1.895,
+ "top_m": 21.895,
+ "attic_top_m": 24.895
+}

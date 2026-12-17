@@ -256,7 +256,8 @@ def pane_frame(pos, uv):
 
 
 def read_route(path=ROUTE):
-    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    with path.open(encoding="utf-8") as source:
+        rows = list(csv.DictReader(source))
     s = np.array([float(r["s"]) for r in rows])
     p = np.array([[float(r["x"]), float(r["y"]), float(r["z"])] for r in rows])
     return s, p, [r["street"] for r in rows]

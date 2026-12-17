@@ -23,6 +23,9 @@ from survey import garages, style_for
 from massing import Massing, load as hillside_massing
 from Plzenska import upper_shell
 
+sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "Architecture"))
+from CornerStudy import palace
+
 DATA = Path(__file__).with_name('data')
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
 ANDEL = {'35184402725535', '35184402725536'}  # owned by Architecture/Andel
@@ -2586,7 +2589,7 @@ class Bay:
 
 
 class Building:
-    def __init__(self, record, shape, parts, city, batches):
+    def __init__(self, record, shape, parts, city, batches, *, palace_front=True):
         self.city, self.batches = city, batches
         self.shape = shape
         # Way 1375645462 records only a building outline. The small-volume
@@ -2711,6 +2714,7 @@ class Building:
         # Plzeňská 23/2 and 232/4 share a flat roof profile and
         # a fifth upper row. No random draw, level or bay changes.
         self.shell = upper_shell.fit(self, record['id'])
+        self.palace = palace.fit(self, record['id']) if palace_front else None
 
     def level(self, floor):
         return (self.base+self.pitch*floor if floor <= 0 else
@@ -3308,12 +3312,19 @@ class Building:
             self.turn = faces[(faces.index(self.primary)+1) % len(faces)]
         return descriptors
 
+    def regular_walls(self):
+        # Keep the actual exterior for layout queries. Only the standard
+        # cladding pass should skip the two measured commercial façades.
+        for wall in self.descriptors():
+            if not self.palace or not palace.owns(self.palace, wall[0]):
+                yield wall
+
     def bake(self, *, dining=True):
         if self.stefanikova and self.eatery and self.stefanikova.get('render'):
             # Both photographs show a warmer beige render than the seeded
             # tint. Set after every draw, so no random stream moves.
             self.walls = self.stefanikova['render']
-        for face, grade, direction in self.descriptors():
+        for face, grade, direction in self.regular_walls():
             if self.garden_frontage:
                 center = self.garden_frontage.along(face)
                 if center is not None:
@@ -3354,6 +3365,8 @@ class Building:
             upper_shell.build(self, sys.modules[__name__])
         if self.parts:
             self.upper_storeys()
+        if self.palace:
+            palace.build(self, sys.modules[__name__])
 
     def upper_storeys(self):
         """Draw rising mapped parts as nested steps, never add their heights."""
