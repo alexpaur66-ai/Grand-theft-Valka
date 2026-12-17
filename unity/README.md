@@ -124,6 +124,12 @@ Open the map with **M**, press **Tab**, then **/**. Both challenges are optional
 
 The pictures are offline layouts of the HUD over district views. See the [hill scoring](Checks/HillRun/README.md) and [parking tests](Checks/ParkingPlaces/README.md).
 
+## Pull into the garage on Pod Děvínem
+
+Open **M → Tab → /**, search for `garage` or `garáž`, select [Pod Děvínem · Garage](../docs/unity/Pod-Devinem-garage-map.jpg) and press **Enter**. The route ends on the road beside the [raised shutter](../docs/unity/Pod-Devinem-garage.jpg), on your right going uphill. You can also start nearby at **5**. Both cars fit.
+
+Hold **Shift** and tap **W** or **S** to ease through the middle of the opening. Hold **B** to look back if reversing. After the mirrors pass the pillars, steer about 35 cm toward the passenger wall. Stop with **Space** about 3.5 m [inside the bay](../docs/unity/Pod-Devinem-garage-inside.jpg). Watch for the **F** prompt. It checks where you can actually stand. If both doors are blocked, pull out and adjust. Try the [two parking lines](Tools/Smichov/HillGarage/README.md) from the driver's seat with **C**.
+
 ## Park and explore
 
 Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.

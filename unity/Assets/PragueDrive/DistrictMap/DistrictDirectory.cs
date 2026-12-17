@@ -103,6 +103,7 @@ namespace PragueDrive
             suggestions.InsertRange(afterAndel, new[] {
                 hillStart.spot, domovy.spot, south.spot, terminal.spot, parking.spot
             });
+            AddSearchPoint(HillGarage.Name, "Garage", HillGarage.Mouth, "garáž");
             Find("");
         }
 

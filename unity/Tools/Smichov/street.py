@@ -10,6 +10,7 @@ from geometry import DATA, RES, elevation, samples, write_pack
 from surfaces import make_layers, OUTER, CURB, layer, STEP
 from markings import add_markings
 from andel_contacts import arcade_outline
+from HillGarage import garage as hill_garage
 from NovySmichov import entrance
 
 # The codes correspond to DriveSurfaceKind.
@@ -58,9 +59,7 @@ def triangles(shape, tile, near):
     return xy if len(xy) else None
 
 
-def build_ground(tiles_out, collision, shape, tile, name, key, near):
-    tri = triangles(shape,tile,near)
-    if tri is None: return
+def build_ground(tiles_out, collision, tri, name, key):
     code, tex, scale, rgb = PAVING[name]
     xz, indices = np.unique(tri.reshape(-1,2),axis=0,return_inverse=True)
     x,z = xz.astype(float).T
@@ -92,7 +91,8 @@ def kerbs(meshes, road):
     t = edges.mean(axis=1)
     groups = np.floor(t[:,0]/192).astype(int)*100+np.floor(t[:,1]/192).astype(int)
     for group in np.unique(groups):
-        a,b = edges[groups==group].transpose(1,0,2)
+        visible, order = hill_garage.open_kerb(edges[groups==group])
+        a,b = visible.transpose(1,0,2)
         d = b-a
         d /= np.linalg.norm(d,axis=1)[:,None]
         # Clockwise exterior means the street is on our right.
@@ -115,13 +115,13 @@ def kerbs(meshes, road):
         # Variation runs around the kerb in real metre intervals. The
         # underside, weathered bevel and pale top have separate UV strips.
         lengths = np.linalg.norm(b-a,axis=1)
-        start = (np.arange(len(a)) % 5) * .2
+        start = (order % 5) * .2
         end = start + lengths / 5.05
         uv = np.zeros((len(a),3,4,2))
         for i,(lo,hi) in enumerate(((.015,.96),(.78,.94),(.01,.99))):
             uv[:,i,:,0] = [lo,lo,hi,hi]
             uv[:,i,:,1] = np.stack([start,end,end,start], axis=1)
-        shade = np.arange(n)//3
+        shade = np.repeat(order, 3)
         shade = np.clip(.94+.05*np.sin(shade*413.7),.86,1)
         tint = np.tile([[212,210,207,255],[255,254,246,255],[242,241,234,255]],(n//3,1))
         tint[:,:3] = tint[:,:3]*shade[:,None]
@@ -155,6 +155,9 @@ def obstacles(ceilings=None):
             points = np.reshape(ring,(-1,2))
             if building['id'] == '35184402725535' and ring is building['outline']:
                 points = arcade_outline(DATA.parents[1] / 'Architecture', points, result, ceilings)
+            if building['id'] == hill_garage.TARGET and ring is building['outline']:
+                result.extend(hill_garage.contacts(points, ceilings))
+                continue
             if building['id'] == entrance.KEY and ring is building['outline']:
                 points = entrance.contact_outline(list(points))
             result.extend(wall_boxes(points))
@@ -204,26 +207,32 @@ def write_ground(parts):
 
 def build():
     layers = make_layers()
-    meshes, ground = [], []
+    meshes, ground, floor = [], [], []
+    area = np.array([0.]*5)
     path = LineString(samples()[:,[1,3]])
     for shape in layers.values(): sh.prepare(shape)
     for tile in tiles():
         key = str(tile[0])+' '+str(tile[1])
         near = sh.distance(path,sh.box(*tile))<170
-        for name in PAVING:
-            build_ground(meshes,ground,layers[name],tile,name,key,near)
-    area = np.array([0.]*5)
-    for code,tri in ground:
-        a = tri[:,1]-tri[:,0]
-        b = tri[:,2]-tri[:,0]
-        area[code] += np.sum(a[:,2]*b[:,0]-a[:,0]*b[:,2],dtype=float)*.5
+        for name, (code, *_) in PAVING.items():
+            tri = triangles(layers[name], tile, near)
+            if tri is None: continue
+            # Audit the area of the source layers before the local transfer.
+            a, b = tri[:,1]-tri[:,0], tri[:,2]-tri[:,0]
+            area[code] += np.sum(a[:,1]*b[:,0]-a[:,0]*b[:,1],dtype=float)*.5
+            if name in ('sidewalk', 'grass'):
+                tri = hill_garage.floor_cut(tri, floor)
+            build_ground(meshes, ground, tri, name, key)
     for (name,(code,*_)) in PAVING.items():
         err = area[code]-layers[name].area
         print(name,round(area[code]),'m2, area discrepancy',round(err,4),flush=True)
         if abs(err)>max(1,layers[name].area*.00005): raise ValueError(name)
+    # The sheltered floor carries no lane lines. Keep the existing asphalt
+    # groups in exactly the same order for the markings spatial index.
+    build_ground(meshes, ground, np.concatenate(floor), 'asphalt', 'Pod Děvínem garage')
     write_ground(ground)
     kerbs(meshes,layers['road'])
-    add_markings(meshes,ground,layers)
+    add_markings(meshes,ground[:-1],layers)
     write_pack(RES / 'Street.bytes',meshes)
 
 

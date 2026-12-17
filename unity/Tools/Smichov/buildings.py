@@ -22,6 +22,7 @@ from geometry import RES, elevation, samples, write_pack
 from survey import garages, style_for
 from massing import Massing, load as hillside_massing
 from Plzenska import upper_shell
+from HillGarage import garage as hill_garage
 
 sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "Architecture"))
 from CornerStudy import palace
@@ -2653,6 +2654,7 @@ class Building:
         # Survey/garages.csv confirms use only. Keep the existing site plan
         # (garage flag, heights, entrance_paths and garden clearances) intact.
         self.mapped_garage = record['id'] in garages()
+        self.open_bay = self.mapped_garage and record['id'] == hill_garage.TARGET
         self.garage_roof = GARAGE_ROOFS.get(record['id']) if self.mapped_garage else None
         self.survey = style_for(record['id'])
         if self.survey:
@@ -2845,7 +2847,10 @@ class Building:
         """Steel coping and a side vent break up the exposed garage walls uphill."""
         top, w = self.eaves, face.length
         zinc = tint(self.steel, 1.24)
-        shade_line(face, 0, w, top-.068, .36, self.walls)
+        # The coping's shade normally lies against a solid wall. Stop it
+        # at the lintel on the open front so it never hangs in the doorway.
+        fall = .19 if self.open_bay and face is self.primary else .36
+        shade_line(face, 0, w, top-.068, fall, self.walls)
         face.ledge(0, w, top-.112, top+.012, .098, zinc)
         face.panel(0, w, top-.044, top-.018, .101, tint(zinc, 1.38))
         # Perpendicular walls are often the first surface visible as the car
@@ -3292,7 +3297,15 @@ class Building:
                         at(right, y1+.028, .037), at(right, y1, .037)), tint(self.steel, .57))
 
     def mapped_door(self, face, bay, style):
-        """Illustrative closed steel doors. All relief stays within the old 225 mm sill."""
+        """Illustrative steel doors. All relief stays within the old 225 mm sill."""
+        paint = ('b5dbcd', 'fcf3ee', 'effbfe', 'fef1ed', 'ebf3ff', 'bcd4df', 'f0c1ae', 'f0f4ff')[style]
+        if self.open_bay and face is self.primary:
+            from HillGarage.bay import draw
+            draw(self, face, bay, paint)
+            self.city.stats['garage doors'] += 1
+            self.city.stats['mapped garage doors'] += 1
+            self.city.stats['open garage bays'] += 1
+            return
         ends = self.bank_sills[bay.index] if self.bank_sills and face is self.primary else None
         low = max(ends)+.045 if ends else bay.ground
         high = min(low+2.42, self.eaves-.27)
@@ -3303,7 +3316,6 @@ class Building:
         # Painted channels in a dark reveal, with separate cast jambs,
         # a lintel and a folded drip cap. Leave clearance between neighbours.
         face.panel(left-.066, right+.066, low, high+.06, .018, tint(self.steel, .49))
-        paint = ('b5dbcd', 'fcf3ee', 'effbfe', 'fef1ed', 'ebf3ff', 'bcd4df', 'f0c1ae', 'f0f4ff')[style]
         face.panel(left, right, low, high, .033, paint, ('garage', style), bottom=tint(paint, .75))
         for x in (left-.073, right+.073):
             face.ledge(x-.043, x+.043, low+.36, high, .145, frame)
@@ -3394,7 +3406,7 @@ class Building:
                 # Continue the front's profile. windows() keeps the seeded grade.
                 finish = 3
                 self.stefanikova_return(face, dining)
-            if not displays:
+            if not displays and not (self.open_bay and face is self.primary):
                 self.exterior(face, finish)
             self.windows(face, grade, direction, self.base, self.eaves)
             if displays:

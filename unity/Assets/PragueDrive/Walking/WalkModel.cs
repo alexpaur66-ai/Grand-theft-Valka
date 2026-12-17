@@ -115,7 +115,19 @@ namespace PragueDrive
         }
 
         /// <summary>Try the driver's side, then the passenger's. Never move the car.</summary>
-        public bool TryExit(DriveModel gt)
+        public bool TryExit(DriveModel gt) => TryExit(gt, preview: false);
+
+        // Garage assistance tests the same gaps, moving obstacles and escape
+        // paths as F. Sampling a hint must leave both models untouched.
+        internal bool HasExit(DriveModel gt)
+        {
+            var saved = parked;
+            bool found = TryExit(gt, preview: true);
+            parked = saved;
+            return found;
+        }
+
+        bool TryExit(DriveModel gt, bool preview)
         {
             if (Active || gt.BodySpeed > MaxExitSpeed) return false;
             parked = new DriveObstacle(gt.X, gt.Z, DriveModel.HalfWidth, DriveModel.HalfLength, gt.Yaw);
@@ -130,6 +142,7 @@ namespace PragueDrive
                 if (!Passage(feet, feet + forward*.55f, landing.Height, true, out _) &&
                     !Passage(feet, feet - forward*.55f, landing.Height, true, out _) &&
                     !Passage(feet, feet + outward*.55f, landing.Height, true, out _)) continue;
+                if (preview) return true;
                 gt.Park();
                 car = gt;
                 point = feet;
