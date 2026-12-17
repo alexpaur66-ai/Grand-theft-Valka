@@ -540,15 +540,20 @@ internal static partial class Program
         var ground = new DistrictGround(File.ReadAllBytes(Root + "Ground.bytes"));
         var sight = new SightLine(ground.Obstacles, null, File.ReadAllText(Root + "Overhangs.csv"));
         var camera = new PhotoCamera(ground, sight);
+        // The Plzeňská canopy and the crossing-side soffit have different heights.
+        Check(Abs(sight.CameraY(-10.030f, .9f, -17.353f, -10.030f, 6, -17.353f)-2.35f) < .002f,
+              "Low ceiling matches the canopy over the Plzeňská bay");
+        Check(Abs(sight.CameraY(-2.828f, .9f, -16.584f, -2.828f, 6, -16.584f)-4.128f) < .002f,
+              "Crossing-side photo stays under the soffit");
         // Park against the bakery, facing away, and raise the lens toward the awning.
-        const float x = -6.082f, z = -14.934f;
+        const float x = -10.315f, z = -15.647f;
         float y = ground.Sample(x, z).Height;
         camera.Begin(x, y, z, -9.568f);
         var view = camera.Step(new PhotoControls { MouseY = -325 });
-        Check(view.Constrained && !view.Enclosed && view.Y > y+1.9f && view.Y < 2.5f,
+        Check(view.Constrained && !view.Enclosed && view.Y > y+1.9f && view.Y < 2.42f,
               "Photo lens inside GT or bakery awning");
         float chase = sight.CameraY(x, y+.9f, z, x+.32f, 5.87f, z-1.88f);
-        Check(chase > y+1.9f && chase < 2.5f, "High chase intersects bakery");
+        Check(chase > y+1.9f && chase < 2.42f, "High chase intersects bakery");
         // Both endpoints outside, only the segment passes under the roof.
         var span = new SightLine(Array.Empty<DriveObstacle>(), null,
             "x,z,halfWidth,halfLength,yaw,ceiling\n0,0,1,1,0,3");
@@ -569,7 +574,7 @@ internal static partial class Program
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 3600; ++i) camera.Step(spin);
         Check(GC.GetAllocatedBytesForCurrentThread() == before, "Canopy orbit allocated memory");
-        Console.WriteLine("PASS  Anděl high chase and photo orbit clear the bakery awning");
+        Console.WriteLine("PASS  Anděl high chase and photo orbit clear the Plzeňská canopy and corner soffit");
     }
 
     static void Allocations()

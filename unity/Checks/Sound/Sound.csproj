@@ -24,6 +24,8 @@
     <Compile Include="../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GtDoorSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/HillCourtsSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/HillCourtsAcoustics.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/CityClockSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />
     <Compile Include="../../Assets/PragueDrive/Traffic/JunctionDrive.cs" />
@@ -40,6 +42,7 @@
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Overhangs.csv" Link="Overhangs.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/CoveredLighting.csv" Link="CoveredLighting.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/CameraTops.csv" Link="CameraTops.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />

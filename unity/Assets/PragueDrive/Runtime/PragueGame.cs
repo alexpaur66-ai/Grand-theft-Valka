@@ -45,6 +45,7 @@ namespace PragueDrive
         internal bool Indoors => flats?.Inside != null;
         internal bool InPrintShop => flats?.InShop == true;
         internal bool ChoosingWallPrint => flats?.ChoosingWallPrint == true;
+        internal bool ChoosingPrint => flats?.ChoosingPrint == true;
         internal Texture2D InspectedPrint => flats?.InspectedPrint;
         internal string AtHome => flats.Inside.Title;
         const string DoorBlocked = "Door blocked    /    Step towards the rear of the car";
@@ -350,7 +351,7 @@ namespace PragueDrive
                             Status = "Opening the tram stop";
                             break;
                         case 9:
-                            crowd = new StreetCrowd(art, transform, ground);
+                            crowd = new StreetCrowd(art, transform, ground, sight);
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
@@ -397,6 +398,7 @@ namespace PragueDrive
             visit.Reset();
             stopRequest.Clear();
             if (sound) sound.ResetListener();
+            hornEngaged = false;
             walk.Reset();
             walkingDrag = waitForRelease = false;
             gt.SetOccupied(true);
@@ -466,9 +468,8 @@ namespace PragueDrive
             {
                 gt.SetSeat(false);
                 var p = Person;
-                var eye = seats.Active ? new Vector3(seats.Eye.X, seats.Eye.Y, seats.Eye.Z)
-                    : new Vector3(p.X, p.EyeY, p.Z);
-                lens.transform.SetPositionAndRotation(eye,
+                var eye = WalkingEye;
+                lens.transform.SetPositionAndRotation(new Vector3(eye.X, eye.Y, eye.Z),
                     Quaternion.Euler(p.Pitch, p.Yaw, 0));
                 lens.fieldOfView = 67;
                 return;
@@ -664,8 +665,7 @@ namespace PragueDrive
             }
             else if (State == Mode.Driving || State == Mode.Ready)
             {
-                flats?.CloseShopInspection();
-                flats?.CancelWallPrintChoice();
+                if (flats?.ClosePrintInteraction() == true) messageLeft = 0;
                 pausedFromTitle = State == Mode.Ready;
                 walkingDrag = false;
                 rig.CancelDrag();
@@ -794,6 +794,7 @@ namespace PragueDrive
 
         void Mix(float stepSeconds = 0)
         {
+            if (!CanHorn) hornEngaged = false;
             if (!sound) return;
             bool paused = lostFocus || State != Mode.Driving;
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
@@ -809,12 +810,13 @@ namespace PragueDrive
                 if (!OnFoot) roadCover = ShowerField.WheelCover(sight.Overhangs, Car);
             }
             sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
-            sound.UpdateDrive(Car, !Indoors && !OnTram && Held(KeyCode.G), paused, vehicles.Tram,
+            sound.UpdateDrive(Car, PlayerHorn, paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
                               OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
                               Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd,
-                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover, garageBay);
+                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover, garageBay,
+                              sight, SignalDaylight);
         }
 
         internal static bool Pressed(KeyCode key)
@@ -829,6 +831,7 @@ namespace PragueDrive
         {
             if (lostFocus || State == Mode.Loading || State == Mode.Error) return;
             CheckMapKeys();
+            UpdateHorn();
             StepWalkBack();
             if (State != Mode.Photo && Input.GetKeyDown(KeyCode.F8)) ToggleController();
             XboxDriveInput pad = useController
@@ -852,8 +855,12 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (flats.CloseShopInspection()) return;
-                if (flats.CancelWallPrintChoice())
+                if (flats.CloseShopInspection())
+                {
+                    messageLeft = 0;
+                    return;
+                }
+                if (flats.CancelPrintChoice())
                 {
                     Show("Print choice cancelled");
                     return;
@@ -872,8 +879,7 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && !visit.Busy && Pressed(KeyCode.U))
             {
-                flats.CloseShopInspection();
-                flats.CancelWallPrintChoice();
+                if (flats.ClosePrintInteraction()) messageLeft = 0;
                 CancelWalkBack();
                 controller.Reset();
                 photo.Begin(Ride, OnFoot, Picture, OnTram);
@@ -945,7 +951,7 @@ namespace PragueDrive
                         CloseGt();
                     }
                     walkingDrag = false;
-                    if (ChoosingWallPrint) messageLeft = 0;
+                    if (ChoosingPrint) messageLeft = 0;
                     else Show(result);
                     Follow(0);
                     Mix();
@@ -973,7 +979,12 @@ namespace PragueDrive
             if (Indoors && Input.GetKeyDown(KeyCode.T))
             {
                 if (ChoosingWallPrint) flats.NextWallPrint();
-                else Show(InPrintShop ? flats.NextShopPhoto() : flats.Music(false));
+                else if (InPrintShop)
+                {
+                    string next = flats.NextShopPhoto();
+                    if (!ChoosingPrint) Show(next);
+                }
+                else Show(flats.Music(false));
             }
             else if (Indoors && !InPrintShop && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
@@ -1077,7 +1088,7 @@ namespace PragueDrive
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
             crowd.Step(Car, dt, OnTram ? default : walk.Body,
-                OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null);
+                OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null, AttentionPlayer);
             MoveDoor(dt);
             if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {

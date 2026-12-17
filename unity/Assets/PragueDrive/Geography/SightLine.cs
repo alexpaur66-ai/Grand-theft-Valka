@@ -69,9 +69,9 @@ namespace PragueDrive
             return endY;
         }
 
-        static bool Slab(float offset, float travel, float half, ref float near, ref float far)
+        static bool Slab(float offset, float travel, float half, ref float near, ref float far, float padding = Padding)
         {
-            half += Padding;
+            half += padding;
             if (Abs(travel) < .000001f) return Abs(offset) <= half;
             float a = (-half - offset) / travel, b = (half - offset) / travel;
             near = Max(near, Min(a, b));
@@ -79,11 +79,11 @@ namespace PragueDrive
             return far >= near;
         }
 
-        static float Shorten(in DriveObstacle b, float x, float z, float dx, float dz, float visible)
+        static float Shorten(in DriveObstacle b, float x, float z, float dx, float dz, float visible, float padding = Padding)
         {
             float rx = x - b.X, rz = z - b.Z, near = 0, far = visible;
-            return Slab(rx * b.C - rz * b.S, dx * b.C - dz * b.S, b.HalfWidth, ref near, ref far)
-                && Slab(rx * b.S + rz * b.C, dx * b.S + dz * b.C, b.HalfLength, ref near, ref far)
+            return Slab(rx * b.C - rz * b.S, dx * b.C - dz * b.S, b.HalfWidth, ref near, ref far, padding)
+                && Slab(rx * b.S + rz * b.C, dx * b.S + dz * b.C, b.HalfLength, ref near, ref far, padding)
                 ? near : visible;
         }
 
@@ -101,7 +101,42 @@ namespace PragueDrive
         internal bool ClearBeyond(float x, float z, float endX, float endZ, float fraction) =>
             Trace(x, z, endX, endZ, fraction) > fraction;
 
-        float Trace(float x, float z, float endX, float endZ, float stopAt, float y = 0, float rise = 0)
+        // Only fixed walls obstruct these local sound sources. A fence can
+        // transmit a line above its top, including when the player is uphill.
+        internal bool SoundClear(float x, float y, float z, float endX, float endY, float endZ)
+        {
+            float dx = endX - x, dz = endZ - z, rise = endY - y;
+            for (int gx = Index(Min(x, endX)); gx <= Index(Max(x, endX)); ++gx)
+            for (int gz = Index(Min(z, endZ)); gz <= Index(Max(z, endZ)); ++gz)
+            {
+                if (!cells.TryGetValue((gx, gz), out var bins)) continue;
+                foreach (var b in bins)
+                {
+                    float top = float.PositiveInfinity;
+                    if (tops != null && tops.TryGetValue(Key(b), out float measured))
+                    {
+                        if (b.HalfLength < .65f) continue;
+                        top = measured;
+                    }
+                    else if (b.HalfLength < 2.6f || b.HalfWidth > .18f) continue;
+
+                    float rx = x - b.X, rz = z - b.Z, near = 0, far = 1;
+                    if (Slab(rx * b.C - rz * b.S, dx * b.C - dz * b.S, b.HalfWidth, ref near, ref far, 0)
+                        && Slab(rx * b.S + rz * b.C, dx * b.S + dz * b.C, b.HalfLength, ref near, ref far, 0)
+                        && y + (rise < 0 ? far : near) * rise <= top)
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        // The eye ray clears a resident's own bench. A small margin keeps the
+        // line from clipping a wall without applying the camera's body clearance.
+        internal bool ClearForAttention(float x, float z, float endX, float endZ, bool seated) =>
+            Trace(x, z, endX, endZ, .999f, padding: .035f, ownBench: seated) >= .999f;
+
+        float Trace(float x, float z, float endX, float endZ, float stopAt, float y = 0, float rise = 0,
+                    float padding = Padding, bool ownBench = false)
         {
             float visible = 1, dx = endX - x, dz = endZ - z;
             for (int gx = Index(Min(x, endX)); gx <= Index(Max(x, endX)); ++gx)
@@ -110,7 +145,11 @@ namespace PragueDrive
                 if (!cells.TryGetValue((gx, gz), out var bins)) continue;
                 foreach (var b in bins)
                 {
-                    float near = Shorten(b, x, z, dx, dz, visible);
+                    // Role 4 in Promenades is anchored at the matching bench centre.
+                    if (ownBench && Abs(x - b.X) <= .001f && Abs(z - b.Z) <= .001f &&
+                        b.HalfWidth >= .78f && b.HalfWidth <= .95f &&
+                        b.HalfLength >= .22f && b.HalfLength <= .34f) continue;
+                    float near = Shorten(b, x, z, dx, dz, visible, padding);
                     if (near >= visible) continue;
                     // On a rising arm the lowest point is its first contact
                     // with the padded footprint. Leave all moving boxes solid.
@@ -128,7 +167,7 @@ namespace PragueDrive
                 // Disabled traffic slots use a default rectangle. Its basis
                 // is zero, so testing it as a wall would block every ray.
                 if (b.HalfWidth <= 0 || b.HalfLength <= 0) continue;
-                visible = Shorten(b, x, z, dx, dz, visible);
+                visible = Shorten(b, x, z, dx, dz, visible, padding);
             }
             return visible;
         }

@@ -228,6 +228,9 @@ def obstacles(ceilings=None, *, fleet=True):
         raise ValueError('Missing recycling contacts. Rebuild DomovyLife first.')
     result.extend(boxes)
     result.extend(extra_cars)
+    # Append the porch cheek after the established collision groups.
+    source = Path(__file__).parent / 'HillHomes/proposed-collisions.json'
+    result.extend(json.loads(source.read_text(encoding='utf-8'))['cheek'])
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 

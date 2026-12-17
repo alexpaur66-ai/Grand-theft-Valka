@@ -77,7 +77,7 @@ namespace PragueDrive
             {
                 string what = ChoosingSample ? "sample"
                     : "photo " + (choice + 1) + " of " + recent.Count;
-                return "E   Print " + what + "    T   Next    ·    Walk away to cancel";
+                return "E   Print " + what + "    T   Next    Esc   Cancel";
             }
             if (atCounter) return recent.Count == 0
                 ? "E    Ask for a sample print" : "E    Order a print of a recent photo";

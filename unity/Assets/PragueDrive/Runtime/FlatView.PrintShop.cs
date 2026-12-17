@@ -12,6 +12,7 @@ namespace PragueDrive
         bool inspecting;
 
         internal bool InShop => Inside != null && Inside == visit.Shop;
+        bool ChoosingShopPrint => InShop && desk.State == PrintShopDesk<Texture2D>.Mode.Choosing;
         internal Texture2D InspectedPrint => inspecting ? (desk.SampleHung ? sample : desk.Hung) : null;
 
         internal bool CloseShopInspection()
@@ -93,17 +94,21 @@ namespace PragueDrive
         {
             string target = ShopTarget();
             if (target != Print) CloseShopInspection();
-            if (target != Counter && desk.State == PrintShopDesk<Texture2D>.Mode.Choosing)
-            {
-                desk.Cancel();
-                ShowShopPrint();
-            }
+            if (target != Counter) CancelShopChoice();
+        }
+
+        bool CancelShopChoice()
+        {
+            if (!ChoosingShopPrint) return false;
+            desk.Cancel();
+            ShowShopPrint();
+            return true;
         }
 
         void LeaveShop()
         {
             CloseShopInspection();
-            if (desk.Cancel().Length > 0) ShowShopPrint();
+            CancelShopChoice();
         }
 
         void ShowShopPrint()

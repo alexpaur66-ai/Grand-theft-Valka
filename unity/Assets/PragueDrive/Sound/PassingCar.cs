@@ -129,13 +129,13 @@ namespace PragueDrive
                 return true;
             }
 
-            public void Mix(DriveSynth s, ref float l, ref float r)
+            public float Mix(DriveSynth s, ref float l, ref float r)
             {
                 level += s.fast * (target.Level - level);
                 if (target.Level == 0 && level < .00001f)
                 {
                     this = default;
-                    return;
+                    return 0;
                 }
                 if (target.Level > 0)
                 {
@@ -162,8 +162,10 @@ namespace PragueDrive
                 float motor = silencer.Low(Loop(s.bank.Exhaust, phase)) * engine;
                 float tire = .27f * contact.Band(noise.Next()) + .15f * brightness * tread.Band(noise.Next());
                 float voice = (motor + tire * roll * noiseGain) * level * (1 - .54f * s.cabin) * s.ambience.Value;
-                l += voice * (1 - pan);
-                r += voice * (1 + pan);
+                float direct = voice / Sqrt(1 + pan * pan);
+                l += direct * (1 - pan);
+                r += direct * (1 + pan);
+                return voice;
             }
         }
     }

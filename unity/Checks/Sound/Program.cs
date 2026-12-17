@@ -519,6 +519,7 @@ static partial class Program
         District();
         BusIdleChecks();
         GardenBirdChecks();
+        HillCourtsChecks();
         WalkChecks();
         if (args.Length == 2 && args[0] == "--walk-wav") Save(args[1], WalkDemo().mix);
         if (args.Length == 2 && args[0] == "--shoes-wav") Save(args[1], WalkDemo().shoes);
