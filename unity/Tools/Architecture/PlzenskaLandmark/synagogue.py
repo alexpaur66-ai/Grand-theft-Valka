@@ -197,7 +197,7 @@ def _arch_ring(u, width, spring, crown, sides=12):
             for k in range(sides + 1)]
 
 
-def _round_arch(face, art, u, width, sill, spring, crown, base, glass_tile):
+def _round_arch(face, art, u, width, sill, spring, crown, base, glazing):
     """Opening glazed behind a reveal, with a raised render band round the head."""
     S = SPEC
     y0, ys, yc = base + sill, base + spring, base + crown
@@ -205,7 +205,7 @@ def _round_arch(face, art, u, width, sill, spring, crown, base, glass_tile):
     d = -S['reveal']
     # Glass: rectangle plus a fan of triangles for the head (PANE batch).
     pane = face.batches[art.PANE]
-    (tu, tv), (_, tv1), (tu1, _), _ = art.tile_uv(*glass_tile)
+    (tu, tv), (_, tv1), (tu1, _), _ = glazing
 
     def uv(x, y):
         return tu + (tu1-tu)*(x-left)/width, tv + (tv1-tv)*(y-y0)/(yc-y0)
@@ -353,8 +353,13 @@ def build(building, art):
         lime.face((front.at(l, h, d), front.at(l, h, 0), front.at(r, h, 0), front.at(r, h, d)), art.tint(shade, .8))
         trim = S['portal_trim']
         front.ledge(u - width/2 - trim, u + width/2 + trim, h, h + .22, .08, S['trim'])
-    for name, u, width, sill, spring, crown in windows(spec):
-        _round_arch(front, art, u, width, sill, spring, crown, base, ('window', 14))
+    # Keep one run of frosted glazing across the hall and west block,
+    # including the two shorter arches above the portal. Use just the
+    # grille between the entrance tile's transom and handle. The mask
+    # retains sky reflections without projecting apartment interiors.
+    grille = art.tile_region('door', 7, 13, 88, 227, 218)
+    for _, u, width, sill, spring, crown in windows(spec):
+        _round_arch(front, art, u, width, sill, spring, crown, base, grille)
     for t0, t1 in teeth(spec):
         _tooth(front, art, t0, t1, base + S['hall_eave'], base + S['hall_eave'] + S['tooth_height'],
                S['parapet_depth'], S['render'])
