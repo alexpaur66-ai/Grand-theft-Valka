@@ -4,13 +4,22 @@ using static System.MathF;
 namespace PragueDrive
 {
     /// <summary>
-    /// Vltava GT in metres and seconds. Positive Z is forward at yaw zero.
+    /// Player vehicle in metres and seconds. Positive Z is forward at yaw zero.
     /// The origin is midway between the axles, directly above the road.
     /// Read angles as Unity Euler degrees, including positive X wheel spin.
     /// </summary>
     public sealed partial class DriveModel
     {
         public const float Axle = 1.24f, Track = .766f, TyreRadius = .309f;
+        internal const float Stopped = .05f;
+        internal const float CrossHingeX = .845f, CrossHingeZ = .765f;
+        public bool IsCrossover { get; private set; }
+        // Distances from the car origin to each hub, in the car frame.
+        // Keep the GT constants above for existing captures and tools.
+        public float HalfWheelbase => IsCrossover ? 1.18584f : Axle;
+        public float HalfTrack => IsCrossover ? .712785f : Track;
+        public float WheelRadius => IsCrossover ? .32391f : TyreRadius;
+        // Both bodies use this conservative street/traffic/parking envelope.
         public const float HalfWidth = .915f, HalfLength = 2.12f;
         public const float ManoeuvreKph = 15, ManoeuvreReverseKph = 8;
         public const float WallX = 8.15f, WallZ = 86f, CurbX = 5f, CurbHeight = .14f;
@@ -78,7 +87,19 @@ namespace PragueDrive
             ResetRide();
         }
 
-        // Settle a stopped GT without moving its contact points or rewinding
+        // Same origin and collision envelope. Keep the exact pose, obstacles,
+        // ground and weather. Re-sample the road under the new four tyres.
+        internal bool TrySwitchVehicle()
+        {
+            if (!(BodySpeed <= Stopped)) return false;
+            IsCrossover = !IsCrossover;
+            steer = WheelAngle = 0;
+            Array.Clear(spin, 0, spin.Length);
+            Park();
+            return true;
+        }
+
+        // Settle a stopped car without moving its contact points or rewinding
         // the wheels. Called only after a door and landing are clear.
         internal void Park()
         {
@@ -126,7 +147,7 @@ namespace PragueDrive
             float brake = Reversing ? gas : stop;
             float limit = Reversing ? 7f : 24.5f;
             float dip = Sin(PI * shift / ShiftTime);
-            float pull = Reversing ? -3.8f : 5.79f * (1f - .24f * dip * dip);
+            float pull = Reversing ? -3.8f : (IsCrossover ? 5.1f : 5.79f) * (1f - .24f * dip * dip);
             float drag = .32f + .054f * speed + .0011f * speed * speed + rollingResistance;
             // Hill hold keeps a stationary car from creeping between brake and throttle.
             float slope = speed >= .1f || drive > .05f ? 9.81f * grade / Sqrt(1f + grade * grade) : 0;
@@ -165,15 +186,15 @@ namespace PragueDrive
             float fullLock = .637f / (1 + .0049f * speed * speed);
             steer = Approach(steer, turn * fullLock, Abs(turn) > .01f ? 10f : 16f);
             float sc = Cos(steer), ss = Sin(steer);
-            float frontSlip = Speed * ss - (sideSpeed + yawRate * Axle) * sc;
-            float rearSlip = yawRate * Axle - sideSpeed;
+            float frontSlip = Speed * ss - (sideSpeed + yawRate * HalfWheelbase) * sc;
+            float rearSlip = yawRate * HalfWheelbase - sideSpeed;
             float reference = Max(3.5f, speed);
             float grip = availableGrip * (1f - .15f * brake);
             float front = Clamp(90f * frontSlip / reference, -5.65f * grip, 5.65f * grip);
             float rearLimit = 6.1f * grip * (1f - .65f * hand);
             float rear = Clamp((94f - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
             float lateral = front * sc + rear;
-            float torque = Axle * (front * sc - rear);
+            float torque = HalfWheelbase * (front * sc - rear);
             // The lighter rear brake carries speed into the slide. Allow a
             // little extra yaw with the rear locked, keeping the exit catchable.
             float yawLimit = Min(2.1f, (11.2f * grip + hand) / Max(1f, speed));
@@ -230,20 +251,20 @@ namespace PragueDrive
         }
 
         // Wheel order is front left, front right, rear left, rear right.
-        static float Side(int i) => (i & 1) == 0 ? -Track : Track;
-        static float End(int i) => i < 2 ? Axle : -Axle;
+        internal float Side(int i) => (i & 1) == 0 ? -HalfTrack : HalfTrack;
+        internal float End(int i) => i < 2 ? HalfWheelbase : -HalfWheelbase;
         public float WheelRollAngle(int index) => spin[index];
 
         public float WheelSteerAngle(int index)
         {
             if (index >= 2) return 0f;
             float tan = Tan(steer);
-            return Atan2(tan, 1f - Side(index) * tan / (2f * Axle)) * Degrees;
+            return Atan2(tan, 1f - Side(index) * tan / (2f * HalfWheelbase)) * Degrees;
         }
 
         void UpdateWheels()
         {
-            float factor = Dt * Degrees / TyreRadius;
+            float factor = Dt * Degrees / WheelRadius;
             WheelAngle = (WheelAngle + Speed * factor) % 360f;
             for (int i = 0; i < 4; ++i)
             {

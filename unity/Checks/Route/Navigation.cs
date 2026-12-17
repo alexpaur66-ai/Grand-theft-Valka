@@ -51,7 +51,7 @@ sealed partial class RouteCheck
         Console.WriteLine($"PASS  {path.Count} route vertices and street names, {clearViews} clear and " +
                           $"{blockedViews} shortened camera arms");
 
-        var car = new DriveModel { Wetness = wetness };
+        var car = NewCar(wetness);
         car.SetEnvironment(district.Sample);
         car.SetObstacles(district.Obstacles);
         string[] streets = { "Plzeňská", "Radlická", "Křížová", "Na Konvářce", "Pod Děvínem", "Pod Děvínem" };
@@ -125,10 +125,10 @@ sealed partial class RouteCheck
         for (int wheel = 0; wheel < 4; ++wheel)
         {
             var outwards = wheel % 2 == 0 ? -right : right;
-            var point = Position(p) + direction * (wheel < 2 ? DriveModel.Axle : -DriveModel.Axle)
-                        + outwards * DriveModel.Track;
+            var point = Position(p) + direction * (wheel < 2 ? car.HalfWheelbase : -car.HalfWheelbase)
+                        + outwards * car.HalfTrack;
             var patch = district.Sample(point.X, point.Y);
-            Check(Abs(car.WheelHeight(wheel) - DriveModel.TyreRadius - patch.Height) < .002f,
+            Check(Abs(car.WheelHeight(wheel) - car.WheelRadius - patch.Height) < .002f,
                   $"Start {index + 1} wheel {wheel} on a different triangle");
             nearest = Min(nearest, Margin(point, outwards));
         }

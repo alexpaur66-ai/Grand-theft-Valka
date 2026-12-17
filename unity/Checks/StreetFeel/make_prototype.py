@@ -19,7 +19,9 @@ FILES = ["DriveModel.cs", "DriveRide.cs", "DriveContacts.cs"]
 ORIGINAL = """            float tilt = Sin(pitch), lean = Sin(roll);
             for (int i = 0; i < 4; ++i)
             {
-                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - .058f;
+                // On the crossover leave space for the turned shoulder of
+                // the 324 mm tyre below the 382 mm wheel arch.
+                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f);
                 if (heave >= minHeight) continue;
                 heave = minHeight;
                 heaveRate = Max(0, heaveRate);
@@ -31,8 +33,9 @@ PATCH = """            // STREETFEEL PROTOTYPE BEGIN
             // heave, pitch and roll, so one wheel on a kerb tips the body
             // instead of lifting all of it in one tick. The rigid stop
             // remains, BumpTravel deeper, to bound visible wheel intrusion.
+            // The crossover retains its own production arch clearance.
             float tilt = Sin(pitch), lean = Sin(roll);
-            for (int i = 0; i < 4; ++i)
+            for (int i = 0; !IsCrossover && i < 4; ++i)
             {
                 float corner = (float)heave - tilt * End(i) + lean * Side(i);
                 float squeeze = contact[i] - .058f - corner;
@@ -45,7 +48,7 @@ PATCH = """            // STREETFEEL PROTOTYPE BEGIN
             }
             for (int i = 0; i < 4; ++i)
             {
-                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - .058f - BumpTravel;
+                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f + BumpTravel);
                 if (heave >= minHeight) continue;
                 heave = minHeight;
                 heaveRate = Max(0, heaveRate);

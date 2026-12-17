@@ -43,9 +43,17 @@ At **Na Knížecí**, look across the [red bus shelters](../docs/unity/Na-Knizec
 
 [Na Konvářce garden flat](../docs/unity/Na-Konvarce-flat.jpg) · [Anděl photographer’s flat](../docs/unity/Andel-flat.jpg) · [Frame a photograph](../docs/unity/Smichov-prints.jpg) · [Listen to the floors](https://raw.githubusercontent.com/alexpaur66-ai/Grand-theft-Valka/main/docs/unity/Footsteps.mp3)
 
-Press **M**, then **Tab** and search for `flat` or `byt`. In the GT, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the pavement and turn to face the [stone steps on the bank](../docs/unity/Na-Konvarce-bank.jpg). Start at the lowest tread and climb through the white arch to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
+Press **M**, then **Tab** and search for `flat` or `byt`. In the car, the pin leads to a stopping place. On foot it points to the entrance. On Na Konvářce, cross to the pavement and turn to face the [stone steps on the bank](../docs/unity/Na-Konvarce-bank.jpg). Start at the lowest tread and climb through the white arch to the red door. At Anděl, look for the arch on the north pavement of Plzeňská. Use **E** at the door to go in and again by the exit to return.
 
 Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for music and **N** for another track. Save a photo with **U**, **Space**, then **U**. Press **E** at the frame above the garden sofa or in the Anděl hall to hang your latest shot for this session. The [room guide](Tools/Flats/README.md) includes the route, controls, offline preview method and Windows checklist.
+
+## Try the second car
+
+Stop at Anděl with **Space**. Press **F5** in the driver’s seat, release the pedals, then drive the same corner in the River blue crossover. Its shorter wheelbase, suspension and gentler acceleration change the feel of that turn. Press **C** for the higher driving position and working gauges. Hold **B** to check behind you.
+
+[View the opening doors](../docs/unity/Crossover-doors.jpg) · [Sit behind the wheel](../docs/unity/Crossover-seat.jpg) · [Car measurements and tests](Tools/PlayerCar/README.md)
+
+You can get out and walk, take pictures, change the paint and try both cars in the rain. The crossover keeps its own colour for the session. It shares the GT’s gearbox and has its own four-cylinder engine sound. The live mirror, gloves, glass droplets and wipers are specific to the GT. Switching cars ends a GT challenge. Stop and press **F5** again to return to the GT.
 
 ## Controls
 
@@ -57,19 +65,19 @@ Try **L** for the ceiling lights, **E** at a reading lamp or stereo, **T** for m
 | Shift + W or S | Manoeuvre slowly, aiming for 15 km/h forward or 8 km/h in reverse |
 | Space | Handbrake |
 | C, hold B | Cycle chase, high chase, bonnet and driver’s seat views, or look back |
-| I | Toggle the live centre mirror in the driver’s seat |
-| O | Show or hide driving gloves in the driver’s seat |
+| I | Toggle the live centre mirror in the GT |
+| O | Show or hide driving gloves in the GT |
 | Drag with the left mouse button, scroll | Look around from the seat or orbit and zoom in chase views |
 | Q, E, H | Signal left or right, or switch on hazards. Tap again to cancel. After a full turn, straightening the wheel cancels the indicator. |
 | G, L | Horn, headlamps |
-| Z | Change paint while stopped in the GT |
-| T, N | Switch Valka Radio on or off in the GT, skip a track |
+| F5, Z | Switch cars or cycle paint while stopped inside the car |
+| T, N | Switch Valka Radio on or off in the car, skip a track |
 | F2 | Pause and mix the engine, road, surroundings and radio |
 | U | Freeze the street to take a photograph, press again to resume |
 | J | Toggle turn hints for the main drive or a routed destination |
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
-| F | Leave a stopped GT or get back in through either clear door |
+| F | Leave a stopped car or get back in through either clear door |
 | E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
 | C, E aboard the tram | Switch seats, request a stop or step off at Nádražní |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
@@ -88,11 +96,11 @@ This preview and the [Plzeňská junction example](../docs/unity/Smichov-atlas.j
 2. Click a row to place your pin, then press **Enter** to resume driving or walking. With the keyboard, use the arrows and press **Enter** twice. From the top of the list, press **↓** twice for **Ženské domovy**, three times for **Na Konvářce south**, four for **Na Knížecí** or five for **Ženské domovy parking**. To search, press **/** and type a name. Accents are optional. Scroll over the results to change pages. The directory includes 47 street names and 16 starting suggestions. The stop names come from a historical timetable.
 3. Drag the map and turn the wheel to zoom. Click the map to snap to a supported road within 15 m. **Shift + click** keeps the exact position. **Locate me** and **Show pin** move only the map. Right-click the map to clear your pin.
 
-In the GT, searching for **Plzeňská**, **Radlická** or **Stroupežnického** places the street pin on the supported part of that road. Searching on foot uses the midpoint of the street’s longest mapped stretch. Getting in or out keeps your pin where you placed it.
+In the car, searching for **Plzeňská**, **Radlická** or **Stroupežnického** places the street pin on the supported part of that road. Searching on foot uses the midpoint of the street’s longest mapped stretch. Getting in or out keeps your pin where you placed it.
 
-**Anděl** and **Křížová** stops, **Bozděchova** and **Kutvirtova** keep their exact pins. In the GT, **Pin nearby road** shows how far you can move the pin to a supported road. Click it to use that point, labelled “Near” with the destination name. Select the original result again to restore the exact pin.
+**Anděl** and **Křížová** stops, **Bozděchova** and **Kutvirtova** keep their exact pins. In the car, **Pin nearby road** shows how far you can move the pin to a supported road. Click it to use that point, labelled “Near” with the destination name. Select the original result again to restore the exact pin.
 
-Mint highlights a route when the GT and pin are both on connected roads. The distance switches to a straight line on foot or away from that network. Follow the gold line for the original hill drive. Street lines and turn hints describe the game. They do not verify current traffic rules, entrances or actual transit service.
+Mint highlights a route when the car and pin are both on connected roads. The distance switches to a straight line on foot or away from that network. Follow the gold line for the original hill drive. Street lines and turn hints describe the game. They do not verify current traffic rules, entrances or actual transit service.
 
 Try these routes in the GT. **Road arrival** marks a point on the road. Find a clear place to stop and check for traffic before crossing.
 
@@ -118,7 +126,7 @@ The pictures are offline layouts of the HUD over district views. See the [hill s
 
 ## Park and explore
 
-Hold **Space** until the GT stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
+Hold **Space** until the car stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
 
 Use **WASD** to walk and strafe. Hold **Shift** to run. Drag either mouse button to look, or use the left and right arrows to turn. Walk along the tram stop, try the pavement on the hill and listen for changes underfoot. Traffic continues while the GT idles. Look both ways before crossing.
 
@@ -153,9 +161,13 @@ The [input adapter](Tools/Editor/WindowsXboxInput.md) has managed tests. Device 
 
 ## A walk around Anděl
 
+From the tram stop, walk west along Plzeňská. Step off the open pavement into the [recessed entrance of Nový Smíchov](../docs/unity/Novy-Smichov-entrance.jpg). The glass doors stay closed. Look across the tracks for the tall narrow windows of the [Smíchov synagogue](../docs/unity/Smichov-synagogue.jpg). Its roof and the neighbouring offices now have different heights.
+
 Follow the curve of Zlatý Anděl under the bakery awning. You can walk all the way behind the row of columns toward metro entrance E6. The glass, columns and station entrance stop you. Switch to photo mode from the GT near the bakery and raise the view. The camera ducks below the awning as you turn.
 
-Start at Anděl, stop and step out with **F**. On the south pavement, look for the hanging Foto sign. Walk along the glass to see the cameras behind its reflections. Cross Plzeňská when the road and tram tracks are clear. Follow the north pavement east toward Štefánikova. Look through the windows below **RESTAURACE** and **BISTRO** for the window bar, the espresso machine and the tables under pendant lamps. The shops stay closed. Press **Y** to cycle to blue hour.
+At Anděl, step out with **F**. Use the marked crossing when the road and tram tracks are clear. Continue about 29 metres north from the far kerb to the black [Fotografie sign](../docs/unity/Fotografie-front.jpg) beside the gallery. Look through the glass for two vintage cameras and five prints. Press **Y** to see [the display at blue hour](../docs/unity/Fotografie-dusk.jpg).
+
+Return to Plzeňská and follow the north pavement east toward Štefánikova. Look through the windows below **RESTAURACE** and **BISTRO** for the window bar, the espresso machine and the tables under pendant lamps. The restaurants are closed to visitors.
 
 Look up at [the corner of Plzeňská and Štefánikova](../docs/unity/Andel-roofline.jpg). Three short balconies face Plzeňská. Turn the corner on foot at blue hour to see [the dining rooms behind the glass](../docs/unity/Andel-dining.jpg). Look for a palm by the host stand, a red booth, the drinks bar and a newspaper on a coffee table. The four rooms and two shades are original interpretations of what might be inside.
 
@@ -196,6 +208,12 @@ Hold **Shift** with the accelerator for a gentle approach to parked cars and nar
 Leave the gold line in Anděl for Stroupežnického and Karla Engliše, or try Kroupova and K Závěrce uphill. Both pairs connect back to the suggested route. Watch for parked cars near the middle of the lane. The map and street labels help you find the way back.
 
 On Pod Závěrkou, approach the curb slowly at an angle. Let the right wheels rise onto the pavement, stop with **Space**, then reverse off. The suspension follows the curve of each tyre over the edge. The [side street checks](Checks/SideStreets/Program.cs) exercise both detours in both directions and the curb manoeuvre at six frame rates.
+
+## Compare the engines
+
+[Listen to both cars in stereo](../docs/unity/Two-cars.mp3). First the Vltava GT, then the crossover at **13.5 seconds**. Each run accelerates on the same stretch of asphalt. Listen for the change as the camera moves inside, the gear changes, and the tyre wash after lifting off. The crossover reaches fourth a little later.
+
+Both cars use the game’s synthesizer and the same scripted pedals. The [cockpit preview](../docs/unity/Crossover-HUD.jpg) combines the game’s instruments and radio display with an offline render of the view from Anděl. The hill challenge requires the GT. These previews use simulated timing.
 
 ## Hear the GT under load
 

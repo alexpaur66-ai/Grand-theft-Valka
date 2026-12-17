@@ -61,6 +61,11 @@ jobs:
             dotnet run --no-build --configuration Release --project "unity/Checks/$wetSuite" -- --wet
           done
 
+      - name: Check the crossover on dry and wet roads
+        run: |
+          dotnet run --no-build --configuration Release --project unity/Checks/Route -- --crossover
+          dotnet run --no-build --configuration Release --project unity/Checks/Route -- --crossover --wet
+
   verify:
     name: Test, package and drive
     runs-on: ubuntu-24.04

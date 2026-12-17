@@ -194,6 +194,7 @@ namespace PragueDrive
         static string HillEndReason(HillRunVoid reason) => reason switch
         {
             HillRunVoid.LeftCar => "You left the GT",
+            HillRunVoid.ChangedCar => "You switched cars",
             HillRunVoid.WrongWay => "Wrong way across the course",
             HillRunVoid.SkippedGate => "A gate was missed",
             HillRunVoid.LeftCourse => "You left the course",

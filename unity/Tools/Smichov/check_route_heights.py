@@ -31,7 +31,9 @@ PLAN_SHA = 'dde576a0f10c9de6d41d5da57617012f0510aadd7f7f99ab25e07abf8469275f'
 # South of Pod Děvínem 38 stone and garden boxes share the camera tops.
 # Two tree trunks join the eastern gardens. Every former contact and
 # ground triangle is retained.
-WALLS_SHA = '745c71df7b4359f2c0b2e75932667e3f6ae195c3fd076e39c271cf7abea8d0f3'
+# Nový Smíchov replaces two frontage boxes with four jamb and glazing
+# contacts. The rest of the wall table and the terrain triangles match.
+WALLS_SHA = '7162939d2b5dce8f4a31c23bc14aea34cc229c8a79141b06722722548dc3f54a'
 
 
 def rms(values):

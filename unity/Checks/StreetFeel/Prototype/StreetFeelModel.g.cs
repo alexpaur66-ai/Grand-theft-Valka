@@ -12,6 +12,15 @@ namespace PragueDrive.Prototype
         public static float BumpRate = 800f, BumpRise = 20000f, BumpDamping = 40f, BumpTravel = .035f;
 
         public const float Axle = 1.24f, Track = .766f, TyreRadius = .309f;
+        internal const float Stopped = .05f;
+        internal const float CrossHingeX = .845f, CrossHingeZ = .765f;
+        public bool IsCrossover { get; private set; }
+        // Distances from the car origin to each hub, in the car frame.
+        // Keep the GT constants above for existing captures and tools.
+        public float HalfWheelbase => IsCrossover ? 1.18584f : Axle;
+        public float HalfTrack => IsCrossover ? .712785f : Track;
+        public float WheelRadius => IsCrossover ? .32391f : TyreRadius;
+        // Both bodies use this conservative street/traffic/parking envelope.
         public const float HalfWidth = .915f, HalfLength = 2.12f;
         public const float ManoeuvreKph = 15, ManoeuvreReverseKph = 8;
         public const float WallX = 8.15f, WallZ = 86f, CurbX = 5f, CurbHeight = .14f;
@@ -79,7 +88,19 @@ namespace PragueDrive.Prototype
             ResetRide();
         }
 
-        // Settle a stopped GT without moving its contact points or rewinding
+        // Same origin and collision envelope. Keep the exact pose, obstacles,
+        // ground and weather. Re-sample the road under the new four tyres.
+        internal bool TrySwitchVehicle()
+        {
+            if (!(BodySpeed <= Stopped)) return false;
+            IsCrossover = !IsCrossover;
+            steer = WheelAngle = 0;
+            Array.Clear(spin, 0, spin.Length);
+            Park();
+            return true;
+        }
+
+        // Settle a stopped car without moving its contact points or rewinding
         // the wheels. Called only after a door and landing are clear.
         internal void Park()
         {
@@ -127,7 +148,7 @@ namespace PragueDrive.Prototype
             float brake = Reversing ? gas : stop;
             float limit = Reversing ? 7f : 24.5f;
             float dip = Sin(PI * shift / ShiftTime);
-            float pull = Reversing ? -3.8f : 5.79f * (1f - .24f * dip * dip);
+            float pull = Reversing ? -3.8f : (IsCrossover ? 5.1f : 5.79f) * (1f - .24f * dip * dip);
             float drag = .32f + .054f * speed + .0011f * speed * speed + rollingResistance;
             // Hill hold keeps a stationary car from creeping between brake and throttle.
             float slope = speed >= .1f || drive > .05f ? 9.81f * grade / Sqrt(1f + grade * grade) : 0;
@@ -166,15 +187,15 @@ namespace PragueDrive.Prototype
             float fullLock = .637f / (1 + .0049f * speed * speed);
             steer = Approach(steer, turn * fullLock, Abs(turn) > .01f ? 10f : 16f);
             float sc = Cos(steer), ss = Sin(steer);
-            float frontSlip = Speed * ss - (sideSpeed + yawRate * Axle) * sc;
-            float rearSlip = yawRate * Axle - sideSpeed;
+            float frontSlip = Speed * ss - (sideSpeed + yawRate * HalfWheelbase) * sc;
+            float rearSlip = yawRate * HalfWheelbase - sideSpeed;
             float reference = Max(3.5f, speed);
             float grip = availableGrip * (1f - .15f * brake);
             float front = Clamp(90f * frontSlip / reference, -5.65f * grip, 5.65f * grip);
             float rearLimit = 6.1f * grip * (1f - .65f * hand);
             float rear = Clamp((94f - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
             float lateral = front * sc + rear;
-            float torque = Axle * (front * sc - rear);
+            float torque = HalfWheelbase * (front * sc - rear);
             // The lighter rear brake carries speed into the slide. Allow a
             // little extra yaw with the rear locked, keeping the exit catchable.
             float yawLimit = Min(2.1f, (11.2f * grip + hand) / Max(1f, speed));
@@ -231,20 +252,20 @@ namespace PragueDrive.Prototype
         }
 
         // Wheel order is front left, front right, rear left, rear right.
-        static float Side(int i) => (i & 1) == 0 ? -Track : Track;
-        static float End(int i) => i < 2 ? Axle : -Axle;
+        internal float Side(int i) => (i & 1) == 0 ? -HalfTrack : HalfTrack;
+        internal float End(int i) => i < 2 ? HalfWheelbase : -HalfWheelbase;
         public float WheelRollAngle(int index) => spin[index];
 
         public float WheelSteerAngle(int index)
         {
             if (index >= 2) return 0f;
             float tan = Tan(steer);
-            return Atan2(tan, 1f - Side(index) * tan / (2f * Axle)) * Degrees;
+            return Atan2(tan, 1f - Side(index) * tan / (2f * HalfWheelbase)) * Degrees;
         }
 
         void UpdateWheels()
         {
-            float factor = Dt * Degrees / TyreRadius;
+            float factor = Dt * Degrees / WheelRadius;
             WheelAngle = (WheelAngle + Speed * factor) % 360f;
             for (int i = 0; i < 4; ++i)
             {
@@ -268,7 +289,7 @@ namespace PragueDrive.Prototype
         public float Roll => roll * Degrees;   // Positive raises the right side.
         public float Bump { get; private set; }
         public DriveSurfaceKind Surface { get; private set; }
-        public float WheelHeight(int index) => contact[index] + TyreRadius;
+        public float WheelHeight(int index) => contact[index] + WheelRadius;
 
         /// <summary>Fraction of the four wheel centres over this material.</summary>
         public float SurfaceWeight(DriveSurfaceKind kind)
@@ -329,8 +350,9 @@ namespace PragueDrive.Prototype
             }
             // Project the rolling arc onto the four corners of the tread.
             // The shoulders pick up shallow approaches. Even a 20 cm step
-            // first touches this tyre less than 29 cm ahead of the hub.
-            const float reach = .29f, shoulder = .08f;
+            // first touches within sqrt(2 * radius * height - height²).
+            float reach = IsCrossover ? .30f : .29f;
+            const float shoulder = .08f;
             float y = centre.Height;
             for (int i = 0; i < 4; i++)
             {
@@ -355,7 +377,7 @@ namespace PragueDrive.Prototype
                 }
                 if (high - low < .02f || high - low > .20f) continue;
                 float d = (inner + outer) * .5f * reach;
-                y = Max(y, high + Sqrt(TyreRadius * TyreRadius - d * d) - TyreRadius);
+                y = Max(y, high + Sqrt(WheelRadius * WheelRadius - d * d) - WheelRadius);
             }
             return y;
         }
@@ -411,8 +433,8 @@ namespace PragueDrive.Prototype
             else if (materials[2] == materials[3] && materials[0] != materials[1]) Surface = materials[2];
             roadGrip = .25f * grip;
             rollingResistance = .25f * drag;
-            grade = Clamp((contact[0] + contact[1] - contact[2] - contact[3]) / (4f * Axle), -.3f, .3f);
-            bank = Clamp((contact[1] + contact[3] - contact[0] - contact[2]) / (4f * Track), -.3f, .3f);
+            grade = Clamp((contact[0] + contact[1] - contact[2] - contact[3]) / (4f * HalfWheelbase), -.3f, .3f);
+            bank = Clamp((contact[1] + contact[3] - contact[0] - contact[2]) / (4f * HalfTrack), -.3f, .3f);
             // Limit the extra deceleration to 4 m/s², even when a whole
             // axle meets the lip within one physics tick.
             Speed = Resist(Speed, Min(4f * Dt, Min(.14f * Abs(Speed), .45f * rise)));
@@ -446,8 +468,9 @@ namespace PragueDrive.Prototype
             // heave, pitch and roll, so one wheel on a kerb tips the body
             // instead of lifting all of it in one tick. The rigid stop
             // remains, BumpTravel deeper, to bound visible wheel intrusion.
+            // The crossover retains its own production arch clearance.
             float tilt = Sin(pitch), lean = Sin(roll);
-            for (int i = 0; i < 4; ++i)
+            for (int i = 0; !IsCrossover && i < 4; ++i)
             {
                 float corner = (float)heave - tilt * End(i) + lean * Side(i);
                 float squeeze = contact[i] - .058f - corner;
@@ -460,7 +483,7 @@ namespace PragueDrive.Prototype
             }
             for (int i = 0; i < 4; ++i)
             {
-                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - .058f - BumpTravel;
+                float minHeight = contact[i] + tilt * End(i) - lean * Side(i) - (IsCrossover ? .032f : .058f + BumpTravel);
                 if (heave >= minHeight) continue;
                 heave = minHeight;
                 heaveRate = Max(0, heaveRate);

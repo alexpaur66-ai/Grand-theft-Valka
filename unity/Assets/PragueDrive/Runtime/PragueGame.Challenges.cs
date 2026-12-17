@@ -59,7 +59,7 @@ namespace PragueDrive
         }
 
         // A vehicle switch invalidates the current attempt without moving the pin or erasing bests.
-        internal void ChallengeVehicleChanged(bool isGt) => Challenges?.SetVehicle(Car, isGt);
+        internal void ChallengeVehicleChanged(bool isGt) => Challenges?.SetVehicle(isGt);
 
         void ChallengeExit()
         {

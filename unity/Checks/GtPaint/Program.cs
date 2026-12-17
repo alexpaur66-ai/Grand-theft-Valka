@@ -95,6 +95,12 @@ static class Program
         Check(body.Writes == 8 && bonnet.Writes == 8, "One update per renderer per selection");
         Check(paint.Select(2) == "Burgundy" && body.Writes == 9 && body.Tint?.Value == bonnet.Tint?.Value
             && paint.Cycle() == "Ivory", "Resume from saved finish");
+        var other = new MeshRenderer();
+        var cross = new GtPaint(other);
+        Check(cross.Select(1) == "River blue" && other.Tint?.Value == (.028f, .226f, .39f, 1f) &&
+              cross.Cycle() == "Chilli red" && cross.Cycle() == "Forest green" &&
+              cross.Cycle() == "Porcelain" && !other.Tint.HasValue && paint.Index == 3,
+              "Crossover paint must not alter the GT");
         Console.WriteLine("PASS  GT body and cockpit enamel, four finishes, paired overrides and return to copper");
     }
 }

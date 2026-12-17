@@ -1,0 +1,135 @@
+{
+ "model_buildings_on_outline": 2,
+ "model_months": [
+  "200908"
+ ],
+ "ground_median_lidar_m": 195.84,
+ "regions": {
+  "part 462553991 (height=18, gabled)": {
+   "area_m2": 191.2,
+   "roof_cover": 0.98,
+   "top_m": 13.57,
+   "p90_m": 13.26,
+   "median_m": 12.07,
+   "lowest_m": 9.99
+  },
+  "part 462553992 (height=20)": {
+   "area_m2": 104.4,
+   "roof_cover": 1.0,
+   "top_m": 16.88,
+   "p90_m": 16.03,
+   "median_m": 14.69,
+   "lowest_m": 10.05
+  },
+  "part 462553993 (height=23, pyramidal)": {
+   "area_m2": 64.1,
+   "roof_cover": 1.0,
+   "top_m": 16.64,
+   "p90_m": 15.91,
+   "median_m": 14.89,
+   "lowest_m": 10.84
+  },
+  "20 m part outside the 23 m part": {
+   "area_m2": 40.3,
+   "roof_cover": 1.0,
+   "top_m": 16.88,
+   "p90_m": 16.24,
+   "median_m": 14.52,
+   "lowest_m": 10.05
+  },
+  "outline outside every part (OSM height=8)": {
+   "area_m2": 269.9,
+   "roof_cover": 0.71,
+   "top_m": 15.06,
+   "p90_m": 12.94,
+   "median_m": 9.95,
+   "lowest_m": 7.08
+  }
+ },
+ "roof_faces": [
+  {
+   "area_on_outline_m2": 37.3,
+   "lowest_m": 14.16,
+   "highest_m": 16.91,
+   "slope": 0.49,
+   "region": [
+    "part 462553992 (height=20)",
+    "part 462553993 (height=23, pyramidal)"
+   ]
+  },
+  {
+   "area_on_outline_m2": 23.1,
+   "lowest_m": 14.16,
+   "highest_m": 16.91,
+   "slope": 0.39,
+   "region": [
+    "part 462553992 (height=20)",
+    "part 462553993 (height=23, pyramidal)"
+   ]
+  },
+  {
+   "area_on_outline_m2": 19.5,
+   "lowest_m": 14.16,
+   "highest_m": 16.91,
+   "slope": 0.42,
+   "region": [
+    "part 462553992 (height=20)",
+    "20 m part outside the 23 m part"
+   ]
+  },
+  {
+   "area_on_outline_m2": 145.6,
+   "lowest_m": 9.8,
+   "highest_m": 13.57,
+   "slope": 0.53,
+   "region": [
+    "part 462553991 (height=18, gabled)"
+   ]
+  },
+  {
+   "area_on_outline_m2": 66.8,
+   "lowest_m": 9.9,
+   "highest_m": 13.57,
+   "slope": 0.57,
+   "region": [
+    "part 462553991 (height=18, gabled)"
+   ]
+  },
+  {
+   "area_on_outline_m2": 64.9,
+   "lowest_m": 9.9,
+   "highest_m": 13.57,
+   "slope": 0.55,
+   "region": [
+    "part 462553991 (height=18, gabled)"
+   ]
+  },
+  {
+   "area_on_outline_m2": 31.2,
+   "lowest_m": 12.94,
+   "highest_m": 12.94,
+   "slope": 0.0,
+   "region": [
+    "outline outside every part (OSM height=8)"
+   ]
+  },
+  {
+   "area_on_outline_m2": 19.1,
+   "lowest_m": 9.8,
+   "highest_m": 9.82,
+   "slope": 0.0,
+   "region": [
+    "outline outside every part (OSM height=8)"
+   ]
+  },
+  {
+   "area_on_outline_m2": 73.3,
+   "lowest_m": 7.08,
+   "highest_m": 7.08,
+   "slope": 0.0,
+   "region": [
+    "outline outside every part (OSM height=8)"
+   ]
+  }
+ ]
+}

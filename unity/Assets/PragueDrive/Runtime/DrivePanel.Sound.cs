@@ -7,10 +7,10 @@ namespace PragueDrive
         internal bool Mixing { get; private set; }
         bool movingFader, quickMix;
         int selectedBus;
-        static readonly string[] Channels = { "MASTER", "GT ENGINE", "ROAD", "SURROUNDINGS", "VALKA RADIO" };
+        static readonly string[] Channels = { "MASTER", "ENGINE", "ROAD", "SURROUNDINGS", "VALKA RADIO" };
         static readonly string[] Sources = {
             "All sound", "Motor, gears and horn", "Tyres, wind and bumps",
-            "Tram, traffic, rain and steps", "T in the GT to switch on"
+            "Tram, traffic, rain and steps", "T in the car to switch on"
         };
 
         internal void OpenMix(bool quick)

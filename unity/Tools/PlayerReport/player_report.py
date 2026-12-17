@@ -29,6 +29,10 @@ FRAME_SAMPLES = 48 * 27
 FAILURE_REASONS = frozenset({
     "bootstrap_or_focus_timeout", "camera_image_blank_or_flat",
     "camera_unavailable", "controls_interrupted", "district_load_error",
+    "crossover_interrupted", "crossover_timeout", "crossover_setup_failed",
+    "crossover_switch_failed", "crossover_eye_failed", "crossover_walk_failed",
+    "crossover_reentry_failed", "crossover_pause_failed", "crossover_photo_failed",
+    "crossover_drive_failed", "crossover_recovery_failed", "crossover_return_failed",
     "drive_did_not_resume", "drive_interrupted", "drive_timeout",
     "driver_view_failed", "entry_failed", "error_pink_visible", "exit_failed",
     "explorer_open_failed", "explorer_pin_failed", "explorer_resume_failed",
