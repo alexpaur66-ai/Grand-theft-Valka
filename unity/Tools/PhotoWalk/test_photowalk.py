@@ -16,6 +16,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import bake_guide
 import photowalk as P  # noqa: E402
 import world as Wd  # noqa: E402
 
@@ -46,6 +47,28 @@ def wall(z, x0, x1, y0, y1):
     """Two triangles of a vertical wall at z between x0..x1 and y0..y1."""
     a, b, c, d = (x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)
     return [(a, b, c), (a, c, d)]
+
+
+class Sampling(unittest.TestCase):
+    def test_surface_share_independent_of_triangle_count(self):
+        spec = dict(id='panel', target=dict(kind='mesh', batches=['t'],
+                    box=[[-1, -1, -1], [11, 2, 2]]))
+        for pieces in (1, 3, 9, 180):
+            # A 9 m² wall adjoining one square metre of glass. Split only
+            # the wall, spanning both sides of the 256-ray budget.
+            faces = wall(1, 9, 10, 0, 1)
+            for j in range(pieces):
+                faces.extend(wall(1, 9 * j / pieces, 9 * (j + 1) / pieces, 0, 1))
+            w = Synthetic(faces)
+            w.double_sided = np.ones(len(faces), bool)
+            w.normal = np.zeros((len(faces), 3))
+            w.names[:2] = ['t light'] * 2
+            for count in (P.SEARCH_SAMPLES, P.FULL_SAMPLES):
+                pts, norms, lamp, _ = P.target_samples(w, spec, count)
+                self.assertEqual(len(pts), count)
+                self.assertEqual(len(norms), count)
+                np.testing.assert_array_equal(lamp, pts[:, 0] >= 9)
+                self.assertAlmostEqual(lamp.mean(), .1, delta=1 / count)
 
 
 class Conventions(unittest.TestCase):
@@ -234,6 +257,10 @@ class Table(unittest.TestCase):
         for r in self.rows:
             if r['look'] == 'afternoon' and r['lit_fraction']:
                 self.assertGreater(float(r['light_offset_deg']), 90, r['id'])
+
+    def test_guide_matches_the_measured_views(self):
+        self.assertEqual(bake_guide.extract(), bake_guide.OUT.read_text(encoding="utf-8"))
+        self.assertEqual(set(i for i, _ in bake_guide.STOPS.values()), set(range(8)))
 
     def test_reach_table_covers_every_view(self):
         with (HERE / 'reach.csv').open(encoding='utf-8') as f:

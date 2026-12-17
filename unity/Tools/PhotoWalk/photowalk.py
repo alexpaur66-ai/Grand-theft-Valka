@@ -40,6 +40,8 @@ SURFACES = {0: 'asphalt', 1: 'cobble', 2: 'sidewalk', 3: 'grass', 4: 'gravel'}
 # FreeDriveMap.cs: the walker stops 2 m inside the district boundary.
 WEST, EAST, NORTH, SOUTH = -432., 336., 192., -2160.
 
+# Lock a tested camera mark with radius=0 when the composition relies on
+# a particular sight line. It still has to pass the same surface and FOV tests.
 # Authored landmarks. 'mesh' targets use triangles of the named batches
 # inside the box; 'sky' targets are points on the skyline layer (map
 # positions from Architecture/Horizon), tested against meshes up to the
@@ -47,7 +49,7 @@ WEST, EAST, NORTH, SOUTH = -432., 336., 192., -2160.
 VIEWS = [
     dict(id='andel-golden-corner', district='Anděl', look='afternoon',
          landmark='Zlatý Anděl', detail='glass corner and bronze bands over Nádražní',
-         brief='Stand clear of the tram stop and let the glass corner fill the frame; keep the bronze bands level.',
+         brief='Keep the bronze bands level as the glass corner curves towards the photo shop.',
          target=dict(kind='mesh', batches=('Architecture/Andel:Curtain wall', 'Architecture/Andel:Bronze'),
                      box=((-36, 0, -46), (-8, 27, -14))),
          seed=(-58, 4), radius=16, distance=(25, 70)),
@@ -57,13 +59,13 @@ VIEWS = [
          target=dict(kind='mesh', batches=('Architecture/Andel:Soffit lights', 'Architecture/Andel:Shop glass',
                                            'Architecture/Andel:Retail displays'),
                      box=((-36, 0, -38), (22, 5, -14))),
-         seed=(-10, 6), radius=14, distance=(15, 60)),
+         seed=(-1, 10), radius=0, distance=(15, 60)),
     dict(id='domovy-letters-dusk', district='Ženské domovy', look='blue_hour',
          landmark='Ženské domovy', detail='raised name and warm light over the main entrance',
-         brief='From the north-court path at blue hour, centre the stone portal so the name sits under the lit diffuser.',
+         brief='At blue hour, frame the raised name above the warm entrance light from the north court.',
          target=dict(kind='mesh', batches=('Smichov/Domovy:Domovy · metalwork', 'Smichov/Fixtures:Furniture 03'),
                      box=((-79, 6, -374.3), (-75, 11, -373.2))),
-         seed=(-77.5, -364), radius=8, distance=(5, 20)),
+         seed=(-77.5, -364), radius=0, distance=(5, 20)),
     dict(id='domovy-court-wing', district='Ženské domovy', look='afternoon',
          landmark='Ženské domovy', detail='sunlit east wing across the north court',
          brief='With the afternoon sun behind you, fit the full height of the east wing across the north court.',
@@ -75,7 +77,7 @@ VIEWS = [
          brief='From the south end of the middle island, look along the shelter so its red columns recede in a line.',
          target=dict(kind='mesh', batches=('Smichov/Terminal:Na Knížecí canopies solid',),
                      obox=(47.98, -364.30, 11.41, 32.5, 6.0, 0, 7)),
-         seed=(40.5, -406), radius=10, distance=(15, 70)),
+         seed=(50.5, -406), radius=0, distance=(15, 70)),
     dict(id='knizeci-bay-lights-night', district='Na Knížecí', look='night',
          landmark='Na Knížecí bus station', detail='bay lights under the shelter roofs',
          brief='At night, stand off the north end of the islands and follow the rows of bay lights under the roofs.',
@@ -84,13 +86,13 @@ VIEWS = [
          seed=(56, -326), radius=12, distance=(10, 70)),
     dict(id='konvarce-vysehrad', district='Na Konvářce', look='afternoon',
          landmark='Vyšehrad, Basilica of Saints Peter and Paul', detail='both spires above the far bluff',
-         brief='From the verge by the south pavement, step until both spires clear the garage roof; use the longest lens.',
+         brief='Use the longest lens from the verge where both spires clear the garage roof.',
          target=dict(kind='sky', points=[(982.86, y, -834.33) for y in (72.35, 77.35, 82.35, 87.35, 92.35)] +
                                         [(981.81, y, -851.19) for y in (72.35, 77.35, 82.35, 87.35, 92.35)]),
          seed=(32.697, -2104.482), radius=6, distance=(0, 1e9)),
     dict(id='konvarce-pankrac-dusk', district='Na Konvářce', look='blue_hour',
          landmark='Pankrác, City Tower', detail='the tower against the evening sky over the garages',
-         brief='At blue hour, look east over the garage roofs and set the tower a third in from the edge.',
+         brief='Look east from the hill at blue hour. Fill the upper half with the Pankrác skyline.',
          target=dict(kind='sky', points=[(2315.0, y, -2405.5) for y in np.linspace(127.8, 182.3, 8).round(2)]),
          seed=(34.2, -2108.19), radius=6, distance=(0, 1e9)),
 ]
@@ -146,8 +148,13 @@ def target_samples(world, spec, count):
     # Shading normals from the pack; double-sided batches face both ways (zero).
     n = np.where(world.double_sided[ids][:, None], 0., world.normal[ids])
     rng = np.random.default_rng(143)
-    pick = rng.choice(len(ids), size=min(count, len(ids)), replace=False, p=area / area.sum())
-    pick.sort()
+    if not len(ids) or count <= 0:
+        raise ValueError(f'{spec["id"]}: expected a positive area and a sample budget')
+    # Stratify over surface area. A large face can get multiple rays, even
+    # when the mesh has fewer triangles than the requested sample budget.
+    cumulative = np.cumsum(area, dtype=np.float64)
+    location = (np.arange(count) + rng.random(count)) * (cumulative[-1] / count)
+    pick = np.searchsorted(cumulative, location, side='right')
     # A random point inside each picked triangle, also seeded.
     r1, r2 = rng.random(len(pick)), rng.random(len(pick))
     s = np.sqrt(r1)

@@ -16,7 +16,7 @@
   "konvarce-vysehrad",
   "konvarce-pankrac-dusk"
  ],
- "min_visible_fraction": 0.199,
+ "min_visible_fraction": 0.102,
  "conventions": {
   "axes": "metres, +X east, +Y up, +Z north",
   "yaw": "clockwise from north (+Z), Unity Euler Y",
