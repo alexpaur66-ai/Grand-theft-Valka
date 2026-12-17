@@ -19,6 +19,8 @@ namespace PragueDrive
         public uint TramCabinEpoch;
         public TramDoorListener TramDoors, ReturnTramDoors;
         public GtDoorListener GtDoors { get; set; }
+        /// <summary>Whose doors GtDoors describes; picks the door voicing.</summary>
+        public CarDoorBody DoorBody { get; set; }
         public CityClockListener Clock { get; set; }
         public HillCourtsListener HillCourts { get; set; }
         public WalkSignalListener WalkSignal { get; set; }
@@ -255,7 +257,7 @@ namespace PragueDrive
         uint heardCabinEpoch;
         MixRamp rideMix;
         bool rideWasMuted;
-        readonly GtDoorSound gtDoors;
+        readonly CarDoorSound gtDoors;
         readonly CityClockSound clock;
         readonly HillCourtsSound hillCourts;
         readonly CourtCrockery crockery;
@@ -281,7 +283,7 @@ namespace PragueDrive
             returnTram = new TramVoice(sampleRate, 2479, 0x85EBCA6Bu, .97f, returning: true);
             railTyres = new RailTyreSound(sampleRate);
             tramCabin = new TramCabinSound(sampleRate, TramCabinTrack.WayJoints, TramCabinTrack.ReturnWayJoints);
-            gtDoors = new GtDoorSound(sampleRate);
+            gtDoors = new CarDoorSound(sampleRate);
             clock = new CityClockSound(sampleRate);
             hillCourts = new HillCourtsSound(sampleRate, includeCourt: false);
             crockery = new CourtCrockery(sampleRate);
@@ -342,7 +344,7 @@ namespace PragueDrive
             if (enabled && frame.Chime != lastChime) clock.Strike();
             lastChime = frame.Chime;
             float gain = enabled ? 1 : 0;
-            gtDoors.MixInto(stereo, 2, frame.GtDoors, gain * 1.65f, cabin, frame.Paused);
+            gtDoors.MixInto(stereo, 2, frame.GtDoors, frame.DoorBody, gain * 1.65f, cabin, frame.Paused);
             if (garage.Active) stereo.CopyTo(garageDoors);
             // At the closest street this is still more than 900 m away.
             clock.MixInto(stereo, 2, frame.Clock, gain * 2, frame.Paused);

@@ -26,7 +26,7 @@ namespace PragueDrive
         /// <summary>Listener position, used to detect travel.</summary>
         public readonly float X, Z;
 
-        GtDoorListener(float left, float right, float lh, float lhp, float le, float lep,
+        internal GtDoorListener(float left, float right, float lh, float lhp, float le, float lep,
             float rh, float rhp, float re, float rep, float x, float z)
         {
             Left = left;

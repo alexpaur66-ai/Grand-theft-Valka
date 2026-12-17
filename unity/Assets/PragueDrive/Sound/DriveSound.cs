@@ -177,8 +177,12 @@ namespace PragueDrive
                 frame.HillCourts = HillCourtsAcoustics.At(at.x, at.y, at.z, right.x, right.z, closed, rain, daylight, sight);
             }
             if (car != null)
-                frame.GtDoors = GtDoorListener.At(leftDoor, rightDoor, car.X, car.Z, car.Yaw,
-                    at.x, at.z, right.x, right.z, car.IsCrossover);
+            {
+                // The saloon packet sets CarDoorBody.Saloon here once it is drivable.
+                frame.DoorBody = car.IsCrossover ? CarDoorBody.Crossover : CarDoorBody.Gt;
+                frame.GtDoors = CarDoorListener.At(frame.DoorBody, leftDoor, rightDoor, car.X, car.Z, car.Yaw,
+                    at.x, at.z, right.x, right.z);
+            }
             if (crowd != null && !paused && Volume > 0)
                 frame.Murmur = crowd.Conversations(at.x, at.z, right.x, right.z);
             void HearTram(StreetTram source, out TramExterior exterior, out TramDoorListener doors)
