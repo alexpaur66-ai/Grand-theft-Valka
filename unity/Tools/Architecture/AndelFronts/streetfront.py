@@ -5,6 +5,7 @@ import math
 import numpy as np
 
 from . import front
+from AndelGlazing import bookwindow as glazing
 
 KEY = front.KEY
 STONE = 'b8aa96'
@@ -147,8 +148,9 @@ def shopfront(face, start, end, door, grade, base, bottom, section, i, doors):
                 display = 'shop', 2 if near['use'] == 'shop=books' else 6
         mid = (left+right)/2
         tint = 'b3b9b5' if display[0] == 'office' else 'cbc3b3'
-        for a, b in ((left, mid), (mid, right)):
-            face.panel(a, b, sill, head, RECESS, tint, display)
+        if not glazing.claim(face, section, start, end, left, right, sill, head, RECESS):
+            for a, b in ((left, mid), (mid, right)):
+                face.panel(a, b, sill, head, RECESS, tint, display)
         face.ledge(mid-.028, mid+.028, sill, head, RECESS+.064, ZINC, inset=RECESS)
         face.ledge(left, right, sill-.062, sill, -.063, BASE, inset=RECESS)
     face.panel(left, right, head, top-.047, RECESS, '788886', ('office', tile))

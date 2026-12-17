@@ -78,6 +78,9 @@ namespace UnityEngine
         internal void Pause() => paused = true;
         internal void UnPause() => paused = false;
         internal void Stop() { paused = false; LastCue = null; }
+        internal bool loop;
+        internal AudioClip clip;
+        internal void Play() { if (!paused) LastCue = clip; }
     }
     class GameObject : Object
     {

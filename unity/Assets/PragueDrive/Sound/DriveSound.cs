@@ -14,6 +14,8 @@ namespace PragueDrive
     {
         [Range(0, 1)] public float Volume = .8f;
         public bool Cockpit;
+        // PragueGame sets this while the dry Morning look is active.
+        public bool Morning;
         CityClockScore clock;
         SignalController junction;
         int walkSouth = -1;
@@ -172,6 +174,7 @@ namespace PragueDrive
             float closed = HillCourtsAcoustics.Enclosure(indoor || riding, Cockpit, leftDoor, rightDoor);
             if (indoor && !riding) closed *= roomEnclosure;
             frame.WalkSignal = WalkSignalListener.At(walkCue, at.x, at.z, right.x, right.z, closed);
+            frame.Morning = MorningListener.At(Morning, rain, at.x, at.z, right.x, right.z, closed);
             if (!paused && Volume > 0 && levels[MixBus.Ambience] > 0 && levels[MixBus.Master] > 0)
             {
                 frame.HillCourts = HillCourtsAcoustics.At(at.x, at.y, at.z, right.x, right.z, closed, rain, daylight, sight);

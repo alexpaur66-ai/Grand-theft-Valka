@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Game>../../../../Assets/PragueDrive</Game>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Game)/Geography/*.cs" />
+    <Compile Include="$(Game)/Simulation/*.cs" />
+    <Compile Include="$(Game)/Walking/*.cs" />
+    <Compile Include="$(Game)/Flats/FlatPlan.cs" />
+    <Compile Include="$(Game)/Flats/GardenVent.cs" />
+    <Compile Include="../Runtime/HillKettle.cs" />
+    <None Include="$(Game)/Resources/Flats/HillPlan.csv" Link="HillPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Game)/Resources/Flats/CityPlan.csv" Link="CityPlan.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../anchors.json" Link="anchors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

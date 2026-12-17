@@ -1,0 +1,61 @@
+Autopilot steer sign 1, worst offset on Ostrovského 0.63 m
+Lane surfaces under the wheels (asphalt, cobble, footway, grass, gravel), 30 km/h:
+  Radlická                 100 % 0 % 0 % 0 % 0 %  (40 s)
+  Radlická north junction  100 % 0 % 0 % 0 % 0 %  (31 s)
+  Dobříšská south          100 % 0 % 0 % 0 % 0 %  (40 s)
+  Dobříšská north          100 % 0 % 0 % 0 % 0 %  (40 s)
+  Kroupova                 100 % 0 % 0 % 0 % 0 %  (21 s)
+  Kováků                   100 % 0 % 0 % 0 % 0 %  (29 s)
+  Ostrovského              100 % 0 % 0 % 0 % 0 %  (40 s)
+  Na Konvářce              100 % 0 % 0 % 0 % 0 %  (24 s)
+  Radlická to Anděl        100 % 0 % 0 % 0 % 0 %  (20 s)
+  Křížová downhill         100 % 0 % 0 % 0 % 0 %  (40 s)
+  Křížová uphill           100 % 0 % 0 % 0 % 0 %  (39 s)
+(-96,-8) (-84,-6) (-72,-2) (-58,-4) (-46,0) (-34,4) (-22,-408) (-14,2) (-2,0) 
+  baked ground, 2 m grid cells: asphalt 116120 m², cobble 676, footway 164172, grass 1277336, gravel 1696
+  within 8 m of Radlická                 nearest cobble 99.00 footway 1.50 grass 3.00 gravel 99.00 m; samples a/c/f/g/g 16419/0/5317/6994/0
+  within 8 m of Radlická north junction  nearest cobble 99.00 footway 2.00 grass 3.50 gravel 99.00 m; samples a/c/f/g/g 5572/0/1918/635/0
+  within 8 m of Dobříšská south          nearest cobble 99.00 footway 1.50 grass 2.75 gravel 99.00 m; samples a/c/f/g/g 8308/0/3451/4101/0
+  within 8 m of Dobříšská north          nearest cobble 99.00 footway 1.25 grass 2.75 gravel 99.00 m; samples a/c/f/g/g 8772/0/3256/2987/0
+  within 8 m of Kroupova                 nearest cobble 99.00 footway 2.00 grass 3.25 gravel 99.00 m; samples a/c/f/g/g 2126/0/1043/2031/0
+  within 8 m of Kováků                   nearest cobble 99.00 footway 2.00 grass 3.50 gravel 99.00 m; samples a/c/f/g/g 3150/0/2460/1995/0
+  within 8 m of Ostrovského              nearest cobble 99.00 footway 1.50 grass 3.00 gravel 99.00 m; samples a/c/f/g/g 5083/0/2952/3405/0
+  within 8 m of Na Konvářce              nearest cobble 99.00 footway 1.50 grass 2.75 gravel 99.00 m; samples a/c/f/g/g 2432/0/1419/2454/0
+  within 8 m of Radlická to Anděl        nearest cobble 99.00 footway 1.25 grass 2.75 gravel 99.00 m; samples a/c/f/g/g 3060/0/2331/4/0
+  within 8 m of Křížová downhill         nearest cobble 99.00 footway 1.50 grass 2.75 gravel 99.00 m; samples a/c/f/g/g 5194/0/3156/2960/0
+  within 8 m of Křížová uphill           nearest cobble 99.00 footway 1.50 grass 2.75 gravel 99.00 m; samples a/c/f/g/g 4524/0/2873/2678/0
+  Ostrovského        crossover 84 m, max 0.7 m off lane, seams 0, cobble 0 % footway 0 % grass 0 %; layer -57.6 dBFS RMS vs mix -28.9, mix peak -15.0 dBFS
+PASS  Ostrovského: no clipping in the full mix
+  Na Konvářce        GT        51 m, max 1.3 m off lane, seams 6, cobble 0 % footway 39 % grass 0 %; layer -47.8 dBFS RMS vs mix -23.3, mix peak -8.2 dBFS
+PASS  Na Konvářce: no clipping in the full mix
+  Dobříšská south    crossover 33 m, max 2.8 m off lane, seams 6, cobble 0 % footway 42 % grass 31 %; layer -52.2 dBFS RMS vs mix -29.5, mix peak -14.3 dBFS
+PASS  Dobříšská south: no clipping in the full mix
+  Křížová downhill   GT        74 m, max 0.6 m off lane, seams 0, cobble 0 % footway 0 % grass 0 %; layer -55.9 dBFS RMS vs mix -22.4, mix peak -7.3 dBFS
+PASS  Křížová downhill: no clipping in the full mix
+  parked: layer peak over the last 2 s 0.00E+000
+PASS  Parked: the layer adds exactly nothing at rest
+PASS  Seam at rest: a material change while stopped is silent
+  Na Konvářce kerb pass at 20 km/h: 6 single-wheel material changes, each blended over 0.22 m of that wheel's travel
+  Radlická rails on cobbles: 8 rail contacts, 91 joints skipped, 386 joints played, 0 frames with a joint and a rail together
+PASS  Rails: joints under a wheel are skipped while it crosses a rail
+  cobbles reverse 2 m/s: 72 joints/s (4 wheels × speed / pitch = 73); RMS -48.5 dBFS
+PASS  Cobbles reverse 2 m/s: joint rate follows travelled distance
+  cobbles crawl 1 m/s: 37 joints/s (4 wheels × speed / pitch = 36); RMS -57.6 dBFS
+PASS  Cobbles crawl 1 m/s: joint rate follows travelled distance
+  cobbles 50 km/h: 504 joints/s (4 wheels × speed / pitch = 505); RMS -24.3 dBFS
+PASS  Cobbles 50 km/h: joint rate follows travelled distance
+PASS  Below 0.25 m/s nothing starts
+  cobbles at 30 km/h, outside: dry -33.1, wet -33.1, cabin -36.5 dBFS; high share dry 0.022 wet 0.017 cabin 0.016; layer vs full mix outside -11.9 dB, cabin -14.4 dB
+PASS  Wet and cabin both soften the stone tick
+  Křížová downhill coasting: 87 m, mix peak -6.1 dBFS, layer -51.6 dBFS
+PASS  Descent: finite, unclipped
+  22050 Hz: +0.03 dB vs 48 kHz
+  44100 Hz: -0.18 dB vs 48 kHz
+  96000 Hz: -+0.00 dB vs 48 kHz
+PASS  Sample rates 22.05-96 kHz within 0.75 dB of 48 kHz
+  layer alone, peak at 72 km/h on any surface -16.0 dBFS
+PASS  Layer headroom: peak below -12 dBFS before the mixer
+  cost 176 ns per sample (whole DriveSynth 512 ns, Release, this container); 0 B allocated over 10 s
+PASS  No allocation in Prepare or Mix
+PASS  Pause: silent after 5 ms
+All checks passed

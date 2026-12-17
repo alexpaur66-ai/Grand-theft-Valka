@@ -1,0 +1,40 @@
+PASS  Use point matches kettle.py within 1 mm
+PASS  Switch and rocker hinge match kettle.py within 1 mm
+PASS  Steam root matches kettle.py within 1 mm
+PASS  Owns E at the nearest standing point in front of the counter (-0.715, 6.287)
+PASS  Owns E from beside the cup
+PASS  Out of reach 0.89 m from the switch
+PASS  Turntable keeps E
+PASS  Reading lamp keeps E
+PASS  Not from the entrance stair
+PASS  Only in the garden flat
+      kettle owns 2.27 m² of plan, 0.41 m² where a walker fits; nearest fitting centre 0.437 m from the switch
+PASS  A walker can stand and use it; never shares a cell with the vent, lamp, record player, frame or exit
+PASS  30 Hz: one on-click, clicks itself off once at 40.000 s, then off
+PASS  60 Hz: one on-click, clicks itself off once at 40.016 s, then off
+PASS  144 Hz: one on-click, clicks itself off once at 39.999 s, then off
+PASS  Steam 0.99 at the click, 0.60 five seconds later
+PASS  Cools to 48.2 °C after 300 s (expected 48.2); steam gone (0.000)
+PASS  Prompt returns to switch on once cool
+PASS  Pause (zero step) holds the water and the pending click
+PASS  The click plays on the next real step
+PASS  Early cancel at 10 s: off-click, water kept at 38.5 °C
+PASS  Rocker returns within 0.1 s
+PASS  Heating again: simmer 0.74
+PASS  Leaving mid-boil switches off silently and resets to room temperature
+PASS  Pause, NaN, infinite and negative steps change nothing
+PASS  A 5 s stall is cut to 0.25 s
+PASS  Rocker at rest is the baked pose
+PASS  Rocker turns 14.00° about its own hinge (pivot moves 0.01 mm in district metres)
+PASS  No steam from cold water
+PASS  Full steam scales 0.92× about the spout
+PASS  44100 Hz On: peak -25.0 dBFS, starts at zero, DC 4.8E-005, -60 dB after 103 ms
+PASS  44100 Hz Off: peak -26.9 dBFS, starts at zero, DC 6.8E-007, -60 dB after 31 ms
+PASS  44100 Hz Boiled: peak -21.0 dBFS, starts at zero, DC 1.0E-004, -60 dB after 126 ms
+PASS  44100 Hz simmer loop: peak -28.0 dBFS, seam step 5.38E-004 vs median 3.59E-003 and max 1.31E-002
+PASS  48000 Hz On: peak -25.0 dBFS, starts at zero, DC 4.8E-005, -60 dB after 103 ms
+PASS  48000 Hz Off: peak -26.9 dBFS, starts at zero, DC 5.9E-007, -60 dB after 31 ms
+PASS  48000 Hz Boiled: peak -21.0 dBFS, starts at zero, DC 1.0E-004, -60 dB after 126 ms
+PASS  48000 Hz simmer loop: peak -28.0 dBFS, seam step 1.62E-004 vs median 3.34E-003 and max 1.26E-002
+PASS  0 bytes over 100,000 frames of Owns, Toggle, Step, poses and prompt (0 B)
+All kettle checks passed

@@ -1,0 +1,15 @@
+{
+  "about": "One display window to upgrade, in the frame of AndelFronts/streetfront.py (edge index of the OSM outline, U in metres along the wall).",
+  "building": "35184402724390",
+  "osm_way": 30635558,
+  "module": {"edge": 15, "u": [17.4, 19.772], "neighbour_door_u": 16.16},
+  "evidence": {
+    "osm_node": 8869309548,
+    "read": "api.openstreetmap.org/api/0.6/node/8869309548, 2026-12-17",
+    "version": 7,
+    "timestamp": "2026-06-03T13:29:50Z",
+    "kept_tags": {"shop": "books"},
+    "licence": "© OpenStreetMap contributors, ODbL 1.0"
+  },
+  "seed": 4881
+}

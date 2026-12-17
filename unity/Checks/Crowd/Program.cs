@@ -658,14 +658,15 @@ internal static class Program
     static void DomovyRows()
     {
         string[] lines = File.ReadAllLines(Root+"Promenades.csv");
-        Check(lines.Length == 1 + 221, "Expected 213 original, 3 Ženské domovy and 5 hill residents");
+        // BenchConversation (tasks 506–508) appends a standing pair for the seated resident 209.
+        Check(lines.Length == 1 + 223, "Expected 213 original, 3 Ženské domovy, 5 hill and 2 bench-conversation residents");
         string original = string.Join("\n", lines.Take(1 + 213)) + "\n";
         string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.ASCII.GetBytes(original))).ToLowerInvariant();
         Check(hash == "ec4ad0a6f66aa95039bd9bad9bbfc7534d88f9b53852b6827a1e94628705b251",
             "The original 213 crowd rows changed");
         var people = Street.Residents;
-        Check(people.Length == 221 && people[212].Role == 5, "Locker customer is no longer resident 212");
+        Check(people.Length == 223 && people[212].Role == 5, "Locker customer is no longer resident 212");
         var expected = new (int style, int role, Vector2 a, Vector2 b)[]
         {
             (9, 0, new(-80.2623f, -353.4084f), new(-76.7587f, -372.8479f)),
@@ -692,8 +693,8 @@ internal static class Program
         string[] rows = File.ReadAllLines(Root+"HillLife.csv");
         string[] production = File.ReadAllLines(Root+"Promenades.csv");
         Check(rows.Length == 6 && rows[0] == production[0] &&
-              rows.Skip(1).SequenceEqual(production.Skip(first+1)), "The hill study must own production rows 216–220");
-        var hill = Street.Residents.Skip(first).ToArray();
+              rows.Skip(1).SequenceEqual(production.Skip(first+1).Take(5)), "The hill study must own production rows 216–220");
+        var hill = Street.Residents.Skip(first).Take(5).ToArray();
         Check(hill.Select(p => p.Role).SequenceEqual(new[] { 0, 1, 2, 3, 0 }) &&
               hill[2].Partner == hill[3] && hill[3].Partner == hill[2], "Hill routines or conversation partners changed");
         Console.WriteLine("PASS  five hill residents in production order with a paired garden conversation");

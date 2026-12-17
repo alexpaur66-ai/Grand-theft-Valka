@@ -1,0 +1,142 @@
+{
+ "source": {
+  "osm": "https://api.openstreetmap.org/api/0.6/map?bbox=14.40440,50.07110,14.40800,50.07360",
+  "retrieved": "2026-12-17T07:27Z",
+  "ways": {
+   "na_belidle": 608944896,
+   "staropramenna": 4415017,
+   "lidicka_eastbound": 992638336,
+   "lidicka_westbound": 992638337,
+   "preslova_stub": 914751634
+  },
+  "way_versions": {
+   "608944896": 3,
+   "4415017": 16,
+   "992638336": 9,
+   "992638337": 6,
+   "914751634": 2,
+   "92678414": 9,
+   "106483723": 7,
+   "914751636": 7,
+   "914751635": 6,
+   "4415016": 16,
+   "4641269": 18,
+   "4890144": 11
+  }
+ },
+ "legs": {
+  "na_belidle": {
+   "length_m": 79.67,
+   "half_width_m": 2.9,
+   "oneway": "yes",
+   "access": "",
+   "surface": "sett",
+   "highway": "residential"
+  },
+  "staropramenna": {
+   "length_m": 62.17,
+   "half_width_m": 3.15,
+   "oneway": "",
+   "access": "",
+   "surface": "asphalt",
+   "highway": "residential"
+  },
+  "lidicka_eastbound": {
+   "length_m": 70.72,
+   "half_width_m": 2.12,
+   "oneway": "yes",
+   "access": "destination",
+   "surface": "asphalt",
+   "highway": "service"
+  },
+  "lidicka_westbound": {
+   "length_m": 70.8,
+   "half_width_m": 2.12,
+   "oneway": "yes",
+   "access": "no",
+   "surface": "",
+   "highway": "busway"
+  },
+  "preslova_stub": {
+   "length_m": 3.31,
+   "half_width_m": 3.15,
+   "oneway": "no",
+   "access": "",
+   "surface": "asphalt",
+   "highway": "residential"
+  }
+ },
+ "grades": {
+  "na_belidle": {
+   "length_m": 79.67,
+   "rise_m": -1.163,
+   "max_grade_pct": 2.43
+  },
+  "staropramenna": {
+   "length_m": 62.17,
+   "rise_m": 1.802,
+   "max_grade_pct": 3.75
+  },
+  "lidicka_eastbound": {
+   "length_m": 70.72,
+   "rise_m": 0.3,
+   "max_grade_pct": 1.66
+  },
+  "preslova_stub": {
+   "length_m": 3.31,
+   "rise_m": 0.059,
+   "max_grade_pct": 1.78
+  },
+  "lidicka_westbound": {
+   "length_m": 70.8,
+   "rise_m": -0.404,
+   "max_grade_pct": 1.64
+  }
+ },
+ "lidar_to_game_offset_m": -187.032,
+ "game_end_heights_m": {
+  "na_belidle": 4.84,
+  "lidicka_eastbound": 5.179,
+  "lidicka_westbound": 5.134
+ },
+ "areas_m2": {
+  "road": 1432.1,
+  "cobble": 488.0,
+  "sidewalk": 618.2
+ },
+ "triangles": {
+  "0": 263,
+  "1": 166,
+  "2": 747
+ },
+ "obstacles": 22,
+ "min_road_to_building_m": 1.593,
+ "road_overlaps_building_m2": 0.0,
+ "shipped_obstacles_within_30m": 219,
+ "min_road_to_shipped_obstacle_m": 1.732,
+ "tilt_to_pins_max_m": 0.321,
+ "design_minus_district_grade_m": {
+  "na_belidle": {
+   "max_abs_m": 1.943,
+   "mean_m": -1.387
+  },
+  "staropramenna": {
+   "max_abs_m": 2.028,
+   "mean_m": -1.78
+  },
+  "lidicka_eastbound": {
+   "max_abs_m": 1.313,
+   "mean_m": -0.823
+  },
+  "lidicka_westbound": {
+   "max_abs_m": 1.248,
+   "mean_m": -0.786
+  },
+  "preslova_stub": {
+   "max_abs_m": 1.313,
+   "mean_m": -1.281
+  }
+ },
+ "pack_bytes": 16202,
+ "pack_sha256": "1ac5c667f074e3829e58ff31e1b9764023b459a3558adc49a335a560edee3781"
+}

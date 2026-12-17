@@ -82,6 +82,15 @@ namespace PragueDrive
         internal WallPrintRack(Action<T> release) => this.release = release ?? (_ => { });
 
         internal int Offered => offers.Count;
+        // Read-only view for the Anděl desk contact sheet, newest first.
+        internal bool OfferAt(int i, out T handle, out int width, out int height)
+        {
+            bool ok = i >= 0 && i < offers.Count;
+            handle = ok ? offers[i].Handle : null;
+            width = ok ? offers[i].W : 0;
+            height = ok ? offers[i].H : 0;
+            return ok;
+        }
         internal bool Choosing => choosingSlot >= 0;
         internal string ChoicePrompt { get; private set; } = "";
         internal string PadChoicePrompt { get; private set; } = "";

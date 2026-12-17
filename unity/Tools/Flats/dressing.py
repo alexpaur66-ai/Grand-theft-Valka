@@ -97,6 +97,7 @@ def city_flat(room):
     item(room, city, "bookcase", -3.725, 2.966, -90)
     room.task.append(desk["lamp_head"] - (0,.023,0))
     room.action("lamp", *desk["lamp_head"][[0,2]])
+    room.action("desk", -3.33, 1.0)  # CityDesk contact sheet (Tools/Flats/CityDesk, desk_layout.SHEET_X/Z)
     item(room, kitchen, "fridge", 3.594, 1.582, 90)
     item(room, kitchen, "sink", 3.594, 2.52, 90)
     item(room, kitchen, "stove", 3.594, 3.438, 90)

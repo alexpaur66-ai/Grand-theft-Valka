@@ -47,6 +47,8 @@ namespace PragueDrive
         internal bool ChoosingWallPrint => flats?.ChoosingWallPrint == true;
         internal bool ChoosingPrint => flats?.ChoosingPrint == true;
         internal Texture2D InspectedPrint => flats?.InspectedPrint;
+        internal CityContactSheet<Texture2D> DeskSheet => flats?.DeskSheet;
+        internal Texture2D DeskProof => flats?.DeskProof;
         internal string AtHome => flats.Inside.Title;
         const string DoorBlocked = "Door blocked    /    Step towards the rear of the car";
         internal string Interaction
@@ -832,6 +834,7 @@ namespace PragueDrive
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
             if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors || InPrintShop, paused, false, 0, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
+            sound.Morning = LightPreset == PragueAtmosphere.Look.Morning && !Raining;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             var p = Person;
             float rainCover = 0, roadCover = 0;
@@ -899,7 +902,7 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && (Pressed(KeyCode.Escape) || foot.Has(WalkCommand.Cancel)))
             {
-                if (flats.CloseShopInspection())
+                if (flats.CloseShopInspection() || flats.CloseDeskSheet())
                 {
                     messageLeft = 0;
                     return;
@@ -1171,7 +1174,8 @@ namespace PragueDrive
         internal void ChangeWeather()
         {
             atmosphere.Cycle();
-            if (atmosphere.Current == PragueAtmosphere.Look.Afternoon) Raining = false;
+            if (atmosphere.Current == PragueAtmosphere.Look.Afternoon
+                || atmosphere.Current == PragueAtmosphere.Look.Morning) Raining = false;
             Show(Weather);
         }
 
@@ -1191,7 +1195,8 @@ namespace PragueDrive
             }
             RainUnavailable = false;
             Raining = !Raining;
-            if (Raining && atmosphere.Current == PragueAtmosphere.Look.Afternoon)
+            if (Raining && (atmosphere.Current == PragueAtmosphere.Look.Afternoon
+                            || atmosphere.Current == PragueAtmosphere.Look.Morning))
                 atmosphere.Apply(PragueAtmosphere.Look.Overcast);
             Show(Weather);
         }
