@@ -65,9 +65,11 @@ class Grade(unittest.TestCase):
         self.assertLessEqual(a['most_above_grass_m'], B.FLOAT_MAX)
         self.assertLessEqual(a['vertex_below_grass_m'], .081)
         self.assertGreaterEqual(min(a['going_m']), .18)
-        # 0.55 m on the earlier ground. The lowest treads now cross the gentler
-        # verge between the lidar-fitted pavement and the kept garden ground.
-        self.assertLessEqual(max(a['going_m']), 1.2)
+        # Every tread keeps the 0.55 m rule except the named verge landings
+        # at the foot, which have their own 1.2 m cap.
+        self.assertLessEqual(max(a['going_m']), B.GOING_MAX)
+        self.assertLessEqual(len(a['verge_landings_going_m']), B.VERGE_LANDINGS)
+        self.assertLessEqual(max(a['verge_landings_going_m']), B.VERGE_GOING_MAX)
 
     def test_supports_match_the_visible_tops(self):
         tri, n = triangles(STATE['mesh'])

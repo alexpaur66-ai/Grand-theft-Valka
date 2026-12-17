@@ -365,8 +365,13 @@ static partial class Program
         Console.WriteLine("PASS  Reverse, park, quiet idle and stationary re-entry");
     }
 
-    // W1, South Gardens. Match the rendered 13 treads and two landing tops
+    // W1, South Gardens. Match the rendered treads and two landing tops
     // independently of the CSV, in metres along the centreline from the foot.
+    // On the lidar-fitted pavement the stair foot is 0.42 m higher: 10 treads
+    // (13 on the earlier ground, from 54.173553 m in 0.1657304 m risers).
+    const int Treads = 10;
+    const float FirstTop = 54.602852f, Rise = .1717557f;
+
     static void GardenStairs()
     {
         const float yaw = -121.18316f;
@@ -400,15 +405,15 @@ static partial class Program
                     Check(Abs(walk.EyeY-eye) < (sprint ? .07f : .05f), "Abrupt eye movement on W1");
                     float d = Along();
                     if (d < .005f || d > 5.895f) continue;
-                    float index = d < 5 ? d*13/5 : 13 + (d-5)/.45f;
+                    float index = d < 5 ? d*Treads/5 : Treads + (d-5)/.45f;
                     if (Abs(index-Round(index)) < .01f) continue;
                     int step = (int)index;
-                    float top = 54.173553f + step*.1657304f;
+                    float top = FirstTop + step*Rise;
                     Check(Abs(walk.GroundY-top) < .001f && walk.Surface == DriveSurfaceKind.Sidewalk,
                           $"Missed W1 tread {step+1} at {d} m");
                     seen |= 1 << step;
                 }
-                Check(seen == (1 << 15)-1, "Incomplete stair crossing");
+                Check(seen == (1 << (Treads+2))-1, "Incomplete stair crossing");
                 if (side > 0) break;
                 Move(walk, 60, 0);
                 Check(Along() > 6 && Abs(walk.GroundY-56.795f) < .001f && walk.Surface == DriveSurfaceKind.Sidewalk,

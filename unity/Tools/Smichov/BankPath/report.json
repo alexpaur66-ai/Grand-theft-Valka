@@ -7,7 +7,13 @@
  "bend_deg": 6.59,
  "going_m": [
   0.19,
-  1.16
+  0.462
+ ],
+ "verge_landings_going_m": [
+  1.16,
+  0.742,
+  0.624,
+  0.594
  ],
  "plan_length_m": 8.03,
  "least_above_grass_m": 0.024,

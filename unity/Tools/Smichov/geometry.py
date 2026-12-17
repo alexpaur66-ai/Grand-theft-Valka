@@ -190,7 +190,12 @@ def _bench_grid():
 @lru_cache(maxsize=1)
 def kept_zones():
     """Stopgap zones that keep the earlier game ground (data/kept-ground.json)."""
-    return tuple(json.loads((DATA / 'kept-ground.json').read_text(encoding='utf-8'))['zones'])
+    zones = tuple(json.loads((DATA / 'kept-ground.json').read_text(encoding='utf-8'))['zones'])
+    for zone in zones:
+        x0, z0, x1, z1 = zone['bounds']
+        if any((v - o - zone['blend_m']) % STEP for v, o in ((x0, X0), (z0, Z0), (x1, X0), (z1, Z0))):
+            raise ValueError(f'Kept zone {zone["name"]} must sit on the {STEP} m grid')
+    return zones
 
 
 def kept_weight(zone, x, z):

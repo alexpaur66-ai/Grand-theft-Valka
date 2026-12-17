@@ -64,6 +64,11 @@ WAYPOINTS = {'west pavement': (14.60, -2069.40), 'white arch': (9.412, -2074.662
 LEAD = 1.0             # metres of the upper run, on W3's axis
 AIM = (15.6, -2067.4)  # the lower run heads for this pavement point
 WIDTH = .90            # as W3's garden steps
+# The lowest treads cross the gentler verge between the lidar-fitted pavement
+# and the kept garden ground (data/kept-ground.json): named landings, own cap.
+VERGE_LANDINGS = 4
+VERGE_GOING_MAX = 1.2
+GOING_MAX = .55
 RISE = .157            # target riser; the tread count follows the bank height
 CLEAR = .025           # least height of a tread over the grass at its far edge
 GAP = .004             # the lowest stone stops this far short of the paving
@@ -282,7 +287,8 @@ def audit(site, part=None):
     lower, upper = treads[0][0], treads[-1][0]
     out['bend_deg'] = round(math.degrees(math.acos(float(np.clip(lower.a @ upper.a, -1, 1)))), 2)
     depths = [b - a for f, a, b, _ in treads]
-    out['going_m'] = [round(min(depths), 3), round(max(depths), 3)]
+    out['going_m'] = [round(min(depths), 3), round(max(depths[VERGE_LANDINGS:]), 3)]
+    out['verge_landings_going_m'] = [round(d, 3) for d in depths[:VERGE_LANDINGS]]
     out['plan_length_m'] = round(float(sum(b - a for f, a, b, _ in treads) - OVERLAP), 3)
     out['least_above_grass_m'] = round(min(above), 3)
     out['most_above_grass_m'] = round(max(floating), 3)
