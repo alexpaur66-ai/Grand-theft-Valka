@@ -143,7 +143,7 @@ namespace PragueDrive
 
     public enum HillRunState { Idle, Armed, Running, Finished, Void }
 
-    public enum HillRunVoid { None, Cancelled, LeftCar, WrongWay, SkippedGate, LeftCourse, Discontinuity, Jump }
+    public enum HillRunVoid { None, Cancelled, LeftCar, WrongWay, SkippedGate, LeftCourse, Discontinuity, Jump, ChangedCar }
 
     public enum HillRunRefusal { None, NotInCar, Moving, NotAtStart, AlreadyRunning }
 
@@ -245,9 +245,9 @@ namespace PragueDrive
         }
 
         /// <summary>Player gives up, or the game ends the session. Keeps the local best.</summary>
-        public void Cancel()
+        public void Cancel(bool changedCar = false)
         {
-            if (State == HillRunState.Running) Void(HillRunVoid.Cancelled);
+            if (State == HillRunState.Running) Void(changedCar ? HillRunVoid.ChangedCar : HillRunVoid.Cancelled);
             else { State = HillRunState.Idle; havePrevious = false; }
         }
 

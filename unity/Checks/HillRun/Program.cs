@@ -420,10 +420,10 @@ static class Program
         car.Reset(spawn.X, spawn.Z, spawn.Yaw);
         challenges.Select(start.Name);
         challenges.Arm(car, onFoot: false);
-        challenges.SetVehicle(car, isGt: false);
+        challenges.SetVehicle(isGt: false);
         Check(!challenges.Available && challenges.Hill.State == HillRunState.Idle &&
               challenges.Arm(car, onFoot: false) != HillRunRefusal.None, "vehicle switch disarms and disables the GT-only trial");
-        challenges.SetVehicle(car, isGt: true);
+        challenges.SetVehicle(isGt: true);
         Check(challenges.CanArm(car, onFoot: false), "the same pin can arm after returning to the GT");
 
         // Start a real rolling crossing close enough to the first line to exercise the
@@ -454,6 +454,13 @@ static class Program
         challenges.Invalidate(car, teleported: true);
         Check(challenges.Hill.VoidReason == HillRunVoid.Discontinuity && challenges.Hill.Elapsed == liveTime &&
               challenges.HillSelected, "recovery voids immediately and keeps the start selected for retry");
+        StartRunning();
+        liveTime = challenges.Hill.Elapsed;
+        challenges.SetVehicle(isGt: false);
+        challenges.SetVehicle(isGt: true);
+        Check(challenges.Hill.State == HillRunState.Void && challenges.Hill.VoidReason == HillRunVoid.ChangedCar &&
+              challenges.Hill.Elapsed == liveTime && challenges.HillSelected,
+            "switching away and back keeps a distinct end reason without adding time");
     }
 
     static bool SkipGate(Vector2 p0, Vector2 p1)

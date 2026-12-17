@@ -53,9 +53,11 @@ namespace PragueDrive
             selection = name;
         }
 
-        internal void SetVehicle(DriveModel car, bool isGt)
+        internal void SetVehicle(bool isGt)
         {
-            Invalidate(car, teleported: true);
+            if (isGt == Available) return;
+            if (HillDriving) Hill.Cancel(changedCar: true);
+            Parking?.Reset();
             Available = isGt;
         }
 
