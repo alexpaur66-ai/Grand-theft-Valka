@@ -1,35 +1,45 @@
+diff --git a/unity/Assets/PragueDrive/Packs/MeshPack.cs b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+index a88dc72..38ab168 100644
+--- a/unity/Assets/PragueDrive/Packs/MeshPack.cs
++++ b/unity/Assets/PragueDrive/Packs/MeshPack.cs
+@@ -100,0 +101 @@ namespace PragueDrive
++            (key == "Smichov/Konvarce" && item.mode == "unlit" && item.name == "Konvářce awning lamps") ||
 diff --git a/unity/Tools/Smichov/Konvarce/layer.py b/unity/Tools/Smichov/Konvarce/layer.py
-index a793be3..8d5695b 100644
+index d3c2bff..413d0ed 100644
 --- a/unity/Tools/Smichov/Konvarce/layer.py
 +++ b/unity/Tools/Smichov/Konvarce/layer.py
-@@ -1248,0 +1249,6 @@ def camera_tops(pack, boxes):
-+def house_entries():
-+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'Architecture/HouseEntries'))
-+    import house_entries
-+    return house_entries.meshes()[0]
-+
-+
-@@ -1254 +1260 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
--    district = [*meshes, *hillhomes.meshes()]
-+    district = [*meshes, *hillhomes.meshes(), *house_entries()]
+@@ -1254,0 +1255 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
++    from HouseEntries import house_entries
+@@ -1256 +1257,2 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
+-    district = [*meshes, *hillhomes.meshes(), *frontage]
++    entrances, _ = house_entries.meshes()
++    district = [*meshes, *hillhomes.meshes(), *frontage, *entrances]
 diff --git a/unity/Tools/Smichov/SouthGardens/build.py b/unity/Tools/Smichov/SouthGardens/build.py
-index 4548691..ed40dde 100644
+index 4548691..e25a12f 100644
 --- a/unity/Tools/Smichov/SouthGardens/build.py
 +++ b/unity/Tools/Smichov/SouthGardens/build.py
-@@ -1037 +1037,3 @@ def outputs(site, parts, boxes, meshes, folder, pack):
+@@ -1035,0 +1036 @@ def outputs(site, parts, boxes, meshes, folder, pack):
++    from HouseEntries import house_entries
+@@ -1037 +1038 @@ def outputs(site, parts, boxes, meshes, folder, pack):
 -    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows(),
-+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'Architecture/HouseEntries'))
-+    from house_entries import walk_rows as entry_rows
-+    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows() + entry_rows(),
++    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows() + house_entries.walk_rows(),
 diff --git a/unity/Tools/Smichov/buildings.py b/unity/Tools/Smichov/buildings.py
-index fcc6806..573ac8e 100644
+index fcc6806..299aab7 100644
 --- a/unity/Tools/Smichov/buildings.py
 +++ b/unity/Tools/Smichov/buildings.py
-@@ -73,0 +74,2 @@ DOMOVY = '35184402714333'
-+# Architecture/HouseEntries: a fitted door takes the place of this ground-floor window.
-+ENTRY_WINDOWS = {'35184422304426': ((-6.367, -1936.794, 1),)}
-@@ -2673,0 +2676 @@ class Building:
-+        self.entry_windows = ENTRY_WINDOWS.get(record['id'], ())
-@@ -3186,0 +3190,2 @@ class Building:
-+                if (round(face.x, 3), round(face.z, 3), i) in self.entry_windows and y < ground+2.35:
+@@ -2650,0 +2651 @@ class Building:
++        self.stair_entry = record['id'] == '35184422304426'
+@@ -3214,0 +3216,5 @@ class Building:
++                # HouseEntries fits the middle bay on the north wall. Skip
++                # after the draws so all other panes and the roof keep their tint.
++                if (self.stair_entry and not extra and floor == 0 and i == 1 and
++                        (round(face.x, 3), round(face.z, 3)) == (-6.367, -1936.794)):
 +                    continue
+diff --git a/unity/Tools/Smichov/street.py b/unity/Tools/Smichov/street.py
+index 714b83d..8be19b5 100644
+--- a/unity/Tools/Smichov/street.py
++++ b/unity/Tools/Smichov/street.py
+@@ -253,0 +254 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
++        from HouseEntries import house_entries
+@@ -254,0 +256 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
++        ceilings.extend(house_entries.roofs())

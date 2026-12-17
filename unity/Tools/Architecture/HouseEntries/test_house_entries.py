@@ -1,9 +1,9 @@
 """Tasks 350-352 checks. Run from the repository root:
 
-    python3 -I -B -m unittest discover -s unity/Tools/Architecture/HouseEntries
+    python3 -B -m unittest discover -s unity/Tools/Architecture/HouseEntries
 """
+import csv
 import json
-import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -25,6 +25,18 @@ class Current(unittest.TestCase):
 
 
 class Entrances(unittest.TestCase):
+    def test_selected_ways_are_mapped_houses(self):
+        # A building's generated style alone cannot identify its use.
+        evidence = HERE.parents[1]/'Survey/Evidence/building-evidence.csv'
+        with evidence.open(encoding='utf-8') as file:
+            tags = {int(r['way_id']): r for r in csv.DictReader(file)
+                    if r['way_id'].isdigit()}
+        self.assertEqual({e['way'] for e in DATA['entrances']}, {50215591, 50215594})
+        for entry in DATA['entrances']:
+            record = tags[entry['way']]
+            self.assertEqual(record['target_id'], entry['id'])
+            self.assertEqual((record['status'], record['building']), ('alive', 'house'))
+
     def test_chosen_walls_had_no_seeded_door(self):
         lacking = {(r['way'], r['wall']) for r in DATA['survey']['walls'] if r['seeded_doors'] == 0}
         for rec in DATA['entrances']:
@@ -49,7 +61,7 @@ class Entrances(unittest.TestCase):
             c = rec['checks']
             self.assertLessEqual(c['path_largest_rise_m'], E.RISER)
             self.assertLessEqual(abs(c['path_end_minus_public_surface_0_3m_beyond_m']), .225)  # WalkModel MAX_RISE
-            self.assertGreaterEqual(c['path_top_minus_highest_ground_min_m'], -E.BURIED)
+            self.assertGreater(c['path_top_minus_highest_ground_min_m'], .017)
             self.assertEqual(c['path_crosses_other_footprints'], [])
             self.assertEqual(c['path_crosses_existing_solids'], 0)
             self.assertIn(c['path_end_surface'], ('pavement', 'asphalt', 'setts'))
@@ -89,15 +101,116 @@ class Geometry(unittest.TestCase):
 
 
 class Integration(unittest.TestCase):
-    def test_diff_applies_to_this_checkout(self):
-        root = HERE.parents[3]
-        r = subprocess.run(['git', 'apply', '--check', '--unidiff-zero', str(HERE / 'integration.diff')],
-                           cwd=root, capture_output=True, text=True)
-        if r.returncode and 'already exists' not in r.stderr and 'patch does not apply' in r.stderr:
-            # Already applied (integrated checkout): it must then reverse cleanly.
-            r = subprocess.run(['git', 'apply', '--check', '-R', '--unidiff-zero', str(HERE / 'integration.diff')],
-                               cwd=root, capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stderr)
+    @classmethod
+    def setUpClass(cls):
+        from Konvarce.layer import read_pack
+        cls.scene = E.Scene()
+        cls.res = E.UNITY/'Assets/PragueDrive/Resources/Smichov'
+        cls.pack = read_pack(cls.res/'Konvarce.bytes')
+        cls.rows = np.loadtxt(cls.res/'WalkSteps.csv', delimiter=',', skiprows=1)
+
+    def test_installed_tail(self):
+        expected, _ = E.meshes(DATA)
+        self.assertEqual(len(expected), 3)
+        for a, b in zip(self.pack[7:10], expected, strict=True):
+            for key in ('name', 'mode', 'texture', 'positions', 'normals', 'colors', 'uvs', 'indices'):
+                np.testing.assert_array_equal(a[key], b[key])
+        self.assertEqual(self.pack[9]['mode'], 'unlit')
+        self.assertEqual(self.pack[9]['nv'], 8)
+        np.testing.assert_array_equal(self.rows[74:92], E.walk_rows(DATA))
+        roofs = np.loadtxt(self.res/'Overhangs.csv', delimiter=',', skiprows=1)
+        np.testing.assert_allclose(roofs[12:14], E.roofs(DATA), atol=1e-6, rtol=0)
+        # Original Radlická display still shelters the same public pavement.
+        np.testing.assert_array_equal(roofs[11],
+            [-189.099938, -62.771908, .6, 2.199274, 171.179441, 5.918654])
+
+    def test_mesh_and_support_match_at_every_tread_and_soffit(self):
+        # Test top and underside coverage, not just centre samples. The initial
+        # doorstep study drew slabs at a different angle from its walk rows.
+        blocks = self.pack[7]
+        tri = blocks['positions'][blocks['indices'].reshape(-1, 3)].astype(float)
+        ny = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0])[:, 1]
+        def plate(row, up):
+            expected = self.scene.H.box_polygons(np.array(row[:5]))[0]
+            match = (abs(tri[:, :, 1]-row[5]).max(1) < .0001) & (ny*up > 0)
+            faces = E.sh.polygons(tri[match][:, :, [0, 2]])
+            chosen = E.sh.intersects(faces, expected)
+            self.assertTrue(chosen.any(), row)
+            shape = E.sh.union_all(faces[chosen])
+            self.assertLess(shape.symmetric_difference(expected).area, .0003, row)
+            return expected
+        for row in self.rows[74:92]:
+            shape = plate(row, 1)
+            low, high = E.ground_range(self.scene, shape)
+            self.assertGreater(row[5]-high, .017, row)
+            self.assertLess(row[5]-low, .18, row)
+            # Every raised block ends before the public pavement.
+            grass = sum(E.sh.Polygon(xy).area for xy, _ in E.clips(self.scene, shape, 3))
+            self.assertAlmostEqual(grass, shape.area, places=5)
+            for line in self.scene.world.walks:
+                self.assertGreater(shape.distance(line), .43)
+        for row in E.roofs(DATA):
+            plate(row, -1)
+
+    def test_apron_follows_the_ground_to_the_pavement(self):
+        for rec in DATA['entrances']:
+            apron = rec['path']['apron']
+            self.assertTrue(apron)
+            for patch in apron:
+                pts = np.array(patch)
+                xy = pts[:, [0, 2]]
+                ground = self.scene.terrain(*xy.T)
+                np.testing.assert_allclose(pts[:, 1]-ground, .006, rtol=0, atol=.0001)
+            reach = E.sh.union_all([E.sh.Polygon(np.array(p)[:, [0, 2]]) for p in apron])
+            self.assertLess(reach.distance(E.sh.Point(rec['path']['to'])), .006)
+            self.assertEqual(rec['checks']['path_end_surface'], 'pavement')
+
+    def test_only_one_window_and_trim_removed(self):
+        # Bake the same house twice. A skip before the seeded material draws
+        # changed other window tiles and the roof of this house in the study.
+        scene = self.scene
+        door = DATA['entrances'][0]
+        index = next(i for i, (r, _) in enumerate(scene.world.city.parcels) if r['id'] == door['id'])
+        before, after = scene.house(index), scene.house(index)
+        self.assertTrue(after.stair_entry)
+        before.stair_entry = False
+        before.bake()
+        after.bake()
+        expected = {scene.B.PANE: 4, scene.B.LIME: 8}
+        self.assertEqual(before.batches.keys(), after.batches.keys())
+        for name, prior in before.batches.items():
+            if not prior.indices:
+                continue
+            x, y, z = np.asarray(prior.points).T
+            drop = (abs(x+10.497) < 1) & (abs(z+1936.794) < .06) & (y > 54) & (y < 57)
+            self.assertEqual(drop.sum(), expected.get(name, 0))
+            now = after.batches[name]
+            for key in ('points', 'colors', 'uv'):
+                np.testing.assert_array_equal(np.asarray(getattr(prior, key))[~drop], getattr(now, key))
+            tri = np.asarray(prior.indices)
+            keep = ~drop[tri].any(1)
+            np.testing.assert_array_equal((np.cumsum(~drop)-1)[tri[keep]], now.indices)
+
+    def test_sills_and_panes_clear_the_actual_door(self):
+        # Project the baked house back into the door frame. Printed pane
+        # bounds alone miss the ledges projecting across the green jambs.
+        for rec in DATA['entrances']:
+            frame = E.Local(rec)
+            i = next(i for i, (r, _) in enumerate(self.scene.world.city.parcels) if r['id'] == rec['id'])
+            house = self.scene.house(i)
+            house.bake()
+            for name in (self.scene.B.PANE, self.scene.B.LIME):
+                batch = house.batches[name]
+                p = np.asarray(batch.points)
+                rel = p[:, [0, 2]]-frame.o
+                u, d, y = rel @ frame.t, rel @ frame.n, p[:, 1]-frame.y0
+                for tri in np.asarray(batch.indices):
+                    if d[tri].max() < .015 or d[tri].min() > .25 or y[tri].min() > E.CANOPY_Y+.15:
+                        continue
+                    if y[tri].max() < .4:
+                        continue
+                    half = E.SURROUND_HALF if y[tri].max() < E.HEAD_Y else rec['canopy_width']/2
+                    self.assertTrue(u[tri].max() < -half or u[tri].min() > half, (rec['way'], name, p[tri]))
 
 
 if __name__ == '__main__':

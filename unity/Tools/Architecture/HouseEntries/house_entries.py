@@ -1,30 +1,25 @@
 #!/usr/bin/env python3
 """Tasks 350-352: entrances for two isolated Na Konvářce houses.
 
-Survey (350): every wall of every residential footprint within 40 m of the
-Na Konvářce drive line (stations 2,068-2,560), outside the #209 group, the
+Survey (350): walls in the villa, flats and period game styles within
+40 m of the Na Konvářce drive line (stations 2,068-2,560), outside the #209 group, the
 #246 frontage and the #204 garage. A wall is *public-facing* when it is at
 least 3 m long, its outward normal points within 53° of the nearest mapped
 public way (street, footway, steps or path in ``sources/osm-ways.json``)
 within 20 m, and no other footprint stands in the plan line. The game's own
 seeded doors (``buildings.Building.bays``) are counted on each wall.
 
-Fit (351): on the chosen wall of each chosen house, the door goes where the
-generated facade has no printed opening (the ``FacadeBays`` quads the bake
-draws), nearest the mapped public way, at least 0.35 m from both corners.
-The threshold is set from the baked ground; the path runs from the door
-straight to the mapped way and follows the baked terrain, with steps where
-the grade exceeds ``MAX_RAMP``.
+Fit (351): follow each door normal to the local sidewalk edge. Keep the
+existing paved width untouched, even where the joining line is oblique.
+Use the exact PG01 triangle intersections to fit each horizontal tread.
 
 Build (352): local-space door assembly (surround with reveals, frame,
 panelled leaf with a top light, threshold, canopy on brackets, letter plate,
-handle) and path slabs, as two PD01 batches on existing materials
-(``FacadeLime``, ``Ironwork``). ``meshes()`` and ``walk_rows()`` are the
-hooks for ``Smichov/Konvarce/layer.py`` and ``Smichov/SouthGardens/build.py``
-(see INTEGRATION.md).
+handle) and paving. Three PD01 batches share existing finishes. Read INTEGRATION.md
+for the facade, gate district, walking, rain and lamp hooks.
 
-    python3 -I house_entries.py            # rewrite entries.json and preview.obj
-    python3 -I house_entries.py --check    # fail if either is stale
+    python3 -B house_entries.py            # rewrite entries.json and preview.obj
+    python3 -B house_entries.py --check    # fail if either is stale
 
 Every door position, size, finish and path here is an inference from the
 footprint, the baked terrain and mapped ways. None of it is surveyed.
@@ -64,29 +59,28 @@ MIN_WALL, FACING_COS, FACING_RANGE = 3.0, .6, 20.0
 # Chosen in the survey: two detached houses (OSM building=house), each with a
 # public-facing wall that has no seeded door. See README.md for why.
 CHOSEN = {50215594: 'steps', 50215591: 'street'}
-# On 50215594's north wall the generated windows leave no gap for a 1.22 m
-# door assembly (widest gap 0.97 m), so the door takes the place of window bay 1.
-# Fixed here so the fit is the same before and after the buildings.py recipe
-# (INTEGRATION.md) removes that window.
+# Both door positions are centred on the chosen wall.
+# The public stair door replaces bay 1 after the original seeded draws.
 REPLACE_BAY = {50215594: 1}
 
-# Door assembly (metres). Original design values, not measurements.
-CLEAR_W, CLEAR_H = .90, 2.05          # clear opening
-JAMB, HEAD, SURROUND_D = .16, .20, .14  # surround width, head height, projection
-FRAME_W, FRAME_D = .06, .07
-LEAF_SET = .035                       # leaf face in front of the wall plane
-CANOPY_W, CANOPY_D, CANOPY_T = 1.50, .95, .07
-CANOPY_GAP = .10                      # above the surround head
-THRESH_W, THRESH_D, THRESH_T = 1.25, .40, .05
+# Original design dimensions in metres. Keep the green entry inside the
+# narrower gap between the projecting sills, not just the glass panes.
+LEAF_HALF, LEAF_H = .425, 2.01
+FRAME_W = .048
+JAMB = .061
+SURROUND_HALF = LEAF_HALF + FRAME_W + JAMB
+HEAD_Y, HEAD_H = 2.34, .14
+CANOPY_Y, CANOPY_D, CANOPY_T = 2.61, 1.10, .075
+THRESH_W, THRESH_D = 1.22, .92
 CORNER_CLEAR = .35
-PATH_HALF = .50                       # 1.00 m path, 1.8 x the 0.56 m player
-SLAB = 1.20                           # path slab length
-MAX_RAMP = .10                        # steeper ground gets steps
-RISER, TREAD = .16, .32
-PATH_LIFT = .03                       # slab top above the highest ground under it
-BURIED = .005
-
+PATH_HALF = .50
+RISER = .16
+PATH_LIFT = .019
 IRON = 'Ironwork'
+LENS = 'Showcase'  # untextured unlit vertex colour, as for the shop cases
+LAMP_NAME = 'Konvářce awning lamps'
+LAMP_D = .74
+LAMP_Y = CANOPY_Y - .042
 
 
 def r3(v):
@@ -192,7 +186,7 @@ def openings_on(quads, o, t, n, length):
 
 def fit(scene, way, target):
     index = next(i for i, (r, _) in enumerate(scene.world.city.parcels) if int(r['id']) - 2**45 == way)
-    record, shape = scene.world.city.parcels[index]
+    record, _ = scene.world.city.parcels[index]
     house = scene.house(index)
     quads = scene.printed(index)
     kinds = {'steps': ('steps',), 'street': ('residential', 'tertiary')}[target]
@@ -208,59 +202,33 @@ def fit(scene, way, target):
         if doors:
             continue
         if best is None or face.length > best[1].length:
-            best = (k, face, o, t, n, pub)
-    k, face, o, t, n, pub = best
+            best = (k, face, grade, direction, o, t, n, pub)
+    if best is None:
+        raise ValueError(f'No matching public wall on {way}')
+    k, face, grade, direction, o, t, n, pub = best
     ops = openings_on(quads, o, t, n, face.length)
-    half = CLEAR_W/2 + JAMB
-    target_u = float((np.array(pub['point']) - o) @ t)
-    # Candidate centres every 5 cm; keep those clear of every printed opening
-    # and the corners, then take the one nearest the mapped way's foot point.
-    free = []
-    for u in np.arange(CORNER_CLEAR + half, face.length - CORNER_CLEAR - half + 1e-9, .05):
-        if all(u + half <= a - .05 or u - half >= b + .05 for a, b, *_ in ops):
-            free.append(float(u))
     replaced = None
+    u = face.length/2
     if way in REPLACE_BAY:
         bay = next(b for b in house.bays(face, grade, direction, house.base, house.eaves)
                    if b.index == REPLACE_BAY[way])
         u = float(bay.center)
-        hit = [op for op in ops if op[0] <= u <= op[1] and op[2] < house.base + 2.35]
-        # Same record before and after the recipe removes the printed window.
-        replaced = {'bay_index': bay.index, 'bay_center': r3(bay.center), 'wall_key': [r3(face.x), r3(face.z)]}
-        ops = [op for op in ops if op not in hit]
-    elif free:
-        u = min(free, key=lambda c: (abs(c - target_u), c))
-    else:
-        # No gap wide enough: the door takes the place of the ground-floor
-        # window nearest the mapped way (needs the recipe in INTEGRATION.md).
-        windows = [op for op in ops if op[1] - op[0] >= 2*half - .2 and op[2] < house.base + 2.35
-                   and op[0] >= CORNER_CLEAR - .3 and op[1] <= face.length - CORNER_CLEAR + .3]
-        replaced = min(windows, key=lambda op: (abs((op[0]+op[1])/2 - target_u), op[0]))
-        u = (replaced[0] + replaced[1])/2
-        bays = list(house.bays(face, grade, direction, house.base, house.eaves))
-        bay = min(bays, key=lambda b: abs(b.center - u))
-        replaced = {'opening': list(replaced), 'bay_index': bay.index, 'bay_center': r3(bay.center),
-                    'wall_key': [r3(face.x), r3(face.z)]}
-        ops = [op for op in ops if list(op) != replaced['opening']]
+        replaced = {'bay_index': bay.index, 'bay_center': r3(u), 'wall_key': [r3(face.x), r3(face.z)]}
+    if any(a < u + SURROUND_HALF and b > u - SURROUND_HALF for a, b, *_ in ops):
+        raise ValueError(f'Opening blocks door on {way}. Check buildings.py window recipe.')
     door = o + t*u
-    # Canopy: as wide as CANOPY_W, narrowed to stay 5 cm clear of any printed
-    # opening at its height, never below the surround plus 5 cm each side.
-    cy = max(house.base, float(scene.terrain(*(door + n*.15))[0])) + .02 + CLEAR_H + HEAD + CANOPY_GAP
-    canopy_w = CANOPY_W
-    for a, b, y0, y1 in ops:
-        if y0 <= cy + CANOPY_T and y1 >= cy - .02:
-            gap = min(abs(a - u), abs(b - u)) if not (a <= u <= b) else 0.0
-            canopy_w = min(canopy_w, 2*(gap - .055))
-    canopy_w = max(canopy_w, 2*(CLEAR_W/2 + JAMB + .05))
     ground_wall = float(scene.terrain(*(door + n*.15))[0])
-    ground_1m = float(scene.terrain(*(door + n*1.0))[0])
-    sill = max(house.base, ground_wall) + .02
-    path = route(scene, index, door, n, pub, sill)
+    ground_1m = float(scene.terrain(*(door + n))[0])
+    landing = corners(door, t, n, THRESH_W/2, 0, THRESH_D)
+    _, hi = ground_range(scene, landing)
+    sill = r3(max(house.base, hi) + PATH_LIFT)
+    path = route(scene, door, t, n, pub)
+    canopy_w = 1.52 if target == 'steps' else 1.20
     rec = {
         'way': way, 'id': record['id'], 'wall': k, 'target': target,
         'wall_length': r3(face.length), 'wall_origin': [r3(o[0]), r3(o[1])],
-        'tangent': [r3(t[0]), r3(t[1])], 'normal': [r3(n[0]), r3(n[1])],
-        'u': r3(u), 'door_xz': [r3(door[0]), r3(door[1])], 'yaw': r3(math.degrees(math.atan2(n[0], n[1]))),
+        'tangent': pair(t), 'normal': pair(n),
+        'u': r3(u), 'door_xz': pair(door), 'yaw': round(math.degrees(math.atan2(n[0], n[1])), 6),
         'house_base': r3(house.base), 'house_eaves': r3(house.eaves),
         'sill': r3(sill), 'canopy_width': r3(canopy_w), 'ground_at_wall': r3(ground_wall), 'ground_1m': r3(ground_1m),
         'public_way': pub, 'printed_openings': [list(x) for x in ops], 'replaces_window': replaced,
@@ -270,61 +238,75 @@ def fit(scene, way, target):
     return rec
 
 
-def route(scene, own, door, n, pub, sill):
-    """Slabs and steps from the threshold to the game's paved surface on the
-    way to the mapped public way's foot point. Every top sits PATH_LIFT above
-    the highest baked ground under it; ground steeper than MAX_RAMP gets
-    TREAD-long steps that follow it."""
-    start = door + n*(THRESH_D + .05)
-    end = np.array(pub['point'], float)
-    v = end - start
-    d = v / np.hypot(*v)
-    # End where the game's own paved or road surface begins (it already runs
-    # to the mapped way), or 0.5 m short of a footway / 3 m short of a street
-    # centre line if no paving is met first.
-    stop = 3.0 if pub['highway'] in ('residential', 'tertiary') else .5
-    length = float(np.hypot(*v)) - stop
-    probe = np.arange(.3, length, .05)
-    kinds = scene.kind(start[0] + d[0]*probe, start[1] + d[1]*probe)
-    paved = np.flatnonzero(np.isin(kinds, (0, 1, 2)))
-    if len(paved):
-        length = float(probe[paved[0]])
+def pair(v):
+    return [round(float(k), 8) for k in v]
 
-    def ground(s0, s1):
-        xs = np.linspace(s0, s1, 5)[:, None]
-        side = np.array([-1, 0, 1])[None, :]*PATH_HALF
-        x = start[0] + d[0]*xs - d[1]*side
-        z = start[1] + d[1]*xs + d[0]*side
-        g = scene.terrain(x.ravel(), z.ravel())
-        return float(g.max()), float(g.min())
 
-    pieces, s = [], 0.0
-    while s < length - 1e-6:
-        step = min(SLAB, length - s)
-        a, b = (float(scene.terrain(*(start + d*q))[0]) for q in (s, s + step))
-        kind = 'slab'
-        if abs(a - b) > MAX_RAMP*step:
-            step, kind = min(TREAD, length - s), 'step'
-        hi, lo = ground(s, s + step)
-        c = start + d*(s + step/2)
-        pieces.append({'kind': kind, 'center': [r3(c[0]), r3(c[1])], 'half_length': r3(step/2),
-                       'top': r3(hi + PATH_LIFT), 'ground_low': r3(lo)})
-        s += step
-    # A last sliver under 0.12 m is folded into the piece before it.
-    if len(pieces) > 1 and pieces[-1]['half_length'] < .06:
-        last = pieces.pop()
-        prev = pieces[-1]
-        grow = last['half_length']
-        c = np.array(prev['center']) + d*grow
-        prev['center'] = [r3(c[0]), r3(c[1])]
-        prev['half_length'] = r3(prev['half_length'] + grow)
-    return {'from': [r3(start[0]), r3(start[1])], 'to': [r3((start + d*length)[0]), r3((start + d*length)[1])],
-            'length': r3(length), 'direction': [r3(d[0]), r3(d[1])], 'pieces': pieces}
+def corners(door, t, n, half, start, end):
+    a, b = door + n*start, door + n*end
+    return sh.Polygon([a-t*half, a+t*half, b+t*half, b-t*half])
+
+
+def clips(scene, area, kind=None):
+    """Convex patches with exact barycentric heights at every grade break."""
+    g = scene.world.ground
+    for idx in sorted(g.tree.query(area, predicate='intersects')):
+        if kind is not None and g.kinds[idx] != kind:
+            continue
+        piece = area.intersection(g.tree.geometries[idx])
+        if piece.area < 1e-9:
+            continue
+        xy = sh.get_coordinates(sh.orient_polygons(piece, exterior_cw=True))[:-1]
+        tri = g.tris[idx]
+        xz = tri[:, [0, 2]]
+        slope = np.linalg.solve(xz[1:] - xz[0], tri[1:, 1] - tri[0, 1])
+        yield xy, tri[0, 1] + (xy-xz[0]) @ slope
+
+
+def ground_range(scene, area):
+    heights = np.concatenate([y for _, y in clips(scene, area)])
+    return float(heights.min()), float(heights.max())
+
+
+def route(scene, door, t, n, pub):
+    """Level treads on private grass with a flush stone apron to the pavement."""
+    corridor = corners(door, t, n, PATH_HALF, 0, pub['m'] + 1.)
+    paving = sh.union_all([sh.Polygon(xy) for xy, _ in clips(scene, corridor, 2)])
+    street_edge = np.min((sh.get_coordinates(paving)-door) @ n)
+    middle = LineString([door, door+n*(pub['m']+1.)]).intersection(paving)
+    end = sh.Point(door).distance(middle)
+    # Leave a narrow joint before the final wedge. No hidden step or raised
+    # corner on the public surface. The steps follow the steeper bank.
+    stop = round(float(street_edge - .012), 4)
+    if not THRESH_D < stop < end < stop + .55:
+        raise ValueError('Recheck the pavement approach')
+    if pub['highway'] == 'steps':
+        runs = [('slab', 5, 4.68), ('step', 7, stop)]
+    else:
+        runs = [('slab', 4, stop)]
+    pieces = []
+    a = THRESH_D
+    for kind, count, limit in runs:
+        for b in np.linspace(a, limit, count+1)[1:]:
+            b = round(float(b), 5)
+            shape = corners(door, t, n, PATH_HALF, a, b)
+            lo, hi = ground_range(scene, shape)
+            pieces.append({'kind': kind, 'center': pair(door + n*((a+b)/2)),
+                           'half_length': round((b-a)/2, 6), 'top': r3(hi+PATH_LIFT),
+                           'ground_low': r3(lo)})
+            a = b
+    # The cut end is backed by grass and carries only a 6 mm stone skin.
+    # Stop at the first strip of public paving even on a diagonal frontage.
+    cap = corners(door, t, n, PATH_HALF, stop, stop + 1.)
+    apron = [[[round(float(x), 6), round(float(y+.006), 6), round(float(z), 6)]
+              for (x, z), y in zip(xy, height)] for xy, height in clips(scene, cap, 3)]
+    return {'from': pair(door + n*THRESH_D), 'to': pair(door + n*(end+.005)),
+            'length': r3(end - THRESH_D), 'direction': pair(n), 'pieces': pieces, 'apron': apron}
 
 
 def piece_box(piece, d):
-    c = np.array(piece['center'])
-    return [float(c[0]), float(c[1]), PATH_HALF, piece['half_length'], math.degrees(math.atan2(d[0], d[1]))]
+    c = piece['center']
+    return [*c, PATH_HALF, piece['half_length'], math.degrees(math.atan2(d[0], d[1]))]
 
 
 def checks(scene, own, rec, ops):
@@ -332,10 +314,10 @@ def checks(scene, own, rec, ops):
     t, n = np.array(rec['tangent']), np.array(rec['normal'])
     door = np.array(rec['door_xz'])
     u = rec['u']
-    half = CLEAR_W/2 + JAMB
+    half = SURROUND_HALF
     overlap = sum(max(0.0, min(u + half, b) - max(u - half, a)) for a, b, *_ in ops)
     canopy_half = rec['canopy_width']/2
-    canopy_y = rec['sill'] + CLEAR_H + HEAD + CANOPY_GAP
+    canopy_y = rec['sill'] + CANOPY_Y
     canopy_overlap = sum(max(0.0, min(u + canopy_half, b) - max(u - canopy_half, a))
                          for a, b, y0, y1 in ops if y0 <= canopy_y + CANOPY_T and y1 >= canopy_y - .02)
     d = np.array(rec['path']['direction'])
@@ -347,14 +329,8 @@ def checks(scene, own, rec, ops):
         if a['kind'] == b['kind'] == 'slab':
             run = float(np.hypot(*(np.array(b['center']) - np.array(a['center']))))
             slab_grades.append(abs(b['top'] - a['top'])/run)
-    buried = []
-    for p in pieces:
-        box = piece_box(p, d)
-        g = H.terrain_under(scene.world, {'box': box}) if hasattr(H, 'terrain_under') else None
-        hi = float(np.max(g)) if g is not None else None
-        if hi is not None:
-            buried.append(r3(p['top'] - hi))
-    polys = H.box_polygons(np.array([piece_box(p, d) for p in pieces])) if pieces else []
+    polys = H.box_polygons(np.array([piece_box(p, d) for p in pieces]))
+    clear = [p['top'] - ground_range(scene, poly)[1] for p, poly in zip(pieces, polys)]
     foot_hits = sorted({int(scene.world.city.parcels[j][0]['id']) - 2**45 for poly in polys
                         for j in scene.world.foot_tree.query(poly, predicate='intersects') if j != own})
     box_hits = sum(len(scene.world.box_tree.query(poly, predicate='intersects')) for poly in polys)
@@ -379,7 +355,7 @@ def checks(scene, own, rec, ops):
         'path_largest_rise_m': r3(rises.max() if len(rises) else 0),
         'path_slab_grade_max': r3(max(slab_grades) if slab_grades else 0),
         'path_steps': sum(p['kind'] == 'step' for p in pieces),
-        'path_top_minus_highest_ground_min_m': min(buried) if buried else None,
+        'path_top_minus_highest_ground_min_m': r3(min(clear)),
         'path_crosses_other_footprints': foot_hits,
         'path_crosses_existing_solids': int(box_hits),
         'path_end_minus_public_surface_0_3m_beyond_m': r3(end_step),
@@ -416,76 +392,141 @@ def cuboid(batch, L, u0, u1, y0, y1, d0, d1, color, faces='all'):
         batch.face((c[a], c[d], c[cc], c[b]), color)
 
 
+def leaf(rec, lime, iron, L, finish):
+    """A panelled door below a separate glazed fanlight."""
+    from buildings import tint
+    oak = rec['target'] == 'steps'
+    frame = finish['frame']
+    steel = finish['metal']
+    wood = finish['leaf']
+    w = LEAF_HALF
+    inner = w + FRAME_W
+    # The lintel, kick plate, fanlight and handle have real thickness.
+    for side in (-1, 1):
+        a, b = sorted((side*inner, side*SURROUND_HALF))
+        cuboid(lime, L, a, b, 0, HEAD_Y, 0, .134, finish['surround'])
+        cuboid(lime, L, a-.012, b+.012, 0, .225, 0, .155, tint(finish['stone'], .89))
+        a, b = sorted((side*w, side*inner))
+        cuboid(lime, L, a, b, 0, HEAD_Y, .018, .106, frame)
+    hw = SURROUND_HALF + .025
+    cuboid(lime, L, -hw, hw, HEAD_Y, HEAD_Y+HEAD_H, 0, .16, finish['surround'], 'lrtbf')
+    cuboid(lime, L, -hw, hw, HEAD_Y+.092, HEAD_Y+.13, .16, .18, tint(finish['stone'], 1.05), 'lrtbf')
+    cuboid(lime, L, -w, w, LEAF_H, LEAF_H+.052, .02, .111, frame, 'lrtbf')
+    cuboid(lime, L, -w, w, HEAD_Y-FRAME_W, HEAD_Y, .02, .106, frame, 'lrtbf')
+    # Soft reflected sky in narrow panes, opaque so there is no false room.
+    pane_top = HEAD_Y-FRAME_W
+    cuts = np.linspace(-w, w, 4 if oak else 6)
+    for a, b in zip(cuts, cuts[1:]):
+        low = LEAF_H+.052
+        lime.face([L.p(a, low, .043), L.p(a, pane_top, .043),
+                   L.p(b, pane_top, .043), L.p(b, low, .043)],
+                  finish['glass'], bottom='768381')
+    for u in cuts[1:-1]:
+        cuboid(lime, L, u-.011, u+.011, LEAF_H+.052, pane_top, .043, .078, frame, 'lrf')
+    cuboid(lime, L, -w, w, 0, LEAF_H, .018, .053, wood, 'f')
+    # Cut a light and a dark bevel around each inset field.
+    levels = ((.19, .82), (1.015, 1.91)) if oak else ((.19, .82), (1.015, 1.42), (1.51, 1.91))
+    for y0, y1 in levels:
+        for u0, u1 in ((-w+.075, -.047), (.047, w-.075)):
+            cuboid(lime, L, u0, u1, y0, y1, .053, .067, tint(wood, .64), 'flrtb')
+            cuboid(lime, L, u0+.017, u1-.017, y0+.017, y1-.017, .067, .082, tint(wood, 1.13), 'flrtb')
+    brass = 'd7a962' if oak else 'c6baa6'
+    # Brass hardware and a small unmarked pushbutton on the stone jamb.
+    cuboid(iron, L, .481, .526, 1.24, 1.338, .134, .149, steel, 'flrtb')
+    cuboid(lime, L, .489, .518, 1.26, 1.29, .149, .158, brass, 'flrtb')
+    cuboid(lime, L, -.155, .155, .886, .963, .053, .07, brass, 'flrtb')
+    cuboid(iron, L, -.136, .136, .897, .935, .07, .075, '2a2522', 'f')
+    cuboid(lime, L, -.14, .14, .923, .948, .075, .089, brass, 'flrtb')
+    cuboid(lime, L, w-.07, w-.018, .919, 1.127, .053, .072, brass, 'flrtb')
+    cuboid(iron, L, w-.061, w-.027, 1.073, 1.106, .072, .145, steel, 'flrtb')
+    cuboid(lime, L, w-.183, w-.031, 1.072, 1.108, .145, .17, brass, 'flrtbk')
+    cuboid(iron, L, w-.05, w-.038, .955, .982, .072, .076, '252725', 'f')
+    cuboid(iron, L, -w+.014, w-.014, .014, .132, .053, .06, tint(steel, 1.22), 'flrtb')
+
+
+def awning(rec, lime, iron, light, L, finish):
+    """Flat soffit for the ceiling model. Zinc weathering slopes to the street."""
+    from buildings import tint
+    y, half = CANOPY_Y, rec['canopy_width']/2
+    metal = finish['metal']
+    cuboid(lime, L, -half, half, y, y+CANOPY_T, 0, CANOPY_D, finish['canopy'], 'lrbf')
+    # Sloped cap and a folded drip near the outer edge.
+    top = y+CANOPY_T
+    lip = top+.014
+    def strip(u):
+        return (L.p(u, top, 0), L.p(u, lip+.039, 0), L.p(u, lip, CANOPY_D), L.p(u, top, CANOPY_D))
+    a, b = strip(-half), strip(half)
+    iron.face(a, metal)
+    iron.face(b[::-1], metal)
+    iron.face((a[1], b[1], b[2], a[2]), tint(metal, 1.23))
+    iron.face((a[3], a[2], b[2], b[3]), metal)
+    cuboid(iron, L, -half, half, top-.046, top+.006, CANOPY_D-.018, CANOPY_D+.007, metal, 'lrtbf')
+    # One small recessed diffuser per entrance. The four warm corners
+    # identify one centre to LampField, using the Domovy entrance colour.
+    cuboid(iron, L, -.17, .17, LAMP_Y+.006, y, LAMP_D-.076, LAMP_D+.076, metal, 'lrfk')
+    cuboid(light, L, -.164, .164, LAMP_Y, y, LAMP_D-.07, LAMP_D+.07, 'fff3d4', 'b')
+    # Cantilever braces attach to the jambs outside the head.
+    for u in (-half+.019, half-.019):
+        cuboid(iron, L, u-.018, u+.018, y-.48, y, 0, .046, metal, 'flrb')
+        cuboid(iron, L, u-.018, u+.018, y-.040, y, .046, CANOPY_D*.82, metal, 'flrb')
+        def brace(x):
+            return (L.p(x, y-.442, .046), L.p(x, y-.398, .046),
+                    L.p(x, y-.040, .774), L.p(x, y-.040, .832))
+        a, b = brace(u-.014), brace(u+.014)
+        iron.face(a, metal)
+        iron.face(b[::-1], metal)
+        iron.face((a[1], b[1], b[2], a[2]), tint(metal, 1.2))
+        iron.face((a[0], a[3], b[3], b[0]), tint(metal, .7))
+
+
+def path_mesh(rec, lime, L, finish):
+    from buildings import tint
+    # Cast blocks have a dark joint at the back and a pale front edge.
+    # The landing and tread tops are exactly the WalkSteps rectangles.
+    cuboid(lime, L, -THRESH_W/2, THRESH_W/2, -.21, 0, 0, THRESH_D, finish['stone'])
+    # A coir strip at the oak door, ribbed rubber at the painted door.
+    # Keep the mat entirely on the landing and below 9 mm.
+    oak = rec['target'] == 'steps'
+    mat = '8b6a47' if oak else '3a4544'
+    cuboid(lime, L, -.354, .354, 0, .006, .164, .60, tint(mat, .68), 'tlrfk')
+    cuboid(lime, L, -.327, .327, .006, .007, .19, .574, mat, 't')
+    for j in range(8):
+        start = .219 + j*.045
+        cuboid(lime, L, -.317, .317, .007, .008, start, start+.008, tint(mat, .76), 't')
+    for i, piece in enumerate(rec['path']['pieces']):
+        d = float((np.array(piece['center']) - L.o) @ L.n)
+        y = piece['top'] - L.y0
+        low = piece['ground_low'] - .10 - L.y0
+        a, b = d - piece['half_length'], d + piece['half_length']
+        color = finish['stone'] if piece['kind'] == 'step' else finish['paving']
+        color = tint(color, (.98, 1.035, .938, 1.01)[i % 4])
+        w = PATH_HALF
+        cuboid(lime, L, -w, w, low, y, a, b, tint(color, .68), 'lr')
+        cuboid(lime, L, -w, w, low, y-.022, a, b, tint(color, .68), 'f')
+        cuboid(lime, L, -w, w, y-.022, y, b-.026, b, tint(color, 1.07), 'tf')
+        cuboid(lime, L, -w, w, y-.022, y, a, a+.009, tint(color, .62), 't')
+        cuboid(lime, L, -w, w, y-.022, y, a+.009, b-.026, color, 't')
+    for patch in rec['path']['apron']:
+        for i in range(1, len(patch)-1):
+            lime.face((patch[0], patch[i], patch[i+1]), tint(finish['stone'], .84))
+
+
 def draw(rec, batches):
-    from buildings import LIME, tint
-    lime, iron = batches[LIME], batches[IRON]
+    from buildings import LIME
     L = Local(rec)
+    lime, iron = batches[LIME], batches[IRON]
     finish = FINISH[rec['way']]
-    hw = CLEAR_W/2
-    top = CLEAR_H
-    # Surround: jambs and head project SURROUND_D; their inner faces are the reveals.
-    cuboid(lime, L, -hw - JAMB, -hw, -.02, top, 0, SURROUND_D, finish['surround'])
-    cuboid(lime, L, hw, hw + JAMB, -.02, top, 0, SURROUND_D, finish['surround'])
-    cuboid(lime, L, -hw - JAMB - .03, hw + JAMB + .03, top, top + HEAD, 0, SURROUND_D + .02, finish['surround'],
-           'lrtbf')
-    # Key stone / drip on the head.
-    cuboid(lime, L, -.09, .09, top + .02, top + HEAD + .01, SURROUND_D + .02, SURROUND_D + .045,
-           tint(finish['surround'], .9))
-    # Frame inside the reveal.
-    fr = finish['frame']
-    cuboid(lime, L, -hw, -hw + FRAME_W, 0, top, LEAF_SET - .01, LEAF_SET + FRAME_D - .01, fr)
-    cuboid(lime, L, hw - FRAME_W, hw, 0, top, LEAF_SET - .01, LEAF_SET + FRAME_D - .01, fr)
-    cuboid(lime, L, -hw, hw, top - FRAME_W, top, LEAF_SET - .01, LEAF_SET + FRAME_D - .01, fr, 'lrtbf')
-    transom = top - FRAME_W - .42
-    cuboid(lime, L, -hw + FRAME_W, hw - FRAME_W, transom - .05, transom, LEAF_SET - .01,
-           LEAF_SET + FRAME_D - .02, fr)
-    # Top light (dark glazing tint) and the panelled leaf.
-    lw = hw - FRAME_W
-    cuboid(lime, L, -lw, lw, transom, top - FRAME_W, 0, LEAF_SET + .005, finish['glass'], 'f')
-    cuboid(lime, L, -lw, lw, .02, transom - .05, 0, LEAF_SET + .02, finish['leaf'])
-    for y0, y1 in ((.18, .82), (1.0, transom - .2)):
-        for u0, u1 in ((-lw + .09, -.04), (.04, lw - .09)):
-            cuboid(lime, L, u0, u1, y0, y1, LEAF_SET + .02, LEAF_SET + .035, tint(finish['leaf'], 1.08), 'flrtb')
-    # Metal: letter plate, handle and kick plate.
-    cuboid(iron, L, -.15, .15, .90, .96, LEAF_SET + .035, LEAF_SET + .047, finish['metal'], 'flrtb')
-    cuboid(iron, L, lw - .16, lw - .12, .98, 1.16, LEAF_SET + .035, LEAF_SET + .09, finish['metal'])
-    cuboid(iron, L, -lw + .02, lw - .02, .02, .17, LEAF_SET + .02, LEAF_SET + .026, tint(finish['metal'], .9), 'f')
-    # Threshold: one stone slab with a nosing, flush with the sill.
-    cuboid(lime, L, -THRESH_W/2, THRESH_W/2, -THRESH_T - .10, 0, 0, THRESH_D, finish['stone'])
-    # Canopy: a shallow slab on two flat-bar brackets, falling 2 deg outward.
-    cy = CLEAR_H + HEAD + CANOPY_GAP
-    cw = rec['canopy_width']
-    fall = math.tan(math.radians(2))*CANOPY_D
-    cuboid(lime, L, -cw/2, cw/2, cy, cy + CANOPY_T, 0, CANOPY_D, finish['canopy'], 'lrtbf')
-    cuboid(iron, L, -cw/2 + .03, cw/2 - .03, cy + CANOPY_T, cy + CANOPY_T + .012 - fall*.2, .02,
-           CANOPY_D + .02, tint(finish['metal'], .85), 'ft')
-    for su in (-cw/2 + .12, cw/2 - .16):
-        cuboid(iron, L, su, su + .04, cy - .55, cy, 0, .06, finish['metal'])
-        cuboid(iron, L, su, su + .04, cy - .05, cy, .06, CANOPY_D*.8, finish['metal'], 'flrb')
-    # Path: slabs as pavers, steps as stone blocks down to the ground.
-    d = np.array(rec['path']['direction'])
-    for p in rec['path']['pieces']:
-        c = np.array(p['center'])
-        rel_u = float((c - L.o) @ L.t)
-        rel_d = float((c - L.o) @ L.n)
-        y = p['top'] - L.y0
-        low = (p['ground_low'] - L.y0) - .10
-        # pieces run along d, which is close to n; build them in door space.
-        along = float(d @ L.n)
-        if along < .7:
-            raise ValueError('Path leaves the wall at more than 45 degrees; build it in its own frame')
-        hl = p['half_length']
-        color = finish['stone'] if p['kind'] == 'step' else finish['paving']
-        cuboid(lime, L, rel_u - PATH_HALF, rel_u + PATH_HALF, min(low, y - .12), y,
-               rel_d - hl, rel_d + hl, color)
+    leaf(rec, lime, iron, L, finish)
+    awning(rec, lime, iron, batches[LENS], L, finish)
+    path_mesh(rec, lime, L, finish)
 
 
 FINISH = {
     # Rendered surround in a warm stone colour, oak-coloured leaf (house 50215594).
-    50215594: {'surround': 'c9bfa8', 'frame': 'e9e5da', 'leaf': '6f4e36', 'glass': '2e3638',
+    50215594: {'surround': 'c9bfa8', 'frame': 'e9e5da', 'leaf': '8c6247', 'glass': '2e3638',
                'metal': '3b3f3d', 'stone': 'a9a294', 'canopy': 'd8d2c2', 'paving': '9c968a'},
     # Off-white surround, green-painted leaf (house 50215591).
-    50215591: {'surround': 'e2dccd', 'frame': 'f0ede4', 'leaf': '3f5a48', 'glass': '2b3335',
+    50215591: {'surround': 'e2dccd', 'frame': 'f0ede4', 'leaf': '4e765e', 'glass': '2b3335',
                'metal': '2f3331', 'stone': 'a59f92', 'canopy': 'cfc9b9', 'paving': '948f84'},
 }
 
@@ -498,7 +539,8 @@ def meshes(data=None):
     for rec in data['entrances']:
         draw(rec, batches)
     out = []
-    for material, name in ((LIME, 'Konvářce house entries'), (IRON, 'Konvářce house entries metal')):
+    for material, name in ((LIME, 'Konvářce house entries'), (IRON, 'Konvářce house entries metal'),
+                           (LENS, LAMP_NAME)):
         if batches[material].indices:
             record = batches[material].export(('houseentries', 0), material)
             record['name'] = name
@@ -513,18 +555,25 @@ def walk_rows(data=None):
     for rec in data['entrances']:
         n = np.array(rec['normal'])
         c = np.array(rec['door_xz']) + n*THRESH_D/2
-        rows.append([r3(c[0]), r3(c[1]), r3(THRESH_W/2), r3(THRESH_D/2), rec['yaw'], rec['sill']])
-        d = rec['path']['direction']
+        rows.append([*c, THRESH_W/2, THRESH_D/2, rec['yaw'], rec['sill']])
         for p in rec['path']['pieces']:
-            box = piece_box(p, d)
-            rows.append([r3(box[0]), r3(box[1]), r3(box[2]), r3(box[3]), r3(box[4]), p['top']])
+            rows.append([*piece_box(p, n), p['top']])
+    return [[round(float(v), 6) for v in row] for row in rows]
+
+
+def roofs(data=None):
+    data = data or json.loads(DATA.read_text(encoding='utf-8'))
+    rows = []
+    for rec in data['entrances']:
+        centre = np.array(rec['door_xz']) + np.array(rec['normal'])*(CANOPY_D/2)
+        rows.append([*centre, rec['canopy_width']/2, CANOPY_D/2, rec['yaw'], rec['sill'] + CANOPY_Y])
     return rows
 
 
 def obj_text(batches):
     from buildings import LIME
     lines, base = ['# HouseEntries preview, world metres (x east, y up, z north)'], 1
-    for material in (LIME, IRON):
+    for material in (LIME, IRON, LENS):
         b = batches[material]
         lines.append(f'o {material}')
         lines += [f'v {x:.4f} {y:.4f} {z:.4f}' for x, y, z in b.points]

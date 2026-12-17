@@ -496,8 +496,8 @@
    "yaw": 0.0,
    "house_base": 53.243,
    "house_eaves": 57.093,
-   "sill": 53.291,
-   "canopy_width": 1.5,
+   "sill": 53.325,
+   "canopy_width": 1.52,
    "ground_at_wall": 53.271,
    "ground_1m": 53.222,
    "public_way": {
@@ -536,148 +536,162 @@
    "path": {
     "from": [
      -10.497,
-     -1936.344
+     -1935.874
     ],
     "to": [
-     -9.432,
-     -1929.78
+     -10.497,
+     -1929.6167088
     ],
-    "length": 6.65,
+    "length": 6.252,
     "direction": [
-     0.16,
-     0.987
+     0.0,
+     1.0
     ],
     "pieces": [
      {
       "kind": "slab",
       "center": [
-       -10.401,
-       -1935.752
+       -10.497,
+       -1935.498
       ],
-      "half_length": 0.6,
-      "top": 53.302,
-      "ground_low": 53.156
+      "half_length": 0.376,
+      "top": 53.271,
+      "ground_low": 53.16
      },
      {
       "kind": "slab",
       "center": [
-       -10.209,
-       -1934.567
+       -10.497,
+       -1934.746
       ],
-      "half_length": 0.6,
-      "top": 53.231,
-      "ground_low": 53.085
+      "half_length": 0.376,
+      "top": 53.233,
+      "ground_low": 53.121
      },
      {
       "kind": "slab",
       "center": [
-       -10.017,
-       -1933.383
+       -10.497,
+       -1933.994
       ],
-      "half_length": 0.6,
-      "top": 53.159,
-      "ground_low": 53.014
+      "half_length": 0.376,
+      "top": 53.194,
+      "ground_low": 53.083
+     },
+     {
+      "kind": "slab",
+      "center": [
+       -10.497,
+       -1933.242
+      ],
+      "half_length": 0.376,
+      "top": 53.155,
+      "ground_low": 53.044
+     },
+     {
+      "kind": "slab",
+      "center": [
+       -10.497,
+       -1932.49
+      ],
+      "half_length": 0.376,
+      "top": 53.116,
+      "ground_low": 53.005
      },
      {
       "kind": "step",
       "center": [
-       -9.895,
-       -1932.632
+       -10.497,
+       -1931.942345
       ],
-      "half_length": 0.16,
-      "top": 53.088,
-      "ground_low": 52.995
+      "half_length": 0.171655,
+      "top": 53.077,
+      "ground_low": 52.949
      },
      {
       "kind": "step",
       "center": [
-       -9.844,
-       -1932.317
+       -10.497,
+       -1931.59903
       ],
-      "half_length": 0.16,
-      "top": 53.069,
-      "ground_low": 52.976
+      "half_length": 0.17166,
+      "top": 53.022,
+      "ground_low": 52.875
      },
      {
       "kind": "step",
       "center": [
-       -9.793,
-       -1932.001
+       -10.497,
+       -1931.255715
       ],
-      "half_length": 0.16,
-      "top": 53.05,
-      "ground_low": 52.944
+      "half_length": 0.171655,
+      "top": 52.964,
+      "ground_low": 52.821
      },
      {
       "kind": "step",
       "center": [
-       -9.741,
-       -1931.685
+       -10.497,
+       -1930.9124
       ],
-      "half_length": 0.16,
-      "top": 52.992,
-      "ground_low": 52.872
+      "half_length": 0.17166,
+      "top": 52.909,
+      "ground_low": 52.766
      },
      {
       "kind": "step",
       "center": [
-       -9.69,
-       -1931.369
+       -10.497,
+       -1930.569085
       ],
-      "half_length": 0.16,
-      "top": 52.923,
-      "ground_low": 52.801
+      "half_length": 0.171655,
+      "top": 52.855,
+      "ground_low": 52.711
      },
      {
       "kind": "step",
       "center": [
-       -9.639,
-       -1931.053
+       -10.497,
+       -1930.22577
       ],
-      "half_length": 0.16,
-      "top": 52.869,
-      "ground_low": 52.742
+      "half_length": 0.17166,
+      "top": 52.8,
+      "ground_low": 52.657
      },
      {
       "kind": "step",
       "center": [
-       -9.588,
-       -1930.737
+       -10.497,
+       -1929.882455
       ],
-      "half_length": 0.16,
-      "top": 52.816,
-      "ground_low": 52.688
-     },
-     {
-      "kind": "step",
-      "center": [
-       -9.536,
-       -1930.421
-      ],
-      "half_length": 0.16,
-      "top": 52.762,
-      "ground_low": 52.635
-     },
-     {
-      "kind": "step",
-      "center": [
-       -9.485,
-       -1930.106
-      ],
-      "half_length": 0.16,
-      "top": 52.708,
-      "ground_low": 52.581
-     },
-     {
-      "kind": "step",
-      "center": [
-       -9.446,
-       -1929.864
-      ],
-      "half_length": 0.085,
-      "top": 52.654,
-      "ground_low": 52.552
+      "half_length": 0.171655,
+      "top": 52.746,
+      "ground_low": 52.602
      }
+    ],
+    "apron": [
+     [
+      [
+       -10.997,
+       52.678109,
+       -1929.7108
+      ],
+      [
+       -10.997,
+       52.651685,
+       -1929.544632
+      ],
+      [
+       -9.997,
+       52.606397,
+       -1929.698786
+      ],
+      [
+       -9.997,
+       52.608307,
+       -1929.7108
+      ]
+     ]
     ]
    },
    "checks": {
@@ -687,18 +701,18 @@
     "plan_sight_m": 28.0,
     "door_window_overlap_m": 0.0,
     "canopy_window_overlap_m": 0.0,
-    "canopy_underside_above_sill_m": 2.35,
-    "canopy_top_below_eaves_m": 1.382,
-    "corner_clearance_m": 3.52,
-    "sill_minus_ground_at_wall_m": 0.02,
-    "path_length_m": 6.65,
-    "path_largest_rise_m": 0.072,
-    "path_slab_grade_max": 0.06,
-    "path_steps": 10,
-    "path_top_minus_highest_ground_min_m": 0.03,
+    "canopy_underside_above_sill_m": 2.61,
+    "canopy_top_below_eaves_m": 1.083,
+    "corner_clearance_m": 3.596,
+    "sill_minus_ground_at_wall_m": 0.054,
+    "path_length_m": 6.252,
+    "path_largest_rise_m": 0.058,
+    "path_slab_grade_max": 0.052,
+    "path_steps": 7,
+    "path_top_minus_highest_ground_min_m": 0.019,
     "path_crosses_other_footprints": [],
     "path_crosses_existing_solids": 0,
-    "path_end_minus_public_surface_0_3m_beyond_m": 0.163,
+    "path_end_minus_public_surface_0_3m_beyond_m": 0.204,
     "path_end_surface": "pavement",
     "player_clearance_m": 0.44
    }
@@ -714,25 +728,25 @@
     -1971.465
    ],
    "tangent": [
-    -0.664,
-    0.748
+    -0.66356173,
+    0.74812154
    ],
    "normal": [
-    0.748,
-    0.664
+    0.74812154,
+    0.66356173
    ],
-   "u": 3.36,
+   "u": 3.329,
    "door_xz": [
-    -47.591,
-    -1968.951
+    -47.57,
+    -1968.9745
    ],
-   "yaw": 48.428,
+   "yaw": 48.427921,
    "house_base": 57.02,
    "house_eaves": 60.87,
-   "sill": 57.348,
-   "canopy_width": 1.32,
-   "ground_at_wall": 57.328,
-   "ground_1m": 57.286,
+   "sill": 57.382,
+   "canopy_width": 1.2,
+   "ground_at_wall": 57.326,
+   "ground_1m": 57.284,
    "public_way": {
     "way": 27113002,
     "highway": "residential",
@@ -761,70 +775,104 @@
    "replaces_window": null,
    "path": {
     "from": [
-     -47.254,
-     -1968.653
+     -46.88172818,
+     -1968.36402321
     ],
     "to": [
-     -46.875,
-     -1966.081
+     -44.76521817,
+     -1966.4867413
     ],
-    "length": 2.6,
+    "length": 2.824,
     "direction": [
-     0.146,
-     0.989
+     0.74812154,
+     0.66356173
     ],
     "pieces": [
      {
       "kind": "slab",
       "center": [
-       -47.166,
-       -1968.059
+       -46.6552718,
+       -1968.16316308
       ],
-      "half_length": 0.6,
-      "top": 57.397,
-      "ground_low": 57.272
+      "half_length": 0.3027,
+      "top": 57.334,
+      "ground_low": 57.227
      },
      {
       "kind": "slab",
       "center": [
-       -46.991,
-       -1966.872
+       -46.20235902,
+       -1967.76144281
       ],
-      "half_length": 0.6,
-      "top": 57.431,
-      "ground_low": 57.283
+      "half_length": 0.3027,
+      "top": 57.314,
+      "ground_low": 57.194
      },
      {
       "kind": "slab",
       "center": [
-       -46.889,
-       -1966.179
+       -45.74944624,
+       -1967.35972254
       ],
-      "half_length": 0.1,
-      "top": 57.436,
-      "ground_low": 57.316
+      "half_length": 0.3027,
+      "top": 57.294,
+      "ground_low": 57.172
+     },
+     {
+      "kind": "slab",
+      "center": [
+       -45.29653346,
+       -1966.95800227
+      ],
+      "half_length": 0.3027,
+      "top": 57.274,
+      "ground_low": 57.152
      }
+    ],
+    "apron": [
+     [
+      [
+       -45.401858,
+       57.241208,
+       -1966.383081
+      ],
+      [
+       -45.392915,
+       57.240818,
+       -1966.375149
+      ],
+      [
+       -44.145003,
+       57.132546,
+       -1966.604969
+      ],
+      [
+       -44.738296,
+       57.158451,
+       -1967.131203
+      ]
+     ]
     ]
    },
    "checks": {
-    "drive_line_station_m": 2444.948,
-    "door_to_drive_line_m": 7.188,
+    "drive_line_station_m": 2444.923,
+    "door_to_drive_line_m": 7.207,
     "seen_from_drive_line_plan": true,
     "plan_sight_m": 31.7,
     "door_window_overlap_m": 0.0,
     "canopy_window_overlap_m": 0.0,
-    "canopy_underside_above_sill_m": 2.35,
-    "canopy_top_below_eaves_m": 1.102,
-    "corner_clearance_m": 2.688,
-    "sill_minus_ground_at_wall_m": 0.02,
-    "path_length_m": 2.6,
-    "path_largest_rise_m": 0.049,
-    "path_slab_grade_max": 0.028,
+    "canopy_underside_above_sill_m": 2.61,
+    "canopy_top_below_eaves_m": 0.803,
+    "corner_clearance_m": 2.795,
+    "sill_minus_ground_at_wall_m": 0.056,
+    "path_length_m": 2.824,
+    "path_largest_rise_m": 0.048,
+    "path_slab_grade_max": 0.033,
     "path_steps": 0,
-    "path_top_minus_highest_ground_min_m": 0.03,
+    "path_top_minus_highest_ground_min_m": 0.019,
     "path_crosses_other_footprints": [],
     "path_crosses_existing_solids": 0,
-    "path_end_minus_public_surface_0_3m_beyond_m": 0.065,
+    "path_end_minus_public_surface_0_3m_beyond_m": 0.105,
     "path_end_surface": "pavement",
     "player_clearance_m": 0.44
    }
@@ -832,8 +880,9 @@
  ],
  "cost": {
   "triangles": {
-   "Konvářce house entries": 400,
-   "Konvářce house entries metal": 112
+   "Konvářce house entries": 852,
+   "Konvářce house entries metal": 216,
+   "Konvářce awning lamps": 4
   },
   "walk_rows": 18
  }

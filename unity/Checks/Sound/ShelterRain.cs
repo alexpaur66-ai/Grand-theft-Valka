@@ -6,6 +6,8 @@ static partial class Program
 {
     static void RainShelterChecks()
     {
+        ShopRoof(new SightLine(Array.Empty<DriveObstacle>(),
+            overhangs: File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Overhangs.csv"))));
         const int rate = 48000;
         var street = new DriveFrame {
             Rain = 1, Volume = 1, Rpm = 900, Walk = new WalkFrame { Active = true },
@@ -87,13 +89,29 @@ static partial class Program
         Console.WriteLine($"PASS  Shelter rain {20*Math.Log10(insideLevel / outsideLevel):F1} dB; independent listener and tyre cover, faders, pause, dry restart and no allocations");
     }
 
+    // Keep the demo at the hi-fi recess as other canopies are added.
+    static (DriveObstacle area, float ceiling) ShopRoof(SightLine sight)
+    {
+        int matches = 0;
+        (DriveObstacle area, float ceiling) shop = default;
+        foreach (var (b, y) in sight.Overhangs)
+        {
+            if (Math.Abs(b.X + 189.10f) > .02f || Math.Abs(b.Z + 62.772f) > .02f) continue;
+            shop = (b, y);
+            ++matches;
+        }
+        Check(matches == 1 && Math.Abs(shop.ceiling - 5.919f) < .01f &&
+            shop.area.HalfLength > 2.19f, "Missing or altered Radlická display shelter");
+        return shop;
+    }
+
     static float[] ShelterRainDemo()
     {
         const int rate = 48000, fps = 60, seconds = 9, gap = fps / 2;
         var district = new DistrictGround(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Ground.bytes")));
         var sight = new SightLine(district.Obstacles,
             overhangs: File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Overhangs.csv")));
-        var (roof, ceiling) = sight.Overhangs[^1];
+        var (roof, ceiling) = ShopRoof(sight);
         var car = new DriveModel();
         car.Reset(roof.X + 60, roof.Z);
         var block = new float[2 * rate / fps];

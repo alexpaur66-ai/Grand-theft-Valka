@@ -1033,8 +1033,9 @@ def outputs(site, parts, boxes, meshes, folder, pack):
                header='x,z,halfWidth,halfLength,yaw,top', comments='')
     # Uphill within each approach, PG01 orientation, visible top in metres.
     from HillHomes.draw import walk_rows
+    from HouseEntries import house_entries
     steps = [step for p in parts for step in p.steps]
-    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows(),
+    np.savetxt(pack.parent/WALK_STEPS.name, steps + walk_rows() + house_entries.walk_rows(),
                delimiter=',', fmt='%.6f', header='x,z,halfWidth,halfLength,yaw,height', comments='')
     soft = []
     for p in parts:
