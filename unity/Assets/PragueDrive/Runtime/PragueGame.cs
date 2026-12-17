@@ -45,6 +45,7 @@ namespace PragueDrive
         internal bool Indoors => flats?.Inside != null;
         internal bool InPrintShop => flats?.InShop == true;
         internal bool ChoosingWallPrint => flats?.ChoosingWallPrint == true;
+        internal bool ChoosingPrint => flats?.ChoosingPrint == true;
         internal Texture2D InspectedPrint => flats?.InspectedPrint;
         internal string AtHome => flats.Inside.Title;
         const string DoorBlocked = "Door blocked    /    Step towards the rear of the car";
@@ -663,8 +664,7 @@ namespace PragueDrive
             }
             else if (State == Mode.Driving || State == Mode.Ready)
             {
-                flats?.CloseShopInspection();
-                flats?.CancelWallPrintChoice();
+                if (flats?.ClosePrintInteraction() == true) messageLeft = 0;
                 pausedFromTitle = State == Mode.Ready;
                 walkingDrag = false;
                 rig.CancelDrag();
@@ -854,8 +854,12 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (flats.CloseShopInspection()) return;
-                if (flats.CancelWallPrintChoice())
+                if (flats.CloseShopInspection())
+                {
+                    messageLeft = 0;
+                    return;
+                }
+                if (flats.CancelPrintChoice())
                 {
                     Show("Print choice cancelled");
                     return;
@@ -874,8 +878,7 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && !visit.Busy && Pressed(KeyCode.U))
             {
-                flats.CloseShopInspection();
-                flats.CancelWallPrintChoice();
+                if (flats.ClosePrintInteraction()) messageLeft = 0;
                 CancelWalkBack();
                 controller.Reset();
                 photo.Begin(Ride, OnFoot, Picture, OnTram);
@@ -947,7 +950,7 @@ namespace PragueDrive
                         CloseGt();
                     }
                     walkingDrag = false;
-                    if (ChoosingWallPrint) messageLeft = 0;
+                    if (ChoosingPrint) messageLeft = 0;
                     else Show(result);
                     Follow(0);
                     Mix();
@@ -975,7 +978,12 @@ namespace PragueDrive
             if (Indoors && Input.GetKeyDown(KeyCode.T))
             {
                 if (ChoosingWallPrint) flats.NextWallPrint();
-                else Show(InPrintShop ? flats.NextShopPhoto() : flats.Music(false));
+                else if (InPrintShop)
+                {
+                    string next = flats.NextShopPhoto();
+                    if (!ChoosingPrint) Show(next);
+                }
+                else Show(flats.Music(false));
             }
             else if (Indoors && !InPrintShop && Input.GetKeyDown(KeyCode.N)) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
