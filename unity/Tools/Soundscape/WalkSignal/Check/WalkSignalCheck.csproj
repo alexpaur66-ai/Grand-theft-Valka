@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Optimize>true</Optimize>
+    <DefineConstants>$(DefineConstants);SIGNAL_CHECK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../Assets/PragueDrive/Sound/WalkSignalSound.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/SignalCycle.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/AndelJunction.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/AndelPlan.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/AndelHeads.cs" />
+    <Compile Include="../../../../Assets/PragueDrive/Signals/SignalHeadModel.cs" />
+  </ItemGroup>
+</Project>

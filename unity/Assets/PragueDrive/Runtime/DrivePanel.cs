@@ -91,7 +91,7 @@ namespace PragueDrive
             "K    Y", "Cinematic lens or cycle weather",
             "X    R", "Recover the car or restart at Anděl",
             "1  –  6", "Drive from a different start",
-            "P    M    ESC", "Open or close the map"
+            "P    M    ESC", "Map, or Esc to cancel a print choice"
         };
 
         static readonly string[] ExtraKeys = {
@@ -333,8 +333,11 @@ namespace PragueDrive
             {
                 if (Action(b, y + 335, 369, 38, "F8     XBOX     /     " + game.ControllerLabel))
                     game.ToggleController();
-                Text(b, y + 375, 372, 24, "Steer with left stick    ·    RT / LT pedals    ·    B handbrake", 15, Steel, compact);
-                Text(b, y + 396, 372, 24, "A drive    ·    X recover    ·    Y camera    ·    Menu pause", 15, Steel, compact);
+                Text(b, y + 375, 372, 24, game.OnFoot
+                    ? "On foot, use the keyboard and mouse."
+                    : "Steer with left stick    ·    RT / LT pedals    ·    B handbrake", 15, Steel, compact);
+                Text(b, y + 396, 372, 24, game.OnFoot ? "A resume    ·    X recover    ·    Menu map"
+                    : "A drive    ·    X recover    ·    Y camera    ·    Menu pause", 15, Steel, compact);
             }
         }
 
@@ -443,15 +446,15 @@ namespace PragueDrive
             Box(left, y, 254, 71, Ink, 6);
             Box(left, y + 9, 3, 53, Mint);
             Text(left + 15, y + 5, 226, 31, game.AtHome, 22, Cream, compact);
-            Text(left + 15, y + 34, 226, 28, game.InPrintShop ? "L   Lights     E   Interact     U   Photo"
-                : game.ChoosingWallPrint ? "T   Next print     Esc   Cancel"
+            Text(left + 15, y + 34, 226, 28, game.ChoosingPrint ? "T   Next print     Esc   Cancel"
+                : game.InPrintShop ? "L   Lights     E   Interact     U   Photo"
                 : "L   Lights     T   Stereo     U   Photo", 15, Steel, regular);
             if (game.Receiver && game.Receiver.Powered && !game.Muted)
             {
                 Box(left, y - 43, 254, 36, Dim, 6);
                 Text(left + 14, y - 43, 228, 36, game.Receiver.Title, 17, Gold, compact);
             }
-            string hint = !game.ChoosingWallPrint && game.Notice.Length > 0 ? game.Notice : game.Interaction;
+            string hint = !game.ChoosingPrint && game.Notice.Length > 0 ? game.Notice : game.Interaction;
             if (hint.Length == 0) return;
             Box(width / 2 - 245, 28, 490, 40, Dim, 6);
             Text(width / 2 - 245, 27, 490, 40, hint, 16, Cream, regular, TextAnchor.MiddleCenter);

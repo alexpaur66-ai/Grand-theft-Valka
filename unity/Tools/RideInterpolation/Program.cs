@@ -136,7 +136,7 @@ static partial class RideCheck
 
     sealed class Run
     {
-        public FeelTrace Raw = new(), Shown = new(), Tick = new();
+        public FeelTrace Raw = new(), Shown = new(), Tick = new(), Exact = new();
         public Error Error = new();
         public bool Arrived; public int Impacts; public float Seconds;
         public double Lag, LagRaw, LagRawMax; public int LagFrames;
@@ -182,6 +182,9 @@ static partial class RideCheck
             float at = route.Locate(new Vector2(pair.X, pair.Z)).s; // for the 4 m jolt grouping, as in StreetFeel
             run.Raw.Add(Frame(RidePose.Of(pair.Car), (float)wall, at));
             run.Shown.Add(Frame(shown, (float)wall, at));
+            // The reference sees every physics tick. Compare at the same
+            // display instants, including the single-tick presentation delay.
+            run.Exact.Add(Frame(pair.Ideal(), (float)wall, at));
             run.Tick.Add(Frame(RidePose.Of(pair.Car), (float)simTime, at));
             if (pair.View.Snapped) run.Snaps++; else run.Error.Add(shown, pair.Ideal());
             float f = (float)Math.Clamp(pair.Copy.PendingTicks, 0, 1);
@@ -233,10 +236,22 @@ static partial class RideCheck
             Console.WriteLine($"  {Name(cross),-9} {hz,7:0.###} Hz | {pa,5:F1} m/s², {ja,3} jolts      | {pb,5:F1} m/s², {jb,3} jolts       | {pc,4:F1} m/s², {jc,2} jolts | {r.Error.Position * 1000:F2} mm {r.Error.Angle:F3}° | " +
                 $"{r.LagRaw / r.LagFrames:F2} (max {r.LagRawMax:F2}) → {r.Lag / r.LagFrames:F2} ticks");
             string tag = $"{Name(cross)} {hz:0.###} Hz";
+            var ideal = r.Exact.Resample();
+            float referencePeak = ideal.Max(s => Abs(s.Vertical));
+            int je = Jolts.Find(ideal, "").Count;
             Check(r.Arrived, $"{tag} did not arrive");
-            // Jolts on the tick clock are real events in the simulated ride (the
-            // crossover has one on this route at every rate); only extra ones are judder.
-            Check(jb <= jc && pb < Max(4f, 1.25f * pc), $"{tag} presented pose still judders ({jb} jolts vs {jc} on the tick clock, {pb:F1} m/s²)");
+            // Latest-tick timestamps lag the wall clock by a variable fraction.
+            // Keep the tick jolt guard, but compare peak acceleration to the
+            // all-tick reference at the exact presentation phase. A 4 ms phase
+            // offset can hide the centre of a narrow suspension impulse.
+            bool Stable(int count, float peak) =>
+                count <= jc && count <= je && peak < Max(4f, 1.25f * referencePeak);
+            Check(Stable(jb, pb), $"{tag} presented pose still judders ({jb} jolts vs {jc} tick and {je} exact, {pb:F2} vs {referencePeak:F2} m/s²)");
+            if (hz == 144 || hz == 200)
+            {
+                Console.WriteLine($"  {tag} phase-matched peak {referencePeak:F3} m/s², presented {pb:F3} m/s²");
+                Check(!Stable(ja, pa), $"{tag} the unfiltered control should still show judder");
+            }
             Check(r.Snaps == 0 && r.GuardSnaps == 0 && r.Error.Position < .002 && r.Error.Height < .002 && r.Error.Angle < .5, $"{tag} presented pose strays from the ideal: {r.Error}, {r.Snaps} snaps");
             Check(r.Backwards < .001f, $"{tag} presented car moves backwards by {r.Backwards * 1000:F1} mm");
         }

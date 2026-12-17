@@ -1,4 +1,5 @@
 using System;
+using PragueDrive.Signals;
 using UnityEngine;
 
 namespace PragueDrive
@@ -14,11 +15,22 @@ namespace PragueDrive
         [Range(0, 1)] public float Volume = .8f;
         public bool Cockpit;
         CityClockScore clock;
+        SignalController junction;
+        int walkSouth = -1;
+        WalkCueTracker walkCue;
+
+        internal void BindCrossing(SignalController controller)
+        {
+            junction = controller;
+            walkSouth = controller?.Plan.Index("WalkSouth") ?? -1;
+            walkCue.Reset();
+        }
         uint scene;
 
         internal void ResetListener()
         {
             clock = default;
+            walkCue.Reset();
             scene = unchecked(scene + 1);
         }
 
@@ -101,7 +113,8 @@ namespace PragueDrive
                                   float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null,
                                   float leftDoor = 0, float rightDoor = 0, bool indoor = false,
                                   TramCabinInput tramCabin = default, float rainCover = 0, float roadCover = 0,
-                                  CoveredBay bay = default, StreetTram returnTram = null, StreetTram passengerTram = null)
+                                  CoveredBay bay = default, SightLine sight = null, float daylight = 1,
+                                  StreetTram returnTram = null, StreetTram passengerTram = null)
         {
             var stream = playback;
             if (stream == null) return;
@@ -132,8 +145,9 @@ namespace PragueDrive
                     }
                 }
             }
-            var coach = tram.Boxes[0];
-            frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z);
+            var coach = (passengerTram ?? tram).Boxes[0];
+            bool returning = returnTram != null && returnTram != tram && passengerTram == returnTram;
+            frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z, returning);
             TrafficListener ears = default;
             if (walk.Active && !riding && car != null)
             {
@@ -147,15 +161,31 @@ namespace PragueDrive
             frame.Clock = CityClockListener.At(CityClockListener.VysehradX, CityClockListener.VysehradY,
                 CityClockListener.VysehradZ, at.x, at.y, at.z, right.x, right.z, indoor || Cockpit || riding ? 1 : 0);
             frame.Chime = clock.Step(paused ? 0 : stepSeconds, frame.Clock.Delay);
+            // PragueGame advances the junction before publishing the audio frame.
+            // Read its live lamp even while the ambience fader is down.
+            walkCue.Update(WalkCueTracker.From(junction, walkSouth), stepSeconds, paused);
+            float closed = HillCourtsAcoustics.Enclosure(indoor || riding, Cockpit, leftDoor, rightDoor);
+            frame.WalkSignal = WalkSignalListener.At(walkCue, at.x, at.z, right.x, right.z, closed);
+            if (!paused && Volume > 0 && levels[MixBus.Ambience] > 0 && levels[MixBus.Master] > 0)
+            {
+                frame.HillCourts = HillCourtsAcoustics.At(at.x, at.y, at.z, right.x, right.z, closed, rain, daylight, sight);
+            }
             if (car != null)
                 frame.GtDoors = GtDoorListener.At(leftDoor, rightDoor, car.X, car.Z, car.Yaw,
                     at.x, at.z, right.x, right.z, car.IsCrossover);
             if (crowd != null && !paused && Volume > 0)
                 frame.Murmur = crowd.Conversations(at.x, at.z, right.x, right.z);
-            frame.SetTram(tram.X - at.x, tram.Z - at.z, right.x, right.z,
-                          tram.Speed, tram.Bell, tram.Braking);
-            frame.TramDoors = TramDoorListener.At(tram.Doors, tram.X, tram.Z, coach.S, coach.C,
-                                                  at.x, at.z, right.x, right.z);
+            void HearTram(StreetTram source, out TramExterior exterior, out TramDoorListener doors)
+            {
+                var body = source.Boxes[0];
+                exterior = TramExterior.At(source.X - at.x, source.Z - at.z, right.x, right.z,
+                                           source.Speed, source.Bell, source.Braking, source.X, source.Z);
+                doors = TramDoorListener.At(source.Doors, source.X, source.Z, body.S, body.C,
+                                             at.x, at.z, right.x, right.z);
+            }
+            HearTram(tram, out frame.Tram, out frame.TramDoors);
+            if (returnTram != null && returnTram != tram)
+                HearTram(returnTram, out frame.ReturnTram, out frame.ReturnTramDoors);
             if (traffic != null && car != null)
             {
                 if (riding) ears = new TrafficListener(at.x, at.z, right.x, right.z,

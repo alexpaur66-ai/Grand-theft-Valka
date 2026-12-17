@@ -33,6 +33,7 @@ namespace PragueDrive
         internal CarRadio Stereo { get; private set; }
         internal FlatPlan Inside => visit.Inside;
         internal WalkModel Person => Inside?.Walker;
+        internal bool ChoosingPrint => ChoosingWallPrint || ChoosingShopPrint;
         internal WalkFloor Surface => Inside == null ? WalkFloor.Street :
             Inside.OnRug(Person.X, Person.Z) ? WalkFloor.Rug :
             Inside == visit.Hill ? WalkFloor.Oak : InShop ? WalkFloor.Terrazzo : WalkFloor.Parquet;
@@ -191,6 +192,14 @@ namespace PragueDrive
             if (home.Root) home.Root.SetActive(false);
             home = null;
             visit.Reset();
+        }
+
+        internal bool CancelPrintChoice() => CancelShopChoice() || CancelWallPrintChoice();
+
+        internal bool ClosePrintInteraction()
+        {
+            bool inspected = CloseShopInspection();
+            return CancelPrintChoice() || inspected;
         }
 
         // Only a successful photo taken in this session can be placed in a

@@ -26,6 +26,8 @@ python3 street.py
 
 `add_markings(meshes, ground, layers)` appends render batches before the street pack is written. It leaves ground contact, kerbs, fixture collisions and the tyre model unchanged. Asphalt and cobblestone triangles form a spatial index. The generator cuts each decal against these faces, triangulates the pieces and uses the supporting triangle's plane for every vertex height. Final offsets are 9 mm for paint and 12 mm for steel. This reduces depth flicker while following the exact slope at each change of triangle. Both materials include explicit opaque vertex colours for the surface shader. Paint uses the worn alpha texture in cutout mode.
 
+The Plzeňská zebra beside tram platforms A and B uses a [local wear finish](../MaterialStudy/Markings/README.md#installed-plzeňská-crossing). Its existing geometry forms one dedicated cutout batch and samples the shared paint texture. The new shading affects pigment along four estimated tyre paths and fades out from 6 to 18 m. Alpha and ground contact follow the existing bake.
+
 The extended street uses 10,672 steel triangles in 13 batches and 4,931 paint triangles in 25 batches.
 
 Before extending the street, the first bake used 10,374 steel triangles and 4,678 paint triangles. A separate readback checked all 15,052 triangle centres against the 18,185 source road faces, checked upward winding, and found no intersections between steel and paint. All 440 running edge offsets matched the selected gauge in a separate geometry check. A WebGL inspection covered 12 positions including the switches, the rising Křížová approach and the last diagonal crossing. Unity still needs a moving-camera check for distant depth flicker, anisotropic filtering and differences in lighting.
