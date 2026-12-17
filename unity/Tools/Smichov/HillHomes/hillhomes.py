@@ -56,11 +56,15 @@ GROUP_SIZE = 4
 
 # Porch: equal risers no higher than RISER, well inside WalkModel's 0.225 m.
 RISER, TREAD, LANDING = .17, .30, .90
-PORCH_HALF = .70                # 1.40 m wide flight, wider than the 0.56 m player
+PORCH_HALF = .50                # 1.00 m wide flight, wider than the 0.56 m player; narrower
+                                # than the first 1.40 m so the level slab fits the cross slope
 MIN_STEP_GAP = .10              # smaller differences get a flush sill only
 MAX_STEP_GAP = 1.25             # beyond this a porch would need a guard rail
 CHEEK_MIN = .18                 # ground this far off a tread gets a retaining cheek
 CHEEK_THICK = .18
+BURIED = .005                   # a walkable top may not sit more than this below the terrain
+LIFT_CLEAR = .01                # a lifted landing clears the highest ground under it by this
+MAX_LIFT = .05                  # largest threshold upstand above the door sill (design choice)
 WALL = .10                      # PG01 wall rows are 0.09 m half thick about the outline
 SLOT = {'width': .26, 'height': .045, 'above_sill': 1.02}   # brass slot on the door leaf
 GATE_WIDTH = 1.0
@@ -126,6 +130,11 @@ class World:
 
     def support(self, x, z):
         return float(self.ground.support(x, z)[0][0])
+
+    def terrain_at(self, xs, zs):
+        """Baked PG01 terrain only, without WalkSteps (WalkContacts.Support ignores
+        a tread at or below it)."""
+        return self.ground.terrain(np.asarray(xs, float), np.asarray(zs, float))[0]
 
 
 # ----------------------------------------------------------- doors
@@ -234,10 +243,25 @@ def fit_door(world, row):
     nx, nz = d['nx'], d['nz']
     tx, tz = nz, -nx                          # along the wall
     yaw = math.degrees(math.atan2(nx, nz))    # heading out of the door
-    sill = d['sill']
+    door_sill = d['sill']
     items = []
     # Landing, then treads walking away from the door until the ground is met.
     land_c = (d['x'] + nx*(WALL+LANDING/2), d['z'] + nz*(WALL+LANDING/2))
+    land_box = oriented(*land_c, PORCH_HALF, LANDING/2, yaw)
+    # Review on #209: a walkable top at or below the baked terrain is ignored by
+    # WalkContacts.Support and drawn buried. Lift the landing clear of the ground
+    # by at most MAX_LIFT (a threshold upstand); a door further below its ground
+    # needs excavation of the shared ground, which this layer does not do.
+    lift = max(0.0, -terrain_clearance(world, {'box': land_box, 'top': door_sill}) + LIFT_CLEAR)
+    flush = abs(door_sill - world.support(d['x'] + nx*(WALL+LANDING+.15),
+                                          d['z'] + nz*(WALL+LANDING+.15))) < MIN_STEP_GAP
+    no_slab = lift > MAX_LIFT + 1e-9 and flush
+    if no_slab:
+        lift = 0.0      # the ground already meets the door: no slab, door details only
+    elif lift > MAX_LIFT + 1e-9:
+        return {'skip': 'door %.3f m below the baked terrain; a porch needs excavation'
+                        % (lift - LIFT_CLEAR)}
+    sill = door_sill + lift
     # Iterate: the foot of the flight moves out as risers are added, and the
     # ground there sets the total drop. Stop when the count is stable.
     n = 0
@@ -249,17 +273,30 @@ def fit_door(world, row):
             break
         n = m
     if abs(gap) > MAX_STEP_GAP:
-        return None     # a taller flight needs a guard rail: left for a person to design
+        # A taller flight needs a guard rail: left for a person to design.
+        return {'skip': 'drop over %.2f m' % MAX_STEP_GAP}
+    if n and gap < 0:
+        # A flight climbing away from a door below its ground: the treads would cut the bank.
+        return {'skip': 'door %.3f m below the ground at the foot; a porch needs excavation' % -gap}
     rise = gap/n if n else 0.0
-    items.append({'kind': 'landing' if n else 'sill', 'box': oriented(*land_c, PORCH_HALF, LANDING/2, yaw),
-                  'top': r3(sill)})
+    land = {'kind': 'landing' if n else 'sill', 'box': land_box, 'top': r3(sill)}
+    land['terrain_clear_m'] = r3(terrain_clearance(world, land))
+    land['ground_low'] = r3(terrain_low(world, land))
+    land['threshold_lift_m'] = r3(lift)
+    if not (no_slab and n == 0):
+        items.append(land)
     treads = []
     for i in range(1, n):
         # n risers make n-1 intermediate treads; the last riser lands on the ground.
         c = WALL + LANDING + (i-.5)*TREAD
         top = sill - rise*i
-        treads.append({'kind': 'tread', 'box': oriented(d['x']+nx*c, d['z']+nz*c, PORCH_HALF, TREAD/2, yaw),
-                       'top': r3(top)})
+        tread = {'kind': 'tread', 'box': oriented(d['x']+nx*c, d['z']+nz*c, PORCH_HALF, TREAD/2, yaw),
+                 'top': r3(top)}
+        tread['terrain_clear_m'] = r3(terrain_clearance(world, tread))
+        tread['ground_low'] = r3(terrain_low(world, tread))
+        if tread['terrain_clear_m'] < -BURIED:
+            return {'skip': 'tread %d %.3f m below the baked terrain' % (i, -tread['terrain_clear_m'])}
+        treads.append(tread)
     items += treads
     foot = WALL + LANDING + max(0, n-1)*TREAD
     end = (d['x'] + nx*(foot+.15), d['z'] + nz*(foot+.15))   # where the fit measured the drop
@@ -300,12 +337,40 @@ def fit_door(world, row):
                       'fence_row': [r3(v) for v in r], 'yaw': r3(r[4])})
     items += gates
     walk_rows = [[*it['box'], it['top']] for it in items if it['kind'] in ('landing', 'tread')]
+    # Walking test route (Check/): park on the drive line, the foot of the
+    # flight, then the landing or the door front. Read by Check/Program.cs.
+    out = WALL + LANDING/2
+    route = [[r3(q.x), r3(q.y)], [r3(d['x']+nx*(foot+.9)), r3(d['z']+nz*(foot+.9))],
+             [r3(d['x']+nx*out), r3(d['z']+nz*out)]]
     return {
         'id': row['id'], 'way': row['way'], 'door': row['door'], 'station': row['station'],
-        'door_x': row['x'], 'door_z': row['z'], 'sill': r3(sill), 'outward_yaw': r3(yaw),
+        'door_x': row['x'], 'door_z': row['z'], 'sill': r3(door_sill), 'landing_top': r3(sill), 'outward_yaw': r3(yaw),
         'ground_at_foot': r3(landing_ground), 'risers': n, 'riser_m': r3(abs(rise)),
         'direction': 'down' if gap > 0 else 'up', 'items': items, 'walk_steps': walk_rows,
+        'walk_route': route,
     }
+
+
+def terrain_under(world, item, grid=5):
+    """Baked terrain on a grid over the item's footprint (finite samples only)."""
+    x, z, hw, hl, yaw = item['box']
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    a, b = np.meshgrid(np.linspace(-hw, hw, grid), np.linspace(-hl, hl, grid))
+    xs, zs = x + a*c + b*s, z - a*s + b*c
+    ground = np.asarray(world.terrain_at(xs.ravel(), zs.ravel()), float)
+    return ground[np.isfinite(ground)]
+
+
+def terrain_clearance(world, item):
+    """Walkable top minus the highest baked terrain over the item's footprint."""
+    ground = terrain_under(world, item)
+    return float(item['top'] - ground.max()) if len(ground) else math.inf
+
+
+def terrain_low(world, item):
+    """Lowest baked terrain under the item: where its block must reach down to."""
+    ground = terrain_under(world, item)
+    return float(ground.min()) if len(ground) else float(item['top'])
 
 
 def footprint(item):
@@ -349,7 +414,10 @@ def build():
     fitted, skipped = [], []
     for r in group:
         f = fit_door(world, r)
-        (fitted if f else skipped).append(f or {'id': r['id'], 'door': r['door'], 'reason': 'drop over %.2f m' % MAX_STEP_GAP})
+        if 'skip' in f:
+            skipped.append({'id': r['id'], 'way': r['way'], 'door': r['door'], 'reason': f['skip']})
+        else:
+            fitted.append(f)
     for f in fitted:
         f['clearance'] = clearance(world, f, fitted)
     layer = {

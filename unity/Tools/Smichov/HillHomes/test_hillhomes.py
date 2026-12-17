@@ -17,7 +17,8 @@ import hillhomes as H  # noqa: E402
 class FlatWorld:
     """A level plot 0.5 m below a door sill, one fence across the walk."""
 
-    def __init__(self, fence=True):
+    def __init__(self, fence=True, level=0.0):
+        self.level = level
         self.boxes = np.zeros((0, 5))
         self.box_tree = sh.STRtree([])
         self.footprints = [sh.box(-5, -6, 5, 0)]
@@ -29,7 +30,10 @@ class FlatWorld:
         self.road = LineString(((-30, 8), (30, 8)))
 
     def support(self, x, z):
-        return 0.0
+        return self.level
+
+    def terrain_at(self, xs, zs):
+        return np.full(len(np.atleast_1d(xs)), self.level)
 
 
 DOOR = {'_door': {'x': 0.0, 'z': 0.0, 'nx': 0.0, 'nz': 1.0, 'sill': .5, 'width': 1.6, 'direction': 1.0},
@@ -62,7 +66,21 @@ class Synthetic(unittest.TestCase):
         low = dict(DOOR, _door=dict(DOOR['_door'], sill=.05))
         self.assertEqual(H.fit_door(FlatWorld(), low)['risers'], 0)
         tall = dict(DOOR, _door=dict(DOOR['_door'], sill=2.0))
-        self.assertIsNone(H.fit_door(FlatWorld(), tall))
+        self.assertIn('drop over', H.fit_door(FlatWorld(), tall)['skip'])
+
+    def test_door_below_the_ground_is_skipped_not_buried(self):
+        # Review on #209: the ground 0.3 m above the sill would bury a landing.
+        f = H.fit_door(FlatWorld(level=.8), DOOR)
+        self.assertIn('excavation', f['skip'])
+
+    def test_small_cover_lifts_the_landing_within_the_threshold(self):
+        f = H.fit_door(FlatWorld(level=.52), dict(DOOR, _door=dict(DOOR['_door'], sill=1.0)))
+        land = f['items'][0]
+        self.assertEqual(land['kind'], 'landing')
+        self.assertAlmostEqual(land['threshold_lift_m'], 0.0, places=3)
+        f = H.fit_door(FlatWorld(level=.5), dict(DOOR, _door=dict(DOOR['_door'], sill=.43)))
+        self.assertNotIn('skip', f)          # flush door: no slab, details only
+        self.assertFalse([it for it in f['items'] if it['kind'] in ('landing', 'sill', 'tread')])
 
 
 class Baked(unittest.TestCase):
@@ -95,6 +113,8 @@ class Baked(unittest.TestCase):
     def test_flights_meet_the_baked_ground(self):
         for f in self.layer['doors']:
             tops = [it['top'] for it in f['items'] if it['kind'] in ('landing', 'tread', 'sill')]
+            if not tops:
+                continue        # flush door: the ground meets it, details only
             self.assertTrue(np.all(np.abs(np.diff(tops)) <= H.RISER + 1e-3))
             last = tops[-1]
             self.assertLessEqual(abs(last - f['ground_at_foot']), H.RISER + .05, f)
@@ -104,6 +124,17 @@ class Baked(unittest.TestCase):
             for row in f['walk_steps']:
                 self.assertEqual(len(row), 6)
                 self.assertTrue(row[2] > H.PLAYER_HALF and row[3] > 0)
+
+    def test_no_walkable_top_below_the_baked_terrain(self):
+        for f in self.layer['doors']:
+            for it in f['items']:
+                if it['kind'] in ('landing', 'tread', 'sill'):
+                    self.assertGreaterEqual(H.terrain_clearance(self.world, it), -H.BURIED, (f['id'], it))
+                    self.assertLessEqual(it.get('threshold_lift_m', 0), H.MAX_LIFT + 1e-9)
+
+    def test_skips_are_explained(self):
+        for s in self.layer['skipped']:
+            self.assertTrue(s['reason'])
 
     def test_cheeks_retain_real_differences(self):
         for f in self.layer['doors']:
