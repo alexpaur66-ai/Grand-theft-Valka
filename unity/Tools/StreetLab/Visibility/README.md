@@ -1,13 +1,58 @@
-# StreetLab · Visibility: where the street draws what the camera cannot see
+# StreetLab · Visibility
 
-Tasks 380–382 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7796935026). Base: main `5c8d8d5`. Offline tools plus one small load-time change, all new files in this folder. No package install, no engine change, no pack rebake. Nothing here ran in Unity, and no frame rate is claimed.
+## Baked distance batches
+
+[Compare matched street, valley and residential views](../../../../docs/unity/Distance-equivalence.jpg) rendered offline with the same camera and lighting.
+
+`Architecture/Distance.bytes` has 51 opaque batches, up from 40. The
+[baker](../../Architecture/distance_batches.py) groups the two long terrain
+strips into 1,350 m bands and bisects wall batches of at least 9,000
+triangles along their longest horizontal axis. The split balances
+triangle counts and keeps whole buildings together. The existing Unity
+loader gives each group its own renderer bounds.
+
+The audit compares the same 190,805 triangles with exact position, winding,
+normal, UV and colour bytes. It checks material and shadow metadata, batch
+order and face order within each partition. Sharing identical vertices brings
+the mesh streams from 12,757,090 to 12,235,254 bytes, excluding renderer
+overhead. The largest batch's decode buffer falls from 1,804,464 to
+877,500 bytes. The compressed pack grows by 5,988 bytes.
+
+| Distance pack only | Views | Mean submitted triangles | Mean visible renderers |
+| --- | ---: | ---: | ---: |
+| Route chase camera | 320 | 83,408 → 63,894 (−23.4%) | 14.14 → 15.28 |
+| Pavement views | 308 | 77,240 → 58,484 (−24.3%) | 11.71 → 13.20 |
+
+Every sampled view retains the same potentially visible triangles. The
+camera audit uses frustum bounds and measures submitted geometry.
+Fourteen matched Vulkan views in daylight and dusk had identical pixels.
+Six daylight views also matched with one draw per visible mesh. In the
+largest sampled drive view, the forward pass submitted 41,132 fewer
+triangles with one extra draw, and the two shadow cascades submitted
+44,316 and 50,492 fewer triangles with three fewer draws in total.
+Windows frame times require a native run.
 
 ```sh
-python3 -I -B -m unittest discover -s unity/Tools/StreetLab/Visibility -p 'test_*.py'   # 6 tests, <1 s
+python3 -I -B -m unittest discover -s unity/Tools/StreetLab/Visibility -p 'test_*.py'
+python3 -I -B unity/Tools/StreetLab/Visibility/audit_bake.py /path/to/original/Resources
+```
+
+Supply the unsplit `Architecture/Distance.bytes` from the parent bake
+under the original resource root to check exact equivalence.
+
+## Original study and reproduction
+
+The archived counts and prototype below are from main at `5c8d8d5`.
+Point the scripts to that revision's resources to regenerate the published
+data. The console check accepts the same resource directory as its argument.
+[Tasks 380–382](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7796935026)
+
+```sh
+export STREETLAB_RESOURCES=/absolute/path/to/5c8d8d5/unity/Assets/PragueDrive/Resources
 python3 -I unity/Tools/StreetLab/Visibility/trace.py --step 10 --csv trace.csv --json trace.json   # ~21 s
 python3 -I unity/Tools/StreetLab/Visibility/evaluate.py --step 10 --cell 256 --packs Architecture/Distance --json results-distance.json   # ~2.5 min
 python3 -I unity/Tools/StreetLab/Visibility/evaluate.py --step 10 --cell 128 256 --json results-all.json   # ~5 min
-cd unity/Tools/StreetLab/Visibility/check && dotnet run -c Release   # C# split on the real pack, ~5 s
+dotnet run --project unity/Tools/StreetLab/Visibility/check -c Release -- "$STREETLAB_RESOURCES"
 ```
 
 Python 3 with numpy (already used by HillHeights); .NET 8 SDK for the check. Times are from this 4-core cloud container.
@@ -67,13 +112,11 @@ Both have 0 missed-visible triangles and no pose that submits more. It is record
 
 **C# check** ([check/Program.cs](check/Program.cs)) compiles `MeshPack.cs` and `MeshCells.cs`, reads the real `Distance.bytes` and `Konvarce.bytes`, and checks that every source triangle comes out exactly once with identical position, normal, UV and colour, and that a pack outside the list passes through untouched. Result: Distance 40 → 340 batches, 190,805 → 190,805 triangles, 328,233 → 335,350 vertices (+2.2 %), split time 101.7 ms in Release on this container (load time only; nothing per frame). Konvarce 5 → 5 batches, unchanged.
 
-## Integration (382)
+## Archived load-time experiment (382)
 
-[hooks.diff](hooks.diff) is a zero-context diff against `5c8d8d5`: it adds `Packs/MeshCells.cs` with a new `.meta`, and changes two lines in `Packs/MeshLibrary.cs` so the pack consumer goes through `MeshCells.Each`. Apply from the repository root:
-
-```sh
-git apply --unidiff-zero unity/Tools/StreetLab/Visibility/hooks.diff
-```
+[hooks.diff](hooks.diff) records the experiment against `5c8d8d5`.
+It adds `Packs/MeshCells.cs` and redirects the pack consumer through
+`MeshCells.Each`. The shipped pack uses the baked batches described above.
 
 Verified in a scratch checkout of `5c8d8d5`: applies cleanly, `git diff --check` passes, `python3 unity/Tools/metadata.py` passes (297 unique GUIDs, references intact; the new `.meta` GUID occurs once), and `unity/Checks/Packs` passes. `MeshLibrary.cs` itself was not compiled (it needs UnityEngine). Renderers in Distance get one child per cell with the same batch name, so anything that looks up Distance children by name would see repeats; nothing in `Assets/` does at `5c8d8d5` (`MeshLibrary.Load`'s `onBatch` callback is not used for that pack).
 
@@ -89,7 +132,7 @@ Checked 2026-12-17 by `git clone` at the commits below (the GitHub API refused o
 
 Conclusion: no package is needed for the measured hotspot. A plain grid split, written here from scratch, removes most of the Distance waste. Occlusion culling (the remaining gap between "needed" and what is really visible behind buildings) would need either Unity's baked occlusion, which this runtime-built scene cannot use, or a GPU approach like niagara's; neither was prototyped.
 
-## Limits
+## Original study limits
 
 - Triangle counts are a proxy for vertex work. Draw-call cost, the SRP batcher and GPU time were not measured, and no native frame rate is estimated.
 - Shadow casting uses its own culling against the light; not modelled. Distance batches cast shadows, so the split may also cut shadow-pass work, unmeasured.

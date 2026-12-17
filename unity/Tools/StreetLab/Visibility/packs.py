@@ -4,13 +4,14 @@ Standard library plus numpy. Read-only: nothing here writes a pack.
 """
 import gzip
 import json
+import os
 import struct
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
-RESOURCES = ROOT / "unity/Assets/PragueDrive/Resources"
+RESOURCES = Path(os.environ.get("STREETLAB_RESOURCES", ROOT / "unity/Assets/PragueDrive/Resources"))
 
 # The street packs PragueGame.cs loads into the free drive (Progress 2-8),
 # in load order. Cars, cabins, flats, crowd and traffic templates are
@@ -25,11 +26,12 @@ DISTRICT = [
 
 
 class Batch:
-    __slots__ = ("pack", "index", "info", "positions", "indices")
+    __slots__ = ("pack", "index", "info", "positions", "indices", "payload")
 
-    def __init__(self, pack, index, info, positions, indices):
+    def __init__(self, pack, index, info, positions, indices, payload):
         self.pack, self.index, self.info = pack, index, info
         self.positions, self.indices = positions, indices
+        self.payload = payload
 
     @property
     def name(self):
@@ -63,12 +65,13 @@ def read(key, resources=RESOURCES):
     offset = 8 + size
     batches = []
     for index, info in enumerate(manifest["batches"]):
+        start = offset
         n, ni = info["nv"], info["ni"]
         pos = np.frombuffer(data, "<f4", 3 * n, offset).reshape(n, 3)
         offset += 24 * n + (8 * n if info.get("hasUV") else 0) + (4 * n if info.get("hasColor") else 0)
         idx = np.frombuffer(data, "<i4", ni, offset)
         offset += 4 * ni
-        batches.append(Batch(key, index, info, pos, idx))
+        batches.append(Batch(key, index, info, pos, idx, memoryview(data)[start:offset]))
     if offset != len(data):
         raise ValueError(f"{key}: {len(data) - offset} trailing bytes")
     return batches

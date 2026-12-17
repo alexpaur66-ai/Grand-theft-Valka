@@ -182,7 +182,7 @@ def main(argv=None):
     result["seconds"] = round(time.time() - t0, 1)
     if a.csv:
         with open(a.csv, "w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
+            w = csv.writer(f, lineterminator="\n")
             w.writerow(["mode", "s", "street", "look", "batches", "submitted", "needed"])
             for r in rows:
                 w.writerow([r[k] for k in ("mode", "s", "street", "look", "batches", "submitted", "needed")])

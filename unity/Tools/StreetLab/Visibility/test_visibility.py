@@ -5,7 +5,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'Architecture'))
 import cluster  # noqa: E402
+import distance_batches  # noqa: E402
 import packs  # noqa: E402
 import trace  # noqa: E402
 
@@ -82,11 +84,44 @@ class Cells(unittest.TestCase):
 class RealPacks(unittest.TestCase):
     def test_distance_pack_reads_and_splits(self):
         batches = packs.read("Architecture/Distance")
-        self.assertEqual(len(batches), 40)
         total = sum(b.triangles for b in batches)
         cells = cluster.split_scene(batches, 256.0, 160.0)
-        self.assertEqual(len(cells), 340)               # same count as check/Program.cs
+        self.assertGreater(len(cells), len(batches))
         self.assertEqual(sum(len(l) // 3 if u is not None else b.triangles for b, u, l in cells), total)
+
+
+class BakedPartition(unittest.TestCase):
+    def test_vertex_reuse_preserves_winding_and_attribute_seams(self):
+        mesh = dict(name='wall', mode='solid',
+                    positions=[[0, 0, 0], [1, 0, 0], [0, 1, 0]] * 3,
+                    normals=[[0, 0, 1]] * 9,
+                    uvs=[[0, 0], [1, 0], [0, 1]] * 2 + [[.5, 0], [1, 0], [0, 1]],
+                    colors=[[40, 50, 60, 255]] * 9,
+                    indices=np.arange(9))
+        triangles = mesh['indices'].reshape(-1, 3)
+        baked = distance_batches.compact(mesh, triangles)
+        self.assertEqual(len(baked['positions']), 4)
+        for key in ('positions', 'normals', 'uvs', 'colors'):
+            np.testing.assert_array_equal(np.asarray(mesh[key])[mesh['indices']],
+                                          baked[key][baked['indices']])
+
+    def test_sides_do_not_clip_triangles_at_the_strip_boundary(self):
+        points = [[0, 0, 1348], [1, 0, 1349], [0, 0, 1351],
+                  [0, 0, 1349], [1, 0, 1351], [0, 0, 1352]]
+        mesh = dict(name='Smíchov outer terrain 0', texture='Smichov/Verge', mode='solid',
+                    positions=np.array(points), normals=[[0, 1, 0]] * 6, indices=np.arange(6))
+        side = list(distance_batches.batch([mesh]))
+        self.assertEqual(len(side), 2)
+        np.testing.assert_array_equal(np.concatenate([b['positions'][b['indices']] for b in side]), points)
+        self.assertTrue(all(b['texture'] == mesh['texture'] and b['mode'] == 'solid' for b in side))
+        self.assertEqual(len(list(distance_batches.batch([{**mesh, 'name': 'Smíchov outer terrain 2'}]))), 1)
+
+    def test_wall_halves_keep_whole_footprints(self):
+        mesh = dict(positions=[[0, 0, 0], [81, 0, 0], [6, 0, 4]])
+        sites = np.array([[75, 0], [20, 0], [21, 0], [20, 1]])
+        owners = np.array([0, 0, 1, 1, 2, 3, 3])
+        keys = distance_batches.wall_halves(mesh, sites, owners)
+        self.assertEqual(list(keys), [True, True, False, False, True, False, False])
 
 
 if __name__ == "__main__":
