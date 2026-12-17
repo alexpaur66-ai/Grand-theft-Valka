@@ -24,7 +24,7 @@ namespace PragueDrive
         public const int TrafficVoices = 11;
         public PassingCar Car0, Car1, Car2, Car3, Car4, Car5, Car6, Car7, Car8, Car9, Car10;
         public MixLevels Levels;
-        public float Rain, WiperSpeed;
+        public float Rain, WiperSpeed, RainCover, RainRoadCover;
         public RailFrame Rails;
         public WalkFrame Walk;
         public int Gear, Tap, RelayClick;
@@ -77,6 +77,8 @@ namespace PragueDrive
             Murmur.Pan = Math.Clamp(Finite(Murmur.Pan), -1, 1);
             Murmur.Colour = Unit(Murmur.Colour);
             Rain = Unit(Rain);
+            RainCover = Unit(RainCover);
+            RainRoadCover = Unit(RainRoadCover);
             WiperSpeed = Cockpit && !Walk.Active && Rain >= .02f
                 ? Math.Clamp(Finite(WiperSpeed), -1, 1) : 0;
             ValleyPan = Math.Min(1, Math.Max(-1, Finite(ValleyPan)));
@@ -317,6 +319,9 @@ namespace PragueDrive
             target.Sanitize();
             SetLevels(target.Levels);
             blade.Set(target.WiperSpeed, sampleRate, gate == 0);
+            bool freshShelter = gate == 0 || shower == 0 || target.Scene != lastScene;
+            rainShelter.Set(target.RainCover, sampleRate, freshShelter);
+            roadShelter.Set(target.RainRoadCover, sampleRate, freshShelter);
             if (gate == 0 && target.Rain == 0)
             {
                 shower = 0;

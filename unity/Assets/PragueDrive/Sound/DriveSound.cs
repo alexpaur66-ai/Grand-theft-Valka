@@ -100,7 +100,7 @@ namespace PragueDrive
                                   WalkListener walk = default, MixLevels levels = default, float rain = 0,
                                   float wiperSpeed = 0, bool indicatorLit = false, StreetCrowd crowd = null,
                                   float leftDoor = 0, float rightDoor = 0, bool indoor = false,
-                                  TramCabinInput tramCabin = default)
+                                  TramCabinInput tramCabin = default, float rainCover = 0, float roadCover = 0)
         {
             var stream = playback;
             if (stream == null) return;
@@ -108,6 +108,8 @@ namespace PragueDrive
             var frame = DriveFrame.FromCar(car, Volume, Cockpit && !riding, hornHeld && !riding, paused);
             frame.Levels = levels;
             frame.Rain = rain;
+            frame.RainCover = rainCover;
+            frame.RainRoadCover = roadCover;
             frame.WiperSpeed = wiperSpeed;
             frame.IndicatorLit = indicatorLit;
             frame.Rails = rails.Step(walk.Active || riding ? null : car, stepSeconds, frame.Paused || Volume <= 0);

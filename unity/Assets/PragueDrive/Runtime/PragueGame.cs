@@ -97,6 +97,7 @@ namespace PragueDrive
         UniversalAdditionalCameraData cameraData;
         MeshLibrary art;
         DistrictGround ground;
+        SightLine sight;
         GtView vltava, crossover;
         GtView gt => Car.IsCrossover ? crossover : vltava;
         bool crossoverUnavailable;
@@ -307,8 +308,8 @@ namespace PragueDrive
                             vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text);
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
                             Car.SetMovingObstacles(vehicles.Boxes);
-                            var sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
-                                                      Data("CameraTops").text);
+                            sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
+                                                  Data("CameraTops").text);
                             rig = new DriveCamera(lens, ground, sight);
                             shelterLight = new ShelterLight(Data("CoveredLighting"));
                             flats = new FlatView(art, lens, transform);
@@ -747,13 +748,20 @@ namespace PragueDrive
             sound.Cockpit = !OnFoot && rig.InteriorSound;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             var p = Person;
+            float rainCover = 0, roadCover = 0;
+            if (rain > 0)
+            {
+                var listener = lens.transform.position;
+                if (!Indoors) rainCover = ShowerField.CoverAt(sight.Overhangs, listener.x, listener.y, listener.z);
+                if (!OnFoot) roadCover = ShowerField.WheelCover(sight.Overhangs, Car);
+            }
             sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
             sound.UpdateDrive(Car, !Indoors && !OnTram && Held(KeyCode.G), paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
                               OnFoot ? new WalkListener(p.X, p.Z, p.Speed, p.Distance, p.Surface, flats.Surface) : default,
                               Levels, rain, InSeat ? gt.WiperSpeed : 0, LeftBlink || RightBlink, crowd,
-                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound);
+                              gt.DoorOpen(false), gt.DoorOpen(true), Indoors, PassengerSound, rainCover, roadCover);
         }
 
         internal static bool Pressed(KeyCode key)
@@ -945,8 +953,9 @@ namespace PragueDrive
             DriveTime += dt;
             if (Indoors) flats.Step(dt);
             rain = ShowerField.Ramp(rain, Raining, dt);
-            Car.Wetness = rain;
-            vltava.SetRain(rain, DriveTime);
+            Car.Wetness = rain > 0 ? ShowerField.RoadWetness(rain, ShowerField.WheelCover(sight.Overhangs, Car)) : 0;
+            float glassRain = ShowerField.GlassRain(rain, sight.Overhangs, Car);
+            vltava.SetRain(glassRain, DriveTime);
             Shader.SetGlobalFloat(BreezeTime, DriveTime);
             messageLeft -= dt;
             AdvanceTram(dt);
@@ -1009,7 +1018,7 @@ namespace PragueDrive
             // change the sound if this optional shader cannot run.
             if (shower == null)
             {
-                try { shower = new StreetShower(transform, ground); }
+                try { shower = new StreetShower(transform, ground, sight); }
                 catch (InvalidOperationException)
                 {
                     RainUnavailable = true;
