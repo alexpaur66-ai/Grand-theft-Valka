@@ -56,6 +56,23 @@ same street reflection and straight-alpha blend. The aluminium still provides
 the physical frame edges. The original single-pane proposal and source notes
 are preserved in the [shop glass study](../MaterialStudy/ShopGlass/README.md).
 
+[Afternoon](../../../docs/unity/Andel-bakery-day.jpg) · [Rain](../../../docs/unity/Andel-bakery-wet.jpg) · [Moonlight](../../../docs/unity/Andel-bakery-night.jpg)
+
+The production shader applies fog and exposure to the street reflection before
+multiplying it by the two-interface Fresnel weight. A bright solar highlight
+adds coverage, up to 0.0966 at normal incidence. This keeps the colour in
+range when it is divided by alpha for the existing blend. Applying the tone
+curve after this division would clip bright reflections. The check in
+[the glass study](../MaterialStudy/ShopGlass/test_bakery.py) covers the
+display response and the blend at face-on and grazing angles.
+
+In 18 paired 768 × 432 Vulkan renders, changed pixels stayed inside the
+projected bakery panes, with two pixels of tolerance for antialiasing.
+The forward fragment variant added 140 SPIR-V instructions. Texture
+operations, derivatives and stage bindings stayed constant. The comparison
+uses the game assets in an offline renderer with street rain and a static
+windscreen. Desktop GPU timing remains unmeasured.
+
 The shop sheet keeps the shader's layout: back walls above V 0.367 glow
 at blue hour, the lettering, title and plaques below it glow less. Room
 ceilings, floors, side walls and the recess paving sample a plain wall

@@ -1,15 +1,16 @@
 # Shop glass: one Anděl storefront (tasks 356–358)
 
 This is the original single-pane proposal. The
-[shipping treatment](../../Architecture/README.md) uses a lighter shader
+[installed treatment](../../Architecture/README.md) applies the display response before blending
 across the whole bakery. The archived measurements retain the proposal's
 original material and comparison.
 
 A low-cost thin-glass treatment for **one** shopfront: the corner bakery bay
 on Zlatý Anděl's Plzeňská front (`andel-bays.json` edge 32, U 0.167–6.500 m,
 the first shopfront a player sees at the crossing). It is an isolated HLSL
-include plus a three-line hook, as a zero-context diff. Nothing in the game
-changes until the integrator applies it. All other glass returns unchanged.
+include and a three-line hook for the original checkout. These files record
+the experiment. The active version lives in `PragueSurface.shader`. All
+other glass retains its original material.
 
 ```sh
 python3 -I unity/Tools/MaterialStudy/ShopGlass/shopglass.py            # rewrite results.json (about 1.5 s)
