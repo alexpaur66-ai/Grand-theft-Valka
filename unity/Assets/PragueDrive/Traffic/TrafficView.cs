@@ -89,9 +89,9 @@ namespace PragueDrive
         {
             // Half distances in metres. See Tools/MotorPool/bake.py.
             const float Track = .680f;
-            static readonly float[] Axles = { 1.163f, 1.242680f, 1.220382f, 1.185840f, 1.294060f };
-            static readonly float[] Radii = { .291f, .295160f, .297168f, .323910f, .299040f };
-            static readonly float[] Mirrors = { .898f, .826f, .847f, .924f, .992f };
+            static readonly float[] Axles = { 1.163f, 1.242680f, 1.220382f, 1.185840f, 1.294060f, StreetTraffic.CitySaloonHalfWheelbase };
+            static readonly float[] Radii = { .291f, .295160f, .297168f, .323910f, .299040f, .285f };
+            static readonly float[] Mirrors = { .898f, .826f, .847f, .924f, .992f, .915f };
             static readonly string[] Wheels = { "wheelFL", "wheelFR", "wheelRL", "wheelRR" };
             static readonly int ColorKey = Shader.PropertyToID("_BaseColor");
 
@@ -100,7 +100,7 @@ namespace PragueDrive
             readonly float[] heights = new float[4];
             readonly MeshRenderer left, right, brake;
             readonly MaterialPropertyBlock lamp = new MaterialPropertyBlock();
-            readonly float axle, radius, mirrorHeight;
+            readonly float axle, radius, mirrorHeight, bumperHeight;
             readonly Mesh shadow;
             readonly Vector3[] patch;
             int lastSignal = -2;
@@ -113,6 +113,7 @@ namespace PragueDrive
                 axle = Axles[model];
                 radius = Radii[model];
                 mirrorHeight = Mirrors[model];
+                bumperHeight = model == StreetTraffic.CitySaloon ? .405f : .51f;
                 body = Object.Instantiate(template, root, false);
                 if (trim)
                 {
@@ -201,7 +202,7 @@ namespace PragueDrive
                 // swing the downhill mirror outside the collision box.
                 SamplePlane(ground, in box, box.X, box.Z, out _, out float across, out float along);
                 float normalY = 1f / MathF.Sqrt(1 + across*across + along*along);
-                float side = mirrorHeight * across * normalY, ahead = .51f * along * normalY;
+                float side = mirrorHeight * across * normalY, ahead = bumperHeight * along * normalY;
                 float cx = box.X + side*box.C + ahead*box.S;
                 float cz = box.Z - side*box.S + ahead*box.C;
                 SamplePlane(ground, in box, cx, cz, out float mean, out across, out along);

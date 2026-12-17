@@ -1,0 +1,117 @@
+{
+ "triangles": 7622,
+ "triangles_per_batch": {
+  "Paint": 3288,
+  "Inserts": 1986,
+  "Glass": 408,
+  "front": 4,
+  "stop": 4,
+  "turnL": 6,
+  "turnR": 6,
+  "wheelFL": 480,
+  "wheelFR": 480,
+  "wheelRL": 480,
+  "wheelRR": 480
+ },
+ "reversed_triangles": 0,
+ "min_normal_length": 0.9999999403953552,
+ "paint_outward_fraction": 1.0,
+ "glass_outward_fraction": 1.0,
+ "length": 4.262,
+ "width_body": 1.6,
+ "width_with_mirrors": 1.7182,
+ "height": 1.405,
+ "ground_clearance_static": 0.18,
+ "ground_clearance_full_bump": 0.105,
+ "wheelbase": 2.42,
+ "track": 1.36,
+ "tyre_radius_measured": 0.285,
+ "wheel_pivot_offset": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "arch_ceiling_gap_min": 0.0222,
+ "inner_liner_gap_min": 0.0468,
+ "steered_tyre_max_half_width": 0.8632,
+ "steered_tyre_max_half_length": 1.5037,
+ "fits_traffic_box": true,
+ "palette": [
+  "brick",
+  "cream",
+  "graphite",
+  "harbour",
+  "oat",
+  "pine"
+ ],
+ "palette_changes_only_paint_colour": true,
+ "lamps": {
+  "front": {
+   "x": [
+    -0.695,
+    0.695
+   ],
+   "z": [
+    2.082,
+    2.082
+   ]
+  },
+  "stop": {
+   "x": [
+    -0.6,
+    0.6
+   ],
+   "z": [
+    -2.081,
+    -2.081
+   ]
+  },
+  "turnL": {
+   "x": [
+    -0.806,
+    -0.53
+   ],
+   "z": [
+    -2.081,
+    2.08
+   ]
+  },
+  "turnR": {
+   "x": [
+    0.53,
+    0.806
+   ],
+   "z": [
+    -2.081,
+    2.08
+   ]
+  }
+ },
+ "hubs": {
+  "wheelFL": [
+   -0.68,
+   0.285,
+   1.21
+  ],
+  "wheelFR": [
+   0.68,
+   0.285,
+   1.21
+  ],
+  "wheelRL": [
+   -0.68,
+   0.285,
+   -1.21
+  ],
+  "wheelRR": [
+   0.68,
+   0.285,
+   -1.21
+  ]
+ },
+ "wheel_travel": {
+  "bump": 0.075,
+  "droop": 0.09
+ },
+ "sha256": "be67e1f74bc54c402db67f5ac027c72ce6e778115b64f7d2225cdef46aa47aa6"
+}

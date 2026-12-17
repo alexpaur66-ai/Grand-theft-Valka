@@ -43,6 +43,7 @@ static partial class Program
     }
 
     const int PassingCars = 11;
+    const int CitySaloonLane = 6;
 
     static void Sweep()
     {
@@ -53,6 +54,7 @@ static partial class Program
         var boxes = traffic.Boxes;
         Check(traffic.Count == PassingCars, $"Expected {PassingCars} passing cars");
         int poses = 0, arrivals = 0, departures = 0;
+        bool saloonTurn = false;
         var old = (DriveObstacle[])boxes.Clone();
         var resumed = new bool[traffic.Count];
         var finished = new bool[traffic.Count];
@@ -91,7 +93,9 @@ static partial class Program
                     if (dx*dx+dz*dz < .0000001f) continue;
                 }
                 old[i] = b;
-                Check(traffic.Model(i) >= 0 && traffic.Model(i) <= 4, "Invalid body");
+                int model = traffic.Model(i);
+                Check(model >= 0 && model <= StreetTraffic.CitySaloon, "Invalid body");
+                Check((model == StreetTraffic.CitySaloon) == (i == CitySaloonLane), "Unexpected city saloon slot");
                 Check(Abs(traffic.Steer(i)) <= 24 && Abs(traffic.Signal(i)) <= 1, "Invalid wheel or indicator");
                 Check(traffic.Speed(i) >= 0 && traffic.Speed(i) < 14, "Speed outside range");
                 foreach (var other in tram.Boxes) Check(!Hit(b, other), "Car overlaps tram");
@@ -107,9 +111,11 @@ static partial class Program
                     if (Hit(in b, in obstacle))
                         throw new Exception($"Lane {i} hit static obstacle at {b.X},{b.Z}");
                 float xSlope = 0, zSlope = 0, warp = 0;
+                float axle = i == CitySaloonLane ? StreetTraffic.CitySaloonHalfWheelbase : 1.25f;
+                saloonTurn |= i == CitySaloonLane && traffic.Signal(i) > 0 && traffic.Steer(i) > 1;
                 for (int j = 0; j < 4; ++j)
                 {
-                    float u = j < 2 ? -.68f : .68f, v = (j&1) == 0 ? -1.25f : 1.25f;
+                    float u = j < 2 ? -.68f : .68f, v = (j&1) == 0 ? -axle : axle;
                     var wheel = Ground.Sample(b.X+b.C*u+b.S*v, b.Z-b.S*u+b.C*v);
                     Check(wheel.Kind == DriveSurfaceKind.Asphalt, "Traffic tyre left asphalt");
                     xSlope += wheel.Height / (4*u);
@@ -123,6 +129,7 @@ static partial class Program
         }
         for (int i = 0; i < traffic.Count; ++i)
             Check(finished[i], $"Lane {i} never completed a full drive");
+        Check(saloonTurn, "City saloon did not indicate and steer into an Ostrovského turn");
         if (cross > .12f || grade > .18f || twist > .018f)
             throw new Exception($"Unsuitable ground, cross {cross:P1}, grade {grade:P1}, twist {twist:F4} m");
         Console.WriteLine($"PASS  worst crossfall {cross:P1}, grade {grade:P1}, twist {twist*1000:F1} mm");
@@ -147,11 +154,14 @@ static partial class Program
         throw new Exception("No target");
     }
 
-    static void Encounters(int hz)
+    static void Encounters(int hz, bool crossover = false)
     {
         var gt = new DriveModel();
         gt.SetEnvironment(Ground.Sample);
-        for (int i = 0; i < PassingCars; ++i)
+        if (crossover) Check(gt.TrySwitchVehicle(), "Crossover setup failed");
+        int first = crossover ? CitySaloonLane : 0;
+        int end = crossover ? first+1 : PassingCars;
+        for (int i = first; i < end; ++i)
         {
             var tram = new StreetTram(Rail);
             var traffic = new StreetTraffic(Lanes, Ground, tram.Boxes);
@@ -178,7 +188,8 @@ static partial class Program
             for (int frame = 0; frame < 6*hz; ++frame) traffic.Step(gt, 1f/hz);
             Check(!Hit(traffic.Boxes[i], Body(gt.X, gt.Z, gt.Yaw)), "Unsafe recovery restart");
         }
-        Console.WriteLine($"PASS  {hz} Hz, {PassingCars} approaches, release and recovery");
+        Console.WriteLine(crossover ? $"PASS  {hz} Hz, city saloon waits for the crossover, releases and recovers"
+            : $"PASS  {hz} Hz, {PassingCars} approaches, release and recovery");
     }
 
     static void MovingGT(int hz)
@@ -324,8 +335,10 @@ static partial class Program
 
     static void StationAndHill()
     {
-        const int station = 6, hill = 7;
+        const int station = CitySaloonLane, hill = 7;
         var traffic = new StreetTraffic(Lanes, Ground, null);
+        Check(traffic.Model(station) == StreetTraffic.CitySaloon && traffic.SoundModel(station) == 1,
+            "Ostrovského city saloon body or sound missing");
         var gt = new DriveModel();
 
         // The crossing by the platform covers metres 289–295. A car just
@@ -337,13 +350,13 @@ static partial class Program
         Check(traffic.Speed(station) == 0 && front > 282 && front < 289,
             $"Za Ženskými domovy zebra blocked, front at {front:F2}");
 
-        // Wait nearby so the estate must stay visible. A GT in the other
+        // Wait nearby so the saloon must stay visible. A GT in the other
         // lane should still be able to pass it before the western junction.
         gt.Reset(55, -415, -102);
         for (int i = 0; i < 25*60; ++i) traffic.Step(gt, 1f/60);
-        var estate = traffic.Boxes[station];
-        Check(estate.HalfWidth > 0 && traffic.Speed(station) == 0 &&
-              estate.X > 53 && estate.X < 58 && !Hit(estate, Body(gt.X, gt.Z, gt.Yaw)),
+        var saloon = traffic.Boxes[station];
+        Check(saloon.HalfWidth > 0 && traffic.Speed(station) == 0 &&
+              saloon.X > 53 && saloon.X < 58 && !Hit(saloon, Body(gt.X, gt.Z, gt.Yaw)),
               "Station traffic failed to clear the crossing and pull up beside the GT");
 
         // On the hill, park far enough beyond recovery to leave the last
@@ -368,6 +381,7 @@ static partial class Program
             Encounters(hz);
             MovingGT(hz);
         }
+        Encounters(60, crossover: true);
         Walking();
         Crossing();
         PlayerImpact();
