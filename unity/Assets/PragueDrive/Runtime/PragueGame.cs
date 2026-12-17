@@ -339,6 +339,7 @@ namespace PragueDrive
                             junction = new AndelSignals(transform, Resources.Load<Shader>("Shaders/PragueSurface"),
                                                             (x, z) => ground.Sample(x, z).Height);
                             vehicles.Signals(junction.Controller, junction.Occupancy);
+                            platformDisplays = new PlatformDisplays(art, transform, ground, vehicles);
                             junctionPlayer = new PlayerJunction(junction.Controller, junction.Occupancy);
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
                             Car.SetMovingObstacles(vehicles.Boxes);
@@ -419,6 +420,7 @@ namespace PragueDrive
             junctionPlayer.Reset();
             junction.Tick(0, false, SignalDaylight);
             vehicles.MakeRoom(Car);
+            platformDisplays.Reset();
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
             crowd.Reset(Car);
@@ -1051,6 +1053,7 @@ namespace PragueDrive
             else junctionPlayer.Reset();
             junction.Tick(dt, false, SignalDaylight);
             vehicles.Step(Car, dt, body);
+            platformDisplays.Step(dt);
             if (OnTram) stopRequest.Update(PassengerTram.Doors);
             bool handbrake = false;
             float throttle = 0, brake = 0;

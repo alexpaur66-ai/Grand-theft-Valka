@@ -1,5 +1,7 @@
 # Know when to board · stop displays for both tram services (tasks 374–376)
 
+This is the original #293 study. [Production displays, route timing and tests](PRODUCTION.md)
+
 A small two-sided display on the stop pole tells a walker what the tram at that platform is doing. It reads only the `StreetTram` it belongs to, in simulation time, and uses the existing service names (`TramVisit.Destination` "Nádražní" at Anděl, `TramVisit.ReturnDestination` "Anděl" at Nádražní). Everything here is new; no shared runtime file, pack or bake changes. `hooks.diff` is the integration (two zero-context hunks, three lines).
 
 | File | What it is |

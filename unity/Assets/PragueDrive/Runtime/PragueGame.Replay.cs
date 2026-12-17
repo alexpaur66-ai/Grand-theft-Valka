@@ -96,6 +96,7 @@ namespace PragueDrive
         {
             trafficView.SetReplayHidden(hidden);
             vehicles.SetReplayHidden(hidden);
+            platformDisplays.SetReplay(hidden);
             crowd.SetReplayHidden(hidden);
         }
 
