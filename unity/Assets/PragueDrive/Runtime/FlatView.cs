@@ -91,6 +91,7 @@ namespace PragueDrive
             if (InShop) return ShopPrompt();
             if (vent.Owns(Inside)) return vent.Prompt;
             if (bedside.Owns(Inside)) return bedside.Prompt;
+            if (AtDesk) return DeskPrompt(pad);
             if (visit.Near("print")) return WallPrintPrompt(pad);
             if (visit.Near("lamp"))
                 return Inside.Lamp ? "E    Switch off the reading lamp" : "E    Switch on the reading lamp";
@@ -111,6 +112,7 @@ namespace PragueDrive
                 if (InShop) return UseShop();
                 if (vent.Owns(Inside)) return vent.Toggle();
                 if (bedside.Owns(Inside)) return bedside.Toggle();
+                if (AtDesk) return ToggleDesk();
                 if (visit.Near("print")) return UseHomeFrame(chooseShopPrint);
                 if (visit.Near("lamp"))
                 {
@@ -177,6 +179,7 @@ namespace PragueDrive
 
         internal void Step(float dt)
         {
+            StepDesk();
             if (InShop) UpdateShop();
             else if (ChoosingWallPrint && rack.Step(visit.Near("print"))) RefreshHomeFrame();
             if (Inside != visit.Hill) return;
@@ -216,6 +219,7 @@ namespace PragueDrive
             if (Inside == null) return;
             if (InShop) LeaveShop();
             else CancelWallPrintChoice();
+            sheet.Close();
             ClearWindow();
             if (Inside == visit.Hill)
             {
@@ -237,7 +241,7 @@ namespace PragueDrive
 
         internal bool ClosePrintInteraction()
         {
-            bool inspected = CloseShopInspection();
+            bool inspected = CloseShopInspection() | sheet.Close();
             return CancelPrintChoice() || inspected;
         }
 
@@ -308,6 +312,7 @@ namespace PragueDrive
             Exit();
             ClearWindow();
             DisposeVent();
+            sheet.Clear();
             rack.Clear();
             DisposeLocker();
             desk.Clear();

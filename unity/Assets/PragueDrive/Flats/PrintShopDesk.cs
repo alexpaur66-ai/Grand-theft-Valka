@@ -27,6 +27,8 @@ namespace PragueDrive
         internal bool SampleHung { get; private set; }
         internal bool LightTable { get; private set; } = true;
         internal int Count => recent.Count;
+        // Read-only view for the Anděl desk contact sheet, newest first.
+        internal T RecentAt(int i) => i >= 0 && i < recent.Count ? recent[i] : null;
 
         // release is called once for every handle the desk drops and nobody
         // still shows. The caller decides whether it owns the texture.

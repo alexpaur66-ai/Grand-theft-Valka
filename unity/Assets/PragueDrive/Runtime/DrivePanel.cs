@@ -386,6 +386,11 @@ namespace PragueDrive
 
         void Instruments(PragueGame game)
         {
+            if (game.DeskSheet is CityContactSheet<Texture2D> deskSheet)
+            {
+                ContactSheet(deskSheet, game.DeskProof, game.PadEnabled);
+                return;
+            }
             if (game.InspectedPrint is Texture2D paper && paper)
             {
                 PrintInspection(paper);

@@ -47,6 +47,8 @@ namespace PragueDrive
         internal bool ChoosingWallPrint => flats?.ChoosingWallPrint == true;
         internal bool ChoosingPrint => flats?.ChoosingPrint == true;
         internal Texture2D InspectedPrint => flats?.InspectedPrint;
+        internal CityContactSheet<Texture2D> DeskSheet => flats?.DeskSheet;
+        internal Texture2D DeskProof => flats?.DeskProof;
         internal string AtHome => flats.Inside.Title;
         const string DoorBlocked = "Door blocked    /    Step towards the rear of the car";
         internal string Interaction
@@ -899,7 +901,7 @@ namespace PragueDrive
             }
             if (State == Mode.Driving && (Pressed(KeyCode.Escape) || foot.Has(WalkCommand.Cancel)))
             {
-                if (flats.CloseShopInspection())
+                if (flats.CloseShopInspection() || flats.CloseDeskSheet())
                 {
                     messageLeft = 0;
                     return;
