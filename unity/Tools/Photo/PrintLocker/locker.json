@@ -1,0 +1,108 @@
+{
+ "source": "Smichov/Terminal/radlicka.py MACHINES + parcel_art.DIMENSIONS; Resources/Smichov/Ground.bytes PG01 obstacle rows; WalkContacts.cs Half",
+ "walker_half_m": 0.28,
+ "margin_m": 0.05,
+ "radius_m": 0.6,
+ "facing_deg": 60.0,
+ "grid_m": 0.02,
+ "sites": [
+  {
+   "variant": 0,
+   "centre": [
+    -124.655,
+    -362.266
+   ],
+   "yaw": -12.964,
+   "half": [
+    0.97,
+    0.36
+   ],
+   "panel": [
+    -123.9727,
+    -361.7395
+   ],
+   "normal": [
+    -0.224339,
+    0.974511
+   ],
+   "use": [
+    -124.0592,
+    -361.3637
+   ],
+   "panel_to_use_m": 0.3857,
+   "use_clearance_m": 0.0539,
+   "clear_positions_in_radius": 1663,
+   "accepted_positions": 1662,
+   "accepted_ignoring_obstacles": 2474,
+   "accepted_area_m2": 0.6648,
+   "facing_yaw_centre_deg": 167.04,
+   "facing_whole_degrees_accepted": 120
+  },
+  {
+   "variant": 1,
+   "centre": [
+    -130.608,
+    -371.266
+   ],
+   "yaw": -109.016,
+   "half": [
+    1.22,
+    0.42
+   ],
+   "panel": [
+    -130.6755,
+    -372.3591
+   ],
+   "normal": [
+    -0.945428,
+    -0.325832
+   ],
+   "use": [
+    -131.0593,
+    -372.4914
+   ],
+   "panel_to_use_m": 0.406,
+   "use_clearance_m": 0.05,
+   "clear_positions_in_radius": 1647,
+   "accepted_positions": 1645,
+   "accepted_ignoring_obstacles": 2518,
+   "accepted_area_m2": 0.658,
+   "facing_yaw_centre_deg": 70.98,
+   "facing_whole_degrees_accepted": 120
+  },
+  {
+   "variant": 2,
+   "centre": [
+    -129.264,
+    -366.096
+   ],
+   "yaw": -46.085,
+   "half": [
+    0.67,
+    0.34
+   ],
+   "panel": [
+    -129.1739,
+    -365.5122
+   ],
+   "normal": [
+    -0.72037,
+    0.69359
+   ],
+   "use": [
+    -129.4951,
+    -365.203
+   ],
+   "panel_to_use_m": 0.4459,
+   "use_clearance_m": 0.05,
+   "clear_positions_in_radius": 1718,
+   "accepted_positions": 1715,
+   "accepted_ignoring_obstacles": 2602,
+   "accepted_area_m2": 0.686,
+   "facing_yaw_centre_deg": 133.91,
+   "facing_whole_degrees_accepted": 120
+  }
+ ],
+ "chosen_variant": 0,
+ "rule": "largest square clearance at the use point, then largest accepted area"
+}
