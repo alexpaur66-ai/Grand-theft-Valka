@@ -13,8 +13,10 @@ The generator retains all 188 tree points in the extract. Of these, 154 use the 
 | Mapped trees | 188 | Original points or the nearest available spot found by a radial search. |
 | Additional trees | 1,948 | Inferred from land cover and unpaved ground within 140 m of the route. Forest is denser than garden, meadow or residential land. |
 | Shrubs and understorey | 2,450 | Inferred clumps in open ground, parks and woods. Four shrubs are excluded by the south parking court at Ženské domovy. |
-| Hedge plants | 1,542 | Short runs following the grass boundary near homes. The setback allows for inferred doors, footpaths and drives. |
-| Grass tufts | 18,027 | Small patches on unpaved verges and lawns, including 1,404 flowering tufts. The new Radlická pavement excludes two tufts after seeding. |
+| Hedge plants | 1,535 | Short runs following the grass boundary near homes. The setback allows for inferred doors, footpaths and drives. |
+| Grass tufts | 18,020 | Small patches on unpaved verges and lawns, including 1,402 flowering tufts. The new Radlická pavement excludes two tufts after seeding. |
+
+The [Na Konvářce gate](HillGates/README.md) replaces seven generic hedge plants and seven grass tufts with two planted strips behind the wall. To rebuild just that 80 m canopy section, use `python3 foliage.py --hill-frontage`.
 
 ## Shape and placement
 
@@ -26,7 +28,7 @@ The generator retains all 188 tree points in the extract. Of these, 154 use the 
 
 ## Geometry and materials
 
-The packed mesh contains 446,853 triangles in 82 batches. Bark and leaves are grouped in 80 m route sections and grates in 400 m sections. The largest batch has 21,386 vertices.
+The packed mesh contains 446,713 triangles in 82 batches. Bark and leaves are grouped in 80 m route sections and grates in 400 m sections. The largest batch has 21,386 vertices.
 
 | sRGB texture | Size | Use |
 | --- | --- | --- |
@@ -55,4 +57,4 @@ python3 foliage.py --check-ground
 
 Use `python3 foliage.py --geometry-only` for the first step to reuse existing PNGs. If a rebuilt street changes only the triangulation or heights under the same plants, run that geometry-only bake and the ground check against the new street. Both commands work without Pillow.
 
-The generator checks trunk footprints, route clearance, unit normals, winding, triangle area, batch size and the 450,000 triangle budget. The read-only ground check compares the 2,136 trunk boxes, 24,155 roots and 2,221 grate surface vertices against the installed driving surface. The allowable vertical error is 1 mm. Rebuild the visible mesh after changing the script. Check leaf shadows, distant aliasing and cockpit sightlines in Unity on the target hardware.
+The generator checks trunk footprints, route clearance, unit normals, winding, triangle area, batch size and the 450,000 triangle budget. The read-only ground check compares the 2,136 trunk boxes, 24,141 roots and 2,221 grate surface vertices against the installed driving surface. The allowable vertical error is 1 mm. Rebuild the visible mesh after changing the script. Check leaf shadows, distant aliasing and cockpit sightlines in Unity on the target hardware.
