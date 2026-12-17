@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the game's own Simulation sources. SimDir defaults to main's
+       folder; run_checks.py points it at a patched copy for the saloon run. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+    <SimDir Condition="'$(SimDir)' == ''">../../../../Assets/PragueDrive/Simulation</SimDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SimDir)/*.cs" />
+  </ItemGroup>
+</Project>
