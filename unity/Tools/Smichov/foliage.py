@@ -61,6 +61,9 @@ class TreeGrid:
 # Average *candidate* spacing area in square metres before rejecting overlaps.
 # Grass within a residential block is mostly kept open. Dense scrub and forest
 # have a middle layer of lower branches and understorey.
+# Steepest grade (rise over run) that still carries a seeded plant.
+STEEPEST_PLANT = 2.0
+
 DENSITIES = {
     'forest': (32, 85), 'park': (70, 165), 'scrub': (155, 32),
     'garden': (106, 52), 'grass': (195, 205), 'meadow': (245, 300),
@@ -212,6 +215,9 @@ def siting():
     frontage = sh.union_all(rectangles(solids)).convex_hull.buffer(.06)
     plants = [p for p in plants if p.radius or not sh.intersects_xy(frontage, p.x, p.z)]
     ground_roots(plants, make_layers(), path)
+    # Plants are sheared along the grade. Near-vertical banks in the lidar
+    # ground and bench-cut retaining faces cannot carry a seeded plant.
+    plants = [p for p in plants if p.zone == 'mapped' or hypot(p.slope_x, p.slope_z) <= STEEPEST_PLANT]
     if sum(p.zone == 'mapped' for p in plants) != len(moves):
         raise ValueError('Mapped point lost')
     print(f'Mapped {len(mapped)}, exact {moves.count(0)}, nudged {len(moves) - moves.count(0)}, '
