@@ -239,7 +239,7 @@ Park with the radio on and step out with **F**. The music becomes muffled and fa
 
 Follow the gold line uphill or turn around and drive back. The panel above the local map names the next turn within 250 m. The first left at Anděl is onto Radlická. Hints hide when you reverse, turn away, or leave the line. **J** switches them off. There is no steering assist. The [street index](Tools/StreetNames/README.md) still identifies side streets. It shows Smíchov if the nearest street is unnamed or too far away. Bridges and crossings can make a name ambiguous. The hints are for the game and do not establish real traffic permissions.
 
-On the tram street, cross the rails at an angle to hear the tyres pass over the metal in pairs. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
+On the tram street, cross the rails at an angle to hear the paired [tyre contacts](Tools/Soundscape/RailTyres/README.md). A shallow turn along the track produces a softer scrub. Both tracks at Anděl respond to the tyres, with a short splash in the rain. On a paved turn, a brief handbrake slide leaves [two fading tyre tracks](Tools/Skids/README.md). Pause freezes them. Changing your start clears them.
 
 ## Try a detour
 

@@ -541,6 +541,9 @@ static partial class Program
         CrossoverChecks();
         Passing();
         RailTiming();
+        RailTyreAngles();
+        ParallelRails();
+        RailTyreMix();
         var rail = RailDrive();
         FourTires();
         Headroom();

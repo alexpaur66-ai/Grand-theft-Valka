@@ -20,6 +20,7 @@
     <Compile Include="../../Assets/PragueDrive/Sound/DriveWaves.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/PassingCar.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RailSound.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/RailTyreSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/WalkSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
@@ -48,5 +49,6 @@
     <None Include="../../Assets/PragueDrive/Resources/Crowd/Promenades.csv" Link="Promenades.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Traffic/Lanes.csv" Link="Lanes.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Transit/Track.csv" Link="Track.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Transit/ReturnTrack.csv" Link="ReturnTrack.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
