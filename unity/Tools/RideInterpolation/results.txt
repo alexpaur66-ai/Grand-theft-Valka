@@ -1,0 +1,46 @@
+Gold line outbound, 49 km/h cap. Jolts and peak vertical on the #195/#200 60 Hz display clock; latency in 240 Hz ticks behind the wall clock
+  rate | latest tick (today)         | presented (interpolated)     | tick clock        | ideal error | mean lag today → presented
+  GT             30 Hz |   2.1 m/s²,   0 jolts      |   2.1 m/s²,   0 jolts       |  2.1 m/s²,  0 jolts | 0.37 mm 0.368° | 0.00 (max 0.00) → 1.00 ticks
+  GT          59.94 Hz |  17.9 m/s²,  38 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.15 mm 0.189° | 0.50 (max 1.00) → 1.00 ticks
+  GT             60 Hz |   2.4 m/s²,   0 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.21 mm 0.201° | 0.00 (max 0.00) → 1.00 ticks
+  GT             75 Hz |  14.4 m/s², 131 jolts      |   2.5 m/s²,   0 jolts       |  2.6 m/s²,  0 jolts | 0.21 mm 0.201° | 0.40 (max 0.80) → 1.00 ticks
+  GT             90 Hz |  19.1 m/s², 151 jolts      |   2.7 m/s²,   0 jolts       |  2.6 m/s²,  0 jolts | 0.17 mm 0.143° | 0.33 (max 0.67) → 1.00 ticks
+  GT         119.88 Hz |  17.9 m/s²,  38 jolts      |   2.4 m/s²,   0 jolts       |  2.5 m/s²,  0 jolts | 0.12 mm 0.072° | 0.50 (max 1.00) → 1.00 ticks
+  GT            120 Hz |   2.5 m/s²,   0 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.13 mm 0.075° | 0.00 (max 0.00) → 1.00 ticks
+  GT        143.856 Hz |  18.3 m/s², 112 jolts      |   2.5 m/s²,   0 jolts       |  2.5 m/s²,  0 jolts | 0.12 mm 0.055° | 0.50 (max 1.00) → 1.00 ticks
+  GT            144 Hz |  11.7 m/s²,  88 jolts      |   2.3 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.058° | 0.33 (max 0.67) → 1.00 ticks
+  GT            165 Hz |   9.9 m/s², 121 jolts      |   2.5 m/s²,   0 jolts       |  2.4 m/s²,  0 jolts | 0.12 mm 0.035° | 0.50 (max 1.00) → 1.00 ticks
+  GT            200 Hz |  19.2 m/s², 111 jolts      |   2.3 m/s²,   0 jolts       |  2.3 m/s²,  0 jolts | 0.12 mm 0.043° | 0.47 (max 1.00) → 1.00 ticks
+  GT            240 Hz |   2.3 m/s²,   0 jolts      |   2.4 m/s²,   0 jolts       |  2.3 m/s²,  0 jolts | 0.00 mm 0.000° | 0.00 (max 0.00) → 1.00 ticks
+  Crossover      30 Hz |   2.1 m/s²,   0 jolts      |   2.1 m/s²,   0 jolts       |  2.1 m/s²,  0 jolts | 0.35 mm 0.357° | 0.00 (max 0.00) → 1.00 ticks
+  Crossover   59.94 Hz |  18.5 m/s²,  40 jolts      |   5.8 m/s²,   1 jolts       |  5.8 m/s²,  1 jolts | 0.19 mm 0.043° | 0.50 (max 1.00) → 1.00 ticks
+  Crossover      60 Hz |   4.6 m/s²,   1 jolts      |   3.6 m/s²,   1 jolts       |  4.6 m/s²,  1 jolts | 0.21 mm 0.191° | 0.00 (max 0.00) → 1.00 ticks
+  Crossover      75 Hz |  14.2 m/s², 141 jolts      |   4.0 m/s²,   1 jolts       |  4.7 m/s²,  1 jolts | 0.18 mm 0.190° | 0.40 (max 0.80) → 1.00 ticks
+  Crossover      90 Hz |  18.8 m/s², 149 jolts      |   4.8 m/s²,   1 jolts       |  5.9 m/s²,  1 jolts | 0.16 mm 0.135° | 0.33 (max 0.67) → 1.00 ticks
+  Crossover  119.88 Hz |  18.5 m/s²,  39 jolts      |   5.3 m/s²,   1 jolts       |  5.3 m/s²,  1 jolts | 0.13 mm 0.017° | 0.50 (max 1.00) → 1.00 ticks
+  Crossover     120 Hz |   5.9 m/s²,   1 jolts      |   4.4 m/s²,   1 jolts       |  5.9 m/s²,  1 jolts | 0.13 mm 0.071° | 0.00 (max 0.00) → 1.00 ticks
+  Crossover 143.856 Hz |  18.8 m/s², 118 jolts      |   6.3 m/s²,   1 jolts       |  6.1 m/s²,  1 jolts | 0.12 mm 0.064° | 0.50 (max 1.00) → 1.00 ticks
+  Crossover     144 Hz |  11.3 m/s²,  96 jolts      |   4.9 m/s²,   1 jolts       |  4.4 m/s²,  1 jolts | 0.13 mm 0.056° | 0.33 (max 0.67) → 1.00 ticks
+  Crossover     165 Hz |   9.7 m/s², 116 jolts      |   5.1 m/s²,   1 jolts       |  4.4 m/s²,  1 jolts | 0.12 mm 0.039° | 0.50 (max 1.00) → 1.00 ticks
+  Crossover     200 Hz |  18.8 m/s², 105 jolts      |   5.9 m/s²,   1 jolts       |  5.0 m/s²,  1 jolts | 0.12 mm 0.053° | 0.47 (max 1.00) → 1.00 ticks
+  Crossover     240 Hz |   6.6 m/s²,   1 jolts      |   4.9 m/s²,   1 jolts       |  6.6 m/s²,  1 jolts | 0.00 mm 0.000° | 0.00 (max 0.00) → 1.00 ticks
+Irregular 3–45 ms frames with stalls (30 Hz clock): latest tick 9.3 m/s², 59 jolts; presented 7.3 m/s², 4 jolts; max error vs ideal 1.12 mm position, 0.62 mm height, 0.208° angle on 12301 blended frames, 0 unblended; backwards 0.00 mm
+Physics with and without presentation at 144 Hz: final pose identical True, impacts 0 vs 0
+Recovery: snapped exactly True, first frame after moves 0.00 mm
+Pause: pose held True; first resumed frame moves 67.6 mm at 35.0 km/h (one frame is 67.5 mm)
+GT reverse at 144 Hz: speed 22.9 km/h, gear -1, max error vs ideal 0.10 mm position, 0.00 mm height, 0.035° angle, forward slip while reversing straight 0.00 mm
+GT wrapping: midpoint 179°→−179° = 180.0°, spin 355°→5° = 0.0°; full-lock circle crossed ±180° True, max error vs ideal 0.09 mm position, 0.00 mm height, 0.023° angle
+GT impact at 0.0 km/h now: 467 contact frames, 467 drawn unblended; frames drawn past the resolved pose 0
+Crossover reverse at 144 Hz: speed 21.8 km/h, gear -1, max error vs ideal 0.10 mm position, 0.01 mm height, 0.035° angle, forward slip while reversing straight 0.00 mm
+Crossover wrapping: midpoint 179°→−179° = 180.0°, spin 355°→5° = 0.0°; full-lock circle crossed ±180° True, max error vs ideal 0.09 mm position, 0.00 mm height, 0.023° angle
+Crossover impact at 0.0 km/h now: 440 contact frames, 440 drawn unblended; frames drawn past the resolved pose 0
+Switch to Crossover: snapped exactly True, first frame 0.00 mm from the model, then max error vs ideal 0.06 mm position, 0.00 mm height, 0.009° angle, guard snaps 0
+Switch to GT: snapped exactly True, first frame 0.00 mm from the model, then max error vs ideal 0.07 mm position, 0.00 mm height, 0.009° angle, guard snaps 0
+Missed Snap guard: body change caught True, 140 m teleport caught True
+GT exit while settling: without Snap the parked car stays drawn 1.73° pitch and 0.0 mm height off; with Snap exact True
+Crossover exit while settling: without Snap the parked car stays drawn 1.73° pitch and 3.7 mm height off; with Snap exact True
+GT slalom at 144 Hz: steering rim from the model would lead the drawn wheels by up to 30.6°; presented max error vs ideal 0.09 mm position, 0.00 mm height, 0.094° angle
+Crossover slalom at 144 Hz: steering rim from the model would lead the drawn wheels by up to 31.7°; presented max error vs ideal 0.09 mm position, 0.03 mm height, 0.095° angle
+Rest: drift over 2 s 0.0000 mm
+Cost: 214 ns per Advance on this machine (.NET 8, not Unity/IL2CPP), 0 bytes allocated over 2,000,000 calls
+PASS  RideInterpolation
