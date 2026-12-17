@@ -1,0 +1,46 @@
+diff --git a/unity/Assets/PragueDrive/Sound/DriveSynth.cs b/unity/Assets/PragueDrive/Sound/DriveSynth.cs
+index 6e8eff5..0c47450 100644
+--- a/unity/Assets/PragueDrive/Sound/DriveSynth.cs
++++ b/unity/Assets/PragueDrive/Sound/DriveSynth.cs
+@@ -814,0 +815 @@ namespace PragueDrive
++            readonly TramTraction traction;
+@@ -819 +820 @@ namespace PragueDrive
+-            double drive, wheel, shoe;
++            double wheel, shoe;
+@@ -828,0 +830 @@ namespace PragueDrive
++                traction = new TramTraction(rate);
+@@ -863,0 +866 @@ namespace PragueDrive
++                    traction.Reset();
+@@ -880 +883 @@ namespace PragueDrive
+-                float hum = s.Tone(ref drive, 67 + 32 * speed + .6f * turn);
++                float motor = traction.Next(speed, source.Brake > .5f);
+@@ -883 +886 @@ namespace PragueDrive
+-                float body = (.041f * hum + rail) * (1 + .17f * turn);
++                float body = rail * (1 + .17f * turn);
+@@ -889 +892 @@ namespace PragueDrive
+-                float voice = level * (ring * bellGain + MathF.Sqrt(motion) * body * bodyGain)
++                float voice = level * (ring * bellGain + (MathF.Sqrt(motion) * body + motor) * bodyGain)
+diff --git a/unity/Checks/MixTransitions/MixTransitions.csproj b/unity/Checks/MixTransitions/MixTransitions.csproj
+index e902d7d..91ff861 100644
+--- a/unity/Checks/MixTransitions/MixTransitions.csproj
++++ b/unity/Checks/MixTransitions/MixTransitions.csproj
+@@ -14,0 +15 @@
++    <Compile Include="../../Assets/PragueDrive/Sound/TramTraction.cs" />
+diff --git a/unity/Checks/Sound/Sound.csproj b/unity/Checks/Sound/Sound.csproj
+index 2c47a78..3d0f2cc 100644
+--- a/unity/Checks/Sound/Sound.csproj
++++ b/unity/Checks/Sound/Sound.csproj
+@@ -15,0 +16 @@
++    <Compile Include="../../Assets/PragueDrive/Sound/TramTraction.cs" />
+diff --git a/unity/Tools/Soundscape/PassBy/PassBy.csproj b/unity/Tools/Soundscape/PassBy/PassBy.csproj
+index 61d5353..fb54838 100644
+--- a/unity/Tools/Soundscape/PassBy/PassBy.csproj
++++ b/unity/Tools/Soundscape/PassBy/PassBy.csproj
+@@ -20,0 +21 @@
++    <Compile Include="../../../Assets/PragueDrive/Sound/TramTraction.cs" />
+diff --git a/unity/Tools/Soundscape/RailTyres/Replay/Replay.csproj b/unity/Tools/Soundscape/RailTyres/Replay/Replay.csproj
+index 8519f49..4fd4232 100644
+--- a/unity/Tools/Soundscape/RailTyres/Replay/Replay.csproj
++++ b/unity/Tools/Soundscape/RailTyres/Replay/Replay.csproj
+@@ -20,0 +21 @@
++    <Compile Include="../../../../Assets/PragueDrive/Sound/TramTraction.cs" />
