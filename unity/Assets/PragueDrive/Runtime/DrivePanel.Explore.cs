@@ -66,7 +66,7 @@ namespace PragueDrive
         {
             CancelMapInput();
             Drop(game, p.X, p.Z, p.Name, false);
-            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street" || p.Kind == "Bench" || p.Kind == "Photo") &&
+            if (!game.OnFoot && (p.Kind == "Stop" || p.Kind == "Street" || p.Kind == "Bench" || p.Kind == "Photo" || p.Kind == "Tram") &&
                 game.Pin.TryRoadAlternative(out float metres))
                 roadOption = $"PIN NEARBY ROAD   ·   {Mathf.RoundToInt(metres)} M";
             view.CenterOnPlayer(p.X, p.Z, 1.8f);
@@ -295,7 +295,7 @@ namespace PragueDrive
             if (Action(x + 654, y + 21, 48, 42, "−")) view.ZoomStepsAt(-2, ViewW / 2, ViewH / 2);
             if (Action(x + 709, y + 21, 48, 42, "+")) view.ZoomStepsAt(2, ViewW / 2, ViewH / 2);
             if (Action(x + 825, y + 21, 129, 42, "TAB    BACK")) { CloseExplorer(); return; }
-            if (Action(x + 962, y + 21, 176, 42, game.OnFoot ? "RESUME WALK" : "DRIVE", true))
+            if (Action(x + 962, y + 21, 176, 42, game.OnTram ? "RESUME RIDE" : game.OnFoot ? "RESUME WALK" : "DRIVE", true))
             {
                 game.Drive();
                 return;
@@ -392,6 +392,8 @@ namespace PragueDrive
                 pin.Snapped ? "Pin placed on the nearby drive." : "Follow the mint line.";
             if (game.Places.TryFlat(pin.Name, out var flat))
                 note = game.OnFoot ? flat.WalkNote : flat.DriveNote;
+            if (pin.Name == TramVisit.Stop)
+                note = game.OnFoot ? "E   Wait or board at a door." : "Park nearby and walk to the stop.";
             if (game.PhotoGuide.Find(pin.Name) is PhotoWalk.Stop mark)
                 note = game.PhotoGuide.Collected(mark) ? "Saved    /    " + mark.Light
                     : game.OnFoot ? "U   Photo mode    /    " + mark.Light : "Park nearby and walk to the pin.";

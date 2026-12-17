@@ -1,6 +1,6 @@
 # Tram cabin sound · tasks 161–163
 
-`Assets/PragueDrive/Sound/TramCabinSound.cs` is a standalone, original procedural sound for a future tram passenger: coach body resonance, light wheel clatter, a firmer strike as each axle passes a mapped way joint, a soft flange hiss and body groan in bends, and a two-tone stop-request chime. It uses no recordings, sampled voices or speech, and adds no sound files. Nothing in the game calls it yet.
+`Assets/PragueDrive/Sound/TramCabinSound.cs` provides the original passenger sound for the Anděl service, with coach body resonance, light wheel clatter, a firmer strike as each axle passes a mapped way joint, a soft flange hiss and body groan in bends, and a two-tone stop-request chime. It uses no recordings, sampled voices or speech, and adds no sound files. The [game mixer](../../Assets/PragueDrive/Sound/DriveSynth.cs) combines it with the door motors, street sounds and bell.
 
 ## Run
 
@@ -58,7 +58,9 @@ All tunings are design values, not measurements of a real coach.
 
 The preview peaks at −9.0 dBFS (the 11.6 m/s joint at station 511.5) and runs about −25 to −28 dBFS RMS while moving.
 
-## Integration
+## Standalone interface
+
+The following sketch demonstrates the isolated synthesizer. The live integration in [DriveSound](../../Assets/PragueDrive/Sound/DriveSound.cs) also transforms the stereo axes, buffers events and ramps the Road and Master levels. The [full mixer replay](../Sound/TramRide.cs) uses the two passenger camera angles and checks the departure and arrival times.
 
 Game thread, once:
 

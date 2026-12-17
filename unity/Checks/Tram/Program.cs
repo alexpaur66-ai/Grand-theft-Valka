@@ -281,8 +281,8 @@ static class Program
             Check(tram.SafeBoarding && tram.Doors == 1 && tram.Speed == 0, $"Wait hold dropped at {hz} Hz");
         }
         Check(rings == start, "Bell rang during the hold");
-        Check(tram.Board() && tram.Aboard && !tram.Waiting && !tram.SafeBoarding, "Board failed");
-        Check(!tram.Board(), "Boarded twice");
+        Check(tram.Board(gt, AndelLanding) && tram.Aboard && !tram.Waiting && !tram.SafeBoarding, "Board failed");
+        Check(!tram.Board(gt, AndelLanding), "Boarded twice");
         // The rider's body is inside the coach; it must not stop the tram.
         float boarded = t;
         while (tram.Station == 1096) Tick(Inside(tram, 0));
@@ -373,6 +373,34 @@ static class Program
         Check(tram.RequestWait(gt, AndelLanding) == TramWait.Moved && (gt.X, gt.Z, gt.Yaw) == before, "Request moved the GT");
         Console.WriteLine("PASS  refused on foot in the GT, 60 m away, GT on stop or path, walker on the rails; nothing moved");
 
+        tram = new StreetTram(Track);
+        gt.Reset(far.WorldX(0, -20), far.WorldZ(0, -20), far.Yaw);
+        Check(tram.RequestWait(gt, AndelLanding) == TramWait.CarBlocks, "Arriving with blocked rails");
+        for (int i = 0; i < 5*60; ++i) tram.Step(gt, 1f/60, AndelLanding);
+        Check(tram.SafeBoarding && !tram.Board(gt, AndelLanding) &&
+            tram.RequestWait(gt, AndelLanding) == TramWait.CarBlocks && !tram.Waiting,
+            "Boarded despite obstruction further along the line");
+
+        foreach (int hz in new[] { 10, 60, 144 })
+        foreach (float when in new[] { 7.2f, 8.8f, 9.8f })
+        {
+            tram = new StreetTram(Track);
+            gt = Spawn(tram);
+            for (int i = 0; i < (int)(when*hz); ++i) tram.Step(gt, 1f/hz, AndelLanding);
+            float aperture = tram.Doors;
+            Check(tram.RequestWait(gt, AndelLanding) == TramWait.Holding && tram.Doors == aperture,
+                "Late wait snapped or moved the coach");
+            for (int i = 0; i < hz*7; ++i)
+            {
+                tram.Step(gt, 1f/hz, AndelLanding);
+                Check(tram.Doors >= aperture - .0001f && tram.Doors <= aperture + 1.5f*(1f/hz + 1f/120),
+                    "Closing leaves failed to reopen continuously");
+                aperture = tram.Doors;
+            }
+            Check(tram.Waiting && tram.SafeBoarding && tram.Board(gt, AndelLanding), "Late wait expired");
+        }
+        Console.WriteLine("PASS  late dwell, closing and shut requests reopen continuously at 10/60/144 Hz");
+
         // Arriving: the coach is already braking for Anděl, nothing moves.
         tram = new StreetTram(Track);
         gt = Spawn(tram);
@@ -403,13 +431,13 @@ static class Program
         gt = Spawn(tram);
         tram.RequestWait(gt, AndelLanding);
         while (!tram.SafeBoarding) tram.Step(gt, 1f/60, AndelLanding);
-        Check(tram.Board(), "Board failed");
+        Check(tram.Board(gt, AndelLanding), "Board failed");
         for (int i = 0; i < 10*60; ++i) tram.Step(gt, 1f/60, Inside(tram, 0));
         Check(tram.Aboard && tram.Speed > 0, "Not riding");
         Check(tram.RequestWait(gt, AndelLanding) == TramWait.Aboard, "Wait accepted while aboard");
         tram.MakeRoom(gt);
         Check(!tram.Aboard && !tram.Waiting, "Teleport kept the rider");
-        Check(!tram.Board(), "Boarded a moving coach");
+        Check(!tram.Board(gt, AndelLanding), "Boarded a moving coach");
         for (int i = 0; i < 60*60; ++i) tram.Step(gt, 1f/60);
         Check(tram.StopType == TramStop.None || tram.StopType == TramStop.FarEnd, "Coach stuck after reset");
         Console.WriteLine("PASS  teleport while riding clears the rider; boarding a moving coach refused");

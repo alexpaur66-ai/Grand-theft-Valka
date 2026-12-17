@@ -106,6 +106,8 @@ namespace PragueDrive
     /// </summary>
     internal readonly struct TramCabinInput
     {
+        /// <summary>A default input means the listener is outside the tram.</summary>
+        public readonly bool Active;
         /// <summary>StreetTram.Speed, m/s.</summary>
         public readonly float Speed;
         /// <summary>StreetTram.Station, metres along Track.csv. Wheel events follow it.</summary>
@@ -118,16 +120,29 @@ namespace PragueDrive
         public readonly int Chimes;
         /// <summary>Listener position along the coach, local z from the bogie midpoint, -7 to +7 m.</summary>
         public readonly float Seat;
+        internal readonly float RightX, RightZ;
 
-        public TramCabinInput(float speed, float station, float turn, float doors, int chimes, float seat = 0)
+        public TramCabinInput(float speed, float station, float turn, float doors, int chimes,
+                              float seat = 0, float rightX = 1, float rightZ = 0)
         {
+            Active = !float.IsNaN(station) && !float.IsInfinity(station);
             Speed = speed > 0 && speed < 40 ? speed : 0;
             Station = station;
             Turn = turn > -1 && turn < 1 ? turn : 0;
             Doors = doors > 0 ? Math.Min(doors, 1) : 0;
             Chimes = chimes;
             Seat = seat > -7 && seat < 7 ? seat : 0;
+            RightX = rightX >= -1.01f && rightX <= 1.01f ? Math.Clamp(rightX, -1, 1) : 0;
+            RightZ = rightZ >= -1.01f && rightZ <= 1.01f ? Math.Clamp(rightZ, -1, 1) : 0;
         }
+
+        // Project the camera's right axis into the coach's horizontal frame.
+        internal TramCabinInput At(float headingS, float headingC, float rightX, float rightZ) =>
+            Active ? new TramCabinInput(Speed, Station, Turn, Doors, Chimes, Seat,
+                rightX * headingC - rightZ * headingS, rightX * headingS + rightZ * headingC) : default;
+
+        internal TramCabinInput WithChimes(int chimes) =>
+            Active ? new TramCabinInput(Speed, Station, Turn, Doors, chimes, Seat, RightX, RightZ) : default;
     }
 
     /// <summary>
@@ -188,6 +203,10 @@ namespace PragueDrive
         Tone high, low;
         float rumble, bend, lowpass, clatter, travel, idleLevel;
         float lastStation, lastSpeed, lastTurn;
+        float stationFrom, speedFrom, turnFrom, blockStep;
+        float seat, rightX, rightZ;
+        int sample;
+        TramCabinInput target;
         int lastChimes;
         uint seed = 0x6C8E9CF5u, strikeSeed = 0x1B873593u;
         bool primed;
@@ -249,53 +268,83 @@ namespace PragueDrive
         internal void MixInto(Span<float> data, int channels, in TramCabinInput input, float gain, bool paused)
         {
             int frames = data.Length / channels;
-            if (frames == 0) return;
+            if (frames == 0 || !Listen(frames, input, paused || !(gain > 0))) return;
+            for (int j = 0; j < frames * channels; j += channels)
+            {
+                Next(out float l, out float r);
+                if (channels == 1) data[j] += .5f * (l * gain + r * gain);
+                else
+                {
+                    data[j] += l * gain;
+                    data[j + 1] += r * gain;
+                }
+            }
+        }
+
+        // Prepare one callback's station interpolation, then mix sample by
+        // sample with the drive mixer's live faders and limiter.
+        internal bool Listen(int frames, in TramCabinInput input, bool muted, bool chime = true)
+        {
             float jump = input.Station - lastStation;
             bool teleport = !(jump <= MaxStep && jump >= -.5f);
-            if (paused || !(gain > 0) || !primed || teleport || float.IsNaN(input.Station))
+            if (muted || !input.Active || !primed || teleport)
             {
                 Silence();
                 lastStation = input.Station;
                 lastSpeed = input.Speed;
                 lastTurn = input.Turn;
                 lastChimes = input.Chimes;
-                primed = !paused && !float.IsNaN(input.Station) && gain > 0;
-                return;
+                seat = input.Seat;
+                rightX = input.RightX;
+                rightZ = input.RightZ;
+                primed = !muted && input.Active;
+                return false;
             }
             if (input.Chimes != lastChimes)
             {
                 // A new press. Only the latest one sounds, once.
-                Start(ref high, ChimeHigh, .55f, 0);
-                Start(ref low, ChimeLow, .62f, (int)(ChimeGap * rate));
+                if (chime)
+                {
+                    Start(ref high, ChimeHigh, .55f, 0);
+                    Start(ref low, ChimeLow, .62f, (int)(ChimeGap * rate));
+                }
                 lastChimes = input.Chimes;
             }
-            float s0 = lastStation, v0 = lastSpeed, k0 = lastTurn;
-            float invFrames = 1f / frames, seat = input.Seat;
-            for (int i = 0; i < frames; ++i)
-            {
-                float t = (i + 1) * invFrames;
-                float s = s0 + (input.Station - s0) * t;
-                float v = v0 + (input.Speed - v0) * t;
-                float k = k0 + (input.Turn - k0) * t;
-                float prev = s0 + (input.Station - s0) * (i * invFrames);
-                float l = 0, r = 0;
-                Wheels(prev, s, v, seat, ref l, ref r);
-                Body(v, input.Doors, ref l, ref r);
-                Bend(v, k, ref l, ref r);
-                float c = Chime(ref high) + Chime(ref low);
-                l = (l + c) * gain;
-                r = (r + c) * gain;
-                int j = i * channels;
-                if (channels == 1) data[j] += .5f * (l + r);
-                else
-                {
-                    data[j] += l;
-                    data[j + 1] += r;
-                }
-            }
+            stationFrom = lastStation;
+            speedFrom = lastSpeed;
+            turnFrom = lastTurn;
             lastStation = input.Station;
             lastSpeed = input.Speed;
             lastTurn = input.Turn;
+            target = input;
+            blockStep = 1f / frames;
+            sample = 0;
+            return true;
+        }
+
+        internal void Next(out float l, out float r)
+        {
+            float prev = stationFrom + (lastStation - stationFrom) * (sample * blockStep);
+            float t = ++sample * blockStep;
+            float station = stationFrom + (lastStation - stationFrom) * t;
+            float speed = speedFrom + (lastSpeed - speedFrom) * t;
+            float turn = turnFrom + (lastTurn - turnFrom) * t;
+            seat += follow * (target.Seat - seat);
+            rightX += follow * (target.RightX - rightX);
+            rightZ += follow * (target.RightZ - rightZ);
+            l = r = 0;
+            Wheels(prev, station, speed, ref l, ref r);
+            Body(speed, target.Doors, ref l, ref r);
+            Bend(speed, turn, ref l, ref r);
+            float c = Chime(ref high) + Chime(ref low);
+            l += c;
+            r += c;
+        }
+
+        internal void CancelPendingChime()
+        {
+            // Let an already ringing note taper with the listener gate.
+            if (low.Delay > 0) low = default;
         }
 
         void Start(ref Tone tone, float hz, float level, int delay)
@@ -346,7 +395,7 @@ namespace PragueDrive
             return (int)x * (1f / 2147483648f);
         }
 
-        void Wheels(float from, float to, float speed, float seat, ref float l, ref float r)
+        void Wheels(float from, float to, float speed, ref float l, ref float r)
         {
             float pace = Math.Min(speed / 8f, 1);
             if (to != from)
@@ -376,12 +425,12 @@ namespace PragueDrive
             for (int a = 0; a < Axles.Length; ++a)
             {
                 if (strike[a] < 1e-5f) { strike[a] = 0; continue; }
-                // Nearer axles are louder. Strikes sit centre, a touch
-                // toward the rail on the listener's right as a cue.
+                // Nearer axles are louder. When facing a side window, the
+                // coach's front and rear lie on opposite sides of the listener.
                 float d = Axles[a] - seat, near = 1 / MathF.Sqrt(1 + d * d / 4);
                 float e = strike[a] * near * StrikeNoise() * grain;
                 hit += e;
-                pan += e * .12f;
+                pan += e * (.12f * rightX + .11f * d * near * rightZ);
                 strike[a] *= strikeDecay;
             }
             float tick = clatter * Noise() * grain;
@@ -422,7 +471,7 @@ namespace PragueDrive
             float hiss = .0022f * flangeA.Next(n) + .0015f * flangeB.Next(n * (.6f + .4f * Math.Abs(Noise())));
             float g = .00022f * groan.Next(n);
             // The flange works on the outer rail: left in a right-hand bend.
-            float side = turn > 0 ? -.35f : .35f;
+            float side = (turn > 0 ? -.35f : .35f) * rightX;
             l += hiss * (1 - side) + g;
             r += hiss * (1 + side) + g;
         }

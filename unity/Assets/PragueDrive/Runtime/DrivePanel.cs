@@ -51,7 +51,7 @@ namespace PragueDrive
             "ARROWS", "Walk and turn",
             "SHIFT", "Hold to run",
             "F", "Get in at either door",
-            "E", "Use a door, object or bench",
+            "E", "Use a door, seat, tram or object",
             "U", "Photo mode",
             "X    R", "Recover the GT or restart at Anděl",
             "1  –  6", "Drive from a different start",
@@ -294,8 +294,8 @@ namespace PragueDrive
         {
             if (Action(b + 157, y + 27, 92, 38, "F2    MIX")) OpenMix(false);
             if (Action(b + 257, y + 27, 112, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
-            var controls = extraKeys ? ExtraKeys : game.Indoors ? FlatKeys : game.OnFoot ? WalkingKeys : Bindings;
-            Text(b, y + 30, 153, 32, extraKeys ? "EXTRAS" : game.Indoors ? "AT HOME" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
+            var controls = extraKeys ? ExtraKeys : game.Indoors ? FlatKeys : game.OnTram ? TramKeys : game.OnFoot ? WalkingKeys : Bindings;
+            Text(b, y + 30, 153, 32, extraKeys ? "EXTRAS" : game.Indoors ? "AT HOME" : game.OnTram ? "ON TRAM" : game.OnFoot ? "ON FOOT" : "DRIVING THE GT", 21, Mint, compact);
             float rowHeight = Mathf.Min(26, 700f / controls.Length);
             for (int i = 0; i < controls.Length; i += 2)
             {
@@ -347,16 +347,17 @@ namespace PragueDrive
             DrawAtlas(game, new Rect(left + 5, top + 5, 205, 122), false);
             float cueX = game.InSeat ? left + 222 : left;
             float cueY = game.InSeat ? height - 85 : top - 63;
-            if (game.Pin.Active)
+            if (game.OnTram) TramCard(game, left, top - 78);
+            else if (game.Pin.Active)
                 PinCard(game, cueX, game.OnFoot ? top - 107 : cueY);
             else TurnHint(game.Guide.Cue, cueX, cueY);
             string street = game.Guide.Street;
             Text(left + 11, top + 126, 196, 32, street, street.Length > 17 ? 17 : 23, Cream, compact);
             Text(left + 11, top + 157, 202, 20, Attribution + "  /  " + TerrainCredit, 12, Steel, compact);
-            if (game.OnFoot) Parking(game, left, top - 44);
-            else if (!game.InSeat) Speedometer(game, car);
+            if (game.OnFoot && !game.OnTram) Parking(game, left, top - 44);
+            else if (!game.OnFoot && !game.InSeat) Speedometer(game, car);
             var radio = game.Radio;
-            if (radio && radio.Powered && !game.Muted && game.CarDistance < 16)
+            if (!game.OnTram && radio && radio.Powered && !game.Muted && game.CarDistance < 16)
             {
                 Box(left, 28, 247, 62, Dim, 6);
                 Text(left + 14, 33, 135, 19, "VALKA RADIO", 15, Gold, compact);

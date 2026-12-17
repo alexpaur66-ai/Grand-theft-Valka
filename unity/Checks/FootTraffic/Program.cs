@@ -652,6 +652,9 @@ static partial class Program
     static void Main()
     {
         TramPlatforms();
+        TramRoundTrip(30, false);
+        TramRoundTrip(60, true);
+        TramRoundTrip(144, true);
         Benches();
         foreach (int hz in new[] { 10, 60 })
         {

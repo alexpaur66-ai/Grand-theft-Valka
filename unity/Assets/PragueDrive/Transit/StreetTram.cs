@@ -71,6 +71,7 @@ namespace PragueDrive
         public bool Aboard { get; private set; }
         /// <summary>True while a wait request holds the coach at Anděl.</summary>
         public bool Waiting => waiting;
+        internal float RideFraction => Math.Clamp((Station - andel) / (end - andel), 0, 1);
         public TramFrame Frame => new TramFrame(pose.X, pose.Z, pose.S, pose.C);
         /// <summary>The coach pose at Anděl and at the far end of the run.</summary>
         public TramFrame StopFrame(TramStop where)
@@ -262,10 +263,14 @@ namespace PragueDrive
             var probe = new WalkingObserver();
             probe.Observe(in walker, 1f / TickRate);
             if (!NearStop(probe)) return TramWait.TooFar;
+            // A player cannot move the parked car once aboard. Check the
+            // whole ride even when the coach has arrived on its own.
+            var result = Blocked(Player(car), in walker);
+            if (result != TramWait.Moved) return result;
             // Within 30 m the coach is already braking for the stop.
             if (Station < andel && Station >= andel - 30) return TramWait.Arriving;
             if (Station == andel && remaining > 0) return TramWait.Holding;
-            return Blocked(Player(car), in walker);
+            return TramWait.Moved;
         }
 
         /// <summary>
@@ -282,6 +287,14 @@ namespace PragueDrive
             if (answer > TramWait.Holding) return answer;
             waiting = true;
             foot.Observe(in walker, 1f / TickRate);
+            if (answer == TramWait.Holding && remaining < HoldAt)
+            {
+                // Mirror the closing parameter onto the opening curve. The
+                // two smoothsteps meet at the same aperture, even if the bell
+                // has already rung or the leaves have nearly shut.
+                float aperture = Math.Clamp((remaining - .45f) / 1.1f, 0, 1);
+                remaining = aperture >= 1 ? HoldAt : Dwell - .35f - 1.05f * aperture;
+            }
             if (answer != TramWait.Moved) return answer;
             station = andel;
             stop = end;
@@ -297,9 +310,9 @@ namespace PragueDrive
         public void CancelWait() => waiting = false;
 
         /// <summary>Starts the ride. False unless SafeBoarding.</summary>
-        public bool Board()
+        public bool Board(DriveModel car, DriveObstacle walker)
         {
-            if (!SafeBoarding) return false;
+            if (!SafeBoarding || CanWait(car, walker) != TramWait.Holding) return false;
             Aboard = true;
             waiting = false;
             return true;
@@ -319,6 +332,14 @@ namespace PragueDrive
             insideZ = frame.WorldZ(InsideX, door*DoorSpacing);
         }
 
+        internal bool CanRelease(DriveModel car, int door)
+        {
+            if (!SafeAlighting) return false;
+            Door(door, out float x, out float z, out _, out _);
+            var landing = new DriveObstacle(x, z, .45f, .45f, Frame.Yaw);
+            return !DriveObstacle.Overlap(Player(car), in landing, .1f);
+        }
+
         /// <summary>
         /// Ends the ride through door -1, 0 or 1. False, and the rider stays
         /// aboard with the doors held, unless SafeAlighting and the GT is
@@ -326,10 +347,7 @@ namespace PragueDrive
         /// </summary>
         public bool Release(DriveModel car, int door)
         {
-            if (!SafeAlighting) return false;
-            Door(door, out float x, out float z, out _, out _);
-            var landing = new DriveObstacle(x, z, .45f, .45f, Frame.Yaw);
-            if (DriveObstacle.Overlap(Player(car), in landing, .1f)) return false;
+            if (!CanRelease(car, door)) return false;
             Aboard = false;
             return true;
         }
@@ -432,6 +450,7 @@ namespace PragueDrive
 #if !TRAM_CHECK
         readonly DistrictGround ground;
         readonly Transform root, front, rear, collector, shadow;
+        internal Transform Saloon => root;
         readonly Transform[] leaves = new Transform[12];
         readonly Mesh contact;
         readonly Vector3[] patch;

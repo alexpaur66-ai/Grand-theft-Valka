@@ -48,19 +48,70 @@ namespace PragueDrive
         // Before transferring, require the same half-metre escape test as the
         // GT. A passing actor can block a door. Try the next, leaving the
         // visitor aboard if none is safe. Start facing along the platform.
-        internal static bool TryLeave(WalkModel person)
+        internal static bool TryLeave(WalkModel person, StreetTram tram, DriveModel car)
         {
+            if (!person.Active || tram.StopType != TramStop.FarEnd || !tram.SafeAlighting) return false;
             var back = Vector2.Normalize(XZ(Terminus[0]) - XZ(Terminus[2]));
             var outwards = new Vector2(-back.Y, back.X);
-            foreach (var door in Terminus)
+            for (int i = 0; i < Terminus.Length; ++i)
             {
+                if (!tram.CanRelease(car, i - 1)) continue;
+                var door = Terminus[i];
                 var feet = XZ(door);
                 if (!person.ExitPath(feet, back * .55f, door.Y) &&
                     !person.ExitPath(feet, outwards * .55f, door.Y) &&
                     !person.ExitPath(feet, -back * .55f, door.Y)) continue;
-                if (person.TryLanding(feet, door.Y, -21.1f)) return true;
+                // No actor or contact can advance between the preflight and
+                // release. A blocked escape leaves both actors unchanged.
+                if (person.TryLanding(feet, door.Y, -21.1f)) return tram.Release(car, i - 1);
             }
             return false;
+        }
+
+        // Only an offscreen service reset needs a cut. If the tram is
+        // already stopping, reserve its doors immediately so a late boarding
+        // press cannot lose the opening during the short fade.
+        internal TramWait Call(WalkModel person, StreetTram tram, DriveModel car)
+        {
+            if (Busy || !AtStop(person)) return TramWait.TooFar;
+            var answer = tram.CanWait(car, person.Body);
+            if (answer > TramWait.Holding) return answer;
+            person.StopAndFace(-6.61f);
+            if (answer == TramWait.Moved) Begin(Transfer.Wait);
+            else
+            {
+                tram.RequestWait(car, person.Body);
+                if (tram.SafeBoarding) Begin(Transfer.Board);
+            }
+            return answer;
+        }
+
+        internal Transfer Advance(float dt, WalkModel person, StreetTram tram, DriveModel car)
+        {
+            if (tram.Waiting && (!person.Active ||
+                Vector2.DistanceSquared(new Vector2(person.X, person.Z), XZ(Andel[1])) > 9 * 9))
+                tram.CancelWait();
+
+            var action = Step(dt);
+            switch (action)
+            {
+                case Transfer.Wait:
+                    if (!AtStop(person) || tram.RequestWait(car, person.Body) > TramWait.Holding)
+                        return Transfer.None;
+                    break;
+                case Transfer.Board:
+                    if (!AtStop(person) || !tram.Board(car, person.Body)) return Transfer.None;
+                    ChooseView(false);
+                    break;
+                case Transfer.View:
+                    if (!tram.Aboard) return Transfer.None;
+                    ChooseView(true);
+                    break;
+                case Transfer.Leave:
+                    if (!TryLeave(person, tram, car)) return Transfer.None;
+                    break;
+            }
+            return action;
         }
 
         // Points in the coach frame, +X to the doors and +Z to the driver.

@@ -14,7 +14,8 @@ static partial class Program
         var scene = new Street(60);
         scene.Reset(Map.Starts[0]);
         var walker = scene.Walk;
-        Check(!TramVisit.AtStop(walker) && !TramVisit.TryLeave(walker), "Driver could use a tram door");
+        var tram = new StreetTram(Track);
+        Check(!TramVisit.AtStop(walker) && !TramVisit.TryLeave(walker, tram, scene.Car), "Driver could use a tram door");
         scene.Exit();
         Check(!TramVisit.AtStop(walker), "Boarded directly from the GT");
 
@@ -47,15 +48,27 @@ static partial class Program
         // preserve the GT reference through every fallback and rejection.
         scene.Reset(Map.Starts[0]);
         scene.Exit();
+        void Ride()
+        {
+            tram = new StreetTram(Track);
+            var body = new DriveObstacle(first.X, first.Z, .28f, .28f, 0);
+            for (int i = 0; i < 5 * 60; ++i) tram.Step(scene.Car, 1f/60, body);
+            Check(tram.Board(scene.Car, body), "Could not board the test tram");
+            Check(!TramVisit.TryLeave(walker, tram, scene.Car) && tram.Aboard, "Exited at departure");
+            for (int i = 0; i < 40 * 60; ++i) tram.Step(scene.Car, 1f/60);
+        }
+
         for (int i = 0; i < 3; ++i)
         {
-            Check(TramVisit.TryLeave(walker) && walker.X == end[i].X && walker.Z == end[i].Z,
+            Ride();
+            Check(TramVisit.TryLeave(walker, tram, scene.Car) && !tram.Aboard && walker.X == end[i].X && walker.Z == end[i].Z,
                 $"Wrong exit with {i} blocked doors");
             Check(walker.CarDistance > 140 && !walker.CanEnter, "Distant parked car available");
             residents[i] = new DriveObstacle(walker.X, walker.Z, .27f, .27f, 0);
         }
+        Ride();
         var before = scene.At;
-        Check(!TramVisit.TryLeave(walker) && scene.At == before, "Unsafe exit changed the walker");
+        Check(!TramVisit.TryLeave(walker, tram, scene.Car) && tram.Aboard && scene.At == before, "Unsafe exit changed the walker");
         saved.CopyTo(residents, 0);
         Check(walker.TryLanding(origin, Ground.Sample(origin.X, origin.Y).Height, 0) && walker.CanEnter,
             "Parked GT lost after transfer");
