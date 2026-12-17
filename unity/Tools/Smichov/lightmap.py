@@ -59,10 +59,10 @@ def distance(obstacles):
     return np.maximum(0,d.astype('f')-.24)
 
 
-def dots(name):
+def dots(name, extra=()):
     canvas = Image.new('L', (W,H))
     pen = ImageDraw.Draw(canvas)
-    for x,z,rx,rz,yaw in layer(name):
+    for x,z,rx,rz,yaw in [*layer(name), *extra]:
         s,c=math.sin(math.radians(yaw)),math.cos(math.radians(yaw))
         if max(rx,rz) < .3:
             pen.point(screen((x,z)),fill=255)
@@ -96,7 +96,8 @@ def visibility(blocks):
     broad = np.clip(expand(gaussian_filter(result/20, 1.05)),0,1)
     building = distance(blocks>0)
     plants = dots('foliage-collisions')
-    posts = np.minimum(dots('fixture-collisions'), dots('garden-collisions'))
+    from LinkFurniture.link_furniture import contacts
+    posts = np.minimum(dots('fixture-collisions', contacts()), dots('garden-collisions'))
     posts = np.minimum(posts, dots('terminal-collisions'))
     ambient = (1-.76*broad)*(1-.32*np.exp(-building*1.5))
     ambient *= (1-.33*np.exp(-plants*plants*2.4)-.14*np.exp(-plants*plants*.15))
