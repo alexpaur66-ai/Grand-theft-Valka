@@ -226,6 +226,22 @@ def level_aprons():
         inside = sh.contains_xy(shape, gx, gz)
         level = float(np.median(_bilinear(lidar, (gx[inside]-X0)/STEP, (gz[inside]-Z0)/STEP)))
         result.append((name, shape, level))
+    # Built floors on a falling plot: the drivable Pod Děvínem garage
+    # (HillGarage, house 35184422304286) and its apron stand level with the
+    # route road at the door, as on the earlier ground, so the apron stays
+    # flat. The fill under the downhill edge is an estimated appearance.
+    route = samples()
+    path = sh.LineString(route[:, [1, 3]])
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(route[:, [1, 3]], axis=0).T))]
+    for name, key in (('Pod Děvínem hill garage floor', '35184422304286'),):
+        record = next(r for r in json.loads((DATA / 'buildings.json').read_text(encoding='utf-8')) if r['id'] == key)
+        shape = sh.Polygon(np.reshape(record['outline'], (-1, 2)))
+        pts = sh.get_coordinates(sh.segmentize(shape.exterior, 1.))
+        door = pts[int(np.argmin(sh.distance(sh.points(pts), path)))]
+        at = path.project(sh.Point(door))
+        road = np.asarray(path.interpolate(at).coords[0])
+        level = float(np.interp(at, s, route[:, 2]))
+        result.append((name, shape.union(sh.LineString([door, road]).buffer(1.6)), level))
     return tuple(result)
 
 

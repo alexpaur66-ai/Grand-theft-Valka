@@ -2,7 +2,7 @@
 
 A short flight of worn stone steps from the west pavement of Na Konvářce up the grass bank to the lowest tread of the existing W3 steps, which already run through the white arched gate to the red door. Everything else on the way to the door was already built, so this folder adds only that missing link. It is a fictional game detail: no photograph, survey or property record was used, and OSM maps no path, wall or gate here.
 
-**Lidar ground (2026-12-17).** The pavement is now on the lidar-fitted street grade, about 0.5 m higher at the foot than on the earlier ground, while the garden above stays on the earlier ground (`../data/kept-ground.json`, a stopgap). The steps now start at that pavement: the tread count follows the bank (`RISE` 0.157 m), 18 treads instead of 21, and the lowest treads cross the gentler verge with goings up to 1.2 m. The tables below describe the original 21-tread build.
+**Lidar ground (2026-12-17).** The pavement is now on the lidar-fitted street grade, about 0.5 m higher at the foot than on the earlier ground, while the garden above stays on the earlier ground (`../data/kept-ground.json`, a stopgap). The steps now start at that pavement: the tread count follows the bank (`RISE` 0.157 m), 18 treads instead of 21, and the four lowest treads are named verge landings with goings up to 1.2 m; every tread above them keeps the 0.55 m going limit. The tables below describe the original 21-tread build.
 
 [The street view](../../../../docs/unity/Na-Konvarce-bank.jpg) compares the garden and pavement in offline Vulkan. The production bake calls `bank_path.piece(site)` from `SouthGardens/build.py` and places every support in the district's walking data.
 
