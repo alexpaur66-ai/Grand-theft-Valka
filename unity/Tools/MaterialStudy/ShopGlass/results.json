@@ -1,0 +1,317 @@
+{
+ "storefront": {
+  "quad": 22,
+  "other_quads": 28,
+  "others_touching_box": 0,
+  "target_samples_inside": 81,
+  "samples_per_quad": 81,
+  "centre_inside": true,
+  "vertex_alpha": 0.2118,
+  "paint_linear": [
+   0.0857,
+   0.1198,
+   0.1133
+  ],
+  "baked_tall_bar_u": [
+   -0.04,
+   -0.03,
+   -0.021,
+   -0.01,
+   0.0,
+   0.008,
+   0.02,
+   0.03,
+   0.038,
+   0.22,
+   0.28,
+   2.246,
+   2.306,
+   3.599,
+   3.659,
+   4.951,
+   5.011,
+   6.303,
+   6.333,
+   6.363
+  ]
+ },
+ "sweep": [
+  {
+   "angle": 0.0,
+   "today_reflect": 0.0713,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7247,
+   "new_reflect": 0.0769,
+   "new_transmit": 0.9056
+  },
+  {
+   "angle": 5.0,
+   "today_reflect": 0.0713,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7247,
+   "new_reflect": 0.0769,
+   "new_transmit": 0.9055
+  },
+  {
+   "angle": 10.0,
+   "today_reflect": 0.0713,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7247,
+   "new_reflect": 0.0769,
+   "new_transmit": 0.9054
+  },
+  {
+   "angle": 15.0,
+   "today_reflect": 0.0713,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7247,
+   "new_reflect": 0.0769,
+   "new_transmit": 0.9053
+  },
+  {
+   "angle": 20.0,
+   "today_reflect": 0.0714,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7247,
+   "new_reflect": 0.0769,
+   "new_transmit": 0.9051
+  },
+  {
+   "angle": 25.0,
+   "today_reflect": 0.0714,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7247,
+   "new_reflect": 0.0769,
+   "new_transmit": 0.9048
+  },
+  {
+   "angle": 30.0,
+   "today_reflect": 0.0714,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7246,
+   "new_reflect": 0.077,
+   "new_transmit": 0.9044
+  },
+  {
+   "angle": 35.0,
+   "today_reflect": 0.0717,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7245,
+   "new_reflect": 0.0773,
+   "new_transmit": 0.9038
+  },
+  {
+   "angle": 40.0,
+   "today_reflect": 0.0722,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7241,
+   "new_reflect": 0.0782,
+   "new_transmit": 0.9025
+  },
+  {
+   "angle": 45.0,
+   "today_reflect": 0.0734,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7233,
+   "new_reflect": 0.0807,
+   "new_transmit": 0.8995
+  },
+  {
+   "angle": 50.0,
+   "today_reflect": 0.076,
+   "today_painted": 0.0065,
+   "today_transmit": 0.7217,
+   "new_reflect": 0.0872,
+   "new_transmit": 0.8927
+  },
+  {
+   "angle": 55.0,
+   "today_reflect": 0.0808,
+   "today_painted": 0.0066,
+   "today_transmit": 0.7185,
+   "new_reflect": 0.1016,
+   "new_transmit": 0.8781
+  },
+  {
+   "angle": 60.0,
+   "today_reflect": 0.0896,
+   "today_painted": 0.0068,
+   "today_transmit": 0.7131,
+   "new_reflect": 0.1308,
+   "new_transmit": 0.849
+  },
+  {
+   "angle": 65.0,
+   "today_reflect": 0.1046,
+   "today_painted": 0.007,
+   "today_transmit": 0.704,
+   "new_reflect": 0.1845,
+   "new_transmit": 0.7962
+  },
+  {
+   "angle": 70.0,
+   "today_reflect": 0.1297,
+   "today_painted": 0.0073,
+   "today_transmit": 0.6898,
+   "new_reflect": 0.2735,
+   "new_transmit": 0.7089
+  },
+  {
+   "angle": 75.0,
+   "today_reflect": 0.1708,
+   "today_painted": 0.0078,
+   "today_transmit": 0.6685,
+   "new_reflect": 0.406,
+   "new_transmit": 0.5793
+  },
+  {
+   "angle": 80.0,
+   "today_reflect": 0.2371,
+   "today_painted": 0.0085,
+   "today_transmit": 0.6378,
+   "new_reflect": 0.5815,
+   "new_transmit": 0.408
+  },
+  {
+   "angle": 85.0,
+   "today_reflect": 0.3432,
+   "today_painted": 0.0095,
+   "today_transmit": 0.5953,
+   "new_reflect": 0.7868,
+   "new_transmit": 0.2078
+  }
+ ],
+ "scenes": {
+  "day": {
+   "0": {
+    "today_ratio": 3.119,
+    "new_ratio": 4.709,
+    "today_painted_share": 0.232
+   },
+   "35": {
+    "today_ratio": 3.107,
+    "new_ratio": 4.679,
+    "today_painted_share": 0.232
+   },
+   "60": {
+    "today_ratio": 2.545,
+    "new_ratio": 2.596,
+    "today_painted_share": 0.201
+   },
+   "75": {
+    "today_ratio": 1.359,
+    "new_ratio": 0.571,
+    "today_painted_share": 0.132
+   }
+  },
+  "dusk": {
+   "0": {
+    "today_ratio": 24.223,
+    "new_ratio": 100.904,
+    "today_painted_share": 0.722
+   },
+   "35": {
+    "today_ratio": 24.176,
+    "new_ratio": 100.261,
+    "today_painted_share": 0.721
+   },
+   "60": {
+    "today_ratio": 21.635,
+    "new_ratio": 55.618,
+    "today_painted_share": 0.683
+   },
+   "75": {
+    "today_ratio": 14.554,
+    "new_ratio": 12.229,
+    "today_painted_share": 0.566
+   }
+  },
+  "rain": {
+   "0": {
+    "today_ratio": 3.493,
+    "new_ratio": 5.886,
+    "today_painted_share": 0.312
+   },
+   "35": {
+    "today_ratio": 3.481,
+    "new_ratio": 5.849,
+    "today_painted_share": 0.311
+   },
+   "60": {
+    "today_ratio": 2.891,
+    "new_ratio": 3.244,
+    "today_painted_share": 0.274
+   },
+   "75": {
+    "today_ratio": 1.593,
+    "new_ratio": 0.713,
+    "today_painted_share": 0.186
+   }
+  },
+  "night": {
+   "0": {
+    "today_ratio": 30.843,
+    "new_ratio": 441.457,
+    "today_painted_share": 0.919
+   },
+   "35": {
+    "today_ratio": 30.804,
+    "new_ratio": 438.64,
+    "today_painted_share": 0.919
+   },
+   "60": {
+    "today_ratio": 28.642,
+    "new_ratio": 243.328,
+    "today_painted_share": 0.904
+   },
+   "75": {
+    "today_ratio": 21.875,
+    "new_ratio": 53.5,
+    "today_painted_share": 0.851
+   }
+  }
+ },
+ "gasket": {
+  "1": {
+   "pixel_footprint_mm": 1.07,
+   "line_width_px": 14.96,
+   "pane_area_mean_cover": 0.02055
+  },
+  "3": {
+   "pixel_footprint_mm": 3.21,
+   "line_width_px": 4.99,
+   "pane_area_mean_cover": 0.02055
+  },
+  "10": {
+   "pixel_footprint_mm": 10.69,
+   "line_width_px": 1.5,
+   "pane_area_mean_cover": 0.02509
+  },
+  "25": {
+   "pixel_footprint_mm": 26.73,
+   "line_width_px": 0.6,
+   "pane_area_mean_cover": 0.01605
+  }
+ },
+ "streak": {
+  "1": {
+   "band_share": 0.243,
+   "mean": 0.0169,
+   "max": 0.7561
+  },
+  "10": {
+   "band_share": 0.243,
+   "mean": 0.013,
+   "max": 0.17
+  }
+ },
+ "far_gasket_flicker": 0.0163,
+ "cost": {
+  "texture_fetches": 0,
+  "extra_passes": 0,
+  "extra_cameras": 0,
+  "render_targets": 0,
+  "other_glass_pixels": "one fwidth and one box test, then unchanged",
+  "storefront_pixels": "6-step unrolled bar loop, 2 sin hashes, pow5, sqrt, half3 pow, one divide"
+ }
+}
