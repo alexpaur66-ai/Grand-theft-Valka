@@ -1,0 +1,36 @@
+diff --git a/unity/Assets/PragueDrive/Sound/DriveSynth.cs b/unity/Assets/PragueDrive/Sound/DriveSynth.cs
+index f1922b4..0bc8a62 100644
+--- a/unity/Assets/PragueDrive/Sound/DriveSynth.cs
++++ b/unity/Assets/PragueDrive/Sound/DriveSynth.cs
+@@ -229,0 +230 @@ namespace PragueDrive
++        readonly CourtCrockery courtCrockery;
+@@ -250 +251,2 @@ namespace PragueDrive
+-            hillCourts = new HillCourtsSound(sampleRate);
++            hillCourts = new HillCourtsSound(sampleRate) { CourtMuted = true };
++            courtCrockery = new CourtCrockery(sampleRate);
+@@ -301,0 +304 @@ namespace PragueDrive
++                courtCrockery.Reset();
+@@ -313,0 +317 @@ namespace PragueDrive
++            courtCrockery.MixInto(stereo, 2, frame.HillCourts, gain, frame.Paused);
+diff --git a/unity/Assets/PragueDrive/Sound/HillCourtsSound.cs b/unity/Assets/PragueDrive/Sound/HillCourtsSound.cs
+index 5038ace..605d32b 100644
+--- a/unity/Assets/PragueDrive/Sound/HillCourtsSound.cs
++++ b/unity/Assets/PragueDrive/Sound/HillCourtsSound.cs
+@@ -98,0 +99,2 @@ namespace PragueDrive
++        /// <summary>Leave the court to CourtCrockery; the garden is unchanged.</summary>
++        public bool CourtMuted;
+@@ -246 +248 @@ namespace PragueDrive
+-                Schedule(Court, false);
++                if (!CourtMuted) Schedule(Court, false);
+diff --git a/unity/Checks/MixTransitions/MixTransitions.csproj b/unity/Checks/MixTransitions/MixTransitions.csproj
+index 30366bf..7ea2907 100644
+--- a/unity/Checks/MixTransitions/MixTransitions.csproj
++++ b/unity/Checks/MixTransitions/MixTransitions.csproj
+@@ -18,0 +19 @@
++    <Compile Include="../../Assets/PragueDrive/Sound/CourtCrockery.cs" />
+diff --git a/unity/Checks/Sound/Sound.csproj b/unity/Checks/Sound/Sound.csproj
+index 883370c..1a5a417 100644
+--- a/unity/Checks/Sound/Sound.csproj
++++ b/unity/Checks/Sound/Sound.csproj
+@@ -27,0 +28 @@
++    <Compile Include="../../Assets/PragueDrive/Sound/CourtCrockery.cs" />
