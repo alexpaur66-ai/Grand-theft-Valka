@@ -5,7 +5,7 @@
 
 Checks: study identity, triangle counts, winding and normals, door aperture
 (rays), door sweep against the body and the steered, compressed front tyre,
-player walk-in clearance with the door open, steering and suspension clearance
+inner door hardware, steering and suspension clearance
 (the study's sweep), traffic box and open-door envelope, paint options and tyre
 contact.
 """
@@ -15,8 +15,6 @@ from pathlib import Path
 import sys
 
 import numpy as np
-from shapely.geometry import LineString, Polygon, Point
-from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -28,10 +26,6 @@ study = importlib.util.module_from_spec(_spec)  # the study's own checks (#280)
 _spec.loader.exec_module(study)
 
 BOX_HALF_WIDTH, BOX_HALF_LENGTH = .90, 2.15
-PLAYER_HALF = cw.CONTRACT['entry']['player_half_width_assumed']
-STAND = np.array(cw.CONTRACT['entry']['standing_point_left'], float)
-SILL_ENTRY = (-.76, cw.CONTRACT['entry']['walk_in_line_z'])      # x, z where the walk-in path reaches the door card plane
-BAND = (.35, 1.30)            # height band from above the sill step to the head
 ANGLES = np.arange(0, cw.OPEN_DEG+1e-9, 2.)
 
 
@@ -143,30 +137,13 @@ def tyre_vs_door(door):
     return round(best, 4)
 
 
-def plan(T, y0, y1):
-    """Union of the XZ footprints of triangles that reach into the y band."""
-    keep = (T[:, :, 1].max(axis=1) >= y0) & (T[:, :, 1].min(axis=1) <= y1)
-    polys = []
-    for t in T[keep]:
-        pg = Polygon(t[:, [0, 2]])
-        if pg.area > 1e-10:
-            polys.append(pg)
-        else:
-            polys.append(LineString(t[:, [0, 2]]).buffer(1e-4))
-    return unary_union(polys)
-
-
-def walk_in(body_T, door):
-    """Plan-view clearance for a player of half width PLAYER_HALF walking from the
-    standing point to the sill line with the door fully open. Obstacles: the open
-    door and the outer shell (triangles lying wholly outboard of x = -0.70)."""
-    open_T = tris(cw.door_world(door, cw.OPEN_DEG))
-    shell = body_T[body_T[:, :, 0].max(axis=1) < -.70]
-    shell_plan = plan(shell, *BAND)
-    door_plan = plan(open_T, *BAND)
-    path = LineString([(STAND[0], STAND[2]), SILL_ENTRY])
-    return dict(door=round(path.distance(door_plan), 4), body=round(path.distance(shell_plan), 4),
-                stand_to_door=round(Point(STAND[0], STAND[2]).distance(door_plan), 4))
+def hardware(door):
+    """Inner door hardware triangles: Trim triangles standing proud of the door card (x > -0.751)."""
+    t = [d for d in door if d['name'] == 'doorFLTrim'][0]
+    p = (t['positions'].astype(float)+cw.HINGE)[t['indices']]
+    proud = (p[:, :, 0].min(axis=1) >= -.7525) & (p[:, :, 0].max(axis=1) > -.751) & (p[:, :, 1].max(axis=1) < cs.BELT)
+    q = p[proud]
+    return dict(proud_of_card_triangles=int(proud.sum()), max_proud_m=round(float(q[:, :, 0].max()+.752), 4) if len(q) else 0.)
 
 
 def measure():
@@ -202,7 +179,7 @@ def measure():
                   front_tyre_min_distance_m=tyre_vs_door(door),
                   swept_min_x=round(float(open_pts[:, 0].min()), 4),
                   swept_z=[round(float(open_pts[:, 2].min()), 4), round(float(open_pts[:, 2].max()), 4)]),
-        walk_in_clearance_m=walk_in(T_body, door), player_half_width_assumed=PLAYER_HALF,
+        door_hardware=hardware(door),
         length=round(2*float(np.abs(nonwheel[:, :, 2]).max()), 4),
         width_with_mirrors=round(2*float(np.abs(nonwheel[:, :, 0]).max()), 4),
         height=round(float(nonwheel[:, :, 1].max()), 4),

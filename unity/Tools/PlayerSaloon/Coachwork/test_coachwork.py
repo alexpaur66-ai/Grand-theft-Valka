@@ -10,8 +10,54 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import coachwork as cw  # noqa: E402
+import clearance  # noqa: E402
 import install  # noqa: E402
 import measure  # noqa: E402
+
+
+class PlayerClearance(unittest.TestCase):
+    """0.28 m world-aligned player square (WalkContacts.cs) against the saloon door."""
+    @classmethod
+    def setUpClass(cls):
+        cls.r = clearance.analyse()
+        cls.stored = json.loads((HERE/'clearance.json').read_text())
+
+    def test_clearance_report_and_contract_are_current(self):
+        self.assertEqual(json.loads(json.dumps(self.r)), self.stored)
+        self.assertEqual(cw.CONTRACT['version'], 3)
+        self.assertEqual(cw.CONTRACT['entry'], json.loads(json.dumps(clearance.contract_entry(self.r))))
+        self.assertEqual(cw.CONTRACT['entry']['player']['half'], .28)
+
+    def test_points_clear_at_0_45_90_and_every_yaw(self):
+        for key in ('before_entry_waiting', 'entry_transfer_start', 'after_exit_appear', 'after_exit_step_back'):
+            m = list(self.r['sequence'][key].values())[-1]
+            for k in ('square_0deg', 'square_45deg', 'square_90deg', 'sweep_min', 'any_yaw'):
+                self.assertGreaterEqual(m[k], clearance.RESERVE, (key, k))
+        self.assertGreaterEqual(self.r['sequence']['walk_between_any_yaw_m'], clearance.RESERVE)
+
+    def test_door_animates_without_clipping_the_waiting_player(self):
+        self.assertGreaterEqual(self.r['door_vs_waiting_square_min_m'], clearance.RESERVE)
+
+    def test_points_within_stock_entry_reach(self):
+        reach = self.r['stock']['reach']
+        self.assertLessEqual(reach['exit_to_door_point'], clearance.REACH)
+        self.assertLessEqual(reach['waiting_to_door_point'], clearance.REACH)
+
+    def test_stock_exit_landing_would_clip_the_open_door(self):
+        # WalkModel.TryExit lands 0.72 m outside the box; with this door open that touches it at 45 deg
+        self.assertLess(self.r['stock']['stock_exit_vs_open_saloon_door']['square_45deg'], clearance.RESERVE)
+
+    def test_blocked_door_uses_fallback(self):
+        rows = {b['gap_from_box_m']: b for b in self.r['blocked_door']}
+        self.assertTrue(rows[0.3]['use_fallback'])
+        self.assertLess(rows[0.3]['max_door_deg'], cw.OPEN_DEG)
+        self.assertFalse(rows[1.3]['use_fallback'])
+        f = self.r['fallback']['vs_box_and_body']
+        self.assertGreaterEqual(min(f.values()), clearance.RESERVE)
+
+    def test_square_geometry(self):
+        sq = clearance.square((0., 0.), 45.)
+        self.assertAlmostEqual(max(abs(x) for x, z in sq.exterior.coords), clearance.DISC, places=9)
 
 
 class Coachwork(unittest.TestCase):
@@ -40,9 +86,10 @@ class Coachwork(unittest.TestCase):
         names = {b['name'] for b in cw.build()[1]}
         self.assertEqual(names, {'doorFL', 'doorFLTrim', 'doorFLGlass'})
 
-    def test_walk_in_clearance(self):
-        w = self.report['walk_in_clearance_m']
-        self.assertGreaterEqual(min(w['door'], w['body']), self.report['player_half_width_assumed'])
+    def test_door_hardware_on_the_door(self):
+        h = self.report['door_hardware']
+        self.assertGreaterEqual(h['proud_of_card_triangles'], 96)     # 8 hardware boxes
+        self.assertLessEqual(h['max_proud_m'], .04)
 
     def test_closed_door_restores_silhouette(self):
         body, door = cw.build()

@@ -125,11 +125,33 @@ class Coachwork(cs.Saloon):
                 q = [[(xx, yy, -z-.0225) for xx in (r0+.006, r1-.006)] for yy in (y-.004, y+.004)]
                 self.grid(q, [0, 0, -1], color('8f1512'), 'stop')
 
+    def door_hardware(self):
+        """Inner door hardware on the driver's door card (x = -0.752, facing +X).
+
+        Pull handle in a chrome cup near the front, window winder (boss, arm and
+        knob) below the belt, and a cloth pull strap with two end blocks. All
+        boxes stand at most 38 mm proud of the card and lie inside the door
+        mask, so build() moves them into doorFLTrim. Design values."""
+        x0, k = -.752, 'Inserts'
+        strap = color('3b2f27')
+        # pull handle: chrome escutcheon with a black recess and lever
+        self.box((x0, .715, .600), (x0+.010, .775, .700), cs.CHROME, k)
+        self.box((x0+.010, .735, .615), (x0+.028, .755, .690), cs.BLACK, k)
+        # window winder: boss, crank arm, knob
+        self.box((x0, .565, .280), (x0+.018, .605, .320), cs.CHROME, k)
+        self.box((x0+.018, .577, .300), (x0+.026, .593, .390), cs.CHROME, k)
+        self.box((x0+.026, .572, .375), (x0+.052-.014, .598, .401), cs.BLACK, k)
+        # pull strap between two screwed end blocks
+        for z in (.140, .460):
+            self.box((x0, .650, z-.020), (x0+.016, .690, z+.020), cs.BLACK, k)
+        self.box((x0+.016, .655, .140), (x0+.026, .685, .460), strap, k)
+
     def build(self):
         super().build()
         self.shut_lines()
         self.jambs()
         self.lamp_optics()
+        self.door_hardware()
         return self
 
 

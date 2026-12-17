@@ -1,28 +1,94 @@
 {
  "name": "PlayerSaloon hardpoint contract",
- "version": 2,
+ "version": 3,
  "status": "provisional design values, not measurements of any real car",
- "source": {"study": "unity/Tools/MotorPool/CitySaloon", "pinned_pr": 280, "pinned_head": "d56b3c59dd77403af996bbe30763d89bf9f9a307"},
- "frame": {"origin": "road surface midway between the axles, static ride height", "axes": "+X right, +Y up, +Z forward", "units": "metres, degrees", "unity": "same handedness as Unity local space; no conversion"},
- "body": {"length": 4.262, "width": 1.600, "width_with_mirrors": 1.718, "height": 1.405, "traffic_box_half": [0.90, 2.15]},
+ "source": {
+  "study": "unity/Tools/MotorPool/CitySaloon",
+  "pinned_pr": 280,
+  "pinned_head": "d56b3c59dd77403af996bbe30763d89bf9f9a307"
+ },
+ "frame": {
+  "origin": "road surface midway between the axles, static ride height",
+  "axes": "+X right, +Y up, +Z forward",
+  "units": "metres, degrees",
+  "unity": "same handedness as Unity local space; no conversion"
+ },
+ "body": {
+  "length": 4.262,
+  "width": 1.6,
+  "width_with_mirrors": 1.718,
+  "height": 1.405,
+  "traffic_box_half": [0.9, 2.15]
+ },
  "wheels": {
-  "hubs": {"wheelFL": [-0.68, 0.285, 1.21], "wheelFR": [0.68, 0.285, 1.21], "wheelRL": [-0.68, 0.285, -1.21], "wheelRR": [0.68, 0.285, -1.21]},
-  "wheelbase": 2.42, "track": 1.36, "tyre_radius": 0.285, "tyre_width": 0.165,
-  "travel": {"bump": 0.075, "droop": 0.090}, "max_steer_deg": 24,
-  "spin": "about hub-local +X by travel / 0.285 rad", "steer": "front pair about hub-local +Y", "driven": "rear"
+  "hubs": {
+   "wheelFL": [-0.68, 0.285, 1.21],
+   "wheelFR": [0.68, 0.285, 1.21],
+   "wheelRL": [-0.68, 0.285, -1.21],
+   "wheelRR": [0.68, 0.285, -1.21]
+  },
+  "wheelbase": 2.42,
+  "track": 1.36,
+  "tyre_radius": 0.285,
+  "tyre_width": 0.165,
+  "travel": {
+   "bump": 0.075,
+   "droop": 0.09
+  },
+  "max_steer_deg": 24,
+  "spin": "about hub-local +X by travel / 0.285 rad",
+  "steer": "front pair about hub-local +Y",
+  "driven": "rear"
  },
  "driver_side": "left (-X)",
  "door_front_left": {
   "part": "doorFL",
-  "hinge_point": [-0.810, 0.240, 0.800],
+  "hinge_point": [-0.81, 0.24, 0.8],
   "hinge_axis": [0.0, 0.99364, 0.11261],
   "hinge_axis_note": "leans forward 6.46 deg from vertical, through the A-pillar base",
-  "open_deg": 68, "check_deg": [0, 34, 68],
+  "open_deg": 68,
+  "check_deg": [0, 34, 68],
   "positive_angle": "right-hand rotation about hinge_axis; rear edge swings outward to -X",
-  "mesh_frame": "door vertices are stored relative to hinge_point, body axes when closed"
+  "mesh_frame": "door vertices are stored relative to hinge_point, body axes when closed",
+  "swept_bounds": {
+   "raw_aabb": [-1.79, -0.203, -0.663, 0.905],
+   "padded_aabb": [-1.822, -0.235, -0.631, 0.937],
+   "padded_hull_xz": [[-0.803, -0.235], [-0.964, -0.225], [-1.121, -0.193], [-1.274, -0.139], [-1.417, -0.064], [-1.563, 0.042], [-1.678, 0.155], [-1.798, 0.316], [-1.82, 0.357], [-1.818, 0.381], [-1.602, 0.566], [-0.938, 0.915], [-0.876, 0.936], [-0.726, 0.893], [-0.713, 0.873], [-0.631, 0.308], [-0.631, -0.18], [-0.637, -0.209], [-0.655, -0.224]]
+  }
  },
- "seat_driver": {"h_point": [-0.38, 0.50, 0.06], "eye": [-0.38, 1.13, -0.02], "cushion_top": 0.52, "rail_travel_z": [-0.08, 0.10]},
- "steering": {"wheel_centre": [-0.38, 0.82, 0.48], "rim_radius": 0.19, "column_deg_from_horizontal": 22, "column_dir_towards_driver": [0.0, 0.3746, -0.9272]},
- "cabin_bounds": {"x": [-0.75, 0.75], "y_floor": 0.30, "y_headliner": 1.35, "z_rear": -1.39, "z_front_dash": 0.62, "z_cowl": 0.95},
- "entry": {"standing_point_left": [-1.30, 0.0, 0.26], "walk_in_line_z": 0.26, "player_half_width_assumed": 0.23}
+ "seat_driver": {
+  "h_point": [-0.38, 0.5, 0.06],
+  "eye": [-0.38, 1.13, -0.02],
+  "cushion_top": 0.52,
+  "rail_travel_z": [-0.08, 0.1]
+ },
+ "steering": {
+  "wheel_centre": [-0.38, 0.82, 0.48],
+  "rim_radius": 0.19,
+  "column_deg_from_horizontal": 22,
+  "column_dir_towards_driver": [0.0, 0.3746, -0.9272]
+ },
+ "cabin_bounds": {
+  "x": [-0.75, 0.75],
+  "y_floor": 0.3,
+  "y_headliner": 1.35,
+  "z_rear": -1.39,
+  "z_front_dash": 0.62,
+  "z_cowl": 0.95
+ },
+ "entry": {
+  "player": {
+   "shape": "world-aligned square",
+   "half": 0.28,
+   "any_yaw_radius": 0.396,
+   "reserve": 0.02,
+   "source": "unity/Assets/PragueDrive/Walking/WalkContacts.cs Half at a845ffa"
+  },
+  "waiting_point_left": [-1.6, 0.0, -0.44],
+  "exit_point_left": [-1.34, 0.0, 0.02],
+  "exit_pocket_aabb_xz": [-2.265, -1.284, -1.331, 1.284],
+  "fallback_point_right": [1.331, 0.0, 0.0],
+  "sequence": "enter: walk to waiting point, door opens 0-68, step to exit point, discrete seat change, door closes; exit: door opens, appear at exit point, step to waiting point, door closes",
+  "derived_by": "clearance.py --write"
+ }
 }
