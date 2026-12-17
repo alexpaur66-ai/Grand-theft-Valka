@@ -1,0 +1,108 @@
+{
+ "attribution": "© OpenStreetMap contributors (ODbL 1.0); DMR 5G © ČÚZK",
+ "osm_accessed": "2026-12-17",
+ "ways": [
+  {
+   "id": 4672714,
+   "version": 12,
+   "timestamp": "2025-08-20T21:44:22Z",
+   "tags": {
+    "highway": "residential",
+    "maxspeed": "30",
+    "motor_vehicle": "destination",
+    "name": "Franty Kocourka",
+    "oneway": "yes",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "id": 4672705,
+   "version": 28,
+   "timestamp": "2025-08-27T20:37:03Z",
+   "tags": {
+    "highway": "residential",
+    "maxspeed": "30",
+    "motor_vehicle": "destination",
+    "name": "Pod Kesnerkou",
+    "oneway": "yes",
+    "surface": "asphalt"
+   }
+  }
+ ],
+ "tags_absent_on_link": [
+  "layer",
+  "bridge",
+  "tunnel",
+  "access",
+  "barrier"
+ ],
+ "barrier_nodes": [],
+ "direction": "one-way: north-west on Franty Kocourka, then east on Pod Kesnerkou (OSM node order)",
+ "start": [
+  -9.56,
+  -1357.52
+ ],
+ "end": [
+  -16.97,
+  -1257.39
+ ],
+ "length_m": 310.79,
+ "unpaved_in_shipped_ground_m": 304.0,
+ "unpaved_from_s": 3.0,
+ "unpaved_to_s": 307.0,
+ "min_centreline_radius_m": 2.94,
+ "half_width_m": 2.45,
+ "end_heights_game_m": [
+  46.764,
+  26.095
+ ],
+ "lidar_end_heights_m": [
+  247.614,
+  221.741
+ ],
+ "profile_used": "lidar",
+ "profiles": {
+  "draped": {
+   "rise_m": -20.67,
+   "source_rise_m": -20.67,
+   "offset_at_ends_m": [
+    0.0,
+    0.0
+   ],
+   "max_grade": 0.2915,
+   "max_grade_at_s": 292.0,
+   "mean_grade": -0.0665,
+   "above_shipped_ground_m": {
+    "min": -1.5,
+    "max": 0.35
+   }
+  },
+  "lidar": {
+   "rise_m": -20.67,
+   "source_rise_m": -25.87,
+   "offset_at_ends_m": [
+    -200.85,
+    -195.646
+   ],
+   "max_grade": 0.0904,
+   "max_grade_at_s": 135.0,
+   "mean_grade": -0.0665,
+   "above_shipped_ground_m": {
+    "min": -10.26,
+    "max": 0.0
+   }
+  }
+ },
+ "obstacles_within_clearance": [],
+ "closest_obstacle_to_edge_m": 0.118,
+ "building_outlines_crossed": [],
+ "junction_apron": {
+  "node": 26781914,
+  "x": -154.94,
+  "z": -1331.26,
+  "radius_m": 6.0,
+  "reason": "three mapped arms meet; the west arm is not paved here"
+ },
+ "link_triangles": 646,
+ "path_csv": "link-path.csv"
+}
