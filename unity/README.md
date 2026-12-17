@@ -107,6 +107,15 @@ With turn hints on (**J**), a gold **TIGHT LEFT** or **TIGHT RIGHT** warns of a 
 
 **Esc** leaves the search field. **Tab** goes back to the six starts. Typing letters or numbers in the search field won't switch modes or send you to a start.
 
+## Try the GT challenges
+
+Open the map with **M**, press **Tab**, then **/**. Both challenges are optional. Change or clear the pin to return to exploring. The desktop player keeps your best results locally.
+
+* **[Hill run](../docs/unity/Gt-hill-run.png)**. Search for `hill run`. Start in the parked GT at Anděl, resume and press **Enter** or controller **A** to arm the course. The clock starts as you cross the line. Follow the gold route to Kesnerka and pass all eight gates in order. Try to keep the full 1,000 points with clean corners, gentle braking and a speed below 50 km/h. Time breaks a tie.
+* **[Precision parking](../docs/unity/Gt-park.png)**. Search for `park challenge`. Start in the south court at Ženské domovy for a straight bay, or choose Radlická or Pod Děvínem for a kerbside challenge. Within 25 m the diagram shows your position and heading. Hold **Shift** for slow manoeuvres. Get the whole car inside the markings, straighten up, and keep still for 1.5 seconds. Pull out and stop nearby to retry with **Enter** or **A**.
+
+The pictures are offline layouts of the HUD over district views. See the [hill scoring](Checks/HillRun/README.md) and [parking tests](Checks/ParkingPlaces/README.md).
+
 ## Park and explore
 
 Hold **Space** until the GT stops. Press **F** to step out, or press F on the opening screen to start beside the car at Anděl. If both doors are blocked, move the car first. **K** now switches the cinematic lens.
@@ -341,7 +350,7 @@ done
 python3 -IB unity/Tools/Survey/Views/views.py --check
 python3 -B unity/Tools/WindowsAudit/test_windows_audit.py
 python3 -I -B -m unittest discover -s unity/Tools/DesktopLayout
-for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking StreetFeel; do
+for suite in Packs Driving SideStreets Route Tram TramCabinSound Traffic Crowd Umbrellas Sound CityClock GtDoors GtDoorSound Telemetry Replay Cabin Gloves Atmosphere Smoke StreetNames Navigation Skids GtSkids RailContact Radio Walking FootTraffic InputProfile Photo PhotoWalk CarRadio GtPaint WindowsXboxInput MapView StreetSearch BrakeDistance PedestrianAccess RecoveryStress Wayfinding DrivePin PinTurns DistrictMap Shower DestinationReach MixTransitions Parking ParkingPlaces HillRun StreetFeel; do
   dotnet run -c Release --project "unity/Checks/$suite" || exit 1
 done
 for wetSuite in Route SideStreets BrakeDistance; do

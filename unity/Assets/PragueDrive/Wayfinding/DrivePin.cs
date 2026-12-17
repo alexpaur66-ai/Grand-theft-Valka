@@ -10,6 +10,7 @@ namespace PragueDrive
         readonly Wayfinding roads;
         readonly List<(float X, float Z)> line = new(384);
         bool connected;
+        (float X, float Z)? approach;
         float lastX, lastZ;
 
         public bool Active { get; private set; }
@@ -41,6 +42,10 @@ namespace PragueDrive
 
         /// <summary>Invalid clicks preserve the current pin. Call Update after a successful selection.</summary>
         public bool Set(float x, float z, string name, bool snap)
+            => Set(x, z, name, snap, approach: null);
+
+        // The road trace can end at the entrance to a court while the visible pin stays on the bay.
+        internal bool Set(float x, float z, string name, bool snap, (float X, float Z)? approach)
         {
             if (!(FreeDriveMap.EdgeDistance(x, z) >= 0)) return false;
             Clear();
@@ -54,9 +59,11 @@ namespace PragueDrive
             }
             X = x;
             Z = z;
+            if (approach is { } entry && roads.TryRoute(entry.X, entry.Z, entry.X, entry.Z, line, out _))
+                this.approach = entry;
             // Test an exact selection once. A failed 15 m snap is already
             // outside the stricter connection limit for driving.
-            connected = snap ? Snapped : roads.TryRoute(x, z, x, z, line, out _);
+            connected = this.approach.HasValue || (snap ? Snapped : roads.TryRoute(x, z, x, z, line, out _));
             line.Clear();
             return true;
         }
@@ -64,6 +71,7 @@ namespace PragueDrive
         public void Clear()
         {
             Active = Arrived = Snapped = connected = false;
+            approach = null;
             X = Z = Metres = 0;
             Name = "";
             line.Clear();
@@ -79,7 +87,9 @@ namespace PragueDrive
             // A street-sized arrival circle also covers the pavement opposite
             // some doorways. Let the walking interaction resolve those pins.
             Arrived = onFoot && atEntrance.HasValue ? atEntrance.Value : direct <= (Arrived ? 12 : 8);
-            if (onFoot || Arrived || !connected || !valid)
+            var via = approach ?? (X, Z);
+            float entryX = via.X - playerX, entryZ = via.Z - playerZ;
+            if (onFoot || Arrived || !connected || !valid || approach.HasValue && entryX * entryX + entryZ * entryZ <= 6 * 6)
             {
                 line.Clear();
                 lastX = lastZ = float.NaN;
@@ -98,7 +108,9 @@ namespace PragueDrive
             }
             lastX = playerX;
             lastZ = playerZ;
-            Metres = roads.TryRoute(playerX, playerZ, X, Z, line, out float length) ? length : direct;
+            float lastLegX = X - via.X, lastLegZ = Z - via.Z;
+            Metres = roads.TryRoute(playerX, playerZ, via.X, via.Z, line, out float length)
+                ? length + Sqrt(lastLegX * lastLegX + lastLegZ * lastLegZ) : direct;
         }
     }
 }

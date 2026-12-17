@@ -177,7 +177,10 @@ namespace PragueDrive
             float z = Mathf.Clamp(game.PlayerZ - h / 2, FreeDriveMap.South, FreeDriveMap.North - h);
             Rect sample = new Rect((x - FreeDriveMap.West) / AreaW, (z - FreeDriveMap.South) / AreaH, w / AreaW, h / AreaH);
             GUI.DrawTextureWithTexCoords(area, map, sample, false);
-            PinPath(game.Pin, area, x, z + h, area.width / w);
+            bool showPin = game.Pin.Active && !game.Challenges.HillDriving &&
+                (full || game.OnFoot || !game.Challenges.ShowParking && !NearHillStart(game));
+            if (showPin) PinPath(game.Pin, area, x, z + h, area.width / w);
+            ChallengeGates(game, area, x, z + h, area.width / w, full);
             Vector2 ScreenPoint(float east, float north) => new Vector2(
                 area.x + (east - x) / w * area.width, area.yMax - (north - z) / h * area.height);
             Vector2 exact = ScreenPoint(game.PlayerX, game.PlayerZ);
@@ -234,7 +237,7 @@ namespace PragueDrive
                 }
             }
             bool pinOverCompass = false;
-            if (game.Pin.Active)
+            if (showPin)
             {
                 var point = ScreenPoint(game.Pin.X, game.Pin.Z);
                 pinOverCompass = DrawPin(area, pos, point, !full, game.Pin.Arrived);
@@ -349,8 +352,12 @@ namespace PragueDrive
             float cueY = game.InSeat ? height - 85 : top - 63;
             if (game.OnTram) TramCard(game, left, top - 78);
             else if (game.Pin.Active)
-                PinCard(game, cueX, game.OnFoot ? top - 107 : cueY);
+            {
+                if (game.Challenges.HillDriving) TurnHint(game.Guide.Cue, cueX, cueY);
+                else if (game.OnFoot || !game.Challenges.ShowParking) PinCard(game, cueX, game.OnFoot ? top - 107 : cueY);
+            }
             else TurnHint(game.Guide.Cue, cueX, cueY);
+            ChallengeHud(game);
             string street = game.Guide.Street;
             Text(left + 11, top + 126, 196, 32, street, street.Length > 17 ? 17 : 23, Cream, compact);
             Text(left + 11, top + 157, 202, 20, Attribution + "  /  " + TerrainCredit, 12, Steel, compact);
@@ -378,7 +385,7 @@ namespace PragueDrive
                     hint = "District edge    /    Turn back or press X to recover";
             }
             else if (edge < 42) hint = "Edge of the district     /     X    Return to the road";
-            else if (hint.Length == 0)
+            else if (hint.Length == 0 && !game.Challenges.HillDriving && !game.Challenges.ShowParking)
             {
                 if (game.Manoeuvring)
                     hint = "Shift    /    W   15 km/h forward     ·     S   8 km/h reverse";
