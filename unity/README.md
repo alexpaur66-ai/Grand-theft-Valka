@@ -148,6 +148,10 @@ Compare [the same row by day](../docs/unity/Plzenska-shops.jpg) and [the earlier
 
 Press **U** during a drive to orbit the GT, or step out with **F** first for an eye-level view. Drag to compose. Use the wheel to move, **W/S** to zoom and **Q/E** to roll. Press **Space** in a desktop build to save a local PNG. The Editor supports composition only. **U** or **Esc** returns to your previous view. See [photo controls and save locations](Tools/Photo/README.md).
 
+[Take the Smíchov photo walk](Tools/PhotoWalk/README.md). Open **M → Tab**, use **/** to search for **photo** or **foto**, and pick a view. Park clear of the rails and walk to the pin. Press **U** for photo mode, then **F** to frame the landmark or aim by hand. Try **Y** before entering photo mode to match the suggested light. In a desktop build, **Space** saves your PNG and adds a well-framed view to the collection. The map remembers all eight across normal restarts.
+
+The [Ženské domovy viewfinder](../docs/unity/Domovy-viewfinder.png) combines the game’s camera overlay with an offline Vulkan render. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Protomaps, ODbL 1.0. Adapted terrain © ČÚZK, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Valka Radio
 
 Press **F2** to pause and [balance the sounds](../docs/unity/GT-mixer.jpg). Drag a slider or select a row with Up and Down and adjust it with Left and Right. **Street** brings out tram bells, traffic and footsteps. **Music** makes the station easier to hear. **Original** restores the default balance. Presets keep your master volume and mute choice, and switching to Music leaves the radio power alone. Press **F2** again to return. The linked preview uses the game’s panel code rendered in Chromium over a Vulkan frame.

@@ -77,6 +77,30 @@ static class Program
         Check(directory.Results.Count == 21 && directory.Results.Take(16).SequenceEqual(opening),
             "Browse order changed");
         Console.WriteLine("PASS  all three street seats searchable in English and Czech");
+        var guide = new PhotoWalk(Data("PhotoStops.csv"));
+        foreach (var mark in guide.Stops)
+            directory.AddWalkStop(mark.Name, "Photo", new System.Numerics.Vector2(mark.Eye.X, mark.Eye.Z), "foto");
+        foreach (string key in new[] { "photo", "foto" })
+        foreach (bool onFoot in new[] { true, false })
+        {
+            directory.Find(key, onFoot);
+            // "Photo" also matches the photographer's flat. Keep it available
+            // after the marks, which match the beginning of the search term.
+            Check(directory.Results.Count(r => r.Kind == "Photo") == 8, "Eight photo marks for " + key);
+            foreach (var row in directory.Results.Take(8))
+            {
+                var mark = guide.Find(row.Name);
+                Check(row.Kind == "Photo" && mark.Eye.X == row.X && mark.Eye.Z == row.Z,
+                    "Place the pin at the camera, away from the skyline subject");
+            }
+        }
+        directory.Find("photo andel");
+        Check(directory.Results.Count == 2, "Combined district and camera search");
+        directory.Find("vysehrad");
+        Check(directory.Results.Any(r => r.Name == guide.Stops[6].Name), "Search photo by subject");
+        directory.Find("andel");
+        Check(directory.Results[0].Name == "Anděl", "The main drive has priority over photo stops");
+        Console.WriteLine("PASS  All eight photo marks searchable by English and Czech labels");
         Strokes();
     }
 
