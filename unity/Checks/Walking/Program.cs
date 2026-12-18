@@ -367,10 +367,11 @@ static partial class Program
 
     // W1, South Gardens. Match the rendered treads and two landing tops
     // independently of the CSV, in metres along the centreline from the foot.
-    // On the lidar-fitted pavement the stair foot is 0.42 m higher: 10 treads
-    // (13 on the earlier ground, from 54.173553 m in 0.1657304 m risers).
+    // On the lidar-fitted street grade the first tread is 1.08 m higher than
+    // on the earlier ground (13 treads from 54.173553 m in 0.1657304 m risers).
+    // The run keeps 10 treads of 0.5 m, so the risers shrink to 0.112 m.
     const int Treads = 10;
-    const float FirstTop = 54.602852f, Rise = .1717557f;
+    const float FirstTop = 55.256299f, Rise = .1123514f;
 
     static void GardenStairs()
     {

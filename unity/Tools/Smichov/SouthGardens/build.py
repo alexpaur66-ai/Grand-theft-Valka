@@ -155,6 +155,7 @@ def walk_letterbox(site, key, link, offset, along, style):
 
 
 LEAF_FALL = .15   # most the grass may fall under the open gate leaf (E3)
+GOING_MAX = .55   # longest going of a garden stair tread (as BankPath)
 
 
 def front_fence(site, s0, s1, setback, gate_at):
@@ -338,7 +339,10 @@ def bank_stair(site, station, turn, run, cheek=.4, mail_side=-1, back=0.):
     end = run + .9
     y0 = float(ground(site, [f.xz(0, 0)])[0]) + .03
     y1 = float(ground(site, [f.xz(u, end) for u in (-width, width)]).max()) + .01
-    steps = max(3, round((y1-y0)/.165))
+    # Risers near 0.165 m, but enough treads that no going in the run exceeds
+    # GOING_MAX: on the lidar street grade the pavement is higher and the
+    # bank lower, so the risers shrink rather than the goings grow.
+    steps = max(3, round((y1-y0)/.165), math.ceil(run/GOING_MAX - 1e-9) + 2)
     rise = (y1-y0)/steps
     edges = np.r_[np.linspace(0, run, steps-1), run+.45, end]
 

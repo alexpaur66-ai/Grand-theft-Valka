@@ -96,8 +96,8 @@
   "osm_residential": true,
   "osm_scrub_m": 24.46,
   "lowest_below_grass_m": 0.1,
-  "highest_above_grass_m": 1.503,
-  "triangles": 750,
+  "highest_above_grass_m": 1.531,
+  "triangles": 830,
   "stations": [
    88.0,
    91.4
@@ -275,7 +275,7 @@
    ]
   }
  },
- "triangles": 7969,
+ "triangles": 8049,
  "budget": 30000,
  "solid_rows": {
   "stone": 17,
