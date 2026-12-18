@@ -186,7 +186,7 @@ def _side_street_surface(gx, gz, ground):
     averaged by weight so the junction has no seam."""
     from scipy.ndimage import gaussian_filter1d
     from scipy.spatial import cKDTree
-    from surfaces import width
+    width = _surfaces().width
     xs, zs = gx[0], gz[:, 0]
     total, weight, cover = np.zeros(ground.shape), np.zeros(ground.shape), np.zeros(ground.shape)
 
@@ -244,7 +244,7 @@ def _parallel_carriageways(gx, gz, line, near=16., angle=25., hold=2., ease=3.):
     `angle` degrees of it, held for one grid step (`hold`) past their edge so
     the 2 m grid and its blur keep a bank drop off the paving, then easing
     to 0 over `ease` m."""
-    from surfaces import width
+    width = _surfaces().width
     cos = np.cos(np.radians(angle))
     parts = []
     for f in json.loads((DATA / 'roads.json').read_text(encoding='utf-8'))['features']:
@@ -322,11 +322,25 @@ def kept_weight(zone, x, z):
     return w*s
 
 
+def _surfaces():
+    """surfaces.py beside this file, also when a caller has taken this
+    folder off sys.path again after importing geometry."""
+    import importlib
+    import sys
+    if 'surfaces' not in sys.modules and str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+        try:
+            return importlib.import_module('surfaces')
+        finally:
+            sys.path.remove(str(HERE))
+    return importlib.import_module('surfaces')
+
+
 @lru_cache(maxsize=1)
 def level_aprons():
     """(name, polygon, level) for estimated paved aprons that carry fixtures
     needing a level base. Level is the median DMR 5G ground inside."""
-    from surfaces import radlicka_apron
+    radlicka_apron = _surfaces().radlicka_apron
     lidar = lidar_grid()
     result = []
     for name, shape in (('Radlická service apron', radlicka_apron()),):
