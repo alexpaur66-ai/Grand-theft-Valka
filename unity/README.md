@@ -102,6 +102,7 @@ Stop the saloon and press **F** to get out. At the driver's door, back up along 
 | E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
 | C, E aboard the tram | Switch seats, request a stop or step off at the destination |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
+| F7 | Switch between present-day light (the default) and the original light |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |

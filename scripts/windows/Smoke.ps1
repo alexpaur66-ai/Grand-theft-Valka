@@ -98,7 +98,7 @@ function Get-PragueSmokeArtifacts {
 }
 
 function Invoke-PragueSmokePlayer {
-    param([string] $Player, [string] $OutputDirectory, [switch] $CaptureViews)
+    param([string] $Player, [string] $OutputDirectory, [switch] $CaptureViews, [switch] $OriginalLook)
 
     # A fresh directory makes even an exit-code-zero launch with no report fail.
     $name = 'Prague Drive smoke ' + [Guid]::NewGuid().ToString('N')
@@ -107,6 +107,8 @@ function Invoke-PragueSmokePlayer {
     # always ends with a filename character, so enclosing it in quotes is safe.
     $arguments = @('-nolog', '--prague-smoke', ('"{0}"' -f $run))
     if ($CaptureViews) { $arguments += '--prague-views' }
+    # Start in the original light (F7 in the game) for before/after captures.
+    if ($OriginalLook) { $arguments += '--prague-look-original' }
     $workingDirectory = [WildcardPattern]::Escape((Split-Path -LiteralPath $Player))
     $process = Start-Process -FilePath $Player -WorkingDirectory $workingDirectory `
         -ArgumentList $arguments -PassThru

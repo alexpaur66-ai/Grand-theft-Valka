@@ -11,6 +11,10 @@ namespace PragueDrive
         // except Morning, which the shaders draw as dry daylight (0).
         internal enum Look { Afternoon, Overcast, BlueHour, Night, Morning }
         internal Look Current { get; private set; }
+
+        // PresentLook thins every preset's haze by the same factor. One keeps
+        // the original densities; apply the current look again after a change.
+        internal float HazeScale { get; set; } = 1;
         internal string Name => Current switch
         {
             Look.Overcast => "After rain",
@@ -101,7 +105,7 @@ namespace PragueDrive
             RenderSettings.ambientEquatorColor = middle;
             RenderSettings.ambientGroundColor = lower;
             RenderSettings.fogColor = haze;
-            RenderSettings.fogDensity = thickness;
+            RenderSettings.fogDensity = thickness * HazeScale;
         }
 
         internal void UpdateLights(Vector3 camera, in RidePose pose, bool headlights)
