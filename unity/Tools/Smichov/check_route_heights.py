@@ -41,18 +41,18 @@ PLAN_SHA = 'fed48f207c4340ad30ff6988e45b3aca38e952e410cfb79ce12477e95de1a69b'
 # The lidar ground (data/ELEVATION.md) removed 11 and added 7 earlier rows,
 # listed in the PR (fixtures, fleet re-plan, foliage on banks over 2:1).
 # Four recycling contacts follow the 12,918-row prefix through the six Anděl posts.
-PRE_RECYCLING_WALLS_SHA = '795485bdd484b17a3900ecc3e0316c260f9513d7ea14d9c8e8c94a83a5b99539'
+PRE_RECYCLING_WALLS_SHA = '62b79d55309343030695482521f88813dbb0f7882a08d2c1c99d4fbe9ea61448'
 # The four Na Konvářce hatchbacks follow those contacts in fleet order.
-PRE_HILL_PARKING_WALLS_SHA = '7a8099a44c0a75d95cec85aac5e705580e4b8a5821cf879dfc0c6abd972e104b'
+PRE_HILL_PARKING_WALLS_SHA = '54950ad8c74e614f3b58193616d7a6598c1f1312537d1db8083d0b87afc9feb2'
 # The Na Konvářce porch adds one retaining cheek after the existing rows.
-PRE_PORCH_WALLS_SHA = '557ca3cf3410c215477d416f8cb80bc3d33ecf9899d0a979617ee0f5896b5aca'
+PRE_PORCH_WALLS_SHA = '4d90953451c0fce432808a1be9c19d9b1f97249a0ef4993e997a31035814b766'
 # The bend adds two low retaining walls after the porch contact.
-PRE_CONNECTOR_WALLS_SHA = '0f72e4964f9a450f34f5c063e2525e513d2656041b5fceed1b4a260c4e859dd4'
+PRE_CONNECTOR_WALLS_SHA = '6105877e5f265c19ff5ca2491ac7207070b868f5b00ce332e6baa0f1641f89c4'
 # Keep the two masonry runs before the nine estimated lamps and one stop bin.
-PRE_LINK_FURNITURE_SHA = '344fd4f5e587c7e945a89c6ba6fcbd0f68a5861ea9f71dfd88a113914f9e6063'
+PRE_LINK_FURNITURE_SHA = '0b52b3fab7b6854d3cd1400a52e81a50bdf4156cff5e055d533641cc4b39074d'
 # The five wall lengths, three piers and open leaf follow all 12,961 earlier rows.
-PRE_GATE_WALLS_SHA = 'c58c2eeecb8794a7a38671804698ddecb34e58066fad53d86f49895a011b4ab4'
-WALLS_SHA = '933e617a48640f7fe54a8b1ad3b3e4cf29c9207974f83cfb41b4221932e87033'
+PRE_GATE_WALLS_SHA = 'ef0d9e24c4bbde32ad500191aadfe2253dadc30da5c6b7a3ebe2513536447c73'
+WALLS_SHA = '50938aeb8c444a4b89c3a0e2c2eb44d9fae5b60dd849901ef4e96280631d7a5f'
 
 
 def rms(values):
@@ -154,12 +154,12 @@ class MeshTest(unittest.TestCase):
         self.assertEqual(first, len(g.kind))
         self.assertEqual(digest.hexdigest(), PLAN_SHA)
         self.assertEqual(len(obstacles), count*20)
-        self.assertEqual(hashlib.sha256(obstacles[:12918*20]).hexdigest(), PRE_RECYCLING_WALLS_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12922*20]).hexdigest(), PRE_HILL_PARKING_WALLS_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12926*20]).hexdigest(), PRE_PORCH_WALLS_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12927*20]).hexdigest(), PRE_CONNECTOR_WALLS_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12951*20]).hexdigest(), PRE_LINK_FURNITURE_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:12961*20]).hexdigest(), PRE_GATE_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12917*20]).hexdigest(), PRE_RECYCLING_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12921*20]).hexdigest(), PRE_HILL_PARKING_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12925*20]).hexdigest(), PRE_PORCH_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12926*20]).hexdigest(), PRE_CONNECTOR_WALLS_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12950*20]).hexdigest(), PRE_LINK_FURNITURE_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:12960*20]).hexdigest(), PRE_GATE_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
         # A shop recess changes both the car contact and the camera ceiling.
         # Catch stale generated data even if the old pair of files still agree.

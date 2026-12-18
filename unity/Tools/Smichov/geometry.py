@@ -109,6 +109,12 @@ def _height_grid():
     covered = lidar + total/np.maximum(weight, 1e-8) * fade*fade*(3-2*fade)
     level = np.clip((dist-5)/7, 0, 1)
     level = level*level*(3-2*level)
+    # A second carriageway running beside the route (Radlická's split
+    # lanes) is built level across like the route, whatever the bank
+    # beside it does. Hold it on the route profile and let the verge take
+    # the difference from 2 m to 5 m beyond the paving edge. Side streets meeting at an angle keep
+    # their own grading.
+    level = level*(1 - _parallel_carriageways(gx, gz, line))
     base = _blend(profile, covered, level)
     # Level the pedestrian plaza and metro concourse with the starting road.
     # This is an urban grading estimate, not the height of the office rooftops.
@@ -157,6 +163,36 @@ def _height_grid():
     # the uphill edge is an estimated appearance, not a measurement.
     cut, level = _bench_grid()
     return _blend(base, level, cut)
+
+
+def _parallel_carriageways(gx, gz, line, near=16., angle=25., hold=2., ease=3.):
+    """1 on mapped major-road carriageways (not bridges or tunnels) within
+    `near` m of the route that run within
+    `angle` degrees of it, held for one grid step (`hold`) past their edge so
+    the 2 m grid and its blur keep a bank drop off the paving, then easing
+    to 0 over `ease` m."""
+    from surfaces import width
+    cos = np.cos(np.radians(angle))
+    parts = []
+    for f in json.loads((DATA / 'roads.json').read_text(encoding='utf-8'))['features']:
+        if f['kind'] != 'major_road' or f['tunnel'] or f['bridge']:
+            continue
+        pts = np.asarray(f['xz'], float)
+        for a, b in zip(pts[:-1], pts[1:]):
+            seg = sh.LineString([a, b])
+            if seg.length < .5 or seg.distance(line) > near:
+                continue
+            mid = (a + b) / 2
+            s = line.project(sh.Point(mid))
+            t = np.subtract(line.interpolate(s + 1).coords[0], line.interpolate(s - 1).coords[0])
+            if abs(np.dot((b - a) / seg.length, t / np.linalg.norm(t))) < cos:
+                continue
+            parts.append(seg.buffer(width(f), cap_style='flat'))
+    if not parts:
+        return np.zeros(gx.shape)
+    area = sh.intersection(sh.union_all(parts), line.buffer(near))
+    w = np.clip(1 - (sh.distance(sh.points(gx, gz), area) - hold)/ease, 0, 1)
+    return w*w*(3-2*w)
 
 
 @lru_cache(maxsize=1)
