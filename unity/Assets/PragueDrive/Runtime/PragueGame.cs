@@ -377,7 +377,7 @@ namespace PragueDrive
                             cabinTrack = new TramCabinTrack(Resources.Load<TextAsset>("Transit/Track").text);
                             returnCabinTrack = new TramCabinTrack(Resources.Load<TextAsset>("Transit/ReturnTrack").text);
                             Places.Find("");
-                            Status = "Preparing the Vltava GT";
+                            Status = "Preparing the cars";
                             break;
                         case 10:
                             vltava = new GtView(art, transform);
@@ -385,6 +385,7 @@ namespace PragueDrive
                             skids = new GtSkidView(transform, ground);
                             ResetTo(Map.Starts[0]);
                             LoadParkingMemory();
+                            StartInPresentDayCar();
                             rig.Opening(Ride);
                             Status = "Anděl";
                             break;
