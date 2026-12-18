@@ -64,16 +64,20 @@ WAYPOINTS = {'west pavement': (14.60, -2069.40), 'white arch': (9.412, -2074.662
 LEAD = 1.0             # metres of the upper run, on W3's axis
 AIM = (15.6, -2067.4)  # the lower run heads for this pavement point
 WIDTH = .90            # as W3's garden steps
-# The lowest treads cross the gentler verge between the lidar-fitted pavement
-# and the kept garden ground (data/kept-ground.json): named landings, own cap.
-VERGE_LANDINGS = 4
-VERGE_GOING_MAX = 1.2
 GOING_MAX = .55
 RISE = .157            # target riser; the tread count follows the bank height
+# Between the lidar-fitted pavement and the foot of the bank the verge rises
+# gently. It is paved as an apron from the pavement; the steps start at the
+# bank toe, the first place where the grass climbs faster than one riser per
+# longest going over the next APRON_LOOK metres.
+APRON_GRADE = RISE/GOING_MAX
+APRON_LOOK = .5
+APRON_SLAB = .5        # the apron is laid in slabs of at most this length
 CLEAR = .025           # least height of a tread over the grass at its far edge
 GAP = .004             # the lowest stone stops this far short of the paving
 OVERLAP = .10          # the lower stone runs on under the higher one at the bend
 STONE = ('c1b6a4', 'bcb4a7', 'c5bcaf')   # W3's caps (SouthGardens/build.py flight)
+PAVING = 'b2aca0'                         # apron slabs, a little darker than the caps
 BED = '908778'                            # W3's stone body and joints
 CAP = .04
 SEED = 13739
@@ -127,19 +131,33 @@ def ridge(site, f, u, r=WIDTH/2):
     return float(site.ground(np.array([f.xz(u, w) for w in np.linspace(-r, r, 9)])).max())
 
 
-def layout(site, *, first_w3=None):
-    """Tread list (frame, u0, u1, top) uphill. Risers are equal from the
-    pavement to W3's first tread. The last tread is a short landing level
-    with that tread. Each tread ends where the grass under its far edge
-    comes within CLEAR of its top, so the going follows the grade."""
-    if first_w3 is None:
-        first_w3 = w3(site)[0].steps[0]
-    lower, le, upper, ue = runs(site, first_w3)
-    w3_top = float(first_w3[5])
-    start = float(site.ground(np.array([lower.xz(le[0]-.05, 0)]))[0])
-    # The count follows the bank, so the treads keep one riser height when the
-    # pavement moves (21 on the earlier ground, fewer on the lidar-fitted one).
-    treads_n = max(2, round((w3_top - start)/RISE))
+def apron(site, lower, le):
+    """The paved apron from the pavement to the bank toe: slabs (u0, u1, top0,
+    top1) on the lower run. Its top rises in a straight line from the paving
+    to ABOVE_GRASS over the grass at the toe, and never comes nearer the grass
+    than that. Returns the slabs and the toe."""
+    lo = le[0]
+    toe = lo
+    for u in np.arange(lo, le[1] - APRON_LOOK, .01):
+        if ridge(site, lower, u + APRON_LOOK) - ridge(site, lower, u) > APRON_GRADE*APRON_LOOK:
+            toe = round(float(u), 3)
+            break
+    if toe - lo < .05:
+        return [], lo
+    pave = float(site.ground(np.array([lower.xz(lo - .05, 0)]))[0])
+    end = ridge(site, lower, toe) + ABOVE_GRASS
+    n = math.ceil((toe - lo)/APRON_SLAB - 1e-9)
+    cuts = np.linspace(lo, toe, n + 1)
+
+    def top(u):
+        line = pave + (end - pave)*(u - lo)/(toe - lo)
+        return round(max(line, ridge(site, lower, u) + ABOVE_GRASS), 3)
+    return [(round(float(a), 3), round(float(b), 3), top(a), top(b)) for a, b in zip(cuts[:-1], cuts[1:])], toe
+
+
+def _treads(site, treads_n, start, w3_top, lower, le, upper):
+    """Treads for one count: equal risers, each ending where the grass under
+    its far edge comes within CLEAR of its top."""
     rise = (w3_top - start)/treads_n
     lo, bend, end = le[0], 0., LEAD
 
@@ -165,6 +183,31 @@ def layout(site, *, first_w3=None):
             treads.append((lower, a, b + (OVERLAP if b == bend else 0), top))
         else:
             treads.append((upper, a, b, top))
+    return treads
+
+
+def layout(site, *, first_w3=None):
+    """Tread list (frame, u0, u1, top) uphill. Risers are equal from the
+    pavement to W3's first tread. The last tread is a short landing level
+    with that tread. Each tread ends where the grass under its far edge
+    comes within CLEAR of its top, so the going follows the grade."""
+    if first_w3 is None:
+        first_w3 = w3(site)[0].steps[0]
+    lower, le, upper, ue = runs(site, first_w3)
+    w3_top = float(first_w3[5])
+    slabs, toe = apron(site, lower, le)
+    if slabs:
+        start = slabs[-1][3]
+    else:
+        start = float(site.ground(np.array([lower.xz(le[0]-.05, 0)]))[0])
+    # The count follows the bank, so the treads keep one riser height when the
+    # pavement moves (21 on the earlier ground). The generator adds a tread
+    # when the rounded count would leave a going over GOING_MAX.
+    nominal = max(2, round((w3_top - start)/RISE))
+    for treads_n in range(nominal, nominal + 4):
+        treads = _treads(site, treads_n, start, w3_top, lower, (toe, le[1]), upper)
+        if max(b - a for f, a, b, _ in treads) <= GOING_MAX:
+            break
     return treads, start, w3_top
 
 
@@ -179,6 +222,21 @@ def piece(site=None, *, first_w3=None):
     rng = random.Random(SEED)
     r = WIDTH/2
     m = part.mesh
+    first_w3 = first_w3 if first_w3 is not None else w3(site)[0].steps[0]
+    lower, le, _, _ = runs(site, first_w3)
+    slabs, _ = apron(site, lower, le)
+    # The apron: paving slabs on a bed, each with one level walking support at
+    # its higher end (the walker takes the grass where that is higher).
+    for k, (a, b, t0, t1) in enumerate(slabs):
+        low = SG.lows(site, lower, a, b, -r, r)
+        tops = [t0, t1, t1, t0]
+        m.block(lower, a, b, -r, r, low, [t - CAP for t in tops], BED)
+        m.block(lower, a, b, -r, r, [t - CAP for t in tops], tops,
+                '%02x%02x%02x' % tint(PAVING, rng.uniform(.95, 1.02)), shade=.88)
+        part.steps.append([*lower.row(a, b, -r, r), max(t0, t1)])
+    if slabs:
+        # SouthGardens lets only 'pavement steps' meet the paving.
+        part.passable('pavement steps', lower, slabs[0][0], slabs[-1][1], -r, r)
     treads = layout(site, first_w3=first_w3)[0]
     for i, (f, a, b, top) in enumerate(treads):
         low = SG.lows(site, f, a, b, -r, r)
@@ -191,17 +249,20 @@ def piece(site=None, *, first_w3=None):
         part.steps.append([*f.row(a, b, -r, r), top])
         # The two lowest stones may come nearer the paving than 0.3 m, as
         # SouthGardens allows for W1's 'pavement steps'.
-        part.passable('pavement steps' if i < 2 else 'garden steps', f, a, b, -r, r)
-    f, a, _, _ = treads[0]
+        part.passable('pavement steps' if i < 2 and not slabs else 'garden steps', f, a, b, -r, r)
+    f, a = (lower, slabs[0][0]) if slabs else treads[0][:2]
     part.targets.append(('foot of the bank path', tuple(f.xz(a - .3, 0))))
     return part
 
 
 def planting_clearance(site=None, margin=.25):
-    """The doorstep flight's plan footprint plus margin and canopy clearance."""
-    treads = layout(site or Site())[0]
+    """The apron and flight's plan footprint plus margin and canopy clearance."""
+    site = site or Site()
+    treads = layout(site)[0]
+    lower, le, _, _ = runs(site, w3(site)[0].steps[0])
     r = WIDTH/2
-    footprint = sh.union_all([sh.Polygon(f.corners(a, b, -r, r)) for f, a, b, _ in treads])
+    footprint = sh.union_all([sh.Polygon(f.corners(a, b, -r, r)) for f, a, b, _ in treads] +
+                             [sh.Polygon(lower.corners(a, b, -r, r)) for a, b, _, _ in apron(site, lower, le)[0]])
     return footprint.buffer(margin, join_style='mitre'), max(t[3] for t in treads) + HEAD
 
 
@@ -287,22 +348,33 @@ def audit(site, part=None):
     lower, upper = treads[0][0], treads[-1][0]
     out['bend_deg'] = round(math.degrees(math.acos(float(np.clip(lower.a @ upper.a, -1, 1)))), 2)
     depths = [b - a for f, a, b, _ in treads]
-    out['going_m'] = [round(min(depths), 3), round(max(depths[VERGE_LANDINGS:]), 3)]
-    out['verge_landings_going_m'] = [round(d, 3) for d in depths[:VERGE_LANDINGS]]
+    out['going_m'] = [round(min(depths), 3), round(max(depths), 3)]
     out['plan_length_m'] = round(float(sum(b - a for f, a, b, _ in treads) - OVERLAP), 3)
+    lower = treads[0][0]
+    slabs, toe = apron(site, lower, runs(site, w3_part.steps[0])[1])
+    out['apron_m'] = round(slabs[-1][1] - slabs[0][0], 3) if slabs else 0.
+    out['apron_slabs'] = len(slabs)
+    out['apron_grade_max'] = round(max(abs(t1 - t0)/(b - a) for a, b, t0, t1 in slabs), 4) if slabs else None
+    pads = [sh.Polygon(lower.corners(a, b, -r, r)) for a, b, _, _ in slabs]
+    lo = slabs[0][0] if slabs else treads[0][1]
+    if slabs:
+        g = [ridge(site, lower, u) for a, b, _, _ in slabs for u in (a, b)]
+        t = [x for a, b, t0, t1 in slabs for x in (t0, t1)]
+        out['apron_above_grass_m'] = [round(min(np.subtract(t, g)), 3), round(max(np.subtract(t, g)), 3)]
     out['least_above_grass_m'] = round(min(above), 3)
     out['most_above_grass_m'] = round(max(floating), 3)
-    out['pavement_height_m'] = round(start, 3)
+    out['pavement_height_m'] = round(float(site.ground(np.array([lower.xz(lo - .05, 0)]))[0]), 3)
+    out['steps_foot_m'] = round(start, 3)
     out['w3_first_tread_m'] = round(w3_top, 3)
     # Joins: the pavement, the bend and W3.
-    whole = sh.union_all(stones)
+    whole = sh.union_all(stones + pads)
     out['paving_gap_m'] = round(float(whole.distance(site.paving)), 4)
     out['paving_gap_far_corner_m'] = round(float(max(sh.Point(p).distance(site.paving) for p in (
-        treads[0][0].xz(treads[0][1], -r), treads[0][0].xz(treads[0][1], r)))), 3)
+        lower.xz(lo, -r), lower.xz(lo, r)))), 3)
     w3_first = rectangles([w3_part.steps[0][:5]])[0]
     out['seam_to_w3_m'] = round(float(stones[-1].distance(w3_first)), 4)
     out['overlap_with_w3_m2'] = round(float(stones[-1].intersection(w3_first).area), 6)
-    seams = [float(p.distance(q)) for p, q in zip(stones, stones[1:])]
+    seams = [float(p.distance(q)) for p, q in zip(pads + stones, (pads + stones)[1:])]
     out['largest_seam_m'] = round(max(seams), 4)
     out['holes_m2'] = round(float(sum(h.area for g in sh.get_parts(whole) for h in
                                       [sh.Polygon(i) for i in g.interiors])), 6)
@@ -349,7 +421,8 @@ def audit(site, part=None):
     out['low_leaves_m'] = sorted(round(float(x), 2) for x in lift[leaves])
     # Walking replay from the pavement to the red-door landing.
     rows = part.steps + w3_part.steps
-    tread_line = [treads[0][0].xz(treads[0][1] - .35, 0)]
+    tread_line = [lower.xz(lo - .35, 0)]
+    tread_line += [lower.xz((a + b)/2, 0) for a, b, _, _ in slabs]
     tread_line += [f.xz((a + b)/2, 0) for f, a, b, _ in treads]
     tread_line += [np.array(s[:2]) for s in w3_part.steps]
     line = sh.LineString(tread_line)

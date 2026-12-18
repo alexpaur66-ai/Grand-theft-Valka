@@ -40,19 +40,21 @@ PLAN_SHA = 'fed48f207c4340ad30ff6988e45b3aca38e952e410cfb79ce12477e95de1a69b'
 # replaces two facade boxes with four jamb and glazing contacts.
 # The lidar ground (data/ELEVATION.md) removed 11 and added 7 earlier rows,
 # listed in the PR (fixtures, fleet re-plan, foliage on banks over 2:1).
+# Mapped benches keep their 6ce140b plan positions (data/bench-pins.json),
+# and the E3 gate leaf folds back along the fence above the lidar bank.
 # Four recycling contacts follow the 12,918-row prefix through the six Anděl posts.
-PRE_RECYCLING_WALLS_SHA = '62b79d55309343030695482521f88813dbb0f7882a08d2c1c99d4fbe9ea61448'
+PRE_RECYCLING_WALLS_SHA = '5f0f1683431e877b5e63bb84d4afdcb0b9c492e854e851432336e0a0caf20764'
 # The four Na Konvářce hatchbacks follow those contacts in fleet order.
-PRE_HILL_PARKING_WALLS_SHA = '54950ad8c74e614f3b58193616d7a6598c1f1312537d1db8083d0b87afc9feb2'
+PRE_HILL_PARKING_WALLS_SHA = 'f6986d46ef24d1ed50eb3d5359d93e217a1d176b88f2edde4991a94b6d18a3df'
 # The Na Konvářce porch adds one retaining cheek after the existing rows.
-PRE_PORCH_WALLS_SHA = '4d90953451c0fce432808a1be9c19d9b1f97249a0ef4993e997a31035814b766'
+PRE_PORCH_WALLS_SHA = '8e5c301bd631fc7892dccddbad0a65e07e4387614915e256b23524c56ea4820b'
 # The bend adds two low retaining walls after the porch contact.
-PRE_CONNECTOR_WALLS_SHA = '6105877e5f265c19ff5ca2491ac7207070b868f5b00ce332e6baa0f1641f89c4'
+PRE_CONNECTOR_WALLS_SHA = '549ac30c8068400d59e63e0c8985631f94ebbed7f3cd492a34c60a8ef0dd0778'
 # Keep the two masonry runs before the nine estimated lamps and one stop bin.
-PRE_LINK_FURNITURE_SHA = '0b52b3fab7b6854d3cd1400a52e81a50bdf4156cff5e055d533641cc4b39074d'
+PRE_LINK_FURNITURE_SHA = '016bf49f26b144e3ea17deb2ecacfdfee73724bdb163f225f11ff7dc3fa37564'
 # The five wall lengths, three piers and open leaf follow all 12,961 earlier rows.
-PRE_GATE_WALLS_SHA = 'ef0d9e24c4bbde32ad500191aadfe2253dadc30da5c6b7a3ebe2513536447c73'
-WALLS_SHA = '50938aeb8c444a4b89c3a0e2c2eb44d9fae5b60dd849901ef4e96280631d7a5f'
+PRE_GATE_WALLS_SHA = '07c6fe13481ce751cf1eb3b8c5b3cea7d25251c72129fbf076321c31fa5671a3'
+WALLS_SHA = 'c8245aa7b05c987be18df21a79cb806d9479de73f99e09046d56b1b1462be4e3'
 
 
 def rms(values):

@@ -154,6 +154,9 @@ def walk_letterbox(site, key, link, offset, along, style):
 # East: the front fence before the house on the downhill side (E3)
 
 
+LEAF_FALL = .15   # most the grass may fall under the open gate leaf (E3)
+
+
 def front_fence(site, s0, s1, setback, gate_at):
     """Rendered plinth, painted steel bars and clinker piers; gate and bin store."""
     a = site.point(s0, -(edge(site, s0, -1)+setback))
@@ -245,8 +248,16 @@ def front_fence(site, s0, s1, setback, gate_at):
     piece.hard('garden', f, g2-.2, g2+.2, -.19, -.04)
     m.block(f, g2-.05, g2+.05, -.06, -.04, gp+1.42, gp+1.58, 'c8c4bb')
     m.block(f, g2-.02, g2+.02, -.075, -.06, gp+1.5, gp+1.54, '2d2d2d')
+    # The leaf stands open inwards at 72 degrees. Where the ground falls away
+    # behind the gate (the lidar bank) by more than LEAF_FALL under that leaf,
+    # it is folded right back against the inside of the fence on the other
+    # pier instead, where the grass runs along the fence line.
     hinge = Frame(f.xz(g2-pier-.03, .3), -f.a, f.w).rotated((0, 0), 72)
-    gl = float(ground(site, [hinge.xz(0, 0)])[0])
+    under = ground(site, [hinge.xz(u, 0) for u in np.linspace(0, 1.04, 9)])
+    if float(under.max() - under.min()) > LEAF_FALL:
+        hinge = Frame(f.xz(g1+pier, .39), -f.a, -f.w)
+        under = ground(site, [hinge.xz(u, 0) for u in np.linspace(0, 1.04, 9)])
+    gl = float(under.max())
     for k in range(9):
         u = .04 + (1.0-.08)*k/8
         m.block(hinge, u-.01, u+.01, -.015, .015, gl+.06, gl+1.12, STEEL, shade=.95)
@@ -702,9 +713,16 @@ def front_walk(site, piece):
         t0, t1 = main[0][5], main[1][5]
         foot = t0 - (t1 - t0)
         pave = float(ground(site, [f.xz(-.8, 0)])[0])
-        n = max(2, math.ceil((foot - pave)/.17 - 1e-9))
-        flight(site, piece, f, list(np.linspace(-.4*n, 0, n+1)),
-               [round(pave + (foot-pave)*(k+1)/n, 3) for k in range(n)], 1., 'pavement steps')
+        # On the lidar street grade the pavement has come up to within a few
+        # centimetres of the stair foot: one landing stone instead, level with
+        # the foot or just clear of the grass under it.
+        if foot - pave < .05:
+            grass = float(lows(site, f, -.8, 0, -.5, .5, sink=0).max())
+            flight(site, piece, f, [-.8, 0], [round(max(foot, grass + .02), 3)], 1., 'pavement steps')
+        else:
+            n = max(2, math.ceil((foot - pave)/.17 - 1e-9))
+            flight(site, piece, f, list(np.linspace(-.4*n, 0, n+1)),
+                   [round(pave + (foot-pave)*(k+1)/n, 3) for k in range(n)], 1., 'pavement steps')
         piece.steps.extend(main)
         flight(site, piece, f, [5.9, 6.25], [56.66], 1.)
         start = f.xz(6.25, 0)

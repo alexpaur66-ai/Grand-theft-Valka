@@ -116,6 +116,7 @@ def _height_grid():
     # their own grading.
     level = level*(1 - _parallel_carriageways(gx, gz, line))
     base = _blend(profile, covered, level)
+    open_ground = level
     # Level the pedestrian plaza and metro concourse with the starting road.
     # This is an urban grading estimate, not the height of the office rooftops.
     reach = np.hypot(np.maximum(0, abs(xs[None,:]-10)-48),
@@ -158,11 +159,83 @@ def _height_grid():
         influence[iz,ix] += w
     base = _blend(base,weighted/np.maximum(influence,1e-8),.88*np.minimum(influence,1))
     base = _blur(base, 1)
+    # Side streets are built near-flat across their carriageway: the
+    # centre follows the ground smoothed along the street, the crossfall is
+    # capped, and the verge takes up the difference to the bank. The
+    # route's own level band and blend stay as they are.
+    base = _blend(base, _side_street_surface(gx, gz, base), open_ground)
     # Bench cuts: level the outline and 1 m around it to the bare ground on
     # the street side, easing back to the bank by 3 m. The retaining face on
     # the uphill edge is an estimated appearance, not a measurement.
     cut, level = _bench_grid()
     return _blend(base, level, cut)
+
+
+# Side-street carriageway caps. CROSSFALL_CAP is the crossfall grading.py
+# already aims for on side roads (its roll goal, 1.9 %). SMOOTH_M smooths the
+# centre line along the street so a car's wheels stay within the 18 mm twist
+# Checks/Traffic allows.
+CROSSFALL_CAP, SMOOTH_M, STREET_HOLD_M, STREET_EASE_M = .019, 8., 2., 3.
+
+
+def _side_street_surface(gx, gz, ground):
+    """Carriageways of mapped major and minor roads (not bridges or tunnels,
+    whose bare-earth lidar runs underneath) on a smoothed centre line with a
+    capped crossfall, held STREET_HOLD_M past the edge and easing back to
+    `ground` over STREET_EASE_M. Where streets meet, their surfaces are
+    averaged by weight so the junction has no seam."""
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.spatial import cKDTree
+    from surfaces import width
+    xs, zs = gx[0], gz[:, 0]
+    total, weight, cover = np.zeros(ground.shape), np.zeros(ground.shape), np.zeros(ground.shape)
+
+    def sample(q):
+        return _bilinear(ground, (q[:, 0]-X0)/STEP, (q[:, 1]-Z0)/STEP)
+    for f in json.loads((DATA / 'roads.json').read_text(encoding='utf-8'))['features']:
+        if f['kind'] not in ('major_road', 'minor_road') or f['tunnel'] or f['bridge']:
+            continue
+        line = sh.LineString(f['xz'])
+        if line.length < 2:
+            continue
+        s = np.linspace(0, line.length, max(2, int(np.ceil(line.length)) + 1))
+        p = sh.get_coordinates(sh.line_interpolate_point(line, s))
+        t = np.gradient(p, axis=0)
+        t /= np.maximum(np.linalg.norm(t, axis=1)[:, None], 1e-9)
+        n = np.column_stack((t[:, 1], -t[:, 0]))
+        half = width(f)
+        sigma = SMOOTH_M / (s[1] - s[0])
+        centre = gaussian_filter1d(sample(p), sigma, mode='nearest')
+        across = (sample(p + n*half) - sample(p - n*half)) / (2*half)
+        across = np.clip(gaussian_filter1d(across, sigma, mode='nearest'), -CROSSFALL_CAP, CROSSFALL_CAP)
+        reach = half + STREET_HOLD_M + STREET_EASE_M + 1.5
+        x0, z0 = p.min(axis=0) - reach
+        x1, z1 = p.max(axis=0) + reach
+        ix = slice(*xs.searchsorted([x0, x1]))
+        iz = slice(*zs.searchsorted([z0, z1]))
+        nodes = np.column_stack((gx[iz, ix].ravel(), gz[iz, ix].ravel()))
+        if not len(nodes):
+            continue
+        dist, j = cKDTree(p).query(nodes, distance_upper_bound=reach)
+        near = np.isfinite(dist)
+        if not near.any():
+            continue
+        jj = j[near]
+        off = np.einsum('ij,ij->i', nodes[near] - p[jj], n[jj])
+        edge = np.maximum(np.abs(off), dist[near]) - half
+        w = np.clip(1 - (edge - STREET_HOLD_M)/STREET_EASE_M, 0, 1)
+        w = w*w*(3-2*w)
+        flat = np.flatnonzero(near)
+        tw, ww, cw = (np.zeros(len(nodes)) for _ in range(3))
+        tw[flat] = w*(centre[jj] + across[jj]*off)
+        ww[flat] = w
+        cw[flat] = w
+        shape = gx[iz, ix].shape
+        total[iz, ix] += tw.reshape(shape)
+        weight[iz, ix] += ww.reshape(shape)
+        cover[iz, ix] = np.maximum(cover[iz, ix], cw.reshape(shape))
+    target = total/np.maximum(weight, 1e-9)
+    return np.where(cover > 0, ground + (target - ground)*cover, ground)
 
 
 def _parallel_carriageways(gx, gz, line, near=16., angle=25., hold=2., ease=3.):

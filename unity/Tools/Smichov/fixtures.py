@@ -25,7 +25,8 @@ BLACK = '171c21'
 ALLOY = '788588'
 ZINC = 'a0a9a8'
 PALE = 'd8dad4'
-PAD_STONE = 'b9b6ae'  # estimated finish of a level bench pad
+PAD_STONE = 'b9b6ae'
+  # estimated finish of a level bench pad
 RED = 'b52d29'
 GOLD = 'eeb63c'
 TIMBER = ['995838', 'bc7542', 'aa6337', 'af7043']
@@ -467,6 +468,11 @@ def rectangle(x,z,w,d,yaw):
     return Polygon([(x+i*cs+j*sn, z-i*sn+j*cs) for i,j in [(-w,-d),(w,-d),(w,d),(-w,d)]])
 
 
+BENCH_PINS = {tuple(b['source']): (b['x'], b['z'], b['yaw'], b.get('max_pad', 1.))
+              for b in json.loads((DATA/'bench-pins.json').read_text(encoding='utf-8'))['benches']}
+BENCH_SPOTS = {key: rectangle(x, z, .90, .38, yaw).buffer(.46, quad_segs=3) for key, (x, z, yaw, _) in BENCH_PINS.items()}
+
+
 class Placement:
     def __init__(self, mesh):
         self.mesh = mesh
@@ -539,6 +545,21 @@ class Placement:
             return True
         return False
 
+    def place_pinned(self, kind, x, z, yaw, w, d, spacing=.46, max_depth=1.):
+        """Place exactly at a pinned pose: level, or on a pad no deeper than max_depth."""
+        foot = rectangle(x,z,w,d,yaw)
+        if not self.valid(foot,x,z):
+            return False
+        corners = np.asarray(foot.exterior.coords)
+        dy = float(np.ptp(elevation(corners[:,0],corners[:,1])))
+        steep = max(w,d)>.58 and dy>.18
+        if steep and dy+.06>max_depth:
+            return False
+        self._commit(kind,x,z,yaw,foot,spacing,steep,x,z,w,d)
+        if steep:
+            self.counts[kind+'_on_pad'] += 1
+        return True
+
     def _place(self, kind, x, z, yaw, w, d, radius, outward, spacing, steep):
         # For road-facing benches/fronts the outward direction is behind them.
         toward = yaw+180 if outward is None else outward
@@ -555,6 +576,9 @@ class Placement:
                 foot = rectangle(xx,zz,w,d,yaw)
                 if not self.valid(foot,xx,zz):
                     continue
+                # A bench that has to search keeps off the other benches' pinned spots.
+                if kind=='bench' and any(r.intersects(foot) for key,r in BENCH_SPOTS.items() if key!=(round(x,3),round(z,3))):
+                    continue
                 if not self.sidewalk.contains(Point(xx,zz)):
                     score += 1.86
                 if score>=best:
@@ -570,6 +594,10 @@ class Placement:
             self.skipped[kind] += 1
             return False
         xx,zz,foot = selected
+        self._commit(kind,xx,zz,yaw,foot,spacing,steep,x,z,w,d)
+        return True
+
+    def _commit(self, kind, xx, zz, yaw, foot, spacing, steep, x, z, w, d):
         y = elevation(xx,zz)+CURB
         if steep:
             # Level pad: the seat stands on the highest corner and a slab
@@ -586,7 +614,6 @@ class Placement:
         self.occupied[math.floor(xx/5),math.floor(zz/5)].append(foot.buffer(spacing,quad_segs=3))
         self.placed.append((kind,xx,zz,yaw,math.hypot(xx-x,zz-z)))
         self.counts[kind] += 1
-        return True
 
     def furniture(self):
         m = self.mesh
@@ -651,8 +678,12 @@ class Placement:
                         a,b = polar(face)
                         x,z = x+.55*a,z+.55*b
                         radius = 0
-                    # Mapped seats keep their place on steep lidar ground.
-                    if self.place(kind,x,z,face,.90,.38,radius,pad=True):
+                    # Mapped seats keep their 6ce140b plan position (data/bench-pins.json)
+                    # on a level pad up to 1 m deep (max_pad for named exceptions);
+                    # only then search nearby.
+                    pin = BENCH_PINS.get((round(x,3),round(z,3)))
+                    if (pin and self.place_pinned(kind,*pin[:3],.90,.38,max_depth=pin[3])) or \
+                            self.place(kind,x,z,face,.90,.38,radius,pad=True):
                         m.bench()
                         self.collision(.883,.312)
                 elif kind in ('post_box','waste_basket'):

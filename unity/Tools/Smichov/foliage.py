@@ -63,6 +63,8 @@ class TreeGrid:
 # have a middle layer of lower branches and understorey.
 # Steepest grade (rise over run) that still carries a seeded plant.
 STEEPEST_PLANT = 2.0
+# Plants whose sheared leaves fold flat in single precision (see Tree.grade).
+DROPPED_FOLDS = []
 
 DENSITIES = {
     'forest': (32, 85), 'park': (70, 165), 'scrub': (155, 32),
@@ -1244,6 +1246,21 @@ class Tree:
             nx,ny,nz = self.leaves.normals[j]
             self.leaves.positions[j] = x, y+(x-self.p.x)*gx+(z-self.p.z)*gz, z
             self.leaves.normals[j] = unit((nx-ny*gx,ny,nz-ny*gz))
+        # On a verge near the steepest plantable grade the shear can fold a
+        # leaf card flat in single precision. Drop this plant's low leaves
+        # then (an estimated plant adapts) instead of failing the bake.
+        mesh = self.leaves
+        first = len(mesh.indices)
+        while first >= 3 and min(mesh.indices[first-3:first]) >= start:
+            first -= 3
+        if first < len(mesh.indices):
+            p = np.asarray(mesh.positions[start:], dtype='<f4')
+            n = np.asarray(mesh.normals[start:], dtype='<f4')
+            a, b, c = np.reshape(mesh.indices[first:], (-1, 3)).T - start
+            face = np.cross(p[b]-p[a], p[c]-p[a])
+            if not np.all((face*(n[a]+n[b]+n[c])).sum(axis=1) > 1e-8):
+                mesh.truncate(start, first)
+                DROPPED_FOLDS.append((round(self.p.x, 1), round(self.p.z, 1)))
 
 
 def grate(mesh,p):
@@ -1323,7 +1340,7 @@ def bake(plants):
     largest = max(len(mesh['positions']) for mesh in batches)
     if count > 450000 or largest > 65535:
         raise ValueError(f'Vegetation budget exceeded, {count} triangles, {largest} verts in one batch')
-    print(f'Largest batch {largest:,} vertices')
+    print(f'Largest batch {largest:,} vertices; leaves dropped where the grade folds them: {DROPPED_FOLDS}')
     write_pack(RES / 'Foliage.bytes', batches)
 
 

@@ -21,13 +21,20 @@ STATE = {}
 def setUpModule():
     site = B.Site()
     part = B.piece(site)
+    lower, le, _, _ = B.runs(site, B.w3(site)[0].steps[0])
     STATE.update(site=site, part=part, treads=B.layout(site), audit=B.audit(site, part),
-                 mesh=part.mesh.export('BP'))
+                 mesh=part.mesh.export('BP'), lower=lower, apron=B.apron(site, lower, le)[0])
 
 
 def stones():
     r = B.WIDTH/2
     return [sh.Polygon(f.corners(a, b, -r, r)) for f, a, b, _ in STATE['treads'][0]]
+
+
+def paved():
+    """The apron slabs and the treads."""
+    r = B.WIDTH/2
+    return [sh.Polygon(STATE['lower'].corners(a, b, -r, r)) for a, b, _, _ in STATE['apron']] + stones()
 
 
 def triangles(mesh):
@@ -52,7 +59,8 @@ class Grade(unittest.TestCase):
         treads, start, w3_top = STATE['treads']
         tops = [start] + [t[3] for t in treads]
         risers = np.diff(tops)
-        self.assertEqual(len(treads), round((w3_top - start)/B.RISE))
+        # The rounded count, plus a tread or more only where it would break a going limit.
+        self.assertIn(len(treads) - round((w3_top - start)/B.RISE), range(4))
         self.assertLessEqual(risers.max(), B.RISER_MAX)
         self.assertLess(risers.max() - risers.min(), .0015)
         # The last tread is a landing level with W3's first tread.
@@ -65,18 +73,31 @@ class Grade(unittest.TestCase):
         self.assertLessEqual(a['most_above_grass_m'], B.FLOAT_MAX)
         self.assertLessEqual(a['vertex_below_grass_m'], .081)
         self.assertGreaterEqual(min(a['going_m']), .18)
-        # Every tread keeps the 0.55 m rule except the named verge landings
-        # at the foot, which have their own 1.2 m cap.
+        # Every tread keeps the 0.55 m going; the flat verge below the bank
+        # toe is the paved apron, not treads.
         self.assertLessEqual(max(a['going_m']), B.GOING_MAX)
-        self.assertLessEqual(len(a['verge_landings_going_m']), B.VERGE_LANDINGS)
-        self.assertLessEqual(max(a['verge_landings_going_m']), B.VERGE_GOING_MAX)
+
+    def test_apron_from_the_pavement_to_the_bank_toe(self):
+        a = STATE['audit']
+        slabs = STATE['apron']
+        self.assertEqual(a['apron_slabs'], len(slabs))
+        self.assertGreater(len(slabs), 0)
+        self.assertLessEqual(a['apron_grade_max'], B.APRON_GRADE)
+        self.assertGreaterEqual(a['apron_above_grass_m'][0], B.ABOVE_GRASS - 1e-3)
+        self.assertLessEqual(a['apron_above_grass_m'][1], B.FLOAT_MAX)
+        for (_, b, _, t1), (a0, _, t0, _) in zip(slabs, slabs[1:]):
+            self.assertEqual((b, t1), (a0, t0))
+        # The steps rise from the top of the apron at the toe.
+        self.assertEqual(STATE['treads'][1], slabs[-1][3])
+        self.assertLessEqual(slabs[0][2] - a['pavement_height_m'], .03)
 
     def test_supports_match_the_visible_tops(self):
         tri, n = triangles(STATE['mesh'])
         up = tri[n[:, 1] > .99]
         centre = up[:, :, [0, 2]].mean(1)
         shapes = stones()
-        for k, ((x, z, hw, hl, yaw, h), (f, a, b, top)) in enumerate(zip(STATE['part'].steps, STATE['treads'][0])):
+        rows = STATE['part'].steps[len(STATE['apron']):]
+        for k, ((x, z, hw, hl, yaw, h), (f, a, b, top)) in enumerate(zip(rows, STATE['treads'][0], strict=True)):
             self.assertEqual(h, top)
             own = sh.contains_xy(shapes[k].buffer(-.01), centre[:, 0], centre[:, 1])
             if k + 1 < len(shapes):
@@ -96,7 +117,7 @@ class Joins(unittest.TestCase):
 
     def test_pavement_join(self):
         a = STATE['audit']
-        whole = sh.union_all(stones())
+        whole = sh.union_all(paved())
         self.assertFalse(whole.intersects(STATE['site'].paving))
         self.assertGreaterEqual(a['paving_gap_m'], B.GAP - 1e-4)
         self.assertLess(a['paving_gap_m'], .01)
@@ -166,7 +187,7 @@ class Clearances(unittest.TestCase):
 
     def test_shared_keepout_follows_the_tread_footprint(self):
         site = STATE['site']
-        expected = sh.union_all(stones()).buffer(.25, join_style='mitre')
+        expected = sh.union_all(paved()).buffer(.25, join_style='mitre')
         shape, ceiling = B.planting_clearance(site)
         self.assertTrue(shape.equals(expected))
         self.assertAlmostEqual(ceiling, STATE['part'].steps[-1][5] + B.HEAD)
@@ -209,8 +230,8 @@ class Walking(unittest.TestCase):
         both = np.loadtxt(B.SG.WALK_STEPS, delimiter=',', skiprows=1).tolist()
         bank_rows = {tuple(row) for row in STATE['part'].steps}
         installed = [row for row in both if tuple(row) not in bank_rows]
-        self.assertEqual(len(both) - len(installed), len(STATE['treads'][0]))
-        whole = sh.union_all(stones()).buffer(.01)
+        self.assertEqual(len(both) - len(installed), len(STATE['part'].steps))
+        whole = sh.union_all(paved()).buffer(.01)
         xs, zs = np.meshgrid(np.arange(6, 17, .25), np.arange(-2078, -2066, .25))
         pts = np.c_[xs.ravel(), zs.ravel()]
         pts = pts[~sh.contains_xy(whole, pts[:, 0], pts[:, 1])]
@@ -219,13 +240,13 @@ class Walking(unittest.TestCase):
             self.assertEqual(B.support(installed, x, z, g), B.support(both, x, z, g))
 
     def test_lawn_point_of_the_csharp_check_is_off_the_stones(self):
-        self.assertGreater(sh.union_all(stones()).distance(sh.Point(10.10, -2075.30)), .3)
+        self.assertGreater(sh.union_all(paved()).distance(sh.Point(10.10, -2075.30)), .3)
 
     def test_route_file_order(self):
         rows = B.ROUTE.read_text(encoding='utf-8').splitlines()[1:]
         kinds = [r.split(',')[0] for r in rows]
         self.assertEqual(kinds[0], 'park')
-        self.assertEqual(kinds.count('bank'), len(STATE['treads'][0]))
+        self.assertEqual(kinds.count('bank'), len(STATE['part'].steps))
         self.assertEqual(kinds.count('w3'), 20)
         heights = [float(r.split(',')[3]) for r in rows[1:]]
         self.assertTrue(all(b >= a for a, b in zip(heights, heights[1:])))
