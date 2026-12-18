@@ -125,6 +125,9 @@ def worktree(ref, with_local_changes):
         patch = git(ROOT, 'diff', '--binary', 'HEAD', binary=True)
         if patch:
             subprocess.run(['git', 'apply', '--whitespace=nowarn'], cwd=tmp, input=patch, check=True)
+    # Untracked inputs some bakes read (the font files in node_modules).
+    if (ROOT / 'node_modules').is_dir():
+        (tmp / 'node_modules').symlink_to(ROOT / 'node_modules')
     return tmp
 
 
