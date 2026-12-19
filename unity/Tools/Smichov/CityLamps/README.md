@@ -51,3 +51,7 @@ python3 CityLamps/dump_existing.py <ttf>
 python3 CityLamps/convert.py
 python3 -m unittest discover -s CityLamps -p 'test_*.py'   # 5 tests OK
 ```
+
+## Placement keep-outs (follow-up, found by checks after the first bake)
+
+`fixtures.py city_lamps` now rejects a lamp spot that is within 0.45 m of a distance site (`Architecture/distance-sites.json`, needed by `distance.py --check --linked`) or within 0.66 m of a resident walk sample (`resident-walk-points.csv`, 15,744 points on a 0.15 m grid, snapshot of what `unity/Checks/Crowd` Pavement walks on main c5c36fa; walker 0.43 m + lamp 0.147 m). A lamp that cannot be placed there searches outward as before, so most move aside instead of dropping; the bake placed 684 lamps before, 682 now (2 had no free spot). If the crowd's walks change, regenerate the CSV from that check.
