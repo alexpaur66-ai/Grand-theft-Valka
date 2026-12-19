@@ -77,6 +77,12 @@ static partial class Program
             return;
         }
         var scene = new Scene();
+        if (args.Length == 1 && args[0] == "--snags-only")
+        {
+            GuideSnags();
+            Environment.Exit(failures == 0 ? 0 : 1);
+            return;
+        }
         if (args.Length == 1 && args[0] == "--garage-only")
         {
             GarageReturns(scene);
@@ -125,6 +131,7 @@ static partial class Program
         OverPoints(scene, andel, tramEnd);
         LiveBlock(andel, fotografie);
         GuideLifecycle(scene, andel, tramEnd, fotografie);
+        GuideSnags();
         GarageReturns(scene);
         Console.WriteLine(failures == 0 ? "PASS  FootRoute" : $"FAIL  {failures} FootRoute checks");
         Environment.Exit(failures == 0 ? 0 : 1);
@@ -219,12 +226,13 @@ static partial class Program
             ++frames;
         }
         float walked = walk.Distance;
+        int detours = route.Detours;
         Check(parked == (scene.Car.X, scene.Car.Z, scene.Car.Yaw), name + " moved the GT");
         bool inCar = walk.TryEnter();
         Guide.Step(walk, scene.Car, street: false, pausedMap: false, 0);
         Check(!Guide.Requested && route.Count == 0, "Seat entry left the return guide on-screen");
         Check(inCar, $"{name} at {hz} Hz could not enter from {scene.At} after {time:F1} s");
-        Console.WriteLine($"  {hz} Hz guide: {planningFrames} map frames, {time:F1} s, {walked:F1} m walked, {frames} frames, {route.Version - version} replans, entered={inCar}");
+        Console.WriteLine($"  {hz} Hz guide: {planningFrames} map frames, {time:F1} s, {walked:F1} m walked, {frames} frames, {route.Version - version} replans, {detours} detours, entered={inCar}");
     }
 
     static void SaloonBodyChanged()
