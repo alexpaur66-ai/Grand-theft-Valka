@@ -1,0 +1,374 @@
+{
+ "source": "OpenStreetMap contributors, ODbL 1.0. Public nodes from the 2026-12-19 extract of the Smíchov hill (user and changeset fields dropped).",
+ "projection": "WGS 84 tangent plane at 14.403841 E, 50.072006 N (unity/Tools/Smichov/data/projection.py). x east, z north, metres.",
+ "nodes": [
+  {
+   "osm_id": 14370152589,
+   "version": 1,
+   "kind": "street_lamp",
+   "lat": 50.0552786,
+   "lon": 14.4004972,
+   "x": -239.461,
+   "z": -1860.588,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "504307"
+   }
+  },
+  {
+   "osm_id": 14370152590,
+   "version": 1,
+   "kind": "street_lamp",
+   "lat": 50.0548151,
+   "lon": 14.4007667,
+   "x": -220.164,
+   "z": -1912.144,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "pole",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502114"
+   }
+  },
+  {
+   "osm_id": 14370152591,
+   "version": 1,
+   "kind": "street_lamp",
+   "lat": 50.0555102,
+   "lon": 14.3999733,
+   "x": -276.978,
+   "z": -1834.825,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "504309"
+   }
+  },
+  {
+   "osm_id": 14370152592,
+   "version": 1,
+   "kind": "street_lamp",
+   "lat": 50.0553878,
+   "lon": 14.40025,
+   "x": -257.164,
+   "z": -1848.441,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "504308"
+   }
+  },
+  {
+   "osm_id": 14423412816,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0535669,
+   "lon": 14.4024101,
+   "x": -102.475,
+   "z": -2050.985,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502100"
+   }
+  },
+  {
+   "osm_id": 14423412817,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0549343,
+   "lon": 14.3988554,
+   "x": -357.039,
+   "z": -1898.878,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502089"
+   }
+  },
+  {
+   "osm_id": 14423412818,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0541022,
+   "lon": 14.4012083,
+   "x": -188.542,
+   "z": -1991.441,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502096"
+   }
+  },
+  {
+   "osm_id": 14423412819,
+   "version": 1,
+   "kind": "street_lamp",
+   "lat": 50.0539959,
+   "lon": 14.4015244,
+   "x": -165.904,
+   "z": -2003.266,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502097"
+   }
+  },
+  {
+   "osm_id": 14423412820,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0547132,
+   "lon": 14.399523,
+   "x": -309.231,
+   "z": -1923.474,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502091"
+   }
+  },
+  {
+   "osm_id": 14423412821,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0542287,
+   "lon": 14.4008714,
+   "x": -212.668,
+   "z": -1977.37,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502095"
+   }
+  },
+  {
+   "osm_id": 14423412822,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0543573,
+   "lon": 14.4005346,
+   "x": -236.787,
+   "z": -1963.065,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502094"
+   }
+  },
+  {
+   "osm_id": 14423412823,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0533968,
+   "lon": 14.4026276,
+   "x": -86.899,
+   "z": -2069.906,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502101"
+   }
+  },
+  {
+   "osm_id": 14423412824,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.054464,
+   "lon": 14.4002392,
+   "x": -257.942,
+   "z": -1951.195,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502093"
+   }
+  },
+  {
+   "osm_id": 14423412825,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0537333,
+   "lon": 14.4021263,
+   "x": -122.8,
+   "z": -2032.476,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502099"
+   }
+  },
+  {
+   "osm_id": 14423412826,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0538773,
+   "lon": 14.4018111,
+   "x": -145.373,
+   "z": -2016.458,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "502098"
+   }
+  },
+  {
+   "osm_id": 14492167524,
+   "version": 2,
+   "kind": "street_lamp",
+   "lat": 50.0565176,
+   "lon": 14.4011203,
+   "x": -194.834,
+   "z": -1722.776,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "pole",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "504355"
+   }
+  },
+  {
+   "osm_id": 14492167529,
+   "version": 1,
+   "kind": "street_lamp",
+   "lat": 50.0565329,
+   "lon": 14.4009298,
+   "x": -208.476,
+   "z": -1721.074,
+   "tags": {
+    "highway": "street_lamp",
+    "lamp_mount": "bent_mast",
+    "lamp_type": "high_pressure_sodium",
+    "ref": "504354"
+   }
+  },
+  {
+   "osm_id": 12601967354,
+   "version": 2,
+   "kind": "recycling",
+   "lat": 50.0568031,
+   "lon": 14.403572,
+   "x": -19.263,
+   "z": -1691.023,
+   "tags": {
+    "amenity": "recycling",
+    "recycling:glass": "yes",
+    "recycling:paper": "yes",
+    "recycling:plastic": "yes",
+    "recycling_type": "container"
+   }
+  },
+  {
+   "osm_id": 12814200333,
+   "version": 1,
+   "kind": "recycling",
+   "lat": 50.0558127,
+   "lon": 14.4008698,
+   "x": -212.776,
+   "z": -1801.181,
+   "tags": {
+    "amenity": "recycling",
+    "recycling:glass": "yes",
+    "recycling:paper": "yes",
+    "recycling:plastic": "yes",
+    "recycling_type": "container"
+   }
+  },
+  {
+   "osm_id": 14349340783,
+   "version": 2,
+   "kind": "recycling",
+   "lat": 50.0531368,
+   "lon": 14.4026193,
+   "x": -87.494,
+   "z": -2098.825,
+   "tags": {
+    "amenity": "recycling",
+    "opening_hours": "24/7",
+    "recycling:beverage_cartons": "yes",
+    "recycling:glass": "yes",
+    "recycling:paper": "yes",
+    "recycling:plastic": "yes",
+    "recycling_type": "container",
+    "wheelchair": "limited"
+   }
+  },
+  {
+   "osm_id": 13447904241,
+   "version": 1,
+   "kind": "waste_basket",
+   "lat": 50.0524391,
+   "lon": 14.4046163,
+   "x": 55.525,
+   "z": -2176.431,
+   "tags": {
+    "amenity": "waste_basket"
+   }
+  },
+  {
+   "osm_id": 2148071856,
+   "version": 4,
+   "kind": "bus_stop",
+   "lat": 50.0527995,
+   "lon": 14.406118,
+   "x": 163.072,
+   "z": -2136.342,
+   "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "local_ref": "A",
+    "name": "Pod Děvínem",
+    "public_transport": "platform",
+    "ref:PID": "U468Z1P",
+    "shelter": "yes"
+   },
+   "road": {
+    "osm_way": 22091658,
+    "name": "Křížová",
+    "along_deg": 329.5,
+    "to_road_deg": 59.5,
+    "distance_m": 8.2
+   }
+  },
+  {
+   "osm_id": 2148071857,
+   "version": 4,
+   "kind": "bus_stop",
+   "lat": 50.0535958,
+   "lon": 14.4055888,
+   "x": 125.17,
+   "z": -2047.77,
+   "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "local_ref": "B",
+    "name": "Pod Děvínem",
+    "public_transport": "platform",
+    "ref:PID": "U468Z2P",
+    "shelter": "no"
+   },
+   "road": {
+    "osm_way": 22091658,
+    "name": "Křížová",
+    "along_deg": 326.9,
+    "to_road_deg": 236.9,
+    "distance_m": 7.2
+   }
+  }
+ ]
+}

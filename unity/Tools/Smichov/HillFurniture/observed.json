@@ -1,0 +1,71 @@
+{
+ "source": "IPR Praha, Ortofotomapa Prahy (leaf-off, flown March 2025), 60 x 60 m crops at 5 cm per pixel, CC BY, Datový podklad © IPR Praha. The images are not in the repository. Pixel (u, v) counts from the top left; the crop centre (600, 600) is the address point listed in the street survey. Image axes follow the S-JTSK grid, which is rotated 7.85 degrees from true north here, so the conversion rotates by that angle. Pole bases read by eye from the images, so positions are good to about 3 m (the same pole read in two overlapping images differs by up to 2.6 m).",
+ "lamps": [
+  {
+   "id": "PZ-L1",
+   "image": "PZ-12_1985-6",
+   "pixel": [
+    62,
+    410
+   ],
+   "x": -142.5,
+   "z": -1866.4,
+   "note": "Pole with one cobra head beside the wall on the building side, bend west of the PZ 6 house."
+  },
+  {
+   "id": "PZ-L2",
+   "image": "PZ-12_1985-6",
+   "pixel": [
+    410,
+    760
+   ],
+   "x": -122.9,
+   "z": -1881.3,
+   "note": "Pole with one cobra head at the kerb, same stretch."
+  },
+  {
+   "id": "PZ-L3",
+   "image": "PZ-16_1742-10",
+   "pixel": [
+    261,
+    347
+   ],
+   "x": -64.7,
+   "z": -1816.1,
+   "note": "Pole at the foot of the north wall, straight E-W stretch."
+  },
+  {
+   "id": "PZ-L4",
+   "image": "PZ-16_1742-10",
+   "pixel": [
+    742,
+    290
+   ],
+   "x": -41.3,
+   "z": -1810.0,
+   "note": "Pole at the foot of the north wall; also seen in PZ-22 at (525,740)."
+  },
+  {
+   "id": "PZ-L5",
+   "image": "PZ-16_1742-10",
+   "pixel": [
+    1042,
+    377
+   ],
+   "x": -25.8,
+   "z": -1812.2,
+   "note": "Pole beside the wall corner; also seen in PZ-22 at (840,775)."
+  },
+  {
+   "id": "PZ-L6",
+   "image": "PZ-25_2182-25",
+   "pixel": [
+    788,
+    724
+   ],
+   "x": 28.6,
+   "z": -1787.0,
+   "note": "Pole with cobra head at the foot of the north wall near the east end bend."
+  }
+ ]
+}

@@ -91,7 +91,8 @@ class LayerTest(unittest.TestCase):
                          ['Konvářce stone frontage', 'Konvářce garden edges',
                           'Konvářce garden planting', 'Konvářce HillHomes entrances',
                           'Konvářce HillHomes metal', 'Konvářce gated frontage', 'HillGates hedge',
-                          'Konvářce house entries', 'Konvářce house entries metal', 'Konvářce awning lamps'])
+                          'Konvářce house entries', 'Konvářce house entries metal', 'Konvářce awning lamps',
+                          'Konvářce street walls'])
         for m, texture, triangles in zip(packed[3:5] + packed[7:9], ('FacadeLime', 'Ironwork')*2,
                                          (60, 30, 852, 216), strict=True):
             self.assertEqual((m['part'], m['mode'], m['texture'], m['doubleSided'], m['ni']),
@@ -245,7 +246,7 @@ class LayerTest(unittest.TestCase):
 
     def test_soft_and_solid_files(self):
         rows = json.loads(layer.PROPOSED.read_text())
-        self.assertEqual(sorted(rows), ['garden', 'note', 'stone'])
+        self.assertEqual(sorted(rows), ['garden', 'note', 'stone', 'walls', 'walls_note', 'walls_top_m'])
         self.assertTrue(rows['stone'] and rows['garden'])
         for row in rows['stone'] + rows['garden']:
             self.assertEqual(len(row), 5)

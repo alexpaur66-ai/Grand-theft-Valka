@@ -136,7 +136,29 @@ Other packs: 0 vertices of Gardens, Bank, Fixtures or Houses inside the footprin
 
 ## Limits and not modelled
 
-- The boundary line, materials, heights and planting are artwork that suggests residential scale. They do not reproduce any real boundary. No photograph or street imagery was used.
+- The boundary line, materials, heights and planting of the gardens are artwork that suggests residential scale. They do not reproduce any real boundary. No photograph or street imagery was used for them. The street walls below are the one exception: their types come from photographs and aerials.
 - Hedging and planting are soft. Hard edging, fence posts and pots have collision. Pot bases and flower roots follow individual soil triangles on the slope.
 - The south continuation gaps (66 m left and 57 m right) are not modelled.
 - Not checked in a Unity editor or player.
+
+## Street walls (`walls.py`)
+
+![Four offline views of the street walls](views/walls.jpg)
+
+`walls.py` adds the walls and fences seen in photographs and in the March 2025 IPR Praha aerials. It is called from `layer.write_all`, so they are one more batch (`Konvářce street walls`, opaque `Smichov/FacadeLime`, vertex colours) in `Konvarce.bytes`. `layer.py --check` therefore rebuilds and compares them with the pack. `walls-source.json` holds the OSM way geometry the module reads; every other input is already committed (Ground, buildings, collision layers). Run `python3 -I unity/Tools/Smichov/Konvarce/walls.py` for a report per run; `views.py --walls` rewrites `views/walls.jpg`; `test_walls.py` checks the contacts.
+
+Each run follows the outer paving edge (0.6 m behind it) on one side of a mapped street, only on installed grass, and drops every piece within 0.45 m of an installed solid box, 0.6 m of a footprint, 0.25 m of paving or 0.35 m of an inferred door or garage approach, so access, drives and gates stay open. Every pier and panel steps with the grass triangles.
+
+| Run | Type | Status | Result |
+| --- | --- | --- | --- |
+| Pod Závěrkou, bend by no. 2 | pale stucco wall, piers | type observed (3D view, aerial); stretch and heights by design | 46 m of line, 3 contacts |
+| Pod Závěrkou, left going up, by no. 3 | buff brick plinth, piers, dark slat panels | type observed (photo c00, no coordinates); stretch by design | 27 m, 8 |
+| Pod Závěrkou, in front of 3a–3e | retaining wall with light piers, 0.6–2.2 m on the street side | observed (3D view); height by design | 51 m, 23 |
+| Na Konvářce, west of the climb to the top bend | black steel palisade on a low concrete wall, light pillars | type observed (photo c17); stretch by design | 239 m of line, 30 (most of the west side is taken by the garden layer) |
+| Na Konvářce, east, upper part | brick pillars, brown timber boards | type observed (photo c17); stretch by design | 43 m, 19 |
+| Na Konvářce, east, lower part | horizontal log retaining wall on grey steel posts | type observed (photo c17); stretch by design | 65 m, 16 |
+| OSM way 542664297 | stone-faced retaining wall | line **measured** (411 m in OSM, 342 m of it within 75 m of the drive line, 129 contacts built); lower side faces the viewer, height and finish by design | up to 3.0 m visible |
+
+The pack gains 8,892 triangles (one batch; the pack is 27,882 triangles, 618 kB compressed). Piers carry their own contacts; the slat, picket and board infill is solid in the contact boxes. The contacts are written to the new `walls` group of `proposed-collisions.json` (228 boxes with `walls_top_m` for `CameraTops.csv`). **`street.py` does not read this group yet** (it is outside this change), so until `Ground.bytes` is rebaked the walls are visible but not solid. `walls-street-patch.md` in the hand-off folder lists the two lines `street.py` needs. `neighbours()` already excludes the `walls` group from the garden layer's own clearance test after that bake.
+
+Not done: ivy on the brick wall, the red guard rail and chain-link of photo c00, the grey construction fence of photo c01, the 215 m and 301 m walls and the gate on the far side (OSM 542664294, 1532977110, 1503643182) and the real stairs (see `STEPS-PLAN.md` in the hand-off folder).

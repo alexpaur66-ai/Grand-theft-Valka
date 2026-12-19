@@ -33,6 +33,8 @@ Three more, from [DomovyLife](DomovyLife/README.md), are appended as rows 213–
 
 The five [HillLife](HillLife/README.md) routines occupy rows 216–220. Two residents walk the grades, one waits at an overlook and two talk beside the left garden opening on Na Konvářce at route 2,198–2,204 m. The hill study checks the pair's side of the road and the passage alongside them. `routes.py` reads the hill rows from `HillLife.csv` when generating the production crowd.
 
+Six more hill walkers arrive from Křížová and the Pod Děvínem junction and are not table rows. [`HillInflow`](../HillInflow/README.md) drives them as waiting-route residents on the mapped pavements, the 70-step stair and Pod Závěrkou, so `Promenades.csv` keeps every row and index.
+
 The Crowd check looks for nearby movement from the GT and on foot at eight points away from the original starts. A route reaches an endpoint and reverses on its own pavement. Regenerate the paths after changes to the pavements or collision data, then run both Crowd and FootTraffic.
 
 ## Waiting at Na Knížecí

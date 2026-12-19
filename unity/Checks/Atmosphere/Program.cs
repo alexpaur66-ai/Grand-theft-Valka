@@ -94,7 +94,9 @@ static class Program
             new Vector3(-76.976f, 36.232f, -1292.533f),
             new Vector3(-21.894f, 32.327f, -1262.582f)
         };
-        Check(field.Lights.Count == first + expected.Length, "Check fixture lamp count and lens colours");
+        // Twelve photo-based Pod Závěrkou lamps and 17 mapped hill lamps follow the return lamps
+        // in the same pack (HillFurniture/placements.json, evidence.json).
+        Check(field.Lights.Count == first + expected.Length + HillLamps, "Check fixture lamp count and lens colours");
         for (int i = 0; i < expected.Length; ++i)
         {
             var light = field.Lights[first + i];
@@ -107,6 +109,27 @@ static class Program
         var stop = new Vector2(-55.48f, -1280.239f);
         foreach (var light in field.Lights)
             Check(Vector2.DistanceSquared(stop, new Vector2(light.X, light.Z)) > 380, "Lamp spills onto the stop");
+    }
+
+    const int HillLamps = 12 + 17;
+
+    static void CheckHillLamps(LampField field, int first)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(Data("evidence.json")));
+        var mapped = doc.RootElement.GetProperty("nodes").EnumerateArray()
+            .Where(n => n.GetProperty("kind").GetString() == "street_lamp")
+            .Select(n => new Vector2(n.GetProperty("x").GetSingle(), n.GetProperty("z").GetSingle())).ToArray();
+        Check(mapped.Length == 17, $"Expected 17 mapped hill lamps, found {mapped.Length}");
+        var hill = field.Lights.Skip(first).Take(HillLamps).ToArray();
+        Check(hill.Length == HillLamps, "Hill lamps missing");
+        // Each mapped lamp keeps a lens within the pole shift (5.4 m) plus the 1.2 m arm.
+        foreach (var node in mapped)
+            Check(hill.Any(l => Vector2.Distance(node, new Vector2(l.X, l.Z)) < 7), $"No lens near mapped lamp {node}");
+        foreach (var lamp in hill)
+        {
+            var near = field.Select(lamp - new Vector3(0, 5, 0))[0];
+            Check(near == new Vector4(lamp, 1), $"Hill lamp {lamp} does not light the verge");
+        }
     }
 
     static void CheckHouseLights(LampField field, Vector3[] eyes)
@@ -169,6 +192,7 @@ static class Program
         ReadFixtures("Smichov/Fixtures");
         int fixtureCount = field.Lights.Count;
         CheckReturnLamps(field, firstFixture + 116);
+        CheckHillLamps(field, firstFixture + 116 + 9);
         ReadFixtures("Smichov/Konvarce");
         Check(field.Lights.Count == fixtureCount+2, "Expected exactly two house entry lights");
         var excluded = new LampField();

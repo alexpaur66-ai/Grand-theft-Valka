@@ -25,6 +25,8 @@ None fits our offline Python PD01 bake without adding Node or a port. The useful
 
 ## How the crowns are measured
 
+The study uses `foliage.siting(surround=False)`, the land-cover trees without the later [surround planting](../foliage-design.md). Its numbers describe the 135 trees measured here.
+
 * **Trees:** all 135 lindens and black locusts that `foliage.siting()` places between stations 2,068 and 2,430 m, the Na Konvářce climb used by the [frontage survey](../Konvarce/README.md). Tier 0: 28, tier 1: 80, tier 2: 27.
 * **View:** side-on, horizontal, from the nearest route point. Leaf cards are rasterised with their real UVs and the LeafCanopy alpha cutoff 0.47. Mip levels keep alpha coverage as the texture import asks (`mipMapsPreserveCoverage: 1`).
 * **Two distances:** 25 m and 60 m with the on-foot lens (67° vertical in `Runtime/PragueGame.cs`) on 1,080 rows, so 3.1 cm and 7.4 cm per pixel.
