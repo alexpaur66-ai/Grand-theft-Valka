@@ -47,6 +47,15 @@ unity/Tools/HillHeights and the Architecture studies.
 https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
 https://creativecommons.org/licenses/by/4.0/
 
+Datový podklad © IPR Praha. The far skyline beyond the outer blocks
+uses roof faces from IPR Praha Budovy 3D (sheets Prah 7-1, 7-2, 7-3,
+8-1, 8-2 and 8-3, model months August 2009 to March 2020), CC BY 4.0,
+clipped to OpenStreetMap outlines and set on the game's terrain.
+Window walls and colours are original artwork.
+https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools/Architecture/FarBand
+
 Surrounding terrain uses NASA/NGA Shuttle Radar Topography Mission data, collected
 in February 2000 and distributed by USGS. The climb is an estimate.
 https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm

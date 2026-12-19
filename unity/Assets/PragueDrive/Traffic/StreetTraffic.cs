@@ -61,6 +61,46 @@ namespace PragueDrive
         internal bool Shaken(int i) => drivers[i].Shock > 0;
         internal int Hits { get; private set; }
 
+        // Followers: extra cars that reuse a surveyed lane behind its own car,
+        // keep a following gap and never take the signal-controlled lane.
+        // Density picks how many tiers may enter; a car above the setting
+        // leaves only where the GT cannot see it.
+        internal int BaseCount { get; }
+        internal int FollowerTiers { get; }
+        int density;
+        internal int Density
+        {
+            get => density;
+            set => density = Math.Max(0, Math.Min(FollowerTiers, value));
+        }
+        internal const float FollowGap = 3f, StuckRelease = 6f;
+        static readonly float[] FollowerLane = { 0, 300, 160, 160 };
+        internal int Tier(int i) => drivers[i].Tier;
+        internal int Onstage
+        {
+            get
+            {
+                int n = 0;
+                foreach (var box in Boxes) if (box.HalfWidth > 0) n++;
+                return n;
+            }
+        }
+
+        /// <summary>The car on surveyed lane <paramref name="lane"/> closest to the
+        /// listener, so each of the eleven engine voices follows a real car.</summary>
+        internal int Voice(int lane, float x, float z)
+        {
+            int best = lane;
+            float nearest = float.MaxValue;
+            for (int i = 0; i < Count; i++)
+            {
+                if (drivers[i].Lane != drivers[lane].Lane || Boxes[i].HalfWidth <= 0) continue;
+                float dx = Boxes[i].X-x, dz = Boxes[i].Z-z, d = dx*dx + dz*dz;
+                if (d < nearest) { nearest = d; best = i; }
+            }
+            return best;
+        }
+
         /// <summary>Length in seconds of a horn that starts now for car i, or zero.</summary>
         internal float TakeHorn(int i)
         {
@@ -94,6 +134,9 @@ namespace PragueDrive
         {
             public readonly Point[] Lane;
             public readonly string Name;
+            public readonly int Tier;
+            public readonly Driver Lead;
+            public float Stuck;
             public JunctionDrive Junction;
             public readonly int Model;
             public double Station, Travel;
@@ -158,6 +201,17 @@ namespace PragueDrive
                 Speed = Lane[start].Limit;
             }
 
+            // A follower shares the lead's surveyed lane and starts offstage.
+            public Driver(Driver lead, int tier)
+            {
+                Lane = lead.Lane;
+                Name = lead.Name;
+                Model = (lead.Model + 2*tier + 1) % (CitySaloon + 1);
+                Tier = tier;
+                Lead = lead;
+                Station = End;
+            }
+
             Point At(int s) => Lane[Math.Max(0, Math.Min(End, s))];
 
             public DriveObstacle Pose(float s)
@@ -200,7 +254,7 @@ namespace PragueDrive
             }
         }
 
-        public StreetTraffic(string csv, DistrictGround ground, DriveObstacle[] tram)
+        public StreetTraffic(string csv, DistrictGround ground, DriveObstacle[] tram, int followerTiers = 0)
         {
             this.tram = tram ?? Array.Empty<DriveObstacle>();
             // Only long wall segments qualify as occluders. A lamp post, tree
@@ -229,12 +283,22 @@ namespace PragueDrive
             }
             if (header == null) throw new InvalidDataException("Empty traffic file.");
             routes.Add(new Driver(header, points));
+            BaseCount = routes.Count;
+            FollowerTiers = Math.Max(0, Math.Min(FollowerLane.Length - 1, followerTiers));
+            for (int tier = 1; tier <= FollowerTiers; ++tier)
+                for (int j = 0; j < BaseCount; ++j)
+                    if (routes[j].End >= FollowerLane[tier]) routes.Add(new Driver(routes[j], tier));
             drivers = routes.ToArray();
             Boxes = new DriveObstacle[Count];
             for (int i = 0; i < Count; ++i)
             {
                 var driver = drivers[i];
                 driver.ExtraGap = .9f * DriverVariation(i, 0);
+                if (driver.Lead != null)
+                {
+                    driver.Retry = 2.5f + .9f*(i - BaseCount);
+                    continue;
+                }
                 Boxes[i] = driver.Pose((float)driver.Station);
                 driver.UpdateCues();
             }
@@ -314,6 +378,7 @@ namespace PragueDrive
             d.Signal = 0;
             d.Junction?.Reset();
             d.Calm();
+            d.Stuck = 0;
             d.Retry = 2f + .63f*i;
             Boxes[i] = default;
         }
@@ -346,6 +411,11 @@ namespace PragueDrive
                 double station = d.Station;
                 bool onstage = Boxes[i].HalfWidth > 0;
                 if (Reactions && onstage) React(i, d, in gt, car.Speed, Min(.25f, seconds));
+                if (onstage && !Wanted(d) && Hidden(in gt, Boxes[i]))
+                {
+                    ParkOffstage(i);
+                    continue;
+                }
                 for (int k = 0; k < count; ++k)
                 {
                     if (Reactions) d.Settle(Dt);
@@ -404,6 +474,38 @@ namespace PragueDrive
             ++Hits;
         }
 
+        bool Wanted(Driver d) => d.Lead == null || (d.Tier <= density && d.Lead.Junction == null);
+
+        // Another car of any lane within gap of this box.
+        bool TrafficAt(in DriveObstacle box, int self, float gap)
+        {
+            for (int j = 0; j < Count; ++j)
+                if (j != self && Boxes[j].HalfWidth > 0 && Overlap(in box, Boxes[j], gap)) return true;
+            return false;
+        }
+
+        // Free distance to the next car ahead on the same surveyed lane.
+        float LeaderGap(int i, Driver d)
+        {
+            float gap = float.MaxValue;
+            for (int j = 0; j < Count; ++j)
+            {
+                var other = drivers[j];
+                if (j == i || other.Lane != d.Lane || Boxes[j].HalfWidth <= 0 || other.Station <= d.Station) continue;
+                gap = Min(gap, (float)(other.Station - d.Station) - 2*HalfLength - FollowGap);
+            }
+            return Max(0, gap);
+        }
+
+        // Room at the start of the lane for a whole car and its following gap.
+        bool LaneStartClear(int i, Driver d)
+        {
+            for (int j = 0; j < Count; ++j)
+                if (j != i && drivers[j].Lane == d.Lane && Boxes[j].HalfWidth > 0 &&
+                    drivers[j].Station < 4*HalfLength + FollowGap + 2) return false;
+            return true;
+        }
+
         void Terminal(int i, Driver d, in DriveObstacle gt)
         {
             d.Retry -= Dt;
@@ -414,8 +516,10 @@ namespace PragueDrive
                 if (Hidden(in gt, Boxes[i])) ParkOffstage(i);
                 return;
             }
+            if (!Wanted(d)) return;
             var origin = d.Pose(0);
             if (!Hidden(in gt, in origin) || RailTraffic(in origin, .8f)) return;
+            if (FollowerTiers > 0 && (TrafficAt(in origin, i, 1.5f) || !LaneStartClear(i, d))) return;
             d.Station = 0;
             d.Retry = 0;
             Boxes[i] = origin;
@@ -506,6 +610,7 @@ namespace PragueDrive
                     break;
                 }
             }
+            if (FollowerTiers > 0) gap = Min(gap, LeaderGap(i, d));
             // Budget this tick's trapezoidal travel before the final stop.
             double brake = Brake * .99, halfTickBrake = brake * Dt / 2;
             float target = Min(limit, (float)Math.Max(0, Math.Sqrt(Math.Max(0,
@@ -530,7 +635,20 @@ namespace PragueDrive
             var body = d.Displace(d.Pose((float)(d.Station + advance)));
             // Always test the actual walker, even for the final small nudge
             // and the rear corner sweeping behind a turning car.
-            if ((nearby && Overlap(in body, in gt, 0)) || (rails && RailTraffic(in body, 0))
+            bool jammed = FollowerTiers > 0 && TrafficAt(in body, i, 0);
+            if (jammed)
+            {
+                // Two lanes crossing can lock. A follower gives way by leaving
+                // once the GT cannot see it.
+                d.Stuck += Dt;
+                if (d.Lead != null && d.Stuck > StuckRelease && Hidden(in gt, in current))
+                {
+                    ParkOffstage(i);
+                    return;
+                }
+            }
+            else d.Stuck = 0;
+            if (jammed || (nearby && Overlap(in body, in gt, 0)) || (rails && RailTraffic(in body, 0))
                 || (foot.Active && Overlap(in body, in foot.Body, 0)))
             {
                 d.Speed = 0;

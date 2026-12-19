@@ -81,7 +81,9 @@ class Asphalt:
                 faces.append(tri)
         self.points = a = np.vstack(faces).astype(float)
         self.tree = sh.STRtree(sh.polygons(a))
-        heights = elevation(a[:, :, 0], a[:, :, 1]).astype("<f4").astype(float)
+        # Same heights as street.py, including its tile seam corrections.
+        from street import terrain, tile_seams
+        heights = terrain(a[:, :, 0], a[:, :, 1], tile_seams()).astype("<f4").astype(float)
         self.y0 = heights[:, 0]
         self.grad = np.linalg.solve(a[:, 1:] - a[:, :1], (heights[:, 1:]-heights[:, :1])[:, :, None])[:, :, 0]
 

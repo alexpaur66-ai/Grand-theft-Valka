@@ -359,14 +359,8 @@ def write_ground(parts):
     print('Ground',sum(len(p[1]) for p in parts),'surface triangles,',len(walls),'obstacles',flush=True)
 
 
-def build():
-    layers = make_layers()
-    original = district()
-    openings = Openings(original['road'])
-    meshes, ground, floor, pad = [], [], [], []
-    pad_levels = {}
-    recycling_pad = recycling.strip()
-    area = np.array([0.]*5)
+def tile_pieces(layers, original):
+    """(tile, kind code, triangles or None) in bake order for every tile and paving."""
     path = LineString(samples()[:,[1,3]])
     for shape in layers.values(): sh.prepare(shape)
     pieces = []
@@ -376,6 +370,24 @@ def build():
             # Preserve the exact triangulation and texture order elsewhere.
             local = layers if corridor.active(tile) else original
             pieces.append((tile, code, triangles(local[name], tile, near)))
+    return pieces
+
+
+def tile_seams():
+    """The seam corrections street.py applies, for checks that re-derive heights."""
+    pieces = tile_pieces(make_layers(), district())
+    return seam_heights([p for p in pieces if p[2] is not None])
+
+
+def build():
+    layers = make_layers()
+    original = district()
+    openings = Openings(original['road'])
+    meshes, ground, floor, pad = [], [], [], []
+    pad_levels = {}
+    recycling_pad = recycling.strip()
+    area = np.array([0.]*5)
+    pieces = tile_pieces(layers, original)
     seams = seam_heights([p for p in pieces if p[2] is not None])
     for tile, code, tri in pieces:
         key = str(tile[0])+' '+str(tile[1])
