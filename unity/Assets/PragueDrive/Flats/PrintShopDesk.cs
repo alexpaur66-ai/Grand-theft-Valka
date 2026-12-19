@@ -26,6 +26,19 @@ namespace PragueDrive
         internal T Hung { get; private set; }
         internal bool SampleHung { get; private set; }
         internal bool LightTable { get; private set; } = true;
+        // Off by default. When on, "sell photos" is one more choice after the
+        // sample print; confirming it only raises SellRequested for the caller.
+        internal bool SellOption
+        {
+            get => sellOption;
+            set
+            {
+                sellOption = value;
+                if (!value && State == Mode.Choosing && choice > recent.Count) choice = recent.Count;
+            }
+        }
+        bool sellOption;
+        bool sellRequested;
         internal int Count => recent.Count;
         // Read-only view for the Anděl desk contact sheet, newest first.
         internal T RecentAt(int i) => i >= 0 && i < recent.Count ? recent[i] : null;
@@ -39,13 +52,23 @@ namespace PragueDrive
         }
 
         // Options while choosing: kept photos newest first, then the sample.
-        int Options => recent.Count + 1;
+        int Options => recent.Count + 1 + (SellOption ? 1 : 0);
         internal bool ChoosingSample => State == Mode.Choosing && choice == recent.Count;
+        internal bool ChoosingSell => State == Mode.Choosing && SellOption && choice == recent.Count + 1;
+
+        // True once after the player confirms the sell choice.
+        internal bool TakeSellRequest()
+        {
+            bool asked = sellRequested;
+            sellRequested = false;
+            return asked;
+        }
         internal T Candidate => State == Mode.Choosing && choice < recent.Count ? recent[choice] : null;
 
         // The mount shows the candidate while choosing, otherwise the hung print.
-        internal T Showing => State == Mode.Choosing ? Candidate : Hung;
-        internal bool ShowingSample => State == Mode.Choosing ? ChoosingSample : SampleHung;
+        // While choosing to sell, the wall keeps what already hangs there.
+        internal T Showing => State == Mode.Choosing && !ChoosingSell ? Candidate : Hung;
+        internal bool ShowingSample => State == Mode.Choosing && !ChoosingSell ? ChoosingSample : SampleHung;
 
         internal void Keep(T photo)
         {
@@ -77,6 +100,7 @@ namespace PragueDrive
         {
             if (State == Mode.Choosing)
             {
+                if (ChoosingSell) return "E   Sell photos    T   Next    Esc   Cancel";
                 string what = ChoosingSample ? "sample"
                     : "photo " + (choice + 1) + " of " + recent.Count;
                 return "E   Print " + what + "    T   Next    Esc   Cancel";
@@ -96,6 +120,12 @@ namespace PragueDrive
                 choice = 0;
                 return recent.Count == 0 ? "No photos this drive    /    E for a sample print"
                                          : "Choose a photo    /    T next    ·    E print";
+            }
+            if (ChoosingSell)
+            {
+                State = Mode.Browsing;
+                sellRequested = true;
+                return "";
             }
             var previous = Hung;
             if (ChoosingSample)
@@ -118,6 +148,7 @@ namespace PragueDrive
         {
             if (State != Mode.Choosing) return "";
             choice = (choice + 1) % Options;
+            if (ChoosingSell) return "Sell photos";
             return ChoosingSample ? "Sample print" : "Photo " + (choice + 1) + " of " + recent.Count;
         }
 

@@ -41,11 +41,15 @@ namespace PragueDrive
         string ShopPrompt()
         {
             if (inspecting) return "E or Esc    Close the print";
+            SyncSell();
             string target = ShopTarget();
             return target switch
             {
                 Print => desk.Hung || desk.SampleHung ? "E    Inspect the print" : "E    Look at the prints",
                 Cameras => "E    Look at the cameras",
+                _ when desk.ChoosingSell => Sales.Prompt(Wallet.Text),
+                Counter when Sales.Enabled && desk.State == PrintShopDesk<Texture2D>.Mode.Browsing =>
+                    "E    Order a print or sell photos",
                 _ => desk.Prompt(target == Counter, target == Table)
             };
         }
@@ -56,9 +60,11 @@ namespace PragueDrive
             switch (ShopTarget())
             {
                 case Counter:
+                    SyncSell();
                     bool confirmed = desk.State == PrintShopDesk<Texture2D>.Mode.Choosing;
                     string order = desk.Use();
                     ShowShopPrint();
+                    if (desk.TakeSellRequest()) return Sales.Sell(Wallet);
                     if (confirmed)
                     {
                         var paper = desk.SampleHung ? SamplePrint() : desk.Hung;
@@ -84,6 +90,7 @@ namespace PragueDrive
         internal string NextShopPhoto()
         {
             if (ShopTarget() != Counter) return "E    Choose a print at the counter";
+            SyncSell();
             string message = desk.Next();
             if (message.Length == 0) return "E    Choose a print at the counter";
             ShowShopPrint();

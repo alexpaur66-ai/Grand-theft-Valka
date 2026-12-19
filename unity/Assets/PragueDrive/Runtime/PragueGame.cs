@@ -112,6 +112,7 @@ namespace PragueDrive
         VolumeProfile film;
         PragueAtmosphere atmosphere;
         PresentLook present;
+        QualityPreset quality;
         ShelterLight shelterLight;
         CoveredBay garageBay;
         StreetShower shower;
@@ -265,6 +266,7 @@ namespace PragueDrive
             RenderSettings.skybox = sky;
             atmosphere = new PragueAtmosphere(sun);
             present = new PresentLook(film, atmosphere);
+            quality = new QualityPreset();
         }
 
         static TextAsset Data(string id) => Resources.Load<TextAsset>("Smichov/" + id)
@@ -360,6 +362,7 @@ namespace PragueDrive
                             sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
                                                   Data("CameraTops").text);
                             rig = new DriveCamera(lens, ground, sight);
+                            RestoreFeel();
                             var covered = Resources.Load<TextAsset>("Smichov/CoveredLighting");
                             garageBay = CoveredBay.Read(covered ? covered.text : null);
                             shelterLight = new ShelterLight(garageBay);
@@ -368,11 +371,12 @@ namespace PragueDrive
                             PhotoGuide = new PhotoWalk(Data("PhotoStops").text);
                             foreach (var mark in PhotoGuide.Stops)
                                 Places.AddWalkStop(mark.Name, "Photo", new System.Numerics.Vector2(mark.Eye.X, mark.Eye.Z), "foto");
-                            photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto, PhotoGuide);
+                            photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto, PhotoGuide, flats.NotePhoto);
                             Status = "Opening the tram stop";
                             break;
                         case 9:
-                            crowd = new StreetCrowd(art, transform, ground, sight) { Knockdowns = true, Density = DefaultCrowdDensity };
+                            crowd = new StreetCrowd(art, transform, ground, sight, streetPeople: true) { Knockdowns = true, Density = DefaultCrowdDensity };
+                            SetUpGrit();
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
@@ -835,6 +839,15 @@ namespace PragueDrive
             messageLeft = 2.45f;
         }
 
+        // Semicolon (;): distant city bed, day birds, night dogs and sirens. On by default.
+        internal bool CityAmbienceOn { get; private set; } = true;
+        void ToggleCityAmbience()
+        {
+            CityAmbienceOn = !CityAmbienceOn;
+            Show(CityAmbienceOn ? "City ambience on" : "City ambience off");
+            Mix();
+        }
+
         void Mix(float stepSeconds = 0)
         {
             if (!CanHorn) hornEngaged = false;
@@ -843,6 +856,7 @@ namespace PragueDrive
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
             if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors || InPrintShop || InCafe, paused, false, 0, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
+            sound.City = CityAmbienceOn;
             sound.Morning = LightPreset == PragueAtmosphere.Look.Morning && !Raining;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             var p = Person;
@@ -951,14 +965,19 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.V)) ToggleSound();
             if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
             if (Input.GetKeyDown(KeyCode.F3)) ToggleRain();
+            if (Input.GetKeyDown(KeyCode.Semicolon)) ToggleCityAmbience();
             if (Input.GetKeyDown(KeyCode.F6)) CycleTrafficTemper();
             if (Input.GetKeyDown(KeyCode.F7)) CycleStreetDensity();
+            if (Input.GetKeyDown(KeyCode.F10)) ToggleGrit();
+            FeelKeys();
+            if (Input.GetKeyDown(KeyCode.F11) && flats != null) Show(flats.TogglePhotoJob());
             if (Input.GetKeyDown(KeyCode.K))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
                 Show(cameraData.renderPostProcessing ? "Cinematic lens" : "Clear lens");
             }
             if (Input.GetKeyDown(KeyCode.F4)) Show(present.Toggle());
+            if (Input.GetKeyDown(KeyCode.F12)) Show("Picture quality: " + quality.Cycle());
             for (int i = 0; i < Destinations.Length; i++)
             {
                 if (!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i))) continue;
@@ -1133,6 +1152,7 @@ namespace PragueDrive
             else if (!Indoors && !InTransit && !seats.Active) junctionPlayer.WalkAt(walk.X, walk.Z);
             else junctionPlayer.Reset();
             junction.Tick(dt, false, SignalDaylight);
+            TickGritLight();
             vehicles.Step(Car, dt, body);
             SoundTrafficHorns();
             platformDisplays.Step(dt);
@@ -1287,9 +1307,11 @@ namespace PragueDrive
             skids?.Dispose();
             shelterLight?.Dispose();
             present?.Dispose();
+            quality?.Dispose();
             atmosphere?.Dispose();
             flats?.Dispose();
             crowd?.Dispose();
+            grit?.Dispose();
             junction?.Dispose();
             trafficView?.Dispose();
             art?.Dispose();

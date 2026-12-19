@@ -13,6 +13,9 @@ namespace PragueDrive
         readonly PhotoCamera orbit;
         readonly Action<Texture2D> printed;
         readonly PhotoWalk guide;
+        // Asked once per framed photo of a listed view: title and light in,
+        // what the shop would pay out (-1 when the photo job is off).
+        readonly Func<string, string, int> quoted;
         PhotoWalk.Stop mark;
         System.Numerics.Vector3 Eye => new System.Numerics.Vector3(origin.x, origin.y, origin.z);
         bool Framed => mark != null && mark.Framed(Eye, yaw, pitch, focal, lens.aspect);
@@ -33,9 +36,11 @@ namespace PragueDrive
         string notice;
         float noticeUntil;
 
-        public PhotoMode(MonoBehaviour host, Camera lens, DistrictGround ground, SightLine sight, Action<Texture2D> printed, PhotoWalk guide)
+        public PhotoMode(MonoBehaviour host, Camera lens, DistrictGround ground, SightLine sight, Action<Texture2D> printed, PhotoWalk guide,
+            Func<string, string, int> quoted = null)
         {
             this.printed = printed;
+            this.quoted = quoted;
             this.guide = guide;
             this.host = host;
             this.lens = lens;
@@ -183,12 +188,18 @@ namespace PragueDrive
                     byte[] png = shot.EncodeToPNG();
                     string name = PhotoAlbum.Save(Application.persistentDataPath, utc, png);
                     Show("Saved   /   " + PhotoAlbum.Folder + "   /   " + name);
-                    if (Framed && guide.Add(mark))
+                    bool framed = Framed;
+                    bool newView = framed && guide.Add(mark);
+                    if (newView)
                     {
                         Show($"{mark.Title}    /    {guide.Total} of {guide.Stops.Length} views saved");
                         try { PlayerPrefs.SetInt(PhotoWalk.Key, guide.Saved); }
                         catch (PlayerPrefsException) { Show("Saved PNG    /    Photo progress is temporary"); }
                     }
+                    int offer = framed && quoted != null ? quoted(mark.Title, mark.Light) : -1;
+                    if (offer >= 0)
+                        Show(newView ? notice + $"    /    Fotografie pays {Wallet.Format(offer)}"
+                            : $"{mark.Title}    /    Fotografie pays {Wallet.Format(offer)}");
                     try { printed(shot); }
                     catch (Exception) { Show("Saved the PNG    /    Frame preview unavailable"); }
                 }
