@@ -369,7 +369,8 @@ namespace PragueDrive
                             Status = "Opening the tram stop";
                             break;
                         case 9:
-                            crowd = new StreetCrowd(art, transform, ground, sight) { Knockdowns = true, Density = DefaultCrowdDensity };
+                            crowd = new StreetCrowd(art, transform, ground, sight, streetPeople: true) { Knockdowns = true, Density = DefaultCrowdDensity };
+                            SetUpGrit();
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
@@ -949,6 +950,7 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.F3)) ToggleRain();
             if (Input.GetKeyDown(KeyCode.F6)) CycleTrafficTemper();
             if (Input.GetKeyDown(KeyCode.F7)) CycleStreetDensity();
+            if (Input.GetKeyDown(KeyCode.F10)) ToggleGrit();
             if (Input.GetKeyDown(KeyCode.K))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
@@ -1128,6 +1130,7 @@ namespace PragueDrive
             else if (!Indoors && !InTransit && !seats.Active) junctionPlayer.WalkAt(walk.X, walk.Z);
             else junctionPlayer.Reset();
             junction.Tick(dt, false, SignalDaylight);
+            TickGritLight();
             vehicles.Step(Car, dt, body);
             SoundTrafficHorns();
             platformDisplays.Step(dt);
@@ -1284,6 +1287,7 @@ namespace PragueDrive
             atmosphere?.Dispose();
             flats?.Dispose();
             crowd?.Dispose();
+            grit?.Dispose();
             junction?.Dispose();
             trafficView?.Dispose();
             art?.Dispose();
