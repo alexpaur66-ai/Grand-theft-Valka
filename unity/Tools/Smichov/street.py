@@ -258,6 +258,10 @@ def wall_boxes(points, *, closed=True):
 # Preserve all pre-existing PG01 indices. The original street cars and the
 # SouthCourt selection precede the gardens. Later Fleet sections follow them.
 STREET_FLEET_COUNT = 62
+# The four Na Konvářce hatchbacks keep their early place in the obstacle stream.
+# Surveyed parked cars after them (Fleet/survey_rows.py) are appended last, so
+# every pinned prefix in check_route_heights.py still matches.
+HILL_FLEET_COUNT = 4
 # The hill passes append rows to these two layers. Only the earlier rows keep
 # their original place in PG01; the later ones follow the gate contacts.
 FIXTURE_ORIGINAL_COUNT = 442
@@ -327,7 +331,7 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
     if len(boxes) != recycling.COUNT:
         raise ValueError('Missing recycling contacts. Rebuild DomovyLife first.')
     result.extend(boxes)
-    result.extend(extra_cars)
+    result.extend(extra_cars[:HILL_FLEET_COUNT])
     # Append the porch cheek after the established collision groups.
     source = Path(__file__).parent / 'HillHomes/proposed-collisions.json'
     result.extend(json.loads(source.read_text(encoding='utf-8'))['cheek'])
@@ -348,6 +352,8 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
     # Hill furniture first, then hill planting, after every earlier contact.
     for rows in hill_rows:
         result.extend(rows)
+    # Surveyed parked cars close the stream.
+    result.extend(extra_cars[HILL_FLEET_COUNT:])
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 

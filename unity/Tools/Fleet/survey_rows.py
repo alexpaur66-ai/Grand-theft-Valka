@@ -26,10 +26,10 @@ SURVEY_ROWS = [
     ("Pod Závěrkou", -38.5, -1814.0, "saloon", "observed"),
     ("Pod Závěrkou", -33.1, -1813.5, "hatch", "observed"),
     ("Pod Závěrkou", -28.2, -1813.0, "estate", "observed"),
-    # Krizova, east kerb going up from Pod Devinem (x set 2.5 m east of the centreline to pick the side): the photo c04 shows a dense row seen
-    # dimly; the street cars hold three. Four more are placed by design to extend it.
-        ("Křížová", 137.6, -1731.6, "hatch", "design"),
-    ("Křížová", 141.0, -1722.2, "saloon", "design"),
-    ("Křížová", 144.3, -1712.7, "hatch", "design"),
-    ("Křížová", 147.1, -1703.1, "estate", "design"),
+    # Krizova, east kerb going up from Pod Devinem: four design rows (137.6,-1731.6),
+    # (141.0,-1722.2), (144.3,-1712.7), (147.1,-1703.1) were dropped. Two of them
+    # fitted parking.py, but the Krizova uphill/downhill passing-traffic lanes
+    # (Traffic/bake.py, Lanes.csv) run between the existing fleet cars and hit the
+    # new cars (Checks/Traffic, lane 9). Moving those lanes means rebaking Lanes.csv,
+    # which the sound voices and replay tape depend on, so no Krizova car is added.
 ]
