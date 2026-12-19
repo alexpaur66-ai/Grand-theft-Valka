@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PD>../../Assets/PragueDrive</PD>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(PD)/Simulation/*.cs;$(PD)/Walking/*.cs;$(PD)/Geography/*.cs;$(PD)/Packs/MeshPack.cs" />
+    <Compile Include="$(PD)/Vehicles/TakeParked/ParkedBodies.cs;$(PD)/Vehicles/TakeParked/TakeParkedFleet.cs;$(PD)/Vehicles/TakeParked/ParkedMask.cs;$(PD)/Vehicles/TakeParked/WalkIndexPatch.cs" />
+    <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Smichov/WalkSteps.csv;$(PD)/Resources/Fleet/Parked.bytes;../../Tools/Smichov/data/fleet-collisions.json"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
