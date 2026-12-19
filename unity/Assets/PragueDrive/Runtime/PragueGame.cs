@@ -44,6 +44,8 @@ namespace PragueDrive
         internal bool CanEnter => OnFoot && !InTransit && !Indoors && !seats.Active && walk.CanEnter;
         internal bool Indoors => flats?.Inside != null;
         internal bool InPrintShop => flats?.InShop == true;
+        internal bool InCafe => flats?.InCafe == true;
+        internal int Crowns => flats?.Wallet.Crowns ?? Wallet.Start;
         internal bool ChoosingWallPrint => flats?.ChoosingWallPrint == true;
         internal bool ChoosingPrint => flats?.ChoosingPrint == true;
         internal Texture2D InspectedPrint => flats?.InspectedPrint;
@@ -84,7 +86,7 @@ namespace PragueDrive
                 return InteractKey + "    Open the door     /     " + EnterKey + "    Get in";
             }
         }
-        internal CarRadio Receiver => InPrintShop ? null : Indoors ? flats.Stereo : Radio;
+        internal CarRadio Receiver => InPrintShop || InCafe ? null : Indoors ? flats.Stereo : Radio;
         WalkModel Person => flats?.Person ?? walk;
         internal bool Manoeuvring => !OnFoot && (Held(KeyCode.LeftShift) || Held(KeyCode.RightShift));
         internal float CarDistance => OnTram ? Vector2.Distance(new Vector2(Car.X, Car.Z),
@@ -344,8 +346,9 @@ namespace PragueDrive
                             var lanes = Resources.Load<TextAsset>("Traffic/Lanes");
                             if (!lanes) throw new InvalidOperationException("Missing passing-car data.");
                             vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text,
-                                new StreetTram(art, transform, ground, returnService: true));
+                                new StreetTram(art, transform, ground, returnService: true), StreetDensityTiers);
                             vehicles.Traffic.Reactions = true;
+                            vehicles.Traffic.Density = DefaultCrowdDensity;
                             junction = new AndelSignals(transform, Resources.Load<Shader>("Shaders/PragueSurface"),
                                                             (x, z) => ground.Sample(x, z).Height);
                             vehicles.Signals(junction.Controller, junction.Occupancy);
@@ -369,7 +372,7 @@ namespace PragueDrive
                             Status = "Opening the tram stop";
                             break;
                         case 9:
-                            crowd = new StreetCrowd(art, transform, ground, sight) { Knockdowns = true };
+                            crowd = new StreetCrowd(art, transform, ground, sight) { Knockdowns = true, Density = DefaultCrowdDensity };
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
@@ -838,7 +841,7 @@ namespace PragueDrive
             if (!sound) return;
             bool paused = lostFocus || State != Mode.Driving;
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
-            if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors || InPrintShop, paused, false, 0, Levels);
+            if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors || InPrintShop || InCafe, paused, false, 0, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
             sound.Morning = LightPreset == PragueAtmosphere.Look.Morning && !Raining;
             // DriveSynth converts the master fader to linear gain with v^1.5.
@@ -949,6 +952,7 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
             if (Input.GetKeyDown(KeyCode.F3)) ToggleRain();
             if (Input.GetKeyDown(KeyCode.F6)) CycleTrafficTemper();
+            if (Input.GetKeyDown(KeyCode.F7)) CycleStreetDensity();
             if (Input.GetKeyDown(KeyCode.K))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
@@ -1052,9 +1056,10 @@ namespace PragueDrive
                     string next = flats.NextShopPhoto();
                     if (!ChoosingPrint) Show(next);
                 }
+                else if (InCafe) Show(flats.NextCafeItem());
                 else Show(flats.Music(false));
             }
-            else if (Indoors && !InPrintShop && (Pressed(KeyCode.N) || foot.Has(WalkCommand.Music))) Show(flats.Music(true));
+            else if (Indoors && !InPrintShop && !InCafe && (Pressed(KeyCode.N) || foot.Has(WalkCommand.Music))) Show(flats.Music(true));
             if (!OnFoot && Input.GetKeyDown(KeyCode.Z))
             {
                 if (Car.BodySpeed <= WalkModel.MaxExitSpeed)
@@ -1137,7 +1142,12 @@ namespace PragueDrive
             if (OnFoot)
             {
                 Walk(dt, foot);
-                if (Indoors) flats.Step(dt);
+                if (Indoors)
+                {
+                    flats.Step(dt);
+                    string news = flats.TakeNews();
+                    if (news.Length > 0) Show(news);
+                }
             }
             else
             {
@@ -1230,7 +1240,7 @@ namespace PragueDrive
             }
             if (sky && atmosphere != null) sky.SetFloat(CloudCoverage, atmosphere.Coverage(rain));
             var coach = PassengerTram;
-            shower?.Sync(lens, Car, Ride, DriveTime, InPrintShop ? 0 : rain, coach?.Saloon,
+            shower?.Sync(lens, Car, Ride, DriveTime, InPrintShop || InCafe ? 0 : rain, coach?.Saloon,
                          coach?.Speed ?? 0, coach != null);
             UpdateMirrors();
         }

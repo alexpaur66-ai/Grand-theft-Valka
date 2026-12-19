@@ -42,16 +42,32 @@ namespace PragueDrive
         void Witness(Resident victim)
         {
             foreach (var other in Residents)
-                if (other != victim && !other.Knocked && !other.Seated && !other.UsesWaitingRoute &&
+                if (other != victim && !other.Dormant && !other.Knocked && !other.Seated && !other.UsesWaitingRoute &&
                     Vector2.DistanceSquared(other.Position, victim.Position) < 16*16)
                     other.Flee(this, victim.Position);
         }
 
+        // Extra walkers for a busier street. Each tier adds at most one
+        // companion per pavement walker, on a parallel line that passes the
+        // same pavement, tram and obstacle tests. Density picks how many
+        // tiers are awake; the rest are skipped and never drawn.
+        internal int CompanionTiers { get; }
+        int density;
+        internal int Density
+        {
+            get => density;
+            set => density = Math.Clamp(value, 0, CompanionTiers);
+        }
+        internal int AwakeCount { get; private set; }
+        static readonly float[] CompanionOffsets = { .8f, -.8f, 1.2f, -1.2f, .6f, -.6f };
+
         internal StreetLife(string csv, DistrictGround ground, string tram, string returnTram = null,
-                            Resident[] waiting = null)
+                            Resident[] waiting = null, int companionTiers = 0)
         {
             Ground = ground;
             Track = ReadTracks(tram, returnTram);
+            IndexRefugeObstacles();
+            CompanionTiers = Math.Clamp(companionTiers, 0, 3);
             var rows = new List<Resident>();
             using var input = new StringReader(csv);
             if (input.ReadLine()?.TrimStart('\ufeff') != "style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase")
@@ -72,6 +88,7 @@ namespace PragueDrive
                     int.Parse(fields[1], CultureInfo.InvariantCulture), F(2), F(3), F(4), F(5),
                     new Vector2(F(6), F(7)), new Vector2(F(8), F(9)), F(10), F(11)));
             }
+            AddCompanions(rows);
             RouteCount = rows.Count;
             if (waiting != null) rows.AddRange(waiting);
             Residents = rows.ToArray();
@@ -85,7 +102,58 @@ namespace PragueDrive
                     throw new InvalidDataException("A conversation needs two residents.");
                 person.Partner = Residents[partner];
             }
-            IndexRefugeObstacles();
+        }
+
+        void AddCompanions(List<Resident> rows)
+        {
+            int count = rows.Count;
+            for (int tier = 1; tier <= CompanionTiers; tier++)
+            for (int i = 0; i < count; i++)
+            {
+                var r = rows[i];
+                if (r.Role != 0) continue;
+                Vector2 along = Vector2.Normalize(r.End - r.Start);
+                Vector2 right = new Vector2(along.Y, -along.X);
+                foreach (float offset in CompanionOffsets)
+                {
+                    Vector2 shift = right * (tier % 2 == 1 ? offset : -offset);
+                    Vector2 a = r.Start + shift, b = r.End + shift;
+                    if (!CompanionPath(a, b)) continue;
+                    float start = (r.StartFraction + tier/(CompanionTiers+1f)) % 1;
+                    rows.Add(new Resident((r.Style + 4*tier + 1) % 12, 0, r.Size, r.Build,
+                        Math.Min(2, r.Pace * (.88f + .09f*tier)), start, a, b, 0, (r.Phase + .37f*tier) % 1) { Tier = tier });
+                    break;
+                }
+            }
+        }
+
+        // A companion line must stay on the pavement with the same margins as a
+        // retreat, keep 2.6 m from the tram and clear every district box.
+        bool CompanionPath(Vector2 a, Vector2 b)
+        {
+            Vector2 leg = b - a;
+            int n = Math.Max(1, (int)Ceiling(leg.Length()/.4f));
+            const float margin = .38f;
+            for (int i = 0; i <= n; i++)
+            {
+                Vector2 p = a + leg*(i/(float)n);
+                if (Ground.Sample(p.X, p.Y).Kind != DriveSurfaceKind.Sidewalk ||
+                    Ground.Sample(p.X-margin, p.Y).Kind != DriveSurfaceKind.Sidewalk ||
+                    Ground.Sample(p.X+margin, p.Y).Kind != DriveSurfaceKind.Sidewalk ||
+                    Ground.Sample(p.X, p.Y-margin).Kind != DriveSurfaceKind.Sidewalk ||
+                    Ground.Sample(p.X, p.Y+margin).Kind != DriveSurfaceKind.Sidewalk) return false;
+                foreach (var rail in Track)
+                    if (Vector2.DistanceSquared(rail, p) < 2.6f*2.6f) return false;
+                if (!refugeObstacles.TryGetValue((RefugeCell(p.X), RefugeCell(p.Y)), out var entries)) continue;
+                foreach (int index in entries)
+                {
+                    var box = Ground.Obstacles[index];
+                    Vector2 d = p - new Vector2(box.X, box.Z);
+                    if (Abs(d.X*box.C-d.Y*box.S) < box.HalfWidth+.55f &&
+                        Abs(d.X*box.S+d.Y*box.C) < box.HalfLength+.55f) return false;
+                }
+            }
+            return true;
         }
 
         static int RefugeCell(float coordinate) => (int)Floor(coordinate / RefugeCellSize);
@@ -157,14 +225,22 @@ namespace PragueDrive
             // remains a parked obstacle and no invisible walker occupies the stop.
             Vector2 observer = passenger ?? (onFoot ? new Vector2(walker.X, walker.Z) : car.Position);
             bool active = false;
+            int awake = 0;
             for (int i = 0; i < RouteCount; i++)
             {
                 Resident resident = Residents[i];
+                if (!resident.Wake(resident.Tier <= density))
+                {
+                    Boxes[i] = default;
+                    continue;
+                }
+                awake++;
                 resident.Step(this, car, walker, onFoot, observer, dt);
                 Boxes[i] = resident.Visible ? resident.Contact : default;
                 active |= resident.Yielding;
                 anyYielding |= active;
             }
+            AwakeCount = awake;
             anyYielding = active;
         }
 
@@ -256,6 +332,19 @@ namespace PragueDrive
             internal readonly Vector2 Start, End;
             internal readonly float SeatHeight;
             internal readonly bool UsesWaitingRoute;
+            internal int Tier { get; set; }
+            internal bool Dormant { get; private set; }
+            internal float StartFraction => length > 0 ? initial/length : 0;
+
+            // Returns whether the resident takes part this frame. A companion
+            // woken by a density change starts fresh from its route.
+            internal bool Wake(bool awake)
+            {
+                if (awake == !Dormant) return awake;
+                Dormant = !awake;
+                if (awake) Reset();
+                return awake;
+            }
             readonly DriveObstacle legs;
             internal bool Seated => Role == 4;
             internal bool AtLocker => Role == 5 && !Yielding;
@@ -297,7 +386,7 @@ namespace PragueDrive
             internal float WaitingWeight { get; private set; }
             internal float WaitingLook { get; private set; }
             internal int Batch => 2*Style + (DistanceSquared <= 20*20 ? 0 : 1);
-            internal bool Visible => !waitingBelow && !obscured && !obscuredByWalker && DistanceSquared <= 120*120;
+            internal bool Visible => !Dormant && !waitingBelow && !obscured && !obscuredByWalker && DistanceSquared <= 120*120;
             internal Resident Partner { get; set; }
             internal int Conversation => Yielding || (Partner?.Yielding ?? false) ? 0 :
                 Role == 2 ? -1 : Role == 3 ? 1 : 0;
@@ -488,7 +577,7 @@ namespace PragueDrive
                 // an empty walking lane. Keep their path back open.
                 if (street.anyYielding || street.WaitingYielding)
                     foreach (var other in street.Residents)
-                        if (other.Yielding && !other.waitingBelow && other.Occupies(future))
+                        if (other.Yielding && !other.Dormant && !other.waitingBelow && other.Occupies(future))
                         {
                             acceleration = 0;
                             return;
@@ -535,7 +624,7 @@ namespace PragueDrive
                         ground.Sample(p.X, p.Y-margin).Kind != DriveSurfaceKind.Sidewalk ||
                         ground.Sample(p.X, p.Y+margin).Kind != DriveSurfaceKind.Sidewalk) return false;
                     foreach (var other in street.Residents)
-                        if (other != this && !other.waitingBelow && Vector2.DistanceSquared(p,other.home) < 7*7 && other.Occupies(p))
+                        if (other != this && !other.Dormant && !other.waitingBelow && Vector2.DistanceSquared(p,other.home) < 7*7 && other.Occupies(p))
                             return false;
                 }
                 if (!street.refugeObstacles.TryGetValue((RefugeCell(start.X), RefugeCell(start.Y)), out var entries))
