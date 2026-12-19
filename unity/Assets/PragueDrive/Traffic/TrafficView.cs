@@ -16,6 +16,28 @@ namespace PragueDrive
         readonly Rig[] rigs;
         bool disposed;
 
+        // Model 3 is the crossover, whose baked finish is grey (7b8289). The
+        // nth crossover on the road takes finish n % 4 below, as a multiplier
+        // on that baked vertex colour so the dark roof and trim stay dark.
+        // Design colours: grey, white, black, mid blue (see MotorPool README).
+        const int CrossoverModel = 3;
+        static readonly byte[] CrossoverBaked = { 0x7b, 0x82, 0x89 };
+        static readonly byte[][] CrossoverFinishes =
+        {
+            null,
+            new byte[] { 0xe4, 0xe6, 0xe3 },
+            new byte[] { 0x22, 0x27, 0x2c },
+            new byte[] { 0x34, 0x50, 0x6b }
+        };
+
+        internal static Vector4? CrossoverTint(int nth)
+        {
+            var finish = CrossoverFinishes[nth % CrossoverFinishes.Length];
+            if (finish == null) return null;
+            return new Vector4((float)finish[0] / CrossoverBaked[0], (float)finish[1] / CrossoverBaked[1],
+                (float)finish[2] / CrossoverBaked[2], 1);
+        }
+
         public TrafficView(MeshLibrary art, Transform parent, DistrictGround ground, StreetTraffic traffic)
         {
             if (art == null) throw new ArgumentNullException(nameof(art));
@@ -28,14 +50,15 @@ namespace PragueDrive
                 var templates = art.Load("Traffic/Motors", root);
                 templates.SetActive(false);
                 var contact = Require(templates.transform, "shadow");
-                int hatches = 0;
+                int hatches = 0, crossovers = 0;
                 for (int i = 0; i < rigs.Length; i++)
                 {
                     int model = traffic.Model(i);
                     var template = Require(templates.transform, "m" + model);
                     Transform trim = model == 0 && hatches++ % 2 == 1
                         ? Require(templates.transform, "hatchTrim") : null;
-                    rigs[i] = new Rig(Child("Motor " + i, root), template, contact, model, trim);
+                    rigs[i] = new Rig(Child("Motor " + i, root), template, contact, model, trim,
+                        model == CrossoverModel ? crossovers++ : -1);
                 }
                 Sync(0);
             }
@@ -134,7 +157,7 @@ namespace PragueDrive
             float lastBrake = -1;
             float previousX = float.NaN, previousZ, previousYaw, previousRoll, previousSteer;
 
-            public Rig(Transform root, Transform template, Transform contact, int model, Transform trim)
+            public Rig(Transform root, Transform template, Transform contact, int model, Transform trim, int crossover)
             {
                 this.root = root;
                 axle = Axles[model];
@@ -149,6 +172,13 @@ namespace PragueDrive
                     foreach (Transform part in trim)
                         Require(body, part.name).GetComponent<MeshFilter>().sharedMesh =
                             part.GetComponent<MeshFilter>().sharedMesh;
+                }
+                if (crossover >= 0 && CrossoverTint(crossover) is Vector4 paint)
+                {
+                    // SetVector skips the sRGB conversion, like GtPaint.
+                    var block = new MaterialPropertyBlock();
+                    block.SetVector(ColorKey, paint);
+                    Require(body, "Paint").GetComponent<MeshRenderer>().SetPropertyBlock(block);
                 }
                 for (int i = 0; i < wheels.Length; i++)
                     wheels[i] = Require(body, Wheels[i]);
