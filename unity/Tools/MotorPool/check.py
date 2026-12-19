@@ -6,7 +6,8 @@ import tempfile
 import numpy as np
 from PIL import Image
 
-from bake import LIGHTS, SCALE, SHAPES, TRACK, TRAFFIC, WHEELS, generate, write_pack
+from bake import (CITY_SALOON, FINISHES, LIGHTS, SCALE, SECOND_HATCH, SHAPES, TRACK, TRAFFIC,
+                  WHEELS, generate, write_pack)
 from CitySaloon import city_saloon
 
 
@@ -74,6 +75,19 @@ def check_saloon_cabin(parts):
                 'The sight line through the saloon glass misses the driver')
 
 
+def check_finishes(lookup):
+    # The most common Paint colour of each template is its body finish.
+    def body(batch):
+        rows,counts = np.unique(batch['colors'][:,:3],axis=0,return_counts=True)
+        return '%02x%02x%02x' % tuple(rows[np.argmax(counts)])
+    want = {f'm{i}':hex_ for i,hex_ in enumerate(FINISHES)}
+    want['m5'] = city_saloon.PALETTE[CITY_SALOON]
+    want['hatchTrim'] = SECOND_HATCH
+    for part,hex_ in want.items():
+        require(body(lookup[part]['Paint']) == hex_, f'{part} body is not its present-day finish')
+    require(len(set(want.values())) == len(want), 'Two road models share one finish')
+
+
 def check_rigs(batches):
     lookup = {}
     for b in batches:
@@ -123,6 +137,7 @@ def check_rigs(batches):
                     require(np.all(side*p[:,0]>0) and p[:,2].min() < 0 < p[:,2].max(),
                             'Turn signal missing or on wrong side')
     check_saloon_cabin(lookup['m5'])
+    check_finishes(lookup)
 
 
 if __name__=='__main__':

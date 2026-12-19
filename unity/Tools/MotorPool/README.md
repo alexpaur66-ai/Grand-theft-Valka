@@ -16,6 +16,28 @@ dotnet run --project unity/Checks/Packs -c Release
 - `check.py` rebuilds in memory and a temporary directory. It compares the decompressed PD01 data and decoded pixels, checks triangle winding, hatch finishes, hub pivots, lamp sides, contact material, component counts and a full tyre revolution over steering angles up to 24°. It also checks street-level sight lines through the city saloon’s glass to its driver. Run this without the bake step to catch outdated resources.
 - The .NET pack check walks the actual installed packs and resolves texture references. Test the complete traffic simulation and Play mode separately when route, ground, shader or rig code changes.
 
+## Present-day mix and colours
+
+Prague's traffic is meant to read as today's. This audit (December 2026) compares the six baked bodies and their paint with new-car registrations. Shares are for new cars only, so older cars on real streets are under-represented, and none of these figures were measured in Prague itself.
+
+**Measured, Czech Republic, new passenger cars 2025** (Svaz dovozců automobilů, 248,719 cars, as reported by [Kurzy.cz](https://zpravy.kurzy.cz/843131-prodeje-novych-osobnich-aut-v-r-2025-rostly-mezirocne-o-7-4--na-249-000-dovoz-ojetin-rostl-o-5-6/)): SUV 51.85 %, estate 17.19 %, hatchback/liftback 14.95 %, MPV 7.96 %, saloon 5.31 %. Battery-electric 5.55 %. The best sellers were the Škoda Octavia, Kamiq, Karoq, Kodiaq and Fabia.
+
+**Measured, colour**: grey about one third of new cars and white 22 % (SDA, [Echo24 18 April 2025](https://www.echo24.cz/a/HXcZx/zpravy-domov-nejoblibenejsi-barva-automobilu-v-cesku-seda-nasleduje-bila-a-cerna)). In used-car listings (Carvago, [Kurzy.cz August 2026](https://zpravy.kurzy.cz/871084-jakou-barvu-ma-automobilova-evropa-cerna-bila-a-seda-vladnou-vsude-kazdy-trh-ale-vycniva-jinak/)) grey is 23.3 %, white 20.3 %, black 16.8 % and red 8.8 %. Blue is fourth in those listings and was third at 15 % of new cars about ten years before the 2025 article.
+
+| Model | Body | Was | Now (design) |
+| --- | --- | --- | --- |
+| 0 | Hatchback | red | white `e4e6e3` |
+| 0, second car | Hatchback | teal, pale roof | blue `2f4f78`, dark roof |
+| 1 | Saloon | blue | black `22272c` |
+| 2 | Estate | silver | silver `b4bdc7` (unchanged) |
+| 3 | Crossover | dark green | grey `7b8289` |
+| 4 | Delivery van | cream | white `dcdfdb` |
+| 5 | City saloon | oat | dark red `7e2f2a` (existing `brick`) |
+
+The colours are design choices: grey and white lead, with black, blue, silver and red as the rest. Green, cream and teal are rare on new cars today. Plates are untouched (post-2004 style, invented serials). Over today's eleven lanes, white is 4 cars, grey or silver 3, black 2, blue 1 and red 1 (the second hatch is the blue one).
+
+**What is still not today's** (outside this folder): the city saloon (model 5) is an original period-style body with a rounded 1970s shape, so no paint makes it current. The lane mix is also weighted to hatchbacks and saloons: 3 hatchbacks, 2 saloons, 2 crossovers, 2 vans, 1 estate and 1 city saloon of 11 lanes, against 52 % SUV. Each lane's model comes from `Tools/Traffic/bake.py` and followers from `StreetTraffic.cs`, so shifting the mix needs those files. A ready patch (5 lanes and the follower table, untested in Unity) is listed on the pull request. There is no electric-car body or green-stripe plate model yet.
+
 ## Rig and dimensions
 
 The neutral origin is on the road midway between the axles. Units are metres, +X right, +Y up, +Z forward. A heading of 0° faces north and 90° east. Every traffic box has half-width 0.90 and half-length 2.15. The rounded body dimensions below include mirrors and bumpers on level ground. They exclude the soft contact patch. The final column includes all lamp geometry and the patch, even when indicators are off.
@@ -51,7 +73,7 @@ The front projectors stay lit. The brake strips and high centre lamp brighten to
 
 1. Watch a turning car at pavement height. Verify the front tyres face into the corner, the rear wheels stay parallel and all four tyres roll forward.
 2. Stop the GT ahead of traffic. Check the near car slows, the high brake strip illuminates, and the lamp dims on departure. Pause during a flash and verify the same state on resume.
-3. Follow the van uphill. Watch the tyre contacts and the patch on both sides. Check that the second hatch has a teal body and pale roof.
+3. Follow the van uphill. Watch the tyre contacts and the patch on both sides. Check that the second hatch has a blue body and dark roof.
 4. Recover the GT near another vehicle. Verify the cleared traffic slot leaves no visible wheels, signal or shadow. Restart and check for duplicate cars.
 
 The lanes use the district [street data](../Smichov/data/ROADS.md) and [terrain](../Smichov/data/ELEVATION.md). Retain the attribution to **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)** and the associated [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) data notices when distributing the district. Vehicles and occupants are original illustrations. Positions, grades and traffic behaviour are approximations.

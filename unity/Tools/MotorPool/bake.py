@@ -22,7 +22,11 @@ from CitySaloon.road_finish import BUMPER_HEIGHT, MIRROR_HEIGHT, RoadSaloon, WHE
 
 SCALE = (1., .94, .906, .915, .89)
 TRACK = .680
-FINISHES = ('b0473a', '356277', 'b4bdc7', '455441', 'e3d7ba')
+# Design colours for today's streets, chosen from new-car colour shares in
+# README.md (grey, white, black, blue lead; red is rarer). Order follows SHAPES.
+FINISHES = ('e4e6e3', '22272c', 'b4bdc7', '7b8289', 'dcdfdb')
+SECOND_HATCH = '2f4f78'   # blue, dark roof kept from the shared hatch body
+CITY_SALOON = 'brick'     # muted dark red from CitySaloon.PALETTE
 WHEELS = ('wheelFL', 'wheelFR', 'wheelRL', 'wheelRR')
 LIGHTS = ('front', 'stop', 'turnL', 'turnR')
 
@@ -245,7 +249,7 @@ def contact():
 
 
 def moving_saloon(cells):
-    body = RoadSaloon('oat').build()
+    body = RoadSaloon(CITY_SALOON).build()
     # Use the existing seated figure in the original left-hand seat and trim
     # batch. The driver geometry is emitted directly in the saloon's metres.
     occupant = Motor(1, cells)
@@ -277,8 +281,7 @@ def generate():
     # replacing only the bodywork, occupants and plate of the second car.
     second = Motor(0,cells)
     second.serial = 5
-    second.paint = color('408989')
-    second.roof = color('c4c5c1')
+    second.paint = color(SECOND_HATCH)
     second.coat = color('87432a')
     second.driver_skin = color('d09a78')
     second.hair = color('664637')
