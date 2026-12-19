@@ -60,7 +60,7 @@ PRE_HILL_PLANTING_SHA = 'd664eade92d3118f60ddf7ef8252ccd4e7884a6719c6f1fedbbfd40
 PRE_SURVEY_PARKING_SHA = '1a9c2f35339145a392773798c0ae6facf5ca9586523746088193f9f1c104d770'
 # The whole stream. The rows after the surveyed cars are the late fixture rows (corner-shop lockers, city
 # lamps) and then the edge-house walls.
-WALLS_SHA = 'e63237b9e2d9980504a7be51543444dcadfaa52b87a67aee906a24fdb0632703'
+WALLS_SHA = '0a9dac81a57484fdb54114f4978a656caa2b3d1afdae79a0b744ec788fe84aca'
 
 
 def rms(values):
