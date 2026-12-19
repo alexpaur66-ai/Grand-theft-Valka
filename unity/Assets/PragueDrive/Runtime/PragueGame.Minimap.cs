@@ -12,7 +12,7 @@ namespace PragueDrive
         static void BootMinimap()
         {
             // The smoke run and batch mode keep to the plain game, so their frame times and shots stay comparable.
-            if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), PragueSmokeChecks.Flag) >= 0) return;
+            if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "--prague-smoke") >= 0) return;
             if (SceneManager.GetActiveScene().name != "Prague" || FindFirstObjectByType<MinimapView>()) return;
             new GameObject("Minimap").AddComponent<MinimapView>();
         }
