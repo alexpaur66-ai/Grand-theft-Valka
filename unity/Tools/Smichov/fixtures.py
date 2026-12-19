@@ -1225,6 +1225,9 @@ class Placement:
         walk = sh.MultiPoint([tuple(map(float,l.split(','))) for l in
                               (Path(__file__).resolve().parent/'CityLamps'/'resident-walk-points.csv').read_text(encoding='utf-8').split()[1:]])
         keep_out = [walk.buffer(.66,quad_segs=2)]
+        # Pavement bottleneck at Anděl tram end: a lamp at (37.29,-82.41) made the FootRoute 'Tram end -> saloon'
+        # walk detour (5.69 m from its reference). Keep lamps 2.4 m off that walk (33.7,-88 to 32.8,-67.4) and 2.2 m off the spot.
+        keep_out.append(LineString([(33.7,-88),(33.7,-82.7),(32.8,-67.4)]).buffer(2.4).union(Point(37.29,-82.41).buffer(2.2)))
         self.extra = sh.STRtree([polygon(r).buffer(.45,quad_segs=2) for r in sites]+keep_out)
         main, self.mesh = self.mesh, scene
         try:
