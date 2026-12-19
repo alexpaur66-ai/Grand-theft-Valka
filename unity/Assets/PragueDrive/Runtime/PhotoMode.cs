@@ -200,6 +200,8 @@ namespace PragueDrive
                     if (offer >= 0)
                         Show(newView ? notice + $"    /    Fotografie pays {Wallet.Format(offer)}"
                             : $"{mark.Title}    /    Fotografie pays {Wallet.Format(offer)}");
+                    string hunted = PhotoHuntHook.Taken(lens);
+                    if (hunted != null) Show(hunted);
                     try { printed(shot); }
                     catch (Exception) { Show("Saved the PNG    /    Frame preview unavailable"); }
                 }
