@@ -1,9 +1,14 @@
 // Painted glazing, shop back walls and lettering for the Anděl corner.
 // These are new drawings. No camera photographs or third-party marks.
 const size=2048
-function sheet(){
+// The AndelShops sheet is 512 px wider than it is tall. The extra strip on the
+// right (x 2048 to 2560) holds the lettering for shops 12 and up, so no
+// existing pixel row moves and the shader's V threshold stays where it is.
+const shopWidth=2560
+function sheet(width=size){
   const c=document.createElement('canvas')
-  c.width=c.height=size
+  c.width=width
+  c.height=size
   return c.getContext('2d')
 }
 
@@ -40,7 +45,7 @@ function caption(c,x,y,text,width,font,color){
 
 function speckle(c,seed,range){
   const random=randomSequence(seed)
-  const image=c.getImageData(0,0,size,size),data=image.data
+  const image=c.getImageData(0,0,c.canvas.width,size),data=image.data
   for(let i=0;i<data.length;i+=4){
     const value=(random()-.5)*range
     for(let k=i;k<i+3;k++)data[k]+=value
@@ -152,8 +157,19 @@ export const shops=[
   ['Krok','#f1f1ef','#ff6b00','shoes','#e6e3de','OBUV · TENISKY','#141414','slash'],
   ['Lípa banka','#0d3b2e','#9be15d','counter','#e7ece8','BANKA · BANKOMAT','#ffffff','dot'],
   ['doma','#e7e0d5','#d07f52','homeware','#efe7da','BYTOVÉ DOPLŇKY','#3b3833','square'],
-  ['ULICE','#ffd84a','#141414','fashion','#e5e1da','STREETWEAR','#141414','slash']
+  ['ULICE','#ffd84a','#141414','fashion','#e5e1da','STREETWEAR','#141414','slash'],
+  // Nádražní south frontage (NadrazniRow/). Also fictional. They share the
+  // back wall of shop 6 and carry their own lettering in the right-hand strip.
+  ['Řízkárna','#4a2e1b','#f2c14e','dining','#c9a77c','ČESKÁ · RAKOUSKÁ KUCHYNĚ','#fff3d6','ring'],
+  ['Křupka','#173a63','#ffb703','dining','#d9d2c0','KUŘE · TAKE-AWAY','#ffffff','dot'],
+  ['Grilovna','#2f4a2a','#ff8c42','dining','#cdb892','BULKY · TAKE-AWAY','#fff8e8','square']
 ]
+// Shops 0 to 11 own a back-wall tile (4 by 3 tiles of 512 by 432 px). Later
+// shops borrow the tile of shop 6 and have a label cell in the right-hand strip.
+const tiles=12
+const borrowed=6
+const tileOf=index=>index<tiles?index:borrowed
+const labelOrigin=index=>index<tiles?[index%4*512,1296+Math.floor(index/4)*128]:[size,1296+(index-tiles)*128]
 
 const product=['#926844','#716788','#cfc0ac','#a55b3d','#828e80','#bea550','#af634e','#476273','#d8d2c4','#5d7f8e']
 // A flat elevation of the back wall, about 118 px per metre. The geometry
@@ -386,44 +402,47 @@ function interior(c,rnd,[,deep,warm,type,wall]){
 export const labelWidth=[]
 export const shopUV=(index,part=0)=>{
   // part 0 is the back wall, part 1 the plain wall tone for the box.
-  const x=index%4*512,y=Math.floor(index/4)*432
-  return part?[(x+5)/size,1-(y+300)/size,(x+15)/size,1-(y+40)/size]
-    :[(x+26)/size,1-(y+429)/size,(x+509)/size,1-(y+3)/size]
+  const tile=tileOf(index)
+  const x=tile%4*512,y=Math.floor(tile/4)*432
+  return part?[(x+5)/shopWidth,1-(y+300)/size,(x+15)/shopWidth,1-(y+40)/size]
+    :[(x+26)/shopWidth,1-(y+429)/size,(x+509)/shopWidth,1-(y+3)/size]
 }
 // Pixel insets protect the edges of the individual drugstore panels.
 export const drugstoreUV=(index,part)=>{
   const [l,t,r,b]=[[34,3,259,429],[270,3,401,429],[413,20,507,198],[413,228,507,406]][part]
   const x=index%4*512,y=Math.floor(index/4)*432
-  return [(x+l)/size,1-(y+b)/size,(x+r)/size,1-(y+t)/size]
+  return [(x+l)/shopWidth,1-(y+b)/size,(x+r)/shopWidth,1-(y+t)/size]
 }
 export const labelUV=index=>{
-  const x=index%4*512,y=1296+Math.floor(index/4)*128
-  return [(x+2)/size,1-(y+124)/size,(x+2+labelWidth[index])/size,1-(y+4)/size]
+  const [x,y]=labelOrigin(index)
+  return [(x+2)/shopWidth,1-(y+124)/size,(x+2+labelWidth[index])/shopWidth,1-(y+4)/size]
 }
-export const titleUV=[5/size,211/size,1020/size,358/size]
-export const metroUV=[1029/size,211/size,2043/size,358/size]
-export const plaqueUV=i=>[(i*256+4)/size,9/size,(i*256+252)/size,192/size]
-export const lineUV=[1745/size,10/size,2039/size,193/size]
-export const metroLetterUV=[1540/size,8/size,1730/size,196/size]
+export const titleUV=[5/shopWidth,211/size,1020/shopWidth,358/size]
+export const metroUV=[1029/shopWidth,211/size,2043/shopWidth,358/size]
+export const plaqueUV=i=>[(i*256+4)/shopWidth,9/size,(i*256+252)/shopWidth,192/size]
+export const lineUV=[1745/shopWidth,10/size,2039/shopWidth,193/size]
+export const metroLetterUV=[1540/shopWidth,8/size,1730/shopWidth,196/size]
 
 export function stores(){
-  const c=sheet()
+  const c=sheet(shopWidth)
   const rnd=randomSequence(2296)
-  rect(c,0,0,size,size,'#231f18')
+  rect(c,0,0,shopWidth,size,'#231f18')
   shops.forEach((item,i)=>{
-    const x=i%4*512,y=Math.floor(i/4)
-    c.save()
-    c.translate(x,y*432)
-    c.beginPath()
-    c.rect(0,0,512,432)
-    c.clip()
-    interior(c,rnd,item)
-    c.restore()
+    if(i<tiles){
+      const x=i%4*512,y=Math.floor(i/4)
+      c.save()
+      c.translate(x,y*432)
+      c.beginPath()
+      c.rect(0,0,512,432)
+      c.clip()
+      interior(c,rnd,item)
+      c.restore()
+    }
     // A lit fascia box: a simple mark, the fictional name and a small
     // category line. The sign geometry uses the measured width so the
     // lettering keeps its drawn proportions on every bay.
     c.save()
-    c.translate(x,1296+y*128)
+    c.translate(...labelOrigin(i))
     const [name,ground,accent,,,category,ink,mark]=item
     c.textAlign='left'
     c.textBaseline='alphabetic'

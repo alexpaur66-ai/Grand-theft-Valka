@@ -255,6 +255,8 @@ function trays(f,y0){
 }
 
 function address(f,u,kind){
+  // A door with no mapped house number carries no plaque.
+  if(kind==null)return
   for(let i=0;i<2;i++){
     const x=u+(i-.5)*.398
     f.bar(metal,0x3f4543,x-.194,x+.194,2.77,2.988,.091,.149)

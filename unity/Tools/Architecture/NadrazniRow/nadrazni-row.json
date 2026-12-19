@@ -1,0 +1,43 @@
+{
+  "about": "Ground-floor bays for ring edge 12 of ../andel.json, the long southern frontage on Nádražní between the E7 metro stair and the bank on edge 13. Same schema as ../andel-bays.json, so after the bake lock is free the 'edges.12' entry is copied there (build_row.py --fragment). U runs along the edge in the ring direction, in metres. Depth is the storefront set-back behind the mapped footprint line.",
+  "edge": 12,
+  "street": "Nádražní",
+  "status": {
+    "mapped": "Position measured from the OSM footprint or an OSM point (ODbL).",
+    "estimate": "Width, depth, order of bays or colour chosen for the game. Not measured."
+  },
+  "sources": {
+    "fp": "OSM ways 30636703 and 30636704 with eight building:part ways, Protomaps extract 2026-10-07, ODbL 1.0 (../andel.json)",
+    "osm": "OSM nodes, api.openstreetmap.org nodes call 2026-12-19, ODbL 1.0 (osm-snapshot.json). Tenant category and cuisine only, no brands, no names."
+  },
+  "fascias": [
+    {"id": "rizkarna", "name": "Řízkárna", "category": "ČESKÁ · RAKOUSKÁ KUCHYNĚ", "panel": "#4a2e1b", "accent": "#f2c14e", "display": "dining", "wall": "#c9a77c", "lettering": "#fff3d6", "mark": "ring",
+     "categoryFrom": "osm-13435954548", "basis": "amenity=restaurant, cuisine=austrian;czech"},
+    {"id": "krupka", "name": "Křupka", "category": "KUŘE · TAKE-AWAY", "panel": "#173a63", "accent": "#ffb703", "display": "dining", "wall": "#d9d2c0", "lettering": "#ffffff", "mark": "dot",
+     "categoryFrom": "osm-12445455750", "basis": "amenity=fast_food, cuisine=chicken, takeaway=yes"},
+    {"id": "grilovna", "name": "Grilovna", "category": "BULKY · TAKE-AWAY", "panel": "#2f4a2a", "accent": "#ff8c42", "display": "dining", "wall": "#cdb892", "lettering": "#fff8e8", "mark": "square",
+     "categoryFrom": "osm-12445455749", "basis": "amenity=fast_food, cuisine=burger, takeaway=yes"}
+  ],
+  "reuse": {
+    "bank": {"shop": 9, "why": "Existing fictional bank fascia 'Lípa banka' (BANKA · BANKOMAT) already fits amenity=bank, atm=yes. No new atlas tile."}
+  },
+  "bays": [
+    {"kind": "pier", "from": 0, "to": 3.2, "status": "estimate", "evidence": ["fp", "osm-4789030269"],
+     "note": "Corner by the E7 stair. The footprint is under 2 m deep at the vertex, so no room fits. The E7 stair node lies 9.4 m out on the pavement and is not part of this wall."},
+    {"kind": "shop", "from": 3.2, "to": 15.0, "fascia": "rizkarna", "depth": 0.35, "door": "mid", "status": "estimate", "evidence": ["fp", "osm-13435954548"],
+     "anchor": "osm-13435954548", "note": "Table restaurant. Anchor node 3.4 m behind the edge line, 5.9 m from the bay centre."},
+    {"kind": "pier", "from": 15.0, "to": 16.4, "status": "estimate", "evidence": ["fp"]},
+    {"kind": "shop", "from": 16.4, "to": 29.4, "fascia": "krupka", "depth": 0.35, "door": "a", "status": "estimate", "evidence": ["fp", "osm-12445455750"],
+     "anchor": "osm-12445455750", "outdoorSeating": true, "note": "Quick-service chicken. OSM says outdoor_seating=pedestrian_zone; the game does not add tables here yet."},
+    {"kind": "pier", "from": 29.4, "to": 30.4, "status": "estimate", "evidence": ["fp"]},
+    {"kind": "shop", "from": 30.4, "to": 38.4, "shop": 9, "depth": 0.35, "door": "b", "status": "estimate", "evidence": ["fp", "osm-287757494"],
+     "anchor": "osm-287757494", "note": "Bank with a cash machine. Re-uses fictional shop 9."},
+    {"kind": "pier", "from": 38.4, "to": 39.4, "status": "estimate", "evidence": ["fp"]},
+    {"kind": "shop", "from": 39.4, "to": 50.0, "fascia": "grilovna", "depth": 0.35, "door": "mid", "status": "estimate", "evidence": ["fp", "osm-12445455749"],
+     "anchor": "osm-12445455749", "outdoorSeating": true, "note": "Quick-service grill. OSM says outdoor_seating=pedestrian_zone; the game does not add tables here yet."},
+    {"kind": "lobby", "from": 50.0, "to": 58.0, "plaque": null, "status": "estimate", "evidence": ["fp", "osm-10996704397"],
+     "anchor": "osm-10996704397", "note": "Entrance of the mall offices, named Zlatý Anděl in OSM. The three plaque tiles in glass.mjs read 344/1, 344/25 and 344/27 and belong to other doors; no house number is mapped for this one, so plaque is null and andel.mjs address() must skip it."},
+    {"kind": "pier", "from": 58.0, "to": 69.6, "status": "estimate", "evidence": ["fp"],
+     "note": "No tenant is mapped on this stretch. Kept as solid cladding rather than inventing shops."}
+  ]
+}
