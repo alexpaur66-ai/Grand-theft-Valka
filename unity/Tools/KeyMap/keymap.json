@@ -780,6 +780,26 @@
    "action": "Picture quality Low, High or Ultra",
    "sheet": "World",
    "reads": 1
+  },
+  {
+   "key": "Period",
+   "contexts": [
+    "car",
+    "foot"
+   ],
+   "action": "Minimap: heading up, north up or off",
+   "sheet": "Look",
+   "reads": 1
+  },
+  {
+   "key": "Comma",
+   "contexts": [
+    "car",
+    "foot"
+   ],
+   "action": "Minimap zoom: 90, 140 or 220 m across",
+   "sheet": "Look",
+   "reads": 1
   }
  ]
 }
