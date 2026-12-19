@@ -1,0 +1,25 @@
+building_id,addresses,field,value,result,detail,baseline_stories,baseline_eave_m,baseline_roof,later_random_draws_moved
+35184422304426,Na Konvářce 1738/14,roof_shape,hip,no change,,1,3.85,hip,False
+35184422304434,Na Konvářce 1739/20,roof_shape,hip,no change,,3,10.95,hip,False
+35184422304309,Na Konvářce 1740/18,roof_shape,hip,no change,,3,8.86,hip,False
+35184422304212,Na Konvářce 1741/16,roof_shape,hip,no change,,4,12.73,hip,False
+35184422304210,Na Konvářce 1864/13; Pod Závěrkou 1864/2,roof_shape,hip,no change,,3,10.1,hip,False
+35184422304424,Na Konvářce 192/24,roof_shape,hip,no change,,2,7.1,hip,False
+35184422304310,Na Konvářce 2039/19; Pod Závěrkou 2039/8,roof_shape,hip,no change,,3,10.6,hip,False
+35184422304415,Na Konvářce 3141/26,roof_shape,gable,no change,,2,6.16,gable,False
+35184422304280,Pod Závěrkou 1745/3,roof_shape,hip,no change,,1,3.85,hip,False
+35184422304315,Pod Závěrkou 2091/9,roof_shape,hip,no change,,3,8.8,hip,False
+35184422304288,Pod Závěrkou 2122/13,roof_shape,hip,no change,,1,3.87,hip,False
+35184422304441,Pod Závěrkou 2177/17,roof_shape,hip,no change,,3,9.05,hip,False
+35184422304442,Pod Závěrkou 2178/19,roof_shape,hip,no change,,1,3.85,hip,False
+35184422304318,Pod Závěrkou 2206/11,roof_shape,hip,no change,,3,8.8,hip,False
+35184422304320,Pod Závěrkou 2249/15,roof_shape,hip,no change,,3,10.4,hip,False
+35184422304436,Pod Závěrkou 2268/23,roof_shape,hip,changed,roof_drawn gable->hip,3,9.9,gable,False
+35184422304437,Pod Závěrkou 2269/21,roof_shape,hip,no change,,1,4.1,hip,False
+35184422304297,Pod Závěrkou 2300/5,roof_shape,flat,no change,,3,8.8,flat,False
+35184422304278,Pod Závěrkou 3130/3a,roof_shape,gable,no change,,3,9.6,gable,False
+35184422304224,Pod Závěrkou 3134/3b,roof_shape,gable,no change,,3,8.7,gable,False
+35184422304293,Pod Závěrkou 3139/3e,roof_shape,gable,no change,,2,7.4,gable,False
+35184422304283,Pod Závěrkou 3230/3c,roof_shape,gable,no change,,3,9.25,gable,False
+35184422304294,Pod Závěrkou 3231/3d,roof_shape,gable,no change,,3,9.25,gable,False
+35184422304435,Pod Závěrkou 3248/29,roof_shape,flat,no change,,2,5.0,flat,False

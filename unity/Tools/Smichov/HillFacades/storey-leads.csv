@@ -1,0 +1,16 @@
+building_id,addresses,sheet_floors,generator_stories,generator_eave_m,height_status,height_confidence,model_top_m,model_eave_m,verdict
+35184422304174,Na Konvářce 1733/4,3,3,9.6,lead,medium,13.2,9.6,agrees with the generator
+35184422304180,Na Konvářce 1734/6,3,2,6.8,lead,high,11.2,6.8,measured eave 6.8 m gives 2.27 m per floor: does not fit 2.35 to 4.3 m
+35184422304423,Na Konvářce 1748/11,3,1,3.85,lead,high,11.3,5.9,measured eave 5.9 m gives 1.97 m per floor: does not fit 2.35 to 4.3 m
+35184422304419,Na Konvářce 1737/12,3,1,3.85,hold,,,,no measured eave for this house; the generator height comes from the tile
+35184422304275,Na Konvářce 1743/15; Pod Závěrkou 1743/4,3,5,14.09,lead,high,13.9,10.0,"measured eave 10.0 m gives 3.33 m per floor: fits (import the height, then floors)"
+35184422304415,Na Konvářce 3141/26,2,2,6.16,lead,high,8.0,5.0,agrees with the generator
+35184422304224,Pod Závěrkou 3134/3b,3,3,8.7,lead,high,11.6,8.7,agrees with the generator
+35184422304283,Pod Závěrkou 3230/3c,3,3,9.25,none,,,,agrees with the generator
+35184422304294,Pod Závěrkou 3231/3d,3,3,9.25,none,,,,agrees with the generator
+35184422304293,Pod Závěrkou 3139/3e,3,2,7.4,lead,high,9.8,7.4,"measured eave 7.4 m gives 2.47 m per floor: fits (import the height, then floors)"
+35184422304320,Pod Závěrkou 2249/15,3,3,10.4,lead,high,14.5,10.4,agrees with the generator
+35184422304441,Pod Závěrkou 2177/17,3,3,9.05,none,,,,agrees with the generator
+35184422304442,Pod Závěrkou 2178/19,3,1,3.85,lead,high,13.3,9.4,"measured eave 9.4 m gives 3.13 m per floor: fits (import the height, then floors)"
+35184422304437,Pod Závěrkou 2269/21,3,1,4.1,hold,,,,no measured eave for this house; the generator height comes from the tile
+35184422304436,Pod Závěrkou 2268/23,3,3,9.9,lead,high,13.1,9.9,agrees with the generator
