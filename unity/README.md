@@ -99,6 +99,7 @@ Stop the saloon and press **F** to get out. At the driver's door, back up along 
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F6 | Change how city drivers react to you: calm, normal or hot. Hit cars shove, stop and honk |
+| F7 | Cycle how busy the streets are, people and cars: surveyed, busier (default) or busiest |
 | F | Leave a stopped car or get back in through either clear door |
 | E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
 | C, E aboard the tram | Switch seats, request a stop or step off at the destination |
