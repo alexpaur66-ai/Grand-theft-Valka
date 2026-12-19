@@ -34,7 +34,7 @@ class DataTests(unittest.TestCase):
     def test_promoted_json_lists_the_promote_rows(self):
         ids = json.loads(eh.PROMOTED.read_text(encoding='utf-8'))
         self.assertEqual(ids, eh.promoted_ids())
-        self.assertEqual(len(ids), 5)
+        self.assertEqual(len(ids), 4)
         self.assertLessEqual(set(ids), {r['id'] for r in json.loads(eh.RECORDS.read_text(encoding='utf-8'))})
 
     def test_holds_and_stays_are_not_records(self):
@@ -105,7 +105,7 @@ class ApplyTests(unittest.TestCase):
                     mock.patch.object(eh, 'MODEL_HEIGHTS', copies['heights']):
                 eh.apply()
             after = json.loads(copies['buildings'].read_text(encoding='utf-8'))
-            self.assertEqual(len(after), len(before) + 8)
+            self.assertEqual(len(after), len(before) + 7)
             self.assertEqual([r['id'] for r in after], sorted(r['id'] for r in after))
             self.assertTrue(all(r['kind'] == 'building' and r['minHeight'] == 0 for r in after))
             # The promoted blocks stay in the site list: removing them would renumber later Ground rows.

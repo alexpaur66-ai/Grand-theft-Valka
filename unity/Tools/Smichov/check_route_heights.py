@@ -54,13 +54,13 @@ PRE_GATE_WALLS_SHA = 'eb56620c356092d18c073c7950c5252aeb28edbab1f4a0452c6e58c14b
 PRE_HILL_FURNITURE_SHA = '6d1a61c2e74c2660be1597a3b894a5d3d9fb88ab651db9af0ff69a4f05a0dc49'
 # The 80 hill planting trunks follow the furniture and end the stream.
 PRE_HILL_PLANTING_SHA = 'd664eade92d3118f60ddf7ef8252ccd4e7884a6719c6f1fedbbfd4086e8fc70c'
-# Seven surveyed parked cars on Pod Závěrkou follow the planting. The edge houses (EdgeHouses/) displaced two
-# of the 80 trunks and added three, so the planting is 81 trunks and this prefix is 13,107 rows (it was 13,106
-# with hash 3daf28e3b649d982662d2e468f16ffc5a14b09c10e5bb130b24c75b0fa050217 before them).
-PRE_SURVEY_PARKING_SHA = 'f9b4aa3255970aa625adc41b68855566e9d5fb260c5ba10698cdfc9bf07cb8fe'
+# Seven surveyed parked cars on Pod Závěrkou follow the planting. Regenerating the trees against the city lamps
+# (#412) and the edge houses (EdgeHouses/) leaves 74 hill planting trunks instead of 80, so this prefix is
+# 13,100 rows (it was 13,106 with hash 3daf28e3b649d982662d2e468f16ffc5a14b09c10e5bb130b24c75b0fa050217).
+PRE_SURVEY_PARKING_SHA = '1a9c2f35339145a392773798c0ae6facf5ca9586523746088193f9f1c104d770'
 # The whole stream. The rows after the surveyed cars are the late fixture rows (corner-shop lockers, city
 # lamps) and then the edge-house walls.
-WALLS_SHA = 'ccda6f3a596333600eb5b0db07ca9b5a881eade81cf18dbae38d219635584fc0'
+WALLS_SHA = 'e63237b9e2d9980504a7be51543444dcadfaa52b87a67aee906a24fdb0632703'
 
 
 def rms(values):
@@ -170,7 +170,7 @@ class MeshTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(obstacles[:12965*20]).hexdigest(), PRE_GATE_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles[:12974*20]).hexdigest(), PRE_HILL_FURNITURE_SHA)
         self.assertEqual(hashlib.sha256(obstacles[:13026*20]).hexdigest(), PRE_HILL_PLANTING_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:13107*20]).hexdigest(), PRE_SURVEY_PARKING_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:13100*20]).hexdigest(), PRE_SURVEY_PARKING_SHA)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
         # A shop recess changes both the car contact and the camera ceiling.
         # Catch stale generated data even if the old pair of files still agree.
