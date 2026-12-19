@@ -9,9 +9,9 @@
     "foot",
     "indoors"
    ],
-   "action": "Accelerate, or walk forward",
+   "action": "Accelerate, walk forward, or ride a scooter",
    "sheet": "Move",
-   "reads": 5
+   "reads": 6
   },
   {
    "key": "W",
@@ -29,9 +29,9 @@
     "foot",
     "indoors"
    ],
-   "action": "Brake and reverse, or walk back",
+   "action": "Brake and reverse, walk back, or brake a scooter",
    "sheet": "Move",
-   "reads": 5
+   "reads": 6
   },
   {
    "key": "S",
@@ -48,9 +48,9 @@
     "foot",
     "indoors"
    ],
-   "action": "Steer or strafe left",
+   "action": "Steer or strafe left, or steer a scooter",
    "sheet": "Move",
-   "reads": 4
+   "reads": 5
   },
   {
    "key": "D",
@@ -59,9 +59,9 @@
     "foot",
     "indoors"
    ],
-   "action": "Steer or strafe right",
+   "action": "Steer or strafe right, or steer a scooter",
    "sheet": "Move",
-   "reads": 4
+   "reads": 5
   },
   {
    "key": "UpArrow",
@@ -73,7 +73,7 @@
    ],
    "action": "Same as W",
    "sheet": "Move",
-   "reads": 5
+   "reads": 6
   },
   {
    "key": "DownArrow",
@@ -85,7 +85,7 @@
    ],
    "action": "Same as S",
    "sheet": "Move",
-   "reads": 5
+   "reads": 6
   },
   {
    "key": "UpArrow",
@@ -114,7 +114,7 @@
    ],
    "action": "Steer or turn left",
    "sheet": "Move",
-   "reads": 5
+   "reads": 6
   },
   {
    "key": "RightArrow",
@@ -125,7 +125,7 @@
    ],
    "action": "Steer or turn right",
    "sheet": "Move",
-   "reads": 5
+   "reads": 6
   },
   {
    "key": "LeftArrow",
@@ -247,7 +247,7 @@
    ],
    "action": "Indicator right",
    "sheet": "Car",
-   "reads": 6
+   "reads": 9
   },
   {
    "key": "E",
@@ -255,7 +255,7 @@
     "foot",
     "indoors"
    ],
-   "action": "Use: door, bench, flat, tram, object, take a parked car",
+   "action": "Use: door, bench, flat, tram, object, take a parked car, buy at a kiosk, unlock or leave a scooter",
    "sheet": "Walk"
   },
   {
@@ -466,9 +466,9 @@
    "contexts": [
     "play"
    ],
-   "action": "Start, resume or accept",
+   "action": "Start, resume or accept; confirm in the respray garage",
    "sheet": "Map",
-   "reads": 2
+   "reads": 3
   },
   {
    "key": "KeypadEnter",
@@ -477,7 +477,7 @@
    ],
    "action": "Same as Return",
    "sheet": "Map",
-   "reads": 2
+   "reads": 3
   },
   {
    "key": "Return",

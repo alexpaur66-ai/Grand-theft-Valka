@@ -125,8 +125,8 @@ function roof(ring,y){
   for(const [a,b,c] of ShapeUtils.triangulateShape(points,[]))sink.indices.push(idx+a,idx+b,idx+c)
 }
 
-function glassUV(f,u0,u1,y0,y1,corner=false){
-  const offset=(rnd()-.5)*.0043
+function glassUV(f,u0,u1,y0,y1,corner=false,draw=rnd){
+  const offset=(draw()-.5)*.0043
   const u=u=>{
     const [x,,z]=f.p(u,0,0)
     return (corner?(24.734+f.crest+u)/56:(-x*f.n[2]+z*f.n[0])/45)+offset
@@ -155,6 +155,7 @@ function belt(ring,y0,y1,setBack,lip,body,edge,underside){
 }
 
 function office(f,y0,y1){
+  if(clad(f))return cladding(f,y0,y1)
   const {w,a,front,bar}=f
   const hero=f.crest!=null
   const spine=a[1]<-32&&a[1]>-44&&y0>=17&&a[0]<-7&&a[0]>-21
@@ -193,7 +194,69 @@ function office(f,y0,y1){
   }
 }
 
+// The clad blocks behind the glass corner ("west block" and "Nádražní
+// wing" in rows 5 and 6 of the Anděl photo-mismatch table). Photos c7
+// (2020) and c11 (2013) show light-grey ribbed cladding, ribbon windows in
+// silver frames and dark louvred balcony trays, with glass only on the
+// rounded corner. Every size here is an estimate from photo proportions.
+// The west return of the Plzeňská glass, facing Stroupežnického, keeps the
+// earlier glass grid: c8 shows the glass running to the synagogue and no
+// dated photo shows that face.
+const clad=f=>f.crest==null&&!(f.n[0]<-.8&&Math.max(f.a[1],f.b[1])>-37.5)
+const cladRnd=randomSequence(344)
+const panelGrey=0xc0c5c4,rib=0xd3d7d6,lining=0xe2e5e4,sash=0xd0d5d6,trayBody=0x3f4649,louvre=0x586063
+function cladding(f,y0,y1){
+  const {w,front,bar,cap}=f
+  // The corner's glass tints and UV offsets come from the shared sequence.
+  // Draw what the earlier glass grid drew here so the corner stays as it was.
+  if(w>=.36)for(let i=Math.max(1,Math.round(w/1.75));i>0;i--){rnd();rnd();if(rnd()<.17)rnd()}
+  const ribs=(a,b)=>{for(let y=a+.07;y<b-.03;y+=.115)front(plate,rib,0,w,y,y+.035,.012)}
+  // Short returns and notches stay blank, like the ribbed pier beside the corner.
+  if(w<5){
+    front(plate,panelGrey,0,w,y0,y1,0)
+    if(w>=.36)ribs(y0+.16,y1)
+  }else{
+    const sill=y0+.95,head=y1-.42,set=-.07
+    front(plate,panelGrey,0,w,y0,sill,0)
+    front(plate,panelGrey,0,w,head,y1,0)
+    ribs(y0+.16,sill-.06)
+    ribs(head+.05,y1)
+    cap(plate,lining,0,w,sill,set,0)
+    cap(plate,lining,0,w,head,set,0,down)
+    const count=Math.max(1,Math.round(w/1.3)),span=w/count
+    for(let i=0;i<count;i++){
+      const u=i*span,v=u+span
+      const tint=Math.floor(214+cladRnd()*40)*0x10101
+      front(mirror,tint,u,v,sill,head,set,glassUV(f,u,v,sill,head,false,cladRnd))
+      if(i)bar(metal,sash,u-.028,u+.028,sill,head,set,set+.05)
+    }
+    bar(metal,sash,0,w,sill,sill+.05,set,set+.06)
+    bar(metal,sash,0,w,head-.05,head,set,set+.05)
+  }
+  // Light floor line between storeys.
+  front(plate,lining,0,w,y0,y0+.16,.03)
+  if(w>=9&&f.n[0]>.8&&y0>5)trays(f,y0)
+}
+
+// Balcony trays on the Nádražní faces: a dark slab with a louvred front,
+// staggered from storey to storey as in c11. Count and spacing are design.
+function trays(f,y0){
+  const {w,bar,front}=f
+  const storey=Math.round(y0/3),slots=Math.max(1,Math.round(w/9.6))
+  const out=1.25,top=y0+1.08
+  for(let j=0;j<slots;j++){
+    if((j+storey)%2)continue
+    const a=j*w/slots+.5,b=(j+1)*w/slots-.5
+    bar(plate,trayBody,a,b,y0-.16,y0+.04,.03,out)
+    bar(metal,louvre,a,b,y0+.04,top,out-.07,out)
+    for(let y=y0+.14;y<top-.05;y+=.13)front(metal,0x737b7e,a,b,y,y+.035,out+.006)
+    for(const x of [a,b-.06])bar(metal,louvre,x,x+.06,y0+.04,top,.03,out-.07)
+  }
+}
+
 function address(f,u,kind){
+  // A door with no mapped house number carries no plaque.
+  if(kind==null)return
   for(let i=0;i<2;i++){
     const x=u+(i-.5)*.398
     f.bar(metal,0x3f4543,x-.194,x+.194,2.77,2.988,.091,.149)

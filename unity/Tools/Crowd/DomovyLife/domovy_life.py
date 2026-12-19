@@ -5,6 +5,8 @@ production rows (indices 213-215, appended by Tools/Crowd/routes.py since tasks
 224-226). The script regenerates the production table with routes.py, refuses
 to run if it differs from the committed Promenades.csv, re-derives the three
 rows against the other residents and fails if they differ at indices 213–215.
+routes.py reads the original 213 rows from the frozen Tools/Crowd/BaseRows.csv,
+so later Ground.bytes bakes cannot re-roll them.
 
     python3 -I unity/Tools/Crowd/DomovyLife/domovy_life.py           # write rows.csv, print coverage
     python3 -I unity/Tools/Crowd/DomovyLife/domovy_life.py --check   # fail if rows.csv is stale

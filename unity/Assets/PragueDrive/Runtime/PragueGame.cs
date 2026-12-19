@@ -372,6 +372,7 @@ namespace PragueDrive
                             foreach (var mark in PhotoGuide.Stops)
                                 Places.AddWalkStop(mark.Name, "Photo", new System.Numerics.Vector2(mark.Eye.X, mark.Eye.Z), "foto");
                             photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto, PhotoGuide, flats.NotePhoto);
+                            SetUpPhotoHunt();
                             Status = "Opening the tram stop";
                             break;
                         case 9:

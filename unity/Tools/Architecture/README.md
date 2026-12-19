@@ -10,7 +10,7 @@ the tools or the source maps installed.
 **Andel.bytes** is one static landmark. Load it at the Unity world origin
 with identity rotation. X points east, Z north and Y up. The base follows
 the starting plaza's estimated grade, with the upper floors level. The
-outside envelope including trim spans X −35.90 to 51.99 m, Z −184.64 to
+outside envelope including trim spans X −35.90 to 52.08 m, Z −184.64 to
 −14.19 m and Y −0.83 to 27.02 m. Omit the ten source ways in
 [andel.json](andel.json) from generic building generation to avoid
 overlapping meshes.

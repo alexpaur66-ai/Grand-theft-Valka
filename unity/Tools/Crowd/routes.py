@@ -3,6 +3,12 @@
 Requires the existing Smichov map dependencies. Run after rebuilding Ground.
 The source maps and resulting coordinates retain the same attribution as
 Tools/Smichov/data (OpenStreetMap contributors via Protomaps, ODbL).
+
+The original 213 residents are frozen in BaseRows.csv, so a Ground, Houses or
+Fixtures bake cannot move any index. Every run checks them against the current
+clear pavement and spacing and stops if a bake has put a collision box on one.
+`--reseed` runs the old seeded layout instead and writes a table whose indices
+differ from the shipped one; use it only to study a new layout.
 """
 import csv
 import gzip
@@ -23,6 +29,9 @@ from surfaces import layer, make_layers, polygon
 
 HEADER = 'style,role,height,build,speed,start,x0,z0,x1,z1,heading,phase'
 HILL_ROWS = Path(__file__).resolve().parent / 'HillLife/HillLife.csv'
+BASE_ROWS = Path(__file__).resolve().parent / 'BaseRows.csv'   # the shipped original 213 residents, frozen
+BASE_COUNT = 213
+PAIR_ROWS = Path(__file__).resolve().parent / 'DomovyLife/Pavement/rows.csv'   # bench conversation, rows 221-222
 
 
 def colliders():
@@ -130,7 +139,14 @@ def seated(rows, space):
             rows.append([style, 4, 1, 1, 0, float(tops.mean()), x, z, x, z, yaw, phase])
 
 
-def place(road, base, clear):
+def place_seeded(road, base, clear):
+    """The original 213 rows from the seeded random sequence (task 1-185 layout).
+
+    Not used for the shipped table any more: the sequence depends on every
+    collision box in Ground.bytes, and one moved box (8b51e3f) re-rolled it.
+    `place()` reads the frozen rows from BaseRows.csv. Run `routes.py --reseed`
+    only to study a new layout; its output moves every later index.
+    """
     rng = random.Random(1483)
     rows, space = [], []
     sizes = [1.04, .966, 1.057, .989, 1.012, .95, 1.046, 1.002, 1.037, .974, 1.017, .966]
@@ -331,6 +347,12 @@ def place(road, base, clear):
             corner = [-.156+dx, 1.212+dy, .710]
             assert np.count_nonzero(np.all(np.abs(local - corner) < .001, axis=1)) == 1, corner
     rows.append([6, 5, 1, 1, 0, 0, x, z, x, z, heading, .16])
+    return rows
+
+
+def appended():
+    """Rows 213-222: three Ženské domovy rows, the five HillLife rows and the bench pair."""
+    rows = []
     # Ženské domovy, Tools/Crowd/DomovyLife (tasks 185–187, 224–226): the
     # central court path to the main door and the E2 stair mouth. Appended
     # as literal rows so the 213 rows above keep their indices and the
@@ -345,12 +367,60 @@ def place(road, base, clear):
         hill = [[float(value) for value in row] for row in csv.reader(f)]
     assert len(hill) == 5 and all(len(row) == 12 for row in hill), HILL_ROWS
     rows.extend(hill)
+    # The Radlická bench conversation (DomovyLife/Pavement, tasks 506-508)
+    # follows the hill rows at 221-222.
+    with PAIR_ROWS.open(encoding='ascii', newline='') as f:
+        assert f.readline().strip() == HEADER, PAIR_ROWS
+        pair = [[float(value) for value in row] for row in csv.reader(f)]
+    assert len(pair) == 2 and all(len(row) == 12 for row in pair), PAIR_ROWS
+    rows.extend(pair)
     return rows
+
+
+def span(row):
+    a, b = (row[6], row[7]), (row[8], row[9])
+    return LineString([a, b]) if a != b else Point(a)
+
+
+def frozen(clear):
+    """The shipped original 213 rows, tested against today's clear pavement.
+
+    Each walking, waiting or chatting span must lie on `clear` (the same rule
+    add() applies) and keep 0.98 m from every other span, except the two
+    speakers of a chat. Seated rows (role 4) and the locker customer are
+    checked by seated() and place_seeded() against the baked furniture; here
+    they only take part as neighbours, with the seat's leg space.
+    """
+    with BASE_ROWS.open(encoding='ascii', newline='') as f:
+        assert f.readline().strip() == HEADER, BASE_ROWS
+        rows = [[float(v) for v in row] for row in csv.reader(f)]
+    assert len(rows) == BASE_COUNT and all(len(r) == 12 for r in rows), BASE_ROWS
+    shapes = []
+    for r in rows:
+        if r[1] == 4:
+            f = np.array([math.sin(math.radians(r[10])), math.cos(math.radians(r[10]))])
+            shapes.append(LineString([(r[6], r[7]), tuple(np.array([r[6], r[7]]) + .73*f)]))
+        else:
+            shapes.append(span(r))
+    for i, (r, g) in enumerate(zip(rows, shapes)):
+        assert r[1] == 4 or clear.covers(g), f'BaseRows.csv row {i} is off the clear pavement {r[6:10]}'
+    tree = sh.STRtree(shapes)
+    for i, g in enumerate(shapes):
+        for j in map(int, tree.query(g.buffer(.98))):
+            if j > i and not (rows[i][1] in (2, 3) and rows[j][1] in (2, 3) and j == i + 1):
+                assert g.distance(shapes[j]) >= .98, f'BaseRows.csv rows {i} and {j} are too close'
+    return rows
+
+
+def place(road, base, clear):
+    """The production crowd: frozen original rows, then the appended rows."""
+    return frozen(clear) + appended()
 
 
 if __name__ == '__main__':
     network = surroundings()
-    people = place(*network)
+    reseed = '--reseed' in sys.argv
+    people = (place_seeded(*network) + appended()) if reseed else place(*network)
     output = RES.parent / 'Crowd/Promenades.csv'
     output.parent.mkdir(exist_ok=True)
     with output.open('w', encoding='ascii', newline='') as f:

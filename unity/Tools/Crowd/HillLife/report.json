@@ -24,7 +24,7 @@
    "route_m": 2119.6,
    "from_route_centre_m": 3.59,
    "nearest_resident_m": 7.54,
-   "nearest_step_m": 219.46,
+   "nearest_step_m": 123.86,
    "from_flat_door_m": 231.7,
    "from_parked_gt_m": 237.1
   },
@@ -35,7 +35,7 @@
    "route_m": 3165.4,
    "from_route_centre_m": 37.81,
    "nearest_resident_m": 22.42,
-   "nearest_step_m": 467.37,
+   "nearest_step_m": 269.49,
    "from_flat_door_m": 491.3,
    "from_parked_gt_m": 331.4
   },
@@ -46,7 +46,7 @@
    "route_m": 2200.4,
    "from_route_centre_m": 3.6,
    "nearest_resident_m": 8.5,
-   "nearest_step_m": 180.97,
+   "nearest_step_m": 65.23,
    "from_flat_door_m": 199.5,
    "from_parked_gt_m": 167.3
   },
@@ -57,7 +57,7 @@
    "route_m": 2201.6,
    "from_route_centre_m": 3.6,
    "nearest_resident_m": 8.45,
-   "nearest_step_m": 181.23,
+   "nearest_step_m": 65.11,
    "from_flat_door_m": 199.9,
    "from_parked_gt_m": 166.3
   },
@@ -68,7 +68,7 @@
    "route_m": 3178.1,
    "from_route_centre_m": 15.48,
    "nearest_resident_m": 13.67,
-   "nearest_step_m": 474.83,
+   "nearest_step_m": 277.14,
    "from_flat_door_m": 498.6,
    "from_parked_gt_m": 340.0
   }

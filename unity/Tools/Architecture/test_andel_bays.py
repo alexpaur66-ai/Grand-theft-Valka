@@ -99,7 +99,7 @@ class BayPlan(unittest.TestCase):
                 self.assertGreater(bay['to'], bay['from'], key)
                 self.assertIn(bay['status'], PLAN['status'], key)
                 if bay['kind'] == 'shop':
-                    self.assertIn(bay['shop'], range(12), key)
+                    self.assertIn(bay['shop'], range(15), key)  # 12 original fascias + 3 on the Nádražní south frontage
                     self.assertIn(bay.get('door', 'none'), ('a', 'b', 'mid', 'none'), key)
                 cursor = bay['to']
             self.assertLess(abs(cursor - w), .02, f'edge {key} ends at {cursor}, width {w:.2f}')
@@ -188,8 +188,8 @@ class BayPlan(unittest.TestCase):
 
     def test_baked_shop_fitting_materials(self):
         for name, triangles, rgb, smoothness, metallic in (
-                ('Shop aluminium', 3170, (226, 230, 228), .655, .82),
-                ('Shop painted steel', 420, (43, 49, 52), .595, 0)):
+                ('Shop aluminium', 3890, (226, 230, 228), .655, .82),
+                ('Shop painted steel', 500, (43, 49, 52), .595, 0)):
             positions, uv, colors, indices, batch = self.baked_batch(name)
             self.assertEqual(len(indices), triangles, name)
             self.assertEqual(batch['part'], 'static', name)
@@ -214,7 +214,7 @@ class BayPlan(unittest.TestCase):
     def test_clear_glass_covers_only_the_bakery(self):
         positions, _, rgba, indices, glass = self.baked_batch('Shop glass')
         self.assertFalse(glass['doubleSided'])
-        self.assertEqual(len(indices), 58)
+        self.assertEqual(len(indices), 68)
         panes = positions.reshape(-1, 4, 3)
         plan = panes[:, :, (0, 2)]
         bakery = np.zeros(len(panes), dtype=bool)
@@ -239,13 +239,13 @@ class BayPlan(unittest.TestCase):
         du = uv[:, 1, 0] - uv[:, 0, 0]
         bakery = (uv[:, 0, 0] < .25) & (uv[:, 0, 1] > .78) & (du > .01) & (widths < 1)
         self.assertEqual(bakery.sum(), 5)
-        np.testing.assert_allclose(du[bakery].sum(), 483/2048, atol=1e-6)
+        np.testing.assert_allclose(du[bakery].sum(), 483/2560, atol=1e-6)  # the sheet is 2560 px wide
         np.testing.assert_allclose(du[bakery]/widths[bakery], du[bakery].sum()/widths[bakery].sum(), rtol=1e-4)
         # Posters must hang behind the glass on opposite sides of the
         # drugstore's door. Both posters use the right strip of tile 5.
         bay = next(b for b in PLAN['edges']['21']['bays'] if b.get('shop') == 5)
         a, _, t, n = frame(21)
-        cards = faces[(uv[:, 0, 0] > .45) & (uv[:, 0, 0] < .50) &
+        cards = faces[(uv[:, 0, 0] > .36) & (uv[:, 0, 0] < .40) &
                       (uv[:, 0, 1] > .57) & (uv[:, 0, 1] < .79) & (du > .01)]
         self.assertEqual(len(cards), 2)
         offsets = cards[:, :, (0, 2)] - a
@@ -329,11 +329,47 @@ class BayPlan(unittest.TestCase):
                 base = .17 + max(0, -z * .003 - .04)
                 self.assertLess(abs(base - g), .05, f'edge {key} base {base:.3f} ground {g:.3f}')
 
+    def all_batches(self):
+        with gzip.open(RES / 'Architecture/Andel.bytes', 'rb') as stream:
+            _, length = struct.unpack('<4sI', stream.read(8))
+            for batch in json.loads(stream.read(length))['batches']:
+                n = batch['nv']
+                positions = np.frombuffer(stream.read(12*n), '<f4').reshape(n, 3)
+                stream.seek(12*n, 1)
+                uv = np.frombuffer(stream.read(8*n), '<f4').reshape(n, 2) if batch['hasUV'] else None
+                rgba = np.frombuffer(stream.read(4*n), 'u1').reshape(n, 4) if batch['hasColor'] else None
+                stream.seek(4*batch['ni'], 1)
+                yield batch, positions, uv, rgba
+
+    def test_upper_floors_clad_beside_the_corner(self):
+        # Photo-mismatch rows 5-6: ribbed cladding and balcony trays on the
+        # blocks behind the corner; corner glass (V below 0.5) stays put.
+        trays, cladding, corner = [], 0, 0
+        for batch, positions, uv, rgba in self.all_batches():
+            if batch['name'].startswith('Spandrels and reveals'):
+                trays.append(positions[np.all(rgba[:, :3] == (0x3f, 0x46, 0x49), axis=1)])
+                cladding += int(np.all(rgba[:, :3] == (0xc0, 0xc5, 0xc4), axis=1).sum())
+            if batch['name'].startswith('Curtain wall'):
+                corner += int((uv.reshape(-1, 4, 2)[:, :, 1].max(1) < .5).sum())
+        trays = np.concatenate(trays)
+        self.assertGreater(cladding, 0)
+        self.assertEqual(corner, 253)
+        self.assertGreater(len(trays), 0)
+        # Trays start above the first office storey and stay within 1.3 m of
+        # the mapped footprints, on the Nádražní (east) faces only.
+        self.assertGreater(float(trays[:, 1].min()), 7.5)
+        blocks = unary_union([Polygon(r) for level in json.loads(
+            (HERE / 'andel.json').read_text(encoding='utf-8'))['levels'] for r in level['rings']])
+        near = blocks.buffer(1.3)
+        for x, _, z in trays[::7]:
+            self.assertTrue(near.contains(Point(x, z)), f'tray at {x:.2f}, {z:.2f}')
+        self.assertGreater(float(trays[:, 0].min()), -4.5)  # west faces lie past x -15
+
     def test_signs_are_neutral(self):
         text = (HERE / 'glass.mjs').read_text(encoding='utf-8')
         block = text[text.index('export const shops'):text.index('const product')]
         rows = re.findall(r"\[('[^\]]+')\]", block)
-        self.assertEqual(len(rows), 12)
+        self.assertEqual(len(rows), 15)
         # The comment right above the list marks every name as made up.
         self.assertIn('FICTIONAL', text[:text.index('export const shops')][-400:])
         for row in rows:

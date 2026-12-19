@@ -322,15 +322,16 @@ class Scene:
     With `cells`, batches group by 250 m map cells and carry the prefix
     instead. The hill pass uses this because its furniture is far from the route.
     """
-    def __init__(self, labels, cells=None):
+    def __init__(self, labels, cells=None, cell=250):
         self.labels = labels
         self.batches = {}
         self.cells = cells
+        self.cell = cell
 
     def origin(self, x, y, z, yaw, s):
         self.x,self.y,self.z = x,y,z
         self.sn,self.cs = polar(yaw)
-        self.section = int(max(0,s)//160) if self.cells is None else (math.floor(x/250),math.floor(z/250))
+        self.section = int(max(0,s)//160) if self.cells is None else (math.floor(x/self.cell),math.floor(z/self.cell))
 
     def point(self, x, y, z):
         return self.x+self.cs*x+self.sn*z,self.y+y,self.z-self.sn*x+self.cs*z
@@ -400,6 +401,23 @@ class Scene:
             z1 = z+(d/2+.002)*side
             self.face([(x-a*side,y-b,z1),(x+a*side,y-b,z1),
                        (x+a*side,y+b,z1),(x-a*side,y+b,z1)],'ffffff',label=key)
+
+    def lite_lamp(self):
+        """Design: 7.3 m mast, one arm, one head. About 42 triangles, for the IPR city lamps (CityLamps/README.md)."""
+        col = '596971'
+        self.tube((0,-.20,0),(0,7.30,0),.102,col,6,end=.052,caps=True)
+        self.tube((0,7.17,0),(0,7.68,1.72),.055,col,5)
+        self.box(0,7.68,1.72,.38,.14,.81,ALLOY)
+
+    def lite_signal(self, green):
+        """Design: post, one housing and three lenses (no visors). IPR gives no heading or phase."""
+        self.post(3.90,.075,ALLOY)
+        self.box(0,3.06,.12,.36,1.10,.20,INK)
+        for i,cl in enumerate(('fa4432','ffbd39','44f5ac')):
+            y = 3.405-i*.345
+            lit = i==(2 if green else 0)
+            self.tube((0,y,.22),(0,y,.30),.12,cl if lit else ['532628','4c3b25','143e34'][i],8,caps=True,
+                      mode='unlit' if lit else 'solid')
 
     def lamp(self, hill=False, plaza=False, lens='fff3d4'):
         h = 4.65 if plaza else 5.55 if hill else 7.30
@@ -1192,6 +1210,29 @@ class Placement:
             self.mesh = main
             self.extra = None
 
+    def city_lamps(self, scene):
+        """IPR city lamps and signal heads not already in the game (CityLamps/README.md).
+
+        Run last, after the hill packs, so every earlier fixture keeps its order and position.
+        Positions: measured in city data (Datový podklad © IPR Praha, CC BY); models: design.
+        """
+        rows = json.loads((Path(__file__).resolve().parent/'CityLamps'/'placements.json').read_text(encoding='utf-8'))['placements']
+        main, self.mesh = self.mesh, scene
+        try:
+            for i,row in enumerate(r for r in rows if r['status']=='new'):
+                x,z = row['x'],row['z']
+                along = self.orient(x,z)
+                if row['kind']=='lamp':
+                    if self.place('city_lamp',x,z,along-90,.182,.182,5.4,spacing=1.1):
+                        scene.lite_lamp()
+                        self.collision(.147,.147)
+                elif self.place('city_signal',x,z,along+180,.25,.56,13,along+90,1.1):
+                    # Static head. Red or green alternates by row: IPR gives no phase or direction.
+                    scene.lite_signal(i%2==0)
+                    self.collision(.085,.085)
+        finally:
+            self.mesh = main
+
     def corner_shops(self, scene):
         """Generic fascias and parcel lockers from CornerShops/shops.json (positions: OSM; looks: design)."""
         shops = json.loads((Path(__file__).resolve().parent/'CornerShops'/'shops.json').read_text(encoding='utf-8'))['shops']
@@ -1294,6 +1335,8 @@ def main():
     hill_scene = Scene(labels,cells='Hill')
     world.hill_furniture(hill_scene)
     world.corner_shops(hill_scene)
+    city_scene = Scene(labels,cells='City',cell=500)
+    world.city_lamps(city_scene)
     # Keep the original fixture and collision sequences intact. The road
     # bake appends these posts after the two low walls on the same hill.
     from LinkFurniture.link_furniture import installed_batches
@@ -1302,6 +1345,8 @@ def main():
     # The hill batches follow, so the lamp lenses of the earlier packs keep their order.
     for key, batch in hill_scene.batches.items():
         scene.batches['Hill', *key] = batch
+    for key, batch in city_scene.batches.items():
+        scene.batches['City', *key] = batch
     world.validate()
     if not args.check:
         write_pack(RES/'Fixtures.bytes',list(scene.batches.values()))
