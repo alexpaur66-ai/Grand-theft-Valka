@@ -72,9 +72,12 @@ class MassingTest(unittest.TestCase):
             seen[key] += 1
             with self.subTest(key=key):
                 args = record, footprint, city.parts[i], city
-                with patch.object(buildings, 'hillside_massing', return_value={}):
-                    old = buildings.Building(*args, defaultdict(buildings.Batch))
-                current = buildings.Building(*args, defaultdict(buildings.Batch))
+                # Compare the hints on the tile heights. check_model_heights.py covers the
+                # measured tops and eaves in data/model-heights.csv.
+                with patch.object(buildings, 'model_heights', return_value={}):
+                    with patch.object(buildings, 'hillside_massing', return_value={}):
+                        old = buildings.Building(*args, defaultdict(buildings.Batch))
+                    current = buildings.Building(*args, defaultdict(buildings.Batch))
                 self.assertEqual(plan(current), plan(old))
                 changed += current.stories != old.stories
                 # The layout RNG was consumed by plan(). Bake with a fresh instance.
@@ -84,10 +87,14 @@ class MassingTest(unittest.TestCase):
                 house.bake()
                 delta = city.stats - before
                 hint = massing.load().get(key)
+                eave = buildings.model_heights().get(key, (None, None))[1] if house.retopped else None
                 if not hint:
-                    self.assertEqual((old.stories, old.rise), (house.stories, house.rise))
+                    if not house.retopped:
+                        self.assertEqual((old.stories, old.rise), (house.stories, house.rise))
                     continue
-                self.assertEqual(house.stories, hint.levels)
+                if eave is None:
+                    # With a measured eave the storeys follow it, not the mapped level count.
+                    self.assertEqual(house.stories, hint.levels)
                 self.assertEqual(house.roof_shape, hint.roof_shape)
                 self.assertGreaterEqual(house.pitch, 2.35)
                 for material, batch in batches.items():
