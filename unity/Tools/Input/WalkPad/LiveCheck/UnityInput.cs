@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace UnityEngine
 {
-    public enum KeyCode { None, B, G, F8, F9, M, P, Home, W, S, A, D, E, Q, U, F, C, R, V, Y, F3, K, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Return, KeypadEnter, X, Tab, LeftShift, RightShift, F5, T, N, Z, O, I, L, J, H, Escape, F2, UpArrow, DownArrow, LeftArrow, RightArrow, Space, Slash, Delete }
+    public enum KeyCode { None, B, G, F8, F9, M, P, Home, W, S, A, D, E, Q, U, F, C, R, V, Y, F3, F4, F6, K, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Return, KeypadEnter, X, Tab, LeftShift, RightShift, F5, T, N, Z, O, I, L, J, H, Escape, F2, UpArrow, DownArrow, LeftArrow, RightArrow, Space, Slash, Delete }
     public struct Vector3
     {
         public float x,y,z;

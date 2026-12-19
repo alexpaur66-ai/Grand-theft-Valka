@@ -70,6 +70,10 @@ namespace PragueDrive
         const string BlockedBench = "Wait for a clear space in front of the bench";
         const string DoorBlocked = "Door blocked";
         internal readonly DriveModel Car = new();
+        readonly FixturePresent present = new();
+        void SoundTrafficHorns() { }
+        void CycleTrafficTemper() { }
+        sealed class FixturePresent { internal string Toggle() => ""; }
         bool InPrintShop => false;
         bool ChoosingPrint => false;
         bool ChoosingWallPrint => false;
@@ -333,6 +337,7 @@ namespace PragueDrive
             readonly ResidentFrame[] frames;
             internal readonly StreetLifeTape Tape;
             internal float Rain;
+            internal float TakeStrike() => 0;
             float wetness;
             internal bool Replaying { get; private set; }
             internal (int Count, int Umbrellas, int Poses) Presented { get; private set; }
@@ -524,6 +529,7 @@ namespace PragueDrive
         sealed class FlatView
         {
             internal object Inside => null;
+            internal bool CloseDeskSheet() => false;
             internal WalkModel Person => null;
             internal bool ClosePrintInteraction() => false;
             internal bool CloseShopInspection() => false;
