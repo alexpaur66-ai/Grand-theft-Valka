@@ -696,6 +696,24 @@
    "reads": 1
   },
   {
+   "key": "LeftBracket",
+   "contexts": [
+    "play"
+   ],
+   "action": "Cycle driving feel: Standard, Arcade, Heavy, Drift",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
+   "key": "RightBracket",
+   "contexts": [
+    "play"
+   ],
+   "action": "Cycle chase-camera feel: Standard, Action, Cinematic, Locked",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
    "key": "F7",
    "contexts": [
     "play"
