@@ -53,6 +53,13 @@ images are not in the repository; the pixel readings are in
 unity/Tools/Smichov/HillFurniture/observed.json. The 17 mapped street lamps,
 three recycling points, the Pod Děvínem bus stops and the stop bearings in
 HillFurniture/evidence.json are © OpenStreetMap contributors, ODbL 1.0.
+
+Datový podklad © IPR Praha. The positions and crown sizes of 256 dark
+evergreen crowns near Pod Závěrkou and Na Konvářce were read from the
+leaf-off orthophoto flown in March 2025, CC BY. The images are not in the
+repository. The outlines of scrub and woodland within 150 m of the two
+streets are © OpenStreetMap contributors, ODbL 1.0. The species and heights
+of the planted trees are original design. See unity/Tools/Smichov/TreeSurround.
 https://opendata.geoportalpraha.cz/datasets/58f81453af4143b8be33d7dbab9dd387
 https://creativecommons.org/licenses/by/4.0/
 
