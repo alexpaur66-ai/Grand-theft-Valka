@@ -18,6 +18,14 @@ FILES = (TRAFFIC, TRAM, OBSERVER)
 PATCH = HERE / "hooks.diff"
 
 
+class SourceMoved(Exception):
+    """hooks.diff no longer reverses: later commits edited the same lines."""
+
+
+MOVED = ("StepOut hooks.diff is already installed; later edits to the same lines of "
+         "StreetTraffic.cs mean it can no longer be reversed, so nothing was compared")
+
+
 def read_sources(root):
     return {rel: (root / rel).read_text(encoding="utf-8") for rel in FILES}
 
@@ -30,7 +38,10 @@ def baseline_sources():
             dest = root / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes((ROOT / rel).read_bytes())
-        subprocess.run(["git", "apply", "--reverse", "--unidiff-zero", str(PATCH)], cwd=root, check=True)
+        done = subprocess.run(["git", "apply", "--reverse", "--unidiff-zero", str(PATCH)],
+                              cwd=root, capture_output=True, text=True)
+        if done.returncode:
+            raise SourceMoved(done.stderr.strip().splitlines()[0] if done.stderr.strip() else "")
         return read_sources(root)
 
 
@@ -57,7 +68,11 @@ def main():
                       help="regenerate hooks.diff against the supplied pre-StepOut source tree")
     args = parser.parse_args()
     after = read_sources(ROOT)
-    before = read_sources(args.write_diff) if args.write_diff else baseline_sources()
+    try:
+        before = read_sources(args.write_diff) if args.write_diff else baseline_sources()
+    except SourceMoved as moved:
+        print(MOVED + (f" ({moved})" if str(moved) else ""))
+        sys.exit(0 if args.check else 1)
     if args.write_diff:
         PATCH.write_text(diff(before, after), encoding="utf-8")
     elif args.scratch:

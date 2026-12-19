@@ -11,7 +11,12 @@ namespace PragueDrive
         float heading, orbit, lift, extension, height, pitch, zoom;
         CabinLook seatLook;
         Vector3 drag;
-        bool dragging, lastRear;
+        bool dragging, lastRear, haveSpeed;
+        float lastSpeed, kick;
+        ChaseFeel feel = ChaseFeel.Standard;
+
+        /// <summary>Chase-camera feel preset (]). Standard is the camera as built.</summary>
+        public ChaseFeel Feel { get => feel; set => feel = value.Name == null ? ChaseFeel.Standard : value; }
 
         public bool Hood => view == 2;
         public bool Seat => view == 3 && !lastRear;
@@ -30,7 +35,8 @@ namespace PragueDrive
 
         public void Snap(in RidePose pose)
         {
-            dragging = lastRear = false;
+            dragging = lastRear = haveSpeed = false;
+            kick = 0;
             seatLook = default;
             heading = pose.Yaw;
             orbit = lift = zoom = 0;
@@ -71,8 +77,11 @@ namespace PragueDrive
                 lastRear = rear;
                 seatLook.CancelDrag();
             }
-            float follow = 1 - Mathf.Exp(-dt * 10);
-            heading = Mathf.LerpAngle(heading, pose.Yaw, follow);
+            float follow = 1 - Mathf.Exp(-dt * feel.Follow);
+            // Lead into a turn and, in a slide, drift toward the way the car is
+            // travelling. Both are zero in Standard.
+            float lead = feel.SteerLead * Mathf.Clamp(pose.SteerAngle / 36f, -1, 1) * Mathf.Clamp01(car.Kph / 20f);
+            heading = Mathf.LerpAngle(heading, pose.Yaw + lead + feel.SlipFollow * car.SlideAngle, follow);
             height = Mathf.Lerp(height, pose.BodyHeight, 1 - Mathf.Exp(-dt * 16));
             pitch = Mathf.Lerp(pitch, pose.Pitch, follow);
 
@@ -118,12 +127,12 @@ namespace PragueDrive
             bool high = view == 1;
             Vector3 forward = Direction(heading - orbit + (rear ? 180 : 0));
             float speed = Mathf.Clamp01(car.Kph / 90);
-            float distance = (high ? 8.3f : 6.05f) + .55f * speed + zoom;
+            float distance = (high ? 8.3f : 6.05f) + .55f * speed + zoom + feel.Distance + feel.SpeedPullBack * speed;
             var arm = -forward * distance;
             var end = p + arm;
             // Tilt with the road grade but filter individual wheel impacts.
             float grade = Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.Dot(Direction(pose.Yaw), forward);
-            float baseLift = (high ? 3.95f : 2.45f) + lift;
+            float baseLift = (high ? 3.95f : 2.45f) + lift + feel.Lift;
             if (car.IsCrossover) baseLift += .22f;
             float clear = walls.CameraFraction(p.x, p.y + .9f, p.z,
                 end.x, height + baseLift + grade * distance, end.z);
@@ -139,7 +148,12 @@ namespace PragueDrive
             float look = (high ? 4.8f : 4.2f) + speed * 1.6f;
             Vector3 target = p + forward * look;
             target.y = height + (car.IsCrossover ? 1.07f : .9f) - grade * look;
-            Point(position, target, (high ? 55f : 57f) + speed * 4.5f);
+            // The view opens on the throttle and narrows on the brake.
+            float push = haveSpeed && dt > 0 ? Mathf.Clamp((Mathf.Abs(car.Speed) - lastSpeed) / dt / 5f, -1, 1) : 0;
+            haveSpeed = true;
+            lastSpeed = Mathf.Abs(car.Speed);
+            kick += (push * feel.FovKick - kick) * (1 - Mathf.Exp(-dt * 4));
+            Point(position, target, (high ? 55f : 57f) + speed * 4.5f + feel.Fov + feel.FovSpeed * speed + kick);
         }
 
         void Point(Vector3 eye, Vector3 target, float fov)

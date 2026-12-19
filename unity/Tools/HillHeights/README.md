@@ -24,6 +24,12 @@ No network. The two downloads stay outside the repository and stay zipped. The s
 python3 -I unity/Tools/HillHeights/route_tops.py --model /path/BD3_Prah_7-2_shp.zip --ground /path/PRAH72.zip --check
 ```
 
+[street_tops.py](street_tops.py) applies the same rules, on sheet Prah 7-3 and PRAH73 ([sha256.txt](sha256.txt)), to the 23 Pod Závěrkou and Na Konvářce footprints in [street-targets.csv](street-targets.csv): the houses the house survey of 2026-12-19 found 3 m or more off and that batches 1 and 2 do not cover, plus Na Konvářce 1/1753 and 2/1732, which are outer blocks in `Architecture/distance-sites.json`. Result in [street-tops.csv](street-tops.csv): 19 leads (13 high, 6 medium) and 4 held. Rows also in [heights.csv](heights.csv) give the same values. 11 leads feed `Smichov/data/model-heights.csv` (batch 3) and 2 feed the outer blocks in `Architecture/distance.py`.
+
+```
+python3 -I unity/Tools/HillHeights/street_tops.py --model /path/BD3_Prah_7-3_shp.zip --ground /path/PRAH73.zip --check
+```
+
 [PICKS.md](PICKS.md) audits the Na Konvářce rows against the generated houses and picks four for a later decision (tasks 71–73).
 
 ## Result

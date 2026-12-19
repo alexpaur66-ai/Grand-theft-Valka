@@ -1,0 +1,17 @@
+# Roof shapes on Pod Závěrkou and Na Konvářce read from the leaf-off aerial photo of March 2025, where it shows a plain hip,
+# gable or flat roof that differs from the generated one. Read by buildings.py (model_roofs). A surveyed roof_shape in
+# Survey/facades.json wins. Complex roofs (cross hips, mansard breaks, decks) are not listed; the generator has no such shape.
+# Aerial: IPR Praha, Ortofotomapa Prahy, mimovegetační snímkování 2025, CC BY. Datový podklad © IPR Praha.
+# https://opendata.geoportalpraha.cz/datasets/58f81453af4143b8be33d7dbab9dd387
+# Flat roofs also agree with IPR Praha Budovy 3D (flat_share 1.0 for 35184422304297). Data base © IPR Praha, CC BY 4.0.
+id,roof_shape,source
+35184422304174,hip,aerial 2025: Na Konvářce 1733/4
+35184422304180,hip,aerial 2025: Na Konvářce 1734/6
+35184422304417,hip,aerial 2025: Na Konvářce 1736/10
+35184422304224,gable,aerial 2025: Pod Závěrkou 3134/3b
+35184422304283,gable,aerial 2025: Pod Závěrkou 3230/3c
+35184422304294,gable,aerial 2025: Pod Závěrkou 3231/3d
+35184422304293,gable,aerial 2025: Pod Závěrkou 3139/3e
+35184422304297,flat,aerial 2025 and Budovy 3D: Pod Závěrkou 2300/5
+35184422304288,hip,aerial 2025: Pod Závěrkou 2122/13
+35184422304435,flat,aerial 2025: Pod Závěrkou 3248/29

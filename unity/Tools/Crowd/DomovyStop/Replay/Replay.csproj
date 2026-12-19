@@ -13,7 +13,7 @@
     <Compile Include="$(PD)/Crowd/StreetLife.cs" />
     <Compile Include="$(PD)/Crowd/Umbrellas.cs;$(PD)/Crowd/Stride.cs;$(PD)/Crowd/BenchConversation.cs;$(PD)/Crowd/PavementGait.cs;$(PD)/Crowd/CrowdAttention.cs;$(PD)/Crowd/Footprints.cs" />
     <Compile Include="$(PD)/Walking/*.cs" />
-    <Compile Include="$(PD)/Crowd/DomovyStop.cs;$(PD)/Crowd/DomovyWaiting.cs" />
+    <Compile Include="$(PD)/Crowd/DomovyStop.cs;$(PD)/Crowd/DomovyWaiting.cs;$(PD)/Crowd/HillInflow.cs;$(PD)/Crowd/HillInflowRoutes.cs" />
     <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/WalkSteps.csv;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Transit/ReturnTrack.csv;$(PD)/Resources/Crowd/Promenades.csv;$(PD)/Resources/Crowd/DomovyStop.csv;../stop.json"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

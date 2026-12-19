@@ -16,6 +16,8 @@ namespace PragueDrive
     sealed class StreetTraffic
     {
         internal const int CitySaloon = 5;
+        // Follower body mix (design): crossover 4, estate 2, hatchback 2, saloon 1, van 1 of 10.
+        static readonly int[] FollowerModels = { 3, 3, 2, 0, 3, 1, 3, 0, 2, 4 };
         internal const float CitySaloonHalfWheelbase = 1.210f;
         const float HalfWidth = .90f, HalfLength = 2.15f;
         const float Brake = 3.1f, Pull = 1.85f;
@@ -206,7 +208,7 @@ namespace PragueDrive
             {
                 Lane = lead.Lane;
                 Name = lead.Name;
-                Model = (lead.Model + 2*tier + 1) % (CitySaloon + 1);
+                Model = FollowerModels[(lead.Model*3 + tier*7 + 1) % FollowerModels.Length];
                 Tier = tier;
                 Lead = lead;
                 Station = End;

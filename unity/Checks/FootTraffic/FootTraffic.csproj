@@ -12,6 +12,7 @@
     <Compile Include="../../Assets/PragueDrive/FootRoute/WalkProbe.cs" />
     <Compile Include="../../Assets/PragueDrive/FootRoute/FootRoute.cs" />
     <Compile Include="../../Assets/PragueDrive/Flats/*.cs" />
+    <Compile Include="../../Assets/PragueDrive/Economy/Wallet.cs" />
     <Compile Include="../../Assets/PragueDrive/Crowd/StreetLife.cs" />
     <Compile Include="../../Assets/PragueDrive/Geography/*.cs" />
     <Compile Include="../../Assets/PragueDrive/Transit/StreetTram.cs" />

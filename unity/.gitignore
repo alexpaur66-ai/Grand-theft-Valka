@@ -25,3 +25,7 @@
 *.aab
 *.ulf
 *.lic
+
+# Written by DesktopBuild at build time
+Assets/PragueDrive/Resources/BuildStamp.txt
+Assets/PragueDrive/Resources/BuildStamp.txt.meta

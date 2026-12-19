@@ -69,16 +69,21 @@ class JunctionTest(unittest.TestCase):
         indices = np.flatnonzero((v > start) & (v < end))
         return mesh['positions'][indices].reshape(-1, 4, 3)
 
-    def test_house_has_one_level_of_windows_across_the_slope(self):
+    def test_measured_house_has_window_rows_and_no_garage(self):
+        # Na Konvářce 2/1732: OSM maps one level, but the measured eave and the
+        # house survey show several storeys above the falling garden.
         site, mesh = self.bank_frontage(50215353, 'house')
         self.assertEqual(self.buildings[50215353]['tags']['building:levels'], '1')
         self.assertEqual(len(self.panels(mesh, 'garage')), 0)
-        panes = self.panels(mesh, 'flats')
-        self.assertEqual(len(panes), 4)
-        low, high, _, _ = self.bank.profile(site)
-        self.assertGreater(high-low, 4)
-        self.assertGreater(panes[:, :, 1].min(), high)
-        self.assertLess(np.ptp(panes[:, 0, 1]), .001)
+        self.assertEqual(len(self.panels(mesh, 'entry')), 4)
+        upper = self.panels(mesh, 'flats')
+        self.assertEqual(len(upper), 4)
+        # One panel per wall carries the upper rows: two storeys or more.
+        self.assertTrue((np.ptp(upper[:, :, 1], axis=1) > 5.5).all())
+        _, high, grade, _ = self.bank.profile(site)
+        top, eave = distance.measured_tops()[distance.BANK_HOUSE]
+        # The gable ends reach the measured top above the measured eave.
+        self.assertAlmostEqual(mesh['positions'][:, 1].max(), max(grade+eave, high+2.36)+top-eave, places=3)
 
     def test_closed_garage_only_faces_the_road(self):
         site, mesh = self.bank_frontage(50215343, 'garage')

@@ -38,10 +38,12 @@ def check_ground(sites):
     street = STREET_FLEET_COUNT
     court = south_boxes()
     hill = street + len(court)
+    HILL_COUNT = sum(b.street == HILL_NAME for b in sites)
     if (any(b.street in (COURT_NAME, HILL_NAME) for b in sites[:street])
             or rows[street:hill] != court or any(b.street != COURT_NAME for b in sites[street:hill])
-            or not sites[hill:] or any(b.street != HILL_NAME for b in sites[hill:])):
-        raise ValueError('Expected original street cars, south court selection, then hill cars')
+            or not sites[hill:] or any(b.street != HILL_NAME for b in sites[hill:hill + HILL_COUNT])
+            or any(b.street == HILL_NAME for b in sites[hill + HILL_COUNT:])):
+        raise ValueError('Expected original street cars, south court selection, hill cars, then survey cars')
     if rows != [b.box for b in sites]:
         raise ValueError('Rebuild the fleet after changing streets, buildings or obstacles')
     with gzip.open(RES/'Ground.bytes') as f:
