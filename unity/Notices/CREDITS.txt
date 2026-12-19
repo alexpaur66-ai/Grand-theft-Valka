@@ -47,6 +47,15 @@ unity/Tools/HillHeights and the Architecture studies.
 https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
 https://creativecommons.org/licenses/by/4.0/
 
+Datový podklad © IPR Praha. Six Pod Závěrkou lamp-post positions were read by
+eye from the IPR Praha leaf-off orthophoto flown in March 2025, CC BY. The
+images are not in the repository; the pixel readings are in
+unity/Tools/Smichov/HillFurniture/observed.json. The 17 mapped street lamps,
+three recycling points, the Pod Děvínem bus stops and the stop bearings in
+HillFurniture/evidence.json are © OpenStreetMap contributors, ODbL 1.0.
+https://opendata.geoportalpraha.cz/datasets/58f81453af4143b8be33d7dbab9dd387
+https://creativecommons.org/licenses/by/4.0/
+
 Surrounding terrain uses NASA/NGA Shuttle Radar Topography Mission data, collected
 in February 2000 and distributed by USGS. The climb is an estimate.
 https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm
