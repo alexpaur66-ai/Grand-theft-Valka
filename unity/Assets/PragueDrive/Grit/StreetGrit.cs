@@ -229,7 +229,7 @@ namespace PragueDrive
         readonly Pool<Spot> open = new Pool<Spot>();
         readonly Pool<Kerb> kerbs = new Pool<Kerb>();
         readonly Pool<Face> faces = new Pool<Face>(), longFaces = new Pool<Face>(), nooks = new Pool<Face>();
-        readonly Rng rng;
+        Rng rng;
         readonly List<Vector2> binSpots = new List<Vector2>();
         int wallLayer;
 
@@ -265,6 +265,7 @@ namespace PragueDrive
             PlaceWallBase();
             PlaceFurniture();
             PlaceOpenPavement();
+            PlaceCityBins();
             Ground = ground_.ToArray();
             Bins = bins_.ToArray();
             Walls = walls_.ToArray();
@@ -506,6 +507,38 @@ namespace PragueDrive
                 bins_.Add(new GritPiece(GritKind.Bin, variant, new Vector3(bx, h, bz), yaw, new Vector2(radius, height), Vector3.UnitY, h));
                 Overflow(bx, bz, h, height, yaw, wallNx, wallNz);
             }
+        }
+
+        // ---- City bins ----
+        // Real IPR stands go in last and draw from their own generator, so adding or moving a stand
+        // never shifts the random placement of everything else.
+        void PlaceCityBins()
+        {
+            var main = rng;
+            rng = new Rng(0xB1C17u);
+            foreach (var st in CityBins.Stands)
+            {
+                if (bins_.Count >= MaxBins) break;
+                float yaw = 0f;
+                if (kerbs.Pick(rng, out var kk)) yaw = Atan2(kk.Dx, kk.Dz);
+                // The published point can sit a little off the pavement: take the nearest pavement spot within 3 m.
+                float sx = st.X, sz = st.Z, ch = 0;
+                bool ok = false;
+                for (int ring = 0; ring <= 6 && !ok; ring++)
+                for (int k = 0; k < (ring == 0 ? 1 : 8 * ring) && !ok; k++)
+                {
+                    float ang = ring == 0 ? 0 : k * 2 * PI / (8 * ring);
+                    sx = st.X + Cos(ang) * ring * .5f; sz = st.Z + Sin(ang) * ring * .5f;
+                    ok = Footprint(sx, sz, yaw, .72f, .72f, false, 0f, out ch);
+                }
+                if (!ok) continue;
+                binSpots.Add(new Vector2(sx, sz));
+                int cv = rng.I(3);
+                float cr = cv == 2 ? .34f : .30f, chh = cv == 1 ? 1.05f : .95f;
+                bins_.Add(new GritPiece(GritKind.Bin, cv, new Vector3(sx, ch, sz), yaw, new Vector2(cr, chh), Vector3.UnitY, ch));
+                Overflow(sx, sz, ch, chh, yaw, 0f, 0f);
+            }
+            rng = main;
         }
 
         void Overflow(float bx, float bz, float h, float height, float yaw, float wallNx, float wallNz)
