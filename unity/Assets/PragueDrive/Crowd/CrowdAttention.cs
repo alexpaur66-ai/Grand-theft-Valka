@@ -270,7 +270,8 @@ namespace PragueDrive
             for (int i=0; i<residents.Length; i++)
             {
                 var r = residents[i];
-                if (!r.Visible) { into[i] = default; continue; }
+                // A sleeper does not turn to look at anyone.
+                if (!r.Visible || r.Sleeping) { into[i] = default; continue; }
                 Vector2 p = r.Position;
                 float eye = r.Seated ? r.SeatHeight + .86f*r.Size : 1.69f*r.Size;
                 into[i] = new Subject
