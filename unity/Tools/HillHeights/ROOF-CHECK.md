@@ -4,6 +4,8 @@ Tasks 89–91 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka
 
 **Verdict: hold.** The trial heights fit the eight samples if the source model is in Bpv, and the ridge runs the same way. Setting `height_m` to 14.3 produces a 12.16 m eave. The street photographs leave the current roof shape unconfirmed. This study changes only the roof-check files.
 
+The audit builds the tile-height house, without the measured tops in `Smichov/data/model-heights.csv`, so its record stays reproducible after the import.
+
 ```
 python3 -I unity/Tools/HillHeights/roof_check.py --check     # offline; exit 1 if roof-check.csv is stale
 python3 -I unity/Tools/HillHeights/roof_check.py             # offline; rewrite roof-check.csv

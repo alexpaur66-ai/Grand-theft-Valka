@@ -1,6 +1,6 @@
 # Prague Drive · Smíchov
 
-Start the orange 1974 Vltava GT at Anděl and drive west along Plzeňská. Turn onto Radlická, pass Křížová and climb Na Konvářce to Pod Děvínem. The gold line on the map is a suggestion. You can steer onto the pavement, visit side streets, turn around or start on the hill. At the outer boundary the car returns to the route.
+The game is set in present-day Prague. Start in the crossover at Anděl and drive west along Plzeňská. Hold **Space** to stop and press **F5** to change to the city saloon or the orange 1974 Vltava GT, kept as a classic. Turn onto Radlická, pass Křížová and climb Na Konvářce to Pod Děvínem. The gold line on the map is a suggestion. You can steer onto the pavement, visit side streets, turn around or start on the hill. At the outer boundary the car returns to the route.
 
 **Unity 6.3 LTS trial** · Windows x64 Mono · [Windows handoff](../docs/WINDOWS.md) · [Route and grade](../docs/maps/Smichov-drive.pdf) · [Open work](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
 
@@ -98,10 +98,13 @@ Stop the saloon and press **F** to get out. At the driver's door, back up along 
 | J | Toggle turn hints for the main drive or a routed destination |
 | Y | Cycle through late afternoon, wet streets after rain, blue hour and moonlight |
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
+| F6 | Change how city drivers react to you: calm, normal or hot. Hit cars shove, stop and honk |
+| F7 | Cycle how busy the streets are, people and cars: surveyed, busier (default) or busiest |
 | F | Leave a stopped car or get back in through either clear door |
 | E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
 | C, E aboard the tram | Switch seats, request a stop or step off at the destination |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
+| F4 | Switch between present-day light (the default) and the original light |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |
@@ -249,6 +252,8 @@ Follow the dark fascia around the bakery corner at Zlatý Anděl. On Plzeňská,
 At Anděl, step out with **F**. Use the marked crossing when the road and tram tracks are clear. Continue about 29 metres north from the far kerb to the black [Fotografie sign](../docs/unity/Fotografie-front.jpg) beside the gallery. Look through the glass for two vintage cameras and five prints. Press **Y** to see [the display at blue hour](../docs/unity/Fotografie-dusk.jpg).
 
 Press **E** at Fotografie's door to enter. At the counter press **E** to preview your latest photo, or the shop's sample if you have yet to save one. **T** cycles through your recent photos and the sample. **E** hangs the preview and makes it available in both flats. Stepping away cancels an order. Press **E** by the wall print for a close look, or use it at the light table to switch the diffuser. **L** controls the ceiling lights. Return to the door and press **E** to leave. You can also find **Fotografie** from the map search. [Shop notes](Tools/Flats/PrintShop/README.md)
+
+A small café now opens on Plzeňská. From the Anděl parking spot walk about 26 metres west along the north pavement to the west end of the glazed ground floor of 232/4 and press **E** at the door, or search the map for **café** or **kavárna**. At the till press **E** to open the menu, **T** for the next item and **E** to pay from your wallet (400 Kč each session, no way to earn yet). The order appears at the end of the counter when it is ready. Pick it up with **E**, then put it on any of the four tables with **E**, or walk out with it to take it away. The café, its menu and prices are invented. [Café notes](Tools/Flats/Cafe/README.md)
 
 Return to Plzeňská and follow the north pavement east toward Štefánikova. Look through the windows below **RESTAURACE** and **BISTRO** for the window bar, the espresso machine and the tables under pendant lamps. The restaurants are closed to visitors.
 

@@ -280,6 +280,10 @@ namespace PragueDrive
                     game.LightPreset == PragueAtmosphere.Look.Night, "view_night_failed");
             CheckView(game, "andel-night.png");
 
+            // Night is followed by Clear morning, then the cycle returns to
+            // Late afternoon.
+            game.ChangeWeather();
+            Require(game.LightPreset == PragueAtmosphere.Look.Morning && !game.Raining, "view_morning_failed");
             game.ChangeWeather();
             game.Travel(0);
             start = game.DriveTime;

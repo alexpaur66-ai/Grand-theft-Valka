@@ -181,13 +181,15 @@ def game_house(height=None):
     city = gen.City()
     index = {record['id']: i for i, (record, _) in enumerate(city.parcels)}
     record, shape = city.parcels[index[TARGET]]
-    original = gen.style_for
+    original, imported = gen.style_for, gen.model_heights
     if height is not None:
         gen.style_for = lambda key: {**original(key), 'height_m': height}
+    # The comparison uses the tile-height house, without the import in Smichov/data/model-heights.csv.
+    gen.model_heights = lambda: {}
     try:
         built = gen.Building(record, shape, city.parts[index[TARGET]], city, defaultdict(gen.Batch))
     finally:
-        gen.style_for = original
+        gen.style_for, gen.model_heights = original, imported
     a, b, _, world = gen.roof_frame(shape)
     hip = min(b * .82, a * .72)
     ridge = (world(-(a - hip), 0), world(a - hip, 0))

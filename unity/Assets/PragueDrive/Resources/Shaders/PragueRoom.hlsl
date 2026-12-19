@@ -98,6 +98,9 @@ half4 RoomSurface(SurfaceDataPD input)
     half3 v = GetWorldSpaceNormalizeViewDir(p);
     half3 paint = input.color.rgb;
     int kind = (int)round(input.color.a * 255);
+    // One exit point: FXC flags an early return inside a dynamic
+    // branch as a potentially uninitialized result.
+    half4 color = 0;
     if (kind == 15)
     {
         half3 printColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, saturate(input.uv)).rgb;
@@ -107,100 +110,107 @@ half4 RoomSurface(SurfaceDataPD input)
         half daylight = _PragueWeather == 0 ? .50 : _PragueWeather == 1 ? .35 :
                          _PragueWeather == BlueHour ? .13 : .055;
         half3 illuminant = daylight + half3(.61,.50,.39) * _PragueRoomLight.x;
-        return half4((printColor * .97 + .018) * illuminant, 1);
+        color = half4((printColor * .97 + .018) * illuminant, 1);
     }
-    float2 pattern = abs(n.y) > .67 ? q.xz :
-        (abs(dot(n.xz, front)) > .52 ? q.xy : q.zy);
-    float pixel = max(.0001, max(length(ddx(pattern)), length(ddy(pattern))));
-    half fibre = 1 - smoothstep(.0008, .006, pixel);
-    half pebble = RoomNoise(pattern * 125) - .5;
-    if (kind == 8 || kind == 9)
-        paint *= Boards(pattern, kind == 9, pixel);
-    else if (kind == 1)
-        paint *= Timber(pattern, .275, pixel);
-    else if (kind == 3 || kind == 12)
+    else
     {
-        float2 weft = sin(pattern * 1360);
-        paint *= 1 + .21 * pebble * fibre + .096 * weft.x * weft.y * fibre;
-        if (kind == 12)
-            paint *= .88 + .21 * smoothstep(.32, .4, abs(frac(pattern.x * 5) - .5));
-    }
-    else if (kind == 10)
-        paint *= .97 + .046 * RoomNoise(pattern * 5) + .14 * pebble * fibre;
-    else if (kind == 11)
-    {
-        float2 edge = abs(frac(pattern * 5) - .5);
-        paint *= .92 + .16 * FlatHash(floor(pattern * 5));
-        paint *= 1 - .41 * smoothstep(.49 - 5*pixel, .49 + 5*pixel, max(edge.x,edge.y));
-    }
-
-    else if (kind == 16)
-    {
-        float2 lp = input.uv;
-        float radius = length(lp);
-        // Groove highlights stay in the window light. The screen-printed
-        // centre label and the small paper streak rotate with the platter.
-        float s, c;
-        sincos(_PragueRoomLight.w, s, c);
-        float2 label = float2(lp.x*c - lp.y*s, lp.x*s + lp.y*c);
-        float groove = sin(radius * 2870) * (1 - smoothstep(.00045, .0015, pixel));
-        float highlight = pow(saturate(1 - abs(lp.x+.31*lp.y)/max(.01, radius)), 5);
-        paint = (.022 + .006 * groove + .084 * highlight) * half3(.88, .91, 1);
-        if (radius < .044)
+        float2 pattern = abs(n.y) > .67 ? q.xz :
+            (abs(dot(n.xz, front)) > .52 ? q.xy : q.zy);
+        float pixel = max(.0001, max(length(ddx(pattern)), length(ddy(pattern))));
+        half fibre = 1 - smoothstep(.0008, .006, pixel);
+        half pebble = RoomNoise(pattern * 125) - .5;
+        if (kind == 8 || kind == 9)
+            paint *= Boards(pattern, kind == 9, pixel);
+        else if (kind == 1)
+            paint *= Timber(pattern, .275, pixel);
+        else if (kind == 3 || kind == 12)
         {
-            paint = half3(.43, .055, .022);
-            if (radius > .038 || (abs(label.x) < .024 && abs(label.y-.017) < .004))
-                paint = half3(.88, .62, .28);
-            if (label.y < -.009 && abs(label.x) < .018 && label.y > -.025)
-                paint *= .74 + .26 * sin(label.y * 1150);
+            float2 weft = sin(pattern * 1360);
+            paint *= 1 + .21 * pebble * fibre + .096 * weft.x * weft.y * fibre;
+            if (kind == 12)
+                paint *= .88 + .21 * smoothstep(.32, .4, abs(frac(pattern.x * 5) - .5));
+        }
+        else if (kind == 10)
+            paint *= .97 + .046 * RoomNoise(pattern * 5) + .14 * pebble * fibre;
+        else if (kind == 11)
+        {
+            float2 edge = abs(frac(pattern * 5) - .5);
+            paint *= .92 + .16 * FlatHash(floor(pattern * 5));
+            paint *= 1 - .41 * smoothstep(.49 - 5*pixel, .49 + 5*pixel, max(edge.x,edge.y));
+        }
+
+        else if (kind == 16)
+        {
+            float2 lp = input.uv;
+            float radius = length(lp);
+            // Groove highlights stay in the window light. The screen-printed
+            // centre label and the small paper streak rotate with the platter.
+            float s, c;
+            sincos(_PragueRoomLight.w, s, c);
+            float2 label = float2(lp.x*c - lp.y*s, lp.x*s + lp.y*c);
+            float groove = sin(radius * 2870) * (1 - smoothstep(.00045, .0015, pixel));
+            float highlight = pow(saturate(1 - abs(lp.x+.31*lp.y)/max(.01, radius)), 5);
+            paint = (.022 + .006 * groove + .084 * highlight) * half3(.88, .91, 1);
+            if (radius < .044)
+            {
+                paint = half3(.43, .055, .022);
+                if (radius > .038 || (abs(label.x) < .024 && abs(label.y-.017) < .004))
+                    paint = half3(.88, .62, .28);
+                if (label.y < -.009 && abs(label.x) < .018 && label.y > -.025)
+                    paint *= .74 + .26 * sin(label.y * 1150);
+            }
+        }
+
+        half4 light = input.transfer;
+        half ceiling = _PragueRoomLight.x;
+        half reading = _PragueRoomLight.y;
+        half bedside = _PragueRoomLamp.w;
+        half2 bedLight = bedside > 0 ? BedsideLamp(p, n) : half2(0, 0);
+        half3 daylight = half3(3.3, 3.27, 3.15);
+        half3 bounce = half3(.43, .397, .358);
+        if (_PragueWeather == Overcast)
+        {
+            daylight = half3(1.71, 1.94, 2.37);
+            bounce = half3(.265, .292, .342);
+        }
+        if (_PragueWeather == BlueHour)
+        {
+            daylight = half3(.33, .54, .96);
+            bounce = half3(.069, .092, .15);
+        }
+        if (_PragueWeather == Night)
+        {
+            daylight = half3(.102, .16, .312);
+            bounce = half3(.022, .032, .074);
+        }
+        half3 tungsten = half3(1, .697, .399);
+        half3 fill = bounce + tungsten * (.155 * ceiling + .043 * reading + .03 * bedLight.y);
+        half ao = light.r * (.68 + .32 * light.r);
+        half3 incident = daylight * light.g
+            + tungsten * (1.84 * ceiling * light.b)
+            + half3(1, .56, .215) * (1.58 * (reading * light.a + bedLight.x));
+        half3 rgb = paint * (fill * (.075 + .925 * ao) + incident * (.56 + .44 * ao));
+        half edge = Pow4(1 - saturate(dot(n,v)));
+        if (kind == 2 || kind == 4 || kind == 6 || kind == 8 || kind == 9)
+        {
+            half surface = kind == 2 ? .54 : kind == 6 ? .73 : kind == 4 ? .175 : .062;
+            half3 ray = reflect(-v, n);
+            half window = Pow4(Pow4(saturate(dot(ray.xz, front) + .09 * ray.y)));
+            rgb += surface * ao * ((.14 + .47 * edge) * (incident + fill)
+                + daylight * (.3 * window * (.36 + .64 * edge)));
+        }
+        if (kind == 3) rgb += paint * edge * fill * .19;
+        if (kind == 7 || kind == 13 || kind == 17)
+        {
+            half on = kind == 7 ? ceiling : kind == 17 ? bedside : reading;
+            rgb += paint * tungsten * (2.27 * on);
+            color = half4(Expose(rgb) + paint * tungsten * (.56 * on), 1);
+        }
+        else
+        {
+            if (kind == 14) rgb += paint * _PragueRoomLight.z;
+            color = half4(Expose(rgb), 1);
         }
     }
-
-    half4 light = input.transfer;
-    half ceiling = _PragueRoomLight.x;
-    half reading = _PragueRoomLight.y;
-    half bedside = _PragueRoomLamp.w;
-    half2 bedLight = bedside > 0 ? BedsideLamp(p, n) : half2(0, 0);
-    half3 daylight = half3(3.3, 3.27, 3.15);
-    half3 bounce = half3(.43, .397, .358);
-    if (_PragueWeather == Overcast)
-    {
-        daylight = half3(1.71, 1.94, 2.37);
-        bounce = half3(.265, .292, .342);
-    }
-    if (_PragueWeather == BlueHour)
-    {
-        daylight = half3(.33, .54, .96);
-        bounce = half3(.069, .092, .15);
-    }
-    if (_PragueWeather == Night)
-    {
-        daylight = half3(.102, .16, .312);
-        bounce = half3(.022, .032, .074);
-    }
-    half3 tungsten = half3(1, .697, .399);
-    half3 fill = bounce + tungsten * (.155 * ceiling + .043 * reading + .03 * bedLight.y);
-    half ao = light.r * (.68 + .32 * light.r);
-    half3 incident = daylight * light.g
-        + tungsten * (1.84 * ceiling * light.b)
-        + half3(1, .56, .215) * (1.58 * (reading * light.a + bedLight.x));
-    half3 rgb = paint * (fill * (.075 + .925 * ao) + incident * (.56 + .44 * ao));
-    half edge = Pow4(1 - saturate(dot(n,v)));
-    if (kind == 2 || kind == 4 || kind == 6 || kind == 8 || kind == 9)
-    {
-        half surface = kind == 2 ? .54 : kind == 6 ? .73 : kind == 4 ? .175 : .062;
-        half3 ray = reflect(-v, n);
-        half window = Pow4(Pow4(saturate(dot(ray.xz, front) + .09 * ray.y)));
-        rgb += surface * ao * ((.14 + .47 * edge) * (incident + fill)
-            + daylight * (.3 * window * (.36 + .64 * edge)));
-    }
-    if (kind == 3) rgb += paint * edge * fill * .19;
-    if (kind == 7 || kind == 13 || kind == 17)
-    {
-        half on = kind == 7 ? ceiling : kind == 17 ? bedside : reading;
-        rgb += paint * tungsten * (2.27 * on);
-        return half4(Expose(rgb) + paint * tungsten * (.56 * on), 1);
-    }
-    if (kind == 14) rgb += paint * _PragueRoomLight.z;
-    return half4(Expose(rgb), 1);
+    return color;
 }

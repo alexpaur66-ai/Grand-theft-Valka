@@ -1,0 +1,61 @@
+# Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. Sheet Prah 7-2, file dated 2023-04-06. https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
+# Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheet PRAH72, S-JTSK / Bpv, release 19 January 2026. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
+# Model and terrain inputs under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Target ids and clipping outlines © OpenStreetMap contributors. Derived database under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/ .
+# Changes made: roof faces clipped to the project outlines, heights in metres above the median lidar ground on each outline. Leads from overlapping footprints, not verified houses. See README.md.
+# Targets from route-targets.csv. They are not in Survey/Evidence, so no deleted-way check ran.
+target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,ground_low_m,ground_high_m,base_gap_m,roof_cover,iou,spill,buildings,shared,model_month
+35184402746001,lead,high,,23.0,19.2,18.5,0.10,194.2,-0.3,0.4,-0.1,1.00,0.88,0.00,1,1,200908
+35184777179226,lead,high,,26.3,23.7,23.7,0.44,194.4,-0.5,0.1,-0.2,0.96,0.83,0.00,1,1,200908
+35184401000473,hold,,low_roof_cover,,,,,,,,,0.90,0.86,0.00,1,1,
+35184401000472,lead,high,detail_above_roof,26.2,26.2,22.3,1.00,194.9,-0.3,0.2,-0.1,0.99,0.92,0.02,1,1,200908
+35184401000471,lead,medium,shared_model_building|loose_outline|covers_other_outlines|detail_above_roof,25.8,25.8,21.9,1.00,195.3,-0.2,0.5,-0.3,0.98,0.47,0.42,1,3,200908
+35184754932191,lead,medium,shared_model_building|loose_outline|covers_other_outlines,4.6,4.6,4.6,1.00,195.5,-0.1,0.1,-0.6,0.99,0.03,0.87,1,3,200908
+35184380200009,hold,,low_roof_cover,,,,,,,,,0.85,0.76,0.09,2,2,
+35184935416049,hold,,low_roof_cover,,,,,,,,,0.42,0.30,0.55,1,2,
+35184754932174,lead,medium,shared_model_building|several_model_buildings|detail_above_roof,27.1,13.6,10.2,1.00,196.6,-2.2,2.0,0.0,0.98,0.95,0.02,2,2,200908
+35184402724387,lead,high,,30.0,25.8,21.4,0.08,196.5,-0.4,0.8,0.0,0.94,0.94,0.00,1,1,200908
+35184402724386,lead,medium,shared_model_building|loose_outline|covers_other_outlines|detail_above_roof,28.5,25.2,21.2,1.00,197.7,-1.1,0.5,0.1,0.94,0.36,0.63,1,2,200908
+35184402721280,lead,high,,26.5,22.1,22.1,1.00,198.0,-0.7,0.4,0.0,0.95,0.94,0.00,1,1,200908
+52776573201169,hold,,low_roof_cover,,,,,,,,,0.67,0.67,0.00,4,1,
+35184402724389,lead,medium,shared_model_building|loose_outline|covers_other_outlines,31.2,26.2,18.0,1.00,197.6,-0.3,1.2,-0.7,0.93,0.60,0.37,1,2,200908
+35184402724393,hold,,low_roof_cover,,,,,,,,,0.82,0.35,0.64,1,3,
+35184402724395,hold,,low_roof_cover,,,,,,,,,0.81,0.14,0.86,1,3,
+35184402724396,lead,medium,shared_model_building|loose_outline|covers_other_outlines,29.5,25.2,22.9,1.00,199.3,-0.2,0.3,-0.3,0.95,0.44,0.54,1,3,200908
+52776558204896,lead,high,,28.7,21.6,18.4,1.00,198.9,-0.6,2.4,0.3,0.99,0.95,0.00,1,1,200908
+35184402724397,hold,,low_roof_cover,,,,,,,,,0.85,0.36,0.62,1,2,
+35185271957018,hold,,no_model_building,,,,,,,,,,,,,,
+35184402725316,lead,high,detail_above_roof,25.3,25.3,21.8,1.00,199.9,-1.4,0.5,0.8,0.97,0.97,0.00,1,1,200908
+52776565213652,lead,medium,several_model_buildings,28.4,21.4,18.1,1.00,200.0,-0.5,2.8,0.1,0.97,0.95,0.00,2,1,200908
+35184402722420,lead,high,,5.4,4.6,4.6,1.00,200.6,-0.8,0.5,0.8,1.00,0.86,0.00,1,1,200908
+35184402722419,lead,high,,21.4,17.7,16.8,0.00,201.2,-0.4,0.5,-0.2,0.99,0.82,0.01,1,1,200908
+35184402714634,lead,high,detail_above_roof,22.9,19.4,19.4,1.00,199.9,-0.5,1.7,0.5,0.97,0.93,0.00,1,1,200908
+35184402722416,hold,,low_roof_cover,,,,,,,,,0.60,0.59,0.01,1,1,
+35184402722417,lead,high,,22.6,19.7,19.6,0.00,201.7,-0.4,0.8,0.4,0.98,0.94,0.00,1,1,200908
+35184402714735,lead,high,,24.1,21.9,18.5,1.00,201.9,-0.4,0.9,0.1,0.98,0.93,0.01,1,1,200908
+35184402714736,hold,,low_shifted_cover,,,,,,,,,0.97,0.89,0.05,1,1,
+35184402714741,hold,,low_roof_cover,,,,,,,,,0.73,0.21,0.70,1,2,
+35184402714333,lead,high,detail_above_roof,23.5,20.3,6.9,1.00,199.3,-1.9,1.8,-0.1,0.97,0.94,0.00,1,1,200908
+35184402714740,lead,medium,shared_model_building|loose_outline|covers_other_outlines,16.6,12.4,12.4,0.00,200.6,-0.5,1.0,-0.1,0.98,0.69,0.24,1,2,200908
+35184402714742,hold,,no_model_building,,,,,,,,,,,,,,
+35184402714743,hold,,no_model_building,,,,,,,,,,,,,,
+35184402714745,lead,high,,20.0,16.3,16.0,0.01,205.1,-3.5,3.7,2.8,0.96,0.88,0.00,1,1,200908
+35184402714744,lead,high,,19.2,16.0,13.4,0.27,200.6,-1.0,3.7,0.3,0.99,0.86,0.03,1,1,200908
+35184421888481,lead,high,,23.2,18.6,16.2,0.00,207.1,-3.3,3.5,-0.5,0.96,0.92,0.00,1,1,200908
+35184752138381,lead,high,,18.8,14.5,12.8,0.00,202.1,-3.2,2.3,0.1,0.97,0.93,0.03,1,1,200908
+35184421888483,lead,high,,19.5,15.7,15.6,0.00,201.7,-3.0,3.4,0.1,0.95,0.90,0.00,1,1,200908
+35184421888312,lead,high,,20.0,16.1,16.0,0.00,201.4,-2.7,2.9,0.1,0.99,0.90,0.03,1,1,200908
+35184421888457,lead,high,,21.4,16.6,16.0,0.00,201.1,-2.1,3.7,-0.1,0.98,0.93,0.01,1,1,200908
+35184421888456,lead,high,,20.6,16.9,16.4,0.00,200.6,-2.0,2.1,0.4,0.99,0.93,0.00,1,1,200908
+35184421888453,lead,high,,21.9,17.9,16.8,0.00,199.7,-1.4,2.0,0.7,0.99,0.91,0.02,1,1,200908
+35184421888459,lead,high,,20.3,16.3,14.8,0.00,208.4,-2.7,4.0,2.6,0.92,0.87,0.01,1,1,200908
+35184421888455,lead,high,detail_above_roof,18.4,18.4,18.4,1.00,199.1,-1.3,0.9,1.1,0.98,0.93,0.01,1,1,200908
+35184421888447,hold,,low_roof_cover,,,,,,,,,0.82,0.82,0.00,2,1,
+35184421888452,lead,high,,26.3,26.3,20.1,1.00,198.7,-0.7,0.3,0.8,0.98,0.94,0.03,1,1,201612
+35184421888451,lead,medium,shared_model_building|loose_outline|covers_other_outlines,25.4,19.9,19.7,0.00,198.4,-1.5,2.3,1.9,1.00,0.33,0.65,1,2,200908
+35184754632508,hold,,low_roof_cover,,,,,,,,,0.67,0.50,0.32,2,2,
+35184421888380,lead,high,,20.8,16.9,16.1,0.00,198.8,-1.4,0.9,1.3,0.97,0.94,0.00,1,1,200908
+35184421888446,lead,high,,22.0,17.6,17.4,0.00,198.8,-0.6,0.4,0.4,0.99,0.92,0.01,1,1,200908
+35184421888293,lead,high,,20.4,15.4,14.4,0.11,198.8,-0.2,0.3,0.0,0.98,0.92,0.00,1,1,200908
+35184421888294,lead,high,,19.4,15.8,15.6,0.00,199.3,-0.2,0.6,-0.1,0.99,0.93,0.00,1,1,200908
+35185937348350,hold,,no_model_building,,,,,,,,,,,,,,
+35185230973494,hold,,no_model_building,,,,,,,,,,,,,,

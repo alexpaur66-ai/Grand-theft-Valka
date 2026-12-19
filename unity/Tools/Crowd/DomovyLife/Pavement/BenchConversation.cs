@@ -12,6 +12,8 @@ namespace PragueDrive
     // Seated residents with no pair within Reach are returned unchanged.
     internal static class BenchConversation
     {
+        // MathF.Tau is not in Unity's .NET Standard 2.1 profile.
+        const float Tau = 2f * PI;
         internal const float Reach = 3.4f;     // seat root to a speaker, metres (design)
         internal const float MaxLook = .95f;   // head yaw limit relative to the body, radians (design)
 

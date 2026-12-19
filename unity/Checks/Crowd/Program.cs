@@ -731,5 +731,7 @@ internal static class Program
         WalkPastConversation();
         WalkerAndParkedGt();
         GaitChecks.Run(Street, Car, Map);
+        KnockdownChecks.Run(Street, Car, Map, Ground);
+        DensityChecks.Run(File.ReadAllText(Root+"Promenades.csv"), Ground, File.ReadAllText(Root+"Track.csv"), Map);
     }
 }

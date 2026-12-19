@@ -69,12 +69,91 @@ def triangles(shape, tile, near, *, refine=True):
     return xy if len(xy) else None
 
 
-def build_ground(tiles_out, collision, tri, name, key, openings=None, *, levels=None):
+def seam_heights(pieces):
+    """Terrain heights that close the cracks where two ground tiles meet.
+
+    Tiles near the route use 6 m cells and the rest 12 m, and the DriveLinks
+    corridor tile follows its own contours. On a shared tile line a vertex of
+    one side can sit in the middle of an edge of the other side (a T-junction).
+    Every such vertex takes the height interpolated along that edge between the
+    nearest vertices both sides share, so the two surfaces meet exactly.
+
+    pieces: (tile, kind code, float32 triangles). Returns {(x, z): elevation}
+    keyed by the float32 plan position, without the footway curb offset.
+    """
+    x0, z0, x1, z1 = OUTER
+    lines = [(0, v) for v in range(x0+192, x1, 192)] + [(1, v) for v in range(z0+192, z1, 192)]
+    found = {}
+    for tile, code, tri in pieces:
+        for axis, value in lines:
+            if not tile[axis] <= value <= tile[axis+2]:
+                continue
+            side = 0 if tile[axis] < value else 1
+            for i, j in ((0, 1), (1, 2), (2, 0)):
+                a, b = tri[:, i], tri[:, j]
+                on = (a[:, axis] == np.float32(value)) & (b[:, axis] == np.float32(value))
+                if on.any():
+                    t = np.stack((a[on, 1-axis], b[on, 1-axis]), axis=1)
+                    found.setdefault((axis, value, code, side), []).append(np.sort(t, axis=1))
+    result = {}
+    for (axis, value, code, side), spans in found.items():
+        if side or (axis, value, code, 1) not in found:
+            continue
+        edges = [np.unique(np.concatenate(spans), axis=0),
+                 np.unique(np.concatenate(found[axis, value, code, 1]), axis=0)]
+        verts = [set(e.ravel().tolist()) for e in edges]
+        shared = np.array(sorted(verts[0] & verts[1]))
+        if len(shared) < 2:
+            continue
+        for e, own, other in ((edges[0], verts[0], verts[1]), (edges[1], verts[1], verts[0])):
+            for t in sorted(own - other):
+                k = np.searchsorted(shared, t)
+                if k == 0 or k == len(shared):
+                    continue
+                lo, hi = shared[k-1], shared[k]
+                # Both sides must run continuously between the two shared vertices.
+                if not all(covered(s, lo, hi) for s in edges):
+                    continue
+                ends = np.array([[value, lo], [value, hi]] if axis == 0 else [[lo, value], [hi, value]], dtype=float)
+                h0, h1 = elevation(ends[:, 0], ends[:, 1])
+                w = (np.float64(t) - lo) / (hi - lo)
+                key = (np.float32(value), np.float32(t)) if axis == 0 else (np.float32(t), np.float32(value))
+                result[key] = h0 + w*(h1 - h0)
+    return result
+
+
+def covered(edges, lo, hi):
+    """True when the sorted (start, end) spans cover [lo, hi] without a hole."""
+    inside = edges[(edges[:, 1] > lo) & (edges[:, 0] < hi)]
+    if not len(inside):
+        return False
+    inside = inside[np.argsort(inside[:, 0])]
+    reach = lo
+    for a, b in inside:
+        if a > reach:
+            return False
+        reach = max(reach, b)
+    return reach >= hi
+
+
+def terrain(x, z, seams):
+    """elevation() with the tile seam corrections from seam_heights()."""
+    h = np.asarray(elevation(x, z), dtype=float)
+    if seams:
+        fx, fz = np.asarray(x, dtype='<f4').ravel(), np.asarray(z, dtype='<f4').ravel()
+        flat = h.reshape(-1)
+        for i, key in enumerate(zip(fx.tolist(), fz.tolist())):
+            if key in seams:
+                flat[i] = seams[key]
+    return h
+
+
+def build_ground(tiles_out, collision, tri, name, key, openings=None, *, levels=None, seams=None):
     code, tex, scale, rgb = PAVING[name]
     changed = None
     if name == 'sidewalk' and openings is not None:
         xz = tri.astype(float)
-        changed = openings.grade(tri, elevation(xz[:, :, 0], xz[:, :, 1]))
+        changed = openings.grade(tri, terrain(xz[:, :, 0], xz[:, :, 1], seams))
     if changed is not None:
         xy,y = changed
         pos = np.stack((xy[:,:,0],y,xy[:,:,1]),axis=-1).astype('<f4')
@@ -83,7 +162,7 @@ def build_ground(tiles_out, collision, tri, name, key, openings=None, *, levels=
     else:
         xz, indices = np.unique(tri.reshape(-1,2),axis=0,return_inverse=True)
         x,z = xz.astype(float).T
-        h = elevation(x,z) + (CURB if code>=2 else 0)
+        h = terrain(x,z,seams) + (CURB if code>=2 else 0)
         if levels:
             for i, xy in enumerate(xz):
                 h[i] = levels.get(tuple(xy), h[i])
@@ -280,6 +359,26 @@ def write_ground(parts):
     print('Ground',sum(len(p[1]) for p in parts),'surface triangles,',len(walls),'obstacles',flush=True)
 
 
+def tile_pieces(layers, original):
+    """(tile, kind code, triangles or None) in bake order for every tile and paving."""
+    path = LineString(samples()[:,[1,3]])
+    for shape in layers.values(): sh.prepare(shape)
+    pieces = []
+    for tile in tiles():
+        near = sh.distance(path,sh.box(*tile))<170
+        for name, (code, *_) in PAVING.items():
+            # Preserve the exact triangulation and texture order elsewhere.
+            local = layers if corridor.active(tile) else original
+            pieces.append((tile, code, triangles(local[name], tile, near)))
+    return pieces
+
+
+def tile_seams():
+    """The seam corrections street.py applies, for checks that re-derive heights."""
+    pieces = tile_pieces(make_layers(), district())
+    return seam_heights([p for p in pieces if p[2] is not None])
+
+
 def build():
     layers = make_layers()
     original = district()
@@ -288,26 +387,22 @@ def build():
     pad_levels = {}
     recycling_pad = recycling.strip()
     area = np.array([0.]*5)
-    path = LineString(samples()[:,[1,3]])
-    for shape in layers.values(): sh.prepare(shape)
-    for tile in tiles():
+    pieces = tile_pieces(layers, original)
+    seams = seam_heights([p for p in pieces if p[2] is not None])
+    for tile, code, tri in pieces:
         key = str(tile[0])+' '+str(tile[1])
-        near = sh.distance(path,sh.box(*tile))<170
-        for name, (code, *_) in PAVING.items():
-            # Preserve the exact triangulation and texture order elsewhere.
-            local = layers if corridor.active(tile) else original
-            tri = triangles(local[name], tile, near)
-            if tri is None: continue
-            # Audit the area of the source layers before the local transfer.
-            a, b = tri[:,1]-tri[:,0], tri[:,2]-tri[:,0]
-            area[code] += np.sum(a[:,1]*b[:,0]-a[:,0]*b[:,1],dtype=float)*.5
-            if name in ('sidewalk', 'grass'):
-                tri = hill_garage.floor_cut(tri, floor)
-            levels = None
-            if name == 'grass' and sh.intersects(sh.box(*tile), recycling_pad):
-                levels = pad_levels
-                tri = recycling.cut_grass(tri, recycling_pad, pad, levels, lambda x, z: elevation(x,z) + CURB)
-            build_ground(meshes, ground, tri, name, key, openings, levels=levels)
+        name = next(n for n, (c, *_) in PAVING.items() if c == code)
+        if tri is None: continue
+        # Audit the area of the source layers before the local transfer.
+        a, b = tri[:,1]-tri[:,0], tri[:,2]-tri[:,0]
+        area[code] += np.sum(a[:,1]*b[:,0]-a[:,0]*b[:,1],dtype=float)*.5
+        if name in ('sidewalk', 'grass'):
+            tri = hill_garage.floor_cut(tri, floor)
+        levels = None
+        if name == 'grass' and sh.intersects(sh.box(*tile), recycling_pad):
+            levels = pad_levels
+            tri = recycling.cut_grass(tri, recycling_pad, pad, levels, lambda x, z: elevation(x,z) + CURB)
+        build_ground(meshes, ground, tri, name, key, openings, levels=levels, seams=seams)
     for (name,(code,*_)) in PAVING.items():
         err = area[code]-layers[name].area
         print(name,round(area[code]),'m2, area discrepancy',round(err,4),flush=True)
