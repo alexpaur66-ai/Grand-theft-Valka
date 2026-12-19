@@ -25,7 +25,7 @@ namespace PragueDrive
         internal bool TaxiVisible => State != Mode.Loading && State != Mode.Error && State != Mode.Replay;
         internal DistrictGround TaxiGround => ground;
         internal void TaxiSay(string text) => Show(text);
-        internal void TaxiPay(int crowns) => flats?.Wallet.Earn(crowns);
+        internal void TaxiPay(int crowns) => Wallet.Session.Earn(crowns, "Taxi fare");
 
         internal bool TaxiPin(float x, float z, string name)
         {
