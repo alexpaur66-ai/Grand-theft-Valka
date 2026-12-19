@@ -247,7 +247,7 @@
    ],
    "action": "Indicator right",
    "sheet": "Car",
-   "reads": 6
+   "reads": 7
   },
   {
    "key": "E",
@@ -255,7 +255,7 @@
     "foot",
     "indoors"
    ],
-   "action": "Use: door, bench, flat, tram, object, take a parked car",
+   "action": "Use: door, bench, flat, tram, object, take a parked car, buy at a kiosk",
    "sheet": "Walk"
   },
   {
@@ -466,9 +466,9 @@
    "contexts": [
     "play"
    ],
-   "action": "Start, resume or accept",
+   "action": "Start, resume or accept; confirm in the respray garage",
    "sheet": "Map",
-   "reads": 2
+   "reads": 3
   },
   {
    "key": "KeypadEnter",
@@ -477,7 +477,7 @@
    ],
    "action": "Same as Return",
    "sheet": "Map",
-   "reads": 2
+   "reads": 3
   },
   {
    "key": "Return",
