@@ -1,0 +1,19 @@
+PASS production table has 221 rows
+PASS combined table has 234 rows (13 appended at 221–233)
+PASS first 221 residents keep style, role, start and phase at the same index
+PASS andel-parked: 221 production trajectories byte-identical over 7200 frames at 30 Hz (03B8579D6D449C75)
+PASS andel-parked: rerun is deterministic
+PASS parked: 221 production trajectories byte-identical over 7200 frames at 30 Hz (C85F51EBD92CD52F)
+PASS parked: rerun is deterministic
+PASS parked: 3117 of 6240 sampled new-resident states visible
+PASS drive: 221 production trajectories byte-identical over 7200 frames at 30 Hz (C85F51EBD92CD52F)
+PASS drive: rerun is deterministic
+PASS foot: 221 production trajectories byte-identical over 3600 frames at 30 Hz (A45230FB12D5A665)
+PASS foot: rerun is deterministic
+PASS foot: resident 221 gives way to the walker in 49 samples
+PASS all 10 new walkers cover their whole span within 240 s (10)
+INFO baked Ground cells under the 26 appended span ends: 24 inside the grid, 1 on baked Sidewalk
+INFO umbrella carriers among appended rows: 221 224 225 226 227 231
+PASS only walkers and waiting people carry umbrellas
+PASS 0 B allocated over 3,000 warm steps (0 B)
+16 passed, 0 failed
