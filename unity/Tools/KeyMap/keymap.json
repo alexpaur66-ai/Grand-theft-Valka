@@ -762,6 +762,24 @@
    "sheet": "World",
    "pending": "PR 398",
    "reads": 1
+  },
+  {
+   "key": "F11",
+   "contexts": [
+    "play"
+   ],
+   "action": "Photo-selling odd job on or off",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "F12",
+   "contexts": [
+    "play"
+   ],
+   "action": "Picture quality Low, High or Ultra",
+   "sheet": "World",
+   "reads": 1
   }
  ]
 }
