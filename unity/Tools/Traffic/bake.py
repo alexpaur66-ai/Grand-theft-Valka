@@ -92,7 +92,7 @@ def lanes():
     # Use the one-way right-turn link, then keep right down Nádražní.
     # Stay right on both arms of the second turn so the GT can pass.
     terminal = TERMINAL['street']
-    yield 'Ostrovského', 5, 39, 8.3, [(139, 1), (227, 1)], fit(
+    yield 'Ostrovského', 1, 39, 8.3, [(139, 1), (227, 1)], fit(
         chain(0, end=134, right=[(100,1.48), (134,.3)], roads=terminal),
         chain(6, right=-.55, roads=terminal),
         chain(4, start=37.2, right=[(37,.5), (60,1.55), (85,1.55), (109,.4)], roads=terminal),
