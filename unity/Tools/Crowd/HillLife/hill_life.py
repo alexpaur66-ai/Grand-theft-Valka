@@ -45,6 +45,7 @@ HILL_FROM = 2075.0                         # route metres: foot of the Na Konvá
 CHAT_STATION = 2201.0                      # left garden opening in the original study
 FIRST_HILL = 216                            # 213 original residents and 3 Ženské domovy rows
 HILL_COUNT = 5
+BENCH_PAIR = 2                              # DomovyLife/Pavement rows appended after the hill rows (221-222)
 OPENINGS = HERE.parents[1] / 'Smichov/Konvarce/passable.json'
 
 
@@ -374,7 +375,8 @@ def build():
     global HILL
     HILL = hill_area()
     installed = load_rows()
-    assert len(installed) in (FIRST_HILL, FIRST_HILL + HILL_COUNT), 'expected the combined crowd in production index order'
+    assert len(installed) in (FIRST_HILL, FIRST_HILL + HILL_COUNT, FIRST_HILL + HILL_COUNT + BENCH_PAIR), \
+        'expected the combined crowd in production index order'
     people = installed[:FIRST_HILL]
     road, _, clear = routes.surroundings()
     rows, notes, holes, ground, blocks, opening = place(road, clear, people)
@@ -427,7 +429,7 @@ def main():
     if args.check:
         stale = [n for n, t in out.items() if (HERE/n).read_text() != t]
         assert not stale, f'stale: {stale}'
-        assert load_rows()[FIRST_HILL:] == load_rows(HERE / 'HillLife.csv'), 'production HillLife rows are stale'
+        assert load_rows()[FIRST_HILL:FIRST_HILL + HILL_COUNT] == load_rows(HERE / 'HillLife.csv'), 'production HillLife rows are stale'
         print('HillLife outputs are current')
     else:
         for n, t in out.items():
