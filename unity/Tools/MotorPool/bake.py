@@ -24,7 +24,7 @@ SCALE = (1., .94, .906, .915, .89)
 TRACK = .680
 # Design colours for today's streets, chosen from new-car colour shares in
 # README.md (grey, white, black, blue lead; red is rarer). Order follows SHAPES.
-FINISHES = ('e4e6e3', '22272c', 'b4bdc7', '7b8289', 'dcdfdb')
+FINISHES = ('e4e6e3', 'b4bdc7', '22272c', '7b8289', 'dcdfdb')
 SECOND_HATCH = '2f4f78'   # blue, dark roof kept from the shared hatch body
 CITY_SALOON = 'brick'     # muted dark red from CitySaloon.PALETTE
 WHEELS = ('wheelFL', 'wheelFR', 'wheelRL', 'wheelRR')

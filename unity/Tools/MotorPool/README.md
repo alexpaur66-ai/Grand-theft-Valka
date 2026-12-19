@@ -28,15 +28,17 @@ Prague's traffic is meant to read as today's. This audit (December 2026) compare
 | --- | --- | --- | --- |
 | 0 | Hatchback | red | white `e4e6e3` |
 | 0, second car | Hatchback | teal, pale roof | blue `2f4f78`, dark roof |
-| 1 | Saloon | blue | black `22272c` |
-| 2 | Estate | silver | silver `b4bdc7` (unchanged) |
+| 1 | Saloon | blue | silver `b4bdc7` |
+| 2 | Estate | silver | black `22272c` |
 | 3 | Crossover | dark green | grey `7b8289` |
 | 4 | Delivery van | cream | white `dcdfdb` |
 | 5 | City saloon | oat | dark red `7e2f2a` (existing `brick`) |
 
-The colours are design choices: grey and white lead, with black, blue, silver and red as the rest. Green, cream and teal are rare on new cars today. Plates are untouched (post-2004 style, invented serials). Over today's eleven lanes, white is 4 cars, grey or silver 3, black 2, blue 1 and red 1 (the second hatch is the blue one).
+The colours are design choices: grey and white lead, with black, blue, silver and red as the rest. Green, cream and teal are rare on new cars today. Plates are untouched (post-2004 style, invented serials). Over the eleven lanes, grey or silver is 5 cars (all crossovers), black 2, white 2, blue 1 and red 1. Grey is therefore over-represented, because one body has one finish; a second colourway for the crossover would need `TrafficView.cs`.
 
-**What is still not today's** (outside this folder): the city saloon (model 5) is an original period-style body with a rounded 1970s shape, so no paint makes it current. The lane mix is also weighted to hatchbacks and saloons: 3 hatchbacks, 2 saloons, 2 crossovers, 2 vans, 1 estate and 1 city saloon of 11 lanes, against 52 % SUV. Each lane's model comes from `Tools/Traffic/bake.py` and followers from `StreetTraffic.cs`, so shifting the mix needs those files. A ready patch (5 lanes and the follower table, untested in Unity) is listed on the pull request. There is no electric-car body or green-stripe plate model yet.
+**Body mix.** The lanes were 3 hatchbacks, 2 saloons, 2 crossovers, 2 vans, 1 estate and 1 city saloon, against 52 % SUV. They are now 5 crossovers, 2 estates, 2 hatchbacks, 1 van and 1 city saloon (design, shares of the 2025 figures above). Followers, which rotate through every body, now draw from a fixed ten-car table: crossover 4, estate 2, hatchback 2, saloon 1, van 1 (design, `StreetTraffic.FollowerModels`). The Ostrovského lane keeps the city saloon because `Checks/Traffic` pins that lane to it and to its wheelbase.
+
+**Still not today's:** the city saloon (model 5) is an original period-style body with a rounded 1970s shape, so no paint makes it current. Dropping it also means changing `Checks/Traffic/Program.cs` (lines 46, 98 and 340). There is no electric-car body or green-stripe plate model yet.
 
 ## Rig and dimensions
 
