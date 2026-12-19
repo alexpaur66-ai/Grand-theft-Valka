@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(PD)/Geography/*.cs;$(PD)/Simulation/*.cs;$(PD)/Wayfinding/*.cs" />
-    <Compile Include="$(PD)/StreetSearch/StreetSearch.cs;$(PD)/Flats/CafeCounter.cs" />
+    <Compile Include="$(PD)/StreetSearch/StreetSearch.cs;$(PD)/Economy/Wallet.cs" />
     <Compile Include="$(PD)/Jobs/Taxi/TaxiFare.cs;$(PD)/Jobs/Taxi/TaxiJob.cs;$(PD)/Jobs/Taxi/TaxiHail.cs" />
     <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Names/Streets.txt"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
