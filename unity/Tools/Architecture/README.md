@@ -195,8 +195,11 @@ inferred garage shutters. There is no mapped drive up this bank.
 the [OpenStreetMap extract](../Smichov/SouthGardens/osm-extract.json)
 identifies [way 50215343](https://www.openstreetmap.org/way/50215343)
 as a garage and [way 50215353](https://www.openstreetmap.org/way/50215353)
-as a single-storey house. The house has one continuous level of windows
-above the sloping base. The smaller plot uses an estimated flat roof
+as a single-storey house. The house survey of 2026-12-19 found it taller: its
+roof top and eave come from [HillHeights/street-tops.csv](../HillHeights/street-tops.csv)
+(IPR Praha Budovy 3D above the lidar ground, 15.0 m and 11.2 m), so it has an entry
+row and upper window rows like the other outer blocks. Na Konvářce 1/1753 uses the
+same table (12.9 m and 8.5 m). The smaller plot uses an estimated flat roof
 3.19 m above the high point. Both closed bays face the street. Their
 openings are about 2.3 m high. The two vents on each other wall, trim
 and faint wear in the grass are illustrative. No driveway is recorded
