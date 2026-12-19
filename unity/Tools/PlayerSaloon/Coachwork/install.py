@@ -4,20 +4,19 @@ Writes one new pack, `Resources/Car/Saloon.bytes`, with the body batches and the
 three `doorFL*` batches (door vertices relative to the hinge point in
 contract.json). It edits no existing file, so there are no anchors to match;
 it refuses to overwrite an existing pack unless --force is given, and --check
-compares the decompressed data with a fresh build.
+only says this is an example, not installed (the shipped pack comes from
+../Assembled/install.py).
 
     python3 unity/Tools/PlayerSaloon/Coachwork/install.py --paint pine   # write
-    python3 unity/Tools/PlayerSaloon/Coachwork/install.py --check        # compare
+    python3 unity/Tools/PlayerSaloon/Coachwork/install.py --check        # example note, exit 0
     python3 unity/Tools/metadata.py                                      # adds Saloon.bytes.meta
 
 Runtime wiring (which view loads the pack, the leaning hinge axis, the paint
 override) belongs to the integration step; see README "What it still needs".
 """
 import argparse
-import gzip
 from pathlib import Path
 import sys
-import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -41,12 +40,10 @@ def main(argv=None):
     ap.add_argument('--output', type=Path, default=OUTPUT)
     a = ap.parse_args(argv)
     if a.check:
-        with tempfile.TemporaryDirectory() as d:
-            trial = Path(d)/'Saloon.bytes'
-            write_pack(trial, batches(a.paint))
-            if not a.output.is_file() or gzip.decompress(a.output.read_bytes()) != gzip.decompress(trial.read_bytes()):
-                sys.exit(f'{a.output.name} is missing or stale')
-        print(f'{a.output.name} is current')
+        # The shipped Resources/Car/Saloon.bytes comes from ../Assembled/install.py, so
+        # this example's pack can never match it (80,671 vs 79,827 bytes, #413).
+        print('Coachwork install.py is an example, not installed; '
+              'use ../Assembled/install.py --check for the shipped Saloon.bytes')
         return 0
     if a.output.exists() and not a.force:
         sys.exit(f'{a.output} exists; pass --force to replace it')
