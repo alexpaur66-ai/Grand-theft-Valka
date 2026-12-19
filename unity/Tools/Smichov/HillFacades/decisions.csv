@@ -1,0 +1,89 @@
+building_id,field,decision,value,face,basis,skip_reason
+35184422304178,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304174,floors,skip,3,,,generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304174,bays,skip,,,,"the sheet counted the east elevation, but the generator's street face (primary wall) is about 335 deg, so the count would land on the wrong wall"
+35184422304181,door_side,skip,,,,facades.json has no door field; held for a generator change
+35184422304180,floors,skip,3,,,"3 floors do not fit the measured eave of 6.8 m (generator minimum 2.35 m per storey); sheet and Budovy 3D disagree, generator draws 2"
+35184422304180,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304125,floors,skip,,,,counts a cellar/base level among the 4 levels; not clear which the street face shows
+35184422304422,floors,skip,,,,ground floor hidden by trees; the 3 counted are only the visible ones
+35184422304422,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304422,door_side,skip,,,,facades.json has no door field; held for a generator change
+35184422304417,floors,skip,,,,"ground/base level partly smeared in the mesh, so 3 may be 3 or 4"
+35184422304417,bays,skip,,,,"the sheet counted the east elevation, but the generator's street face (primary wall) is about 335 deg, so the count would land on the wrong wall"
+35184422304423,floors,skip,3,,,"generator draws 1 storey under a 3.85 m eave; the sheet counts 3 floors. floors alone cannot fix it because 3 floors need at least 7.05 m (2.35 m each) and the model height for this house is not imported yet; the Budovy 3D lead for it has an eave of only 5.9 m, which also disagrees with 3 floors"
+35184422304423,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304419,floors,skip,3,,,"generator draws 1 storey under a 3.85 m eave; the sheet counts 3 floors. floors alone cannot fix it because 3 floors need at least 7.05 m (2.35 m each) and the model height for this house is not imported yet (height is held in HillHeights, moves_with_outline)"
+35184422304419,bays,skip,,,,"the sheet counted the east elevation, but the generator's street face (primary wall) is about 335 deg, so the count would land on the wrong wall"
+35184422304210,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304426,floors,skip,,,,sheet marks needs_street_view
+35184422304426,bays,skip,,,,sheet marks needs_street_view
+35184422304426,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304275,floors,skip,3,,,"generator draws 5 storeys because the tile height is 17.5 m, 3.6 m above Budovy 3D (top 13.9 m, eave 10.0 m, HillHeights pick still open); floors 3 on that tile height would give 4.7 m storeys. Import the height first"
+35184422304275,roof_shape,skip,,,,mansard-type roof; the generator has no mansard in facades.json
+35184422304212,bays,skip,,,,sheet marks needs_street_view
+35184422304212,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304311,bays,skip,,,,sheet marks needs_street_view
+35184422304311,roof_shape,skip,,,,pyramid-like hip with cross-hip and round bay; the generator has no pyramid roof
+35184422304309,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304310,floors,skip,,,,sheet marks needs_street_view
+35184422304310,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304434,floors,skip,,,,sheet marks needs_street_view
+35184422304434,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304434,door_side,skip,,,,facades.json has no door field; held for a generator change
+35184422304213,roof_shape,skip,,,,hipped skirt around a flat central deck with a glazed box
+35184422304213,door_side,skip,,,,facades.json has no door field; held for a generator change
+35184422304424,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304415,floors,skip,2,,,generator already draws 2 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304415,roof_shape,apply,gable,,sheet roof_form leads with a plain gable,
+35184422304274,floors,skip,,,,sheet marks needs_street_view
+35184422304274,roof_shape,skip,,,,"hip with a mansard break (steep lower band, flatter top)"
+35184422304280,bays,skip,,,,sheet marks needs_street_view
+35184422304280,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304278,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304278,roof_shape,apply,gable,,sheet roof_form leads with a plain gable,
+35184422304224,floors,skip,3,,,generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304224,roof_shape,apply,gable,,sheet roof_form leads with a plain gable,
+35184422304283,floors,skip,3,,,generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304283,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304283,roof_shape,apply,gable,,sheet roof_form leads with a plain gable,
+35184422304294,floors,skip,3,,,generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304294,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304294,roof_shape,apply,gable,,sheet roof_form leads with a plain gable,
+35184422304293,floors,skip,3,,,"3 floors do not fit the measured eave of 7.4 m (generator minimum 2.35 m per storey); sheet and Budovy 3D disagree, generator draws 2"
+35184422304293,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304293,roof_shape,apply,gable,,sheet roof_form leads with a plain gable,
+35184422304297,floors,skip,,,,sheet marks needs_street_view
+35184422304297,bays,skip,,,,sheet marks needs_street_view
+35184422304297,roof_shape,apply,flat,,sheet roof_form leads with a plain flat,
+35184422304295,floors,skip,,,,sheet marks needs_street_view
+35184422304295,bays,skip,,,,sheet marks needs_street_view
+35184422304295,roof_shape,skip,,,,complex multi-hip with several small hips
+35184422304284,bays,skip,,,,sheet marks needs_street_view
+35184422304284,roof_shape,skip,,,,steep hip with a big gable and a second pitched part in metal
+35184422304284,wall,skip,,,,"label seen but only ""white to light grey render"", no colour value was measured"
+35184422304315,floors,skip,,,,ground/basement level partly hidden by trees; the 3 counted are above the garden level only
+35184422304315,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304318,floors,skip,,,,"ground floor hidden; the count of 3 is inferred from the BD3 eave, not seen"
+35184422304318,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304288,floors,skip,,,,sheet marks needs_street_view
+35184422304288,bays,skip,,,,sheet marks needs_street_view
+35184422304288,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304320,floors,skip,3,,,generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304320,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304320,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304441,floors,skip,3,,,generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304441,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304441,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304442,floors,skip,3,,,"generator draws 1 storey under a 3.85 m eave; the sheet counts 3 floors. floors alone cannot fix it because 3 floors need at least 7.05 m (2.35 m each) and the model height for this house is not imported yet (HillHeights has a high-confidence lead: top 13.3 m, eave 9.4 m)"
+35184422304442,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304442,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304437,floors,skip,3,,,"generator draws 1 storey under a 4.1 m eave; the sheet counts 3 floors. floors alone cannot fix it because 3 floors need at least 7.05 m (2.35 m each) and the model height for this house is not imported yet (height is held in HillHeights, low_roof_cover)"
+35184422304437,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304437,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304436,floors,skip,3,,,generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304436,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304436,roof_shape,apply,hip,,sheet roof_form leads with a plain hip,
+35184422304439,bays,skip,,,,"no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304439,roof_shape,skip,,,,steep mansard-like hip
+35184422304435,roof_shape,apply,flat,,sheet roof_form leads with a plain flat,

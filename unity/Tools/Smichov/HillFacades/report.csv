@@ -1,0 +1,201 @@
+building_id,addresses,field,sheet_label,status
+35184422304174,Na Konvářce 1733/4,floors,seen,skipped: generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304174,Na Konvářce 1733/4,bays,seen,"skipped: the sheet counted the east elevation, but the generator's street face (primary wall) is about 335 deg, so the count would land on the wrong wall"
+35184422304174,Na Konvářce 1733/4,roof_shape,estimated,flagged estimated: left as it is
+35184422304174,Na Konvářce 1733/4,wall,estimated,flagged estimated: left as it is
+35184422304174,Na Konvářce 1733/4,door_side,unknown,unknown: left as it is
+35184422304180,Na Konvářce 1734/6,floors,seen,"skipped: 3 floors do not fit the measured eave of 6.8 m (generator minimum 2.35 m per storey); sheet and Budovy 3D disagree, generator draws 2"
+35184422304180,Na Konvářce 1734/6,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304180,Na Konvářce 1734/6,roof_shape,estimated,flagged estimated: left as it is
+35184422304180,Na Konvářce 1734/6,wall,estimated,flagged estimated: left as it is
+35184422304180,Na Konvářce 1734/6,door_side,unknown,unknown: left as it is
+35184422304125,Na Konvářce 1735/8,floors,seen,skipped: counts a cellar/base level among the 4 levels; not clear which the street face shows
+35184422304125,Na Konvářce 1735/8,bays,estimated,flagged estimated: left as it is
+35184422304125,Na Konvářce 1735/8,roof_shape,estimated,flagged estimated: left as it is
+35184422304125,Na Konvářce 1735/8,wall,estimated,flagged estimated: left as it is
+35184422304125,Na Konvářce 1735/8,door_side,unknown,unknown: left as it is
+35184422304417,Na Konvářce 1736/10,floors,seen,"skipped: ground/base level partly smeared in the mesh, so 3 may be 3 or 4"
+35184422304417,Na Konvářce 1736/10,bays,seen,"skipped: the sheet counted the east elevation, but the generator's street face (primary wall) is about 335 deg, so the count would land on the wrong wall"
+35184422304417,Na Konvářce 1736/10,roof_shape,estimated,flagged estimated: left as it is
+35184422304417,Na Konvářce 1736/10,wall,estimated,flagged estimated: left as it is
+35184422304417,Na Konvářce 1736/10,door_side,unknown,unknown: left as it is
+35184422304419,Na Konvářce 1737/12,floors,seen,"skipped: generator draws 1 storey under a 3.85 m eave; the sheet counts 3 floors. floors alone cannot fix it because 3 floors need at least 7.05 m (2.35 m each) and the model height for this house is not imported yet (height is held in HillHeights, moves_with_outline)"
+35184422304419,Na Konvářce 1737/12,bays,seen,"skipped: the sheet counted the east elevation, but the generator's street face (primary wall) is about 335 deg, so the count would land on the wrong wall"
+35184422304419,Na Konvářce 1737/12,roof_shape,estimated,flagged estimated: left as it is
+35184422304419,Na Konvářce 1737/12,wall,estimated,flagged estimated: left as it is
+35184422304419,Na Konvářce 1737/12,door_side,unknown,unknown: left as it is
+35184422304426,Na Konvářce 1738/14,floors,seen,skipped: sheet marks needs_street_view
+35184422304426,Na Konvářce 1738/14,bays,seen,skipped: sheet marks needs_street_view
+35184422304426,Na Konvářce 1738/14,roof_shape,seen,proposed
+35184422304426,Na Konvářce 1738/14,wall,estimated,flagged estimated: left as it is
+35184422304426,Na Konvářce 1738/14,door_side,unknown,unknown: left as it is
+35184422304434,Na Konvářce 1739/20,floors,seen,skipped: sheet marks needs_street_view
+35184422304434,Na Konvářce 1739/20,bays,estimated,flagged estimated: left as it is
+35184422304434,Na Konvářce 1739/20,roof_shape,seen,same in facades.json: nothing to write
+35184422304434,Na Konvářce 1739/20,wall,estimated,flagged estimated: left as it is
+35184422304434,Na Konvářce 1739/20,door_side,seen,skipped: facades.json has no door field; held for a generator change
+35184422304309,Na Konvářce 1740/18,floors,unknown,unknown: left as it is
+35184422304309,Na Konvářce 1740/18,bays,unknown,unknown: left as it is
+35184422304309,Na Konvářce 1740/18,roof_shape,seen,same in facades.json: nothing to write
+35184422304309,Na Konvářce 1740/18,wall,unknown,unknown: left as it is
+35184422304309,Na Konvářce 1740/18,door_side,unknown,unknown: left as it is
+35184422304212,Na Konvářce 1741/16,floors,estimated,flagged estimated: left as it is
+35184422304212,Na Konvářce 1741/16,bays,seen,skipped: sheet marks needs_street_view
+35184422304212,Na Konvářce 1741/16,roof_shape,seen,same in facades.json: nothing to write
+35184422304212,Na Konvářce 1741/16,wall,estimated,flagged estimated: left as it is
+35184422304212,Na Konvářce 1741/16,door_side,unknown,unknown: left as it is
+35184422304213,Na Konvářce 1742/21; Pod Závěrkou 1742/10; Pod Závěrkou 1742/12,floors,estimated/seen,flagged estimated/seen: left as it is
+35184422304213,Na Konvářce 1742/21; Pod Závěrkou 1742/10; Pod Závěrkou 1742/12,bays,estimated,flagged estimated: left as it is
+35184422304213,Na Konvářce 1742/21; Pod Závěrkou 1742/10; Pod Závěrkou 1742/12,roof_shape,seen,skipped: hipped skirt around a flat central deck with a glazed box
+35184422304213,Na Konvářce 1742/21; Pod Závěrkou 1742/10; Pod Závěrkou 1742/12,wall,estimated,flagged estimated: left as it is
+35184422304213,Na Konvářce 1742/21; Pod Závěrkou 1742/10; Pod Závěrkou 1742/12,door_side,seen,skipped: facades.json has no door field; held for a generator change
+35184422304275,Na Konvářce 1743/15; Pod Závěrkou 1743/4,floors,seen,"skipped: generator draws 5 storeys because the tile height is 17.5 m, 3.6 m above Budovy 3D (top 13.9 m, eave 10.0 m, HillHeights pick still open); floors 3 on that tile height would give 4.7 m storeys. Import the height first"
+35184422304275,Na Konvářce 1743/15; Pod Závěrkou 1743/4,bays,estimated,flagged estimated: left as it is
+35184422304275,Na Konvářce 1743/15; Pod Závěrkou 1743/4,roof_shape,seen,skipped: mansard-type roof; the generator has no mansard in facades.json
+35184422304275,Na Konvářce 1743/15; Pod Závěrkou 1743/4,wall,estimated,flagged estimated: left as it is
+35184422304275,Na Konvářce 1743/15; Pod Závěrkou 1743/4,door_side,unknown,unknown: left as it is
+35184422304423,Na Konvářce 1748/11,floors,seen,"skipped: generator draws 1 storey under a 3.85 m eave; the sheet counts 3 floors. floors alone cannot fix it because 3 floors need at least 7.05 m (2.35 m each) and the model height for this house is not imported yet; the Budovy 3D lead for it has an eave of only 5.9 m, which also disagrees with 3 floors"
+35184422304423,Na Konvářce 1748/11,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304423,Na Konvářce 1748/11,roof_shape,estimated,flagged estimated: left as it is
+35184422304423,Na Konvářce 1748/11,wall,estimated,flagged estimated: left as it is
+35184422304423,Na Konvářce 1748/11,door_side,unknown,unknown: left as it is
+35184422304422,Na Konvářce 1749/9,floors,seen,skipped: ground floor hidden by trees; the 3 counted are only the visible ones
+35184422304422,Na Konvářce 1749/9,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304422,Na Konvářce 1749/9,roof_shape,estimated,flagged estimated: left as it is
+35184422304422,Na Konvářce 1749/9,wall,estimated,flagged estimated: left as it is
+35184422304422,Na Konvářce 1749/9,door_side,seen,skipped: facades.json has no door field; held for a generator change
+35184422304181,Na Konvářce 1751/5,floors,estimated,flagged estimated: left as it is
+35184422304181,Na Konvářce 1751/5,bays,estimated,flagged estimated: left as it is
+35184422304181,Na Konvářce 1751/5,roof_shape,estimated,flagged estimated: left as it is
+35184422304181,Na Konvářce 1751/5,wall,estimated,flagged estimated: left as it is
+35184422304181,Na Konvářce 1751/5,door_side,seen,skipped: facades.json has no door field; held for a generator change
+35184422304178,Na Konvářce 1752/3,floors,estimated,flagged estimated: left as it is
+35184422304178,Na Konvářce 1752/3,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304178,Na Konvářce 1752/3,roof_shape,estimated,flagged estimated: left as it is
+35184422304178,Na Konvářce 1752/3,wall,estimated,flagged estimated: left as it is
+35184422304178,Na Konvářce 1752/3,door_side,unknown,unknown: left as it is
+35184422304210,Na Konvářce 1864/13; Pod Závěrkou 1864/2,floors,estimated/seen,flagged estimated/seen: left as it is
+35184422304210,Na Konvářce 1864/13; Pod Závěrkou 1864/2,bays,estimated,flagged estimated: left as it is
+35184422304210,Na Konvářce 1864/13; Pod Závěrkou 1864/2,roof_shape,seen,same in facades.json: nothing to write
+35184422304210,Na Konvářce 1864/13; Pod Závěrkou 1864/2,wall,estimated,flagged estimated: left as it is
+35184422304210,Na Konvářce 1864/13; Pod Závěrkou 1864/2,door_side,unknown,unknown: left as it is
+35184422304424,Na Konvářce 192/24,floors,estimated,flagged estimated: left as it is
+35184422304424,Na Konvářce 192/24,bays,estimated,flagged estimated: left as it is
+35184422304424,Na Konvářce 192/24,roof_shape,seen,proposed
+35184422304424,Na Konvářce 192/24,wall,estimated,flagged estimated: left as it is
+35184422304424,Na Konvářce 192/24,door_side,unknown,unknown: left as it is
+35184422304311,Na Konvářce 1985/17; Pod Závěrkou 1985/6,floors,estimated/seen,flagged estimated/seen: left as it is
+35184422304311,Na Konvářce 1985/17; Pod Závěrkou 1985/6,bays,seen,skipped: sheet marks needs_street_view
+35184422304311,Na Konvářce 1985/17; Pod Závěrkou 1985/6,roof_shape,seen,skipped: pyramid-like hip with cross-hip and round bay; the generator has no pyramid roof
+35184422304311,Na Konvářce 1985/17; Pod Závěrkou 1985/6,wall,estimated,flagged estimated: left as it is
+35184422304311,Na Konvářce 1985/17; Pod Závěrkou 1985/6,door_side,seen/unknown,flagged seen/unknown: left as it is
+35184422304310,Na Konvářce 2039/19; Pod Závěrkou 2039/8,floors,seen,skipped: sheet marks needs_street_view
+35184422304310,Na Konvářce 2039/19; Pod Závěrkou 2039/8,bays,estimated/seen,flagged estimated/seen: left as it is
+35184422304310,Na Konvářce 2039/19; Pod Závěrkou 2039/8,roof_shape,seen,proposed
+35184422304310,Na Konvářce 2039/19; Pod Závěrkou 2039/8,wall,estimated,flagged estimated: left as it is
+35184422304310,Na Konvářce 2039/19; Pod Závěrkou 2039/8,door_side,unknown,unknown: left as it is
+35184422304415,Na Konvářce 3141/26,floors,seen,skipped: generator already draws 2 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304415,Na Konvářce 3141/26,bays,estimated,flagged estimated: left as it is
+35184422304415,Na Konvářce 3141/26,roof_shape,seen,same in facades.json: nothing to write
+35184422304415,Na Konvářce 3141/26,wall,estimated,flagged estimated: left as it is
+35184422304415,Na Konvářce 3141/26,door_side,unknown,unknown: left as it is
+35184422304274,Pod Závěrkou 1744/1,floors,seen,skipped: sheet marks needs_street_view
+35184422304274,Pod Závěrkou 1744/1,bays,estimated,flagged estimated: left as it is
+35184422304274,Pod Závěrkou 1744/1,roof_shape,seen,"skipped: hip with a mansard break (steep lower band, flatter top)"
+35184422304274,Pod Závěrkou 1744/1,wall,estimated,flagged estimated: left as it is
+35184422304274,Pod Závěrkou 1744/1,door_side,unknown,unknown: left as it is
+35184422304280,Pod Závěrkou 1745/3,floors,estimated,flagged estimated: left as it is
+35184422304280,Pod Závěrkou 1745/3,bays,seen,skipped: sheet marks needs_street_view
+35184422304280,Pod Závěrkou 1745/3,roof_shape,seen,proposed
+35184422304280,Pod Závěrkou 1745/3,wall,estimated,flagged estimated: left as it is
+35184422304280,Pod Závěrkou 1745/3,door_side,unknown,unknown: left as it is
+35184422304315,Pod Závěrkou 2091/9,floors,seen,skipped: ground/basement level partly hidden by trees; the 3 counted are above the garden level only
+35184422304315,Pod Závěrkou 2091/9,bays,estimated,flagged estimated: left as it is
+35184422304315,Pod Závěrkou 2091/9,roof_shape,seen,proposed
+35184422304315,Pod Závěrkou 2091/9,wall,estimated,flagged estimated: left as it is
+35184422304315,Pod Závěrkou 2091/9,door_side,unknown,unknown: left as it is
+35184422304288,Pod Závěrkou 2122/13,floors,seen,skipped: sheet marks needs_street_view
+35184422304288,Pod Závěrkou 2122/13,bays,seen,skipped: sheet marks needs_street_view
+35184422304288,Pod Závěrkou 2122/13,roof_shape,seen,same in model-roofs.csv: nothing to write
+35184422304288,Pod Závěrkou 2122/13,wall,estimated,flagged estimated: left as it is
+35184422304288,Pod Závěrkou 2122/13,door_side,unknown,unknown: left as it is
+35184422304441,Pod Závěrkou 2177/17,floors,seen,skipped: generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304441,Pod Závěrkou 2177/17,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304441,Pod Závěrkou 2177/17,roof_shape,seen,proposed
+35184422304441,Pod Závěrkou 2177/17,wall,estimated,flagged estimated: left as it is
+35184422304441,Pod Závěrkou 2177/17,door_side,unknown,unknown: left as it is
+35184422304442,Pod Závěrkou 2178/19,floors,seen,"skipped: generator draws 1 storey under a 3.85 m eave; the sheet counts 3 floors. floors alone cannot fix it because 3 floors need at least 7.05 m (2.35 m each) and the model height for this house is not imported yet (HillHeights has a high-confidence lead: top 13.3 m, eave 9.4 m)"
+35184422304442,Pod Závěrkou 2178/19,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304442,Pod Závěrkou 2178/19,roof_shape,seen,proposed
+35184422304442,Pod Závěrkou 2178/19,wall,estimated,flagged estimated: left as it is
+35184422304442,Pod Závěrkou 2178/19,door_side,unknown,unknown: left as it is
+35184422304439,Pod Závěrkou 2182/25,floors,estimated,flagged estimated: left as it is
+35184422304439,Pod Závěrkou 2182/25,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304439,Pod Závěrkou 2182/25,roof_shape,seen,skipped: steep mansard-like hip
+35184422304439,Pod Závěrkou 2182/25,wall,estimated,flagged estimated: left as it is
+35184422304439,Pod Závěrkou 2182/25,door_side,unknown,unknown: left as it is
+35184422304318,Pod Závěrkou 2206/11,floors,seen,"skipped: ground floor hidden; the count of 3 is inferred from the BD3 eave, not seen"
+35184422304318,Pod Závěrkou 2206/11,bays,estimated,flagged estimated: left as it is
+35184422304318,Pod Závěrkou 2206/11,roof_shape,seen,proposed
+35184422304318,Pod Závěrkou 2206/11,wall,estimated,flagged estimated: left as it is
+35184422304318,Pod Závěrkou 2206/11,door_side,unknown,unknown: left as it is
+35184422304320,Pod Závěrkou 2249/15,floors,seen,skipped: generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304320,Pod Závěrkou 2249/15,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304320,Pod Závěrkou 2249/15,roof_shape,seen,proposed
+35184422304320,Pod Závěrkou 2249/15,wall,estimated,flagged estimated: left as it is
+35184422304320,Pod Závěrkou 2249/15,door_side,unknown,unknown: left as it is
+35184422304436,Pod Závěrkou 2268/23,floors,seen,skipped: generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304436,Pod Závěrkou 2268/23,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304436,Pod Závěrkou 2268/23,roof_shape,seen,proposed
+35184422304436,Pod Závěrkou 2268/23,wall,estimated,flagged estimated: left as it is
+35184422304436,Pod Závěrkou 2268/23,door_side,unknown,unknown: left as it is
+35184422304437,Pod Závěrkou 2269/21,floors,seen,"skipped: generator draws 1 storey under a 4.1 m eave; the sheet counts 3 floors. floors alone cannot fix it because 3 floors need at least 7.05 m (2.35 m each) and the model height for this house is not imported yet (height is held in HillHeights, low_roof_cover)"
+35184422304437,Pod Závěrkou 2269/21,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304437,Pod Závěrkou 2269/21,roof_shape,seen,proposed
+35184422304437,Pod Závěrkou 2269/21,wall,estimated,flagged estimated: left as it is
+35184422304437,Pod Závěrkou 2269/21,door_side,unknown,unknown: left as it is
+35184422304297,Pod Závěrkou 2300/5,floors,seen,skipped: sheet marks needs_street_view
+35184422304297,Pod Závěrkou 2300/5,bays,seen,skipped: sheet marks needs_street_view
+35184422304297,Pod Závěrkou 2300/5,roof_shape,seen,same in model-roofs.csv: nothing to write
+35184422304297,Pod Závěrkou 2300/5,wall,estimated,flagged estimated: left as it is
+35184422304297,Pod Závěrkou 2300/5,door_side,unknown,unknown: left as it is
+35184422304284,Pod Závěrkou 2442/7,floors,estimated,flagged estimated: left as it is
+35184422304284,Pod Závěrkou 2442/7,bays,seen,skipped: sheet marks needs_street_view
+35184422304284,Pod Závěrkou 2442/7,roof_shape,seen,skipped: steep hip with a big gable and a second pitched part in metal
+35184422304284,Pod Závěrkou 2442/7,wall,seen,"skipped: label seen but only ""white to light grey render"", no colour value was measured"
+35184422304284,Pod Závěrkou 2442/7,door_side,unknown,unknown: left as it is
+35184422304278,Pod Závěrkou 3130/3a,floors,estimated,flagged estimated: left as it is
+35184422304278,Pod Závěrkou 3130/3a,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304278,Pod Závěrkou 3130/3a,roof_shape,seen,proposed
+35184422304278,Pod Závěrkou 3130/3a,wall,estimated,flagged estimated: left as it is
+35184422304278,Pod Závěrkou 3130/3a,door_side,unknown,unknown: left as it is
+35184422304295,Pod Závěrkou 3131/5,floors,seen,skipped: sheet marks needs_street_view
+35184422304295,Pod Závěrkou 3131/5,bays,seen,skipped: sheet marks needs_street_view
+35184422304295,Pod Závěrkou 3131/5,roof_shape,seen,skipped: complex multi-hip with several small hips
+35184422304295,Pod Závěrkou 3131/5,wall,estimated,flagged estimated: left as it is
+35184422304295,Pod Závěrkou 3131/5,door_side,unknown,unknown: left as it is
+35184422304224,Pod Závěrkou 3134/3b,floors,seen,skipped: generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304224,Pod Závěrkou 3134/3b,bays,estimated,flagged estimated: left as it is
+35184422304224,Pod Závěrkou 3134/3b,roof_shape,seen,same in model-roofs.csv: nothing to write
+35184422304224,Pod Závěrkou 3134/3b,wall,estimated,flagged estimated: left as it is
+35184422304224,Pod Závěrkou 3134/3b,door_side,unknown,unknown: left as it is
+35184422304293,Pod Závěrkou 3139/3e,floors,seen,"skipped: 3 floors do not fit the measured eave of 7.4 m (generator minimum 2.35 m per storey); sheet and Budovy 3D disagree, generator draws 2"
+35184422304293,Pod Závěrkou 3139/3e,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304293,Pod Závěrkou 3139/3e,roof_shape,seen,same in model-roofs.csv: nothing to write
+35184422304293,Pod Závěrkou 3139/3e,wall,estimated,flagged estimated: left as it is
+35184422304293,Pod Závěrkou 3139/3e,door_side,unknown,unknown: left as it is
+35184422304283,Pod Závěrkou 3230/3c,floors,seen,skipped: generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304283,Pod Závěrkou 3230/3c,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304283,Pod Závěrkou 3230/3c,roof_shape,seen,same in model-roofs.csv: nothing to write
+35184422304283,Pod Závěrkou 3230/3c,wall,estimated,flagged estimated: left as it is
+35184422304283,Pod Závěrkou 3230/3c,door_side,unknown,unknown: left as it is
+35184422304294,Pod Závěrkou 3231/3d,floors,seen,skipped: generator already draws 3 storeys (dry-run on the #379 tree); a floors row would only fix the count before the eave is applied
+35184422304294,Pod Závěrkou 3231/3d,bays,seen,"skipped: no single clean count of window axes on the street face (ranges, groups of lights, or a face that is not the street face)"
+35184422304294,Pod Závěrkou 3231/3d,roof_shape,seen,same in model-roofs.csv: nothing to write
+35184422304294,Pod Závěrkou 3231/3d,wall,estimated,flagged estimated: left as it is
+35184422304294,Pod Závěrkou 3231/3d,door_side,unknown,unknown: left as it is
+35184422304435,Pod Závěrkou 3248/29,floors,unknown,unknown: left as it is
+35184422304435,Pod Závěrkou 3248/29,bays,unknown,unknown: left as it is
+35184422304435,Pod Závěrkou 3248/29,roof_shape,seen,same in model-roofs.csv: nothing to write
+35184422304435,Pod Závěrkou 3248/29,wall,unknown,unknown: left as it is
+35184422304435,Pod Závěrkou 3248/29,door_side,unknown,unknown: left as it is
