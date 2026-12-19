@@ -213,3 +213,13 @@ namespace PragueDrive
     class DriveSound : UnityEngine.Object { internal GameObject gameObject = new(); }
     enum WalkFloor { Street, Rug, Oak, Terrazzo, Parquet }
 }
+
+namespace PragueDrive
+{
+    // The photo hunt hook (PragueGame.PhotoHunt.cs) needs the camera and PlayerPrefs, which this shim does not model.
+    // The checks that compile FlatView.PrintShop.cs only need the counter's pay line to pass through.
+    internal static class PhotoHuntHook
+    {
+        internal static string Claim(string sold, object wallet) => sold;
+    }
+}
