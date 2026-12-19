@@ -265,6 +265,9 @@ HILL_FLEET_COUNT = 4
 # The hill passes append rows to these two layers. Only the earlier rows keep
 # their original place in PG01; the later ones follow the gate contacts.
 FIXTURE_ORIGINAL_COUNT = 442
+# Fixture rows 442-493 are the hill furniture of #384. Later fixture rows (corner-shop lockers, city lamps) close
+# the stream, so the pinned hill-planting and survey rows keep their indices.
+FIXTURE_HILL_COUNT = 494
 FOLIAGE_ORIGINAL_COUNT = 2136
 
 
@@ -301,6 +304,7 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
             result.extend(wall_boxes(points))
     extra_cars = []
     hill_rows = []
+    late_rows = []
     for name in ['fixture-collisions','foliage-collisions','distance-collisions',
                  'fleet-collisions','garden-collisions','terminal-collisions']:
         if name == 'fleet-collisions':
@@ -312,7 +316,11 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
             keep = {'fixture-collisions': FIXTURE_ORIGINAL_COUNT,
                     'foliage-collisions': FOLIAGE_ORIGINAL_COUNT}.get(name, len(rows))
             result.extend(rows[:keep])
-            hill_rows.append(rows[keep:])
+            if name == 'fixture-collisions':
+                hill_rows.append(rows[keep:FIXTURE_HILL_COUNT])
+                late_rows.extend(rows[FIXTURE_HILL_COUNT:])
+            else:
+                hill_rows.append(rows[keep:])
     # These generators own both the visible fixtures and the matching solid
     # contacts. Never include planting, gate openings or unbuilt proposals.
     for folder, groups in (
@@ -360,6 +368,7 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
         result.extend(rows)
     # Surveyed parked cars close the stream.
     result.extend(extra_cars[HILL_FLEET_COUNT:])
+    result.extend(late_rows)
     # The edge houses (EdgeHouses/edge-houses.json) come last: their outlines are in the buildings layer,
     # but inserting their walls among the building walls would renumber every later row.
     for building in layer('buildings'):

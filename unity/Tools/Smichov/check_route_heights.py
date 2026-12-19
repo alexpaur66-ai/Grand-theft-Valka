@@ -54,9 +54,13 @@ PRE_GATE_WALLS_SHA = 'eb56620c356092d18c073c7950c5252aeb28edbab1f4a0452c6e58c14b
 PRE_HILL_FURNITURE_SHA = '6d1a61c2e74c2660be1597a3b894a5d3d9fb88ab651db9af0ff69a4f05a0dc49'
 # The 80 hill planting trunks follow the furniture and end the stream.
 PRE_HILL_PLANTING_SHA = 'd664eade92d3118f60ddf7ef8252ccd4e7884a6719c6f1fedbbfd4086e8fc70c'
-# Seven surveyed parked cars on Pod Závěrkou close the stream.
-PRE_SURVEY_PARKING_SHA = '3daf28e3b649d982662d2e468f16ffc5a14b09c10e5bb130b24c75b0fa050217'
-WALLS_SHA = '5ed66a72d1d09fe23c16f58c2747d6f35e8a73527f1c1785fd0ab7c888885c7d'
+# Seven surveyed parked cars on Pod Závěrkou follow the planting. The edge houses (EdgeHouses/) displaced two
+# of the 80 trunks and added three, so the planting is 81 trunks and this prefix is 13,107 rows (it was 13,106
+# with hash 3daf28e3b649d982662d2e468f16ffc5a14b09c10e5bb130b24c75b0fa050217 before them).
+PRE_SURVEY_PARKING_SHA = 'f9b4aa3255970aa625adc41b68855566e9d5fb260c5ba10698cdfc9bf07cb8fe'
+# The whole stream. The rows after the surveyed cars are the late fixture rows (corner-shop lockers, city
+# lamps) and then the edge-house walls.
+WALLS_SHA = '53e1b762c5788816011d739ad0803b873ca83cafe787051b5d30b42759947c52'
 
 
 def rms(values):
@@ -166,7 +170,7 @@ class MeshTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(obstacles[:12965*20]).hexdigest(), PRE_GATE_WALLS_SHA)
         self.assertEqual(hashlib.sha256(obstacles[:12974*20]).hexdigest(), PRE_HILL_FURNITURE_SHA)
         self.assertEqual(hashlib.sha256(obstacles[:13026*20]).hexdigest(), PRE_HILL_PLANTING_SHA)
-        self.assertEqual(hashlib.sha256(obstacles[:13106*20]).hexdigest(), PRE_SURVEY_PARKING_SHA)
+        self.assertEqual(hashlib.sha256(obstacles[:13107*20]).hexdigest(), PRE_SURVEY_PARKING_SHA)
         self.assertEqual(hashlib.sha256(obstacles).hexdigest(), WALLS_SHA)
         # A shop recess changes both the car contact and the camera ceiling.
         # Catch stale generated data even if the old pair of files still agree.
