@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 import argparse
 import json
+import sys
 from math import cos, sin, sqrt, pi, tau, floor, hypot
 import random
 from pathlib import Path
@@ -22,6 +23,7 @@ GRATE_HEIGHT = .012
 HILL_CROWN_STATIONS = 2068., 2430.
 HILL_CROWN_DISTANCE = 95.
 SURROUND = DATA / 'trees-surround.json'
+CITY_TREES = Path(__file__).parent / 'CityTrees/placements.csv'
 # Evergreen forms from the surround pass. Spruce is the original narrow form.
 EVERGREEN = ('spruce', 'pine', 'cedar')
 STREET_REACH = 150.
@@ -32,8 +34,9 @@ SOFT_REACH = 80.
 # this box (plus a margin for crowns) as it was.
 RESERVED = (-45., -2135., 65., -1976.)
 RESERVED_MARGIN = 10.
-# Raised from 450,000 for the surround planting (design notes list before and after).
-BUDGET = 485000
+# Raised from 450,000 to 485,000 for the surround planting, then to 570,000 for the city trees
+# (477,913 before, 562,517 after; a design choice, not a measured limit).
+BUDGET = 570000
 
 
 @dataclass
@@ -296,7 +299,45 @@ def surround_planting(plants, grid, safe, structures, walls, path, no_fill, vali
           flush=True)
 
 
-def siting(surround=True):
+def city_planting(plants, path, structures, walls):
+    """Trees at the City of Prague greenery points (CityTrees/placements.csv, © IPR Praha, CC BY).
+
+    Runs after every other pass, so no seeded plant moves. The data gives a position only: species
+    and size are design, drawn from a separate sequence with the ranges `add()` uses for ordinary
+    trees. A procedural trunk listed in `drop_procedural_trunks` is the same tree as an IPR point
+    and is removed. OSM (mapped) trees are never removed.
+    """
+    import csv
+    with open(CITY_TREES, encoding='utf-8') as fp:
+        rows = [r for r in csv.DictReader(fp) if r['status'] == 'placed']
+    drop = {tuple(round(float(v), 3) for v in item.split(','))
+            for r in rows for item in r['drop_procedural_trunks'].split(';') if item}
+    before = len(plants)
+    plants[:] = [p for p in plants
+                 if not (p.radius and p.zone != 'mapped' and p.solid and (round(p.x, 3), round(p.z, 3)) in drop)]
+    dropped = before - len(plants)
+    if dropped != len(drop):
+        raise ValueError(f'{len(drop)} procedural trunks listed, {dropped} found. Rerun CityTrees/citytrees.py')
+    rng = random.Random(411022)
+    for r in rows:
+        x, z = float(r['x']), float(r['z'])
+        pos = sh.Point(x, z)
+        distance = path.distance(pos)
+        wall = structures[walls.nearest(pos)].distance(pos)
+        species = 'acacia' if rng.random() < .53 else 'linden'
+        height = rng.uniform(6.6, 12.6)
+        width = min(height * rng.uniform(.246, .355), .82 * wall, 5.25)
+        height = min(height, width * 4.7)
+        radius = min(.30, max(.096, height * rng.uniform(.014, .022)))
+        p = Plant(x, z, distance, float(path.project(pos)), species, 'city', height, width, radius,
+                  2 if distance < 20 else 1 if distance < 53 else 0, rng.getrandbits(32))
+        # Like the surround pass: near the route a trunk is drawn but adds no collision box.
+        p.solid = distance >= SOFT_REACH
+        plants.append(p)
+    print(f'City trees: {len(rows)} planted, {dropped} procedural trunks removed', flush=True)
+
+
+def siting(surround=True, city=True):
     # Keep the original corridor inputs to the seeded planting sequence.
     # The terminal and southern extension have their own planting pass.
     layers = make_layers(include_extensions=False)
@@ -439,6 +480,8 @@ def siting(surround=True):
     plants = [p for p in plants if p.radius or not sh.intersects_xy(frontage, p.x, p.z)]
     if surround:
         surround_planting(plants, grid, safe, structures, walls, path, no_fill, valid, blocked)
+    if city:
+        city_planting(plants, path, structures, walls)
     ground_roots(plants, make_layers(), path)
     if sum(p.zone == 'mapped' for p in plants) != len(moves):
         raise ValueError('Mapped point lost')
@@ -1643,8 +1686,13 @@ if __name__ == '__main__':
     modes = args.add_mutually_exclusive_group()
     modes.add_argument('--geometry-only',action='store_true',help='Reuse existing procedural PNGs')
     modes.add_argument('--hill-frontage', action='store_true', help='Refit the Na Konvářce gate canopy band only')
+    modes.add_argument('--baseline', action='store_true', help='Write CityTrees/baseline-trunks.json: the solid trunks before city trees')
     modes.add_argument('--check-ground',action='store_true',help='Check installed roots and trunks without writing')
     options = args.parse_args()
+    if options.baseline:
+        rows = [[round(p.x, 3), round(p.z, 3), p.zone] for p in siting(city=False) if p.radius and p.solid]
+        (CITY_TREES.parent / 'baseline-trunks.json').write_text(json.dumps(rows, separators=(',', ':')) + '\n', encoding='utf-8')
+        sys.exit(0)
     stock = siting()
     solids = trunk_boxes(stock)
     if options.check_ground:

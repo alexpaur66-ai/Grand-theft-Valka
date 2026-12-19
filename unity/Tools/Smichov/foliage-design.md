@@ -11,7 +11,8 @@ The generator retains all 188 tree points in the extract. Of these, 154 use the 
 | Planting | Count | Placement |
 | --- | ---: | --- |
 | Mapped trees | 188 | Original points or the nearest available spot found by a radial search. |
-| Additional trees | 1,948 | Inferred from land cover and unpaved ground within 140 m of the route. Forest is denser than garden, meadow or residential land. |
+| City trees | 1,568 | Placed at the City of Prague greenery points (`kod_vp` 71) after every other pass, 104 procedural trunks within 3 m removed. Position is data, species and size are design. See [CityTrees](CityTrees/README.md). Data: „Datový podklad © IPR Praha“ (CC BY). |
+| Additional trees | 1,948 (1,844 after the city trees) | Inferred from land cover and unpaved ground within 140 m of the route. Forest is denser than garden, meadow or residential land. |
 | Shrubs and understorey | 2,450 | Inferred clumps in open ground, parks and woods. Four shrubs are excluded by the south parking court at Ženské domovy. |
 | Surround planting | 415 | Pod Závěrkou and Na Konvářce, see below. Evergreen crowns from the 2025 aerial, re-formed garden trees, scrub and wood past the corridor, one weeping birch. |
 | Hedge plants | 1,535 | Short runs following the grass boundary near homes. The setback allows for inferred doors, footpaths and drives. |
@@ -42,7 +43,7 @@ Forms: `pine` has a long bare stem and a few flat clumps of needles on side limb
 
 ## Geometry and materials
 
-The packed mesh contains 477,917 triangles in 82 batches (449,223 before the surround planting). Bark and leaves are grouped in 80 m route sections and grates in 400 m sections. The largest batch has 21,386 vertices.
+The packed mesh contains 562,517 triangles in 82 batches (477,917 before the city trees, 449,223 before the surround planting). Bark and leaves are grouped in 80 m route sections and grates in 400 m sections. The largest batch has 20,434 vertices.
 
 | sRGB texture | Size | Use |
 | --- | --- | --- |
