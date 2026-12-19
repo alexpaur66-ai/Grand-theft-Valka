@@ -835,7 +835,7 @@ namespace PragueDrive
             messageLeft = 2.45f;
         }
 
-        // F11: distant city bed, day birds, night dogs and sirens. On by default.
+        // Semicolon (;): distant city bed, day birds, night dogs and sirens. On by default.
         internal bool CityAmbienceOn { get; private set; } = true;
         void ToggleCityAmbience()
         {
@@ -961,7 +961,7 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.V)) ToggleSound();
             if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
             if (Input.GetKeyDown(KeyCode.F3)) ToggleRain();
-            if (Input.GetKeyDown(KeyCode.F11)) ToggleCityAmbience();
+            if (Input.GetKeyDown(KeyCode.Semicolon)) ToggleCityAmbience();
             if (Input.GetKeyDown(KeyCode.F6)) CycleTrafficTemper();
             if (Input.GetKeyDown(KeyCode.F7)) CycleStreetDensity();
             if (Input.GetKeyDown(KeyCode.K))

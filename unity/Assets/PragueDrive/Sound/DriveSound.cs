@@ -16,7 +16,7 @@ namespace PragueDrive
         public bool Cockpit;
         // PragueGame sets this while the dry Morning look is active.
         public bool Morning;
-        // City ambience layer (F11 in the game); default off here.
+        // City ambience layer (; (semicolon) in the game); default off here.
         public bool City;
         CityClockScore clock;
         SignalController junction;

@@ -1,6 +1,6 @@
 # City ambience
 
-One switchable layer, `Assets/PragueDrive/Sound/CityAmbienceSound.cs`, fully synthesized in code (no downloaded or recorded audio, so no asset licence to record). **F11** turns it on or off in the game (on by default). `DriveSound.City` is the flag; it is off when unset, and then the mix is bit-identical to before.
+One switchable layer, `Assets/PragueDrive/Sound/CityAmbienceSound.cs`, fully synthesized in code (no downloaded or recorded audio, so no asset licence to record). **; (semicolon)** turns it on or off in the game (on by default). `DriveSound.City` is the flag; it is off when unset, and then the mix is bit-identical to before.
 
 | Layer | When | How |
 | --- | --- | --- |
