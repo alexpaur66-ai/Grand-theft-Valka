@@ -1,0 +1,72 @@
+id,osm_way,pack,leg,station_m,side,facing_m,nearest_m,game_height_m,measured_top_m,measured_status,in_osm,treatment,action
+35184402745990,30657158,Houses,Na Bělidle,0.0,left,38.2,14.3,14.0,,,True,detailed generator,keep
+35184402745993,30657161,Houses,Na Bělidle,0.0,left,19.0,37.2,14.0,,,True,detailed generator,keep
+35184402745709,30656877,Houses,Na Bělidle,0.0,right,16.5,34.7,5.0,,,True,detailed generator,keep
+35184402745721,30656889,Houses,Na Bělidle,0.0,right,17.5,18.3,11.0,,,True,detailed generator,keep
+35184402745722,30656890,Distance,Na Bělidle,1.1,right,18.6,6.7,5.0,22.0,lead,True,"distance, coarse",promote
+35184402745985,30657153,Distance,Na Bělidle,4.1,left,4.8,24.2,0,2.9,lead,True,"distance, coarse",outside view band
+35184402745986,30657154,none,Na Bělidle,6.0,left,28.3,6.8,,,hold,True,missing,report (needs a new site and collision)
+35184402745726,30656894,Distance,Na Bělidle,18.2,right,17.5,6.7,23.0,22.9,lead,True,"distance, coarse",promote
+35184402745984,30657152,none,Na Bělidle,19.1,left,6.8,23.9,,,hold,True,missing,report (needs a new site and collision)
+35184402745982,30657150,Distance,Na Bělidle,30.2,left,14.9,7.0,5.0,23.1,lead,True,"distance, coarse",promote
+35184402745724,30656892,Distance,Na Bělidle,40.2,right,28.5,6.9,5.0,23.7,lead,True,"distance, coarse",promote
+35184402745980,30657148,Distance,Na Bělidle,47.4,left,18.6,6.8,14.0,23.7,lead,True,"distance, coarse",promote
+35184402745737,30656905,Distance,Na Bělidle,63.2,right,41.6,6.5,5.0,19.7,lead,True,"distance, coarse",promote
+35184402745977,30657145,Distance,Na Bělidle,65.3,left,34.1,6.6,5.0,23.9,lead,True,"distance, coarse",promote
+35184402745976,30657144,Distance,Na Bělidle,76.8,left,11.9,31.1,14.0,22.0,lead,True,"distance, coarse",outside view band
+35184421432186,49343354,Distance,Na Bělidle,79.7,left,11.7,34.4,14.0,21.8,lead,True,"distance, coarse",outside view band
+35184421432188,49343356,Distance,Na Bělidle,79.7,left,37.5,20.8,14.0,21.4,lead,True,"distance, coarse",promote
+35184421432198,49343366,Distance,Na Bělidle,79.7,left,18.2,37.7,14.0,22.6,lead,True,"distance, coarse",outside view band
+35184421436801,49347969,Distance,Staropramenná,83.1,left,39.7,9.9,14.0,24.3,lead,True,"distance, coarse",promote
+35184421436805,49347973,Distance,Staropramenná,114.3,left,12.2,9.8,14.0,24.0,lead,True,"distance, coarse",promote
+35184402745736,30656904,Distance,Staropramenná,119.9,right,14.3,6.6,5.0,,hold,True,"distance, coarse",promote
+35184421436803,49347971,Distance,Staropramenná,131.0,left,39.6,8.2,14.0,22.5,lead,True,"distance, coarse",promote
+35184402745735,30656903,Distance,Staropramenná,133.8,right,12.5,6.7,5.0,,hold,True,"distance, coarse",promote
+35184402745733,30656901,Distance,Staropramenná,148.6,right,16.0,6.7,5.0,21.0,lead,True,"distance, coarse",promote
+35184777179230,405090398,Distance,Staropramenná,149.3,right,16.8,17.4,23.0,23.1,lead,True,"distance, coarse",promote
+35184421442824,49353992,Distance,Vrázova,169.4,right,20.9,7.3,14.0,,hold,True,"distance, coarse",promote
+35184421436812,49347980,Distance,Vrázova,188.6,left,19.4,8.1,17.0,21.6,lead,True,"distance, coarse",promote
+35184421442827,49353995,Distance,Vrázova,190.8,right,21.1,7.4,17.0,17.9,lead,True,"distance, coarse",promote
+35184421436814,49347982,Distance,Vrázova,208.1,left,19.0,8.0,17.0,23.8,lead,True,"distance, coarse",promote
+35184421442825,49353993,Distance,Vrázova,213.1,right,22.4,7.3,5.0,12.7,lead,True,"distance, coarse",promote
+35184421436810,49347978,Distance,Vrázova,226.3,left,16.4,8.0,14.0,24.4,lead,True,"distance, coarse",promote
+35184421442826,49353994,Distance,Vrázova,230.7,right,12.0,7.4,17.0,22.5,lead,True,"distance, coarse",promote
+35184421442821,49353989,none,Vrázova,242.9,right,35.5,7.2,,22.0,lead,True,missing,report (needs a new site and collision)
+35184421436807,49347975,Distance,Vrázova,244.6,left,19.3,7.9,14.0,22.6,lead,True,"distance, coarse",promote
+35184421445786,49356954,Distance,Vrázova,263.0,left,16.5,35.8,14.0,22.5,lead,True,"distance, coarse",outside view band
+35184421445804,49356972,Distance,Vrázova,263.0,left,16.6,20.2,17.0,22.7,lead,True,"distance, coarse",promote
+35184421445805,49356973,Distance,Vrázova,263.0,left,16.7,10.8,14.0,22.9,lead,True,"distance, coarse",promote
+35184421445806,49356974,Distance,Svornosti,286.5,left,29.4,10.9,14.0,23.1,lead,True,"distance, coarse",promote
+35184421442820,49353988,Distance,Svornosti,295.1,right,12.2,8.5,14.0,22.2,lead,True,"distance, coarse",promote
+35184421442819,49353987,Distance,Svornosti,312.0,right,40.2,6.2,14.0,20.4,lead,True,"distance, coarse",leave to 458–460 PlachtyCorner
+35184421445792,49356960,Distance,Svornosti,312.6,left,22.1,10.8,17.0,22.5,lead,True,"distance, coarse",promote
+35184421445801,49356969,Distance,Svornosti,329.9,left,13.9,38.6,17.0,,hold,True,"distance, coarse",outside view band
+35184777179223,405090391,Distance,Svornosti,329.9,left,41.3,22.2,14.0,21.2,lead,True,"distance, coarse",promote
+35184421442951,49354119,Distance,Jindřicha Plachty,334.7,left,42.9,9.1,17.0,26.3,lead,True,"distance, coarse",promote
+35184421442823,49353991,Distance,Jindřicha Plachty,364.1,right,11.4,6.0,14.0,20.6,lead,True,"distance, coarse",promote
+35185442848335,1070759503,Distance,Jindřicha Plachty,373.8,left,52.3,9.3,11.0,18.1,lead,True,"distance, coarse",promote
+35184421442947,49354115,Distance,Jindřicha Plachty,406.3,left,11.8,9.5,11.0,18.5,lead,True,"distance, coarse",promote
+35184421442948,49354116,Distance,Jindřicha Plachty,420.5,left,28.8,9.6,14.0,20.1,lead,True,"distance, coarse",promote
+35184421442822,49353990,Distance,Jindřicha Plachty,433.1,right,14.1,5.9,11.0,17.0,lead,True,"distance, coarse",promote
+35184402745364,30656532,Distance,Jindřicha Plachty,461.9,left,20.0,8.9,14.0,20.4,lead,True,"distance, coarse",promote
+35184402745730,30656898,Distance,Jindřicha Plachty,462.3,right,21.7,6.3,20.0,22.1,lead,True,"distance, coarse",promote
+35184402745729,30656897,Distance,Jindřicha Plachty,481.9,right,16.7,6.5,23.0,22.7,lead,True,"distance, coarse",promote
+35184402745363,30656531,Distance,Jindřicha Plachty,482.4,left,20.2,9.0,17.0,20.5,lead,True,"distance, coarse",promote
+35184402745716,30656884,Distance,Jindřicha Plachty,498.9,right,16.5,6.5,14.0,24.1,lead,True,"distance, coarse",promote
+35184402745362,30656530,Distance,Jindřicha Plachty,500.7,left,15.5,9.0,14.0,20.7,lead,True,"distance, coarse",promote
+35184402745715,30656883,Distance,Jindřicha Plachty,515.9,right,16.7,6.6,14.0,22.5,lead,True,"distance, coarse",promote
+35184402745357,30656525,Distance,Jindřicha Plachty,516.7,left,15.7,9.0,14.0,20.5,lead,True,"distance, coarse",promote
+35184402745356,30656524,Distance,Jindřicha Plachty,533.0,left,16.1,8.9,20.0,22.6,lead,True,"distance, coarse",promote
+35184402745714,30656882,Distance,Jindřicha Plachty,534.6,right,19.8,6.8,26.0,23.0,lead,True,"distance, coarse",promote
+35184402745699,30656867,Distance,Jindřicha Plachty,548.7,right,81.0,5.9,14.0,25.6,lead,True,"distance, coarse",promote
+35184402745355,30656523,Distance,Jindřicha Plachty,549.6,left,16.3,8.8,14.0,22.8,lead,True,"distance, coarse",promote
+35184402745354,30656522,Distance,Jindřicha Plachty,571.6,left,33.6,8.0,14.0,22.1,lead,True,"distance, coarse",promote
+35184402725494,30636662,Distance,Jindřicha Plachty,593.9,left,20.6,35.0,20.0,21.2,lead,True,"distance, coarse",outside view band
+35184402725495,30636663,Distance,Jindřicha Plachty,599.7,left,41.1,14.4,20.0,,hold,True,"distance, coarse",promote
+35184402725496,30636664,Distance,Jindřicha Plachty,600.3,left,13.1,39.1,20.0,24.0,lead,True,"distance, coarse",outside view band
+35184858316589,486227757,none,Nádražní,619.3,left,8.6,24.5,,,hold,True,missing,report (needs a new site and collision)
+35184402745701,30656869,none,Nádražní,633.8,right,48.6,7.4,,21.7,lead,True,missing,report (needs a new site and collision)
+35184402725536,30636704,Houses,Nádražní,652.3,left,69.6,34.1,11.0,,,True,detailed generator,keep
+35185286896122,914807290,Houses,Nádražní,652.3,left,10.3,29.9,0,,,True,detailed generator,keep
+35184402745703,30656871,Houses,Nádražní,652.3,right,72.4,16.8,11.0,,,True,detailed generator,keep
+35184402745706,30656874,Houses,Nádražní,652.3,right,25.2,36.9,11.0,,,True,detailed generator,keep
