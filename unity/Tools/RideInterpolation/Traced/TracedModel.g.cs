@@ -271,6 +271,13 @@ namespace PragueDrive.Traced
             Rpm = Approach(Rpm, Min(6800f, goal), shift > 0 ? 16f : 9f);
         }
 
+        // A pedestrian hit has no contact geometry. Reuse the impact thump
+        // so the driver hears it. Speed in m/s.
+        internal void Strike(float speed)
+        {
+            if (speed > 0) Impact = Max(Impact, Clamp(speed / 20f, .15f, .6f));
+        }
+
         // Wheel order is front left, front right, rear left, rear right.
         internal float Side(int i) => (i & 1) == 0 ? -HalfTrack : HalfTrack;
         internal float End(int i) => i < 2 ? HalfWheelbase : -HalfWheelbase;

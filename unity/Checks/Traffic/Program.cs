@@ -391,5 +391,6 @@ static partial class Program
         StationAndHill();
         PassingLanes();
         Sweep();
+        Reactions();
     }
 }

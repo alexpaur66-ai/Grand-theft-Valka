@@ -7,6 +7,9 @@ using static System.MathF;
 
 namespace PragueDrive
 {
+    /// <summary>What happens to a resident after the player's car hits them.</summary>
+    internal enum KnockState { None, Thrown, Down, Rising }
+
     // XZ only. Resident boxes are used for walking contacts. The GT can still
     // mount a kerb anywhere.
     internal sealed class StreetLife
@@ -21,6 +24,28 @@ namespace PragueDrive
         internal float Clock { get; private set; }
         bool anyYielding;
         internal bool WaitingYielding { private get; set; }
+        // Off by default so offline tools and the yielding checks keep the
+        // original behaviour: a resident under the car is hidden, never hit.
+        internal bool Knockdowns { get; set; }
+        float strike;
+
+        /// <summary>Fastest hit since the last call, in m/s, or zero.</summary>
+        internal float TakeStrike()
+        {
+            float hit = strike;
+            strike = 0;
+            return hit;
+        }
+
+        // Anyone close enough to see a knockdown runs from it for a few seconds.
+        // Seated and bus-stop residents keep their places.
+        void Witness(Resident victim)
+        {
+            foreach (var other in Residents)
+                if (other != victim && !other.Knocked && !other.Seated && !other.UsesWaitingRoute &&
+                    Vector2.DistanceSquared(other.Position, victim.Position) < 16*16)
+                    other.Flee(this, victim.Position);
+        }
 
         internal StreetLife(string csv, DistrictGround ground, string tram, string returnTram = null,
                             Resident[] waiting = null)
@@ -114,6 +139,7 @@ namespace PragueDrive
         internal void Reset(DriveModel car)
         {
             Clock = 0;
+            strike = 0;
             WaitingYielding = false;
             foreach (var resident in Residents) resident.Reset();
             Step(car, 0);
@@ -182,13 +208,13 @@ namespace PragueDrive
                 Speed = speed;
             }
 
-            internal bool Approaching(Vector2 at)
+            internal bool Approaching(Vector2 at, float seconds = 1.48f)
             {
                 Vector2 delta = at - Position;
                 float along = Vector2.Dot(Forward, delta);
                 return Abs(Vector2.Dot(Right, delta)) < DriveModel.HalfWidth + .94f &&
-                    along > -halfLength - 1.4f + Min(0, Speed * 1.48f) &&
-                    along < halfLength + 1.4f + Max(0, Speed * 1.48f);
+                    along > -halfLength - 1.4f + Min(0, Speed * seconds) &&
+                    along < halfLength + 1.4f + Max(0, Speed * seconds);
             }
 
             internal bool Overlap(Vector2 at, float margin)
@@ -234,8 +260,27 @@ namespace PragueDrive
             internal bool Seated => Role == 4;
             internal bool AtLocker => Role == 5 && !Yielding;
             internal float LockerTime { get; private set; }
-            internal DriveObstacle Contact => Seated ? legs :
-                new DriveObstacle(Position.X, Position.Y, BodyHalfSize, BodyHalfSize, 0);
+            internal DriveObstacle Contact => Seated ? legs : Knocked
+                ? new DriveObstacle(Position.X + Sin(FallHeading)*.8f*Size*Fall, Position.Y + Cos(FallHeading)*.8f*Size*Fall,
+                                    .25f, .25f + .6f*Size*Fall, FallHeading*180/PI)
+                : new DriveObstacle(Position.X, Position.Y, BodyHalfSize, BodyHalfSize, 0);
+
+            // A hit from the player's car above walking pace throws the resident.
+            // Below FatalSpeed they get up after a few seconds and walk back to
+            // their route. Above it they stay down until the player is out of
+            // sight range, then the route resets.
+            internal const float KnockSpeed = 2.2f, FatalSpeed = 8.4f, RespawnRange = 125f;
+            const float Gravity = 9.81f, SlideFriction = 6.5f, RiseTime = 1.4f;
+            static readonly float[] FleeReach = { 5f, 3.2f };
+            static readonly float[] FleeTurns = { 0, .6f, -.6f, 1.2f, -1.2f };
+            internal KnockState Knock { get; private set; }
+            internal bool Knocked => Knock != KnockState.None;
+            internal bool Fatal { get; private set; }
+            internal float Fall { get; private set; }         // 0 standing, 1 lying
+            internal float FallHeading { get; private set; }  // radians clockwise from +Z, feet to head
+            internal float Lift { get; private set; }         // metres above the ground while thrown
+            Vector2 flight;
+            float climb, spin, down;
             readonly Vector2 direction;
             readonly float length, initial, heading;
             float distance, sign, pause, caution, reconsider, acceleration;
@@ -310,6 +355,112 @@ namespace PragueDrive
                 Yielding = obscured = obscuredByWalker = false;
                 waitingBelow = UsesWaitingRoute;
                 WaitingWeight = WaitingLook = 0;
+                Knock = KnockState.None;
+                Fatal = false;
+                Fall = FallHeading = Lift = climb = spin = down = 0;
+                flight = Vector2.Zero;
+            }
+
+            // With knockdowns on, each resident notices a car later, so a
+            // driver who aims at someone can hit them.
+            bool Danger(StreetLife street, Vehicle car, Vector2 at) =>
+                car.Approaching(at, street.Knockdowns ? .2f + .5f*Phase : 1.48f);
+
+            void Strike(StreetLife street, Vehicle car)
+            {
+                float speed = Abs(car.Speed);
+                float side = Vector2.Dot(car.Right, Position - car.Position) >= 0 ? 1 : -1;
+                flight = car.Forward*(car.Speed*.7f) + car.Right*(side*(.5f + .16f*speed));
+                climb = Min(4.4f, .8f + .17f*speed);
+                spin = side*(1.2f + .22f*speed);
+                // The legs go with the car, so the head lands towards it.
+                FallHeading = Atan2(-flight.X, -flight.Y);
+                Fatal = speed >= FatalSpeed;
+                down = 3.2f + 2.4f*Phase;
+                Lift = Fall = 0;
+                Knock = KnockState.Thrown;
+                Yielding = obscured = obscuredByWalker = false;
+                pause = caution = reconsider = 0;
+                Walk = Pivot = 0;
+                street.strike = Max(street.strike, speed);
+                street.Witness(this);
+            }
+
+            void StepKnocked(StreetLife street, float dt)
+            {
+                if (DistanceSquared > RespawnRange*RespawnRange)
+                {
+                    Reset();
+                    return;
+                }
+                if (dt <= 0) return;
+                Walk = Pivot = 0;
+                if (Knock == KnockState.Thrown)
+                {
+                    climb -= Gravity*dt;
+                    Lift = Max(0, Lift + climb*dt);
+                    Facing += spin*dt;
+                    Fall = Min(1, Fall + 3.2f*dt);
+                    if (Lift <= 0 && climb < 0)
+                    {
+                        Knock = KnockState.Down;
+                        Fall = 1;
+                    }
+                }
+                else if (Knock == KnockState.Down)
+                {
+                    float speed = flight.Length();
+                    float slowed = Max(0, speed - SlideFriction*dt);
+                    flight = speed > 0 ? flight*(slowed/speed) : flight;
+                    if (slowed == 0 && !Fatal && (down -= dt) <= 0) Knock = KnockState.Rising;
+                }
+                else
+                {
+                    Fall = Max(0, Fall - dt/RiseTime);
+                    if (Fall == 0)
+                    {
+                        // Walk back to the route through the normal give-way step.
+                        Knock = KnockState.None;
+                        Yielding = true;
+                        refuge = Position;
+                        caution = 0;
+                    }
+                }
+                if (flight == Vector2.Zero) return;
+                Vector2 next = Position + flight*dt;
+                if (Blocked(street, next)) flight = Vector2.Zero;
+                else Position = next;
+            }
+
+            // Stop a thrown body at a wall or other district box.
+            static bool Blocked(StreetLife street, Vector2 p)
+            {
+                if (!street.refugeObstacles.TryGetValue((RefugeCell(p.X), RefugeCell(p.Y)), out var entries))
+                    return false;
+                foreach (int index in entries)
+                {
+                    var box = street.Ground.Obstacles[index];
+                    Vector2 d = p - new Vector2(box.X, box.Z);
+                    if (Abs(d.X*box.C-d.Y*box.S) < box.HalfWidth+.2f &&
+                        Abs(d.X*box.S+d.Y*box.C) < box.HalfLength+.2f) return true;
+                }
+                return false;
+            }
+
+            internal void Flee(StreetLife street, Vector2 from)
+            {
+                Vector2 away = Position - from;
+                float heading = away.LengthSquared() > .0001f ? Atan2(away.X, away.Y) : Facing;
+                foreach (float reach in FleeReach)
+                foreach (float turn in FleeTurns)
+                {
+                    Vector2 at = Position + reach*new Vector2(Sin(heading+turn), Cos(heading+turn));
+                    if (!Clear(street, Position, at)) continue;
+                    refuge = at;
+                    Yielding = true;
+                    caution = reconsider = 2.6f + 1.5f*Phase;
+                    return;
+                }
             }
 
             static float Turn(float from, float to, float amount)
@@ -486,7 +637,7 @@ namespace PragueDrive
 
             void GiveWay(StreetLife street, Vehicle car, DriveObstacle walker, bool onFoot, float dt)
             {
-                bool carDanger = car.Approaching(home);
+                bool carDanger = Danger(street, car, home);
                 bool walkerDanger = onFoot && (WalkerClearance(walker, home) < .78f ||
                     WalkerClearance(walker, Position) < .60f);
                 if (carDanger || walkerDanger)
@@ -494,7 +645,7 @@ namespace PragueDrive
                     caution = .79f + .45f*Phase;
                     bool blocked = onFoot
                         ? WalkerClearance(walker, refuge) < .60f || car.Overlap(refuge, .52f)
-                        : car.Approaching(refuge) && Position == home;
+                        : Danger(street, car, refuge) && Position == home;
                     if (!Yielding || (reconsider <= 0 && blocked))
                     {
                         refuge = onFoot ? ChooseWalkingRefuge(street, car, walker, carDanger) : ChooseRefuge(street, car);
@@ -532,6 +683,11 @@ namespace PragueDrive
             internal void Step(StreetLife street, Vehicle car, DriveObstacle walker, bool onFoot, Vector2 observer, float dt)
             {
                 DistanceSquared = Vector2.DistanceSquared(observer, Position);
+                if (Knocked)
+                {
+                    StepKnocked(street, dt);
+                    return;
+                }
                 if (DistanceSquared > 135*135 && !Yielding) return;
                 if (Seated)
                 {
@@ -546,7 +702,7 @@ namespace PragueDrive
                 }
                 Vector2 previous = Position;
                 float yaw = Facing;
-                if (Yielding || ((onFoot || DistanceSquared < 46*46) && car.Approaching(home)) ||
+                if (Yielding || ((onFoot || DistanceSquared < 46*46) && Danger(street, car, home)) ||
                     (onFoot && WalkerClearance(walker, home) < .78f))
                     GiveWay(street, car, walker, onFoot, dt);
                 else
@@ -561,8 +717,14 @@ namespace PragueDrive
                     LockerTime = Yielding ? 0 : (LockerTime+dt)%8;
                     if (!Yielding) Facing = heading;
                 }
-                // If the driver teleports or corners someone against a wall,
-                // suppress the model until clear. There is no impact sequence.
+                // With knockdowns on, a moving car throws the resident. Otherwise,
+                // or if the driver teleports or creeps over someone, suppress the
+                // model until clear.
+                if (street.Knockdowns && Abs(car.Speed) >= KnockSpeed && car.Overlap(Position, .25f))
+                {
+                    Strike(street, car);
+                    return;
+                }
                 UpdateContactAndMotion(car, walker, onFoot, previous, yaw, dt);
             }
 
