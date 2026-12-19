@@ -139,9 +139,9 @@ def plan():
     signs.append(sign_row('SG-2', 'parking', zav, 188.0, 3.9,
                           'Photo c02 shows a blue P near mid street. Pole position placed by design.'))
     # Warning triangles before the hairpin, for traffic coming from Křížová (the only direction, one way).
-    signs.append(sign_row('SG-3', 'bend_slippery', konv, apex - 24.0, 3.9,
+    signs.append(sign_row('SG-3', 'bend_slippery', konv, apex - 36.0, 3.9,
                           'Photo c17 shows bend and slippery-road triangles on one pole. '
-                          'Pole position placed by design before the left hairpin.'))
+                          'Pole position placed by design 36 m before the left hairpin.'))
     # Give way where the one-way street meets Pod Děvínem.
     signs.append(sign_row('SG-4', 'giveway', konv, konv.length - 6.5, 3.9,
                           'Photo c17 reports a give-way sign at the top; its position is not known. '

@@ -258,6 +258,10 @@ def wall_boxes(points, *, closed=True):
 # Preserve all pre-existing PG01 indices. The original street cars and the
 # SouthCourt selection precede the gardens. Later Fleet sections follow them.
 STREET_FLEET_COUNT = 62
+# The hill passes append rows to these two layers. Only the earlier rows keep
+# their original place in PG01; the later ones follow the gate contacts.
+FIXTURE_ORIGINAL_COUNT = 442
+FOLIAGE_ORIGINAL_COUNT = 2136
 
 
 def fleet_groups():
@@ -286,6 +290,7 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
                 points = entrance.contact_outline(list(points))
             result.extend(wall_boxes(points))
     extra_cars = []
+    hill_rows = []
     for name in ['fixture-collisions','foliage-collisions','distance-collisions',
                  'fleet-collisions','garden-collisions','terminal-collisions']:
         if name == 'fleet-collisions':
@@ -293,7 +298,11 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
                 original, extra_cars = fleet_groups()
                 result.extend(original)
         elif (DATA / (name+'.json')).exists():
-            result.extend(layer(name))
+            rows = layer(name)
+            keep = {'fixture-collisions': FIXTURE_ORIGINAL_COUNT,
+                    'foliage-collisions': FOLIAGE_ORIGINAL_COUNT}.get(name, len(rows))
+            result.extend(rows[:keep])
+            hill_rows.append(rows[keep:])
     # These generators own both the visible fixtures and the matching solid
     # contacts. Never include planting, gate openings or unbuilt proposals.
     for folder, groups in (
@@ -336,6 +345,9 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
     # Keep the stepped wall, three piers and open gate after all older contacts.
     source = Path(__file__).parent / 'HillGates/cluster.json'
     result.extend(json.loads(source.read_text(encoding='utf-8'))['solid'])
+    # Hill furniture first, then hill planting, after every earlier contact.
+    for rows in hill_rows:
+        result.extend(rows)
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 

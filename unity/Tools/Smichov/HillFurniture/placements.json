@@ -123,13 +123,13 @@
   {
    "id": "SG-3",
    "sign": "bend_slippery",
-   "x": -64.6,
-   "z": -1846.9,
-   "face_deg": 81.7,
-   "outward_deg": 351.7,
-   "station_m": 214.9,
+   "x": -52.7,
+   "z": -1845.2,
+   "face_deg": 81.9,
+   "outward_deg": 351.9,
+   "station_m": 202.9,
    "basis": "design",
-   "note": "Photo c17 shows bend and slippery-road triangles on one pole. Pole position placed by design before the left hairpin."
+   "note": "Photo c17 shows bend and slippery-road triangles on one pole. Pole position placed by design 36 m before the left hairpin."
   },
   {
    "id": "SG-4",
