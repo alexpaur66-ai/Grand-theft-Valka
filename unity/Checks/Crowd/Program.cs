@@ -715,6 +715,12 @@ internal static class Program
             Console.WriteLine(JsonSerializer.Serialize(Map.Starts.Select(p=>Snapshot(p,seconds))));
             return;
         }
+        string streetTracks = File.ReadAllText(Root+"Track.csv"), streetReturn = File.ReadAllText(Root+"ReturnTrack.csv");
+        if (args.Length == 1 && args[0] == "--street-people")
+        {
+            StreetPeopleChecks.Run(File.ReadAllText(Root+"Promenades.csv"), Ground, streetTracks, streetReturn, Map, dump: true);
+            return;
+        }
         Wardrobe();
         WardrobeDistance();
         DomovyRows();
@@ -731,5 +737,8 @@ internal static class Program
         WalkPastConversation();
         WalkerAndParkedGt();
         GaitChecks.Run(Street, Car, Map);
+        KnockdownChecks.Run(Street, Car, Map, Ground);
+        DensityChecks.Run(File.ReadAllText(Root+"Promenades.csv"), Ground, File.ReadAllText(Root+"Track.csv"), Map);
+        StreetPeopleChecks.Run(File.ReadAllText(Root+"Promenades.csv"), Ground, streetTracks, streetReturn, Map);
     }
 }

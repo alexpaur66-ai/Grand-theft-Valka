@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import filecmp
 import io
 import json
@@ -33,6 +34,7 @@ from AndelFronts import streetfront
 from KonvarceHouse import frontage as hill_frontage
 
 DATA = Path(__file__).with_name('data')
+MODEL_HEIGHTS = DATA / 'model-heights.csv'
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
 ANDEL = {'35184402725535', '35184402725536'}  # owned by Architecture/Andel
 MALL = entrance.KEY
@@ -1179,6 +1181,30 @@ class Wall:
             self.lime.face((b, c, g, f), color)
         if back:
             self.lime.face((f, g, h, e), color)
+
+@lru_cache(None)
+def model_heights(path=MODEL_HEIGHTS):
+    """Measured roof tops, and optionally eaves, keyed by footprint id: (top, eave or None).
+
+    Each value replaces the height above the median ground after the tile height has
+    chosen the style, the colours, the pad and the ground storey. See retop().
+    An absent file imports nothing.
+    """
+    if not path.is_file():
+        return {}
+    lines = [line for line in path.read_text(encoding='utf-8').splitlines() if not line.startswith('#')]
+    rows = list(csv.DictReader(lines))
+    if not rows or list(rows[0]) != ['id', 'height_m', 'eave_m', 'source']:
+        raise ValueError(f'Unexpected columns in {path.name}')
+    table = {}
+    for row in rows:
+        value = float(row['height_m'])
+        eave = float(row['eave_m']) if row['eave_m'] else None
+        if row['id'] in table or not 2 <= value <= 60 or (eave is not None and not 2 <= eave <= value):
+            raise ValueError(f'Duplicate or implausible model height for {row["id"]}')
+        table[row['id']] = value, eave
+    return table
+
 
 def source(name):
     for record in json.loads((DATA / f'{name}.json').read_text(encoding='utf-8')):
@@ -2745,7 +2771,9 @@ class Building:
                 self.stories = floors
         # Preserve the portal and porch dimensions from the site layout.
         portal_pitch = (self.eaves-self.base)/self.stories
-        if hint.levels and 'floors' not in self.survey and self.eaves-self.base >= hint.levels*2.35:
+        mapped_levels = (hint.levels and 'floors' not in self.survey
+                         and self.eaves-self.base >= hint.levels*2.35)
+        if mapped_levels:
             self.stories = hint.levels
             city.stats['mapped level counts'] += 1
         if self.rise and 'height_m' not in self.survey and (
@@ -2768,6 +2796,14 @@ class Building:
         else:
             self.entry_pitch = self.pitch
         self.portal_pitch = portal_pitch if hint.levels else self.entry_pitch
+        self.layout_height = self.height
+        # A surveyed height_m stays authoritative over a model height.
+        self.retopped = record['id'] in model_heights() and 'height_m' not in self.survey
+        if self.retopped:
+            top, eave = model_heights()[record['id']]
+            # With a measured eave the storeys follow it. A mapped level count is not used.
+            fixed = 'floors' in self.survey or self.garage or (eave is None and bool(mapped_levels))
+            self.retop(top, eave, max(heights), fixed=fixed)
         self.entrances = 0
         self.cladding = self.rng.choice(('6a7779', '66564e', '595e5a', '637879'))
         self.primary = None
@@ -2778,6 +2814,58 @@ class Building:
         self.radlicka = corner.fit(self, record['id']) if radlicka_front else None
         self.landmark = synagogue.fit(self, record['id']) if surveyed_fronts else None
         self.entrance = entrance.fit(self, record['id']) if surveyed_fronts else None
+        if self.retopped and (parts or self.bespoke()):
+            raise ValueError(f'{record["id"]} has a drawn front or mapped parts. Import no model height')
+
+    def bespoke(self):
+        """Fronts and fittings drawn for the tile geometry of this footprint."""
+        return [name for name, on in (
+            ('upper shell', self.shell), ('palace', self.palace), ('Radlická corner', self.radlicka),
+            ('synagogue', self.landmark), ('Nový Smíchov entrance', self.entrance), ('Domovy', self.domovy),
+            ('arcade', self.arcade), ('Fotografie', self.fotografie), ('eatery', self.eatery),
+            ('eatery cases', self.cases), ('Štefánikova return', self.stefanikova), ('Anděl corner', self.corner),
+            ('Stroupežnického front', self.stroupeznickeho), ('Na Konvářce terrace', self.konvarce_terrace),
+            ('garden frontage', self.garden_frontage), ('bank sills', self.bank_sills),
+            ('hill garage bay', self.open_bay), ('garage roof', self.garage_roof)) if on]
+
+    def retop(self, height, eave, high_ground, *, fixed):
+        """Model height import. Keep the pad, the style, every random draw and the ground
+        storey. Without an eave, keep the roof rise and move the gutter and the roof by the
+        change in height. With an eave, put the gutter at the measured eave and the roof
+        from there to the measured top. Fit upper storeys up to the gutter with the storey
+        rule above. A surveyed storey count and a garage keep their count, and so does a
+        mapped one when there is no eave."""
+        delta = height-self.height
+        top, eaves = self.top+delta, self.eaves+delta
+        stories = self.stories
+        if eave is not None:
+            eaves, rise = self.base+eave, height-eave
+            if (rise > .5) != (self.rise > 0):
+                raise ValueError(f'The model roof rises {rise:.1f} m and the generator roof '
+                                 f'{self.rise:.1f} m. Decide the roof shape first')
+            if eaves < high_ground+2.34:
+                # The pitched-roof limit above: the gutter stays clear of the uphill ground.
+                raise ValueError('The measured eave meets the uphill ground')
+            if rise <= .5:
+                top, rise = eaves, 0
+        if top < high_ground+2.35 or eaves-self.base < (self.entry_pitch if stories > 1 else 0)+2.35:
+            raise ValueError('A model height this low needs a pad or storey change')
+        # The ground storey stays. A one-storey shell keeps its wall as the ground storey
+        # only up to the 3.98 m shop limit used above.
+        entry = self.entry_pitch if stories > 1 else min(self.entry_pitch, 3.98)
+        if not fixed:
+            # The storey rule above, applied to the walls between the gutter and the ground storey.
+            upper = round((eaves-self.base-entry)/(3.42 if self.period else 3.14))
+            stories = 1+max(1 if stories > 1 else 0, upper)
+        if stories > 1:
+            pitch = (eaves-self.base-entry)/(stories-1)
+        else:
+            pitch = entry = eaves-self.base
+        if not 2.35 <= pitch <= 4.3:
+            # 2.35 m is the lowest storey above. 4.3 m is where the parapet rule sees a tall shell.
+            raise ValueError(f'{stories} storeys of {pitch:.2f} m. Decide the storey count first')
+        self.height, self.top, self.eaves, self.stories = top-self.base, top, eaves, stories
+        self.pitch, self.entry_pitch, self.rise = pitch, entry, top-eaves
 
     def level(self, floor):
         return (self.base+self.pitch*floor if floor <= 0 else
@@ -2883,11 +2971,11 @@ class Building:
             # Keep side-wall utility boxes and vents out of the door run.
             face.ledge(0, w, top-.127, top-.069, .149, self.steel)
             face.panel(0, w, top-.092, top-.074, .152, tint(zinc, 1.42))
-            if self.height > 4:
+            if self.layout_height > 4:
                 # A high strip of louvers breaks up the retained tall shells.
                 n = max(1, round((w-.28)/3.08))
                 pitch = (w-.38)/n
-                if self.height > 9:
+                if self.layout_height > 9:
                     # Long wall behind the hedge on Na Konvářce. Keep the
                     # existing portal clear between the concrete piers.
                     for i in range(n+1):
@@ -3060,7 +3148,7 @@ class Building:
             if (w-2*margin)/self.survey['bays'] >= 1.35:
                 count = self.survey['bays']
         pitch = (w-2*margin)/count
-        retail = (not extra and grade == 2 and direction > .34 and self.height >= 8
+        retail = (not extra and grade == 2 and direction > .34 and self.layout_height >= 8
                   and (self.chain < 520 or (self.chain < 1300 and rng.random() < .30)))
         business = rng.randrange(len(SHOPS))
         stocks = rng.choice((2, 3)) if self.style != 'mall' else 4
@@ -3123,7 +3211,7 @@ class Building:
             if self.mapped_garage:
                 if (bay.entry or row) and not extra:
                     self.mapped_door(face, bay, (garage_style + i*3) % 8)
-                elif not extra and direction > .13 and 4 < self.height <= 9 and pitch > 2.4:
+                elif not extra and direction > .13 and 4 < self.layout_height <= 9 and pitch > 2.4:
                     # High, narrow daylight screens beside the workshop doors.
                     x = middle
                     y = ground+1.65
@@ -3369,7 +3457,7 @@ class Building:
                 face.ledge(x, x+.036, low+.012, high, .071, self.steel, inset=.033)
         y = low+.38*(high-low)
         face.ledge(bay.center-.114, bay.center+.114, y-.018, y+.018, .096, zinc, inset=.034)
-        if self.eaves-high > 3 and self.height <= 9:
+        if self.eaves-high > 3 and self.layout_height <= 9:
             # A short overhang and downspout beside the taller openings.
             shade_line(face, left-.12, right+.12, high+.42, .25, self.walls)
             face.ledge(left-.12, right+.12, high+.42, high+.57, .164, frame)

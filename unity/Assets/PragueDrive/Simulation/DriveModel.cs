@@ -77,6 +77,15 @@ namespace PragueDrive
 
         public DriveModel() { Reset(); }
 
+        /// <summary>Driving-feel preset. Standard leaves every number as built; the player can
+        /// change it at any time, mid-drive, and keeps pose, speed and surfaces.</summary>
+        public DriveFeel Feel { get => feel; set => feel = value.Name == null ? DriveFeel.Standard : value; }
+        DriveFeel feel = DriveFeel.Standard;
+
+        /// <summary>Angle in degrees between the way the car points and the way it travels, positive
+        /// to the right. Zero below walking pace and when reversing. Read-only, for the camera.</summary>
+        public float SlideAngle => Abs(Speed) < 2f || Reversing ? 0f : Atan2(sideSpeed, Speed) * Degrees;
+
         /// <summary>Start from rest on a clear piece of street, or return to the original spawn.</summary>
         public void Reset(float x = 3.2f, float z = -39f, float yaw = 0f)
         {
@@ -160,8 +169,8 @@ namespace PragueDrive
             float brake = Reversing ? gas : stop;
             float limit = Reversing ? 7f : 24.5f;
             float dip = Sin(PI * shift / ShiftTime);
-            float pull = Reversing ? -3.8f : (IsSaloon ? Saloon.GearPull[Gear] : IsCrossover ? 5.1f : 5.79f) * (1f - .24f * dip * dip);
-            float brakeDecel = IsSaloon ? Saloon.BrakeDecel : 9.6f;
+            float pull = Reversing ? -3.8f : (IsSaloon ? Saloon.GearPull[Gear] : IsCrossover ? 5.1f : 5.79f) * (1f - .24f * dip * dip) * feel.Pull;
+            float brakeDecel = (IsSaloon ? Saloon.BrakeDecel : 9.6f) * feel.Brake;
             float drag = .32f + .054f * speed + .0011f * speed * speed + rollingResistance;
             // Hill hold keeps a stationary car from creeping between brake and throttle.
             float slope = speed >= .1f || drive > .05f ? 9.81f * grade / Sqrt(1f + grade * grade) : 0;
@@ -203,23 +212,24 @@ namespace PragueDrive
             // A bicycle model with a separate grip budget at each axle. Compute
             // slip from the velocity of each contact patch across its wheel.
             // Relaxing the rear tyres with Space allows steering into a slide.
-            float fullLock = SteeringLock(speed);
-            steer = Approach(steer, turn * fullLock, Abs(turn) > .01f ? 10f : 16f);
+            float fullLock = SteeringLock(speed) * feel.Lock;
+            steer = Approach(steer, turn * fullLock, (Abs(turn) > .01f ? 10f : 16f) * feel.SteerRate);
             float sc = Cos(steer), ss = Sin(steer);
             float frontSlip = Speed * ss - (sideSpeed + yawRate * HalfWheelbase) * sc;
             float rearSlip = yawRate * HalfWheelbase - sideSpeed;
             float reference = Max(3.5f, speed);
-            float grip = availableGrip * (1f - .15f * brake);
+            float grip = availableGrip * (1f - .15f * brake) * feel.Grip;
             float frontCap = IsSaloon ? Saloon.FrontCap : 5.65f;
-            float front = Clamp((IsSaloon ? Saloon.FrontStiffness : 90f) * frontSlip / reference, -frontCap * grip, frontCap * grip);
-            float rearLimit = (IsSaloon ? Saloon.RearCap : 6.1f) * grip * (1f - .65f * hand);
-            float rear = Clamp(((IsSaloon ? Saloon.RearStiffness : 94f) - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
+            float front = Clamp((IsSaloon ? Saloon.FrontStiffness : 90f) * feel.Stiffness * frontSlip / reference, -frontCap * grip, frontCap * grip);
+            float rearLimit = (IsSaloon ? Saloon.RearCap : 6.1f) * grip * feel.RearGrip * (1f - Min(.9f, .65f * feel.HandbrakeSlide) * hand);
+            float rear = Clamp(((IsSaloon ? Saloon.RearStiffness : 94f) * feel.Stiffness - 68f * hand) * rearSlip / reference, -rearLimit, rearLimit);
             float lateral = front * sc + rear;
             float torque = HalfWheelbase * (front * sc - rear);
             // The lighter rear brake carries speed into the slide. Allow a
             // little extra yaw with the rear locked, keeping the exit catchable.
             float yawLimit = Min(2.1f, (11.2f * grip + hand) / Max(1f, speed));
-            yawRate = Clamp(yawRate + torque / (IsSaloon ? Saloon.YawInertia : 1.65f) * Dt, -yawLimit, yawLimit);
+            yawRate = Clamp(yawRate + torque / ((IsSaloon ? Saloon.YawInertia : 1.65f) * feel.YawInertia) * Dt, -yawLimit, yawLimit);
+            if (feel.YawDamping > 0f) yawRate *= Exp(-feel.YawDamping * Dt);
             float scrub = Max(Abs(frontSlip), Abs(rearSlip));
             float skid = Max(hand * speed / 7f, (scrub - .55f) / 3.5f);
             Slip = Approach(Slip, Clamp(skid, 0f, 1f), 11f);
@@ -269,6 +279,13 @@ namespace PragueDrive
             if (Gear != previous) shift = ShiftTime;
             float goal = 900f + speed * (Reversing ? 430f : (IsSaloon ? Saloon.RpmRatio : RpmRatio)[Gear]) + Throttle * 550f;
             Rpm = Approach(Rpm, Min(6800f, goal), shift > 0 ? 16f : 9f);
+        }
+
+        // A pedestrian hit has no contact geometry. Reuse the impact thump
+        // so the driver hears it. Speed in m/s.
+        internal void Strike(float speed)
+        {
+            if (speed > 0) Impact = Max(Impact, Clamp(speed / 20f, .15f, .6f));
         }
 
         // Wheel order is front left, front right, rear left, rear right.

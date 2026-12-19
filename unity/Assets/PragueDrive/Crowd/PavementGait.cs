@@ -43,7 +43,7 @@ namespace PragueDrive
         internal void Apply(Stride pose, StreetLife street, int resident, float dt)
         {
             var person = street.Residents[resident];
-            if (!person.Visible || (person.Role != 0 && !person.UsesWaitingRoute) || person.DistanceSquared >= OuterRange*OuterRange)
+            if (!person.Visible || (!person.Walker && !person.UsesWaitingRoute) || person.DistanceSquared >= OuterRange*OuterRange)
             {
                 Forget(resident);
                 return;

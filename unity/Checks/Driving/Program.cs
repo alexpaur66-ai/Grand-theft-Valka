@@ -4,7 +4,7 @@ using PragueDrive;
 using static System.MathF;
 
 // The project compiles the very same C# files as the player. No Unity stubs.
-static class Program
+static partial class Program
 {
     const float Dt = 1f / 60f;
     static readonly Func<float, float, DriveSurface> Flat = (x, z) => new DriveSurface(0);
@@ -14,7 +14,8 @@ static class Program
         Action[] tests = {
             StraightAndReverse, StationaryAndReset, ManualSteering, FrameRates, Manoeuvring, SignalReturn,
             PavementAndReturn, WheelContacts, RollingTyres, UTurns, Handbrake, BrakeGrip, WetGrip, GradeAndGrip,
-            RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides, VehicleSwap, CrossoverRide, CrossoverStops
+            RotatedCollisions, MovingContact, NarrowGap, LongRoute, RepeatedSlides, VehicleSwap, CrossoverRide, CrossoverStops,
+            FeelStandardUnchanged, FeelPresetsMeasured, FeelStaysStable, FeelSwitchMidDrive, CameraFeelTable
         };
         int failed = 0;
         foreach (var test in tests)

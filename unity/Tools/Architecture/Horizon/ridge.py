@@ -78,14 +78,16 @@ def skyline():
         'panorama': 'panorama',
     }
     lines = [SKYLINE, '// © OpenStreetMap contributors via Protomaps, ODbL 1.0. See Horizon/towers.json.',
-             'UNITY_BRANCH if (showPankrac)', '{']
+             # One exit point: FXC flags an early return inside a dynamic
+             # branch as a potentially uninitialized result.
+             'float2 skyline = 0;', 'UNITY_BRANCH if (showPankrac)', '{']
     for site in sites[:-1]:
         lines.extend(slabs(site, layers[site['id']], '    '))
-    lines.extend(['    return PankracLayers(cityTower, cityEmpiria, pankracV, panorama);', '}'])
+    lines.extend(['    skyline = PankracLayers(cityTower, cityEmpiria, pankracV, panorama);', '}', 'else', '{'])
     if sites[-1]['id'] != 'grand-hotel-prague-towers':
         raise ValueError('Expected Grand Hotel Prague Towers in the northern sector')
-    lines.extend(slabs(sites[-1], 'grandHotel'))
-    lines.append('return grandHotel;')
+    lines.extend(slabs(sites[-1], 'grandHotel', '    '))
+    lines.extend(['    skyline = grandHotel;', '}', 'return skyline;'])
     return ('\n'+INDENT+'    ').join(lines) + '\n' + LAST
 
 

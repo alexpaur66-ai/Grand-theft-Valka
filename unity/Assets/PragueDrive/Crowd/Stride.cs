@@ -230,14 +230,28 @@ namespace PragueDrive
 
         // arm and open come from Umbrellas.Arm and Umbrellas.Open. Both zero
         // leaves the original pose untouched.
+        // Rotate the solved standing pose about the feet so the body lies
+        // along the ground, for a resident knocked down by the player's car.
+        internal void Topple(StreetLife.Resident person)
+        {
+            if (!person.Knocked) return;
+            float f = person.Fall, angle = f*f*(3-2*f) * (PI/2-.04f);
+            // Turning about Y×heading tips the head towards the heading.
+            var axis = new Vector3(Cos(person.FallHeading), 0, -Sin(person.FallHeading));
+            Rotation = Quaternion.Concatenate(Rotation, Quaternion.CreateFromAxisAngle(axis, angle));
+            Origin += new Vector3(0, person.Lift + .12f*person.Size*Sin(angle), 0);
+            UmbrellaArm = UmbrellaOpen = 0;
+        }
+
         internal void Solve(StreetLife street, StreetLife.Resident person, float arm = 0, float open = 0)
         {
-            UmbrellaArm = person.Seated || person.AtLocker || person.Conversation != 0 || !(arm > 0) ? 0 : Min(arm, 1);
+            UmbrellaArm = person.Anchored || person.AtLocker || person.Conversation != 0 || !(arm > 0) ? 0 : Min(arm, 1);
             UmbrellaOpen = UmbrellaArm > 0 ? Math.Clamp(open, 0, 1) : 0;
             UmbrellaGrip = default;
             UmbrellaRotation = Quaternion.Identity;
             Vector2 p = person.Position;
-            Origin = new Vector3(p.X, street.Ground.Sample(p.X, p.Y).Height, p.Y);
+            // Someone sitting rough sits on the cardboard, not the pavement.
+            Origin = new Vector3(p.X, person.Role == 6 ? person.BoardTop(street.Ground) : street.Ground.Sample(p.X, p.Y).Height, p.Y);
             Scale = new Vector3(person.Build, 1, 1) * person.Size;
             Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, person.Facing);
             float time = street.Clock, tick = time + person.Phase*17;
@@ -246,11 +260,15 @@ namespace PragueDrive
             float air = .003f*Sin(1.81f*tick);
             float lean = walk*.019f*Sin(beat) + (1-walk)*.016f*Sin(.68f*tick);
             lean += .047f*person.WaitingWeight*(1-walk);
-            bool seated = person.Seated;
+            bool sleeping = person.Sleeping, seated = person.Seated || sleeping;
+            bool drifter = person.Role >= 8;
+            float nod = drifter ? person.Nod : 0;
+            // Standing street people sway from foot to foot while they wait.
+            if (drifter) lean += (1-walk)*(.045f*Sin(.55f*tick + 3*person.Phase) + .02f*Sin(1.37f*tick));
             // The pelvic mesh extends 109 mm below its joint in the bind pose.
             float height = seated ? person.SeatHeight/Scale.Y+.108f :
                 walk*(.912f-.023f*Cos(2*beat-.28f)) + (1-walk)*(.943f+air);
-            float knees = seated ? BenchConversation.KneeYaw(street, person, time) : 0;
+            float knees = person.Role == 4 ? BenchConversation.KneeYaw(street, person, time) : 0;
             for (int k=0; k<2; k++)
             {
                 if (seated)
@@ -260,7 +278,7 @@ namespace PragueDrive
                     int side = k*2-1;
                     float stagger = person.Phase < .5f ? .043f : -.043f;
                     feet[k] = new Shoe { Height=Sole, Forward=.428f+stagger*side, Yaw=.15f*side + knees };
-                    FitShoe(street.Ground, side, ref feet[k]);
+                    if (!sleeping) FitShoe(street.Ground, side, ref feet[k]);
                     continue;
                 }
                 Foot(street.Ground, k, person.Beat, walk, person.Pivot, person.DistanceSquared < 48*48);
@@ -273,7 +291,10 @@ namespace PragueDrive
             int speaker = person.Conversation;
             float turn = person.SpeakingTurn(time);
             float gesture = Smooth((turn+.25f)/1.03f) * (.76f+.24f*Cos(6*time+person.Phase));
-            float pitchSpine = seated ? .125f+.012f*Sin(.72f*tick) : .055f;
+            float pitchSpine = person.Role == 6 ? .32f+.012f*Sin(.72f*tick) :
+                sleeping ? .40f+.016f*Sin(1.21f*tick) + .05f*Smooth(4*Sin(.047f*tick+person.Phase*5)-3) :
+                seated ? .125f+.012f*Sin(.72f*tick) :
+                drifter ? .055f + (person.Role == 8 ? .17f : .12f) + .26f*nod : .055f;
             if (seated) lean *= .25f;
             float reachScreen = 0, read = 0, spineHeight = height+air;
             if (person.AtLocker)
@@ -306,6 +327,23 @@ namespace PragueDrive
             }
             else if (person.UsesWaitingRoute) look = Math.Clamp(look + person.WaitingLook, -1.02f, 1.02f);
             else if (person.Role == 1) look += .39f*Sin(.926f*tick);
+            else if (person.Role == 6)
+            {
+                // Head low over the knees; now and then a slow look up.
+                float up = Smooth(2.4f*Sin(.21f*tick + 9*person.Phase) - 1.5f);
+                look = .15f*Sin(.31f*tick) + .3f*up*Sin(.13f*tick);
+                tilt += .06f - .48f*up;
+            }
+            else if (sleeping)
+            {
+                look = 0;
+                tilt += .28f;
+            }
+            else if (drifter)
+            {
+                look *= .6f;
+                tilt += .13f + .55f*nod;
+            }
             else if (seated)
             {
                 // Look across the pavement, occasionally lowering the gaze.
@@ -348,6 +386,22 @@ namespace PragueDrive
                 Joints[i+4] = new Joint(Joints[i+3], 0, -Leg, 0, 2*bend);
                 Joints[i+5] = new Joint(.083f*s, foot.Height, foot.Forward, foot.Pitch, foot.Yaw);
 
+                if (person.Rough && seated)
+                {
+                    // Forearms over the raised knees, wrists just in front of
+                    // the shins and the hands hanging loose.
+                    Vector3 shoulder = new Joint(spine, s*.19f, .444f, 0).Point;
+                    Vector3 wrist = new Vector3(s*.08f, .43f, .56f), droop = new Vector3(s*.05f, -1, .35f);
+                    var inverse = Quaternion.Inverse(spine.Rotation);
+                    var rest = new Hold(Vector3.Transform(wrist-spine.Point, inverse), Vector3.Transform(new Vector3(s*.7f, -.15f, -.25f), inverse),
+                        Vector3.Transform(droop, inverse), Vector3.Transform(new Vector3(-s, 0, 0), inverse));
+                    var (upper, fore, fist) = Reach(spine, shoulder, rest);
+                    Joints[i] = new Joint(shoulder, upper);
+                    Joints[i+1] = new Joint(shoulder + Vector3.Transform(new Vector3(0, -UpperArm, 0), upper), fore);
+                    Joints[i+2] = new Joint(Joints[i+1].Point + Vector3.Transform(new Vector3(0, -Forearm, 0), fore), fist);
+                    Joints[18+k] = new Joint(Joints[i+2], 0, -.086f, 0, 0, 0, -s*.5f);
+                    continue;
+                }
                 if (seated)
                 {
                     // Elbows by the waist, forearms angled in, palms over the knees.
@@ -394,6 +448,22 @@ namespace PragueDrive
                 if (carrying)
                     Joints[5] = new Joint(Joints[i+2], -.006f, -.086f, .008f, -.092f-.05f*s*swing, 0, .006f);
             }
+            if (sleeping) Recline(street, person);
+        }
+
+        // Lay the curled sitting pose on its right side about the heading,
+        // so the head lies to the right, then rest the lowest joint 7 cm
+        // above the sleeping bag. The 7 cm stands for flesh and clothing.
+        internal const float ReclineClearance = .07f;
+        void Recline(StreetLife street, StreetLife.Resident person)
+        {
+            var forward = new Vector3(Sin(person.Facing), 0, Cos(person.Facing));
+            Rotation = Quaternion.Concatenate(Rotation, Quaternion.CreateFromAxisAngle(forward, -PI/2));
+            float low = float.MaxValue;
+            foreach (var joint in Joints) low = Min(low, Vector3.Transform(joint.Point*Scale, Rotation).Y);
+            // The mat lies on the cardboard, as in StreetProps.
+            float floor = person.BoardTop(street.Ground);
+            Origin = new Vector3(Origin.X, floor + person.SeatHeight + ReclineClearance - low, Origin.Z);
         }
     }
 }

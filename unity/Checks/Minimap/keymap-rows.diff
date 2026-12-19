@@ -1,0 +1,33 @@
+diff --git a/unity/Tools/KeyMap/keymap.json b/unity/Tools/KeyMap/keymap.json
+index 6c6e6ba..fdedac8 100644
+--- a/unity/Tools/KeyMap/keymap.json
++++ b/unity/Tools/KeyMap/keymap.json
+@@ -734,6 +734,26 @@
+    "sheet": "World",
+    "pending": "PR 378",
+    "reads": 1
++  },
++  {
++   "key": "Period",
++   "contexts": [
++    "car",
++    "foot"
++   ],
++   "action": "Minimap: heading up, north up or off",
++   "sheet": "Look",
++   "reads": 1
++  },
++  {
++   "key": "Comma",
++   "contexts": [
++    "car",
++    "foot"
++   ],
++   "action": "Minimap zoom: 90, 140 or 220 m across",
++   "sheet": "Look",
++   "reads": 1
+   }
+  ]
+-}
+\ No newline at end of file
++}

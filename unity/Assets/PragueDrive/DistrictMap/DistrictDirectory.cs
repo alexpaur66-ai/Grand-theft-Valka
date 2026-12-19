@@ -159,6 +159,22 @@ namespace PragueDrive
             Find("");
         }
 
+        // The fictional café on Plzeňská 232/4 shares the Anděl parking approach.
+        internal void SetCafeApproach(Vector2 landing)
+        {
+            if (!(FreeDriveMap.EdgeDistance(landing.X, landing.Y) >= 0) || Flats.Count != 2)
+                throw new ArgumentException("Register the Anděl parking approach before the café.", nameof(landing));
+            var parking = Flats[1].Road;
+            var cafe = new FlatDestination("Plzeňská", "Kavárna", landing, new Vector2(parking.X, parking.Z),
+                "Walk to the west end of the glazed ground floor and press E at the door.",
+                "Stop by the north kerb at Anděl and walk west along Plzeňská to the café.", "Café", "cafe coffee");
+            var entrances = new List<FlatDestination>(Entrances);
+            entrances.RemoveAll(e => e.Door.Kind == "Café");
+            entrances.Add(cafe);
+            Entrances = entrances.AsReadOnly();
+            Find("");
+        }
+
         // Flat names have punctuation in the label that the search field need not require.
         static string FlatKey(string text) => StreetSearch.Fold(
             (text ?? "").Replace('·', ' ').Replace("’", "").Replace("'", ""));

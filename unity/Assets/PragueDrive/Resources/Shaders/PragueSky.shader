@@ -132,6 +132,7 @@ Shader "Prague Drive/Sky"
                 float panelContrast = .16*saturate(2.4-.54*pixel*(finishEast-eye.x));
                 // Begin eastern skyline
                 // © OpenStreetMap contributors via Protomaps, ODbL 1.0. See Horizon/towers.json.
+                float2 skyline = 0;
                 UNITY_BRANCH if (showPankrac)
                 {
                     // City Tower
@@ -178,20 +179,24 @@ Shader "Prague Drive/Sky"
                     panorama = max(panorama, Slab(eye, slope, pixel, panelContrast,
                                                  float4(2457.1, -2536.9, 44.3, 153.3),
                                                  float4(15.40, 2.91, 2.80, -14.80), panoramaFinish));
-                    return PankracLayers(cityTower, cityEmpiria, pankracV, panorama);
+                    skyline = PankracLayers(cityTower, cityEmpiria, pankracV, panorama);
                 }
-                // Grand Hotel Prague Towers
-                float2 grandHotel = 0;
-                grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
-                                                 float4(2008.7, -1013.4, 11.3, 116.3),
-                                                 float4(0.61, -17.33, -13.52, -0.47), grandHotelFinish));
-                grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
-                                                 float4(2018.7, -1041.5, 11.3, 124.3),
-                                                 float4(0.67, -15.90, -7.98, -0.33), grandHotelFinish));
-                grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
-                                                 float4(2032.0, -1037.8, 11.3, 121.3),
-                                                 float4(0.58, -12.71, -5.48, -0.25), grandHotelFinish));
-                return grandHotel;
+                else
+                {
+                    // Grand Hotel Prague Towers
+                    float2 grandHotel = 0;
+                    grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
+                                                     float4(2008.7, -1013.4, 11.3, 116.3),
+                                                     float4(0.61, -17.33, -13.52, -0.47), grandHotelFinish));
+                    grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
+                                                     float4(2018.7, -1041.5, 11.3, 124.3),
+                                                     float4(0.67, -15.90, -7.98, -0.33), grandHotelFinish));
+                    grandHotel = max(grandHotel, Slab(eye, slope, pixel, panelContrast,
+                                                     float4(2032.0, -1037.8, 11.3, 121.3),
+                                                     float4(0.58, -12.71, -5.48, -0.25), grandHotelFinish));
+                    skyline = grandHotel;
+                }
+                return skyline;
                 // End eastern skyline
             }
 
@@ -253,75 +258,82 @@ Shader "Prague Drive/Sky"
                 float ratio = ray.z / max(.36, ray.x);
                 float weight = smoothstep(650, 1050, -eye.z) * smoothstep(.37, .57, ray.x)
                              * smoothstep(-1.04, -.61, ratio) * (1-smoothstep(1.4, 2.13, ratio));
-                UNITY_BRANCH if (weight <= 0 || ray.y >= .14)
-                    return sky;
-
-                float farZ = eye.z + (4974.9561-eye.x)*ratio;
-                weight *= smoothstep(-6711, -6460, farZ) * (1-smoothstep(8870, 9138, farZ));
-                half3 haze = ValleyHaze(ray, sun);
-                UNITY_BRANCH if (ray.y < -.125)
-                    return lerp(sky, haze, weight);
-                float left = max(BankSlope(0u, 1992.0395, eye, ray), BankSlope(1u, 2290.3311, eye, ray));
-                float nearBank = max(left, BankSlope(2u, 2528.9645, eye, ray));
-                float middle = max(BankSlope(3u, 2827.2561, eye, ray), BankSlope(4u, 3304.5228, eye, ray));
-                float farBank = max(BankSlope(5u, 3841.4478, eye, ray),
-                                    max(BankSlope(6u, 4259.0561, eye, ray), BankSlope(7u, 4974.9561, eye, ray)));
-                float3 cover = smoothstep(-soft, soft, float3(farBank, middle, nearBank) - ray.y);
-                half visibility = _PragueWeather == 1 ? .33 : 1;
-                half veil = visibility * smoothstep(-max(.026, (eye.y+6)/760), .008, ray.y);
-                half3 tint = half3(.47, .39, .31);
-                half3 terrain = lerp(sky, haze*(1-tint*veil*.34), cover.x);
-                terrain = lerp(terrain, haze*(1-tint*veil*.66), cover.y);
-                terrain = lerp(terrain, haze*(1-tint*veil), cover.z);
-                float crest = max(farBank, max(middle, nearBank));
-                float againstSky = smoothstep(-.008, soft, ray.y-crest);
-                float cluster = eye.z + (2340-eye.x)*ratio;
-                float hotel = eye.z + (2020-eye.x)*ratio;
-                float2 slope = ray.yz/ray.x;
-                bool showPankrac = abs(cluster+2480) < 390;
-                UNITY_BRANCH if (againstSky > 0 && (showPankrac || abs(hotel+1030) < 130))
+                // One exit point: FXC flags an early return inside a dynamic
+                // branch as a potentially uninitialized result.
+                half3 color = sky;
+                UNITY_BRANCH if (!(weight <= 0 || ray.y >= .14))
                 {
-                    float2 shape = EasternSkyline(eye, slope, soft*1.5/ray.x, showPankrac);
-                    half3 body = haze*half3(.24, .33, .45);
-                    half skyReflection = .76 + .24*saturate(33*(ray.y-crest));
-                    half3 reflection = haze*half3(.22, .24, .29) * skyReflection;
-                    UNITY_BRANCH if (ValleyEvening() && shape.x > 0)
+                    float farZ = eye.z + (4974.9561-eye.x)*ratio;
+                    weight *= smoothstep(-6711, -6460, farZ) * (1-smoothstep(8870, 9138, farZ));
+                    half3 haze = ValleyHaze(ray, sun);
+                    UNITY_BRANCH if (ray.y < -.125)
+                        color = lerp(sky, haze, weight);
+                    else
                     {
-                        float finishEast = showPankrac ? 2340 : 2020;
-                        float y = eye.y + (finishEast-eye.x)*slope.x;
-                        float z = showPankrac ? cluster : hotel;
-                        // Fixed eight by four metre office bays. Only a few
-                        // groups are occupied and they fade as pixels widen.
-                        float2 office = float2(z*.125, y*.25);
-                        int2 cell = int2(floor(office));
-                        uint room = (asuint(cell.x)*0x8da6b343u) ^ (asuint(cell.y)*0xd8163841u);
-                        room = (room ^ (room >> 15)) * 0x846ca68bu;
-                        float2 edge = .5-abs(frac(office)-.5);
-                        float window = saturate((edge.x-.07)*6) * saturate((edge.y-.28)*7);
-                        float resolved = saturate((2.15-finishEast*rayPixel)*.73);
-                        body += half3(.106, .048, .017) * window * resolved * ((room >> 27) >= 29u);
+                        float left = max(BankSlope(0u, 1992.0395, eye, ray), BankSlope(1u, 2290.3311, eye, ray));
+                        float nearBank = max(left, BankSlope(2u, 2528.9645, eye, ray));
+                        float middle = max(BankSlope(3u, 2827.2561, eye, ray), BankSlope(4u, 3304.5228, eye, ray));
+                        float farBank = max(BankSlope(5u, 3841.4478, eye, ray),
+                                            max(BankSlope(6u, 4259.0561, eye, ray), BankSlope(7u, 4974.9561, eye, ray)));
+                        float3 cover = smoothstep(-soft, soft, float3(farBank, middle, nearBank) - ray.y);
+                        half visibility = _PragueWeather == 1 ? .33 : 1;
+                        half veil = visibility * smoothstep(-max(.026, (eye.y+6)/760), .008, ray.y);
+                        half3 tint = half3(.47, .39, .31);
+                        half3 terrain = lerp(sky, haze*(1-tint*veil*.34), cover.x);
+                        terrain = lerp(terrain, haze*(1-tint*veil*.66), cover.y);
+                        terrain = lerp(terrain, haze*(1-tint*veil), cover.z);
+                        float crest = max(farBank, max(middle, nearBank));
+                        float againstSky = smoothstep(-.008, soft, ray.y-crest);
+                        float cluster = eye.z + (2340-eye.x)*ratio;
+                        float hotel = eye.z + (2020-eye.x)*ratio;
+                        float2 slope = ray.yz/ray.x;
+                        bool showPankrac = abs(cluster+2480) < 390;
+                        UNITY_BRANCH if (againstSky > 0 && (showPankrac || abs(hotel+1030) < 130))
+                        {
+                            float2 shape = EasternSkyline(eye, slope, soft*1.5/ray.x, showPankrac);
+                            half3 body = haze*half3(.24, .33, .45);
+                            half skyReflection = .76 + .24*saturate(33*(ray.y-crest));
+                            half3 reflection = haze*half3(.22, .24, .29) * skyReflection;
+                            UNITY_BRANCH if (ValleyEvening() && shape.x > 0)
+                            {
+                                float finishEast = showPankrac ? 2340 : 2020;
+                                float y = eye.y + (finishEast-eye.x)*slope.x;
+                                float z = showPankrac ? cluster : hotel;
+                                // Fixed eight by four metre office bays. Only a few
+                                // groups are occupied and they fade as pixels widen.
+                                float2 office = float2(z*.125, y*.25);
+                                int2 cell = int2(floor(office));
+                                uint room = (asuint(cell.x)*0x8da6b343u) ^ (asuint(cell.y)*0xd8163841u);
+                                room = (room ^ (room >> 15)) * 0x846ca68bu;
+                                float2 edge = .5-abs(frac(office)-.5);
+                                float window = saturate((edge.x-.07)*6) * saturate((edge.y-.28)*7);
+                                float resolved = saturate((2.15-finishEast*rayPixel)*.73);
+                                body += half3(.106, .048, .017) * window * resolved * ((room >> 27) >= 29u);
+                            }
+                            // At the crest the bank absorbs the lower floors into haze.
+                            half contact = .52 + .48*saturate(53*(ray.y-crest));
+                            half3 mass = shape.x*(body-terrain) + shape.y*reflection;
+                            terrain += mass * againstSky * visibility * .93 * contact;
+                        }
+                        float above = eye.y + 6.5;
+                        half3 valley = Terrace(terrain, haze, eye, slope, 1850, 392, .47, false);
+                        valley = Terrace(valley, haze, eye, slope, 1620, 272, .57, false);
+                        valley = Terrace(valley, haze, eye, slope, 1390, 152, .67, false);
+                        valley = Terrace(valley, haze, eye, slope, 1150, 32, .78, false);
+                        valley = Terrace(valley, haze, eye, slope, 982, 32, .88, true);
+                        float reveal = smoothstep(12, 21, above) * smoothstep(.003, .018, -ray.y);
+                        UNITY_BRANCH if (reveal > 0)
+                            valley = lerp(valley, River(valley, haze, eye, ray), reveal);
+                        // Ease the painted valley into the fog already covering the
+                        // last terrain strip. The crest and skyline stay above this band.
+                        float fadeStart = .88;
+                        if (_PragueWeather == 2) fadeStart = .40;
+                        else if (_PragueWeather == 3) fadeStart = .70;
+                        float edge = smoothstep(fadeStart, 1.015, -ray.y*775/clamp(above, 12, 94));
+                        color = lerp(sky, lerp(terrain, lerp(valley, haze, edge), visibility), weight);
                     }
-                    // At the crest the bank absorbs the lower floors into haze.
-                    half contact = .52 + .48*saturate(53*(ray.y-crest));
-                    half3 mass = shape.x*(body-terrain) + shape.y*reflection;
-                    terrain += mass * againstSky * visibility * .93 * contact;
                 }
-                float above = eye.y + 6.5;
-                half3 valley = Terrace(terrain, haze, eye, slope, 1850, 392, .47, false);
-                valley = Terrace(valley, haze, eye, slope, 1620, 272, .57, false);
-                valley = Terrace(valley, haze, eye, slope, 1390, 152, .67, false);
-                valley = Terrace(valley, haze, eye, slope, 1150, 32, .78, false);
-                valley = Terrace(valley, haze, eye, slope, 982, 32, .88, true);
-                float reveal = smoothstep(12, 21, above) * smoothstep(.003, .018, -ray.y);
-                UNITY_BRANCH if (reveal > 0)
-                    valley = lerp(valley, River(valley, haze, eye, ray), reveal);
-                // Ease the painted valley into the fog already covering the
-                // last terrain strip. The crest and skyline stay above this band.
-                float fadeStart = .88;
-                if (_PragueWeather == 2) fadeStart = .40;
-                else if (_PragueWeather == 3) fadeStart = .70;
-                float edge = smoothstep(fadeStart, 1.015, -ray.y*775/clamp(above, 12, 94));
-                return lerp(sky, lerp(terrain, lerp(valley, haze, edge), visibility), weight);
+                return color;
             }
 
             struct SkyInput

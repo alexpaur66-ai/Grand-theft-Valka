@@ -40,6 +40,7 @@ namespace PragueDrive
             "F", "Get out when stopped",
             "U", "Photo mode",
             "F9", "Replay the last 10 seconds",
+            "[    ]", "Cycle driving feel, cycle chase-camera feel",
             "T    N", "Valka Radio on or off, next track",
             "J", "Toggle turn hints",
             "P    M    ESC", "Open or close the map"
@@ -93,6 +94,22 @@ namespace PragueDrive
             "X    R", "Recover the car or restart at Anděl",
             "1  –  6", "Drive from a different start",
             "P    M    ESC", "Map, or Esc to cancel a print choice"
+        };
+
+        static readonly string[] CafeKeys = {
+            "W A S D", "Walk around the café",
+            "MOUSE", "Drag to look around",
+            "ARROWS", "Walk and turn",
+            "E", "Order at the till, pick up, use a table or the door",
+            "T", "Next item on the menu while ordering",
+            "L", "Switch ceiling lights",
+            "U", "Compose a photo and freeze time",
+            "SPACE", "Save a photo in a desktop build",
+            "TAB    V", "Hide instruments or mute",
+            "K    Y", "Cinematic lens or cycle weather",
+            "X    R", "Recover the car or restart at Anděl",
+            "1  –  6", "Drive from a different start",
+            "P    M    ESC", "Map, or Esc to stop ordering"
         };
 
         static readonly string[] ExtraKeys = {
@@ -179,7 +196,7 @@ namespace PragueDrive
             Text(x + 22, y + 40, 312, 76, "PRAGUE DRIVE", 56, Cream, display);
             string subtitle = resume ? game.ParkingStreet : "Anděl to Pod Děvínem";
             Text(x + 26, y + 114, 304, 29, subtitle, subtitle.Length > 25 ? 19 : 23, Cream, regular);
-            Text(x + 26, y + 147, 137, 24, resume ? game.ParkingVehicleName : "1974 Vltava GT", 16, Steel);
+            Text(x + 26, y + 147, 137, 24, resume ? game.ParkingVehicleName : game.CarName, 16, Steel);
             Rect weather = new Rect(x + 168, y + 144, 156, 31);
             Text(weather.x, weather.y, weather.width, weather.height, "Y    " + game.Weather, 17,
                 weather.Contains(Event.current.mousePosition) ? Cream : Gold, compact, TextAnchor.MiddleRight);
@@ -329,9 +346,9 @@ namespace PragueDrive
             if (Action(b + 157, y + 27, 92, 38, "F2    MIX")) OpenMix(false);
             if (Action(b + 257, y + 27, 112, 38, extraKeys ? "BACK" : "MORE KEYS")) extraKeys = !extraKeys;
             bool xboxKeys = extraKeys && game.PadEnabled;
-            var controls = xboxKeys ? PadKeys(game) : extraKeys ? ExtraKeys : game.InPrintShop ? PrintShopKeys : game.Indoors ? FlatKeys
+            var controls = xboxKeys ? PadKeys(game) : extraKeys ? ExtraKeys : game.InPrintShop ? PrintShopKeys : game.InCafe ? CafeKeys : game.Indoors ? FlatKeys
                 : game.OnTram ? TramKeys : game.OnFoot ? WalkingKeys : Bindings;
-            string title = xboxKeys ? "XBOX CONTROLS" : extraKeys ? "EXTRAS" : game.InPrintShop ? "FOTOGRAFIE" : game.Indoors ? "AT HOME"
+            string title = xboxKeys ? "XBOX CONTROLS" : extraKeys ? "EXTRAS" : game.InPrintShop ? "FOTOGRAFIE" : game.InCafe ? "KAVÁRNA" : game.Indoors ? "AT HOME"
                 : game.OnTram ? "ON TRAM" : game.OnFoot ? "ON FOOT"
                 : game.Car.IsSaloon ? "CITY SALOON" : game.Car.IsCrossover ? "CROSSOVER" : "DRIVING THE GT";
             Text(b, y + 30, 153, 32, title, 21, Mint, compact);
@@ -474,6 +491,7 @@ namespace PragueDrive
             Text(left + 15, y + 5, 226, 31, game.AtHome, 22, Cream, compact);
             Text(left + 15, y + 34, 226, 28, game.ChoosingPrint ? (game.PadReady ? "RB   Next print     B   Cancel" : "T   Next print     Esc   Cancel")
                 : game.InPrintShop ? "L   Lights     E   Interact     U   Photo"
+                : game.InCafe ? "Wallet " + Wallet.Format(game.Crowns) + "     E   Order"
                 : "L   Lights     T   Stereo     U   Photo", 15, Steel, regular);
             if (game.Receiver && game.Receiver.Powered && !game.Muted)
             {

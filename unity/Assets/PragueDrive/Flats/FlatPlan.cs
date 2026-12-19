@@ -11,7 +11,7 @@ namespace PragueDrive
     // The local Z axis leads into the house. Distances are in metres.
     internal sealed class FlatPlan
     {
-        internal const string PrintShop = "PrintShop";
+        internal const string PrintShop = "PrintShop", Cafe = "Cafe";
         internal readonly string Key;
         internal readonly Vector2 Door, Outward, Arrival;
         internal readonly float ApproachY, FloorY, Yaw, ArrivalYaw;
@@ -20,17 +20,18 @@ namespace PragueDrive
         internal readonly Dictionary<string, Vector2> Places = new Dictionary<string, Vector2>();
         readonly List<DriveObstacle> rugs = new List<DriveObstacle>();
         internal bool Ceiling = true, Lamp = true;
-        internal string Name => Key == "Hill" ? "Na Konvářce" : "Anděl";
+        internal string Name => Key == "Hill" ? "Na Konvářce" : Key == Cafe ? "Plzeňská" : "Anděl";
         internal string Title => Key switch
         {
             "Hill" => "The garden flat",
             PrintShop => "Fotografie",
+            Cafe => "Kavárna",
             _ => "The photographer’s flat"
         };
 
         public FlatPlan(string key, string plan)
         {
-            if (key != "Hill" && key != "City" && key != PrintShop) throw new ArgumentException(nameof(key));
+            if (key != "Hill" && key != "City" && key != PrintShop && key != Cafe) throw new ArgumentException(nameof(key));
             Key = key;
             var rows = plan.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
             if (rows.Length == 0) throw new InvalidDataException("Missing apartment layout");
@@ -76,6 +77,9 @@ namespace PragueDrive
             if (Key == PrintShop && (!Places.ContainsKey("counter") || !Places.ContainsKey("print") ||
                                     !Places.ContainsKey("lamp") || !Places.ContainsKey("cameras")))
                 throw new InvalidDataException("Missing Fotografie interaction point");
+            if (Key == Cafe && (!Places.ContainsKey("counter") || !Places.ContainsKey("pickup") ||
+                                !Places.ContainsKey("table0")))
+                throw new InvalidDataException("Missing café interaction point");
             Walker = new WalkModel(low, Walls.ToArray(), levels.ToArray());
         }
 
@@ -127,14 +131,15 @@ namespace PragueDrive
 
     internal sealed class FlatVisit
     {
-        internal readonly FlatPlan Hill, City, Shop;
+        internal readonly FlatPlan Hill, City, Shop, Cafe;
         internal FlatPlan Inside { get; private set; }
 
-        internal FlatVisit(string hill, string city, string shop = null)
+        internal FlatVisit(string hill, string city, string shop = null, string cafe = null)
         {
             Hill = new FlatPlan("Hill", hill);
             City = new FlatPlan("City", city);
             if (shop != null) Shop = new FlatPlan(FlatPlan.PrintShop, shop);
+            if (cafe != null) Cafe = new FlatPlan(FlatPlan.Cafe, cafe);
         }
 
         internal FlatPlan AtDoor(WalkModel walker)
@@ -143,6 +148,7 @@ namespace PragueDrive
             if (Hill.AtDoor(walker.X, walker.GroundY, walker.Z)) return Hill;
             if (City.AtDoor(walker.X, walker.GroundY, walker.Z)) return City;
             if (Shop != null && Shop.AtDoor(walker.X, walker.GroundY, walker.Z)) return Shop;
+            if (Cafe != null && Cafe.AtDoor(walker.X, walker.GroundY, walker.Z)) return Cafe;
             return null;
         }
 

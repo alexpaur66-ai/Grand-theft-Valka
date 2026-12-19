@@ -18,6 +18,12 @@ python3 -I unity/Tools/HillHeights/hill_heights.py --model /path/BD3_Prah_7-3_sh
 
 No network. The two downloads stay outside the repository and stay zipped. The script checks the SHA-256 values in [sha256.txt](sha256.txt) for both archives and for the three files it reads inside them, and it never replaces an existing output. Tested with Python 3.13, NumPy 2.5.5, Shapely 2.2.0 (GEOS 3.14.1), pyproj 3.8.0 (PROJ 9.8.1), SciPy 1.18.1 and laspy 2.7.0 with lazrs 0.8.2. The tests need NumPy, Shapely and pyproj. Two tests also use laspy and SciPy and are skipped without them. One of these, `SyntheticSceneTests`, is a reduced offline example of the whole path: it writes a small shapefile and lidar file into zipped archives in a temporary folder, checks their hashes, reads them back and measures four synthetic houses, one for each fix in the drift test and the roof extrema. This folder is not in the workflow's test list.
 
+[route_tops.py](route_tops.py) applies the same rules to the 55 route-facing footprints in [route-targets.csv](route-targets.csv), on model sheet Prah 7-2 and lidar sheet PRAH72 ([route-sha256.txt](route-sha256.txt)). Result in [route-tops.csv](route-tops.csv): 38 leads (29 high, 9 medium) and 17 held (11 low roof cover, 5 no model building, 1 low shifted cover). These ids are not in `Survey/Evidence`, so no deleted-way check ran. 24 of the leads feed `Smichov/data/model-heights.csv`; see [Houses.md](../Smichov/Houses.md#measured-roof-tops).
+
+```
+python3 -I unity/Tools/HillHeights/route_tops.py --model /path/BD3_Prah_7-2_shp.zip --ground /path/PRAH72.zip --check
+```
+
 [PICKS.md](PICKS.md) audits the Na Konvářce rows against the generated houses and picks four for a later decision (tasks 71–73).
 
 ## Result

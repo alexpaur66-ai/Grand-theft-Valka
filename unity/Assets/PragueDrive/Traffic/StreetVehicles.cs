@@ -13,13 +13,14 @@ namespace PragueDrive
         public DriveObstacle[] Boxes { get; }
         readonly DriveObstacle[] tramBoxes;
 
-        public StreetVehicles(StreetTram tram, DistrictGround ground, string lanes, StreetTram returnTram = null)
+        public StreetVehicles(StreetTram tram, DistrictGround ground, string lanes, StreetTram returnTram = null,
+                              int followerTiers = 0)
         {
             Tram = tram;
             ReturnTram = returnTram;
             tramBoxes = new DriveObstacle[tram.Boxes.Length + (returnTram?.Boxes.Length ?? 0)];
             RefreshTrams();
-            Traffic = new StreetTraffic(lanes, ground, tramBoxes);
+            Traffic = new StreetTraffic(lanes, ground, tramBoxes, followerTiers);
             Tram.Occluders = Traffic.Occluders;
             Tram.Other = returnTram;
             if (ReturnTram != null)
