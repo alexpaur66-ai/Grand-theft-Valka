@@ -1,0 +1,8 @@
+{
+  "placed": true,
+  "source": "Seeded shop door of bay 0 on the Plzeňská (south) face of game building 35184401000471 (OSM way 28911639, Plzeňská 232/4). Bay 0 spans U 0.47-3.34 m from the west end (-44.768, 13.437); shopfront()/modern_front() draw the door panel from U 0.51 to 1.64, so its centre is U 1.075 and its plane is 0.076 m outside the mapped face, the same rule that reproduces the confirmed Fotografie door. Floor = bay ground 1.639 + 0.025 (Fotografie: sill 0.715 over ground 0.690). Approach = baked pavement height 0.644 m in front of the door (DistrictGround.Sample, sidewalk). outward = unit normal of the mapped south edge.",
+  "door": [-43.691125, 13.478727],
+  "outward": [0.109092, -0.994032],
+  "approach": 1.547,
+  "floor": 1.664
+}
