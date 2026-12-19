@@ -18,7 +18,7 @@ namespace PragueDrive
         static void BootDamage()
         {
             if (Application.isBatchMode) return;
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), PragueSmokeChecks.Flag) >= 0) return;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--prague-smoke") >= 0) return;
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Prague") return;
             if (!FindFirstObjectByType<DamageDriver>())
                 new GameObject("Body dents").AddComponent<DamageDriver>();
