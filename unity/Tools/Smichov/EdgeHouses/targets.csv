@@ -18,7 +18,7 @@ way,action,address,top,note
 1375645469,new,,measured,garage mapped 2025-04-07
 1575348257,hold,,measured,garage mapped 2026-11-04; 6.2 m2 (30%) of it lies on the game's Pod Děvínem paving 5.8 m away: street/ground decision
 1575348258,hold,,measured,garage mapped 2026-11-04; 5.4 m2 (28%) of it lies on the game's Pod Děvínem paving 5.5 m away: street/ground decision
-1575468787,new,,measured,garage mapped 2026-11-04 north of Pod Závěrkou
+1575468787,hold,,measured,garage mapped 2026-11-04 north of Pod Závěrkou; a plant stands in it: foliage.py --check-ground then fails with 'Sample outside the rendered ground' (the foliage queue would have to move or drop that plant first)
 28568820,hold,,measured,7873 m2 building=yes layer=1 levels=4 (RUIAN type 19): not a house; what it is stays unknown
 50215340,stay,,measured,crosses the ground edge
 50215341,stay,,measured,crosses the ground edge

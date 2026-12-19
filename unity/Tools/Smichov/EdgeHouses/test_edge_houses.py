@@ -76,7 +76,7 @@ class RuleTests(unittest.TestCase):
         rows = eh.model_rows()
         ids = {row[0] for row in rows}
         self.assertNotIn('35184422304175', ids)
-        self.assertEqual(len(ids), 4)
+        self.assertEqual(len(ids), 3)
         for _id, top, eave, source in rows:
             self.assertGreaterEqual(float(top), 2.0)
             if eave:
@@ -91,6 +91,13 @@ class ApplyTests(unittest.TestCase):
             for name, source in (('buildings', eh.BUILDINGS), ('sites', eh.SITES), ('heights', eh.MODEL_HEIGHTS)):
                 copies[name] = tmp / source.name
                 shutil.copy(source, copies[name])
+            # Work from the state before the bake even when the tree is already baked.
+            ours = {r['id'] for r in json.loads(eh.RECORDS.read_text(encoding='utf-8'))}
+            kept = [r for r in json.loads(copies['buildings'].read_text(encoding='utf-8')) if r['id'] not in ours]
+            copies['buildings'].write_text(eh.dump_records(kept), encoding='utf-8')
+            lines = [l for l in copies['heights'].read_text(encoding='utf-8').splitlines(True)
+                     if not l.endswith('EdgeHouses/edge-tops.csv\n')]
+            copies['heights'].write_text(''.join(lines), encoding='utf-8')
             before = {r['id'] for r in json.loads(copies['buildings'].read_text(encoding='utf-8'))}
             sites_before = len(json.loads(copies['sites'].read_text(encoding='utf-8')))
             with mock.patch.object(eh, 'BUILDINGS', copies['buildings']), \
@@ -98,14 +105,14 @@ class ApplyTests(unittest.TestCase):
                     mock.patch.object(eh, 'MODEL_HEIGHTS', copies['heights']):
                 eh.apply()
             after = json.loads(copies['buildings'].read_text(encoding='utf-8'))
-            self.assertEqual(len(after), len(before) + 9)
+            self.assertEqual(len(after), len(before) + 8)
             self.assertEqual([r['id'] for r in after], sorted(r['id'] for r in after))
             self.assertTrue(all(r['kind'] == 'building' and r['minHeight'] == 0 for r in after))
             # The promoted blocks stay in the site list: removing them would renumber later Ground rows.
             self.assertEqual(len(json.loads(copies['sites'].read_text(encoding='utf-8'))), sites_before)
             rows = [line for line in copies['heights'].read_text(encoding='utf-8').splitlines()
                     if line.endswith('EdgeHouses/edge-tops.csv')]
-            self.assertEqual(len(rows), 4)
+            self.assertEqual(len(rows), 3)
             with mock.patch.object(eh, 'BUILDINGS', copies['buildings']), \
                     mock.patch.object(eh, 'SITES', copies['sites']):
                 self.assertEqual(eh.problems(), [])   # the folder stays valid as provenance after the bake

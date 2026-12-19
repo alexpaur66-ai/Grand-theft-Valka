@@ -92,3 +92,6 @@ id,height_m,eave_m,source
 35184422304295,12.2,9.7,HillHeights/street-tops.csv
 35184422304436,13.1,9.9,HillHeights/street-tops.csv
 35184422304439,12.0,8.9,HillHeights/street-tops.csv
+35184422304179,13.1,8.6,EdgeHouses/edge-tops.csv
+35184422304184,11.1,6.9,EdgeHouses/edge-tops.csv
+35184422304185,15.0,11.1,EdgeHouses/edge-tops.csv

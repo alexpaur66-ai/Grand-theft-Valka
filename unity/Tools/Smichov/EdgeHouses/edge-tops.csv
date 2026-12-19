@@ -12,4 +12,3 @@ target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,gro
 35184753018171,hold,,roof_under_2m,,,,,,,,,1.00,0.89,0.02,1,1,
 35185747734300,hold,,no_model_building,,,,,,,,,,,,,,
 35185747734301,hold,,no_model_building,,,,,,,,,,,,,,
-35185947557619,lead,high,,4.2,4.2,4.2,1.00,286.6,-1.5,1.3,-0.1,0.95,0.91,0.00,1,1,200908

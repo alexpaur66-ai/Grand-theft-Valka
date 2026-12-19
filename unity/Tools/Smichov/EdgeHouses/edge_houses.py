@@ -276,7 +276,7 @@ def apply():
             MODEL_HEIGHTS.write_text(text.rstrip('\n') + '\n' + ''.join(','.join(r) + '\n' for r in add), encoding='utf-8')
     print(f'{len(records)} records appended to buildings.json, {len(rows)} measured tops offered to model-heights.csv; '
           f'{len(promoted_ids())} outer blocks stay in distance-sites.json but are no longer drawn')
-    print('Data stage done. Now the bakes, one queue at a time, in the order of README.md "After apply".')
+    print('Data stage done. Now the bakes, one queue at a time, in the order of README.md "What was baked".')
 
 
 def main(argv=None):

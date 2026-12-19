@@ -156,11 +156,14 @@ def verified(clearance, check=False, linked=False):
     collision = [row for site in sites for row in walls(site)]
     if not collision or max(row[3] for row in collision) >= 250:
         raise ValueError('Invalid collision data')
-    for box in boxes(collision):
-        if (len(clearance.paving.query(box, predicate='intersects')) or
-                len(clearance.solids.query(box, predicate='intersects')) or
-                len(clearance.blocks.query(box, predicate='intersects'))):
-            raise ValueError(f'Collision intrudes into another feature near {box.centroid}')
+    for record, site in zip(records, sites):
+        # The walls of a promoted block lie inside the house that replaced it: skip only the house test.
+        own = record['id'] in PROMOTED
+        for box in boxes(list(walls(site))):
+            if (len(clearance.paving.query(box, predicate='intersects')) or
+                    len(clearance.solids.query(box, predicate='intersects')) or
+                    (not own and len(clearance.blocks.query(box, predicate='intersects')))):
+                raise ValueError(f'Collision intrudes into another feature near {box.centroid}')
     if check or linked:
         if collision != json.loads(COLLISIONS.read_text()):
             raise ValueError('Regenerate distance-collisions.json')
