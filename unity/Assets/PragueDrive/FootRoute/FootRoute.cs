@@ -29,6 +29,7 @@ namespace PragueDrive
         public const float RestartDistance = 1f;
         /// <summary>Restart a finished plan when the walker is this far from every leg of it.</summary>
         public const float StrayDistance = 6f;
+        const float OnPoint = .2f;
         const int RawLimit = 4096, HeapLimit = MaxExpansions*8 + 16, Lookahead = 40;
         // A narrow aisle beside a parked car can fit the swept body but miss
         // the grid centres. Link to the door only after a full sweep of the leg.
@@ -49,8 +50,8 @@ namespace PragueDrive
         readonly Vector2[] raw = new Vector2[RawLimit];
         readonly float[] rawLevel = new float[RawLimit];
         readonly Vector2[] points;
-        int generation, heapCount, width, depth, cursor;
-        Vector2 origin;
+        int generation, heapCount, width, depth, cursor, detour = -1;
+        Vector2 origin, detourFrom;
 
         // The plan in progress.
         Phase phase;
@@ -105,7 +106,8 @@ namespace PragueDrive
         {
             Count = made = 0;
             Length = built = 0;
-            Side = cursor = Expanded = LegTests = 0;
+            Side = cursor = Expanded = LegTests = Detours = 0;
+            detour = -1;
             phase = Phase.Idle;
             planner = null;
             Result = FootRouteResult.NotWalking;
@@ -430,6 +432,76 @@ namespace PragueDrive
                 ++cursor;
             }
             return Math.Min(cursor, Count - 1);
+        }
+
+        /// <summary>
+        /// Advance the hint for a walker on the street. A point within
+        /// <paramref name="reached"/> is passed early only when the walker can
+        /// walk straight on to the point after it; otherwise the hint holds
+        /// until the walker has passed the point or stands on it. This keeps
+        /// a corner on screen until the walker is round it. Never steers the player.
+        /// </summary>
+        public int Track(WalkModel walker, float reached = 1.2f)
+        {
+            if (Count == 0) return -1;
+            if (walker == null || !walker.Active) return Math.Clamp(cursor, 1, Count - 1);
+            Vector2 at = walker.Position;
+            cursor = Math.Max(cursor, 1);
+            while (cursor < Count - 1)
+            {
+                // A detour's leg starts where the walker stood when it was shown.
+                Vector2 a = cursor == detour ? detourFrom : points[cursor - 1], b = points[cursor], leg = b - a;
+                float t = Vector2.Dot(at - a, leg) / Max(1e-6f, leg.LengthSquared());
+                float d = Vector2.Distance(at, b);
+                if (t < 1 && d > OnPoint)
+                {
+                    // A detour leads round something the walker could not
+                    // pass, so it is shown until it is reached.
+                    if (d > reached || cursor == detour) break;
+                    float h = walker.GroundY;
+                    if (!walker.Walkable(at, points[cursor + 1], ref h)) break;
+                }
+                ++cursor;
+            }
+            return Math.Min(cursor, Count - 1);
+        }
+
+        /// <summary>Times the guide led round a blocker: a point put before the next one, or a point skipped.</summary>
+        public int Detours { get; private set; }
+
+        /// <summary>
+        /// Show <paramref name="via"/> before the next point, as a leg from
+        /// the walker's place <paramref name="from"/>, or move a detour shown
+        /// now and not yet reached. The rest of the
+        /// route is kept, so this is not a new plan and Version is unchanged.
+        /// False when there is no route to extend or the buffer is full.
+        /// </summary>
+        public bool Detour(Vector2 from, Vector2 via)
+        {
+            if (phase != Phase.Done || Count < 2) return false;
+            cursor = Math.Clamp(cursor, 1, Count - 1);
+            // A detour the walker has not reached yet is replaced, so a
+            // walker who stays blocked never grows the route.
+            if (cursor != detour)
+            {
+                if (Count >= points.Length) return false;
+                Array.Copy(points, cursor, points, cursor + 1, Count - cursor);
+                ++Count;
+            }
+            points[cursor] = via;
+            detour = cursor;
+            detourFrom = from;
+            ++Detours;
+            return true;
+        }
+
+        /// <summary>Show the point after the next one. False at the last point.</summary>
+        public bool Skip()
+        {
+            if (phase != Phase.Done || cursor < 1 || cursor >= Count - 1) return false;
+            ++cursor;
+            ++Detours;
+            return true;
         }
 
         void Push(int i, float f)

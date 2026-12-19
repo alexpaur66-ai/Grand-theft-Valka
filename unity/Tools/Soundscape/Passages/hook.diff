@@ -1,0 +1,168 @@
+diff --git a/unity/Assets/PragueDrive/Sound/DriveSound.cs b/unity/Assets/PragueDrive/Sound/DriveSound.cs
+index 034bd65..651c2f0 100644
+--- a/unity/Assets/PragueDrive/Sound/DriveSound.cs
++++ b/unity/Assets/PragueDrive/Sound/DriveSound.cs
+@@ -152,6 +152,8 @@ namespace PragueDrive
+                     }
+                 }
+             }
++            // On foot or in a car, an enclosed passage adds a stone tail to the shoes.
++            frame.Passage = frame.Garage.Blocked ? 0 : PragueGame.PassageDepthAt(at.x, at.z);
+             var coach = (passengerTram ?? tram).Boxes[0];
+             bool returning = returnTram != null && returnTram != tram && passengerTram == returnTram;
+             frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z, returning);
+diff --git a/unity/Assets/PragueDrive/Sound/DriveSynth.cs b/unity/Assets/PragueDrive/Sound/DriveSynth.cs
+index 3ed0683..c9db515 100644
+--- a/unity/Assets/PragueDrive/Sound/DriveSynth.cs
++++ b/unity/Assets/PragueDrive/Sound/DriveSynth.cs
+@@ -40,6 +40,8 @@ namespace PragueDrive
+         public SurfaceContact Travel;
+         public WalkFrame Walk;
+         public GarageFrame Garage;
++        // 0 in the open, up to 1 deep inside a mapped passage (PassageField).
++        public float Passage { get; set; }
+         public int Gear, Tap, RelayClick;
+         public bool Braking, Horn, Cockpit, Paused, IndicatorLit, Crossover;
+ 
+@@ -271,6 +273,7 @@ namespace PragueDrive
+         readonly float[] details = new float[2048 * 2];
+         readonly float[] garageDoors;
+         readonly GarageRoom garage;
++        readonly PassageRoom passage;
+         uint lastChime, lastScene;
+         uint heardDistrictEpoch;
+         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
+@@ -317,6 +320,7 @@ namespace PragueDrive
+             roomHp.Tune(137, dt);
+             roomLp.Tune(3870, dt);
+             garage = new GarageRoom(sampleRate, dt);
++            passage = new PassageRoom(sampleRate);
+             garageDoors = new float[details.Length];
+             left.Init(dt);
+             right.Init(dt);
+@@ -393,6 +397,7 @@ namespace PragueDrive
+             rainShelter.Set(target.RainCover, sampleRate, freshShelter);
+             roadShelter.Set(target.RainRoadCover, sampleRate, freshShelter);
+             garage.Follow(in target.Garage, target.Scene != lastScene || gate == 0);
++            passage.Follow(target.Garage.Blocked ? 0 : target.Passage, target.Scene != lastScene || gate == 0);
+             if (gate == 0 && target.Rain == 0)
+             {
+                 shower = 0;
+@@ -481,6 +486,7 @@ namespace PragueDrive
+                 if (gate == 0)
+                 {
+                     garage.Clear();
++                    passage.Clear();
+                     horn = 0;
+                     relay = default;
+                     SilenceTraffic();
+@@ -511,7 +517,7 @@ namespace PragueDrive
+                 roadMix.Next();
+                 ambience.Next();
+                 float aboard = rideMix.Next();
+-                bool reflect = garage.Active;
++                bool reflect = garage.Active || passage.Active;
+                 float modern = crossoverMix.Next();
+                 float family = saloonMix.Next();
+                 // A swap during the pause fade can advance the crossover
+@@ -539,7 +545,8 @@ namespace PragueDrive
+                     l += cl * gain;
+                     r += cr * gain;
+                 }
+-                if (reflect)
++                if (passage.Active) passage.Mix(shoeSend, ambience.Value, ref l, ref r);
++                if (garage.Active)
+                     garage.Mix(motorSend, shoeSend, new Vector2(garageDoors[detail], garageDoors[detail + 1]),
+                                cabin, engine.Value, ambience.Value, ref l, ref r);
+                 l += details[detail++] * ambience.Value;
+diff --git a/unity/Checks/MixTransitions/MixTransitions.csproj b/unity/Checks/MixTransitions/MixTransitions.csproj
+index f07829c..41cd7f3 100644
+--- a/unity/Checks/MixTransitions/MixTransitions.csproj
++++ b/unity/Checks/MixTransitions/MixTransitions.csproj
+@@ -15,6 +15,8 @@
+     <Compile Include="../../Assets/PragueDrive/Sound/SaloonEngineVoice.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/TramMotor.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/GarageReflection.cs" />
++    <Compile Include="../../Assets/PragueDrive/Sound/PassageEcho.cs" />
++    <Compile Include="../../Assets/PragueDrive/Sound/PassageEcho.g.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/GtDoorSound.cs" />
+diff --git a/unity/Checks/Sound/Sound.csproj b/unity/Checks/Sound/Sound.csproj
+index 87f5861..ef50a71 100644
+--- a/unity/Checks/Sound/Sound.csproj
++++ b/unity/Checks/Sound/Sound.csproj
+@@ -16,6 +16,8 @@
+     <Compile Include="../../Assets/PragueDrive/Sound/SaloonEngineVoice.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/TramMotor.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/GarageReflection.cs" />
++    <Compile Include="../../Assets/PragueDrive/Sound/PassageEcho.cs" />
++    <Compile Include="../../Assets/PragueDrive/Sound/PassageEcho.g.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/MorningWakeSound.cs" />
+     <Compile Include="../../Assets/PragueDrive/Sound/MorningSites.g.cs" />
+diff --git a/unity/Tools/Soundscape/PassBy/PassBy.csproj b/unity/Tools/Soundscape/PassBy/PassBy.csproj
+index 408db9a..daadb11 100644
+--- a/unity/Tools/Soundscape/PassBy/PassBy.csproj
++++ b/unity/Tools/Soundscape/PassBy/PassBy.csproj
+@@ -21,6 +21,8 @@
+     <Compile Include="../../../Assets/PragueDrive/Sound/SaloonEngineVoice.cs" Condition="'$(BeforePanSources)' == ''" />
+     <Compile Include="../../../Assets/PragueDrive/Sound/TramMotor.cs" Condition="'$(BeforePanSources)' == ''" />
+     <Compile Include="../../../Assets/PragueDrive/Sound/GarageReflection.cs" />
++    <Compile Include="../../../Assets/PragueDrive/Sound/PassageEcho.cs" />
++    <Compile Include="../../../Assets/PragueDrive/Sound/PassageEcho.g.cs" />
+     <Compile Include="../../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
+     <Compile Include="../../../Assets/PragueDrive/Sound/MorningWakeSound.cs" />
+     <Compile Include="../../../Assets/PragueDrive/Sound/MorningSites.g.cs" />
+diff --git a/unity/Tools/Soundscape/RailTyres/Replay/Replay.csproj b/unity/Tools/Soundscape/RailTyres/Replay/Replay.csproj
+index b47a7cc..dad732f 100644
+--- a/unity/Tools/Soundscape/RailTyres/Replay/Replay.csproj
++++ b/unity/Tools/Soundscape/RailTyres/Replay/Replay.csproj
+@@ -21,6 +21,8 @@
+     <Compile Include="../../../../Assets/PragueDrive/Sound/SaloonEngineVoice.cs" />
+     <Compile Include="../../../../Assets/PragueDrive/Sound/TramMotor.cs" />
+     <Compile Include="../../../../Assets/PragueDrive/Sound/GarageReflection.cs" />
++    <Compile Include="../../../../Assets/PragueDrive/Sound/PassageEcho.cs" />
++    <Compile Include="../../../../Assets/PragueDrive/Sound/PassageEcho.g.cs" />
+     <Compile Include="../../../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
+     <Compile Include="../../../../Assets/PragueDrive/Sound/MorningWakeSound.cs" />
+     <Compile Include="../../../../Assets/PragueDrive/Sound/MorningSites.g.cs" />
+diff --git a/unity/Tools/Soundscape/SaloonEngine/Check/SaloonCheck.csproj b/unity/Tools/Soundscape/SaloonEngine/Check/SaloonCheck.csproj
+index 2eae4f6..328bc11 100644
+--- a/unity/Tools/Soundscape/SaloonEngine/Check/SaloonCheck.csproj
++++ b/unity/Tools/Soundscape/SaloonEngine/Check/SaloonCheck.csproj
+@@ -32,6 +32,8 @@
+     <Compile Include="$(Assets)/Sound/SaloonEngineVoice.cs" Condition="'$(LiveSaloon)' == 'true'" />
+     <Compile Include="$(Assets)/Sound/TramMotor.cs" />
+     <Compile Include="$(Assets)/Sound/GarageReflection.cs" />
++    <Compile Include="$(Assets)/Sound/PassageEcho.cs" />
++    <Compile Include="$(Assets)/Sound/PassageEcho.g.cs" />
+     <Compile Include="$(Assets)/Sound/GardenBirdSound.cs" />
+     <Compile Include="$(Assets)/Sound/MorningWakeSound.cs" />
+     <Compile Include="$(Assets)/Sound/MorningSites.g.cs" />
+diff --git a/unity/Tools/Soundscape/SurfaceTravel/Check/SurfaceCheck.csproj b/unity/Tools/Soundscape/SurfaceTravel/Check/SurfaceCheck.csproj
+index ddda928..5c89541 100644
+--- a/unity/Tools/Soundscape/SurfaceTravel/Check/SurfaceCheck.csproj
++++ b/unity/Tools/Soundscape/SurfaceTravel/Check/SurfaceCheck.csproj
+@@ -18,6 +18,8 @@
+     <Compile Include="$(Root)/Assets/PragueDrive/Sound/DriveSynth.cs" />
+     <Compile Include="$(Root)/Assets/PragueDrive/Sound/TramMotor.cs" />
+     <Compile Include="$(Root)/Assets/PragueDrive/Sound/GarageReflection.cs" />
++    <Compile Include="$(Root)/Assets/PragueDrive/Sound/PassageEcho.cs" />
++    <Compile Include="$(Root)/Assets/PragueDrive/Sound/PassageEcho.g.cs" />
+     <Compile Include="$(Root)/Assets/PragueDrive/Sound/GardenBirdSound.cs" />
+     <Compile Include="$(Root)/Assets/PragueDrive/Sound/MorningWakeSound.cs" />
+     <Compile Include="$(Root)/Assets/PragueDrive/Sound/MorningSites.g.cs" />
+diff --git a/unity/Tools/Soundscape/Traction/Replay/Replay.csproj b/unity/Tools/Soundscape/Traction/Replay/Replay.csproj
+index 58c8c6d..ecf17f7 100644
+--- a/unity/Tools/Soundscape/Traction/Replay/Replay.csproj
++++ b/unity/Tools/Soundscape/Traction/Replay/Replay.csproj
+@@ -28,6 +28,8 @@
+     <Compile Include="$(Root)/Sound/TramTraction.cs" Condition="'$(Patched)' == 'true'" />
+     <Compile Include="$(Root)/Sound/TramMotor.cs" Condition="'$(LiveMotor)' == 'true'" />
+     <Compile Include="$(Root)/Sound/GarageReflection.cs" />
++    <Compile Include="$(Root)/Sound/PassageEcho.cs" />
++    <Compile Include="$(Root)/Sound/PassageEcho.g.cs" />
+     <Compile Include="$(Root)/Sound/GardenBirdSound.cs" />
+     <Compile Include="$(Root)/Sound/MorningWakeSound.cs" />
+     <Compile Include="$(Root)/Sound/MorningSites.g.cs" />

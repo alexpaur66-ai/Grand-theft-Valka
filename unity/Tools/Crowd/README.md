@@ -33,6 +33,8 @@ Three more, from [DomovyLife](DomovyLife/README.md), are appended as rows 213–
 
 The five [HillLife](HillLife/README.md) routines occupy rows 216–220. Two residents walk the grades, one waits at an overlook and two talk beside the left garden opening on Na Konvářce at route 2,198–2,204 m. The hill study checks the pair's side of the road and the passage alongside them. `routes.py` reads the hill rows from `HillLife.csv` when generating the production crowd.
 
+Six more hill walkers arrive from Křížová and the Pod Děvínem junction and are not table rows. [`HillInflow`](../HillInflow/README.md) drives them as waiting-route residents on the mapped pavements, the 70-step stair and Pod Závěrkou, so `Promenades.csv` keeps every row and index.
+
 The Crowd check looks for nearby movement from the GT and on foot at eight points away from the original starts. A route reaches an endpoint and reverses on its own pavement. Regenerate the paths after changes to the pavements or collision data, then run both Crowd and FootTraffic.
 
 ## Waiting at Na Knížecí
@@ -72,6 +74,22 @@ Of 183 walkers and people waiting, 95 carry an umbrella once it rains. The umbre
 The arm starts forward before the prop appears. At 12.5% of the arm motion the folded shaft clears clothing by the leg. The same threshold hides the prop as it comes down. An offline triangle sweep checked the opening and closing motion, including near and far clothing. The gallery and silent 20 fps clip use real C# poses, game shaders, a controlled camera and Vulkan offscreen. The clip follows one walker for 44 frames at three simulation ticks per frame. Check silhouette changes and contact with surrounding objects in the player.
 
 Run `dotnet run --project unity/Checks/Umbrellas -c Release` to print the hand survey and check the umbrellas. The check covers the canopy and frame geometry at both levels, the deterministic selection and a dry pose that matches the original bit for bit. It also covers the grip, head and chest clearance through every stage of opening, stability over the stride, and pausing mid-opening. It does not test the canopies against shop awnings, trees or other people, and it does not use the Unity renderer.
+
+## Street people around Anděl
+
+A crowd built with `streetPeople: true` (`StreetCrowd`, `DomovyWaiting` and `StreetLife` constructors) adds 14 people who live on or drift along the pavements within 160 m of the Anděl junction (-30, -8): five sitting on flattened cardboard against a wall with a paper cup in front, three asleep on their side on a mat with a rolled bag for a pillow, three drifting slowly along a short line with frequent stops (one in four stops is long, and they may nod off standing), and three hanging about a 2.2 m beat by a wall near the Anděl tram stop or the junction. They are invented game characters: no real people, routines or photographs.
+
+**Switch.** `StreetCrowd.StreetPeople` (and `StreetLife.StreetPeople`) wakes or puts them to sleep live, like the companion tiers. Default off. Switched off, every other resident moves bit for bit as in a crowd built without them; the Crowd check compares 20 s at every start with a car sweeping past.
+
+**Rows.** They are appended after the surveyed, companion and Na Knížecí waiting rows (`StreetPeopleStart`), so no earlier index changes. Roles: 6 sitting rough, 7 sleeping, 8 drifting, 9 loitering. 6 and 7 are anchored like a bench sitter: their contact box covers the body and belongings, the player on foot walks round it, and they hide while a car or the walker overlaps them (no knockdown). 8 and 9 walk, give way and can be knocked down like everyone else. Nobody nearby flees from them and they do not turn their heads while asleep.
+
+**Placement.** Deterministic, computed when the crowd loads from the district ground: the face of a thin wall box on a public pavement (open pavement runs out to a street within 9 m and a surveyed route passes within 14 m), every footprint sample on the pavement, 2.6 m from the tram, clear of district boxes, at least 0.9 m from every surveyed or companion walking line, with a passing lane in front, and spaced apart. Drifters take part of a surveyed route on their own parallel line, checked like a companion line. The radius, the two gathering points and the counts are constants in `StreetLife.cs`. Doorways are not in the ground data, so a sitter can end up beside a shop door; check in the player.
+
+**Look.** They reuse the twelve outfits (no tote or tailored jacket for people sitting or lying) with a worn material: the same atlas, darkened and dulled (`_BaseColor` 0.60/0.565/0.52, smoothness 0.07). The belongings in `StreetProps.cs` are original vertex-coloured geometry (cardboard, mat, rolled bag, cup, holdall, carrier bags), one static mesh per person, about 2,500 triangles in all, shown within 120 m while street people are on. A sleeper has no footprint shadow; the mat stands in for it. Replays draw them in the worn material; belongings stay as scenery.
+
+**Poses.** Sitting rough uses the bench solve on the cardboard with a hunched spine, arms round the raised knees and the head low, looking up now and then (attention can turn it to the player). Sleeping lays that curled pose on its right side about the heading and rests the lowest joint 7 cm above the mat. Drifters and loiterers stoop, sway from foot to foot while still, and drop the head when nodding. The check verifies finite poses over a minute, ankles and hips above the pavement, knees above the hips, the sleeper inside its place and above the mat, belongings inside the place and on the pavement, drifters both standing and walking, no walker stepping into a place, and give-way for all six walkers. It does not check the meshes against each other (hands against knees, head against the pillow) or the Unity renderer.
+
+Run `dotnet run --project unity/Checks/Crowd -c Release -- --street-people` to list the people and the pose extremes.
 
 ## Rebuilding
 

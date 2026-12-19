@@ -12,6 +12,7 @@
     <Compile Include="$(PD)/Geography/*.cs" />
     <Compile Include="$(PD)/Crowd/StreetLife.cs" />
     <Compile Include="$(PD)/Crowd/Stride.cs" />
+    <Compile Include="$(PD)/Crowd/BenchConversation.cs" />
     <None Include="$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Transit/Track.csv;$(PD)/Resources/Crowd/Promenades.csv"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

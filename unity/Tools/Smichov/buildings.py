@@ -35,6 +35,7 @@ from KonvarceHouse import frontage as hill_frontage
 
 DATA = Path(__file__).with_name('data')
 MODEL_HEIGHTS = DATA / 'model-heights.csv'
+MODEL_ROOFS = DATA / 'model-roofs.csv'
 FONT = Path(__file__).resolve().parents[3] / 'node_modules/@fontsource/barlow-condensed/files'
 ANDEL = {'35184402725535', '35184402725536'}  # owned by Architecture/Andel
 MALL = entrance.KEY
@@ -1205,6 +1206,27 @@ def model_heights(path=MODEL_HEIGHTS):
         table[row['id']] = value, eave
     return table
 
+
+@lru_cache(None)
+def model_roofs(path=MODEL_ROOFS):
+    """Roof shapes read from aerial photos, keyed by footprint id: 'gable', 'hip' or 'flat'.
+
+    A shape here replaces a mapped roof:shape hint and the random hip-or-gable pick. A
+    surveyed roof_shape in facades.json still wins. The random draw is kept, so every
+    later draw stays the same. An absent file sets nothing.
+    """
+    if not path.is_file():
+        return {}
+    lines = [line for line in path.read_text(encoding='utf-8').splitlines() if not line.startswith('#')]
+    rows = list(csv.DictReader(lines))
+    if not rows or list(rows[0]) != ['id', 'roof_shape', 'source']:
+        raise ValueError(f'Unexpected columns in {path.name}')
+    table = {}
+    for row in rows:
+        if row['id'] in table or row['roof_shape'] not in ('gable', 'hip', 'flat') or not row['source'].strip():
+            raise ValueError(f'Duplicate or invalid roof shape for {row["id"]}')
+        table[row['id']] = row['roof_shape']
+    return table
 
 def source(name):
     for record in json.loads((DATA / f'{name}.json').read_text(encoding='utf-8')):
@@ -2750,7 +2772,9 @@ class Building:
         # Use the map for volume only. Keep structural sections, observed
         # street fronts, explicit heights and garage layouts authoritative.
         hint = hillside_massing().get(record['id'], Massing()) if not parts else Massing()
-        self.roof_shape = self.survey.get('roof_shape', hint.roof_shape)
+        # Shape before the aerial roof file: it decides whether the bake draws hip or gable.
+        self.mapped_shape = self.survey.get('roof_shape', hint.roof_shape)
+        self.roof_shape = self.survey.get('roof_shape', model_roofs().get(record['id'], hint.roof_shape))
         self.attic = hint.roof_levels if self.roof_shape == hint.roof_shape else None
         pitched = (not (self.modern or self.garage)
                    and (self.period or (self.style == 'villa' and rng.random() < .86)
@@ -3541,7 +3565,8 @@ class Building:
         rng = self.rng
         roof_color = (rng.choice(('c96a47', 'b85d3e', 'b9694d', 'a65337', '934c39', 'd67b53'))
                       if self.rise else rng.choice(('797975', '858784', '656361', '6e7677')))
-        shape = self.roof_shape or ('hip' if rng.random() < .61 else 'gable')
+        drawn = None if self.mapped_shape else ('hip' if rng.random() < .61 else 'gable')
+        shape = self.roof_shape or drawn
         if self.garage_roof and self.rise and not self.roof_shape:
             hips, roof_color = self.garage_roof
             shape = 'hip' if hips else 'gable'

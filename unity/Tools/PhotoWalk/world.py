@@ -20,7 +20,7 @@ RES = UNITY / 'Assets' / 'PragueDrive' / 'Resources'
 PACKS = ('Smichov/Street', 'Smichov/Details', 'Smichov/Tactile', 'Architecture/Andel',
          'Smichov/Houses', 'Smichov/Domovy', 'Smichov/DomovyEdge', 'Smichov/DomovyLife', 'Smichov/RadlickaEdge',
          'Smichov/SouthCourt',
-         'Architecture/Distance', 'Smichov/Fixtures', 'Smichov/Gardens', 'Smichov/Konvarce',
+         'Architecture/Distance', 'Architecture/FarBand', 'Smichov/Fixtures', 'Smichov/Gardens', 'Smichov/Konvarce',
          'Smichov/GardenWindow', 'Smichov/SouthGardens', 'Smichov/Terminal', 'Smichov/Foliage', 'Smichov/Bank', 'Fleet/Parked')
 
 # Alpha-cut leaf cards. A ray through them may or may not reach the

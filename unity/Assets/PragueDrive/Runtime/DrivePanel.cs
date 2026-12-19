@@ -40,6 +40,7 @@ namespace PragueDrive
             "F", "Get out when stopped",
             "U", "Photo mode",
             "F9", "Replay the last 10 seconds",
+            "[    ]", "Cycle driving feel, cycle chase-camera feel",
             "T    N", "Valka Radio on or off, next track",
             "J", "Toggle turn hints",
             "P    M    ESC", "Open or close the map"
@@ -338,6 +339,7 @@ namespace PragueDrive
             if (Mixing) Mixer(game, b, y);
             else KeyList(game, b, y);
             Stats(game, b, y);
+            Text(x + 677, y + 628, 374, 18, "BUILD  " + BuildStamp.Label, 12, Steel, compact, TextAnchor.MiddleRight);
         }
 
         void KeyList(PragueGame game, float b, float y)

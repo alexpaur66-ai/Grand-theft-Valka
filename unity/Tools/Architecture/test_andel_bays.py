@@ -23,9 +23,11 @@ RING = json.loads((HERE / 'andel.json').read_text(encoding='utf-8'))['levels'][0
 SHEET = (HERE / 'References/andel-bays.md').read_text(encoding='utf-8')
 FOOT = Polygon(RING)
 KINDS = {'shop': .35, 'service': .25, 'door': .35, 'pier': 0, 'lobby': 0, 'metro': 0}
-# Brands named by OSM tenants near the building. Signs show categories only.
+# Brands named by OSM tenants near the building (re-read 2026-12-19). Signs
+# carry fictional shop names and a category, never one of these.
 BRANDS = ('PAUL', 'RELAY', 'FIELMANN', 'ROSSMANN', 'DELMART', 'TERRANOVA', 'RAIFFEISEN',
-          'ALBERT', 'NATIONALE', 'COLOSEUM', 'BENU', 'AIR BANK', 'BURGER', 'POPEYES')
+          'ALBERT', 'NATIONALE', 'COLOSEUM', 'BENU', 'AIR BANK', 'BURGER', 'POPEYES',
+          'ŠNYCL', 'INFOCENTRUM')
 
 
 def frame(i):
@@ -330,11 +332,19 @@ class BayPlan(unittest.TestCase):
     def test_signs_are_neutral(self):
         text = (HERE / 'glass.mjs').read_text(encoding='utf-8')
         block = text[text.index('export const shops'):text.index('const product')]
-        names = re.findall(r"\['([^']+)'", block)
-        self.assertEqual(len(names), 12)
-        for name in names:
+        rows = re.findall(r"\[('[^\]]+')\]", block)
+        self.assertEqual(len(rows), 12)
+        # The comment right above the list marks every name as made up.
+        self.assertIn('FICTIONAL', text[:text.index('export const shops')][-400:])
+        for row in rows:
+            fields = re.findall(r"'([^']*)'", row)
+            self.assertEqual(len(fields), 8, row)
+            name, category = fields[0], fields[5]
             for brand in BRANDS:
                 self.assertNotIn(brand, name.upper())
+                self.assertNotIn(brand, category.upper())
+            # The bay sheet lists every fictional name with its source.
+            self.assertIn(f'| {name} | {category} |', SHEET)
 
 
 if __name__ == '__main__':

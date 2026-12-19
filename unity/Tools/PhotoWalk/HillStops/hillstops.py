@@ -89,6 +89,7 @@ def main(argv=None):
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--only', help='comma-separated ids: print only')
     a = ap.parse_args(argv)
+    print('Surveying the hill views (about 4 minutes on 6 cores, no output until it finishes)...', file=sys.stderr, flush=True)
     rows = build(a.only.split(',') if a.only else None)
     for r in rows:
         print(f"{r['id']:22} eye ({r['eye_x']}, {r['eye_y']}, {r['eye_z']}) {r['surface']:8} yaw {r['yaw_deg']} "
