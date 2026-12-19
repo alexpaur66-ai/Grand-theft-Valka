@@ -142,9 +142,9 @@ ipr-0139,14.4007224,50.0722804,-223.25,30.53,placed,exact,43.9,0,,"design: linde
 ipr-0140,14.4007152,50.0723244,-223.77,35.42,placed,exact,48.8,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0141,14.4007156,50.0723656,-223.74,40.0,placed,exact,53.3,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0142,14.4006998,50.0724071,-224.87,44.62,placed,exact,58.0,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
-ipr-0143,14.4006638,50.072596,-227.45,65.63,placed,exact,79.1,1,"-225.977,67.006","design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
+ipr-0143,14.4006638,50.072596,-227.45,65.63,skipped,within 3 m of OSM tree,,,,,
 ipr-0144,14.4006566,50.0726362,-227.96,70.1,placed,exact,83.6,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
-ipr-0145,14.4006525,50.0726796,-228.26,74.93,placed,exact,88.4,1,"-226.745,73.708","design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
+ipr-0145,14.4006525,50.0726796,-228.26,74.93,skipped,within 3 m of OSM tree,,,,,
 ipr-0146,14.4008675,50.0728326,-212.87,91.95,skipped,within 3 m of OSM tree,,,,,
 ipr-0147,14.4008581,50.0729194,-213.54,101.6,placed,exact,113.7,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0148,14.400891,50.0726988,-211.18,77.06,placed,exact,89.2,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
@@ -267,7 +267,7 @@ ipr-0264,14.3994974,50.0698587,-310.97,-238.84,placed,exact,133.1,0,,"design: li
 ipr-0265,14.3995047,50.070032,-310.44,-219.56,placed,exact,129.6,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0266,14.3994944,50.0699779,-310.98,-225.58,placed,moved 0.20 m,131.1,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0267,14.4026663,50.0720221,-84.09511677967944,1.7914713555284871,skipped,duplicate of OSM tree,,,,,
-ipr-0268,14.4029454,50.0720446,-64.11,4.29,placed,exact,6.0,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
+ipr-0268,14.4029454,50.0720446,-63.91,4.29,placed,moved 0.20 m,6.0,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0269,14.4016249,50.0670315,-158.66,-553.31,placed,exact,65.0,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0270,14.4015836,50.0671211,-161.62,-543.35,placed,exact,64.7,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0271,14.4014849,50.0672933,-168.69,-524.19,placed,exact,65.4,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
@@ -511,11 +511,11 @@ ipr-0508,14.4019517,50.0700988,-135.25773270820594,-212.13697191132752,skipped,d
 ipr-0509,14.4016885,50.0700545,-154.10074516046134,-217.06396960001217,skipped,duplicate of OSM tree,,,,,
 ipr-0510,14.4016329,50.0700646,-158.22,-216.08,placed,moved 0.20 m,21.3,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0511,14.4015758,50.0700487,-162.16912893314475,-217.7088674722391,skipped,duplicate of OSM tree,,,,,
-ipr-0512,14.4017607,50.0699714,-148.93,-226.31,placed,exact,28.8,1,"-150.997,-225.901","design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
+ipr-0512,14.4017607,50.0699714,-148.93,-226.31,skipped,within 3 m of OSM tree,,,,,
 ipr-0513,14.4016022,50.0699577,-160.27941588704755,-227.83089200163,skipped,duplicate of OSM tree,,,,,
-ipr-0514,14.4021171,50.0700112,-123.42,-221.88,placed,exact,54.7,1,"-121.617,-220.157;-124.844,-220.768","design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
+ipr-0514,14.4021171,50.0700112,-123.42,-221.88,skipped,within 3 m of OSM tree,,,,,
 ipr-0515,14.4021995,50.0700204,-117.52,-220.86,placed,exact,60.7,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
-ipr-0516,14.40228,50.0700262,-111.75,-220.21,placed,exact,66.5,1,"-113.859,-218.632","design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
+ipr-0516,14.40228,50.0700262,-111.75,-220.21,skipped,within 3 m of OSM tree,,,,,
 ipr-0517,14.4002559,50.0700906,-256.66,-213.04,placed,exact,75.5,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0518,14.3994991,50.0701685,-310.44,-204.38,placed,moved 0.40 m,127.3,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"
 ipr-0519,14.3995149,50.0703166,-309.71,-187.9,placed,exact,124.0,0,,"design: linden/acacia mix, as foliage.py","design: height 5-12 m, as foliage.py"

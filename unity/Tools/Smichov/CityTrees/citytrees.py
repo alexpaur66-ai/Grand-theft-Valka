@@ -27,6 +27,7 @@ from surfaces import make_layers, layer, polygon, OUTER  # noqa: E402
 SOURCE = HERE / 'ipr_greenery_points.csv'
 TREE_CODE = '71'
 DUPLICATE = 2.0        # m: an IPR point this close to an OSM tree is the same tree (design threshold)
+BASELINE = HERE / 'baseline-trunks.json'  # written by `foliage.py --baseline`, before any IPR tree
 MERGE = 3.0            # m: an IPR tree and a baked tree this close are one tree; see README
 SPACING = 1.95         # m: min trunk spacing, same as foliage.siting()
 TRUNK_MARGIN = .38     # m: kept off the carriageway, as foliage.siting()
@@ -53,26 +54,35 @@ def build():
     fixtures = sh.MultiPoint([(p['x'], p['z']) for p in furniture if p['kind'] != 'tree'])
     walls = sh.union_all([polygon(p) for p in layer('buildings') + layer('parts')])
     cars = sh.union_all([box(*c, CAR_MARGIN) for c in json.loads((DATA / 'fleet-collisions.json').read_text())])
-    fix_boxes = sh.union_all([box(*c, .3) for c in json.loads((DATA / 'fixture-collisions.json').read_text())])
+    fix_boxes = sh.union_all([box(*c, .55) for n in ('fixture-collisions', 'garden-collisions')
+                              for c in json.loads((DATA / (n + '.json')).read_text())])
+    # Same holds as foliage.surround_planting(): the south court gardens and the Na Konvářce gate.
+    from Konvarce.layer import rectangles
+    gate = json.loads((HERE.parent / 'HillGates/cluster.json').read_text(encoding='utf-8'))
+    gate_zone = sh.union(sh.union_all(rectangles(gate['solid'])),
+                         sh.LineString(gate['garden_path_xz'])).convex_hull.buffer(7.)
+    hold = sh.union(sh.box(-45., -2135., 65., -1976.).buffer(10.), gate_zone)
     blocked = {
         'road': layers['road'].buffer(TRUNK_MARGIN, quad_segs=3),
         'gravel': layers['gravel'].buffer(.32),
         'wall': walls.buffer(WALL_MARGIN, quad_segs=3),
         'fixture': sh.union(fixtures.buffer(FIXTURE_MARGIN, quad_segs=4), fix_boxes),
         'parked car': cars,
+        'route line': path.buffer(3.9),
+        'garden or gate hold': hold,
     }
     valid = sh.union(layers['sidewalk'], layers['grass'])
     for g in [*blocked.values(), valid, walls]:
         sh.prepare(g)
     osm_tree = sh.MultiPoint(osm)
     sh.prepare(osm_tree)
-    # existing bake trunks (procedural + OSM) from the collision file, for the report only
-    baked_rows = json.loads((DATA / 'foliage-collisions.json').read_text())
+    # bake trunks before this change (procedural + OSM), frozen in baseline-trunks.json
+    baked_rows = json.loads(BASELINE.read_text())
     osm_pts = sh.MultiPoint(osm)
-    # A baked trunk is an OSM tree when it sits on an OSM point (collision rows are rounded to 1 mm);
-    # every other baked trunk is a procedural one. No baked tree comes from a survey.
-    baked_osm = [(r[0], r[1]) for r in baked_rows if osm_pts.distance(sh.Point(r[0], r[1])) < .01]
-    baked_proc = [(r[0], r[1]) for r in baked_rows if osm_pts.distance(sh.Point(r[0], r[1])) >= .01]
+    # Rows are [x, z, zone] written by `foliage.py --baseline`. Zone 'mapped' is an OSM tree (possibly
+    # nudged for clearance); every other baked trunk is procedural. No baked tree comes from a survey.
+    baked_osm = [(r[0], r[1]) for r in baked_rows if r[2] == 'mapped']
+    baked_proc = [(r[0], r[1]) for r in baked_rows if r[2] != 'mapped']
     baked = sh.MultiPoint(baked_osm + baked_proc)
     baked_osm_g = sh.MultiPoint(baked_osm)
     baked_proc_idx = sh.STRtree([sh.Point(p) for p in baked_proc])

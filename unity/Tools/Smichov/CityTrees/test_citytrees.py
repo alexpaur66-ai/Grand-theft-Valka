@@ -34,7 +34,7 @@ class CityTrees(unittest.TestCase):
         # Dry run of the bake rule: drop the listed procedural trunks, keep every OSM tree.
         import json
         import shapely as sh
-        rows = json.loads((ct.DATA / 'foliage-collisions.json').read_text())
+        rows = json.loads(ct.BASELINE.read_text())
         drop = {tuple(map(float, t.split(','))) for o in self.placed for t in o['drop_procedural_trunks'].split(';') if t}
         kept = [(r[0], r[1]) for r in rows if (round(r[0], 3), round(r[1], 3)) not in {(round(a, 3), round(b, 3)) for a, b in drop}]
         self.assertEqual(len(rows) - len(kept), self.report['procedural_trunks_to_drop'])
@@ -45,6 +45,14 @@ class CityTrees(unittest.TestCase):
 
     def test_species_and_size_marked_design(self):
         self.assertTrue(all(o['species'].startswith('design') and o['size'].startswith('design') for o in self.placed))
+
+    def test_baked_collisions_match_the_rule(self):
+        import json
+        baked = {(r[0], r[1]) for r in json.loads((ct.DATA / 'foliage-collisions.json').read_text())}
+        base = json.loads(ct.BASELINE.read_text())
+        drop = {tuple(round(float(v), 3) for v in t.split(',')) for o in self.placed for t in o['drop_procedural_trunks'].split(';') if t}
+        for x, z, zone in base:
+            self.assertEqual((x, z) in baked, (x, z) not in drop, (x, z, zone))
 
 
 if __name__ == '__main__':

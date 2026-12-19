@@ -32,3 +32,7 @@ The bake (`foliage.py`, after #384) has to read `drop_procedural_trunks` before 
 - Species and size are `design`. The bake should pick them with the `foliage.py` rules, not invent a species per row.
 - Applying the merge inside `foliage.py` (locked by #384): this folder only lists what to drop.
 - No point was compared with photographs, and the data's date is not stated in the layer.
+
+## Bake (done after #384)
+`python3 foliage.py --baseline` writes `baseline-trunks.json` (the solid trunks before city trees, with their zone) and `citytrees.py` reads it. Rerun both if the procedural planting changes. 1,568 city trees, 104 procedural trunks removed, 188 OSM trees kept. Foliage went from 477,913 to 562,517 triangles, so `BUDGET` is raised to 570,000 (design choice). City trees closer than 80 m to the route are drawn but add no collision box (the `SOFT_REACH` rule), so `foliage-collisions.json` gained only the far ones.
+`foliage.py --check-ground` now fails: `Ground.bytes` lacks the new trunk boxes. The street and ground rebake (`street.py`) in the bake queue closes that.
