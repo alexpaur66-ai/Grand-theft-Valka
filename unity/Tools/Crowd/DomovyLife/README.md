@@ -11,7 +11,7 @@ dotnet run -c Release --project unity/Tools/Crowd/DomovyLife/Replay
 sh unity/Tools/Crowd/DomovyLife/scratch_checks.sh /tmp/domovylife   # Crowd, FootTraffic, Umbrellas on the merged table
 ```
 
-The generator verifies the entire installed table against `Tools/Crowd/routes.py`. It re-derives its own three rows at indices 213–215 and checks spacing against the rest of the crowd, including the five [HillLife](../HillLife/README.md) residents.
+The generator checks rows 213–220 of the installed table against the literal rows in `Tools/Crowd/routes.py`, and tests the shipped 213 original rows against today's clear pavement and the 0.98 m spacing. It no longer compares a fresh seeded `routes.py` run byte for byte: the south-crossing call-button bake (8b51e3f) moved one collision box in `Ground.bytes`, after which that run produces 214 original residents and re-rolls from row 31, so a rebake would shift every later index. It re-derives its own three rows at indices 213–215 and checks spacing against the rest of the crowd, including the five [HillLife](../HillLife/README.md) residents.
 
 ## 185 · Measured coverage
 

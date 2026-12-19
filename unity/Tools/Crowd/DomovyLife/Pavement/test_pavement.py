@@ -46,10 +46,13 @@ class Rows(unittest.TestCase):
         self.assertGreater(rep['locker_m'], 8)
 
     def test_shipped_table_unchanged(self):
+        """The installed table is the table these rows were checked against plus the two rows."""
         import install
         import hashlib
-        self.assertEqual(hashlib.sha256((REPO / install.PROMENADES).read_bytes()).hexdigest(),
-                         install.PROMENADES_SHA)
+        lines = (REPO / install.PROMENADES).read_bytes().splitlines(True)
+        self.assertEqual(hashlib.sha256(b''.join(lines[:222])).hexdigest(), install.PROMENADES_SHA)
+        self.assertEqual([l.decode().rstrip('\n') for l in lines[222:]],
+                         (HERE / 'rows.csv').read_text().splitlines()[1:])
 
 
 class Installer(unittest.TestCase):
@@ -57,25 +60,17 @@ class Installer(unittest.TestCase):
         return subprocess.run([sys.executable, '-I', str(HERE / 'install.py'), '--root', str(root), *extra],
                               capture_output=True, text=True)
 
-    def test_dry_run_writes_nothing_then_apply_once(self):
+    def test_installed_tree_is_refused(self):
+        """The pair is installed: a dry run on the repository must refuse and write nothing."""
         with tempfile.TemporaryDirectory() as tmp:
             root = tree(tmp)
             before = {p: p.read_bytes() for p in root.rglob('*') if p.is_file()}
             r = self.run_install(root)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertEqual(before, {p: p.read_bytes() for p in root.rglob('*') if p.is_file()})
-            r = self.run_install(root, '--apply')
-            self.assertEqual(r.returncode, 0, r.stderr)
-            import install
-            lines = (root / install.PROMENADES).read_text().splitlines()
-            self.assertEqual(len(lines), 224)
-            self.assertEqual(lines[-2:], (HERE / 'rows.csv').read_text().splitlines()[1:])
-            stride = (root / 'unity/Assets/PragueDrive/Crowd/Stride.cs').read_text()
-            self.assertEqual(stride.count('BenchConversation.'), 2)
-            self.assertTrue((root / install.TARGET).exists())
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn('already mentions', r.stdout + r.stderr)
             r = self.run_install(root, '--apply')
             self.assertNotEqual(r.returncode, 0)
-            self.assertIn('refused', r.stdout + r.stderr)
+            self.assertEqual(before, {p: p.read_bytes() for p in root.rglob('*') if p.is_file()})
 
     def test_crlf_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

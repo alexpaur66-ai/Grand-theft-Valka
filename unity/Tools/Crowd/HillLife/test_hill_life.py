@@ -38,8 +38,9 @@ class HillLife(unittest.TestCase):
         self.assertEqual(self.report['first_new_index'], 216)
         _, new = rows(HERE / 'HillLife.csv')
         self.assertEqual(len(new), self.report['added'])
-        self.assertEqual(len(production), 221)
-        self.assertEqual(production[216:], new)
+        # 221 residents, plus the two DomovyLife/Pavement bench-conversation rows once installed.
+        self.assertIn(len(production), (221, 223))
+        self.assertEqual(production[216:221], new)
         for row in new:
             self.assertEqual(production.count(row), 1)
 
