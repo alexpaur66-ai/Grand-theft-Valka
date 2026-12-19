@@ -17,8 +17,8 @@ overlapping meshes.
 
 The two mapped footprints and eight building sections give six roof
 heights at 11, 14, 17, 20, 23 and 26 m. Map heights can be inferred from
-floor counts. They are approximate. The golden sweep around the corner,
-interiors, railings, reflected skyline and bronze cladding are original
+floor counts. They are approximate. The faint silver print around the corner,
+interiors, railings, reflected skyline and aluminium cladding are original
 interpretations. The visible E6 passage reaches the vicinity of the mapped
 Anděl entrance. The station and shops are scenery. The diagram in the
 hall is decorative.
@@ -30,8 +30,10 @@ a lobby, a service shutter, a clad pier or the E6 passage. The glazing sits
 2 m back under the glass corner and 1.6 m back behind the Nádražní columns.
 Bay order comes from the footprint, OSM tenant points and Commons
 photographs. Widths, heights, recesses and column spacing are estimates.
-Signs show a category word only, never a brand. OBCHOD and PRODEJNA mark
-bays with an unknown tenant. The bakery and Nádražní arcades
+Each shop has a lit fascia box with a **fictional** name and a category
+line, never a real brand; the table is in the bay sheet. Unknown tenants
+get a design category. The silver trim and cool glass on the corner follow
+the dated photos (2013-2025). The bakery and Nádražní arcades
 use recessed walls and column bases for contact. The shops and E6 stay
 closed. Rebuild [street.py](../Smichov/street.py) after changing the
 recesses or columns. It writes the contact rows to Ground.bytes and
@@ -42,7 +44,7 @@ requested 3.2 m minimum orbit radius to stay below the fabric.
 The Zlatý Anděl bakery has a dark fascia between the corner and Plzeňská
 columns. One striped canopy shades the known Plzeňská bay behind the column.
 The bay plan gives the render and camera ceiling generators the same bounds.
-The fascia carries the existing PEKÁRNA category sign. [Survey and source views](ShopSurvey/README.md)
+The fascia carries the bakery's fascia box (fictional name Zrnko). [Survey and source views](ShopSurvey/README.md)
 
 The shopfront mullions, transoms and door frames use a satin aluminium
 finish. Dark painted steel sits below the glazing. Both use the existing

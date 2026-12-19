@@ -23,7 +23,9 @@ const panel={name:'Enamel and shop signs',texture:'Architecture/AndelShops',smoo
 const luminous={...panel,name:'Metro lightbox',mode:'unlit'}
 
 const up=[0,1,0],down=[0,-1,0]
-const steel=0x94a2a3,graphite=0x283336,bronze=0xad814d,pale=0xdab678,teal=0x344c53
+// Silver-grey aluminium where the earlier interpretation used bronze and
+// pale gold: the dated photos (2013-2025) show cool glass and silver frames.
+const steel=0x94a2a3,graphite=0x283336,bronze=0x8d969a,pale=0xc5cbcd,teal=0x344c53
 const scale=(v,s)=>v.map(x=>s*x)
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 const sub=(a,b)=>a.map((v,i)=>v-b[i])
@@ -181,9 +183,9 @@ function office(f,y0,y1){
     }else front(plate,graphite,u-.021,u+.021,y0,y1,.029)
   }
   if(hero){
-    bar(metal,0x57432f,0,w,y0+.09,y0+.153,.001,.108)
-    front(metal,0xe6bc79,0,w,y0+.119,y0+.148,.111)
-    front(metal,0xc3ac85,0,w,y1-.16,y1-.126,.029)
+    bar(metal,0x3e4549,0,w,y0+.09,y0+.153,.001,.108)
+    front(metal,0xd3d9db,0,w,y0+.119,y0+.148,.111)
+    front(metal,0xaab3b6,0,w,y1-.16,y1-.126,.029)
     front(metal,0x415965,0,w,y1-.66,y1-.631,.033)
   }else{
     front(metal,0x788f93,0,w,y0+.258,y0+.304,.029)
@@ -247,12 +249,13 @@ function column(x,z){
   }
 }
 
-function signBoard(g,uA,uB,index,y=3.02,outset=0){
-  let h=uB-uA>6?.58:.46,sw=h*labelWidth[index]/120
+function signBoard(g,uA,uB,index,y=3.02,outset=0,limit=.7){
+  // Present-day lit fascia boxes read larger than the old category boards.
+  let h=Math.min(limit,uB-uA>6?.7:.56),sw=h*labelWidth[index]/120
   if(sw>uB-uA-.4){h*=(uB-uA-.4)/sw;sw=uB-uA-.4}
   const mid=(uA+uB)/2
-  g.bar(metal,0x22282a,mid-sw/2-.03,mid+sw/2+.03,y-.03,y+h+.03,.01+outset,.07+outset)
-  g.front(panel,0xffffff,mid-sw/2,mid+sw/2,y,y+h,.075+outset,labelUV(index))
+  g.bar(metal,0x22282a,mid-sw/2-.03,mid+sw/2+.03,y-.03,y+h+.03,.01+outset,.11+outset)
+  g.front(panel,0xffffff,mid-sw/2,mid+sw/2,y,y+h,.115+outset,labelUV(index))
 }
 
 function doorPair(g,u0,u1){
@@ -360,7 +363,7 @@ function shopfront(f,bay,uA,uB,D,left,right,id){
   }
   wallPatch(g,shop,0x585453,[g.p(uA,H-.05,0),g.p(uB,H-.05,0),g.p(b,H-.05,-Di),g.p(a,H-.05,-Di)],down,index)
   wallPatch(g,shop,0x615e58,[g.p(a,.03,-Di),g.p(b,.03,-Di),g.p(uB,.03,0),g.p(uA,.03,0)],up,index)
-  for(let x=uA+.9;x<uB-.5;x+=1.8)g.cap(light,0xffe7b8,x-.5,x+.5,H-.06,-Di*.62,-Di*.55,down)
+  for(let x=uA+.9;x<uB-.5;x+=1.8)g.cap(light,0xfff1dc,x-.5,x+.5,H-.06,-Di*.62,-Di*.55,down)
   // Door position.
   let d0=null,d1=null
   if(bay.door&&bay.door!=='none'){
@@ -395,7 +398,9 @@ function shopfront(f,bay,uA,uB,D,left,right,id){
   if(bay.sign!==false){
     const fascia=bayPlan.bakeryTrim.fascia
     const onFascia=index===0&&id===fascia.lastEdge
-    signBoard(g,uA,onFascia?fascia.end:uB,index,bay.band?3.5:3.02,onFascia?bakeryFasciaLip-.06:0)
+    // The bakery sign stays inside its fascia; the band bays stop under the soffit.
+    signBoard(g,uA,onFascia?fascia.end:uB,index,bay.band?3.5:3.02,onFascia?bakeryFasciaLip-.06:0,
+      onFascia?.46:bay.band?.58:.7)
   }
 }
 
@@ -511,7 +516,7 @@ function frontageRow(f,id,frames){
 
 function windowDisplay(f,left,right,id,first){
   const {bar,front,p,t,n}=f
-  const type={press:'books',dining:'coffee',shoes:'fashion',counter:'books',generic:'books',homeware:'books'}[shops[id][3]]??shops[id][3]
+  const type={press:'books',dining:'coffee',shoes:'fashion',counter:'screens',generic:'books',homeware:'books'}[shops[id][3]]??shops[id][3]
   const rng=randomSequence(id+431)
   const width=right-left
   // Small lathed profiles for bread, crockery, produce and vases. Use the
@@ -532,8 +537,8 @@ function windowDisplay(f,left,right,id,first){
       }
     }
   }
-  bar(plate,0x765d46,left+.115,right-.115,.37,.45,-.58,-.092)
-  bar(metal,0xd4b880,left+.115,right-.115,.404,.431,-.095,-.078)
+  bar(plate,0xe4e3df,left+.115,right-.115,.37,.45,-.58,-.092)
+  bar(metal,0xa7aeb1,left+.115,right-.115,.404,.431,-.095,-.078)
   if(type==='bottles'){
     // Suspended posters at staggered heights between the glazing
     // and the back wall. Both are inset from the sliding leaves.
@@ -603,6 +608,22 @@ function windowDisplay(f,left,right,id,first){
       for(const dx of [-.085,.085])bar(metal,pale,x+dx-.012,x+dx+.012,.702,.816,-.308,-.286)
       bar(metal,pale,x-.097,x+.097,.8,.82,-.308,-.286)
       front(metal,0xe9a947,x-.032,x+.032,.623,.668,-.17)
+    }else if(type==='phones'){
+      // Handsets on clear stands with lit screens, cases on a pegboard strip.
+      bar(plate,0xf2f3f3,x-.2,x+.2,.45,.52,-.4,-.16)
+      for(const dx of [-.11,0,.11]){
+        const top=.68+(dx===0?.05:0)
+        bar(plate,0x15171b,x+dx-.038,x+dx+.038,.52,top,-.3,-.288)
+        front(plate,[0x3aa7e0,0x7bd389,0xf0a35e,0xc9b3f2][(j+Math.round(dx*20)+3)%4],x+dx-.031,x+dx+.031,.53,top-.012,-.287)
+      }
+      if(j%2===0)front(plate,[0xff5a5f,0x14c3ff,0xffd23f][j%3],x-.15,x+.15,1.6,1.66,-.42)
+    }else if(type==='screens'){
+      // Free-standing digital posters (design), not a real campaign.
+      if(j%3===1){
+        bar(plate,0x1d2326,x-.29,x+.29,.45,1.75,-.52,-.46)
+        front(plate,j%2?0x9be15d:0x4fb3a5,x-.26,x+.26,.52,1.68,-.459)
+        front(plate,0xf4f7f5,x-.2,x+.2,1.3,1.4,-.458)
+      }
     }else if(type==='optics'){
       bar(plate,0x8b8178,x-.162,x+.162,.45,.571,-.369,-.132)
       for(const dx of [-.073,.073]){
@@ -802,7 +823,7 @@ export async function build(){
     const m=mitres[v],d=bayPlan.columns.inset
     column(base[v][0]-m[0]*d,base[v][1]-m[1]*d)
   }
-  belt(base,4.206,4.481,-.09,.694,0x607172,0xa07a40,0x665c4d)
+  belt(base,4.206,4.481,-.09,.694,0x607172,0xaab1b4,0x5d6366)
   belt(base,4.276,4.344,.67,.713,bronze,pale,bronze)
   let bottom=4.464
   for(const {top,rings} of levels){
