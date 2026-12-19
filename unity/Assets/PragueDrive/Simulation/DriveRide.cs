@@ -255,11 +255,11 @@ namespace PragueDrive
             ReadRoad(s, c, false);
             acceleration = Clamp(Approach(acceleration, (Speed - previous) / Dt, 8f), -15f, 15f);
             float desiredPitch = IsSaloon
-                ? -Atan(grade) - Clamp(acceleration * Saloon.PitchGain, -Saloon.PitchCapBrake, Saloon.PitchCapSquat)
-                : -Atan(grade) - Clamp(acceleration * .003f, -.032f, .018f);
+                ? -Atan(grade) - Clamp(acceleration * Saloon.PitchGain * feel.Body, -Saloon.PitchCapBrake * feel.Body, Saloon.PitchCapSquat * feel.Body)
+                : -Atan(grade) - Clamp(acceleration * .003f * feel.Body, -.032f * feel.Body, .018f * feel.Body);
             float desiredRoll = IsSaloon
-                ? Atan(bank) + Clamp(lateral * Saloon.RollGain, -Saloon.RollCap, Saloon.RollCap)
-                : Atan(bank) + Clamp(lateral * .005f, -.048f, .048f);
+                ? Atan(bank) + Clamp(lateral * Saloon.RollGain * feel.Body, -Saloon.RollCap * feel.Body, Saloon.RollCap * feel.Body)
+                : Atan(bank) + Clamp(lateral * .005f * feel.Body, -.048f * feel.Body, .048f * feel.Body);
             // Damped pitch, roll and vertical modes transfer the four contact
             // heights to the cabin. The wheels still track their own surfaces.
             pitchRate += ((desiredPitch - pitch) * 195f - 19f * pitchRate) * Dt;

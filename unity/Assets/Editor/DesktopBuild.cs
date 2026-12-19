@@ -136,6 +136,7 @@ namespace PragueDrive.Editor
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
                 throw new BuildFailedException($"Install the {target} build module for this editor in Unity Hub.");
 
+            WriteBuildStamp();
             string output = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", file));
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -147,12 +148,37 @@ namespace PragueDrive.Editor
                 subtarget = (int)StandaloneBuildSubtarget.Player,
                 options = BuildOptions.StrictMode
             });
+            AssetDatabase.DeleteAsset(Art + BuildStamp.Resource + ".txt");
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"Desktop build ended with {report.summary.result}. See the Unity editor log.");
             string credits = Path.Combine(Path.GetDirectoryName(output), "Notices");
             Directory.CreateDirectory(credits);
             foreach (string name in Notices) File.Copy(Notice(name), Path.Combine(credits, name), true);
             Debug.Log($"Built Prague Drive at {output}");
+        }
+
+        // Commit and date for the pause screen and the Smoke report. The file
+        // is ignored by Git and removed again once the build has run.
+        static void WriteBuildStamp()
+        {
+            string commit = "unknown";
+            try
+            {
+                var git = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", "rev-parse --short=8 HEAD")
+                {
+                    WorkingDirectory = Application.dataPath,
+                    RedirectStandardOutput = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                string line = git.StandardOutput.ReadLine();
+                git.WaitForExit();
+                if (git.ExitCode == 0 && !string.IsNullOrWhiteSpace(line)) commit = line.Trim();
+            }
+            catch (Exception) { }
+            File.WriteAllText(Application.dataPath + "/PragueDrive/Resources/" + BuildStamp.Resource + ".txt",
+                commit + "  " + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC");
+            AssetDatabase.Refresh();
         }
 
         public static void BatchCheck() => RunWindowsBatch(nameof(Check), Check);

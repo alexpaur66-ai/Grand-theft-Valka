@@ -12,6 +12,7 @@
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Fixtures.bytes" Link="Fixtures.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Konvarce.bytes" Link="Konvarce.bytes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Terminal.bytes" Link="Terminal.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tools/Smichov/HillFurniture/evidence.json" Link="evidence.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/PragueDrive/Resources/Shaders/PragueSurface.shader" Link="PragueSurface.shader" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -15,6 +15,8 @@
     <Compile Include="../../Assets/PragueDrive/Sound/SaloonEngineVoice.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramMotor.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GarageReflection.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/PassageEcho.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/PassageEcho.g.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramDoorSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/TramCabinSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/GtDoorSound.cs" />
@@ -27,6 +29,7 @@
     <Compile Include="../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/MorningWakeSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/MorningSites.g.cs" />
+    <Compile Include="../../Assets/PragueDrive/Sound/CityAmbienceSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/ParkedBusSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/RainSound.cs" />
     <Compile Include="../../Assets/PragueDrive/Sound/DriveWaves.cs" />

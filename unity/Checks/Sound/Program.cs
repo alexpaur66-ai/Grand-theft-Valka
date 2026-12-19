@@ -530,6 +530,7 @@ static partial class Program
         District();
         BusIdleChecks();
         GardenBirdChecks();
+        CityAmbienceChecks();
         HillCourtsChecks();
         CrossingMixChecks();
         WalkChecks();

@@ -50,7 +50,7 @@ function speckle(c,seed,range){
 
 // Sky, plaster façades, tram supports and window bands reflected in a panel.
 // The two rows share their skyline. The lower row carries the corner's
-// original copper-gold screen print, an abstraction of a river bend.
+// original screen print, an abstraction of a river bend, now in faint silver.
 export function glass(){
   const c=sheet()
   const rnd=randomSequence(43742)
@@ -115,8 +115,10 @@ export function glass(){
   c.filter='none'
   c.drawImage(c.canvas,0,0,size,1024,0,1024,size,1024)
   c.translate(0,1024)
-  const gold=fade(c,0,0,0,1030,'#f1b94fa6','#ffa716d7','#facf74c6','#fe951e9a','#ffec9872')
-  const shine=fade(c,0,0,0,1030,'#fffae5cb','#fba322c2','#f9de8d9c','#ce7c299a','#fef1d786')
+  // Present day: the dated photos show cool blue-grey glass, so the print
+  // is now a faint silver frit instead of the earlier copper-gold sweep.
+  const gold=fade(c,0,0,0,1030,'#dfe8ec38','#c9d6dc4a','#e8eef060','#b9c7ce40','#f2f6f730')
+  const shine=fade(c,0,0,0,1030,'#ffffff70','#e3ecf060','#f4f8f950','#c6d3d950','#ffffff48')
   function flow(bias,width,ink){
     c.strokeStyle=ink
     c.lineWidth=width
@@ -133,22 +135,24 @@ export function glass(){
   return c.canvas
 }
 
-// Neutral category lettering. Where OpenStreetMap names a tenant, only its
-// category is shown. No brand names, logos or claims of an exact shop match.
-// [lettering, fascia ink, accent, display type, back wall tone]
+// Present-day fascias. Every shop name below is FICTIONAL, made up for the
+// game; none is a real tenant, brand or logo. The category under the name
+// follows the OSM tenant category where one is mapped (see
+// References/andel-bays.md, "Fascias"); otherwise it is a design choice.
+// [name, panel, accent, display type, back wall tone, category, lettering, mark]
 export const shops=[
-  ['PEKÁRNA','#3b2a20','#e2b46a','bread','#c9a57a'],
-  ['TISK · NOVINY','#1f2c3a','#d9c27c','press','#a89a86'],
-  ['OPTIKA','#24303a','#9fc2c8','optics','#d7d6cf'],
-  ['POTRAVINY','#21392f','#d7a35a','fruit','#c4b79c'],
-  ['MÓDA','#2c2526','#cfa487','fashion','#bba596'],
-  ['DROGERIE','#203445','#e6eef0','bottles','#e1e3df'],
-  ['RESTAURACE','#3a2420','#d9a05a','dining','#a3684a'],
-  ['OBCHOD','#2a2f31','#c9b38a','generic','#b9ad98'],
-  ['PRODEJNA','#30292f','#c8a0a8','shoes','#c3b4aa'],
-  ['BANKA','#1d2b33','#b8c7cf','counter','#c9c6bd'],
-  ['OBCHOD','#332b22','#c69a62','homeware','#b49c80'],
-  ['PRODEJNA','#262d2a','#a9bea6','fashion','#a9b3a7']
+  ['Zrnko','#2a211b','#e9b45c','bread','#d8c6a6','PEKÁRNA · KÁVA','#fbf1df','dot'],
+  ['Trafika 24','#0f5c62','#ffd166','press','#d9d4c8','NOVINY · KÁVA · JÍZDENKY','#ffffff','square'],
+  ['Jasný zrak','#f3f5f5','#25a89e','optics','#eef0ee','OPTIKA','#20303a','ring'],
+  ['Sýkorka','#2e6a3b','#ffd23f','fruit','#e4e0d2','POTRAVINY','#ffffff','dot'],
+  ['vlna','#121212','#ff5a5f','fashion','#e8e2dc','MÓDA','#ffffff','slash'],
+  ['pěna','#fbfbfb','#8a2fc0','bottles','#e1e3df','DROGERIE','#5b1f80','dot'],
+  ['Pizza Patro','#7a1f1f','#f4a259','dining','#b77452','PIZZERIE · 1. PATRO','#fff3d6','ring'],
+  ['Mobil Hned','#16182a','#14c3ff','phones','#e9edf0','SERVIS · PŘÍSLUŠENSTVÍ','#ffffff','square'],
+  ['Krok','#f1f1ef','#ff6b00','shoes','#e6e3de','OBUV · TENISKY','#141414','slash'],
+  ['Lípa banka','#0d3b2e','#9be15d','counter','#e7ece8','BANKA · BANKOMAT','#ffffff','dot'],
+  ['doma','#e7e0d5','#d07f52','homeware','#efe7da','BYTOVÉ DOPLŇKY','#3b3833','square'],
+  ['ULICE','#ffd84a','#141414','fashion','#e5e1da','STREETWEAR','#141414','slash']
 ]
 
 const product=['#926844','#716788','#cfc0ac','#a55b3d','#828e80','#bea550','#af634e','#476273','#d8d2c4','#5d7f8e']
@@ -156,6 +160,8 @@ const product=['#926844','#716788','#cfc0ac','#a55b3d','#828e80','#bea550','#af6
 // supplies the real side walls, ceiling and floor; the left 20 px hold a
 // plain wall tone that those surfaces sample.
 function interior(c,rnd,[,deep,warm,type,wall]){
+  // The drugstore's shelf uprights keep their dark green, whatever the fascia.
+  if(type==='bottles')deep='#203445'
   const pick=q=>q[Math.floor(rnd()*q.length)]
   const stock=()=>pick(product)
   rect(c,0,0,512,432,fade(c,0,0,0,432,'#d8c39f',wall,wall,'#5e4f42'))
@@ -197,6 +203,15 @@ function interior(c,rnd,[,deep,warm,type,wall]){
       rect(c,x,86+r*66,32,4,'#e7dccb')
     }
     counter(300,500,'#3b4148')
+    // A lit drinks fridge and a coffee machine on the counter (design).
+    rect(c,404,24,96,284,'#1f2327')
+    rect(c,410,30,84,272,'#dfeef3')
+    for(let r=0;r<5;r++){
+      rect(c,410,82+r*54,84,3,'#9fb0b6')
+      for(let x=414;x<488;x+=12)rect(c,x,58+r*54,9,24,['#e94f37','#3a86ff','#ffbe0b','#2ec4b6','#f4f4f4'][(r+x)%5])
+    }
+    rect(c,330,262,52,50,'#2d2f33')
+    rect(c,338,270,36,8,'#7fd1ae')
   }else if(type==='optics'){
     rect(c,W+16,40,460,260,'#f3f1ea')
     for(let r=0;r<6;r++){
@@ -295,9 +310,14 @@ function interior(c,rnd,[,deep,warm,type,wall]){
       c.restore()
     }
   }else if(type==='dining'){
-    rect(c,W+20,40,220,140,'#7b3d2b')
-    c.strokeStyle='#e2b46a';c.lineWidth=4
-    c.beginPath();c.moveTo(W+40,160);c.bezierCurveTo(W+90,40,W+160,200,W+220,60);c.stroke()
+    // A lit menu board with pizza photos drawn as simple discs (design).
+    rect(c,W+20,40,220,140,'#1c1b1a')
+    for(let i=0;i<6;i++){
+      const x=W+50+(i%3)*72,y=78+Math.floor(i/3)*62
+      oval(c,x,y,22,22,'#e9b46a');oval(c,x,y,17,17,'#c8432f')
+      for(let k=0;k<3;k++)oval(c,x-8+k*8,y-4+(k%2)*8,3,3,'#f3e3b8')
+      rect(c,x+26,y-6,28,4,'#f4efe6');rect(c,x+26,y+4,18,4,'#f4a259')
+    }
     rect(c,280,60,200,120,'#2a2422')
     for(let i=0;i<6;i++)oval(c,300+i*32,120,9,22,pick(['#3b6d4a','#7a2f2f','#d9c47a']))
     for(const x of [70,210,350]){
@@ -306,12 +326,39 @@ function interior(c,rnd,[,deep,warm,type,wall]){
       rect(c,x-16,320,12,96,'#5a3a2a');rect(c,x+94,320,12,96,'#5a3a2a')
     }
   }else if(type==='counter'){
-    rect(c,W+30,50,180,200,'#3f5866')
-    rect(c,W+50,70,140,6,'#b8c7cf')
-    rect(c,260,50,220,200,'#d8d4ca')
-    for(let i=0;i<4;i++)rect(c,280,80+i*40,170,14,'#b9b4a8')
-    counter(W+20,500,'#5d6b72')
-    for(const x of [140,300,440])rect(c,x,300,60,12,'#c9d4d8')
+    // A present-day branch: a lit screen wall, two cash machines and a
+    // low advice desk. Colours are design, not a real bank's livery.
+    rect(c,W+20,40,250,170,'#14201c')
+    rect(c,W+28,48,234,154,fade(c,W+28,48,234,154,'#2f7d5b','#9be15d'))
+    rect(c,W+50,90,150,14,'#f4f7f5')
+    rect(c,W+50,116,110,8,'#f4f7f5c0')
+    for(const x of [310,410]){
+      rect(c,x,96,80,322,'#2b3236')
+      rect(c,x+6,104,68,52,'#bfe6f2')
+      rect(c,x+12,176,56,26,'#3d474c')
+      rect(c,x+16,226,48,6,'#0d1012')
+      rect(c,x,96,80,8,'#9be15d')
+    }
+    counter(W+20,280,'#d9ddd9')
+    for(const x of [70,190])rect(c,x,300,60,12,'#9aa5a9')
+  }else if(type==='phones'){
+    // Phone accessories and a repair counter: cases on a white pegboard,
+    // a lit price strip and a bench with a lamp. All design.
+    rect(c,W,20,488,290,'#f4f5f4')
+    for(let y=34;y<300;y+=14)for(let x=W+8;x<500;x+=14)rect(c,x,y,2,2,'#c9cdcf')
+    const tones=['#14c3ff','#ff5a5f','#ffd23f','#1b1d24','#7bd389','#c9b3f2','#f0a35e','#e6e7ea']
+    for(let r=0;r<4;r++)for(let k=0;k<9;k++){
+      const x=W+20+k*52,y=48+r*64
+      rect(c,x+14,y-8,4,10,'#8d969a')
+      rect(c,x,y,32,50,'#ffffffd0')
+      rect(c,x+4,y+4,24,42,tones[(r*3+k*5)%tones.length])
+      rect(c,x+8,y+8,7,7,'#00000055')
+    }
+    rect(c,W,304,488,10,'#14c3ff')
+    counter(W+10,500,'#2a2f36')
+    rect(c,300,262,140,50,'#1b1d24')
+    rect(c,306,268,128,38,'#5fc9f0')
+    rect(c,80,276,6,36,'#8d969a');rect(c,64,270,40,8,'#f2f2f2')
   }else{
     // Plinths and lit niches with ceramics or homeware.
     for(let i=0;i<4;i++){
@@ -372,23 +419,61 @@ export function stores(){
     c.clip()
     interior(c,rnd,item)
     c.restore()
-    // Cut letters on a plain fascia. The sign geometry uses the measured
-    // width so letters keep their drawn proportions on every bay.
+    // A lit fascia box: a simple mark, the fictional name and a small
+    // category line. The sign geometry uses the measured width so the
+    // lettering keeps its drawn proportions on every bay.
     c.save()
     c.translate(x,1296+y*128)
-    const [title,ink,warm]=item
-    rect(c,0,0,512,128,ink)
-    c.font='bold 66px "DejaVu Sans"'
-    const tw=Math.min(456,Math.ceil(c.measureText(title).width))
-    labelWidth[i]=tw+44
-    rect(c,2,10,tw+44,4,warm)
-    rect(c,2,114,tw+44,4,warm)
+    const [name,ground,accent,,,category,ink,mark]=item
     c.textAlign='left'
-    c.textBaseline='middle'
-    c.fillStyle='#00000066'
-    c.fillText(title,26,69,456)
-    c.fillStyle='#fff4df'
-    c.fillText(title,24,66,456)
+    c.textBaseline='alphabetic'
+    c.font='bold 60px "DejaVu Sans"'
+    const nw=Math.ceil(c.measureText(name).width)
+    c.font='bold 19px "DejaVu Sans"'
+    c.letterSpacing='3px'
+    const cw=Math.ceil(c.measureText(category).width)
+    c.letterSpacing='0px'
+    const tw=Math.min(500,112+Math.max(nw,cw)+26)
+    labelWidth[i]=tw
+    rect(c,0,0,512,128,ground)
+    // Soft top light from the box's own LEDs and a thin edge.
+    rect(c,2,0,tw,128,fade(c,0,0,0,128,'#ffffff1c','#ffffff00','#00000014'))
+    rect(c,2,4,tw,2,'#ffffff30')
+    rect(c,2,122,tw,2,'#00000030')
+    c.fillStyle=accent
+    c.strokeStyle=accent
+    if(mark==='dot'){
+      oval(c,58,64,38,38,accent)
+      c.font='bold 46px "DejaVu Sans"'
+      c.textAlign='center'
+      c.fillStyle=ground
+      c.fillText(name[0].toUpperCase(),58,81)
+    }else if(mark==='ring'){
+      c.lineWidth=11
+      c.beginPath();c.arc(58,64,32,0,Math.PI*2);c.stroke()
+      oval(c,58,64,11,11,accent)
+    }else if(mark==='square'){
+      c.beginPath();c.roundRect(22,28,72,72,14);c.fill()
+      c.font='bold 44px "DejaVu Sans"'
+      c.textAlign='center'
+      c.fillStyle=ground
+      c.fillText(name[0].toUpperCase(),58,80)
+    }else{
+      c.beginPath();c.moveTo(30,104);c.lineTo(62,24);c.lineTo(86,24);c.lineTo(54,104);c.fill()
+    }
+    c.textAlign='left'
+    c.font='bold 60px "DejaVu Sans"'
+    c.fillStyle='#00000040'
+    c.fillText(name,113,74,Math.max(40,tw-136))
+    c.fillStyle=ink
+    c.fillText(name,112,72,Math.max(40,tw-136))
+    c.font='bold 19px "DejaVu Sans"'
+    c.letterSpacing='3px'
+    c.fillStyle=ink===accent?ink:accent
+    c.globalAlpha=.92
+    c.fillText(category,114,106,Math.max(40,tw-136))
+    c.globalAlpha=1
+    c.letterSpacing='0px'
     c.restore()
   })
   rect(c,0,1680,1024,160,'#152c32')

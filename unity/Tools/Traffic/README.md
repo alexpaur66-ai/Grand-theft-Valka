@@ -44,6 +44,8 @@ Mapped sources, read from the OpenStreetMap API on 17 December 2026 (© OpenStre
 
 Closest values are lower bounds from the separating axes of the two boxes. A car only departs out of sight, so a GT travelling in the same direction meets it only by catching up. The route check's full autopilot drive from Anděl to Pod Děvínem now passes a moving car with at least 0.28 m (dry) and 0.39 m (rain) projected clearance. It previously met no car closer than 8.25 m on the gold line. In Unity, check the mirrors and the view from the cabin when passing on Křížová. The boxes do not include mirrors.
 
+Three rare local cars (the Na Konvářce climb and two on Pod Závěrkou) run as a separate small system, [`HillInflow`](../HillInflow/README.md). They are not part of `Lanes.csv`, so the eleven lanes, their sound voices and this README's tables are unchanged.
+
 ## Rebuild and verify
 
 Use Python 3 with NumPy and Shapely 2.1 or later. Build from the existing district and tram resources in the repository root.
