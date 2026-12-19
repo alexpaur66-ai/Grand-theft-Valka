@@ -4,7 +4,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace PragueDrive
 {
-    // Low / High / Ultra picture quality, switched at run time with F7. It sets
+    // Low / High / Ultra picture quality, switched at run time with F12. It sets
     // only properties that URP exposes on the live pipeline asset and on
     // QualitySettings, so PragueURP.asset and the URP global settings are not
     // edited. The shadow distance, cascades and shadow map stay with

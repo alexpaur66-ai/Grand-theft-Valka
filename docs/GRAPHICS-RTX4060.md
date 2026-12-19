@@ -21,14 +21,14 @@ Only measurement we have: median frame time 1.2 to 2.1 ms (p95 up to 2.7 ms) at 
 | Texture streaming (8 GB) | QualitySettings.streamingMipmapsMemoryBudget (now 512 MB). Textures currently uncompressed per earlier audit; compression PR exists in project files. | Memory, not frame time. Compress first. |
 
 ## Order to try on the PC
-1. F7 Ultra preset (MSAA 8x, high soft shadows, lodBias 1.5, forced anisotropic, 1 GB streaming budget): read frame time.
+1. F12 Ultra preset (MSAA 8x, high soft shadows, lodBias 1.5, forced anisotropic, 1 GB streaming budget): read frame time.
 2. Render scale 1.25 to 1.5 via a camera/asset change once PR 367 owners agree (asset edit).
 3. Decals for Anděl grit.
 4. A volumetric fog candidate, after a licence check.
 5. Reflection probes along the route.
 
 ## What was implemented
-`QualityPreset.cs` plus F7: sets MSAA, soft-shadow quality, lodBias, anisotropic filtering and mip streaming budget at run time through URP's live asset properties. It does not edit PragueURP.asset or the global settings, and leaves shadows to PresentLook. Not compiled or run: no Unity editor in this environment.
+`QualityPreset.cs` plus F12: sets MSAA, soft-shadow quality, lodBias, anisotropic filtering and mip streaming budget at run time through URP's live asset properties. It does not edit PragueURP.asset or the global settings, and leaves shadows to PresentLook. Not compiled or run: no Unity editor in this environment.
 
 ## Sources
 1. https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline/urp-reference/universalrp-asset
