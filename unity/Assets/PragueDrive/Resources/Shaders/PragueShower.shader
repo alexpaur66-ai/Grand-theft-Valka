@@ -87,38 +87,39 @@ Shader "Prague Drive/Street Shower"
                     o.positionCS = float4(0, 0, 0, 1);
                     o.corner = 0;
                     o.tint = 0;
-                    return o;
                 }
+                else
+                {
+                    // Age stays below 0.2 s, and longitudinal travel stays below 3.2 m.
+                    float rate = abs(input.motion.z);
+                    float u = frac(time * rate + input.motion.x);
+                    float age = u / rate;
+                    float speed = length(_ShowerTravel.xyz);
+                    float3 forward = _ShowerTravel.xyz / max(.1, speed);
+                    float3 outwards = sign(input.motion.w) * float3(forward.z, 0, -forward.x);
+                    float drift = min(speed, 16);
+                    float travel = drift * age;
+                    float3 path = -forward + outwards * input.origin.z;
+                    float3 p = tyre.xyz + outwards * input.origin.x + travel * path;
+                    float rise = age * (input.origin.y * min(1.45, speed * .09) - 4.905 * age);
+                    p.y += .012 + max(0, rise) * smoothstep(.1, 1.1, travel);
 
-                // Age stays below 0.2 s, and longitudinal travel stays below 3.2 m.
-                float rate = abs(input.motion.z);
-                float u = frac(time * rate + input.motion.x);
-                float age = u / rate;
-                float speed = length(_ShowerTravel.xyz);
-                float3 forward = _ShowerTravel.xyz / max(.1, speed);
-                float3 outwards = sign(input.motion.w) * float3(forward.z, 0, -forward.x);
-                float drift = min(speed, 16);
-                float travel = drift * age;
-                float3 path = -forward + outwards * input.origin.z;
-                float3 p = tyre.xyz + outwards * input.origin.x + travel * path;
-                float rise = age * (input.origin.y * min(1.45, speed * .09) - 4.905 * age);
-                p.y += .012 + max(0, rise) * smoothstep(.1, 1.1, travel);
-
-                // Stretch the glint along the fan, keeping a soft core even
-                // when the camera looks almost straight along its trajectory.
-                bool mist = input.motion.z < 0;
-                float size = abs(input.motion.w);
-                float2 r = mist ? float2(.09, .05) : float2(.0062, .004);
-                float2 offset = input.corner * r * size * (.7 + u);
-                p += UNITY_MATRIX_V[0].xyz * offset.x - UNITY_MATRIX_V[1].xyz * offset.y;
-                p += path * input.corner.y * size * (mist ? .045 : .0019 * drift);
-                o.positionCS = TransformWorldToHClip(p);
-                o.corner = input.corner;
-                float fade = smoothstep(.06, .23, u) * (1 - smoothstep(.4, 1, u));
-                fade *= smoothstep(1.2, 2.4, o.positionCS.w);
-                UNITY_BRANCH
-                if (_ShowerRoofCount > 0) fade *= RoofClearance(p, float3(.06, .02, .06));
-                o.tint = half4(sky, (mist ? .034 : .285) * fade * size * tyre.w * _ShowerState.y);
+                    // Stretch the glint along the fan, keeping a soft core even
+                    // when the camera looks almost straight along its trajectory.
+                    bool mist = input.motion.z < 0;
+                    float size = abs(input.motion.w);
+                    float2 r = mist ? float2(.09, .05) : float2(.0062, .004);
+                    float2 offset = input.corner * r * size * (.7 + u);
+                    p += UNITY_MATRIX_V[0].xyz * offset.x - UNITY_MATRIX_V[1].xyz * offset.y;
+                    p += path * input.corner.y * size * (mist ? .045 : .0019 * drift);
+                    o.positionCS = TransformWorldToHClip(p);
+                    o.corner = input.corner;
+                    float fade = smoothstep(.06, .23, u) * (1 - smoothstep(.4, 1, u));
+                    fade *= smoothstep(1.2, 2.4, o.positionCS.w);
+                    UNITY_BRANCH
+                    if (_ShowerRoofCount > 0) fade *= RoofClearance(p, float3(.06, .02, .06));
+                    o.tint = half4(sky, (mist ? .034 : .285) * fade * size * tyre.w * _ShowerState.y);
+                }
                 return o;
             }
 

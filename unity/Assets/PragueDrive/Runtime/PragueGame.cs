@@ -344,12 +344,14 @@ namespace PragueDrive
                             if (!lanes) throw new InvalidOperationException("Missing passing-car data.");
                             vehicles = new StreetVehicles(new StreetTram(art, transform, ground), ground, lanes.text,
                                 new StreetTram(art, transform, ground, returnService: true));
+                            vehicles.Traffic.Reactions = true;
                             junction = new AndelSignals(transform, Resources.Load<Shader>("Shaders/PragueSurface"),
                                                             (x, z) => ground.Sample(x, z).Height);
                             vehicles.Signals(junction.Controller, junction.Occupancy);
                             platformDisplays = new PlatformDisplays(art, transform, ground, vehicles);
                             junctionPlayer = new PlayerJunction(junction.Controller, junction.Occupancy);
                             trafficView = new TrafficView(art, transform, ground, vehicles.Traffic);
+                            SetUpTrafficHorns();
                             Car.SetMovingObstacles(vehicles.Boxes);
                             sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
                                                   Data("CameraTops").text);
@@ -366,7 +368,7 @@ namespace PragueDrive
                             Status = "Opening the tram stop";
                             break;
                         case 9:
-                            crowd = new StreetCrowd(art, transform, ground, sight);
+                            crowd = new StreetCrowd(art, transform, ground, sight) { Knockdowns = true };
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
@@ -850,6 +852,7 @@ namespace PragueDrive
             sound.Volume = Muted ? 0 : (Indoors ? .44f : .80f) * (Receiver ? Mathf.Pow(Receiver.DriveGain, 2f / 3f) : 1);
             flats.MixVent(sound.Volume, Levels, paused);
             flats.MixLocker(sound.Volume, Levels, paused, OnFoot && !Indoors && !InTransit);
+            MixTrafficHorns(Indoors ? 0 : sound.Volume, Levels, paused);
             sound.UpdateDrive(Car, PlayerHorn, paused, vehicles.Tram,
                               lens.transform, vehicles.Traffic, stepSeconds,
                               OnTram ? new WalkListener(PlayerX, PlayerZ, 0, p.Distance, p.Surface) :
@@ -944,6 +947,7 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.V)) ToggleSound();
             if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
             if (Input.GetKeyDown(KeyCode.F3)) ToggleRain();
+            if (Input.GetKeyDown(KeyCode.F6)) CycleTrafficTemper();
             if (Input.GetKeyDown(KeyCode.K))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
@@ -1124,6 +1128,7 @@ namespace PragueDrive
             else junctionPlayer.Reset();
             junction.Tick(dt, false, SignalDaylight);
             vehicles.Step(Car, dt, body);
+            SoundTrafficHorns();
             platformDisplays.Step(dt);
             if (OnTram) stopRequest.Update(PassengerTram.Doors);
             bool handbrake = false;
@@ -1158,6 +1163,8 @@ namespace PragueDrive
             crowd.Step(Car, dt, OnTram ? default : walk.Body,
                 OnTram ? new System.Numerics.Vector2(PlayerX, PlayerZ) : (System.Numerics.Vector2?)null, AttentionPlayer, lens,
                 captureReplay: !OnFoot);
+            float hit = crowd.TakeStrike();
+            if (hit > 0 && !OnFoot) Car.Strike(hit);
             MoveDoor(dt);
             if (FreeDriveMap.NeedsRecovery(PlayerX, PlayerZ, OnFoot) || !ground.Contains(PlayerX, PlayerZ))
             {

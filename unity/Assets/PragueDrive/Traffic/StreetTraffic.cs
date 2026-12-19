@@ -8,6 +8,9 @@ using static System.MathF;
 
 namespace PragueDrive
 {
+    /// <summary>How strongly city drivers react to the player. F6 cycles it in the game.</summary>
+    internal enum TrafficTemper { Calm, Normal, Hot }
+
     // One independent drive per surveyed lane. The GT never follows these
     // paths. All movement, blink cues and arrival holds use simulation time.
     sealed class StreetTraffic
@@ -43,6 +46,29 @@ namespace PragueDrive
         public bool Braking(int i) => drivers[i].BrakeHold > 0;
         public int Signal(int i) => drivers[i].Signal;
 
+        // Reactions to the player: a shove and twist when the GT hits a car,
+        // a hard stop, a horn, a small swerve away from a car cutting in, and
+        // a horn when the GT sits in the way. Off by default so the existing
+        // traffic checks and replays keep the original lane-bound motion.
+        internal bool Reactions { get; set; }
+        internal TrafficTemper Temper { get; set; } = TrafficTemper.Normal;
+        internal const float HitSpeed = .8f, MaxShove = 1.1f, MaxTwist = 12f, MaxDodge = .45f;
+        float ShoveShare => Temper == TrafficTemper.Calm ? .35f : Temper == TrafficTemper.Hot ? .8f : .55f;
+        float Patience => Temper == TrafficTemper.Calm ? 4.5f : Temper == TrafficTemper.Hot ? 1.2f : 2.5f;
+        float ShockTime => Temper == TrafficTemper.Calm ? 1.6f : Temper == TrafficTemper.Hot ? 4f : 2.6f;
+        public float Shove(int i) => drivers[i].Shove;
+        public float Twist(int i) => drivers[i].Twist;
+        internal bool Shaken(int i) => drivers[i].Shock > 0;
+        internal int Hits { get; private set; }
+
+        /// <summary>Length in seconds of a horn that starts now for car i, or zero.</summary>
+        internal float TakeHorn(int i)
+        {
+            float horn = drivers[i].Horn;
+            drivers[i].Horn = 0;
+            return horn;
+        }
+
         readonly struct Point
         {
             public readonly float X, Z, Limit;
@@ -76,6 +102,40 @@ namespace PragueDrive
             public uint Restarts;
             public bool WaitingForGap;
             public int Signal;
+            // Reaction state, lateral metres to the right of the lane and
+            // degrees clockwise. Dodge is the swerve target the spring follows.
+            public float Shove, ShoveRate, Twist, TwistRate, Dodge, DodgeHold;
+            public float Shock, Contact, Blocked, Horn, NextHorn;
+            public bool PlayerAhead;
+
+            public DriveObstacle Displace(in DriveObstacle lane)
+            {
+                if (Shove == 0 && Twist == 0) return lane;
+                return new DriveObstacle(lane.X + Shove*lane.C, lane.Z - Shove*lane.S,
+                    lane.HalfWidth, lane.HalfLength, Atan2(lane.S, lane.C)*(180/PI) + Twist);
+            }
+
+            public void Settle(float dt)
+            {
+                if (DodgeHold > 0) DodgeHold -= dt;
+                else Dodge = 0;
+                // A slow, slightly underdamped spring: the driver steers back to the lane.
+                ShoveRate += (-2.6f*(Shove-Dodge) - 3f*ShoveRate)*dt;
+                Shove = Max(-MaxShove, Min(MaxShove, Shove + ShoveRate*dt));
+                TwistRate += (-4f*Twist - 3.6f*TwistRate)*dt;
+                Twist = Max(-MaxTwist, Min(MaxTwist, Twist + TwistRate*dt));
+                if (Abs(Shove-Dodge) < .002f && Abs(ShoveRate) < .002f) { Shove = Dodge; ShoveRate = 0; }
+                if (Abs(Twist) < .02f && Abs(TwistRate) < .02f) Twist = TwistRate = 0;
+                if (Shock > 0) Shock -= dt;
+                if (Contact > 0) Contact -= dt;
+            }
+
+            public void Calm()
+            {
+                Shove = ShoveRate = Twist = TwistRate = Dodge = DodgeHold = 0;
+                Shock = Contact = Blocked = Horn = NextHorn = 0;
+                PlayerAhead = false;
+            }
             public int End => Lane.Length - 1;
 
             public Driver(string[] header, List<Point> lane)
@@ -253,6 +313,7 @@ namespace PragueDrive
             d.WaitingForGap = false;
             d.Signal = 0;
             d.Junction?.Reset();
+            d.Calm();
             d.Retry = 2f + .63f*i;
             Boxes[i] = default;
         }
@@ -284,8 +345,10 @@ namespace PragueDrive
                 var d = drivers[i];
                 double station = d.Station;
                 bool onstage = Boxes[i].HalfWidth > 0;
+                if (Reactions && onstage) React(i, d, in gt, car.Speed, Min(.25f, seconds));
                 for (int k = 0; k < count; ++k)
                 {
+                    if (Reactions) d.Settle(Dt);
                     if (Boxes[i].HalfWidth == 0 || d.Station >= d.End)
                         Terminal(i, d, in gt);
                     else Advance(i, d, in gt, car.Speed);
@@ -297,6 +360,48 @@ namespace PragueDrive
                     d.Junction?.Publish(d.Station, d.Speed);
                 }
             }
+        }
+
+        // Contact with the GT and the horn, once per frame. Closing speed is
+        // measured along the line between the two centres.
+        void React(int i, Driver d, in DriveObstacle gt, float playerSpeed, float seconds)
+        {
+            var box = Boxes[i];
+            if (d.Contact <= 0 && Overlap(in gt, in box, .08f))
+            {
+                float nx = box.X-gt.X, nz = box.Z-gt.Z, length = Sqrt(nx*nx + nz*nz);
+                if (length > .01f)
+                {
+                    nx /= length;
+                    nz /= length;
+                    float rx = gt.S*playerSpeed - box.S*d.Speed, rz = gt.C*playerSpeed - box.C*d.Speed;
+                    float closing = rx*nx + rz*nz;
+                    if (closing >= HitSpeed) Hit(d, in box, nx, nz, closing);
+                }
+            }
+            // Honk at a GT that keeps the car waiting, then again every few seconds.
+            if (d.PlayerAhead && d.Speed < .1f) d.Blocked += seconds;
+            else d.Blocked = d.NextHorn = 0;
+            if (d.Blocked >= Patience && d.Blocked >= d.NextHorn)
+            {
+                d.Horn = Max(d.Horn, .45f);
+                d.NextHorn = d.Blocked + 4 + 3*DriverVariation(i, d.Restarts);
+            }
+        }
+
+        void Hit(Driver d, in DriveObstacle box, float nx, float nz, float closing)
+        {
+            float push = closing*ShoveShare;
+            float side = nx*box.C - nz*box.S, along = nx*box.S + nz*box.C;
+            d.ShoveRate += side*push;
+            d.TwistRate += Sign(side)*Sign(along == 0 ? 1 : along)*Min(40, 9*closing*ShoveShare);
+            // Pushed from behind the car lurches forward, otherwise it stops dead.
+            d.Speed = along > 0 ? Min(d.Speed + along*push, 16) : Max(0, d.Speed + along*push);
+            d.Shock = ShockTime;
+            d.Contact = .6f;
+            d.Horn = Max(d.Horn, Min(1.6f, .7f + .1f*closing));
+            d.BrakeHold = .4f;
+            ++Hits;
         }
 
         void Terminal(int i, Driver d, in DriveObstacle gt)
@@ -355,6 +460,7 @@ namespace PragueDrive
             bool rails = NearRails(in current, horizon + 14);
             bool crossing = foot.Ahead(current.X, current.Z, current.S, current.C, horizon);
             float decel = Brake;
+            d.PlayerAhead = false;
             if (rails || crossing || (nearby && front > -1))
             {
                 for (float ahead = 0; ahead < Min(gap, horizon); ahead += .75f)
@@ -379,6 +485,20 @@ namespace PragueDrive
                     bool approaching = !blocked && crossing
                         && foot.Enters(probe.X, probe.Z, probe.S, probe.C, HalfWidth, HalfLength, ahead, v);
                     if (!blocked && !walker && !approaching) continue;
+                    if (blocked && Reactions && nearby && front > -1 && !(rails && RailTraffic(in probe, .42f)))
+                    {
+                        d.PlayerAhead = true;
+                        // Swerve away from a GT cutting in close ahead.
+                        if (v > 1 && ahead < 22 && Abs(playerSpeed) > .5f)
+                        {
+                            float lateral = (gt.X-probe.X)*probe.C - (gt.Z-probe.Z)*probe.S;
+                            if (Abs(lateral) > .3f)
+                            {
+                                d.Dodge = -Sign(lateral)*MaxDodge;
+                                d.DodgeHold = .9f;
+                            }
+                        }
+                    }
                     float room = Max(0, ahead - 2.5f - d.ExtraGap);
                     if (walker || approaching)
                         decel = WalkingObserver.CrossingBrake(v, room, Brake, WalkerBrake, Dt);
@@ -393,6 +513,12 @@ namespace PragueDrive
             double boundary = double.PositiveInfinity;
             if (d.Junction != null)
                 target = Min(target, d.Junction.Limit(d.Station, v, Dt, target, in gt, in foot.Body, out boundary));
+            if (Reactions && d.Shock > 0)
+            {
+                // Shaken: a hard stop and a moment before moving on.
+                target = 0;
+                decel = WalkerBrake;
+            }
             float next = SpeedForTick(i, d, v, target, decel);
             double advance = .5 * (next+v) * Dt;
             if (advance > 0 && d.End - d.Station - advance < .004) advance = d.End - d.Station;
@@ -401,7 +527,7 @@ namespace PragueDrive
                 advance = boundary - d.Station;
                 next = 0;
             }
-            var body = d.Pose((float)(d.Station + advance));
+            var body = d.Displace(d.Pose((float)(d.Station + advance)));
             // Always test the actual walker, even for the final small nudge
             // and the rear corner sweeping behind a turning car.
             if ((nearby && Overlap(in body, in gt, 0)) || (rails && RailTraffic(in body, 0))
