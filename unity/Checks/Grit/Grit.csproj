@@ -11,7 +11,7 @@
     <Compile Include="Program.cs;GritChecks.cs" />
     <Compile Include="$(PD)/Simulation/*.cs" />
     <Compile Include="$(PD)/Geography/*.cs" />
-    <Compile Include="$(PD)/Grit/StreetGrit.cs;$(PD)/Grit/GritAtlas.cs;$(PD)/Grit/GritGeometry.cs" />
+    <Compile Include="$(PD)/Grit/StreetGrit.cs;$(PD)/Grit/GritAtlas.cs;$(PD)/Grit/GritGeometry.cs;$(PD)/Grit/CityBins.cs" />
     <None Include="$(PD)/Resources/Smichov/Ground.bytes" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
