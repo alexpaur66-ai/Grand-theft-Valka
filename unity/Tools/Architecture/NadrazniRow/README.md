@@ -1,9 +1,8 @@
-# Nádražní south frontage (ring edge 12): fast-food row, prepared
+# Nádražní south frontage (ring edge 12): fast-food row
 
-Studio packet W5. Status: **prepared, not baked**. The bake takes the Anděl bake lock (`Andel.bytes`,
-`AndelGlass.jpg`, `AndelShops.jpg`, `bake.py`, `andel.mjs`, `test_andel_bays.py`, `References/andel-bays.md`)
-and waits for #404 and packet W4. Nothing outside this folder is changed. Not compiled in Unity; no
-bake was run.
+Studio packet W5. Status: **baked** into `Andel.bytes` and `AndelShops.jpg` (PR #418, after #404 and W4
+merged). This folder stays as the source record: the OSM snapshot, the generator, the credit and the test
+that keeps `../andel-bays.json` and `../glass.mjs` in step with it. Not compiled in Unity; no PC check yet.
 
 ## Where the row is, and a correction to the brief
 
@@ -42,34 +41,33 @@ Run (repository root, needs `numpy` and `shapely` like the main bay test):
 
     python3 -I -m unittest discover -s unity/Tools/Architecture/NadrazniRow -p 'test_nadrazni_row.py'
 
-## Taking it over at bake time
+## What the bake changed
 
-1. Count the rows in `shops` in `glass.mjs` after #404 and W4. Run
-   `python3 -I unity/Tools/Architecture/NadrazniRow/build_row.py --fragment --first-shop N`.
-2. Paste the `edges.12` entry into `andel-bays.json` and the three printed rows at the end of `shops`
-   (the order must match `--first-shop`). Paste the bay and fascia rows from `bay-table.md` into
-   `References/andel-bays.md` (the test there wants `| name | category |` in the sheet).
-3. In `test_andel_bays.py` raise the two `12` limits (`range(12)` and `len(rows)`) to the new shop count,
-   and add `'ŠNYCL'` to its brand list.
-4. In `andel.mjs` make `address()` return when `bay.plaque` is null. The three plaque tiles read 344/1,
-   344/25 and 344/27 and belong to other doors; edge 12 has no mapped house number.
-5. Bake with the existing recipe (`bake.py --andel --chromium /opt/pw-browsers/chromium`), then
-   `bake.py --andel --check`, `test_andel_bays.py`, `ShopSurvey/test_shop_survey.py` and the ShopGlass
-   results. The `dining` interior is reused for all three fascias; a dedicated counter-and-menu-board
-   interior is an optional extra, not needed for the bake.
-6. Delete this folder in the same PR. `test_edge_12_is_still_free` fails once edge 12 is in
-   `andel-bays.json`, on purpose.
+- `andel-bays.json`: new `edges.12` (from `build_row.py --fragment --first-shop 12`).
+- `glass.mjs`: shops 12–14 appended. The AndelShops sheet had no free room for three more labels, so it grew
+  from 2048×2048 to **2560×2048**: a 512 px strip on the right holds the three label cells. No existing
+  pixel row moved, so the shader's V 0.367 interior threshold is unchanged; U values scale by 0.8 and the
+  main test's literal U numbers were updated. The new shops borrow the dining back wall of shop 6.
+- `andel.mjs`: `address()` skips a null plaque (the edge-12 office door has no mapped house number).
+- `test_andel_bays.py`: shop count 12→15, triangle counts (aluminium 3170→3890, steel 420→500, shop glass
+  58→68), U values for the 2560 sheet. `References/andel-bays.md`: edge 12 row and shops 12–14.
+- `Andel.bytes` 760,287→824,128 bytes (56,560→60,474 triangles); `AndelShops.jpg` grows to 1.16 MB;
+  `AndelGlass.jpg` is unchanged. The `.meta` allows 4096 px, so 2560 wide is imported as is.
 
-## Checks run for this preparation (main f30888f)
+## Checks run for this preparation (main c5c36fa)
 
 - 10 of 10 checks pass. Four deliberate breakages (a gap in the bays, a brand in a name, a tenant moved out of
   its bay, the table edited) each made the suite fail.
+- After the bake: `bake.py --andel --check` rebuild matches; `test_andel_bays.py` 14/14; `ShopSurvey` 14/14;
+  `ShopGlass/test_bakery.py` 2/2; `Horizon/test_horizon.py` 6/6; `metadata.py` clean. `EveningRooms`
+  has one failure (`test_tile_frames_are_upright_rectangles`) that also fails on main without this change.
 - The base height formula used by the main bay test agrees with `Ground.bytes` along edge 12 to 0.010 m
   (limit 0.05 m).
 - The room behind each shop (2.6 m deep) fits inside the footprint, and no shop enters the E6 arcade.
 
 ## Not checked
 
+- Rendered with the bake's offline three.js previews only (`/mnt/project-files/studio/nadrazni-row/`), not a Unity player.
 - Where wall collision for the recessed fronts is baked (the sheet says it follows edges 21 and 25–32).
   Edge 12 recesses are 0.35 m; check at bake time whether collision needs the same.
 - How the new fronts look. No render was made, and no Unity player check was possible here.

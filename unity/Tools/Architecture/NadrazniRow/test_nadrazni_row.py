@@ -3,7 +3,6 @@
 Run from the repository root:
     python3 -I -m unittest discover -s unity/Tools/Architecture/NadrazniRow -p 'test_nadrazni_row.py'
 """
-import copy
 import math
 import re
 import sys
@@ -51,9 +50,9 @@ class NadrazniRow(unittest.TestCase):
             cursor = bay['to']
         self.assertLess(abs(cursor - width), .02, f'bays end at {cursor}, edge is {width:.3f}')
 
-    def test_edge_12_is_still_free(self):
-        # When W4 or #404 give edge 12 its own bays this plan has been taken over: delete the folder.
-        self.assertNotIn(str(EDGE), A.PLAN['edges'])
+    def test_andel_bays_json_carries_this_plan(self):
+        # The plan was merged into ../andel-bays.json at bake time; the two must not drift apart.
+        self.assertEqual(A.PLAN['edges'][str(EDGE)], B.fragment(first=12)['edges'][str(EDGE)])
 
     def test_evidence_resolves(self):
         nodes = B.nodes()
@@ -94,7 +93,7 @@ class NadrazniRow(unittest.TestCase):
 
     def test_signs_are_neutral_and_new(self):
         brands = {t for n in SNAP['nodes'] for k in ('name', 'brand') if (t := n['tags'].get(k))}
-        known = [r[0].upper() for r in existing_names()]
+        known = [r[0].upper() for r in existing_names()[:12]]
         for f in ROW['fascias']:
             shown = (f['name'] + ' ' + f['category']).upper()
             for word in set(CHAINS) | {b.upper() for b in brands}:
@@ -134,22 +133,23 @@ class NadrazniRow(unittest.TestCase):
             base = .17 + max(0, -z * .003 - .04)  # vertex() in andel.mjs: 17 cm lift plus the plaza apron
             self.assertLess(abs(base - g), .05, f'U {u:.1f}: base {base:.3f} ground {g:.3f}')
 
-    def test_merged_plan_is_valid(self):
-        merged = copy.deepcopy(A.PLAN)
-        frag = B.fragment(first=12)
-        merged['edges'].update(frag['edges'])
-        shops = 12 + len(ROW['fascias'])
-        bays = merged['edges'][str(EDGE)]['bays']
+    def test_baked_plan_is_valid(self):
+        shops = len(existing_names())
+        self.assertEqual(shops, 12 + len(ROW['fascias']))
+        bays = A.PLAN['edges'][str(EDGE)]['bays']
         for bay in bays:
             if bay['kind'] == 'shop':
                 self.assertIn(bay['shop'], range(shops))
             self.assertNotIn('fascia', bay)
-            for ref in bay['evidence']:
-                self.assertTrue(ref in merged['sources'] or ref in ('fp',) or ref.startswith('osm-'))
         self.assertEqual([b['shop'] for b in bays if b['kind'] == 'shop'], [12, 13, 9, 14])
         self.assertIsNone(next(b for b in bays if b['kind'] == 'lobby')['plaque'])
-        # The fragment keeps the column and notch edges untouched.
-        self.assertEqual(sorted(merged['edges']), sorted(list(A.PLAN['edges']) + [str(EDGE)]))
+        # The three fascias sit in glass.mjs in the order of the fascia list, with the same text.
+        for f, row in zip(ROW['fascias'], existing_names()[12:]):
+            self.assertEqual([f['name'], f['panel'], f['accent'], f['display'], f['wall'], f['category'], f['lettering'], f['mark']], row)
+        # The bay sheet lists each name next to its category.
+        sheet = (ARCH / 'References/andel-bays.md').read_text(encoding='utf-8')
+        for f in ROW['fascias']:
+            self.assertIn(f"| {f['name']} | {f['category']} |", sheet)
 
     def test_table_is_current(self):
         self.assertEqual((HERE / 'bay-table.md').read_text(encoding='utf-8'), B.table(12),
