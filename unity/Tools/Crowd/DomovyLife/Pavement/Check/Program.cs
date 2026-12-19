@@ -17,8 +17,14 @@ internal static class Program
     static readonly DistrictGround Ground = new DistrictGround(File.ReadAllBytes(Root+"Ground.bytes"));
     static readonly FreeDriveMap Map = new FreeDriveMap(File.ReadAllText(Root+"Route.csv"));
     static readonly string Track = File.ReadAllText(Root+"Track.csv");
-    static readonly string[] Shipped = File.ReadAllLines(Root+"Promenades.csv").Where(l => l.Length > 0).ToArray();
+    static readonly string[] Table = File.ReadAllLines(Root+"Promenades.csv").Where(l => l.Length > 0).ToArray();
     static readonly string[] Extra = File.ReadAllLines(Root+"rows.csv").Skip(1).Where(l => l.Length > 0).ToArray();
+    // Since #361 the pair ships at the end of Promenades.csv. Appending rows.csv
+    // again would put a second, identical pair on the same spot, and the walker
+    // yielding between the twins changed resident 222 at 60 and 144 Hz. So the
+    // baseline is the table without the pair, and "merged" is the table with it once.
+    static readonly bool Installed = Table.Length >= Extra.Length && Table.Skip(Table.Length - Extra.Length).SequenceEqual(Extra);
+    static readonly string[] Shipped = Installed ? Table.Take(Table.Length - Extra.Length).ToArray() : Table;
     const int Listener = 209;
     static int failures;
 
@@ -48,7 +54,7 @@ internal static class Program
         int n = baseline.RouteCount;
         Check(street.RouteCount == n + 2 && street.Residents[Listener].Seated
               && street.Residents[n].Partner == street.Residents[n+1],
-              $"{n} shipped residents, pair appended at {n}–{n+1}, listener {Listener} is seated");
+              $"{n} residents without the pair, pair {(Installed ? "already in Promenades.csv" : "appended")} at {n}–{n+1}, listener {Listener} is seated");
 
         // 1. Shipped residents keep their trajectories, bit for bit: the GT parked
         //    at Anděl, an observer on foot by the bench, and a walk past the group.

@@ -154,7 +154,9 @@ def tri_counts(wood, leaves):
 
 def study_plants():
     with redirect_stdout(io.StringIO()):
-        plants = foliage.siting()
+        # The study predates the Pod Závěrkou / Na Konvářce surround planting. Its tables describe
+        # the land-cover trees only, so the extra evergreen and edge trees are left out.
+        plants = foliage.siting(surround=False)
     path = sh.LineString(samples()[:, [1, 3]])
     trees = [p for p in plants if p.species in ('linden', 'acacia')
              and WINDOW[0] <= p.station <= WINDOW[1]]

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads Outer.bytes with the game's own PD01 reader and checks where the
+       pack may draw. Then compiles the real PragueGame.Outer.cs against small
+       UnityEngine stand-ins (UnityStub.cs) and steps its loader through the
+       loading sequence. Not a Unity compile. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/PragueDrive/Packs/MeshPack.cs" />
+    <Compile Include="../../Assets/PragueDrive/Runtime/PragueGame.Outer.cs" />
+    <None Include="../../Assets/PragueDrive/Resources/Architecture/Outer.bytes" Link="Outer.bytes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -16,6 +16,8 @@ namespace PragueDrive
         public bool Cockpit;
         // PragueGame sets this while the dry Morning look is active.
         public bool Morning;
+        // City ambience layer (; (semicolon) in the game); default off here.
+        public bool City;
         CityClockScore clock;
         SignalController junction;
         int walkSouth = -1;
@@ -152,6 +154,8 @@ namespace PragueDrive
                     }
                 }
             }
+            // On foot or in a car, an enclosed passage adds a stone tail to the shoes.
+            frame.Passage = frame.Garage.Blocked ? 0 : PragueGame.PassageDepthAt(at.x, at.z);
             var coach = (passengerTram ?? tram).Boxes[0];
             bool returning = returnTram != null && returnTram != tram && passengerTram == returnTram;
             frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z, returning);
@@ -175,6 +179,7 @@ namespace PragueDrive
             if (indoor && !riding) closed *= roomEnclosure;
             frame.WalkSignal = WalkSignalListener.At(walkCue, at.x, at.z, right.x, right.z, closed);
             frame.Morning = MorningListener.At(Morning, rain, at.x, at.z, right.x, right.z, closed);
+            frame.City = CityAmbienceListener.At(City, Morning, daylight, rain, at.x, at.z, right.x, right.z, closed);
             if (!paused && Volume > 0 && levels[MixBus.Ambience] > 0 && levels[MixBus.Master] > 0)
             {
                 frame.HillCourts = HillCourtsAcoustics.At(at.x, at.y, at.z, right.x, right.z, closed, rain, daylight, sight);

@@ -34,6 +34,8 @@ Mouse: drag the left button to look around, scroll to zoom.
 - `N` Radio next track
 - `L` Headlamps
 - `F5` Switch car (GT, crossover, saloon, classic)
+- `LeftBracket` Cycle driving feel: Standard, Arcade, Heavy, Drift
+- `RightBracket` Cycle chase-camera feel: Standard, Action, Cinematic, Locked
 
 **Walk**
 
@@ -106,6 +108,7 @@ Mouse: drag the left button to look around, scroll to zoom.
 - `F6` Driver temper: calm, normal, hot
 - `F7` Street busy level: surveyed, busier, busiest
 - `F10` Lived-in or tidy Anděl
+- `Semicolon` City ambience on or off
 
 **Notes**
 

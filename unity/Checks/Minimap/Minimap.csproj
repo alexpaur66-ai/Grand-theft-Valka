@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The same files as the player. MinimapView.cs and Minimap.cs use Unity types and are not compiled here. -->
+    <Compile Include="../../Assets/PragueDrive/Minimap/MinimapMath.cs" />
+    <Compile Include="../../Assets/PragueDrive/Minimap/MinimapMarkers.cs" />
+    <Compile Include="../../Assets/PragueDrive/Minimap/MinimapLabels.cs" />
+    <Compile Include="../../Assets/PragueDrive/StreetNames/StreetNames.cs" />
+    <None Include="../../Assets/PragueDrive/Resources/Names/Streets.txt" Link="Streets.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/PragueDrive/Resources/Smichov/Route.csv" Link="Route.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

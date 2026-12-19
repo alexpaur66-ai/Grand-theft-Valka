@@ -1,4 +1,4 @@
-PASS  221 shipped residents, pair appended at 221–222, listener 209 is seated
+PASS  221 residents without the pair, pair already in Promenades.csv at 221–222, listener 209 is seated
 PASS  10 Hz, 120 s, observer path beside the bench: 0 differing shipped-resident states, 0 pair overlaps with the player square
 PASS  10 Hz, 120 s, observer path walking past the group: 0 differing shipped-resident states, 0 pair overlaps with the player square
 PASS  60 Hz, 120 s, observer path beside the bench: 0 differing shipped-resident states, 0 pair overlaps with the player square
@@ -8,8 +8,8 @@ PASS  144 Hz, 120 s, observer path walking past the group: 0 differing shipped-r
 PASS  60 s at 60 Hz: head target on the current speaker in 3600/3600 frames, |yaw| ≤ 0.227 rad
 PASS  listener blend weight 0.09–1.00 over 3600 frames; other seated residents changed in 0 calls
 PASS  0 B allocated over 3600 steps with Look, Blend, KneeYaw and Stride.Solve
-INFO  27.6 µs per frame for step + Look + 2 seated scans + Solve (noisy container)
-INFO  2.90 µs per listener per frame for Blend + KneeYaw (two scans of 223 rows; noisy container) 
+INFO  25.4 µs per frame for step + Look + 2 seated scans + Solve (noisy container)
+INFO  1.69 µs per listener per frame for Blend + KneeYaw (two scans of 223 rows; noisy container) 
 PASS  knee yaw loop -0.136..0.136 rad over 30 s
 PASS  paused for 2 s: listener pose identical (photo freeze)
 PASS  same history from reset: listener pose identical (F9 rebuild)

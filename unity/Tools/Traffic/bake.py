@@ -59,7 +59,7 @@ def fit(*parts, radius=10.8, bends=()):
 def lanes():
     # The northbound carriageway narrows at the parked cars before the
     # Ostrovského turn. Leave the tram corridor before it pinches again.
-    yield 'Radlická', 1, 88, 11.6, [(697, 1), (812, -1)], fit(
+    yield 'Radlická', 3, 88, 11.6, [(697, 1), (812, -1)], fit(
         chain(25, 10, right=1.65), chain(605, right=1.65),
         chain(442, end=289, right=[(0,1.72), (171,1.72), (202,.4), (219,-.52),
                                   (253,-.52), (272,1.2), (289,1.1)]),
@@ -85,14 +85,14 @@ def lanes():
     yield 'Kroupova', 4, 44, 6.55, [], fit(
         chain(106, start=12, end=175, right=[(0,-1.15), (31,-1.15), (55,.65), (111,.7), (150,.55)]),
         radius=3.5)
-    yield 'Kováků', 0, 60, 7.25, [(189, 1)], fit(
+    yield 'Kováků', 2, 60, 7.25, [(189, 1)], fit(
         chain(-295, start=12, right=1.15), chain(-178, start=86, end=139, right=1.18),
         radius=11.5, bends=[(186.5,-2.3,7.2)])
 
     # Use the one-way right-turn link, then keep right down Nádražní.
     # Stay right on both arms of the second turn so the GT can pass.
     terminal = TERMINAL['street']
-    yield 'Ostrovského', 5, 39, 8.3, [(139, 1), (227, 1)], fit(
+    yield 'Ostrovského', 1, 39, 8.3, [(139, 1), (227, 1)], fit(
         chain(0, end=134, right=[(100,1.48), (134,.3)], roads=terminal),
         chain(6, right=-.55, roads=terminal),
         chain(4, start=37.2, right=[(37,.5), (60,1.55), (85,1.55), (109,.4)], roads=terminal),
@@ -112,7 +112,7 @@ def lanes():
     # first lane. Between the kerb-side fleet cars at 326 m and 371-384 m and
     # the street-running tram there is no room for a car, so start after the
     # last of them. Stop before the parked pair on the final section.
-    yield 'Radlická to Anděl', 4, 20, 9.7, [], fit(
+    yield 'Radlická to Anděl', 3, 20, 9.7, [], fit(
         chain(442, start=392, end=564, right=2.3), radius=8)
 
     # Křížová in both directions on its two-way section. Fleet cars are
@@ -120,7 +120,7 @@ def lanes():
     # stops behind the next one as if giving way. The GT line runs on the
     # centre of this 7 m street, so both cars keep hard right and pass the
     # line with less than the usual margin (NARROW_ROUTE_GAP).
-    yield 'Křížová downhill', 1, 30, 9.7, [], fit(
+    yield 'Křížová downhill', 3, 30, 9.7, [], fit(
         chain(182, start=318, right=2.25), chain(854, end=264, right=2.25), radius=5)
     yield 'Křížová uphill', 0, 40, 9.7, [], fit(
         chain(-854, start=206, right=2.25), chain(-182, end=14, right=2.25), radius=5)

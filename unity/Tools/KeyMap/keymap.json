@@ -247,7 +247,7 @@
    ],
    "action": "Indicator right",
    "sheet": "Car",
-   "reads": 5
+   "reads": 6
   },
   {
    "key": "E",
@@ -255,7 +255,7 @@
     "foot",
     "indoors"
    ],
-   "action": "Use: door, bench, flat, tram, object",
+   "action": "Use: door, bench, flat, tram, object, take a parked car",
    "sheet": "Walk"
   },
   {
@@ -696,6 +696,24 @@
    "reads": 1
   },
   {
+   "key": "LeftBracket",
+   "contexts": [
+    "play"
+   ],
+   "action": "Cycle driving feel: Standard, Arcade, Heavy, Drift",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
+   "key": "RightBracket",
+   "contexts": [
+    "play"
+   ],
+   "action": "Cycle chase-camera feel: Standard, Action, Cinematic, Locked",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
    "key": "F7",
    "contexts": [
     "play"
@@ -733,6 +751,73 @@
    "action": "Lived-in or tidy Anděl",
    "sheet": "World",
    "pending": "PR 378",
+   "reads": 1
+  },
+  {
+   "key": "Semicolon",
+   "contexts": [
+    "play"
+   ],
+   "action": "City ambience on or off",
+   "sheet": "World",
+   "pending": "PR 398",
+   "reads": 1
+  },
+  {
+   "key": "F11",
+   "contexts": [
+    "play"
+   ],
+   "action": "Photo-selling odd job on or off",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "F12",
+   "contexts": [
+    "play"
+   ],
+   "action": "Picture quality Low, High or Ultra",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "Period",
+   "contexts": [
+    "car",
+    "foot"
+   ],
+   "action": "Minimap: heading up, north up or off",
+   "sheet": "Look",
+   "reads": 1
+  },
+  {
+   "key": "Comma",
+   "contexts": [
+    "car",
+    "foot"
+   ],
+   "action": "Minimap zoom: 90, 140 or 220 m across",
+   "sheet": "Look",
+   "reads": 1
+  },
+  {
+   "key": "Backspace",
+   "contexts": [
+    "car",
+    "foot"
+   ],
+   "action": "Delivery job: take or hand back a parcel",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "End",
+   "contexts": [
+    "play"
+   ],
+   "action": "Taxi duty on or off",
+   "sheet": "World",
    "reads": 1
   }
  ]

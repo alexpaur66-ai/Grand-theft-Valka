@@ -194,6 +194,7 @@ static partial class Program
         var audio = new DriveSound();
         var view = new FlatView(art,lens,new Transform());
         MapPins(view);
+        view.Sales.Enabled = false;   // the print-shop loop below is the original menu; the photo job has its own section
         string E(bool shift=false) => view.Use(outside,c,audio,shift);
         void CheckBedroom(bool wasOn)
         {
@@ -303,6 +304,36 @@ static partial class Program
         Go(view.Person,view.Inside.At(0,3.6f),step:()=>view.Step(Dt));
         Go(view.Person,view.Inside.At(0,.65f),step:()=>view.Step(Dt));
         Check(E().Contains("Back outside") && view.Inside == null,"Could not leave the shop at its door");
+
+        // The photo job: switched on again, a framed photo of a listed view
+        // is quoted, and the counter menu ends in "Sell photos".
+        {
+            int before = view.Wallet.Crowns;
+            Check(view.NotePhoto("Anděl glass","Afternoon") == -1 && view.Sales.Waiting == 0,"Switched-off photo job recorded a photo");
+            Check(view.TogglePhotoJob().StartsWith("Photo job on") && view.Sales.Enabled,"F11 did not switch the photo job on");
+            Check(view.NotePhoto("Anděl glass","Afternoon") == 90 && view.NotePhoto("Anděl shops","Blue hour") == 110,"Photo job quotes are wrong");
+            Check(E().Contains("Fotografie") && view.InShop,"Cannot re-enter the shop for the photo job");
+            ToCounter();
+            Check(view.Prompt(outside).Contains("sell photos"),"Counter prompt does not mention selling");
+            Check(E().Contains("Choose"),"Counter did not open its menu with the job on");
+            string stop = "";
+            for (int i = 0; i < 6 && stop != "Sell photos"; i++) stop = view.NextShopPhoto();
+            Check(stop == "Sell photos" && view.ChoosingPrint && view.Prompt(outside).Contains("Sell 2 photos for 200 Kč"),
+                "T did not reach the sell choice with its total");
+            Check(shopFrame.Texture == second,"Choosing to sell changed the print on the wall");
+            string sold = E();
+            Check(sold.Contains("Sold 2 photos") && view.Wallet.Crowns == before + 200 && !view.ChoosingPrint,"Selling did not pay into the Wallet");
+            Check(shopFrame.Texture == second,"Selling changed the print on the wall");
+            E();
+            string again = "";
+            for (int i = 0; i < 6 && again != "Sell photos"; i++) again = view.NextShopPhoto();
+            Check(E().Contains("Fotografie only buys") && view.Wallet.Crowns == before + 200,"A second sale with nothing waiting paid out");
+            Check(view.TogglePhotoJob() == "Photo job off" && !view.Prompt(outside).Contains("sell"),"Photo job did not switch off at the counter");
+            view.Sales.Enabled = false;
+            Go(view.Person,view.Inside.At(0,3.6f),step:()=>view.Step(Dt));
+            Go(view.Person,view.Inside.At(0,.65f),step:()=>view.Step(Dt));
+            Check(E().Contains("Back outside") && view.Inside == null,"Could not leave the shop after the photo job");
+        }
 
         // Use the same view that ResetTo keeps alive through travel or R.
         var remembered = new Dictionary<string,Texture2D>();

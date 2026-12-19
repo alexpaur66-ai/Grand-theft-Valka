@@ -28,9 +28,12 @@
     <Compile Include="$(Root)/Sound/TramTraction.cs" Condition="'$(Patched)' == 'true'" />
     <Compile Include="$(Root)/Sound/TramMotor.cs" Condition="'$(LiveMotor)' == 'true'" />
     <Compile Include="$(Root)/Sound/GarageReflection.cs" />
+    <Compile Include="$(Root)/Sound/PassageEcho.cs" />
+    <Compile Include="$(Root)/Sound/PassageEcho.g.cs" />
     <Compile Include="$(Root)/Sound/GardenBirdSound.cs" />
     <Compile Include="$(Root)/Sound/MorningWakeSound.cs" />
     <Compile Include="$(Root)/Sound/MorningSites.g.cs" />
+    <Compile Include="$(Root)/Sound/CityAmbienceSound.cs" />
     <Compile Include="$(Root)/Sound/ParkedBusSound.cs" />
     <Compile Include="$(Root)/Sound/RainSound.cs" />
     <Compile Include="$(Root)/Sound/DriveWaves.cs" />

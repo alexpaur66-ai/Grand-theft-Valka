@@ -16,6 +16,7 @@ namespace PragueDrive
         [Serializable]
         sealed class Result
         {
+            public string build;
             public string status;
             public string reason;
             public int width;
@@ -122,6 +123,7 @@ namespace PragueDrive
             Application.logMessageReceived -= CountRuntimeErrors;
             if (failure == null && result.runtimeErrors > 0) failure = "runtime_errors";
             result.timing = PragueSmokeChecks.MeasureTiming(frameTimes);
+            result.build = BuildStamp.Label;
             result.status = failure == null ? "pass" : "fail";
             result.reason = failure ?? "";
             try
