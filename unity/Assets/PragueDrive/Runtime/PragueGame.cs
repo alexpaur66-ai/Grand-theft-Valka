@@ -322,6 +322,7 @@ namespace PragueDrive
                             break;
                         case 5:
                             art.Load("Architecture/Distance", transform);
+                            art.Load("Architecture/FarBand", transform);
                             Status = "Hanging the street signs";
                             break;
                         case 6:
