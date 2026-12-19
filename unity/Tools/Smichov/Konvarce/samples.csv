@@ -157,7 +157,7 @@ route,2145.0,left,66.62,-1853.63,bare,,0,residential
 route,2145.0,right,66.62,-1853.63,bare,,0,forest
 route,2146.0,left,65.86,-1854.27,bare,,0,residential
 route,2146.0,right,65.86,-1854.27,bare,,0,forest
-route,2147.0,left,65.10,-1854.92,bare,,0,residential
+route,2147.0,left,65.10,-1854.92,fixture,5.1,0,residential
 route,2147.0,right,65.10,-1854.92,bare,,0,forest
 route,2148.0,left,64.33,-1855.57,bare,,0,residential
 route,2148.0,right,64.33,-1855.57,bare,,0,forest
@@ -454,7 +454,7 @@ route,2293.0,right,-73.68,-1852.63,bare,,0,residential
 route,2294.0,left,-74.64,-1852.91,bare,,0,residential
 route,2294.0,right,-74.64,-1852.91,bare,,0,residential
 route,2295.0,left,-75.60,-1853.19,bare,,0,residential
-route,2295.0,right,-75.60,-1853.19,bare,,0,residential
+route,2295.0,right,-75.60,-1853.19,fixture,13.5,0,residential
 route,2296.0,left,-76.55,-1853.51,building,14.5,0,residential
 route,2296.0,right,-76.55,-1853.51,bare,,0,residential
 route,2297.0,left,-77.42,-1854.00,building,14.4,0,residential
