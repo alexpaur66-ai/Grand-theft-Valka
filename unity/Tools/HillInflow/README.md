@@ -5,7 +5,7 @@ Until now nobody walked or drove into the two hill streets from outside. The 70-
 - **Walkers** who arrive from Křížová and from the Pod Děvínem junction and walk the mapped pavements, the stair and the streets.
 - **Rare local cars** on the one-way Na Konvářce climb from Křížová, and on Pod Závěrkou from the Pod Děvínem junction.
 
-Everything is code and generated data. It does not touch `Houses.bytes`, `Ground.bytes`, `Lanes.csv`, `Promenades.csv`, or the files owned by other threads (`StreetLife.cs`, `StreetCrowd.cs`, `StreetTraffic.cs`, `StreetVehicles.cs`, `PragueGame.cs`). The three hooks those files need are in [`wiring.patch`](#wiring) and are not applied by this change.
+Everything is code and generated data. It does not touch `Houses.bytes`, `Ground.bytes`, `Lanes.csv`, `Promenades.csv`, or the files owned by other threads (`StreetLife.cs`, `StreetCrowd.cs`, `StreetTraffic.cs`, `StreetVehicles.cs`, `PragueGame.cs`). The hooks those files needed are listed under [Wiring](#wiring) and are now applied.
 
 ```sh
 python3 -m pip install numpy shapely                           # as Tools/Traffic
@@ -85,15 +85,17 @@ OpenStreetMap puts route 120 at the Pod Děvínem A/B stops (163,-2136) and (125
 
 ## Wiring
 
-`DomovyWaiting` takes an optional `HillInflow`, and `Runtime/PragueGame.HillClimb.cs` holds the car hooks. Neither does anything until the lines in [`wiring.patch`](wiring.patch) are applied to the files other threads are changing:
+**Wired.** With #374 (`companionTiers`) on main the hooks are applied, so the flow is live in the game:
 
 | File | Line |
 | --- | --- |
-| `Crowd/StreetCrowd.cs` | `new DomovyWaiting(..., returnTrack.text, new HillInflow(ground))` |
+| `Crowd/StreetCrowd.cs` | `new DomovyWaiting(..., returnTrack.text, CompanionTiers, new HillInflow(ground))` |
 | `Runtime/PragueGame.cs` | `SetUpHillClimb();` after the `WalkModel` is created, `MakeRoomHillClimb();` after `vehicles.MakeRoom(Car)`, `StepHillClimb(dt, body);` after `vehicles.Step(Car, dt, body)`, `DisposeHillClimb();` before `art?.Dispose()` |
 | `Runtime/PragueGame.Replay.cs` | `SetHillClimbReplayHidden(hidden);` in `SetReplayActors` |
 
-The patch was made against `362c187` and applies with `git apply`. `PragueGame.HillClimb.cs` is Unity-only and has been reviewed, not compiled here (no Unity). Its hooks reuse `art`, `ground`, `vehicles`, `crowd`, `walk`, `Car`, `DriveTime` and `Data` as the neighbouring code does. `Replay.csproj` and `LiveCheck.csproj` compile `DomovyWaiting.cs`, so both now list the two new crowd files.
+`DomovyWaiting` takes `HillInflow` as its last optional parameter, after main's `companionTiers`, so callers that pass it name it (`inflow:`) or give the tiers first. [`wiring.patch`](wiring.patch) is the original diff against `362c187`; it no longer applies because the same lines are now in the tree, and it is kept as a record only.
+
+`PragueGame.HillClimb.cs` is Unity-only and has been reviewed, not compiled here (no Unity). Its hooks reuse `art`, `ground`, `vehicles`, `crowd`, `walk`, `Car`, `DriveTime` and `Data` as the neighbouring code does. `Replay.csproj` and `LiveCheck.csproj` compile `DomovyWaiting.cs`, so both now list the two new crowd files.
 
 ## Limits
 

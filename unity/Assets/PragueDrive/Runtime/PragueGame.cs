@@ -374,6 +374,7 @@ namespace PragueDrive
                         case 9:
                             crowd = new StreetCrowd(art, transform, ground, sight) { Knockdowns = true, Density = DefaultCrowdDensity };
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
+                            SetUpHillClimb();
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
                                 Places.AddWalkStop(stop.name, "Bench", stop.feet, "lavička");
@@ -438,6 +439,7 @@ namespace PragueDrive
             junctionPlayer.Reset();
             junction.Tick(0, false, SignalDaylight);
             vehicles.MakeRoom(Car);
+            MakeRoomHillClimb();
             platformDisplays.Reset();
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
@@ -1134,6 +1136,7 @@ namespace PragueDrive
             else junctionPlayer.Reset();
             junction.Tick(dt, false, SignalDaylight);
             vehicles.Step(Car, dt, body);
+            StepHillClimb(dt, body);
             SoundTrafficHorns();
             platformDisplays.Step(dt);
             if (OnTram) stopRequest.Update(PassengerTram.Doors);
@@ -1292,6 +1295,7 @@ namespace PragueDrive
             crowd?.Dispose();
             junction?.Dispose();
             trafficView?.Dispose();
+            DisposeHillClimb();
             art?.Dispose();
             if (film)
             {

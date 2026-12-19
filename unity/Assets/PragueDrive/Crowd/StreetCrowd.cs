@@ -214,7 +214,8 @@ namespace PragueDrive
             var stop = Resources.Load<TextAsset>("Crowd/DomovyStop");
             if (stop)
             {
-                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text, CompanionTiers);
+                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text, CompanionTiers,
+                                         new HillInflow(ground));
                 var exit = waiting.HidePoint;
                 waitingExit = new Vector3(exit.X, ground.Sample(exit.X, exit.Y).Height + 1.05f, exit.Y);
             }
