@@ -45,11 +45,11 @@ LOTS_REPLAY=1 python3 -B -m unittest discover -s unity/Tools/Fleet/Lots   # also
 python3 -I unity/Tools/Fleet/Lots/fetch.py           # re-download the OSM ways (network), keeps the plan notes
 ```
 
-`bays.json` was made on current `main` (72 street cars). After #397 merges the Křížová "design" cars take one bay from 1477394989, so `--check` then reports it out of date until `--write` is run again. That is expected: bays also depend on the tree, fixture and house collisions that #384 and #407 change, so the bake step reruns the placer last.
+`bays.json` was made on `main` at 0848459 (79 fleet cars, #384 already merged). Bays also depend on the tree, fixture and house collisions that #407 and #411 change, so `--check` goes stale when they land and the bake step reruns the placer last.
 
 ## Follow-ups
 
-- #397 places four "design" cars on the east Křížová kerb at x 137–147, z −1731…−1703. OSM maps real parking on that strip, so the design cars are probably redundant. With the strip paved, the kerb moves out and one of them fails its edge rule and drops on its own (found in the dry run). Dropping all four design rows from `survey_rows.py` would give 1477394989 its full strip.
-- Parked.bytes grows by about 4 MB (8.4 MB to 12.5 MB) with 41 more cars in the dry run. Check the memory on the PC build.
+- Two lots stay small or empty on purpose (steep game terrain, no levelling; Saša's call via the coordinator).
+- Parked.bytes grew by about 4 MB (8.4 MB to 12.5 MB) with 41 more cars in a dry run on the earlier #397 tree. Check the memory on the PC build.
 
 Data (c) OpenStreetMap contributors, ODbL 1.0. See [SOURCE.md](SOURCE.md).

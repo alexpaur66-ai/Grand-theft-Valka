@@ -1,6 +1,6 @@
-# Bake steps, after #397 and #384 have merged
+# Bake steps, after #407 and #411 have merged
 
-Three small edits, kept as diffs because the files are held by other PRs. All apply to the tree as it will be after #397 (`3-parking-plan.diff`) and to current `main` (the other two). Dry run done on a scratch copy of #397's head `9c2b74f4` plus these three diffs, with `lots.py --write` run there first.
+Three small edits, kept as diffs because the files are held by other PRs. All three apply to current `main` (`git apply --check`, 0848459). The dry run below was done earlier, on a scratch copy of #397's head `9c2b74f4` (since closed; #384 landed the same cars on main).
 
 | Diff | File | What it does |
 | --- | --- | --- |
@@ -8,11 +8,11 @@ Three small edits, kept as diffs because the files are held by other PRs. All ap
 | [hooks/2-street-tile-pieces.diff](hooks/2-street-tile-pieces.diff) | `Smichov/street.py` | `tile_pieces` uses the extended layers on tiles the lots touch. Without it `street.py` stops with `ValueError: asphalt` (area discrepancy 967 m², because only DriveLinks tiles used the extended layers) |
 | [hooks/3-parking-plan.diff](hooks/3-parking-plan.diff) | `Fleet/parking.py` | `plan()` adds `lot_sites.lot_bays(...)` after the hill and survey cars. It refuses a stale `bays.json` |
 
-`check.py` needs no change: it already allows any street after the hill cars (#397's edit).
+`check.py` needs no change: it already allows any street after the hill cars.
 
 ## Order
 
-1. #379, #384, #407, #397, #401 merged, in the queue order.
+1. The queue ahead of this one merged: #407 (edge houses), then #411 (city tree trunks).
 2. Apply the three diffs. `street.py` hunk 2 is four lines; if #384 moved the context, redo it by hand.
 3. `python3 -B unity/Tools/Fleet/Lots/lots.py --write` (the placer reads the new tree, fixture and house collisions) and commit `bays.json`.
 4. `python3 -B unity/Tools/Fleet/build.py`, then `python3 -B unity/Tools/Smichov/street.py`, then `python3 -B unity/Tools/Fleet/check.py`.
