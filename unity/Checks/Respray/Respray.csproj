@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/PragueDrive/Economy/Wallet.cs" />
+    <Compile Include="../../Assets/PragueDrive/Economy/Respray/RespraySession.cs" />
+    <Compile Include="../../Assets/PragueDrive/Runtime/GtPaint.cs" />
+    <Compile Include="../../Assets/PragueDrive/Vehicles/Damage/DentModel.cs" />
+    <Compile Include="../GtPaint/PaintStub.cs" />
+  </ItemGroup>
+</Project>

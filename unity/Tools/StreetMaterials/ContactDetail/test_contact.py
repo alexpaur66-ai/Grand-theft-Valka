@@ -99,7 +99,7 @@ class Production(unittest.TestCase):
     def test_scope_and_bindings(self):
         library = (ASSETS / 'Packs/MeshLibrary.cs').read_text()
         shader = SHADER.read_text()
-        self.assertIn('RoadContactFinish = 16;', library)
+        self.assertIn('RoadContactFinish = 16, TramSaloonFinish = 17;', library)
         self.assertIn('RoadContactFinish = 16;', shader)
         self.assertIn('"Smichov/Asphalt" when roadContact && pack == "Smichov/Street"'
                       ' && item.name != "asphalt Pod Děvínem garage"', library)

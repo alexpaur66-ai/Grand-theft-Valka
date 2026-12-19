@@ -7,7 +7,7 @@
     <PD>../../Assets/PragueDrive</PD>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(PD)/Geography/*.cs;$(PD)/Simulation/*.cs;$(PD)/Wayfinding/*.cs;$(PD)/DistrictMap/*.cs;$(PD)/Walking/*.cs;$(PD)/Flats/*.cs" />
+    <Compile Include="$(PD)/Economy/Wallet.cs;$(PD)/Geography/*.cs;$(PD)/Simulation/*.cs;$(PD)/Wayfinding/*.cs;$(PD)/DistrictMap/*.cs;$(PD)/Walking/*.cs;$(PD)/Flats/*.cs" />
     <Compile Include="$(PD)/StreetNames/StreetNames.cs;$(PD)/StreetSearch/StreetSearch.cs;$(PD)/MapView/MapCamera.cs;$(PD)/Photo/PhotoWalk.cs;$(PD)/Photo/PhotoCamera.cs" />
     <None Include="$(PD)/Resources/Flats/*Plan.csv;$(PD)/Resources/Smichov/Ground.bytes;$(PD)/Resources/Smichov/Route.csv;$(PD)/Resources/Smichov/WalkSteps.csv;$(PD)/Resources/Names/*.txt"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

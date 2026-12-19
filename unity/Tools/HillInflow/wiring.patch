@@ -1,0 +1,61 @@
+diff --git a/unity/Assets/PragueDrive/Crowd/StreetCrowd.cs b/unity/Assets/PragueDrive/Crowd/StreetCrowd.cs
+index 245cf1e0..6566c885 100644
+--- a/unity/Assets/PragueDrive/Crowd/StreetCrowd.cs
++++ b/unity/Assets/PragueDrive/Crowd/StreetCrowd.cs
+@@ -210,7 +210,7 @@ namespace PragueDrive
+             var stop = Resources.Load<TextAsset>("Crowd/DomovyStop");
+             if (stop)
+             {
+-                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text);
++                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text, new HillInflow(ground));
+                 var exit = waiting.HidePoint;
+                 waitingExit = new Vector3(exit.X, ground.Sample(exit.X, exit.Y).Height + 1.05f, exit.Y);
+             }
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs
+index 93eef34e..2fe45673 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.Replay.cs
+@@ -117,6 +117,7 @@ namespace PragueDrive
+         void SetReplayActors(bool hidden)
+         {
+             crowd.SetReplayHidden(hidden);
++            SetHillClimbReplayHidden(hidden);
+             if (hidden) return;
+             platformDisplays.Show(platformDisplays.Live);
+             trafficView.SetReplayHidden(false);
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+index a3756ef1..2d7e226f 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+@@ -368,6 +368,7 @@ namespace PragueDrive
+                         case 9:
+                             crowd = new StreetCrowd(art, transform, ground, sight) { Knockdowns = true };
+                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
++                            SetUpHillClimb();
+                             seats = new StreetSeats(Data("Benches").text);
+                             foreach (var stop in seats.Featured)
+                                 Places.AddWalkStop(stop.name, "Bench", stop.feet, "lavička");
+@@ -431,6 +432,7 @@ namespace PragueDrive
+             junctionPlayer.Reset();
+             junction.Tick(0, false, SignalDaylight);
+             vehicles.MakeRoom(Car);
++            MakeRoomHillClimb();
+             platformDisplays.Reset();
+             trafficView.Sync(DriveTime);
+             crowd.Rain = rain;
+@@ -1124,6 +1126,7 @@ namespace PragueDrive
+             else junctionPlayer.Reset();
+             junction.Tick(dt, false, SignalDaylight);
+             vehicles.Step(Car, dt, body);
++            StepHillClimb(dt, body);
+             SoundTrafficHorns();
+             platformDisplays.Step(dt);
+             if (OnTram) stopRequest.Update(PassengerTram.Doors);
+@@ -1276,6 +1279,7 @@ namespace PragueDrive
+             crowd?.Dispose();
+             junction?.Dispose();
+             trafficView?.Dispose();
++            DisposeHillClimb();
+             art?.Dispose();
+             if (film)
+             {

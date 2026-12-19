@@ -1,0 +1,175 @@
+{
+ "lamps": [
+  {
+   "x": -79.0,
+   "z": -1942.3,
+   "basis": "design",
+   "station_m": 14.0,
+   "radius_m": 4.6,
+   "id": "PZ-D01"
+  },
+  {
+   "x": -97.7,
+   "z": -1910.1,
+   "basis": "design",
+   "station_m": 51.2,
+   "radius_m": 4.6,
+   "id": "PZ-D02"
+  },
+  {
+   "x": -122.9,
+   "z": -1881.3,
+   "basis": "aerial",
+   "station_m": 88.4,
+   "radius_m": 3.4,
+   "id": "PZ-L2"
+  },
+  {
+   "x": -142.5,
+   "z": -1866.4,
+   "basis": "aerial",
+   "station_m": 113.6,
+   "radius_m": 3.4,
+   "id": "PZ-L1"
+  },
+  {
+   "x": -139.0,
+   "z": -1835.1,
+   "basis": "design",
+   "station_m": 153.1,
+   "radius_m": 4.6,
+   "id": "PZ-D03"
+  },
+  {
+   "x": -103.9,
+   "z": -1819.8,
+   "basis": "design",
+   "station_m": 192.6,
+   "radius_m": 4.6,
+   "id": "PZ-D04"
+  },
+  {
+   "x": -64.7,
+   "z": -1816.1,
+   "basis": "aerial",
+   "station_m": 232.2,
+   "radius_m": 3.4,
+   "id": "PZ-L3"
+  },
+  {
+   "x": -41.3,
+   "z": -1810.0,
+   "basis": "aerial",
+   "station_m": 256.5,
+   "radius_m": 3.4,
+   "id": "PZ-L4"
+  },
+  {
+   "x": -25.8,
+   "z": -1812.2,
+   "basis": "aerial",
+   "station_m": 270.7,
+   "radius_m": 3.4,
+   "id": "PZ-L5"
+  },
+  {
+   "x": 2.2,
+   "z": -1802.2,
+   "basis": "design",
+   "station_m": 300.4,
+   "radius_m": 4.6,
+   "id": "PZ-D05"
+  },
+  {
+   "x": 28.6,
+   "z": -1787.0,
+   "basis": "aerial",
+   "station_m": 330.0,
+   "radius_m": 3.4,
+   "id": "PZ-L6"
+  },
+  {
+   "x": 41.4,
+   "z": -1766.2,
+   "basis": "design",
+   "station_m": 363.2,
+   "radius_m": 4.6,
+   "id": "PZ-D06"
+  }
+ ],
+ "signs": [
+  {
+   "id": "SG-1",
+   "sign": "giveway",
+   "x": -81.7,
+   "z": -1953.1,
+   "face_deg": 329.9,
+   "outward_deg": 239.9,
+   "station_m": 365.2,
+   "basis": "design",
+   "note": "Photo c06 shows a give-way triangle (seen from behind) at the street start. Pole position and side placed by design."
+  },
+  {
+   "id": "SG-2",
+   "sign": "parking",
+   "x": -107.6,
+   "z": -1828.1,
+   "face_deg": 263.2,
+   "outward_deg": 173.2,
+   "station_m": 188.0,
+   "basis": "design",
+   "note": "Photo c02 shows a blue P near mid street. Pole position placed by design."
+  },
+  {
+   "id": "SG-3",
+   "sign": "bend_slippery",
+   "x": -52.7,
+   "z": -1845.2,
+   "face_deg": 81.9,
+   "outward_deg": 351.9,
+   "station_m": 202.9,
+   "basis": "design",
+   "note": "Photo c17 shows bend and slippery-road triangles on one pole. Pole position placed by design 36 m before the left hairpin."
+  },
+  {
+   "id": "SG-4",
+   "sign": "giveway",
+   "x": -32.0,
+   "z": -1958.3,
+   "face_deg": 2.2,
+   "outward_deg": 272.2,
+   "station_m": 352.5,
+   "basis": "design",
+   "note": "Photo c17 reports a give-way sign at the top; its position is not known. Placed by design where the one-way street ends at Pod Děvínem."
+  },
+  {
+   "id": "SG-5",
+   "sign": "truck_ban",
+   "x": 98.3,
+   "z": -1792.9,
+   "face_deg": 47.1,
+   "outward_deg": 317.1,
+   "station_m": 9.0,
+   "basis": "design",
+   "note": "Photos c03 and c04 show the truck ban with a plate at the Křížová junction. Pole position placed by design 9 m inside the street."
+  }
+ ],
+ "bins": [
+  {
+   "id": "BN-1",
+   "type": "brown",
+   "x": -91.6,
+   "z": -1818.3,
+   "basis": "design",
+   "note": "Photo c02 shows one brown organic-waste bin on the Pod Závěrkou pavement. Position placed by design."
+  },
+  {
+   "id": "BN-2",
+   "type": "green",
+   "x": 87.0,
+   "z": -1841.1,
+   "basis": "design",
+   "note": "Photo c03 shows a green bin at the Křížová stop. Placed by design beside OSM node 7316216209."
+  }
+ ]
+}

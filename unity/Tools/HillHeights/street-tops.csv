@@ -1,0 +1,29 @@
+# Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. Sheet Prah 7-3, file dated 2023-04-06. https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
+# Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheet PRAH73, S-JTSK / Bpv, release 19 January 2026. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
+# Model and terrain inputs under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Target ids and clipping outlines © OpenStreetMap contributors. Derived database under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/ .
+# Changes made: roof faces clipped to the project outlines, heights in metres above the median lidar ground on each outline. Leads from overlapping footprints, not verified houses. See README.md.
+# Targets from street-targets.csv. No deleted-way check ran for them.
+target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,ground_low_m,ground_high_m,base_gap_m,roof_cover,iou,spill,buildings,shared,model_month
+35184422304178,lead,high,,13.3,8.1,8.0,0.00,260.4,-0.5,2.4,-0.2,1.00,0.88,0.00,1,1,200908
+35184422304174,lead,medium,loose_outline,13.2,9.6,9.4,0.00,242.7,-1.1,2.2,-0.2,1.00,0.72,0.00,1,1,200908
+35184422304181,hold,,low_shifted_cover,,,,,,,,,1.00,0.77,0.00,1,1,
+35184422304180,lead,high,,11.2,6.8,6.7,0.00,238.4,-0.5,2.4,0.0,0.97,0.91,0.00,1,1,200908
+35184422304125,lead,high,,14.2,10.3,10.2,0.00,238.4,-2.4,1.1,0.2,1.00,0.92,0.00,1,1,200908
+35184422304422,lead,medium,loose_outline,11.1,6.4,6.4,0.00,260.0,-3.5,1.9,-0.2,0.98,0.64,0.00,1,1,200908
+35184422304417,lead,high,,15.5,11.5,11.5,0.00,240.3,-1.0,2.0,0.2,1.00,0.93,0.00,1,1,200908
+35184422304423,lead,high,,11.3,5.9,1.2,0.28,253.8,-1.9,3.3,0.0,0.93,0.81,0.00,1,1,200908
+35184422304419,hold,,moves_with_outline,,,,,,,,,0.94,0.88,0.00,1,1,
+35184422304426,lead,high,,15.2,11.2,10.5,0.00,240.6,-0.3,2.4,-0.5,0.97,0.81,0.00,1,1,200908
+35184422304275,lead,high,,13.9,10.0,9.9,0.13,248.0,-2.0,1.4,0.3,0.98,0.94,0.00,1,1,200908
+35184422304424,lead,high,,12.7,7.1,7.0,0.00,232.2,-1.1,2.6,-0.1,1.00,0.86,0.00,1,1,200908
+35184422304280,hold,,low_shifted_cover,,,,,,,,,0.90,0.87,0.00,1,1,
+35184422304293,lead,high,,9.8,7.4,7.3,0.00,251.1,-2.5,1.1,0.2,0.98,0.89,0.00,1,1,200908
+35184422304297,lead,medium,loose_outline,8.8,8.8,8.8,1.00,259.5,-1.5,1.4,-0.6,0.94,0.52,0.00,1,1,200908
+35184422304295,lead,medium,loose_outline,12.2,9.7,6.3,0.07,250.8,-0.4,0.0,-1.3,0.95,0.78,0.00,1,1,200908
+35184422304288,lead,high,,10.7,6.1,5.4,0.20,256.1,-3.0,2.1,0.0,1.00,0.86,0.00,1,1,200908
+35184422304442,lead,high,,13.3,9.4,9.0,0.00,256.5,-2.3,2.0,-0.3,0.99,0.85,0.02,1,1,200908
+35184422304437,hold,,low_roof_cover,,,,,,,,,0.77,0.68,0.00,1,1,
+35184422304436,lead,high,detail_above_roof,13.1,9.9,9.4,0.22,259.3,-3.3,1.0,-1.0,1.00,0.88,0.01,1,1,200908
+35184422304439,lead,high,,12.0,8.9,8.2,0.22,259.6,-1.5,1.6,-0.8,0.90,0.81,0.00,1,1,200908
+35184422304179,lead,medium,loose_outline,12.9,8.5,8.5,0.00,248.6,-0.5,2.0,0.1,0.98,0.78,0.00,1,1,200908
+35184422304185,lead,medium,loose_outline,15.0,11.2,11.1,0.00,236.2,-1.5,1.4,-0.5,1.00,0.79,0.00,1,1,200908

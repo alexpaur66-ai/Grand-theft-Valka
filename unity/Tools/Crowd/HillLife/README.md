@@ -11,7 +11,7 @@ python3 -I -m unittest discover -s unity/Tools/Crowd/HillLife -v
 python3 -I unity/Tools/Crowd/HillLife/hill_life.py --cost   # current resident pack
 ```
 
-Placement uses the first 216 production rows, the installed ground and walk steps, the crowd generator's map layers and route samples, and `Konvarce/passable.json`. Rebuilding against the installed 221 rows uses the same baseline. `--cost` reads `Crowd/Residents.bytes`, or accepts a path to a different wardrobe pack.
+Placement uses the first 216 production rows, the installed ground and walk steps, the crowd generator's map layers and route samples, and `Konvarce/passable.json`. Rebuilding against the installed rows (221, or 223 with the two DomovyLife/Pavement bench-conversation rows after them) uses the same baseline, and `--check` compares only rows 216–220. `--cost` reads `Crowd/Residents.bytes`, or accepts a path to a different wardrobe pack.
 
 ## Where the hill is empty (215)
 

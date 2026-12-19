@@ -40,7 +40,12 @@ def main():
                       help="rebuild hooks.diff from the supplied pre-queue StreetTraffic.cs")
     args = parser.parse_args()
     stepout = runpy.run_path(str(PATCH.parent.parent / "StepOut" / "apply_patch.py"))
-    queued = stepout["baseline_sources"]()
+    try:
+        queued = stepout["baseline_sources"]()
+    except stepout["SourceMoved"] as moved:
+        # The post-QueueGaps sources come from reversing StepOut's hooks.diff.
+        print("QueueGaps hooks.diff is already installed; " + stepout["MOVED"].split("; ", 1)[1])
+        sys.exit(0 if args.check else 1)
     compare = stepout["comparison_source"]
     after = queued[RELATIVE]
     if args.write_diff:
