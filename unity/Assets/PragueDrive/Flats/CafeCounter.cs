@@ -3,31 +3,6 @@ using System.Globalization;
 
 namespace PragueDrive
 {
-    // Money carried on foot for this session. There is no saving and no way
-    // to earn yet; odd jobs are a later packet. Amounts are whole crowns.
-    internal sealed class Wallet
-    {
-        internal const int Start = 400;
-        internal int Crowns { get; private set; } = Start;
-
-        internal bool Spend(int crowns)
-        {
-            if (crowns < 0) throw new ArgumentOutOfRangeException(nameof(crowns));
-            if (crowns > Crowns) return false;
-            Crowns -= crowns;
-            return true;
-        }
-
-        internal void Earn(int crowns)
-        {
-            if (crowns < 0) throw new ArgumentOutOfRangeException(nameof(crowns));
-            Crowns += crowns;
-        }
-
-        internal string Text => Format(Crowns);
-        internal static string Format(int crowns) => crowns.ToString(CultureInfo.InvariantCulture) + " Kč";
-    }
-
     // The fictional Plzeňská café. One order at a time: choose at the till,
     // pay, wait while it is made, pick it up from the end of the counter and
     // put it down at a table, or walk out with it. The menu and prices are
@@ -114,7 +89,7 @@ namespace PragueDrive
                     return Prompt(true, false, -1);
                 case Mode.Choosing when atTill:
                     var item = Choice;
-                    if (!wallet.Spend(item.Price))
+                    if (!wallet.Spend(item.Price, "Café: " + item.Name))
                         return $"Not enough money for the {item.Lower}    ·    wallet {wallet.Text}";
                     Order = item;
                     making = item.Making;

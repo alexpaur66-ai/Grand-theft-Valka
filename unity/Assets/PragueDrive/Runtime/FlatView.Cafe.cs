@@ -14,7 +14,7 @@ namespace PragueDrive
         CafeCounter cafe;
         string cafeNews = "";
 
-        internal readonly Wallet Wallet = new Wallet();
+        internal readonly Wallet Wallet = Wallet.Session;
         internal bool InCafe => Inside != null && Inside == visit.Cafe;
         internal bool ChoosingCafeItem => InCafe && cafe.State == CafeCounter.Mode.Choosing;
 

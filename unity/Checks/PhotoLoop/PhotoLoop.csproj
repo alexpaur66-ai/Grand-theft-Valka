@@ -6,7 +6,7 @@
     <DefineConstants>TRAM_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(Game)/Simulation/*.cs;$(Game)/Geography/*.cs;$(Game)/Walking/*.cs;$(Game)/Wayfinding/*.cs;$(Game)/FootRoute/*.cs"/>
+    <Compile Include="$(Game)/Economy/Wallet.cs;$(Game)/Simulation/*.cs;$(Game)/Geography/*.cs;$(Game)/Walking/*.cs;$(Game)/Wayfinding/*.cs;$(Game)/FootRoute/*.cs"/>
     <Compile Include="$(Game)/StreetSearch/StreetSearch.cs;$(Game)/StreetNames/StreetNames.cs;$(Game)/DistrictMap/*.cs"/>
     <Compile Include="$(Game)/Flats/FlatPlan.cs;$(Game)/Flats/CityLamp.cs;$(Game)/Flats/WallPrintRack.cs;$(Game)/Photo/PhotoAlbum.cs"/>
     <Compile Include="$(Game)/Runtime/FlatView.WallPrint.cs;$(Game)/Runtime/WindowsXboxInput.cs;$(Game)/InputProfile/InputProfile.cs"/>
