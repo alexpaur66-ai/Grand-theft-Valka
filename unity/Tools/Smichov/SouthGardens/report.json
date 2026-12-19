@@ -231,7 +231,7 @@
   "osm_residential": true,
   "osm_scrub_m": 30.032,
   "lowest_below_grass_m": 0.1,
-  "highest_above_grass_m": 2.254,
+  "highest_above_grass_m": 2.259,
   "triangles": 2535,
   "stations": [
    142.8,
@@ -262,8 +262,8 @@
   "west": {
    "stations": 57,
    "planted_eye": [
-    45,
-    48
+    44,
+    47
    ],
    "built_eye": [
     1,

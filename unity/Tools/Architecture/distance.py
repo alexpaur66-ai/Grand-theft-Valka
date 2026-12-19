@@ -14,7 +14,7 @@ import random
 import numpy as np
 import shapely as sh
 
-from distance_map import Clearance, verified, OUTER, RES
+from distance_map import Clearance, verified, OUTER, RES, PROMOTED
 from distance_art import ART, REGIONS, SIZE, paint
 import distance_batches
 import distance_return
@@ -454,7 +454,8 @@ class District:
 
     def build(self):
         for record, site in self.sites:
-            self.house(record, site)
+            if record['id'] not in PROMOTED:  # drawn as a full house by Houses.bytes
+                self.house(record, site)
         return [batch.finish() for group in self.group.values() for batch in group]
 
 

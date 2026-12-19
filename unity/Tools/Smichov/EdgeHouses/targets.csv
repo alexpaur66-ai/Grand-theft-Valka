@@ -1,0 +1,26 @@
+# The 18 OSM building ways within 120 m of Pod Závěrkou or Na Konvářce that are not in Smichov/data/buildings.json (checked 2026-12-19).
+# action: promote = already drawn as a low-detail outer block (Architecture/distance-sites.json), becomes a full house in Houses.bytes
+#         new     = in no pack today (the pmtiles snapshot of 2026-10 predates the way, or the site was under 19 m2 after the 0.2 m recess)
+#         stay    = lies on or south of the ground edge at z -2160, remains an outer block
+#         hold    = not turned into a house here, reason given
+# top: measured = offer the lead from edge-tops.csv to model-heights.csv; skip = keep the generator height (reason in note)
+# Addresses are from street-survey/houses.csv (RUIAN address points); blank = no address point seen.
+way,action,address,top,note
+50215347,promote,Na Konvářce 1/1753,measured,house; Saša approved adding it 2026-12-19 15:35
+50215353,promote,Na Konvářce 2/1732,measured,house; Saša approved adding it 2026-12-19 15:35
+50215343,hold,,skip,hand-modelled bank garage in Architecture/distance.py (BANK_GARAGE, one bay with lintel and coping): Horizon/VYSEHRAD.md and PhotoWalk test_documented_vysehrad_sightlines depend on its height, and a generic Houses garage hides both spires. Stays an outer block
+50215345,stay,,measured,building=yes strip 12 m from the Na Konvářce south spur; lies south of z -2160 (centroid -2170)
+50215352,promote,,measured,house 60 m east of the street
+50215296,hold,,measured,residential block 76 m east of the street; its pad would move the terrain up to 2.75 m (700 cells) and Krížová and a sidewalk by 1.3-1.4 m: needs a road-grade decision first. Flip to promote to take it
+1375645468,promote,,measured,garage mapped 2025-04-07
+50215351,new,,measured,garage in the east cluster
+380929339,new,,measured,garage in the east cluster
+1375645469,new,,measured,garage mapped 2025-04-07
+1575348257,hold,,measured,garage mapped 2026-11-04; 6.2 m2 (30%) of it lies on the game's Pod Děvínem paving 5.8 m away: street/ground decision
+1575348258,hold,,measured,garage mapped 2026-11-04; 5.4 m2 (28%) of it lies on the game's Pod Děvínem paving 5.5 m away: street/ground decision
+1575468787,hold,,measured,garage mapped 2026-11-04 north of Pod Závěrkou; a plant stands in it: foliage.py --check-ground then fails with 'Sample outside the rendered ground' (the foliage queue would have to move or drop that plant first)
+28568820,hold,,measured,7873 m2 building=yes layer=1 levels=4 (RUIAN type 19): not a house; what it is stays unknown
+50215340,stay,,measured,crosses the ground edge
+50215341,stay,,measured,crosses the ground edge
+50215354,stay,,measured,crosses the ground edge
+50215355,stay,,measured,crosses the ground edge

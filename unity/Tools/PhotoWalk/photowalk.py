@@ -91,7 +91,9 @@ VIEWS = [
          brief='Use the longest lens from the verge where both spires clear the garage roof.',
          target=dict(kind='sky', points=[(982.86, y, -834.33) for y in (72.35, 77.35, 82.35, 87.35, 92.35)] +
                                         [(981.81, y, -851.19) for y in (72.35, 77.35, 82.35, 87.35, 92.35)]),
-         seed=(32.697, -2104.482), radius=6, distance=(0, 1e9)),
+         # Moved 2026-12-19: the edge houses (EdgeHouses/) pad the verge terrain up 0.6 m, so the old
+         # mark lost its clear ring; this one 7 m north-west keeps a 3 m clear ring.
+         seed=(26.697, -2098.482), radius=0, distance=(0, 1e9)),
     dict(id='konvarce-pankrac-dusk', district='Na Konvářce', look='blue_hour',
          landmark='Pankrác, City Tower', detail='the tower against the evening sky over the garages',
          brief='Look east from the hill at blue hour. Fill the upper half with the Pankrác skyline.',
