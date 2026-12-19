@@ -1,0 +1,428 @@
+{
+ "route_pin": "9ee85cdb84f1da1e83e0dce709e3aa67d7d9913d",
+ "osm_retrieved": "2026-12-17T08:12Z",
+ "licence": "Derived from OpenStreetMap data (c) OpenStreetMap contributors, ODbL 1.0",
+ "frame": "+X east, +Z north, metres; yaw 0 = sign face looks north, 90 = east",
+ "route_length_m": 652.33,
+ "stop_lines": {
+  "count": 0,
+  "stop_give_way_signal_nodes_on_legs": []
+ },
+ "tram_level_crossings_on_legs": [
+  7806115604,
+  7806115605
+ ],
+ "navigation_excluded_ways": [
+  992638337,
+  992638336
+ ],
+ "items": [
+  {
+   "kind": "street_plate",
+   "x": 219.758,
+   "z": -35.393,
+   "yaw": 351.412,
+   "ground_lidar_m": 190.671,
+   "s_m": 89.17,
+   "label": "Staropramenná",
+   "width": 1.15,
+   "height": 0.395,
+   "y_above_kerb": 2.39,
+   "faces": "approaching traffic on the new leg",
+   "travel_yaw": 171.412,
+   "evidence": {
+    "osm_ways": [
+     106483723
+    ],
+    "tag": "name=Staropramenná"
+   }
+  },
+  {
+   "kind": "street_plate",
+   "x": 239.6,
+   "z": -96.982,
+   "yaw": 261.972,
+   "ground_lidar_m": 190.666,
+   "s_m": 156.32,
+   "label": "Vrázova",
+   "width": 1.15,
+   "height": 0.395,
+   "y_above_kerb": 2.39,
+   "faces": "approaching traffic on the new leg",
+   "travel_yaw": 81.972,
+   "evidence": {
+    "osm_ways": [
+     27112458
+    ],
+    "tag": "name=Vrázova"
+   }
+  },
+  {
+   "kind": "street_plate",
+   "x": 341.682,
+   "z": -86.299,
+   "yaw": 350.618,
+   "ground_lidar_m": 190.978,
+   "s_m": 269.99,
+   "label": "Svornosti",
+   "width": 1.15,
+   "height": 0.395,
+   "y_above_kerb": 2.39,
+   "faces": "approaching traffic on the new leg",
+   "travel_yaw": 170.618,
+   "evidence": {
+    "osm_ways": [
+     27889955
+    ],
+    "tag": "name=Svornosti"
+   }
+  },
+  {
+   "kind": "street_plate",
+   "x": 346.281,
+   "z": -141.422,
+   "yaw": 83.874,
+   "ground_lidar_m": 190.791,
+   "s_m": 338.85,
+   "label": "Jindřicha Plachty",
+   "width": 1.42,
+   "height": 0.477,
+   "y_above_kerb": 2.39,
+   "faces": "approaching traffic on the new leg",
+   "travel_yaw": 263.874,
+   "evidence": {
+    "osm_ways": [
+     25919746
+    ],
+    "tag": "name=Jindřicha Plachty"
+   }
+  },
+  {
+   "kind": "street_plate",
+   "x": 90.967,
+   "z": -173.7,
+   "yaw": 173.002,
+   "ground_lidar_m": 194.506,
+   "s_m": 607.38,
+   "label": "Nádražní",
+   "width": 1.15,
+   "height": 0.395,
+   "y_above_kerb": 2.39,
+   "faces": "approaching traffic on the new leg",
+   "travel_yaw": 353.002,
+   "evidence": {
+    "osm_ways": [
+     1122408692,
+     57403672
+    ],
+    "tag": "name=Nádražní"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 223.121,
+   "z": -33.247,
+   "yaw": 177.684,
+   "ground_lidar_m": 190.672,
+   "s_m": 87.55,
+   "osm_node": 339038077,
+   "span_left": 2.942,
+   "span_right": 2.91,
+   "evidence": {
+    "osm_node": 339038077,
+    "tag": "crossing=uncontrolled, crossing:markings=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 233.857,
+   "z": -157.82,
+   "yaw": 260.838,
+   "ground_lidar_m": 190.803,
+   "s_m": 452.4,
+   "osm_node": 1511563738,
+   "span_left": 2.897,
+   "span_right": 2.897,
+   "evidence": {
+    "osm_node": 1511563738,
+    "tag": "crossing=uncontrolled, crossing:markings=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 245.86,
+   "z": -155.87,
+   "yaw": 262.346,
+   "ground_lidar_m": 190.63,
+   "s_m": 440.24,
+   "osm_node": 1511563744,
+   "span_left": 2.906,
+   "span_right": 2.901,
+   "evidence": {
+    "osm_node": 1511563744,
+    "tag": "crossing=uncontrolled, crossing:markings=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 241.596,
+   "z": -93.019,
+   "yaw": 82.028,
+   "ground_lidar_m": 190.649,
+   "s_m": 158.85,
+   "osm_node": 1511563746,
+   "span_left": 2.907,
+   "span_right": 2.899,
+   "evidence": {
+    "osm_node": 1511563746,
+    "tag": "crossing=uncontrolled, crossing:markings=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 231.261,
+   "z": -87.145,
+   "yaw": 172.151,
+   "ground_lidar_m": 190.696,
+   "s_m": 142.06,
+   "osm_node": 1511563747,
+   "span_left": 2.896,
+   "span_right": 2.903,
+   "evidence": {
+    "osm_node": 1511563747,
+    "tag": "crossing=uncontrolled, crossing:markings=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 337.464,
+   "z": -79.689,
+   "yaw": 82.176,
+   "ground_lidar_m": 191.059,
+   "s_m": 255.64,
+   "osm_node": 1511563754,
+   "span_left": 2.907,
+   "span_right": 2.897,
+   "evidence": {
+    "osm_node": 1511563754,
+    "tag": "crossing=uncontrolled, crossing:markings=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 98.242,
+   "z": -182.049,
+   "yaw": 257.813,
+   "ground_lidar_m": 194.516,
+   "s_m": 590.27,
+   "osm_node": 5216366052,
+   "span_left": 2.897,
+   "span_right": 2.914,
+   "evidence": {
+    "osm_node": 5216366052,
+    "tag": "crossing=marked, crossing:markings=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 348.62,
+   "z": -144.841,
+   "yaw": 266.228,
+   "ground_lidar_m": 190.807,
+   "s_m": 336.89,
+   "osm_node": 7806104742,
+   "span_left": 2.91,
+   "span_right": 3.046,
+   "evidence": {
+    "osm_node": 7806104742,
+    "tag": "crossing=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "zebra",
+   "x": 216.702,
+   "z": -27.01,
+   "yaw": 79.069,
+   "ground_lidar_m": 190.631,
+   "s_m": 72.52,
+   "osm_node": 7806104772,
+   "span_left": 2.907,
+   "span_right": 3.25,
+   "evidence": {
+    "osm_node": 7806104772,
+    "tag": "crossing=uncontrolled, crossing:markings=zebra, highway=crossing"
+   }
+  },
+  {
+   "kind": "no_entry",
+   "x": 218.943,
+   "z": -22.74,
+   "yaw": 76.915,
+   "ground_lidar_m": 190.668,
+   "s_m": 75.67,
+   "label": "B 2",
+   "regulatory": true,
+   "travel_yaw": 256.915,
+   "evidence": {
+    "osm_ways": [
+     608944896
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "one_way_entry",
+   "x": 220.057,
+   "z": -37.37,
+   "yaw": 351.412,
+   "ground_lidar_m": 190.666,
+   "s_m": 91.17,
+   "label": "IP 4b",
+   "regulatory": true,
+   "travel_yaw": 171.412,
+   "evidence": {
+    "osm_ways": [
+     106483723
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "no_entry",
+   "x": 234.534,
+   "z": -84.386,
+   "yaw": 171.412,
+   "ground_lidar_m": 190.68,
+   "s_m": 139.82,
+   "label": "B 2",
+   "regulatory": true,
+   "travel_yaw": 351.412,
+   "evidence": {
+    "osm_ways": [
+     106483723
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "one_way_entry",
+   "x": 244.049,
+   "z": -96.359,
+   "yaw": 262.084,
+   "ground_lidar_m": 190.652,
+   "s_m": 160.82,
+   "label": "IP 4b",
+   "regulatory": true,
+   "travel_yaw": 82.084,
+   "evidence": {
+    "osm_ways": [
+     27112458
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "no_entry",
+   "x": 340.291,
+   "z": -75.615,
+   "yaw": 82.266,
+   "ground_lidar_m": 191.054,
+   "s_m": 258.99,
+   "label": "B 2",
+   "regulatory": true,
+   "travel_yaw": 262.266,
+   "evidence": {
+    "osm_ways": [
+     27112458
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "one_way_entry",
+   "x": 342.334,
+   "z": -90.245,
+   "yaw": 350.618,
+   "ground_lidar_m": 190.957,
+   "s_m": 273.99,
+   "label": "IP 4b",
+   "regulatory": true,
+   "travel_yaw": 170.618,
+   "evidence": {
+    "osm_ways": [
+     27889955
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "no_entry",
+   "x": 359.213,
+   "z": -140.02,
+   "yaw": 170.618,
+   "ground_lidar_m": 190.888,
+   "s_m": 325.85,
+   "label": "B 2",
+   "regulatory": true,
+   "travel_yaw": 350.618,
+   "evidence": {
+    "osm_ways": [
+     27889955
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "one_way_entry",
+   "x": 343.796,
+   "z": -141.688,
+   "yaw": 83.874,
+   "ground_lidar_m": 190.803,
+   "s_m": 341.35,
+   "label": "IP 4b",
+   "regulatory": true,
+   "travel_yaw": 263.874,
+   "evidence": {
+    "osm_ways": [
+     25919746
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "no_entry",
+   "x": 91.734,
+   "z": -185.832,
+   "yaw": 279.47,
+   "ground_lidar_m": 194.564,
+   "s_m": 596.11,
+   "label": "B 2",
+   "regulatory": true,
+   "travel_yaw": 99.47,
+   "evidence": {
+    "osm_ways": [
+     25919746
+    ],
+    "tag": "oneway=yes"
+   }
+  },
+  {
+   "kind": "one_way_entry",
+   "x": 90.641,
+   "z": -169.85,
+   "yaw": 175.137,
+   "ground_lidar_m": 194.473,
+   "s_m": 611.24,
+   "label": "IP 4b",
+   "regulatory": true,
+   "travel_yaw": 355.137,
+   "evidence": {
+    "osm_ways": [
+     1122408692,
+     57403672
+    ],
+    "tag": "oneway=yes"
+   }
+  }
+ ]
+}

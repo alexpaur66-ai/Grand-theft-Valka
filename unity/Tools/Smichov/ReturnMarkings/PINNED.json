@@ -1,0 +1,12 @@
+{
+ "branch": "agent/449-andel-return",
+ "pr": 324,
+ "commit": "9ee85cdb84f1da1e83e0dce709e3aa67d7d9913d",
+ "sha256": {
+  "routes.json": "e2df036bf08080a78456618ef1dd49b86d81432d44e14966642099c3bfadbb23",
+  "prototype.geojson": "5f1cb1937ae5805ad49d88df70df2f6b09367f264fb024d97ae0cfc86d5320e7",
+  "profile.csv": "66b56b02aacd2a85f80a57a7526e43ac23ce34a14326594bf66ae7beb450984e",
+  "marks.csv": "d852c195af42f29baae61dad3b9f87a0eb46760fed04c834b471990a2234b9db",
+  "study.json": "965e7ff0024654ebbc58db484ff0ea35749562ca1e300d2eb1b27711cb95b626"
+ }
+}
