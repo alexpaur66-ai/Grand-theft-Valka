@@ -16,6 +16,8 @@ namespace PragueDrive
         public bool Cockpit;
         // PragueGame sets this while the dry Morning look is active.
         public bool Morning;
+        // City ambience layer (F11 in the game); default off here.
+        public bool City;
         CityClockScore clock;
         SignalController junction;
         int walkSouth = -1;
@@ -175,6 +177,7 @@ namespace PragueDrive
             if (indoor && !riding) closed *= roomEnclosure;
             frame.WalkSignal = WalkSignalListener.At(walkCue, at.x, at.z, right.x, right.z, closed);
             frame.Morning = MorningListener.At(Morning, rain, at.x, at.z, right.x, right.z, closed);
+            frame.City = CityAmbienceListener.At(City, Morning, daylight, rain, at.x, at.z, right.x, right.z, closed);
             if (!paused && Volume > 0 && levels[MixBus.Ambience] > 0 && levels[MixBus.Master] > 0)
             {
                 frame.HillCourts = HillCourtsAcoustics.At(at.x, at.y, at.z, right.x, right.z, closed, rain, daylight, sight);

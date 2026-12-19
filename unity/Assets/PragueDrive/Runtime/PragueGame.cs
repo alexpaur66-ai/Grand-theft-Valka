@@ -835,6 +835,15 @@ namespace PragueDrive
             messageLeft = 2.45f;
         }
 
+        // F11: distant city bed, day birds, night dogs and sirens. On by default.
+        internal bool CityAmbienceOn { get; private set; } = true;
+        void ToggleCityAmbience()
+        {
+            CityAmbienceOn = !CityAmbienceOn;
+            Show(CityAmbienceOn ? "City ambience on" : "City ambience off");
+            Mix();
+        }
+
         void Mix(float stepSeconds = 0)
         {
             if (!CanHorn) hornEngaged = false;
@@ -843,6 +852,7 @@ namespace PragueDrive
             if (Radio) Radio.Mix(Muted || Indoors || OnTram, paused, OnFoot, CarDistance, Levels);
             if (flats.Stereo) flats.Stereo.Mix(Muted || !Indoors || InPrintShop || InCafe, paused, false, 0, Levels);
             sound.Cockpit = !OnFoot && rig.InteriorSound;
+            sound.City = CityAmbienceOn;
             sound.Morning = LightPreset == PragueAtmosphere.Look.Morning && !Raining;
             // DriveSynth converts the master fader to linear gain with v^1.5.
             var p = Person;
@@ -951,6 +961,7 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.V)) ToggleSound();
             if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
             if (Input.GetKeyDown(KeyCode.F3)) ToggleRain();
+            if (Input.GetKeyDown(KeyCode.F11)) ToggleCityAmbience();
             if (Input.GetKeyDown(KeyCode.F6)) CycleTrafficTemper();
             if (Input.GetKeyDown(KeyCode.F7)) CycleStreetDensity();
             if (Input.GetKeyDown(KeyCode.K))
