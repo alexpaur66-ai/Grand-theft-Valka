@@ -64,7 +64,7 @@ namespace PragueDrive
                     bool confirmed = desk.State == PrintShopDesk<Texture2D>.Mode.Choosing;
                     string order = desk.Use();
                     ShowShopPrint();
-                    if (desk.TakeSellRequest()) return Sales.Sell(Wallet);
+                    if (desk.TakeSellRequest()) return PhotoHuntHook.Claim(Sales.Sell(Wallet), Wallet);
                     if (confirmed)
                     {
                         var paper = desk.SampleHung ? SamplePrint() : desk.Hung;
