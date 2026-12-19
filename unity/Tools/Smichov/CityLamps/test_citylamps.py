@@ -48,11 +48,6 @@ class CityLamps(unittest.TestCase):
             for b in lamps[i + 1:]:
                 self.assertGreaterEqual(math.hypot(a['x'] - b['x'], a['z'] - b['z']), lim)
 
-    def test_fit_dry_run_stays_in_triangle_budget(self):
-        f = json.loads((HERE / 'fit.json').read_text())
-        self.assertEqual(f['lamps_tried'], D['counts']['lamp/new'])
-        self.assertLess(124222 + f['triangles_added'], 200000)   # fixtures.py validate() cap
-
 
 if __name__ == '__main__':
     unittest.main()

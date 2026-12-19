@@ -19,6 +19,8 @@ labels.common()
 w = F.Placement(F.Scene(labels))
 w.furniture(); w.crossing_signs(); w.street_plates(); w.lighting(); w.bollards()
 w.domovy_light(); w.walk_signal_poles()
+hill = F.Scene(labels, cells='Hill')
+w.hill_furniture(hill); w.corner_shops(hill)   # everything fixtures.py places before city_lamps
 out = [[k, round(x, 2), round(z, 2)] for k, x, z, _, _ in w.placed if 'lamp' in k or 'signal' in k]
 (HERE / 'existing-fixtures.json').write_text(json.dumps(out, separators=(',', ':')) + '\n', encoding='utf-8')
 print(Counter(k for k, *_ in out))

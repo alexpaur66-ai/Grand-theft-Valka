@@ -36,7 +36,7 @@ def existing():
         out.append(('signal' if 'signal' in k else 'lamp', x, z, 'fixtures.py ' + k))
     link = json.loads((SMI / 'LinkFurniture/placements.json').read_text())['placed']
     out += [('lamp', p['x'], p['z'], 'LinkFurniture ' + p['id']) for p in link if 'lamp' in p['kind']]
-    for name in ('terminal-collisions.json', 'fixture-collisions.json'):
+    for name in ('terminal-collisions.json',):   # not fixture-collisions.json: after the bake it holds the city lamps themselves
         for x, z, w, d, _ in json.loads((SMI / 'data' / name).read_text()):
             if w == d and w in (.147, .173, .182):   # lamp-column footprints
                 out.append(('lamp', x, z, name))
@@ -76,7 +76,7 @@ def main():
     def in_building(x, z):
         return any(bpoly[i].contains(Point(x, z)) for i in buildings.query(Point(x, z)))
 
-    have, soon = existing(), pending()
+    have, soon = existing(), []   # #384 is on main, so its lamps are in existing-fixtures.json
     status = Counter()
     placements = []
     seen = []   # accepted lamps, for merging two heads on one mast
