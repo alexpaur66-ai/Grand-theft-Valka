@@ -94,3 +94,15 @@ The GT, generated building details, vehicle designs, pedestrians and
 sounds are fictional. Road widths, access, platform arrangements, travel
 directions and timetables may differ from the real city. For game use
 only. Do not rely on this environment for navigation.
+
+Street walls on Pod Závěrkou and Na Konvářce (Konvarce/walls.py). The
+line of the retaining wall is OSM way 542664297, © OpenStreetMap
+contributors, ODbL 1.0. Wall types and their sides of the street were read
+from the March 2025 orthophoto, Datový podklad © IPR Praha, CC BY, and from
+two Wikimedia Commons photographs by Jiří Sedláček (2022, CC BY-SA 4.0):
+"East view 2 of Pod Závěrkou street in Smíchov, Prague" and "South view of
+Na Konvářce street in Smíchov, Prague". No image is reproduced; the walls
+are original artwork, heights and finishes by design.
+https://www.openstreetmap.org/way/542664297
+https://opendata.geoportalpraha.cz/
+https://creativecommons.org/licenses/by-sa/4.0/

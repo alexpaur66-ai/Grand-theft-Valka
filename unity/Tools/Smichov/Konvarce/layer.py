@@ -118,7 +118,8 @@ def neighbours(walls):
     if not PROPOSED.exists():
         return walls
     source = json.loads(PROPOSED.read_text(encoding='utf-8'))
-    own = {r.tobytes() for r in np.asarray(source['stone'] + source['garden'], dtype='<f4')}
+    own = {r.tobytes() for r in np.asarray(source['stone'] + source['garden'] + source.get('walls', []),
+                                           dtype='<f4').reshape(-1, 5)}
     kept = []
     for wall in walls:
         key = wall.tobytes()
@@ -1253,9 +1254,11 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
     from SouthGardens.build import contacts
     from HillGates import gates
     from HouseEntries import house_entries
+    from Konvarce import walls
     frontage, gate_rows = gates.fitted()
     entrances, _ = house_entries.meshes()
-    district = [*meshes, *hillhomes.meshes(), *frontage, *entrances]
+    wall_site, wall_meshes, _ = walls.build()
+    district = [*meshes, *hillhomes.meshes(), *frontage, *entrances, *wall_meshes]
     count = sum(len(mesh['indices'])//3 for mesh in district)
     if count > BUDGET:
         raise ValueError(f'Konvářce layer over budget: {count} triangles')
@@ -1270,7 +1273,12 @@ def write_all(meshes, boxes, pack, proposed, ctx=None, runs=None, passable=None)
                     'garden-collisions.json: x, z, half width, half length, yaw degrees, all in '
                     'metres and degrees. Solid parts only: stone walls and piers (stone); bed '
                     'edging, posts and pots (garden). Planting and hedges are in passable.json.',
-            'stone': boxes['stone'], 'garden': boxes['garden']}
+            'stone': boxes['stone'], 'garden': boxes['garden'],
+            'walls_note': 'Street walls, fences and the OSM retaining wall (walls.py). Not read by '
+                          'street.py yet: the visible geometry is in Konvarce.bytes, the contacts '
+                          'follow once Ground.bytes is rebaked (see walls-street-patch.md). '
+                          'walls_top_m holds each box top for CameraTops.csv, same order.',
+            'walls': wall_site.boxes, 'walls_top_m': wall_site.tops}
     proposed.write_text(json.dumps(rows, separators=(',', ':'))+'\n', encoding='utf-8')
     if passable is not None:
         data = {'note': 'Render-only planting with no collision, and the openings between plots. '
