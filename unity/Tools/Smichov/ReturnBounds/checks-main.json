@@ -1,0 +1,82 @@
+{
+ "MapView": {
+  "exit": 0,
+  "tail": "24/24 map view checks passed",
+  "fails": []
+ },
+ "DrivePin": {
+  "exit": 0,
+  "tail": "PASS  Uphill and back at 0.25 m intervals, no allocations, 2.27 µs/sample including map lookup",
+  "fails": []
+ },
+ "ParkingMemory": {
+  "exit": 0,
+  "tail": "PASS ParkingMemory",
+  "fails": []
+ },
+ "Parking": {
+  "exit": 0,
+  "tail": "All parking runs passed.",
+  "fails": []
+ },
+ "ParkingPlaces": {
+  "exit": 0,
+  "tail": "All parking place checks passed.",
+  "fails": []
+ },
+ "Route": {
+  "exit": 0,
+  "tail": "      Nearest traffic after the Kroupova junction: 2.80 m",
+  "fails": []
+ },
+ "PedestrianAccess": {
+  "exit": 0,
+  "tail": "PASS  Pedestrian access: six starts, Stroupežnického, Pod Děvínem and four map edges",
+  "fails": []
+ },
+ "RecoveryStress": {
+  "exit": 0,
+  "tail": "All recovery stress cases passed.",
+  "fails": []
+ },
+ "Wayfinding": {
+  "exit": 0,
+  "tail": "PASS  No allocations on repeat requests with a pre-sized output",
+  "fails": []
+ },
+ "StreetSearch": {
+  "exit": 0,
+  "tail": "17/17 street search checks passed",
+  "fails": []
+ },
+ "DistrictMap": {
+  "exit": 0,
+  "tail": "PASS  garage search, road approaches, and both doors and orientations in both vehicles",
+  "fails": []
+ },
+ "FootRoute": {
+  "exit": 0,
+  "tail": "PASS  FootRoute",
+  "fails": []
+ },
+ "Walking": {
+  "exit": 0,
+  "tail": "PASS  Moving tram prevents crossing",
+  "fails": []
+ },
+ "DestinationReach": {
+  "exit": 0,
+  "tail": "0 invariant failures",
+  "fails": []
+ },
+ "Navigation": {
+  "exit": 0,
+  "tail": "20/20 navigation checks passed",
+  "fails": []
+ },
+ "PhotoWalk": {
+  "exit": 0,
+  "tail": "PASS  8 photo views reached on foot",
+  "fails": []
+ }
+}
