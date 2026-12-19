@@ -79,6 +79,7 @@ namespace UnityEngine.Rendering
             components.Add(c);
             return c;
         }
+        public bool Has<T>() where T : VolumeComponent => components.Exists(c => c is T);
         public bool TryGet<T>(out T component) where T : VolumeComponent
         {
             foreach (var c in components)

@@ -43,37 +43,31 @@ namespace PragueDrive
             var splits = pipeline.cascade4Split;
             GraphicsSettings.currentRenderPipeline = pipeline;
 
-            var street = new Camera();
-            var lens = new UniversalAdditionalCameraData { renderPostProcessing = true };
-            street.siblings.Add(lens);
-            var mirror = new Camera();
-            int linear = Shader.PropertyToID("_PragueLinearOut");
-
             var look = new PresentLook(film, atmosphere);
-            Expect(RenderPipelineManager.Listeners == 1, "one camera hook");
+            // Build 3 on the PC: switching to HDR grading at run time read the
+            // LUT through stripped LDR variants and crushed the frame, so the
+            // look must leave grading, tone mapping and the shader curve alone.
+            Expect(RenderPipelineManager.Listeners == 0, "no camera hook");
+            Expect(!film.Has<Tonemapping>(), "no URP tone mapping");
+
+            void Untouched(string when)
+            {
+                Expect(pipeline.colorGradingMode == ColorGradingMode.LowDynamicRange, when + ": grading stays LDR");
+                Expect(bloom.threshold.value == .95f && bloom.intensity.value == .19f && bloom.scatter.value == .48f, when + ": bloom unchanged");
+            }
 
             void CheckPresent(string when)
             {
                 Expect(look.Present && look.Name == "Present-day light", when + ": present name");
                 Expect(Near(RenderSettings.fogDensity, .004f * .42f), when + ": haze density " + RenderSettings.fogDensity);
                 Expect(!grain.active && !vignette.active, when + ": grain and vignette off");
-                film.TryGet(out Tonemapping tone);
                 film.TryGet(out ColorAdjustments colour);
-                Expect(tone != null && tone.active && tone.mode.overrideState && tone.mode.value == TonemappingMode.ACES, when + ": ACES on");
-                Expect(colour != null && colour.active && colour.postExposure.overrideState, when + ": colour adjustments on");
-                Expect(Near(bloom.threshold.value, 1.05f) && Near(bloom.intensity.value, .32f), when + ": bloom");
-                Expect(pipeline.colorGradingMode == ColorGradingMode.HighDynamicRange, when + ": HDR grading");
+                Expect(colour != null && colour.active && colour.saturation.overrideState && colour.saturation.value == 10, when + ": saturation +10");
+                Expect(!colour.postExposure.overrideState && !colour.contrast.overrideState, when + ": exposure and contrast untouched");
+                Untouched(when);
                 Expect(pipeline.shadowDistance == 260 && pipeline.shadowCascadeCount == 4, when + ": shadow reach and cascades");
                 Expect(pipeline.mainLightShadowmapResolution == 4096, when + ": shadow map");
                 Expect(ssao.isActive, when + ": SSAO on");
-                RenderPipelineManager.Begin(street);
-                Expect(Shader.Floats[linear] == 1, when + ": street camera gets linear output");
-                RenderPipelineManager.Begin(mirror);
-                Expect(Shader.Floats[linear] == 0, when + ": camera without post keeps the shader curve");
-                lens.renderPostProcessing = false;
-                RenderPipelineManager.Begin(street);
-                Expect(Shader.Floats[linear] == 0, when + ": clear lens keeps the shader curve");
-                lens.renderPostProcessing = true;
             }
 
             void CheckOriginal(string when)
@@ -81,16 +75,12 @@ namespace PragueDrive
                 Expect(!look.Present && look.Name == "Original light", when + ": original name");
                 Expect(RenderSettings.fogDensity == .004f, when + ": haze density " + RenderSettings.fogDensity);
                 Expect(grain.active && vignette.active, when + ": grain and vignette on");
-                film.TryGet(out Tonemapping tone);
                 film.TryGet(out ColorAdjustments colour);
-                Expect(!tone.active && !colour.active, when + ": no post tone mapping");
-                Expect(bloom.threshold.value == .95f && bloom.intensity.value == .19f && bloom.scatter.value == .48f, when + ": bloom restored");
-                Expect(pipeline.colorGradingMode == ColorGradingMode.LowDynamicRange, when + ": LDR grading");
+                Expect(!colour.active, when + ": no colour adjustment");
+                Untouched(when);
                 Expect(pipeline.shadowDistance == 90 && pipeline.shadowCascadeCount == 2, when + ": shadows restored");
                 Expect(pipeline.cascade4Split.x == splits.x && pipeline.mainLightShadowmapResolution == 2048, when + ": splits and map restored");
                 Expect(!ssao.isActive, when + ": SSAO off");
-                RenderPipelineManager.Begin(street);
-                Expect(Shader.Floats[linear] == 0, when + ": shader curve");
             }
 
             if (startOriginal) CheckOriginal("start"); else CheckPresent("start");
@@ -115,8 +105,6 @@ namespace PragueDrive
             }
 
             look.Dispose();
-            Expect(RenderPipelineManager.Listeners == 0, "hook removed");
-            Expect(Shader.Floats[linear] == 0, "linear output cleared");
             Expect(pipeline.shadowDistance == 90 && pipeline.shadowCascadeCount == 2 && pipeline.mainLightShadowmapResolution == 2048
                    && pipeline.colorGradingMode == ColorGradingMode.LowDynamicRange, "pipeline asset restored on exit");
             Expect(ssao.isActive, "SSAO left active in the renderer asset so builds keep its variants");

@@ -134,9 +134,6 @@ Shader "Prague Drive/Surface"
             // Shared with PragueAtmosphere. Zero is the original afternoon.
             float _PragueWeather;
             static const float Overcast = 1, BlueHour = 2, Night = 3;
-            // Set by PresentLook. One hands linear light to the camera's
-            // post-process tone mapping instead of the curve in Expose.
-            float _PragueLinearOut;
             float4 _PragueLamps[8];
             float4 _PragueHead, _PragueForward;
             float4 _PragueTramHead, _PragueTramForward;
@@ -284,7 +281,6 @@ Shader "Prague Drive/Surface"
             half3 Expose(half3 c)
             {
                 c = max(c, 0);
-                if (_PragueLinearOut > .5) return c;
                 half luma = dot(c, half3(.2126, .7152, .0722));
                 c = lerp(c, luma.xxx, .052);
                 half3 response = (c * (1.41 * c + .046)) / (c * (1.33 * c + .49) + .080);
