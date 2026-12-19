@@ -1,0 +1,13 @@
+{
+  "about": "OSM nodes near the southern Nádražní frontage (ring edge 12 of ../andel.json). Taken from the api.openstreetmap.org nodes call on 2026-12-19. Only the fields the bay plan uses are kept. Names and brands are recorded so the test can keep them off the signs; the game never shows them.",
+  "licence": "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright",
+  "fetched": "2026-12-19",
+  "nodes": [
+    {"id": 13435954548, "version": 1, "timestamp": "2026-01-06", "lon": 14.404467, "lat": 50.0705125, "tags": {"amenity": "restaurant", "cuisine": "austrian;czech", "name": "Šnycl", "addr:street": "Nádražní", "addr:housenumber": "222/23"}},
+    {"id": 12445455750, "version": 5, "timestamp": "2026-01-06", "lon": 14.4044066, "lat": 50.0706445, "tags": {"amenity": "fast_food", "cuisine": "chicken", "brand": "Popeyes", "name": "Popeyes", "indoor_seating": "yes", "outdoor_seating": "pedestrian_zone", "takeaway": "yes"}},
+    {"id": 287757494, "version": 8, "timestamp": "2026-06-13", "lon": 14.4043657, "lat": 50.0707274, "tags": {"amenity": "bank", "atm": "yes", "brand": "Air Bank", "name": "Air Bank", "check_date": "2026-06-13"}},
+    {"id": 12445455749, "version": 5, "timestamp": "2026-08-05", "lon": 14.4043257, "lat": 50.0708147, "tags": {"amenity": "fast_food", "cuisine": "burger", "brand": "Burger King", "name": "Burger King", "indoor_seating": "yes", "outdoor_seating": "pedestrian_zone", "takeaway": "yes"}},
+    {"id": 10996704397, "version": 2, "timestamp": "2025-08-21", "lon": 14.4042474, "lat": 50.0709071, "tags": {"office": "yes", "name": "Zlatý Anděl"}},
+    {"id": 4789030269, "version": 5, "timestamp": "2023-03-22", "lon": 14.404666, "lat": 50.0704939, "tags": {"railway": "subway_entrance", "name": "E7", "ref:PID": "U1040S1E7"}}
+  ]
+}
