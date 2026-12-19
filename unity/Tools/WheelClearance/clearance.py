@@ -38,7 +38,7 @@ def constants():
     axle, track, tyre = (float(v) for v in re.search(
         r'Axle = ([\d.]+)f, Track = ([\d.]+)f, TyreRadius = ([\d.]+)f', model).groups())
     lock = float(re.search(r'fullLock = ([\d.]+)f', model).group(1))
-    stop = float(re.search(r'IsCrossover \? \.032f : ([\d.]+)f\)', ride).group(1))
+    stop = float(re.search(r'minHeight = contact\[i\] \+ tilt \* End\(i\) - lean \* Side\(i\) - ([\d.]+)f;', ride).group(1))
     pivot = float(re.search(r'Pivot = Vector3.up \* ([\d.]+)f', (ASSETS / 'Runtime/GtView.cs').read_text(encoding='utf8')).group(1))
     return dict(axle=axle, track=track, tyre=tyre, lock_deg=math.degrees(lock), stop=stop, pivot=pivot)
 
