@@ -31,6 +31,18 @@ namespace PragueDrive
         readonly float lod, budget;
         readonly AnisotropicFiltering aniso;
 
+        // URP 17.3 made softShadowQuality internal, so it is reached by reflection;
+        // when it is missing the setting is left alone.
+        static readonly System.Reflection.PropertyInfo SoftProperty = typeof(UniversalRenderPipelineAsset).GetProperty(
+            "softShadowQuality",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+
+        SoftShadowQuality SoftShadows
+        {
+            get => SoftProperty != null && SoftProperty.GetValue(pipeline) is SoftShadowQuality q ? q : SoftShadowQuality.Medium;
+            set { if (SoftProperty != null && SoftProperty.CanWrite) SoftProperty.SetValue(pipeline, value); }
+        }
+
         internal int Level { get; private set; } = 1;
         internal string Name => Names[Level];
 
@@ -40,7 +52,7 @@ namespace PragueDrive
             if (pipeline)
             {
                 msaa = pipeline.msaaSampleCount;
-                soft = pipeline.softShadowQuality;
+                soft = SoftShadows;
             }
             lod = QualitySettings.lodBias;
             aniso = QualitySettings.anisotropicFiltering;
@@ -75,7 +87,7 @@ namespace PragueDrive
             if (pipeline)
             {
                 pipeline.msaaSampleCount = row.msaa;
-                pipeline.softShadowQuality = (SoftShadowQuality)row.soft;
+                SoftShadows = (SoftShadowQuality)row.soft;
             }
             QualitySettings.lodBias = row.lod;
             QualitySettings.anisotropicFiltering = row.aniso;
@@ -88,7 +100,7 @@ namespace PragueDrive
             if (pipeline)
             {
                 pipeline.msaaSampleCount = msaa;
-                pipeline.softShadowQuality = soft;
+                SoftShadows = soft;
             }
             QualitySettings.lodBias = lod;
             QualitySettings.anisotropicFiltering = aniso;

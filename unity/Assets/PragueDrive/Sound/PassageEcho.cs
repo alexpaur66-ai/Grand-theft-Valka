@@ -76,8 +76,8 @@ namespace PragueDrive
 
         public void Clear()
         {
-            Array.Clear(c0); Array.Clear(c1); Array.Clear(c2); Array.Clear(c3);
-            Array.Clear(a0); Array.Clear(a1); Array.Clear(slap);
+            Array.Clear(c0, 0, c0.Length); Array.Clear(c1, 0, c1.Length); Array.Clear(c2, 0, c2.Length); Array.Clear(c3, 0, c3.Length);
+            Array.Clear(a0, 0, a0.Length); Array.Clear(a1, 0, a1.Length); Array.Clear(slap, 0, slap.Length);
             damp0 = damp1 = damp2 = damp3 = 0;
             cover = coverTarget = 0;
             quiet = 0;
