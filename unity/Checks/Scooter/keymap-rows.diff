@@ -1,5 +1,5 @@
 diff --git a/unity/Tools/KeyMap/keymap.json b/unity/Tools/KeyMap/keymap.json
-index 58c09e0..8f3ba9d 100644
+index a904365..5fa0db7 100644
 --- a/unity/Tools/KeyMap/keymap.json
 +++ b/unity/Tools/KeyMap/keymap.json
 @@ -9,9 +9,9 @@
@@ -90,8 +90,8 @@ index 58c09e0..8f3ba9d 100644
     ],
     "action": "Indicator right",
     "sheet": "Car",
--   "reads": 6
-+   "reads": 8
+-   "reads": 7
++   "reads": 9
    },
    {
     "key": "E",
@@ -99,8 +99,8 @@ index 58c09e0..8f3ba9d 100644
      "foot",
      "indoors"
     ],
--   "action": "Use: door, bench, flat, tram, object, take a parked car",
-+   "action": "Use: door, bench, flat, tram, object, take a parked car, unlock or leave a scooter",
+-   "action": "Use: door, bench, flat, tram, object, take a parked car, buy at a kiosk",
++   "action": "Use: door, bench, flat, tram, object, take a parked car, buy at a kiosk, unlock or leave a scooter",
     "sheet": "Walk"
    },
    {

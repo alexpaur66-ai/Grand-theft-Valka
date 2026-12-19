@@ -50,7 +50,8 @@ namespace PragueDrive
 
         // Nothing else in the game wants E here.
         bool ScooterFree => State == Mode.Driving && OnFoot && !InTransit && !Indoors && !seats.Active &&
-                            !CanEnter && Interaction.Length == 0 && TakeParkedHint.Length == 0 && Notice.Length == 0;
+                            !CanEnter && Interaction.Length == 0 && TakeParkedHint.Length == 0 && KioskHint.Length == 0 &&
+                            Notice.Length == 0;
 
         Wallet ScooterWallet => flats?.Wallet ?? Wallet.Session;
 
@@ -134,7 +135,7 @@ namespace PragueDrive
             if (happened == ScooterEvent.Blocked && scooterLastEvent != ScooterEvent.Blocked && Notice.Length == 0)
                 Show("Too high for the scooter    /    Ride at a kerb with speed, or find a lowered one");
             scooterLastEvent = happened;
-            if (Pressed(KeyCode.E) && Interaction.Length == 0 && TakeParkedHint.Length == 0)
+            if (Pressed(KeyCode.E) && Interaction.Length == 0 && TakeParkedHint.Length == 0 && KioskHint.Length == 0)
             {
                 if (Mathf.Abs(scooterFleet.Model.Speed) > ScooterFleet.StepOffSpeed)
                     Show("Slow down to step off    /    S brakes");
@@ -219,7 +220,8 @@ namespace PragueDrive
         }
 
         // A short topple of the view to the ground, a moment there, then the
-        // walker stands up beside the scooter. A rigid topple: no ragdoll yet.
+        // walker stands up beside the scooter. The W2 ragdoll drives crowd
+        // residents' rigs; the first-person player has no drawn body to fall.
         void StepScooterFall(float dt)
         {
             if (State == Mode.Photo || State == Mode.Map || State == Mode.Replay) return;

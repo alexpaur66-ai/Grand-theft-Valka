@@ -41,20 +41,21 @@ Six spots, 14 scooters, standing side by side 0.75 m apart along the street. The
 - `ScooterRunner.cs` is created by `Runtime/PragueGame.Scooter.cs` after the scene loads (not in Smoke or batch runs, not with `--prague-smoke`). It runs after `PragueGame.Update` (execution order 100) and draws the unlock prompt and a small ride panel (speed, minutes, fare so far).
 - `PragueGame.cs` is **not** edited and no hook is needed. While riding, the player stays "on foot" for the rest of the game: after the game's own walking step, the bridge moves the walker to the scooter (`WalkModel.Arrive`) and places the camera. Traffic, the crowd, signals, the guide and the minimap therefore all see the rider where the scooter is.
 - If the game takes the player elsewhere while riding (into a car, a flat, a tram, onto a bench, or a travel/recovery jump), the scooter is left standing where it was and the ride is paid.
-- E is shared with the other foot actions. The scooter offers itself only where nothing else wants E: no door, bench, flat, tram, locker, crossing button, own car or parked car (#405) within reach. Stepping off with E follows the same rule.
+- E is shared with the other foot actions. The scooter offers itself only where nothing else wants E: no door, bench, flat, tram, locker, crossing button, own car, parked car (#405) or kiosk (N4) within reach. Stepping off with E follows the same rule.
 - Off-switch: `PragueGame.SharedScooters = false`.
 
 ## Key map
 
-`keymap-rows.diff` (in this folder) updates `unity/Tools/KeyMap/keymap.json`: the line counts for W, S, A, D, the four arrows and E, and the action text for W, S, A, D and E on foot. Until the integration officer applies it, `python3 unity/Tools/KeyMap/keymap.py check` reports the new reads. With it applied, the check and `test_keymap.py` pass. No new key is used.
+`keymap-rows.diff` (in this folder) updates `unity/Tools/KeyMap/keymap.json`: the line counts for W, S, A, D, the four arrows and E, and the action text for W, S, A, D and E on foot. It was made against main c5c36fa. Until the integration officer applies it, `python3 unity/Tools/KeyMap/keymap.py check` reports the new reads. With it applied, the check and `test_keymap.py` pass. No new key is used.
 
 ## Known limits
 
 - Keyboard only. The pad's sticks and buttons are read inside `PragueGame.cs`, which this packet may not edit.
 - Pedestrians are not knocked down by the scooter. The crowd is given the walker's body, which sits where the scooter is; whether residents get out of the way in time at scooter speed needs the PC check.
 - Riding slowly past a parked car shows its break-in prompt (#405 does not know about the scooter). E there starts the break-in, not stepping off; once you are in the car, the scooter is left standing.
+- Riding past a kiosk (N4) shows its prompt, and E there buys a snack rather than stepping off.
 - No scooter sound yet.
-- A topple of the view, not a ragdoll: W2 (active ragdoll) has not merged. When it does, `ThrowRider` in `PragueGame.Scooter.cs` is the place to start it.
+- A topple of the view, not a ragdoll. The W2 ragdoll (#434) has merged, but it drives crowd residents' rigs (`StreetLife.Resident` and `Stride`), and the first-person player has no drawn body to fall. Showing the rider as a ragdoll would need a third-person body and camera for the fall; `ThrowRider` in `PragueGame.Scooter.cs` is the place to start it.
 - Traffic brakes for the walker, so cars rarely hit a rider who stays in a lane. Hits mostly happen when the rider cuts into a moving car.
 - Not compiled in the Unity editor. The Unity-side files compiled with no errors against the UnityEngine 2021.3 reference modules (NuGet `UnityEngine.Modules` 2021.3.33) with stubs for URP types, which is a different editor version from the project's.
 
