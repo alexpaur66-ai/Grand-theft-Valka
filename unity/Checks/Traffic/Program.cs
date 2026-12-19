@@ -43,7 +43,8 @@ static partial class Program
     }
 
     const int PassingCars = 11;
-    const int CitySaloonLane = 6;
+    const int OstrovskehoLane = 6;
+    static bool PresentDay(int model) => model >= 0 && model < StreetTraffic.CitySaloon;
 
     static void Sweep()
     {
@@ -95,7 +96,9 @@ static partial class Program
                 old[i] = b;
                 int model = traffic.Model(i);
                 Check(model >= 0 && model <= StreetTraffic.CitySaloon, "Invalid body");
-                Check((model == StreetTraffic.CitySaloon) == (i == CitySaloonLane), "Unexpected city saloon slot");
+                Check(PresentDay(model) || model == StreetTraffic.CitySaloon, "Invalid body");
+                if (i == OstrovskehoLane) Check(PresentDay(model), "Ostrovského lane is not on a present-day body");
+                else Check(model != StreetTraffic.CitySaloon, "Unexpected period-style city saloon slot");
                 Check(Abs(traffic.Steer(i)) <= 24 && Abs(traffic.Signal(i)) <= 1, "Invalid wheel or indicator");
                 Check(traffic.Speed(i) >= 0 && traffic.Speed(i) < 14, "Speed outside range");
                 foreach (var other in tram.Boxes) Check(!Hit(b, other), "Car overlaps tram");
@@ -111,8 +114,8 @@ static partial class Program
                     if (Hit(in b, in obstacle))
                         throw new Exception($"Lane {i} hit static obstacle at {b.X},{b.Z}");
                 float xSlope = 0, zSlope = 0, warp = 0;
-                float axle = i == CitySaloonLane ? StreetTraffic.CitySaloonHalfWheelbase : 1.25f;
-                saloonTurn |= i == CitySaloonLane && traffic.Signal(i) > 0 && traffic.Steer(i) > 1;
+                float axle = 1.25f;
+                saloonTurn |= i == OstrovskehoLane && traffic.Signal(i) > 0 && traffic.Steer(i) > 1;
                 for (int j = 0; j < 4; ++j)
                 {
                     float u = j < 2 ? -.68f : .68f, v = (j&1) == 0 ? -axle : axle;
@@ -129,7 +132,7 @@ static partial class Program
         }
         for (int i = 0; i < traffic.Count; ++i)
             Check(finished[i], $"Lane {i} never completed a full drive");
-        Check(saloonTurn, "City saloon did not indicate and steer into an Ostrovského turn");
+        Check(saloonTurn, "Ostrovského car did not indicate and steer into an Ostrovského turn");
         if (cross > .12f || grade > .18f || twist > .018f)
             throw new Exception($"Unsuitable ground, cross {cross:P1}, grade {grade:P1}, twist {twist:F4} m");
         Console.WriteLine($"PASS  worst crossfall {cross:P1}, grade {grade:P1}, twist {twist*1000:F1} mm");
@@ -159,7 +162,7 @@ static partial class Program
         var gt = new DriveModel();
         gt.SetEnvironment(Ground.Sample);
         if (crossover) Check(gt.TrySwitchVehicle(), "Crossover setup failed");
-        int first = crossover ? CitySaloonLane : 0;
+        int first = crossover ? OstrovskehoLane : 0;
         int end = crossover ? first+1 : PassingCars;
         for (int i = first; i < end; ++i)
         {
@@ -188,7 +191,7 @@ static partial class Program
             for (int frame = 0; frame < 6*hz; ++frame) traffic.Step(gt, 1f/hz);
             Check(!Hit(traffic.Boxes[i], Body(gt.X, gt.Z, gt.Yaw)), "Unsafe recovery restart");
         }
-        Console.WriteLine(crossover ? $"PASS  {hz} Hz, city saloon waits for the crossover, releases and recovers"
+        Console.WriteLine(crossover ? $"PASS  {hz} Hz, the Ostrovského car waits for the crossover, releases and recovers"
             : $"PASS  {hz} Hz, {PassingCars} approaches, release and recovery");
     }
 
@@ -335,10 +338,10 @@ static partial class Program
 
     static void StationAndHill()
     {
-        const int station = CitySaloonLane, hill = 7;
+        const int station = OstrovskehoLane, hill = 7;
         var traffic = new StreetTraffic(Lanes, Ground, null);
-        Check(traffic.Model(station) == StreetTraffic.CitySaloon && traffic.SoundModel(station) == 1,
-            "Ostrovského city saloon body or sound missing");
+        Check(PresentDay(traffic.Model(station)) && traffic.SoundModel(station) == traffic.Model(station),
+            "Ostrovského present-day body or sound missing");
         var gt = new DriveModel();
 
         // The crossing by the platform covers metres 289–295. A car just
