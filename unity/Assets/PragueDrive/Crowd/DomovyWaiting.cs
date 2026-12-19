@@ -27,7 +27,7 @@ namespace PragueDrive
         // The optional hill inflow adds walkers who come up Na Konvářce and
         // Pod Závěrkou. They follow the group's three residents in the actor list.
         internal DomovyWaiting(string data, string routes, DistrictGround ground, string track, string returnTrack = null,
-                               int companionTiers = 0, HillInflow inflow = null)
+                               int companionTiers = 0, bool streetPeople = false, HillInflow inflow = null)
         {
             this.inflow = inflow;
             var homes = new List<DomovyStop.Spot>();
@@ -62,7 +62,7 @@ namespace PragueDrive
                 People.CopyTo(actors, 0);
                 inflow.People.CopyTo(actors, People.Length);
             }
-            street = new StreetLife(routes, ground, track, returnTrack, actors, companionTiers);
+            street = new StreetLife(routes, ground, track, returnTrack, actors, companionTiers, streetPeople);
 
             var nearby = new List<int>();
             for (int i = 0; i < street.RouteCount; i++)

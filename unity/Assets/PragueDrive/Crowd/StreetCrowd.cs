@@ -60,6 +60,12 @@ namespace PragueDrive
                 frameRenderer.enabled = canopyRenderer.enabled = false;
             }
 
+            // Street people share the wardrobe but wear the worn material.
+            internal void Wear(Material material)
+            {
+                if (renderer.sharedMaterial != material) renderer.sharedMaterial = material;
+            }
+
             internal void Present(Stride pose, Mesh clothing, Mesh frame, Mesh cover)
             {
                 PlaceUmbrella(Umbrellas.Visible(pose.UmbrellaArm), pose.UmbrellaWorld, pose.UmbrellaWorldRotation,
@@ -127,7 +133,11 @@ namespace PragueDrive
         readonly CrowdAttention attention;
         readonly CrowdAttention.Subject[] subjects;
         readonly Transform root;
-        readonly Material cloth, contact, fabric;
+        readonly Material cloth, contact, fabric, worn, belongings;
+        // One static mesh per person sitting or sleeping rough, by resident index.
+        readonly MeshRenderer[] props;
+        readonly Mesh[] propMeshes;
+        readonly Transform propRoot;
         readonly Mesh[] wardrobe = new Mesh[24];
         // Frame and canopy per colourway, detailed first then the far version.
         readonly Mesh[] frames = new Mesh[2*Umbrellas.Colours.Length];
@@ -141,6 +151,10 @@ namespace PragueDrive
         internal const int CompanionTiers = 2;
         internal int Density { get => street.Density; set => street.Density = value; }
         internal int Walkers => street.AwakeCount;
+        /// <summary>People sleeping rough, begging and drifting around Anděl.
+        /// Only a crowd built with streetPeople has them; off by default.</summary>
+        internal bool StreetPeople { get => street.StreetPeople; set => street.StreetPeople = value; }
+        internal int StreetPeopleCount => street.StreetPeopleCount;
         /// <summary>Fastest pedestrian hit since the last call, in m/s, or zero.</summary>
         internal float TakeStrike() => street.TakeStrike();
         /// <summary>Crowd's own lagged response to Rain, 0 to 1.</summary>
@@ -194,6 +208,7 @@ namespace PragueDrive
                 {
                     if (!person.Visible || person.Batch >= wardrobe.Length || !wardrobe[person.Batch]) continue;
                     int style = person.UmbrellaStyle;
+                    replayRigs[n].Wear(person.Resident >= street.StreetPeopleStart ? worn : cloth);
                     replayRigs[n++].Present(person, wardrobe[person.Batch],
                         style < frames.Length ? frames[style] : null, style < canopies.Length ? canopies[style] : null);
                 }
@@ -201,7 +216,7 @@ namespace PragueDrive
             replayUsed = n;
         }
 
-        internal StreetCrowd(MeshLibrary art, Transform parent, DistrictGround ground, SightLine sight)
+        internal StreetCrowd(MeshLibrary art, Transform parent, DistrictGround ground, SightLine sight, bool streetPeople = false)
         {
             if (art == null) throw new ArgumentNullException(nameof(art));
             var routes = Resources.Load<TextAsset>("Crowd/Promenades");
@@ -214,13 +229,13 @@ namespace PragueDrive
             var stop = Resources.Load<TextAsset>("Crowd/DomovyStop");
             if (stop)
             {
-                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text, CompanionTiers,
+                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text, CompanionTiers, streetPeople,
                                          new HillInflow(ground));
                 var exit = waiting.HidePoint;
                 waitingExit = new Vector3(exit.X, ground.Sample(exit.X, exit.Y).Height + 1.05f, exit.Y);
             }
             street = waiting?.Street ?? new StreetLife(routes.text, ground, track.text, returnTrack.text,
-                companionTiers: CompanionTiers);
+                companionTiers: CompanionTiers, streetPeople: streetPeople);
             gait = new PavementGait(street.Residents.Length);
             attention = new CrowdAttention(street.Residents.Length, sight);
             subjects = new CrowdAttention.Subject[street.Residents.Length];
@@ -234,6 +249,9 @@ namespace PragueDrive
             root = Child("Pavements", parent);
             replayRoot = Child("Pavements replay", parent);
             replayRoot.gameObject.SetActive(false);
+            propRoot = Child("Street people's belongings", parent);
+            props = new MeshRenderer[street.Residents.Length];
+            propMeshes = new Mesh[street.Residents.Length];
             try
             {
                 ReadClothing(residents.bytes);
@@ -241,6 +259,31 @@ namespace PragueDrive
                 cloth.SetTexture("_BaseMap", atlas);
                 cloth.SetFloat("_Smoothness", .14f);
                 cloth.SetFloat("_Cull", (int)CullMode.Off);
+
+                // Same atlas, dulled and darkened for clothes worn day and night.
+                worn = new Material(surface) { name = "Worn wool and leather" };
+                worn.SetTexture("_BaseMap", atlas);
+                worn.SetFloat("_Smoothness", .07f);
+                worn.SetFloat("_Cull", (int)CullMode.Off);
+                worn.SetColor("_BaseColor", new Color(.60f, .565f, .52f, 1));
+
+                belongings = new Material(surface) { name = "Cardboard and bags" };
+                belongings.SetTexture("_BaseMap", Texture2D.whiteTexture);
+                belongings.SetFloat("_Smoothness", .12f);
+                belongings.SetFloat("_Cull", (int)CullMode.Off);
+                for (int i = street.StreetPeopleStart; i < street.Residents.Length; i++)
+                {
+                    var person = street.Residents[i];
+                    if (!person.Anchored) continue;
+                    var node = Child("Belongings " + i, propRoot);
+                    var mesh = propMeshes[i] = Upload(StreetProps.Build(street, person), "Belongings " + i);
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var part = props[i] = node.gameObject.AddComponent<MeshRenderer>();
+                    part.sharedMaterial = belongings;
+                    part.shadowCastingMode = ShadowCastingMode.On;
+                    part.receiveShadows = true;
+                    part.enabled = false;
+                }
 
                 fabric = new Material(surface) { name = "Umbrella nylon" };
                 fabric.SetTexture("_BaseMap", Texture2D.whiteTexture);
@@ -411,6 +454,12 @@ namespace PragueDrive
             patches.Clear();
             if (captureReplay) replayTape.BeginStage();
             int n = 0;
+            for (int i = street.StreetPeopleStart; i < street.Residents.Length; i++)
+            {
+                var person = street.Residents[i];
+                var part = props[i];
+                if (part) part.enabled = !person.Dormant && person.DistanceSquared <= 120*120;
+            }
             for (int i=0; i<street.Residents.Length; i++)
             {
                 var person = street.Residents[i];
@@ -431,8 +480,10 @@ namespace PragueDrive
                     gait.Apply(pose, street, i, dt);
                     attention.Apply(pose, i);
                 }
-                patches.Add(pose, street, person);
+                // The mat stands in for a contact shadow under a sleeper.
+                if (!person.Sleeping) patches.Add(pose, street, person);
                 var rig = rigs[n] ??= new Rig(root, cloth, fabric);
+                rig.Wear(person.Rough ? worn : cloth);
                 int style = 2*Umbrellas.Palette(person) + (person.Batch & 1);
                 if (captureReplay) StreetLifeCapture.Stage(replayTape, i, person, pose, style);
                 rig.Present(pose, wardrobe[person.Batch], frames[style], canopies[style]);
@@ -472,6 +523,10 @@ namespace PragueDrive
             disposed = true;
             Object.Destroy(root.gameObject);
             Object.Destroy(replayRoot.gameObject);
+            if (propRoot) Object.Destroy(propRoot.gameObject);
+            if (propMeshes != null) foreach (var mesh in propMeshes) if (mesh) Object.Destroy(mesh);
+            if (worn) Object.Destroy(worn);
+            if (belongings) Object.Destroy(belongings);
             foreach (var mesh in wardrobe) if (mesh) Object.Destroy(mesh);
             foreach (var mesh in frames) if (mesh) Object.Destroy(mesh);
             foreach (var mesh in canopies) if (mesh) Object.Destroy(mesh);

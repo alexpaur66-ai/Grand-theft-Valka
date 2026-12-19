@@ -209,6 +209,14 @@ def verify(write):
     manifest = json.loads((ROOT / "Packages/manifest.json").read_text(encoding="utf-8"))
     if "com.unity.render-pipelines.universal" not in manifest["dependencies"]:
         errors.append("Missing URP in manifest")
+    # PragueSmokeChecks is a player-only class: any use outside PragueSmokeRun.cs breaks the editor compile.
+    # Use the plain "--prague-smoke" string instead.
+    for source in sorted(ASSETS.rglob("*.cs")):
+        if source.name == "PragueSmokeRun.cs":
+            continue
+        for number, line in enumerate(source.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if "PragueSmokeChecks." in line:
+                errors.append(f"{source.relative_to(ROOT).as_posix()}:{number} uses PragueSmokeChecks outside PragueSmokeRun.cs; use the plain \"--prague-smoke\" string")
     if errors:
         raise SystemExit("\n".join(errors))
     print(f"Unity assets: {len(guids)} unique GUIDs ({created} added), {len(keys)} resource keys, "
