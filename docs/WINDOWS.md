@@ -50,7 +50,7 @@ To judge the lighting and materials on your own GPU, run the same check with `-C
 
 After the timed drive, the player hides the HUD and saves four more full-window PNGs in the same local folder. The first shows the driver's seat in rain at Anděl (`rain-seat.png`), the second looks over the GT at Pod Děvínem at blue hour (`hill-dusk.png`) and the last two return to Anděl in moonlight (`andel-night.png`) and afternoon light (`andel.png`). Compare the same camera angle in those last two frames. All filenames start with the same run ID. The helper checks all six captures and returns their paths. To compare builds, use the same window size and graphics settings. The check can catch missing or blank frames. Judge texture quality, rain, visibility and reflections by looking at the images.
 
-The player starts in present-day light. For before-and-after frames, run Smoke a second time with `-OriginalLook` added and compare each pair. **F7** switches between the two looks in a normal session.
+The player starts in present-day light. For before-and-after frames, run Smoke a second time with `-OriginalLook` added and compare each pair. **F4** switches between the two looks in a normal session.
 
 If Python 3 is available, run the [local view audit](../unity/Tools/ViewAudit/README.md) on the folder for this run. It checks the six PNGs against the run ID and window size, and reports duplicate or damaged frames without uploading the images.
 

@@ -8,7 +8,7 @@ namespace PragueDrive
     // Present-day light for the street camera. The surfaces hand linear light
     // to URP's tone mapping, so bloom sees real highlights. The haze thins to
     // distant air, shadows reach the far end of the street and screen-space
-    // ambient occlusion grounds walls, kerbs and cars. F7 switches back to
+    // ambient occlusion grounds walls, kerbs and cars. F4 switches back to
     // the original look; "--prague-look-original" starts a player in it.
     //
     // The numbers below are first estimates. Tune them on the Windows PC,

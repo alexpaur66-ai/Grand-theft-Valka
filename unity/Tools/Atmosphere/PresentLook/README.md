@@ -1,6 +1,6 @@
 # Present-day light check
 
-[PresentLook.cs](../../../Assets/PragueDrive/Atmosphere/PresentLook.cs) makes present-day light the default for the street camera. **F7** switches to the original light. The player option `--prague-look-original` starts in the original light, and Smoke passes it with `-OriginalLook`.
+[PresentLook.cs](../../../Assets/PragueDrive/Atmosphere/PresentLook.cs) makes present-day light the default for the street camera. **F4** switches to the original light. The player option `--prague-look-original` starts in the original light, and Smoke passes it with `-OriginalLook`.
 
 The compiled check needs the .NET 8 SDK. It compiles the real `PresentLook.cs` and `PragueAtmosphere.cs` against small stand-ins (`Check/RenderingStub.cs` plus the Morning check's `UnityStub.cs`). The stand-ins copy the member names and signatures of the Unity 6000.3 / URP 17.3 sources. The check drives the switch as `PragueGame` does, then verifies:
 

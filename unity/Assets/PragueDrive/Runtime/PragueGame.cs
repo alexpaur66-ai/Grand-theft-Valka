@@ -949,7 +949,7 @@ namespace PragueDrive
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
                 Show(cameraData.renderPostProcessing ? "Cinematic lens" : "Clear lens");
             }
-            if (Input.GetKeyDown(KeyCode.F7)) Show(present.Toggle());
+            if (Input.GetKeyDown(KeyCode.F4)) Show(present.Toggle());
             for (int i = 0; i < Destinations.Length; i++)
             {
                 if (!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i))) continue;

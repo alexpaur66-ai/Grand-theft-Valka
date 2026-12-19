@@ -1,5 +1,5 @@
 // Drives PresentLook the way PragueGame does and checks every value it
-// writes, the F7 switch both ways and the restore on exit. Exit 0 = pass.
+// writes, the F4 switch both ways and the restore on exit. Exit 0 = pass.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -95,9 +95,9 @@ namespace PragueDrive
 
             if (startOriginal) CheckOriginal("start"); else CheckPresent("start");
             Console.WriteLine(look.Toggle());
-            if (startOriginal) CheckPresent("after F7"); else CheckOriginal("after F7");
+            if (startOriginal) CheckPresent("after F4"); else CheckOriginal("after F4");
             Console.WriteLine(look.Toggle());
-            if (startOriginal) CheckOriginal("after F7 twice"); else CheckPresent("after F7 twice");
+            if (startOriginal) CheckOriginal("after F4 twice"); else CheckPresent("after F4 twice");
 
             // A preset change keeps the scale; Y cycles through all five.
             // Densities from PragueAtmosphere.Apply.
