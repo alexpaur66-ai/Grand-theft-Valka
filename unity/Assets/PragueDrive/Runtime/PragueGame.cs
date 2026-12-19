@@ -357,6 +357,7 @@ namespace PragueDrive
                             sight = new SightLine(ground.Obstacles, vehicles.Boxes, Data("Overhangs").text,
                                                   Data("CameraTops").text);
                             rig = new DriveCamera(lens, ground, sight);
+                            RestoreFeel();
                             var covered = Resources.Load<TextAsset>("Smichov/CoveredLighting");
                             garageBay = CoveredBay.Read(covered ? covered.text : null);
                             shelterLight = new ShelterLight(garageBay);
@@ -949,6 +950,7 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.Y)) ChangeWeather();
             if (Input.GetKeyDown(KeyCode.F3)) ToggleRain();
             if (Input.GetKeyDown(KeyCode.F6)) CycleTrafficTemper();
+            FeelKeys();
             if (Input.GetKeyDown(KeyCode.K))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;

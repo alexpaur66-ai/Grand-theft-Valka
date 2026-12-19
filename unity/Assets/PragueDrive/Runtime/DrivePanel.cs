@@ -40,6 +40,7 @@ namespace PragueDrive
             "F", "Get out when stopped",
             "U", "Photo mode",
             "F9", "Replay the last 10 seconds",
+            "F11    F12", "Cycle driving feel, cycle chase-camera feel",
             "T    N", "Valka Radio on or off, next track",
             "J", "Toggle turn hints",
             "P    M    ESC", "Open or close the map"
