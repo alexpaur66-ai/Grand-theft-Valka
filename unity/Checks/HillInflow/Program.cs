@@ -78,7 +78,7 @@ static partial class Program
         {
             Car = Parked(at);
             Inflow = inflow ? new HillInflow(Ground) : null;
-            Group = new DomovyWaiting(Stop, Promenades, Ground, Track, ReturnTrack, Inflow);
+            Group = new DomovyWaiting(Stop, Promenades, Ground, Track, ReturnTrack, inflow: Inflow);
             Group.Street.Reset(Car);
             Group.Reset(Car);
             First = Group.Street.RouteCount + Group.People.Length;

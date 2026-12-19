@@ -209,16 +209,18 @@ def audit(repo_tools=TOOLS, osm=None):
 
     def house(key, height=None):
         record, shape = city.parcels[index[key]]
-        original = gen.style_for
+        original, imported = gen.style_for, gen.model_heights
         if height is not None:
             gen.style_for = lambda k: {**original(k), 'height_m': height}
+        # The audit compares the tile-height house, without the import in Smichov/data/model-heights.csv.
+        gen.model_heights = lambda: {}
         try:
             built = gen.Building(record, shape, city.parts[index[key]], city, defaultdict(gen.Batch))
             doors = [(i, round(bay.center, 3), bay.entry, round(float(bay.ground), 3))
                      for i, (face, grade, direction) in enumerate(built.descriptors())
                      for bay in built.bays(face, grade, direction, built.base, built.eaves) if bay.entry]
         finally:
-            gen.style_for = original
+            gen.style_for, gen.model_heights = original, imported
         return built, doors
 
     # The street's own datum: median lidar-minus-scene offset over the leads on this street.

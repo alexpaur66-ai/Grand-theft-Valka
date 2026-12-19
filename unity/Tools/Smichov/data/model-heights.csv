@@ -1,9 +1,10 @@
-# Measured roof tops above the median lidar ground on each outline, read by buildings.py (model_heights, retop).
-# Batch 1: route-facing houses on Plzeňská and Radlická, top only. The roof rise, ground storey, pad, style and doors stay.
-# Rows are the leads in HillHeights/route-tops.csv that retop() accepts without a drawn front, a storey or roof-shape decision,
-# or a model eave more than 2 m from the generator gutter. eave_m is empty: no eave is imported. Check: check_model_heights.py.
+# Measured roof tops (and eaves) above the median lidar ground on each outline, read by buildings.py (model_heights, retop).
+# Batch 1: 24 route-facing houses on Plzeňská and Radlická and 17 hill houses, top only. The roof rise, ground storey, pad, style and doors stay.
+# Batch 2: 32 rows with eave_m (1 Radlická, 31 hill). The gutter goes to the measured eave, the roof from there to the top; storeys are refilled
+# by the generator storey rule up to the eave, and a mapped building:levels count is not used. Rows needing a roof-shape, storey, pad or door decision are left out.
+# Sources: HillHeights/route-tops.csv (sheet Prah 7-2 / PRAH72) and HillHeights/heights.csv (sheet Prah 7-3 / PRAH73). Check: check_model_heights.py.
 # Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
-# Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheet PRAH72, S-JTSK / Bpv. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
+# Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheets PRAH72 and PRAH73, S-JTSK / Bpv. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
 # Ids and clipping outlines © OpenStreetMap contributors. Derived database under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/ .
 id,height_m,eave_m,source
 35184777179226,26.3,,HillHeights/route-tops.csv
@@ -30,3 +31,51 @@ id,height_m,eave_m,source
 35184421888446,22.0,,HillHeights/route-tops.csv
 35184421888293,20.4,,HillHeights/route-tops.csv
 35184421888294,19.4,,HillHeights/route-tops.csv
+35184422304434,14.2,,HillHeights/heights.csv
+35184753018191,3.1,,HillHeights/heights.csv
+35184753018257,2.9,,HillHeights/heights.csv
+35184422304211,3.1,,HillHeights/heights.csv
+35184422304212,15.3,,HillHeights/heights.csv
+35184422304274,13.9,,HillHeights/heights.csv
+35184422304298,4.2,,HillHeights/heights.csv
+35184422304299,9.8,,HillHeights/heights.csv
+35184422304214,12.3,,HillHeights/heights.csv
+35184422304452,13.3,,HillHeights/heights.csv
+35184422304456,10.1,,HillHeights/heights.csv
+35184422304449,9.1,,HillHeights/heights.csv
+35184422304450,13.5,,HillHeights/heights.csv
+35184422304451,13.6,,HillHeights/heights.csv
+35184422304386,12.2,,HillHeights/heights.csv
+35184422304385,12.3,,HillHeights/heights.csv
+35184760471952,3.6,,HillHeights/heights.csv
+35184421888481,23.2,18.6,HillHeights/route-tops.csv
+35184422304253,14.3,8.6,HillHeights/heights.csv
+35184422304301,15.2,11.2,HillHeights/heights.csv
+35184422304304,14.6,11.0,HillHeights/heights.csv
+35184422304305,14.5,10.6,HillHeights/heights.csv
+35184422304311,16.0,11.2,HillHeights/heights.csv
+35184422304318,13.3,8.8,HillHeights/heights.csv
+35184422304319,14.5,9.5,HillHeights/heights.csv
+35184422304213,13.6,9.8,HillHeights/heights.csv
+35184422304310,15.0,10.6,HillHeights/heights.csv
+35184422304210,14.0,10.1,HillHeights/heights.csv
+35184422304278,11.9,9.6,HillHeights/heights.csv
+35184422304224,11.6,8.7,HillHeights/heights.csv
+35184422304290,10.1,8.9,HillHeights/heights.csv
+35184422304285,15.1,10.5,HillHeights/heights.csv
+35184422304315,12.6,8.8,HillHeights/heights.csv
+35184422304322,11.9,7.4,HillHeights/heights.csv
+35184422304321,11.7,7.0,HillHeights/heights.csv
+35184422304320,14.5,10.4,HillHeights/heights.csv
+35184422304440,14.5,9.6,HillHeights/heights.csv
+35184422304432,8.7,8.7,HillHeights/heights.csv
+35184422304407,8.0,8.0,HillHeights/heights.csv
+35184422304454,6.5,6.5,HillHeights/heights.csv
+35184422304457,7.0,7.0,HillHeights/heights.csv
+35184422304458,7.2,7.2,HillHeights/heights.csv
+35184422304205,8.7,8.7,HillHeights/heights.csv
+35184422304446,12.7,8.9,HillHeights/heights.csv
+35184422304202,15.1,9.6,HillHeights/heights.csv
+35184422304325,14.9,9.1,HillHeights/heights.csv
+35184422304388,15.1,9.3,HillHeights/heights.csv
+35184422304372,12.0,12.0,HillHeights/heights.csv

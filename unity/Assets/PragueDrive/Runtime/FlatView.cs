@@ -49,7 +49,8 @@ namespace PragueDrive
             this.parent = parent;
             this.lens = lens;
             streetNear = lens.nearClipPlane;
-            visit = new FlatVisit(Plan("Hill"), Plan("City"), Plan(FlatPlan.PrintShop));
+            visit = new FlatVisit(Plan("Hill"), Plan("City"), Plan(FlatPlan.PrintShop), Plan(FlatPlan.Cafe));
+            SetUpCafe();
             bedside = new CityLamp(visit.City);
             desk = new PrintShopDesk<Texture2D>(ReleaseUnused, ShowShopPrint);
             rack = new WallPrintRack<Texture2D>(ReleaseUnused);
@@ -62,6 +63,7 @@ namespace PragueDrive
         {
             places.SetFlatApproaches(visit.Hill.At(0, -.68f), visit.City.At(0, -.65f));
             places.SetPrintShopApproach(visit.Shop.At(0, -.644f));
+            places.SetCafeApproach(visit.Cafe.At(0, -.644f));
             places.AddWalkStop(LockerName, "Locker", new System.Numerics.Vector2(PrintLockerSite.UseX, PrintLockerSite.UseZ), "Fototisk");
         }
 
@@ -84,11 +86,13 @@ namespace PragueDrive
             {
                 var place = visit.AtDoor(street);
                 return place == null ? "" : place == visit.Shop ? "E    Enter Fotografie"
+                    : place == visit.Cafe ? "E    Enter the café"
                     : place == visit.Hill ? "E    Enter the garden flat" : "E    Go upstairs to the photographer’s flat";
             }
             if (ChoosingWallPrint) return pad ? rack.PadChoicePrompt : rack.ChoicePrompt;
             if (visit.CanLeave) return "E    Return to the street";
             if (InShop) return ShopPrompt();
+            if (InCafe) return CafePrompt();
             if (vent.Owns(Inside)) return vent.Prompt;
             if (kettle.Owns(Inside)) return kettle.Prompt;
             if (bedside.Owns(Inside)) return bedside.Prompt;
@@ -107,10 +111,12 @@ namespace PragueDrive
             {
                 if (visit.CanLeave)
                 {
+                    string away = InCafe ? LeaveCafe() : "";
                     Exit();
-                    return "Back outside    /    F at the car to get in";
+                    return (away.Length > 0 ? away : "Back outside") + "    /    F at the car to get in";
                 }
                 if (InShop) return UseShop();
+                if (InCafe) return UseCafe();
                 if (vent.Owns(Inside)) return vent.Toggle();
                 if (kettle.Owns(Inside)) return kettle.Toggle();
                 if (bedside.Owns(Inside)) return bedside.Toggle();
@@ -128,11 +134,13 @@ namespace PragueDrive
 
             var place = visit.AtDoor(street);
             if (place == null) return "";
-            var room = place == visit.Shop ? shop : place == visit.Hill ? hill : city;
+            var room = place == visit.Shop ? shop : place == visit.Cafe ? cafeRoom : place == visit.Hill ? hill : city;
             if (!room.Root)
             {
+                bool counter = place == visit.Cafe;
                 room.Root = art.Load("Flats/" + place.Key, parent, (part, renderer) =>
                 {
+                    if (counter) KeepCafePart(part, renderer);
                     if (part != "print") return;
                     room.Frame = renderer;
                     renderer.enabled = false;
@@ -149,6 +157,7 @@ namespace PragueDrive
             home = room;
             home.Root.SetActive(true);
             if (InShop) ShowShopPrint();
+            if (InCafe) ShowCafe();
             lens.nearClipPlane = .045f;
             if (!wall) wall = sound.gameObject.AddComponent<AudioLowPassFilter>();
             wall.cutoffFrequency = vent.WallCutoff(Inside);
@@ -173,6 +182,7 @@ namespace PragueDrive
         internal string Music(bool next)
         {
             if (InShop) return "E    Use the counter to choose a print";
+            if (InCafe) return "";
             if (next && (!Stereo || !Stereo.Powered)) return "T    Turn on the stereo";
             if (!Stereo)
             {
@@ -187,6 +197,7 @@ namespace PragueDrive
         {
             StepDesk();
             if (InShop) UpdateShop();
+            else if (InCafe) UpdateCafe(dt);
             else if (ChoosingWallPrint && rack.Step(visit.Near("print"))) RefreshHomeFrame();
             if (Inside != visit.Hill) return;
             var cue = vent.Step(dt);
@@ -225,6 +236,7 @@ namespace PragueDrive
         {
             if (Inside == null) return;
             if (InShop) LeaveShop();
+            else if (InCafe) LeaveCafe();
             else CancelWallPrintChoice();
             sheet.Close();
             ClearWindow();
@@ -245,7 +257,8 @@ namespace PragueDrive
             visit.Reset();
         }
 
-        internal bool CancelPrintChoice() => CancelShopChoice() || CancelWallPrintChoice() || locker.Cancel();
+        internal bool CancelPrintChoice() => CancelShopChoice() || CancelWallPrintChoice() || locker.Cancel() ||
+            InCafe && cafe.Cancel();
 
         internal bool ClosePrintInteraction()
         {

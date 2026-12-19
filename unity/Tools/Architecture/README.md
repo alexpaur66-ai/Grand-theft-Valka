@@ -183,6 +183,12 @@ through the wall. The other plots provide the skyline. Three elongated
 overhead footprints at [Na Knížecí](../Smichov/Terminal/README.md) now
 belong to the station. Passengers can walk underneath them.
 
+**FarBand.bytes** is also static at the world origin. It adds 625 mapped
+buildings between the outer blocks and the camera's 780 m reach, all
+outside the playable rectangle and without colliders. Most roofs are
+IPR Praha Budovy 3D faces clipped to the map outlines. See
+[FarBand](FarBand/README.md) for sources, credits and the rebuild.
+
 The [southern view along Na Konvářce](Horizon/SOURCE.md) includes the
 Nový Zlíchov fork, the footpath between the two stretches of that road
 and the railway over the western branch. The asphalt and the mosaic

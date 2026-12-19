@@ -204,8 +204,14 @@ namespace PragueDrive
                 if (riding) ears = new TrafficListener(at.x, at.z, right.x, right.z,
                     Mathf.Atan2(coach.S, coach.C) * Mathf.Rad2Deg, tramCabin.Speed);
                 else if (!walk.Active) ears = new TrafficListener(at.x, at.z, right.x, right.z, car.Yaw, car.Speed);
-                PassingCar Hear(int i) => i >= traffic.Count ? default :
-                    ears.Hear(traffic.Boxes[i], traffic.SoundModel(i), traffic.Speed(i), traffic.Braking(i));
+                // Each surveyed lane keeps its voice; with followers it follows
+                // whichever car on that lane is nearest the listener.
+                PassingCar Hear(int lane)
+                {
+                    if (lane >= traffic.BaseCount) return default;
+                    int i = traffic.FollowerTiers > 0 ? traffic.Voice(lane, at.x, at.z) : lane;
+                    return ears.Hear(traffic.Boxes[i], traffic.SoundModel(i), traffic.Speed(i), traffic.Braking(i));
+                }
 
                 // Stable lane identities, even while a car is offstage.
                 frame.Car0 = Hear(0);
