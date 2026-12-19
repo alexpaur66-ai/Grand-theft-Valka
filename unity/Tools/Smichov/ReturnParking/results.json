@@ -1,0 +1,202 @@
+{
+ "cars": 11,
+ "on_road": true,
+ "setback_clear": true,
+ "min_car_gap_m": 1.553,
+ "min_free_lane_m": 3.751,
+ "min_box_to_centreline_m": 0.851,
+ "laybys": [
+  {
+   "layby": {
+    "osm_way": 1425264147,
+    "street": "Jindřicha Plachty",
+    "side": "right",
+    "zone": "purple",
+    "station_m": [
+     361.44,
+     367.58
+    ],
+    "centre_station_m": 364.51,
+    "neighbour_stations_m": [
+     358.36,
+     370.66
+    ]
+   },
+   "edge_m": 2.896,
+   "length_m": 6.14,
+   "cars": {
+    "gt": {
+     "pose": [
+      320.948,
+      -145.933,
+      -96.127
+     ],
+     "body_gap_to_parked_m": 1.685,
+     "gap_to_kerb_m": 0.115,
+     "remember_obstacle_gap_ok": true,
+     "exit": [
+      {
+       "side": "driver",
+       "feet": [
+        321.122,
+        -147.559
+       ],
+       "passage": true,
+       "escape": true,
+       "gap_m": 3.57
+      },
+      {
+       "side": "passenger",
+       "feet": [
+        320.773,
+        -144.307
+       ],
+       "passage": true,
+       "escape": true,
+       "gap_m": 3.529
+      }
+     ],
+     "walk_back_from_footway": {
+      "door": "passenger",
+      "from_footway_xz": [
+       320.838,
+       -144.909
+      ],
+      "length_m": 0.6,
+      "clear": true
+     },
+     "manoeuvre": {
+      "car": "gt",
+      "start_lateral_m": 2.6,
+      "start_ahead_m": -1.0,
+      "final_offset_from_layby_axis_m": -0.217,
+      "final_along_m": 3.05,
+      "final_yaw_error_deg": 0.0,
+      "min_gap_to_parked_m": 0.238,
+      "min_gap_to_kerb_m": 0.053,
+      "turn_radius_m": 3.352,
+      "turn_deg": 50
+     },
+     "map_edge_now_m": 15.05,
+     "map_edge_x408_m": 87.05,
+     "remember_edge_ok_now": true,
+     "remember_edge_ok_x408": true
+    },
+    "crossover": {
+     "pose": [
+      320.948,
+      -145.933,
+      -96.127
+     ],
+     "body_gap_to_parked_m": 1.685,
+     "gap_to_kerb_m": 0.115,
+     "remember_obstacle_gap_ok": true,
+     "exit": [
+      {
+       "side": "driver",
+       "feet": [
+        321.122,
+        -147.559
+       ],
+       "passage": true,
+       "escape": true,
+       "gap_m": 3.57
+      },
+      {
+       "side": "passenger",
+       "feet": [
+        320.773,
+        -144.307
+       ],
+       "passage": true,
+       "escape": true,
+       "gap_m": 3.529
+      }
+     ],
+     "walk_back_from_footway": {
+      "door": "passenger",
+      "from_footway_xz": [
+       320.838,
+       -144.909
+      ],
+      "length_m": 0.6,
+      "clear": true
+     },
+     "manoeuvre": {
+      "car": "crossover",
+      "start_lateral_m": 2.5,
+      "start_ahead_m": -1.0,
+      "final_offset_from_layby_axis_m": -0.256,
+      "final_along_m": 3.31,
+      "final_yaw_error_deg": 0.0,
+      "min_gap_to_parked_m": 0.098,
+      "min_gap_to_kerb_m": 0.156,
+      "turn_radius_m": 3.205,
+      "turn_deg": 50
+     },
+     "map_edge_now_m": 15.05,
+     "map_edge_x408_m": 87.05,
+     "remember_edge_ok_now": true,
+     "remember_edge_ok_x408": true
+    },
+    "saloon": {
+     "pose": [
+      320.948,
+      -145.933,
+      -96.127
+     ],
+     "body_gap_to_parked_m": 1.655,
+     "gap_to_kerb_m": 0.115,
+     "remember_obstacle_gap_ok": true,
+     "exit": [
+      {
+       "side": "driver",
+       "feet": [
+        321.071,
+        -147.268
+       ],
+       "passage": true,
+       "escape": true,
+       "gap_m": 3.518
+      },
+      {
+       "side": "passenger",
+       "feet": [
+        320.806,
+        -144.61
+       ],
+       "passage": true,
+       "escape": true,
+       "gap_m": 3.501
+      }
+     ],
+     "walk_back_from_footway": {
+      "door": "passenger",
+      "from_footway_xz": [
+       320.838,
+       -144.909
+      ],
+      "length_m": 0.6,
+      "clear": true
+     },
+     "manoeuvre": {
+      "car": "saloon",
+      "start_lateral_m": 2.4,
+      "start_ahead_m": -0.5,
+      "final_offset_from_layby_axis_m": -0.231,
+      "final_along_m": 1.73,
+      "final_yaw_error_deg": -0.47,
+      "min_gap_to_parked_m": 0.447,
+      "min_gap_to_kerb_m": 0.271,
+      "turn_radius_m": 6.115,
+      "turn_deg": 35
+     },
+     "map_edge_now_m": 15.05,
+     "map_edge_x408_m": 87.05,
+     "remember_edge_ok_now": true,
+     "remember_edge_ok_x408": true
+    }
+   }
+  }
+ ]
+}
