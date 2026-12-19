@@ -1,0 +1,24 @@
+                // Four-block public return (Navigation/AndelReturn, tasks 464-466): east on
+                // Ostrovského, north on Nádražní, east on Na Bělidle past the old cut, then
+                // Staropramenná, Vrázova, Svornosti, Jindřicha Plachty and Bozděchova to
+                // Karla Engliše. One-way loop: enter at its start, leave at its end. No busway.
+                new Road(Ostrovskeho, Avenue, true, At(map, Ostrovskeho),
+                    new(-145.59f, -355.75f), new(-54.76f, -337.07f), new(-28.64f, -332.78f),
+                    new(-5.27f, -330.37f), new(3.04f, -329.14f), new(126.13f, -304.43f),
+                    new(127.86f, -303.68f), new(129.28f, -302.41f), new(130.13f, -301.03f),
+                    new(131.27f, -298.42f), new(132.27f, -295.05f), new(132.71f, -290.18f),
+                    new(132.68f, -285.96f), new(122.29f, -263.46f), new(120.74f, -259.99f),
+                    new(119.54f, -257.2f), new(118.63f, -254.97f), new(88.52f, -181.03f),
+                    new(87.36f, -174.39f), new(86.75f, -167.22f), new(84.34f, -159.25f), new(68.02f, -120.83f),
+                    new(67.73f, -120.16f), new(54.7f, -86.53f), new(46.55f, -64.98f), new(45.11f, -61.14f),
+                    new(45.02f, -59.09f), new(45.67f, -57.02f), new(47.23f, -55.15f), new(48.46f, -54.12f),
+                    new(50.31f, -53.15f), new(52.78f, -52.31f), new(216.7f, -27.01f), new(223.66f, -25.39f),
+                    new(223.12f, -33.24f), new(231.26f, -87.14f), new(232.16f, -94.35f), new(241.59f, -93.02f),
+                    new(337.46f, -79.69f), new(344.75f, -78.7f), new(355.65f, -144.67f),
+                    new(348.62f, -144.84f), new(245.86f, -155.87f), new(240.23f, -156.78f),
+                    new(233.86f, -157.82f), new(122.94f, -175.49f), new(98.24f, -182.05f),
+                    new(95.25f, -182.55f), new(92.9f, -182.35f), new(90.79f, -181.92f), new(88.52f, -181.03f),
+                    new(86.0f, -179.9f), new(85.13f, -179.51f), new(82.68f, -178.95f), new(80.3f, -178.77f),
+                    new(75.26f, -179.49f), new(54.21f, -182.14f), new(-5.88f, -194.19f),
+                    new(-43.18f, -201.67f), new(-52.0f, -203.0f), new(-146.0f, -222.6f), new(-169.0f, -227.0f),
+                    new(-169.0f, -237.0f), new(-169.0f, -243.0f), At(map, Avenue)),

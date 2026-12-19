@@ -1,0 +1,573 @@
+{
+ "pinned": {
+  "pr": 324,
+  "commit": "9ee85cd",
+  "sha256": {
+   "osm-snapshot.json": "801e41d685e32fd969e2a919085dec4f0cd37bca90a8a6c4e01e932000f015bd",
+   "routes.json": "e2df036bf08080a78456618ef1dd49b86d81432d44e14966642099c3bfadbb23",
+   "route.py": "2036332568c94ea8c7a8b1aa5934dfa5eebea0df24f51c5e0d915cd4fc6c61cf"
+  }
+ },
+ "licence": "Map data (c) OpenStreetMap contributors, ODbL 1.0 (via #324 osm-snapshot.json)",
+ "frame": "game metres, +X east, +Z north (roads.json convention)",
+ "rules": "car access, one-way and turn restrictions exactly as #324 route.py",
+ "enters_gold_at": 565.637,
+ "leaves_gold_at": 455.0,
+ "entry_metres": 273.77,
+ "return_metres_from_cut": 661.99,
+ "cut_s": 655.68,
+ "cut_offset_m": 0.053,
+ "midpoint": {
+  "s": 985.52,
+  "x": 355.65,
+  "z": -144.67,
+  "street": "Svornosti",
+  "way": 27889955
+ },
+ "length": 1542.58,
+ "atlas_recovery_inset_ranges_s": [
+  [
+   900,
+   1015
+  ]
+ ],
+ "max_x": 355.65,
+ "legs": [
+  {
+   "street": "Ostrovského",
+   "from_s": 0.0,
+   "to_s": 307.57,
+   "metres": 307.57
+  },
+  {
+   "street": "Nádražní",
+   "from_s": 332.35,
+   "to_s": 549.38,
+   "metres": 217.03
+  },
+  {
+   "street": "Na Bělidle",
+   "from_s": 551.43,
+   "to_s": 735.34,
+   "metres": 183.91
+  },
+  {
+   "street": "Staropramenná",
+   "from_s": 743.21,
+   "to_s": 804.99,
+   "metres": 61.78
+  },
+  {
+   "street": "Vrázova",
+   "from_s": 814.51,
+   "to_s": 918.66,
+   "metres": 104.15
+  },
+  {
+   "street": "Svornosti",
+   "from_s": 985.52,
+   "to_s": 985.52,
+   "metres": 0.0
+  },
+  {
+   "street": "Jindřicha Plachty",
+   "from_s": 992.56,
+   "to_s": 1255.92,
+   "metres": 263.36
+  },
+  {
+   "street": "Bozděchova",
+   "from_s": 1258.68,
+   "to_s": 1390.17,
+   "metres": 131.49
+  },
+  {
+   "street": "Stroupežnického",
+   "from_s": 1399.09,
+   "to_s": 1534.53,
+   "metres": 135.44
+  },
+  {
+   "street": "Karla Engliše",
+   "from_s": 1542.58,
+   "to_s": 1542.58,
+   "metres": 0.0
+  }
+ ],
+ "street_order": [
+  "Ostrovského",
+  "Nádražní",
+  "Na Bělidle",
+  "Staropramenná",
+  "Vrázova",
+  "Svornosti",
+  "Jindřicha Plachty",
+  "Bozděchova",
+  "Stroupežnického",
+  "Karla Engliše"
+ ],
+ "line": [
+  {
+   "s": 0.0,
+   "x": -155.5,
+   "z": -357.38,
+   "street": "Ostrovského",
+   "way": "wayfinding"
+  },
+  {
+   "s": 10.04,
+   "x": -145.59,
+   "z": -355.75,
+   "street": "Ostrovského",
+   "way": "wayfinding"
+  },
+  {
+   "s": 102.77,
+   "x": -54.76,
+   "z": -337.07,
+   "street": "Ostrovského",
+   "way": "wayfinding"
+  },
+  {
+   "s": 129.24,
+   "x": -28.64,
+   "z": -332.78,
+   "street": "Ostrovského",
+   "way": "wayfinding"
+  },
+  {
+   "s": 152.74,
+   "x": -5.27,
+   "z": -330.37,
+   "street": "Ostrovského",
+   "way": "wayfinding"
+  },
+  {
+   "s": 161.14,
+   "x": 3.04,
+   "z": -329.14,
+   "street": "Ostrovského",
+   "way": "wayfinding"
+  },
+  {
+   "s": 286.68,
+   "x": 126.13,
+   "z": -304.43,
+   "street": "Ostrovského",
+   "way": "wayfinding"
+  },
+  {
+   "s": 288.57,
+   "x": 127.86,
+   "z": -303.68,
+   "street": "Ostrovského",
+   "way": 204833405
+  },
+  {
+   "s": 290.47,
+   "x": 129.28,
+   "z": -302.41,
+   "street": "Ostrovského",
+   "way": 204833405
+  },
+  {
+   "s": 292.1,
+   "x": 130.13,
+   "z": -301.03,
+   "street": "Ostrovského",
+   "way": 204833405
+  },
+  {
+   "s": 294.94,
+   "x": 131.27,
+   "z": -298.42,
+   "street": "Ostrovského",
+   "way": 204833405
+  },
+  {
+   "s": 298.46,
+   "x": 132.27,
+   "z": -295.05,
+   "street": "Ostrovského",
+   "way": 204833405
+  },
+  {
+   "s": 303.35,
+   "x": 132.71,
+   "z": -290.18,
+   "street": "Ostrovského",
+   "way": 204833405
+  },
+  {
+   "s": 307.57,
+   "x": 132.68,
+   "z": -285.96,
+   "street": "Ostrovského",
+   "way": 204833405
+  },
+  {
+   "s": 332.35,
+   "x": 122.29,
+   "z": -263.46,
+   "street": "Nádražní",
+   "way": 39534341
+  },
+  {
+   "s": 336.15,
+   "x": 120.74,
+   "z": -259.99,
+   "street": "Nádražní",
+   "way": 39534341
+  },
+  {
+   "s": 339.19,
+   "x": 119.54,
+   "z": -257.2,
+   "street": "Nádražní",
+   "way": 39534341
+  },
+  {
+   "s": 341.6,
+   "x": 118.63,
+   "z": -254.97,
+   "street": "Nádražní",
+   "way": 39534341
+  },
+  {
+   "s": 421.43,
+   "x": 88.52,
+   "z": -181.03,
+   "street": "Nádražní",
+   "way": 39534341
+  },
+  {
+   "s": 428.17,
+   "x": 87.36,
+   "z": -174.39,
+   "street": "Nádražní",
+   "way": 1122408692
+  },
+  {
+   "s": 435.37,
+   "x": 86.75,
+   "z": -167.22,
+   "street": "Nádražní",
+   "way": 57403672
+  },
+  {
+   "s": 443.7,
+   "x": 84.34,
+   "z": -159.25,
+   "street": "Nádražní",
+   "way": 57403672
+  },
+  {
+   "s": 485.44,
+   "x": 68.02,
+   "z": -120.83,
+   "street": "Nádražní",
+   "way": 57403672
+  },
+  {
+   "s": 486.17,
+   "x": 67.73,
+   "z": -120.16,
+   "street": "Nádražní",
+   "way": 57403672
+  },
+  {
+   "s": 522.24,
+   "x": 54.7,
+   "z": -86.53,
+   "street": "Nádražní",
+   "way": 559451491
+  },
+  {
+   "s": 545.27,
+   "x": 46.55,
+   "z": -64.98,
+   "street": "Nádražní",
+   "way": 559451491
+  },
+  {
+   "s": 549.38,
+   "x": 45.11,
+   "z": -61.14,
+   "street": "Nádražní",
+   "way": 559451491
+  },
+  {
+   "s": 551.43,
+   "x": 45.02,
+   "z": -59.09,
+   "street": "Na Bělidle",
+   "way": 4630944
+  },
+  {
+   "s": 553.6,
+   "x": 45.67,
+   "z": -57.02,
+   "street": "Na Bělidle",
+   "way": 4630944
+  },
+  {
+   "s": 556.03,
+   "x": 47.23,
+   "z": -55.15,
+   "street": "Na Bělidle",
+   "way": 4630944
+  },
+  {
+   "s": 557.64,
+   "x": 48.46,
+   "z": -54.12,
+   "street": "Na Bělidle",
+   "way": 4630944
+  },
+  {
+   "s": 559.73,
+   "x": 50.31,
+   "z": -53.15,
+   "street": "Na Bělidle",
+   "way": 4630944
+  },
+  {
+   "s": 562.34,
+   "x": 52.78,
+   "z": -52.31,
+   "street": "Na Bělidle",
+   "way": 4630944
+  },
+  {
+   "s": 728.2,
+   "x": 216.7,
+   "z": -27.01,
+   "street": "Na Bělidle",
+   "way": 608944896
+  },
+  {
+   "s": 735.34,
+   "x": 223.66,
+   "z": -25.39,
+   "street": "Na Bělidle",
+   "way": 608944896
+  },
+  {
+   "s": 743.21,
+   "x": 223.12,
+   "z": -33.24,
+   "street": "Staropramenná",
+   "way": 106483723
+  },
+  {
+   "s": 797.72,
+   "x": 231.26,
+   "z": -87.14,
+   "street": "Staropramenná",
+   "way": 106483723
+  },
+  {
+   "s": 804.99,
+   "x": 232.16,
+   "z": -94.35,
+   "street": "Staropramenná",
+   "way": 106483723
+  },
+  {
+   "s": 814.51,
+   "x": 241.59,
+   "z": -93.02,
+   "street": "Vrázova",
+   "way": 27112458
+  },
+  {
+   "s": 911.3,
+   "x": 337.46,
+   "z": -79.69,
+   "street": "Vrázova",
+   "way": 27112458
+  },
+  {
+   "s": 918.66,
+   "x": 344.75,
+   "z": -78.7,
+   "street": "Vrázova",
+   "way": 27112458
+  },
+  {
+   "s": 985.52,
+   "x": 355.65,
+   "z": -144.67,
+   "street": "Svornosti",
+   "way": 27889955
+  },
+  {
+   "s": 992.56,
+   "x": 348.62,
+   "z": -144.84,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1095.91,
+   "x": 245.86,
+   "z": -155.87,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1101.61,
+   "x": 240.23,
+   "z": -156.78,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1108.06,
+   "x": 233.86,
+   "z": -157.82,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1220.38,
+   "x": 122.94,
+   "z": -175.49,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1245.94,
+   "x": 98.24,
+   "z": -182.05,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1248.97,
+   "x": 95.25,
+   "z": -182.55,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1251.33,
+   "x": 92.9,
+   "z": -182.35,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1253.48,
+   "x": 90.79,
+   "z": -181.92,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1255.92,
+   "x": 88.52,
+   "z": -181.03,
+   "street": "Jindřicha Plachty",
+   "way": 25919746
+  },
+  {
+   "s": 1258.68,
+   "x": 86.0,
+   "z": -179.9,
+   "street": "Bozděchova",
+   "way": 92678455
+  },
+  {
+   "s": 1259.64,
+   "x": 85.13,
+   "z": -179.51,
+   "street": "Bozděchova",
+   "way": 92678455
+  },
+  {
+   "s": 1262.15,
+   "x": 82.68,
+   "z": -178.95,
+   "street": "Bozděchova",
+   "way": 92678455
+  },
+  {
+   "s": 1264.54,
+   "x": 80.3,
+   "z": -178.77,
+   "street": "Bozděchova",
+   "way": 92678455
+  },
+  {
+   "s": 1269.63,
+   "x": 75.26,
+   "z": -179.49,
+   "street": "Bozděchova",
+   "way": 92678455
+  },
+  {
+   "s": 1290.84,
+   "x": 54.21,
+   "z": -182.14,
+   "street": "Bozděchova",
+   "way": 92678455
+  },
+  {
+   "s": 1352.13,
+   "x": -5.88,
+   "z": -194.19,
+   "street": "Bozděchova",
+   "way": 92678455
+  },
+  {
+   "s": 1390.17,
+   "x": -43.18,
+   "z": -201.67,
+   "street": "Bozděchova",
+   "way": 92678455
+  },
+  {
+   "s": 1399.09,
+   "x": -52.0,
+   "z": -203.0,
+   "street": "Stroupežnického",
+   "way": "wayfinding"
+  },
+  {
+   "s": 1495.11,
+   "x": -146.0,
+   "z": -222.6,
+   "street": "Stroupežnického",
+   "way": "wayfinding"
+  },
+  {
+   "s": 1518.53,
+   "x": -169.0,
+   "z": -227.0,
+   "street": "Stroupežnického",
+   "way": "wayfinding"
+  },
+  {
+   "s": 1528.53,
+   "x": -169.0,
+   "z": -237.0,
+   "street": "Stroupežnického",
+   "way": "wayfinding"
+  },
+  {
+   "s": 1534.53,
+   "x": -169.0,
+   "z": -243.0,
+   "street": "Stroupežnického",
+   "way": "wayfinding"
+  },
+  {
+   "s": 1542.58,
+   "x": -174.85,
+   "z": -248.53,
+   "street": "Karla Engliše",
+   "way": "wayfinding"
+  }
+ ]
+}

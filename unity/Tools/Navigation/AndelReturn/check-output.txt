@@ -1,0 +1,49 @@
+== Check (PREBAKE) exit 0
+INFO  Routable on the loop: 667/1543 one-metre samples; gaps:
+INFO    s 312–471 (160 m)
+INFO    s 659–1374 (716 m)
+INFO  PREBAKE paving stand-in on 36 centreline segments
+PASS  Anděl → midpoint routed 1425.4 m (gold 565.6 + loop 860.0); nearest point to the Lidická busway 41.4 m
+PASS  Midpoint → Na Konvářce 2654.5 m and midpoint → Anděl 1137.3 m, both via Bozděchova and Karla Engliše
+PASS  Wrong-way avoidance: 24 pins 40 m behind on the loop all routed forward round the block, 0 against the one-way
+INFO  116 m of the loop need driving recovery (x up to 355.57, atlas East 336)
+PASS  Atlas edge measured: 116 m of Vrázova, Svornosti and Jindřicha Plachty trigger FreeDriveMap.NeedsRecovery
+INFO  cue TURN BACK   first shown    0.0 m before Ostrovského s≈287
+INFO  cue RIGHT       first shown  159.4 m before Nádražní s≈545
+INFO  cue RIGHT       first shown  159.4 m before Nádražní s≈549
+INFO  cue RIGHT       first shown  159.3 m before Na Bělidle s≈735
+INFO  cue LEFT        first shown   70.0 m before Staropramenná s≈805
+PASS  Turn cues: 5 distinct corners cued between Ostrovského and the midpoint
+INFO  car on Ostrovského at loop s 60: traced 920.0 m, along the loop 800.0 m
+INFO  car on Ostrovského at loop s 150: traced 1010.0 m, along the loop 710.0 m
+INFO  car on Ostrovského at loop s 280: traced 1140.0 m, along the loop 580.0 m
+PASS  Shared Ostrovského prefix measured (see README)
+PASS  Facing west on one-way Na Bělidle with the pin ahead: TURN BACK
+INFO  pin on the shared node from 11 m west along Plachty: 829.7 m routed (direct 10.7 m)
+PASS  Self-crossing node measured: 829.7 m routed vs 10.7 m direct (see README)
+PASS  On foot: no road trace, direct distance only
+PASS  Lidická busway, service way and Staropramenná north clicks stay unsnapped and unrouted; Vrázova click 3 m off snaps onto Vrázova
+PASS  Rerouting: 6 m off Vrázova drops the trace; back on the centreline it is restored
+PASS  Stale/unavailable: NaN player and cleared pin leave no trace; pin 20 m past the old Na Bělidle cut routed 1241.0 m
+PASS  Loop drive at 0.25 m (second pass): 6091 updates, 0 B allocated, 14.86 µs/update
+ALL PASS (13)
+== Check (PRODUCTION) exit 0
+INFO  Routable on the loop: 667/1543 one-metre samples; gaps:
+INFO    s 312–471 (160 m)
+INFO    s 659–1374 (716 m)
+PASS  On foot: no road trace, direct distance only
+PASS  Lidická busway, service way and Staropramenná north clicks stay unsnapped and unrouted; Vrázova click 3 m off snaps onto Vrázova
+PASS  Rerouting: 6 m off Vrázova drops the trace; back on the centreline it is direct (no paving yet)
+PASS  Stale/unavailable: NaN player and cleared pin leave no trace; pin 20 m past the old Na Bělidle cut direct 168.5 m (road not baked)
+PASS  Loop drive at 0.25 m (second pass): 6091 updates, 0 B allocated, 16.95 µs/update
+ALL PASS (5)
+== unity/Checks/DrivePin with installer, exit 0
+PASS  Pin placement, rejected clicks, 15 m snap cap and exact selection
+PASS  Both detours, walking, unsupported streets, six starts and spur
+PASS  Arrival at the marker, departure and clear
+PASS  Uphill and back at 0.25 m intervals, no allocations, 3.12 µs/sample including map lookup
+== unity/Checks/PinTurns with installer, exit 0
+PASS  Left, right, hairpin, self-crossing, short edges and long bend
+PASS  Approach jitter, heading deadband, turn-back confirmation and passing a corner
+PASS  Smíchov detours, route crossing and long bends in the baked map
+PASS  No managed allocations on repeat hints
