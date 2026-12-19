@@ -138,3 +138,10 @@ are original artwork, heights and finishes by design.
 https://www.openstreetmap.org/way/542664297
 https://opendata.geoportalpraha.cz/
 https://creativecommons.org/licenses/by-sa/4.0/
+
+Corner shop and parcel locker positions on Pod Kesnerkou / K Závěrce
+(Tools/Smichov/CornerShops). The positions are OpenStreetMap nodes
+6066759121, 6066758524, 10293591482 and 11728377393, © OpenStreetMap
+contributors, ODbL 1.0. Fascia text is generic or the OSM name; no shop
+or carrier logo is used. Shopfront looks are original artwork by design.
+https://www.openstreetmap.org/copyright
