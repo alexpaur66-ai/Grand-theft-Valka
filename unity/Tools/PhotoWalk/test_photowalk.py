@@ -251,13 +251,20 @@ class Table(unittest.TestCase):
 
     def test_documented_vysehrad_sightlines(self):
         """Architecture/Horizon/VYSEHRAD.md: the garage hides both spires from
-        (34.2, 54.157, -2108.19) and both clear it from (32.697, 54.129, -2104.482)."""
+        (34.2, 54.157, -2108.19). The document's second eye
+        (32.697, 54.129, -2104.482) saw both over the hill before the edge
+        houses (EdgeHouses/) were added; with them it no longer does (the new
+        houses are taller and the padded terrain is higher; which of the two
+        decides it was not isolated). The committed view is the mark that
+        clears it."""
         spec = self.specs['konvarce-vysehrad']
         pts, _, _, _ = P.target_samples(self.world, spec, 0)
         tops = pts[pts[:, 1] > 90]
         hidden, _, _ = P.visibility(self.world, (34.2, 54.157, -2108.19), tops, None)
-        clear, _, _ = P.visibility(self.world, (32.697, 54.129, -2104.482), tops, None)
         self.assertFalse(hidden.any())
+        row = next(r for r in self.rows if r['id'] == 'konvarce-vysehrad')
+        eye = tuple(float(row[k]) for k in ('eye_x', 'eye_y', 'eye_z'))
+        clear, _, _ = P.visibility(self.world, eye, tops, None)
         self.assertTrue(clear.all())
 
     def test_domovy_entrance_matches_the_hand_placed_camera(self):
