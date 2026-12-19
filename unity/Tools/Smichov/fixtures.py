@@ -8,6 +8,7 @@ from functools import lru_cache
 import argparse
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -157,6 +158,22 @@ class Labels:
             d.rectangle((10,348,261,405),'#f5f2e7')
             text('PRAHA   •   TRAM' if tram else 'PRAHA   •   BUS',136,376,230,25,dark)
         return self.tile(('tram-' if tram else 'bus-')+name,272,416,'#d6342e',draw)
+
+    def fascia(self, text, kind):
+        """Generic shop fascia or parcel-locker front, drawn here. No brand artwork."""
+        def draw(d, text_fn):
+            if kind=='locker':
+                d.rectangle((0,0,383,159),'#2d3a44')
+                for i in range(1,6):
+                    d.line((i*64,40,i*64,159),'#6f7d86',3)
+                d.line((0,100,383,100),'#6f7d86',3)
+                d.rectangle((0,0,383,38),'#e8e8e0')
+                text_fn(text,192,19,360,30,'#20292f')
+            else:
+                d.rectangle((0,0,447,95),'#1f4d3a' if kind=='grocery' else '#5a2a22')
+                d.rectangle((6,6,441,89),outline='#f1e8cf',width=3)
+                text_fn(text,224,48,400,50,'#f1e8cf')
+        return self.tile('fascia-'+kind+'-'+text,384 if kind=='locker' else 448,160 if kind=='locker' else 96,'#1f4d3a',draw)
 
     # Generic Czech road-sign pictograms for the hill signs. They are drawn
     # here for this project and do not copy any official drawing.
@@ -1175,6 +1192,36 @@ class Placement:
             self.mesh = main
             self.extra = None
 
+    def corner_shops(self, scene):
+        """Generic fascias and parcel lockers from CornerShops/shops.json (positions: OSM; looks: design)."""
+        shops = json.loads((Path(__file__).resolve().parent/'CornerShops'/'shops.json').read_text(encoding='utf-8'))['shops']
+        buildings = {b['id']: b for b in json.loads((DATA/'buildings.json').read_text(encoding='utf-8'))}
+        main, self.mesh = self.mesh, scene
+        try:
+            for row in shops:
+                x,z,yaw = row['x'],row['z'],row['yaw']
+                if row['building']:
+                    o = buildings[row['building']]['outline']
+                    ring = LineString(list(zip(o[0::2],o[1::2]))+[(o[0],o[1])])
+                    q = ring.interpolate(ring.project(Point(x,z)))
+                    a,b = polar(yaw)
+                    cx,cz = q.x+a*.07,q.y+b*.07
+                    key = scene.labels.fascia(row['fascia_text'],'grocery' if row['id']=='grocery' else 'bar')
+                    scene.origin(cx,elevation(cx,cz)+CURB,cz,yaw,self.path.project(Point(cx,cz)))
+                    scene.sign(0,2.75,0,float(row['size_m']['w']),float(row['size_m']['h']),.1,key,'f1e8cf',sides=1)
+                    self.counts['corner_fascia'] += 1
+                else:
+                    sz = row['size_m']
+                    key = scene.labels.fascia(row['fascia_text'],'locker')
+                    if self.place('corner_locker',x,z,yaw,sz['w'],sz['d'],8,slope=.9):
+                        scene.box(0,sz['h']/2-.25,0,sz['w'],sz['h']+.5,sz['d'],'2d3a44')
+                        scene.face([(-sz['w']*.49,.15,sz['d']/2+.002),(sz['w']*.49,.15,sz['d']/2+.002),
+                                    (sz['w']*.49,sz['h']-.1,sz['d']/2+.002),(-sz['w']*.49,sz['h']-.1,sz['d']/2+.002)],
+                                   'ffffff',label=key)
+                        self.collision(sz['w'],sz['d'])
+        finally:
+            self.mesh = main
+
     def validate(self):
         collision = [rectangle(*b) for b in self.collisions]
         if any(self.layers['road'].intersects(obj) for obj in collision):
@@ -1246,6 +1293,7 @@ def main():
     first_new = len(labels.regions)
     hill_scene = Scene(labels,cells='Hill')
     world.hill_furniture(hill_scene)
+    world.corner_shops(hill_scene)
     # Keep the original fixture and collision sequences intact. The road
     # bake appends these posts after the two low walls on the same hill.
     from LinkFurniture.link_furniture import installed_batches
