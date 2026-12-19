@@ -72,6 +72,29 @@ https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
 https://creativecommons.org/licenses/by/4.0/
 https://github.com/alexpaur66-ai/Grand-theft-Valka/tree/main/unity/Tools/Architecture/FarBand
 
+Reference pictures. The repository holds links, titles, authors and
+licences for Wikimedia Commons files (CC BY, CC BY-SA 2.5 to 4.0, CC0 as
+listed per file in unity/Tools/Architecture/References, CornerStudy and
+NovySmichov) and for Panoramax searches. No image file from those sources
+is copied into the game or the repository, so the game shows no Commons or
+Panoramax pixels. If a file is ever used or adapted, add its author, file
+page, licence and a note of changes here first; CC BY-SA also requires the
+same licence on the adapted work.
+
+Street-level photographs from commercial map services (such as Google
+Street View) and estate-agent listing photographs are private reference
+only. They are not stored in the repository or used as game textures.
+
+Datový podklad © IPR Praha. Roof shapes of the houses on Pod Závěrkou and
+Na Konvářce were read from the IPR Praha leaf-off aerial orthophoto
+(Ortofotomapa Prahy, latest survey, flown 5, 8, 9 and 10 March 2025 per the
+image service description; the open-data catalogue gives a different date),
+CC BY 4.0 per the catalogue. Only measured outlines and roof forms are used;
+no aerial pixels are copied into the game.
+https://gs-pub.praha.eu/imgs/rest/services/ort/mimovegetacni_letecke_snimkovani/ImageServer
+https://opendata.geoportalpraha.cz/datasets/58f81453af4143b8be33d7dbab9dd387
+https://creativecommons.org/licenses/by/4.0/
+
 Surrounding terrain uses NASA/NGA Shuttle Radar Topography Mission data, collected
 in February 2000 and distributed by USGS. The climb is an estimate.
 https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm
