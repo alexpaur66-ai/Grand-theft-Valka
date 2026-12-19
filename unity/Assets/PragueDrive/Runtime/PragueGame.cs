@@ -371,7 +371,7 @@ namespace PragueDrive
                             PhotoGuide = new PhotoWalk(Data("PhotoStops").text);
                             foreach (var mark in PhotoGuide.Stops)
                                 Places.AddWalkStop(mark.Name, "Photo", new System.Numerics.Vector2(mark.Eye.X, mark.Eye.Z), "foto");
-                            photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto, PhotoGuide);
+                            photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto, PhotoGuide, flats.NotePhoto);
                             Status = "Opening the tram stop";
                             break;
                         case 9:
@@ -959,6 +959,7 @@ namespace PragueDrive
             if (Input.GetKeyDown(KeyCode.F7)) CycleStreetDensity();
             if (Input.GetKeyDown(KeyCode.F10)) ToggleGrit();
             FeelKeys();
+            if (Input.GetKeyDown(KeyCode.F11) && flats != null) Show(flats.TogglePhotoJob());
             if (Input.GetKeyDown(KeyCode.K))
             {
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
