@@ -1,0 +1,88 @@
+{
+ "pins": {
+  "route": "9d8869cf7558a31d6b1a91f5b93f890b7fb83f3c",
+  "grade": "4aa8b4a407de651d0566eaf756b90dfa2c3c7e83",
+  "markings": "f3c67f2ea44784c10e17d8f91984ce1664ec8988",
+  "houses": "b0830f57576e3f8bac4cb3cfe4580cad6946cd7f",
+  "corner": "e71cffd86841ef81bded9fa684823f21768718a2"
+ },
+ "pin_sha256": {
+  "route/contract.json": "8417bc6f0f0704f91875de64bc56dcb35dee4c70a4d39d885d1d8743d46d5a84",
+  "route/prototype.geojson": "5f1cb1937ae5805ad49d88df70df2f6b09367f264fb024d97ae0cfc86d5320e7",
+  "route/profile.csv": "66b56b02aacd2a85f80a57a7526e43ac23ce34a14326594bf66ae7beb450984e",
+  "grade/terrain.py": "b4ee41cda6592c2e663aaba4f541350bd45f9dfc15484d334a4da99bc827dced",
+  "grade/report.json": "f6a8ecda94231b63eaa69702dff13263eff8275f9be528253a74cb25d1580e85",
+  "markings/layout.json": "1243c6b87063e8cac895e239a86921c034473bc9f25282af27dc3d8108cb6d9a",
+  "houses/ledger.json": "fdcf2ef142fdb87d373cbfcf38380a6458989bb687d1b52d6170270ef8e2dea7",
+  "houses/osm-buildings.json": "3a026376fd121edf234dc40b4a6482ec87056946d4321e73b156241793461662",
+  "corner/corner.json": "06308ec8998318d8dc731c94ad64beb065288934b9d702f1149fa5b0b3cd25bf",
+  "corner/checks.json": "9b48ed645e28ac048b861e66ee1ef254287fdd110995037a21402e702f480abd"
+ },
+ "osm": {
+  "street_lamps_within_40m": 1,
+  "mapped_lamps": [
+   {
+    "id": 12898793770,
+    "offset_m": 29.28,
+    "s_m": 608.67
+   }
+  ],
+  "route_ways_lit_yes": [
+   "Bozděchova",
+   "Jindřicha Plachty",
+   "Na Bělidle",
+   "Nádražní",
+   "Staropramenná",
+   "Svornosti"
+  ],
+  "route_ways_lit_untagged": [
+   "Staropramenná",
+   "Vrázova"
+  ]
+ },
+ "existing_lenses_within_80m": 6,
+ "placed": 19,
+ "door_lenses": 2,
+ "rejections": {
+  "junction sight disc": 31,
+  "no 0.28 m player passage behind post": 43,
+  "no road edge": 8,
+  "post not on footway": 4,
+  "zebra": 1
+ },
+ "min_road_edge_gap_m": 0.127,
+ "saloon_body_on_centreline_min_gap_m": 2.17,
+ "triangles": {
+  "ReturnLighting Furniture 00 solid": 6332,
+  "ReturnLighting Furniture 00 unlit": 232
+ },
+ "triangles_total": 6564,
+ "batches": 2,
+ "contact_boxes": 19,
+ "uvs": 0,
+ "new_lights": 21,
+ "slots": 8,
+ "centreline_samples": 327,
+ "lamps_within_52m_before": {
+  "max": 0,
+  "median": 0.0
+ },
+ "lamps_within_52m_after": {
+  "max": 7,
+  "median": 3.0,
+  "samples_over_8": 0
+ },
+ "route_diffuse_before": {
+  "median": 0.0,
+  "dark_share_under_0_02": 1.0
+ },
+ "route_diffuse_after": {
+  "median": 0.0651,
+  "dark_share_under_0_02": 0.318
+ },
+ "shipped_ground_samples": 5173,
+ "shipped_ground_brighter_over_0_01": 1495,
+ "shipped_ground_darker_over_0_01": 0,
+ "shipped_ground_max_darker": -0.0,
+ "shipped_ground_max_brighter": 1.08
+}
