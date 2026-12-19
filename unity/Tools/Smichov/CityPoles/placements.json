@@ -1,0 +1,3445 @@
+{
+ "attribution": "Datový podklad © IPR Praha (CC BY)",
+ "params": {
+  "POLE_LAMP_M": 3.0,
+  "POLE_SIGNAL_M": 3.0,
+  "TRAM_POLE_M": 6.0,
+  "WALL_M": 1.0,
+  "LAMP_STREET_M": 40.0,
+  "PLINTH_WALL_M": 6.0
+ },
+ "tris_per_piece_estimate": {
+  "wire-anchor": 12,
+  "tram-pole": 28,
+  "facade-uplight": 12
+ },
+ "triangles_added_estimate": 1200,
+ "counts": {
+  "bracket/inside-building-outline": 3,
+  "bracket/unknown": 45,
+  "bracket/wire-anchor": 52,
+  "bracket/wire-anchor-or-lamp": 8,
+  "plinth/facade-uplight": 20,
+  "plinth/unknown": 36,
+  "pole/duplicate-of-lamp": 11,
+  "pole/duplicate-of-signal": 5,
+  "pole/tram-pole": 12,
+  "pole/unknown": 86
+ },
+ "placements": [
+  {
+   "source": "IPR 606010 csv row 255",
+   "type": "pole",
+   "x": 155.59,
+   "z": -377.41,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 269",
+   "type": "pole",
+   "x": 27.28,
+   "z": -30.14,
+   "cls": "tram-pole",
+   "rule": "2.5 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 279",
+   "type": "pole",
+   "x": 58.55,
+   "z": -907.47,
+   "cls": "tram-pole",
+   "rule": "3.0 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 280",
+   "type": "pole",
+   "x": 80.75,
+   "z": -1014.95,
+   "cls": "duplicate-of-signal",
+   "rule": "signal head 3.0 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 294",
+   "type": "pole",
+   "x": 47.46,
+   "z": -861.08,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 317",
+   "type": "pole",
+   "x": 248.46,
+   "z": -1976.69,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 322",
+   "type": "pole",
+   "x": 148.36,
+   "z": -352.32,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 362",
+   "type": "pole",
+   "x": 231.77,
+   "z": 33.19,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 365",
+   "type": "pole",
+   "x": 249.3,
+   "z": -1962.4,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 366",
+   "type": "pole",
+   "x": 83.53,
+   "z": -189.39,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 2.4 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 404",
+   "type": "pole",
+   "x": -153.32,
+   "z": -309.25,
+   "cls": "tram-pole",
+   "rule": "4.7 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 406",
+   "type": "pole",
+   "x": 248.88,
+   "z": -2004.93,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 416",
+   "type": "pole",
+   "x": 157.58,
+   "z": -1304.84,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 417",
+   "type": "pole",
+   "x": 132.19,
+   "z": -1106.92,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 434",
+   "type": "pole",
+   "x": 132.68,
+   "z": -314.27,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 2.8 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 445",
+   "type": "pole",
+   "x": -349.0,
+   "z": -10.39,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 446",
+   "type": "pole",
+   "x": 141.68,
+   "z": -166.07,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 453",
+   "type": "pole",
+   "x": 179.13,
+   "z": -1226.92,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 512",
+   "type": "pole",
+   "x": -399.95,
+   "z": -126.25,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 534",
+   "type": "pole",
+   "x": 86.55,
+   "z": -1031.38,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 540",
+   "type": "pole",
+   "x": 38.89,
+   "z": -945.57,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 551",
+   "type": "pole",
+   "x": 126.17,
+   "z": -252.05,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 585",
+   "type": "pole",
+   "x": 311.36,
+   "z": -820.08,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 2.5 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 586",
+   "type": "pole",
+   "x": 254.18,
+   "z": -557.09,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 591",
+   "type": "pole",
+   "x": 270.68,
+   "z": -606.05,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 596",
+   "type": "pole",
+   "x": 55.23,
+   "z": -893.52,
+   "cls": "tram-pole",
+   "rule": "2.3 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 606",
+   "type": "pole",
+   "x": 191.83,
+   "z": -392.45,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 611",
+   "type": "pole",
+   "x": 305.11,
+   "z": -796.4,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 612",
+   "type": "pole",
+   "x": 262.69,
+   "z": -583.14,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 613",
+   "type": "pole",
+   "x": 106.12,
+   "z": -205.15,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 661",
+   "type": "pole",
+   "x": -6.89,
+   "z": 95.18,
+   "cls": "tram-pole",
+   "rule": "5.3 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 683",
+   "type": "pole",
+   "x": -234.06,
+   "z": 117.55,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 684",
+   "type": "pole",
+   "x": 329.17,
+   "z": 62.92,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 685",
+   "type": "pole",
+   "x": 34.63,
+   "z": -49.43,
+   "cls": "tram-pole",
+   "rule": "2.2 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 694",
+   "type": "pole",
+   "x": -194.58,
+   "z": -370.98,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 710",
+   "type": "pole",
+   "x": 25.88,
+   "z": -873.79,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 2.9 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 738",
+   "type": "pole",
+   "x": 246.34,
+   "z": -1994.45,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 756",
+   "type": "pole",
+   "x": -99.74,
+   "z": -3.84,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 775",
+   "type": "pole",
+   "x": -7.95,
+   "z": 116.97,
+   "cls": "tram-pole",
+   "rule": "5.4 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 778",
+   "type": "pole",
+   "x": 288.95,
+   "z": -659.02,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 780",
+   "type": "pole",
+   "x": 12.67,
+   "z": -851.7,
+   "cls": "duplicate-of-signal",
+   "rule": "signal head 1.0 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 841",
+   "type": "pole",
+   "x": 9.27,
+   "z": -1077.6,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 842",
+   "type": "pole",
+   "x": 29.21,
+   "z": -1046.24,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 851",
+   "type": "pole",
+   "x": -119.99,
+   "z": -1136.72,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 853",
+   "type": "pole",
+   "x": -39.12,
+   "z": -1106.19,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 865",
+   "type": "pole",
+   "x": -286.12,
+   "z": -1187.49,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 880",
+   "type": "pole",
+   "x": 158.6,
+   "z": -321.79,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 884",
+   "type": "pole",
+   "x": 22.61,
+   "z": -12.64,
+   "cls": "tram-pole",
+   "rule": "3.2 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 885",
+   "type": "pole",
+   "x": -198.56,
+   "z": -371.74,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 893",
+   "type": "pole",
+   "x": 42.76,
+   "z": -955.03,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 897",
+   "type": "pole",
+   "x": 169.36,
+   "z": -343.37,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 911",
+   "type": "pole",
+   "x": -70.71,
+   "z": -1102.6,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 912",
+   "type": "pole",
+   "x": -97.56,
+   "z": -1111.57,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 913",
+   "type": "pole",
+   "x": -150.38,
+   "z": -1146.46,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 914",
+   "type": "pole",
+   "x": -156.29,
+   "z": -1130.59,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 915",
+   "type": "pole",
+   "x": -251.5,
+   "z": -1179.31,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 919",
+   "type": "pole",
+   "x": -27.9,
+   "z": -1080.11,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 920",
+   "type": "pole",
+   "x": -48.75,
+   "z": -1092.24,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 922",
+   "type": "pole",
+   "x": -255.14,
+   "z": -1162.93,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 923",
+   "type": "pole",
+   "x": -321.24,
+   "z": -1194.75,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 924",
+   "type": "pole",
+   "x": 8.5,
+   "z": -1077.58,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 925",
+   "type": "pole",
+   "x": -65.07,
+   "z": -1119.17,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 2.1 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 926",
+   "type": "pole",
+   "x": -17.65,
+   "z": -1093.59,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 927",
+   "type": "pole",
+   "x": -125.26,
+   "z": -1121.57,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 928",
+   "type": "pole",
+   "x": -185.45,
+   "z": -1157.9,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 2.7 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 929",
+   "type": "pole",
+   "x": -149.74,
+   "z": -331.65,
+   "cls": "tram-pole",
+   "rule": "4.7 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 933",
+   "type": "pole",
+   "x": -191.16,
+   "z": -1142.73,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 975",
+   "type": "pole",
+   "x": 155.43,
+   "z": -396.45,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 977",
+   "type": "pole",
+   "x": 3.06,
+   "z": 36.09,
+   "cls": "tram-pole",
+   "rule": "4.8 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 994",
+   "type": "pole",
+   "x": 7.19,
+   "z": 165.91,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 2.6 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 995",
+   "type": "pole",
+   "x": 7.85,
+   "z": 148.74,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1005",
+   "type": "pole",
+   "x": 4.34,
+   "z": 184.4,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1015",
+   "type": "pole",
+   "x": -289.68,
+   "z": -1171.77,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1016",
+   "type": "pole",
+   "x": -382.23,
+   "z": -1188.93,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1024",
+   "type": "pole",
+   "x": -324.38,
+   "z": -1179.33,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1031",
+   "type": "pole",
+   "x": -344.82,
+   "z": -692.4,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1037",
+   "type": "pole",
+   "x": 154.93,
+   "z": -1439.25,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1038",
+   "type": "pole",
+   "x": 145.92,
+   "z": -1439.71,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1081",
+   "type": "pole",
+   "x": -180.8,
+   "z": -10.68,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1112",
+   "type": "pole",
+   "x": -171.57,
+   "z": -199.43,
+   "cls": "tram-pole",
+   "rule": "4.8 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 1115",
+   "type": "pole",
+   "x": -321.88,
+   "z": -16.31,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1129",
+   "type": "pole",
+   "x": -222.38,
+   "z": -1169.86,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1133",
+   "type": "pole",
+   "x": 249.6,
+   "z": -1950.91,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1140",
+   "type": "pole",
+   "x": -20.61,
+   "z": -803.21,
+   "cls": "duplicate-of-signal",
+   "rule": "signal head 1.8 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1172",
+   "type": "pole",
+   "x": 34.2,
+   "z": -838.23,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1179",
+   "type": "pole",
+   "x": -225.29,
+   "z": -1153.68,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1181",
+   "type": "pole",
+   "x": -11.38,
+   "z": 182.66,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1186",
+   "type": "pole",
+   "x": -378.32,
+   "z": -1207.29,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1192",
+   "type": "pole",
+   "x": 1.62,
+   "z": -1062.85,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1194",
+   "type": "pole",
+   "x": -353.78,
+   "z": -1201.64,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 1.3 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1198",
+   "type": "pole",
+   "x": 34.15,
+   "z": -1062.31,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1200",
+   "type": "pole",
+   "x": -15.01,
+   "z": -8.66,
+   "cls": "tram-pole",
+   "rule": "2.9 m from a mapped tram track",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use ESTIMATED from the neighbouring tram track"
+  },
+  {
+   "source": "IPR 606010 csv row 1201",
+   "type": "pole",
+   "x": -355.86,
+   "z": -686.28,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1204",
+   "type": "pole",
+   "x": -92.36,
+   "z": -1127.9,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 1.7 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1213",
+   "type": "pole",
+   "x": -164.43,
+   "z": -246.65,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 1.9 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1260",
+   "type": "pole",
+   "x": 35.16,
+   "z": -19.77,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1292",
+   "type": "pole",
+   "x": 331.8,
+   "z": 62.69,
+   "cls": "duplicate-of-signal",
+   "rule": "signal head 1.7 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1314",
+   "type": "pole",
+   "x": -404.64,
+   "z": 41.6,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1320",
+   "type": "pole",
+   "x": 302.29,
+   "z": -709.4,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1328",
+   "type": "pole",
+   "x": 144.26,
+   "z": -275.24,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1391",
+   "type": "pole",
+   "x": -104.88,
+   "z": -466.57,
+   "cls": "duplicate-of-signal",
+   "rule": "signal head 2.7 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1393",
+   "type": "pole",
+   "x": -109.25,
+   "z": -432.77,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1416",
+   "type": "pole",
+   "x": -41.73,
+   "z": -319.16,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1418",
+   "type": "pole",
+   "x": -13.29,
+   "z": -339.32,
+   "cls": "duplicate-of-lamp",
+   "rule": "mast lamp 1.6 m away",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1456",
+   "type": "pole",
+   "x": 225.72,
+   "z": -510.65,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1457",
+   "type": "pole",
+   "x": 211.43,
+   "z": -487.34,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1458",
+   "type": "pole",
+   "x": 201.95,
+   "z": -464.11,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1459",
+   "type": "pole",
+   "x": 193.66,
+   "z": -443.39,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1460",
+   "type": "pole",
+   "x": 181.76,
+   "z": -413.37,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1461",
+   "type": "pole",
+   "x": 163.05,
+   "z": -395.28,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1462",
+   "type": "pole",
+   "x": 133.69,
+   "z": -400.82,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1463",
+   "type": "pole",
+   "x": 89.48,
+   "z": -410.7,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1464",
+   "type": "pole",
+   "x": -28.66,
+   "z": -436.18,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606010 csv row 1465",
+   "type": "pole",
+   "x": 174.56,
+   "z": -397.79,
+   "cls": "unknown",
+   "rule": "no lamp, signal or tram track near; use not stated",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 6",
+   "type": "bracket",
+   "x": -127.85,
+   "z": -474.63,
+   "facing_xz": [
+    0.94,
+    0.33
+   ],
+   "wall_xz": [
+    -127.97,
+    -474.67
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.1 m); layer says overhead line; mast lamp 7 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 8",
+   "type": "bracket",
+   "x": 59.95,
+   "z": -1016.12,
+   "facing_xz": [
+    0.94,
+    0.34
+   ],
+   "wall_xz": [
+    59.79,
+    -1016.18
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.2 m); layer says overhead line; mast lamp 10 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 9",
+   "type": "bracket",
+   "x": 327.92,
+   "z": -795.54,
+   "cls": "unknown",
+   "rule": "105.4 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 10",
+   "type": "bracket",
+   "x": -9.03,
+   "z": 98.96,
+   "facing_xz": [
+    1.0,
+    0.03
+   ],
+   "wall_xz": [
+    -9.85,
+    98.93
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.8 m); layer says overhead line; mast lamp 39 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 11",
+   "type": "bracket",
+   "x": 21.32,
+   "z": 29.72,
+   "facing_xz": [
+    -0.97,
+    -0.23
+   ],
+   "wall_xz": [
+    21.96,
+    29.87
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.7 m); layer says overhead line; mast lamp 14 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 12",
+   "type": "bracket",
+   "x": -73.49,
+   "z": 2.09,
+   "cls": "unknown",
+   "rule": "9.5 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 13",
+   "type": "bracket",
+   "x": 103.54,
+   "z": -191.89,
+   "cls": "unknown",
+   "rule": "55.5 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 14",
+   "type": "bracket",
+   "x": -1.03,
+   "z": 46.51,
+   "facing_xz": [
+    0.98,
+    0.18
+   ],
+   "wall_xz": [
+    -1.43,
+    46.44
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 7 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 15",
+   "type": "bracket",
+   "x": -2.9,
+   "z": 57.27,
+   "facing_xz": [
+    0.98,
+    0.18
+   ],
+   "wall_xz": [
+    -3.37,
+    57.19
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.5 m); layer says overhead line; mast lamp 4 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 16",
+   "type": "bracket",
+   "x": 15.65,
+   "z": 58.42,
+   "facing_xz": [
+    -0.98,
+    -0.18
+   ],
+   "wall_xz": [
+    16.2,
+    58.52
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.6 m); layer says overhead line; mast lamp 7 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 17",
+   "type": "bracket",
+   "x": -36.35,
+   "z": 13.88,
+   "facing_xz": [
+    0.11,
+    -0.99
+   ],
+   "wall_xz": [
+    -36.4,
+    14.36
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.5 m); layer says overhead line; mast lamp 5 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 18",
+   "type": "bracket",
+   "x": -23.65,
+   "z": 15.35,
+   "facing_xz": [
+    0.11,
+    -0.99
+   ],
+   "wall_xz": [
+    -23.7,
+    15.75
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 10 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 19",
+   "type": "bracket",
+   "x": 248.58,
+   "z": -599.35,
+   "cls": "unknown",
+   "rule": "167.7 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 20",
+   "type": "bracket",
+   "x": 211.17,
+   "z": -434.03,
+   "cls": "unknown",
+   "rule": "123.5 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 21",
+   "type": "bracket",
+   "x": 9.26,
+   "z": 100.32,
+   "facing_xz": [
+    -1.0,
+    -0.03
+   ],
+   "wall_xz": [
+    9.93,
+    100.34
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.7 m); layer says overhead line; mast lamp 28 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 22",
+   "type": "bracket",
+   "x": 11.23,
+   "z": 86.85,
+   "facing_xz": [
+    -0.99,
+    -0.13
+   ],
+   "wall_xz": [
+    11.59,
+    86.9
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 23 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 23",
+   "type": "bracket",
+   "x": -0.31,
+   "z": 43.5,
+   "facing_xz": [
+    0.98,
+    0.18
+   ],
+   "wall_xz": [
+    -0.88,
+    43.4
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.6 m); layer says overhead line; mast lamp 4 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 24",
+   "type": "bracket",
+   "x": 35.73,
+   "z": 15.85,
+   "facing_xz": [
+    0.16,
+    -0.99
+   ],
+   "wall_xz": [
+    35.71,
+    15.99
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.1 m); layer says overhead line; mast lamp 13 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 25",
+   "type": "bracket",
+   "x": -134.91,
+   "z": -438.59,
+   "facing_xz": null,
+   "wall_xz": [
+    -134.93,
+    -438.6
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.0 m); layer says overhead line; mast lamp 11 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 26",
+   "type": "bracket",
+   "x": 324.18,
+   "z": -785.57,
+   "cls": "unknown",
+   "rule": "104.8 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 27",
+   "type": "bracket",
+   "x": 19.13,
+   "z": 38.71,
+   "facing_xz": [
+    -0.97,
+    -0.23
+   ],
+   "wall_xz": [
+    19.8,
+    38.87
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.7 m); layer says overhead line; mast lamp 5 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 28",
+   "type": "bracket",
+   "x": 298.15,
+   "z": -762.16,
+   "cls": "unknown",
+   "rule": "87.6 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 29",
+   "type": "bracket",
+   "x": 253.41,
+   "z": -613.35,
+   "cls": "unknown",
+   "rule": "168.3 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 30",
+   "type": "bracket",
+   "x": -239.3,
+   "z": -37.71,
+   "cls": "inside-building-outline",
+   "rule": "point falls inside a building outline",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 31",
+   "type": "bracket",
+   "x": 37.11,
+   "z": 3.56,
+   "facing_xz": [
+    -0.16,
+    0.99
+   ],
+   "wall_xz": [
+    37.16,
+    3.25
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.3 m); layer says overhead line; mast lamp 10 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 32",
+   "type": "bracket",
+   "x": 38.11,
+   "z": 3.74,
+   "facing_xz": [
+    -0.16,
+    0.99
+   ],
+   "wall_xz": [
+    38.16,
+    3.41
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.3 m); layer says overhead line; mast lamp 11 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 33",
+   "type": "bracket",
+   "x": -264.34,
+   "z": -40.13,
+   "facing_xz": [
+    -0.11,
+    0.99
+   ],
+   "wall_xz": [
+    -264.29,
+    -40.54
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 8 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 34",
+   "type": "bracket",
+   "x": -144.64,
+   "z": -461.76,
+   "facing_xz": [
+    -0.22,
+    0.97
+   ],
+   "wall_xz": [
+    -144.6,
+    -461.93
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.2 m); layer says overhead line; mast lamp 19 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 35",
+   "type": "bracket",
+   "x": 308.17,
+   "z": -735.58,
+   "cls": "unknown",
+   "rule": "105.6 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 36",
+   "type": "bracket",
+   "x": -250.58,
+   "z": -38.75,
+   "facing_xz": [
+    -0.11,
+    0.99
+   ],
+   "wall_xz": [
+    -250.56,
+    -38.95
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.2 m); layer says overhead line; mast lamp 6 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 37",
+   "type": "bracket",
+   "x": -108.11,
+   "z": -422.03,
+   "cls": "inside-building-outline",
+   "rule": "point falls inside a building outline",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 38",
+   "type": "bracket",
+   "x": 316.19,
+   "z": -755.21,
+   "cls": "unknown",
+   "rule": "106.9 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 39",
+   "type": "bracket",
+   "x": 83.24,
+   "z": -200.49,
+   "cls": "unknown",
+   "rule": "41.8 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 40",
+   "type": "bracket",
+   "x": 206.98,
+   "z": -423.73,
+   "cls": "unknown",
+   "rule": "121.9 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 41",
+   "type": "bracket",
+   "x": -10.93,
+   "z": 143.65,
+   "facing_xz": [
+    1.0,
+    0.05
+   ],
+   "wall_xz": [
+    -11.34,
+    143.63
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 21 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 42",
+   "type": "bracket",
+   "x": 17.25,
+   "z": 49.39,
+   "facing_xz": [
+    -0.98,
+    -0.18
+   ],
+   "wall_xz": [
+    17.82,
+    49.49
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.6 m); layer says overhead line; mast lamp 6 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 43",
+   "type": "bracket",
+   "x": -5.04,
+   "z": 73.68,
+   "cls": "unknown",
+   "rule": "1.2 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 44",
+   "type": "bracket",
+   "x": 318.42,
+   "z": -766.07,
+   "cls": "unknown",
+   "rule": "105.9 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 45",
+   "type": "bracket",
+   "x": 290.15,
+   "z": 56.37,
+   "cls": "unknown",
+   "rule": "135.8 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 51",
+   "type": "bracket",
+   "x": 65.11,
+   "z": -1045.97,
+   "facing_xz": [
+    -0.52,
+    0.86
+   ],
+   "wall_xz": [
+    65.14,
+    -1046.02
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.1 m); layer says overhead line; mast lamp 18 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 54",
+   "type": "bracket",
+   "x": -85.36,
+   "z": -598.35,
+   "cls": "unknown",
+   "rule": "1.2 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 56",
+   "type": "bracket",
+   "x": -95.39,
+   "z": -567.77,
+   "cls": "unknown",
+   "rule": "1.0 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 57",
+   "type": "bracket",
+   "x": -72.59,
+   "z": -636.45,
+   "facing_xz": [
+    0.95,
+    0.33
+   ],
+   "wall_xz": [
+    -73.5,
+    -636.76
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (1.0 m); layer says overhead line; mast lamp 6 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 61",
+   "type": "bracket",
+   "x": 56.08,
+   "z": -1051.28,
+   "facing_xz": [
+    -0.5,
+    0.86
+   ],
+   "wall_xz": [
+    56.11,
+    -1051.34
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.1 m); layer says overhead line; mast lamp 20 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 70",
+   "type": "bracket",
+   "x": 62.66,
+   "z": -1024.73,
+   "facing_xz": [
+    0.51,
+    -0.86
+   ],
+   "wall_xz": [
+    62.46,
+    -1024.39
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 19 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 73",
+   "type": "bracket",
+   "x": -129.26,
+   "z": -470.69,
+   "facing_xz": [
+    0.94,
+    0.33
+   ],
+   "wall_xz": [
+    -129.35,
+    -470.72
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.1 m); layer says overhead line; mast lamp 5 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 74",
+   "type": "bracket",
+   "x": -78.91,
+   "z": -617.51,
+   "cls": "unknown",
+   "rule": "1.2 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 75",
+   "type": "bracket",
+   "x": -12.07,
+   "z": 17.02,
+   "facing_xz": [
+    0.11,
+    -0.99
+   ],
+   "wall_xz": [
+    -12.08,
+    17.09
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.1 m); layer says overhead line; mast lamp 9 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 76",
+   "type": "bracket",
+   "x": 257.07,
+   "z": 51.42,
+   "cls": "unknown",
+   "rule": "102.6 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 77",
+   "type": "bracket",
+   "x": 258.62,
+   "z": 35.02,
+   "cls": "unknown",
+   "rule": "100.7 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 78",
+   "type": "bracket",
+   "x": 271.76,
+   "z": 37.01,
+   "cls": "unknown",
+   "rule": "114.0 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 79",
+   "type": "bracket",
+   "x": 308.51,
+   "z": 59.22,
+   "cls": "unknown",
+   "rule": "154.3 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 81",
+   "type": "bracket",
+   "x": 228.12,
+   "z": 30.39,
+   "cls": "unknown",
+   "rule": "69.9 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 82",
+   "type": "bracket",
+   "x": 310.62,
+   "z": 42.92,
+   "cls": "unknown",
+   "rule": "153.3 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 83",
+   "type": "bracket",
+   "x": -249.55,
+   "z": -38.66,
+   "facing_xz": [
+    -0.11,
+    0.99
+   ],
+   "wall_xz": [
+    -249.53,
+    -38.84
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.2 m); layer says overhead line; mast lamp 7 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 84",
+   "type": "bracket",
+   "x": -286.17,
+   "z": -42.7,
+   "facing_xz": [
+    -0.11,
+    0.99
+   ],
+   "wall_xz": [
+    -286.13,
+    -43.06
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 3 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 85",
+   "type": "bracket",
+   "x": -141.81,
+   "z": -415.4,
+   "facing_xz": [
+    0.95,
+    0.31
+   ],
+   "wall_xz": [
+    -142.32,
+    -415.56
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.5 m); layer says overhead line; mast lamp 11 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 86",
+   "type": "bracket",
+   "x": -167.06,
+   "z": -348.24,
+   "facing_xz": [
+    0.99,
+    0.17
+   ],
+   "wall_xz": [
+    -168.04,
+    -348.41
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (1.0 m); layer says overhead line; mast lamp 3 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 87",
+   "type": "bracket",
+   "x": -11.77,
+   "z": 164.15,
+   "facing_xz": [
+    1.0,
+    0.05
+   ],
+   "wall_xz": [
+    -12.34,
+    164.12
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.6 m); layer says overhead line; mast lamp 21 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 88",
+   "type": "bracket",
+   "x": 36.95,
+   "z": 16.08,
+   "facing_xz": [
+    0.16,
+    -0.99
+   ],
+   "wall_xz": [
+    36.93,
+    16.19
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.1 m); layer says overhead line; mast lamp 15 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 89",
+   "type": "bracket",
+   "x": 201.32,
+   "z": -410.75,
+   "cls": "unknown",
+   "rule": "121.0 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 90",
+   "type": "bracket",
+   "x": 33.4,
+   "z": 2.73,
+   "facing_xz": [
+    -0.88,
+    0.47
+   ],
+   "wall_xz": [
+    33.69,
+    2.57
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.3 m); layer says overhead line; mast lamp 6 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 93",
+   "type": "bracket",
+   "x": 53.68,
+   "z": 18.75,
+   "facing_xz": [
+    0.16,
+    -0.99
+   ],
+   "wall_xz": [
+    53.65,
+    18.91
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.2 m); layer says overhead line; mast lamp 31 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 94",
+   "type": "bracket",
+   "x": 51.71,
+   "z": 5.81,
+   "facing_xz": [
+    -0.16,
+    0.99
+   ],
+   "wall_xz": [
+    51.75,
+    5.56
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.3 m); layer says overhead line; mast lamp 24 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 95",
+   "type": "bracket",
+   "x": 79.57,
+   "z": 22.75,
+   "facing_xz": [
+    0.16,
+    -0.99
+   ],
+   "wall_xz": [
+    79.52,
+    23.05
+   ],
+   "cls": "wire-anchor-or-lamp",
+   "rule": "on a facade; layer says overhead line; no mast lamp within 40 m (a lamp is possible, unconfirmed)",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 96",
+   "type": "bracket",
+   "x": 120.79,
+   "z": 16.39,
+   "facing_xz": [
+    -0.14,
+    0.99
+   ],
+   "wall_xz": [
+    120.82,
+    16.16
+   ],
+   "cls": "wire-anchor-or-lamp",
+   "rule": "on a facade; layer says overhead line; no mast lamp within 40 m (a lamp is possible, unconfirmed)",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 97",
+   "type": "bracket",
+   "x": 140.85,
+   "z": 31.77,
+   "facing_xz": [
+    0.15,
+    -0.99
+   ],
+   "wall_xz": [
+    140.79,
+    32.16
+   ],
+   "cls": "wire-anchor-or-lamp",
+   "rule": "on a facade; layer says overhead line; no mast lamp within 40 m (a lamp is possible, unconfirmed)",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 98",
+   "type": "bracket",
+   "x": 159.98,
+   "z": 22.09,
+   "cls": "unknown",
+   "rule": "1.2 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 99",
+   "type": "bracket",
+   "x": 158.02,
+   "z": 34.43,
+   "cls": "unknown",
+   "rule": "12.6 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 100",
+   "type": "bracket",
+   "x": 75.62,
+   "z": 9.61,
+   "facing_xz": [
+    -0.17,
+    0.99
+   ],
+   "wall_xz": [
+    75.64,
+    9.51
+   ],
+   "cls": "wire-anchor-or-lamp",
+   "rule": "on a facade; layer says overhead line; no mast lamp within 40 m (a lamp is possible, unconfirmed)",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 101",
+   "type": "bracket",
+   "x": 97.0,
+   "z": 25.41,
+   "facing_xz": [
+    0.15,
+    -0.99
+   ],
+   "wall_xz": [
+    96.94,
+    25.78
+   ],
+   "cls": "wire-anchor-or-lamp",
+   "rule": "on a facade; layer says overhead line; no mast lamp within 40 m (a lamp is possible, unconfirmed)",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 102",
+   "type": "bracket",
+   "x": 142.61,
+   "z": 19.56,
+   "facing_xz": [
+    -0.15,
+    0.99
+   ],
+   "wall_xz": [
+    142.62,
+    19.48
+   ],
+   "cls": "wire-anchor-or-lamp",
+   "rule": "on a facade; layer says overhead line; no mast lamp within 40 m (a lamp is possible, unconfirmed)",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 103",
+   "type": "bracket",
+   "x": 196.74,
+   "z": 27.46,
+   "cls": "unknown",
+   "rule": "38.4 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 104",
+   "type": "bracket",
+   "x": 269.44,
+   "z": 53.25,
+   "cls": "unknown",
+   "rule": "115.0 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 105",
+   "type": "bracket",
+   "x": 99.06,
+   "z": 13.24,
+   "facing_xz": [
+    -0.14,
+    0.99
+   ],
+   "wall_xz": [
+    99.09,
+    13.06
+   ],
+   "cls": "wire-anchor-or-lamp",
+   "rule": "on a facade; layer says overhead line; no mast lamp within 40 m (a lamp is possible, unconfirmed)",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 106",
+   "type": "bracket",
+   "x": 175.32,
+   "z": 37.1,
+   "cls": "unknown",
+   "rule": "22.5 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 107",
+   "type": "bracket",
+   "x": 176.45,
+   "z": -352.76,
+   "cls": "unknown",
+   "rule": "136.3 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 109",
+   "type": "bracket",
+   "x": 194.93,
+   "z": 40.07,
+   "cls": "unknown",
+   "rule": "40.5 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 110",
+   "type": "bracket",
+   "x": 211.89,
+   "z": 42.53,
+   "cls": "unknown",
+   "rule": "57.0 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 111",
+   "type": "bracket",
+   "x": 212.44,
+   "z": 42.74,
+   "cls": "unknown",
+   "rule": "57.6 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 146",
+   "type": "bracket",
+   "x": 47.33,
+   "z": -1033.65,
+   "facing_xz": [
+    0.51,
+    -0.86
+   ],
+   "wall_xz": [
+    47.2,
+    -1033.43
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.3 m); layer says overhead line; mast lamp 11 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 157",
+   "type": "bracket",
+   "x": 53.87,
+   "z": -1029.73,
+   "facing_xz": [
+    0.51,
+    -0.86
+   ],
+   "wall_xz": [
+    53.76,
+    -1029.54
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.2 m); layer says overhead line; mast lamp 18 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 158",
+   "type": "bracket",
+   "x": -31.64,
+   "z": -406.39,
+   "facing_xz": [
+    0.99,
+    0.13
+   ],
+   "wall_xz": [
+    -32.48,
+    -406.5
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.8 m); layer says overhead line; mast lamp 6 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 159",
+   "type": "bracket",
+   "x": 76.07,
+   "z": -1038.97,
+   "facing_xz": [
+    -0.52,
+    0.86
+   ],
+   "wall_xz": [
+    76.27,
+    -1039.3
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 5 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 160",
+   "type": "bracket",
+   "x": 12.36,
+   "z": 76.75,
+   "facing_xz": [
+    -0.98,
+    -0.18
+   ],
+   "wall_xz": [
+    12.9,
+    76.85
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.5 m); layer says overhead line; mast lamp 13 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 161",
+   "type": "bracket",
+   "x": -7.7,
+   "z": 85.0,
+   "facing_xz": [
+    0.98,
+    0.18
+   ],
+   "wall_xz": [
+    -8.35,
+    84.88
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.7 m); layer says overhead line; mast lamp 25 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 162",
+   "type": "bracket",
+   "x": 295.42,
+   "z": -750.79,
+   "cls": "unknown",
+   "rule": "88.5 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 163",
+   "type": "bracket",
+   "x": -229.61,
+   "z": -36.68,
+   "cls": "inside-building-outline",
+   "rule": "point falls inside a building outline",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 164",
+   "type": "bracket",
+   "x": 17.83,
+   "z": 46.63,
+   "facing_xz": [
+    -0.98,
+    -0.18
+   ],
+   "wall_xz": [
+    18.32,
+    46.72
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.5 m); layer says overhead line; mast lamp 4 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 165",
+   "type": "bracket",
+   "x": -146.8,
+   "z": -400.41,
+   "facing_xz": [
+    0.95,
+    0.31
+   ],
+   "wall_xz": [
+    -147.18,
+    -400.53
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.4 m); layer says overhead line; mast lamp 6 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 166",
+   "type": "bracket",
+   "x": -162.62,
+   "z": -367.6,
+   "facing_xz": null,
+   "wall_xz": [
+    -162.62,
+    -367.61
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.0 m); layer says overhead line; mast lamp 6 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 167",
+   "type": "bracket",
+   "x": 186.09,
+   "z": -372.06,
+   "cls": "unknown",
+   "rule": "129.0 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 168",
+   "type": "bracket",
+   "x": -4.55,
+   "z": 24.55,
+   "facing_xz": [
+    0.98,
+    0.19
+   ],
+   "wall_xz": [
+    -5.08,
+    24.45
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.5 m); layer says overhead line; mast lamp 11 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 169",
+   "type": "bracket",
+   "x": 188.86,
+   "z": -379.3,
+   "cls": "unknown",
+   "rule": "126.5 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 170",
+   "type": "bracket",
+   "x": -123.96,
+   "z": -483.73,
+   "facing_xz": [
+    0.95,
+    0.31
+   ],
+   "wall_xz": [
+    -124.83,
+    -484.02
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.9 m); layer says overhead line; mast lamp 7 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 171",
+   "type": "bracket",
+   "x": -115.45,
+   "z": -508.08,
+   "cls": "unknown",
+   "rule": "1.4 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 172",
+   "type": "bracket",
+   "x": -100.79,
+   "z": -551.89,
+   "cls": "unknown",
+   "rule": "1.3 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 1106",
+   "type": "bracket",
+   "x": -168.93,
+   "z": -337.5,
+   "facing_xz": [
+    0.99,
+    0.17
+   ],
+   "wall_xz": [
+    -169.89,
+    -337.67
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (1.0 m); layer says overhead line; mast lamp 5 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 1107",
+   "type": "bracket",
+   "x": 292.18,
+   "z": 40.07,
+   "cls": "unknown",
+   "rule": "134.6 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 1108",
+   "type": "bracket",
+   "x": -120.43,
+   "z": -493.59,
+   "cls": "unknown",
+   "rule": "1.2 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 1109",
+   "type": "bracket",
+   "x": -108.62,
+   "z": -529.44,
+   "facing_xz": [
+    0.95,
+    0.31
+   ],
+   "wall_xz": [
+    -109.52,
+    -529.73
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.9 m); layer says overhead line; mast lamp 12 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 1110",
+   "type": "bracket",
+   "x": 119.32,
+   "z": 28.62,
+   "facing_xz": [
+    0.13,
+    -0.99
+   ],
+   "wall_xz": [
+    119.27,
+    28.98
+   ],
+   "cls": "wire-anchor-or-lamp",
+   "rule": "on a facade; layer says overhead line; no mast lamp within 40 m (a lamp is possible, unconfirmed)",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 1111",
+   "type": "bracket",
+   "x": -357.11,
+   "z": -1184.36,
+   "cls": "unknown",
+   "rule": "317.7 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 1118",
+   "type": "bracket",
+   "x": 55.4,
+   "z": 6.42,
+   "facing_xz": [
+    -0.16,
+    0.99
+   ],
+   "wall_xz": [
+    55.44,
+    6.14
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.3 m); layer says overhead line; mast lamp 28 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 1121",
+   "type": "bracket",
+   "x": 193.68,
+   "z": -390.9,
+   "cls": "unknown",
+   "rule": "123.6 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 1122",
+   "type": "bracket",
+   "x": 40.2,
+   "z": -21.55,
+   "facing_xz": [
+    -0.93,
+    -0.37
+   ],
+   "wall_xz": [
+    40.4,
+    -21.47
+   ],
+   "cls": "wire-anchor",
+   "rule": "on a facade (0.2 m); layer says overhead line; mast lamp 5 m away",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606031 csv row 1124",
+   "type": "bracket",
+   "x": -173.23,
+   "z": -311.06,
+   "cls": "unknown",
+   "rule": "1.2 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606031 csv row 1125",
+   "type": "bracket",
+   "x": 90.08,
+   "z": -212.19,
+   "cls": "unknown",
+   "rule": "54.7 m from any mapped facade; not on a wall",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 455",
+   "type": "plinth",
+   "x": -85.22,
+   "z": -204.92,
+   "facing_xz": [
+    0.2,
+    -0.98
+   ],
+   "wall_xz": [
+    -86.08,
+    -200.61
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.4 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 456",
+   "type": "plinth",
+   "x": -81.73,
+   "z": -204.26,
+   "facing_xz": [
+    0.2,
+    -0.98
+   ],
+   "wall_xz": [
+    -82.6,
+    -199.92
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.4 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 459",
+   "type": "plinth",
+   "x": -87.37,
+   "z": -237.3,
+   "facing_xz": [
+    0.19,
+    -0.98
+   ],
+   "wall_xz": [
+    -88.24,
+    -232.77
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.6 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 460",
+   "type": "plinth",
+   "x": -75.81,
+   "z": -231.65,
+   "facing_xz": [
+    0.19,
+    -0.98
+   ],
+   "wall_xz": [
+    -76.05,
+    -230.42
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 1.3 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 470",
+   "type": "plinth",
+   "x": -65.66,
+   "z": -201.12,
+   "facing_xz": [
+    0.2,
+    -0.98
+   ],
+   "wall_xz": [
+    -66.54,
+    -196.71
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.5 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 482",
+   "type": "plinth",
+   "x": -98.58,
+   "z": -239.44,
+   "facing_xz": [
+    0.81,
+    -0.59
+   ],
+   "wall_xz": [
+    -102.19,
+    -236.84
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.4 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 483",
+   "type": "plinth",
+   "x": -83.5,
+   "z": -236.51,
+   "facing_xz": [
+    0.19,
+    -0.98
+   ],
+   "wall_xz": [
+    -84.37,
+    -232.02
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.6 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 484",
+   "type": "plinth",
+   "x": -124.2,
+   "z": -246.41,
+   "cls": "unknown",
+   "rule": "6.4 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 485",
+   "type": "plinth",
+   "x": -91.33,
+   "z": -238.03,
+   "facing_xz": [
+    0.19,
+    -0.98
+   ],
+   "wall_xz": [
+    -92.2,
+    -233.53
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.6 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 486",
+   "type": "plinth",
+   "x": -95.3,
+   "z": -238.83,
+   "facing_xz": [
+    0.19,
+    -0.98
+   ],
+   "wall_xz": [
+    -96.17,
+    -234.3
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.6 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 487",
+   "type": "plinth",
+   "x": -79.52,
+   "z": -235.74,
+   "facing_xz": [
+    0.19,
+    -0.98
+   ],
+   "wall_xz": [
+    -80.39,
+    -231.25
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.6 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 672",
+   "type": "plinth",
+   "x": -105.13,
+   "z": -218.96,
+   "facing_xz": [
+    -0.2,
+    0.98
+   ],
+   "wall_xz": [
+    -104.7,
+    -221.06
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 2.1 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 697",
+   "type": "plinth",
+   "x": -124.6,
+   "z": -255.06,
+   "facing_xz": [
+    -0.19,
+    0.98
+   ],
+   "wall_xz": [
+    -123.97,
+    -258.32
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 3.3 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 751",
+   "type": "plinth",
+   "x": -107.39,
+   "z": -237.92,
+   "facing_xz": [
+    -0.96,
+    -0.3
+   ],
+   "wall_xz": [
+    -106.99,
+    -237.79
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 0.4 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 819",
+   "type": "plinth",
+   "x": -90.24,
+   "z": -205.93,
+   "facing_xz": [
+    0.2,
+    -0.98
+   ],
+   "wall_xz": [
+    -91.1,
+    -201.61
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.4 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 827",
+   "type": "plinth",
+   "x": -74.66,
+   "z": -202.91,
+   "facing_xz": [
+    0.2,
+    -0.98
+   ],
+   "wall_xz": [
+    -75.54,
+    -198.51
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.5 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 945",
+   "type": "plinth",
+   "x": -79.99,
+   "z": -203.93,
+   "facing_xz": [
+    0.2,
+    -0.98
+   ],
+   "wall_xz": [
+    -80.86,
+    -199.57
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.4 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 949",
+   "type": "plinth",
+   "x": -105.98,
+   "z": -245.0,
+   "cls": "unknown",
+   "rule": "7.3 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1022",
+   "type": "plinth",
+   "x": 41.35,
+   "z": 139.48,
+   "cls": "unknown",
+   "rule": "20.8 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1023",
+   "type": "plinth",
+   "x": 88.0,
+   "z": 145.58,
+   "cls": "unknown",
+   "rule": "28.5 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1025",
+   "type": "plinth",
+   "x": 60.66,
+   "z": 139.24,
+   "cls": "unknown",
+   "rule": "21.3 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1026",
+   "type": "plinth",
+   "x": 36.59,
+   "z": 168.14,
+   "cls": "unknown",
+   "rule": "49.1 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1033",
+   "type": "plinth",
+   "x": -117.25,
+   "z": -252.54,
+   "facing_xz": [
+    -0.19,
+    0.98
+   ],
+   "wall_xz": [
+    -116.41,
+    -256.86
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.4 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 1040",
+   "type": "plinth",
+   "x": 87.74,
+   "z": 141.93,
+   "cls": "unknown",
+   "rule": "24.9 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1041",
+   "type": "plinth",
+   "x": 55.21,
+   "z": 167.94,
+   "cls": "unknown",
+   "rule": "49.8 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1044",
+   "type": "plinth",
+   "x": 91.29,
+   "z": 147.39,
+   "cls": "unknown",
+   "rule": "30.5 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1045",
+   "type": "plinth",
+   "x": 77.34,
+   "z": 139.03,
+   "cls": "unknown",
+   "rule": "21.6 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1048",
+   "type": "plinth",
+   "x": 35.94,
+   "z": 139.53,
+   "cls": "unknown",
+   "rule": "20.6 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1049",
+   "type": "plinth",
+   "x": 49.02,
+   "z": 139.36,
+   "cls": "unknown",
+   "rule": "21.0 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1050",
+   "type": "plinth",
+   "x": 93.64,
+   "z": 151.02,
+   "cls": "unknown",
+   "rule": "34.2 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1059",
+   "type": "plinth",
+   "x": 93.69,
+   "z": 155.36,
+   "cls": "unknown",
+   "rule": "38.5 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1060",
+   "type": "plinth",
+   "x": 91.18,
+   "z": 159.18,
+   "cls": "unknown",
+   "rule": "42.2 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1061",
+   "type": "plinth",
+   "x": 88.12,
+   "z": 161.31,
+   "cls": "unknown",
+   "rule": "44.3 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1064",
+   "type": "plinth",
+   "x": 88.26,
+   "z": 164.41,
+   "cls": "unknown",
+   "rule": "47.4 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1065",
+   "type": "plinth",
+   "x": 83.72,
+   "z": 138.97,
+   "cls": "unknown",
+   "rule": "21.8 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1067",
+   "type": "plinth",
+   "x": 43.32,
+   "z": 139.43,
+   "cls": "unknown",
+   "rule": "20.8 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1068",
+   "type": "plinth",
+   "x": 54.81,
+   "z": 139.29,
+   "cls": "unknown",
+   "rule": "21.2 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1069",
+   "type": "plinth",
+   "x": 66.17,
+   "z": 139.17,
+   "cls": "unknown",
+   "rule": "21.4 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1070",
+   "type": "plinth",
+   "x": 71.76,
+   "z": 139.13,
+   "cls": "unknown",
+   "rule": "21.5 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1072",
+   "type": "plinth",
+   "x": 43.76,
+   "z": 168.09,
+   "cls": "unknown",
+   "rule": "49.5 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1073",
+   "type": "plinth",
+   "x": 41.46,
+   "z": 168.09,
+   "cls": "unknown",
+   "rule": "49.4 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1075",
+   "type": "plinth",
+   "x": 49.38,
+   "z": 167.99,
+   "cls": "unknown",
+   "rule": "49.6 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1076",
+   "type": "plinth",
+   "x": 66.43,
+   "z": 167.79,
+   "cls": "unknown",
+   "rule": "50.0 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1080",
+   "type": "plinth",
+   "x": -105.13,
+   "z": -249.97,
+   "facing_xz": [
+    -0.19,
+    0.98
+   ],
+   "wall_xz": [
+    -104.5,
+    -253.29
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 3.4 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 1105",
+   "type": "plinth",
+   "x": 77.82,
+   "z": 167.65,
+   "cls": "unknown",
+   "rule": "50.2 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1157",
+   "type": "plinth",
+   "x": -75.67,
+   "z": -235.0,
+   "facing_xz": [
+    -0.98,
+    -0.2
+   ],
+   "wall_xz": [
+    -71.7,
+    -234.18
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 4.1 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 1180",
+   "type": "plinth",
+   "x": -115.26,
+   "z": -245.05,
+   "facing_xz": [
+    0.19,
+    -0.98
+   ],
+   "wall_xz": [
+    -116.31,
+    -239.55
+   ],
+   "cls": "facade-uplight",
+   "rule": "plinth light 5.6 m from a facade",
+   "placed": true,
+   "basis": "position measured (archive DTM 2024 state); use stated by layer name"
+  },
+  {
+   "source": "IPR 606580 csv row 1187",
+   "type": "plinth",
+   "x": 61.03,
+   "z": 167.86,
+   "cls": "unknown",
+   "rule": "49.9 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1190",
+   "type": "plinth",
+   "x": 72.11,
+   "z": 167.7,
+   "cls": "unknown",
+   "rule": "50.1 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1202",
+   "type": "plinth",
+   "x": 83.78,
+   "z": 167.59,
+   "cls": "unknown",
+   "rule": "50.4 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1483",
+   "type": "plinth",
+   "x": -314.84,
+   "z": 185.63,
+   "cls": "unknown",
+   "rule": "126.6 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1484",
+   "type": "plinth",
+   "x": -310.2,
+   "z": 183.65,
+   "cls": "unknown",
+   "rule": "123.2 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1485",
+   "type": "plinth",
+   "x": -306.1,
+   "z": 180.72,
+   "cls": "unknown",
+   "rule": "119.2 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1486",
+   "type": "plinth",
+   "x": -302.8,
+   "z": 176.84,
+   "cls": "unknown",
+   "rule": "114.5 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1487",
+   "type": "plinth",
+   "x": -300.51,
+   "z": 172.56,
+   "cls": "unknown",
+   "rule": "109.8 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  },
+  {
+   "source": "IPR 606580 csv row 1488",
+   "type": "plinth",
+   "x": -298.87,
+   "z": 167.83,
+   "cls": "unknown",
+   "rule": "104.8 m from any mapped facade",
+   "placed": false,
+   "basis": "position measured (archive DTM 2024 state); use unknown"
+  }
+ ]
+}
