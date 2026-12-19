@@ -468,4 +468,6 @@ for wetSuite in Route SideStreets BrakeDistance; do
 done
 ```
 
+The C# checks above run on .NET 8, which has API that Unity's .NET Standard 2.1 profile lacks, such as `MathF.Tau`. Run `python3 unity/Checks/RuntimeApi/check.py` to compile the runtime scripts that do not use UnityEngine against .NET Standard 2.1 with C# 9, once as the Windows editor and once as the Windows player. It reports every compile error and exits with 1. Add `--list` to see which scripts it compiled and why the others were left out. It is not part of CI yet, and it does not replace a Unity compile.
+
 To hear the signal relay from the driver’s seat and chase camera, append `-- --relay-wav /path/to/relay.wav` to the Sound command. To hear the shower and a louder isolated comparison, append `-- --rain-wav /path/to/ambience.wav` to the Sound command. For a stereo test signal, append `-- --wav /path/to/test.wav` to the Sound command. Use `-- --traffic-wav /path/to/passes.wav` to hear separate vehicle passes. Use `-- --rail-wav /path/to/crossing.wav` for the paired rail hits or `-- --walk-wav /path/to/steps.wav` for a walk past the idling GT. For new resources, let the editor create the matching metadata or use `python3 unity/Tools/metadata.py --write` for supported generated types. Existing GUIDs are retained. Move the asset and its metadata together.
