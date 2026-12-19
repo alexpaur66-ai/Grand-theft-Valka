@@ -18,9 +18,17 @@ Needs NumPy and Shapely, like `foliage.py`. Source, licence and credit: [SOURCE.
 5. Trunks at least 1.95 m apart from each other and from OSM trees.
 
 ## Result (see `report.json`, `placements.csv`)
-Of 1,822 points: 1,597 placed (1,500 exactly, 97 nudged), 129 duplicates of OSM trees, 198 skipped (66 undecoded codes, 3 outside the outline, 129 duplicates of OSM trees), 27 dropped by the clearance rules. 700 placed trees are within 150 m of the route. 166 of them lie within 3 m of a tree already in the current bake.
+Of 1,822 points: 1,573 placed (1,476 exactly, 97 nudged), 222 skipped (66 undecoded codes, 3 outside the outline, 129 duplicates of OSM trees, 24 within 3 m of an OSM tree), 27 dropped by the clearance rules. 676 placed trees are within 150 m of the route.
+
+## Merge rule with the current bake (packet F7)
+The current bake holds 2,136 trunks: 188 OSM trees (recorded positions) and 1,948 procedural ones. None comes from a survey. Of the 1,597 placements first computed, 166 were within 3 m of a baked tree. Now, for every pair within `MERGE` = 3 m:
+- **Baked tree is an OSM tree (24 pairs):** the OSM tree stays and the IPR point is left out (`within 3 m of OSM tree`). Both positions are recorded, and the OSM tree was already there.
+- **Baked tree is procedural (142 pairs):** the IPR tree stays and the procedural one is dropped. Its position is listed in `placements.csv` column `drop_procedural_trunks` (`x,z`). Several IPR points can share one procedural trunk, so this removes **110** procedural trunks, not 142.
+- Dry run (`test_no_pair_within_3_m_after_the_merge`): after dropping those 110 trunks, no placed IPR tree has any remaining tree within 3 m. Final count: 1,573 IPR + 188 OSM + 1,838 procedural.
+
+The bake (`foliage.py`, after #384) has to read `drop_procedural_trunks` before its planting pass, so the seeded sequence does not shift the other procedural trees. That step is not done here.
 
 ## Not decided yet (for the bake)
 - Species and size are `design`. The bake should pick them with the `foliage.py` rules, not invent a species per row.
-- How to merge with the 1,948 procedural trees: the 166 near-overlaps suggest IPR points should replace nearby procedural ones. `foliage.py` is locked by #384, so this is left to the bake step.
+- Applying the merge inside `foliage.py` (locked by #384): this folder only lists what to drop.
 - No point was compared with photographs, and the data's date is not stated in the layer.

@@ -27,6 +27,7 @@ from surfaces import make_layers, layer, polygon, OUTER  # noqa: E402
 SOURCE = HERE / 'ipr_greenery_points.csv'
 TREE_CODE = '71'
 DUPLICATE = 2.0        # m: an IPR point this close to an OSM tree is the same tree (design threshold)
+MERGE = 3.0            # m: an IPR tree and a baked tree this close are one tree; see README
 SPACING = 1.95         # m: min trunk spacing, same as foliage.siting()
 TRUNK_MARGIN = .38     # m: kept off the carriageway, as foliage.siting()
 WALL_MARGIN = 1.1      # m: kept off walls (covers door fronts), as foliage.siting()
@@ -66,7 +67,15 @@ def build():
     osm_tree = sh.MultiPoint(osm)
     sh.prepare(osm_tree)
     # existing bake trunks (procedural + OSM) from the collision file, for the report only
-    baked = sh.MultiPoint([(r[0], r[1]) for r in json.loads((DATA / 'foliage-collisions.json').read_text())])
+    baked_rows = json.loads((DATA / 'foliage-collisions.json').read_text())
+    osm_pts = sh.MultiPoint(osm)
+    # A baked trunk is an OSM tree when it sits on an OSM point (collision rows are rounded to 1 mm);
+    # every other baked trunk is a procedural one. No baked tree comes from a survey.
+    baked_osm = [(r[0], r[1]) for r in baked_rows if osm_pts.distance(sh.Point(r[0], r[1])) < .01]
+    baked_proc = [(r[0], r[1]) for r in baked_rows if osm_pts.distance(sh.Point(r[0], r[1])) >= .01]
+    baked = sh.MultiPoint(baked_osm + baked_proc)
+    baked_osm_g = sh.MultiPoint(baked_osm)
+    baked_proc_idx = sh.STRtree([sh.Point(p) for p in baked_proc])
 
     rows, kept = [], {}
     codes = Counter()
@@ -110,9 +119,19 @@ def build():
             else:
                 rows.append((sid, r, round(x, 2), round(z, 2), 'dropped', why))
     out = []
+    replaced = set()
     for sid, r, x, z, status, note in rows:
+        drop_ids = ''
         if status == 'placed':
             pos = sh.Point(x, z)
+            if baked_osm_g.distance(pos) < MERGE:
+                # Both positions are recorded; the OSM tree stays and the IPR point is left out.
+                status, note = 'skipped', 'within 3 m of OSM tree'
+            else:
+                hits = sorted(int(i) for i in baked_proc_idx.query(pos, predicate='dwithin', distance=MERGE))
+                replaced.update(hits)
+                drop_ids = ';'.join(f'{baked_proc[i][0]:.3f},{baked_proc[i][1]:.3f}' for i in hits)
+        if status == 'placed':
             dist = round(path.distance(pos), 1)
             near_baked = baked.distance(pos)
         else:
@@ -121,6 +140,7 @@ def build():
                     'z': z if z is not None else '', 'status': status, 'note': note,
                     'route_distance_m': dist,
                     'baked_tree_within_3m': '' if near_baked is None else int(near_baked < 3),
+                    'drop_procedural_trunks': drop_ids,
                     'species': 'design: linden/acacia mix, as foliage.py' if status == 'placed' else '',
                     'size': 'design: height 5-12 m, as foliage.py' if status == 'placed' else ''})
     report = {
@@ -131,6 +151,10 @@ def build():
         'placed_within_3m_of_baked_tree': sum(o['baked_tree_within_3m'] == 1 for o in out),
         'placed_within_150m_of_route': sum(o['route_distance_m'] != '' and o['route_distance_m'] <= 150 for o in out),
         'osm_trees': len(osm),
+        'merge_radius_m': MERGE,
+        'baked_trees': len(baked_rows), 'baked_osm': len(baked_osm), 'baked_procedural': len(baked_proc),
+        'procedural_trunks_to_drop': len(replaced),
+        'ipr_points_dropped_for_osm_tree': sum(o['note'] == 'within 3 m of OSM tree' for o in out),
     }
     return out, report
 

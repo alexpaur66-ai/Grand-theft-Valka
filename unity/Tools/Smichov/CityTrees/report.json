@@ -1,9 +1,14 @@
 {
+ "baked_osm": 154,
+ "baked_procedural": 1982,
+ "baked_trees": 2136,
  "by_kod_vp": {
   "101": 13,
   "51": 53,
   "71": 1756
  },
+ "ipr_points_dropped_for_osm_tree": 24,
+ "merge_radius_m": 3.0,
  "notes": {
   "blocked by fixture": 1,
   "blocked by parked": 1,
@@ -12,19 +17,21 @@
   "code 101 not": 13,
   "code 51 not": 53,
   "duplicate of OSM": 129,
-  "exact": 1500,
+  "exact": 1476,
   "moved": 97,
   "not on pavement": 10,
   "outside game outline": 3,
-  "too close to": 12
+  "too close to": 12,
+  "within 3 m": 24
  },
  "osm_trees": 188,
- "placed_within_150m_of_route": 700,
- "placed_within_3m_of_baked_tree": 166,
+ "placed_within_150m_of_route": 676,
+ "placed_within_3m_of_baked_tree": 142,
+ "procedural_trunks_to_drop": 110,
  "source_rows": 1822,
  "status": {
   "dropped": 27,
-  "placed": 1597,
-  "skipped": 198
+  "placed": 1573,
+  "skipped": 222
  }
 }

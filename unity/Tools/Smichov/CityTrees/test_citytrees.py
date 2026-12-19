@@ -30,6 +30,19 @@ class CityTrees(unittest.TestCase):
             for c, d in pts[i + 1:]:
                 self.assertGreaterEqual(hypot(a - c, b - d), ct.SPACING - .02)  # positions are rounded to 1 cm
 
+    def test_no_pair_within_3_m_after_the_merge(self):
+        # Dry run of the bake rule: drop the listed procedural trunks, keep every OSM tree.
+        import json
+        import shapely as sh
+        rows = json.loads((ct.DATA / 'foliage-collisions.json').read_text())
+        drop = {tuple(map(float, t.split(','))) for o in self.placed for t in o['drop_procedural_trunks'].split(';') if t}
+        kept = [(r[0], r[1]) for r in rows if (round(r[0], 3), round(r[1], 3)) not in {(round(a, 3), round(b, 3)) for a, b in drop}]
+        self.assertEqual(len(rows) - len(kept), self.report['procedural_trunks_to_drop'])
+        tree = sh.STRtree([sh.Point(p) for p in kept])
+        for o in self.placed:
+            near = tree.query(sh.Point(o['x'], o['z']), predicate='dwithin', distance=ct.MERGE)
+            self.assertEqual(len(near), 0, o['id'])
+
     def test_species_and_size_marked_design(self):
         self.assertTrue(all(o['species'].startswith('design') and o['size'].startswith('design') for o in self.placed))
 
