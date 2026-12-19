@@ -26,6 +26,10 @@ PRESENT = {r['id'].split('-')[0] for r in layer('buildings')}
 # Mapped bus platforms beneath these roofs need open walkable space.
 # Terminal/build.py supplies the overhead structures and pillar collisions.
 CANOPIES = {r['id'] for r in layer('terminal')['bus']}
+# Outer blocks that Houses.bytes now draws as full houses (Smichov/EdgeHouses). They stay in the site list so that
+# every wall row in Ground.bytes after distance-collisions keeps its index; distance.py does not draw them.
+PROMOTED_FILE = HERE.parent / 'Smichov/EdgeHouses/promoted.json'
+PROMOTED = set(json.loads(PROMOTED_FILE.read_text(encoding='utf-8'))) if PROMOTED_FILE.is_file() else set()
 
 
 def read_ground():
@@ -142,8 +146,10 @@ def verified(clearance, check=False, linked=False):
     sites = [polygon(r) for r in records]
     tree = sh.STRtree(sites)
     for i, (site, record) in enumerate(zip(sites, records)):
+        # A promoted block overlaps the house that replaced it, so it skips the present/clear test.
         if not (site.is_valid and site.exterior.is_ccw and site.area >= 19 and
-                record['id'].split('-')[0] not in PRESENT | CANOPIES and clearance.clear(site)):
+                (record['id'] in PROMOTED or
+                 record['id'].split('-')[0] not in PRESENT | CANOPIES and clearance.clear(site))):
             raise ValueError('Site no longer clear ' + record['id'])
         if set(tree.query(site, predicate='dwithin', distance=.22)) != {i}:
             raise ValueError('Overlapping distance sites ' + record['id'])

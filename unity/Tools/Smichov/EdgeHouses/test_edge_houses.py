@@ -31,6 +31,12 @@ class DataTests(unittest.TestCase):
         self.assertEqual({r['id'] for r in json.loads(eh.RECORDS.read_text(encoding='utf-8'))} >= {
             '35184422304179', '35184422304185'}, True)
 
+    def test_promoted_json_lists_the_promote_rows(self):
+        ids = json.loads(eh.PROMOTED.read_text(encoding='utf-8'))
+        self.assertEqual(ids, eh.promoted_ids())
+        self.assertEqual(len(ids), 5)
+        self.assertLessEqual(set(ids), {r['id'] for r in json.loads(eh.RECORDS.read_text(encoding='utf-8'))})
+
     def test_holds_and_stays_are_not_records(self):
         ids = {r['id'] for r in json.loads(eh.RECORDS.read_text(encoding='utf-8'))}
         for row in eh.read_targets():
@@ -89,16 +95,14 @@ class ApplyTests(unittest.TestCase):
             sites_before = len(json.loads(copies['sites'].read_text(encoding='utf-8')))
             with mock.patch.object(eh, 'BUILDINGS', copies['buildings']), \
                     mock.patch.object(eh, 'SITES', copies['sites']), \
-                    mock.patch.object(eh, 'MODEL_HEIGHTS', copies['heights']), \
-                    mock.patch.object(eh.subprocess, 'run') as run:
+                    mock.patch.object(eh, 'MODEL_HEIGHTS', copies['heights']):
                 eh.apply()
-            run.assert_called_once()
             after = json.loads(copies['buildings'].read_text(encoding='utf-8'))
             self.assertEqual(len(after), len(before) + 9)
             self.assertEqual([r['id'] for r in after], sorted(r['id'] for r in after))
             self.assertTrue(all(r['kind'] == 'building' and r['minHeight'] == 0 for r in after))
-            promote = sum(row['action'] == 'promote' for row in eh.read_targets())
-            self.assertEqual(len(json.loads(copies['sites'].read_text(encoding='utf-8'))), sites_before - promote)
+            # The promoted blocks stay in the site list: removing them would renumber later Ground rows.
+            self.assertEqual(len(json.loads(copies['sites'].read_text(encoding='utf-8'))), sites_before)
             rows = [line for line in copies['heights'].read_text(encoding='utf-8').splitlines()
                     if line.endswith('EdgeHouses/edge-tops.csv')]
             self.assertEqual(len(rows), 4)
@@ -108,8 +112,7 @@ class ApplyTests(unittest.TestCase):
             # A second run on the changed copy must refuse: the ids are already there.
             with mock.patch.object(eh, 'BUILDINGS', copies['buildings']), \
                     mock.patch.object(eh, 'SITES', copies['sites']), \
-                    mock.patch.object(eh, 'MODEL_HEIGHTS', copies['heights']), \
-                    mock.patch.object(eh.subprocess, 'run'):
+                    mock.patch.object(eh, 'MODEL_HEIGHTS', copies['heights']):
                 with self.assertRaises(SystemExit):
                     eh.apply()
 

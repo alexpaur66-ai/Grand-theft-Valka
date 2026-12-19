@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -34,6 +33,7 @@ OUTER = (-432, -2160, 336, 192)             # Smichov/surfaces.py: the ground re
 TARGETS = HERE / 'targets.csv'
 SNAPSHOT = HERE / 'osm-ways.json'
 RECORDS = HERE / 'edge-houses.json'
+PROMOTED = HERE / 'promoted.json'          # outer blocks that Houses now draws: read by Architecture/distance_map.py and distance.py
 TOPS = HERE / 'edge-tops.csv'
 BUILDINGS = DATA / 'buildings.json'
 SITES = TOOLS / 'Architecture/distance-sites.json'
@@ -129,6 +129,14 @@ def build_records(snapshot=None):
     return records
 
 
+def promoted_ids():
+    return sorted(game_id(r['way']) for r in read_targets() if r['action'] == 'promote')
+
+
+def dump_ids(ids):
+    return json.dumps(ids, indent=0) + '\n'
+
+
 def dump_records(records):
     return '[\n' + ',\n'.join(json.dumps(r, separators=(',', ':')) for r in records) + '\n]\n'
 
@@ -151,6 +159,8 @@ def problems(clearance=False):
     if RECORDS.read_text(encoding='utf-8') != dump_records(build_records(snapshot)):
         found.append('edge-houses.json differs from osm-ways.json: run build')
     wanted = {game_id(w) for w, r in rows.items() if r['action'] in ('promote', 'new')}
+    if PROMOTED.read_text(encoding='utf-8') != dump_ids(promoted_ids()):
+        found.append('promoted.json differs from targets.csv: run build')
     if {r['id'] for r in records} != wanted or len(records) != len(wanted):
         found.append('edge-houses.json holds the wrong ids')
     existing = {r['id'].split('-')[0] for r in json.loads(BUILDINGS.read_text(encoding='utf-8'))}
@@ -169,8 +179,10 @@ def problems(clearance=False):
             found.append(f'{way}: not inside the ground rectangle')
         action = rows[way]['action']
         if applied:
-            if r['id'] in sites:
-                found.append(f'{way}: still an outer block after apply')
+            # Promoted blocks stay in distance-sites.json on purpose: their wall rows hold the later rows of
+            # Ground.bytes in place. distance.py skips drawing them (promoted.json).
+            if action == 'promote' and r['id'] not in sites:
+                found.append(f'{way}: promoted block was removed from distance-sites.json (renumbers Ground rows)')
             continue
         if action == 'promote' and r['id'] not in sites:
             found.append(f'{way}: promote but not an outer block today (already promoted? then remove it from targets.csv)')
@@ -255,9 +267,6 @@ def apply():
         fail('buildings.json already holds some of these ids')
     buildings = sorted(buildings + records, key=lambda r: r['id'])
     BUILDINGS.write_text(dump_records(buildings), encoding='utf-8')
-    promote = {game_id(r['way']) for r in read_targets() if r['action'] == 'promote'}
-    sites = [r for r in json.loads(SITES.read_text(encoding='utf-8')) if r['id'] not in promote]
-    SITES.write_text(dump_records(sites), encoding='utf-8')
     rows = model_rows()
     if rows:
         text = MODEL_HEIGHTS.read_text(encoding='utf-8')
@@ -265,10 +274,8 @@ def apply():
         add = [r for r in rows if r[0] not in known]
         if add:
             MODEL_HEIGHTS.write_text(text.rstrip('\n') + '\n' + ''.join(','.join(r) + '\n' for r in add), encoding='utf-8')
-    print(f'{len(records)} records into buildings.json, {len(promote)} outer blocks out of distance-sites.json, '
-          f'{len(rows)} measured tops offered to model-heights.csv')
-    # The outer blocks that left the pack no longer need walls: regenerate distance-collisions.json from the new state.
-    subprocess.run([sys.executable, '-I', str(TOOLS / 'Architecture/distance_map.py')], check=True)
+    print(f'{len(records)} records appended to buildings.json, {len(rows)} measured tops offered to model-heights.csv; '
+          f'{len(promoted_ids())} outer blocks stay in distance-sites.json but are no longer drawn')
     print('Data stage done. Now the bakes, one queue at a time, in the order of README.md "After apply".')
 
 
@@ -283,6 +290,7 @@ def main(argv=None):
         SNAPSHOT.write_text(json.dumps(fetch(), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     elif args.mode == 'build':
         RECORDS.write_text(dump_records(build_records()), encoding='utf-8')
+        PROMOTED.write_text(dump_ids(promoted_ids()), encoding='utf-8')
     elif args.mode == 'check':
         found = problems(args.clearance)
         print('\n'.join(found) if found else 'edge-houses.json matches osm-ways.json and the rules')

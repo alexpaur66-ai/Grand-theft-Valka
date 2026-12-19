@@ -275,6 +275,10 @@ def fleet_groups():
     return rows[:split], rows[split:]
 
 
+EDGE_HOUSES = {r['id'] for r in json.loads(
+    (Path(__file__).parent / 'EdgeHouses/edge-houses.json').read_text(encoding='utf-8'))}
+
+
 def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
     collect_ceilings = ceilings is not None
     if ceilings is None:
@@ -283,6 +287,8 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
     # Thin wall rectangles follow the actual outer edges and courtyards. A car
     # can reach its neighbouring pavement without crossing into a building.
     for building in layer('buildings'):
+        if building['id'] in EDGE_HOUSES:
+            continue  # their walls close the stream below, so every earlier row keeps its index
         for ring in [building['outline'],*building['holes']]:
             points = np.reshape(ring,(-1,2))
             if building['id'] == '35184402725535' and ring is building['outline']:
@@ -354,6 +360,12 @@ def obstacles(ceilings=None, *, fleet=True, link_furniture=True):
         result.extend(rows)
     # Surveyed parked cars close the stream.
     result.extend(extra_cars[HILL_FLEET_COUNT:])
+    # The edge houses (EdgeHouses/edge-houses.json) come last: their outlines are in the buildings layer,
+    # but inserting their walls among the building walls would renumber every later row.
+    for building in layer('buildings'):
+        if building['id'] in EDGE_HOUSES:
+            for ring in [building['outline'], *building['holes']]:
+                result.extend(wall_boxes(np.reshape(ring, (-1, 2))))
     return np.array(result,dtype='<f4').reshape(-1,5)
 
 
