@@ -154,6 +154,8 @@ namespace PragueDrive
                     }
                 }
             }
+            // On foot or in a car, an enclosed passage adds a stone tail to the shoes.
+            frame.Passage = frame.Garage.Blocked ? 0 : PragueGame.PassageDepthAt(at.x, at.z);
             var coach = (passengerTram ?? tram).Boxes[0];
             bool returning = returnTram != null && returnTram != tram && passengerTram == returnTram;
             frame.TramCabin = tramCabin.At(coach.S, coach.C, right.x, right.z, returning);

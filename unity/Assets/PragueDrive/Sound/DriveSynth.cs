@@ -42,6 +42,8 @@ namespace PragueDrive
         public SurfaceContact Travel;
         public WalkFrame Walk;
         public GarageFrame Garage;
+        // 0 in the open, up to 1 deep inside a mapped passage (PassageField).
+        public float Passage { get; set; }
         public int Gear, Tap, RelayClick;
         public bool Braking, Horn, Cockpit, Paused, IndicatorLit, Crossover;
 
@@ -273,6 +275,7 @@ namespace PragueDrive
         readonly float[] details = new float[2048 * 2];
         readonly float[] garageDoors;
         readonly GarageRoom garage;
+        readonly PassageRoom passage;
         uint lastChime, lastScene;
         uint heardDistrictEpoch;
         Filter exhaustHp, exhaustLp, pipe, head, intakeLp, breath, shaft;
@@ -319,6 +322,7 @@ namespace PragueDrive
             roomHp.Tune(137, dt);
             roomLp.Tune(3870, dt);
             garage = new GarageRoom(sampleRate, dt);
+            passage = new PassageRoom(sampleRate);
             garageDoors = new float[details.Length];
             left.Init(dt);
             right.Init(dt);
@@ -395,6 +399,7 @@ namespace PragueDrive
             rainShelter.Set(target.RainCover, sampleRate, freshShelter);
             roadShelter.Set(target.RainRoadCover, sampleRate, freshShelter);
             garage.Follow(in target.Garage, target.Scene != lastScene || gate == 0);
+            passage.Follow(target.Garage.Blocked ? 0 : target.Passage, target.Scene != lastScene || gate == 0);
             if (gate == 0 && target.Rain == 0)
             {
                 shower = 0;
@@ -484,6 +489,7 @@ namespace PragueDrive
                 if (gate == 0)
                 {
                     garage.Clear();
+                    passage.Clear();
                     horn = 0;
                     relay = default;
                     SilenceTraffic();
@@ -515,7 +521,7 @@ namespace PragueDrive
                 roadMix.Next();
                 ambience.Next();
                 float aboard = rideMix.Next();
-                bool reflect = garage.Active;
+                bool reflect = garage.Active || passage.Active;
                 float modern = crossoverMix.Next();
                 float family = saloonMix.Next();
                 // A swap during the pause fade can advance the crossover
@@ -544,7 +550,8 @@ namespace PragueDrive
                     l += cl * gain;
                     r += cr * gain;
                 }
-                if (reflect)
+                if (passage.Active) passage.Mix(shoeSend, ambience.Value, ref l, ref r);
+                if (garage.Active)
                     garage.Mix(motorSend, shoeSend, new Vector2(garageDoors[detail], garageDoors[detail + 1]),
                                cabin, engine.Value, ambience.Value, ref l, ref r);
                 l += details[detail++] * ambience.Value;

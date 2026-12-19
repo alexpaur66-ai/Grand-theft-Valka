@@ -18,6 +18,8 @@
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/DriveSynth.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/TramMotor.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/GarageReflection.cs" />
+    <Compile Include="$(Root)/Assets/PragueDrive/Sound/PassageEcho.cs" />
+    <Compile Include="$(Root)/Assets/PragueDrive/Sound/PassageEcho.g.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/GardenBirdSound.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/MorningWakeSound.cs" />
     <Compile Include="$(Root)/Assets/PragueDrive/Sound/MorningSites.g.cs" />
