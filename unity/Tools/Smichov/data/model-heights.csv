@@ -2,7 +2,9 @@
 # Batch 1: 24 route-facing houses on Plzeňská and Radlická and 17 hill houses, top only. The roof rise, ground storey, pad, style and doors stay.
 # Batch 2: 32 rows with eave_m (1 Radlická, 31 hill). The gutter goes to the measured eave, the roof from there to the top; storeys are refilled
 # by the generator storey rule up to the eave, and a mapped building:levels count is not used. Rows needing a roof-shape, storey, pad or door decision are left out.
-# Sources: HillHeights/route-tops.csv (sheet Prah 7-2 / PRAH72) and HillHeights/heights.csv (sheet Prah 7-3 / PRAH73). Check: check_model_heights.py.
+# Batch 3: 11 rows with eave_m on Pod Závěrkou and Na Konvářce, from HillHeights/street-tops.csv (street survey of 2026-12-19). Five of them take
+# their roof shape from the aerial photo in data/model-roofs.csv (two hip where the generator drew a flat roof, one hip, one gable, one flat).
+# Sources: HillHeights/route-tops.csv (sheet Prah 7-2 / PRAH72), HillHeights/heights.csv and HillHeights/street-tops.csv (sheet Prah 7-3 / PRAH73). Check: check_model_heights.py.
 # Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
 # Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheets PRAH72 and PRAH73, S-JTSK / Bpv. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
 # Ids and clipping outlines © OpenStreetMap contributors. Derived database under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/ .
@@ -79,3 +81,14 @@ id,height_m,eave_m,source
 35184422304325,14.9,9.1,HillHeights/heights.csv
 35184422304388,15.1,9.3,HillHeights/heights.csv
 35184422304372,12.0,12.0,HillHeights/heights.csv
+35184422304174,13.2,9.6,HillHeights/street-tops.csv
+35184422304180,11.2,6.8,HillHeights/street-tops.csv
+35184422304125,14.2,10.3,HillHeights/street-tops.csv
+35184422304422,11.1,6.4,HillHeights/street-tops.csv
+35184422304417,15.5,11.5,HillHeights/street-tops.csv
+35184422304424,12.7,7.1,HillHeights/street-tops.csv
+35184422304293,9.8,7.4,HillHeights/street-tops.csv
+35184422304297,8.8,8.8,HillHeights/street-tops.csv
+35184422304295,12.2,9.7,HillHeights/street-tops.csv
+35184422304436,13.1,9.9,HillHeights/street-tops.csv
+35184422304439,12.0,8.9,HillHeights/street-tops.csv

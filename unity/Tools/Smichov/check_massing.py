@@ -73,8 +73,10 @@ class MassingTest(unittest.TestCase):
             with self.subTest(key=key):
                 args = record, footprint, city.parts[i], city
                 # Compare the hints on the tile heights. check_model_heights.py covers the
-                # measured tops and eaves in data/model-heights.csv.
-                with patch.object(buildings, 'model_heights', return_value={}):
+                # measured tops and eaves in data/model-heights.csv and the aerial roof shapes
+                # in data/model-roofs.csv.
+                with patch.object(buildings, 'model_heights', return_value={}), \
+                        patch.object(buildings, 'model_roofs', return_value={}):
                     with patch.object(buildings, 'hillside_massing', return_value={}):
                         old = buildings.Building(*args, defaultdict(buildings.Batch))
                     current = buildings.Building(*args, defaultdict(buildings.Batch))
@@ -95,7 +97,7 @@ class MassingTest(unittest.TestCase):
                 if eave is None:
                     # With a measured eave the storeys follow it, not the mapped level count.
                     self.assertEqual(house.stories, hint.levels)
-                self.assertEqual(house.roof_shape, hint.roof_shape)
+                self.assertEqual(house.roof_shape, buildings.model_roofs().get(key, hint.roof_shape))
                 self.assertGreaterEqual(house.pitch, 2.35)
                 for material, batch in batches.items():
                     if batch.indices:

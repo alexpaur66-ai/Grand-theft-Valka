@@ -6,6 +6,8 @@ For every imported footprint, bake the house alone and measure the roof in the m
 the top of the roof cover must lie within 0.1 m of the model top above the pad, and
 with a measured eave the gutter within 0.1 m of it. The style, colours, pad, door
 pitch and every entrance must match the house built without the import.
+Every roof shape in data/model-roofs.csv must reach the baked house, and leave every
+other house as it was.
 """
 import unittest
 from collections import defaultdict
@@ -85,6 +87,22 @@ class ModelHeights(unittest.TestCase):
                 self.assertLessEqual(abs(high-top), TOLERANCE)
                 if eave is not None:
                     self.assertLessEqual(abs(low-eave if len(tiles) else high-top), TOLERANCE)
+        self.assertEqual(seen, len(table))
+
+    def test_roof_shapes(self):
+        table = buildings.model_roofs()
+        city = buildings.City()
+        seen = 0
+        for i, (record, shape) in enumerate(city.parcels):
+            args = record, shape, city.parts[i], city
+            if record['id'] not in table:
+                continue
+            seen += 1
+            with self.subTest(key=record['id']):
+                house = buildings.Building(*args, defaultdict(buildings.Batch))
+                expected = house.survey.get('roof_shape', table[record['id']])
+                self.assertEqual(house.roof_shape, expected)
+                self.assertEqual(house.rise > 0, expected != 'flat')
         self.assertEqual(seen, len(table))
 
 

@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import gzip
 import json
 import struct
 from collections import defaultdict
 import math
+from pathlib import Path
 import random
 
 import numpy as np
@@ -30,6 +32,27 @@ SOUTH_HILL_WINDOW_FRONTS = {'35184422304177', '35184422304179'}
 # footprints are close to the spur despite belonging to the skyline pack.
 BANK_GARAGE = '35184422304175'
 BANK_HOUSE = '35184422304185'
+# Na Konvářce 1/1753 and 2/1732 (house survey of 2026-12-19): roof top and eave
+# above the median lidar ground, measured from IPR Praha Budovy 3D by
+# HillHeights/street_tops.py. Only the leads of these plots are read.
+MEASURED = {'35184422304179', BANK_HOUSE}
+TOPS = Path(__file__).resolve().parents[1] / 'HillHeights/street-tops.csv'
+
+
+def measured_tops(path=TOPS):
+    """(top, eave) above the median ground for the MEASURED plots."""
+    lines = [line for line in path.read_text(encoding='utf-8').splitlines() if not line.startswith('#')]
+    rows = {row['target_id']: row for row in csv.DictReader(lines)}
+    tops = {}
+    for key in MEASURED:
+        row = rows[key]
+        if row['status'] != 'lead':
+            raise ValueError(f'No measured top for {key}')
+        top, eave = float(row['top_m']), float(row['eave_m'])
+        if not 2.36 < eave <= top < 40:
+            raise ValueError(f'Implausible measured top for {key}')
+        tops[key] = top, eave
+    return tops
 
 
 def normalize(rows):
@@ -249,6 +272,7 @@ class District:
         self.return_area = distance_return.frontage_area()
         self.known = np.array([(site.centroid.x, site.centroid.y, site.area, record['height'])
                                for record, site in sites if record['height'] > 0])
+        self.measured = measured_tops()
 
     def batch(self, tile, point):
         sector = (math.floor((point.y+2420)/520), int(point.x > -22), tile)
@@ -275,7 +299,8 @@ class District:
         tile = self.batch(False, site.centroid)
         low, high, grade, ground = self.ground.profile(site)
         near_return = self.return_area.intersects(site)
-        height = self.height(record, site)
+        measured = self.measured.get(record['id'])
+        height = measured[0] if measured else self.height(record, site)
         shed = height < 6.2 or site.area < 46
         ground_floor = 'garage' if shed else 'entry'
         # These two mapped outlines sit above a steep lawn with no mapped
@@ -296,6 +321,14 @@ class District:
                    half > 2.4 and rng.random() < (.48 if shed else .81))
         rise = min(3.55, .46*half, .205*height) if pitched else 0
         eave = max(high+2.36, grade+height-rise)
+        if measured:
+            # The measured eave and roof replace the tile height. The random
+            # pitch draw above still runs, so later draws stay the same.
+            top, gutter = measured
+            pitched, rise = top-gutter > .5, top-gutter
+            eave = max(high+2.36, grade+gutter)
+            if not pitched:
+                rise = 0
         if record['id'] == BANK_GARAGE:
             # There is no source height for this garage. Use a single bay
             # plus lintel and coping on the street side of this falling lot.
@@ -334,7 +367,7 @@ class District:
                 color = tint(paint, shade)
                 if record['id'] == BANK_GARAGE:
                     garage_on_bank(tile, a, b, low, high, ground, top, color, u0, u1)
-                elif record['id'] == BANK_HOUSE:
+                elif record['id'] == BANK_HOUSE and not measured:
                     # The house has one recorded level. Keep the windows on
                     # one datum as the garden falls four metres to the east.
                     tile.wall(a, b, low-.65, high+.12, 'stone', tint(color, .81), u0, u1)
