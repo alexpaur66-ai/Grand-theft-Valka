@@ -1217,6 +1217,18 @@ class Placement:
         Positions: measured in city data (Datový podklad © IPR Praha, CC BY); models: design.
         """
         rows = json.loads((Path(__file__).resolve().parent/'CityLamps'/'placements.json').read_text(encoding='utf-8'))['placements']
+        # Distance sites (Architecture/distance-sites.json) must stay 0.38 m clear of every solid
+        # (distance_map.Clearance), so a lamp may not land within 0.45 m of one.
+        sites = json.loads((Path(__file__).resolve().parent.parent/'Architecture'/'distance-sites.json').read_text(encoding='utf-8'))
+        # Resident walk samples that the Checks/Crowd pavement test needs clear (walker .43 m + lamp .147 m,
+        # plus a margin for the 0.15 m grid). Snapshot written from that check on 2026-12-19, see CityLamps/README.md.
+        walk = sh.MultiPoint([tuple(map(float,l.split(','))) for l in
+                              (Path(__file__).resolve().parent/'CityLamps'/'resident-walk-points.csv').read_text(encoding='utf-8').split()[1:]])
+        keep_out = [walk.buffer(.66,quad_segs=2)]
+        # Pavement bottleneck at Anděl tram end: a lamp at (37.29,-82.41) made the FootRoute 'Tram end -> saloon'
+        # walk detour (5.69 m from its reference). Keep lamps 2.4 m off that walk (33.7,-88 to 32.8,-67.4) and 2.2 m off the spot.
+        keep_out.append(LineString([(33.7,-88),(33.7,-82.7),(32.8,-67.4)]).buffer(2.4).union(Point(37.29,-82.41).buffer(2.2)))
+        self.extra = sh.STRtree([polygon(r).buffer(.45,quad_segs=2) for r in sites]+keep_out)
         main, self.mesh = self.mesh, scene
         try:
             for i,row in enumerate(r for r in rows if r['status']=='new'):
@@ -1232,6 +1244,7 @@ class Placement:
                     self.collision(.085,.085)
         finally:
             self.mesh = main
+            self.extra = None
 
     def corner_shops(self, scene):
         """Generic fascias and parcel lockers from CornerShops/shops.json (positions: OSM; looks: design)."""
