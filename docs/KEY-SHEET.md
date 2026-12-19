@@ -108,6 +108,7 @@ Mouse: drag the left button to look around, scroll to zoom.
 - `F6` Driver temper: calm, normal, hot
 - `F7` Street busy level: surveyed, busier, busiest
 - `F10` Lived-in or tidy Anděl
+- `Semicolon` City ambience on or off
 
 **Notes**
 

@@ -24,6 +24,7 @@
     <Compile Include="../../../Assets/PragueDrive/Sound/GardenBirdSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/MorningWakeSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/MorningSites.g.cs" />
+    <Compile Include="../../../Assets/PragueDrive/Sound/CityAmbienceSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/ParkedBusSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/RainSound.cs" />
     <Compile Include="../../../Assets/PragueDrive/Sound/DriveWaves.cs" Condition="'$(BeforePanSources)' == ''" />
