@@ -15,7 +15,7 @@ namespace PragueDrive
         static void StartTaxi()
         {
             if (SceneManager.GetActiveScene().name != "Prague" || Application.isBatchMode) return;
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), PragueSmokeChecks.Flag) >= 0) return;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--prague-smoke") >= 0) return;
             if (!FindFirstObjectByType<TaxiDuty>()) new GameObject("Taxi fares").AddComponent<TaxiDuty>();
         }
 
