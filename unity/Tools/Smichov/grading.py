@@ -327,7 +327,10 @@ def verify(g, centre):
     controls = np.column_stack((x*PITCH+X0, z*PITCH+Z0))
     if np.any(on_route(controls)):
         raise ValueError('A grade correction overlaps the protected route')
-    expected = (elevation(*g.vertices.T)[g.faces]+g.curb).astype('<f4')
+    # The street bake closes tile seams by moving one-sided seam vertices.
+    from street import terrain, tile_seams
+    seams = tile_seams()
+    expected = (terrain(*g.vertices.T, seams)[g.faces]+g.curb).astype('<f4')
     ramp_faces = np.zeros(len(g.faces), dtype=bool)
     if not np.array_equal(g.built, expected):
         # Rebuild the local cuts. Their new points use the original triangle
@@ -348,7 +351,7 @@ def verify(g, centre):
             if sh.intersects(rect, openings.footprint):
                 faces = triangles(layers['sidewalk'], tile, near)
                 xy = faces.astype(float)
-                altered = openings.grade(faces, elevation(xy[:, :, 0], xy[:, :, 1]))
+                altered = openings.grade(faces, terrain(xy[:, :, 0], xy[:, :, 1], seams))
                 if altered is not None:
                     xy, y = altered
                     ramp_heights.update((face.tobytes(), height) for face, height in zip(xy.astype('<f4'), y.astype('<f4')))
