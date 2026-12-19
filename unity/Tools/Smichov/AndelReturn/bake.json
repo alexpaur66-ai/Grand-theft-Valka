@@ -1,0 +1,95 @@
+{
+ "street_batches": [
+  244,
+  248
+ ],
+ "street_reordered_only": [
+  "Andel zebra",
+  "Paint -1",
+  "Paint -10",
+  "Paint -100",
+  "Paint -101",
+  "Paint -102",
+  "Paint -103",
+  "Paint -104",
+  "Paint -105",
+  "Paint -106",
+  "Paint -11",
+  "Paint -2",
+  "Paint -200",
+  "Paint -201",
+  "Paint -202",
+  "Paint -203",
+  "Paint -3",
+  "Paint -5",
+  "Paint -6",
+  "Paint -7",
+  "Paint -8",
+  "Paint -9",
+  "Paint 90",
+  "Paint 91",
+  "Paint 92",
+  "Rail -100",
+  "Rail -101",
+  "Rail -102",
+  "Rail -103",
+  "Rail -104",
+  "Rail -105",
+  "Rail -106",
+  "Rail -201",
+  "Rail -3",
+  "Rail -5",
+  "Rail -6",
+  "Rail 0"
+ ],
+ "street_changed": [
+  "Granite -1",
+  "Rail -1",
+  "asphalt -48 -240",
+  "asphalt 144 -48",
+  "grass -48 -240",
+  "grass -48 -48",
+  "grass 144 -240",
+  "grass 144 -48",
+  "sidewalk -48 -240",
+  "sidewalk -48 -48",
+  "sidewalk 144 -48"
+ ],
+ "street_added": [
+  "Granite 99",
+  "asphalt 144 -240",
+  "sidewalk 144 -240",
+  "stone 144 -48"
+ ],
+ "street_removed": [],
+ "ground_groups": [
+  153,
+  156
+ ],
+ "ground_groups_unchanged": 144,
+ "ground_triangles": [
+  164119,
+  165966
+ ],
+ "ground_obstacles_identical": true,
+ "seams_base": {
+  "triangles": 12013,
+  "open_edges": 1894,
+  "kerb_steps": 780,
+  "worst_vertical_step_m_excluding_kerb": 0.108,
+  "at_xz": [
+   6.0,
+   -10.715
+  ]
+ },
+ "seams_installed": {
+  "triangles": 13860,
+  "open_edges": 2773,
+  "kerb_steps": 1195,
+  "worst_vertical_step_m_excluding_kerb": 0.108,
+  "at_xz": [
+   6.0,
+   -10.715
+  ]
+ }
+}

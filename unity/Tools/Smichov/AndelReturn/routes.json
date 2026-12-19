@@ -1,0 +1,720 @@
+{
+ "source": [
+  "https://api.openstreetmap.org/api/0.6/map?bbox=14.4040,50.0650,14.4130,50.0700",
+  "https://api.openstreetmap.org/api/0.6/map?bbox=14.4040,50.0700,14.4130,50.0750"
+ ],
+ "retrieved": "2026-12-17T07:47Z",
+ "licence": "Map data (c) OpenStreetMap contributors, ODbL 1.0",
+ "start_cut": [
+  145.02,
+  -38.02
+ ],
+ "start_way": 608944896,
+ "rules": {
+  "playable_tolerance_m": 1.5,
+  "min_join_m": 4.0,
+  "destination_ways": "excluded for through travel in \"legal\"; allowed in \"with_destination\""
+ },
+ "legal": [
+  {
+   "rank": 1,
+   "length_new_m": 652.33,
+   "join_xz": [
+    72.68,
+    -131.81
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 297472917,
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 297472917,
+     "to_node": 297472918,
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "access": "yes",
+     "from_node": 297472918,
+     "to_node": 25675241,
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675241,
+     "to_node": 5216366050,
+     "length_m": 270.39
+    },
+    {
+     "way": 1122408692,
+     "name": "Nádražní",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 5216366050,
+     "to_node": 7806115605,
+     "length_m": 6.74
+    },
+    {
+     "way": 57403672,
+     "name": "Nádražní",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 7806115605,
+     "to_node": 9210624360,
+     "length_m": 57.26
+    }
+   ]
+  },
+  {
+   "rank": 2,
+   "length_new_m": 720.85,
+   "join_xz": [
+    -29.79,
+    -198.98
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 297472917,
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 297472917,
+     "to_node": 297472918,
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "access": "yes",
+     "from_node": 297472918,
+     "to_node": 25675241,
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675241,
+     "to_node": 5216366050,
+     "length_m": 270.39
+    },
+    {
+     "way": 92678455,
+     "name": "Bozděchova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 5216366050,
+     "to_node": 3779179508,
+     "length_m": 134.26
+    }
+   ]
+  },
+  {
+   "rank": 3,
+   "length_new_m": 985.19,
+   "join_xz": [
+    22.13,
+    -413.47
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 297472917,
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 297472917,
+     "to_node": 297472918,
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "access": "yes",
+     "from_node": 297472918,
+     "to_node": 25675241,
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675241,
+     "to_node": 5216366050,
+     "length_m": 270.39
+    },
+    {
+     "way": 39534341,
+     "name": "Nádražní",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 5216366050,
+     "to_node": 21896506,
+     "length_m": 113.87
+    },
+    {
+     "way": 39548686,
+     "name": "Nádražní",
+     "highway": "tertiary",
+     "access": "yes",
+     "from_node": 21896506,
+     "to_node": 2395977988,
+     "length_m": 73.28
+    },
+    {
+     "way": 231190930,
+     "name": "Nádražní",
+     "highway": "tertiary",
+     "access": "yes",
+     "from_node": 2395977988,
+     "to_node": 25675299,
+     "length_m": 36.41
+    },
+    {
+     "way": 183414342,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675299,
+     "to_node": 8499521670,
+     "length_m": 54.9
+    },
+    {
+     "way": 464938188,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 8499521670,
+     "to_node": 8499521673,
+     "length_m": 85.54
+    },
+    {
+     "way": 914988490,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 8499521673,
+     "to_node": 4599701622,
+     "length_m": 23.77
+    }
+   ]
+  }
+ ],
+ "with_destination": [
+  {
+   "rank": 1,
+   "length_new_m": 652.33,
+   "join_xz": [
+    72.68,
+    -131.81
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 297472917,
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 297472917,
+     "to_node": 297472918,
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "access": "yes",
+     "from_node": 297472918,
+     "to_node": 25675241,
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675241,
+     "to_node": 5216366050,
+     "length_m": 270.39
+    },
+    {
+     "way": 1122408692,
+     "name": "Nádražní",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 5216366050,
+     "to_node": 7806115605,
+     "length_m": 6.74
+    },
+    {
+     "way": 57403672,
+     "name": "Nádražní",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 7806115605,
+     "to_node": 9210624360,
+     "length_m": 57.26
+    }
+   ]
+  },
+  {
+   "rank": 2,
+   "length_new_m": 720.85,
+   "join_xz": [
+    -29.79,
+    -198.98
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 297472917,
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 297472917,
+     "to_node": 297472918,
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "access": "yes",
+     "from_node": 297472918,
+     "to_node": 25675241,
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675241,
+     "to_node": 5216366050,
+     "length_m": 270.39
+    },
+    {
+     "way": 92678455,
+     "name": "Bozděchova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 5216366050,
+     "to_node": 3779179508,
+     "length_m": 134.26
+    }
+   ]
+  },
+  {
+   "rank": 3,
+   "length_new_m": 985.19,
+   "join_xz": [
+    22.13,
+    -413.47
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 297472917,
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 297472917,
+     "to_node": 297472918,
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "access": "yes",
+     "from_node": 297472918,
+     "to_node": 25675241,
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675241,
+     "to_node": 5216366050,
+     "length_m": 270.39
+    },
+    {
+     "way": 39534341,
+     "name": "Nádražní",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 5216366050,
+     "to_node": 21896506,
+     "length_m": 113.87
+    },
+    {
+     "way": 39548686,
+     "name": "Nádražní",
+     "highway": "tertiary",
+     "access": "yes",
+     "from_node": 21896506,
+     "to_node": 2395977988,
+     "length_m": 73.28
+    },
+    {
+     "way": 231190930,
+     "name": "Nádražní",
+     "highway": "tertiary",
+     "access": "yes",
+     "from_node": 2395977988,
+     "to_node": 25675299,
+     "length_m": 36.41
+    },
+    {
+     "way": 183414342,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675299,
+     "to_node": 8499521670,
+     "length_m": 54.9
+    },
+    {
+     "way": 464938188,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 8499521670,
+     "to_node": 8499521673,
+     "length_m": 85.54
+    },
+    {
+     "way": 914988490,
+     "name": "Za Ženskými domovy",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 8499521673,
+     "to_node": 4599701622,
+     "length_m": 23.77
+    }
+   ]
+  }
+ ],
+ "rejected": {
+  "ignore_oneway": {
+   "length_new_m": 211.83,
+   "join_xz": [
+    148.25,
+    26.21
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 4415017,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 4696980789,
+     "length_m": 62.17
+    },
+    {
+     "way": 992638336,
+     "name": "Lidická",
+     "highway": "service",
+     "access": null,
+     "from_node": 4696980789,
+     "to_node": 8499165823,
+     "length_m": 176.46
+    }
+   ],
+   "illegal_legs": [
+    {
+     "way": 992638336,
+     "name": "Lidická",
+     "rule": "oneway"
+    }
+   ]
+  },
+  "allow_busway_and_access_no": {
+   "length_new_m": 214.58,
+   "join_xz": [
+    148.32,
+    29.57
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 4415017,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 4696980789,
+     "length_m": 62.17
+    },
+    {
+     "way": 914751634,
+     "name": "Preslova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 4696980789,
+     "to_node": 4696829356,
+     "length_m": 3.31
+    },
+    {
+     "way": 992638337,
+     "name": "Lidická",
+     "highway": "busway",
+     "access": null,
+     "from_node": 4696829356,
+     "to_node": 4599701595,
+     "length_m": 179.81
+    }
+   ],
+   "illegal_legs": [
+    {
+     "way": 992638337,
+     "name": "Lidická",
+     "rule": "busway"
+    }
+   ]
+  },
+  "ignore_turn_restrictions": {
+   "length_new_m": 652.33,
+   "join_xz": [
+    72.68,
+    -131.81
+   ],
+   "legs": [
+    {
+     "way": 608944896,
+     "name": "Na Bělidle",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 338749426,
+     "to_node": 25675223,
+     "length_m": 79.67,
+     "from_xz": [
+      145.02,
+      -38.02
+     ]
+    },
+    {
+     "way": 106483723,
+     "name": "Staropramenná",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675223,
+     "to_node": 297472917,
+     "length_m": 69.65
+    },
+    {
+     "way": 27112458,
+     "name": "Vrázova",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 297472917,
+     "to_node": 297472918,
+     "length_m": 113.67
+    },
+    {
+     "way": 27889955,
+     "name": "Svornosti",
+     "highway": "secondary",
+     "access": "yes",
+     "from_node": 297472918,
+     "to_node": 25675241,
+     "length_m": 66.86
+    },
+    {
+     "way": 25919746,
+     "name": "Jindřicha Plachty",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 25675241,
+     "to_node": 5216366050,
+     "length_m": 270.39
+    },
+    {
+     "way": 1122408692,
+     "name": "Nádražní",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 5216366050,
+     "to_node": 7806115605,
+     "length_m": 6.74
+    },
+    {
+     "way": 57403672,
+     "name": "Nádražní",
+     "highway": "residential",
+     "access": "yes",
+     "from_node": 7806115605,
+     "to_node": 9210624360,
+     "length_m": 57.26
+    }
+   ],
+   "illegal_legs": []
+  }
+ }
+}
