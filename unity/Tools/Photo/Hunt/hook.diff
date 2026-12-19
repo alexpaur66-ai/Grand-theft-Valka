@@ -1,0 +1,38 @@
+diff --git a/unity/Assets/PragueDrive/Runtime/FlatView.PrintShop.cs b/unity/Assets/PragueDrive/Runtime/FlatView.PrintShop.cs
+index d9b1b58..b7507ed 100644
+--- a/unity/Assets/PragueDrive/Runtime/FlatView.PrintShop.cs
++++ b/unity/Assets/PragueDrive/Runtime/FlatView.PrintShop.cs
+@@ -64,7 +64,7 @@ namespace PragueDrive
+                     bool confirmed = desk.State == PrintShopDesk<Texture2D>.Mode.Choosing;
+                     string order = desk.Use();
+                     ShowShopPrint();
+-                    if (desk.TakeSellRequest()) return Sales.Sell(Wallet);
++                    if (desk.TakeSellRequest()) return PhotoHuntHook.Claim(Sales.Sell(Wallet), Wallet);
+                     if (confirmed)
+                     {
+                         var paper = desk.SampleHung ? SamplePrint() : desk.Hung;
+diff --git a/unity/Assets/PragueDrive/Runtime/PhotoMode.cs b/unity/Assets/PragueDrive/Runtime/PhotoMode.cs
+index e2982e8..f2542ae 100644
+--- a/unity/Assets/PragueDrive/Runtime/PhotoMode.cs
++++ b/unity/Assets/PragueDrive/Runtime/PhotoMode.cs
+@@ -200,6 +200,8 @@ namespace PragueDrive
+                     if (offer >= 0)
+                         Show(newView ? notice + $"    /    Fotografie pays {Wallet.Format(offer)}"
+                             : $"{mark.Title}    /    Fotografie pays {Wallet.Format(offer)}");
++                    string hunted = PhotoHuntHook.Taken(lens);
++                    if (hunted != null) Show(hunted);
+                     try { printed(shot); }
+                     catch (Exception) { Show("Saved the PNG    /    Frame preview unavailable"); }
+                 }
+diff --git a/unity/Assets/PragueDrive/Runtime/PragueGame.cs b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+index 2caf509..87e1fae 100644
+--- a/unity/Assets/PragueDrive/Runtime/PragueGame.cs
++++ b/unity/Assets/PragueDrive/Runtime/PragueGame.cs
+@@ -372,6 +372,7 @@ namespace PragueDrive
+                             foreach (var mark in PhotoGuide.Stops)
+                                 Places.AddWalkStop(mark.Name, "Photo", new System.Numerics.Vector2(mark.Eye.X, mark.Eye.Z), "foto");
+                             photo = new PhotoMode(this, lens, ground, sight, flats.KeepPhoto, PhotoGuide, flats.NotePhoto);
++                            SetUpPhotoHunt();
+                             Status = "Opening the tram stop";
+                             break;
+                         case 9:
