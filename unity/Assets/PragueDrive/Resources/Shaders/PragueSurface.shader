@@ -241,21 +241,27 @@ Shader "Prague Drive/Surface"
                     // A broad cool skylight replaces the clipped solar spot.
                     half sky = smoothstep(.28, .90, ray.y);
                     env = lerp(env, half3(.45, .49, .54), sky * .78);
-                    if (_PragueWeather == Overcast) return env * half3(.86, .98, 1.12);
-                    if (_PragueWeather == Night)
+                    if (_PragueWeather == Overcast) env *= half3(.86, .98, 1.12);
+                    else if (_PragueWeather == Night)
                     {
                         half3 reflected = env * half3(.045, .081, .178);
                         // The cool spot tracks the new light, even on a turn.
-                        return reflected + half3(.065, .095, .16) * Pow4(Pow4(Pow4(alignment)));
+                        env = reflected + half3(.065, .095, .16) * Pow4(Pow4(Pow4(alignment)));
                     }
-                    half west = Pow4(saturate(-ray.x));
-                    half3 tint = half3(.118, .219, .384) + half3(.192, .068, .025) * west;
-                    return env * tint;
+                    else
+                    {
+                        half west = Pow4(saturate(-ray.x));
+                        half3 tint = half3(.118, .219, .384) + half3(.192, .068, .025) * west;
+                        env *= tint;
+                    }
                 }
-                // The baked atlas contains a clipped sun. Restore the
-                // diffuse sun halo for the BRDF, separately from direct specular.
-                env *= half3(1.05, 1.12, 1.19) + smoothstep(0.25, 0.85, ray.y) * 0.18;
-                env += half3(0.42, 0.27, 0.125) * Pow4(Pow4(alignment));
+                else
+                {
+                    // The baked atlas contains a clipped sun. Restore the
+                    // diffuse sun halo for the BRDF, separately from direct specular.
+                    env *= half3(1.05, 1.12, 1.19) + smoothstep(0.25, 0.85, ray.y) * 0.18;
+                    env += half3(0.42, 0.27, 0.125) * Pow4(Pow4(alignment));
+                }
                 return env;
             }
 
@@ -600,23 +606,27 @@ Shader "Prague Drive/Surface"
                 float z = dot(p, f);
                 float2 right = float2(f.z, -f.x);
                 float x = abs(dot(p.xz, right));
-                [branch] if (lamp.w == 0 || z <= .1 || z >= 34 || x > 2 + .9 * z) return 0;
-                float y = p.y - f.y * z;
-                float spread = .47 + .28 * max(z, 0);
-                float across = (x - .58 - .075 * z) / spread;
-                half beam = exp2(-1.73 * across * across) * smoothstep(.1, 2.7, z);
-                beam *= 1 - smoothstep(-.46, .09, y + .014 * z);
-                beam *= (1 - smoothstep(18, 34, z)) * 92 / (66 + z * z);
+                half3 light = 0;
+                [branch] if (!(lamp.w == 0 || z <= .1 || z >= 34 || x > 2 + .9 * z))
+                {
+                    float y = p.y - f.y * z;
+                    float spread = .47 + .28 * max(z, 0);
+                    float across = (x - .58 - .075 * z) / spread;
+                    half beam = exp2(-1.73 * across * across) * smoothstep(.1, 2.7, z);
+                    beam *= 1 - smoothstep(-.46, .09, y + .014 * z);
+                    beam *= (1 - smoothstep(18, 34, z)) * 92 / (66 + z * z);
 
-                // Reflect the view ray onto the headlamp plane. Both vehicles
-                // have lens centres about 53 cm either side of the centreline.
-                // Keep the miss distance scaled by incidence at grazing angles.
-                float facing = saturate(-dot(ray, f));
-                float3 miss = p * facing + z * ray;
-                float2 error = float2(abs(dot(miss.xz, right)) - .53 * facing, .28 * miss.y);
-                float width = .052 + .014 * z;
-                half glint = exp2(-dot(error, error) / (width * width)) * facing * wet;
-                return lamp.w * half3(1, .67, .35) * beam * (paint + .58 * glint);
+                    // Reflect the view ray onto the headlamp plane. Both vehicles
+                    // have lens centres about 53 cm either side of the centreline.
+                    // Keep the miss distance scaled by incidence at grazing angles.
+                    float facing = saturate(-dot(ray, f));
+                    float3 miss = p * facing + z * ray;
+                    float2 error = float2(abs(dot(miss.xz, right)) - .53 * facing, .28 * miss.y);
+                    float width = .052 + .014 * z;
+                    half glint = exp2(-dot(error, error) / (width * width)) * facing * wet;
+                    light = lamp.w * half3(1, .67, .35) * beam * (paint + .58 * glint);
+                }
+                return light;
             }
 
             // One opt-in enclosed canopy. A reflection still sees the real
@@ -629,57 +639,64 @@ Shader "Prague Drive/Surface"
 
             half2 CoverLight(float3 pos, float3 ray, inout half3 env)
             {
-                UNITY_BRANCH if (_PragueCoverBox.w < .5) return half2(0, 1);
-                float2 local = CoverFrame(pos.xz - _PragueCoverPose.xy);
-                float d = -local.y;
-                float3 portal = _PragueCoverPortal.xyz;
-                float floorY = portal.z + local.x * _PragueCoverPortal.w;
-                // Retain a centimetre of tolerance on the drawn inner planes.
-                float halfSpan = max(_PragueCoverBox.x, max(abs(_PragueCoverBack.x), abs(_PragueCoverBack.y)));
-                UNITY_BRANCH if (d <= 0 || d > _PragueCoverBox.y + .012 ||
-                    abs(local.x) > halfSpan + .018 || pos.y < floorY - .025 || pos.y > _PragueCoverBox.z + .012)
-                    return half2(0, 1);
+                // One exit point: FXC flags an early return inside a dynamic
+                // branch as a potentially uninitialized result.
+                half2 light = half2(0, 1);
+                UNITY_BRANCH if (!(_PragueCoverBox.w < .5))
+                {
+                    float2 local = CoverFrame(pos.xz - _PragueCoverPose.xy);
+                    float d = -local.y;
+                    float3 portal = _PragueCoverPortal.xyz;
+                    float floorY = portal.z + local.x * _PragueCoverPortal.w;
+                    // Retain a centimetre of tolerance on the drawn inner planes.
+                    float halfSpan = max(_PragueCoverBox.x, max(abs(_PragueCoverBack.x), abs(_PragueCoverBack.y)));
+                    UNITY_BRANCH if (!(d <= 0 || d > _PragueCoverBox.y + .012 ||
+                        abs(local.x) > halfSpan + .018 || pos.y < floorY - .025 || pos.y > _PragueCoverBox.z + .012))
+                    {
+                        float2 side = lerp(float2(-_PragueCoverBox.x, _PragueCoverBox.x), _PragueCoverBack.xy,
+                            saturate(d / _PragueCoverBox.y));
+                        float across = saturate((local.x - side.x) / (side.y - side.x));
+                        float back = lerp(_PragueCoverBack.z, _PragueCoverBack.w, across);
+                        float edge = min(min(local.x - side.x, side.y - local.x), back - d);
+                        UNITY_BRANCH if (!(edge < -.016))
+                        {
+                            half enclosed = smoothstep(0, .70, d);
+                            float2 localRay = CoverFrame(ray.xz);
+                            float exitT = d / max(.001, localRay.y);
+                            float exitX = local.x + localRay.x * exitT;
+                            float exitY = pos.y + ray.y * exitT;
+                            float exitFloor = portal.z + exitX * _PragueCoverPortal.w;
+                            float clearance = min(portal.x - abs(exitX), min(exitY - exitFloor, portal.y - exitY));
+                            half opening = localRay.y > 0 ? smoothstep(-.06, .10, clearance) : 0;
+                            // Approximate the reflected room plane from the same measured
+                            // bounds. A broad doorway bounce keeps enamel and mirrors
+                            // legible without reflecting an outdoor sky through the slab.
+                            float sideSpan = localRay.x > 0 ? side.y - local.x : local.x - side.x;
+                            float sideT = max(0, sideSpan) / max(.001, abs(localRay.x));
+                            float depthSpan = localRay.y > 0 ? d : back - d;
+                            float endT = max(0, depthSpan) / max(.001, abs(localRay.y));
+                            float floorRay = ray.y - localRay.x * _PragueCoverPortal.w;
+                            float floorT = floorRay < -.001 ? max(0, pos.y - floorY) / -floorRay : 8192;
+                            float roofT = ray.y > .001 ? max(0, _PragueCoverBox.z - pos.y) / ray.y : 8192;
+                            float wallT = min(sideT, endT);
+                            float t = min(wallT, min(floorT, roofT));
+                            half fill = 1 - smoothstep(.12, 5.1, d - localRay.y * t);
+                            half reflectance = roofT <= t ? .69 : floorT <= t ? .86 : 1;
+                            half3 bounce = half3(.090, .083, .078) + fill * half3(.14, .112, .077);
+                            if (_PragueWeather == Overcast) bounce *= half3(.80, .86, .97);
+                            if (_PragueWeather == BlueHour) bounce *= half3(.24, .28, .39);
+                            if (_PragueWeather == Night) bounce *= half3(.08, .11, .16);
+                            env = lerp(env, bounce * reflectance, enclosed * (1 - opening));
 
-                float2 side = lerp(float2(-_PragueCoverBox.x, _PragueCoverBox.x), _PragueCoverBack.xy,
-                    saturate(d / _PragueCoverBox.y));
-                float across = saturate((local.x - side.x) / (side.y - side.x));
-                float back = lerp(_PragueCoverBack.z, _PragueCoverBack.w, across);
-                float edge = min(min(local.x - side.x, side.y - local.x), back - d);
-                UNITY_BRANCH if (edge < -.016) return half2(0, 1);
-
-                half enclosed = smoothstep(0, .70, d);
-                float2 localRay = CoverFrame(ray.xz);
-                float exitT = d / max(.001, localRay.y);
-                float exitX = local.x + localRay.x * exitT;
-                float exitY = pos.y + ray.y * exitT;
-                float exitFloor = portal.z + exitX * _PragueCoverPortal.w;
-                float clearance = min(portal.x - abs(exitX), min(exitY - exitFloor, portal.y - exitY));
-                half opening = localRay.y > 0 ? smoothstep(-.06, .10, clearance) : 0;
-                // Approximate the reflected room plane from the same measured
-                // bounds. A broad doorway bounce keeps enamel and mirrors
-                // legible without reflecting an outdoor sky through the slab.
-                float sideSpan = localRay.x > 0 ? side.y - local.x : local.x - side.x;
-                float sideT = max(0, sideSpan) / max(.001, abs(localRay.x));
-                float depthSpan = localRay.y > 0 ? d : back - d;
-                float endT = max(0, depthSpan) / max(.001, abs(localRay.y));
-                float floorRay = ray.y - localRay.x * _PragueCoverPortal.w;
-                float floorT = floorRay < -.001 ? max(0, pos.y - floorY) / -floorRay : 8192;
-                float roofT = ray.y > .001 ? max(0, _PragueCoverBox.z - pos.y) / ray.y : 8192;
-                float wallT = min(sideT, endT);
-                float t = min(wallT, min(floorT, roofT));
-                half fill = 1 - smoothstep(.12, 5.1, d - localRay.y * t);
-                half reflectance = roofT <= t ? .69 : floorT <= t ? .86 : 1;
-                half3 bounce = half3(.090, .083, .078) + fill * half3(.14, .112, .077);
-                if (_PragueWeather == Overcast) bounce *= half3(.80, .86, .97);
-                if (_PragueWeather == BlueHour) bounce *= half3(.24, .28, .39);
-                if (_PragueWeather == Night) bounce *= half3(.08, .11, .16);
-                env = lerp(env, bounce * reflectance, enclosed * (1 - opening));
-
-                // The mouth lets sky fill in, then room bounce takes over.
-                half shade = .66 * smoothstep(0, 4.9, d);
-                half contact = 1 - .34 * (1 - smoothstep(.01, .31, edge)) *
-                    (1 - smoothstep(.014, .085, abs(pos.y - floorY))) * enclosed;
-                return half2(shade, contact);
+                            // The mouth lets sky fill in, then room bounce takes over.
+                            half shade = .66 * smoothstep(0, 4.9, d);
+                            half contact = 1 - .34 * (1 - smoothstep(.01, .31, edge)) *
+                                (1 - smoothstep(.014, .085, abs(pos.y - floorY))) * enclosed;
+                            light = half2(shade, contact);
+                        }
+                    }
+                }
+                return light;
             }
 
             #include "PragueRoom.hlsl"
@@ -728,12 +745,15 @@ Shader "Prague Drive/Surface"
                 float2 dx = ddx(uv), dy = ddy(uv);
                 float footprint = max(dot(dx, dx), dot(dy, dy)) * (256 * 256);
                 float strength = (1 - smoothstep(4, 64, footprint)) * (1 - smoothstep(5, 12, viewDistance));
+                // One exit point: FXC flags an early return inside a dynamic
+                // branch as a potentially uninitialized result.
+                float2 detail = 0;
                 UNITY_BRANCH if (strength > 0)
                 {
                     float2 grain = SAMPLE_TEXTURE2D_GRAD(_ContactDetail, sampler_BaseMap, uv, dx, dy).rg;
-                    return (grain - 128.0 / 255.0) * strength;
+                    detail = (grain - 128.0 / 255.0) * strength;
                 }
-                return 0;
+                return detail;
             }
 
             half4 SurfaceFragment(SurfaceDataPD input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
