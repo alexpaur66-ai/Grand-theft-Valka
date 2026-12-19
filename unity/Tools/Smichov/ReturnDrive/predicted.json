@@ -1,0 +1,429 @@
+{
+ "model": "kinematic bicycle, pure pursuit (look-ahead 3.5 + .47 v from the rear axle), HillRun corner speeds capped at 8 m/s",
+ "allowed": "#324 road + stone polygons, plus shipped entry/exit carriageways buffered by the surfaces.py width rule",
+ "saloon_bicycle_lock_deg": 21.59,
+ "cars": {
+  "gt": {
+   "wheelbase": 2.48,
+   "half_width": 0.915,
+   "half_length": 2.12,
+   "lock": null
+  },
+  "crossover": {
+   "wheelbase": 2.3717,
+   "half_width": 0.915,
+   "half_length": 2.12,
+   "lock": null
+  },
+  "saloon": {
+   "wheelbase": 2.42,
+   "half_width": 0.915,
+   "half_length": 2.15,
+   "lock": 0.3768
+  }
+ },
+ "runs": {
+  "gt": [
+   {
+    "line": "centre",
+    "hz": 30,
+    "completed": true,
+    "seconds": 121.53,
+    "worst": {
+     "margin": -0.361,
+     "s": 190.4,
+     "xz": [
+      225.21,
+      -30.51
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.361,
+     "left Staropramenná s255": 0.154,
+     "right Svornosti s369": 0.814,
+     "right Jindřicha Plachty s436": -0.044,
+     "right Jindřicha Plachty s705": 0.52
+    },
+    "max_bicycle_deg": 35.32
+   },
+   {
+    "line": "centre",
+    "hz": 60,
+    "completed": true,
+    "seconds": 121.5,
+    "worst": {
+     "margin": -0.369,
+     "s": 190.5,
+     "xz": [
+      225.24,
+      -30.59
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.369,
+     "left Staropramenná s255": 0.138,
+     "right Svornosti s369": 0.801,
+     "right Jindřicha Plachty s436": -0.056,
+     "right Jindřicha Plachty s705": 0.51
+    },
+    "max_bicycle_deg": 35.32
+   },
+   {
+    "line": "centre",
+    "hz": 144,
+    "completed": true,
+    "seconds": 121.47,
+    "worst": {
+     "margin": -0.375,
+     "s": 190.7,
+     "xz": [
+      225.25,
+      -30.68
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.375,
+     "left Staropramenná s255": 0.13,
+     "right Svornosti s369": 0.794,
+     "right Jindřicha Plachty s436": -0.067,
+     "right Jindřicha Plachty s705": 0.504
+    },
+    "max_bicycle_deg": 35.32
+   },
+   {
+    "line": "wide",
+    "hz": 30,
+    "completed": true,
+    "seconds": 126.3,
+    "worst": {
+     "margin": -0.276,
+     "s": 757.4,
+     "xz": [
+      73.35,
+      -133.47
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": 0.2,
+     "left Staropramenná s255": 0.45,
+     "right Svornosti s369": 0.472,
+     "right Jindřicha Plachty s436": 0.583,
+     "right Jindřicha Plachty s705": 0.418
+    },
+    "max_bicycle_deg": 31.46
+   },
+   {
+    "line": "wide",
+    "hz": 60,
+    "completed": true,
+    "seconds": 126.3,
+    "worst": {
+     "margin": -0.254,
+     "s": 761.7,
+     "xz": [
+      71.72,
+      -129.64
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": 0.178,
+     "left Staropramenná s255": 0.447,
+     "right Svornosti s369": 0.469,
+     "right Jindřicha Plachty s436": 0.567,
+     "right Jindřicha Plachty s705": 0.413
+    },
+    "max_bicycle_deg": 31.36
+   },
+   {
+    "line": "wide",
+    "hz": 144,
+    "completed": true,
+    "seconds": 126.28,
+    "worst": {
+     "margin": -0.296,
+     "s": 761.8,
+     "xz": [
+      71.69,
+      -129.59
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": 0.168,
+     "left Staropramenná s255": 0.446,
+     "right Svornosti s369": 0.468,
+     "right Jindřicha Plachty s436": 0.558,
+     "right Jindřicha Plachty s705": 0.41
+    },
+    "max_bicycle_deg": 31.29
+   }
+  ],
+  "crossover": [
+   {
+    "line": "centre",
+    "hz": 30,
+    "completed": true,
+    "seconds": 121.43,
+    "worst": {
+     "margin": -0.279,
+     "s": 759.7,
+     "xz": [
+      71.71,
+      -129.61
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.245,
+     "left Staropramenná s255": 0.2,
+     "right Svornosti s369": 0.863,
+     "right Jindřicha Plachty s436": 0.01,
+     "right Jindřicha Plachty s705": 0.561
+    },
+    "max_bicycle_deg": 35.32
+   },
+   {
+    "line": "centre",
+    "hz": 60,
+    "completed": true,
+    "seconds": 121.38,
+    "worst": {
+     "margin": -0.302,
+     "s": 755.7,
+     "xz": [
+      73.35,
+      -133.5
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.27,
+     "left Staropramenná s255": 0.184,
+     "right Svornosti s369": 0.848,
+     "right Jindřicha Plachty s436": -0.006,
+     "right Jindřicha Plachty s705": 0.553
+    },
+    "max_bicycle_deg": 35.32
+   },
+   {
+    "line": "centre",
+    "hz": 144,
+    "completed": true,
+    "seconds": 121.39,
+    "worst": {
+     "margin": -0.289,
+     "s": 755.7,
+     "xz": [
+      73.36,
+      -133.51
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.274,
+     "left Staropramenná s255": 0.176,
+     "right Svornosti s369": 0.838,
+     "right Jindřicha Plachty s436": -0.016,
+     "right Jindřicha Plachty s705": 0.547
+    },
+    "max_bicycle_deg": 35.32
+   },
+   {
+    "line": "wide",
+    "hz": 30,
+    "completed": true,
+    "seconds": 126.23,
+    "worst": {
+     "margin": -0.27,
+     "s": 757.4,
+     "xz": [
+      73.34,
+      -133.46
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": 0.249,
+     "left Staropramenná s255": 0.451,
+     "right Svornosti s369": 0.475,
+     "right Jindřicha Plachty s436": 0.629,
+     "right Jindřicha Plachty s705": 0.424
+    },
+    "max_bicycle_deg": 30.58
+   },
+   {
+    "line": "wide",
+    "hz": 60,
+    "completed": true,
+    "seconds": 126.22,
+    "worst": {
+     "margin": -0.276,
+     "s": 757.5,
+     "xz": [
+      73.35,
+      -133.47
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": 0.23,
+     "left Staropramenná s255": 0.449,
+     "right Svornosti s369": 0.471,
+     "right Jindřicha Plachty s436": 0.609,
+     "right Jindřicha Plachty s705": 0.417
+    },
+    "max_bicycle_deg": 30.47
+   },
+   {
+    "line": "wide",
+    "hz": 144,
+    "completed": true,
+    "seconds": 126.21,
+    "worst": {
+     "margin": -0.292,
+     "s": 761.8,
+     "xz": [
+      71.69,
+      -129.58
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": 0.216,
+     "left Staropramenná s255": 0.447,
+     "right Svornosti s369": 0.469,
+     "right Jindřicha Plachty s436": 0.6,
+     "right Jindřicha Plachty s705": 0.414
+    },
+    "max_bicycle_deg": 30.42
+   }
+  ],
+  "saloon": [
+   {
+    "line": "centre",
+    "hz": 30,
+    "completed": true,
+    "seconds": 122.63,
+    "worst": {
+     "margin": -2.415,
+     "s": 190.6,
+     "xz": [
+      227.08,
+      -30.89
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -2.415,
+     "left Staropramenná s255": -0.678,
+     "right Svornosti s369": 0.049,
+     "right Jindřicha Plachty s436": -1.584,
+     "right Jindřicha Plachty s705": 0.497
+    },
+    "max_bicycle_deg": 21.59
+   },
+   {
+    "line": "centre",
+    "hz": 60,
+    "completed": true,
+    "seconds": 122.6,
+    "worst": {
+     "margin": -2.414,
+     "s": 190.7,
+     "xz": [
+      227.09,
+      -30.91
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -2.414,
+     "left Staropramenná s255": -0.678,
+     "right Svornosti s369": 0.049,
+     "right Jindřicha Plachty s436": -1.575,
+     "right Jindřicha Plachty s705": 0.491
+    },
+    "max_bicycle_deg": 21.59
+   },
+   {
+    "line": "centre",
+    "hz": 144,
+    "completed": true,
+    "seconds": 122.58,
+    "worst": {
+     "margin": -2.413,
+     "s": 190.7,
+     "xz": [
+      227.09,
+      -30.88
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -2.413,
+     "left Staropramenná s255": -0.679,
+     "right Svornosti s369": 0.05,
+     "right Jindřicha Plachty s436": -1.572,
+     "right Jindřicha Plachty s705": 0.487
+    },
+    "max_bicycle_deg": 21.59
+   },
+   {
+    "line": "wide",
+    "hz": 30,
+    "completed": true,
+    "seconds": 126.8,
+    "worst": {
+     "margin": -0.813,
+     "s": 191.4,
+     "xz": [
+      225.63,
+      -30.7
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.813,
+     "left Staropramenná s255": 0.449,
+     "right Svornosti s369": 0.471,
+     "right Jindřicha Plachty s436": -0.394,
+     "right Jindřicha Plachty s705": 0.417
+    },
+    "max_bicycle_deg": 21.59
+   },
+   {
+    "line": "wide",
+    "hz": 60,
+    "completed": true,
+    "seconds": 126.83,
+    "worst": {
+     "margin": -0.819,
+     "s": 191.5,
+     "xz": [
+      225.64,
+      -30.7
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.819,
+     "left Staropramenná s255": 0.441,
+     "right Svornosti s369": 0.468,
+     "right Jindřicha Plachty s436": -0.395,
+     "right Jindřicha Plachty s705": 0.41
+    },
+    "max_bicycle_deg": 21.59
+   },
+   {
+    "line": "wide",
+    "hz": 144,
+    "completed": true,
+    "seconds": 126.82,
+    "worst": {
+     "margin": -0.824,
+     "s": 191.5,
+     "xz": [
+      225.65,
+      -30.74
+     ]
+    },
+    "turn_margins": {
+     "right Na Bělidle s185": -0.824,
+     "left Staropramenná s255": 0.436,
+     "right Svornosti s369": 0.466,
+     "right Jindřicha Plachty s436": -0.395,
+     "right Jindřicha Plachty s705": 0.407
+    },
+    "max_bicycle_deg": 21.59
+   }
+  ]
+ }
+}
