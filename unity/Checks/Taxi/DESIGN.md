@@ -8,4 +8,4 @@ Measured or taken from project data: the route (`Smichov/Route.csv`), the paveme
 
 Files under `Assets/PragueDrive/Jobs/Taxi/`: `TaxiFare` (prices and radii), `TaxiJob` (states and payment), `TaxiHail` (fare spot and destinations), `TaxiDuty` (Unity driver, primitive-shape passenger, HUD line), `Runtime/PragueGame.Taxi.cs` (self-start, skipped in smoke and batch runs, plus the few private members it needs). `TaxiDuty.Enabled` is the off switch.
 
-Money goes through `Wallet.Earn(int)` today. After the shared-wallet packet lands, change `PragueGame.TaxiPay` to `Earn(kc, "taxi fare")`.
+Money goes through `Wallet.Session.Earn(kc, "Taxi fare")` (the shared session wallet), via `PragueGame.TaxiPay`.

@@ -17,6 +17,7 @@ from buildings import entrance_paths
 from geometry import DATA, RES, elevation, samples
 from street import STREET_FLEET_COUNT, obstacles, tiles, triangles
 from surfaces import layer, make_layers, polygon
+from survey_rows import SURVEY_ROWS
 
 
 @dataclass(frozen=True)
@@ -287,6 +288,60 @@ def hill_bays(parked, layers, ground, route, forbidden):
     return hills
 
 
+def survey_bays(parked, layers, ground, route, forbidden, roads):
+    """Cars from survey_rows.py: snapped to the kerb of the named street, never overriding a check."""
+    section = max(b.section for b in parked) + 1
+    models = {m.style: m for m in SHAPES}
+    asphalt = layers["asphalt"]
+    lines = {}
+    for f in roads:
+        if f["name"]:
+            lines.setdefault(f["name"], []).append(sh.LineString(f["xz"]))
+    found, dropped = [], []
+    for street, x, z, style, basis in SURVEY_ROWS:
+        here = sh.Point(x, z)
+        line = min(lines[street], key=here.distance)
+        s = line.project(here)
+        p = np.array(line.interpolate(s).coords[0])
+        forward = vector(line, s)
+        side = 1 if np.dot(np.array([x, z]) - p, [forward[1], -forward[0]]) > 0 else -1
+        r = np.array([forward[1], -forward[0]]) * side
+        model = models[style]
+        ray = sh.LineString([p, p + r * 5])
+        cuts = [c for c in sh.get_parts(ray.intersection(asphalt))
+                if c.geom_type == "LineString" and c.length > 2.47]
+        if not cuts:
+            dropped.append((street, x, z, "asphalt"))
+            continue
+        edge = max(np.dot(np.array(q) - p, r) for c in cuts for q in c.coords)
+        if edge >= ray.length - .005 or not (2.68 <= edge <= 4.36):
+            dropped.append((street, x, z, "edge"))
+            continue
+        chain = route.project(here)
+        center = p + (edge - model.envelope[0] - .115) * r
+        bay = Bay(center, math.degrees(math.atan2(*(forward * side))), model, chain, street, ground, section=section)
+        area = bay.outline
+        # Krizova carries the drive route; the Pod Zaverkou streets are 30-60 m away.
+        gap = 1.43 if route.distance(line) < 1 else 6
+        reason = None
+        if not asphalt.contains(area.buffer(.04, quad_segs=1)):
+            reason = "curb"
+        elif route.distance(area) < gap:
+            reason = "line"
+        elif len(forbidden.query(area, predicate="intersects")):
+            reason = "access"
+        elif any(area.distance(b.outline) < .94 for b in parked + found):
+            reason = "spacing"
+        elif not bay.suspend():
+            reason = "grade"
+        if reason:
+            dropped.append((street, x, z, reason))
+        else:
+            found.append(bay)
+    survey_bays.dropped = dropped
+    return found
+
+
 def plan():
     route = sh.LineString(samples()[:, [1, 3]])
     layers = make_layers()
@@ -418,6 +473,7 @@ def plan():
             raise ValueError("South court layout changed the original 62 fleet poses or order")
         parked.extend(court_bays(layout, chosen, parked, layers, ground, route))
     parked.extend(hill_bays(parked, layers, ground, route, forbidden))
+    parked.extend(survey_bays(parked, layers, ground, route, forbidden, roads))
     return parked, bad
 
 

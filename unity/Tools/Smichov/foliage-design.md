@@ -13,14 +13,28 @@ The generator retains all 188 tree points in the extract. Of these, 154 use the 
 | Mapped trees | 188 | Original points or the nearest available spot found by a radial search. |
 | Additional trees | 1,948 | Inferred from land cover and unpaved ground within 140 m of the route. Forest is denser than garden, meadow or residential land. |
 | Shrubs and understorey | 2,450 | Inferred clumps in open ground, parks and woods. Four shrubs are excluded by the south parking court at Ženské domovy. |
+| Surround planting | 415 | Pod Závěrkou and Na Konvářce, see below. Evergreen crowns from the 2025 aerial, re-formed garden trees, scrub and wood past the corridor, one weeping birch. |
 | Hedge plants | 1,535 | Short runs following the grass boundary near homes. The setback allows for inferred doors, footpaths and drives. |
 | Grass tufts | 18,020 | Small patches on unpaved verges and lawns, including 1,402 flowering tufts. The new Radlická pavement excludes two tufts after seeding. |
 
 The [Na Konvářce gate](HillGates/README.md) replaces seven generic hedge plants and seven grass tufts with two planted strips behind the wall. To rebuild just that 80 m canopy section, use `python3 foliage.py --hill-frontage`.
 
+## Pod Závěrkou and Na Konvářce planting
+
+The photos show dense conifers (pine, cedar, spruce), ivy walls, garden trees and hedges, and the March 2025 leaf-off orthophoto shows where evergreen crowns stand (they stay dark blue-green while the other trees are bare). `surround_planting()` in `foliage.py` runs after every seeded pass with its own random sequence, so no earlier tree moves. Its inputs are in [data/trees-surround.json](data/trees-surround.json), made by [TreeSurround/survey.py](TreeSurround/README.md). Observed, design and unknown parts:
+
+| Part | Count | Basis |
+| --- | ---: | --- |
+| Evergreen crowns on existing trees or new trunks (`evergreen`) | 171 | Observed: position and crown radius, from the aerial. Design: the form (spruce below 2 m crown radius, otherwise pine or cedar), height, trunk and tier. 256 dark crowns were detected. The other 85 fall on roofs, roads, close to the route, the gate or the South Gardens and are dropped. |
+| Garden trees re-formed (`garden`) | 70 | Design. Existing generated trees within 45 m of either street become pine, cedar or spruce in the proportion the photos suggest. Trunk, collision box and position stay. |
+| Scrub and wood past the corridor (`edge-scrub`, `edge-wood`) | 173 | OSM outlines (ways 1023590382, 1023590383, 1023590381, 374405582, 374405576, 1575468786, 1575468800 and others within 150 m of the streets). Tree points and species are design. |
+| Weeping birch beside Na Konvářce 20 | 1 | Photo c17 and the survey sheet record it. The spot is placed by design 3 to 5 m from the footprint, away from the street. |
+
+Forms: `pine` has a long bare stem and a few flat clumps of needles on side limbs. `cedar` is a spruce with broad, nearly level decks and blue-grey needles. `weeping` birch has a pale stem and long hanging strands. All three reuse the existing bough and leaf cells, so `LeafCanopy.png` is unchanged. Trees that this pass adds within 80 m of the driven route have no collision box (`SOFT_REACH`), so the hill frontage, gate and garden layers fitted to the existing boxes stay valid. The 80 solid new boxes are further out. The pass keeps clear of the route line (4.9 m), the HillGates cluster and the South Gardens box. Detail tiers follow the route as before, with tier 1 also within 22 m of either street. The triangle budget rose from 450,000 to 485,000. The baked pack went from 449,223 to 477,917 triangles.
+
 ## Shape and placement
 
-- The tree mix includes 1,061 lindens, 709 black locusts and 366 spruces. Seeded drawing and modelling code generates all bark, branches, leaves, needles, grass, flowers and metalwork. Ground cover uses a separate random sequence after the trees and hedges so a change to the grass leaves their positions intact.
+- The tree mix includes 1,122 lindens, 731 black locusts, 431 spruces, 139 pines, 49 cedars and one weeping birch. Seeded drawing and modelling code generates all bark, branches, leaves, needles, grass, flowers and metalwork. Ground cover uses a separate random sequence after the trees and hedges so a change to the grass leaves their positions intact.
 - Detail depends on distance from the reference route at bake time. The 202 trees within 20 m have flared roots and bending trunks. Linden and locust branches fork into smaller limbs with curved leaf clusters. Spruces grow irregular tiers of drooping boughs. A further 564 trees within 53 m use fewer branches. The 1,370 distant trees use simpler crossed crowns. Branches are static. Close inspection on a side road can reveal the flat leaf geometry.
 - On Na Konvářce, lindens and black locusts in the 20–95 m bands use an upright crown with staggered side sprays. Shorter sprays branch from different heights and the sprays at limb tips vary in reach. The bake uses a separate seed for those changes and caps the area of each card at its original size. The closest trees retain their detailed branches and curved sprays. All tiers are baked in place, so moving the camera creates no tree transitions. [Crown study and comparisons](TreeStudy/README.md).
 - The 74 iron grates fit only where a mapped trunk has enough clear pavement around it. Each grate follows the surrounding pavement triangles, with a 12 mm rim above the paving and a dark soil centre. The grates are decorative and share the pavement's driving surface.
@@ -28,7 +42,7 @@ The [Na Konvářce gate](HillGates/README.md) replaces seven generic hedge plant
 
 ## Geometry and materials
 
-The packed mesh contains 446,713 triangles in 82 batches. Bark and leaves are grouped in 80 m route sections and grates in 400 m sections. The largest batch has 21,386 vertices.
+The packed mesh contains 477,917 triangles in 82 batches (449,223 before the surround planting). Bark and leaves are grouped in 80 m route sections and grates in 400 m sections. The largest batch has 21,386 vertices.
 
 | sRGB texture | Size | Use |
 | --- | --- | --- |
@@ -57,4 +71,4 @@ python3 foliage.py --check-ground
 
 Use `python3 foliage.py --geometry-only` for the first step to reuse existing PNGs. If a rebuilt street changes only the triangulation or heights under the same plants, run that geometry-only bake and the ground check against the new street. Both commands work without Pillow.
 
-The generator checks trunk footprints, route clearance, unit normals, winding, triangle area, batch size and the 450,000 triangle budget. The read-only ground check compares the 2,136 trunk boxes, 24,141 roots and 2,221 grate surface vertices against the installed driving surface. The allowable vertical error is 1 mm. Rebuild the visible mesh after changing the script. Check leaf shadows, distant aliasing and cockpit sightlines in Unity on the target hardware.
+The generator checks trunk footprints, route clearance, unit normals, winding, triangle area, batch size and the 485,000 triangle budget. The read-only ground check compares the 2,216 trunk boxes, 24,141 roots and 2,221 grate surface vertices against the installed driving surface. The allowable vertical error is 1 mm. Rebuild the visible mesh after changing the script. Check leaf shadows, distant aliasing and cockpit sightlines in Unity on the target hardware.

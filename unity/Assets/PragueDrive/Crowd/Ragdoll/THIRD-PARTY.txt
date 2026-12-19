@@ -1,0 +1,50 @@
+Third-party code in this folder
+===============================
+
+KnockdownRagdoll.cs ports two pieces of ashleve/ActiveRagdoll:
+
+- the animation-following force: PDControl and its clamp in
+  FollowAnimation (signal = P * (error + D * derivative), clamped to
+  maxForce * per-limb profile * strength, applied as a velocity change),
+  with the original defaults PForce = 8, DForce = 0.01, maxForce = 10
+  and rigidbody drag = 0.1. The original's jointDamping on each joint drive
+  becomes a damper on each distance link here, at our own rate;
+- the strength states of SlaveController: dead for a while after a hit,
+  losing strength while in contact, gaining it back when free.
+
+What is not from that project: the point-mass body, distance links, ground
+and wall contact, friction, sleep, the get-up poses and the walk blend. The
+rates and floors of the strength states are our own design values.
+
+Source:   https://github.com/ashleve/ActiveRagdoll
+Commit:   749cd80dbccd73dffb7bb1d3827ad0e719b84f1c (2023-03-05, head of master
+          when read on 2026-12-19)
+Files:    Assets/ActiveRagdollScripts/AnimationFollowing.cs
+          Assets/ActiveRagdollScripts/SlaveController.cs
+Unity:    2020.1.3f1 (ProjectSettings/ProjectVersion.txt at that commit)
+Licence:  MIT, read from LICENSE at that commit
+
+Credit line: Active ragdoll PD control after ashleve/ActiveRagdoll,
+Copyright (c) 2020 Lucas Z., MIT License.
+
+MIT License
+
+Copyright (c) 2020 Lucas Z.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

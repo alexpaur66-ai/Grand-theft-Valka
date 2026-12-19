@@ -67,6 +67,11 @@ def main():
     target = assets / "Sound" / "SaloonVoice.cs"
     text = synth.read_bytes().decode("utf-8")
     newline = "\r\n" if "\r\n" in text else "\n"
+    if "public bool Saloon { get; set; }" in text and "saloonMix" in text:
+        # Main carries the saloon voice already (as SaloonEngineVoice.cs), so the
+        # anchors above have moved on and a second install would duplicate it.
+        print(f"already installed: {synth} has the Saloon flag and saloonMix")
+        return
     ok = True
     for old, _ in EDITS:
         count = text.count(old.replace("\n", newline))

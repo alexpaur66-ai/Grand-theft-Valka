@@ -72,17 +72,18 @@
   "stand_clearance_m": 0.101,
   "stand_nearest_block": "desk",
   "sheet_to_use_points_m": {
+   "desk": 0.0,
    "exit": 9.769,
    "lamp": 0.8,
    "music": 7.617,
    "print": 6.967
   },
   "stand_to_use_points_m": {
+   "desk": 0.633,
    "exit": 9.204,
    "lamp": 0.949,
    "music": 6.987,
-   "print": 6.386,
-   "desk": 0.633
+   "print": 6.386
   },
   "lamp_desk_bisector_x": -2.9312
  }
