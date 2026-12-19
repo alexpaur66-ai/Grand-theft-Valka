@@ -1,0 +1,15 @@
+# Building heights adapted from IPR Praha • Budovy 3D • data base © IPR Praha • CC BY 4.0. IPR Prague data source. Datový podklad © IPR Praha. Sheet Prah 7-3, file dated 2023-04-06. https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
+# Ground adapted from ČÚZK, 2026 • ZABAGED® DMR 5G • CC BY 4.0. Sheet PRAH73, S-JTSK / Bpv, release 19 January 2026. https://atom.cuzk.gov.cz/DMR5G-SJTSK/DMR5G-SJTSK.xml
+# Model and terrain inputs under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Target ids and clipping outlines © OpenStreetMap contributors. Derived database under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/ .
+# Changes made: roof faces clipped to the project outlines, heights in metres above the median lidar ground on each outline. Leads from overlapping footprints, not verified houses. See README.md.
+# Targets are the records of edge-houses.json (OSM outlines of 2026-12-19). No deleted-way check ran for them.
+target_id,status,confidence,flags,top_m,eave_m,low_m,flat_share,ground_bpv_m,ground_low_m,ground_high_m,base_gap_m,roof_cover,iou,spill,buildings,shared,model_month
+35184422304175,lead,medium,loose_outline,5.8,5.8,5.8,1.00,246.9,-1.2,2.5,-1.8,0.94,0.70,0.00,1,1,200908
+35184422304179,lead,high,,13.1,8.6,8.6,0.00,248.5,-0.4,2.2,0.1,0.96,0.82,0.00,1,1,200908
+35184422304183,hold,,low_roof_cover,,,,,,,,,0.85,0.85,0.00,1,1,
+35184422304184,lead,medium,loose_outline,11.1,6.9,6.8,0.00,227.6,-0.6,1.3,0.1,1.00,0.80,0.00,1,1,200908
+35184422304185,lead,high,,15.0,11.1,11.1,0.00,236.2,-1.5,1.5,-0.4,1.00,0.84,0.00,1,1,200908
+35184753018171,hold,,roof_under_2m,,,,,,,,,1.00,0.89,0.02,1,1,
+35185747734300,hold,,no_model_building,,,,,,,,,,,,,,
+35185747734301,hold,,no_model_building,,,,,,,,,,,,,,
+35185947557619,lead,high,,4.2,4.2,4.2,1.00,286.6,-1.5,1.3,-0.1,0.95,0.91,0.00,1,1,200908
