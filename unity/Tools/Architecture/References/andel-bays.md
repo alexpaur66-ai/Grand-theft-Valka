@@ -161,6 +161,28 @@ Suggested fix for the owner of that file: neutral category lettering
 (for example RESTAURACE) and food-service displays, or keep the current
 art and record it as fictional.
 
+## Upper floors beside the glass corner
+
+Rows 5 and 6 of the Anděl photo-mismatch table (studio wave 2, packet W4)
+say the blocks behind the glass corner are clad, not glazed. `cladding()`
+in [andel.mjs](../andel.mjs) now draws every upper-floor face outside the
+rounded glass corner (`crest` frames) in that style.
+
+| What | Game | Source | Status |
+| --- | --- | --- | --- |
+| Which faces | Nádražní faces south of the corner (edges 21, 19, 16 at 11 m; the long east face at 14–17 m; the east face of `rings[1]`, the Nádražní wing), plus the south and courtyard faces | c7 (author: "viewed from southeast") and c11 show grey cladding left of the glass, that is south along Nádražní; the table's "west block" label is read as this block | inferred from layout |
+| West return facing Stroupežnického | earlier glass grid kept | c8 shows the Plzeňská glass running to the synagogue; no dated photo shows this face | unchanged, unknown |
+| South and courtyard faces | same cladding, no trays | no photo | design |
+| Cladding | light grey 0xc0c5c4 with horizontal ribs every 0.115 m and a light floor line | c7, c11 | colour and rib pitch estimated |
+| Ribbon windows | one band per storey, sill 0.95 m above the floor, head 0.42 m below the next, panes about 1.3 m, silver frames | c11 | estimate |
+| Faces under 5 m | blank ribbed cladding | c7 (windowless ribbed pier beside the corner) | estimate |
+| Balcony trays | dark slab 1.25 m deep with a louvred front 1.08 m high, about 8.6 m long, staggered storey to storey, only on east (Nádražní) faces at least 9 m long and from the second office storey up | c11, row 6 ("stepped dark balcony terraces") | count, spacing and depth are design |
+
+Not changed: storey count (row 7 counts about 8 window rows on the long
+Nádražní block by eye; the game keeps 6 tiers to 23 m), the crown and the
+corner glass. The corner keeps its random sequence, so its glass is
+byte-identical to the earlier bake.
+
 ## Limits
 
 - Collision follows the recessed fronts on edges 21 and 25–32, including

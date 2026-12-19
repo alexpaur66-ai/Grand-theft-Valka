@@ -329,6 +329,42 @@ class BayPlan(unittest.TestCase):
                 base = .17 + max(0, -z * .003 - .04)
                 self.assertLess(abs(base - g), .05, f'edge {key} base {base:.3f} ground {g:.3f}')
 
+    def all_batches(self):
+        with gzip.open(RES / 'Architecture/Andel.bytes', 'rb') as stream:
+            _, length = struct.unpack('<4sI', stream.read(8))
+            for batch in json.loads(stream.read(length))['batches']:
+                n = batch['nv']
+                positions = np.frombuffer(stream.read(12*n), '<f4').reshape(n, 3)
+                stream.seek(12*n, 1)
+                uv = np.frombuffer(stream.read(8*n), '<f4').reshape(n, 2) if batch['hasUV'] else None
+                rgba = np.frombuffer(stream.read(4*n), 'u1').reshape(n, 4) if batch['hasColor'] else None
+                stream.seek(4*batch['ni'], 1)
+                yield batch, positions, uv, rgba
+
+    def test_upper_floors_clad_beside_the_corner(self):
+        # Photo-mismatch rows 5-6: ribbed cladding and balcony trays on the
+        # blocks behind the corner; corner glass (V below 0.5) stays put.
+        trays, cladding, corner = [], 0, 0
+        for batch, positions, uv, rgba in self.all_batches():
+            if batch['name'].startswith('Spandrels and reveals'):
+                trays.append(positions[np.all(rgba[:, :3] == (0x3f, 0x46, 0x49), axis=1)])
+                cladding += int(np.all(rgba[:, :3] == (0xc0, 0xc5, 0xc4), axis=1).sum())
+            if batch['name'].startswith('Curtain wall'):
+                corner += int((uv.reshape(-1, 4, 2)[:, :, 1].max(1) < .5).sum())
+        trays = np.concatenate(trays)
+        self.assertGreater(cladding, 0)
+        self.assertEqual(corner, 253)
+        self.assertGreater(len(trays), 0)
+        # Trays start above the first office storey and stay within 1.3 m of
+        # the mapped footprints, on the Nádražní (east) faces only.
+        self.assertGreater(float(trays[:, 1].min()), 7.5)
+        blocks = unary_union([Polygon(r) for level in json.loads(
+            (HERE / 'andel.json').read_text(encoding='utf-8'))['levels'] for r in level['rings']])
+        near = blocks.buffer(1.3)
+        for x, _, z in trays[::7]:
+            self.assertTrue(near.contains(Point(x, z)), f'tray at {x:.2f}, {z:.2f}')
+        self.assertGreater(float(trays[:, 0].min()), -4.5)  # west faces lie past x -15
+
     def test_signs_are_neutral(self):
         text = (HERE / 'glass.mjs').read_text(encoding='utf-8')
         block = text[text.index('export const shops'):text.index('const product')]
