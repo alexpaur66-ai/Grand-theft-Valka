@@ -479,6 +479,19 @@ namespace PragueDrive
         // ---- Bins ----
         void PlaceBins()
         {
+            // Real city stands first (IPR data), so random bins keep their 20 m spacing from them.
+            foreach (var st in CityBins.Stands)
+            {
+                if (bins_.Count >= MaxBins) break;
+                float yaw = 0f;
+                if (kerbs.Pick(rng, out var kk)) yaw = Atan2(kk.Dx, kk.Dz);
+                if (!Footprint(st.X, st.Z, yaw, .72f, .72f, false, 0f, out float ch)) continue;
+                binSpots.Add(new Vector2(st.X, st.Z));
+                int cv = rng.I(3);
+                float cr = cv == 2 ? .34f : .30f, chh = cv == 1 ? 1.05f : .95f;
+                bins_.Add(new GritPiece(GritKind.Bin, cv, new Vector3(st.X, ch, st.Z), yaw, new Vector2(cr, chh), Vector3.UnitY, ch));
+                Overflow(st.X, st.Z, ch, chh, yaw, 0f, 0f);
+            }
             for (int attempt = 0; attempt < 900 && bins_.Count < TargetBins && bins_.Count < MaxBins; attempt++)
             {
                 bool wall = rng.Chance(.65f);
