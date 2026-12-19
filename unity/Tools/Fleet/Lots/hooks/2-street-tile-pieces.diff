@@ -1,0 +1,31 @@
+diff --git a/unity/Tools/Smichov/street.py b/unity/Tools/Smichov/street.py
+index 282393f6..b8946e08 100644
+--- a/unity/Tools/Smichov/street.py
++++ b/unity/Tools/Smichov/street.py
+@@ -3,6 +3,7 @@ import gzip
+ import json
+ from pathlib import Path
+ import struct
++import sys
+ import numpy as np
+ import shapely as sh
+ from shapely import LineString
+@@ -20,6 +21,9 @@ from RadlickaShop import shop as radlicka_shop
+ from hill_footway import assign as assign_hill_footways
+ from KerbRamps.integration import Openings
+ 
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Fleet/Lots'))
++import lot_pad  # noqa: E402  pavement for the OSM parking lots near K Závěrce
++
+ # The codes correspond to DriveSurfaceKind.
+ PAVING = {
+     'asphalt': (0,'Asphalt', 4.7, (236,236,237)),
+@@ -368,7 +372,7 @@ def tile_pieces(layers, original):
+         near = sh.distance(path,sh.box(*tile))<170
+         for name, (code, *_) in PAVING.items():
+             # Preserve the exact triangulation and texture order elsewhere.
+-            local = layers if corridor.active(tile) else original
++            local = layers if corridor.active(tile) or lot_pad.active(tile) else original
+             pieces.append((tile, code, triangles(local[name], tile, near)))
+     return pieces
+ 

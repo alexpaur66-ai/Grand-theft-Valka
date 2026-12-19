@@ -1,0 +1,19 @@
+diff --git a/unity/Tools/Smichov/surfaces.py b/unity/Tools/Smichov/surfaces.py
+index 3d9e7717..01a9c829 100644
+--- a/unity/Tools/Smichov/surfaces.py
++++ b/unity/Tools/Smichov/surfaces.py
+@@ -207,8 +207,13 @@ def district():
+ @lru_cache(maxsize=2)
+ def make_layers(include_extensions=True):
+     if include_extensions:
++        import sys
++        from pathlib import Path
+         from DriveLinks import corridor
+-        return corridor.extend(district())
++        # Pavement for the OSM parking lots near K Závěrce (Fleet/Lots/lot_pad.py).
++        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Fleet/Lots'))
++        import lot_pad
++        return lot_pad.extend(corridor.extend(district()))
+     envelope = sh.set_precision(sh.box(*OUTER), STEP)
+     roads, paths, plazas, tracks, gravel = [], [], [], [], []
+     for f in layer('roads')['features']:

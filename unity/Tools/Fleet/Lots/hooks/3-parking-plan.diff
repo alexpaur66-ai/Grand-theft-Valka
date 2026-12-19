@@ -1,0 +1,14 @@
+diff --git a/unity/Tools/Fleet/parking.py b/unity/Tools/Fleet/parking.py
+index d7fddb3c..15eabc07 100644
+--- a/unity/Tools/Fleet/parking.py
++++ b/unity/Tools/Fleet/parking.py
+@@ -474,6 +474,9 @@ def plan():
+         parked.extend(court_bays(layout, chosen, parked, layers, ground, route))
+     parked.extend(hill_bays(parked, layers, ground, route, forbidden))
+     parked.extend(survey_bays(parked, layers, ground, route, forbidden, roads))
++    sys.path.insert(0, str(Path(__file__).resolve().parent / "Lots"))
++    from lot_sites import lot_bays
++    parked.extend(lot_bays(parked, ground, route))
+     return parked, bad
+ 
+ 
