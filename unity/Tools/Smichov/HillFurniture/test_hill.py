@@ -69,7 +69,7 @@ class Plan(unittest.TestCase):
 class Baked(unittest.TestCase):
     def test_new_solids_clear_other_collision_layers(self):
         new = rows('fixture-collisions.json')[442:]
-        self.assertEqual(len(new), 52)
+        self.assertEqual(len(new), 54)   # 52 hill rows + 2 parcel lockers (CornerShops)
         boxes = [rectangle(*r) for r in new]
         for name in ('garden-collisions.json', 'fleet-collisions.json', 'foliage-collisions.json',
                      'distance-collisions.json', 'terminal-collisions.json'):

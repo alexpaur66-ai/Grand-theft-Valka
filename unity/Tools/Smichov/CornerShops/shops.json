@@ -1,0 +1,57 @@
+{
+ "schema": "x,z metres, +X east, +Z north, game frame as buildings.json; yaw = heading of the outward front normal in degrees, atan2(dx,dz), 0 = north",
+ "status": "data only; no bake, no runtime use. Fixtures bake waits for PR 384.",
+ "shops": [
+  {
+   "id": "grocery",
+   "osm": "node 6066759121 (shop, Mo-Fr 06-23)",
+   "x": -93.0, "z": -1711.0,
+   "building": "35184422304377",
+   "yaw": 270,
+   "yaw_label": "estimated: outward normal of the building's west edge, towards K Zaverce; no photo",
+   "fascia_text": "POTRAVINY",
+   "fascia_text_label": "design: generic text, the real brand name and logo are not used",
+   "hours_label": "OSM tag, unverified",
+   "position_label": "measured: OSM node, converted to game frame by the survey; the fascia sits on the building edge nearest the node",
+   "storefront": "unknown: no photograph; size and glazing are design (one 2.4 m wide shop window, one door)",
+   "size_m": {"w": 6.0, "h": 0.6, "label": "design"}
+  },
+  {
+   "id": "bar",
+   "osm": "node 6066758524 (restaurant, with terrace)",
+   "x": -91.0, "z": -1701.0,
+   "building": "35184422304377",
+   "yaw": 270,
+   "yaw_label": "estimated: same west edge as the grocery; no photo",
+   "fascia_text": "NA KOPCI",
+   "fascia_text_label": "OSM name tag of the venue",
+   "position_label": "measured: OSM node",
+   "storefront": "unknown: terrace noted in OSM, no photo; tables are design",
+   "size_m": {"w": 5.0, "h": 0.6, "label": "design"}
+  },
+  {
+   "id": "locker-west",
+   "osm": "node 10293591482 (parcel locker)",
+   "x": -113.0, "z": -1715.0,
+   "building": null,
+   "yaw": 90,
+   "yaw_label": "estimated: faces away from K Zaverce side road, no photo",
+   "fascia_text": "VYDEJNI BOX",
+   "fascia_text_label": "design: generic, no carrier brand",
+   "position_label": "measured: OSM node; free-standing, no building within 6 m",
+   "size_m": {"w": 2.4, "h": 1.9, "d": 0.5, "label": "design, typical outdoor locker bank; real unit unknown"}
+  },
+  {
+   "id": "locker-east",
+   "osm": "node 11728377393 (parcel locker)",
+   "x": -66.0, "z": -1689.0,
+   "building": null,
+   "yaw": 270,
+   "yaw_label": "estimated; no photo",
+   "fascia_text": "VYDEJNI BOX",
+   "fascia_text_label": "design: generic, no carrier brand",
+   "position_label": "measured: OSM node; free-standing, 10 m east of building 35185044629823 (its height is 0 in buildings.json: unknown)",
+   "size_m": {"w": 2.4, "h": 1.9, "d": 0.5, "label": "design"}
+  }
+ ]
+}
